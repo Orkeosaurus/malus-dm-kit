@@ -33,10 +33,13 @@ function RunGit { $ErrorActionPreference = "Continue"; & git.exe -C $repo @args 
 
 try {
   # 1. DM kit. Leaves out book and novel text, runtime state, logs, caches, backups, audio and keys.
+  #    The scribe's game notes and the panel's whisper record count as logs; local-model\ holds the model files.
   if (-not (Test-Path $kit)) { throw "DM kit folder not found: $kit" }
   Mirror $kit (Join-Path $repo "dm-kit") `
-    -xd @("$kit\books", "$kit\lore\text", "__pycache__", "$kit\panel\logs", ".git", "node_modules") `
+    -xd @("$kit\books", "$kit\lore\text", "__pycache__", "$kit\panel\logs", "$kit\panel\scribe", "$kit\local-model",
+          ".git", "node_modules") `
     -xf @("*.bak", "*.bak-*", "*.pyc", "*.mp3", "*.wav", "*.ogg", "*.flac", "*.pdf", "*.zip", "*.epub", "*.gguf",
+          "*.pid", "whispers.json",
           "state.json", "state-*.json", "settings.local.json", "elevenlabs.json", "*.key", ".env",
           "analysis.json", "catalog.json", "places.json", "harvest.txt", "extract.log")
 

@@ -13,6 +13,9 @@ dm-kit/lore/text/
 
 # Runtime state, logs, caches and backups
 dm-kit/panel/logs/
+dm-kit/panel/scribe/
+dm-kit/panel/whispers.json
+*.pid
 state.json
 state-*.json
 __pycache__/
@@ -28,6 +31,7 @@ node_modules/
 *.flac
 *.mp4
 *.gguf
+dm-kit/local-model/
 dm-kit/lore/tools/*.json
 dm-kit/lore/tools/harvest.txt
 dm-kit/lore/tools/extract.log
