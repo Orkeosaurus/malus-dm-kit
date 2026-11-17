@@ -22,11 +22,23 @@ where they are and are edited there; `tools/sync-to-repo.ps1` refreshes this cop
 - Old `.bak` copies (git history replaces them), runtime state, logs and DM chat history, Python caches, audio clips, maps and other large binaries.
 - Keys. The ElevenLabs key lives only in `voice\elevenlabs.json` on the PC, which is ignored here.
 
-## Refreshing the copy
+## Keeping it up to date
+
+The Windows scheduled task **Malus repo sync** runs `tools\sync-hidden.vbs` every 15 minutes, which runs
+`tools\sync-to-repo.ps1 -Auto` with no window. Each run:
+
+1. copies the DM kit, the small Foundry assets and the MCP switch script;
+2. exports the world's script macros with `tools\export-macros.mjs` (read-only, through the hidden Claude
+   Foundry login; skipped when Foundry isn't running);
+3. scans for keys and files over 5 MB and stops before committing if it finds either;
+4. commits only when something changed and pushes to GitHub (a failed push is retried on the next run).
+
+The log is `%LOCALAPPDATA%\MalusRepoSync\sync.log`. To sync by hand:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\sync-to-repo.ps1 -Commit -Push
 ```
 
-The script copies, scans for keys and files over 5 MB, and stops before committing if it finds either.
-World macros and project files are not on disk, so Claude re-exports those when asked to sync.
+Cloud project files (design briefs and the like) aren't on the PC, so the script can't fetch them. A copy
+saved into `project-files\` here is committed on the next run. To stop the automatic sync, disable the
+"Malus repo sync" task in Task Scheduler.
