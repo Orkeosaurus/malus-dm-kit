@@ -248,7 +248,10 @@ When the players say they're stopping, close at the table first, in this order:
 1. End on purpose: a resolution, a reveal or a cliffhanger (Core p. 264).
 2. XP (Core p. 264): a session 75 / 100 / 125 (poor / good / exceptional), an adventure's end
    100 / 150 / 200, a campaign's 150 / 200 / 250, plus 25 to 50 for fine roleplaying or teamwork;
-   a published adventure's own awards win. Say why each PC got it, and add it on the sheet.
+   a published adventure's own awards win. Say why each PC got it, and add it on the sheet:
+   read `details.experience` first, then set `details.experience.total` and
+   `details.experience.log` (the old log plus `{amount, reason, spent, total, type: "total"}`) in
+   one update. The total on its own opens a reason box in the Gamemaster's browser and hangs.
 3. Motivation Check-In (GM Screen booklet p. 11): each player names their PC's Motivation, the
    table says whether it showed "not at all", "a bit" or "a lot"; the player and you settle it,
    and the PC regains 0, 1 or 2 Resolve (up to Resilience).
@@ -314,7 +317,7 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   Stunned, Fatigued, etc. Fortune, Fate, Resolve, Resilience, Corruption and XP live on the
   sheet too: set them with `manage-actors {action: "update", updates: [{id: "<actor name>",
   system: {"status.fortune.value": N}}]}` (also `status.fate.value`, `status.resolve.value`,
-  `status.resilience.value`, `status.corruption.value`, `details.experience.total`).
+  `status.resilience.value`, `status.corruption.value`; XP as in "After each session").
 - Advantage (Core pp. 164-165, per character): +10 per point to combat and Psychology tests.
   +1 for winning an Opposed Test in combat, a Charge, hitting Surprised foes, an Assess, wounding
   without an Opposed Test, or defeating an important NPC. All lost on losing an Opposed Test,

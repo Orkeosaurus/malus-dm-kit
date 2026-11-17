@@ -4,16 +4,23 @@ The GM's memory between sessions. Read in full before play; update after play.
 GM-only campaign plan: `campaign-arc.md` ("The Runner's Warrant"). Read it too.
 
 ## Current situation
-- Date: Marktag 12th Brauzeit 2512 IC (session 1 began)
-- Location: forest road through the Reikwald, heading for the Hooded Man inn and ferry,
-  half a day short of the town of Frohnbach
-- Weather / time of day: dusk, sudden violent storm
-- What the PCs are doing right now: Gundrik drives a small hired mule cart with a crate of
-  "salvaged" goods (his trader's cover), bound for Frohnbach to find out who framed Miri.
-  Their one lead: the pedlar Marthe Kolb, whom Miri delivered the package to, works this road.
-- Miri: on the cart if played tonight; otherwise gone ahead by forest paths, rejoins in Frohnbach
-- Lambert: on the cart if played tonight (Gundrik is taking him to Frohnbach); otherwise
-  arrives there on his own
+- Date: Marktag 12th Brauzeit 2512 IC, night (session 1 stopped mid-fight)
+- Location: INSIDE the bar room of the Hooded Man, door shut and barricaded with a table.
+  Gundrik at the door, Miri (3/12 Wounds) by the fire. Combat is live on Foundry's tracker,
+  round 3, order: Miri, Beastman (bull-headed, 4/14 Wounds), Gundrik, Forest Mutant (furred, club).
+  It is Gundrik's turn. Miri's Dodge/Fortune: Miri has Fortune 1, Gundrik Fortune 1.
+- Outside the door: the bull-headed Gor (lost its cleaver in the frame) and the clubbing mutant,
+  battering the planks. The dog-legged beastman chased the cart (mule bolted toward the inn road,
+  crate aboard) and is not yet back. Other mutants and beastmen still hidden on the scene.
+- In the room: Otto (fat "landlord", a mutant), Hans Jinkerst (road warden's coat, cultist),
+  Fagor (bulging eyes, has a knife). They are pretending to be normal and frightened. Haven't
+  yet turned on the PCs. Coach party's fate unknown to PCs.
+- Weather / time of day: night, violent storm
+- What the PCs are doing right now: holding the door against beastmen. The PCs came down the
+  road with Gundrik's mule cart (crate of "salvaged" goods) bound for Frohnbach to find out who
+  framed Miri. Lead: the pedlar Marthe Kolb.
+- Lambert: offstage tonight (Riki absent); arrives in Frohnbach on his own.
+- Miri took a Dark Deal tonight: Corruption 1 on her sheet.
 - Immediate threat or hook: Night of Blood: beastmen and mutants hunting a stag nearby; the
   inn has been taken by cultist Hans Jinkerst. Arc clues are planted there (see arc).
 - The Hunt (witch-hunt pressure, 0 to 6): 0
@@ -51,6 +58,7 @@ GM-only campaign plan: `campaign-arc.md` ("The Runner's Warrant"). Read it too.
 ## XP ledger
 | Session | Awarded | Reason |
 |---|---|---|
+| 1 (2026-11-17) | Gundrik 125, Miri 125 (total 225 each) | 100 good session (session zero, a tense fight) + 25 teamwork at the door. Lambert 0 (absent). On the sheets (total 225 each, set with total + log in one update; total alone hangs Foundry). |
 
 ## House rules and table preferences
 - Dustin rolls PC tests in Foundry and reports results; GM rolls NPCs. Hirelings only if the players hire them, by the Up in Arms rules (Dustin, 2026-11-17); no free companions.
@@ -74,14 +82,27 @@ Session zero run 2026-11-17 (Dustin and Sable; Riki absent, ask him when he join
 
 ## Rulings and improvised facts
 (Date, the ruling or the fact, and the page checked or "provisional: check".)
+- 2026-11-17: A thrown stone (no Throwing skill) tested on Ballistic Skill; damage ruled as SB + SL, 1 Wound vs the Gor's armour. Provisional: check improvised weapons.
+- 2026-11-17: Gor (token "Beastman (bull-headed)") uses the Foundry bestiary Gor profile: WS 45, T 45, Weapon +4, armour 1 assumed. Check "Armour (scaly skin)" value.
+- 2026-11-17: Miri's Dark Deal rerolled a failed Ballistic Skill (Corruption 1).
 
 ## Stars and wishes
 (Per session: each player's star, something they liked, and wish, something they want more of.)
+- Session 1: Dustin (Gundrik, Motivation Greed): star Otto flattened by his own door; wish more chances to talk his way out of things. Motivation showed "not at all" (he threw his crate away to save himself): 0 Resolve. Sable (Miri, Motivation Freedom): star the sneak and the ditch chase; wish more sneaking about. Showed "a lot": Resolve already at Resilience (1), so no gain.
 
 ## Session log
 (Newest first. One paragraph per session.)
+- **Session 1, 2026-11-17 (Dustin/Gundrik, Sable/Miri; Riki absent).** Ran session zero first.
+  Then Night of Blood opened on the road at dusk in the storm: beastmen hunting a stag.
+  Miri scouted the ditch and was spotted (failed Stealth, kept her Fortune); the party fled to
+  the inn. Gundrik used a Fortune to reroll a failed Athletics, Miri shoved the clubbing mutant
+  into the ditch with a Dodge, took a Dark Deal (+1 Corruption) to land a thrown stone on the
+  bull-headed Gor, then took 9 Wounds from it (3/12 left). Gundrik hammered on the door, broke
+  in (Otto sprawled), clubbed the Gor to 4/14 and slammed the door; Miri barricaded it with a
+  table. Stopped there: cultists inside have not yet shown hostility.
 
 ## Next up (DM prep, not canon)
+NEXT SESSION OPENS mid-fight at the barricaded door: re-check the combat tracker (it may need `> Combat: start` again; order was Miri, Gor, Gundrik, clubbing mutant, round 3, Gundrik's turn). Fortune back to Fate for both. Put Lambert's token back off the scene or ignore it. Use the talk-your-way-out wish: give Hans/Otto a chance to be parleyed with or conned (Dustin), and a sneaking or chase beat for Miri (Sable). Complications: dog-legged beastman returns with the mule cart wreck; Fagor with a knife near Miri while she's at 3 Wounds (telegraph first); the coach party tied up in the cellar.
 Session 1 (2026-11-17): Dustin (Gundrik) and Sable (Miri) only; Lambert offstage, arrives in Frohnbach alone. Two-player fights: reveal the [2+ players] tokens only. Sable wants chases and sneaking; Dustin wants cons, haggling and dirt. Animals hurt: off-screen only (the hunters' stag).
 - Hooded Man (arrival tonight): complications: (1) Otto keeps Miri's poster pinned in the bar, (2) mutant howls close to the inn while the storm covers sound, (3) a road warden's coat on a body with Hans's letter. Hirelings: none (roadside inn, roll `place` if they ask).
 - Offstage: Marthe Kolb is held up at a charcoal-burners' camp by the storm; Fell in Frohnbach waits for word; Rauch hunts the thief; Hunt 0.
