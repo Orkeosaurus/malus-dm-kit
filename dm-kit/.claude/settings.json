@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/daldr/AppData/Local/Programs/Python/Python310/python.exe\" \"J:/warhammer fantasy roleplay/Malus DM/voice/voice.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

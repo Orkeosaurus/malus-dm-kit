@@ -1,0 +1,94 @@
+# Dustin's WFRP Library: index for the DM
+
+Source folder on Dustin's PC: `J:\warhammer fantasy roleplay` (read 2026-11-10). Every book has been turned into searchable text in `/mnt/project-files/wfrp-library/text/` (layout-preserved, so page breaks and two-column text can interleave). **To look something up, grep the text file, then read the surrounding lines.** Example: `grep -n -i "kurts" text/nightofblood_cubicle7.txt`.
+
+The books are the foundation for Claude acting as DM for Dustin's WFRP 4e game (Foundry v14, world "Malus"). Rules quick reference: [wfrp4e-dm-rules-digest.md](wfrp4e-dm-rules-digest.md). Greenskin lore: `../wfrp4e-greenskins-lore-digest.md`.
+
+Edition matters. **4e** books can be used as written. **2e** books (Black Industries, 2005) use different stats and mechanics: keep the plots, NPCs and locations, but swap 2e stat blocks for 4e equivalents from the Core bestiary (digest §11). In 2e, "Attacks" and "Wounds" differ, and Fate works similarly.
+
+## Rules
+
+| Book | Ed. | Text file | What it's for |
+|---|---|---|---|
+| WFRP 4e Core Rulebook (352 pp) | 4e | `wfrp_4theditionrulebook.txt` | Everything. Also in `rulebook_enemywithin_V2.zip` (identical, plus errata and Reikland map). See the digest for page refs. |
+| Core Errata v1.1 | 4e | `WFRP_Errata_28_Feb.txt` | Already folded into this PDF printing and the digest. |
+| GM Screen booklet (32 pp) | 4e | `wfrp_gmscreen.txt` | GM advice: themes (class struggle, grim and perilous), social Status and costs of living, running combat (retreat, Advantage tips), handling character death ("survival at a cost"). |
+| Up in Arms (143 pp) | 4e | `warhammerfantasyroleplay_upinarms.txt` | Military sourcebook covering the State armies, new soldier careers, knightly orders (Blazing Sun, White Wolf, Panther), mercenaries and Tilean characters, and the Cult of Myrmidia. Also expanded weapons, shields and blackpowder, structures and siege weapons, hirelings and henchmen, complex pursuits, mounted combat, **Group Advantage** rules, and new talents. |
+| WFRP 2nd Edition Core (259 pp) | 2e | `wfrp_2ndeditioncorerulebook.txt` | Old ruleset. Useful for extra setting lore and inspiration only. |
+
+## The Enemy Within campaign (4e Director's Cut)
+
+Dustin has **Vol 1 Enemy in Shadows in full** (premium Foundry module since 2026-11-17, with its Companion material: see `wfrp4e-enemy-in-shadows-digest.md`, text in `books/foundry_wfrp4e-eis.txt`), the companions for volumes 2–4, and the full Volume 5. **Not in the folder:** the main books for Vol 2 (Death on the Reik), Vol 3 (Power Behind the Throne) and Vol 4 (The Horned Rat). The companions are add-on material and can't run those volumes alone. Don't make up the missing volumes.
+
+- **Enemy in Shadows, Vol 1 (full, Foundry module)**: Kastor Lieberung's double, the Purple Hand, the coach journey to Altdorf, the Berebeli and Josef Quartjin, Bögenhafen and the Schaffenfest, Teugen, Gideon and the Ordo Septenarius ritual. Companion parts: Road Wardens, travel rules, Supporting Cast, side adventures. There are 71 fan-made battle maps too.
+
+- **Death on the Reik Companion** (`WFRP_Death_on_the_Reik_Companion.txt`): Easter eggs; herbs and their uses; deleted scenes; the Empire's rivers, locks and tolls; river navigation, boat damage and hazards; Imperial River Patrol; fellow-traveller NPC types; riverfolk encounters; semaphore service; boat customisation; **trading rules**; wreckers, smugglers and pirates; river bestiary (giant leeches, Reik eels, naiads, river trolls); waterborne diseases; **The Red Crown (Tzeentch cult) GM guide**; the Emperor Luitpold riverboat; and the adventure *Vengeance of the Gravelord*.
+- **Power Behind the Throne Companion** (`WFRP_Power_Behind_the_Throne_Companion.txt`): *The Graf's Garden Party* (Middenheim event); cameo adventures (The Wine of Madness, Watch the Birdie, Nice Teddy, Down Among the Dead Men, Devouring the World); Golthog the Ogre mercenary; **the Jade Sceptre (Slaanesh cult) GM guide** and Lore of Slaanesh; **Cult of Ulric**; key Middenheim NPCs (Sascha Rothbert, Hausmeister Breugal, Nastassia, Alfric Half-Nose, Thognar, High Priestess Edel Mueller…); The Changeling; *The Ritual* (Yellow Fang); *Flying Death Skulls*; *The Wizard in the Woods*; pregens.
+- **The Horned Rat Companion** (`WFRP_The_Horned_Rat_…Companion1.txt`): **Skaven history, clans, weapons, magic and bestiary** (Clans Eshin, Mors, Rictus, Pestilens/Septik, Moulder, Skryre); the Skaven conspiracy; the Yellow Fang cult; the Middle Mountains guide; *Brass Keep*; Dwarf Ironbreakers; and the adventures *A Little Help From My (New) Friends* and *Horror in the Darkness* (Oberholzbek mine), plus a Gravelord chapter.
+- **Empire in Ruins, Vol 5 (full campaign book, 208 pp)** (`CB72423_Empire_in_Ruins_Release_23.09.21.txt`, from the zip): the finale. The PCs are rescued by Baron Heinrich Todbringer's dirigible *Sky Wolf* and return to a Middenheim in a fracturing Empire (civil war, Nordland rebels). It confronts Gideon and Sheerargetru, the Changeling and the Gravelord. It needs the earlier volumes for context.
+- **Empire in Ruins Companion** (`WFRP_Empire_in_Ruins_Companion.txt`): Shining Rock (Ulrican relic); Altdorf in chaos (Blue Scribes, body thief…); **the Madcraw greenskin tribe** (Olgog Gristlefang, Gitface), which is very relevant to an orc-heavy game; the Imperial Ostlanders; the Nordland question; alternative Empires (how the rival claimants win); the Changeling; ominous threats; *The Road to Blackfire Pass*; *The Bigger They Are*; *The Siege of Diesdorf* (a 5-day siege scenario); the Gravelord's attack.
+
+## Setting books
+
+- **Middenheim: City of the White Wolf** (4e, 160 pp, `WFRP-Middenheim-City-of-the-White-Wolf_18.01.2021.txt`, from the zip): the full 4e city sourcebook for Middenheim (districts, politics, cults, NPCs, adventure hooks).
+- **Buildings of the Reikland** (4e, 16 pp, `wfrp_buildingsofthereikland.txt`, also a duplicate copy): ready-made locations with maps. Herbert Harzert's cheese shop, Oldenhaller Warehouse, Limburg's Farm, Widow Hurkle's Boarding House, The Pouncing Pegasus and The Drum and Hat inns, Hartsklein Lock, Tower NG-163-HY (semaphore), Pfeiffer Toll Gate, Walen Temple, and the Diesdorf Table. Several tie into *One-Shots of the Reikland*.
+
+## Ready-to-run adventures (4e)
+
+- **Night of Blood** (11 pp, `nightofblood_cubicle7.txt`): **the best first session.** One night with new characters, set at any road or river spot. A storm forces the PCs to the Hooded Man inn and ferry. Beastmen hunt them in the woods on the way. The inn has been taken by the cultist Hans Jinkerst (disguised as a road warden) and mutants: Otto the fat "landlord", Fagor with bulging eyes, Grat the wall-crawler eating the stable boy, and skull-faced Wilhem (Fear 1). They serve stew drugged with *kurts* (1 dose Fatigued, 2 Unconscious; Very Hard Perception to taste it) and plan to sacrifice the captives in a hidden Tzeentch shrine under the cellar. The shrine's statue becomes a Pink Horror (Fear 2) that splits into two Blue Horrors and turns on the cultists. At dawn, suspicious road wardens arrive. XP: 50–75 roleplay, +30 mutants, +50 statue or daemon, +25 road wardens.
+- **If Looks Could Kill** (30 pp, `wfrp_iflookscouldkill.txt`): merchant Rutger Reuter hires the PCs to guard a mill-building camp on the Grausee. Their barge sinks on the way. At camp, the Dwarf foreman Thulgrim and partner Johanna Stiegler hate each other, and the Strigany labourers fear the standing stones (oghams). Reuter is murdered and staged as "the Beast of the Ortschlamm". Stiegler hired the killers, and a real basilisk is hunting them in the swamp. Thulgrim then steals the paychest. The ending is the PCs' moral call.
+- **One-Shots of the Reikland** (38 pp, `wfrp_oneshotsofthereikland.txt`): five short adventures, each one session. Several use maps from *Buildings of the Reikland*.
+  1. *Come Drown With Me*: ravens, a descent into darkness, Kurgorn Three-Eyes (NPC Henrietta Garland).
+  2. *The Lock-In*: an inn lock-in with a witch hunter, a bear called Grumbles, and a Disc of Tzeentch.
+  3. *The Siege of Walen Temple*: beastmen besiege a temple (Krezok Soulflayer, Father Stihlman, militia captain Else Frink).
+  4. *Curd Your Enthusiasm*: cheese-shop horror at Herbert Harzert's, with skaven (Squitshank).
+  5. *A Sheep in Wolf's Clothing*: Limburg's Farm, a wolf mystery.
+- **Rough Nights & Hard Days** (98 pp, `warhammerfantasyroleplayfourtheditionroughnightsandharddays.txt`): five linked or standalone adventures that also slot into The Enemy Within.
+  1. *A Rough Night at the Three Feathers*: a farce at a coaching inn, built around Gravin Maria-Ulrike von Liebwitz on her way to trial by combat.
+  2. *Inn Trouble / Trial by Combat* at Kemperbad, where Baron von Dammenblatz rigs the duel and witch hunter Matthias Hubkind investigates.
+  3. *A Night at the Opera*: Nuln, the Staatsoper.
+  4. *Nastassia's Wedding*: Castle Grauenberg.
+  5. A ball in Ubersreik with skaven warpstone poisoning.
+
+  Appendices cover **Gnomes as a playable species** and **pub games** (Al-zahr, Alvatafl, arm wrestling, bowls…).
+
+## 2nd-edition adventures (plots usable; convert stats)
+
+- **Ashes of Middenheim** (2e, 99 pp): part 1 of the *Paths of the Damned* trilogy, set after the Storm of Chaos. It includes a district-by-district Middenheim gazetteer and Undercity, plus a 2e-era picture of Middenheim's powers. Plot: skaven in the sewers, a brass skull artefact, poisoners, a Sigmarite vs Ulrican riot, and the trial of witch hunter Jakob Bauer. Note that 4e's Middenheim is set *before* the Storm of Chaos, so the timeline differs.
+- **Spires of Altdorf** (2e, 99 pp): part 2. Altdorf gazetteer (Colleges of Magic, Temple of Sigmar, guilds, local colour, chance meetings, combat obstacles), plus the hunt for the second shard and an artefact intrigue with an NPC relationship map. (Part 3, *Forges of Nuln*, is not in the folder.)
+- **Plundered Vaults** (2e, 99 pp): an anthology.
+  - *The Grapes of Wrath*: Pritzstock village during the grape harvest.
+  - *For Love or Money*: Mittleresdorf. A noble's runaway daughter turns out to be part of a skaven deal.
+  - *The Haunting Horror*.
+  - *A Rough Night at the Three Feathers* (2e version).
+  - *Carrion Call*: Schloss Vonreuter, with necromancer Ondurin Vonreuter.
+  - *Sing for Your Supper*: a butcher rivalry investigation.
+
+## Other items in the folder
+
+- Duplicates: `WFRP_Empire_in_Ruins_Companion (1).pdf` and `warhammerfantasyroleplayfourtheditionbuildingsofthereikland.pdf`.
+- `WH40K Final Liberation/`: a video game install, not a book.
+
+## Foundry premium modules (installed and enabled in Malus, 2026-11-15)
+
+Official Cubicle 7 content in Foundry: compendia (careers, talents, spells, items, actors, tables)
+plus GM-only journals and maps imported into the world. Journal text was exported to `books/foundry_*.txt`
+for grepping. Digest per book:
+
+| Module | Text | Digest | Highlights |
+|---|---|---|---|
+| WFRP4e Core Rulebook (`wfrp4e-core`) | (PDF above) | `wfrp4e-rules-digest.md` | All core compendia. |
+| Winds of Magic (`wfrp4e-wom`) | `foundry_wfrp4e-wom.txt` | `wfrp4e-winds-of-magic-digest.md` | Revised casting/channelling/overcasting, 8 College careers, 224 spells, rituals, familiars, potions, saturation and waystones, Magisters Vigilant. **Lambert's book.** |
+| Up in Arms (`wfrp4e-up-in-arms`) | `foundry_wfrp4e-up-in-arms.txt` (+ PDF text) | `wfrp4e-up-in-arms-digest.md` | Group Advantage, alternative injury, complex pursuits, mounted combat, hirelings, soldier/knight careers, weapons. |
+| Dwarf Bundle (`wfrp4e-dwarfs`) | `foundry_wfrp4e-dwarfs.txt` | `wfrp4e-dwarfs-digest.md` | Grudges and oaths, runesmithing (68 runes), Dwarf origins and careers, gear, underground rules, Karak Norn maps. **Gundrik's people.** |
+| Tribes & Tribulations (`wfrp4e-tribes`) | `foundry_wfrp4e-tribes.txt` | `wfrp4e-tribes-digest.md` | Greenskin templates, Waaagh! magic, 7 ready tribes (Cluster-Eye goblins of the Drakwald are closest), trolls, 49 actors. |
+| Middenheim (`wfrp4e-middenheim`) | `foundry_wfrp4e-middenheim.txt` (+ PDF text) | `wfrp4e-middenheim-module-digest.md` | City maps, 40 NPCs, Low Kings underworld, dark cults, Middenball. |
+
+Compendium name lists (careers, spells, actors, tables per module): `books/foundry_premium-modules-items.json`.
+Optional rules ON (2026-11-15): Up in Arms crits/bleeding/shields and WoM Overcast/Channelling/Influences.
+Group Advantage OFF.
+
+## Gaps worth knowing
+
+- Not owned: Archives of the Empire, Altdorf: Crown of Corruption, Salzenmund, Sea of Claws, Lustria, Death on the Reik module, etc.
+- The core books of Enemy Within volumes 1–4 are missing.

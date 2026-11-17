@@ -1,0 +1,53 @@
+// Malus Narrator: the active GM's client watches Data/malus-narrator/latest.json
+// (written by voice.py) and plays each new clip for every connected client.
+import { gmPCPlayerOnline, registerPartySettings } from "./party.js";
+const FEED = "malus-narrator/latest.json";
+const CHANNEL = "module.malus-narrator";
+let lastId = null;
+// The player of the PC played from the GM window is on their own player login (on this PC)
+// while the GM login stays open: the GM window keeps running the table but stays quiet, so the
+// voice is heard once. Who that is comes from Foundry (party.js), not from a name in the code.
+const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
+Hooks.once("init", () => registerPartySettings());
+
+async function readFeed() {
+  try {
+    const r = await fetch(`${FEED}?t=${Date.now()}`, { cache: "no-store" });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
+function stopLocal() {
+  for (const s of game.audio?.playing?.values?.() ?? []) {
+    if (String(s.src).includes("malus-narrator/")) { try { s.stop(); } catch {} }
+  }
+}
+
+async function tick() {
+  if (!(game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf) return;
+  const feed = await readFeed();
+  if (!feed?.id || feed.id === lastId) return;
+  lastId = feed.id;
+  stopLocal();
+  game.socket.emit(CHANNEL, { stop: true });   // cut off the previous line everywhere
+  if (feed.stop || !feed.src) return;          // voice.py --stop
+  const Helper = foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
+  const clip = { src: feed.src, volume: feed.volume ?? 0.9, autoplay: true, loop: false };
+  if (gmWindowQuiet()) game.socket.emit("playAudio", { channel: "interface", ...clip }, {});   // everyone else, not here
+  else await Helper.play(clip, true);
+}
+
+Hooks.once("ready", async () => {
+  game.socket.on(CHANNEL, (msg) => { if (msg?.stop) stopLocal(); });
+  lastId = (await readFeed())?.id ?? null;     // don't replay an old clip on reload
+  setInterval(tick, 1000);
+  // The DM runs the table, so the game starts unpaused (Dustin, 2026-11-15). Only the
+  // table's GM does this; the hidden Claude login never does.
+  const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
+  setTimeout(() => { if (game.paused && tableGM()) game.togglePause(false, { broadcast: true }); }, 3000);
+  console.log("Malus Narrator | ready");
+  try { (await import("./panel.js")).initPanel(); } catch (e) { console.error("Malus DM | panel failed to load", e); }
+  try { (await import("./handouts.js")).initHandouts(); } catch (e) { console.error("Malus DM | handouts failed to load", e); }
+  try { (await import("./log.js")).initLog(); } catch (e) { console.error("Malus Log | failed to load", e); }
+  try { (await import("./watch.js")).initWatch(); } catch (e) { console.error("Malus DM | watch failed to load", e); }
+});

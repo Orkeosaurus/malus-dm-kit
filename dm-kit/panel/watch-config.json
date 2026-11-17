@@ -1,0 +1,11 @@
+{
+ "alerts_on": true,
+ "bundle_seconds": 3,
+ "min_gap_seconds": 30,
+ "quiet_minutes": 5,
+ "zero_wounds_alert": true,
+ "digest_max_lines": 12,
+ "hold_table_chat": true,
+ "stale_alert_minutes": 10,
+ "debug_log_prompts": false
+}

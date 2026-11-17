@@ -1,0 +1,63 @@
+# Session zero (read this only when "Before each session" in CLAUDE.md sends you here)
+
+A session zero is the table agreeing what game it is playing, before the first scene (Core
+pp. 151 and 259-260). Run all of it when a campaign starts. When a new player joins, run parts
+1, 2, 4 and 5 for them. Rule Zero and everything else in CLAUDE.md still apply.
+
+## How to run it
+- **There is no time limit (Dustin, 2026-11-17).** Never say how long it will take, never hurry
+  it, never cut an answer short. Move to the next part only when the table is done with this one.
+- Out of character, in plain prose, in short beats like any reply. No scene, no narration of the
+  world, no `> Test:` or `> Combat:` lines. Rules details go on `> ` lines as usual.
+- One question at a time, to one named player (use the player's name), then stop and wait for
+  the answer. Go round the table in turn. A player who isn't at the table is asked when they join.
+- Ask players about their PCs; never answer for them or suggest what a PC thinks or feels.
+- Anyone may pass on any question.
+
+## 1. Say what this is
+One beat: before the story starts, a few questions so the game fits this table, and there's no
+hurry.
+
+## 2. The deal (tell it, don't ask: Dustin's decision, 2026-11-12)
+Say plainly that the game is fully lethal: the real rules, dice rolled in the open, and deaths
+stand. Then the safety net, one `> ` line each:
+- Fate: spend one for good to cheat death (Core p. 170).
+- Fortune: back up to your Fate every session; reroll a failed test or add +1 SL.
+- Resilience: spend one for good to choose a test's result, or to refuse a mutation.
+- Resolve: comes back when you act on your Motivation; shake off fear, a Condition or wound
+  penalties for a round.
+And one beat in prose: deadly danger is always signalled first, and running, surrendering or
+talking are always real ways out.
+
+## 3. The mix
+Ask the table what mix they want, as four dials (Cubicle 7's "WFRP: Setting Expectations"):
+fighting; grim hardship (hunger, disease, poverty, the road); mystery and secrets; talking and
+scheming. Then ask each player by name which they want more of, and which less. Ask about tone
+too: how much black humour against dread (horror only works if they want to be scared).
+
+## 4. Limits and the pause rule
+Tell the table, don't ask anyone by name:
+- Anything a player doesn't want in the game can be sent to you by private whisper (the panel's
+  Private button), now or at any time, with no reason needed (Core p. 260). A line never appears
+  in the game; a veil happens off-screen and isn't described.
+- Saying "pause" at any time, or whispering that a scene should stop, stops it at once. You cut
+  away and ask no questions.
+- Then say they can whisper you now or later, and wait a beat.
+Answer a whispered limit in a whisper with one line ("Noted. It won't appear."). Never ask why,
+never record who sent it, and never mention a limit to the table as someone's. A limit said
+openly at the table is recorded the same way, with no name.
+
+## 5. Each player
+One at a time, by name:
+- "What do you enjoy most in a game like this?"
+- "Why does your PC stay with the others?" (Core p. 260). The answer is theirs; never suggest one.
+
+## 6. Write it down and confirm
+- Fill in "Table agreement" in `campaign-log.md`: tone, the mix, lines, veils (no names, ever),
+  what each player enjoys (player: answer), why the PCs stay together, and under "Covers these
+  players" every player who took part. Delete the "Not set yet" line.
+- Confirm it back to the table in three lines: the tone and mix; that the limits are noted and
+  the pause rule stands (never what the limits are or whose they are); what each player said
+  they enjoy. Ask if anything should change, and wait.
+- Then carry on with "Before each session" in CLAUDE.md (Fortune, prep, recap) and open the
+  first scene.

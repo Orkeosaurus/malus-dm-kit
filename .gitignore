@@ -1,0 +1,32 @@
+# Keys and local settings
+elevenlabs.json
+*.key
+.env
+settings.local.json
+
+# Copyrighted books, novels and premium module text (kept on the PC only)
+dm-kit/books/
+dm-kit/lore/text/
+*.pdf
+*.zip
+*.epub
+
+# Runtime state, logs, caches and backups
+dm-kit/panel/logs/
+state.json
+state-*.json
+__pycache__/
+*.pyc
+*.bak
+*.bak-*
+node_modules/
+
+# Audio, video and big generated data
+*.mp3
+*.wav
+*.ogg
+*.flac
+*.mp4
+dm-kit/lore/tools/*.json
+dm-kit/lore/tools/harvest.txt
+dm-kit/lore/tools/extract.log

@@ -1,0 +1,222 @@
+"""Unit tests for watch.py (the DM Helper digest and alert timing).
+Run in the panel folder:  python -m unittest test_watch -v
+"""
+import json
+import os
+import tempfile
+import unittest
+
+import watch as W
+
+CFG = dict(W.DEFAULTS)
+
+
+def move(token, frm, to, by="Dustin (Player)", gm=False, pc=True, t=0.0, fl="A", tl="B", scene="S"):
+    dist = ((to[0] - frm[0]) ** 2 + (to[1] - frm[1]) ** 2) ** 0.5
+    return {"kind": "move", "token": token, "tokenId": token, "pc": pc, "from": list(frm), "to": list(to),
+            "dist": dist, "fromLabel": fl, "toLabel": tl, "by": by, "gm": gm, "t": t, "scene": scene}
+
+
+class Coalescing(unittest.TestCase):
+    def test_thirty_small_moves_make_one_line(self):
+        evs = [move("Gundrik", (i, 0), (i + 1, 0), t=i, fl=f"L{i}", tl=f"L{i + 1}") for i in range(30)]
+        d = W.render_digest(evs)
+        lines = [l for l in d.splitlines() if l.startswith("- ")]
+        self.assertEqual(len(lines), 1, d)
+        self.assertIn("Gundrik (Dustin) walked 30 yd: L0 -> L30.", d)
+
+    def test_net_move_under_a_yard_is_dropped(self):
+        evs = [move("Gundrik", (0, 0), (5, 0)), move("Gundrik", (5, 0), (0.5, 0))]
+        self.assertEqual(W.render_digest(evs), "")
+
+    def test_gm_move_is_worded_as_the_gm(self):
+        d = W.render_digest([move("Bruno", (0, 0), (10, 0), by="Gamemaster", gm=True, pc=False)])
+        self.assertIn("The GM (Gamemaster) moved Bruno 10 yd: A -> B.", d)
+
+    def test_open_then_close_nets_out(self):
+        evs = [{"kind": "door", "door": "front", "wallId": "w1", "prev": "closed", "state": "open", "by": "Sable", "t": 1},
+               {"kind": "door", "door": "front", "wallId": "w1", "prev": "open", "state": "closed", "by": "Sable", "t": 2}]
+        d = W.render_digest(evs)
+        self.assertIn('Door "front": opened and closed again by Sable.', d)
+
+    def test_door_final_state(self):
+        evs = [{"kind": "door", "door": "front", "wallId": "w1", "prev": "closed", "state": "open", "by": "Dustin (Player)"}]
+        self.assertIn('Door "front": opened by Dustin.', W.render_digest(evs))
+
+    def test_wounds_first_old_to_last_new(self):
+        evs = [{"kind": "vital", "actor": "Miri", "field": "wounds", "old": 12, "new": 9, "t": 1},
+               {"kind": "vital", "actor": "Miri", "field": "wounds", "old": 9, "new": 7, "t": 2}]
+        d = W.render_digest(evs)
+        self.assertIn("Miri: Wounds 12 -> 7.", d)
+        self.assertNotIn("9", d.split("Wounds")[1])
+
+    def test_vital_back_where_it_was_is_dropped(self):
+        evs = [{"kind": "vital", "actor": "Miri", "field": "fortune", "old": 2, "new": 1},
+               {"kind": "vital", "actor": "Miri", "field": "fortune", "old": 1, "new": 2}]
+        self.assertEqual(W.render_digest(evs), "")
+
+    def test_conditions_and_items_net_out(self):
+        evs = [{"kind": "condition", "actor": "Gundrik", "name": "Prone", "added": True},
+               {"kind": "condition", "actor": "Gundrik", "name": "Prone", "added": False},
+               {"kind": "condition", "actor": "Gundrik", "name": "Stunned", "added": True},
+               {"kind": "item", "actor": "Gundrik", "name": "Rope", "gained": True},
+               {"kind": "item", "actor": "Gundrik", "name": "Dagger", "gained": False}]
+        d = W.render_digest(evs)
+        self.assertIn("Gundrik is now Stunned.", d)
+        self.assertNotIn("Prone", d)
+        self.assertIn("Gundrik gained Rope; lost Dagger.", d)
+
+    def test_cap_and_overflow_line(self):
+        evs = [move(f"Tok{i}", (0, 0), (5, 0), t=i, pc=False, by="Gamemaster", gm=True) for i in range(15)]
+        evs.append({"kind": "vital", "actor": "Miri", "field": "wounds", "old": 5, "new": 3, "t": 99})
+        d = W.render_digest(evs, max_lines=12)
+        lines = [l for l in d.splitlines() if l.startswith("- ")]
+        self.assertEqual(len(lines), 12)
+        self.assertIn("Miri: Wounds 5 -> 3.", d)          # the important line survives the cap
+        self.assertIn("(+4 smaller changes; call status)", d)
+
+    def test_header_and_held_chat(self):
+        d = W.render_digest([{"kind": "chat", "author": "Sable", "text": "lol"}])
+        self.assertTrue(d.startswith(W.HEADER))
+        self.assertIn("- Table chat: Sable: lol", d)
+
+    def test_presence_and_pause(self):
+        evs = [{"kind": "presence", "who": "Sable", "on": True}, {"kind": "pause", "paused": True},
+               {"kind": "pause", "paused": False}]
+        d = W.render_digest(evs)
+        self.assertIn("Sable logged in.", d)
+        self.assertNotIn("paused", d)
+
+
+class Ownership(unittest.TestCase):
+    def test_gm_events_during_a_dm_turn_are_dropped_player_events_kept(self):
+        spans = [(100.0, None)]                           # the DM is busy since t=100
+        self.assertFalse(W.keep_event({"gm": True, "by": "Gamemaster", "t": 105.0}, spans, now=106.0))
+        self.assertTrue(W.keep_event({"gm": False, "by": "Sable", "t": 105.0}, spans, now=106.0))
+
+    def test_grace_after_turn_end(self):
+        spans = [(100.0, 110.0)]
+        self.assertFalse(W.keep_event({"gm": True, "by": "Gamemaster", "t": 111.5}, spans, now=112.0))
+        self.assertTrue(W.keep_event({"gm": True, "by": "Gamemaster", "t": 113.0}, spans, now=114.0))
+        self.assertTrue(W.keep_event({"gm": True, "by": "Gamemaster", "t": 99.0}, spans, now=114.0))
+
+    def test_claude_login_is_always_ignored(self):
+        self.assertFalse(W.keep_event({"gm": True, "by": "Claude", "t": 1.0}, [], now=2.0))
+
+
+class Alerts(unittest.TestCase):
+    def test_alert_and_zero_wounds_lines(self):
+        evs = [{"kind": "move", "alerts": [{"id": "w1", "name": "cellar", "note": "the ghoul is hidden",
+                                             "what": 'Gundrik entered "Cellar"'}]},
+               {"kind": "vital", "field": "wounds", "pc": True, "actor": "Miri", "old": 3, "new": 0},
+               {"kind": "vital", "field": "wounds", "pc": False, "actor": "Rat", "old": 3, "new": 0}]
+        lines = W.alert_lines(evs)
+        self.assertEqual(lines[0], 'Watch "cellar" tripped: Gundrik entered "Cellar". Your note: the ghoul is hidden')
+        self.assertEqual(lines[1], "Miri is down to 0 Wounds (was 3).")
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(len(W.alert_lines(evs, zero_wounds=False)), 1)
+
+    def live(self, s, now, idle=True, paused=False, live=True, cfg=CFG):
+        return s.decide(now, cfg, idle=idle, live=live, paused=paused, table_alive=True)
+
+    def test_bundling_waits_then_fires_once(self):
+        s = W.AlertScheduler()
+        s.add(["a"], now=0)
+        s.add(["b"], now=2)
+        self.assertIsNone(self.live(s, 2.9))
+        self.assertEqual(self.live(s, 3.0), "alert")
+        self.assertEqual(s.take(), ["a", "b"])
+
+    def test_thirty_second_gap(self):
+        s = W.AlertScheduler()
+        s.add(["a"], now=0)
+        self.assertEqual(self.live(s, 3), "alert")
+        s.fired("alert", 3); s.take()
+        s.add(["b"], now=10)
+        self.assertIsNone(self.live(s, 13))           # inside 30 s of the last alert turn
+        self.assertIsNone(self.live(s, 32.9))
+        s.add(["c"], now=20)
+        self.assertEqual(self.live(s, 33), "alert")    # one turn, b and c merged
+        self.assertEqual(s.take(), ["b", "c"])
+
+    def test_busy_alerts_ride_on_the_next_prompt(self):
+        s = W.AlertScheduler()
+        s.add(["a"], now=0, busy=True)
+        self.assertIsNone(self.live(s, 5, idle=False))
+        s.turn_ended(10, CFG)
+        self.assertIsNone(self.live(s, 20))            # waiting for a prompt to carry it
+        self.assertEqual(s.take(), ["a"])              # a player message took it
+        self.assertIsNone(self.live(s, 60))
+
+    def test_busy_alerts_get_a_turn_if_nobody_types(self):
+        s = W.AlertScheduler()
+        s.add(["a"], now=0, busy=True)
+        s.turn_ended(10, CFG)
+        self.assertIsNone(self.live(s, 39))
+        self.assertEqual(self.live(s, 40), "alert")
+
+    def test_no_alert_turn_when_paused_off_or_not_live(self):
+        s = W.AlertScheduler()
+        s.add(["a"], now=0)
+        self.assertIsNone(self.live(s, 5, paused=True))
+        self.assertIsNone(self.live(s, 5, live=False))
+        self.assertIsNone(self.live(s, 5, cfg=dict(CFG, alerts_on=False)))
+        self.assertEqual(s.take(), ["a"])              # still delivered with the next prompt
+
+    def test_quiet_timer_fires_once_and_rearms_on_activity(self):
+        s = W.AlertScheduler()
+        self.assertIsNone(self.live(s, 10_000))        # never armed: nobody has played yet
+        s.activity(100)
+        s.turn_ended(110, CFG)
+        self.assertIsNone(self.live(s, 409))
+        self.assertEqual(self.live(s, 410), "quiet")   # 5 minutes after the DM's last word
+        s.fired("quiet", 410)
+        s.turn_ended(415, CFG)
+        self.assertIsNone(self.live(s, 2000))          # once per lull
+        s.activity(2100)
+        self.assertIsNone(self.live(s, 2399))
+        self.assertEqual(self.live(s, 2400), "quiet")
+
+    def test_quiet_never_when_paused_or_off(self):
+        s = W.AlertScheduler()
+        s.activity(0)
+        self.assertIsNone(self.live(s, 1000, paused=True))
+        self.assertIsNone(self.live(s, 1000, cfg=dict(CFG, quiet_minutes=0)))
+        self.assertIsNone(self.live(s, 1000, idle=False))
+        self.assertEqual(self.live(s, 1000), "quiet")
+
+
+class Replies(unittest.TestCase):
+    def test_quiet_detection(self):
+        for t in ["> (quiet)", "  >(quiet)  ", "(quiet)", "`> (quiet)`", "> quiet", "> (Quiet)."]:
+            self.assertTrue(W.is_quiet_reply(t), t)
+        for t in ["The cellar is quiet.", "> (quiet)\nBut a rat squeaks.", "Quiet.", ""]:
+            self.assertFalse(W.is_quiet_reply(t), t)
+
+
+class ChatScreen(unittest.TestCase):
+    def test_questions_and_names_go_now(self):
+        for t in ["is Dodge an action?", "DM: can I climb it", "hey claude", "Tutor, help", "gm pls"]:
+            self.assertTrue(W.chat_for_dm(t), t)
+
+    def test_table_talk_is_held(self):
+        for t in ["lol", "brb getting a drink", "Admiral Gundrik strikes again", "nice roll"]:
+            self.assertFalse(W.chat_for_dm(t), t)
+
+
+class Config(unittest.TestCase):
+    def test_created_with_defaults_and_bad_values_ignored(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "watch-config.json")
+            self.assertEqual(W.load_config(p), W.DEFAULTS)
+            self.assertTrue(os.path.exists(p))
+            with open(p, "w") as f:
+                json.dump({"alerts_on": "yes", "min_gap_seconds": 45, "bogus": 1}, f)
+            c = W.load_config(p)
+            self.assertTrue(c["alerts_on"])
+            self.assertEqual(c["min_gap_seconds"], 45)
+            self.assertNotIn("bogus", c)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,190 @@
+<title>Malus Playtest Findings</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: single readable column; summary strip, then one row per finding grouped by status, then next steps */
+:root{
+  --bg:#f3f4f2; --surface:#ffffff; --fg:#1d2220; --muted:#5d6763; --line:#d9dedb;
+  --accent:#7a2430;
+  --ok:#2f6b45; --ok-bg:#e3f1e7;
+  --warn:#8a5a00; --warn-bg:#fbefd5;
+  --open:#9b2c2c; --open-bg:#f9e1e1;
+  --display:"IM Fell English SC", Georgia, serif;
+  --body:Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151918; --surface:#1d2220; --fg:#e6ebe8; --muted:#9aa5a0; --line:#2f3633;
+  --accent:#d0707c;
+  --ok:#8fd3a5; --ok-bg:#1f3428; --warn:#f0c46a; --warn-bg:#3a2f17; --open:#f19a9a; --open-bg:#3d1f21;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151918; --surface:#1d2220; --fg:#e6ebe8; --muted:#9aa5a0; --line:#2f3633;
+  --accent:#d0707c;
+  --ok:#8fd3a5; --ok-bg:#1f3428; --warn:#f0c46a; --warn-bg:#3a2f17; --open:#f19a9a; --open-bg:#3d1f21;
+  color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+.wrap{max-width:860px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:flex;flex-direction:column;gap:32px}
+header{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-family:var(--display);font-weight:400;font-size:2.3rem;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:400;font-size:1.5rem;margin:0;text-wrap:balance}
+.lede{color:var(--muted);margin:0;max-width:65ch}
+.summary{display:flex;flex-wrap:wrap;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.chip b{font-size:15px}
+.s-ok{background:var(--ok-bg);color:var(--ok)}
+.s-warn{background:var(--warn-bg);color:var(--warn)}
+.s-open{background:var(--open-bg);color:var(--open)}
+section{display:flex;flex-direction:column;gap:12px}
+.list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.item{display:grid;grid-template-columns:2.2rem 1fr auto;gap:4px 14px;padding:16px 18px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.num{font-family:var(--display);font-size:1.25rem;color:var(--muted);font-variant-numeric:tabular-nums;grid-row:span 3}
+.issue{font-weight:600;min-width:0}
+.pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;align-self:start}
+.detail{grid-column:2 / 4;margin:0;min-width:0;color:var(--fg)}
+.detail span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-right:6px}
+ol.next{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:8px;max-width:65ch}
+ol.next li::marker{color:var(--accent);font-weight:600}
+footer{color:var(--muted);font-size:13px}
+@media (max-width:520px){
+  .item{grid-template-columns:1.6rem 1fr}
+  .pill{grid-column:2;justify-self:start}
+  .detail{grid-column:2}
+  .num{grid-row:span 4}
+  h1{font-size:1.9rem}
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">The Runner's Warrant · Evening of 14 November 2026</div>
+    <h1>Malus Playtest Findings</h1>
+    <p class="lede">The first multiplayer run of the rebuilt tutorial, with Dustin on the GM login as Gundrik and Sable on her own account as Miri. Each finding lists what went wrong, why, what was done, and where it stands now.</p>
+  </header>
+
+  <div class="summary" aria-label="Summary">
+    <span class="chip s-ok"><b>8</b> fixed</span>
+    <span class="chip s-warn"><b>2</b> fixed, not yet tested at the table</span>
+    <span class="chip s-open"><b>3</b> still open</span>
+  </div>
+
+  <section>
+    <h2>Still open</h2>
+    <div class="list">
+      <div class="item">
+        <div class="num">11</div>
+        <div class="issue">Foundry shut down in the middle of the session</div>
+        <span class="pill s-open">Open</span>
+        <p class="detail"><span>Cause</span>Not known yet. The server on port 30000 simply stopped answering.</p>
+        <p class="detail"><span>Next</span>Check Foundry's log file from tonight for a crash message before the next session.</p>
+      </div>
+      <div class="item">
+        <div class="num">12</div>
+        <div class="issue">Claude's GM login has to be started by hand</div>
+        <span class="pill s-open">Waiting on Dustin</span>
+        <p class="detail"><span>Cause</span>The "Start Malus" shortcut opens the world but does not log the Claude user in.</p>
+        <p class="detail"><span>Next</span>A script that logs Claude in automatically (muted) is written. It needs Dustin's OK before it is added to the shortcut.</p>
+      </div>
+      <div class="item">
+        <div class="num">13</div>
+        <div class="issue">Music made on the fly with Suno</div>
+        <span class="pill s-open">Waiting on Suno</span>
+        <p class="detail"><span>Cause</span>The Foundry side is built, but Suno has not yet approved the early-access request sent on 14 November.</p>
+        <p class="detail"><span>Next</span>Nothing to do until Suno replies.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Fixed, not yet tested at the table</h2>
+    <div class="list">
+      <div class="item">
+        <div class="num">10</div>
+        <div class="issue">No way to tell a fight had started or whose turn it was</div>
+        <span class="pill s-warn">Fixed, untested</span>
+        <p class="detail"><span>Cause</span>The DM narrated combat without using Foundry's combat tracker.</p>
+        <p class="detail"><span>Fix</span>A combat banner, a "whose turn" card, the narrator calling out each turn, and the DM now runs the tracker itself.</p>
+      </div>
+      <div class="item">
+        <div class="num">5</div>
+        <div class="issue">Players expected the tutor to read Foundry's chat</div>
+        <span class="pill s-warn">Known limit</span>
+        <p class="detail"><span>Cause</span>The tutor only reads what is typed into the Talk to the DM panel, so messages in the normal Foundry chat went unanswered.</p>
+        <p class="detail"><span>Fix</span>For now, tell players to use the panel. Teaching the DM to read Foundry chat is a possible next build.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Fixed</h2>
+    <div class="list">
+      <div class="item">
+        <div class="num">1</div>
+        <div class="issue">Players had to choose their own roll difficulty</div>
+        <span class="pill s-ok">Fixed</span>
+        <p class="detail"><span>Cause</span>Foundry's roll dialog asks the roller; the tutor also kept following its old instructions at first.</p>
+        <p class="detail"><span>Fix</span>The DM now sets the difficulty on gold Roll buttons, and the panel reads the difficulty straight from the DM's words.</p>
+      </div>
+      <div class="item">
+        <div class="num">2</div>
+        <div class="issue">Tutorial needed rebuilding for two players</div>
+        <span class="pill s-ok">Done</span>
+        <p class="detail"><span>Fix</span>Rebuilt from scratch with tutorial copies of Gundrik and Miri, 100 practice XP each, and a borrowed bow for Miri. The real sheets are untouched.</p>
+      </div>
+      <div class="item">
+        <div class="num">3</div>
+        <div class="issue">Sable's panel said "DM isn't running"</div>
+        <span class="pill s-ok">Fixed</span>
+        <p class="detail"><span>Cause</span>Her panel looked for the DM on her own computer.</p>
+        <p class="detail"><span>Fix</span>Her panel now reaches the DM through Dustin's Foundry.</p>
+      </div>
+      <div class="item">
+        <div class="num">4</div>
+        <div class="issue">Sable could not see or hear the DM</div>
+        <span class="pill s-ok">Fixed</span>
+        <p class="detail"><span>Cause</span>The hidden Claude GM login had taken over the voice and message relay.</p>
+        <p class="detail"><span>Fix</span>Only Dustin's GM login does that job now. The Claude user was logged back in, muted.</p>
+      </div>
+      <div class="item">
+        <div class="num">6</div>
+        <div class="issue">The DM spoke and acted as Miri</div>
+        <span class="pill s-ok">Fixed</span>
+        <p class="detail"><span>Fix</span>Rule zero for both DMs: never speak, act, think or choose for a player character.</p>
+      </div>
+      <div class="item">
+        <div class="num">7</div>
+        <div class="issue">"No ammo" with 12 arrows in the pack</div>
+        <span class="pill s-ok">Fixed</span>
+        <p class="detail"><span>Cause</span>The arrows were carried but not loaded onto the bow.</p>
+        <p class="detail"><span>Fix</span>Loaded, and the tutorial rebuild now loads them automatically.</p>
+      </div>
+      <div class="item">
+        <div class="num">8</div>
+        <div class="issue">The DM would not apply Wounds</div>
+        <span class="pill s-ok">Fixed and tested</span>
+        <p class="detail"><span>Cause</span>The tutorial instructions told it to hold back on changing sheets.</p>
+        <p class="detail"><span>Fix</span>Standing rule to apply all damage. Enemy tokens now each have their own sheet so damage lands on the right one.</p>
+      </div>
+      <div class="item">
+        <div class="num">9</div>
+        <div class="issue">The game was left paused</div>
+        <span class="pill s-ok">Fixed</span>
+        <p class="detail"><span>Fix</span>The game unpauses itself when the GM loads in and when the DM begins. Working after a refresh (F5).</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Suggested next steps</h2>
+    <ol class="next">
+      <li>Look at tonight's Foundry log to find out why the server stopped (finding 11). This is the one problem that can end a session outright.</li>
+      <li>Decide on the Claude auto-login script so the setup is one click (finding 12).</li>
+      <li>Run a short practice fight in the tutorial to test the combat banner and turn card (finding 10).</li>
+      <li>Tell Sable, and Riki once Riki joins, to talk to the DM through the panel, not Foundry chat (finding 5).</li>
+      <li>Confirm fight scaling for three players before Riki's Lambert joins Night of Blood.</li>
+    </ol>
+  </section>
+
+  <footer>Written up on the night of the playtest from the project's working notes.</footer>
+</div>

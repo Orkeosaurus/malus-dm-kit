@@ -1,0 +1,337 @@
+// Malus combat: a turn banner for everyone at the table, and the DM's hands on Foundry's combat.
+//
+// 1. Every client: while a combat is running, a banner across the top of the screen shows the
+//    round and the initiative order, with whoever's turn it is lit up. Each new turn flashes a
+//    big "<name>'s turn" card (gold "Your turn" for the player whose character it is), and the
+//    narrator voice says it (clips in Data\malus-combat, made by foundry\build-combat-voice.py).
+//    Players can switch the voice off under Configure Settings > Malus Narrator.
+// 2. The table GM's client: watches the DM's replies (the panel bridge on this PC) for lines like
+//      > Combat: start Bandit, Mutant        > Combat: next        > Combat: end
+//    and runs them on Foundry's combat tracker: adds the tokens (PCs on the scene always join),
+//    rolls initiative by the WFRP4e system rule, starts it, moves turns. After "start" (and
+//    "add") it tells the DM the initiative order, so the DM knows who acts first.
+const BRIDGE = "http://127.0.0.1:30777";
+const VOICE = "malus-combat/";
+import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline } from "./party.js";
+// Turn clips: turn-<first name>.mp3 for each PC (foundry\build-combat-voice.py <first names> makes them);
+// a PC without one gets the card only. Who is a PC comes from Foundry (party.js).
+const LINE = /^\s*>\s*Combat\s*:\s*(.*)$/gim;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const tableGM = () => game.users.find((u) => u.active && u.isGM && u.name !== "Claude");
+const isTableGM = () => tableGM()?.isSelf ?? false;
+// The player of the PC played from the GM window is on their own player login on this PC (party.js):
+// the GM window keeps running the table but stays quiet, so the voice is heard once.
+const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
+
+// ---------------------------------------------------------------- what everyone sees
+function current() {
+  const c = game.combats?.find((x) => x.active && x.started) ?? game.combats?.find((x) => x.started && x.scene?.id === canvas?.scene?.id);
+  return c ?? null;
+}
+
+const shown = (cb) => cb.visible !== false && !(cb.hidden && !game.user.isGM);
+const nameOf = (cb) => (shown(cb) ? cb.name : "Someone unseen");
+const imgOf = (cb) => (shown(cb) ? (cb.token?.texture?.src || cb.img || cb.actor?.img) : "icons/svg/mystery-man.svg");
+
+function isMine(cb) {
+  if (!cb?.actor) return false;
+  if (!game.user.isGM) return cb.actor.isOwner;
+  // a PC played from the GM window (party.js), or the GM's assigned character, and its tutorial copy
+  const mine = pcOf(game.user);
+  return game.user.name !== "Claude" && !!mine && (cb.actor.id === mine.id || cb.actor.id === tutorialCopyOf(mine)?.id);
+}
+
+function bar() {
+  let el = document.getElementById("malus-combat");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "malus-combat";
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+function drawBanner() {
+  const c = current();
+  const el = bar();
+  if (!c || !c.turns?.length) { el.hidden = true; el.innerHTML = ""; return; }
+  const now = c.combatant;
+  const turns = c.turns.filter((t) => shown(t) || t === now);
+  el.hidden = false;
+  el.classList.toggle("mc-mine", isMine(now));
+  el.innerHTML = `
+    <div class="mc-head"><span class="mc-swords">⚔</span> Combat<span class="mc-round">Round ${c.round || 1}</span></div>
+    <div class="mc-now">${now ? `<b>${esc(nameOf(now))}</b>${isMine(now) ? " · your turn" : "'s turn"}` : ""}</div>
+    <ol class="mc-order">${turns.map((t) => `
+      <li class="${t === now ? "mc-cur" : ""}${t.isDefeated ? " mc-down" : ""}" title="${esc(nameOf(t))}${t.initiative != null && shown(t) ? " · Initiative " + Math.floor(t.initiative) : ""}">
+        <img src="${esc(imgOf(t))}" alt=""><span>${esc(nameOf(t).split(/\s+/)[0])}</span></li>`).join("")}</ol>`;
+}
+
+// the big card in the middle of the screen when the turn changes
+function flash(title, sub, mine = false) {
+  document.getElementById("malus-combat-flash")?.remove();
+  const f = document.createElement("div");
+  f.id = "malus-combat-flash";
+  if (mine) f.classList.add("mc-mine");
+  f.innerHTML = `<div class="mc-f-title">${esc(title)}</div>${sub ? `<div class="mc-f-sub">${esc(sub)}</div>` : ""}`;
+  document.body.appendChild(f);
+  setTimeout(() => f.classList.add("mc-out"), 2600);
+  setTimeout(() => f.remove(), 3300);
+}
+
+// narrator voice: one clip after another, on this client only
+let voiceChain = Promise.resolve();
+function say(...clips) {
+  let on = true;
+  try { on = game.settings.get("malus-narrator", "combatVoice"); } catch {}
+  if (!on || gmWindowQuiet()) return;
+  const Helper = foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
+  for (const clip of clips.filter(Boolean)) {
+    voiceChain = voiceChain.then(async () => {
+      if (!(await clipExists(clip))) return;   // e.g. a new PC with no turn clip yet: the card still shows
+      try {
+        const s = await Helper.play({ src: VOICE + clip + ".mp3", volume: 0.9, autoplay: true, loop: false }, false);
+        await new Promise((r) => {
+          let done = false; const end = () => { if (!done) { done = true; r(); } };
+          try { s?.addEventListener?.("end", end, { once: true }); } catch {}
+          setTimeout(end, Math.max(1500, ((s?.duration || 2) * 1000) + 150));
+        });
+      } catch { /* clip missing: the card still shows */ }
+    });
+  }
+}
+
+const clipCache = new Map();
+const clipExists = (clip) => {
+  if (!clipCache.has(clip)) clipCache.set(clip, fetch(VOICE + clip + ".mp3", { method: "HEAD", cache: "no-store" }).then((r) => r.ok).catch(() => false));
+  return clipCache.get(clip);
+};
+
+const ROUND_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+let lastKey = null, lastCombat = null, announceTimer = null;
+
+function announce() {
+  const c = current();
+  if (!c) {
+    if (lastCombat) { flash("The fight is over"); say("end"); }
+    lastKey = lastCombat = null;
+    return;
+  }
+  const now = c.combatant;
+  const key = `${c.id}:${c.round}:${c.turn}`;
+  if (key === lastKey) return;
+  const fresh = lastCombat !== c.id;
+  const newRound = !fresh && lastKey && Number(lastKey.split(":")[1]) !== c.round;
+  lastKey = key; lastCombat = c.id;
+  if (!now) return;
+  const mine = isMine(now);
+  const who = nameOf(now);
+  flash(mine ? "Your turn" : `${who}'s turn`, fresh ? "The fight begins · Round 1" : newRound ? `Round ${c.round}` : (mine ? who : ""), mine);
+  const first = who.split(/\s+/)[0].toLowerCase();
+  const turnClip = shown(now) && isPartyPC(now.actor) ? `turn-${first.replace(/[^a-z0-9-]/g, "")}` : "turn-enemy";
+  say(fresh ? "start" : null, newRound && c.round <= 12 ? `round-${c.round}` : null, turnClip);
+}
+
+function refresh() {
+  try { drawBanner(); } catch (e) { console.error("Malus combat | banner", e); }
+  clearTimeout(announceTimer);
+  // several turns can pass in one DM reply: only announce where it settles
+  announceTimer = setTimeout(() => { try { announce(); } catch (e) { console.error("Malus combat | announce", e); } }, 500);
+}
+
+// ---------------------------------------------------------------- the DM's commands (the table GM's client)
+const seen = { campaign: null, tutorial: null };
+
+async function bridge(path, body) {
+  const r = await fetch(BRIDGE + path, body === undefined ? { cache: "no-store" } : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  return r.json();
+}
+
+const tellDM = (mode, text) => bridge("/say", { text, kind: "roll", mode }).catch((e) => console.error("Malus combat | tell DM", e));
+
+async function pollDM() {
+  if (!isTableGM()) return;
+  for (const mode of ["campaign", "tutorial"]) {
+    let st;
+    try { st = await bridge(`/state?mode=${mode}&since=${seen[mode] ?? 0}`); } catch { return; }   // bridge not running
+    if (seen[mode] === null || st.count < seen[mode]) { seen[mode] = st.count; continue; }   // first look, or a new session
+    seen[mode] = st.count;
+    for (const entry of st.history ?? []) {
+      if (entry.role !== "dm") continue;
+      const cmds = [...String(entry.text).matchAll(LINE)].map((m) => m[1].trim()).filter(Boolean);
+      if (cmds.length) await runAll(mode, cmds);
+    }
+  }
+}
+
+async function runAll(mode, cmds) {
+  const notes = [];
+  for (const cmd of cmds) {
+    try { const n = await run(cmd); if (n) notes.push(n); }
+    catch (e) { console.error("Malus combat |", cmd, e); notes.push(`"> Combat: ${cmd}" failed in Foundry (${e?.message ?? e}).`); }
+  }
+  if (notes.length) tellDM(mode, notes.join(" "));
+}
+
+// the scene the players are looking at
+const playScene = () => game.scenes.active ?? canvas.scene;
+const words = (s) => s.split(/\s*,\s*|\s+and\s+/i).map((w) => w.replace(/^the\s+/i, "").replace(/\s*x\s*\d+$/i, "").trim()).filter(Boolean);
+const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
+const spare = (t) => /^\[\d\+\s*players?\]/i.test(t.name);   // solo-tuned spares stay out unless revealed
+const isPC = (t) => t.actor?.type === "character" && t.actor?.hasPlayerOwner;
+
+// every token on the scene that a name means: "Bandit" takes Bandit, Bandit 2, Bandit Leader...
+function tokensFor(scene, name) {
+  const n = norm(name);
+  const all = scene.tokens.filter((t) => t.actor && !spare(t));
+  const exact = all.filter((t) => norm(t.name) === n);
+  if (exact.length) return exact;
+  const starts = all.filter((t) => norm(t.name).startsWith(n) || norm(t.name).startsWith(n.replace(/s$/, "")));
+  if (starts.length) return starts;
+  return all.filter((t) => norm(t.name).includes(n.replace(/s$/, "")));
+}
+
+function combatOn(scene) {
+  return game.combats.find((c) => c.scene?.id === scene.id && c.started) ?? game.combats.find((c) => c.scene?.id === scene.id);
+}
+
+const order = (c) => c.turns.map((t, i) => `${i + 1}. ${t.name}${t.initiative != null ? ` (${Math.floor(t.initiative)})` : ""}`).join(", ");
+
+async function addTokens(c, scene, names, all) {
+  const want = new Map();
+  const missing = [];
+  for (const t of scene.tokens) if (isPC(t) && !t.hidden) want.set(t.id, t);
+  if (all) for (const t of scene.tokens) if (t.actor && !t.hidden && !spare(t)) want.set(t.id, t);
+  for (const n of names) {
+    const found = tokensFor(scene, n);
+    if (!found.length) missing.push(n);
+    for (const t of found) want.set(t.id, t);
+  }
+  const have = new Set(c.combatants.map((cb) => cb.tokenId));
+  const add = [...want.values()].filter((t) => !have.has(t.id))
+    .map((t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId, hidden: t.hidden }));
+  const made = add.length ? await c.createEmbeddedDocuments("Combatant", add) : [];
+  return { made, missing };
+}
+
+async function rollFor(c, ids) {
+  if (!ids.length) return;
+  await c.rollInitiative(ids, { updateTurn: false, messageOptions: { rollMode: CONST.DICE_ROLL_MODES?.PRIVATE ?? "gmroll" } });
+}
+
+async function run(cmd) {
+  const [verb, ...rest] = cmd.split(/\s+/);
+  const arg = rest.join(" ").replace(/^[:\-]\s*/, "");
+  const v = verb.toLowerCase();
+  const scene = playScene();
+  if (!scene) return "There is no active scene, so no combat was started.";
+  let c = combatOn(scene);
+
+  if (v === "start" || v === "begin") {
+    const fresh = !c;
+    if (!c) c = await Combat.implementation.create({ scene: scene.id, active: true });
+    const all = !arg || /^(all|everyone|everybody)$/i.test(arg);
+    const { made, missing } = await addTokens(c, scene, all ? [] : words(arg), all);
+    await rollFor(c, c.combatants.filter((cb) => cb.initiative == null).map((cb) => cb.id));
+    if (!c.started) { await c.update({ turn: 0 }); await c.startCombat(); }
+    else if (!c.active) await c.activate();
+    if (!c.combatants.size) return "Combat could not start: no tokens on the scene matched.";
+    const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")} (place it first, then use "> Combat: add Name").` : "";
+    return `${fresh ? "Combat started" : `Combat was already running; ${made.length} joined`}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}`;
+  }
+  if (!c) return `"> Combat: ${cmd}" did nothing: no combat is running on ${scene.name}. Use "> Combat: start ..." first.`;
+
+  switch (v) {
+    case "next": {
+      const n = Math.min(Math.max(parseInt(arg) || 1, 1), 20);
+      for (let i = 0; i < n; i++) await c.nextTurn();
+      return null;
+    }
+    case "previous": case "back": await c.previousTurn(); return null;
+    case "round": await c.nextRound(); return null;
+    case "turn": {
+      const t = tokensFor(scene, arg)[0];
+      const i = c.turns.findIndex((cb) => cb.tokenId === t?.id);
+      if (i < 0) return `"> Combat: turn ${arg}": nobody of that name is in the combat.`;
+      await c.update({ turn: i });
+      return null;
+    }
+    case "add": case "join": {
+      const { made, missing } = await addTokens(c, scene, words(arg), false);
+      await rollFor(c, made.map((cb) => cb.id));
+      const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")}.` : "";
+      return made.length || miss ? `Added to the combat: ${made.map((cb) => cb.name).join(", ") || "nobody"}. Initiative order now: ${order(c)}.${miss}` : null;
+    }
+    case "remove": case "flee": case "fled": case "drop": {
+      const ids = words(arg).flatMap((n) => tokensFor(scene, n)).map((t) => c.combatants.find((cb) => cb.tokenId === t.id)?.id).filter(Boolean);
+      if (ids.length) await c.deleteEmbeddedDocuments("Combatant", ids);
+      return null;
+    }
+    case "defeated": case "down": case "dead": {
+      for (const t of words(arg).flatMap((n) => tokensFor(scene, n))) {
+        const cb = c.combatants.find((x) => x.tokenId === t.id);
+        if (cb) await cb.update({ defeated: true });
+      }
+      return null;
+    }
+    case "end": case "over": case "stop":
+      await c.delete();
+      return null;
+    default:
+      return `"> Combat: ${cmd}" wasn't understood. Use start, next, add, remove, defeated, turn or end.`;
+  }
+}
+
+// ---------------------------------------------------------------- wiring
+const CSS = `
+  #malus-combat{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:65;display:flex;align-items:center;gap:12px;
+    max-width:calc(100vw - 640px);min-width:360px;padding:5px 12px;background:linear-gradient(#2a1612f2,#170d0bf2);color:#f2e8d0;
+    border:2px solid #8e3b2c;border-radius:10px;box-shadow:0 3px 14px #000a;font-family:Signika,sans-serif;pointer-events:auto}
+  #malus-combat[hidden]{display:none}
+  #malus-combat.mc-mine{border-color:#e0b252;box-shadow:0 0 18px #e0b25288,0 3px 14px #000a}
+  #malus-combat .mc-head{font-weight:bold;letter-spacing:1px;text-transform:uppercase;font-size:13px;color:#f0b8a0;white-space:nowrap}
+  #malus-combat .mc-swords{color:#e05a3a}
+  #malus-combat .mc-round{margin-left:8px;padding:1px 7px;background:#5a2318;border-radius:8px;color:#ffd9c4;font-size:12px}
+  #malus-combat .mc-now{font-size:15px;white-space:nowrap}
+  #malus-combat.mc-mine .mc-now{color:#ffd77a}
+  #malus-combat .mc-order{display:flex;gap:6px;list-style:none;margin:0;padding:0;overflow:hidden}
+  #malus-combat .mc-order li{display:flex;flex-direction:column;align-items:center;width:46px;opacity:.6;font-size:10px;line-height:1.1}
+  #malus-combat .mc-order li img{width:34px;height:34px;border:1px solid #6a4a3a;border-radius:50%;object-fit:cover;background:#000}
+  #malus-combat .mc-order li span{max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #malus-combat .mc-order li.mc-cur{opacity:1;font-weight:bold;color:#ffd77a}
+  #malus-combat .mc-order li.mc-cur img{border:2px solid #ffd77a;box-shadow:0 0 8px #ffd77a}
+  #malus-combat .mc-order li.mc-down{opacity:.3;text-decoration:line-through}
+  #malus-combat-flash{position:fixed;top:28%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:80;pointer-events:none;text-align:center;
+    padding:18px 48px;background:radial-gradient(#2a1410f0,#120806e8);border:3px solid #8e3b2c;border-radius:14px;color:#f8e9d4;
+    box-shadow:0 0 40px #000c;animation:mcIn .35s ease-out forwards;transition:opacity .6s,transform .6s}
+  #malus-combat-flash.mc-mine{border-color:#e0b252;box-shadow:0 0 50px #e0b25299}
+  #malus-combat-flash .mc-f-title{font-family:"Modesto Condensed",Signika,serif;font-size:46px;font-weight:bold;letter-spacing:2px;text-shadow:0 2px 6px #000}
+  #malus-combat-flash.mc-mine .mc-f-title{color:#ffd77a}
+  #malus-combat-flash .mc-f-sub{font-size:17px;color:#e8b8a0;margin-top:2px}
+  #malus-combat-flash.mc-out{opacity:0;transform:translate(-50%,-60%) scale(.95)}
+  @keyframes mcIn{from{opacity:0;transform:translate(-50%,-50%) scale(.7)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}`;
+
+Hooks.once("init", () => {
+  game.settings.register("malus-narrator", "combatVoice", {
+    name: "Narrator announces combat turns",
+    hint: "When a combat turn changes, the narrator says whose turn it is (on this computer).",
+    scope: "client", config: true, type: Boolean, default: true,
+  });
+});
+
+Hooks.once("ready", () => {
+  const style = document.createElement("style");
+  style.textContent = CSS;
+  document.head.appendChild(style);
+  const c = current();
+  if (c) { lastKey = `${c.id}:${c.round}:${c.turn}`; lastCombat = c.id; }   // no fanfare on reload
+  drawBanner();
+  for (const h of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant", "canvasReady"]) {
+    Hooks.on(h, refresh);
+  }
+  setInterval(() => pollDM().catch((e) => console.error("Malus combat | poll", e)), 2000);
+  console.log("Malus combat | ready");
+});

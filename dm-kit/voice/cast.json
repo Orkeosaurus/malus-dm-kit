@@ -1,0 +1,155 @@
+{
+  "_how": "NPC voices for the narrator. The DM tags speech as {Name} \"words\". Add a character by copying an entry. Voices: run  python voice.py --voices. pitch is in Hz (negative = deeper), rate in % (negative = slower). Names match case-insensitively on the full name, any alias, or the first word. With ElevenLabs on, \"eleven\" names the ElevenLabs voice (a voice name in your ElevenLabs account, or a voice id); \"eleven_settings\" can set stability (lower = more dramatic), style and speed. Use original voices only, not copies of real people.",
+  "narrator": {
+    "voice": "en-GB-RyanNeural",
+    "rate": "-5%",
+    "pitch": "-5Hz",
+    "eleven": "Daniel"
+  },
+  "unknown_male": [
+    "en-US-GuyNeural",
+    "en-IE-ConnorNeural",
+    "en-CA-LiamNeural",
+    "en-AU-WilliamMultilingualNeural",
+    "en-US-BrianNeural",
+    "en-ZA-LukeNeural"
+  ],
+  "unknown_female": [
+    "en-GB-SoniaNeural",
+    "en-GB-LibbyNeural",
+    "en-IE-EmilyNeural",
+    "en-US-AriaNeural",
+    "en-NZ-MollyNeural"
+  ],
+  "characters": {
+    "Gundrik": {
+      "voice": "en-IE-ConnorNeural",
+      "rate": "-12%",
+      "pitch": "-30Hz",
+      "aliases": [
+        "Gundrik Gimlisnev"
+      ],
+      "note": "The PC. Only voiced in out-of-game skits Dustin asks for, never in play. ElevenLabs: Dustin's own custom voice (look it up by name in his account).",
+      "eleven": "Gundrik"
+    },
+    "Sable": {
+      "voice": "en-IE-EmilyNeural",
+      "rate": "+0%",
+      "pitch": "+2Hz",
+      "aliases": [
+        "The Elf",
+        "Elf"
+      ],
+      "note": "Sable's Wood Elf (name TBD). Only voiced in out-of-game skits.",
+      "eleven": "Lily",
+      "gender": "female"
+    },
+    "Hans Jinkerst": {
+      "voice": "en-GB-ThomasNeural",
+      "rate": "+0%",
+      "pitch": "+0Hz",
+      "aliases": [
+        "Hans",
+        "The Road Warden",
+        "Road Warden"
+      ],
+      "note": "Night of Blood. Tzeentch cultist posing as a road warden; smooth, plausible, too friendly.",
+      "eleven": "Callum"
+    },
+    "Otto": {
+      "voice": "en-US-RogerNeural",
+      "rate": "-8%",
+      "pitch": "-6Hz",
+      "aliases": [
+        "The Landlord",
+        "Landlord"
+      ],
+      "note": "Night of Blood. Grossly fat mutant playing landlord; nervous, fidgety, ungracious.",
+      "eleven": "Harry"
+    },
+    "Grat": {
+      "voice": "en-US-SteffanNeural",
+      "rate": "-12%",
+      "pitch": "-22Hz",
+      "note": "Night of Blood. Feral wall-crawling mutant in the stables; gruff and bestial.",
+      "eleven": "Clyde",
+      "eleven_settings": {
+        "stability": 0.25,
+        "style": 0.6
+      }
+    },
+    "Fagor": {
+      "voice": "en-NZ-MitchellNeural",
+      "rate": "+6%",
+      "pitch": "+4Hz",
+      "note": "Night of Blood. Bulging-eyed mutant who sneaks and mops up blood; quick, wheedling.",
+      "eleven": "Charlie"
+    },
+    "Wilhem": {
+      "voice": "en-ZA-LukeNeural",
+      "rate": "-15%",
+      "pitch": "-28Hz",
+      "note": "Night of Blood. The most grotesque of the mutants; slow and wet.",
+      "eleven": "Bill",
+      "eleven_settings": {
+        "stability": 0.3
+      }
+    },
+    "Halfling Cook": {
+      "voice": "en-GB-MaisieNeural",
+      "rate": "+8%",
+      "pitch": "+0Hz",
+      "aliases": [
+        "Cook"
+      ],
+      "note": "Night of Blood. The inn's Halfling cook, held prisoner with the coach party.",
+      "eleven": "Alice",
+      "gender": "female"
+    },
+    "Coachman": {
+      "voice": "en-IE-ConnorNeural",
+      "rate": "+0%",
+      "pitch": "-4Hz",
+      "note": "Night of Blood. Coach crew, prisoner.",
+      "eleven": "Fin"
+    },
+    "Passenger": {
+      "voice": "en-GB-SoniaNeural",
+      "rate": "+0%",
+      "pitch": "+0Hz",
+      "aliases": [
+        "Coach Passenger"
+      ],
+      "note": "Night of Blood. A coach passenger, prisoner.",
+      "eleven": "Charlotte",
+      "gender": "female"
+    },
+    "Real Road Warden": {
+      "voice": "en-CA-LiamNeural",
+      "rate": "+0%",
+      "pitch": "-6Hz",
+      "aliases": [
+        "Wardens",
+        "Warden"
+      ],
+      "note": "Genuine road wardens, if any turn up.",
+      "eleven": "Eric"
+    },
+    "Guardian": {
+      "voice": "en-US-ChristopherNeural",
+      "rate": "-20%",
+      "pitch": "-40Hz",
+      "aliases": [
+        "Daemon",
+        "The Guardian",
+        "Shrine Guardian"
+      ],
+      "note": "Night of Blood. The shrine's daemonic guardian.",
+      "eleven": "Brian",
+      "eleven_settings": {
+        "stability": 0.3,
+        "style": 0.5
+      }
+    }
+  }
+}

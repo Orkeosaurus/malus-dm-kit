@@ -1,0 +1,392 @@
+"""DM Helper eyes: the pure parts of the table digest and the alert timing (2026-11-17).
+
+The malus-narrator module's watch.js (on the table GM's Foundry client) posts small JSON
+events to the bridge (POST /observe). The bridge keeps them per mode and, just before it
+sends the DM a prompt, turns them into a short digest with the functions here. Events a
+watch tagged (and a PC reaching 0 Wounds) become alerts, which may give the DM a turn of
+its own; AlertScheduler decides when.
+
+Nothing here knows Foundry, Claude or any campaign, so it can be unit-tested anywhere:
+    python -m unittest test_watch      (in the panel folder)
+
+Event fields (all optional except kind):
+    kind   move | door | vital | condition | item | view | activeScene | presence | pause | chat
+    t      seconds since the epoch (the browser's clock)
+    by     user name of whoever made the change;  gm  true if a GM login made it
+    mode   campaign | tutorial | all;  scene  scene name
+    alerts [{id, name, note, what}]   watches this event tripped (set by watch.js)
+  move      token, pc, hidden, from [x, y], to [x, y] (yards), dist, fromLabel, toLabel
+  door      door (label), wallId, state, prev   (open | closed | locked)
+  vital     actor, pc, field (wounds, fortune, ...), old, new
+  condition actor, pc, name, added (bool)
+  item      actor, pc, name, gained (bool)
+  view      who, scene;  activeScene  scene;  presence  who, on;  pause  paused
+  chat      author, text   (held table chat, made by the bridge)
+"""
+import json
+import math
+import os
+import re
+import time
+
+DEFAULTS = {
+    "alerts_on": True,          # the panel's "Alerts: on/off" switch
+    "bundle_seconds": 3,        # events this close together make one alert
+    "min_gap_seconds": 30,      # at most one alert turn per this long, per mode
+    "quiet_minutes": 5,         # the quiet-table nudge; 0 = off
+    "zero_wounds_alert": True,  # a PC dropping to 0 Wounds is an alert
+    "digest_max_lines": 12,
+    "hold_table_chat": True,    # table chat that isn't for the DM waits for the next digest
+    "stale_alert_minutes": 10,  # an alert older than this never gets a turn of its own (it still rides along)
+    "debug_log_prompts": False,  # write each composed prompt with a DM Helper block to logs/prompts.log
+}
+
+HEADER = "[Table since your last reply, from the DM Helper. Facts, not typed by anyone.]"
+ALERT_HEADER = "[DM Helper alert. Nobody typed this.]"
+ALERT_RIDING_HEADER = "[DM Helper alert, held until now. Nobody typed this.]"
+QUIET_TAIL = "If nothing here is worth saying to the table, reply with only: > (quiet)"
+QUIET_NUDGE = ("[DM Helper: quiet table. Nobody typed this.]\n"
+               "Nobody has typed or moved for {minutes} minutes. If it would help, stir the scene "
+               "(your \"Think ahead and keep it lively\" rules: one small push, never acting for a PC).")
+
+FIELD_NAMES = {"wounds": "Wounds", "fortune": "Fortune", "fate": "Fate", "resolve": "Resolve",
+               "resilience": "Resilience", "corruption": "Corruption", "advantage": "Advantage",
+               "sin": "Sin"}
+DOOR_VERB = {("closed", "open"): "opened", ("locked", "open"): "opened", ("open", "closed"): "closed",
+             ("locked", "closed"): "unlocked", ("open", "locked"): "locked", ("closed", "locked"): "locked"}
+
+
+# ---------- config ----------
+def load_config(path):
+    """Read watch-config.json, creating it with the defaults if it's missing. Unknown or broken
+    values fall back to the defaults, so a bad edit never stops the bridge."""
+    cfg = dict(DEFAULTS)
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            for k, v in data.items():
+                if k in DEFAULTS and (type(v) is type(DEFAULTS[k]) or
+                                      (isinstance(DEFAULTS[k], (int, float)) and isinstance(v, (int, float))
+                                       and not isinstance(v, bool))):
+                    cfg[k] = v
+    except FileNotFoundError:
+        save_config(path, cfg)
+    except Exception:
+        pass
+    return cfg
+
+
+def save_config(path, cfg):
+    data = {k: cfg.get(k, v) for k, v in DEFAULTS.items()}
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+    os.replace(tmp, path)
+
+
+# ---------- table chat (D6) ----------
+CHAT_FOR_DM = re.compile(r"\?|\b(dm|gm|claude|tutor)\b", re.I)
+
+
+def chat_for_dm(text):
+    """The chat screen: True if a table-chat line goes to the DM at once (a question, or it names
+    the DM), False if it can wait for the next digest. The one seam for a smarter screen later."""
+    return bool(CHAT_FOR_DM.search(text or ""))
+
+
+# ---------- replies ----------
+QUIET_REPLY = re.compile(r"^\s*(?:>\s*)?\(\s*quiet\s*\)\s*\.?\s*$|^\s*>\s*quiet\s*\.?\s*$", re.I)
+
+
+def is_quiet_reply(text):
+    """A DM reply that is only "> (quiet)": nothing to say, so nothing is shown or spoken."""
+    return bool(QUIET_REPLY.match(str(text or "").replace("`", "")))
+
+
+# ---------- whose change is it? ----------
+def keep_event(ev, spans, now=None, grace=2.0):
+    """Player-login events are always kept. A GM-login event is dropped if it happened while this
+    mode's DM was busy or within `grace` seconds after a turn ended: that's the DM's own tool call.
+    spans: [(start, end_or_None), ...] of DM turns, end None while the turn is still running."""
+    if (ev.get("by") or "") == "Claude":
+        return False
+    if not ev.get("gm"):
+        return True
+    now = time.time() if now is None else now
+    t = ev.get("t")
+    if not isinstance(t, (int, float)) or abs(t - now) > 30:
+        t = now                      # a missing or skewed clock: judge by when it arrived
+    for start, end in spans:
+        if start - 0.25 <= t <= (now if end is None else end) + grace:
+            return False
+    return True
+
+
+# ---------- digest ----------
+def who_name(name):
+    """'Dustin (Player)' -> 'Dustin'."""
+    return re.sub(r"\s*\(player\)\s*$", "", str(name or "someone"), flags=re.I).strip() or "someone"
+
+
+def _yd(v):
+    v = round(float(v or 0), 1)
+    return str(int(v)) if v == int(v) else str(v)
+
+
+def _q(label):
+    return str(label or "?")
+
+
+def coalesce(events):
+    """Net the events out into digest lines: [(priority, first_t, line)]. Lower priority = more
+    important, kept first when there are too many."""
+    events = [e for e in events if isinstance(e, dict) and e.get("kind")]
+    scenes = {e.get("scene") for e in events if e.get("kind") in ("move", "door") and e.get("scene")}
+    many_scenes = len(scenes) > 1
+    on = lambda e: f" on \"{e['scene']}\"" if many_scenes and e.get("scene") else ""
+    groups, order = {}, []
+
+    def group(key, e):
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(e)
+
+    for e in events:
+        k = e["kind"]
+        if k == "move":
+            group(("move", e.get("scene"), e.get("tokenId") or e.get("token")), e)
+        elif k == "door":
+            group(("door", e.get("scene"), e.get("wallId") or e.get("door")), e)
+        elif k == "vital":
+            group(("vital", e.get("actorId") or e.get("actor")), e)
+        elif k == "condition":
+            group(("condition", e.get("actorId") or e.get("actor")), e)
+        elif k == "item":
+            group(("item", e.get("actorId") or e.get("actor")), e)
+        elif k == "view":
+            group(("view", e.get("who")), e)
+        elif k == "activeScene":
+            group(("activeScene",), e)
+        elif k == "presence":
+            group(("presence", e.get("who")), e)
+        elif k == "pause":
+            group(("pause",), e)
+        elif k == "chat":
+            group(("chat", id(e)), e)
+
+    out = []
+    for key in order:
+        es = groups[key]
+        k, first, last = key[0], es[0], es[-1]
+        t0 = first.get("t") or 0
+        if k == "move":
+            fx, fy = (first.get("from") or [0, 0])[:2]
+            tx, ty = (last.get("to") or [0, 0])[:2]
+            net = math.hypot(tx - fx, ty - fy)
+            if net < 1:
+                continue
+            total = sum(float(e.get("dist") or 0) for e in es) or net
+            name = last.get("token") or "a token"
+            gm = last.get("gm")
+            who = who_name(last.get("by"))
+            path = f"{_q(first.get('fromLabel'))} -> {_q(last.get('toLabel'))}"
+            hid = " (hidden token)" if last.get("hidden") else ""
+            if last.get("pc") and not gm:
+                line = f"{name} ({who}) walked {_yd(total)} yd{on(last)}: {path}."
+            elif gm:
+                line = f"The GM ({who}) moved {name}{hid} {_yd(total)} yd{on(last)}: {path}."
+            else:
+                line = f"{who} moved {name}{hid} {_yd(total)} yd{on(last)}: {path}."
+            out.append((4 if last.get("pc") else 7, t0, line))
+        elif k == "door":
+            start, end = first.get("prev") or "closed", last.get("state") or "?"
+            whos = ", ".join(dict.fromkeys(who_name(e.get("by")) for e in es))
+            gm = " (GM)" if all(e.get("gm") for e in es) else ""
+            label = f"Door \"{last.get('door') or '?'}\"{on(last)}"
+            if end == start:
+                mid = {e.get("state") for e in es} - {start}
+                if not mid:
+                    continue
+                verb = DOOR_VERB.get((start, next(iter(sorted(mid)))), "changed")
+                again = {"opened": "closed again", "unlocked": "locked again", "locked": "unlocked again",
+                         "closed": "opened again"}.get(verb, "set back")
+                out.append((2, t0, f"{label}: {verb} and {again} by {whos}{gm}."))
+            else:
+                verb = DOOR_VERB.get((start, end), f"now {end}")
+                out.append((2, t0, f"{label}: {verb} by {whos}{gm}."))
+        elif k == "vital":
+            fields = {}
+            for e in es:
+                f = e.get("field")
+                if f not in fields:
+                    fields[f] = [e.get("old"), e.get("new")]
+                else:
+                    fields[f][1] = e.get("new")
+            bits = [f"{FIELD_NAMES.get(f, str(f).title())} {o} -> {n}" for f, (o, n) in fields.items() if o != n]
+            if not bits:
+                continue
+            gm = " (set by the GM)" if all(e.get("gm") for e in es) else ""
+            out.append((0, t0, f"{last.get('actor') or '?'}: {', '.join(bits)}{gm}."))
+        elif k in ("condition", "item"):
+            net = {}
+            for e in es:
+                n = e.get("name") or "?"
+                up = e.get("added") if k == "condition" else e.get("gained")
+                net[n] = net.get(n, 0) + (1 if up else -1)
+            got = [n for n, v in net.items() if v > 0]
+            lost = [n for n, v in net.items() if v < 0]
+            if not got and not lost:
+                continue
+            actor = last.get("actor") or "?"
+            if k == "condition":
+                parts = ([f"is now {', '.join(got)}"] if got else []) + ([f"no longer {', '.join(lost)}"] if lost else [])
+                out.append((1, t0, f"{actor} {'; '.join(parts)}."))
+            else:
+                parts = ([f"gained {', '.join(got)}"] if got else []) + ([f"lost {', '.join(lost)}"] if lost else [])
+                out.append((3, t0, f"{actor} {'; '.join(parts)}."))
+        elif k == "view":
+            out.append((6, t0, f"{who_name(last.get('who'))} is now looking at scene \"{last.get('scene') or '?'}\"."))
+        elif k == "activeScene":
+            out.append((6, t0, f"The active scene is now \"{last.get('scene') or '?'}\" (switched by {who_name(last.get('by'))})."))
+        elif k == "presence":
+            who = who_name(last.get("who"))
+            ons = [bool(e.get("on")) for e in es]
+            if len(ons) > 1 and ons[-1] == (not ons[0]):       # back as it was before the first one
+                line = f"{who} {'logged in and out again' if ons[0] else 'logged out and back in'}."
+            else:
+                line = f"{who} {'logged in' if ons[-1] else 'logged out'}."
+            out.append((6, t0, line))
+        elif k == "pause":
+            ps = [bool(e.get("paused")) for e in es]
+            if len(ps) > 1 and ps[-1] == (not ps[0]):
+                continue                         # paused and unpaused again: nothing to say
+            out.append((6, t0, f"The game is now {'paused' if ps[-1] else 'unpaused'}."))
+        elif k == "chat":
+            text = re.sub(r"\s+", " ", str(first.get("text") or "")).strip()
+            if text:
+                text = text if len(text) <= 200 else text[:200] + "..."
+                out.append((5, t0, f"Table chat: {who_name(first.get('author'))}: {text}"))
+    return out
+
+
+def render_digest(events, max_lines=12):
+    """The digest block, or "" when nothing worth saying happened."""
+    lines = coalesce(events)
+    if not lines:
+        return ""
+    keep = sorted(range(len(lines)), key=lambda i: (lines[i][0], lines[i][1]))[:max(1, int(max_lines))]
+    shown = [lines[i] for i in sorted(keep, key=lambda i: (lines[i][1], i))]
+    body = "\n".join(f"- {l[2]}" for l in shown)
+    extra = len(lines) - len(shown)
+    if extra > 0:
+        body += f"\n(+{extra} smaller change{'s' if extra > 1 else ''}; call status)"
+    return HEADER + "\n" + body
+
+
+# ---------- alerts ----------
+def alert_lines(events, zero_wounds=True):
+    """Alert lines for these (already kept) events: watches they tripped, and PCs dropping to 0 Wounds."""
+    out = []
+    for e in events:
+        if not isinstance(e, dict):
+            continue
+        tags = e.get("alerts") or ([e["alert"]] if isinstance(e.get("alert"), dict) else [])
+        for a in tags:
+            if not isinstance(a, dict):
+                continue
+            name = a.get("name") or a.get("id") or "?"
+            line = f"Watch \"{name}\" tripped: {str(a.get('what') or 'it happened').rstrip('.')}."
+            if a.get("note"):
+                line += f" Your note: {a['note']}"
+            out.append(line)
+        if (zero_wounds and e.get("kind") == "vital" and e.get("field") == "wounds" and e.get("pc")
+                and isinstance(e.get("old"), (int, float)) and isinstance(e.get("new"), (int, float))
+                and e["old"] > 0 >= e["new"]):
+            out.append(f"{e.get('actor') or 'A PC'} is down to 0 Wounds (was {e['old']}).")
+    return out
+
+
+def compose_alert_prompt(alerts, digest, riding=False):
+    head = ALERT_RIDING_HEADER if riding else ALERT_HEADER
+    parts = [head + "\n" + "\n".join(f"- {a}" for a in alerts)] if alerts else []
+    if digest:
+        parts.append(digest)
+    return "\n".join(parts)
+
+
+class AlertScheduler:
+    """When to give one mode's DM an unprompted turn. All times are seconds; the bridge passes `now`.
+
+    - Alerts within bundle_seconds of the first one go out together.
+    - At most one alert turn per min_gap_seconds.
+    - While the DM is busy or a message is queued, no turn is added: the alerts ride at the top of
+      the next prompt. If no prompt has come min_gap_seconds after the DM went idle, they get
+      their own turn after all (so an alert is never lost to a silent table).
+    - Only while the session is live, the game unpaused, alerts on and the table's client posting.
+    - The quiet nudge: once per lull, when nobody has typed or acted for quiet_minutes since the
+      DM's last word. Armed only by player activity.
+    """
+
+    def __init__(self):
+        self.pending = []           # [(t, line)] not yet given to the DM
+        self.first_at = None
+        self.last_turn = -1e18      # when the last alert/quiet turn was sent
+        self.hold_until = 0.0       # alerts that arrived while busy wait for a prompt until then
+        self.arrived_busy = False
+        self.quiet_armed = False
+        self.last_activity = 0.0
+        self.last_reply_end = 0.0
+
+    # --- inputs ---
+    def add(self, lines, now, busy=False):
+        if not lines:
+            return
+        if not self.pending:
+            self.first_at = now
+        self.pending += [(now, l) for l in lines]
+        if busy:
+            self.arrived_busy = True
+
+    def activity(self, now):
+        """A player typed, rolled or acted."""
+        self.last_activity = now
+        self.quiet_armed = True
+
+    def turn_ended(self, now, cfg):
+        self.last_reply_end = now
+        if self.arrived_busy and self.pending:
+            self.hold_until = now + cfg["min_gap_seconds"]
+        self.arrived_busy = False
+
+    def take(self):
+        """Hand every pending alert to the prompt being sent now."""
+        lines = [l for _, l in self.pending]
+        self.pending, self.first_at, self.arrived_busy, self.hold_until = [], None, False, 0.0
+        return lines
+
+    # --- decision ---
+    def decide(self, now, cfg, idle, live, paused, table_alive):
+        """None, "alert" or "quiet": whether the bridge should queue an unprompted turn now."""
+        if not idle or self.arrived_busy:
+            return None
+        if not (live and not paused and cfg["alerts_on"] and table_alive):
+            return None
+        if now < self.last_turn + cfg["min_gap_seconds"]:
+            return None
+        fresh = [t for t, _ in self.pending if now - t <= cfg["stale_alert_minutes"] * 60]
+        if fresh:                           # (stale ones get no turn of their own; they ride along later)
+            if now >= max(min(fresh) + cfg["bundle_seconds"], self.hold_until):
+                return "alert"
+            return None
+        q = cfg["quiet_minutes"]
+        if q and q > 0 and self.quiet_armed:
+            if now - max(self.last_activity, self.last_reply_end) >= q * 60:
+                return "quiet"
+        return None
+
+    def fired(self, kind, now):
+        self.last_turn = now
+        if kind == "quiet":
+            self.quiet_armed = False

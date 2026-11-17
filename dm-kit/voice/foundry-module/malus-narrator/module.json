@@ -1,0 +1,10 @@
+{
+  "id": "malus-narrator",
+  "title": "Malus Narrator",
+  "description": "Plays the Malus DM narrator voice for everyone at the table.",
+  "version": "1.0.0",
+  "compatibility": { "minimum": "12", "verified": "14" },
+  "authors": [{ "name": "Dustin" }],
+  "esmodules": ["narrator.js", "ambience.js", "whispers.js", "combat.js"],
+  "socket": true
+}
