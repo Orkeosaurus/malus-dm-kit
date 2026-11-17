@@ -268,9 +268,9 @@ function reach(c, d) {
   if (c.steps?.length) {
     const s = c.steps[c.done - 1];
     s.reached = d;
-    line = `Offstage "${c.name}" (${c.id}): step ${c.done} of ${n} on ${dateText(d)}: ${s.text}${s.trace ? ` Trace: ${s.trace}` : ""}`;
+    line = `Offstage "${c.name}" (${c.id}): step ${c.done} of ${n} on ${dateText(d)}: ${s.text}${s.trace ? `${/[.!?]$/.test(s.text) ? "" : "."} Trace: ${s.trace}` : ""}`;
   } else line = `Offstage "${c.name}" (${c.id}): segment ${c.done} of ${n} on ${dateText(d)}.`;
-  if (c.done >= n) { c.finished = true; line += " This was its last step: the clock is finished."; }
+  if (c.done >= n) { c.finished = true; line += `${/[.!?]$/.test(line) ? "" : "."} This was its last step: the clock is finished.`; }
   return line;
 }
 function clockDay(c, d, die) {
