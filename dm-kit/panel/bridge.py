@@ -35,6 +35,8 @@ DM Helper eyes (2026-11-17, see watch.py):
                      at 0 Wounds) are alerts and may give the DM a turn of its own, with no history
                      entry, so nothing shows in the panel unless the DM decides to speak.
   POST /alerts       {"on": bool}  the panel's "Alerts: on/off" switch (watch-config.json)
+  POST /digest       {"mode": "campaign", "clear": bool}  what the next prompt's digest would say
+                     right now, without using it up (for tests; "clear" drops the held events)
   POST /say kind "chat"  table chat; held for the digest unless it's a question or names the DM
 Settings: watch-config.json. Alert turns are logged in logs\\alerts.log.
 """
@@ -237,7 +239,7 @@ class DM:
         if lines:
             self.sched.add(lines, now, busy=self.busy or not self.inbox.empty())
             log(f"alert ({self.mode}): " + " | ".join(lines))
-        if any(not e.get("gm") and e.get("kind") != "pause" for e in kept):
+        if any(not e.get("gm") and e.get("kind") not in ("pause", "upkeep") for e in kept):
             self.sched.activity(now)              # a player did something: the quiet-table timer starts over
         return [a.get("id") for e in kept for a in (e.get("alerts") or []) if isinstance(a, dict)]
 
@@ -784,6 +786,15 @@ class Handler(BaseHTTPRequestHandler):
             data = {}
         if self.path == "/observe":
             return self._send(200, {"ok": True, "accepted": observe(data)})
+        if self.path == "/digest":
+            # a look at the digest the next prompt would carry, without using it up (for tests);
+            # "clear": true drops what is held (test events must not reach the DM)
+            d = dm_for(data.get("mode", "campaign"))
+            with d.ev_lock:
+                evs = list(d.events)
+                if data.get("clear"):
+                    d.events = []
+            return self._send(200, {"digest": W.render_digest(evs, cfg()["digest_max_lines"]), "events": len(evs)})
         if self.path == "/alerts":
             c = set_cfg(alerts_on=bool(data.get("on")))
             log(f"alerts switched {'on' if c['alerts_on'] else 'off'}")

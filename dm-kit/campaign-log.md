@@ -29,6 +29,8 @@ GM-only campaign plan: `campaign-arc.md` ("The Runner's Warrant"). Read it too.
 - Nothing revealed yet. Don't guess. Fill this in only with what Dustin says in play.
 
 ## Companions and hirelings
+(Who each one is and why they were hired. Wages, paid-up-to dates and what is owed live in the
+DM Helper's wage ledger: `wages {op: "list"}` and `status`.)
 - None. Miri and Lambert are player characters, not companions.
 
 ## NPCs met

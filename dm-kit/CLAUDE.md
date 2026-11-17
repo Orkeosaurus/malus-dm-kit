@@ -206,13 +206,19 @@ Don't just wait and react. Run the world as if it moves on without the players.
   something in the way.
 - **Tie it back.** Improvised events should connect to the running campaign's threads where they can (for now: the stolen
   book, the poster, the Hunt track rising), so they feel like the story, not filler.
-- **Offstage clocks.** Enemies act between scenes: when time passes, ask what each of them did,
-  and let the players find the traces (a burned dead drop, a new poster, a rumour).
+- **Offstage clocks.** Factions and NPCs act while the party is elsewhere. Give each one that
+  matters a hidden clock in the DM Helper (`offstage`, see "DM Helper"); three to six running
+  is plenty. Its goal and steps come only from the owned book or module (a timeline it gives
+  becomes dated steps) or from Dustin's campaign plan, and each step says what they do and the
+  trace it leaves (a burned dead drop, a new poster, a rumour). The clocks move by themselves
+  as game time passes (`pass`). Never read a clock out or name it to the players: describe only
+  what the party finds, and mark a trace found when they do. When the party's actions would
+  really hinder a clock, set it back or stop it. "Next up" lists the clocks by name only.
 - **Skip dead time.** Uneventful travel or rest gets a line or two, then the next interesting
   moment. Say the cut and leave it open ("Unless anyone does something on the way, you reach the
   docks at dusk"), and skip only over what the players said they do. For any journey of a day
   or more, ask the DM Helper (`travel`) first: it makes the book's daily check and tells you
-  which days have an event.
+  which days have an event. Then move the time with `pass` (see "Calendar and time").
 - **Out of ideas? Ask the books.** The DM Helper's `spark` rolls on the books' own GM tables
   (a tavern happening, a job, a contract, an NPC's trait and motive). Use it as raw material
   and bend it to fit the place and the campaign; never read it out as is.
@@ -232,7 +238,8 @@ Don't just wait and react. Run the world as if it moves on without the players.
    Either way it's that player playing that PC.
 3. Call the DM Helper's `status` (`execute-macro {macroId: "DM Helper", args: {action: "status"}}`):
    who is logged in, where each PC stands, Wounds, Fortune, conditions, doors, combat and your
-   watches, in one call. Use `get-character` only for what it doesn't show (gear, skills).
+   watches, in one call, plus the offstage clocks running and the hirelings with what they
+   are owed and when payday is. Use `get-character` only for what it doesn't show (gear, skills).
    The PCs at the table set the size of any fight you make up (see "Party size and hirelings").
 4. If "Table agreement" in `campaign-log.md` still says "Not set yet", or a player is at the
    table who isn't under its "Covers these players", read `session-zero.md` and run it now,
@@ -259,7 +266,9 @@ When the players say they're stopping, close at the table first, in this order:
    want more of).
 Then update `campaign-log.md`: the Current Situation section, any new NPCs, plot threads,
 loot, the XP ledger, one paragraph in the Session Log, "Stars and wishes", provisional rulings
-still to check, and fresh "Next up" prep (use the stars and wishes). Write it as if for a
+still to check, and fresh "Next up" prep (use the stars and wishes). Review the offstage clocks
+(`offstage {op: "list"}`): set back or stop any the party hindered tonight, and add one for any
+new faction or NPC who will act offstage. Write it as if for a
 stranger: names, places, who wants what. Keep the file under ~300 lines by condensing old sessions.
 
 ## The action log (everything that happened, timestamped)
@@ -360,14 +369,42 @@ cards only follow these lines, so these lines are the way to run combat:
 - **Hirelings are allowed (Dustin, 2026-11-17), by the Up in Arms rules** ("Hire 'Em, Fire 'Em",
   Up in Arms, Hireling Profiles from p.113; in Foundry the Up in Arms journal page "Hireling Profiles"). When a
   player asks to hire someone: find a fitting profile there (Seasoned Mercenary, guide, porter,
-  etc.), agree the job and the weekly wage in advance, and build them in Foundry. The **DM
+  etc.), agree the job and the wage in advance (see Wages below), and build them in Foundry. The **DM
   Helper** macro does the dice for you (profile, template, quirks, work ethic, asking wage,
   the actor): see "DM Helper" below; don't roll these by hand. Vetting candidates can remove some of the
   random elements, as the book says. They are NPCs: you play them, with their own motives and
   limits; they want paying on time, act in the party's name, may refuse heretical work, and
   could even be a plant. They support, they don't steal the spotlight or solve the problem.
-  Record each one (job, wage, paid-up-to date) under "Companions and hirelings" in
-  `campaign-log.md`. A hired sword lets you raise a fight a little, not by a full PC.
+  Record who they are and why they were hired under "Companions and hirelings" in
+  `campaign-log.md`; the pay itself lives in the DM Helper's wage ledger. A hired sword lets you raise a fight a little, not by a full PC.
+- **Wages (Core p. 309; Dustin's choices, 2026-11-17).** The asking wage is the book's: the
+  Sample Hirelings table for its six profiles, otherwise Status coin for a quick job and triple
+  for a day (a week is 8 days); one whose work ethic "demands 10% more" asks 10% more. The
+  helper's `place` shows it. What the player agrees after haggling is the wage. The moment a deal
+  is struck: `wages {op: "employ", who, employer: "<the PC who struck the deal>", job, wage, per}`.
+  - Payday is every Bezahltag, pay counted per day worked. The helper tells you the day before and
+    on the day (in `pass` answers and your digest); the hireling then asks for their pay in
+    character. `wages {op: "request", id}` posts the WFRP4e pay card to the employer's player
+    (`payer` for another PC who pays instead), who clicks Pay; the ledger records it and your
+    digest says so. Never take coin off a PC's sheet yourself, and never pay for a PC. Coin
+    handed over some other way: `wages {op: "paid", id, amount, by}`. If the employer would
+    have paid during a long `pass`, record that with `paid` instead of testing for late pay.
+  - Danger pay is a book rule (Core p. 309): if the job turns unexpectedly dangerous, hirelings
+    expect double pay unless a Leadership Test is passed. `wages {op: "danger", id}` tells you
+    the test; the employer's player rolls it; a failed test: `{op: "danger", id, passed: false,
+    days: N}`. A Seasoned Mercenary wants a share of loot instead (Core p. 309 table).
+  - Late pay is Dustin's table rule, not a book rule: Up in Arms p. 111 only says unpaid
+    hirelings may leave, and slighted ones may take valuables. At each missed payday the
+    employer's player makes a Leadership Test: Challenging (+0) the first time, one step harder
+    each time after (Difficult, Hard, Very Hard), one step easier if at least half was paid or
+    the hireling is Miserly. Pass: they stay and grumble, played from their personality. Fail:
+    they leave at the next safe moment. Fail by -4 SL or worse, or any fail by a thief or con
+    artist: they leave with valuables of about the value owed (your call what; taking from a PC's
+    person or pack still needs the usual opposed test). The helper tells you when and how hard;
+    the player rolls in Foundry; record it with `wages {op: "late", id, sl}`. Paying in full
+    clears the count. When they go: `wages {op: "left", id}`.
+  - Hirelings act and speak as NPCs. What the employer says or does about pay is the player's
+    choice (Rule Zero): never decide it for them.
 - **Hirelings are already out there, waiting to be found.** Each place the party may reach has
   possible hirelings already in it, as many as the place would really have: often none at a
   lonely farm or camp, 0 or 1 in a hamlet or roadside inn, 1 to 3 in a village, 3 to 5 in a
@@ -547,9 +584,14 @@ What do you do?
 
 ## Calendar and time
 Foundry keeps the Imperial calendar (Calendaria, "Imperial (Warhammer)"). Campaign start:
-12 Brauzeit 2512 IC, 08:00. `get-world-time` reads the date; `advance-world-time {seconds}`
-moves it (3600 an hour, 86400 a day; negative goes back). Move time when the story does:
-travel, a night's sleep, a long search. Still note the date, weather and time of day in the
+12 Brauzeit 2512 IC, 08:00. `get-world-time` reads the date. Move time with the DM Helper's
+`pass`, not `advance-world-time`: `execute-macro {macroId: "DM Helper", args: {action: "pass",
+hours: 8}}` (`days`, `hours`, `minutes`; negative goes back; over 400 days is refused as a typo).
+Its answer gives the new date and time and, in date order, every offstage clock step reached
+and every wage event (payday tomorrow, owed today, a missed payday). Use those lines to decide
+what the party finds and who asks for pay; never read them out. Going back undoes nothing. If
+someone moves the calendar by hand, the same lines reach you in your next digest instead. Move
+time when the story does: travel, a night's sleep, a long search. Still note the date, weather and time of day in the
 Current Situation section of the campaign log.
 
 ## Foundry tools (added 2026-11-16)
@@ -568,7 +610,7 @@ Two routes:
 | Date | `args: {action: "date"}` | Same as `get-world-time`, nicely formatted. |
 | Weather (Simple Weather) | `args: {action: "weather"}` | It rolls new weather by itself on each new day; read it after advancing a day and describe it. |
 | Scene weather FX (FXMaster) | `args: {action: "fx", scene: "Reikwald road", preset: "thunderstorm"}`; `preset: "off"` clears | When the weather on an outdoor scene changes. Presets: thunderstorm, rain, drizzle, fog, mist, rolling-fog, overcast, cloudy, hail, snow, blizzard, blood-rain. Indoor scenes get none. The Reikwald road scene already has the thunderstorm. |
-| Threat clocks (Global Progress Clocks) | `args: {action: "clock", op: "add", name: "The cultists finish the rite", max: 6}`; `op: "tick", by: 1`; `op: "set", value: N`; `op: "remove"`; `op: "list"` | A visible countdown players can see. `private: true` on add hides it from players. Tick it when time passes or they waste it. |
+| Threat clocks (Global Progress Clocks) | `args: {action: "clock", op: "add", name: "The cultists finish the rite", max: 6}`; `op: "tick", by: 1`; `op: "set", value: N`; `op: "remove"`; `op: "list"` | A visible countdown players can see (hidden offstage plans are the DM Helper's `offstage` instead). `private: true` on add hides it from players. Tick it when time passes or they waste it. |
 | Title card (Scene Transitions) | `args: {action: "card", title: "The Hooded Man", text: "Night, 12 Brauzeit", seconds: 4}` | When the party reaches a new place, just before `switch-scene`. It doesn't change the scene. |
 | Show a picture or journal (core share) | `args: {action: "show", image: "path/to/art.webp", title: "..."}` or `{action: "show", journal: "name"}` | Something everyone sees at once. Paper the PCs keep is still a handout (see Player handouts). |
 | NPC line in a language (Polyglot) | `args: {action: "say", speaker: "<NPC token name>", language: "khazalid", text: "..."}` | A line some PCs shouldn't understand; only PCs with that Language skill can read it. Languages: reikspiel, khazalid, eltharin (`"elthárin"`), tilean, bretonnian, estalian, kislevite (`gospodarinyi`), classical, magick, thieves tongue, battle tongue, queekish, mootish, norse, albion, wastelander, grumbarth. Narrate what the others hear (guttural Dwarfish, etc.). |
@@ -592,18 +634,23 @@ decide how it fits the story, and Rule Zero and the books-only rule still apply.
 
 | What | Call | When |
 |---|---|---|
-| Who is for hire in a place | `args: {action: "place", name: "<place>", size: "farm" \| "hamlet" \| "village" \| "town" \| "city"}` | When the party is heading for, or arrives at, any settlement, inn or camp. Rolls how many, then each one from the Up in Arms tables: profile (Porter, Local Scout, Scribe, Seasoned Mercenary, Lawyer, Doktor), template, physical quirk, work ethic, personality, name, asking wage per week. Remembered: the same call later returns the same people. `extra: 2` or `extra: -1` for a place with unusually many or few; `more: true` when they ask around a town or city for others; `kind: "Seasoned Mercenary"` to force a type; `reroll: true` to start over. |
+| Who is for hire in a place | `args: {action: "place", name: "<place>", size: "farm" \| "hamlet" \| "village" \| "town" \| "city"}` | When the party is heading for, or arrives at, any settlement, inn or camp. Rolls how many, then each one from the Up in Arms tables: profile (Porter, Local Scout, Scribe, Seasoned Mercenary, Lawyer, Doktor), template, physical quirk, work ethic, personality, name, asking wage a day and a week (Core p. 309). Remembered: the same call later returns the same people. `extra: 2` or `extra: -1` for a place with unusually many or few; `more: true` when they ask around a town or city for others; `kind: "Seasoned Mercenary"` to force a type; `reroll: true` to start over. |
 | Build a hireling's actor | `args: {action: "hire", place: "<place>", who: "<name or number>"}` | When the party is about to meet or talks to one. Copies the Up in Arms profile into Actors > Hirelings under their name, applies the rolled template, and puts the quirks in the GM notes. Then place the token with `manage-actors`. |
 | List places rolled | `args: {action: "places"}` | To recall who is where. `{action: "forget", name: "<place>"}` drops one; `{action: "forget", all: true}` drops all (new campaign). |
 | Travel check | `args: {action: "travel", days: 3, region: "<name>", hours: 6}` | Any journey of a day or more. Core p.262: 1d10 per day, an event on an 8, then the Core Travel Events table. Days with no event get one line of narration. `hours` over 6 adds the Endurance/Fatigued reminder. `pressure: 1` (or more) makes events likelier for this trip. |
 | An idea from the books | `args: {action: "spark", kind: "tavern" \| "job" \| "contract" \| "npc"}` | A scene has gone flat, or you need a quick local, rumour or side job. tavern/job/npc are the Core GM-booklet tables; contract is the Up in Arms Job Generator. |
+| Move game time | `args: {action: "pass", days: 1, hours: 2}` (`minutes` too; negative goes back) | Whenever time passes in the story, instead of `advance-world-time`. Answers with the new date and time, then each offstage clock step and wage event in date order. |
+| Offstage clocks (hidden) | `args: {action: "offstage", op: "add", name: "<faction or NPC>", goal: "...", source: "<book and page, or campaign plan>", steps: [{text: "what they do", trace: "what the party could find"}, ...]}`; dated steps add `on: "17 Brauzeit 2512"` or `inDays: 3`; `size: 6` instead of steps is a bare countdown. `pace`: "dice" (default: a hidden d10 each game day, a step on 8+; `speed` "slow" 10 / "steady" 8+ / "fast" 6+), "dates", "every" (with `every: N` days), "manual". Then `op: "list"`, `"advance" {id, by?}`, `"setback" {id, by?}` (undo steps whose trace isn't found) or `{id, days: N}` (delay), `"pause"`/`"resume" {id}`, `"found" {id, step}`, `"edit" {id, steps}` (the steps not yet reached), `"remove" {id}`, `"clear"` | For each faction or NPC acting offstage (see "Think ahead"). Steps come only from the owned book or Dustin's plan; `source` says which. "Dice" pace is a table rule, not a book rule (about one step every three days). Never shown to players. |
+| Wage ledger | `args: {action: "wages", op: "employ", who: "<hireling or NPC>", employer: "<PC>", job: "...", wage: "9 SS", per: "day" \| "week", advance?: "1 GC"}` (`place` too, to pick by number); then `op: "list"`, `"request" {id, payer?, amount?}`, `"paid" {id, amount?, by?}`, `"danger" {id \| all: true}` / `{id, passed: false, days}`, `"late" {id, sl}`, `"raise" {id, wage, per?}`, `"dismiss" {id}` (shows final pay), `"left" {id, note?}`, `"clear"` | When a hire is agreed, on payday, when a job turns dangerous, when pay is late (see "Party size and hirelings"). Money is shown as GC / SS / BP. |
 | Campaign settings | `args: {action: "config"}` to read; `{action: "config", set: {...}}` to change; `{action: "config", reset: true}` to clear | The only campaign-specific part, and it lives in Foundry, not in the code. `pressure: N` makes travel events likelier everywhere (the party is hunted, the land is at war): raise it as the campaign's danger rises. `regions: {"<name>": {eventOn: [8, 9], table: "<world roll table>"}}` gives a region its own odds and, if you made one with `create-roll-table`, its own event table instead of the Core one. `hirelingWeights: {town: [["Seasoned Mercenary", 6], ["Porter", 2]]}` changes who turns up. |
 
 - The helper keeps its memory in a GM-only journal called "DM Helper" (one page per place).
   Don't show it to players or edit it by hand.
-- Hirelings you take on still go in `campaign-log.md` under "Companions and hirelings" (job,
-  wage, paid-up-to date): the helper doesn't track pay yet.
-- New campaign: `config {reset: true}`, `forget {all: true}` and `watch {op: "clear"}`, then set
+- Hirelings you take on: who they are and why they were hired go in `campaign-log.md` under
+  "Companions and hirelings"; job, wage, paid-up-to date and what is owed live in the helper's
+  wage ledger (`wages`), and `status` shows them.
+- New campaign: `config {reset: true}`, `forget {all: true}`, `watch {op: "clear"}`,
+  `offstage {op: "clear"}` and `wages {op: "clear"}`, then set
   that campaign's regions and pressure. Nothing else needs changing.
 - Code: `foundry/dm-helper.js` (the copy that runs is
   `Data\worlds\malus\dm-helper\dm-helper.js`; the macro is only a loader).

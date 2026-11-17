@@ -10,7 +10,7 @@ Nothing here knows Foundry, Claude or any campaign, so it can be unit-tested any
     python -m unittest test_watch      (in the panel folder)
 
 Event fields (all optional except kind):
-    kind   move | door | vital | condition | item | view | activeScene | presence | pause | chat
+    kind   move | door | vital | condition | item | view | activeScene | presence | pause | chat | upkeep
     t      seconds since the epoch (the browser's clock)
     by     user name of whoever made the change;  gm  true if a GM login made it
     mode   campaign | tutorial | all;  scene  scene name
@@ -22,6 +22,9 @@ Event fields (all optional except kind):
   item      actor, pc, name, gained (bool)
   view      who, scene;  activeScene  scene;  presence  who, on;  pause  paused
   chat      author, text   (held table chat, made by the bridge)
+  upkeep    line   (a ready-made line from the DM Helper's day engine: an offstage clock step, a
+            wage due; sent by upkeep.js through watch.js. Printed as given, ahead of the other
+            lines, never dropped by the busy rule, exact duplicates printed once.)
 """
 import json
 import math
@@ -109,6 +112,8 @@ def keep_event(ev, spans, now=None, grace=2.0):
     """Player-login events are always kept. A GM-login event is dropped if it happened while this
     mode's DM was busy or within `grace` seconds after a turn ended: that's the DM's own tool call.
     spans: [(start, end_or_None), ...] of DM turns, end None while the turn is still running."""
+    if ev.get("kind") == "upkeep":
+        return True                  # the DM Helper's own bookkeeping, whoever moved the clock
     if (ev.get("by") or "") == "Claude":
         return False
     if not ev.get("gm"):
@@ -136,6 +141,9 @@ def _yd(v):
 
 def _q(label):
     return str(label or "?")
+
+
+UPKEEP = -1      # priority of the DM Helper's upkeep lines: kept first, printed first
 
 
 def coalesce(events):
@@ -175,6 +183,8 @@ def coalesce(events):
             group(("pause",), e)
         elif k == "chat":
             group(("chat", id(e)), e)
+        elif k == "upkeep":
+            group(("upkeep", re.sub(r"\s+", " ", str(e.get("line") or "")).strip()), e)
 
     out = []
     for key in order:
@@ -263,6 +273,9 @@ def coalesce(events):
             if len(ps) > 1 and ps[-1] == (not ps[0]):
                 continue                         # paused and unpaused again: nothing to say
             out.append((6, t0, f"The game is now {'paused' if ps[-1] else 'unpaused'}."))
+        elif k == "upkeep":
+            if key[1]:
+                out.append((UPKEEP, t0, key[1]))
         elif k == "chat":
             text = re.sub(r"\s+", " ", str(first.get("text") or "")).strip()
             if text:
@@ -276,8 +289,12 @@ def render_digest(events, max_lines=12):
     lines = coalesce(events)
     if not lines:
         return ""
-    keep = sorted(range(len(lines)), key=lambda i: (lines[i][0], lines[i][1]))[:max(1, int(max_lines))]
-    shown = [lines[i] for i in sorted(keep, key=lambda i: (lines[i][1], i))]
+    # upkeep lines (clock steps, wages) are always kept and come first, in the order they came;
+    # the cap applies to the rest, which keep their importance order and are shown by time
+    ups = [i for i in range(len(lines)) if lines[i][0] == UPKEEP]
+    rest = [i for i in range(len(lines)) if lines[i][0] != UPKEEP]
+    keep = sorted(rest, key=lambda i: (lines[i][0], lines[i][1]))[:max(1, int(max_lines) - len(ups))]
+    shown = [lines[i] for i in sorted(ups + keep, key=lambda i: (lines[i][0] != UPKEEP, lines[i][1], i))]
     body = "\n".join(f"- {l[2]}" for l in shown)
     extra = len(lines) - len(shown)
     if extra > 0:

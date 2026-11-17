@@ -12,6 +12,7 @@
 // the test switch is on: DMHelperWatch.test = true here, or the journal flag
 // world.dmHelperWatchTest = <time in ms until which it is on>, set from any GM client.
 // Leave log.js alone: it is the record; this is the DM's live view.
+// upkeep.js hands its ready-made lines (offstage clocks, wages) to DMHelperWatch.say().
 const BRIDGE = "http://127.0.0.1:30777";
 const YARDS_PER_PX = 2 / 100;            // Malus maps: gridless, 2 yards per 100 px
 const NOTE_RANGE_YD = 10;
@@ -342,6 +343,14 @@ export function initWatch() {
   globalThis.DMHelperWatch = {
     where, doorLabel, placeOf, regionsAt, isPC, clearSight,
     inject(ev) { push({ t: Date.now() / 1000, by: "test", gm: false, mode: "campaign", ...ev }); return "queued"; },
+    // A ready-made line for the DM's next digest (upkeep.js: offstage clock steps, wages due).
+    // Always the campaign conversation, never the tutorial; the bridge prints it as given.
+    say(line) {
+      const text = String(line ?? "").trim();
+      if (!text) return "empty";
+      push({ kind: "upkeep", t: Date.now() / 1000, by: "DM Helper", gm: false, mode: "campaign", line: text });
+      return "queued";
+    },
     get test() { return isTest(); },
     set test(v) { localTest = !!v; },
     get watches() { return foundry.utils.deepClone(watches); },

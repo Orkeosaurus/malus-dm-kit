@@ -88,6 +88,48 @@ class Coalescing(unittest.TestCase):
         self.assertNotIn("paused", d)
 
 
+class Upkeep(unittest.TestCase):
+    """The DM Helper's day engine lines (offstage clocks, wages), sent by upkeep.js."""
+    def up(self, line, t=0.0):
+        return {"kind": "upkeep", "line": line, "t": t, "by": "DM Helper", "gm": False, "mode": "campaign"}
+
+    def test_printed_as_given(self):
+        line = 'Offstage "The cult" (c1): step 2 of 5 on Bezahltag 17 Brauzeit 2512 IC: they move the book. Trace: a burned dead drop.'
+        d = W.render_digest([self.up(line)])
+        self.assertIn("- " + line, d)
+
+    def test_exact_duplicates_once(self):
+        d = W.render_digest([self.up("Wages: payday tomorrow.", 1), self.up("Wages: payday tomorrow.", 2)])
+        self.assertEqual(d.count("Wages: payday tomorrow."), 1)
+
+    def test_ahead_of_ordinary_changes_in_order(self):
+        evs = [move("Gundrik", (0, 0), (10, 0), t=1),
+               self.up("second", t=5), self.up("first", t=3),
+               {"kind": "vital", "actor": "Miri", "field": "wounds", "old": 5, "new": 3, "t": 0}]
+        lines = [l for l in W.render_digest(evs).splitlines() if l.startswith("- ")]
+        self.assertEqual(lines[0], "- first")
+        self.assertEqual(lines[1], "- second")
+        self.assertIn("Miri: Wounds 5 -> 3.", lines[2])
+        self.assertIn("Gundrik", lines[3])
+
+    def test_never_cut_by_the_cap(self):
+        evs = [self.up(f"Wages line {i}", t=i) for i in range(5)]
+        evs += [move(f"Tok{i}", (0, 0), (5, 0), t=10 + i, pc=False, by="Gamemaster", gm=True) for i in range(15)]
+        d = W.render_digest(evs, max_lines=12)
+        for i in range(5):
+            self.assertIn(f"Wages line {i}", d)
+        self.assertIn("(+8 smaller changes; call status)", d)
+
+    def test_kept_while_the_dm_is_busy(self):
+        spans = [(100.0, None)]
+        ev = dict(self.up("Wages: x"), gm=True, by="Gamemaster", t=105.0)
+        self.assertTrue(W.keep_event(ev, spans, now=106.0))
+        self.assertTrue(W.keep_event(self.up("Wages: x", t=105.0), spans, now=106.0))
+
+    def test_empty_line_says_nothing(self):
+        self.assertEqual(W.render_digest([self.up("  ")]), "")
+
+
 class Ownership(unittest.TestCase):
     def test_gm_events_during_a_dm_turn_are_dropped_player_events_kept(self):
         spans = [(100.0, None)]                           # the DM is busy since t=100

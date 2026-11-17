@@ -50,4 +50,5 @@ Hooks.once("ready", async () => {
   try { (await import("./handouts.js")).initHandouts(); } catch (e) { console.error("Malus DM | handouts failed to load", e); }
   try { (await import("./log.js")).initLog(); } catch (e) { console.error("Malus Log | failed to load", e); }
   try { (await import("./watch.js")).initWatch(); } catch (e) { console.error("Malus DM | watch failed to load", e); }
+  try { (await import("./upkeep.js")).initUpkeep(); } catch (e) { console.error("Malus DM | upkeep failed to load", e); }
 });
