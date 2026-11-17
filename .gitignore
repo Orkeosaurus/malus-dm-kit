@@ -27,6 +27,7 @@ node_modules/
 *.ogg
 *.flac
 *.mp4
+*.gguf
 dm-kit/lore/tools/*.json
 dm-kit/lore/tools/harvest.txt
 dm-kit/lore/tools/extract.log
