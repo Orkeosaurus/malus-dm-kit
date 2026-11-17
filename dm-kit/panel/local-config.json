@@ -4,25 +4,15 @@
  "model_name": "",
  "manage_process": true,
  "exe": "J:\\Claude Projects\\ERP\\koboldcpp\\koboldcpp.exe",
- "model_file": "",
+ "model_file": "J:\\warhammer fantasy roleplay\\Malus DM\\local-model\\gemma-4-E4B-it-Q4_K_M.gguf",
  "port": 5002,
- "launch_args": [
-  "--usecublas",
-  "--gpulayers",
-  "99",
-  "--contextsize",
-  "8192",
-  "--skiplauncher",
-  "--quiet"
- ],
- "min_free_vram_mb": 3800,
+ "launch_args": ["--usecublas", "--gpulayers", "99", "--contextsize", "8192", "--flashattention", "--quantkv", "1", "--batchsize", "128", "--skiplauncher", "--quiet"],
+ "min_free_vram_mb": 3850,
  "idle_stop_minutes": 30,
  "screen_chat": true,
  "screen_timeout_seconds": 3,
  "scribe": true,
- "scribe_modes": [
-  "campaign"
- ],
+ "scribe_modes": ["campaign"],
  "scribe_chunk_chars": 3000,
  "scribe_idle_minutes": 10,
  "story_block_words": 300

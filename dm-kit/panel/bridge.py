@@ -37,8 +37,17 @@ DM Helper eyes (2026-11-17, see watch.py):
   POST /alerts       {"on": bool}  the panel's "Alerts: on/off" switch (watch-config.json)
   POST /digest       {"mode": "campaign", "clear": bool}  what the next prompt's digest would say
                      right now, without using it up (for tests; "clear" drops the held events)
-  POST /say kind "chat"  table chat; held for the digest unless it's a question or names the DM
+  POST /say kind "chat"  table chat; held for the digest unless it's for the DM (the chat screen)
 Settings: watch-config.json. Alert turns are logged in logs\\alerts.log.
+
+DM Helper local model (2026-11-17, see local_model.py and scribe.py):
+  A small model on this PC, started when someone talks to the DM (if there is enough free video
+  memory) and stopped after idle_stop_minutes. The chat screen asks it whether a table-chat line
+  is for the DM (logs\\screen.log); the scribe keeps GM-only notes in scribe\\ and gives a new
+  conversation's first prompt a short story-so-far. Model off or slow: today's plain rules.
+  GET  /state        also has "local": {"state", "reason"} and "scribe_on"
+  POST /local        {"on": bool}  the panel's "Scribe: on/off" switch (local-config.json)
+Settings: local-config.json.
 """
 import glob, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -51,6 +60,8 @@ sys.path.insert(0, os.path.join(DM_DIR, "voice"))
 import voice  # noqa: E402
 import watch as W  # noqa: E402
 from beats import split_beats  # noqa: E402
+import local_model as L  # noqa: E402
+import scribe as S  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -83,6 +94,11 @@ os.makedirs(LOGDIR, exist_ok=True)
 WATCH_CONFIG = os.path.join(HERE, "watch-config.json")
 ALERT_LOG = os.path.join(LOGDIR, "alerts.log")
 PROMPT_LOG = os.path.join(LOGDIR, "prompts.log")
+LOCAL_CONFIG = os.path.join(HERE, "local-config.json")
+SCREEN_LOG = os.path.join(LOGDIR, "screen.log")
+SCRIBE_DIR = os.path.join(HERE, "scribe")
+ENGINE = None    # the local model process (local_model.Engine), made in main()
+SCRIBE = None    # the scribe (scribe.Scribe), made in main()
 TABLE = {"seen": 0.0, "paused": False}   # seen: last /observe from watch.js (it posts every few seconds)
 TABLE_ALIVE_SECONDS = 150    # a hidden GM window's heartbeat timer may only run once a minute
 CONFIG_LOCK = threading.Lock()
@@ -99,6 +115,16 @@ def set_cfg(**changes):
         c.update(changes)
         W.save_config(WATCH_CONFIG, c)
         return c
+
+
+def lcfg():
+    return L.load_config(LOCAL_CONFIG)
+
+
+def wake_local():
+    """Someone talked to the DM: the local model starts (in the background) if it is off."""
+    if ENGINE is not None:
+        threading.Thread(target=ENGINE.ensure, daemon=True).start()
 
 
 def _append(path, msg):
@@ -166,6 +192,7 @@ class DM:
         self.turn_kind = None     # "alert" / "quiet" turns are unprompted: no history entry, not shown as busy
         self.turn_alerts = []
         self.turn_outcome = None
+        self.recent_chat = []     # (t, author, text) of recent table chat, held or sent, for the chat screen
         self.state = self._load()
         threading.Thread(target=self._worker, daemon=True).start()
 
@@ -211,7 +238,8 @@ class DM:
             busy = (self.busy and not silent) or not self.inbox.empty()
             return {"busy": busy, "status": self.status if busy else "ready",
                     "count": len(h), "history": h[since:], "session": self.state.get("session_id"),
-                    "alerts_on": cfg()["alerts_on"],
+                    "alerts_on": cfg()["alerts_on"], "scribe_on": lcfg()["enabled"],
+                    "local": ENGINE.status() if ENGINE else {"state": "off", "reason": ""},
                     "table": {"seen_ago": round(time.time() - TABLE["seen"], 1), "paused": TABLE["paused"]}}
 
     # ---------- DM Helper eyes ----------
@@ -257,7 +285,46 @@ class DM:
         alerts = self.sched.take()
         with self.ev_lock:
             evs, self.events = self.events, []
+        try:
+            facts = W.fact_lines(evs)          # Wounds, conditions and items: the scribe's [table] lines
+            if facts:
+                self.feed("facts", lines=facts)
+        except Exception as e:
+            log(f"scribe feed error: {e!r}")
         return alerts, W.render_digest(evs, c["digest_max_lines"])
+
+    # ---------- the local model: scribe feed and chat screen ----------
+    def scribed(self):
+        c = lcfg()
+        return SCRIBE is not None and c["scribe"] and self.mode in c["scribe_modes"]
+
+    def feed(self, kind, **fields):
+        """One item for the scribe's feed (modes in scribe_modes only), whether or not the model runs."""
+        if self.scribed():
+            try:
+                SCRIBE.append(self.mode, kind, **fields)
+            except Exception as e:
+                log(f"scribe feed error: {e!r}")
+
+    def screen(self, line, author):
+        """The chat screen: (send to the DM now?, how it was decided, label, ms)."""
+        lc = lcfg()
+        if W.NAMES_DM.search(line):
+            return True, "named", "DM", 0
+        if lc["enabled"] and lc["screen_chat"] and ENGINE is not None and ENGINE.ready():
+            now = time.time()
+            recent = [(a, t) for (ts, a, t) in self.recent_chat if now - ts < 300][-6:]
+            with self.lock:
+                tail = next((e["text"] for e in reversed(self.state["history"]) if e["role"] == "dm"), "")
+            t0 = time.time()
+            ans = ENGINE.call(L.screen_messages(line, author, recent, tail[-300:]), max_tokens=4, temperature=0,
+                              timeout=float(lc["screen_timeout_seconds"]), priority=True)
+            ms = int((time.time() - t0) * 1000)
+            label = L.parse_label(ans)
+            if label:
+                return label != "TABLE", "model", label, ms
+            return W.chat_for_dm(line), "rule", "none" if ans is None else "garbage", ms
+        return W.chat_for_dm(line), "rule", "-", 0
 
     # ---------- Claude Code process ----------
     def _start(self):
@@ -317,6 +384,7 @@ class DM:
                     clip = time.strftime("dm-%Y%m%d-%H%M%S")
                     beats = split_beats(text)
                     self.add("dm", text, clip=clip, beats=beats)
+                    self.feed("dm", text=text)
                     self._render_beats(clip, beats)
                     if self.story_box:      # dialogue box: voice page 1, the panel asks for the rest
                         self.play_beat(len(self.state["history"]) - 1, 0)
@@ -345,6 +413,7 @@ class DM:
                 names = ["?"]
             w = add_whisper(names, body, self.mode)
             if names != ["?"]:
+                self.feed("whisper_out", to=names, text=body)
                 self._render_beats(w["clip"], w["beats"])
                 self.add("note", f"The DM sent {' and '.join(names)} a private note.")
         return re.sub(r"\n{3,}", "\n\n", WHISPER_BLOCK.sub("", text)).strip()
@@ -441,6 +510,16 @@ class DM:
             base = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
             block = W.compose_alert_prompt(alerts, digest, riding=True)
             prompt = block + "\n\n" + base if block else base
+        if not self.state.get("session_id") and self.scribed():
+            # a new conversation: the scribe's story-so-far goes first (prompt only, not the panel history)
+            try:
+                notes = SCRIBE.block(self.mode, lcfg()["story_block_words"])
+            except Exception as e:
+                notes = ""
+                log(f"scribe block error: {e!r}")
+            if notes:
+                prompt = notes + "\n\n" + prompt
+                log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
         if self.mode == "campaign":   # the DM has no wall clock: it needs one for break reminders
             prompt = time.strftime(CLOCK_LINE) + "\n" + prompt
         if alerts or digest or kind == "quiet":
@@ -503,17 +582,31 @@ class DM:
         if not text:
             return
         self.sched.activity(time.time())         # someone typed or rolled: the quiet-table timer starts over
+        wake_local()
         if kind == "chat":
-            # Foundry's table chat (D6): a question or a line that names the DM goes to the DM now;
-            # anything else is held and rides in the next digest, costing no turn.
+            # Foundry's table chat (D6): a line for the DM goes to the DM now; anything else is held
+            # and rides in the next digest, costing no turn. The chat screen decides (local model,
+            # else the plain rule: a question or a line that names the DM).
             line = (chat or text).strip()
-            if cfg()["hold_table_chat"] and not W.chat_for_dm(line):
+            if cfg()["hold_table_chat"]:
+                send, how, label, ms = self.screen(line, author)
+            else:
+                send, how, label, ms = True, "off", "-", 0
+            _append(SCREEN_LOG, f"{self.mode} {how} {label} {ms}ms {'send' if send else 'hold'}: {line[:80]}")
+            self.recent_chat = (self.recent_chat + [(time.time(), author or "someone", line)])[-12:]
+            if not send:
+                ev = {"kind": "chat", "author": author or "someone", "text": line,
+                      "t": time.time(), "by": author or "someone", "mode": self.mode}
+                if how == "model" and W.chat_for_dm(line):
+                    ev["screened"] = True            # the plain rule would have sent it: the DM's safety net
                 with self.ev_lock:
-                    self.events.append({"kind": "chat", "author": author or "someone", "text": line,
-                                        "t": time.time(), "by": author or "someone", "mode": self.mode})
-                log(f"table chat held for the digest ({self.mode})")
+                    self.events.append(ev)
+                log(f"table chat held for the digest ({self.mode}, {how})")
                 return
-            kind = "player"
+            self.feed("ooc", who=author or "someone", text=line)
+            self.add("player", text)
+            self.inbox.put(("player", text))
+            return
         if kind == "whisper":
             # a private message to the DM. Only one sent from the panel itself goes in the panel log;
             # another player's whisper must stay off the screen the panel is on.
@@ -522,9 +615,11 @@ class DM:
             if in_log:
                 self.add("player", text, private=True)
             log(f"whisper to the DM from {who}")
+            self.feed("whisper_in", who=who, pc=pc, text=text)
             self.inbox.put(("raw", WHISPER_PROMPT.format(who=who, pc=pc, text=text)))
             return
         self.add("player" if kind == "player" else "roll", text)
+        self.feed("player" if kind == "player" else "roll", text=text)
         self.inbox.put((kind, text))
 
     def replay(self, index=None):
@@ -569,6 +664,8 @@ class DM:
         with self.ev_lock:                        # the new DM starts from status, not old news
             self.events = []
         self.sched = W.AlertScheduler()
+        if SCRIBE is not None:
+            SCRIBE.force.add(self.mode)            # note everything pending from the night that ended
 
 
 def poster_module():
@@ -745,6 +842,27 @@ def alert_loop():
             time.sleep(5)
 
 
+def scribe_loop():
+    """The scribe's one worker: notes passes and rollups while the model is ready, and the idle
+    stop (rollup first). Never more than one model call at a time; the chat screen has priority."""
+    while True:
+        time.sleep(5)
+        try:
+            c = lcfg()
+            modes = [m for m in c["scribe_modes"] if m in DMS] if c["scribe"] else []
+            if ENGINE.idle_due():
+                if ENGINE.ready():
+                    for m in modes:
+                        SCRIBE.work(m, c["scribe_chunk_chars"], c["scribe_idle_minutes"], final=True)
+                ENGINE.stop(f"no game for {c['idle_stop_minutes']} minutes")
+            elif ENGINE.ready():
+                for m in modes:
+                    SCRIBE.work(m, c["scribe_chunk_chars"], c["scribe_idle_minutes"])
+        except Exception as e:
+            log(f"scribe loop error: {e!r}")
+            time.sleep(30)
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -795,6 +913,15 @@ class Handler(BaseHTTPRequestHandler):
                 if data.get("clear"):
                     d.events = []
             return self._send(200, {"digest": W.render_digest(evs, cfg()["digest_max_lines"]), "events": len(evs)})
+        if self.path == "/local":
+            on = bool(data.get("on"))
+            c = L.set_config(LOCAL_CONFIG, enabled=on)
+            if not on:
+                ENGINE.stop("switched off")
+            else:
+                wake_local()
+            log(f"scribe (local model) switched {'on' if on else 'off'}")
+            return self._send(200, {"ok": True, "scribe_on": c["enabled"], "local": ENGINE.status()})
         if self.path == "/alerts":
             c = set_cfg(alerts_on=bool(data.get("on")))
             log(f"alerts switched {'on' if c['alerts_on'] else 'off'}")
@@ -831,10 +958,15 @@ def main():
     except OSError:
         log("bridge already running")
         return
+    global ENGINE, SCRIBE
+    lcfg()                                        # writes local-config.json with the defaults if it's new
+    ENGINE = L.Engine(LOCAL_CONFIG, log=log)      # adopts a model server an earlier bridge started
+    SCRIBE = S.Scribe(SCRIBE_DIR, call=lambda m, **k: ENGINE.call(m, **k), log=log)
     DMS["campaign"] = DM("campaign")
     DMS["tutorial"] = DM("tutorial")
     cfg()                                         # writes watch-config.json with the defaults if it's new
     threading.Thread(target=alert_loop, daemon=True).start()
+    threading.Thread(target=scribe_loop, daemon=True).start()
     log(f"bridge listening on {PORT}, claude = {claude_exe()}")
     srv.serve_forever()
 

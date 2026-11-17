@@ -21,7 +21,8 @@ Event fields (all optional except kind):
   condition actor, pc, name, added (bool)
   item      actor, pc, name, gained (bool)
   view      who, scene;  activeScene  scene;  presence  who, on;  pause  paused
-  chat      author, text   (held table chat, made by the bridge)
+  chat      author, text, screened?   (held table chat, made by the bridge; screened: the local
+            model held a line the plain rule would have sent)
   upkeep    line   (a ready-made line from the DM Helper's day engine: an offstage clock step, a
             wage due; sent by upkeep.js through watch.js. Printed as given, ahead of the other
             lines, never dropped by the busy rule, exact duplicates printed once.)
@@ -90,11 +91,13 @@ def save_config(path, cfg):
 
 # ---------- table chat (D6) ----------
 CHAT_FOR_DM = re.compile(r"\?|\b(dm|gm|claude|tutor)\b", re.I)
+NAMES_DM = re.compile(r"\b(dm|gm|claude|tutor)\b", re.I)    # a line that names the DM always goes
 
 
 def chat_for_dm(text):
     """The chat screen: True if a table-chat line goes to the DM at once (a question, or it names
-    the DM), False if it can wait for the next digest. The one seam for a smarter screen later."""
+    the DM), False if it can wait for the next digest. The fallback when the local model's chat
+    screen is off or slow (bridge.py DM.screen)."""
     return bool(CHAT_FOR_DM.search(text or ""))
 
 
@@ -280,8 +283,17 @@ def coalesce(events):
             text = re.sub(r"\s+", " ", str(first.get("text") or "")).strip()
             if text:
                 text = text if len(text) <= 200 else text[:200] + "..."
-                out.append((5, t0, f"Table chat: {who_name(first.get('author'))}: {text}"))
+                mark = " (held: read as player-to-player)" if first.get("screened") else ""
+                out.append((5, t0, f"Table chat: {who_name(first.get('author'))}: {text}{mark}"))
     return out
+
+
+FACT_PRIORITIES = (0, 1, 3)     # Wounds and other vitals, conditions, items
+
+
+def fact_lines(events):
+    """The digest's vital, condition and item lines for these events (the scribe's [table] lines)."""
+    return [l for p, _, l in coalesce(events) if p in FACT_PRIORITIES]
 
 
 def render_digest(events, max_lines=12):

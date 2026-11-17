@@ -261,6 +261,17 @@ function alertsLabel() {
   const b = el?.querySelector(".mdm-alerts");
   if (b) b.textContent = alertsOn ? "Alerts: on" : "Alerts: off";
 }
+// Scribe (DM Helper local model, GM login only): the switch lives in the bridge (local-config.json)
+let scribeOn = true, localState = { state: "off", reason: "" };
+const LOCAL_STATES = { ready: "running", starting: "starting", off: "off until someone talks to the DM", unavailable: "unavailable" };
+function scribeLabel() {
+  const b = el?.querySelector(".mdm-scribe");
+  if (!b) return;
+  b.textContent = scribeOn ? "Scribe: on" : "Scribe: off";
+  const st = LOCAL_STATES[localState.state] ?? localState.state;
+  b.title = "A small model on this PC keeps GM-only notes of the story and screens table chat for the DM. " +
+    (scribeOn ? `Local model: ${st}${localState.reason ? ` (${localState.reason})` : ""}.` : "Off: the plain chat rule, no notes.");
+}
 
 function setStatus(text, cls = "") {
   const s = el.querySelector(".mdm-status");
@@ -290,6 +301,9 @@ async function poll() {
     count = st.count;
     primed = true;
     if (typeof st.alerts_on === "boolean" && st.alerts_on !== alertsOn) { alertsOn = st.alerts_on; alertsLabel(); }
+    if (typeof st.scribe_on === "boolean" && (st.scribe_on !== scribeOn || st.local?.state !== localState.state || st.local?.reason !== localState.reason)) {
+      scribeOn = st.scribe_on; localState = st.local ?? localState; scribeLabel();
+    }
     el.querySelector(".mdm-begin").hidden = count > 0;
     setStatus(st.busy ? `The DM is ${st.status}…` : "Your move.", st.busy ? "busy" : "");
   } catch {
@@ -593,6 +607,7 @@ function build() {
     <header><h3>Talk to the DM</h3>
       <button class="mdm-vntoggle" title="Show new replies a page at a time in a dialogue box">Story box</button>
       ${game.user.isGM ? `<button class="mdm-alerts" title="Let the DM speak up by itself when something it was waiting for happens at the table, or a PC drops to 0 Wounds. Off: it still learns what happened, but only when someone types.">Alerts</button>` : ""}
+      ${game.user.isGM ? `<button class="mdm-scribe">Scribe</button>` : ""}
       <button class="mdm-replaylast" title="Replay the DM's last reply">Replay</button>
       <button class="mdm-stopvoice" title="Stop the narrator voice">Hush</button>
       <button class="mdm-new" title="End this session and start a fresh one">New session</button>
@@ -695,6 +710,12 @@ function build() {
     catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
   };
   alertsLabel();
+  const scribeBtn = el.querySelector(".mdm-scribe");
+  if (scribeBtn) scribeBtn.onclick = async () => {
+    try { const r = await api("/local", { on: !scribeOn }); scribeOn = r?.scribe_on ?? !scribeOn; localState = r?.local ?? localState; scribeLabel(); }
+    catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
+  };
+  scribeLabel();
   buildVN();
   el.querySelector(".mdm-stopvoice").onclick = () => api("/stop-voice", {}).catch(() => {});
   el.querySelector(".mdm-new").onclick = async () => {

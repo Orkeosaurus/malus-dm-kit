@@ -22,6 +22,18 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
 - **Handouts:** when the DM hands over a letter, poster or map, it appears in the Journal tab's
   Handouts folder and pops open for the players it's for. See `handouts\README.md`.
 
+- **Scribe (DM Helper local model, GM only):** a small free model on this PC keeps the DM's
+  notes of the story and screens Foundry chat (is a line for the DM, or table talk?). It starts by
+  itself when someone talks to the DM, if there is enough free video memory (it stays off, and
+  the plain rules apply, when there isn't, e.g. while your Roleplay AI runs), and stops after 30
+  minutes with no game. It uses KoboldCpp on port 5002 and never touches port 5001.
+  The model is Gemma 4 E4B (`Malus DM\local-model\gemma-4-E4B-it-Q4_K_M.gguf`, picked in a
+  trial on 2026-11-17; it needs about 3.5 GB of video memory).
+  "Scribe: on/off" in the panel's title bar switches it; its tooltip says whether it is running.
+  Notes (GM only, never shown to players): `panel\scribe\notes\<date>.md` and
+  `panel\scribe\story-so-far.md`. Settings: `panel\local-config.json`. Its chat calls are
+  listed in `panel\logs\screen.log`, worth a look after a real session.
+
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
 the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in
 the malus-narrator module (source copy in `voice\foundry-module\malus-narrator`).

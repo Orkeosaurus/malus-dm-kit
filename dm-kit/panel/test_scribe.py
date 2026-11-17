@@ -1,0 +1,512 @@
+"""Unit tests for the DM Helper local model: chat screen, scribe and process guard (2026-11-17).
+The model is replaced by a fake; nothing is started, nothing on this PC is changed.
+  python -m unittest test_scribe      (from the panel folder)"""
+import json, os, queue, shutil, sys, tempfile, threading, time, types, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.modules["voice"] = types.ModuleType("voice")       # the bridge's voice is not needed here
+try:
+    import beats  # noqa: F401
+except Exception:
+    b = types.ModuleType("beats")
+    b.split_beats = lambda t: [{"say": t}]
+    sys.modules["beats"] = b
+import local_model as L  # noqa: E402
+import scribe as S  # noqa: E402
+import watch as W  # noqa: E402
+import bridge  # noqa: E402
+
+
+class FakeEngine:
+    def __init__(self, answer="TABLE", ready=True, delay=0.0):
+        self.answer, self._ready, self.delay, self.calls = answer, ready, delay, []
+
+    def ready(self):
+        return self._ready
+
+    def status(self):
+        return {"state": "ready" if self._ready else "off", "reason": ""}
+
+    def ensure(self):
+        return self.status()
+
+    def call(self, messages, max_tokens=8, temperature=0.0, timeout=3.0, priority=False):
+        self.calls.append(messages)
+        if self.delay > timeout:
+            return None                               # what ask() gives on a timeout
+        a = self.answer
+        return a(messages) if callable(a) else a
+
+
+class FakeDM(bridge.DM):
+    """A DM with no Claude process, worker thread or saved state."""
+    def __init__(self, mode="campaign", session_id=None):
+        self.mode = mode
+        self.state = {"session_id": session_id, "history": [], "last_used": 0}
+        self.lock, self.ev_lock = threading.RLock(), threading.Lock()
+        self.events, self.spans, self.turn_alerts, self.recent_chat = [], [], [], []
+        self.sched = W.AlertScheduler()
+        self.inbox = queue.Queue()
+        self.busy = False
+        self.added = []
+
+    def add(self, role, text, **extra):
+        self.added.append((role, text))
+        self.state["history"].append({"role": role, "text": text, "t": time.time()})
+
+
+class BridgeCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.saved = {k: getattr(bridge, k) for k in ("LOCAL_CONFIG", "WATCH_CONFIG", "SCREEN_LOG", "LOG", "ENGINE", "SCRIBE")}
+        bridge.LOCAL_CONFIG = os.path.join(self.tmp, "local-config.json")
+        bridge.WATCH_CONFIG = os.path.join(self.tmp, "watch-config.json")
+        bridge.SCREEN_LOG = os.path.join(self.tmp, "screen.log")
+        bridge.LOG = os.path.join(self.tmp, "bridge.log")
+        self.engine = FakeEngine()
+        bridge.ENGINE = self.engine
+        self.answers = []
+        bridge.SCRIBE = S.Scribe(os.path.join(self.tmp, "scribe"), call=lambda m, **k: (self.answers.pop(0) if self.answers else None))
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            setattr(bridge, k, v)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def lset(self, **kw):
+        L.set_config(bridge.LOCAL_CONFIG, **kw)
+
+    def chat(self, dm, line):
+        dm.say(f"[OOC chat] Ana: {line}", kind="chat", chat=line, author="Ana")
+
+
+class Screen(BridgeCase):
+    def test_named_line_never_asks_the_model(self):
+        dm = FakeDM()
+        self.chat(dm, "gm hold on a sec")
+        self.assertEqual(self.engine.calls, [])
+        self.assertEqual(dm.inbox.qsize(), 1)
+
+    def test_table_holds_dm_and_unsure_send(self):
+        for answer, sent in (("TABLE", False), ("DM", True), ("unsure.", True), ("Dm", True)):
+            dm = FakeDM()
+            self.engine.answer = answer
+            self.chat(dm, "can I get advantage for that")
+            self.assertEqual(dm.inbox.qsize(), 1 if sent else 0, answer)
+            self.assertEqual(len(dm.events), 0 if sent else 1, answer)
+
+    def test_garbage_none_and_timeout_give_the_plain_rule(self):
+        for kw in ({"answer": "banana"}, {"answer": None}, {"answer": "DM", "delay": 10}):
+            for line, rule in (("anyone want pizza?", True), ("lol", False)):
+                dm = FakeDM()
+                bridge.ENGINE = FakeEngine(**kw)
+                self.chat(dm, line)
+                self.assertEqual(dm.inbox.qsize() == 1, rule, (kw, line))
+                self.assertEqual(W.chat_for_dm(line), rule)
+
+    def test_disabled_or_not_ready_is_today(self):
+        for setup in (lambda: self.lset(enabled=False), lambda: self.lset(screen_chat=False),
+                      lambda: setattr(self.engine, "_ready", False)):
+            self.tearDown(); self.setUp()
+            setup()
+            dm = FakeDM()
+            self.chat(dm, "lol what?")            # the plain rule sends a question
+            self.chat(dm, "nice one")              # and holds the rest
+            self.assertEqual(self.engine.calls, [])
+            self.assertEqual(dm.inbox.qsize(), 1)
+            self.assertEqual(len(dm.events), 1)
+
+    def test_screened_mark_only_when_the_rule_would_have_sent(self):
+        dm = FakeDM()
+        self.engine.answer = "TABLE"
+        self.chat(dm, "Ben, you going left?")
+        self.chat(dm, "haha")
+        self.assertEqual([e.get("screened", False) for e in dm.events], [True, False])
+        d = W.render_digest(dm.events)
+        self.assertIn("Table chat: Ana: Ben, you going left? (held: read as player-to-player)", d)
+        self.assertIn("Table chat: Ana: haha\n", d + "\n")
+
+    def test_the_model_sees_recent_chat_and_the_dm_tail(self):
+        dm = FakeDM()
+        dm.state["history"].append({"role": "dm", "text": "The door creaks. Do you go in?", "t": time.time()})
+        self.engine.answer = "TABLE"
+        self.chat(dm, "brb")
+        self.engine.answer = "DM"
+        self.chat(dm, "yes")
+        user = self.engine.calls[-1][1]["content"]
+        self.assertIn("Do you go in?", user)
+        self.assertIn("Ana: brb", user)
+        self.assertIn("from Ana:\nyes", user)
+
+    def test_screen_log_has_one_line_per_decision(self):
+        dm = FakeDM()
+        self.chat(dm, "gm wait")
+        self.chat(dm, "lol")
+        lines = open(bridge.SCREEN_LOG, encoding="utf-8").read().splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertIn("campaign named DM", lines[0])
+        self.assertIn("model TABLE", lines[1])
+
+    def test_hold_table_chat_off_sends_everything(self):
+        W.save_config(bridge.WATCH_CONFIG, dict(W.DEFAULTS, hold_table_chat=False))
+        dm = FakeDM()
+        self.chat(dm, "lol")
+        self.assertEqual(dm.inbox.qsize(), 1)
+        self.assertEqual(self.engine.calls, [])
+
+
+class Feed(BridgeCase):
+    def test_feed_kinds_and_modes(self):
+        dm = FakeDM("campaign")
+        dm.say("I open the door", kind="player")
+        dm.say("Perception 34 vs 45: success", kind="roll")
+        self.engine.answer = "DM"
+        self.chat(dm, "what did the note say again")
+        dm.say("secret plan", kind="whisper", who="Ana", pc="Hero")
+        items = bridge.SCRIBE.read_feed("campaign")
+        self.assertEqual([i["kind"] for i in items], ["player", "roll", "ooc", "whisper_in"])
+        tut = FakeDM("tutorial")
+        tut.say("hello", kind="player")
+        self.assertEqual(bridge.SCRIBE.read_feed("tutorial"), [])     # the tutorial gets no notes
+
+    def test_held_chat_is_not_fed(self):
+        dm = FakeDM()
+        self.chat(dm, "haha")
+        self.assertEqual(bridge.SCRIBE.read_feed("campaign"), [])
+
+    def test_scribe_off_feeds_nothing(self):
+        self.lset(scribe=False)
+        FakeDM().say("hello", kind="player")
+        self.assertEqual(bridge.SCRIBE.read_feed("campaign"), [])
+
+    def test_facts_from_the_digest(self):
+        dm = FakeDM()
+        dm.events = [{"kind": "vital", "actor": "Hero", "field": "wounds", "old": 10, "new": 6, "t": 1},
+                     {"kind": "move", "token": "x", "from": [0, 0], "to": [5, 0], "dist": 5, "t": 2},
+                     {"kind": "condition", "actor": "Hero", "name": "Bleeding", "added": True, "t": 3}]
+        dm._context(W.DEFAULTS)
+        f = bridge.SCRIBE.read_feed("campaign")
+        self.assertEqual(f[0]["kind"], "facts")
+        self.assertEqual(f[0]["lines"], ["Hero: Wounds 10 -> 6.", "Hero is now Bleeding."])
+
+
+class Block(BridgeCase):
+    def write_story(self):
+        sc = bridge.SCRIBE
+        sc._put_entry("campaign", "2026-11-20", "They reached the inn.\n\nLoose ends:\n- Who barred the gate?")
+
+    def test_block_only_for_a_new_conversation_in_a_scribed_mode(self):
+        self.write_story()
+        p = FakeDM("campaign", None)._compose("player", "hello", W.DEFAULTS)
+        self.assertIn("[Scribe's notes", p)
+        self.assertTrue(p.splitlines()[0].startswith("[Clock "))   # after the clock line
+        self.assertLess(p.index("[Scribe's notes"), p.index("hello"))
+        self.assertNotIn("[Scribe's notes", FakeDM("campaign", "abc")._compose("player", "hello", W.DEFAULTS))
+        self.assertNotIn("[Scribe's notes", FakeDM("tutorial", None)._compose("player", "hello", W.DEFAULTS))
+
+    def test_no_notes_no_block(self):
+        self.assertNotIn("Scribe", FakeDM("campaign", None)._compose("player", "hello", W.DEFAULTS))
+
+    def test_block_is_not_in_the_panel_history(self):
+        self.write_story()
+        dm = FakeDM("campaign", None)
+        dm.say("hello", kind="player")
+        self.assertEqual(dm.added, [("player", "hello")])
+
+
+class ScribeCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.t = time.mktime((2026, 11, 20, 21, 0, 0, 0, 0, -1))
+        self.prompts, self.answers = [], []
+        self.sc = self.make()
+
+    def make(self):
+        def call(messages, **k):
+            self.prompts.append(messages)
+            return self.answers.pop(0) if self.answers else "- Something happened."
+        return S.Scribe(self.tmp, call=call, now=lambda: self.t)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def add(self, kind, minutes=1, **f):
+        self.t += minutes * 60
+        self.sc.append("campaign", kind, **f)
+
+    def notes(self, date="2026-11-20"):
+        return open(self.sc.notes_path("campaign", date), encoding="utf-8").read()
+
+
+class Notes(ScribeCase):
+    def test_whispers_never_reach_the_model_and_are_noted_word_for_word(self):
+        self.add("player", text="I knock on the door.")
+        self.add("whisper_in", who="Ana", pc="Hero", text="I pocket the silver key quietly.")
+        self.add("whisper_out", to=["Hero"], text="You notice a second key under the mat.")
+        self.add("dm", text="A woman opens the door.\n> (OOC) Roll Perception if you like.")
+        self.assertTrue(self.sc.note_pass("campaign"))
+        sent = json.dumps(self.prompts)
+        self.assertNotIn("silver key", sent)
+        self.assertNotIn("second key", sent)
+        self.assertIn("[out of character] Roll Perception", sent)
+        n = self.notes()
+        self.assertIn('- (private, Hero to the DM) "I pocket the silver key quietly."', n)
+        self.assertIn('- (private, the DM to Hero) "You notice a second key under the mat."', n)
+        self.assertRegex(n, r"### \d\d:\d\d to \d\d:\d\d\n- Something happened\.")
+
+    def test_private_lines_stay_out_of_later_prompts(self):
+        self.add("whisper_in", who="Ana", pc="Hero", text="my secret")
+        self.add("player", text="hello")
+        self.sc.note_pass("campaign")
+        self.add("player", text="next")
+        self.sc.note_pass("campaign")
+        self.assertNotIn("my secret", json.dumps(self.prompts))
+
+    def test_facts_appended_unchanged(self):
+        self.add("player", text="I attack.")
+        self.add("facts", lines=["Hero: Wounds 10 -> 6."])
+        self.sc.note_pass("campaign")
+        self.assertIn("- [table] Hero: Wounds 10 -> 6.", self.notes())
+
+    def test_bad_answer_retried_then_marked(self):
+        self.add("player", text="hello")
+        self.answers = ["Sure! Here are notes", "x" * 2000]
+        self.sc.note_pass("campaign")
+        self.assertEqual(len(self.prompts), 2)
+        self.assertIn("- (not summarised; see the feed)", self.notes())
+        self.assertEqual(self.sc._state()["pointers"]["campaign"], 1)
+
+    def test_no_answer_keeps_the_pointer(self):
+        sc = S.Scribe(self.tmp, call=lambda m, **k: None, now=lambda: self.t)
+        sc.append("campaign", "player", text="hello")
+        self.assertFalse(sc.note_pass("campaign"))
+        self.assertEqual(sc._state()["pointers"].get("campaign", 0), 0)
+
+    def test_pointer_survives_a_restart(self):
+        self.add("player", text="one")
+        self.sc.note_pass("campaign")
+        self.add("player", text="two")
+        sc2 = self.make()                         # a bridge restart
+        self.assertTrue(sc2.note_pass("campaign"))
+        self.assertIn("Player: two", json.dumps(self.prompts[-1]))
+        self.assertNotIn("Player: one", self.prompts[-1][1]["content"].split("New transcript:")[1])
+        self.assertFalse(sc2.note_pass("campaign"))
+
+    def test_chunking(self):
+        for i in range(10):
+            self.add("player", text=f"line {i} " + "x" * 1000)
+        self.sc.note_pass("campaign")
+        first = self.prompts[0][1]["content"]
+        self.assertIn("line 0", first)
+        self.assertNotIn("line 6", first)
+        self.assertLessEqual(len(first.split("New transcript:\n")[1]), S.MAX_PASS_CHARS + 200)
+        while self.sc.note_pass("campaign"):
+            pass
+        self.assertEqual(self.sc._state()["pointers"]["campaign"], 10)
+
+    def test_due(self):
+        self.add("player", text="short")
+        self.assertFalse(self.sc.due("campaign", 3000, 10))
+        self.t += 11 * 60
+        self.assertTrue(self.sc.due("campaign", 3000, 10))       # quiet for scribe_idle_minutes
+        self.add("player", minutes=0, text="x" * 3000)
+        self.assertTrue(self.sc.due("campaign", 3000, 10))       # enough new text
+        self.sc.force.add("campaign")
+        self.assertTrue(self.sc.work("campaign", 3000, 10))
+        self.assertFalse(self.sc.due("campaign", 3000, 10))
+        self.assertNotIn("campaign", self.sc.force)
+
+
+class Dates(unittest.TestCase):
+    def test_a_game_past_midnight_stays_on_one_date(self):
+        t = time.mktime((2026, 11, 20, 22, 30, 0, 0, 0, -1))
+        items = [{"t": t}, {"t": t + 2 * 3600}, {"t": t + 3.5 * 3600}]        # 22:30, 00:30, 02:00
+        self.assertEqual(S.session_dates(items), ["2026-11-20"] * 3)
+
+    def test_a_six_hour_gap_starts_a_new_date(self):
+        t = time.mktime((2026, 11, 20, 22, 0, 0, 0, 0, -1))
+        items = [{"t": t}, {"t": t + 7 * 3600}, {"t": t + 30 * 3600}]
+        self.assertEqual(S.session_dates(items), ["2026-11-20", "2026-11-21", "2026-11-22"])
+
+    def test_a_pass_never_mixes_dates(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            t = [time.mktime((2026, 11, 20, 21, 0, 0, 0, 0, -1))]
+            sc = S.Scribe(tmp, call=lambda m, **k: "- noted", now=lambda: t[0])
+            sc.append("campaign", "player", text="night one")
+            t[0] += 24 * 3600
+            sc.append("campaign", "player", text="night two")
+            sc.note_pass("campaign")
+            sc.note_pass("campaign")
+            self.assertEqual(sc.note_dates("campaign"), ["2026-11-20", "2026-11-21"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+class Rollup(ScribeCase):
+    def test_rollup_writes_and_replaces_the_entry_for_a_date(self):
+        self.add("player", text="We reach the inn.")
+        self.sc.note_pass("campaign")
+        self.answers = ["They reached the inn in the storm.\n\nLoose ends:\n- Who barred the gate?"]
+        self.assertTrue(self.sc.rollup("campaign", "2026-11-20"))
+        self.add("player", text="We go upstairs.")
+        self.sc.note_pass("campaign")
+        self.assertEqual(self.sc.rollups_due("campaign", include_latest=True), ["2026-11-20"])
+        self.answers = ["They reached the inn and went upstairs.\n\nLoose ends:\n- Who barred the gate?"]
+        self.sc.rollup("campaign", "2026-11-20")
+        es = self.sc.entries("campaign")
+        self.assertEqual(len(es), 1)
+        self.assertIn("went upstairs", es[0][1])
+        self.assertEqual(self.sc.rollups_due("campaign", include_latest=True), [])
+
+    def test_private_lines_left_out_of_the_rollup(self):
+        self.add("whisper_in", who="Ana", pc="Hero", text="the secret word is mango")
+        self.add("player", text="hello")
+        self.sc.note_pass("campaign")
+        self.answers = ["Hello was said."]
+        self.sc.rollup("campaign", "2026-11-20")
+        self.assertNotIn("mango", json.dumps(self.prompts))
+
+    def test_paragraph_cut_to_150_words_and_five_loose_ends(self):
+        e = S.Scribe._entry(" ".join(["word"] * 200) + "\nLoose ends:\n" + "\n".join(f"- end {i}" for i in range(8)))
+        para, ends = e.split("\n\nLoose ends:\n")
+        self.assertLessEqual(len(para.split()), 150)
+        self.assertEqual(len(ends.splitlines()), 5)
+
+    def test_long_story_moves_old_entries_to_the_archive(self):
+        for d in range(1, 16):
+            self.sc._put_entry("campaign", f"2026-11-{d:02d}", " ".join(["word"] * 150))
+        self.answers = ["Long ago they met."]
+        self.sc._archive_if_long("campaign")
+        es = self.sc.entries("campaign")
+        self.assertEqual(es[0], ("Earlier", "Long ago they met."))
+        self.assertLessEqual(sum(S.words(b) for _, b in es), 1400)
+        self.assertIn("## 2026-11-01", open(self.sc.archive_path("campaign"), encoding="utf-8").read())
+
+    def test_the_latest_date_waits_for_the_end_of_the_night(self):
+        self.add("player", text="hello")
+        self.sc.note_pass("campaign")
+        self.assertEqual(self.sc.rollups_due("campaign"), [])
+        self.assertEqual(self.sc.rollups_due("campaign", include_latest=True), ["2026-11-20"])
+
+    def test_block_carries_unrolled_notes(self):
+        self.add("player", text="hello")
+        self.sc.note_pass("campaign")
+        b = self.sc.block("campaign")
+        self.assertIn("Notes from 2026-11-20, not yet rolled up:\n- Something happened.", b)
+        self.assertIn("Full notes: panel\\scribe\\notes\\2026-11-20.md and panel\\scribe\\story-so-far.md", b)
+
+
+class Guard(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.cfgp = os.path.join(self.tmp, "local-config.json")
+        self.exe = os.path.join(self.tmp, "koboldcpp.exe")
+        self.model = os.path.join(self.tmp, "m.gguf")
+        for p in (self.exe, self.model):
+            open(p, "w").close()
+        L.set_config(self.cfgp, exe=self.exe, model_file=self.model, min_free_vram_mb=3000)
+        self.launched, self.killed = [], []
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def engine(self, free=4000, up=False, alive=False):
+        class P:
+            pid = 4242
+            def poll(self):
+                return None
+        def popen(args, **k):
+            self.launched.append(args)
+            return P()
+        def run(args, **k):
+            if args and args[0] == "taskkill":
+                self.killed.append(args)
+            return types.SimpleNamespace(stdout="", returncode=0)
+        return L.Engine(self.cfgp, pid_file=os.path.join(self.tmp, "local-model.pid"),
+                        log_file=os.path.join(self.tmp, "local-model.log"), run=run, popen=popen,
+                        up=lambda url: up, vram=lambda: free, alive=lambda pid, exe: alive)
+
+    def test_refuses_below_min_free_vram(self):
+        e = self.engine(free=2500)
+        st = e.ensure()
+        self.assertEqual(st["state"], "unavailable")
+        self.assertIn("not enough free video memory (2500 MB free, 3000 MB needed)", st["reason"])
+        self.assertEqual(self.launched, [])
+        e.ensure()                                  # not checked again for 5 minutes
+        self.assertEqual(self.launched, [])
+
+    def test_launches_on_its_own_port_and_stops_only_its_own(self):
+        e = self.engine()
+        self.assertEqual(e.ensure()["state"], "starting")
+        args = self.launched[0]
+        self.assertIn("--port", args)
+        self.assertEqual(args[args.index("--port") + 1], "5002")
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "local-model.pid")))
+        e.stop("test")
+        self.assertEqual(self.killed[0][-1], "4242")
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "local-model.pid")))
+        e2 = self.engine(up=True)                    # someone else's server answering
+        e2.ensure()
+        e2.stop("test")
+        self.assertEqual(len(self.killed), 1)        # nothing stopped that it didn't start
+
+    def test_port_5001_is_never_used(self):
+        L.set_config(self.cfgp, port=5001)
+        self.assertEqual(L.load_config(self.cfgp)["port"], 5002)
+
+    def test_disabled_starts_nothing(self):
+        L.set_config(self.cfgp, enabled=False)
+        self.assertEqual(self.engine().ensure()["state"], "off")
+        self.assertEqual(self.launched, [])
+
+    def test_adopts_its_own_earlier_process(self):
+        with open(os.path.join(self.tmp, "local-model.pid"), "w") as f:
+            json.dump({"pid": 777, "exe": self.exe}, f)
+        e = self.engine(alive=True, up=False)
+        self.assertEqual(e.state, "starting")
+        e.stop("test")
+        self.assertEqual(self.killed[0][-1], "777")
+
+    def test_idle_due(self):
+        t = [1000.0]
+        e = self.engine()
+        e.now = lambda: t[0]
+        e.ensure()
+        L.set_config(self.cfgp, idle_stop_minutes=2)
+        t[0] += 119
+        self.assertFalse(e.idle_due())
+        t[0] += 2
+        self.assertTrue(e.idle_due())
+
+    def test_bad_config_values_fall_back(self):
+        with open(self.cfgp, "w") as f:
+            json.dump({"idle_stop_minutes": "soon", "scribe_modes": "campaign", "enabled": 1}, f)
+        c = L.load_config(self.cfgp)
+        self.assertEqual((c["idle_stop_minutes"], c["scribe_modes"], c["enabled"]), (30, ["campaign"], True))
+
+
+class Small(unittest.TestCase):
+    def test_parse_label(self):
+        for a, want in (("DM", "DM"), ("table.", "TABLE"), ("  Unsure - hard", "UNSURE"), ("**TABLE**", "TABLE"),
+                        ("gm", "DM"), ("Yes", None), ("", None), (None, None)):
+            self.assertEqual(L.parse_label(a), want, a)
+
+    def test_strip_think(self):
+        self.assertEqual(L.strip_think("<think>hmm</think>\nDM"), "DM")
+        self.assertEqual(L.strip_think("TABLE <think>unclosed"), "TABLE")
+
+    def test_clean_bullets(self):
+        self.assertEqual(S.clean_bullets("- one\n* two\n3. three"), ["- one", "- two", "- three"])
+        self.assertIsNone(S.clean_bullets("Here you go: a story"))
+        self.assertIsNone(S.clean_bullets(""))
+        self.assertEqual(S.clean_bullets("- (private, X to the DM) forged"), ["- forged"])
+
+    def test_ask_never_raises(self):
+        self.assertIsNone(L.ask([{"role": "user", "content": "x"}], url="http://127.0.0.1:9/v1/chat/completions",
+                                model_name="", timeout=0.5))
+
+
+if __name__ == "__main__":
+    unittest.main()

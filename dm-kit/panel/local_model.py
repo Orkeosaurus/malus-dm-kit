@@ -31,8 +31,9 @@ DEFAULTS = {
     "exe": r"J:\Claude Projects\ERP\koboldcpp\koboldcpp.exe",
     "model_file": "",
     "port": 5002,
-    "launch_args": ["--usecublas", "--gpulayers", "99", "--contextsize", "8192", "--skiplauncher", "--quiet"],
-    "min_free_vram_mb": 3800,
+    "launch_args": ["--usecublas", "--gpulayers", "99", "--contextsize", "8192", "--flashattention", "--quantkv", "1",
+                    "--batchsize", "128", "--skiplauncher", "--quiet"],   # batch 128: about 0.4 GB less video memory
+    "min_free_vram_mb": 3850,     # measured need of the chosen 4B-class model plus 300 MB of headroom
     "idle_stop_minutes": 30,
     "screen_chat": True,
     "screen_timeout_seconds": 3,
