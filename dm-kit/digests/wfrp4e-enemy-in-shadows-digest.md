@@ -86,5 +86,6 @@ barge. That leads into Death on the Reik, which isn't installed.
   included), The Pandemonium Carnival, On the Road (Emmaretta, A Friend in Need).
 - Gundrik: Gottri Gurnisson (a drunk Dwarf in the Schaffenfest stocks, later sacrificed) is a Dwarf
   NPC Gundrik could care about.
-- Solo tuning: the book is written for a party. Scale fights for one PC as the Night of Blood notes do,
-  using the book's own NPCs and numbers, not invented ones.
+- Fights: book fights run as written, with the book's own NPCs and numbers, whoever is at the table
+  (Dustin, 2026-11-17). A count the book writes per Character ("3 times the number of Characters")
+  uses the PCs present.

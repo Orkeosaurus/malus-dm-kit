@@ -56,7 +56,7 @@ DM Helper's wage ledger: `wages {op: "list"}` and `status`.)
 
 ## House rules and table preferences
 - Dustin rolls PC tests in Foundry and reports results; GM rolls NPCs. Hirelings only if the players hire them, by the Up in Arms rules (Dustin, 2026-11-17); no free companions.
-- Fight size (Dustin, 2026-11-17): book fights run at the book's numbers ("dont change book fights"); only fights the DM makes up are sized, by head count, never by stats or kit; no stat block is weakened without a story reason. Night of Blood's spare enemy tokens, hidden on the scenes as [2+ players] / [3+ players], all come in whoever is at the table (drop the label from the name as you reveal them); skip the GM notes' 1 / 2 / 3+ table and any Solo line that removes or weakens a foe.
+- Fights (Dustin, 2026-11-17): book fights run at the book's numbers and stat blocks, whoever is at the table ("dont change book fights"); fights the DM makes up are improvised by feel, "just like a dm would", keeping in mind how many players are here (about one foe per player is a rule of thumb, not a rule), never tuned to stats or kit; no stat block is weakened without a story reason; preparation is never answered with more foes. Night of Blood's scenes and GM notes follow the book again (2026-11-17).
 - Players: Dustin (Gundrik), Sable (Miri), Riki (Lambert). Never voice or move any PC.
 - Gundrik's secret is Dustin's to define or reveal. Press on it; never decide it.
 

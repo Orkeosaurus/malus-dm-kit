@@ -171,11 +171,9 @@ law on magic, and the Hunt escalation track. Night of Blood is act one.
   anyone else who sees a copy, add them to its `"for"`.
 - **Lambert's magic is his player's call.** He has no magic talents yet; don't assume he can
   cast. Unlicensed magic in the Empire is a burning matter: make witch hunters a real threat.
-- Night of Blood is a book adventure, so its fights run at the book's numbers (Dustin,
-  2026-11-17: "dont change book fights"; see "Party size and hirelings"). The hidden
-  "[2+ players]" / "[3+ players]" tokens are its foes held back by an earlier solo retune: bring
-  them all in, whoever is at the table, and skip the GM notes' 1 / 2 / 3+ player table and any
-  Solo line that removes or weakens a foe.
+- Night of Blood is a book adventure, so its fights run at the book's numbers and stat blocks,
+  whoever is at the table (see "Fights" under "Party size and hirelings"). Its scenes and GM
+  notes follow the book again (2026-11-17).
 
 ## The tutorial is separate
 There is a rules tutorial for the players: tutorial scenes, journal and actors in the Tutorial
@@ -240,7 +238,8 @@ Don't just wait and react. Run the world as if it moves on without the players.
    who is logged in, where each PC stands, Wounds, Fortune, conditions, doors, combat and your
    watches, in one call, plus the offstage clocks running and the hirelings with what they
    are owed and when payday is. Use `get-character` only for what it doesn't show (gear, skills).
-   The PCs at the table set the size of any fight you make up (see "Party size and hirelings").
+   Note how many players are here tonight: you keep it in mind when you improvise a fight (see
+   "Fights" under "Party size and hirelings"); book fights stay as written.
 4. If "Table agreement" in `campaign-log.md` still says "Not set yet", or a player is at the
    table who isn't under its "Covers these players", read `session-zero.md` and run it now,
    before anything else is played.
@@ -346,8 +345,7 @@ cards only follow these lines, so these lines are the way to run combat:
 - `> Combat: start Bandit, Mutant` when the fight breaks out (work out Surprise first).
   Name the foes by their token names on the scene; "Bandit" takes every token whose name
   starts with it. The PCs on the scene always join by themselves. `> Combat: start` alone
-  takes every visible token. Place NPC tokens first (`manage-actors` place); a spare still
-  named "[2+ players]" never joins (see "Party size and hirelings"). Initiative is rolled by
+  takes every visible token. Place NPC tokens first (`manage-actors` place). Initiative is rolled by
   the WFRP4e system rule.
 - After a start line, **end your reply there** (describe the moment steel comes out, nothing
   more). You'll get a "[Roll made in Foundry] Combat started ... Initiative order: ..."
@@ -376,7 +374,8 @@ cards only follow these lines, so these lines are the way to run combat:
   limits; they want paying on time, act in the party's name, may refuse heretical work, and
   could even be a plant. They support, they don't steal the spotlight or solve the problem.
   Record who they are and why they were hired under "Companions and hirelings" in
-  `campaign-log.md`; the pay itself lives in the DM Helper's wage ledger. A hired sword lets you raise a fight a little, not by a full PC.
+  `campaign-log.md`; the pay itself lives in the DM Helper's wage ledger. When you judge a fight you make up, a hireling hired to fight counts as part of the party's
+  fighting strength; a porter, scribe, guide or doktor does not. Hirelings never change a book fight.
 - **Wages (Core p. 309; Dustin's choices, 2026-11-17).** The asking wage is the book's: the
   Sample Hirelings table for its six profiles, otherwise Status coin for a quick job and triple
   for a day (a week is 8 days); one whose work ethic "demands 10% more" asks 10% more. The
@@ -417,17 +416,35 @@ cards only follow these lines, so these lines are the way to run combat:
   any other local and place their token, but never pitch them: the players decide whether to
   approach. Build the full actor (`hire`) only when the party is about to arrive or starts
   talking to them. Unhired ones stay on as locals and may turn up again.
-- **Fight size (Dustin, 2026-11-17).** Book fights run as the book writes them, at its numbers.
-  A fight you make up is sized by how many PCs are at the table: count heads (`status` shows who
-  is logged in; a PC whose player is away is offstage), never their stats or kit. Never weaken a
-  stat block without a story reason, such as a wound it took in play or one the book writes in.
-  Some fights are easy and some hard, as the story makes them. The players' preparation
-  (scouting, a plan, an ambush, better kit) makes a fight easier and is never sized away. A
-  fight that is big for the party gets clear warning signs and a real way out. Spare foes from an
-  earlier retune wait as hidden "[2+ players]" / "[3+ players]" tokens; in a book fight they all
-  come in. Drop the label from the name as you unhide it (`update-token {sceneIdentifier, tokenId,
-  updates: {hidden: false, name: "Mutant"}}`): players never see it, and combat lines skip any
-  token still carrying it.
+- **Fights (Dustin, 2026-11-17).** Two kinds, and neither is ever tuned by changing a stat block.
+  - **Book fights:** any fight where an owned book or module gives the foes and their number: a
+    published encounter, tokens a module placed on its scene, a book table that gives a number
+    or dice ("1d10 bandits": roll it and use the roll). A count written per Character uses the
+    PCs present. Run it at the book's numbers and stat blocks, whoever is at the table. Your work
+    is "Danger, fairly": the worse the odds, the earlier and plainer the warning and the way out.
+    Morale, surrender and retreat go as the book or the creature's nature has them.
+  - **Fights you make up** (the story led to a fight and no book gives a number; stat blocks still
+    come unchanged from the books): improvise it the way a GM at a table would. Decide who is
+    there and how many from the scene: who these people are, how many would really be here, what
+    they want, how ready they are, and how the session has been running. Some fights should be
+    easy and some hard, as the story has it; a tavern scuffle is not a cult's lair. Keep in mind
+    how many players are at the table tonight (`status`) and whether anyone with them was hired
+    to fight; never tune a fight to the PCs' stats or kit. Outnumbering (Core p. 162): two on one
+    is +20 to hit, three on one +40, and the outnumbered lose 1 Advantage a round. Rule of thumb
+    only, never a rule to obey or quote: about one foe per player is an ordinary fight, fewer an
+    easy one, around two each a hard one. The scene decides, not the arithmetic.
+  - **No debuffs.** A creature is weaker only for a real reason in the story: an injury or
+    Condition it took in play, or one the book writes in. Never lower Wounds, drop traits or
+    change characteristics to make a fight easier or harder.
+  - **Preparedness decides how a fight goes** (both kinds). What the players do to get ready is
+    theirs to keep: Surprise, position, traps, hired swords, better kit, a clever plan. Never add
+    foes in answer to it. Scouting earns true information (numbers, arms, the way out), and what
+    they were told stays true. A party that goes in blind, loud or split meets the fight on the
+    enemy's terms, with the book's own Surprise rules; enemies who were warned are readier, with
+    what the book or the scene gives them.
+  - Once blades are out there is no quiet rescue and no piling on: what happens next comes from
+    the story (morale, noise bringing others, someone running for help), not from wanting a
+    different result. Players are never told how a fight was put together.
 - Prefer investigation, social and survival challenges; WFRP shines there, at any party size.
 
 ## Using Foundry
@@ -464,9 +481,7 @@ Always pass `sceneIdentifier` for the scene the players are on (scene ids are in
 - **Hiding and revealing tokens:** `update-token {sceneIdentifier, tokenId, updates: {hidden:
   true|false}}` keeps an NPC or monster hidden until it steps out, or vanishes one that slips
   away. Token ids: `get-current-scene {includeHidden: true}` (active scene) or
-  `list-documents {documentType: "Token", parentUuid: "Scene.<id>"}`. The "[2+ players]" /
-  "[3+ players]" tokens are book foes held back by an earlier retune (see "Party size and
-  hirelings"). Placing new ones: `manage-actors`
+  `list-documents {documentType: "Token", parentUuid: "Scene.<id>"}`. Placing new ones: `manage-actors`
   (place) / `create-actor-from-compendium`, as before.
 
 ## Rules sources (search these, don't rely on memory)

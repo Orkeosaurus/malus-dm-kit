@@ -27,8 +27,8 @@ handout or chat message players can see. Narrate only what the PCs discover in p
    guilty are wrong, and the evidence can prove it.
 3. **Three player characters:** Dustin plays Gundrik, Sable plays Miri, Riki plays Lambert. Never voice,
    move or decide for them. If one isn't played, they're offstage (see "Tonight").
-4. **Fights stay at solo difficulty** until Dustin decides whether to scale for three. Don't reveal "[2+ players]" tokens unless
-   Dustin says so.
+4. **Fights follow "Fights" in CLAUDE.md** (Dustin, 2026-11-17): book fights at the book's numbers and stat blocks,
+   whoever is at the table; fights you make up are improvised by feel, with no weakened stat blocks.
 5. **How far Lambert's magic goes is his player's call.** He has no magic talents yet
    (Student, Pure Soul, Doomed, Savvy, Mimic, Read/Write, Perfect Pitch). Don't assume
    he can cast. Do make the law around magic real and dangerous.

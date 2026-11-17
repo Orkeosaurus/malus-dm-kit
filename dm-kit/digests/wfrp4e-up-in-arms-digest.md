@@ -45,7 +45,7 @@ So: Core per-character Advantage, Up in Arms injury, bleeding and shields.
   "Trivial" crits (T) don't count.
 - **Pulling blows:** declare before rolling; lose Hack, Impact, Impale, Penetrating.
 - **Sudden Death** option: GM just declares 0-Wound mooks dead or out.
-- Note for Gundrik solo (14 Wounds, TB matters): this system makes high-TB characters harder to
+- Note for Gundrik (14 Wounds, TB matters): this system makes high-TB characters harder to
   kill and doubles a real threat. Telegraph it before switching on.
 
 ## 4. Pursuits of Excellence (expanded chases; usable any time)

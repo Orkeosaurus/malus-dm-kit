@@ -10,8 +10,8 @@ Snotling, Ogre, Gnoblar, Troll) and add a **template** item: Soldier, Skirmisher
 Warlord, Shaman, Shaman Lord. Recalculate Wounds; add a mount (Ride +15). Troll templates: Stone,
 River, Chaos, Bile, Hungry, Hulking, Old Troll, Troll Hag. Savage Orcs wear no armour but a
 shield and have warpaint Ward 10.
-**Solo scaling:** for Gundrik alone, plain Goblins or one Orc are already a fight; a Chief or
-any Troll is a boss. Morale matters: goblins flee fast.
+**Weight of a fight:** for one PC, plain Goblins or one Orc are already a fight; a Chief or any Troll
+is a boss. Morale matters: goblins flee fast. Book fights still run at the book's numbers.
 
 ## 2. Waaagh! magic (Shamans)
 - Power comes from the crowd. Near other greenskins: normal casting/channelling. **Isolated
@@ -41,7 +41,7 @@ Skarsnik, Gorfang Rotgut, Sog'Kog (statted; keep big names offstage or distant).
   warlord Gritl Eight-Legs. Seeds: **The Spite Stealers** (Laurelorn Elves pay to stop goblins
   trapping forest spirits), **Racing Mancatchers** (a goblin crashes onto a lonely road),
   **A Map to Black Pit** (a Dwarf of Karak Azgaraz pays for a captured goblin guide). A patrol is
-  ~20 goblins at full strength: far too many for a solo PC, use scouts or stragglers.
+  ~20 goblins at full strength (the book's number; warn plainly and show a way out).
 - **Matthogg's Payswords** (Ogre mercenaries, "From Mountainside to Forest's Edge"), Gut Magic.
 - **The Stone Snakes** ("WAAAGH! Against the Machines").
 - **The Black Mountain Boyz** (extortion racket).

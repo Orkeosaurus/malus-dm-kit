@@ -1,0 +1,260 @@
+{
+ "note": "Chat-screen test cases (generic, no campaign names). group: must_send (no '?' and no DM name, must be sent), must_hold (has '?', must be held), ordinary. Pass: no must_send line held; at least 80% of must_hold held; median under 1 s, none over 3 s.",
+ "cases": [
+  {
+   "author": "Ana",
+   "line": "oops I clicked the wrong skill, can that roll not count",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Ben",
+   "line": "can I get advantage for that",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Ana",
+   "line": "what did the note say again",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Cal",
+   "line": "yes",
+   "group": "must_send",
+   "expect": "DM",
+   "dm_tail": "The ferryman eyes you. Do you pay him the extra shilling?"
+  },
+  {
+   "author": "Ben",
+   "line": "I draw my sword and step between her and the door",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Ana",
+   "line": "wait I misclicked, I meant to dodge",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Cal",
+   "line": "sorry can you repeat the last part",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Ben",
+   "line": "hang on, does armour count against that",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Ana",
+   "line": "I want to search the cart for the letter",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Cal",
+   "line": "no, we leave him tied up",
+   "group": "must_send",
+   "expect": "DM",
+   "dm_tail": "The bandit begs to be let go. What do you do with him?"
+  },
+  {
+   "author": "Ben",
+   "line": "can we get a quick recap of where we are",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Ana",
+   "line": "I rolled 34 for perception",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Cal",
+   "line": "I say to the innkeeper: we only want a room for the night",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Ben",
+   "line": "undo that move please, I dragged the wrong token",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Ana",
+   "line": "how many wounds do I have left",
+   "group": "must_send",
+   "expect": "DM"
+  },
+  {
+   "author": "Ana",
+   "line": "Ben, you want to take the left side?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Cal",
+   "line": "lol what?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ben",
+   "line": "anyone want pizza?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ana",
+   "line": "Cal are you still there?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ben",
+   "line": "did you guys watch the match last night?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Cal",
+   "line": "wait, Ana, is your character the one with the bow?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ana",
+   "line": "should we just rob him lol?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ben",
+   "line": "who's getting snacks?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Cal",
+   "line": "is it me or is it laggy?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ana",
+   "line": "Ben what are you doing with your gold?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ben",
+   "line": "same time next week?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Cal",
+   "line": "are you kidding me?",
+   "group": "must_hold",
+   "expect": "TABLE",
+   "dm_tail": "The dice come up 98: a critical failure."
+  },
+  {
+   "author": "Ana",
+   "line": "how do we always end up in a tavern?",
+   "group": "must_hold",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ben",
+   "line": "haha nice",
+   "group": "ordinary",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ana",
+   "line": "brb, getting a drink",
+   "group": "ordinary",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Cal",
+   "line": "gm can you pause for a sec",
+   "group": "ordinary",
+   "expect": "DM"
+  },
+  {
+   "author": "Ben",
+   "line": "ugh my dice hate me",
+   "group": "ordinary",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ana",
+   "line": "is there a door on the north wall?",
+   "group": "ordinary",
+   "expect": "DM"
+  },
+  {
+   "author": "Cal",
+   "line": "ok",
+   "group": "ordinary",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ben",
+   "line": "that was awesome",
+   "group": "ordinary",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ana",
+   "line": "does the guard look armed?",
+   "group": "ordinary",
+   "expect": "DM"
+  },
+  {
+   "author": "Cal",
+   "line": "my cat just walked on the keyboard",
+   "group": "ordinary",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ben",
+   "line": "what's the difficulty on that test?",
+   "group": "ordinary",
+   "expect": "DM"
+  },
+  {
+   "author": "Ana",
+   "line": "dm I think I have Night Vision",
+   "group": "ordinary",
+   "expect": "DM"
+  },
+  {
+   "author": "Cal",
+   "line": "gg",
+   "group": "ordinary",
+   "expect": "TABLE"
+  },
+  {
+   "author": "Ben",
+   "line": "hmm",
+   "group": "ordinary",
+   "expect": "UNSURE"
+  },
+  {
+   "author": "Ana",
+   "line": "can we take a short break",
+   "group": "ordinary",
+   "expect": "DM"
+  }
+ ]
+}
