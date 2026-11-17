@@ -7,6 +7,34 @@ Build on Opus. Status: **READY TO BUILD.** Dustin approved the five ideas and an
 Read first: project memory, then `briefs/dm-helper-awareness.md` (how the bridge, `watch.js` and
 the DM Helper fit together). This brief only says what is new.
 
+## Update 2026-11-17 16:40 UTC: what changed on the PC since this brief was written
+
+The clocks, wages, fight sizing, GM practice and local model builds have finished. The
+coordinator has released every shared file, so Slice A and Slice B can both be built now. Work
+from the LIVE PC files (copies in project files root: `bridge.py`, `dm-helper.js`, `panel.js`,
+`watch.py`, `CLAUDE.md`), not from the sizes and line numbers given below.
+
+- `bridge.py` (47 KB): imports `local_model as L` and `scribe as S`; new endpoints `/digest`
+  and `/local`; `/state` carries `local` and `scribe_on`. `_compose` now prepends the scribe's
+  story block on the first prompt of a new conversation, then the clock line. Put the NPC card
+  block next to the digest as section 2 says, and the one-line list of card names on that same
+  first prompt, after the scribe's block. Backup of the pre-local-model file: `bridge.py.pre-local.bak`.
+- The local model build did NOT build name notes (L5). The card recall in section 2 is still
+  to be built here.
+- Scribe notes now exist: `panel\scribe\notes\<date>.md` and `story-so-far.md`. A recap may use
+  them as a check, never as its text, and never their `(private, ...)` lines.
+- `dm-helper.js` (72 KB) has new actions `pass`, `tick`, `offstage`, `wages`. Add `soundscape`
+  beside them and keep them untouched. A hired hireling in the wage ledger gets an NPC card too.
+- A new module file `upkeep.js` is loaded from `narrator.js` after `watch.js`. Load
+  `soundscape.js` (and `people.js`) the same way, after it.
+- `CLAUDE.md` (72 KB) has a new section "DM Helper: the scribe" and a longer "Party size and
+  hirelings". Section names used in this brief still exist. The late-pay Leadership rule is
+  live, so it goes into `table-rules.md` from the start, marked as a table rule.
+- 75 unit tests pass on the PC (`test_watch.py`, `test_scribe.py`). They must still pass after
+  this build, together with the new tests.
+- The pre-session check gains what the local model build made checkable: use `/state`'s
+  `local` block for check 14 instead of probing files.
+
 ## Goal
 
 Five additions to the Malus table, all campaign-neutral (no PC, NPC, scene or plot name in any
