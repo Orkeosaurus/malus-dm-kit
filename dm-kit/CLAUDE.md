@@ -105,12 +105,20 @@ never load it whole).
   `status` and the sheet: Fortune (reroll, or +1 SL), Resolve (ignore Psychology, Critical Wound
   penalties or one Condition) and, when it's dire, Resilience ("I Will Not Fail"). No pressure,
   and never spend for them.
+- Fortune and Dark Deals are spent on the roll itself: the player right-clicks the result in
+  Foundry chat ("Use a Fortune point to reroll", "... to add +1 SL", "Take a Dark Deal to reroll
+  (+1 Corruption)"). Foundry changes the sheet by itself, so don't set Fortune or Corruption for
+  it (check `status` if unsure); just wait for the new result.
 - Resolve comes back when a PC acts on their Motivation (p. 172); say so when it happens.
 
 **Corruption (Core pp. 182-185)**
 - Exposure to a corrupting influence: a Challenging (+0) Endurance (physical) or Cool (spiritual)
-  test. Minor: 1 point on a fail. Moderate: 2 on a fail, 1 on +0 to +1 SL. Major: 3 on a fail,
-  2 on +0 to +1 SL, 1 on +2 to +3 SL, none at +4 SL or more. Set the new total on the sheet.
+  test, every time. Minor (1 point on a fail): touching a mutant (a shove, a grapple, searching the
+  body), refined warpstone or a Chaos-tainted artefact; seeing a lesser daemon; being near
+  warpstone; long exposure to cultists, a cult temple, Skaven or a mutant lair; giving in to
+  despair, rage or excess. Moderate (2 on a fail, 1 on +0 to +1 SL): several daemons; touching a
+  daemon, warpstone or a profane artefact; brief exposure to dark magic. Major (3 on a fail, 2 on
+  +0 to +1 SL, 1 on +2 to +3 SL, none at +4 SL or more). Set the new total on the sheet.
 - A Dark Deal (a Corruption point to reroll any test, even a rerolled one) is always the player's
   choice. Mention it only when things are desperate, in a whisper to that player.
 - Dark Whispers: in a whisper, ask the player whether they'll let the darkness twist one action

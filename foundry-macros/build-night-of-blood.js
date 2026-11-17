@@ -1,5 +1,5 @@
-// Foundry world macro: Build Night of Blood [iT4RVqYXMFphKHYG], script, by Gamemaster, 221 lines
-// Exported from the Malus world on 2026-11-17. Edit it in Foundry; this file is a copy.
+// Foundry world macro: Build Night of Blood [iT4RVqYXMFphKHYG], script, by Gamemaster
+// Copied from the Malus world by tools/export-macros.mjs. Edit it in Foundry; this file is a copy.
 // Night of Blood: one-click table setup for the Malus world (Foundry v14, WFRP4e).
 // Run as a Script macro while logged in as Gamemaster. Safe to re-run: it skips
 // scenes, journal and actors that already exist (delete a scene to rebuild it).

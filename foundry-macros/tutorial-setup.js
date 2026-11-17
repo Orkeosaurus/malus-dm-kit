@@ -1,5 +1,5 @@
-// Foundry world macro: Tutorial setup [rRNP3wD8JEiPzuGq], script, folder Tutorial, by Claude, 298 lines
-// Exported from the Malus world on 2026-11-17. Edit it in Foundry; this file is a copy.
+// Foundry world macro: Tutorial setup [rRNP3wD8JEiPzuGq], script, by Claude, folder Tutorial
+// Copied from the Malus world by tools/export-macros.mjs. Edit it in Foundry; this file is a copy.
 // Tutorial setup v3 (2026-11-15): "A Bad Day in Brennerhof".
 // Run as a Script macro while logged in as a GM. EVERY run deletes the old tutorial (scenes
 // flagged world.tutorial, the tutorial journal, everything in Actors > Tutorial) and builds a

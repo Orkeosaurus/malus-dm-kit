@@ -1,0 +1,5 @@
+' Runs sync-to-repo.ps1 -Auto with no window, so the scheduled sync never pops up during play.
+' Started every 15 minutes by the Windows scheduled task "Malus repo sync".
+Set fso = CreateObject("Scripting.FileSystemObject")
+here = fso.GetParentFolderName(WScript.ScriptFullName)
+CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & here & "\sync-to-repo.ps1"" -Auto", 0, False
