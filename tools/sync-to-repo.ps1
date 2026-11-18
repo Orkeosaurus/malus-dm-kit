@@ -66,8 +66,13 @@ try {
   $m = & node (Join-Path $PSScriptRoot "export-macros.mjs") 2>&1 | ForEach-Object { "$_" }
   Say ($m -join " ")
 
-  # 5. Safety scan before anything is committed.
-  $files = Get-ChildItem $repo -Recurse -File -Force | Where-Object { $_.FullName -notmatch '\\\.git\\' }
+  # 5. Safety scan before anything is committed: only the files git would commit
+  #    (tracked, or new and not ignored). Paths git lists that no longer exist are skipped.
+  $enc = $null; try { $enc = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch {}
+  try { $listed = @(RunGit -c core.quotepath=off ls-files --cached --others --exclude-standard) }
+  finally { if ($enc) { try { [Console]::OutputEncoding = $enc } catch {} } }
+  $files = @($listed | ForEach-Object { Join-Path $repo ($_ -replace '/', '\') } |
+    Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | ForEach-Object { Get-Item -LiteralPath $_ -Force })
   $bad = $files | Select-String -Pattern 'sk_[0-9a-f]{40,}', 'gh[pousr]_[A-Za-z0-9]{30,}', 'AKIA[0-9A-Z]{16}', '"api_key"\s*:\s*"[^"]+"', 'xi-api-key"\s*=\s*"[^$]' -List
   $big = $files | Where-Object { $_.Length -gt 5MB }
   if ($bad) { $bad | ForEach-Object { Say "POSSIBLE SECRET: $($_.Path):$($_.LineNumber)" "Red" }; throw "Secret scan failed; nothing committed." }

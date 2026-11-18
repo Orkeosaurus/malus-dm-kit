@@ -35,3 +35,8 @@ dm-kit/local-model/
 dm-kit/lore/tools/*.json
 dm-kit/lore/tools/harvest.txt
 dm-kit/lore/tools/extract.log
+
+# Test screenshots and rulebook text (kept on the PC only)
+dm-kit/build-test/**/shots/
+rules-clerk/books/
+dm-kit/panel/rules.json
