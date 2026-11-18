@@ -3,7 +3,7 @@ name: dungeon-maker-design
 description: Dungeons, caves and themed places made from scratch (2026-11-18): Dustin's answers, function-first design, makers/lands, what is LIVE and what is next
 metadata:
   type: project
-  modified: 2026-11-18T11:40:00.000Z
+  modified: 2026-11-18T14:10:00.000Z
 ---
 
 Same thread as [[map-maker-design]] ("Let the DM make maps on the fly"); extends the Scene Maker.
@@ -25,7 +25,7 @@ pre-made option" -> rebuild painting on FA art (fa-free got Woodlands/Mountain/S
 **Book light facts (Core p. 308):** candle 10 yd, lantern 20, storm lantern 20 (30 aimed, 90 deg); no
 torch entry. Night Vision: needs faint light, 20 yd per level.
 
-**LIVE on the PC (tested in Foundry, main ea24465, 07:50 UTC):** Scene Maker actions `make`, `light`,
+**LIVE on the PC (main ea24465):** Scene Maker actions `make`, `light`,
 `theme`. Engine `scene-maker-dungeon.js` + looks `scene-maker-themes.json` (in deploy-map). Purposes
 (hold, outpost, burrow, lair, cave, hideout, cellars, prison, mine, tomb), hub + wings + annexes,
 rooms furnished by use, makers natural/human/dwarf/skaven/orc/goblin/beastmen/vampire/tombkings/
@@ -38,6 +38,5 @@ Test left a Core "Goblin" actor in folder "Places: cast".
 clearing, road, riverbank, ruin; lands reikland/kislev (winter + palisade + log corners by default)/mountains/marsh/forest/south;
 `season`; outdoor makers dwarf/orc/goblin/beastmen; fences sight 0; daylight by hour. Sources on branch cloud/dungeon-maker-b3
 (6367997), install notes builds/dungeon-maker/install-build3.md (also has the 2 build 2 fixes). LIVE and tested in Foundry: main 3cf703e (11:42 UTC); makes 0.9-2.2 s, 0 tokens.
-Previews sent: previews/previews-outdoor.jpg. Scratch engine: edit outdoor.js then re-splice (never splice an old outdoor.js: it
-once wiped fixes). **Art-first rebuild (12:20-12:45 UTC, scratch, not installed):** themes.art/artFit tables, drawThing/drawBit/trees/palisade/fence/bridge/ruins/roofs/ground/water use FA art, JB2A campfire/brazier tiles over cold pits (fireTiles); 15 free leafy trees fetched to fa-free (no free snow textures exist; free tents exist). Dustin saved skill `battlemap-procgen` (12:43) after "maybe procedural generation skills would help".
-**Next/polish (RC notes):** mill has no wheel and sits back from the river; no reeds; orc camp has no bones and neat ridge tents; ruined tower drawn square; land rows for find/open (winter versions of ready maps).
+Previews: previews/previews-fa-art.jpg. Scratch: edit outdoor.js then re-splice, never the reverse. **Build 4 art-first LIVE main fa0dffb (13:40 UTC, tested; makes 1.5-3.4 s; JB2A fire video starts on first click):** themes.art/artFit tables, drawThing/drawBit/trees/palisade/fence/bridge/ruins/roofs/ground/water use FA art, JB2A campfire/brazier tiles over cold pits (fireTiles); 15 free leafy trees fetched to fa-free (no free snow textures exist; free tents exist). Dustin saved skill `battlemap-procgen` (12:43) after "maybe procedural generation skills would help".
+**Build 5** (fixes + ground with levels): see [[terrain-maker-design]].

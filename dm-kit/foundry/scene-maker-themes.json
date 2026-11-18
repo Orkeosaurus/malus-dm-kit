@@ -454,6 +454,224 @@
     "edge": 0.7
    },
    "houses": false
+  },
+  "plains": {
+   "outdoor": true,
+   "purpose": "none",
+   "kindLooks": "open grassland under a wide sky, a road across it, a low rise or two, boulders and patches of long grass",
+   "roadAcross": true,
+   "roadWidth": 2.6,
+   "roadWord": "the road",
+   "wayWord": "the road",
+   "trees": {
+    "density": 0.1,
+    "edge": 0.12,
+    "edgeWidth": 4
+   },
+   "houses": false,
+   "terrain": {
+    "split": [
+     0.72,
+     0.28
+    ],
+    "scale": 0.05,
+    "cliffs": 0,
+    "minRegion": 18,
+    "boulders": [
+     2,
+     5
+    ],
+    "longGrass": [
+     3,
+     6
+    ],
+    "highWord": "the rise",
+    "grassTexture": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Grass_Overlays/Grass_Overlay_Long_A_01.webp"
+    ],
+    "slopeDepth": 170,
+    "lift": 0.05
+   }
+  },
+  "hills": {
+   "outdoor": true,
+   "purpose": "none",
+   "kindLooks": "rolling hills, a track along the valley, banks and rocky outcrops, a hilltop with a view",
+   "roadAcross": true,
+   "roadWidth": 2,
+   "roadWobble": 0.4,
+   "roadWord": "the track",
+   "wayWord": "the track",
+   "trees": {
+    "density": 0.3,
+    "edge": 0.45
+   },
+   "houses": false,
+   "terrain": {
+    "split": [
+     0.4,
+     0.35,
+     0.25
+    ],
+    "scale": 0.075,
+    "valley": 5,
+    "cliffs": 0.25,
+    "minRegion": 14,
+    "boulders": [
+     3,
+     6
+    ],
+    "longGrass": [
+     1,
+     3
+    ],
+    "highWord": "the hilltop",
+    "treeMax": 2,
+    "grassTexture": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Grass_Overlays/Grass_Overlay_Long_A_01.webp"
+    ],
+    "slopeDepth": 170
+   },
+   "art": {
+    "cliff": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Elevation/Cliff_Paths/Cliff_Grassy_01_Path_F1.webp",
+     "fa:assets/fa-free/Woodlands/!Wilderness/Elevation/Cliff_Paths/Cliff_Grassy_01_Path_F2.webp",
+     "fa:assets/fa-free/Woodlands/!Wilderness/Elevation/Cliff_Paths/Cliff_Grassy_01_Path_F3.webp"
+    ]
+   }
+  },
+  "pass": {
+   "outdoor": true,
+   "purpose": "none",
+   "land": "mountains",
+   "kindLooks": "a road through a pass between heights of rock, ledges above it, scree and boulders",
+   "roadAcross": true,
+   "roadWidth": 2.4,
+   "roadWobble": 0.35,
+   "roadWord": "the pass road",
+   "wayWord": "the pass road",
+   "trees": {
+    "density": 0.12,
+    "edge": 0.2,
+    "pine": 0.9
+   },
+   "houses": false,
+   "terrain": {
+    "shape": "pass",
+    "valley": 7,
+    "rise": 5,
+    "split": [
+     0.3,
+     0.25,
+     0.25,
+     0.2
+    ],
+    "scale": 0.08,
+    "cliffs": 0.72,
+    "minRegion": 12,
+    "boulders": [
+     4,
+     8
+    ],
+    "highWord": "the heights",
+    "treeMax": 2,
+    "upperGround": [
+     "fa:assets/fa-free/Mountain/!Wilderness/Textures/Rock/Cave_Floor_01_A.jpg",
+     "code:scree"
+    ],
+    "upperFrom": 1,
+    "upperAlpha": 0.8
+   }
+  },
+  "mountainside": {
+   "outdoor": true,
+   "purpose": "none",
+   "land": "mountains",
+   "kindLooks": "a steep mountainside, a track switching back and forth up it between ledges and crags",
+   "roadShape": "zigzag",
+   "roadWidth": 2,
+   "roadWord": "the track",
+   "wayWord": "the track",
+   "trees": {
+    "density": 0.15,
+    "edge": 0.2,
+    "pine": 1
+   },
+   "houses": false,
+   "terrain": {
+    "shape": "slope",
+    "tilt": 1.1,
+    "split": [
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2
+    ],
+    "scale": 0.08,
+    "cliffs": 0.6,
+    "minRegion": 12,
+    "boulders": [
+     3,
+     6
+    ],
+    "highWord": "the crag",
+    "treeMax": 2,
+    "upperGround": [
+     "fa:assets/fa-free/Mountain/!Wilderness/Textures/Rock/Cave_Floor_01_A.jpg",
+     "code:scree"
+    ],
+    "upperFrom": 2,
+    "upperAlpha": 0.8
+   }
+  },
+  "wastes": {
+   "outdoor": true,
+   "purpose": "none",
+   "land": "chaos wastes",
+   "kindLooks": "open blasted ground, craters and spurs of rock",
+   "roadAcross": true,
+   "roadWidth": 1.8,
+   "roadWobble": 0.4,
+   "roadWord": "the old track",
+   "wayWord": "the old track",
+   "trees": {
+    "density": 0.05,
+    "edge": 0.08
+   },
+   "houses": false,
+   "terrain": {
+    "split": [
+     0.55,
+     0.45
+    ],
+    "scale": 0.07,
+    "cliffs": 0.35,
+    "minRegion": 12,
+    "pits": [
+     2,
+     4
+    ],
+    "pitSize": [
+     2.2,
+     4.5
+    ],
+    "chasm": 0.6,
+    "boulders": [
+     2,
+     4
+    ],
+    "spikes": [
+     8,
+     16
+    ],
+    "highWord": "the high ground",
+    "lowWord": "the crater",
+    "pitGround": [
+     "fa:assets/fa-free/Mountain/!Wilderness/Textures/Rock/Rock_Texture_A_01.jpg",
+     "code:scree"
+    ]
+   }
   }
  },
  "makers": {
@@ -1568,7 +1786,25 @@
      "pine": 0.85
     },
     "chimney": "#5a5650",
-    "groundLooks": "scree and thin grass, scattered pines"
+    "groundLooks": "scree and thin grass, scattered pines",
+    "art": {
+     "slope": [
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Ridge_Grassy_Stone_Earthy_Path_A1.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Ridge_Grassy_Stone_Earthy_Path_A2.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Ridge_Grassy_Stone_Earthy_Path_A3.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Slope_Stone_Earthy_Path_A1.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Slope_Stone_Earthy_Path_A2.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Slope_Stone_Earthy_Path_A3.webp"
+     ],
+     "cliff": [
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_D1.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_D2.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_D3.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_E1.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_E2.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_E3.webp"
+     ]
+    }
    }
   },
   "marsh": {
@@ -1692,6 +1928,72 @@
     ],
     "wallEdge": "#b8a888",
     "groundLooks": "dry earth and dusty tracks"
+   }
+  },
+  "chaos wastes": {
+   "_note": "No owned book describes how the Chaos Wastes look in any detail: looks only (blasted ground, bones, twisted rock), nothing invented about them.",
+   "aliases": [
+    "chaos",
+    "the wastes",
+    "chaos waste"
+   ],
+   "winterSnow": false,
+   "outdoor": {
+    "landLooks": "blasted, cracked ground, ash and old bones, twisted spurs of rock, a few dead trees",
+    "groundLooks": "blasted, cracked ground, ash and old bones, twisted spurs of rock",
+    "ground": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Cracked_Dirt_A_01.jpg",
+     "code:mud"
+    ],
+    "ground2": [
+     "fa:assets/fa-free/Horror/!Wilderness/Textures/Bones/Bones_Dirt_A_01.jpg",
+     "code:mud"
+    ],
+    "ground2Alpha": 0.35,
+    "path": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_B_01.jpg",
+     "code:mud"
+    ],
+    "bare": true,
+    "tint": "#bfaeb4",
+    "trees": {
+     "density": 0.05,
+     "edge": 0.08,
+     "pine": 0
+    },
+    "scatterThings": [
+     {
+      "t": "bones",
+      "n": [
+       2,
+       4
+      ]
+     }
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Wood_Ashen_Shingle_A1.webp",
+       "code:shingle"
+      ],
+      "color": "#4a4440"
+     }
+    ],
+    "art": {
+     "cliff": [
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Spiked_Cliff_Stone_Earthy_Path_A1.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Spiked_Cliff_Stone_Earthy_Path_A2.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Spiked_Cliff_Stone_Earthy_Path_A3.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Spiked_Cliff_Stone_Earthy_Path_B1.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Spiked_Cliff_Stone_Earthy_Path_B2.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Spiked_Cliff_Stone_Earthy_Path_B3.webp"
+     ],
+     "slope": [
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Slope_Stone_Earthy_Path_A1.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Slope_Stone_Earthy_Path_A2.webp",
+      "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Slope_Stone_Earthy_Path_A3.webp"
+     ]
+    }
    }
   }
  },
@@ -6727,6 +7029,34 @@
    "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Tan_D2_4x4.webp",
    "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Olive_E2_4x4.webp",
    "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Tan_F2_4x4.webp"
+  ],
+  "awning": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Awnings/Awning_Cloths/Pattern_A/Tarp_Awning_Cloth_Beige_Pattern_A_A2_2x3.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Awnings/Awning_Cloths/Pattern_A/Tarp_Awning_Cloth_Red_Pattern_A_A2_2x3.webp"
+  ],
+  "cliff": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_D1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_D2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_D3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_E1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_E2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_E3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_F1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_F2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Cliff_Paths/Cliff_Stone_Earthy_Path_F3.webp"
+  ],
+  "slope": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Elevation/Ridge_and_Slope_Paths/Ridge_Grassy_Dirt_01_Path_A1.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Elevation/Ridge_and_Slope_Paths/Ridge_Grassy_Dirt_01_Path_A2.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Elevation/Ridge_and_Slope_Paths/Ridge_Grassy_Dirt_01_Path_A3.webp"
+  ],
+  "boulder": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_A10_3x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_A3_3x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_D13_3x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_B13_2x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_C3_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_D22_2x2.webp"
   ]
  },
  "artFit": {
@@ -6778,7 +7108,7 @@
     2,
     3
    ],
-   "each": 0.9
+   "each": 1.25
   },
   "bit:stalagmite": {
    "each": 0.7
@@ -6788,7 +7118,7 @@
     2,
     3
    ],
-   "each": 0.6
+   "each": 0.75
   },
   "bit:web": {
    "each": 1.0
@@ -6815,6 +7145,21 @@
    "fit": 1.1
   },
   "hut": {
+   "fit": 1.15
+  },
+  "candles": {
+   "min": 0.9
+  },
+  "chest": {
+   "min": 0.9
+  },
+  "lamp": {
+   "min": 0.6
+  },
+  "banner": {
+   "min": 1.8
+  },
+  "boulder": {
    "fit": 1.15
   }
  }
