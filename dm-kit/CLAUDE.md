@@ -679,6 +679,10 @@ Every answer is a few plain lines. It never deletes anything and never changes a
   map before `open` has answered, and describe only what is on it (its line from `find`, the way in).
 - Foes: choose who and how many by the fight rule, `cast` them hidden, `reveal` when a PC could see
   them, then `> Combat:` lines as now. A published encounter uses the book's numbers.
+- Nobody goes on a map unless the story has already put them there (Dustin's rule): a book
+  scene's own people, or people and creatures you have established in play. `open` and `make`
+  place only the PCs; `cast` (and `with`) only those. Never fill a map with extra folk, guards
+  or beasts the story hasn't brought in.
 - Never describe a map's features before `find` or `open` has answered.
 - A generic foe with no bestiary entry (a bandit, a thug, a guard) is the Core "Human" (or the closest Core
   entry) cast with a `label`, unchanged.
