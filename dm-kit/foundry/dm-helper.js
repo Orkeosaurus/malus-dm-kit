@@ -611,7 +611,8 @@ function holderCheck(e) {
   const holder = e.pc ? findActor(e.pc) : null;
   if (holder && has(holder)) return "";
   const hired = game.actors.filter(x => lc(x.folder?.name) === "hirelings");
-  const elsewhere = [...game.actors.filter(x => x.type === "character" && !isTut(x)), ...hired].find(x => x.id !== holder?.id && has(x));
+  const tut = holder ? isTut(holder) : false;                // a tutorial copy's things are looked for on the other copies
+  const elsewhere = [...game.actors.filter(x => x.type === "character" && isTut(x) === tut), ...hired].find(x => x.id !== holder?.id && has(x));
   if (elsewhere) return `now on ${elsewhere.name}'s sheet: run accounts {op: "give", id: "${e.id}", to: "${elsewhere.name}"}`;
   return holder ? `NOT on ${holder.name}'s sheet or anyone else's` : "on no sheet";
 }
@@ -710,7 +711,8 @@ function dueParts(actor, j, { basic = true } = {}) {
   for (const t of ["critical", "injury", "disease"]) {
     for (const i of itemsOf(actor, t)) {
       const s = i.system ?? {};
-      const dur = s.duration?.value ? `${s.duration.value}${s.duration.unit ? ` ${s.duration.unit}` : ""}${s.duration.active === false ? ", not started" : ""}` : "";
+      const unit = s.duration?.unit || (t === "injury" ? "days" : "");   // injury items have no unit field: days
+      const dur = s.duration?.value ? `${s.duration.value}${unit ? ` ${unit}` : ""}${s.duration.active === false ? ", not started" : ""}` : "";
       const inc = t === "disease" && s.incubation?.value ? `incubation ${s.incubation.value}${s.incubation.unit ? ` ${s.incubation.unit}` : ""}` : "";
       const where = s.location?.value ? ` (${s.location.value})` : "";
       out.push(`${t === "critical" ? "Critical Wound" : t === "injury" ? "Injury" : "Disease"}: ${i.name}${where}${[dur, inc].filter(Boolean).length ? `, ${[dur, inc].filter(Boolean).join(", ")}` : ""}`);
@@ -806,6 +808,11 @@ function sheetCheck(actor) {
   if (Number.isFinite(m) && mv.walk !== undefined && (Number(mv.walk) !== 2 * m || Number(mv.run) !== 4 * m)) issues.push(`Move ${m} but Walk ${mv.walk} / Run ${mv.run} (should be ${2 * m} / ${4 * m})`);
   const enc = st.encumbrance ?? {};
   if (Number(enc.current) > Number(enc.max)) issues.push(`encumbrance ${enc.current} of ${enc.max}: over the limit (Core p. 293)`);
+  if (!Number.isFinite(Number(enc.current))) {
+    const blank = (actor.items ?? []).filter(i => i.system?.encumbrance !== undefined && !Number.isFinite(Number(i.system.encumbrance?.value ?? i.system.encumbrance)))
+      .map(i => i.name);
+    issues.push(`encumbrance can't be counted (${enc.current})${blank.length ? `: no weight set on ${blank.join(", ")}` : ""}`);
+  }
   const xp = det.experience ?? {};
   if (xp.total !== undefined && Number(xp.total) - Number(xp.spent ?? 0) !== Number(xp.current ?? Number(xp.total) - Number(xp.spent ?? 0))) issues.push(`XP total ${xp.total} - spent ${xp.spent} is not current ${xp.current}`);
   if (Number(xp.total ?? 0) - Number(xp.spent ?? 0) < 0) issues.push(`more XP spent (${xp.spent}) than earned (${xp.total})`);
@@ -851,7 +858,7 @@ async function tableBy(key, names = []) {
 }
 // Roll a table, or read it at a given result (a player's die). Returns {total, text} or null.
 async function rollOn(t, forced) {
-  if (!t) return null;
+  if (!t || !Array.isArray(t.results?.contents ?? t.results)) return null;
   if (Number.isFinite(Number(forced)) && forced !== null && forced !== "") {
     const n = Number(forced);
     const res = t.getResultsForRoll ? t.getResultsForRoll(n) : t.results.filter(r => n >= r.range[0] && n <= r.range[1]);
@@ -946,8 +953,13 @@ async function travelStages(a) {
       "The book's advice: fit it to the story and the party's enemies; pick another or none if it does not fit; at most one Encounter a Stage.";
   }
   // 3. the Stage card: weather and Endeavour targets
-  const t = await tableBy("weather", ["Weather"]);
-  if (!t) return 'the Enemy in Shadows Weather table (key "weather") was not found; is the wfrp4e-eis module enabled? Stop and say so.';
+  const season = (() => { if (a.season) return String(a.season); try { return CAL?.getCurrentSeason?.()?.name ?? null; } catch (e) { return null; } })();
+  const sz = season ? season[0].toUpperCase() + season.slice(1).toLowerCase() : null;
+  let t = null;
+  if (sz) { try { t = await game.wfrp4e?.tables?.findTable?.("weather", sz); } catch (e) { t = null; } }
+  if (!t || !t.results) t = sz ? game.tables.getName(`Weather Table - ${sz}`) ?? null : null;
+  if (!t || !t.results) t = sz ? await tableBy("weather-" + lc(sz), [`Weather Table - ${sz}`]) : null;
+  if (!t || !t.results) return `the Enemy in Shadows Weather table for ${sz ?? "this season"} was not found (no season from the calendar? give season: "Autumn"); is the wfrp4e-eis module enabled? Stop and say so.`;
   let forced = a.roll;
   const shift = Number(a.shift ?? 0);
   if (shift && (forced === undefined || forced === null || forced === "")) forced = (await new Roll(t.formula || "1d100").evaluate()).total + shift;
@@ -958,7 +970,8 @@ async function travelStages(a) {
   }
   const r = await rollOn(t, forced);
   const w = weatherOf(r.text);
-  const out = [`Stage ${k}${N ? ` of ${N}` : ""}. Weather (${a.roll !== undefined ? "the player's roll" : "rolled"} ${r.total}${shift ? `, ${shift > 0 ? "+" : ""}${shift} for the region` : ""}): ` +
+  if (!r) return `the ${t.name} table could not be read; stop and say so.`;
+  const out = [`Stage ${k}${N ? ` of ${N}` : ""}. Weather, ${sz} (${a.roll !== undefined ? "the player's roll" : "rolled"} ${r.total}${shift ? `, ${shift > 0 ? "+" : ""}${shift} for the region` : ""}): ` +
     (w ? `${w[0]}: ${w[1]}.` : r.text)];
   if (w?.[2] === "soft") out.push("End of Stage: anyone without both a good coat and a tent or other shelter tests for Exposure (Core).");
   if (w?.[2] === "hard") out.push("End of Stage: everyone tests for Exposure even with coat and tent; Difficult (-10) lacking one, Hard (-20) lacking both.");
@@ -1292,7 +1305,7 @@ switch (act) {
       const k = Math.floor((from - DAYS.off - d6) / DAYS.S) + 1;
       return k * DAYS.S + DAYS.off + d6 <= from + secs;
     })();
-    if (dawn) { const due = dueLines(j); if (due.length) lines.push("At dawn, due (apply what the rules say):", ...due); }
+    if (dawn) { const due = dueLines(j, { tutorial: a.tutorial }); if (due.length) lines.push("At dawn, due (apply what the rules say):", ...due); }
     const busy = (j.getFlag("world", "dmHelperClocks") ?? []).length || (j.getFlag("world", "dmHelperLedger") ?? []).length;
     return [`Now ${nowText()} (moved ${span(secs)}).`, ...note, ...lines,
       ...(!lines.length && !note.length && busy && toDay > last ? ["Offstage clocks and wages: nothing new."] : [])].join("\n");
@@ -1788,8 +1801,8 @@ switch (act) {
     // Core chapter 6 helpers: the Events table (pp. 192-194) and the Income Endeavour (p. 198).
     const op = lc(a.op ?? "event");
     if (op === "event") {
-      const t = await tableBy("events", ["Events", "Events Table", "Between Adventures Events"]);
-      if (!t) return 'the Core Events table (key "events") was not found in the world or the compendia';
+      const t = await tableBy("event", ["Events Table", "Events", "Between Adventures Events"]);
+      if (!t) return 'the Core Events table (key "event") was not found in the world or the compendia';
       const r = await rollOn(t, a.roll);
       return `Events (Core pp. 192-194), ${a.roll !== undefined ? "the player's roll" : "rolled"} ${r.total}: ${r.text}\n` +
         "Use an NPC who already has a card where the event needs a friend, rival or ally; play it as a short scene with a choice in it.";
