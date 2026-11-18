@@ -16,7 +16,7 @@ metadata:
 - Task "Malus repo sync" (every 15 min, `tools\sync-to-repo.ps1 -Auto`): commits what the DM writes, takes in outside commits only when no player is in the game, deploys, pushes, writes `%LOCALAPPDATA%\MalusRepoSync\status.json` (Check Malus shows it). Hold it off with a `PAUSE` file there.
 - A pre-commit hook (`tools/check-commit.sh`) refuses big files, book text, models, logs, keys, audio, .bak. Fresh clone: `git config core.hooksPath tools/git-hooks`.
 
-**Who pushes what:** files the game runs (`dm-kit/`, `rules-clerk/`, `foundry-macros/`, `foundry-assets/`, `tools/`) are changed and tested on the PC only. Cloud threads push documents only (`project-files/`, `project-memory/`, `README.md`, `CLAUDE.md`), after `git pull --rebase`. New briefs and research go in `project-files/` in the repo (the copies under /mnt/project-files are the old home).
+**Who pushes what:** files the game runs (`dm-kit/`, `rules-clerk/`, `foundry-macros/`, `foundry-assets/`, `tools/`) are changed and tested on the PC only. Cloud threads push documents only (`project-files/`, `project-memory/`, `docs/`, `CONTEXT.md`, `README.md`, `CLAUDE.md`; `docs/` and `CONTEXT.md` added 2026-11-18 with Dustin's OK for the Pocock skills setup), after `git pull --rebase`. New briefs and research go in `project-files/` in the repo (the copies under /mnt/project-files are the old home).
 
 **Never, through the links (each acts on the live game files):** no `robocopy /MIR` onto the clone; no recursive delete of a link (remove only with `cmd /c rmdir <link>`); no `git clean`, `stash -u`, `reset --hard`, `switch` or `checkout` in the PC clone; no link inside `Data\worlds\malus`.
 

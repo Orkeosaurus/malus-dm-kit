@@ -38,3 +38,10 @@ the always-there fallback. Decision card to Dustin: fetch FA's FREE cave and nat
 `Malus DM\foundry\fa-fetch-tutorial.py`)? Fetch nothing without his yes. Probe: code-made
 4000x3000 cave picture + upload works on v14 in 1.2 s; the bridge's execute-macro runs in
 DUSTIN'S Gamemaster window (encode blocks it ~1 s); v14 background lives on `levels[0]`.
+
+**Dustin on the first previews (06:43 UTC):** "they look kind of mid", "theyre too linear", "no
+the textures are fine", "they dont feel lived in", "think about the functionality, what are they
+servicing?" Brief got a "Function first" section: every place starts from a PURPOSE (hold, burrow,
+hideout, mine, prison, lair, tomb...), roles with depth and must-touch rules, a hub with wings and
+annexes (no chain), needs added for the folk who live there, rooms furnished for their use and
+worn by it, `now:` for squatters. First engine + previews in /mnt/project-files/builds/dungeon-maker/.
