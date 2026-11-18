@@ -1,0 +1,92 @@
+{
+  "steps": [
+    "activate clearing: Test clearing (SM test)",
+    "activate journey: Journey: The Reikland"
+  ],
+  "join": "joining",
+  "loggedInAs": "Dustin (Player)",
+  "clearing": {
+    "user": "Dustin (Player)",
+    "isGM": false,
+    "scene": "Test clearing (SM test)",
+    "notesToggle": true,
+    "tokens": [
+      {
+        "name": "Wolf 2",
+        "hiddenFlag": true,
+        "drawn": false,
+        "isVisible": false
+      },
+      {
+        "name": "Wolf 1",
+        "hiddenFlag": false,
+        "drawn": false,
+        "isVisible": false
+      },
+      {
+        "name": "Wolf 3",
+        "hiddenFlag": true,
+        "drawn": false,
+        "isVisible": false
+      },
+      {
+        "name": "Miri Starling",
+        "hiddenFlag": false,
+        "drawn": true,
+        "isVisible": true
+      },
+      {
+        "name": "Gundrik Gimlisnev",
+        "hiddenFlag": false,
+        "drawn": true,
+        "isVisible": true
+      }
+    ],
+    "notes": [],
+    "drawings": [],
+    "tiles": 18,
+    "hiddenTokenDocsKnown": [
+      "Wolf 2",
+      "Wolf 3"
+    ]
+  },
+  "journey": {
+    "user": "Dustin (Player)",
+    "isGM": false,
+    "scene": "Journey: The Reikland",
+    "notesToggle": true,
+    "tokens": [],
+    "notes": [
+      {
+        "text": "",
+        "entry": "Places you've been",
+        "page": "Test camp (SM test)",
+        "global": true,
+        "drawn": true,
+        "canOpen": true
+      }
+    ],
+    "drawings": [
+      {
+        "text": "Test camp (SM test)",
+        "hiddenFlag": false,
+        "drawn": true
+      }
+    ],
+    "tiles": 1,
+    "hiddenTokenDocsKnown": []
+  },
+  "pinPage": {
+    "journal": "Places you've been",
+    "visible": true,
+    "pages": [
+      {
+        "name": "Test camp (SM test)",
+        "text": "<p>A test pin: delete me.</p>"
+      }
+    ]
+  },
+  "logout": "logged out",
+  "edgeClosed": true,
+  "playerStillActive": false
+}

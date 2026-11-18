@@ -86,7 +86,7 @@ _Not set yet: run session zero before the next session._
 
 ## Next up (DM prep, not canon)
 Players' stated plans:
-Likely scenes (map ready / words only):
+Likely scenes (map ready / map on arrival / words only):
 _Empty: fill this in at the start of the next session (see CLAUDE.md, "Think ahead and keep it lively")._
 
 ### Secrets and clues

@@ -1,0 +1,6 @@
+done: No dead air: ready maps allowed
+done: No dead air: map on arrival
+done: Skip dead time clause
+done: section inserted after Using Foundry
+done: Using Foundry pointer
+done: campaign-log line

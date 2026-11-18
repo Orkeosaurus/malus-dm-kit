@@ -43,6 +43,13 @@ const BESTIARIES = ["wfrp4e-core.actors", "wfrp4e-eis.actors", "wfrp4e-middenhei
   "wfrp4e-dwarfs.actors", "wfrp4e-wom.actors", "wfrp4e-up-in-arms.actors"];
 const WINTER = ["ulriczeit", "vorhexen", "nachexen", "jahrdrung"];
 const STOP = new Set(["a", "an", "the", "of", "in", "on", "at", "with", "and", "or", "by", "to", "some", "small", "big", "map", "place"]);
+// Packs whose scenes still store a tile's x/y as its top-left corner (pre-v14 data, though stamped v14). v14 reads x/y
+// as the centre, so their canopy, shadow and floor tiles would sit half their size up and left. A copy moves them back.
+const TOP_LEFT_TILE_PACKAGES = new Set(["racoozes-free-battlemaps"]);
+const MAKER_SIGN = /racooze-sign/i;          // the map maker's sign tile: hidden on a copy (the art itself is never changed)
+// outdoor copies get Foundry's global light while the scene's darkness is at most this: full daylight only.
+// Dawn, dusk and night (and a night-art map, darkness 0.3) stay dark beyond each token's vision and the lights.
+const DAYLIGHT_MAX = 0.25;
 
 // ---------- catalogue ----------
 async function catalogue() {
@@ -423,13 +430,15 @@ async function addPin(scene, name, at, note, icon) {
   // the note opens the page (players see it when map notes are switched on); the label is always shown
   const noteData = L(scene, { entryId: j.id, pageId: page.id, x, y, texture: { src: icon ?? PIN_ICON }, iconSize: isz, text: "", global: true, flags: tag });
   const w = Math.round(Math.max(4, name.length) * fs * 0.62 + fs), h = Math.round(fs * 1.5);
+  // a readable banner in the map-kit style (MAP-CONVENTIONS): dark fill, gold edge, light text
   const labelData = L(scene, { x: Math.round(x - w / 2), y: Math.round(y + isz / 2 + 4), shape: { type: "r", width: w, height: h }, text: name, fontSize: fs,
-    textColor: "#FFFFFF", fillType: 0, fillAlpha: 0, strokeWidth: 0, strokeAlpha: 0, hidden: false, locked: true, flags: tag });
+    fontFamily: "Signika", textColor: "#f3e6c4", textAlpha: 1, fillType: CONST.DRAWING_FILL_TYPES?.SOLID ?? 1, fillColor: "#140d08", fillAlpha: 0.78,
+    strokeWidth: Math.max(2, Math.round(fs / 12)), strokeColor: "#c9a86a", strokeAlpha: 0.9, elevation: 11, hidden: false, locked: true, flags: tag });
   const old = pins.find(p => fold(p.name) === fold(name));
   let noteId = old?.note, labelId = old?.label;
   if (noteId && scene.notes.get(noteId)) await scene.updateEmbeddedDocuments("Note", [{ _id: noteId, ...noteData }]);
   else [{ id: noteId } = {}] = await scene.createEmbeddedDocuments("Note", [noteData]);
-  if (labelId && scene.drawings.get(labelId)) await scene.updateEmbeddedDocuments("Drawing", [{ _id: labelId, x: labelData.x, y: labelData.y }]);
+  if (labelId && scene.drawings.get(labelId)) { const { flags, ...style } = labelData; await scene.updateEmbeddedDocuments("Drawing", [{ _id: labelId, ...style }]); }
   else [{ id: labelId } = {}] = await scene.createEmbeddedDocuments("Drawing", [labelData]);
   const rec = { name, x, y, note: noteId, label: labelId, page: page.id };
   await scene.update({ [`flags.world.${FLAG}.pins`]: [...pins.filter(p => p !== old), rec] });
@@ -670,10 +679,14 @@ async function buildPlace(a) {
   const tiles = [], walls = [], lights = [], drawings = [];
   let sort = 0;
   const tile = (src, x, y, w, h, extra = {}) => tiles.push({ texture: { src }, x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h), sort: sort++, locked: true, ...extra });
-  const fill = (src, x0, y0, x1, y1, cell, extra = {}) => {
+  // tall > 1 makes each row taller downward so it overlaps the next: the FA roof textures are transparent along their
+  // bottom (up to 69 of 800 px), which left thin seams between roof rows and above the south wall
+  const fill = (src, x0, y0, x1, y1, cell, extra = {}, tall = 1) => {
     const nx = Math.max(1, Math.round((x1 - x0) / cell)), ny = Math.max(1, Math.round((y1 - y0) / cell)), w = (x1 - x0) / nx, h = (y1 - y0) / ny;
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) tile(src, x0 + i * w + w / 2, y0 + j * h + h / 2, w + 1, h + 1, extra);
+    const th = h * tall + 1;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) tile(src, x0 + i * w + w / 2, y0 + j * h + th / 2, w + 1, th, extra);
   };
+  const ROOF_TALL = 1.1;
   const DOOR = CONST.WALL_DOOR_TYPES?.DOOR ?? 1;
   const wall = (x0, y0, x1, y1, door = 0) => walls.push({ c: [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)], door, ds: 0 });
   // a wall line with door gaps [from, to] along it: Foundry walls plus FA wall pieces on top
@@ -725,7 +738,7 @@ async function buildPlace(a) {
       if (a.labels !== false) rooms.forEach((r, i) => drawings.push(nameplate(r.rect, i === 0 ? "s" : "w", r.name)));
       // a roof over the building that fades when a token is inside (MAP-CONVENTIONS)
       if (a.roof !== false) fill(T[`roof-${lc(a.roof ?? "tile")}`] ?? T["roof-tile"], L0, y0, R0, y1, 400,
-        { elevation: 10, occlusion: { modes: [CONST.OCCLUSION_MODES?.FADE ?? 1], alpha: 0 } });
+        { elevation: 10, occlusion: { modes: [CONST.OCCLUSION_MODES?.FADE ?? 1], alpha: 0 } }, ROOF_TALL);
       info.push(`${rooms.map(r => `${r.name} (${r.kind}, ${r.w}×${D} squares)`).join(", ")}; front door in the middle of the south wall`);
     };
   } else if (kind === "yard") {
@@ -746,7 +759,7 @@ async function buildPlace(a) {
           const bw = Math.max(3, Math.min(12, Number(b.w ?? Math.floor(room / row.length)))), bd = Math.max(3, Math.min(8, Number(b.d ?? 4)));
           if (x + bw > W - 1) return;
           const x0 = x * gs, x1 = (x + bw) * gs, y0 = ri === 0 ? 0 : (H - bd) * gs, y1 = ri === 0 ? bd * gs : H * gs;
-          fill(T[b.roof ? `roof-${lc(b.roof)}` : roofs[(i + ri) % roofs.length]] ?? T["roof-tile"], x0, y0, x1, y1, 400);
+          fill(T[b.roof ? `roof-${lc(b.roof)}` : roofs[(i + ri) % roofs.length]] ?? T["roof-tile"], x0, y0, x1, y1, 400, {}, ROOF_TALL);
           tile(lib.pieces.chimney.src, x1 - 70, ri === 0 ? y0 + 70 : y1 - 70, 80, 80);
           wall(x0, y0, x1, y0); wall(x1, y0, x1, y1); wall(x1, y1, x0, y1); wall(x0, y1, x0, y0);
           drawings.push({ shape: { type: "r", width: x1 - x0, height: y1 - y0 }, x: x0, y: y0, fillType: 0, strokeWidth: 8, strokeColor: "#1a120c", strokeAlpha: 0.95, locked: true });
@@ -863,6 +876,14 @@ switch (act) {
       if (data.fog) data.fog.exploration = true;
       data.notes = [];            // no pins carried over from a published map (no spoilers)
       data.tokens = [];
+      const pkg = doc.pack ? game.packs.get(doc.pack)?.metadata?.packageName : null;
+      if (TOP_LEFT_TILE_PACKAGES.has(pkg)) for (const t of data.tiles ?? []) {
+        t.x = Math.round(Number(t.x) + Number(t.width ?? 0) / 2);
+        t.y = Math.round(Number(t.y) + Number(t.height ?? 0) / 2);
+        if (MAKER_SIGN.test(t.texture?.src ?? "")) t.hidden = true;
+      }
+      if (!rec.indoor) data.environment = foundry.utils.mergeObject(data.environment ?? {},
+        { globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } }, { inplace: false });
       data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: {
         place: name, map: rec.id, floor: a.floor ?? null, source: doc.uuid, made: Date.now(), dateMade: now.month || null } } });
       scene = await Scene.create(data);
@@ -873,6 +894,10 @@ switch (act) {
     const upd = {};
     const dark = a.darkness != null ? Number(a.darkness) : (notes.includes("night art") ? 0.3 : darknessFor(rec, part, a.indoor ?? flag.indoor));
     if (a.darkness != null || flag.place) upd["environment.darknessLevel"] = Math.max(0, Math.min(1, dark));
+    if (flag.place && rec && !rec.indoor) {   // daylight on outdoor places (also those made before this rule)
+      upd["environment.globalLight.enabled"] = true;
+      upd["environment.globalLight.darkness.max"] = DAYLIGHT_MAX;
+    }
     if (flag.place) upd[`flags.world.${FLAG}.lastOpened`] = Date.now();
     if (a.mood) upd[`flags.world.${FLAG}.mood`] = String(a.mood);
     if (Object.keys(upd).length) await scene.update(upd);

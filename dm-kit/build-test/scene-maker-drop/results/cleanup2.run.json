@@ -1,7 +1,10 @@
 {
-  "script": "wayin-check",
-  "args": {},
-  "ms": 25,
+  "script": "cleanup2",
+  "args": {
+    "since": 1794978588679,
+    "active": "XJCVQ6sAEjDgK5ew"
+  },
+  "ms": 50,
   "windowsAfter": {
     "v2": [
       "GamePause: ",

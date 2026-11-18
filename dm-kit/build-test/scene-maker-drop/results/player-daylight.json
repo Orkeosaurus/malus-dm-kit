@@ -1,0 +1,43 @@
+{
+  "steps": [
+    "open day: Opened \"Fix clearing (SM test)\" (scene glx8wIvJpgpcz2BW) from forest-clearing: A grassy clearing ringed by forest, stumps and boulders, faint paths in from the edges.\nParty at south edge: Gundrik Gimlisnev, Miri Starling\nday; darkness 0; 0 doors, 0 lights, walls.\nSpots by name: north, south, east, west edge, centre, or [x, y] yards from the top-left.",
+    "to 22:00: -321501600",
+    "reopen at night: Opened \"Fix clearing (SM test)\" (scene glx8wIvJpgpcz2BW) from forest-clearing: A grassy clearing ringed by forest, stumps and boulders, faint paths in from the edges.\nParty at south edge: nobody new; already here: Gundrik Gimlisnev, Miri Starling\nnight; darkness 0.85; 0 doors, 0 lights, walls.\nSpots by name: north, south, east, west edge, centre, or [x, y] yards from the top-left.",
+    "time back: -321552000"
+  ],
+  "join": "joining",
+  "loggedInAs": "Dustin (Player)",
+  "day": {
+    "user": "Dustin (Player)",
+    "scene": "Fix clearing (SM test)",
+    "darkness": 0,
+    "globalLightEnabled": true,
+    "globalLightMax": 0.25,
+    "globalLightActive": true,
+    "seen": {
+      "nw": true,
+      "ne": true,
+      "centre": true,
+      "sw": true,
+      "se": true
+    }
+  },
+  "night": {
+    "user": "Dustin (Player)",
+    "scene": "Fix clearing (SM test)",
+    "darkness": 0.85,
+    "globalLightEnabled": true,
+    "globalLightMax": 0.25,
+    "globalLightActive": true,
+    "seen": {
+      "nw": false,
+      "ne": false,
+      "centre": true,
+      "sw": true,
+      "se": true
+    }
+  },
+  "logout": "logged out",
+  "edgeClosed": true,
+  "playerStillActive": false
+}

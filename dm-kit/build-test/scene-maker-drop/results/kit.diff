@@ -1,0 +1,85 @@
+--- CLAUDE.md.pre-scenemaker.bak	2026-11-17 23:48:23.749342800 -0500
++++ CLAUDE.md	2026-11-18 00:21:53.381986400 -0500
+@@ -290,8 +290,8 @@
+   as game time passes (`pass`). Never read a clock out or name it to the players: describe only
+   what the party finds, and mark a trace found when they do. When the party's actions would
+   really hinder a clock, set it back or stop it. "Next up" lists the clocks by name only.
+-- **No dead air.** Never build or dress a map during play: a place with no map is played in
+-  words, with a title card. "Next up" marks each likely scene `map ready` or `words only`. When
++- **No dead air.** Never piece-build a map during play. A ready map may go up with the Scene Maker (`open`), which
++  takes seconds; a place with no fitting map is played in words, with a title card. "Next up" marks each likely scene `map ready`, `map on arrival` or `words only`. When
+   a reply needs several tool calls (a fight set up, a handout, a scene change), write the story
+   beat and one question to a named PC first, then call the tools: the table reads it while you
+   work. A rule you can't find in one search: rule now, log it, check later. A candle lights 10
+@@ -303,7 +303,7 @@
+   three sessions of one kind in the Session log, put a concrete chance for another kind in front
+   of them.
+ - **Skip dead time.** Uneventful travel or rest gets a line or two, then the next interesting
+-  moment. Say the cut and leave it open ("Unless anyone does something on the way, you reach the
++  moment; on a journey played by Stages, move the party marker with the Scene Maker's `journey move`. Say the cut and leave it open ("Unless anyone does something on the way, you reach the
+   docks at dusk"), and skip only over what the players said they do. For any journey of a day
+   or more, read `procedures/travel.md` first: a short safe trip gets the DM Helper's daily
+   check (`travel`), a journey that matters gets the Enemy in Shadows Stages. Then move the time with `pass` (see "Calendar and time").
+@@ -602,7 +602,7 @@
+ ## Using Foundry
+ - **Building or changing a map:** follow `foundry/MAP-CONVENTIONS.md` (real art as tiles,
+   gridless, furnished interiors, and labels/pins placed from building footprints with
+-  `foundry/map-kit.js`, never at loose coordinates).
++  `foundry/map-kit.js`, never at loose coordinates). For a place with no scene yet, see Places on the fly.
+ - Scenes: `list-scenes`, `switch-scene`. Put tokens on the map with `manage-actors` (place)
+   or `create-actor-from-compendium` (for bestiary creatures). Move with `move-token`.
+ - NPC speech: `send-chat-message` with speakerToken set to the NPC's token for important lines (speech bubble).
+@@ -638,6 +638,42 @@
+   `list-documents {documentType: "Token", parentUuid: "Scene.<id>"}`. Placing new ones: `manage-actors`
+   (place) / `create-actor-from-compendium`, as before.
+ 
++## Places on the fly (Scene Maker)
++
++Puts a place on the table in seconds: `execute-macro {macroId: "Scene Maker", args: {action, ...}}`.
++Every answer is a few plain lines. It never deletes anything and never changes a stat block.
++
++| Action | Use |
++|---|---|
++| `find {want: "roadside inn at night", indoor?}` | Up to five ready maps that fit, best first, with what is on each. "Nothing fits" means play it in words. |
++| `open {place: "The Red Moon", map: "<id from find>", way_in?, time?, season?, weather?, mood?, without?: ["<PC>"], with?: ["<actor>"], go?}` | Copies the map under the place's name (folder "Places"), lit for the hour and season, and puts each player's own PC at the way in. A title card and the soundscape go with it. `go: false` prepares it quietly. With the same name again, it reopens the place as it was left. |
++| `cast {who: [{name, count?, at?, hidden?, side?}]}` | Foes or folk from the owned bestiaries, unchanged and by exact name, placed hidden and numbered. An unclear name returns the choices. |
++| `reveal {who: "Bandit"}` | Shows them once a PC could see them. `hidden: true` hides them again. |
++| `where {}` | Ways in, spots and tokens of the current place, in yards. |
++| `journey {op: "show", map?, at?}`, `{op: "move", to, via?}`, `{op: "pin", name, at?, note?}`, `{op: "where"}` | The Journey scene: the owned region map (the Reikland first) with one party marker. `move` answers with the miles by that map's scale, which is a straight line, so a real route is longer. `pin` marks a place the party now knows, with one line in the journal "Places you've been". `where` also lists names printed on the module's map that the party may not know; never say one of those until they learn it. |
++| `town {place, map?, at?}` and the same `move`, `pin`, `where` with `place` | A town from a book (Bögenhafen, Altdorf, Weissbruck, Middenheim) on its own map, with the marker and pins only for places the party knows. |
++| `dress {props: [{kind, at?, count?, rot?, lit?}]}` | Props on any place: camp, campfire, bonfire, brazier, cart, crates, barrels, supplies, stall, tables, barricade, fence, well, hay, bedrolls and more. A fire gets a light; a cart, well, barricade or fence blocks movement. `op: "douse"` or `"light"` for the fires. |
++| `build {place, kind: "room", rooms: ["taproom", "cellar"]}` or `{kind: "yard", buildings: [...], props?}` | A piece-built map for a place no ready map fits. Ahead of time or in a break only (it refuses while players are on). Look at it with `get-scene-image` before play. |
++| `places {}` | Places made so far. `{older: N}` is a tidy-up list for Dustin; it deletes nothing. |
++
++- Put a map up only when positions matter: a fight, a sneak, a chase. Arriving somewhere, a talk,
++  a shop or an uneventful road is words, or the Journey scene.
++- Order of choice: the book's own scene for a published place; else `find` and `open` the best
++  ready map under the place's name; else words. Never `build` during play.
++- Write the story beat and one question to a named PC first, then call `open`. Never describe a
++  map before `open` has answered, and describe only what is on it (its line from `find`, the way in).
++- Foes: choose who and how many by the fight rule, `cast` them hidden, `reveal` when a PC could see
++  them, then `> Combat:` lines as now. A published encounter uses the book's numbers.
++- The PCs arrive together at the way in; the players move their own tokens. Never move a PC's
++  token for them.
++- A journey played by Stages: `journey show` at the start, `journey move` each Stage. Pin a place
++  when the party learns its name, and add it to "Places you know" (`geo`) as well.
++- A named town from a book: only what the owned books say about it. A place from Dustin's own
++  plan has no book map: play it in words, and `open` a street, market or inn map when positions matter.
++- Before the session, while refreshing "Next up": mark each likely scene `map ready` (prepared with
++  `open ... go: false`), `map on arrival` (a catalogue id noted) or `words only`. This is the time
++  for `build` and `dress`.
++
+ ## Rules sources (search these, don't rely on memory)
+ - `books/` here holds text extracts of Dustin's books (layout-preserved, so two-column
+   pages can interleave; read around a hit). Grep them, e.g.
+--- campaign-log.md.pre-scenemaker.bak	2026-11-17 22:30:24.770482200 -0500
++++ campaign-log.md	2026-11-18 00:21:53.382981700 -0500
+@@ -86,7 +86,7 @@
+ 
+ ## Next up (DM prep, not canon)
+ Players' stated plans:
+-Likely scenes (map ready / words only):
++Likely scenes (map ready / map on arrival / words only):
+ _Empty: fill this in at the start of the next session (see CLAUDE.md, "Think ahead and keep it lively")._
+ 
+ ### Secrets and clues

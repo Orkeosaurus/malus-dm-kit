@@ -1,0 +1,46 @@
+{
+  "script": "all-maps",
+  "args": {},
+  "ms": 3377,
+  "windowsAfter": {
+    "v2": [
+      "GamePause: ",
+      "SceneNavigation: ",
+      "Sidebar: ",
+      "Players: ",
+      "Hotbar: ",
+      "SceneControls: ",
+      "LayerManagerTab: Layer Manager",
+      "ChatLog: Chat Log",
+      "CombatTracker: Combat Tracker",
+      "SceneDirectory: Scene Directory",
+      "ActorDirectory: Actor Directory",
+      "ItemDirectory: Item Directory",
+      "JournalDirectory: Journal Entry Directory",
+      "RollTableDirectory: Rollable Table Directory",
+      "CardsDirectory: Card Stack Directory",
+      "MacroDirectory: Macro Directory",
+      "MSE_PlaylistDirectory: Playlist Directory",
+      "CompendiumDirectory: Compendium Packs",
+      "DsnSidebarTab: Dice So Nice",
+      "Settings: Settings",
+      "HeadsUpDisplayContainer: ",
+      "DialogV2: Ninjo's Foundry MCP",
+      "ClockPanel: ",
+      "WelcomeScreen: Isometric Perspective Module",
+      "PlaceableDirectory: Placeables",
+      "TokenTab: ",
+      "FoundryTubeApp: Tube",
+      "Rd: ",
+      "gu: "
+    ],
+    "v1": [
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?"
+    ]
+  },
+  "console": []
+}

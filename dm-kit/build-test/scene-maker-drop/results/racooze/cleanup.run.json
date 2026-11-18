@@ -1,7 +1,9 @@
 {
-  "script": "all-maps",
-  "args": {},
-  "ms": 3018,
+  "script": "cleanup",
+  "args": {
+    "active": "XJCVQ6sAEjDgK5ew"
+  },
+  "ms": 362,
   "windowsAfter": {
     "v2": [
       "GamePause: ",
@@ -32,16 +34,9 @@
       "TokenTab: ",
       "FoundryTubeApp: Tube",
       "Rd: ",
-      "gu: ",
-      "EnhancedJournal: Monk's Enhanced Journal"
+      "gu: "
     ],
     "v1": [
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?"
