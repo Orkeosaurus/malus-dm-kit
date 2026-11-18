@@ -78,13 +78,13 @@ class Backup(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             c = dict(C, backups=d)
             self.assertEqual(cm.backup_state(c), (None, None, 0))
-            old, new = os.path.join(d, "a"), os.path.join(d, "b")
+            stamp = lambda ago: "malus-" + time.strftime("%Y-%m-%d_%H%M%S", time.localtime(time.time() - ago))
+            old, new = os.path.join(d, stamp(7200)), os.path.join(d, stamp(0))
             os.makedirs(old)
             os.makedirs(new)
             open(os.path.join(new, "x.db"), "w").close()
-            os.utime(old, (time.time() - 7200, time.time() - 7200))
             path, hours, n = cm.backup_state(c)
-            self.assertEqual((os.path.basename(path), n), ("b", 1))
+            self.assertEqual((os.path.basename(path), n), (os.path.basename(new), 1))
             self.assertLess(hours, 0.1)
 
     def test_age_from_the_name_not_the_copied_dates(self):

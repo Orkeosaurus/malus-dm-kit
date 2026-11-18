@@ -40,7 +40,7 @@ try {
     -xd @("$kit\books", "$kit\lore\text", "__pycache__", "$kit\panel\logs", "$kit\panel\scribe", "$kit\local-model",
           ".git", "node_modules") `
     -xf @("*.bak", "*.bak-*", "*.pyc", "*.mp3", "*.wav", "*.ogg", "*.flac", "*.pdf", "*.zip", "*.epub", "*.gguf",
-          "*.pid", "whispers.json",
+          "*.pid", "whispers.json", "$kit\panel\rules.json",
           "state.json", "state-*.json", "settings.local.json", "elevenlabs.json", "*.key", ".env",
           "analysis.json", "catalog.json", "places.json", "harvest.txt", "extract.log")
 
