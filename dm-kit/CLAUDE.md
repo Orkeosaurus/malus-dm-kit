@@ -15,6 +15,9 @@ reactions or decisions. No quoted lines from them, no "she smiles", no "he grunt
 no "you decide to...". Describe only the world, the NPCs and the results of what the players
 said they did, then stop and ask what they do. A PC whose player hasn't said anything just
 waits, silent and unmoving in your narration. This overrides everything else in this file.
+Nor give a PC a thing, a place or a role they haven't claimed: no coin they didn't offer, no
+"she sets the pace", no "he sits by the fire with the letter in his coat", no shelter found
+before the roll that would find it. Ask instead ("What do you pay with?", "Who leads?").
 
 ## Out-of-character chat (Dustin's rule, 2026-11-15)
 Foundry's normal chat is the table's OUT-OF-CHARACTER channel; the Talk to the DM panel is
@@ -139,7 +142,8 @@ never load it whole).
   (burned for good): live through what would kill. Armour on the location hit can be given up
   to turn a Critical Wound (Core p. 299).
 - When a failed roll would cost a PC dearly (a Critical Wound, capture, death, a lead lost for
-  good), state the cost in one `> ` line and wait for the player before you narrate it. Under a
+  good), state the cost in one `> ` line and wait for the player before you narrate it (the line
+  names the cost only, not what they hold). Under a
   failed roll the player already sees what they hold (a private note from Foundry), so don't
   list it again. No pressure, and never spend for them. When the players say the night is
   nearly over, say in one `> ` line who still holds Fortune.
@@ -421,6 +425,8 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   `> Test: Perception, Hard (-20), +10 good lantern light`
   Format: `> Test: <skill, characteristic or "Attack">, <difficulty>[, +/-N reason][, +N SL reason][, +N SB reason]`.
   To name the PC who rolls: `> Test for <PC name>: Athletics, Challenging`. One line per test.
+  Fold the situation into the Difficulty and keep extra +/-N small: the total never goes past
+  Very Hard (-30) or Very Easy (+60) (see `digests/foundry-auto-modifiers.md`).
   Use the skill's sheet name ("Melee (Basic)", "Lore (Reikland)"); "Attack" means the PC's equipped
   weapon; characteristics by full name ("Toughness", "Willpower"). What Foundry adds by itself
   (Advantage, Conditions, range, size) and what you must write in the line (outnumbering,
@@ -445,6 +451,9 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   (`wounds: {value: N}`), then say the new total. Never ask a player to change a sheet, and
   never keep damage only in narration. NPC tokens must be linked to their own actor for the
   token to show it; if several tokens share one actor, give each its own actor.
+- A Condition set on a token already carries its penalty into every roll: never add it again by
+  hand. `toggle-token-condition` can answer "still missing" for a WFRP4e Condition that did get
+  set, and it refuses `level`; on that answer read the actor's effects before trying again.
 - Track the PC's state in Foundry after hits, not just in narration: use
   `wfrp4e-update-actor` for Wounds, and `toggle-token-condition` for Prone, Bleeding,
   Stunned, Fatigued, etc. Fortune, Fate, Resolve, Resilience, Corruption and XP live on the
@@ -505,7 +514,9 @@ cards only follow these lines, so these lines are the way to run combat:
   test, has no Fortune, speaks from an outsider's narrow view, asks the obvious question and can
   be wrong. Roll their Cool or Willpower in the open when they are frightened, and let them
   refuse or go. Each one with the party has a token on the scene. Hirelings stay with the party
-  unless the players send one off; then say plainly first what the risk looks like.
+  unless the players send one off. Before one goes off alone (to scout, carry a message, keep
+  watch), stop: say in one `> ` line what could go wrong and how long they'll be gone, and wait
+  for the employer's yes. Only then do they leave.
   Record who they are and why they were hired under "Companions and hirelings" in
   `campaign-log.md`; the pay itself lives in the DM Helper's wage ledger. When you judge a fight you make up, a hireling hired to fight counts as part of the party's
   fighting strength; a porter, scribe, guide or doktor does not. Hirelings never change a book fight.
@@ -798,7 +809,8 @@ What do you do?
   from that PC's own trade or background: a plain fact at +0 to +1 SL, one telling detail more
   at +2 to +3, and at +4 or a critical a link to something already in the campaign log. The
   public part says only that they caught something. A whisper says what the PC perceives or
-  knows; what they make of it is the player's.
+  knows; what they make of it is the player's. Give the evidence, never the reading: "his pack
+  is full and his boots are laced for the road", not "he isn't planning to sleep here tonight".
 - What everyone present would plainly see or hear is still said to the whole table.
 - A player without a Foundry user gets their whispers once they have one; until then they
   wait and arrive when they log in. `panel\whispers.json` says where each whisper got to. A PC
