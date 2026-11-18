@@ -141,7 +141,12 @@ async function builtIn(scene) {
 async function play(track, scene) {
   const app = tube();
   if (!app) return fail("Foundry Tube is switched off", track, scene);
-  if (game.audio?.locked) { try { await game.audio.unlock; } catch {} }   // browsers start sound only after a click
+  if (game.audio?.locked) {
+    // Browsers start sound only after a click or key press in this window. Never wait here (that
+    // would hold every other request): play the active scene's track once the window is unlocked.
+    waitForUnlock();
+    return "waiting: sound is locked in the Gamemaster window until someone clicks in it; the track starts then";
+  }
   try {
     await ready(app);
     const cur = layerNow(app);
@@ -194,6 +199,19 @@ async function apply(scene = game.scenes.active) {
   return play(track, scene);
 }
 
+let unlockWaiting = false;
+function waitForUnlock() {
+  if (unlockWaiting) return;
+  unlockWaiting = true;
+  const go = () => {
+    if (!unlockWaiting) return;
+    unlockWaiting = false;
+    setTimeout(() => serial(() => (S.override ? play(S.override, game.scenes.active) : apply())), 500);
+  };
+  Promise.resolve(game.audio?.unlock).then(go, () => {});
+  for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, go, { once: true, capture: true });
+}
+
 let chain = Promise.resolve();
 const serial = (fn) => (chain = chain.then(fn, fn));
 let timer = null;
@@ -225,6 +243,7 @@ export function statusLine() {
   const fail = s.failure && Date.now() - s.failure.t < 6 * 3600e3
     ? ` Last failure ${new Date(s.failure.t).toLocaleTimeString()}: ${s.failure.why}${s.failure.track ? ` (${s.failure.track})` : ""}.` : "";
   if (!s.tube) return `Soundscape: Foundry Tube is off; built-in ambience ${s.ambience.join(", ") || "none"}.${fail}`;
+  if (unlockWaiting) return `Soundscape: waiting for a click in the Gamemaster window (sound is locked until then); this scene's soundscape: ${s.binding ? (s.binding.mood ? `mood "${s.binding.mood}"` : `"${s.binding.title ?? s.binding.url}"`) : "none"}.${fail}`;
   const what = s.layer2?.playing ? `playing "${s.layer2.title}"${s.override ? " (a mood change by hand)" : ""}`
     : s.stopped ? "stopped by hand" : "nothing on layer 2";
   const bound = s.binding ? (s.binding.mood ? `mood "${s.binding.mood}"` : `"${s.binding.title ?? s.binding.url}"`) : "none (built-in ambience)";
@@ -298,7 +317,9 @@ export async function handle(a = {}) {
 }
 
 export function initSoundscape() {
-  const api = { handle: (a) => serial(() => handle(a)), state, statusLine, videoId };
+  // reading never waits behind a track that is starting; changes go one at a time
+  const READ = ["status", "state", "statusline", "moods"];
+  const api = { handle: (a) => (READ.includes(lc(a?.op ?? "status")) ? handle(a) : serial(() => handle(a))), state, statusLine, videoId };
   globalThis.MalusSoundscape = api;
   // a GM client that isn't the table GM (the hidden Claude login running the DM Helper) asks here
   game.socket.on(CHANNEL, async (msg) => {
