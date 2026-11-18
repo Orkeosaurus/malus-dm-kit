@@ -38,7 +38,11 @@
   },
   "dressing": {},
   "lit": "none",
-  "wayWord": "way in"
+  "wayWord": "way in",
+  "fireTiles": {
+   "firepit": "campfire",
+   "brazier": "brazier"
+  }
  },
  "kinds": {
   "cave": {
@@ -73,6 +77,383 @@
     "shrine": "medium",
     "guard": "small"
    }
+  },
+  "crypt": {
+   "by": "human",
+   "purpose": "tomb",
+   "state": "abandoned",
+   "roomWord": "vault",
+   "roomSizes": {
+    "room": "medium",
+    "hall": "large",
+    "tomb": "medium",
+    "shrine": "medium",
+    "store": "small",
+    "guard": "small"
+   },
+   "byMaker": {
+    "human": {
+     "like": "undead"
+    }
+   },
+   "niches": {
+    "types": [
+     "tomb",
+     "hall",
+     "way in",
+     "shrine",
+     "room"
+    ],
+    "w": 2.1,
+    "gap": 0.6,
+    "depth": 0.85,
+    "color": "#262523"
+   }
+  },
+  "sewer": {
+   "by": "human",
+   "purpose": "sewer",
+   "roomWord": "chamber",
+   "state": "in use",
+   "channel": {
+    "w": 1.2,
+    "color": "#27301f",
+    "edge": "#5a5249",
+    "bridge": "#6c645a",
+    "sheen": "rgba(170,185,120,0.10)"
+   },
+   "force": {
+    "lit": "none"
+   },
+   "roomSizes": {
+    "room": "medium",
+    "hall": "large",
+    "pool": "large",
+    "store": "small",
+    "way in": "small"
+   },
+   "byMaker": {
+    "human": {
+     "looks": "brick drains three squares wide with a channel of foul water down the middle and a narrow walkway each side, brick chambers where the drains meet, iron grates and slime",
+     "corridor": [
+      3,
+      3
+     ],
+     "mainRoad": 4,
+     "wayWidth": 3,
+     "doorChance": 0.2,
+     "annexDoorChance": 0.6,
+     "loops": 0.3,
+     "deadEnds": 0.15,
+     "wayStairs": false,
+     "floor": [
+      "code:flagstone"
+     ],
+     "floor2": [
+      "code:muck"
+     ],
+     "floor2Alpha": 0.55,
+     "rim": {
+      "width": 26,
+      "color": "#4e3a2e",
+      "texture": [
+       "code:brick"
+      ],
+      "highlight": "rgba(255,230,200,0.05)"
+     },
+     "dressing": {
+      "filth": 0.8,
+      "puddle": 0.7,
+      "rubble": 0.2,
+      "bones": 0.15
+     },
+     "tint": "#d6dac6"
+    }
+   }
+  },
+  "mine": {
+   "by": "human",
+   "purpose": "mine",
+   "roomWord": "working",
+   "rails": true,
+   "props": {
+    "every": 3
+   },
+   "roomSizes": {
+    "room": "medium",
+    "work": "medium",
+    "store": "small",
+    "shaft": "small",
+    "way in": "medium"
+   },
+   "byMaker": {
+    "human": {
+     "looks": "rough-hewn drifts two squares wide shored up with timber sets every few yards, rails along the galleries for the ore carts, spoil, dust and dripping rock",
+     "roomShape": "blob",
+     "straightness": 0,
+     "corridor": [
+      2,
+      2.5
+     ],
+     "mainRoad": 2.5,
+     "wayWidth": 2.2,
+     "roughness": 0.25,
+     "roughFreq": 0.5,
+     "gnaw": 0.08,
+     "gnawFreq": 1.6,
+     "wobble": 0.25,
+     "wobbleFreq": 0.2,
+     "bend": 0.08,
+     "islands": 0,
+     "doors": false,
+     "wayStairs": false,
+     "deadEnds": 0.25,
+     "loops": 0.15,
+     "rock": [
+      "fa:assets/fa-free/Mountain/!Wilderness/Textures/Rock/Rock_Texture_E_01.jpg",
+      "code:rock"
+     ],
+     "rockDarken": 0.55,
+     "floor": [
+      "fa:assets/fa-free/Mountain/!Wilderness/Textures/Rock/Cave_Floor_01_A.jpg",
+      "code:cave-floor"
+     ],
+     "rim": {
+      "width": 16,
+      "color": "#3a3530",
+      "texture": [
+       "code:rock-edge"
+      ]
+     },
+     "shadow": {
+      "width": 65,
+      "alpha": 0.55
+     },
+     "dressing": {
+      "rubble": 0.6,
+      "dust": 0.5
+     },
+     "light": {
+      "word": "lamp-lit",
+      "dim": 8,
+      "bright": 3,
+      "color": "#ffc070",
+      "alpha": 0.45,
+      "animation": "torch"
+     },
+     "litTypes": [
+      "work",
+      "way in"
+     ],
+     "glow": {
+      "radius": 150,
+      "color": "rgba(255,180,90,0.16)"
+     },
+     "states": {
+      "abandoned": {
+       "lit": "none",
+       "dressing": {
+        "rubble": 1.2,
+        "dust": 1.0,
+        "web": 0.3,
+        "bones": 0.1
+       }
+      },
+      "in use": {
+       "lit": "some"
+      }
+     }
+    },
+    "dwarf": {
+     "looks": "square-cut dwarf drifts three to four squares wide, dressed where the rock allowed, timber sets in the soft stretches, rails along every gallery, ore carts and tidy spoil"
+    },
+    "skaven": {
+     "rails": false,
+     "props": false
+    },
+    "goblin": {
+     "rails": false,
+     "props": false
+    },
+    "orc": {
+     "rails": false,
+     "props": false
+    }
+   }
+  },
+  "village": {
+   "outdoor": true,
+   "purpose": "village",
+   "kindLooks": "a village along the road, a square with a well, lanes to the houses",
+   "crossroad": true,
+   "square": {
+    "name": "square",
+    "use": "the village square",
+    "r": 4.5,
+    "things": [
+     {
+      "t": "well",
+      "n": 1
+     },
+     {
+      "t": "wagon",
+      "chance": 0.6
+     },
+     {
+      "t": "stall",
+      "n": [
+       0,
+       2
+      ]
+     }
+    ]
+   },
+   "roadWord": "the road",
+   "laneWord": "a lane",
+   "squareFloor": [
+    "fa:assets/fa-free/!Core_Settlements/Textures/Stone_Floors/Cobblestone_A_01.jpg",
+    "code:mud"
+   ]
+  },
+  "farm": {
+   "outdoor": true,
+   "purpose": "farm",
+   "kindLooks": "a farmstead off a track: house, barn and sheds round a fenced yard, fields beyond",
+   "roadWidth": 2.2,
+   "roadWord": "the track",
+   "yardFence": true,
+   "fields": {
+    "count": 3
+   },
+   "backRow": 0.6,
+   "trees": {
+    "density": 0.15,
+    "edge": 0.4
+   }
+  },
+  "camp": {
+   "outdoor": true,
+   "purpose": "camp",
+   "camp": true,
+   "kindLooks": "a camp of tents round a fire",
+   "roadWidth": 2,
+   "roadWord": "the track",
+   "road": true,
+   "campRing": 4,
+   "square": {
+    "name": "campfire",
+    "use": "the fire at the heart of the camp",
+    "r": 3,
+    "things": [
+     {
+      "t": "firepit",
+      "n": 1
+     },
+     {
+      "t": "woodpile",
+      "n": 1
+     },
+     {
+      "t": "cauldron",
+      "chance": 0.6
+     },
+     {
+      "t": "bedroll",
+      "n": [
+       1,
+       3
+      ]
+     }
+    ]
+   },
+   "tentColours": [
+    "#b8a888",
+    "#a89878",
+    "#8a7a5a",
+    "#7a6a5a"
+   ],
+   "trees": {
+    "density": 0.35,
+    "edge": 0.8
+   }
+  },
+  "clearing": {
+   "outdoor": true,
+   "purpose": "none",
+   "kindLooks": "a clearing in the woods, open grass ringed by trees",
+   "roadWidth": 1.6,
+   "roadWord": "the path",
+   "scatter": true,
+   "square": {
+    "name": "clearing",
+    "use": "the open middle of the clearing",
+    "r": 6,
+    "things": [
+     {
+      "t": "stone",
+      "chance": 0.35
+     },
+     {
+      "t": "firepit",
+      "chance": 0.25
+     }
+    ]
+   },
+   "trees": {
+    "density": 0.75,
+    "edge": 1.0,
+    "edgeWidth": 8
+   },
+   "houses": false
+  },
+  "road": {
+   "outdoor": true,
+   "purpose": "none",
+   "kindLooks": "a stretch of road between woods and fields",
+   "roadAcross": true,
+   "roadWidth": 3.2,
+   "roadWord": "the road",
+   "wayWord": "the road",
+   "trees": {
+    "density": 0.4,
+    "edge": 0.4
+   },
+   "scatterThings": [
+    {
+     "t": "stone",
+     "chance": 0.4
+    }
+   ],
+   "houses": false
+  },
+  "riverbank": {
+   "outdoor": true,
+   "purpose": "riverside",
+   "kindLooks": "a river with a wooden bridge on the road, banks of mud and reeds",
+   "river": true,
+   "riverWidth": 5,
+   "trees": {
+    "density": 0.3,
+    "edge": 0.5
+   }
+  },
+  "ruin": {
+   "outdoor": true,
+   "purpose": "ruin",
+   "state": "abandoned",
+   "kindLooks": "the broken walls of old buildings, rubble and saplings, a path through",
+   "scatter": true,
+   "roadWidth": 1.6,
+   "roadWord": "the path",
+   "ruinWalls": {
+    "gaps": 0.35
+   },
+   "footpaths": false,
+   "trees": {
+    "density": 0.45,
+    "edge": 0.7
+   },
+   "houses": false
   }
  },
  "makers": {
@@ -330,7 +711,12 @@
     "forge": "large",
     "gate": "large"
    },
-   "purposeByMaker": {}
+   "purposeByMaker": {},
+   "art": {
+    "statue": [
+     "fa:assets/fa-free/Mountain/Mountain_Dwarf_Settlement/Structures/Statues/Statue_Stone_Earthy_Dwarf_Hammer_A_2x2.webp"
+    ]
+   }
   },
   "skaven": {
    "looks": "narrow crooked burrows one to two squares wide, gnawed earth walls, many side tunnels, filth, bones and scrap",
@@ -1016,6 +1402,16 @@
     "in use": {
      "lit": "some"
     }
+   },
+   "niches": {
+    "types": [
+     "tomb",
+     "hall"
+    ],
+    "w": 2.1,
+    "gap": 0.6,
+    "depth": 0.85,
+    "color": "#262523"
    }
   },
   "cult": {
@@ -1069,14 +1465,235 @@
   }
  },
  "lands": {
-  "reikland": {},
-  "kislev": {
-   "_build3": "snow on outdoor ground and roofs, log walls; underground places look the same"
+  "reikland": {
+   "outdoor": {
+    "landLooks": "timber-framed houses under thatch or red tile, muddy roads and lanes, hedges and broadleaf woods",
+    "roofs": [
+     {
+      "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Hay_01_A1.webp",
+       "code:thatch"
+      ],
+      "color": "#9a8350"
+     },
+     {
+      "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Tile_Brown_A1.webp",
+       "code:roof-tile"
+      ],
+      "color": "#8a4a35",
+      "hip": true
+     }
+    ],
+    "trees": {
+     "density": 0.3,
+     "edge": 0.6,
+     "pine": 0.1
+    },
+    "groundLooks": "muddy tracks, hedges and broadleaf woods"
+   },
+   "winterSnow": true
   },
-  "mountains": {},
-  "marsh": {},
-  "forest": {},
-  "south": {}
+  "kislev": {
+   "_note": "No Kislev book is owned: looks only (snow, timber), nothing invented about Kislev.",
+   "season": "winter",
+   "winterSnow": true,
+   "outdoor": {
+    "landLooks": "log houses with steep plank roofs and log ends at the corners, a palisade of stakes round a village, birch and pine woods",
+    "ground": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Grass_Wind_Swept_A_01.jpg",
+     "code:grass-steppe"
+    ],
+    "ground2": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_B_01.jpg",
+     "code:mud"
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Wood_Dark_Shingle_A1.webp",
+       "code:shingle"
+      ],
+      "color": "#5a4a3a"
+     }
+    ],
+    "palisade": true,
+    "logCorners": true,
+    "wallEdge": "#4a3422",
+    "trees": {
+     "density": 0.3,
+     "edge": 0.7,
+     "pine": 0.7
+    },
+    "leafColours": [
+     "#4a6232",
+     "#556e3a"
+    ],
+    "groundLooks": "open steppe grass, birch and pine woods",
+    "squareFloor": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_B_01.jpg",
+     "code:mud"
+    ]
+   }
+  },
+  "mountains": {
+   "winterSnow": true,
+   "outdoor": {
+    "landLooks": "stone houses under slate, scree and thin grass, scattered pines",
+    "ground": [
+     "fa:assets/fa-free/Mountain/!Wilderness/Textures/Gravel/Gravel_02_B.jpg",
+     "code:scree"
+    ],
+    "ground2": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Patchy_Grass_A_01.jpg",
+     "code:grass-dark"
+    ],
+    "ground2Alpha": 0.45,
+    "path": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_B_01.jpg",
+     "code:frozen-mud"
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Slate_Black_A1.webp",
+       "code:slate"
+      ],
+      "color": "#4e5258"
+     }
+    ],
+    "trees": {
+     "density": 0.15,
+     "edge": 0.35,
+     "pine": 0.85
+    },
+    "chimney": "#5a5650",
+    "groundLooks": "scree and thin grass, scattered pines"
+   }
+  },
+  "marsh": {
+   "winterSnow": false,
+   "outdoor": {
+    "landLooks": "low thatched houses, dark mud, standing water and reeds",
+    "ground": [
+     "fa:assets/fa-free/Swamp/!Wilderness/Textures/Marsh/Marsh_A_01.jpg",
+     "code:marsh-mud"
+    ],
+    "ground2": [
+     "fa:assets/fa-free/Swamp/!Wilderness/Textures/Marsh/Marsh_Wet_A_01.jpg",
+     "code:marsh-water"
+    ],
+    "ground2Alpha": 0.75,
+    "path": [
+     "fa:assets/fa-free/Swamp/!Wilderness/Textures/Mud/Wet_Mud_A_01.jpg",
+     "code:mud"
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Hay_01_A1.webp",
+       "code:thatch"
+      ],
+      "color": "#8a7648"
+     }
+    ],
+    "trees": {
+     "density": 0.15,
+     "edge": 0.3,
+     "pine": 0
+    },
+    "leafColours": [
+     "#3a4a2a",
+     "#445530"
+    ],
+    "groundLooks": "dark mud, standing water and reeds",
+    "squareFloor": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_A_01.jpg",
+     "code:mud"
+    ]
+   }
+  },
+  "forest": {
+   "winterSnow": true,
+   "outdoor": {
+    "landLooks": "deep woods: leaf litter, roots and moss, timber houses with mossy roofs",
+    "ground": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Forest/Forest_Floor_Leaves_A_01.jpg",
+     "code:leaf-litter"
+    ],
+    "ground2": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Forest/Weeds_A_01.jpg",
+     "code:grass-dark"
+    ],
+    "ground2Alpha": 0.55,
+    "path": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_A_01.jpg",
+     "code:mud"
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Hay_01_A1.webp",
+       "code:thatch"
+      ],
+      "color": "#7a7448"
+     },
+     {
+      "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Wood_Ashen_Shingle_A1.webp",
+       "code:shingle"
+      ],
+      "color": "#5a5a44"
+     }
+    ],
+    "trees": {
+     "density": 0.75,
+     "edge": 0.85,
+     "pine": 0.25
+    },
+    "groundLooks": "deep woods: leaf litter, roots and moss"
+   }
+  },
+  "south": {
+   "winterSnow": false,
+   "outdoor": {
+    "landLooks": "pale stone and red tile, dry earth and dusty roads",
+    "ground": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Cracked_Dirt_A_01.jpg",
+     "code:dry-earth"
+    ],
+    "ground2": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Grassy_Dirt_A_01.jpg",
+     "code:grass-dry"
+    ],
+    "ground2Alpha": 0.5,
+    "path": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_B_01.jpg",
+     "code:dry-earth"
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Tile_Brown_A1.webp",
+       "code:roof-tile"
+      ],
+      "color": "#a85a40",
+      "hip": true
+     }
+    ],
+    "trees": {
+     "density": 0.12,
+     "edge": 0.25,
+     "pine": 0
+    },
+    "leafColours": [
+     "#5a6a3a",
+     "#6a7442"
+    ],
+    "wallEdge": "#b8a888",
+    "groundLooks": "dry earth and dusty tracks"
+   }
+  }
  },
  "textures": {
   "rock": {
@@ -1291,6 +1908,155 @@
    "grain": 0.45,
    "speckle": 0.05,
    "cracks": 0.015
+  },
+  "grass": {
+   "color": "#5a6638",
+   "color2": "#46522c",
+   "scale": 14,
+   "grain": 0.4,
+   "speckle": 0.05
+  },
+  "grass-dark": {
+   "color": "#4a5630",
+   "color2": "#3a4526",
+   "scale": 12,
+   "grain": 0.4
+  },
+  "grass-dry": {
+   "color": "#8a8a50",
+   "color2": "#6e6e3a",
+   "scale": 13,
+   "grain": 0.4,
+   "speckle": 0.04
+  },
+  "grass-steppe": {
+   "color": "#7a7c48",
+   "color2": "#5e6236",
+   "scale": 14,
+   "grain": 0.5,
+   "speckle": 0.05
+  },
+  "mud": {
+   "color": "#5e4a34",
+   "color2": "#463625",
+   "scale": 12,
+   "grain": 0.4,
+   "speckle": 0.04
+  },
+  "snow": {
+   "color": "#e8edf2",
+   "color2": "#cfd8e0",
+   "scale": 10,
+   "grain": 0.12
+  },
+  "snow-dirty": {
+   "color": "#bfc4c4",
+   "color2": "#9aa09e",
+   "scale": 9,
+   "grain": 0.2
+  },
+  "frozen-mud": {
+   "color": "#7a7068",
+   "color2": "#5e544c",
+   "scale": 12,
+   "grain": 0.35,
+   "speckle": 0.08
+  },
+  "leaf-litter": {
+   "color": "#5a4a2a",
+   "color2": "#3e3420",
+   "scale": 18,
+   "grain": 0.6,
+   "speckle": 0.1
+  },
+  "scree": {
+   "color": "#6e6a62",
+   "color2": "#4e4a44",
+   "scale": 16,
+   "grain": 0.6,
+   "cracks": 0.05,
+   "speckle": 0.08
+  },
+  "dry-earth": {
+   "color": "#a08a62",
+   "color2": "#856f4a",
+   "scale": 12,
+   "grain": 0.35,
+   "cracks": 0.02
+  },
+  "marsh-mud": {
+   "color": "#3a3a26",
+   "color2": "#26261a",
+   "scale": 10,
+   "grain": 0.3
+  },
+  "marsh-water": {
+   "color": "#2a3a34",
+   "color2": "#1c2a26",
+   "scale": 8,
+   "grain": 0.15
+  },
+  "thatch": {
+   "color": "#a08a50",
+   "color2": "#7a6638",
+   "scale": 30,
+   "grain": 0.7
+  },
+  "roof-tile": {
+   "color": "#9a4e38",
+   "color2": "#7a3a2a",
+   "scale": 10,
+   "grain": 0.2,
+   "pattern": "brick",
+   "block": [
+    40,
+    26
+   ],
+   "mortar": 2,
+   "mortarColor": "#4a2418",
+   "blockTint": 0.15
+  },
+  "shingle": {
+   "color": "#6a5a48",
+   "color2": "#4e4234",
+   "scale": 10,
+   "grain": 0.25,
+   "pattern": "brick",
+   "block": [
+    48,
+    30
+   ],
+   "mortar": 2,
+   "mortarColor": "#2a2018",
+   "blockTint": 0.2
+  },
+  "slate": {
+   "color": "#4e5258",
+   "color2": "#3a3d42",
+   "scale": 10,
+   "grain": 0.2,
+   "pattern": "brick",
+   "block": [
+    44,
+    28
+   ],
+   "mortar": 2,
+   "mortarColor": "#1e2024",
+   "blockTint": 0.15
+  },
+  "cobble": {
+   "color": "#7a746a",
+   "color2": "#5e5850",
+   "scale": 10,
+   "grain": 0.25,
+   "pattern": "flag",
+   "block": [
+    40,
+    36
+   ],
+   "mortar": 4,
+   "mortarColor": "#3a342c",
+   "blockTint": 0.2
   }
  },
  "purposes": {
@@ -2501,7 +3267,7 @@
       "sump"
      ],
      "need": 3,
-     "size": "small",
+     "size": "medium",
      "type": "shaft",
      "depth": 0.8
     },
@@ -2657,6 +3423,734 @@
      "size": "medium",
      "type": "tomb",
      "depth": 0.8
+    }
+   ]
+  },
+  "sewer": {
+   "folk": "few",
+   "loops": 0.3,
+   "exits": [
+    {
+     "name": "outfall",
+     "need": 1,
+     "use": "the outfall to the river"
+    },
+    {
+     "name": "overflow drain",
+     "need": 3,
+     "use": "an overflow drain, crawl-sized"
+    }
+   ],
+   "roles": [
+    {
+     "role": "manhole",
+     "use": "the way down: a ladder from a street grate",
+     "words": [
+      "manhole",
+      "grate",
+      "ladder",
+      "hatch",
+      "way in",
+      "entrance",
+      "stair"
+     ],
+     "entry": true,
+     "name": "manhole",
+     "size": "small",
+     "type": "way in"
+    },
+    {
+     "role": "junction",
+     "use": "junction chamber where the main drains meet",
+     "words": [
+      "junction",
+      "crossing",
+      "meeting",
+      "chamber"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "large",
+     "type": "hall",
+     "depth": 0.4
+    },
+    {
+     "role": "drain",
+     "use": "a main drain running on under the streets",
+     "words": [
+      "drain",
+      "culvert",
+      "run",
+      "tunnel"
+     ],
+     "need": 1,
+     "count": {
+      "few": 1,
+      "band": 2,
+      "many": 3
+     },
+     "size": "medium",
+     "type": "room",
+     "depth": 0.6
+    },
+    {
+     "role": "cistern",
+     "use": "settling tank: deep, still water",
+     "words": [
+      "cistern",
+      "tank",
+      "settling",
+      "reservoir",
+      "pool"
+     ],
+     "need": 1,
+     "size": "large",
+     "type": "pool",
+     "depth": 0.8
+    },
+    {
+     "role": "sluice",
+     "use": "sluice room with the gate winch",
+     "words": [
+      "sluice",
+      "weir",
+      "winch",
+      "gate room"
+     ],
+     "annex": "junction",
+     "need": 2,
+     "size": "small",
+     "type": "store"
+    },
+    {
+     "role": "flushers",
+     "use": "the flushers' store: tools, ladders and lamps",
+     "words": [
+      "flusher",
+      "tools",
+      "lamp",
+      "store"
+     ],
+     "need": 2,
+     "size": "small",
+     "type": "store",
+     "depth": 0.2
+    },
+    {
+     "role": "old cellar",
+     "use": "an older cellar the drains broke into",
+     "words": [
+      "old cellar",
+      "undercroft",
+      "older",
+      "broken into",
+      "cellar"
+     ],
+     "need": 3,
+     "size": "medium",
+     "type": "room",
+     "depth": 1
+    }
+   ]
+  },
+  "village": {
+   "folk": "band",
+   "roles": [
+    {
+     "role": "inn",
+     "use": "the inn",
+     "words": [
+      "inn",
+      "tavern",
+      "alehouse",
+      "coaching"
+     ],
+     "need": 1,
+     "bsize": [
+      9,
+      6
+     ],
+     "furnish": "inn"
+    },
+    {
+     "role": "smithy",
+     "use": "the smithy",
+     "words": [
+      "smith",
+      "forge",
+      "farrier"
+     ],
+     "need": 1,
+     "bsize": [
+      6,
+      5
+     ],
+     "furnish": "smithy"
+    },
+    {
+     "role": "shrine",
+     "use": "the chapel",
+     "words": [
+      "chapel",
+      "shrine",
+      "temple"
+     ],
+     "need": 1,
+     "bsize": [
+      8,
+      5
+     ],
+     "furnish": "shrine"
+    },
+    {
+     "role": "house",
+     "use": "a house",
+     "words": [
+      "house",
+      "cottage",
+      "home",
+      "hut"
+     ],
+     "need": 1,
+     "count": {
+      "few": 3,
+      "band": 5,
+      "many": 7
+     },
+     "bsize": [
+      5,
+      4
+     ],
+     "furnish": "house"
+    },
+    {
+     "role": "headman",
+     "use": "the headman's house",
+     "words": [
+      "headman",
+      "elder",
+      "mayor",
+      "reeve",
+      "bailiff"
+     ],
+     "need": 2,
+     "bsize": [
+      7,
+      6
+     ],
+     "furnish": "headman"
+    },
+    {
+     "role": "barn",
+     "use": "a barn",
+     "words": [
+      "barn",
+      "granary",
+      "stable"
+     ],
+     "need": 2,
+     "bsize": [
+      9,
+      5
+     ],
+     "furnish": "barn"
+    },
+    {
+     "role": "mill",
+     "use": "the mill",
+     "words": [
+      "mill"
+     ],
+     "need": 3,
+     "bsize": [
+      7,
+      6
+     ],
+     "furnish": "mill"
+    },
+    {
+     "role": "cottage",
+     "use": "a cottage at the edge",
+     "words": [],
+     "need": 3,
+     "count": 3,
+     "bsize": [
+      4,
+      4
+     ],
+     "furnish": "house"
+    },
+    {
+     "role": "square",
+     "use": "the village square",
+     "words": [
+      "square",
+      "green",
+      "market"
+     ],
+     "square": true
+    }
+   ]
+  },
+  "farm": {
+   "folk": "few",
+   "roles": [
+    {
+     "role": "farmhouse",
+     "use": "the farmhouse",
+     "words": [
+      "farmhouse",
+      "farm house",
+      "house",
+      "home"
+     ],
+     "need": 1,
+     "bsize": [
+      8,
+      6
+     ],
+     "furnish": "farmhouse"
+    },
+    {
+     "role": "barn",
+     "use": "the barn",
+     "words": [
+      "barn",
+      "granary"
+     ],
+     "need": 1,
+     "bsize": [
+      10,
+      6
+     ],
+     "furnish": "barn"
+    },
+    {
+     "role": "shed",
+     "use": "a shed",
+     "words": [
+      "shed",
+      "store",
+      "workshop"
+     ],
+     "need": 1,
+     "bsize": [
+      4,
+      3
+     ],
+     "furnish": "shed"
+    },
+    {
+     "role": "byre",
+     "use": "the byre for the beasts",
+     "words": [
+      "byre",
+      "cowshed",
+      "stable",
+      "sty",
+      "pen"
+     ],
+     "need": 2,
+     "bsize": [
+      7,
+      4
+     ],
+     "furnish": "byre"
+    },
+    {
+     "role": "cottage",
+     "use": "a labourer's cottage",
+     "words": [
+      "cottage",
+      "hut"
+     ],
+     "need": 3,
+     "bsize": [
+      5,
+      4
+     ],
+     "furnish": "house"
+    }
+   ]
+  },
+  "camp": {
+   "folk": "band",
+   "roles": [
+    {
+     "role": "tent",
+     "use": "a tent",
+     "words": [
+      "tent",
+      "shelter"
+     ],
+     "need": 1,
+     "count": {
+      "few": 2,
+      "band": 4,
+      "many": 7
+     },
+     "bsize": [
+      3,
+      3
+     ],
+     "furnish": "tent"
+    },
+    {
+     "role": "captain",
+     "use": "the leader's tent",
+     "words": [
+      "captain",
+      "leader",
+      "chief",
+      "command"
+     ],
+     "need": 2,
+     "bsize": [
+      5,
+      4
+     ],
+     "furnish": "captain"
+    },
+    {
+     "role": "camp stores",
+     "use": "stores under a canvas",
+     "words": [
+      "stores",
+      "supplies",
+      "wagon"
+     ],
+     "need": 2,
+     "bsize": [
+      4,
+      3
+     ],
+     "furnish": "camp stores",
+     "form": "open"
+    }
+   ]
+  },
+  "riverside": {
+   "folk": "few",
+   "roles": [
+    {
+     "role": "fisher",
+     "use": "a fisher's hut",
+     "words": [
+      "fisher",
+      "fishing",
+      "hut"
+     ],
+     "need": 1,
+     "count": 2,
+     "bsize": [
+      4,
+      3
+     ],
+     "furnish": "fisher"
+    },
+    {
+     "role": "mill",
+     "use": "the water mill",
+     "words": [
+      "mill"
+     ],
+     "need": 2,
+     "bsize": [
+      8,
+      6
+     ],
+     "furnish": "mill"
+    },
+    {
+     "role": "boat shed",
+     "use": "a boat shed",
+     "words": [
+      "boat",
+      "shed"
+     ],
+     "need": 3,
+     "bsize": [
+      6,
+      4
+     ],
+     "furnish": "shed"
+    }
+   ]
+  },
+  "ruin": {
+   "folk": "few",
+   "roles": [
+    {
+     "role": "ruined hall",
+     "use": "the shell of a hall",
+     "words": [
+      "hall",
+      "keep",
+      "manor"
+     ],
+     "need": 1,
+     "bsize": [
+      11,
+      7
+     ],
+     "form": "ruin"
+    },
+    {
+     "role": "ruined house",
+     "use": "the shell of a house",
+     "words": [
+      "house",
+      "cottage"
+     ],
+     "need": 1,
+     "count": {
+      "few": 2,
+      "band": 3,
+      "many": 4
+     },
+     "bsize": [
+      6,
+      5
+     ],
+     "form": "ruin"
+    },
+    {
+     "role": "ruined tower",
+     "use": "the stump of a tower",
+     "words": [
+      "tower",
+      "watchtower"
+     ],
+     "need": 2,
+     "bsize": [
+      5,
+      5
+     ],
+     "form": "ruin"
+    },
+    {
+     "role": "ruined chapel",
+     "use": "the shell of a chapel",
+     "words": [
+      "chapel",
+      "shrine",
+      "temple"
+     ],
+     "need": 3,
+     "bsize": [
+      8,
+      5
+     ],
+     "form": "ruin"
+    }
+   ]
+  },
+  "warband": {
+   "folk": "band",
+   "roles": [
+    {
+     "role": "boss",
+     "use": "the boss's hut",
+     "words": [
+      "boss",
+      "warboss",
+      "chief",
+      "chieftain",
+      "big"
+     ],
+     "need": 1,
+     "bsize": [
+      8,
+      6.5
+     ],
+     "furnish": "boss"
+    },
+    {
+     "role": "hut",
+     "use": "a hut",
+     "words": [
+      "hut",
+      "shack",
+      "den"
+     ],
+     "need": 1,
+     "count": {
+      "few": 4,
+      "band": 7,
+      "many": 10
+     },
+     "bsize": [
+      4.5,
+      4
+     ],
+     "furnish": "hut"
+    },
+    {
+     "role": "hovel",
+     "use": "a goblin hovel",
+     "words": [
+      "goblin",
+      "gobbo",
+      "hovel"
+     ],
+     "need": 2,
+     "count": 3,
+     "bsize": [
+      3,
+      3
+     ],
+     "furnish": "hovel"
+    },
+    {
+     "role": "shaman",
+     "use": "the shaman's hut",
+     "words": [
+      "shaman"
+     ],
+     "need": 2,
+     "bsize": [
+      5,
+      4.5
+     ],
+     "furnish": "shaman"
+    },
+    {
+     "role": "square",
+     "use": "the fighting pit",
+     "words": [
+      "pit",
+      "ring",
+      "fight"
+     ],
+     "square": true
+    }
+   ]
+  },
+  "goblin tribe": {
+   "folk": "band",
+   "roles": [
+    {
+     "role": "chieftain",
+     "use": "the chieftain's hovel",
+     "words": [
+      "chief",
+      "chieftain",
+      "boss",
+      "big"
+     ],
+     "need": 1,
+     "bsize": [
+      6,
+      5
+     ],
+     "furnish": "chieftain"
+    },
+    {
+     "role": "hovel",
+     "use": "a hovel",
+     "words": [
+      "hovel",
+      "hut",
+      "shack",
+      "den"
+     ],
+     "need": 1,
+     "count": {
+      "few": 5,
+      "band": 8,
+      "many": 12
+     },
+     "bsize": [
+      3.5,
+      3.2
+     ],
+     "furnish": "hovel"
+    },
+    {
+     "role": "shaman",
+     "use": "the shaman's hovel",
+     "words": [
+      "shaman"
+     ],
+     "need": 2,
+     "bsize": [
+      4,
+      4
+     ],
+     "furnish": "shaman"
+    },
+    {
+     "role": "square",
+     "use": "the fire pit",
+     "words": [
+      "pit",
+      "fire"
+     ],
+     "square": true
+    }
+   ]
+  },
+  "herd": {
+   "folk": "band",
+   "roles": [
+    {
+     "role": "chieftain",
+     "use": "the chieftain's shelter",
+     "words": [
+      "chief",
+      "chieftain",
+      "leader",
+      "big"
+     ],
+     "need": 1,
+     "bsize": [
+      6.5,
+      5.5
+     ],
+     "furnish": "chieftain"
+    },
+    {
+     "role": "shelter",
+     "use": "a shelter",
+     "words": [
+      "shelter",
+      "hut",
+      "lair",
+      "den"
+     ],
+     "need": 1,
+     "count": {
+      "few": 4,
+      "band": 6,
+      "many": 9
+     },
+     "bsize": [
+      4,
+      3.6
+     ],
+     "furnish": "shelter"
+    },
+    {
+     "role": "shaman",
+     "use": "the shaman's shelter",
+     "words": [
+      "shaman"
+     ],
+     "need": 2,
+     "bsize": [
+      4.5,
+      4
+     ],
+     "furnish": "shaman"
+    },
+    {
+     "role": "square",
+     "use": "the totem ring",
+     "words": [
+      "totem",
+      "ring"
+     ],
+     "square": true
     }
    ]
   }
@@ -3179,13 +4673,7 @@
     "at": "wall"
    }
   ],
-  "cistern": [
-   {
-    "t": "well",
-    "n": 1,
-    "at": "centre"
-   }
-  ],
+  "cistern": [],
   "well": [
    {
     "t": "well",
@@ -3483,13 +4971,12 @@
   ],
   "old cellar": [
    {
-    "t": "crates",
+    "t": "barrels",
     "n": 1,
-    "at": "wall",
-    "chance": 0.6
+    "at": "wall"
    },
    {
-    "t": "barrels",
+    "t": "crates",
     "n": 1,
     "at": "wall",
     "chance": 0.6
@@ -3547,6 +5034,12 @@
     "t": "tools",
     "n": 1,
     "at": "wall"
+   },
+   {
+    "t": "props",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.6
    }
   ],
   "tally room": [
@@ -3729,6 +5222,1615 @@
     "at": "wall",
     "chance": 0.3
    }
+  ],
+  "manhole": [
+   {
+    "t": "ladder",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "junction": [
+   {
+    "t": "grate",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.6
+   }
+  ],
+  "drain": [
+   {
+    "t": "grate",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.4
+   }
+  ],
+  "sluice": [
+   {
+    "t": "winch",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "chains",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "flushers": [
+   {
+    "t": "shelf",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "tools",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "ladder",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "barrel",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "shaft": [
+   {
+    "t": "shaft",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "winch",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
   ]
+ },
+ "squat": {
+  "_note": "Squatters (make {now: maker}): only the traces of someone living in a place they did not build, over the builders' broken things, in the way in, the hub and the rooms nearest the way in. NEVER tokens: who is there is the DM's to establish and cast (Dustin, 2026-11-18).",
+  "looks": {
+   "orc": "orcs have moved in: bedrolls and a big fire in the main room, bones and loot, a barricade at the way in",
+   "goblin": "goblins have moved in: heaps of rags, small fires, bones and filth, a barricade of junk at the way in",
+   "skaven": "skaven have moved in: nest heaps, filth, gnawed bones and hoarded scrap",
+   "beastmen": "beastmen have moved in: trampled straw, a fire pit, bones and crude totems",
+   "human": "people have moved in: bedrolls, a fire, crates and barrels of goods, a barricade at the way in",
+   "cult": "a cult meets here now: a painted circle, candles and bedrolls",
+   "undead": "the dead have come back: bones heaped in the rooms, a few candles",
+   "vampire": "something old has made it a lair: coffins dragged in, candles, a few rich things"
+  },
+  "default": {
+   "entry": [
+    {
+     "t": "barricade",
+     "n": 1,
+     "at": "wall"
+    },
+    {
+     "t": "totem",
+     "n": 1,
+     "at": "wall",
+     "chance": 0.3
+    }
+   ],
+   "hub": [
+    {
+     "t": "firepit",
+     "n": 1,
+     "at": "centre"
+    },
+    {
+     "t": "bedroll",
+     "n": [
+      3,
+      6
+     ],
+     "at": "wall"
+    },
+    {
+     "t": "bones",
+     "n": 1,
+     "at": "wall"
+    },
+    {
+     "t": "loot",
+     "n": 1,
+     "at": "wall",
+     "chance": 0.6
+    }
+   ],
+   "room": [
+    {
+     "t": "bedroll",
+     "n": [
+      2,
+      4
+     ],
+     "at": "wall"
+    },
+    {
+     "t": "straw",
+     "n": 1,
+     "at": "wall",
+     "chance": 0.5
+    },
+    {
+     "t": "firepit",
+     "n": 1,
+     "at": "centre",
+     "chance": 0.35
+    },
+    {
+     "t": "bones",
+     "n": 1,
+     "at": "wall",
+     "chance": 0.5
+    }
+   ]
+  },
+  "byMaker": {
+   "skaven": {
+    "entry": [
+     {
+      "t": "bones",
+      "n": 1,
+      "at": "wall"
+     }
+    ],
+    "hub": [
+     {
+      "t": "heap",
+      "n": [
+       1,
+       2
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "straw",
+      "n": 1,
+      "at": "wall"
+     },
+     {
+      "t": "bones",
+      "n": 1,
+      "at": "wall"
+     },
+     {
+      "t": "loot",
+      "n": 1,
+      "at": "wall"
+     }
+    ],
+    "room": [
+     {
+      "t": "heap",
+      "n": 1,
+      "at": "wall"
+     },
+     {
+      "t": "straw",
+      "n": 1,
+      "at": "wall",
+      "chance": 0.6
+     },
+     {
+      "t": "bones",
+      "n": 1,
+      "at": "wall",
+      "chance": 0.6
+     }
+    ]
+   },
+   "goblin": {
+    "entry": [
+     {
+      "t": "barricade",
+      "n": 1,
+      "at": "wall"
+     }
+    ],
+    "hub": [
+     {
+      "t": "firepit",
+      "n": 1,
+      "at": "centre"
+     },
+     {
+      "t": "heap",
+      "n": [
+       2,
+       3
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "bones",
+      "n": 2,
+      "at": "wall"
+     },
+     {
+      "t": "loot",
+      "n": 1,
+      "at": "wall"
+     }
+    ],
+    "room": [
+     {
+      "t": "heap",
+      "n": [
+       1,
+       2
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "firepit",
+      "n": 1,
+      "at": "centre",
+      "chance": 0.3
+     },
+     {
+      "t": "bones",
+      "n": 1,
+      "at": "wall"
+     }
+    ]
+   },
+   "beastmen": {
+    "entry": [
+     {
+      "t": "totem",
+      "n": 1,
+      "at": "wall"
+     }
+    ],
+    "hub": [
+     {
+      "t": "firepit",
+      "n": 1,
+      "at": "centre"
+     },
+     {
+      "t": "straw",
+      "n": [
+       2,
+       3
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "totem",
+      "n": 2,
+      "at": "wall"
+     },
+     {
+      "t": "bones",
+      "n": 2,
+      "at": "wall"
+     }
+    ],
+    "room": [
+     {
+      "t": "straw",
+      "n": [
+       1,
+       2
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "bones",
+      "n": 1,
+      "at": "wall"
+     }
+    ]
+   },
+   "human": {
+    "entry": [
+     {
+      "t": "barricade",
+      "n": 1,
+      "at": "wall"
+     }
+    ],
+    "hub": [
+     {
+      "t": "firepit",
+      "n": 1,
+      "at": "centre"
+     },
+     {
+      "t": "bedroll",
+      "n": [
+       3,
+       5
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "crates",
+      "n": 1,
+      "at": "wall"
+     },
+     {
+      "t": "barrels",
+      "n": 1,
+      "at": "wall",
+      "chance": 0.5
+     }
+    ],
+    "room": [
+     {
+      "t": "bedroll",
+      "n": [
+       2,
+       3
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "crates",
+      "n": 1,
+      "at": "wall",
+      "chance": 0.5
+     }
+    ]
+   },
+   "cult": {
+    "entry": [],
+    "hub": [
+     {
+      "t": "circle",
+      "n": 1,
+      "at": "centre"
+     },
+     {
+      "t": "candles",
+      "n": [
+       2,
+       4
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "bedroll",
+      "n": [
+       2,
+       4
+      ],
+      "at": "wall"
+     }
+    ],
+    "room": [
+     {
+      "t": "bedroll",
+      "n": [
+       1,
+       3
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "candles",
+      "n": 1,
+      "at": "wall",
+      "chance": 0.5
+     }
+    ]
+   },
+   "undead": {
+    "entry": [],
+    "hub": [
+     {
+      "t": "bones",
+      "n": 3,
+      "at": "wall"
+     },
+     {
+      "t": "candles",
+      "n": 2,
+      "at": "wall",
+      "chance": 0.5
+     }
+    ],
+    "room": [
+     {
+      "t": "bones",
+      "n": 2,
+      "at": "wall"
+     }
+    ]
+   },
+   "vampire": {
+    "entry": [],
+    "hub": [
+     {
+      "t": "coffin",
+      "n": [
+       1,
+       3
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "candles",
+      "n": [
+       2,
+       3
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "rug",
+      "n": 1,
+      "at": "centre"
+     }
+    ],
+    "room": [
+     {
+      "t": "coffin",
+      "n": 1,
+      "at": "wall",
+      "chance": 0.5
+     },
+     {
+      "t": "candles",
+      "n": 1,
+      "at": "wall"
+     }
+    ]
+   }
+  }
+ },
+ "outdoorBase": {
+  "_note": "Outdoor places (village, farm, camp, clearing, road, riverbank, ruin). Lands set the ground, roofs, trees and snow; kinds set the layout.",
+  "roadWidth": 3,
+  "laneWidth": 2.2,
+  "gapBetween": 1.2,
+  "backRow": 0.25,
+  "trees": {
+   "density": 0.3,
+   "edge": 0.6,
+   "pine": 0.1,
+   "min": 1.0,
+   "max": 2.0
+  },
+  "ground": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Grass_A_01.jpg",
+   "code:grass"
+  ],
+  "ground2": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Patchy_Grass_A_01.jpg",
+   "code:grass-dark"
+  ],
+  "ground2Alpha": 0.6,
+  "path": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_A_01.jpg",
+   "code:mud"
+  ],
+  "roofs": [
+   {
+    "texture": [
+     "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Hay_01_A1.webp",
+     "code:thatch"
+    ],
+    "color": "#9a8350"
+   }
+  ],
+  "buildingSizes": {
+   "house": [
+    5,
+    4
+   ],
+   "hall": [
+    9,
+    6
+   ],
+   "shrine": [
+    8,
+    5
+   ],
+   "work": [
+    6,
+    5
+   ],
+   "store": [
+    5,
+    4
+   ],
+   "room": [
+    5,
+    4
+   ]
+  },
+  "yard": {
+   "inn": [
+    {
+     "t": "table",
+     "n": [
+      1,
+      2
+     ]
+    },
+    {
+     "t": "barrels",
+     "n": 1
+    },
+    {
+     "t": "wagon",
+     "chance": 0.5
+    },
+    {
+     "t": "trough",
+     "chance": 0.6
+    }
+   ],
+   "smithy": [
+    {
+     "t": "forge",
+     "n": 1
+    },
+    {
+     "t": "anvil",
+     "n": 1
+    },
+    {
+     "t": "woodpile",
+     "n": 1
+    }
+   ],
+   "shrine": [
+    {
+     "t": "statue",
+     "chance": 0.5
+    }
+   ],
+   "house": [
+    {
+     "t": "woodpile",
+     "chance": 0.6
+    },
+    {
+     "t": "barrel",
+     "chance": 0.4
+    }
+   ],
+   "headman": [
+    {
+     "t": "woodpile",
+     "n": 1
+    },
+    {
+     "t": "barrels",
+     "chance": 0.5
+    }
+   ],
+   "building": [
+    {
+     "t": "woodpile",
+     "chance": 0.4
+    }
+   ],
+   "barn": [
+    {
+     "t": "hay",
+     "n": [
+      1,
+      2
+     ]
+    },
+    {
+     "t": "wagon",
+     "chance": 0.6
+    }
+   ],
+   "farmhouse": [
+    {
+     "t": "woodpile",
+     "n": 1
+    },
+    {
+     "t": "barrel",
+     "n": 1
+    },
+    {
+     "t": "trough",
+     "chance": 0.6
+    }
+   ],
+   "byre": [
+    {
+     "t": "trough",
+     "n": 1
+    },
+    {
+     "t": "hay",
+     "chance": 0.5
+    }
+   ],
+   "shed": [
+    {
+     "t": "woodpile",
+     "chance": 0.6
+    },
+    {
+     "t": "crates",
+     "chance": 0.4
+    }
+   ],
+   "mill": [
+    {
+     "t": "sacks",
+     "n": 2
+    },
+    {
+     "t": "wagon",
+     "chance": 0.6
+    }
+   ],
+   "fisher": [
+    {
+     "t": "barrel",
+     "chance": 0.5
+    },
+    {
+     "t": "crates",
+     "chance": 0.4
+    }
+   ],
+   "tent": [],
+   "captain": [
+    {
+     "t": "rack",
+     "chance": 0.6
+    },
+    {
+     "t": "chest",
+     "chance": 0.5
+    }
+   ],
+   "camp stores": [
+    {
+     "t": "crates",
+     "n": [
+      1,
+      2
+     ]
+    },
+    {
+     "t": "barrels",
+     "n": 1
+    },
+    {
+     "t": "wagon",
+     "chance": 0.7
+    }
+   ]
+  },
+  "fireLight": {
+   "dim": 12,
+   "bright": 4,
+   "color": "#ff9a40",
+   "alpha": 0.5,
+   "animation": "torch"
+  },
+  "states": {
+   "abandoned": {
+    "lit": "none",
+    "tint": "#d8d4cc"
+   }
+  },
+  "water": [
+   "fa:assets/fa-free/Aquatic/!Wilderness/Textures/Water/Water_Still_B_01.jpg"
+  ],
+  "fieldTextures": {
+   "plough": [
+    "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_A_01.jpg"
+   ],
+   "crop": [
+    "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Grass_Wind_Swept_A_01.jpg"
+   ],
+   "stubble": [
+    "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Grassy_Dirt_A_01.jpg"
+   ]
+  },
+  "fireTiles": {
+   "firepit": "campfire",
+   "brazier": "brazier"
+  }
+ },
+ "snowLook": {
+  "ground": [
+   "code:snow"
+  ],
+  "ground2": [
+   "code:snow-dirty"
+  ],
+  "ground2Alpha": 0.5,
+  "path": [
+   "code:frozen-mud"
+  ],
+  "snowWords": "snow lies on the ground, the roofs and the trees",
+  "art": {
+   "bare": [
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Light_A10_8x9.webp",
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Light_A6_8x8.webp",
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Light_B3_9x9.webp",
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_A10_8x9.webp",
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_A6_8x8.webp",
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_B3_9x8.webp"
+   ]
+  },
+  "squareFloor": [
+   "code:snow-dirty"
+  ]
+ },
+ "outdoorMakers": {
+  "human": {},
+  "dwarf": {
+   "roofs": [
+    {
+     "texture": [
+      "code:slate"
+     ],
+     "color": "#4e5258",
+     "hip": true
+    }
+   ],
+   "makerLooks": "dwarf-built: squat stone houses with deep-set doors",
+   "chimney": "#5a5650",
+   "art": {
+    "statue": [
+     "fa:assets/fa-free/Mountain/Mountain_Dwarf_Settlement/Structures/Statues/Statue_Stone_Earthy_Dwarf_Hammer_A_2x2.webp"
+    ]
+   }
+  },
+  "orc": {
+   "huts": true,
+   "scatter": true,
+   "crossroad": false,
+   "fields": null,
+   "yardFence": false,
+   "footpaths": true,
+   "roadWord": "a trampled track",
+   "wayWord": "the trampled track",
+   "squareFloor": [
+    "fa:assets/fa-free/Swamp/!Wilderness/Textures/Mud/Wet_Mud_A_01.jpg",
+    "code:mud"
+   ],
+   "tilt": 1.5,
+   "purposes": {
+    "village": "warband",
+    "farm": "warband",
+    "camp": "warband",
+    "riverbank": "warband"
+   },
+   "hutWord": "hut",
+   "hideColours": [
+    "#6a5238",
+    "#5a4630",
+    "#7a6044",
+    "#4e3c28",
+    "#5e4a3a"
+   ],
+   "hutTrophy": 0.5,
+   "hutTrophyKind": "skull",
+   "palisade": true,
+   "stakeSkulls": 0.18,
+   "tentColours": [
+    "#6a5a40",
+    "#5a4a32",
+    "#4e4030"
+   ],
+   "square": {
+    "name": "the fighting pit",
+    "use": "the fighting pit, trampled mud ringed with bones",
+    "r": 4,
+    "things": [
+     {
+      "t": "firepit",
+      "n": 1
+     },
+     {
+      "t": "totem",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "n": [
+       1,
+       2
+      ]
+     },
+     {
+      "t": "banner",
+      "chance": 0.6
+     }
+    ]
+   },
+   "yard": {
+    "boss": [
+     {
+      "t": "banner",
+      "n": 1
+     },
+     {
+      "t": "loot",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "chance": 0.6
+     }
+    ],
+    "hut": [
+     {
+      "t": "bones",
+      "chance": 0.4
+     },
+     {
+      "t": "woodpile",
+      "chance": 0.3
+     }
+    ],
+    "hovel": [
+     {
+      "t": "straw",
+      "chance": 0.4
+     },
+     {
+      "t": "bones",
+      "chance": 0.3
+     }
+    ],
+    "shaman": [
+     {
+      "t": "cauldron",
+      "n": 1
+     },
+     {
+      "t": "totem",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "chance": 0.5
+     }
+    ]
+   },
+   "scatterThings": [
+    {
+     "t": "latrine",
+     "n": 1
+    },
+    {
+     "t": "bones",
+     "n": 2
+    }
+   ],
+   "makerLooks": "an orc settlement: domed huts of hides on poles, skulls on the stakes, a fighting pit in the middle",
+   "gapBetween": 0.9,
+   "sizes": {
+    "camp": {
+     "small": [
+      34,
+      28
+     ],
+     "medium": [
+      42,
+      34
+     ],
+     "large": [
+      50,
+      40
+     ]
+    },
+    "riverbank": {
+     "small": [
+      40,
+      34
+     ],
+     "medium": [
+      50,
+      42
+     ],
+     "large": [
+      60,
+      50
+     ]
+    },
+    "farm": {
+     "small": [
+      38,
+      30
+     ],
+     "medium": [
+      46,
+      36
+     ],
+     "large": [
+      56,
+      44
+     ]
+    }
+   },
+   "art": {
+    "hut": [
+     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Brown_D2_4x4.webp",
+     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Brown_Dark_E2_4x4.webp",
+     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Tan_F2_4x4.webp"
+    ]
+   }
+  },
+  "goblin": {
+   "huts": true,
+   "scatter": true,
+   "crossroad": false,
+   "fields": null,
+   "yardFence": false,
+   "footpaths": true,
+   "roadWord": "a trampled track",
+   "wayWord": "the trampled track",
+   "squareFloor": [
+    "fa:assets/fa-free/Swamp/!Wilderness/Textures/Mud/Wet_Mud_A_01.jpg",
+    "code:mud"
+   ],
+   "tilt": 1.5,
+   "purposes": {
+    "village": "goblin tribe",
+    "farm": "goblin tribe",
+    "camp": "goblin tribe",
+    "riverbank": "goblin tribe"
+   },
+   "hutWord": "hovel",
+   "hideColours": [
+    "#5a5040",
+    "#4a4232",
+    "#6a5a3a",
+    "#4e4a3a",
+    "#3e3a2c"
+   ],
+   "hidePatches": 11,
+   "hutTrophy": 0.3,
+   "hutTrophyKind": "skull",
+   "palisade": true,
+   "stakeSkulls": 0.1,
+   "tentColours": [
+    "#5a5040",
+    "#4a4232",
+    "#6a5a3a"
+   ],
+   "square": {
+    "name": "the fire pit",
+    "use": "the fire pit, ringed with filth and gnawed bones",
+    "r": 3.5,
+    "things": [
+     {
+      "t": "firepit",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "n": [
+       2,
+       3
+      ]
+     },
+     {
+      "t": "totem",
+      "chance": 0.5
+     }
+    ]
+   },
+   "yard": {
+    "chieftain": [
+     {
+      "t": "loot",
+      "n": 1
+     },
+     {
+      "t": "banner",
+      "chance": 0.6
+     }
+    ],
+    "hovel": [
+     {
+      "t": "straw",
+      "chance": 0.4
+     },
+     {
+      "t": "bones",
+      "chance": 0.4
+     }
+    ],
+    "shaman": [
+     {
+      "t": "cauldron",
+      "n": 1
+     },
+     {
+      "t": "totem",
+      "chance": 0.6
+     }
+    ]
+   },
+   "scatterThings": [
+    {
+     "t": "latrine",
+     "n": 1
+    },
+    {
+     "t": "bones",
+     "n": 3
+    }
+   ],
+   "makerLooks": "goblin hovels of patched hides crowded together, filth and gnawed bones",
+   "gapBetween": 0.9,
+   "sizes": {
+    "camp": {
+     "small": [
+      34,
+      28
+     ],
+     "medium": [
+      42,
+      34
+     ],
+     "large": [
+      50,
+      40
+     ]
+    },
+    "riverbank": {
+     "small": [
+      40,
+      34
+     ],
+     "medium": [
+      50,
+      42
+     ],
+     "large": [
+      60,
+      50
+     ]
+    },
+    "farm": {
+     "small": [
+      38,
+      30
+     ],
+     "medium": [
+      46,
+      36
+     ],
+     "large": [
+      56,
+      44
+     ]
+    }
+   },
+   "art": {
+    "hut": [
+     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Brown_D2_4x4.webp",
+     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Brown_Dark_E2_4x4.webp",
+     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Tan_F2_4x4.webp"
+    ]
+   }
+  },
+  "beastmen": {
+   "huts": true,
+   "scatter": true,
+   "crossroad": false,
+   "fields": null,
+   "yardFence": false,
+   "footpaths": true,
+   "roadWord": "a game trail",
+   "wayWord": "the game trail",
+   "squareFloor": [
+    "fa:assets/fa-free/Swamp/!Wilderness/Textures/Mud/Wet_Mud_A_01.jpg",
+    "code:mud"
+   ],
+   "tilt": 1.5,
+   "purposes": {
+    "village": "herd",
+    "farm": "herd",
+    "camp": "herd",
+    "riverbank": "herd"
+   },
+   "hutWord": "shelter",
+   "hideColours": [
+    "#5a4a34",
+    "#4a3a28",
+    "#6a5640",
+    "#3e3022"
+   ],
+   "hutTrophy": 0.6,
+   "hutTrophyKind": "horns",
+   "palisade": false,
+   "tentColours": [
+    "#5a4a34",
+    "#4a3a28"
+   ],
+   "square": {
+    "name": "the totem ring",
+    "use": "a ring of trampled earth round a totem of horns and skulls",
+    "r": 4,
+    "things": [
+     {
+      "t": "totem",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "n": [
+       2,
+       3
+      ]
+     },
+     {
+      "t": "firepit",
+      "chance": 0.6
+     }
+    ]
+   },
+   "yard": {
+    "chieftain": [
+     {
+      "t": "bones",
+      "n": 1
+     },
+     {
+      "t": "loot",
+      "chance": 0.5
+     }
+    ],
+    "shelter": [
+     {
+      "t": "bones",
+      "chance": 0.5
+     },
+     {
+      "t": "straw",
+      "chance": 0.3
+     }
+    ],
+    "shaman": [
+     {
+      "t": "totem",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "n": 1
+     }
+    ]
+   },
+   "scatterThings": [
+    {
+     "t": "bones",
+     "n": 3
+    }
+   ],
+   "makerLooks": "hide shelters round a totem of horns and skulls, bones scattered about",
+   "gapBetween": 0.9,
+   "sizes": {
+    "camp": {
+     "small": [
+      34,
+      28
+     ],
+     "medium": [
+      42,
+      34
+     ],
+     "large": [
+      50,
+      40
+     ]
+    },
+    "riverbank": {
+     "small": [
+      40,
+      34
+     ],
+     "medium": [
+      50,
+      42
+     ],
+     "large": [
+      60,
+      50
+     ]
+    },
+    "farm": {
+     "small": [
+      38,
+      30
+     ],
+     "medium": [
+      46,
+      36
+     ],
+     "large": [
+      56,
+      44
+     ]
+    }
+   },
+   "art": {
+    "hut": [
+     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Brown_D2_4x4.webp",
+     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Brown_Dark_E2_4x4.webp",
+     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Tan_F2_4x4.webp"
+    ]
+   }
+  }
+ },
+ "_artNote": "Pre-made art first (Dustin 2026-11-18: dont draw for maps if theres a better pre-made option). art: key -> Forgotten Adventures files under Data (footprint in the name, 200 px a square); artFit: how a piece takes it. The painter draws by code only where no file fits or none loaded.",
+ "art": {
+  "barrel": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Barrels/Barrel_Large_Wood_Light_A_Top_3x3.webp"
+  ],
+  "barrels": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Barrels/Barrel_Large_Wood_Light_A_Top_3x3.webp"
+  ],
+  "crates": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Boxes_and_Crates/Crates/Crate_Wood_Ashen_A_1x1.webp"
+  ],
+  "sacks": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Sacks/Sack_Black_A1_1x1.webp"
+  ],
+  "coffin": [
+   "fa:assets/fa-free/!Core_Settlements/Burial_and_Graves/Coffins/Coffin_Wood_Ashen_A_1x2.webp"
+  ],
+  "rack": [
+   "fa:assets/fa-free/!Core_Settlements/Combat/Weapons/Weapon_Racks/Weapon_Rack_Wood_Dark_C1_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Combat/Weapons/Weapon_Racks/Weapon_Rack_Wood_Ashen_F1_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Combat/Weapons/Weapon_Racks/Weapon_Rack_Wood_Dark_A1_1x2.webp"
+  ],
+  "bedroll": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Bedrolls_and_Sleeping_Bags/Bedrolls/Bedroll_Brown_A_1x2.webp"
+  ],
+  "table": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Misc_Tables/Table_Misc_Wood_Ashen_A1_1x1.webp"
+  ],
+  "candles": [
+   "fa:assets/fa-free/!Core_Settlements/Lightsources/Candles/Arranged_Candles/Candles_Yellow_Arranged_A1_1x1.webp"
+  ],
+  "hay": [
+   "fa:assets/fa-free/!Core_Settlements/Natural_Decor/Hay/Hay_Pile_01_D1_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Natural_Decor/Hay/Hay_Bale_01_A1_2x1.webp"
+  ],
+  "wagon": [
+   "fa:assets/fa-free/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Ashen_Filled_A1_2x3.webp"
+  ],
+  "trough": [
+   "fa:assets/fa-free/!Core_Settlements/Workplace_Equipment/Farming/Husbandry/Troughs/Trough_Wood_Ashen_Water_A_2x1.webp"
+  ],
+  "well": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Water_Structures/Wells/Well_Stone_Earthy_A_2x2.webp"
+  ],
+  "statue": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Statues/Statue_Stone_Earthy_Standing_Man_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Statues/Statue_Stone_Earthy_Hooded_Figure_Hands_Out_2x2.webp"
+  ],
+  "bones": [
+   "fa:assets/fa-free/Horror/!Wilderness/Decor/Bones/Beast_Bones/Bone_Piles/Beast_Bone_Yellowed_Pile_A20_2x2.webp",
+   "fa:assets/fa-free/Horror/!Wilderness/Decor/Bones/Beast_Bones/Bone_Piles/Beast_Bone_White_Pile_A31_2x1.webp"
+  ],
+  "stone": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Slate_C15_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_C3_2x2.webp"
+  ],
+  "bit:rubble": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stones/Stone_Earthy_A2_1x1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stones/Stone_Earthy_A6_1x1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stones/Stone_Earthy_B10_1x1.webp"
+  ],
+  "bit:bones": [
+   "fa:assets/fa-free/Horror/!Wilderness/Decor/Bones/Beast_Bones/Bone_Piles/Beast_Bone_White_Pile_A31_2x1.webp",
+   "fa:assets/fa-free/Horror/!Wilderness/Decor/Bones/Beast_Skeletons/Misc_Skulls/Skeleton_Yellowed_Dog_Skull_A1_1x1.webp"
+  ],
+  "pine": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Small_A1_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Small_A2_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Small_A3_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Small_A4_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Medium_A1_3x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Medium_A2_3x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Medium_A3_3x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Medium_A4_3x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Large_A1_4x4.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Large_A2_4x4.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Large_A3_4x4.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Large_A4_4x4.webp"
+  ],
+  "leafy": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_A1_6x6.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_A2_8x7.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_A3_6x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_B1_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_B3_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C2_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C4_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D1_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D3_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C6_3x3.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D7_3x3.webp"
+  ],
+  "bare": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Dark_A10_8x9.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Dark_A6_8x8.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Dark_B3_9x8.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_A10_8x9.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_A6_8x8.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_B3_9x8.webp"
+  ],
+  "palisade": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Palisades/Wall_Palisade_Spikes_Ashen_Straight_A2_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Palisades/Wall_Palisade_Spikes_Dark_Straight_A0_2x1.webp"
+  ],
+  "palisadePost": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Palisades/Palisade_Pillar_Spike_Wood_Ashen_A1_1x1.webp"
+  ],
+  "fence": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Railings_and_Fences/Fence_Wood_A/Fence_Wood_Ashen_A_Straight_A_1x3.webp"
+  ],
+  "bridge": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Bridges/Log_Bridges/Log_Bridge_Wood_Ashen_A1_11x4.webp"
+  ],
+  "ruinWall": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Walls_and_Curbs/Wall_Stone_B/Wall_Stone_Earthy_B2_Straight_A_3x1.webp"
+  ],
+  "ruinEnd": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Walls_and_Curbs/Broken_Wall_Endings/Wall_Stone_Earthy_Broken_Ending_A1_1x1.webp"
+  ],
+  "rubble": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Stone/Rubble_Pile_Stone_Earthy_A10_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Stone/Rubble_Pile_Stone_Earthy_B24_3x2.webp"
+  ],
+  "leafyAutumn": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Red_A1_6x6.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Red_C6_3x3.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Yellow_B1_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Yellow_D6_3x3.webp"
+  ],
+  "altar": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Altars/Altar_Stone_Earthy_A_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Altars/Altar_Stone_Earthy_C_2x1.webp"
+  ],
+  "sarcophagus": [
+   "fa:assets/fa-free/!Core_Settlements/Burial_and_Graves/Sarcophagi/Sarcophagus_Stone_Earthy_A1_2x3.webp"
+  ],
+  "shelf": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Shelves/Filled/Shelf_Wood_Ashen_Filled_A1_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Shelves/Filled/Shelf_Wood_Dark_Filled_A2_2x1.webp"
+  ],
+  "cage": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Restraints_and_Torture/Cages/Cage_Metal_Gray_A1_2x2.webp"
+  ],
+  "bit:stalagmite": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stalagmites/Stalagmite_Rock_Earthy_A10_1x1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stalagmites/Stalagmite_Rock_Earthy_A3_1x1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stalagmites/Stalagmite_Rock_Earthy_A1_1x1.webp"
+  ],
+  "ore": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Ore/Ore_Black_A10_1x1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Ore/Ore_Black_A4_1x1.webp"
+  ],
+  "woodpile": [
+   "fa:assets/fa-free/!Core_Settlements/Lightsources/Coals_and_Firewood/Firewood/Firewood_Log_Pile_Wood_A5_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Lightsources/Coals_and_Firewood/Firewood/Firewood_Log_Pile_Wood_A6_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Lightsources/Coals_and_Firewood/Firewood/Firewood_Log_Pile_Wood_A1_3x1.webp"
+  ],
+  "bed": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Dark_A_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Ashen_A_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Dark_D_1x2.webp"
+  ],
+  "chest": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Chests/Chest_Wood_Dark_A_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Chests/Chest_Wood_Ashen_D_Rusty_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Chests/Chest_Wood_Dark_F_1x1.webp"
+  ],
+  "anvil": [
+   "fa:assets/fa-free/!Core_Settlements/Workplace_Equipment/Smithing/Smithing_Tools/Benchtop_Tools/Anvil_Metal_Gray_A2_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Workplace_Equipment/Smithing/Smithing_Tools/Benchtop_Tools/Anvil_Metal_Rusty_A1_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Workplace_Equipment/Smithing/Smithing_Tools/Benchtop_Tools/Anvil_Metal_Gray_A1_1x1.webp"
+  ],
+  "workbench": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Dark_J_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Ashen_J_2x1.webp"
+  ],
+  "cauldron": [
+   "fa:assets/fa-free/!Core_Settlements/Clutter/Kitchenware/Cauldrons/Cauldron_Metal_Gray_B1_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Clutter/Kitchenware/Cauldrons/Cauldron_Metal_Rusty_A_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Clutter/Food/Prepared_Meals/Cauldrons/Cauldron_Metal_Gray_Filled_A1_1x1.webp"
+  ],
+  "longtable": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Dark_A_4x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Ashen_A_4x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Filled/Arranged_Tables_with_Chairs/Table_Rectangle_Arrangement_Wood_Dark_Filled_I1_4x2.webp"
+  ],
+  "rug": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Rugs_and_Carpets/Rugs/Rectangle/Rectangle_Large/Rug_Rectangle_Large_DesignE_Brown_A1_4x3.webp",
+   "fa:assets/fa-free/Woodlands/Base_Woodlands_Settlement/Workplace_Equipment/Leatherworking/Furs/Fur_Pelt_Bear_Brown_B1_4x3.webp",
+   "fa:assets/fa-free/Woodlands/Base_Woodlands_Settlement/Workplace_Equipment/Leatherworking/Furs/Fur_Pelt_Long_Brown_G1_3x2.webp"
+  ],
+  "throne": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Seating/Thrones/Throne_Stone_Earthy_A_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Seating/Thrones/Throne_Leather_Brown_Wood_Dark_A1_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Seating/Thrones/Throne_Leather_Black_Metal_Black_A1_1x2.webp"
+  ],
+  "desk": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Desks/Desk_Rectangle_Wood_Dark_A1_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Desks/Desk_Rectangle_Wood_Ashen_C1_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Desks/Desk_Rectangle_Wood_Dark_D2_2x1.webp"
+  ],
+  "barricade": [
+   "fa:assets/fa-free/!Core_Settlements/Combat/Barricades/Barricade_Spike_Dark_A1_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Combat/Barricades/Barricade_Spike_Ashen_B1_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Combat/Barricades/Barricade_Spike_Bilateral_Dark_A1_2x2.webp"
+  ],
+  "banner": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Wall_Hangings/Flags_and_Banners/Flag_A_Black_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Wall_Hangings/Flags_and_Banners/Flag_B_Red_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Wall_Hangings/Flags_and_Banners/Flag_A_White_2x1.webp"
+  ],
+  "urns": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Pottery/Urns/Urn_Clay_Brown_Closed_A1_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Pottery/Urns/Urn_Stone_Earthy_Closed_A2_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Pottery/Vases/Vase_Clay_Brown_C1_1x1.webp"
+  ],
+  "stall": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Stripped_Red_Tan_M1_3x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Olive_M1_3x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Tan_O1_3x2.webp"
+  ],
+  "latrine": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bathroom/Toilets/Stone/Privy_Stone_Earthy_A1_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bathroom/Toilets/Stone/Privy_Stone_Slate_B1_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bathroom/Toilets/Toilet_Portable_Wood_Dark_A1_1x1.webp"
+  ],
+  "straw": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_A_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_B_2x3.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_C1_Brown_2x3.webp"
+  ],
+  "pallet": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_A_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_B_2x3.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_C1_Brown_2x3.webp"
+  ],
+  "heap": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_A_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_B_2x3.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_C1_Brown_2x3.webp"
+  ],
+  "bit:web": [
+   "fa:assets/fa-free/!Effects/Webs/Cobwebs/Cobweb_White_A1_1x1.webp",
+   "fa:assets/fa-free/!Effects/Webs/Cobwebs/Cobweb_White_A9_2x2.webp",
+   "fa:assets/fa-free/!Effects/Webs/Cobwebs/Cobweb_Black_A10_2x2.webp"
+  ],
+  "bit:puddle": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Puddles/Puddle_Water_Muddy_A1_2x2.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Puddles/Puddle_Water_Clear_B1_1x1.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Puddles/Puddle_Water_Muddy_B1_1x1.webp"
+  ],
+  "bit:filth": [
+   "fa:assets/fa-free/Horror/!Wilderness/Gore/Feces/Refuse/Refuse_Pile_01_A20_2x2.webp",
+   "fa:assets/fa-free/Horror/!Wilderness/Gore/Feces/Refuse/Refuse_Pile_02_A10_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Burial_and_Graves/Graves/Dirt_Piles/Pile_Dirt_01_D1_2x2.webp"
+  ],
+  "bit:scrap": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Wood/Debris_Pile_Wood_Dark_A11_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Wood/Debris_Pile_Wood_Ashen_A15_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Lightsources/Wood_Debris_Burnt/Debris_Wood_Burnt_A4_2x2.webp"
+  ],
+  "tent": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Tan_D2_4x4.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Olive_E2_4x4.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Tan_F2_4x4.webp"
+  ]
+ },
+ "artFit": {
+  "barrels": {
+   "n": [
+    2,
+    3
+   ],
+   "each": 0.85
+  },
+  "crates": {
+   "n": [
+    2,
+    3
+   ],
+   "each": 0.8
+  },
+  "sacks": {
+   "n": [
+    2,
+    3
+   ],
+   "each": 0.65
+  },
+  "table": {
+   "over": true,
+   "fit": 0.55
+  },
+  "bit:rubble": {
+   "each": 0.6
+  },
+  "bit:bones": {
+   "each": 0.8
+  },
+  "barrel": {
+   "fit": 1
+  },
+  "well": {
+   "fit": 1.35
+  },
+  "bones": {
+   "fit": 1.5
+  },
+  "statue": {
+   "fit": 1.3
+  },
+  "ore": {
+   "n": [
+    2,
+    3
+   ],
+   "each": 0.9
+  },
+  "bit:stalagmite": {
+   "each": 0.7
+  },
+  "urns": {
+   "n": [
+    2,
+    3
+   ],
+   "each": 0.6
+  },
+  "bit:web": {
+   "each": 1.0
+  },
+  "bit:puddle": {
+   "each": 1.0
+  },
+  "bit:filth": {
+   "each": 0.9
+  },
+  "bit:scrap": {
+   "each": 0.9
+  },
+  "throne": {
+   "fit": 1.0
+  },
+  "longtable": {
+   "fit": 1.0
+  },
+  "stall": {
+   "fit": 1.05
+  },
+  "tent": {
+   "fit": 1.1
+  },
+  "hut": {
+   "fit": 1.15
+  }
  }
 }

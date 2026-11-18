@@ -82,22 +82,37 @@ function themeOf(themes, req) {
   if (!makers[by]) { notes.push(`no look for "${req.by}", used ${K.by || "natural"}`); by = K.by || "natural"; }
   let land = lc(req.land) || lc(themes.defaultLand) || "reikland";
   if (!lands[land]) { notes.push(`no land "${req.land}", used ${themes.defaultLand || "reikland"}`); land = lc(themes.defaultLand) || "reikland"; }
-  const state = lc(req.state) || (by === "natural" ? "abandoned" : "in use");
+  // squatters: someone else lives here now. Only their traces are drawn (bedding, fires, loot,
+  // barricades), never tokens: who is here is the DM's to establish and cast.
+  let now = lc(req.now) || null;
+  if (now && !makers[now]) { notes.push(`no look for "${req.now}" (now), makers: ${Object.keys(makers).join(", ")}`); now = null; }
+  if (now === by) now = null;
+  const state = now ? "abandoned" : (lc(req.state) || K.state || (by === "natural" ? "abandoned" : "in use"));
   let t = mergeDeep(themes.base ?? {}, K);
   if (makers[by].like && makers[makers[by].like]) t = mergeDeep(t, makers[makers[by].like]);   // a maker can start from another
   t = mergeDeep(t, makers[by]);
-  if (K.byMaker?.[by]) t = mergeDeep(t, K.byMaker[by]);
+  const KB = K.byMaker?.[by];
+  if (KB?.like && makers[KB.like]) { const M = makers[KB.like]; t = mergeDeep(t, M.like && makers[M.like] ? mergeDeep(makers[M.like], M) : M); }   // a kind's own look for this maker
+  if (KB) t = mergeDeep(t, KB);
   t = mergeDeep(t, { land: lands[land] });
   if (t.states?.[state]) t = mergeDeep(t, t.states[state]);
+  if (K.force) t = mergeDeep(t, K.force);                 // what every place of this kind keeps (a sewer is unlit)
   // what the place is for: the DM's purpose, else the kind's or the maker's default
   const P = themes.purposes ?? {};
-  let purposeName = lc(req.purpose) || lc(K.byMaker?.[by]?.purpose) || lc(t.purpose) || null;
+  let purposeName = lc(req.purpose) || lc(KB?.purpose) || lc(K.purpose) || lc(t.purpose) || null;
   if (purposeName === "none") purposeName = null;
   else if (purposeName && !P[purposeName]) { notes.push(`no purpose "${req.purpose}", purposes: ${Object.keys(P).join(", ")}`); purposeName = lc(t.purpose) && P[lc(t.purpose)] ? lc(t.purpose) : null; }
   let programme = purposeName ? P[purposeName] : null;
   if (programme && t.purposeByMaker?.[purposeName]) programme = mergeDeep(programme, t.purposeByMaker[purposeName]);
   const allRoles = Object.values(P).filter(p => p && p.roles).flatMap(p => p.roles).filter(R => !R.entry);
-  return { ...t, kind, by, landName: land, state, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {} };
+  let squat = null;
+  if (now) {
+    const M = makers[now], S = mergeDeep(M.like && makers[M.like] ? makers[M.like] : {}, M);
+    const SQ = themes.squat ?? {};
+    squat = { by: now, light: S.light ?? null, dressing: S.dressing ?? {}, bits: S.bits, looks: S.squatLooks ?? SQ.looks?.[now] ?? `signs that ${now} live here now`,
+      recipes: mergeDeep(SQ.default ?? {}, SQ.byMaker?.[now] ?? {}) };
+  }
+  return { ...t, kind, by, landName: land, state, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {}, squat, art: mergeDeep(themes.art ?? {}, t.art ?? {}), artFit: mergeDeep(themes.artFit ?? {}, t.artFit ?? {}) };
 }
 
 // ---------- the programme: what the place is for, which rooms it needs ----------
@@ -150,21 +165,21 @@ function programmeOf(req, theme) {
   const named = new Set();
   const uniq = base => { let n = base, k = 2; while (named.has(lc(n))) n = `${base} ${k++}`; named.add(lc(n)); return n; };
   given.forEach((g, i) => {
-    const R = i === 0 ? entry : ((g.role && byRole[lc(g.role)]) || roleFor(g.name, roles.filter(R => !R.entry)));
+    const R = i === 0 && !theme.outdoor ? entry : ((g.role && byRole[lc(g.role)]) || roleFor(g.name, roles.filter(R => !R.entry)));
     list.push({ name: uniq(String(g.name ?? `${theme.roomWord ?? "room"} ${i + 1}`).trim()), R, g, added: false });
   });
-  if (!list.length) list.push({ name: uniq(entry.name ?? theme.wayWord ?? "way in"), R: entry, g: {}, added: true });
+  if (!list.length && !theme.outdoor) list.push({ name: uniq(entry.name ?? theme.wayWord ?? "way in"), R: entry, g: {}, added: true });
   if (!req.only && roles.length) {
     for (const R of roles) {
       const need = theme.needs?.[R.role] ?? R.need;
-      if (R.entry || !need || need > level) continue;
+      if (R.entry || R.square || !need || need > level) continue;
       const want = typeof R.count === "object" ? (R.count[folk] ?? 1) : (R.count ?? 1);
       let have = list.filter(x => x.R === R).length;
       for (; have < want && list.length < MAX_ROOMS; have++) list.push({ name: uniq(want > 1 ? `${R.name ?? R.role} ${have + 1}` : (R.name ?? R.role)), R, g: {}, added: true });
     }
   }
   // no purpose and no rooms: plain numbered rooms, as before
-  if (!roles.length && list.length === 1 && !given.length) {
+  if (!roles.length && list.length === 1 && !given.length && !theme.outdoor) {
     const n = { small: 3, medium: 5, large: 8 }[lc(req.size) || "medium"] ?? 5;
     for (let k = 1; k < n; k++) list.push({ name: uniq(`${theme.roomWord ?? "room"} ${k}`), R: null, g: {}, added: false });
   }
@@ -179,8 +194,9 @@ function roomsOf(pg, theme, r) {
       annexRole: R.annex ?? null, ofRole: R.of ?? null, hub: !!R.hub, far: R.far ?? [], dir: R.dir ?? null,
       offName: g.off ?? null, sideRoom: g.side === true || g.annex === true,
       locked: g.locked ?? R.locked ?? /\blocked\b/.test(lc(x.name)), secret: g.secret ?? R.secret ?? /\b(secret|hidden)\b/.test(lc(x.name)), furnish: R.furnish ?? R.role ?? null };
-    if (!x.R && (g.use || x.name) && theme.allRoles) { const m = roleFor(`${g.use ?? ""} ${x.name}`, theme.allRoles.filter(R => (theme.furnishByMaker ?? {})[R.furnish ?? R.role] || (theme.furnish ?? {})[R.furnish ?? R.role])); if (m) { o.furnish = m.furnish ?? m.role; o.use = o.use ?? null; } }
-    o.type = lc(g.type) || R.type || (x.R ? typeOf(R.role) : typeOf(`${g.use ?? ""} ${x.name}`));
+    const entryUse = !!(x.R?.entry && g.use);     // the first room is always the way in, but a use the DM gave still furnishes it
+    if ((!x.R || entryUse) && (g.use || x.name) && theme.allRoles) { const m = roleFor(`${g.use ?? ""} ${x.name}`, theme.allRoles.filter(R => (theme.furnishByMaker ?? {})[R.furnish ?? R.role] || (theme.furnish ?? {})[R.furnish ?? R.role])); if (m) { o.furnish = m.furnish ?? m.role; o.use = o.use ?? null; } }
+    o.type = lc(g.type) || (entryUse && typeOf(`${g.use} ${x.name}`) !== "room" ? typeOf(`${g.use} ${x.name}`) : null) || R.type || (x.R ? typeOf(R.role) : typeOf(`${g.use ?? ""} ${x.name}`));
     if (o.type === "room" && x.R) o.type = typeOf(x.name);
     const sz = theme.roleSizes?.[o.role] ?? R.size ?? theme.roomSizes?.[o.type] ?? theme.roomSizes?.room ?? "medium";
     let [w, h] = Array.isArray(g.size) ? g.size : (SIZE[lc(g.size)] ?? (Array.isArray(sz) ? sz : SIZE[sz]) ?? SIZE.medium);
@@ -427,11 +443,12 @@ function tryPlan(rooms, theme, r, pg) {
 
 // ---------- passages ----------
 function passages(plan, theme, r, nz) {
-  const segs = [];   // {x1,y1,x2,y2,w}
+  const segs = [];   // {x1,y1,x2,y2,w,tag,li}: tag says what the run is (link, annex, exit, dead, way)
+  let tag = "link", li = -1;
   const [wmin, wmax] = theme.corridor ?? [2, 2];
   const width = t => lerp(wmin, wmax, t);
   const straight = (theme.straightness ?? 0) >= 0.8;
-  const addPath = (pts, wfun) => { for (let i = 1; i < pts.length; i++) segs.push({ x1: pts[i - 1][0], y1: pts[i - 1][1], x2: pts[i][0], y2: pts[i][1], w: wfun(i / pts.length) }); };
+  const addPath = (pts, wfun) => { for (let i = 1; i < pts.length; i++) segs.push({ x1: pts[i - 1][0], y1: pts[i - 1][1], x2: pts[i][0], y2: pts[i][1], w: wfun(i / pts.length), tag, li }); };
   const organic = (A, B, w0, bendK = 1) => {
     const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
     const bend = r.range(-1, 1) * Math.min(plan.S, L) * (theme.bend ?? 0.2) * bendK;
@@ -445,7 +462,7 @@ function passages(plan, theme, r, nz) {
     const wo = r() * 50;
     addPath(pts, t => (w0 != null ? w0 * (1 + (nz(wo + t * 3, wo) - 0.5) * 0.35) : width(nz(wo + t * 3, wo))));
   };
-  const box = (x1, y1, x2, y2, w) => segs.push({ x1, y1, x2, y2, w, box: true });
+  const box = (x1, y1, x2, y2, w) => segs.push({ x1, y1, x2, y2, w, box: true, tag, li });
   // axis-aligned: one straight run at a height (or x) both rooms share, else one jog in the gap
   const built = (Ro, Bo, w, horiz) => {
     const ax = horiz ? "cy" : "cx", ext = horiz ? "h" : "w";
@@ -465,7 +482,8 @@ function passages(plan, theme, r, nz) {
     ? { room: R.i, axis: "v", x: R.cx + (s === "e" ? 1 : -1) * R.w / 2, y: at, w, ...extra }
     : { room: R.i, axis: "h", x: at, y: R.cy + (s === "s" ? 1 : -1) * R.h / 2, w, ...extra };
   const opp = { e: "w", w: "e", n: "s", s: "n" };
-  for (const l of plan.links) {
+  plan.links.forEach((l, i) => {
+    tag = "link"; li = i;
     const A = plan.rooms[l.a], B = plan.rooms[l.b];
     if (straight) {
       const w = l.w ?? Math.round(width(r()) * 2) / 2;
@@ -473,7 +491,8 @@ function passages(plan, theme, r, nz) {
       const c = built(A, B, w, horiz);
       mouths.push(edgeMouth(A, l.side, c.a, w, { kind: l.kind, near: true }), edgeMouth(B, opp[l.side], c.b, w, { kind: l.kind }));
     } else organic([A.cx, A.cy], [B.cx, B.cy], l.w && l.kind !== "side" ? l.w : null);
-  }
+  });
+  li = -1; tag = "annex";
   // annexes: built ones share a wall with their wing and open through it; dug ones sit on a short neck
   const neck = theme.neck ?? (straight ? 1.5 : Math.max(1.3, wmin));
   for (const a of plan.rooms.filter(a => a.annex)) {
@@ -488,7 +507,9 @@ function passages(plan, theme, r, nz) {
     } else organic([P.cx, P.cy], [a.cx, a.cy], neck, 0.4);
   }
   // other ways out run off the edge of the map
+  tag = "exit"; li = -1;
   for (const x of plan.exits.filter(x => x.from >= 0)) {
+    li++;
     const A = plan.rooms[x.from], [dx, dy] = x.d;
     const far = dx ? (dx > 0 ? plan.W - A.cx : A.cx) + MARGIN + 3 : A.cy + MARGIN + 3;
     const ex = A.cx + dx * far, ey = A.cy + dy * far;
@@ -497,6 +518,7 @@ function passages(plan, theme, r, nz) {
     x.at = [ex, ey];
   }
   const alcoves = [];
+  tag = "dead";
   for (const d of plan.dead) {
     const A = plan.rooms[d.from];
     if (straight) {
@@ -511,6 +533,7 @@ function passages(plan, theme, r, nz) {
       if (d.nook) alcoves.push({ cx: d.x, cy: d.y, r: r.range(1.2, 1.8) });
     }
   }
+  tag = "way";
   const w0 = theme.wayWidth ?? (straight ? Math.max(2, wmin) : Math.max(1.5, (wmin + wmax) / 2));
   if (straight) box(plan.way.x, plan.way.y0, plan.way.x, plan.way.y1 + 2, w0);
   else {
@@ -810,6 +833,108 @@ function layoutWithRetry(req, theme, seed) {
   return { error: `could not lay it out (${last.error})` };
 }
 
+// ---------- the passages as runs: water channels (sewers), rails and timber sets (mines), a collapse ----------
+// A run is one passage from end to end (joined segments), in squares of the picture.
+function runsOf(L) {
+  const { ox, oy } = L.fd, runs = [];
+  let cur = null;
+  for (const sg of L.fd.segs) {
+    const a = [sg.x1 + ox, sg.y1 + oy], b = [sg.x2 + ox, sg.y2 + oy];
+    const last = cur?.pts[cur.pts.length - 1];
+    if (cur && cur.tag === sg.tag && cur.li === sg.li && Math.hypot(last[0] - a[0], last[1] - a[1]) < 0.05) { cur.pts.push(b); cur.ws.push(sg.w); }
+    else { cur = { tag: sg.tag, li: sg.li, box: !!sg.box, pts: [a, b], ws: [sg.w] }; runs.push(cur); }
+  }
+  for (const u of runs) { let t = 0; u.len = 0; for (let k = 1; k < u.pts.length; k++) u.len += Math.hypot(u.pts[k][0] - u.pts[k - 1][0], u.pts[k][1] - u.pts[k - 1][1]); void t; }
+  return runs;
+}
+// the point and direction a distance d along a run
+function along(u, d) {
+  let acc = 0;
+  for (let k = 1; k < u.pts.length; k++) {
+    const p = u.pts[k - 1], q = u.pts[k], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (acc + l >= d || k === u.pts.length - 1) { const t = l ? clamp((d - acc) / l, 0, 1) : 0; return { x: lerp(p[0], q[0], t), y: lerp(p[1], q[1], t), dx: l ? (q[0] - p[0]) / l : 1, dy: l ? (q[1] - p[1]) / l : 0, w: u.ws[k - 1] }; }
+    acc += l;
+  }
+  return null;
+}
+function inAnyRoom(L, x, y, pad = 0) {
+  const { ox, oy } = L.fd;
+  return L.plan.rooms.some(o => Math.abs(x - ox - o.cx) <= o.w / 2 + pad && Math.abs(y - oy - o.cy) <= o.h / 2 + pad);
+}
+function featuresOf(L, theme, req, r) {
+  const { nx, ny } = L.fd, runs = runsOf(L);
+  const out = { runs, wet: null, busy: null, channels: [], bridges: [], rails: [], props: [], collapse: null, walls: [] };
+  const band = (u, half, m) => {   // mark the cells within half a width of a run
+    for (let k = 1; k < u.pts.length; k++) {
+      const [x1, y1] = u.pts[k - 1], [x2, y2] = u.pts[k];
+      for (let j = C(Math.min(y1, y2) - half - 1); j <= C(Math.max(y1, y2) + half + 1); j++) for (let i = C(Math.min(x1, x2) - half - 1); i <= C(Math.max(x1, x2) + half + 1); i++) {
+        if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
+        const px = (i + 0.5) / CELL, py = (j + 0.5) / CELL, vx = x2 - x1, vy = y2 - y1, L2 = vx * vx + vy * vy || 1;
+        const t = clamp(((px - x1) * vx + (py - y1) * vy) / L2, 0, 1);
+        if (Math.hypot(px - x1 - t * vx, py - y1 - t * vy) <= half) m[j * nx + i] = 1;
+      }
+    }
+  };
+  // a drain runs between chambers, not into a store room
+  const dry = u => { if (u.tag !== "link") return false; const l = L.plan.links[u.li]; return [l.a, l.b].some(i => ["store"].includes(L.plan.rooms[i].type)); };
+  const C = v => Math.floor(v * CELL);
+  // a channel of water down the middle of the drains, with a walkway each side
+  const ch = theme.channel;
+  if (ch) {
+    const wet = new Uint8Array(nx * ny), half = (ch.w ?? 1.2) / 2;
+    for (const u of runs.filter(u => (u.tag === "link" || u.tag === "exit") && !dry(u))) {
+      out.channels.push(u);
+      band(u, half + 0.15, wet);
+      // a slab or plank bridge where a long drain runs between two rooms
+      if (u.len >= 7) for (let d = u.len / 2, n = Math.max(1, Math.floor(u.len / 14)), k = 0; k < n; k++) {
+        const a = along(u, n === 1 ? d : u.len * (k + 1) / (n + 1));
+        if (a && !inAnyRoom(L, a.x, a.y, 0.5)) out.bridges.push({ x: a.x, y: a.y, th: Math.atan2(a.dy, a.dx), len: ch.w + 0.9, w: 1.1 });
+      }
+    }
+    out.wet = wet;
+    // where a channel stops in a room it drops into a sump under a grate
+    const ends = [];
+    for (const u of out.channels) for (const p of [u.pts[0], u.pts[u.pts.length - 1]]) ends.push(p);
+    const inPool = p => L.plan.rooms.some(o => o.type === "pool" && Math.abs(p[0] - L.fd.ox - o.cx) <= o.w / 2 && Math.abs(p[1] - L.fd.oy - o.cy) <= o.h / 2);
+    out.sumps = ends.filter(p => ends.filter(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.6).length === 1 && p[0] > 1 && p[1] > 1 && p[0] < L.fd.Wsq - 1 && p[1] < L.fd.Hsq - 1 && !inPool(p));
+  }
+  out.busy = out.wet ? Uint8Array.from(out.wet) : null;
+  // rails along the galleries and out of the adit; nothing stands on them
+  if (theme.rails) {
+    out.busy ??= new Uint8Array(nx * ny);
+    for (const u of runs.filter(u => u.tag === "link" || u.tag === "way" || u.tag === "exit")) { out.rails.push(u); band(u, 0.6, out.busy); }
+  }
+  // timber sets: a beam across the passage every few squares, where it runs through rock
+  if (theme.props) {
+    const every = theme.props.every ?? 3;
+    for (const u of runs.filter(u => u.tag !== "annex")) for (let d = every / 2; d < u.len; d += every) {
+      const a = along(u, d); if (!a || inAnyRoom(L, a.x, a.y, 0.3)) continue;
+      out.props.push({ x: a.x, y: a.y, th: Math.atan2(a.dy, a.dx), len: a.w + 0.8 });
+    }
+  }
+  // an abandoned place may have a fallen roof across a passage that is not the only way through:
+  // a loop, else another way out, else a blind passage
+  const want = [].concat(req.features ?? []).map(lc);
+  if (!want.includes("no collapse") && (want.includes("collapse") || (theme.state === "abandoned" && r.chance(theme.collapseChance ?? 0.6)))) {
+    const loopIds = new Set(L.plan.links.map((l, i) => l.tree ? -1 : i).filter(i => i >= 0));
+    const pickFrom = [runs.filter(u => u.tag === "link" && loopIds.has(u.li)), runs.filter(u => u.tag === "exit"), runs.filter(u => u.tag === "dead")];
+    for (const list of pickFrom) {
+      const cands = [];
+      for (const u of list) { const ok = []; for (let d = 0.5; d < u.len; d += 0.5) { const a = along(u, d); if (a && !inAnyRoom(L, a.x, a.y, 1.2) && a.x > 2 && a.y > 2 && a.x < L.fd.Wsq - 2 && a.y < L.fd.Hsq - 2) ok.push(a); } if (ok.length >= 2) cands.push({ u, a: ok[Math.floor(ok.length / 2)] }); }
+      if (!cands.length) continue;
+      const { u, a } = r.pick(cands);
+      const nxv = -a.dy, nyv = a.dx, h = a.w / 2 + 1.2;
+      out.walls.push({ c: [a.x - nxv * h, a.y - nyv * h, a.x + nxv * h, a.y + nyv * h].map(v => Math.round(v * PX)), move: MOVE, sight: SENSE, light: SENSE, sound: SENSE });
+      const l = u.tag === "link" ? L.plan.links[u.li] : null;
+      const near = L.plan.rooms.slice().sort((p, q) => Math.hypot(p.cx + L.fd.ox - a.x, p.cy + L.fd.oy - a.y) - Math.hypot(q.cx + L.fd.ox - a.x, q.cy + L.fd.oy - a.y))[0];
+      const ex = u.tag === "exit" ? L.plan.exits.filter(x => x.from >= 0)[u.li] : null;
+      out.collapse = { x: a.x, y: a.y, w: a.w, th: Math.atan2(a.dy, a.dx), what: l ? `the passage between the ${L.plan.rooms[l.a].name} and the ${L.plan.rooms[l.b].name}` : ex ? `the ${ex.name} from the ${L.plan.rooms[ex.from].name}` : `the blind passage off the ${near.name}`, exit: !!ex };
+      break;
+    }
+  }
+  return out;
+}
+
 // ---------- walls, doors, spots and lights as Foundry data (pixels from the picture's top-left) ----------
 const SENSE = 20, MOVE = 20;
 function wallsOf(L, theme, r) {
@@ -838,7 +963,7 @@ function wallsOf(L, theme, r) {
   }
   return { walls, doors };
 }
-function spotsOf(L) {
+function spotsOf(L, wet) {
   const { ox, oy, nx, ny } = L.fd;
   const sp = L.plan.rooms.map(o => {
     // the floor cell nearest the room centre that is clear of walls
@@ -846,7 +971,7 @@ function spotsOf(L) {
     const R = Math.ceil(Math.max(o.w, o.h) / 2 * CELL);
     for (let j = Math.max(0, Math.floor(cj - R)); j <= Math.min(ny - 1, Math.ceil(cj + R)); j++)
       for (let i = Math.max(0, Math.floor(ci - R)); i <= Math.min(nx - 1, Math.ceil(ci + R)); i++) {
-        const k = j * nx + i; if (!L.seen[k] || L.D[k] < 3) continue;
+        const k = j * nx + i; if (!L.seen[k] || L.D[k] < 3 || wet?.[k]) continue;
         const d = Math.hypot(i - ci, j - cj); if (d < bd) { bd = d; best = k; }
       }
     const k = best >= 0 ? best : nearestFloor(L.floor, nx, ny, [Math.floor(ci), Math.floor(cj)]);
@@ -917,19 +1042,23 @@ const PIECES = {
   vat: { w: 1.8, h: 1.8, label: "vats", round: true }, well: { w: 1.6, h: 1.6, label: "well", round: true }, rug: { w: 2.6, h: 3.6, label: "rug", flat: true },
   circle: { w: 3.4, h: 3.4, label: "painted circle", round: true, flat: true }, totem: { w: 0.9, h: 0.9, label: "crude totems", round: true },
   throne: { w: 3, h: 2.2, label: "high seat on a dais" }, latrine: { w: 2.2, h: 0.9, label: "latrine bench" }, chains: { w: 1.4, h: 0.4, label: "chains on the wall" },
-  straw: { w: 1.6, h: 1.4, label: "straw", flat: true }, bones: { w: 1.6, h: 1.4, label: "bone pile", round: true }, candles: { w: 0.6, h: 0.6, label: "candle stands", round: true },
+  straw: { w: 1.6, h: 1.4, label: "straw", flat: true }, bones: { w: 1.6, h: 1.4, label: "bone pile", round: true }, candles: { w: 0.6, h: 0.6, label: "candle stands", round: true, fire: true },
   loot: { w: 2, h: 1.8, label: "loot pile", round: true }, tools: { w: 2, h: 0.5, label: "tools on the wall" }, banner: { w: 1.8, h: 0.3, label: "banners" },
-  barricade: { w: 2.6, h: 0.8, label: "barricade" }, desk: { w: 1.8, h: 1, label: "desk" }
+  barricade: { w: 2.6, h: 0.8, label: "barricade" }, desk: { w: 1.8, h: 1, label: "desk" },
+  ladder: { w: 0.8, h: 1.8, label: "ladder up to a grate", flat: true }, winch: { w: 1.8, h: 1.1, label: "winch" },
+  shaft: { w: 2.2, h: 2.2, label: "shaft with a ladder down", flat: true }, grate: { w: 1.2, h: 1.2, label: "iron grate in the floor", flat: true },
+  props: { w: 2.4, h: 0.6, label: "spare timbers" }, hay: { w: 1.9, h: 1.9, label: "haystacks", round: true },
+  stall: { w: 3, h: 2, label: "market stalls" }, wagon: { w: 1.7, h: 3, label: "a cart" }, trough: { w: 2.2, h: 0.8, label: "water trough" }, stone: { w: 1.2, h: 1.1, label: "standing stone", round: true }, lamp: { w: 0.5, h: 0.5, label: "lamp hooks", round: true }
 };
 function folkCount(spec, pg, nSame) {
   if (spec === "folk") return clamp(Math.round((pg?.folkN ?? 12) / Math.max(1, nSame)), 2, 14);
   if (Array.isArray(spec)) return spec;
   return spec ?? 1;
 }
-function furnishOf(L, theme, req, r, spots) {
+function furnishOf(L, theme, req, r, spots, F) {
   const { nx, ny, ox, oy } = L.fd, D = L.D, seen = L.seen, plan = L.plan;
   const recipes = theme.furnish ?? {}, byMaker = theme.furnishByMaker ?? {};
-  const occ = new Uint8Array(nx * ny);
+  const occ = F?.busy ? Uint8Array.from(F.busy) : new Uint8Array(nx * ny);
   const out = [];
   const abandoned = theme.state === "abandoned";
   const C = v => Math.round(v * CELL);
@@ -1006,6 +1135,45 @@ function furnishOf(L, theme, req, r, spots) {
     }
     return null;
   };
+  // an ore cart stands on the rails, along them
+  const onRail = (o, P) => {
+    const spots2 = [];
+    for (const u of F.rails) for (let d = 1; d < u.len - 1; d += 0.5) {
+      const a = along(u, d); if (!a) continue;
+      if (Math.abs(a.x - ox - o.cx) > o.w / 2 - 1 || Math.abs(a.y - oy - o.cy) > o.h / 2 - 1) continue;
+      const i = Math.floor(a.x * CELL), j = Math.floor(a.y * CELL), k = j * nx + i;
+      if (!seen[k] || occ2[k] || D[k] < 4) continue;
+      spots2.push(a);
+    }
+    if (!spots2.length) return null;
+    const a = spots2[Math.floor(r() * spots2.length)];
+    mark(a.x, a.y, 1.3); for (const [dx, dy] of [[a.dx, a.dy], [-a.dx, -a.dy]]) mark(a.x + dx, a.y + dy, 0.8);
+    occ2Mark(a.x, a.y, 1.6);
+    return { t: "cart", x: a.x, y: a.y, th: Math.atan2(a.dy, a.dx) + Math.PI / 2, w: P.w, h: P.h, room: o.name, seed: Math.floor(r() * 1e9) };
+  };
+  const occ2 = new Uint8Array(nx * ny);   // carts already on the rails
+  const occ2Mark = (x, y, rad) => { const R = C(rad), ci = C(x), cj = C(y); for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) if (i >= 0 && j >= 0 && i < nx && j < ny) occ2[j * nx + i] = 1; };
+  // squatters: their bedding, fire, loot and barricade placed first in the rooms nearest the way in
+  // that they use; the builders' broken things fill in round them. Traces only: nobody is placed.
+  const sq = theme.squat;
+  if (sq) {
+    const wi = L.wayIn;
+    const rest = plan.rooms.filter(o => o.i !== 0 && !o.hub).sort((a, b) => Math.hypot(a.cx + ox - wi[0], a.cy + oy - wi[1]) - Math.hypot(b.cx + ox - wi[0], b.cy + oy - wi[1]));
+    const n = clamp(Math.round(rest.length / 3), 1, 4);
+    const used = [plan.rooms[0], ...plan.rooms.filter(o => o.hub && o.i !== 0), ...rest.slice(0, n)];
+    for (const o of used) {
+      const list = o.i === 0 ? sq.recipes.entry : o.hub ? sq.recipes.hub : sq.recipes.room;
+      const got = [];
+      for (const it of list ?? []) {
+        const P = PIECES[it.t]; if (!P) continue;
+        if (it.chance != null && !r.chance(it.chance)) continue;
+        let n2 = Array.isArray(it.n) ? r.int(it.n[0], it.n[1]) : (it.n ?? 1);
+        for (let c = 0; c < n2; c++) { const p = tryPlace(o, P, it.at ?? "wall", it.t); if (!p) break; p.squat = true; out.push(p); got.push(it.t); }
+      }
+      o.squatted = got.length > 0;
+      o.squatThings = [...new Set(got)].slice(0, 4).map(t => PIECES[t].label);
+    }
+  }
   for (const o of plan.rooms) {
     const key = o.furnish ?? o.role;
     const list = byMaker[key] ?? recipes[key] ?? byMaker[o.type] ?? recipes[o.type] ?? [];
@@ -1016,8 +1184,8 @@ function furnishOf(L, theme, req, r, spots) {
       let n = folkCount(it.n, plan.pg, nSame); if (Array.isArray(n)) n = r.int(n[0], n[1]);
       if (it.chance != null && !r.chance(it.chance)) continue;
       for (let c = 0; c < n; c++) {
-        if (abandoned && !P.fire && r.chance(0.3)) continue;          // carried off or smashed
-        const p = tryPlace(o, P, it.at ?? "wall", it.t);
+        if (abandoned && !P.fire && r.chance(o.squatted ? 0.6 : 0.3)) continue;   // carried off, smashed or burned
+        const p = (it.t === "cart" && F?.rails?.length && onRail(o, P)) || tryPlace(o, P, it.at ?? "wall", it.t);
         if (!p) break;
         if (abandoned) { p.broken = true; p.th += r.range(-0.6, 0.6); }
         out.push(p); got.push(it.t);
@@ -1028,6 +1196,93 @@ function furnishOf(L, theme, req, r, spots) {
   return { things: out, tracks };
 }
 
+// ---------- pre-made art ----------
+// Dustin's rule: "dont draw for maps if theres a better pre-made option". theme.art maps a key (a
+// piece such as "barrel", a tree such as "pine", "palisade", "bit:rubble") to Forgotten Adventures
+// files on the PC ("fa:<path under Data>"); a file's footprint in squares is in its name (_2x3).
+// theme.artFit says how a piece takes its art: n copies of each squares, over (on top of the drawn
+// piece), fit (share of the box). The painter draws the art when it loaded, and draws by code only
+// where no file fits or none loaded.
+let ART = null;   // tex() of the picture being painted
+const footOf = f => { const m = /_(\d+)x(\d+)\.\w+$/.exec(String(f)); return m ? [Number(m[1]), Number(m[2])] : null; };
+function artList(theme, key) { const v = theme?.art?.[key]; return !v ? [] : Array.isArray(v) ? v : (v.files ?? []); }
+function artPick(theme, key, seed, want) {
+  if (!ART) return null;
+  let ok = artList(theme, key).map(n => ({ n, t: ART(n) })).filter(x => x.t?.img);
+  if (!ok.length) return null;
+  if (want) {   // the files whose footprint is nearest the size wanted, in squares
+    const d = x => { const f = footOf(x.n); return f ? Math.abs(Math.max(...f) - want) : 99; };
+    const best = Math.min(...ok.map(d)); ok = ok.filter(x => d(x) <= best + 0.01);
+  }
+  const x = ok[(seed >>> 0) % ok.length]; return { img: x.t.img, foot: footOf(x.n) };
+}
+const artSize = img => [img.naturalWidth || img.width, img.naturalHeight || img.height];
+// the image centred on the origin, fitted inside w x h (turned a quarter when the box runs the other way)
+function drawArt(g, img, w, h) {
+  const [iw, ih] = artSize(img); if (!iw || !ih) return false;
+  const turn = Math.abs(iw - ih) > 4 && Math.abs(w - h) > 4 && (iw > ih) !== (w > h);
+  g.save(); if (turn) { g.rotate(Math.PI / 2); [w, h] = [h, w]; }
+  const s = Math.min(w / iw, h / ih); g.drawImage(img, -iw * s / 2, -ih * s / 2, iw * s, ih * s);
+  g.restore(); return true;
+}
+// a strip of art laid along a line: palisade, fence, wall; depth across it, chunks stretched to fit
+function drawStrip(g, img, a, b, depth) {
+  const [iw0, ih0] = artSize(img), vert = ih0 > iw0, iw = vert ? ih0 : iw0, ih = vert ? iw0 : ih0;
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1 || !iw) return;
+  const n = Math.max(1, Math.round(L / (depth * iw / ih))), seg = L / n;
+  g.save(); g.translate(a[0], a[1]); g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]));
+  for (let q = 0; q < n; q++) {
+    g.save(); g.translate(seg * (q + 0.5), 0);
+    if (vert) { g.rotate(Math.PI / 2); g.drawImage(img, -depth / 2, -(seg + 2) / 2, depth, seg + 2); }
+    else g.drawImage(img, -(seg + 2) / 2, -depth / 2, seg + 2, depth);
+    g.restore();
+  }
+  g.restore();
+}
+function drawThingArt(g, d, theme, W, H) {
+  if (!artList(theme, d.t).length) return false;
+  const fit = theme.artFit?.[d.t] ?? {}, r = rng((d.seed ^ 0xa27) >>> 0);
+  if (fit.n) {   // a few copies in a loose row: barrels, crates, sacks
+    const n = r.int(fit.n[0], fit.n[1]), e = (fit.each ?? 0.8) * PX; let drew = 0;
+    for (let q = 0; q < n; q++) {
+      const a = artPick(theme, d.t, d.seed + q * 7919); if (!a) break;
+      const spin = r.range(-1, 1) * (fit.spin ?? 0.5);
+      if (fit.across) {   // a stack: long pieces lying along the box, one beside the next (logs on a woodpile)
+        const step = H / n, y = -H / 2 + step * (q + 0.5), [iw, ih] = artSize(a.img), turn = ih > iw;
+        g.save(); g.translate(r.range(-0.05, 0.05) * W, y); g.rotate(spin + (turn ? Math.PI / 2 : 0)); drawArt(g, a.img, turn ? step * 1.3 : W, turn ? W : step * 1.3); g.restore(); drew++; continue;
+      }
+      const x = n === 1 ? 0 : -W / 2 + e / 2 + (W - e) * q / (n - 1) + r.range(-0.1, 0.1) * e, y = r.range(-0.5, 0.5) * Math.max(0, H - e);
+      g.save(); g.translate(x, y); g.rotate(spin); drawArt(g, a.img, e, e); g.restore(); drew++;
+    }
+    return drew > 0;
+  }
+  const a = artPick(theme, d.t, d.seed, fit.want); if (!a) return false;
+  const f = fit.fit ?? 1; return drawArt(g, a.img, W * f, H * f);
+}
+// a burning fire pit or brazier gets a moving fire tile (JB2A, prop-library key in theme.fireTiles)
+// over its light, and is drawn as a cold ring under it; only fires the place really lights
+function animateFires(lights, things, theme) {
+  const FT = theme.fireTiles ?? {};
+  for (const l of lights) {
+    if (!l.onFire || !FT[l.onFire]) continue;
+    const d = things.find(t => t.t === l.onFire && !t.cold && !t.broken && Math.abs(t.x * PX - l.x) < 2 && Math.abs(t.y * PX - l.y) < 2);
+    if (!d) continue;
+    l.piece = FT[l.onFire]; l.animated = true; d.animated = true;
+  }
+}
+// every art file a made place draws with, for the loader (only the ones it needs)
+function artNames(made) {
+  const th = made.theme, keys = new Set((made.things ?? []).map(t => t.t));
+  for (const d of made.dressing ?? []) keys.add("bit:" + d.kind);
+  for (const t of made.trees ?? []) keys.add(t.kind === "pine" ? "pine" : (th.snow || th.bare) ? "bare" : "leafy");
+  for (const f of made.fences ?? []) { keys.add(f.kind); if (f.kind === "palisade") keys.add("palisadePost"); }
+  if (made.ruins?.length) for (const k of ["ruinWall", "ruinEnd", "rubble"]) keys.add(k);
+  if (made.river && made.road?.length) keys.add("bridge");
+  for (const b of made.buildings ?? []) if (b.form === "tent" || b.form === "hut") keys.add(b.form);
+  for (const k of th.artAlways ?? []) keys.add(k);
+  return [...new Set([...keys].flatMap(k => artList(th, k)))];
+}
+
 // ---------- drawing the things ----------
 function drawThing(g, d, theme) {
   const P = PIECES[d.t]; if (!P) return;
@@ -1035,6 +1290,8 @@ function drawThing(g, d, theme) {
   const col = { wood: "#6b4a2e", wood2: "#4e3420", stone: "#7d776d", stone2: "#5c564e", metal: "#4d4d52", cloth: "#7a3a2a", straw: "#a88f55", bone: "#d6ccb4", gold: "#c9a24a", ...(theme.colours ?? {}) };
   g.save(); g.translate(d.x * PX, d.y * PX); g.rotate(d.th);
   if (d.broken) g.globalAlpha = 0.85;
+  const overArt = theme.artFit?.[d.t]?.over;
+  if (!overArt && drawThingArt(g, d, theme, W, H)) { g.restore(); return; }
   const shadow = (fn) => { if (P.flat) return; g.save(); g.translate(7, 9); g.fillStyle = "rgba(0,0,0,0.45)"; fn(true); g.restore(); };
   const rect = (x, y, w, h, fill, stroke) => { g.fillStyle = fill; g.fillRect(x, y, w, h); if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); } };
   const circ = (x, y, rad, fill, stroke) => { g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); } };
@@ -1098,7 +1355,8 @@ function drawThing(g, d, theme) {
       shadow(() => { g.beginPath(); g.arc(0, 0, W / 2, 0, 7); g.fill(); });
       if (d.t === "brazier") { circ(0, 0, W / 2, "#3a3632", "#151312"); circ(0, 0, W / 2 - 10, "#1a1512"); }
       else { for (let k = 0; k < 10; k++) { const a = k / 10 * 7; const v = r.int(70, 105); g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; poly(g, Math.cos(a) * W * 0.42, Math.sin(a) * H * 0.42, 14, r); g.fill(); } circ(0, 0, W * 0.32, "#1e1814"); }
-      if (!d.broken && !d.cold) fire(0, 0, W * (d.t === "brazier" ? 0.36 : 0.3));
+      if (!d.broken && !d.cold && !d.animated) fire(0, 0, W * (d.t === "brazier" ? 0.36 : 0.3));
+      else if (d.animated) circ(0, 0, W * 0.3, "#2a1e14");   // the burning fire is a moving tile (JB2A) on top
       break;
     }
     case "woodpile": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (let k = 0; k < 6; k++) { const y = -H / 2 + 10 + (k % 3) * (H - 20) / 2; const x = -W / 2 + 10 + Math.floor(k / 3) * W / 2; g.fillStyle = r.pick(["#6a4a2a", "#5a3e22", "#7a5634"]); g.fillRect(x, y - 9, W / 2 - 14, 18); circ(x + W / 2 - 14, y, 9, "#a08058"); } break; }
@@ -1144,8 +1402,20 @@ function drawThing(g, d, theme) {
     case "throne": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); rect(-W / 2, -H / 2, W, H, col.stone2, "#2a2520"); rect(-W / 2 + 14, -H / 2 + 14, W - 28, H - 28, col.stone); rect(-W * 0.18, -H / 2 + 8, W * 0.36, H * 0.42, theme.throneColour ?? col.wood, "#1a1008"); g.fillStyle = theme.altarCloth ?? col.cloth; g.fillRect(-W * 0.13, -H / 2 + 20, W * 0.26, H * 0.26); break; }
     case "latrine": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); planks(-W / 2, -H / 2, W, H, 1, col.wood2, "#20140a"); for (const x of [-W / 4, W / 4]) circ(x, 0, 12, "#140f0a"); break; }
     case "chains": { g.strokeStyle = "#6a6a70"; g.lineWidth = 3; for (const x of [-W / 3, W / 3]) { for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x, -H / 2 + 6 + k * 9, 4, 6, 0, 0, 7); g.stroke(); } circ(x, -H / 2 + 46, 8, "rgba(0,0,0,0)", "#6a6a70"); } break; }
+    case "wagon": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (const y of [-H / 4, H / 4]) for (const s2 of [-1, 1]) rect(s2 * W / 2 - 9, y - 22, 18, 44, "#2a2a2e"); planks(-W / 2 + 9, -H / 2 + 20, W - 18, H - 40, 4, col.wood, "#2a1a0e"); g.strokeStyle = col.wood2; g.lineWidth = 7; g.beginPath(); g.moveTo(-10, -H / 2 + 20); g.lineTo(0, -H / 2 - 30); g.lineTo(10, -H / 2 + 20); g.stroke(); for (let k = 0; k < 4; k++) { g.fillStyle = r.pick(["#b8a07a", "#a08860", "#8a7a5a"]); g.beginPath(); g.ellipse(r.range(-W / 5, W / 5), r.range(-H / 4, H / 4), 22, 30, r() * 3, 0, 7); g.fill(); } if (theme.snow) { g.fillStyle = "rgba(238,242,246,0.7)"; g.fillRect(-W / 2 + 12, -H / 2 + 24, W - 24, H / 3); } break; }
+    case "hay": { shadow(() => { g.beginPath(); g.arc(0, 0, W / 2, 0, 7); g.fill(); }); circ(0, 0, W / 2, theme.snow ? "#d8dde2" : "#b49a52", "#7a6430"); g.strokeStyle = theme.snow ? "rgba(120,130,140,0.4)" : "rgba(90,70,30,0.5)"; g.lineWidth = 3; for (let k = 0; k < 10; k++) { const a = k / 10 * 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * W / 2, Math.sin(a) * W / 2); g.stroke(); } break; }
+    case "stall": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); planks(-W / 2, -H / 2 + 10, W, H * 0.35, 1, col.wood, "#2a1a0e"); const cl = r.pick(["#8a3a2a", "#3a5a7a", "#7a6a2a", "#4a6a3a"]); for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? cl : "#d8ccb0"; g.fillRect(-W / 2 + k * W / 6, -H / 2 + H * 0.4, W / 6, H * 0.6); } if (theme.snow) { g.fillStyle = "rgba(238,242,246,0.75)"; g.fillRect(-W / 2, -H / 2 + H * 0.4, W, H * 0.25); } break; }
+    case "trough": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); rect(-W / 2, -H / 2, W, H, col.wood2, "#20140a"); g.fillStyle = theme.snow ? "#b8c8d2" : "#2f4a4e"; g.fillRect(-W / 2 + 10, -H / 2 + 10, W - 20, H - 20); break; }
+    case "stone": { shadow(() => { g.beginPath(); g.ellipse(0, 0, W / 2, H / 2, 0, 0, 7); g.fill(); }); g.fillStyle = "#77736a"; poly(g, 0, 0, W / 2, r); g.fill(); g.fillStyle = "rgba(255,255,255,0.12)"; poly(g, -W / 8, -H / 8, W / 4, r); g.fill(); if (theme.snow) { g.fillStyle = "rgba(238,242,246,0.8)"; g.beginPath(); g.arc(-W / 10, -H / 10, W / 5, 0, 7); g.fill(); } break; }
+    case "ladder": { g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(-W / 2 + 6, -H / 2 + 8, W, H); g.fillStyle = col.wood; for (const x of [-W / 2 + 6, W / 2 - 16]) g.fillRect(x, -H / 2, 10, H); for (let y = -H / 2 + 14; y < H / 2; y += 26) g.fillRect(-W / 2 + 6, y, W - 12, 7); break; }
+    case "winch": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); rect(-W / 2, -H / 6, W, H / 3, col.wood2, "#20140a"); circ(0, 0, H * 0.42, "rgba(0,0,0,0)", "#3a3a3e"); g.strokeStyle = "#3a3a3e"; g.lineWidth = 5; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(-Math.cos(a) * H * 0.42, -Math.sin(a) * H * 0.42); g.lineTo(Math.cos(a) * H * 0.42, Math.sin(a) * H * 0.42); g.stroke(); } break; }
+    case "shaft": { rect(-W / 2, -H / 2, W, H, col.wood2, "#20140a"); const gr = g.createRadialGradient(0, 0, 4, 0, 0, W * 0.45); gr.addColorStop(0, "#000"); gr.addColorStop(1, "#141210"); g.fillStyle = gr; g.fillRect(-W / 2 + 16, -H / 2 + 16, W - 32, H - 32); g.fillStyle = col.wood; for (const x of [-12, 12]) g.fillRect(x - 4, -H / 2 + 16, 8, H * 0.55); for (let y = -H / 2 + 26; y < H * 0.05; y += 22) g.fillRect(-14, y, 28, 5); break; }
+    case "grate": { g.fillStyle = "#0c0b0a"; g.fillRect(-W / 2, -H / 2, W, H); g.strokeStyle = "#55555a"; g.lineWidth = 7; g.strokeRect(-W / 2 + 4, -H / 2 + 4, W - 8, H - 8); g.lineWidth = 5; for (let k = 1; k < 5; k++) { const x = -W / 2 + k * W / 5; g.beginPath(); g.moveTo(x, -H / 2 + 4); g.lineTo(x, H / 2 - 4); g.stroke(); } break; }
+    case "props": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (let k = 0; k < 3; k++) { g.fillStyle = r.pick([col.wood, col.wood2, "#5e4226"]); g.fillRect(-W / 2 + r.range(0, 10), -H / 2 + k * H / 3, W - r.range(0, 20), H / 3 - 3); } break; }
+    case "lamp": { circ(0, 0, W / 2, "#3a3a3e", "#151515"); break; }
     case "barricade": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (let k = 0; k < 5; k++) { g.save(); g.translate(-W / 2 + 25 + k * (W - 50) / 4, r.range(-8, 8)); g.rotate(r.range(-0.6, 0.6)); g.fillStyle = r.pick(["#6a4a2a", "#5a3e22", "#4d3a28"]); g.fillRect(-12, -H / 2 - 6, 24, H + 12); g.restore(); } break; }
   }
+  if (overArt) drawThingArt(g, d, theme, W, H);
   g.restore();
 }
 
@@ -1156,6 +1426,7 @@ function compass(dx, dy) {
   return ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"][Math.round(a / 45) % 8];
 }
 function describe(made, theme, req) {
+  if (made.outdoor) return describeOutdoor(made, theme, req);
   const { plan, spots, way, walls, doors, lights, W, H, secs } = made;
   const cx = W / 2, cy = H / 2, SW = { e: "east", w: "west", n: "north", s: "south" };
   const room = s => {
@@ -1165,19 +1436,23 @@ function describe(made, theme, req) {
     const deg = plan.links.filter(l => l.a === o.i || l.b === o.i).length + (o.i === 0 ? 1 : 0) + plan.rooms.filter(a => a.annex && a.parent === o.i).length;
     if (!o.annex && deg === 1 && o.i !== 0) bits.push("dead end");
     if (o.pillars) bits.push("pillars");
-    if (lights.some(l => l.room === o.name)) bits.push(theme.light?.word ?? "lit");
+    if (lights.some(l => l.room === o.name && !l.squat)) bits.push(theme.light?.word ?? "lit");
+    else if (lights.some(l => l.room === o.name)) bits.push(theme.squat?.light?.word ?? "lit");
     if (o.secret) bits.push("secret door");
     else if (o.locked && doors.some(d => d.room === o.name)) bits.push("locked");
     if (o.things?.length) bits.push(o.things.join(", "));
+    if (o.squatted) bits.push(`used by ${theme.squat.by}${o.squatThings?.length ? `: ${o.squatThings.join(", ")}` : ""}`);
     return `- ${s.name}${o.added && named ? " (added)" : ""}: ${o.use ?? (o.type === "room" ? "a room" : o.type)}; ${bits.join("; ")}`;
   };
   const added = plan.rooms.filter(o => o.added).length, named = [].concat(req.rooms ?? []).length > 0;
   const outs = (plan.exits ?? []).filter(x => x.from >= 0).map(x => `${x.name} (${SW[x.side]}, from the ${plan.rooms[x.from].name})`);
   const lines = [
-    `Made "${req.place}" (${theme.purposeName ? theme.purposeName + ", " : ""}${theme.by === "natural" ? `natural ${theme.kind}` : `${theme.kind} made by ${theme.by}`}, ${theme.state}${theme.landName !== "reikland" ? `, ${theme.landName}` : ""}). ${plan.rooms.length} room${plan.rooms.length === 1 ? "" : "s"}${added && named ? ` (${added} added)` : ""}, ${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
+    `Made "${req.place}" (${theme.purposeName ? theme.purposeName + ", " : ""}${theme.by === "natural" ? `natural ${theme.kind}` : `${theme.kind} made by ${theme.by}`}, ${theme.state}${theme.squat ? `, now ${theme.squat.by}` : ""}${theme.landName !== "reikland" ? `, ${theme.landName}` : ""}). ${plan.rooms.length} room${plan.rooms.length === 1 ? "" : "s"}${added && named ? ` (${added} added)` : ""}, ${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
     `Way in: ${spots[0]?.name ?? way.name} (south).${outs.length ? ` Other ways out: ${outs.join(", ")}.` : ""}`,
     `Rooms:`, ...spots.map(room), ...(plan.left?.length ? [`Left out for room on the map: ${plan.left.join(", ")}.`] : []),
+    ...(made.features?.collapse ? [`A fallen roof blocks ${made.features.collapse.what}.`] : []),
     `Looks: ${theme.looks ?? theme.kind}.`,
+    ...(theme.squat ? [`Now: ${theme.squat.looks}. Nobody is placed: cast only those the story has put here.`] : []),
     `${walls.length} walls${doors.length ? `, ${doors.length} doors (closed${doors.some(d => d.ds === 2) ? ", some locked" : ""}${doors.some(d => d.door === 2) ? ", some secret" : ""})` : ""}${lights.length ? `, ${lights.length} lights` : ", no lights"}. Dark: players see only their own light. Ask who carries a light, then \`light\`.`
   ];
   if (theme.notes?.length) lines.push(`Notes: ${theme.notes.join("; ")}`);
@@ -1186,16 +1461,20 @@ function describe(made, theme, req) {
 
 // ---------- everything but the picture ----------
 function make(themes, req) {
+  const K0 = (themes.kinds ?? {})[lc(req.kind) || "cave"];
+  if (K0?.outdoor) return makeOutdoor(themes, req, K0, lc(req.kind));
   const theme = themeOf(themes, req);
   if (theme.error) return { error: theme.error };
   const seed = req.seed != null ? (Number(req.seed) >>> 0) : hash(`${lc(req.place)}|${theme.kind}|${theme.by}`);
   const L = layoutWithRetry(req, theme, seed);
   if (L.error) return { error: /\.$/.test(L.error) ? L.error : `${L.error}. Play it in words, or try other rooms.` };
   const r = rng(L.seed ^ 0xabcdef);
+  const F = featuresOf(L, theme, req, rng(L.seed ^ 0xfea7));
   const { walls, doors } = wallsOf(L, theme, r);
-  const spots = spotsOf(L);
+  walls.push(...F.walls);
+  const spots = spotsOf(L, F.wet);
   const lights = lightsOf(L, theme, req, r, spots);
-  const { things, tracks } = furnishOf(L, theme, req, rng(L.seed ^ 0x5eed), spots);
+  const { things, tracks } = furnishOf(L, theme, req, rng(L.seed ^ 0x5eed), spots, F);
   // a room's light hangs over its fire when it has one; every other burning fire gets a small light
   // of its own, and in a place nobody lights the fires are drawn cold
   const lit = req.lit ?? theme.lit ?? "none";
@@ -1204,14 +1483,22 @@ function make(themes, req) {
     const ls = lights.filter(l => l.room === o.name);
     ls.forEach((l, k) => { const f = fires[k]; if (f) { l.x = Math.round(f.x * PX); l.y = Math.round(f.y * PX); l.onFire = f.t; } });
     for (const f of fires.slice(ls.length)) {
-      if (lit === "none" || f.broken || !theme.light) { f.cold = true; continue; }
-      const src = theme.light, small = f.t === "brazier" || f.t === "candles";
-      lights.push({ x: Math.round(f.x * PX), y: Math.round(f.y * PX), room: o.name, piece: null, onFire: f.t,
+      const src = f.squat ? theme.squat.light : theme.light;
+      if (f.squat ? (req.lit === "none" || !src) : (lit === "none" || f.broken || !src)) { f.cold = true; continue; }
+      const small = f.t === "brazier" || f.t === "candles";
+      lights.push({ x: Math.round(f.x * PX), y: Math.round(f.y * PX), room: o.name, piece: null, onFire: f.t, squat: !!f.squat,
         config: { dim: small ? Math.min(src.dim, 6) : src.dim, bright: small ? Math.min(src.bright, 2) : src.bright, color: src.color, alpha: src.alpha ?? 0.45,
           animation: src.animation ? { type: src.animation, speed: 2, intensity: 3 } : undefined } });
     }
   }
-  const dressing = dressingOf(L, theme, r);
+  let dressing = dressingOf(L, theme, r);
+  if (theme.squat) dressing.push(...dressingOf(L, { dressing: Object.fromEntries(Object.entries(theme.squat.dressing).map(([k, v]) => [k, v * 0.5])) }, r));
+  if (F.wet) { const { nx } = L.fd; dressing = dressing.filter(d => !F.wet[Math.floor(d.y / PX * CELL) * nx + Math.floor(d.x / PX * CELL)]); }
+  if (F.collapse) {   // the fallen roof: a heap of broken stone right across the passage
+    const c = F.collapse, cs = Math.cos(c.th), sn = Math.sin(c.th), cr = rng(L.seed ^ 0xc011);
+    for (let k = 0; k < 16; k++) { const u = cr.range(-1.3, 1.3), v = cr.range(-1, 1) * (c.w / 2 + 0.5);
+      dressing.push({ kind: "rubble", x: (c.x + u * cs - v * sn) * PX, y: (c.y + u * sn + v * cs) * PX, s: cr.range(1.2, 2), a: cr() * 7, seed: Math.floor(cr() * 1e9) }); }
+  }
   const W = L.fd.Wsq * PX, H = L.fd.Hsq * PX;
   // big maps get fewer pixels a square so the picture stays about 4800 x 3600 px; everything here is
   // in 100 px a square, and k scales it to the picture and the scene
@@ -1232,8 +1519,649 @@ function make(themes, req) {
     if (s && ((s.at[0] - w.x) / w.rx) ** 2 + ((s.at[1] - w.y) / w.ry) ** 2 < 1.3) s.at = [Math.round(w.x), Math.round(w.y + w.ry + 70)];
   }
   const dressing2 = dressing.filter(d => !water.some(w => ((d.x - w.x) / w.rx) ** 2 + ((d.y - w.y) / w.ry) ** 2 < 1.2));
-  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, loops: loopsPx, walls, doors, spots, way, lights, dressing: dressing2, holes, rooms, stub, water,
+  // burial niches cut into the walls of crypt rooms: drawn in the rock, behind the wall line
+  const niches = [];
+  if (theme.niches) {
+    const NI = theme.niches, nw = NI.w ?? 1.1, gap = NI.gap ?? 0.8, dep = NI.depth ?? 0.7, { ox, oy, nx } = L.fd;
+    const isFloor = (x, y) => { const i = Math.floor(x * CELL), j = Math.floor(y * CELL); return i >= 0 && j >= 0 && i < nx && j < L.fd.ny && L.floor[j * nx + i]; };
+    const mouths = L.fd.mouths.map(m => [m.x + ox, m.y + oy]).concat([[L.wayIn[0], L.wayIn[1]]]);
+    for (const o of L.plan.rooms) {
+      if (o.form !== "rect" || !(NI.types ?? ["tomb"]).includes(o.type)) continue;
+      const x0 = o.cx + ox - o.w / 2, x1 = o.cx + ox + o.w / 2, y0 = o.cy + oy - o.h / 2, y1 = o.cy + oy + o.h / 2;
+      const sides = [[x0, y0, x1, y0, 0, -1], [x0, y1, x1, y1, 0, 1], [x0, y0, x0, y1, -1, 0], [x1, y0, x1, y1, 1, 0]];
+      for (const [ax, ay, bx, by, dx, dy] of sides) {
+        const len = Math.hypot(bx - ax, by - ay), n = Math.floor((len - 1.2 + gap) / (nw + gap)); if (n < 1) continue;
+        const start = (len - (n * nw + (n - 1) * gap)) / 2 + nw / 2;
+        for (let k = 0; k < n; k++) {
+          const t = (start + k * (nw + gap)) / len, x = lerp(ax, bx, t), y = lerp(ay, by, t);
+          if (mouths.some(([mx, my]) => Math.hypot(mx - x, my - y) < 1.6)) continue;
+          if (isFloor(x + dx * (dep + 0.4), y + dy * (dep + 0.4)) || !isFloor(x - dx * 0.4, y - dy * 0.4)) continue;
+          niches.push({ x: x * PX, y: y * PX, dx, dy, w: nw * PX, d: dep * PX, seed: hash(`${o.name}${k}${dx}${dy}`) });
+        }
+      }
+    }
+  }
+  animateFires(lights, things, theme);
+  const P2 = p => [p[0] * PX, p[1] * PX];
+  const runPx = u => ({ pts: u.pts.map(P2), ws: u.ws.map(w => w * PX), tag: u.tag });
+  const features = { niches, channels: F.channels.map(runPx), sumps: (F.sumps ?? []).map(P2), bridges: F.bridges, rails: F.rails.map(runPx), props: F.props, collapse: F.collapse };
+  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, features, loops: loopsPx, walls, doors, spots, way, lights, dressing: dressing2, holes, rooms, stub, water,
     mask: { floor: L.floor, nx: L.fd.nx, ny: L.fd.ny, cell: PX / CELL } };
+}
+
+// ---------- outdoor places: villages, farms, camps, clearings, roads, riverbanks, ruins ----------
+// The land decides the ground, the roofs, the trees and the snow (Kislev: snow by default, log walls,
+// palisades). Buildings are roofed footprints with walls and a door; their insides stay words or
+// `build`. Trees and water are drawn only. Nobody is placed: the party arrives at the way in.
+const OUT_SIZE = {
+  village: { small: [38, 30], medium: [50, 38], large: [62, 48] }, farm: { small: [32, 26], medium: [40, 32], large: [50, 40] },
+  camp: { small: [28, 24], medium: [34, 28], large: [42, 34] }, clearing: { small: [26, 24], medium: [32, 28], large: [40, 34] },
+  road: { small: [34, 22], medium: [44, 26], large: [56, 32] }, riverbank: { small: [32, 26], medium: [40, 30], large: [50, 36] },
+  ruin: { small: [32, 26], medium: [38, 30], large: [46, 36] }
+};
+const obbCorners = b => { const c = Math.cos(b.th), s = Math.sin(b.th), hw = b.w / 2, hh = b.h / 2;
+  return [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([x, y]) => [b.cx + x * c - y * s, b.cy + x * s + y * c]); };
+const inObb = (b, x, y, pad = 0) => { const c = Math.cos(b.th), s = Math.sin(b.th), dx = x - b.cx, dy = y - b.cy;
+  return Math.abs(dx * c + dy * s) <= b.w / 2 + pad && Math.abs(-dx * s + dy * c) <= b.h / 2 + pad; };
+function segDist(px, py, a, b) { const vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy || 1, t = clamp(((px - a[0]) * vx + (py - a[1]) * vy) / L2, 0, 1); return Math.hypot(px - a[0] - t * vx, py - a[1] - t * vy); }
+function lineDist(px, py, pts) { let d = 1e9; for (let k = 1; k < pts.length; k++) d = Math.min(d, segDist(px, py, pts[k - 1], pts[k])); return d; }
+function polyAt(pts, d) { const u = { pts, ws: pts.map(() => 0) }; return along(u, d); }
+function polyLen(pts) { let s = 0; for (let k = 1; k < pts.length; k++) s += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); return s; }
+
+function outdoorTheme(themes, req, K, kind) {
+  const notes = [], lands = themes.lands ?? {};
+  let land = lc(req.land) || lc(themes.defaultLand) || "reikland";
+  if (!lands[land]) { notes.push(`no land "${req.land}", used reikland`); land = "reikland"; }
+  const LND = lands[land] ?? {};
+  const season = lc(req.season) || LND.season || "summer";
+  const snow = req.snow != null ? !!req.snow : (season === "winter" ? (LND.winterSnow ?? true) : false) || (LND.snow === true && season !== "summer");
+  let by = lc(req.by) || K.by || "human";
+  const BY = (themes.outdoorMakers ?? {})[by];
+  if (!BY) { notes.push(`no outdoor look for "${req.by}", used human`); by = "human"; }
+  let t = mergeDeep(themes.outdoorBase ?? {}, K);
+  t = mergeDeep(t, LND.outdoor ?? {});
+  // a ruin is old walls whoever made it: the maker's camp ways (huts, stakes, pit) don't apply
+  const BYrow = { ...((themes.outdoorMakers ?? {})[by] ?? {}) };
+  if (K.houses === false) for (const k2 of ["huts", "palisade", "stakeSkulls", "tilt", "scatterThings", "square", "sizes", "gapBetween", "roadWord", "wayWord", "hutWord", "purposes", "makerLooks"]) delete BYrow[k2];
+  t = mergeDeep(t, BYrow);
+  if (K.byLand?.[land]) t = mergeDeep(t, K.byLand[land]);
+  if (snow) t = mergeDeep(t, LND.snowLook ?? themes.snowLook ?? {});
+  const state = lc(req.state) || K.state || "in use";
+  if (t.states?.[state]) t = mergeDeep(t, t.states[state]);
+  t.looks = [BYrow.huts ? null : K.kindLooks, (K.camp || K.houses === false || BYrow.huts) ? (LND.outdoor?.groundLooks ?? LND.outdoor?.landLooks) : LND.outdoor?.landLooks, BYrow.makerLooks].filter(Boolean).join("; ");
+  const P = themes.purposes ?? {};
+  let purposeName = lc(req.purpose) || lc(BYrow.purposes?.[kind]) || lc(K.purpose) || null;
+  if (purposeName === "none") purposeName = null;
+  if (purposeName && !P[purposeName]) { notes.push(`no purpose "${req.purpose}"`); purposeName = lc(K.purpose) || null; }
+  const programme = purposeName ? P[purposeName] : null;
+  const allRoles = Object.values(P).filter(p => p && p.roles).flatMap(p => p.roles).filter(R => !R.entry);
+  return { ...t, outdoor: true, kind, by, landName: land, season, snow, state, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {}, squat: null, art: mergeDeep(themes.art ?? {}, t.art ?? {}), artFit: mergeDeep(themes.artFit ?? {}, t.artFit ?? {}) };
+}
+
+function makeOutdoor(themes, req, K, kind) {
+  const theme = outdoorTheme(themes, req, K, kind);
+  const seed = req.seed != null ? (Number(req.seed) >>> 0) : hash(`${lc(req.place)}|${kind}|${theme.by}`);
+  const r = rng(seed), nz = noise2(seed ^ 0x6b);
+  const sizeWord = lc(req.size) || "medium";
+  const SZ = theme.sizes?.[kind] ?? OUT_SIZE[kind] ?? OUT_SIZE.clearing;   // a maker may need more room for its kind of place
+  let [Wsq, Hsq] = SZ[sizeWord] ?? SZ.medium;
+  // the buildings or areas the place needs: the DM's own first, then the purpose's needs
+  const pg = programmeOf({ ...req, size: sizeWord, folk: req.folk ?? (sizeWord === "small" ? "few" : undefined) }, theme);   // a small place holds a few
+  if (pg.error) return { error: pg.error };
+  const items = pg.list.map(x => {
+    const R = x.R ?? {}, g = x.g ?? {};
+    const sz = Array.isArray(g.size) ? g.size : (theme.buildingSizes?.[R.role] ?? R.bsize ?? theme.buildingSizes?.[typeOf(`${g.use ?? ""} ${x.name}`)] ?? theme.buildingSizes?.house ?? [5, 4]);
+    let furnish = R.furnish ?? R.role ?? null;
+    if (!x.R && theme.allRoles) { const m = roleFor(`${g.use ?? ""} ${x.name}`, theme.allRoles.filter(R2 => theme.furnish[R2.furnish ?? R2.role])); if (m) furnish = m.furnish ?? m.role; }
+    return { name: x.name, use: g.use ?? R.use ?? null, role: R.role ?? "building", form: g.form ?? (R.form === "ruin" ? "ruin" : theme.huts ? "hut" : theme.camp ? "tent" : (R.form && R.form !== "open" ? R.form : "building")), added: x.added,
+      w: sz[0] * r.range(0.9, 1.15), h: sz[1] * r.range(0.9, 1.15), furnish, locked: g.locked ?? R.locked ?? false, open: R.form === "open" || g.form === "open", square: !!R.square };
+  });
+  const rooms = items.filter(o => !o.square);
+  const sq = items.find(o => o.square);
+  // ---- the road (or track) the party comes in by: from the south edge northwards, or across ----
+  const M = 2;   // squares kept clear along the edges
+  const roadW = theme.roadWidth ?? 3;
+  const across = theme.roadAcross === true;
+  const wob = theme.roadWobble ?? 0.25;
+  const road = [];
+  if (theme.road !== false) {
+    const n = 24, x0 = Wsq * r.range(0.4, 0.6), x1 = Wsq * r.range(0.35, 0.65), y0 = Hsq * r.range(0.4, 0.6), y1 = Hsq * r.range(0.35, 0.65);
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, w = (nz(t * 3.1, 0.7) - 0.5) * 2 * wob;
+      road.push(across ? [lerp(-1, Wsq + 1, t), lerp(y0, y1, t) + w * Hsq * 0.25] : [lerp(x0, x1, t) + w * Wsq * 0.25, lerp(Hsq + 1, -1, t)]);
+    }
+  }
+  const lanes = [];   // a second road (village crossroads, farm track)
+  if (theme.crossroad && road.length && sizeWord !== "small") {
+    const mid = polyAt(road, polyLen(road) * r.range(0.4, 0.6)), side = r.chance(0.5) ? 1 : -1, n = 14;
+    const lane = []; for (let k = 0; k <= n; k++) { const t = k / n; lane.push(across ? [mid.x + (nz(t * 2, 4) - 0.5) * 3, lerp(mid.y, side > 0 ? Hsq + 1 : -1, t)] : [lerp(mid.x, side > 0 ? Wsq + 1 : -1, t), mid.y + (nz(t * 2, 4) - 0.5) * 3]); }
+    lanes.push({ pts: lane, w: theme.laneWidth ?? 2.2 });
+  }
+  // ---- water: a river across the map, or pools in a marsh ----
+  const river = theme.river || kind === "riverbank" ? (() => {
+    const n = 26, yA = Hsq * r.range(0.22, 0.38), yB = Hsq * r.range(0.22, 0.38), pts = [];
+    for (let k = 0; k <= n; k++) { const t = k / n; pts.push([lerp(-2, Wsq + 2, t), lerp(yA, yB, t) + (nz(t * 2.3, 9) - 0.5) * 6]); }
+    return { pts, w: theme.riverWidth ?? 5 };
+  })() : null;
+  // ---- occupancy at 2 cells a square ----
+  const G = 2, gx = Wsq * G, gy = Hsq * G, occ = new Uint8Array(gx * gy);
+  const cellsOf = (b, pad) => { const out2 = []; const R = Math.hypot(b.w, b.h) / 2 + pad;
+    for (let j = Math.max(0, Math.floor((b.cy - R) * G)); j <= Math.min(gy - 1, Math.ceil((b.cy + R) * G)); j++)
+      for (let i = Math.max(0, Math.floor((b.cx - R) * G)); i <= Math.min(gx - 1, Math.ceil((b.cx + R) * G)); i++)
+        if (inObb(b, (i + 0.5) / G, (j + 0.5) / G, pad)) out2.push(j * gx + i); return out2; };
+  const markLine = (pts, half, v = 1) => { for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { const k = j * gx + i; if (!occ[k] && lineDist((i + 0.5) / G, (j + 0.5) / G, pts) <= half) occ[k] = v; } };
+  if (road.length) markLine(road, roadW / 2 + 0.6, 2);
+  for (const l of lanes) markLine(l.pts, l.w / 2 + 0.5, 2);
+  if (river) markLine(river.pts, river.w / 2 + 0.8, 3);
+  // the square or yard: an open space on the road where people meet
+  let square = null;
+  if (sq || theme.square) {
+    let at = road.length ? polyAt(road, polyLen(road) * r.range(0.42, 0.55)) : { x: Wsq / 2, y: Hsq / 2 };
+    if ((theme.camp || theme.huts) && road.length) {   // a camp's fire (or a warband's pit) sits beside the track, not on it
+      const sr = theme.square?.r ?? 3, off = (roadW / 2 + sr + 0.6) * (r.chance(0.5) ? 1 : -1);
+      at = { x: clamp(at.x - at.dy * off, sr + 2, Wsq - sr - 2), y: clamp(at.y + at.dx * off, sr + 2, Hsq - sr - 2) };
+    }
+    square = { name: sq?.name ?? theme.square?.name ?? "square", use: sq?.use ?? theme.square?.use ?? "the open square", x: at.x, y: at.y, r: (theme.square?.r ?? 4.5) * (sizeWord === "large" ? 1.2 : 1) };
+    for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) if (Math.hypot((i + 0.5) / G - square.x, (j + 0.5) / G - square.y) <= square.r + 0.5) occ[j * gx + i] = occ[j * gx + i] || 7;   // 7: the square, kept clear of buildings but open to its own things
+  }
+  // ---- buildings along the road, fronts to it; camps ring the fire; ruins stand where they fell ----
+  const placed = [], left = [];
+  const centre = square ? [square.x, square.y] : [Wsq / 2, Hsq / 2];
+  const order = rooms.slice().sort((a, b) => b.w * b.h - a.w * a.h);
+  for (const o of order) {
+    let best = null;
+    for (let tr = 0; tr < 700 && !best; tr++) {
+      let cx, cy, th;
+      const loose = tr >= 450;   // no room by the road: anywhere free, turned to face it
+      if (theme.camp && !loose) {   // around the fire, door to it
+        const a = r() * Math.PI * 2, d = (theme.campRing ?? 5) + r.range(0, 4 + tr / 60) + Math.max(o.w, o.h) / 2;   // wider each failed try
+        cx = centre[0] + Math.cos(a) * d; cy = centre[1] + Math.sin(a) * d; th = a + Math.PI / 2;
+      } else if (road.length && !theme.scatter && !loose) {
+        const src = lanes.length && r.chance(0.35) ? lanes[0] : { pts: road, w: roadW };
+        const a = polyAt(src.pts, polyLen(src.pts) * r.range(0.06, 0.94)); if (!a) continue;
+        const side = r.chance(0.5) ? 1 : -1, back = r.chance(tr > 200 ? 0.6 : (theme.backRow ?? 0.25)) ? o.h + r.range(2.5, 4) : 0;
+        const d = src.w / 2 + 1.2 + o.h / 2 + r.range(0, 1.5) + back;
+        cx = a.x - a.dy * d * side; cy = a.y + a.dx * d * side;
+        th = Math.atan2(a.dy, a.dx) + (side > 0 ? 0 : Math.PI) + r.range(-0.08, 0.08);
+      } else {
+        cx = r.range(M + o.w / 2, Wsq - M - o.w / 2); cy = r.range(M + o.h / 2, Hsq - M - o.h / 2 - 3); th = (theme.tilt ?? 0.25) * r.range(-1, 1);
+      }
+      const b = { cx, cy, w: o.w, h: o.h, th };
+      if (obbCorners(b).some(([x, y]) => x < M || y < M || x > Wsq - M || y > Hsq - M - 1)) continue;
+      const cells = cellsOf(b, theme.gapBetween ?? 1.2);
+      if (cells.some(k => occ[k])) continue;
+      best = { b, cells };
+    }
+    if (!best) { left.push(o.name); continue; }
+    for (const k of cellsOf(best.b, 0.6)) occ[k] = 4;
+    Object.assign(o, best.b);
+    placed.push(o);
+  }
+  // ---- doors: the side nearest the road, square or fire ----
+  const target = o => {
+    if (theme.camp || (!road.length && square)) return centre;
+    let best = null, bd = 1e9;
+    for (const src of [road, ...lanes.map(l => l.pts)]) for (let d = 0; d < polyLen(src); d += 0.5) { const a = polyAt(src, d); const dd = Math.hypot(a.x - o.cx, a.y - o.cy); if (dd < bd) { bd = dd; best = [a.x, a.y]; } }
+    return best ?? centre;
+  };
+  const walls = [], doors = [], paths = [], spots = [];
+  const SENSE2 = SENSE, ws = (c, extra = {}) => ({ c: c.map(v => Math.round(v * PX)), move: MOVE, sight: SENSE2, light: SENSE2, sound: SENSE2, ...extra });
+  for (const o of placed) {
+    const tgt = target(o);
+    if (o.form === "hut") {
+      const N = 10, ring = [];
+      for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, x = Math.cos(a) * o.w / 2, y = Math.sin(a) * o.h / 2; ring.push([o.cx + x * Math.cos(o.th) - y * Math.sin(o.th), o.cy + x * Math.sin(o.th) + y * Math.cos(o.th)]); }
+      let fk = 0, fd = 1e9;
+      for (let k = 0; k < N; k++) { const a = ring[k], b = ring[(k + 1) % N], d = Math.hypot((a[0] + b[0]) / 2 - tgt[0], (a[1] + b[1]) / 2 - tgt[1]); if (d < fd) { fd = d; fk = k; } }
+      for (let k = 0; k < N; k++) { const a = ring[k], b = ring[(k + 1) % N]; if (k === fk) doors.push(ws([a[0], a[1], b[0], b[1]], { door: 1, ds: o.locked ? 2 : 0, room: o.name })); else walls.push(ws([a[0], a[1], b[0], b[1]])); }
+      const a = ring[fk], b = ring[(fk + 1) % N], dm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L0 = Math.hypot(dm[0] - o.cx, dm[1] - o.cy) || 1, nrm = [(dm[0] - o.cx) / L0, (dm[1] - o.cy) / L0];
+      o.door = { a, b, m: dm, n: nrm, flap: true }; o.ring = ring;
+      // which way the flap faces, for the words: the nearest of the four sides of its box
+      const lx = (dm[0] - o.cx) * Math.cos(o.th) + (dm[1] - o.cy) * Math.sin(o.th), ly = -(dm[0] - o.cx) * Math.sin(o.th) + (dm[1] - o.cy) * Math.cos(o.th);
+      o.front = Math.abs(lx) / o.w > Math.abs(ly) / o.h ? (lx > 0 ? 1 : 3) : (ly > 0 ? 2 : 0);
+      const step = [dm[0] + nrm[0] * 1.3, dm[1] + nrm[1] * 1.3];
+      spots.push({ name: o.name, at: [Math.round(step[0] * PX), Math.round(step[1] * PX)] });
+      if (!theme.camp && theme.footpaths !== false) paths.push({ pts: [dm, [dm[0] + nrm[0] * 1.2, dm[1] + nrm[1] * 1.2], tgt], w: 1.1 });
+      continue;
+    }
+    const cs = obbCorners(o);
+    const sides = [0, 1, 2, 3].map(k => { const a = cs[k], b = cs[(k + 1) % 4]; return { k, a, b, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, len: Math.hypot(b[0] - a[0], b[1] - a[1]) }; });
+    const front = sides.slice().sort((p, q) => Math.hypot(p.mx - tgt[0], p.my - tgt[1]) - Math.hypot(q.mx - tgt[0], q.my - tgt[1]))[0];
+    o.front = front.k;
+    const ux = (front.b[0] - front.a[0]) / front.len, uy = (front.b[1] - front.a[1]) / front.len;
+    const dw = o.form === "tent" ? 1.2 : (o.role === "barn" || o.wide ? 2.4 : 1.1);
+    const at = front.len / 2 + (o.form === "tent" ? 0 : r.range(-0.25, 0.25) * Math.max(0, front.len - dw - 1));
+    const d0 = [front.a[0] + ux * (at - dw / 2), front.a[1] + uy * (at - dw / 2)], d1 = [front.a[0] + ux * (at + dw / 2), front.a[1] + uy * (at + dw / 2)];
+    const out = [-uy, ux];   // outward normal: corners run clockwise in screen space, so this points out
+    const dm = [(d0[0] + d1[0]) / 2, (d0[1] + d1[1]) / 2];
+    const sgn = Math.sign((dm[0] - o.cx) * out[0] + (dm[1] - o.cy) * out[1]) || 1;
+    const nrm = [out[0] * sgn, out[1] * sgn];
+    o.door = { a: d0, b: d1, m: dm, n: nrm };
+    if (!o.open && o.form !== "ruin") {
+      for (const s of sides) {
+        if (s.k !== front.k) { walls.push(ws([s.a[0], s.a[1], s.b[0], s.b[1]])); continue; }
+        walls.push(ws([s.a[0], s.a[1], d0[0], d0[1]]), ws([d1[0], d1[1], s.b[0], s.b[1]]));
+        doors.push(ws([d0[0], d0[1], d1[0], d1[1]], { door: 1, ds: o.locked ? 2 : 0, room: o.name }));
+      }
+    }
+    const step = [dm[0] + nrm[0] * 1.3, dm[1] + nrm[1] * 1.3];
+    spots.push({ name: o.name, at: [Math.round(step[0] * PX), Math.round(step[1] * PX)] });
+    if (!theme.camp && o.form !== "ruin" && theme.footpaths !== false) paths.push({ pts: [dm, [dm[0] + nrm[0] * 1.2, dm[1] + nrm[1] * 1.2], tgt], w: o.role === "barn" ? 2 : 1.3 });
+  }
+  if (square) spots.push({ name: square.name, at: [Math.round(square.x * PX), Math.round(square.y * PX)] });
+  // ---- a palisade round a village (Kislev), or fences round a farm yard ----
+  const fences = [];
+  if (theme.palisade && placed.length) {
+    const xs = placed.flatMap(o => obbCorners(o).map(p => p[0])), ys = placed.flatMap(o => obbCorners(o).map(p => p[1]));
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    // an ellipse through no building: scale it until every corner is inside, then a margin
+    const hx = Math.max(1, (Math.max(...xs) - Math.min(...xs)) / 2), hy = Math.max(1, (Math.max(...ys) - Math.min(...ys)) / 2);
+    const sMax = Math.max(1, ...placed.flatMap(o => obbCorners(o).map(p => Math.hypot((p[0] - cx) / hx, (p[1] - cy) / hy))));
+    const rx = Math.min(Wsq / 2 - 1.2, hx * sMax + 2.2), ry = Math.min(Hsq / 2 - 1.2, hy * sMax + 2.2);
+    const n = 64, ring = [];
+    for (let k = 0; k <= n; k++) { const a = k / n * Math.PI * 2, q = 1 + (nz(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + 5) - 0.5) * 0.08; ring.push([clamp(cx + Math.cos(a) * rx * q, 1, Wsq - 1), clamp(cy + Math.sin(a) * ry * q, 1, Hsq - 1)]); }
+    // where the ring would still cut a building (squeezed by the map edge), push that point out past it
+    for (const pt of ring) for (const o of placed) for (let t = 0; t < 12 && inObb(o, pt[0], pt[1], 0.8); t++) { const dx = pt[0] - cx, dy = pt[1] - cy, d = Math.hypot(dx, dy) || 1; pt[0] = clamp(pt[0] + dx / d * 0.5, 0.6, Wsq - 0.6); pt[1] = clamp(pt[1] + dy / d * 0.5, 0.6, Hsq - 0.6); }
+    // gates where the road and lanes cross
+    const gaps = [];
+    for (const src of [{ pts: road, w: roadW }, ...lanes]) if (src.pts.length) for (let k = 1; k < ring.length; k++) { const m = [(ring[k][0] + ring[k - 1][0]) / 2, (ring[k][1] + ring[k - 1][1]) / 2]; if (lineDist(m[0], m[1], src.pts) < src.w / 2 + 1) gaps.push(k); }
+    const segs = [];
+    for (let k = 1; k < ring.length; k++) if (!gaps.includes(k)) segs.push([ring[k - 1], ring[k]]);
+    for (const [a, b] of segs) { walls.push(ws([a[0], a[1], b[0], b[1]])); markLine([a, b], 0.9, 6); }
+    fences.push({ kind: "palisade", segs });
+  }
+  if (theme.yardFence && placed.length) {
+    const xs = placed.flatMap(o => obbCorners(o).map(p => p[0])), ys = placed.flatMap(o => obbCorners(o).map(p => p[1]));
+    const x0 = Math.max(1.5, Math.min(...xs) - 2), x1 = Math.min(Wsq - 1.5, Math.max(...xs) + 2), y0 = Math.max(1.5, Math.min(...ys) - 2), y1 = Math.min(Hsq - 1.5, Math.max(...ys) + 2);
+    const ring = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]], segs = [];
+    for (let k = 1; k < ring.length; k++) {
+      const a = ring[k - 1], b = ring[k], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L2 / 2));
+      for (let s = 0; s < n; s++) { const p = [lerp(a[0], b[0], s / n), lerp(a[1], b[1], s / n)], q = [lerp(a[0], b[0], (s + 1) / n), lerp(a[1], b[1], (s + 1) / n)], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        if ([{ pts: road, w: roadW }, ...lanes, ...paths].some(src => src.pts.length && lineDist(m[0], m[1], src.pts) < src.w / 2 + 0.8)) continue;
+        segs.push([p, q]); }
+    }
+    for (const [a, b] of segs) walls.push(ws([a[0], a[1], b[0], b[1]], { sight: 0, light: 0, sound: 0 }));   // a fence stops feet, not eyes
+    fences.push({ kind: "fence", segs });
+  }
+  // ---- fields (farm), ruined walls (ruin) ----
+  const fields = [];
+  if (theme.fields) for (let n = 0, tries = 0; n < (theme.fields.count ?? 3) && tries < 300; tries++) {
+    const b = { cx: r.range(4, Wsq - 4), cy: r.range(4, Hsq - 5), w: r.range(8, 13), h: r.range(5, 8), th: r.range(-0.3, 0.3) };
+    if (obbCorners(b).some(([x, y]) => x < 1 || y < 1 || x > Wsq - 1 || y > Hsq - 1)) continue;
+    const cells = cellsOf(b, 0.8); if (cells.some(k => occ[k])) continue;
+    for (const k of cells) occ[k] = 5; fields.push({ ...b, crop: r.pick(theme.fields.crops ?? ["plough", "crop", "stubble"]) }); n++;
+  }
+  const ruins = [];
+  if (theme.ruinWalls) {
+    // the shells of old buildings: broken wall runs with gaps, rubble along them
+    for (const o of placed.filter(o => o.form === "ruin")) {
+      const cs = obbCorners(o);
+      for (let k = 0; k < 4; k++) {
+        const a = cs[k], b = cs[(k + 1) % 4], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(L2 / 1.5));
+        for (let s = 0; s < n; s++) {
+          if (r.chance(theme.ruinWalls.gaps ?? 0.35)) continue;
+          const p = [lerp(a[0], b[0], s / n), lerp(a[1], b[1], s / n)], q = [lerp(a[0], b[0], (s + 1) / n), lerp(a[1], b[1], (s + 1) / n)];
+          ruins.push({ a: p, b: q, h: r.range(0.4, 1) }); walls.push(ws([p[0], p[1], q[0], q[1]]));
+        }
+      }
+    }
+  }
+  // ---- trees: woods round the edges, clumps between, none on roads, water or buildings ----
+  const trees = [];
+  for (const pth of paths) markLine(pth.pts, pth.w / 2 + 0.4, 2);   // no tree on a footpath
+  const td = theme.trees ?? { density: 0.3, edge: 0.6 };
+  const nzt = noise2(seed ^ 0x7ee);
+  for (let tr = 0; tr < (td.tries ?? 2600); tr++) {
+    const x = r.range(0.5, Wsq - 0.5), y = r.range(0.5, Hsq - 0.5);
+    const edge = Math.min(x, y, Wsq - x, Hsq - y), toward = clamp(1 - edge / (td.edgeWidth ?? 6), 0, 1);
+    const p = (td.density ?? 0.3) * (nzt(x * 0.18, y * 0.18) * 1.2) + (td.edge ?? 0.6) * toward;
+    if (r() > p * 0.09) continue;
+    const rad = r.range(td.min ?? 1.0, td.max ?? 2.0);
+    const i = Math.floor(x * G), j = Math.floor(y * G);
+    let clear = true;
+    for (let dj = -Math.ceil(rad * G * 0.6); dj <= Math.ceil(rad * G * 0.6) && clear; dj++) for (let di = -Math.ceil(rad * G * 0.6); di <= Math.ceil(rad * G * 0.6); di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= gx || jj >= gy) continue; if (occ[jj * gx + ii]) { clear = false; break; } }
+    if (!clear || trees.some(t => Math.hypot(t.x - x, t.y - y) < (t.r + rad) * 0.55)) continue;
+    trees.push({ x, y, r: rad, kind: r.chance(td.pine ?? 0) ? "pine" : "broad", seed: Math.floor(r() * 1e9) });
+  }
+  // ---- things outside each building, by its use; the camp fire; the square's well ----
+  const things = [];
+  const putNear = (t, x, y, th, tries = 40, spread = 2.5, inSquare = false) => {
+    const P = PIECES[t]; if (!P) return null;
+    for (let k = 0; k < tries; k++) {
+      const px = x + r.range(-spread, spread), py = y + r.range(-spread, spread), b = { cx: px, cy: py, w: P.w, h: P.h, th: th ?? r() * Math.PI };
+      const cells = cellsOf(b, 0.25); if (!cells.length || cells.some(c => occ[c] && !(inSquare && occ[c] === 7))) continue;
+      if (obbCorners(b).some(([cx2, cy2]) => cx2 < 0.5 || cy2 < 0.5 || cx2 > Wsq - 0.5 || cy2 > Hsq - 0.5)) continue;
+      for (const c of cellsOf(b, 0.4)) occ[c] = 6;
+      const d = { t, x: px, y: py, th: b.th, w: P.w, h: P.h, seed: Math.floor(r() * 1e9) }; things.push(d); return d;
+    }
+    return null;
+  };
+  // paths keep clear of things
+  for (const p of paths) markLine(p.pts, p.w / 2 + 0.2, 2);
+  for (const o of placed) {
+    const list = theme.yard?.[o.furnish] ?? theme.yard?.[o.role] ?? theme.yard?.building ?? [];
+    const got = [];
+    const side = o.door ? [o.door.m[0] + o.door.n[0] * 2.2, o.door.m[1] + o.door.n[1] * 2.2] : [o.cx, o.cy];
+    for (const it of list) { if (it.chance != null && !r.chance(it.chance)) continue; const n = Array.isArray(it.n) ? r.int(it.n[0], it.n[1]) : (it.n ?? 1); for (let c = 0; c < n; c++) { const d = putNear(it.t, side[0], side[1], null, 50, 2.5 + Math.max(o.w, o.h) / 3); if (d) { d.room = o.name; got.push(it.t); } } }
+    o.things = [...new Set(got)].slice(0, 4).map(t => PIECES[t].label);
+  }
+  if (square) {
+    const got = [];
+    let first = true;   // the first thing (a well, a fire pit) goes in the middle
+    for (const it of theme.square?.things ?? []) { if (it.chance != null && !r.chance(it.chance)) continue; const n = Array.isArray(it.n) ? r.int(it.n[0], it.n[1]) : (it.n ?? 1); for (let c = 0; c < n; c++) { const d = (first ? putNear(it.t, square.x, square.y, null, 12, 0.4, true) : null) ?? putNear(it.t, square.x, square.y, null, 60, square.r * 0.7, true); first = false; if (d) { d.room = square.name; got.push(it.t); } } }
+    square.things = [...new Set(got)].map(t => PIECES[t].label);
+  }
+  for (const it of theme.scatterThings ?? []) { if (it.chance != null && !r.chance(it.chance)) continue; const n = Array.isArray(it.n) ? r.int(it.n[0], it.n[1]) : (it.n ?? 1); for (let c = 0; c < n; c++) putNear(it.t, r.range(3, Wsq - 3), r.range(3, Hsq - 4), null, 30, 1); }
+  // ---- lights: fires burn when the place is in use ----
+  const lights = [];
+  const fl = theme.fireLight ?? { dim: 12, bright: 4, color: "#ff9a40", alpha: 0.5, animation: "torch" };
+  for (const d of things) {
+    if (!PIECES[d.t]?.fire) continue;
+    if (theme.state === "abandoned" || req.lit === "none") { d.cold = true; continue; }
+    lights.push({ x: Math.round(d.x * PX), y: Math.round(d.y * PX), room: d.room ?? null, piece: null, onFire: d.t,
+      config: { dim: fl.dim, bright: fl.bright, color: fl.color, alpha: fl.alpha ?? 0.5, animation: fl.animation ? { type: fl.animation } : undefined } });
+  }
+  // ---- the way in: where the road leaves the south (or west) edge ----
+  let wayAt;
+  if (road.length) { const a = road[0], b = road[1]; const t = across ? 0.5 / Math.max(0.01, b[0] - a[0]) : 0.5; void t; const p = polyAt(road, across ? 2.2 : 2.2); wayAt = [p.x, p.y]; }
+  else wayAt = [Wsq / 2, Hsq - 1.6];
+  const way = { name: theme.wayWord ?? theme.roadWord ?? (road.length ? "the road" : "the edge of the trees"), at: [Math.round(wayAt[0] * PX), Math.round(wayAt[1] * PX)] };
+  const outs = [];
+  if (road.length) outs.push(`${theme.roadWord ?? "the road"} (${across ? "east" : "north"})`);
+  for (const l of lanes) { const e = l.pts[l.pts.length - 1]; outs.push(`${theme.laneWord ?? "a lane"} (${e[0] > Wsq ? "east" : e[0] < 0 ? "west" : e[1] > Hsq ? "south" : "north"})`); }
+  const W = Wsq * PX, H = Hsq * PX;
+  const pps = Math.min(PX, Math.floor(Math.sqrt(MAX_PICTURE / (Wsq * Hsq)))), k = pps / PX;
+  const P2 = p => [p[0] * PX, p[1] * PX];
+  const plan = { rooms: placed.map(o => ({ ...o, i: 0, cx: o.cx, cy: o.cy })), left, links: [], exits: [], pg };
+  animateFires(lights, things, theme);
+  return {
+    outdoor: true, theme, seed, tries: 1, plan, W, H, k, pps, walls, doors, lights, spots, way, outs, things, square,
+    buildings: placed.map(o => ({ name: o.name, role: o.role, form: o.form, cx: o.cx * PX, cy: o.cy * PX, w: o.w * PX, h: o.h * PX, th: o.th, front: o.front, seed: hash(o.name) ^ seed, door: o.door ? { m: P2(o.door.m), n: o.door.n, ...(o.door.flap ? { a: P2(o.door.a), b: P2(o.door.b), flap: true } : {}) } : null, ...(o.ring ? { ring: o.ring.map(P2) } : {}) })),
+    road: road.map(P2), roadW: roadW * PX, lanes: lanes.map(l => ({ pts: l.pts.map(P2), w: l.w * PX })), paths: paths.map(p => ({ pts: p.pts.map(P2), w: p.w * PX })),
+    river: river ? { pts: river.pts.map(P2), w: river.w * PX } : null, trees: trees.map(t => ({ ...t, x: t.x * PX, y: t.y * PX, r: t.r * PX })),
+    fences: fences.map(f => ({ kind: f.kind, segs: f.segs.map(([a, b]) => [P2(a), P2(b)]) })), fields: fields.map(f => ({ ...f, cx: f.cx * PX, cy: f.cy * PX, w: f.w * PX, h: f.h * PX })),
+    ruins: ruins.map(s => ({ a: P2(s.a), b: P2(s.b), h: s.h })), squareDraw: square ? { x: square.x * PX, y: square.y * PX, r: square.r * PX } : null,
+    features: {}, dressing: [], holes: [], rooms: [], water: []
+  };
+}
+
+function describeOutdoor(made, theme, req) {
+  const { plan, spots, walls, doors, lights, W, H, secs } = made;
+  const cx = W / 2, cy = H / 2;
+  const SIDEW = ["east", "south", "west", "north"];
+  const bld = o => {
+    const s = spots.find(s => s.name === o.name);
+    const where = compass((s.at[0] - cx) / PX, (s.at[1] - cy) / PX);
+    const facing = o.door ? (Math.abs(o.door.n[0]) > Math.abs(o.door.n[1]) ? (o.door.n[0] > 0 ? "east" : "west") : (o.door.n[1] > 0 ? "south" : "north")) : null;
+    const bits = [where];
+    if (o.open) bits.push("open-sided"); else if (o.form === "ruin") bits.push("broken walls, open to the sky"); else if (o.form === "hut" && facing) bits.push(`hide flap on the ${facing} side`); else if (facing) bits.push(`door on the ${facing} side`);
+    if (o.locked) bits.push("locked");
+    if (lights.some(l => l.room === o.name)) bits.push("fire burning");
+    if (o.things?.length) bits.push(`outside: ${o.things.join(", ")}`);
+    void SIDEW;
+    return `- ${o.name}${o.added && [].concat(req.rooms ?? []).length ? " (added)" : ""}: ${o.use ?? (o.form === "tent" ? "a tent" : "a building")}; ${bits.join("; ")}`;
+  };
+  const sq = made.square;
+  const word = theme.hutWord ?? (theme.camp ? "tent" : "building");
+  const n = plan.rooms.length;
+  const lines = [
+    `Made "${req.place}" (${theme.purposeName && theme.purposeName !== theme.kind ? theme.purposeName + ", " : ""}${theme.kind}, ${theme.landName}, ${theme.season}${theme.snow ? ", snow" : ""}${theme.state !== "in use" ? `, ${theme.state}` : ""}). ${n ? `${n} ${word}${n === 1 ? "" : "s"}, ` : ""}${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
+    `Way in: ${made.way.name} (${theme.roadAcross ? "west" : "south"}).${made.outs?.length ? ` Other ways out: ${made.outs.join(", ")}.` : ""}`,
+    ...(n ? [`${theme.hutWord ? theme.hutWord[0].toUpperCase() + theme.hutWord.slice(1) + "s" : theme.camp ? "Tents" : "Buildings"} (insides are words, or \`build\` in a break):`] : []), ...plan.rooms.map(bld),
+    ...(sq ? [`- ${sq.name}: ${sq.use}${sq.things?.length ? `; ${sq.things.join(", ")}` : ""}`] : []),
+    ...(plan.left?.length ? [`Left out for room on the map: ${plan.left.join(", ")}.`] : []),
+    `Looks: ${theme.looks ?? theme.kind}${theme.snow && theme.snowWords ? `; ${theme.snowWords}` : ""}.`,
+    `${walls.length ? `${walls.length} walls` : "No walls"}${doors.length ? `, ${doors.length} doors (closed)` : ""}${lights.length ? `, ${lights.length} fire${lights.length === 1 ? "" : "s"} lit` : ""}. Trees, water and fields are drawn only. Daylight follows the hour. Nobody is placed: cast only those the story has put here.`
+  ];
+  if (theme.notes?.length) lines.push(`Notes: ${theme.notes.join("; ")}`);
+  return lines.join("\n");
+}
+
+function paintOutdoor(made, tex) {
+  ART = tex;
+  const { theme, W, H } = made, k = made.k ?? 1;
+  const c = makeCanvas(Math.round(W * k), Math.round(H * k)), g = c.getContext("2d");
+  g.setTransform(k, 0, 0, k, 0, 0);
+  const r = rng(made.seed ^ 0x0d00);
+  const strokePts = (pts, w, style, cap = "round") => { if (!pts?.length) return; g.save(); g.lineCap = cap; g.lineJoin = "round"; g.lineWidth = w; g.strokeStyle = style; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.restore(); };
+  // ground, with patches of a second ground
+  g.fillStyle = pattern(g, tex(theme.ground), theme.groundColor ?? "#5a6a3a"); g.fillRect(0, 0, W, H);
+  if (theme.ground2) {
+    const nzp = noise2(made.seed ^ 0x4545);
+    const blob = makeCanvas(Math.ceil(W / 25), Math.ceil(H / 25)), bg = blob.getContext("2d"), id = bg.createImageData(blob.width, blob.height);
+    for (let j = 0; j < blob.height; j++) for (let i = 0; i < blob.width; i++) { const v = nzp.fbm(i * 0.06, j * 0.06, 3); id.data[(j * blob.width + i) * 4 + 3] = v > 0.56 ? clamp((v - 0.56) * 1100, 0, 255) : 0; }
+    bg.putImageData(id, 0, 0);
+    const layer = makeCanvas(c.width, c.height), lg = layer.getContext("2d");
+    lg.setTransform(k, 0, 0, k, 0, 0); lg.fillStyle = pattern(lg, tex(theme.ground2), theme.ground2Color ?? "#4a4030"); lg.fillRect(0, 0, W, H);
+    lg.globalCompositeOperation = "destination-in"; lg.imageSmoothingEnabled = true; lg.drawImage(blob, 0, 0, W, H);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = theme.ground2Alpha ?? 0.6; g.drawImage(layer, 0, 0); g.restore();
+  }
+  // fields
+  for (const f of made.fields ?? []) {
+    g.save(); g.translate(f.cx, f.cy); g.rotate(f.th);
+    const col = { plough: ["#5a4632", "#46362a"], crop: ["#8a8a40", "#6e7032"], stubble: ["#a89660", "#8a7a4a"], snow: ["#e6eaee", "#c8d0d8"] }[theme.snow ? "snow" : f.crop] ?? ["#5a4632", "#46362a"];
+    g.fillStyle = col[0]; g.fillRect(-f.w / 2, -f.h / 2, f.w, f.h);
+    const ft = !theme.snow && tex(theme.fieldTextures?.[f.crop]);
+    if (ft) { g.fillStyle = pattern(g, ft, col[0]); g.fillRect(-f.w / 2, -f.h / 2, f.w, f.h); g.globalCompositeOperation = "multiply"; g.fillStyle = col[0]; g.globalAlpha = 0.55; g.fillRect(-f.w / 2, -f.h / 2, f.w, f.h); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
+    g.strokeStyle = col[1]; g.lineWidth = 9; for (let y = -f.h / 2 + 18; y < f.h / 2; y += 34) { g.beginPath(); g.moveTo(-f.w / 2 + 6, y); g.lineTo(f.w / 2 - 6, y); g.stroke(); }
+    g.restore();
+  }
+  // water
+  if (made.river) {
+    strokePts(made.river.pts, made.river.w + 70, theme.bankColor ?? "rgba(60,48,30,0.65)");
+    strokePts(made.river.pts, made.river.w + 20, theme.snow ? "#9fb2bf" : "#2f4a4e");
+    strokePts(made.river.pts, made.river.w * 0.75, theme.snow ? "#b8c8d2" : "#1f3a40");
+    const wt = !theme.snow && tex(theme.water); if (wt) { g.save(); g.globalAlpha = 0.85; strokePts(made.river.pts, made.river.w + 4, pattern(g, wt, "#1f3a40")); g.restore(); }
+    if (!theme.snow) { const rr = rng(made.seed ^ 0x51); for (let q = 0; q < 40; q++) { const p = polyAt(made.river.pts, rr() * polyLen(made.river.pts)), o = rr.range(-0.3, 0.3) * made.river.w; g.strokeStyle = "rgba(210,228,235,0.10)"; g.lineWidth = 5; g.beginPath(); g.moveTo(p.x - p.dx * 50 - p.dy * o, p.y - p.dy * 50 + p.dx * o); g.lineTo(p.x + p.dx * 50 - p.dy * o, p.y + p.dy * 50 + p.dx * o); g.stroke(); } }
+  }
+  // roads, lanes and footpaths: a soft verge, the worn surface, wheel ruts
+  const pathStyle = pattern(g, tex(theme.path), theme.pathColor ?? "#6a5a40");
+  for (const p of made.paths ?? []) { strokePts(p.pts, p.w + 30, "rgba(0,0,0,0.12)"); strokePts(p.pts, p.w, pathStyle); }
+  for (const l of [...(made.lanes ?? []), ...(made.road?.length ? [{ pts: made.road, w: made.roadW }] : [])]) {
+    strokePts(l.pts, l.w + 50, "rgba(0,0,0,0.14)"); strokePts(l.pts, l.w + 20, "rgba(0,0,0,0.10)"); strokePts(l.pts, l.w, pathStyle);
+    for (const s of [-1, 1]) {
+      const off = l.pts.map((p, i) => { const a = l.pts[Math.max(0, i - 1)], b = l.pts[Math.min(l.pts.length - 1, i + 1)], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - (b[1] - a[1]) / L2 * l.w * 0.22 * s, p[1] + (b[0] - a[0]) / L2 * l.w * 0.22 * s]; });
+      strokePts(off, 12, theme.snow ? "rgba(90,80,70,0.30)" : "rgba(0,0,0,0.16)");
+    }
+  }
+  // a bridge where the road crosses the river
+  if (made.river && made.road?.length) {
+    let best = null, bd = 1e9;
+    for (const p of made.road) { const d = lineDist(p[0], p[1], made.river.pts); if (d < bd) { bd = d; best = p; } }
+    if (best && bd < made.river.w) {
+      const i = made.road.indexOf(best), a = made.road[Math.max(0, i - 1)], b = made.road[Math.min(made.road.length - 1, i + 1)], th = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      g.save(); g.translate(best[0], best[1]); g.rotate(th);
+      const L2 = made.river.w + 240, Wd = made.roadW + 30;
+      const ba = artPick(theme, "bridge", made.seed);
+      if (ba) { g.drawImage(ba.img, -L2 / 2, -Wd * 0.7, L2, Wd * 1.4);
+        if (theme.snow) { g.fillStyle = "rgba(240,244,248,0.6)"; g.fillRect(-L2 / 2, -Wd * 0.62, L2, 10); g.fillRect(-L2 / 2, Wd * 0.55, L2, 10); }
+        g.restore(); }
+      else {
+      g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(-L2 / 2 + 14, -Wd / 2 + 18, L2, Wd);
+      g.fillStyle = theme.colours?.wood ?? "#6b4a2e"; g.fillRect(-L2 / 2, -Wd / 2, L2, Wd);
+      g.strokeStyle = "rgba(0,0,0,0.35)"; g.lineWidth = 3; for (let x = -L2 / 2 + 22; x < L2 / 2; x += 26) { g.beginPath(); g.moveTo(x, -Wd / 2); g.lineTo(x, Wd / 2); g.stroke(); }
+      g.fillStyle = theme.colours?.wood2 ?? "#3e2a18"; g.fillRect(-L2 / 2, -Wd / 2 - 10, L2, 14); g.fillRect(-L2 / 2, Wd / 2 - 4, L2, 14);
+      if (theme.snow) { g.fillStyle = "rgba(240,244,248,0.75)"; g.fillRect(-L2 / 2, -Wd / 2 - 10, L2, 8); g.fillRect(-L2 / 2, Wd / 2 - 4, L2, 8); }
+      g.restore(); }
+    }
+  }
+  // the square: trodden ground or cobbles
+  if (made.squareDraw) { const s = made.squareDraw; g.save(); g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fillStyle = "rgba(0,0,0,0.10)"; g.fill(); g.beginPath(); g.arc(s.x, s.y, s.r - 20, 0, 7); g.fillStyle = pattern(g, tex(theme.squareFloor ?? theme.path), "#6a5a40"); g.fill(); g.restore(); }
+  // things on the ground (flat first), then fires' soot
+  for (const t of (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0))) drawThing(g, t, theme);
+  // ruined walls
+  for (const s of made.ruins ?? []) {
+    const rw = artPick(theme, "ruinWall", hash(`${s.a}`));
+    if (rw) {
+      strokePts([[s.a[0] + 10, s.a[1] + 14], [s.b[0] + 10, s.b[1] + 14]], 50, "rgba(0,0,0,0.35)", "butt");
+      drawStrip(g, rw.img, s.a, s.b, 100);
+      for (const [p, o] of [[s.a, s.b], [s.b, s.a]]) { const e = artPick(theme, "ruinEnd", hash(`${p}`)); if (!e) continue; g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(o[1] - p[1], o[0] - p[0])); drawArt(g, e.img, 70, 70); g.restore(); }
+      for (let q = 0; q < 2; q++) { const rb = artPick(theme, "rubble", Math.floor(r() * 1e9)); if (!rb) break; g.save(); g.translate(lerp(s.a[0], s.b[0], r()) + r.range(-60, 60), lerp(s.a[1], s.b[1], r()) + r.range(-60, 60)); g.rotate(r() * 7); const sz = r.range(1.6, 2.4) * PX; drawArt(g, rb.img, sz, sz); g.restore(); }
+      continue;
+    }
+    strokePts([s.a, s.b], 60, "rgba(0,0,0,0.45)", "butt");
+    strokePts([s.a, s.b], 44, pattern(g, tex(theme.ruinStone ?? ["code:dressed-wall"]), "#7a746a"), "butt");
+    for (let q = 0; q < 3; q++) drawBit(g, { kind: "rubble", x: lerp(s.a[0], s.b[0], r()) + r.range(-40, 40), y: lerp(s.a[1], s.b[1], r()) + r.range(-40, 40), s: r.range(0.8, 1.4), a: r() * 7, seed: Math.floor(r() * 1e9) }, theme);
+  }
+  // fences and palisades
+  for (const f of made.fences ?? []) for (const [a, b] of f.segs) {
+    const fa = artPick(theme, f.kind, hash(`${a}${b}`));
+    if (fa) {
+      const deep = f.kind === "palisade" ? 100 : 80;
+      strokePts([[a[0] + 8, a[1] + 12], [b[0] + 8, b[1] + 12]], f.kind === "palisade" ? 44 : 14, "rgba(0,0,0,0.32)", "butt");
+      drawStrip(g, fa.img, a, b, deep);
+      const L2 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L2, uy = (b[1] - a[1]) / L2;
+      if (theme.snow) { g.fillStyle = "rgba(240,244,248,0.7)"; for (let q = 0; q < L2 / 70; q++) { const t2 = r(); g.beginPath(); g.ellipse(lerp(a[0], b[0], t2), lerp(a[1], b[1], t2), r.range(12, 24), r.range(6, 10), Math.atan2(uy, ux), 0, 7); g.fill(); } }
+      if (f.kind === "palisade") {
+        const post = artPick(theme, "palisadePost", hash(`${a}`)); if (post) { g.save(); g.translate(a[0], a[1]); drawArt(g, post.img, 80, 80); g.restore(); }
+        if (theme.stakeSkulls) for (let q = 0; q < L2 / 34; q++) if (r.chance(theme.stakeSkulls)) { const x = a[0] + ux * q * 34, y = a[1] + uy * q * 34; g.fillStyle = "#d6ccb4"; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.fillStyle = "#1a120a"; g.beginPath(); g.arc(x - 5, y - 2, 3.5, 0, 7); g.arc(x + 5, y - 2, 3.5, 0, 7); g.fill(); }
+      }
+      continue;
+    }
+    if (f.kind === "palisade") {
+      const L2 = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L2 / 34));
+      strokePts([a, b], 46, "rgba(0,0,0,0.45)", "butt");
+      for (let s = 0; s <= n; s++) { const x = lerp(a[0], b[0], s / n), y = lerp(a[1], b[1], s / n); g.fillStyle = r.pick(["#5a3e24", "#4e3420", "#644628"]); g.beginPath(); g.arc(x, y, 19, 0, 7); g.fill(); g.fillStyle = theme.snow ? "rgba(240,244,248,0.85)" : "rgba(200,170,120,0.35)"; g.beginPath(); g.arc(x - 4, y - 4, 10, 0, 7); g.fill();
+        if (theme.stakeSkulls && r.chance(theme.stakeSkulls)) { g.fillStyle = "#d6ccb4"; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.fillStyle = "#1a120a"; g.beginPath(); g.arc(x - 5, y - 2, 3.5, 0, 7); g.arc(x + 5, y - 2, 3.5, 0, 7); g.fill(); } }
+    } else {
+      // two rails on posts, with a shadow, so a fence reads at table zoom
+      const L2 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L2 * 7, ny = (b[0] - a[0]) / L2 * 7;
+      strokePts([[a[0] + 6, a[1] + 8], [b[0] + 6, b[1] + 8]], 18, "rgba(0,0,0,0.30)", "butt");
+      for (const sg of [-1, 1]) strokePts([[a[0] + nx * sg, a[1] + ny * sg], [b[0] + nx * sg, b[1] + ny * sg]], 7, theme.colours?.wood ?? "#7a5634", "butt");
+      g.fillStyle = theme.colours?.wood2 ?? "#3e2a18"; for (const p of [a, b]) { g.fillRect(p[0] - 11, p[1] - 11, 22, 22); }
+      if (theme.snow) { g.fillStyle = "rgba(240,244,248,0.8)"; for (const p of [a, b]) g.fillRect(p[0] - 8, p[1] - 9, 16, 8); }
+    }
+  }
+  // buildings: a drop shadow, then the roof; snow on top in winter
+  for (const bd of made.buildings ?? []) {
+    const rr = rng(bd.seed);
+    g.save(); g.translate(bd.cx, bd.cy); g.rotate(bd.th);
+    const w = bd.w, h = bd.h;
+    if (bd.form !== "hut" && !(bd.form === "tent" && artPick(theme, "tent", bd.seed))) { g.fillStyle = "rgba(0,0,0,0.42)"; g.fillRect(-w / 2 + 22, -h / 2 + 30, w, h); }
+    if (bd.form === "ruin") { g.restore(); continue; }
+    // a pre-made tent (cloth for people, hides for greenskins) when one is in the art: its way in faces the door
+    const tentKey = bd.form === "hut" ? "hut" : bd.form === "tent" ? "tent" : null, tent = tentKey && artPick(theme, tentKey, bd.seed);
+    if (tent) {
+      g.restore(); g.save(); g.translate(bd.cx, bd.cy);
+      const n = bd.door?.n ?? [0, 1]; g.rotate(Math.atan2(n[1], n[0]) - Math.PI / 2 + (theme.tentFacing ?? 0));
+      const s2 = Math.max(bd.w, bd.h) * (theme.artFit?.[tentKey]?.fit ?? 1.1);
+      g.fillStyle = "rgba(0,0,0,0.3)"; g.beginPath(); g.ellipse(18, 24, s2 * 0.45, s2 * 0.45, 0, 0, 7); g.fill();
+      drawArt(g, tent.img, s2, s2);
+      if (theme.snow) { const rr2 = rng(bd.seed ^ 0x5); g.fillStyle = "rgba(236,241,246,0.7)"; for (let q = 0; q < 6; q++) { const a = rr2() * 7, d = rr2.range(0.05, 0.3) * s2; g.beginPath(); g.ellipse(Math.cos(a) * d, Math.sin(a) * d, rr2.range(14, 30), rr2.range(10, 20), rr2() * 3, 0, 7); g.fill(); } }
+      g.restore(); continue;
+    }
+    if (bd.form === "hut") {
+      g.restore();   // the hut is drawn from its own ring, not the box
+      const ring = (bd.ring ?? []).map(([x, y]) => [x, y]); if (!ring.length) continue;
+      const hides = theme.hideColours ?? ["#6a5238", "#5a4630", "#7a6044", "#4e3c28"], cx = bd.cx, cy = bd.cy;
+      const lump = (pts, jit) => { g.beginPath(); pts.forEach(([x, y], q) => { const nx = x + rr.range(-jit, jit), ny = y + rr.range(-jit, jit); q ? g.lineTo(nx, ny) : g.moveTo(nx, ny); }); g.closePath(); };
+      const smooth = []; for (let q = 0; q < 30; q++) { const t = q / 30 * ring.length, k0 = Math.floor(t) % ring.length, k1 = (k0 + 1) % ring.length, f = t - Math.floor(t); smooth.push([lerp(ring[k0][0], ring[k1][0], f), lerp(ring[k0][1], ring[k1][1], f)]); }
+      g.fillStyle = "rgba(0,0,0,0.42)"; g.save(); g.translate(20, 26); lump(smooth, 6); g.fill(); g.restore();
+      g.fillStyle = rr.pick(hides); lump(smooth, 10); g.fill();
+      // patches of other hides, sewn on
+      for (let q = 0; q < (theme.hidePatches ?? 7); q++) {
+        const a = rr() * 7, d = rr.range(0.1, 0.6), px = cx + Math.cos(a) * bd.w / 2 * d, py = cy + Math.sin(a) * bd.h / 2 * d, s2 = rr.range(0.15, 0.28) * Math.min(bd.w, bd.h);
+        g.fillStyle = rr.pick(hides); g.beginPath(); for (let e = 0; e < 6; e++) { const b = e / 6 * 7 + rr.range(-0.3, 0.3), rad = s2 * rr.range(0.6, 1.1); e ? g.lineTo(px + Math.cos(b) * rad, py + Math.sin(b) * rad) : g.moveTo(px + Math.cos(b) * rad, py + Math.sin(b) * rad); } g.closePath(); g.fill();
+        g.strokeStyle = "rgba(30,20,10,0.55)"; g.lineWidth = 3; g.setLineDash([10, 8]); g.stroke(); g.setLineDash([]);
+      }
+      // the poles under the hides: ribs from the rim to the smoke hole
+      g.strokeStyle = "rgba(25,16,8,0.45)"; g.lineWidth = 7; for (let q = 0; q < ring.length; q += 2) { g.beginPath(); g.moveTo(ring[q][0], ring[q][1]); g.lineTo(cx, cy); g.stroke(); }
+      g.fillStyle = "rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(cx + 8, cy + 8, bd.w * 0.5, bd.h * 0.5, bd.th, 0, Math.PI); g.fill();   // the shaded side of the dome
+      g.strokeStyle = "rgba(20,12,6,0.7)"; g.lineWidth = 6; lump(smooth, 4); g.stroke();
+      g.fillStyle = "#140d08"; g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill();   // the smoke hole
+      g.strokeStyle = theme.poleColour ?? "#3a2814"; g.lineWidth = 10; g.lineCap = "round";
+      for (let q = 0; q < 3; q++) { const a = rr() * 7, l = rr.range(40, 70); g.beginPath(); g.moveTo(cx - Math.cos(a) * 10, cy - Math.sin(a) * 10); g.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); g.stroke(); }
+      if (theme.hutTrophy && rr.chance(theme.hutTrophy)) {   // a skull or horns lashed over the smoke hole
+        const a = rr() * 7, tx = cx + Math.cos(a) * 55, ty = cy + Math.sin(a) * 55;
+        if (theme.hutTrophyKind === "horns") { g.strokeStyle = "#d6ccb4"; g.lineWidth = 9; for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + sg * 40, ty - 10, tx + sg * 46, ty - 46); g.stroke(); } }
+        else { g.fillStyle = "#d6ccb4"; g.beginPath(); g.arc(tx, ty, 17, 0, 7); g.fill(); g.fillStyle = "#1a120a"; g.beginPath(); g.arc(tx - 6, ty - 2, 4, 0, 7); g.arc(tx + 6, ty - 2, 4, 0, 7); g.fill(); }
+      }
+      if (theme.snow) { g.fillStyle = "rgba(236,241,246,0.78)"; for (let q = 0; q < 6; q++) { const a = rr() * 7, d = rr.range(0.2, 0.7); g.beginPath(); g.ellipse(cx + Math.cos(a) * bd.w / 2 * d, cy + Math.sin(a) * bd.h / 2 * d, rr.range(18, 40), rr.range(12, 26), rr() * 3, 0, 7); g.fill(); } }
+      // the flap: a darker hide hung over the opening
+      if (bd.door) { const { a, b, n } = bd.door; g.fillStyle = "#24170c"; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0] + n[0] * 22, b[1] + n[1] * 22); g.lineTo(a[0] + n[0] * 22, a[1] + n[1] * 22); g.closePath(); g.fill(); }
+      continue;
+    }
+    if (bd.form === "tent") {
+      const tc = theme.tentColours ? rr.pick(theme.tentColours) : "#b8a888";
+      g.fillStyle = tc; g.beginPath(); g.moveTo(-w / 2, -h / 2); g.lineTo(w / 2, -h / 2); g.lineTo(w / 2, h / 2); g.lineTo(-w / 2, h / 2); g.closePath(); g.fill();
+      g.fillStyle = "rgba(0,0,0,0.22)"; g.fillRect(-w / 2, 0, w, h / 2);
+      g.strokeStyle = "rgba(0,0,0,0.45)"; g.lineWidth = 6; g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.stroke(); g.strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
+      if (theme.snow) { g.fillStyle = "rgba(238,242,246,0.8)"; g.fillRect(-w / 2 + 8, -h / 2 + 8, w - 16, h / 2 - 12); }
+      g.restore(); continue;
+    }
+    const style = theme.roofs ? theme.roofs[rr.int(0, theme.roofs.length - 1)] : { texture: ["code:thatch"], color: "#9a8350" };
+    const along = w >= h;   // ridge along the long side
+    // walls showing at the eaves (log ends in log-built lands)
+    g.fillStyle = theme.wallEdge ?? "#4a3a2a"; g.fillRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12);
+    g.fillStyle = pattern(g, tex(style.texture), style.color ?? "#8a6a40"); g.fillRect(-w / 2, -h / 2, w, h);
+    // the two slopes: one in shade
+    g.fillStyle = "rgba(0,0,0,0.26)"; if (along) g.fillRect(-w / 2, 0, w, h / 2); else g.fillRect(0, -h / 2, w / 2, h);
+    if (style.hip) { g.fillStyle = "rgba(0,0,0,0.14)"; g.beginPath(); if (along) { g.moveTo(-w / 2, -h / 2); g.lineTo(-w / 2 + h / 2, 0); g.lineTo(-w / 2, h / 2); g.moveTo(w / 2, -h / 2); g.lineTo(w / 2 - h / 2, 0); g.lineTo(w / 2, h / 2); } g.fill(); }
+    g.strokeStyle = style.ridge ?? "rgba(30,20,10,0.6)"; g.lineWidth = 12; g.beginPath(); if (along) { g.moveTo(-w / 2 + (style.hip ? h / 2 : 0), 0); g.lineTo(w / 2 - (style.hip ? h / 2 : 0), 0); } else { g.moveTo(0, -h / 2); g.lineTo(0, h / 2); } g.stroke();
+    g.strokeStyle = "rgba(0,0,0,0.45)"; g.lineWidth = 6; g.strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
+    if (theme.snow) {
+      // snow lies on the slopes but the eaves show: a band of roof all round, with a ragged snow edge
+      const e = Math.min(w, h) * 0.12, sw = w - 2 * e, sh = h - 2 * e;
+      g.fillStyle = "rgba(234,239,244,0.92)"; g.beginPath();
+      const pts = [], steps = 10;
+      for (let q = 0; q < steps; q++) pts.push([-sw / 2 + sw * q / steps, -sh / 2 + rr.range(-0.22, 0.22) * e]);
+      for (let q = 0; q < steps; q++) pts.push([sw / 2 + rr.range(-0.22, 0.22) * e, -sh / 2 + sh * q / steps]);
+      for (let q = 0; q < steps; q++) pts.push([sw / 2 - sw * q / steps, sh / 2 + rr.range(-0.22, 0.22) * e]);
+      for (let q = 0; q < steps; q++) pts.push([-sw / 2 + rr.range(-0.22, 0.22) * e, sh / 2 - sh * q / steps]);
+      pts.forEach((p, q) => q ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill();
+      g.fillStyle = "rgba(120,140,165,0.28)"; if (along) g.fillRect(-sw / 2 - e, 0, sw + 2 * e, sh / 2 + e * 0.4); else g.fillRect(0, -sh / 2 - e, sw / 2 + e * 0.4, sh + 2 * e);
+      g.strokeStyle = "rgba(110,120,130,0.55)"; g.lineWidth = 5; g.beginPath(); if (along) { g.moveTo(-sw / 2, 0); g.lineTo(sw / 2, 0); } else { g.moveTo(0, -sh / 2); g.lineTo(0, sh / 2); } g.stroke();
+      g.fillStyle = "rgba(225,232,240,0.85)"; for (let q = 0; q < 7; q++) { const x = rr.range(-w / 2, w / 2), y = rr() < 0.5 ? -h / 2 + 2 : h / 2 - 10; if (along) g.fillRect(x, y, rr.range(30, 80), 8); }   // icicle-ish drifts on the eaves
+    }
+    if (theme.logCorners) { g.fillStyle = "#5a3e24"; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.fillRect(sx * w / 2 - 14 + sx * 6, sy * h / 2 - 14 + sy * 6, 28, 28); } }
+    if (bd.role !== "barn" && rr.chance(0.75)) {   // a chimney
+      const x = along ? rr.range(-w / 3, w / 3) : -w / 6, y = along ? -h / 6 : rr.range(-h / 3, h / 3);
+      g.fillStyle = "rgba(0,0,0,0.4)"; g.fillRect(x - 18 + 8, y - 18 + 10, 36, 36); g.fillStyle = theme.chimney ?? "#6a625a"; g.fillRect(x - 18, y - 18, 36, 36); g.fillStyle = "#151210"; g.fillRect(x - 9, y - 9, 18, 18);
+    }
+    g.restore();
+    // the door: a dark slot at the front with a step
+    if (bd.door && !bd.door.flap) { const { m, n } = bd.door; g.save(); g.translate(m[0], m[1]); g.rotate(Math.atan2(n[1], n[0])); g.fillStyle = "#2a1a0e"; g.fillRect(-8, -40, 22, 80); g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(14, -46, 20, 92); g.restore(); }
+  }
+  // trees last: canopies over everything on the ground
+  for (const t of (made.trees ?? []).slice().sort((a, b) => a.y - b.y)) {
+    const tr = rng(t.seed);
+    const bareTree = t.kind !== "pine" && (theme.snow || theme.bare);
+    const ta = artPick(theme, t.kind === "pine" ? "pine" : bareTree ? "bare" : "leafy", t.seed, bareTree ? undefined : clamp(Math.round(t.r * 2 / PX), 2, t.kind === "pine" ? 4 : 6));
+    if (ta) {
+      const big = t.kind === "pine" ? 2.6 : bareTree ? 2.6 : 2.3;
+      if (t.kind === "pine" || !bareTree) { g.fillStyle = theme.snow ? "rgba(60,70,90,0.14)" : "rgba(0,0,0,0.26)"; g.beginPath(); g.ellipse(t.x + t.r * 0.25, t.y + t.r * 0.3, t.r * 0.75, t.r * 0.68, 0, 0, 7); g.fill(); }
+      g.save(); g.translate(t.x, t.y); g.rotate(tr() * 7); drawArt(g, ta.img, t.r * big, t.r * big); g.restore();
+      if (theme.snow) { g.fillStyle = "rgba(238,242,246,0.72)"; for (let q = 0; q < (bareTree ? 6 : 7); q++) { const a = tr() * 7, d = tr.range(0.05, 0.6) * t.r; g.beginPath(); g.ellipse(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, t.r * tr.range(0.08, 0.2), t.r * tr.range(0.06, 0.14), tr() * 3, 0, 7); g.fill(); } }
+      continue;
+    }
+    g.fillStyle = bareTree ? "rgba(40,50,70,0.12)" : "rgba(0,0,0,0.35)"; g.beginPath(); g.ellipse(t.x + t.r * 0.25, t.y + t.r * 0.3, t.r * (bareTree ? 0.8 : 1), t.r * (bareTree ? 0.7 : 0.9), 0, 0, 7); g.fill();
+    if (t.kind === "pine") {
+      const n = 9; g.beginPath(); for (let q = 0; q < n * 2; q++) { const a = q / (n * 2) * Math.PI * 2, rad = q % 2 ? t.r * 0.55 : t.r; q ? g.lineTo(t.x + Math.cos(a) * rad, t.y + Math.sin(a) * rad) : g.moveTo(t.x + Math.cos(a) * rad, t.y + Math.sin(a) * rad); } g.closePath();
+      g.fillStyle = theme.pineColour ?? "#1f3a26"; g.fill(); g.strokeStyle = "rgba(0,0,0,0.35)"; g.lineWidth = 4; g.stroke();
+      g.fillStyle = "rgba(255,255,255,0.06)"; g.beginPath(); g.arc(t.x - t.r * 0.2, t.y - t.r * 0.2, t.r * 0.45, 0, 7); g.fill();
+      if (theme.snow) { g.fillStyle = "rgba(238,242,246,0.75)"; for (let q = 0; q < 5; q++) { g.beginPath(); g.arc(t.x + tr.range(-0.5, 0.5) * t.r, t.y + tr.range(-0.5, 0.5) * t.r, t.r * tr.range(0.12, 0.25), 0, 7); g.fill(); } }
+    } else {
+      if (theme.snow || theme.bare) {   // winter: bare branches from a trunk, a little snow in the forks
+        g.strokeStyle = theme.bareColour ?? "#3a2e24"; g.lineCap = "round";
+        const limb = (x, y, a, len, wd, depth) => { const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); if (depth > 0) for (let q = 0; q < 2 + (depth > 1 ? 1 : 0); q++) limb(x2, y2, a + tr.range(-0.7, 0.7), len * tr.range(0.5, 0.7), wd * 0.6, depth - 1); };
+        const nb = tr.int(5, 7); for (let q = 0; q < nb; q++) limb(t.x, t.y, q / nb * Math.PI * 2 + tr.range(-0.3, 0.3), t.r * 0.45, 9, 2);
+        g.fillStyle = theme.bareColour ?? "#3a2e24"; g.beginPath(); g.arc(t.x, t.y, 13, 0, 7); g.fill();
+        if (theme.snow) { g.fillStyle = "rgba(238,242,246,0.8)"; for (let q = 0; q < 6; q++) { const a = tr() * 7, d = tr.range(0.1, 0.6) * t.r; g.beginPath(); g.arc(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, tr.range(5, 10), 0, 7); g.fill(); } }
+        continue;
+      }
+      const base = tr.pick(theme.leafColours ?? ["#3d5a2a", "#46642e", "#365224"]);
+      for (let q = 0; q < 6; q++) { const a = tr() * 7, d = tr.range(0, t.r * 0.4); g.fillStyle = base; g.beginPath(); g.arc(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, t.r * tr.range(0.5, 0.7), 0, 7); g.fill(); }
+      g.fillStyle = theme.snow ? "rgba(235,240,245,0.55)" : "rgba(255,255,230,0.08)"; g.beginPath(); g.arc(t.x - t.r * 0.25, t.y - t.r * 0.25, t.r * 0.45, 0, 7); g.fill();
+      g.strokeStyle = "rgba(0,0,0,0.25)"; g.lineWidth = 3; g.beginPath(); g.arc(t.x, t.y, t.r * 0.95, 0, 7); g.stroke();
+    }
+  }
+  if (theme.tint) { g.globalCompositeOperation = "multiply"; g.fillStyle = theme.tint; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "source-over"; }
+  return c;
+}
+// every texture a theme may draw with, for the loader
+function textureNames(theme) {
+  if (!theme.outdoor) return [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture].filter(Boolean);
+  return [theme.ground, theme.ground2, theme.path, theme.squareFloor, theme.water, ...Object.values(theme.fieldTextures ?? {}), theme.ruinStone ?? ["code:dressed-wall"], ...(theme.roofs ?? []).map(r => r.texture)].filter(Boolean);
 }
 
 // ---------- textures made by code (seeded, tiling) ----------
@@ -1304,6 +2232,8 @@ function pattern(g, t, fallback) {
   return p ?? fallback;
 }
 function paint(made, tex) {
+  ART = tex;
+  if (made.outdoor) return paintOutdoor(made, tex);
   const { theme, W, H, loops } = made, k = made.k ?? 1;
   const c = makeCanvas(Math.round(W * k), Math.round(H * k)), g = c.getContext("2d");
   g.setTransform(k, 0, 0, k, 0, 0);
@@ -1321,6 +2251,17 @@ function paint(made, tex) {
     g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = rim.width * 2 + 26; g.stroke(floorPath);
     g.strokeStyle = pattern(g, tex(rim.texture), rim.color ?? "#55504a"); g.lineWidth = rim.width * 2; g.stroke(floorPath);
     if (rim.highlight) { g.strokeStyle = rim.highlight; g.lineWidth = Math.max(2, rim.width * 0.5); g.stroke(floorPath); }
+    g.restore();
+  }
+  // burial niches in the rock behind crypt walls: a dark slot with a shrouded shape or bones on the shelf
+  for (const n of made.features?.niches ?? []) {
+    const r2 = rng(n.seed);
+    g.save(); g.translate(n.x, n.y); g.rotate(Math.atan2(n.dy, n.dx) - Math.PI / 2);   // local +y points into the rock
+    g.fillStyle = "rgba(0,0,0,0.6)"; g.fillRect(-n.w / 2 - 6, -4, n.w + 12, n.d + 10);
+    g.fillStyle = theme.niches?.color ?? "#2b2a27"; g.fillRect(-n.w / 2, -4, n.w, n.d);
+    g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(-n.w / 2, n.d * 0.55, n.w, n.d * 0.45 - 4);
+    if (r2.chance(0.65)) { g.fillStyle = r2.pick(["#8f877a", "#7d766a", "#9a9282"]); g.beginPath(); g.ellipse(0, n.d * 0.42, n.w * 0.4, n.d * 0.26, 0, 0, 7); g.fill(); g.fillStyle = "rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(-n.w * 0.28, n.d * 0.42, n.w * 0.09, n.d * 0.2, 0, 0, 7); g.fill(); }
+    else { g.strokeStyle = "#d6ccb4"; g.lineWidth = 4; for (let k = 0; k < 4; k++) { const a = r2() * 3, L2 = r2.range(10, 22), x = r2.range(-n.w / 3, n.w / 3), y = r2.range(n.d * 0.2, n.d * 0.7); g.beginPath(); g.moveTo(x - Math.cos(a) * L2, y - Math.sin(a) * L2); g.lineTo(x + Math.cos(a) * L2, y + Math.sin(a) * L2); g.stroke(); } }
     g.restore();
   }
   // floor
@@ -1358,6 +2299,35 @@ function paint(made, tex) {
     const sx = made.stub.x, w = (theme.corridor?.[0] ?? 2) * PX, y1 = H;
     for (let k = 0; k < 6; k++) { const y = y1 - 30 - k * 34; g.fillStyle = `rgba(0,0,0,${0.12 + k * 0.05})`; g.fillRect(sx - w / 2, y, w, 6); g.fillStyle = "rgba(255,255,255,0.06)"; g.fillRect(sx - w / 2, y + 6, w, 3); }
   }
+  const fe = made.features ?? {};
+  const runPath = u => { const p = new Path2D(); u.pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); return p; };
+  // drains: a channel of foul water down the middle, edged with stone, a walkway each side
+  if (fe.channels?.length) {
+    const ch = theme.channel ?? {}, cw = (ch.w ?? 1.2) * PX;
+    g.save(); g.lineCap = "round"; g.lineJoin = "round";
+    const paths = fe.channels.map(runPath);
+    g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = cw + 0.5 * PX; for (const p of paths) g.stroke(p);
+    g.strokeStyle = ch.edge ?? "#57504a"; g.lineWidth = cw + 0.3 * PX; for (const p of paths) g.stroke(p);
+    g.strokeStyle = ch.color ?? "#26301f"; g.lineWidth = cw; for (const p of paths) g.stroke(p);
+    g.strokeStyle = ch.sheen ?? "rgba(170,180,120,0.10)"; g.lineWidth = cw * 0.25; g.setLineDash([60, 90]); for (const p of paths) g.stroke(p);
+    g.setLineDash([]); g.restore();
+    for (const [x, y] of fe.sumps ?? []) {
+      const R = cw * 0.75;
+      g.fillStyle = "rgba(0,0,0,0.5)"; g.beginPath(); g.arc(x, y, R + 14, 0, 7); g.fill();
+      g.fillStyle = ch.edge ?? "#57504a"; g.beginPath(); g.arc(x, y, R + 9, 0, 7); g.fill();
+      g.fillStyle = "#0a0b08"; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+      g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.clip(); g.strokeStyle = "#4a4a4e"; g.lineWidth = 6;
+      for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(x + k * R / 3.5, y - R); g.lineTo(x + k * R / 3.5, y + R); g.stroke(); }
+      g.restore();
+    }
+    for (const b of fe.bridges ?? []) {
+      g.save(); g.translate(b.x * PX, b.y * PX); g.rotate(b.th);
+      g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(-b.w / 2 * PX + 8, -b.len / 2 * PX + 10, b.w * PX, b.len * PX);
+      g.fillStyle = ch.bridge ?? "#6e665b"; g.fillRect(-b.w / 2 * PX, -b.len / 2 * PX, b.w * PX, b.len * PX);
+      g.strokeStyle = "rgba(0,0,0,0.4)"; g.lineWidth = 4; g.strokeRect(-b.w / 2 * PX + 2, -b.len / 2 * PX + 2, b.w * PX - 4, b.len * PX - 4);
+      g.restore();
+    }
+  }
   // the traces of use: a worn track where people walk, soot round the fires
   if (theme.state !== "abandoned" && made.tracks?.length) {
     const wear = theme.wear ?? { alpha: 0.035, width: 110 };
@@ -1378,6 +2348,34 @@ function paint(made, tex) {
   for (const w of made.water ?? []) drawWater(g, w, theme);
   // furniture: flat things (rugs, painted circles) first
   for (const t of (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0))) drawThing(g, t, theme);
+  // mine rails: sleepers, then two iron rails
+  if (fe.rails?.length) {
+    g.save(); g.lineCap = "butt"; g.lineJoin = "round";
+    for (const u of fe.rails) {
+      const gauge = 0.38 * PX;
+      for (let k = 1; k < u.pts.length; k++) {
+        const [x1, y1] = u.pts[k - 1], [x2, y2] = u.pts[k], L2 = Math.hypot(x2 - x1, y2 - y1); if (!L2) continue;
+        const ux = (x2 - x1) / L2, uy = (y2 - y1) / L2;
+        for (let d = 0; d < L2; d += 0.55 * PX) { const x = x1 + ux * d, y = y1 + uy * d; g.save(); g.translate(x, y); g.rotate(Math.atan2(uy, ux)); g.fillStyle = theme.colours?.wood2 ?? "#3e2a18"; g.fillRect(-8, -0.55 * PX, 16, 1.1 * PX); g.restore(); }
+      }
+      for (const s2 of [-1, 1]) {
+        g.beginPath();
+        u.pts.forEach((q, i) => { const a = u.pts[Math.max(0, i - 1)], b = u.pts[Math.min(u.pts.length - 1, i + 1)], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const nx2 = -(b[1] - a[1]) / L2, ny2 = (b[0] - a[0]) / L2; const x = q[0] + nx2 * gauge * s2, y = q[1] + ny2 * gauge * s2; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+        g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 10; g.stroke(); g.strokeStyle = theme.railColour ?? "#6c6862"; g.lineWidth = 6; g.stroke();
+      }
+    }
+    g.restore();
+  }
+  // timber sets: a cap beam across the passage on two posts
+  for (const t of fe.props ?? []) {
+    g.save(); g.translate(t.x * PX, t.y * PX); g.rotate(t.th);
+    const L2 = t.len * PX, b = 0.32 * PX;
+    g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(-b / 2 + 8, -L2 / 2 + 10, b, L2);
+    g.fillStyle = theme.colours?.wood ?? "#5a3e24"; g.fillRect(-b / 2, -L2 / 2, b, L2);
+    g.strokeStyle = "rgba(0,0,0,0.35)"; g.lineWidth = 3; g.strokeRect(-b / 2 + 1.5, -L2 / 2 + 1.5, b - 3, L2 - 3);
+    g.fillStyle = theme.colours?.wood2 ?? "#3a2816"; for (const s2 of [-1, 1]) g.fillRect(-b * 0.7, s2 * (L2 / 2 - 0.62 * PX) - b * 0.7, b * 1.4, b * 1.4);
+    g.restore();
+  }
   // shadow inside the walls, strongest at the wall
   g.lineJoin = "round";
   const sh = theme.shadow ?? { width: 70, alpha: 0.5 };
@@ -1415,6 +2413,8 @@ function paint(made, tex) {
 function drawBit(g, d, theme) {
   const r = rng(d.seed), s = d.s * (theme.bitScale ?? 1.6);
   g.save(); g.translate(d.x, d.y); g.rotate(d.a);
+  const bitArt = artPick(theme, "bit:" + d.kind, d.seed);
+  if (bitArt) { const e = (theme.artFit?.["bit:" + d.kind]?.each ?? 0.9) * s / 1.6 * PX; drawArt(g, bitArt.img, e, e); g.restore(); return; }
   const col = theme.bits?.[d.kind] ?? {};
   switch (d.kind) {
     case "rubble": {
@@ -1527,7 +2527,7 @@ function textureSource(themes, name) {
   }).filter(Boolean);
 }
 
-const api = { PX, CELL, MAX_W, MAX_H, MAX_ROOMS, MAX_WALLS, SIZE, PIECES, hash, rng, noise2, themeOf, typeOf, planOf, layout, layoutWithRetry, make, describe, paint, codeTexture, textureSource, makeCanvas };
+const api = { textureNames, artNames, PX, CELL, MAX_W, MAX_H, MAX_ROOMS, MAX_WALLS, SIZE, PIECES, hash, rng, noise2, themeOf, typeOf, planOf, layout, layoutWithRetry, make, describe, paint, codeTexture, textureSource, makeCanvas };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.SceneMakerDungeon = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
