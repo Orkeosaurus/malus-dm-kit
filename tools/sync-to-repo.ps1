@@ -9,6 +9,7 @@ if ($Auto) { $Commit = $true; $Push = $true }
 
 $repo    = Split-Path -Parent $PSScriptRoot
 $kit     = "J:\warhammer fantasy roleplay\Malus DM"
+$rules   = "J:\warhammer fantasy roleplay\Malus Rules"
 $fdata   = "C:\Users\daldr\AppData\Local\FoundryVTT\Data"
 $mcpDir  = "C:\Users\daldr\FoundryMCP"
 $logDir  = Join-Path $env:LOCALAPPDATA "MalusRepoSync"
@@ -42,6 +43,15 @@ try {
           "*.pid", "whispers.json",
           "state.json", "state-*.json", "settings.local.json", "elevenlabs.json", "*.key", ".env",
           "analysis.json", "catalog.json", "places.json", "harvest.txt", "extract.log")
+
+  # 1b. The rules clerk's folder: its instructions, manifest, builder, table rules and settings.
+  #     Leaves out books\ (the library is book text, rebuilt on the PC by build-rules-library.py)
+  #     and the builder's _check\ scratch folder.
+  if (Test-Path $rules) {
+    Mirror $rules (Join-Path $repo "rules-clerk") `
+      -xd @("$rules\books", "$rules\_check", "__pycache__", ".git") `
+      -xf @("*.bak", "*.bak-*", "*.pyc", "settings.local.json", "*.key", ".env")
+  } else { Say "Rules clerk folder not found, skipped: $rules" }
 
   # 2. Small hand-made files from the Foundry data folder (no audio, no maps, no premium content).
   $fa = Join-Path $repo "foundry-assets"

@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": ["Read(./**)", "Grep", "Glob"],
+    "deny": [
+      "Bash", "PowerShell", "Write", "Edit", "MultiEdit", "NotebookEdit", "WebFetch", "WebSearch", "Task", "Agent", "Skill",
+      "Read(//j/warhammer fantasy roleplay/Malus DM/**)",
+      "Read(//J:/warhammer fantasy roleplay/Malus DM/**)",
+      "Read(../Malus DM/**)",
+      "Read(//c/Users/daldr/AppData/**)",
+      "Read(//C:/Users/daldr/AppData/**)",
+      "Read(~/**)"
+    ],
+    "defaultMode": "dontAsk"
+  },
+  "enableAllProjectMcpServers": false,
+  "disableAllHooks": true
+}

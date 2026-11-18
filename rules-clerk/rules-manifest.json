@@ -1,0 +1,67 @@
+{
+ "note": "What the rules clerk may read. Dustin's rule (2026-11-17): player rules only. No creature or NPC stat chapters, no GM chapter, no adventure. Pages are printed page numbers. Rebuild with: python build-rules-library.py",
+ "source_dir": "J:\\warhammer fantasy roleplay\\Malus DM\\books",
+ "books": [
+  {
+   "key": "core",
+   "title": "WFRP 4th edition Core Rulebook (all player chapters, Glorious Reikland and the Consumers' Guide; no Game Master chapter, no Bestiary)",
+   "cite": "Core p. {page}",
+   "file": "wfrp_4theditionrulebook.txt",
+   "mode": "pages",
+   "include": [
+    [
+     1,
+     257
+    ],
+    [
+     266,
+     309
+    ],
+    [
+     344,
+     351
+    ]
+   ],
+   "exclude_stat_blocks": true,
+   "offset": 0
+  },
+  {
+   "key": "errata",
+   "title": "Core Rulebook errata (overrides the book where they differ)",
+   "cite": "Errata p. {page}",
+   "file": "WFRP_Errata_28_Feb.txt",
+   "mode": "pages",
+   "include": "all",
+   "offset": 0
+  },
+  {
+   "key": "up-in-arms",
+   "title": "Up in Arms (soldiers, knights, weapons, mounted combat, hirelings, injuries, artillery, Group Advantage, talents; pages with NPC or mount profiles left out)",
+   "cite": "Up in Arms p. {page}",
+   "file": "warhammerfantasyroleplay_upinarms.txt",
+   "mode": "pages",
+   "include": "all",
+   "offset": 0,
+   "exclude_stat_blocks": true
+  },
+  {
+   "key": "winds-of-magic",
+   "title": "Winds of Magic (the Colleges, new careers and spells, Channelling, Overcasting, miscasts, rituals). One file per journal page",
+   "cite": "Winds of Magic, '{title}'",
+   "file": "foundry_wfrp4e-wom.txt",
+   "mode": "journal",
+   "exclude_titles": "^Tales of Sorcery\\b|^Magical Nemeses\\b|^The Winds at Work: (The Forge of Henoth|Uli's Tavern|Paranoth's Column|The Shadow Maze|The High Lodge|The Vale of the Necromancer|The Cairnapan Complex)",
+   "exclude_stat_blocks": true
+  },
+  {
+   "key": "dwarfs",
+   "title": "Dwarf Player's Guide (Runesmithing, runes, Grudges, Oaths, Slayers, Dwarf careers). One file per journal page",
+   "cite": "Dwarf Player's Guide, '{title}'",
+   "file": "foundry_wfrp4e-dwarfs.txt",
+   "mode": "journal",
+   "exclude_titles": "^Karaz Ankor\\b|^Karak Norn\\b|^Skaven In The Grey Mountains\\b|^Dwarf-Focused Campaigns(: (Dwarf Campaigns|The Underway|Dwarfs and the Empire|Gotrek Gurnisson|Felix Jaeger|Gorger|Magma Dragon|Rogue Idol.*))?$",
+   "exclude_stat_blocks": true
+  }
+ ],
+ "left_out": "the Core Bestiary and Game Master chapters, every adventure and campaign book, creature and NPC statistics (any page with a profile is dropped), the Dwarf holds gazetteer, kings, Karak Norn and the Skaven adventure, the Dwarf campaign NPCs and monsters, the Winds of Magic story, nemesis and location pages, and every book not listed above."
+}
