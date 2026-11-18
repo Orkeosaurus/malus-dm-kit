@@ -54,6 +54,9 @@ How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running 
 the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in
 the malus-narrator module (`voice\foundry-module\malus-narrator`, the folder Foundry loads, so an
 edit is live after F5 in Foundry; no copy step).
+DM turns load one MCP server only, foundry-mcp (from `%USERPROFILE%\.claude.json`): the bridge starts
+Claude Code with `ENABLE_CLAUDEAI_MCP_SERVERS=false`, so a DM that reads what players type never gets
+your claude.ai account connectors (Gmail, Google Drive, Microsoft 365, Claude Docs). Since 2026-11-18.
 
 Problems: `panel\logs\bridge.log` and `claude-stderr.log`. If the DM says you're signed out,
 run `claude auth login` once in a Command Prompt.

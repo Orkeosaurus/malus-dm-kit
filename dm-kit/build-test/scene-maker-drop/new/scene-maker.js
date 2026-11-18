@@ -8,7 +8,8 @@
 //
 // Run through foundry-mcp:  execute-macro {macroId: "Scene Maker", args: {action: ..., ...}}
 // The "Scene Maker" macro is only a loader for Data/worlds/<world>/dm-helper/scene-maker.js.
-// Edit THIS file (Malus DM\foundry\scene-maker.js), then copy it there. No Foundry reload needed.
+// Edit THIS file (Malus DM\foundry\scene-maker.js, the repo's dm-kit/foundry/scene-maker.js), then run
+// tools\deploy.ps1 in the repo clone to load it there. Never edit the copy. No Foundry reload needed.
 //
 // actions
 //   find      {want, indoor?, kind?, limit?}              best catalogue maps for a description
