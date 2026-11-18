@@ -1,4 +1,10 @@
 {
+  "enabledPlugins": {
+    "mattpocock-skills@mattpocock": false,
+    "mattpocock-skills@synced": false,
+    "cloudflare@cloudflare": false,
+    "design@synced": false
+  },
   "hooks": {
     "Stop": [
       {

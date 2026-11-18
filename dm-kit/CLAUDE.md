@@ -406,8 +406,8 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
 - It is big: read the tail of the newest file, or Grep it (e.g. for "TEST" or a name), never
   load old files whole. It is a record, not canon to read aloud; the campaign log stays the
   master record. What players typed to you in the panel is in `panel\logs` instead.
-- Code: `log.js` in the malus-narrator module (source copy in `voice\foundry-module`).
-  Only one GM client writes it (the table GM, else the Claude login).
+- Code: `log.js` in the malus-narrator module (`voice\foundry-module\malus-narrator`, the folder
+  Foundry loads; an edit is live after F5). Only one GM client writes it (the table GM, else the Claude login).
 
 ## Rules: how we resolve things
 - Core loop: d100 roll-under. SL = tens of target minus tens of roll (+ talents/bonuses).
@@ -956,7 +956,7 @@ decide how it fits the story, and Rule Zero and the books-only rule still apply.
   `offstage {op: "clear"}`, `wages {op: "clear"}`, `accounts {op: "clear"}` and `geo {op: "clear"}`, then set
   that campaign's regions and pressure. Nothing else needs changing.
 - Code: `foundry/dm-helper.js` (the copy that runs is
-  `Data\worlds\malus\dm-helper\dm-helper.js`; the macro is only a loader).
+  `Data\worlds\malus\dm-helper\dm-helper.js`, loaded from this file by a build; the macro is only a loader).
 
 ## DM Helper: eyes on the table (added 2026-11-17)
 The DM Helper also watches the Foundry table for you, so you know what happened between

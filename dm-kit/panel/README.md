@@ -52,7 +52,8 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
 
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
 the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in
-the malus-narrator module (source copy in `voice\foundry-module\malus-narrator`).
+the malus-narrator module (`voice\foundry-module\malus-narrator`, the folder Foundry loads, so an
+edit is live after F5 in Foundry; no copy step).
 
 Problems: `panel\logs\bridge.log` and `claude-stderr.log`. If the DM says you're signed out,
 run `claude auth login` once in a Command Prompt.
