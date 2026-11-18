@@ -1284,7 +1284,8 @@ function artNames(made) {
   if (made.ruins?.length) for (const k of ["ruinWall", "ruinEnd", "rubble"]) keys.add(k);
   if (made.river && made.road?.length) keys.add("bridge");
   for (const b of made.buildings ?? []) { if (b.open) keys.add("awning"); else if (b.form === "tent" || b.form === "hut") keys.add(b.form); }
-  if (made.terrain) { keys.add("bit:rubble"); for (const run of made.terrain.runs) keys.add(run.cliff ? "cliff" : "slope"); if (th.terrain?.spikes) keys.add("bit:stalagmite"); }
+  if (made.terrain) { keys.add("bit:rubble"); for (const run of made.terrain.runs) keys.add(run.cliff ? "cliff" : "slope"); }
+  if (th.terrain?.spikes || th.spikes) keys.add("bit:stalagmite");
   for (const k of th.artAlways ?? []) keys.add(k);
   return [...new Set([...keys].flatMap(k => artList(th, k)))];
 }
@@ -1751,14 +1752,15 @@ function terrainOf(theme, ctx) {
   };
   const startK = clamp(Math.floor(wayAt[1] * G), 0, gy - 1) * gx + clamp(Math.floor(wayAt[0] * G), 0, gx - 1);
   let unreached = [];
-  for (let it = 0; it < 16; it++) {
+  for (let it = 0; it < 30; it++) {
     const blocked = blockedAt(), seen = new Uint8Array(N), q = [startK]; seen[startK] = 1;
     for (let qi = 0; qi < q.length; qi++) { const k = q[qi]; for (const n2 of nb4(k)) { if (seen[n2]) continue; if (L[n2] !== L[k]) { const x = (cx(k % gx) + cx(n2 % gx)) / 2, y = (cy(Math.floor(k / gx)) + cy(Math.floor(n2 / gx))) / 2; if (blocked(x, y)) continue; } seen[n2] = 1; q.push(n2); } }
     const { lab, list } = regions();
     const cut = list.filter(R => R.cells.length >= minCells && !seen[R.cells[0]] && !R.cells.some(c => seen[c]));
     unreached = cut;
     if (!cut.length) break;
-    const R = cut[0], cand = [];
+    const touches = R => R.cells.some(c => nb4(c).some(n2 => seen[n2]));
+    const R = cut.find(touches) ?? cut[0], cand = [];   // open toward reachable ground first, else toward any neighbour
     for (const c of R.cells) for (const n2 of nb4(c)) if (seen[n2]) cand.push([c, n2]);
     if (!cand.length) { // only reachable through another unreached piece: open toward any neighbour
       for (const c of R.cells) for (const n2 of nb4(c)) if (lab[n2] !== R.id) cand.push([c, n2]);
@@ -2035,6 +2037,7 @@ function makeOutdoor(themes, req, K, kind) {
     if (!clear || trees.some(t => Math.hypot(t.x - x, t.y - y) < (t.r + rad) * 0.55)) continue;
     if (terrain && terrain.L[Math.min(gy - 1, j) * gx + Math.min(gx - 1, i)] > (theme.terrain.treeMax ?? 99)) continue;   // above the tree line
     trees.push({ x, y, r: rad, kind: r.chance(td.pine ?? 0) ? "pine" : "broad", seed: Math.floor(r() * 1e9) });
+    for (let dj = -Math.ceil(rad * G); dj <= Math.ceil(rad * G); dj++) for (let di = -Math.ceil(rad * G); di <= Math.ceil(rad * G); di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= gx || jj >= gy || Math.hypot(di, dj) / G > rad * 0.85) continue; if (!occ[jj * gx + ii]) occ[jj * gx + ii] = 10; }
   }
   // ---- things outside each building, by its use; the camp fire; the square's well ----
   const things = [];
@@ -2234,8 +2237,19 @@ function paintTerrain(g, made, c, k, tex, strokePts) {
     else { strokePts(offsetPts(run.pts, 26), 56, theme.colours?.rock ?? "#6e675c"); strokePts(offsetPts(run.pts, 42), 20, "rgba(255,250,235,0.18)"); strokePts(run.pts, 14, "rgba(20,15,10,0.75)"); }
     if (theme.snow) { g.fillStyle = "rgba(240,244,248,0.6)"; for (let d = 0; d < L; d += rr.range(25, 70)) { if (!rr.chance(0.6)) continue; const p = polyAt(run.pts, d), o = cd * rr.range(0.3, 0.7); g.beginPath(); g.ellipse(p.x + p.dy * o, p.y - p.dx * o, rr.range(18, 34), rr.range(9, 16), Math.atan2(p.dy, p.dx), 0, 7); g.fill(); } }
   }
-  // standing spikes of rock (the wastes)
-  if (TT.spikes) { const n = rr.int(TT.spikes[0], TT.spikes[1]); for (let q = 0; q < n; q++) { const x = rr.range(100, W - 100), y = rr.range(100, H - 100); if (made.road?.length && lineDist(x, y, made.road) < made.roadW) continue; drawBit(g, { kind: "stalagmite", x, y, s: rr.range(1.2, 2.2), a: rr() * 7, seed: Math.floor(rr() * 1e9) }, theme); } }
+}
+function paintSpurs(g, made) {   // standing spurs of rock (the wastes): clear of roads, buildings, the square and pits
+  const { theme, W, H } = made, sp = theme.terrain?.spikes ?? theme.spikes; if (!sp) return;
+  const rr = rng(made.seed ^ 0x5b0e), n = rr.int(sp[0], sp[1]), Tm = made.terrain;
+  for (let q = 0, tries = 0; q < n && tries < n * 6; tries++) {
+    const x = rr.range(100, W - 100), y = rr.range(100, H - 100);
+    if (made.road?.length && lineDist(x, y, made.road) < made.roadW) continue;
+    if ((made.lanes ?? []).some(l => lineDist(x, y, l.pts) < l.w)) continue;
+    if ((made.buildings ?? []).some(b => Math.hypot(b.cx - x, b.cy - y) < Math.max(b.w, b.h) / 2 + 80)) continue;
+    if (made.squareDraw && Math.hypot(made.squareDraw.x - x, made.squareDraw.y - y) < made.squareDraw.r + 60) continue;
+    if (Tm?.base && Tm.L[Math.min(Tm.gy - 1, Math.floor(y / PX * Tm.G)) * Tm.gx + Math.min(Tm.gx - 1, Math.floor(x / PX * Tm.G))] === 0) continue;
+    drawBit(g, { kind: "stalagmite", x, y, s: rr.range(1.8, 3.0), a: rr() * 7, seed: Math.floor(rr() * 1e9) }, theme); q++;
+  }
 }
 function paintOutdoor(made, tex) {
   ART = tex;
@@ -2258,6 +2272,7 @@ function paintOutdoor(made, tex) {
   }
   // the lie of the land
   if (made.terrain) paintTerrain(g, made, c, k, tex, strokePts);
+  paintSpurs(g, made);
   // fields
   for (const f of made.fields ?? []) {
     g.save(); g.translate(f.cx, f.cy); g.rotate(f.th);
@@ -2382,7 +2397,9 @@ function paintOutdoor(made, tex) {
     if (bd.open && (bd.form === "tent" || bd.form === "building")) {   // open-sided stores: a tarp on four posts, the ground showing at the sides
       const aw = artPick(theme, "awning", bd.seed);
       g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(-w / 2 + 16, -h / 2 + 20, w, h);
-      if (aw) { g.globalAlpha = 0.92; drawArt(g, aw.img, w * 0.9, h * 0.9, "long"); g.globalAlpha = 1; }
+      if (aw) {   // the cloth stretched post to post, turned to run the long way
+        const [iw, ih] = artSize(aw.img), turn = (iw > ih) !== (w > h); g.save(); if (turn) g.rotate(Math.PI / 2);
+        const bw = (turn ? h : w) * 0.9, bh = (turn ? w : h) * 0.9; g.globalAlpha = 0.95; g.drawImage(aw.img, -bw / 2, -bh / 2, bw, bh); g.restore(); }
       else {
         const tc = theme.tentColours ? rr.pick(theme.tentColours) : "#b8a888";
         g.fillStyle = tc; g.globalAlpha = 0.88; g.fillRect(-w * 0.42, -h * 0.42, w * 0.84, h * 0.84); g.globalAlpha = 1;
@@ -2398,7 +2415,7 @@ function paintOutdoor(made, tex) {
     if (tent) {
       g.restore(); g.save(); g.translate(bd.cx, bd.cy);
       const n = bd.door?.n ?? [0, 1]; g.rotate(Math.atan2(n[1], n[0]) - Math.PI / 2 + (theme.tentFacing ?? 0));
-      const s2 = Math.max(bd.w, bd.h) * (theme.artFit?.[tentKey]?.fit ?? 1.1);
+      const s2 = (bd.w + bd.h) / 2 * (theme.artFit?.[tentKey]?.fit ?? 1.0);
       g.fillStyle = "rgba(0,0,0,0.3)"; g.beginPath(); g.ellipse(18, 24, s2 * 0.45, s2 * 0.45, 0, 0, 7); g.fill();
       drawArt(g, tent.img, s2, s2);
       if (theme.snow) { const rr2 = rng(bd.seed ^ 0x5); g.fillStyle = "rgba(236,241,246,0.7)"; for (let q = 0; q < 6; q++) { const a = rr2() * 7, d = rr2.range(0.05, 0.3) * s2; g.beginPath(); g.ellipse(Math.cos(a) * d, Math.sin(a) * d, rr2.range(14, 30), rr2.range(10, 20), rr2() * 3, 0, 7); g.fill(); } }

@@ -1993,7 +1993,11 @@
       "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Slope_Stone_Earthy_Path_A2.webp",
       "fa:assets/fa-free/Mountain/!Wilderness/Elevation/Ridge_and_Slope_Paths/Slope_Stone_Earthy_Path_A3.webp"
      ]
-    }
+    },
+    "spikes": [
+     5,
+     10
+    ]
    }
   }
  },
@@ -7142,7 +7146,7 @@
    "fit": 1.05
   },
   "tent": {
-   "fit": 1.1
+   "fit": 1.0
   },
   "hut": {
    "fit": 1.15
@@ -7157,10 +7161,13 @@
    "min": 0.6
   },
   "banner": {
-   "min": 1.8
+   "min": 2.2
   },
   "boulder": {
    "fit": 1.15
+  },
+  "rack": {
+   "min": 1.6
   }
  }
 }
