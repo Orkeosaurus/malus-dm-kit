@@ -68,6 +68,9 @@ deploy, then delete it in Foundry.
 
 - Decisions: `project-memory/MEMORY.md` and the files it points to. Read them before asking
   Dustin anything; a decision he made stays made. It is a copy: the project's memory is the master.
+  `project-memory/pc/` is a separate copy of the PC sessions' own Claude Code notes; the top level
+  wins where they disagree. Cloud threads mirror the top level (`tools/mirror-memory.sh <dir>`);
+  PC sessions mirror only `pc/` (`tools/mirror-memory.sh --pc <their memory folder>`).
 - Workflow rules: `project-files/workflow-rules/project-instructions.md`. Build briefs:
   `project-files/briefs/`. This setup's brief: `project-files/briefs/repo-source-of-truth.md`.
 - Setting up the PC again (links, task, shortcuts): `README.md`.

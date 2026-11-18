@@ -1,36 +1,47 @@
 #!/usr/bin/env bash
-# Mirrors the Claude project's memory folder into project-memory/ and commits it as "Memory mirror".
-# The project's memory stays the master; this copy lets Claude Code on the PC read the same decisions.
-#   tools/mirror-memory.sh <memory-dir>          copy, drop mirror files gone from memory, check, commit
-#   tools/mirror-memory.sh <memory-dir> --push   also push (stops if origin/main is ahead: pull first
-#                                                in a cloud clone; on the PC the sync job merges and pushes)
-# Run it from any thread after it changes project memory. Exit 0 done or no change, 1 refused, 2 usage.
+# Mirrors memory into project-memory/ and commits it as "Memory mirror". Memory stays the master.
+# Two separate copies, never mixed:
+#   project-memory/      the Claude project's memory (the MEMORY.md cloud threads load). Cloud threads
+#                        mirror this one:  tools/mirror-memory.sh <project-memory-dir> [--push]
+#   project-memory/pc/   Claude Code's own notes from sessions on the PC
+#                        (C:\Users\daldr\.claude\projects\J--warhammer-fantasy-roleplay\memory).
+#                        PC sessions mirror only this one:  tools/mirror-memory.sh --pc <that folder> [--push]
+# Where the two disagree on a decision of Dustin's, the top level wins.
+# It copies the folder's .md files, drops mirror files gone from memory, runs tools/check-commit.sh, commits.
+# --push: push too (stops if origin/main is ahead: in a cloud clone pull --rebase first; on the PC the
+# sync job merges and pushes). Exit 0 done or no change, 1 refused, 2 usage.
 set -u
-src="${1:-}"
-[[ -n "$src" && -f "$src/MEMORY.md" ]] || { echo "usage: $0 <memory-dir with MEMORY.md> [--push]" >&2; exit 2; }
-src="$(cd "$src" && pwd)"
-cd "$(dirname "$0")/.." || exit 2
 dst=project-memory
+if [[ "${1:-}" == "--pc" ]]; then dst=project-memory/pc; shift; fi
+src="${1:-}"
+[[ -n "$src" && -f "$src/MEMORY.md" ]] || { echo "usage: $0 [--pc] <memory-dir with MEMORY.md> [--push]" >&2; exit 2; }
+src="$(cd "$src" && pwd)"
+# Claude Code's own memory on a PC must never land on the top level (it would replace the project's memory).
+if [[ "$dst" == project-memory && "$src" == */.claude/projects/* ]]; then
+  echo "This looks like Claude Code's own notes on a PC ($src). Mirror them with --pc, into project-memory/pc/." >&2
+  exit 2
+fi
+cd "$(dirname "$0")/.." || exit 2
 mkdir -p "$dst"
 
-# Drop mirror files that are gone from memory (README.md is the mirror's own note).
+# Drop mirror files that are gone from memory (README.md is the mirror's own note; subfolders are left alone).
 shopt -s nullglob
 for f in "$dst"/*.md; do
   b="$(basename "$f")"
   [[ "$b" == README.md || -f "$src/$b" ]] || rm -f -- "$f"
 done
-# Copy the memory files (flat folder of .md files).
 for f in "$src"/*.md; do cp -f -- "$f" "$dst/$(basename "$f")"; done
 
 git add -A -- "$dst"
-if git diff --cached --quiet -- "$dst"; then echo "Memory mirror: no change"; exit 0; fi
+if git diff --cached --quiet -- "$dst"; then echo "Memory mirror ($dst): no change"; exit 0; fi
 if ! bash tools/check-commit.sh; then
   git reset -q -- "$dst"
   echo "Memory mirror: refused by tools/check-commit.sh, nothing committed" >&2
   exit 1
 fi
-git commit -q -m "Memory mirror" -- "$dst" || { echo "Memory mirror: commit failed" >&2; exit 1; }
-echo "Memory mirror: committed $(git diff --name-only HEAD~1 HEAD -- "$dst" | wc -l) file(s)"
+label="Memory mirror"; [[ "$dst" == project-memory/pc ]] && label="Memory mirror (PC notes)"
+git commit -q -m "$label" -- "$dst" || { echo "Memory mirror: commit failed" >&2; exit 1; }
+echo "$label: committed $(git diff --name-only HEAD~1 HEAD -- "$dst" | wc -l) file(s) in $dst"
 
 if [[ "${2:-}" == "--push" ]]; then
   git fetch -q origin main || { echo "Memory mirror: offline, not pushed" >&2; exit 0; }

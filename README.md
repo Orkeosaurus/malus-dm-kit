@@ -15,7 +15,7 @@ everything Foundry loads from elsewhere is deployed from here. Agents: read `CLA
 | `foundry-macros/` | Every script macro in the Malus world: `macros.json` (id, name, folder, file) and one `.js` per macro with its exact command | loaded into the world by `tools\deploy.ps1` |
 | `foundry-assets/` | Small hand-made files Foundry reads from its data folder: Suno mood prompts, ambience credits, map wall data (`world-maps/`) | deployed to `%LOCALAPPDATA%\FoundryVTT\Data` |
 | `project-files/` | Design briefs, workflow rules, build notes and playtest notes | the clone only |
-| `project-memory/` | A copy of the Claude project's memory (decisions and facts), mirrored by `tools/mirror-memory.sh`. The project's memory is the master. | the clone only |
+| `project-memory/` | A copy of the Claude project's memory (decisions and facts), mirrored by `tools/mirror-memory.sh` from cloud threads. The project's memory is the master. `pc/` holds a separate copy of the PC sessions' own Claude Code notes (`tools/mirror-memory.sh --pc`); the top level wins where they disagree. | the clone only |
 | `tools/` | The sync job, the deploy step, the commit check and git hook, the macro import/check, `switch-foundry-mcp.mjs`, and `pc-setup/` (the scheduled task) | the clone; `switch-foundry-mcp.mjs` is deployed to `C:\Users\daldr\FoundryMCP` |
 
 ## How changes flow
