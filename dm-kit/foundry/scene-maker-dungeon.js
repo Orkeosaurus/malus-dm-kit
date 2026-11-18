@@ -917,7 +917,7 @@ const PIECES = {
   vat: { w: 1.8, h: 1.8, label: "vats", round: true }, well: { w: 1.6, h: 1.6, label: "well", round: true }, rug: { w: 2.6, h: 3.6, label: "rug", flat: true },
   circle: { w: 3.4, h: 3.4, label: "painted circle", round: true, flat: true }, totem: { w: 0.9, h: 0.9, label: "crude totems", round: true },
   throne: { w: 3, h: 2.2, label: "high seat on a dais" }, latrine: { w: 2.2, h: 0.9, label: "latrine bench" }, chains: { w: 1.4, h: 0.4, label: "chains on the wall" },
-  straw: { w: 1.6, h: 1.4, label: "straw", flat: true }, bones: { w: 1.6, h: 1.4, label: "bone pile", round: true }, candles: { w: 0.6, h: 0.6, label: "candle stands", round: true },
+  straw: { w: 1.6, h: 1.4, label: "straw", flat: true }, bones: { w: 1.6, h: 1.4, label: "bone pile", round: true }, candles: { w: 0.6, h: 0.6, label: "candle stands", round: true, fire: true },
   loot: { w: 2, h: 1.8, label: "loot pile", round: true }, tools: { w: 2, h: 0.5, label: "tools on the wall" }, banner: { w: 1.8, h: 0.3, label: "banners" },
   barricade: { w: 2.6, h: 0.8, label: "barricade" }, desk: { w: 1.8, h: 1, label: "desk" }
 };
