@@ -1,0 +1,31 @@
+---
+name: module-vetting
+description: Verdicts on Foundry modules Dustin asked about (2026-11-15), so they aren't re-vetted
+metadata:
+  type: project
+  modified: 2026-11-15T08:50:04.526Z
+---
+
+Thread "Vet suggested Foundry modules" (2026-11-15). Nothing installed without Dustin's go-ahead.
+
+- Runware AI Image Generator (Q-efx/fvtt-runware-imagegen v1.4.0): v13-14, verified 14.367, any system. Needs paid Runware API key (pay per image); key sits in world settings and every connected player can read it. Verdict: optional, only useful for quick NPC portraits/tokens in Foundry; Foundry art comes first by project rule.
+- SongGen (tirzah2/songgen v1.1.1): Foundry v11 only, needs multi-token-edit + Sequencer, Suno via unofficial cookie-scraping API on Vercel plus OpenAI key. Verdict: skip.
+- Talking Actors (acd-jake/acd-talking-actors): v14 native, actively maintained, ElevenLabs only (no free fallback). /talk chat command, per-actor voices, journal read-aloud, speech history. Verdict: not needed, overlaps malus-narrator which speaks DM replies automatically with edge-tts fallback; would share the same ElevenLabs credits.
+- Chat Commander WFRP4e (Foundry-Workshop/chat-commander-wfrp4e): only autocomplete for WFRP4e slash commands (/table, /cond, /pay, /exp...). Verified Foundry 13.342 / WFRP4e 9.0.4, needs Chat Commander (_chatcommands), v14 status unknown. Verdict: harmless nice-to-have, low value; try only with a world backup.
+- Forien's Ammo Swapper (Foundry-Workshop/ammo-swapper v0.2.0): HUD to swap which owned ammo a ranged weapon uses. Verified only Foundry 12.327, WFRP4e tested 7.2.1. Verdict: skip; WFRP4e sheet already picks ammo on the weapon, and it would not have fixed Miri's 'no ammo' (needs arrows owned and selected).
+- Item Piles: WFRP4e (Foundry-Workshop/item-piles-wfrp4e): config-only companion (verified Foundry 13). Base Item Piles 3.3.4 is verified on Foundry 14. Verdict: RECOMMENDED for 3 players (loot piles, merchants, player trading); install only on Dustin's go-ahead, back up world first.
+- WFRP4e - Assistant (nPocToI4eJI/wfrp4e-assistant 13.3.2, Russian author): random NPC names/stats/spells/token size on drop, combat 'reactions' chat barks, On the Defensive button, spell filter, patches to system/Core/Winds of Magic scripts. Verified Foundry 13.351 / WFRP4e 9.3.2 only. Verdict: skip for now (system patches risky on 10.1.2; randomising would alter book-verified Night of Blood stats; barks clutter the chat the DM reads). Recheck if a v14 release appears.
+- Token Action HUD WFRP4e 3.3.0 (Foundry-Workshop/token-action-hud-wfrp4e): verified Foundry 14.360 (WFRP4e tested 9.6.1); needs Token Action HUD Core 2.1.2 (verified 14.368). Clickable bar of skills/weapons/spells/conditions for selected token. Verdict: RECOMMENDED for new players; caveat that its rolls let the roller pick difficulty, so DM-called tests still go through the gold Roll buttons.
+- Beaver's System Adaption wfrp4e (AngryBeaver/bsa-WFRP4e 1.2.0): library only, lets Beaver's modules (mainly Beaver's Crafting) work with WFRP4e; verified Foundry 13.342. Verdict: skip unless Dustin wants Beaver's Crafting.
+- WFRP4e - Generators 2.2.0 (Dentatum/wfrp4-generators): verified Foundry 14, macros only (inn, settlement, book, Morrslieb phase light, WIP loot) from fan Liber Fanatica, plus Source journal compendium. Verdict: RECOMMENDED, low risk; DM can run them to improvise off-book places. Install via manifest URL (not in Foundry browser).
+- WFRP4e - Looting 13.5.2 (nPocToI4eJI/wfrp4e-looting): rolls loot from templates (status-based coins, tables) into a chat card players click to take/sell; item generator. Verified Foundry 13.351 / WFRP4e 9.3.2 only; needs socketlib. Verdict: wait for v14; complements Item Piles (generates loot, Piles holds/shares it) but overlaps Generators' WIP loot.
+- Night Vision (WFRP4e) 1.3.2 (TheFirst05/fvtt-wfrp4e-night-vision): verified Foundry 14; for tokens with the Night Vision talent/trait it extends dim light of every light source (assumes scene units are yards). Does not give vision in total darkness (keep the manual 20 yd token vision). Verdict: RECOMMENDED, tiny. Elves have Night Vision in 4e, so Miri should too; check her sheet and token vision.
+- WFRP4e - Print sheet 13.2.6 (nPocToI4eJI/wfrp4e-print-sheet): exports a character sheet to a printable HTML file; verified Foundry 13 only, read-only so low risk. Verdict: optional nice-to-have; Claude can also make a printable sheet from the actor on request.
+- Add XP Macro (th3mon/fvtt-wfrp4e-add-xp 1.0.5): one dialog to award XP to selected PCs. Hard maximum Foundry 13, so it won't run on v14. Verdict: skip; WFRP4e GM Toolkit (installed) already has an Add XP macro, and the DM can award XP directly.
+- [WFRP4e] Pursuits 1.0.1 (Tiamanti/WFRP4e-Pursuits): verified Foundry 14; /pursuit simple|complex runs Core simple pursuits and Up in Arms-style complex pursuits as chat cards with per-participant rolls (recommends wfrp4e-up-in-arms module). Verdict: RECOMMENDED; fits Night of Blood fleeing mutants/Grat and Miri the Runner. New (v1.0.x), so expect small bugs.
+- Already judged earlier (skip): AI Actors, Backstory Generator, Gimme a Hook, Ninjo MCP bridge (own thread).
+
+Related: [[dm-voice]] (Suno connector pending early access).
+
+ENABLED in Malus 2026-11-15 (backup Backups\malus-pre-item-piles-2026-11-15): Item Piles 3.3.4, Item Piles: WFRP4e, socketlib, Chat Commander + Chat Commander WFRP4e, Token Action HUD Core + WFRP4e, WFRP4e Generators, Night Vision (WFRP4e), WFRP4e Pursuits. No new console errors. Item Piles auto-set coins GC/SS/BP (1 GC = 20 SS = 240 BP); Monk's Active Tiles auto-disabled its drop-items feature (expected); keep compendium "item-piles-item-backup-do-not-delete". Print Sheet not installed.
+All tests PASSED 2026-11-15: loot pile (coins add up), /pursuit card, Night Vision (Miri already had talent + 20 yd token vision; play scenes in yards, overland in miles). Item Piles runs GM-side work on the Claude login; keep the 'Default Item Pile' actor (making new pile actors pops WFRP4e 'Add Basic Skills?' dialog that stalls it). Token Action HUD WFRP4e 3.3.0 had a missing-quote typo in its container icon that broke the HUD for actors with backpacks/sacks; patched locally (original in FoundryVTT\Backups); an update to that module may undo the patch.

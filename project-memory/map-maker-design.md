@@ -1,31 +1,47 @@
 ---
 name: map-maker-design
-description: "Scene Maker macro (places on the fly) installed, Foundry-tested and fixed 2026-11-18 (two rounds); Racooze on, ways in for all maps, daylight, labels, roofs"
+description: "Let the DM make maps on the fly" (2026-11-18): Dustin's seven answers, the Scene Maker design, brief location, what the PC already has for maps, build status
 metadata:
-  node_type: memory
   type: project
-  originSessionId: 75633313-b20f-4b91-9bb4-ccfb5659feb3
-  modified: 2026-11-18T06:02:46.463Z
+  modified: 2026-11-18T04:13:23.869Z
 ---
 
-Installed 2026-11-18 ~00:00 local from build-test\scene-maker-drop (brief briefs/dm-map-maker.md); round-2 fixes 00:35-01:05
-local. Macro "Scene Maker" (AwL6xywZaLN8CSMs, no folder) is a loader for Data\worlds\malus\dm-helper\scene-maker.js; source
-Malus DM\foundry\scene-maker.js, map-catalogue.json, prop-library.json (drop's new\ holds the same; *.orig.bak = original drop).
-Backups: Backups\pre-scene-maker-2026-11-18 and pre-scene-maker-fixes2-2026-11-18; CLAUDE.md .pre-scenemaker.bak / .pre-scenemaker2.bak.
-DM kit: section "Places on the fly (Scene Maker)" plus two bullets (no map features before find/open; generic foes = Core "Human" + label).
-Reports: results\REPORT.md, racooze\REPORT-racooze.md, round2\REPORT-round2.md; diffs results\fixes.diff and fixes2.diff.
-Repo pushed (e8b3541). Pictures: drop's shots\ (git-ignored, JPEG < 1 MB) and J:\warhammer fantasy roleplay\scene-maker-shots (originals).
+Thread "Let the DM make maps on the fly" (2026-11-18; design on Fable, build on Opus). Dustin:
+"maps and enemies and take us to towns etc etc". Brief READY:
+**/mnt/project-files/briefs/dm-map-maker.md** (copy in the repo folder on the PC).
 
-**Why:** Dustin wants the DM to put maps, foes, journeys and towns on the table during play.
-**How to apply:**
-- Racooze's Free Battlemaps ON in Malus since 2026-11-18 05:13 UTC (Dustin's own typed yes; a relayed yes was refused by the permission check). Its pack stores tile x/y as top-left though stamped 14.370; `open` now shifts each tile by half its size for packages in TOP_LEFT_TILE_PACKAGES and hides the racooze-sign tile.
-- All 61 battle maps have a checked way in (39 given ways_in/spots by eye in round 2; 22 fine with the macro's guess). New maps added to the catalogue need the same look (shots with marks: the sweep-shots/wayin-marks scripts pattern).
-- Outdoor copies: globalLight on with darkness max 0.25 (day only); dawn/dusk/night stay dark. Checked from the player login.
-- Pin labels are map-kit banners; built roofs stretch each row by the texture's transparent bottom margin (tile 69, slate/moss 45, thatch 2 of 800 px).
-- v14: only tokens have `level`; tiles/drawings/notes/lights/walls have `levels` (set), so `level` there is dropped silently.
-- execute-macro args become variables: `break` (reserved word) can never be passed; build uses `in_break`. `mood: null` = no sound.
-- Scene soundscapes play on the Gamemaster window (sound unlocked): activating a scene with a bound mood restarts it; at night use mood: null and stop it after (journey show binds "road").
-- Ninjo bridge was connected through the Gamemaster window (get-scene-image canvas mode needs that window to view the scene); headless Claude canvas extract returns blank, CDP screenshots of the Claude page work.
-- warhammer-lib logs "Error setting keepId" on each bestiary import (harmless; don't pass options to fromCompendium or it forces keepId).
-- Nothing from the tests is left in the world; the macro and files stay installed.
-See [[foundry-bridge-quirks]], [[video-drop-install]], [[github-repo]].
+**Dustin answered "recommended" to all seven (2026-11-18 04:08 UTC). Don't re-ask:**
+1. A map goes up only when positions matter; the rest is words or the journey map.
+2. Sources in order: the book's own map at that real place; the closest ready map COPIED and
+   renamed; a plain one from Forgotten Adventures pieces. No AI-painted maps.
+3. A ready map may go up mid-play (seconds); piece-built maps only in a break or ahead of time.
+   This relaxes "No dead air" in briefs/video-findings.md (j); that thread was told.
+4. One Journey scene: the owned region map plus a single party marker moved each Stage.
+5. Towns: the book's town map with pins only for known places; else a ready street map.
+6. Foes unchanged from the bestiaries, placed hidden; fight rule as in [[fight-sizing-design]];
+   PC tokens arrive at the way in, players move themselves.
+7. DM-made places kept in their own folder and reused; nothing deleted without his OK.
+
+**Design:** a new GM macro "Scene Maker" (`Malus DM\foundry\scene-maker.js`, separate from the
+DM Helper; NO delete action) with find / open / cast / reveal / journey / town / dress / build /
+places / catalogue, plus `map-catalogue.json` written by looking at every ready map. Three
+builds: 1 ready maps and foes; 2 journeys and towns; 3 props and piece-built rooms and yards.
+
+**On the PC:** EiS fan maps, Racooze free scenes (summer + winter), Core region maps, 349
+creatures in seven packs, FA free pack at Data\assets\fa-free.
+
+**Status (2026-11-18 ~06:00 UTC): LIVE and tested on the PC, repo pushed.** Racooze module
+(racoozes-free-battlemaps) switched ON in Malus on Dustin's typed yes (05:13). All 61 ready maps
+open; open ~0.2-2 s, journey 3.8 s. Round-2 fixes: Racooze overlay tiles shifted by half size
+(v14 centre origin) + RACOOZE sign tile hidden; global light on for outdoor maps by day; ways_in
+and spots hand-marked in map-catalogue.json for 39 maps; dark pin banner; roof seams; build takes
+`in_break: true` (`break` is reserved); `mood: null` = no sound. DM kit got two bullets (never
+describe a map before find/open answers; generic foes = Core "Human" with a label). Backups:
+Backups\pre-scene-maker(-fixes2)-2026-11-18, CLAUDE.md.pre-scenemaker(2).bak.
+Drop with final files, fixes.diff, fixes2.diff, reports and pictures: J:\warhammer fantasy
+roleplay\Malus DM\build-test\scene-maker-drop (shots are git-ignored). The PC copy is newer
+than /mnt/project-files/builds/scene-maker/new/. Thread NOT resolved: ask Dustin.
+
+**Next phase (dungeons, caves, themes): see [[dungeon-maker-design]].**
+
+Related: [[video-findings-design]], [[dm-doors-lights-tokens]], [[night-of-blood]]

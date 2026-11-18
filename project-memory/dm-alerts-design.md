@@ -1,29 +1,47 @@
 ---
 name: dm-alerts-design
-description: "DM Helper \"eyes\" (table digest, status, watches, alert turns, quiet nudge, held table chat) - built and tested 2026-11-17; where the code is, settings, v14/Ninjo surprises"
+description: DM Helper awareness (table digest, watches/alerts, status) designed 2026-11-17; Dustin's six decisions, where the build brief is, and the local-model options for the second build
 metadata:
-  node_type: memory
   type: project
-  originSessionId: 37f2c96c-f54e-4add-9152-3245080c9e23
-  modified: 2026-11-17T08:57:49.590Z
+  modified: 2026-11-17T08:19:33.759Z
 ---
 
-Built 2026-11-17 (Opus build thread) from project file briefs/dm-helper-awareness.md (design thread "LLM thread", Fable). All six of Dustin's decisions D0-D6 are in that brief; don't re-ask them. Second build (local model / Ollama or KoboldCpp, chat screening by model, story-so-far, lorebook) is NOT done and needs its own brief; the seam is `watch.chat_for_dm()` in panel\watch.py. Moving Ollama models to G: needs Dustin's own written OK.
+Design thread "Alert the DM when something happens" (2026-11-17, Fable). Build brief, complete:
+**/mnt/project-files/briefs/dm-helper-awareness.md** (for an Opus build thread). Read it before
+touching bridge.py, the malus-narrator module or dm-helper.js for this.
 
-What exists now:
-- malus-narrator `watch.js` (loaded from narrator.js): on the table GM client, posts events to bridge POST /observe (moves with location labels, doors, PC vitals, conditions, items, players' scene views, active scene, player logins, pause). Evaluates watches stored on the "DM Helper" journal flag `world.dmHelperWatches`. Test switch: journal flag `world.dmHelperWatchTest` = ms timestamp until which Claude-login events count as a player's (auto-expires; cleared after the build test). Global `DMHelperWatch` {where, doorLabel, placeOf, clearSight, inject, test, watches, flush} on every GM client.
-- panel\bridge.py + panel\watch.py (pure, unit-tested: `python -m unittest test_watch` in panel, 26 tests). Digest prepended to every prompt; alert turns are raw prompts with no history entry and are not shown as "DM is thinking"; a reply of only `> (quiet)` is dropped. Settings panel\watch-config.json (alerts_on, bundle 3 s, gap 30 s, quiet 5 min, zero_wounds_alert, digest 12 lines, hold_table_chat on, stale_alert_minutes 10, debug_log_prompts off). Logs: panel\logs\alerts.log (every alert/nudge turn and outcome), prompts.log (only when debug_log_prompts is true). GET /state also reports alerts_on and table {seen_ago, paused}.
-- Judgment calls made in the build (tell Dustin if asked): alerts that arrive while the DM is busy ride on the next prompt, but if nobody types within 30 s after the DM goes idle they get their own turn; alerts with Alerts off / paused / no session ride on the next prompt instead of being lost; "session live" also needs someone to have spoken in the last 2 hours; only player-login events and typed/rolled messages arm the quiet nudge; GM logins' presence isn't reported.
-- dm-helper.js new actions: status, watch {op add|list|remove|clear}, name-door. Watch kinds area (region or rect in yards -> GM-only Region flagged world.dmHelperWatchRegion), door, near (`target`), vital/condition/item (`who`).
-- panel.js: "Alerts: on/off" button (GM logins) -> POST /alerts; Foundry chat now forwarded as kind "chat" (questions / lines naming DM, GM, Claude, tutor go at once; the rest held as "Table chat:" digest lines).
-- CLAUDE.md section "DM Helper: eyes on the table"; OOC chat, Before-each-session step 3 (status), action-log first use-case and new-campaign reset updated. TUTORIAL.md keep-list includes the section. Backups: FoundryVTT\Backups\pre-watch-2026-11-17 (world, module, dm-kit copies) and *.pre-watch.bak next to each changed file.
+Dustin's decisions (2026-11-17, don't re-ask):
+- "it will be dm helper": the awareness system is PART OF the DM Helper, not a separate tool.
+- D1 the DM may speak unprompted, only for watches it set itself and a PC reaching 0 Wounds;
+  everything else arrives quietly as a digest on the next message.
+- D2 a player moving their own token or opening a door IS their character doing it (DM
+  describes what they perceive; Rule Zero unchanged).
+- D3 quiet-table nudge: once after 5 min of no typing/moves, never while paused.
+- D4 alerts bundled over a few seconds, max one per 30 s, "Alerts: on/off" switch in the panel.
+- D5 local model is the SECOND build.
+- D6 (decision card): hold table chat that isn't for the DM; lines with "?" or DM/GM/Claude/tutor
+  go at once, the rest ride in the next digest. (Today every chat line costs one DM turn.)
+- Settled from his rules: watches are invisible to all players including Dustin.
 
-Surprises found (v14.370 / Ninjo 14.2611.1):
-- Ninjo's MCP bridge runs through the **Claude** login (status role "active"), not the table GM, so the DM's own tool calls show as Claude and are ignored outright; the brief's busy rule for GM-login events is kept as a backstop.
-- Ninjo execute-macro refuses args named token, actor, speaker, character or scope ("Nothing ran"). Hence `target` and `who` in the watch action.
-- A GM's `token.update({x, y})` in v14 is still stopped by walls and closed doors (constrained movement). Scripted test moves need the door open.
-- The Foundry app GM window, when hidden/minimised and silent, has its repeating timers throttled to about once a minute (Chromium intensive throttling). watch.js therefore sends from a one-off timeout started in the hook; heartbeats may come only every ~60 s (bridge treats the table as alive for 150 s). narrator.js's 1 s voice-feed interval probably lags the same way when the GM window is hidden and nothing plays on it: untested, check if voice lags when Dustin plays from the player login.
-- RegionDocument.testPoint({x, y, elevation}) works for any scene without its canvas. Region visibility LAYER (0) is GM-only.
-- `game.socket.emit("reload")` from the Claude CDP page reloads every other client, including the Gamemaster window (then `location.reload()` for the Claude page). Used to load module changes without Dustin.
+Facts found while reading the code (so nobody re-reads it):
+- Panel bridge `Malus DM\panel\bridge.py`, 127.0.0.1:30777; every POST /say queues one Claude
+  turn (DM claude-sonnet-5-5, tutor claude-haiku-5-5); no way yet to pass context without a turn.
+- Ninjo MCP calls run through the GM login, so the DM's own changes look like "[Gamemaster]";
+  Dustin plays Gundrik from "Dustin (Player)". Rule in the brief: GM-login changes while the DM
+  is busy are the DM's own; while idle they are Dustin's GM hand.
+- DM Helper is a loader macro; running code is Data\worlds\malus\dm-helper\dm-helper.js (source
+  Malus DM\foundry\dm-helper.js). Hooks that must persist go in the malus-narrator module (like log.js).
 
-See [[malus-campaign-setup]], [[foundry-bridge-quirks]].
+Local model, for the second build:
+- Ollama is installed with Llama 3.2 3B on C: (13 GB free on 2026-11-14). Moving its models to G:
+  needs Dustin's own written OK in the thread (the PC's safety check refused a relayed "go").
+- Dustin ALSO has KoboldCpp + SillyTavern at `J:\Claude Projects\ERP` (folder access granted
+  2026-11-17): `koboldcpp\koboldcpp.exe`, model `models\L3-8B-Stheno-v3.2-Q5_K_M.gguf` (5.7 GB,
+  a Llama 3 8B roleplay fine-tune), launched by "Launch Roleplay AI.bat" on port 5001 with 16k
+  context. He asked 2026-11-17 whether "the silly tavern ai" fits. Answer given: SillyTavern is
+  only the chat screen; the Stheno model is tuned for creative prose, a poor fit for exact
+  summaries and chat screening; but KoboldCpp itself is a usable runtime (OpenAI-style API) and
+  a general model file placed beside it on J: avoids the Ollama-to-G: move. Not decided yet.
+  SillyTavern ideas worth copying: rolling summary, lorebook (note handed over when a name comes up).
+
+Related: [[malus-action-log]], [[dm-play-setup]], [[workflow-rules-and-skills]]
