@@ -16,14 +16,15 @@ folders are NTFS junctions to the live folders, so a file saved in the DM kit is
 | `dm-kit/voice/foundry-module/malus-narrator/` | `%LOCALAPPDATA%\FoundryVTT\Data\modules\malus-narrator` | link in Foundry's modules folder; an edit is live after F5 |
 | files in `tools/deploy-map.json` | copies in Foundry's `Data` and `C:\Users\daldr\FoundryMCP` | `tools\deploy.ps1` copies, `-Check` reports drift |
 | macros in `foundry-macros/macros.json` | script macros in the Malus world | `tools\deploy.ps1` loads, `-Check` reports drift |
-| `project-files/`, `project-memory/`, `tools/`, `README.md`, this file | the clone only | ordinary files |
+| `project-files/`, `project-memory/`, `docs/`, `CONTEXT.md`, `tools/`, `README.md`, this file | the clone only | ordinary files |
 
 ## Who changes what
 
 - Files the game runs (`dm-kit/`, `rules-clerk/`, `foundry-macros/`, `foundry-assets/`, `tools/`)
   are changed and tested on the PC by a build, then committed with a message naming the build.
-- Threads in the cloud push documents only (`project-files/`, `project-memory/`, `README.md`,
-  `CLAUDE.md`), after `git pull --rebase`. Anything else pushed would go live untested.
+- Threads in the cloud push documents only (`project-files/`, `project-memory/`, `docs/`,
+  `CONTEXT.md`, `README.md`, `CLAUDE.md`), after `git pull --rebase`. Anything else pushed would
+  go live untested.
 - The DM and the rules clerk never see git: their folders have no `.git` above them. Don't
   give them one, and don't send them here.
 - The sync job (scheduled task "Malus repo sync", every 15 minutes, `tools\sync-to-repo.ps1 -Auto`)
@@ -74,3 +75,20 @@ deploy, then delete it in Foundry.
 - Workflow rules: `project-files/workflow-rules/project-instructions.md`. Build briefs:
   `project-files/briefs/`. This setup's brief: `project-files/briefs/repo-source-of-truth.md`.
 - Setting up the PC again (links, task, shortcuts): `README.md`.
+
+## Agent skills
+
+### Issue tracker
+
+Markdown files in the repo under `project-files/briefs/`, next to the build briefs; GitHub Issues
+are not used. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
+`wontfix`), written as each issue file's `Status:` line. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root, made when first needed. See
+`docs/agents/domain.md`.
