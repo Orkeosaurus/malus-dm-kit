@@ -1,0 +1,3733 @@
+{
+ "_note": "Look settings for places the Scene Maker makes from scratch (make). Art direction only: numbers, colours and texture names. No lore. A new maker or land is a new row here, never new code. Textures: \"fa:<path under Data>\" for art on the PC (tried first), \"code:<name>\" for a texture made by code from the table at the bottom (always there). Lights use yards.",
+ "defaultLand": "reikland",
+ "fileScale": 0.5,
+ "base": {
+  "roomScale": 1,
+  "gap": 4,
+  "corridor": [
+   2,
+   2
+  ],
+  "branching": 0.3,
+  "loops": 0.1,
+  "deadEnds": 0.1,
+  "roughness": 0,
+  "gnaw": 0,
+  "straightness": 1,
+  "jitter": 1,
+  "wander": 2,
+  "compact": 1,
+  "roomShape": "rect",
+  "doors": false,
+  "doorChance": 0.7,
+  "wallTolerance": 0.5,
+  "rock": [
+   "code:rock"
+  ],
+  "floor": [
+   "code:flagstone"
+  ],
+  "rim": {
+   "width": 18,
+   "color": "#4a443e"
+  },
+  "shadow": {
+   "width": 60,
+   "alpha": 0.45
+  },
+  "dressing": {},
+  "lit": "none",
+  "wayWord": "way in"
+ },
+ "kinds": {
+  "cave": {
+   "by": "natural",
+   "roomWord": "cave",
+   "roomSizes": {
+    "room": "medium",
+    "hall": "large",
+    "pool": "large",
+    "nest": "medium"
+   }
+  },
+  "tunnel": {
+   "by": "natural",
+   "roomWord": "chamber",
+   "gap": 7,
+   "roomScale": 0.75,
+   "roomSizes": {
+    "room": "small",
+    "hall": "medium",
+    "junction": "small"
+   }
+  },
+  "dungeon": {
+   "by": "human",
+   "roomWord": "room",
+   "roomSizes": {
+    "room": "medium",
+    "hall": "large",
+    "cell": "small",
+    "store": "small",
+    "shrine": "medium",
+    "guard": "small"
+   }
+  }
+ },
+ "makers": {
+  "natural": {
+   "looks": "a natural cave of bare rock, uneven passages one to three squares wide, damp floors, rubble and pillars of rock",
+   "roomShape": "blob",
+   "corridor": [
+    1.4,
+    3
+   ],
+   "straightness": 0,
+   "roughness": 0.8,
+   "roughFreq": 0.32,
+   "gnaw": 0.22,
+   "gnawFreq": 1.7,
+   "wobble": 0.9,
+   "wobbleFreq": 0.22,
+   "bend": 0.25,
+   "branching": 0.35,
+   "loops": 0.15,
+   "deadEnds": 0.25,
+   "islands": 0.5,
+   "wallTolerance": 0.55,
+   "rock": [
+    "fa:assets/fa-free/!Core_Settlements/Textures/Rock/Rock_A_Dark.jpg",
+    "code:rock"
+   ],
+   "floor": [
+    "fa:assets/fa-free/!Core_Settlements/Textures/Cave/Cave_Floor_A.jpg",
+    "code:cave-floor"
+   ],
+   "floor2": [
+    "code:damp"
+   ],
+   "floor2Alpha": 0.6,
+   "rim": {
+    "width": 22,
+    "color": "#3a3530",
+    "texture": [
+     "code:rock-edge"
+    ],
+    "highlight": "rgba(255,255,255,0.05)"
+   },
+   "shadow": {
+    "width": 75,
+    "alpha": 0.55
+   },
+   "dressing": {
+    "rubble": 1.2,
+    "stalagmite": 1.0,
+    "puddle": 0.3
+   },
+   "bits": {
+    "stalagmite": {
+     "light": "#8f877b",
+     "dark": "#2f2b27"
+    }
+   },
+   "purpose": "cave"
+  },
+  "human": {
+   "looks": "cut-stone cellars and passages two squares wide, flagstone floors, brick walls and wooden doors",
+   "roomShape": "rect",
+   "corridor": [
+    2,
+    2
+   ],
+   "straightness": 1,
+   "doors": true,
+   "doorChance": 0.75,
+   "branching": 0.3,
+   "loops": 0.12,
+   "deadEnds": 0.1,
+   "roughness": 0,
+   "wayStairs": true,
+   "wallTolerance": 0.35,
+   "rock": [
+    "code:rock"
+   ],
+   "floor": [
+    "fa:assets/fa-free/!Core_Settlements/Textures/Stone_Floors/Flat_Stone_Floor_A_Dirt.jpg",
+    "code:flagstone"
+   ],
+   "rim": {
+    "width": 26,
+    "color": "#5a3e30",
+    "texture": [
+     "code:brick"
+    ],
+    "highlight": "rgba(255,230,200,0.06)"
+   },
+   "dressing": {
+    "rubble": 0.15,
+    "dust": 0.4,
+    "web": 0.08
+   },
+   "light": {
+    "word": "torch-lit",
+    "dim": 12,
+    "bright": 4,
+    "color": "#ffb35c",
+    "alpha": 0.5,
+    "animation": "torch"
+   },
+   "litTypes": [
+    "guard",
+    "hall",
+    "work"
+   ],
+   "glow": {
+    "radius": 170,
+    "color": "rgba(255,170,80,0.18)"
+   },
+   "states": {
+    "abandoned": {
+     "lit": "none",
+     "dressing": {
+      "rubble": 0.5,
+      "dust": 1.0,
+      "web": 0.35,
+      "bones": 0.1
+     }
+    },
+    "in use": {
+     "lit": "some"
+    }
+   },
+   "jamb": {
+    "color": "#4a3020",
+    "size": 24
+   },
+   "purpose": "cellars",
+   "mainRoad": 2.5
+  },
+  "dwarf": {
+   "looks": "square-cut halls of dressed stone built to live and work in: a common hall up to twenty squares across, roads four to six squares wide, rows of pillars, stone doors and a plain geometric inlay on the floors",
+   "roomShape": "hall",
+   "roomShapes": {
+    "cell": "rect",
+    "store": "rect"
+   },
+   "symmetric": true,
+   "evenRooms": true,
+   "chamfer": 0.14,
+   "corridor": [
+    3,
+    4
+   ],
+   "straightness": 1,
+   "doors": true,
+   "doorChance": 0.85,
+   "branching": 0.25,
+   "loops": 0.25,
+   "deadEnds": 0.05,
+   "roughness": 0,
+   "pillars": true,
+   "pillarSize": 1,
+   "pillarShape": "square",
+   "wayStairs": true,
+   "roomScale": 1.05,
+   "gap": 5,
+   "wallTolerance": 0.3,
+   "rock": [
+    "code:rock-dark"
+   ],
+   "floor": [
+    "fa:assets/fa-free/!Core_Settlements/Textures/Stone_Floors/Flat_Stone_Floor_A_01.jpg",
+    "code:dressed"
+   ],
+   "rim": {
+    "width": 30,
+    "color": "#6e675d",
+    "texture": [
+     "code:dressed-wall"
+    ],
+    "highlight": "rgba(255,240,210,0.10)"
+   },
+   "pillar": {
+    "texture": [
+     "code:dressed-wall"
+    ],
+    "color": "#8a8276"
+   },
+   "inlay": {
+    "color": "#b08a4a",
+    "width": 7,
+    "alpha": 0.45,
+    "inset": 90,
+    "double": true
+   },
+   "shadow": {
+    "width": 45,
+    "alpha": 0.35
+   },
+   "dressing": {
+    "dust": 0.15
+   },
+   "light": {
+    "word": "brazier-lit",
+    "piece": "brazier",
+    "dim": 8,
+    "bright": 3,
+    "color": "#ff9a3c",
+    "alpha": 0.5,
+    "animation": "torch"
+   },
+   "litTypes": [
+    "hall",
+    "shrine",
+    "work",
+    "guard"
+   ],
+   "glow": {
+    "radius": 200,
+    "color": "rgba(255,150,60,0.20)"
+   },
+   "states": {
+    "abandoned": {
+     "lit": "none",
+     "dressing": {
+      "rubble": 0.4,
+      "dust": 0.8,
+      "bones": 0.12,
+      "web": 0.1
+     }
+    },
+    "in use": {
+     "lit": "some"
+    }
+   },
+   "roomSizes": {
+    "room": "large",
+    "hall": "huge",
+    "cell": "small",
+    "store": "medium",
+    "shrine": "large",
+    "guard": "medium",
+    "work": "large",
+    "way in": "medium"
+   },
+   "jamb": {
+    "color": "#8a8276",
+    "size": 34
+   },
+   "purpose": "hold",
+   "mainRoad": 6,
+   "wayWidth": 5,
+   "annexWall": 0.8,
+   "neck": 2,
+   "roleSizes": {
+    "hall": "vast",
+    "lord": "large",
+    "quarters": "large",
+    "forge": "large",
+    "gate": "large"
+   },
+   "purposeByMaker": {}
+  },
+  "skaven": {
+   "looks": "narrow crooked burrows one to two squares wide, gnawed earth walls, many side tunnels, filth, bones and scrap",
+   "roomShape": "blob",
+   "roomShapes": {
+    "nest": "circle",
+    "hall": "blob"
+   },
+   "corridor": [
+    1.25,
+    1.75
+   ],
+   "straightness": 0,
+   "roughness": 0.35,
+   "roughFreq": 0.45,
+   "gnaw": 0.45,
+   "gnawFreq": 2.6,
+   "wobble": 1.3,
+   "wobbleFreq": 0.45,
+   "bend": 0.35,
+   "branching": 0.55,
+   "loops": 0.4,
+   "deadEnds": 0.6,
+   "nookChance": 0.5,
+   "roomScale": 0.85,
+   "gap": 5,
+   "wallTolerance": 0.35,
+   "rock": [
+    "code:earth-dark"
+   ],
+   "floor": [
+    "code:earth"
+   ],
+   "floor2": [
+    "code:muck"
+   ],
+   "floor2Alpha": 0.7,
+   "rim": {
+    "width": 14,
+    "color": "#2e2418",
+    "texture": [
+     "code:earth-dark"
+    ]
+   },
+   "shadow": {
+    "width": 55,
+    "alpha": 0.6
+   },
+   "dressing": {
+    "filth": 1.6,
+    "bones": 1.0,
+    "scrap": 0.7,
+    "rubble": 0.3
+   },
+   "light": {
+    "word": "green glow",
+    "dim": 6,
+    "bright": 1,
+    "color": "#62ff3a",
+    "alpha": 0.6,
+    "animation": "pulse"
+   },
+   "litTypes": [
+    "nest",
+    "work",
+    "shrine"
+   ],
+   "glow": {
+    "radius": 140,
+    "color": "rgba(90,255,60,0.22)"
+   },
+   "tint": "#d8e0c8",
+   "states": {
+    "abandoned": {
+     "lit": "none"
+    },
+    "in use": {
+     "lit": "some"
+    }
+   },
+   "compact": 0.15,
+   "wander": 8,
+   "bits": {
+    "filth": {
+     "color": "rgba(28,20,6,0.6)"
+    }
+   },
+   "purpose": "burrow"
+  },
+  "orc": {
+   "looks": "natural caves hacked wider by crude hands, trampled earth floors, bone heaps, scrap, crude totems and a big fire in the main cave",
+   "purpose": "lair",
+   "roomShape": "blob",
+   "roomShapes": {
+    "hall": "blob",
+    "nest": "blob"
+   },
+   "corridor": [
+    2,
+    3
+   ],
+   "straightness": 0,
+   "roughness": 0.55,
+   "roughFreq": 0.35,
+   "gnaw": 0.25,
+   "gnawFreq": 1.4,
+   "wobble": 0.7,
+   "wobbleFreq": 0.25,
+   "bend": 0.2,
+   "loops": 0.2,
+   "deadEnds": 0.2,
+   "roomScale": 1.1,
+   "gap": 5,
+   "wallTolerance": 0.5,
+   "rock": [
+    "code:rock"
+   ],
+   "floor": [
+    "code:trampled"
+   ],
+   "floor2": [
+    "code:muck"
+   ],
+   "floor2Alpha": 0.45,
+   "rim": {
+    "width": 20,
+    "color": "#3a3530",
+    "texture": [
+     "code:rock-edge"
+    ]
+   },
+   "shadow": {
+    "width": 70,
+    "alpha": 0.55
+   },
+   "dressing": {
+    "bones": 1.2,
+    "rubble": 0.6,
+    "filth": 0.6,
+    "scrap": 0.6
+   },
+   "light": {
+    "word": "fire-lit",
+    "dim": 10,
+    "bright": 4,
+    "color": "#ff8a2a",
+    "alpha": 0.5,
+    "animation": "torch"
+   },
+   "litTypes": [
+    "hall",
+    "nest"
+   ],
+   "glow": {
+    "radius": 200,
+    "color": "rgba(255,130,40,0.20)"
+   },
+   "states": {
+    "abandoned": {
+     "lit": "none"
+    },
+    "in use": {
+     "lit": "some"
+    }
+   },
+   "needs": {
+    "loot": 2,
+    "chief": 2
+   },
+   "bits": {
+    "bones": {
+     "color": "#cfc6ae"
+    }
+   },
+   "furnishByMaker": {
+    "cave": [
+     {
+      "t": "firepit",
+      "n": 1,
+      "at": "centre"
+     },
+     {
+      "t": "totem",
+      "n": 2,
+      "at": "wall"
+     },
+     {
+      "t": "bones",
+      "n": 2,
+      "at": "wall"
+     },
+     {
+      "t": "bedroll",
+      "n": [
+       2,
+       4
+      ],
+      "at": "wall"
+     }
+    ],
+    "den": [
+     {
+      "t": "heap",
+      "n": [
+       1,
+       2
+      ],
+      "at": "wall"
+     },
+     {
+      "t": "bedroll",
+      "n": "folk",
+      "at": "wall"
+     },
+     {
+      "t": "bones",
+      "n": 1,
+      "at": "wall"
+     }
+    ],
+    "chief": [
+     {
+      "t": "heap",
+      "n": 1,
+      "at": "wall"
+     },
+     {
+      "t": "loot",
+      "n": 1,
+      "at": "wall"
+     },
+     {
+      "t": "totem",
+      "n": 1,
+      "at": "wall"
+     },
+     {
+      "t": "bones",
+      "n": 1,
+      "at": "wall"
+     }
+    ],
+    "mouth": [
+     {
+      "t": "totem",
+      "n": 1,
+      "at": "wall",
+      "chance": 0.6
+     },
+     {
+      "t": "bones",
+      "n": 1,
+      "at": "wall",
+      "chance": 0.6
+     }
+    ]
+   }
+  },
+  "goblin": {
+   "looks": "twisting narrow tunnels and low caves, pale fungus glowing in clumps, scraps, bones and filth everywhere",
+   "purpose": "burrow",
+   "roomShape": "blob",
+   "roomShapes": {
+    "nest": "blob"
+   },
+   "corridor": [
+    1.25,
+    2
+   ],
+   "straightness": 0,
+   "roughness": 0.45,
+   "roughFreq": 0.4,
+   "gnaw": 0.3,
+   "gnawFreq": 2,
+   "wobble": 1.1,
+   "wobbleFreq": 0.4,
+   "bend": 0.35,
+   "loops": 0.4,
+   "deadEnds": 0.5,
+   "nookChance": 0.4,
+   "roomScale": 0.85,
+   "gap": 5,
+   "wallTolerance": 0.4,
+   "compact": 0.3,
+   "wander": 6,
+   "rock": [
+    "code:rock"
+   ],
+   "floor": [
+    "code:cave-floor"
+   ],
+   "floor2": [
+    "code:muck"
+   ],
+   "floor2Alpha": 0.55,
+   "rim": {
+    "width": 18,
+    "color": "#33302b",
+    "texture": [
+     "code:rock-edge"
+    ]
+   },
+   "shadow": {
+    "width": 65,
+    "alpha": 0.6
+   },
+   "dressing": {
+    "fungus": 1.4,
+    "bones": 0.8,
+    "filth": 0.8,
+    "scrap": 0.6,
+    "rubble": 0.3
+   },
+   "light": {
+    "word": "fungus glow",
+    "dim": 4,
+    "bright": 1,
+    "color": "#9fe0c8",
+    "alpha": 0.5,
+    "animation": "pulse"
+   },
+   "litTypes": [
+    "nest",
+    "work",
+    "hall"
+   ],
+   "glow": {
+    "radius": 150,
+    "color": "rgba(150,230,200,0.18)"
+   },
+   "states": {
+    "abandoned": {
+     "lit": "none"
+    },
+    "in use": {
+     "lit": "some"
+    }
+   },
+   "bits": {
+    "fungus": {
+     "color": "#c8e8b0"
+    }
+   },
+   "furnishByMaker": {
+    "face": [
+     {
+      "t": "ore",
+      "n": 1,
+      "at": "wall"
+     },
+     {
+      "t": "tools",
+      "n": 1,
+      "at": "wall",
+      "chance": 0.4
+     }
+    ]
+   }
+  },
+  "beastmen": {
+   "like": "orc",
+   "looks": "a rough cave mouth opening into wide trampled caves, dung, gnawed bones, antlers and crude fire pits",
+   "purpose": "lair",
+   "roughness": 0.7,
+   "corridor": [
+    2,
+    3.5
+   ],
+   "roomScale": 1.2,
+   "floor": [
+    "code:earth"
+   ],
+   "floor2": [
+    "code:muck"
+   ],
+   "floor2Alpha": 0.55,
+   "dressing": {
+    "bones": 1.5,
+    "filth": 1.0,
+    "rubble": 0.5,
+    "scrap": 0.15
+   }
+  },
+  "vampire": {
+   "like": "human",
+   "looks": "a noble's crypt of black stone: symmetric vaults, cracked dark marble floors, round pillars, heavy doors, dust, webs and cold candlelight",
+   "purpose": "tomb",
+   "roomShape": "hall",
+   "roomShapes": {
+    "cell": "rect",
+    "store": "rect"
+   },
+   "symmetric": true,
+   "evenRooms": true,
+   "chamfer": 0.12,
+   "corridor": [
+    2,
+    3
+   ],
+   "mainRoad": 3,
+   "wayWidth": 3,
+   "doorChance": 0.9,
+   "pillars": true,
+   "pillarShape": "round",
+   "pillarSize": 1,
+   "gap": 5,
+   "wallTolerance": 0.3,
+   "rock": [
+    "code:rock-dark"
+   ],
+   "floor": [
+    "code:marble-dark"
+   ],
+   "rim": {
+    "width": 26,
+    "color": "#2b272d",
+    "texture": [
+     "code:black-brick"
+    ],
+    "highlight": "rgba(220,200,230,0.06)"
+   },
+   "pillar": {
+    "texture": [
+     "code:marble-dark"
+    ],
+    "color": "#3a363c"
+   },
+   "inlay": {
+    "color": "#6e1a1f",
+    "width": 8,
+    "alpha": 0.55,
+    "inset": 80,
+    "double": false
+   },
+   "shadow": {
+    "width": 55,
+    "alpha": 0.5
+   },
+   "dressing": {
+    "dust": 0.8,
+    "web": 0.5,
+    "bones": 0.1,
+    "rubble": 0.1
+   },
+   "light": {
+    "word": "candle-lit",
+    "dim": 6,
+    "bright": 2,
+    "color": "#ffe2b0",
+    "alpha": 0.4,
+    "animation": "torch"
+   },
+   "litTypes": [
+    "tomb",
+    "shrine",
+    "hall"
+   ],
+   "glow": {
+    "radius": 120,
+    "color": "rgba(255,220,170,0.14)"
+   },
+   "tint": "#d6ccd6",
+   "jamb": {
+    "color": "#1c191d",
+    "size": 30
+   },
+   "states": {
+    "abandoned": {
+     "lit": "none",
+     "dressing": {
+      "dust": 1.2,
+      "web": 0.8,
+      "bones": 0.2,
+      "rubble": 0.3
+     }
+    },
+    "in use": {
+     "lit": "some"
+    }
+   },
+   "furnishByMaker": {
+    "tomb chamber": [
+     {
+      "t": "sarcophagus",
+      "n": 1,
+      "at": "centre"
+     },
+     {
+      "t": "candles",
+      "n": 2,
+      "at": "wall"
+     },
+     {
+      "t": "rug",
+      "n": 1,
+      "at": "centre"
+     },
+     {
+      "t": "statue",
+      "n": 2,
+      "at": "wall"
+     }
+    ],
+    "antechamber": [
+     {
+      "t": "candles",
+      "n": 2,
+      "at": "wall"
+     },
+     {
+      "t": "statue",
+      "n": 2,
+      "at": "wall"
+     },
+     {
+      "t": "rug",
+      "n": 1,
+      "at": "centre"
+     }
+    ],
+    "shrine": [
+     {
+      "t": "altar",
+      "n": 1,
+      "at": "wall"
+     },
+     {
+      "t": "candles",
+      "n": 3,
+      "at": "wall"
+     }
+    ]
+   },
+   "rugColour": "#4a1218",
+   "altarCloth": "#3a0e14"
+  },
+  "tombkings": {
+   "like": "dwarf",
+   "looks": "sandstone tombs on one straight axis: a wide processional way, square-cut chambers with rows of pillars, gold-banded floors and sand drifted in from outside",
+   "purpose": "tomb",
+   "roomShape": "hall",
+   "roomShapes": {
+    "cell": "rect",
+    "store": "rect"
+   },
+   "chamfer": 0.04,
+   "corridor": [
+    3,
+    3
+   ],
+   "mainRoad": 5,
+   "wayWidth": 4,
+   "gap": 5,
+   "roomScale": 1.1,
+   "roleSizes": {},
+   "doorChance": 0.8,
+   "rock": [
+    "code:sand-rock"
+   ],
+   "floor": [
+    "code:sandstone-flag"
+   ],
+   "rim": {
+    "width": 30,
+    "color": "#86704c",
+    "texture": [
+     "code:sandstone"
+    ],
+    "highlight": "rgba(255,240,200,0.10)"
+   },
+   "pillar": {
+    "texture": [
+     "code:sandstone"
+    ],
+    "color": "#a08660"
+   },
+   "inlay": {
+    "color": "#d4a83c",
+    "width": 8,
+    "alpha": 0.55,
+    "inset": 90,
+    "double": true
+   },
+   "shadow": {
+    "width": 45,
+    "alpha": 0.35
+   },
+   "dressing": {
+    "dust": 1.4,
+    "rubble": 0.3,
+    "bones": 0.15
+   },
+   "light": {
+    "word": "brazier-lit",
+    "dim": 8,
+    "bright": 3,
+    "color": "#ffb050",
+    "alpha": 0.45,
+    "animation": "torch"
+   },
+   "lit": "none",
+   "litTypes": [
+    "tomb",
+    "shrine",
+    "hall"
+   ],
+   "glow": {
+    "radius": 200,
+    "color": "rgba(255,180,90,0.18)"
+   },
+   "jamb": {
+    "color": "#7a6340",
+    "size": 34
+   },
+   "states": {
+    "abandoned": {
+     "lit": "none"
+    },
+    "in use": {
+     "lit": "none"
+    }
+   },
+   "bits": {
+    "dust": {
+     "color": "rgba(215,185,125,0.22)"
+    }
+   },
+   "urnColour": "#b08a50"
+  },
+  "undead": {
+   "like": "human",
+   "looks": "old crypts of cracked grey flagstone, niches in the walls for the dead, heavy doors, bones, dust and webs, and a cold, dim light",
+   "purpose": "tomb",
+   "roomShape": "rect",
+   "corridor": [
+    2,
+    2
+   ],
+   "mainRoad": 2.5,
+   "doorChance": 0.85,
+   "floor": [
+    "code:old-flag"
+   ],
+   "rim": {
+    "width": 24,
+    "color": "#45443f",
+    "texture": [
+     "code:grey-brick"
+    ],
+    "highlight": "rgba(200,220,255,0.05)"
+   },
+   "dressing": {
+    "bones": 0.6,
+    "dust": 0.9,
+    "web": 0.4,
+    "rubble": 0.3
+   },
+   "light": {
+    "word": "cold light",
+    "dim": 6,
+    "bright": 1,
+    "color": "#7fb8ff",
+    "alpha": 0.45,
+    "animation": "ghost"
+   },
+   "litTypes": [
+    "tomb",
+    "shrine"
+   ],
+   "glow": {
+    "radius": 150,
+    "color": "rgba(120,170,255,0.14)"
+   },
+   "tint": "#cfd6d8",
+   "jamb": {
+    "color": "#2c2b28",
+    "size": 26
+   },
+   "states": {
+    "abandoned": {
+     "lit": "none"
+    },
+    "in use": {
+     "lit": "some"
+    }
+   }
+  },
+  "cult": {
+   "like": "human",
+   "looks": "cellars taken over in secret: plain cut stone, hangings over the doors, a painted circle on the floor of the shrine, and candles",
+   "purpose": "hideout",
+   "needs": {
+    "shrine": 1
+   },
+   "dressing": {
+    "dust": 0.3,
+    "web": 0.1,
+    "filth": 0.1
+   },
+   "light": {
+    "word": "candle-lit",
+    "dim": 8,
+    "bright": 2,
+    "color": "#ff6a4a",
+    "alpha": 0.45,
+    "animation": "torch"
+   },
+   "litTypes": [
+    "shrine",
+    "hall",
+    "room"
+   ],
+   "glow": {
+    "radius": 140,
+    "color": "rgba(255,90,60,0.16)"
+   },
+   "furnishByMaker": {
+    "shrine": [
+     {
+      "t": "circle",
+      "n": 1,
+      "at": "centre"
+     },
+     {
+      "t": "altar",
+      "n": 1,
+      "at": "wall"
+     },
+     {
+      "t": "candles",
+      "n": 3,
+      "at": "wall"
+     }
+    ]
+   }
+  }
+ },
+ "lands": {
+  "reikland": {},
+  "kislev": {
+   "_build3": "snow on outdoor ground and roofs, log walls; underground places look the same"
+  },
+  "mountains": {},
+  "marsh": {},
+  "forest": {},
+  "south": {}
+ },
+ "textures": {
+  "rock": {
+   "color": "#3a3631",
+   "color2": "#26231f",
+   "scale": 10,
+   "grain": 0.35,
+   "cracks": 0.04
+  },
+  "rock-dark": {
+   "color": "#2c2a27",
+   "color2": "#1c1b19",
+   "scale": 8,
+   "grain": 0.25,
+   "cracks": 0.03
+  },
+  "rock-edge": {
+   "color": "#4a443d",
+   "color2": "#2a2622",
+   "scale": 24,
+   "grain": 0.5,
+   "cracks": 0.06
+  },
+  "cave-floor": {
+   "color": "#6a6358",
+   "color2": "#4b453d",
+   "scale": 9,
+   "grain": 0.3,
+   "cracks": 0.025,
+   "speckle": 0.04
+  },
+  "damp": {
+   "color": "#3e4440",
+   "color2": "#2c312e",
+   "scale": 7,
+   "grain": 0.2
+  },
+  "earth": {
+   "color": "#5c4a35",
+   "color2": "#3e3122",
+   "scale": 12,
+   "grain": 0.4,
+   "speckle": 0.06
+  },
+  "earth-dark": {
+   "color": "#33291d",
+   "color2": "#211a12",
+   "scale": 10,
+   "grain": 0.35
+  },
+  "muck": {
+   "color": "#3a3420",
+   "color2": "#24200f",
+   "scale": 8,
+   "grain": 0.2
+  },
+  "flagstone": {
+   "color": "#6f6a62",
+   "color2": "#55514b",
+   "scale": 10,
+   "grain": 0.25,
+   "pattern": "flag",
+   "block": [
+    102,
+    85
+   ],
+   "mortar": 4,
+   "blockTint": 0.16,
+   "cracks": 0.015
+  },
+  "dressed": {
+   "color": "#7d776d",
+   "color2": "#6a645b",
+   "scale": 6,
+   "grain": 0.12,
+   "pattern": "dressed",
+   "block": [
+    256,
+    128
+   ],
+   "mortar": 3,
+   "blockTint": 0.07,
+   "bevel": 0.05
+  },
+  "dressed-wall": {
+   "color": "#827b70",
+   "color2": "#5f5950",
+   "scale": 6,
+   "grain": 0.15,
+   "pattern": "dressed",
+   "block": [
+    128,
+    64
+   ],
+   "mortar": 3,
+   "blockTint": 0.08,
+   "bevel": 0.06
+  },
+  "brick": {
+   "color": "#6b4535",
+   "color2": "#4e3226",
+   "scale": 10,
+   "grain": 0.25,
+   "pattern": "brick",
+   "block": [
+    64,
+    32
+   ],
+   "mortar": 3,
+   "blockTint": 0.15,
+   "mortarColor": "#2a221c"
+  },
+  "sandstone": {
+   "color": "#a68a5e",
+   "color2": "#866c45",
+   "scale": 8,
+   "grain": 0.2,
+   "pattern": "dressed",
+   "block": [
+    128,
+    64
+   ],
+   "mortar": 3,
+   "blockTint": 0.1,
+   "bevel": 0.05,
+   "mortarColor": "#4a3a24"
+  },
+  "sandstone-flag": {
+   "color": "#b49a6c",
+   "color2": "#977c52",
+   "scale": 7,
+   "grain": 0.18,
+   "pattern": "dressed",
+   "block": [
+    256,
+    256
+   ],
+   "mortar": 3,
+   "blockTint": 0.08,
+   "cracks": 0.02,
+   "mortarColor": "#5a4630"
+  },
+  "sand-rock": {
+   "color": "#5c4a33",
+   "color2": "#3e3122",
+   "scale": 10,
+   "grain": 0.3,
+   "cracks": 0.03
+  },
+  "marble-dark": {
+   "color": "#3f3b42",
+   "color2": "#2b282e",
+   "scale": 9,
+   "grain": 0.12,
+   "pattern": "flag",
+   "block": [
+    170,
+    170
+   ],
+   "mortar": 3,
+   "blockTint": 0.1,
+   "cracks": 0.035,
+   "mortarColor": "#141216"
+  },
+  "black-brick": {
+   "color": "#2e2a30",
+   "color2": "#1f1c21",
+   "scale": 10,
+   "grain": 0.2,
+   "pattern": "brick",
+   "block": [
+    64,
+    32
+   ],
+   "mortar": 3,
+   "blockTint": 0.12,
+   "mortarColor": "#0e0c0f"
+  },
+  "old-flag": {
+   "color": "#5d6058",
+   "color2": "#464940",
+   "scale": 10,
+   "grain": 0.25,
+   "pattern": "flag",
+   "block": [
+    110,
+    90
+   ],
+   "mortar": 4,
+   "blockTint": 0.18,
+   "cracks": 0.05,
+   "mortarColor": "#22241f"
+  },
+  "grey-brick": {
+   "color": "#56544f",
+   "color2": "#3d3c38",
+   "scale": 10,
+   "grain": 0.25,
+   "pattern": "brick",
+   "block": [
+    64,
+    32
+   ],
+   "mortar": 3,
+   "blockTint": 0.15,
+   "mortarColor": "#1d1c1a"
+  },
+  "trampled": {
+   "color": "#5e4d38",
+   "color2": "#3f3425",
+   "scale": 11,
+   "grain": 0.45,
+   "speckle": 0.05,
+   "cracks": 0.015
+  }
+ },
+ "purposes": {
+  "_note": "What a place is FOR. Each role: use (said in the answer), words (DM room names that take this role), need (1 small, 2 medium, 3 large: the tool adds it at that size or bigger unless only:true), count (number, or by folk few/band/many), depth (0 by the way in, 1 deepest), annex (a small room off that role) or of (a wing hanging off that role, else off the hub), hub, far (keep away from these roles), dir ([dx,dy] must lie that way from its parent), size, type, locked, secret, furnish. exits: other ways out to the map edge.",
+  "hold": {
+   "folk": "many",
+   "loops": 0.35,
+   "exits": [
+    {
+     "name": "postern",
+     "from": [
+      "forge",
+      "quarters",
+      "stores",
+      "brewhouse"
+     ],
+     "need": 2,
+     "use": "a narrow back way out"
+    }
+   ],
+   "roles": [
+    {
+     "role": "gate",
+     "use": "the gate: the guarded way in, wide enough for carts",
+     "words": [
+      "gate",
+      "entrance",
+      "door",
+      "way in",
+      "stair"
+     ],
+     "entry": true,
+     "name": "gate",
+     "size": "large",
+     "type": "way in"
+    },
+    {
+     "role": "guard",
+     "use": "guard room watching the gate",
+     "words": [
+      "guard",
+      "watch",
+      "barracks"
+     ],
+     "annex": "gate",
+     "need": 1,
+     "size": "small",
+     "type": "guard"
+    },
+    {
+     "role": "hall",
+     "use": "common hall where the folk eat, drink and meet",
+     "words": [
+      "hall",
+      "feast",
+      "common",
+      "moot",
+      "great"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "vast",
+     "type": "hall",
+     "depth": 0.3
+    },
+    {
+     "role": "kitchen",
+     "use": "kitchen with a big hearth",
+     "words": [
+      "kitchen",
+      "cook",
+      "bake",
+      "bakery"
+     ],
+     "annex": "hall",
+     "need": 2,
+     "size": "small",
+     "type": "work"
+    },
+    {
+     "role": "stores",
+     "use": "stores: goods come in by the gate",
+     "words": [
+      "store",
+      "warehouse",
+      "goods",
+      "armoury",
+      "armory"
+     ],
+     "of": "gate",
+     "need": 2,
+     "size": "medium",
+     "type": "store",
+     "depth": 0.1
+    },
+    {
+     "role": "forge",
+     "use": "forge and workshops",
+     "words": [
+      "forge",
+      "smithy",
+      "workshop",
+      "anvil",
+      "smelt",
+      "foundry"
+     ],
+     "need": 2,
+     "size": "large",
+     "type": "work",
+     "depth": 0.5,
+     "far": [
+      "quarters"
+     ]
+    },
+    {
+     "role": "quarters",
+     "use": "sleeping quarters",
+     "words": [
+      "quarters",
+      "sleep",
+      "bunk",
+      "bed",
+      "dormitor",
+      "home",
+      "house"
+     ],
+     "need": 1,
+     "count": {
+      "few": 1,
+      "band": 1,
+      "many": 2
+     },
+     "size": "large",
+     "type": "room",
+     "depth": 0.6
+    },
+    {
+     "role": "shrine",
+     "use": "shrine",
+     "words": [
+      "shrine",
+      "temple",
+      "chapel",
+      "altar"
+     ],
+     "need": 2,
+     "size": "medium",
+     "type": "shrine",
+     "depth": 0.9
+    },
+    {
+     "role": "lord",
+     "use": "the leader's hall and rooms",
+     "words": [
+      "lord",
+      "king",
+      "thane",
+      "chief",
+      "throne",
+      "leader",
+      "master",
+      "jarl"
+     ],
+     "need": 2,
+     "size": "large",
+     "type": "hall",
+     "depth": 1
+    },
+    {
+     "role": "larder",
+     "use": "larder and cold store",
+     "words": [
+      "larder",
+      "pantry",
+      "cold store"
+     ],
+     "annex": "kitchen",
+     "need": 3,
+     "size": "small",
+     "type": "store"
+    },
+    {
+     "role": "brewhouse",
+     "use": "brewhouse with vats and barrels",
+     "words": [
+      "brew",
+      "ale",
+      "beer",
+      "vat"
+     ],
+     "need": 3,
+     "size": "medium",
+     "type": "work",
+     "depth": 0.45
+    },
+    {
+     "role": "strongroom",
+     "use": "strongroom",
+     "words": [
+      "strongroom",
+      "treasury",
+      "vault",
+      "hoard",
+      "treasure"
+     ],
+     "annex": "lord",
+     "need": 3,
+     "size": "small",
+     "type": "store",
+     "locked": true
+    },
+    {
+     "role": "latrine",
+     "use": "latrine and midden",
+     "words": [
+      "latrine",
+      "privy",
+      "midden",
+      "cess"
+     ],
+     "annex": "quarters",
+     "need": 3,
+     "size": "tiny",
+     "type": "room",
+     "far": [
+      "kitchen",
+      "hall"
+     ]
+    },
+    {
+     "role": "cistern",
+     "use": "cistern: the hold's water",
+     "words": [
+      "cistern",
+      "well",
+      "water",
+      "spring"
+     ],
+     "need": 3,
+     "size": "medium",
+     "type": "pool",
+     "depth": 0.4
+    }
+   ]
+  },
+  "outpost": {
+   "folk": "band",
+   "loops": 0.1,
+   "exits": [
+    {
+     "name": "sally port",
+     "need": 3,
+     "use": "a small door out"
+    }
+   ],
+   "roles": [
+    {
+     "role": "gate",
+     "use": "the gate",
+     "words": [
+      "gate",
+      "entrance",
+      "door",
+      "way in"
+     ],
+     "entry": true,
+     "name": "gate",
+     "size": "medium",
+     "type": "way in"
+    },
+    {
+     "role": "guardroom",
+     "use": "guardroom where the watch waits",
+     "words": [
+      "guard",
+      "watch",
+      "common"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "large",
+     "type": "guard",
+     "depth": 0.2
+    },
+    {
+     "role": "bunks",
+     "use": "bunk room",
+     "words": [
+      "bunk",
+      "barracks",
+      "quarters",
+      "sleep",
+      "bed"
+     ],
+     "need": 1,
+     "size": "medium",
+     "type": "room",
+     "depth": 0.6
+    },
+    {
+     "role": "armoury",
+     "use": "armoury",
+     "words": [
+      "armoury",
+      "armory",
+      "weapons"
+     ],
+     "annex": "guardroom",
+     "need": 2,
+     "size": "small",
+     "type": "store",
+     "locked": true
+    },
+    {
+     "role": "stores",
+     "use": "stores",
+     "words": [
+      "store",
+      "supplies",
+      "larder"
+     ],
+     "need": 2,
+     "size": "small",
+     "type": "store",
+     "depth": 0.3
+    },
+    {
+     "role": "captain",
+     "use": "captain's room",
+     "words": [
+      "captain",
+      "commander",
+      "office"
+     ],
+     "need": 2,
+     "size": "small",
+     "type": "room",
+     "depth": 1
+    },
+    {
+     "role": "well",
+     "use": "well",
+     "words": [
+      "well",
+      "water",
+      "cistern"
+     ],
+     "annex": "guardroom",
+     "need": 3,
+     "size": "tiny",
+     "type": "pool"
+    }
+   ]
+  },
+  "burrow": {
+   "folk": "many",
+   "loops": 0.55,
+   "exits": [
+    {
+     "name": "bolt-hole",
+     "count": 2,
+     "need": 1,
+     "use": "a bolt-hole to the surface"
+    }
+   ],
+   "roles": [
+    {
+     "role": "mouth",
+     "use": "tunnel mouth",
+     "words": [
+      "mouth",
+      "entrance",
+      "hole",
+      "way in"
+     ],
+     "entry": true,
+     "name": "tunnel mouth",
+     "size": "small",
+     "type": "way in"
+    },
+    {
+     "role": "nest",
+     "use": "the main nest where most of them sleep in heaps",
+     "words": [
+      "nest",
+      "warren",
+      "heap"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "large",
+     "type": "nest",
+     "depth": 0.4
+    },
+    {
+     "role": "brood",
+     "use": "brood chamber",
+     "words": [
+      "brood",
+      "breeding",
+      "young",
+      "pups",
+      "litter"
+     ],
+     "of": "nest",
+     "need": 1,
+     "count": {
+      "few": 1,
+      "band": 2,
+      "many": 3
+     },
+     "size": "medium",
+     "type": "nest",
+     "depth": 0.8
+    },
+    {
+     "role": "hoard",
+     "use": "hoard of loot and scraps",
+     "words": [
+      "hoard",
+      "loot",
+      "treasure",
+      "cache"
+     ],
+     "annex": "nest",
+     "need": 2,
+     "size": "small",
+     "type": "store"
+    },
+    {
+     "role": "face",
+     "use": "digging face where they are still burrowing",
+     "words": [
+      "face",
+      "dig",
+      "digging",
+      "gnaw"
+     ],
+     "need": 2,
+     "size": "small",
+     "type": "work",
+     "depth": 1
+    },
+    {
+     "role": "midden",
+     "use": "midden where waste is dumped",
+     "words": [
+      "midden",
+      "dung",
+      "waste",
+      "filth",
+      "refuse"
+     ],
+     "need": 2,
+     "size": "small",
+     "type": "room",
+     "depth": 0.3,
+     "far": [
+      "nest",
+      "brood"
+     ]
+    },
+    {
+     "role": "larder",
+     "use": "larder of stolen food",
+     "words": [
+      "larder",
+      "food",
+      "pantry",
+      "meat"
+     ],
+     "annex": "brood",
+     "need": 3,
+     "size": "small",
+     "type": "store"
+    },
+    {
+     "role": "workshop",
+     "use": "workshop",
+     "words": [
+      "workshop",
+      "lab",
+      "forge",
+      "smithy",
+      "work"
+     ],
+     "need": 3,
+     "size": "medium",
+     "type": "work",
+     "depth": 0.7
+    },
+    {
+     "role": "lookout",
+     "use": "lookout over the way in",
+     "words": [
+      "lookout",
+      "guard",
+      "watch",
+      "sentry"
+     ],
+     "annex": "mouth",
+     "need": 3,
+     "size": "tiny",
+     "type": "guard"
+    }
+   ]
+  },
+  "lair": {
+   "folk": "band",
+   "loops": 0.15,
+   "exits": [
+    {
+     "name": "bolt squeeze",
+     "need": 2,
+     "use": "a tight squeeze out"
+    }
+   ],
+   "roles": [
+    {
+     "role": "mouth",
+     "use": "cave mouth",
+     "words": [
+      "mouth",
+      "entrance",
+      "way in",
+      "opening"
+     ],
+     "entry": true,
+     "name": "cave mouth",
+     "size": "medium",
+     "type": "way in"
+    },
+    {
+     "role": "cave",
+     "use": "the main cave around the fire",
+     "words": [
+      "fire",
+      "main",
+      "common",
+      "camp",
+      "feast"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "large",
+     "type": "hall",
+     "depth": 0.3
+    },
+    {
+     "role": "den",
+     "use": "the den, deep and dry, where they sleep",
+     "words": [
+      "den",
+      "sleep",
+      "nest",
+      "bed",
+      "lair"
+     ],
+     "need": 1,
+     "count": {
+      "few": 1,
+      "band": 1,
+      "many": 2
+     },
+     "size": "large",
+     "type": "nest",
+     "depth": 1
+    },
+    {
+     "role": "larder",
+     "use": "larder and bone pile",
+     "words": [
+      "larder",
+      "bone",
+      "meat",
+      "food",
+      "kill"
+     ],
+     "annex": "den",
+     "need": 2,
+     "size": "small",
+     "type": "store"
+    },
+    {
+     "role": "water",
+     "use": "pool of water",
+     "words": [
+      "pool",
+      "water",
+      "spring",
+      "stream"
+     ],
+     "need": 2,
+     "size": "medium",
+     "type": "pool",
+     "depth": 0.6
+    },
+    {
+     "role": "loot",
+     "use": "loot pile",
+     "words": [
+      "loot",
+      "hoard",
+      "treasure",
+      "cache"
+     ],
+     "annex": "cave",
+     "need": 3,
+     "size": "small",
+     "type": "store"
+    },
+    {
+     "role": "chief",
+     "use": "the chief's cave",
+     "words": [
+      "chief",
+      "boss",
+      "leader",
+      "king",
+      "shaman"
+     ],
+     "need": 3,
+     "size": "medium",
+     "type": "room",
+     "depth": 0.9
+    },
+    {
+     "role": "lookout",
+     "use": "lookout over the way in",
+     "words": [
+      "lookout",
+      "guard",
+      "watch",
+      "sentry"
+     ],
+     "annex": "mouth",
+     "need": 3,
+     "size": "tiny",
+     "type": "guard"
+    }
+   ]
+  },
+  "cave": {
+   "folk": "few",
+   "loops": 0.2,
+   "exits": [
+    {
+     "name": "crack",
+     "need": 3,
+     "use": "a narrow crack that leads on"
+    }
+   ],
+   "roles": [
+    {
+     "role": "mouth",
+     "use": "cave mouth",
+     "words": [
+      "mouth",
+      "entrance",
+      "way in",
+      "opening"
+     ],
+     "entry": true,
+     "name": "cave mouth",
+     "size": "medium",
+     "type": "way in"
+    },
+    {
+     "role": "big cave",
+     "use": "the biggest cave",
+     "words": [
+      "big",
+      "great",
+      "main"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "large",
+     "type": "hall",
+     "depth": 0.3
+    },
+    {
+     "role": "cave",
+     "use": "a cave",
+     "words": [
+      "cave",
+      "chamber",
+      "grotto"
+     ],
+     "need": 1,
+     "count": {
+      "few": 2,
+      "band": 3,
+      "many": 4
+     },
+     "size": "medium",
+     "type": "room",
+     "depth": 0.7
+    },
+    {
+     "role": "pool",
+     "use": "a still pool",
+     "words": [
+      "pool",
+      "water",
+      "spring",
+      "lake"
+     ],
+     "need": 2,
+     "size": "medium",
+     "type": "pool",
+     "depth": 0.8
+    },
+    {
+     "role": "squeeze",
+     "use": "a low side chamber",
+     "words": [
+      "squeeze",
+      "crawl",
+      "niche",
+      "side"
+     ],
+     "annex": "big cave",
+     "need": 3,
+     "size": "small",
+     "type": "room"
+    }
+   ]
+  },
+  "hideout": {
+   "folk": "band",
+   "loops": 0.2,
+   "exits": [
+    {
+     "name": "escape tunnel",
+     "from": [
+      "leader",
+      "bunks",
+      "hidden room"
+     ],
+     "need": 2,
+     "use": "an escape tunnel"
+    }
+   ],
+   "roles": [
+    {
+     "role": "way in",
+     "use": "the way in, watched",
+     "words": [
+      "entrance",
+      "way in",
+      "door",
+      "trapdoor",
+      "stair"
+     ],
+     "entry": true,
+     "name": "way in",
+     "size": "small",
+     "type": "way in"
+    },
+    {
+     "role": "lookout",
+     "use": "lookout watching the way in",
+     "words": [
+      "lookout",
+      "guard",
+      "watch",
+      "sentry",
+      "peephole"
+     ],
+     "annex": "way in",
+     "need": 1,
+     "size": "tiny",
+     "type": "guard"
+    },
+    {
+     "role": "common room",
+     "use": "common room around a fire",
+     "words": [
+      "common",
+      "main",
+      "fire",
+      "meeting"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "medium",
+     "type": "hall",
+     "depth": 0.3
+    },
+    {
+     "role": "stores",
+     "use": "stores of goods",
+     "words": [
+      "store",
+      "goods",
+      "contraband",
+      "loot",
+      "cargo",
+      "stash"
+     ],
+     "need": 1,
+     "size": "medium",
+     "type": "store",
+     "depth": 0.4
+    },
+    {
+     "role": "hidden room",
+     "use": "hidden room behind the stores",
+     "words": [
+      "hidden",
+      "secret",
+      "stash room",
+      "priest hole"
+     ],
+     "annex": "stores",
+     "need": 2,
+     "size": "small",
+     "type": "store",
+     "secret": true
+    },
+    {
+     "role": "bunks",
+     "use": "bunks",
+     "words": [
+      "bunk",
+      "sleep",
+      "bed",
+      "quarters",
+      "dorm"
+     ],
+     "need": 1,
+     "size": "medium",
+     "type": "room",
+     "depth": 0.6
+    },
+    {
+     "role": "shrine",
+     "use": "shrine",
+     "words": [
+      "shrine",
+      "altar",
+      "temple",
+      "chapel",
+      "ritual",
+      "circle"
+     ],
+     "need": 0,
+     "size": "medium",
+     "type": "shrine",
+     "depth": 1
+    },
+    {
+     "role": "leader",
+     "use": "the leader's room",
+     "words": [
+      "leader",
+      "boss",
+      "master",
+      "captain",
+      "magister",
+      "chief"
+     ],
+     "need": 2,
+     "size": "small",
+     "type": "room",
+     "depth": 0.9
+    }
+   ]
+  },
+  "cellars": {
+   "folk": "few",
+   "loops": 0.1,
+   "exits": [
+    {
+     "name": "drain",
+     "need": 3,
+     "use": "an old drain, crawl-sized"
+    }
+   ],
+   "roles": [
+    {
+     "role": "stairs",
+     "use": "cellar stairs",
+     "words": [
+      "stair",
+      "steps",
+      "trapdoor",
+      "entrance",
+      "way in"
+     ],
+     "entry": true,
+     "name": "cellar stairs",
+     "size": "small",
+     "type": "way in"
+    },
+    {
+     "role": "cellar",
+     "use": "the main cellar",
+     "words": [
+      "cellar",
+      "main",
+      "undercroft"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "medium",
+     "type": "room",
+     "depth": 0.3
+    },
+    {
+     "role": "stores",
+     "use": "stores of barrels and crates",
+     "words": [
+      "store",
+      "wine",
+      "beer",
+      "barrel",
+      "crate",
+      "goods"
+     ],
+     "need": 1,
+     "size": "medium",
+     "type": "store",
+     "depth": 0.4
+    },
+    {
+     "role": "coal store",
+     "use": "coal and wood store",
+     "words": [
+      "coal",
+      "wood",
+      "fuel",
+      "log"
+     ],
+     "annex": "cellar",
+     "need": 2,
+     "size": "small",
+     "type": "store"
+    },
+    {
+     "role": "old cellar",
+     "use": "an old cellar, little used",
+     "words": [
+      "old",
+      "disused",
+      "back"
+     ],
+     "need": 2,
+     "size": "medium",
+     "type": "room",
+     "depth": 0.9
+    },
+    {
+     "role": "cold store",
+     "use": "cold store",
+     "words": [
+      "cold",
+      "ice",
+      "meat",
+      "larder"
+     ],
+     "annex": "stores",
+     "need": 3,
+     "size": "small",
+     "type": "store"
+    },
+    {
+     "role": "well",
+     "use": "well",
+     "words": [
+      "well",
+      "water",
+      "cistern"
+     ],
+     "need": 3,
+     "size": "small",
+     "type": "pool",
+     "depth": 0.6
+    }
+   ]
+  },
+  "prison": {
+   "folk": "band",
+   "loops": 0,
+   "roles": [
+    {
+     "role": "gate",
+     "use": "the gate",
+     "words": [
+      "gate",
+      "entrance",
+      "door",
+      "way in",
+      "stair"
+     ],
+     "entry": true,
+     "name": "gate",
+     "size": "small",
+     "type": "way in"
+    },
+    {
+     "role": "guard room",
+     "use": "guard room",
+     "words": [
+      "guard",
+      "watch",
+      "warden"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "medium",
+     "type": "guard",
+     "depth": 0.2
+    },
+    {
+     "role": "cell block",
+     "use": "cell block: a passage lined with cells",
+     "words": [
+      "block",
+      "row",
+      "passage",
+      "corridor"
+     ],
+     "need": 1,
+     "size": [
+      12,
+      4
+     ],
+     "type": "room",
+     "depth": 0.6
+    },
+    {
+     "role": "cell",
+     "use": "cell",
+     "words": [
+      "cell",
+      "gaol",
+      "jail",
+      "oubliette",
+      "pen"
+     ],
+     "annex": "cell block",
+     "need": 1,
+     "count": {
+      "few": 2,
+      "band": 4,
+      "many": 6
+     },
+     "size": "tiny",
+     "type": "cell",
+     "locked": true
+    },
+    {
+     "role": "question room",
+     "use": "question room",
+     "words": [
+      "question",
+      "torture",
+      "interrogat"
+     ],
+     "need": 2,
+     "size": "small",
+     "type": "room",
+     "depth": 1
+    },
+    {
+     "role": "store",
+     "use": "store of the prisoners' things",
+     "words": [
+      "store",
+      "evidence",
+      "belongings"
+     ],
+     "annex": "guard room",
+     "need": 2,
+     "size": "small",
+     "type": "store",
+     "locked": true
+    },
+    {
+     "role": "keeper",
+     "use": "the keeper's room",
+     "words": [
+      "keeper",
+      "gaoler",
+      "jailer",
+      "warden's"
+     ],
+     "need": 2,
+     "size": "small",
+     "type": "room",
+     "depth": 0.4
+    }
+   ]
+  },
+  "mine": {
+   "folk": "band",
+   "loops": 0.15,
+   "exits": [
+    {
+     "name": "air shaft",
+     "need": 3,
+     "use": "an air shaft"
+    }
+   ],
+   "roles": [
+    {
+     "role": "adit",
+     "use": "the adit: the way into the hill",
+     "words": [
+      "adit",
+      "entrance",
+      "way in",
+      "portal",
+      "mouth"
+     ],
+     "entry": true,
+     "name": "adit",
+     "size": "medium",
+     "type": "way in"
+    },
+    {
+     "role": "tally room",
+     "use": "tally room by the adit",
+     "words": [
+      "tally",
+      "office",
+      "weigh",
+      "foreman"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "medium",
+     "type": "room",
+     "depth": 0.15
+    },
+    {
+     "role": "tool store",
+     "use": "tool store",
+     "words": [
+      "tool",
+      "store",
+      "powder",
+      "lamp"
+     ],
+     "annex": "tally room",
+     "need": 1,
+     "size": "small",
+     "type": "store"
+    },
+    {
+     "role": "gallery",
+     "use": "gallery along the seam",
+     "words": [
+      "gallery",
+      "seam",
+      "drift",
+      "level",
+      "tunnel"
+     ],
+     "need": 1,
+     "count": {
+      "few": 2,
+      "band": 3,
+      "many": 4
+     },
+     "size": "medium",
+     "type": "work",
+     "depth": 0.6
+    },
+    {
+     "role": "face",
+     "use": "working face at the end of the seam",
+     "words": [
+      "face",
+      "working",
+      "dig"
+     ],
+     "of": "gallery",
+     "need": 2,
+     "count": 2,
+     "size": "small",
+     "type": "work",
+     "depth": 1
+    },
+    {
+     "role": "spoil",
+     "use": "spoil heap",
+     "words": [
+      "spoil",
+      "waste",
+      "tailings",
+      "rubble"
+     ],
+     "need": 2,
+     "size": "small",
+     "type": "room",
+     "depth": 0.3
+    },
+    {
+     "role": "shaft",
+     "use": "shaft down to the next level",
+     "words": [
+      "shaft",
+      "winze",
+      "pit",
+      "sump"
+     ],
+     "need": 3,
+     "size": "small",
+     "type": "shaft",
+     "depth": 0.8
+    },
+    {
+     "role": "refuge",
+     "use": "refuge with bunks",
+     "words": [
+      "refuge",
+      "bunk",
+      "rest",
+      "sleep"
+     ],
+     "need": 3,
+     "size": "small",
+     "type": "room",
+     "depth": 0.5
+    }
+   ]
+  },
+  "tomb": {
+   "folk": "few",
+   "loops": 0,
+   "roles": [
+    {
+     "role": "entrance",
+     "use": "the sealed entrance",
+     "words": [
+      "entrance",
+      "door",
+      "gate",
+      "stair",
+      "way in"
+     ],
+     "entry": true,
+     "name": "entrance",
+     "size": "medium",
+     "type": "way in"
+    },
+    {
+     "role": "antechamber",
+     "use": "antechamber",
+     "words": [
+      "ante",
+      "vestibule",
+      "hall of",
+      "offering"
+     ],
+     "hub": true,
+     "need": 1,
+     "size": "large",
+     "type": "hall",
+     "depth": 0.4,
+     "dir": [
+      0,
+      -1
+     ]
+    },
+    {
+     "role": "tomb chamber",
+     "use": "the tomb chamber, on the axis",
+     "words": [
+      "tomb",
+      "burial",
+      "sarcophag",
+      "king",
+      "lord",
+      "queen",
+      "master"
+     ],
+     "need": 1,
+     "size": "large",
+     "type": "tomb",
+     "depth": 1,
+     "dir": [
+      0,
+      -1
+     ]
+    },
+    {
+     "role": "niche",
+     "use": "side niche with the lesser dead",
+     "words": [
+      "niche",
+      "loculi",
+      "ossuary",
+      "bones",
+      "lesser"
+     ],
+     "annex": "antechamber",
+     "need": 1,
+     "count": {
+      "few": 2,
+      "band": 4,
+      "many": 4
+     },
+     "size": "tiny",
+     "type": "tomb"
+    },
+    {
+     "role": "treasury",
+     "use": "sealed treasury",
+     "words": [
+      "treasury",
+      "treasure",
+      "grave goods",
+      "hoard",
+      "vault"
+     ],
+     "annex": "tomb chamber",
+     "need": 2,
+     "size": "small",
+     "type": "store",
+     "locked": true
+    },
+    {
+     "role": "shrine",
+     "use": "mortuary shrine",
+     "words": [
+      "shrine",
+      "chapel",
+      "altar",
+      "temple"
+     ],
+     "need": 2,
+     "size": "medium",
+     "type": "shrine",
+     "depth": 0.6
+    },
+    {
+     "role": "guardians",
+     "use": "hall of guardians",
+     "words": [
+      "guardian",
+      "guard",
+      "watch",
+      "warrior"
+     ],
+     "need": 3,
+     "size": "medium",
+     "type": "hall",
+     "depth": 0.5
+    },
+    {
+     "role": "crypt",
+     "use": "crypt of the household",
+     "words": [
+      "crypt",
+      "catacomb",
+      "household",
+      "family"
+     ],
+     "need": 3,
+     "size": "medium",
+     "type": "tomb",
+     "depth": 0.8
+    }
+   ]
+  }
+ },
+ "furnish": {
+  "_note": "What stands in each room, by role (or by type when no role fits). t: a thing the code can draw (PIECES in scene-maker-dungeon.js); n: a number, [min,max], or \"folk\" (scales with how many live here); at: wall or centre; chance: 0 to 1. Makers change a role's list in furnishByMaker.",
+  "gate": [
+   {
+    "t": "brazier",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "rack",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "guard": [
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "rack",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "brazier",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.6
+   }
+  ],
+  "guardroom": [
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "rack",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "brazier",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "barrel",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "guard room": [
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "rack",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "brazier",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "lookout": [
+   {
+    "t": "barrel",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "hall": [
+   {
+    "t": "hearth",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "longtable",
+    "n": [
+     2,
+     4
+    ],
+    "at": "centre"
+   },
+   {
+    "t": "banner",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "barrels",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "brazier",
+    "n": 2,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "common room": [
+   {
+    "t": "firepit",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "barrels",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "crates",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "bedroll",
+    "n": 2,
+    "at": "wall",
+    "chance": 0.6
+   }
+  ],
+  "kitchen": [
+   {
+    "t": "hearth",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "cauldron",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "shelf",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "woodpile",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "sacks",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "barrel",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "stores": [
+   {
+    "t": "crates",
+    "n": [
+     2,
+     4
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "barrels",
+    "n": [
+     1,
+     3
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "sacks",
+    "n": [
+     1,
+     2
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "shelf",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "store": [
+   {
+    "t": "crates",
+    "n": [
+     1,
+     2
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": [
+     1,
+     2
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "shelf",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "forge": [
+   {
+    "t": "forge",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "anvil",
+    "n": 2,
+    "at": "centre"
+   },
+   {
+    "t": "workbench",
+    "n": [
+     1,
+     2
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "tools",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "ore",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "barrel",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "woodpile",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "quarters": [
+   {
+    "t": "bed",
+    "n": "folk",
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": [
+     2,
+     3
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre",
+    "chance": 0.6
+   }
+  ],
+  "bunks": [
+   {
+    "t": "bunk",
+    "n": "folk",
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre",
+    "chance": 0.5
+   }
+  ],
+  "shrine": [
+   {
+    "t": "altar",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "candles",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "statue",
+    "n": [
+     1,
+     2
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "rug",
+    "n": 1,
+    "at": "centre",
+    "chance": 0.5
+   }
+  ],
+  "lord": [
+   {
+    "t": "throne",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "rug",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "banner",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "brazier",
+    "n": 2,
+    "at": "wall"
+   }
+  ],
+  "larder": [
+   {
+    "t": "sacks",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "barrels",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "shelf",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "cold store": [
+   {
+    "t": "sacks",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "barrels",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "shelf",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "brewhouse": [
+   {
+    "t": "vat",
+    "n": [
+     2,
+     3
+    ],
+    "at": "centre"
+   },
+   {
+    "t": "barrels",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "sacks",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "woodpile",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "strongroom": [
+   {
+    "t": "chest",
+    "n": [
+     2,
+     4
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "loot",
+    "n": 1,
+    "at": "centre",
+    "chance": 0.5
+   }
+  ],
+  "treasury": [
+   {
+    "t": "chest",
+    "n": [
+     2,
+     3
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "urns",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "loot",
+    "n": 1,
+    "at": "centre"
+   }
+  ],
+  "hoard": [
+   {
+    "t": "loot",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "chest",
+    "n": [
+     1,
+     2
+    ],
+    "at": "wall"
+   }
+  ],
+  "loot": [
+   {
+    "t": "loot",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "latrine": [
+   {
+    "t": "latrine",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "cistern": [
+   {
+    "t": "well",
+    "n": 1,
+    "at": "centre"
+   }
+  ],
+  "well": [
+   {
+    "t": "well",
+    "n": 1,
+    "at": "centre"
+   }
+  ],
+  "armoury": [
+   {
+    "t": "rack",
+    "n": [
+     2,
+     3
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "captain": [
+   {
+    "t": "desk",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "bed",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "leader": [
+   {
+    "t": "desk",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "bed",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "rug",
+    "n": 1,
+    "at": "centre",
+    "chance": 0.5
+   }
+  ],
+  "keeper": [
+   {
+    "t": "desk",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "bed",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "rack",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "nest": [
+   {
+    "t": "heap",
+    "n": [
+     3,
+     5
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "bones",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "straw",
+    "n": 2,
+    "at": "centre"
+   }
+  ],
+  "brood": [
+   {
+    "t": "heap",
+    "n": [
+     2,
+     3
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "straw",
+    "n": 2,
+    "at": "centre"
+   },
+   {
+    "t": "bones",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "face": [
+   {
+    "t": "tools",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.6
+   },
+   {
+    "t": "ore",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "cart",
+    "n": 1,
+    "at": "centre",
+    "chance": 0.4
+   }
+  ],
+  "midden": [
+   {
+    "t": "bones",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "heap",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "workshop": [
+   {
+    "t": "workbench",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "tools",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "crates",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "forge",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "cave": [
+   {
+    "t": "firepit",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "bones",
+    "n": [
+     1,
+     2
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "bedroll",
+    "n": [
+     1,
+     3
+    ],
+    "at": "wall"
+   }
+  ],
+  "den": [
+   {
+    "t": "heap",
+    "n": [
+     1,
+     2
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "bedroll",
+    "n": "folk",
+    "at": "wall"
+   },
+   {
+    "t": "bones",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "chief": [
+   {
+    "t": "heap",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "loot",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "bones",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "hidden room": [
+   {
+    "t": "chest",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "crates",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "shelf",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "stairs": [
+   {
+    "t": "barrels",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "cellar": [
+   {
+    "t": "barrels",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "crates",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "shelf",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "coal store": [
+   {
+    "t": "woodpile",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "sacks",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "old cellar": [
+   {
+    "t": "crates",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.6
+   },
+   {
+    "t": "barrels",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.6
+   }
+  ],
+  "cell block": [
+   {
+    "t": "brazier",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "cell": [
+   {
+    "t": "straw",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "chains",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "question room": [
+   {
+    "t": "chains",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "brazier",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "tools",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "adit": [
+   {
+    "t": "cart",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "tools",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "tally room": [
+   {
+    "t": "desk",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "crates",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "shelf",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "barrels",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "tool store": [
+   {
+    "t": "tools",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "crates",
+    "n": 1,
+    "at": "wall"
+   },
+   {
+    "t": "rack",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "gallery": [
+   {
+    "t": "cart",
+    "n": 1,
+    "at": "centre",
+    "chance": 0.5
+   },
+   {
+    "t": "ore",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   },
+   {
+    "t": "tools",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.3
+   }
+  ],
+  "spoil": [
+   {
+    "t": "ore",
+    "n": 2,
+    "at": "wall"
+   }
+  ],
+  "refuge": [
+   {
+    "t": "bunk",
+    "n": [
+     2,
+     4
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre"
+   }
+  ],
+  "entrance": [
+   {
+    "t": "statue",
+    "n": 2,
+    "at": "wall"
+   }
+  ],
+  "antechamber": [
+   {
+    "t": "statue",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "urns",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "altar",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.5
+   }
+  ],
+  "tomb chamber": [
+   {
+    "t": "sarcophagus",
+    "n": 1,
+    "at": "centre"
+   },
+   {
+    "t": "urns",
+    "n": 2,
+    "at": "wall"
+   },
+   {
+    "t": "statue",
+    "n": 2,
+    "at": "wall"
+   }
+  ],
+  "niche": [
+   {
+    "t": "coffin",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.6
+   },
+   {
+    "t": "urns",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "guardians": [
+   {
+    "t": "statue",
+    "n": [
+     4,
+     6
+    ],
+    "at": "wall"
+   }
+  ],
+  "crypt": [
+   {
+    "t": "coffin",
+    "n": [
+     3,
+     5
+    ],
+    "at": "wall"
+   },
+   {
+    "t": "urns",
+    "n": 1,
+    "at": "wall"
+   }
+  ],
+  "room": [
+   {
+    "t": "crates",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.4
+   },
+   {
+    "t": "table",
+    "n": 1,
+    "at": "centre",
+    "chance": 0.4
+   },
+   {
+    "t": "chest",
+    "n": 1,
+    "at": "wall",
+    "chance": 0.3
+   }
+  ]
+ }
+}
