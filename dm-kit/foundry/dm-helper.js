@@ -8,7 +8,8 @@
 // Run through foundry-mcp:  execute-macro {macroId: "DM Helper", args: {action: ..., ...}}
 // The "DM Helper" macro is only a loader: it runs the copy of this file at
 //   Data/worlds/<world>/dm-helper/dm-helper.js
-// Edit THIS file (Malus DM\foundry\dm-helper.js), then copy it there. No Foundry reload needed.
+// Edit THIS file (Malus DM\foundry\dm-helper.js, the repo's dm-kit/foundry/dm-helper.js), then run
+// tools\deploy.ps1 in the repo clone to load it there. Never edit the copy. No Foundry reload needed.
 //
 // actions
 //   place   {name, size, extra?, more?, reroll?, kind?}   who is for hire there (rolled once, then remembered)

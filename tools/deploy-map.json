@@ -1,0 +1,47 @@
+{
+  "about": "Outposts: copies of repo files in places a link cannot serve. tools\\deploy.ps1 copies a file when its hash differs (never deletes); tools\\deploy.ps1 -Check lists drift. Edit the repo file, never the copy. 'links' are checked only (made once by hand, see README, Setting up the PC).",
+  "copies": [
+    {
+      "from": "dm-kit/foundry",
+      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\dm-helper",
+      "files": ["dm-helper.js", "scene-maker.js", "scene-maker-macro.js", "map-catalogue.json", "prop-library.json", "soundscape-moods.json"],
+      "why": "The DM Helper and Scene Maker world macros load these from the world folder. No link: Start Malus copies the world folder for its backups and prunes old ones with a recursive delete."
+    },
+    {
+      "from": "foundry-assets/malus-suno",
+      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\assets\\malus-suno",
+      "files": ["moods.json", "README.txt"],
+      "why": "The folder also holds the generated audio, which stays off GitHub."
+    },
+    {
+      "from": "foundry-assets/malus-ambient",
+      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\assets\\malus-ambient",
+      "files": ["CREDITS.md"],
+      "why": "The folder also holds the CC0 ambience audio."
+    },
+    {
+      "from": "foundry-assets/world-maps/night-of-blood",
+      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\maps\\night-of-blood",
+      "files": ["walls-cellar.json", "walls-grounds.json", "walls-upstairs.json"],
+      "why": "Wall data for the Night of Blood maps; the map art beside it is premium content."
+    },
+    {
+      "from": "foundry-assets/world-maps/tutorial-v3",
+      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\maps\\tutorial-v3",
+      "files": ["walls.json"],
+      "why": "Wall data for the tutorial map."
+    },
+    {
+      "from": "tools",
+      "to": "%USERPROFILE%\\FoundryMCP",
+      "files": ["switch-foundry-mcp.mjs"],
+      "why": "Lives beside the third-party Foundry MCP servers, which stay off GitHub."
+    }
+  ],
+  "links": [
+    { "at": "%LOCALAPPDATA%\\FoundryVTT\\Data\\modules\\malus-narrator", "to": "J:\\warhammer fantasy roleplay\\Malus DM\\voice\\foundry-module\\malus-narrator" },
+    { "at": "{repo}\\dm-kit", "to": "J:\\warhammer fantasy roleplay\\Malus DM" },
+    { "at": "{repo}\\rules-clerk", "to": "J:\\warhammer fantasy roleplay\\Malus Rules" }
+  ],
+  "macros": "foundry-macros/macros.json"
+}
