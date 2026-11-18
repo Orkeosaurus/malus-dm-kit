@@ -1,0 +1,53 @@
+{
+  "script": "build1",
+  "args": {},
+  "ms": 5927,
+  "windowsAfter": {
+    "v2": [
+      "GamePause: ",
+      "SceneNavigation: ",
+      "Sidebar: ",
+      "Players: ",
+      "Hotbar: ",
+      "SceneControls: ",
+      "LayerManagerTab: Layer Manager",
+      "ChatLog: Chat Log",
+      "CombatTracker: Combat Tracker",
+      "SceneDirectory: Scene Directory",
+      "ActorDirectory: Actor Directory",
+      "ItemDirectory: Item Directory",
+      "JournalDirectory: Journal Entry Directory",
+      "RollTableDirectory: Rollable Table Directory",
+      "CardsDirectory: Card Stack Directory",
+      "MacroDirectory: Macro Directory",
+      "MSE_PlaylistDirectory: Playlist Directory",
+      "CompendiumDirectory: Compendium Packs",
+      "DsnSidebarTab: Dice So Nice",
+      "Settings: Settings",
+      "HeadsUpDisplayContainer: ",
+      "DialogV2: Ninjo's Foundry MCP",
+      "ClockPanel: ",
+      "WelcomeScreen: Isometric Perspective Module",
+      "PlaceableDirectory: Placeables",
+      "TokenTab: ",
+      "FoundryTubeApp: Tube",
+      "Rd: ",
+      "gu: ",
+      "EnhancedJournal: Monk's Enhanced Journal"
+    ],
+    "v1": [
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?"
+    ]
+  },
+  "console": [
+    "warning: %cCalendaria%c | color: #fb923c; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; text-shadow: 0 0 1px #000; color: #9ca3af; Time went backwards, skipping threshold checks"
+  ]
+}

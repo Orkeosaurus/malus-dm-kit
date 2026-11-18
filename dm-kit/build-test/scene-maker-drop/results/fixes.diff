@@ -1,0 +1,86 @@
+--- a/scene-maker.js
++++ b/scene-maker.js
+@@ -24,7 +24,7 @@
+ //   town      {place, map?, op?: open | move | pin | where, at?, to?, name?, note?, go?}   a town map, the same way
+ //   dress     {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add | douse | light}  props on any place
+ //   build     {place, kind: room | yard, rooms?, w?, h?, buildings?, ground?, props?}   a piece-built map, made
+-//             ahead of time or in a break (refused while players are on unless break: true); never mid-play
++//             ahead of time or in a break (refused while players are on unless in_break: true); never mid-play
+ //
+ // It has NO delete action, on purpose: nothing is deleted without Dustin's OK (the bridge can ask).
+ // Never moves a PC token that is already on a scene, never changes an actor's stat block, never
+@@ -486,7 +486,7 @@
+   if (a.go === false) return `${made ? "Prepared" : "Already prepared"}: "${scene.name}" (scene ${scene.id}). Not shown yet.`;
+   if (a.card === true || (a.card !== false && f.town)) await dmTools({ action: "card", title: scene.name, text: a.subtitle ?? "", seconds: 4 });
+   await scene.activate();
+-  const mood = a.mood ?? (made ? rec?.mood : f.mood);
++  const mood = (a.mood === null || a.mood === false) ? null : (a.mood ?? (made ? rec?.mood : f.mood));   // mood: null = no sound
+   if (mood) notes.push(`sound: ${String(await dmHelper({ action: "soundscape", op: "set", mood, scene: scene.id })).split("\n")[0]}`);
+   const sc = scaleOf(scene);
+   return [`${made ? "Made and opened" : "Opened"} "${scene.name}" (scene ${scene.id})${rec ? `: ${rec.says}` : ""}`,
+@@ -510,13 +510,14 @@
+   const r = deg * Math.PI / 180;
+   return [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r)];
+ }
+-// one piece at anchor + (dx, dy) squares, turned by rot degrees around the anchor
+-function pieceAt(scene, lib, key, anchor, dx, dy, rot, tag) {
++// one piece at anchor + (dx, dy) squares, the group turned by rot degrees around the anchor; the piece itself
++// turns by rot + spin (its own turn must not move it, or a ring of bedrolls collapses onto one spot)
++function pieceAt(scene, lib, key, anchor, dx, dy, rot, tag, spin = 0) {
+   const pc = lib.pieces[key]; if (!pc) return null;
+   const gs = dims(scene).size, [rx, ry] = rotate(dx * gs, dy * gs, rot);
+   const p = { x: anchor.x + rx, y: anchor.y + ry }, w = pc.w * gs, h = pc.h * gs;
+   const o = { x: Math.round(TILE_XY_IS_CENTRE ? p.x : p.x - w / 2), y: Math.round(TILE_XY_IS_CENTRE ? p.y : p.y - h / 2),
+-    width: Math.round(w), height: Math.round(h), rotation: ((rot % 360) + 360) % 360, texture: { src: pc.src }, locked: true, hidden: false,
++    width: Math.round(w), height: Math.round(h), rotation: (((rot + spin) % 360) + 360) % 360, texture: { src: pc.src }, locked: true, hidden: false,
+     flags: { world: { [FLAG]: { prop: key, ...tag } } } };
+   if (/\.(webm|mp4)$/i.test(pc.src)) o.video = { loop: true, autoplay: true, volume: 0 };
+   return { tile: L(scene, o), p, w, h, pc };
+@@ -587,7 +588,7 @@
+     const rot = Number(it.rot ?? it.turn ?? 0), lit = it.lit !== false, tag = { group: `${kind}-${Date.now()}-${g++}`, kind };
+     let nl = 0;
+     for (const [key, dx, dy, turn] of list) {
+-      const pc = pieceAt(scene, lib, key, at.p, dx, dy, rot + turn, tag);
++      const pc = pieceAt(scene, lib, key, at.p, dx, dy, rot, tag, turn);
+       if (!pc) continue;
+       tiles.push({ ...pc.tile, sort: sort++ });
+       if (pc.pc.light) { const l = lightFor(scene, lib, pc.pc.light, pc.p, lit, tag); if (l) { lights.push(l); nl++; } }
+@@ -663,7 +664,8 @@
+   if (!name) return "build needs place: the name players will see";
+   if (placeScene(name) || game.scenes.find(s => lc(s.name) === lc(name))) return `A scene called "${name}" already exists: nothing built (nothing is replaced or deleted).`;
+   const on = game.users.filter(u => u.active && !u.isGM).map(u => u.name);
+-  if (on.length && a.break !== true) return `Players are on (${on.join(", ")}): piece-built maps are made ahead of time or in a break. If this is a break, add break: true. In play, use find and open, or words.`;
++  // "break" is a reserved word: execute-macro turns each arg into a variable, so break: true can never be passed
++  if (on.length && a.in_break !== true && a.break !== true) return `Players are on (${on.join(", ")}): piece-built maps are made ahead of time or in a break. If this is a break, add in_break: true. In play, use find and open, or words.`;
+   const kind = lc(a.kind ?? "room"), lib = await propLibrary(), T = lib.textures, gs = 100, M = 3;
+   const tiles = [], walls = [], lights = [], drawings = [];
+   let sort = 0;
+@@ -777,6 +779,8 @@
+ }
+ 
+ function words(s) { return lc(s).split(/[^a-z0-9äöüß'-]+/).filter(w => w && !STOP.has(w)); }
++// a word in a title or says line must START a word there ("room" is not in "taproom")
++const startsWord = (text, stem) => new RegExp(`(^|[^a-z0-9äöüß])${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(text);
+ function score(e, ws) {
+   let s = 0;
+   const tags = (e.tags ?? []).map(lc), title = lc(e.title), says = lc(e.says);
+@@ -784,8 +788,8 @@
+     const stem = w.replace(/(es|s)$/, "");
+     if (tags.some(t => t === w || t === stem || t.split(" ").includes(w) || t.split(" ").includes(stem))) s += 3;
+     else if (tags.some(t => t.startsWith(stem) && stem.length > 3)) s += 2;
+-    if (title.includes(stem)) s += 2;
+-    if (says.includes(stem)) s += 1;
++    if (startsWord(title, stem)) s += 2;
++    if (startsWord(says, stem)) s += 1;
+   }
+   return s;
+ }
+@@ -901,7 +905,7 @@
+     if (a.card !== false) await dmTools({ action: "card", title: scene.name, text: a.subtitle ?? "", seconds: 4 });
+     await scene.activate();
+     if (rec && !rec.indoor && a.weather) notes.push(`weather: ${await dmTools({ action: "fx", scene: scene.name, preset: a.weather })}`);
+-    const mood = a.mood ?? flag.mood ?? (made ? rec?.mood : null);
++    const mood = (a.mood === null || a.mood === false) ? null : (a.mood ?? flag.mood ?? (made ? rec?.mood : null));   // mood: null = no sound
+     if (mood) {
+       const r = await dmHelper({ action: "soundscape", op: "set", mood, scene: scene.id });
+       notes.push(`sound: ${String(r).split("\n")[0]}`);

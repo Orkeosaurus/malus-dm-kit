@@ -1,0 +1,46 @@
+{
+  "open": "Made and opened \"Test clearing (SM test)\" (scene SCiCfjj6pYYIKCiW) from open-road: A dirt road winding across sandy scrub with rocks, thickets and dark pools; a broken cart in the middle.\nParty at south edge: Gundrik Gimlisnev, Miri Starling\nday; darkness 0; 0 doors, 0 lights, open (no walls: everyone sees everything).\nSpots by name: north, south, east, west edge, centre, or [x, y] yards from the top-left.",
+  "openMs": 104,
+  "grid": {
+    "type": 0,
+    "distance": 2,
+    "units": "yd",
+    "size": 100,
+    "vision": true,
+    "dark": 0,
+    "notes": 0
+  },
+  "tokens": [
+    {
+      "name": "Gundrik Gimlisnev",
+      "x": 2325,
+      "y": 2500,
+      "w": 1,
+      "hidden": false,
+      "centre": [
+        2375,
+        2550
+      ],
+      "sight": true
+    },
+    {
+      "name": "Miri Starling",
+      "x": 2430,
+      "y": 2500,
+      "w": 1,
+      "hidden": false,
+      "centre": [
+        2480,
+        2550
+      ],
+      "sight": true
+    }
+  ],
+  "reopen": "Opened \"Test clearing (SM test)\" (scene SCiCfjj6pYYIKCiW) from open-road: A dirt road winding across sandy scrub with rocks, thickets and dark pools; a broken cart in the middle.\nParty at south edge: nobody new; already here: Gundrik Gimlisnev, Miri Starling\nday; darkness 0; 0 doors, 0 lights, open (no walls: everyone sees everything).\nSpots by name: north, south, east, west edge, centre, or [x, y] yards from the top-left.",
+  "count": 1,
+  "cast": "On \"Test clearing (SM test)\":\n3× Wolf at north edge, hidden: Wolf 1 [yHTxpJE5NeApTjNs], Wolf 2 [WvwrIGgNjOtxuESH], Wolf 3 [WLXoBl6ogQ0LmA25]\n\"Wolfe\": not found, nothing placed.",
+  "statsSame": true,
+  "reveal": "Revealed on \"Test clearing (SM test)\": Wolf 1",
+  "where": "\"Test clearing (SM test)\": 63 × 42 yards (open-road: A dirt road winding across sandy scrub with rocks, thickets and dark pools; a broken cart in the middle.)\nWays in: edges (north, south, east, west)\nSpots: -\nTokens (yards from top-left): Gundrik Gimlisnev [32, 39]; Miri Starling [34, 39]; Wolf 1 [32, 3]; Wolf 2 (hidden) [34, 3]; Wolf 3 (hidden) [33, 5]",
+  "totalMs": 2194
+}
