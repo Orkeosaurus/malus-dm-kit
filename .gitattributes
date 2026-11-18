@@ -1,0 +1,10 @@
+# Line endings. Git stores LF; editing tools on the PC write either, and a CRLF-only change is no change.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.vbs text eol=crlf
+*.sh text eol=lf
+tools/git-hooks/* text eol=lf
+
+# Exported as UTF-16 by Task Scheduler; kept byte for byte so it imports again.
+tools/pc-setup/*.xml -text

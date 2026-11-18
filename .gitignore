@@ -1,12 +1,18 @@
+# What stays on the PC and off GitHub. dm-kit/ and rules-clerk/ are links to the live folders,
+# so this file is the only thing between `git add -A` and the books. tools/check-commit.sh
+# (run by tools/git-hooks/pre-commit) blocks the same things again at commit time.
+# Keep the two in step: a new kind of file that must stay out gets a line here AND a pattern there.
+
 # Keys and local settings
 elevenlabs.json
 *.key
 .env
 settings.local.json
 
-# Copyrighted books, novels and premium module text (kept on the PC only)
+# Copyrighted books, novels and premium module text
 dm-kit/books/
 dm-kit/lore/text/
+rules-clerk/books/
 *.pdf
 *.zip
 *.epub
@@ -14,7 +20,8 @@ dm-kit/lore/text/
 # Runtime state, logs, caches and backups
 dm-kit/panel/logs/
 dm-kit/panel/scribe/
-dm-kit/panel/whispers.json
+dm-kit/panel/rules.json
+whispers.json
 *.pid
 state.json
 state-*.json
@@ -23,20 +30,29 @@ __pycache__/
 *.bak
 *.bak-*
 node_modules/
+rules-clerk/_check/
 
 # Audio, video and big generated data
 *.mp3
 *.wav
 *.ogg
 *.flac
+*.m4a
+*.aac
+*.opus
 *.mp4
+*.webm
+*.mov
+*.mkv
+*.avi
 *.gguf
 dm-kit/local-model/
 dm-kit/lore/tools/*.json
-dm-kit/lore/tools/harvest.txt
-dm-kit/lore/tools/extract.log
+dm-kit/**/analysis.json
+dm-kit/**/catalog.json
+dm-kit/**/places.json
+dm-kit/**/harvest.txt
+dm-kit/**/extract.log
 
-# Test screenshots and rulebook text (kept on the PC only)
+# Test screenshots
 dm-kit/build-test/**/shots/
-rules-clerk/books/
-dm-kit/panel/rules.json

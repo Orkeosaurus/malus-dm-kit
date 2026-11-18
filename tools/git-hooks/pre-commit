@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs the repo's safety check before every commit in a clone that has
+#   git config core.hooksPath tools/git-hooks
+# A blocked commit prints the reasons and commits nothing.
+exec bash "$(git rev-parse --show-toplevel)/tools/check-commit.sh"
