@@ -1,0 +1,22 @@
+---
+name: github-repo
+description: "Private GitHub repo Orkeosaurus/malus-dm-kit - a filtered copy of the DM kit, module, macros and briefs; how to sync it and what must stay out"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: 80d3f7bc-f3db-4d33-bb76-354bf958c870
+  modified: 2026-11-18T05:55:08.888Z
+---
+
+- 2026-11-17: Dustin asked to put the project in a repo and accepted all three picks: **private** repo https://github.com/Orkeosaurus/malus-dm-kit, book digests and the novel index included, play logs and DM chat history left out.
+- It is a COPY, not the live folder. Local clone: C:\Users\daldr\repos\malus-dm-kit (core.autocrlf false so files stay byte-identical). The live J:\warhammer fantasy roleplay\Malus DM has no .git; other threads keep editing it there.
+- Layout: dm-kit\ (mirror of Malus DM, filtered; malus-narrator source is dm-kit\voice\foundry-module\malus-narrator, identical to the installed module), foundry-macros\ (world script macros exported via foundry-mcp list-macros includeCommand, one .js each; "Macro" saved as macro-set-gundrik-art.js), foundry-assets\ (malus-suno moods.json + README.txt, malus-ambient CREDITS.md), project-files\ (briefs, workflow-rules, playtest; research\how-to-be-a-good-dm.md left out because it is identical to dm-kit\digests\), tools\ (sync-to-repo.ps1, switch-foundry-mcp.mjs).
+- Sync: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\sync-to-repo.ps1 -Commit -Push` (robocopy mirror + key/5 MB scan; aborts before commit on a hit). Macros are exported automatically by tools\export-macros.mjs (CDP to the hidden Claude login on 9333, read-only; skipped if Foundry is down). Project files are not on disk: a copy saved into the repo's project-files\ gets committed on the next run.
+- 2026-11-17 (Dustin: "update the repo as work is being done", then "go"): Windows scheduled task **"Malus repo sync"** runs tools\sync-hidden.vbs (wscript, no window) -> sync-to-repo.ps1 -Auto every 15 min, indefinitely, as the logged-on user. Commits only on change ("Sync: <files>"), pushes, retries failed pushes next run. Log: %LOCALAPPDATA%\MalusRepoSync\sync.log. Tested end to end (task run committed and pushed README). Gotcha found: a PowerShell function named `Git` shadows git.exe (case-insensitive) and recursed forever; helper is now RunGit calling git.exe. To stop: disable the task.
+- Must stay out: book PDFs, Malus DM\books and lore\text (extracted book/novel text), premium Cubicle 7 module content, third-party modules (Ninjo's is proprietary), world data and backups, *.bak, panel\logs, state*.json, audio, voice\elevenlabs.json (the ElevenLabs key file; ignored), *.gguf local models.
+- 2026-11-17: Malus DM\local-model\ holds downloaded .gguf models (about 3 GB each). The mirror copied a half-downloaded one into the repo, and the 5 MB check then blocked every sync. *.gguf is now in the robocopy /XF list and in .gitignore (commit 5048ba5). Robocopy does not purge files that /XF excludes, so a stray copy already in the repo has to be deleted by hand. Any new big-file type in the kit needs the same exclusion.
+- 2026-11-18: a 5.3 MB Scene Maker screenshot blocked the 00:31 sync, and the task still showed Last Result 0 (-Auto swallows errors, so read sync.log, not the task result). Stop-gap fix, commit 94ecdc0: .gitignore now also ignores dm-kit/build-test/**/shots/, rules-clerk/books/ and dm-kit/panel/rules.json, and the scan in step 5 checks only `git ls-files --cached --others --exclude-standard` (ignored files no longer block a sync). Backups: .gitignore.pre-scanfix.bak, tools\sync-to-repo.ps1.pre-scanfix.bak. To test the 5 MB check, put the test file at the clone root: anything extra in dm-kit\ is purged by the /MIR mirror before the scan.
+- 2026-11-18: Dustin asked to "make the repo the source of truth"; the design thread is writing that brief. Survey facts: the installed module and Data\worlds\malus\dm-helper\ are hand-copied deploy targets of the kit; the rules clerk's .claude\settings.json denies Read(~/**), so Malus Rules can't move under C:\Users\daldr; git.exe walks into junctions as plain folders and commits their contents; the bridge resumes Claude sessions keyed to the Malus DM path.
+
+**Why:** Dustin wants his own work versioned and off the one PC without leaking keys or copyrighted books.
+**How to apply:** Refresh with the sync script when asked; never `git init` the live kit while other threads edit it unless Dustin asks. See [[malus-campaign-setup]].
