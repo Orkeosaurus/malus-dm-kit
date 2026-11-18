@@ -1,4 +1,95 @@
 {
  "note": "Mood library for scene soundscapes (soundscape.js, DM Helper action soundscape). Long instrumental YouTube tracks, no speech or song, checked to play embedded. Seeds the DM Helper config's soundscapes when that is empty; after that the config is the live copy (DM Helper soundscape op mood changes it). Generic: no campaign names.",
- "moods": {}
+ "moods": {
+  "tavern": {
+   "url": "https://youtu.be/2P8J7Cx1plA",
+   "title": "Medieval Tavern Ambience | Traditional Medieval Music and Instrumental Inn Melodies",
+   "minutes": 202
+  },
+  "quiet interior": {
+   "url": "https://youtu.be/E1UZi0_RaDM",
+   "title": "6 Hours of Medieval Fireplace Ambience | 13th Century English Architecture, Relaxing Fire Sounds",
+   "minutes": 360
+  },
+  "forest by day": {
+   "url": "https://youtu.be/KT_8_gQ4blM",
+   "title": "Peaceful Forest Ambience and Music | peaceful fantasy music and sounds of a forest in spring",
+   "minutes": 106
+  },
+  "forest at night": {
+   "url": "https://youtu.be/heMkiehWN4E",
+   "title": "On a Quest at Night | ambient fantasy music with sounds of forest at night",
+   "minutes": 63
+  },
+  "rain and storm": {
+   "url": "https://youtu.be/u73l0yMy4WU",
+   "title": "Fantasy Middle Ages Village ambience - Rain and thunder",
+   "minutes": 601
+  },
+  "road": {
+   "url": "https://youtu.be/l0q0RiPGN7I",
+   "title": "High Road Ambience | 1 Hour Traveling Sounds for Dungeons and Dragons",
+   "minutes": 65
+  },
+  "village": {
+   "url": "https://youtu.be/q9yaKpYS9qc",
+   "title": "Village | D&D/TTRPG Ambience | 1 Hour",
+   "minutes": 62
+  },
+  "market street": {
+   "url": "https://youtu.be/Ch4rFfqd5BQ",
+   "title": "Marketplace Ambience | Medieval Fantasy | D&D & RPG Soundscape for Streaming or Playing at Home",
+   "minutes": 148
+  },
+  "city at night": {
+   "url": "https://youtu.be/FvgV3G-EnnQ",
+   "title": "Evening In The City | Guards, Stealthy Figures, Medieval, Ambience | 1 Hour",
+   "minutes": 60
+  },
+  "river": {
+   "url": "https://youtu.be/cdvc3QZUrVU",
+   "title": "Fantasy Ambient - River Ambient 1 Hour",
+   "minutes": 61
+  },
+  "docks": {
+   "url": "https://youtu.be/YZkFjWJVt6c",
+   "title": "D&D Ambience - Dockside Market",
+   "minutes": 175
+  },
+  "cellar or dungeon": {
+   "url": "https://youtu.be/wScEFaoqwPM",
+   "title": "D&D Ambience - Generic Dungeon",
+   "minutes": 175
+  },
+  "cave": {
+   "url": "https://youtu.be/3Hwr_BaekgM",
+   "title": "D&D Ambience - Damp Cave",
+   "minutes": 175
+  },
+  "temple": {
+   "url": "https://youtu.be/6H2JbT4BRDU",
+   "title": "City Temple | D&D/TTRPG Music | 1 Hour",
+   "minutes": 62
+  },
+  "campfire": {
+   "url": "https://youtu.be/7KFoj-SOfHs",
+   "title": "D&D Ambience -  Night Camp in Woods",
+   "minutes": 175
+  },
+  "swamp": {
+   "url": "https://youtu.be/b4Ukmju3qgc",
+   "title": "DARK SWAMP | 3 HOURS OF DARK SWAMP AMBIENCE | D&D, RPG, STUDY, STORY TELLING, CREEPING OUT, ASMR",
+   "minutes": 183
+  },
+  "snow and mountain": {
+   "url": "https://youtu.be/nVvUBjv9hiw",
+   "title": "The Howling Fortress | Blizzard in the Frozen Mountains",
+   "minutes": 610
+  },
+  "sewer": {
+   "url": "https://youtu.be/9QZ_2wKbb5o",
+   "title": "D&D Ambience -  City Sewer",
+   "minutes": 180
+  }
+ }
 }

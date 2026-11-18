@@ -40,6 +40,24 @@ Should not show.
 """
 
 
+_LOGDIR = tempfile.TemporaryDirectory()
+_SAVED_LOGS = {}
+
+
+def setUpModule():
+    # every log line the bridge writes during these tests goes to a temp folder, never panel\logs
+    for name in ("LOG", "RULES_LOG", "ALERT_LOG", "PROMPT_LOG", "SCREEN_LOG"):
+        if hasattr(B, name):
+            _SAVED_LOGS[name] = getattr(B, name)
+            setattr(B, name, os.path.join(_LOGDIR.name, os.path.basename(getattr(B, name))))
+
+
+def tearDownModule():
+    for name, value in _SAVED_LOGS.items():
+        setattr(B, name, value)
+    _LOGDIR.cleanup()
+
+
 def fake_dm(mode="campaign", session=None):
     d = B.DM.__new__(B.DM)           # no worker thread, no state file
     d.mode = mode
