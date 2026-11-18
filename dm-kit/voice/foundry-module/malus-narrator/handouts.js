@@ -59,7 +59,8 @@ function styled(h) {
 function pagesFor(h) {
   const pages = [];
   if (h.src) pages.push({ name: h.title, type: "image", src: h.src, image: { caption: h.caption ?? "" }, sort: 100 });
-  if (h.text) pages.push({ name: h.src ? "Text" : h.title, type: "text", sort: 200,
+  const ownTitle = ["chronicle", "broadsheet"].includes(String(h.style ?? "").toLowerCase());   // they print their own title
+  if (h.text) pages.push({ name: h.src ? "Text" : h.title, type: "text", sort: 200, ...(ownTitle ? { title: { show: false, level: 1 } } : {}),
     text: { content: styled(h), format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML } });
   return pages;
 }
@@ -152,7 +153,9 @@ export function initHandouts() {
     .malus-broadsheet .mh-rule{border-top:3px double #1d1a16;margin:6px 0 8px}
     .malus-broadsheet .mh-dateline{color:#3a3127;margin:0 0 8px}
     .malus-broadsheet .mh-headline{font-family:"Modesto Condensed",var(--font-serif,Georgia),serif;font-weight:700;font-size:26px;line-height:1.1;text-align:center;margin:0 0 10px}
-    .malus-broadsheet .mh-columns{column-count:2;column-gap:22px;column-rule:1px solid #b8ab94;text-align:justify;hyphens:auto}
+    .malus-broadsheet{container-type:inline-size}
+    .malus-broadsheet .mh-columns{column-count:2;column-gap:22px;column-rule:1px solid #b8ab94;text-align:left}
+    @container (max-width:560px){.malus-broadsheet .mh-columns{column-count:1}}
     @media (max-width:600px){.malus-broadsheet .mh-columns{column-count:1}}
     .malus-people h2{font-family:"Modesto Condensed",var(--font-serif,Georgia),serif;font-size:26px;margin:0 0 8px;border:none;color:#3a2814}
     .malus-people img.mh-portrait{float:right;max-width:140px;max-height:180px;margin:0 0 8px 12px;border:1px solid #7a6440}`;

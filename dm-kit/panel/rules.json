@@ -1,15 +1,4 @@
 {
  "note": "Rules clerk answers waiting for delivery, written by the bridge.",
- "answers": [
-  {
-   "id": "r1794970877686-00",
-   "user_id": "Wu4G0f9hceHSdmLO",
-   "user": "Dustin (Player)",
-   "question": "what is the Trick Riding talent?",
-   "t": 1794970877.6865325,
-   "done": false,
-   "answer": "Trick Riding is a Talent (maximum: Agility Bonus) for feats of agility on horseback. Its benefits:\n\n- You can use any of your Performer Skills and your unmodified Dodge Skill while mounted. This is the exception to the \u221220 mounted Dodge penalty.\n- While mounted, you can make your Move at the start of the Round instead of on your Turn.\n\nIt applies to Dodge Tests on Horseback and Ride (Horse) Tests.\n\nSource: Core p. 147",
-   "seconds": 10.7
-  }
- ]
+ "answers": []
 }

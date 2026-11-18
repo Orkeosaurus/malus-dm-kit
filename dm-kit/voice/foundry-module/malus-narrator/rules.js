@@ -31,7 +31,8 @@ export async function askRules(text) {
 
 // ---------- the table GM delivers the answers ----------
 function card(item) {
-  const answer = esc(item.answer).replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>")
+  const answer = esc(item.answer)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,;:!?]|$)/gm, "$1<i>$2</i>").replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>")
     .replace(/^(.*)$/s, "<p>$1</p>")
     .replace(/(<br>|<p>)(Source:[^<]*)/g, '$1<span class="mrc-source">$2</span>');
   return `<div class="malus-rules"><div class="mrc-q"><i class="fas fa-book"></i> ${esc(item.question)}</div>${answer}</div>`;

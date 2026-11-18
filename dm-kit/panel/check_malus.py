@@ -85,9 +85,21 @@ def backup_state(c, now=None):
     dirs = [d for d in glob.glob(os.path.join(c["backups"], "*")) if os.path.isdir(d)]
     if not dirs:
         return None, None, 0
-    newest = max(dirs, key=os.path.getmtime)
+    newest = max(dirs, key=made_at)
     n = sum(len(fs) for _, _, fs in os.walk(newest))
-    return newest, (now - os.path.getmtime(newest)) / 3600, n
+    return newest, (now - made_at(newest)) / 3600, n
+
+
+def made_at(path):
+    """When a backup was made: from its name (malus-YYYY-MM-DD_HHMMSS, as Start Malus names it),
+    else the folder's creation time. Not its modified time: the copy keeps the world's old dates."""
+    m = re.search(r"(\d{4}-\d{2}-\d{2})_(\d{6})$", os.path.basename(path))
+    if m:
+        try:
+            return time.mktime(time.strptime(m.group(1) + m.group(2), "%Y-%m-%d%H%M%S"))
+        except ValueError:
+            pass
+    return os.path.getctime(path) if os.name == "nt" else os.path.getmtime(path)
 
 
 def check_backup(c, st):

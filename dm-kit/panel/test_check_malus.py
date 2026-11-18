@@ -87,6 +87,17 @@ class Backup(unittest.TestCase):
             self.assertEqual((os.path.basename(path), n), ("b", 1))
             self.assertLess(hours, 0.1)
 
+    def test_age_from_the_name_not_the_copied_dates(self):
+        with tempfile.TemporaryDirectory() as d:
+            name = "malus-" + time.strftime("%Y-%m-%d_%H%M%S", time.localtime(time.time() - 600))
+            old = os.path.join(d, "malus-2026-01-01_000000")
+            os.makedirs(os.path.join(d, name)); os.makedirs(old)
+            open(os.path.join(d, name, "x.db"), "w").close()
+            os.utime(os.path.join(d, name), (time.time() - 72000, time.time() - 72000))   # robocopy kept old dates
+            path, hours, n = cm.backup_state(dict(C, backups=d))
+            self.assertEqual(os.path.basename(path), name)
+            self.assertLess(hours, 0.5)
+
 
 class Report(unittest.TestCase):
     def rows(self, *states):

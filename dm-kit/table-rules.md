@@ -18,7 +18,8 @@ automatically.
 - Fortune points return to equal Fate at the start of each session (Core rule).
 - Fewer rolls (Dustin, 2026-11-17): a test is rolled only when failing would matter and the
   outcome is in doubt; the stakes are said before the roll, and a failed test is not simply
-  retried.
+  retried. This does NOT limit Fortune: spending a Fortune point to reroll (Core p. 171) works
+  as written.
 - Hirelings may be hired, by the Up in Arms rules (Dustin, 2026-11-17). Their pay follows Core
   p. 309 (a quick job, a day or a week), with payday every Bezahltag.
 - Late pay (table rule, Dustin, 2026-11-17; the books have no such roll): at each missed payday
