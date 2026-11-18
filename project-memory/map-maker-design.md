@@ -42,6 +42,8 @@ Drop with final files, fixes.diff, fixes2.diff, reports and pictures: J:\warhamm
 roleplay\Malus DM\build-test\scene-maker-drop (shots are git-ignored). The PC copy is newer
 than /mnt/project-files/builds/scene-maker/new/. Thread NOT resolved: ask Dustin.
 
+**Rule (Dustin, 2026-11-18 11:06 UTC): "dont put npcs in maps unless its established by the dm".** Checked: `open` clears a copied map's tokens and places only the PCs (+ `with`); `make` places no tokens; `cast` only on the DM's call; squatters (`now:`) are traces only (bedding, fires), never tokens.
+
 **Next phase (dungeons, caves, themes): see [[dungeon-maker-design]].**
 
 Related: [[video-findings-design]], [[dm-doors-lights-tokens]], [[night-of-blood]]

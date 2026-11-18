@@ -844,10 +844,17 @@ async function currentLand(themes) {
   return f.getFlag("world", `${FLAG}.land`) ?? themes.defaultLand ?? "reikland";
 }
 // art on the PC first, else a texture made by code; every texture is loaded before painting
-async function loadTextures(D, themes, theme) {
+async function loadTextures(D, themes, theme, made) {
   const cache = (globalThis.SceneMakerDungeon.texCache ??= {});
   const names = theme.outdoor && D.textureNames ? D.textureNames(theme)
     : [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture].filter(Boolean);
+  if (made && D.artNames) names.push(...D.artNames(made));   // the pre-made pieces this place draws (Forgotten Adventures art)
+  // fetch every file not yet cached at once, so the first make of a look does not wait on each in turn
+  const files = [...new Set(names.flatMap(n => D.textureSource(themes, n)).filter(s => s.file && cache[s.file] === undefined).map(s => s.file))];
+  await Promise.all(files.map(async f => {
+    try { const img = new Image(); img.crossOrigin = "anonymous"; img.src = foundry.utils.getRoute(f); await img.decode(); cache[f] = img; }
+    catch (e) { cache[f] = false; }
+  }));
   const got = new Map(), used = [];
   for (const name of names) {
     const key = JSON.stringify(name);
@@ -897,7 +904,7 @@ async function makePlace(a) {
   const req = { ...a, place: name, land: a.land ?? await currentLand(themes) };
   const made = D.make(themes, req);
   if (made.error) return `make: ${made.error}`;
-  const { tex, art } = await loadTextures(D, themes, made.theme);
+  const { tex, art } = await loadTextures(D, themes, made.theme, made);
   const canvas = D.paint(made, tex);
   const slug = lc(name).normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "place";
   const pic = await uploadPicture(canvas, `${slug}-${made.seed.toString(36)}.webp`);
@@ -931,7 +938,7 @@ async function makePlace(a) {
     const [x, y] = off(l.x, l.y);
     const anim = l.config.animation ? { type: l.config.animation.type, speed: 2, intensity: 3 } : undefined;
     lights.push(tag({ x: Math.round(x), y: Math.round(y), walls: true, config: { dim: l.config.dim, bright: l.config.bright, color: l.config.color, alpha: l.config.alpha, ...(anim ? { animation: anim } : {}) } }));
-    const pc = !l.onFire && l.piece && lib?.pieces?.[l.piece];      // a light over a drawn hearth needs no brazier tile
+    const pc = (!l.onFire || l.animated) && l.piece && lib?.pieces?.[l.piece];      // a light over a drawn hearth needs no tile; a fire pit drawn cold gets the moving fire
     if (pc) {
       const o = { x: Math.round(TILE_XY_IS_CENTRE ? x : x - pc.w * (made.pps ?? D.PX) / 2), y: Math.round(TILE_XY_IS_CENTRE ? y : y - pc.h * (made.pps ?? D.PX) / 2),
         width: pc.w * (made.pps ?? D.PX), height: pc.h * (made.pps ?? D.PX), texture: { src: pc.src }, locked: true, hidden: false, sort: 10 };
@@ -942,7 +949,7 @@ async function makePlace(a) {
   if (lights.length) await scene.createEmbeddedDocuments("AmbientLight", lights);
   if (tiles.length) await scene.createEmbeddedDocuments("Tile", tiles);
   made.secs = (performance.now() - t0) / 1000;
-  const text = D.describe(made, made.theme, req) + `\nPicture ${pic.kb} KB${art.length ? ` (art: ${art.join(", ")})` : " (textures made by code)"}.`;
+  const text = D.describe(made, made.theme, req) + `\nPicture ${pic.kb} KB${art.length ? ` (${art.length} pre-made art files)` : " (textures made by code)"}.`;
   return { scene, text };
 }
 // a PC's own light, after the player has said what their character carries (Core p. 308 distances)

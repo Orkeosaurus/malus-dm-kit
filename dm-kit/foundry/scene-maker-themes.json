@@ -38,7 +38,11 @@
   },
   "dressing": {},
   "lit": "none",
-  "wayWord": "way in"
+  "wayWord": "way in",
+  "fireTiles": {
+   "firepit": "campfire",
+   "brazier": "brazier"
+  }
  },
  "kinds": {
   "cave": {
@@ -307,7 +311,8 @@
    "roadWord": "the road",
    "laneWord": "a lane",
    "squareFloor": [
-    "code:cobble"
+    "fa:assets/fa-free/!Core_Settlements/Textures/Stone_Floors/Cobblestone_A_01.jpg",
+    "code:mud"
    ]
   },
   "farm": {
@@ -706,7 +711,12 @@
     "forge": "large",
     "gate": "large"
    },
-   "purposeByMaker": {}
+   "purposeByMaker": {},
+   "art": {
+    "statue": [
+     "fa:assets/fa-free/Mountain/Mountain_Dwarf_Settlement/Structures/Statues/Statue_Stone_Earthy_Dwarf_Hammer_A_2x2.webp"
+    ]
+   }
   },
   "skaven": {
    "looks": "narrow crooked burrows one to two squares wide, gnawed earth walls, many side tunnels, filth, bones and scrap",
@@ -1461,12 +1471,14 @@
     "roofs": [
      {
       "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Hay_01_A1.webp",
        "code:thatch"
       ],
       "color": "#9a8350"
      },
      {
       "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Tile_Brown_A1.webp",
        "code:roof-tile"
       ],
       "color": "#8a4a35",
@@ -1489,14 +1501,17 @@
    "outdoor": {
     "landLooks": "log houses with steep plank roofs and log ends at the corners, a palisade of stakes round a village, birch and pine woods",
     "ground": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Grass_Wind_Swept_A_01.jpg",
      "code:grass-steppe"
     ],
     "ground2": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_B_01.jpg",
      "code:mud"
     ],
     "roofs": [
      {
       "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Wood_Dark_Shingle_A1.webp",
        "code:shingle"
       ],
       "color": "#5a4a3a"
@@ -1514,7 +1529,11 @@
      "#4a6232",
      "#556e3a"
     ],
-    "groundLooks": "open steppe grass, birch and pine woods"
+    "groundLooks": "open steppe grass, birch and pine woods",
+    "squareFloor": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_B_01.jpg",
+     "code:mud"
+    ]
    }
   },
   "mountains": {
@@ -1522,18 +1541,22 @@
    "outdoor": {
     "landLooks": "stone houses under slate, scree and thin grass, scattered pines",
     "ground": [
+     "fa:assets/fa-free/Mountain/!Wilderness/Textures/Gravel/Gravel_02_B.jpg",
      "code:scree"
     ],
     "ground2": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Patchy_Grass_A_01.jpg",
      "code:grass-dark"
     ],
     "ground2Alpha": 0.45,
     "path": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_B_01.jpg",
      "code:frozen-mud"
     ],
     "roofs": [
      {
       "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Slate_Black_A1.webp",
        "code:slate"
       ],
       "color": "#4e5258"
@@ -1553,18 +1576,22 @@
    "outdoor": {
     "landLooks": "low thatched houses, dark mud, standing water and reeds",
     "ground": [
+     "fa:assets/fa-free/Swamp/!Wilderness/Textures/Marsh/Marsh_A_01.jpg",
      "code:marsh-mud"
     ],
     "ground2": [
+     "fa:assets/fa-free/Swamp/!Wilderness/Textures/Marsh/Marsh_Wet_A_01.jpg",
      "code:marsh-water"
     ],
     "ground2Alpha": 0.75,
     "path": [
+     "fa:assets/fa-free/Swamp/!Wilderness/Textures/Mud/Wet_Mud_A_01.jpg",
      "code:mud"
     ],
     "roofs": [
      {
       "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Hay_01_A1.webp",
        "code:thatch"
       ],
       "color": "#8a7648"
@@ -1579,7 +1606,11 @@
      "#3a4a2a",
      "#445530"
     ],
-    "groundLooks": "dark mud, standing water and reeds"
+    "groundLooks": "dark mud, standing water and reeds",
+    "squareFloor": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_A_01.jpg",
+     "code:mud"
+    ]
    }
   },
   "forest": {
@@ -1587,24 +1618,29 @@
    "outdoor": {
     "landLooks": "deep woods: leaf litter, roots and moss, timber houses with mossy roofs",
     "ground": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Forest/Forest_Floor_Leaves_A_01.jpg",
      "code:leaf-litter"
     ],
     "ground2": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Forest/Weeds_A_01.jpg",
      "code:grass-dark"
     ],
     "ground2Alpha": 0.55,
     "path": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_A_01.jpg",
      "code:mud"
     ],
     "roofs": [
      {
       "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Hay_01_A1.webp",
        "code:thatch"
       ],
       "color": "#7a7448"
      },
      {
       "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Wood_Ashen_Shingle_A1.webp",
        "code:shingle"
       ],
       "color": "#5a5a44"
@@ -1623,18 +1659,22 @@
    "outdoor": {
     "landLooks": "pale stone and red tile, dry earth and dusty roads",
     "ground": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Cracked_Dirt_A_01.jpg",
      "code:dry-earth"
     ],
     "ground2": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Grassy_Dirt_A_01.jpg",
      "code:grass-dry"
     ],
     "ground2Alpha": 0.5,
     "path": [
+     "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_B_01.jpg",
      "code:dry-earth"
     ],
     "roofs": [
      {
       "texture": [
+       "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Tile_Brown_A1.webp",
        "code:roof-tile"
       ],
       "color": "#a85a40",
@@ -3904,6 +3944,215 @@
      "form": "ruin"
     }
    ]
+  },
+  "warband": {
+   "folk": "band",
+   "roles": [
+    {
+     "role": "boss",
+     "use": "the boss's hut",
+     "words": [
+      "boss",
+      "warboss",
+      "chief",
+      "chieftain",
+      "big"
+     ],
+     "need": 1,
+     "bsize": [
+      8,
+      6.5
+     ],
+     "furnish": "boss"
+    },
+    {
+     "role": "hut",
+     "use": "a hut",
+     "words": [
+      "hut",
+      "shack",
+      "den"
+     ],
+     "need": 1,
+     "count": {
+      "few": 4,
+      "band": 7,
+      "many": 10
+     },
+     "bsize": [
+      4.5,
+      4
+     ],
+     "furnish": "hut"
+    },
+    {
+     "role": "hovel",
+     "use": "a goblin hovel",
+     "words": [
+      "goblin",
+      "gobbo",
+      "hovel"
+     ],
+     "need": 2,
+     "count": 3,
+     "bsize": [
+      3,
+      3
+     ],
+     "furnish": "hovel"
+    },
+    {
+     "role": "shaman",
+     "use": "the shaman's hut",
+     "words": [
+      "shaman"
+     ],
+     "need": 2,
+     "bsize": [
+      5,
+      4.5
+     ],
+     "furnish": "shaman"
+    },
+    {
+     "role": "square",
+     "use": "the fighting pit",
+     "words": [
+      "pit",
+      "ring",
+      "fight"
+     ],
+     "square": true
+    }
+   ]
+  },
+  "goblin tribe": {
+   "folk": "band",
+   "roles": [
+    {
+     "role": "chieftain",
+     "use": "the chieftain's hovel",
+     "words": [
+      "chief",
+      "chieftain",
+      "boss",
+      "big"
+     ],
+     "need": 1,
+     "bsize": [
+      6,
+      5
+     ],
+     "furnish": "chieftain"
+    },
+    {
+     "role": "hovel",
+     "use": "a hovel",
+     "words": [
+      "hovel",
+      "hut",
+      "shack",
+      "den"
+     ],
+     "need": 1,
+     "count": {
+      "few": 5,
+      "band": 8,
+      "many": 12
+     },
+     "bsize": [
+      3.5,
+      3.2
+     ],
+     "furnish": "hovel"
+    },
+    {
+     "role": "shaman",
+     "use": "the shaman's hovel",
+     "words": [
+      "shaman"
+     ],
+     "need": 2,
+     "bsize": [
+      4,
+      4
+     ],
+     "furnish": "shaman"
+    },
+    {
+     "role": "square",
+     "use": "the fire pit",
+     "words": [
+      "pit",
+      "fire"
+     ],
+     "square": true
+    }
+   ]
+  },
+  "herd": {
+   "folk": "band",
+   "roles": [
+    {
+     "role": "chieftain",
+     "use": "the chieftain's shelter",
+     "words": [
+      "chief",
+      "chieftain",
+      "leader",
+      "big"
+     ],
+     "need": 1,
+     "bsize": [
+      6.5,
+      5.5
+     ],
+     "furnish": "chieftain"
+    },
+    {
+     "role": "shelter",
+     "use": "a shelter",
+     "words": [
+      "shelter",
+      "hut",
+      "lair",
+      "den"
+     ],
+     "need": 1,
+     "count": {
+      "few": 4,
+      "band": 6,
+      "many": 9
+     },
+     "bsize": [
+      4,
+      3.6
+     ],
+     "furnish": "shelter"
+    },
+    {
+     "role": "shaman",
+     "use": "the shaman's shelter",
+     "words": [
+      "shaman"
+     ],
+     "need": 2,
+     "bsize": [
+      4.5,
+      4
+     ],
+     "furnish": "shaman"
+    },
+    {
+     "role": "square",
+     "use": "the totem ring",
+     "words": [
+      "totem",
+      "ring"
+     ],
+     "square": true
+    }
+   ]
   }
  },
  "furnish": {
@@ -5457,18 +5706,22 @@
    "max": 2.0
   },
   "ground": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Grass_A_01.jpg",
    "code:grass"
   ],
   "ground2": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Patchy_Grass_A_01.jpg",
    "code:grass-dark"
   ],
   "ground2Alpha": 0.6,
   "path": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_A_01.jpg",
    "code:mud"
   ],
   "roofs": [
    {
     "texture": [
+     "fa:assets/fa-free/!Core_Settlements/Textures/Roof/Roof_Texture_Hay_01_A1.webp",
      "code:thatch"
     ],
     "color": "#9a8350"
@@ -5676,6 +5929,24 @@
     "lit": "none",
     "tint": "#d8d4cc"
    }
+  },
+  "water": [
+   "fa:assets/fa-free/Aquatic/!Wilderness/Textures/Water/Water_Still_B_01.jpg"
+  ],
+  "fieldTextures": {
+   "plough": [
+    "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Dirt_A_01.jpg"
+   ],
+   "crop": [
+    "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Grass/Grass_Wind_Swept_A_01.jpg"
+   ],
+   "stubble": [
+    "fa:assets/fa-free/Woodlands/!Wilderness/Textures/Dirt/Grassy_Dirt_A_01.jpg"
+   ]
+  },
+  "fireTiles": {
+   "firepit": "campfire",
+   "brazier": "brazier"
   }
  },
  "snowLook": {
@@ -5689,7 +5960,20 @@
   "path": [
    "code:frozen-mud"
   ],
-  "snowWords": "snow lies on the ground, the roofs and the trees"
+  "snowWords": "snow lies on the ground, the roofs and the trees",
+  "art": {
+   "bare": [
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Light_A10_8x9.webp",
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Light_A6_8x8.webp",
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Light_B3_9x9.webp",
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_A10_8x9.webp",
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_A6_8x8.webp",
+    "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_B3_9x8.webp"
+   ]
+  },
+  "squareFloor": [
+   "code:snow-dirty"
+  ]
  },
  "outdoorMakers": {
   "human": {},
@@ -5704,30 +5988,834 @@
     }
    ],
    "makerLooks": "dwarf-built: squat stone houses with deep-set doors",
-   "chimney": "#5a5650"
+   "chimney": "#5a5650",
+   "art": {
+    "statue": [
+     "fa:assets/fa-free/Mountain/Mountain_Dwarf_Settlement/Structures/Statues/Statue_Stone_Earthy_Dwarf_Hammer_A_2x2.webp"
+    ]
+   }
   },
   "orc": {
+   "huts": true,
+   "scatter": true,
+   "crossroad": false,
+   "fields": null,
+   "yardFence": false,
+   "footpaths": true,
+   "roadWord": "a trampled track",
+   "wayWord": "the trampled track",
+   "squareFloor": [
+    "fa:assets/fa-free/Swamp/!Wilderness/Textures/Mud/Wet_Mud_A_01.jpg",
+    "code:mud"
+   ],
+   "tilt": 1.5,
+   "purposes": {
+    "village": "warband",
+    "farm": "warband",
+    "camp": "warband",
+    "riverbank": "warband"
+   },
+   "hutWord": "hut",
+   "hideColours": [
+    "#6a5238",
+    "#5a4630",
+    "#7a6044",
+    "#4e3c28",
+    "#5e4a3a"
+   ],
+   "hutTrophy": 0.5,
+   "hutTrophyKind": "skull",
+   "palisade": true,
+   "stakeSkulls": 0.18,
    "tentColours": [
     "#6a5a40",
     "#5a4a32",
     "#4e4030"
    ],
-   "makerLooks": "an orc camp: hide tents and bones"
+   "square": {
+    "name": "the fighting pit",
+    "use": "the fighting pit, trampled mud ringed with bones",
+    "r": 4,
+    "things": [
+     {
+      "t": "firepit",
+      "n": 1
+     },
+     {
+      "t": "totem",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "n": [
+       1,
+       2
+      ]
+     },
+     {
+      "t": "banner",
+      "chance": 0.6
+     }
+    ]
+   },
+   "yard": {
+    "boss": [
+     {
+      "t": "banner",
+      "n": 1
+     },
+     {
+      "t": "loot",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "chance": 0.6
+     }
+    ],
+    "hut": [
+     {
+      "t": "bones",
+      "chance": 0.4
+     },
+     {
+      "t": "woodpile",
+      "chance": 0.3
+     }
+    ],
+    "hovel": [
+     {
+      "t": "straw",
+      "chance": 0.4
+     },
+     {
+      "t": "bones",
+      "chance": 0.3
+     }
+    ],
+    "shaman": [
+     {
+      "t": "cauldron",
+      "n": 1
+     },
+     {
+      "t": "totem",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "chance": 0.5
+     }
+    ]
+   },
+   "scatterThings": [
+    {
+     "t": "latrine",
+     "n": 1
+    },
+    {
+     "t": "bones",
+     "n": 2
+    }
+   ],
+   "makerLooks": "an orc settlement: domed huts of hides on poles, skulls on the stakes, a fighting pit in the middle",
+   "gapBetween": 0.9,
+   "sizes": {
+    "camp": {
+     "small": [
+      34,
+      28
+     ],
+     "medium": [
+      42,
+      34
+     ],
+     "large": [
+      50,
+      40
+     ]
+    },
+    "riverbank": {
+     "small": [
+      40,
+      34
+     ],
+     "medium": [
+      50,
+      42
+     ],
+     "large": [
+      60,
+      50
+     ]
+    },
+    "farm": {
+     "small": [
+      38,
+      30
+     ],
+     "medium": [
+      46,
+      36
+     ],
+     "large": [
+      56,
+      44
+     ]
+    }
+   },
+   "art": {},
+   "_hutArtOption": "leather tents: set art.hut to the tent_leather files (builds/dungeon-maker/art/picked.json) if Dustin prefers them"
   },
   "goblin": {
+   "huts": true,
+   "scatter": true,
+   "crossroad": false,
+   "fields": null,
+   "yardFence": false,
+   "footpaths": true,
+   "roadWord": "a trampled track",
+   "wayWord": "the trampled track",
+   "squareFloor": [
+    "fa:assets/fa-free/Swamp/!Wilderness/Textures/Mud/Wet_Mud_A_01.jpg",
+    "code:mud"
+   ],
+   "tilt": 1.5,
+   "purposes": {
+    "village": "goblin tribe",
+    "farm": "goblin tribe",
+    "camp": "goblin tribe",
+    "riverbank": "goblin tribe"
+   },
+   "hutWord": "hovel",
+   "hideColours": [
+    "#5a5040",
+    "#4a4232",
+    "#6a5a3a",
+    "#4e4a3a",
+    "#3e3a2c"
+   ],
+   "hidePatches": 11,
+   "hutTrophy": 0.3,
+   "hutTrophyKind": "skull",
+   "palisade": true,
+   "stakeSkulls": 0.1,
    "tentColours": [
     "#5a5040",
     "#4a4232",
     "#6a5a3a"
    ],
-   "makerLooks": "a goblin camp: ragged hide tents and filth"
+   "square": {
+    "name": "the fire pit",
+    "use": "the fire pit, ringed with filth and gnawed bones",
+    "r": 3.5,
+    "things": [
+     {
+      "t": "firepit",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "n": [
+       2,
+       3
+      ]
+     },
+     {
+      "t": "totem",
+      "chance": 0.5
+     }
+    ]
+   },
+   "yard": {
+    "chieftain": [
+     {
+      "t": "loot",
+      "n": 1
+     },
+     {
+      "t": "banner",
+      "chance": 0.6
+     }
+    ],
+    "hovel": [
+     {
+      "t": "straw",
+      "chance": 0.4
+     },
+     {
+      "t": "bones",
+      "chance": 0.4
+     }
+    ],
+    "shaman": [
+     {
+      "t": "cauldron",
+      "n": 1
+     },
+     {
+      "t": "totem",
+      "chance": 0.6
+     }
+    ]
+   },
+   "scatterThings": [
+    {
+     "t": "latrine",
+     "n": 1
+    },
+    {
+     "t": "bones",
+     "n": 3
+    }
+   ],
+   "makerLooks": "goblin hovels of patched hides crowded together, filth and gnawed bones",
+   "gapBetween": 0.9,
+   "sizes": {
+    "camp": {
+     "small": [
+      34,
+      28
+     ],
+     "medium": [
+      42,
+      34
+     ],
+     "large": [
+      50,
+      40
+     ]
+    },
+    "riverbank": {
+     "small": [
+      40,
+      34
+     ],
+     "medium": [
+      50,
+      42
+     ],
+     "large": [
+      60,
+      50
+     ]
+    },
+    "farm": {
+     "small": [
+      38,
+      30
+     ],
+     "medium": [
+      46,
+      36
+     ],
+     "large": [
+      56,
+      44
+     ]
+    }
+   },
+   "art": {},
+   "_hutArtOption": "leather tents: set art.hut to the tent_leather files (builds/dungeon-maker/art/picked.json) if Dustin prefers them"
   },
   "beastmen": {
+   "huts": true,
+   "scatter": true,
+   "crossroad": false,
+   "fields": null,
+   "yardFence": false,
+   "footpaths": true,
+   "roadWord": "a game trail",
+   "wayWord": "the game trail",
+   "squareFloor": [
+    "fa:assets/fa-free/Swamp/!Wilderness/Textures/Mud/Wet_Mud_A_01.jpg",
+    "code:mud"
+   ],
+   "tilt": 1.5,
+   "purposes": {
+    "village": "herd",
+    "farm": "herd",
+    "camp": "herd",
+    "riverbank": "herd"
+   },
+   "hutWord": "shelter",
+   "hideColours": [
+    "#5a4a34",
+    "#4a3a28",
+    "#6a5640",
+    "#3e3022"
+   ],
+   "hutTrophy": 0.6,
+   "hutTrophyKind": "horns",
+   "palisade": false,
    "tentColours": [
     "#5a4a34",
     "#4a3a28"
    ],
-   "makerLooks": "a beastmen camp: hide shelters, bones and totems"
+   "square": {
+    "name": "the totem ring",
+    "use": "a ring of trampled earth round a totem of horns and skulls",
+    "r": 4,
+    "things": [
+     {
+      "t": "totem",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "n": [
+       2,
+       3
+      ]
+     },
+     {
+      "t": "firepit",
+      "chance": 0.6
+     }
+    ]
+   },
+   "yard": {
+    "chieftain": [
+     {
+      "t": "bones",
+      "n": 1
+     },
+     {
+      "t": "loot",
+      "chance": 0.5
+     }
+    ],
+    "shelter": [
+     {
+      "t": "bones",
+      "chance": 0.5
+     },
+     {
+      "t": "straw",
+      "chance": 0.3
+     }
+    ],
+    "shaman": [
+     {
+      "t": "totem",
+      "n": 1
+     },
+     {
+      "t": "bones",
+      "n": 1
+     }
+    ]
+   },
+   "scatterThings": [
+    {
+     "t": "bones",
+     "n": 3
+    }
+   ],
+   "makerLooks": "hide shelters round a totem of horns and skulls, bones scattered about",
+   "gapBetween": 0.9,
+   "sizes": {
+    "camp": {
+     "small": [
+      34,
+      28
+     ],
+     "medium": [
+      42,
+      34
+     ],
+     "large": [
+      50,
+      40
+     ]
+    },
+    "riverbank": {
+     "small": [
+      40,
+      34
+     ],
+     "medium": [
+      50,
+      42
+     ],
+     "large": [
+      60,
+      50
+     ]
+    },
+    "farm": {
+     "small": [
+      38,
+      30
+     ],
+     "medium": [
+      46,
+      36
+     ],
+     "large": [
+      56,
+      44
+     ]
+    }
+   },
+   "art": {},
+   "_hutArtOption": "leather tents: set art.hut to the tent_leather files (builds/dungeon-maker/art/picked.json) if Dustin prefers them"
+  }
+ },
+ "_artNote": "Pre-made art first (Dustin 2026-11-18: dont draw for maps if theres a better pre-made option). art: key -> Forgotten Adventures files under Data (footprint in the name, 200 px a square); artFit: how a piece takes it. The painter draws by code only where no file fits or none loaded.",
+ "art": {
+  "barrel": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Barrels/Barrel_Large_Wood_Light_A_Top_3x3.webp"
+  ],
+  "barrels": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Barrels/Barrel_Large_Wood_Light_A_Top_3x3.webp"
+  ],
+  "crates": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Boxes_and_Crates/Crates/Crate_Wood_Ashen_A_1x1.webp"
+  ],
+  "sacks": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Sacks/Sack_Black_A1_1x1.webp"
+  ],
+  "coffin": [
+   "fa:assets/fa-free/!Core_Settlements/Burial_and_Graves/Coffins/Coffin_Wood_Ashen_A_1x2.webp"
+  ],
+  "rack": [
+   "fa:assets/fa-free/!Core_Settlements/Combat/Weapons/Weapon_Racks/Weapon_Rack_Wood_Dark_C1_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Combat/Weapons/Weapon_Racks/Weapon_Rack_Wood_Ashen_F1_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Combat/Weapons/Weapon_Racks/Weapon_Rack_Wood_Dark_A1_1x2.webp"
+  ],
+  "bedroll": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Bedrolls_and_Sleeping_Bags/Bedrolls/Bedroll_Brown_A_1x2.webp"
+  ],
+  "table": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Misc_Tables/Table_Misc_Wood_Ashen_A1_1x1.webp"
+  ],
+  "candles": [
+   "fa:assets/fa-free/!Core_Settlements/Lightsources/Candles/Arranged_Candles/Candles_Yellow_Arranged_A1_1x1.webp"
+  ],
+  "hay": [
+   "fa:assets/fa-free/!Core_Settlements/Natural_Decor/Hay/Hay_Pile_01_D1_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Natural_Decor/Hay/Hay_Bale_01_A1_2x1.webp"
+  ],
+  "wagon": [
+   "fa:assets/fa-free/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Ashen_Filled_A1_2x3.webp"
+  ],
+  "trough": [
+   "fa:assets/fa-free/!Core_Settlements/Workplace_Equipment/Farming/Husbandry/Troughs/Trough_Wood_Ashen_Water_A_2x1.webp"
+  ],
+  "well": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Water_Structures/Wells/Well_Stone_Earthy_A_2x2.webp"
+  ],
+  "statue": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Statues/Statue_Stone_Earthy_Standing_Man_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Statues/Statue_Stone_Earthy_Hooded_Figure_Hands_Out_2x2.webp"
+  ],
+  "bones": [
+   "fa:assets/fa-free/Horror/!Wilderness/Decor/Bones/Beast_Bones/Bone_Piles/Beast_Bone_Yellowed_Pile_A20_2x2.webp",
+   "fa:assets/fa-free/Horror/!Wilderness/Decor/Bones/Beast_Bones/Bone_Piles/Beast_Bone_White_Pile_A31_2x1.webp"
+  ],
+  "stone": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Slate_C15_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_C3_2x2.webp"
+  ],
+  "bit:rubble": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stones/Stone_Earthy_A2_1x1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stones/Stone_Earthy_A6_1x1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stones/Stone_Earthy_B10_1x1.webp"
+  ],
+  "bit:bones": [
+   "fa:assets/fa-free/Horror/!Wilderness/Decor/Bones/Beast_Bones/Bone_Piles/Beast_Bone_White_Pile_A31_2x1.webp",
+   "fa:assets/fa-free/Horror/!Wilderness/Decor/Bones/Beast_Skeletons/Misc_Skulls/Skeleton_Yellowed_Dog_Skull_A1_1x1.webp"
+  ],
+  "pine": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Small_A1_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Small_A2_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Small_A3_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Small_A4_2x2.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Medium_A1_3x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Medium_A2_3x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Medium_A3_3x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Medium_A4_3x3.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Large_A1_4x4.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Large_A2_4x4.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Large_A3_4x4.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Large_A4_4x4.webp"
+  ],
+  "leafy": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_A1_6x6.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_A2_8x7.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_A3_6x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_B1_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_B3_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C2_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C4_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D1_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D3_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C6_3x3.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D7_3x3.webp"
+  ],
+  "bare": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Dark_A10_8x9.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Dark_A6_8x8.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Dark_B3_9x8.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_A10_8x9.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_A6_8x8.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_B3_9x8.webp"
+  ],
+  "palisade": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Palisades/Wall_Palisade_Spikes_Ashen_Straight_A2_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Palisades/Wall_Palisade_Spikes_Dark_Straight_A0_2x1.webp"
+  ],
+  "palisadePost": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Palisades/Palisade_Pillar_Spike_Wood_Ashen_A1_1x1.webp"
+  ],
+  "fence": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Railings_and_Fences/Fence_Wood_A/Fence_Wood_Ashen_A_Straight_A_1x3.webp"
+  ],
+  "bridge": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Bridges/Log_Bridges/Log_Bridge_Wood_Ashen_A1_11x4.webp"
+  ],
+  "ruinWall": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Walls_and_Curbs/Wall_Stone_B/Wall_Stone_Earthy_B2_Straight_A_3x1.webp"
+  ],
+  "ruinEnd": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Building/Walls_and_Curbs/Broken_Wall_Endings/Wall_Stone_Earthy_Broken_Ending_A1_1x1.webp"
+  ],
+  "rubble": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Stone/Rubble_Pile_Stone_Earthy_A10_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Stone/Rubble_Pile_Stone_Earthy_B24_3x2.webp"
+  ],
+  "leafyAutumn": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Red_A1_6x6.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Red_C6_3x3.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Yellow_B1_5x5.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Flora/Trees/Tree_Yellow_D6_3x3.webp"
+  ],
+  "altar": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Altars/Altar_Stone_Earthy_A_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Altars/Altar_Stone_Earthy_C_2x1.webp"
+  ],
+  "sarcophagus": [
+   "fa:assets/fa-free/!Core_Settlements/Burial_and_Graves/Sarcophagi/Sarcophagus_Stone_Earthy_A1_2x3.webp"
+  ],
+  "shelf": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Shelves/Filled/Shelf_Wood_Ashen_Filled_A1_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Shelves/Filled/Shelf_Wood_Dark_Filled_A2_2x1.webp"
+  ],
+  "cage": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Restraints_and_Torture/Cages/Cage_Metal_Gray_A1_2x2.webp"
+  ],
+  "bit:stalagmite": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stalagmites/Stalagmite_Rock_Earthy_A10_1x1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stalagmites/Stalagmite_Rock_Earthy_A3_1x1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stalagmites/Stalagmite_Rock_Earthy_A1_1x1.webp"
+  ],
+  "ore": [
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Ore/Ore_Black_A10_1x1.webp",
+   "fa:assets/fa-free/Mountain/!Wilderness/Decor/Ore/Ore_Black_A4_1x1.webp"
+  ],
+  "woodpile": [
+   "fa:assets/fa-free/!Core_Settlements/Lightsources/Coals_and_Firewood/Firewood/Firewood_Log_Pile_Wood_A5_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Lightsources/Coals_and_Firewood/Firewood/Firewood_Log_Pile_Wood_A6_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Lightsources/Coals_and_Firewood/Firewood/Firewood_Log_Pile_Wood_A1_3x1.webp"
+  ],
+  "bed": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Dark_A_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Ashen_A_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Dark_D_1x2.webp"
+  ],
+  "chest": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Chests/Chest_Wood_Dark_A_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Chests/Chest_Wood_Ashen_D_Rusty_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Storage/Chests/Chest_Wood_Dark_F_1x1.webp"
+  ],
+  "anvil": [
+   "fa:assets/fa-free/!Core_Settlements/Workplace_Equipment/Smithing/Smithing_Tools/Benchtop_Tools/Anvil_Metal_Gray_A2_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Workplace_Equipment/Smithing/Smithing_Tools/Benchtop_Tools/Anvil_Metal_Rusty_A1_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Workplace_Equipment/Smithing/Smithing_Tools/Benchtop_Tools/Anvil_Metal_Gray_A1_1x1.webp"
+  ],
+  "workbench": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Dark_J_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Ashen_J_2x1.webp"
+  ],
+  "cauldron": [
+   "fa:assets/fa-free/!Core_Settlements/Clutter/Kitchenware/Cauldrons/Cauldron_Metal_Gray_B1_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Clutter/Kitchenware/Cauldrons/Cauldron_Metal_Rusty_A_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Clutter/Food/Prepared_Meals/Cauldrons/Cauldron_Metal_Gray_Filled_A1_1x1.webp"
+  ],
+  "longtable": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Dark_A_4x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Ashen_A_4x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Filled/Arranged_Tables_with_Chairs/Table_Rectangle_Arrangement_Wood_Dark_Filled_I1_4x2.webp"
+  ],
+  "rug": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Rugs_and_Carpets/Rugs/Rectangle/Rectangle_Large/Rug_Rectangle_Large_DesignE_Brown_A1_4x3.webp",
+   "fa:assets/fa-free/Woodlands/Base_Woodlands_Settlement/Workplace_Equipment/Leatherworking/Furs/Fur_Pelt_Bear_Brown_B1_4x3.webp",
+   "fa:assets/fa-free/Woodlands/Base_Woodlands_Settlement/Workplace_Equipment/Leatherworking/Furs/Fur_Pelt_Long_Brown_G1_3x2.webp"
+  ],
+  "throne": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Seating/Thrones/Throne_Stone_Earthy_A_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Seating/Thrones/Throne_Leather_Brown_Wood_Dark_A1_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Seating/Thrones/Throne_Leather_Black_Metal_Black_A1_1x2.webp"
+  ],
+  "desk": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Desks/Desk_Rectangle_Wood_Dark_A1_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Desks/Desk_Rectangle_Wood_Ashen_C1_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Tables/Desks/Desk_Rectangle_Wood_Dark_D2_2x1.webp"
+  ],
+  "barricade": [
+   "fa:assets/fa-free/!Core_Settlements/Combat/Barricades/Barricade_Spike_Dark_A1_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Combat/Barricades/Barricade_Spike_Ashen_B1_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Combat/Barricades/Barricade_Spike_Bilateral_Dark_A1_2x2.webp"
+  ],
+  "banner": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Wall_Hangings/Flags_and_Banners/Flag_A_Black_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Wall_Hangings/Flags_and_Banners/Flag_B_Red_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Wall_Hangings/Flags_and_Banners/Flag_A_White_2x1.webp"
+  ],
+  "urns": [
+   "fa:assets/fa-free/!Core_Settlements/Decor/Pottery/Urns/Urn_Clay_Brown_Closed_A1_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Pottery/Urns/Urn_Stone_Earthy_Closed_A2_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Decor/Pottery/Vases/Vase_Clay_Brown_C1_1x1.webp"
+  ],
+  "stall": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Stripped_Red_Tan_M1_3x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Olive_M1_3x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Tan_O1_3x2.webp"
+  ],
+  "latrine": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bathroom/Toilets/Stone/Privy_Stone_Earthy_A1_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bathroom/Toilets/Stone/Privy_Stone_Slate_B1_1x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bathroom/Toilets/Toilet_Portable_Wood_Dark_A1_1x1.webp"
+  ],
+  "straw": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_A_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_B_2x3.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_C1_Brown_2x3.webp"
+  ],
+  "pallet": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_A_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_B_2x3.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_C1_Brown_2x3.webp"
+  ],
+  "heap": [
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_A_1x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_B_2x3.webp",
+   "fa:assets/fa-free/!Core_Settlements/Furniture/Bedding/Hay_Bedding/Hay_Bedding_C1_Brown_2x3.webp"
+  ],
+  "bit:web": [
+   "fa:assets/fa-free/!Effects/Webs/Cobwebs/Cobweb_White_A1_1x1.webp",
+   "fa:assets/fa-free/!Effects/Webs/Cobwebs/Cobweb_White_A9_2x2.webp",
+   "fa:assets/fa-free/!Effects/Webs/Cobwebs/Cobweb_Black_A10_2x2.webp"
+  ],
+  "bit:puddle": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Puddles/Puddle_Water_Muddy_A1_2x2.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Puddles/Puddle_Water_Clear_B1_1x1.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Puddles/Puddle_Water_Muddy_B1_1x1.webp"
+  ],
+  "bit:filth": [
+   "fa:assets/fa-free/Horror/!Wilderness/Gore/Feces/Refuse/Refuse_Pile_01_A20_2x2.webp",
+   "fa:assets/fa-free/Horror/!Wilderness/Gore/Feces/Refuse/Refuse_Pile_02_A10_2x1.webp",
+   "fa:assets/fa-free/!Core_Settlements/Burial_and_Graves/Graves/Dirt_Piles/Pile_Dirt_01_D1_2x2.webp"
+  ],
+  "bit:scrap": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Wood/Debris_Pile_Wood_Dark_A11_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Wood/Debris_Pile_Wood_Ashen_A15_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Lightsources/Wood_Debris_Burnt/Debris_Wood_Burnt_A4_2x2.webp"
+  ],
+  "tent": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Tan_D2_4x4.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Olive_E2_4x4.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Tan_F2_4x4.webp"
+  ]
+ },
+ "artFit": {
+  "barrels": {
+   "n": [
+    2,
+    3
+   ],
+   "each": 0.85
+  },
+  "crates": {
+   "n": [
+    2,
+    3
+   ],
+   "each": 0.8
+  },
+  "sacks": {
+   "n": [
+    2,
+    3
+   ],
+   "each": 0.65
+  },
+  "table": {
+   "over": true,
+   "fit": 0.55
+  },
+  "bit:rubble": {
+   "each": 0.6
+  },
+  "bit:bones": {
+   "each": 0.8
+  },
+  "barrel": {
+   "fit": 1
+  },
+  "well": {
+   "fit": 1.35
+  },
+  "bones": {
+   "fit": 1.5
+  },
+  "statue": {
+   "fit": 1.3
+  },
+  "ore": {
+   "n": [
+    2,
+    3
+   ],
+   "each": 0.9
+  },
+  "bit:stalagmite": {
+   "each": 0.7
+  },
+  "urns": {
+   "n": [
+    2,
+    3
+   ],
+   "each": 0.6
+  },
+  "bit:web": {
+   "each": 1.0
+  },
+  "bit:puddle": {
+   "each": 1.0
+  },
+  "bit:filth": {
+   "each": 0.9
+  },
+  "bit:scrap": {
+   "each": 0.9
+  },
+  "throne": {
+   "fit": 1.0
+  },
+  "longtable": {
+   "fit": 1.0
+  },
+  "stall": {
+   "fit": 1.05
+  },
+  "tent": {
+   "fit": 1.1
+  },
+  "hut": {
+   "fit": 1.15
   }
  }
 }

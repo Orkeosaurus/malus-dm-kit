@@ -1,0 +1,1330 @@
+// Scene Maker (2026-11-18). Puts a place on the table in seconds during play: a fitting ready map,
+// copied under the place's name, lit for the hour, the party's tokens at the way in, and foes from the
+// owned bestiaries placed hidden. Brief: project files briefs/dm-map-maker.md.
+//
+// GENERIC (Dustin's rule): no campaign, plot or place from any book lives in this file. The maps are
+// described in map-catalogue.json (what is on each map, never what happens there); places made in play
+// live in Foundry as scenes in the "Places" folder, flagged world.sceneMaker.
+//
+// Run through foundry-mcp:  execute-macro {macroId: "Scene Maker", args: {action: ..., ...}}
+// The "Scene Maker" macro is only a loader for Data/worlds/<world>/dm-helper/scene-maker.js.
+// Edit THIS file (Malus DM\foundry\scene-maker.js, the repo's dm-kit/foundry/scene-maker.js), then run
+// tools\deploy.ps1 in the repo clone to load it there. Never edit the copy. No Foundry reload needed.
+//
+// actions
+//   find      {want, indoor?, kind?, limit?}              best catalogue maps for a description
+//   open      {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, darkness?,
+//              without?, with?, party?, go?, card?}      make (or reuse) a place and put the party there
+//   cast      {place?, who: [{name, pack?, count?, at?, hidden?, side?, label?}]}   foes from the bestiaries
+//   reveal    {place?, who, hidden?}                      show or hide tokens by name prefix or id
+//   places    {older?}                                    places made so far (a tidy-up list; deletes nothing)
+//   catalogue {op: show | scan | list, id?}               the map catalogue
+//   where     {place?}                                    ways in and spots of a place, by name
+//   journey   {op: show | move | pin | where | maps, map?, at?, to?, via?, name?, note?, go?}
+//             the Journey scene: an owned region map, one party marker, pins for places the party knows
+//   town      {place, map?, op?: open | move | pin | where, at?, to?, name?, note?, go?}   a town map, the same way
+//   dress     {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add | douse | light}  props on any place
+//   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, now?, features?, land?, season?, lit?, go?}   a place
+//             drawn from scratch by scene-maker-dungeon.js with the looks in scene-maker-themes.json; allowed in play.
+//             Underground kinds: cave, tunnel, dungeon, crypt, sewer, mine. Outdoor kinds: village, farm, camp,
+//             clearing, road, riverbank, ruin (daylight by the hour; the land and season set ground, roofs and snow)
+//   light     {who, source, aimed?}                       a PC's carried light, at the book's distance
+//   theme     {land?}                                     the land new places are made in (kislev, reikland...)
+//   build     {place, kind: room | yard, rooms?, w?, h?, buildings?, ground?, props?}   a piece-built map, made
+//             ahead of time or in a break (refused while players are on unless in_break: true); never mid-play
+//
+// It has NO delete action, on purpose: nothing is deleted without Dustin's OK (the bridge can ask).
+// Never moves a PC token that is already on a scene, never changes an actor's stat block, never
+// picks or changes the number of foes: the DM gives the number.
+
+const a = (typeof args === "object" && args) ? args : (scope ?? {});
+const act = String(a.action ?? "").trim().toLowerCase();
+if (!game.user.isGM) return "GM only";
+
+const lc = s => String(s ?? "").trim().toLowerCase();
+const BASE = `worlds/${game.world.id}/dm-helper`;
+const FLAG = "sceneMaker";
+const PLACES = "Places";
+const CAST = "Places: cast";
+const BESTIARIES = ["wfrp4e-core.actors", "wfrp4e-eis.actors", "wfrp4e-middenheim.actors", "wfrp4e-tribes.actors",
+  "wfrp4e-dwarfs.actors", "wfrp4e-wom.actors", "wfrp4e-up-in-arms.actors"];
+const WINTER = ["ulriczeit", "vorhexen", "nachexen", "jahrdrung"];
+const STOP = new Set(["a", "an", "the", "of", "in", "on", "at", "with", "and", "or", "by", "to", "some", "small", "big", "map", "place"]);
+// Packs whose scenes still store a tile's x/y as its top-left corner (pre-v14 data, though stamped v14). v14 reads x/y
+// as the centre, so their canopy, shadow and floor tiles would sit half their size up and left. A copy moves them back.
+const TOP_LEFT_TILE_PACKAGES = new Set(["racoozes-free-battlemaps"]);
+const MAKER_SIGN = /racooze-sign/i;          // the map maker's sign tile: hidden on a copy (the art itself is never changed)
+// outdoor copies get Foundry's global light while the scene's darkness is at most this: full daylight only.
+// Dawn, dusk and night (and a night-art map, darkness 0.3) stay dark beyond each token's vision and the lights.
+const DAYLIGHT_MAX = 0.25;
+
+// ---------- catalogue ----------
+async function catalogue() {
+  const r = await fetch(`${BASE}/map-catalogue.json?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`map-catalogue.json not found in ${BASE}`);
+  return (await r.json()).maps ?? [];
+}
+const entryById = (cat, id) => cat.find(e => lc(e.id) === lc(id)) ?? cat.find(e => lc(e.title) === lc(id)) ?? null;
+
+async function sourceScene(src) {
+  if (!src) return null;
+  if (src.pack) {
+    const pack = game.packs.get(src.pack);
+    if (!pack) return null;
+    return await pack.getDocument(src.id);
+  }
+  return game.scenes.get(src.id) ?? game.scenes.getName(src.name ?? "") ?? null;
+}
+
+// ---------- time, season ----------
+const CAL = globalThis.CALENDARIA?.api ?? null;
+function clock() {
+  let hour = 12, month = "";
+  try { const d = CAL.timestampToDate(game.time.worldTime); hour = Number(d.hour); month = lc(CAL.formatDate(d)); }
+  catch (e) { hour = Math.floor(((game.time.worldTime % 86400) + 86400) % 86400 / 3600); }
+  return { hour, month };
+}
+function partOfDay(h) {
+  if (h >= 22 || h < 5) return "night";
+  if (h < 7) return "dawn";
+  if (h >= 19) return "dusk";
+  return "day";
+}
+function isWinter(month) { return WINTER.some(m => month.includes(m)); }
+
+// ---------- folders ----------
+async function folder(name, type) {
+  return game.folders.find(f => f.type === type && f.name === name && !f.folder)
+    ?? await Folder.create({ name, type, color: "#5b4a2f" });
+}
+
+// ---------- geometry (scene pixels; walls from the document, so no canvas is needed) ----------
+function dims(scene) { return scene.dimensions ?? scene.getDimensions(); }
+function blockers(scene) {
+  const NONE = CONST.WALL_MOVEMENT_TYPES?.NONE ?? 0, OPEN = CONST.WALL_DOOR_STATES?.OPEN ?? 1;
+  return scene.walls.filter(w => w.move !== NONE && !(w.door && w.ds === OPEN)).map(w => w.c);
+}
+function cross(p, q, c) {
+  const [x1, y1, x2, y2] = c;
+  const d = (q.x - p.x) * (y2 - y1) - (q.y - p.y) * (x2 - x1);
+  if (Math.abs(d) < 1e-9) return false;
+  const t = ((x1 - p.x) * (y2 - y1) - (y1 - p.y) * (x2 - x1)) / d;
+  const u = ((x1 - p.x) * (q.y - p.y) - (y1 - p.y) * (q.x - p.x)) / d;
+  return t > 0 && t < 1 && u >= 0 && u <= 1;
+}
+function segDist(p, c) {
+  const [x1, y1, x2, y2] = c, dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+  let t = L ? ((p.x - x1) * dx + (p.y - y1) * dy) / L : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p.x - (x1 + t * dx), p.y - (y1 + t * dy));
+}
+// x,y of a point given in the catalogue (map-image pixels) or by the DM (yards from the map's top-left)
+function fromImage(scene, [x, y]) { const d = dims(scene); return { x: d.sceneX + Number(x), y: d.sceneY + Number(y) }; }
+function fromYards(scene, [x, y]) {
+  const d = dims(scene), per = d.size / (scene.grid.distance || 2);
+  return { x: d.sceneX + Number(x) * per, y: d.sceneY + Number(y) * per };
+}
+function edgePoint(scene, side) {
+  const d = dims(scene), m = d.size * 1.5;
+  const cx = d.sceneX + d.sceneWidth / 2, cy = d.sceneY + d.sceneHeight / 2;
+  return {
+    north: { x: cx, y: d.sceneY + m }, south: { x: cx, y: d.sceneY + d.sceneHeight - m },
+    west: { x: d.sceneX + m, y: cy }, east: { x: d.sceneX + d.sceneWidth - m, y: cy }, centre: { x: cx, y: cy }, center: { x: cx, y: cy }
+  }[lc(side)] ?? null;
+}
+// free spots around an anchor, nearest first, each clear of walls and other tokens, and reachable
+// from the anchor without crossing a wall (a closed door counts as a wall)
+function spots(scene, anchor, n, sizeSq = 1, taken = []) {
+  const d = dims(scene), gs = d.size, walls = blockers(scene);
+  const others = scene.tokens.map(t => ({ x: t.x + t.width * gs / 2, y: t.y + t.height * gs / 2 })).concat(taken);
+  const step = gs * sizeSq * 1.05, out = [];
+  const clear = p => p.x > d.sceneX + gs * 0.5 && p.x < d.sceneX + d.sceneWidth - gs * 0.5
+    && p.y > d.sceneY + gs * 0.5 && p.y < d.sceneY + d.sceneHeight - gs * 0.5
+    && walls.every(c => segDist(p, c) > gs * sizeSq * 0.45)
+    && others.concat(out).every(o => Math.hypot(o.x - p.x, o.y - p.y) > gs * sizeSq * 0.9);
+  const cand = [anchor];
+  for (let r = 1; r <= 10; r++) {
+    const k = Math.max(6, Math.round(2 * Math.PI * r));
+    for (let i = 0; i < k; i++) {
+      const th = (i / k) * 2 * Math.PI + (r % 2 ? 0 : Math.PI / k);
+      cand.push({ x: anchor.x + Math.cos(th) * r * step, y: anchor.y + Math.sin(th) * r * step });
+    }
+  }
+  for (const reach of [true, false]) {
+    for (const p of cand) {
+      if (out.length >= n) break;
+      if (!clear(p)) continue;
+      if (reach && walls.some(c => cross(anchor, p, c))) continue;
+      out.push(p);
+    }
+    if (out.length >= n) break;
+  }
+  return out;
+}
+// the way in when the catalogue names none: the door nearest the map's edge (on its outer side),
+// else the middle of the edge with the most room
+function autoWayIn(scene, prefer) {
+  const d = dims(scene), gs = d.size;
+  if (prefer) { const e = edgePoint(scene, prefer); if (e) return { name: `${lc(prefer)} edge`, p: e }; }
+  const toEdge = p => Math.min(p.x - d.sceneX, d.sceneX + d.sceneWidth - p.x, p.y - d.sceneY, d.sceneY + d.sceneHeight - p.y);
+  const doors = scene.walls.filter(w => w.door && w.door !== (CONST.WALL_DOOR_TYPES?.SECRET ?? 2));
+  if (doors.length) {
+    const best = doors.map(w => {
+      const [x1, y1, x2, y2] = w.c, mid = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+      let nx = -(y2 - y1), ny = x2 - x1; const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L;
+      const a1 = { x: mid.x + nx * gs * 1.2, y: mid.y + ny * gs * 1.2 }, a2 = { x: mid.x - nx * gs * 1.2, y: mid.y - ny * gs * 1.2 };
+      const out = toEdge(a1) < toEdge(a2) ? a1 : a2;
+      return { w, out, e: toEdge(mid) };
+    }).sort((p, q) => p.e - q.e)[0];
+    if (best && best.e < Math.max(d.sceneWidth, d.sceneHeight) * 0.35) return { name: "the door nearest the outside", p: best.out };
+  }
+  const sides = ["south", "west", "east", "north"].map(s => ({ s, p: edgePoint(scene, s) }));
+  const roomy = sides.map(x => ({ ...x, n: spots(scene, x.p, 6).length })).sort((p, q) => q.n - p.n)[0];
+  return { name: `${roomy.s} edge`, p: roomy.p };
+}
+function namedPoint(scene, rec, at) {
+  if (at == null) return null;
+  if (Array.isArray(at)) return { name: `${at[0]}, ${at[1]} yards`, p: fromYards(scene, at) };
+  if (typeof at === "object" && at.near) {
+    const t = scene.tokens.find(t => lc(t.name) === lc(at.near)) ?? scene.tokens.find(t => lc(t.name).startsWith(lc(at.near)));
+    if (t) return { name: `near ${t.name}`, p: { x: t.x + t.width * dims(scene).size / 2, y: t.y + t.height * dims(scene).size / 2 } };
+    at = at.near;
+  }
+  const s = lc(at);
+  const all = [...(rec?.ways_in ?? []), ...(rec?.spots ?? [])];
+  const hit = all.find(w => lc(w.name) === s) ?? all.find(w => lc(w.name).includes(s));
+  if (hit) return { name: hit.name, p: fromImage(scene, hit.at) };
+  const e = edgePoint(scene, s.replace(/ edge$/, ""));
+  if (e) return { name: /^cent(re|er)$/.test(s) ? "centre" : s.endsWith("edge") ? s : `${s} edge`, p: e };
+  return null;
+}
+
+// ---------- the party ----------
+function party() {
+  return game.users.filter(u => !u.isGM && u.character).map(u => u.character)
+    .filter(x => !x.getFlag?.("world", "tutorialCopy") && !/\(tutorial\)/i.test(x.name));
+}
+function actorNamed(n) {
+  return game.actors.find(x => lc(x.name) === lc(n)) ?? null;
+}
+
+// ---------- tokens ----------
+async function placeTokens(scene, actor, points, extra = {}) {
+  const gs = dims(scene).size, made = [];
+  for (const p of points) {
+    const td = await actor.getTokenDocument({}, { parent: scene });
+    const o = td.toObject();
+    Object.assign(o, extra.each?.(made.length) ?? {}, extra.all ?? {});
+    o.x = Math.round(p.x - (o.width ?? 1) * gs / 2);
+    o.y = Math.round(p.y - (o.height ?? 1) * gs / 2);
+    o.flags = foundry.utils.mergeObject(o.flags ?? {}, { world: { [FLAG]: { placed: Date.now() } } });
+    if (!o.level && levelOf(scene)) o.level = levelOf(scene);
+    made.push(o);
+  }
+  return made.length ? await scene.createEmbeddedDocuments("Token", made) : [];
+}
+
+// ---------- helpers that other macros own ----------
+async function dmTools(args) {
+  const m = game.macros.getName("DM Tools");
+  if (!m) return "DM Tools macro missing";
+  try { return await m.execute({ args, ...args }); } catch (e) { return `DM Tools: ${e.message}`; }
+}
+async function dmHelper(args) {
+  const m = game.macros.getName("DM Helper");
+  if (!m) return "DM Helper macro missing";
+  try { return await m.execute({ args, ...args }); } catch (e) { return `DM Helper: ${e.message}`; }
+}
+
+function placeScene(name) {
+  if (!name) return null;
+  const mine = game.scenes.filter(s => s.getFlag("world", FLAG)?.place);
+  return mine.find(s => lc(s.name) === lc(name)) ?? null;
+}
+function playersScene() {
+  const n = {};
+  for (const u of game.users) if (u.active && !u.isGM && u.viewedScene) n[u.viewedScene] = (n[u.viewedScene] ?? 0) + 1;
+  const best = Object.entries(n).sort((x, y) => y[1] - x[1])[0]?.[0];
+  return game.scenes.get(best) ?? game.scenes.active ?? null;
+}
+function sceneFor(name) {
+  if (!name) return playersScene();
+  return placeScene(name) ?? game.scenes.find(s => lc(s.name) === lc(name)) ?? game.scenes.get(name) ?? null;
+}
+const recOf = (cat, scene) => entryById(cat, scene?.getFlag("world", FLAG)?.map ?? "") ?? scene?.getFlag("world", FLAG)?.rec ?? null;
+
+function darknessFor(rec, part, wantIndoor) {
+  if (rec?.underground) return 1;            // underground: dark at every hour; only carried and set lights
+  const indoor = wantIndoor ?? rec?.indoor ?? false;
+  if (indoor) return { night: 0.6, dusk: 0.35, dawn: 0.35, day: 0 }[part];
+  return { night: 0.85, dusk: 0.5, dawn: 0.45, day: 0 }[part];
+}
+
+// v14 scenes hold levels; new tiles, drawings, notes, lights, walls and tokens go on the scene's first one
+function levelOf(scene) {
+  try { return scene.initialLevel?.id ?? scene.levels?.contents?.[0]?.id ?? scene.levels?.[0]?.id ?? null; } catch (e) { return null; }
+}
+const L = (scene, o) => { const l = levelOf(scene); return l ? { ...o, level: l } : o; };
+
+// ---------- maps the party travels on: journeys (region maps) and towns (Build 2) ----------
+// A copy of the owned region or town map without the module's pins and hidden GM drawings, no
+// darkness and no token vision (players see the whole map), one party marker (a tile: no actor,
+// no dialog, nobody owns it) and pins only for places the party knows. Each pin opens a one-line
+// page of the player-visible journal "Places you've been". The names printed by the module's own
+// pins are kept as a private list for the DM (the gazetteer), so "move to Bögenhafen" works
+// without showing the party anything it does not know.
+const MAPS = "Journeys and towns";
+const JOURNAL = "Places you've been";
+const PIN_ICON = "systems/wfrp4e/icons/buildings/point_of_interest.png";
+const MARKER_ICONS = ["icons/environment/people/group.webp", "icons/svg/target.svg", "icons/svg/mystery-man.svg"];
+const TILE_XY_IS_CENTRE = true;   // v14: a Tile's x/y is its centre (checked again in the Build 2 Foundry test)
+const fold = s => lc(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’`]/g, "'");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mflag = scene => scene?.getFlag("world", FLAG) ?? {};
+const isMapScene = scene => { const f = mflag(scene); return !!(f.journey || f.town); };
+
+async function markerIcon() {
+  for (const src of MARKER_ICONS) {
+    try { if ((await fetch(src, { method: "HEAD" })).ok) return src; } catch (e) { /* next */ }
+  }
+  return MARKER_ICONS.at(-1);
+}
+// the names on the module's own pins and labels, resolved from its journals: for the DM only
+async function gazetteer(doc) {
+  const out = [], cache = {};
+  const pkg = doc.pack ? game.packs.get(doc.pack)?.metadata?.packageName : null;
+  const jpacks = pkg ? game.packs.filter(p => p.documentName === "JournalEntry" && p.metadata?.packageName === pkg) : [];
+  async function entry(id) {
+    if (id in cache) return cache[id];
+    let e = doc.pack ? null : (game.journal?.get(id) ?? null);
+    for (const p of jpacks) {
+      if (e) break;
+      const idx = await p.getIndex();
+      if (idx.get?.(id) ?? idx.find?.(x => x._id === id)) e = await p.getDocument(id);
+    }
+    return (cache[id] = e);
+  }
+  for (const n of doc.notes ?? []) {
+    let name = String(n.text ?? "").trim();
+    if (!name && n.entryId) {
+      try { const e = await entry(n.entryId); name = (n.pageId ? e?.pages?.get(n.pageId)?.name : null) ?? e?.name ?? ""; } catch (e) { name = ""; }
+    }
+    if (name) out.push({ name, x: Math.round(n.x), y: Math.round(n.y) });
+  }
+  for (const d of doc.drawings ?? []) {
+    const name = String(d.text ?? "").trim();
+    if (name) out.push({ name, x: Math.round(d.x + (d.shape?.width ?? 0) / 2), y: Math.round(d.y + (d.shape?.height ?? 0) / 2), area: true });
+  }
+  return out;
+}
+async function makeMapScene(rec, name, extra) {
+  const doc = await sourceScene(rec.source);
+  if (!doc) return null;
+  const data = doc.toObject();
+  delete data._id;
+  data.name = name;
+  data.folder = (await folder(MAPS, "Scene")).id;
+  data.active = false;
+  data.navigation = true;
+  data.grid = { ...(data.grid ?? {}), type: CONST.GRID_TYPES.GRIDLESS };   // keeps the module's distance and units (miles)
+  data.tokenVision = false;
+  if (data.fog) data.fog.exploration = false;
+  data.environment = { ...(data.environment ?? {}), darknessLevel: 0 };
+  data.notes = [];                                                  // no module pins (no spoilers)
+  data.tokens = [];
+  data.drawings = (data.drawings ?? []).filter(d => !d.hidden);    // hidden drawings are GM aids
+  const gaz = await gazetteer(doc);
+  data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: {
+    place: name, map: rec.id, kind: rec.kind, source: doc.uuid, made: Date.now(), scaleOk: rec.scale === "source",
+    gazetteer: gaz, pins: [], ...extra } } });
+  return await Scene.create(data);
+}
+function scaleOf(scene) {
+  if (!mflag(scene).scaleOk) return null;
+  return { per: (Number(scene.grid.distance) || 1) / (Number(scene.grid.size) || dims(scene).size), units: lc(scene.grid.units) || "mi" };
+}
+function distance(scene, pts) {
+  const s = scaleOf(scene); if (!s) return null;
+  let v = 0; for (let i = 1; i < pts.length; i++) v += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  return { v: v * s.per, units: s.units };
+}
+function say(dv) {
+  if (!dv) return null;
+  if (/^mi/.test(dv.units)) return dv.v < 1 ? "under a mile" : `about ${Math.round(dv.v)} mile${Math.round(dv.v) === 1 ? "" : "s"}`;
+  return `about ${Math.round(dv.v)} ${dv.units === "yd" ? "yards" : dv.units}`;
+}
+function compass(p, q) {   // direction from p to q (y grows southward)
+  const a = (Math.atan2(-(q.y - p.y), q.x - p.x) * 180 / Math.PI + 360) % 360;
+  return ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"][Math.round(a / 45) % 8];
+}
+function pickName(list, s) {
+  const f = fold(s).replace(/^the /, "");
+  const nm = x => fold(x.name).replace(/^the /, "");
+  for (const test of [x => nm(x) === f, x => nm(x).startsWith(f), x => nm(x).includes(f)]) {
+    const hits = list.filter(test);
+    const names = [...new Set(hits.map(x => x.name))];
+    if (names.length === 1) return { hit: hits[0], more: hits.length - 1 };
+    if (names.length > 1) return { choices: names.slice(0, 8) };
+  }
+  return {};
+}
+// a point on a journey or town map: a pin, a name from the gazetteer, "here" (the marker), an edge,
+// [x, y] per cent across and down, or {between: [A, B], part: 0.5}
+function mapPoint(scene, at) {
+  const f = mflag(scene), d = dims(scene);
+  if (at == null || at === "") return { error: "no place given" };
+  if (Array.isArray(at)) return { name: `${at[0]}% across, ${at[1]}% down`, p: { x: d.sceneX + d.sceneWidth * Number(at[0]) / 100, y: d.sceneY + d.sceneHeight * Number(at[1]) / 100 } };
+  if (typeof at === "object" && at.between) {
+    const [A, B] = at.between.map(x => mapPoint(scene, x));
+    if (A.error || B.error) return { error: A.error ?? B.error };
+    const k = Math.max(0, Math.min(1, Number(at.part ?? 0.5)));
+    return { name: `${Math.round(k * 100)}% of the way from ${A.name} to ${B.name}`, p: { x: A.p.x + (B.p.x - A.p.x) * k, y: A.p.y + (B.p.y - A.p.y) * k } };
+  }
+  const s = lc(at);
+  if (["here", "party", "marker"].includes(s)) return f.at ? { name: "where the party is", p: f.at } : { error: "the party marker is not on this map yet" };
+  const pins = (f.pins ?? []).map(x => ({ ...x, known: true }));
+  for (const list of [pins, f.gazetteer ?? []]) {
+    const r = pickName(list, at);
+    if (r.hit) return { name: r.hit.name, p: { x: r.hit.x, y: r.hit.y }, known: !!r.hit.known, more: r.more };
+    if (r.choices) return { error: `"${at}" could be: ${r.choices.join("; ")}` };
+  }
+  const e = edgePoint(scene, s.replace(/ edge$/, ""));
+  if (e) return { name: `the ${s.replace(/ edge$/, "")} edge`, p: e };
+  return { error: `no place called "${at}" on this map. Give a pin, a name printed on the map, an edge, or [x, y] per cent across and down` };
+}
+function nearest(scene, p, n = 4) {
+  const f = mflag(scene);
+  const all = [...(f.pins ?? []).map(x => ({ ...x, known: true })), ...(f.gazetteer ?? []).filter(g => !(f.pins ?? []).some(x => fold(x.name) === fold(g.name)))];
+  return all.map(x => ({ ...x, dpx: Math.hypot(x.x - p.x, x.y - p.y) })).sort((a, b) => a.dpx - b.dpx).slice(0, n)
+    .map(x => {
+      const dv = distance(scene, [p, x]);
+      const close = x.dpx < dims(scene).size * 1.5;
+      return `${x.name}${x.known ? "" : " (not pinned)"}: ${close ? "here" : `${say(dv) ?? "some way"} ${compass(p, x)}`}`;
+    });
+}
+async function setMarker(scene, p) {
+  const f = mflag(scene), d = dims(scene);
+  const size = Math.max(60, Math.round(Math.min(d.sceneWidth, d.sceneHeight) * 0.02));
+  const xy = TILE_XY_IS_CENTRE ? { x: Math.round(p.x), y: Math.round(p.y) } : { x: Math.round(p.x - size / 2), y: Math.round(p.y - size / 2) };
+  const tile = f.marker ? scene.tiles?.get(f.marker) : null;
+  const upd = { [`flags.world.${FLAG}.at`]: { x: Math.round(p.x), y: Math.round(p.y) } };
+  if (tile) await scene.updateEmbeddedDocuments("Tile", [{ _id: tile.id, ...xy }]);
+  else {
+    const [t] = await scene.createEmbeddedDocuments("Tile", [L(scene, { ...xy, width: size, height: size, texture: { src: await markerIcon() },
+      hidden: false, locked: true, elevation: 1, sort: Math.max(0, ...scene.tiles.map(t => Number(t.sort) || 0)) + 1,
+      flags: { world: { [FLAG]: { marker: true } } } })]);
+    upd[`flags.world.${FLAG}.marker`] = t?.id ?? null;
+  }
+  await scene.update(upd);
+}
+async function placesJournal() {
+  let j = game.journal.find(x => x.getFlag?.("world", FLAG)?.journal) ?? game.journal.getName(JOURNAL);
+  if (!j) j = await JournalEntry.create({ name: JOURNAL, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
+    flags: { world: { [FLAG]: { journal: true } } } });
+  return j;
+}
+async function addPin(scene, name, at, note, icon) {
+  const pt = mapPoint(scene, at ?? name);
+  if (pt.error) return pt.error;
+  const j = await placesJournal();
+  let page = j.pages.find(p => fold(p.name) === fold(name));
+  const text = { content: note ? `<p>${esc(note)}</p>` : "" };
+  if (!page) [page] = await j.createEmbeddedDocuments("JournalEntryPage", [{ name, type: "text", text }]);
+  else if (note) await page.update({ text });
+  const f = mflag(scene), d = dims(scene), pins = f.pins ?? [];
+  const isz = Math.max(32, Math.round(Math.min(d.sceneWidth, d.sceneHeight) * 0.012)), fs = Math.max(24, Math.round(isz * 0.7));
+  const x = Math.round(pt.p.x), y = Math.round(pt.p.y);
+  const tag = { world: { [FLAG]: { pin: name } } };
+  // the note opens the page (players see it when map notes are switched on); the label is always shown
+  const noteData = L(scene, { entryId: j.id, pageId: page.id, x, y, texture: { src: icon ?? PIN_ICON }, iconSize: isz, text: "", global: true, flags: tag });
+  const w = Math.round(Math.max(4, name.length) * fs * 0.62 + fs), h = Math.round(fs * 1.5);
+  // a readable banner in the map-kit style (MAP-CONVENTIONS): dark fill, gold edge, light text
+  const labelData = L(scene, { x: Math.round(x - w / 2), y: Math.round(y + isz / 2 + 4), shape: { type: "r", width: w, height: h }, text: name, fontSize: fs,
+    fontFamily: "Signika", textColor: "#f3e6c4", textAlpha: 1, fillType: CONST.DRAWING_FILL_TYPES?.SOLID ?? 1, fillColor: "#140d08", fillAlpha: 0.78,
+    strokeWidth: Math.max(2, Math.round(fs / 12)), strokeColor: "#c9a86a", strokeAlpha: 0.9, elevation: 11, hidden: false, locked: true, flags: tag });
+  const old = pins.find(p => fold(p.name) === fold(name));
+  let noteId = old?.note, labelId = old?.label;
+  if (noteId && scene.notes.get(noteId)) await scene.updateEmbeddedDocuments("Note", [{ _id: noteId, ...noteData }]);
+  else [{ id: noteId } = {}] = await scene.createEmbeddedDocuments("Note", [noteData]);
+  if (labelId && scene.drawings.get(labelId)) { const { flags, ...style } = labelData; await scene.updateEmbeddedDocuments("Drawing", [{ _id: labelId, ...style }]); }
+  else [{ id: labelId } = {}] = await scene.createEmbeddedDocuments("Drawing", [labelData]);
+  const rec = { name, x, y, note: noteId, label: labelId, page: page.id };
+  await scene.update({ [`flags.world.${FLAG}.pins`]: [...pins.filter(p => p !== old), rec] });
+  return `${old ? "Moved pin" : "Pinned"} "${name}" at ${pt.name}${note ? ` ("${note}")` : ""}. Players can open its page in "${JOURNAL}".`;
+}
+async function travelOp(scene, rec, op, a) {
+  const f = mflag(scene);
+  if (op === "move") {
+    if (a.to == null) return "move needs to: a pin, a name on the map, an edge, [x, y] per cent, or {between: [A, B], part}";
+    const to = mapPoint(scene, a.to);
+    if (to.error) return to.error;
+    const via = [];
+    for (const v of [].concat(a.via ?? [])) { const r = mapPoint(scene, v); if (r.error) return r.error; via.push(r); }
+    const from = f.at ? { name: nearestName(scene, f.at), p: f.at } : null;
+    await setMarker(scene, to.p);
+    const log = [...(f.log ?? []), { to: to.name, x: Math.round(to.p.x), y: Math.round(to.p.y), when: game.time.worldTime }].slice(-40);
+    await scene.update({ [`flags.world.${FLAG}.log`]: log, [`flags.world.${FLAG}.lastOpened`]: Date.now() });
+    const dv = from ? distance(scene, [from.p, ...via.map(v => v.p), to.p]) : null;
+    return `Party marker moved to ${to.name}${to.known === false ? " (not pinned yet: pin it once the party knows the name)" : ""}` +
+      (from ? ` from ${from.name}` + (via.length ? ` by way of ${via.map(v => v.name).join(", ")}` : "") +
+        `: ${say(dv) ?? "distance unknown (this map has no scale)"}${dv ? " in straight lines on this map; roads and rivers wind, so a real route is longer" : ""}.` : ".");
+  }
+  if (op === "pin") {
+    if (!a.name) return "pin needs name (and at, unless the name is printed on the map)";
+    return await addPin(scene, String(a.name).trim(), a.at ?? null, a.note ?? null, a.icon ?? null);
+  }
+  if (op === "where") {
+    const sc = scaleOf(scene), d = dims(scene);
+    const size = sc ? `${Math.round(d.sceneWidth * sc.per)} × ${Math.round(d.sceneHeight * sc.per)} ${sc.units === "mi" ? "miles" : sc.units}` : "no scale";
+    return `"${scene.name}" (${rec?.id ?? f.map}, ${size}).` +
+      `\nParty marker: ${f.at ? `${nearestName(scene, f.at)}. Nearest: ${nearest(scene, f.at).join("; ")}` : "not placed (move {to})"}` +
+      `\nPins the party knows: ${(f.pins ?? []).map(p => p.name).join(", ") || "none"}` +
+      `\n"Not pinned" names are printed on the module's map for the DM: the party may not know them.`;
+  }
+  return null;
+}
+function nearestName(scene, p) {
+  const f = mflag(scene);
+  const all = [...(f.pins ?? []), ...(f.gazetteer ?? [])];
+  if (!all.length) return "the marked spot";
+  const best = all.map(x => ({ x, dpx: Math.hypot(x.x - p.x, x.y - p.y) })).sort((a, b) => a.dpx - b.dpx)[0];
+  if (best.dpx < dims(scene).size * 1.5) return best.x.name;
+  const dv = distance(scene, [best.x, p]);
+  return `${say(dv) ?? "some way"} ${compass(best.x, p)} of ${best.x.name}`;
+}
+async function showMap(scene, rec, a, made) {
+  const notes = [];
+  if (a.at != null) {
+    const r = mapPoint(scene, a.at);
+    if (r.error) notes.push(r.error); else await setMarker(scene, r.p);
+  }
+  await scene.update({ [`flags.world.${FLAG}.lastOpened`]: Date.now() });
+  const f = mflag(scene);
+  if (a.go === false) return `${made ? "Prepared" : "Already prepared"}: "${scene.name}" (scene ${scene.id}). Not shown yet.`;
+  if (a.card === true || (a.card !== false && f.town)) await dmTools({ action: "card", title: scene.name, text: a.subtitle ?? "", seconds: 4 });
+  await scene.activate();
+  const mood = (a.mood === null || a.mood === false) ? null : (a.mood ?? (made ? rec?.mood : f.mood));   // mood: null = no sound
+  if (mood) notes.push(`sound: ${String(await dmHelper({ action: "soundscape", op: "set", mood, scene: scene.id })).split("\n")[0]}`);
+  const sc = scaleOf(scene);
+  return [`${made ? "Made and opened" : "Opened"} "${scene.name}" (scene ${scene.id})${rec ? `: ${rec.says}` : ""}`,
+    `Party marker: ${f.at ? nearestName(scene, f.at) : "not placed yet (move {to})"}. ${sc ? "Distances in " + (sc.units === "mi" ? "miles" : sc.units) + " by this map's scale." : "No scale: no distances."}`,
+    `Pins the party knows: ${(f.pins ?? []).map(p => p.name).join(", ") || "none yet"}. ${(f.gazetteer ?? []).length} names printed on the module's map are known to the DM only (where, move).`,
+    notes.length ? `Notes: ${notes.join("; ")}` : ""].filter(Boolean).join("\n");
+}
+
+// ---------- props and piece-built maps (Build 3) ----------
+// Props are Tiles from prop-library.json (Forgotten Adventures free pieces and JB2A fires already on
+// the PC), placed in map squares around a point; a lit prop gets a Foundry light, and a prop that
+// blocks (cart, barricade, fence, well) gets a wall that stops movement but not sight.
+// MAP-CONVENTIONS: a Tile's x/y is its centre in v14; one square = 2 yards; nameplates in one style.
+async function propLibrary() {
+  const r = await fetch(`${BASE}/prop-library.json?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`prop-library.json not found in ${BASE}`);
+  return await r.json();
+}
+const yardsPer = scene => ({ yd: 1, yds: 1, yards: 1, ft: 3, feet: 3, m: 0.9144 }[lc(scene.grid.units)] ?? 1);
+function rotate(dx, dy, deg) {
+  const r = deg * Math.PI / 180;
+  return [dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r)];
+}
+// one piece at anchor + (dx, dy) squares, the group turned by rot degrees around the anchor; the piece itself
+// turns by rot + spin (its own turn must not move it, or a ring of bedrolls collapses onto one spot)
+function pieceAt(scene, lib, key, anchor, dx, dy, rot, tag, spin = 0) {
+  const pc = lib.pieces[key]; if (!pc) return null;
+  const gs = dims(scene).size, [rx, ry] = rotate(dx * gs, dy * gs, rot);
+  const p = { x: anchor.x + rx, y: anchor.y + ry }, w = pc.w * gs, h = pc.h * gs;
+  const o = { x: Math.round(TILE_XY_IS_CENTRE ? p.x : p.x - w / 2), y: Math.round(TILE_XY_IS_CENTRE ? p.y : p.y - h / 2),
+    width: Math.round(w), height: Math.round(h), rotation: (((rot + spin) % 360) + 360) % 360, texture: { src: pc.src }, locked: true, hidden: false,
+    flags: { world: { [FLAG]: { prop: key, ...tag } } } };
+  if (/\.(webm|mp4)$/i.test(pc.src)) o.video = { loop: true, autoplay: true, volume: 0 };
+  return { tile: L(scene, o), p, w, h, pc };
+}
+function lightFor(scene, lib, kind, p, lit, tag) {
+  const l = lib.lights[kind]; if (!l) return null;
+  const k = yardsPer(scene);
+  return L(scene, { x: Math.round(p.x), y: Math.round(p.y), hidden: !lit, walls: true,
+    config: { bright: l.bright * k, dim: l.dim * k, color: l.color, alpha: 0.45, animation: { type: l.animation, speed: 3, intensity: 3 } },
+    flags: { world: { [FLAG]: { light: kind, ...tag } } } });
+}
+// a wall round a turned rectangle (w x h px, centred on p) that stops movement, not sight or sound
+function blockWalls(scene, p, w, h, rot, tag) {
+  const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => { const [a, b] = rotate(x, y, rot); return [Math.round(p.x + a), Math.round(p.y + b)]; });
+  const NONE = CONST.WALL_SENSE_TYPES?.NONE ?? 0, NORMAL = CONST.WALL_MOVEMENT_TYPES?.NORMAL ?? 20;
+  return pts.map((q, i) => L(scene, { c: [...q, ...pts[(i + 1) % 4]], move: NORMAL, sight: NONE, light: NONE, sound: NONE, flags: { world: { [FLAG]: tag } } }));
+}
+// what a dress item turns into, in squares round its point: [key, dx, dy, turn]
+function layout(kind, n, lib, partySize) {
+  const pick = (list, i) => list[i % list.length];
+  const ring = (key, count, r, face) => Array.from({ length: count }, (_, i) => {
+    const a = (i / count) * 360 + 90; const [dx, dy] = rotate(r, 0, a);
+    return [key, dx, dy, face ? a + 90 : 0];
+  });
+  const cluster = keys => Array.from({ length: n }, (_, i) => {
+    const r = i === 0 ? 0 : Math.ceil(Math.sqrt(i)) * 0.95, a = i * 137.5;
+    const [dx, dy] = rotate(r, 0, a); return [pick(keys, i), dx, dy, (i * 37) % 360];
+  });
+  const line = keys => Array.from({ length: n }, (_, i) => [pick(keys, i), (i - (n - 1) / 2) * 1.0, 0, 0]);
+  switch (kind) {
+    case "camp": return [["campfire", 0, 0, 0], ...ring("bedroll", Math.max(1, n || partySize || 3), 2.4, true), ["sack-food", 1.2, -1.2, 0], ["bucket", -1.2, -1.2, 0]];
+    case "bedrolls": return Array.from({ length: n }, (_, i) => ["bedroll", (i - (n - 1) / 2) * 1.3, 0, 0]);
+    case "crates": return cluster(["crate", "crate-dark", "crate-light"]);
+    case "barrels": return cluster(["barrel", "barrel-dark"]);
+    case "sacks": return cluster(["sack", "sack-food"]);
+    case "supplies": return cluster(["crate", "barrel", "sack-food", "crate-dark", "sack", "barrel-dark"]);
+    case "rubble": return cluster(["rubble", "rubble-2", "rubble-3"]);
+    case "hay": return cluster(["hay-bale"]).map(([k, x, y]) => [k, x * 2, y * 1.2, 0]);
+    case "barricade": return line(["crate", "barrel", "crate-dark", "rubble", "barrel-dark", "crate-light"]);
+    case "fence": return Array.from({ length: n }, (_, i) => ["fence", (i - (n - 1) / 2) * 3, 0, 0]);
+    case "stall": return Array.from({ length: n }, (_, i) => {
+      const x = (i - (n - 1) / 2) * 3.6;
+      return [["table-long", x, 0.8, 0], ["crate", x - 1.6, 0.2, 0], ["sack-food", x + 1.6, 0.3, 0], [i % 2 ? "awning-beige" : "awning-red", x, -0.2, 0]];
+    }).flat();
+    case "tables": return Array.from({ length: n }, (_, i) => {
+      const x = (i - (n - 1) / 2) * 4;
+      return [["table-round", x, 0, 0], ["bench", x, -1.4, 0], ["bench", x, 1.4, 0], ["candles", x, 0, 0]];
+    }).flat();
+    default:
+      return lib.pieces[kind] ? Array.from({ length: n }, (_, i) => [kind, (i - (n - 1) / 2) * (lib.pieces[kind].w + 0.2), 0, 0]) : null;
+  }
+}
+const DRESS_KINDS = ["camp", "campfire", "bonfire", "brazier", "bedrolls", "cart", "crates", "barrels", "sacks", "supplies", "hay", "well",
+  "notice-board", "stall", "tables", "barricade", "fence", "rubble", "trough", "lantern", "candles", "table", "bench", "rug", "weapon-rack", "cell", "stairs"];
+const MANY = new Set(["crates", "barrels", "sacks", "supplies", "rubble"]);
+// put dress items on a scene; returns lines for the answer
+async function dressScene(scene, rec, lib, items, partySize) {
+  const tiles = [], lights = [], walls = [], out = [];
+  let g = 0, sort = Math.max(0, ...scene.tiles.map(t => Number(t.sort) || 0)) + 1;   // above any floor tiles
+  for (const it0 of items) {
+    const it = typeof it0 === "string" ? { kind: it0 } : it0;
+    const kind = lc(it.kind ?? it.prop);
+    const n = Math.max(1, Math.min(20, Number(it.count ?? (kind === "barricade" ? 4 : MANY.has(kind) ? 3 : 1)) || 1));
+    const list = layout(kind, kind === "camp" ? Number(it.count ?? 0) : n, lib, partySize);
+    if (!list) { out.push(`"${kind}": not in the prop library (${DRESS_KINDS.join(", ")}).`); continue; }
+    const at = namedPoint(scene, rec, it.at ?? "centre");
+    if (!at) { out.push(`"${kind}": no spot called "${typeof it.at === "string" ? it.at : JSON.stringify(it.at)}".`); continue; }
+    const rot = Number(it.rot ?? it.turn ?? 0), lit = it.lit !== false, tag = { group: `${kind}-${Date.now()}-${g++}`, kind };
+    let nl = 0;
+    for (const [key, dx, dy, turn] of list) {
+      const pc = pieceAt(scene, lib, key, at.p, dx, dy, rot, tag, turn);
+      if (!pc) continue;
+      tiles.push({ ...pc.tile, sort: sort++ });
+      if (pc.pc.light) { const l = lightFor(scene, lib, pc.pc.light, pc.p, lit, tag); if (l) { lights.push(l); nl++; } }
+      if (pc.pc.block && !["barricade", "fence"].includes(kind)) walls.push(...blockWalls(scene, pc.p, pc.w * 0.9, pc.h * 0.9, rot + turn, tag));
+    }
+    if (kind === "barricade" || kind === "fence") {
+      const gs = dims(scene).size;
+      walls.push(...blockWalls(scene, at.p, (kind === "fence" ? n * 3 : n) * gs, gs * 0.8, rot, tag));
+    }
+    out.push(`${kind}${n > 1 && kind !== "camp" ? ` ×${n}` : ""} at ${at.name}` + (nl ? `, ${nl} light${nl > 1 ? "s" : ""}${lit ? "" : " (out)"}` : ""));
+  }
+  if (tiles.length) await scene.createEmbeddedDocuments("Tile", tiles);
+  if (lights.length) await scene.createEmbeddedDocuments("AmbientLight", lights);
+  if (walls.length) await scene.createEmbeddedDocuments("Wall", walls);
+  return { out, tiles: tiles.length, lights: lights.length, walls: walls.length };
+}
+
+// piece-built maps: one to four joined rooms, or a yard with buildings round it. Not for play time.
+const ROOMS = {   // default size in squares (w x d), floor, nameplate
+  taproom: { w: 10, d: 7, floor: "wood", name: "Taproom" }, shop: { w: 7, d: 6, floor: "wood-dark", name: "Shop" },
+  bedroom: { w: 5, d: 5, floor: "wood", name: "Bedroom" }, cellar: { w: 8, d: 6, floor: "flagstones-dirty", name: "Cellar" },
+  shrine: { w: 7, d: 8, floor: "flagstones", name: "Shrine" }, storeroom: { w: 5, d: 5, floor: "wood-dark", name: "Storeroom" }
+};
+// furniture for a room of w x d squares, as [key, x, y, turn] from the room's inner top-left; the
+// front door is the middle of the south wall, doors to other rooms the middle of the side walls
+function furnish(kind, w, d) {
+  const f = [];
+  const add = (k, x, y, t = 0) => { if (x > 0.3 && x < w - 0.3 && y > 0.3 && y < d - 0.3) f.push([k, x, y, t]); };
+  const clearOfDoors = (x, y, r = 1.8) => Math.hypot(x - w / 2, y - d) > r + 0.6 && Math.hypot(x, y - d / 2) > r && Math.hypot(x - w, y - d / 2) > r;
+  if (kind === "taproom") {
+    if (w >= 7) { add("bar", w - 3.2, 2.1); add("barrel", w - 1.1, 1.0); add("barrel-dark", w - 2.1, 1.0); add("shelf-small", w - 4.6, 0.95); }
+    add("fireplace", 1.0, 1.6);
+    for (let y = 4.3; y <= d - 1.6; y += 3.6) for (let x = 2.6; x <= w - 2; x += 4)
+      if (clearOfDoors(x, y, 2.2)) { add("table-round", x, y); add("bench", x, y - 1.35); add("bench", x, y + 1.35); add("candles", x, y); }
+  } else if (kind === "shop") {
+    add("shelf", 2.0, 0.95); add("shelf-small", w - 1.6, 0.95);
+    add("bar", w / 2, 2.4); add("candles", w / 2 + 1.5, 2.4);
+    add("crate", 1.0, d - 1.0); add("crate-dark", 1.0, d - 2.0); add("sack-food", w - 1.0, d - 1.0); add("barrel", w - 1.0, d - 2.0);
+    add("mat", w / 2, d - 0.8);
+  } else if (kind === "bedroom") {
+    for (let i = 0; i < Math.max(1, Math.floor((w - 3) / 1.3)); i++) add("bedroll", 1.0 + i * 1.3, 1.6);
+    add("cupboard", w - 1.6, 0.95); add("table", w - 1.0, d - 1.6); add("candles", w - 1.0, d - 1.6);
+    if (w >= 5 && d >= 5) add("rug", w / 2, d / 2);
+  } else if (kind === "cellar") {
+    add("stairs", w / 2, d - 2.0); add("wine-rack", 2.2, 0.95); add("wine-rack", 4.4, 0.95);
+    for (const y of [1.5, 2.5]) add("barrel", 1.0, y);
+    add("barrel-dark", 2.0, 1.9); add("crate", w - 1.0, 1.5); add("crate-dark", w - 1.0, 2.5); add("sack", w - 2.0, 1.5);
+    add("lantern", w / 2 + 1.2, d - 1.2);
+  } else if (kind === "shrine") {
+    add("candles-red", w / 2 - 1.2, 1.0); add("candles", w / 2, 0.9); add("candles-red", w / 2 + 1.2, 1.0); add("rug", w / 2, 2.6);
+    for (let y = 4.6; y <= d - 1.8; y += 1.6) { add("bench", w / 2 - 1.7, y); add("bench", w / 2 + 1.7, y); }
+  } else if (kind === "storeroom") {
+    add("shelf", w / 2, 0.95);
+    let i = 0;
+    for (let y = 2.0; y <= d - 2; y += 1) for (let x = 1.0; x <= w - 1; x += 1)
+      if (clearOfDoors(x, y, 1.6)) add(["crate", "sack", "barrel", "crate-dark", "sack-food"][i++ % 5], x, y);
+  }
+  return f;
+}
+function nameplate(rect, side, text) {   // the same style as map-kit.js (MAP-CONVENTIONS): inside, on the door side
+  const [x0, y0, x1, y1] = rect, span = Math.min(x1 - x0, y1 - y0);
+  const fontSize = Math.max(18, Math.min(28, Math.round(span / 12)));
+  const w = Math.min(x1 - x0 - 20, Math.round(text.length * fontSize * 0.55) + 30), h = fontSize + 16;
+  const inset = (side === "n" || side === "s") ? h / 2 + 25 : w / 2 + 25;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const [px, py] = { n: [cx, y0 + inset], s: [cx, y1 - inset], w: [x0 + inset, cy], e: [x1 - inset, cy] }[side];
+  return { shape: { type: "r", width: w, height: h }, x: Math.round(px - w / 2), y: Math.round(py - h / 2), elevation: 11,
+    fillType: CONST.DRAWING_FILL_TYPES?.SOLID ?? 1, fillColor: "#140d08", fillAlpha: 0.72, strokeWidth: 2, strokeColor: "#c9a86a", strokeAlpha: 0.9,
+    text, fontSize, fontFamily: "Signika", textColor: "#f3e6c4", textAlpha: 1, locked: true, flags: { world: { malusLabel: true } } };
+}
+async function buildPlace(a) {
+  const name = String(a.place ?? "").trim();
+  if (!name) return "build needs place: the name players will see";
+  if (placeScene(name) || game.scenes.find(s => lc(s.name) === lc(name))) return `A scene called "${name}" already exists: nothing built (nothing is replaced or deleted).`;
+  const on = game.users.filter(u => u.active && !u.isGM).map(u => u.name);
+  // "break" is a reserved word: execute-macro turns each arg into a variable, so break: true can never be passed
+  if (on.length && a.in_break !== true && a.break !== true) return `Players are on (${on.join(", ")}): piece-built maps are made ahead of time or in a break. If this is a break, add in_break: true. In play, use find and open, or words.`;
+  const kind = lc(a.kind ?? "room"), lib = await propLibrary(), T = lib.textures, gs = 100, M = 3;
+  const tiles = [], walls = [], lights = [], drawings = [];
+  let sort = 0;
+  const tile = (src, x, y, w, h, extra = {}) => tiles.push({ texture: { src }, x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h), sort: sort++, locked: true, ...extra });
+  // opaque = the share of the texture's height that is not transparent. The FA roof textures are transparent along
+  // their bottom (tile 69, slate and moss 45, thatch 2 of 800 px), which left thin seams between roof rows. Each row
+  // is stretched so its opaque part fills its row exactly; the clear band falls on the next row (drawn on top) or,
+  // for the last row, outside the building, so nothing spills past the walls.
+  const fill = (src, x0, y0, x1, y1, cell, extra = {}, opaque = 1) => {
+    const nx = Math.max(1, Math.round((x1 - x0) / cell)), ny = Math.max(1, Math.round((y1 - y0) / cell)), w = (x1 - x0) / nx, h = (y1 - y0) / ny;
+    const th = h / opaque + 1;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) tile(src, x0 + i * w + w / 2, y0 + j * h + th / 2, w + 1, th, extra);
+  };
+  const ROOF_OPAQUE = { "roof-tile": 731 / 800, "roof-slate": 755 / 800, "roof-moss": 755 / 800, "roof-thatch": 798 / 800 };
+  const roofKey = k => (T[k] ? k : "roof-tile");
+  const DOOR = CONST.WALL_DOOR_TYPES?.DOOR ?? 1;
+  const wall = (x0, y0, x1, y1, door = 0) => walls.push({ c: [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)], door, ds: 0 });
+  // a wall line with door gaps [from, to] along it: Foundry walls plus FA wall pieces on top
+  const wallLine = (x0, y0, x1, y1, gaps = []) => {
+    const horiz = y0 === y1, a0 = horiz ? Math.min(x0, x1) : Math.min(y0, y1), a1 = horiz ? Math.max(x0, x1) : Math.max(y0, y1);
+    const at = v => horiz ? [v, y0] : [x0, v];
+    let cur = a0;
+    const seg = (s0, s1) => {
+      if (s1 - s0 < 1) return;
+      wall(...at(s0), ...at(s1));
+      for (let p = s0; p < s1 - 10; p += 300) {
+        const len = Math.min(300, s1 - p), src = len > 250 ? T["wall-3"] : T["wall-2"], [mx, my] = at(p + len / 2);
+        tile(src, mx, my, Math.min(len > 250 ? 300 : 200, len + 20), 100, { rotation: horiz ? 0 : 90 });
+      }
+    };
+    for (const [g0, g1] of [...gaps].sort((p, q) => p[0] - q[0])) { seg(cur, g0); wall(...at(g0), ...at(g1), DOOR); cur = g1; }
+    seg(cur, a1);
+  };
+  let W, H, layoutFn, built = { kind }, indoor = false;
+  const info = [];
+  if (kind === "room") {
+    let rooms = [].concat(a.rooms ?? [{ kind: a.room ?? "taproom" }]).slice(0, 4).map(r => typeof r === "string" ? { kind: r } : r);
+    for (const r of rooms) if (!ROOMS[lc(r.kind)]) return `No room kind "${r.kind}". Kinds: ${Object.keys(ROOMS).join(", ")}.`;
+    rooms = rooms.map(r => { const k = lc(r.kind), def = ROOMS[k]; return { kind: k, name: r.name ?? def.name, w: Math.max(4, Math.min(16, Number(r.w ?? def.w))), d: Number(r.d ?? def.d) }; });
+    const D = Math.max(4, Math.min(14, Math.max(...rooms.map(r => r.d))));
+    W = rooms.reduce((s, r) => s + r.w, 0) + 2 * M; H = D + 2 * M;
+    indoor = true; built.rooms = rooms.map(r => r.kind);
+    layoutFn = () => {
+      fill(T[a.ground === "dirt" ? "flagstones-dirty" : "cobbles"], 0, 0, W * gs, H * gs, 600);
+      let x = M; const y0 = M * gs, y1 = (M + D) * gs;
+      for (const r of rooms) {
+        const x0 = x * gs, x1 = (x + r.w) * gs; r.rect = [x0, y0, x1, y1];
+        fill(T[ROOMS[r.kind].floor], x0, y0, x1, y1, 300);
+        r.items = furnish(r.kind, r.w, D).map(([k, fx, fy, t]) => [k, x0 + fx * gs, y0 + fy * gs, t]);
+        x += r.w;
+      }
+      const L0 = rooms[0].rect[0], R0 = rooms.at(-1).rect[2], fd = (rooms[0].rect[0] + rooms[0].rect[2]) / 2;
+      for (const r of rooms) for (const [k, px, py, t] of r.items) {
+        const pc = lib.pieces[k]; if (!pc) continue;
+        tile(pc.src, px, py, pc.w * gs, pc.h * gs, { rotation: t, ...(/\.webm$/i.test(pc.src) ? { video: { loop: true, autoplay: true, volume: 0 } } : {}) });
+        if (pc.light) { const l = lib.lights[pc.light]; lights.push({ x: Math.round(px), y: Math.round(py), walls: true, config: { bright: l.bright, dim: l.dim, color: l.color, alpha: 0.45, animation: { type: l.animation, speed: 3, intensity: 3 } } }); }
+      }
+      // outer walls with the front door in the middle of the first room's south wall; a door between rooms
+      wallLine(L0, y0, R0, y0);
+      wallLine(L0, y1, R0, y1, [[fd - 50, fd + 50]]);
+      wallLine(L0, y0, L0, y1);
+      wallLine(R0, y0, R0, y1);
+      for (let i = 1; i < rooms.length; i++) { const xm = rooms[i].rect[0], ym = (y0 + y1) / 2; wallLine(xm, y0, xm, y1, [[ym - 50, ym + 50]]); }
+      if (a.labels !== false) rooms.forEach((r, i) => drawings.push(nameplate(r.rect, i === 0 ? "s" : "w", r.name)));
+      // a roof over the building that fades when a token is inside (MAP-CONVENTIONS)
+      const rk = roofKey(`roof-${lc(a.roof ?? "tile")}`);
+      if (a.roof !== false) fill(T[rk], L0, y0, R0, y1, 400,
+        { elevation: 10, occlusion: { modes: [CONST.OCCLUSION_MODES?.FADE ?? 1], alpha: 0 } }, ROOF_OPAQUE[rk] ?? 1);
+      info.push(`${rooms.map(r => `${r.name} (${r.kind}, ${r.w}×${D} squares)`).join(", ")}; front door in the middle of the south wall`);
+    };
+  } else if (kind === "yard") {
+    W = Math.max(12, Math.min(40, Number(a.w ?? 24))); H = Math.max(10, Math.min(30, Number(a.h ?? 16)));
+    let bl = a.buildings ?? 4;
+    bl = (typeof bl === "number" ? Array.from({ length: Math.max(0, Math.min(8, bl)) }, () => ({})) : [].concat(bl)).map(b => typeof b === "string" ? { name: b } : b);
+    const roofs = ["roof-tile", "roof-thatch", "roof-slate", "roof-moss"];
+    built.buildings = bl.map(b => b.name ?? null);
+    layoutFn = () => {
+      fill(T[a.ground === "dirt" ? "flagstones-dirty" : a.ground === "flagstones" ? "flagstones" : "cobbles"], 0, 0, W * gs, H * gs, 600);
+      const rows = [[], []];
+      bl.forEach((b, i) => rows[i % 2].push(b));
+      rows.forEach((row, ri) => {
+        if (!row.length) return;
+        const room = W - 2 - (row.length - 1);
+        let x = 1;
+        row.forEach((b, i) => {
+          const bw = Math.max(3, Math.min(12, Number(b.w ?? Math.floor(room / row.length)))), bd = Math.max(3, Math.min(8, Number(b.d ?? 4)));
+          if (x + bw > W - 1) return;
+          const x0 = x * gs, x1 = (x + bw) * gs, y0 = ri === 0 ? 0 : (H - bd) * gs, y1 = ri === 0 ? bd * gs : H * gs;
+          const rk = roofKey(b.roof ? `roof-${lc(b.roof)}` : roofs[(i + ri) % roofs.length]);
+          fill(T[rk], x0, y0, x1, y1, 400, {}, ROOF_OPAQUE[rk] ?? 1);
+          tile(lib.pieces.chimney.src, x1 - 70, ri === 0 ? y0 + 70 : y1 - 70, 80, 80);
+          wall(x0, y0, x1, y0); wall(x1, y0, x1, y1); wall(x1, y1, x0, y1); wall(x0, y1, x0, y0);
+          drawings.push({ shape: { type: "r", width: x1 - x0, height: y1 - y0 }, x: x0, y: y0, fillType: 0, strokeWidth: 8, strokeColor: "#1a120c", strokeAlpha: 0.95, locked: true });
+          if (b.name && a.labels !== false) drawings.push(nameplate([x0, y0, x1, y1], ri === 0 ? "s" : "n", b.name));
+          x += bw + 1;
+        });
+      });
+      info.push(`${W}×${H} squares, ${bl.length} building${bl.length === 1 ? "" : "s"} along the north and south sides, open east and west`);
+    };
+  } else return `build kinds: room (rooms: up to four of ${Object.keys(ROOMS).join(", ")}) or yard (w, h, buildings, ground).`;
+
+  const scene = await Scene.create({ name, folder: (await folder(PLACES, "Scene")).id, width: W * gs, height: H * gs, padding: 0.1,
+    backgroundColor: "#2a2118", navigation: true, active: false, tokenVision: true, fog: { exploration: true },
+    grid: { type: CONST.GRID_TYPES.GRIDLESS, size: gs, distance: 2, units: "yd" }, environment: { darknessLevel: 0 },
+    flags: { world: { [FLAG]: { place: name, map: `built:${kind}`, built, indoor, made: Date.now() } } } });
+  if (!scene) return "build: the scene could not be made";
+  layoutFn();
+  const d = dims(scene);
+  const tag = o => L(scene, { ...o, flags: foundry.utils.mergeObject(o.flags ?? {}, { world: { [FLAG]: { built: kind } } }) });
+  const off = o => tag({ ...o, x: o.x + d.sceneX, y: o.y + d.sceneY });
+  const offW = w => tag({ ...w, c: [w.c[0] + d.sceneX, w.c[1] + d.sceneY, w.c[2] + d.sceneX, w.c[3] + d.sceneY] });
+  await scene.createEmbeddedDocuments("Tile", tiles.map(off));
+  if (walls.length) await scene.createEmbeddedDocuments("Wall", walls.map(offW));
+  if (lights.length) await scene.createEmbeddedDocuments("AmbientLight", lights.map(off));
+  if (drawings.length) await scene.createEmbeddedDocuments("Drawing", drawings.map(off));
+  let extra = "";
+  if (a.props) { const r = await dressScene(scene, null, lib, [].concat(a.props), party().length); extra = `\nProps: ${r.out.join("; ")}`; }
+  return `Built "${name}" (scene ${scene.id}, not shown): ${info.join("")}. ${tiles.length} pieces, ${walls.length} walls (${walls.filter(w => w.door).length} doors), ${lights.length} lights.` + extra +
+    `\nLook at it with get-scene-image before play, then open {place: "${name}"} when the party gets there.`;
+}
+
+function words(s) { return lc(s).split(/[^a-z0-9äöüß'-]+/).filter(w => w && !STOP.has(w)); }
+// a word in a title or says line must START a word there ("room" is not in "taproom")
+const startsWord = (text, stem) => new RegExp(`(^|[^a-z0-9äöüß])${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(text);
+function score(e, ws) {
+  let s = 0;
+  const tags = (e.tags ?? []).map(lc), title = lc(e.title), says = lc(e.says);
+  for (const w of ws) {
+    const stem = w.replace(/(es|s)$/, "");
+    if (tags.some(t => t === w || t === stem || t.split(" ").includes(w) || t.split(" ").includes(stem))) s += 3;
+    else if (tags.some(t => t.startsWith(stem) && stem.length > 3)) s += 2;
+    if (startsWord(title, stem)) s += 2;
+    if (startsWord(says, stem)) s += 1;
+  }
+  return s;
+}
+
+// ---------- places made from scratch: make, light, theme (brief: briefs/dm-dungeon-maker.md) ----------
+// The engine (layout, walls, doors, picture) lives in scene-maker-dungeon.js beside this file and the
+// look of every maker and land in scene-maker-themes.json. This part only loads them, draws the
+// picture in this window, uploads it, and makes the scene. The party then arrives through `open`.
+const MADE_DIR = `worlds/${game.world.id}/scene-maker/made`;
+async function dungeonEngine() {
+  if (globalThis.SceneMakerDungeon?.loadedAt && Date.now() - globalThis.SceneMakerDungeon.loadedAt < 60e3) return globalThis.SceneMakerDungeon;
+  const r = await fetch(`${BASE}/scene-maker-dungeon.js?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`scene-maker-dungeon.js not found in ${BASE}`);
+  new Function(await r.text())();          // sets globalThis.SceneMakerDungeon
+  globalThis.SceneMakerDungeon.loadedAt = Date.now();
+  return globalThis.SceneMakerDungeon;
+}
+async function themesFile() {
+  const r = await fetch(`${BASE}/scene-maker-themes.json?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`scene-maker-themes.json not found in ${BASE}`);
+  return await r.json();
+}
+async function placesFolder() { return await folder(PLACES, "Scene"); }
+async function currentLand(themes) {
+  const f = await placesFolder();
+  return f.getFlag("world", `${FLAG}.land`) ?? themes.defaultLand ?? "reikland";
+}
+// art on the PC first, else a texture made by code; every texture is loaded before painting
+async function loadTextures(D, themes, theme, made) {
+  const cache = (globalThis.SceneMakerDungeon.texCache ??= {});
+  const names = theme.outdoor && D.textureNames ? D.textureNames(theme)
+    : [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture].filter(Boolean);
+  if (made && D.artNames) names.push(...D.artNames(made));   // the pre-made pieces this place draws (Forgotten Adventures art)
+  // fetch every file not yet cached at once, so the first make of a look does not wait on each in turn
+  const files = [...new Set(names.flatMap(n => D.textureSource(themes, n)).filter(s => s.file && cache[s.file] === undefined).map(s => s.file))];
+  await Promise.all(files.map(async f => {
+    try { const img = new Image(); img.crossOrigin = "anonymous"; img.src = foundry.utils.getRoute(f); await img.decode(); cache[f] = img; }
+    catch (e) { cache[f] = false; }
+  }));
+  const got = new Map(), used = [];
+  for (const name of names) {
+    const key = JSON.stringify(name);
+    if (got.has(key)) continue;
+    let t = null;
+    for (const s of D.textureSource(themes, name)) {
+      if (s.file) {
+        if (cache[s.file] === false) continue;
+        if (!cache[s.file]) {
+          try {
+            const img = new Image(); img.crossOrigin = "anonymous";
+            img.src = foundry.utils.getRoute(s.file); await img.decode();
+            cache[s.file] = img;
+          } catch (e) { cache[s.file] = false; continue; }
+        }
+        t = { img: cache[s.file], scale: s.scale ?? 0.5 }; used.push(s.file.split("/").pop()); break;
+      }
+      if (s.code) { cache[`code:${s.code}`] ??= D.codeTexture(s.code, s.spec, D.hash(s.code)); t = { img: cache[`code:${s.code}`], scale: 1 }; break; }
+    }
+    got.set(key, t);
+  }
+  return { tex: name => got.get(JSON.stringify(name)) ?? null, art: used };
+}
+async function uploadPicture(canvas, fileName) {
+  const FP = foundry.applications?.apps?.FilePicker?.implementation ?? FilePicker;
+  for (const dir of [`worlds/${game.world.id}/scene-maker`, MADE_DIR]) { try { await FP.createDirectory("data", dir, {}); } catch (e) { /* exists */ } }
+  const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.86 });
+  const file = new File([blob], fileName, { type: "image/webp" });
+  const r = await FP.upload("data", MADE_DIR, file, {}, { notify: false });
+  if (!r || r.status === "error") throw new Error(r?.message ? `upload failed: ${r.message}`
+    : "the picture could not be uploaded from this Foundry window. Foundry logins last 24 hours: press F5 in the Gamemaster window, log in again, then make it again");
+  return { path: r.path ?? `${MADE_DIR}/${fileName}`, kb: Math.round(blob.size / 1024) };
+}
+async function setBackground(scene, src) {
+  const lv = (() => { try { return scene.initialLevel ?? scene.levels?.contents?.[0] ?? null; } catch (e) { return null; } })();
+  if (lv) { await lv.update({ "background.src": src }); return; }
+  await scene.update({ "background.src": src });
+}
+async function makePlace(a) {
+  const name = String(a.place ?? "").trim();
+  if (!game.user.can?.("FILES_UPLOAD")) return "make: this Foundry login may not upload files. Press F5 in the Gamemaster window and log in again (logins last 24 hours), then make it again.";
+  if (!name) return "make needs place: the name players will see (e.g. \"The burrow under the mill\")";
+  if (placeScene(name)) return null;                  // the same name reopens the place as it was left
+  if (game.scenes.find(s => lc(s.name) === lc(name))) return `A scene called "${name}" already exists: open {place: "${name}"} uses it as it is.`;
+  const t0 = performance.now();
+  const D = await dungeonEngine(), themes = await themesFile();
+  const req = { ...a, place: name, land: a.land ?? await currentLand(themes) };
+  const made = D.make(themes, req);
+  if (made.error) return `make: ${made.error}`;
+  const { tex, art } = await loadTextures(D, themes, made.theme, made);
+  const canvas = D.paint(made, tex);
+  const slug = lc(name).normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "place";
+  const pic = await uploadPicture(canvas, `${slug}-${made.seed.toString(36)}.webp`);
+  const lib = await propLibrary().catch(() => null);
+  // the engine works at 100 px a square; big places are drawn smaller (k) so the picture stays light
+  const k = made.k ?? 1, sc = ([x, y]) => [Math.round(x * k), Math.round(y * k)];
+  const out = !!made.outdoor;   // villages, farms, camps...: daylight by the hour, not dark underground
+  const rec = { id: `made:${made.theme.kind}`, says: made.theme.looks, indoor: !out, underground: !out,
+    ways_in: [{ name: made.way.name, at: sc(made.way.at) }], spots: made.spots.map(s => ({ name: s.name, at: sc(s.at) })) };
+  const scene = await Scene.create({
+    name, folder: (await placesFolder()).id, width: Math.round(made.W * k), height: Math.round(made.H * k), padding: 0, backgroundColor: "#000000",
+    background: { src: pic.path }, navigation: true, active: false, tokenVision: true, fog: { exploration: true },
+    grid: { type: CONST.GRID_TYPES.GRIDLESS, size: made.pps ?? D.PX, distance: 2, units: "yd" },
+    environment: out ? { darknessLevel: 0, globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } } : { darknessLevel: 1, globalLight: { enabled: false } },
+    flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: !out, underground: !out, rec,
+      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, picture: pic.path,
+        rooms: made.plan.rooms.map(o => ({ name: o.name, use: o.use ?? null, things: o.things ?? [] })) } } } }
+  });
+  if (!scene) return "make: the scene could not be made";
+  if (!scene.background?.src && !(scene.initialLevel ?? scene.levels?.contents?.[0])?.background?.src) await setBackground(scene, pic.path);
+  else { try { await setBackground(scene, pic.path); } catch (e) { /* already set at create */ } }
+  const d = dims(scene), off = (x, y) => [x * k + d.sceneX, y * k + d.sceneY];
+  const tag = o => L(scene, { ...o, flags: { world: { [FLAG]: { made: true } } } });
+  const NORMAL = CONST.WALL_SENSE_TYPES?.NORMAL ?? 20, MOVE = CONST.WALL_MOVEMENT_TYPES?.NORMAL ?? 20;
+  // a fence or hedge rail stops feet, not eyes: the engine gives it sight/light/sound 0
+  const wall = w => tag({ c: [...off(w.c[0], w.c[1]), ...off(w.c[2], w.c[3])], move: MOVE, sight: w.sight ?? NORMAL, light: w.light ?? NORMAL, sound: w.sound ?? NORMAL,
+    ...(w.door ? { door: w.door, ds: w.ds ?? 0, ...(made.theme.doorTexture ? { animation: { type: "swing", texture: made.theme.doorTexture } } : {}) } : {}) });
+  await scene.createEmbeddedDocuments("Wall", [...made.walls, ...made.doors].map(wall));
+  const lights = [], tiles = [];
+  for (const l of made.lights) {
+    const [x, y] = off(l.x, l.y);
+    const anim = l.config.animation ? { type: l.config.animation.type, speed: 2, intensity: 3 } : undefined;
+    lights.push(tag({ x: Math.round(x), y: Math.round(y), walls: true, config: { dim: l.config.dim, bright: l.config.bright, color: l.config.color, alpha: l.config.alpha, ...(anim ? { animation: anim } : {}) } }));
+    const pc = (!l.onFire || l.animated) && l.piece && lib?.pieces?.[l.piece];      // a light over a drawn hearth needs no tile; a fire pit drawn cold gets the moving fire
+    if (pc) {
+      const o = { x: Math.round(TILE_XY_IS_CENTRE ? x : x - pc.w * (made.pps ?? D.PX) / 2), y: Math.round(TILE_XY_IS_CENTRE ? y : y - pc.h * (made.pps ?? D.PX) / 2),
+        width: pc.w * (made.pps ?? D.PX), height: pc.h * (made.pps ?? D.PX), texture: { src: pc.src }, locked: true, hidden: false, sort: 10 };
+      if (/\.(webm|mp4)$/i.test(pc.src)) o.video = { loop: true, autoplay: true, volume: 0 };
+      tiles.push(tag(o));
+    }
+  }
+  if (lights.length) await scene.createEmbeddedDocuments("AmbientLight", lights);
+  if (tiles.length) await scene.createEmbeddedDocuments("Tile", tiles);
+  made.secs = (performance.now() - t0) / 1000;
+  const text = D.describe(made, made.theme, req) + `\nPicture ${pic.kb} KB${art.length ? ` (${art.length} pre-made art files)` : " (textures made by code)"}.`;
+  return { scene, text };
+}
+// a PC's own light, after the player has said what their character carries (Core p. 308 distances)
+const CARRIED = {
+  candle: { dim: 10, color: "#ffc477", anim: "torch" }, lantern: { dim: 20, color: "#ffc477", anim: "torch" },
+  "storm lantern": { dim: 20, aimed: 30, color: "#ffc477", anim: "torch" }, torch: { dim: 20, color: "#ff9a3c", anim: "torch" },
+  "davrich lamp": { dim: 10, color: "#fff0c0", anim: null }
+};
+async function carriedLight(a) {
+  const scene = sceneFor(a.place);
+  if (!scene) return "light: no scene";
+  const src = lc(a.source ?? a.light ?? "");
+  const want = lc(a.who ?? "");
+  if (!want) return "light needs who: the PC (token) carrying it";
+  const t = scene.tokens.find(t => lc(t.name) === want) ?? scene.tokens.find(t => lc(t.name).startsWith(want)) ?? scene.tokens.find(t => lc(t.actor?.name) === want);
+  if (!t) return `light: no token "${a.who}" on "${scene.name}"`;
+  if (!src || src === "none" || src === "out") { await t.update({ "light.dim": 0, "light.bright": 0 }); return `${t.name}: no light.`; }
+  const c = CARRIED[src];
+  if (!c) return `light sources: ${Object.keys(CARRIED).join(", ")}, none`;
+  const dim = a.aimed && c.aimed ? c.aimed : c.dim;
+  await t.update({ light: { dim, bright: Math.round(dim / 2), angle: a.aimed && c.aimed ? 90 : 360, color: c.color, alpha: 0.4,
+    ...(c.anim ? { animation: { type: c.anim, speed: 2, intensity: 2 } } : {}) } });
+  return `${t.name}: ${src}${a.aimed && c.aimed ? " (aimed, 90 degrees)" : ""}, ${dim} yards.`;
+}
+
+switch (act) {
+  case "find": {
+    const cat = await catalogue();
+    const ws = words(a.want ?? a.q ?? "");
+    if (!ws.length) return "find needs want: a few words, e.g. \"roadside inn\" or \"forest clearing at night\"";
+    const kind = lc(a.kind ?? "battle");
+    let list = cat.filter(e => (kind === "any" || e.kind === kind));
+    if (a.indoor === true || a.indoor === false) list = list.filter(e => !!e.indoor === a.indoor);
+    const ranked = list.map(e => ({ e, s: score(e, ws) })).filter(x => x.s >= 3).sort((p, q) => q.s - p.s).slice(0, Number(a.limit ?? 5));
+    if (!ranked.length) return `Nothing in the catalogue fits "${a.want}". Play it in words (with a title card), or prepare a map in a break.`;
+    const used = id => game.scenes.filter(s => s.getFlag("world", FLAG)?.map === id).map(s => s.name);
+    return ranked.map(({ e }, i) => {
+      const extra = [e.indoor ? "indoor" : "outdoor", e.variants?.time?.night ? "night art" : "", e.variants?.season?.winter ? "winter art" : "",
+        e.floors ? `floors: ${e.floors.map(f => f.name).join(", ")}` : "", e.camp ? "camp versions" : ""].filter(Boolean).join(", ");
+      const u = used(e.id);
+      return `${i + 1}. ${e.id}: ${e.title} (${extra}). ${e.says}` + (e.belongs_to ? ` [Published place: ${e.belongs_to}]` : "")
+        + (u.length ? ` Already used for: ${u.join(", ")}.` : "");
+    }).join("\n");
+  }
+
+  case "open": {
+    const name = String(a.place ?? "").trim();
+    if (!name) return "open needs place: the name players will see (e.g. \"The Red Moon\")";
+    const cat = await catalogue();
+    const now = clock(), part = lc(a.time ?? partOfDay(now.hour));
+    const winter = a.season ? lc(a.season) === "winter" : isWinter(now.month);
+    const notes = [];
+    let scene = placeScene(name), made = false, rec = recOf(cat, scene);
+    if (isMapScene(scene)) return `"${scene.name}" is a ${mflag(scene).town ? "town" : "journey"} map: use ${mflag(scene).town ? "town" : "journey"} {op: "show"${mflag(scene).town ? `, place: "${scene.name}"` : ""}}.`;
+
+    if (!scene && !a.map) {
+      // an existing scene of that name (a book scene, a prebuilt map) is used as it is
+      scene = game.scenes.find(s => lc(s.name) === lc(name)) ?? null;
+      if (!scene) return `No place called "${name}" yet. Give map: <catalogue id> (use find first), or play it in words.`;
+      notes.push("existing scene used as it is");
+    }
+    if (!scene) {
+      rec = entryById(cat, a.map);
+      if (!rec) return `No catalogue map "${a.map}". Use find.`;
+      if (rec.kind !== "battle") return `${rec.id} is a ${rec.kind} map: use ${rec.kind === "town" ? `town {place: "${name}", map: "${rec.id}"}` : `journey {op: "show", map: "${rec.id}"}`}.`;
+      let src = rec.source;
+      if (a.floor && rec.floors) {
+        const f = rec.floors.find(f => lc(f.name) === lc(a.floor));
+        if (!f) return `${rec.id} has floors: ${rec.floors.map(f => f.name).join(", ")}`;
+        src = f.source;
+      }
+      if (a.camp && rec.camp) {
+        const n = String(Math.max(1, Math.min(6, Number(a.camp) || party().length || 1)));
+        src = rec.camp[n]?.[winter ? "winter" : "summer"] ?? src; notes.push(`camp for ${n}`);
+      } else if (!a.floor) {
+        if (winter && rec.variants?.season?.winter) { src = rec.variants.season.winter; notes.push("winter art"); }
+        else if (rec.variants?.season?.summer) src = rec.variants.season.summer;
+        if (part === "night" && rec.variants?.time?.night) { src = rec.variants.time.night; notes.push("night art"); }
+      }
+      const doc = await sourceScene(src);
+      if (!doc) return `The map ${rec.id} could not be loaded (pack ${src.pack} missing?).`;
+      const data = doc.toObject();
+      delete data._id;
+      const units = lc(data.grid?.units);
+      data.name = name;
+      data.folder = (await folder(PLACES, "Scene")).id;
+      data.active = false;
+      data.navigation = true;
+      data.grid = { ...(data.grid ?? {}), type: CONST.GRID_TYPES.GRIDLESS, units: "yd",
+        distance: units === "yd" || units === "yds" || units === "yards" ? (data.grid?.distance || 2) : 2 };
+      data.tokenVision = true;
+      if (data.fog) data.fog.exploration = true;
+      data.notes = [];            // no pins carried over from a published map (no spoilers)
+      data.tokens = [];
+      const pkg = doc.pack ? game.packs.get(doc.pack)?.metadata?.packageName : null;
+      if (TOP_LEFT_TILE_PACKAGES.has(pkg)) for (const t of data.tiles ?? []) {
+        t.x = Math.round(Number(t.x) + Number(t.width ?? 0) / 2);
+        t.y = Math.round(Number(t.y) + Number(t.height ?? 0) / 2);
+        if (MAKER_SIGN.test(t.texture?.src ?? "")) t.hidden = true;
+      }
+      if (!rec.indoor) data.environment = foundry.utils.mergeObject(data.environment ?? {},
+        { globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } }, { inplace: false });
+      data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: {
+        place: name, map: rec.id, floor: a.floor ?? null, source: doc.uuid, made: Date.now(), dateMade: now.month || null } } });
+      scene = await Scene.create(data);
+      made = true;
+    }
+
+    const flag = scene.getFlag("world", FLAG) ?? {};
+    const upd = {};
+    const dark = a.darkness != null ? Number(a.darkness) : (notes.includes("night art") ? 0.3 : darknessFor(rec, part, a.indoor ?? flag.indoor));
+    if (a.darkness != null || flag.place) upd["environment.darknessLevel"] = Math.max(0, Math.min(1, dark));
+    if (flag.place && rec && !rec.indoor) {   // daylight on outdoor places (also those made before this rule)
+      upd["environment.globalLight.enabled"] = true;
+      upd["environment.globalLight.darkness.max"] = DAYLIGHT_MAX;
+    }
+    if (flag.place) upd[`flags.world.${FLAG}.lastOpened`] = Date.now();
+    if (a.mood) upd[`flags.world.${FLAG}.mood`] = String(a.mood);
+    if (Object.keys(upd).length) await scene.update(upd);
+
+    const go = a.go !== false;
+    if (!go) {
+      return `${made ? "Prepared" : "Already prepared"}: "${scene.name}" (scene ${scene.id}) from ${rec?.id ?? "an existing scene"}` +
+        (notes.length ? ` (${notes.join(", ")})` : "") + `. Not shown yet: open {place: "${scene.name}"} when the party gets there.`;
+    }
+
+    // the party: everyone's own PC (plus with, minus without), together at the way in
+    let who = party();
+    const without = [].concat(a.without ?? []).map(lc);
+    who = who.filter(x => !without.includes(lc(x.name)));
+    for (const n of [].concat(a.with ?? [])) { const x = actorNamed(n); if (x && !who.includes(x)) who.push(x); else if (!x) notes.push(`no actor "${n}"`); }
+    const here = new Set(scene.tokens.map(t => t.actorId));
+    const arriving = (a.party === false) ? [] : who.filter(x => !here.has(x.id));
+    let way = namedPoint(scene, rec, a.at ?? null);
+    if (!way && a.way_in) way = namedPoint(scene, rec, a.way_in);
+    if (!way && rec?.ways_in?.length) way = { name: rec.ways_in[0].name, p: fromImage(scene, rec.ways_in[0].at) };
+    if (!way) way = autoWayIn(scene, a.way_in);
+    const pts = spots(scene, way.p, arriving.length);
+    const placed = [], missed = [];
+    for (let i = 0; i < arriving.length; i++) {
+      if (!pts[i]) { missed.push(arriving[i].name); continue; }
+      const [t] = await placeTokens(scene, arriving[i], [pts[i]], { all: { hidden: false } });
+      if (t) placed.push(arriving[i].name);
+    }
+
+    if (a.card !== false) await dmTools({ action: "card", title: scene.name, text: a.subtitle ?? "", seconds: 4 });
+    await scene.activate();
+    if (rec && !rec.indoor && a.weather) notes.push(`weather: ${await dmTools({ action: "fx", scene: scene.name, preset: a.weather })}`);
+    const mood = (a.mood === null || a.mood === false) ? null : (a.mood ?? flag.mood ?? (made ? rec?.mood : null));   // mood: null = no sound
+    if (mood) {
+      const r = await dmHelper({ action: "soundscape", op: "set", mood, scene: scene.id });
+      notes.push(`sound: ${String(r).split("\n")[0]}`);
+    }
+    const doors = scene.walls.filter(w => w.door).length, lights = scene.lights.size;
+    const ways = (rec?.ways_in ?? []).map(w => w.name), sp = (rec?.spots ?? []).map(w => w.name);
+    return [
+      `${made ? "Made and opened" : "Opened"} "${scene.name}" (scene ${scene.id})${rec ? ` from ${rec.id}: ${rec.says}` : ""}`,
+      `Party at ${way.name}: ${placed.join(", ") || "nobody new"}${here.size && who.some(x => here.has(x.id)) ? `; already here: ${who.filter(x => here.has(x.id)).map(x => x.name).join(", ")}` : ""}` +
+        (missed.length ? `; NO ROOM for ${missed.join(", ")} (place them by hand)` : ""),
+      `${part}${winter ? ", winter" : ""}; darkness ${scene.environment?.darknessLevel ?? "?"}; ${doors} doors, ${lights} lights, ${scene.walls.size ? "walls" : "open (no walls: everyone sees everything)"}.`,
+      (ways.length || sp.length) ? `Ways in: ${ways.join(", ") || "-"}. Spots: ${sp.join(", ") || "-"}.` : "Spots by name: north, south, east, west edge, centre, or [x, y] yards from the top-left.",
+      notes.length ? `Notes: ${notes.join("; ")}` : ""
+    ].filter(Boolean).join("\n");
+  }
+
+  case "cast": {
+    const scene = sceneFor(a.place);
+    if (!scene) return "cast: no scene (give place, or open one first)";
+    const cat = await catalogue(), rec = recOf(cat, scene);
+    const list = [].concat(a.who ?? []).map(w => typeof w === "string" ? { name: w } : w);
+    if (!list.length) return "cast needs who: [{name, count?, at?, hidden?, side?}]";
+    const castFolder = await folder(CAST, "Actor");
+    const out = [], taken = [];
+    for (const w of list) {
+      const count = Math.max(1, Math.min(30, Number(w.count ?? 1)));
+      // 1. already imported, 2. any other world NPC/creature not owned by a player, 3. the bestiaries
+      let actor = game.actors.find(x => x.folder?.id === castFolder.id && lc(x.name) === lc(w.name));
+      if (!actor) actor = game.actors.find(x => lc(x.name) === lc(w.name) && x.type !== "character" && !x.hasPlayerOwner);
+      if (!actor) {
+        const order = w.pack ? [w.pack, ...BESTIARIES.filter(p => p !== w.pack)] : BESTIARIES;
+        let hit = null; const near = [];
+        for (const pid of order) {
+          const pack = game.packs.get(pid); if (!pack) continue;
+          const idx = await pack.getIndex();
+          const e = idx.find(e => lc(e.name) === lc(w.name));
+          if (e) { hit = { pack, e }; break; }
+          for (const x of idx) if (lc(x.name).includes(lc(w.name)) && near.length < 8) near.push(`${x.name} (${pack.metadata.label})`);
+        }
+        if (!hit) { out.push(`"${w.name}": not found, nothing placed.` + (near.length ? ` Did you mean: ${near.join("; ")}?` : "")); continue; }
+        const doc = await hit.pack.getDocument(hit.e._id);
+        const data = game.actors.fromCompendium(doc);
+        data.folder = castFolder.id;
+        data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid } } });
+        actor = await Actor.create(data, { skipSpecialisationChoice: true });
+        if (!actor) { out.push(`"${w.name}": import failed.`); continue; }
+      }
+      const pt = namedPoint(scene, rec, w.at ?? null) ?? namedPoint(scene, rec, "centre");
+      const size = Math.max(1, Number(actor.prototypeToken?.width ?? 1));
+      const pts = spots(scene, pt.p, count, size, taken);
+      taken.push(...pts);
+      const base = w.label ?? actor.prototypeToken?.name ?? actor.name;
+      const existing = scene.tokens.filter(t => lc(t.name).startsWith(lc(base))).length;
+      const numbered = count > 1 || existing > 0;
+      const linked = !!actor.prototypeToken?.actorLink && count === 1;
+      const disp = { hostile: -1, neutral: 0, friendly: 1, secret: -2 }[lc(w.side ?? "hostile")] ?? -1;
+      const made = await placeTokens(scene, actor, pts, {
+        all: { hidden: w.hidden !== false, disposition: disp, actorLink: linked },
+        each: i => ({ name: numbered ? `${base} ${existing + i + 1}` : base })
+      });
+      out.push(`${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` +
+        made.map(t => `${t.name} [${t.id}]`).join(", ") + (made.length < count ? ` (only room for ${made.length})` : ""));
+    }
+    return `On "${scene.name}":\n` + out.join("\n");
+  }
+
+  case "reveal": {
+    const scene = sceneFor(a.place);
+    if (!scene) return "reveal: no scene";
+    const ids = [].concat(a.who ?? []).map(String);
+    if (!ids.length) return "reveal needs who: a token name prefix (\"Bandit\") or ids";
+    const hits = scene.tokens.filter(t => ids.includes(t.id) || ids.some(n => lc(t.name).startsWith(lc(n))))
+      .filter(t => !t.actor?.hasPlayerOwner);
+    if (!hits.length) return `No tokens matching ${ids.join(", ")} on "${scene.name}".`;
+    const hidden = a.hidden === true;
+    await scene.updateEmbeddedDocuments("Token", hits.map(t => ({ _id: t.id, hidden })));
+    return `${hidden ? "Hidden" : "Revealed"} on "${scene.name}": ${hits.map(t => t.name).join(", ")}`;
+  }
+
+  case "where": {
+    const scene = sceneFor(a.place);
+    if (!scene) return "where: no scene";
+    const cat = await catalogue(), rec = recOf(cat, scene);
+    const d = dims(scene), per = (scene.grid.distance || 2) / d.size;
+    const yd = p => `[${Math.round((p.x - d.sceneX) * per)}, ${Math.round((p.y - d.sceneY) * per)}]`;
+    const toks = scene.tokens.map(t => `${t.name}${t.hidden ? " (hidden)" : ""} ${yd({ x: t.x + t.width * d.size / 2, y: t.y + t.height * d.size / 2 })}`);
+    return `"${scene.name}": ${Math.round(d.sceneWidth * per)} × ${Math.round(d.sceneHeight * per)} yards` + (rec ? ` (${rec.id}: ${rec.says})` : "") +
+      `\nWays in: ${(rec?.ways_in ?? []).map(w => `${w.name} ${yd(fromImage(scene, w.at))}`).join(", ") || "edges (north, south, east, west)"}` +
+      `\nSpots: ${(rec?.spots ?? []).map(w => `${w.name} ${yd(fromImage(scene, w.at))}`).join(", ") || "-"}` +
+      `\nTokens (yards from top-left): ${toks.join("; ") || "none"}`;
+  }
+
+  case "places": {
+    const mine = game.scenes.filter(s => s.getFlag("world", FLAG)?.place);
+    if (!mine.length) return "No places made yet.";
+    const day = 86400e3, older = a.older != null ? Number(a.older) : null;
+    const rows = mine.map(s => {
+      const f = s.getFlag("world", FLAG), last = f.lastOpened ?? f.made;
+      return { s, f, last, age: Math.floor((Date.now() - last) / day) };
+    }).filter(r => older == null || r.age >= older).sort((p, q) => q.last - p.last);
+    return (older != null ? `Places unused for ${older}+ real days (a list for Dustin; nothing is deleted):\n` : "") +
+      rows.map(r => `${r.s.name} (${r.f.map}${r.f.floor ? `, ${r.f.floor}` : ""}): ${r.s.tokens.size} tokens, last opened ${r.age} days ago${r.s.active ? ", ACTIVE" : ""}`).join("\n");
+  }
+
+  case "catalogue": {
+    const cat = await catalogue(), op = lc(a.op ?? "list");
+    if (op === "show") {
+      const e = entryById(cat, a.id);
+      return e ? JSON.stringify(e, null, 1) : `No catalogue entry "${a.id}".`;
+    }
+    if (op === "scan") {
+      const known = new Set(cat.flatMap(e => [e.source, ...Object.values(e.variants ?? {}).flatMap(v => Object.values(v)),
+        ...(e.floors ?? []).map(f => f.source), ...Object.values(e.camp ?? {}).flatMap(v => Object.values(v))]).map(s => `${s.pack}.${s.id}`));
+      const lines = [];
+      for (const pack of game.packs.filter(p => p.documentName === "Scene")) {
+        const idx = await pack.getIndex();
+        const n = idx.filter(e => !known.has(`${pack.collection}.${e._id}`));
+        if (n.length) lines.push(`${pack.collection} (${pack.metadata.label}): ${n.length} not in the catalogue, e.g. ${n.slice(0, 4).map(e => e.name).join("; ")}`);
+      }
+      const world = game.scenes.filter(s => !s.getFlag("world", FLAG)?.place && !s.getFlag("core", "sourceId")?.includes("Compendium"));
+      return (lines.join("\n") || "Every scene pack is catalogued.") + `\nWorld scenes (opened by exact name with open {place}): ${world.length}.`;
+    }
+    const by = k => cat.filter(e => e.kind === k).map(e => e.id).join(", ");
+    return `Battle maps (${cat.filter(e => e.kind === "battle").length}): ${by("battle")}\nRegion maps: ${by("region")}\nTown maps: ${by("town")}`;
+  }
+
+  case "journey": {
+    const op = lc(a.op ?? "show");
+    const cat = await catalogue();
+    const regions = cat.filter(e => e.kind === "region");
+    if (op === "maps") return "Region maps: " + regions.map(e => `${e.id} (${e.title}${e.scale === "source" ? "" : ", no scale"})`).join("; ");
+    const journeys = game.scenes.filter(s => mflag(s).journey);
+    let rec = null, scene = null, made = false;
+    if (a.map) {
+      rec = entryById(cat, a.map);
+      if (!rec || rec.kind !== "region") return `No owned region map "${a.map}". Region maps: ${regions.map(e => e.id).join(", ")}. With none for the area, play the road in words.`;
+      scene = journeys.find(s => mflag(s).map === rec.id) ?? null;
+    } else {
+      scene = journeys.sort((p, q) => (mflag(q).lastOpened ?? mflag(q).made) - (mflag(p).lastOpened ?? mflag(p).made))[0] ?? null;
+      rec = scene ? recOf(cat, scene) : regions[0] ?? null;
+      if (!rec) return "The catalogue has no region map.";
+    }
+    if (!scene) {
+      scene = await makeMapScene(rec, `Journey: ${rec.title}`, { journey: true });
+      if (!scene) return `The map ${rec.id} could not be loaded (pack ${rec.source.pack} missing?).`;
+      made = true;
+    }
+    if (op === "show") return await showMap(scene, rec, a, made);
+    return (await travelOp(scene, rec, op, a)) ?? "journey ops: show {map?, at?, go?} | move {to, via?} | pin {name, at?, note?} | where | maps";
+  }
+
+  case "town": {
+    const op = lc(a.op ?? "open");
+    const name = String(a.place ?? "").trim();
+    const cat = await catalogue();
+    if (op === "maps") return "Town maps: " + cat.filter(e => e.kind === "town").map(e => `${e.id} (${e.title})`).join("; ") +
+      ". A town with no map of its own: open a ready street or market map (find {want: \"town street\"}).";
+    if (!name) return "town needs place: the town's name";
+    let scene = game.scenes.find(s => mflag(s).town && lc(s.name) === lc(name)) ?? null, made = false;
+    let rec = scene ? recOf(cat, scene) : null;
+    if (!scene) {
+      rec = entryById(cat, a.map ?? name);
+      if (!rec) return `No town map for "${name}". Town maps: ${cat.filter(e => e.kind === "town").map(e => e.id).join(", ")}. Otherwise open a ready street map under the town's name (find, open) or play it in words.`;
+      if (rec.kind === "battle") return `${rec.id} is a battle map: use open {place: "${name}", map: "${rec.id}"}.`;
+      if (rec.kind === "region") return `${rec.id} is a region map: use journey {op: "show", map: "${rec.id}"}.`;
+      scene = await makeMapScene(rec, name, { town: true });
+      if (!scene) return `The map ${rec.id} could not be loaded (pack ${rec.source.pack} missing?).`;
+      made = true;
+    }
+    if (op === "open" || op === "show") return await showMap(scene, rec, a, made);
+    return (await travelOp(scene, rec, op, a)) ?? "town ops: open {place, map?, at?, go?} | move {place, to} | pin {place, name, at?, note?} | where {place}";
+  }
+
+  case "dress": {
+    const scene = sceneFor(a.place);
+    if (!scene) return "dress: no scene (give place, or open one first)";
+    if (isMapScene(scene)) return `"${scene.name}" is a journey or town map: dress is for places.`;
+    const op = lc(a.op ?? "add");
+    if (op === "douse" || op === "light") {
+      const want = a.kind ? lc(a.kind) : null;
+      const ls = scene.lights.filter(l => { const f = l.flags?.world?.[FLAG]; return f?.light && (!want || f.kind === want || f.light === want); });
+      if (!ls.length) return `No Scene Maker lights${want ? ` for "${want}"` : ""} on "${scene.name}".`;
+      await scene.updateEmbeddedDocuments("AmbientLight", ls.map(l => ({ _id: l.id, hidden: op === "douse" })));
+      return `${op === "douse" ? "Put out" : "Lit"} ${ls.length} light${ls.length > 1 ? "s" : ""} on "${scene.name}".`;
+    }
+    const items = [].concat(a.props ?? (a.kind ? [{ kind: a.kind, at: a.at, count: a.count, rot: a.rot, lit: a.lit }] : []));
+    if (!items.length) return `dress needs props: [{kind, at?, count?, rot?, lit?}]. Kinds: ${DRESS_KINDS.join(", ")}.`;
+    const cat = await catalogue(), lib = await propLibrary();
+    const r = await dressScene(scene, recOf(cat, scene), lib, items, party().length);
+    return `On "${scene.name}": ${r.out.join("; ")}. ${r.tiles} pieces, ${r.lights} lights, ${r.walls ? `${r.walls} movement walls` : "no walls"}.`;
+  }
+
+  case "make": {
+    const name = String(a.place ?? "").trim();
+    let text;
+    if (name && placeScene(name)) text = `"${placeScene(name).name}" already exists: reopened as it was left (make with a new name for a new place).`;
+    else {
+      const r = await makePlace(a);
+      if (typeof r === "string") return r;
+      text = r.text;
+    }
+    if (a.go === false) return `${text}\nNot shown yet: open {place: "${name}"} when the party gets there.`;
+    const opened = await game.macros.getName("Scene Maker").execute({ args: { ...a, action: "open", place: name } });
+    return `${text}\n${opened}`;
+  }
+
+  case "light": return await carriedLight(a);
+
+  case "theme": {
+    const themes = await themesFile();
+    const lands = Object.keys(themes.lands ?? {});
+    if (!a.land) return `Land now: ${await currentLand(themes)}. Lands: ${lands.join(", ")}.`;
+    const land = lc(a.land);
+    if (!themes.lands?.[land]) return `No land "${a.land}". Lands: ${lands.join(", ")}.`;
+    await (await placesFolder()).setFlag("world", `${FLAG}.land`, land);
+    return `Land set to ${land}: every new place uses it until it is changed.`;
+  }
+
+  case "build": return await buildPlace(a);
+
+  default:
+    return "actions: find {want, indoor?} | open {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, without?, with?, go?, camp?} | " +
+      "cast {place?, who: [{name, count?, at?, hidden?, side?, pack?, label?}]} | reveal {who, hidden?, place?} | where {place?} | " +
+      "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|move|pin|where|maps, map?, at?, to?, via?, name?, note?} | " +
+      "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +
+      "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
+      "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
+      "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|none, aimed?} | theme {land?}";
+}
