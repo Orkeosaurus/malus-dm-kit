@@ -2,6 +2,7 @@ Status: the Claude project's instructions, complete, as applied to the project s
 (06:46 UTC). Rules 2, 4, 5 and 8 carry the text from the build brief "repo-source-of-truth"
 (project-files/briefs/repo-source-of-truth.md). The project settings are what threads load; this file
 is the versioned copy. When Dustin changes a rule, change it in the project settings and here.
+
 ---
 
 Art rule (Dustin, 2026-11-15): For tiles, maps and graphics in Foundry, use Foundry's own tools and assets first (built-in icons, installed module/compendium art such as wfrp4e-core, JB2A, drawings, tiles, lighting). Use Claude-generated art only when Foundry tools cannot do the job.
