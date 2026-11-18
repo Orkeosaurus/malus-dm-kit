@@ -82,22 +82,37 @@ function themeOf(themes, req) {
   if (!makers[by]) { notes.push(`no look for "${req.by}", used ${K.by || "natural"}`); by = K.by || "natural"; }
   let land = lc(req.land) || lc(themes.defaultLand) || "reikland";
   if (!lands[land]) { notes.push(`no land "${req.land}", used ${themes.defaultLand || "reikland"}`); land = lc(themes.defaultLand) || "reikland"; }
-  const state = lc(req.state) || (by === "natural" ? "abandoned" : "in use");
+  // squatters: someone else lives here now. Only their traces are drawn (bedding, fires, loot,
+  // barricades), never tokens: who is here is the DM's to establish and cast.
+  let now = lc(req.now) || null;
+  if (now && !makers[now]) { notes.push(`no look for "${req.now}" (now), makers: ${Object.keys(makers).join(", ")}`); now = null; }
+  if (now === by) now = null;
+  const state = now ? "abandoned" : (lc(req.state) || K.state || (by === "natural" ? "abandoned" : "in use"));
   let t = mergeDeep(themes.base ?? {}, K);
   if (makers[by].like && makers[makers[by].like]) t = mergeDeep(t, makers[makers[by].like]);   // a maker can start from another
   t = mergeDeep(t, makers[by]);
-  if (K.byMaker?.[by]) t = mergeDeep(t, K.byMaker[by]);
+  const KB = K.byMaker?.[by];
+  if (KB?.like && makers[KB.like]) { const M = makers[KB.like]; t = mergeDeep(t, M.like && makers[M.like] ? mergeDeep(makers[M.like], M) : M); }   // a kind's own look for this maker
+  if (KB) t = mergeDeep(t, KB);
   t = mergeDeep(t, { land: lands[land] });
   if (t.states?.[state]) t = mergeDeep(t, t.states[state]);
+  if (K.force) t = mergeDeep(t, K.force);                 // what every place of this kind keeps (a sewer is unlit)
   // what the place is for: the DM's purpose, else the kind's or the maker's default
   const P = themes.purposes ?? {};
-  let purposeName = lc(req.purpose) || lc(K.byMaker?.[by]?.purpose) || lc(t.purpose) || null;
+  let purposeName = lc(req.purpose) || lc(KB?.purpose) || lc(K.purpose) || lc(t.purpose) || null;
   if (purposeName === "none") purposeName = null;
   else if (purposeName && !P[purposeName]) { notes.push(`no purpose "${req.purpose}", purposes: ${Object.keys(P).join(", ")}`); purposeName = lc(t.purpose) && P[lc(t.purpose)] ? lc(t.purpose) : null; }
   let programme = purposeName ? P[purposeName] : null;
   if (programme && t.purposeByMaker?.[purposeName]) programme = mergeDeep(programme, t.purposeByMaker[purposeName]);
   const allRoles = Object.values(P).filter(p => p && p.roles).flatMap(p => p.roles).filter(R => !R.entry);
-  return { ...t, kind, by, landName: land, state, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {} };
+  let squat = null;
+  if (now) {
+    const M = makers[now], S = mergeDeep(M.like && makers[M.like] ? makers[M.like] : {}, M);
+    const SQ = themes.squat ?? {};
+    squat = { by: now, light: S.light ?? null, dressing: S.dressing ?? {}, bits: S.bits, looks: S.squatLooks ?? SQ.looks?.[now] ?? `signs that ${now} live here now`,
+      recipes: mergeDeep(SQ.default ?? {}, SQ.byMaker?.[now] ?? {}) };
+  }
+  return { ...t, kind, by, landName: land, state, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {}, squat };
 }
 
 // ---------- the programme: what the place is for, which rooms it needs ----------
@@ -428,11 +443,12 @@ function tryPlan(rooms, theme, r, pg) {
 
 // ---------- passages ----------
 function passages(plan, theme, r, nz) {
-  const segs = [];   // {x1,y1,x2,y2,w}
+  const segs = [];   // {x1,y1,x2,y2,w,tag,li}: tag says what the run is (link, annex, exit, dead, way)
+  let tag = "link", li = -1;
   const [wmin, wmax] = theme.corridor ?? [2, 2];
   const width = t => lerp(wmin, wmax, t);
   const straight = (theme.straightness ?? 0) >= 0.8;
-  const addPath = (pts, wfun) => { for (let i = 1; i < pts.length; i++) segs.push({ x1: pts[i - 1][0], y1: pts[i - 1][1], x2: pts[i][0], y2: pts[i][1], w: wfun(i / pts.length) }); };
+  const addPath = (pts, wfun) => { for (let i = 1; i < pts.length; i++) segs.push({ x1: pts[i - 1][0], y1: pts[i - 1][1], x2: pts[i][0], y2: pts[i][1], w: wfun(i / pts.length), tag, li }); };
   const organic = (A, B, w0, bendK = 1) => {
     const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
     const bend = r.range(-1, 1) * Math.min(plan.S, L) * (theme.bend ?? 0.2) * bendK;
@@ -446,7 +462,7 @@ function passages(plan, theme, r, nz) {
     const wo = r() * 50;
     addPath(pts, t => (w0 != null ? w0 * (1 + (nz(wo + t * 3, wo) - 0.5) * 0.35) : width(nz(wo + t * 3, wo))));
   };
-  const box = (x1, y1, x2, y2, w) => segs.push({ x1, y1, x2, y2, w, box: true });
+  const box = (x1, y1, x2, y2, w) => segs.push({ x1, y1, x2, y2, w, box: true, tag, li });
   // axis-aligned: one straight run at a height (or x) both rooms share, else one jog in the gap
   const built = (Ro, Bo, w, horiz) => {
     const ax = horiz ? "cy" : "cx", ext = horiz ? "h" : "w";
@@ -466,7 +482,8 @@ function passages(plan, theme, r, nz) {
     ? { room: R.i, axis: "v", x: R.cx + (s === "e" ? 1 : -1) * R.w / 2, y: at, w, ...extra }
     : { room: R.i, axis: "h", x: at, y: R.cy + (s === "s" ? 1 : -1) * R.h / 2, w, ...extra };
   const opp = { e: "w", w: "e", n: "s", s: "n" };
-  for (const l of plan.links) {
+  plan.links.forEach((l, i) => {
+    tag = "link"; li = i;
     const A = plan.rooms[l.a], B = plan.rooms[l.b];
     if (straight) {
       const w = l.w ?? Math.round(width(r()) * 2) / 2;
@@ -474,7 +491,8 @@ function passages(plan, theme, r, nz) {
       const c = built(A, B, w, horiz);
       mouths.push(edgeMouth(A, l.side, c.a, w, { kind: l.kind, near: true }), edgeMouth(B, opp[l.side], c.b, w, { kind: l.kind }));
     } else organic([A.cx, A.cy], [B.cx, B.cy], l.w && l.kind !== "side" ? l.w : null);
-  }
+  });
+  li = -1; tag = "annex";
   // annexes: built ones share a wall with their wing and open through it; dug ones sit on a short neck
   const neck = theme.neck ?? (straight ? 1.5 : Math.max(1.3, wmin));
   for (const a of plan.rooms.filter(a => a.annex)) {
@@ -489,6 +507,7 @@ function passages(plan, theme, r, nz) {
     } else organic([P.cx, P.cy], [a.cx, a.cy], neck, 0.4);
   }
   // other ways out run off the edge of the map
+  tag = "exit";
   for (const x of plan.exits.filter(x => x.from >= 0)) {
     const A = plan.rooms[x.from], [dx, dy] = x.d;
     const far = dx ? (dx > 0 ? plan.W - A.cx : A.cx) + MARGIN + 3 : A.cy + MARGIN + 3;
@@ -498,6 +517,7 @@ function passages(plan, theme, r, nz) {
     x.at = [ex, ey];
   }
   const alcoves = [];
+  tag = "dead";
   for (const d of plan.dead) {
     const A = plan.rooms[d.from];
     if (straight) {
@@ -512,6 +532,7 @@ function passages(plan, theme, r, nz) {
       if (d.nook) alcoves.push({ cx: d.x, cy: d.y, r: r.range(1.2, 1.8) });
     }
   }
+  tag = "way";
   const w0 = theme.wayWidth ?? (straight ? Math.max(2, wmin) : Math.max(1.5, (wmin + wmax) / 2));
   if (straight) box(plan.way.x, plan.way.y0, plan.way.x, plan.way.y1 + 2, w0);
   else {
@@ -811,6 +832,106 @@ function layoutWithRetry(req, theme, seed) {
   return { error: `could not lay it out (${last.error})` };
 }
 
+// ---------- the passages as runs: water channels (sewers), rails and timber sets (mines), a collapse ----------
+// A run is one passage from end to end (joined segments), in squares of the picture.
+function runsOf(L) {
+  const { ox, oy } = L.fd, runs = [];
+  let cur = null;
+  for (const sg of L.fd.segs) {
+    const a = [sg.x1 + ox, sg.y1 + oy], b = [sg.x2 + ox, sg.y2 + oy];
+    const last = cur?.pts[cur.pts.length - 1];
+    if (cur && cur.tag === sg.tag && cur.li === sg.li && Math.hypot(last[0] - a[0], last[1] - a[1]) < 0.05) { cur.pts.push(b); cur.ws.push(sg.w); }
+    else { cur = { tag: sg.tag, li: sg.li, box: !!sg.box, pts: [a, b], ws: [sg.w] }; runs.push(cur); }
+  }
+  for (const u of runs) { let t = 0; u.len = 0; for (let k = 1; k < u.pts.length; k++) u.len += Math.hypot(u.pts[k][0] - u.pts[k - 1][0], u.pts[k][1] - u.pts[k - 1][1]); void t; }
+  return runs;
+}
+// the point and direction a distance d along a run
+function along(u, d) {
+  let acc = 0;
+  for (let k = 1; k < u.pts.length; k++) {
+    const p = u.pts[k - 1], q = u.pts[k], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (acc + l >= d || k === u.pts.length - 1) { const t = l ? clamp((d - acc) / l, 0, 1) : 0; return { x: lerp(p[0], q[0], t), y: lerp(p[1], q[1], t), dx: l ? (q[0] - p[0]) / l : 1, dy: l ? (q[1] - p[1]) / l : 0, w: u.ws[k - 1] }; }
+    acc += l;
+  }
+  return null;
+}
+function inAnyRoom(L, x, y, pad = 0) {
+  const { ox, oy } = L.fd;
+  return L.plan.rooms.some(o => Math.abs(x - ox - o.cx) <= o.w / 2 + pad && Math.abs(y - oy - o.cy) <= o.h / 2 + pad);
+}
+function featuresOf(L, theme, req, r) {
+  const { nx, ny } = L.fd, runs = runsOf(L);
+  const out = { runs, wet: null, busy: null, channels: [], bridges: [], rails: [], props: [], collapse: null, walls: [] };
+  const band = (u, half, m) => {   // mark the cells within half a width of a run
+    for (let k = 1; k < u.pts.length; k++) {
+      const [x1, y1] = u.pts[k - 1], [x2, y2] = u.pts[k];
+      for (let j = C(Math.min(y1, y2) - half - 1); j <= C(Math.max(y1, y2) + half + 1); j++) for (let i = C(Math.min(x1, x2) - half - 1); i <= C(Math.max(x1, x2) + half + 1); i++) {
+        if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
+        const px = (i + 0.5) / CELL, py = (j + 0.5) / CELL, vx = x2 - x1, vy = y2 - y1, L2 = vx * vx + vy * vy || 1;
+        const t = clamp(((px - x1) * vx + (py - y1) * vy) / L2, 0, 1);
+        if (Math.hypot(px - x1 - t * vx, py - y1 - t * vy) <= half) m[j * nx + i] = 1;
+      }
+    }
+  };
+  // a drain runs between chambers, not into a store room
+  const dry = u => { if (u.tag !== "link") return false; const l = L.plan.links[u.li]; return [l.a, l.b].some(i => ["store"].includes(L.plan.rooms[i].type)); };
+  const C = v => Math.floor(v * CELL);
+  // a channel of water down the middle of the drains, with a walkway each side
+  const ch = theme.channel;
+  if (ch) {
+    const wet = new Uint8Array(nx * ny), half = (ch.w ?? 1.2) / 2;
+    for (const u of runs.filter(u => (u.tag === "link" || u.tag === "exit") && !dry(u))) {
+      out.channels.push(u);
+      band(u, half + 0.15, wet);
+      // a slab or plank bridge where a long drain runs between two rooms
+      if (u.len >= 7) for (let d = u.len / 2, n = Math.max(1, Math.floor(u.len / 14)), k = 0; k < n; k++) {
+        const a = along(u, n === 1 ? d : u.len * (k + 1) / (n + 1));
+        if (a && !inAnyRoom(L, a.x, a.y, 0.5)) out.bridges.push({ x: a.x, y: a.y, th: Math.atan2(a.dy, a.dx), len: ch.w + 0.9, w: 1.1 });
+      }
+    }
+    out.wet = wet;
+    // where a channel stops in a room it drops into a sump under a grate
+    const ends = [];
+    for (const u of out.channels) for (const p of [u.pts[0], u.pts[u.pts.length - 1]]) ends.push(p);
+    out.sumps = ends.filter(p => ends.filter(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.6).length === 1 && p[0] > 1 && p[1] > 1 && p[0] < L.fd.Wsq - 1 && p[1] < L.fd.Hsq - 1);
+  }
+  out.busy = out.wet ? Uint8Array.from(out.wet) : null;
+  // rails along the galleries and out of the adit; nothing stands on them
+  if (theme.rails) {
+    out.busy ??= new Uint8Array(nx * ny);
+    for (const u of runs.filter(u => u.tag === "link" || u.tag === "way" || u.tag === "exit")) { out.rails.push(u); band(u, 0.6, out.busy); }
+  }
+  // timber sets: a beam across the passage every few squares, where it runs through rock
+  if (theme.props) {
+    const every = theme.props.every ?? 3;
+    for (const u of runs.filter(u => u.tag !== "annex")) for (let d = every / 2; d < u.len; d += every) {
+      const a = along(u, d); if (!a || inAnyRoom(L, a.x, a.y, 0.3)) continue;
+      out.props.push({ x: a.x, y: a.y, th: Math.atan2(a.dy, a.dx), len: a.w + 0.8 });
+    }
+  }
+  // an abandoned place may have a fallen roof across a passage that is not the only way through:
+  // a loop, else another way out, else a blind passage
+  const want = [].concat(req.features ?? []).map(lc);
+  if (!want.includes("no collapse") && (want.includes("collapse") || (theme.state === "abandoned" && r.chance(theme.collapseChance ?? 0.6)))) {
+    const loopIds = new Set(L.plan.links.map((l, i) => l.tree ? -1 : i).filter(i => i >= 0));
+    const pickFrom = [runs.filter(u => u.tag === "link" && loopIds.has(u.li)), runs.filter(u => u.tag === "exit"), runs.filter(u => u.tag === "dead")];
+    for (const list of pickFrom) {
+      const cands = [];
+      for (const u of list) { const ok = []; for (let d = 0.5; d < u.len; d += 0.5) { const a = along(u, d); if (a && !inAnyRoom(L, a.x, a.y, 1.2) && a.x > 2 && a.y > 2 && a.x < L.fd.Wsq - 2 && a.y < L.fd.Hsq - 2) ok.push(a); } if (ok.length >= 2) cands.push({ u, a: ok[Math.floor(ok.length / 2)] }); }
+      if (!cands.length) continue;
+      const { u, a } = r.pick(cands);
+      const nxv = -a.dy, nyv = a.dx, h = a.w / 2 + 1.2;
+      out.walls.push({ c: [a.x - nxv * h, a.y - nyv * h, a.x + nxv * h, a.y + nyv * h].map(v => Math.round(v * PX)), move: MOVE, sight: SENSE, light: SENSE, sound: SENSE });
+      const l = u.tag === "link" ? L.plan.links[u.li] : null;
+      const near = L.plan.rooms.slice().sort((p, q) => Math.hypot(p.cx + L.fd.ox - a.x, p.cy + L.fd.oy - a.y) - Math.hypot(q.cx + L.fd.ox - a.x, q.cy + L.fd.oy - a.y))[0];
+      out.collapse = { x: a.x, y: a.y, w: a.w, th: Math.atan2(a.dy, a.dx), what: l ? `the passage between the ${L.plan.rooms[l.a].name} and the ${L.plan.rooms[l.b].name}` : u.tag === "exit" ? `the way out from the ${near.name}` : `the blind passage off the ${near.name}`, exit: u.tag === "exit" };
+      break;
+    }
+  }
+  return out;
+}
+
 // ---------- walls, doors, spots and lights as Foundry data (pixels from the picture's top-left) ----------
 const SENSE = 20, MOVE = 20;
 function wallsOf(L, theme, r) {
@@ -839,7 +960,7 @@ function wallsOf(L, theme, r) {
   }
   return { walls, doors };
 }
-function spotsOf(L) {
+function spotsOf(L, wet) {
   const { ox, oy, nx, ny } = L.fd;
   const sp = L.plan.rooms.map(o => {
     // the floor cell nearest the room centre that is clear of walls
@@ -847,7 +968,7 @@ function spotsOf(L) {
     const R = Math.ceil(Math.max(o.w, o.h) / 2 * CELL);
     for (let j = Math.max(0, Math.floor(cj - R)); j <= Math.min(ny - 1, Math.ceil(cj + R)); j++)
       for (let i = Math.max(0, Math.floor(ci - R)); i <= Math.min(nx - 1, Math.ceil(ci + R)); i++) {
-        const k = j * nx + i; if (!L.seen[k] || L.D[k] < 3) continue;
+        const k = j * nx + i; if (!L.seen[k] || L.D[k] < 3 || wet?.[k]) continue;
         const d = Math.hypot(i - ci, j - cj); if (d < bd) { bd = d; best = k; }
       }
     const k = best >= 0 ? best : nearestFloor(L.floor, nx, ny, [Math.floor(ci), Math.floor(cj)]);
@@ -920,17 +1041,20 @@ const PIECES = {
   throne: { w: 3, h: 2.2, label: "high seat on a dais" }, latrine: { w: 2.2, h: 0.9, label: "latrine bench" }, chains: { w: 1.4, h: 0.4, label: "chains on the wall" },
   straw: { w: 1.6, h: 1.4, label: "straw", flat: true }, bones: { w: 1.6, h: 1.4, label: "bone pile", round: true }, candles: { w: 0.6, h: 0.6, label: "candle stands", round: true, fire: true },
   loot: { w: 2, h: 1.8, label: "loot pile", round: true }, tools: { w: 2, h: 0.5, label: "tools on the wall" }, banner: { w: 1.8, h: 0.3, label: "banners" },
-  barricade: { w: 2.6, h: 0.8, label: "barricade" }, desk: { w: 1.8, h: 1, label: "desk" }
+  barricade: { w: 2.6, h: 0.8, label: "barricade" }, desk: { w: 1.8, h: 1, label: "desk" },
+  ladder: { w: 0.8, h: 1.8, label: "ladder up to a grate", flat: true }, winch: { w: 1.8, h: 1.1, label: "winch" },
+  shaft: { w: 2.2, h: 2.2, label: "shaft with a ladder down", flat: true }, grate: { w: 1.2, h: 1.2, label: "iron grate in the floor", flat: true },
+  props: { w: 2.4, h: 0.6, label: "spare timbers" }, lamp: { w: 0.5, h: 0.5, label: "lamp hooks", round: true }
 };
 function folkCount(spec, pg, nSame) {
   if (spec === "folk") return clamp(Math.round((pg?.folkN ?? 12) / Math.max(1, nSame)), 2, 14);
   if (Array.isArray(spec)) return spec;
   return spec ?? 1;
 }
-function furnishOf(L, theme, req, r, spots) {
+function furnishOf(L, theme, req, r, spots, F) {
   const { nx, ny, ox, oy } = L.fd, D = L.D, seen = L.seen, plan = L.plan;
   const recipes = theme.furnish ?? {}, byMaker = theme.furnishByMaker ?? {};
-  const occ = new Uint8Array(nx * ny);
+  const occ = F?.busy ? Uint8Array.from(F.busy) : new Uint8Array(nx * ny);
   const out = [];
   const abandoned = theme.state === "abandoned";
   const C = v => Math.round(v * CELL);
@@ -1007,6 +1131,45 @@ function furnishOf(L, theme, req, r, spots) {
     }
     return null;
   };
+  // an ore cart stands on the rails, along them
+  const onRail = (o, P) => {
+    const spots2 = [];
+    for (const u of F.rails) for (let d = 1; d < u.len - 1; d += 0.5) {
+      const a = along(u, d); if (!a) continue;
+      if (Math.abs(a.x - ox - o.cx) > o.w / 2 - 1 || Math.abs(a.y - oy - o.cy) > o.h / 2 - 1) continue;
+      const i = Math.floor(a.x * CELL), j = Math.floor(a.y * CELL), k = j * nx + i;
+      if (!seen[k] || occ2[k] || D[k] < 4) continue;
+      spots2.push(a);
+    }
+    if (!spots2.length) return null;
+    const a = spots2[Math.floor(r() * spots2.length)];
+    mark(a.x, a.y, 1.3); for (const [dx, dy] of [[a.dx, a.dy], [-a.dx, -a.dy]]) mark(a.x + dx, a.y + dy, 0.8);
+    occ2Mark(a.x, a.y, 1.6);
+    return { t: "cart", x: a.x, y: a.y, th: Math.atan2(a.dy, a.dx) + Math.PI / 2, w: P.w, h: P.h, room: o.name, seed: Math.floor(r() * 1e9) };
+  };
+  const occ2 = new Uint8Array(nx * ny);   // carts already on the rails
+  const occ2Mark = (x, y, rad) => { const R = C(rad), ci = C(x), cj = C(y); for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) if (i >= 0 && j >= 0 && i < nx && j < ny) occ2[j * nx + i] = 1; };
+  // squatters: their bedding, fire, loot and barricade placed first in the rooms nearest the way in
+  // that they use; the builders' broken things fill in round them. Traces only: nobody is placed.
+  const sq = theme.squat;
+  if (sq) {
+    const wi = L.wayIn;
+    const rest = plan.rooms.filter(o => o.i !== 0 && !o.hub).sort((a, b) => Math.hypot(a.cx + ox - wi[0], a.cy + oy - wi[1]) - Math.hypot(b.cx + ox - wi[0], b.cy + oy - wi[1]));
+    const n = clamp(Math.round(rest.length / 3), 1, 4);
+    const used = [plan.rooms[0], ...plan.rooms.filter(o => o.hub && o.i !== 0), ...rest.slice(0, n)];
+    for (const o of used) {
+      const list = o.i === 0 ? sq.recipes.entry : o.hub ? sq.recipes.hub : sq.recipes.room;
+      const got = [];
+      for (const it of list ?? []) {
+        const P = PIECES[it.t]; if (!P) continue;
+        if (it.chance != null && !r.chance(it.chance)) continue;
+        let n2 = Array.isArray(it.n) ? r.int(it.n[0], it.n[1]) : (it.n ?? 1);
+        for (let c = 0; c < n2; c++) { const p = tryPlace(o, P, it.at ?? "wall", it.t); if (!p) break; p.squat = true; out.push(p); got.push(it.t); }
+      }
+      o.squatted = got.length > 0;
+      o.squatThings = [...new Set(got)].slice(0, 4).map(t => PIECES[t].label);
+    }
+  }
   for (const o of plan.rooms) {
     const key = o.furnish ?? o.role;
     const list = byMaker[key] ?? recipes[key] ?? byMaker[o.type] ?? recipes[o.type] ?? [];
@@ -1017,8 +1180,8 @@ function furnishOf(L, theme, req, r, spots) {
       let n = folkCount(it.n, plan.pg, nSame); if (Array.isArray(n)) n = r.int(n[0], n[1]);
       if (it.chance != null && !r.chance(it.chance)) continue;
       for (let c = 0; c < n; c++) {
-        if (abandoned && !P.fire && r.chance(0.3)) continue;          // carried off or smashed
-        const p = tryPlace(o, P, it.at ?? "wall", it.t);
+        if (abandoned && !P.fire && r.chance(o.squatted ? 0.6 : 0.3)) continue;   // carried off, smashed or burned
+        const p = (it.t === "cart" && F?.rails?.length && onRail(o, P)) || tryPlace(o, P, it.at ?? "wall", it.t);
         if (!p) break;
         if (abandoned) { p.broken = true; p.th += r.range(-0.6, 0.6); }
         out.push(p); got.push(it.t);
@@ -1145,6 +1308,12 @@ function drawThing(g, d, theme) {
     case "throne": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); rect(-W / 2, -H / 2, W, H, col.stone2, "#2a2520"); rect(-W / 2 + 14, -H / 2 + 14, W - 28, H - 28, col.stone); rect(-W * 0.18, -H / 2 + 8, W * 0.36, H * 0.42, theme.throneColour ?? col.wood, "#1a1008"); g.fillStyle = theme.altarCloth ?? col.cloth; g.fillRect(-W * 0.13, -H / 2 + 20, W * 0.26, H * 0.26); break; }
     case "latrine": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); planks(-W / 2, -H / 2, W, H, 1, col.wood2, "#20140a"); for (const x of [-W / 4, W / 4]) circ(x, 0, 12, "#140f0a"); break; }
     case "chains": { g.strokeStyle = "#6a6a70"; g.lineWidth = 3; for (const x of [-W / 3, W / 3]) { for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x, -H / 2 + 6 + k * 9, 4, 6, 0, 0, 7); g.stroke(); } circ(x, -H / 2 + 46, 8, "rgba(0,0,0,0)", "#6a6a70"); } break; }
+    case "ladder": { g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(-W / 2 + 6, -H / 2 + 8, W, H); g.fillStyle = col.wood; for (const x of [-W / 2 + 6, W / 2 - 16]) g.fillRect(x, -H / 2, 10, H); for (let y = -H / 2 + 14; y < H / 2; y += 26) g.fillRect(-W / 2 + 6, y, W - 12, 7); break; }
+    case "winch": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); rect(-W / 2, -H / 6, W, H / 3, col.wood2, "#20140a"); circ(0, 0, H * 0.42, "rgba(0,0,0,0)", "#3a3a3e"); g.strokeStyle = "#3a3a3e"; g.lineWidth = 5; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(-Math.cos(a) * H * 0.42, -Math.sin(a) * H * 0.42); g.lineTo(Math.cos(a) * H * 0.42, Math.sin(a) * H * 0.42); g.stroke(); } break; }
+    case "shaft": { rect(-W / 2, -H / 2, W, H, col.wood2, "#20140a"); const gr = g.createRadialGradient(0, 0, 4, 0, 0, W * 0.45); gr.addColorStop(0, "#000"); gr.addColorStop(1, "#141210"); g.fillStyle = gr; g.fillRect(-W / 2 + 16, -H / 2 + 16, W - 32, H - 32); g.fillStyle = col.wood; for (const x of [-12, 12]) g.fillRect(x - 4, -H / 2 + 16, 8, H * 0.55); for (let y = -H / 2 + 26; y < H * 0.05; y += 22) g.fillRect(-14, y, 28, 5); break; }
+    case "grate": { g.fillStyle = "#0c0b0a"; g.fillRect(-W / 2, -H / 2, W, H); g.strokeStyle = "#55555a"; g.lineWidth = 7; g.strokeRect(-W / 2 + 4, -H / 2 + 4, W - 8, H - 8); g.lineWidth = 5; for (let k = 1; k < 5; k++) { const x = -W / 2 + k * W / 5; g.beginPath(); g.moveTo(x, -H / 2 + 4); g.lineTo(x, H / 2 - 4); g.stroke(); } break; }
+    case "props": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (let k = 0; k < 3; k++) { g.fillStyle = r.pick([col.wood, col.wood2, "#5e4226"]); g.fillRect(-W / 2 + r.range(0, 10), -H / 2 + k * H / 3, W - r.range(0, 20), H / 3 - 3); } break; }
+    case "lamp": { circ(0, 0, W / 2, "#3a3a3e", "#151515"); break; }
     case "barricade": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (let k = 0; k < 5; k++) { g.save(); g.translate(-W / 2 + 25 + k * (W - 50) / 4, r.range(-8, 8)); g.rotate(r.range(-0.6, 0.6)); g.fillStyle = r.pick(["#6a4a2a", "#5a3e22", "#4d3a28"]); g.fillRect(-12, -H / 2 - 6, 24, H + 12); g.restore(); } break; }
   }
   g.restore();
@@ -1166,19 +1335,23 @@ function describe(made, theme, req) {
     const deg = plan.links.filter(l => l.a === o.i || l.b === o.i).length + (o.i === 0 ? 1 : 0) + plan.rooms.filter(a => a.annex && a.parent === o.i).length;
     if (!o.annex && deg === 1 && o.i !== 0) bits.push("dead end");
     if (o.pillars) bits.push("pillars");
-    if (lights.some(l => l.room === o.name)) bits.push(theme.light?.word ?? "lit");
+    if (lights.some(l => l.room === o.name && !l.squat)) bits.push(theme.light?.word ?? "lit");
+    else if (lights.some(l => l.room === o.name)) bits.push(theme.squat?.light?.word ?? "lit");
     if (o.secret) bits.push("secret door");
     else if (o.locked && doors.some(d => d.room === o.name)) bits.push("locked");
     if (o.things?.length) bits.push(o.things.join(", "));
+    if (o.squatted) bits.push(`used by ${theme.squat.by}${o.squatThings?.length ? `: ${o.squatThings.join(", ")}` : ""}`);
     return `- ${s.name}${o.added && named ? " (added)" : ""}: ${o.use ?? (o.type === "room" ? "a room" : o.type)}; ${bits.join("; ")}`;
   };
   const added = plan.rooms.filter(o => o.added).length, named = [].concat(req.rooms ?? []).length > 0;
   const outs = (plan.exits ?? []).filter(x => x.from >= 0).map(x => `${x.name} (${SW[x.side]}, from the ${plan.rooms[x.from].name})`);
   const lines = [
-    `Made "${req.place}" (${theme.purposeName ? theme.purposeName + ", " : ""}${theme.by === "natural" ? `natural ${theme.kind}` : `${theme.kind} made by ${theme.by}`}, ${theme.state}${theme.landName !== "reikland" ? `, ${theme.landName}` : ""}). ${plan.rooms.length} room${plan.rooms.length === 1 ? "" : "s"}${added && named ? ` (${added} added)` : ""}, ${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
+    `Made "${req.place}" (${theme.purposeName ? theme.purposeName + ", " : ""}${theme.by === "natural" ? `natural ${theme.kind}` : `${theme.kind} made by ${theme.by}`}, ${theme.state}${theme.squat ? `, now ${theme.squat.by}` : ""}${theme.landName !== "reikland" ? `, ${theme.landName}` : ""}). ${plan.rooms.length} room${plan.rooms.length === 1 ? "" : "s"}${added && named ? ` (${added} added)` : ""}, ${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
     `Way in: ${spots[0]?.name ?? way.name} (south).${outs.length ? ` Other ways out: ${outs.join(", ")}.` : ""}`,
     `Rooms:`, ...spots.map(room), ...(plan.left?.length ? [`Left out for room on the map: ${plan.left.join(", ")}.`] : []),
+    ...(made.features?.collapse ? [`A fallen roof blocks ${made.features.collapse.what}.`] : []),
     `Looks: ${theme.looks ?? theme.kind}.`,
+    ...(theme.squat ? [`Now: ${theme.squat.looks}. Nobody is placed: cast only those the story has put here.`] : []),
     `${walls.length} walls${doors.length ? `, ${doors.length} doors (closed${doors.some(d => d.ds === 2) ? ", some locked" : ""}${doors.some(d => d.door === 2) ? ", some secret" : ""})` : ""}${lights.length ? `, ${lights.length} lights` : ", no lights"}. Dark: players see only their own light. Ask who carries a light, then \`light\`.`
   ];
   if (theme.notes?.length) lines.push(`Notes: ${theme.notes.join("; ")}`);
@@ -1193,10 +1366,12 @@ function make(themes, req) {
   const L = layoutWithRetry(req, theme, seed);
   if (L.error) return { error: /\.$/.test(L.error) ? L.error : `${L.error}. Play it in words, or try other rooms.` };
   const r = rng(L.seed ^ 0xabcdef);
+  const F = featuresOf(L, theme, req, rng(L.seed ^ 0xfea7));
   const { walls, doors } = wallsOf(L, theme, r);
-  const spots = spotsOf(L);
+  walls.push(...F.walls);
+  const spots = spotsOf(L, F.wet);
   const lights = lightsOf(L, theme, req, r, spots);
-  const { things, tracks } = furnishOf(L, theme, req, rng(L.seed ^ 0x5eed), spots);
+  const { things, tracks } = furnishOf(L, theme, req, rng(L.seed ^ 0x5eed), spots, F);
   // a room's light hangs over its fire when it has one; every other burning fire gets a small light
   // of its own, and in a place nobody lights the fires are drawn cold
   const lit = req.lit ?? theme.lit ?? "none";
@@ -1205,14 +1380,22 @@ function make(themes, req) {
     const ls = lights.filter(l => l.room === o.name);
     ls.forEach((l, k) => { const f = fires[k]; if (f) { l.x = Math.round(f.x * PX); l.y = Math.round(f.y * PX); l.onFire = f.t; } });
     for (const f of fires.slice(ls.length)) {
-      if (lit === "none" || f.broken || !theme.light) { f.cold = true; continue; }
-      const src = theme.light, small = f.t === "brazier" || f.t === "candles";
-      lights.push({ x: Math.round(f.x * PX), y: Math.round(f.y * PX), room: o.name, piece: null, onFire: f.t,
+      const src = f.squat ? theme.squat.light : theme.light;
+      if (f.squat ? (req.lit === "none" || !src) : (lit === "none" || f.broken || !src)) { f.cold = true; continue; }
+      const small = f.t === "brazier" || f.t === "candles";
+      lights.push({ x: Math.round(f.x * PX), y: Math.round(f.y * PX), room: o.name, piece: null, onFire: f.t, squat: !!f.squat,
         config: { dim: small ? Math.min(src.dim, 6) : src.dim, bright: small ? Math.min(src.bright, 2) : src.bright, color: src.color, alpha: src.alpha ?? 0.45,
           animation: src.animation ? { type: src.animation, speed: 2, intensity: 3 } : undefined } });
     }
   }
-  const dressing = dressingOf(L, theme, r);
+  let dressing = dressingOf(L, theme, r);
+  if (theme.squat) dressing.push(...dressingOf(L, { dressing: Object.fromEntries(Object.entries(theme.squat.dressing).map(([k, v]) => [k, v * 0.5])) }, r));
+  if (F.wet) { const { nx } = L.fd; dressing = dressing.filter(d => !F.wet[Math.floor(d.y / PX * CELL) * nx + Math.floor(d.x / PX * CELL)]); }
+  if (F.collapse) {   // the fallen roof: a heap of broken stone right across the passage
+    const c = F.collapse, cs = Math.cos(c.th), sn = Math.sin(c.th), cr = rng(L.seed ^ 0xc011);
+    for (let k = 0; k < 16; k++) { const u = cr.range(-1.3, 1.3), v = cr.range(-1, 1) * (c.w / 2 + 0.5);
+      dressing.push({ kind: "rubble", x: (c.x + u * cs - v * sn) * PX, y: (c.y + u * sn + v * cs) * PX, s: cr.range(1.2, 2), a: cr() * 7, seed: Math.floor(cr() * 1e9) }); }
+  }
   const W = L.fd.Wsq * PX, H = L.fd.Hsq * PX;
   // big maps get fewer pixels a square so the picture stays about 4800 x 3600 px; everything here is
   // in 100 px a square, and k scales it to the picture and the scene
@@ -1233,7 +1416,32 @@ function make(themes, req) {
     if (s && ((s.at[0] - w.x) / w.rx) ** 2 + ((s.at[1] - w.y) / w.ry) ** 2 < 1.3) s.at = [Math.round(w.x), Math.round(w.y + w.ry + 70)];
   }
   const dressing2 = dressing.filter(d => !water.some(w => ((d.x - w.x) / w.rx) ** 2 + ((d.y - w.y) / w.ry) ** 2 < 1.2));
-  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, loops: loopsPx, walls, doors, spots, way, lights, dressing: dressing2, holes, rooms, stub, water,
+  // burial niches cut into the walls of crypt rooms: drawn in the rock, behind the wall line
+  const niches = [];
+  if (theme.niches) {
+    const NI = theme.niches, nw = NI.w ?? 1.1, gap = NI.gap ?? 0.8, dep = NI.depth ?? 0.7, { ox, oy, nx } = L.fd;
+    const isFloor = (x, y) => { const i = Math.floor(x * CELL), j = Math.floor(y * CELL); return i >= 0 && j >= 0 && i < nx && j < L.fd.ny && L.floor[j * nx + i]; };
+    const mouths = L.fd.mouths.map(m => [m.x + ox, m.y + oy]).concat([[L.wayIn[0], L.wayIn[1]]]);
+    for (const o of L.plan.rooms) {
+      if (o.form !== "rect" || !(NI.types ?? ["tomb"]).includes(o.type)) continue;
+      const x0 = o.cx + ox - o.w / 2, x1 = o.cx + ox + o.w / 2, y0 = o.cy + oy - o.h / 2, y1 = o.cy + oy + o.h / 2;
+      const sides = [[x0, y0, x1, y0, 0, -1], [x0, y1, x1, y1, 0, 1], [x0, y0, x0, y1, -1, 0], [x1, y0, x1, y1, 1, 0]];
+      for (const [ax, ay, bx, by, dx, dy] of sides) {
+        const len = Math.hypot(bx - ax, by - ay), n = Math.floor((len - 1.2 + gap) / (nw + gap)); if (n < 1) continue;
+        const start = (len - (n * nw + (n - 1) * gap)) / 2 + nw / 2;
+        for (let k = 0; k < n; k++) {
+          const t = (start + k * (nw + gap)) / len, x = lerp(ax, bx, t), y = lerp(ay, by, t);
+          if (mouths.some(([mx, my]) => Math.hypot(mx - x, my - y) < 1.6)) continue;
+          if (isFloor(x + dx * (dep + 0.4), y + dy * (dep + 0.4)) || !isFloor(x - dx * 0.4, y - dy * 0.4)) continue;
+          niches.push({ x: x * PX, y: y * PX, dx, dy, w: nw * PX, d: dep * PX, seed: hash(`${o.name}${k}${dx}${dy}`) });
+        }
+      }
+    }
+  }
+  const P2 = p => [p[0] * PX, p[1] * PX];
+  const runPx = u => ({ pts: u.pts.map(P2), ws: u.ws.map(w => w * PX), tag: u.tag });
+  const features = { niches, channels: F.channels.map(runPx), sumps: (F.sumps ?? []).map(P2), bridges: F.bridges, rails: F.rails.map(runPx), props: F.props, collapse: F.collapse };
+  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, features, loops: loopsPx, walls, doors, spots, way, lights, dressing: dressing2, holes, rooms, stub, water,
     mask: { floor: L.floor, nx: L.fd.nx, ny: L.fd.ny, cell: PX / CELL } };
 }
 
@@ -1324,6 +1532,17 @@ function paint(made, tex) {
     if (rim.highlight) { g.strokeStyle = rim.highlight; g.lineWidth = Math.max(2, rim.width * 0.5); g.stroke(floorPath); }
     g.restore();
   }
+  // burial niches in the rock behind crypt walls: a dark slot with a shrouded shape or bones on the shelf
+  for (const n of made.features?.niches ?? []) {
+    const r2 = rng(n.seed);
+    g.save(); g.translate(n.x, n.y); g.rotate(Math.atan2(n.dy, n.dx) - Math.PI / 2);   // local +y points into the rock
+    g.fillStyle = "rgba(0,0,0,0.6)"; g.fillRect(-n.w / 2 - 6, -4, n.w + 12, n.d + 10);
+    g.fillStyle = theme.niches?.color ?? "#2b2a27"; g.fillRect(-n.w / 2, -4, n.w, n.d);
+    g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(-n.w / 2, n.d * 0.55, n.w, n.d * 0.45 - 4);
+    if (r2.chance(0.65)) { g.fillStyle = r2.pick(["#8f877a", "#7d766a", "#9a9282"]); g.beginPath(); g.ellipse(0, n.d * 0.42, n.w * 0.4, n.d * 0.26, 0, 0, 7); g.fill(); g.fillStyle = "rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(-n.w * 0.28, n.d * 0.42, n.w * 0.09, n.d * 0.2, 0, 0, 7); g.fill(); }
+    else { g.strokeStyle = "#d6ccb4"; g.lineWidth = 4; for (let k = 0; k < 4; k++) { const a = r2() * 3, L2 = r2.range(10, 22), x = r2.range(-n.w / 3, n.w / 3), y = r2.range(n.d * 0.2, n.d * 0.7); g.beginPath(); g.moveTo(x - Math.cos(a) * L2, y - Math.sin(a) * L2); g.lineTo(x + Math.cos(a) * L2, y + Math.sin(a) * L2); g.stroke(); } }
+    g.restore();
+  }
   // floor
   g.save();
   g.clip(floorPath, "evenodd");
@@ -1359,6 +1578,35 @@ function paint(made, tex) {
     const sx = made.stub.x, w = (theme.corridor?.[0] ?? 2) * PX, y1 = H;
     for (let k = 0; k < 6; k++) { const y = y1 - 30 - k * 34; g.fillStyle = `rgba(0,0,0,${0.12 + k * 0.05})`; g.fillRect(sx - w / 2, y, w, 6); g.fillStyle = "rgba(255,255,255,0.06)"; g.fillRect(sx - w / 2, y + 6, w, 3); }
   }
+  const fe = made.features ?? {};
+  const runPath = u => { const p = new Path2D(); u.pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); return p; };
+  // drains: a channel of foul water down the middle, edged with stone, a walkway each side
+  if (fe.channels?.length) {
+    const ch = theme.channel ?? {}, cw = (ch.w ?? 1.2) * PX;
+    g.save(); g.lineCap = "round"; g.lineJoin = "round";
+    const paths = fe.channels.map(runPath);
+    g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = cw + 0.5 * PX; for (const p of paths) g.stroke(p);
+    g.strokeStyle = ch.edge ?? "#57504a"; g.lineWidth = cw + 0.3 * PX; for (const p of paths) g.stroke(p);
+    g.strokeStyle = ch.color ?? "#26301f"; g.lineWidth = cw; for (const p of paths) g.stroke(p);
+    g.strokeStyle = ch.sheen ?? "rgba(170,180,120,0.10)"; g.lineWidth = cw * 0.25; g.setLineDash([60, 90]); for (const p of paths) g.stroke(p);
+    g.setLineDash([]); g.restore();
+    for (const [x, y] of fe.sumps ?? []) {
+      const R = cw * 0.75;
+      g.fillStyle = "rgba(0,0,0,0.5)"; g.beginPath(); g.arc(x, y, R + 14, 0, 7); g.fill();
+      g.fillStyle = ch.edge ?? "#57504a"; g.beginPath(); g.arc(x, y, R + 9, 0, 7); g.fill();
+      g.fillStyle = "#0a0b08"; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+      g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.clip(); g.strokeStyle = "#4a4a4e"; g.lineWidth = 6;
+      for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(x + k * R / 3.5, y - R); g.lineTo(x + k * R / 3.5, y + R); g.stroke(); }
+      g.restore();
+    }
+    for (const b of fe.bridges ?? []) {
+      g.save(); g.translate(b.x * PX, b.y * PX); g.rotate(b.th);
+      g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(-b.w / 2 * PX + 8, -b.len / 2 * PX + 10, b.w * PX, b.len * PX);
+      g.fillStyle = ch.bridge ?? "#6e665b"; g.fillRect(-b.w / 2 * PX, -b.len / 2 * PX, b.w * PX, b.len * PX);
+      g.strokeStyle = "rgba(0,0,0,0.4)"; g.lineWidth = 4; g.strokeRect(-b.w / 2 * PX + 2, -b.len / 2 * PX + 2, b.w * PX - 4, b.len * PX - 4);
+      g.restore();
+    }
+  }
   // the traces of use: a worn track where people walk, soot round the fires
   if (theme.state !== "abandoned" && made.tracks?.length) {
     const wear = theme.wear ?? { alpha: 0.035, width: 110 };
@@ -1379,6 +1627,34 @@ function paint(made, tex) {
   for (const w of made.water ?? []) drawWater(g, w, theme);
   // furniture: flat things (rugs, painted circles) first
   for (const t of (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0))) drawThing(g, t, theme);
+  // mine rails: sleepers, then two iron rails
+  if (fe.rails?.length) {
+    g.save(); g.lineCap = "butt"; g.lineJoin = "round";
+    for (const u of fe.rails) {
+      const gauge = 0.38 * PX;
+      for (let k = 1; k < u.pts.length; k++) {
+        const [x1, y1] = u.pts[k - 1], [x2, y2] = u.pts[k], L2 = Math.hypot(x2 - x1, y2 - y1); if (!L2) continue;
+        const ux = (x2 - x1) / L2, uy = (y2 - y1) / L2;
+        for (let d = 0; d < L2; d += 0.55 * PX) { const x = x1 + ux * d, y = y1 + uy * d; g.save(); g.translate(x, y); g.rotate(Math.atan2(uy, ux)); g.fillStyle = theme.colours?.wood2 ?? "#3e2a18"; g.fillRect(-8, -0.55 * PX, 16, 1.1 * PX); g.restore(); }
+      }
+      for (const s2 of [-1, 1]) {
+        g.beginPath();
+        u.pts.forEach((q, i) => { const a = u.pts[Math.max(0, i - 1)], b = u.pts[Math.min(u.pts.length - 1, i + 1)], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const nx2 = -(b[1] - a[1]) / L2, ny2 = (b[0] - a[0]) / L2; const x = q[0] + nx2 * gauge * s2, y = q[1] + ny2 * gauge * s2; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+        g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 10; g.stroke(); g.strokeStyle = theme.railColour ?? "#6c6862"; g.lineWidth = 6; g.stroke();
+      }
+    }
+    g.restore();
+  }
+  // timber sets: a cap beam across the passage on two posts
+  for (const t of fe.props ?? []) {
+    g.save(); g.translate(t.x * PX, t.y * PX); g.rotate(t.th);
+    const L2 = t.len * PX, b = 0.32 * PX;
+    g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(-b / 2 + 8, -L2 / 2 + 10, b, L2);
+    g.fillStyle = theme.colours?.wood ?? "#5a3e24"; g.fillRect(-b / 2, -L2 / 2, b, L2);
+    g.strokeStyle = "rgba(0,0,0,0.35)"; g.lineWidth = 3; g.strokeRect(-b / 2 + 1.5, -L2 / 2 + 1.5, b - 3, L2 - 3);
+    g.fillStyle = theme.colours?.wood2 ?? "#3a2816"; for (const s2 of [-1, 1]) g.fillRect(-b * 0.7, s2 * (L2 / 2 - 0.62 * PX) - b * 0.7, b * 1.4, b * 1.4);
+    g.restore();
+  }
   // shadow inside the walls, strongest at the wall
   g.lineJoin = "round";
   const sh = theme.shadow ?? { width: 70, alpha: 0.5 };

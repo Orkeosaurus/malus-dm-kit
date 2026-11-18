@@ -89,7 +89,7 @@ async function makePlace(a) {
     grid: { type: CONST.GRID_TYPES.GRIDLESS, size: made.pps ?? D.PX, distance: 2, units: "yd" },
     environment: { darknessLevel: 1, globalLight: { enabled: false } },
     flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: true, underground: true, rec,
-      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, state: made.theme.state, purpose: made.theme.purposeName, seed: made.seed, picture: pic.path,
+      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, picture: pic.path,
         rooms: made.plan.rooms.map(o => ({ name: o.name, use: o.use ?? null, things: o.things ?? [] })) } } } }
   });
   if (!scene) return "make: the scene could not be made";
