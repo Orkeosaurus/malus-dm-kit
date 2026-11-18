@@ -63,6 +63,12 @@ function Short($names) {
   $n = @($names); $s = ($n | Select-Object -First 4) -join ", "
   if ($n.Count -gt 4) { $s += " (+$($n.Count - 4) more)" }; $s
 }
+function CheckRange($range) {          # tools/check-commit.sh --range; exit code in $script:chkCode
+  $ErrorActionPreference = "Continue"
+  $out = & $bash (Join-Path $PSScriptRoot "check-commit.sh") --range $range 2>&1 | ForEach-Object { "$_" }
+  $script:chkCode = $LASTEXITCODE
+  $out
+}
 function GameState {
   $ErrorActionPreference = "Continue"
   $w = & node (Join-Path $PSScriptRoot "game-on.mjs") 2>$null | Select-Object -Last 1
@@ -145,8 +151,8 @@ function Main {
   if ($behind -gt 0) {
     $base = RunGit merge-base HEAD origin/main | Select-Object -Last 1
     $incoming = @(RunGit diff --name-only "$base" origin/main | Where-Object { $_ -and $_ -notmatch "^warning:" })
-    $chk = & $bash (Join-Path $PSScriptRoot "check-commit.sh") --range "$base..origin/main" 2>&1 | ForEach-Object { "$_" }
-    $chkCode = $LASTEXITCODE
+    $chk = CheckRange "$base..origin/main"
+    $chkCode = $script:chkCode
     $game = if ($Commit) { GameState } else { "" }
     if ($chkCode -ne 0) {
       Note 2 "Outside commits hold files that must stay off GitHub: $(($chk | Where-Object { $_ -match '^BLOCKED:' } | ForEach-Object { $_ -replace '^BLOCKED: ', '' }) -join '; '). Not merged."

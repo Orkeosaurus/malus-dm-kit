@@ -9,6 +9,7 @@
 # Keep in step with .gitignore: a new kind of file that must stay out goes in both.
 set -u
 shopt -s nocasematch
+cd "$(dirname "$0")/.." || exit 2   # the repo's top, whatever folder it was started from
 LIMIT=$((5 * 1024 * 1024))
 
 # Paths. Folder rules apply inside the game folders (dm-kit/, rules-clerk/); books/ applies anywhere.
