@@ -179,8 +179,9 @@ function roomsOf(pg, theme, r) {
       annexRole: R.annex ?? null, ofRole: R.of ?? null, hub: !!R.hub, far: R.far ?? [], dir: R.dir ?? null,
       offName: g.off ?? null, sideRoom: g.side === true || g.annex === true,
       locked: g.locked ?? R.locked ?? /\blocked\b/.test(lc(x.name)), secret: g.secret ?? R.secret ?? /\b(secret|hidden)\b/.test(lc(x.name)), furnish: R.furnish ?? R.role ?? null };
-    if (!x.R && (g.use || x.name) && theme.allRoles) { const m = roleFor(`${g.use ?? ""} ${x.name}`, theme.allRoles.filter(R => (theme.furnishByMaker ?? {})[R.furnish ?? R.role] || (theme.furnish ?? {})[R.furnish ?? R.role])); if (m) { o.furnish = m.furnish ?? m.role; o.use = o.use ?? null; } }
-    o.type = lc(g.type) || R.type || (x.R ? typeOf(R.role) : typeOf(`${g.use ?? ""} ${x.name}`));
+    const entryUse = !!(x.R?.entry && g.use);     // the first room is always the way in, but a use the DM gave still furnishes it
+    if ((!x.R || entryUse) && (g.use || x.name) && theme.allRoles) { const m = roleFor(`${g.use ?? ""} ${x.name}`, theme.allRoles.filter(R => (theme.furnishByMaker ?? {})[R.furnish ?? R.role] || (theme.furnish ?? {})[R.furnish ?? R.role])); if (m) { o.furnish = m.furnish ?? m.role; o.use = o.use ?? null; } }
+    o.type = lc(g.type) || (entryUse && typeOf(`${g.use} ${x.name}`) !== "room" ? typeOf(`${g.use} ${x.name}`) : null) || R.type || (x.R ? typeOf(R.role) : typeOf(`${g.use ?? ""} ${x.name}`));
     if (o.type === "room" && x.R) o.type = typeOf(x.name);
     const sz = theme.roleSizes?.[o.role] ?? R.size ?? theme.roomSizes?.[o.type] ?? theme.roomSizes?.room ?? "medium";
     let [w, h] = Array.isArray(g.size) ? g.size : (SIZE[lc(g.size)] ?? (Array.isArray(sz) ? sz : SIZE[sz]) ?? SIZE.medium);
