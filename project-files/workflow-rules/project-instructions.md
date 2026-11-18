@@ -21,6 +21,7 @@ Foundry build rules:
 - Put macros into Foundry and run them yourself. Dustin is never handed code to paste.
 - Build DM tools and systems generic, so they work for any campaign or adventure.
 - Maps are gridless, at 2 yards per 100 px.
+- Don't draw for maps if there's a better pre-made option (Dustin, 2026-11-18): ready maps first; made maps are painted with the installed Forgotten Adventures and JB2A pieces, and code draws only what no piece covers.
 - Read a character's Foundry sheet before writing an art prompt for them.
 - Confirm a module supports Foundry v14 and WFRP4e before installing it.
 

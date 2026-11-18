@@ -844,10 +844,17 @@ async function currentLand(themes) {
   return f.getFlag("world", `${FLAG}.land`) ?? themes.defaultLand ?? "reikland";
 }
 // art on the PC first, else a texture made by code; every texture is loaded before painting
-async function loadTextures(D, themes, theme) {
+async function loadTextures(D, themes, theme, made) {
   const cache = (globalThis.SceneMakerDungeon.texCache ??= {});
   const names = theme.outdoor && D.textureNames ? D.textureNames(theme)
     : [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture].filter(Boolean);
+  if (made && D.artNames) names.push(...D.artNames(made));   // the pre-made pieces this place draws (Forgotten Adventures art)
+  // fetch every file not yet cached at once, so the first make of a look does not wait on each in turn
+  const files = [...new Set(names.flatMap(n => D.textureSource(themes, n)).filter(s => s.file && cache[s.file] === undefined).map(s => s.file))];
+  await Promise.all(files.map(async f => {
+    try { const img = new Image(); img.crossOrigin = "anonymous"; img.src = foundry.utils.getRoute(f); await img.decode(); cache[f] = img; }
+    catch (e) { cache[f] = false; }
+  }));
   const got = new Map(), used = [];
   for (const name of names) {
     const key = JSON.stringify(name);
@@ -897,7 +904,7 @@ async function makePlace(a) {
   const req = { ...a, place: name, land: a.land ?? await currentLand(themes) };
   const made = D.make(themes, req);
   if (made.error) return `make: ${made.error}`;
-  const { tex, art } = await loadTextures(D, themes, made.theme);
+  const { tex, art } = await loadTextures(D, themes, made.theme, made);
   const canvas = D.paint(made, tex);
   const slug = lc(name).normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "place";
   const pic = await uploadPicture(canvas, `${slug}-${made.seed.toString(36)}.webp`);
@@ -942,7 +949,7 @@ async function makePlace(a) {
   if (lights.length) await scene.createEmbeddedDocuments("AmbientLight", lights);
   if (tiles.length) await scene.createEmbeddedDocuments("Tile", tiles);
   made.secs = (performance.now() - t0) / 1000;
-  const text = D.describe(made, made.theme, req) + `\nPicture ${pic.kb} KB${art.length ? ` (art: ${art.join(", ")})` : " (textures made by code)"}.`;
+  const text = D.describe(made, made.theme, req) + `\nPicture ${pic.kb} KB${art.length ? ` (${art.length} pre-made art files)` : " (textures made by code)"}.`;
   return { scene, text };
 }
 // a PC's own light, after the player has said what their character carries (Core p. 308 distances)
