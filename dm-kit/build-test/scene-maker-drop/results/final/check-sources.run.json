@@ -1,10 +1,7 @@
 {
-  "script": "cleanup2",
-  "args": {
-    "since": 1794978588679,
-    "active": "XJCVQ6sAEjDgK5ew"
-  },
-  "ms": 50,
+  "script": "check-sources",
+  "args": {},
+  "ms": 20,
   "windowsAfter": {
     "v2": [
       "GamePause: ",
@@ -39,10 +36,6 @@
       "EnhancedJournal: Monk's Enhanced Journal"
     ],
     "v1": [
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",

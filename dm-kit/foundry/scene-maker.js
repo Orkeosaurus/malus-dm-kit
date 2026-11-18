@@ -679,14 +679,17 @@ async function buildPlace(a) {
   const tiles = [], walls = [], lights = [], drawings = [];
   let sort = 0;
   const tile = (src, x, y, w, h, extra = {}) => tiles.push({ texture: { src }, x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h), sort: sort++, locked: true, ...extra });
-  // tall > 1 makes each row taller downward so it overlaps the next: the FA roof textures are transparent along their
-  // bottom (up to 69 of 800 px), which left thin seams between roof rows and above the south wall
-  const fill = (src, x0, y0, x1, y1, cell, extra = {}, tall = 1) => {
+  // opaque = the share of the texture's height that is not transparent. The FA roof textures are transparent along
+  // their bottom (tile 69, slate and moss 45, thatch 2 of 800 px), which left thin seams between roof rows. Each row
+  // is stretched so its opaque part fills its row exactly; the clear band falls on the next row (drawn on top) or,
+  // for the last row, outside the building, so nothing spills past the walls.
+  const fill = (src, x0, y0, x1, y1, cell, extra = {}, opaque = 1) => {
     const nx = Math.max(1, Math.round((x1 - x0) / cell)), ny = Math.max(1, Math.round((y1 - y0) / cell)), w = (x1 - x0) / nx, h = (y1 - y0) / ny;
-    const th = h * tall + 1;
+    const th = h / opaque + 1;
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) tile(src, x0 + i * w + w / 2, y0 + j * h + th / 2, w + 1, th, extra);
   };
-  const ROOF_TALL = 1.1;
+  const ROOF_OPAQUE = { "roof-tile": 731 / 800, "roof-slate": 755 / 800, "roof-moss": 755 / 800, "roof-thatch": 798 / 800 };
+  const roofKey = k => (T[k] ? k : "roof-tile");
   const DOOR = CONST.WALL_DOOR_TYPES?.DOOR ?? 1;
   const wall = (x0, y0, x1, y1, door = 0) => walls.push({ c: [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)], door, ds: 0 });
   // a wall line with door gaps [from, to] along it: Foundry walls plus FA wall pieces on top
@@ -737,8 +740,9 @@ async function buildPlace(a) {
       for (let i = 1; i < rooms.length; i++) { const xm = rooms[i].rect[0], ym = (y0 + y1) / 2; wallLine(xm, y0, xm, y1, [[ym - 50, ym + 50]]); }
       if (a.labels !== false) rooms.forEach((r, i) => drawings.push(nameplate(r.rect, i === 0 ? "s" : "w", r.name)));
       // a roof over the building that fades when a token is inside (MAP-CONVENTIONS)
-      if (a.roof !== false) fill(T[`roof-${lc(a.roof ?? "tile")}`] ?? T["roof-tile"], L0, y0, R0, y1, 400,
-        { elevation: 10, occlusion: { modes: [CONST.OCCLUSION_MODES?.FADE ?? 1], alpha: 0 } }, ROOF_TALL);
+      const rk = roofKey(`roof-${lc(a.roof ?? "tile")}`);
+      if (a.roof !== false) fill(T[rk], L0, y0, R0, y1, 400,
+        { elevation: 10, occlusion: { modes: [CONST.OCCLUSION_MODES?.FADE ?? 1], alpha: 0 } }, ROOF_OPAQUE[rk] ?? 1);
       info.push(`${rooms.map(r => `${r.name} (${r.kind}, ${r.w}×${D} squares)`).join(", ")}; front door in the middle of the south wall`);
     };
   } else if (kind === "yard") {
@@ -759,7 +763,8 @@ async function buildPlace(a) {
           const bw = Math.max(3, Math.min(12, Number(b.w ?? Math.floor(room / row.length)))), bd = Math.max(3, Math.min(8, Number(b.d ?? 4)));
           if (x + bw > W - 1) return;
           const x0 = x * gs, x1 = (x + bw) * gs, y0 = ri === 0 ? 0 : (H - bd) * gs, y1 = ri === 0 ? bd * gs : H * gs;
-          fill(T[b.roof ? `roof-${lc(b.roof)}` : roofs[(i + ri) % roofs.length]] ?? T["roof-tile"], x0, y0, x1, y1, 400, {}, ROOF_TALL);
+          const rk = roofKey(b.roof ? `roof-${lc(b.roof)}` : roofs[(i + ri) % roofs.length]);
+          fill(T[rk], x0, y0, x1, y1, 400, {}, ROOF_OPAQUE[rk] ?? 1);
           tile(lib.pieces.chimney.src, x1 - 70, ri === 0 ? y0 + 70 : y1 - 70, 80, 80);
           wall(x0, y0, x1, y0); wall(x1, y0, x1, y1); wall(x1, y1, x0, y1); wall(x0, y1, x0, y0);
           drawings.push({ shape: { type: "r", width: x1 - x0, height: y1 - y0 }, x: x0, y: y0, fillType: 0, strokeWidth: 8, strokeColor: "#1a120c", strokeAlpha: 0.95, locked: true });

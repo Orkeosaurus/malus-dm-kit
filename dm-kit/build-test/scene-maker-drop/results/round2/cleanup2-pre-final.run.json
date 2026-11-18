@@ -1,7 +1,10 @@
 {
-  "script": "install",
-  "args": {},
-  "ms": 182,
+  "script": "cleanup2",
+  "args": {
+    "since": 1794981396173,
+    "active": "XJCVQ6sAEjDgK5ew"
+  },
+  "ms": 120,
   "windowsAfter": {
     "v2": [
       "GamePause: ",
@@ -29,7 +32,6 @@
       "ClockPanel: ",
       "WelcomeScreen: Isometric Perspective Module",
       "PlaceableDirectory: Placeables",
-      "CombatDock: ",
       "TokenTab: ",
       "FoundryTubeApp: Tube",
       "Rd: ",
@@ -37,8 +39,6 @@
       "EnhancedJournal: Monk's Enhanced Journal"
     ],
     "v1": [
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",

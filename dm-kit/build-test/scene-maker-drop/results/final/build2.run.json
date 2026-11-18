@@ -1,7 +1,7 @@
 {
   "script": "build2",
   "args": {},
-  "ms": 6205,
+  "ms": 6547,
   "windowsAfter": {
     "v2": [
       "GamePause: ",
@@ -34,12 +34,9 @@
       "Rd: ",
       "gu: ",
       "EnhancedJournal: Monk's Enhanced Journal",
-      "JournalEntryPageProseMirrorSheet: Text: Test camp (SM test)",
-      "CombatDock: "
+      "JournalEntryPageProseMirrorSheet: Text: Test camp (SM test)"
     ],
     "v1": [
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
@@ -52,7 +49,6 @@
   "console": [
     "warning: [fa-nexus] TilePlacementLevel.autoSync.createCurrentLevel.inactiveScene Object",
     "warning: [fa-nexus] TilePlacementLevel.autoSync.createCurrentLevel.inactiveScene Object",
-    "warning: [fa-nexus] TilePlacementLevel.autoSync.createCurrentLevel.inactiveScene Object",
-    "warning: You cannot switch Scenes until resources finish loading for your current view. "
+    "warning: [fa-nexus] TilePlacementLevel.autoSync.createCurrentLevel.inactiveScene Object"
   ]
 }

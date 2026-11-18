@@ -1,7 +1,9 @@
 {
-  "script": "build3",
-  "args": {},
-  "ms": 425,
+  "script": "cleanup",
+  "args": {
+    "active": "XJCVQ6sAEjDgK5ew"
+  },
+  "ms": 535,
   "windowsAfter": {
     "v2": [
       "GamePause: ",
@@ -43,13 +45,8 @@
       "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
-      "Dialog: Overwrite existing forecasts?",
       "Dialog: Overwrite existing forecasts?"
     ]
   },
-  "console": [
-    "warning: Error: CONST.WALL_SENSE_TYPES is deprecated in favor of CONST.EDGE_SENSE_TYPES.\nDeprecated since Version 14\nBackwards-compatible support will be removed in Version 16\n    at Object.logCompatibilityWarning (http://localhost:30000/scripts/foundry.mjs:1554:17)\n    at Object.get (http://localhost:30000/scripts/foundry.mjs:5560:19)\n    at blockWalls (eval at <anonymous> (eval at #executeScript (http://localhost:30000/scripts/foundry.mjs:53389:16)), <anonymous>:536:38)\n    at dressScene (eval at <anonymous> (eval at #executeScript (http://localhost:30000/scripts/foundry.mjs:53389:16)), <anonymous>:5",
-    "warning: Error: CONST.WALL_SENSE_TYPES is deprecated in favor of CONST.EDGE_SENSE_TYPES.\nDeprecated since Version 14\nBackwards-compatible support will be removed in Version 16\n    at Object.logCompatibilityWarning (http://localhost:30000/scripts/foundry.mjs:1554:17)\n    at Object.get (http://localhost:30000/scripts/foundry.mjs:5560:19)\n    at blockWalls (eval at <anonymous> (eval at #executeScript (http://localhost:30000/scripts/foundry.mjs:53389:16)), <anonymous>:536:38)\n    at dressScene (eval at <anonymous> (eval at #executeScript (http://localhost:30000/scripts/foundry.mjs:53389:16)), <anonymous>:6"
-  ]
+  "console": []
 }

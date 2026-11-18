@@ -24,6 +24,9 @@ Every answer is a few plain lines. It never deletes anything and never changes a
   map before `open` has answered, and describe only what is on it (its line from `find`, the way in).
 - Foes: choose who and how many by the fight rule, `cast` them hidden, `reveal` when a PC could see
   them, then `> Combat:` lines as now. A published encounter uses the book's numbers.
+- Never describe a map's features before `find` or `open` has answered.
+- A generic foe with no bestiary entry (a bandit, a thug, a guard) is the Core "Human" (or the closest Core
+  entry) cast with a `label`, unchanged.
 - The PCs arrive together at the way in; the players move their own tokens. Never move a PC's
   token for them.
 - A journey played by Stages: `journey show` at the start, `journey move` each Stage. Pin a place

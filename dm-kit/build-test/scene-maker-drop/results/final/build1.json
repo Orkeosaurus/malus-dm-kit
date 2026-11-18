@@ -1,0 +1,58 @@
+{
+  "find1": "1. seven-rays-inn: Roadside inn with yard (Seven Rays) (indoor). A walled roadside inn: a taproom and kitchen on the left, an open stable yard with stalls in the middle, a small smithy at the gate.\n2. coaching-inn: Coaching inn with stables (indoor, floors: ground, upper). A coaching inn on dry open ground with trees: taproom and kitchen in the main house, a stable block beside it; the upper floor has the guest rooms.\n3. big-inn: Big town inn (two floors) (indoor, floors: ground, upper). A large inn: a long taproom with tables, a bar and a hearth, stairs up; the upper floor is a corridor of guest rooms. [Published place: Enemy in Shadows: the Coach and Horses]\n4. town-inn: Town inn with bar (two floors) (indoor, floors: ground, upper). A town inn: a stone-floored taproom with round tables, a bar and kitchen; upstairs a corridor of bedrooms. [Published place: Enemy in Shadows: the Trumpet Inn]\n5. timber-inn: Timber inn (two floors side by side) (indoor). A timber town inn shown with both floors side by side: taproom, kitchen and stairs; bedrooms and a gallery above.",
+  "find2": "1. forest-clearing: Forest clearing (outdoor, winter art, camp versions). A grassy clearing ringed by forest, stumps and boulders, faint paths in from the edges.\n2. forest-field: Small field in the woods (outdoor, winter art). A small cultivated patch in a forest clearing, paths round it.\n3. forest-road: Forest road (bend) (outdoor, night art). A dirt road bending through dense forest, a low stone bank on the inside of the bend; a wrecked wagon and blood near the top. [Published place: Enemy in Shadows: the coach ambush (also fine as any forest road)]\n4. forest-ravine: Forest ravine with a stream (outdoor, winter art). A deep forest ravine with a stream at the bottom and two plank bridges across it.\n5. lakeshore: Forest lake shore (outdoor, winter art). Thick forest running down to the shore of a lake that fills the south of the map.",
+  "find3": "Nothing in the catalogue fits \"dwarf hold throne room\". Play it in words (with a title card), or prepare a map in a break.",
+  "open": "Made and opened \"Test clearing (SM test)\" (scene GeO17SPqpAd5iGyN) from forest-clearing: A grassy clearing ringed by forest, stumps and boulders, faint paths in from the edges.\nParty at south side of the clearing: Gundrik Gimlisnev, Miri Starling\nday; darkness 0; 0 doors, 0 lights, walls.\nWays in: south side of the clearing. Spots: middle.",
+  "openMs": 159,
+  "grid": {
+    "type": 0,
+    "distance": 2,
+    "units": "yd",
+    "size": 100,
+    "vision": true,
+    "dark": 0,
+    "notes": 0
+  },
+  "tokens": [
+    {
+      "name": "Gundrik Gimlisnev",
+      "x": 1450,
+      "y": 2050,
+      "w": 1,
+      "hidden": false,
+      "centre": [
+        1500,
+        2100
+      ],
+      "sight": true
+    },
+    {
+      "name": "Miri Starling",
+      "x": 1555,
+      "y": 2050,
+      "w": 1,
+      "hidden": false,
+      "centre": [
+        1605,
+        2100
+      ],
+      "sight": true
+    }
+  ],
+  "reopen": "Opened \"Test clearing (SM test)\" (scene GeO17SPqpAd5iGyN) from forest-clearing: A grassy clearing ringed by forest, stumps and boulders, faint paths in from the edges.\nParty at south side of the clearing: nobody new; already here: Gundrik Gimlisnev, Miri Starling\nday; darkness 0; 0 doors, 0 lights, walls.\nWays in: south side of the clearing. Spots: middle.",
+  "count": 1,
+  "cast": "On \"Test clearing (SM test)\":\n3× Wolf at north edge, hidden: Wolf 1 [VbkdEjUQzwggBMrw], Wolf 2 [FD2GBJ5BCdAaqBqE], Wolf 3 [EZN5u5Jbl6uRMnm6]\n\"Wolfe\": not found, nothing placed.",
+  "statsSame": true,
+  "reveal": "Revealed on \"Test clearing (SM test)\": Wolf 1",
+  "where": "\"Test clearing (SM test)\": 40 × 40 yards (forest-clearing: A grassy clearing ringed by forest, stumps and boulders, faint paths in from the edges.)\nWays in: south side of the clearing [20, 32]\nSpots: middle [17, 17]\nTokens (yards from top-left): Gundrik Gimlisnev [20, 32]; Miri Starling [22, 32]; Wolf 1 [20, 3]; Wolf 2 (hidden) [22, 3]; Wolf 3 (hidden) [21, 5]",
+  "inn": "Made and opened \"Test inn (SM test)\" (scene qNYSx1w4ZLkZJ3lP) from coaching-inn: A coaching inn on dry open ground with trees: taproom and kitchen in the main house, a stable block beside it; the upper floor has the guest rooms.\nParty at front of the inn (south side): Gundrik Gimlisnev, Miri Starling\nday; darkness 0; 22 doors, 6 lights, walls.\nWays in: front of the inn (south side), open ground south. Spots: taproom, stable yard.",
+  "innWalls": 103,
+  "innDoors": 22,
+  "night": "Prepared: \"Test night road (SM test)\" (scene dP7uEb1qJB8DKcOE) from forest-road (night art). Not shown yet: open {place: \"Test night road (SM test)\"} when the party gets there.",
+  "nightSource": "Compendium.wfrp4e-eis-maps.ennemy-in-shadows-maps.Scene.tBkt14djIoQP0wxr",
+  "winter": "Prepared: \"Test winter (SM test)\" (scene EB2CH3xFMjvTptuL) from forest-pond (winter art). Not shown yet: open {place: \"Test winter (SM test)\"} when the party gets there.",
+  "winterSource": "Compendium.racoozes-free-battlemaps.racoozes-free-battlemaps.Scene.eDmpoWYu1fnKlscx",
+  "calendarBack": true,
+  "places": "Test winter (SM test) (forest-pond): 0 tokens, last opened 0 days ago\nTest night road (SM test) (forest-road): 0 tokens, last opened 0 days ago\nTest inn (SM test) (coaching-inn): 2 tokens, last opened 0 days ago, ACTIVE\nTest clearing (SM test) (forest-clearing): 5 tokens, last opened 0 days ago",
+  "totalMs": 2722
+}

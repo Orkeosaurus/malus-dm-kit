@@ -1,0 +1,1511 @@
+--- a/foundry/scene-maker.js
++++ b/foundry/scene-maker.js
+@@ -43,6 +43,13 @@
+   "wfrp4e-dwarfs.actors", "wfrp4e-wom.actors", "wfrp4e-up-in-arms.actors"];
+ const WINTER = ["ulriczeit", "vorhexen", "nachexen", "jahrdrung"];
+ const STOP = new Set(["a", "an", "the", "of", "in", "on", "at", "with", "and", "or", "by", "to", "some", "small", "big", "map", "place"]);
++// Packs whose scenes still store a tile's x/y as its top-left corner (pre-v14 data, though stamped v14). v14 reads x/y
++// as the centre, so their canopy, shadow and floor tiles would sit half their size up and left. A copy moves them back.
++const TOP_LEFT_TILE_PACKAGES = new Set(["racoozes-free-battlemaps"]);
++const MAKER_SIGN = /racooze-sign/i;          // the map maker's sign tile: hidden on a copy (the art itself is never changed)
++// outdoor copies get Foundry's global light while the scene's darkness is at most this: full daylight only.
++// Dawn, dusk and night (and a night-art map, darkness 0.3) stay dark beyond each token's vision and the lights.
++const DAYLIGHT_MAX = 0.25;
+ 
+ // ---------- catalogue ----------
+ async function catalogue() {
+@@ -423,13 +430,15 @@
+   // the note opens the page (players see it when map notes are switched on); the label is always shown
+   const noteData = L(scene, { entryId: j.id, pageId: page.id, x, y, texture: { src: icon ?? PIN_ICON }, iconSize: isz, text: "", global: true, flags: tag });
+   const w = Math.round(Math.max(4, name.length) * fs * 0.62 + fs), h = Math.round(fs * 1.5);
++  // a readable banner in the map-kit style (MAP-CONVENTIONS): dark fill, gold edge, light text
+   const labelData = L(scene, { x: Math.round(x - w / 2), y: Math.round(y + isz / 2 + 4), shape: { type: "r", width: w, height: h }, text: name, fontSize: fs,
+-    textColor: "#FFFFFF", fillType: 0, fillAlpha: 0, strokeWidth: 0, strokeAlpha: 0, hidden: false, locked: true, flags: tag });
++    fontFamily: "Signika", textColor: "#f3e6c4", textAlpha: 1, fillType: CONST.DRAWING_FILL_TYPES?.SOLID ?? 1, fillColor: "#140d08", fillAlpha: 0.78,
++    strokeWidth: Math.max(2, Math.round(fs / 12)), strokeColor: "#c9a86a", strokeAlpha: 0.9, elevation: 11, hidden: false, locked: true, flags: tag });
+   const old = pins.find(p => fold(p.name) === fold(name));
+   let noteId = old?.note, labelId = old?.label;
+   if (noteId && scene.notes.get(noteId)) await scene.updateEmbeddedDocuments("Note", [{ _id: noteId, ...noteData }]);
+   else [{ id: noteId } = {}] = await scene.createEmbeddedDocuments("Note", [noteData]);
+-  if (labelId && scene.drawings.get(labelId)) await scene.updateEmbeddedDocuments("Drawing", [{ _id: labelId, x: labelData.x, y: labelData.y }]);
++  if (labelId && scene.drawings.get(labelId)) { const { flags, ...style } = labelData; await scene.updateEmbeddedDocuments("Drawing", [{ _id: labelId, ...style }]); }
+   else [{ id: labelId } = {}] = await scene.createEmbeddedDocuments("Drawing", [labelData]);
+   const rec = { name, x, y, note: noteId, label: labelId, page: page.id };
+   await scene.update({ [`flags.world.${FLAG}.pins`]: [...pins.filter(p => p !== old), rec] });
+@@ -670,10 +679,17 @@
+   const tiles = [], walls = [], lights = [], drawings = [];
+   let sort = 0;
+   const tile = (src, x, y, w, h, extra = {}) => tiles.push({ texture: { src }, x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h), sort: sort++, locked: true, ...extra });
+-  const fill = (src, x0, y0, x1, y1, cell, extra = {}) => {
++  // opaque = the share of the texture's height that is not transparent. The FA roof textures are transparent along
++  // their bottom (tile 69, slate and moss 45, thatch 2 of 800 px), which left thin seams between roof rows. Each row
++  // is stretched so its opaque part fills its row exactly; the clear band falls on the next row (drawn on top) or,
++  // for the last row, outside the building, so nothing spills past the walls.
++  const fill = (src, x0, y0, x1, y1, cell, extra = {}, opaque = 1) => {
+     const nx = Math.max(1, Math.round((x1 - x0) / cell)), ny = Math.max(1, Math.round((y1 - y0) / cell)), w = (x1 - x0) / nx, h = (y1 - y0) / ny;
+-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) tile(src, x0 + i * w + w / 2, y0 + j * h + h / 2, w + 1, h + 1, extra);
++    const th = h / opaque + 1;
++    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) tile(src, x0 + i * w + w / 2, y0 + j * h + th / 2, w + 1, th, extra);
+   };
++  const ROOF_OPAQUE = { "roof-tile": 731 / 800, "roof-slate": 755 / 800, "roof-moss": 755 / 800, "roof-thatch": 798 / 800 };
++  const roofKey = k => (T[k] ? k : "roof-tile");
+   const DOOR = CONST.WALL_DOOR_TYPES?.DOOR ?? 1;
+   const wall = (x0, y0, x1, y1, door = 0) => walls.push({ c: [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)], door, ds: 0 });
+   // a wall line with door gaps [from, to] along it: Foundry walls plus FA wall pieces on top
+@@ -724,8 +740,9 @@
+       for (let i = 1; i < rooms.length; i++) { const xm = rooms[i].rect[0], ym = (y0 + y1) / 2; wallLine(xm, y0, xm, y1, [[ym - 50, ym + 50]]); }
+       if (a.labels !== false) rooms.forEach((r, i) => drawings.push(nameplate(r.rect, i === 0 ? "s" : "w", r.name)));
+       // a roof over the building that fades when a token is inside (MAP-CONVENTIONS)
+-      if (a.roof !== false) fill(T[`roof-${lc(a.roof ?? "tile")}`] ?? T["roof-tile"], L0, y0, R0, y1, 400,
+-        { elevation: 10, occlusion: { modes: [CONST.OCCLUSION_MODES?.FADE ?? 1], alpha: 0 } });
++      const rk = roofKey(`roof-${lc(a.roof ?? "tile")}`);
++      if (a.roof !== false) fill(T[rk], L0, y0, R0, y1, 400,
++        { elevation: 10, occlusion: { modes: [CONST.OCCLUSION_MODES?.FADE ?? 1], alpha: 0 } }, ROOF_OPAQUE[rk] ?? 1);
+       info.push(`${rooms.map(r => `${r.name} (${r.kind}, ${r.w}×${D} squares)`).join(", ")}; front door in the middle of the south wall`);
+     };
+   } else if (kind === "yard") {
+@@ -746,7 +763,8 @@
+           const bw = Math.max(3, Math.min(12, Number(b.w ?? Math.floor(room / row.length)))), bd = Math.max(3, Math.min(8, Number(b.d ?? 4)));
+           if (x + bw > W - 1) return;
+           const x0 = x * gs, x1 = (x + bw) * gs, y0 = ri === 0 ? 0 : (H - bd) * gs, y1 = ri === 0 ? bd * gs : H * gs;
+-          fill(T[b.roof ? `roof-${lc(b.roof)}` : roofs[(i + ri) % roofs.length]] ?? T["roof-tile"], x0, y0, x1, y1, 400);
++          const rk = roofKey(b.roof ? `roof-${lc(b.roof)}` : roofs[(i + ri) % roofs.length]);
++          fill(T[rk], x0, y0, x1, y1, 400, {}, ROOF_OPAQUE[rk] ?? 1);
+           tile(lib.pieces.chimney.src, x1 - 70, ri === 0 ? y0 + 70 : y1 - 70, 80, 80);
+           wall(x0, y0, x1, y0); wall(x1, y0, x1, y1); wall(x1, y1, x0, y1); wall(x0, y1, x0, y0);
+           drawings.push({ shape: { type: "r", width: x1 - x0, height: y1 - y0 }, x: x0, y: y0, fillType: 0, strokeWidth: 8, strokeColor: "#1a120c", strokeAlpha: 0.95, locked: true });
+@@ -863,6 +881,14 @@
+       if (data.fog) data.fog.exploration = true;
+       data.notes = [];            // no pins carried over from a published map (no spoilers)
+       data.tokens = [];
++      const pkg = doc.pack ? game.packs.get(doc.pack)?.metadata?.packageName : null;
++      if (TOP_LEFT_TILE_PACKAGES.has(pkg)) for (const t of data.tiles ?? []) {
++        t.x = Math.round(Number(t.x) + Number(t.width ?? 0) / 2);
++        t.y = Math.round(Number(t.y) + Number(t.height ?? 0) / 2);
++        if (MAKER_SIGN.test(t.texture?.src ?? "")) t.hidden = true;
++      }
++      if (!rec.indoor) data.environment = foundry.utils.mergeObject(data.environment ?? {},
++        { globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } }, { inplace: false });
+       data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: {
+         place: name, map: rec.id, floor: a.floor ?? null, source: doc.uuid, made: Date.now(), dateMade: now.month || null } } });
+       scene = await Scene.create(data);
+@@ -873,6 +899,10 @@
+     const upd = {};
+     const dark = a.darkness != null ? Number(a.darkness) : (notes.includes("night art") ? 0.3 : darknessFor(rec, part, a.indoor ?? flag.indoor));
+     if (a.darkness != null || flag.place) upd["environment.darknessLevel"] = Math.max(0, Math.min(1, dark));
++    if (flag.place && rec && !rec.indoor) {   // daylight on outdoor places (also those made before this rule)
++      upd["environment.globalLight.enabled"] = true;
++      upd["environment.globalLight.darkness.max"] = DAYLIGHT_MAX;
++    }
+     if (flag.place) upd[`flags.world.${FLAG}.lastOpened`] = Date.now();
+     if (a.mood) upd[`flags.world.${FLAG}.mood`] = String(a.mood);
+     if (Object.keys(upd).length) await scene.update(upd);
+--- a/foundry/map-catalogue.json
++++ b/foundry/map-catalogue.json
+@@ -20,7 +20,32 @@
+     "rooftops"
+    ],
+    "says": "A muddy town street running east-west between tiled-roof houses, a few yards and crates by the doors; open both ends.",
+-   "mood": "market street"
++   "mood": "market street",
++   "ways_in": [
++    {
++     "name": "street west",
++     "at": [
++      75,
++      650
++     ]
++    },
++    {
++     "name": "street east",
++     "at": [
++      1975,
++      650
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "middle of the street",
++     "at": [
++      1025,
++      650
++     ]
++    }
++   ]
+   },
+   {
+    "id": "old-monastery",
+@@ -102,7 +127,46 @@
+     "village"
+    ],
+    "says": "A walled roadside inn: a taproom and kitchen on the left, an open stable yard with stalls in the middle, a small smithy at the gate.",
+-   "mood": "tavern"
++   "mood": "tavern",
++   "ways_in": [
++    {
++     "name": "yard by the inn door",
++     "at": [
++      3008,
++      1280
++     ]
++    },
++    {
++     "name": "outside the west door",
++     "at": [
++      486,
++      704
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "taproom",
++     "at": [
++      1728,
++      1792
++     ]
++    },
++    {
++     "name": "stable yard",
++     "at": [
++      4480,
++      1920
++     ]
++    },
++    {
++     "name": "smithy",
++     "at": [
++      5440,
++      2752
++     ]
++    }
++   ]
+   },
+   {
+    "id": "coaching-inn",
+@@ -140,6 +204,38 @@
+       "id": "HOiUOXdbWjkNoFeT"
+      }
+     }
++   ],
++   "ways_in": [
++    {
++     "name": "front of the inn (south side)",
++     "at": [
++      1344,
++      1824
++     ]
++    },
++    {
++     "name": "open ground south",
++     "at": [
++      2880,
++      2816
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "taproom",
++     "at": [
++      1280,
++      1024
++     ]
++    },
++    {
++     "name": "stable yard",
++     "at": [
++      3968,
++      1280
++     ]
++    }
+    ]
+   },
+   {
+@@ -193,6 +289,38 @@
+       "id": "YTjgTWYQwdgtuV5h"
+      }
+     }
++   ],
++   "ways_in": [
++    {
++     "name": "jetty",
++     "at": [
++      1024,
++      2944
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "gangplank",
++     "at": [
++      1792,
++      2304
++     ]
++    },
++    {
++     "name": "barge deck",
++     "at": [
++      1536,
++      1280
++     ]
++    },
++    {
++     "name": "cabin",
++     "at": [
++      3200,
++      1280
++     ]
++    }
+    ]
+   },
+   {
+@@ -215,7 +343,32 @@
+     "water"
+    ],
+    "says": "A barge mid-river between wooded banks, a towpath along the north bank; good for an ambush from the shore.",
+-   "mood": "river"
++   "mood": "river",
++   "ways_in": [
++    {
++     "name": "towpath west",
++     "at": [
++      512,
++      832
++     ]
++    },
++    {
++     "name": "towpath east",
++     "at": [
++      5760,
++      832
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "barge",
++     "at": [
++      2240,
++      1920
++     ]
++    }
++   ]
+   },
+   {
+    "id": "keep",
+@@ -270,7 +423,39 @@
+       "id": "tBkt14djIoQP0wxr"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "road south",
++     "at": [
++      675,
++      1800
++     ]
++    },
++    {
++     "name": "road east",
++     "at": [
++      1950,
++      725
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "wrecked wagon",
++     "at": [
++      1750,
++      675
++     ]
++    },
++    {
++     "name": "stone bank",
++     "at": [
++      1125,
++      825
++     ]
++    }
++   ]
+   },
+   {
+    "id": "forest-track",
+@@ -292,7 +477,39 @@
+     "travel"
+    ],
+    "says": "A narrow sandy track winding through thick dark woods; bodies and wreckage near the north edge.",
+-   "mood": "forest by day"
++   "mood": "forest by day",
++   "ways_in": [
++    {
++     "name": "track south",
++     "at": [
++      4352,
++      3264
++     ]
++    },
++    {
++     "name": "track north-east",
++     "at": [
++      5888,
++      256
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "wreckage",
++     "at": [
++      4160,
++      640
++     ]
++    },
++    {
++     "name": "bend",
++     "at": [
++      2752,
++      1664
++     ]
++    }
++   ]
+   },
+   {
+    "id": "merchant-house",
+@@ -347,7 +564,39 @@
+       "id": "nZS8yJNwWOOFDeD5"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "quay west",
++     "at": [
++      400,
++      2000
++     ]
++    },
++    {
++     "name": "quay east",
++     "at": [
++      7360,
++      2000
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "dock edge",
++     "at": [
++      3600,
++      3520
++     ]
++    },
++    {
++     "name": "ship",
++     "at": [
++      5600,
++      4640
++     ]
++    }
++   ]
+   },
+   {
+    "id": "sewers",
+@@ -376,6 +625,24 @@
+       "id": "M5y1V9osY1iRlChq"
+      }
+     }
++   ],
++   "ways_in": [
++    {
++     "name": "south passage",
++     "at": [
++      2176,
++      2688
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "east channel",
++     "at": [
++      5120,
++      2304
++     ]
++    }
+    ]
+   },
+   {
+@@ -456,7 +723,32 @@
+     "cobbles"
+    ],
+    "says": "A stone storehouse on cobbles: a small office with a desk, crates and sacks, a round table and barrels in the main room.",
+-   "mood": "quiet interior"
++   "mood": "quiet interior",
++   "ways_in": [
++    {
++     "name": "outside the east door",
++     "at": [
++      1690,
++      320
++     ]
++    },
++    {
++     "name": "outside the west door",
++     "at": [
++      102,
++      512
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "store room",
++     "at": [
++      960,
++      960
++     ]
++    }
++   ]
+   },
+   {
+    "id": "walled-garden-house",
+@@ -479,7 +771,32 @@
+    ],
+    "says": "A big walled garden in town with a tiled-roof house, paths, trees and a pond; streets and houses outside the wall.",
+    "mood": "village",
+-   "belongs_to": "Enemy in Shadows: the Teugen house"
++   "belongs_to": "Enemy in Shadows: the Teugen house",
++   "ways_in": [
++    {
++     "name": "garden gate",
++     "at": [
++      288,
++      576
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "house",
++     "at": [
++      576,
++      576
++     ]
++    },
++    {
++     "name": "pond",
++     "at": [
++      1024,
++      960
++     ]
++    }
++   ]
+   },
+   {
+    "id": "canal-tavern",
+@@ -615,7 +932,32 @@
+    ],
+    "says": "A plush town house round a cobbled courtyard: parlours with red drapes, a dining room, a library, a kitchen; trees and a street outside.",
+    "mood": "quiet interior",
+-   "belongs_to": "Enemy in Shadows: the Golden Trout"
++   "belongs_to": "Enemy in Shadows: the Golden Trout",
++   "ways_in": [
++    {
++     "name": "street door",
++     "at": [
++      1400,
++      300
++     ]
++    },
++    {
++     "name": "garden gate",
++     "at": [
++      460,
++      1400
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "courtyard",
++     "at": [
++      750,
++      500
++     ]
++    }
++   ]
+   },
+   {
+    "id": "big-inn",
+@@ -654,6 +996,31 @@
+       "id": "UV6K2BtiDUymoryd"
+      }
+     }
++   ],
++   "ways_in": [
++    {
++     "name": "inn yard (north)",
++     "at": [
++      675,
++      188
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "taproom",
++     "at": [
++      675,
++      1125
++     ]
++    },
++    {
++     "name": "bar",
++     "at": [
++      825,
++      938
++     ]
++    }
+    ]
+   },
+   {
+@@ -674,7 +1041,39 @@
+     "bedrooms"
+    ],
+    "says": "Two tavern buildings either side of a cobbled street: taproom and kitchen in one, bedrooms in the other, a storehouse on the corner.",
+-   "mood": "tavern"
++   "mood": "tavern",
++   "ways_in": [
++    {
++     "name": "street door",
++     "at": [
++      950,
++      588
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "taproom",
++     "at": [
++      500,
++      250
++     ]
++    },
++    {
++     "name": "first floor (plan)",
++     "at": [
++      450,
++      1300
++     ]
++    },
++    {
++     "name": "cellar (plan)",
++     "at": [
++      875,
++      1750
++     ]
++    }
++   ]
+   },
+   {
+    "id": "town-office",
+@@ -719,7 +1118,46 @@
+     "crossing"
+    ],
+    "says": "A road crossing a river by a wooden bridge in the woods; a cottage on the far bank and a tent and campfire on the near side.",
+-   "mood": "river"
++   "mood": "river",
++   "ways_in": [
++    {
++     "name": "road by the house path",
++     "at": [
++      4300,
++      1000
++     ]
++    },
++    {
++     "name": "road west",
++     "at": [
++      150,
++      900
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "house door",
++     "at": [
++      4250,
++      1950
++     ]
++    },
++    {
++     "name": "bridge",
++     "at": [
++      2450,
++      900
++     ]
++    },
++    {
++     "name": "camp",
++     "at": [
++      1100,
++      2300
++     ]
++    }
++   ]
+   },
+   {
+    "id": "ruined-manor",
+@@ -740,7 +1178,32 @@
+     "foundations"
+    ],
+    "says": "The broken walls and foundations of a manor overgrown with trees, a stream across the south with a footbridge, a fire in one corner.",
+-   "mood": "forest at night"
++   "mood": "forest at night",
++   "ways_in": [
++    {
++     "name": "south bank by the bridge",
++     "at": [
++      3072,
++      2368
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "bridge",
++     "at": [
++      3072,
++      1856
++     ]
++    },
++    {
++     "name": "ruined hall",
++     "at": [
++      2880,
++      960
++     ]
++    }
++   ]
+   },
+   {
+    "id": "toll-house",
+@@ -762,7 +1225,39 @@
+     "travel"
+    ],
+    "says": "A paved road with a toll house and walled yard on the north side, a paddock and trees; open country to the south.",
+-   "mood": "road"
++   "mood": "road",
++   "ways_in": [
++    {
++     "name": "road west",
++     "at": [
++      150,
++      1450
++     ]
++    },
++    {
++     "name": "road east",
++     "at": [
++      4650,
++      1450
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "toll house door",
++     "at": [
++      1350,
++      850
++     ]
++    },
++    {
++     "name": "yard",
++     "at": [
++      2750,
++      750
++     ]
++    }
++   ]
+   },
+   {
+    "id": "open-road",
+@@ -785,7 +1280,32 @@
+     "wilderness"
+    ],
+    "says": "A dirt road winding across sandy scrub with rocks, thickets and dark pools; a broken cart in the middle.",
+-   "mood": "road"
++   "mood": "road",
++   "ways_in": [
++    {
++     "name": "road east",
++     "at": [
++      3000,
++      1250
++     ]
++    },
++    {
++     "name": "road north",
++     "at": [
++      650,
++      100
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "broken cart",
++     "at": [
++      2150,
++      1500
++     ]
++    }
++   ]
+   },
+   {
+    "id": "great-taproom",
+@@ -806,7 +1326,32 @@
+     "crowd"
+    ],
+    "says": "One big stone-floored taproom crowded with round tables and long benches, a bar along the north and a fire on the west wall. Open plan (no walls).",
+-   "mood": "tavern"
++   "mood": "tavern",
++   "ways_in": [
++    {
++     "name": "open floor by the hearth",
++     "at": [
++      338,
++      750
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "bar",
++     "at": [
++      1500,
++      225
++     ]
++    },
++    {
++     "name": "long tables",
++     "at": [
++      1238,
++      750
++     ]
++    }
++   ]
+   },
+   {
+    "id": "town-inn",
+@@ -844,6 +1389,31 @@
+       "id": "4zMSfiu7Z99gm1HO"
+      }
+     }
++   ],
++   "ways_in": [
++    {
++     "name": "front door (south street)",
++     "at": [
++      2560,
++      3904
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "taproom",
++     "at": [
++      1536,
++      1792
++     ]
++    },
++    {
++     "name": "bar",
++     "at": [
++      3200,
++      2176
++     ]
++    }
+    ]
+   },
+   {
+@@ -864,7 +1434,39 @@
+     "cult"
+    ],
+    "says": "Two long warehouses on a waterfront with crates and a stair; one has a chaos star painted on the floor.",
+-   "mood": "docks"
++   "mood": "docks",
++   "ways_in": [
++    {
++     "name": "street north, west warehouse",
++     "at": [
++      462,
++      262
++     ]
++    },
++    {
++     "name": "street by the crane",
++     "at": [
++      1450,
++      175
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "west warehouse",
++     "at": [
++      450,
++      750
++     ]
++    },
++    {
++     "name": "east warehouse",
++     "at": [
++      1550,
++      1000
++     ]
++    }
++   ]
+   },
+   {
+    "id": "town-quay",
+@@ -887,7 +1489,32 @@
+    ],
+    "says": "A town square running down to a quay with long wooden jetties and moored boats; houses along the top.",
+    "mood": "docks",
+-   "belongs_to": "Enemy in Shadows: Weissbruck"
++   "belongs_to": "Enemy in Shadows: Weissbruck",
++   "ways_in": [
++    {
++     "name": "square",
++     "at": [
++      700,
++      600
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "jetties",
++     "at": [
++      600,
++      1050
++     ]
++    },
++    {
++     "name": "cranes",
++     "at": [
++      950,
++      1050
++     ]
++    }
++   ]
+   },
+   {
+    "id": "small-jetty",
+@@ -907,7 +1534,32 @@
+     "lake"
+    ],
+    "says": "A plain wooden jetty out into calm water from a strip of quay; crates and a barrel.",
+-   "mood": "river"
++   "mood": "river",
++   "ways_in": [
++    {
++     "name": "quayside",
++     "at": [
++      4100,
++      1250
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "jetty end",
++     "at": [
++      1000,
++      2000
++     ]
++    },
++    {
++     "name": "jetty",
++     "at": [
++      2250,
++      2000
++     ]
++    }
++   ]
+   },
+   {
+    "id": "forest-clearing",
+@@ -1003,7 +1655,25 @@
+       "id": "jZEvrhEojJ7X7Sb3"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "south side of the clearing",
++     "at": [
++      1000,
++      1600
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "middle",
++     "at": [
++      850,
++      850
++     ]
++    }
++   ]
+   },
+   {
+    "id": "forest-ravine",
+@@ -1036,7 +1706,39 @@
+       "id": "Z1hYeKSmkF2zgaS4"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "path west",
++     "at": [
++      150,
++      1100
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "west bridge",
++     "at": [
++      550,
++      1100
++     ]
++    },
++    {
++     "name": "east bridge",
++     "at": [
++      1350,
++      1100
++     ]
++    },
++    {
++     "name": "stream",
++     "at": [
++      1000,
++      1400
++     ]
++    }
++   ]
+   },
+   {
+    "id": "hill-cave",
+@@ -1170,7 +1872,32 @@
+       "id": "kmZk83Pfc4rlPXjW"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "path south-west",
++     "at": [
++      600,
++      1850
++     ]
++    },
++    {
++     "name": "path west",
++     "at": [
++      150,
++      650
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "circle",
++     "at": [
++      1000,
++      950
++     ]
++    }
++   ]
+   },
+   {
+    "id": "lakeshore",
+@@ -1202,7 +1929,25 @@
+       "id": "xxBAN7v2azEt2Gwa"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "lake shore",
++     "at": [
++      1100,
++      950
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "north woods",
++     "at": [
++      1000,
++      300
++     ]
++    }
++   ]
+   },
+   {
+    "id": "log-bridge",
+@@ -1268,7 +2013,32 @@
+       "id": "mYyqidehLVpv4WKC"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "yard south of the forge",
++     "at": [
++      1100,
++      1075
++     ]
++    },
++    {
++     "name": "path south",
++     "at": [
++      600,
++      1850
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "forge",
++     "at": [
++      1000,
++      600
++     ]
++    }
++   ]
+   },
+   {
+    "id": "forest-field",
+@@ -1300,7 +2070,25 @@
+       "id": "Jwp6h15WRxNCwvrW"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "field edge (south)",
++     "at": [
++      1000,
++      1400
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "field",
++     "at": [
++      1050,
++      1000
++     ]
++    }
++   ]
+   },
+   {
+    "id": "web-thicket",
+@@ -1332,7 +2120,25 @@
+       "id": "AGHxzB0qy4eI2tTT"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "track south",
++     "at": [
++      750,
++      1850
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "webs",
++     "at": [
++      1000,
++      750
++     ]
++    }
++   ]
+   },
+   {
+    "id": "forest-pond",
+@@ -1363,7 +2169,25 @@
+       "id": "eDmpoWYu1fnKlscx"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "south bank",
++     "at": [
++      1300,
++      2000
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "pond",
++     "at": [
++      1250,
++      1250
++     ]
++    }
++   ]
+   },
+   {
+    "id": "beast-lair",
+@@ -1396,7 +2220,25 @@
+       "id": "TPWVMxvO0vRwpuhF"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "woods south",
++     "at": [
++      1100,
++      1600
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "lair mouth",
++     "at": [
++      750,
++      850
++     ]
++    }
++   ]
+   },
+   {
+    "id": "spider-den",
+@@ -1428,7 +2270,32 @@
+       "id": "N8m1fIWTcF1swPJr"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "woods north-west",
++     "at": [
++      500,
++      300
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "den entrance",
++     "at": [
++      1050,
++      1100
++     ]
++    },
++    {
++     "name": "den",
++     "at": [
++      1500,
++      1600
++     ]
++    }
++   ]
+   },
+   {
+    "id": "deep-woods",
+@@ -1525,7 +2392,32 @@
+       "id": "kmQmDhdMX8b5JDvr"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "path by the hut door",
++     "at": [
++      775,
++      1175
++     ]
++    },
++    {
++     "name": "path west",
++     "at": [
++      100,
++      1150
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "garden",
++     "at": [
++      650,
++      1550
++     ]
++    }
++   ]
+   },
+   {
+    "id": "rapids-wreck",
+@@ -1590,7 +2482,32 @@
+       "id": "gRg3o0ynmDkpsIy7"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "east bank",
++     "at": [
++      1500,
++      700
++     ]
++    },
++    {
++     "name": "west bank",
++     "at": [
++      300,
++      1650
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "stream",
++     "at": [
++      900,
++      1100
++     ]
++    }
++   ]
+   },
+   {
+    "id": "tree-stump-home",
+@@ -1655,7 +2572,25 @@
+       "id": "bAuFCToa2ccAdr7T"
+      }
+     }
+-   }
++   },
++   "ways_in": [
++    {
++     "name": "outside the hut door",
++     "at": [
++      1200,
++      1450
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "garden",
++     "at": [
++      950,
++      1550
++     ]
++    }
++   ]
+   },
+   {
+    "id": "river-bend",
+@@ -1741,7 +2676,39 @@
+     "street"
+    ],
+    "says": "A timber town inn shown with both floors side by side: taproom, kitchen and stairs; bedrooms and a gallery above.",
+-   "mood": "tavern"
++   "mood": "tavern",
++   "ways_in": [
++    {
++     "name": "front door (south street)",
++     "at": [
++      1300,
++      2325
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "taproom",
++     "at": [
++      1000,
++      1650
++     ]
++    },
++    {
++     "name": "upper floor (plan)",
++     "at": [
++      3750,
++      1500
++     ]
++    },
++    {
++     "name": "cellar (plan)",
++     "at": [
++      5350,
++      350
++     ]
++    }
++   ]
+   },
+   {
+    "id": "mead-hall",
+@@ -1784,7 +2751,32 @@
+     "village"
+    ],
+    "says": "A stone tavern with a round stair tower beside a forest road: taproom, bar, kitchen and a small yard.",
+-   "mood": "tavern"
++   "mood": "tavern",
++   "ways_in": [
++    {
++     "name": "road beside the tavern",
++     "at": [
++      945,
++      525
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "taproom",
++     "at": [
++      525,
++      455
++     ]
++    },
++    {
++     "name": "upper floor (plan)",
++     "at": [
++      525,
++      1925
++     ]
++    }
++   ]
+   },
+   {
+    "id": "shop",
+@@ -1806,7 +2798,32 @@
+     "cellar"
+    ],
+    "says": "A shop with display counters, a back room and a stair, on a sandy street with a cart.",
+-   "mood": "market street"
++   "mood": "market street",
++   "ways_in": [
++    {
++     "name": "shop door (yard)",
++     "at": [
++      900,
++      650
++     ]
++    }
++   ],
++   "spots": [
++    {
++     "name": "shop floor",
++     "at": [
++      750,
++      250
++     ]
++    },
++    {
++     "name": "cellar (plan)",
++     "at": [
++      2000,
++      500
++     ]
++    }
++   ]
+   },
+   {
+    "id": "reikland",
+--- a/tests/build1.js
++++ b/tests/build1.js
+@@ -33,7 +33,7 @@
+ await game.time.advance(((22 - (CALENDARIA.api.timestampToDate(game.time.worldTime).hour)) + 24) % 24 * 3600);
+ out.night = await SM({ action: "open", place: `Test night road ${T}`, map: "forest-road", go: false });
+ out.nightSource = game.scenes.getName(`Test night road ${T}`)?.getFlag("world", "sceneMaker")?.source;
+-out.winter = await SM({ action: "open", place: `Test winter ${T}`, map: "frog-pond", season: "winter", go: false });
++out.winter = await SM({ action: "open", place: `Test winter ${T}`, map: "forest-pond", season: "winter", go: false });
+ out.winterSource = game.scenes.getName(`Test winter ${T}`)?.getFlag("world", "sceneMaker")?.source;
+ await game.time.advance(time0 - game.time.worldTime);
+ out.calendarBack = game.time.worldTime === time0;
+--- a/tests/build3.js
++++ b/tests/build3.js
+@@ -13,9 +13,9 @@
+ out.douse = await SM({ action: "dress", place: `Test clearing ${T}`, op: "douse", kind: "camp" });
+ out.light = await SM({ action: "dress", place: `Test clearing ${T}`, op: "light", kind: "camp" });
+ s0 = performance.now();
+-out.room = await SM({ action: "build", place: `Test built inn ${T}`, kind: "room", rooms: ["taproom", "cellar"], break: true });
++out.room = await SM({ action: "build", place: `Test built inn ${T}`, kind: "room", rooms: ["taproom", "cellar"], in_break: true });
+ out.roomMs = Math.round(performance.now() - s0);
+-out.yard = await SM({ action: "build", place: `Test yard ${T}`, kind: "yard", buildings: ["Stables", "Smithy", "Coach house"], props: [{ kind: "well" }, { kind: "cart", at: "west", rot: 90 }, { kind: "hay", count: 2, at: [8, 6] }], break: true });
++out.yard = await SM({ action: "build", place: `Test yard ${T}`, kind: "yard", buildings: ["Stables", "Smithy", "Coach house"], props: [{ kind: "well" }, { kind: "cart", at: "west", rot: 90 }, { kind: "hay", count: 2, at: [8, 6] }], in_break: true });
+ for (const n of [`Test built inn ${T}`, `Test yard ${T}`]) {
+   const s = game.scenes.getName(n);
+   out[n] = s && { id: s.id, tiles: s.tiles.size, walls: s.walls.size, doors: s.walls.filter(w => w.door).length, lights: s.lights.size,
+--- a/dm-kit-section.md
++++ b/dm-kit-section.md
+@@ -24,6 +24,9 @@
+   map before `open` has answered, and describe only what is on it (its line from `find`, the way in).
+ - Foes: choose who and how many by the fight rule, `cast` them hidden, `reveal` when a PC could see
+   them, then `> Combat:` lines as now. A published encounter uses the book's numbers.
++- Never describe a map's features before `find` or `open` has answered.
++- A generic foe with no bestiary entry (a bandit, a thug, a guard) is the Core "Human" (or the closest Core
++  entry) cast with a `label`, unchanged.
+ - The PCs arrive together at the way in; the players move their own tokens. Never move a PC's
+   token for them.
+ - A journey played by Stages: `journey show` at the start, `journey move` each Stage. Pin a place
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -664,6 +664,9 @@
+   map before `open` has answered, and describe only what is on it (its line from `find`, the way in).
+ - Foes: choose who and how many by the fight rule, `cast` them hidden, `reveal` when a PC could see
+   them, then `> Combat:` lines as now. A published encounter uses the book's numbers.
++- Never describe a map's features before `find` or `open` has answered.
++- A generic foe with no bestiary entry (a bandit, a thug, a guard) is the Core "Human" (or the closest Core
++  entry) cast with a `label`, unchanged.
+ - The PCs arrive together at the way in; the players move their own tokens. Never move a PC's
+   token for them.
+ - A journey played by Stages: `journey show` at the start, `journey move` each Stage. Pin a place

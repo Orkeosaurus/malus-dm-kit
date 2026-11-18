@@ -1,8 +1,8 @@
 {
-  "since": 1794978588679,
+  "since": 1794981578313,
   "hadJourney": false,
-  "show": "Made and opened \"Journey: The Reikland\" (scene uWk1U50ekjV1zyYW): The Core book map of the Reikland (the module scales it 2.5 miles to 50 px; no printed bar, but Weissbruck to Altdorf comes out 51 miles against the book's 60-mile canal).\nParty marker: Altdorf. Distances in miles by this map's scale.\nPins the party knows: none yet. 60 names printed on the module's map are known to the DM only (where, move).\nNotes: sound: \"Journey: The Reikland\" now has mood \"road\": High Road Ambience | 1 Hour Traveling Sounds for Dungeons and Dragons: playing mood \"road\": High Road Ambience | 1 Hour Traveling Sounds for Dungeons and Dragons on layer 2",
-  "showMs": 3744,
+  "show": "Made and opened \"Journey: The Reikland\" (scene gkA5qodJhPon1ml6): The Core book map of the Reikland (the module scales it 2.5 miles to 50 px; no printed bar, but Weissbruck to Altdorf comes out 51 miles against the book's 60-mile canal).\nParty marker: Altdorf. Distances in miles by this map's scale.\nPins the party knows: none yet. 60 names printed on the module's map are known to the DM only (where, move).\nNotes: sound: \"Journey: The Reikland\" now has mood \"road\": High Road Ambience | 1 Hour Traveling Sounds for Dungeons and Dragons: playing mood \"road\": High Road Ambience | 1 Hour Traveling Sounds for Dungeons and Dragons on layer 2",
+  "showMs": 3763,
   "scene": {
     "name": "Journey: The Reikland",
     "grid": {
@@ -56,8 +56,8 @@
     "note": {
       "x": 5457,
       "y": 1100,
-      "entry": "Q8TJuDLWM5miS47W",
-      "page": "C8FxgZ85nKrO7ahT",
+      "entry": "uZEcwDkptEY1VcZY",
+      "page": "GBVPHiFAmqhN4DF7",
       "visibleToPlayers": true
     },
     "label": {
@@ -71,8 +71,8 @@
     }
   },
   "where": "\"Journey: The Reikland\" (reikland, 460 × 298 miles).\nParty marker: Test camp (SM test). Nearest: Test camp (SM test): here; Altdorf (not pinned): here; Altdorf Flats (not pinned): about 12 miles north-west; Bloodpine Woods (not pinned): about 16 miles south\nPins the party knows: Test camp (SM test)\n\"Not pinned\" names are printed on the module's map for the DM: the party may not know them.",
-  "town": "Made and opened \"Bögenhafen (SM test)\" (scene a5BQ9c5C7miXznEs): Enemy in Shadows town map of Bögenhafen (no scale).\nParty marker: Town Courts. No scale: no distances.\nPins the party knows: none yet. 62 names printed on the module's map are known to the DM only (where, move).",
-  "townMs": 159,
+  "town": "Made and opened \"Bögenhafen (SM test)\" (scene pwgfjc8UiuHfVwQk): Enemy in Shadows town map of Bögenhafen (no scale).\nParty marker: Town Courts. No scale: no distances.\nPins the party knows: none yet. 62 names printed on the module's map are known to the DM only (where, move).",
+  "townMs": 105,
   "townScene": {
     "notes": 0,
     "drawings": 0,
@@ -80,7 +80,7 @@
     "gazetteer": 62
   },
   "townMove": "Party marker moved to East and West Gates (not pinned yet: pin it once the party knows the name) from Town Courts: distance unknown (this map has no scale).",
-  "middenland": "Prepared: \"Journey: Grand Duchy of Middenheim\" (scene WfO7rSggNOEfmCWQ). Not shown yet.",
+  "middenland": "Prepared: \"Journey: Grand Duchy of Middenheim\" (scene yQ0OLFsr6lK0xR1X). Not shown yet.",
   "mdlMove": "Party marker moved to Middenheim (not pinned yet: pin it once the party knows the name).",
   "mdlMove2": "Party marker moved to Linz (not pinned yet: pin it once the party knows the name) from Middenheim: about 29 miles in straight lines on this map; roads and rivers wind, so a real route is longer.",
   "journal": [

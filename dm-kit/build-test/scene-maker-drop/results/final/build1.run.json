@@ -1,0 +1,53 @@
+{
+  "script": "build1",
+  "args": {},
+  "ms": 2723,
+  "windowsAfter": {
+    "v2": [
+      "GamePause: ",
+      "SceneNavigation: ",
+      "Sidebar: ",
+      "Players: ",
+      "Hotbar: ",
+      "SceneControls: ",
+      "LayerManagerTab: Layer Manager",
+      "ChatLog: Chat Log",
+      "CombatTracker: Combat Tracker",
+      "SceneDirectory: Scene Directory",
+      "ActorDirectory: Actor Directory",
+      "ItemDirectory: Item Directory",
+      "JournalDirectory: Journal Entry Directory",
+      "RollTableDirectory: Rollable Table Directory",
+      "CardsDirectory: Card Stack Directory",
+      "MacroDirectory: Macro Directory",
+      "MSE_PlaylistDirectory: Playlist Directory",
+      "CompendiumDirectory: Compendium Packs",
+      "DsnSidebarTab: Dice So Nice",
+      "Settings: Settings",
+      "HeadsUpDisplayContainer: ",
+      "DialogV2: Ninjo's Foundry MCP",
+      "ClockPanel: ",
+      "WelcomeScreen: Isometric Perspective Module",
+      "PlaceableDirectory: Placeables",
+      "TokenTab: ",
+      "FoundryTubeApp: Tube",
+      "Rd: ",
+      "gu: ",
+      "EnhancedJournal: Monk's Enhanced Journal"
+    ],
+    "v1": [
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?",
+      "Dialog: Overwrite existing forecasts?"
+    ]
+  },
+  "console": [
+    "error: Error setting keepId: TypeError: Cannot set properties of undefined (setting 'keepId')",
+    "warning: Error: TokenLayer#getDocuments is deprecated in favor of the\n     TokenLayer#viewedDocuments generator which is aware of Scene Levels.\nDeprecated since Version 14\nBackwards-compatible support will be removed in Version 16\n    at Object.logCompatibilityWarning (http://localhost:30000/scripts/foundry.mjs:1554:17)\n    at TokenLayer.getDocuments (http://localhost:30000/scripts/foundry.mjs:115210:19)\n    at Object.fn (http://localhost:30000/systems/wfrp4e/wfrp4e.js:25976:38)\n    at #call (http://localhost:30000/scripts/foundry.mjs:26944:20)\n    at Hooks.callAll (http://localhost:30000/scripts/found",
+    "warning: %cCalendaria%c | color: #fb923c; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; text-shadow: 0 0 1px #000; color: #9ca3af; Time went backwards, skipping threshold checks"
+  ]
+}

@@ -33,7 +33,7 @@ out.innWalls = inn?.walls.size; out.innDoors = inn?.walls.filter(w => w.door).le
 await game.time.advance(((22 - (CALENDARIA.api.timestampToDate(game.time.worldTime).hour)) + 24) % 24 * 3600);
 out.night = await SM({ action: "open", place: `Test night road ${T}`, map: "forest-road", go: false });
 out.nightSource = game.scenes.getName(`Test night road ${T}`)?.getFlag("world", "sceneMaker")?.source;
-out.winter = await SM({ action: "open", place: `Test winter ${T}`, map: "frog-pond", season: "winter", go: false });
+out.winter = await SM({ action: "open", place: `Test winter ${T}`, map: "forest-pond", season: "winter", go: false });
 out.winterSource = game.scenes.getName(`Test winter ${T}`)?.getFlag("world", "sceneMaker")?.source;
 await game.time.advance(time0 - game.time.worldTime);
 out.calendarBack = game.time.worldTime === time0;

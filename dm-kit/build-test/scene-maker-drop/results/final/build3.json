@@ -1,0 +1,48 @@
+{
+  "dress": "On \"Test clearing (SM test)\": camp at centre, 1 light; cart at west edge; barricade ×4 at north edge; stall ×2 at south side of the clearing. 18 pieces, 1 lights, 8 movement walls.",
+  "dressMs": 74,
+  "clearing": {
+    "id": "GeO17SPqpAd5iGyN",
+    "tiles": 21,
+    "lights": 1,
+    "walls": 92,
+    "fire": {
+      "x": 1500,
+      "y": 1500,
+      "w": 130,
+      "level": null,
+      "video": {
+        "loop": true,
+        "autoplay": true,
+        "volume": 0
+      },
+      "bounds": null
+    }
+  },
+  "douse": "Put out 1 light on \"Test clearing (SM test)\".",
+  "light": "Lit 1 light on \"Test clearing (SM test)\".",
+  "room": "Built \"Test built inn (SM test)\" (scene Lo6vmU116dm62hSu, not shown): Taproom (taproom, 10×7 squares), Cellar (cellar, 8×7 squares); front door in the middle of the south wall. 74 pieces, 9 walls (2 doors), 4 lights.\nLook at it with get-scene-image before play, then open {place: \"Test built inn (SM test)\"} when the party gets there.",
+  "roomMs": 155,
+  "yard": "Built \"Test yard (SM test)\" (scene c2ffgWrQ534rVDjh, not shown): 24×16 squares, 3 buildings along the north and south sides, open east and west. 24 pieces, 12 walls (0 doors), 0 lights.\nProps: well at centre; cart at west edge; hay ×2 at 8, 6 yards\nLook at it with get-scene-image before play, then open {place: \"Test yard (SM test)\"} when the party gets there.",
+  "Test built inn (SM test)": {
+    "id": "Lo6vmU116dm62hSu",
+    "tiles": 74,
+    "walls": 9,
+    "doors": 2,
+    "lights": 4,
+    "drawings": 2,
+    "levels": 1,
+    "missingLevel": 74
+  },
+  "Test yard (SM test)": {
+    "id": "c2ffgWrQ534rVDjh",
+    "tiles": 28,
+    "walls": 20,
+    "doors": 0,
+    "lights": 0,
+    "drawings": 6,
+    "levels": 1,
+    "missingLevel": 28
+  },
+  "openRoom": "Opened \"Test built inn (SM test)\" (scene Lo6vmU116dm62hSu)\nParty at the door nearest the outside: Gundrik Gimlisnev, Miri Starling\nday; darkness 0; 2 doors, 4 lights, walls.\nSpots by name: north, south, east, west edge, centre, or [x, y] yards from the top-left."
+}

@@ -1,0 +1,93 @@
+{
+  "since": 1794981396173,
+  "journey": "Prepared: \"Journey: The Reikland\" (scene daWKWWYzmtr7RYfH). Not shown yet.",
+  "pin": "Pinned \"Label test (SM test)\" at Altdorf (\"A test pin.\"). Players can open its page in \"Places you've been\".",
+  "town": "Prepared: \"Bögenhafen (SM test)\" (scene 07JqtfVLdbuNSBNJ). Not shown yet.",
+  "townPin": "Pinned \"Courts (SM test)\" at Town Courts (\"A test pin.\"). Players can open its page in \"Places you've been\".",
+  "mapsMs": 1035,
+  "room": "Built \"Roof test inn (SM test)\" (scene UcOpZ4mACZUioqsu, not shown): Taproom (taproom, 10×7 squares), Cellar (cellar, 8×7 squares); front door in the middle of the south wall. 74 pieces, 9 walls (2 doors), 4 lights.\nLook at it with get-scene-image before play, then open {place: \"Roof test inn (SM test)\"} when the party gets there.",
+  "yard": "Built \"Roof test yard (SM test)\" (scene afDN0WpgoHp1P13l, not shown): 24×16 squares, 3 buildings along the north and south sides, open east and west. 24 pieces, 12 walls (0 doors), 0 lights.\nLook at it with get-scene-image before play, then open {place: \"Roof test yard (SM test)\"} when the party gets there.",
+  "buildMs": 285,
+  "label": {
+    "x": 5122,
+    "y": 1140,
+    "w": 670,
+    "h": 75,
+    "fill": [
+      1,
+      "#140d08",
+      0.78
+    ],
+    "text": [
+      "#f3e6c4",
+      50,
+      "Signika"
+    ],
+    "stroke": [
+      "#c9a86a",
+      4
+    ]
+  },
+  "roofs": [
+    [
+      780,
+      693,
+      361,
+      386
+    ],
+    [
+      780,
+      1043,
+      361,
+      386
+    ],
+    [
+      1140,
+      693,
+      361,
+      386
+    ],
+    [
+      1500,
+      693,
+      361,
+      386
+    ],
+    [
+      1140,
+      1043,
+      361,
+      386
+    ],
+    [
+      1860,
+      693,
+      361,
+      386
+    ],
+    [
+      1860,
+      1043,
+      361,
+      386
+    ],
+    [
+      2220,
+      1043,
+      361,
+      386
+    ],
+    [
+      1500,
+      1043,
+      361,
+      386
+    ],
+    [
+      2220,
+      693,
+      361,
+      386
+    ]
+  ]
+}

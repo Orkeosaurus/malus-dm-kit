@@ -13,9 +13,9 @@ out.clearing = c && { id: c.id, tiles: c.tiles.size, lights: c.lights.size, wall
 out.douse = await SM({ action: "dress", place: `Test clearing ${T}`, op: "douse", kind: "camp" });
 out.light = await SM({ action: "dress", place: `Test clearing ${T}`, op: "light", kind: "camp" });
 s0 = performance.now();
-out.room = await SM({ action: "build", place: `Test built inn ${T}`, kind: "room", rooms: ["taproom", "cellar"], break: true });
+out.room = await SM({ action: "build", place: `Test built inn ${T}`, kind: "room", rooms: ["taproom", "cellar"], in_break: true });
 out.roomMs = Math.round(performance.now() - s0);
-out.yard = await SM({ action: "build", place: `Test yard ${T}`, kind: "yard", buildings: ["Stables", "Smithy", "Coach house"], props: [{ kind: "well" }, { kind: "cart", at: "west", rot: 90 }, { kind: "hay", count: 2, at: [8, 6] }], break: true });
+out.yard = await SM({ action: "build", place: `Test yard ${T}`, kind: "yard", buildings: ["Stables", "Smithy", "Coach house"], props: [{ kind: "well" }, { kind: "cart", at: "west", rot: 90 }, { kind: "hay", count: 2, at: [8, 6] }], in_break: true });
 for (const n of [`Test built inn ${T}`, `Test yard ${T}`]) {
   const s = game.scenes.getName(n);
   out[n] = s && { id: s.id, tiles: s.tiles.size, walls: s.walls.size, doors: s.walls.filter(w => w.door).length, lights: s.lights.size,
