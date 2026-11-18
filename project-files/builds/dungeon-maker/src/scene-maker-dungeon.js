@@ -2399,7 +2399,9 @@ function paintOutdoor(made, tex) {
       g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(-w / 2 + 16, -h / 2 + 20, w, h);
       if (aw) {   // the cloth stretched post to post, turned to run the long way
         const [iw, ih] = artSize(aw.img), turn = (iw > ih) !== (w > h); g.save(); if (turn) g.rotate(Math.PI / 2);
-        const bw = (turn ? h : w) * 0.9, bh = (turn ? w : h) * 0.9; g.globalAlpha = 0.95; g.drawImage(aw.img, -bw / 2, -bh / 2, bw, bh); g.restore(); }
+        const cr = theme.artFit?.awning?.crop ?? [0, 0, 1, 1];   // the cloth's own part of the picture (the rest is transparent)
+        const bw = (turn ? h : w) * 0.88, bh = (turn ? w : h) * 0.88; g.globalAlpha = 0.95;
+        g.drawImage(aw.img, cr[0] * iw, cr[1] * ih, (cr[2] - cr[0]) * iw, (cr[3] - cr[1]) * ih, -bw / 2, -bh / 2, bw, bh); g.restore(); }
       else {
         const tc = theme.tentColours ? rr.pick(theme.tentColours) : "#b8a888";
         g.fillStyle = tc; g.globalAlpha = 0.88; g.fillRect(-w * 0.42, -h * 0.42, w * 0.84, h * 0.84); g.globalAlpha = 1;
