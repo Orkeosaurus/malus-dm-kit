@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-18",
+  "foundry": "14.370, WFRP4e 10.1.2, world malus",
+  "probe1_picture_by_code": {
+    "worked_on_v14": true,
+    "file": "worlds/malus/scene-maker/probe/probe-cave.webp",
+    "file_bytes": 415052,
+    "size_px": [4000, 3000],
+    "floor_texture": "assets/fa-free/!Core_Settlements/Textures/Stone_Floors/Flat_Stone_Floor_A_Dirt.jpg (pattern scaled 0.5: FA art is 200 px a square, Malus maps 100)",
+    "apis": [
+      "OffscreenCanvas(4000, 3000) + getContext('2d') (falls back to document.createElement('canvas'))",
+      "Path2D (moveTo/lineTo/closePath per loop), ctx.clip(path, 'evenodd')",
+      "new Image() + foundry.utils.getRoute(path) to load the texture; ctx.createPattern(img, 'repeat') + pattern.setTransform(new DOMMatrix().scale(0.5))",
+      "ctx.shadowColor/shadowBlur + ctx.stroke(path) inside the clip for the soft dark edge; a 5 px rim stroke outside",
+      "OffscreenCanvas.convertToBlob({type: 'image/webp', quality: 0.82}) (canvas.toBlob(cb, 'image/webp', 0.82) on the fallback)",
+      "foundry.applications.apps.FilePicker.implementation.createDirectory('data', dir, {}) then .upload('data', dir, new File([blob], name, {type: 'image/webp'}), {}, {notify: false})",
+      "Scene.create({... levels: [{name: 'Ground', background: {src, color}}]}) (v14: the background lives on the level, scene.background.src stays null)"
+    ],
+    "timings_ms_claude_login": { "shape_marching_squares_401x301": 190, "simplify": 2, "texture_load": 12, "draw_calls": 2, "export_webp_incl_raster": 1012, "upload": 12, "total": 1229 },
+    "timings_ms_bridge_execute_macro": { "shape": 215, "simplify": 2, "texture_load": 7, "draw_calls": 6, "export_webp_incl_raster": 904, "upload": 6, "total": 1140 },
+    "bridge": {
+      "execute_macro_runs_in": "Gamemaster (user i8fawvtZExmAeyYy) = Dustin's Foundry desktop app (Electron, Chrome), NOT the headless Claude login",
+      "canvas_export_works_there": true,
+      "copy_file": "worlds/malus/scene-maker/probe/probe-cave-bridge.webp (identical bytes, same seed)"
+    },
+    "walls": { "loops": 2, "outline_points_fine": 357, "wall_segments": 222, "dp_tolerance_px": 3, "note": "outer loop 145 + inner rock island 77; marching squares on a 10 px grid, Douglas-Peucker until < 300" },
+    "scene_timings_ms": { "scene_create": 178, "walls_222_create": 89, "actor_create_skipItems": 20, "token_create": 40 },
+    "scene_settings": "4000x3000, padding 0, gridless 100 px = 2 yd, tokenVision true, darkness 1, global light off, fog exploration off",
+    "token": "1x1, sight basic range 0, light bright 5 / dim 12 yd, torch animation, actor ownership: Dustin (Player) OBSERVER",
+    "seen": "GM (Claude login, CDP screenshot): whole cave dim, lit chamber round the token, walls trace the edge. Player (test login 'Dustin (Player)', headless Edge): only the torch-lit chamber, light stopped by the walls, the rest black. get-scene-image used the composed path (background only) because the Gamemaster window was on another scene."
+  },
+  "probe2_bulk": {
+    "walls_300_one_call_ms": 260,
+    "walls_300_until_drawn_on_claude_canvas_ms": 261,
+    "tiles_60_one_call_ms": 168,
+    "tiles_60_until_textures_loaded_ms": 258,
+    "drawing_polygon_textured_create_ms": 235,
+    "scene_delete_with_522_walls_60_tiles_ms": 308,
+    "textured_drawing": "fillType PATTERN (2) + texture path; visible to the player login; drawn UNDER the token (drawing sortLayer 600, token 700, both elevation 0). The texture is drawn at its own pixel size: a Drawing has no texture scale, so a FA 200-px-a-square texture comes out twice too big on a 100-px map unless a pre-scaled copy is used.",
+    "gotcha": "Scene.create backgroundColor is ignored in v14: the level's background.color (#999999 default) shows. Set levels[0].background.color."
+  },
+  "left_in_place": [
+    "worlds/malus/scene-maker/probe/probe-cave.webp",
+    "worlds/malus/scene-maker/probe/probe-cave-bridge.webp",
+    "worlds/malus/assets/scenes/thumb-ZrxjAB4R-KJLm38YPmBPnA.webp (thumbnail Foundry made for the probe scene; now unused)"
+  ],
+  "deleted": "both '(SM test)' scenes with their walls, tiles, drawing and tokens; the throwaway actor 'Probe torchbearer (SM test)'; the throwaway macro 'SM probe (throwaway)'. Test player login closed."
+}

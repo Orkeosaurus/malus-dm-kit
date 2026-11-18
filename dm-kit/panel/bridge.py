@@ -104,6 +104,11 @@ LOG = os.path.join(LOGDIR, "bridge.log")
 DM_MODEL = "claude-sonnet-5-5"   # the DM's model (Dustin chose Sonnet on 2026-11-14 to save usage)
 TUTORIAL_MODEL = "claude-haiku-5-5"   # the tutor (Dustin chose Haiku on 2026-11-14 to save usage)
 RESUME_HOURS = 8         # reopen within this long and the DM carries on the same session
+# Set for every DM process (campaign and tutorial). MALUS_PANEL: voice.py's Stop hook stays quiet,
+# the bridge speaks. ENABLE_CLAUDEAI_MCP_SERVERS=false (2026-11-18): the DM reads typed text from
+# players, so the claude.ai account connectors (Gmail, Google Drive, Microsoft 365, Claude Docs)
+# are never loaded for it; foundry-mcp (from ~/.claude.json) is the only MCP server it needs.
+DM_ENV = {"MALUS_PANEL": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false"}
 CLOCK_LINE = "[Clock %H:%M, real time at the table]"   # top of every campaign prompt (CLAUDE.md, "Table care")
 os.makedirs(LOGDIR, exist_ok=True)
 
@@ -363,8 +368,8 @@ class DM:
         cmd += ["--append-system-prompt", TUTORIAL_PROMPT if self.mode == "tutorial" else CAMPAIGN_PROMPT]
         if self.state.get("session_id"):
             cmd += ["--resume", self.state["session_id"]]
-        env = dict(os.environ, MALUS_PANEL="1")   # voice.py's Stop hook stays quiet; the bridge speaks
-        log(f"starting ({self.mode}): " + " ".join(cmd))
+        env = dict(os.environ, **DM_ENV)          # see DM_ENV: quiet Stop hook, no claude.ai connectors
+        log(f"starting ({self.mode}): " + " ".join(f"{k}={v}" for k, v in DM_ENV.items()) + " " + " ".join(cmd))
         self.proc = subprocess.Popen(cmd, cwd=DM_DIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=open(os.path.join(LOGDIR, "claude-stderr.log"), "a", encoding="utf-8"),
                                      text=True, encoding="utf-8", bufsize=1, creationflags=0x08000000)
