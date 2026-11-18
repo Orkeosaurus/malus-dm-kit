@@ -1,44 +1,103 @@
 # Malus DM kit
 
 Dustin's AI Dungeon Master setup for Warhammer Fantasy Roleplay 4e in Foundry VTT (v14, WFRP4e system),
-run for the "Malus" campaign. This repo is a **copy** of the working files on the PC. The live files stay
-where they are and are edited there; `tools/sync-to-repo.ps1` refreshes this copy.
+run for the "Malus" campaign. Since 2026-11-18 this repo is the **source of truth** for Dustin's own
+files: on the PC the DM kit and the rules clerk are this repo's working tree (through links), and
+everything Foundry loads from elsewhere is deployed from here. Agents: read `CLAUDE.md` first.
 
 ## What's here
 
-| Folder | What it is | Live location on the PC |
+| Folder | What it is | On the PC |
 | --- | --- | --- |
-| `dm-kit/` | The DM's instructions (`CLAUDE.md`), campaign log and arc, session zero, tutorial, handouts, book digests and novel index, and the helper code: `foundry/` build scripts and DM Helper, `panel/` bridge and table watch, `voice/` narrator voice and the `malus-narrator` Foundry module | `J:\warhammer fantasy roleplay\Malus DM` |
-| `dm-kit/voice/foundry-module/malus-narrator/` | The custom Foundry module (voice feed, DM panel, combat, whispers, handouts, action log, party, table watch). The installed copy is identical. | `%LOCALAPPDATA%\FoundryVTT\Data\modules\malus-narrator` |
-| `foundry-macros/` | The script macros in the Malus world, exported as files (DM Tools, DM Helper loader, Ambience, YouTube Music, Tutorial setup, Build Night of Blood, and an untitled "Macro" that sets Gundrik's art) | Foundry world `malus` |
-| `foundry-assets/` | Small hand-made files from the Foundry data folder: Suno mood prompts, ambience credits | `%LOCALAPPDATA%\FoundryVTT\Data\assets` |
-| `project-files/` | Design briefs, workflow rules and playtest notes from the Claude project. The DM research (`how-to-be-a-good-dm.md`) is the same file as `dm-kit/digests/how-to-be-a-good-dm.md`. | Claude project library |
-| `tools/` | `sync-to-repo.ps1` (refresh this repo) and `switch-foundry-mcp.mjs` (switch between the two Foundry MCP bridges) | `C:\Users\daldr\FoundryMCP` |
+| `dm-kit/` | The DM's instructions (`CLAUDE.md`), campaign log and arc, session zero, tutorial, handouts, NPC cards, procedures, book digests and novel index, and the helper code: `foundry/` (DM Helper, Scene Maker, build scripts), `panel/` (bridge, table watch, Start/Check Malus), `voice/` (narrator voice and the `malus-narrator` Foundry module) | `J:\warhammer fantasy roleplay\Malus DM`, through a link |
+| `rules-clerk/` | The players' rules clerk: its instructions, manifest, library builder, table rules and sandbox settings | `J:\warhammer fantasy roleplay\Malus Rules`, through a link |
+| `dm-kit/voice/foundry-module/malus-narrator/` | The custom Foundry module (voice feed, DM panel, combat, whispers, handouts, action log, party, table watch) | Foundry loads it through a link in `Data\modules`; an edit is live after F5 |
+| `foundry-macros/` | Every script macro in the Malus world: `macros.json` (id, name, folder, file) and one `.js` per macro with its exact command | loaded into the world by `tools\deploy.ps1` |
+| `foundry-assets/` | Small hand-made files Foundry reads from its data folder: Suno mood prompts, ambience credits, map wall data (`world-maps/`) | deployed to `%LOCALAPPDATA%\FoundryVTT\Data` |
+| `project-files/` | Design briefs, workflow rules, build notes and playtest notes | the clone only |
+| `project-memory/` | A copy of the Claude project's memory (decisions and facts), mirrored by `tools/mirror-memory.sh`. The project's memory is the master. | the clone only |
+| `tools/` | The sync job, the deploy step, the commit check and git hook, the macro import/check, `switch-foundry-mcp.mjs`, and `pc-setup/` (the scheduled task) | the clone; `switch-foundry-mcp.mjs` is deployed to `C:\Users\daldr\FoundryMCP` |
+
+## How changes flow
+
+- **On the PC**, saving a file in `Malus DM` or `Malus Rules` changes this working tree at once. Builds
+  commit their work with a message naming the build. The scheduled task **Malus repo sync**
+  (`tools\sync-hidden.vbs` -> `tools\sync-to-repo.ps1 -Auto`, every 15 minutes) commits anything left over
+  (`Auto: ...`), such as what the DM writes during play.
+- **From anywhere else**, a commit pushed to `main` reaches the PC on the next run, but only when no player
+  is in the Malus world (`tools\game-on.mjs`; unknown counts as a game on). The run checks the incoming
+  files with `tools/check-commit.sh --range`, merges, runs `tools\deploy.ps1`, and pushes. A conflict is
+  aborted and reported; nothing is half-merged.
+- **Status**: every run writes `%LOCALAPPDATA%\MalusRepoSync\status.json` (green, yellow or red with a
+  message) and appends to `sync.log` beside it. Check Malus and Start Malus show it. To hold the job off,
+  create `%LOCALAPPDATA%\MalusRepoSync\PAUSE`; delete it to resume.
+- **Deploy**: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy.ps1` copies each file in
+  `tools/deploy-map.json` whose hash differs (keeping the replaced copy in
+  `%LOCALAPPDATA%\MalusRepoSync\deploy-backup\`) and loads the macros in `foundry-macros/macros.json`;
+  `-Check` changes nothing and lists drift. Deploy never deletes.
 
 ## Left out on purpose
 
-- Book PDFs, the extracted text of the rulebooks, adventures, premium modules and novels (`Malus DM\books`, `Malus DM\lore\text`). These are copyrighted and stay on the PC. The digests here are summaries for the DM, not the books.
-- Premium Cubicle 7 module content, third-party modules (including Ninjo's Foundry MCP, which is proprietary), and the Foundry world database and backups.
-- Old `.bak` copies (git history replaces them), runtime state, logs and DM chat history, Python caches, audio clips, maps and other large binaries.
-- Keys. The ElevenLabs key lives only in `voice\elevenlabs.json` on the PC, which is ignored here.
+- Book PDFs and the extracted text of the rulebooks, adventures, premium modules and novels
+  (`dm-kit/books/`, `dm-kit/lore/text/`, `rules-clerk/books/`). These are copyrighted and stay on the PC.
+  The digests here are summaries for the DM, not the books.
+- Premium Cubicle 7 module content, third-party modules (including Ninjo's Foundry MCP, which is
+  proprietary), and the Foundry world database and its backups (Start Malus backs the world up).
+- Local models (`dm-kit/local-model/`), runtime state, logs, the scribe's notes, DM chat history, Python
+  caches, audio and video, test screenshots, and the old `.bak` copies (git history replaces them).
+- Keys. The ElevenLabs key lives only in `voice\elevenlabs.json` on the PC.
 
-## Keeping it up to date
+`.gitignore` keeps these out of `git add -A`, and the pre-commit hook (`tools/check-commit.sh`) refuses them
+again, along with any file over 5 MB or anything that looks like a key.
 
-The Windows scheduled task **Malus repo sync** runs `tools\sync-hidden.vbs` every 15 minutes, which runs
-`tools\sync-to-repo.ps1 -Auto` with no window. Each run:
+## Setting up the PC
 
-1. copies the DM kit, the small Foundry assets and the MCP switch script;
-2. exports the world's script macros with `tools\export-macros.mjs` (read-only, through the hidden Claude
-   Foundry login; skipped when Foundry isn't running);
-3. scans for keys and files over 5 MB and stops before committing if it finds either;
-4. commits only when something changed and pushes to GitHub (a failed push is retried on the next run).
+Git 2.55 for Windows (Git Credential Manager), Node 22 or later, Python 3.10, Foundry on `G:`. Then:
 
-The log is `%LOCALAPPDATA%\MalusRepoSync\sync.log`. To sync by hand:
+1. Clone: `git clone https://github.com/Orkeosaurus/malus-dm-kit.git C:\Users\daldr\repos\malus-dm-kit`,
+   then in it `git config core.hooksPath tools/git-hooks`.
+2. Link the game folders. The clone's own `dm-kit` and `rules-clerk` folders are moved aside first (they
+   hold what git checked out); the live folders on `J:` are the real ones and never move:
+   ```
+   cmd /c mklink /J "C:\Users\daldr\repos\malus-dm-kit\dm-kit" "J:\warhammer fantasy roleplay\Malus DM"
+   cmd /c mklink /J "C:\Users\daldr\repos\malus-dm-kit\rules-clerk" "J:\warhammer fantasy roleplay\Malus Rules"
+   ```
+   On a new PC with empty `J:` folders, copy the checked-out folders there first, then link.
+3. Link the narrator module (Foundry closed or the module's folder moved aside first):
+   ```
+   cmd /c mklink /J "%LOCALAPPDATA%\FoundryVTT\Data\modules\malus-narrator" "J:\warhammer fantasy roleplay\Malus DM\voice\foundry-module\malus-narrator"
+   ```
+4. The scheduled task: `schtasks /create /tn "Malus repo sync" /xml tools\pc-setup\malus-repo-sync.xml`
+   (runs `wscript.exe "C:\Users\daldr\repos\malus-dm-kit\tools\sync-hidden.vbs"` every 15 minutes as the
+   logged-on user).
+5. With Foundry running and the hidden Claude login up: `tools\deploy.ps1`, then `tools\deploy.ps1 -Check`.
+6. The five Desktop shortcuts:
 
-```
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\sync-to-repo.ps1 -Commit -Push
-```
+| Shortcut | Target | Arguments | Start in |
+| --- | --- | --- | --- |
+| Start Malus | `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe` | `-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "J:\warhammer fantasy roleplay\Malus DM\panel\start-malus.ps1"` | `J:\warhammer fantasy roleplay\Malus DM\panel` |
+| Play Malus (Player) | same | `... -File "J:\warhammer fantasy roleplay\Malus DM\panel\play-malus-player.ps1"` | same |
+| Check Malus | same | `... -File "J:\warhammer fantasy roleplay\Malus DM\panel\check-malus.ps1"` | same |
+| Connect Suno | `J:\warhammer fantasy roleplay\Malus DM\voice\connect-suno.cmd` | | `J:\warhammer fantasy roleplay\Malus DM` |
+| Set ElevenLabs Key | `J:\warhammer fantasy roleplay\Malus DM\voice\set-elevenlabs-key.cmd` | | `J:\warhammer fantasy roleplay\Malus DM\voice` |
 
-Cloud project files (design briefs and the like) aren't on the PC, so the script can't fetch them. A copy
-saved into `project-files\` here is committed on the next run. To stop the automatic sync, disable the
-"Malus repo sync" task in Task Scheduler.
+The icons are the Foundry exe (Start, Check), Chrome (Play) and the default (the two `.cmd` ones).
+
+## Known strays (our files outside the repo, left where they are)
+
+- `Data\assets\malus-youtube\youtube-music-macro.js`: an older copy that differs from the world macro
+  `foundry-macros/youtube-music.js` (the world macro is the master).
+- `Data\assets\malus-ambient\build-ambience.js`: a stale copy (it equals the kit's
+  `foundry\build-ambience.js.pre-suno.bak`).
+- `Data\worlds\malus\maps\tutorial\build-tutorial.js`: the old v1 tutorial script.
+- `J:\warhammer fantasy roleplay\build-test\` and `gmcraft-test\`: harnesses, logs and backups mixed;
+  sorting the code from the logs is its own job.
+- The old installed module copy is kept at `%LOCALAPPDATA%\FoundryVTT\Backups\malus-narrator-installed-2026-11-18`,
+  and the clone's pre-link folders at `C:\Users\daldr\repos\_malus-pre-link-copies\`.
+
+## Undo
+
+The live folders never move, so the game keeps running through an undo: remove the three links with
+`cmd /c rmdir <link>`, move `_malus-pre-link-copies\dm-kit` and `rules-clerk` back into the clone and the
+installed module copy back into `Data\modules`, and restore the old sync script from git history
+(`git checkout 7455ead -- tools/sync-to-repo.ps1 tools/export-macros.mjs`) and commit.

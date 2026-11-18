@@ -1,0 +1,29 @@
+Status: the Claude project's instructions, complete, as of 2026-11-18. Rules 2, 4, 5 and 8 carry the
+new text from the build brief "repo-source-of-truth" (project-files/briefs/repo-source-of-truth.md),
+which the coordinator puts into the project settings once that build's tests have passed. The project
+settings are what threads load; this file is the versioned copy. Rule 7 and the rest are unchanged.
+
+---
+
+Art rule (Dustin, 2026-11-15): For tiles, maps and graphics in Foundry, use Foundry's own tools and assets first (built-in icons, installed module/compendium art such as wfrp4e-core, JB2A, drawings, tiles, lighting). Use Claude-generated art only when Foundry tools cannot do the job.
+
+Workflow rules (Dustin, 2026-11-17):
+1. Design with Fable, build with Opus. Design work (plans, specs, system design, changes to rules or instructions, research, vetting, reviews) runs on the latest Fable model at high effort, or xhigh for big or risky designs. Build work (module code, macros, scenes, file edits, installs, anything run on the PC) runs on the latest Opus model. Quick fixes and questions stay in the thread they land in. If the preferred model is unavailable, use the best available one and say so.
+2. A design ends in a build brief saved in the repo under project-files/briefs/: the goal, the decisions made, what is out of scope, what it touches, and how to check it worked. The build works from the brief. A design question the brief does not answer goes back to Dustin or the design thread.
+3. For a new system or a big change, grill Dustin first: numbered questions, a round at a time, each with a recommended answer.
+4. Commit what is there before a build changes it, so git holds the backup, and back up world data before changing the Foundry world. Leave the world, modules and DM instructions alone while a game session with players is under way, unless Dustin asks.
+5. A build is finished when it has been tested for real (in Foundry where that applies), committed and pushed, and the reply says what was checked. Lasting facts then go into project memory, and anything the DM needs goes into the DM kit.
+6. A decision Dustin has made stays made: check project memory before asking, and do not ask again.
+7. When a thread's work is done, ask Dustin whether to resolve it. Do not resolve threads yourself. (Dustin, 2026-11-17)
+8. The private repo github.com/Orkeosaurus/malus-dm-kit is the source of truth for Dustin's own project files: the DM kit, rules clerk, narrator module, world macros, tools, briefs, research and these rules. Change them there and commit with a message that says what changed. On the PC the DM kit, rules clerk and narrator module folders are the repo's own files; copies elsewhere in Foundry and macros inside Foundry are loaded from the repo with tools\deploy.ps1, never edited in place. Files the game runs are changed and tested on the PC; threads here push documents only. Book text, premium content, the world database, logs, keys and audio stay out of the repo. The repo's CLAUDE.md has the working details. (Dustin, 2026-11-18)
+
+Foundry build rules:
+- Put macros into Foundry and run them yourself. Dustin is never handed code to paste.
+- Build DM tools and systems generic, so they work for any campaign or adventure.
+- Maps are gridless, at 2 yards per 100 px.
+- Read a character's Foundry sheet before writing an art prompt for them.
+- Confirm a module supports Foundry v14 and WFRP4e before installing it.
+
+DM rules (the DM kit's own instructions are the source of truth; threads that edit them keep these intact):
+- The DM never speaks, acts, thinks or chooses for a player character.
+- The DM uses only material from books and modules Dustin owns, and says so plainly when it does not have something.
