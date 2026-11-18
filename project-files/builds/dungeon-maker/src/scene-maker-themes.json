@@ -6164,13 +6164,8 @@
      ]
     }
    },
-   "art": {
-    "hut": [
-     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Brown_D2_4x4.webp",
-     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Brown_Dark_E2_4x4.webp",
-     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Tan_F2_4x4.webp"
-    ]
-   }
+   "art": {},
+   "_hutArtOption": "leather tents: set art.hut to the tent_leather files (builds/dungeon-maker/art/picked.json) if Dustin prefers them"
   },
   "goblin": {
    "huts": true,
@@ -6320,13 +6315,8 @@
      ]
     }
    },
-   "art": {
-    "hut": [
-     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Brown_D2_4x4.webp",
-     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Brown_Dark_E2_4x4.webp",
-     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Tan_F2_4x4.webp"
-    ]
-   }
+   "art": {},
+   "_hutArtOption": "leather tents: set art.hut to the tent_leather files (builds/dungeon-maker/art/picked.json) if Dustin prefers them"
   },
   "beastmen": {
    "huts": true,
@@ -6468,13 +6458,8 @@
      ]
     }
    },
-   "art": {
-    "hut": [
-     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Brown_D2_4x4.webp",
-     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Brown_Dark_E2_4x4.webp",
-     "fa:assets/fa-free/!Core_Settlements/Structures/Shelters/Tents/Tent_Leather_Stitched_Tan_F2_4x4.webp"
-    ]
-   }
+   "art": {},
+   "_hutArtOption": "leather tents: set art.hut to the tent_leather files (builds/dungeon-maker/art/picked.json) if Dustin prefers them"
   }
  },
  "_artNote": "Pre-made art first (Dustin 2026-11-18: dont draw for maps if theres a better pre-made option). art: key -> Forgotten Adventures files under Data (footprint in the name, 200 px a square); artFit: how a piece takes it. The painter draws by code only where no file fits or none loaded.",
