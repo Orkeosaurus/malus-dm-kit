@@ -34,6 +34,22 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   `panel\scribe\story-so-far.md`. Settings: `panel\local-config.json`. Its chat calls are
   listed in `panel\logs\screen.log`, worth a look after a real session.
 
+- **Rules** (beside Private): the next message goes to the rules clerk instead of the DM. It
+  looks the rule up in the rulebooks (`J:\warhammer fantasy roleplay\Malus Rules`, Haiku, the
+  rulebooks only) and answers you alone, as a chat whisper from "Rules clerk", with the page.
+  `/rules <question>` in Foundry's chat does the same. The DM isn't told and loses no time.
+  Questions and answers: `panel\logs\rules.log`.
+- **Check Malus** (desktop shortcut; Start Malus runs it too): checks Foundry, the DM, the
+  voice (one short test line, never during a game), the backup, disk space, the rules clerk and
+  the rest, and opens a page with a green tick or a red cross and a plain-words fix for each.
+  It changes nothing. Page: `panel\logs\check-report.html`; settings: `panel\check-config.json`.
+- **People you've met** (Journal > Handouts): the DM's NPC cards (`npcs\`), only the part the
+  players have learned, for every NPC the party has met. It updates by itself.
+- **Scene music:** a scene can carry a YouTube ambience track (layer 2 of Foundry Tube) that
+  starts by itself when the scene is activated; the built-in ambience plays when it can't. The
+  "Soundscape" macro shows what plays and keeps your own pick for the scene: put a track on
+  layer 2 in the Foundry Tube window, then click "Keep what's playing for this scene".
+
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
 the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in
 the malus-narrator module (source copy in `voice\foundry-module\malus-narrator`).

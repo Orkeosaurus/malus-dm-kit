@@ -43,6 +43,7 @@ DEFAULTS = {
     "hold_table_chat": True,    # table chat that isn't for the DM waits for the next digest
     "stale_alert_minutes": 10,  # an alert older than this never gets a turn of its own (it still rides along)
     "debug_log_prompts": False,  # write each composed prompt with a DM Helper block to logs/prompts.log
+    "npc_cards": True,          # hand the DM the NPC cards (npcs\*.md) of NPCs a prompt names (npc_cards.py)
 }
 
 HEADER = "[Table since your last reply, from the DM Helper. Facts, not typed by anyone.]"

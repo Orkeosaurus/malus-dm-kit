@@ -1,0 +1,241 @@
+"""NPC cards (2026-11-18): the DM's memory of each NPC, one Markdown file per NPC in Malus DM\\npcs\\.
+
+Pure functions, no Foundry or Claude dependency, so they can be unit-tested anywhere
+(python -m unittest test_npc_cards -v). The bridge uses them in two ways:
+
+- Recall ("name notes"): when a name or alias on a card shows up in a player's message, the table
+  digest or an alert, a short summary of that card is put at the top of the DM's next prompt.
+  It is for the DM alone: it never enters the panel history, the chat or the story box.
+- "People you've met": public() gives the only part of a card players may see (its name and its
+  "Players know" section, and only once the party has met them). GET /people serves those.
+
+Card format: npcs\\README.md. Files whose name starts with "_" (the template) are ignored.
+"""
+import glob
+import hashlib
+import os
+import re
+import time
+
+SUMMARY_CHARS = 600
+MAX_CARDS = 3           # at most this many cards per prompt
+REHAND_TURNS = 20       # an unchanged card is handed over again after this many prompts
+MAX_NAMES = 40          # the list of card names on a conversation's first prompt
+HEADER = "[NPC cards, from the DM Helper. Yours alone: never read out or shown.]"
+NAMES_HEADER = "[NPC cards on file (npcs\\). Read one before voicing that NPC if it isn't in front of you.]"
+SECTIONS = ("wants", "knows", "secrets", "feels about each pc", "promises, debts and grudges",
+            "what happened", "players know")
+
+
+def _slug(path):
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def _value(v):
+    v = v.strip()
+    if v.startswith("[") and v.endswith("]"):
+        return [x.strip().strip("\"'") for x in v[1:-1].split(",") if x.strip().strip("\"'")]
+    v = v.strip("\"'")
+    low = v.lower()
+    if low in ("true", "yes"):
+        return True
+    if low in ("false", "no"):
+        return False
+    return v
+
+
+def parse(text, path="card.md"):
+    """One card: {"slug", "path", "name", "aliases", "role", "place", "status", "met", "source",
+    "voice", "actor", "portrait", "sections": {lower-case heading: body}}. Raises ValueError when
+    the card has no name."""
+    meta, body = {}, text
+    m = re.match(r"﻿?\s*---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.S)
+    if m:
+        body = text[m.end():]
+        for line in m.group(1).splitlines():
+            line = re.sub(r"\s+#.*$", "", line)          # "status: alive   # alive | dead | gone"
+            if ":" not in line or line.lstrip().startswith("#"):
+                continue
+            k, v = line.split(":", 1)
+            meta[k.strip().lower()] = _value(v)
+    sections, cur = {}, None
+    for line in body.splitlines():
+        h = re.match(r"\s*##\s+(.+?)\s*$", line)
+        if h:
+            cur = h.group(1).strip().lower()
+            sections[cur] = []
+        elif cur is not None:
+            sections[cur].append(line)
+    sections = {k: "\n".join(v).strip() for k, v in sections.items()}
+    # template placeholders ("<fact>", "<one line>") don't count as content
+    sections = {k: v for k, v in sections.items() if v and not re.fullmatch(r"(?:[-\s]*<[^>]*>\s*)+", v)}
+    name = str(meta.get("name") or "").strip()
+    if not name or name.startswith("<"):
+        raise ValueError(f"{os.path.basename(path)}: no name")
+    aliases = meta.get("aliases") or []
+    if isinstance(aliases, str):
+        aliases = [a.strip() for a in aliases.split(",") if a.strip()]
+    return {
+        "slug": _slug(path), "path": path, "name": name, "aliases": [str(a) for a in aliases],
+        "role": str(meta.get("role") or ""), "place": str(meta.get("place") or ""),
+        "status": str(meta.get("status") or "alive"), "met": meta.get("met") is True,
+        "source": str(meta.get("source") or ""), "voice": str(meta.get("voice") or ""),
+        "actor": str(meta.get("actor") or ""), "portrait": meta.get("portrait") is True,
+        "sections": sections,
+    }
+
+
+def load(folder, log=None):
+    """Every card in the folder, by slug. A broken card is skipped (and logged), never fatal."""
+    cards = {}
+    for path in sorted(glob.glob(os.path.join(folder, "*.md"))):
+        base = os.path.basename(path)
+        if base.startswith("_") or base.lower() == "readme.md":
+            continue
+        try:
+            with open(path, encoding="utf-8-sig") as f:
+                raw = f.read()
+            c = parse(raw, path)
+            c["rev"] = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
+            cards[c["slug"]] = c
+        except Exception as e:
+            if log:
+                log(f"NPC card skipped: {base}: {e}")
+    return cards
+
+
+def _terms(card):
+    out = [card["name"]] + list(card["aliases"])
+    keep = []
+    for t in out:
+        t = str(t).strip()
+        if not t:
+            continue
+        if " " not in t and len(t) < 3:
+            continue                                     # "Al" or "Jo" would match everywhere
+        keep.append(t)
+    return keep
+
+
+def _pattern(term):
+    words = [re.escape(w) for w in term.split()]
+    return re.compile(r"(?<![\w'])" + r"\s+".join(words) + r"(?![\w'])", re.I)
+
+
+def match(text, cards):
+    """Cards whose name or an alias appears in the text as a whole word or phrase, in the order
+    they first appear."""
+    text = text or ""
+    found = []
+    for c in cards.values():
+        best = None
+        for t in _terms(c):
+            m = _pattern(t).search(text)
+            if m and (best is None or m.start() < best):
+                best = m.start()
+        if best is not None:
+            found.append((best, c["name"].lower(), c))
+    return [c for _, _, c in sorted(found, key=lambda x: (x[0], x[1]))]
+
+
+def _lines(body, n):
+    ls = [l.strip() for l in (body or "").splitlines() if l.strip()]
+    return ls[:n]
+
+
+def _clip(s, n):
+    s = re.sub(r"\s+", " ", s).strip()
+    return s if len(s) <= n else s[: n - 3].rstrip() + "..."
+
+
+def summary(card, limit=SUMMARY_CHARS):
+    """About 600 characters: who they are, what they want and know, how they feel about each PC,
+    the two newest things that happened, and where the card is."""
+    s = card["sections"]
+    head = card["name"]
+    bits = [x for x in (card["role"], card["place"], card["status"] if card["status"] != "alive" else "") if x]
+    if bits:
+        head += " (" + "; ".join(bits) + ")"
+    if not card["met"]:
+        head += " [not met yet]"
+    parts = [head]
+    feels = [l.lstrip("- ").strip() for l in _lines(s.get("feels about each pc"), 6)]
+    want = "; ".join(l.lstrip("- ").strip() for l in _lines(s.get("wants"), 2))
+    know = "; ".join(l.lstrip("- ").strip() for l in _lines(s.get("knows"), 2))
+    news = "; ".join(l.lstrip("- ").strip() for l in _lines(s.get("what happened"), 2))
+    tail = f"Card: npcs\\{card['slug']}.md"
+    fixed = [f"Feels: {' | '.join(feels)}" if feels else "", f"Lately: {news}" if news else "", tail]
+    fixed = [x for x in fixed if x]
+    room = limit - len(head) - sum(len(x) + 3 for x in fixed) - 6
+    for label, val in (("Wants", want), ("Knows", know)):
+        if val and room > 40:
+            piece = _clip(f"{label}: {val}", min(room, 200))
+            parts.append(piece)
+            room -= len(piece) + 3
+    parts += fixed
+    out = " | ".join(parts)
+    if len(out) > limit:                                # very long "Feels" lines: trim the middle, keep the path
+        out = _clip(" | ".join(parts[:-1]), limit - len(tail) - 3) + " | " + tail
+    return out
+
+
+def public(card):
+    """The ONLY part of a card that may reach players: its name and its "Players know" text, for a
+    card the party has met. Returns None otherwise. Nothing else on the card passes through here."""
+    text = (card.get("sections") or {}).get("players know", "").strip()
+    if not card.get("met") or not text:
+        return None
+    return {"name": card["name"], "text": text, "actor": card.get("actor") or "",
+            "portrait": bool(card.get("portrait"))}
+
+
+def people(cards):
+    """The "People you've met" list: public() of every card, sorted by name, with a revision."""
+    out = [p for p in (public(c) for c in cards.values()) if p]
+    out.sort(key=lambda p: p["name"].lower())
+    rev = hashlib.sha1(repr([(p["name"], p["text"], p["actor"], p["portrait"]) for p in out]).encode("utf-8")).hexdigest()[:12]
+    return {"rev": rev, "people": out}
+
+
+class Recall:
+    """Which cards a conversation has been handed. One per DM conversation (campaign mode)."""
+
+    def __init__(self, folder, log=None, max_cards=MAX_CARDS, rehand_turns=REHAND_TURNS):
+        self.folder, self.log = folder, log
+        self.max_cards, self.rehand_turns = max_cards, rehand_turns
+        self.reset()
+
+    def reset(self):
+        self.turn = 0
+        self.handed = {}        # slug -> (rev, turn)
+
+    def block(self, texts, first=False):
+        """The block for the next prompt (may be ""). texts: what this prompt carries (the player's
+        message, digest and alert lines). first: the first prompt of a new conversation."""
+        if first:
+            self.reset()
+        self.turn += 1
+        cards = load(self.folder, self.log)
+        if not cards:
+            return ""
+        out = []
+        hits = match("\n".join(t for t in texts if t), cards)
+        chosen = []
+        for c in hits:
+            prev = self.handed.get(c["slug"])
+            if prev and prev[0] == c["rev"] and self.turn - prev[1] < self.rehand_turns:
+                continue
+            chosen.append(c)
+            if len(chosen) >= self.max_cards:
+                break
+        if chosen:
+            out.append(HEADER)
+            for c in chosen:
+                out.append(summary(c))
+                self.handed[c["slug"]] = (c["rev"], self.turn)
+        if first:
+            names = sorted((c["name"] for c in cards.values()), key=str.lower)
+            more = len(names) - MAX_NAMES
+            line = ", ".join(names[:MAX_NAMES]) + (f" (+{more} more)" if more > 0 else "")
+            out.append(NAMES_HEADER + "\n" + line)
+        return "\n".join(out)

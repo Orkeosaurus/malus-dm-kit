@@ -48,6 +48,21 @@ DM Helper local model (2026-11-17, see local_model.py and scribe.py):
   GET  /state        also has "local": {"state", "reason"} and "scribe_on"
   POST /local        {"on": bool}  the panel's "Scribe: on/off" switch (local-config.json)
 Settings: local-config.json.
+
+Table extras (2026-11-18):
+  NPC cards: the DM's cards in npcs\\*.md (npc_cards.py). In campaign mode a prompt that names a
+  card's NPC (in the player's text, the digest or an alert) carries that card's short summary
+  after the digest, at most 3, each again only when the card changed or 20 turns passed; a new
+  conversation's first prompt also lists every card name. Prompt only, never the panel or chat.
+  Switch: "npc_cards" in watch-config.json.
+  GET  /people          {rev, people: [{name, text, actor, portrait}]}: the player-safe part of the
+                        cards the party has met, for the "People you've met" journal (people.js)
+  POST /rules           {text, user_id, user}  a question for the rules clerk (rules_clerk.py);
+                        returns {ok, id}. The DM is not told and spends no turn.
+  GET  /rules-out       answers waiting for delivery;  POST /rules-delivered {ids: [...]}
+  POST /health-report   {health: {...}}  from health.js on the table GM's client (every 20 s)
+  GET  /health          {table_seen_seconds, health, health_seconds, dm: {busy, last_reply_seconds}}
+                        for the pre-session check (check_malus.py). No turn, no model.
 """
 import glob, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -62,6 +77,8 @@ import watch as W  # noqa: E402
 from beats import split_beats  # noqa: E402
 import local_model as L  # noqa: E402
 import scribe as S  # noqa: E402
+import npc_cards as N  # noqa: E402
+import rules_clerk as R  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -99,6 +116,13 @@ SCREEN_LOG = os.path.join(LOGDIR, "screen.log")
 SCRIBE_DIR = os.path.join(HERE, "scribe")
 ENGINE = None    # the local model process (local_model.Engine), made in main()
 SCRIBE = None    # the scribe (scribe.Scribe), made in main()
+NPC_DIR = os.path.join(DM_DIR, "npcs")
+NPCS = None      # the campaign conversation's card recall (npc_cards.Recall), made in main()
+CLERK = None     # the rules clerk (rules_clerk.Clerk), made in main()
+RULES_LOG = os.path.join(LOGDIR, "rules.log")
+RULES_STORE = os.path.join(HERE, "rules.json")
+TABLE_RULES = os.path.join(DM_DIR, "table-rules.md")
+HEALTH = {"t": 0.0, "health": None}   # the last health block from health.js
 TABLE = {"seen": 0.0, "paused": False}   # seen: last /observe from watch.js (it posts every few seconds)
 TABLE_ALIVE_SECONDS = 150    # a hidden GM window's heartbeat timer may only run once a minute
 CONFIG_LOCK = threading.Lock()
@@ -509,7 +533,12 @@ class DM:
         else:
             base = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
             block = W.compose_alert_prompt(alerts, digest, riding=True)
-            prompt = block + "\n\n" + base if block else base
+            npc = self._npc_block([text, digest] + list(alerts), c)
+            prompt = "\n\n".join(x for x in (block, npc, base) if x)
+        if kind in ("alert", "quiet"):
+            npc = self._npc_block([digest] + list(alerts), c)
+            if npc:
+                prompt = npc + "\n\n" + prompt
         if not self.state.get("session_id") and self.scribed():
             # a new conversation: the scribe's story-so-far goes first (prompt only, not the panel history)
             try:
@@ -528,6 +557,21 @@ class DM:
             if c["debug_log_prompts"]:
                 _append(PROMPT_LOG, f"[{self.mode} {kind}]\n{prompt}\n")
         return prompt
+
+    def _npc_block(self, texts, c):
+        """The NPC card block for this prompt (campaign only; "" when there is nothing to hand over)."""
+        if self.mode != "campaign" or NPCS is None or not c.get("npc_cards", True):
+            return ""
+        try:
+            first = not self.state.get("session_id")
+            block = NPCS.block([t for t in texts if t], first=first)
+        except Exception as e:
+            log(f"NPC card block error: {e!r}")
+            return ""
+        if block:
+            n = sum(1 for l in block.splitlines() if l.startswith("Card:") or "| Card: " in l)
+            log(f"NPC cards: {n} card(s) handed to the DM{' and the list of names' if first else ''}")
+        return block
 
     def _worker(self):
         while True:
@@ -666,6 +710,26 @@ class DM:
         self.sched = W.AlertScheduler()
         if SCRIBE is not None:
             SCRIBE.force.add(self.mode)            # note everything pending from the night that ended
+
+
+def last_reply_seconds():
+    """Seconds since the campaign DM last answered anyone (None: not in this conversation)."""
+    d = DMS.get("campaign")
+    if d is None:
+        return None
+    with d.lock:
+        t = next((e.get("t") for e in reversed(d.state["history"]) if e.get("role") == "dm"), None)
+    return None if t is None else round(time.time() - t, 1)
+
+
+def health():
+    """GET /health for the pre-session check."""
+    seen = TABLE["seen"]
+    d = DMS.get("campaign")
+    return {"table_seen_seconds": round(time.time() - seen, 1) if seen else None,
+            "health": HEALTH["health"],
+            "health_seconds": round(time.time() - HEALTH["t"], 1) if HEALTH["t"] else None,
+            "dm": {"busy": bool(d and d.busy), "last_reply_seconds": last_reply_seconds()}}
 
 
 def poster_module():
@@ -894,6 +958,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"handouts": list_handouts()})
         if self.path.startswith("/whispers"):
             return self._send(200, {"whispers": list_whispers()})
+        if self.path.startswith("/people"):
+            return self._send(200, N.people(N.load(NPC_DIR, log)))
+        if self.path.startswith("/rules-out"):
+            return self._send(200, {"answers": CLERK.pending() if CLERK else []})
+        if self.path.startswith("/health"):
+            return self._send(200, health())
         self._send(404)
 
     def do_POST(self):
@@ -922,6 +992,18 @@ class Handler(BaseHTTPRequestHandler):
                 wake_local()
             log(f"scribe (local model) switched {'on' if on else 'off'}")
             return self._send(200, {"ok": True, "scribe_on": c["enabled"], "local": ENGINE.status()})
+        if self.path == "/rules":
+            if CLERK is None:
+                return self._send(503, {"ok": False, "error": "the rules clerk isn't running"})
+            return self._send(200, CLERK.ask(data.get("text", ""), data.get("user_id"), data.get("user")))
+        if self.path == "/rules-delivered":
+            if CLERK is not None:
+                CLERK.delivered([str(i) for i in data.get("ids") or []])
+            return self._send(200, {"ok": True})
+        if self.path == "/health-report":
+            if isinstance(data.get("health"), dict):
+                HEALTH["health"], HEALTH["t"] = data["health"], time.time()
+            return self._send(200, {"ok": True})
         if self.path == "/alerts":
             c = set_cfg(alerts_on=bool(data.get("on")))
             log(f"alerts switched {'on' if c['alerts_on'] else 'off'}")
@@ -958,10 +1040,12 @@ def main():
     except OSError:
         log("bridge already running")
         return
-    global ENGINE, SCRIBE
+    global ENGINE, SCRIBE, NPCS, CLERK
     lcfg()                                        # writes local-config.json with the defaults if it's new
     ENGINE = L.Engine(LOCAL_CONFIG, log=log)      # adopts a model server an earlier bridge started
     SCRIBE = S.Scribe(SCRIBE_DIR, call=lambda m, **k: ENGINE.call(m, **k), log=log)
+    NPCS = N.Recall(NPC_DIR, log=log)
+    CLERK = R.Clerk(RULES_STORE, log=lambda m: _append(RULES_LOG, m), table_rules_src=TABLE_RULES)
     DMS["campaign"] = DM("campaign")
     DMS["tutorial"] = DM("tutorial")
     cfg()                                         # writes watch-config.json with the defaults if it's new

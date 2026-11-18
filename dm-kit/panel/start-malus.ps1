@@ -1,5 +1,8 @@
-# Start Malus: back up the world, start the DM bridge, open Foundry on the Malus world.
-# Run by the "Start Malus" desktop shortcut.
+# Start Malus: back up the world, start the DM bridge, open Foundry on the Malus world,
+# then run the pre-session check (check_malus.py), which opens its green and red page.
+# Run by the "Start Malus" desktop shortcut. -NoCheck skips the check (the player shortcut
+# runs its own, which opens the page only when something is red).
+param([switch]$NoCheck)
 $ErrorActionPreference = "Continue"
 $here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $data    = "$env:LOCALAPPDATA\FoundryVTT"
@@ -32,4 +35,11 @@ if (-not (Get-Process "Foundry Virtual Tabletop" -ErrorAction SilentlyContinue))
   Log "foundry started"
 } else {
   Log "foundry already running"
+}
+
+# 4. The pre-session check, in the background (it waits up to 3 minutes for Foundry and the
+#    Gamemaster login, then writes logs\check-report.html). It only looks; it changes nothing.
+if (-not $NoCheck) {
+  Start-Process $python -ArgumentList "`"$here\check_malus.py`"", "--open" -WorkingDirectory $here -WindowStyle Hidden
+  Log "pre-session check started"
 }

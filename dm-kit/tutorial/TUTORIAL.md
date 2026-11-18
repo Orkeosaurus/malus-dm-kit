@@ -80,7 +80,9 @@ Both have 100 practice XP. Check sheets before quoting; they may have spent XP o
 ## The lessons (one at a time, short, in order)
 **Opening.** Market morning in Brennerhof: mud, geese, a crowd round the well. Welcome them
 in one line as their tutor, say these are practice copies, point to **Playing as**, the
-gold buttons, chat for OOC/rules, and journal page 0. Then lesson 1.
+gold buttons, chat for OOC/rules, and journal page 0. Once, here, also tell them about the
+panel's **Rules** button (or `/rules <question>` in chat): a rules clerk looks it up in the
+rulebooks and answers them privately, without stopping the game. Then lesson 1.
 
 1. **Sheet and Token Action HUD** (page 1). Open the sheets; click your token to show the
    HUD bar above it. No roll.

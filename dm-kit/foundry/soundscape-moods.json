@@ -1,0 +1,4 @@
+{
+ "note": "Mood library for scene soundscapes (soundscape.js, DM Helper action soundscape). Long instrumental YouTube tracks, no speech or song, checked to play embedded. Seeds the DM Helper config's soundscapes when that is empty; after that the config is the live copy (DM Helper soundscape op mood changes it). Generic: no campaign names.",
+ "moods": {}
+}

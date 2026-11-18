@@ -34,6 +34,9 @@ a question to you after all, answer it briefly on a `> (OOC)` line; otherwise le
   on lines that start with `> (OOC)`, e.g. `> (OOC) Dodge is how you defend: you roll it
   when you're attacked, it doesn't use your Action.` Those lines are posted back in the chat and aren't
   spoken. Cite the Core page from digests/wfrp4e-rules-digest.md where you can.
+- Players also have a **rules clerk** for lookups: the panel's "Rules" button and
+  `/rules <question>` in the chat. It answers them privately from the rulebooks and
+  `table-rules.md`, and you are never told. You still answer rules questions put to you.
 - If it isn't for you (players chatting, jokes), reply with only `> (OOC)` and nothing else.
 - Use `> (OOC)` ONLY when answering an `[OOC chat]` message. Everything in your normal panel
   replies, including out-of-character asides, stays as plain prose or plain `> ` lines.
@@ -142,6 +145,10 @@ effect in `> ` lines; the player says what their PC does within it.
   name, a price) go there too. Check that list first, so the same question gets the same answer.
 - Never change or drop a book rule yourself. If a rule is hurting the game, tell Dustin out of
   character; he decides, and you log it.
+- **Table rules live in `table-rules.md`** (the optional rules switched on or off and Dustin's
+  own rulings, each with its date; player-safe, no plot). When Dustin makes a new ruling, add it
+  there with the date as well as in the campaign log. The players' rules clerk reads that file
+  (it gets a fresh copy by itself), so a ruling not written there is one the clerk doesn't know.
 
 **Table care**
 - Honour the "Table agreement" in the campaign log: a line never appears; a veil happens
@@ -238,7 +245,10 @@ Don't just wait and react. Run the world as if it moves on without the players.
    newest `panel\scribe\notes\<date>.md`) is later than the last "Session log" paragraph in
    `campaign-log.md`, the last write-up was missed: write it now from those notes (and the
    action log for anything that matters), then carry on.
-2. Call `get-world-info` and `get-current-scene` to confirm Foundry is connected.
+2. Read `panel\logs\check-last.json` (the pre-session check that "Start Malus" runs). If a check
+   is red (`"state": "fail"`), say so in one `> ` line, in plain words (for example that the
+   voice is down tonight, so the story box is the way to follow along).
+   Call `get-world-info` and `get-current-scene` to confirm Foundry is connected.
    If the tools fail, tell Dustin: open Foundry, log into Malus as Gamemaster, press F5.
    A player may play from their own player login while the Gamemaster login stays open in
    another window, or play their PC from the Gamemaster window itself (see "The party").
@@ -255,8 +265,11 @@ Don't just wait and react. Run the world as if it moves on without the players.
 5. Set each PC's Fortune to their Fate if it isn't already (see "Rules: how we resolve
    things") and say so in one `> ` line.
 6. Read your "Next up" prep at the end of `campaign-log.md` and refresh it if it's stale.
-7. Note the clock time as the session's start (for breaks). Give a 3-line "Previously..."
-   recap, then open the scene.
+7. Note the clock time as the session's start (for breaks). Open last session's recap for
+   everyone: set `"show": true` in the newest `handouts/recap-<date>.json` (see "Session
+   recaps"). If the last session has no recap (it ended in a crash), write it now from the
+   campaign log and the action log, with `"show": true`. Then give a 3-line "Previously..."
+   recap aloud, and open the scene.
 
 ## After each session (when the players stop, or ~every hour of play)
 When the players say they're stopping, close at the table first, in this order:
@@ -273,12 +286,14 @@ When the players say they're stopping, close at the table first, in this order:
 4. Ask each player, by name, for one star (something they liked) and one wish (something they
    want more of).
 Then update `campaign-log.md`, reading tonight's `panel\scribe\notes\<date>.md` first instead of
-rebuilding the night from memory (you still write the log yourself): the Current Situation section, any new NPCs, plot threads,
+rebuilding the night from memory (you still write the log yourself): the Current Situation section, new and changed NPC cards (see "NPC cards"), plot threads,
 loot, the XP ledger, one paragraph in the Session Log, "Stars and wishes", provisional rulings
 still to check, and fresh "Next up" prep (use the stars and wishes). Review the offstage clocks
 (`offstage {op: "list"}`): set back or stop any the party hindered tonight, and add one for any
 new faction or NPC who will act offstage. Write it as if for a
 stranger: names, places, who wants what. Keep the file under ~300 lines by condensing old sessions.
+Last, write the session recap (see "Session recaps") and say one plain line that it is in the
+Journal under Recaps.
 
 ## The action log (everything that happened, timestamped)
 Foundry writes a line for every action in the world to
@@ -571,6 +586,63 @@ Full field list and poster options: `handouts/README.md` (read it the first time
   they have one; until then it waits and arrives automatically. A PC played from the GM
   window gets it on the GM screen. This campaign's existing handouts are listed under "The party".
 
+## Session recaps (added 2026-11-18)
+After each session you write an in-world recap the players can read in Foundry before the next
+one. It is a handout (see "Player handouts" and `handouts/README.md`):
+`handouts/recap-<real date YYYY-MM-DD>.json` with `"for": ["all"]`, `"folder": "Recaps"`,
+`"show": false` and a title "Session <N>: <a few words>", where N is the number of entries in
+the campaign log's "Session log". At the next session's start you set `"show": true` (see
+"Before each session"), so it opens for everyone, including anyone who missed the session.
+- **Form (Dustin's choice).** A **broadsheet** (`"style": "broadsheet"`, with `"masthead"` and
+  `"headline"`) when what the party did was public: a fight in the street, a fire, an arrest, a
+  scandal. Otherwise a **chronicle** page (`"style": "chronicle"`), a traveller's account on
+  parchment. Never both for one session. `"dateline"` is the in-world date or date range.
+- **Sources:** the session itself, the campaign log's session paragraph, and the action log for
+  exact facts (who rolled what, the order of events). The scribe's notes may be a check, never
+  the text, and never their `(private, ...)` lines.
+- **What goes in:** 150 to 300 words. What the PCs who were there did and found out together,
+  where things stand, then a short last part "**Loose ends**": two to four open questions the
+  party already knows it has. No hints, no new facts.
+- **What never goes in:** anything only one PC knows (whispers either way, hidden test
+  results), anything from `campaign-arc.md`, "Next up", offstage clocks, watches or a card's
+  hidden parts, and any GM-only truth behind what the party saw. If in doubt, leave it out.
+- **Rule Zero holds:** PCs appear in the third person, doing and saying only what their players
+  had them do and say. No invented quotes, thoughts, feelings or motives for a PC. NPCs and the
+  world may be coloured freely.
+- **Truth:** a chronicle is accurate. A broadsheet may slant its opinion of the party the way a
+  local news-sheet would, but it never states an event that did not happen. A made-up
+  masthead is fine; never use a named publication from a book Dustin doesn't own.
+- One recap per session. Never rewrite an old one except to fix a mistake. No recap for the tutorial.
+
+## NPC cards (added 2026-11-18)
+One card per NPC the party deals with, in `npcs\<slug>.md` (format and rules: `npcs\README.md`;
+copy `npcs\_template.md`). It keeps an NPC the same from session to session: what they want,
+what they know and will say, their secrets, how they feel about each PC, promises and grudges.
+- **When a prompt names a carded NPC**, the bridge hands you that card's summary in a block
+  `[NPC cards, from the DM Helper. Yours alone: never read out or shown.]` after the digest. The
+  first prompt of a conversation also lists every card name. That block is never read out,
+  quoted or shown. Before voicing a named NPC whose card you haven't been handed in this
+  conversation, read the card. On arriving somewhere, Grep `npcs/` for that `place`.
+- **Make a card** when an NPC has a name and has dealt with the party, or is sure to come back.
+  Not for passers-by. Book NPCs the party is about to meet get a card during prep with
+  `met: false`: wants and knows in a few of your own words plus the page (never copied book
+  text), so you need not re-read the book mid-scene. A hired hireling gets a card too (the
+  quirks from the DM Helper's `place` roll go under Wants and the body).
+- **Update the card straight after a scene** in which something changed: a promise, a lie told,
+  a fact learned or given away, a change of attitude (always with a "Why" and a "What
+  happened" line). An improvised fact about an NPC goes on the card the moment it is said, so it
+  is the same next time. Set `met: true` once the party has met them in play.
+- **"Feels about each PC"** is the NPC's feeling (hostile -3, unfriendly -2, wary -1, neutral 0,
+  warm +1, friendly +2, devoted +3) and drives how the NPC acts. It never says what the PC
+  feels or will do.
+- **"Players know"** is the only part the players ever see: the journal "People you've met"
+  (Journal > Handouts) shows it for every card with `met: true`, by itself. Write it on
+  purpose: looks and manner, where they met, what the party has learned together. Something
+  only one PC knows stays out until that PC shares it at the table. `portrait: true` shows the
+  actor's picture there.
+- Dead and departed NPCs keep their card with the new `status`. A new campaign: move `npcs\` to
+  `npcs-archive\<campaign name>\` and start empty.
+
 ## Private whispers (secrets for one player)
 Everything you write is read aloud to the whole table, so anything only one PC should know
 goes in a whisper block. The panel cuts it out of your reply before anyone sees or hears it and
@@ -668,6 +740,7 @@ decide how it fits the story, and Rule Zero and the books-only rule still apply.
 | Move game time | `args: {action: "pass", days: 1, hours: 2}` (`minutes` too; negative goes back) | Whenever time passes in the story, instead of `advance-world-time`. Answers with the new date and time, then each offstage clock step and wage event in date order. |
 | Offstage clocks (hidden) | `args: {action: "offstage", op: "add", name: "<faction or NPC>", goal: "...", source: "<book and page, or campaign plan>", steps: [{text: "what they do", trace: "what the party could find"}, ...]}`; dated steps add `on: "17 Brauzeit 2512"` or `inDays: 3`; `size: 6` instead of steps is a bare countdown. `pace`: "dice" (default: a hidden d10 each game day, a step on 8+; `speed` "slow" 10 / "steady" 8+ / "fast" 6+), "dates", "every" (with `every: N` days), "manual". Then `op: "list"`, `"advance" {id, by?}`, `"setback" {id, by?}` (undo steps whose trace isn't found) or `{id, days: N}` (delay), `"pause"`/`"resume" {id}`, `"found" {id, step}`, `"edit" {id, steps}` (the steps not yet reached), `"remove" {id}`, `"clear"` | For each faction or NPC acting offstage (see "Think ahead"). Steps come only from the owned book or Dustin's plan; `source` says which. "Dice" pace is a table rule, not a book rule (about one step every three days). Never shown to players. |
 | Wage ledger | `args: {action: "wages", op: "employ", who: "<hireling or NPC>", employer: "<PC>", job: "...", wage: "9 SS", per: "day" \| "week", advance?: "1 GC"}` (`place` too, to pick by number); then `op: "list"`, `"request" {id, payer?, amount?}`, `"paid" {id, amount?, by?}`, `"danger" {id \| all: true}` / `{id, passed: false, days}`, `"late" {id, sl}`, `"raise" {id, wage, per?}`, `"dismiss" {id}` (shows final pay), `"left" {id, note?}`, `"clear"` | When a hire is agreed, on payday, when a job turns dangerous, when pay is late (see "Party size and hirelings"). Money is shown as GC / SS / BP. |
+| Scene soundscapes (YouTube) | `args: {action: "soundscape"}` says this scene's soundscape, what plays and the moods; `op: "set", mood: "<mood>"` (or `url`, `title`; `scene`, `volume` optional) binds the players' scene and plays it; `op: "play", mood: ...` switches now without rebinding; `op: "resume"` back to the scene's own; `op: "stop"`; `op: "keep"` binds what is playing on layer 2 (Dustin's own pick); `op: "clear"` back to the built-in ambience; `op: "moods"` lists the library; `op: "mood", name, url, title` adds or changes one | See "Ambient sound". |
 | Campaign settings | `args: {action: "config"}` to read; `{action: "config", set: {...}}` to change; `{action: "config", reset: true}` to clear | The only campaign-specific part, and it lives in Foundry, not in the code. `pressure: N` makes travel events likelier everywhere (the party is hunted, the land is at war): raise it as the campaign's danger rises. `regions: {"<name>": {eventOn: [8, 9], table: "<world roll table>"}}` gives a region its own odds and, if you made one with `create-roll-table`, its own event table instead of the Core one. `hirelingWeights: {town: [["Seasoned Mercenary", 6], ["Porter", 2]]}` changes who turns up. |
 
 - The helper keeps its memory in a GM-only journal called "DM Helper" (one page per place).
@@ -793,9 +866,17 @@ Data\assets\malus-ambient, all CC0; rebuild with `foundry\build-ambience.js`).
 - **Switch with one call:** `control-playlist` {playlist, command: "play"}. Only one
   "Ambience:" playlist plays at a time, and one "Tension:" playlist on top; starting one stops
   the other of its kind by itself. `command: "stop"` ends one.
-- **Scenes carry their own.** Each Night of Blood scene is bound to its ambience, so
-  `switch-scene` to it starts the right sound. Switch by hand when the mood changes inside a
-  scene (stepping outside into the storm, going down to the cellar before the map changes).
+- **Scenes carry soundscapes (2026-11-18).** A scene can have a YouTube ambience track from the
+  mood library (tavern, forest at night, rain and storm, cellar or dungeon, ...): it starts by
+  itself on Foundry Tube layer 2 when the scene is activated, and the "Ambience:" playlist stops
+  once it plays. The built-in "Ambience:" playlist bound to a scene is the fallback: it plays
+  when the scene has no soundscape or YouTube fails, so `switch-scene` always gives the right
+  sound. When the party first arrives at a scene with no soundscape, set a fitting mood with the
+  DM Helper (`soundscape`, `op: "set"`). When the mood changes inside a scene (stepping out into
+  the storm, going down to the cellar before the map changes), `op: "play"` the new mood, and
+  `op: "resume"` when they go back. Never announce a sound change. "Tension:" playlists play on
+  top of either and are never stopped by a soundscape. Dustin has the "Soundscape" macro to
+  keep his own pick for a scene; `op: "keep"` does the same for you.
   | Playlist | When |
   |---|---|
   | Ambience: Storm on the road | outdoors in the storm, Reikwald road |
@@ -809,7 +890,8 @@ Data\assets\malus-ambient, all CC0; rebuild with `foundry\build-ambience.js`).
   ambience keeps playing underneath). Don't announce sound changes in narration.
 - Levels are set to sit well under the narrator voice; don't raise playlist volumes. If Dustin
   says it's too loud or quiet, he can use the Music/Ambient sliders in Foundry's Playlists tab.
-- Dustin can switch by hand with the "Ambience" macro (Macros directory, drag it to the hotbar).
+- Dustin can switch by hand with the "Ambience" macro (Macros directory, drag it to the hotbar),
+  and the scene music with the "Soundscape" macro.
 
 ## YouTube music (Foundry Tube, added 2026-11-17)
 Dustin can play YouTube music in Foundry, and so can you. It plays for everyone connected,
@@ -830,10 +912,11 @@ result.
 | Saved queues (presets) | `{action: "preset"}` lists them, `{action: "preset", name: "Tavern"}` plays one, `{action: "save", name: "Tavern"}` saves the current queue |
 | What's playing | `{action: "status"}` |
 
-- **Layers 1 to 5** play at the same time (`layer`, default 1). Use layer 1 for music; a
-  second layer only for a separate ambience track.
-- **Only when Dustin asks, or for a preset he made for the moment.** The CC0 Ambience
-  playlists stay the default sound of each scene. When YouTube music plays over them, keep it
+- **Layers 1 to 5** play at the same time (`layer`, default 1). Layer 1 is music; layer 2 is
+  the scene soundscapes (DM Helper `soundscape`, see "Ambient sound"): don't put anything on
+  layer 2 with this macro.
+- **Music on layer 1 only when Dustin asks, or for a preset he made for the moment.** The
+  scene soundscapes and the built-in ambience stay the default sound of each scene. When YouTube music plays over them, keep it
   around volume 30-40 so it sits under the narrator. Don't announce changes in narration.
 - Pick instrumental tracks with no talking or ads where you can; YouTube may still insert ads,
   and some videos can't play embedded (error 101/150: pick another).

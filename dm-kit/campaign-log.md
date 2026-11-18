@@ -34,9 +34,7 @@ DM Helper's wage ledger: `wages {op: "list"}` and `status`.)
 - None. Miri and Lambert are player characters, not companions.
 
 ## NPCs met
-| Name | Who they are | Where | Attitude to PC | Wants |
-|---|---|---|---|---|
-| Marthe Kolb | Pedlar woman Miri delivered the package to (known to Miri, not yet met in play) | Altdorf road | Unknown | Unknown |
+One card per NPC in `npcs\` (see CLAUDE.md, "NPC cards"); the old table moved there on 2026-11-18.
 
 ## Open plot threads
 - Who framed Miri, and why the promised commission never came.

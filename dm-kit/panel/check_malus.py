@@ -1,0 +1,540 @@
+"""Check Malus: the pre-session check (2026-11-18).
+
+  pythonw check_malus.py --open              check everything, open the report page (Start Malus does this)
+  pythonw check_malus.py --open-if-problems  open the page only if something is red at the end
+  python  check_malus.py --once --no-voice   one pass, no spoken test line (for tests)
+
+It only looks and reports, in plain words, with the fix for each problem. It changes nothing:
+no restarts, no logins, no fixes. Its only writes are logs\\check-report.html, logs\\check-last.json
+and the one spoken test line. While something is still starting up (Foundry, the GM login) it
+looks again every few seconds for up to three minutes, then writes the final page.
+Settings: check-config.json. Works even when the DM bridge is down (that is one of the findings).
+"""
+import datetime
+import glob
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DM_DIR = os.path.dirname(HERE)
+CONFIG = os.path.join(HERE, "check-config.json")
+REPORT = os.path.join(HERE, "logs", "check-report.html")
+LAST = os.path.join(HERE, "logs", "check-last.json")
+NOWIN = 0x08000000 if os.name == "nt" else 0
+STATES = ("ok", "warn", "fail", "wait", "info")
+
+
+def load_config(path=CONFIG):
+    with open(path, encoding="utf-8-sig") as f:
+        c = json.load(f)
+    for k in ("foundry_data", "backups"):
+        c[k] = os.path.expandvars(c[k])
+    return c
+
+
+def cap(s):
+    return s[:1].upper() + s[1:]
+
+
+def result(cid, name, state, detail, fix=""):
+    assert state in STATES
+    return {"id": cid, "name": name, "state": state, "detail": detail, "fix": fix}
+
+
+def get_json(url, timeout=5):
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def ago(seconds):
+    if seconds is None:
+        return "never"
+    s = int(seconds)
+    if s < 90:
+        return f"{s} seconds ago"
+    if s < 5400:
+        return f"{s // 60} minutes ago"
+    return f"{s / 3600:.1f} hours ago"
+
+
+# ---------- the checks; each returns one result ----------
+def check_foundry(c, st):
+    try:
+        s = get_json(c["foundry_url"] + "/api/status")
+    except Exception:
+        return result("foundry", "Foundry", "wait", "Foundry isn't answering.", 'Double-click "Start Malus".')
+    st["foundry_status"] = s
+    if not s.get("active"):
+        return result("foundry", "Foundry", "wait", "Foundry is running but no world is open yet.", 'Double-click "Start Malus".')
+    if s.get("world") != c["world"]:
+        return result("foundry", "Foundry", "fail", f'Foundry has the world "{s.get("world")}" open, not "{c["world"]}".',
+                      f'In Foundry, go back to Setup and launch "{c["world"].title()}", or close Foundry and double-click "Start Malus".')
+    return result("foundry", "Foundry", "ok", f'Running, with the {c["world"].title()} world open (Foundry {s.get("version", "?")}).')
+
+
+def backup_state(c, now=None):
+    """(newest backup folder, its age in hours, files in it) or (None, None, 0)."""
+    now = now or time.time()
+    dirs = [d for d in glob.glob(os.path.join(c["backups"], "*")) if os.path.isdir(d)]
+    if not dirs:
+        return None, None, 0
+    newest = max(dirs, key=os.path.getmtime)
+    n = sum(len(fs) for _, _, fs in os.walk(newest))
+    return newest, (now - os.path.getmtime(newest)) / 3600, n
+
+
+def check_backup(c, st):
+    newest, hours, n = backup_state(c)
+    log = os.path.join(HERE, "logs", "start-malus.log")
+    last = ""
+    try:
+        with open(log, encoding="utf-8", errors="replace") as f:
+            last = [l for l in f if " backup ok" in l or " backup had errors" in l][-1].strip()
+    except Exception:
+        pass
+    if not newest:
+        return result("backup", "World backup", "fail", "There is no backup of the world.", 'Double-click "Start Malus": it makes one each time.')
+    name = os.path.basename(newest)
+    if n == 0:
+        return result("backup", "World backup", "fail", f"The newest backup ({name}) is empty.", 'Run "Start Malus" again.')
+    if "had errors" in last:
+        return result("backup", "World backup", "warn", f"The last backup reported errors ({name}).", 'Run "Start Malus" again.')
+    if hours > c["backup_max_hours"]:
+        return result("backup", "World backup", "warn", f"The newest backup is {hours:.0f} hours old ({name}).", 'Run "Start Malus" again before you play.')
+    return result("backup", "World backup", "ok", f"Made {ago(hours * 3600)}, {n} files ({name}).")
+
+
+def check_disks(c, st):
+    bad, parts = [], []
+    state = "ok"
+    for drive, (warn_gb, fail_gb) in c["disks"].items():
+        try:
+            free = shutil.disk_usage(drive).free / 1e9
+        except Exception:
+            continue
+        parts.append(f"{drive[0]}: {free:.1f} GB free")
+        if free < fail_gb:
+            state, _ = "fail", bad.append(drive[0])
+        elif free < warn_gb and state != "fail":
+            state, _ = "warn", bad.append(drive[0])
+    fix = f"Free some space on {', '.join(b + ':' for b in bad)}. Old backups in the Foundry Backups folder can go." if bad else ""
+    return result("disk", "Disk space", state, "; ".join(parts) or "Couldn't read the drives.", fix)
+
+
+def check_bridge(c, st):
+    try:
+        st["health"] = get_json(c["bridge_url"] + "/health")
+        st["state"] = get_json(c["bridge_url"] + "/state?since=999999")
+    except Exception:
+        st["health"] = None
+        return result("bridge", "The DM (bridge)", "wait", "The DM isn't running in the background.", 'Double-click "Start Malus".')
+    return result("bridge", "The DM (bridge)", "ok", "Running and answering.")
+
+
+def run(cmd, cwd=None, timeout=20):
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          timeout=timeout, creationflags=NOWIN)
+
+
+def claude_exe():
+    for x in (shutil.which("claude"), os.path.expanduser(r"~\.local\bin\claude.exe")):
+        if x and os.path.exists(x):
+            return x
+    return None
+
+
+def check_claude(c, st):
+    exe = claude_exe()
+    if not exe:
+        return result("claude", "Claude sign-in", "fail", "Claude Code isn't installed on this PC.", "Tell Claude.")
+    try:
+        p = run([exe, "auth", "status", "--json"], timeout=20)
+        data = json.loads(p.stdout)
+    except Exception:
+        return result("claude", "Claude sign-in", "warn", "Couldn't ask Claude Code whether it is signed in.",
+                      "Open Command Prompt and run: claude auth login")
+    if not data.get("loggedIn"):
+        return result("claude", "Claude sign-in", "fail", "Claude Code is signed out, so the DM can't think.",
+                      "Open Command Prompt and run: claude auth login")
+    exp = data.get("loginExpiresAt")
+    try:
+        left = (datetime.datetime.fromisoformat(exp.replace("Z", "+00:00")) - datetime.datetime.now(datetime.timezone.utc)).days
+    except Exception:
+        left = None
+    if left is not None and left < 3:
+        return result("claude", "Claude sign-in", "warn", f"Signed in, but the sign-in runs out in {max(left, 0)} days.",
+                      "Open Command Prompt and run: claude auth login")
+    return result("claude", "Claude sign-in", "ok", "Signed in" + (f" (good for {left} more days)." if left is not None else "."))
+
+
+def fresh_health(c, st):
+    h = (st.get("health") or {})
+    if h.get("table_seen_seconds") is None or h["table_seen_seconds"] > c["table_alive_seconds"]:
+        return None
+    return h.get("health")
+
+
+def check_gm(c, st):
+    if st.get("health") is None:
+        return result("gm", "Gamemaster login", "wait", "Can't tell yet: the DM isn't running.", 'Double-click "Start Malus".')
+    seen = st["health"].get("table_seen_seconds")
+    if seen is None or seen > c["table_alive_seconds"]:
+        return result("gm", "Gamemaster login", "wait", "Nobody is logged into Malus as Gamemaster.",
+                      "Log into Malus as Gamemaster in the Foundry window.")
+    return result("gm", "Gamemaster login", "ok", f"The Gamemaster window is connected (heard from {ago(seen)}).")
+
+
+def check_inside(c, st):
+    h = fresh_health(c, st)
+    if not h:
+        return result("inside", "Inside Foundry", "wait", "Waiting for the Gamemaster window.", "Log into Malus as Gamemaster in the Foundry window.")
+    mods = h.get("modules") or {}
+    problems, fixes = [], []
+    for m in c["required_modules"]:
+        if m not in mods:
+            problems.append(f'module "{m}" is off')
+            fixes.append(f'switch on "{m}" in Manage Modules')
+    if not any(re.search(c["mcp_module_pattern"], m, re.I) for m in mods):
+        problems.append("the Foundry MCP module is off")
+        fixes.append("switch on the Foundry MCP module in Manage Modules")
+    have = set(h.get("macros") or [])
+    for m in c["required_macros"]:
+        if m not in have:
+            problems.append(f'macro "{m}" is missing')
+            fixes.append(f'tell Claude the macro "{m}" is missing')
+    if h.get("dmHelperScript") is False:
+        problems.append("the DM Helper's script doesn't load")
+        fixes.append("tell Claude the DM Helper script is missing")
+    warn = []
+    if h.get("audioLocked"):
+        warn.append("sound is blocked until someone clicks")
+        fixes.append("click once anywhere in the Foundry window")
+    ssf = (h.get("soundscape") or {}).get("failure")
+    if ssf and time.time() * 1000 - float(ssf.get("t") or 0) < 6 * 3600 * 1000:
+        warn.append(f"the scene music last failed ({ssf.get('why', 'unknown reason')})")
+        fixes.append("check the internet; the built-in ambience plays instead")
+    if h.get("paused"):
+        warn.append("the game is paused")
+        fixes.append("press Space in Foundry (or Begin in the panel) when you start")
+    if problems:
+        return result("inside", "Inside Foundry", "fail", cap("; ".join(problems + warn)) + ".", cap("; ".join(fixes)) + ".")
+    if warn:
+        return result("inside", "Inside Foundry", "warn", "Everything is loaded, but " + " and ".join(warn) + ".", cap("; ".join(fixes)) + ".")
+    return result("inside", "Inside Foundry", "ok", "Narrator, panel, Foundry Tube, the MCP module and the DM's macros are all loaded.")
+
+
+def check_mcp(c, st):
+    exe = claude_exe()
+    if not exe:
+        return result("mcp", "Foundry tools for the DM", "fail", "Claude Code isn't installed.", "Tell Claude.")
+    try:
+        p = run([exe, "mcp", "list"], cwd=DM_DIR, timeout=25)
+    except Exception:
+        return result("mcp", "Foundry tools for the DM", "warn", "Couldn't ask Claude Code about its Foundry tools.", "Tell Claude.")
+    line = next((l for l in p.stdout.splitlines() if l.strip().startswith("foundry-mcp")), "")
+    if not line:
+        return result("mcp", "Foundry tools for the DM", "fail", "The DM's Foundry tools (foundry-mcp) aren't set up.", "Tell Claude.")
+    if re.search(r"connected", line, re.I) and not re.search(r"fail|not connected", line, re.I):
+        return result("mcp", "Foundry tools for the DM", "ok", "The DM can reach Foundry (foundry-mcp connected).")
+    state = "wait" if fresh_health(c, st) is None else "fail"
+    return result("mcp", "Foundry tools for the DM", state, "The DM can't reach Foundry yet (foundry-mcp not connected).",
+                  "Press F5 in the Foundry Gamemaster window. If it stays red, tell Claude.")
+
+
+def voice_config():
+    try:
+        with open(os.path.join(DM_DIR, "voice", "voice-config.json"), encoding="utf-8-sig") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def last_reply_seconds(st):
+    h = st.get("health") or {}
+    return (h.get("dm") or {}).get("last_reply_seconds")
+
+
+def check_voice(c, st, speak=True):
+    vc = voice_config()
+    if not vc:
+        return result("voice", "Narrator voice", "fail", "The voice settings file is missing.", "Tell Claude.")
+    if vc.get("enabled") is False:
+        return result("voice", "Narrator voice", "warn", "The narrator voice is switched off.", "Tell Claude to switch the voice back on.")
+    engine = vc.get("engine", "auto")
+    if not speak:
+        return result("voice", "Narrator voice", "info", f"Voice settings are fine (engine {engine}); no test line this time.")
+    if fresh_health(c, st) is None:
+        return result("voice", "Narrator voice", "wait", "The test line waits for the Gamemaster window.",
+                      "Log into Malus as Gamemaster in the Foundry window.")
+    last = last_reply_seconds(st)
+    if last is not None and last < c["voice_quiet_minutes"] * 60:
+        return result("voice", "Narrator voice", "info", f"The DM spoke {ago(last)}, so no test line during a game.")
+    feed = os.path.join(c["foundry_data"], "malus-narrator", "latest.json")
+    try:
+        before = json.load(open(feed, encoding="utf-8")).get("id")
+    except Exception:
+        before = None
+    try:
+        p = run([c["python"], os.path.join(DM_DIR, "voice", "voice.py"), "--say", c["voice_line"]], cwd=os.path.join(DM_DIR, "voice"), timeout=60)
+    except Exception as e:
+        return result("voice", "Narrator voice", "fail", f"The voice program didn't run ({e.__class__.__name__}).", "Tell Claude.")
+    clip, end = None, time.time() + c["voice_wait_seconds"]
+    while time.time() < end:
+        try:
+            clip = json.load(open(feed, encoding="utf-8")).get("id")
+        except Exception:
+            clip = None
+        if clip and clip != before:
+            break
+        time.sleep(1)
+    if not clip or clip == before:
+        return result("voice", "Narrator voice", "fail", "No test clip was made: the voice service may be down or the internet is out.",
+                      "Check the internet. If it stays red, tell Claude.")
+    while time.time() < end:
+        try:
+            played = ((get_json(c["bridge_url"] + "/health").get("health") or {}).get("lastClip"))
+        except Exception:
+            played = None
+        if played == clip:
+            return result("voice", "Narrator voice", "ok", f'You should have just heard "{c["voice_line"]}" (engine {engine}).')
+        time.sleep(2)
+    return result("voice", "Narrator voice", "warn", "The test clip was made but the Gamemaster window didn't play it.",
+                  "Click once in the Foundry window (browsers block sound until you do), then run Check Malus again.")
+
+
+def check_action_log(c, st):
+    files = glob.glob(os.path.join(c["foundry_data"], "malus-log", "*.md"))
+    if not files:
+        return result("log", "Action log", "warn", "There is no action log yet.", "Press F5 in the Foundry Gamemaster window.")
+    newest = max(files, key=os.path.getmtime)
+    age = time.time() - os.path.getmtime(newest)
+    if fresh_health(c, st) is None:
+        return result("log", "Action log", "info", f"Last written {ago(age)} ({os.path.basename(newest)}).")
+    if age > c["action_log_minutes"] * 60 and age > 15 * 60:
+        return result("log", "Action log", "warn", f"Not written for {ago(age)} although the Gamemaster is on.", "Press F5 in the Foundry Gamemaster window.")
+    return result("log", "Action log", "ok", f"Being written ({os.path.basename(newest)}, {ago(age)}).")
+
+
+def check_notes(c, st):
+    missing = []
+    for name in ("CLAUDE.md", "campaign-log.md"):
+        try:
+            with open(os.path.join(DM_DIR, name), encoding="utf-8") as f:
+                if not f.read(200).strip():
+                    missing.append(name)
+        except Exception:
+            missing.append(name)
+    if missing:
+        return result("notes", "The DM's notes", "fail", f"Can't read {', '.join(missing)}.", "Tell Claude.")
+    return result("notes", "The DM's notes", "ok", "The DM's guide and campaign log are there.")
+
+
+def check_internet(c, st):
+    try:
+        req = urllib.request.Request(c["internet_url"], method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
+        urllib.request.urlopen(req, timeout=8)
+        return result("net", "Internet and YouTube", "ok", "YouTube answers.")
+    except Exception:
+        return result("net", "Internet and YouTube", "warn", "YouTube isn't answering.",
+                      "Check the internet. Scene music falls back to the built-in ambience.")
+
+
+def check_rules(c, st):
+    d = c["rules_dir"]
+    if not os.path.isdir(d):
+        return result("rules", "Rules clerk", "fail", "The rules clerk's folder is missing.", "Tell Claude.")
+    pages = sum(len(fs) for _, _, fs in os.walk(os.path.join(d, "books")))
+    if not os.path.exists(os.path.join(d, "CLAUDE.md")) or pages == 0:
+        return result("rules", "Rules clerk", "fail", "The rules clerk's instructions or library are missing.", "Tell Claude.")
+    return result("rules", "Rules clerk", "ok", f"Ready, with {pages} rulebook pages.")
+
+
+def check_local(c, st):
+    if not os.path.exists(os.path.join(HERE, "local-config.json")):
+        return None
+    loc = (st.get("state") or {}).get("local")
+    if not loc:
+        return result("local", "Scribe (local model)", "info", "Can't tell: the DM isn't running.")
+    s, why = loc.get("state", "off"), loc.get("reason", "")
+    if s == "ready":
+        return result("local", "Scribe (local model)", "ok", "Running.")
+    if s in ("off", "starting"):
+        return result("local", "Scribe (local model)", "info", "Starts by itself when someone talks to the DM." if s == "off" else "Starting.")
+    return result("local", "Scribe (local model)", "info", f"Not available: {why}. The DM plays fine without it.")
+
+
+def check_players(c, st):
+    h = fresh_health(c, st)
+    if not h:
+        return result("players", "Players", "info", "Shown once the Gamemaster window is connected.")
+    on = [f"{u['name']}{' (' + u['pc'] + ')' if u.get('pc') else ''}" for u in h.get("users", []) if u.get("active") and not u.get("gm")]
+    off = h.get("pcsNoPlayer") or []
+    text = ("Logged in: " + ", ".join(on) if on else "No players logged in yet") + "."
+    if off:
+        text += " No player login yet for: " + ", ".join(off) + "."
+    return result("players", "Players", "info", text)
+
+
+def check_versions(c, st, last):
+    h = fresh_health(c, st)
+    if not h:
+        return result("versions", "Versions", "info", "Shown once the Gamemaster window is connected.")
+    now = {"Foundry": h.get("foundry"), "game system": (h.get("system") or {}).get("version")}
+    for m, v in (h.get("modules") or {}).items():
+        if m in c["required_modules"] or re.search(c["mcp_module_pattern"], m, re.I) or m.startswith("wfrp4e"):
+            now[m] = v.get("version") if isinstance(v, dict) else v
+    st["versions"] = now
+    old = (last or {}).get("versions") or {}
+    changed = [f"{k} {old[k]} to {v}" for k, v in now.items() if k in old and old[k] != v]
+    if changed:
+        return result("versions", "Versions", "info", "Updated since the last check: " + "; ".join(changed) + ".")
+    return result("versions", "Versions", "info", f"Foundry {now['Foundry']}, game system {now['game system']}; nothing updated since the last check.")
+
+
+ORDER = ["foundry", "backup", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
+         "local", "players", "versions"]
+
+
+def run_checks(c, st, last, speak, only=None, voice_done=False):
+    funcs = {
+        "foundry": check_foundry, "backup": check_backup, "disk": check_disks, "bridge": check_bridge,
+        "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
+        "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
+        "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local,
+        "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
+    }
+    out = {}
+    for k in ORDER:
+        if only is not None and k not in only:
+            continue
+        try:
+            r = funcs[k](c, st)
+        except Exception as e:
+            r = result(k, k, "warn", f"The check itself failed ({e.__class__.__name__}: {e}).", "Tell Claude.")
+        if r:
+            out[k] = r
+    return out
+
+
+# ---------- the report ----------
+MARK = {"ok": ("&#10004;", "ok"), "warn": ("!", "warn"), "fail": ("&#10008;", "fail"), "wait": ("&#8230;", "wait"), "info": ("i", "info")}
+
+
+def summary_line(results, final):
+    bad = [r for r in results if r["state"] == "fail" or (final and r["state"] == "wait")]
+    waiting = [r for r in results if r["state"] == "wait"]
+    warns = [r for r in results if r["state"] == "warn"]
+    if bad:
+        return f"{len(bad)} thing{'s' if len(bad) > 1 else ''} need{'' if len(bad) > 1 else 's'} fixing", "fail"
+    if waiting:
+        return "Still checking...", "wait"
+    if warns:
+        return f"Ready to play, with {len(warns)} thing{'s' if len(warns) > 1 else ''} to look at", "warn"
+    return "Ready to play", "ok"
+
+
+def render(results, final, when=None):
+    when = when or time.strftime("%H:%M:%S")
+    if final:
+        results = [dict(r, state="fail") if r["state"] == "wait" else r for r in results]
+    title, cls = summary_line(results, final)
+    rows = []
+    for r in results:
+        mark, mc = MARK[r["state"]]
+        fix = f'<div class="fix">{html.escape(r["fix"])}</div>' if r["fix"] and r["state"] in ("fail", "warn", "wait") else ""
+        rows.append(f'<div class="row {mc}"><div class="mark">{mark}</div><div class="body"><div class="name">{html.escape(r["name"])}</div>'
+                    f'<div class="detail">{html.escape(r["detail"])}</div>{fix}</div></div>')
+    refresh = "" if final else '<meta http-equiv="refresh" content="3">'
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">{refresh}
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Check Malus</title>
+<style>
+:root{{--bg:#16130f;--card:#221d17;--line:#3a3127;--text:#efe6d6;--dim:#b3a58f;--ok:#6fbf73;--warn:#e0b04a;--fail:#e0604f;--wait:#8a8f99;--info:#7ea6d8}}
+body{{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif}}
+main{{max-width:760px;margin:0 auto;padding:18px 16px 30px}}
+h1{{font-size:22px;margin:0 0 2px}} .sub{{color:var(--dim);font-size:13px;margin-bottom:14px}}
+h1.ok{{color:var(--ok)}} h1.warn{{color:var(--warn)}} h1.fail{{color:var(--fail)}} h1.wait{{color:var(--dim)}}
+.row{{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0}}
+.mark{{flex:0 0 26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#111}}
+.ok .mark{{background:var(--ok)}} .warn .mark{{background:var(--warn)}} .fail .mark{{background:var(--fail)}} .wait .mark{{background:var(--wait)}} .info .mark{{background:var(--info)}}
+.body{{min-width:0}} .name{{font-weight:600}} .detail{{color:var(--dim);overflow-wrap:anywhere}}
+.fix{{margin-top:4px;color:var(--text)}} .fix::before{{content:"Fix: ";font-weight:600;color:var(--warn)}}
+.fail .fix::before{{color:var(--fail)}}
+</style></head><body><main>
+<h1 class="{cls}">{html.escape(title)}</h1>
+<div class="sub">{'Checked' if final else 'Checking'} at {when}{'' if final else '. This page updates by itself.'}</div>
+{''.join(rows)}
+</main></body></html>"""
+
+
+def write(results, final, st):
+    os.makedirs(os.path.dirname(REPORT), exist_ok=True)
+    tmp = REPORT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(render(results, final))
+    os.replace(tmp, REPORT)
+    if final:
+        data = {"t": time.time(), "when": time.strftime("%Y-%m-%d %H:%M"), "results": results,
+                "versions": st.get("versions") or (load_last() or {}).get("versions")}
+        with open(LAST, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1)
+
+
+def load_last():
+    try:
+        with open(LAST, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def open_page():
+    try:
+        os.startfile(REPORT)                      # Windows: the default browser
+    except Exception:
+        pass
+
+
+def main(argv):
+    c = load_config()
+    once, speak = "--once" in argv, "--no-voice" not in argv
+    want_open, if_problems = "--open" in argv, "--open-if-problems" in argv
+    last = load_last()
+    st = {}
+    res = run_checks(c, st, last, speak)
+    voice_done = res.get("voice", {}).get("state") not in ("wait",)
+    write([res[k] for k in ORDER if k in res], once, st)
+    if want_open:
+        open_page()
+    end = time.time() + c["retry_for_seconds"]
+    while not once and time.time() < end and any(r["state"] in ("wait", "fail") for r in res.values()):
+        time.sleep(c["retry_seconds"])
+        redo = [k for k, r in res.items() if r["state"] in ("wait", "fail")]
+        # what depends on the GM window or the bridge is looked at again with them
+        redo += [k for k in ("inside", "players", "versions", "local", "log") if k in res and k not in redo]
+        if "voice" in redo and voice_done:
+            redo.remove("voice")
+        st.pop("health", None)
+        if "bridge" not in redo:
+            redo.append("bridge")
+        new = run_checks(c, st, last, speak, only=set(redo), voice_done=voice_done)
+        res.update(new)
+        if "voice" in new and new["voice"]["state"] != "wait":
+            voice_done = True
+        write([res[k] for k in ORDER if k in res], False, st)
+    final = [res[k] for k in ORDER if k in res]
+    write(final, True, st)
+    bad = any(r["state"] in ("fail", "wait") for r in final)
+    if if_problems and bad and not want_open:
+        open_page()
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

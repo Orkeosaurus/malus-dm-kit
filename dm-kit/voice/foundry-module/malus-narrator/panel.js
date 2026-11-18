@@ -83,7 +83,7 @@ function relayed(path, body) {
   });
 }
 
-async function api(path, body) {
+export async function api(path, body) {
   if (body !== undefined) body = { ...body, mode: mode() };
   if (!relayOnly) {
     try { return await direct(path, body); }
@@ -103,7 +103,9 @@ function initRelay() {
     }
     if (q && q.to === game.user.id) {
       // only the bridge's own calls, only from a logged-in user of this world
-      if (!/^\/(state|say|new|replay|stop-voice|play-beat)\b/.test(q.path) || !game.users.get(q.from)) return;
+      if (!/^\/(state|say|new|replay|stop-voice|play-beat|rules)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
+      // a rules question: the asker is whoever sent it over the socket, never what the body says
+      if (/^\/rules(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
       let reply;
       try { reply = { result: await direct(q.path, q.body) }; } catch (e) { reply = { error: String(e?.message ?? e) }; }
       game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } });
@@ -566,6 +568,8 @@ function build() {
   #malus-dm .mdm-note{background:none;color:#b8a8c8;font-style:italic;font-size:12px;padding:2px 8px}
   #malus-dm .mdm-private-on{background:#4a3a5a;color:#f0e0ff;border-color:#8a6aa8}
   #malus-dm textarea.mdm-private-ta{background:#ece2f4}
+  #malus-dm .mdm-rulesbtn-on{background:#1f3a4a;color:#dff2ff;border-color:#5a8aa8}
+  #malus-dm textarea.mdm-rulesq-ta{background:#e2eef4}
   #malus-dm .mdm-npc{color:#f1d79a}
   #malus-dm .mdm-rules{display:block;color:#b8a98a;font-size:12px;font-family:monospace}
   #malus-dm .mdm-status{padding:2px 8px;font-size:12px;color:#b8a98a}
@@ -621,6 +625,7 @@ function build() {
       <div style="display:flex;flex-direction:column;gap:3px;flex:0 0 64px">
         <button class="mdm-send">Send</button>
         <button class="mdm-private" title="Whisper this to the DM only: the other players won't see or hear it, and the DM answers you privately">Private</button>
+        <button class="mdm-rulesbtn" title="Ask the rules clerk: only you see the answer, and it doesn't interrupt the game">Rules</button>
         <button class="mdm-begin" hidden>Begin</button>
       </div>
     </div>`;
@@ -680,9 +685,20 @@ function build() {
     ta.classList.toggle("mdm-private-ta", on);
     ta.placeholder = on ? "Whisper to the DM: only the DM sees this. (Enter to send; click Private again to talk to the table.)" : placeholder;
   };
-  priv.onclick = () => { setPrivate(!privateOn); ta.focus(); };
+  const rulesBtn = el.querySelector(".mdm-rulesbtn");
+  let rulesOn = false;
+  const setRules = (on) => {
+    rulesOn = on;
+    rulesBtn.classList.toggle("mdm-rulesbtn-on", on);
+    ta.classList.toggle("mdm-rulesq-ta", on);
+    ta.placeholder = on ? "Ask the rules clerk a rules question. Only you see the answer, in the chat. (Enter to send; click Rules again to talk to the DM.)"
+      : privateOn ? ta.placeholder : placeholder;
+  };
+  priv.onclick = () => { if (rulesOn) setRules(false); setPrivate(!privateOn); ta.focus(); };
+  rulesBtn.onclick = () => { if (privateOn) setPrivate(false); setRules(!rulesOn); ta.focus(); };
   const go = () => {
     const t = ta.value; ta.value = "";
+    if (rulesOn) { if (t.trim()) { globalThis.MalusRules?.ask(t); setRules(false); } return; }
     if (privateOn && !tutorial()) { send(t, "whisper"); setPrivate(false); } else send(t);
   };
   el.querySelector(".mdm-send").onclick = go;

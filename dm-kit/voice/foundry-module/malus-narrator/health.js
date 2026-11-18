@@ -1,0 +1,59 @@
+// Malus Narrator: health report for the pre-session check (2026-11-18).
+// On the table GM's client only, every 20 seconds: what the check (panel\check_malus.py) can't see
+// from outside Foundry. Versions, active modules, macros, whether the DM Helper's script loads,
+// pause and sound lock, who is logged in, the last narrator clip played here and the last scene
+// music failure. Posted to the bridge (POST /health-report); the check reads it at GET /health.
+// It reads only; it never changes anything in the world.
+const BRIDGE = "http://127.0.0.1:30777";
+const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
+
+let scriptOk = null, scriptChecked = 0;
+async function helperScript() {
+  if (Date.now() - scriptChecked < 5 * 60e3 && scriptOk !== null) return scriptOk;
+  try {
+    const r = await fetch(`worlds/${game.world.id}/dm-helper/dm-helper.js?t=${Date.now()}`, { method: "HEAD", cache: "no-store" });
+    scriptOk = r.ok;
+  } catch { scriptOk = false; }
+  scriptChecked = Date.now();
+  return scriptOk;
+}
+
+export async function healthBlock() {
+  const owners = (a) => game.users.filter((u) => !u.isGM && a.testUserPermission(u, "OWNER"));
+  const pcOf = (u) => u.character?.name ?? (u.isGM ? null
+    : game.actors.find((a) => a.type === "character" && !a.getFlag?.("world", "tutorialCopy") && a.testUserPermission(u, "OWNER"))?.name ?? null);
+  const ss = globalThis.MalusSoundscape?.state?.();
+  return {
+    foundry: game.version,
+    system: { id: game.system.id, version: game.system.version },
+    world: game.world.id,
+    modules: Object.fromEntries(game.modules.filter((m) => m.active).map((m) => [m.id, { version: m.version }])),
+    macros: game.macros.map((m) => m.name),
+    dmHelperScript: await helperScript(),
+    paused: game.paused,
+    audioLocked: !!game.audio?.locked,
+    users: game.users.filter((u) => u.name !== "Claude").map((u) => ({ name: u.name, gm: u.isGM, active: u.active, pc: pcOf(u) })),
+    pcsNoPlayer: game.actors.filter((a) => a.type === "character" && !a.getFlag?.("world", "tutorialCopy") && !owners(a).length).map((a) => a.name),
+    lastClip: globalThis.MalusNarrator?.lastPlayed ?? null,
+    soundscape: ss ? { failure: ss.failure, playing: ss.layer2?.playing ? ss.layer2.title : null } : null,
+    reportedBy: game.user.name,
+  };
+}
+
+async function report() {
+  if (!game.user.isGM || !tableGM()) return;
+  try {
+    await fetch(BRIDGE + "/health-report", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ health: await healthBlock() }) });
+  } catch { /* bridge not running */ }
+}
+
+export function initHealth() {
+  setInterval(report, 20000);
+  setTimeout(report, 3000);
+  // a clip just played or the game was paused: tell the check at once rather than within 20 s
+  let last = null;
+  setInterval(() => { const id = globalThis.MalusNarrator?.lastPlayed; if (id && id !== last) { last = id; report(); } }, 1000);
+  Hooks.on("pauseGame", () => report());
+  console.log("Malus DM | health ready");
+}

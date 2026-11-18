@@ -27,6 +27,9 @@
 //   wages   {op: employ | list | request | paid | danger | late | raise | dismiss | left | clear, ...}
 //                                                         the hireling wage ledger (Core p.309, Up in Arms p.111)
 //   tick    {}                                            the day engine alone (upkeep.js calls it after a hand move)
+//   soundscape {op?: status | play | resume | stop | set | keep | clear | moods | mood, ...}
+//                                                         scene ambience from YouTube on Foundry Tube layer 2 (2026-11-18):
+//                                                         run by soundscape.js on the table GM's client, see below
 // Watches live on the "DM Helper" journal (flag world.dmHelperWatches) and are evaluated by
 // watch.js in the malus-narrator module on the table GM's client; the bridge turns a trip into
 // an alert turn for the DM. Players never see anything of them.
@@ -510,6 +513,13 @@ const pageHtml = rec => `<p><em>${rec.size}</em>. Rolled by DM Helper with the U
     `<ul><li>Template: ${h.template}</li><li>Physical quirk: ${h.physical}</li><li>Work ethic: ${h.work}</li><li>Personality: ${h.personality}</li></ul>`).join("")
     || "<p>Nobody for hire.</p>");
 
+// ---------- scene soundscapes (soundscape.js in malus-narrator does the playing) ----------
+async function soundscape(args, timeout) {
+  let mod;
+  try { mod = await import("/modules/malus-narrator/soundscape.js"); } catch (e) { return null; }
+  return mod.request(args, timeout);
+}
+
 switch (act) {
   case "place": {
     if (!a.name) return "place needs a name and a size (farm, hamlet, village, town, city)";
@@ -691,6 +701,8 @@ switch (act) {
     const clocks = hj?.getFlag("world", "dmHelperClocks") ?? [];
     const run = clocks.filter(c => !c.finished && !c.paused);
     const unfound = clocks.reduce((s, c) => s + (c.steps ?? []).filter(x => x.reached != null && !x.found && x.trace).length, 0);
+    try { const line = await soundscape({ op: "statusline" }, 4000); if (typeof line === "string") out.push(line); }
+    catch (e) { /* soundscapes not loaded */ }
     out.push(clocks.length ? `Offstage clocks: ${run.length} running${run.length ? ` (${run.slice(0, 6).map(c => `${c.id} "${c.name}" ${c.done ?? 0}/${clockTotal(c)}`).join(", ")}${run.length > 6 ? ", ..." : ""})` : ""}` +
       `${clocks.length > run.length ? `, ${clocks.length - run.length} paused or finished` : ""}; ${unfound} trace${unfound === 1 ? "" : "s"} not yet found.` : "Offstage clocks: none.");
     const hired = (hj?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed");
@@ -1087,9 +1099,21 @@ switch (act) {
       "danger {id | all: true, passed?, days?} | late {id, sl} | raise {id, wage, per?} | dismiss {id} | left {id, note?} | clear";
   }
 
+  case "soundscape": {
+    // a.op: status (default) | play {mood|url} | resume | stop | set {scene?, mood|url, title?, volume?} |
+    //       keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}
+    const { action, ...rest } = a;
+    const op = lc(rest.op ?? "status");
+    if (["set", "keep", "clear"].includes(op) && !rest.scene) rest.scene = playersScene()?.id;
+    const r = await soundscape({ ...rest, op });
+    if (r === null) return "the soundscape part of the malus-narrator module isn't installed";
+    return typeof r === "string" ? r : JSON.stringify(r);
+  }
+
   default:
     return "actions: place {name, size, extra?, more?, reroll?, kind?} | hire {place, who} | places | forget {name | all} | " +
       "travel {region?, days?, hours?, pressure?} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
-      "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...}";
+      "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
+      "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...}";
 }

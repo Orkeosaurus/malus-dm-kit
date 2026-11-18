@@ -11,7 +11,7 @@ $foundryUp = Get-Process "Foundry Virtual Tabletop" -ErrorAction SilentlyContinu
 $bridgeUp  = Get-NetTCPConnection -LocalPort 30777 -State Listen -ErrorAction SilentlyContinue
 if (-not $foundryUp -or -not $bridgeUp) {
   Log "player shortcut: starting Malus first"
-  & "$here\start-malus.ps1"
+  & "$here\start-malus.ps1" -NoCheck
 }
 
 # wait (up to 2 minutes) for the Foundry server to answer
@@ -25,3 +25,8 @@ $chrome = "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
 $malusProfile = "$env:LOCALAPPDATA\MalusPlayerChrome"
 Start-Process $chrome -ArgumentList "--user-data-dir=`"$malusProfile`"", "--no-first-run", "--no-default-browser-check", "--new-window", "http://localhost:30000/join"
 Log "player shortcut: opened join page in Chrome"
+
+# The pre-session check, in the background: its page opens only if something is red.
+$python = "C:\Users\daldr\AppData\Local\Programs\Python\Python310\pythonw.exe"
+Start-Process $python -ArgumentList "`"$here\check_malus.py`"", "--open-if-problems" -WorkingDirectory $here -WindowStyle Hidden
+Log "player shortcut: pre-session check started"

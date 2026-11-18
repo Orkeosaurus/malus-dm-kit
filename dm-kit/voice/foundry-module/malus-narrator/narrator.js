@@ -4,6 +4,8 @@ import { gmPCPlayerOnline, registerPartySettings } from "./party.js";
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
 let lastId = null;
+// the id of the last clip this window played or sent out (the pre-session check's voice test asks for it)
+globalThis.MalusNarrator = { lastPlayed: null };
 // The player of the PC played from the GM window is on their own player login (on this PC)
 // while the GM login stays open: the GM window keeps running the table but stays quiet, so the
 // voice is heard once. Who that is comes from Foundry (party.js), not from a name in the code.
@@ -35,6 +37,7 @@ async function tick() {
   const clip = { src: feed.src, volume: feed.volume ?? 0.9, autoplay: true, loop: false };
   if (gmWindowQuiet()) game.socket.emit("playAudio", { channel: "interface", ...clip }, {});   // everyone else, not here
   else await Helper.play(clip, true);
+  globalThis.MalusNarrator.lastPlayed = feed.id;
 }
 
 Hooks.once("ready", async () => {
@@ -51,4 +54,8 @@ Hooks.once("ready", async () => {
   try { (await import("./log.js")).initLog(); } catch (e) { console.error("Malus Log | failed to load", e); }
   try { (await import("./watch.js")).initWatch(); } catch (e) { console.error("Malus DM | watch failed to load", e); }
   try { (await import("./upkeep.js")).initUpkeep(); } catch (e) { console.error("Malus DM | upkeep failed to load", e); }
+  try { (await import("./soundscape.js")).initSoundscape(); } catch (e) { console.error("Malus DM | soundscape failed to load", e); }
+  try { (await import("./people.js")).initPeople(); } catch (e) { console.error("Malus DM | people failed to load", e); }
+  try { (await import("./rules.js")).initRules(); } catch (e) { console.error("Malus DM | rules clerk failed to load", e); }
+  try { (await import("./health.js")).initHealth(); } catch (e) { console.error("Malus DM | health failed to load", e); }
 });

@@ -1,0 +1,112 @@
+"""Tests for check_malus.py (the parts that need no Foundry): python -m unittest test_check_malus"""
+import os
+import tempfile
+import time
+import unittest
+
+import check_malus as cm
+
+C = {"required_modules": ["malus-narrator", "foundry-tube"], "mcp_module_pattern": "mcp",
+     "required_macros": ["DM Helper", "YouTube Music", "Soundscape"], "table_alive_seconds": 150,
+     "backup_max_hours": 12}
+
+GOOD = {"foundry": "14.370", "system": {"version": "10.1.2"},
+        "modules": {"malus-narrator": {"version": "1.0"}, "foundry-tube": {"version": "1.5.0"},
+                    "ninjos-foundry-mcp": {"version": "14.2611.1"}, "wfrp4e-core": {"version": "8.0.1"},
+                    "calendaria": {"version": "1"}},
+        "macros": ["DM Helper", "YouTube Music", "Soundscape", "Other"], "dmHelperScript": True,
+        "paused": False, "audioLocked": False,
+        "users": [{"name": "Gamemaster", "gm": True, "active": True},
+                  {"name": "Player One", "gm": False, "pc": "Alda", "active": True},
+                  {"name": "Player Two", "gm": False, "pc": "Brokk", "active": False}],
+        "pcsNoPlayer": ["Corvin"]}
+
+
+def st_with(h, seen=10):
+    return {"health": {"table_seen_seconds": seen, "health": h}}
+
+
+class Inside(unittest.TestCase):
+    def test_all_good(self):
+        self.assertEqual(cm.check_inside(C, st_with(GOOD))["state"], "ok")
+
+    def test_missing_macro_and_module(self):
+        h = dict(GOOD, macros=["DM Helper"], modules={"malus-narrator": {}})
+        r = cm.check_inside(C, st_with(h))
+        self.assertEqual(r["state"], "fail")
+        for bit in ("foundry-tube", "MCP", "YouTube Music", "Soundscape"):
+            self.assertIn(bit, r["detail"])
+
+    def test_paused_is_a_warning(self):
+        r = cm.check_inside(C, st_with(dict(GOOD, paused=True, audioLocked=True)))
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("Click once", r["fix"])
+
+    def test_recent_music_failure_warns(self):
+        h = dict(GOOD, soundscape={"failure": {"t": time.time() * 1000 - 60000, "why": "no internet"}})
+        r = cm.check_inside(C, st_with(h))
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("no internet", r["detail"])
+        old = dict(GOOD, soundscape={"failure": {"t": time.time() * 1000 - 8 * 3600e3, "why": "x"}})
+        self.assertEqual(cm.check_inside(C, st_with(old))["state"], "ok")
+
+    def test_stale_table_waits(self):
+        self.assertEqual(cm.check_inside(C, st_with(GOOD, seen=900))["state"], "wait")
+        self.assertEqual(cm.check_gm(C, st_with(GOOD, seen=900))["state"], "wait")
+        self.assertEqual(cm.check_gm(C, {"health": None})["state"], "wait")
+
+
+class PlayersAndVersions(unittest.TestCase):
+    def test_players(self):
+        d = cm.check_players(C, st_with(GOOD))["detail"]
+        self.assertIn("Player One (Alda)", d)
+        self.assertNotIn("Player Two", d)
+        self.assertIn("Corvin", d)
+
+    def test_versions_changed(self):
+        st = st_with(GOOD)
+        r = cm.check_versions(C, st, {"versions": {"Foundry": "14.360", "foundry-tube": "1.5.0"}})
+        self.assertIn("Foundry 14.360 to 14.370", r["detail"])
+        self.assertNotIn("calendaria", st["versions"])
+        self.assertIn("wfrp4e-core", st["versions"])
+        r = cm.check_versions(C, st, {"versions": dict(st["versions"])})
+        self.assertIn("nothing updated", r["detail"])
+
+
+class Backup(unittest.TestCase):
+    def test_backup_state(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = dict(C, backups=d)
+            self.assertEqual(cm.backup_state(c), (None, None, 0))
+            old, new = os.path.join(d, "a"), os.path.join(d, "b")
+            os.makedirs(old)
+            os.makedirs(new)
+            open(os.path.join(new, "x.db"), "w").close()
+            os.utime(old, (time.time() - 7200, time.time() - 7200))
+            path, hours, n = cm.backup_state(c)
+            self.assertEqual((os.path.basename(path), n), ("b", 1))
+            self.assertLess(hours, 0.1)
+
+
+class Report(unittest.TestCase):
+    def rows(self, *states):
+        return [cm.result(str(i), f"N{i}", s, "d<b>", "fix it") for i, s in enumerate(states)]
+
+    def test_summary(self):
+        self.assertEqual(cm.summary_line(self.rows("ok", "info"), True), ("Ready to play", "ok"))
+        self.assertEqual(cm.summary_line(self.rows("ok", "warn"), True)[1], "warn")
+        self.assertEqual(cm.summary_line(self.rows("ok", "wait"), False), ("Still checking...", "wait"))
+        self.assertEqual(cm.summary_line(self.rows("fail", "wait"), True)[0], "2 things need fixing")
+
+    def test_render(self):
+        page = cm.render(self.rows("ok", "wait"), final=True, when="20:00:00")
+        self.assertNotIn("refresh", page)
+        self.assertIn("1 thing needs fixing", page)
+        self.assertIn("d&lt;b&gt;", page)
+        self.assertIn('class="fix"', page)
+        self.assertIn("refresh", cm.render(self.rows("wait"), final=False))
+        self.assertNotIn('class="fix"', cm.render(self.rows("ok"), final=True))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -23,8 +23,32 @@ journal in Foundry (ask Dustin before deleting journals). Files starting with `_
 | `caption` | Line under the image. |
 | `text` | Written text: a letter, a note. Blank line = new paragraph; `*italic*`, `**bold**`. Shown on parchment. |
 | `show` | `true` (default) pops it open for them; `false` only shares it quietly. |
+| `folder` | Journal folder. Default `"Handouts"`; session recaps use `"Recaps"`. |
+| `style` | `"letter"` (default: parchment), `"chronicle"` (a traveller's chronicle page: centred title, dateline, drop cap) or `"broadsheet"` (a news-sheet: masthead, rule, dateline, headline, two columns). |
+| `dateline` | The in-world date or date range, printed under the title or masthead. |
+| `masthead` | Broadsheet only: the sheet's name, printed large across the top. |
+| `headline` | Broadsheet only: the main headline. |
 
 A handout needs `image`, `poster` or `text` (or image and text together).
+
+## Session recaps (2026-11-18)
+
+After each session the DM writes `handouts/recap-<YYYY-MM-DD>.json` for everyone, in the
+"Recaps" folder, with `"show": false`; at the start of the next session it sets `"show": true`
+so it opens for everyone logged in (CLAUDE.md, "Session recaps", has the rules). Two looks:
+
+```json
+{ "title": "Session 3: Ashes at the mill", "for": ["all"], "folder": "Recaps", "show": false,
+  "style": "chronicle", "dateline": "Bezahltag to Konistag, 14th to 15th Brauzeit 2512 IC",
+  "text": "The road to the mill was empty...\n\n**Loose ends**\n\nWho paid the miller? Where did the cart go?" }
+```
+
+```json
+{ "title": "Session 4: Riot in the square", "for": ["all"], "folder": "Recaps", "show": false,
+  "style": "broadsheet", "masthead": "The Town Crier", "dateline": "Festag, 16th Brauzeit 2512 IC",
+  "headline": "STRANGERS BRAWL WITH THE WATCH",
+  "text": "Good folk of the town were set upon...\n\n**Loose ends**\n\nWho threw the first stone?" }
+```
 
 ## Players and Foundry users
 

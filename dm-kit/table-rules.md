@@ -1,0 +1,27 @@
+# Table rules
+
+How this table plays WFRP 4th edition, for the rules clerk and the players. Generic: no plot.
+A table rule (marked "table rule") is Dustin's own ruling and overrides the book. When Dustin
+makes a new ruling at the table, the DM adds it here with the date. The rules clerk gets a copy
+automatically.
+
+## Optional rules (book rules this table switched on or off, Dustin, 2026-11-15)
+- ON: Winds of Magic Channelling, Overcasting and Malignant Influences (Winds of Magic casting
+  rules replace the Core ones; the Winds of Magic miscast tables are used).
+- ON: Up in Arms critical hits, Bleeding and Shields (the Up in Arms critical tables are used).
+- OFF: Group Advantage. Advantage stays with each character (Core rules).
+
+## How we play
+- Open dice and full lethality (Dustin, 2026-11-12): real rules, real critical wounds, Fate as
+  written. Deaths stand.
+- Players roll their own characters' tests in Foundry; the DM rolls for NPCs.
+- Fortune points return to equal Fate at the start of each session (Core rule).
+- Fewer rolls (Dustin, 2026-11-17): a test is rolled only when failing would matter and the
+  outcome is in doubt; the stakes are said before the roll, and a failed test is not simply
+  retried.
+- Hirelings may be hired, by the Up in Arms rules (Dustin, 2026-11-17). Their pay follows Core
+  p. 309 (a quick job, a day or a week), with payday every Bezahltag.
+- Late pay (table rule, Dustin, 2026-11-17; the books have no such roll): at each missed payday
+  the employer rolls Leadership, one step harder for each further missed payday. Pass: the
+  hireling stays and grumbles. Fail: they leave. Fail by -4 SL or worse (or they are a thief or
+  con artist): they leave and take valuables with them.
