@@ -1,0 +1,22 @@
+---
+name: workflow-rules-and-skills
+description: Dustin's "design with Fable, build with Opus" rule, the standing workflow rules he approved 2026-11-17, and where Matt Pocock's skills are installed
+metadata:
+  type: project
+  modified: 2026-11-18T06:41:58.292Z
+---
+
+**Dustin's rule (his words, 2026-11-17):** "try to always design using Fable, and try to build with Opus." He asked for the design thread on Fable at "high or extra" effort. He is open to other workflow suggestions and to new skills.
+
+**Rule set APPROVED by Dustin 2026-11-17** (thread "Set standing workflow rules and skills"; he chose "Yes, all 13 as written" on the decision card) and applied to the project instructions verbatim, so new threads carry it. Current text: /mnt/project-files/workflow-rules/current-project-instructions.md (art rule, workflow rules 1-8, five Foundry build rules, two DM rules). Rules 2 to 5 and the v14 check began as Claude's suggestions; he approved them, so treat them as his. Rules 2, 4, 5 and 8 get new wording when the repo build passes its tests (see [[github-repo]]).
+
+Report artifact "Malus Workflow Rules": https://claude.ai/artifact/TZPMAfH12CURP1h3MPE7Uu (republish with that URL as `url`; stray duplicate https://claude.ai/artifact/PWDVCvpzksT8TGqCbh4bh1, delete only on Dustin's word). Still open: which of the suggested extra skills he wants (build brief, Foundry change routine, module vetting, book digest, character art; offer as propose_skills cards).
+
+**Matt Pocock's skills (github.com/mattpocock/skills, MIT):**
+- On the PC at user level since 2026-10-09: `mattpocock-skills@mattpocock` v1.3.1 (Pocock's own marketplace). Dustin's own user skills `workflow` and `workflow-lite` route to them. Do NOT also install `mattpocock-skills@claude-plugins-official` (same repo, every skill twice). Vetted 2026-11-17: plain markdown plus 2 bash templates, no hooks, no MCP.
+- Dustin ADDED the plugin to his claude.ai account 2026-11-17, so cloud threads have the skills (account copy v1.2.3). On the PC nothing loads twice: Claude Code refuses the synced copy where the local one is enabled. Do NOT uninstall the PC-local copy; it is the newer one.
+- Switched off in the DM's folder, along with other plugins and the claude.ai connectors: see [[dm-folder-plugins]].
+
+Claude Code on the PC: v2.1.325, no model pinned in user settings (default Opus), git 2.55 and Git Bash, no WSL distro.
+
+Related: [[dm-play-setup]], [[dm-folder-plugins]]

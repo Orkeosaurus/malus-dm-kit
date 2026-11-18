@@ -1,0 +1,11 @@
+- [Malus campaign setup](malus-campaign-setup.md) — Foundry access, solo party, Night of Blood solo tuning, Dustin's rules
+- [Gundrik, Miri and Lambert hook](gundrik-miri-hook.md) — Miri framed on a wanted poster, Runner's Warrant arc; Gundrik's secret is Dustin's
+- [Foundry bridge quirks](foundry-bridge-quirks.md) — bridge times out on skill advances; use Claude login + skipExperienceChecks
+- [Suno music](suno-music.md) — official Suno MCP only; mood library, build-suno.js, waiting on Dustin to connect
+- [DM Helper eyes and alerts](dm-alerts-design.md) — digest, status, watches, alert turns built 2026-11-17; settings, logs, v14/Ninjo surprises
+- [DM Helper local model](dm-helper-local-model.md) — live test passed 2026-11-17; ~3.5 GB VRAM, two kobold processes, whisper filter question
+- [GitHub repo](github-repo.md) — private Orkeosaurus/malus-dm-kit is the source of truth (18 Nov): links to the live kit, sync job, deploy.ps1, commit check, never-through-the-links rules
+- [Scene Maker install](map-maker-design.md) — places on the fly, tested and fixed 2026-11-18 (2 rounds); Racooze on, ways in for all 61 maps, daylight
+- [DM folder plugins](dm-folder-plugins.md) — all four plugins off in Malus DM (18 Nov); bridge DM turns load no claude.ai connectors (ENABLE_CLAUDEAI_MCP_SERVERS=false); smoke test needs MALUS_PANEL=1
+- [Video-drop install](video-drop-install.md) — video-findings builds, fixes 1-3, rehearsals r3/r4, repo 24e9fb9; open condition-toggle bug
+- [Dungeon art survey](dungeon-survey.md) — 18 Nov cave/dungeon art survey + code-drawn cave probes; what's missing, v14 scene/level facts, timings
