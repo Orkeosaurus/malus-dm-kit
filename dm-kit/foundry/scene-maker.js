@@ -24,7 +24,7 @@
 //             the Journey scene: an owned region map, one party marker, pins for places the party knows
 //   town      {place, map?, op?: open | move | pin | where, at?, to?, name?, note?, go?}   a town map, the same way
 //   dress     {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add | douse | light}  props on any place
-//   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, land?, lit?, go?}   a place drawn
+//   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, now?, features?, land?, lit?, go?}   a place drawn
 //             from scratch by scene-maker-dungeon.js with the looks in scene-maker-themes.json; allowed in play
 //   light     {who, source, aimed?}                       a PC's carried light, at the book's distance
 //   theme     {land?}                                     the land new places are made in (kislev, reikland...)
@@ -909,7 +909,7 @@ async function makePlace(a) {
     grid: { type: CONST.GRID_TYPES.GRIDLESS, size: made.pps ?? D.PX, distance: 2, units: "yd" },
     environment: { darknessLevel: 1, globalLight: { enabled: false } },
     flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: true, underground: true, rec,
-      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, state: made.theme.state, purpose: made.theme.purposeName, seed: made.seed, picture: pic.path,
+      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, picture: pic.path,
         rooms: made.plan.rooms.map(o => ({ name: o.name, use: o.use ?? null, things: o.things ?? [] })) } } } }
   });
   if (!scene) return "make: the scene could not be made";
@@ -1313,6 +1313,6 @@ switch (act) {
       "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|move|pin|where|maps, map?, at?, to?, via?, name?, note?} | " +
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
-      "make {place, kind: cave|tunnel|dungeon, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, land?, lit?, go?} | " +
+      "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, lit?, go?} | " +
       "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|none, aimed?} | theme {land?}";
 }
