@@ -24,6 +24,10 @@
 //             the Journey scene: an owned region map, one party marker, pins for places the party knows
 //   town      {place, map?, op?: open | move | pin | where, at?, to?, name?, note?, go?}   a town map, the same way
 //   dress     {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add | douse | light}  props on any place
+//   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, land?, lit?, go?}   a place drawn
+//             from scratch by scene-maker-dungeon.js with the looks in scene-maker-themes.json; allowed in play
+//   light     {who, source, aimed?}                       a PC's carried light, at the book's distance
+//   theme     {land?}                                     the land new places are made in (kislev, reikland...)
 //   build     {place, kind: room | yard, rooms?, w?, h?, buildings?, ground?, props?}   a piece-built map, made
 //             ahead of time or in a break (refused while players are on unless in_break: true); never mid-play
 //
@@ -245,9 +249,10 @@ function sceneFor(name) {
   if (!name) return playersScene();
   return placeScene(name) ?? game.scenes.find(s => lc(s.name) === lc(name)) ?? game.scenes.get(name) ?? null;
 }
-const recOf = (cat, scene) => entryById(cat, scene?.getFlag("world", FLAG)?.map ?? "");
+const recOf = (cat, scene) => entryById(cat, scene?.getFlag("world", FLAG)?.map ?? "") ?? scene?.getFlag("world", FLAG)?.rec ?? null;
 
 function darknessFor(rec, part, wantIndoor) {
+  if (rec?.underground) return 1;            // underground: dark at every hour; only carried and set lights
   const indoor = wantIndoor ?? rec?.indoor ?? false;
   if (indoor) return { night: 0.6, dusk: 0.35, dawn: 0.35, day: 0 }[part];
   return { night: 0.85, dusk: 0.5, dawn: 0.45, day: 0 }[part];
@@ -813,6 +818,149 @@ function score(e, ws) {
   return s;
 }
 
+// ---------- places made from scratch: make, light, theme (brief: briefs/dm-dungeon-maker.md) ----------
+// The engine (layout, walls, doors, picture) lives in scene-maker-dungeon.js beside this file and the
+// look of every maker and land in scene-maker-themes.json. This part only loads them, draws the
+// picture in this window, uploads it, and makes the scene. The party then arrives through `open`.
+const MADE_DIR = `worlds/${game.world.id}/scene-maker/made`;
+async function dungeonEngine() {
+  if (globalThis.SceneMakerDungeon?.loadedAt && Date.now() - globalThis.SceneMakerDungeon.loadedAt < 60e3) return globalThis.SceneMakerDungeon;
+  const r = await fetch(`${BASE}/scene-maker-dungeon.js?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`scene-maker-dungeon.js not found in ${BASE}`);
+  new Function(await r.text())();          // sets globalThis.SceneMakerDungeon
+  globalThis.SceneMakerDungeon.loadedAt = Date.now();
+  return globalThis.SceneMakerDungeon;
+}
+async function themesFile() {
+  const r = await fetch(`${BASE}/scene-maker-themes.json?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`scene-maker-themes.json not found in ${BASE}`);
+  return await r.json();
+}
+async function placesFolder() { return await folder(PLACES, "Scene"); }
+async function currentLand(themes) {
+  const f = await placesFolder();
+  return f.getFlag("world", `${FLAG}.land`) ?? themes.defaultLand ?? "reikland";
+}
+// art on the PC first, else a texture made by code; every texture is loaded before painting
+async function loadTextures(D, themes, theme) {
+  const cache = (globalThis.SceneMakerDungeon.texCache ??= {});
+  const names = [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture].filter(Boolean);
+  const got = new Map(), used = [];
+  for (const name of names) {
+    const key = JSON.stringify(name);
+    if (got.has(key)) continue;
+    let t = null;
+    for (const s of D.textureSource(themes, name)) {
+      if (s.file) {
+        if (cache[s.file] === false) continue;
+        if (!cache[s.file]) {
+          try {
+            const img = new Image(); img.crossOrigin = "anonymous";
+            img.src = foundry.utils.getRoute(s.file); await img.decode();
+            cache[s.file] = img;
+          } catch (e) { cache[s.file] = false; continue; }
+        }
+        t = { img: cache[s.file], scale: s.scale ?? 0.5 }; used.push(s.file.split("/").pop()); break;
+      }
+      if (s.code) { cache[`code:${s.code}`] ??= D.codeTexture(s.code, s.spec, D.hash(s.code)); t = { img: cache[`code:${s.code}`], scale: 1 }; break; }
+    }
+    got.set(key, t);
+  }
+  return { tex: name => got.get(JSON.stringify(name)) ?? null, art: used };
+}
+async function uploadPicture(canvas, fileName) {
+  const FP = foundry.applications?.apps?.FilePicker?.implementation ?? FilePicker;
+  for (const dir of [`worlds/${game.world.id}/scene-maker`, MADE_DIR]) { try { await FP.createDirectory("data", dir, {}); } catch (e) { /* exists */ } }
+  const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.86 });
+  const file = new File([blob], fileName, { type: "image/webp" });
+  const r = await FP.upload("data", MADE_DIR, file, {}, { notify: false });
+  if (!r || r.status === "error") throw new Error(`upload failed: ${r?.message ?? "no answer"}`);
+  return { path: r.path ?? `${MADE_DIR}/${fileName}`, kb: Math.round(blob.size / 1024) };
+}
+async function setBackground(scene, src) {
+  const lv = (() => { try { return scene.initialLevel ?? scene.levels?.contents?.[0] ?? null; } catch (e) { return null; } })();
+  if (lv) { await lv.update({ "background.src": src }); return; }
+  await scene.update({ "background.src": src });
+}
+async function makePlace(a) {
+  const name = String(a.place ?? "").trim();
+  if (!name) return "make needs place: the name players will see (e.g. \"The burrow under the mill\")";
+  if (placeScene(name)) return null;                  // the same name reopens the place as it was left
+  if (game.scenes.find(s => lc(s.name) === lc(name))) return `A scene called "${name}" already exists: open {place: "${name}"} uses it as it is.`;
+  const t0 = performance.now();
+  const D = await dungeonEngine(), themes = await themesFile();
+  const req = { ...a, place: name, land: a.land ?? await currentLand(themes) };
+  const made = D.make(themes, req);
+  if (made.error) return `make: ${made.error}`;
+  const { tex, art } = await loadTextures(D, themes, made.theme);
+  const canvas = D.paint(made, tex);
+  const slug = lc(name).normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "place";
+  const pic = await uploadPicture(canvas, `${slug}-${made.seed.toString(36)}.webp`);
+  const lib = await propLibrary().catch(() => null);
+  // the engine works at 100 px a square; big places are drawn smaller (k) so the picture stays light
+  const k = made.k ?? 1, sc = ([x, y]) => [Math.round(x * k), Math.round(y * k)];
+  const rec = { id: `made:${made.theme.kind}`, says: made.theme.looks, indoor: true, underground: true,
+    ways_in: [{ name: made.way.name, at: sc(made.way.at) }], spots: made.spots.map(s => ({ name: s.name, at: sc(s.at) })) };
+  const scene = await Scene.create({
+    name, folder: (await placesFolder()).id, width: Math.round(made.W * k), height: Math.round(made.H * k), padding: 0, backgroundColor: "#000000",
+    background: { src: pic.path }, navigation: true, active: false, tokenVision: true, fog: { exploration: true },
+    grid: { type: CONST.GRID_TYPES.GRIDLESS, size: made.pps ?? D.PX, distance: 2, units: "yd" },
+    environment: { darknessLevel: 1, globalLight: { enabled: false } },
+    flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: true, underground: true, rec,
+      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, state: made.theme.state, purpose: made.theme.purposeName, seed: made.seed, picture: pic.path,
+        rooms: made.plan.rooms.map(o => ({ name: o.name, use: o.use ?? null, things: o.things ?? [] })) } } } }
+  });
+  if (!scene) return "make: the scene could not be made";
+  if (!scene.background?.src && !(scene.initialLevel ?? scene.levels?.contents?.[0])?.background?.src) await setBackground(scene, pic.path);
+  else { try { await setBackground(scene, pic.path); } catch (e) { /* already set at create */ } }
+  const d = dims(scene), off = (x, y) => [x * k + d.sceneX, y * k + d.sceneY];
+  const tag = o => L(scene, { ...o, flags: { world: { [FLAG]: { made: true } } } });
+  const NORMAL = CONST.WALL_SENSE_TYPES?.NORMAL ?? 20, MOVE = CONST.WALL_MOVEMENT_TYPES?.NORMAL ?? 20;
+  const wall = w => tag({ c: [...off(w.c[0], w.c[1]), ...off(w.c[2], w.c[3])], move: MOVE, sight: NORMAL, light: NORMAL, sound: NORMAL,
+    ...(w.door ? { door: w.door, ds: w.ds ?? 0, ...(made.theme.doorTexture ? { animation: { type: "swing", texture: made.theme.doorTexture } } : {}) } : {}) });
+  await scene.createEmbeddedDocuments("Wall", [...made.walls, ...made.doors].map(wall));
+  const lights = [], tiles = [];
+  for (const l of made.lights) {
+    const [x, y] = off(l.x, l.y);
+    const anim = l.config.animation ? { type: l.config.animation.type, speed: 2, intensity: 3 } : undefined;
+    lights.push(tag({ x: Math.round(x), y: Math.round(y), walls: true, config: { dim: l.config.dim, bright: l.config.bright, color: l.config.color, alpha: l.config.alpha, ...(anim ? { animation: anim } : {}) } }));
+    const pc = !l.onFire && l.piece && lib?.pieces?.[l.piece];      // a light over a drawn hearth needs no brazier tile
+    if (pc) {
+      const o = { x: Math.round(TILE_XY_IS_CENTRE ? x : x - pc.w * (made.pps ?? D.PX) / 2), y: Math.round(TILE_XY_IS_CENTRE ? y : y - pc.h * (made.pps ?? D.PX) / 2),
+        width: pc.w * (made.pps ?? D.PX), height: pc.h * (made.pps ?? D.PX), texture: { src: pc.src }, locked: true, hidden: false, sort: 10 };
+      if (/\.(webm|mp4)$/i.test(pc.src)) o.video = { loop: true, autoplay: true, volume: 0 };
+      tiles.push(tag(o));
+    }
+  }
+  if (lights.length) await scene.createEmbeddedDocuments("AmbientLight", lights);
+  if (tiles.length) await scene.createEmbeddedDocuments("Tile", tiles);
+  made.secs = (performance.now() - t0) / 1000;
+  const text = D.describe(made, made.theme, req) + `\nPicture ${pic.kb} KB${art.length ? ` (art: ${art.join(", ")})` : " (textures made by code)"}.`;
+  return { scene, text };
+}
+// a PC's own light, after the player has said what their character carries (Core p. 308 distances)
+const CARRIED = {
+  candle: { dim: 10, color: "#ffc477", anim: "torch" }, lantern: { dim: 20, color: "#ffc477", anim: "torch" },
+  "storm lantern": { dim: 20, aimed: 30, color: "#ffc477", anim: "torch" }, torch: { dim: 20, color: "#ff9a3c", anim: "torch" },
+  "davrich lamp": { dim: 10, color: "#fff0c0", anim: null }
+};
+async function carriedLight(a) {
+  const scene = sceneFor(a.place);
+  if (!scene) return "light: no scene";
+  const src = lc(a.source ?? a.light ?? "");
+  const want = lc(a.who ?? "");
+  if (!want) return "light needs who: the PC (token) carrying it";
+  const t = scene.tokens.find(t => lc(t.name) === want) ?? scene.tokens.find(t => lc(t.name).startsWith(want)) ?? scene.tokens.find(t => lc(t.actor?.name) === want);
+  if (!t) return `light: no token "${a.who}" on "${scene.name}"`;
+  if (!src || src === "none" || src === "out") { await t.update({ "light.dim": 0, "light.bright": 0 }); return `${t.name}: no light.`; }
+  const c = CARRIED[src];
+  if (!c) return `light sources: ${Object.keys(CARRIED).join(", ")}, none`;
+  const dim = a.aimed && c.aimed ? c.aimed : c.dim;
+  await t.update({ light: { dim, bright: Math.round(dim / 2), angle: a.aimed && c.aimed ? 90 : 360, color: c.color, alpha: 0.4,
+    ...(c.anim ? { animation: { type: c.anim, speed: 2, intensity: 2 } } : {}) } });
+  return `${t.name}: ${src}${a.aimed && c.aimed ? " (aimed, 90 degrees)" : ""}, ${dim} yards.`;
+}
+
 switch (act) {
   case "find": {
     const cat = await catalogue();
@@ -1129,6 +1277,32 @@ switch (act) {
     return `On "${scene.name}": ${r.out.join("; ")}. ${r.tiles} pieces, ${r.lights} lights, ${r.walls ? `${r.walls} movement walls` : "no walls"}.`;
   }
 
+  case "make": {
+    const name = String(a.place ?? "").trim();
+    let text;
+    if (name && placeScene(name)) text = `"${placeScene(name).name}" already exists: reopened as it was left (make with a new name for a new place).`;
+    else {
+      const r = await makePlace(a);
+      if (typeof r === "string") return r;
+      text = r.text;
+    }
+    if (a.go === false) return `${text}\nNot shown yet: open {place: "${name}"} when the party gets there.`;
+    const opened = await game.macros.getName("Scene Maker").execute({ args: { ...a, action: "open", place: name } });
+    return `${text}\n${opened}`;
+  }
+
+  case "light": return await carriedLight(a);
+
+  case "theme": {
+    const themes = await themesFile();
+    const lands = Object.keys(themes.lands ?? {});
+    if (!a.land) return `Land now: ${await currentLand(themes)}. Lands: ${lands.join(", ")}.`;
+    const land = lc(a.land);
+    if (!themes.lands?.[land]) return `No land "${a.land}". Lands: ${lands.join(", ")}.`;
+    await (await placesFolder()).setFlag("world", `${FLAG}.land`, land);
+    return `Land set to ${land}: every new place uses it until it is changed.`;
+  }
+
   case "build": return await buildPlace(a);
 
   default:
@@ -1136,5 +1310,7 @@ switch (act) {
       "cast {place?, who: [{name, count?, at?, hidden?, side?, pack?, label?}]} | reveal {who, hidden?, place?} | where {place?} | " +
       "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|move|pin|where|maps, map?, at?, to?, via?, name?, note?} | " +
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +
-      "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only)";
+      "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
+      "make {place, kind: cave|tunnel|dungeon, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, land?, lit?, go?} | " +
+      "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|none, aimed?} | theme {land?}";
 }

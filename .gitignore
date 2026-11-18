@@ -56,3 +56,4 @@ dm-kit/**/extract.log
 
 # Test screenshots
 dm-kit/build-test/**/shots/
+dm-kit/build-test/dungeon-maker-shots/

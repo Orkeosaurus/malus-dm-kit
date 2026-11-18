@@ -1,0 +1,1521 @@
+// Scene Maker: places made from scratch (dungeons, caves, tunnels; later crypts, sewers, mines and
+// outdoor ground). Brief: project files briefs/dm-dungeon-maker.md. Loaded by scene-maker.js.
+//
+// One pipeline:  request -> theme -> plan -> field and mask -> outlines -> walls and doors
+//                -> picture -> scene data -> checks -> answer
+// Everything up to "picture" is plain JavaScript with no Foundry in it, so it runs and is tested in
+// node. The picture is drawn on a 2D canvas (OffscreenCanvas in Foundry, a page in the preview).
+//
+// GENERIC: the look of every maker and land lives in scene-maker-themes.json as numbers, colours and
+// texture names. No lore, no campaign, no book text here. No AI art: textures come from art on the
+// PC, or are made here from seeded noise.
+//
+// Units: one square = 2 yards = 100 px in the picture. The mask has CELL cells per square.
+
+(function (root) {
+"use strict";
+
+const PX = 100;                 // pixels per square
+const CELL = 4;                 // mask cells per square
+const MAX_W = 72, MAX_H = 54;   // squares; big maps get fewer pixels a square (see make)
+const MAX_ROOMS = 14;
+const MAX_WALLS = 700;
+const MARGIN = 2.5;             // squares of rock around everything
+const MAX_PICTURE = 4800 * 3600; // pixels in one picture
+
+// ---------- seeded random ----------
+function hash(str) {
+  let h = 2166136261 >>> 0;
+  for (const ch of String(str)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+function rng(seed) {
+  let t = seed >>> 0;
+  const f = () => { t = (t + 0x6D2B79F5) >>> 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  f.range = (a, b) => a + (b - a) * f();
+  f.int = (a, b) => Math.floor(a + (b - a + 1) * f());
+  f.pick = arr => arr[Math.floor(f() * arr.length)];
+  f.chance = p => f() < p;
+  return f;
+}
+// value noise; period > 0 makes it tile every `period` units
+function noise2(seed, period = 0) {
+  const r = rng(seed), N = 256, perm = new Uint8Array(512), val = new Float32Array(N);
+  for (let i = 0; i < N; i++) { perm[i] = i; val[i] = r(); }
+  for (let i = N - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+  for (let i = 0; i < N; i++) perm[i + N] = perm[i];
+  const P = period > 0 ? period : 0;
+  const lat = (x, y) => { if (P) { x = ((x % P) + P) % P; y = ((y % P) + P) % P; } return val[perm[(x & 255) + perm[y & 255]]]; };
+  const s = t => t * t * (3 - 2 * t);
+  const n = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = s(x - xi), yf = s(y - yi);
+    const a = lat(xi, yi), b = lat(xi + 1, yi), c = lat(xi, yi + 1), d = lat(xi + 1, yi + 1);
+    return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
+  };
+  n.fbm = (x, y, oct = 4) => {     // 0..1; with a period, octave k tiles at period * 2^k
+    let sum = 0, amp = 0.5, tot = 0, f = 1;
+    for (let o = 0; o < oct; o++) { sum += amp * n(x * f + o * 17.3 * (P ? 0 : 1), y * f + o * 9.1 * (P ? 0 : 1)); tot += amp; amp *= 0.5; f *= 2; }
+    return sum / tot;
+  };
+  return n;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const lc = s => String(s ?? "").trim().toLowerCase();
+
+// ---------- theme ----------
+function mergeDeep(a, b) {
+  const o = { ...a };
+  for (const [k, v] of Object.entries(b ?? {})) {
+    if (k.startsWith("_")) continue;
+    o[k] = (v && typeof v === "object" && !Array.isArray(v) && a?.[k] && typeof a[k] === "object" && !Array.isArray(a[k])) ? mergeDeep(a[k], v) : v;
+  }
+  return o;
+}
+function themeOf(themes, req) {
+  const notes = [];
+  const kinds = themes.kinds ?? {}, makers = themes.makers ?? {}, lands = themes.lands ?? {};
+  const kind = lc(req.kind) || "cave";
+  if (!kinds[kind]) return { error: `make kinds: ${Object.keys(kinds).join(", ")}` };
+  const K = kinds[kind];
+  let by = lc(req.by) || K.by || "natural";
+  if (!makers[by]) { notes.push(`no look for "${req.by}", used ${K.by || "natural"}`); by = K.by || "natural"; }
+  let land = lc(req.land) || lc(themes.defaultLand) || "reikland";
+  if (!lands[land]) { notes.push(`no land "${req.land}", used ${themes.defaultLand || "reikland"}`); land = lc(themes.defaultLand) || "reikland"; }
+  const state = lc(req.state) || (by === "natural" ? "abandoned" : "in use");
+  let t = mergeDeep(themes.base ?? {}, K);
+  if (makers[by].like && makers[makers[by].like]) t = mergeDeep(t, makers[makers[by].like]);   // a maker can start from another
+  t = mergeDeep(t, makers[by]);
+  if (K.byMaker?.[by]) t = mergeDeep(t, K.byMaker[by]);
+  t = mergeDeep(t, { land: lands[land] });
+  if (t.states?.[state]) t = mergeDeep(t, t.states[state]);
+  // what the place is for: the DM's purpose, else the kind's or the maker's default
+  const P = themes.purposes ?? {};
+  let purposeName = lc(req.purpose) || lc(K.byMaker?.[by]?.purpose) || lc(t.purpose) || null;
+  if (purposeName === "none") purposeName = null;
+  else if (purposeName && !P[purposeName]) { notes.push(`no purpose "${req.purpose}", purposes: ${Object.keys(P).join(", ")}`); purposeName = lc(t.purpose) && P[lc(t.purpose)] ? lc(t.purpose) : null; }
+  let programme = purposeName ? P[purposeName] : null;
+  if (programme && t.purposeByMaker?.[purposeName]) programme = mergeDeep(programme, t.purposeByMaker[purposeName]);
+  const allRoles = Object.values(P).filter(p => p && p.roles).flatMap(p => p.roles).filter(R => !R.entry);
+  return { ...t, kind, by, landName: land, state, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {} };
+}
+
+// ---------- the programme: what the place is for, which rooms it needs ----------
+// A purpose (themes file, "purposes") lists roles. A role is a wing (a main room with its own cell
+// on the map) or an annex (a small room off its parent, through a door or a short neck). The DM's
+// rooms take the role their name suggests; the tool adds the rooms nobody named, up to MAX_ROOMS.
+const TYPE_WORDS = [
+  ["way in", ["entrance", "entry", "mouth", "way in", "gate", "stairs", "landing"]],
+  ["pool", ["pool", "lake", "water", "spring", "cistern", "well", "mere"]],
+  ["nest", ["nest", "den", "burrow", "warren", "lair", "sleeping", "brood"]],
+  ["cell", ["cell", "prison", "gaol", "jail", "pen", "cage", "oubliette"]],
+  ["shrine", ["shrine", "temple", "chapel", "altar", "sanctum", "idol"]],
+  ["tomb", ["tomb", "crypt", "ossuary", "grave", "barrow", "vault", "catacomb", "sarcophag"]],
+  ["store", ["store", "storeroom", "larder", "pantry", "armoury", "armory", "hoard", "treasury", "cache", "loot"]],
+  ["hall", ["hall", "throne", "feast", "great", "gallery", "chamber"]],
+  ["shaft", ["shaft", "pit", "chasm", "drop"]],
+  ["junction", ["junction", "crossing", "fork", "crossroads"]],
+  ["guard", ["guard", "watch", "barracks", "post", "lookout"]],
+  ["work", ["forge", "workshop", "smithy", "kitchen", "mill", "lab", "laboratory", "gnawing", "dig", "workings", "face"]]
+];
+function typeOf(name) {
+  const n = lc(name);
+  for (const [type, ws] of TYPE_WORDS) if (ws.some(w => n.includes(w))) return type;
+  return "room";
+}
+const SIZE = { tiny: [3, 3], small: [4, 4], medium: [7, 6], large: [10, 8], huge: [13, 10], vast: [18, 12] };
+const FOLK = { few: 4, band: 12, many: 30 };
+const SIDES = { e: [1, 0], w: [-1, 0], n: [0, -1], s: [0, 1] };
+const DIRS = [[0, -1], [1, 0], [-1, 0], [0, 1]];     // north first (away from the way in, which is south)
+const sideOf = (dx, dy) => dx > 0 ? "e" : dx < 0 ? "w" : dy < 0 ? "n" : "s";
+
+function roleFor(name, roles) {
+  const n = lc(name);
+  for (const R of roles) if ((R.words ?? []).some(w => n.includes(w))) return R;
+  return null;
+}
+function programmeOf(req, theme) {
+  const prog = theme.programme ?? { roles: [] };
+  const roles = prog.roles ?? [];
+  const byRole = Object.fromEntries(roles.map(R => [R.role, R]));
+  const folkN = Number.isFinite(Number(req.folk)) && req.folk !== "" && req.folk != null ? Number(req.folk) : (FOLK[lc(req.folk)] ?? FOLK[prog.folk ?? "band"] ?? 12);
+  const folk = folkN <= 6 ? "few" : folkN <= 18 ? "band" : "many";
+  const level = { small: 1, medium: 2, large: 3 }[lc(req.size) || "medium"] ?? 2;
+  const given = [].concat(req.rooms ?? []).map(x => typeof x === "string" ? { name: x } : { ...x });
+  if (given.length > MAX_ROOMS) return { error: `At most ${MAX_ROOMS} rooms in one place. Make a second place for the rest (a lower level, the far side).` };
+  const entry = roles.find(R => R.entry) ?? { role: "way in", entry: true, type: "way in", name: theme.wayWord ?? "way in", use: "the way in" };
+  const list = [];
+  const named = new Set();
+  const uniq = base => { let n = base, k = 2; while (named.has(lc(n))) n = `${base} ${k++}`; named.add(lc(n)); return n; };
+  given.forEach((g, i) => {
+    const R = i === 0 ? entry : ((g.role && byRole[lc(g.role)]) || roleFor(g.name, roles.filter(R => !R.entry)));
+    list.push({ name: uniq(String(g.name ?? `${theme.roomWord ?? "room"} ${i + 1}`).trim()), R, g, added: false });
+  });
+  if (!list.length) list.push({ name: uniq(entry.name ?? theme.wayWord ?? "way in"), R: entry, g: {}, added: true });
+  if (!req.only && roles.length) {
+    for (const R of roles) {
+      const need = theme.needs?.[R.role] ?? R.need;
+      if (R.entry || !need || need > level) continue;
+      const want = typeof R.count === "object" ? (R.count[folk] ?? 1) : (R.count ?? 1);
+      let have = list.filter(x => x.R === R).length;
+      for (; have < want && list.length < MAX_ROOMS; have++) list.push({ name: uniq(want > 1 ? `${R.name ?? R.role} ${have + 1}` : (R.name ?? R.role)), R, g: {}, added: true });
+    }
+  }
+  // no purpose and no rooms: plain numbered rooms, as before
+  if (!roles.length && list.length === 1 && !given.length) {
+    const n = { small: 3, medium: 5, large: 8 }[lc(req.size) || "medium"] ?? 5;
+    for (let k = 1; k < n; k++) list.push({ name: uniq(`${theme.roomWord ?? "room"} ${k}`), R: null, g: {}, added: false });
+  }
+  const exits = req.only ? [] : (prog.exits ?? []).filter(x => (x.need ?? 1) <= level).flatMap(x => Array.from({ length: x.count ?? 1 }, (_, k) => ({ ...x, name: (x.count ?? 1) > 1 ? `${x.name} ${k + 1}` : x.name })));
+  for (const w of [].concat(req.ways_out ?? [])) exits.push({ name: String(w), from: [] });
+  return { list, exits, folk, folkN, purpose: theme.purposeName ?? null, loops: prog.loops, prog };
+}
+function roomsOf(pg, theme, r) {
+  const rooms = pg.list.map((x, i) => {
+    const R = x.R ?? {}, g = x.g ?? {};
+    const o = { name: x.name, i, role: R.role ?? "room", use: g.use ?? R.use ?? null, added: x.added, depth: R.depth ?? 0.5,
+      annexRole: R.annex ?? null, ofRole: R.of ?? null, hub: !!R.hub, far: R.far ?? [], dir: R.dir ?? null,
+      offName: g.off ?? null, sideRoom: g.side === true || g.annex === true,
+      locked: g.locked ?? R.locked ?? /\blocked\b/.test(lc(x.name)), secret: g.secret ?? R.secret ?? /\b(secret|hidden)\b/.test(lc(x.name)), furnish: R.furnish ?? R.role ?? null };
+    if (!x.R && (g.use || x.name) && theme.allRoles) { const m = roleFor(`${g.use ?? ""} ${x.name}`, theme.allRoles); if (m) { o.furnish = m.furnish ?? m.role; o.use = o.use ?? null; } }
+    o.type = lc(g.type) || R.type || (x.R ? typeOf(R.role) : typeOf(`${g.use ?? ""} ${x.name}`));
+    if (o.type === "room" && x.R) o.type = typeOf(x.name);
+    const sz = theme.roleSizes?.[o.role] ?? R.size ?? theme.roomSizes?.[o.type] ?? theme.roomSizes?.room ?? "medium";
+    let [w, h] = Array.isArray(g.size) ? g.size : (SIZE[lc(g.size)] ?? (Array.isArray(sz) ? sz : SIZE[sz]) ?? SIZE.medium);
+    const k = (o.annexRole ? Math.min(1, theme.roomScale ?? 1) : (theme.roomScale ?? 1));
+    w = Math.max(3, Math.round(w * k * r.range(0.88, 1.12)));
+    h = Math.max(3, Math.round(h * k * r.range(0.88, 1.12)));
+    if (theme.evenRooms) { w += w % 2; h += h % 2; }
+    if (theme.symmetric && o.type === "hall") w = Math.max(w, h + 2);
+    o.w = w; o.h = h;
+    return o;
+  });
+  // who hangs off whom
+  const firstOf = role => rooms.find(o => o.role === role);
+  let hub = rooms.find(o => o.hub && o.i !== 0);
+  if (!hub && rooms.length > 1) hub = rooms.slice(1).filter(o => !o.annexRole).sort((a, b) => b.w * b.h - a.w * a.h)[0] ?? rooms[1];
+  if (hub) hub.hub = true;
+  for (const o of rooms) {
+    if (o.i === 0) { o.parent = -1; o.annexRole = null; continue; }
+    if (o.offName) {                                           // the DM said where it sits: off that room
+      const p = rooms.find(q => q !== o && lc(q.name) === lc(o.offName)) ?? rooms.find(q => q !== o && lc(q.name).includes(lc(o.offName)));
+      if (p) {
+        if (o.sideRoom) { o.annex = true; o.annexRole = p.role; o.parent = p.i; }
+        else { o.annexRole = null; o.parent = p.i; }
+        continue;
+      }
+    }
+    if (o.annexRole) {
+      let p = firstOf(o.annexRole);
+      if (p && p.annexRole) p = rooms[p.parent ?? 0] ?? p;        // no annex of an annex: it goes on that one's parent
+      if (p && p !== o) { o.parent = p.annexRole ? (p.parent ?? 0) : p.i; o.annex = true; continue; }
+      o.annexRole = null;                                       // its parent is missing: it becomes a wing
+    }
+    if (o === hub) { o.parent = 0; continue; }
+    const p = o.ofRole ? firstOf(o.ofRole) : null;
+    o.parent = (p && p !== o && !p.annexRole) ? p.i : (hub ? hub.i : 0);
+  }
+  // annexes of annexes resolved above may still point at an annex: walk up to a wing
+  for (const o of rooms) { let p = o.parent, n = 0; while (p > 0 && rooms[p].annex && n++ < 20) p = rooms[p].parent; if (o.annex) o.parent = p < 0 ? 0 : p; }
+  // a wing whose parent chain loops (bad data) hangs off the hub
+  for (const o of rooms) { let p = o.parent, n = 0; while (p > 0 && n++ < 30) p = rooms[p].parent; if (n >= 30) o.parent = hub ? hub.i : 0; }
+  return rooms;
+}
+
+// ---------- plan: wings on a loose table of cells, annexes beside their wing ----------
+function planOf(req, theme, seed) {
+  const r = rng(seed);
+  const pg = programmeOf(req, theme);
+  if (pg.error) return pg;
+  // if it does not fit, first leave out the rooms the tool added last (the least needed), so the
+  // rooms keep their size; only then make everything smaller
+  const needOf = x => theme.needs?.[x.R?.role] ?? x.R?.need ?? 1;
+  const addedIdx = pg.list.map((x, i) => x.added && i > 0 && needOf(x) >= 3 ? i : -1).filter(i => i >= 0)
+    .sort((a, b) => needOf(pg.list[a]) - needOf(pg.list[b]) || a - b);     // the last ones are the least needed
+  const tries = [];
+  const maxDrop = addedIdx.length;
+  for (let shrink = 0; shrink < 2; shrink++) for (let drop = 0; drop <= maxDrop; drop++) tries.push({ drop, shrink });
+  for (let shrink = 2; shrink < 5; shrink++) tries.push({ drop: maxDrop, shrink });
+  for (const t of tries) {
+    const gone = new Set(addedIdx.slice(addedIdx.length - t.drop));
+    const pg2 = { ...pg, list: pg.list.filter((x, i) => !gone.has(i)) };
+    const rr = rng(seed ^ (t.drop * 977 + t.shrink * 131));
+    const rooms0 = roomsOf(pg2, theme, rr);
+    const k = Math.pow(0.85, t.shrink);
+    const rooms = rooms0.map(o => ({ ...o, w: Math.max(3, Math.round(o.w * k)), h: Math.max(3, Math.round(o.h * k)) }));
+    const p = tryPlan(rooms, theme, rr, pg2);
+    if (p) { p.pg = pg2; p.shrunk = t.shrink; p.dropped = t.drop; p.left = [...gone].map(i => pg.list[i].name); return p; }
+  }
+  return { error: "Those rooms do not fit on one map. Use fewer or smaller rooms, or make two places." };
+}
+function tryPlan(rooms, theme, r, pg) {
+  const gap = theme.gap ?? 4;
+  const wings = rooms.filter(o => !o.annex);
+  const annexesOf = o => rooms.filter(a => a.annex && a.parent === o.i);
+  const at = new Map(), key = (x, y) => `${x},${y}`;
+  // during placement a wing counts as its room plus room for its side rooms
+  const est = o => { const an = annexesOf(o); const mw = Math.max(0, ...an.map(a => Math.min(a.w, a.h))); return { w: o.w + (an.length ? mw + 1 : 0), h: o.h + (an.length > 1 ? mw + 1 : 0) }; };
+  const colW = new Map(), rowH = new Map(), box = { x0: 0, x1: 0, y0: 0, y1: 0 };
+  const span = (m, a, b, extra) => { let t = 0; for (let k = a; k <= b; k++) t += (k === extra?.k ? Math.max(m.get(k) ?? 0, extra.v) : (m.get(k) ?? 3)) + gap; return t; };
+  const size = (x, y, e) => ({ w: span(colW, Math.min(box.x0, x), Math.max(box.x1, x), { k: x, v: e.w }), h: span(rowH, Math.min(box.y0, y), Math.max(box.y1, y), { k: y, v: e.h }) + 3 });
+  const fits = (x, y, e) => { const z = size(x, y, e); return z.w <= MAX_W - 2 * MARGIN && z.h <= MAX_H - MARGIN - 1; };
+  const put = (o, x, y, e) => {
+    o.slot = [x, y]; at.set(key(x, y), o.i);
+    colW.set(x, Math.max(colW.get(x) ?? 0, e.w)); rowH.set(y, Math.max(rowH.get(y) ?? 0, e.h));
+    box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y);
+  };
+  const links = [];
+  const entry = rooms[0];
+  if (!fits(0, 0, est(entry))) return null;
+  put(entry, 0, 0, est(entry));
+  // breadth first from the way in; shallow roles first so deep ones end up farther away
+  const kids = i => wings.filter(o => o.parent === i && o.i !== 0).sort((a, b) => (b.dir ? 1 : 0) - (a.dir ? 1 : 0) || a.depth - b.depth || a.i - b.i);
+  const queue = [0], order = [];
+  while (queue.length) { const i = queue.shift(); for (const c of kids(i)) { order.push(c); queue.push(c.i); } }
+  for (const o of wings) if (o.i !== 0 && !order.includes(o)) order.push(o);
+  const sym = !!theme.symmetric;
+  const used = new Map(wings.map(o => [o.i, new Set()]));
+  used.get(0).add("s");
+  const reserve = o => { const n = annexesOf(o).length; const kidsN = wings.filter(w => w.parent === o.i).length; return n ? (n >= 3 || (sym && n >= 2 && kidsN < 2) ? 2 : 1) : 0; };
+  const hasRoom = o => used.get(o.i).size < 4 - reserve(o);
+  const join = (A, B) => { used.get(A.i).add(sideOf(B.slot[0] - A.slot[0], B.slot[1] - A.slot[1])); used.get(B.i).add(sideOf(A.slot[0] - B.slot[0], A.slot[1] - B.slot[1])); };
+  for (const o of order) {
+    const e = est(o);
+    // its parent first; if that is full, the hub, then rooms about as deep as it, the way in last
+    const tryFrom = [rooms[o.parent] ?? entry, ...wings.filter(w => w.slot && w !== rooms[o.parent])
+      .sort((a, b) => (b.hub ? 1 : 0) - (a.hub ? 1 : 0) || (a.i === 0 ? 1 : 0) - (b.i === 0 ? 1 : 0) || (a.td ?? 9) - (b.td ?? 9) || Math.abs(a.depth - o.depth) - Math.abs(b.depth - o.depth))];
+    let placed = false;
+    for (const P of tryFrom) {
+      if (!P.slot || !hasRoom(P)) continue;
+      const [px, py] = P.slot;
+      const cand = DIRS.map(([dx, dy]) => [px + dx, py + dy, dx, dy])
+        .filter(([x, y]) => y <= 0 && !at.has(key(x, y)) && fits(x, y, e))
+        .map(([x, y, dx, dy]) => {
+          const z = size(x, y, e);
+          let s = z.w * z.h / 120 * (theme.compact ?? 1) + r() * (theme.wander ?? 2);
+          s += -y * (0.35 - o.depth) * 3;                                   // deep roles north, shallow ones near the way in
+          if (o.hub && P === entry) s += dy === -1 ? -20 : 0;               // the hub straight in from the way in
+          if (o.dir) s += (dx === o.dir[0] && dy === o.dir[1]) ? -12 : 4;   // a role that must lie on an axis
+          if (sym) s += Math.abs(x) * 0.8;                                   // built places keep to the middle line
+          for (const f of o.far) for (const w of wings) if (w.slot && w.role === f && Math.abs(w.slot[0] - x) + Math.abs(w.slot[1] - y) <= 1) s += 6;
+          return { x, y, s };
+        })
+        .sort((a, b) => a.s - b.s);
+      if (!cand.length) continue;
+      put(o, cand[0].x, cand[0].y, e);
+      if (P !== rooms[o.parent]) o.parent = P.i;
+      o.td = (P.td ?? 0) + 1;                      // steps from the way in: the fallback keeps the tree bushy
+      links.push({ a: P.i, b: o.i, tree: true });
+      join(P, o);
+      placed = true; break;
+    }
+    if (!placed) return null;
+  }
+  const linked = (i, j) => links.some(l => (l.a === i && l.b === j) || (l.a === j && l.b === i));
+  // loops between neighbouring wings: patrol rounds, service passages
+  const loopP = pg.loops ?? theme.loops ?? 0;
+  for (const A of wings) for (const B of wings) {
+    if (A.i >= B.i) continue;
+    const [ax, ay] = A.slot, [bx, by] = B.slot;
+    if (Math.abs(ax - bx) + Math.abs(ay - by) !== 1 || linked(A.i, B.i) || !hasRoom(A) || !hasRoom(B)) continue;
+    if (r.chance(loopP)) { links.push({ a: A.i, b: B.i, tree: false }); join(A, B); }
+  }
+  // annexes go on free sides of their wing; one that finds no side becomes a wing of its own
+  const t = theme.annexWall ?? (theme.straightness >= 0.8 ? 0.7 : 1.4);
+  const ext = { };
+  for (const o of wings) {
+    const an = annexesOf(o);
+    const sides = Object.keys(SIDES).filter(s => !used.get(o.i).has(s)).sort((a, b) => (["e", "w", "n", "s"].indexOf(a)) - (["e", "w", "n", "s"].indexOf(b)));
+    const groups = Object.fromEntries(sides.map(s => [s, []]));
+    const len = s => (s === "e" || s === "w") ? o.h : o.w;
+    const room = s => len(s) - groups[s].reduce((u, a) => u + ((s === "e" || s === "w") ? a.h : a.w) + 1, 0);
+    for (const a of an) {
+      const along = s => (s === "e" || s === "w") ? a.h : a.w;
+      const fit = sides.filter(s => room(s) >= along(s)).sort((p, q) => groups[p].length - groups[q].length || room(q) - room(p));
+      if (fit.length) { groups[fit[0]].push(a); a.side = fit[0]; used.get(o.i).add(fit[0]); continue; }
+      a.annex = false; a.convert = true;
+    }
+    for (const [s, g] of Object.entries(groups)) {
+      if (!g.length) continue;
+      const vert = s === "e" || s === "w", [dx, dy] = SIDES[s];
+      const total = g.reduce((u, a) => u + (vert ? a.h : a.w), 0) + (g.length - 1);
+      let c = -total / 2;
+      if (!sym && total < len(s) - 1) c += r.range(-1, 1) * (len(s) - total) / 2 * 0.8;
+      for (const a of g) {
+        const al = vert ? a.h : a.w;
+        const off = c + al / 2; c += al + 1;
+        a.rel = vert ? [dx * (o.w / 2 + t + a.w / 2), off] : [off, dy * (o.h / 2 + t + a.h / 2)];
+      }
+    }
+    // the wing and its annexes as one block: its size and where the wing sits in it
+    let x0 = -o.w / 2, x1 = o.w / 2, y0 = -o.h / 2, y1 = o.h / 2;
+    for (const a of an.filter(a => a.rel)) { x0 = Math.min(x0, a.rel[0] - a.w / 2); x1 = Math.max(x1, a.rel[0] + a.w / 2); y0 = Math.min(y0, a.rel[1] - a.h / 2); y1 = Math.max(y1, a.rel[1] + a.h / 2); }
+    ext[o.i] = { w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+  }
+  // other ways out: a passage from a wing on the edge of the table to the edge of the map
+  const exits = [];
+  for (const x of pg.exits) {
+    const from = wings.filter(o => o.i !== 0 && (!x.from?.length || x.from.includes(o.role)));
+    const pool = (from.length ? from : wings.filter(o => o.i !== 0)).slice().sort(() => r() - 0.5);
+    let done = false;
+    for (const o of pool) {
+      const [sx, sy] = o.slot;
+      const free = Object.entries(SIDES).filter(([s, [dx, dy]]) => !used.get(o.i).has(s) && !(dy > 0) &&
+        ![...at.keys()].some(k => { const [x, y] = k.split(",").map(Number); return dx ? (y === sy && Math.sign(x - sx) === dx) : (x === sx && Math.sign(y - sy) === dy); }));
+      if (!free.length) continue;
+      const [s, d] = r.pick(free);
+      used.get(o.i).add(s); exits.push({ name: x.name, from: o.i, side: s, d, use: x.use ?? null }); done = true; break;
+    }
+    if (!done && x.name) exits.push({ name: x.name, from: -1, failed: true });
+  }
+  for (const a of rooms.filter(a => a.convert)) {     // place it as a wing next to its parent
+    let P = null, s, dx, dy;
+    for (const Q of [rooms[a.parent], ...wings.filter(w => w.slot && w.i !== a.parent)]) {
+      const [qx, qy] = Q.slot;
+      const c = Object.entries(SIDES).find(([s2, [ex, ey]]) => !used.get(Q.i).has(s2) && qy + ey <= 0 && !at.has(key(qx + ex, qy + ey)));
+      if (c) { P = Q; [s, [dx, dy]] = c; break; }
+    }
+    if (!P) return null;
+    const [px, py] = P.slot; a.parent = P.i;
+    a.slot = [px + dx, py + dy]; at.set(key(...a.slot), a.i);
+    used.get(P.i).add(s); used.set(a.i, new Set([sideOf(-dx, -dy)]));
+    links.push({ a: P.i, b: a.i, tree: true, conv: true });
+    ext[a.i] = { w: a.w, h: a.h, cx: 0, cy: 0 };
+    box.x0 = Math.min(box.x0, a.slot[0]); box.x1 = Math.max(box.x1, a.slot[0]); box.y0 = Math.min(box.y0, a.slot[1]);
+  }
+  // the real table: each column as wide as its widest block, each row as tall as its tallest
+  const cw = new Map(), rh = new Map();
+  for (const o of rooms.filter(o => o.slot)) { const e = ext[o.i]; cw.set(o.slot[0], Math.max(cw.get(o.slot[0]) ?? 0, e.w)); rh.set(o.slot[1], Math.max(rh.get(o.slot[1]) ?? 0, e.h)); }
+  const colX = new Map(), rowY = new Map();
+  let acc = 0; for (let x = box.x0; x <= box.x1; x++) { const w = (cw.get(x) ?? 3) + gap; colX.set(x, [acc, w]); acc += w; }
+  const W = acc;
+  acc = 0; for (let y = box.y0; y <= box.y1; y++) { const h = (rh.get(y) ?? 3) + gap; rowY.set(y, [acc, h]); acc += h; }
+  const H = acc + 3;
+  if (W > MAX_W - 2 * MARGIN || H > MAX_H - MARGIN - 1) return null;
+  for (const o of rooms.filter(o => o.slot)) {
+    const [x0, w] = colX.get(o.slot[0]), [y0, h] = rowY.get(o.slot[1]), e = ext[o.i];
+    const jx = sym || o.i === 0 || (o.hub && o.slot[0] === 0) ? 0 : r.range(-1, 1) * Math.max(0, (w - gap - e.w) / 2) * (theme.jitter ?? 1);
+    const jy = sym ? 0 : r.range(-1, 1) * Math.max(0, (h - gap - e.h) / 2) * (theme.jitter ?? 1);
+    o.cx = x0 + w / 2 + jx - e.cx; o.cy = y0 + h / 2 + jy - e.cy;
+  }
+  for (const a of rooms.filter(a => a.annex)) { const P = rooms[a.parent]; a.cx = P.cx + a.rel[0]; a.cy = P.cy + a.rel[1]; }
+  // link widths: the main road from the way in to the hub is the widest, service ways the narrowest
+  const [wmin, wmax] = theme.corridor ?? [2, 2];
+  for (const l of links) {
+    const A = rooms[l.a], B = rooms[l.b];
+    l.kind = (A.i === 0 && B.hub) || (B.i === 0 && A.hub) ? "main" : (A.hub || B.hub) && l.tree ? "wing" : "side";
+    l.w = l.kind === "main" ? (theme.mainRoad ?? wmax) : l.kind === "wing" ? Math.round((wmin + wmax)) / 2 : wmin;
+    l.side = sideOf(B.slot[0] - A.slot[0], B.slot[1] - A.slot[1]);
+  }
+  // dead ends: short blind passages towards free sides, kept inside the map
+  const dead = [];
+  for (const o of wings.filter(o => o.slot)) {
+    if (!r.chance(theme.deadEnds ?? 0)) continue;
+    const [sx, sy] = o.slot;
+    const d = Object.entries(SIDES).filter(([s, [dx, dy]]) => { const x = sx + dx, y = sy + dy; return !used.get(o.i).has(s) && !at.has(key(x, y)) && x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= 0; });
+    if (!d.length) continue;
+    const [s, [dx, dy]] = r.pick(d);
+    used.get(o.i).add(s);
+    const len = (dx ? o.w : o.h) / 2 + gap * 0.5 + r.range(1.5, 3.5);
+    dead.push({ from: o.i, side: s, x: clamp(o.cx + dx * len, 1.5, W - 1.5), y: clamp(o.cy + dy * len, 1.5, H - 4), nook: r.chance(theme.nookChance ?? 0) });
+  }
+  const way = { x: entry.cx, y0: entry.cy, y1: H };
+  return { rooms, links, dead, exits, S: Math.max(...[...colX.values()].map(v => v[1])), W, H, way, annexWall: t };
+}
+
+// ---------- passages ----------
+function passages(plan, theme, r, nz) {
+  const segs = [];   // {x1,y1,x2,y2,w}
+  const [wmin, wmax] = theme.corridor ?? [2, 2];
+  const width = t => lerp(wmin, wmax, t);
+  const straight = (theme.straightness ?? 0) >= 0.8;
+  const addPath = (pts, wfun) => { for (let i = 1; i < pts.length; i++) segs.push({ x1: pts[i - 1][0], y1: pts[i - 1][1], x2: pts[i][0], y2: pts[i][1], w: wfun(i / pts.length) }); };
+  const organic = (A, B, w0, bendK = 1) => {
+    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const bend = r.range(-1, 1) * Math.min(plan.S, L) * (theme.bend ?? 0.2) * bendK;
+    const steps = Math.max(4, Math.round(L * 2));
+    const pts = [], off = r() * 100;
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps, env = Math.sin(Math.PI * t);
+      const wob = (nz(off + t * L * (theme.wobbleFreq ?? 0.25), off * 0.5) - 0.5) * 2 * (theme.wobble ?? 0.6) * env * bendK;
+      pts.push([A[0] + dx * t + nx * (bend * env + wob), A[1] + dy * t + ny * (bend * env + wob)]);
+    }
+    const wo = r() * 50;
+    addPath(pts, t => (w0 != null ? w0 * (1 + (nz(wo + t * 3, wo) - 0.5) * 0.35) : width(nz(wo + t * 3, wo))));
+  };
+  const box = (x1, y1, x2, y2, w) => segs.push({ x1, y1, x2, y2, w, box: true });
+  // axis-aligned: one straight run at a height (or x) both rooms share, else one jog in the gap
+  const built = (Ro, Bo, w, horiz) => {
+    const ax = horiz ? "cy" : "cx", ext = horiz ? "h" : "w";
+    const lo = Math.max(Ro[ax] - Ro[ext] / 2, Bo[ax] - (Bo[ext] ?? 0) / 2) + w / 2 + 0.5;
+    const hi = Math.min(Ro[ax] + Ro[ext] / 2, Bo[ax] + (Bo[ext] ?? 0) / 2) - w / 2 - 0.5;
+    if (lo <= hi) {
+      const at = clamp((Ro[ax] + Bo[ax]) / 2, lo, hi);
+      if (horiz) box(Ro.cx, at, Bo.cx, at, w); else box(at, Ro.cy, at, Bo.cy, w);
+      return { a: at, b: at };
+    }
+    if (horiz) { const mx = (Ro.cx + Ro.w / 2 * Math.sign(Bo.cx - Ro.cx) + Bo.cx - Bo.w / 2 * Math.sign(Bo.cx - Ro.cx)) / 2; box(Ro.cx, Ro.cy, mx, Ro.cy, w); box(mx, Ro.cy, mx, Bo.cy, w); box(mx, Bo.cy, Bo.cx, Bo.cy, w); }
+    else { const my = (Ro.cy + Ro.h / 2 * Math.sign(Bo.cy - Ro.cy) + Bo.cy - Bo.h / 2 * Math.sign(Bo.cy - Ro.cy)) / 2; box(Ro.cx, Ro.cy, Ro.cx, my, w); box(Ro.cx, my, Bo.cx, my, w); box(Bo.cx, my, Bo.cx, Bo.cy, w); }
+    return { a: horiz ? Ro.cy : Ro.cx, b: horiz ? Bo.cy : Bo.cx };
+  };
+  const mouths = [];  // where a passage leaves a room, for doors: {room, x, y, axis, w}
+  const edgeMouth = (R, s, at, w, extra = {}) => s === "e" || s === "w"
+    ? { room: R.i, axis: "v", x: R.cx + (s === "e" ? 1 : -1) * R.w / 2, y: at, w, ...extra }
+    : { room: R.i, axis: "h", x: at, y: R.cy + (s === "s" ? 1 : -1) * R.h / 2, w, ...extra };
+  const opp = { e: "w", w: "e", n: "s", s: "n" };
+  for (const l of plan.links) {
+    const A = plan.rooms[l.a], B = plan.rooms[l.b];
+    if (straight) {
+      const w = l.w ?? Math.round(width(r()) * 2) / 2;
+      const horiz = l.side === "e" || l.side === "w";
+      const c = built(A, B, w, horiz);
+      mouths.push(edgeMouth(A, l.side, c.a, w, { kind: l.kind, near: true }), edgeMouth(B, opp[l.side], c.b, w, { kind: l.kind }));
+    } else organic([A.cx, A.cy], [B.cx, B.cy], l.w && l.kind !== "side" ? l.w : null);
+  }
+  // annexes: built ones share a wall with their wing and open through it; dug ones sit on a short neck
+  const neck = theme.neck ?? (straight ? 1.5 : Math.max(1.3, wmin));
+  for (const a of plan.rooms.filter(a => a.annex)) {
+    const P = plan.rooms[a.parent], s = a.side, t = plan.annexWall;
+    if (straight) {
+      const vert = s === "e" || s === "w", sg = (s === "e" || s === "s") ? 1 : -1;
+      const n = Math.min(neck, (vert ? a.h : a.w) - 1);
+      if (vert) box(P.cx + sg * (P.w / 2 - 0.4), a.cy, a.cx - sg * (a.w / 2 - 0.4), a.cy, n);
+      else box(a.cx, P.cy + sg * (P.h / 2 - 0.4), a.cx, a.cy - sg * (a.h / 2 - 0.4), n);
+      mouths.push(vert ? { room: a.i, axis: "v", x: P.cx + sg * (P.w / 2 + t / 2), y: a.cy, w: n, annex: true }
+                       : { room: a.i, axis: "h", x: a.cx, y: P.cy + sg * (P.h / 2 + t / 2), w: n, annex: true });
+    } else organic([P.cx, P.cy], [a.cx, a.cy], neck, 0.4);
+  }
+  // other ways out run off the edge of the map
+  for (const x of plan.exits.filter(x => x.from >= 0)) {
+    const A = plan.rooms[x.from], [dx, dy] = x.d;
+    const far = dx ? (dx > 0 ? plan.W - A.cx : A.cx) + MARGIN + 3 : A.cy + MARGIN + 3;
+    const ex = A.cx + dx * far, ey = A.cy + dy * far;
+    if (straight) { box(A.cx, A.cy, ex, ey, wmin); mouths.push(edgeMouth(A, x.side, dx ? A.cy : A.cx, wmin, { exit: x.name })); }
+    else organic([A.cx, A.cy], [ex, ey], Math.max(1.25, wmin), 0.6);
+    x.at = [ex, ey];
+  }
+  const alcoves = [];
+  for (const d of plan.dead) {
+    const A = plan.rooms[d.from];
+    if (straight) {
+      const [dx, dy] = SIDES[d.side];
+      const len = (dx ? A.w : A.h) / 2 + r.range(3, 5), ex = A.cx + dx * len, ey = A.cy + dy * len;
+      box(A.cx, A.cy, ex, ey, wmin);
+      const s = r.int(3, 4);
+      alcoves.push({ cx: ex + dx * s / 2, cy: ey + dy * s / 2, w: s, h: s });
+      mouths.push(edgeMouth(A, d.side, dx ? A.cy : A.cx, wmin));
+    } else {
+      organic([A.cx, A.cy], [d.x, d.y], wmin);
+      if (d.nook) alcoves.push({ cx: d.x, cy: d.y, r: r.range(1.2, 1.8) });
+    }
+  }
+  const w0 = theme.wayWidth ?? (straight ? Math.max(2, wmin) : Math.max(1.5, (wmin + wmax) / 2));
+  if (straight) box(plan.way.x, plan.way.y0, plan.way.x, plan.way.y1 + 2, w0);
+  else {
+    const ex = plan.way.x + r.range(-1, 1);
+    organic([plan.way.x, plan.way.y0], [ex, plan.way.y1 + 2], w0);
+    alcoves.push({ cx: ex, cy: plan.way.y1 - 2.2, r: 1.9 });   // a wider mouth where the party arrives
+  }
+  return { segs, mouths, alcoves };
+}
+
+// ---------- the field: positive on floor, negative in rock, in squares ----------
+function sdRect(px, py, o, chamfer = 0) {
+  const dx = Math.abs(px - o.cx), dy = Math.abs(py - o.cy);
+  let d = Math.min(o.w / 2 - dx, o.h / 2 - dy);
+  if (chamfer > 0) d = Math.min(d, (o.w / 2 + o.h / 2 - chamfer - dx - dy) / Math.SQRT2);
+  return d;
+}
+function sdBox(px, py, s) {   // an axis-aligned run with square ends, w/2 past each end
+  const x0 = Math.min(s.x1, s.x2) - s.w / 2, x1 = Math.max(s.x1, s.x2) + s.w / 2;
+  const y0 = Math.min(s.y1, s.y2) - s.w / 2, y1 = Math.max(s.y1, s.y2) + s.w / 2;
+  return Math.min(px - x0, x1 - px, py - y0, y1 - py);
+}
+function sdSeg(px, py, s) {
+  const dx = s.x2 - s.x1, dy = s.y2 - s.y1, L = dx * dx + dy * dy;
+  const t = L ? clamp(((px - s.x1) * dx + (py - s.y1) * dy) / L, 0, 1) : 0;
+  return s.w / 2 - Math.hypot(px - (s.x1 + t * dx), py - (s.y1 + t * dy));
+}
+function shapesOf(plan, theme, r) {
+  const shapes = [], holes = [];
+  for (const o of plan.rooms) {
+    const form = theme.roomShapes?.[o.type] ?? theme.roomShape ?? "rect";
+    o.form = form;
+    if (form === "rect" || form === "hall") {
+      const ch = form === "hall" || theme.chamfer ? Math.min(o.w, o.h) * (theme.chamfer ?? 0.18) : 0;
+      shapes.push({ kind: "rect", o, ch, box: [o.cx - o.w / 2, o.cy - o.h / 2, o.cx + o.w / 2, o.cy + o.h / 2] });
+      if ((form === "hall" || theme.pillars === "always") && o.w >= 8 && o.h >= 6 && theme.pillars && !o.annex && (theme.pillarTypes ?? ["hall", "way in", "shrine", "tomb"]).includes(o.type)) {
+        const ps = theme.pillarSize ?? 1, off = o.h >= 10 ? o.h / 2 - 2.6 : o.h / 4, rowY = [o.cy - off, o.cy + off];   // big halls keep a wide nave
+        const n = Math.max(2, Math.floor((o.w - 4) / 3) + 1), span = (n - 1) * 3, x0 = o.cx - span / 2;
+        for (const y of rowY) for (let k = 0; k < n; k++) holes.push({ kind: theme.pillarShape === "round" ? "circle" : "square", x: x0 + k * 3, y, r: ps / 2, pillar: true });
+        o.pillars = true;
+      }
+    } else if (form === "circle") {
+      const rr = Math.min(o.w, o.h) / 2;
+      shapes.push({ kind: "circle", x: o.cx, y: o.cy, r: rr, box: [o.cx - rr, o.cy - rr, o.cx + rr, o.cy + rr] });
+    } else {  // blob: a few joined circles
+      const n = r.int(3, 5);
+      for (let k = 0; k < n; k++) {
+        const rr = Math.min(o.w, o.h) * r.range(0.28, 0.42);
+        const x = o.cx + r.range(-1, 1) * Math.max(0, o.w / 2 - rr), y = o.cy + r.range(-1, 1) * Math.max(0, o.h / 2 - rr);
+        shapes.push({ kind: "circle", x, y, r: rr, box: [x - rr, y - rr, x + rr, y + rr] });
+      }
+      shapes.push({ kind: "circle", x: o.cx, y: o.cy, r: Math.min(o.w, o.h) * 0.3, box: [o.cx - o.w, o.cy - o.h, o.cx + o.w, o.cy + o.h] });
+      // rock islands in big natural rooms
+      if (theme.islands && o.w * o.h >= 50 && r.chance(theme.islands)) {
+        const rr = r.range(0.7, 1.3), ang = r() * Math.PI * 2;
+        holes.push({ kind: "circle", x: o.cx + Math.cos(ang) * o.w * 0.18, y: o.cy + Math.sin(ang) * o.h * 0.18, r: rr, island: true });
+      }
+    }
+  }
+  return { shapes, holes };
+}
+function fieldOf(plan, theme, seed) {
+  const r = rng(seed ^ 0x9e3779b9), nz = noise2(seed ^ 0x51ed27);
+  const { segs, mouths, alcoves } = passages(plan, theme, r, nz);
+  const { shapes, holes } = shapesOf(plan, theme, r);
+  for (const a of alcoves) {
+    if (a.r) shapes.push({ kind: "circle", x: a.cx, y: a.cy, r: a.r, box: [a.cx - a.r, a.cy - a.r, a.cx + a.r, a.cy + a.r] });
+    else shapes.push({ kind: "rect", o: a, ch: 0, box: [a.cx - a.w / 2, a.cy - a.h / 2, a.cx + a.w / 2, a.cy + a.h / 2] });
+  }
+  for (const s of segs) shapes.push({ kind: "seg", s, box: [Math.min(s.x1, s.x2) - s.w, Math.min(s.y1, s.y2) - s.w, Math.max(s.x1, s.x2) + s.w, Math.max(s.y1, s.y2) + s.w] });
+  const Wsq = Math.min(MAX_W, Math.ceil(plan.W + 2 * MARGIN)), Hsq = Math.min(MAX_H, Math.ceil(plan.H + MARGIN));
+  const ox = MARGIN + (Wsq - 2 * MARGIN - plan.W) / 2, oy = MARGIN;     // shift plan into the picture
+  const nx = Wsq * CELL, ny = Hsq * CELL;
+  const F = new Float32Array(nx * ny).fill(-9);
+  const rough = theme.roughness ?? 0, rf = theme.roughFreq ?? 0.4, rough2 = theme.gnaw ?? 0, rf2 = theme.gnawFreq ?? 1.6;
+  const nzr = noise2(seed ^ 0x7f4a7c15), nzg = noise2(seed ^ 0x2545f491);
+  for (const sh of shapes) {
+    const [bx0, by0, bx1, by1] = sh.box;
+    const i0 = Math.max(0, Math.floor((bx0 + ox - 2) * CELL)), i1 = Math.min(nx - 1, Math.ceil((bx1 + ox + 2) * CELL));
+    const j0 = Math.max(0, Math.floor((by0 + oy - 2) * CELL)), j1 = Math.min(ny - 1, Math.ceil((by1 + oy + 2) * CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const px = (i + 0.5) / CELL - ox, py = (j + 0.5) / CELL - oy;
+      let d;
+      if (sh.kind === "rect") d = sdRect(px, py, sh.o, sh.ch);
+      else if (sh.kind === "circle") d = sh.r - Math.hypot(px - sh.x, py - sh.y);
+      else d = sh.s.box ? sdBox(px, py, sh.s) : sdSeg(px, py, sh.s);
+      const k = j * nx + i;
+      if (d > F[k]) F[k] = d;
+    }
+  }
+  for (let k = 0; k < F.length; k++) {
+    if (F[k] < -3) continue;
+    const i = k % nx, j = (k / nx) | 0, px = i / CELL, py = j / CELL;
+    let v = F[k];
+    if (rough) v += (nzr.fbm(px * rf, py * rf, 3) - 0.5) * 2 * rough;
+    if (rough2) v += (nzg.fbm(px * rf2, py * rf2, 2) - 0.5) * 2 * rough2;
+    F[k] = v;
+  }
+  for (const h of holes) {
+    const R = h.r + 1, i0 = Math.max(0, Math.floor((h.x + ox - R) * CELL)), i1 = Math.min(nx - 1, Math.ceil((h.x + ox + R) * CELL));
+    const j0 = Math.max(0, Math.floor((h.y + oy - R) * CELL)), j1 = Math.min(ny - 1, Math.ceil((h.y + oy + R) * CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const px = (i + 0.5) / CELL - ox, py = (j + 0.5) / CELL - oy;
+      const d = h.kind === "square" ? Math.max(Math.abs(px - h.x), Math.abs(py - h.y)) - h.r
+        : Math.hypot(px - h.x, py - h.y) - h.r + (h.island ? (nzr(px * 1.3, py * 1.3) - 0.5) * 0.8 : 0);
+      const k = j * nx + i;
+      if (d < 0 && -d < 9) F[k] = Math.min(F[k], d);
+      else if (d >= 0) F[k] = Math.min(F[k], d);
+    }
+  }
+  // the outer ring of cells is always rock, except where the way in reaches the south edge
+  for (let i = 0; i < nx; i++) { F[i] = Math.min(F[i], -1); }
+  for (let j = 0; j < ny; j++) { F[j * nx] = Math.min(F[j * nx], -1); F[j * nx + nx - 1] = Math.min(F[j * nx + nx - 1], -1); }
+  for (let i = 0; i < nx; i++) F[(ny - 1) * nx + i] = Math.min(F[(ny - 1) * nx + i], -0.5);
+  return { F, nx, ny, Wsq, Hsq, ox, oy, mouths, holes, segs, shapes };
+}
+
+// ---------- clean the mask: one connected floor, no specks ----------
+function cleanMask(fd, start) {
+  const { F, nx, ny } = fd, N = nx * ny;
+  const floor = new Uint8Array(N);
+  for (let k = 0; k < N; k++) floor[k] = F[k] > 0 ? 1 : 0;
+  // keep only the floor region that holds the way in
+  const seen = new Uint8Array(N), q = new Int32Array(N);
+  const s = nearestFloor(floor, nx, ny, start);
+  if (s < 0) return null;
+  let h = 0, t = 0; q[t++] = s; seen[s] = 1;
+  while (h < t) {
+    const k = q[h++], i = k % nx, j = (k / nx) | 0;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue;
+      const kk = b * nx + a; if (floor[kk] && !seen[kk]) { seen[kk] = 1; q[t++] = kk; }
+    }
+  }
+  for (let k = 0; k < N; k++) if (floor[k] && !seen[k]) { floor[k] = 0; F[k] = -0.5; }
+  // fill rock specks inside the floor that are smaller than about half a square
+  const rs = new Uint8Array(N);
+  for (let k0 = 0; k0 < N; k0++) {
+    if (floor[k0] || rs[k0]) continue;
+    const comp = []; let edge = false; let hh = 0; q[0] = k0; let tt = 1; rs[k0] = 1;
+    while (hh < tt) {
+      const k = q[hh++]; comp.push(k); const i = k % nx, j = (k / nx) | 0;
+      if (i === 0 || j === 0 || i === nx - 1 || j === ny - 1) edge = true;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue;
+        const kk = b * nx + a; if (!floor[kk] && !rs[kk]) { rs[kk] = 1; q[tt++] = kk; }
+      }
+    }
+    if (!edge && comp.length <= 6) for (const k of comp) { floor[k] = 1; F[k] = 0.5; }
+  }
+  return floor;
+}
+function nearestFloor(floor, nx, ny, [i0, j0]) {
+  for (let rad = 0; rad < 40; rad++) for (let dj = -rad; dj <= rad; dj++) for (let di = -rad; di <= rad; di++) {
+    if (Math.max(Math.abs(di), Math.abs(dj)) !== rad) continue;
+    const i = i0 + di, j = j0 + dj; if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
+    if (floor[j * nx + i]) return j * nx + i;
+  }
+  return -1;
+}
+function reachable(floor, nx, ny, from) {
+  const N = nx * ny, seen = new Uint8Array(N), q = new Int32Array(N);
+  let h = 0, t = 0; q[t++] = from; seen[from] = 1;
+  while (h < t) {
+    const k = q[h++], i = k % nx, j = (k / nx) | 0;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue;
+      const kk = b * nx + a; if (floor[kk] && !seen[kk]) { seen[kk] = 1; q[t++] = kk; }
+    }
+  }
+  return seen;
+}
+// distance in cells from each floor cell to the nearest rock (4-neighbour BFS)
+function distToRock(floor, nx, ny) {
+  const N = nx * ny, D = new Int16Array(N).fill(-1), q = new Int32Array(N);
+  let h = 0, t = 0;
+  for (let k = 0; k < N; k++) if (!floor[k]) { D[k] = 0; q[t++] = k; }
+  while (h < t) {
+    const k = q[h++], i = k % nx, j = (k / nx) | 0;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue;
+      const kk = b * nx + a; if (D[kk] < 0) { D[kk] = D[k] + 1; q[t++] = kk; }
+    }
+  }
+  return D;
+}
+
+// ---------- outlines: marching squares on the field, chained into closed loops ----------
+function outlines(F, floor, nx, ny) {
+  // sample at cell centres; value v = F clamped by the cleaned mask so removed bits stay rock
+  const val = (i, j) => { if (i < 0 || j < 0 || i >= nx || j >= ny) return -1; const k = j * nx + i; const v = F[k]; return floor[k] ? Math.max(v, 1e-3) : Math.min(v, -1e-3); };
+  const segs = [];
+  const P = (i, j) => [i + 0.5, j + 0.5];
+  const interp = (i1, j1, v1, i2, j2, v2) => { const t = v1 / (v1 - v2); const a = P(i1, j1), b = P(i2, j2); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+  for (let j = -1; j < ny; j++) for (let i = -1; i < nx; i++) {
+    const a = val(i, j), b = val(i + 1, j), c = val(i + 1, j + 1), d = val(i, j + 1);
+    const idx = (a > 0 ? 8 : 0) | (b > 0 ? 4 : 0) | (c > 0 ? 2 : 0) | (d > 0 ? 1 : 0);
+    if (idx === 0 || idx === 15) continue;
+    const top = () => interp(i, j, a, i + 1, j, b), right = () => interp(i + 1, j, b, i + 1, j + 1, c);
+    const bottom = () => interp(i, j + 1, d, i + 1, j + 1, c), left = () => interp(i, j, a, i, j + 1, d);
+    // segments oriented so floor is on the left
+    const add = (p, q) => segs.push([p, q]);
+    switch (idx) {
+      case 1: add(bottom(), left()); break;
+      case 2: add(right(), bottom()); break;
+      case 3: add(right(), left()); break;
+      case 4: add(top(), right()); break;
+      case 5: { const m = (a + b + c + d) / 4; if (m > 0) { add(top(), left()); add(bottom(), right()); } else { add(top(), right()); add(bottom(), left()); } break; }
+      case 6: add(top(), bottom()); break;
+      case 7: add(top(), left()); break;
+      case 8: add(left(), top()); break;
+      case 9: add(bottom(), top()); break;
+      case 10: { const m = (a + b + c + d) / 4; if (m > 0) { add(left(), bottom()); add(right(), top()); } else { add(left(), top()); add(right(), bottom()); } break; }
+      case 11: add(right(), top()); break;
+      case 12: add(left(), right()); break;
+      case 13: add(bottom(), right()); break;
+      case 14: add(left(), bottom()); break;
+    }
+  }
+  // chain
+  const kf = p => `${Math.round(p[0] * 1000)},${Math.round(p[1] * 1000)}`;
+  const byStart = new Map();
+  segs.forEach((s, n) => { const k = kf(s[0]); if (!byStart.has(k)) byStart.set(k, []); byStart.get(k).push(n); });
+  const used = new Uint8Array(segs.length), loops = [];
+  for (let n = 0; n < segs.length; n++) {
+    if (used[n]) continue;
+    const loop = [segs[n][0]]; let cur = n;
+    while (cur >= 0 && !used[cur]) {
+      used[cur] = 1; const end = segs[cur][1]; loop.push(end);
+      const nxt = (byStart.get(kf(end)) ?? []).find(m => !used[m]);
+      cur = nxt ?? -1;
+    }
+    if (loop.length > 3) loops.push(loop.slice(0, -1));
+  }
+  return loops;   // in cell units
+}
+function simplify(pts, tol) {   // Douglas-Peucker on a closed loop
+  if (pts.length < 4) return pts;
+  let far = 0, fd = -1;
+  for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - pts[0][0], pts[k][1] - pts[0][1]); if (d > fd) { fd = d; far = k; } }
+  const dp = (arr) => {
+    if (arr.length < 3) return arr;
+    const [x1, y1] = arr[0], [x2, y2] = arr[arr.length - 1], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1e-9;
+    let idx = -1, md = -1;
+    for (let k = 1; k < arr.length - 1; k++) { const d = Math.abs(dy * arr[k][0] - dx * arr[k][1] + x2 * y1 - y2 * x1) / L; if (d > md) { md = d; idx = k; } }
+    if (md <= tol) return [arr[0], arr[arr.length - 1]];
+    const l = dp(arr.slice(0, idx + 1)), r = dp(arr.slice(idx));
+    return [...l.slice(0, -1), ...r];
+  };
+  const a = dp(pts.slice(0, far + 1)), b = dp([...pts.slice(far), pts[0]]);
+  return [...a.slice(0, -1), ...b.slice(0, -1)];
+}
+function loopArea(l) { let s = 0; for (let k = 0; k < l.length; k++) { const p = l[k], q = l[(k + 1) % l.length]; s += p[0] * q[1] - q[0] * p[1]; } return s / 2; }
+
+// ---------- the whole layout ----------
+function layout(req, theme, seed) {
+  const plan = planOf(req, theme, seed);
+  if (plan.error) return plan;
+  const fd = fieldOf(plan, theme, seed);
+  const { nx, ny, ox, oy } = fd;
+  const toCell = (x, y) => [Math.floor((x + ox) * CELL), Math.floor((y + oy) * CELL)];
+  const wayIn = [plan.way.x, Math.min(fd.Hsq - oy - 1.6, plan.way.y1 - 0.5)];
+  const floor = cleanMask(fd, toCell(...wayIn));
+  if (!floor) return { error: "no floor at the way in", retry: true };
+  const startK = nearestFloor(floor, nx, ny, toCell(...wayIn));
+  const seen = reachable(floor, nx, ny, startK);
+  for (const o of plan.rooms) {
+    const k = nearestFloor(floor, nx, ny, toCell(o.cx, o.cy));
+    if (k < 0 || !seen[k]) return { error: `room "${o.name}" cut off`, retry: true };
+    const dk = Math.hypot((k % nx) / CELL - (o.cx + ox), ((k / nx) | 0) / CELL - (o.cy + oy));
+    if (dk > Math.min(o.w, o.h) / 2) return { error: `room "${o.name}" lost`, retry: true };
+  }
+  // loops of wall, simplified until under the cap
+  const raw = outlines(fd.F, floor, nx, ny).filter(l => Math.abs(loopArea(l)) > 2);
+  let tol = theme.wallTolerance ?? 0.5, loops, count;
+  for (let n = 0; n < 8; n++) {
+    loops = raw.map(l => simplify(l, tol)).filter(l => l.length >= 3);
+    count = loops.reduce((s, l) => s + l.length, 0);
+    if (count <= MAX_WALLS - 40) break;
+    tol *= 1.4;
+  }
+  if (count > MAX_WALLS) return { error: "too many walls", retry: true };
+  const D = distToRock(floor, nx, ny);
+  // the party needs room at the way in: three tokens side by side, clear of walls
+  const sk = startK, si = sk % nx, sj = (sk / nx) | 0;
+  let room = 0; for (let dj = -12; dj <= 12; dj++) for (let di = -12; di <= 12; di++) { const i = si + di, j = sj + dj; if (i >= 0 && j >= 0 && i < nx && j < ny && seen[j * nx + i] && D[j * nx + i] >= 2) room++; }
+  if (room < 3 * CELL * CELL) return { error: "no room for the party at the way in", retry: true };
+  return { plan, fd, floor, D, loops, seen, wayIn: [(si + 0.5) / CELL, (sj + 0.5) / CELL], tol };
+}
+function layoutWithRetry(req, theme, seed) {
+  let last;
+  for (let n = 0; n < 6; n++) {
+    const L = layout(req, theme, (seed + n * 7919) >>> 0);
+    if (!L.error) { L.seed = (seed + n * 7919) >>> 0; L.tries = n + 1; return L; }
+    last = L; if (!L.retry) return L;
+  }
+  return { error: `could not lay it out (${last.error})` };
+}
+
+// ---------- walls, doors, spots and lights as Foundry data (pixels from the picture's top-left) ----------
+const SENSE = 20, MOVE = 20;
+function wallsOf(L, theme, r) {
+  const toPx = c => Math.round(c / CELL * PX);
+  const walls = [];
+  for (const l of L.loops) for (let k = 0; k < l.length; k++) {
+    const p = l[k], q = l[(k + 1) % l.length];
+    walls.push({ c: [toPx(p[0]), toPx(p[1]), toPx(q[0]), toPx(q[1])], move: MOVE, sight: SENSE, light: SENSE, sound: SENSE });
+  }
+  const doors = [];
+  if (theme.doors) {
+    const { ox, oy } = L.fd;
+    const seenAt = new Set();
+    for (const m of L.fd.mouths) {
+      const o = L.plan.rooms[m.room];
+      if (o.form !== "rect" && o.form !== "hall") continue;
+      if (m.near) continue;                                   // one door a passage, at the room it leads to
+      const must = o.locked === true || o.secret === true;
+      if (!must && !r.chance(m.annex ? (theme.annexDoorChance ?? 0.9) : (theme.doorChance ?? 0.7))) continue;
+      const k = `${Math.round(m.x * 2)},${Math.round(m.y * 2)}`; if (seenAt.has(k)) continue; seenAt.add(k);
+      const half = m.w / 2 + 0.12, X = (m.x + ox) * PX, Y = (m.y + oy) * PX;
+      const c = m.axis === "v" ? [X, Y - half * PX, X, Y + half * PX] : [X - half * PX, Y, X + half * PX, Y];
+      const locked = o.locked === true, secret = o.secret === true;
+      doors.push({ c: c.map(Math.round), move: MOVE, sight: SENSE, light: SENSE, sound: SENSE, door: secret ? 2 : 1, ds: locked ? 2 : 0, room: o.name, axis: m.axis });
+    }
+  }
+  return { walls, doors };
+}
+function spotsOf(L) {
+  const { ox, oy, nx, ny } = L.fd;
+  const sp = L.plan.rooms.map(o => {
+    // the floor cell nearest the room centre that is clear of walls
+    let best = -1, bd = 1e9; const ci = (o.cx + ox) * CELL, cj = (o.cy + oy) * CELL;
+    const R = Math.ceil(Math.max(o.w, o.h) / 2 * CELL);
+    for (let j = Math.max(0, Math.floor(cj - R)); j <= Math.min(ny - 1, Math.ceil(cj + R)); j++)
+      for (let i = Math.max(0, Math.floor(ci - R)); i <= Math.min(nx - 1, Math.ceil(ci + R)); i++) {
+        const k = j * nx + i; if (!L.seen[k] || L.D[k] < 3) continue;
+        const d = Math.hypot(i - ci, j - cj); if (d < bd) { bd = d; best = k; }
+      }
+    const k = best >= 0 ? best : nearestFloor(L.floor, nx, ny, [Math.floor(ci), Math.floor(cj)]);
+    return { name: o.name, type: o.type, at: [Math.round(((k % nx) + 0.5) / CELL * PX), Math.round((((k / nx) | 0) + 0.5) / CELL * PX)] };
+  });
+  return sp;
+}
+function lightsOf(L, theme, req, r, spots) {
+  const lit = req.lit ?? theme.lit ?? "none";
+  const src = theme.light;
+  if (!src || lit === "none") return [];
+  const names = Array.isArray(lit) ? lit.map(lc) : null;
+  const out = [];
+  L.plan.rooms.forEach((o, i) => {
+    const on = names ? names.includes(lc(o.name)) : (lit === "all" || o.hub || (theme.litTypes ?? []).includes(o.type) || (theme.litRoles ?? []).includes(o.role) ||
+      (!L.plan.pg?.prog?.roles?.length && i % 2 === 1));
+    if (!on) return;
+    const at = spots[i].at;
+    const n = o.w * o.h >= 60 ? 2 : 1;
+    for (let k = 0; k < n; k++) {
+      const off = n === 1 ? [0, 0] : [(k ? 1 : -1) * o.w * 0.28 * PX, 0];
+      out.push({ x: at[0] + off[0], y: at[1] + off[1], room: o.name, piece: src.piece ?? null,
+        config: { dim: src.dim, bright: src.bright, color: src.color, alpha: src.alpha ?? 0.45, animation: src.animation ? { type: src.animation, speed: 2, intensity: 3 } : undefined } });
+    }
+  });
+  return out;
+}
+
+// ---------- dressing: small things baked into the picture, placed on the mask ----------
+function dressingOf(L, theme, r) {
+  const { nx, ny } = L.fd, out = [];
+  const wi = L.wayIn;
+  const cells = [];
+  for (let k = 0; k < nx * ny; k++) if (L.seen[k]) cells.push(k);
+  const near = (k, a, b) => L.D[k] >= a && L.D[k] <= b;
+  const clearOfWay = k => Math.hypot((k % nx) / CELL - wi[0], ((k / nx) | 0) / CELL - wi[1]) > 3;
+  for (const [kind, density] of Object.entries(theme.dressing ?? {})) {
+    if (!density) continue;
+    const n = Math.round(density * cells.length / (CELL * CELL) / 12);
+    const [a, b] = { rubble: [1, 3], bones: [2, 12], filth: [1, 20], scrap: [1, 4], puddle: [3, 30], stalagmite: [1, 3], fungus: [1, 3], web: [1, 2], dust: [2, 40] }[kind] ?? [1, 40];
+    for (let t = 0, made = 0; t < n * 20 && made < n; t++) {
+      const k = cells[Math.floor(r() * cells.length)];
+      if (!near(k, a, b) || !clearOfWay(k)) continue;
+      out.push({ kind, x: ((k % nx) + r()) / CELL * PX, y: (((k / nx) | 0) + r()) / CELL * PX, s: r.range(0.6, 1.4), a: r() * Math.PI * 2, seed: Math.floor(r() * 1e9) });
+      made++;
+    }
+  }
+  return out;
+}
+
+// ---------- furnished for use, and worn by it ----------
+// Each room gets the things its use needs (themes file "furnish", by role, with maker overrides in
+// "furnishByMaker"). Things are baked into the picture: plain drawn shapes with a shadow, never AI
+// art. They stand on the mask, clear of doors and of the worn track people walk.
+// w runs along the wall (or along the room for things in the middle), h is the depth, in squares.
+const PIECES = {
+  bed: { w: 1.1, h: 2, label: "beds" }, bunk: { w: 1.1, h: 2.1, label: "bunks" }, pallet: { w: 1, h: 1.9, label: "straw pallets" },
+  bedroll: { w: 0.8, h: 1.7, label: "bedrolls" }, heap: { w: 2.4, h: 2.2, label: "nest heaps", round: true },
+  chest: { w: 1.1, h: 0.7, label: "chests" }, barrel: { w: 0.8, h: 0.8, label: "barrels", round: true }, barrels: { w: 2.2, h: 1.6, label: "barrels" },
+  crates: { w: 1.8, h: 1.6, label: "crates" }, sacks: { w: 1.6, h: 1, label: "sacks" }, shelf: { w: 2.6, h: 0.6, label: "shelves" },
+  rack: { w: 2.2, h: 0.5, label: "weapon racks" }, hearth: { w: 2.2, h: 1.1, label: "hearth", fire: true }, firepit: { w: 1.7, h: 1.7, label: "fire pit", round: true, fire: true },
+  brazier: { w: 0.9, h: 0.9, label: "braziers", round: true, fire: true }, woodpile: { w: 1.4, h: 0.7, label: "woodpile" },
+  longtable: { w: 4.2, h: 2.2, label: "long tables with benches" }, table: { w: 2.2, h: 2.2, label: "table and stools" },
+  anvil: { w: 1, h: 0.6, label: "anvil" }, forge: { w: 2.2, h: 1.6, label: "forge hearth", fire: true }, workbench: { w: 2.6, h: 0.9, label: "workbenches" },
+  cauldron: { w: 1.2, h: 1.2, label: "cooking pot", round: true }, altar: { w: 2, h: 1, label: "altar" }, statue: { w: 1.3, h: 1.3, label: "statues" },
+  sarcophagus: { w: 1.3, h: 2.6, label: "sarcophagus" }, coffin: { w: 0.9, h: 2.1, label: "coffins" }, urns: { w: 1.4, h: 0.7, label: "urns" },
+  cage: { w: 1.8, h: 1.8, label: "cages" }, ore: { w: 1.8, h: 1.6, label: "ore heaps", round: true }, cart: { w: 1.2, h: 2.2, label: "ore cart" },
+  vat: { w: 1.8, h: 1.8, label: "vats", round: true }, well: { w: 1.6, h: 1.6, label: "well", round: true }, rug: { w: 2.6, h: 3.6, label: "rug", flat: true },
+  circle: { w: 3.4, h: 3.4, label: "painted circle", round: true, flat: true }, totem: { w: 0.9, h: 0.9, label: "crude totems", round: true },
+  throne: { w: 3, h: 2.2, label: "high seat on a dais" }, latrine: { w: 2.2, h: 0.9, label: "latrine bench" }, chains: { w: 1.4, h: 0.4, label: "chains on the wall" },
+  straw: { w: 1.6, h: 1.4, label: "straw", flat: true }, bones: { w: 1.6, h: 1.4, label: "bone pile", round: true }, candles: { w: 0.6, h: 0.6, label: "candle stands", round: true },
+  loot: { w: 2, h: 1.8, label: "loot pile", round: true }, tools: { w: 2, h: 0.5, label: "tools on the wall" }, banner: { w: 1.8, h: 0.3, label: "banners" },
+  barricade: { w: 2.6, h: 0.8, label: "barricade" }, desk: { w: 1.8, h: 1, label: "desk" }
+};
+function folkCount(spec, pg, nSame) {
+  if (spec === "folk") return clamp(Math.round((pg?.folkN ?? 12) / Math.max(1, nSame)), 2, 14);
+  if (Array.isArray(spec)) return spec;
+  return spec ?? 1;
+}
+function furnishOf(L, theme, req, r, spots) {
+  const { nx, ny, ox, oy } = L.fd, D = L.D, seen = L.seen, plan = L.plan;
+  const recipes = theme.furnish ?? {}, byMaker = theme.furnishByMaker ?? {};
+  const occ = new Uint8Array(nx * ny);
+  const out = [];
+  const abandoned = theme.state === "abandoned";
+  const C = v => Math.round(v * CELL);
+  const mark = (x, y, rad) => {   // x,y in squares of the picture
+    const R = C(rad), ci = C(x), cj = C(y);
+    for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) if (i >= 0 && j >= 0 && i < nx && j < ny && (i - ci) ** 2 + (j - cj) ** 2 <= R * R) occ[j * nx + i] = 1;
+  };
+  const markLine = (a, b, half) => { const L2 = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L2 * 2)); for (let k = 0; k <= n; k++) mark(lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n), half); };
+  // keep doors, the way in and the walking lines clear
+  const tracks = [];
+  const spotSq = plan.rooms.map((o, i) => [spots[i].at[0] / PX, spots[i].at[1] / PX]);
+  for (const m of L.fd.mouths) mark(m.x + ox, m.y + oy, Math.max(1.3, m.w / 2 + 0.6));
+  mark(L.wayIn[0], L.wayIn[1], 2.4);
+  for (const o of plan.rooms) {
+    const ms = L.fd.mouths.filter(m => m.room === o.i || (plan.rooms[m.room]?.annex && plan.rooms[m.room].parent === o.i && m.annex) || m.room === o.i).map(m => [m.x + ox, m.y + oy]);
+    if (o.i === 0) ms.push([L.wayIn[0], L.wayIn[1]]);
+    const c = [o.cx + ox, o.cy + oy];
+    for (const p of ms) {
+      tracks.push([p, c]);
+      // only the step in from each door is kept clear; things keep a gap between them to walk through
+      const d = Math.hypot(c[0] - p[0], c[1] - p[1]) || 1, q = Math.min(o.w, o.h) >= 16 ? c : [p[0] + (c[0] - p[0]) / d * 1.6, p[1] + (c[1] - p[1]) / d * 1.6];
+      markLine(p, q, 0.4);
+    }
+  }
+  for (const s of L.fd.segs) tracks.push([[s.x1 + ox, s.y1 + oy], [s.x2 + ox, s.y2 + oy], true]);
+  // a cell belongs to a room when it lies inside the room's box
+  const inRoom = (o, i, j) => { const x = (i + 0.5) / CELL - ox, y = (j + 0.5) / CELL - oy; return Math.abs(x - o.cx) <= o.w / 2 && Math.abs(y - o.cy) <= o.h / 2; };
+  const straight = (theme.straightness ?? 0) >= 0.8;
+  const tryPlace = (o, P, at, key) => {
+    const cells = [];
+    const i0 = Math.max(0, C(o.cx + ox - o.w / 2)), i1 = Math.min(nx - 1, C(o.cx + ox + o.w / 2));
+    const j0 = Math.max(0, C(o.cy + oy - o.h / 2)), j1 = Math.min(ny - 1, C(o.cy + oy + o.h / 2));
+    const need = at === "wall" ? [C(P.h / 2) + 1, C(P.h / 2) + 2] : [C(Math.min(P.w, P.h) / 2), 9999];
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * nx + i;
+      if (!seen[k] || occ[k] || D[k] < need[0] || D[k] > need[1] || !inRoom(o, i, j)) continue;
+      cells.push(k);
+    }
+    if (!cells.length) return null;
+    const cx = C(o.cx + ox), cy = C(o.cy + oy);
+    const order = at === "centre" ? cells.map(k => [k, Math.hypot(k % nx - cx, ((k / nx) | 0) - cy) + r() * CELL * 2]).sort((a, b) => a[1] - b[1]).map(a => a[0])
+      : cells.map(k => [k, r()]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
+    for (const k of order.slice(0, 80)) {
+      const i = k % nx, j = (k / nx) | 0;
+      let th;
+      if (at === "wall") {
+        const g = (a, b) => (a >= 0 && b >= 0 && a < nx && b < ny ? D[b * nx + a] : 0);
+        let gx = g(i + 2, j) - g(i - 2, j), gy = g(i, j + 2) - g(i, j - 2);
+        if (!gx && !gy) continue;
+        if (straight) { if (Math.abs(gx) >= Math.abs(gy)) gy = 0; else gx = 0; }
+        const n = Math.hypot(gx, gy); th = Math.atan2(-gx / n, gy / n);
+      } else {
+        th = (o.w >= o.h ? 0 : Math.PI / 2) + (P.w < P.h ? Math.PI / 2 : 0);
+        if (!straight) th += r.range(-0.5, 0.5);
+      }
+      if (!straight && at === "wall") th += r.range(-0.15, 0.15);
+      const x = (i + 0.5) / CELL, y = (j + 0.5) / CELL;
+      // every cell under it must be free floor
+      const cs = Math.cos(th), sn = Math.sin(th), hw = P.w / 2 + 0.05, hh = P.h / 2 + 0.05, R = Math.hypot(hw, hh);
+      let ok = true; const under = [];
+      for (let b = C(y - R); b <= C(y + R) && ok; b++) for (let a = C(x - R); a <= C(x + R); a++) {
+        const px = (a + 0.5) / CELL - x, py = (b + 0.5) / CELL - y;
+        const lx = px * cs + py * sn, ly = -px * sn + py * cs;
+        if (Math.abs(lx) > hw || Math.abs(ly) > hh) continue;
+        if (a < 0 || b < 0 || a >= nx || b >= ny) { ok = false; break; }
+        const kk = b * nx + a;
+        if (!seen[kk] || occ[kk] || D[kk] < 1) { ok = false; break; }
+        under.push(kk);
+      }
+      if (!ok) continue;
+      for (const kk of under) occ[kk] = 1;
+      mark(x, y, Math.min(P.w, P.h) / 2 + 0.3);   // a little room round it
+      return { t: key, x, y, th, w: P.w, h: P.h, room: o.name, seed: Math.floor(r() * 1e9) };
+    }
+    return null;
+  };
+  for (const o of plan.rooms) {
+    const key = o.furnish ?? o.role;
+    const list = byMaker[key] ?? recipes[key] ?? byMaker[o.type] ?? recipes[o.type] ?? [];
+    const nSame = plan.rooms.filter(q => (q.furnish ?? q.role) === key).length;
+    const got = [];
+    for (const it of list) {
+      const P = PIECES[it.t]; if (!P) continue;
+      let n = folkCount(it.n, plan.pg, nSame); if (Array.isArray(n)) n = r.int(n[0], n[1]);
+      if (it.chance != null && !r.chance(it.chance)) continue;
+      for (let c = 0; c < n; c++) {
+        if (abandoned && !P.fire && r.chance(0.3)) continue;          // carried off or smashed
+        const p = tryPlace(o, P, it.at ?? "wall", it.t);
+        if (!p) break;
+        if (abandoned) { p.broken = true; p.th += r.range(-0.6, 0.6); }
+        out.push(p); got.push(it.t);
+      }
+    }
+    o.things = [...new Set(got)].slice(0, 5).map(t => PIECES[t].label);
+  }
+  return { things: out, tracks };
+}
+
+// ---------- drawing the things ----------
+function drawThing(g, d, theme) {
+  const P = PIECES[d.t]; if (!P) return;
+  const r = rng(d.seed), W = d.w * PX, H = d.h * PX;
+  const col = { wood: "#6b4a2e", wood2: "#4e3420", stone: "#7d776d", stone2: "#5c564e", metal: "#4d4d52", cloth: "#7a3a2a", straw: "#a88f55", bone: "#d6ccb4", gold: "#c9a24a", ...(theme.colours ?? {}) };
+  g.save(); g.translate(d.x * PX, d.y * PX); g.rotate(d.th);
+  if (d.broken) g.globalAlpha = 0.85;
+  const shadow = (fn) => { if (P.flat) return; g.save(); g.translate(7, 9); g.fillStyle = "rgba(0,0,0,0.45)"; fn(true); g.restore(); };
+  const rect = (x, y, w, h, fill, stroke) => { g.fillStyle = fill; g.fillRect(x, y, w, h); if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); } };
+  const circ = (x, y, rad, fill, stroke) => { g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); } };
+  const planks = (x, y, w, h, n, c1, c2) => { rect(x, y, w, h, c1, c2); g.strokeStyle = "rgba(0,0,0,0.3)"; g.lineWidth = 2; for (let k = 1; k < n; k++) { const yy = y + h * k / n; g.beginPath(); g.moveTo(x + 3, yy); g.lineTo(x + w - 3, yy); g.stroke(); } };
+  const fire = (x, y, rad) => {
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, "#fff2b0"); gr.addColorStop(0.35, "#ffa040"); gr.addColorStop(0.75, "#c0401a"); gr.addColorStop(1, "rgba(80,20,5,0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+  };
+  const barrel = (x, y, rad) => { circ(x, y, rad, col.wood, "#2a1a0e"); g.strokeStyle = "#3a3a3e"; g.lineWidth = 3; g.beginPath(); g.arc(x, y, rad * 0.72, 0, Math.PI * 2); g.stroke(); circ(x, y, rad * 0.18, "#2a1a0e"); };
+  const crate = (x, y, s) => { rect(x - s / 2, y - s / 2, s, s, "#8a6a40", "#3a2814"); g.strokeStyle = "#3a2814"; g.lineWidth = 3; g.beginPath(); g.moveTo(x - s / 2 + 4, y - s / 2 + 4); g.lineTo(x + s / 2 - 4, y + s / 2 - 4); g.stroke(); };
+  switch (d.t) {
+    case "bed": case "bunk": case "pallet": case "bedroll": {
+      shadow(() => g.fillRect(-W / 2, -H / 2, W, H));
+      if (d.t === "bedroll") { g.fillStyle = r.pick(["#5a4a36", "#4d4a3a", "#6a5136"]); g.beginPath(); g.ellipse(0, 0, W / 2, H / 2, 0, 0, 7); g.fill(); g.strokeStyle = "rgba(0,0,0,0.3)"; g.lineWidth = 2; g.stroke(); break; }
+      if (d.t === "pallet") { rect(-W / 2, -H / 2, W, H, col.straw, "#6e5a30"); g.fillStyle = r.pick(["#6a4a3a", "#55503f", "#5e3a2e"]); g.fillRect(-W / 2 + 6, -H / 2 + H * 0.3, W - 12, H * 0.6); break; }
+      planks(-W / 2, -H / 2, W, H, 1, col.wood, "#2a1a0e");
+      g.fillStyle = "#d8d0bc"; g.fillRect(-W / 2 + 8, -H / 2 + 8, W - 16, H * 0.18);
+      g.fillStyle = r.pick([col.cloth, "#4a5a6a", "#5a6a3a", "#6a5a4a"]); g.fillRect(-W / 2 + 5, -H / 2 + H * 0.32, W - 10, H * 0.62);
+      if (d.t === "bunk") { g.strokeStyle = "#2a1a0e"; g.lineWidth = 5; g.strokeRect(-W / 2 + 2, -H / 2 + 2, W - 4, H - 4); }
+      break;
+    }
+    case "heap": case "straw": case "loot": case "bones": case "ore": {
+      const n = d.t === "straw" ? 18 : 26;
+      if (d.t !== "straw") shadow(() => { g.beginPath(); g.ellipse(0, 0, W / 2, H / 2, 0, 0, 7); g.fill(); });
+      for (let k = 0; k < n; k++) {
+        const a = r() * 7, q = Math.sqrt(r()), x = Math.cos(a) * q * W / 2 * 0.9, y = Math.sin(a) * q * H / 2 * 0.9;
+        if (d.t === "heap") { g.fillStyle = r.pick(["#8a7448", "#6e5a3a", "#5a4a3a", "#7a6a4a", "#4e3e2e"]); g.beginPath(); g.ellipse(x, y, r.range(10, 22), r.range(5, 10), r() * 3, 0, 7); g.fill(); }
+        else if (d.t === "straw") { g.strokeStyle = r.pick(["#b09a5a", "#9a8448", "#c4ae6a"]); g.lineWidth = 2.5; const L2 = r.range(8, 22), b = r() * 3; g.beginPath(); g.moveTo(x - Math.cos(b) * L2, y - Math.sin(b) * L2); g.lineTo(x + Math.cos(b) * L2, y + Math.sin(b) * L2); g.stroke(); }
+        else if (d.t === "loot") { g.fillStyle = r.pick([col.gold, "#8a8a90", "#7a4a2a", "#a03a2a", "#5a5a60"]); g.save(); g.translate(x, y); g.rotate(r() * 3); g.fillRect(-r.range(4, 12), -r.range(3, 7), r.range(8, 22), r.range(5, 12)); g.restore(); }
+        else if (d.t === "bones") { g.strokeStyle = col.bone; g.lineWidth = r.range(3, 5); const L2 = r.range(8, 20), b = r() * 3; g.beginPath(); g.moveTo(x - Math.cos(b) * L2, y - Math.sin(b) * L2); g.lineTo(x + Math.cos(b) * L2, y + Math.sin(b) * L2); g.stroke(); }
+        else { const v = r.int(70, 110); g.fillStyle = r.chance(0.2) ? "#8a7a5a" : `rgb(${v},${v - 4},${v - 10})`; poly(g, x, y, r.range(6, 14), r); g.fill(); }
+      }
+      if (d.t === "bones" && r.chance(0.7)) { circ(0, 0, 12, col.bone); g.fillStyle = "rgba(0,0,0,0.6)"; g.beginPath(); g.arc(-4, -2, 2.5, 0, 7); g.arc(4, -2, 2.5, 0, 7); g.fill(); }
+      break;
+    }
+    case "chest": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); planks(-W / 2, -H / 2, W, H, 2, "#7a5432", "#2a1a0e"); g.fillStyle = col.metal; g.fillRect(-W / 2 + W * 0.2, -H / 2, 6, H); g.fillRect(W / 2 - W * 0.2 - 6, -H / 2, 6, H); circ(0, H / 2 - 8, 5, col.gold); break; }
+    case "barrel": shadow(() => { g.beginPath(); g.arc(0, 0, W / 2, 0, 7); g.fill(); }); barrel(0, 0, W / 2); break;
+    case "barrels": { const n = r.int(2, 4); for (let k = 0; k < n; k++) { const x = -W / 2 + 40 + (k % 2) * 70 + r.range(-5, 5), y = -H / 2 + 40 + Math.floor(k / 2) * 70; shadow(() => { g.beginPath(); g.arc(x, y, 36, 0, 7); g.fill(); }); barrel(x, y, 36); } break; }
+    case "crates": { const n = r.int(2, 4); for (let k = 0; k < n; k++) { const x = -W / 2 + 42 + (k % 2) * 80 + r.range(-6, 6), y = -H / 2 + 42 + Math.floor(k / 2) * 76; g.save(); g.translate(x, y); g.rotate(r.range(-0.15, 0.15)); shadow(() => g.fillRect(-38, -38, 76, 76)); crate(0, 0, 76); g.restore(); } break; }
+    case "sacks": { for (let k = 0; k < 4; k++) { const x = -W / 2 + 30 + k * (W - 60) / 3, y = r.range(-10, 10); shadow(() => { g.beginPath(); g.ellipse(x, y, 26, 34, 0, 0, 7); g.fill(); }); g.fillStyle = r.pick(["#9a8458", "#8a7650", "#a8946a"]); g.beginPath(); g.ellipse(x, y, 26, 34, r.range(-0.4, 0.4), 0, 7); g.fill(); g.strokeStyle = "rgba(0,0,0,0.3)"; g.lineWidth = 2; g.stroke(); } break; }
+    case "shelf": case "rack": case "tools": case "banner": {
+      if (d.t === "banner") { g.fillStyle = r.pick(theme.bannerColours ?? ["#6a1a1a", "#1a3a5a", "#3a4a1a"]); g.fillRect(-W / 2, -H / 2, W, H); g.fillStyle = col.gold; g.fillRect(-W / 2, -H / 2, W, 4); break; }
+      shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); planks(-W / 2, -H / 2, W, H, 1, col.wood2, "#20140a");
+      for (let k = 0; k < 7; k++) {
+        const x = -W / 2 + 14 + k * (W - 28) / 6;
+        if (d.t === "shelf") { g.fillStyle = r.pick(["#8a6a40", "#5a5a60", "#a08a60", "#6a3a2a", "#c8c0a8"]); g.fillRect(x - 9, -H / 2 + 8, 16, H - 16); }
+        else { g.strokeStyle = d.t === "rack" ? "#a0a0a8" : "#8a8a8a"; g.lineWidth = 4; g.beginPath(); g.moveTo(x, -H / 2 + 4); g.lineTo(x + r.range(-6, 6), H / 2 + (d.t === "rack" ? 18 : 6)); g.stroke(); }
+      }
+      break;
+    }
+    case "hearth": case "forge": {
+      shadow(() => g.fillRect(-W / 2, -H / 2, W, H));
+      rect(-W / 2, -H / 2, W, H, d.t === "forge" ? "#5a3a30" : col.stone2, "#2a2520");
+      g.fillStyle = "#1a1512"; g.fillRect(-W / 2 + 18, -H / 2 + 14, W - 36, H - 26);
+      if (!d.broken) fire(0, d.t === "forge" ? 0 : 8, Math.min(W, H) * 0.42); else { g.fillStyle = "#3a3632"; g.fillRect(-W / 4, -4, W / 2, 12); }
+      if (d.t === "forge") { g.fillStyle = "#4a3828"; g.beginPath(); g.ellipse(W / 2 - 10, H / 2 + 14, 26, 16, 0.3, 0, 7); g.fill(); }
+      break;
+    }
+    case "firepit": case "brazier": {
+      shadow(() => { g.beginPath(); g.arc(0, 0, W / 2, 0, 7); g.fill(); });
+      if (d.t === "brazier") { circ(0, 0, W / 2, "#3a3632", "#151312"); circ(0, 0, W / 2 - 10, "#1a1512"); }
+      else { for (let k = 0; k < 10; k++) { const a = k / 10 * 7; const v = r.int(70, 105); g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; poly(g, Math.cos(a) * W * 0.42, Math.sin(a) * H * 0.42, 14, r); g.fill(); } circ(0, 0, W * 0.32, "#1e1814"); }
+      if (!d.broken) fire(0, 0, W * (d.t === "brazier" ? 0.36 : 0.3));
+      break;
+    }
+    case "woodpile": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (let k = 0; k < 6; k++) { const y = -H / 2 + 10 + (k % 3) * (H - 20) / 2; const x = -W / 2 + 10 + Math.floor(k / 3) * W / 2; g.fillStyle = r.pick(["#6a4a2a", "#5a3e22", "#7a5634"]); g.fillRect(x, y - 9, W / 2 - 14, 18); circ(x + W / 2 - 14, y, 9, "#a08058"); } break; }
+    case "longtable": case "table": case "desk": case "workbench": {
+      if (d.t === "longtable") {
+        for (const s of [-1, 1]) { shadow(() => g.fillRect(-W / 2 + 10, s * H * 0.36 - 10, W - 20, 20)); planks(-W / 2 + 10, s * H * 0.36 - 11, W - 20, 22, 1, col.wood2, "#20140a"); }
+        shadow(() => g.fillRect(-W / 2, -H * 0.22, W, H * 0.44)); planks(-W / 2, -H * 0.22, W, H * 0.44, 3, col.wood, "#2a1a0e");
+        for (let k = 0; k < 5; k++) { if (r.chance(0.5)) circ(-W / 2 + 40 + k * (W - 80) / 4, r.range(-12, 12), 9, r.pick(["#c8c0a8", "#8a8a90", "#7a5a3a"])); }
+      } else if (d.t === "table") {
+        for (const [x, y] of [[-W * 0.38, 0], [W * 0.38, 0], [0, -H * 0.38], [0, H * 0.38]]) if (r.chance(0.8)) { shadow(() => { g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); }); circ(x, y, 14, col.wood2, "#20140a"); }
+        shadow(() => g.fillRect(-W * 0.28, -H * 0.28, W * 0.56, H * 0.56)); planks(-W * 0.28, -H * 0.28, W * 0.56, H * 0.56, 3, col.wood, "#2a1a0e");
+      } else {
+        shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); planks(-W / 2, -H / 2, W, H, d.t === "desk" ? 2 : 2, col.wood, "#2a1a0e");
+        for (let k = 0; k < 3; k++) { g.fillStyle = r.pick(["#8a8a90", "#c8c0a8", "#5a5a60", "#a08a60"]); g.fillRect(-W / 2 + 20 + k * W / 3.3, -H / 4, r.range(14, 30), r.range(8, 16)); }
+      }
+      break;
+    }
+    case "anvil": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); g.fillStyle = "#3a3a3e"; g.beginPath(); g.moveTo(-W / 2, -H / 4); g.lineTo(W / 2 - 18, -H / 4); g.lineTo(W / 2, 0); g.lineTo(W / 2 - 18, H / 4); g.lineTo(-W / 2, H / 4); g.closePath(); g.fill(); g.strokeStyle = "#6a6a70"; g.lineWidth = 3; g.stroke(); break; }
+    case "cauldron": case "vat": case "well": {
+      shadow(() => { g.beginPath(); g.arc(0, 0, W / 2, 0, 7); g.fill(); });
+      if (d.t === "well") { circ(0, 0, W / 2, col.stone, "#3a3530"); circ(0, 0, W / 2 - 18, "#0e1416"); g.strokeStyle = "rgba(150,180,190,0.25)"; g.lineWidth = 3; g.beginPath(); g.arc(-6, -6, W / 4, 0, 2); g.stroke(); }
+      else if (d.t === "vat") { circ(0, 0, W / 2, col.wood, "#2a1a0e"); g.strokeStyle = col.metal; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, W / 2 - 8, 0, 7); g.stroke(); circ(0, 0, W / 2 - 16, "#3a2a14"); }
+      else { circ(0, 0, W / 2, "#2a2a2e", "#111"); circ(0, 0, W / 2 - 10, d.broken ? "#2a2520" : "#4a3a1e"); }
+      break;
+    }
+    case "altar": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); rect(-W / 2, -H / 2, W, H, col.stone, "#3a3530"); g.fillStyle = theme.altarCloth ?? "#5a1a1a"; g.fillRect(-W / 2 + 10, -H / 2 + 6, W - 20, H * 0.3); for (const x of [-W / 3, W / 3]) circ(x, H / 6, 7, "#e8e0c8"); break; }
+    case "statue": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); rect(-W / 2, -H / 2, W, H, col.stone2, "#2a2520"); circ(0, 0, W * 0.3, col.stone, "#3a3530"); circ(0, -W * 0.05, W * 0.14, "#9a9488"); break; }
+    case "sarcophagus": case "coffin": {
+      shadow(() => g.fillRect(-W / 2, -H / 2, W, H));
+      if (d.t === "coffin") { g.fillStyle = col.wood2; g.beginPath(); g.moveTo(-W * 0.3, -H / 2); g.lineTo(W * 0.3, -H / 2); g.lineTo(W / 2, -H * 0.25); g.lineTo(W * 0.32, H / 2); g.lineTo(-W * 0.32, H / 2); g.lineTo(-W / 2, -H * 0.25); g.closePath(); g.fill(); g.strokeStyle = "#1a1008"; g.lineWidth = 3; g.stroke(); break; }
+      rect(-W / 2, -H / 2, W, H, col.stone, "#3a3530"); rect(-W / 2 + 12, -H / 2 + 12, W - 24, H - 24, col.stone2);
+      g.fillStyle = theme.inlay?.color ?? "#8a8276"; g.globalAlpha *= 0.6; g.fillRect(-W / 2 + 12, -H / 2 + 12, W - 24, 8); g.fillRect(-W / 2 + 12, H / 2 - 20, W - 24, 8); g.globalAlpha = d.broken ? 0.85 : 1;
+      if (d.broken) { g.fillStyle = "#1a1714"; g.fillRect(-W / 2 + 14, -H * 0.1, W - 28, H * 0.35); }
+      break;
+    }
+    case "urns": { for (let k = 0; k < 3; k++) { const x = -W / 2 + 22 + k * (W - 44) / 2; shadow(() => { g.beginPath(); g.arc(x, 0, 18, 0, 7); g.fill(); }); circ(x, 0, 18, theme.urnColour ?? "#8a6a4a", "#2a1a0e"); circ(x, 0, 7, "#1a120a"); } break; }
+    case "candles": { circ(0, 0, W / 2, "#2a2a2e", "#111"); for (let k = 0; k < 3; k++) { const a = k / 3 * 7; circ(Math.cos(a) * W / 4, Math.sin(a) * W / 4, 6, "#e8e0c8"); if (!d.broken) fire(Math.cos(a) * W / 4, Math.sin(a) * W / 4, 10); } break; }
+    case "cage": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); g.strokeStyle = "#5a5a60"; g.lineWidth = 5; g.strokeRect(-W / 2 + 3, -H / 2 + 3, W - 6, H - 6); g.lineWidth = 3; for (let k = 1; k < 6; k++) { const x = -W / 2 + k * W / 6; g.beginPath(); g.moveTo(x, -H / 2 + 3); g.lineTo(x, H / 2 - 3); g.stroke(); } break; }
+    case "cart": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (const y of [-H / 3, H / 3]) for (const s of [-1, 1]) rect(s * W / 2 - 8, y - 16, 16, 32, "#2a2a2e"); planks(-W / 2 + 8, -H / 2, W - 16, H, 3, col.wood, "#2a1a0e"); for (let k = 0; k < 6; k++) { const v = r.int(70, 105); g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; poly(g, r.range(-W / 4, W / 4), r.range(-H / 3, H / 3), 12, r); g.fill(); } break; }
+    case "rug": { g.fillStyle = theme.rugColour ?? "#5a2422"; g.globalAlpha *= 0.85; g.fillRect(-W / 2, -H / 2, W, H); g.strokeStyle = col.gold; g.lineWidth = 5; g.strokeRect(-W / 2 + 12, -H / 2 + 12, W - 24, H - 24); break; }
+    case "circle": { g.strokeStyle = theme.circleColour ?? "rgba(170,30,30,0.7)"; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, W / 2 - 6, 0, 7); g.stroke(); g.lineWidth = 4; g.beginPath(); g.arc(0, 0, W / 2 - 30, 0, 7); g.stroke(); for (let k = 0; k < 5; k++) { const a = k / 5 * 7 - 1.57; circ(Math.cos(a) * (W / 2 - 6), Math.sin(a) * (W / 2 - 6), 8, "#e8e0c8"); } break; }
+    case "totem": { shadow(() => { g.beginPath(); g.arc(0, 0, W / 2, 0, 7); g.fill(); }); circ(0, 0, W / 2, "#4a3420", "#1a1008"); g.strokeStyle = "#3a2814"; g.lineWidth = 8; g.beginPath(); g.moveTo(-W / 2 - 10, 0); g.lineTo(W / 2 + 10, 0); g.stroke(); circ(0, 0, 14, col.bone); break; }
+    case "throne": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); rect(-W / 2, -H / 2, W, H, col.stone2, "#2a2520"); rect(-W / 2 + 14, -H / 2 + 14, W - 28, H - 28, col.stone); rect(-W * 0.18, -H / 2 + 8, W * 0.36, H * 0.42, theme.throneColour ?? col.wood, "#1a1008"); g.fillStyle = theme.altarCloth ?? col.cloth; g.fillRect(-W * 0.13, -H / 2 + 20, W * 0.26, H * 0.26); break; }
+    case "latrine": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); planks(-W / 2, -H / 2, W, H, 1, col.wood2, "#20140a"); for (const x of [-W / 4, W / 4]) circ(x, 0, 12, "#140f0a"); break; }
+    case "chains": { g.strokeStyle = "#6a6a70"; g.lineWidth = 3; for (const x of [-W / 3, W / 3]) { for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x, -H / 2 + 6 + k * 9, 4, 6, 0, 0, 7); g.stroke(); } circ(x, -H / 2 + 46, 8, "rgba(0,0,0,0)", "#6a6a70"); } break; }
+    case "barricade": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (let k = 0; k < 5; k++) { g.save(); g.translate(-W / 2 + 25 + k * (W - 50) / 4, r.range(-8, 8)); g.rotate(r.range(-0.6, 0.6)); g.fillStyle = r.pick(["#6a4a2a", "#5a3e22", "#4d3a28"]); g.fillRect(-12, -H / 2 - 6, 24, H + 12); g.restore(); } break; }
+  }
+  g.restore();
+}
+
+// ---------- answer ----------
+function compass(dx, dy) {
+  if (Math.hypot(dx, dy) < 4) return "centre";
+  const a = (Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360;
+  return ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"][Math.round(a / 45) % 8];
+}
+function describe(made, theme, req) {
+  const { plan, spots, way, walls, doors, lights, W, H, secs } = made;
+  const cx = W / 2, cy = H / 2, SW = { e: "east", w: "west", n: "north", s: "south" };
+  const room = s => {
+    const o = plan.rooms.find(o => o.name === s.name);
+    const where = o.annex ? `off the ${plan.rooms[o.parent].name}, ${SW[o.side]}` : compass((s.at[0] - cx) / PX, (s.at[1] - cy) / PX);
+    const bits = [where];
+    const deg = plan.links.filter(l => l.a === o.i || l.b === o.i).length + (o.i === 0 ? 1 : 0) + plan.rooms.filter(a => a.annex && a.parent === o.i).length;
+    if (!o.annex && deg === 1 && o.i !== 0) bits.push("dead end");
+    if (o.pillars) bits.push("pillars");
+    if (lights.some(l => l.room === o.name)) bits.push(theme.light?.word ?? "lit");
+    if (o.secret) bits.push("secret door");
+    else if (o.locked && doors.some(d => d.room === o.name)) bits.push("locked");
+    if (o.things?.length) bits.push(o.things.join(", "));
+    return `- ${s.name}${o.added && named ? " (added)" : ""}: ${o.use ?? (o.type === "room" ? "a room" : o.type)}; ${bits.join("; ")}`;
+  };
+  const added = plan.rooms.filter(o => o.added).length, named = [].concat(req.rooms ?? []).length > 0;
+  const outs = (plan.exits ?? []).filter(x => x.from >= 0).map(x => `${x.name} (${SW[x.side]}, from the ${plan.rooms[x.from].name})`);
+  const lines = [
+    `Made "${req.place}" (${theme.purposeName ? theme.purposeName + ", " : ""}${theme.kind} by ${theme.by}, ${theme.state}${theme.landName !== "reikland" ? `, ${theme.landName}` : ""}). ${plan.rooms.length} room${plan.rooms.length === 1 ? "" : "s"}${added && named ? ` (${added} added)` : ""}, ${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
+    `Way in: ${spots[0]?.name ?? way.name} (south).${outs.length ? ` Other ways out: ${outs.join(", ")}.` : ""}`,
+    `Rooms:`, ...spots.map(room), ...(plan.left?.length ? [`Left out for room on the map: ${plan.left.join(", ")}.`] : []),
+    `Looks: ${theme.looks ?? theme.kind}.`,
+    `${walls.length} walls${doors.length ? `, ${doors.length} doors (closed${doors.some(d => d.ds === 2) ? ", some locked" : ""}${doors.some(d => d.door === 2) ? ", some secret" : ""})` : ""}${lights.length ? `, ${lights.length} lights` : ", no lights"}. Dark: players see only their own light. Ask who carries a light, then \`light\`.`
+  ];
+  if (theme.notes?.length) lines.push(`Notes: ${theme.notes.join("; ")}`);
+  return lines.join("\n");
+}
+
+// ---------- everything but the picture ----------
+function make(themes, req) {
+  const theme = themeOf(themes, req);
+  if (theme.error) return { error: theme.error };
+  const seed = req.seed != null ? (Number(req.seed) >>> 0) : hash(`${lc(req.place)}|${theme.kind}|${theme.by}`);
+  const L = layoutWithRetry(req, theme, seed);
+  if (L.error) return { error: /\.$/.test(L.error) ? L.error : `${L.error}. Play it in words, or try other rooms.` };
+  const r = rng(L.seed ^ 0xabcdef);
+  const { walls, doors } = wallsOf(L, theme, r);
+  const spots = spotsOf(L);
+  const lights = lightsOf(L, theme, req, r, spots);
+  const { things, tracks } = furnishOf(L, theme, req, rng(L.seed ^ 0x5eed), spots);
+  // a room's light hangs over its fire when it has one
+  for (const o of L.plan.rooms) {
+    const fires = things.filter(t => t.room === o.name && PIECES[t.t]?.fire);
+    lights.filter(l => l.room === o.name).forEach((l, k) => { const f = fires[k]; if (f) { l.x = Math.round(f.x * PX); l.y = Math.round(f.y * PX); l.onFire = f.t; } });
+  }
+  const dressing = dressingOf(L, theme, r);
+  const W = L.fd.Wsq * PX, H = L.fd.Hsq * PX;
+  // big maps get fewer pixels a square so the picture stays about 4800 x 3600 px; everything here is
+  // in 100 px a square, and k scales it to the picture and the scene
+  const pps = Math.min(PX, Math.floor(Math.sqrt(MAX_PICTURE / (L.fd.Wsq * L.fd.Hsq))));
+  const k = pps / PX;
+  const way = { name: theme.wayWord ?? "way in", at: [Math.round(L.wayIn[0] * PX), Math.round(L.wayIn[1] * PX)] };
+  const loopsPx = L.loops.map(l => l.map(([x, y]) => [x / CELL * PX, y / CELL * PX]));
+  const holes = L.fd.holes.filter(h => h.pillar).map(h => ({ ...h, x: (h.x + L.fd.ox) * PX, y: (h.y + L.fd.oy) * PX, r: h.r * PX }));
+  const water = L.plan.rooms.filter(o => o.type === "pool").map(o => {
+    const wr = rng(L.seed ^ hash(o.name));
+    return { x: (o.cx + L.fd.ox + wr.range(-0.12, 0.12) * o.w) * PX, y: (o.cy + L.fd.oy - o.h * 0.08) * PX, rx: o.w * 0.3 * PX, ry: o.h * 0.26 * PX, seed: Math.floor(wr() * 1e9), room: o.name };
+  });
+  const rooms = L.plan.rooms.map(o => ({ name: o.name, type: o.type, form: o.form, cx: (o.cx + L.fd.ox) * PX, cy: (o.cy + L.fd.oy) * PX, w: o.w * PX, h: o.h * PX, pillars: !!o.pillars }));
+  const stub = { x: (L.plan.way.x + L.fd.ox) * PX, y0: (L.plan.rooms[0].cy + L.plan.rooms[0].h / 2 + L.fd.oy) * PX, y1: H };
+  // a spot in a pool room stands on the shore, not in the water
+  for (const w of water) {
+    const s = spots.find(s => s.name === w.room);
+    if (s && ((s.at[0] - w.x) / w.rx) ** 2 + ((s.at[1] - w.y) / w.ry) ** 2 < 1.3) s.at = [Math.round(w.x), Math.round(w.y + w.ry + 70)];
+  }
+  const dressing2 = dressing.filter(d => !water.some(w => ((d.x - w.x) / w.rx) ** 2 + ((d.y - w.y) / w.ry) ** 2 < 1.2));
+  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, loops: loopsPx, walls, doors, spots, way, lights, dressing: dressing2, holes, rooms, stub, water,
+    mask: { floor: L.floor, nx: L.fd.nx, ny: L.fd.ny, cell: PX / CELL } };
+}
+
+// ---------- textures made by code (seeded, tiling) ----------
+function hexRgb(h) { const n = parseInt(String(h).replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function makeCanvas(w, h) {
+  if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h);
+  const c = document.createElement("canvas"); c.width = w; c.height = h; return c;
+}
+const TEX_SIZE = 512;   // px; at 100 px a square, a texture covers 5.12 squares before it repeats
+function codeTexture(name, spec, seed) {
+  const S = TEX_SIZE, c = makeCanvas(S, S), g = c.getContext("2d");
+  const img = g.createImageData(S, S), d = img.data;
+  const base = hexRgb(spec.color ?? "#555"), alt = hexRgb(spec.color2 ?? spec.color ?? "#444");
+  const per = spec.scale ?? 16;                       // noise lattice cells across the tile
+  const n1 = noise2(seed, per), n2 = noise2(seed ^ 0x1234, per * 4), n3 = noise2(seed ^ 0x5678, per);
+  const blocks = spec.pattern;                        // flag, dressed, brick, planks, logs, none
+  const bw = (spec.block ?? [100, 100])[0], bh = (spec.block ?? [100, 100])[1];
+  const mortar = spec.mortar ?? 4, mcol = hexRgb(spec.mortarColor ?? "#1a1714");
+  const rb = rng(seed ^ 0x777);
+  const rows = Math.round(S / bh), tints = [];
+  for (let k = 0; k < 4096; k++) tints.push(rb.range(-1, 1));
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S * per, v = y / S * per;
+    let t = n1.fbm(u, v, 4);
+    const fine = n2(x / S * per * 4, y / S * per * 4);
+    let [R, G, B] = [lerp(base[0], alt[0], t), lerp(base[1], alt[1], t), lerp(base[2], alt[2], t)];
+    let shade = 1 + (fine - 0.5) * (spec.grain ?? 0.25);
+    if (spec.cracks) { const cr = Math.abs(n3.fbm(u * 1.5, v * 1.5, 3) - 0.5); if (cr < spec.cracks) shade *= 0.55 + cr / spec.cracks * 0.45; }
+    if (spec.speckle && fine > 1 - spec.speckle) shade *= 1.25;
+    if (blocks && blocks !== "none") {
+      let row = Math.floor(y / bh) % rows, off = (blocks === "brick" || blocks === "dressed" || blocks === "planks") && row % 2 ? bw / 2 : 0;
+      if (blocks === "flag") off = (row * 37) % bw;
+      const bx = ((x + off) % S + S) % S, col = Math.floor(bx / bw);
+      const lx = bx % bw, ly = y % bh;
+      const edge = blocks === "planks" ? Math.min(ly, bh - ly) : Math.min(lx, bw - lx, ly, bh - ly);
+      const tint = tints[(row * 64 + col) % 4096] * (spec.blockTint ?? 0.12);
+      shade *= 1 + tint;
+      if (blocks === "planks" && (lx < 2 || lx > bw - 2)) shade *= 0.6;
+      if (edge < mortar) { const m = edge / mortar; R = lerp(mcol[0], R, m * m); G = lerp(mcol[1], G, m * m); B = lerp(mcol[2], B, m * m); }
+      else if (edge < mortar + 3 && spec.bevel) shade *= 1 + spec.bevel;
+      if (blocks === "logs") { const yy = (y % bh) / bh; shade *= 0.7 + 0.45 * Math.sin(Math.PI * yy); }
+    }
+    const k = (y * S + x) * 4;
+    d[k] = clamp(R * shade, 0, 255); d[k + 1] = clamp(G * shade, 0, 255); d[k + 2] = clamp(B * shade, 0, 255); d[k + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+// ---------- the picture ----------
+// tex(name) -> {img, scale} or null; made by the caller (Foundry loads art files; the preview passes
+// stand-ins). Returns the canvas.
+function smoothPath(loops, smooth) {
+  const P = (typeof Path2D !== "undefined") ? new Path2D() : null;
+  for (const l of loops) {
+    if (!smooth || l.length < 4) { P.moveTo(l[0][0], l[0][1]); for (let k = 1; k < l.length; k++) P.lineTo(l[k][0], l[k][1]); P.closePath(); continue; }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    let m = mid(l[l.length - 1], l[0]); P.moveTo(m[0], m[1]);
+    for (let k = 0; k < l.length; k++) { const q = l[k], n = mid(q, l[(k + 1) % l.length]); P.quadraticCurveTo(q[0], q[1], n[0], n[1]); }
+    P.closePath();
+  }
+  return P;
+}
+function pattern(g, t, fallback) {
+  if (!t) return fallback;
+  const p = g.createPattern(t.img, "repeat");
+  if (p && t.scale && t.scale !== 1 && p.setTransform && typeof DOMMatrix !== "undefined") p.setTransform(new DOMMatrix().scale(t.scale));
+  return p ?? fallback;
+}
+function paint(made, tex) {
+  const { theme, W, H, loops } = made, k = made.k ?? 1;
+  const c = makeCanvas(Math.round(W * k), Math.round(H * k)), g = c.getContext("2d");
+  g.setTransform(k, 0, 0, k, 0, 0);
+  const smooth = !(theme.straightness >= 0.8);
+  const floorPath = smoothPath(loops, smooth);
+  const rr = rng(made.seed ^ 0x31337);
+  // rock
+  g.fillStyle = pattern(g, tex(theme.rock), theme.rockColor ?? "#2b2724"); g.fillRect(0, 0, W, H);
+  g.fillStyle = `rgba(0,0,0,${theme.rockDarken ?? 0.35})`; g.fillRect(0, 0, W, H);
+  // the rim along every wall (only its outer half shows once the floor is drawn)
+  const rim = theme.rim ?? {};
+  if (rim.width) {
+    g.save();
+    g.lineJoin = "round"; g.lineCap = "round";
+    g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = rim.width * 2 + 26; g.stroke(floorPath);
+    g.strokeStyle = pattern(g, tex(rim.texture), rim.color ?? "#55504a"); g.lineWidth = rim.width * 2; g.stroke(floorPath);
+    if (rim.highlight) { g.strokeStyle = rim.highlight; g.lineWidth = Math.max(2, rim.width * 0.5); g.stroke(floorPath); }
+    g.restore();
+  }
+  // floor
+  g.save();
+  g.clip(floorPath, "evenodd");
+  g.fillStyle = pattern(g, tex(theme.floor), theme.floorColor ?? "#6b6258"); g.fillRect(0, 0, W, H);
+  // patches of a second floor (damp, dirt) for variety
+  if (theme.floor2) {
+    const p2 = pattern(g, tex(theme.floor2), null);
+    if (p2) {
+      g.globalAlpha = theme.floor2Alpha ?? 0.5;
+      const nzp = noise2(made.seed ^ 0x4444);
+      const blob = makeCanvas(Math.ceil(W / 25), Math.ceil(H / 25)), bg = blob.getContext("2d"), id = bg.createImageData(blob.width, blob.height);
+      for (let j = 0; j < blob.height; j++) for (let i = 0; i < blob.width; i++) { const v = nzp.fbm(i * 0.07, j * 0.07, 3); id.data[(j * blob.width + i) * 4 + 3] = v > 0.55 ? clamp((v - 0.55) * 1200, 0, 255) : 0; }
+      bg.putImageData(id, 0, 0);
+      const layer = makeCanvas(c.width, c.height), lg = layer.getContext("2d");
+      lg.setTransform(k, 0, 0, k, 0, 0);
+      lg.fillStyle = pattern(lg, tex(theme.floor2), null); lg.fillRect(0, 0, W, H);
+      lg.globalCompositeOperation = "destination-in"; lg.imageSmoothingEnabled = true; lg.drawImage(blob, 0, 0, W, H);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0); g.restore();
+      g.globalAlpha = 1;
+    }
+  }
+  // inlay border in halls (plain geometric bands, never runes)
+  if (theme.inlay) for (const o of made.rooms) if (o.form === "hall" || o.form === "rect") {
+    if (o.w < 600 || o.h < 500) continue;
+    g.strokeStyle = theme.inlay.color; g.lineWidth = theme.inlay.width ?? 8; g.globalAlpha = theme.inlay.alpha ?? 0.5;
+    const ins = theme.inlay.inset ?? 100;
+    g.strokeRect(o.cx - o.w / 2 + ins, o.cy - o.h / 2 + ins, o.w - 2 * ins, o.h - 2 * ins);
+    if (theme.inlay.double) g.strokeRect(o.cx - o.w / 2 + ins + 22, o.cy - o.h / 2 + ins + 22, o.w - 2 * ins - 44, o.h - 2 * ins - 44);
+    g.globalAlpha = 1;
+  }
+  // way-in steps for built places
+  if (theme.wayStairs) {
+    const sx = made.stub.x, w = (theme.corridor?.[0] ?? 2) * PX, y1 = H;
+    for (let k = 0; k < 6; k++) { const y = y1 - 30 - k * 34; g.fillStyle = `rgba(0,0,0,${0.12 + k * 0.05})`; g.fillRect(sx - w / 2, y, w, 6); g.fillStyle = "rgba(255,255,255,0.06)"; g.fillRect(sx - w / 2, y + 6, w, 3); }
+  }
+  // the traces of use: a worn track where people walk, soot round the fires
+  if (theme.state !== "abandoned" && made.tracks?.length) {
+    const wear = theme.wear ?? { alpha: 0.035, width: 110 };
+    g.save(); g.lineCap = "round"; g.lineJoin = "round";
+    for (let pass = 3; pass >= 1; pass--) {          // soft edges: three wide faint strokes
+      g.strokeStyle = `rgba(0,0,0,${wear.alpha})`;
+      for (const [a, b, corridor] of made.tracks) { g.lineWidth = (corridor ? 0.8 : 1) * wear.width * pass / 3; g.beginPath(); g.moveTo(a[0] * PX, a[1] * PX); g.lineTo(b[0] * PX, b[1] * PX); g.stroke(); }
+    }
+    g.restore();
+  }
+  for (const t of made.things ?? []) if (PIECES[t.t]?.fire) {
+    const R = Math.max(t.w, t.h) * PX * 1.1, gr = g.createRadialGradient(t.x * PX, t.y * PX, 0, t.x * PX, t.y * PX, R);
+    gr.addColorStop(0, "rgba(10,8,6,0.55)"); gr.addColorStop(1, "rgba(10,8,6,0)"); g.fillStyle = gr; g.fillRect(t.x * PX - R, t.y * PX - R, 2 * R, 2 * R);
+  }
+  // dressing
+  for (const d of made.dressing) drawBit(g, d, theme);
+  // water
+  for (const w of made.water ?? []) drawWater(g, w, theme);
+  // furniture: flat things (rugs, painted circles) first
+  for (const t of (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0))) drawThing(g, t, theme);
+  // shadow inside the walls, strongest at the wall
+  g.lineJoin = "round";
+  const sh = theme.shadow ?? { width: 70, alpha: 0.5 };
+  for (let k = 6; k >= 1; k--) { g.strokeStyle = `rgba(0,0,0,${sh.alpha / 6})`; g.lineWidth = sh.width * k / 3; g.stroke(floorPath); }
+  g.restore();
+  // pillar tops
+  for (const h of made.holes) {
+    const s = h.r * 2 + 10;
+    g.save(); g.shadowColor = "rgba(0,0,0,0.7)"; g.shadowBlur = 28;
+    g.fillStyle = pattern(g, tex(theme.pillar?.texture ?? theme.rim?.texture), theme.pillar?.color ?? "#6d665d");
+    if (h.kind === "square") g.fillRect(h.x - s / 2, h.y - s / 2, s, s); else { g.beginPath(); g.arc(h.x, h.y, s / 2, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    g.strokeStyle = "rgba(255,255,255,0.12)"; g.lineWidth = 4;
+    if (h.kind === "square") g.strokeRect(h.x - s / 2 + 8, h.y - s / 2 + 8, s - 16, s - 16); else { g.beginPath(); g.arc(h.x, h.y, s / 2 - 8, 0, Math.PI * 2); g.stroke(); }
+  }
+  // door frames: a stone or timber jamb at each end of a door, so doorways read at a glance
+  for (const d of made.doors) {
+    const [x1, y1, x2, y2] = d.c, L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+    const jamb = theme.jamb ?? { color: "#2a2520", size: 26 };
+    g.save(); g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = 10; g.fillStyle = jamb.color;
+    for (const [px, py] of [[x1 + ux * 6, y1 + uy * 6], [x2 - ux * 6, y2 - uy * 6]]) g.fillRect(px - jamb.size / 2, py - jamb.size / 2, jamb.size, jamb.size);
+    g.restore();
+    g.strokeStyle = "rgba(0,0,0,0.35)"; g.lineWidth = 10; g.beginPath(); g.moveTo(x1 + ux * 18, y1 + uy * 18); g.lineTo(x2 - ux * 18, y2 - uy * 18); g.stroke();
+  }
+  // tint over everything
+  if (theme.tint) { g.globalCompositeOperation = "multiply"; g.fillStyle = theme.tint; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "source-over"; }
+  if (theme.glow) for (const l of made.lights) {   // a soft glow baked under each light
+    const gr = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, theme.glow.radius ?? 160);
+    gr.addColorStop(0, theme.glow.color); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.globalCompositeOperation = "screen"; g.fillStyle = gr; g.fillRect(l.x - 400, l.y - 400, 800, 800); g.globalCompositeOperation = "source-over";
+  }
+  void rr;
+  return c;
+}
+function drawBit(g, d, theme) {
+  const r = rng(d.seed), s = d.s * (theme.bitScale ?? 1.6);
+  g.save(); g.translate(d.x, d.y); g.rotate(d.a);
+  const col = theme.bits?.[d.kind] ?? {};
+  switch (d.kind) {
+    case "rubble": {
+      const n = r.int(3, 7);
+      for (let k = 0; k < n; k++) {
+        const x = r.range(-28, 28) * s, y = r.range(-22, 22) * s, rad = r.range(5, 15) * s;
+        g.fillStyle = "rgba(0,0,0,0.45)"; poly(g, x + 4, y + 5, rad, r); g.fill();
+        { const v = r.int(78, 118); g.fillStyle = col.color ?? `rgb(${v + 6},${v + 2},${v - 6})`; } poly(g, x, y, rad, r); g.fill();
+        g.fillStyle = "rgba(255,255,255,0.10)"; poly(g, x - rad * 0.2, y - rad * 0.25, rad * 0.5, r); g.fill();
+      }
+      break;
+    }
+    case "stalagmite": {
+      const rad = r.range(10, 22) * s;
+      const gr = g.createRadialGradient(-rad * 0.3, -rad * 0.3, 1, 0, 0, rad);
+      gr.addColorStop(0, col.light ?? "#9a9184"); gr.addColorStop(1, col.dark ?? "#3b3631");
+      g.fillStyle = "rgba(0,0,0,0.5)"; g.beginPath(); g.ellipse(6, 7, rad, rad * 0.9, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = gr; poly(g, 0, 0, rad, r); g.fill();
+      break;
+    }
+    case "bones": {
+      g.strokeStyle = col.color ?? "#d8d0bc"; g.lineCap = "round";
+      const n = r.int(2, 5);
+      for (let k = 0; k < n; k++) {
+        const x = r.range(-20, 20) * s, y = r.range(-16, 16) * s, L = r.range(10, 26) * s, a = r() * Math.PI;
+        g.lineWidth = r.range(2.5, 4.5) * s; g.beginPath(); g.moveTo(x - Math.cos(a) * L / 2, y - Math.sin(a) * L / 2); g.lineTo(x + Math.cos(a) * L / 2, y + Math.sin(a) * L / 2); g.stroke();
+        g.fillStyle = col.color ?? "#d8d0bc";
+        for (const e of [-1, 1]) { g.beginPath(); g.arc(x + e * Math.cos(a) * L / 2, y + e * Math.sin(a) * L / 2, g.lineWidth * 0.8, 0, Math.PI * 2); g.fill(); }
+      }
+      if (r.chance(0.35)) { g.fillStyle = col.color ?? "#d8d0bc"; g.beginPath(); g.ellipse(0, 0, 8 * s, 7 * s, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = "rgba(0,0,0,0.6)"; g.beginPath(); g.arc(-3 * s, -1 * s, 1.8 * s, 0, 7); g.arc(3 * s, -1 * s, 1.8 * s, 0, 7); g.fill(); }
+      break;
+    }
+    case "filth": {
+      g.fillStyle = col.color ?? "rgba(40,30,12,0.45)";
+      for (let k = 0; k < r.int(3, 6); k++) { g.beginPath(); g.ellipse(r.range(-30, 30) * s, r.range(-20, 20) * s, r.range(8, 26) * s, r.range(5, 16) * s, r() * 3, 0, Math.PI * 2); g.fill(); }
+      break;
+    }
+    case "scrap": {
+      for (let k = 0; k < r.int(2, 5); k++) {
+        g.fillStyle = r.pick(col.colors ?? ["#6a4a2a", "#7a3d1c", "#4b4b48", "#5a3b22"]);
+        g.save(); g.translate(r.range(-20, 20) * s, r.range(-16, 16) * s); g.rotate(r() * 3);
+        g.fillRect(-r.range(4, 14) * s, -r.range(1.5, 4) * s, r.range(8, 28) * s, r.range(3, 8) * s); g.restore();
+      }
+      break;
+    }
+    case "puddle": {
+      g.fillStyle = col.color ?? "rgba(14,18,20,0.45)";
+      poly(g, 0, 0, r.range(22, 45) * s, r); g.fill();
+      g.fillStyle = "rgba(14,18,20,0.35)"; poly(g, r.range(-20, 20) * s, r.range(-12, 12) * s, r.range(14, 30) * s, r); g.fill();
+      g.strokeStyle = "rgba(160,190,210,0.12)"; g.lineWidth = 3; g.stroke();
+      break;
+    }
+    case "fungus": {
+      for (let k = 0; k < r.int(4, 9); k++) {
+        const x = r.range(-18, 18) * s, y = r.range(-14, 14) * s, rad = r.range(3, 8) * s;
+        g.fillStyle = col.color ?? "#b9d6a8"; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "rgba(0,0,0,0.25)"; g.beginPath(); g.arc(x + rad * 0.2, y + rad * 0.2, rad * 0.4, 0, Math.PI * 2); g.fill();
+      }
+      break;
+    }
+    case "web": {
+      g.strokeStyle = col.color ?? "rgba(230,230,230,0.35)"; g.lineWidth = 1.5;
+      for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 40 * s, Math.sin(a) * 40 * s); g.stroke(); }
+      for (let ring = 1; ring <= 3; ring++) { g.beginPath(); for (let k = 0; k <= 7; k++) { const a = k / 7 * Math.PI * 2, rr = ring * 12 * s; k ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.stroke(); }
+      break;
+    }
+    case "dust": {
+      g.fillStyle = col.color ?? "rgba(190,180,160,0.10)";
+      g.beginPath(); g.ellipse(0, 0, r.range(30, 70) * s, r.range(20, 45) * s, 0, 0, Math.PI * 2); g.fill();
+      break;
+    }
+  }
+  g.restore();
+}
+function drawWater(g, w, theme) {
+  const r = rng(w.seed), n = 28, pts = [];
+  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, q = 1 + (r() - 0.5) * 0.18; pts.push([w.x + Math.cos(a) * w.rx * q, w.y + Math.sin(a) * w.ry * q]); }
+  const path = new Path2D();
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  let m = mid(pts[n - 1], pts[0]); path.moveTo(m[0], m[1]);
+  for (let k = 0; k < n; k++) { const q = pts[k], nn = mid(q, pts[(k + 1) % n]); path.quadraticCurveTo(q[0], q[1], nn[0], nn[1]); }
+  path.closePath();
+  const wc = theme.water ?? { deep: "#0d1a1f", shallow: "#2a4148", edge: "rgba(200,220,220,0.18)" };
+  g.save();
+  g.lineJoin = "round"; g.strokeStyle = "rgba(0,0,0,0.35)"; g.lineWidth = 34; g.stroke(path);
+  const gr = g.createRadialGradient(w.x, w.y, 0, w.x, w.y, Math.max(w.rx, w.ry));
+  gr.addColorStop(0, wc.deep); gr.addColorStop(0.75, wc.shallow); gr.addColorStop(1, wc.shallow);
+  g.fillStyle = gr; g.fill(path);
+  g.clip(path);
+  g.strokeStyle = "rgba(170,200,205,0.08)"; g.lineWidth = 3;
+  for (let k = 0; k < 9; k++) { g.beginPath(); g.ellipse(w.x + r.range(-0.5, 0.5) * w.rx, w.y + r.range(-0.5, 0.5) * w.ry, r.range(20, 70), r.range(6, 18), 0, 0, Math.PI * 2); g.stroke(); }
+  g.restore();
+  g.strokeStyle = wc.edge; g.lineWidth = 5; g.stroke(path);
+}
+function poly(g, x, y, rad, r) {
+  const n = r.int(5, 8); g.beginPath();
+  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, q = rad * r.range(0.7, 1.15); k ? g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : g.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  g.closePath();
+}
+
+// a texture name from the theme: "fa:<path under Data>" or "code:<name in themes.textures>"
+function textureSource(themes, name) {
+  if (!name) return null;
+  const list = Array.isArray(name) ? name : [name];
+  return list.map(n => {
+    const s = String(n);
+    if (s.startsWith("code:")) { const spec = themes.textures?.[s.slice(5)]; return spec ? { code: s.slice(5), spec } : null; }
+    if (s.startsWith("fa:") || s.startsWith("file:")) return { file: s.replace(/^(fa|file):/, ""), scale: themes.fileScale ?? 0.5 };
+    return null;
+  }).filter(Boolean);
+}
+
+const api = { PX, CELL, MAX_W, MAX_H, MAX_ROOMS, MAX_WALLS, SIZE, PIECES, hash, rng, noise2, themeOf, typeOf, planOf, layout, layoutWithRetry, make, describe, paint, codeTexture, textureSource, makeCanvas };
+if (typeof module !== "undefined" && module.exports) module.exports = api;
+else root.SceneMakerDungeon = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);

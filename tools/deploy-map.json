@@ -4,7 +4,7 @@
     {
       "from": "dm-kit/foundry",
       "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\dm-helper",
-      "files": ["dm-helper.js", "scene-maker.js", "scene-maker-macro.js", "map-catalogue.json", "prop-library.json", "soundscape-moods.json"],
+      "files": ["dm-helper.js", "scene-maker.js", "scene-maker-macro.js", "map-catalogue.json", "prop-library.json", "soundscape-moods.json", "scene-maker-dungeon.js", "scene-maker-themes.json"],
       "why": "The DM Helper and Scene Maker world macros load these from the world folder. No link: Start Malus copies the world folder for its backups and prunes old ones with a recursive delete."
     },
     {
