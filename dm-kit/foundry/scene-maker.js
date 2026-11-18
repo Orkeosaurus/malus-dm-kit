@@ -24,8 +24,10 @@
 //             the Journey scene: an owned region map, one party marker, pins for places the party knows
 //   town      {place, map?, op?: open | move | pin | where, at?, to?, name?, note?, go?}   a town map, the same way
 //   dress     {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add | douse | light}  props on any place
-//   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, now?, features?, land?, lit?, go?}   a place drawn
-//             from scratch by scene-maker-dungeon.js with the looks in scene-maker-themes.json; allowed in play
+//   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, now?, features?, land?, season?, lit?, go?}   a place
+//             drawn from scratch by scene-maker-dungeon.js with the looks in scene-maker-themes.json; allowed in play.
+//             Underground kinds: cave, tunnel, dungeon, crypt, sewer, mine. Outdoor kinds: village, farm, camp,
+//             clearing, road, riverbank, ruin (daylight by the hour; the land and season set ground, roofs and snow)
 //   light     {who, source, aimed?}                       a PC's carried light, at the book's distance
 //   theme     {land?}                                     the land new places are made in (kislev, reikland...)
 //   build     {place, kind: room | yard, rooms?, w?, h?, buildings?, ground?, props?}   a piece-built map, made
@@ -844,7 +846,8 @@ async function currentLand(themes) {
 // art on the PC first, else a texture made by code; every texture is loaded before painting
 async function loadTextures(D, themes, theme) {
   const cache = (globalThis.SceneMakerDungeon.texCache ??= {});
-  const names = [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture].filter(Boolean);
+  const names = theme.outdoor && D.textureNames ? D.textureNames(theme)
+    : [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture].filter(Boolean);
   const got = new Map(), used = [];
   for (const name of names) {
     const key = JSON.stringify(name);
@@ -901,15 +904,16 @@ async function makePlace(a) {
   const lib = await propLibrary().catch(() => null);
   // the engine works at 100 px a square; big places are drawn smaller (k) so the picture stays light
   const k = made.k ?? 1, sc = ([x, y]) => [Math.round(x * k), Math.round(y * k)];
-  const rec = { id: `made:${made.theme.kind}`, says: made.theme.looks, indoor: true, underground: true,
+  const out = !!made.outdoor;   // villages, farms, camps...: daylight by the hour, not dark underground
+  const rec = { id: `made:${made.theme.kind}`, says: made.theme.looks, indoor: !out, underground: !out,
     ways_in: [{ name: made.way.name, at: sc(made.way.at) }], spots: made.spots.map(s => ({ name: s.name, at: sc(s.at) })) };
   const scene = await Scene.create({
     name, folder: (await placesFolder()).id, width: Math.round(made.W * k), height: Math.round(made.H * k), padding: 0, backgroundColor: "#000000",
     background: { src: pic.path }, navigation: true, active: false, tokenVision: true, fog: { exploration: true },
     grid: { type: CONST.GRID_TYPES.GRIDLESS, size: made.pps ?? D.PX, distance: 2, units: "yd" },
-    environment: { darknessLevel: 1, globalLight: { enabled: false } },
-    flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: true, underground: true, rec,
-      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, picture: pic.path,
+    environment: out ? { darknessLevel: 0, globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } } : { darknessLevel: 1, globalLight: { enabled: false } },
+    flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: !out, underground: !out, rec,
+      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, picture: pic.path,
         rooms: made.plan.rooms.map(o => ({ name: o.name, use: o.use ?? null, things: o.things ?? [] })) } } } }
   });
   if (!scene) return "make: the scene could not be made";
@@ -918,7 +922,8 @@ async function makePlace(a) {
   const d = dims(scene), off = (x, y) => [x * k + d.sceneX, y * k + d.sceneY];
   const tag = o => L(scene, { ...o, flags: { world: { [FLAG]: { made: true } } } });
   const NORMAL = CONST.WALL_SENSE_TYPES?.NORMAL ?? 20, MOVE = CONST.WALL_MOVEMENT_TYPES?.NORMAL ?? 20;
-  const wall = w => tag({ c: [...off(w.c[0], w.c[1]), ...off(w.c[2], w.c[3])], move: MOVE, sight: NORMAL, light: NORMAL, sound: NORMAL,
+  // a fence or hedge rail stops feet, not eyes: the engine gives it sight/light/sound 0
+  const wall = w => tag({ c: [...off(w.c[0], w.c[1]), ...off(w.c[2], w.c[3])], move: MOVE, sight: w.sight ?? NORMAL, light: w.light ?? NORMAL, sound: w.sound ?? NORMAL,
     ...(w.door ? { door: w.door, ds: w.ds ?? 0, ...(made.theme.doorTexture ? { animation: { type: "swing", texture: made.theme.doorTexture } } : {}) } : {}) });
   await scene.createEmbeddedDocuments("Wall", [...made.walls, ...made.doors].map(wall));
   const lights = [], tiles = [];
@@ -1313,6 +1318,6 @@ switch (act) {
       "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|move|pin|where|maps, map?, at?, to?, via?, name?, note?} | " +
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
-      "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, lit?, go?} | " +
+      "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
       "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|none, aimed?} | theme {land?}";
 }

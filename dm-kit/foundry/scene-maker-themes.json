@@ -276,6 +276,179 @@
      "props": false
     }
    }
+  },
+  "village": {
+   "outdoor": true,
+   "purpose": "village",
+   "kindLooks": "a village along the road, a square with a well, lanes to the houses",
+   "crossroad": true,
+   "square": {
+    "name": "square",
+    "use": "the village square",
+    "r": 4.5,
+    "things": [
+     {
+      "t": "well",
+      "n": 1
+     },
+     {
+      "t": "wagon",
+      "chance": 0.6
+     },
+     {
+      "t": "stall",
+      "n": [
+       0,
+       2
+      ]
+     }
+    ]
+   },
+   "roadWord": "the road",
+   "laneWord": "a lane",
+   "squareFloor": [
+    "code:cobble"
+   ]
+  },
+  "farm": {
+   "outdoor": true,
+   "purpose": "farm",
+   "kindLooks": "a farmstead off a track: house, barn and sheds round a fenced yard, fields beyond",
+   "roadWidth": 2.2,
+   "roadWord": "the track",
+   "yardFence": true,
+   "fields": {
+    "count": 3
+   },
+   "backRow": 0.6,
+   "trees": {
+    "density": 0.15,
+    "edge": 0.4
+   }
+  },
+  "camp": {
+   "outdoor": true,
+   "purpose": "camp",
+   "camp": true,
+   "kindLooks": "a camp of tents round a fire",
+   "roadWidth": 2,
+   "roadWord": "the track",
+   "road": true,
+   "campRing": 4,
+   "square": {
+    "name": "campfire",
+    "use": "the fire at the heart of the camp",
+    "r": 3,
+    "things": [
+     {
+      "t": "firepit",
+      "n": 1
+     },
+     {
+      "t": "woodpile",
+      "n": 1
+     },
+     {
+      "t": "cauldron",
+      "chance": 0.6
+     },
+     {
+      "t": "bedroll",
+      "n": [
+       1,
+       3
+      ]
+     }
+    ]
+   },
+   "tentColours": [
+    "#b8a888",
+    "#a89878",
+    "#8a7a5a",
+    "#7a6a5a"
+   ],
+   "trees": {
+    "density": 0.35,
+    "edge": 0.8
+   }
+  },
+  "clearing": {
+   "outdoor": true,
+   "purpose": "none",
+   "kindLooks": "a clearing in the woods, open grass ringed by trees",
+   "roadWidth": 1.6,
+   "roadWord": "the path",
+   "scatter": true,
+   "square": {
+    "name": "clearing",
+    "use": "the open middle of the clearing",
+    "r": 6,
+    "things": [
+     {
+      "t": "stone",
+      "chance": 0.35
+     },
+     {
+      "t": "firepit",
+      "chance": 0.25
+     }
+    ]
+   },
+   "trees": {
+    "density": 0.75,
+    "edge": 1.0,
+    "edgeWidth": 8
+   },
+   "houses": false
+  },
+  "road": {
+   "outdoor": true,
+   "purpose": "none",
+   "kindLooks": "a stretch of road between woods and fields",
+   "roadAcross": true,
+   "roadWidth": 3.2,
+   "roadWord": "the road",
+   "wayWord": "the road",
+   "trees": {
+    "density": 0.4,
+    "edge": 0.4
+   },
+   "scatterThings": [
+    {
+     "t": "stone",
+     "chance": 0.4
+    }
+   ],
+   "houses": false
+  },
+  "riverbank": {
+   "outdoor": true,
+   "purpose": "riverside",
+   "kindLooks": "a river with a wooden bridge on the road, banks of mud and reeds",
+   "river": true,
+   "riverWidth": 5,
+   "trees": {
+    "density": 0.3,
+    "edge": 0.5
+   }
+  },
+  "ruin": {
+   "outdoor": true,
+   "purpose": "ruin",
+   "state": "abandoned",
+   "kindLooks": "the broken walls of old buildings, rubble and saplings, a path through",
+   "scatter": true,
+   "roadWidth": 1.6,
+   "roadWord": "the path",
+   "ruinWalls": {
+    "gaps": 0.35
+   },
+   "footpaths": false,
+   "trees": {
+    "density": 0.45,
+    "edge": 0.7
+   },
+   "houses": false
   }
  },
  "makers": {
@@ -1282,14 +1455,205 @@
   }
  },
  "lands": {
-  "reikland": {},
-  "kislev": {
-   "_build3": "snow on outdoor ground and roofs, log walls; underground places look the same"
+  "reikland": {
+   "outdoor": {
+    "landLooks": "timber-framed houses under thatch or red tile, muddy roads and lanes, hedges and broadleaf woods",
+    "roofs": [
+     {
+      "texture": [
+       "code:thatch"
+      ],
+      "color": "#9a8350"
+     },
+     {
+      "texture": [
+       "code:roof-tile"
+      ],
+      "color": "#8a4a35",
+      "hip": true
+     }
+    ],
+    "trees": {
+     "density": 0.3,
+     "edge": 0.6,
+     "pine": 0.1
+    },
+    "groundLooks": "muddy tracks, hedges and broadleaf woods"
+   },
+   "winterSnow": true
   },
-  "mountains": {},
-  "marsh": {},
-  "forest": {},
-  "south": {}
+  "kislev": {
+   "_note": "No Kislev book is owned: looks only (snow, timber), nothing invented about Kislev.",
+   "season": "winter",
+   "winterSnow": true,
+   "outdoor": {
+    "landLooks": "log houses with steep plank roofs and log ends at the corners, a palisade of stakes round a village, birch and pine woods",
+    "ground": [
+     "code:grass-steppe"
+    ],
+    "ground2": [
+     "code:mud"
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "code:shingle"
+      ],
+      "color": "#5a4a3a"
+     }
+    ],
+    "palisade": true,
+    "logCorners": true,
+    "wallEdge": "#4a3422",
+    "trees": {
+     "density": 0.3,
+     "edge": 0.7,
+     "pine": 0.7
+    },
+    "leafColours": [
+     "#4a6232",
+     "#556e3a"
+    ],
+    "groundLooks": "open steppe grass, birch and pine woods"
+   }
+  },
+  "mountains": {
+   "winterSnow": true,
+   "outdoor": {
+    "landLooks": "stone houses under slate, scree and thin grass, scattered pines",
+    "ground": [
+     "code:scree"
+    ],
+    "ground2": [
+     "code:grass-dark"
+    ],
+    "ground2Alpha": 0.45,
+    "path": [
+     "code:frozen-mud"
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "code:slate"
+      ],
+      "color": "#4e5258"
+     }
+    ],
+    "trees": {
+     "density": 0.15,
+     "edge": 0.35,
+     "pine": 0.85
+    },
+    "chimney": "#5a5650",
+    "groundLooks": "scree and thin grass, scattered pines"
+   }
+  },
+  "marsh": {
+   "winterSnow": false,
+   "outdoor": {
+    "landLooks": "low thatched houses, dark mud, standing water and reeds",
+    "ground": [
+     "code:marsh-mud"
+    ],
+    "ground2": [
+     "code:marsh-water"
+    ],
+    "ground2Alpha": 0.75,
+    "path": [
+     "code:mud"
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "code:thatch"
+      ],
+      "color": "#8a7648"
+     }
+    ],
+    "trees": {
+     "density": 0.15,
+     "edge": 0.3,
+     "pine": 0
+    },
+    "leafColours": [
+     "#3a4a2a",
+     "#445530"
+    ],
+    "groundLooks": "dark mud, standing water and reeds"
+   }
+  },
+  "forest": {
+   "winterSnow": true,
+   "outdoor": {
+    "landLooks": "deep woods: leaf litter, roots and moss, timber houses with mossy roofs",
+    "ground": [
+     "code:leaf-litter"
+    ],
+    "ground2": [
+     "code:grass-dark"
+    ],
+    "ground2Alpha": 0.55,
+    "path": [
+     "code:mud"
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "code:thatch"
+      ],
+      "color": "#7a7448"
+     },
+     {
+      "texture": [
+       "code:shingle"
+      ],
+      "color": "#5a5a44"
+     }
+    ],
+    "trees": {
+     "density": 0.75,
+     "edge": 0.85,
+     "pine": 0.25
+    },
+    "groundLooks": "deep woods: leaf litter, roots and moss"
+   }
+  },
+  "south": {
+   "winterSnow": false,
+   "outdoor": {
+    "landLooks": "pale stone and red tile, dry earth and dusty roads",
+    "ground": [
+     "code:dry-earth"
+    ],
+    "ground2": [
+     "code:grass-dry"
+    ],
+    "ground2Alpha": 0.5,
+    "path": [
+     "code:dry-earth"
+    ],
+    "roofs": [
+     {
+      "texture": [
+       "code:roof-tile"
+      ],
+      "color": "#a85a40",
+      "hip": true
+     }
+    ],
+    "trees": {
+     "density": 0.12,
+     "edge": 0.25,
+     "pine": 0
+    },
+    "leafColours": [
+     "#5a6a3a",
+     "#6a7442"
+    ],
+    "wallEdge": "#b8a888",
+    "groundLooks": "dry earth and dusty tracks"
+   }
+  }
  },
  "textures": {
   "rock": {
@@ -1504,6 +1868,155 @@
    "grain": 0.45,
    "speckle": 0.05,
    "cracks": 0.015
+  },
+  "grass": {
+   "color": "#5a6638",
+   "color2": "#46522c",
+   "scale": 14,
+   "grain": 0.4,
+   "speckle": 0.05
+  },
+  "grass-dark": {
+   "color": "#4a5630",
+   "color2": "#3a4526",
+   "scale": 12,
+   "grain": 0.4
+  },
+  "grass-dry": {
+   "color": "#8a8a50",
+   "color2": "#6e6e3a",
+   "scale": 13,
+   "grain": 0.4,
+   "speckle": 0.04
+  },
+  "grass-steppe": {
+   "color": "#7a7c48",
+   "color2": "#5e6236",
+   "scale": 14,
+   "grain": 0.5,
+   "speckle": 0.05
+  },
+  "mud": {
+   "color": "#5e4a34",
+   "color2": "#463625",
+   "scale": 12,
+   "grain": 0.4,
+   "speckle": 0.04
+  },
+  "snow": {
+   "color": "#e8edf2",
+   "color2": "#cfd8e0",
+   "scale": 10,
+   "grain": 0.12
+  },
+  "snow-dirty": {
+   "color": "#bfc4c4",
+   "color2": "#9aa09e",
+   "scale": 9,
+   "grain": 0.2
+  },
+  "frozen-mud": {
+   "color": "#7a7068",
+   "color2": "#5e544c",
+   "scale": 12,
+   "grain": 0.35,
+   "speckle": 0.08
+  },
+  "leaf-litter": {
+   "color": "#5a4a2a",
+   "color2": "#3e3420",
+   "scale": 18,
+   "grain": 0.6,
+   "speckle": 0.1
+  },
+  "scree": {
+   "color": "#6e6a62",
+   "color2": "#4e4a44",
+   "scale": 16,
+   "grain": 0.6,
+   "cracks": 0.05,
+   "speckle": 0.08
+  },
+  "dry-earth": {
+   "color": "#a08a62",
+   "color2": "#856f4a",
+   "scale": 12,
+   "grain": 0.35,
+   "cracks": 0.02
+  },
+  "marsh-mud": {
+   "color": "#3a3a26",
+   "color2": "#26261a",
+   "scale": 10,
+   "grain": 0.3
+  },
+  "marsh-water": {
+   "color": "#2a3a34",
+   "color2": "#1c2a26",
+   "scale": 8,
+   "grain": 0.15
+  },
+  "thatch": {
+   "color": "#a08a50",
+   "color2": "#7a6638",
+   "scale": 30,
+   "grain": 0.7
+  },
+  "roof-tile": {
+   "color": "#9a4e38",
+   "color2": "#7a3a2a",
+   "scale": 10,
+   "grain": 0.2,
+   "pattern": "brick",
+   "block": [
+    40,
+    26
+   ],
+   "mortar": 2,
+   "mortarColor": "#4a2418",
+   "blockTint": 0.15
+  },
+  "shingle": {
+   "color": "#6a5a48",
+   "color2": "#4e4234",
+   "scale": 10,
+   "grain": 0.25,
+   "pattern": "brick",
+   "block": [
+    48,
+    30
+   ],
+   "mortar": 2,
+   "mortarColor": "#2a2018",
+   "blockTint": 0.2
+  },
+  "slate": {
+   "color": "#4e5258",
+   "color2": "#3a3d42",
+   "scale": 10,
+   "grain": 0.2,
+   "pattern": "brick",
+   "block": [
+    44,
+    28
+   ],
+   "mortar": 2,
+   "mortarColor": "#1e2024",
+   "blockTint": 0.15
+  },
+  "cobble": {
+   "color": "#7a746a",
+   "color2": "#5e5850",
+   "scale": 10,
+   "grain": 0.25,
+   "pattern": "flag",
+   "block": [
+    40,
+    36
+   ],
+   "mortar": 4,
+   "mortarColor": "#3a342c",
+   "blockTint": 0.2
   }
  },
  "purposes": {
@@ -2997,6 +3510,398 @@
      "size": "medium",
      "type": "room",
      "depth": 1
+    }
+   ]
+  },
+  "village": {
+   "folk": "band",
+   "roles": [
+    {
+     "role": "inn",
+     "use": "the inn",
+     "words": [
+      "inn",
+      "tavern",
+      "alehouse",
+      "coaching"
+     ],
+     "need": 1,
+     "bsize": [
+      9,
+      6
+     ],
+     "furnish": "inn"
+    },
+    {
+     "role": "smithy",
+     "use": "the smithy",
+     "words": [
+      "smith",
+      "forge",
+      "farrier"
+     ],
+     "need": 1,
+     "bsize": [
+      6,
+      5
+     ],
+     "furnish": "smithy"
+    },
+    {
+     "role": "shrine",
+     "use": "the chapel",
+     "words": [
+      "chapel",
+      "shrine",
+      "temple"
+     ],
+     "need": 1,
+     "bsize": [
+      8,
+      5
+     ],
+     "furnish": "shrine"
+    },
+    {
+     "role": "house",
+     "use": "a house",
+     "words": [
+      "house",
+      "cottage",
+      "home",
+      "hut"
+     ],
+     "need": 1,
+     "count": {
+      "few": 3,
+      "band": 5,
+      "many": 7
+     },
+     "bsize": [
+      5,
+      4
+     ],
+     "furnish": "house"
+    },
+    {
+     "role": "headman",
+     "use": "the headman's house",
+     "words": [
+      "headman",
+      "elder",
+      "mayor",
+      "reeve",
+      "bailiff"
+     ],
+     "need": 2,
+     "bsize": [
+      7,
+      6
+     ],
+     "furnish": "headman"
+    },
+    {
+     "role": "barn",
+     "use": "a barn",
+     "words": [
+      "barn",
+      "granary",
+      "stable"
+     ],
+     "need": 2,
+     "bsize": [
+      9,
+      5
+     ],
+     "furnish": "barn"
+    },
+    {
+     "role": "mill",
+     "use": "the mill",
+     "words": [
+      "mill"
+     ],
+     "need": 3,
+     "bsize": [
+      7,
+      6
+     ],
+     "furnish": "mill"
+    },
+    {
+     "role": "cottage",
+     "use": "a cottage at the edge",
+     "words": [],
+     "need": 3,
+     "count": 3,
+     "bsize": [
+      4,
+      4
+     ],
+     "furnish": "house"
+    },
+    {
+     "role": "square",
+     "use": "the village square",
+     "words": [
+      "square",
+      "green",
+      "market"
+     ],
+     "square": true
+    }
+   ]
+  },
+  "farm": {
+   "folk": "few",
+   "roles": [
+    {
+     "role": "farmhouse",
+     "use": "the farmhouse",
+     "words": [
+      "farmhouse",
+      "farm house",
+      "house",
+      "home"
+     ],
+     "need": 1,
+     "bsize": [
+      8,
+      6
+     ],
+     "furnish": "farmhouse"
+    },
+    {
+     "role": "barn",
+     "use": "the barn",
+     "words": [
+      "barn",
+      "granary"
+     ],
+     "need": 1,
+     "bsize": [
+      10,
+      6
+     ],
+     "furnish": "barn"
+    },
+    {
+     "role": "shed",
+     "use": "a shed",
+     "words": [
+      "shed",
+      "store",
+      "workshop"
+     ],
+     "need": 1,
+     "bsize": [
+      4,
+      3
+     ],
+     "furnish": "shed"
+    },
+    {
+     "role": "byre",
+     "use": "the byre for the beasts",
+     "words": [
+      "byre",
+      "cowshed",
+      "stable",
+      "sty",
+      "pen"
+     ],
+     "need": 2,
+     "bsize": [
+      7,
+      4
+     ],
+     "furnish": "byre"
+    },
+    {
+     "role": "cottage",
+     "use": "a labourer's cottage",
+     "words": [
+      "cottage",
+      "hut"
+     ],
+     "need": 3,
+     "bsize": [
+      5,
+      4
+     ],
+     "furnish": "house"
+    }
+   ]
+  },
+  "camp": {
+   "folk": "band",
+   "roles": [
+    {
+     "role": "tent",
+     "use": "a tent",
+     "words": [
+      "tent",
+      "shelter"
+     ],
+     "need": 1,
+     "count": {
+      "few": 2,
+      "band": 4,
+      "many": 7
+     },
+     "bsize": [
+      3,
+      3
+     ],
+     "furnish": "tent"
+    },
+    {
+     "role": "captain",
+     "use": "the leader's tent",
+     "words": [
+      "captain",
+      "leader",
+      "chief",
+      "command"
+     ],
+     "need": 2,
+     "bsize": [
+      5,
+      4
+     ],
+     "furnish": "captain"
+    },
+    {
+     "role": "camp stores",
+     "use": "stores under a canvas",
+     "words": [
+      "stores",
+      "supplies",
+      "wagon"
+     ],
+     "need": 2,
+     "bsize": [
+      4,
+      3
+     ],
+     "furnish": "camp stores",
+     "form": "open"
+    }
+   ]
+  },
+  "riverside": {
+   "folk": "few",
+   "roles": [
+    {
+     "role": "fisher",
+     "use": "a fisher's hut",
+     "words": [
+      "fisher",
+      "fishing",
+      "hut"
+     ],
+     "need": 1,
+     "count": 2,
+     "bsize": [
+      4,
+      3
+     ],
+     "furnish": "fisher"
+    },
+    {
+     "role": "mill",
+     "use": "the water mill",
+     "words": [
+      "mill"
+     ],
+     "need": 2,
+     "bsize": [
+      8,
+      6
+     ],
+     "furnish": "mill"
+    },
+    {
+     "role": "boat shed",
+     "use": "a boat shed",
+     "words": [
+      "boat",
+      "shed"
+     ],
+     "need": 3,
+     "bsize": [
+      6,
+      4
+     ],
+     "furnish": "shed"
+    }
+   ]
+  },
+  "ruin": {
+   "folk": "few",
+   "roles": [
+    {
+     "role": "ruined hall",
+     "use": "the shell of a hall",
+     "words": [
+      "hall",
+      "keep",
+      "manor"
+     ],
+     "need": 1,
+     "bsize": [
+      11,
+      7
+     ],
+     "form": "ruin"
+    },
+    {
+     "role": "ruined house",
+     "use": "the shell of a house",
+     "words": [
+      "house",
+      "cottage"
+     ],
+     "need": 1,
+     "count": {
+      "few": 2,
+      "band": 3,
+      "many": 4
+     },
+     "bsize": [
+      6,
+      5
+     ],
+     "form": "ruin"
+    },
+    {
+     "role": "ruined tower",
+     "use": "the stump of a tower",
+     "words": [
+      "tower",
+      "watchtower"
+     ],
+     "need": 2,
+     "bsize": [
+      5,
+      5
+     ],
+     "form": "ruin"
+    },
+    {
+     "role": "ruined chapel",
+     "use": "the shell of a chapel",
+     "words": [
+      "chapel",
+      "shrine",
+      "temple"
+     ],
+     "need": 3,
+     "bsize": [
+      8,
+      5
+     ],
+     "form": "ruin"
     }
    ]
   }
@@ -4536,6 +5441,293 @@
      }
     ]
    }
+  }
+ },
+ "outdoorBase": {
+  "_note": "Outdoor places (village, farm, camp, clearing, road, riverbank, ruin). Lands set the ground, roofs, trees and snow; kinds set the layout.",
+  "roadWidth": 3,
+  "laneWidth": 2.2,
+  "gapBetween": 1.2,
+  "backRow": 0.25,
+  "trees": {
+   "density": 0.3,
+   "edge": 0.6,
+   "pine": 0.1,
+   "min": 1.0,
+   "max": 2.0
+  },
+  "ground": [
+   "code:grass"
+  ],
+  "ground2": [
+   "code:grass-dark"
+  ],
+  "ground2Alpha": 0.6,
+  "path": [
+   "code:mud"
+  ],
+  "roofs": [
+   {
+    "texture": [
+     "code:thatch"
+    ],
+    "color": "#9a8350"
+   }
+  ],
+  "buildingSizes": {
+   "house": [
+    5,
+    4
+   ],
+   "hall": [
+    9,
+    6
+   ],
+   "shrine": [
+    8,
+    5
+   ],
+   "work": [
+    6,
+    5
+   ],
+   "store": [
+    5,
+    4
+   ],
+   "room": [
+    5,
+    4
+   ]
+  },
+  "yard": {
+   "inn": [
+    {
+     "t": "table",
+     "n": [
+      1,
+      2
+     ]
+    },
+    {
+     "t": "barrels",
+     "n": 1
+    },
+    {
+     "t": "wagon",
+     "chance": 0.5
+    },
+    {
+     "t": "trough",
+     "chance": 0.6
+    }
+   ],
+   "smithy": [
+    {
+     "t": "forge",
+     "n": 1
+    },
+    {
+     "t": "anvil",
+     "n": 1
+    },
+    {
+     "t": "woodpile",
+     "n": 1
+    }
+   ],
+   "shrine": [
+    {
+     "t": "statue",
+     "chance": 0.5
+    }
+   ],
+   "house": [
+    {
+     "t": "woodpile",
+     "chance": 0.6
+    },
+    {
+     "t": "barrel",
+     "chance": 0.4
+    }
+   ],
+   "headman": [
+    {
+     "t": "woodpile",
+     "n": 1
+    },
+    {
+     "t": "barrels",
+     "chance": 0.5
+    }
+   ],
+   "building": [
+    {
+     "t": "woodpile",
+     "chance": 0.4
+    }
+   ],
+   "barn": [
+    {
+     "t": "hay",
+     "n": [
+      1,
+      2
+     ]
+    },
+    {
+     "t": "wagon",
+     "chance": 0.6
+    }
+   ],
+   "farmhouse": [
+    {
+     "t": "woodpile",
+     "n": 1
+    },
+    {
+     "t": "barrel",
+     "n": 1
+    },
+    {
+     "t": "trough",
+     "chance": 0.6
+    }
+   ],
+   "byre": [
+    {
+     "t": "trough",
+     "n": 1
+    },
+    {
+     "t": "hay",
+     "chance": 0.5
+    }
+   ],
+   "shed": [
+    {
+     "t": "woodpile",
+     "chance": 0.6
+    },
+    {
+     "t": "crates",
+     "chance": 0.4
+    }
+   ],
+   "mill": [
+    {
+     "t": "sacks",
+     "n": 2
+    },
+    {
+     "t": "wagon",
+     "chance": 0.6
+    }
+   ],
+   "fisher": [
+    {
+     "t": "barrel",
+     "chance": 0.5
+    },
+    {
+     "t": "crates",
+     "chance": 0.4
+    }
+   ],
+   "tent": [],
+   "captain": [
+    {
+     "t": "rack",
+     "chance": 0.6
+    },
+    {
+     "t": "chest",
+     "chance": 0.5
+    }
+   ],
+   "camp stores": [
+    {
+     "t": "crates",
+     "n": [
+      1,
+      2
+     ]
+    },
+    {
+     "t": "barrels",
+     "n": 1
+    },
+    {
+     "t": "wagon",
+     "chance": 0.7
+    }
+   ]
+  },
+  "fireLight": {
+   "dim": 12,
+   "bright": 4,
+   "color": "#ff9a40",
+   "alpha": 0.5,
+   "animation": "torch"
+  },
+  "states": {
+   "abandoned": {
+    "lit": "none",
+    "tint": "#d8d4cc"
+   }
+  }
+ },
+ "snowLook": {
+  "ground": [
+   "code:snow"
+  ],
+  "ground2": [
+   "code:snow-dirty"
+  ],
+  "ground2Alpha": 0.5,
+  "path": [
+   "code:frozen-mud"
+  ],
+  "snowWords": "snow lies on the ground, the roofs and the trees"
+ },
+ "outdoorMakers": {
+  "human": {},
+  "dwarf": {
+   "roofs": [
+    {
+     "texture": [
+      "code:slate"
+     ],
+     "color": "#4e5258",
+     "hip": true
+    }
+   ],
+   "makerLooks": "dwarf-built: squat stone houses with deep-set doors",
+   "chimney": "#5a5650"
+  },
+  "orc": {
+   "tentColours": [
+    "#6a5a40",
+    "#5a4a32",
+    "#4e4030"
+   ],
+   "makerLooks": "an orc camp: hide tents and bones"
+  },
+  "goblin": {
+   "tentColours": [
+    "#5a5040",
+    "#4a4232",
+    "#6a5a3a"
+   ],
+   "makerLooks": "a goblin camp: ragged hide tents and filth"
+  },
+  "beastmen": {
+   "tentColours": [
+    "#5a4a34",
+    "#4a3a28"
+   ],
+   "makerLooks": "a beastmen camp: hide shelters, bones and totems"
   }
  }
 }
