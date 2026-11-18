@@ -8,4 +8,4 @@
 - [Scene Maker install](map-maker-design.md) — places on the fly, tested and fixed 2026-11-18 (2 rounds); Racooze on, ways in for all 61 maps, daylight
 - [DM folder plugins](dm-folder-plugins.md) — all four plugins off in Malus DM (18 Nov); bridge DM turns load no claude.ai connectors (ENABLE_CLAUDEAI_MCP_SERVERS=false); smoke test needs MALUS_PANEL=1
 - [Video-drop install](video-drop-install.md) — video-findings builds, fixes 1-3, rehearsals r3/r4, repo 24e9fb9; open condition-toggle bug
-- [Dungeon art survey](dungeon-survey.md) — 18 Nov cave/dungeon art survey + code-drawn cave probes; what's missing, v14 scene/level facts, timings
+- [Dungeon art survey](dungeon-survey.md) — 18 Nov cave/dungeon art survey + probes; FA free fetch (5,248 files, 376 MB, fa-fetch-dungeon.py); no free snow
