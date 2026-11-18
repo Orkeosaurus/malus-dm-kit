@@ -419,11 +419,13 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   modifiers like Prone, darkness or range stack with it up to -30 / +60 in total), then put
   one machine-read line for it in the reply, at the end of the paragraph that asks for it:
   `> Test: Perception, Hard (-20), +10 good lantern light`
-  Format: `> Test: <skill, characteristic or "Attack">, <difficulty>[, +/-N reason][, +N SL reason]`.
+  Format: `> Test: <skill, characteristic or "Attack">, <difficulty>[, +/-N reason][, +N SL reason][, +N SB reason]`.
   To name the PC who rolls: `> Test for <PC name>: Athletics, Challenging`. One line per test.
   Use the skill's sheet name ("Melee (Basic)", "Lore (Reikland)"); "Attack" means the PC's equipped
-  weapon; characteristics by full name ("Toughness", "Willpower"). Don't add Advantage: the
-  system applies it. The panel turns the line into a gold "Roll ..." button that rolls with
+  weapon; characteristics by full name ("Toughness", "Willpower"). What Foundry adds by itself
+  (Advantage, Conditions, range, size) and what you must write in the line (outnumbering,
+  darkness, a talent's bonus as `+1 SB <talent>`: SL on a success only): read
+  `digests/foundry-auto-modifiers.md`. The panel turns the line into a gold "Roll ..." button that rolls with
   exactly those settings (no dialog), and a roll of the same test from the sheet opens
   pre-filled. Also say the test in the story ("Make a Hard Perception test"). The result
   comes back with "(set at Hard -20, +10)", so you can see what was used.

@@ -422,6 +422,7 @@ function parseTests(text) {
       const d = Object.keys(DIFFICULTY).sort((a, b) => b.length - a.length).find((k) => p.toLowerCase().startsWith(k));
       let mm;
       if (d) t.difficulty = DIFFICULTY[d];
+      else if ((mm = p.match(/^([+-]\s*\d+)\s*SB\b\s*(.*)$/i))) { t.successBonus = (t.successBonus ?? 0) + Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if ((mm = p.match(/^([+-]\s*\d+)\s*SL\b\s*(.*)$/i))) { t.slBonus += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { t.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if (p) t.notes.push(p);
@@ -462,6 +463,7 @@ function presetLabel(t) {
   let s = `${t.name}: ${DIFF_LABEL[t.difficulty] ?? t.difficulty}`;
   if (t.modifier) s += `, ${t.modifier > 0 ? "+" : ""}${t.modifier}`;
   if (t.slBonus) s += `, ${t.slBonus > 0 ? "+" : ""}${t.slBonus} SL`;
+  if (t.successBonus) s += `, ${t.successBonus > 0 ? "+" : ""}${t.successBonus} SL on a success`;
   return s;
 }
 
@@ -506,7 +508,7 @@ function patchSetup() {
         if (t) {
           const f = context.fields ?? {};
           context = { ...context, fields: { ...f, difficulty: t.difficulty, modifier: (Number(f.modifier) || 0) + t.modifier,
-            ...(t.slBonus ? { slBonus: t.slBonus } : {}) } };
+            ...(t.slBonus ? { slBonus: t.slBonus } : {}), ...(t.successBonus ? { successBonus: t.successBonus } : {}) } };
           delete context.malusPreset;
         }
       } catch (e) { console.warn("Malus DM | preset failed", e); }
