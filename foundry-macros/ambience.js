@@ -1,5 +1,3 @@
-// Foundry world macro: Ambience [cZWSeqkc0kAuYSmZ], script, by Claude
-// Copied from the Malus world by tools/export-macros.mjs. Edit it in Foundry; this file is a copy.
 // Ambience switcher: pick the scene's ambience (only one plays at a time) and
 // layer tension or combat music over it. Made by Malus DM\foundry\build-ambience.js.
 const ours = game.playlists.filter(p => p.getFlag("world", "malusAmbience"));

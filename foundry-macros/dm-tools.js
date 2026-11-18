@@ -1,5 +1,3 @@
-// Foundry world macro: DM Tools [uhzyZ3bGQ2FjM1xo], script, by Claude
-// Copied from the Malus world by tools/export-macros.mjs. Edit it in Foundry; this file is a copy.
 // DM Tools (Malus, 2026-11-16). Run by the DM through foundry-mcp execute-macro with args.
 // args.action: narrate | date | time | weather | fx | clock | card | show | say
 // Returns a short text result. GM only.

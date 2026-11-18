@@ -1,0 +1,18 @@
+{
+  "about": "Every script macro in the Malus world. 'managed' ones are mastered here: the file holds the macro's exact command text, and tools\\deploy.ps1 (tools\\import-macros.mjs) loads it into Foundry; tools\\deploy.ps1 -Check reports a macro changed, renamed, moved or deleted in Foundry. To change a managed macro, edit its file and deploy, never Foundry. To retire one, remove its entry and file, deploy, then delete it in Foundry (deploy never deletes, and recreates a listed macro that is missing). 'unmanaged' ones are known and left alone. A world script macro in neither list is reported.",
+  "managed": [
+    { "id": "VXgGPwbLXGpvyA8M", "name": "DM Helper", "folder": "", "img": "icons/svg/dice-target.svg", "file": "foundry-macros/dm-helper.js" },
+    { "id": "AwL6xywZaLN8CSMs", "name": "Scene Maker", "folder": "", "img": "icons/svg/village.svg", "file": "dm-kit/foundry/scene-maker-macro.js" },
+    { "id": "GAfJb6VBt64M3mRH", "name": "Soundscape", "folder": "", "img": "icons/svg/sound.svg", "file": "dm-kit/foundry/soundscape-macro.js" },
+    { "id": "uhzyZ3bGQ2FjM1xo", "name": "DM Tools", "folder": "", "img": "icons/sundries/books/book-red-exclamation.webp", "file": "foundry-macros/dm-tools.js" },
+    { "id": "BIkpnWHcAhQMiX13", "name": "YouTube Music", "folder": "", "img": "icons/svg/sound.svg", "file": "foundry-macros/youtube-music.js" },
+    { "id": "cZWSeqkc0kAuYSmZ", "name": "Ambience", "folder": "", "img": "icons/svg/sound.svg", "file": "foundry-macros/ambience.js" },
+    { "id": "iT4RVqYXMFphKHYG", "name": "Build Night of Blood", "folder": "", "img": "icons/svg/dice-target.svg", "file": "foundry-macros/build-night-of-blood.js" },
+    { "id": "rRNP3wD8JEiPzuGq", "name": "Tutorial setup", "folder": "Tutorial", "img": "icons/svg/book.svg", "file": "foundry-macros/tutorial-setup.js" },
+    { "id": "xRv4qeicXmwQUYvg", "name": "Macro", "folder": "", "img": "icons/svg/dice-target.svg", "file": "foundry-macros/macro-set-gundrik-art.js", "note": "Sets Gundrik's portrait and token art." }
+  ],
+  "unmanaged": [
+    { "id": "03bNvp1QTCfOco0F", "name": "Rehearsal leftover (safe to delete)", "why": "Closes stuck value dialogs; left from a rehearsal. Dustin may delete it in Foundry." },
+    { "id": "oDyzjv0IKw5Clmrj", "name": "SM probe (throwaway)", "why": "A Scene Maker test probe (2026-11-18), to be deleted after the test." }
+  ]
+}

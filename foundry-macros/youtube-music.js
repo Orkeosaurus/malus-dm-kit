@@ -1,5 +1,3 @@
-// Foundry world macro: YouTube Music [BIkpnWHcAhQMiX13], script, by Claude
-// Copied from the Malus world by tools/export-macros.mjs. Edit it in Foundry; this file is a copy.
 // YouTube Music (Malus, 2026-11-17). Drives the Foundry Tube module (foundry-tube).
 // Run by the DM through foundry-mcp execute-macro with args, or by Dustin from the hotbar
 // (no args = shows what is playing). GM only. Everyone connected hears what the GM plays.

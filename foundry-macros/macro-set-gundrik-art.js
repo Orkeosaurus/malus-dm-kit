@@ -1,5 +1,3 @@
-// Foundry world macro: Macro [xRv4qeicXmwQUYvg], script, by Gamemaster
-// Copied from the Malus world by tools/export-macros.mjs. Edit it in Foundry; this file is a copy.
 const portrait = "worlds/malus/assets/characters/gundrik-portrait.webp";
 const token = "worlds/malus/assets/characters/gundrik-token.webp";
 const actor = game.actors.find(a => a.name.toLowerCase().includes("gundrik"));

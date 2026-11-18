@@ -1,5 +1,3 @@
-// Foundry world macro: DM Helper [VXgGPwbLXGpvyA8M], script, by Gamemaster
-// Copied from the Malus world by tools/export-macros.mjs. Edit it in Foundry; this file is a copy.
 // DM Helper loader (2026-11-17). Runs worlds/<world>/dm-helper/dm-helper.js with the given args.
 // The real code and its notes are in that file (source: Malus DM\foundry\dm-helper.js).
 // args.action: place | hire | places | forget | travel | spark | config
