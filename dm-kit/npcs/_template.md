@@ -9,7 +9,14 @@ source: <book and page, or "improvised <date>">
 voice: <cast.json key, if they have one>
 actor: <Foundry actor name, if one exists>
 portrait: false          # true = show the actor's picture in "People you've met"
+group:                   # family or faction AS THE PARTY KNOWS IT (shown to players); blank if none or secret
 ---
+## At the table
+- Spelled and addressed as: <name as written; how they want to be called>
+- The table calls them: <the players' nickname, once there is one>
+- Tell: <one prop or habit>
+- First line: <a question or a fear>
+
 ## Wants
 - <one line>
 

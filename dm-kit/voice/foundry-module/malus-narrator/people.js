@@ -16,7 +16,8 @@ const paras = (text) => String(text).split(/\n{2,}/).map((p) =>
 export function pageHtml(p) {
   const actor = p.portrait && p.actor ? game.actors?.getName?.(p.actor) : null;
   const img = actor?.img && !/mystery-man|default/i.test(actor.img) ? `<img class="mh-portrait" src="${esc(actor.img)}" alt="">` : "";
-  return `<div class="malus-handout malus-people"><h2>${esc(p.name)}</h2>${img}${paras(p.text)}</div>`;
+  const grp = p.group ? `<p class="mh-group"><i>${esc(p.group)}</i></p>` : "";
+  return `<div class="malus-handout malus-people"><h2>${esc(p.name)}</h2>${grp}${img}${paras(p.text)}</div>`;
 }
 
 async function journal() {
@@ -33,8 +34,10 @@ const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h *
 let lastRev = null;
 export async function sync(data) {
   if (!data || data.rev === lastRev) return;
+  // grouped by family or faction (the bridge's order), then by name
+  const gk = (p) => [p.group ? 0 : 1, String(p.group ?? "").toLowerCase(), p.name.toLowerCase()];
   const people = [...(data.people ?? [])].filter((p) => p?.name && p?.text)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => { const x = gk(a), y = gk(b); return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2].localeCompare(y[2]); });
   const j = await journal();
   const key = (n) => n.trim().toLowerCase();
   const want = new Map(people.map((p, i) => [key(p.name), { p, sort: (i + 1) * 100, html: pageHtml(p) }]));

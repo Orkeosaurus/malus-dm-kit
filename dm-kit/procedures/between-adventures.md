@@ -1,0 +1,27 @@
+# Between adventures
+Read this when an adventure ends, or before a week or more of free time. Core chapter 6
+(pp. 192-200) is optional by its own words; Dustin chose to use it as written, Money to Burn
+included (2026-11-18). Use only Endeavours from books he owns.
+
+1. **Report back.** A PC who answers to a patron, superior or employer reports in a short scene,
+   one PC at a time. The patron asks what happened, what the PC makes of it, and what should be
+   done, and presses a vague answer once. The answers are the player's. Log the recommendation;
+   it may speed, slow or stop that faction's offstage clock, never add a step that isn't in a
+   book or the campaign plan. Pay the fee or reward in `accounts` and close it.
+2. **Say what is coming, before anyone commits:** how much game time will pass, and that at the
+   end of it all coin still held is gone (Money to Burn, p. 195) unless banked or stashed with the
+   Banking Endeavour (p. 196; a bank needs Silver or Gold Status, otherwise a hiding place).
+3. **Events.** Each player rolls on the Events table (pp. 192-194): `> Roll for <PC>: 1d100,
+   events`, then `downtime {op: "event", roll: <result>}` reads the result. An event that needs
+   a friend, rival or ally uses an NPC who already has a card before a new one is made. Play
+   each event that matters as a short scene with a choice in it.
+4. **Spend money** by the normal rules (shopping, lodging, debts in `accounts`).
+5. **Endeavours.** At most one per week not adventuring, three at most in all (p. 195), with the
+   Elves' own rule. Each player picks theirs; you run each one's test. `downtime {op: "income",
+   pc}` gives the Income Endeavour (p. 198) for that PC's Status.
+6. **Money to Burn.** All coin still on the sheets is spent: ask each player what it went on (a
+   good story about the PC, p. 195). Banked or stashed coin goes in `accounts` as a `stash`. The
+   players change their own sheets; never take coin off a sheet yourself.
+7. **Time passes.** `pass` the days: clocks and wages move with it. Ask each player whether
+   their PC's Ambitions still stand, and log anything new under "Open plot threads".
+8. A player who was away gets their Event and Endeavours when they are back.

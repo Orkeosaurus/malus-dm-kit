@@ -16,6 +16,10 @@
 //   places  {}                                            everything rolled so far
 //   forget  {name} | {all: true}                          drop a place (or all) from memory; actors stay
 //   travel  {region?, days?, hours?, pressure?}           Core travel check per day (p.262-263)
+//   travel  {stages, days?, mounted?, slow?, to?}         Enemy in Shadows Travel: the journey plan (2026-11-18)
+//           {stage, of, roll?, shift?}                    a Stage: Weather with its rule, each PC's Endeavour targets
+//           {stage, encounter: positive|coincidental|harmful, roll?}   one Encounter draw
+//   downtime {op: event, roll?} | {op: income, pc}        Core Between Adventures: Events table, Income Endeavour
 //   spark   {kind: tavern | job | npc | contract}         an idea from the books' own GM tables
 //   config  {} | {set: {...}} | {reset: true}             per-campaign settings
 //   status  {scene?}                                      the whole table in ~20 lines (eyes, 2026-11-17)
@@ -27,6 +31,15 @@
 //   wages   {op: employ | list | request | paid | danger | late | raise | dismiss | left | clear, ...}
 //                                                         the hireling wage ledger (Core p.309, Up in Arms p.111)
 //   tick    {}                                            the day engine alone (upkeep.js calls it after a hand move)
+//   accounts {op: add | list | due | close | reopen | edit | give | remove | clear, ...}
+//                                                         open accounts: promises, debts, rewards, carried things, stashes,
+//                                                         banked results, held scenes, reminders (2026-11-18); feeds the
+//                                                         player-visible "Party ledger" journal
+//   who-has {skill | skills, tutorial?, actors?}          which PCs can roll it, at what, and who is here
+//   due     {tutorial?, actors?}                          what is pending on each PC and hireling
+//   sheet-check {tutorial?, actors?}                      Wounds/size/Move/encumbrance/XP/Fortune sanity check, reports only
+//   pages   {op: setup | write, ...}                      player notes journals and pages the DM writes for players
+//   geo     {op: add | list | remove | clear, ...}        the player-visible "Places you know" page
 //   soundscape {op?: status | play | resume | stop | set | keep | clear | moods | mood, ...}
 //                                                         scene ambience from YouTube on Foundry Tube layer 2 (2026-11-18):
 //                                                         run by soundscape.js on the table GM's client, see below
@@ -424,7 +437,9 @@ function findCharacter(name) {
 async function runDays(j, from, to, rolls) {
   const clocks = foundry.utils.deepClone(j.getFlag("world", "dmHelperClocks") ?? []);
   const ledger = foundry.utils.deepClone(j.getFlag("world", "dmHelperLedger") ?? []);
-  if (!clocks.length && !ledger.length) return [];
+  const accounts = foundry.utils.deepClone(accOf(j));
+  const dated = accounts.list.some(e => isOpen(e) && Number.isFinite(e.due));
+  if (!clocks.length && !ledger.length && !dated) return [];
   const cfg = cfgOf(j);
   const forced = Array.isArray(rolls) ? rolls.map(Number) : null;
   const die = () => (forced?.length ? forced.shift() : rnd(10));    // the rolls are made here and shown nowhere
@@ -432,8 +447,10 @@ async function runDays(j, from, to, rolls) {
   for (let d = from + 1; d <= to; d++) {
     for (const c of clocks) out.push(...clockDay(c, d, die));
     for (const h of ledger) out.push(...wageDay(h, d, cfg));
+    for (const e of accounts.list) out.push(...accountDay(e, d));
   }
   await j.update({ "flags.world.dmHelperClocks": clocks, "flags.world.dmHelperLedger": ledger });
+  if (dated) await accSave(j, accounts);
   return out;
 }
 function dangerText(h) {
@@ -520,6 +537,443 @@ async function soundscape(args, timeout) {
   return mod.request(args, timeout);
 }
 
+// ---------- records (2026-11-18, the video series findings): open accounts, who has a skill, what is due ----------
+// Open accounts live on the "DM Helper" journal (flag world.dmHelperAccounts = {seq, list}). Each entry's
+// text is written as the party knows it; its note is for the DM alone and is never shown anywhere.
+// The player-visible "Party ledger" journal is rebuilt from the open entries that are not hidden.
+const ACC_FLAG = "dmHelperAccounts";
+const ACC_KINDS = ["promise", "debt", "reward", "carried", "stash", "banked", "held", "reminder"];
+const ACC_TITLE = {
+  promise: "Promises and deals", debt: "Debts", reward: "Rewards offered", carried: "Who carries what",
+  stash: "Left somewhere safe", banked: "Still to land", held: "Held for a player who is away", reminder: "Reminders (DM only)",
+};
+const LEDGER = "Party ledger";
+const OBS = 2, OWN = 3;                                    // CONST.DOCUMENT_OWNERSHIP_LEVELS OBSERVER / OWNER
+const accOf = j => { const s = j?.getFlag("world", ACC_FLAG); return s && Array.isArray(s.list) ? s : { seq: 0, list: [] }; };
+const isOpen = e => e.state !== "closed";
+// The party, read from Foundry through malus-narrator's party.js when it is there (who plays whom is never in code).
+let PARTY = null;
+try { PARTY = await import("/modules/malus-narrator/party.js"); } catch (e) { PARTY = null; }
+const isTut = x => !!x?.getFlag?.("world", "tutorialCopy") || / \(tutorial\)$/i.test(x?.name ?? "");
+const pcTest = x => (PARTY?.isPC ? PARTY.isPC(x) : isPC(x));
+// the PCs to report on: campaign PCs, or with tutorial: true the tutorial copies, or the actors named
+function partyActors(opts = {}) {
+  const names = [].concat(opts.actors ?? opts.actor ?? []).filter(Boolean);
+  if (names.length) return names.map(n => findActor(n)).filter(Boolean);
+  return game.actors.filter(x => x.type === "character" && pcTest(x) && isTut(x) === !!opts.tutorial);
+}
+function findActor(name) {
+  const n = lc(name);
+  if (!n) return null;
+  const all = game.actors.contents ?? [...game.actors];
+  return game.actors.get?.(name) ?? all.find(x => lc(x.name) === n) ?? all.find(x => lc(x.name).startsWith(n))
+    ?? all.find(x => lc(x.name).split(/\s+/)[0] === n.split(/\s+/)[0]) ?? null;
+}
+const firstName = s => String(s ?? "").split(/\s+/)[0];
+function isHere(actor) {
+  const ps = game.users.filter(u => !u.isGM && actor.testUserPermission(u, "OWNER"));
+  if (ps.some(u => u.active)) return true;
+  const gmp = PARTY?.gmPC?.();
+  return !!gmp && gmp.id === actor.id && game.users.some(u => u.isGM && u.active && u.name !== "Claude");
+}
+const itemsOf = (actor, type) => (actor?.itemTypes?.[type] ?? (actor?.items?.filter?.(i => i.type === type) ?? []));
+const dueWord = (d, now) => d === now ? "due today" : d > now ? `due in ${d - now} day${d - now === 1 ? "" : "s"} (${dateText(d)})` : `OVERDUE ${now - d} day${now - d === 1 ? "" : "s"} (was ${dateText(d)})`;
+
+function accWho(e) {
+  const pc = e.pc ? firstName(e.pc) : null;
+  if (e.kind === "promise") return e.who ? (e.dir === "npc" ? `${e.who} promised` : `promised to ${e.who}${pc ? ` by ${pc}` : ""}`) : "";
+  if (e.kind === "debt") return e.dir === "owed-to-party" ? `${e.who ?? "someone"} owes ${pc ?? "the party"}` : `${pc ?? "the party"} owes ${e.who ?? "someone"}`;
+  if (e.kind === "reward") return e.who ? `offered by ${e.who}` : "";
+  if (e.kind === "carried") return e.pc ? `carried by ${e.pc}` : e.who ? `handed to ${e.who}` : "with nobody";
+  if (e.kind === "stash") return [e.where && `at ${e.where}`, pc && `${pc}'s`].filter(Boolean).join(", ");
+  if (e.kind === "banked") return e.lands ? `lands: ${e.lands}` : "";
+  if (e.kind === "held") return pc ? `for ${pc}` : "";
+  if (e.kind === "reminder") return pc ? `for ${pc}` : "";
+  return "";
+}
+function accLine(e, now, { dm = true } = {}) {
+  const bits = [e.text];
+  const w = accWho(e); if (w) bits.push(w);
+  if (e.kind === "carried" && e.item && lc(e.item) !== lc(e.text)) bits.push(`item "${e.item}"`);
+  if (e.amount) bits.push(coin(e.amount));
+  if (e.result) bits.push(`result: ${e.result}`);
+  if (Number.isFinite(e.due)) bits.push(dm ? dueWord(e.due, now) : `by ${dateText(e.due)}`);
+  if (dm && e.taint) bits.push("TAINTED: Corruption exposure, Core pp. 182-183");
+  if (dm && e.hidden && !["held", "reminder"].includes(e.kind)) bits.push("hidden from players");
+  if (dm && e.note) bits.push(`DM note: ${e.note}`);
+  if (!isOpen(e)) bits.push(`closed ${dateText(e.closed ?? now)}: ${e.outcome ?? "settled"}`);
+  return `${dm ? `${e.id} ` : ""}${bits.join("; ")}`;
+}
+// Where is a carried thing really? Report only; nothing is ever moved by this.
+function holderCheck(e) {
+  if (e.kind !== "carried" || !isOpen(e) || !e.item) return "";
+  const has = x => (x?.items ?? []).find(i => lc(i.name) === lc(e.item) || lc(i.name).startsWith(lc(e.item)));
+  const holder = e.pc ? findActor(e.pc) : null;
+  if (holder && has(holder)) return "";
+  const hired = game.actors.filter(x => lc(x.folder?.name) === "hirelings");
+  const elsewhere = [...game.actors.filter(x => x.type === "character" && !isTut(x)), ...hired].find(x => x.id !== holder?.id && has(x));
+  if (elsewhere) return `now on ${elsewhere.name}'s sheet: run accounts {op: "give", id: "${e.id}", to: "${elsewhere.name}"}`;
+  return holder ? `NOT on ${holder.name}'s sheet or anyone else's` : "on no sheet";
+}
+// The day engine's part: the day before, on the day, and once the day after a due date.
+function accountDay(e, d) {
+  if (!isOpen(e) || !Number.isFinite(e.due)) return [];
+  const label = `${e.kind}, ${e.text}${accWho(e) ? ` (${accWho(e)})` : ""} [${e.id}]`;
+  if (d === e.due - 1) return [`Tomorrow (${dateText(e.due)}): ${label}.`];
+  if (d === e.due) return [`Due today (${dateText(d)}): ${label}.`];
+  if (d === e.due + 1) {
+    if (e.kind === "reminder") { e.state = "closed"; e.outcome = "lapsed"; e.closed = d; return [`Lapsed: ${label}.`]; }
+    if (e.overdueSaid) return [];
+    e.overdueSaid = true;
+    return [`Now overdue (since ${dateText(e.due)}): ${label}. Decide what ${e.who ?? "the other side"} does about it.`];
+  }
+  return [];
+}
+const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+async function playerJournal(name, ownership, folder) {
+  let j = game.journal.getName(name);
+  if (!j) j = await JournalEntry.create({ name, ownership, ...(folder ? { folder: folder.id } : {}) });
+  else if (ownership && JSON.stringify(j.ownership) !== JSON.stringify({ ...j.ownership, ...ownership })) await j.update({ ownership: { ...j.ownership, ...ownership } });
+  return j;
+}
+async function setPageHtml(j, title, html) {
+  const p = j.pages?.find?.(x => x.name === title);
+  if (p) await p.update({ "text.content": html });
+  else await j.createEmbeddedDocuments("JournalEntryPage", [{ name: title, type: "text", text: { content: html, format: 1 } }]);
+}
+async function ledgerPage(store) {
+  const now = today();
+  const shown = store.list.filter(e => !e.hidden && !["held", "reminder"].includes(e.kind));
+  const groups = [["Promises and deals", ["promise"]], ["Debts and rewards", ["debt", "reward"]], ["Who carries what", ["carried"]],
+    ["Left somewhere safe", ["stash"]], ["Still to land", ["banked"]]];
+  let html = `<p><em>Kept by the DM. What the party has promised, owes, is owed, carries and has left somewhere.</em></p>`;
+  for (const [title, kinds] of groups) {
+    const rows = shown.filter(e => isOpen(e) && kinds.includes(e.kind));
+    html += `<h3>${title}</h3>` + (rows.length ? `<ul>${rows.map(e => `<li>${esc(accLine(e, now, { dm: false }))}</li>`).join("")}</ul>` : "<p>Nothing.</p>");
+  }
+  const closed = shown.filter(e => !isOpen(e)).sort((x, y) => (y.closedAt ?? 0) - (x.closedAt ?? 0)).slice(0, 5);
+  if (closed.length) html += `<h3>Recently settled</h3><ul>${closed.map(e => `<li>${esc(accLine(e, now, { dm: false }))}</li>`).join("")}</ul>`;
+  const j = await playerJournal(LEDGER, { default: OBS });
+  await setPageHtml(j, "Ledger", html);
+}
+async function accSave(j, store) {
+  await j.update({ [`flags.world.${ACC_FLAG}`]: store });
+  try { await ledgerPage(store); } catch (e) { /* the ledger page is a convenience; the record is the flag */ }
+}
+function dueDay(a, now) {
+  if (a.inDays !== undefined && a.inDays !== null && a.inDays !== "") { const n = Number(a.inDays); return Number.isFinite(n) ? now + Math.round(n) : NaN; }
+  if (a.by) { const d = parseDate(a.by); return d === null ? NaN : d; }
+  return undefined;
+}
+function accountsDueWithin(j, from, to) {
+  return accOf(j).list.filter(e => isOpen(e) && Number.isFinite(e.due) && e.due > from && e.due <= to)
+    .sort((x, y) => x.due - y.due).map(e => `${dateText(e.due)}: ${e.kind}, ${e.text}${accWho(e) ? ` (${accWho(e)})` : ""} [${e.id}]`);
+}
+function accountsStatus(j, now) {
+  const open = accOf(j).list.filter(isOpen);
+  if (!open.length) return ["Open accounts: none."];
+  const n = {}; for (const e of open) n[e.kind] = (n[e.kind] ?? 0) + 1;
+  const out = [`Open accounts: ${ACC_KINDS.filter(k => n[k]).map(k => `${n[k]} ${k}`).join(", ")} (accounts {op: "list"}).`];
+  const soon = open.filter(e => Number.isFinite(e.due) && e.due <= now + 3).sort((x, y) => x.due - y.due);
+  for (const e of soon.slice(0, 3)) out.push(`- ${e.id} ${e.kind}: ${e.text}, ${dueWord(e.due, now)}.`);
+  const car = open.filter(e => e.kind === "carried");
+  if (car.length) out.push("- Carried: " + car.slice(0, 4).map(e => { const h = holderCheck(e); return `${e.item ?? e.text} (${e.pc ? firstName(e.pc) : e.who ?? "nobody"}${e.taint ? ", tainted" : ""}${h ? `; ${h}` : ""})`; }).join("; ") + ".");
+  return out.slice(0, 5);
+}
+
+// ---------- what is due (conditions, wounds, injuries, timed effects, Corruption, reminders) ----------
+function effectDuration(e) {
+  const d = e.duration;
+  if (!d || d.type === "none") return "";
+  if (d.label && !/^none$/i.test(d.label)) return String(d.label);
+  if (Number.isFinite(d.remaining) && d.remaining > 0) return d.type === "turns" ? `${d.remaining} rounds left` : `${Math.round(d.remaining / (DAYS.sph || 3600))} h left`;
+  return "";
+}
+function dueParts(actor, j, { basic = true } = {}) {
+  const out = [];
+  if (basic) {
+    for (const e of actor.effects ?? []) {
+      if (e.disabled) continue;
+      const cond = (e.statuses?.size ?? 0) > 0 || e.isCondition;
+      const v = Number(e.conditionValue ?? e.system?.condition?.value ?? 0);
+      const dur = effectDuration(e);
+      if (cond) out.push(`${e.name}${v > 1 ? ` ${v}` : ""}${dur ? ` (${dur})` : ""}`);
+    }
+    const w = actor.system?.status?.wounds;
+    if (w && Number(w.value) < Number(w.max)) out.push(`Wounds ${w.value}/${w.max}`);
+  }
+  for (const e of actor.effects ?? []) {                     // blessings, spells, potions: anything timed that isn't a condition
+    if (e.disabled || (e.statuses?.size ?? 0) > 0 || e.isCondition) continue;
+    const dur = effectDuration(e);
+    if (dur) out.push(`${e.name} (${dur})`);
+  }
+  for (const t of ["critical", "injury", "disease"]) {
+    for (const i of itemsOf(actor, t)) {
+      const s = i.system ?? {};
+      const dur = s.duration?.value ? `${s.duration.value}${s.duration.unit ? ` ${s.duration.unit}` : ""}${s.duration.active === false ? ", not started" : ""}` : "";
+      const inc = t === "disease" && s.incubation?.value ? `incubation ${s.incubation.value}${s.incubation.unit ? ` ${s.incubation.unit}` : ""}` : "";
+      const where = s.location?.value ? ` (${s.location.value})` : "";
+      out.push(`${t === "critical" ? "Critical Wound" : t === "injury" ? "Injury" : "Disease"}: ${i.name}${where}${[dur, inc].filter(Boolean).length ? `, ${[dur, inc].filter(Boolean).join(", ")}` : ""}`);
+    }
+  }
+  const st = actor.system?.status ?? {}, ch = actor.system?.characteristics ?? {};
+  const cor = Number(st.corruption?.value ?? 0);
+  if (cor > 0) {
+    const th = Number(ch.wp?.bonus ?? 0) + Number(ch.t?.bonus ?? 0);
+    out.push(`Corruption ${cor} of ${th}${cor > th ? " (OVER: Challenging Endurance test or mutate, Core p. 183)" : ""}`);
+  }
+  const now = today();
+  for (const e of accOf(j).list.filter(x => isOpen(x) && x.pc && findActor(x.pc)?.id === actor.id)) {
+    if (e.kind === "reminder") out.push(`Reminder: ${e.text}${Number.isFinite(e.due) ? `, ${dueWord(e.due, now)}` : ""} [${e.id}]`);
+    if (e.kind === "carried" && e.taint) out.push(`Carrying ${e.item ?? e.text}: Corruption exposure applies, Core pp. 182-183 [${e.id}]`);
+  }
+  return out;
+}
+function hirelingActors(j) {
+  return (j?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed")
+    .map(h => (h.actorId && game.actors.get(h.actorId)) || findActor(h.name)).filter(Boolean);
+}
+function dueLines(j, opts = {}) {
+  const out = [];
+  for (const x of [...partyActors(opts), ...(opts.actors ? [] : hirelingActors(j))]) {
+    const p = dueParts(x, j, opts);
+    if (p.length) out.push(`- ${x.name}: ${p.join("; ")}.`);
+  }
+  return out;
+}
+
+// ---------- who has a skill ----------
+const CHAR_NAME = { ws: "WS", bs: "BS", s: "S", t: "T", i: "I", ag: "Ag", dex: "Dex", int: "Int", wp: "WP", fel: "Fel" };
+function skillReport(actor, want) {
+  const skills = itemsOf(actor, "skill");
+  const w = lc(want), base = w.replace(/\s*\(.*$/, "");
+  const grouped = !w.includes("(");
+  let hits = skills.filter(s => lc(s.name) === w);
+  if (!hits.length && grouped) hits = skills.filter(s => lc(s.name).startsWith(`${base} (`));
+  const target = s => {
+    const t = Number(s.system?.total?.value);
+    if (Number.isFinite(t) && t > 0) return t;
+    const c = actor.system?.characteristics?.[s.system?.characteristic?.value]?.value ?? 0;
+    return Number(c) + Number(s.system?.advances?.value ?? 0);
+  };
+  const parts = hits.map(s => {
+    const adv = Number(s.system?.advances?.value ?? 0);
+    const advanced = s.system?.advanced?.value === "adv";
+    if (!adv && advanced) return `${s.name}: cannot roll (Advanced, no advances)`;
+    return `${s.name} ${target(s)}${adv ? ` (${adv} advances)` : " (untrained)"}`;
+  });
+  if (!hits.length) {
+    const sib = skills.find(s => lc(s.name).startsWith(`${base} (`) || lc(s.name) === base);
+    const ck = sib?.system?.characteristic?.value;
+    if (sib && sib.system?.advanced?.value !== "adv" && ck) parts.push(`${want}: untrained, tests on ${CHAR_NAME[ck] ?? ck} ${actor.system?.characteristics?.[ck]?.value ?? "?"}`);
+    else parts.push(`${want}: cannot roll (not on the sheet; an Advanced skill can't be tested untrained)`);
+  }
+  const tal = itemsOf(actor, "talent").filter(t => lc(t.system?.tests?.value ?? "").includes(base))
+    .map(t => `${t.name}${Number(t.system?.advances?.value ?? 1) > 1 ? ` x${t.system.advances.value}` : ""}`);
+  if (tal.length) parts.push(`talents: ${tal.join(", ")}`);
+  const trained = hits.some(s => Number(s.system?.advances?.value ?? 0) > 0);
+  return { text: parts.join("; "), trained };
+}
+
+// ---------- sheet check (reports only) ----------
+const SIZE_MULT = { tny: 0, ltl: 0, sml: 1, avg: 1, lrg: 2, enor: 4, mnst: 8 };
+const SIZE_NAME = { tny: "Tiny", ltl: "Little", sml: "Small", avg: "Average", lrg: "Large", enor: "Enormous", mnst: "Monstrous" };
+function woundsByBook(actor) {
+  const ch = actor.system?.characteristics ?? {};
+  const SB = Number(ch.s?.bonus ?? 0), TB = Number(ch.t?.bonus ?? 0), WPB = Number(ch.wp?.bonus ?? 0);
+  const size = actor.system?.details?.size?.value ?? "avg";
+  let w;
+  if (size === "tny") w = 1;
+  else if (size === "ltl") w = TB;
+  else if (size === "sml") w = 2 * TB + WPB;
+  else w = (SB + 2 * TB + WPB) * (SIZE_MULT[size] ?? 1);
+  const hardy = itemsOf(actor, "talent").filter(t => lc(t.name) === "hardy").reduce((s, t) => s + Number(t.system?.advances?.value ?? 1), 0);
+  return { w: w + hardy * TB, size, hardy };
+}
+function autoWounds(actor) {
+  const v = actor.system?.autoCalc?.wounds ?? actor.flags?.autoCalcWounds ?? actor.getFlag?.("wfrp4e", "autoCalcWounds");
+  return v === undefined ? null : !!v;
+}
+function sheetCheck(actor) {
+  const issues = [], st = actor.system?.status ?? {}, det = actor.system?.details ?? {};
+  const { w, size, hardy } = woundsByBook(actor);
+  const max = Number(st.wounds?.max);
+  const auto = autoWounds(actor);
+  if (Number.isFinite(max) && max !== w) issues.push(`Wounds max ${max}, the Core formula gives ${w} (${SIZE_NAME[size] ?? size}${hardy ? `, Hardy x${hardy}` : ""})${auto === false ? "; automatic Wounds is OFF on this sheet" : ""}`);
+  if (size !== "avg" && actor.system?.details?.species?.value && !/halfling|gnome|ogre/i.test(actor.system.details.species.value)) issues.push(`size is ${SIZE_NAME[size] ?? size}: check it is meant`);
+  const mv = det.move ?? {};
+  const m = Number(mv.value);
+  if (Number.isFinite(m) && mv.walk !== undefined && (Number(mv.walk) !== 2 * m || Number(mv.run) !== 4 * m)) issues.push(`Move ${m} but Walk ${mv.walk} / Run ${mv.run} (should be ${2 * m} / ${4 * m})`);
+  const enc = st.encumbrance ?? {};
+  if (Number(enc.current) > Number(enc.max)) issues.push(`encumbrance ${enc.current} of ${enc.max}: over the limit (Core p. 293)`);
+  const xp = det.experience ?? {};
+  if (xp.total !== undefined && Number(xp.total) - Number(xp.spent ?? 0) !== Number(xp.current ?? Number(xp.total) - Number(xp.spent ?? 0))) issues.push(`XP total ${xp.total} - spent ${xp.spent} is not current ${xp.current}`);
+  if (Number(xp.total ?? 0) - Number(xp.spent ?? 0) < 0) issues.push(`more XP spent (${xp.spent}) than earned (${xp.total})`);
+  if (Number(st.fortune?.value) > Number(st.fate?.value)) issues.push(`Fortune ${st.fortune.value} is above Fate ${st.fate.value}`);
+  if (Number(st.resolve?.value) > Number(st.resilience?.value)) issues.push(`Resolve ${st.resolve.value} is above Resilience ${st.resilience.value}`);
+  return `- ${actor.name}: ${issues.length ? issues.join("; ") : "ok"} (Wounds ${st.wounds?.value ?? "?"}/${st.wounds?.max ?? "?"}, Move ${m || "?"}, enc ${enc.current ?? "?"}/${enc.max ?? "?"}, XP ${xp.current ?? "?"} unspent).`;
+}
+
+// ---------- player pages: notes journals, written pages, places you know ----------
+const NOTES_FOLDER = "Player notes";
+async function notesFolder() {
+  return game.folders?.find?.(f => f.type === "JournalEntry" && f.name === NOTES_FOLDER)
+    ?? await Folder.create({ name: NOTES_FOLDER, type: "JournalEntry" });
+}
+const GEO_FLAG = "dmHelperGeo";
+async function geoPage(geo) {
+  const names = Object.keys(geo.places).sort((x, y) => x.localeCompare(y));
+  const html = `<p><em>Places the party knows of, and days of travel between them. Kept by the DM.</em></p>` + (names.length ? `<ul>${names.map(n => {
+    const p = geo.places[n];
+    const links = Object.entries(p.links ?? {}).map(([to, l]) => `${esc(to)}: ${l.days} day${Number(l.days) === 1 ? "" : "s"}${l.by ? ` by ${esc(l.by)}` : ""}`);
+    return `<li><strong>${esc(n)}</strong>${p.note ? `: ${esc(p.note)}` : ""}${links.length ? `<br>${links.join("; ")}` : ""}</li>`;
+  }).join("")}</ul>` : "<p>None yet.</p>");
+  const j = await playerJournal("Places you know", { default: OBS }, await notesFolder());
+  await setPageHtml(j, "Places", html);
+}
+
+// ---------- travel stages and downtime (2026-11-18): the Enemy in Shadows Travel rules, Core Between Adventures ----------
+// Tables are found by their WFRP4e key first (the system's own table lookup, world copies first), then by name.
+async function tableBy(key, names = []) {
+  try {
+    const t = await game.wfrp4e?.tables?.findTable?.(key);
+    if (t) return t;
+  } catch (e) { /* fall through */ }
+  const isKey = x => x?.getFlag?.("wfrp4e", "key") === key || x?.flags?.wfrp4e?.key === key;
+  const w = game.tables.find?.(isKey) ?? names.map(n => game.tables.getName(n)).find(Boolean);
+  if (w) return w;
+  for (const pack of game.packs.filter?.(p => p.documentName === "RollTable") ?? []) {
+    const idx = await pack.getIndex({ fields: ["flags.wfrp4e.key"] });
+    const e = idx.find(x => x.flags?.wfrp4e?.key === key) ?? idx.find(x => names.some(n => lc(n) === lc(x.name)));
+    if (e) return await pack.getDocument(e._id);
+  }
+  return null;
+}
+// Roll a table, or read it at a given result (a player's die). Returns {total, text} or null.
+async function rollOn(t, forced) {
+  if (!t) return null;
+  if (Number.isFinite(Number(forced)) && forced !== null && forced !== "") {
+    const n = Number(forced);
+    const res = t.getResultsForRoll ? t.getResultsForRoll(n) : t.results.filter(r => n >= r.range[0] && n <= r.range[1]);
+    return { total: n, text: res.map(r => strip(r.description || r.text || r.name)).join("; ") || "(no result for that number)" };
+  }
+  const d = await t.roll();
+  return { total: d.roll?.total, text: d.results.map(r => strip(r.description || r.text || r.name)).join("; ") };
+}
+const moveOf = x => Number(x.system?.details?.move?.value ?? 4);
+const ENDEAVOUR_SKILLS = ["Outdoor Survival", "Perception", "Gossip", "Heal", "Navigation"];
+function statusOf(actor) {
+  const s = actor.system?.details?.status ?? {};
+  const tier = { b: "Brass", s: "Silver", g: "Gold" }[s.tier] ?? (/(brass|silver|gold)/i.exec(String(s.value ?? ""))?.[1] ?? null);
+  const standing = Number(s.standing ?? /(\d+)/.exec(String(s.value ?? ""))?.[1] ?? 0);
+  return tier ? { tier: tier[0].toUpperCase() + tier.slice(1).toLowerCase(), standing } : null;
+}
+function earningSkill(actor) {
+  const car = itemsOf(actor, "career").find(c => c.system?.current?.value) ?? itemsOf(actor, "career").at(-1);
+  if (!car) return null;
+  const sk = car.system?.skills ?? [], inc = car.system?.incomeSkill ?? [];
+  return (Array.isArray(inc) && inc.length ? inc.map(i => sk[i]).filter(Boolean) : []).join(" or ") || null;
+}
+// The Enemy in Shadows Weather results, each with its rule in one line (journal "Travel", Weather).
+const WEATHER = [
+  ["Blizzard", "visibility near zero, no faster than Walking, ranged weapons useless; each traveller a Challenging (+0) Endurance Test or Fatigued", "hard"],
+  ["Downpour", "visibility near zero, -10 to all physical Tests, -20 ranged, exposed gunpowder ruined, the road a bog", "hard"],
+  ["Snow", "visibility 150 ft, no faster than Walking; each traveller an Average (+20) Endurance Test or Fatigued", "soft"],
+  ["Rain", "visibility 75 ft or less, -10 to ranged weapons", "soft"],
+  ["Dry", "dust; Forage Endeavours at -10", null],
+  ["Fair", "no weather hazards", null],
+];
+function weatherOf(text) {
+  for (const w of WEATHER) if (new RegExp(`\\b${w[0]}\\b`, "i").test(text)) return w;
+  return null;
+}
+const ENC_KEYS = { positive: ["positiveenc", "Positive Encounters"], coincidental: ["coincidentalenc", "Coincidental Encounters"], harmful: ["harmfulenc", "Harmful Encounters"] };
+const ENDEAVOUR_LINE = "Travel Endeavours, one each (a failed test gives Fatigued): Forage (Outdoor Survival); Woodcraft (Challenging Outdoor Survival, " +
+  "-10 per step the weather is from Fair; success spares everyone the Exposure test); Make Camp (Challenging Outdoor Survival or Heal, each SL removes a " +
+  "Fatigued or heals); Keep Watch (Challenging Perception, the party is not Surprised this Stage); Gather Information (Challenging Gossip, one question per SL, " +
+  "if the road has traffic); Map the Route (Extended Trade (Cartography) or Art (Drawing), SL needed 2 x Stages); Practice a Skill (Challenging test, " +
+  "success reverses one later test with it); Recuperate (no test; counts as taking it easy for healing; not if Fatigued this Stage).";
+function travellers(a) {
+  const all = partyActors({ tutorial: a.tutorial, actors: a.actors });
+  const here = a.actors ? all : all.filter(isHere);
+  return { list: here.length ? here : all, note: here.length || !all.length ? "" : " (no player is logged in; listing every PC)" };
+}
+function paydaysWithin(j, from, to) {
+  const cfg = cfgOf(j);
+  const out = [];
+  for (const h of (j?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed"))
+    for (let d = from + 1; d <= to; d++) if (isPayday(h, d, cfg)) out.push(`payday for ${h.name}, ${dateText(d)}`);
+  return out;
+}
+async function travelStages(a) {
+  const j = game.journal.getName(JOURNAL);
+  const { list: pcs, note } = travellers(a);
+  // 1. the journey plan
+  if (a.stages !== undefined && a.stage === undefined) {
+    const base = Math.max(1, Math.round(Number(a.stages) || 1));
+    let n = base;
+    const why = [`${base} by the book's guidance (neighbouring settlements 1, important cities 2 to 4)`];
+    if (a.mounted) { n = Math.max(1, Math.ceil(n / 2)); why.push(`halved for everyone riding at Move 6 or more (rounded up), now ${n}`); }
+    else if (pcs.length) {
+      const slow = Math.min(...pcs.map(moveOf));
+      const who = pcs.filter(x => moveOf(x) === slow).map(x => firstName(x.name)).join(", ");
+      if (slow <= 3) { const add = Number(a.slow ?? 1) >= 2 ? 2 : 1; n += add; why.push(`+${add} for the slowest Move ${slow} (${who}; the book says +1 to 2), now ${n}`); }
+      else why.push(`slowest Move ${slow} (${who}), no change; if all ride at Move 6+, ask again with mounted: true to halve`);
+    }
+    const days = Number(a.days) > 0 ? Math.round(Number(a.days)) : null;
+    const out = [`Journey${a.to ? ` to ${a.to}` : ""}: ${n} Stage${n === 1 ? "" : "s"}. ${why.join("; ")}.`];
+    const cut = pcs.map(x => { const r = skillReport(x, "Navigation"), l = skillReport(x, "Lore"); return `${firstName(x.name)}: ${r.text}; ${l.text}`; });
+    out.push(`One Challenging (+0) Navigation or Lore (the region) Test may cut one Stage, minimum 1 (Average (+20) with a proper map of the route). ` +
+      `Who could try${note}:\n  ${cut.join("\n  ") || "(no PCs found)"}`);
+    if (days) {
+      const per = Array.from({ length: n }, (_, i) => Math.floor(days / n) + (i < days % n ? 1 : 0)).filter(x => x > 0);
+      out.push(`${days} day${days === 1 ? "" : "s"} on the road: Stages of ${per.join(", ")} day${days === 1 ? "" : "s"}; \`pass\` each Stage's days when it ends.`);
+      const due = [...(j ? accountsDueWithin(j, today(), today() + days) : []), ...(j ? paydaysWithin(j, today(), today() + days) : [])];
+      out.push(due.length ? `Falls due during the trip: ${due.join("; ")}. Let the world remind them before they set out.` : "Nothing in the open accounts or the wage ledger falls due on the way.");
+    } else out.push("Give days: D to see what falls due on the way.");
+    out.push("Food: 1 Encumbrance a day for each traveller and mount (2/- a day). Next: travel {stage: 1, of: " + n + "}.");
+    return out.join("\n");
+  }
+  const k = Number(a.stage), N = Number(a.of ?? a.stages ?? 0);
+  // 2. one Encounter
+  if (a.encounter) {
+    const key = ENC_KEYS[lc(a.encounter)];
+    if (!key) return 'encounter is "positive", "coincidental" or "harmful"';
+    const t = await tableBy(key[0], [key[1]]);
+    if (!t) return `the Enemy in Shadows table "${key[1]}" (key "${key[0]}") was not found; is the wfrp4e-eis module enabled? Stop and pick an encounter from the book, or none.`;
+    const r = await rollOn(t, a.roll);
+    return `Stage ${k}, ${key[1]} (${a.roll !== undefined ? "the player's roll" : "rolled"} ${r.total}): ${r.text}\n` +
+      "The book's advice: fit it to the story and the party's enemies; pick another or none if it does not fit; at most one Encounter a Stage.";
+  }
+  // 3. the Stage card: weather and Endeavour targets
+  const t = await tableBy("weather", ["Weather"]);
+  if (!t) return 'the Enemy in Shadows Weather table (key "weather") was not found; is the wfrp4e-eis module enabled? Stop and say so.';
+  let forced = a.roll;
+  const shift = Number(a.shift ?? 0);
+  if (shift && (forced === undefined || forced === null || forced === "")) forced = (await new Roll(t.formula || "1d100").evaluate()).total + shift;
+  else if (shift) forced = Number(forced) + shift;
+  if (forced !== undefined && forced !== null && forced !== "") {
+    const lo = Math.min(...t.results.map(r => r.range[0])), hi = Math.max(...t.results.map(r => r.range[1]));
+    forced = Math.min(hi, Math.max(lo, Number(forced)));
+  }
+  const r = await rollOn(t, forced);
+  const w = weatherOf(r.text);
+  const out = [`Stage ${k}${N ? ` of ${N}` : ""}. Weather (${a.roll !== undefined ? "the player's roll" : "rolled"} ${r.total}${shift ? `, ${shift > 0 ? "+" : ""}${shift} for the region` : ""}): ` +
+    (w ? `${w[0]}: ${w[1]}.` : r.text)];
+  if (w?.[2] === "soft") out.push("End of Stage: anyone without both a good coat and a tent or other shelter tests for Exposure (Core).");
+  if (w?.[2] === "hard") out.push("End of Stage: everyone tests for Exposure even with coat and tent; Difficult (-10) lacking one, Hard (-20) lacking both.");
+  if (w?.[2]) out.push("In Winter or Spring, anyone who suffered Exposure on the journey has the Common Cold by the Arrival phase.");
+  out.push(ENDEAVOUR_LINE);
+  out.push(`Ask each player by name. Targets${note}:`);
+  for (const x of pcs) out.push(`- ${x.name}: ` + ENDEAVOUR_SKILLS.map(s => skillReport(x, s).text).join("; "));
+  out.push("At most one Encounter: positive after an Impressive success (+4 SL) or as a reward; harmful after a fumble or if most failed; " +
+    "coincidental otherwise, or for colour; or none. A trace an offstage clock left on this road beats a draw. Draw: travel {stage: " + k + ", encounter: \"...\"}.");
+  if (N && k >= N) out.push("This is the last Stage: then the Arrival phase. Describe what they see as they arrive and how the locals are; " +
+    "did word of their deeds on the road travel ahead; diseases caught on the road (an incubation period) break out now; rumours about them start.");
+  else out.push(`When the Stage ends, \`pass\` its days, then travel {stage: ${k + 1}${N ? `, of: ${N}` : ""}}.`);
+  return out.join("\n");
+}
+
 switch (act) {
   case "place": {
     if (!a.name) return "place needs a name and a size (farm, hamlet, village, town, city)";
@@ -593,6 +1047,7 @@ switch (act) {
   }
 
   case "travel": {
+    if (a.stages !== undefined || a.stage !== undefined) return await travelStages(a);   // Enemy in Shadows Stage mode
     // Core p.262-263: "roll 1d10 per day of travel and have an event occur on the roll of an 8",
     // then the Travel Events table. Settings may tune it per region:
     //   config set {regions: {"<name>": {eventOn: [8, 9], table: "<world roll table name>"}}, pressure: 1}
@@ -615,6 +1070,9 @@ switch (act) {
       else { const t = await draw(CORE, "Travel Table"); ev = `[Core Travel Events] ${t.text}`; }
       out.push(`day ${d}: d10=${roll}, EVENT: ${ev}`);
     }
+    const tj = game.journal.getName(JOURNAL);
+    const inTrip = tj ? accountsDueWithin(tj, today(), today() + days) : [];
+    if (inTrip.length) out.push(`Falls due during the trip (open accounts): ${inTrip.join("; ")}.`);
     const hrs = Number(a.hours ?? 6);
     const tired = hrs > 6 ? `\nOver 6 hours' travel a day: each traveller takes an Endurance Test each day or gains a Fatigued Condition (Core).` : "";
     return `${a.region ?? "Travel"}, ${days} day(s), event on a roll of ${[...faces].sort((x, y) => x - y).join(" or ")}:\n${out.join("\n")}${tired}` +
@@ -713,6 +1171,8 @@ switch (act) {
       const o = owedOn(h, d0);
       return `${who(h)} ${o > 0.5 ? `owed ${coin(o)}` : "paid up"}, ${k === 0 ? "payday today" : k === 1 ? "payday tomorrow" : k != null ? `payday in ${k} days` : "no payday found"}${h.missed ? `, ${h.missed} missed payday(s)` : ""}`;
     }).join("; ") || "none") + ".");
+    if (hj) out.push(...accountsStatus(hj, d0));
+    if (hj) { const due = dueLines(hj, { basic: false }); if (due.length) out.push("Due:", ...due); }
     return out.join("\n");
   }
 
@@ -826,6 +1286,13 @@ switch (act) {
     const note = toDay < last ? [`Time moved back to ${dateText(toDay)}: nothing offstage or in the wage ledger was undone.`] : [];
     await setTime(j, toDay);              // before the clock moves, so upkeep.js finds nothing left to report
     await game.time.advance(secs);
+    const dawn = (() => {                       // did the move cross 06:00 (or start the day exactly at it)?
+      if (secs <= 0) return false;
+      const d6 = 6 * DAYS.sph;
+      const k = Math.floor((from - DAYS.off - d6) / DAYS.S) + 1;
+      return k * DAYS.S + DAYS.off + d6 <= from + secs;
+    })();
+    if (dawn) { const due = dueLines(j); if (due.length) lines.push("At dawn, due (apply what the rules say):", ...due); }
     const busy = (j.getFlag("world", "dmHelperClocks") ?? []).length || (j.getFlag("world", "dmHelperLedger") ?? []).length;
     return [`Now ${nowText()} (moved ${span(secs)}).`, ...note, ...lines,
       ...(!lines.length && !note.length && busy && toDay > last ? ["Offstage clocks and wages: nothing new."] : [])].join("\n");
@@ -1110,10 +1577,246 @@ switch (act) {
     return typeof r === "string" ? r : JSON.stringify(r);
   }
 
+  case "accounts": {
+    // Open accounts: who holds, owes and promised what. Entries: promise, debt, reward, carried, stash, banked, held, reminder.
+    const j = await journal();
+    const store = accOf(j);
+    const op = lc(a.op ?? "list"), now = today();
+    const byId = id => store.list.find(e => e.id === String(id ?? ""));
+    if (op === "add") {
+      const kind = lc(a.kind);
+      if (!ACC_KINDS.includes(kind)) return `accounts add needs kind: ${ACC_KINDS.join(" | ")}`;
+      if (!a.text && !a.item) return "accounts add needs text (written as the party knows it)";
+      const amount = a.amount !== undefined && a.amount !== "" ? parseCoin(a.amount) : null;
+      if (a.amount !== undefined && a.amount !== "" && amount === null) return `can't read the amount "${a.amount}": use coin units, like "12 SS" or "2 GC 5 SS"`;
+      if (kind === "reward" && amount === null) return "A reward needs a number: say the amount first (if the NPC named none, the NPC names one now), then add it with amount.";
+      const due = dueDay(a, now);
+      if (Number.isNaN(due)) return `can't read the date "${a.by ?? a.inDays}": use "17 Brauzeit 2512" or inDays: N`;
+      const pcActor = a.pc ? findActor(a.pc) : null;
+      if (a.pc && !pcActor && kind === "carried") return `no actor called "${a.pc}"`;
+      store.seq = (store.seq ?? 0) + 1;
+      const e = {
+        id: `a${store.seq}`, kind, text: String(a.text ?? a.item), state: "open", since: now, added: Date.now(),
+        ...(a.who ? { who: String(a.who) } : {}), ...(pcActor ? { pc: pcActor.name } : a.pc ? { pc: String(a.pc) } : {}),
+        ...(amount !== null ? { amount } : {}), ...(a.item ? { item: String(a.item) } : {}), ...(a.where ? { where: String(a.where) } : {}),
+        ...(a.result ? { result: String(a.result) } : {}), ...(a.lands ? { lands: String(a.lands) } : {}),
+        ...(due !== undefined ? { due } : {}), ...(a.note ? { note: String(a.note) } : {}), ...(a.taint ? { taint: true } : {}),
+        dir: a.dir ? String(a.dir) : kind === "debt" ? "party-owes" : kind === "promise" ? "party" : undefined,
+        hidden: kind === "held" ? true : a.hidden !== undefined ? !!a.hidden : kind === "reminder",
+      };
+      if (e.dir === undefined) delete e.dir;
+      store.list.push(e);
+      await accSave(j, store);
+      const h = holderCheck(e);
+      return `Added ${accLine(e, now)}.${h ? ` Check: ${h}.` : ""}${e.hidden ? "" : ` Shown on the "${LEDGER}" page.`}`;
+    }
+    if (op === "list") {
+      const kinds = a.kind ? [lc(a.kind)] : ACC_KINDS;
+      const cut = now - 30;
+      const rows = store.list.filter(e => kinds.includes(e.kind) && (isOpen(e) || (a.all && (e.closed ?? now) >= cut)));
+      if (!rows.length) return a.kind ? `no open ${a.kind} entries` : "no open accounts";
+      const out = [];
+      for (const k of kinds) {
+        const r = rows.filter(e => e.kind === k);
+        if (!r.length) continue;
+        out.push(`${ACC_TITLE[k]}:`);
+        for (const e of r) { const h = holderCheck(e); out.push(`- ${accLine(e, now)}${h ? `. Check: ${h}` : ""}.`); }
+      }
+      return out.join("\n");
+    }
+    if (op === "due") {
+      const days = Math.max(0, Number(a.days ?? 3));
+      const rows = store.list.filter(e => isOpen(e) && Number.isFinite(e.due) && e.due <= now + days).sort((x, y) => x.due - y.due);
+      return rows.length ? `Due within ${days} days (today is ${dateText(now)}):\n` + rows.map(e => `- ${accLine(e, now)}.`).join("\n")
+        : `Nothing falls due within ${days} days.`;
+    }
+    if (op === "clear") {
+      const n = store.list.length;
+      await accSave(j, { seq: 0, list: [] });
+      return `Cleared ${n} account entr${n === 1 ? "y" : "ies"} (new campaign).`;
+    }
+    const e = byId(a.id);
+    if (!e) return `no account "${a.id ?? ""}" (accounts {op: "list"} shows the ids)`;
+    if (op === "close") {
+      e.state = "closed"; e.outcome = String(a.outcome ?? "settled"); e.closed = now; e.closedAt = Date.now();
+      await accSave(j, store);
+      return `Closed ${accLine(e, now)}.`;
+    }
+    if (op === "reopen") { e.state = "open"; delete e.outcome; delete e.closed; await accSave(j, store); return `Reopened ${accLine(e, now)}.`; }
+    if (op === "edit") {
+      if (a.kind !== undefined) { if (!ACC_KINDS.includes(lc(a.kind))) return `kind must be one of ${ACC_KINDS.join(", ")}`; e.kind = lc(a.kind); }
+      for (const f of ["text", "who", "item", "where", "result", "lands", "note", "dir"]) if (a[f] !== undefined) { if (a[f] === "" || a[f] === null) delete e[f]; else e[f] = String(a[f]); }
+      if (a.pc !== undefined) { if (!a.pc) delete e.pc; else e.pc = findActor(a.pc)?.name ?? String(a.pc); }
+      if (a.amount !== undefined) { if (a.amount === "" || a.amount === null) delete e.amount; else { const v = parseCoin(a.amount); if (v === null) return `can't read the amount "${a.amount}"`; e.amount = v; } }
+      if (a.by !== undefined || a.inDays !== undefined) {
+        if (a.by === "" || a.by === null) delete e.due;
+        else { const d = dueDay(a, now); if (Number.isNaN(d)) return `can't read the date "${a.by ?? a.inDays}"`; e.due = d; delete e.overdueSaid; }
+      }
+      if (a.hidden !== undefined) e.hidden = !!a.hidden;
+      if (a.taint !== undefined) e.taint = !!a.taint;
+      await accSave(j, store);
+      return `Now ${accLine(e, now)}.`;
+    }
+    if (op === "give") {
+      if (e.kind !== "carried") return `${e.id} is a ${e.kind}, not a carried thing`;
+      if (!a.to) return "give needs to: the actor (or person) who has it now";
+      const target = findActor(a.to);
+      const from = e.pc ? findActor(e.pc) : null;
+      const it = from?.items?.find(i => lc(i.name) === lc(e.item ?? e.text) || lc(i.name).startsWith(lc(e.item ?? e.text)));
+      let moved = "";
+      if (target && it && target.id !== from.id) {
+        await target.createEmbeddedDocuments("Item", [it.toObject()]);
+        await it.delete();
+        moved = ` Moved the item "${it.name}" from ${from.name}'s sheet to ${target.name}'s.`;
+      } else if (target && !it) {
+        const onT = target.items?.find(i => lc(i.name) === lc(e.item ?? e.text) || lc(i.name).startsWith(lc(e.item ?? e.text)));
+        moved = onT ? ` It is already on ${target.name}'s sheet.` : ` No item "${e.item ?? e.text}" was on ${from?.name ?? "anyone"}'s sheet, so only the record changed.`;
+      }
+      if (target) { e.pc = target.name; delete e.who; }
+      else { e.who = String(a.to); delete e.pc; moved = ` ${a.to} is no actor, so the record says "handed to ${a.to}"${it ? `; the item is still on ${from.name}'s sheet: remove it if it really left` : ""}.`; }
+      await accSave(j, store);
+      return `${e.id}: ${accLine(e, now)}.${moved}`;
+    }
+    if (op === "remove") {
+      store.list = store.list.filter(x => x.id !== e.id);
+      await accSave(j, store);
+      return `Removed ${e.id} (${e.kind}: ${e.text}).`;
+    }
+    return 'accounts ops: add {kind, text, who?, pc?, amount?, item?, where?, result?, lands?, by? | inDays?, dir?, taint?, hidden?, note?} | ' +
+      "list {kind?, all?} | due {days?} | close {id, outcome} | reopen {id} | edit {id, ...} | give {id, to} | remove {id} | clear";
+  }
+
+  case "who-has": {
+    // Which present PCs can roll a skill, at what, with which talents. Hand the moment to that PC.
+    const wants = [].concat(a.skills ?? a.skill ?? []).map(s => String(s).trim()).filter(Boolean);
+    if (!wants.length) return 'who-has needs skill: "Track" (or skills: ["Track", "Lore (Law)"])';
+    const pcs = partyActors(a);
+    if (!pcs.length) return a.tutorial ? "no tutorial copies of PCs found" : "no PCs found (a PC is a character owned by a player login)";
+    const out = [];
+    for (const want of wants) {
+      out.push(`${want}:`);
+      const reps = pcs.map(x => ({ x, here: isHere(x), r: skillReport(x, want) }));
+      for (const { x, here, r } of reps) out.push(`- ${x.name} (${here ? "here" : "away"}): ${r.text}.`);
+      const trained = reps.filter(r => r.r.trained);
+      if (trained.length === 1 && !trained[0].here) out.push(`Only ${trained[0].x.name} has ${want} trained, and they are away: give tonight's step another way in.`);
+      else if (!trained.length) out.push(`Nobody has ${want} trained.`);
+    }
+    return out.join("\n");
+  }
+
+  case "due": {
+    // What is pending on each PC and hireling: conditions, wounds, injuries, timed effects, Corruption, reminders.
+    const j = await journal();
+    const lines = dueLines(j, a);
+    return lines.length ? `Due (${nowText()}). Apply what the rules say; this only lists:\n${lines.join("\n")}` : "Nothing pending on any PC or hireling.";
+  }
+
+  case "sheet-check": {
+    // Reports only: Wounds against the Core formula, size, Move, encumbrance, XP, Fortune/Fate, Resolve/Resilience.
+    const pcs = partyActors(a);
+    if (!pcs.length) return "no PCs found";
+    return `Sheet check (reports only, changes nothing):\n${pcs.map(sheetCheck).join("\n")}`;
+  }
+
+  case "pages": {
+    // Player journals: a shared "Party notes", one private notes journal per PC, and pages the DM writes for the players.
+    const op = lc(a.op ?? "setup");
+    const folder = await notesFolder();
+    if (op === "setup") {
+      const made = [];
+      const party = await playerJournal("Party notes", { default: OWN }, folder);
+      if (!party.pages?.size) await setPageHtml(party, "Notes", "<p>Anything the party wants to remember: standing travel jobs, plans, names. Everyone can write here.</p>");
+      made.push(`"Party notes" (every player can write)`);
+      for (const x of partyActors(a)) {
+        const owners = game.users.filter(u => !u.isGM && x.testUserPermission(u, "OWNER"));
+        const own = Object.fromEntries(owners.map(u => [u.id, OWN]));
+        const pj = await playerJournal(`${x.name} notes`, { default: 0, ...own }, folder);
+        if (!pj.pages?.size) await setPageHtml(pj, "Notes", `<p>${esc(x.name)}'s private notes. Only this character's player (and the GM) can see them.</p>`);
+        made.push(`"${x.name} notes" (${owners.map(u => u.name).join(", ") || "no player login yet: run setup again once there is one"})`);
+      }
+      return `Player notes ready in the "${NOTES_FOLDER}" folder: ${made.join("; ")}.`;
+    }
+    if (op === "write") {
+      if (!a.page || !a.text) return 'pages write needs page: "<title>" and text';
+      const pj = await playerJournal(String(a.page), { default: OBS }, folder);
+      const html = String(a.text).split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+      await setPageHtml(pj, String(a.page), html);
+      return `Wrote "${a.page}" for the players (they can read it, not change it). Show it with DM Tools show {journal: "${a.page}"}.`;
+    }
+    return "pages ops: setup {tutorial?} | write {page, text}";
+  }
+
+  case "geo": {
+    // The player-visible "Places you know" page: places the party knows of and days of travel between them.
+    const j = await journal();
+    const geo = j.getFlag("world", GEO_FLAG) ?? { places: {} };
+    geo.places ??= {};
+    const op = lc(a.op ?? "list");
+    const key = n => Object.keys(geo.places).find(k => lc(k) === lc(n)) ?? String(n).trim();
+    if (op === "add") {
+      if (!a.place) return 'geo add needs place: "<name>"';
+      const p = key(a.place);
+      geo.places[p] ??= { links: {} };
+      if (a.note) geo.places[p].note = String(a.note);
+      for (const l of [].concat(a.links ?? [])) {
+        if (!l?.to || !Number.isFinite(Number(l.days))) continue;
+        const t = key(l.to);
+        geo.places[t] ??= { links: {} };
+        const link = { days: Number(l.days), ...(l.by ? { by: String(l.by) } : {}) };
+        geo.places[p].links[t] = link; geo.places[t].links[p] = link;
+      }
+      await j.update({ [`flags.world.${GEO_FLAG}`]: geo });
+      await geoPage(geo);
+      return `"${p}" is on the players' "Places you know" page${Object.keys(geo.places[p].links).length ? ` with ${Object.entries(geo.places[p].links).map(([t, l]) => `${t} ${l.days} d`).join(", ")}` : ""}.`;
+    }
+    if (op === "remove") {
+      const p = key(a.place);
+      if (!geo.places[p]) return `no place "${a.place}"`;
+      delete geo.places[p];
+      for (const q of Object.values(geo.places)) delete q.links?.[p];
+      await j.unsetFlag("world", GEO_FLAG); await j.setFlag("world", GEO_FLAG, geo);
+      await geoPage(geo);
+      return `Removed "${p}".`;
+    }
+    if (op === "clear") { await j.unsetFlag("world", GEO_FLAG); await geoPage({ places: {} }); return "Places cleared (new campaign)."; }
+    const names = Object.keys(geo.places);
+    return names.length ? names.map(n => `${n}${geo.places[n].note ? `: ${geo.places[n].note}` : ""}${Object.keys(geo.places[n].links ?? {}).length ? ` (${Object.entries(geo.places[n].links).map(([t, l]) => `${t} ${l.days} d`).join(", ")})` : ""}`).join("\n")
+      : "no places yet (geo {op: \"add\", place, note?, links: [{to, days, by?}]})";
+  }
+
+  case "downtime": {
+    // Core chapter 6 helpers: the Events table (pp. 192-194) and the Income Endeavour (p. 198).
+    const op = lc(a.op ?? "event");
+    if (op === "event") {
+      const t = await tableBy("events", ["Events", "Events Table", "Between Adventures Events"]);
+      if (!t) return 'the Core Events table (key "events") was not found in the world or the compendia';
+      const r = await rollOn(t, a.roll);
+      return `Events (Core pp. 192-194), ${a.roll !== undefined ? "the player's roll" : "rolled"} ${r.total}: ${r.text}\n` +
+        "Use an NPC who already has a card where the event needs a friend, rival or ally; play it as a short scene with a choice in it.";
+    }
+    if (op === "income") {
+      const x = a.pc ? findActor(a.pc) : null;
+      if (!x) return `downtime income needs pc: "<PC name>"${a.pc ? ` (no actor "${a.pc}")` : ""}`;
+      const st = statusOf(x);
+      if (!st || !st.standing) return `${x.name} has no Status on the sheet (Career > Status)`;
+      const n = st.standing;
+      let amount, how;
+      if (st.tier === "Gold") { amount = n * GC; how = `1 GC x ${n}`; }
+      else if (st.tier === "Silver") { const r = Array.from({ length: n }, () => rnd(10)); amount = r.reduce((s, v) => s + v, 0) * SSH; how = `${n}d10 SS (${r.join("+")})`; }
+      else { const r = Array.from({ length: n }, () => rnd(10) + rnd(10)); amount = r.reduce((s, v) => s + v, 0); how = `${n}x2d10 BP (${r.join("+")})`; }
+      const sk = earningSkill(x);
+      return `Income Endeavour for ${x.name} (${st.tier} ${n}; Core p. 198, amounts as Earning p. 51): ${coin(amount)} [${how}] on a passed ` +
+        `${sk ? `${sk} test (the career's Earning skill)` : "test with the career's Earning skill (in italics in the career's first level)"}; ` +
+        `half (${coin(Math.floor(amount / 2))}) on a fail; nothing on an Astounding Failure (-6 SL). The player rolls; the player adds the coin to the sheet.`;
+    }
+    return "downtime ops: event {roll?} | income {pc}";
+  }
+
   default:
     return "actions: place {name, size, extra?, more?, reroll?, kind?} | hire {place, who} | places | forget {name | all} | " +
-      "travel {region?, days?, hours?, pressure?} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
+      "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
+      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | who-has {skill} | due | sheet-check | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...}";
 }

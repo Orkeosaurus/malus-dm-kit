@@ -37,6 +37,7 @@ DM Helper's wage ledger: `wages {op: "list"}` and `status`.)
 One card per NPC in `npcs\` (see CLAUDE.md, "NPC cards"); the old table moved there on 2026-11-18.
 
 ## Open plot threads
+(Tag what the party knows by source: (seen), (told by <name>) or (assumed).)
 - Who framed Miri, and why the promised commission never came.
 - What was really in the package she delivered.
 - The wanted poster: "theft from the Temple of Sigmar at Frohnbach", 30 GC reward.
@@ -46,7 +47,10 @@ One card per NPC in `npcs\` (see CLAUDE.md, "NPC cards"); the old table moved th
 - Frohnbach: small walled market town on the river Frohn in the Reikwald, half a day past
   the Hooded Man ferry. Held by a Vogt for a Reikland count. Where the posters went up.
 
-## Loot, debts and favours
+## Loot
+(Promises, debts, rewards, who carries plot or tainted things, stashed coin, banked rolls and
+held scenes live in the DM Helper's open accounts: `accounts {op: "list"}`. Players see them on
+the "Party ledger" journal.)
 
 ## XP ledger
 | Session | Awarded | Reason |
@@ -78,14 +82,19 @@ _Not set yet: run session zero before the next session._
 (Per session: each player's star, something they liked, and wish, something they want more of.)
 
 ## Session log
-(Newest first. One paragraph per session.)
+(Newest first. One paragraph per session, starting with its main kind: fight, talk, travel or investigation.)
 
 ## Next up (DM prep, not canon)
+Players' stated plans:
+Likely scenes (map ready / words only):
 _Empty: fill this in at the start of the next session (see CLAUDE.md, "Think ahead and keep it lively")._
 
 ### Secrets and clues
 (About ten one-line secrets for this session, true to the book or the plan; three clues for each
-conclusion the players must reach. Replace the unused ones after the session.)
+conclusion the players must reach. Replace the unused ones after the session. Tag each by source
+once found: (seen), (told by <name>), (assumed). Per mystery: the innocent reading and who argues
+it; what an absence shows; one floating clue; key clues in two or three pieces, each with the
+skills or backgrounds that catch it.)
 
 ### Spare names
 (A few ready names from `lore/DIGEST.md`; tick them off as used.)

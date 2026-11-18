@@ -58,4 +58,5 @@ Hooks.once("ready", async () => {
   try { (await import("./people.js")).initPeople(); } catch (e) { console.error("Malus DM | people failed to load", e); }
   try { (await import("./rules.js")).initRules(); } catch (e) { console.error("Malus DM | rules clerk failed to load", e); }
   try { (await import("./health.js")).initHealth(); } catch (e) { console.error("Malus DM | health failed to load", e); }
+  try { (await import("./options.js")).initOptions(); } catch (e) { console.error("Malus DM | options note failed to load", e); }
 });

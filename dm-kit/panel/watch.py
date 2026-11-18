@@ -43,7 +43,8 @@ DEFAULTS = {
     "hold_table_chat": True,    # table chat that isn't for the DM waits for the next digest
     "stale_alert_minutes": 10,  # an alert older than this never gets a turn of its own (it still rides along)
     "debug_log_prompts": False,  # write each composed prompt with a DM Helper block to logs/prompts.log
-    "npc_cards": True,          # hand the DM the NPC cards (npcs\*.md) of NPCs a prompt names (npc_cards.py)
+    "npc_cards": True,
+    "early_beat": True,         # a reply that goes on to use tools shows its story beat first (bridge.py _reader)          # hand the DM the NPC cards (npcs\*.md) of NPCs a prompt names (npc_cards.py)
 }
 
 HEADER = "[Table since your last reply, from the DM Helper. Facts, not typed by anyone.]"
@@ -109,6 +110,26 @@ QUIET_REPLY = re.compile(r"^\s*(?:>\s*)?\(\s*quiet\s*\)\s*\.?\s*$|^\s*>\s*quiet\
 def is_quiet_reply(text):
     """A DM reply that is only "> (quiet)": nothing to say, so nothing is shown or spoken."""
     return bool(QUIET_REPLY.match(str(text or "").replace("`", "")))
+
+
+# ---------- the table's state: > Table: huddle | break | play (2026-11-18) ----------
+TABLE_LINE = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*Table[ \t]*:[ \t]*\**[ \t]*(huddle|break|play)\b[^\n]*$\n?", re.I | re.M)
+TABLE_BACK = {"huddle": "[The table is back from the huddle.]", "break": "[The table is back from the break.]"}
+
+
+def take_table_lines(text):
+    """Cut "> Table: huddle|break|play" lines out of a DM reply. Returns (text, last state or None)."""
+    found = TABLE_LINE.findall(text or "")
+    if not found:
+        return text, None
+    rest = re.sub(r"\n{3,}", "\n\n", TABLE_LINE.sub("", text)).strip()
+    return rest, found[-1].lower()
+
+
+def open_whisper(text):
+    """True while a [whisper ...] block in text has no [/whisper] yet."""
+    t = (text or "").lower()
+    return len(re.findall(r"\[whisper\b", t)) > t.count("[/whisper]")
 
 
 # ---------- whose change is it? ----------
@@ -397,8 +418,9 @@ class AlertScheduler:
         return lines
 
     # --- decision ---
-    def decide(self, now, cfg, idle, live, paused, table_alive):
-        """None, "alert" or "quiet": whether the bridge should queue an unprompted turn now."""
+    def decide(self, now, cfg, idle, live, paused, table_alive, table_state="play"):
+        """None, "alert" or "quiet": whether the bridge should queue an unprompted turn now.
+        In a huddle or a break (table_state) alerts still fire but the quiet nudge does not."""
         if not idle or self.arrived_busy:
             return None
         if not (live and not paused and cfg["alerts_on"] and table_alive):
@@ -411,7 +433,7 @@ class AlertScheduler:
                 return "alert"
             return None
         q = cfg["quiet_minutes"]
-        if q and q > 0 and self.quiet_armed:
+        if q and q > 0 and self.quiet_armed and table_state == "play":
             if now - max(self.last_activity, self.last_reply_end) >= q * 60:
                 return "quiet"
         return None

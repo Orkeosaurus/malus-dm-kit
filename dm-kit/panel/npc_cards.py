@@ -81,6 +81,7 @@ def parse(text, path="card.md"):
         "status": str(meta.get("status") or "alive"), "met": meta.get("met") is True,
         "source": str(meta.get("source") or ""), "voice": str(meta.get("voice") or ""),
         "actor": str(meta.get("actor") or ""), "portrait": meta.get("portrait") is True,
+        "group": str(meta.get("group") or ""),     # the family or faction as the party knows it (public)
         "sections": sections,
     }
 
@@ -186,14 +187,14 @@ def public(card):
     if not card.get("met") or not text:
         return None
     return {"name": card["name"], "text": text, "actor": card.get("actor") or "",
-            "portrait": bool(card.get("portrait"))}
+            "portrait": bool(card.get("portrait")), "group": card.get("group") or ""}
 
 
 def people(cards):
     """The "People you've met" list: public() of every card, sorted by name, with a revision."""
     out = [p for p in (public(c) for c in cards.values()) if p]
-    out.sort(key=lambda p: p["name"].lower())
-    rev = hashlib.sha1(repr([(p["name"], p["text"], p["actor"], p["portrait"]) for p in out]).encode("utf-8")).hexdigest()[:12]
+    out.sort(key=lambda p: (not p["group"], p["group"].lower(), p["name"].lower()))   # grouped by family or faction
+    rev = hashlib.sha1(repr([(p["name"], p["text"], p["actor"], p["portrait"], p["group"]) for p in out]).encode("utf-8")).hexdigest()[:12]
     return {"rev": rev, "people": out}
 
 

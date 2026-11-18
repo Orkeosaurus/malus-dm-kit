@@ -142,7 +142,7 @@ class Public(unittest.TestCase):
         for secret in ("SECRETWANT", "SECRETKNOW", "SECRETSECRET", "SECRETFEEL", "SECRETDEBT", "SECRETNEWS",
                        "cultist", "sigil", "grey book"):
             self.assertNotIn(secret, blob)
-        self.assertEqual(set(p), {"name", "text", "actor", "portrait"})
+        self.assertEqual(set(p), {"name", "text", "actor", "portrait", "group"})   # group: as the party knows it
         self.assertIn("ink-stained", p["text"])
 
     def test_not_met_or_empty_is_none(self):

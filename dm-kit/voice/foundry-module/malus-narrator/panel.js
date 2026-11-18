@@ -204,10 +204,17 @@ function vnShow() {
   vn.full = full;
 }
 
-function vnStart(e, index, div) {
+function vnStart(e, index, div, voiceFirst = false) {
   if (!e.beats?.length) return;
   vn = { e, index, div, i: 0 };
-  vnShow();   // the bridge already started beat 1's voice
+  vnShow();   // the bridge already started beat 1's voice, except for a reply that follows an early beat
+  if (voiceFirst && drivesVoice()) api("/play-beat", { index, beat: 0 }).catch(() => {});
+}
+// The rest of a reply whose story beat came first (bridge.py, "early beat") waits for the box.
+let vnQueue = [];
+function vnArrive(e, index, div) {
+  if (e.follows && vn) return vnQueue.push({ e, index, div });
+  vnStart(e, index, div, !!e.follows);
 }
 
 function vnNext() {
@@ -217,7 +224,12 @@ function vnNext() {
     vnBox.querySelector(".mdm-vn-text").textContent = vn.full;
     return;
   }
-  if (vn.i + 1 >= vn.e.beats.length) return vnClose();
+  if (vn.i + 1 >= vn.e.beats.length) {
+    vnClose();
+    const q = vnQueue.shift();
+    if (q) vnStart(q.e, q.index, q.div, true);
+    return;
+  }
   vn.i += 1;
   vnShow();
   if (drivesVoice()) api("/play-beat", { index: vn.index, beat: vn.i }).catch(() => {});
@@ -225,6 +237,7 @@ function vnNext() {
 
 function vnClose(stopVoice = false) {
   clearInterval(typing); typing = null;
+  if (stopVoice) vnQueue = [];   // Skip: the rest is in the log
   if (vn) fillEntry(vn.div, vn.e);
   vn = null;
   vnBox?.classList.add("mdm-vn-hidden");
@@ -298,7 +311,7 @@ async function poll() {
       const div = addEntry(e, count + i);
       trackPending(e);
       // a reply arriving now (not one loaded when the page opened) goes through the dialogue box
-      if (primed && e.role === "dm" && vnOn()) vnStart(e, count + i, div);
+      if (primed && e.role === "dm" && vnOn()) vnArrive(e, count + i, div);
     });
     count = st.count;
     primed = true;
@@ -307,6 +320,7 @@ async function poll() {
       scribeOn = st.scribe_on; localState = st.local ?? localState; scribeLabel();
     }
     el.querySelector(".mdm-begin").hidden = count > 0;
+    tableChip(st.table?.state);
     setStatus(st.busy ? `The DM is ${st.status}…` : "Your move.", st.busy ? "busy" : "");
   } catch {
     if (online !== false) setStatus(game.user.isGM ? "Can't reach the DM. Start it with the Start Malus shortcut."
@@ -520,12 +534,47 @@ async function rollPreset(t) {
   } catch (err) { if (err) console.warn("Malus DM | preset roll failed", err); }
 }
 
+// World rolls the DM hands to a player (CLAUDE.md "World rolls go to a player"):
+//   > Roll for <PC>: 1d10, the road's luck
+// A gold button for that PC's player; the die is rolled in public chat and the total goes to the DM.
+let worldRolls = [];
+function parseWorldRolls(text) {
+  const out = [];
+  for (const line of String(text ?? "").split("\n")) {
+    const m = line.trim().replace(/\*+/g, "").match(/^>\s*Roll\s+for\s+([^:]+?)\s*:\s*(\d{0,2})d(\d{1,3})(?:\s*([+-])\s*(\d{1,3}))?\s*(?:[,;]\s*(.+?))?\s*$/i);
+    if (!m) continue;
+    const n = Math.max(1, Number(m[2] || 1)), d = Number(m[3]);
+    if (!d || n > 20) continue;
+    out.push({ who: m[1].trim(), formula: `${n}d${d}${m[5] ? `${m[4]}${m[5]}` : ""}`, label: (m[6] ?? "").trim() || "the DM" });
+  }
+  return out;
+}
+async function rollWorld(w) {
+  const actor = pc();
+  if (!actor) return ui.notifications.warn(NO_PC);
+  worldRolls = worldRolls.filter((x) => x !== w);
+  drawPending();
+  try {
+    const r = await new Roll(w.formula).evaluate();
+    await r.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `For the DM: ${w.label}` });
+    send(`${actor.name} rolled ${w.formula} for ${w.label}: ${r.total}`, "roll");
+  } catch (err) { console.warn("Malus DM | world roll failed", err); }
+}
+
 function drawPending() {
   const box = el?.querySelector(".mdm-preset");
   if (!box) return;
   box.innerHTML = "";
   const mine = pending.filter(forMe);
-  box.hidden = !mine.length;
+  const rolls = worldRolls.filter((w) => { const a = pc(); return !!a && norm(a.name).startsWith(norm(w.who)); });
+  box.hidden = !mine.length && !rolls.length;
+  for (const w of rolls) {
+    const b = document.createElement("button");
+    b.innerHTML = `<i class="fas fa-dice"></i> Roll ${esc(w.formula)} for ${esc(w.label)}`;
+    b.title = "The DM asked you to roll this for the world. The die is shown to everyone.";
+    b.onclick = () => rollWorld(w);
+    box.appendChild(b);
+  }
   for (const t of mine) {
     const b = document.createElement("button");
     b.innerHTML = `<i class="fas fa-dice-d20"></i> Roll ${esc(presetLabel(t))}`;
@@ -537,12 +586,33 @@ function drawPending() {
 
 // keep the pending list in step with the conversation: a DM reply sets it, rolling one clears it
 function trackPending(e) {
-  if (e.role === "dm") pending = parseTests(e.text);
+  if (e.role === "dm") {   // the rest of a reply after its early beat adds to the buttons instead of replacing them
+    const t = parseTests(e.text), w = parseWorldRolls(e.text);
+    pending = e.follows ? [...pending, ...t] : t;
+    worldRolls = e.follows ? [...worldRolls, ...w] : w;
+  }
   else if (e.role === "roll") {
     const m = String(e.text).match(/^(\S+) rolled (.+?):/);
     if (m) pending = pending.filter((t) => !(forMe(t) && norm(m[2]).includes(norm(t.name))));
   } else return;
   drawPending();
+}
+
+// "Huddle" / "Break" in the panel title while the DM keeps the table waiting (> Table: lines)
+function tableChip(state) {
+  const h = el?.querySelector("header h3");
+  if (!h) return;
+  let c = el.querySelector(".mdm-table-chip");
+  if (!c) {
+    c = document.createElement("span");
+    c.className = "mdm-table-chip";
+    c.style.cssText = "margin-left:8px;padding:0 6px;border-radius:8px;background:#7a6440;color:#1d1a16;font-size:11px";
+    h.appendChild(c);
+  }
+  const label = { huddle: "Huddle", break: "Break" }[state];
+  c.hidden = !label;
+  c.textContent = label ?? "";
+  c.title = label ? "The DM is waiting for the table. Type to the DM when you're ready." : "";
 }
 
 function build() {

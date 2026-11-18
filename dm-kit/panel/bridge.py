@@ -218,6 +218,8 @@ class DM:
         self.turn_outcome = None
         self.recent_chat = []     # (t, author, text) of recent table chat, held or sent, for the chat screen
         self.state = self._load()
+        self.delivered = 0        # turn_text parts already shown this turn (the early beat)
+        self.early_sent = False
         threading.Thread(target=self._worker, daemon=True).start()
 
     # ---------- saved state ----------
@@ -264,7 +266,8 @@ class DM:
                     "count": len(h), "history": h[since:], "session": self.state.get("session_id"),
                     "alerts_on": cfg()["alerts_on"], "scribe_on": lcfg()["enabled"],
                     "local": ENGINE.status() if ENGINE else {"state": "off", "reason": ""},
-                    "table": {"seen_ago": round(time.time() - TABLE["seen"], 1), "paused": TABLE["paused"]}}
+                    "table": {"seen_ago": round(time.time() - TABLE["seen"], 1), "paused": TABLE["paused"],
+                              "state": self.state.get("table_state", "play")}}
 
     # ---------- DM Helper eyes ----------
     def live(self):
@@ -299,7 +302,8 @@ class DM:
         """Called twice a second: queue an alert or quiet-table turn when one is due."""
         idle = not self.busy and self.inbox.empty()
         alive = now - TABLE["seen"] < TABLE_ALIVE_SECONDS
-        kind = self.sched.decide(now, c, idle=idle, live=self.live(), paused=TABLE["paused"], table_alive=alive)
+        kind = self.sched.decide(now, c, idle=idle, live=self.live(), paused=TABLE["paused"], table_alive=alive,
+                                 table_state=self.state.get("table_state", "play"))
         if kind:
             self.sched.fired(kind, now)
             self.inbox.put((kind, ""))
@@ -384,17 +388,21 @@ class DM:
                         self.turn_text.append(c["text"])
                     elif c.get("type") == "tool_use":
                         n = c.get("name", "")
+                        self._early_beat()
                         self.status = ("checking Foundry" if n.startswith("mcp__foundry") else
                                        TOOL_STATUS.get(n, "thinking"))
             elif t == "result":
-                text = "\n\n".join(self.turn_text).strip() or (ev.get("result") or "").strip()
+                text = "\n\n".join(self.turn_text[self.delivered:]).strip()
+                if not text and not self.early_sent:
+                    text = (ev.get("result") or "").strip()
                 if text and not ev.get("is_error"):
                     text = self._take_whispers(text)   # private notes never reach the table
+                    text = self._take_table(text)
                     if W.is_quiet_reply(text):         # "> (quiet)": the DM chose to say nothing
                         text = ""
                         self.turn_outcome = "quiet"
                     else:
-                        self.turn_outcome = "spoke" if text else "nothing"
+                        self.turn_outcome = "spoke" if (text or self.early_sent) else "nothing"
                 if ev.get("is_error"):
                     self.turn_outcome = "error"
                     self.add("error", "The DM couldn't answer: " + (ev.get("result") or "unknown error")
@@ -405,20 +413,71 @@ class DM:
                             self._save()
                     threading.Thread(target=self.kill, daemon=True).start()
                 elif text:
-                    clip = time.strftime("dm-%Y%m%d-%H%M%S")
-                    beats = split_beats(text)
-                    self.add("dm", text, clip=clip, beats=beats)
-                    self.feed("dm", text=text)
-                    self._render_beats(clip, beats)
-                    if self.story_box:      # dialogue box: voice page 1, the panel asks for the rest
-                        self.play_beat(len(self.state["history"]) - 1, 0)
-                    else:                   # plain log: voice the whole reply once it's rendered
-                        self.play_whole(len(self.state["history"]) - 1)
+                    self._deliver(text, follows=self.early_sent)
                 self.turn_done.set()
         log(f"claude exited with {proc.wait()}")
         if self.proc is proc:
             self.proc = None
         self.turn_done.set()
+
+    def _deliver(self, text, follows=False):
+        """One DM message to the table: the panel log, the scribe, the voice. A message that follows
+        an early beat of the same turn isn't voiced here: the panel's dialogue box asks for it when
+        the player reaches it."""
+        clip = time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else "")
+        beats = split_beats(text)
+        self.add("dm", text, clip=clip, beats=beats, **({"follows": True} if follows else {}))
+        self.feed("dm", text=text)
+        self._render_beats(clip, beats)
+        if follows:
+            return
+        if self.story_box:      # dialogue box: voice page 1, the panel asks for the rest
+            self.play_beat(len(self.state["history"]) - 1, 0)
+        else:                   # plain log: voice the whole reply once it's rendered
+            self.play_whole(len(self.state["history"]) - 1)
+
+    def _early_beat(self):
+        """A tool call is starting: show the text the turn already has (the story beat and the
+        question) now, so the table reads it while the tools run. Players' turns only, with the
+        dialogue box on (its queue keeps the order), never inside an open whisper block."""
+        try:
+            if self.early_sent or self.turn_kind in ("alert", "quiet") or not self.story_box or not cfg().get("early_beat", True):
+                return
+            parts = self.turn_text[self.delivered:]
+            raw = "\n\n".join(parts).strip()
+            if not raw or W.open_whisper(raw) or W.is_quiet_reply(raw):
+                return
+            self.delivered = len(self.turn_text)
+            text = self._take_table(self._take_whispers(raw))
+            if text:
+                self.early_sent = True
+                log(f"early beat ({self.mode}): {len(text)} chars before the tools")
+                self._deliver(text)
+        except Exception as e:
+            log(f"early beat error: {e!r}")
+
+    def _take_table(self, text):
+        """"> Table: huddle | break | play" lines set the table state and are never shown or spoken."""
+        text, st = W.take_table_lines(text)
+        if st:
+            self.set_table(st, "the DM")
+        return text
+
+    def set_table(self, st, by):
+        with self.lock:
+            if self.state.get("table_state", "play") == st:
+                return
+            self.state["table_state"] = st
+            self._save()
+        log(f"table state ({self.mode}): {st} (by {by})")
+
+    def back_to_play(self, text):
+        """A player spoke to the DM: a huddle or break is over. Returns the prompt text to queue."""
+        st = self.state.get("table_state", "play")
+        if st == "play":
+            return text
+        self.set_table("play", "a player")
+        return W.TABLE_BACK.get(st, "") + "\n" + text
 
     def _take_whispers(self, text):
         """Cut [whisper Name] ... [/whisper] blocks out of a DM reply, queue each one for its
@@ -589,6 +648,7 @@ class DM:
             with self.lock:
                 self.turn_kind = kind
             self.busy, self.status, self.turn_text = True, "thinking", []
+            self.delivered, self.early_sent = 0, False
             self.turn_outcome = None
             self.turn_done.clear()
             with self.ev_lock:
@@ -632,7 +692,10 @@ class DM:
             # and rides in the next digest, costing no turn. The chat screen decides (local model,
             # else the plain rule: a question or a line that names the DM).
             line = (chat or text).strip()
-            if cfg()["hold_table_chat"]:
+            if self.state.get("table_state", "play") != "play":
+                # a huddle or break: table talk isn't for the DM; only a line that names the DM goes
+                send, how, label, ms = bool(W.NAMES_DM.search(line)), self.state["table_state"], "-", 0
+            elif cfg()["hold_table_chat"]:
                 send, how, label, ms = self.screen(line, author)
             else:
                 send, how, label, ms = True, "off", "-", 0
@@ -649,7 +712,7 @@ class DM:
                 return
             self.feed("ooc", who=author or "someone", text=line)
             self.add("player", text)
-            self.inbox.put(("player", text))
+            self.inbox.put(("player", self.back_to_play(text)))
             return
         if kind == "whisper":
             # a private message to the DM. Only one sent from the panel itself goes in the panel log;
@@ -660,11 +723,11 @@ class DM:
                 self.add("player", text, private=True)
             log(f"whisper to the DM from {who}")
             self.feed("whisper_in", who=who, pc=pc, text=text)
-            self.inbox.put(("raw", WHISPER_PROMPT.format(who=who, pc=pc, text=text)))
+            self.inbox.put(("raw", self.back_to_play(WHISPER_PROMPT.format(who=who, pc=pc, text=text))))
             return
         self.add("player" if kind == "player" else "roll", text)
         self.feed("player" if kind == "player" else "roll", text=text)
-        self.inbox.put((kind, text))
+        self.inbox.put((kind, self.back_to_play(text) if kind == "player" else text))
 
     def replay(self, index=None):
         """Replay a DM reply: the saved clip if it's still there, otherwise voice it again."""

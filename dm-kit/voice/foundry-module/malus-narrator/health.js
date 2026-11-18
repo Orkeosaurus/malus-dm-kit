@@ -18,6 +18,20 @@ async function helperScript() {
   return scriptOk;
 }
 
+// Game state for the check's Players row (2026-11-18): the players' scene and whether it has a map,
+// and how many open accounts in the DM Helper fall due within 3 days. Reads only.
+function tableState() {
+  try {
+    const viewed = game.users.filter((u) => u.active && !u.isGM && u.viewedScene).map((u) => game.scenes.get(u.viewedScene)).filter(Boolean);
+    const scene = viewed[0] ?? game.scenes.active ?? null;
+    const j = game.journal.getName("DM Helper");
+    const tf = j?.getFlag("world", "dmHelperTime"), acc = j?.getFlag("world", "dmHelperAccounts");
+    const now = tf?.S ? Math.floor((game.time.worldTime - (tf.off ?? 0)) / tf.S) : null;
+    const due = now === null ? null : (acc?.list ?? []).filter((e) => e.state !== "closed" && Number.isFinite(e.due) && e.due <= now + 3).length;
+    return { scene: scene?.name ?? null, map: !!scene?.background?.src, accountsDue: due };
+  } catch { return null; }
+}
+
 export async function healthBlock() {
   const owners = (a) => game.users.filter((u) => !u.isGM && a.testUserPermission(u, "OWNER"));
   const pcOf = (u) => u.character?.name ?? (u.isGM ? null
@@ -36,6 +50,7 @@ export async function healthBlock() {
     pcsNoPlayer: game.actors.filter((a) => a.type === "character" && !a.getFlag?.("world", "tutorialCopy") && !owners(a).length).map((a) => a.name),
     lastClip: globalThis.MalusNarrator?.lastPlayed ?? null,
     soundscape: ss ? { failure: ss.failure, playing: ss.layer2?.playing ? ss.layer2.title : null } : null,
+    table: tableState(),
     reportedBy: game.user.name,
   };
 }

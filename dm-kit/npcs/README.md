@@ -11,7 +11,8 @@ What reads them:
   changed or 20 turns have passed. A new conversation's first prompt lists every card name.
   The block is the DM's alone: never shown, never read out.
 - The players' journal "People you've met" (Journal > Handouts): ONLY the `## Players know`
-  text of cards with `met: true`, under the `name`, and the actor's picture when `portrait: true`.
+  text of cards with `met: true`, under the `name`, and the actor's picture when `portrait: true`,
+  grouped by `group` (a family or faction as the party knows it, shown to them).
   Nothing else on a card ever reaches a player.
 
 ## Format
@@ -28,7 +29,14 @@ source: <book and page, or "improvised <date>">
 voice: <cast.json key, if they have one>
 actor: <Foundry actor name, if one exists>
 portrait: false          # true = show the actor's picture in "People you've met"
+group:                   # family or faction AS THE PARTY KNOWS IT (shown to players); blank if none or secret
 ---
+## At the table
+- Spelled and addressed as: ...
+- The table calls them: ...
+- Tell: <one prop or habit>
+- First line: <a question or a fear>
+
 ## Wants
 ## Knows
 - <fact>: tells freely | tells if pressed | hides | lies (says <what>)

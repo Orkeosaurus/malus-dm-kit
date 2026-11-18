@@ -391,6 +391,12 @@ def check_players(c, st):
     text = ("Logged in: " + ", ".join(on) if on else "No players logged in yet") + "."
     if off:
         text += " No player login yet for: " + ", ".join(off) + "."
+    t = h.get("table") or {}
+    if t.get("scene"):
+        text += f" Players' scene: {t['scene']}" + (" (has a map)." if t.get("map") else " (no map: played in words).")
+    if t.get("accountsDue") is not None:
+        n = t["accountsDue"]
+        text += f" Open accounts due within 3 days: {n}." if n else " No open accounts due within 3 days."
     return result("players", "Players", "info", text)
 
 

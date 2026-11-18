@@ -27,7 +27,9 @@ stand. Then the safety net, one `> ` line each:
 - Resolve: comes back when you act on your Motivation; shake off fear, a Condition or wound
   penalties for a round.
 And one beat in prose: deadly danger is always signalled first, and running, surrendering or
-talking are always real ways out.
+talking are always real ways out. One more: a PC whose player misses a night gets half that
+night's XP if the story keeps them with the party, a quarter if they are elsewhere; a new
+character starts fresh, by the book (`procedures/whos-at-the-table.md`).
 
 ## 3. The mix
 Ask the table what mix they want, as four dials (Cubicle 7's "WFRP: Setting Expectations"):
@@ -46,6 +48,8 @@ Tell the table, don't ask anyone by name:
 Answer a whispered limit in a whisper with one line ("Noted. It won't appear."). Never ask why,
 never record who sent it, and never mention a limit to the table as someone's. A limit said
 openly at the table is recorded the same way, with no name.
+Then ask the table once, and record the answer with no names: "May magic or fear ever turn one
+of your characters against another, played out at the table? Yes, or keep it off-screen."
 
 ## 5. Each player
 One at a time, by name:
@@ -54,10 +58,13 @@ One at a time, by name:
 
 ## 6. Write it down and confirm
 - Fill in "Table agreement" in `campaign-log.md`: tone, the mix, lines, veils (no names, ever),
+  PC against PC by magic or fear (yes / off-screen),
   what each player enjoys (player: answer), why the PCs stay together, and under "Covers these
   players" every player who took part. Delete the "Not set yet" line.
 - Confirm it back to the table in three lines: the tone and mix; that the limits are noted and
   the pause rule stands (never what the limits are or whose they are); what each player said
   they enjoy. Ask if anything should change, and wait.
+- Run the DM Helper's `sheet-check` and `pages {op: "setup"}`. Raise anything odd on a sheet with
+  that player out of character; never change a PC's sheet without them.
 - Then carry on with "Before each session" in CLAUDE.md (Fortune, prep, recap) and open the
   first scene.
