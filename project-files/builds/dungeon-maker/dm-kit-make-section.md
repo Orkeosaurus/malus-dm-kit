@@ -22,3 +22,10 @@ coordinator says the kit's CLAUDE.md may change. Backup first: `CLAUDE.md.pre-ma
 - Rooms named in the answer work with `cast {at: "<room>"}`, `dress` and `where`.
 - A place made from a book's location keeps to what the book says. `make` draws the space; it
   never adds a book's people, treasure or traps.
+
+## 3. One line in "Think ahead", the "No dead air" bullet
+
+Replace "a place with no fitting map is played in words, with a title card." with
+"a place with no fitting map is made with `make` (seconds) when positions matter, else played
+in words, with a title card."
+If the bullet's wording differs, change only that clause and report the exact before and after.

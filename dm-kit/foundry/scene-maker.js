@@ -874,7 +874,8 @@ async function uploadPicture(canvas, fileName) {
   const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.86 });
   const file = new File([blob], fileName, { type: "image/webp" });
   const r = await FP.upload("data", MADE_DIR, file, {}, { notify: false });
-  if (!r || r.status === "error") throw new Error(`upload failed: ${r?.message ?? "no answer"}`);
+  if (!r || r.status === "error") throw new Error(r?.message ? `upload failed: ${r.message}`
+    : "the picture could not be uploaded from this Foundry window. Foundry logins last 24 hours: press F5 in the Gamemaster window, log in again, then make it again");
   return { path: r.path ?? `${MADE_DIR}/${fileName}`, kb: Math.round(blob.size / 1024) };
 }
 async function setBackground(scene, src) {
@@ -884,6 +885,7 @@ async function setBackground(scene, src) {
 }
 async function makePlace(a) {
   const name = String(a.place ?? "").trim();
+  if (!game.user.can?.("FILES_UPLOAD")) return "make: this Foundry login may not upload files. Press F5 in the Gamemaster window and log in again (logins last 24 hours), then make it again.";
   if (!name) return "make needs place: the name players will see (e.g. \"The burrow under the mill\")";
   if (placeScene(name)) return null;                  // the same name reopens the place as it was left
   if (game.scenes.find(s => lc(s.name) === lc(name))) return `A scene called "${name}" already exists: open {place: "${name}"} uses it as it is.`;
