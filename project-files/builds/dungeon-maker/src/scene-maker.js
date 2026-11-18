@@ -27,7 +27,8 @@
 //   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, now?, features?, land?, season?, lit?, go?}   a place
 //             drawn from scratch by scene-maker-dungeon.js with the looks in scene-maker-themes.json; allowed in play.
 //             Underground kinds: cave, tunnel, dungeon, crypt, sewer, mine. Outdoor kinds: village, farm, camp,
-//             clearing, road, riverbank, ruin (daylight by the hour; the land and season set ground, roofs and snow)
+//             clearing, road, riverbank, ruin, plains, hills, pass, mountainside, wastes (daylight by the hour; the
+//             land and season set ground, roofs and snow; the last five have levels: cliffs as walls, slopes walked)
 //   light     {who, source, aimed?}                       a PC's carried light, at the book's distance
 //   theme     {land?}                                     the land new places are made in (kislev, reikland...)
 //   build     {place, kind: room | yard, rooms?, w?, h?, buildings?, ground?, props?}   a piece-built map, made
@@ -1325,6 +1326,6 @@ switch (act) {
       "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|move|pin|where|maps, map?, at?, to?, via?, name?, note?} | " +
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
-      "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
+      "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin|plains|hills|pass|mountainside|wastes, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
       "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|none, aimed?} | theme {land?}";
 }
