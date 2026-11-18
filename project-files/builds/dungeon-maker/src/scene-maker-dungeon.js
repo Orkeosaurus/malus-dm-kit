@@ -130,9 +130,11 @@ const DIRS = [[0, -1], [1, 0], [-1, 0], [0, 1]];     // north first (away from t
 const sideOf = (dx, dy) => dx > 0 ? "e" : dx < 0 ? "w" : dy < 0 ? "n" : "s";
 
 function roleFor(name, roles) {
+  // the longest matching word wins ("bone niche" is a niche, not a bone pile)
   const n = lc(name);
-  for (const R of roles) if ((R.words ?? []).some(w => n.includes(w))) return R;
-  return null;
+  let best = null, len = 0;
+  for (const R of roles) for (const w of R.words ?? []) if (w.length > len && n.includes(w)) { best = R; len = w.length; }
+  return best;
 }
 function programmeOf(req, theme) {
   const prog = theme.programme ?? { roles: [] };
@@ -177,7 +179,7 @@ function roomsOf(pg, theme, r) {
       annexRole: R.annex ?? null, ofRole: R.of ?? null, hub: !!R.hub, far: R.far ?? [], dir: R.dir ?? null,
       offName: g.off ?? null, sideRoom: g.side === true || g.annex === true,
       locked: g.locked ?? R.locked ?? /\blocked\b/.test(lc(x.name)), secret: g.secret ?? R.secret ?? /\b(secret|hidden)\b/.test(lc(x.name)), furnish: R.furnish ?? R.role ?? null };
-    if (!x.R && (g.use || x.name) && theme.allRoles) { const m = roleFor(`${g.use ?? ""} ${x.name}`, theme.allRoles); if (m) { o.furnish = m.furnish ?? m.role; o.use = o.use ?? null; } }
+    if (!x.R && (g.use || x.name) && theme.allRoles) { const m = roleFor(`${g.use ?? ""} ${x.name}`, theme.allRoles.filter(R => (theme.furnishByMaker ?? {})[R.furnish ?? R.role] || (theme.furnish ?? {})[R.furnish ?? R.role])); if (m) { o.furnish = m.furnish ?? m.role; o.use = o.use ?? null; } }
     o.type = lc(g.type) || R.type || (x.R ? typeOf(R.role) : typeOf(`${g.use ?? ""} ${x.name}`));
     if (o.type === "room" && x.R) o.type = typeOf(x.name);
     const sz = theme.roleSizes?.[o.role] ?? R.size ?? theme.roomSizes?.[o.type] ?? theme.roomSizes?.room ?? "medium";
@@ -1088,7 +1090,7 @@ function drawThing(g, d, theme) {
       shadow(() => g.fillRect(-W / 2, -H / 2, W, H));
       rect(-W / 2, -H / 2, W, H, d.t === "forge" ? "#5a3a30" : col.stone2, "#2a2520");
       g.fillStyle = "#1a1512"; g.fillRect(-W / 2 + 18, -H / 2 + 14, W - 36, H - 26);
-      if (!d.broken) fire(0, d.t === "forge" ? 0 : 8, Math.min(W, H) * 0.42); else { g.fillStyle = "#3a3632"; g.fillRect(-W / 4, -4, W / 2, 12); }
+      if (!d.broken && !d.cold) fire(0, d.t === "forge" ? 0 : 8, Math.min(W, H) * 0.42); else { g.fillStyle = "#3a3632"; g.fillRect(-W / 4, -4, W / 2, 12); }
       if (d.t === "forge") { g.fillStyle = "#4a3828"; g.beginPath(); g.ellipse(W / 2 - 10, H / 2 + 14, 26, 16, 0.3, 0, 7); g.fill(); }
       break;
     }
@@ -1096,7 +1098,7 @@ function drawThing(g, d, theme) {
       shadow(() => { g.beginPath(); g.arc(0, 0, W / 2, 0, 7); g.fill(); });
       if (d.t === "brazier") { circ(0, 0, W / 2, "#3a3632", "#151312"); circ(0, 0, W / 2 - 10, "#1a1512"); }
       else { for (let k = 0; k < 10; k++) { const a = k / 10 * 7; const v = r.int(70, 105); g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; poly(g, Math.cos(a) * W * 0.42, Math.sin(a) * H * 0.42, 14, r); g.fill(); } circ(0, 0, W * 0.32, "#1e1814"); }
-      if (!d.broken) fire(0, 0, W * (d.t === "brazier" ? 0.36 : 0.3));
+      if (!d.broken && !d.cold) fire(0, 0, W * (d.t === "brazier" ? 0.36 : 0.3));
       break;
     }
     case "woodpile": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (let k = 0; k < 6; k++) { const y = -H / 2 + 10 + (k % 3) * (H - 20) / 2; const x = -W / 2 + 10 + Math.floor(k / 3) * W / 2; g.fillStyle = r.pick(["#6a4a2a", "#5a3e22", "#7a5634"]); g.fillRect(x, y - 9, W / 2 - 14, 18); circ(x + W / 2 - 14, y, 9, "#a08058"); } break; }
@@ -1133,7 +1135,7 @@ function drawThing(g, d, theme) {
       break;
     }
     case "urns": { for (let k = 0; k < 3; k++) { const x = -W / 2 + 22 + k * (W - 44) / 2; shadow(() => { g.beginPath(); g.arc(x, 0, 18, 0, 7); g.fill(); }); circ(x, 0, 18, theme.urnColour ?? "#8a6a4a", "#2a1a0e"); circ(x, 0, 7, "#1a120a"); } break; }
-    case "candles": { circ(0, 0, W / 2, "#2a2a2e", "#111"); for (let k = 0; k < 3; k++) { const a = k / 3 * 7; circ(Math.cos(a) * W / 4, Math.sin(a) * W / 4, 6, "#e8e0c8"); if (!d.broken) fire(Math.cos(a) * W / 4, Math.sin(a) * W / 4, 10); } break; }
+    case "candles": { circ(0, 0, W / 2, "#2a2a2e", "#111"); for (let k = 0; k < 3; k++) { const a = k / 3 * 7; circ(Math.cos(a) * W / 4, Math.sin(a) * W / 4, 6, "#e8e0c8"); if (!d.broken && !d.cold) fire(Math.cos(a) * W / 4, Math.sin(a) * W / 4, 10); } break; }
     case "cage": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); g.strokeStyle = "#5a5a60"; g.lineWidth = 5; g.strokeRect(-W / 2 + 3, -H / 2 + 3, W - 6, H - 6); g.lineWidth = 3; for (let k = 1; k < 6; k++) { const x = -W / 2 + k * W / 6; g.beginPath(); g.moveTo(x, -H / 2 + 3); g.lineTo(x, H / 2 - 3); g.stroke(); } break; }
     case "cart": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); for (const y of [-H / 3, H / 3]) for (const s of [-1, 1]) rect(s * W / 2 - 8, y - 16, 16, 32, "#2a2a2e"); planks(-W / 2 + 8, -H / 2, W - 16, H, 3, col.wood, "#2a1a0e"); for (let k = 0; k < 6; k++) { const v = r.int(70, 105); g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; poly(g, r.range(-W / 4, W / 4), r.range(-H / 3, H / 3), 12, r); g.fill(); } break; }
     case "rug": { g.fillStyle = theme.rugColour ?? "#5a2422"; g.globalAlpha *= 0.85; g.fillRect(-W / 2, -H / 2, W, H); g.strokeStyle = col.gold; g.lineWidth = 5; g.strokeRect(-W / 2 + 12, -H / 2 + 12, W - 24, H - 24); break; }
@@ -1172,7 +1174,7 @@ function describe(made, theme, req) {
   const added = plan.rooms.filter(o => o.added).length, named = [].concat(req.rooms ?? []).length > 0;
   const outs = (plan.exits ?? []).filter(x => x.from >= 0).map(x => `${x.name} (${SW[x.side]}, from the ${plan.rooms[x.from].name})`);
   const lines = [
-    `Made "${req.place}" (${theme.purposeName ? theme.purposeName + ", " : ""}${theme.kind} by ${theme.by}, ${theme.state}${theme.landName !== "reikland" ? `, ${theme.landName}` : ""}). ${plan.rooms.length} room${plan.rooms.length === 1 ? "" : "s"}${added && named ? ` (${added} added)` : ""}, ${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
+    `Made "${req.place}" (${theme.purposeName ? theme.purposeName + ", " : ""}${theme.by === "natural" ? `natural ${theme.kind}` : `${theme.kind} made by ${theme.by}`}, ${theme.state}${theme.landName !== "reikland" ? `, ${theme.landName}` : ""}). ${plan.rooms.length} room${plan.rooms.length === 1 ? "" : "s"}${added && named ? ` (${added} added)` : ""}, ${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
     `Way in: ${spots[0]?.name ?? way.name} (south).${outs.length ? ` Other ways out: ${outs.join(", ")}.` : ""}`,
     `Rooms:`, ...spots.map(room), ...(plan.left?.length ? [`Left out for room on the map: ${plan.left.join(", ")}.`] : []),
     `Looks: ${theme.looks ?? theme.kind}.`,
@@ -1194,10 +1196,20 @@ function make(themes, req) {
   const spots = spotsOf(L);
   const lights = lightsOf(L, theme, req, r, spots);
   const { things, tracks } = furnishOf(L, theme, req, rng(L.seed ^ 0x5eed), spots);
-  // a room's light hangs over its fire when it has one
+  // a room's light hangs over its fire when it has one; every other burning fire gets a small light
+  // of its own, and in a place nobody lights the fires are drawn cold
+  const lit = req.lit ?? theme.lit ?? "none";
   for (const o of L.plan.rooms) {
     const fires = things.filter(t => t.room === o.name && PIECES[t.t]?.fire);
-    lights.filter(l => l.room === o.name).forEach((l, k) => { const f = fires[k]; if (f) { l.x = Math.round(f.x * PX); l.y = Math.round(f.y * PX); l.onFire = f.t; } });
+    const ls = lights.filter(l => l.room === o.name);
+    ls.forEach((l, k) => { const f = fires[k]; if (f) { l.x = Math.round(f.x * PX); l.y = Math.round(f.y * PX); l.onFire = f.t; } });
+    for (const f of fires.slice(ls.length)) {
+      if (lit === "none" || f.broken || !theme.light) { f.cold = true; continue; }
+      const src = theme.light, small = f.t === "brazier" || f.t === "candles";
+      lights.push({ x: Math.round(f.x * PX), y: Math.round(f.y * PX), room: o.name, piece: null, onFire: f.t,
+        config: { dim: small ? Math.min(src.dim, 6) : src.dim, bright: small ? Math.min(src.bright, 2) : src.bright, color: src.color, alpha: src.alpha ?? 0.45,
+          animation: src.animation ? { type: src.animation, speed: 2, intensity: 3 } : undefined } });
+    }
   }
   const dressing = dressingOf(L, theme, r);
   const W = L.fd.Wsq * PX, H = L.fd.Hsq * PX;
@@ -1356,7 +1368,7 @@ function paint(made, tex) {
     }
     g.restore();
   }
-  for (const t of made.things ?? []) if (PIECES[t.t]?.fire) {
+  for (const t of made.things ?? []) if (PIECES[t.t]?.fire && !t.cold) {
     const R = Math.max(t.w, t.h) * PX * 1.1, gr = g.createRadialGradient(t.x * PX, t.y * PX, 0, t.x * PX, t.y * PX, R);
     gr.addColorStop(0, "rgba(10,8,6,0.55)"); gr.addColorStop(1, "rgba(10,8,6,0)"); g.fillStyle = gr; g.fillRect(t.x * PX - R, t.y * PX - R, 2 * R, 2 * R);
   }

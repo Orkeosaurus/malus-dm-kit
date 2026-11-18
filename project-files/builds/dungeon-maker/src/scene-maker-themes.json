@@ -97,11 +97,11 @@
    "islands": 0.5,
    "wallTolerance": 0.55,
    "rock": [
-    "fa:assets/fa-free/!Core_Settlements/Textures/Rock/Rock_A_Dark.jpg",
+    "fa:assets/fa-free/Mountain/!Wilderness/Textures/Rock/Rock_Texture_E_01.jpg",
     "code:rock"
    ],
    "floor": [
-    "fa:assets/fa-free/!Core_Settlements/Textures/Cave/Cave_Floor_A.jpg",
+    "fa:assets/fa-free/Mountain/!Wilderness/Textures/Rock/Cave_Floor_01_A.jpg",
     "code:cave-floor"
    ],
    "floor2": [
@@ -131,7 +131,8 @@
      "dark": "#2f2b27"
     }
    },
-   "purpose": "cave"
+   "purpose": "cave",
+   "rockDarken": 0.6
   },
   "human": {
    "looks": "cut-stone cellars and passages two squares wide, flagstone floors, brick walls and wooden doors",
