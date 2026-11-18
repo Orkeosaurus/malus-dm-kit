@@ -1,113 +1,229 @@
-# Refreshes this repo from the live files on the PC. Copies only; never changes the sources.
+# The sync job. This clone is the source of truth: dm-kit\ and rules-clerk\ are links (NTFS
+# junctions) to the live folders on J:, so a file saved in the DM kit is already a change here.
+# Nothing is copied into the repo. One run:
+#   1. stop if PAUSE exists; stop red if a link is missing or points elsewhere
+#   2. git add -A, commit when something is staged (the pre-commit hook is the safety scan)
+#   3. git fetch origin main (offline is yellow)
+#   4. outside changes waiting: check them with check-commit.sh --range, then merge them,
+#      only when no game is on (tools\game-on.mjs; unknown counts as on). A conflict is aborted.
+#   5. after a merge, and on later runs while it is still owed: tools\deploy.ps1
+#   6. push when ahead and nothing unmerged is waiting
+#   7. tools\deploy.ps1 -Check: list drift
+#   8. write %LOCALAPPDATA%\MalusRepoSync\status.json (green, yellow, red) and append to sync.log
+#
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\sync-to-repo.ps1 [-Commit] [-Push] [-Auto]
-#   -Auto   what the scheduled task uses: commit and push, quiet, log to %LOCALAPPDATA%\MalusRepoSync\sync.log
-# The scheduled task "Malus repo sync" runs tools\sync-hidden.vbs (this script with -Auto) every 15 minutes.
-# Cloud project files (briefs etc.) are not on disk here: copies dropped into project-files\ get committed.
+#   (none)   report only: links, what is uncommitted, waiting and owed; commits, merges and pushes nothing
+#   -Commit  also commit local changes and take in outside changes (game off only)
+#   -Push    also push
+#   -Auto    what the scheduled task "Malus repo sync" uses (via tools\sync-hidden.vbs, every
+#            15 minutes): -Commit -Push, quiet, log to sync.log
+# Pause it:  create %LOCALAPPDATA%\MalusRepoSync\PAUSE (any content); delete it to resume.
+# Never mirror-copy onto this clone, delete it recursively, or run git clean, git stash -u,
+# git reset --hard or a branch switch in it: through the links they act on the live game files.
 param([switch]$Commit, [switch]$Push, [switch]$Auto)
 $ErrorActionPreference = "Stop"
 if ($Auto) { $Commit = $true; $Push = $true }
 
 $repo    = Split-Path -Parent $PSScriptRoot
-$kit     = "J:\warhammer fantasy roleplay\Malus DM"
-$rules   = "J:\warhammer fantasy roleplay\Malus Rules"
-$fdata   = "C:\Users\daldr\AppData\Local\FoundryVTT\Data"
-$mcpDir  = "C:\Users\daldr\FoundryMCP"
-$logDir  = Join-Path $env:LOCALAPPDATA "MalusRepoSync"
-$logFile = Join-Path $logDir "sync.log"
+$links   = [ordered]@{
+  "dm-kit"      = "J:\warhammer fantasy roleplay\Malus DM"
+  "rules-clerk" = "J:\warhammer fantasy roleplay\Malus Rules"
+}
+$stateDir   = Join-Path $env:LOCALAPPDATA "MalusRepoSync"
+$logFile    = Join-Path $stateDir "sync.log"
+$statusFile = Join-Path $stateDir "status.json"
+$pauseFile  = Join-Path $stateDir "PAUSE"
+$owedFile   = Join-Path $stateDir "deploy-owed"
+$lockFile   = Join-Path $stateDir "sync.lock"
+$deploy     = Join-Path $PSScriptRoot "deploy.ps1"
+$gitExe     = (Get-Command git.exe).Source
+$bash       = Join-Path (Split-Path -Parent (Split-Path -Parent $gitExe)) "bin\bash.exe"
+New-Item -ItemType Directory -Force $stateDir | Out-Null
+
+$script:level = 0            # 0 green, 1 yellow, 2 red
+$script:notes = New-Object System.Collections.ArrayList
+$script:info  = [ordered]@{ ahead = 0; behind = 0; waiting = 0; deployOwed = $false; drift = @() }
 
 function Say($msg, $color = "Gray") {
-  if ($Auto) {
-    New-Item -ItemType Directory -Force $logDir | Out-Null
-    Add-Content -Path $logFile -Value ("{0}  {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $msg) -Encoding UTF8
-  } else { Write-Host $msg -ForegroundColor $color }
+  if ($Auto) { Add-Content -Path $logFile -Value ("{0}  {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $msg) -Encoding UTF8 }
+  else { Write-Host $msg -ForegroundColor $color }
 }
-
-function Mirror($src, $dst, [string[]]$xd = @(), [string[]]$xf = @()) {
-  $ra = @($src, $dst, "/MIR", "/NJH", "/NJS", "/NDL", "/NP", "/R:1", "/W:1")
-  if ($xd.Count) { $ra += "/XD"; $ra += $xd }
-  if ($xf.Count) { $ra += "/XF"; $ra += $xf }
-  & robocopy @ra | Out-Null
-  if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE) for $src" }
+function Note($lvl, $msg) {           # lvl 1 yellow, 2 red; the message goes into status.json
+  if ($lvl -gt $script:level) { $script:level = $lvl }
+  [void]$script:notes.Add($msg)
+  Say $msg $(if ($lvl -ge 2) { "Red" } else { "Yellow" })
 }
-
-function RunGit { $ErrorActionPreference = "Continue"; & git.exe -C $repo @args 2>&1 | ForEach-Object { "$_" } }
-
-try {
-  # 1. DM kit. Leaves out book and novel text, runtime state, logs, caches, backups, audio and keys.
-  #    The scribe's game notes and the panel's whisper record count as logs; local-model\ holds the model files.
-  if (-not (Test-Path $kit)) { throw "DM kit folder not found: $kit" }
-  Mirror $kit (Join-Path $repo "dm-kit") `
-    -xd @("$kit\books", "$kit\lore\text", "__pycache__", "$kit\panel\logs", "$kit\panel\scribe", "$kit\local-model",
-          ".git", "node_modules") `
-    -xf @("*.bak", "*.bak-*", "*.pyc", "*.mp3", "*.wav", "*.ogg", "*.flac", "*.pdf", "*.zip", "*.epub", "*.gguf",
-          "*.pid", "whispers.json", "$kit\panel\rules.json",
-          "state.json", "state-*.json", "settings.local.json", "elevenlabs.json", "*.key", ".env",
-          "analysis.json", "catalog.json", "places.json", "harvest.txt", "extract.log")
-
-  # 1b. The rules clerk's folder: its instructions, manifest, builder, table rules and settings.
-  #     Leaves out books\ (the library is book text, rebuilt on the PC by build-rules-library.py)
-  #     and the builder's _check\ scratch folder.
-  if (Test-Path $rules) {
-    Mirror $rules (Join-Path $repo "rules-clerk") `
-      -xd @("$rules\books", "$rules\_check", "__pycache__", ".git") `
-      -xf @("*.bak", "*.bak-*", "*.pyc", "settings.local.json", "*.key", ".env")
-  } else { Say "Rules clerk folder not found, skipped: $rules" }
-
-  # 2. Small hand-made files from the Foundry data folder (no audio, no maps, no premium content).
-  $fa = Join-Path $repo "foundry-assets"
-  New-Item -ItemType Directory -Force "$fa\malus-suno", "$fa\malus-ambient" | Out-Null
-  Copy-Item "$fdata\assets\malus-suno\moods.json", "$fdata\assets\malus-suno\README.txt" "$fa\malus-suno\" -Force
-  Copy-Item "$fdata\assets\malus-ambient\CREDITS.md" "$fa\malus-ambient\" -Force
-
-  # 3. The Foundry MCP switch script (the MCP servers themselves are third-party and stay out).
-  Copy-Item "$mcpDir\switch-foundry-mcp.mjs" (Join-Path $repo "tools\") -Force
-
-  # 4. World macros, read from the hidden Claude login. Skips quietly when Foundry isn't running.
-  $m = & node (Join-Path $PSScriptRoot "export-macros.mjs") 2>&1 | ForEach-Object { "$_" }
-  Say ($m -join " ")
-
-  # 5. Safety scan before anything is committed: only the files git would commit
-  #    (tracked, or new and not ignored). Paths git lists that no longer exist are skipped.
+function RunGit {                      # returns output lines; exit code in $LASTEXITCODE
+  $ErrorActionPreference = "Continue"
   $enc = $null; try { $enc = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch {}
-  try { $listed = @(RunGit -c core.quotepath=off ls-files --cached --others --exclude-standard) }
+  try { & $gitExe -C $repo -c core.quotepath=off @args 2>&1 | ForEach-Object { "$_" } }
   finally { if ($enc) { try { [Console]::OutputEncoding = $enc } catch {} } }
-  $files = @($listed | ForEach-Object { Join-Path $repo ($_ -replace '/', '\') } |
-    Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | ForEach-Object { Get-Item -LiteralPath $_ -Force })
-  $bad = $files | Select-String -Pattern 'sk_[0-9a-f]{40,}', 'gh[pousr]_[A-Za-z0-9]{30,}', 'AKIA[0-9A-Z]{16}', '"api_key"\s*:\s*"[^"]+"', 'xi-api-key"\s*=\s*"[^$]' -List
-  $big = $files | Where-Object { $_.Length -gt 5MB }
-  if ($bad) { $bad | ForEach-Object { Say "POSSIBLE SECRET: $($_.Path):$($_.LineNumber)" "Red" }; throw "Secret scan failed; nothing committed." }
-  if ($big) { $big | ForEach-Object { Say "TOO BIG: $($_.FullName) ($([math]::Round($_.Length/1MB,1)) MB)" "Red" }; throw "Large file found; nothing committed." }
+}
+function Short($names) {
+  $n = @($names); $s = ($n | Select-Object -First 4) -join ", "
+  if ($n.Count -gt 4) { $s += " (+$($n.Count - 4) more)" }; $s
+}
+function GameState {
+  $ErrorActionPreference = "Continue"
+  $w = & node (Join-Path $PSScriptRoot "game-on.mjs") 2>$null | Select-Object -Last 1
+  if ($w -in "on", "off") { $w } else { "unknown" }
+}
+function RunDeploy([switch]$Check) {   # returns @{ code; lines }
+  if (-not (Test-Path $deploy)) { return @{ code = -1; lines = @("deploy.ps1 not built yet") } }
+  $ErrorActionPreference = "Continue"
+  $a = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $deploy); if ($Check) { $a += "-Check" }
+  $out = & powershell.exe @a 2>&1 | ForEach-Object { "$_" }
+  @{ code = $LASTEXITCODE; lines = @($out) }
+}
+function WriteStatus {
+  $state = @("green", "yellow", "red")[$script:level]
+  $msg = if ($script:notes.Count) { $script:notes -join " | " } else { "Up to date." }
+  $head = (RunGit rev-parse --short HEAD | Select-Object -Last 1)
+  $obj = [ordered]@{ time = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz"); state = $state; message = $msg; head = $head }
+  foreach ($k in $script:info.Keys) { $obj[$k] = $script:info[$k] }
+  $json = $obj | ConvertTo-Json -Depth 4
+  [IO.File]::WriteAllText($statusFile, $json, (New-Object Text.UTF8Encoding $false))
+  if ($state -eq "green") { Say "Status green: $msg" "Green" } elseif (-not $Auto) { Say "Status ${state}: $msg" }
+}
 
-  if (-not $Commit) { Say "Copied and scanned. No secrets or large files found." "Green"; RunGit status --short | Select-Object -First 40; return }
+# One run at a time (the scheduled task, Start Malus and a builder can all start one).
+try { $lock = [IO.File]::Open($lockFile, 'OpenOrCreate', 'ReadWrite', 'None') }
+catch { Say "Another sync run is busy; skipped."; exit 0 }
 
-  # 6. Commit only when something changed, naming the changed files.
-  RunGit add -A | Out-Null
-  $changed = @(RunGit diff --cached --name-only)
-  if ($changed.Count) {
-    $names = ($changed | Select-Object -First 4) -join ", "
-    if ($changed.Count -gt 4) { $names += " (+$($changed.Count - 4) more)" }
-    $msgFile = Join-Path $env:TEMP "malus-repo-commit.txt"
-    [IO.File]::WriteAllText($msgFile, "Sync: $names`n`n" + ($changed -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
-    RunGit commit -q -F $msgFile | Out-Null
-    Remove-Item $msgFile -ErrorAction SilentlyContinue
-    Say "Committed $($changed.Count) file(s): $names" "Green"
-  } elseif (-not $Auto) { Say "Nothing changed." }
+function Main {
+  # 1. Pause, links, and a clone in a state the job may touch.
+  if (Test-Path $pauseFile) { Note 1 "Paused: $pauseFile exists."; return }
+  $bad = @()
+  foreach ($name in $links.Keys) {
+    $p = Join-Path $repo $name
+    $i = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
+    $target = if ($i) { (@($i.Target)[0] + "").TrimEnd('\') } else { "" }
+    if (-not $i -or $i.LinkType -ne "Junction" -or $target -ne $links[$name]) { $bad += $name }
+  }
+  if ($bad) { Note 2 "Links missing or wrong: $($bad -join ', '). Nothing done (see the repo README, Setting up the PC)."; return }
+  $branch = RunGit symbolic-ref --short HEAD | Select-Object -Last 1
+  if ($branch -ne "main") { Note 2 "The clone is on '$branch', not main. Nothing done."; return }
+  $gitDir = Join-Path $repo ".git"
+  foreach ($f in "MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD", "REVERT_HEAD") {
+    if (Test-Path (Join-Path $gitDir $f)) { Note 2 "A git operation is half done in the clone ($f). Nothing done."; return }
+  }
 
-  # 7. Push whatever hasn't reached GitHub yet (also catches up after an offline run).
-  if ($Push) {
-    $ahead = [int](RunGit rev-list --count "origin/main..main" | Select-Object -Last 1)
-    if ($ahead -gt 0) {
-      $out = RunGit push -q origin main
-      if ($LASTEXITCODE -ne 0) { Say "Push failed, will retry next run: $($out -join ' ')" "Red" }
-      else { Say "Pushed $ahead commit(s)." "Green" }
+  # 2. Commit local changes. The pre-commit hook (tools\check-commit.sh) is the safety scan.
+  $committedOk = $true
+  if ($Commit) {
+    $out = RunGit add -A
+    if ($LASTEXITCODE -ne 0) {
+      $committedOk = $false
+      if (($out -join " ") -match "index\.lock") { Note 1 "Git is busy in the clone (index.lock); will retry." }
+      else { Note 2 "git add failed: $(($out | Select-Object -First 2) -join ' ')" }
+    } else {
+      $staged = @(RunGit diff --cached --name-only | Where-Object { $_ -and $_ -notmatch "^warning:" })
+      if ($staged.Count) {
+        $msgFile = Join-Path $env:TEMP "malus-repo-commit.txt"
+        [IO.File]::WriteAllText($msgFile, "Auto: $(Short $staged)`n`n" + ($staged -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
+        $out = RunGit commit -q -F $msgFile
+        $code = $LASTEXITCODE
+        Remove-Item $msgFile -ErrorAction SilentlyContinue
+        if ($code -ne 0) {
+          $committedOk = $false
+          $why = @($out | Where-Object { $_ -match "^BLOCKED:" })
+          if (-not $why) { $why = @($out | Select-Object -First 2) }
+          RunGit reset -q | Out-Null     # unstage only; the files on disk are not touched
+          Note 2 "Commit refused, nothing committed: $(($why | ForEach-Object { $_ -replace '^BLOCKED: ', '' }) -join '; ')"
+        } else { Say "Committed $($staged.Count) file(s): $(Short $staged)" "Green" }
+      }
     }
   }
-} catch {
-  Say "ERROR: $($_.Exception.Message)" "Red"
-  if (-not $Auto) { throw }
+
+  # 3. Fetch.
+  $online = $true
+  $out = RunGit fetch -q origin main
+  if ($LASTEXITCODE -ne 0) { $online = $false; Note 1 "Offline: could not reach GitHub ($(($out | Select-Object -First 1)))." }
+
+  # 4. Take in outside changes, game off only.
+  $behind = [int](RunGit rev-list --count "HEAD..origin/main" | Select-Object -Last 1)
+  if ($behind -gt 0) {
+    $base = RunGit merge-base HEAD origin/main | Select-Object -Last 1
+    $incoming = @(RunGit diff --name-only "$base" origin/main | Where-Object { $_ -and $_ -notmatch "^warning:" })
+    $chk = & $bash (Join-Path $PSScriptRoot "check-commit.sh") --range "$base..origin/main" 2>&1 | ForEach-Object { "$_" }
+    $chkCode = $LASTEXITCODE
+    $game = if ($Commit) { GameState } else { "" }
+    if ($chkCode -ne 0) {
+      Note 2 "Outside commits hold files that must stay off GitHub: $(($chk | Where-Object { $_ -match '^BLOCKED:' } | ForEach-Object { $_ -replace '^BLOCKED: ', '' }) -join '; '). Not merged."
+    } elseif (-not $Commit) {
+      Note 1 "$behind update(s) waiting from GitHub: $(Short $incoming)."
+    } elseif (-not $committedOk) {
+      Note 1 "$behind update(s) waiting from GitHub until the local commit goes through."
+    } elseif ($game -ne "off") {
+      Note 1 "$behind update(s) waiting: game $game. They come in when the game is off."
+    } else {
+      $head0 = RunGit rev-parse HEAD | Select-Object -Last 1
+      $out = RunGit merge --no-edit origin/main
+      $code = $LASTEXITCODE
+      if ($code -eq 0) {
+        Say "Merged $behind commit(s) from GitHub: $(Short $incoming)" "Green"
+        Set-Content -Path $owedFile -Value "$head0..$(RunGit rev-parse HEAD | Select-Object -Last 1)" -Encoding ASCII
+      } elseif (Test-Path (Join-Path $gitDir "MERGE_HEAD")) {
+        $conf = @(RunGit diff --name-only --diff-filter=U | Where-Object { $_ -and $_ -notmatch "^warning:" })
+        RunGit merge --abort | Out-Null
+        $abortCode = $LASTEXITCODE
+        Note 2 "Merge conflict, aborted (abort exit $abortCode). Same lines changed here and on GitHub: $(Short $conf)."
+      } else {
+        $why = @($out | Where-Object { $_ -match "error|fatal" } | Select-Object -First 3)
+        Note 2 "Merge refused, nothing merged: $($why -join ' ')"
+      }
+    }
+  }
+
+  # 5. Deploy what a merge brought in (outposts in Foundry's folders and the world macros).
+  if ($Commit -and (Test-Path $owedFile)) {
+    $game = GameState
+    if ($game -ne "off") { Note 1 "Deploy owed, waiting for the game to be off (game $game)." }
+    else {
+      $d = RunDeploy
+      $d.lines | Where-Object { $_ } | ForEach-Object { Say "deploy: $_" }
+      switch ($d.code) {
+        0  { Remove-Item $owedFile; Say "Deploy done." "Green" }
+        -1 { Remove-Item $owedFile }
+        3  { Note 1 "Deploy owed: macros wait for Foundry and the hidden Claude login." }
+        default { Note 2 "Deploy failed (exit $($d.code)): $(($d.lines | Select-Object -Last 1))" }
+      }
+    }
+  }
+  $script:info.deployOwed = [bool](Test-Path $owedFile)
+
+  # 6. Push when ahead and nothing unmerged is waiting.
+  $ahead  = [int](RunGit rev-list --count "origin/main..HEAD" | Select-Object -Last 1)
+  $behind = [int](RunGit rev-list --count "HEAD..origin/main" | Select-Object -Last 1)
+  if ($Push -and $online -and $ahead -gt 0 -and $behind -eq 0) {
+    $out = RunGit push -q origin main
+    if ($LASTEXITCODE -ne 0) { Note 1 "Push failed, will retry next run: $(($out | Select-Object -First 1))" }
+    else { Say "Pushed $ahead commit(s)." "Green"; $ahead = 0 }
+  }
+  $script:info.ahead = $ahead; $script:info.behind = $behind; $script:info.waiting = $behind
+
+  # 7. Drift between the repo and the copies it deploys.
+  $d = RunDeploy -Check
+  if ($d.code -eq 2) {
+    $script:info.drift = @($d.lines | Where-Object { $_ -match "^DRIFT:" } | ForEach-Object { $_ -replace '^DRIFT:\s*', '' })
+    Note 1 "Drift: $(Short $script:info.drift). Run tools\deploy.ps1 after checking."
+  } elseif ($d.code -gt 0) { Note 1 "deploy.ps1 -Check failed (exit $($d.code)): $(($d.lines | Select-Object -Last 1))" }
+
+  if (-not $Commit) {
+    $dirty = @(RunGit status --porcelain | Where-Object { $_ -and $_ -notmatch "^warning:" })
+    if ($dirty.Count) { Say "Uncommitted: $($dirty.Count) path(s): $(Short ($dirty | ForEach-Object { $_.Substring(3) }))" }
+  }
+}
+
+try { Main } catch {
+  Note 2 "Sync error: $($_.Exception.Message)"
 } finally {
+  try { WriteStatus } catch { Say "Could not write status.json: $($_.Exception.Message)" "Red" }
   if ($Auto -and (Test-Path $logFile)) {   # keep the log short
     $lines = Get-Content $logFile -Encoding UTF8
     if ($lines.Count -gt 1000) { $lines | Select-Object -Last 500 | Set-Content $logFile -Encoding UTF8 }
   }
+  $lock.Dispose()
 }
+if ($script:level -ge 2 -and -not $Auto) { exit 1 }
+exit 0
