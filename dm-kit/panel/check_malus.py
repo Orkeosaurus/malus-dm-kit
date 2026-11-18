@@ -123,6 +123,32 @@ def check_backup(c, st):
     return result("backup", "World backup", "ok", f"Made {ago(hours * 3600)}, {n} files ({name}).")
 
 
+REPO_STATUS = r"%LOCALAPPDATA%\MalusRepoSync\status.json"
+
+
+def check_repo(c, st, now=None):
+    """The repo sync job's last word (tools\\sync-to-repo.ps1 in the malus-dm-kit clone writes it
+    every 15 minutes): green and under 30 minutes old is ok; otherwise its own message."""
+    path = os.path.expandvars(c.get("repo_status", REPO_STATUS))
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            s = json.load(f)
+        when = datetime.datetime.fromisoformat(s["time"]).timestamp()
+    except Exception:
+        return result("repo", "Repo sync", "warn", "The repo sync hasn't reported yet.",
+                      'Tell Claude: the "Malus repo sync" task may be off.')
+    age = (now or time.time()) - when
+    msg = s.get("message") or "no message"
+    if age > 1800:
+        return result("repo", "Repo sync", "warn", f"Last reported {ago(age)}: {msg}",
+                      'Tell Claude: the "Malus repo sync" task may be off.')
+    if s.get("state") == "green":
+        return result("repo", "Repo sync", "ok", f"Up to date (checked {ago(age)}).")
+    if s.get("state") == "yellow":
+        return result("repo", "Repo sync", "info", msg)
+    return result("repo", "Repo sync", "warn", msg, "Tell Claude. The game plays fine meanwhile.")
+
+
 def check_disks(c, st):
     bad, parts = [], []
     state = "ok"
@@ -416,13 +442,13 @@ def check_versions(c, st, last):
     return result("versions", "Versions", "info", f"Foundry {now['Foundry']}, game system {now['game system']}; nothing updated since the last check.")
 
 
-ORDER = ["foundry", "backup", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
+ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
          "local", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
     funcs = {
-        "foundry": check_foundry, "backup": check_backup, "disk": check_disks, "bridge": check_bridge,
+        "foundry": check_foundry, "backup": check_backup, "repo": check_repo, "disk": check_disks, "bridge": check_bridge,
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local,

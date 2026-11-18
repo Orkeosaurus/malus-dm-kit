@@ -1,5 +1,5 @@
-# Start Malus: back up the world, start the DM bridge, open Foundry on the Malus world,
-# then run the pre-session check (check_malus.py), which opens its green and red page.
+# Start Malus: take in repo changes, back up the world, start the DM bridge, open Foundry on the
+# Malus world, then run the pre-session check (check_malus.py), which opens its green and red page.
 # Run by the "Start Malus" desktop shortcut. -NoCheck skips the check (the player shortcut
 # runs its own, which opens the page only when something is red).
 param([switch]$NoCheck)
@@ -14,6 +14,17 @@ $foundry = "G:\foundry\Foundry Virtual Tabletop\Foundry Virtual Tabletop.exe"
 $log     = "$here\logs\start-malus.log"
 New-Item -ItemType Directory -Force "$here\logs", $backups | Out-Null
 function Log($m) { Add-Content -Path $log -Value ("{0} {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $m) }
+
+# 0. One run of the repo's sync job before the backup: it commits the kit and, with no player in
+#    the game yet, takes in and deploys what was pushed from elsewhere. At most 30 seconds, then
+#    carry on whatever happens (a run still going finishes in the background).
+$sync = "C:\Users\daldr\repos\malus-dm-kit\tools\sync-to-repo.ps1"
+if (Test-Path $sync) {
+  try {
+    $p = Start-Process powershell.exe -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$sync`"", "-Auto" -WindowStyle Hidden -PassThru
+    if ($p.WaitForExit(30000)) { Log "repo sync ran" } else { Log "repo sync still running after 30 s; carrying on" }
+  } catch { Log "repo sync could not start: $($_.Exception.Message)" }
+}
 
 # 1. Dated backup of the world (LevelDB LOCK files are skipped; they aren't needed to restore)
 $dest = Join-Path $backups ("malus-" + (Get-Date -Format "yyyy-MM-dd_HHmmss"))

@@ -1,4 +1,6 @@
 """Tests for check_malus.py (the parts that need no Foundry): python -m unittest test_check_malus"""
+import datetime
+import json
 import os
 import tempfile
 import time
@@ -97,6 +99,40 @@ class Backup(unittest.TestCase):
             path, hours, n = cm.backup_state(dict(C, backups=d))
             self.assertEqual(os.path.basename(path), name)
             self.assertLess(hours, 0.5)
+
+
+class RepoSync(unittest.TestCase):
+    def check(self, status, age=60):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "status.json")
+            if status is not None:
+                t = datetime.datetime.fromtimestamp(time.time() - age).astimezone().isoformat(timespec="seconds")
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(dict(status, time=t), f)
+            return cm.check_repo(dict(C, repo_status=path), {})
+
+    def test_green_and_fresh_is_ok(self):
+        r = self.check({"state": "green", "message": "Up to date."})
+        self.assertEqual(r["state"], "ok")
+        self.assertIn("60 seconds ago", r["detail"])
+
+    def test_green_but_stale_says_so(self):
+        r = self.check({"state": "green", "message": "Up to date."}, age=3600)
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("60 minutes ago", r["detail"])
+
+    def test_red_shows_its_message(self):
+        r = self.check({"state": "red", "message": "Commit refused, nothing committed: x.dat: 6 MB is over the 5 MB limit"})
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("6 MB", r["detail"])
+        self.assertIn("Tell Claude", r["fix"])
+
+    def test_yellow_is_information(self):
+        r = self.check({"state": "yellow", "message": "1 update(s) waiting: game on."})
+        self.assertEqual((r["state"], r["detail"]), ("info", "1 update(s) waiting: game on."))
+
+    def test_no_status_file(self):
+        self.assertEqual(self.check(None)["state"], "warn")
 
 
 class Report(unittest.TestCase):
