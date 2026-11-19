@@ -1,0 +1,292 @@
+# Sandbox tests
+
+One entry per line of the "Sandbox test card" (ids from `sandbox/test-card.json`). Never load this file
+whole: Grep it for `## <id>` and read that entry only. Each entry: what to set up, the calls, and what to
+check. Every DM Helper (DH), Scene Maker (SM) and DM Tools (DT) call takes `space: "sandbox"`; Sandbox
+setup is SS. Say in one `> ` line what to do and what should happen, then play it by `CLAUDE.md`.
+Afterwards: SS `{action: "mark", test: "<id>", as: "tried"}` (`as: "bug"` and a `note` when a report was
+filed), and a dated line under "Tests tried" in `sandbox/sandbox-log.md`. Anything that did not happen
+as written here: say so in a `> ` line.
+
+# Places
+
+## ready-map
+Set up: SM `find {want: "<what they asked for>"}`, then `open {place: "<an invented name>", map: "<id>"}`.
+Check: the copies arrive at the way in, a title card shows, the panel header still says Sandbox, the
+scene is in "Sandbox places".
+
+## made-dungeon
+Set up: SM `open {place: "The Old Hold"}` (fixed map), or `make {place, kind: "dungeon", by, now?}` for a new one.
+Check: describe only the rooms the answer lists; doors work; nobody is on it unless cast.
+
+## made-cave
+Set up: SM `open {place: "The Drip Cave"}`. Before anyone walks in, ask each player what their PC
+carries for light, then SM `light`. Check: dark at every hour; only carried and set lights show.
+
+## made-village
+Set up: SM `open {place: "Kettleford"}`. Check: houses with walls and doors, daylight by the hour.
+
+## made-camp
+Set up: SM `make {place: "<invented>", kind: "camp", by: "human", land: "reikland"}`. Check: tents and a
+fire, nobody placed; bandits only if the players order them or the story brings them (`cast`).
+
+## cliffs
+Set up: SM `open {place: "The High Road"}`. Check: the answer names the high ground; cliffs stop feet,
+not eyes; going up one is a Climb test (Athletics/Climb as the rules say).
+
+## props
+Set up: SM `dress {props: [{kind: "cart", at: "<spot>"}, {kind: "barrels", at: "<spot>"}]}`.
+Check: the props appear; a cart blocks movement.
+
+## doors
+Set up: the hub's "store room door" is locked. A PC tries it (Smart Doors tells them); forcing it is a
+Strength test by the rules; then `set-door-state` to "closed" or "open". Check: locked refuses players,
+the digest reports the door, the "Store room opened" watch trips.
+
+## lights
+Set up: `list-canvas-elements` on the hub, then `update-canvas-elements` a light `hidden: true`, later
+`hidden: false`. Check: it goes out and comes back for everyone.
+
+## hidden
+Set up: the hidden Giant Rat in the store room. Reveal it (SM `reveal {who: "Giant Rat"}`) only when a
+PC could see it. Check: it stays hidden until then; the "Close to the rat" watch trips.
+
+## carried-light
+Set up: the player says who carries what; SM `light {who: "<PC> (Tutorial)", source: "lantern"}`.
+Check: the token lights 20 yards (a candle 10).
+
+## journey-map
+Set up: SM `journey {op: "show"}`, then `journey {op: "move", to: "<place>"}`, `pin` a place they learn.
+Check: the sandbox's own marker moves, the miles are given, "Places you've been (Sandbox)" gets the pin.
+
+## town-map
+Set up: SM `town {place: "Grauburg", map: "weissbruck"}` (an unlabelled book map under an invented
+name), `pin` one place they know. Check: pins only for known places; it is a sandbox scene.
+
+# Rolls
+
+## gold-roll
+Set up: any uncertain action; `> Test for <PC>: Perception, Challenging (+0)`. Check: a gold button
+rolls at that difficulty; the result comes back with "(set at ...)".
+
+## opposed
+Set up: Haggle against the pedlar (Haggle vs her Haggle, you roll hers). Check: higher SL wins; say the
+price that results.
+
+## extended
+Set up: search the store room thoroughly: 4 SL in total, a test each few minutes of game time.
+Check: SL add up across rolls; each failure costs time or noise.
+
+## world-dice
+Set up: a world roll the table may know the odds of (the road's weather, an encounter check):
+`> Roll for <PC>: 1d10, <what for>`. Check: the gold die button, the result fed to DH as `roll`.
+
+## fortune
+Set up: a failed test; the player right-clicks the card to reroll or add +1 SL. Check: the sheet's
+Fortune drops by itself; you do not set it.
+
+## dark-deal
+Set up: only when the player asks: right-click, "Take a Dark Deal". Check: a reroll and +1 Corruption
+on the sheet, by itself; whisper them how many more they can take.
+
+## whisper
+Set up: a player clicks Private and writes; answer inside `[whisper <PC>]`. Also a hidden roll whispered
+to one PC. Check: only that player sees and hears it.
+
+## options-note
+Set up: any failed test by a copy. Check: that player gets a private note of what they could still spend.
+
+# Fights
+
+## melee
+Set up: SM `cast {who: [{name: "Goblin", count: 2, at: "<the stable yard>"}]}`, `reveal`, then
+`> Combat: start Goblin`. Check: tracker, banners, opposed melee, damage applied with wfrp4e-update-actor.
+
+## bows
+Set up: The High Road; the foe at range. Check: range band and difficulty set, ammunition spent.
+
+## shields
+Set up: order "give me a shield": add a Shield to the copy. Check: Up in Arms shield rules (on): its
+rating counts when defending with Melee.
+
+## criticals
+Set up: order "set my Wounds to 2": wfrp4e-update-actor; a foe attacks. Check: Up in Arms criticals and
+Bleeding; at 0 Wounds every hit is a Critical; Bleeding ticks each round.
+
+## outnumbering
+Set up: six Goblins by order. Check: +20 for two on one, +40 for three; the outnumbered lose Advantage.
+
+## surprise
+Set up: the party ambushes foes on The High Road who have not seen them. Check: Surprise by the Core
+rules; surprised foes lose their first turn.
+
+## fear
+Set up: a Troll (Core) in The Drip Cave by order. Check: a Cool test against its Fear rating, Broken
+or the Condition by the rules on a failure.
+
+## flight
+Set up: any fight going badly for the foes. Check: they break by their nature and the book; a Cool or
+Willpower roll in the open when in doubt; surrender and flight are offered in a `> ` line.
+
+## mounted
+Set up: order "give me a horse": a Core Horse token by the copy. Check: mounted rules as the books
+have them; the horse is its own token.
+
+## death-fate
+Set up: order "set my Wounds to 0"; a hard foe. Check: Criticals past 0 Wounds; before death, Fate is
+the player's choice; "Restore <PC>" (SS `reset {only}`) puts the copy back afterwards.
+
+## banners
+Set up: any fight. Check: the round banner, a turn card for each PC's turn, the narrator says whose turn.
+
+# Magic and the dark
+
+## spell
+Set up: order "give me the Dart spell": add the Core Petty spell to the copy (search-compendium, then
+the item tools). Check: Language (Magick) casting test, CN, damage, SL by the Winds of Magic rules (on).
+
+## channelling
+Set up: the caster channels before casting. Check: the Winds of Magic Channelling rules, an extended
+test building up to the CN.
+
+## miscast
+Set up: cast until a double fails, or by order. Check: the Winds of Magic miscast table rolled and applied.
+
+## miracle
+Set up: order a blessing (the Bless talent and a blessing) onto a copy; the player prays. Check: a Pray
+test and the blessing's effect.
+
+## corruption
+Set up: order "give me 3 Corruption": `manage-actors` `status.corruption.value`. Check: past WPB + TB,
+a Challenging (+0) Endurance test at once; a failure mutates (Core p. 183). Whisper how many more.
+
+## infection
+Set up: the Giant Rat (Infected) wounds a copy. Check: the trait's Endurance test is called; a failure
+gives a festering wound by the rules; DH `due` lists it.
+
+# People
+
+## npc-cards
+Set up: the players talk to the innkeeper, the smith or the pedlar (cards in `sandbox/npcs/`). Check:
+the card block arrives; she is played the same each time; met people show in "People you've met (Sandbox)".
+
+## voices
+Set up: any NPC line tagged `{Name}`. Check: the NPC's own voice; untagged quotes are the narrator.
+
+## language
+Set up: DT `say {speaker: "<NPC token>", language: "khazalid", text: "..."}`. Check: only a PC with the
+language reads it; narrate what the others hear.
+
+## hire
+Set up: "who is for hire here?": DH `place {name: "<hub's name>"}`, `hire`, then `wages {op: "employ"}`
+once a deal is struck. Check: Up in Arms profiles, the asking wage, the wage ledger entry.
+
+## payday
+Set up: DH `pass` to Bezahltag (the stocked hireling is paid weekly); `wages {op: "request"}`. Check:
+payday lines in the answer, the pay card to click; danger pay and late pay by `CLAUDE.md`.
+
+## shop
+Set up: the pedlar's token is an Item Piles shop (double-click it). Haggle first if they want. Check:
+the shop opens, coin leaves the copy, the item arrives.
+
+# Time and travel
+
+## pass-time
+Set up: DH `pass {hours: N}`. Check: the date moves, offstage and wage lines come back in date order,
+`due` at dawn.
+
+## clock-trace
+Set up: DH `pass {days: 3}`, then the party goes to Kettleford. Check: the dated flood step's trace can
+be found there; mark it with `offstage {op: "found"}` when it is.
+
+## threat-clock
+Set up: DT `clock {op: "tick", name: "Sandbox: The river rises"}` when time passes or the river matters.
+Check: players see it tick; it hides when a campaign scene is active.
+
+## travel
+Set up: read `procedures/travel.md`; DH `travel {stages, days}` and each `stage`. Check: weather,
+targets and encounters by the Stages rules; the Journey marker moves.
+
+## weather
+Set up: "make it night and raining": DH `pass` to the evening, SM `open {place: "<this place>", time:
+"night", weather: "rain"}` to relight it, DH `soundscape {op: "play", mood: "<rain>"}`. Check: darkness,
+rain on the map, the rules' effects (Perception, ranged) said in `> ` lines.
+
+## chase
+Set up: Kettleford: a cutpurse (Core "Human", `label: "Cutpurse"`, by order or story) snatches a purse
+and runs. Read `procedures/pursuit.md` and run it. Check: distance, obstacles, rolls each round, caught
+or lost by the book.
+
+## downtime
+Set up: read `procedures/between-adventures.md`; DH `downtime {op: "event"}`, `{op: "income", pc}`.
+Check: Between Adventures events and Income by the book (Core p. 198).
+
+## pub-game
+Set up: read `procedures/pub-games.md`; a game with the innkeeper. Check: its rules and the wager.
+
+# Records
+
+## ledger
+Set up: DH `accounts {op: "list"}`; add, give or close an entry. Check: "Party ledger (Sandbox)" shows it
+to players; secrets stay in `note`.
+
+## handout
+Set up: the notice board's pin opens its handout; write `sandbox/handouts/<id>.json` with `"for"` one
+copy's player, and one for `["all"]`. Check: the right players only, in "Sandbox handouts".
+
+## recap
+Set up: only when asked: `sandbox/handouts/recap-<date>.json`, `"folder": "Recaps"`, by `CLAUDE.md`'s
+recap rules. Check: it appears in "Sandbox recaps", nothing GM-only in it.
+
+## places-known
+Set up: DH `geo {op: "add", place: "Kettleford", links: [{to: "<hub's name>", days: 2}]}`. Check: the
+"Places you know (Sandbox)" page lists it.
+
+## xp
+Set up: order XP; read `details.experience`, set the total and the log in one update (as in `CLAUDE.md`,
+"After each session"). The player spends it on the sheet. Check: no reason box hangs; the advance shows.
+
+## scribe
+Set up: play a while. Check (the GM, on the PC): `panel\scribe\notes\<date>.md` has sandbox notes.
+Never mention the scribe to players.
+
+# Table
+
+## rules-clerk
+Set up: the player uses the Rules button or `/rules <question>`. Check: a private answer; you are not told.
+
+## ooc
+Set up: a player asks the DM something in Foundry's chat. Check: your `> (OOC)` answer appears in chat
+as "The DM (Sandbox)".
+
+## huddle
+Set up: `> Table: huddle` before a plan, `> Table: break` for a pause, `> Table: play` to end either.
+Check: the world waits; the panel shows it.
+
+## alert
+Set up: a PC opens the store room door or comes near the rat. Check: you get a turn by yourself; never
+mention the watch.
+
+## nudge
+Set up: nobody types or moves for 5 minutes. Check: one small nudge, or `> (quiet)`.
+
+## soundscape
+Set up: open any map; DH `soundscape {op: "set", mood}` if it has none. Check: the ambience fits.
+
+## youtube
+Set up: "play some tavern music": the YouTube Music macro, layer 1, volume 30 to 40. Check: it plays
+under the narrator.
+
+## narrator
+Set up: any reply. Check: read aloud for everyone; Hush stops it.
+
+## title-card
+Set up: arriving somewhere new (`open` gives one), or DT `card {title}`. Check: the name across the screen.
+
+# Not set up yet
+
+## elevenlabs
+Not set up (no key yet). Nothing to test; no report needed.
+
+## suno
+Not set up (the connector is waiting). Nothing to test; no report needed.
