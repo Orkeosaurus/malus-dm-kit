@@ -1,6 +1,6 @@
 ---
 name: sandbox-design
-description: Test sandbox (designed 2026-11-19; Build 1 BUILT in Foundry; delete-only-flagged fix af43db2 waiting on the PC rerun): it takes over the tutorial; Dustin's 13 answers, key points, status
+description: Test sandbox (designed 2026-11-19; Build 1 BUILT in Foundry; PASSED its PC step at abe0604): it takes over the tutorial; Dustin's 13 answers, key points, status
 metadata:
   type: project
   modified: 2026-11-19T04:56:55.077Z
@@ -47,5 +47,6 @@ trappings likely never added when the hidden login makes a hireling (unanswered 
 **PC step 2 (c2bf20a) deleted real actors** (the PCs, an NPC, the item pile: all outside a folder, matched by a
 "Tutorial folder" test after that folder was gone); restored from backup. Fix af43db2: a build deletes ONLY
 sandbox-flagged documents, stops if one is a party PC or player-owned; the test script dry-runs first.
+**PC step PASSED at abe0604** (check 49/50, test bug fixed 78565a5). v14: a Tile's x/y is its centre (confirmed).
 
 Related: [[workflow-rules-and-skills]], [[github-repo]], [[table-extras-design]], [[map-maker-design]]
