@@ -39,5 +39,7 @@ so the village street is a made map; Dustin was told).
 it was told to leave the tutorial map alone. The build must pull and re-read the DM guide first.
 
 PR #1 (opened from the Claude Code UI for the draft) was merged by Dustin; later commits went straight to main.
+Design thread RESOLVED 2026-11-19 with his OK ("ok" to resolving, and to the inn hub); a build thread on Opus was
+asked for through the coordinator, to start once nobody is playing.
 
 Related: [[workflow-rules-and-skills]], [[github-repo]], [[table-extras-design]], [[map-maker-design]]
