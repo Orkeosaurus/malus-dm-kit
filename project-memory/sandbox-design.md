@@ -23,7 +23,7 @@ everything that we can do in the game to test it".
 5. Nothing reaches the campaign; the sandbox keeps its own state between nights until "reset".
 6. A bug command saved to a findings file; "add instructions that clearly show in game this command" (Bug button
    on the panel, `/bug` in chat, first line of the test card, the DM says it once per sitting).
-7. Yes to an automatic run-through of every tool, as a second, smaller build.
+7. Yes to an automatic run-through of every tool (Build 2).
 
 **Round 2 ("recommended" to all six):** delete both tutorial scenes, NPCs and horses after a backup,
 keep the lesson journal as a cheat sheet; the DM teaches only when asked; add a Lambert (Tutorial) copy and let
@@ -44,9 +44,9 @@ Design thread RESOLVED 2026-11-19 with his OK ("ok" to resolving, and to the inn
 ItemDialog nobody answers on the hidden login (reset now edits sheets in place, makes missing items without creation
 scripts, 20 s limit); date jumps answer Simple Weather's forecast prompt No. Horses stay at the rails. Open finding: DM Helper `hire` template
 trappings likely never added when the hidden login makes a hireling (unanswered "Choices" dialogs).
-**PC step 2 (c2bf20a) deleted real actors** (the PCs, an NPC, the item pile: all outside a folder, matched by a
-"Tutorial folder" test after that folder was gone); restored from backup. Fix af43db2: a build deletes ONLY
+**PC step 2 (c2bf20a) deleted real actors** (all outside a folder: a "Tutorial folder" test matched them once
+that folder was gone); restored from backup. Fix af43db2: a build deletes ONLY
 sandbox-flagged documents, stops if one is a party PC or player-owned; the test script dry-runs first.
-**PC step PASSED at abe0604** (check 49/50, test bug fixed 78565a5). v14: a Tile's x/y is its centre (confirmed).
+**PC step PASSED at abe0604** (check 49/50; test bug fixed 78565a5). v14 Tile x/y = centre (confirmed).
 
 Related: [[workflow-rules-and-skills]], [[github-repo]], [[table-extras-design]], [[map-maker-design]]
