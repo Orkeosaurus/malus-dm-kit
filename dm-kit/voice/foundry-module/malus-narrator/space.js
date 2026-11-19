@@ -16,6 +16,7 @@
 // space's day engine counts from its own journal's last day, so nothing is due after a jump.
 // It is state-based, so the same check heals a crash: at world load, a parked campaign time with a
 // campaign scene active is restored. One GM client does it (the table GM, else whichever GM is on).
+// The sandbox's threat clocks (named "Sandbox: ...") are hidden from players while a campaign scene is active.
 // Campaign-neutral: no scene, actor or plot name in this file.
 export const CAMPAIGN_JOURNAL = "DM Helper";
 export const SANDBOX_JOURNAL = "DM Helper (Sandbox)";
@@ -53,6 +54,24 @@ async function helperJournal(name) {
   return game.journal.getName(name) ?? await JournalEntry.create({ name, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {} } } });
 }
 
+// "Sandbox: ..." threat clocks (Global Progress Clocks) are hidden from players while a campaign scene is
+// active, and shown again when a sandbox scene is: only the ones this file hid (their ids are kept on the
+// sandbox helper journal as sandboxHidClocks), so a clock the DM made private stays private.
+async function clockPrivacy(sandbox) {
+  const db = globalThis.clockDatabase;
+  const sand = game.journal.getName(SANDBOX_JOURNAL);
+  if (!db?.values || !sand) return "";
+  const hid = new Set(sand.getFlag("world", "sandboxHidClocks") ?? []);
+  let n = 0;
+  for (const c of [...db.values()]) {
+    if (!/^sandbox:/i.test(String(c?.name ?? ""))) continue;
+    if (!sandbox && !c.private) { await db.update({ id: c.id, private: true }); hid.add(c.id); n++; }
+    else if (sandbox && c.private && hid.has(c.id)) { await db.update({ id: c.id, private: false }); hid.delete(c.id); n++; }
+  }
+  if (n) await sand.setFlag("world", "sandboxHidClocks", [...hid]);
+  return n ? `${n} sandbox threat clock(s) ${sandbox ? "shown to players" : "hidden from players"}` : "";
+}
+
 // Bring the world clock in line with the active scene's space. Returns what it did, for tests.
 export async function reconcile(why = "") {
   if (!game.user.isGM || !tableGM()) return "not the table GM";
@@ -81,6 +100,8 @@ export async function reconcile(why = "") {
       await camp.unsetFlag("world", "dmHelperParked");
       did = `sandbox date saved, campaign date restored (${why})`;
     }
+    const clocks = await clockPrivacy(sandbox);
+    if (clocks) did = did === "nothing to do" ? clocks : `${did}; ${clocks}`;
   } catch (e) {
     did = "failed: " + (e?.message ?? e);
     console.error("Malus space | date parking failed", e);

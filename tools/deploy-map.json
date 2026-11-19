@@ -1,11 +1,25 @@
 {
-  "about": "Outposts: copies of repo files in places a link cannot serve. tools\\deploy.ps1 copies a file when its hash differs (never deletes); tools\\deploy.ps1 -Check lists drift. Edit the repo file, never the copy. 'links' are checked only (made once by hand, see README, Setting up the PC).",
+  "about": "Outposts: copies of repo files in places a link cannot serve. tools\\deploy.ps1 copies a file when its hash differs (never deletes; makes the destination folder only when the entry says \"make\": true); tools\\deploy.ps1 -Check lists drift. Edit the repo file, never the copy. 'links' are checked only (made once by hand, see README, Setting up the PC).",
   "copies": [
     {
       "from": "dm-kit/foundry",
       "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\dm-helper",
-      "files": ["dm-helper.js", "scene-maker.js", "scene-maker-macro.js", "map-catalogue.json", "prop-library.json", "soundscape-moods.json", "music-library.json", "scene-maker-dungeon.js", "scene-maker-themes.json"],
-      "why": "The DM Helper and Scene Maker world macros load these from the world folder. No link: Start Malus copies the world folder for its backups and prunes old ones with a recursive delete."
+      "files": ["dm-helper.js", "scene-maker.js", "scene-maker-macro.js", "map-catalogue.json", "prop-library.json", "soundscape-moods.json", "music-library.json", "scene-maker-dungeon.js", "scene-maker-themes.json", "sandbox.js"],
+      "why": "The DM Helper and Scene Maker world macros load these from the world folder. No link: Start Malus copies the world folder for its backups and prunes old ones with a recursive delete. sandbox.js is the Sandbox setup macro's code."
+    },
+    {
+      "from": "dm-kit/sandbox/start",
+      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\dm-helper\\sandbox",
+      "make": true,
+      "files": ["start.json"],
+      "why": "The test sandbox's stocked start, read by the Sandbox setup macro (dm-helper/sandbox.js) for build and reset."
+    },
+    {
+      "from": "dm-kit/sandbox",
+      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\dm-helper\\sandbox",
+      "make": true,
+      "files": ["test-card.json"],
+      "why": "The lines of the 'Sandbox test card' journal, read by the Sandbox setup macro."
     },
     {
       "from": "foundry-assets/malus-suno",
@@ -24,12 +38,6 @@
       "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\maps\\night-of-blood",
       "files": ["walls-cellar.json", "walls-grounds.json", "walls-upstairs.json"],
       "why": "Wall data for the Night of Blood maps; the map art beside it is premium content."
-    },
-    {
-      "from": "foundry-assets/world-maps/tutorial-v3",
-      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\maps\\tutorial-v3",
-      "files": ["walls.json"],
-      "why": "Wall data for the tutorial map."
     },
     {
       "from": "tools",

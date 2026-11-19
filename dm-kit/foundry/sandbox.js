@@ -104,39 +104,85 @@ async function matchReal(copy) {
 }
 
 // ---------- the date ----------
+// The start date is data (start.json "date": year, month name, hour, weekday). Calendaria's dateToTimestamp
+// numbers months and days its own way (on 2026-11-19 {month: 1, day: 3} gave "2 Nachhexen"), so it is only a
+// first guess: the code then walks day by day, reading each day back with timestampToDate (the same numbering
+// both ways), to the first day of the wanted month and on to the wanted weekday. "date.t" (a raw world time)
+// wins when given.
 const CAL = globalThis.CALENDARIA?.api ?? null;
+const loc = s => { try { return game.i18n.localize(String(s ?? "")); } catch (e) { return String(s ?? ""); } };
+const asList = v => (Array.isArray(v) ? v : Object.values(v ?? {}));
+function calInfo() {
+  const cal = CAL?.getActiveCalendar?.() ?? null;
+  const months = asList(cal?.months?.values ?? cal?.months).map(m => lc(loc(m?.name ?? m)));
+  const weekdays = asList(cal?.days?.values ?? cal?.weekdays?.values ?? cal?.weekdays).map(w => lc(loc(w?.name ?? w)));
+  const d = cal?.days ?? {};
+  const hours = Number(d.hoursPerDay) || 24;
+  const hourSecs = (Number(d.minutesPerHour) || 60) * (Number(d.secondsPerMinute) || 60);
+  return { months, weekdays, hourSecs, daySecs: hours * hourSecs };
+}
+const dateOf = t => { try { return CAL.timestampToDate(t); } catch (e) { return null; } };
+function monthName(t, I) {
+  const d = dateOf(t);
+  if (!d) return "";
+  return I.months[d.month] ?? (() => { try { return lc(CAL.formatDate(d)); } catch (e) { return ""; } })();
+}
+function weekdayName(t, I) {
+  const d = dateOf(t);
+  if (!d) return null;
+  let r = null;
+  try { r = CAL.dayOfWeek?.(d); } catch (e) { r = null; }
+  if (r == null && Number.isFinite(d.dayOfWeek)) r = d.dayOfWeek;
+  if (typeof r === "number") return I.weekdays[r] ?? null;
+  return r ? lc(loc(r.name ?? r)) : null;
+}
 function startTime(S) {
   const d = S.date ?? {};
-  if (!CAL?.dateToTimestamp) return null;
-  const cal = CAL.getActiveCalendar?.();
-  const months = (cal?.months?.values ?? cal?.months ?? []);
-  const names = (Array.isArray(months) ? months : Object.values(months)).map(m => lc(m.name ?? m));
-  const mi = Math.max(0, names.indexOf(lc(d.month)));
-  let t = CAL.dateToTimestamp({ year: Number(d.year), month: mi, day: 1, hour: Number(d.hour ?? 9), minute: 0 });
-  const day = 86400 / 86400 * ((Number(cal?.days?.hoursPerDay) || 24) * (Number(cal?.days?.minutesPerHour) || 60) * (Number(cal?.days?.secondsPerMinute) || 60));
-  // back to the 1st of the month if the calendar counts days from 0, then on to the wanted weekday
-  for (let k = 0; k < 3 && CAL.timestampToDate(t).month !== CAL.timestampToDate(t - day).month === false; k++) t -= day;
+  if (Number.isFinite(Number(d.t)) && d.t !== null && d.t !== "") return Number(d.t);
+  if (!CAL?.dateToTimestamp || !CAL?.timestampToDate) return null;
+  const I = calInfo(), want = lc(d.month), hour = Number(d.hour ?? 9);
+  const isWanted = t => { const n = monthName(t, I); return !!n && (n === want || n.includes(want)); };
+  const mi = Math.max(0, I.months.findIndex(n => n === want || n.includes(want)));
+  let t = null;
+  try { t = Number(CAL.dateToTimestamp({ year: Number(d.year), month: mi, day: 1, hour, minute: 0 })); } catch (e) { t = null; }
+  if (!Number.isFinite(t)) return null;
+  // a day in the wanted month near the guess, then back to that month's first day
+  let hit = null;
+  for (let k = 0; k <= 70 && hit === null; k++) for (const x of [t + k * I.daySecs, t - k * I.daySecs]) if (hit === null && isWanted(x)) hit = x;
+  if (hit === null) return null;
+  t = hit;
+  for (let k = 0; k < 45 && isWanted(t - I.daySecs); k++) t -= I.daySecs;
+  // the wanted hour on that day, exactly
+  const now = dateOf(t);
+  if (now) t += (hour - Number(now.hour ?? hour)) * I.hourSecs - Number(now.minute ?? 0) * (I.hourSecs / 60) - Number(now.second ?? 0);
+  // on to the wanted weekday, inside the month
   if (d.weekday) {
-    for (let k = 0; k < 10; k++) {
-      let wd = null;
-      try { const r = CAL.dayOfWeek?.(CAL.timestampToDate(t)); wd = lc(r?.name ?? r); } catch (e) { wd = null; }
-      if (!wd || wd === lc(d.weekday)) break;
-      t += day;
+    for (let k = 0; k < 10 && isWanted(t); k++) {
+      const wd = weekdayName(t, I);
+      if (!wd || wd === lc(d.weekday) || wd.includes(lc(d.weekday))) break;
+      t += I.daySecs;
     }
   }
   return t;
 }
-function dateText(t) { try { const d = CAL.timestampToDate(t); return `${CAL.formatDate(d)} IC, ${String(d.hour).padStart(2, "0")}:${String(d.minute).padStart(2, "0")}`; } catch (e) { return String(t); } }
+function dateText(t) {
+  try {
+    const d = CAL.timestampToDate(t), wd = weekdayName(t, calInfo());
+    return `${wd ? wd[0].toUpperCase() + wd.slice(1) + ", " : ""}${CAL.formatDate(d)} IC, ${String(d.hour).padStart(2, "0")}:${String(d.minute).padStart(2, "0")}`;
+  } catch (e) { return String(t); }
+}
 // the sandbox owns the world clock while a sandbox scene is active (space.js); make it so now
+// (space.js parks the campaign's date on the table GM's client, which may be another GM window than this one)
 async function sandboxClock(t0) {
   const j = helper();
   await j.setFlag("world", "sandboxTime", { t: t0, at: Date.now(), weather: null });
-  if (!isSandboxScene(game.scenes.active)) return "the active scene is a campaign scene: the sandbox date comes in when a sandbox scene is active";
-  const camp = game.journal.getName(CAMP_HELPER);
-  if (!camp?.getFlag("world", "dmHelperParked")) {
+  if (!isSandboxScene(game.scenes.active)) return `saved as ${dateText(t0)}; the active scene is a campaign scene, so the sandbox date comes in when a sandbox scene is active`;
+  const parked = () => !!game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked");
+  if (!parked()) {
     if (globalThis.MalusSpace?.reconcile) await globalThis.MalusSpace.reconcile("sandbox setup");
-    for (let i = 0; i < 40 && !game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked"); i++) await sleep(250);
-    if (!game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked")) return "the campaign date could not be parked (is malus-narrator loaded?): the date was NOT changed";
+    for (let i = 0; i < 60 && !parked(); i++) await sleep(250);
+    if (!parked()) return "the campaign date could not be parked (is malus-narrator loaded in a GM window?): the date was NOT changed";
+    for (let i = 0; i < 20 && game.time.worldTime !== t0; i++) await sleep(250);   // the parking client sets it
   }
   if (game.time.worldTime !== t0) await game.time.set(t0);
   return `the sandbox date is ${dateText(t0)}`;
@@ -238,7 +284,7 @@ async function restoreScene(scene) {
   return `${scene.name}: ${tk.back} start token(s) back, ${Math.max(0, n)} other token(s) gone; doors, lights, props and pins as they started`;
 }
 // the sandbox helper's memory (watches, clocks, wages, accounts, places rolled, time) as it started
-const HELPER_KEEP = ["sandboxStart", "sandboxAlso", "sandboxTime", "sandboxMarks"];
+const HELPER_KEEP = ["sandboxStart", "sandboxAlso", "sandboxTime", "sandboxMarks", "sandboxStartTime", "sandboxHidClocks"];
 async function snapHelper() {
   const j = helper();
   const flags = Object.fromEntries(Object.entries(foundry.utils.deepClone(j.flags.world ?? {})).filter(([k]) => !HELPER_KEEP.includes(k)));
@@ -247,12 +293,11 @@ async function snapHelper() {
 async function restoreHelper() {
   const j = helper(), st = j?.getFlag("world", "sandboxStart");
   if (!st) return "the sandbox helper has no start saved";
-  const now = Object.keys(j.flags.world ?? {}).filter(k => !HELPER_KEEP.includes(k));
-  const upd = {};
-  for (const k of now) if (!(k in st.flags)) upd[`flags.world.-=${k}`] = null;
-  for (const [k, v] of Object.entries(st.flags)) upd[`flags.world.${k}`] = v;
-  for (const k of Object.keys(st.flags)) await j.unsetFlag("world", k);
-  await j.update(upd);
+  // two updates: a set would merge into what is there now, so every record is dropped first, then the start's put back
+  const drop = Object.fromEntries(Object.keys(j.flags.world ?? {}).filter(k => !HELPER_KEEP.includes(k)).map(k => [`flags.world.-=${k}`, null]));
+  if (Object.keys(drop).length) await j.update(drop);
+  const put = Object.fromEntries(Object.entries(st.flags).map(([k, v]) => [`flags.world.${k}`, v]));
+  if (Object.keys(put).length) await j.update(put);
   const want = new Set(st.pages.map(p => p._id));
   const gone = j.pages.filter(p => !want.has(p.id)).map(p => p.id);
   if (gone.length) await j.deleteEmbeddedDocuments("JournalEntryPage", gone);
@@ -338,6 +383,9 @@ switch (act) {
 case "build": {
   if (game.users.some(u => u.active && !u.isGM) && !a.force) return "Refused: a player is logged in. The sandbox is rebuilt only with nobody playing (reset is the in-play way back).";
   const S = await json("start.json");
+  const wasActive = game.scenes.active && !isSandboxScene(game.scenes.active) ? game.scenes.active : null;
+  const t0 = startTime(S);
+  if (!Number.isFinite(t0)) return "STOPPED before any change: the calendar (Calendaria) could not turn the start date in start.json into a time.";
   const old = helper();
   const alsoIds = [...new Set([...(old?.getFlag("world", "sandboxAlso") ?? []),
     ...[].concat(a.also ?? []).map(n => findActorNamed(n)?.id).filter(Boolean)])];
@@ -363,12 +411,18 @@ case "build": {
   if (lessons) { await lessons.update({ folder: (await folder("JournalEntry")).id }); say(`Kept the lesson journal "${LESSONS}" as a rules cheat sheet (Journal > Sandbox).`); }
   const tf = game.folders.find(f => f.type === "JournalEntry" && f.name === "Tutorial");
   if (tf && !tf.contents?.length) await tf.delete();
+  // deleting an active sandbox scene gives the campaign its date back (space.js, maybe in another GM window);
+  // let that finish, so it cannot write the old sandbox date onto the new helper journal
+  for (let i = 0; i < 40 && game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked") && !isSandboxScene(game.scenes.active); i++) await sleep(250);
+  await sleep(800);
+  const strays = game.journal.filter(j => j.name === HELPER);
+  if (strays.length) await JournalEntry.deleteDocuments(strays.map(j => j.id));
 
-  // 2. the sandbox helper journal (GM only) and its date
+  // 2. the sandbox helper journal (GM only), holding the start date before any sandbox scene is active
   if (!game.journal.getName(CAMP_HELPER)) await JournalEntry.create({ name: CAMP_HELPER, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {} } } });
-  await JournalEntry.create({ name: HELPER, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {}, sandboxAlso: alsoIds, sandbox: false } } });
-  const t0 = startTime(S);
-  if (!Number.isFinite(t0)) return out.concat("STOPPED: the calendar (Calendaria) could not turn the start date into a time.").join("\n");
+  await JournalEntry.create({ name: HELPER, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {}, sandboxAlso: alsoIds,
+    sandboxTime: { t: t0, at: Date.now(), weather: null } } } });
+  say(`Start date: ${dateText(t0)}.`);
 
   // 3. the copies: each PC's real sheet as it stands, with its owners
   const reals = realPCs(alsoIds);
@@ -386,7 +440,7 @@ case "build": {
   await made.hub.activate();
   await sleep(600);
   say("Date: " + await sandboxClock(t0));
-  const withNames = copies.filter(c => !PARTY?.playersOf?.(realOf(c))?.length && realOf(c)?.id !== PARTY?.gmPC?.()?.id).map(c => c.name);
+  const withNames = copies.map(c => c.name);   // the Scene Maker places each player's own copy; with adds the rest (no doubles)
   const opened = await SM({ action: "open", place: hubDef.name, time: hubDef.time, season: hubDef.season, card: false, mood: null, with: withNames });
   say("Party on the hub: " + (opened.split("\n")[1] ?? opened));
   for (const m of S.maps.filter(m => m.how === "make")) {
@@ -431,10 +485,14 @@ case "build": {
   else say("WARNING: the locked door was not found on the hub");
   if (back) await back.update({ "flags.world.dmHelperName": H.otherDoor.name });
   if (H.darkRoom) {
-    const p = fromImg(hub, H.darkRoom.img);
-    await hub.createEmbeddedDocuments("AmbientLight", [L(hub, { x: p.x, y: p.y, config: { negative: true, dim: H.darkRoom.radius ?? 6, bright: H.darkRoom.radius ?? 6, alpha: 1, luminosity: -1 },
-      flags: { world: { sandboxDark: H.darkRoom.name } } })]);
-    say(`Dark: ${H.darkRoom.name} (a darkness source: carried light needed there).`);
+    // a darkness source (LightData negative: true, v12 and later); radius in the scene's units (yards)
+    const p = fromImg(hub, H.darkRoom.img), r = Number(H.darkRoom.radius ?? 6);
+    try {
+      const [l] = await hub.createEmbeddedDocuments("AmbientLight", [L(hub, { x: p.x, y: p.y, config: { negative: true, dim: r, bright: r },
+        flags: { world: { sandboxDark: H.darkRoom.name } } })]);
+      say(l?.config?.negative ? `Dark: ${H.darkRoom.name} (a darkness source: carried light needed there).`
+        : `WARNING: the light for ${H.darkRoom.name} was made but is not a darkness source (this Foundry has no config.negative)`);
+    } catch (e) { say(`WARNING: the darkness in ${H.darkRoom.name} failed: ${e.message}`); }
   }
   if (H.noticeBoard) {
     const g = dims(hub).size / (hub.grid.distance || 2), nb = fromImg(hub, H.noticeBoard.img);
@@ -489,6 +547,16 @@ case "build": {
   await snapHelper();
   await helper().setFlag("world", "sandboxStartTime", t0);
   say(`Start saved for reset: ${Object.values(made).filter(Boolean).length} maps, ${startActors.length} people, the helper's memory, the date ${dateText(t0)}.`);
+  // each fixed map's start for the Scene Maker's rebuild too ("rebuild the map" in play puts back just that map)
+  const kept = [];
+  for (const s of Object.values(made)) if (s) { const r = await SM({ action: "rebuild", keep: true, scene: s.name, why: "Sandbox setup build" }); if (/^Start kept/.test(r)) kept.push(s.name); else say(`WARNING: rebuild start not kept for ${s.name}: ${r.split("\n")[0]}`); }
+  say(`Rebuild starts kept: ${kept.length} of ${Object.values(made).filter(Boolean).length} maps.`);
+  // the campaign's scene back as the active one (its date comes back with it); players enter the sandbox from the scene list
+  if (wasActive && game.scenes.get(wasActive.id)) {
+    await wasActive.activate();
+    for (let i = 0; i < 40 && game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked"); i++) await sleep(250);
+    say(`Active scene back to "${wasActive.name}" (campaign); the world date is the campaign's again${game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked") ? " - NOT YET: the campaign date is still parked, check Malus" : ""}.`);
+  } else say(`The hub "${made.hub.name}" stays the active scene (no campaign scene was active before the build).`);
   try { ChatMessage.create({ whisper: [game.user.id], speaker: { alias: "Sandbox setup" }, content: "<ul>" + out.map(l => `<li>${esc(l)}</li>`).join("") + "</ul>" }); } catch (e) { /* no chat */ }
   return out.join("\n");
 }

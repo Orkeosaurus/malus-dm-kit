@@ -35,7 +35,13 @@ foreach ($g in $map.copies) {
     if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { Write-Output "ERROR: repo file missing: $rel"; $errors++; continue }
     if ((Test-Path -LiteralPath $dst -PathType Leaf) -and (Hash $src) -eq (Hash $dst)) { continue }
     if ($Check) { Write-Output "DRIFT: $rel differs from $dst"; $drift++; continue }
-    if (-not (Test-Path -LiteralPath $toDir -PathType Container)) { Write-Output "ERROR: destination folder missing: $toDir"; $errors++; continue }
+    if (-not (Test-Path -LiteralPath $toDir -PathType Container)) {
+      # "make": true (a folder this repo owns, e.g. dm-helper\sandbox): made when its parent exists
+      if ($g.make -and (Test-Path -LiteralPath (Split-Path -Parent $toDir) -PathType Container)) {
+        New-Item -ItemType Directory -Force $toDir | Out-Null
+        Log "made folder $toDir"
+      } else { Write-Output "ERROR: destination folder missing: $toDir"; $errors++; continue }
+    }
     if (Test-Path -LiteralPath $dst) {
       $bk = Join-Path $stateDir "deploy-backup\$stamp\$($g.from -replace '/', '\')"
       New-Item -ItemType Directory -Force $bk | Out-Null

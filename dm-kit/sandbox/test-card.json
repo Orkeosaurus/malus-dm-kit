@@ -36,16 +36,16 @@
       { "id": "surprise", "try": "Surprise", "say": "We ambush them on the High Road", "expect": "Surprised foes lose their first turn." },
       { "id": "fear", "try": "Fear", "say": "Put a troll in the cave", "expect": "A Cool test against Fear, with its Condition if failed." },
       { "id": "flight", "try": "Surrender and flight", "say": "We beat them down: do they run?", "expect": "Foes break, yield or flee by the rules and the story." },
-      { "id": "mounted", "try": "Mounted combat", "say": "Give Miri a horse; I charge", "expect": "Mounted rules apply; the horse is a token." },
+      { "id": "mounted", "try": "Mounted combat", "say": "Give me a horse; I charge", "expect": "Mounted rules apply; the horse is a token." },
       { "id": "death-fate", "try": "Death and Fate", "say": "Set my Wounds to 0 and let the troll hit", "expect": "The DM offers Fate before death. 'Restore <PC>' puts the copy back." },
       { "id": "banners", "try": "Combat banners and turn cards", "say": "(any fight)", "expect": "A 'Your turn' card for each player in turn." }
     ] },
     { "page": "Magic and the dark", "lines": [
-      { "id": "spell", "try": "A spell", "say": "Give Lambert the Dart spell; I cast it", "expect": "Casting test, damage, SL as the books say." },
+      { "id": "spell", "try": "A spell", "say": "Give me the Dart spell; I cast it", "expect": "Casting test, damage, SL as the books say." },
       { "id": "channelling", "try": "Channelling", "say": "I channel first", "expect": "An extended Channelling test before casting." },
       { "id": "miscast", "try": "A miscast", "say": "(cast until a double)", "expect": "The Miscast table is rolled and applied." },
       { "id": "miracle", "try": "A miracle", "say": "Give me a blessing; I pray", "expect": "A Pray test and the blessing's effect." },
-      { "id": "corruption", "try": "Corruption up to the mutation test", "say": "Give Miri 3 Corruption", "expect": "At the limit, the mutation test is called." },
+      { "id": "corruption", "try": "Corruption up to the mutation test", "say": "Give me 3 Corruption", "expect": "At the limit, the mutation test is called." },
       { "id": "infection", "try": "An infected wound", "say": "Let the rat bite me", "expect": "An Endurance test or the wound festers." }
     ] },
     { "page": "People", "lines": [
@@ -72,7 +72,7 @@
       { "id": "recap", "try": "A recap", "say": "Write a recap of tonight", "expect": "It appears in 'Sandbox recaps'." },
       { "id": "places-known", "try": "'Places you know'", "say": "Note Kettleford as two days away", "expect": "The 'Places you know (Sandbox)' page lists it." },
       { "id": "xp", "try": "XP and an advance", "say": "Give us 100 XP; I raise Dodge", "expect": "XP on the sheet with its reason; the advance spends it." },
-      { "id": "scribe", "try": "The scribe's notes", "say": "(play a while)", "expect": "GM-only notes appear for the sandbox (Dustin checks)." }
+      { "id": "scribe", "try": "The scribe's notes", "say": "(play a while)", "expect": "GM-only notes appear for the sandbox (the GM checks)." }
     ] },
     { "page": "Table", "lines": [
       { "id": "rules-clerk", "try": "The rules clerk", "say": "Rules button or /rules how does Fear work?", "expect": "A private answer from the rulebooks; the DM is not interrupted." },
