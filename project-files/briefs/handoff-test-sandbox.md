@@ -1,4 +1,4 @@
-# Handoff: test sandbox, Build 1 (work in progress)
+# Handoff: test sandbox, Build 1 (built and tested in Foundry, 2026-11-19)
 
 From the PC build thread "Build the test sandbox", 2026-11-19 about 01:10 local. Stopped mid-build because Dustin
 moved all work to the repo ("move all work to the repo", 2026-11-19 06:01 UTC): a cloud thread takes over the code,
@@ -22,6 +22,15 @@ a build deletes only documents with a sandbox flag (`sandboxLeftovers` in sandbo
 owns or plays (a copy, owned by its player, is the exception), names what sits in a sandbox folder unflagged
 instead of deleting it, and has a dry run (`build {dry: true}`). The test script's build step does that dry run
 first and stops if it would delete an actor from the before record, then checks every such actor is still there.
+
+**PC step passed (abe0604, 2026-11-19 about 09:45 UTC):** build clean (the dry run touched only sandbox
+documents, all 160 actors outside the sandbox kept, no warnings); by eye both horses in the pen's open middle, the
+party by the inn door, the hireling clear of them, nothing overlapping; check 49 of 50, the one FAIL a test bug
+(the board's drawn place read from a v14 Tile placeable's own x,y, which are 0,0; its bounds 4378,2182,128,384 are
+2 px from start.json), fixed in 78565a5; reset clean. 78565a5 also moves anyone viewing a sandbox scene to a
+campaign scene before a build deletes the old ones (a window looking at a deleted scene went black). Still open:
+the crash check (needs the Claude login to be the table GM), Dustin's first sitting (below), and Dustin's GM window
+once went black during the check's scene switches (cause not found; F5 brings it back).
 
 ## What is in this commit
 
