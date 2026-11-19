@@ -38,7 +38,7 @@ token walks a route round walls and through open doors, no way through is said p
 tokens as a REPORT for Dustin, nothing in a book scene moved without his yes; (6) mark the maps in use first (the
 sandbox inn, seven-rays-inn), ship, then the other 69 ready maps, book scenes when the campaign nears them.
 
-**Brief READY TO BUILD: project-files/briefs/token-placement.md** (repo). Design in short: a pure engine
+**Brief READY TO BUILD: project-files/briefs/token-placement.md** (repo; spec issue #2). Design in short: a pure engine
 `dm-kit/foundry/placement.js` (free point, rooms by flood fill, route, unseen, wall snap, findings; node tests),
 `marks` on a map (rooms, solid, areas, spots with kinds) in map-catalogue.json or written by make/build,
 `placement-roles.json`, Scene Maker `cast` with role and richer `at`, new `move`, `spot`, `check`, a fuller
