@@ -29,4 +29,4 @@ tarp stretched post to post, tent art by average size, nothing under trees, bann
 - device_stage_files can't stage files nested more than 7 folders below a connected folder (FA grass overlays,
   awnings, skeletons, most boulders): those are used on the PC but not seen in cloud previews.
 
-**Open:** results of the PC test; Dustin's choice on leather tents for orcs (hide domes kept by default); resolving the thread is his call.
+**Open:** Dustin never chose on leather tents for orcs (hide domes kept by default). Thread RESOLVED 2026-11-19 with his OK ("looks good"). Cosmetic leftovers, not to fix unless he asks: a small strip in one Frost Pass corner needs a climb; small tents show a thin ring of ground inside their walls.
