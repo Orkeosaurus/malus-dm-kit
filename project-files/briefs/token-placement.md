@@ -3,7 +3,7 @@
 Design thread: "Improve token placement on maps", 2026-11-19 (Fable, high effort). Build on Opus,
 in the repo (workflow rule 8), then the PC step.
 Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-19. Build 1's PC step
-needs Foundry open and no player in the game.
+needs Foundry open and no player in the game. Spec issue: #2 on the repo.
 
 ## Goal
 
