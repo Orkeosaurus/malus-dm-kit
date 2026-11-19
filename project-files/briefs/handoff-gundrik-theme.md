@@ -37,7 +37,7 @@ are done, item 2 is now the PC step at the end, item 4 was asked.
 - `dm-kit/foundry/music-library.json` (new): `music.foundry` (url, volume, shuffle, skipThemes, the
   116-track fallback list) and `themes["gundrik's deal"]` (for, when, volume, tracks).
 - `dm-kit/voice/foundry-module/malus-narrator/soundscape.js`: new section "music and character themes on
-  layer 1", ops `music {name}`, `theme {name | for}`, `theme {end: true}`, `library`. The layer helpers
+  layer 1", ops `music {name}`, `theme {name | pc}` (it was `for` until the first PC test: see below), `theme {end: true}`, `library`. The layer helpers
   take a tab (default layer 2, so the soundscape behaves as before). The DM Helper status line reminds the
   DM while a theme is on. Syntax-checked, and the edited module loads in Foundry (import from the
   Claude login). Nothing in it was run yet.
@@ -130,5 +130,20 @@ then checks, through the hidden Claude login as the DM's bridge does: the librar
 untouched; another client gets the same track; the theme plays the four Uncut Gems tracks in order
 at 40; the status line reminds the DM; theme end brings the music back on the same track; a theme on
 a quiet layer 1 ends quiet. It puts layer 1 back as it found it, stopped, and exits 0 when every
-check passes. A WARN that YouTube couldn't be read means the saved track list played: the live read
+check passes. Without the click it reports the sound checks as not run and cancels the music
+request left waiting; run it again with `--no-reload --wait 10` (minutes) when Dustin can click.
+A WARN that YouTube couldn't be read means the saved track list played: the live read
 failed (proxies down), which is not a failure of the build. `--no-reload` skips the reload.
+
+## First PC test, 2026-11-19 (commit 2e41e6a): not passed, fixed in the cloud
+
+1. `{action: "theme", for: "Gundrik"}` failed with "SyntaxError: Unexpected token 'for'": Foundry's
+   `Macro.execute` and ninjos-foundry-mcp's runScript make every args key a parameter name, and
+   `for` is a reserved word. The key is now `pc` (soundscape.js, youtube-music.js, the DM kit row,
+   the tests). The cloud mocks now run the macro the way Foundry does, so a key like that fails there
+   too (a test checks it).
+2. The first call right after the reload got "the Gamemaster window didn't answer"; one second later
+   it worked. The script now waits 10 s after the reload and retries that answer up to 6 times.
+3. No click came within 3 minutes, so the sound checks were not run. A request left waiting for the
+   click no longer lingers: `theme end` cancels it (the script does that when no click comes), a
+   newer music or theme request replaces it, and one older than 10 minutes doesn't start.

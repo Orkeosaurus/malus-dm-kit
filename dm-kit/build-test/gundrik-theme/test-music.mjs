@@ -3,9 +3,11 @@
 // Gamemaster window (Foundry app) open, and no players in the game:
 //   node dm-kit/build-test/gundrik-theme/test-music.mjs            (reloads the Gamemaster window first)
 //   node dm-kit/build-test/gundrik-theme/test-music.mjs --no-reload
+//   node dm-kit/build-test/gundrik-theme/test-music.mjs --no-reload --wait 10   (minutes to wait for the click; 3 by default)
 // It drives the "YouTube Music" macro through the hidden Claude login, as the DM's bridge does, so
 // the music plays in the Gamemaster window. Sound there starts only after a click: the script says
-// when Dustin needs to click once in that window, and waits up to 3 minutes for it.
+// when Dustin needs to click once in that window, and waits for it (3 minutes, or --wait). Without the
+// click the sound checks are not run (FAIL), and the request left waiting is cancelled.
 // It changes layer 1 of Foundry Tube while it runs and puts it back, stopped, at the end. Layer 2
 // (the scene soundscape) is only read. It writes no file. Exit code 0 when every check passes.
 import path from "node:path";
@@ -26,7 +28,17 @@ const check = (ok, what, got) => (ok ? pass(what) : fail(what, got));
 const found = await findGamePage();
 if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
 const page = (what, arg = null, ms = 60000) => evaluate(found.page, `(${inPage.toString()})(${JSON.stringify(what)}, ${JSON.stringify(arg)})`, ms);
-const yt = (args) => page("yt", args, 60000);
+// The Gamemaster window can take a few seconds after a reload before it answers the relay.
+async function yt(args, tries = 6) {
+  for (let i = 1; ; i++) {
+    const r = await page("yt", args, 60000);
+    if (!/^the Gamemaster window didn't answer|^no Gamemaster window is open/.test(r) || i >= tries) return r;
+    console.log(`  (the Gamemaster window didn't answer yet, trying again: ${i})`);
+    await sleep(3000);
+  }
+}
+const waitArg = process.argv.indexOf("--wait");
+const WAIT_MIN = waitArg > 0 ? Math.max(1, Number(process.argv[waitArg + 1]) || 3) : 3;
 
 // 1. The table
 const who = await page("who");
@@ -44,14 +56,14 @@ if (!process.argv.includes("--no-reload")) {
   let back = false;
   for (let i = 0; i < 60 && !(back = await page("gm-active")); i++) await sleep(1000);
   if (!back) { console.log("FAIL the Gamemaster window did not come back within a minute after the reload"); process.exit(1); }
-  await sleep(8000);                                                      // modules ready, soundscape settled
+  await sleep(10000);                                                     // modules ready, soundscape settled
   pass("Gamemaster window reloaded");
 }
 const before = await page("snapshot");
 const l2before = await page("layer", 1);
 console.log(`layer 1 as found: ${before.playlist.length} tracks (index ${before.index}), volume ${before.volume}; layer 2: ${l2before.title || "nothing"}`);
 
-try {
+async function checks() {
   // 3. The library
   const lib = await yt({ action: "library" });
   check(/music "foundry"/.test(lib) && /theme "gundrik's deal" for Gundrik/.test(lib), "library lists music \"foundry\" and theme \"gundrik's deal\"", lib);
@@ -60,9 +72,14 @@ try {
   let r = await yt({ action: "music", name: "foundry" });
   console.log(`  music: ${r}`);
   if (/^waiting: sound is locked/.test(r)) {
-    console.log(">>> Dustin: click once anywhere in the Gamemaster window (Foundry app). Sound starts only after a click there. Waiting up to 3 minutes ...");
-    for (let i = 0; i < 36 && /^waiting/.test(r); i++) { await sleep(5000); r = await yt({ action: "music", name: "foundry" }); }
+    console.log(`>>> Dustin: click once anywhere in the Gamemaster window (Foundry app). Sound starts only after a click there. Waiting up to ${WAIT_MIN} minutes ...`);
+    for (let i = 0; i < WAIT_MIN * 12 && /^waiting/.test(r); i++) { await sleep(5000); r = await yt({ action: "music", name: "foundry" }); }
     console.log(`  music: ${r}`);
+    if (/^waiting/.test(r)) {
+      fail(`no click came in the Gamemaster window within ${WAIT_MIN} minutes, so the sound checks were not run (run again with --no-reload --wait 10)`);
+      console.log(`  cancel the waiting request: ${await yt({ action: "theme", end: true })}`);
+      return;
+    }
   }
   check(/^layer 1: music "foundry" playing, 112 tracks shuffled/.test(r) || /^music "foundry" is already playing/.test(r), "music \"foundry\" plays on layer 1 (116 tracks minus the 4 theme tracks)", r);
   if (/YouTube couldn't be read/.test(r)) warn("YouTube's playlist page couldn't be read through Foundry Tube's proxies, so the saved list played (Dustin's later edits to the playlist won't show until it can)");
@@ -106,13 +123,17 @@ try {
 
   // 6. A theme on a quiet layer 1
   await page("clear");
-  r = await yt({ action: "theme", for: "Gundrik" });
+  r = await yt({ action: "theme", pc: "Gundrik" });
   check(/theme "gundrik's deal" playing .* stops layer 1\.$/.test(r), "theme by character name on a quiet layer 1", r);
   r = await yt({ action: "theme", end: true });
   l1 = await page("layer", 0);
   check(r === `theme "gundrik's deal" ended; layer 1 is quiet` && l1.n === 0, "theme end leaves layer 1 quiet", { r, n: l1.n });
   r = await yt({ action: "theme", end: true });
   check(r === "no theme is playing", "theme end with no theme says so", r);
+}
+
+try {
+  await checks();
 } catch (e) {
   fail(`the test stopped: ${e.message}`);
 } finally {

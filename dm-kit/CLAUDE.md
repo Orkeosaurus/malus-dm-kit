@@ -1159,7 +1159,7 @@ result.
 | Saved queues (presets) | `{action: "preset"}` lists them, `{action: "preset", name: "Tavern"}` plays one, `{action: "save", name: "Tavern"}` saves the current queue |
 | What's playing | `{action: "status"}` |
 | Named music (a whole playlist, shuffled) | `{action: "music", name: "foundry"}` |
-| A character's theme | `{action: "theme", name: "<theme>"}` (or `for: "<PC>"`); end it with `{action: "theme", end: true}` |
+| A character's theme | `{action: "theme", name: "<theme>"}` (or `pc: "<PC>"`); end it with `{action: "theme", end: true}` |
 | What's in the music library, and when to play it | `{action: "library"}` |
 
 - **Layers 1 to 5** play at the same time (`layer`, default 1). Layer 1 is music; layer 2 is
@@ -1174,8 +1174,9 @@ result.
   count), shuffled, at its own volume, leaving out every theme's tracks. "foundry" is Dustin's own
   playlist: play it only when he asks for music. Asking for music that is already playing changes
   nothing; `{action: "next"}` skips a track.
-- **Character themes.** A theme belongs to one PC (`for`) and has a moment (`when`); which PC has
-  which theme is under "The party". Cue it when that PC's player has them start such a moment,
+- **Character themes.** A theme belongs to one PC (`for` in the library; ask for it by `name`, or
+  by `pc` with the PC's name, never `for`) and has a moment (`when`); which PC has which theme is
+  under "The party". Cue it when that PC's player has them start such a moment,
   never to push them into one. End it when the moment is over: that brings back what layer 1
   played before, or quiet. At most once a scene, and don't announce it. A theme is the one
   layer-1 track you may start without being asked. While one is on, the soundscape line in

@@ -80,12 +80,17 @@ async function setup({ locked = false, live = null, refuse = [] } = {}) {
   const macroSrc = readFileSync(path.join(ROOT, "foundry-macros/youtube-music.js"), "utf8")
     .replace('import("/modules/malus-narrator/soundscape.js")', "__import()");
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
-  const ytMacro = new AsyncFunction("args", "scope", "__import", macroSrc);
+  // As Foundry v14's Macro#execute runs a script macro (and ninjos-foundry-mcp's runScript): every key
+  // of the scope becomes a parameter name, so a reserved word as an args key ("for") is a SyntaxError.
+  const execute = (command, scope = {}) => {
+    const fn = new AsyncFunction("speaker", "actor", "token", "character", "__import", ...Object.keys(scope), `{${command}\n}`);
+    return fn.call({}, {}, null, null, null, async () => mod, ...Object.values(scope));
+  };
   let mod;
   globalThis.game = {
     world: { id: "malus" }, user: users[0], users,
     modules: new Map([["foundry-tube", { active: true }], ["malus-narrator", { active: true }]]),
-    macros: { getName: (name) => (name === "YouTube Music" ? { execute: (scope) => ytMacro(scope.args, scope, async () => mod) } : null) },
+    macros: { getName: (name) => (name === "YouTube Music" ? { execute: (scope) => execute(macroSrc, { scope, ...scope }) } : null) },
     settings: { get: (m, k) => settings[`${m}.${k}`], set: async (m, k, v) => { settings[`${m}.${k}`] = v; } },
     audio: { locked, unlock: new Promise((r) => { unlock = r; }) },
     scenes: { active: null, get: () => null, find: () => null },
@@ -182,7 +187,7 @@ test("theme over music: the four tracks in order at 40, a status reminder, and t
 
 test("theme on a quiet layer 1, then theme end, leaves layer 1 quiet", async () => {
   const t = await setup();
-  const r = await t.run({ op: "theme", for: "gundrik" });
+  const r = await t.run({ op: "theme", pc: "gundrik" });
   assert.match(r, /theme "gundrik's deal" playing .* that stops layer 1\.$/);
   assert.equal(await t.run({ op: "theme", end: true }), `theme "gundrik's deal" ended; layer 1 is quiet`);
   assert.equal(t.L1().playlist.length, 0);
@@ -266,6 +271,40 @@ test("the YouTube Music macro hands music, theme and library to soundscape.js", 
   assert.equal(await go({ action: "theme", end: true }), `theme "gundrik's deal" ended; layer 1 is quiet`);
 });
 
+test("a reserved word as an args key breaks Foundry's macro call, so a theme's PC is named with pc", async () => {
+  const t = await setup();
+  t.mod.initSoundscape();
+  const yt = game.macros.getName("YouTube Music");
+  assert.throws(() => yt.execute({ args: { action: "theme", for: "Gundrik" }, action: "theme", for: "Gundrik" }), SyntaxError);
+  assert.match(await yt.execute({ args: { action: "theme", pc: "Gundrik" }, action: "theme", pc: "Gundrik" }), /^layer 1: theme "gundrik's deal" playing/);
+  for (const args of [{ action: "library" }, { action: "music", name: "foundry", volume: 30 }, { action: "theme", end: true }]) {
+    assert.doesNotThrow(() => yt.execute({ args, ...args }).catch(() => {}), `${JSON.stringify(args)} makes a valid macro call`);
+  }
+});
+
+test("a track asked for while sound is locked is cancelled by theme end, and goes stale after 10 minutes", async () => {
+  let t = await setup({ locked: true });
+  assert.match(await t.run({ op: "music", name: "foundry" }), /^waiting: sound is locked/);
+  assert.equal(await t.run({ op: "theme", end: true }), `music "foundry" hadn't started (sound is locked in the Gamemaster window) and won't start now`);
+  t.unlock(); await sleep(1600);
+  assert.equal(t.L1().playlist.length, 0, "nothing started on the click");
+
+  t = await setup({ locked: true });
+  assert.match(await t.run({ op: "theme", name: "gundrik's deal" }), /^waiting: sound is locked/);
+  const now = Date.now;
+  try {
+    Date.now = () => now() + 11 * 60e3;
+    t.unlock(); await sleep(1600);
+  } finally { Date.now = now; }
+  assert.equal(t.L1().playlist.length, 0, "a request from 11 minutes ago doesn't start");
+
+  t = await setup({ locked: true });
+  await t.run({ op: "theme", name: "gundrik's deal" });
+  assert.match(await t.run({ op: "music", name: "foundry" }), /^waiting/, "a newer request replaces the older one");
+  t.unlock(); await sleep(2000);
+  assert.equal(t.L1().playlist.length, 112, "the newer one (music) starts on the click");
+});
+
 test("the PC test's in-page half (dm-kit/build-test/gundrik-theme/page.mjs) runs its steps", async () => {
   const t = await setup();
   t.mod.initSoundscape();
@@ -287,6 +326,8 @@ test("the PC test's in-page half (dm-kit/build-test/gundrik-theme/page.mjs) runs
   assert.equal(await inPage("yt", { action: "theme", end: true }), `theme "gundrik's deal" ended; layer 1 plays music "foundry"`);
   assert.deepEqual(await inPage("clear"), { n: 0, index: -1 });
   assert.equal((await inPage("layer", 0)).n, 0);
+  assert.match(await inPage("yt", { action: "theme", pc: "Gundrik" }), /theme "gundrik's deal" playing .* stops layer 1\.$/);
+  assert.equal(await inPage("yt", { action: "theme", end: true }), `theme "gundrik's deal" ended; layer 1 is quiet`);
   assert.deepEqual(await inPage("restore", before), { n: 2, index: 1 });
   l1 = await inPage("layer", 0);
   assert.deepEqual({ n: l1.n, index: l1.index, volume: l1.volume, title: l1.title }, { n: 2, index: 1, volume: 55, title: "Two" });

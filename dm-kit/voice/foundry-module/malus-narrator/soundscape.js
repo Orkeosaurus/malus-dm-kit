@@ -210,7 +210,7 @@ function waitForUnlock() {
     if (!unlockWaiting) return;
     unlockWaiting = false;
     setTimeout(() => serial(() => (S.override ? play(S.override, game.scenes.active) : apply())), 500);
-    setTimeout(() => { const job = M.pending; M.pending = null; if (job) serial(job); }, 1000);   // music or a theme asked for meanwhile
+    setTimeout(() => { const p = M.pending; M.pending = null; if (p && Date.now() - p.at < PENDING_MS) serial(p.job); }, 1000);   // music or a theme asked for meanwhile (not a stale one)
   };
   Promise.resolve(game.audio?.unlock).then(go, () => {});
   for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, go, { once: true, capture: true });
@@ -264,6 +264,8 @@ export function statusLine() {
 // YouTube refuses (gone, can't be embedded) is skipped. Runs on the table GM's window like the rest.
 const MUSIC = 0;                 // Foundry Tube tab index 0 = layer 1
 const M = { theme: null, before: null, playing: null, ids: null, pending: null };   // playing: the music's name, ids: its queue
+const PENDING_MS = 10 * 60e3;    // music or a theme asked for while sound is locked starts on the click only within this
+// pending: {job, what, at}, one request waiting for that click; a newer music, theme or theme end replaces or cancels it
 
 function musicNote() {
   return M.theme ? ` Theme "${M.theme}" is on layer 1: end it when the moment is over (YouTube Music {action: "theme", end: true}).` : "";
@@ -392,7 +394,8 @@ async function music(a) {
   const lib = await library();
   const key = keyOf(lib.music, a.name);
   if (!key) return `no music "${a.name ?? ""}" (music: ${Object.keys(lib.music).join(", ") || "none"})`;
-  if (game.audio?.locked) { M.pending = () => music(a); waitForUnlock(); return lockedNote(`music "${key}"`); }
+  if (game.audio?.locked) { M.pending = { job: () => music(a), what: `music "${key}"`, at: Date.now() }; waitForUnlock(); return lockedNote(`music "${key}"`); }
+  M.pending = null;
   const e = lib.music[key];
   await ready(app);
   const cur = layerNow(app, MUSIC);
@@ -416,9 +419,11 @@ async function theme(a) {
   const app = tube();
   if (!app) return "Foundry Tube is switched off, so no theme can play";
   const lib = await library();
-  const key = keyOf(lib.themes, a.name) ?? (a.for ? Object.keys(lib.themes).find((k) => lc(lib.themes[k].for) === lc(a.for)) : null);
-  if (!key) return `no theme "${a.name ?? a.for ?? ""}" (themes: ${Object.entries(lib.themes).map(([k, t]) => `${k}${t.for ? ` (${t.for})` : ""}`).join(", ") || "none"})`;
-  if (game.audio?.locked) { M.pending = () => theme(a); waitForUnlock(); return lockedNote(`theme "${key}"`); }
+  // pc, not "for": Foundry's Macro.execute and the MCP bridge make every args key a parameter name
+  const key = keyOf(lib.themes, a.name) ?? (a.pc ? Object.keys(lib.themes).find((k) => lc(lib.themes[k].for) === lc(a.pc)) : null);
+  if (!key) return `no theme "${a.name ?? a.pc ?? ""}" (themes: ${Object.entries(lib.themes).map(([k, t]) => `${k}${t.for ? ` (${t.for})` : ""}`).join(", ") || "none"})`;
+  if (game.audio?.locked) { M.pending = { job: () => theme(a), what: `theme "${key}"`, at: Date.now() }; waitForUnlock(); return lockedNote(`theme "${key}"`); }
+  M.pending = null;
   const e = lib.themes[key];
   await ready(app);
   const { list } = await tracksOf(app, e);
@@ -445,11 +450,14 @@ async function theme(a) {
 
 async function endTheme() {
   const app = tube();
+  const queued = M.pending?.what ?? null;
+  M.pending = null;
+  const cancelled = queued ? `${queued} hadn't started (sound is locked in the Gamemaster window) and won't start now` : "";
   let note = "";
   if (!M.theme) {
     // The Gamemaster window was reloaded during a theme: end it all the same, and go quiet.
     const key = themeOnLayer(await library(), app?.tabsState?.[MUSIC]);
-    if (!key) return "no theme is playing";
+    if (!key) return cancelled || "no theme is playing";
     M.theme = key; M.before = null;
     note = " (the Gamemaster window was reloaded since it started, so what played before can't come back)";
   }
@@ -531,10 +539,10 @@ export async function handle(a = {}) {
     }
     // layer 1: music and character themes
     case "music": return a.name ? music(a) : listLibrary();
-    case "theme": return a.end ? endTheme() : (a.name || a.for) ? theme(a) : listLibrary();
+    case "theme": return a.end ? endTheme() : (a.name || a.pc) ? theme(a) : listLibrary();
     case "library": return listLibrary();
     default:
-      return "soundscape ops: status | play {mood | url} | resume | stop | set {scene?, mood | url, title?, volume?} | keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}; layer 1: music {name} | theme {name | for} | theme {end: true} | library";
+      return "soundscape ops: status | play {mood | url} | resume | stop | set {scene?, mood | url, title?, volume?} | keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}; layer 1: music {name} | theme {name | pc} | theme {end: true} | library";
   }
 }
 

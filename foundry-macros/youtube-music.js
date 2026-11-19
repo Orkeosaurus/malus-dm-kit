@@ -2,7 +2,9 @@
 // Run by the DM through foundry-mcp execute-macro with args, or by Dustin from the hotbar
 // (no args = shows what is playing). GM only. Everyone connected hears what the GM plays.
 // args.action: play | add | search | stop | pause | resume | next | volume | loop | preset | save | status
-//              | music {name} | theme {name | for} | theme {end: true} | library   (2026-11-19, layer 1 only)
+//              | music {name} | theme {name | pc} | theme {end: true} | library   (2026-11-19, layer 1 only)
+// Every args key becomes a parameter name in Foundry's Macro.execute (and the MCP bridge's runScript),
+// so no key may be a reserved word: the PC's name for a theme is pc, never "for".
 // args.layer: 1-5 (default 1). Layers play at the same time: 1 = music, 2 = ambience on top, etc.
 // music, theme and library use the Malus music library (worlds/<world>/dm-helper/music-library.json,
 // from dm-kit/foundry/music-library.json) and run in the table GM's window through the Malus Narrator
