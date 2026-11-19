@@ -27,7 +27,7 @@ Thread "Play YouTube music in Foundry" (2026-11-17). Dustin asked "add ability t
   Macro.execute and the MCP bridge make every args key a parameter name). Commit d452642 on main: 17 cloud
   mock tests (`node --test tools/test/*.test.mjs`) pass; PC test `node dm-kit/build-test/gundrik-theme/test-music.mjs`
   ran once (2e41e6a: the for bug, a slow first answer after the reload, no click came); rerun pending
-  with `--no-reload --wait 10` when Dustin can click once in the Gamemaster window. Handoff with all detail:
+  with `--wait 10` (keeps the reload) while Dustin can click once in the Gamemaster window. Handoff with all detail:
   project-files/briefs/handoff-gundrik-theme.md.
 - DECIDED (Dustin, 2026-11-19, decision card "Only when I ask"; don't re-ask): the DM plays "foundry" ONLY
   when Dustin asks for music, never on its own (its vocal and metal tracks would fight the narrator).
