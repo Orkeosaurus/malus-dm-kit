@@ -652,7 +652,7 @@ and never changes a stat block.
 | Action | Use |
 |---|---|
 | `find {want: "roadside inn at night", indoor?}` | Up to five ready maps that fit, best first, with what is on each. "Nothing fits" means play it in words. |
-| `open {place: "The Red Moon", map: "<id from find>", way_in?, time?, season?, weather?, mood?, without?: ["<PC>"], with?: ["<actor>"], go?}` | Copies the map under the place's name (folder "Places"), lit for the hour and season, and puts each player's own PC at the way in. A title card and the soundscape go with it. `go: false` prepares it quietly. With the same name again, it reopens the place as it was left. |
+| `open {place: "The Red Moon", map: "<id from find>", way_in?, time?, season?, weather?, mood?, without?: ["<PC>"], bring?: ["<actor>"], go?}` | Copies the map under the place's name (folder "Places"), lit for the hour and season, and puts each player's own PC at the way in. A title card and the soundscape go with it. `go: false` prepares it quietly. With the same name again, it reopens the place as it was left. |
 | `cast {who: [{name, count?, at?, hidden?, side?}]}` | Foes or folk from the owned bestiaries, unchanged and by exact name, placed hidden and numbered. An unclear name returns the choices. |
 | `reveal {who: "Bandit"}` | Shows them once a PC could see them. `hidden: true` hides them again. |
 | `where {}` | Ways in, spots and tokens of the current place, in yards. |
@@ -688,7 +688,7 @@ and never changes a stat block.
   them, then `> Combat:` lines as now. A published encounter uses the book's numbers.
 - Nobody goes on a map unless the story has already put them there (Dustin's rule): a book
   scene's own people, or people and creatures you have established in play. `open` and `make`
-  place only the PCs; `cast` (and `with`) only those. Never fill a map with extra folk, guards
+  place only the PCs; `cast` (and `bring`) only those. Never fill a map with extra folk, guards
   or beasts the story hasn't brought in.
 - **Words and map agree** (Dustin, 2026-11-18: "it can add in tokens and descriptions it wants",
   "it should be roleplaying"). Roleplay freely: describing people is how you establish them. When

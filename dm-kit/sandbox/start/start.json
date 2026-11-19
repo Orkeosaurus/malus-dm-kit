@@ -32,8 +32,8 @@
     "employed": { "img": [3100, 1350] },
     "darkRoom": { "name": "the store room", "img": [2550, 950], "radius": 6 },
     "lockedDoor": { "name": "store room door", "wall": [2304, 1280, 2432, 1280] },
-    "otherDoor": { "name": "store room back door", "wall": [2304, 896, 2304, 768] },
-    "noticeBoard": { "img": [3240, 1150], "prop": "notice-board", "handout": "notice" }
+    "otherDoor": { "name": "store room back door", "wallId": "MiFph5Vh84DFph4g", "wall": [2304, 896, 2304, 768], "locked": true, "why": "Locked too, so the locked door cannot be walked round (PC step 2026-11-19). wallId is the door on the hub; wall is the fallback." },
+    "noticeBoard": { "scene": [4440, 2375], "rot": 90, "prop": "notice-board", "handout": "notice", "why": "Scene pixels: along the inn's east wall, on the yard side (PC step 2026-11-19: the first spot, img [3240, 1150], straddled the stable's west wall)." }
   },
   "hireling": { "size": "village", "job": "porter and guide", "per": "week" },
   "clocks": [

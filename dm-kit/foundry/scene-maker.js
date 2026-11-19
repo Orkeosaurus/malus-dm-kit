@@ -14,7 +14,7 @@
 // actions
 //   find      {want, indoor?, kind?, limit?}              best catalogue maps for a description
 //   open      {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, darkness?,
-//              without?, with?, party?, go?, card?}      make (or reuse) a place and put the party there
+//              without?, bring?, party?, go?, card?}     make (or reuse) a place and put the party there
 //   cast      {place?, who: [{name, pack?, count?, at?, hidden?, side?, label?}]}   foes from the bestiaries
 //   reveal    {place?, who, hidden?}                      show or hide tokens by name prefix or id
 //   places    {older?}                                    places made so far (a tidy-up list; deletes nothing)
@@ -1304,11 +1304,12 @@ switch (act) {
         (notes.length ? ` (${notes.join(", ")})` : "") + `. Not shown yet: open {place: "${scene.name}"} when the party gets there.`;
     }
 
-    // the party: everyone's own PC (plus with, minus without), together at the way in
+    // the party: everyone's own PC (plus bring, minus without), together at the way in.
+    // "bring", not "with": execute-macro turns each arg into a variable, and with is a reserved word (2026-11-19)
     let who = party();
     const without = [].concat(a.without ?? []).map(lc);
     who = who.filter(x => !without.includes(lc(x.name)));
-    for (const n of [].concat(a.with ?? [])) { const x = actorNamed(n); if (x && !who.includes(x)) who.push(x); else if (!x) notes.push(`no actor "${n}"`); }
+    for (const n of [].concat(a.bring ?? [])) { const x = actorNamed(n); if (x && !who.includes(x)) who.push(x); else if (!x) notes.push(`no actor "${n}"`); }
     const here = new Set(scene.tokens.map(t => t.actorId));
     const arriving = (a.party === false) ? [] : who.filter(x => !here.has(x.id));
     let way = namedPoint(scene, rec, a.at ?? null);
@@ -1554,7 +1555,7 @@ switch (act) {
   case "rebuild": return await rebuildMap(a);
 
   default:
-    return "actions: find {want, indoor?} | open {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, without?, with?, go?, camp?} | " +
+    return "actions: find {want, indoor?} | open {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, without?, bring?, go?, camp?} | " +
       "cast {place?, who: [{name, count?, at?, hidden?, side?, pack?, label?}]} | reveal {who, hidden?, place?} | where {place?} | " +
       "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|move|pin|where|maps, map?, at?, to?, via?, name?, note?} | " +
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +

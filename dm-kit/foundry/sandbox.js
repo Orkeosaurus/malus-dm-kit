@@ -45,19 +45,26 @@ async function json(name) {
 async function folder(type, name = FOLDER) {
   return game.folders.find(f => f.type === type && f.name === name && !f.folder) ?? await Folder.create({ name, type, color: "#3d5a2f" });
 }
+// Internal calls pass { args } only: Foundry makes every top-level key a variable name, so a key that is a
+// reserved word (with, for, break) was a SyntaxError (PC step 2026-11-19). Each loader reads args first.
+// A failure comes back as a WARNING line, so the build's summary and its test see it.
 async function macro(name, args) {
   const m = game.macros.getName(name);
-  if (!m) return `(macro "${name}" missing)`;
-  try { return String(await m.execute({ args, ...args }) ?? ""); } catch (e) { return `(${name} failed: ${e.message})`; }
+  if (!m) return `WARNING: macro "${name}" missing`;
+  try {
+    const r = String(await m.execute({ args }) ?? "");
+    return /^\S.* error: /.test(r.split("\n")[0]) && r.startsWith(name) ? `WARNING: ${r}` : r;
+  } catch (e) { return `WARNING: ${name} failed: ${e.message}`; }
 }
 const SM = x => macro("Scene Maker", { space: "sandbox", ...x });
 const DH = x => macro("DM Helper", { space: "sandbox", ...x });
 const DT = x => macro("DM Tools", x);
 async function bridge(path, body) {
   try {
-    const r = await fetch(BRIDGE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+    const r = await fetch(BRIDGE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}),
+      signal: AbortSignal.timeout(30000) });
     return await r.json();
-  } catch (e) { return { ok: false, error: "the DM bridge is not running (start it with Start Malus); the sandbox's files were not reset" }; }
+  } catch (e) { return { ok: false, error: `WARNING: the DM bridge did not answer (${e?.name === "TimeoutError" ? "30 s" : "not running?"}; start it with Start Malus): the sandbox's files were not reset` }; }
 }
 let PARTY = null;
 try { PARTY = await import("/modules/malus-narrator/party.js"); } catch (e) { PARTY = null; }
@@ -175,7 +182,8 @@ function dateText(t) {
 // (space.js parks the campaign's date on the table GM's client, which may be another GM window than this one)
 async function sandboxClock(t0) {
   const j = helper();
-  await j.setFlag("world", "sandboxTime", { t: t0, at: Date.now(), weather: null });
+  const jumpUntil = Date.now() + 10000;    // every GM client holds the weather module's prompt and day cards till then (space.js)
+  await j.setFlag("world", "sandboxTime", { t: t0, at: Date.now(), weather: j.getFlag("world", "sandboxTime")?.weather ?? null, jumpUntil });
   if (!isSandboxScene(game.scenes.active)) return `saved as ${dateText(t0)}; the active scene is a campaign scene, so the sandbox date comes in when a sandbox scene is active`;
   const parked = () => !!game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked");
   if (!parked()) {
@@ -184,13 +192,15 @@ async function sandboxClock(t0) {
     if (!parked()) return "the campaign date could not be parked (is malus-narrator loaded in a GM window?): the date was NOT changed";
     for (let i = 0; i < 20 && game.time.worldTime !== t0; i++) await sleep(250);   // the parking client sets it
   }
-  if (game.time.worldTime !== t0) await game.time.set(t0);
+  if (game.time.worldTime !== t0) { globalThis.MalusSpace?.markJump?.(10000); await game.time.set(t0); }
   return `the sandbox date is ${dateText(t0)}`;
 }
 
 // ---------- positions on the hub (pixels on the ready map's picture) ----------
 const dims = s => s.dimensions ?? s.getDimensions();
 const fromImg = (s, [x, y]) => { const d = dims(s); return { x: d.sceneX + Number(x), y: d.sceneY + Number(y) }; };
+// a start.json spot: "scene": [x, y] in scene pixels (what Foundry shows), else "img": [x, y] on the map's picture
+const spotOf = (s, o) => (Array.isArray(o?.scene) ? { x: Number(o.scene[0]), y: Number(o.scene[1]) } : fromImg(s, o.img));
 function wallNear(scene, [x1, y1, x2, y2]) {
   const p = fromImg(scene, [x1, y1]), q = fromImg(scene, [x2, y2]);
   let best = null;
@@ -312,15 +322,59 @@ async function snapActors(ids) {
     await x.setFlag("world", "sandboxStartSheet", { system: x.toObject().system, items: x.items.map(i => i.toObject()), effects: x.effects.map(e => e.toObject()) });
   }
 }
+// Making an item or effect runs WFRP4e's creation scripts: "immediate" ones before it is made (awaited), "onCreate"
+// and "addItems" ones after, and some open a dialog (Item Dialog, Choices) that nobody answers on the hidden Claude
+// login. The first reset deleted and re-made every item and hung on one (PC step, 2026-11-19). So a reset changes
+// sheets in place, makes again only what is missing, takes those scripts out while it makes them (an update puts them
+// back; an update runs none of them), and never waits more than 20 s on any of it.
+const CREATE_TRIGGERS = ["immediate", "onCreate", "addItems"];
+const WAIT_MS = 20000;
+const withTimeout = (p, what) => Promise.race([p, sleep(WAIT_MS).then(() => { throw new Error(`${what}: no answer in ${WAIT_MS / 1000} s (a dialog waiting on this login?)`); })]);
+const quietEffect = e => {
+  const sd = e?.system?.scriptData;
+  if (Array.isArray(sd) && sd.some(sc => CREATE_TRIGGERS.includes(sc.trigger))) e.system.scriptData = sd.filter(sc => !CREATE_TRIGGERS.includes(sc.trigger));
+  return e;
+};
+const hasCreateScripts = e => (e?.system?.scriptData ?? []).some?.(sc => CREATE_TRIGGERS.includes(sc.trigger));
+async function createQuiet(parent, type, list) {
+  if (!list.length) return;
+  const quiet = list.map(o => { const c = foundry.utils.deepClone(o); if (type === "Item") (c.effects ?? []).forEach(quietEffect); else quietEffect(c); return c; });
+  await withTimeout(parent.createEmbeddedDocuments(type, quiet, { keepId: true, skipSpecialisationChoice: true }), `making ${list.length} ${type}(s) on ${parent.name}`);
+  for (const o of list) {
+    if (type === "Item") {
+      const it = parent.items.get(o._id);
+      const ups = (o.effects ?? []).filter(e => hasCreateScripts(e) && it?.effects.get(e._id)).map(e => ({ _id: e._id, "system.scriptData": e.system.scriptData }));
+      if (ups.length) await it.updateEmbeddedDocuments("ActiveEffect", ups);
+    } else if (hasCreateScripts(o) && parent.effects.get(o._id)) await parent.updateEmbeddedDocuments("ActiveEffect", [{ _id: o._id, "system.scriptData": o.system.scriptData }]);
+  }
+}
+// one embedded collection back to a snapshot: extra ones deleted, changed ones updated, missing ones made quietly
+const SAME_KEYS = new Set(["_id", "_stats", "effects", "sort", "folder", "ownership"]);
+async function restoreEmbedded(parent, type, want) {
+  const coll = parent.getEmbeddedCollection(type), ids = new Set(want.map(o => o._id));
+  const gone = coll.filter(d => !ids.has(d.id)).map(d => d.id);
+  if (gone.length) await withTimeout(parent.deleteEmbeddedDocuments(type, gone), `removing ${gone.length} ${type}(s) from ${parent.name}`);
+  const ups = [];
+  for (const o of want) {
+    const d = coll.get(o._id); if (!d) continue;
+    const cur = d.toObject(), ch = {};
+    for (const [k, v] of Object.entries(o)) if (!SAME_KEYS.has(k) && JSON.stringify(cur[k] ?? null) !== JSON.stringify(v ?? null)) ch[k] = v;
+    if (Object.keys(ch).length) ups.push({ _id: o._id, ...ch });
+  }
+  if (ups.length) await withTimeout(parent.updateEmbeddedDocuments(type, ups, { recursive: false }), `updating ${ups.length} ${type}(s) on ${parent.name}`);
+  await createQuiet(parent, type, want.filter(o => !coll.get(o._id)));
+  return { gone: gone.length, changed: ups.length };
+}
 async function restoreActor(x) {
   const st = x.getFlag("world", "sandboxStartSheet");
   if (!st) return false;
-  if (x.items.size) await x.deleteEmbeddedDocuments("Item", x.items.map(i => i.id));
-  if (x.effects.size) await x.deleteEmbeddedDocuments("ActiveEffect", x.effects.map(e => e.id));
-  await x.update({ system: st.system });
-  if (st.items.length) await x.createEmbeddedDocuments("Item", st.items, { keepId: true });
-  if (st.effects.length) await x.createEmbeddedDocuments("ActiveEffect", st.effects, { keepId: true });
-  return true;
+  try {
+    const ch = foundry.utils.diffObject(x.toObject().system, st.system);
+    if (!foundry.utils.isEmpty(ch)) await withTimeout(x.update({ system: ch }), `updating ${x.name}'s sheet`);
+    await restoreEmbedded(x, "Item", st.items);
+    await restoreEmbedded(x, "ActiveEffect", st.effects);
+    return true;
+  } catch (e) { say(`WARNING: ${x.name}'s sheet not fully back: ${e.message}`); return false; }
 }
 async function threatClock(S, fresh) {
   const db = globalThis.clockDatabase, t = S.threat;
@@ -339,7 +393,7 @@ async function noticePin(S, hub) {
   if (!nb || !hub) return "";
   const j = game.journal.find(x => x.getFlag("world", "handout")?.id === `sandbox-${nb.handout}`);
   if (!j) return "notice board: its handout's journal is not made yet (the bridge and a GM window make it); reset pins it";
-  const at = fromImg(hub, nb.img);
+  const at = spotOf(hub, nb);
   const old = hub.notes.find(n => n.getFlag("world", "sandboxNotice"));
   if (old) { if (old.entryId !== j.id) await old.update({ entryId: j.id }); return "notice board pinned"; }
   await hub.createEmbeddedDocuments("Note", [L(hub, { x: at.x, y: at.y, entryId: j.id, text: "Notice board", fontSize: 24, iconSize: 40, textAnchor: 1,
@@ -440,9 +494,11 @@ case "build": {
   await made.hub.activate();
   await sleep(600);
   say("Date: " + await sandboxClock(t0));
-  const withNames = copies.map(c => c.name);   // the Scene Maker places each player's own copy; with adds the rest (no doubles)
-  const opened = await SM({ action: "open", place: hubDef.name, time: hubDef.time, season: hubDef.season, card: false, mood: null, with: withNames });
+  const bring = copies.map(c => c.name);   // the Scene Maker places each player's own copy; bring adds the rest (no doubles)
+  const opened = await SM({ action: "open", place: hubDef.name, time: hubDef.time, season: hubDef.season, card: false, mood: null, bring });
   say("Party on the hub: " + (opened.split("\n")[1] ?? opened));
+  const offHub = copies.filter(c => !made.hub.tokens.some(t => t.actorId === c.id));
+  if (offHub.length) say(`WARNING: not on the hub: ${offHub.map(c => c.name).join(", ")}`);
   for (const m of S.maps.filter(m => m.how === "make")) {
     const r = await SM({ action: "make", place: m.name, kind: m.kind, by: m.by, now: m.now, land: m.land, season: m.season, go: false, party: false });
     made[m.key] = game.scenes.find(s => isSandboxScene(s) && s.name === m.name);
@@ -480,10 +536,14 @@ case "build": {
     await token(hub, x, h.img, { hidden: !!h.hidden, actorLink: false });
   }
   say(`Hub people: ${(H.people ?? []).map(p => `${p.name} (${p.role})`).join(", ")}; ${(H.horses ?? []).length} horses; ${(H.hidden ?? []).length} hidden creature(s).`);
-  const locked = H.lockedDoor ? wallNear(hub, H.lockedDoor.wall) : null, back = H.otherDoor ? wallNear(hub, H.otherDoor.wall) : null;
+  const doorOf = d => (d?.wallId && hub.walls.get(d.wallId)?.door ? hub.walls.get(d.wallId) : null) ?? (d?.wall ? wallNear(hub, d.wall) : null);
+  const locked = H.lockedDoor ? doorOf(H.lockedDoor) : null, back = H.otherDoor ? doorOf(H.otherDoor) : null;
   if (locked) { await locked.update({ ds: CONST.WALL_DOOR_STATES.LOCKED, "flags.world.dmHelperName": H.lockedDoor.name }); say(`Locked: "${H.lockedDoor.name}".`); }
   else say("WARNING: the locked door was not found on the hub");
-  if (back) await back.update({ "flags.world.dmHelperName": H.otherDoor.name });
+  if (back && back.id !== locked?.id) {
+    await back.update({ "flags.world.dmHelperName": H.otherDoor.name, ...(H.otherDoor.locked ? { ds: CONST.WALL_DOOR_STATES.LOCKED } : {}) });
+    if (H.otherDoor.locked) say(`Locked: "${H.otherDoor.name}" (so the store room cannot be walked round).`);
+  } else if (H.otherDoor) say(`WARNING: "${H.otherDoor.name}" was not found on the hub`);
   if (H.darkRoom) {
     // a darkness source (LightData negative: true, v12 and later); radius in the scene's units (yards)
     const p = fromImg(hub, H.darkRoom.img), r = Number(H.darkRoom.radius ?? 6);
@@ -495,9 +555,9 @@ case "build": {
     } catch (e) { say(`WARNING: the darkness in ${H.darkRoom.name} failed: ${e.message}`); }
   }
   if (H.noticeBoard) {
-    const g = dims(hub).size / (hub.grid.distance || 2), nb = fromImg(hub, H.noticeBoard.img);
+    const g = dims(hub).size / (hub.grid.distance || 2), nb = spotOf(hub, H.noticeBoard);
     const yd = [Math.round((nb.x - dims(hub).sceneX) / g * 10) / 10, Math.round((nb.y - dims(hub).sceneY) / g * 10) / 10];
-    say("Notice board: " + (await SM({ action: "dress", place: hub.name, props: [{ kind: H.noticeBoard.prop, at: yd }] })).split("\n")[0]);
+    say("Notice board: " + (await SM({ action: "dress", place: hub.name, props: [{ kind: H.noticeBoard.prop, at: yd, rot: Number(H.noticeBoard.rot ?? 0) }] })).split("\n")[0]);
   }
   await hub.setFlag("world", "sceneMaker", { ...(hub.getFlag("world", "sceneMaker") ?? {}), mood: hubDef.mood ?? "tavern" });
 

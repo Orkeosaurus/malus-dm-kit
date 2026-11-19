@@ -4,9 +4,14 @@ From the PC build thread "Build the test sandbox", 2026-11-19 about 01:10 local.
 moved all work to the repo ("move all work to the repo", 2026-11-19 06:01 UTC): a cloud thread takes over the code,
 a PC step only pulls, deploys and tests. The brief is `test-sandbox.md` beside this file; every decision there stands.
 
-Status (2026-11-19, cloud thread "Finish the test sandbox in the repo"): **code done in the repo, waiting on the
-PC step below.** Nothing is built in Foundry yet; the old tutorial scenes, NPCs and horses are still in the world
-until the PC step's build deletes them.
+Status (2026-11-19, cloud thread "Finish the test sandbox in the repo"): **built in Foundry by the first PC step
+(09e2a85): check 37 of 38, the reset hung; fixes pushed, waiting on the PC step to run build, check and reset
+again.** The fixes: the open call's `with` key (a reserved word as a macro parameter) is now `bring`; the build's
+output check counts "failed" lines; a sheet is put back in place and only missing items are made, without their
+creation scripts (the hang was a WFRP4e item dialog nobody answers on the hidden Claude login), with a 20 s limit
+on each step; the date jump answers the weather module's "Overwrite existing forecasts?" prompt No and holds its
+weather cards; the notice board stands against the inn's east wall; the store room's back door is locked. The
+first run left the sandbox half reset (its date and two zz test files); the next reset puts that right.
 
 ## What is in this commit
 

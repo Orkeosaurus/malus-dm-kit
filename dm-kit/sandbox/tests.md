@@ -39,7 +39,7 @@ Set up: SM `dress {props: [{kind: "cart", at: "<spot>"}, {kind: "barrels", at: "
 Check: the props appear; a cart blocks movement.
 
 ## doors
-Set up: the hub's "store room door" is locked. A PC tries it (Smart Doors tells them); forcing it is a
+Set up: the hub's "store room door" is locked (its "store room back door" too, so there is no way round). A PC tries it (Smart Doors tells them); forcing it is a
 Strength test by the rules; then `set-door-state` to "closed" or "open". Check: locked refuses players,
 the digest reports the door, the "Store room opened" watch trips.
 

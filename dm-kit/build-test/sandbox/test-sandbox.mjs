@@ -185,7 +185,8 @@ async function stepBuild() {
   const out = await inPage((also) => window.__sb.SB({ action: "build", also }), ALSO);
   info("Sandbox setup build", out);
   check("build finished", !/STOPPED|threw|no macro/.test(out ?? ""), (out ?? "").split("\n").find((l) => /STOPPED|threw/.test(l)) ?? "");
-  const warn = (out ?? "").split("\n").filter((l) => /WARNING|NOT MADE|NOT YET/.test(l));
+  // a macro call that failed inside the build is a warning too ("(Scene Maker failed: Unexpected token 'with')" passed once)
+  const warn = (out ?? "").split("\n").filter((l) => /WARNING|NOT MADE|NOT YET|\bfailed\b| error: |Unexpected token/.test(l));
   check("no warnings in the build", !warn.length, warn.join(" | "));
 }
 
@@ -235,8 +236,8 @@ async function stepCheck() {
   check("a copy of every PC, each pointing at its real sheet", st.copies.length >= 1 && st.reals.every(Boolean), st.copies.join(", "));
   if (!st.hub) { check("the hub exists", false); return finish(s); }
   check("the hub's standing people", st.hub.people.length === 3, st.hub.people.join(", "));
-  check("horses in the stalls and a hidden rat", st.hub.horses >= 2 && st.hub.rat === true, `horses ${st.hub.horses}, rat hidden ${st.hub.rat}`);
-  check("the store room door is locked", st.hub.locked.length >= 1, st.hub.locked.join(", "));
+  check("horses at the stable and a hidden rat", st.hub.horses >= 2 && st.hub.rat === true, `horses ${st.hub.horses}, rat hidden ${st.hub.rat}`);
+  check("both store room doors are locked (no way round)", st.hub.locked.length >= 2, st.hub.locked.join(", "));
   check("the store room is dark (a darkness source)", st.hub.dark.length === 1 && st.hub.dark[0] === true, JSON.stringify(st.hub.dark));
   check("the notice board is pinned to its handout", st.hub.notice);
   check("the pedlar's token is an Item Piles shop", st.hub.shop.length >= 1, st.hub.shop.join(", ") || "none found by flag; double-click her token to see");

@@ -17,10 +17,16 @@
 // It is state-based, so the same check heals a crash: at world load, a parked campaign time with a
 // campaign scene active is restored. One GM client does it (the table GM, else whichever GM is on).
 // The sandbox's threat clocks (named "Sandbox: ...") are hidden from players while a campaign scene is active.
+// The weather module (Simple Weather) keeps its weather and forecasts in world settings: each space keeps its own,
+// saved and put back with its date. A jump is marked for 10 s on every GM client (jumpUntil in the flag written just
+// before the time changes), and while it lasts the weather module's "Overwrite existing forecasts?" prompt is
+// answered No and its "Today's Weather" cards are held: a jump is not days passing (PC step, 2026-11-19).
 // Campaign-neutral: no scene, actor or plot name in this file.
 export const CAMPAIGN_JOURNAL = "DM Helper";
 export const SANDBOX_JOURNAL = "DM Helper (Sandbox)";
-const WEATHER_KEYS = [["calendaria", "currentWeather"], ["calendaria", "weatherState"], ["calendaria", "weather"]];
+const WEATHER_KEYS = [["simple-weather", "lastWeatherData"], ["simple-weather", "forecasts"],
+  ["calendaria", "currentWeather"], ["calendaria", "weatherState"], ["calendaria", "weather"]];
+const JUMP_MS = 10000;
 
 export const isSandboxScene = (scene) => !!scene?.getFlag?.("world", "tutorial");
 export const sceneSpace = (scene) => (isSandboxScene(scene) ? "sandbox" : "campaign");
@@ -32,21 +38,54 @@ export const isSandboxActor = (actor) => !!actor?.getFlag?.("world", "tutorialCo
 
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 let busy = false, again = false, jumpingUntil = 0;
+// a date jump is under way, on this client (jumpingUntil) or on another GM client (the jumpUntil it wrote in a flag)
+const jumpFlag = () => Math.max(Number(game.journal?.getName(CAMPAIGN_JOURNAL)?.getFlag("world", "dmHelperParked")?.jumpUntil ?? 0),
+  Number(game.journal?.getName(SANDBOX_JOURNAL)?.getFlag("world", "sandboxTime")?.jumpUntil ?? 0));
+const isJumping = () => busy || Date.now() < jumpingUntil || Date.now() < jumpFlag();
+export function markJump(ms = JUMP_MS) { jumpingUntil = Math.max(jumpingUntil, Date.now() + ms); }
 
-// the weather module's current weather, if it keeps one in a world setting (saved and put back with the date)
+// the weather module's weather and forecasts, from every world setting it keeps them in (saved and put back with the date)
 function weatherNow() {
+  const all = [];
   for (const [ns, key] of WEATHER_KEYS) {
-    try { if (game.settings.settings.has(`${ns}.${key}`)) return { ns, key, value: foundry.utils.deepClone(game.settings.get(ns, key)) }; } catch {}
+    try { if (game.settings.settings.has(`${ns}.${key}`)) all.push({ ns, key, value: foundry.utils.deepClone(game.settings.get(ns, key)) }); } catch {}
   }
-  return null;
+  return all.length ? all : null;
 }
 async function putWeather(w) {
-  if (!w?.ns) return;
-  try { await game.settings.set(w.ns, w.key, w.value); } catch (e) { console.warn("Malus space | weather not restored", e); }
+  for (const one of [].concat(w ?? [])) {          // a list; an older parked value is one {ns, key, value}
+    if (!one?.ns) continue;
+    try { await game.settings.set(one.ns, one.key, one.value); } catch (e) { console.warn("Malus space | weather not restored", e); }
+  }
+}
+// while a jump lasts: the weather module's forecast prompt answered No, its weather cards held (GM clients only)
+function holdWeatherDuringJumps() {
+  Hooks.on("preCreateChatMessage", (msg) => {
+    if (!isJumping()) return;
+    // only the weather module's own cards: its flags, a "weather" speaker, or its "Today's Weather" heading
+    const card = /simple-weather/i.test(JSON.stringify(msg.flags ?? {})) || /weather/i.test(msg.speaker?.alias ?? "")
+      || /today(?:'|&#39;|’)?s weather/i.test(msg.content ?? "");
+    if (!card) return;
+    console.log("Malus space | a weather card held during the date switch");
+    return false;
+  });
+  const answerNo = (app, el) => {
+    if (!isJumping()) return;
+    const root = el?.[0] ?? el ?? app?.element;
+    const text = `${app?.title ?? app?.options?.window?.title ?? ""} ${root?.textContent ?? ""}`;
+    if (!/forecast/i.test(text)) return;
+    setTimeout(() => {
+      const no = root?.querySelector?.('[data-action="no"], [data-button="no"], button.no, .dialog-button.no');
+      if (no) no.click(); else app?.close?.();
+      console.log("Malus space | the weather module's forecast prompt answered No during the date switch");
+    }, 50);
+  };
+  Hooks.on("renderDialogV2", answerNo);
+  Hooks.on("renderDialog", answerNo);
 }
 async function setWorldTime(t) {
   if (!Number.isFinite(t)) return;
-  jumpingUntil = Date.now() + 8000;
+  markJump();
   if (typeof game.time.set === "function") await game.time.set(t);
   else await game.time.advance(t - game.time.worldTime);
 }
@@ -87,15 +126,17 @@ export async function reconcile(why = "") {
       const st = sand?.getFlag("world", "sandboxTime");
       if (!Number.isFinite(st?.t)) did = "no sandbox date saved yet (run the Sandbox setup macro): the campaign's clock stays";
       else {
-        await camp.setFlag("world", "dmHelperParked", { t: game.time.worldTime, at: Date.now(), weather: weatherNow() });
+        await camp.setFlag("world", "dmHelperParked", { t: game.time.worldTime, at: Date.now(), weather: weatherNow(), jumpUntil: Date.now() + JUMP_MS });
         await setWorldTime(st.t);
+        await new Promise((r) => setTimeout(r, 1500));     // the weather module answers the jump first; then each space's own weather
         await putWeather(st.weather);
         did = `campaign date parked, sandbox date set (${why})`;
       }
     } else if (!sandbox && parked) {
       const sand = await helperJournal(SANDBOX_JOURNAL);
-      await sand.setFlag("world", "sandboxTime", { t: game.time.worldTime, at: Date.now(), weather: weatherNow() });
+      await sand.setFlag("world", "sandboxTime", { t: game.time.worldTime, at: Date.now(), weather: weatherNow(), jumpUntil: Date.now() + JUMP_MS });
       await setWorldTime(Number(parked.t));
+      await new Promise((r) => setTimeout(r, 1500));
       await putWeather(parked.weather);
       await camp.unsetFlag("world", "dmHelperParked");
       did = `sandbox date saved, campaign date restored (${why})`;
@@ -123,10 +164,11 @@ export function spaceHealth() {
 export function initSpace() {
   if (globalThis.MalusSpace) return;
   globalThis.MalusSpace = {
-    sceneSpace, activeSpace, isSandboxScene, isSandboxActor, helperJournalName, modeOfSpace, reconcile, spaceHealth,
-    get jumping() { return Date.now() < jumpingUntil || busy; },
+    sceneSpace, activeSpace, isSandboxScene, isSandboxActor, helperJournalName, modeOfSpace, reconcile, spaceHealth, markJump,
+    get jumping() { return isJumping(); },
   };
   if (!game.user.isGM) return;
+  holdWeatherDuringJumps();
   Hooks.on("updateScene", (s, changes) => { if (changes.active === true) setTimeout(() => reconcile("active scene changed"), 300); });
   Hooks.on("deleteScene", () => setTimeout(() => reconcile("a scene was deleted"), 300));
   setTimeout(() => reconcile("world loaded"), 4000);        // self-heal after a crash or a reload
