@@ -48,13 +48,15 @@ and puts an approval prompt in front of Dustin.
 ## Fewer approval prompts (for Dustin)
 
 The PC step uses the same few commands every time, so they can be allowed once and never asked
-again. Two ways, both Dustin's to choose; a thread does not change the PC's Claude settings on
-its own.
+again. Two ways, both in Dustin's hands: a thread cannot set this up. On 2026-11-19 Dustin chose
+"set it up for me" and the PC refused the write ("Writing to .claude is not permitted via remote
+tools"). That block is deliberate; leave it standing and use one of the two ways below.
 
 - **Easiest:** the first time each command asks, pick "Yes, and don't ask again". Claude Code
   saves the rule in the clone's `.claude\settings.local.json` by itself.
-- **All at once:** save the block below as
-  `C:\Users\daldr\repos\malus-dm-kit\.claude\settings.local.json`. That file stays on the PC
+- **All at once:** Dustin saves the block below himself as
+  `C:\Users\daldr\repos\malus-dm-kit\.claude\settings.local.json` (the `.claude` folder is not
+  there yet). That file stays on the PC
   (`.gitignore` keeps it out of git) and counts only for sessions started in the clone. Keep these
   rules out of the user-level `C:\Users\daldr\.claude\settings.json`: rules there would also
   loosen the DM and the rules clerk, which run from their own folders.
