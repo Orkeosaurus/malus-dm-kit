@@ -33,9 +33,15 @@
 //   theme     {land?}                                     the land new places are made in (kislev, reikland...)
 //   build     {place, kind: room | yard, rooms?, w?, h?, buildings?, ground?, props?}   a piece-built map, made
 //             ahead of time or in a break (refused while players are on unless in_break: true); never mid-play
+//   rebuild   {scene?, party?: "start", keep?, undo?, full?}   put ANY map back as it started (2026-11-18); allowed
+//             in play. keep: true saves the map as it is now as its start; undo: true swaps back to the map as
+//             it was before the last rebuild. See "rebuild" below.
 //
-// It has NO delete action, on purpose: nothing is deleted without Dustin's OK (the bridge can ask).
-// Never moves a PC token that is already on a scene, never changes an actor's stat block, never
+// It has NO delete action, on purpose: nothing is deleted without Dustin's OK (the bridge can ask). The one
+// exception is rebuild, which Dustin asked for: it remakes a map under the same id and first saves the map as
+// it was to scene-starts/<id>.before.json, so undo brings it all back.
+// Never moves a PC token that is already on a scene (rebuild with party: "start" only, when the players
+// asked to start the map over), never changes an actor's stat block, never
 // picks or changes the number of foes: the DM gives the number.
 
 const a = (typeof args === "object" && args) ? args : (scope ?? {});
@@ -976,6 +982,164 @@ async function carriedLight(a) {
   return `${t.name}: ${src}${a.aimed && c.aimed ? " (aimed, 90 degrees)" : ""}, ${dim} yards.`;
 }
 
+// ---------- rebuild: put ANY map back as it started (Dustin, 2026-11-18: "he should be able to rebuild ANY map") ----------
+// A map's start is a JSON copy of the scene in Data/worlds/<world>/scene-starts/<scene id>.json, kept when the Scene
+// Maker or a builder macro makes the map, or by rebuild {scene, keep: true}. With no kept start, a scene imported
+// from a compendium is rebuilt from it (keeping its own grid), and a scene flagged with a builder macro
+// (world.builder {macro, rebuilds}; the old tutorial's world.tutorial) can be made again by that macro with full: true.
+// A rebuild first saves the map as it is now to <id>.before.json, then deletes the scene and makes it again from the
+// start under the same id, so journal links, notes and the DM Helper still find it, and its fog of war starts fresh.
+// What stays as it is now: the players' own tokens (party: "start" puts those that were on the start back there),
+// the scene's name, folder, flags and owners, a Scene Maker place's light for the hour, and a journey or town map's
+// pins and party marker. It never touches an actor's sheet. Refused while a fight runs on the map.
+const STARTS = `worlds/${game.world.id}/scene-starts`;
+const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation ?? FilePicker;
+async function saveJson(file, obj) {
+  const F = filePicker();
+  try { await F.createDirectory("data", STARTS, {}); } catch (e) { /* already there */ }
+  const r = await F.upload("data", STARTS, new File([JSON.stringify(obj)], file, { type: "application/json" }), {}, { notify: false });
+  if (!r?.path) throw new Error(`could not save ${STARTS}/${file}`);
+  return r.path;
+}
+async function loadJson(file) {
+  try {
+    const r = await fetch(`${STARTS}/${file}?t=${Date.now()}`, { cache: "no-store" });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+async function keepStart(scene, why) {
+  await saveJson(`${scene.id}.json`, { kept: Date.now(), why, name: scene.name, scene: scene.toObject() });
+  return `Start kept for "${scene.name}" (${why}): rebuild {scene: "${scene.name}"} puts it back like this.`;
+}
+async function keepQuiet(scene, why) {   // a failed save never stops open, make, build, journey or town
+  try { if (scene) await keepStart(scene, why); } catch (e) { console.warn("Scene Maker | start not kept", e); }
+}
+const isPlayerToken = t => { const x = game.actors.get(t.actorId); return !!x && (x.type === "character" || x.hasPlayerOwner); };
+function builderOf(scene) {
+  const b = scene.getFlag("world", "builder");
+  if (b?.macro) return { macro: b.macro, rebuilds: b.rebuilds ?? "everything that macro makes" };
+  if (scene.getFlag("world", "tutorial") && game.macros.getName("Tutorial setup")) return { macro: "Tutorial setup",
+    rebuilds: "the whole tutorial: new practice copies made from the real sheets (XP spent and gear bought in the tutorial are lost), fresh NPCs, both maps and the journal" };
+  return null;
+}
+async function compendiumStart(scene) {
+  const src = scene._stats?.compendiumSource ?? scene.getFlag("core", "sourceId");
+  if (!src || !String(src).startsWith("Compendium.")) return null;
+  try {
+    const doc = await fromUuid(src);
+    if (!doc) return null;
+    const data = doc.toObject();
+    data.grid = foundry.utils.deepClone(scene.toObject().grid);   // Malus maps: gridless, 2 yards per 100 px
+    return { data, from: `the compendium it came from (${src})` };
+  } catch (e) { return null; }
+}
+function findScene(want) {
+  if (!want) return { scene: playersScene() };
+  const s = sceneFor(String(want));
+  if (s) return { scene: s };
+  const ok = x => (typeof inSpace === "function" ? inSpace(x) : true);   // the sandbox and the campaign stay apart
+  const hits = game.scenes.filter(x => ok(x) && lc(x.name).includes(lc(want)));
+  if (hits.length === 1) return { scene: hits[0] };
+  if (hits.length > 1) return { error: `"${want}" could be: ${hits.slice(0, 8).map(x => x.name).join("; ")}` };
+  return { error: `No scene "${want}" here.` };
+}
+// the start, with what stays as it is now laid over it
+function startWithNow(scene, start, a) {
+  const now = scene.toObject(), d = foundry.utils.deepClone(start);
+  d._id = scene.id;
+  for (const k of ["name", "folder", "sort", "navigation", "navOrder", "navName", "ownership"]) if (k in now) d[k] = foundry.utils.deepClone(now[k]);
+  d.flags = foundry.utils.mergeObject(foundry.utils.deepClone(start.flags ?? {}), now.flags ?? {}, { inplace: false });
+  if (mflag(scene).place && now.environment) d.environment = foundry.utils.deepClone(now.environment);   // the hour's light stays
+  const levels = new Set((d.levels ?? []).map(l => l._id));
+  const fixLevel = o => { if (o.level && !levels.has(o.level)) delete o.level; return o; };   // then it goes on the first level
+  const lost = [];
+  const startTokens = (d.tokens ?? []).filter(t => {
+    if (t.actorId && !game.actors.get(t.actorId)) { lost.push(t.name); return false; }   // its actor was deleted since
+    return true;
+  });
+  const players = (now.tokens ?? []).filter(isPlayerToken);
+  const back = lc(a.party) === "start";
+  const onStart = new Set(startTokens.filter(isPlayerToken).map(t => t.actorId));
+  const tokens = back ? [...startTokens, ...players.filter(t => !onStart.has(t.actorId))]
+    : [...startTokens.filter(t => !isPlayerToken(t)), ...players];
+  const byId = new Map();
+  for (const t of tokens) byId.set(t._id, fixLevel(foundry.utils.deepClone(t)));
+  d.tokens = [...byId.values()];
+  if (isMapScene(scene)) {   // what the party knows stays: pins and the party marker
+    const pin = o => o.flags?.world?.[FLAG]?.pin, marker = o => o.flags?.world?.[FLAG]?.marker;
+    const keepNow = (k, test) => {
+      const kept = (now[k] ?? []).filter(test).map(o => fixLevel(foundry.utils.deepClone(o))), ids = new Set(kept.map(o => o._id));
+      d[k] = [...(d[k] ?? []).filter(o => !test(o) && !ids.has(o._id)), ...kept];
+    };
+    keepNow("notes", pin); keepNow("drawings", pin); keepNow("tiles", marker);
+  }
+  const startIds = new Set(startTokens.map(t => t._id));
+  const gone = (now.tokens ?? []).filter(t => !isPlayerToken(t) && !startIds.has(t._id)).map(t => t.name);
+  return { data: d, gone, lost, stayed: back ? players.filter(t => !onStart.has(t.actorId)).map(t => t.name) : players.map(t => t.name),
+    sent: back ? startTokens.filter(isPlayerToken).map(t => t.name) : [] };
+}
+// delete the scene and make it again from data under the same id; the map as it was is saved first
+async function remake(scene, data, why) {
+  const id = scene.id, before = scene.toObject(), wasActive = scene.active;
+  await saveJson(`${id}.before.json`, { kept: Date.now(), why, name: scene.name, scene: before });   // throws first: nothing deleted
+  const d = foundry.utils.deepClone(data);
+  d._id = id; d.active = false;
+  await scene.delete();
+  let made = null;
+  try {
+    made = await Scene.create(d, { keepId: true });
+    if (!made) throw new Error("Foundry made no scene");
+  } catch (e) {
+    let back = null;
+    try { back = await Scene.create({ ...before, active: false }, { keepId: true }); if (back && wasActive) await back.activate(); } catch (e2) { /* said below */ }
+    throw new Error(`${e.message}; ${back ? "the map was put back as it was" : `the map could not be put back: restore-scene ${STARTS}/${id}.before.json`}`);
+  }
+  if (wasActive) await made.activate();
+  return made;
+}
+async function rebuildMap(a) {
+  const { scene, error } = findScene(a.scene ?? a.place ?? null);
+  if (error) return error;
+  if (!scene) return "rebuild: no scene (give scene: its name)";
+  if (a.keep === true || lc(a.op) === "keep") return await keepStart(scene, a.why ?? "kept by the DM");
+  const fight = game.combats.find(c => c.combatants.size && (c.scene?.id === scene.id || c.combatants.some(x => x.sceneId === scene.id)));
+  if (fight) return `A fight is running on "${scene.name}". End it first (> Combat: end), then rebuild.`;
+  if (a.undo === true) {
+    const b = await loadJson(`${scene.id}.before.json`);
+    if (!b?.scene) return `Nothing to undo on "${scene.name}".`;
+    const made = await remake(scene, b.scene, "before undo");
+    return `"${made.name}" is back as it was before the last rebuild (the players' tokens too). undo: true again redoes that rebuild.`;
+  }
+  const kept = await loadJson(`${scene.id}.json`);
+  let start = kept?.scene ?? null, from = kept ? `its start (kept ${new Date(kept.kept).toLocaleString()}, ${kept.why})` : null;
+  if (!start) { const c = await compendiumStart(scene); if (c) { start = c.data; from = c.from; } }
+  if (!start) {
+    const b = builderOf(scene);
+    if (b && a.full === true) {
+      const m = game.macros.getName(b.macro);
+      if (!m) return `The builder macro "${b.macro}" is missing.`;
+      const r = await m.execute({ args: {} });
+      return `Rebuilt by "${b.macro}" (${b.rebuilds}).` + (typeof r === "string" ? `\n${r}` : "");
+    }
+    if (b) return `No start is kept for "${scene.name}". Its builder macro "${b.macro}" can make it again, but that rebuilds ${b.rebuilds}. ` +
+      `Ask first; with a yes, rebuild {scene: "${scene.name}", full: true}.`;
+    return `No start is kept for "${scene.name}" and it came from no compendium or builder, so it cannot be rebuilt. ` +
+      `When it is as it should start, rebuild {scene: "${scene.name}", keep: true} keeps that.`;
+  }
+  const r = startWithNow(scene, start, a);
+  const made = await remake(scene, r.data, "before rebuild");
+  const hurt = made.tokens.filter(t => t.actorLink && t.actor && !isPlayerToken(t))
+    .map(t => ({ t, w: t.actor.system?.status?.wounds })).filter(x => x.w && Number(x.w.value) < Number(x.w.max))
+    .map(x => `${x.t.name} ${x.w.value}/${x.w.max}`);
+  return [`Rebuilt "${made.name}" from ${from}${made.active ? "; it is the active scene again" : ""}. Walls, doors, lights and props are as they started; the fog of war starts fresh.`,
+    r.sent.length ? `Back at their start: ${r.sent.join(", ")}.` : "",
+    r.stayed.length ? `Players' tokens left where they were: ${r.stayed.join(", ")}.` : "",
+    r.gone.length ? `Taken off (not on the start): ${r.gone.join(", ")}.` : "",
+    r.lost.length ? `Left out (their actors no longer exist): ${r.lost.join(", ")}.` : "",
+    hurt.length ? `Linked NPCs keep their sheets: ${hurt.join(", ")} (heal them with wfrp4e-update-actor if the story wants them fresh).` : "",
+    `undo: true puts it all back as it was a moment ago.`].filter(Boolean).join("\n");
+}
+
 switch (act) {
   case "find": {
     const cat = await catalogue();
@@ -1319,6 +1483,8 @@ switch (act) {
   }
 
   case "build": return await buildPlace(a);
+
+  case "rebuild": return await rebuildMap(a);
 
   default:
     return "actions: find {want, indoor?} | open {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, without?, with?, go?, camp?} | " +
