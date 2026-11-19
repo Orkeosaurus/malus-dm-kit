@@ -2,9 +2,9 @@
 
 Design thread: "Make the music fit the mood and map", 2026-11-19 (Fable). Build on Opus, in the repo,
 then the PC step (`docs/agents/pc-step.md`).
-Status: **READY TO BUILD.** Dustin answered questions 1 to 13. Questions 14, 15 and 16 were asked at
-the end and are built on Claude's pick, each marked "(pick, not confirmed)" below: check the thread and
-`project-memory/music-fit-design.md` for his answer before building those three.
+Status: **READY TO BUILD.** All 16 questions are settled. Dustin said "ok" to the summary that named
+Claude's picks for 14, 15 and 16 and the Skaven tunnel link as ambience (Claude told him it was taking
+"ok" that way), then "build it" (2026-11-19).
 
 Files with this brief: `music-fit-tags.json` (the draft data: cues, foe words, place lines and a tag
 line for each of the 116 saved tracks) and `music-fit-tags.md` (the same tags as a list for Dustin).
@@ -46,8 +46,7 @@ He volunteered:
   "slaanesh related corruption"
 - https://youtu.be/KdV05cskpc4 "skaven tunnel". Claude's reading, told to him: it is the ambience
   (layer 2) of any place made or held by Skaven, playing the whole time the party is there, with
-  the Shining music over it when the Skaven show themselves. If he says it is a music track for a
-  moment, tag it `terror` with `picked: true` instead and drop the mood below.
+  the Shining music over it when the Skaven show themselves. He said "ok" to that.
 
 Round 1 ("yes", "recommended all else"):
 
@@ -93,16 +92,16 @@ Round 2 ("yes to all"):
     playlist (read on the PC 2026-11-19, see `handoff-gundrik-theme.md`). His later link
     https://youtu.be/ysUhh-JQZRw ("also miri") is the theme's third track; read its title on the PC.
 
-Asked last, built on Claude's pick until he answers:
+Asked last (his "ok", 2026-11-19, to Claude's pick for each):
 
-14. **When Miri's theme plays (pick, not confirmed):** when Sable has Miri do something daring: a
+14. **When Miri's theme plays:** when Sable has Miri do something daring: a
     sprint, a climb, a leap, a chase. It ends when the moment is over, like Gundrik's.
-15. **What a dwarf fight is (pick, not confirmed):** a fight in a dwarf place (a hold, a dwarf
+15. **What a dwarf fight is:** a fight in a dwarf place (a hold, a dwarf
     mine) or one with other dwarfs among the foes or allies. Not "any fight Gundrik is in": he is
     in all of them. The DM may also cue Khazad-dum as Gundrik's theme for his own big moment in any
     fight (a charge, holding a doorway). In a dwarf hold overrun by goblins the Shining music plays
     for the creeping and Khazad-dum takes over when the fight starts.
-16. **When corruption music plays (pick, not confirmed):** by itself when a character gains a
+16. **When corruption music plays:** by itself when a character gains a
     Corruption point, and when the DM brings something corrupting into the scene (warpstone, a
     daemon's whisper, a Dark Deal on offer). The Slaanesh track plays when the source is Slaanesh,
     the other for everything else. A few minutes, then it fades back to the ambience.
