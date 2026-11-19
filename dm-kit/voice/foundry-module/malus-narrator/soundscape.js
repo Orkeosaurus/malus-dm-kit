@@ -8,6 +8,9 @@
 // The mood library is the DM Helper config's "soundscapes" (seeded from
 // worlds/<world>/dm-helper/soundscape-moods.json when empty). The DM Helper action "soundscape"
 // and the "Soundscape" macro send their requests here: globalThis.MalusSoundscape.handle(args).
+// Layer 1 (2026-11-19): named music playlists and character themes from
+// worlds/<world>/dm-helper/music-library.json (ops music, theme, library; the "YouTube Music" macro
+// sends them here). See "music and character themes" below.
 const LAYER = 1;                 // Foundry Tube tab index 1 = layer 2
 const VOLUME = 30;
 const CONFIRM_MS = 10000;
@@ -30,11 +33,11 @@ export function videoId(url) {
   return m ? m[1] : null;
 }
 
-function layerNow(app) {
-  const s = app?.tabsState?.[LAYER];
+function layerNow(app, tab = LAYER) {
+  const s = app?.tabsState?.[tab];
   const v = s?.playlist?.[s.currentIndex];
   if (!v) return null;
-  return { id: v.id, title: v.title, playing: app.players?.[LAYER]?.getPlayerState?.() === 1 };
+  return { id: v.id, title: v.title, playing: app.players?.[tab]?.getPlayerState?.() === 1 };
 }
 
 async function ready(app) {
@@ -45,13 +48,13 @@ async function ready(app) {
   }
 }
 
-async function clearLayer(app) {
-  const st = app.tabsState[LAYER];
-  app.pauseVideo(LAYER);
-  app.emitSocket("pause", { tabId: LAYER });
+async function clearLayer(app, tab = LAYER) {
+  const st = app.tabsState[tab];
+  app.pauseVideo(tab);
+  app.emitSocket("pause", { tabId: tab });
   st.playlist = []; st.currentIndex = -1;
-  await app._syncPlaylistState(LAYER);
-  app.updateTrackTitle(LAYER, "No Video");
+  await app._syncPlaylistState(tab);
+  app.updateTrackTitle(tab, "No Video");
 }
 
 function stopLayer() {
@@ -60,21 +63,21 @@ function stopLayer() {
   try { app.pauseVideo(LAYER); app.emitSocket("pause", { tabId: LAYER }); } catch {}
 }
 
-function setLoop(app, on) {
-  const st = app.tabsState[LAYER];
+function setLoop(app, on, tab = LAYER) {
+  const st = app.tabsState[tab];
   st.isLooping = !!on;
-  app.emitSocket("syncLoop", { isLooping: st.isLooping, tabId: LAYER });
-  app.element?.querySelector(`.tube-instance[data-tab-index="${LAYER}"] [data-action="toggleLoop"]`)?.classList.toggle("active", st.isLooping);
+  app.emitSocket("syncLoop", { isLooping: st.isLooping, tabId: tab });
+  app.element?.querySelector(`.tube-instance[data-tab-index="${tab}"] [data-action="toggleLoop"]`)?.classList.toggle("active", st.isLooping);
 }
 
-async function setVolume(app, v) {
+async function setVolume(app, v, tab = LAYER) {
   v = Math.min(100, Math.max(0, Math.round(Number(v))));
-  app.tabVolumes[LAYER] = v;
-  app._applyVolume(LAYER);
+  app.tabVolumes[tab] = v;
+  app._applyVolume(tab);
   const s = game.settings.get("foundry-tube", "tabVolumes") || {};
-  s[LAYER] = v;
+  s[tab] = v;
   await game.settings.set("foundry-tube", "tabVolumes", s);
-  app.emitSocket("syncVolume", { tabId: LAYER, mix: v });
+  app.emitSocket("syncVolume", { tabId: tab, mix: v });
 }
 
 // ---------- the mood library ----------
@@ -207,6 +210,7 @@ function waitForUnlock() {
     if (!unlockWaiting) return;
     unlockWaiting = false;
     setTimeout(() => serial(() => (S.override ? play(S.override, game.scenes.active) : apply())), 500);
+    setTimeout(() => { const job = M.pending; M.pending = null; if (job) serial(job); }, 1000);   // music or a theme asked for meanwhile
   };
   Promise.resolve(game.audio?.unlock).then(go, () => {});
   for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, go, { once: true, capture: true });
@@ -243,11 +247,201 @@ export function statusLine() {
   const fail = s.failure && Date.now() - s.failure.t < 6 * 3600e3
     ? ` Last failure ${new Date(s.failure.t).toLocaleTimeString()}: ${s.failure.why}${s.failure.track ? ` (${s.failure.track})` : ""}.` : "";
   if (!s.tube) return `Soundscape: Foundry Tube is off; built-in ambience ${s.ambience.join(", ") || "none"}.${fail}`;
-  if (unlockWaiting) return `Soundscape: waiting for a click in the Gamemaster window (sound is locked until then); this scene's soundscape: ${s.binding ? (s.binding.mood ? `mood "${s.binding.mood}"` : `"${s.binding.title ?? s.binding.url}"`) : "none"}.${fail}`;
+  if (unlockWaiting) return `Soundscape: waiting for a click in the Gamemaster window (sound is locked until then); this scene's soundscape: ${s.binding ? (s.binding.mood ? `mood "${s.binding.mood}"` : `"${s.binding.title ?? s.binding.url}"`) : "none"}.${fail}${musicNote()}`;
   const what = s.layer2?.playing ? `playing "${s.layer2.title}"${s.override ? " (a mood change by hand)" : ""}`
     : s.stopped ? "stopped by hand" : "nothing on layer 2";
   const bound = s.binding ? (s.binding.mood ? `mood "${s.binding.mood}"` : `"${s.binding.title ?? s.binding.url}"`) : "none (built-in ambience)";
-  return `Soundscape: ${what}; this scene's soundscape: ${bound}; built-in ambience playing: ${s.ambience.join(", ") || "none"}.${fail}`;
+  return `Soundscape: ${what}; this scene's soundscape: ${bound}; built-in ambience playing: ${s.ambience.join(", ") || "none"}.${fail}${musicNote()}`;
+}
+
+// ---------- music and character themes on layer 1 (2026-11-19) ----------
+// The library (worlds/<world>/dm-helper/music-library.json, read fresh each time) has "music": named
+// YouTube playlists, and "themes": a few tracks for one character's moment. Both play on Foundry Tube
+// layer 1 (tab 0) at the volume the library gives. A playlist is read live, the whole list, from its
+// watch page through Foundry Tube's web proxies (the playlist page stops at 100), shuffled here (Foundry
+// Tube's own shuffle can pick a track that isn't there), leaving out theme tracks; the library's track
+// list is the fallback. A theme remembers what layer 1 had and "theme end" puts that back. A track
+// YouTube refuses (gone, can't be embedded) is skipped. Runs on the table GM's window like the rest.
+const MUSIC = 0;                 // Foundry Tube tab index 0 = layer 1
+const M = { theme: null, before: null, playing: null, pending: null };
+
+function musicNote() {
+  return M.theme ? ` Theme "${M.theme}" is on layer 1: end it when the moment is over (YouTube Music {action: "theme", end: true}).` : "";
+}
+
+async function library() {
+  try {
+    const r = await fetch(`worlds/${game.world.id}/dm-helper/music-library.json?t=${Date.now()}`, { cache: "no-store" });
+    if (r.ok) { const j = await r.json(); return { music: j.music ?? {}, themes: j.themes ?? {} }; }
+  } catch {}
+  return { music: {}, themes: {} };
+}
+
+const keyOf = (lib, name) => Object.keys(lib).find((k) => lc(k) === lc(name)) ?? null;
+const listId = (url) => String(url ?? "").match(/[?&]list=([\w-]+)/)?.[1] ?? null;
+const item = (id, title, author = "YouTube", duration = "") => ({ id, title: title || "Video", author, thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, duration });
+function shuffled(a) {
+  a = [...a];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// The JSON object that starts at text[from] (strings and escapes respected), or null.
+function objectAt(text, from) {
+  let depth = 0, str = false, esc = false;
+  for (let k = from; k < text.length; k++) {
+    const c = text[k];
+    if (str) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') str = false; continue; }
+    if (c === '"') str = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) { try { return JSON.parse(text.slice(from, k + 1)); } catch { return null; } }
+  }
+  return null;
+}
+
+// Every track of a YouTube playlist, read now, or null.
+async function livePlaylist(app, url) {
+  const list = listId(url);
+  if (!list) return null;
+  const v = videoId(url);
+  let text = null;
+  try { text = await Promise.race([app._fetchText(`https://www.youtube.com/watch?${v ? `v=${v}&` : ""}list=${list}`), wait(15000).then(() => null)]); } catch {}
+  const at = text ? text.indexOf("ytInitialData") : -1;
+  const data = at < 0 ? null : objectAt(text, text.indexOf("{", at));
+  const pl = data?.contents?.twoColumnWatchNextResults?.playlist?.playlist;
+  const items = (pl?.contents ?? []).map((c) => c.playlistPanelVideoRenderer).filter((x) => x?.videoId)
+    .map((x) => item(x.videoId, x.title?.simpleText ?? x.title?.runs?.map((r) => r.text).join(""), x.shortBylineText?.runs?.[0]?.text, x.lengthText?.simpleText));
+  return items.length ? items : null;
+}
+
+// {list, live}: a playlist link is read live; else (or if that fails) the entry's own tracks; else its one video.
+async function tracksOf(app, e) {
+  if (listId(e.url) && e.live !== false) {
+    const live = await livePlaylist(app, e.url);
+    if (live) return { list: live, live: true };
+  }
+  const own = (e.tracks ?? []).map((x) => ({ id: videoId(x?.id ?? x), title: x?.title })).filter((x) => x.id).map((x) => item(x.id, x.title));
+  if (own.length) return { list: own, live: false };
+  const one = videoId(e.url);
+  return { list: one ? [item(one, e.title)] : [], live: false };
+}
+
+// Skip a track YouTube won't play (the player is made lazily, so this is called while confirming too).
+function skipErrors(app) {
+  const p = app.players?.[MUSIC];
+  if (!p?.addEventListener || p.__malusSkip) return;
+  p.__malusSkip = true;
+  p.addEventListener("onError", (e) => {
+    if (!tableGM()) return;
+    console.warn(`Malus DM | layer 1: YouTube can't play "${layerNow(app, MUSIC)?.title ?? "?"}" (error ${e?.data}), next track`);
+    app.playNext(MUSIC);
+  });
+}
+
+// Put a queue on layer 1 and start it at list[index] (time in seconds), or only cue it (play false).
+async function startQueue(app, list, { volume, loop = false, index = 0, time = 0, play: go = true } = {}) {
+  const st = app.tabsState[MUSIC];
+  app.pauseVideo(MUSIC);
+  app.emitSocket("pause", { tabId: MUSIC });
+  if (st.isShuffling) { st.isShuffling = false; app.emitSocket("syncShuffle", { isShuffling: false, tabId: MUSIC }); }
+  st.playlist = list; st.currentIndex = index;
+  setLoop(app, loop, MUSIC);
+  await app._syncPlaylistState(MUSIC);
+  if (volume !== undefined) await setVolume(app, volume, MUSIC);
+  const v = list[index];
+  app.updateTrackTitle(MUSIC, v.title);
+  if (go) {
+    app.broadcastState(MUSIC, v.id, time, true);
+    if (time > 1) setTimeout(() => { app.playVideo(MUSIC, time); app.emitSocket("play", { time, tabId: MUSIC }); }, 1500);
+  } else {
+    st.localVideoId = v.id;
+    app.players?.[MUSIC]?.cueVideoById?.(v.id, time);
+    app.emitSocket(null, { action: "syncState", tabId: MUSIC, videoId: v.id, time, isPlaying: false, isLooping: !!loop, isShuffling: false, sentAt: Date.now() });
+  }
+  skipErrors(app);
+}
+
+async function started(app, ids) {
+  const end = Date.now() + CONFIRM_MS;
+  while (Date.now() < end) {
+    await wait(500);
+    skipErrors(app);
+    const now = layerNow(app, MUSIC);
+    if (now?.playing && ids.has(now.id)) return now;
+  }
+  return null;
+}
+
+const lockedNote = (what) => `waiting: sound is locked in the Gamemaster window until someone clicks in it; ${what} starts then`;
+const notStarted = (what) => `FAILED: ${what} didn't start within 10 seconds (no internet, YouTube refused the track, or the Gamemaster window is closed). Nothing else changed.`;
+
+async function music(a) {
+  const app = tube();
+  if (!app) return "Foundry Tube is switched off, so no music can play";
+  const lib = await library();
+  const key = keyOf(lib.music, a.name);
+  if (!key) return `no music "${a.name ?? ""}" (music: ${Object.keys(lib.music).join(", ") || "none"})`;
+  if (game.audio?.locked) { M.pending = () => music(a); waitForUnlock(); return lockedNote(`music "${key}"`); }
+  const e = lib.music[key];
+  await ready(app);
+  let { list, live } = await tracksOf(app, e);
+  if (e.skipThemes !== false) {
+    const theirs = new Set(Object.values(lib.themes).flatMap((t) => (t.tracks ?? []).map((x) => videoId(x?.id ?? x))));
+    list = list.filter((x) => !theirs.has(x.id));
+  }
+  if (!list.length) return `music "${key}" has no tracks to play`;
+  if (e.shuffle !== false) list = shuffled(list);
+  M.theme = null; M.before = null; M.playing = key;
+  await startQueue(app, list, { volume: a.volume ?? e.volume ?? VOLUME });
+  const now = await started(app, new Set(list.map((x) => x.id)));
+  if (!now) { M.playing = null; return notStarted(`music "${key}"`); }
+  return `layer 1: music "${key}" playing, ${list.length} tracks${e.shuffle !== false ? " shuffled" : ""}${live ? "" : " (YouTube couldn't be read, so the library's saved track list)"}; now "${now.title}"`;
+}
+
+async function theme(a) {
+  const app = tube();
+  if (!app) return "Foundry Tube is switched off, so no theme can play";
+  const lib = await library();
+  const key = keyOf(lib.themes, a.name) ?? (a.for ? Object.keys(lib.themes).find((k) => lc(lib.themes[k].for) === lc(a.for)) : null);
+  if (!key) return `no theme "${a.name ?? a.for ?? ""}" (themes: ${Object.entries(lib.themes).map(([k, t]) => `${k}${t.for ? ` (${t.for})` : ""}`).join(", ") || "none"})`;
+  if (game.audio?.locked) { M.pending = () => theme(a); waitForUnlock(); return lockedNote(`theme "${key}"`); }
+  const e = lib.themes[key];
+  await ready(app);
+  const { list } = await tracksOf(app, e);
+  if (!list.length) return `theme "${key}" has no tracks to play`;
+  const cur = layerNow(app, MUSIC);
+  if (M.theme === key && cur?.playing && list.some((x) => x.id === cur.id)) return `theme "${key}" is already playing ("${cur.title}")`;
+  if (!M.theme) {
+    // what layer 1 had, to put back at theme end
+    const st = app.tabsState[MUSIC], p = app.players?.[MUSIC];
+    M.before = st.playlist.length && st.currentIndex >= 0
+      ? { playlist: [...st.playlist], index: st.currentIndex, time: p?.getCurrentTime?.() ?? 0, playing: p?.getPlayerState?.() === 1, loop: !!st.isLooping, volume: app.tabVolumes?.[MUSIC] ?? VOLUME, music: M.playing }
+      : null;
+  }
+  M.theme = key;
+  await startQueue(app, e.shuffle ? shuffled(list) : list, { volume: a.volume ?? e.volume ?? VOLUME });
+  const now = await started(app, new Set(list.map((x) => x.id)));
+  if (!now) { await endTheme(); return notStarted(`theme "${key}"`); }
+  const b = M.before;
+  return `layer 1: theme "${key}" playing ("${now.title}"). End it when the moment is over with {action: "theme", end: true}; that ${b?.playing ? `brings back ${b.music ? `music "${b.music}"` : `"${b.playlist[b.index].title}"`}` : "stops layer 1"}.`;
+}
+
+async function endTheme() {
+  const app = tube();
+  if (!M.theme) return "no theme is playing";
+  const was = M.theme, b = M.before;
+  M.theme = null; M.before = null; M.playing = b?.playing ? b.music : null;
+  if (!app) return `theme "${was}" ended`;
+  if (!b) { await clearLayer(app, MUSIC); return `theme "${was}" ended; layer 1 is quiet`; }
+  await startQueue(app, b.playlist, { volume: b.volume, loop: b.loop, index: b.index, time: b.time, play: b.playing });
+  return `theme "${was}" ended; layer 1 ${b.playing ? "plays" : "has back, stopped,"} ${b.music ? `music "${b.music}"` : `"${b.playlist[b.index].title}"`}`;
+}
+
+async function listLibrary() {
+  const lib = await library();
+  const m = Object.entries(lib.music).map(([k, e]) => `music "${k}": ${e.title ?? e.url} (${e.tracks?.length ?? "?"} tracks saved${e.shuffle !== false ? ", shuffled" : ""}). When: ${e.when ?? "when asked"}`);
+  const t = Object.entries(lib.themes).map(([k, e]) => `theme "${k}"${e.for ? ` for ${e.for}` : ""}: ${e.title ?? `${e.tracks?.length ?? 1} tracks`}. When: ${e.when ?? "?"}`);
+  return [...m, ...t].join("\n") || "the music library is empty (worlds/<world>/dm-helper/music-library.json)";
 }
 
 // ---------- requests (DM Helper action "soundscape", the Soundscape macro) ----------
@@ -311,14 +505,18 @@ export async function handle(a = {}) {
       await saveMood(a.name, { url: a.url, title: a.title ?? a.name, ...(a.volume !== undefined ? { volume: Number(a.volume) } : {}) });
       return `mood "${lc(a.name)}" is now ${a.title ?? a.url}`;
     }
+    // layer 1: music and character themes
+    case "music": return a.name ? music(a) : listLibrary();
+    case "theme": return a.end ? endTheme() : (a.name || a.for) ? theme(a) : listLibrary();
+    case "library": return listLibrary();
     default:
-      return "soundscape ops: status | play {mood | url} | resume | stop | set {scene?, mood | url, title?, volume?} | keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}";
+      return "soundscape ops: status | play {mood | url} | resume | stop | set {scene?, mood | url, title?, volume?} | keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}; layer 1: music {name} | theme {name | for} | theme {end: true} | library";
   }
 }
 
 export function initSoundscape() {
   // reading never waits behind a track that is starting; changes go one at a time
-  const READ = ["status", "state", "statusline", "moods"];
+  const READ = ["status", "state", "statusline", "moods", "library"];
   const api = { handle: (a) => (READ.includes(lc(a?.op ?? "status")) ? handle(a) : serial(() => handle(a))), state, statusLine, videoId };
   globalThis.MalusSoundscape = api;
   // a GM client that isn't the table GM (the hidden Claude login running the DM Helper) asks here

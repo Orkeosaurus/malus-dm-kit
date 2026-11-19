@@ -2,7 +2,11 @@
 // Run by the DM through foundry-mcp execute-macro with args, or by Dustin from the hotbar
 // (no args = shows what is playing). GM only. Everyone connected hears what the GM plays.
 // args.action: play | add | search | stop | pause | resume | next | volume | loop | preset | save | status
+//              | music {name} | theme {name | for} | theme {end: true} | library   (2026-11-19, layer 1 only)
 // args.layer: 1-5 (default 1). Layers play at the same time: 1 = music, 2 = ambience on top, etc.
+// music, theme and library use the Malus music library (worlds/<world>/dm-helper/music-library.json,
+// from dm-kit/foundry/music-library.json) and run in the table GM's window through the Malus Narrator
+// module (soundscape.js), which waits for sound to unlock there and checks the track really plays.
 const a = (typeof args === "object" && args) ? args : (scope ?? {});
 const act = String(a.action ?? "status").toLowerCase();
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -78,6 +82,13 @@ switch (act) {
     if (!st.playlist.length) return `layer ${tab+1} is empty`;
     const presets = await app._getPresets(); presets[String(a.name)] = [...st.playlist]; await app._savePresets(presets);
     return `saved layer ${tab+1} as preset ${a.name}`;
+  }
+  case "music": case "theme": case "library": {
+    // Named music (a whole YouTube playlist, shuffled) and character themes, on layer 1.
+    let mod;
+    try { mod = await import("/modules/malus-narrator/soundscape.js"); } catch (e) { return "the Malus Narrator module isn't active, so the music library can't play"; }
+    const { action: _a, layer: _l, ...rest } = a;
+    return mod.request({ ...rest, op: act }, 40000);
   }
   case "show": if (app.element) { app.element.style.display = ""; app.bringToFront(); } return "Tube window shown";
   case "status":
