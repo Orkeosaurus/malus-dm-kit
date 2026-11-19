@@ -29,8 +29,8 @@ Thread "Play YouTube music in Foundry" (2026-11-17). Dustin asked "add ability t
   ran once (2e41e6a: the for bug, a slow first answer after the reload, no click came); rerun pending
   with `--no-reload --wait 10` when Dustin can click once in the Gamemaster window. Handoff with all detail:
   project-files/briefs/handoff-gundrik-theme.md.
-- OPEN (asked 2026-11-19 on a decision card): does the DM start "foundry" on its own? Built for the
-  recommended answer, only when Dustin asks (vocal and metal tracks would fight the narrator).
+- DECIDED (Dustin, 2026-11-19, decision card "Only when I ask"; don't re-ask): the DM plays "foundry" ONLY
+  when Dustin asks for music, never on its own (its vocal and metal tracks would fight the narrator).
 - Facts: Foundry Tube's playlist import stops at 100 tracks (the watch page has them all); the Claude
   login's YouTube players never play (sound locked), so music tests need the Gamemaster window;
   YouTube is blocked from cloud containers, so the live playlist read is checked only on the PC.

@@ -111,8 +111,8 @@ are done, item 2 is now the PC step at the end, item 4 was asked.
 - **DM kit lines added** (`dm-kit/CLAUDE.md`): three rows and three bullets in "YouTube music",
   written for any PC (the guide names PCs only in its campaign section), and one bullet under "The
   party" that names Gundrik's theme.
-- **Open question asked** on a decision card in the thread: does the DM start "foundry" on its own?
-  Built for the recommended answer, only when Dustin asks (the library's `when` and the DM kit line
+- **Open question answered** on a decision card: Dustin chose "Only when I ask" (2026-11-19), so the DM
+  never starts "foundry" on its own. Built that way: only when Dustin asks (the library's `when` and the DM kit line
   both say so). If he picks otherwise, change `music.foundry.when` in `music-library.json` and the
   "The music library" bullet in `dm-kit/CLAUDE.md`.
 
