@@ -28,6 +28,6 @@ Glossary: repo `CONTEXT.md`.
 doesn't restart a running bridge, so one DM conversation can run across nights and compact mid-play by night 2-4
 (bridge.py:254-264); npc_cards misses possessives, drops a 4th card, cuts names at 40, never hands over Secrets;
 recap numbering breaks once the log is condensed; closed accounts unlistable after 30 game days; finished offstage
-clocks never removed. Quick fix offered to Dustin 2026-11-19, no answer yet.
+clocks never removed. Dustin OK'd a quick fix 2026-11-19 23:26 UTC; fix thread asked of the coordinator (8-hour rule checked before each prompt too; nothing else).
 
 Related: [[local-model-design]], [[table-extras-design]], [[workflow-rules-and-skills]]
