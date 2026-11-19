@@ -33,7 +33,7 @@ Thread "Play YouTube music in Foundry" (2026-11-17). Dustin asked "add ability t
   CHANGED IN PART the same night (thread "Make the music fit the mood and map"): tracks tagged as
   fitting the moment may start on their own once the score is built; the whole-playlist shuffle still
   plays only when he asks. See [[music-fit-design]].
-- 2026-11-19 the score BUILT (a64e746, PC step pending): fitting tagged music starts by itself at moments,
+- 2026-11-19 the score BUILT (6ac9644, PC step pending): fitting tagged music starts by itself at moments,
   replacing the guide's "music only when Dustin asks". See [[music-fit-build]].
 - Facts: Foundry Tube's playlist import stops at 100 tracks (the watch page has them all); the Claude
   login's YouTube players never play (sound locked), so music tests need the Gamemaster window;

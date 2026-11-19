@@ -1,11 +1,11 @@
 ---
 name: music-fit-build
-description: The score's Build 1 as built 2026-11-19 (a64e746): what it does, the choices made in the build, what the PC step must do
+description: The score's Build 1 as built 2026-11-19 (6ac9644): what it does, the choices made in the build, what the PC step must do
 metadata:
   type: project
 ---
 
-Cloud thread "Build mood-fitting music" built Build 1 of `project-files/briefs/music-fit.md` (a64e746 on
+Cloud thread "Build mood-fitting music" built Build 1 of `project-files/briefs/music-fit.md` (6ac9644 on
 main, 2026-11-19). UNTESTED on the PC: the PC step waits for the sandbox PC rerun to pass (coordinator).
 
 **What it is:** `malus-narrator/score.js` (new, loaded by soundscape.js), YouTube Music `{action: "score",

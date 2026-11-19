@@ -45,7 +45,7 @@ master), so fades and the dip under the narrator are done locally on each client
 r.jina.ai are blocked from cloud containers: titles of his links and new playlist tracks are read on
 the PC. Places the Scene Maker makes now get an ambience mood by themselves (Build 1).
 
-**BUILD 1 BUILT 2026-11-19** (cloud thread "Build mood-fitting music", a64e746 on main; PC step waits
+**BUILD 1 BUILT 2026-11-19** (cloud thread "Build mood-fitting music", 6ac9644 on main; PC step waits
 for the sandbox rerun). What was built and the choices made: [[music-fit-build]].
 
 Related: [[youtube-music]], [[table-extras-design]], [[map-maker-design]], [[party-characters-and-art]]
