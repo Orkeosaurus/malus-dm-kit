@@ -4,8 +4,9 @@ From the PC build thread "Build the test sandbox", 2026-11-19 about 01:10 local.
 moved all work to the repo ("move all work to the repo", 2026-11-19 06:01 UTC): a cloud thread takes over the code,
 a PC step only pulls, deploys and tests. The brief is `test-sandbox.md` beside this file; every decision there stands.
 
-Status: **code half written, nothing built in Foundry yet, no sandbox scene or copy exists.** The old tutorial
-(two scenes, NPCs, horses, "Tutorial setup" macro, `dm-kit/tutorial/TUTORIAL.md`) is still in place and untouched.
+Status (2026-11-19, cloud thread "Finish the test sandbox in the repo"): **code done in the repo, waiting on the
+PC step below.** Nothing is built in Foundry yet; the old tutorial scenes, NPCs and horses are still in the world
+until the PC step's build deletes them.
 
 ## What is in this commit
 
@@ -62,37 +63,76 @@ All of it untested in Foundry unless the line says otherwise. The panel tests pa
   `start/sandbox-log.md`; working copies in `dm-kit/sandbox/{npcs,handouts,sandbox-log.md}`;
   `dm-kit/sandbox/test-card.json` (the R2-5 list with ids).
 
-## What is left, in order
+## Done in the cloud (thread "Finish the test sandbox in the repo", after 8db21cb)
 
-1. **Wiring** (repo only): a loader macro `foundry-macros/sandbox-setup.js` like `foundry-macros/dm-helper.js`
-   (loads `worlds/<world>/dm-helper/sandbox.js`), a `macros.json` entry "Sandbox setup" (folder "Sandbox"), and
-   "Tutorial setup" retired (out of `macros.json`, file removed; delete it in Foundry after the deploy).
-   `tools/deploy-map.json`: add `sandbox.js` to the dm-kit/foundry copy list, and a new copy entry
-   `dm-kit/sandbox` -> `...\worlds\malus\dm-helper\sandbox` with `start/start.json` and `test-card.json` (the
-   engine reads `dm-helper/sandbox/start.json` and `dm-helper/sandbox/test-card.json`; flatten the start file
-   or change the path in `sandbox.js`). Remove the `tutorial-v3` entry. (Another thread has an uncommitted change
-   in `deploy-map.json` on the PC: pull first.)
-2. **Fix before the first run** (known rough spots in `sandbox.js`):
-   - `startTime()`: the "back to the 1st of the month" loop is wrong; Calendaria's `dateToTimestamp` here took
-     `{year: 2512, month: 1, day: 3, hour: 9}` and gave "2 Nachhexen" (month 0-based, day off by one). Find the
-     first Marktag of Pflugzeit with `CALENDARIA.api.dayOfWeek` / `timestampToDate`, and check the result.
-   - `restoreHelper()` unsets then updates the same flags; simplify to one `update` with `-=` keys.
-   - The darkness light: check the v14 field for a darkness source (`config.negative` or the newer one).
-   - Item Piles on a linked actor's token: check the shop opens and the stock is on the actor.
-   - Hub positions in `start.json` are read off the picture (6144x3456, grid 128, padding 0.25, so scene
-     offset 1536, 896): look with `get-scene-image` and move what is off. Store room doors: walls
-     `MiFph5Vh84DFph4g` (west) and `nNQaqNpVFMqSJ4PF` (south) on the pack scene.
-   - The hidden rat's watch is `near` by token name "Giant Rat".
-3. **DM instructions**: `dm-kit/sandbox/SANDBOX.md` (under 8 KB, brief section 7; until it exists, a bridge
-   restart sends the tutorial conversation to a missing file), `dm-kit/sandbox/tests.md` (one entry per
-   test-card id: set-up, calls, what to check), the CLAUDE.md section "The tutorial is separate" -> "The sandbox
-   is separate" (the map-rebuild thread also edits that guide), then `git rm` `dm-kit/tutorial/`,
-   `dm-kit/foundry/build-tutorial.js`, `draw-tutorial-*.py`, `fa-fetch-tutorial.py`, `tutorial-dress.js`,
-   `foundry-assets/world-maps/tutorial-v3/`; "tutorial" -> "sandbox" in README.md and the repo CLAUDE.md;
-   `dm-kit/handouts/README.md` and `npcs/README.md` a line each on the sandbox's own folders.
-4. **PC step** (pull, deploy, test; nobody playing): run `Sandbox setup {action: "build", also: ["Lambert
-   Georgroch"]}` (Lambert has no owner, so party.js does not find him), look at every map, then the brief's
-   checks 1 to 10. Move `Data\worlds\malus\maps\tutorial-v3` into the backup folder after the build.
+The old "what is left" list, items 1 to 3, all done:
+
+- **Wiring.** Macro "Sandbox setup" (`foundry-macros/sandbox-setup.js`, id `9C6S9bYC6WBuAxS0`, folder "Sandbox")
+  in `macros.json`; "Tutorial setup" (`rRNP3wD8JEiPzuGq`) out of the list and its file gone. `deploy-map.json`:
+  `sandbox.js` with the DM Helper files; `dm-kit/sandbox/start/start.json` and `dm-kit/sandbox/test-card.json` to
+  `Data\worlds\malus\dm-helper\sandbox\` (the paths `sandbox.js` reads); the `tutorial-v3` entry gone.
+  `tools/deploy.ps1` makes a missing destination folder for an entry marked `"make": true` (here `dm-helper\sandbox`).
+- **Engine fixes** (`dm-kit/foundry/sandbox.js`): the start date walks the calendar day by day with
+  `timestampToDate`, so Calendaria's own month and day numbering cannot shift it (checked against a mock Imperial
+  calendar with three numbering conventions: always "Marktag, 8 Pflugzeit 2512, 09:00", the first Marktag);
+  the start date is on "DM Helper (Sandbox)" before the hub goes active, so the table GM's window (which may not
+  be the one running the macro) can park the campaign date; the old helper journal cannot come back after the
+  deletes; the helper reset drops every record and puts the start's back (two updates, no unset loop); the dark
+  store room is `config: {negative: true, dim, bright}` (no luminosity), guarded, with a warning if this Foundry
+  has no darkness sources; every fixed map's start is kept for the Scene Maker's `rebuild` after the hub is
+  dressed; a build makes the campaign scene that was active before the active scene again (the campaign date
+  comes back with it); `withNames` is every copy (the Scene Maker skips doubles).
+- **Threat clocks** (`space.js`): "Sandbox: ..." clocks are made private while a campaign scene is active and
+  shown again in the sandbox (only the ones it hid; ids on the sandbox helper as `sandboxHidClocks`).
+- **DM instructions:** `dm-kit/sandbox/SANDBOX.md` (7.7 KB), `dm-kit/sandbox/tests.md` (one entry per test card
+  id), the DM guide's "The sandbox is separate"; `dm-kit/tutorial/`, `build-tutorial.js`, `draw-tutorial-*.py`,
+  `tutorial-dress.js`, `foundry-macros/tutorial-setup.js` and `foundry-assets/world-maps/tutorial-v3/` removed.
+  Kept on purpose: `fa-fetch-tutorial.py` (the fetch list for the Forgotten Adventures art the Scene Maker's props
+  use). README, `handouts/README.md`, `npcs/README.md` say sandbox.
+- **Tests:** the 157 panel tests pass, plus three on the kit files (`test_sandbox.py` `KitFiles`). The Foundry test
+  for the PC step: `dm-kit/build-test/sandbox/test-sandbox.mjs` (before, build, check).
+
+## PC step for this build (docs/agents/pc-step.md, with these as step 4)
+
+Nobody playing. Best with Dustin's own Gamemaster window logged out (or reloaded with F5 after step 2): the
+date switch runs in the table GM's window, and the crash check needs the hidden Claude login to be that window.
+
+1. `node tools/game-on.mjs` prints `off`.
+2. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push` ends `Status green`
+   and `git log --oneline -8` shows this build's commits ("Sandbox build 1: ..."). `Paused`: another build holds
+   the sync; report and stop.
+3. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/deploy.ps1` (Foundry up, the hidden Claude login on),
+   then `... deploy.ps1 -Check`. Expect `made folder ...\dm-helper\sandbox`, `sandbox.js`, `start.json` and
+   `test-card.json` copied, and "Sandbox setup" created. Until step 6 the check also names "Tutorial setup" as a
+   world macro in neither list: expected.
+4. Restart the DM bridge so it runs the current `bridge.py` (sandbox prompt, `/bug`, `/sandbox-reset`): stop the
+   python process listening on port 30777, then `powershell -NoProfile -ExecutionPolicy Bypass -File
+   dm-kit/panel/start-malus.ps1`, which also makes the dated world backup (workflow rule 4). Check that
+   `http://127.0.0.1:30777/` answers.
+5. `node dm-kit/build-test/sandbox/test-sandbox.mjs before` (reloads the Claude login, records the campaign).
+6. `node dm-kit/build-test/sandbox/test-sandbox.mjs build --also "Lambert Georgroch"` (Lambert has no owner, so
+   the party is not found without it; the build remembers him). It deletes the retired "Tutorial setup" macro
+   first, then builds: the old tutorial scenes, NPCs and horses out, the lesson journal kept, the copies, six maps,
+   the hub's people, the stocked start, the test card. Report its whole output; any `WARNING` is a FAIL.
+7. Look at each fixed map with foundry-mcp `get-scene-image` (the hub "The Old Toll Inn", "Kettleford",
+   "The Drip Cave", "The Old Hold", "The High Road", the Journey map). On the hub: the innkeeper, smith and pedlar
+   standing where those trades would be, two horses in the stalls, the hidden rat and the darkness inside the store
+   room, the locked door being the store room's, the notice board by the taproom, the two hirelings. A position
+   that is off is a fix to `start.json` in the cloud (pixels on the map's picture: 6144x3456, scene offset 1536,
+   896), then a rebuild. A made map that came out poor: say which and why.
+8. `node dm-kit/build-test/sandbox/test-sandbox.mjs check` ends `all checks passed`. It covers brief checks 1
+   (nothing leaks, against the before record), 2 (the crash heal, when the Claude login is the table GM), 3 and 4
+   (sandbox scenes and places, blind both ways), part of 8 (`POST /bug` to the findings file) and 9, and a reset.
+   It makes one sandbox place, "zz Sandbox test place"; `--cleanup` deletes it (it is the sandbox's own).
+9. Move `%LOCALAPPDATA%\FoundryVTT\Data\worlds\malus\maps\tutorial-v3` into `%LOCALAPPDATA%\FoundryVTT\Backups\pre-sandbox-2026-11-19`
+   (move, never delete). Then `deploy.ps1 -Check` is clean.
+10. Report to the cloud thread: the commit tested, the build output, every line of step 8, and what step 7 showed.
+
+Left for Dustin's first sitting (brief checks 5, 6, 7, 8 by hand, 10): a player login beside the GM window; test
+orders ("put six goblins by the gate", "set my Wounds to 2", "skip to payday", "make it night and raining",
+"reset"), "run the chase test", a private whisper both ways, the options note, an NPC card, scribe notes, a recap
+in "Sandbox recaps", a handout to one copy's player, the Bug button and `/bug` from a player login, and ten minutes
+on the hub with the voice on. Build 2 (the "Sandbox check" run-through) comes after that sitting.
 
 ## PC state when this thread stopped
 
