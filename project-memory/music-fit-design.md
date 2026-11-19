@@ -43,6 +43,9 @@ for. Still open: his look at the tag list (25 tracks are "not sure", ask-only un
 **Facts:** Foundry Tube sets volume per client (`_applyVolume(tab)`: GM mix times the player's
 master), so fades and the dip under the narrator are done locally on each client. YouTube and
 r.jina.ai are blocked from cloud containers: titles of his links and new playlist tracks are read on
-the PC. Places the Scene Maker makes get no ambience mood by themselves today (the brief fixes that).
+the PC. Places the Scene Maker makes now get an ambience mood by themselves (Build 1).
+
+**BUILD 1 BUILT 2026-11-19** (cloud thread "Build mood-fitting music", a64e746 on main; PC step waits
+for the sandbox rerun). What was built and the choices made: [[music-fit-build]].
 
 Related: [[youtube-music]], [[table-extras-design]], [[map-maker-design]], [[party-characters-and-art]]
