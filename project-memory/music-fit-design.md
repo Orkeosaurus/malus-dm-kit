@@ -27,7 +27,7 @@ decision with his words is in the brief; the short form:
 - The match table for undead, beastmen, human foes, Kislev, courts, peace, sorrow, a win: in the brief.
 - Claude tags every track; the DM tags tracks he adds later; a wrong pick is remembered when he says so.
 - "miri's theme is flogging molly and inis mona" (Devil's Dance Floor + Inis Mona, both in his live
-  playlist). Lambert's waits for session zero. "khazad dum also for my dwarf" "and dwarf related
+  playlist), plus his link youtu.be/ysUhh-JQZRw "also miri". Lambert's waits for session zero. "khazad dum also for my dwarf" "and dwarf related
   fights": Gundrik's second theme and the dwarf-fight music.
 - Links (count as his music outside the playlist): youtu.be/eQ31R5B8-Eo "this could be a corruption
   track"; youtu.be/zSDFaw078Hc "slaanesh related corruption"; youtu.be/KdV05cskpc4 "skaven tunnel"
