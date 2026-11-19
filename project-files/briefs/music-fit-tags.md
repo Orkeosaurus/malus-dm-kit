@@ -128,7 +128,7 @@ The data behind this page is `music-fit-tags.json`; the brief is `music-fit.md`.
 
 - Gundrik's deal: The Ballad Of Howie Bling, Pure Elation, The Bet Hits, Uncut Gems (as now)
 - Gundrik's second theme: Khazad-dum, for his own big moment in a fight
-- Miri's theme: Devil's Dance Floor (Flogging Molly) and Inis Mona
+- Miri's theme: Devil's Dance Floor (Flogging Molly), Inis Mona, and your link https://youtu.be/ysUhh-JQZRw
 - Lambert: waits for session zero
 
 ## Ambience you linked

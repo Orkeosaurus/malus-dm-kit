@@ -40,7 +40,7 @@ He volunteered:
   shining"
 - "chaos fits those tracks too maybe"
 - "creepy crawly enemies also fit that like spiders"
-- "miri's theme is flogging molly and inis mona"
+- "miri's theme is flogging molly and inis mona", and later https://youtu.be/ysUhh-JQZRw "also miri"
 - "khazad dum also for my dwarf" and "and dwarf related fights"
 - https://youtu.be/eQ31R5B8-Eo "this could be a corruption track", and https://youtu.be/zSDFaw078Hc
   "slaanesh related corruption"
@@ -90,7 +90,8 @@ Round 2 ("yes to all"):
     - a win: "The Lighting of the Beacons", Berserk's "Forces", "Riddle of Steel"
 12. **Lambert's theme waits for session zero**, so Riki picks. (Miri's he then set himself, above.)
 13. **Miri's theme is "Devil's Dance Floor" (Flogging Molly) and Inis Mona.** Both are in his live
-    playlist (read on the PC 2026-11-19, see `handoff-gundrik-theme.md`).
+    playlist (read on the PC 2026-11-19, see `handoff-gundrik-theme.md`). His later link
+    https://youtu.be/ysUhh-JQZRw ("also miri") is the theme's third track; read its title on the PC.
 
 Asked last, built on Claude's pick until he answers:
 
@@ -168,7 +169,7 @@ Two builds. Build 1 is the whole experience. Build 2 is upkeep.
   no tag line, and for every `check: true` track.
 - Add tag lines for the live-only tracks: "The End" (The Doors) is `voice: "words"`, asked only.
   Khazad-dum gets `cues: ["dwarf"]`, `picked: true`. Miri's two are theme tracks.
-- Add themes: `"miri's dare"` (for Miri, the two tracks, `when` as question 14, volume 35) and
+- Add themes: `"miri's dare"` (for Miri: the two playlist tracks and the linked ysUhh-JQZRw, `when` as question 14, volume 35) and
   `"gundrik's stand"` (for Gundrik, the Khazad-dum track, `when` as question 15, volume 35).
   `theme {pc: "Gundrik"}` now finds two: answer with both names and their `when` so the DM picks.
 - Read the titles of the two corruption links on the PC and put them in their tag lines.
