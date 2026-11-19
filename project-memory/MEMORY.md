@@ -45,3 +45,4 @@
 - MUSIC THAT FITS: Build 1 in the cloud (6ac9644 + fixes 856338e); first PC step failed 5 (stale hidden login, a missed fight end), PC rerun pending; Build 2 (upkeep) later. See music-fit-design.md, music-fit-build.md
 - TOKEN PLACEMENT: DESIGNED, brief project-files/briefs/token-placement.md, NOT built; all 13 answers "recommended", don't re-ask. See token-placement-design.md
 - 2026-11-19: WAYFINDER "Make the DM's memory last a long campaign": destination SETTLED (brief briefs/campaign-memory.md); CHARTED as GitHub map #3 (tickets #4-#18). See campaign-memory-design.md
+- WORLD CLI (fvtt-world-cli 1.4.0): design look started 2026-11-19, NOT installed; facts, limits (guards do not see inside macros) and proposed shape (beside Ninjo MCP and the hidden login, for builds' one-off world changes). See world-cli-design.md
