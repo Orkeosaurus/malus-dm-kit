@@ -15,5 +15,13 @@ Thread "Play YouTube music in Foundry" (2026-11-17). Dustin asked "add ability t
 - DM kit CLAUDE.md has a "YouTube music" section (backup CLAUDE.md.pre-youtube.bak). DM uses it only when Dustin asks or for his presets; CC0 Ambience stays default; volume ~30-40.
 - TUTORIAL.md also has a YouTube section (how to explain it; backup TUTORIAL.md.pre-youtube.bak). Foundry served a stale copy of Data\assets\malus-youtube\youtube-music-macro.js after overwrite; patch the macro in-place instead.
 - Player autoplay setting is off by default: a player who reloads mid-track hears it from the next change.
+- 2026-11-19, thread "Set up Gundrik's deal music cue": Dustin's own playlist "foundry" (`list=PLMukfAVPDeow`
+  looks cut off but is a complete 13-character legacy id; 116 tracks) and Gundrik's theme "gundrik's deal"
+  (its first four tracks, the Uncut Gems score) are in dm-kit/foundry/music-library.json. soundscape.js
+  plays them on layer 1 (ops music, theme, theme end, library); the YouTube Music macro has the same
+  actions. Commit 94ccebb, not yet deployed or tested: what's left is in
+  project-files/briefs/handoff-gundrik-theme.md. Foundry Tube's playlist import stops at 100 tracks (the
+  watch page has them all); the Claude login's YouTube players never play (sound locked), so music tests
+  need the Gamemaster window.
 
 Related: [[module-search-v14]], [[foundry-claude-gm-login]].
