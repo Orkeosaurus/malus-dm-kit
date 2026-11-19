@@ -80,13 +80,14 @@ deploy, then delete it in Foundry.
 
 ### Issue tracker
 
-Markdown files in the repo under `project-files/briefs/`, next to the build briefs; GitHub Issues
-are not used. See `docs/agents/issue-tracker.md`.
+GitHub Issues on `Orkeosaurus/malus-dm-kit` (`gh` on the PC, the GitHub MCP tools in cloud
+threads); build briefs stay files in `project-files/briefs/` and the spec issue links them. See
+`docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-The five default roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
-`wontfix`), written as each issue file's `Status:` line. See `docs/agents/triage-labels.md`.
+The five default roles as GitHub labels (`needs-triage`, `needs-info`, `ready-for-agent`,
+`ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
