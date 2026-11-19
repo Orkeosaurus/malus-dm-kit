@@ -25,7 +25,7 @@ everything that we can do in the game to test it".
    on the panel, `/bug` in chat, first line of the test card, the DM says it once per sitting).
 7. Yes to an automatic run-through of every tool, as a second, smaller build.
 
-**Round 2 ("recommended" to all six):** delete both tutorial scenes with their NPCs and horses after a backup,
+**Round 2 ("recommended" to all six):** delete both tutorial scenes, NPCs and horses after a backup,
 keep the lesson journal as a cheat sheet; the DM teaches only when asked; add a Lambert (Tutorial) copy and let
 test orders change a copy's sheet (reset matches the real sheets again); six fixed maps; the test card list; a
 stocked start (a hireling near payday, two offstage clocks, a debt, a promise, three NPC cards, a handout).
