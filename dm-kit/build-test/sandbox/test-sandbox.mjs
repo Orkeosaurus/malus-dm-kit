@@ -284,8 +284,25 @@ async function stepCheck() {
     const t = game.journal.getName("DM Helper (Sandbox)")?.getFlag("world", "sandboxTime");
     const clocks = globalThis.clockDatabase ? [...globalThis.clockDatabase.values()].filter((c) => /^sandbox:/i.test(c.name ?? "")).map((c) => !!c.private) : [];
     let date = null; try { const d = CALENDARIA.api.timestampToDate(game.time.worldTime); date = CALENDARIA.api.formatDate(d) + ` ${d.hour}:${String(d.minute).padStart(2, "0")}`; } catch (e) { date = String(game.time.worldTime); }
-    return { parked: p ? Number(p.t) : null, now: game.time.worldTime, sandboxT: t ? Number(t.t) : null, clocks, date };
+    // where the notice board is DRAWN (its mesh sits at the tile's centre on the canvas), and tokens on top of each other
+    const nb = hub.tiles.find((x) => x.getFlag("world", "sceneMaker")?.prop === "notice-board");
+    const m = canvas?.scene?.id === id ? nb?.object?.mesh : null;
+    const board = nb ? { doc: [nb.x, nb.y, nb.width, nb.height, nb.rotation], drawn: m ? [Math.round(m.position.x), Math.round(m.position.y)] : null } : null;
+    const g = hub.grid.size, box = (k) => ({ n: k.name, x: k.x, y: k.y, w: (k.width ?? 1) * g, h: (k.height ?? 1) * g });
+    const all = hub.tokens.map(box), stacked = [];
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j], ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (ox > g * 0.25 && oy > g * 0.25) stacked.push(`${a.n} / ${b.n}`);
+    }
+    return { parked: p ? Number(p.t) : null, now: game.time.worldTime, sandboxT: t ? Number(t.t) : null, clocks, date, board, stacked };
   }, st.hub.id);
+  // the start data says where the board's centre goes (start.json hub.noticeBoard.scene); a v14 tile's x/y is its centre
+  const want = JSON.parse(fs.readFileSync(path.join(KIT, "sandbox", "start", "start.json"), "utf8")).hub?.noticeBoard?.scene ?? null;
+  if (!toHub.board) check("the notice board is on the hub", false);
+  else if (!toHub.board.drawn) info("notice board", `tile ${JSON.stringify(toHub.board.doc)}; not drawn on this window's canvas, so its drawn place is not measured`);
+  else check("the notice board is drawn where start.json puts it", !!want && Math.hypot(toHub.board.drawn[0] - want[0], toHub.board.drawn[1] - want[1]) <= 40,
+    `drawn centre ${toHub.board.drawn.join(",")}, start.json ${want?.join(",")}, tile ${JSON.stringify(toHub.board.doc)}`);
+  check("no token on the hub stands on another", !toHub.stacked.length, toHub.stacked.join(" | "));
   check("sandbox scene active: the campaign date is parked exactly", toHub.parked === camp0.time, `parked ${toHub.parked}, campaign ${camp0.time}`);
   check("sandbox scene active: the world clock is the sandbox's", toHub.now === toHub.sandboxT, `${toHub.now} vs ${toHub.sandboxT}`);
   info("sandbox date now", toHub.date);

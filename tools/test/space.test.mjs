@@ -21,7 +21,7 @@ class Doc {
 }
 
 let n = 0;
-async function setup({ sandboxActive = false, campFlags = {}, sandFlags = {}, weather = {}, time = 1000 } = {}) {
+async function setup({ sandboxActive = false, campFlags = {}, sandFlags = {}, weather = {}, time = 1000, userName = "Table GM" } = {}) {
   const hooks = {};
   const settings = new Map(Object.entries({ "simple-weather.lastWeatherData": "campaign rain", "simple-weather.forecasts": { day1: "campaign" }, ...weather }));
   const camp = new Doc("DM Helper", campFlags), sand = new Doc("DM Helper (Sandbox)", sandFlags);
@@ -35,7 +35,7 @@ async function setup({ sandboxActive = false, campFlags = {}, sandFlags = {}, we
   };
   globalThis.JournalEntry = { async create(d) { throw new Error("no journal should be made here: " + d.name); } };
   globalThis.game = {
-    user: { isGM: true },
+    user: { isGM: true, name: userName },
     users: Object.assign([{ active: true, isGM: true, name: "Dustin", isSelf: true }], { activeGM: null }),
     journal: { getName: (x) => (x === camp.name ? camp : x === sand.name ? sand : null) },
     scenes: { get active() { return scene; } },
@@ -121,4 +121,32 @@ test("the forecast prompt is answered No during a jump, and left alone otherwise
   await sleep(80);
   assert.deepEqual(b.clicked, ["no"]);
   assert.deepEqual(c.clicked, [], "only the forecast prompt");
+});
+
+const forecastDialog = (title) => {
+  const clicked = [];
+  const no = { click: () => clicked.push("no") };
+  const el = { textContent: `${title} Yes No`, querySelector: (sel) => (sel.includes('data-action="no"') ? no : null) };
+  return { app: { options: { window: { title } }, close: () => clicked.push("closed") }, el, clicked };
+};
+
+test("on the hidden Claude login the forecast prompt is answered No at any time, once, whichever render hooks fire", async () => {
+  const t = await setup({ userName: "Claude" });
+  assert.equal(globalThis.MalusSpace.jumping, false, "no jump");
+  const a = forecastDialog("Overwrite existing forecasts?");
+  for (const h of ["renderDialogV2", "renderApplicationV2"]) Hooks.call(h, a.app, a.el);   // a DialogV2 fires both
+  const b = forecastDialog("Add Basic Skills?");
+  Hooks.call("renderApplicationV2", b.app, b.el);
+  await sleep(80);
+  assert.deepEqual(a.clicked, ["no"], "answered once");
+  assert.deepEqual(b.clicked, [], "only the forecast prompt");
+});
+
+test("a forecast prompt from an ApplicationV2 that is not a DialogV2 is answered too during a jump", async () => {
+  const t = await setup();
+  t.mod.markJump(2000);
+  const a = forecastDialog("Overwrite existing forecasts?");
+  Hooks.call("renderApplicationV2", a.app, a.el);
+  await sleep(80);
+  assert.deepEqual(a.clicked, ["no"]);
 });

@@ -18,15 +18,18 @@
 // campaign scene active is restored. One GM client does it (the table GM, else whichever GM is on).
 // The sandbox's threat clocks (named "Sandbox: ...") are hidden from players while a campaign scene is active.
 // The weather module (Simple Weather) keeps its weather and forecasts in world settings: each space keeps its own,
-// saved and put back with its date. A jump is marked for 10 s on every GM client (jumpUntil in the flag written just
+// saved and put back with its date. A jump is marked for 30 s on every GM client (jumpUntil in the flag written just
 // before the time changes), and while it lasts the weather module's "Overwrite existing forecasts?" prompt is
 // answered No and its "Today's Weather" cards are held: a jump is not days passing (PC step, 2026-11-19).
+// On the hidden "Claude" login that prompt is answered No every time: nobody sees that window, and two prompts were
+// left open there after the second PC step (an open dialog there once hung a sandbox reset).
 // Campaign-neutral: no scene, actor or plot name in this file.
 export const CAMPAIGN_JOURNAL = "DM Helper";
 export const SANDBOX_JOURNAL = "DM Helper (Sandbox)";
 const WEATHER_KEYS = [["simple-weather", "lastWeatherData"], ["simple-weather", "forecasts"],
   ["calendaria", "currentWeather"], ["calendaria", "weatherState"], ["calendaria", "weather"]];
-const JUMP_MS = 10000;
+const JUMP_MS = 30000;
+const HIDDEN_LOGIN = "Claude";   // the GM login the bridge and the tools run in; no one looks at its window
 
 export const isSandboxScene = (scene) => !!scene?.getFlag?.("world", "tutorial");
 export const sceneSpace = (scene) => (isSandboxScene(scene) ? "sandbox" : "campaign");
@@ -58,7 +61,8 @@ async function putWeather(w) {
     try { await game.settings.set(one.ns, one.key, one.value); } catch (e) { console.warn("Malus space | weather not restored", e); }
   }
 }
-// while a jump lasts: the weather module's forecast prompt answered No, its weather cards held (GM clients only)
+// while a jump lasts: the weather module's forecast prompt answered No, its weather cards held (GM clients only);
+// on the hidden login the prompt is answered No at any time
 function holdWeatherDuringJumps() {
   Hooks.on("preCreateChatMessage", (msg) => {
     if (!isJumping()) return;
@@ -69,19 +73,22 @@ function holdWeatherDuringJumps() {
     console.log("Malus space | a weather card held during the date switch");
     return false;
   });
+  const answered = new WeakSet();
   const answerNo = (app, el) => {
-    if (!isJumping()) return;
+    const hidden = game.user?.name === HIDDEN_LOGIN;
+    if (!app || answered.has(app) || (!hidden && !isJumping())) return;
     const root = el?.[0] ?? el ?? app?.element;
     const text = `${app?.title ?? app?.options?.window?.title ?? ""} ${root?.textContent ?? ""}`;
-    if (!/forecast/i.test(text)) return;
+    if (!/forecast/i.test(text) || !/overwrite|replace/i.test(text)) return;
+    answered.add(app);
     setTimeout(() => {
       const no = root?.querySelector?.('[data-action="no"], [data-button="no"], button.no, .dialog-button.no');
       if (no) no.click(); else app?.close?.();
-      console.log("Malus space | the weather module's forecast prompt answered No during the date switch");
+      console.log(`Malus space | the weather module's forecast prompt answered No (${hidden ? "the hidden login" : "during the date switch"})`);
     }, 50);
   };
-  Hooks.on("renderDialogV2", answerNo);
-  Hooks.on("renderDialog", answerNo);
+  // every dialog kind the weather module might use: DialogV2, any other ApplicationV2, the old Dialog
+  for (const h of ["renderDialogV2", "renderApplicationV2", "renderDialog", "renderApplication"]) Hooks.on(h, answerNo);
 }
 async function setWorldTime(t) {
   if (!Number.isFinite(t)) return;

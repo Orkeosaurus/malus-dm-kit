@@ -212,7 +212,7 @@ function dateText(t) {
 // (space.js parks the campaign's date on the table GM's client, which may be another GM window than this one)
 async function sandboxClock(t0) {
   const j = helper();
-  const jumpUntil = Date.now() + 10000;    // every GM client holds the weather module's prompt and day cards till then (space.js)
+  const jumpUntil = Date.now() + 30000;    // every GM client holds the weather module's prompt and day cards till then (space.js)
   await j.setFlag("world", "sandboxTime", { t: t0, at: Date.now(), weather: j.getFlag("world", "sandboxTime")?.weather ?? null, jumpUntil });
   if (!isSandboxScene(game.scenes.active)) return `saved as ${dateText(t0)}; the active scene is a campaign scene, so the sandbox date comes in when a sandbox scene is active`;
   const parked = () => !!game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked");
@@ -222,7 +222,7 @@ async function sandboxClock(t0) {
     if (!parked()) return "the campaign date could not be parked (is malus-narrator loaded in a GM window?): the date was NOT changed";
     for (let i = 0; i < 20 && game.time.worldTime !== t0; i++) await sleep(250);   // the parking client sets it
   }
-  if (game.time.worldTime !== t0) { globalThis.MalusSpace?.markJump?.(10000); await game.time.set(t0); }
+  if (game.time.worldTime !== t0) { globalThis.MalusSpace?.markJump?.(30000); await game.time.set(t0); }
   return `the sandbox date is ${dateText(t0)}`;
 }
 
@@ -268,11 +268,38 @@ async function person(p) {
   foundry.utils.setProperty(src, "system.details.gmnotes.value", `<p>${p.role ? `<b>${p.role}</b>. ` : ""}${p.note ?? ""}</p><p>Test sandbox (not canon).</p>`);
   return Actor.create(src);
 }
+// ---------- a free spot for a token (tested by tools/test/sandbox-place.test.mjs) ----------
+// A token is never put on top of another: if its spot is taken it goes to the nearest free square, reached from the
+// spot without crossing a wall that stops feet (PC step 2026-11-19: the employed hireling stood on two PCs at the way
+// in). A token's x/y is its top-left corner; pt and the answer are its centre, in scene pixels.
+function crossesWall(a, b, [x1, y1, x2, y2]) {
+  const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  const c = { x: x1, y: y1 }, e = { x: x2, y: y2 };
+  return side(a, b, c) * side(a, b, e) < 0 && side(c, e, a) * side(c, e, b) < 0;
+}
+function freeSpot(scene, pt, w, h) {
+  const d = dims(scene), size = d.size;
+  const taken = scene.tokens.map(t => ({ x: t.x, y: t.y, w: (t.width ?? 1) * size, h: (t.height ?? 1) * size }));
+  const clear = c => taken.every(r => c.x - w / 2 >= r.x + r.w - 1 || c.x + w / 2 <= r.x + 1 || c.y - h / 2 >= r.y + r.h - 1 || c.y + h / 2 <= r.y + 1);
+  const inside = c => c.x - w / 2 >= d.sceneX && c.y - h / 2 >= d.sceneY && c.x + w / 2 <= d.sceneX + d.sceneWidth && c.y + h / 2 <= d.sceneY + d.sceneHeight;
+  const walled = c => scene.walls.some(wl => Number(wl.move ?? 1) !== 0 && !(wl.door && wl.ds === 1) && crossesWall(pt, c, wl.c));
+  if (clear(pt)) return pt;
+  for (let ring = 1; ring <= 6; ring++) {
+    const around = [];
+    for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++)
+      if (Math.max(Math.abs(i), Math.abs(j)) === ring) around.push({ x: pt.x + i * size, y: pt.y + j * size });
+    around.sort((p, q) => Math.hypot(p.x - pt.x, p.y - pt.y) - Math.hypot(q.x - pt.x, q.y - pt.y));
+    const c = around.find(c => inside(c) && clear(c) && !walled(c));
+    if (c) return c;
+  }
+  return pt;
+}
+// ---------- end of a free spot ----------
 async function token(scene, actor, at, extra = {}) {
-  const pt = fromImg(scene, at);
   const td = (await actor.getTokenDocument({}, { parent: scene })).toObject();
   const size = dims(scene).size;
   Object.assign(td, extra);
+  const pt = freeSpot(scene, fromImg(scene, at), (td.width ?? 1) * size, (td.height ?? 1) * size);
   td.x = Math.round(pt.x - (td.width ?? 1) * size / 2); td.y = Math.round(pt.y - (td.height ?? 1) * size / 2);
   const [t] = await scene.createEmbeddedDocuments("Token", [L(scene, td)]);
   return t;
