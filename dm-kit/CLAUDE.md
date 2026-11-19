@@ -756,7 +756,15 @@ and never changes a stat block.
   text `books/foundry_wfrp4e-eis.txt`. Its 71 fan-made battle maps (`wfrp4e-eis-maps`) are in the
   scene folder "Enemy in Shadows - Fan Maps", gridless at 2 yards per 100 px. It links to
   Altdorf: City of Sigmar and Death on the Reik, which are NOT installed; don't invent them.
-  Those seven are the only premium modules installed. Generators, GM Toolkit, Night Vision and Pursuits are free community add-ons. Power Behind the
+  **Sea of Claws** (`wfrp4e-soc`, added 2026-11-19) holds the rules for boats, the sea, ship crews,
+  long voyages and sea trade (`/trade` now has maritime trade), the coasts and the Norse, Seafarer
+  careers, Manann and Stromfels, and sea monsters: digest
+  `digests/wfrp4e-sea-of-claws-digest.md`, text `books/foundry_wfrp4e-soc.txt`. Use its boat
+  damage rules on river boats too; the river handling rules are in the Death on the Reik Companion
+  text. **The Imperial Zoo** (`wfrp4e-zoo`, added 2026-11-19) is a bestiary of 71 creatures with
+  the Grim trait, three expedition write-ups, and rules for selling monster parts (Gory Riches):
+  digest `digests/wfrp4e-imperial-zoo-digest.md`, text `books/foundry_wfrp4e-zoo.txt`.
+  Those nine are the only premium modules installed. Generators, GM Toolkit, Night Vision and Pursuits are free community add-ons. Power Behind the
   Throne is NOT installed: where the Middenheim module points to it (Graf Todbringer's court and
   plots), do NOT improvise or invent that material (Dustin, 2026-11-17). Use only what is actually
   in his books and modules, such as the PBtT Companion text in `books/`. If that isn't enough,

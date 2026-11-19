@@ -83,6 +83,8 @@ for grepping. Digest per book:
 | Dwarf Bundle (`wfrp4e-dwarfs`) | `foundry_wfrp4e-dwarfs.txt` | `wfrp4e-dwarfs-digest.md` | Grudges and oaths, runesmithing (68 runes), Dwarf origins and careers, gear, underground rules, Karak Norn maps. **Gundrik's people.** |
 | Tribes & Tribulations (`wfrp4e-tribes`) | `foundry_wfrp4e-tribes.txt` | `wfrp4e-tribes-digest.md` | Greenskin templates, Waaagh! magic, 7 ready tribes (Cluster-Eye goblins of the Drakwald are closest), trolls, 49 actors. |
 | Middenheim (`wfrp4e-middenheim`) | `foundry_wfrp4e-middenheim.txt` (+ PDF text) | `wfrp4e-middenheim-module-digest.md` | City maps, 40 NPCs, Low Kings underworld, dark cults, Middenball. |
+| Sea of Claws (`wfrp4e-soc`, 2026-11-19) | `foundry_wfrp4e-soc.txt` | `wfrp4e-sea-of-claws-digest.md` | Boats, seafaring, crews and Morale, long voyages, Manann's Mood, maritime trade, sea magic, Seafarer careers, Manann and Stromfels, Norse coasts and characters, sea bestiary, 23 ship actors. A sourcebook, not an adventure. |
+| The Imperial Zoo (`wfrp4e-zoo`, 2026-11-19) | `foundry_wfrp4e-zoo.txt` | `wfrp4e-imperial-zoo-digest.md` | Bestiary of 71 creatures (Grim trait), three expeditions with scenario seeds (Clan Moulder, a beast cult around Wheburg, Clan Skryre), monster-part prices, potions and trophy weapons. |
 
 Compendium name lists (careers, spells, actors, tables per module): `books/foundry_premium-modules-items.json`.
 Optional rules ON (2026-11-15): Up in Arms crits/bleeding/shields and WoM Overcast/Channelling/Influences.
@@ -90,5 +92,5 @@ Group Advantage OFF.
 
 ## Gaps worth knowing
 
-- Not owned: Archives of the Empire, Altdorf: Crown of Corruption, Salzenmund, Sea of Claws, Lustria, Death on the Reik module, etc.
+- Not owned: Archives of the Empire, Altdorf: Crown of Corruption, Salzenmund, Lustria, Death on the Reik module, etc.
 - The core books of Enemy Within volumes 1–4 are missing.

@@ -61,7 +61,25 @@
    "mode": "journal",
    "exclude_titles": "^Karaz Ankor\\b|^Karak Norn\\b|^Skaven In The Grey Mountains\\b|^Dwarf-Focused Campaigns(: (Dwarf Campaigns|The Underway|Dwarfs and the Empire|Gotrek Gurnisson|Felix Jaeger|Gorger|Magma Dragon|Rogue Idol.*))?$",
    "exclude_stat_blocks": true
+  },
+  {
+   "key": "sea-of-claws",
+   "title": "Sea of Claws (Seafarer careers, the cults of Manann and Stromfels, boats, seafaring, large crews and Morale, long voyages, sea trade, sea magic). One file per journal page",
+   "cite": "Sea of Claws, '{title}'",
+   "file": "foundry_wfrp4e-soc.txt",
+   "mode": "journal",
+   "include_titles": "^(The Seafarer Class|The Cult of Manann|The Cult of Stromfels|Boats and Boatbulding|Seafaring|Sailing Larger Vessels|Extended Voyages)\\b|^Brettonia and the Wasteland: Sea Magics$|^The Skaeling Coast: Norse Characters$",
+   "exclude_stat_blocks": true
+  },
+  {
+   "key": "imperial-zoo",
+   "title": "The Imperial Zoo appendices (selling monster parts, potions and unguents, weapons and armour from monster parts, magic items). One file per journal page",
+   "cite": "The Imperial Zoo, '{title}'",
+   "file": "foundry_wfrp4e-zoo.txt",
+   "mode": "journal",
+   "include_titles": "^Appendices: (Gory Riches|Potions and Unguents|Weapons and Armour|Magical Items)$",
+   "exclude_stat_blocks": true
   }
  ],
- "left_out": "the Core Bestiary and Game Master chapters, every adventure and campaign book, creature and NPC statistics (any page with a profile is dropped), the Dwarf holds gazetteer, kings, Karak Norn and the Skaven adventure, the Dwarf campaign NPCs and monsters, the Winds of Magic story, nemesis and location pages, and every book not listed above."
+ "left_out": "the Core Bestiary and Game Master chapters, every adventure and campaign book, creature and NPC statistics (any page with a profile is dropped), the Dwarf holds gazetteer, kings, Karak Norn and the Skaven adventure, the Dwarf campaign NPCs and monsters, the Winds of Magic story, nemesis and location pages, the Sea of Claws coasts, history and bestiary (its Norse Characters rules are kept), every Imperial Zoo creature and expedition page, and every book not listed above."
 }
