@@ -3,7 +3,10 @@
 //
 //   node dm-kit/build-test/map-rebuild/test-rebuild.mjs            run every check
 //   node dm-kit/build-test/map-rebuild/test-rebuild.mjs --cleanup  run them, then delete the scenes THIS test made
-//                                                                  (flag world.rebuildTest), only with Dustin's OK
+//                                                                  (flag world.rebuildTest) and their start files,
+//                                                                  only with Dustin's OK (given 2026-11-19)
+//   node dm-kit/build-test/map-rebuild/test-rebuild.mjs --sweep    no checks: only remove start files left by test
+//                                                                  scenes that no longer exist
 //
 // Needs: Foundry up with the Malus world, the hidden "Claude" login (Edge, debug port 9333), nobody but GMs logged in,
 // and scene-maker.js deployed (tools/deploy.ps1). It makes its own throwaway scenes, named "zz Rebuild test ...",
@@ -12,8 +15,12 @@
 // Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. Self-contained: dm-kit is a
 // link to the DM's folder, so this file imports nothing from tools/.
 
+import fs from "node:fs";
+import path from "node:path";
+
 const CDP_PORT = 9333, FOUNDRY = "http://localhost:30000";
-const CLEANUP = process.argv.includes("--cleanup");
+const CLEANUP = process.argv.includes("--cleanup"), SWEEP = process.argv.includes("--sweep");
+const TEST_PREFIX = "zz Rebuild test";
 
 async function findGamePage() {
   let pages;
@@ -208,6 +215,7 @@ async function t10made({ make, build }) {
   return out;
 }
 
+function sceneIds() { return game.scenes.map((s) => s.id); }
 async function purge() {   // this test's own scenes from an earlier run (only with --cleanup)
   const mine = game.scenes.filter((s) => s.getFlag("world", "rebuildTest") && s.name.startsWith("zz Rebuild test"));
   for (const s of mine) await s.delete();
@@ -227,6 +235,32 @@ async function finish({ active, cleanup }) {
   return { active: game.scenes.active?.name ?? null, deleted, left };
 }
 
+// Start files (<id>.json, <id>.before.json) of THIS test's scenes that no longer exist. Foundry gives a client no way
+// to delete a file, so this runs in Node on the PC. A file is removed only when its scene id is gone from the world and
+// the scene name saved in it starts with "zz Rebuild test"; every other start, and every .before copy of a real map
+// (the only copy of a map whose rebuild failed), stays.
+function sweepStarts(world, alive) {
+  const dir = path.join(process.env.LOCALAPPDATA ?? "", "FoundryVTT", "Data", "worlds", world, "scene-starts");
+  if (!process.env.LOCALAPPDATA || !fs.existsSync(dir)) return { dir, removed: [], error: "folder not found" };
+  const removed = [];
+  for (const f of fs.readdirSync(dir)) {
+    const m = /^([A-Za-z0-9]{16})(\.before)?\.json$/.exec(f);
+    if (!m || alive.has(m[1])) continue;
+    let name = "";
+    try { name = String(JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).name ?? ""); } catch { continue; }
+    if (!name.startsWith(TEST_PREFIX)) continue;
+    fs.unlinkSync(path.join(dir, f));
+    removed.push(`${f} (${name})`);
+  }
+  return { dir, removed };
+}
+async function sweep(world) {
+  const r = sweepStarts(world, new Set(await inPage(sceneIds)));
+  if (r.error) info("start files", `${r.error}: ${r.dir}`);
+  else info(`start files removed from ${r.dir}`, r.removed.join(", ") || "none");
+  return r;
+}
+
 // ---------- the run ----------
 const NAME = "zz Rebuild test map", TOWN = "zz Rebuild test town", BARE = "zz Rebuild test bare",
   MAKE = "zz Rebuild test cave", BUILD = "zz Rebuild test room";
@@ -239,6 +273,7 @@ async function main() {
   if (!pre.ready || pre.world !== "malus" || !pre.gm) { console.log(`STOP  not the Malus world as a GM (${JSON.stringify(pre)})`); return 2; }
   if (pre.players.length) { console.log(`STOP  players are logged in (${pre.players.join(", ")}): this test waits until they leave`); return 2; }
   if (!pre.hasMacro) { console.log("STOP  no Scene Maker macro in the world"); return 2; }
+  if (SWEEP) { const r = await sweep(pre.world); return r.error ? 1 : 0; }
   const dep = await inPage(deployedIsNew);
   if (!dep.open || !dep.list) { console.log("STOP  the deployed scene-maker.js is older than this test: run tools/deploy.ps1 first"); return 2; }
   info("logged in as", pre.user);
@@ -314,7 +349,12 @@ async function main() {
     check("build keeps a new place's start by itself", t10.buildKept, `walls start/now ${t10.buildWalls}`);
 
     const list = await inPage(sm, { action: "rebuild", op: "list" });
-    check("op: \"list\" names the test map as kept", list.includes(NAME));
+    const line = (start) => list.split("\n").find((l) => l.startsWith(start)) ?? "";
+    const kept = line("From a kept start"), keptN = Number(/\((\d+)\)/.exec(kept)?.[1] ?? 0);
+    const elsewhere = ["From the compendium", "Only by their builder", "Cannot be rebuilt yet"].some((k) => line(k).includes(NAME));
+    // the kept line shows at most 40 names, so the test map may be in its "+N more"
+    check("op: \"list\" counts the test map as kept", keptN >= 1 && !elsewhere && (kept.includes(NAME) || /\+\d+ more/.test(kept)),
+      `${keptN} kept${kept.includes(NAME) ? ", named" : ", in the +N more"}`);
     info("rebuild list (campaign)", list);
     console.log("INFO  journey maps are not tested here: journey reuses the campaign's own Journey scene. Same code path as town.");
   } catch (e) {
@@ -322,7 +362,11 @@ async function main() {
   } finally {
     const f = await inPage(finish, { active: pre.active, cleanup: CLEANUP }).catch((e) => ({ error: e.message }));
     info("active scene put back", f.active ?? f.error);
-    if (CLEANUP) info("deleted (this test's own scenes)", f.deleted?.join(", ") || "none");
+    if (CLEANUP) {
+      info("deleted (this test's own scenes)", f.deleted?.join(", ") || "none");
+      const r = await sweep(pre.world).catch((e) => ({ error: e.message }));
+      if (r.error) check("start files of the deleted test scenes removed", false, r.error);
+    }
     if (f.left?.length) info("throwaway scenes left (run again with --cleanup after Dustin's OK)", f.left.join(", "));
   }
   console.log(failed ? `\n${failed} check(s) FAILED` : "\nALL CHECKS PASSED");

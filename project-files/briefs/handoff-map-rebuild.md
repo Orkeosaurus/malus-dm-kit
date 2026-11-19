@@ -126,9 +126,10 @@ No player logged in, Foundry up with Malus, the hidden Claude login up.
    undo twice; a fight refusing; a scene with no start refusing; a town map's pin and marker kept; `op: "list"`.
    Report every FAIL line with its text. The journey action is not run (it would reuse the campaign's own Journey
    scene); it shares the town's code path.
-6. With Dustin's OK only: `node dm-kit/build-test/map-rebuild/test-rebuild.mjs --cleanup` deletes the scenes the
-   test made (flag `world.rebuildTest`) after running again. Without his OK they stay, harmless, in "Places" and
-   "Journeys and towns".
+6. With Dustin's OK only (given 2026-11-19): `node dm-kit/build-test/map-rebuild/test-rebuild.mjs --cleanup` deletes
+   the scenes the test made (flag `world.rebuildTest`) after running again, then removes their start files.
+   `node dm-kit/build-test/map-rebuild/test-rebuild.mjs --sweep` runs no checks and only removes start files of
+   "zz Rebuild test" scenes that no longer exist (Foundry cannot delete a file, so Node does it on the PC).
 7. Seed the starts (step 2 above): `node dm-kit/build-test/map-rebuild/seed-starts.mjs` lists the campaign scenes
    with no kept start that the Scene Maker did not make, with their token count and last change. If none was played
    on since it was set up (Night of Blood unchanged since the book restore, 2026-11-17 10:50; the module scenes
@@ -144,6 +145,10 @@ PASSED on commit 96d68b4: test-rebuild.mjs 24 pass, 0 fail, on the crypt map. Sy
 kept 99 campaign scenes (Night of Blood checked against the backups first: not played on). It also kept the default
 "Foundry Virtual Tabletop" landing scene (harmless). Dustin chose "Yes, delete them" (06:21 UTC) for the five
 "zz Rebuild test" scenes; they were still in place after the test, so `test-rebuild.mjs --cleanup` deletes them.
+Cleanup (06:33): all ten "zz Rebuild test" scenes deleted over two runs, 101 scenes left; the rerun had one false
+FAIL (`op: "list"` shows at most 40 kept names, so the test map was in "+63 more") and 12 start files were left behind.
+Fixed in the test script (no game file changed): the list check reads the kept count instead, and `--cleanup` and
+`--sweep` remove the test scenes' start files. Left for the PC: `test-rebuild.mjs --sweep` once.
 Later, when scene-maker.js's rebuild section is next touched: drop builderOf's `world.tutorial` fallback to
 "Tutorial setup" (the sandbox build retires that macro; the fallback is guarded and harmless meanwhile).
 
