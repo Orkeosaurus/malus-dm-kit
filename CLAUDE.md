@@ -17,7 +17,7 @@ a file the DM saves in its kit is already a change here.
 | `dm-kit/voice/foundry-module/malus-narrator/` | `%LOCALAPPDATA%\FoundryVTT\Data\modules\malus-narrator` | link in Foundry's modules folder; an edit is live after F5 |
 | files in `tools/deploy-map.json` | copies in Foundry's `Data` and `C:\Users\daldr\FoundryMCP` | `tools\deploy.ps1` copies, `-Check` reports drift |
 | macros in `foundry-macros/macros.json` | script macros in the Malus world | `tools\deploy.ps1` loads, `-Check` reports drift |
-| `project-files/`, `project-memory/`, `docs/`, `CONTEXT.md`, `tools/`, `README.md`, this file | the clone only | ordinary files |
+| `project-files/`, `project-memory/`, `docs/`, `.claude/`, `CONTEXT.md`, `tools/`, `README.md`, this file | the clone only | ordinary files |
 
 ## How work flows (Dustin, 2026-11-19: "change rule 8 to the github repo, its the source of truth")
 
@@ -27,8 +27,8 @@ is written and edited in the cloud, never on the PC.
 1. **A cloud thread makes the change**, in any folder, game files included:
    `git pull --rebase origin main`, edit, check what runs without Foundry (below), commit, push to `main`.
 2. **The PC step proves it.** A short Remote Control session in the clone takes the push in,
-   deploys it and runs the real test in Foundry. Its steps, and the allow-list that keeps it free
-   of approval prompts, are in `docs/agents/pc-step.md`: read that before starting one.
+   deploys it and runs the real test in Foundry. Its steps are in `docs/agents/pc-step.md`: read
+   that before starting one, and spell its commands as written so they run without a prompt.
 3. **A failed test goes back to step 1.** The fix is a new cloud commit (`git revert` is the fast
    way back), then the PC step again. Nothing is patched on the PC.
 
@@ -112,7 +112,8 @@ Macros load through the hidden Claude login (Foundry running). To retire a macro
   PC sessions mirror only `pc/` (`tools/mirror-memory.sh --pc <their memory folder>`).
 - Workflow rules: `project-files/workflow-rules/project-instructions.md`. Build briefs:
   `project-files/briefs/`. This setup's brief: `project-files/briefs/repo-source-of-truth.md`.
-- The PC step and its allow-list: `docs/agents/pc-step.md`.
+- The PC step: `docs/agents/pc-step.md`. Its allow-list: `.claude/settings.json`, which decides what
+  runs on the PC without asking Dustin; change it only on his word.
 - Setting up the PC again (links, task, shortcuts): `README.md`.
 
 ## Agent skills

@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(node tools/game-on.mjs)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 *)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File tools/deploy.ps1 *)",
+      "PowerShell(python -m unittest *)",
+      "PowerShell(node dm-kit/build-test/*)",
+      "Bash(node tools/game-on.mjs)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 *)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File tools/deploy.ps1 *)",
+      "Bash(python -m unittest *)",
+      "Bash(node dm-kit/build-test/*)"
+    ]
+  }
+}

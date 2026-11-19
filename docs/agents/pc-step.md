@@ -6,8 +6,8 @@ the real test in Foundry. It is a short Remote Control session started in
 A fix goes back to the cloud thread as a new commit (workflow rule 8, Dustin, 2026-11-19).
 
 Run each command from the clone's top folder, spelled exactly as below, one per call. The
-allow-list at the end matches these spellings; another spelling of the same command is outside it
-and puts an approval prompt in front of Dustin.
+allow-list (`.claude/settings.json`) matches these spellings; another spelling of the same command
+is outside it and puts an approval prompt in front of Dustin.
 
 ## Steps
 
@@ -45,57 +45,27 @@ and puts an approval prompt in front of Dustin.
 5. **Report** to the cloud thread: the commit tested, each check and its result. A failure is
    fixed in the cloud and comes back through this step.
 
-## Fewer approval prompts (for Dustin)
+## Fewer approval prompts
 
-The PC step uses the same few commands every time, so they can be allowed once and never asked
-again. Two ways, both in Dustin's hands: a thread cannot set this up. On 2026-11-19 Dustin chose
-"set it up for me" and the PC refused the write ("Writing to .claude is not permitted via remote
-tools"). That block is deliberate; leave it standing and use one of the two ways below.
+The PC step uses the same few commands every time, so they are allowed once for good in the
+repo's `.claude/settings.json` (Dustin, 2026-11-19: "put it in the repo"). The file reaches the
+PC with the next pull and counts for sessions started in the clone. It is the only list; change
+it there.
 
-- **Easiest:** the first time each command asks, pick "Yes, and don't ask again". Claude Code
-  saves the rule in the clone's `.claude\settings.local.json` by itself.
-- **All at once:** Dustin saves the block below himself as
-  `C:\Users\daldr\repos\malus-dm-kit\.claude\settings.local.json` (the `.claude` folder is not
-  there yet). That file stays on the PC
-  (`.gitignore` keeps it out of git) and counts only for sessions started in the clone. Keep these
-  rules out of the user-level `C:\Users\daldr\.claude\settings.json`: rules there would also
-  loosen the DM and the rules clerk, which run from their own folders.
-
-```json
-{
-  "permissions": {
-    "allow": [
-      "PowerShell(node tools/game-on.mjs)",
-      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 *)",
-      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File tools/deploy.ps1 *)",
-      "PowerShell(python -m unittest *)",
-      "PowerShell(node dm-kit/build-test/*)",
-      "Bash(node tools/game-on.mjs)",
-      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 *)",
-      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File tools/deploy.ps1 *)",
-      "Bash(python -m unittest *)",
-      "Bash(node dm-kit/build-test/*)"
-    ],
-    "deny": [
-      "PowerShell(git clean *)",
-      "PowerShell(git reset --hard *)",
-      "PowerShell(git stash *)",
-      "PowerShell(git switch *)",
-      "PowerShell(git checkout *)",
-      "Bash(git clean *)",
-      "Bash(git reset --hard *)",
-      "Bash(git stash *)",
-      "Bash(git switch *)",
-      "Bash(git checkout *)"
-    ]
-  }
-}
-```
-
-The rules come twice because Claude Code on Windows has two shells (PowerShell first, Git Bash
-second) and each has its own list. The `deny` half is the repo `CLAUDE.md` never-list for git:
-those commands are refused outright in the clone. Rule syntax checked against the Claude Code
-permissions page on 2026-11-19; the block itself is not yet tried on the PC.
+- The rules come twice because Claude Code on Windows has two shells (PowerShell first, Git Bash
+  second) and each has its own list. Rule syntax checked against the Claude Code permissions page
+  on 2026-11-19.
+- **A change to that file changes what runs on Dustin's PC without asking him. Make one only on
+  his word**, and keep every rule as narrow as the command it is for.
+- It holds no `deny` rules: cloud threads load the same file and need `git checkout` and its kin.
+  The never-list in the repo `CLAUDE.md` still binds every session in the PC clone.
+- Not yet seen working on the PC. Claude Code holds a repo's allow rules until the folder is
+  trusted, so the first PC step after 2026-11-19 may ask Dustin to trust the clone once. That
+  PC step reports whether the five commands ran without a prompt; write the answer here.
+- A thread cannot write Claude settings on the PC directly: the device tools refuse
+  ("Writing to .claude is not permitted via remote tools", tried 2026-11-19). The repo file is
+  the way in. Keep these rules out of the user-level `C:\Users\daldr\.claude\settings.json`:
+  rules there would also loosen the DM and the rules clerk, which run from their own folders.
 
 Three prompts stay by design: starting the Remote Control session, anything outside the list, and
 any edit to a file.
