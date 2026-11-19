@@ -1,8 +1,8 @@
 # Build brief: the test sandbox (takes over the tutorial)
 
 Design thread: "Build a test sandbox for the game", 2026-11-19 (Fable). Build on Opus, on the PC.
-Status: **DRAFT. Round 1 is answered; round 2 (marked "R2, assumed") is waiting for Dustin.**
-Do not build from this file until the status line says READY TO BUILD.
+Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-19. Build only when no
+player is in the game (he and Sable were playing the tutorial while this was written).
 
 ## Goal
 
@@ -48,7 +48,7 @@ Round 1:
   and what the action log says. Then: "add instructions that clearly show in game this command."
 - **Q7 Automatic run-through:** "yes", as a second, smaller build.
 
-Round 2 (**R2, assumed: the recommended answers, not yet confirmed**):
+Round 2 ("recommended" to all six, 2026-11-19 04:56 UTC):
 
 - **R2-1 What is deleted:** both tutorial scenes ("Tutorial 1: Brennerhof market" and "Tutorial
   2: The chandlery cellar"), their six NPCs and the three horses, after a world backup. The
@@ -59,6 +59,10 @@ Round 2 (**R2, assumed: the recommended answers, not yet confirmed**):
   sheet ("give Lambert the Dart spell", "give Miri a horse and a shield"). "Reset" makes the
   copies match the real sheets again.
 - **R2-4 Maps:** six fixed maps kept between nights (see "The maps"), anything else on request.
+  He was asked for "a village hub from the ready maps" and "the inn's inside, from the ready
+  maps". The catalogue has no ready village map, so the hub is the ready roadside inn (its
+  inside is part of that map) and the village is a made map. He was told this when the brief
+  was handed over; check the design thread for an objection.
 - **R2-5 The test card:** the list under "The test card".
 - **R2-6 Stocked start:** the sandbox begins with a few slow things already running (see "The
   stocked start"). "Reset" returns to that start.
@@ -183,7 +187,7 @@ repo CLAUDE.md says: out of `macros.json`, deploy, then delete it in Foundry).
 - Reset and rebuild never touch a real PC, a campaign scene, or anything not flagged as the
   sandbox's. Each prints what it changed.
 
-### 5. The maps (R2-4, assumed)
+### 5. The maps (R2-4)
 
 Delete the two tutorial scenes with their NPCs and horses (R2-1) after the world backup. Move
 the map image files (`Data\worlds\malus\maps\tutorial-v3`) into that backup folder; take the
@@ -211,7 +215,7 @@ Names of places are invented and plain, with nothing taken from a book the playe
 play. Look at each made map with `get-scene-image` before it is kept; make it again under
 another name if it came out poor.
 
-### 6. The stocked start (R2-6, assumed)
+### 6. The stocked start (R2-6)
 
 So slow systems can be tried on the first night, the start state holds:
 
@@ -261,7 +265,7 @@ campaign's people.
 - Panel words: "Talk to the DM: Sandbox", "Let's begin the sandbox.", the OOC name "The DM
   (Sandbox)". `README.md` and the repo `CLAUDE.md` say "sandbox" where they say "tutorial".
 
-### 8. The test card (R2-5, assumed)
+### 8. The test card (R2-5)
 
 A journal "Sandbox test card" every player can open, in the "Sandbox" folder. First line: how to
 report a bug. Then one page per group; each line is a thing to try, the words to say, and what
