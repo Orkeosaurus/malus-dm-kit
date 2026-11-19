@@ -1,6 +1,6 @@
 # Handoff: Gundrik's deal theme and the "foundry" playlist
 
-Status: cloud work done, waiting for the PC step (see "PC step" at the end)
+Status: PASSED on the PC 2026-11-19 (second run, 0bbe7dc: 22 of 24, the 2 fails were the test's own track count, fixed since)
 Thread: "Set up Gundrik's deal music cue" (2026-11-19). Handed off when Dustin moved all work to the repo.
 Taken up in the cloud by thread "Finish Gundrik's theme in the repo" (2026-11-19): items 1 and 3 below
 are done, item 2 is now the PC step at the end, item 4 was asked.
@@ -126,14 +126,18 @@ Needs the Gamemaster window (Foundry app) open and no players in the game. The s
 window so it runs the pushed `soundscape.js`, then prints `>>> Dustin: click once anywhere in the
 Gamemaster window`: sound there starts only after a click, and it waits up to 3 minutes for it. It
 then checks, through the hidden Claude login as the DM's bridge does: the library; "foundry" plays
-112 shuffled tracks at volume 30 with no Uncut Gems track; asking again leaves it playing; layer 2
+the live playlist minus the theme tracks (115 on 2026-11-19), shuffled, at volume 30, with no Uncut
+Gems track; asking again leaves it playing; layer 2
 untouched; another client gets the same track; the theme plays the four Uncut Gems tracks in order
 at 40; the status line reminds the DM; theme end brings the music back on the same track; a theme on
 a quiet layer 1 ends quiet. It puts layer 1 back as it found it, stopped, and exits 0 when every
-check passes. Without the click it reports the sound checks as not run and cancels the music
-request left waiting; run it again with `--no-reload --wait 10` (minutes) when Dustin can click.
+check passes. Without the click it reports the sound checks as not run; a request left waiting is
+always cancelled before layer 1 is put back; run it again with `--no-reload --wait 10` (minutes) when Dustin can click.
 A WARN that YouTube couldn't be read means the saved track list played: the live read
-failed (proxies down), which is not a failure of the build. `--no-reload` skips the reload.
+failed (proxies down), which is not a failure of the build. A WARN that the live playlist differs
+from the saved fallback list names the new and gone tracks (id and title): copy them into
+`dm-kit/foundry/music-library.json` (`music.foundry.tracks`, `tracksAsOf`) in a cloud commit when
+convenient. `--no-reload` skips the reload.
 
 ## First PC test, 2026-11-19 (commit 2e41e6a): not passed, fixed in the cloud
 
@@ -147,3 +151,17 @@ failed (proxies down), which is not a failure of the build. `--no-reload` skips 
 3. No click came within 3 minutes, so the sound checks were not run. A request left waiting for the
    click no longer lingers: `theme end` cancels it (the script does that when no click comes), a
    newer music or theme request replaces it, and one older than 10 minutes doesn't start.
+
+## Second PC test, 2026-11-19 (commit 0bbe7dc): the build passed
+
+22 checks passed, 2 failed, and both fails were the test's own count: it expected 112 tracks, and
+Dustin's playlist now has 115 besides the theme (3 new: Flogging Molly "Devil's Dance Floor",
+Apocalypse Now "The End", Inis Mona). The live read worked. The library call needed one retry.
+
+Side effect of the first run: its music request, left waiting for the click, started after that
+run's restore and replaced the 102-track queue layer 1 held before. That queue is still in the
+`foundry-tube.tabsState` world setting in backup `malus-2026-11-19_012051-before-rebuild-test`.
+
+Fixed in the test (no change to the build, so no rerun needed): the count is read from the music
+answer (live count minus the theme), a WARN lists tracks that differ from the saved fallback list,
+and the restore at the end first cancels any request still waiting for the click.

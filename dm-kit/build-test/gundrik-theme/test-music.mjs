@@ -7,9 +7,13 @@
 // It drives the "YouTube Music" macro through the hidden Claude login, as the DM's bridge does, so
 // the music plays in the Gamemaster window. Sound there starts only after a click: the script says
 // when Dustin needs to click once in that window, and waits for it (3 minutes, or --wait). Without the
-// click the sound checks are not run (FAIL), and the request left waiting is cancelled.
+// click the sound checks are not run (FAIL). A request left waiting for the click is cancelled before
+// layer 1 is put back, so it can't start later over what was there.
+// The track count is the live playlist's, minus the theme's tracks. A WARN names tracks that differ
+// from the saved fallback list in dm-kit/foundry/music-library.json, so it can be refreshed in the cloud.
 // It changes layer 1 of Foundry Tube while it runs and puts it back, stopped, at the end. Layer 2
 // (the scene soundscape) is only read. It writes no file. Exit code 0 when every check passes.
+import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { inPage } from "./page.mjs";
@@ -18,6 +22,8 @@ const { findGamePage, evaluate } = await import(pathToFileURL(path.resolve("tool
   .catch(() => { console.log("FAIL run this from the clone's top folder (tools/claude-login.mjs not found)"); process.exit(1); });
 
 const THEME = ["f4-nJKC_x7U", "mLSzTDUpHdw", "RDbVYk-J9fI", "45grVh1GXLs"];
+let SAVED = null;                                                         // the saved fallback list, to compare
+try { SAVED = JSON.parse(fs.readFileSync("dm-kit/foundry/music-library.json", "utf8")).music.foundry; } catch { /* no compare */ }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0, warns = 0;
 const pass = (what) => console.log(`PASS ${what}`);
@@ -72,19 +78,31 @@ async function checks() {
   let r = await yt({ action: "music", name: "foundry" });
   console.log(`  music: ${r}`);
   if (/^waiting: sound is locked/.test(r)) {
-    console.log(`>>> Dustin: click once anywhere in the Gamemaster window (Foundry app). Sound starts only after a click there. Waiting up to ${WAIT_MIN} minutes ...`);
+    console.log(`>>> Dustin: click once anywhere in the Gamemaster window (Foundry app). Sound starts only after a click there. Waiting up to ${WAIT_MIN} minute${WAIT_MIN === 1 ? "" : "s"} ...`);
     for (let i = 0; i < WAIT_MIN * 12 && /^waiting/.test(r); i++) { await sleep(5000); r = await yt({ action: "music", name: "foundry" }); }
     console.log(`  music: ${r}`);
     if (/^waiting/.test(r)) {
-      fail(`no click came in the Gamemaster window within ${WAIT_MIN} minutes, so the sound checks were not run (run again with --no-reload --wait 10)`);
+      fail(`no click came in the Gamemaster window within ${WAIT_MIN} minute${WAIT_MIN === 1 ? "" : "s"}, so the sound checks were not run (run again with --no-reload --wait 10)`);
       console.log(`  cancel the waiting request: ${await yt({ action: "theme", end: true })}`);
       return;
     }
   }
-  check(/^layer 1: music "foundry" playing, 112 tracks shuffled/.test(r) || /^music "foundry" is already playing/.test(r), "music \"foundry\" plays on layer 1 (116 tracks minus the 4 theme tracks)", r);
-  if (/YouTube couldn't be read/.test(r)) warn("YouTube's playlist page couldn't be read through Foundry Tube's proxies, so the saved list played (Dustin's later edits to the playlist won't show until it can)");
+  const started = /^layer 1: music "foundry" playing, (\d+) tracks shuffled/.exec(r);
+  check(!!started || /^music "foundry" is already playing/.test(r), "music \"foundry\" plays on layer 1, shuffled", r);
+  const live = !!started && !/YouTube couldn't be read/.test(r);
+  if (started && !live) warn("YouTube's playlist page couldn't be read through Foundry Tube's proxies, so the saved list played (Dustin's later edits to the playlist won't show until it can)");
   let l1 = await page("layer", 0);
-  check(l1.n === 112 && !l1.ids.some((id) => THEME.includes(id)), "layer 1 holds 112 tracks, no Uncut Gems track", { n: l1.n });
+  const N = started ? Number(started[1]) : l1.n;                          // the playlist minus the theme's tracks
+  check(N >= 100 && l1.n === N && !l1.ids.some((id) => THEME.includes(id)), `layer 1 holds the playlist minus the 4 theme tracks (${N}), no Uncut Gems track`, { reply: N, n: l1.n });
+  if (SAVED?.tracks) {
+    // After a click the answer is "already playing", so it can't say whether the live read worked; a
+    // queue that differs from the saved list can only have come from the live playlist.
+    const saved = new Set(SAVED.tracks.map((x) => x.id));
+    const added = l1.ids.map((id, i) => `${id} "${l1.titles[i]}"`).filter((_, i) => !saved.has(l1.ids[i]));
+    const gone = SAVED.tracks.filter((x) => !THEME.includes(x.id) && !l1.ids.includes(x.id)).map((x) => `${x.id} "${x.title}"`);
+    if (added.length || gone.length) warn(`the live playlist differs from the saved fallback list (as of ${SAVED.tracksAsOf}); new: ${added.join(", ") || "none"}; gone: ${gone.join(", ") || "none"}`);
+    else if (live) pass("the saved fallback list matches the live playlist");
+  }
   check(l1.volume === 30, "layer 1 volume 30", l1.volume);
   r = await yt({ action: "music", name: "foundry" });
   check(/^music "foundry" is already playing/.test(r), "asking again leaves it playing (Gamemaster window confirms the track is playing)", r);
@@ -116,7 +134,7 @@ async function checks() {
   console.log(`  theme end: ${r}`);
   check(r === `theme "gundrik's deal" ended; layer 1 plays music "foundry"`, "theme end brings the foundry music back", r);
   l1 = await page("layer", 0);
-  check(l1.n === 112 && l1.index === spot.index && l1.volume === 30, "the music is back on the same track, volume 30", { n: l1.n, index: l1.index, was: spot.index, volume: l1.volume });
+  check(l1.n === N && l1.index === spot.index && l1.volume === 30, "the music is back on the same track, volume 30", { n: l1.n, index: l1.index, was: spot.index, volume: l1.volume });
   await sleep(3000);
   r = await yt({ action: "music", name: "foundry" });
   check(/^music "foundry" is already playing/.test(r), "and it is playing again", r);
@@ -137,6 +155,10 @@ try {
 } catch (e) {
   fail(`the test stopped: ${e.message}`);
 } finally {
+  // First cancel a music or theme request still waiting for the click: left alone it would start
+  // after the restore and replace what layer 1 held (it did in the first PC run).
+  const left = await yt({ action: "theme", end: true }, 2).catch((e) => `couldn't cancel: ${e.message}`);
+  if (left !== "no theme is playing") console.log(`  before putting layer 1 back: ${left}`);
   const back = await page("restore", before).catch((e) => ({ error: e.message }));
   console.log(`layer 1 put back as found, stopped: ${JSON.stringify(back)}, volume ${before.volume}`);
 }

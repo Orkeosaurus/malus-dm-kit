@@ -3,7 +3,7 @@ name: youtube-music
 description: YouTube music in Malus via Foundry Tube module + "YouTube Music" macro (2026-11-17), how the DM drives it
 metadata:
   type: project
-  modified: 2026-11-19T06:50:00.000Z
+  modified: 2026-11-19T06:55:00.000Z
 ---
 
 Thread "Play YouTube music in Foundry" (2026-11-17). Dustin asked "add ability to play youtube music".
@@ -24,11 +24,11 @@ Thread "Play YouTube music in Foundry" (2026-11-17). Dustin asked "add ability t
   Music macro has the same actions); a theme remembers layer 1 and theme end puts it back. DM kit lines
   in "YouTube music" (generic) and "The party" (Gundrik). A theme by PC is `{action: "theme", pc: "Gundrik"}`:
   NEVER a reserved word as a macro args key (`for` was a SyntaxError in the first PC test, because Foundry's
-  Macro.execute and the MCP bridge make every args key a parameter name). Commit d452642 on main: 17 cloud
-  mock tests (`node --test tools/test/*.test.mjs`) pass; PC test `node dm-kit/build-test/gundrik-theme/test-music.mjs`
-  ran once (2e41e6a: the for bug, a slow first answer after the reload, no click came); rerun pending
-  with `--wait 10` (keeps the reload) while Dustin can click once in the Gamemaster window. Handoff with all detail:
-  project-files/briefs/handoff-gundrik-theme.md.
+  Macro.execute and the MCP bridge make every args key a parameter name). PASSED on the PC 2026-11-19 (0bbe7dc;
+  cloud mocks `node --test tools/test/*.test.mjs`; PC test dm-kit/build-test/gundrik-theme/test-music.mjs needs one
+  click in the Gamemaster window). Playlist then had 115 tracks besides the theme. The first PC run's waiting request
+  replaced the old 102-track layer-1 queue (kept in backup malus-2026-11-19_012051-before-rebuild-test).
+  Handoff: project-files/briefs/handoff-gundrik-theme.md.
 - DECIDED (Dustin, 2026-11-19, decision card "Only when I ask"; don't re-ask): the DM plays "foundry" ONLY
   when Dustin asks for music, never on its own (its vocal and metal tracks would fight the narrator).
 - Facts: Foundry Tube's playlist import stops at 100 tracks (the watch page has them all); the Claude

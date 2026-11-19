@@ -31,7 +31,7 @@ export async function inPage(what, arg) {
     case "layer": {                                                      // arg: Foundry Tube tab index
       const t = tabs()[arg] ?? {};
       const list = t.playlist ?? [];
-      return { n: list.length, index: t.currentIndex ?? -1, ids: list.map((x) => x.id),
+      return { n: list.length, index: t.currentIndex ?? -1, ids: list.map((x) => x.id), titles: list.map((x) => x.title ?? ""),
         title: list[t.currentIndex]?.title ?? "", videoId: t.videoId ?? "",
         volume: vols()[arg] ?? 100, here: app?.tabsState?.[arg]?.localVideoId ?? "" };
     }
