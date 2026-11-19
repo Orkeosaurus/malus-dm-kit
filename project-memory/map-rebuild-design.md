@@ -11,9 +11,10 @@ a crowd the DM described but never put on the map: "i mean it can add in tokens 
 black and white", "it should be roleplaying". The trouble is words and map disagreeing, not improvising.
 
 **Built in the repo** (threads "Fix the DM's tutorial map rebuild", then "Finish the map rebuild in the repo"; commits
-47c5d53, 32f1c70, 8c25074; handoff and PC step in project-files/briefs/handoff-map-rebuild.md). NOT yet tested in
-Foundry as of 2026-11-19 06:40 UTC; the PC step runs `dm-kit/build-test/map-rebuild/test-rebuild.mjs` then
-`seed-starts.mjs`.
+47c5d53, 32f1c70, 8c25074; handoff and PC step in project-files/briefs/handoff-map-rebuild.md). LIVE and TESTED in
+Foundry 2026-11-19 on 96d68b4 (`dm-kit/build-test/map-rebuild/test-rebuild.mjs`: 24 pass, 0 fail); `seed-starts.mjs`
+kept starts for 99 campaign scenes (Night of Blood checked unplayed first). Backup before:
+malus-2026-11-19_012051-before-rebuild-test. Dustin OK'd deleting the five "zz Rebuild test" scenes (`--cleanup`).
 - `rebuild {scene?, party?: "start", keep?, scenes?, undo?, full?, op?: "list"}` in scene-maker.js; allowed in play,
   refused while a fight runs on the map.
 - A map's **start** = JSON copy of the scene at `Data/worlds/malus/scene-starts/<scene id>.json` (world folder, so
