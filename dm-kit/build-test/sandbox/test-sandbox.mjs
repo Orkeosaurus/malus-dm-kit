@@ -102,9 +102,14 @@ function snapCampaign() {
 }
 function fileHashes() {
   const out = {};
-  const add = (rel) => { const p = path.join(KIT, rel); if (fs.existsSync(p)) out[rel] = crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex").slice(0, 16); };
-  add("campaign-log.md"); add("campaign-arc.md");
-  for (const d of ["npcs", "handouts"]) if (fs.existsSync(path.join(KIT, d))) for (const f of fs.readdirSync(path.join(KIT, d)).sort()) add(`${d}/${f}`);
+  // a folder (handouts\art) is walked into, so its files count too
+  const add = (rel) => {
+    const p = path.join(KIT, rel);
+    if (!fs.existsSync(p)) return;
+    if (fs.statSync(p).isDirectory()) { for (const f of fs.readdirSync(p).sort()) add(`${rel}/${f}`); return; }
+    out[rel] = crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex").slice(0, 16);
+  };
+  for (const rel of ["campaign-log.md", "campaign-arc.md", "npcs", "handouts"]) add(rel);
   return out;
 }
 function diff(a, b, where = "") {
@@ -125,8 +130,12 @@ async function connect() {
   return s;
 }
 
-// reload the Claude login's page, so it runs the narrator module as deployed (space.js); waits for the world
+// reload the Claude login's page, so it runs the narrator module as deployed (space.js); waits for the world.
+// The old page can still answer for a moment after the reload is asked for, so the wait is for a NEW page: its
+// performance.timeOrigin differs from the old one's. It must also have been up 7 s, so space.js's load check (4 s) has run.
 async function reloadClaude() {
+  let was = null;
+  try { was = await evaluate(page, "performance.timeOrigin", 5000); } catch (e) { /* the wait below still needs a new page */ }
   try { await evaluate(page, "setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch (e) { /* the page goes away */ }
   for (let i = 0; i < 40; i++) {
     await sleep(1500);
@@ -134,8 +143,8 @@ async function reloadClaude() {
     if (!p) continue;
     page = p;
     try {
-      const r = await evaluate(page, "(() => game?.ready ? { up: performance.now(), space: !!globalThis.MalusSpace } : null)()", 5000);
-      if (r && r.up > 7000) return r;
+      const r = await evaluate(page, "(() => ({ origin: performance.timeOrigin, up: performance.now(), ready: !!globalThis.game?.ready, space: !!globalThis.MalusSpace }))()", 5000);
+      if (r && r.origin !== was && r.ready && r.up > 7000) return r;
     } catch (e) { /* still loading */ }
   }
   return null;
@@ -384,7 +393,11 @@ async function stepCheck() {
     // the state a crash leaves: a campaign scene active and the campaign date still parked (same time, so no clock jump)
     await inPage(async () => { const j = game.journal.getName("DM Helper"); await j.setFlag("world", "dmHelperParked", { t: game.time.worldTime, at: Date.now(), weather: null, test: true }); });
     const up = await reloadClaude();
-    const healed = up ? await evaluate(page, "!game.journal.getName('DM Helper')?.getFlag('world', 'dmHelperParked')", 5000) : null;
+    let healed = null;
+    for (let i = 0; up && i < 20 && healed !== true; i++) {   // the load check runs 4 s in; allow it 10 s more to finish
+      try { healed = await evaluate(page, "!game.journal.getName('DM Helper')?.getFlag('world', 'dmHelperParked')", 5000); } catch (e) { healed = false; }
+      if (healed !== true) await sleep(500);
+    }
     check("after a crash with a sandbox scene active, the next load puts the campaign date back", healed === true, healed === null ? "the page did not come back in 60 s" : "");
     await inPage(setup);
   } else info("crash check", `skipped: ${s.tableGM}'s GM window does the date switch; close it and run the check again, or test by hand (brief check 2)`);
