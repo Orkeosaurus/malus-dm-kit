@@ -14,7 +14,7 @@
 //               journals, scenes, tables) and sets the module's "initialized" setting, so the
 //               "Initialize" pop-up stops. --reimport runs it again (it updates in place).
 //   3. share    sets ownership default Observer on every world document the import made
-//               (marked flags.<module>.initialization-folder).
+//               (flagged by the module, or under the module's own top-level folder).
 //   4. text     with --text <dir>: <dir>/foundry_<module>.txt, every journal page and table in the
 //               module's packs, "######## JOURNAL" / "==== PAGE" headers like the earlier ones.
 //               That folder must be outside git (dm-kit/books is ignored: book text stays off GitHub).
@@ -43,17 +43,29 @@ async function page() {
 }
 const run = async (expr, ms) => evaluate(await page(), expr, ms);
 
+// In-page test: did the import make this document? Newer modules flag what they import
+// (flags.<module>.initialization-folder); older ones (Sea of Claws) only put it under a top-level
+// folder named after the module (module.flags.folder.name).
+const MADE_BY = (id) => `((d) => {
+  if (d.flags?.[${JSON.stringify(id)}]?.["initialization-folder"] !== undefined) return true;
+  const root = game.modules.get(${JSON.stringify(id)})?.flags?.folder?.name;
+  let f = d.folder;
+  while (f?.folder) f = f.folder;
+  return !!root && f?.name === root;
+})`;
+
 // What the world knows about each module now.
 const STATE = (list) => `(() => {
   if (!game.ready || game.world.id !== "malus") return { error: "Claude login not in the Malus world" };
   const players = game.users.filter((u) => u.active && !u.isGM).map((u) => u.name);
+  const madeBy = { ${list.map((id) => `${JSON.stringify(id)}: ${MADE_BY(id)}`).join(", ")} };
   const mods = ${JSON.stringify(list)}.map((id) => {
     const m = game.modules.get(id);
     if (!m) return { id, installed: false };
-    const imported = ["journal", "scenes", "tables", "actors"].reduce((n, c) =>
-      n + game[c].filter((d) => d.flags?.[id]?.["initialization-folder"] !== undefined).length, 0);
+    const made = madeBy[id];
+    const imported = ["journal", "scenes", "tables", "actors"].reduce((n, c) => n + game[c].filter(made).length, 0);
     const hidden = ["journal", "scenes", "tables", "actors"].reduce((n, c) =>
-      n + game[c].filter((d) => d.flags?.[id]?.["initialization-folder"] !== undefined && (d.ownership.default ?? 0) < 2).length, 0);
+      n + game[c].filter((d) => made(d) && (d.ownership.default ?? 0) < 2).length, 0);
     let initialized = null;
     try { initialized = m.active ? game.settings.get(id, "initialized") : null; } catch {}
     return { id, installed: true, title: m.title, version: m.version, active: m.active,
@@ -82,9 +94,10 @@ const IMPORT = (id) => `(async () => {
 })()`;
 
 const SHARE = (id) => `(async () => {
+  const made = ${MADE_BY(id)};
   const counts = {};
   for (const c of ["journal", "scenes", "tables", "actors"]) {
-    const docs = game[c].filter((d) => d.flags?.[${JSON.stringify(id)}]?.["initialization-folder"] !== undefined && (d.ownership.default ?? 0) < 2);
+    const docs = game[c].filter((d) => made(d) && (d.ownership.default ?? 0) < 2);
     if (!docs.length) continue;
     await game[c].documentClass.updateDocuments(docs.map((d) => ({ _id: d.id, "ownership.default": 2 })));
     counts[c] = docs.length;
