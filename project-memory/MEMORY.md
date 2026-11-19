@@ -20,13 +20,14 @@
 - Foundry "Claude" user (GM, blank password by his choice, don't re-ask) is how Claude works in Malus on the PC; NEVER use or store Dustin's own GM password or raise changing it. See foundry-claude-gm-login.md
 - PC: Foundry v14.370 on DESKTOP-OSK6B1M, data C:\Users\daldr\AppData\Local\FoundryVTT, Remote Control env env_01Nm7os6PWDnwa69S1u8dVUq.
 - System: WFRP4e 10.1.2 (stay on 4e), wfrp4e-core 8.0.1, world "Malus"; premium modules and optional rules (Group Advantage OFF): foundry-setup.md
+- PREMIUM (2026-11-19): Sea of Claws (wfrp4e-soc 7.2.0) + Imperial Zoo (wfrp4e-zoo 7.2.1) bought, enabled, imported (Observer), DM taught (7bd9002, digests in dm-kit/digests, nine premium modules in DM guide), clerk rebuilt; SoC chargen asks "use Seafarers?". Future bought modules: Dustin installs from Setup, then `node tools/premium-module.mjs <ids> [--dry-run] [--text dm-kit/books]`. See foundry-setup.md
 - Don't ask for screen control on the PC again (he declined once). PowerShell delete commands were blocked by permissions once. "Start the adventure" means build maps/setup, not narrate.
-- Books: 19 indexed at /mnt/project-files/wfrp-library/; Enemy in Shadows owned, EW vols 2-4 missing. See wfrp-book-library.md, greenskins-lore-digest.md
-- Night of Blood: 14 actors, four scenes, RESTORED TO THE BOOK 2026-11-17 (solo retune and "[N+ players]" spares gone); opened on the Reikwald road (12 Brauzeit 2512 IC). See night-of-blood.md
+- Books: 19 indexed at /mnt/project-files/wfrp-library/; Enemy in Shadows owned, EW vols 2-4 missing; Sea of Claws now owned. See wfrp-book-library.md, greenskins-lore-digest.md
+- Night of Blood: DELETED from the world 2026-11-19 on Dustin's word (PCs and Ulli restored from backup). See night-of-blood.md
 - DM voice: edge-tts with ElevenLabs option (waiting on his key; Brian Blessed clone declined, don't revisit); "Talk to the DM" panel and "Start Malus" shortcut (backs up the world, keeps 10) working since 2026-11-12. See dm-voice.md
 - DM controls doors, lights, hidden tokens through Ninjo's Foundry MCP (2026-11-16). See dm-doors-lights-tokens.md
 - Action log by log.js to Data\malus-log\ (2026-11-16). See malus-action-log.md
-- Module verdicts, never vet twice: module-vetting.md (11-15), module-search-v14.md (11-16, 22 installed), module-review-links-2026-11-19.md (8 links, nothing installed).
+- Module verdicts, never vet twice: module-vetting.md (11-15), module-search-v14.md (11-16, 22 installed), module-review-links-2026-11-19.md (9 links, nothing installed).
 - YouTube music via Foundry Tube + macro "YouTube Music". See youtube-music.md
 - DM Helper awareness (digest, watches, status), six decisions, brief briefs/dm-helper-awareness.md. See dm-alerts-design.md
 - Good-DM research at /mnt/project-files/research/how-to-be-a-good-dm.md, with a gap list against the live DM instructions. See gm-craft-research.md
@@ -44,5 +45,5 @@
 - ROADMAP: project-files/roadmap.md; read before proposing work. Dustin's four answers (no freeze, two small fixes, no guide slimming, Miri's bow at session zero): roadmap-answers.md
 - MUSIC THAT FITS: Build 1 in the cloud (6ac9644 + fixes 856338e); first PC step failed 5 (stale hidden login, a missed fight end), PC rerun pending; Build 2 (upkeep) later. See music-fit-design.md, music-fit-build.md
 - TOKEN PLACEMENT: DESIGNED, brief project-files/briefs/token-placement.md, NOT built; all 13 answers "recommended", don't re-ask. See token-placement-design.md
-- 2026-11-19: WAYFINDER "Make the DM's memory last a long campaign": destination SETTLED (brief briefs/campaign-memory.md); CHARTED as GitHub map #3 (tickets #4-#18). See campaign-memory-design.md
-- WORLD CLI (fvtt-world-cli 1.4.0): design look started 2026-11-19, NOT installed; facts, limits (guards do not see inside macros) and proposed shape (beside Ninjo MCP and the hidden login, for builds' one-off world changes). See world-cli-design.md
+- 2026-11-19: WAYFINDER "Make the DM's memory last a long campaign": destination SETTLED (brief briefs/campaign-memory.md); CHARTED as GitHub map #3 (tickets #4-#18). Quick fix thread for the bridge's 8-hour rule while running started 2026-11-19. See campaign-memory-design.md
+- WORLD CLI (fvtt-world-cli 1.4.0): DESIGNED 2026-11-19, NOT installed or built; Dustin "recommended all" to round 1 (beside Ninjo MCP and the hidden login, only for builds' one-off world changes; builds never delete, they bin; no macros or settings through it; hidden login; one allow-list rule for tools/world-change.mjs; sandbox trial first); round 2 asked. Brief briefs/world-cli.md. See world-cli-design.md

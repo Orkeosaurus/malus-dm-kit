@@ -1,26 +1,25 @@
 ---
 name: world-cli-design
-description: Design look at World CLI (fvtt-world-cli 1.4.0) as a route for world changes beside Ninjo's MCP and the hidden Claude login; facts read from the package, Claude's proposed shape, round 1 asked 2026-11-19
+description: World CLI (fvtt-world-cli 1.4.0) design: Dustin's six round-1 answers (2026-11-19), the catch (guards do not see inside macros), status; NOT installed; brief project-files/briefs/world-cli.md
 metadata:
   type: project
-  modified: 2026-11-19T23:31:58.363Z
+  modified: 2026-11-19T23:41:18.880Z
 ---
 
-Thread "Design using World CLI for world changes" (design on Fable, started 2026-11-19 on Dustin's "start design look for world cli"). NOTHING installed. Brief to come: `project-files/briefs/world-cli.md`.
+Thread "Design using World CLI for world changes" (Fable, 2026-11-19). NOTHING installed yet. Brief: `project-files/briefs/world-cli.md` (facts read from the package, the design, the trial).
 
-**Facts read from the npm package fvtt-world-cli 1.4.0 (published 2026-11-13, MIT, one author, 243 commits, 1 star) and its docs:**
-- Parts: Node CLI (`fvtt-world-cli` / `worldctl`, Node 20+, `npm install -g`), a daemon `fvtt-world-cli bridge serve` (loopback only, ws://127.0.0.1:47833, does not daemonize itself), and a Foundry module holding the bridge in ONE paired GM browser at a time (`BRIDGE_BUSY` for a second). CLI and module must be the same release or they refuse to connect, so pin both.
-- Foundry: docs say v13 and v14 supported, with v14 handling written in (scene levels, placeable levels, no templates). The manifest's exact verified number was NOT read (fetch blocked); read it at install. No game system named: system-agnostic, `system` data passes through and the system's own DataModel validates. WFRP4e is untested by anyone we know of.
-- No arbitrary JavaScript at all. `macro.execute`, setting writes, user role/permission changes, executable region behaviours are DENIED by default. Deletes (47 delete commands), GM-client reload, user creation, moving the GM's view ask for approval by default. Approval is a window in the GM browser that holds the bridge; no click means timeout and nothing runs. The policy lives in that browser profile and the CLI cannot change it (own settings namespace is write-protected).
-- `--dry-run` runs the same checks and stops before writing; batch `exec --stdin` takes NDJSON; `--json` output with error codes; writes are confirmed against stored state (a system that normalizes a value gives `INTERNAL_ERROR` with the differing paths); bulk writes are not transactions; NO undo, backup or audit log; no scoping by folder or flag.
-- `scene snapshot --out x.png` draws a scene from its documents (walls, lights, hidden tokens) with no screen needed.
-- Ships an agent skill `foundry-world-editor`; `skill install` puts it at user level (would reach the DM and rules clerk folders) and the daemon rewrites unmodified copies at start. If wanted, copy it into the repo's `.claude/skills/` by hand in the cloud instead.
-- Package check: no install scripts, no outbound addresses in the bundle.
+**Dustin, 2026-11-19: "recommended all" to round 1 (don't re-ask):**
+1. Job: it sits BESIDE the others with one job. A build's one-off world change (actors, journals, scenes, folders, ownership, compendium imports) is a list of World CLI commands in the repo ("world change file"); the PC step rehearses, runs and checks it. The live DM keeps Ninjo's MCP and the world macros; deploy and build tests stay on the hidden Claude login.
+2. Deletes: a build NEVER deletes from the world. It moves the thing into a "Build bin" folder in Foundry; the bin is emptied only on his word.
+3. World CLI never runs macros or changes settings: both stay switched off.
+4. It works through the hidden Claude login; the PC step gives the one-time pairing yes itself. His own screen is never touched.
+5. Allow-list: ONE new rule in `.claude/settings.json`, for the runner `tools/world-change.mjs` only (game off, backup, rehearse, run, check).
+6. Trial on the sandbox first, after a world backup, pinned version; it stays only if the trial passes, else it comes out.
 
-**What it does NOT fix (told to Dustin):** our tools are macros (DM Helper, Scene Maker, Sandbox setup). World CLI's guards cover only its own typed commands, not what a macro's code deletes. The 2026-11-19 sandbox accident was inside macro code, so World CLI catches that class only if a build's one-off deletes are written as World CLI commands, not as build code. See [[sandbox-design]].
+**The catch (he was told):** its guards cover only its own typed commands. Our tools are macros, and it cannot see what a macro deletes, so it would not have caught the 2026-11-19 sandbox accident as built ([[sandbox-design]]). It has no undo; the backup stays the safety net. One-person project, 1 star, this version a week old: pin, never auto-update (CLI and module must be the same release or they refuse to connect).
 
-**Claude's proposed shape (not yet Dustin's decisions):** sits BESIDE the others, with one job: a build's one-off world changes in the PC step, written as a "world change file" (NDJSON in the repo), run by one runner `tools/world-change.mjs` (game off, backup, dry run, real run, verify). The live DM stays on Ninjo's MCP + world macros; deploy, game-on and build tests stay on the hidden login. Bridge held by the hidden Claude login; code execution and settings stay off.
+**Compatibility:** docs say Foundry v13 and v14 (v14 scene levels handled); the manifest's exact verified number was not readable from the cloud, so the install step reads it first. WFRP4e is not named anywhere: system-agnostic, untested, hence the trial.
 
-**Round 1 asked 2026-11-19 (six questions; answers go here when he gives them).**
+**Round 2 asked 2026-11-19** (things inside other things, player characters, map pictures and spoilers); answers go here.
 
-Related: [[foundry-claude-gm-login]], [[pc-step]], [[module-review-links-2026-11-19]], [[dm-doors-lights-tokens]]
+Related: [[foundry-claude-gm-login]], [[pc-step]], [[module-review-links-2026-11-19]]
