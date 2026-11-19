@@ -22,12 +22,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // the cue's tag lines, by what the brief's rules let through
 const tagged = (cue, keep = () => true) => Object.entries(SC.tags).filter(([, t]) => (t.cues ?? []).includes(cue) && keep(t)).map(([k]) => k);
 const plain = (t) => !t.check && !["words", "harsh"].includes(t.voice);
-// The live "foundry" playlist as the PC reads it: the saved tracks plus the ones the library names by title.
+// The live "foundry" playlist as the PC reads it: the saved tracks plus Dustin's newer ones (the three the
+// library named by title now have the ids the PC found, 2026-11-19; "the end" is still found by title).
 const SAVED = LIB.music.foundry.tracks.map((x) => ({ id: x.id, title: x.title }));
 const LIVE = [...SAVED,
-  { id: "KHAZADDUM01", title: "Khazad-dum (Howard Shore)" },
-  { id: "DEVILSDANCE", title: "Flogging Molly - Devil's Dance Floor" },
-  { id: "INISMONA001", title: "Eluveitie - Inis Mona" },
+  { id: "f44xDz2tW_I", title: "Khazad-dum (Howard Shore)" },
+  { id: "Q2OC_lDrsRw", title: "Flogging Molly - Devil's Dance Floor" },
+  { id: "mg_Gz8Xg2p4", title: "Eluveitie - Inis Mona" },
   { id: "THEEND00001", title: "The End" },
   { id: "ysUhh-JQZRw", title: "A song for Miri" },
   { id: "eQ31R5B8-Eo", title: "Corruption, read on the PC" }];
@@ -94,9 +95,9 @@ test("pool: the real tags, by the brief's rules (check, voice, heavy, theme trac
   assert.deepEqual(ids("terror", { fight: true }), tagged("terror", plain).sort());
   assert.deepEqual(ids("triumph"), tagged("triumph", plain).sort(), "triumph is heavy always");
   assert.deepEqual(ids("dread"), tagged("dread", plain).sort());
-  assert.ok(themes.has("KHAZADDUM01") && themes.has("DEVILSDANCE") && themes.has("ysUhh-JQZRw"), "theme tracks found by title");
-  assert.deepEqual(ids("dwarf", { fight: true }), ["KHAZADDUM01"], "Khazad-dum is a theme track Dustin picked for the cue");
-  assert.deepEqual(ids("dwarf", { fight: true }, SAVED), [], "before the live list is read, the dwarf cue has nothing of its own");
+  assert.ok(themes.has("f44xDz2tW_I") && themes.has("Q2OC_lDrsRw") && themes.has("ysUhh-JQZRw"), "theme tracks found by title");
+  assert.deepEqual(ids("dwarf", { fight: true }), ["f44xDz2tW_I"], "Khazad-dum is a theme track Dustin picked for the cue");
+  assert.deepEqual(ids("dwarf", { fight: true }, SAVED), ["f44xDz2tW_I"], "its id is pinned, so it plays before the live list is read");
   assert.deepEqual(ids("corruption"), ["eQ31R5B8-Eo"]);
   assert.deepEqual(ids("corruption", { flavour: "slaanesh" }), ["zSDFaw078Hc"]);
   assert.deepEqual(ids("corruption", { flavour: "khorne" }), ["eQ31R5B8-Eo"], "a flavour with no track falls back to the cue");
@@ -105,7 +106,8 @@ test("pool: the real tags, by the brief's rules (check, voice, heavy, theme trac
   assert.ok(ids("sorrow", { asked: true, words: ["sorrow"] }).includes("WNLb1NACeVs"), "asked music skips the check rule too");
   assert.equal(sc.pool("corruption", {}, SC, themes, LIVE)[0].title, "Corruption, read on the PC", "a title read on the PC comes from the live list");
   for (const id of Object.values(LIB.themes).flatMap((t) => t.tracks).map((x) => x.id).filter(Boolean)) {
-    for (const cue of Object.keys(SC.cues)) assert.ok(!ids(cue, { fight: true }).includes(id) || SC.tags[id]?.picked, `theme track ${id} is not in ${cue}`);
+    const tag = SC.tags[id] ?? Object.values(SC.tags).find((t) => t.id === id);   // keyed by its id, or a find line with it pinned
+    for (const cue of Object.keys(SC.cues)) assert.ok(!ids(cue, { fight: true }).includes(id) || tag?.picked, `theme track ${id} is not in ${cue}`);
   }
 });
 
@@ -132,10 +134,14 @@ test("pool: each rule on its own", () => {
 test("find: the same title, else the one that starts with it, else the one with the words; two fits is none", () => {
   assert.equal(sc.findIn(LIVE, "the end")?.id, "THEEND00001");
   assert.equal(sc.findIn(SAVED, "the end"), null, "'the end' is in two End Times titles: not sure which");
-  assert.equal(sc.findIn(LIVE, "khazad")?.id, "KHAZADDUM01");
+  assert.equal(sc.findIn(LIVE, "khazad")?.id, "f44xDz2tW_I");
   assert.equal(sc.findIn([{ id: "a", title: "The Endless Road" }], "the end"), null, "a title that only starts with the letters");
+  const doors = [...SAVED, { id: "DOORSEND001", title: "The Doors - The End (Official Audio)" }];
+  assert.equal(sc.findIn(doors, "the end")?.id, "DOORSEND001", "the words close a name: beats the End Times titles, where a word follows");
+  assert.equal(sc.findIn([{ id: "a", title: "Apocalypse Now: The End" }, { id: "b", title: "The Doors | The End." }], "the end"), null, "two that close a name: not sure which");
+  assert.equal(sc.findIn([{ id: "a", title: "Lords of the End Times" }], "the end")?.id, "a", "one title with the words: that one");
   assert.equal(sc.findIn([{ id: "a", title: "x" }, { id: "a", title: "x" }], "x")?.id, "a", "the same track twice is one");
-  assert.equal(sc.tagId("find:khazad-dum", SC.tags["find:khazad-dum"], LIVE), "KHAZADDUM01");
+  assert.equal(sc.tagId("find:khazad-dum", SC.tags["find:khazad-dum"], LIVE), "f44xDz2tW_I");
   assert.equal(sc.tagId("eQ31R5B8-Eo", SC.tags["eQ31R5B8-Eo"], null), "eQ31R5B8-Eo");
 });
 
@@ -356,7 +362,7 @@ test("bandits play battle; a dwarf NPC ally or a dwarf hold plays Khazad-dum, th
   t = engine();
   ({ r } = await t.fight([GUNDRIK(), ...bandits(2), cb("Brokk", { species: "Dwarf", disposition: 1 })]));
   assert.match(r, /fight music "dwarf"/);
-  assert.equal(t.ids()[0], "KHAZADDUM01", "Khazad-dum first");
+  assert.equal(t.ids()[0], "f44xDz2tW_I", "Khazad-dum first");
   assert.deepEqual(t.ids().slice(1).sort(), tagged("battle", plain).sort(), "then the battle tracks");
 
   t = engine();
@@ -364,10 +370,11 @@ test("bandits play battle; a dwarf NPC ally or a dwarf hold plays Khazad-dum, th
   ({ r } = await t.fight([GUNDRIK(), ...goblins(4)], hold));
   assert.match(r, /fight music "dwarf" \(4 Goblin\)/, "goblins in a dwarf hold");
 
-  t = engine({ live: SAVED });                               // the live list not read yet: Khazad-dum not found
+  t = engine({ live: SAVED });                               // the live list not read yet: Khazad-dum's id is pinned
   ({ r } = await t.fight([GUNDRIK(), ...goblins(2)], hold));
   assert.match(r, /fight music "dwarf"/);
-  assert.deepEqual([...t.ids()].sort(), tagged("battle", plain).sort(), "the battle tracks only");
+  assert.equal(t.ids()[0], "f44xDz2tW_I", "Khazad-dum first all the same");
+  assert.deepEqual(t.ids().slice(1).sort(), tagged("battle", plain).sort(), "then the battle tracks");
 
   t = engine();
   ({ r } = await t.fight([GUNDRIK(), ...bandits(3)], t.scene("s2", "Steppe", { make: { kind: "plains", land: "kislev" } })));
@@ -584,7 +591,7 @@ test("a fight's end that never reached the score: the 2 s check ends its music o
   assert.equal(t.S.cur, null);
   assert.equal(t.S.fight, null, "and the fight is no longer counted as on");
   assert.match(await t.score.hand({ foe: "skaven" }), /^layer 1: "terror" music for skaven/, "a foe named next plays its music");
-  assert.ok(t.score.trail().some((x) => /its fight c\d+ is gone; its end was missed$/.test(x)), "the trail says why");
+  assert.ok(t.score.trail().some((x) => /its fight c\d+ is gone$/.test(x)), "the trail says why");
 });
 
 test("a fight's end ends its music even when another fight is counted as running", async () => {

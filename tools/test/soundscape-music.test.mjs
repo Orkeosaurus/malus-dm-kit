@@ -300,9 +300,10 @@ test("a reserved word as an args key breaks Foundry's macro call, so a theme's P
   const yt = game.macros.getName("YouTube Music");
   assert.throws(() => yt.execute({ args: { action: "theme", for: "Gundrik" }, action: "theme", for: "Gundrik" }), SyntaxError);
   assert.match(await yt.execute({ args: { action: "theme", pc: "Gundrik" }, action: "theme", pc: "Gundrik" }), /^Gundrik has 2 themes: "gundrik's deal"/);
-  // Miri's dare: the two tracks named by title aren't in the saved list (YouTube unreadable here), Dustin's link is
-  assert.match(await yt.execute({ args: { action: "theme", pc: "Miri" }, action: "theme", pc: "Miri" }), /^layer 1: theme "miri's dare" playing \("Dustin's link for Miri"\)/);
-  assert.deepEqual(t.L1().playlist.map((x) => x.id), ["ysUhh-JQZRw"]);
+  // Miri's dare: its two tracks named by title have their ids pinned (found on the PC), so all three play even
+  // with YouTube unreadable here
+  assert.match(await yt.execute({ args: { action: "theme", pc: "Miri" }, action: "theme", pc: "Miri" }), /^layer 1: theme "miri's dare" playing \("(Devil's Dance Floor \(Flogging Molly\)|Inis Mona \(Eluveitie\)|Dustin's link for Miri)"\)/);
+  assert.deepEqual(t.L1().playlist.map((x) => x.id).sort(), ["Q2OC_lDrsRw", "mg_Gz8Xg2p4", "ysUhh-JQZRw"].sort());
   for (const args of [{ action: "library" }, { action: "music", name: "foundry", volume: 30 }, { action: "theme", end: true }]) {
     assert.doesNotThrow(() => yt.execute({ args, ...args }).catch(() => {}), `${JSON.stringify(args)} makes a valid macro call`);
   }

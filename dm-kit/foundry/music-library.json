@@ -148,7 +148,7 @@
    "when": "Gundrik's own big moment in a fight (a charge, holding a doorway), once Dustin has him start it. A fight in a dwarf place or with other dwarfs plays Khazad-dum by itself.",
    "volume": 35,
    "tracks": [
-    {"find": "khazad", "title": "Khazad-dum"}
+    {"id": "f44xDz2tW_I", "find": "khazad", "title": "Khazad-dum"}
    ]
   },
   "miri's dare": {
@@ -157,8 +157,8 @@
    "when": "Miri does something daring (a sprint, a climb, a leap, a chase), once Sable has her start it. End it when the moment is over.",
    "volume": 35,
    "tracks": [
-    {"find": "devil's dance floor", "title": "Devil's Dance Floor (Flogging Molly)"},
-    {"find": "inis mona", "title": "Inis Mona (Eluveitie)"},
+    {"id": "Q2OC_lDrsRw", "find": "devil's dance floor", "title": "Devil's Dance Floor (Flogging Molly)"},
+    {"id": "mg_Gz8Xg2p4", "find": "inis mona", "title": "Inis Mona (Eluveitie)"},
     {"id": "ysUhh-JQZRw", "title": "Dustin's link for Miri"}
    ]
   }
@@ -318,9 +318,9 @@
    "as7aIoURHGE": {"title": "On the Chopping Block (Total War: Warhammer 3 Soundtrack)", "voice": "none", "weight": "mid", "check": true, "note": "Total War; can't tell whose track it is", "by": "claude", "cues": []},
    "eQ31R5B8-Eo": {"title": "(read on the PC)", "cues": ["corruption"], "picked": true, "by": "dustin", "note": "Dustin's link, 2026-11-19: 'this could be a corruption track'"},
    "zSDFaw078Hc": {"title": "(read on the PC)", "cues": ["corruption:slaanesh"], "picked": true, "by": "dustin", "note": "Dustin's link, 2026-11-19: 'slaanesh related corruption'"},
-   "find:khazad-dum": {"title": "Khazad-dum", "find": "khazad", "cues": ["dwarf"], "picked": true, "voice": "none", "weight": "heavy", "by": "dustin", "note": "Dustin, 2026-11-19: 'khazad dum also for my dwarf', 'and dwarf related fights'; also the theme \"gundrik's stand\""},
-   "find:devils-dance-floor": {"title": "Devil's Dance Floor (Flogging Molly)", "find": "devil's dance floor", "cues": [], "voice": "words", "weight": "mid", "by": "dustin", "note": "Miri's theme \"miri's dare\": never in a cue"},
-   "find:inis-mona": {"title": "Inis Mona (Eluveitie)", "find": "inis mona", "cues": [], "voice": "words", "weight": "mid", "by": "dustin", "note": "Miri's theme \"miri's dare\": never in a cue"},
+   "find:khazad-dum": {"title": "Khazad-dum", "id": "f44xDz2tW_I", "find": "khazad", "cues": ["dwarf"], "picked": true, "voice": "none", "weight": "heavy", "by": "dustin", "note": "Dustin, 2026-11-19: 'khazad dum also for my dwarf', 'and dwarf related fights'; also the theme \"gundrik's stand\""},
+   "find:devils-dance-floor": {"title": "Devil's Dance Floor (Flogging Molly)", "id": "Q2OC_lDrsRw", "find": "devil's dance floor", "cues": [], "voice": "words", "weight": "mid", "by": "dustin", "note": "Miri's theme \"miri's dare\": never in a cue"},
+   "find:inis-mona": {"title": "Inis Mona (Eluveitie)", "id": "mg_Gz8Xg2p4", "find": "inis mona", "cues": [], "voice": "words", "weight": "mid", "by": "dustin", "note": "Miri's theme \"miri's dare\": never in a cue"},
    "ysUhh-JQZRw": {"title": "(read on the PC)", "cues": [], "by": "dustin", "note": "Dustin's link, 2026-11-19: 'also miri'. Miri's theme \"miri's dare\": never in a cue"},
    "find:the-end": {"title": "The End (The Doors)", "find": "the end", "cues": [], "asked": ["sorrow"], "voice": "words", "weight": "mid", "by": "claude", "note": "Apocalypse Now: singing, so only when asked"}
   }

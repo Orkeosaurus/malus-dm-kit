@@ -85,8 +85,10 @@ export function cueForPlace(flags = {}, score) {
 }
 
 // The track of a list whose title is the find words: the same title, else the one title that starts with
-// them, else the one title that has them as whole words. Two different tracks that fit: none (not sure which:
-// "the end" is in "Bringers of the End Times" and "Lords of the End Times").
+// them, else the one title where they close a name (no word after them: "The Doors - The End (Official
+// Audio)"), else the one title that has them as whole words. Two different tracks that fit: none (not sure
+// which: "the end" is in "Bringers of the End Times" and "Lords of the End Times").
+const closes = (f) => new RegExp(`(^|[^\\p{L}\\p{N}])${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*($|[^\\p{L}\\p{N}\\s])`, "u");
 export function findIn(list, text) {
   const f = lc(text);
   if (!f || !Array.isArray(list)) return null;
@@ -96,6 +98,8 @@ export function findIn(list, text) {
   if (exact) return exact;
   const starts = list.filter((x) => t(x).startsWith(f) && !/[\p{L}\p{N}]/u.test(t(x).charAt(f.length)));
   if (starts.length) return one(starts);
+  const re = closes(f), ends = list.filter((x) => re.test(t(x)));
+  if (ends.length) return one(ends);
   return one(list.filter((x) => wordIn(x?.title, f)));
 }
 // A tag line's video id: its key when that is one, else its id, else (a track of the live playlist named
@@ -491,7 +495,8 @@ export function createScore(api) {
     if (onIt) return end(" (the fight is over)");
     return "the fight is over";
   }
-  // a fight's music whose fight is gone (its end was missed: a reload, a lost message), checked every 2 s
+  // a fight's music whose fight is gone (its end never reached here: a reload, a lost message; or the end is
+  // still queued behind this check, when ending it here is the same thing), checked every 2 s
   const fightGone = (id) => !!id && !game.combats?.get?.(id)?.started;
   async function arrive(scene) {
     if (!scene) return null;
@@ -518,9 +523,9 @@ export function createScore(api) {
     // layer 2 at half while any music plays on layer 1 (whoever started it), back up after 6 s without
     if (playing()) { quietN = 0; if (!G.duck) duck(true); }
     else if (G.duck && !game.audio?.locked && ++quietN >= 3) { quietN = 0; duck(false); }
-    if (S.fight && !S.fight.waiting && fightGone(S.fight.combatId)) { note(`fight ${S.fight.combatId} is gone; its end was missed`); S.fight = null; save(); }
+    if (S.fight && !S.fight.waiting && fightGone(S.fight.combatId)) { note(`fight ${S.fight.combatId} is gone`); S.fight = null; save(); }
     if (S.cur?.level === "fight" && fightGone(S.cur.combatId)) {
-      note(`${S.cur.label}: its fight ${S.cur.combatId} is gone; its end was missed`);
+      note(`${S.cur.label}: its fight ${S.cur.combatId} is gone`);
       return end(" (the fight is over)");
     }
     const c = S.cur;

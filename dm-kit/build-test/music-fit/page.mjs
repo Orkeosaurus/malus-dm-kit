@@ -119,7 +119,8 @@ export async function inPage(what, arg) {
           system: { details: { species: { value: x.species } } }, prototypeToken: { name: x.name, actorLink: false, disposition: -1 },
         })), { renderSheet: false });
         await sleep(500);
-        return made.map((a) => ({ id: a.id, name: a.name, species: a.system?.details?.species?.value ?? null }));
+        const one = (a) => a && ({ id: a.id, name: a.name, species: a.system?.details?.species?.value ?? null });
+        return arg.list.map((x) => one(made.find((a) => a.name === `${PREFIX} ${x.name}`)) ?? null);   // in the order asked, not the order made
       } finally { clearInterval(timer); }
     }
     case "make-scene": {                                                 // arg {run}: a bare scene that is never activated

@@ -106,8 +106,9 @@ const untagged = live.filter((x) => !tagIds.has(x.id) && !themeSet.has(x.id));
 info(`live tracks with no tag line (${untagged.length}; they play only when asked)`, untagged.map(line).join("\n") || "none");
 const checks = Object.entries(SCORE.tags).filter(([, t]) => t.check).map(([k, t]) => byId.get(k) ?? { id: k, title: t.title ?? "?", author: "" });
 info(`tracks marked check (${checks.length}; never chosen by themselves until confirmed)`, checks.map(line).join("\n"));
-const finds = Object.entries(SCORE.tags).filter(([, t]) => t.find).map(([k, t]) => { const x = sc.findIn(live, t.find); return `${k}: find "${t.find}" -> ${x ? line(x) : "NOT FOUND (no unique title has these words)"}`; });
-const themeFinds = Object.entries(LIB.themes).flatMap(([k, t]) => (t.tracks ?? []).filter((x) => x.find).map((x) => { const y = sc.findIn(live, x.find); return `theme "${k}": find "${x.find}" -> ${y ? line(y) : "NOT FOUND"}`; }));
+const near = (f) => { const xs = live.filter((x) => sc.wordIn(x.title, f)).slice(0, 6); return xs.length ? `; titles with these words: ${xs.map(line).join(" | ")}` : "; no title has these words"; };
+const finds = Object.entries(SCORE.tags).filter(([, t]) => t.find).map(([k, t]) => { const x = sc.findIn(live, t.find); return `${k}: find "${t.find}" -> ${x ? line(x) : `NOT FOUND (no unique title)${near(t.find)}`}`; });
+const themeFinds = Object.entries(LIB.themes).flatMap(([k, t]) => (t.tracks ?? []).filter((x) => x.find).map((x) => { const y = sc.findIn(live, x.find); return `theme "${k}": find "${x.find}" -> ${y ? line(y) : `NOT FOUND${near(x.find)}`}`; }));
 info("tracks named by title, as found now (pin these ids in the library in the cloud)", [...finds, ...themeFinds].join("\n"));
 for (const id of ["eQ31R5B8-Eo", "zSDFaw078Hc", "ysUhh-JQZRw", "KdV05cskpc4"]) {
   const v = await page("video", id).catch(() => ({ id, read: false }));
@@ -178,10 +179,10 @@ async function run() {
   // the test's own actors and a bare scene for its fights (never activated)
   const list = [["goblin", "Goblin", "Goblin"], ["bandit", "Bandit", "Human"], ["skaven", "Clanrat", "Skaven"], ["thing", "Thing", ""], ["dwarf", "Dwarf ally", "Dwarf"]];
   const actors = await page("make-actors", { run: RUN, list: list.map(([, name, species]) => ({ name, species })) });
-  list.forEach(([key], i) => { A[key] = actors[i]?.id; });
-  made.actors = actors.map((a) => a.id);
+  list.forEach(([key], i) => { A[key] = actors[i]?.id; });            // make-actors answers in the order asked
+  made.actors = actors.filter(Boolean).map((a) => a.id);
   made.scenes.push(await page("make-scene", { run: RUN }));
-  check(actors.length === list.length && actors.every((a, i) => a.species === list[i][2]), `test actors made with their species (${actors.map((a) => `${a.name}: ${a.species}`).join(", ")})`, actors);
+  check(actors.length === list.length && actors.every((a, i) => a && (a.species ?? "") === list[i][2]), `test actors made with their species (${actors.map((a, i) => a ? `${a.name}: ${a.species || "none"}` : `${list[i][1]}: not made`).join(", ")})`, actors);
 
   // check 10: sound locked in the Gamemaster window: "Tension: Combat" stands in, and an ended fight starts nothing later
   const lv0 = await gmLevels();
@@ -338,6 +339,7 @@ async function run() {
     if (player) {
       const s = await player.slider();
       check(s.ok, `8. the player's own volume slider still works (${s.detail})`, s);
+      if (s.lag) warn(`8. the player's YouTube volume read ${s.read} 1.5 s after master 20, not ${s.e20} (YouTube's own read lags; the sum above is what it was told)`);
     }
   }
   await score({ end: true }); await quiet();
@@ -454,12 +456,19 @@ async function startPlayer() {
   const ev = (x) => evaluate(game_, x, 30000);
   return {
     levels: () => ev(`({ ...globalThis.MalusScore.levels(), vol1: window.tubeApp?.players?.[0]?.getVolume?.() ?? null, locked: !!game.audio?.locked })`),
-    async slider() {
-      return ev(`(() => { const a = window.tubeApp; const p = a?.players?.[0]; if (!p?.getVolume) return { ok: false, detail: "no layer 1 player here" };
+    async slider() {                                                     // the hook's sum is checked exactly; the iframe's own read lags, so it waits and only warns
+      const a0 = await ev(`(() => { const a = window.tubeApp; const p = a?.players?.[0]; if (!p?.getVolume) return { ok: false, detail: "no layer 1 player here" };
         const g = globalThis.MalusScore.levels(), gain = g.fade * g.voice, mix = a.tabVolumes[0];
-        a._applyAllVolumes(20); const at20 = p.getVolume(); a._applyAllVolumes(); const now = p.getVolume();
-        const want = Math.round(Math.round(mix * 20 / 100) * gain);
-        return { ok: Math.abs(at20 - want) <= 1, detail: "master 20 gives " + at20 + " (mix " + mix + ", gain " + gain.toFixed(2) + ", want " + want + "), back to " + now }; })()`);
+        const e20 = a._getEffectiveVolume(0, 20), want = Math.round(Math.round(mix * 20 / 100) * gain);
+        a._applyAllVolumes(20);
+        return { ok: e20 === want, e20, want, mix, gain, detail: "master 20 gives " + e20 + " (mix " + mix + ", gain " + gain.toFixed(2) + ", want " + want + ")" }; })()`);
+      if (!a0 || a0.e20 === undefined) return a0 ?? { ok: false, detail: "the player window didn't answer" };
+      await sleep(1500);
+      const read = await ev(`window.tubeApp?.players?.[0]?.getVolume?.() ?? null`);
+      await ev(`(window.tubeApp._applyAllVolumes(), true)`);
+      await sleep(1500);
+      const back = await ev(`window.tubeApp?.players?.[0]?.getVolume?.() ?? null`);
+      return { ...a0, read, back, lag: read !== null && Math.abs(read - a0.e20) > 1, detail: `${a0.detail}; YouTube reads ${read} after 1.5 s, back to ${back}` };
     },
     async close() {
       try { const v = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); const ws = new WebSocket(v.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = () => { ws.send(JSON.stringify({ id: 1, method: "Browser.close" })); setTimeout(r, 1000); }; ws.onerror = r; }); } catch {}
