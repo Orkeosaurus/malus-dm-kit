@@ -42,6 +42,6 @@
 - DM turns on the PC load no extra plugins or claude.ai connectors (bridge.py DM_ENV); add new user-level plugins to the off list. See dm-folder-plugins.md
 - TEST SANDBOX takes over the tutorial; Build 1 PASSED at abe0604, thread resolved 2026-11-19; a build deletes ONLY sandbox-flagged docs (af43db2, after a folder match undefined===undefined deleted the real PCs). Open: his first sitting, crash check, hire template finding. See sandbox-design.md
 - ROADMAP: project-files/roadmap.md; read before proposing work. Dustin's four answers (no freeze, two small fixes, no guide slimming, Miri's bow at session zero): roadmap-answers.md
-- MUSIC THAT FITS: Build 1 in the cloud (6ac9644), UNTESTED on the PC, PC step after the sandbox rerun; Build 2 (upkeep) later. See music-fit-design.md
+- MUSIC THAT FITS: Build 1 in the cloud (6ac9644 + fixes 856338e); first PC step failed 5 (stale hidden login, a missed fight end), PC rerun pending; Build 2 (upkeep) later. See music-fit-design.md, music-fit-build.md
 - TOKEN PLACEMENT: DESIGNED, brief project-files/briefs/token-placement.md, NOT built; all 13 answers "recommended", don't re-ask. See token-placement-design.md
 - 2026-11-19: WAYFINDER "Make the DM's memory last a long campaign": destination SETTLED (brief briefs/campaign-memory.md); CHARTED as GitHub map #3 (tickets #4-#18). See campaign-memory-design.md

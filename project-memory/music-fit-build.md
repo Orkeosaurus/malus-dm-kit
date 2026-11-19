@@ -1,12 +1,18 @@
 ---
 name: music-fit-build
-description: The score's Build 1 as built 2026-11-19 (6ac9644): what it does, the choices made in the build, what the PC step must do
+description: The score's Build 1 as built 2026-11-19 (6ac9644, fixes 856338e): what it does, the choices made, PC step status and lessons
 metadata:
   type: project
 ---
 
 Cloud thread "Build mood-fitting music" built Build 1 of `project-files/briefs/music-fit.md` (6ac9644 on
-main, 2026-11-19). UNTESTED on the PC: the PC step waits for the sandbox PC rerun to pass (coordinator).
+main, 2026-11-19). First PC step (09:31-09:44 UTC, after the sandbox passed): 5 FAIL, stopped at check 8. Fixes
+856338e on main; PC RERUN PENDING (asked of the coordinator 11:48 UTC; needs Dustin's one click).
+Lessons: a PC test must reload the hidden Claude login itself (a deploy doesn't; it kept the old module);
+`AudioHelper.play` never resolves in a sound-locked login (don't await it); v14 join form is
+`select[name=userid]` (dm-kit/panel/claude-login.mjs). A dwarf fight's music stayed on after its combat was
+deleted (cause not found; score.js now ends fight music whose combat is gone, and keeps a trail the test prints).
+Khazad-dum's live id looks like f44xDz2tW_I (to confirm in the rerun before pinning).
 
 **What it is:** `malus-narrator/score.js` (new, loaded by soundscape.js), YouTube Music `{action: "score",
 cue | foe | end | next | keep | hold | want}` (no reserved words as keys). Fight music on initiative (foes'
