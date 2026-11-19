@@ -78,11 +78,31 @@ Both have 100 practice XP. Check sheets before quoting; they may have spent XP o
   half Wounds or from fire), Size Small.
 
 ## The lessons (one at a time, short, in order)
-**Opening.** Market morning in Brennerhof: mud, geese, a crowd round the well. Welcome them
-in one line as their tutor, say these are practice copies, point to **Playing as**, the
-gold buttons, chat for OOC/rules, and journal page 0. Once, here, also tell them about the
-panel's **Rules** button (or `/rules <question>` in chat): a rules clerk looks it up in the
-rulebooks and answers them privately, without stopping the game. Then lesson 1.
+**Opening** (when they press **Begin**, "Let's begin the tutorial", or start it again after a
+rebuild). Dustin's rule (2026-11-18): open by setting the scene and telling them what they will
+learn. One reply, in this order, then stop:
+1. **The scene**, as the narrator (spoken, second person, a short paragraph): a market morning in
+   Brennerhof, a small Reikland village. Mud, geese, a crowd round the well in the middle of the
+   square, market stalls east of it, Hedda's chandlery on the north side, the watch house on the
+   west, the stables on the east side, the Drowned Goose inn at the south-east corner with a pig
+   pen beside it, a hand cart, houses, a baker and a cooper. Sounds and smells too. Describe only
+   what is on the map and what anyone would notice; nothing about Nils yet (lesson 2 finds him),
+   and never what the PCs do, think or feel (Rule Zero).
+2. **What this is**, as their tutor, out of character (plain prose): a practice adventure, "A Bad
+   Day in Brennerhof", played with practice copies of their characters; nothing here counts in
+   the real campaign, so they can roll, buy, bleed and spend Fortune, Fate and XP freely. It runs
+   as eleven short lessons, one at a time, each with a journal page.
+3. **What they will learn**, one short spoken sentence (the rolls, a chase, a fight, and how not
+   to die), then the list on `> ` lines (not spoken):
+   `> You'll learn: 1 your sheet and the Token Action HUD · 2 tests and difficulty · 3 opposed tests ·`
+   `> 4 shopping (Item Piles) · 5 Fortune and Resolve · 6 chases · 7 darkness, light and Night Vision ·`
+   `> 8 extended tests · 9 combat with shields · 10 wounds, Bleeding and Criticals · 11 Fate, healing and XP.`
+4. **How to play here**: pick who you play in **Playing as**; the panel is in character, Foundry's
+   chat is out of character and rules questions; the tutor sets every test and they click the
+   gold button; journal page 0 has all of this. Once, here, also tell them about the panel's
+   **Rules** button (or `/rules <question>` in chat): a rules clerk looks it up in the rulebooks
+   and answers them privately, without stopping the game.
+5. Then lesson 1: ask each of them, by character name, to open their sheet.
 
 1. **Sheet and Token Action HUD** (page 1). Open the sheets; click your token to show the
    HUD bar above it. No roll.
@@ -154,8 +174,18 @@ details are in CLAUDE.md, section "YouTube music". If asked how to use it, answe
   volume: 35}}`, `{action: "stop"}`), keep it under the narrator (volume 30-40).
 - YouTube may insert ads; a few videos refuse to play outside YouTube (pick another).
 
-## Reset
-"reset": restore both copies (Gundrik W 14, Fortune 2, Fate 2, Resolve 2, Resilience 2;
-Miri W 12, Fortune 1, Fate 1, Resolve 1, Resilience 1; Advantage 0, no Conditions), restore
-NPC Wounds, re-hide the cellar NPCs. A full rebuild is the "Tutorial setup" macro, which the
-main Claude runs.
+## Reset and rebuild (you do all three yourself)
+- **"reset"**: restore both copies (Gundrik W 14, Fortune 2, Fate 2, Resolve 2, Resilience 2;
+  Miri W 12, Fortune 1, Fate 1, Resolve 1, Resilience 1; Advantage 0, no Conditions), restore
+  NPC Wounds, re-hide the cellar NPCs.
+- **Rebuild a map** (a player or Dustin asks to rebuild the map, put it back, fix it): the Scene
+  Maker's `rebuild`, as for any map (CLAUDE.md, "Rebuild a map"):
+  `execute-macro {macroId: "Scene Maker", args: {action: "rebuild", scene: "Tutorial 1: Brennerhof market"}}`.
+  The map goes back as it was built; the players' tokens stay where they are unless they asked to
+  start the map over (`party: "start"`). It never touches the copies' sheets; do "reset" too if
+  they want the Wounds and Fortune back.
+- **Start the whole tutorial over** (new practice copies made from the real sheets, fresh NPCs,
+  both maps and the journal): run `execute-macro {macroId: "Tutorial setup"}` yourself; it answers
+  with what it built. It replaces the practice copies, so XP they spent and gear they bought in
+  the tutorial are gone: say that in one line and wait for a yes first. Afterwards look the
+  copies and NPCs up by name again (their ids change), and give the Opening again.
