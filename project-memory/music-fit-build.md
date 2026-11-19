@@ -1,18 +1,21 @@
 ---
 name: music-fit-build
-description: The score's Build 1 as built 2026-11-19 (6ac9644, fixes 856338e): what it does, the choices made, PC step status and lessons
+description: The score's Build 1 as built 2026-11-19 (6ac9644, fixes 856338e and e213756): what it does, the choices made, PC step status and lessons
 metadata:
   type: project
 ---
 
 Cloud thread "Build mood-fitting music" built Build 1 of `project-files/briefs/music-fit.md` (6ac9644 on
-main, 2026-11-19). First PC step (09:31-09:44 UTC, after the sandbox passed): 5 FAIL, stopped at check 8. Fixes
-856338e on main; PC RERUN PENDING (asked of the coordinator 11:48 UTC; needs Dustin's one click).
+main, 2026-11-19). PC step 1 (09:31-09:44 UTC): 5 FAIL. Fixes 856338e; PC rerun (~23:40 UTC): 4 FAIL, all in the
+test itself (make-actors answered out of order, slider read stale). Fixes e213756 on main 2026-11-19 late;
+SECOND PC RERUN PENDING (asked of the coordinator; needs Dustin's one click).
+Pinned ids (found on the PC): Khazad-dum f44xDz2tW_I, Devil's Dance Floor Q2OC_lDrsRw, Inis Mona mg_Gz8Xg2p4.
+"the end" (The Doors, ask-only) still by title; findIn now also takes words that close a title.
 Lessons: a PC test must reload the hidden Claude login itself (a deploy doesn't; it kept the old module);
 `AudioHelper.play` never resolves in a sound-locked login (don't await it); v14 join form is
-`select[name=userid]` (dm-kit/panel/claude-login.mjs). A dwarf fight's music stayed on after its combat was
-deleted (cause not found; score.js now ends fight music whose combat is gone, and keeps a trail the test prints).
-Khazad-dum's live id looks like f44xDz2tW_I (to confirm in the rerun before pinning).
+`select[name=userid]` (dm-kit/panel/claude-login.mjs); `Actor.createDocuments` may not answer in the order
+asked (match by name); YouTube's `getVolume()` lags `setVolume` (check `_getEffectiveVolume` instead).
+score.js ends fight music within 2 s once its combat is gone, and keeps a trail the PC test prints on a FAIL.
 
 **What it is:** `malus-narrator/score.js` (new, loaded by soundscape.js), YouTube Music `{action: "score",
 cue | foe | end | next | keep | hold | want}` (no reserved words as keys). Fight music on initiative (foes'
