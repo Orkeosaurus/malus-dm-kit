@@ -44,5 +44,4 @@
 - ROADMAP: project-files/roadmap.md; read before proposing work. Dustin's four answers (no freeze, two small fixes, no guide slimming, Miri's bow at session zero): roadmap-answers.md
 - MUSIC THAT FITS: Build 1 in the cloud (6ac9644), UNTESTED on the PC, PC step after the sandbox rerun; Build 2 (upkeep) later. See music-fit-design.md
 - TOKEN PLACEMENT: DESIGNED, brief project-files/briefs/token-placement.md, NOT built; all 13 answers "recommended", don't re-ask. See token-placement-design.md
-- CAMPAIGN MEMORY (wayfinder): brief briefs/campaign-memory.md, GitHub map #3, tickets #4-#17. See campaign-memory-design.md
-- 2026-11-19: WAYFINDER "Make the DM's memory last a long campaign": destination SETTLED; CHARTED as GitHub map #3 (tickets #4-#18). See campaign-memory-design.md
+- 2026-11-19: WAYFINDER "Make the DM's memory last a long campaign": destination SETTLED (brief briefs/campaign-memory.md); CHARTED as GitHub map #3 (tickets #4-#18). See campaign-memory-design.md
