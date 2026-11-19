@@ -132,29 +132,38 @@ async function connect() {
 
 // reload the Claude login's page, so it runs the narrator module as deployed (space.js); waits for the world.
 // The old page can still answer for a moment after the reload is asked for, so the wait is for a NEW page: its
-// performance.timeOrigin differs from the old one's. It must also have been up 7 s, so space.js's load check (4 s) has run.
+// performance.timeOrigin differs from the old one's. The narrator starts the space rule only after its ready hook has
+// read the voice feed, which took 24 s on the PC (2026-11-19), so the wait is for MalusSpace itself, then 6 s more
+// so space.js's load check (4 s after it starts) has run. Up to 90 s; a new page without the space rule by then
+// comes back with space: false, no page at all as null.
+const RELOAD_WAIT_S = 90;
 async function reloadClaude() {
   let was = null;
   try { was = await evaluate(page, "performance.timeOrigin", 5000); } catch (e) { /* the wait below still needs a new page */ }
   try { await evaluate(page, "setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch (e) { /* the page goes away */ }
-  for (let i = 0; i < 40; i++) {
+  let last = null, spaceSeen = null;
+  const until = Date.now() + RELOAD_WAIT_S * 1000;
+  while (Date.now() < until) {
     await sleep(1500);
     const p = await findGamePage();
     if (!p) continue;
     page = p;
     try {
       const r = await evaluate(page, "(() => ({ origin: performance.timeOrigin, up: performance.now(), ready: !!globalThis.game?.ready, space: !!globalThis.MalusSpace }))()", 5000);
-      if (r && r.origin !== was && r.ready && r.up > 7000) return r;
+      if (!r || r.origin === was || !r.ready) continue;
+      last = r;
+      if (r.space) { spaceSeen ??= Date.now(); if (Date.now() - spaceSeen >= 6000) return r; }
     } catch (e) { /* still loading */ }
   }
-  return null;
+  return last;
 }
+const reloadMiss = (r) => (r ? `the page came back, but without the narrator's space rule after ${RELOAD_WAIT_S} s` : `the page did not come back in ${RELOAD_WAIT_S} s`);
 
 // ============================================================================================================
 async function stepBefore() {
   await connect();
   const r = await reloadClaude();
-  check("the Claude login reloaded with the narrator module's space rule", !!r?.space, r ? "" : "the page did not come back in 60 s");
+  check("the Claude login reloaded with the narrator module's space rule", !!r?.space, r?.space ? "" : reloadMiss(r));
   const s = await connect();
   const snap = await inPage(snapCampaign);
   snap.files = fileHashes();
@@ -394,11 +403,11 @@ async function stepCheck() {
     await inPage(async () => { const j = game.journal.getName("DM Helper"); await j.setFlag("world", "dmHelperParked", { t: game.time.worldTime, at: Date.now(), weather: null, test: true }); });
     const up = await reloadClaude();
     let healed = null;
-    for (let i = 0; up && i < 20 && healed !== true; i++) {   // the load check runs 4 s in; allow it 10 s more to finish
+    for (let i = 0; up?.space && i < 20 && healed !== true; i++) {   // the load check runs 4 s in; allow it 10 s more to finish
       try { healed = await evaluate(page, "!game.journal.getName('DM Helper')?.getFlag('world', 'dmHelperParked')", 5000); } catch (e) { healed = false; }
       if (healed !== true) await sleep(500);
     }
-    check("after a crash with a sandbox scene active, the next load puts the campaign date back", healed === true, healed === null ? "the page did not come back in 60 s" : "");
+    check("after a crash with a sandbox scene active, the next load puts the campaign date back", healed === true, healed === null ? reloadMiss(up) : "");
     await inPage(setup);
   } else info("crash check", `skipped: ${s.tableGM}'s GM window does the date switch; close it and run the check again, or test by hand (brief check 2)`);
   return finish(s, camp0);
