@@ -240,6 +240,9 @@ law on magic, and the Hunt escalation track. Night of Blood is act one.
 - Existing handouts: `miri-wanted-poster` (Miri and Gundrik; Miri's wanted poster as it
   hangs on the roads). Re-use it rather than making a new one: to give it to Lambert or
   anyone else who sees a copy, add them to its `"for"`.
+- **Gundrik's theme** is "Gundrik's deal" (the Uncut Gems score) in the music library (see
+  "YouTube music"): cue it when Dustin has Gundrik haggle, fence goods, cut a shady deal or start
+  a heist. It never hints at Gundrik's secret.
 - **Lambert's magic is his player's call.** He has no magic talents yet; don't assume he can
   cast. Unlicensed magic in the Empire is a burning matter: make witch hunters a real threat.
 - Night of Blood is a book adventure, so its fights run at the book's numbers and stat blocks,
@@ -1154,13 +1157,31 @@ result.
 | Loop on/off | `{action: "loop", on: true}` |
 | Saved queues (presets) | `{action: "preset"}` lists them, `{action: "preset", name: "Tavern"}` plays one, `{action: "save", name: "Tavern"}` saves the current queue |
 | What's playing | `{action: "status"}` |
+| Named music (a whole playlist, shuffled) | `{action: "music", name: "foundry"}` |
+| A character's theme | `{action: "theme", name: "<theme>"}` (or `for: "<PC>"`); end it with `{action: "theme", end: true}` |
+| What's in the music library, and when to play it | `{action: "library"}` |
 
 - **Layers 1 to 5** play at the same time (`layer`, default 1). Layer 1 is music; layer 2 is
   the scene soundscapes (DM Helper `soundscape`, see "Ambient sound"): don't put anything on
   layer 2 with this macro.
-- **Music on layer 1 only when Dustin asks, or for a preset he made for the moment.** The
+- **Music on layer 1 only when Dustin asks, for a preset he made for the moment, or a
+  character theme (below).** The
   scene soundscapes and the built-in ambience stay the default sound of each scene. When YouTube music plays over them, keep it
   around volume 30-40 so it sits under the narrator. Don't announce changes in narration.
+- **The music library** (`library`) lists named music and character themes, each with when to
+  play it. Named music is a whole YouTube playlist read fresh each time (so Dustin's later edits
+  count), shuffled, at its own volume, leaving out every theme's tracks. "foundry" is Dustin's own
+  playlist: play it only when he asks for music. Asking for music that is already playing changes
+  nothing; `{action: "next"}` skips a track.
+- **Character themes.** A theme belongs to one PC (`for`) and has a moment (`when`); which PC has
+  which theme is under "The party". Cue it when that PC's player has them start such a moment,
+  never to push them into one. End it when the moment is over: that brings back what layer 1
+  played before, or quiet. At most once a scene, and don't announce it. A theme is the one
+  layer-1 track you may start without being asked. While one is on, the soundscape line in
+  `status` reminds you to end it.
+- Music, themes and scene soundscapes play from the Gamemaster window. After that window is
+  reloaded its sound waits for a click there: the answer then starts "waiting: sound is locked"
+  and the track starts by itself on the click. Carry on narrating.
 - Pick instrumental tracks with no talking or ads where you can; YouTube may still insert ads,
   and some videos can't play embedded (error 101/150: pick another).
 - Search goes through public web proxies, so keep queries to plain music words.

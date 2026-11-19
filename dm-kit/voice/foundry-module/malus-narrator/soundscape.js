@@ -263,7 +263,7 @@ export function statusLine() {
 // list is the fallback. A theme remembers what layer 1 had and "theme end" puts that back. A track
 // YouTube refuses (gone, can't be embedded) is skipped. Runs on the table GM's window like the rest.
 const MUSIC = 0;                 // Foundry Tube tab index 0 = layer 1
-const M = { theme: null, before: null, playing: null, pending: null };
+const M = { theme: null, before: null, playing: null, ids: null, pending: null };   // playing: the music's name, ids: its queue
 
 function musicNote() {
   return M.theme ? ` Theme "${M.theme}" is on layer 1: end it when the moment is over (YouTube Music {action: "theme", end: true}).` : "";
@@ -275,6 +275,17 @@ async function library() {
     if (r.ok) { const j = await r.json(); return { music: j.music ?? {}, themes: j.themes ?? {} }; }
   } catch {}
   return { music: {}, themes: {} };
+}
+
+// The theme whose tracks layer 1 holds, exactly, or null. After the Gamemaster window is reloaded during
+// a theme, M is empty while the theme still plays for everyone; this finds it again.
+function themeOnLayer(lib, st) {
+  const ids = new Set((st?.playlist ?? []).map((x) => x.id));
+  if (!ids.size) return null;
+  return Object.keys(lib.themes).find((k) => {
+    const t = (lib.themes[k].tracks ?? []).map((x) => videoId(x?.id ?? x));
+    return t.length === ids.size && t.every((id) => ids.has(id));
+  }) ?? null;
 }
 
 const keyOf = (lib, name) => Object.keys(lib).find((k) => lc(k) === lc(name)) ?? null;
@@ -384,6 +395,8 @@ async function music(a) {
   if (game.audio?.locked) { M.pending = () => music(a); waitForUnlock(); return lockedNote(`music "${key}"`); }
   const e = lib.music[key];
   await ready(app);
+  const cur = layerNow(app, MUSIC);
+  if (!M.theme && M.playing === key && cur?.playing && M.ids?.has(cur.id)) return `music "${key}" is already playing ("${cur.title}"); {action: "next"} skips a track`;
   let { list, live } = await tracksOf(app, e);
   if (e.skipThemes !== false) {
     const theirs = new Set(Object.values(lib.themes).flatMap((t) => (t.tracks ?? []).map((x) => videoId(x?.id ?? x))));
@@ -391,11 +404,12 @@ async function music(a) {
   }
   if (!list.length) return `music "${key}" has no tracks to play`;
   if (e.shuffle !== false) list = shuffled(list);
-  M.theme = null; M.before = null; M.playing = key;
+  const ended = M.theme;
+  M.theme = null; M.before = null; M.playing = key; M.ids = new Set(list.map((x) => x.id));
   await startQueue(app, list, { volume: a.volume ?? e.volume ?? VOLUME });
-  const now = await started(app, new Set(list.map((x) => x.id)));
-  if (!now) { M.playing = null; return notStarted(`music "${key}"`); }
-  return `layer 1: music "${key}" playing, ${list.length} tracks${e.shuffle !== false ? " shuffled" : ""}${live ? "" : " (YouTube couldn't be read, so the library's saved track list)"}; now "${now.title}"`;
+  const now = await started(app, M.ids);
+  if (!now) { M.playing = null; M.ids = null; return notStarted(`music "${key}"`); }
+  return `layer 1: music "${key}" playing, ${list.length} tracks${e.shuffle !== false ? " shuffled" : ""}${live ? "" : " (YouTube couldn't be read, so the library's saved track list)"}; now "${now.title}"${ended ? `; theme "${ended}" ended` : ""}`;
 }
 
 async function theme(a) {
@@ -409,13 +423,16 @@ async function theme(a) {
   await ready(app);
   const { list } = await tracksOf(app, e);
   if (!list.length) return `theme "${key}" has no tracks to play`;
+  if (!M.theme) { const left = themeOnLayer(lib, app.tabsState[MUSIC]); if (left) { M.theme = left; M.before = null; } }
   const cur = layerNow(app, MUSIC);
   if (M.theme === key && cur?.playing && list.some((x) => x.id === cur.id)) return `theme "${key}" is already playing ("${cur.title}")`;
   if (!M.theme) {
     // what layer 1 had, to put back at theme end
     const st = app.tabsState[MUSIC], p = app.players?.[MUSIC];
+    // (music: its name only while layer 1 still holds that music's queue, not a track played since by hand)
+    const ours = !!M.playing && st.playlist.length > 0 && st.playlist.every((x) => M.ids?.has(x.id));
     M.before = st.playlist.length && st.currentIndex >= 0
-      ? { playlist: [...st.playlist], index: st.currentIndex, time: p?.getCurrentTime?.() ?? 0, playing: p?.getPlayerState?.() === 1, loop: !!st.isLooping, volume: app.tabVolumes?.[MUSIC] ?? VOLUME, music: M.playing }
+      ? { playlist: [...st.playlist], index: st.currentIndex, time: p?.getCurrentTime?.() ?? 0, playing: p?.getPlayerState?.() === 1, loop: !!st.isLooping, volume: app.tabVolumes?.[MUSIC] ?? VOLUME, music: ours ? M.playing : null, ids: ours ? M.ids : null }
       : null;
   }
   M.theme = key;
@@ -428,11 +445,18 @@ async function theme(a) {
 
 async function endTheme() {
   const app = tube();
-  if (!M.theme) return "no theme is playing";
+  let note = "";
+  if (!M.theme) {
+    // The Gamemaster window was reloaded during a theme: end it all the same, and go quiet.
+    const key = themeOnLayer(await library(), app?.tabsState?.[MUSIC]);
+    if (!key) return "no theme is playing";
+    M.theme = key; M.before = null;
+    note = " (the Gamemaster window was reloaded since it started, so what played before can't come back)";
+  }
   const was = M.theme, b = M.before;
-  M.theme = null; M.before = null; M.playing = b?.playing ? b.music : null;
+  M.theme = null; M.before = null; M.playing = b?.music ?? null; M.ids = b?.ids ?? null;
   if (!app) return `theme "${was}" ended`;
-  if (!b) { await clearLayer(app, MUSIC); return `theme "${was}" ended; layer 1 is quiet`; }
+  if (!b) { await clearLayer(app, MUSIC); return `theme "${was}" ended; layer 1 is quiet${note}`; }
   await startQueue(app, b.playlist, { volume: b.volume, loop: b.loop, index: b.index, time: b.time, play: b.playing });
   return `theme "${was}" ended; layer 1 ${b.playing ? "plays" : "has back, stopped,"} ${b.music ? `music "${b.music}"` : `"${b.playlist[b.index].title}"`}`;
 }

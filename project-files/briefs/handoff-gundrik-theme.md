@@ -1,7 +1,9 @@
 # Handoff: Gundrik's deal theme and the "foundry" playlist
 
-Status: ready-for-agent (code committed, not yet deployed or tested)
+Status: cloud work done, waiting for the PC step (see "PC step" at the end)
 Thread: "Set up Gundrik's deal music cue" (2026-11-19). Handed off when Dustin moved all work to the repo.
+Taken up in the cloud by thread "Finish Gundrik's theme in the repo" (2026-11-19): items 1 and 3 below
+are done, item 2 is now the PC step at the end, item 4 was asked.
 
 ## Goal
 
@@ -89,3 +91,44 @@ Thread: "Set up Gundrik's deal music cue" (2026-11-19). Handed off when Dustin m
 
 - Scene soundscapes and the Ambience playlists (unchanged).
 - Making themes from inside the game. A new theme is a new entry in music-library.json, then deploy.
+
+## Cloud thread, 2026-11-19 ("Finish Gundrik's theme in the repo")
+
+- **Tested against mocks** of Foundry, Foundry Tube 1.5.0 (its real `broadcastState`, `playNext`,
+  `_syncPlaylistState` copied) and the YouTube player: `node --test tools/test/*.test.mjs`, 15 tests.
+  The build's code passed its main paths. Five gaps were found and fixed in `soundscape.js`:
+  - `music` asked for while it already plays restarted and reshuffled the queue; now it answers
+    "already playing" (and `{action: "next"}` skips a track).
+  - A theme over a track played by hand with the plain macro called it "music "foundry"" at theme
+    end; now the music's name is kept only while layer 1 still holds that music's own queue.
+  - `music` during a theme now says the theme ended.
+  - `theme end` after the Gamemaster window was reloaded said "no theme is playing" while the
+    theme went on for everyone; now a layer 1 holding exactly a theme's tracks is ended (quiet).
+  - The theme asked for again after such a reload saved the theme itself as "what played before",
+    so theme end would have started it over; now it answers "already playing" and ends quiet.
+- **Not testable in the cloud:** YouTube is blocked from cloud containers, so the live playlist read
+  (the watch page through r.jina.ai) is checked only on the PC.
+- **DM kit lines added** (`dm-kit/CLAUDE.md`): three rows and three bullets in "YouTube music",
+  written for any PC (the guide names PCs only in its campaign section), and one bullet under "The
+  party" that names Gundrik's theme.
+- **Open question asked** on a decision card in the thread: does the DM start "foundry" on its own?
+  Built for the recommended answer, only when Dustin asks (the library's `when` and the DM kit line
+  both say so). If he picks otherwise, change `music.foundry.when` in `music-library.json` and the
+  "The music library" bullet in `dm-kit/CLAUDE.md`.
+
+## PC step (replaces item 2 above)
+
+The usual steps in `docs/agents/pc-step.md` (game off, sync run, deploy check), then step 4:
+
+    node dm-kit/build-test/gundrik-theme/test-music.mjs
+
+Needs the Gamemaster window (Foundry app) open and no players in the game. The script reloads that
+window so it runs the pushed `soundscape.js`, then prints `>>> Dustin: click once anywhere in the
+Gamemaster window`: sound there starts only after a click, and it waits up to 3 minutes for it. It
+then checks, through the hidden Claude login as the DM's bridge does: the library; "foundry" plays
+112 shuffled tracks at volume 30 with no Uncut Gems track; asking again leaves it playing; layer 2
+untouched; another client gets the same track; the theme plays the four Uncut Gems tracks in order
+at 40; the status line reminds the DM; theme end brings the music back on the same track; a theme on
+a quiet layer 1 ends quiet. It puts layer 1 back as it found it, stopped, and exits 0 when every
+check passes. A WARN that YouTube couldn't be read means the saved track list played: the live read
+failed (proxies down), which is not a failure of the build. `--no-reload` skips the reload.
