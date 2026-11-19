@@ -1,6 +1,6 @@
 # Handoff: the DM can rebuild any map
 
-Status: ready-for-agent (code half done; untested in Foundry)
+Status: code done in the cloud (32f1c70, thread "Finish the map rebuild in the repo"); waiting on the PC step below
 Thread: "Fix the DM's tutorial map rebuild" (2026-11-18/19, Opus build). Handed off because Dustin moved
 all work to the repo (2026-11-19: "move all work to the repo"); the PC only pulls, deploys and tests.
 
@@ -93,6 +93,49 @@ all work to the repo (2026-11-19: "move all work to the repo"); the PC only pull
    wording), and the "1. The crowd" note should sit where Nils is.
 6. **Project memory**: one line in MEMORY.md and a section in `map-maker-design.md`: rebuild exists, where starts
    live, the decisions above, and Dustin's "words and map agree" clarification.
+
+## Done in the cloud (2026-11-19, thread "Finish the map rebuild in the repo")
+
+Commit `32f1c70` does steps 1, 4 and 5 above, plus:
+- `rebuild {op: "list"}` says how each scene of the space would be rebuilt (kept start, compendium, builder only,
+  cannot yet); `keep: true, scenes: [names or ids]` keeps several at once.
+- A rebuild keeps the DM Helper's watch areas (Regions flagged `dmHelperWatchRegion`) as they are now.
+- A Scene Maker copy (flag `sceneMaker.place`) is never rebuilt from its raw pack: that would bring back the module's
+  pins and tokens and drop the copy's fixes. Old places with no kept start answer with the keep hint.
+- TUTORIAL.md: the opening's crowd and lesson 2's farmer are cast round Nils. SANDBOX.md (sandbox thread) already
+  carries "Words and map agree" and points at CLAUDE.md "Rebuild a map", which now exists.
+- Checked in the cloud only: the file parses as the loader runs it, and a Node stand-in for Foundry ran keep,
+  rebuild, `party: "start"`, undo twice, a fight refused, a failed create put back, a scene with no start refused,
+  journey pins and marker kept, the compendium guard, list and multi-keep. Not yet run in Foundry.
+
+## PC step for this build (docs/agents/pc-step.md, with these as step 4)
+
+No player logged in, Foundry up with Malus, the hidden Claude login up.
+1. `node tools/game-on.mjs` prints `off`.
+2. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push` ends `Status green`
+   and `git log --oneline -5` shows `32f1c70` (or later). If it says `Paused`, the sandbox build holds the sync:
+   report it and stop.
+3. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/deploy.ps1 -Check` prints `clean` (else deploy, then
+   check again). `scene-maker.js` must be the new one in `Data\worlds\malus\dm-helper`.
+4. Back up the world (a dated copy as Start Malus makes, workflow rule 4).
+5. `node dm-kit/build-test/map-rebuild/test-rebuild.mjs` ends `ALL CHECKS PASSED`. It makes throwaway scenes named
+   "zz Rebuild test ..." in the campaign space (a fan-map copy, a town map, a cave, a room, a bare scene), activates
+   the test map for a moment (Dustin's Gamemaster window follows it) and puts the active scene back. It tests open,
+   town, make and build keeping starts; rebuild putting walls, the door, lights and NPC tokens back; a cast NPC
+   taken off; the PC token left where it was; the same id; the scene active again; fresh fog; `party: "start"`;
+   undo twice; a fight refusing; a scene with no start refusing; a town map's pin and marker kept; `op: "list"`.
+   Report every FAIL line with its text. The journey action is not run (it would reuse the campaign's own Journey
+   scene); it shares the town's code path.
+6. With Dustin's OK only: `node dm-kit/build-test/map-rebuild/test-rebuild.mjs --cleanup` deletes the scenes the
+   test made (flag `world.rebuildTest`) after running again. Without his OK they stay, harmless, in "Places" and
+   "Journeys and towns".
+7. Seed the starts (step 2 above): `node dm-kit/build-test/map-rebuild/seed-starts.mjs` lists the campaign scenes
+   with no kept start that the Scene Maker did not make, with their token count and last change. If none was played
+   on since it was set up (Night of Blood unchanged since the book restore, 2026-11-17 10:50; the module scenes
+   with 0 tokens), `node dm-kit/build-test/map-rebuild/seed-starts.mjs --keep`. A scene that was played on stays
+   out: report it, and the DM keeps it when it is as it should begin. The tutorial's two scenes are left alone
+   (the sandbox replaces them; their rebuild is "Tutorial setup" after a yes).
+8. Report to the thread: the commit tested and each line of steps 5 and 7.
 
 ## Out of scope
 
