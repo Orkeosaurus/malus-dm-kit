@@ -13,6 +13,16 @@ on each step; the date jump answers the weather module's "Overwrite existing for
 weather cards; the notice board stands against the inn's east wall; the store room's back door is locked. The
 first run left the sandbox half reset (its date and two zz test files); the next reset puts that right.
 
+**Second PC step (c2bf20a) deleted real actors.** The build's cleanup also took "actors in the Tutorial folder";
+the first build had removed that folder, so `x.folder?.id === tutActorFolder?.id` was `undefined === undefined`
+and matched every actor outside a folder: the three real PCs, a campaign NPC and the default item pile (none had
+a sandbox flag). They were put back from the world backup with their own ids. Fixed in the commit after c2bf20a:
+a build deletes only documents with a sandbox flag (`sandboxLeftovers` in sandbox.js, tested by
+`tools/test/sandbox-cleanup.test.mjs`), stops before any change if a flagged actor is a party PC or one a player
+owns or plays (a copy, owned by its player, is the exception), names what sits in a sandbox folder unflagged
+instead of deleting it, and has a dry run (`build {dry: true}`). The test script's build step does that dry run
+first and stops if it would delete an actor from the before record, then checks every such actor is still there.
+
 ## What is in this commit
 
 All of it untested in Foundry unless the line says otherwise. The panel tests pass (157, incl. the new
@@ -114,10 +124,12 @@ date switch runs in the table GM's window, and the crash check needs the hidden 
    python process listening on port 30777, then `powershell -NoProfile -ExecutionPolicy Bypass -File
    dm-kit/panel/start-malus.ps1`, which also makes the dated world backup (workflow rule 4). Check that
    `http://127.0.0.1:30777/` answers.
-5. `node dm-kit/build-test/sandbox/test-sandbox.mjs before` (reloads the Claude login, records the campaign).
+5. `node dm-kit/build-test/sandbox/test-sandbox.mjs before` (reloads the Claude login, records the campaign and
+   every actor outside the sandbox). Run it again after any restore from a backup, so the record is current.
 6. `node dm-kit/build-test/sandbox/test-sandbox.mjs build --also "Lambert Georgroch"` (Lambert has no owner, so
    the party is not found without it; the build remembers him). It deletes the retired "Tutorial setup" macro
-   first, then builds: the old tutorial scenes, NPCs and horses out, the lesson journal kept, the copies, six maps,
+   first, then does a dry run (`STOPPED before the build` if it would delete any actor from the before record:
+   report it, change nothing), then builds: the old tutorial scenes, NPCs and horses out, the lesson journal kept, the copies, six maps,
    the hub's people, the stocked start, the test card. Report its whole output; any `WARNING` is a FAIL.
 7. Look at each fixed map with foundry-mcp `get-scene-image` (the hub "The Old Toll Inn", "Kettleford",
    "The Drip Cave", "The Old Hold", "The High Road", the Journey map). On the hub: the innkeeper, smith and pedlar

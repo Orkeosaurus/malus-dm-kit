@@ -110,7 +110,7 @@ const CORE = "wfrp4e-core.tables", UIA = "wfrp4e-up-in-arms.tables";
 const JOURNAL = SANDBOX ? "DM Helper (Sandbox)" : "DM Helper";   // GM only; the sandbox's twin never mixes with the campaign's
 async function journal() {
   return game.journal.getName(JOURNAL)
-    ?? await JournalEntry.create({ name: JOURNAL, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {} } } });
+    ?? await JournalEntry.create({ name: JOURNAL, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {}, ...(SANDBOX ? { sandbox: true } : {}) } } });
 }
 const pageFor = (j, name) => j.pages.find(p => p.name.toLowerCase() === String(name).toLowerCase());
 const cfgOf = j => j?.getFlag("world", "dmHelperConfig") ?? {};
@@ -659,7 +659,8 @@ const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 async function playerJournal(name, ownership, folder) {
   if (SANDBOX && !folder) folder = await notesFolder();      // every sandbox player journal goes in the "Sandbox" folder
   let j = game.journal.getName(name);
-  if (!j) j = await JournalEntry.create({ name, ownership, ...(folder ? { folder: folder.id } : {}) });
+  // a sandbox page carries the sandbox flag: a sandbox rebuild deletes only flagged documents
+  if (!j) j = await JournalEntry.create({ name, ownership, ...(folder ? { folder: folder.id } : {}), ...(SANDBOX ? { flags: { world: { sandbox: true } } } : {}) });
   else if (ownership && JSON.stringify(j.ownership) !== JSON.stringify({ ...j.ownership, ...ownership })) await j.update({ ownership: { ...j.ownership, ...ownership } });
   return j;
 }

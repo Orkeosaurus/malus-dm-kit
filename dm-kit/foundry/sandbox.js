@@ -14,9 +14,10 @@
 // (the repo's dm-kit/foundry/sandbox.js), then run tools\deploy.ps1. Never edit the copy.
 //
 // actions
-//   build  {also?: ["<PC>"], force?}   rebuild: delete everything flagged as the sandbox's and make it fresh: the
+//   build  {also?: ["<PC>"], force?, dry?}   rebuild: delete everything flagged as the sandbox's and make it fresh: the
 //                                      copies, six fixed maps, the hub's people, the stocked start, the test card.
 //                                      For a build or the main Claude, never in play (refused while a player is on).
+//                                      With dry, nothing changes: it lists what a build would delete.
 //   reset  {only?: "<PC>"}             back to the stocked start (any player may order it; the DM runs it). With only,
 //                                      just that copy matches its real sheet again ("Restore <PC>").
 //   mark   {test, as: "tried" | "bug" | "clear", note?}   a mark on the test card (the DM, after a named test)
@@ -69,9 +70,9 @@ async function bridge(path, body) {
 let PARTY = null;
 try { PARTY = await import("/modules/malus-narrator/party.js"); } catch (e) { PARTY = null; }
 
-const isCopy = x => !!x?.getFlag?.("world", "tutorialCopy");
+// a copy points at a real PC that is not itself (a stray flag on a real sheet does not make it a copy)
+const isCopy = x => { const of = x?.getFlag?.("world", "tutorialOf"); return !!x?.getFlag?.("world", "tutorialCopy") && !!of && of !== x.id; };
 const isSandboxScene = s => !!s?.getFlag?.("world", "tutorial");
-const isSandboxActor = x => !!(x?.getFlag?.("world", "sandbox") || x?.getFlag?.("world", "tutorialNPC") || isCopy(x));
 const helper = () => game.journal.getName(HELPER);
 const copyOf = pc => game.actors.find(x => isCopy(x) && x.getFlag("world", "tutorialOf") === pc.id) ?? null;
 const realOf = copy => game.actors.get(copy?.getFlag?.("world", "tutorialOf")) ?? null;
@@ -90,6 +91,35 @@ function findActorNamed(n) {
   const all = game.actors.filter(x => x.type === "character" && !isCopy(x));
   return all.find(x => lc(x.name) === lc(n)) ?? all.find(x => firstWord(x.name).toLowerCase() === firstWord(n).toLowerCase()) ?? null;
 }
+
+// ---------- what a build may delete (tested by tools/test/sandbox-cleanup.test.mjs) ----------
+// Only what carries one of the sandbox's own flags, never what a folder or a name points at. On 2026-11-19 the second
+// build also took "actors in the Tutorial folder" after the first build had removed that folder: undefined ===
+// undefined matched every actor outside a folder, and the real PCs, an NPC and the item pile were deleted (put back
+// from the world backup). So: actors by flag only, and a flagged actor that a player owns or plays, or that is a
+// party PC, stops the build before any change (a copy is owned by its player by design: owning one is the exception).
+// Journals: by flag, or by one of the exact "(Sandbox)" names the DM Helper gave its pages before they were flagged.
+const SB_ACTOR_FLAGS = ["sandbox", "tutorialNPC", "tutorialCopy"];
+const SB_JOURNAL_FLAGS = ["sandbox", "sandboxCard", "malusPeopleSandbox"];
+const SB_JOURNAL_NAMES = [HELPER, "Party ledger (Sandbox)", "Places you know (Sandbox)", "Party notes (Sandbox)",
+  "Places you've been (Sandbox)", "People you've met (Sandbox)"];
+const SB_FOLDERS = ["Sandbox", "Sandbox cast", "Sandbox handouts", "Sandbox recaps", "Tutorial"];
+const playedBy = x => game.users.some(u => u.character?.id === x.id);
+const ownedByPlayer = x => game.users.some(u => !u.isGM && !!x.testUserPermission?.(u, "OWNER"));
+function sandboxLeftovers(alsoIds = []) {
+  const flagged = d => SB_ACTOR_FLAGS.some(k => !!d.getFlag?.("world", k));
+  const party = new Set([...realPCs(alsoIds).map(x => x.id), ...alsoIds]);
+  const actors = game.actors.filter(flagged);
+  const blocked = actors.filter(x => party.has(x.id) || playedBy(x) || (!isCopy(x) && ownedByPlayer(x)));
+  const lessons = game.journal.getName(LESSONS);
+  const journals = game.journal.filter(j => j !== lessons && (SB_JOURNAL_FLAGS.some(k => !!j.getFlag?.("world", k))
+    || String(j.getFlag?.("world", "handout")?.id ?? "").startsWith("sandbox-") || SB_JOURNAL_NAMES.includes(j.name)));
+  // what sits in a sandbox folder without a flag is left, and named, so nothing goes unseen
+  const inFolder = d => !!d.folder && SB_FOLDERS.includes(d.folder.name);
+  const unflagged = [...game.actors.filter(x => inFolder(x) && !actors.includes(x)), ...game.journal.filter(j => inFolder(j) && j !== lessons && !journals.includes(j))];
+  return { scenes: game.scenes.filter(isSandboxScene), actors, journals, blocked, unflagged };
+}
+// ---------- end of what a build may delete ----------
 
 // a copy is the real sheet as it stands, with its owners; the same id again when it is remade (tokens stay linked)
 async function makeCopy(real, keepId = null) {
@@ -294,7 +324,7 @@ async function restoreScene(scene) {
   return `${scene.name}: ${tk.back} start token(s) back, ${Math.max(0, n)} other token(s) gone; doors, lights, props and pins as they started`;
 }
 // the sandbox helper's memory (watches, clocks, wages, accounts, places rolled, time) as it started
-const HELPER_KEEP = ["sandboxStart", "sandboxAlso", "sandboxTime", "sandboxMarks", "sandboxStartTime", "sandboxHidClocks"];
+const HELPER_KEEP = ["sandbox", "sandboxStart", "sandboxAlso", "sandboxTime", "sandboxMarks", "sandboxStartTime", "sandboxHidClocks"];
 async function snapHelper() {
   const j = helper();
   const flags = Object.fromEntries(Object.entries(foundry.utils.deepClone(j.flags.world ?? {})).filter(([k]) => !HELPER_KEEP.includes(k)));
@@ -317,8 +347,10 @@ async function restoreHelper() {
 }
 // start actors (the hub's people, the hirelings): their sheets as they started
 async function snapActors(ids) {
+  const { actors: mine, blocked } = sandboxLeftovers(helper()?.getFlag("world", "sandboxAlso") ?? []);
   for (const id of ids) {
     const x = game.actors.get(id); if (!x) continue;
+    if (!mine.includes(x) || blocked.includes(x)) { say(`WARNING: "${x.name}" is not the sandbox's own; its sheet is not recorded for resets`); continue; }
     await x.setFlag("world", "sandboxStartSheet", { system: x.toObject().system, items: x.items.map(i => i.toObject()), effects: x.effects.map(e => e.toObject()) });
   }
 }
@@ -445,20 +477,22 @@ case "build": {
     ...[].concat(a.also ?? []).map(n => findActorNamed(n)?.id).filter(Boolean)])];
   for (const n of [].concat(a.also ?? [])) if (!findActorNamed(n)) say(`WARNING: no character "${n}" for also`);
 
-  // 1. delete everything flagged as the sandbox's (and the old tutorial), never anything else
-  const sbScenes = game.scenes.filter(isSandboxScene);
+  // 1. delete everything flagged as the sandbox's, never anything else (sandboxLeftovers above)
+  const { scenes: sbScenes, actors, journals, blocked, unflagged } = sandboxLeftovers(alsoIds);
+  if (blocked.length) return `STOPPED before any change: ${blocked.map(x => `"${x.name}" (${x.id})`).join(", ")} ` +
+    `carr${blocked.length > 1 ? "y" : "ies"} a sandbox flag but ${blocked.length > 1 ? "are" : "is"} a player's or the party's; ` +
+    `a build never deletes those. Look at its world flags (sandbox, tutorialCopy, tutorialNPC) first.`;
+  if (a.dry) return [`Dry run, nothing changed. A build would delete: ${sbScenes.length} scene(s) (${sbScenes.map(s => s.name).join(", ") || "none"}); ` +
+    `${actors.length} actor(s) (${actors.map(x => x.name).join(", ") || "none"}); ${journals.length} journal(s) (${journals.map(j => j.name).join(", ") || "none"}).`,
+    unflagged.length ? `It would leave, with no sandbox flag: ${unflagged.map(d => d.name).join(", ")}.` : "",
+    `ids: ${JSON.stringify({ scenes: sbScenes.map(x => x.id), actors: actors.map(x => x.id), journals: journals.map(x => x.id) })}`].filter(Boolean).join("\n");
   for (const c of game.combats.filter(c => sbScenes.some(s => s.id === c.scene?.id))) await c.delete();
-  const tutActorFolder = game.folders.find(f => f.type === "Actor" && f.name === "Tutorial");
-  const actors = game.actors.filter(x => isSandboxActor(x) || x.folder?.id === tutActorFolder?.id ||
-    ["Sandbox", "Sandbox cast"].includes(x.folder?.name));
-  const sbFolders = new Set(game.folders.filter(f => f.type === "JournalEntry" && ["Sandbox", "Sandbox handouts", "Sandbox recaps", "Tutorial"].includes(f.name)).map(f => f.id));
   const lessons = game.journal.getName(LESSONS);
-  const journals = game.journal.filter(j => j !== lessons && (j.name === HELPER || j.getFlag("world", "sandbox") || j.getFlag("world", "sandboxCard")
-    || j.getFlag("world", "malusPeopleSandbox") || String(j.getFlag("world", "handout")?.id ?? "").startsWith("sandbox-") || sbFolders.has(j.folder?.id)));
   if (sbScenes.length) await Scene.deleteDocuments(sbScenes.map(s => s.id));
   if (actors.length) await Actor.deleteDocuments(actors.map(x => x.id));
   if (journals.length) await JournalEntry.deleteDocuments(journals.map(j => j.id));
-  say(`Deleted the old sandbox and tutorial: ${sbScenes.length} scene(s) (${sbScenes.map(s => s.name).join(", ") || "none"}), ${actors.length} actor(s), ${journals.length} journal(s).`);
+  say(`Deleted the old sandbox and tutorial: ${sbScenes.length} scene(s) (${sbScenes.map(s => s.name).join(", ") || "none"}), ${actors.length} actor(s) (${actors.map(x => x.name).join(", ") || "none"}), ${journals.length} journal(s).`);
+  if (unflagged.length) say(`Left in the sandbox folders, with no sandbox flag (a build deletes only flagged ones): ${unflagged.map(d => d.name).join(", ")}.`);
   for (const f of game.folders.filter(f => f.name === "Tutorial" && ["Actor", "Scene"].includes(f.type))) {
     if (!f.contents?.length) await f.delete();
   }
@@ -474,7 +508,7 @@ case "build": {
 
   // 2. the sandbox helper journal (GM only), holding the start date before any sandbox scene is active
   if (!game.journal.getName(CAMP_HELPER)) await JournalEntry.create({ name: CAMP_HELPER, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {} } } });
-  await JournalEntry.create({ name: HELPER, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {}, sandboxAlso: alsoIds,
+  await JournalEntry.create({ name: HELPER, ownership: { default: 0 }, flags: { world: { sandbox: true, dmHelperConfig: {}, sandboxAlso: alsoIds,
     sandboxTime: { t: t0, at: Date.now(), weather: null } } } });
   say(`Start date: ${dateText(t0)}.`);
 
@@ -640,7 +674,9 @@ case "reset": {
   }
   if (places.length) say(`Places made on request kept (the same name opens the same map), their other tokens removed: ${places.map(s => s.name).join(", ")}.`);
   let people = 0;
-  for (const x of game.actors.filter(x => x.getFlag("world", "sandboxStartSheet"))) if (await restoreActor(x)) people++;
+  // only the sandbox's own people: a real sheet is never put back to a snapshot, whatever flag it carries
+  const own = sandboxLeftovers(j.getFlag("world", "sandboxAlso") ?? []);
+  for (const x of own.actors.filter(x => !own.blocked.includes(x) && x.getFlag("world", "sandboxStartSheet"))) if (await restoreActor(x)) people++;
   say(`${people} start people's sheets as they started.`);
   say(await restoreHelper());
   const files = await bridge("/sandbox-reset", {});

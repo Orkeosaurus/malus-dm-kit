@@ -93,12 +93,14 @@ function snapCampaign() {
   const journals = ["Party ledger", "Places you know", "Party notes", "Places you've been", "People you've met"].map((n) => {
     const j = game.journal.getName(n); return [n, j ? h(J(j.pages.map((p) => [p.name, p.text?.content ?? ""]))) : null]; });
   const scenes = game.scenes.filter((s) => !s.getFlag("world", "tutorial")).map((s) => [s.id, s.name, s.tokens.size, s.walls.size, s.lights.size]);
+  // every actor that is not the sandbox's (no sandbox flag): real PCs, NPCs, item piles; a build must lose none
+  const actors = game.actors.filter((a) => !["sandbox", "tutorialNPC", "tutorialCopy"].some((k) => a.getFlag?.("world", k))).map((a) => [a.id, a.name]);
   const clocks = globalThis.clockDatabase ? [...globalThis.clockDatabase.values()].filter((c) => !/^sandbox:/i.test(c.name ?? ""))
     .map((c) => `${c.name} ${c.value}/${c.max}${c.private ? " private" : ""}`) : null;
   return { campaignTime: parked ? Number(parked.t) : game.time.worldTime, parked: !!parked,
     active: game.scenes.active && !game.scenes.active.getFlag("world", "tutorial") ? game.scenes.active.id : null,
     helperFlags: flagHashes, helperPages: h(J(camp?.pages.map((p) => p.toObject()) ?? [])), pcs, journals: Object.fromEntries(journals),
-    scenes, clocks, at: new Date().toISOString() };
+    scenes, clocks, actors, at: new Date().toISOString() };
 }
 function fileHashes() {
   const out = {};
@@ -169,7 +171,7 @@ async function stepBefore() {
   snap.files = fileHashes();
   fs.mkdirSync(TMP, { recursive: true });
   fs.writeFileSync(path.join(TMP, "before.json"), JSON.stringify(snap, null, 1));
-  info("recorded", `${snap.pcs.length} real PCs, ${snap.scenes.length} campaign scenes, ${Object.keys(snap.helperFlags).length} DM Helper records, ` +
+  info("recorded", `${snap.pcs.length} real PCs, ${snap.actors.length} actors outside the sandbox, ${snap.scenes.length} campaign scenes, ${Object.keys(snap.helperFlags).length} DM Helper records, ` +
     `${Object.keys(snap.files).length} campaign files; active scene ${s.active?.name ?? "none"}; to ${path.join(TMP, "before.json")}`);
 }
 
@@ -182,8 +184,21 @@ async function stepBuild() {
     const r = await inPage(async () => { const m = game.macros.getName("Tutorial setup"); if (!m) return "gone already"; await m.delete(); return "deleted"; });
     info("retired macro \"Tutorial setup\"", r);
   }
+  // a dry run first: what the build would delete must all be the sandbox's own (the second build on 2026-11-19
+  // deleted every actor outside a folder, the real PCs among them); checked against the before record, not the macro
+  const before = fs.existsSync(path.join(TMP, "before.json")) ? JSON.parse(fs.readFileSync(path.join(TMP, "before.json"), "utf8")) : null;
+  const keep = before?.actors ?? (await inPage(snapCampaign)).actors;
+  const dry = String(await inPage((also) => window.__sb.SB({ action: "build", also, dry: true }), ALSO) ?? "");
+  info("dry run", dry.split("\n").filter((l) => !l.startsWith("ids: ")).join(" | "));
+  const would = JSON.parse(dry.split("\n").find((l) => l.startsWith("ids: "))?.slice(5) ?? "null");
+  const hit = would ? keep.filter(([id]) => would.actors.includes(id)) : null;
+  check("dry run: the build would delete only the sandbox's own actors", !!would && !hit.length,
+    would ? hit.map(([, n]) => n).join(", ") : (dry.split("\n")[0] || "no answer"));
+  if (!would || hit.length) { console.log("STOPPED before the build: nothing was deleted"); process.exit(1); }
   const out = await inPage((also) => window.__sb.SB({ action: "build", also }), ALSO);
   info("Sandbox setup build", out);
+  const lost = await inPage((ids) => ids.filter(([id]) => !game.actors.get(id)).map(([, n]) => n), keep);
+  check(`every actor outside the sandbox is still there (${keep.length}: real PCs, NPCs, item piles)`, !lost.length, lost.join(", "));
   check("build finished", !/STOPPED|threw|no macro/.test(out ?? ""), (out ?? "").split("\n").find((l) => /STOPPED|threw/.test(l)) ?? "");
   // a macro call that failed inside the build is a warning too ("(Scene Maker failed: Unexpected token 'with')" passed once)
   const warn = (out ?? "").split("\n").filter((l) => /WARNING|NOT MADE|NOT YET|\bfailed\b| error: |Unexpected token/.test(l));
@@ -365,7 +380,8 @@ async function stepCheck() {
   if (ref) {
     const d = [...diff(ref.helperFlags, after.helperFlags, "DM Helper"), ...diff(ref.helperPages, after.helperPages, "DM Helper pages"),
       ...diff(ref.pcs, after.pcs, "real PCs"), ...diff(ref.journals, after.journals, "player journals"), ...diff(ref.scenes, after.scenes, "campaign scenes"),
-      ...diff(ref.clocks, after.clocks, "campaign clocks"), ...diff(ref.files, after.files, "campaign files"), ...diff(ref.campaignTime, after.campaignTime, "campaign date")];
+      ...diff(ref.clocks, after.clocks, "campaign clocks"), ...diff(ref.files, after.files, "campaign files"), ...diff(ref.campaignTime, after.campaignTime, "campaign date"),
+      ...(ref.actors ?? []).filter(([id]) => !after.actors.some(([x]) => x === id)).map(([, n]) => `actor lost: ${n}`)];
     check("nothing of the campaign changed since the before record (DM Helper, real PCs, player journals, scenes, clocks, files, date)", !d.length, d.slice(0, 8).join(" | "));
   }
 
