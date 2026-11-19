@@ -3,6 +3,7 @@
 // (no args = shows what is playing). GM only. Everyone connected hears what the GM plays.
 // args.action: play | add | search | stop | pause | resume | next | volume | loop | preset | save | status
 //              | music {name} | theme {name | pc} | theme {end: true} | library   (2026-11-19, layer 1 only)
+//              | score {cue?, flavour?, foe?, end?, next?, keep?, hold?, want?}  (2026-11-19: music that fits the moment)
 // Every args key becomes a parameter name in Foundry's Macro.execute (and the MCP bridge's runScript),
 // so no key may be a reserved word: the PC's name for a theme is pc, never "for".
 // args.layer: 1-5 (default 1). Layers play at the same time: 1 = music, 2 = ambience on top, etc.
@@ -58,7 +59,12 @@ switch (act) {
   case "stop": {
     const tabs = a.layer === undefined || a.layer === "all" ? [0,1,2,3,4] : [tab];
     for (const t of tabs) { app.pauseVideo(t); app.emitSocket("pause", { tabId: t }); }
-    return `stopped ${tabs.length > 1 ? "all layers" : `layer ${tab+1}`}`;
+    // layer 1 stopped by hand: a theme, music or score cue on it is over (the score stops holding for music he asked for)
+    let ended = "";
+    if (tabs.includes(0)) {
+      try { const m = await import("/modules/malus-narrator/soundscape.js"); ended = String(await m.request({ op: "stopped" }, 8000)); } catch (e) { /* no Malus Narrator */ }
+    }
+    return `stopped ${tabs.length > 1 ? "all layers" : `layer ${tab+1}`}${ended && ended !== "layer 1 stopped" ? ` (${ended})` : ""}`;
   }
   case "pause": app.pauseVideo(tab); app.emitSocket("pause", { tabId: tab }); return `layer ${tab+1} paused`;
   case "resume": { const tm = app.players[tab]?.getCurrentTime?.() ?? 0; app.playVideo(tab, tm); app.emitSocket("play", { time: tm, tabId: tab }); return `layer ${tab+1} playing ${now(tab)}`; }
@@ -85,8 +91,8 @@ switch (act) {
     const presets = await app._getPresets(); presets[String(a.name)] = [...st.playlist]; await app._savePresets(presets);
     return `saved layer ${tab+1} as preset ${a.name}`;
   }
-  case "music": case "theme": case "library": {
-    // Named music (a whole YouTube playlist, shuffled) and character themes, on layer 1.
+  case "music": case "theme": case "library": case "score": {
+    // Named music (a whole YouTube playlist, shuffled), character themes and the score, on layer 1.
     let mod;
     try { mod = await import("/modules/malus-narrator/soundscape.js"); } catch (e) { return "the Malus Narrator module isn't active, so the music library can't play"; }
     const { action: _a, layer: _l, ...rest } = a;

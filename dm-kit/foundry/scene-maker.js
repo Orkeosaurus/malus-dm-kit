@@ -96,6 +96,13 @@ async function sourceScene(src) {
   return game.scenes.get(src.id) ?? game.scenes.getName(src.name ?? "") ?? null;
 }
 
+// The ambience mood of a place made with make when the DM passes none: soundscape-moods.json "made" (who holds
+// it now, then who made it, then its kind), worked out by the Malus Narrator module. None: no sound, as before.
+async function madeMood(make) {
+  if (!make) return null;
+  try { return await (await import("/modules/malus-narrator/soundscape.js")).madeMood(make); } catch (e) { return null; }
+}
+
 // ---------- time, season ----------
 const CAL = globalThis.CALENDARIA?.api ?? null;
 function clock() {
@@ -1327,7 +1334,8 @@ switch (act) {
     if (a.card !== false) await dmTools({ action: "card", title: scene.name, text: a.subtitle ?? "", seconds: 4 });
     await scene.activate();
     if (rec && !rec.indoor && a.weather) notes.push(`weather: ${await dmTools({ action: "fx", scene: scene.name, preset: a.weather })}`);
-    const mood = (a.mood === null || a.mood === false) ? null : (a.mood ?? flag.mood ?? (made ? rec?.mood : null));   // mood: null = no sound
+    // mood: null = no sound; a place made with make gets one from who holds it, who made it and its kind (2026-11-19)
+    const mood = (a.mood === null || a.mood === false) ? null : (a.mood ?? flag.mood ?? (made ? rec?.mood : null) ?? await madeMood(flag.make));
     if (mood) {
       const r = await dmHelper({ action: "soundscape", op: "set", mood, scene: scene.id });
       notes.push(`sound: ${String(r).split("\n")[0]}`);

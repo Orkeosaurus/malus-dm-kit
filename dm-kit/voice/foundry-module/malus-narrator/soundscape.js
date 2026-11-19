@@ -11,6 +11,11 @@
 // Layer 1 (2026-11-19): named music playlists and character themes from
 // worlds/<world>/dm-helper/music-library.json (ops music, theme, library; the "YouTube Music" macro
 // sends them here). See "music and character themes" below.
+// The score (2026-11-19, score.js): music that fits the moment starts on layer 1 by itself (op score).
+// Night and weather (2026-11-19): a scene's mood turns into its night or weather mood by itself, from the
+// tables in soundscape-moods.json; a mood switched by hand (play) stays until resume or the next scene.
+import { createScore, initLevels, onLevels, findIn, themeIds } from "./score.js";
+import { isPC } from "./party.js";
 const LAYER = 1;                 // Foundry Tube tab index 1 = layer 2
 const VOLUME = 30;
 const CONFIRM_MS = 10000;
@@ -20,7 +25,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 
-const S = { override: null, stopped: false, failure: null, lastOk: null, sceneId: null };
+const S = { override: null, stopped: false, failure: null, lastOk: null, sceneId: null, variant: null, night: null };
 
 function tube() {
   return game.modules.get("foundry-tube")?.active ? window.tubeApp ?? null : null;
@@ -82,15 +87,23 @@ async function setVolume(app, v, tab = LAYER) {
 
 // ---------- the mood library ----------
 const helperJournal = () => game.journal.getName(JOURNAL);
+let MF = null;   // worlds/<world>/dm-helper/soundscape-moods.json, read at most once a minute: moods, made, night, weather
+async function moodsFile() {
+  if (MF && Date.now() - MF.at < 60000) return MF.data;
+  let data = {};
+  try {
+    const r = await fetch(`worlds/${game.world.id}/dm-helper/soundscape-moods.json?t=${Date.now()}`, { cache: "no-store" });
+    if (r.ok) data = await r.json();
+  } catch {}
+  MF = { at: Date.now(), data };
+  return data;
+}
 async function moods() {
   const j = helperJournal();
   const cfg = j?.getFlag("world", "dmHelperConfig") ?? {};
-  if (cfg.soundscapes && Object.keys(cfg.soundscapes).length) return cfg.soundscapes;
-  let seed = {};
-  try {
-    const r = await fetch(`worlds/${game.world.id}/dm-helper/soundscape-moods.json?t=${Date.now()}`, { cache: "no-store" });
-    if (r.ok) seed = (await r.json()).moods ?? {};
-  } catch {}
+  const seed = (await moodsFile()).moods ?? {};
+  // the config is the live copy; a mood the file has and the config doesn't (added to the file later) joins it
+  if (cfg.soundscapes && Object.keys(cfg.soundscapes).length) return { ...seed, ...cfg.soundscapes };
   if (j && Object.keys(seed).length) {
     const next = foundry.utils.mergeObject(foundry.utils.deepClone(cfg), { soundscapes: seed }, { inplace: false });
     await j.unsetFlag("world", "dmHelperConfig");
@@ -124,6 +137,37 @@ async function resolve(spec) {
 
 const describe = (t) => (t ? `${t.mood ? `mood "${t.mood}": ` : ""}${t.title}` : "none");
 const binding = (scene) => scene?.getFlag("world", "soundscape") ?? null;
+
+// ---------- night and weather (2026-11-19) ----------
+// The mood that plays for a scene's own mood now: its weather mood on an outdoor scene with that weather (the
+// DM Tools fx preset, kept in the scene flag world.weather; a preset counts when it contains the word), else
+// its night mood from 22:00 to 05:00, else itself. file: soundscape-moods.json ({night, weather}).
+export function moodNow(base, { night = false, weather = null, outdoor = true } = {}, file = {}) {
+  const b = lc(base);
+  if (outdoor && weather) {
+    const w = lc(weather), k = Object.keys(file.weather ?? {}).find((x) => w.includes(lc(x)));
+    if (k) return { mood: lc(file.weather[k]), why: lc(weather) };
+  }
+  if (night && file.night?.[b]) return { mood: lc(file.night[b]), why: "night" };
+  return { mood: b, why: null };
+}
+function hourNow() {
+  try { const cal = globalThis.CALENDARIA?.api; if (cal?.timestampToDate) { const h = Number(cal.timestampToDate(game.time.worldTime).hour); if (Number.isFinite(h)) return h; } } catch {}
+  const t = Number(game.time?.worldTime ?? 43200);
+  return Math.floor((((t % 86400) + 86400) % 86400) / 3600);
+}
+export const isNight = (h) => h >= 22 || h < 5;
+// a place the Scene Maker made: its mood from soundscape-moods.json "made" (now, then by, then kind), or null
+export function madeMoodFrom(make, made = {}) {
+  for (const f of ["now", "by", "kind"]) { const v = lc(make?.[f]); if (v && made[f]?.[v]) return lc(made[f][v]); }
+  return null;
+}
+export async function madeMood(make) { return madeMoodFrom(make, (await moodsFile()).made ?? {}); }
+const weatherOf = (scene) => scene?.getFlag?.("world", "weather") ?? null;
+function outdoorScene(scene) {
+  const f = scene?.getFlag?.("world", "sceneMaker") ?? {};
+  return !(f.indoor || f.underground || f.rec?.indoor || f.rec?.underground);
+}
 
 // ---------- the built-in ambience ----------
 const kindOf = (p) => p?.getFlag("world", "malusAmbience")?.kind ?? null;
@@ -190,6 +234,7 @@ async function fail(why, track, scene) {
 // The active scene's own soundscape, or silence on layer 2 (the built-in ambience plays as usual).
 async function apply(scene = game.scenes.active) {
   S.sceneId = scene?.id ?? null;
+  S.night = isNight(hourNow());
   if (S.stopped) return "stopped by hand (resume to restart)";
   const b = binding(scene);
   if (!b) {
@@ -198,8 +243,21 @@ async function apply(scene = game.scenes.active) {
     return `"${scene?.name ?? "?"}" has no soundscape: the built-in ambience plays`;
   }
   let track;
-  try { track = await resolve(b); } catch (e) { return fail(e.message, null, scene); }
+  S.variant = null;
+  if (b.mood) {
+    const v = moodNow(b.mood, { night: S.night, weather: weatherOf(scene), outdoor: outdoorScene(scene) }, await moodsFile());
+    if (v.why && v.mood !== lc(b.mood)) {
+      try { track = await resolve({ ...b, mood: v.mood }); S.variant = { base: lc(b.mood), mood: v.mood, why: v.why }; }
+      catch { track = null; }                                // no such mood in the library: the scene's own
+    }
+  }
+  if (!track) { try { track = await resolve(b); } catch (e) { return fail(e.message, null, scene); } }
   return play(track, scene);
+}
+// the world clock crossed into or out of night, or the weather changed: the scene's own mood again (not a hand pick)
+function reapply() {
+  if (!tableGM()) return;
+  serial(() => (S.override || S.stopped ? null : apply()));
 }
 
 let unlockWaiting = false;
@@ -211,6 +269,7 @@ function waitForUnlock() {
     unlockWaiting = false;
     setTimeout(() => serial(() => (S.override ? play(S.override, game.scenes.active) : apply())), 500);
     setTimeout(() => { const p = M.pending; M.pending = null; if (p && Date.now() - p.at < PENDING_MS) serial(p.job); }, 1000);   // music or a theme asked for meanwhile (not a stale one)
+    setTimeout(() => SC?.onUnlock(), 1500);                  // score music asked for meanwhile, while its moment lasts
   };
   Promise.resolve(game.audio?.unlock).then(go, () => {});
   for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, go, { once: true, capture: true });
@@ -250,7 +309,7 @@ export function statusLine() {
   if (unlockWaiting) return `Soundscape: waiting for a click in the Gamemaster window (sound is locked until then); this scene's soundscape: ${s.binding ? (s.binding.mood ? `mood "${s.binding.mood}"` : `"${s.binding.title ?? s.binding.url}"`) : "none"}.${fail}${musicNote()}`;
   const what = s.layer2?.playing ? `playing "${s.layer2.title}"${s.override ? " (a mood change by hand)" : ""}`
     : s.stopped ? "stopped by hand" : "nothing on layer 2";
-  const bound = s.binding ? (s.binding.mood ? `mood "${s.binding.mood}"` : `"${s.binding.title ?? s.binding.url}"`) : "none (built-in ambience)";
+  const bound = s.binding ? (s.binding.mood ? `mood "${s.binding.mood}"${S.variant ? ` (${S.variant.why}: "${S.variant.mood}")` : ""}` : `"${s.binding.title ?? s.binding.url}"`) : "none (built-in ambience)";
   return `Soundscape: ${what}; this scene's soundscape: ${bound}; built-in ambience playing: ${s.ambience.join(", ") || "none"}.${fail}${musicNote()}`;
 }
 
@@ -268,15 +327,44 @@ const PENDING_MS = 10 * 60e3;    // music or a theme asked for while sound is lo
 // pending: {job, what, at}, one request waiting for that click; a newer music, theme or theme end replaces or cancels it
 
 function musicNote() {
-  return M.theme ? ` Theme "${M.theme}" is on layer 1: end it when the moment is over (YouTube Music {action: "theme", end: true}).` : "";
+  const theme = M.theme ? ` Theme "${M.theme}" is on layer 1: end it when the moment is over (YouTube Music {action: "theme", end: true}).` : "";
+  const score = SC?.statusNote() ?? "";
+  return `${theme}${score ? ` ${score}` : ""}`;
 }
 
 async function library() {
   try {
     const r = await fetch(`worlds/${game.world.id}/dm-helper/music-library.json?t=${Date.now()}`, { cache: "no-store" });
-    if (r.ok) { const j = await r.json(); return { music: j.music ?? {}, themes: j.themes ?? {} }; }
+    if (r.ok) { const j = await r.json(); return { music: j.music ?? {}, themes: j.themes ?? {}, score: j.score ?? {} }; }
   } catch {}
-  return { music: {}, themes: {} };
+  return { music: {}, themes: {}, score: {} };
+}
+
+// The live playlist as last read ({id, title}), for tracks named by title (find) until their id is pinned in
+// the library. Read in the background after a reload and whenever music reads it; until then the library's saved list.
+const LIVE = { list: null, at: 0, reading: null };
+async function readLive(app) {
+  const lib = await library();
+  const e = Object.values(lib.music).find((x) => listId(x.url));
+  if (!e || !app) return null;
+  const list = await livePlaylist(app, e.url);
+  if (list) { LIVE.list = list; LIVE.at = Date.now(); }
+  return list;
+}
+export async function liveList({ wait: must = false } = {}) {
+  const app = tube();
+  if (!LIVE.list && app && (must || !LIVE.reading)) {
+    LIVE.reading ??= readLive(app).finally(() => { LIVE.reading = null; });
+    if (must) await LIVE.reading;
+  }
+  if (LIVE.list) return LIVE.list;
+  const lib = await library();
+  return Object.values(lib.music).flatMap((x) => x.tracks ?? []).map((x) => ({ id: videoId(x?.id ?? x), title: x?.title ?? "" })).filter((x) => x.id);
+}
+// a track of a theme or music entry: {id} or {find} (its title in the live playlist)
+function trackId(x, live) {
+  const id = videoId(x?.id ?? (typeof x === "string" ? x : null));
+  return id ?? (x?.find ? findIn(live, x.find)?.id ?? null : null);
 }
 
 // The theme whose tracks layer 1 holds, exactly, or null. After the Gamemaster window is reloaded during
@@ -284,9 +372,10 @@ async function library() {
 function themeOnLayer(lib, st) {
   const ids = new Set((st?.playlist ?? []).map((x) => x.id));
   if (!ids.size) return null;
+  const known = [...(st?.playlist ?? []), ...(LIVE.list ?? [])];
   return Object.keys(lib.themes).find((k) => {
-    const t = (lib.themes[k].tracks ?? []).map((x) => videoId(x?.id ?? x));
-    return t.length === ids.size && t.every((id) => ids.has(id));
+    const t = (lib.themes[k].tracks ?? []).map((x) => trackId(x, known));
+    return t.length === ids.size && t.every((id) => id && ids.has(id));
   }) ?? null;
 }
 
@@ -333,7 +422,12 @@ async function tracksOf(app, e) {
     const live = await livePlaylist(app, e.url);
     if (live) return { list: live, live: true };
   }
-  const own = (e.tracks ?? []).map((x) => ({ id: videoId(x?.id ?? x), title: x?.title })).filter((x) => x.id).map((x) => item(x.id, x.title));
+  const finds = (e.tracks ?? []).some((x) => x?.find && !x?.id);
+  const known = finds ? await liveList({ wait: true }) : [];
+  const own = (e.tracks ?? []).map((x) => {
+    const id = trackId(x, known);
+    return { id, title: (x?.find && known.find((y) => y.id === id)?.title) || x?.title };
+  }).filter((x) => x.id).map((x) => item(x.id, x.title));
   if (own.length) return { list: own, live: false };
   const one = videoId(e.url);
   return { list: one ? [item(one, e.title)] : [], live: false };
@@ -401,8 +495,9 @@ async function music(a) {
   const cur = layerNow(app, MUSIC);
   if (!M.theme && M.playing === key && cur?.playing && M.ids?.has(cur.id)) return `music "${key}" is already playing ("${cur.title}"); {action: "next"} skips a track`;
   let { list, live } = await tracksOf(app, e);
+  if (live) { LIVE.list = list; LIVE.at = Date.now(); }
   if (e.skipThemes !== false) {
-    const theirs = new Set(Object.values(lib.themes).flatMap((t) => (t.tracks ?? []).map((x) => videoId(x?.id ?? x))));
+    const theirs = themeIds(lib.themes, list);              // a theme track named by title is found in this list
     list = list.filter((x) => !theirs.has(x.id));
   }
   if (!list.length) return `music "${key}" has no tracks to play`;
@@ -412,6 +507,7 @@ async function music(a) {
   await startQueue(app, list, { volume: a.volume ?? e.volume ?? VOLUME });
   const now = await started(app, M.ids);
   if (!now) { M.playing = null; M.ids = null; return notStarted(`music "${key}"`); }
+  SC?.onMusic();                                            // the whole shuffle holds the score until it is stopped
   return `layer 1: music "${key}" playing, ${list.length} tracks${e.shuffle !== false ? " shuffled" : ""}${live ? "" : " (YouTube couldn't be read, so the library's saved track list)"}; now "${now.title}"${ended ? `; theme "${ended}" ended` : ""}`;
 }
 
@@ -420,7 +516,12 @@ async function theme(a) {
   if (!app) return "Foundry Tube is switched off, so no theme can play";
   const lib = await library();
   // pc, not "for": Foundry's Macro.execute and the MCP bridge make every args key a parameter name
-  const key = keyOf(lib.themes, a.name) ?? (a.pc ? Object.keys(lib.themes).find((k) => lc(lib.themes[k].for) === lc(a.pc)) : null);
+  let key = keyOf(lib.themes, a.name);
+  if (!key && a.pc) {
+    const theirs = Object.keys(lib.themes).filter((k) => lc(lib.themes[k].for) === lc(a.pc));
+    if (theirs.length > 1) return `${a.pc} has ${theirs.length} themes: ${theirs.map((k) => `"${k}" (when: ${lib.themes[k].when ?? "?"})`).join("; ")}. Ask for one by name.`;
+    key = theirs[0] ?? null;
+  }
   if (!key) return `no theme "${a.name ?? a.pc ?? ""}" (themes: ${Object.entries(lib.themes).map(([k, t]) => `${k}${t.for ? ` (${t.for})` : ""}`).join(", ") || "none"})`;
   if (game.audio?.locked) { M.pending = { job: () => theme(a), what: `theme "${key}"`, at: Date.now() }; waitForUnlock(); return lockedNote(`theme "${key}"`); }
   M.pending = null;
@@ -431,16 +532,9 @@ async function theme(a) {
   if (!M.theme) { const left = themeOnLayer(lib, app.tabsState[MUSIC]); if (left) { M.theme = left; M.before = null; } }
   const cur = layerNow(app, MUSIC);
   if (M.theme === key && cur?.playing && list.some((x) => x.id === cur.id)) return `theme "${key}" is already playing ("${cur.title}")`;
-  if (!M.theme) {
-    // what layer 1 had, to put back at theme end
-    const st = app.tabsState[MUSIC], p = app.players?.[MUSIC];
-    // (music: its name only while layer 1 still holds that music's queue, not a track played since by hand)
-    const ours = !!M.playing && st.playlist.length > 0 && st.playlist.every((x) => M.ids?.has(x.id));
-    M.before = st.playlist.length && st.currentIndex >= 0
-      ? { playlist: [...st.playlist], index: st.currentIndex, time: p?.getCurrentTime?.() ?? 0, playing: p?.getPlayerState?.() === 1, loop: !!st.isLooping, volume: app.tabVolumes?.[MUSIC] ?? VOLUME, music: ours ? M.playing : null, ids: ours ? M.ids : null }
-      : null;
-  }
+  if (!M.theme) M.before = snapshot(app);                    // what layer 1 had, to put back at theme end
   M.theme = key;
+  SC?.onTheme(true);
   await startQueue(app, e.shuffle ? shuffled(list) : list, { volume: a.volume ?? e.volume ?? VOLUME });
   const now = await started(app, new Set(list.map((x) => x.id)));
   if (!now) { await endTheme(); return notStarted(`theme "${key}"`); }
@@ -462,11 +556,26 @@ async function endTheme() {
     note = " (the Gamemaster window was reloaded since it started, so what played before can't come back)";
   }
   const was = M.theme, b = M.before;
-  M.theme = null; M.before = null; M.playing = b?.music ?? null; M.ids = b?.ids ?? null;
+  M.theme = null; M.before = null;
   if (!app) return `theme "${was}" ended`;
-  if (!b) { await clearLayer(app, MUSIC); return `theme "${was}" ended; layer 1 is quiet${note}`; }
-  await startQueue(app, b.playlist, { volume: b.volume, loop: b.loop, index: b.index, time: b.time, play: b.playing });
+  if (!b) { await clearLayer(app, MUSIC); SC?.onTheme(false); return `theme "${was}" ended; layer 1 is quiet${note}`; }
+  await restore(app, b);
+  SC?.onTheme(!!b.playing);
   return `theme "${was}" ended; layer 1 ${b.playing ? "plays" : "has back, stopped,"} ${b.music ? `music "${b.music}"` : `"${b.playlist[b.index].title}"`}`;
+}
+
+// What layer 1 holds now, to bring back later (a theme, the score), or null when it is empty. music: the named
+// music's name, only while layer 1 still holds that music's queue (not a track played since by hand).
+function snapshot(app) {
+  const st = app.tabsState[MUSIC], p = app.players?.[MUSIC];
+  if (!st.playlist.length || st.currentIndex < 0) return null;
+  const ours = !!M.playing && st.playlist.every((x) => M.ids?.has(x.id));
+  return { playlist: [...st.playlist], index: st.currentIndex, time: p?.getCurrentTime?.() ?? 0, playing: p?.getPlayerState?.() === 1,
+    loop: !!st.isLooping, volume: app.tabVolumes?.[MUSIC] ?? VOLUME, music: ours ? M.playing : null, ids: ours ? [...M.ids] : null };
+}
+async function restore(app, b) {
+  M.playing = b?.music ?? null; M.ids = b?.ids ? new Set(b.ids) : null;
+  await startQueue(app, b.playlist, { volume: b.volume, loop: b.loop, index: b.index, time: b.time, play: b.playing });
 }
 
 async function listLibrary() {
@@ -541,18 +650,52 @@ export async function handle(a = {}) {
     case "music": return a.name ? music(a) : listLibrary();
     case "theme": return a.end ? endTheme() : (a.name || a.pc) ? theme(a) : listLibrary();
     case "library": return listLibrary();
+    case "score": return SC ? SC.hand(a) : "the score isn't loaded (press F5 in the Gamemaster window)";
+    case "levels": {
+      // this window's levels for layers 1 and 2 (the PC test reads them): gains, the dip, the duck, the volumes it set
+      const app = tube();
+      return JSON.stringify({ ...(globalThis.MalusScore?.levels?.() ?? {}), vol1: app?.players?.[MUSIC]?.getVolume?.() ?? null,
+        vol2: app?.players?.[LAYER]?.getVolume?.() ?? null, mix1: app?.tabVolumes?.[MUSIC] ?? null, mix2: app?.tabVolumes?.[LAYER] ?? null,
+        locked: !!game.audio?.locked, score: SC ? { cur: SC.S.cur?.cue ?? null, level: SC.S.cur?.level ?? null, hold: SC.S.hold, fight: SC.S.fight?.cue ?? null, waiting: !!SC.S.fight?.waiting } : null });
+    }
+    case "stopped": {
+      // the YouTube Music macro stopped layer 1 by hand: a theme, music or a cue on it is over, nothing comes back
+      const t = M.theme;
+      M.theme = null; M.before = null; M.playing = null; M.ids = null; M.pending = null;
+      if (t && tube()) await clearLayer(tube(), MUSIC);          // a stopped theme is over: theme end or a reload can't find it again
+      const r = SC?.onStopped() ?? "";
+      return [t ? `theme "${t}" ended` : "", r].filter(Boolean).join("; ") || "layer 1 stopped";
+    }
     default:
-      return "soundscape ops: status | play {mood | url} | resume | stop | set {scene?, mood | url, title?, volume?} | keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}; layer 1: music {name} | theme {name | pc} | theme {end: true} | library";
+      return "soundscape ops: status | play {mood | url} | resume | stop | set {scene?, mood | url, title?, volume?} | keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}; layer 1: music {name} | theme {name | pc} | theme {end: true} | library | score {cue?, flavour?, foe?, end?, next?, keep?, hold?, want?}";
   }
 }
 
+// The score's hands on layer 1: the same queue code music and themes use (score.js has none of its own).
+let SC = null;
+function makeScore() {
+  SC = createScore({
+    tube, ready, layerNow, startQueue, clearLayer, started, library, snapshot, restore, item, M, MUSIC, serial, wait, tableGM, isPC,
+    live: () => liveList(), waitForUnlock,
+    emit: (m) => game.socket.emit(CHANNEL, m),
+    mood: (scene) => binding(scene)?.mood ?? null,
+  });
+  return SC;
+}
+export const score = () => SC;
+
 export function initSoundscape() {
   // reading never waits behind a track that is starting; changes go one at a time
-  const READ = ["status", "state", "statusline", "moods", "library"];
-  const api = { handle: (a) => (READ.includes(lc(a?.op ?? "status")) ? handle(a) : serial(() => handle(a))), state, statusLine, videoId };
+  const READ = ["status", "state", "statusline", "moods", "library", "levels"];
+  const isRead = (a) => READ.includes(lc(a?.op ?? "status")) || (lc(a?.op) === "score" && Object.keys(a).every((k) => k === "op"));
+  const api = { handle: (a) => (isRead(a) ? handle(a) : serial(() => handle(a))), state, statusLine, videoId, moodNow };
   globalThis.MalusSoundscape = api;
+  initLevels();                                              // every client: fades, the dip under the narrator, layer 2 at half
+  makeScore();
+  if (game.user.isGM) SC.init();
   // a GM client that isn't the table GM (the hidden Claude login running the DM Helper) asks here
   game.socket.on(CHANNEL, async (msg) => {
+    if (msg?.score) onLevels(msg.score);                     // the table GM's levels, on every client
     const q = msg?.soundscape;
     if (!q || !tableGM()) return;
     let reply;
@@ -561,10 +704,20 @@ export function initSoundscape() {
   });
   Hooks.on("updateScene", (scene, change) => {
     if (!tableGM()) return;
-    if (change.active === true) schedule();
-    else if (scene.active && foundry.utils.hasProperty(change, "flags.world") && !S.override) schedule();
+    if (change.active === true) {
+      schedule();
+      setTimeout(() => serial(() => SC.arrive(scene)), 3500);   // arrival music once the soundscape has settled
+    } else if (scene.active && foundry.utils.hasProperty(change, "flags.world") && !S.override) schedule();
   });
-  if (tableGM()) setTimeout(() => serial(() => apply()), 4000);   // after a reload: the active scene's track
+  Hooks.on("updateWorldTime", () => {
+    if (!tableGM() || S.night === null) return;
+    const n = isNight(hourNow());
+    if (n !== S.night) { S.night = n; reapply(); }
+  });
+  if (tableGM()) {
+    setTimeout(() => serial(() => apply()), 4000);              // after a reload: the active scene's track
+    setTimeout(() => { if (!LIVE.list) liveList(); }, 20000)?.unref?.();   // the live playlist, for tracks named by title (unref: Node tests)
+  }
   console.log("Malus DM | soundscape ready");
 }
 

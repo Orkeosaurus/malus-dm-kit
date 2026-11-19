@@ -1,5 +1,5 @@
 {
- "note": "Mood library for scene soundscapes (soundscape.js, DM Helper action soundscape). Long instrumental YouTube tracks, no speech or song, checked to play embedded. Seeds the DM Helper config's soundscapes when that is empty; after that the config is the live copy (DM Helper soundscape op mood changes it). Generic: no campaign names.",
+ "note": "Mood library for scene soundscapes (soundscape.js, DM Helper action soundscape). Long instrumental YouTube tracks, no speech or song, checked to play embedded. Seeds the DM Helper config's soundscapes when that is empty; after that the config is the live copy (DM Helper soundscape op mood changes it), and a mood added here later joins it by itself (the config wins for a name it has). made: the mood of a place the Scene Maker makes when the DM passes none (who holds it now, then who made it, then its kind; no line, no sound). night: the mood that plays instead from 22:00 to 05:00 by the world clock. weather: the mood that plays instead on an outdoor scene while that weather is on it (the DM Tools fx preset; a preset counts when it contains the word), over night. A mood switched by hand stays until resume or the next scene. Generic: no campaign names.",
  "moods": {
   "tavern": {
    "url": "https://youtu.be/2P8J7Cx1plA",
@@ -90,6 +90,43 @@
    "url": "https://youtu.be/9QZ_2wKbb5o",
    "title": "D&D Ambience -  City Sewer",
    "minutes": 180
+  },
+  "skaven tunnel": {
+   "url": "https://youtu.be/KdV05cskpc4",
+   "title": "Skaven tunnel (Dustin's link, 2026-11-19; title read on the PC)"
   }
+ },
+ "made": {
+  "now": {
+   "skaven": "skaven tunnel"
+  },
+  "by": {
+   "skaven": "skaven tunnel"
+  },
+  "kind": {
+   "cave": "cave",
+   "tunnel": "cellar or dungeon",
+   "dungeon": "cellar or dungeon",
+   "crypt": "cellar or dungeon",
+   "mine": "cellar or dungeon",
+   "sewer": "sewer",
+   "village": "village",
+   "farm": "village",
+   "camp": "campfire",
+   "road": "road",
+   "riverbank": "river",
+   "clearing": "forest by day"
+  }
+ },
+ "night": {
+  "forest by day": "forest at night",
+  "road": "forest at night",
+  "market street": "city at night"
+ },
+ "weather": {
+  "rain": "rain and storm",
+  "storm": "rain and storm",
+  "snow": "snow and mountain",
+  "blizzard": "snow and mountain"
  }
 }

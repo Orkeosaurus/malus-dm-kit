@@ -83,7 +83,10 @@
       { "id": "soundscape", "try": "A scene soundscape", "say": "(open a map)", "expect": "Ambience fits the place." },
       { "id": "youtube", "try": "YouTube music", "say": "Play some tavern music", "expect": "Music plays under the narrator." },
       { "id": "narrator", "try": "The narrator voice", "say": "(any DM reply)", "expect": "Read aloud for everyone; Hush stops it." },
-      { "id": "title-card", "try": "A title card", "say": "(arrive somewhere new)", "expect": "The place's name across the screen." }
+      { "id": "title-card", "try": "A title card", "say": "(arrive somewhere new)", "expect": "The place's name across the screen." },
+      { "id": "fight-music", "try": "Fight music", "say": "(start a fight: goblins, then bandits)", "expect": "Music that fits the foes fades in when initiative is rolled and out when the fight ends; the ambience drops under it." },
+      { "id": "story-music", "try": "Music for the mood", "say": "(something wrong in the dark, or a death)", "expect": "Music that fits the moment plays without a word about it, and fades when the moment is over." },
+      { "id": "music-dip", "try": "Music under the voice", "say": "(any DM reply while music plays)", "expect": "The music drops while the narrator speaks and comes back after." }
     ] },
     { "page": "Not set up yet", "lines": [
       { "id": "elevenlabs", "try": "The ElevenLabs voice", "say": "(not yet)", "expect": "Not set up: no need to report it." },

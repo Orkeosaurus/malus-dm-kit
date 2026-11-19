@@ -58,6 +58,7 @@ project, or parked on purpose.
 | Test sandbox, Build 1 (the playable sandbox that takes over the tutorial) | "Build the test sandbox" (on the PC, Opus), handed over 19 Nov to "Finish the test sandbox in the repo" (cloud; `briefs/handoff-test-sandbox.md`) | Started 18 Nov, 11:57 PM Eastern. Working first on the parts the map fix does not touch. | Build 2, and every "next" item below |
 | Voice heard twice when Dustin plays from the player login | "Build the DM Helper's table awareness" | Fix is in. Waiting for Dustin to say whether he heard the replayed line once or twice. | Nothing |
 | Sable joining from her own computer | "Get Sable into the Malus game" | Address sent and tested from outside. Waiting to hear that Sable got in. | Nothing |
+| Token and prop placement on any map (named spots, roles, marked maps, a "check this map" action) | "Improve token placement on maps" (design, Fable) | Both rounds answered 19 Nov; brief ready at `project-files/briefs/token-placement.md`. Build 1 not started; it edits `scene-maker.js`, `sandbox.js` and the sandbox start after the sandbox thread's hub fix. | Nothing |
 
 ## Next, in order
 

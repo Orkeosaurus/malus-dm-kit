@@ -1,0 +1,681 @@
+// Malus Narrator: the score (2026-11-19, brief project-files/briefs/music-fit.md).
+// Music that fits the moment plays on Foundry Tube layer 1 by itself: a fight starts, the party arrives
+// somewhere, the DM names the story's mood, a PC gains Corruption. Every track has tags in the music
+// library's "score" block (worlds/<world>/dm-helper/music-library.json, from dm-kit/foundry): which
+// moments (cues) it fits, its voice and weight. Nothing here names a foe, a place or a character: that is
+// all data. Three parts:
+//   1. Choosing: plain functions, data in and a choice out (tools/test/score.test.mjs runs them in Node).
+//   2. Levels (every client): a small gain on top of Foundry Tube's own volume for layers 1 and 2, for
+//      fades, the dip under the narrator's voice and layer 2 at half while music plays on layer 1.
+//   3. The engine (the table GM's window only): soundscape.js makes it with createScore(api) and hands it
+//      its layer-1 tools (the same queue code music and themes use), so there is one copy of that code.
+// What wins on layer 1, highest first: music Dustin asked for; a character theme; a fight; a story cue the
+// DM named; an arrival. A higher one replaces a lower one; a lower one never interrupts a higher one.
+
+const lc = (s) => String(s ?? "").trim().toLowerCase();
+export const LEVEL = { arrival: 1, story: 2, fight: 3 };
+const isVideoId = (s) => /^[\w-]{11}$/.test(String(s ?? ""));
+const entries = (o) => Object.entries(o ?? {}).filter(([k, v]) => !k.startsWith("_") && v != null && k !== "note");
+
+// ---------- 1. choosing ----------
+const reCache = new Map();
+// a word (or words) of the data, whole, any case, a plural s or es allowed: "orc" is in "Black Orcs", not in "Sorcerer"
+export function wordIn(text, word) {
+  const w = lc(word);
+  if (!w || text == null || text === "") return false;
+  let re = reCache.get(w);
+  if (!re) {
+    const body = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+    re = new RegExp(`(?<![\\p{L}\\p{N}])${body}(?:s|es)?(?![\\p{L}\\p{N}])`, "iu");
+    reCache.set(w, re);
+  }
+  return re.test(String(text));
+}
+
+// The cue a foe (or the DM's words for one) fits: the first cue in score.foes with a word in its species,
+// name or folder; null when none.
+export function cueOfFoe(foe, score) {
+  const texts = typeof foe === "string" ? [foe] : [foe?.species, foe?.name, foe?.folder];
+  for (const [cue, words] of entries(score?.foes)) {
+    if (!Array.isArray(words)) continue;
+    for (const w of words) if (texts.some((t) => wordIn(t, w))) return cue;
+  }
+  return null;
+}
+
+// make: the Scene Maker's flag of a made place {kind, by, now, land}; spec: {by: [...], now: [...], land: [...]}
+function placeIs(spec, make) {
+  if (!spec || !make) return false;
+  return Object.entries(spec).some(([field, list]) => [].concat(list ?? []).map(lc).includes(lc(make[field])) && !!make[field]);
+}
+
+// The cue for a fight. foes: the hostile combatants that are not PCs; allies: the other combatants that
+// are not PCs; make: the fight's place (Scene Maker flag, or {}). A cue with fight.place or fight.side
+// "any" takes the whole fight (a dwarf hold, a dwarf among them); else the cue most foes share, a tie to the
+// cue listed first, none to score.otherFights; then a place cue may stand in for that one there (Kislev).
+export function cueForFight({ foes = [], allies = [], make = {} } = {}, score) {
+  const cues = score?.cues ?? {};
+  for (const [cue, c] of entries(cues)) {
+    const f = c.fight;
+    if (!f || f.instead) continue;
+    if (placeIs(f.place, make)) return cue;
+    if (f.side === "any" && [...foes, ...allies].some((x) => cueOfFoe(x, score) === cue)) return cue;
+  }
+  const votes = new Map();
+  for (const x of foes) { const c = cueOfFoe(x, score); if (c) votes.set(c, (votes.get(c) ?? 0) + 1); }
+  let best = null, n = 0;
+  for (const [cue] of entries(score?.foes)) { const v = votes.get(cue) ?? 0; if (v > n) { best = cue; n = v; } }
+  best ??= score?.otherFights ?? "battle";
+  for (const [cue, c] of entries(cues)) if (c.fight?.instead === best && placeIs(c.fight.place, make)) return cue;
+  return best;
+}
+
+// The arrival cue of a place. flags: {score: the scene's world.score flag, make: the Scene Maker's
+// sceneMaker.make, mood: the scene's ambience mood}. world.score wins: {cue: "court"} keeps a cue for the
+// place, {cue: null} means no arrival music there. Else who holds it now, who made it, its land, its mood.
+export function cueForPlace(flags = {}, score) {
+  if (flags.score && typeof flags.score === "object" && "cue" in flags.score) return flags.score.cue ? lc(flags.score.cue) : null;
+  const make = flags.make ?? {}, places = score?.places ?? {};
+  for (const field of ["now", "by", "land"]) {
+    const v = lc(make[field]);
+    if (v && places[field]?.[v]) return places[field][v];
+  }
+  const mood = lc(flags.mood);
+  return (mood && places.mood?.[mood]) || null;
+}
+
+// The track of a list whose title is the find words: the same title, else the one title that starts with
+// them, else the one title that has them as whole words. Two different tracks that fit: none (not sure which:
+// "the end" is in "Bringers of the End Times" and "Lords of the End Times").
+export function findIn(list, text) {
+  const f = lc(text);
+  if (!f || !Array.isArray(list)) return null;
+  const t = (x) => lc(x?.title);
+  const one = (xs) => (new Set(xs.map((x) => x?.id)).size === 1 ? xs[0] : null);
+  const exact = list.find((x) => t(x) === f);
+  if (exact) return exact;
+  const starts = list.filter((x) => t(x).startsWith(f) && !/[\p{L}\p{N}]/u.test(t(x).charAt(f.length)));
+  if (starts.length) return one(starts);
+  return one(list.filter((x) => wordIn(x?.title, f)));
+}
+// A tag line's video id: its key when that is one, else its id, else (a track of the live playlist named
+// in find) the id found by title in live, or null.
+export function tagId(key, line, live) {
+  if (isVideoId(key)) return key;
+  if (isVideoId(line?.id)) return line.id;
+  return line?.find ? findIn(live, line.find)?.id ?? null : null;
+}
+
+// Every video id a character theme holds (find tracks too, when the live list has them).
+export function themeIds(themes, live) {
+  const out = new Set();
+  for (const [, t] of entries(themes)) {
+    for (const x of t.tracks ?? []) {
+      const id = typeof x === "string" ? x : isVideoId(x?.id) ? x.id : x?.find ? findIn(live, x.find)?.id : null;
+      if (id) out.add(id);
+    }
+  }
+  return out;
+}
+
+// The tracks a cue may play now, as [{id, title}]. fight: a fight is on (heavy tracks allowed); asked:
+// Dustin asked for this kind of music (words count too, and the check, voice and heavy rules don't apply);
+// flavour: cue:flavour tracks, else the plain cue's. Theme tracks never, unless Dustin picked the track for
+// the cue; tracks marked wrong for the cue never.
+export function pool(cue, opts = {}, score, themeSet = new Set(), live = null) {
+  const { fight = false, asked = false, flavour = null, words = [] } = opts;
+  const c = score?.cues?.[cue] ?? {};
+  const want = (key) => {
+    const out = [], seen = new Set();
+    const askWords = new Set([key, ...words.map(lc)]);
+    for (const [k, t] of entries(score?.tags)) {
+      const cues = (t.cues ?? []).map(lc), askedFor = (t.asked ?? []).map(lc);
+      if (!cues.includes(key) && !(asked && askedFor.some((w) => askWords.has(w)))) continue;
+      if (!asked) {
+        if (t.check) continue;
+        if (["words", "harsh"].includes(lc(t.voice)) && !t.picked) continue;
+        if (lc(t.weight) === "heavy" && !fight && c.heavy !== "always") continue;
+      }
+      if ((t.wrong ?? []).map(lc).includes(lc(cue))) continue;
+      const id = tagId(k, t, live);
+      if (!id || seen.has(id)) continue;
+      if (themeSet.has(id) && !t.picked) continue;
+      seen.add(id);
+      const liveTitle = Array.isArray(live) ? live.find((x) => x?.id === id)?.title : null;
+      out.push({ id, title: (/^\(read on the PC\)$/.test(t.title ?? "") ? liveTitle : t.title) ?? liveTitle ?? id });
+    }
+    return out;
+  };
+  if (flavour) {
+    const f = want(`${lc(cue)}:${lc(flavour)}`);
+    if (f.length) return f;
+  }
+  return want(lc(cue));
+}
+
+// What a moment that wants layer 1 does now. want: {level, cue, flavour?}; now: {hold, asked (music Dustin
+// asked for is playing), theme (a character theme is on layer 1), cur: the score's own cue {level, cue,
+// flavour} on layer 1, or null}. play | keep (the same cue already plays: it carries on as this moment, nothing
+// restarts) | after (play it when the higher one ends) | held | skip.
+export function decide(want, now = {}) {
+  if (now.hold || now.asked) return "held";
+  if (now.theme) return want.level === "arrival" ? "skip" : "after";
+  const cur = now.cur;
+  if (cur) {
+    if (cur.cue === want.cue && (cur.flavour ?? null) === (want.flavour ?? null) && LEVEL[want.level] >= LEVEL[cur.level]) return "keep";
+    if (LEVEL[want.level] < LEVEL[cur.level]) return want.level === "arrival" ? "skip" : "after";
+  }
+  return "play";
+}
+
+// n tracks from a cue's shuffle bag: nothing repeats until every track of the bag has played (this session);
+// a fresh bag never starts with the track that ended the last one.
+export function draw(bags, key, ids, n, rnd = Math.random) {
+  const valid = new Set(ids);
+  const b = bags[key] ??= { left: [], last: null };
+  b.left = b.left.filter((id) => valid.has(id));
+  const out = [];
+  if (!ids.length) return out;
+  while (out.length < n) {
+    if (!b.left.length) {
+      const fresh = [...ids];
+      for (let i = fresh.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [fresh[i], fresh[j]] = [fresh[j], fresh[i]]; }
+      if (fresh.length > 1 && fresh[0] === b.last) [fresh[0], fresh[1]] = [fresh[1], fresh[0]];
+      b.left = fresh;
+    }
+    const id = b.left.shift();
+    b.last = id;
+    out.push(id);
+  }
+  return out;
+}
+
+// ---------- 2. levels on every client ----------
+// Foundry Tube sets each player's YouTube volume to the GM's mix for the layer times that player's own
+// master (_getEffectiveVolume, called by _applyVolume and when a player is made). We multiply that by a
+// gain here, on the app instance, so a fade or a dip never touches the GM's mix or the player's slider.
+const G = { lv: { fade: 1, voice: 1, duck: 1 }, ramps: {}, timer: null, speaking: false, quietAt: 0, duck: false, fadeTo: 1 };
+const TAB = { fade: 0, voice: 0, duck: 1 };
+export const gainOf = (tab) => (tab === 0 ? G.lv.fade * G.lv.voice : tab === 1 ? G.lv.duck : 1);
+export function hookTube(app) {
+  if (!app || app.__malusGain || typeof app._getEffectiveVolume !== "function") return false;
+  const orig = app._getEffectiveVolume;
+  app._getEffectiveVolume = function (tab, master) { return Math.round(orig.call(this, tab, master) * gainOf(tab)); };
+  app.__malusGain = true;
+  return true;
+}
+function apply(tabs) {
+  const app = globalThis.window?.tubeApp;
+  if (!app) return;
+  hookTube(app);
+  for (const t of tabs) { try { app._applyVolume(t); } catch {} }
+}
+function tick() {
+  const now = Date.now(), tabs = new Set();
+  for (const [k, r] of Object.entries(G.ramps)) {
+    const p = r.ms > 0 ? Math.min(1, (now - r.t0) / r.ms) : 1;
+    G.lv[k] = r.from + (r.to - r.from) * p;
+    tabs.add(TAB[k]);
+    if (p >= 1) delete G.ramps[k];
+  }
+  apply(tabs);
+  if (!Object.keys(G.ramps).length) { clearInterval(G.timer); G.timer = null; }
+}
+const quietTimer = (t) => { t?.unref?.(); return t; };      // Node (the cloud tests) may exit while one runs
+export function ramp(key, to, ms = 0) {
+  G.ramps[key] = { from: G.lv[key], to, t0: Date.now(), ms };
+  if (!ms) { tick(); return; }
+  if (!G.timer) G.timer = quietTimer(setInterval(tick, 80));
+}
+// fade, voice, duckGain: the gains now; duck: layer 2 is to be at half; fadeTo: where the last fade goes
+export const levels = () => ({ fade: G.lv.fade, voice: G.lv.voice, duckGain: G.lv.duck, duck: G.duck, fadeTo: G.fadeTo, speaking: G.speaking });
+export function resetLevels() {                              // for the cloud tests: a fresh client
+  clearInterval(G.timer);
+  Object.assign(G, { lv: { fade: 1, voice: 1, duck: 1 }, ramps: {}, timer: null, speaking: false, quietAt: 0, duck: false, fadeTo: 1 });
+}
+export const watchVoiceNow = () => watchVoice();
+
+// A narrator clip (Data/malus-narrator/...) or a combat turn call (Data/malus-combat/...) playing here.
+// Some clients get the clip through Foundry's own playAudio, so look at what plays, not at our code.
+export const isVoice = (src) => /(?:^|\/)malus-(?:narrator|combat)\//.test(String(src ?? "")) && !/modules\/malus-narrator\//.test(String(src ?? ""));
+function speakingNow() {
+  for (const s of globalThis.game?.audio?.playing?.values?.() ?? []) if (s?.playing !== false && isVoice(s?.src)) return true;
+  return false;
+}
+function watchVoice() {
+  const on = speakingNow();
+  if (on) {
+    G.quietAt = 0;
+    if (!G.speaking) { G.speaking = true; ramp("voice", 0.5, 300); }
+  } else if (G.speaking) {
+    G.quietAt ||= Date.now();
+    if (Date.now() - G.quietAt >= 500) { G.speaking = false; G.quietAt = 0; ramp("voice", 1, 800); }
+  }
+}
+// a message from the table GM: {fade: {to, ms}} for layer 1, {duck: bool} for layer 2 at half
+export function onLevels(m) {
+  if (!m) return;
+  if (m.fade) { G.fadeTo = Number(m.fade.to); ramp("fade", G.fadeTo, Number(m.fade.ms) || 0); }
+  if ("duck" in m) { G.duck = !!m.duck; ramp("duck", G.duck ? 0.5 : 1, 1500); globalThis.MalusScore = { ...(globalThis.MalusScore ?? {}), duck: G.duck }; }
+}
+let levelsStarted = false;
+export function initLevels() {
+  if (levelsStarted) return;
+  levelsStarted = true;
+  globalThis.MalusScore = { ...(globalThis.MalusScore ?? {}), duck: false, levels };
+  quietTimer(setInterval(() => { try { hookTube(globalThis.window?.tubeApp); watchVoice(); } catch (e) { console.error("Malus score | levels", e); } }, 200));
+}
+
+// ---------- 3. the engine (table GM's window) ----------
+const SAVE = "malus-score";
+const FADE_OUT = 3000, FADE_IN = 2000;
+const NEXT_MS = 3 * 60e3, FLAVOUR_MS = 5 * 60e3, PENDING_MS = 10 * 60e3;
+
+export function createScore(api) {
+  // api (soundscape.js): tube, ready, layerNow, startQueue, clearLayer, started, library, live, snapshot,
+  // restore, item, M (its music and theme state), MUSIC, serial, wait, emit, tableGM, isPC, mood, waitForUnlock
+  const { MUSIC } = api;
+  // cur: the score's cue on layer 1 {cue, level, label, flavour, combatId, sceneId, ids, until, before, once}
+  // fight: the running fight {combatId, cue, who, waiting}; next: a story cue that waits for a higher one to end;
+  // hold: "dustin" (switched off) | "asked" (music he asked for); places: scene ids that had their arrival
+  // music; bags: the shuffle bags; flavour: the last flavour the DM named; seen: fights already started.
+  // Kept in this window's sessionStorage, so a reload (F5) carries on where it was.
+  // released: layer 1's queue when Dustin said hold: false over music he asked for (it no longer holds the score)
+  const S = { cur: null, fight: null, next: null, hold: null, places: [], bags: {}, flavour: null, failure: null, fallback: null, seen: [], released: null };
+  let pending = null;            // {job, at, valid, what}: a start waiting for the click that unlocks sound
+  const corr = new Map();        // actor id -> Corruption, to see it rise
+
+  const save = () => { try { globalThis.sessionStorage?.setItem(SAVE, JSON.stringify(S)); } catch {} };
+  const load = () => { try { const s = JSON.parse(globalThis.sessionStorage?.getItem(SAVE) ?? "null"); if (s && typeof s === "object") Object.assign(S, s); } catch {} };
+  const failed = (why) => { S.failure = { t: Date.now(), why }; save(); console.warn(`Malus DM | score: ${why}`); return why; };
+  async function data() {
+    const lib = await api.library();
+    const live = await api.live();
+    return { lib, score: lib.score ?? {}, live, themes: themeIds(lib.themes, live) };
+  }
+  const bagKey = (c) => (c.flavour ? `${c.cue}:${c.flavour}` : c.cue);
+
+  // ---- what layer 1 holds ----
+  function onLayer(c = S.cur) {
+    const st = api.tube()?.tabsState?.[MUSIC];
+    if (!c || !st?.playlist?.length || st.playlist.length !== c.ids.length) return false;
+    const mine = new Set(c.ids);
+    return st.playlist.every((x) => mine.has(x.id));
+  }
+  const playing = () => { const app = api.tube(); return !!(app && api.layerNow(app, MUSIC)?.playing); };
+  // music someone asked for: named music or a want, or anything else playing on layer 1 that is neither the
+  // score's cue nor a theme (Dustin's own pick with the plain macro), unless he let it go with hold: false
+  const queueSig = () => (api.tube()?.tabsState?.[MUSIC]?.playlist ?? []).map((x) => x.id).join(",");
+  const askedPlaying = () => playing() && !api.M.theme && !onLayer() && queueSig() !== S.released;
+  const blockers = () => ({ hold: S.hold === "dustin", asked: S.hold === "asked" || askedPlaying(), theme: !!api.M.theme });
+  const busy = () => (api.M.theme ? `theme "${api.M.theme}"` : S.cur?.label ?? "other music");
+
+  // ---- levels for everyone: fades on layer 1, layer 2 at half while music plays on layer 1 ----
+  function levelsMsg(m) { onLevels(m); api.emit({ score: m }); }
+  const fade = (to, ms) => levelsMsg({ fade: { to, ms } });
+  const duck = (on) => { if (G.duck !== !!on) levelsMsg({ duck: !!on }); };
+
+  // ---- the built-in playlist a fight gets when the score cannot play ----
+  async function fallbackOn(score) {
+    const name = score?.fallback?.fight;
+    const p = name ? game.playlists.find((x) => lc(x.name) === lc(name)) : null;
+    if (!p) return "";
+    if (!p.playing) { try { await p.playAll(); } catch {} }
+    S.fallback = p.id; save();
+    return ` "${p.name}" plays instead.`;
+  }
+  async function fallbackOff() {
+    const p = S.fallback ? game.playlists.get(S.fallback) : null;
+    S.fallback = null; save();
+    if (p?.playing) { try { await p.stopAll(); } catch {} }
+  }
+
+  // ---- a cue's queue ----
+  function queueFor(c, d) {
+    const cue = d.score.cues?.[c.cue] ?? {};
+    const fight = c.level === "fight";
+    let list = pool(c.cue, { fight, flavour: c.flavour }, d.score, d.themes, d.live);
+    const n = c.level === "arrival" ? 1 : cue.tracks ?? list.length;
+    let q = draw(S.bags, bagKey(c), list.map((x) => x.id), Math.min(n, list.length));
+    if (fight && cue.then && d.score.cues?.[cue.then] && !cue.tracks) {      // a fight carries on with the next cue's tracks
+      const more = pool(cue.then, { fight }, d.score, d.themes, d.live).filter((x) => !q.includes(x.id));
+      q = q.concat(draw(S.bags, cue.then, more.map((x) => x.id), more.length));
+      list = list.concat(more);
+    }
+    const byId = new Map(list.map((x) => [x.id, x]));
+    return q.map((id) => api.item(id, byId.get(id)?.title));
+  }
+
+  // m: {cue, level, label, flavour?, combatId?, sceneId?}
+  async function start(m) {
+    const d = await data();
+    const cue = d.score.cues?.[m.cue];
+    if (!cue) return failed(`no cue "${m.cue}" in the music library`);
+    const fight = m.level === "fight";
+    const queue = queueFor(m, d);
+    const app = api.tube();
+    if (!queue.length || !app) {
+      const why = failed(!app ? "Foundry Tube is switched off" : `no confirmed track for "${m.cue}"`);
+      return fight ? `${why}.${await fallbackOn(d.score)}` : `${why}; the ambience plays on`;
+    }
+    if (game.audio?.locked) {
+      // nothing starts in a locked window; the request keeps only while its moment lasts
+      const valid = fight ? () => S.fight?.combatId === m.combatId
+        : m.level === "arrival" ? () => game.scenes.active?.id === m.sceneId : () => true;
+      pending = { job: () => start(m), at: Date.now(), valid, what: m.label };
+      api.waitForUnlock();
+      return `waiting: sound is locked in the Gamemaster window until someone clicks in it; ${m.label} starts then${fight ? `.${await fallbackOn(d.score)}` : ""}`;
+    }
+    pending = null;
+    await api.ready(app);
+    // what layer 1 had, to bring back after; a cue that replaces another keeps the one it had
+    const before = S.cur && onLayer() ? S.cur.before : api.snapshot(app);
+    if (playing()) { fade(0, FADE_OUT); await api.wait(FADE_OUT); } else fade(0, 0);
+    api.M.playing = null; api.M.ids = null;
+    S.cur = { cue: m.cue, level: m.level, label: m.label, flavour: m.flavour ?? null, combatId: m.combatId ?? null,
+      sceneId: m.sceneId ?? game.scenes.active?.id ?? null, ids: queue.map((x) => x.id), before,
+      until: fight ? null : Date.now() + (cue.minutes ?? (m.level === "arrival" ? 4 : 10)) * 60e3,
+      once: m.level === "arrival" || !!cue.tracks };
+    save();
+    await api.startQueue(app, queue, { volume: cue.volume ?? 30 });
+    const now = await api.started(app, new Set(S.cur.ids));
+    if (!now) {
+      const c = S.cur; S.cur = null; save();
+      if (c.before) await api.restore(app, c.before); else await api.clearLayer(app, MUSIC);
+      fade(1, 0);
+      const why = failed(`${m.label} didn't start within 10 seconds (no internet, or YouTube refused the tracks)`);
+      return fight ? `${why}.${await fallbackOn(d.score)}` : why;
+    }
+    fade(1, FADE_IN);
+    duck(true);
+    if (fight) await fallbackOff();
+    S.failure = null; save();
+    return `layer 1: ${m.label} ("${now.title}")`;
+  }
+
+  // another round of the cue's tracks (a fight outlasting them, a story cue with time left)
+  async function refill(c) {
+    const d = await data();
+    const queue = queueFor({ ...c, level: c.level === "arrival" ? "story" : c.level }, d);
+    const app = api.tube();
+    if (!queue.length || !app) return end(" (no tracks left)");
+    c.ids = queue.map((x) => x.id); save();
+    await api.startQueue(app, queue, { volume: d.score.cues?.[c.cue]?.volume ?? 30 });
+    return `${c.label}: now "${queue[0].title}"`;
+  }
+
+  // the cue ends: fade out, then what layer 1 had before comes back (or the story cue that waited for it)
+  async function end(why = "", { back = true } = {}) {
+    const c = S.cur;
+    if (!c) return "no score music is playing";
+    if (!onLayer(c)) {
+      S.cur = null; save();
+      if (api.M.theme) api.M.before = c.before;            // under a theme: the theme's end brings back what was before the cue
+      return `${c.label} ended${why}`;
+    }
+    const nx = S.next && Date.now() - S.next.at < NEXT_MS ? S.next : null;
+    S.next = null; save();
+    if (nx) return `${c.label} ended${why}; ${await start({ ...nx, level: "story" })}`;   // it keeps c's before
+    S.cur = null; save();
+    fade(0, FADE_OUT);
+    await api.wait(FADE_OUT);
+    const app = api.tube(), b = back ? c.before : null;
+    if (app) {
+      if (b) { await api.restore(app, b); fade(1, b.playing ? FADE_IN : 0); }
+      else { await api.clearLayer(app, MUSIC); fade(1, 0); }
+    }
+    duck(!!b?.playing);
+    return `${c.label} ended${why}; layer 1 ${b ? `${b.playing ? "plays" : "has back, stopped,"} ${b.music ? `music "${b.music}"` : `"${b.playlist?.[b.index]?.title ?? "?"}"`}` : "is quiet"}`;
+  }
+
+  // a moment wants layer 1
+  async function want(m) {
+    const d = decide({ level: m.level, cue: m.cue, flavour: m.flavour }, { ...blockers(), cur: S.cur && onLayer() ? S.cur : null });
+    if (m.level === "fight" && (d === "held" || d === "after") && S.fight) { S.fight.waiting = true; save(); }
+    if (d === "held") return `held: ${S.hold === "dustin" ? "the score is switched off" : "music Dustin asked for is playing"}, so ${m.label} doesn't start`;
+    if (d === "skip") return `${m.label} skipped: ${busy()} is playing`;
+    if (d === "after") {
+      if (m.level === "story") { S.next = { cue: m.cue, flavour: m.flavour ?? null, label: m.label, at: Date.now() }; save(); }
+      return `${m.label} waits: ${busy()} is playing, and it starts when that ends`;
+    }
+    if (d === "keep") {
+      Object.assign(S.cur, { level: m.level, label: m.label, combatId: m.combatId ?? S.cur.combatId ?? null, until: m.level === "fight" ? null : S.cur.until });
+      save();
+      return `${m.label}: the "${m.cue}" music already playing carries on`;
+    }
+    return start(m);
+  }
+
+  // ---- the moments ----
+  function fightOf(combat, score) {
+    const foes = [], allies = [];
+    for (const cb of combat.combatants ?? []) {
+      const a = cb.actor;
+      if (a && api.isPC(a)) continue;
+      const one = { species: a?.system?.details?.species?.value ?? "", name: cb.token?.name ?? cb.name ?? a?.name ?? "", folder: a?.folder?.name ?? "" };
+      ((cb.token?.disposition ?? -1) < 0 ? foes : allies).push(one);
+    }
+    const sides = foes.length ? { foes, allies } : { foes: allies, allies: [] };   // nobody hostile: the others are the foes
+    const cue = cueForFight({ ...sides, make: combat.scene?.getFlag?.("world", "sceneMaker")?.make ?? {} }, score);
+    const counts = new Map();
+    for (const f of sides.foes) { const k = f.name.replace(/\s*\(?\d+\)?$/, "") || "?"; counts.set(k, (counts.get(k) ?? 0) + 1); }
+    return { cue, who: [...counts].map(([k, v]) => (v > 1 ? `${v} ${k}` : k)).join(", ") || "nobody" };
+  }
+  async function fightStarted(combat) {
+    if (!combat?.started || S.seen.includes(combat.id)) return null;
+    S.seen = [...S.seen.slice(-20), combat.id];
+    const { score } = await data();
+    const { cue, who } = fightOf(combat, score);
+    S.fight = { combatId: combat.id, cue, who, waiting: false };
+    save();
+    return want({ cue, level: "fight", label: `fight music "${cue}" (${who})`, combatId: combat.id });
+  }
+  async function fightEnded(combat) {
+    if (!combat || S.fight?.combatId !== combat.id) return null;
+    S.fight = null; save();
+    if (pending && !pending.valid()) pending = null;     // a fight that has ended starts nothing on a later click
+    await fallbackOff();
+    if (S.cur?.combatId === combat.id) return end(" (the fight is over)");
+    return "the fight is over";
+  }
+  async function arrive(scene) {
+    if (!scene) return null;
+    // a story cue or an arrival ends with the scene; a fight carries on
+    let ended = "";
+    if (S.cur && S.cur.level !== "fight" && S.cur.sceneId !== scene.id) ended = await end(" (the scene changed)");
+    if (S.places.includes(scene.id)) return ended || null;
+    S.places = [...S.places.slice(-200), scene.id]; save();
+    const { score } = await data();
+    const cue = cueForPlace({ score: scene.getFlag?.("world", "score"), make: scene.getFlag?.("world", "sceneMaker")?.make, mood: api.mood(scene) }, score);
+    if (!cue || !score.cues?.[cue]) return `arrival at "${scene.name}": no music for this place`;
+    return want({ cue, level: "arrival", label: `arrival music "${cue}" for "${scene.name}"`, sceneId: scene.id });
+  }
+  async function corrupted(actor, from, to) {
+    const { score } = await data();
+    if (!score.cues?.corruption) return null;
+    const f = S.flavour && Date.now() - S.flavour.at < FLAVOUR_MS ? S.flavour.flavour : null;
+    return want({ cue: "corruption", level: "story", flavour: f, label: `corruption music${f ? ` (${f})` : ""} (${actor.name}: Corruption ${from} -> ${to})` });
+  }
+
+  // ---- every 2 seconds: time running out, a queue running out, layer 1 taken, a fight that waited ----
+  let quietN = 0;
+  async function check() {
+    // layer 2 at half while any music plays on layer 1 (whoever started it), back up after 6 s without
+    if (playing()) { quietN = 0; if (!G.duck) duck(true); }
+    else if (G.duck && !game.audio?.locked && ++quietN >= 3) { quietN = 0; duck(false); }
+    const c = S.cur;
+    if (c) {
+      if (!onLayer(c)) {
+        if (api.M.theme) { if (c.until && Date.now() > c.until) return end(" (its time is up)"); return null; }
+        S.cur = null; save(); duck(playing());              // someone else put music on layer 1: it is theirs now
+        return "layer 1 was taken by other music";
+      }
+      if (c.until && Date.now() > c.until) return end(" (its time is up)");
+      const app = api.tube(), st = app?.tabsState?.[MUSIC];
+      const over = app?.players?.[MUSIC]?.getPlayerState?.() === 0 && st && st.currentIndex >= st.playlist.length - 1;
+      if (over) return c.once ? end(" (its track is over)") : refill(c);
+      return null;
+    }
+    const b = blockers();                                    // (music still playing here is music Dustin let go with hold: false)
+    if (S.fight?.waiting && !b.hold && !b.asked && !b.theme) {
+      const combat = game.combats?.get?.(S.fight.combatId);
+      if (!combat?.started) { S.fight = null; save(); return null; }
+      S.fight.waiting = false; save();
+      return start({ cue: S.fight.cue, level: "fight", label: `fight music "${S.fight.cue}" (${S.fight.who})`, combatId: S.fight.combatId });
+    }
+    if (S.next && !b.hold && !b.asked && !b.theme) {
+      const nx = S.next; S.next = null; save();
+      if (Date.now() - nx.at < NEXT_MS) return start({ ...nx, level: "story" });
+    }
+    return null;
+  }
+
+  // ---- the DM's and Dustin's hands: {op: "score", ...} (never a reserved word as a key) ----
+  async function hand(a = {}) {
+    const d = await data();
+    const cues = d.score.cues ?? {};
+    const names = Object.keys(cues).join(", ");
+    if (!names) return "the music library has no score yet (dm-kit/foundry/music-library.json, score)";
+    if (a.hold === true) {
+      S.hold = "dustin"; S.next = null; save();
+      const r = S.cur ? await end(" (the score is switched off)") : "";
+      return `the score is off: no music starts by itself until {action: "score", hold: false}${r ? `; ${r}` : ""}`;
+    }
+    if (a.hold === false) {
+      S.hold = null; S.released = askedPlaying() ? queueSig() : null; save();
+      const r = await check();
+      return `the score is back on: fitting music starts by itself again${r ? `; ${r}` : ""}`;
+    }
+    if (a.end) {
+      if (S.fight && S.cur?.combatId === S.fight.combatId) S.fight.waiting = false;
+      S.next = null; save();
+      return end();
+    }
+    if (a.next) {
+      if (!S.cur || !onLayer()) return "no score music is playing";
+      const app = api.tube(), st = app.tabsState[MUSIC];
+      if (st.currentIndex >= st.playlist.length - 1) return refill(S.cur);
+      await app.playNext(MUSIC);
+      return `${S.cur.label}: now "${st.playlist[st.currentIndex]?.title ?? "?"}"`;
+    }
+    if (a.keep !== undefined) {
+      const scene = game.scenes.active;
+      if (!scene) return "no active scene";
+      if (a.keep === false || a.keep === null || lc(a.keep) === "none") { await scene.setFlag("world", "score", { cue: null }); return `"${scene.name}" gets no arrival music`; }
+      const k = lc(a.keep);
+      if (!cues[k]) return `no cue "${a.keep}" (cues: ${names})`;
+      await scene.setFlag("world", "score", { cue: k });
+      return `"${scene.name}" keeps the cue "${k}" (its arrival music)`;
+    }
+    if (a.want) return wanted(a, d);
+    if (a.foe) {
+      const cue = cueOfFoe(String(a.foe), d.score);
+      if (!cue) return `the music library has no music for "${a.foe}"`;
+      if (cues[cue]?.kind !== "foe") return `"${a.foe}" has fight music ("${cue}"): it starts by itself when the fight does`;
+      if (S.cur?.level === "fight" && onLayer()) return `a fight is on: its music carries on`;
+      return want({ cue, level: "story", label: `"${cue}" music for ${a.foe}` });
+    }
+    if (a.cue) {
+      const cue = lc(a.cue);
+      if (!cues[cue]) return `no cue "${a.cue}" (cues: ${names})`;
+      if (cues[cue].kind === "fight") return `"${cue}" is fight music: it starts by itself when initiative is rolled`;
+      const flavour = a.flavour ? lc(a.flavour) : null;
+      if (flavour) { S.flavour = { cue, flavour, at: Date.now() }; save(); }
+      return want({ cue, level: "story", flavour, label: `story music "${cue}"${flavour ? ` (${flavour})` : ""}` });
+    }
+    const list = Object.entries(cues).map(([k, c]) => `${k}: ${c.says}`).join("\n");
+    return `${statusNote() || "Score: nothing playing."}\nCues (the DM names a story one with {action: "score", cue}; fights, arrivals and Corruption need no call):\n${list}`;
+  }
+
+  // Dustin asked for a kind of music: cues and asked words, the voice rule off. It holds the score.
+  async function wanted(a, d) {
+    const w = lc(a.want);
+    const cue = d.score.cues?.[w] ? w : cueOfFoe(w, d.score);
+    const list = pool(cue ?? w, { asked: true, fight: true, words: [w] }, d.score, d.themes, d.live);
+    if (!list.length) return `nothing in the music library fits "${a.want}"`;
+    const app = api.tube();
+    if (!app) return "Foundry Tube is switched off, so no music can play";
+    if (game.audio?.locked) return "sound is locked in the Gamemaster window: someone clicks in it once, then ask again";
+    await api.ready(app);
+    const ended = api.M.theme;
+    S.cur = null; S.next = null; pending = null;
+    api.M.theme = null; api.M.before = null;
+    const q = draw(S.bags, `want:${w}`, list.map((x) => x.id), list.length);
+    const byId = new Map(list.map((x) => [x.id, x]));
+    api.M.playing = `${w} (asked)`; api.M.ids = new Set(q);
+    S.hold = "asked"; S.released = null; save();
+    fade(1, 0);
+    await api.startQueue(app, q.map((id) => api.item(id, byId.get(id)?.title)), { volume: a.volume ?? d.score.cues?.[cue]?.volume ?? 30 });
+    const now = await api.started(app, new Set(q));
+    duck(!!now);
+    if (!now) return `FAILED: the "${a.want}" music didn't start within 10 seconds`;
+    return `layer 1: "${a.want}" music, ${q.length} tracks shuffled; now "${now.title}". The score is held until it is stopped or {action: "score", hold: false}${ended ? `; theme "${ended}" ended` : ""}`;
+  }
+
+  function statusNote() {
+    const fail = S.failure && Date.now() - S.failure.t < 3 * 3600e3 ? ` Last score failure ${new Date(S.failure.t).toLocaleTimeString()}: ${S.failure.why}.` : "";
+    if (S.hold === "dustin") return `Score: off (Dustin's word); {action: "score", hold: false} turns it back on.${fail}`;
+    if (S.hold === "asked" || askedPlaying()) return `Score: held while music Dustin asked for plays; it starts again when that is stopped, or with {action: "score", hold: false}.${fail}`;
+    if (pending) return `Score: ${pending.what} waits for a click in the Gamemaster window (sound is locked)${S.fallback ? `; "Tension: Combat" plays meanwhile` : ""}.${fail}`;
+    if (S.cur) {
+      const left = S.cur.until ? `, ${Math.max(0, Math.round((S.cur.until - Date.now()) / 60e3))} min left` : "";
+      const story = S.cur.level === "story" ? ` End it when the moment is over ({action: "score", end: true}).` : "";
+      return `Score: ${S.cur.label}${onLayer() ? "" : " (under a theme)"}${left}.${story}${fail}`;
+    }
+    if (S.fight?.waiting) return `Score: fight music "${S.fight.cue}" starts when ${api.M.theme ? `theme "${api.M.theme}" ends` : "layer 1 is free"}.${fail}`;
+    return fail ? `Score: quiet.${fail}` : "";
+  }
+
+  // ---- what soundscape.js tells the score ----
+  function onUnlock() {
+    const p = pending;
+    pending = null;
+    if (p && Date.now() - p.at < PENDING_MS && p.valid()) api.serial(p.job);
+  }
+  function onStopped() {
+    // {action: "stop"} on layer 1: a cue ends without bringing anything back; music he asked for stops holding
+    const was = S.cur;
+    S.cur = null; S.next = null; pending = null; S.released = null;
+    if (S.hold === "asked") S.hold = null;
+    if (S.fight) S.fight.waiting = false;
+    save();
+    fade(1, 0); duck(false);
+    return was ? `${was.label} ended` : "";
+  }
+  function onMusic() {
+    // named music Dustin asked for has replaced layer 1: the score holds until it is stopped, or hold false
+    S.cur = null; S.next = null; S.hold = "asked"; S.released = null; pending = null; save();
+    fade(1, 0); duck(true);
+  }
+  const onTheme = (on) => duck(!!on);                      // music on layer 1 (a theme, or what it brought back): layer 2 at half
+
+  function init() {
+    load();
+    const live = (game.combats ?? []).filter((c) => c.started);
+    if (S.fight && !live.some((c) => c.id === S.fight.combatId)) S.fight = null;
+    for (const c of live) if (!S.seen.includes(c.id)) S.seen.push(c.id);   // a fight from before the reload isn't started again
+    save();
+    Hooks.on("updateCombat", (combat, changes) => {
+      if (!api.tableGM() || !("round" in (changes ?? {})) || !combat.started) return;
+      api.serial(() => fightStarted(combat));
+    });
+    Hooks.on("deleteCombat", (combat) => { if (api.tableGM()) api.serial(() => fightEnded(combat)); });
+    Hooks.on("userConnected", (u, on) => { if (on && api.tableGM()) api.emit({ score: { fade: { to: G.fadeTo, ms: 0 }, duck: G.duck } }); });
+    for (const a of game.actors ?? []) if (a.type === "character") corr.set(a.id, Number(a.system?.status?.corruption?.value ?? 0));
+    Hooks.on("updateActor", (actor, changes) => {
+      if (actor.type !== "character") return;
+      const was = corr.get(actor.id), now = Number(actor.system?.status?.corruption?.value ?? 0);
+      corr.set(actor.id, now);
+      if (!api.tableGM() || was === undefined || !(now > was) || !foundry.utils.hasProperty(changes, "system.status.corruption") || !api.isPC(actor)) return;
+      api.serial(() => corrupted(actor, was, now));
+    });
+    quietTimer(setInterval(() => { if (api.tableGM()) api.serial(() => check().catch((e) => console.error("Malus score | check", e))); }, 2000));
+    // the players' levels when this window comes back: full, and layer 2 at half if music still plays
+    quietTimer(setTimeout(() => { if (api.tableGM()) levelsMsg({ fade: { to: 1, ms: 0 }, duck: playing() }); }, 5000));
+  }
+
+  return {
+    S, init, hand, want, start, end, check, arrive, fightStarted, fightEnded, corrupted, statusNote,
+    onUnlock, onStopped, onMusic, onTheme, get pending() { return pending; },
+  };
+}

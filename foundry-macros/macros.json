@@ -7,7 +7,6 @@
     { "id": "uhzyZ3bGQ2FjM1xo", "name": "DM Tools", "folder": "", "img": "icons/sundries/books/book-red-exclamation.webp", "file": "foundry-macros/dm-tools.js" },
     { "id": "BIkpnWHcAhQMiX13", "name": "YouTube Music", "folder": "", "img": "icons/svg/sound.svg", "file": "foundry-macros/youtube-music.js" },
     { "id": "cZWSeqkc0kAuYSmZ", "name": "Ambience", "folder": "", "img": "icons/svg/sound.svg", "file": "foundry-macros/ambience.js" },
-    { "id": "iT4RVqYXMFphKHYG", "name": "Build Night of Blood", "folder": "", "img": "icons/svg/dice-target.svg", "file": "foundry-macros/build-night-of-blood.js" },
     { "id": "9C6S9bYC6WBuAxS0", "name": "Sandbox setup", "folder": "Sandbox", "img": "icons/svg/book.svg", "file": "foundry-macros/sandbox-setup.js", "note": "Builds, resets and marks the test sandbox (loads dm-helper/sandbox.js). Replaced \"Tutorial setup\" (rRNP3wD8JEiPzuGq) 2026-11-19: delete that one in Foundry after the deploy." },
     { "id": "xRv4qeicXmwQUYvg", "name": "Macro", "folder": "", "img": "icons/svg/dice-target.svg", "file": "foundry-macros/macro-set-gundrik-art.js", "note": "Sets Gundrik's portrait and token art." }
   ],

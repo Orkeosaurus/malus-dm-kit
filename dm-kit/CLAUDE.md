@@ -243,6 +243,13 @@ law on magic, and the Hunt escalation track. Night of Blood is act one.
 - **Gundrik's theme** is "Gundrik's deal" (the Uncut Gems score) in the music library (see
   "YouTube music"): cue it when Dustin has Gundrik haggle, fence goods, cut a shady deal or start
   a heist. It never hints at Gundrik's secret.
+- **Gundrik's second theme** is "Gundrik's stand" (Khazad-dum): cue it for Gundrik's own big moment
+  in a fight (a charge, holding a doorway) once Dustin has him start it. A fight in a dwarf place (a
+  hold, a dwarf mine) or with other dwarfs among the foes or allies plays Khazad-dum by itself; any
+  other fight Gundrik is in is not a dwarf fight.
+- **Miri's theme** is "Miri's dare" (Flogging Molly and Eluveitie): cue it when Sable has Miri do
+  something daring (a sprint, a climb, a leap, a chase), and end it when the moment is over, like
+  Gundrik's. A theme is cued only after that PC's player has the character start such a moment.
 - **Lambert's magic is his player's call.** He has no magic talents yet; don't assume he can
   cast. Unlicensed magic in the Empire is a burning matter: make witch hunters a real threat.
 - Night of Blood is a book adventure, so its fights run at the book's numbers and stat blocks,
@@ -1118,10 +1125,13 @@ Data\assets\malus-ambient, all CC0; rebuild with `foundry\build-ambience.js`).
   once it plays. The built-in "Ambience:" playlist bound to a scene is the fallback: it plays
   when the scene has no soundscape or YouTube fails, so `switch-scene` always gives the right
   sound. When the party first arrives at a scene with no soundscape, set a fitting mood with the
-  DM Helper (`soundscape`, `op: "set"`). When the mood changes inside a scene (stepping out into
-  the storm, going down to the cellar before the map changes), `op: "play"` the new mood, and
-  `op: "resume"` when they go back. A new weather result outdoors changes the mood too (rain, a
-  storm, snow). Never announce a sound change. "Tension:" playlists play on
+  DM Helper (`soundscape`, `op: "set"`); a place made with the Scene Maker's `make` gets one by
+  itself. When the place changes inside one map (going down to the cellar before the map changes,
+  stepping out of the inn), `op: "play"` the new mood, and `op: "resume"` when they go back. Night
+  and the weather change an outdoor scene's ambience by themselves (2026-11-19): a forest or a road
+  at night, rain and storm, snow. When the weather turns, set it with DM Tools `fx` (or the Scene
+  Maker's `weather`) and the sound follows. A mood you switched with `op: "play"` stays until
+  `resume` or the next scene. Never announce a sound change. "Tension:" playlists play on
   top of either and are never stopped by a soundscape. Dustin has the "Soundscape" macro to
   keep his own pick for a scene; `op: "keep"` does the same for you.
   | Playlist | When |
@@ -1132,9 +1142,11 @@ Data\assets\malus-ambient, all CC0; rebuild with `foundry\build-ambience.js`).
   | Ambience: Cellar and shrine | the cellar, the shrine, anywhere underground |
   | Ambience: Grim music only | dark music with no weather: travel, towns at night, anywhere else |
   | Tension: Standoff | steel drawn, nobody has struck yet |
-  | Tension: Combat | the fight itself; stop it when the fight ends |
-- Start Combat when initiative is rolled and stop it when the last foe falls or flees (the
-  ambience keeps playing underneath). Don't announce sound changes in narration.
+  | Tension: Combat | plays by itself when a fight's music can't (YouTube down, sound locked) |
+- Fight music starts by itself when initiative is rolled and stops when the fight ends (see "YouTube
+  music"); "Tension: Combat" is what plays when that music cannot, and it stops by itself too, so
+  don't start it yourself. "Tension: Standoff" stays your call (the ambience keeps playing
+  underneath). Don't announce sound changes in narration.
 - Levels are set to sit well under the narrator voice; don't raise playlist volumes. If Dustin
   says it's too loud or quiet, he can use the Music/Ambient sliders in Foundry's Playlists tab.
 - Dustin can switch by hand with the "Ambience" macro (Macros directory, drag it to the hotbar),
@@ -1161,14 +1173,37 @@ result.
 | Named music (a whole playlist, shuffled) | `{action: "music", name: "foundry"}` |
 | A character's theme | `{action: "theme", name: "<theme>"}` (or `pc: "<PC>"`); end it with `{action: "theme", end: true}` |
 | What's in the music library, and when to play it | `{action: "library"}` |
+| The score: what plays and why, and its cues with when each fits | `{action: "score"}` |
+| A foe has come into the story (before any fight) | `{action: "score", foe: "goblins"}` |
+| The story's mood turns | `{action: "score", cue: "<a cue from the list>"}`; `flavour: "slaanesh"` for a flavoured track |
+| End the music you named, when the moment is over | `{action: "score", end: true}` |
+| Skip the score's track (Dustin says it's wrong) | `{action: "score", next: true}` |
+| A cue for this scene's arrival, or none | `{action: "score", keep: "court"}`; `keep: false` for none |
+| A kind of music Dustin asks for | `{action: "score", want: "skaven"}` (holds the score until stopped) |
+| Dustin's switch for the score | `{action: "score", hold: true}`; `hold: false` turns it back on |
 
 - **Layers 1 to 5** play at the same time (`layer`, default 1). Layer 1 is music; layer 2 is
   the scene soundscapes (DM Helper `soundscape`, see "Ambient sound"): don't put anything on
   layer 2 with this macro.
-- **Music on layer 1 only when Dustin asks, for a preset he made for the moment, or a
-  character theme (below).** The
-  scene soundscapes and the built-in ambience stay the default sound of each scene. When YouTube music plays over them, keep it
-  around volume 30-40 so it sits under the narrator. Don't announce changes in narration.
+- **The score: fitting music plays by itself (Dustin, 2026-11-19).** At moments the game plays
+  music from Dustin's library that fits on layer 1: it fades in and out, dips under the narrator,
+  and turns the scene's ambience down beneath it. A fight (when initiative is rolled; the foes and
+  the place choose the music), arriving at a place that has music of its own, and a PC gaining
+  Corruption need no call. You do three things:
+  - A foe comes into the story before any fight (rats in the walls, goblin drums): name it,
+    `{action: "score", foe: "goblins"}`. The answer says whether that foe has music of its own.
+  - The story's mood turns: name it, `{action: "score", cue: "dread"}`. `{action: "score"}` lists
+    the cues with when each fits; use only those. Something corrupting at work (warpstone, a
+    daemon's whisper, a Dark Deal on offer) is `cue: "corruption"`, with `flavour: "slaanesh"` when
+    Slaanesh is the source.
+  - End the music you named when the moment is over (`end: true`). Arrival and Corruption music
+    end by themselves after a few minutes, fight music when the fight ends.
+  Never announce music. Never start the whole "foundry" shuffle, a search or a preset unless
+  Dustin asks. When Dustin says a pick is wrong, `next` skips it; when he asks for a kind of music,
+  `want` plays it. What wins on layer 1: music Dustin asked for, then a character theme, then a
+  fight, then a cue you named, then an arrival; a lower one waits or is dropped. The scene
+  soundscapes and the built-in ambience stay the default sound of each scene. Other YouTube music
+  you play when asked: around volume 30-40, so it sits under the narrator.
 - **The music library** (`library`) lists named music and character themes, each with when to
   play it. Named music is a whole YouTube playlist read fresh each time (so Dustin's later edits
   count), shuffled, at its own volume, leaving out every theme's tracks. "foundry" is Dustin's own
@@ -1176,11 +1211,12 @@ result.
   nothing; `{action: "next"}` skips a track.
 - **Character themes.** A theme belongs to one PC (`for` in the library; ask for it by `name`, or
   by `pc` with the PC's name, never `for`) and has a moment (`when`); which PC has which theme is
-  under "The party". Cue it when that PC's player has them start such a moment,
+  under "The party". A PC with two themes answers `pc` with both and when each fits: then ask by
+  `name`. Cue it when that PC's player has them start such a moment,
   never to push them into one. End it when the moment is over: that brings back what layer 1
-  played before, or quiet. At most once a scene, and don't announce it. A theme is the one
-  layer-1 track you may start without being asked. While one is on, the soundscape line in
-  `status` reminds you to end it.
+  played before (fight music, if a fight is still on), or quiet. At most once a scene, and don't
+  announce it. Themes and the score's calls above are the only layer-1 music you start without
+  being asked. While one is on, the soundscape line in `status` reminds you to end it.
 - Music, themes and scene soundscapes play from the Gamemaster window. After that window is
   reloaded its sound waits for a click there: the answer then starts "waiting: sound is locked"
   and the track starts by itself on the click. Carry on narrating.

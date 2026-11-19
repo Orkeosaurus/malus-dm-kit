@@ -142,7 +142,9 @@ async function checks() {
   // 6. A theme on a quiet layer 1
   await page("clear");
   r = await yt({ action: "theme", pc: "Gundrik" });
-  check(/theme "gundrik's deal" playing .* stops layer 1\.$/.test(r), "theme by character name on a quiet layer 1", r);
+  check(/^Gundrik has 2 themes: "gundrik's deal" .*"gundrik's stand"/.test(r), "a PC with two themes (2026-11-19: Gundrik's stand) is asked which", r);
+  r = await yt({ action: "theme", name: "Gundrik's deal" });
+  check(/theme "gundrik's deal" playing .* stops layer 1\.$/.test(r), "theme by name on a quiet layer 1", r);
   r = await yt({ action: "theme", end: true });
   l1 = await page("layer", 0);
   check(r === `theme "gundrik's deal" ended; layer 1 is quiet` && l1.n === 0, "theme end leaves layer 1 quiet", { r, n: l1.n });
