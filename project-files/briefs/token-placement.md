@@ -2,8 +2,8 @@
 
 Design thread: "Improve token placement on maps", 2026-11-19 (Fable, high effort). Build on Opus,
 in the repo (workflow rule 8), then the PC step.
-Status: **DRAFT. Round 1 is answered; round 2 is asked and not yet answered** (its lines below are
-marked "proposed"). Do not build from this file until the status says READY TO BUILD.
+Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-19. Build 1's PC step
+needs Foundry open and no player in the game.
 
 ## Goal
 
@@ -62,21 +62,21 @@ Round 1, "recommended" to all seven (09:23 UTC):
 - **Q7 Props too.** Props get the same checks, and wall things (a notice board) snap flat against
   the nearest wall. Same build.
 
-Round 2 (PROPOSED, asked 09:26 UTC, not answered yet):
+Round 2, "recommended" to all six (09:28 UTC):
 
-- **R2-1 Out of sight.** The DM can ask for "out of sight": a spot the PCs cannot see from where
-  they stand. Recommended: yes.
-- **R2-2 Groups.** Several patrons or a crowd spread through the named area; foes cast as a group
-  stay together unless the DM says otherwise. Recommended: yes.
-- **R2-3 Walking.** A moved NPC's token walks a route round walls and through open doors. No way
-  through (a locked door): the tool says so, and the DM may force it when the story allows.
-  Recommended: yes.
-- **R2-4 Spots made by the story.** The DM can name a spot in play ("the overturned cart") and
-  use the name afterwards; it is kept with that place. Recommended: yes.
+- **R2-1 Out of sight.** The DM can ask for "out of sight": the tool picks a spot the PCs cannot
+  see from where they stand (round a corner, behind a wall).
+- **R2-2 Groups.** Several patrons or a crowd spread through the named area (some at the tables,
+  some by the hearth); foes cast as a group stay together unless the DM says otherwise.
+- **R2-3 Walking.** A moved NPC's token walks a route round walls and through open doors, so
+  players see it go. No way through (a locked door): the tool says so, and the DM may force it
+  when the story allows (the NPC has the key).
+- **R2-4 Spots made by the story.** The DM can name a spot in play ("the overturned cart", "where
+  the body lies") and use the name afterwards; it is kept with that place.
 - **R2-5 Maps that already have tokens.** One check over every scene with tokens, as a report for
-  Dustin; nothing in a book scene is moved without his yes. Recommended: yes, report only.
-- **R2-6 Order of marking.** Recommended (b): the maps in use first (the sandbox inn), ship, then
-  the other ready maps in a second pass, and book scenes when the campaign gets near them.
+  Dustin. Nothing in a book scene is moved without his yes, since the book put those tokens there.
+- **R2-6 Order of marking.** The maps in use first (the sandbox inn), ship, then the other ready
+  maps in a second pass, and book scenes when the campaign gets near them.
 
 Rules that already stand and bind this build:
 
@@ -195,7 +195,7 @@ goes to the yard and the answer says so.
 | Action | Change |
 |---|---|
 | `cast {who: [{name, count?, role?, at?, hidden?, side?, label?, together?}]}` | `role` as above. `at` takes a spot, a room, an area, `{near: "<token>"}`, `{door: "<door or way in>"}`, `"out of sight"` (with `of: "<room>"` to stay in one room), or yards as the last resort (still moved to the nearest free point). Neutral and friendly groups spread through the area; hostile groups stay together; `together: true/false` overrides. Every token is placed by the engine. |
-| `move {who, to, force?}` (new) | Moves NPC tokens only, to anything `at` takes. Refuses a player's token with "players move their own tokens". The token walks the route; with no route it moves nothing and says why; `force: true` puts it there anyway. Refused while it is not the DM's call: never moves a token in a running fight out of its turn order rules (the DM's `> Combat:` lines own fight moves; `move` is for outside fights). |
+| `move {who, to, force?}` (new) | Moves NPC tokens only, to anything `at` takes. Refuses a player's token with "players move their own tokens". The token walks the route; with no route it moves nothing and says why; `force: true` puts it there anyway. It works in a fight too, with the same checks; how far a foe may move in a Round stays the DM's rules call. |
 | `spot {name, at}` (new), `{op: "forget", name}` | Names a spot on the current place for later `at`. `at` may be `{near: "<token>"}`, another spot with an offset in yards, or yards. |
 | `check {place?, fix?, all?}` (new) | Lists every finding in words. `fix: true` or `fix: ["<token>"]` moves NPC tokens the Scene Maker placed to the nearest free point in the same room and says where. A player's token is only listed ("ask the player"). A token the Scene Maker did not place (a book scene's own, one Dustin dragged) is listed and moved only with `fix: ["<name>"]` naming it. `all: true` reports every scene that has tokens and fixes nothing. Props across walls or under tokens are listed too. |
 | `where {}` | Adds rooms, areas and spots with what is free, and says each token's place in words: "Marta Holz: behind the bar, taproom", "Horse 2: stable yard, by the trough". Findings are listed at the end. This is what the DM reads before saying where anyone stands. |
