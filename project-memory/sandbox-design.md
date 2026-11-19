@@ -1,6 +1,6 @@
 ---
 name: sandbox-design
-description: Test sandbox (designed 2026-11-19; Build 1 code DONE in the repo, waiting on its PC step): it takes over the tutorial; Dustin's 13 answers, key points, status
+description: Test sandbox (designed 2026-11-19; Build 1 BUILT in Foundry, reset fixes c2bf20a waiting on the PC rerun): it takes over the tutorial; Dustin's 13 answers, key points, status
 metadata:
   type: project
   modified: 2026-11-19T04:56:55.077Z
@@ -9,8 +9,7 @@ metadata:
 Thread "Build a test sandbox for the game" (design on Fable). Brief: **`project-files/briefs/test-sandbox.md`**.
 **Build 1 (2026-11-19):** started on the PC (8db21cb), finished in the cloud (thread "Finish the test sandbox in
 the repo"): code, SANDBOX.md, tests.md, macro "Sandbox setup" (old "Tutorial setup" retired), old tutorial files
-removed. NOT yet built in Foundry: the PC step and its exact steps are in `project-files/briefs/handoff-test-sandbox.md`
-(test script `dm-kit/build-test/sandbox/test-sandbox.mjs` before/build/check; build with `also: ["Lambert Georgroch"]`,
+removed. PC step: `project-files/briefs/handoff-test-sandbox.md` (test script `dm-kit/build-test/sandbox/test-sandbox.mjs` before/build/check; build with `also: ["Lambert Georgroch"]`,
 he has no owner). Hub "The Old Toll Inn" (seven-rays-inn); start date first Marktag of Pflugzeit 2512, 09:00.
 
 **Dustin (2026-11-19):** "create a vertical slice sandbox that we can play in that contains a little bit of
@@ -39,11 +38,14 @@ sandbox-log.md, npcs, handouts, findings); the campaign's date is parked and res
 changes space; same model as the campaign DM. Hub = ready map `seven-rays-inn` (there is NO ready village map,
 so the village street is a made map; Dustin was told).
 
-**Neighbour:** thread "Fix DM rebuilding the tutorial map" changes map rebuilds and how the DM improvises tokens;
-it was told to leave the tutorial map alone. The build must pull and re-read the DM guide first.
+Design thread RESOLVED 2026-11-19 with his OK ("ok" to resolving, and to the inn hub).
 
-PR #1 (opened from the Claude Code UI for the draft) was merged by Dustin; later commits went straight to main.
-Design thread RESOLVED 2026-11-19 with his OK ("ok" to resolving, and to the inn hub); a build thread on Opus was
-asked for through the coordinator, to start once nobody is playing.
+**Build 1 PC step 1 (2026-11-19, at 09e2a85):** built in Foundry, check 37 of 38, the reset HUNG. Causes and fixes
+(c2bf20a): a macro args key that is a JS reserved word (`with`) is a SyntaxError in Macro.execute, so the open call
+uses `bring`; re-making items ran WFRP4e "immediate" scripts that wait on an ItemDialog nobody answers on the hidden
+Claude login, so the reset now changes sheets in place and makes missing items without creation scripts (20 s limit);
+date jumps answer Simple Weather's "Overwrite existing forecasts?" No and hold its cards. Hub: notice board on the
+inn's east wall, store room back door locked, horses stay at the rails. Open finding: DM Helper `hire` template
+trappings likely never added when the hidden login makes a hireling (unanswered "Choices" dialogs).
 
 Related: [[workflow-rules-and-skills]], [[github-repo]], [[table-extras-design]], [[map-maker-design]]
