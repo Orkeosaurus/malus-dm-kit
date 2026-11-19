@@ -284,22 +284,35 @@ function freeSpot(scene, pt, w, h) {
   const inside = c => c.x - w / 2 >= d.sceneX && c.y - h / 2 >= d.sceneY && c.x + w / 2 <= d.sceneX + d.sceneWidth && c.y + h / 2 <= d.sceneY + d.sceneHeight;
   const walled = c => scene.walls.some(wl => Number(wl.move ?? 1) !== 0 && !(wl.door && wl.ds === 1) && crossesWall(pt, c, wl.c));
   if (clear(pt)) return pt;
+  const fenced = c => wallThrough(scene, c, w, h);
   for (let ring = 1; ring <= 6; ring++) {
     const around = [];
     for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++)
       if (Math.max(Math.abs(i), Math.abs(j)) === ring) around.push({ x: pt.x + i * size, y: pt.y + j * size });
     around.sort((p, q) => Math.hypot(p.x - pt.x, p.y - pt.y) - Math.hypot(q.x - pt.x, q.y - pt.y));
-    const c = around.find(c => inside(c) && clear(c) && !walled(c));
+    const c = around.find(c => inside(c) && clear(c) && !walled(c) && !fenced(c));
     if (c) return c;
   }
   return pt;
 }
+// a wall that stops feet runs through the middle of a token's square (60% of it, so standing against a wall is fine):
+// the token would straddle a wall or fence (a horse half in its pen)
+function wallThrough(scene, c, w, h) {
+  const hw = w * 0.3, hh = h * 0.3;
+  const k = [{ x: c.x - hw, y: c.y - hh }, { x: c.x + hw, y: c.y - hh }, { x: c.x + hw, y: c.y + hh }, { x: c.x - hw, y: c.y + hh }];
+  const within = (x, y) => x > c.x - hw && x < c.x + hw && y > c.y - hh && y < c.y + hh;
+  return scene.walls.some(wl => Number(wl.move ?? 1) !== 0 && !(wl.door && wl.ds === 1) &&
+    (within(wl.c[0], wl.c[1]) || within(wl.c[2], wl.c[3]) || k.some((p, i) => crossesWall(p, k[(i + 1) % 4], wl.c))));
+}
 // ---------- end of a free spot ----------
+// at: [x, y] on the map's picture, or a scene point {x, y} (spotOf)
 async function token(scene, actor, at, extra = {}) {
   const td = (await actor.getTokenDocument({}, { parent: scene })).toObject();
   const size = dims(scene).size;
   Object.assign(td, extra);
-  const pt = freeSpot(scene, fromImg(scene, at), (td.width ?? 1) * size, (td.height ?? 1) * size);
+  const w = (td.width ?? 1) * size, h = (td.height ?? 1) * size;
+  const pt = freeSpot(scene, Array.isArray(at) ? fromImg(scene, at) : at, w, h);
+  if (wallThrough(scene, pt, w, h)) say(`WARNING: ${td.name ?? actor.name} at ${Math.round(pt.x)},${Math.round(pt.y)} stands across a wall: fix its spot in start.json`);
   td.x = Math.round(pt.x - (td.width ?? 1) * size / 2); td.y = Math.round(pt.y - (td.height ?? 1) * size / 2);
   const [t] = await scene.createEmbeddedDocuments("Token", [L(scene, td)]);
   return t;
@@ -594,7 +607,7 @@ case "build": {
     let x = game.actors.find(y => y.getFlag("world", "sandbox") && y.name === h.name);
     if (!x) { delete src._id; src.folder = (await folder("Actor")).id; src.name = h.name; src.flags = { ...(src.flags ?? {}), world: { sandbox: true } };
       src.prototypeToken = { ...(src.prototypeToken ?? {}), actorLink: false, name: h.name }; x = await Actor.create(src); }
-    await token(hub, x, h.img, { hidden: !!h.hidden, actorLink: false });
+    await token(hub, x, spotOf(hub, h), { hidden: !!h.hidden, actorLink: false });
   }
   say(`Hub people: ${(H.people ?? []).map(p => `${p.name} (${p.role})`).join(", ")}; ${(H.horses ?? []).length} horses; ${(H.hidden ?? []).length} hidden creature(s).`);
   const doorOf = d => (d?.wallId && hub.walls.get(d.wallId)?.door ? hub.walls.get(d.wallId) : null) ?? (d?.wall ? wallNear(hub, d.wall) : null);

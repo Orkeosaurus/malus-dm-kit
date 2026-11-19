@@ -13,7 +13,7 @@ const SRC = readFileSync(path.join(ROOT, "dm-kit/foundry/sandbox.js"), "utf8");
 const start = SRC.indexOf("// ---------- a free spot for a token");
 const end = SRC.indexOf("// ---------- end of a free spot");
 assert.ok(start > 0 && end > start, "the free-spot block is where the test expects it in sandbox.js");
-const { freeSpot } = new Function("dims", `${SRC.slice(start, end)}\nreturn { freeSpot };`)((s) => s.d);
+const { freeSpot, wallThrough } = new Function("dims", `${SRC.slice(start, end)}\nreturn { freeSpot, wallThrough };`)((s) => s.d);
 
 const G = 128;
 // a token at grid square (i, j), x/y its top-left like Foundry's
@@ -41,4 +41,13 @@ test("a square behind a wall is not taken, even when it is nearer", () => {
   assert.ok(p.x > 1000, `stays east of the wall (x ${p.x})`);
   const open = { ...wall, door: 1, ds: 1 };                 // an open door in that line lets it through
   assert.deepEqual(freeSpot(scene(taken, [open]), centre(0, 0), G, G), centre(-1, 0));
+});
+
+test("a token across a fence is seen, one standing against a wall is not", () => {
+  const fence = { c: [2000, 0, 2000, 4000], move: 20, door: 0 };
+  const sc = scene([], [fence]);
+  assert.equal(wallThrough(sc, { x: 2000, y: 1000 }, 2 * G, 2 * G), true, "a horse half in its pen");
+  assert.equal(wallThrough(sc, { x: 2000 + G, y: 1000 }, 2 * G, 2 * G), false, "a horse with its flank on the fence");
+  assert.equal(wallThrough(sc, { x: 2000 - G / 2, y: 1000 }, G, G), false, "a person against the wall");
+  assert.equal(wallThrough(scene([], [{ ...fence, move: 0 }]), { x: 2000, y: 1000 }, G, G), false, "a wall that stops only sight");
 });

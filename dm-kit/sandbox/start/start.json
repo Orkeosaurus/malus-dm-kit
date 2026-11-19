@@ -26,7 +26,7 @@
                   ["Healing Draught", 2], ["Chalk", 5], ["Crowbar", 1], ["Arrow", 24], ["Shield", 1], ["Dagger", 2]],
         "note": "A travelling pedlar with a squeaking handcart, stopping at the inn. Her token is an Item Piles shop." }
     ],
-    "horses": [ { "name": "Horse", "base": "Horse", "img": [3514, 1786] }, { "name": "Horse", "base": "Horse", "img": [5510, 1786] } ],
+    "horses": [ { "name": "Horse", "base": "Horse", "scene": [5650, 2250], "why": "Scene pixels: on the open ground in the middle of the stable pen, clear of the stalls and their painted horses (Dustin, 2026-11-19: \"the horses are still outside of the pen\"; measured from his picture: pen walls about x 4825-7147, y 1544-2577, the old tokens at its bottom corners outside the gates). The build warns if a horse stands across a wall." }, { "name": "Horse", "base": "Horse", "scene": [6450, 2250] } ],
     "hidden": [ { "name": "Giant Rat", "base": "Giant Rat", "img": [2611, 883], "why": "Something living in the dark store room." } ],
     "forHire": { "img": [1997, 1805] },
     "employed": { "img": [3100, 1350] },
