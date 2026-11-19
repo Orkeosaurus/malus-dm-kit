@@ -2,8 +2,8 @@
 
 Written 19 November 2026 (just after midnight Eastern) in the thread "Make a full project roadmap".
 Built from project memory, the repo, the briefs in `project-files/briefs/` and the thread list.
-The order under "Next" is Claude's recommendation. Dustin has not confirmed it yet; his answers to
-the questions at the bottom will fix it.
+Updated the same night with Dustin's answers to four questions; they are at the bottom and the plan
+follows them.
 
 ## The short version
 
@@ -19,10 +19,11 @@ So the road ahead is short and in one direction:
 
 1. Prove it all works together (the test sandbox, in progress).
 2. Fix what the sandbox finds.
-3. Make the DM's guide lighter, now that it has grown to 102 KB.
-4. Run session zero and play Night of Blood with all three players.
+3. Run session zero and play Night of Blood with all three players.
 
-Everything else is small, waiting on something outside the project, or parked on purpose.
+New features are not held back for any of this (Dustin, 19 November): a new idea can get its own
+design and build whenever he asks. Everything else is small, waiting on something outside the
+project, or parked on purpose.
 
 ## Done
 
@@ -58,7 +59,7 @@ Everything else is small, waiting on something outside the project, or parked on
 | Voice heard twice when Dustin plays from the player login | "Build the DM Helper's table awareness" | Fix is in. Waiting for Dustin to say whether he heard the replayed line once or twice. | Nothing |
 | Sable joining from her own computer | "Get Sable into the Malus game" | Address sent and tested from outside. Waiting to hear that Sable got in. | Nothing |
 
-## Next, in the recommended order
+## Next, in order
 
 Each item names who does it under the workflow rules: design on Fable, build on Opus on the PC,
 or Dustin.
@@ -83,8 +84,8 @@ been built but never tried at a real table:
 ### 3. Fix what the sandbox finds (build, one thread per finding or small batch)
 
 The sandbox brief keeps fixes out of its own build on purpose. Two small fixes already on the
-shelf from the video findings build fit in the first of these threads that touches the same files,
-if Dustin says yes (question 2):
+shelf from the video findings build go into the first of these threads that touches the same files
+(Dustin said yes on 19 November):
 
 - stop the DM running read-only shell commands (one switch in `panel\bridge.py`)
 - a guide note for the bridge's Condition bug (turning a Condition off can add a level instead)
@@ -95,38 +96,26 @@ A "Sandbox check" that fires every tool once and checks the result. Done when it
 fresh sandbox, goes red on one line when one thing is broken on purpose, and the campaign compares
 equal before and after. From then on every later build has a safety net.
 
-### 5. Put the DM's guide on a diet (design on Fable, then build)
-
-This is the one new piece of work this roadmap proposes.
-
-- The guide the DM reads was 62 KB on 17 November, 94 KB on 18 November and is 102 KB now. Each
-  build added to it. The video findings brief already flagged that moving the tool
-  reference tables out "is worth its own design".
-- Why it matters now: the DM moved to Sonnet 5.5 to protect Dustin's usage limit, and a long guide
-  costs usage in every conversation and makes any one rule easier to miss.
-- Shape to design: a short core that is always read (Rule Zero, voice, running the table, the
-  session routine), tool reference files read when needed (the six procedure files already work
-  this way), and everything about this one campaign in its own file.
-- The third part is also what makes a different campaign later a matter of swapping files, which
-  fits the standing rule that tools stay generic.
-- Rule Zero and the DM rules stay word for word.
-- Depends on: both threads in progress being finished with the guide, and Build 2, so the change
-  can be proven with the run-through and the rehearsal harness.
-
-### 6. Ready for session one (Dustin, with small help)
+### 5. Ready for session one (Dustin, with small help)
 
 - Riki connects once from Riki's own account. There is no record yet of Riki joining a session.
 - Session zero with all three players. The DM runs it by itself when the table agreement says
   "Not set yet", which it does.
-- Miri's bow (question 4).
+- Miri's bow is settled in session zero with Sable (Dustin, 19 November).
 - "Check Malus" is green, and Dustin presses New in the panel so the DM starts a fresh conversation.
 - Group Advantage is off; Dustin said to look at it again once all three play.
 
-### 7. Play Night of Blood
+### 6. Play Night of Blood
 
 After each session, what went wrong becomes a finding and a fix thread, the same loop as the
 14 November playtest. What comes after Night of Blood is tabled by Dustin, so nothing is planned
 past it here.
+
+### Any time: new features
+
+Dustin chose not to hold new features until the first real session. A new feature follows the
+usual path (grill, brief, build on the PC, real test) and only has to stay out of the files a
+running build is changing.
 
 ## Later
 
@@ -162,8 +151,8 @@ Nothing in this section is asked for. It is here so ideas are not lost and not p
 
 Dustin will probably run a different campaign after this one. The tools are already generic. What
 is tied to this campaign is the guide's "campaign spine" section, `campaign-arc.md`,
-`campaign-log.md`, the NPC cards, the handouts and the Night of Blood scenes. Item 5 above is what
-turns a change of campaign into a change of files.
+`campaign-log.md`, the NPC cards, the handouts and the Night of Blood scenes. Those are what a new
+campaign replaces.
 
 ## Waiting on something outside the project
 
@@ -176,6 +165,9 @@ turns a change of campaign into a change of files.
 ## Parked and decided (do not reopen)
 
 - What comes after Night of Blood: tabled by Dustin.
+- Slimming the DM's guide (102 KB, up from 62 KB on 17 November): proposed in this roadmap, Dustin
+  said no on 19 November. Do not propose it again unless he asks.
+- No feature freeze before the first session (Dustin, 19 November).
 - No fight scaling tools, formulas, reserve tokens or weakened monsters.
 - Map tools never place NPCs; the DM may add tokens as it roleplays, and story and map must agree.
 - No AI-painted maps; pre-made art before drawn art.
@@ -189,7 +181,6 @@ turns a change of campaign into a change of files.
 
 ## Risks worth watching
 
-- **The guide's size** (item 5).
 - **Dustin's usage limit.** It drove the move to Sonnet. A real three-player session is the first
   true measure of what a night costs.
 - **Foundry stopped mid-session on 14 November** and there is no record that the cause was found.
@@ -207,38 +198,32 @@ turns a change of campaign into a change of files.
 | "Did you hear it once or twice?" | thread "Build the DM Helper's table awareness" | one word |
 | Did Sable get in? | thread "Get Sable into the Malus game" | one word |
 | Play one sandbox night once Build 1 is in | at the table | an evening |
-| The four questions below | this thread | four short answers |
 | ElevenLabs key | "Set ElevenLabs Key" shortcut on the desktop | two minutes, whenever |
-| Riki's first connection, then session zero | at the table | before session one |
+| Riki's first connection, then session zero (Miri's bow is settled there) | at the table | before session one |
 | Yes or no to each housekeeping delete | any thread | whenever |
 
 ## What depends on what
 
 ```
 map rebuild fix pushed ──> sandbox Build 1 ──> one sandbox night ──> sandbox Build 2
-                                                      │                     │
-                                                      └──> fixes for        └──> guide diet (design can
-                                                           what it finds         start earlier, build after)
-                                                                │
-Riki connects ──> session zero ──┐                              │
-Miri's bow decided ──────────────┼──> session one: Night of Blood
-Check Malus green ───────────────┘
+                                                      │
+                                                      └──> fixes for what it finds
+                                                           (with the two small video fixes)
+
+Riki connects ──> session zero (Miri's bow) ──┐
+Check Malus green ────────────────────────────┴──> session one: Night of Blood
 
 ElevenLabs key ──> ElevenLabs voices          (any time, blocks nothing)
 Suno approval ──> Suno music                  (any time, blocks nothing)
+New features                                  (any time, on Dustin's ask)
 ```
 
-The guide diet is recommended before session one but does not block it. Every build on the PC
-also needs the PC on and no player in the game.
+Every build on the PC also needs the PC on and no player in the game.
 
-## Questions for Dustin
+## Dustin's answers (19 November 2026)
 
-1. **Hold new features until the first real session?** Recommended: yes. Sandbox, fixes, the
-   guide diet, then play. New tool ideas wait in "Later" unless a session shows a need.
+1. **Hold new features until the first real session?** No. New features go ahead when he asks.
 2. **Do the two small video-findings fixes** (no shell commands for the DM, the Condition bug
-   note) in the first fix thread that touches those files? Recommended: yes.
-3. **Design the guide diet** (item 5) once the sandbox build is in? Recommended: yes, design on
-   Fable while Build 2 is being made, build after Build 2 is green.
-4. **Miri's bow.** She has Ranged (Bow) and no bow; the question has been open since 12 November
-   and is Dustin's and Sable's call. Recommended: settle it in session zero, either as starting
-   kit on Dustin's say-so or bought in play at Core prices.
+   note) in the first fix thread that touches those files? Yes.
+3. **Design a slimmer DM guide?** No. The guide stays as it is.
+4. **Settle Miri's bow in session zero with Sable?** Yes.
