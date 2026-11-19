@@ -31,6 +31,9 @@ Thread "Play YouTube music in Foundry" (2026-11-17). Dustin asked "add ability t
   Handoff: project-files/briefs/handoff-gundrik-theme.md.
 - DECIDED (Dustin, 2026-11-19, decision card "Only when I ask"; don't re-ask): the DM plays "foundry" ONLY
   when Dustin asks for music, never on its own (its vocal and metal tracks would fight the narrator).
+  CHANGED IN PART the same night (thread "Make the music fit the mood and map"): tracks tagged as
+  fitting the moment may start on their own once the score is built; the whole-playlist shuffle still
+  plays only when he asks. See [[music-fit-design]].
 - Facts: Foundry Tube's playlist import stops at 100 tracks (the watch page has them all); the Claude
   login's YouTube players never play (sound locked), so music tests need the Gamemaster window;
   YouTube is blocked from cloud containers, so the live playlist read is checked only on the PC.
