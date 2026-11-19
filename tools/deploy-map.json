@@ -34,12 +34,6 @@
       "why": "The folder also holds the CC0 ambience audio."
     },
     {
-      "from": "foundry-assets/world-maps/night-of-blood",
-      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\maps\\night-of-blood",
-      "files": ["walls-cellar.json", "walls-grounds.json", "walls-upstairs.json"],
-      "why": "Wall data for the Night of Blood maps; the map art beside it is premium content."
-    },
-    {
       "from": "tools",
       "to": "%USERPROFILE%\\FoundryMCP",
       "files": ["switch-foundry-mcp.mjs"],
