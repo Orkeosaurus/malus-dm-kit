@@ -116,7 +116,8 @@ LOGDIR = os.path.join(HERE, "logs")
 LOG = os.path.join(LOGDIR, "bridge.log")
 DM_MODEL = "claude-sonnet-5-5"   # the DM's model (Dustin chose Sonnet on 2026-11-14 to save usage)
 # The sandbox DM runs on DM_MODEL too (brief test-sandbox.md): a test shows what the campaign would do.
-RESUME_HOURS = 8         # reopen within this long and the DM carries on the same session
+RESUME_HOURS = 8         # a gap longer than this starts a fresh DM conversation (checked at start-up
+                         # and before each prompt, so a bridge left running never carries a night over)
 # Set for every DM process (campaign and sandbox). MALUS_PANEL: voice.py's Stop hook stays quiet,
 # the bridge speaks. ENABLE_CLAUDEAI_MCP_SERVERS=false (2026-11-18): the DM reads typed text from
 # players, so the claude.ai account connectors (Gmail, Google Drive, Microsoft 365, Claude Docs)
@@ -258,10 +259,36 @@ class DM:
                 st.update(json.load(f))
         except Exception:
             pass
-        if time.time() - st.get("last_used", 0) > RESUME_HOURS * 3600:
+        if self._stale(st):
             self._archive(st)
             st = {"session_id": None, "last_used": 0, "history": []}
         return st
+
+    @staticmethod
+    def _stale(st, now=None):
+        """The 8-hour rule: a conversation unused for more than RESUME_HOURS belongs to an earlier night."""
+        return (time.time() if now is None else now) - st.get("last_used", 0) > RESUME_HOURS * 3600
+
+    def fresh_if_stale(self, now=None):
+        """The 8-hour rule again before each prompt (2026-11-19, map #3): start-up is not enough,
+        because Start Malus leaves a running bridge alone, so one conversation would carry on into
+        the next night and fill up mid-play. A conversation unused for more than RESUME_HOURS is
+        archived and a fresh one started, as _load() does at start-up, and the Claude Code process
+        still holding the old one is ended. Never during a turn. Returns True when it started fresh."""
+        now = time.time() if now is None else now
+        with self.lock:
+            if self.busy or not self.inbox.empty():
+                return False
+            if not (self.state.get("session_id") or self.state.get("history")) or not self._stale(self.state, now):
+                return False
+            hours = (now - self.state.get("last_used", 0)) / 3600
+            self.kill()                           # the old process holds the old conversation in memory
+            self._archive(self.state)
+            self.state = {"session_id": None, "last_used": now, "history": []}
+            self._save()
+        log(f"{self.mode}: {hours:.1f} h since the DM was last used (over {RESUME_HOURS} h): "
+            "conversation archived to panel\\logs, a fresh one starts with this prompt")
+        return True
 
     def _archive(self, st):
         if st.get("history"):
@@ -747,6 +774,7 @@ class DM:
         text = (text or "").strip()
         if not text:
             return
+        self.fresh_if_stale()                    # a new night gets a new conversation (the 8-hour rule)
         self.sched.activity(time.time())         # someone typed or rolled: the quiet-table timer starts over
         wake_local()
         if kind == "chat":
