@@ -11,7 +11,7 @@ findings; (13:43) "procedural plains, hilly terrain (like mountain passes, mount
 **LIVE on main b6cd2b2 (tested in Foundry ~14:40 UTC: makes 1.8-3.3 s, 0 tokens, 161/161 cliff walls block feet not sight;
 screenshots project-files/previews/b5/).** Follow-up 5.1 (branch cloud/dungeon-maker-b5-1 f7b8061, install-build5-1.md)
 LIVE on main 159b884 (Frost Pass 94% walkable, was 44%): ramp loop opens toward reachable ground first (Frost Pass had cut-off heights, 4/25 passes; now 0/300),
-tarp stretched post to post, tent art by average size, nothing under trees, banner min 2.2, rack 1.6, spurs for the chaos wastes land. Follow-up 5.2 (branch cloud/dungeon-maker-b5-2, install-build5-2.md; installing): tarp drawn from its cloth crop only (artFit.awning.crop, the FA picture has transparent margins), tent fit 0.9. Camp cooking pot is a 60% chance BY DESIGN, not a bug. Preview sheet: /mnt/project-files/previews/b5-ground-and-fixes.jpg.
+tarp stretched post to post, tent art by average size, nothing under trees, banner min 2.2, rack 1.6, spurs for the chaos wastes land. Follow-up 5.2 (branch cloud/dungeon-maker-b5-2, install-build5-2.md) LIVE on main db6f7f9 (tested: tarp reaches posts, pavilion inside wall; small tents now show a quarter-square ring of bare ground inside their walls, harmless): tarp drawn from its cloth crop only (artFit.awning.crop, the FA picture has transparent margins), tent fit 0.9. Camp cooking pot is a 60% chance BY DESIGN, not a bug. Preview sheet: /mnt/project-files/previews/b5-ground-and-fixes.jpg.
 - Fixes: drawArt "long" sizing + min size (ore, candles, chest, rack, banner min 1.8 sq); closed tents get ring walls;
   open stores = FA tarp awning on posts (art key `awning`, code fallback); mill on a river bank with a code water wheel;
   code reeds on banks (no reed art); "ruined tower" = broken ring of wall.
@@ -29,4 +29,4 @@ tarp stretched post to post, tent art by average size, nothing under trees, bann
 - device_stage_files can't stage files nested more than 7 folders below a connected folder (FA grass overlays,
   awnings, skeletons, most boulders): those are used on the PC but not seen in cloud previews.
 
-**Open:** results of the PC test; Dustin's choice on leather tents for orcs (hide domes kept by default); resolving the thread is his call.
+**Open:** Dustin never chose on leather tents for orcs (hide domes kept by default). Thread RESOLVED 2026-11-19 with his OK ("looks good"). Cosmetic leftovers, not to fix unless he asks: a small strip in one Frost Pass corner needs a climb; small tents show a thin ring of ground inside their walls.
