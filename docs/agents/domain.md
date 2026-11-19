@@ -15,7 +15,7 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and
 `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
-`CONTEXT.md` and `docs/adr/` are documents, so cloud threads may write and push them.
+`CONTEXT.md` and `docs/adr/` are written and pushed by cloud threads, like every file in the repo.
 `dm-kit/CLAUDE.md` is the DM's own instructions, not a domain doc: don't put glossary or ADR
 content there.
 

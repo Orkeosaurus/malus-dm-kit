@@ -4,6 +4,12 @@ Design thread: "Set standing workflow rules and skills", 2026-11-18 (Fable). Bui
 Status: **READY TO BUILD.** Facts about the PC are in `repo-source-of-truth-survey.md` beside
 this file; read it before step 1.
 
+> **Changed 2026-11-19 (Dustin: "change rule 8 to the github repo, its the source of truth").** The
+> links, the sync job, the deploy step and the commit check stand as built. What changed is who edits:
+> all work now happens in the GitHub repo, in cloud threads, game files included, and the PC only
+> pulls, deploys and tests. "Who changes what" and the rule 8 text further down are the 2026-11-18
+> record, no longer the rule. The current flow is in the repo `CLAUDE.md` and `docs/agents/pc-step.md`.
+
 ## Goal
 
 Dustin, 2026-11-18: "make the repo the source of truth."

@@ -61,8 +61,9 @@ project, or parked on purpose.
 
 ## Next, in order
 
-Each item names who does it under the workflow rules: design on Fable, build on Opus on the PC,
-or Dustin.
+Each item names who does it under the workflow rules: design on Fable, build on Opus, or Dustin.
+Since 2026-11-19 a build is written in the repo by a cloud thread and the PC only pulls, deploys
+and tests it (rule 8; repo `CLAUDE.md`). Builds already running on the PC finish there.
 
 ### 1. Finish the map rebuild fix, then sandbox Build 1 (in progress)
 
@@ -114,7 +115,7 @@ past it here.
 ### Any time: new features
 
 Dustin chose not to hold new features until the first real session. A new feature follows the
-usual path (grill, brief, build on the PC, real test) and only has to stay out of the files a
+usual path (grill, brief, build in the repo, real test on the PC) and only has to stay out of the files a
 running build is changing.
 
 ## Later
@@ -218,7 +219,7 @@ Suno approval ──> Suno music                  (any time, blocks nothing)
 New features                                  (any time, on Dustin's ask)
 ```
 
-Every build on the PC also needs the PC on and no player in the game.
+Every build's test on the PC also needs the PC on and no player in the game.
 
 ## Dustin's answers (19 November 2026)
 

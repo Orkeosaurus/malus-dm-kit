@@ -3,7 +3,8 @@
 Dustin's AI Dungeon Master setup for Warhammer Fantasy Roleplay 4e in Foundry VTT (v14, WFRP4e system),
 run for the "Malus" campaign. Since 2026-11-18 this repo is the **source of truth** for Dustin's own
 files: on the PC the DM kit and the rules clerk are this repo's working tree (through links), and
-everything Foundry loads from elsewhere is deployed from here. Agents: read `CLAUDE.md` first.
+everything Foundry loads from elsewhere is deployed from here. Since 2026-11-19 the files are changed
+here, in the repo, and the PC only pulls, deploys and tests. Agents: read `CLAUDE.md` first.
 
 ## What's here
 
@@ -20,14 +21,17 @@ everything Foundry loads from elsewhere is deployed from here. Agents: read `CLA
 
 ## How changes flow
 
-- **On the PC**, saving a file in `Malus DM` or `Malus Rules` changes this working tree at once. Builds
-  commit their work with a message naming the build. The scheduled task **Malus repo sync**
-  (`tools\sync-hidden.vbs` -> `tools\sync-to-repo.ps1 -Auto`, every 15 minutes) commits anything left over
-  (`Auto: ...`), such as what the DM writes during play.
-- **From anywhere else**, a commit pushed to `main` reaches the PC on the next run, but only when no player
-  is in the Malus world (`tools\game-on.mjs`; unknown counts as a game on). The run checks the incoming
-  files with `tools/check-commit.sh --range`, merges, runs `tools\deploy.ps1`, and pushes. A conflict is
-  aborted and reported; nothing is half-merged.
+- **Work happens in the repo** (Dustin, 2026-11-19). A Claude thread in the cloud edits the files,
+  game files included, commits and pushes to `main`. The PC only pulls, deploys and runs the real test in
+  Foundry: a short Remote Control step, described in `docs/agents/pc-step.md`. A failed test is fixed in
+  the cloud and pushed again; no repo file is edited on the PC.
+- **A push reaches the PC** on the next run of the scheduled task **Malus repo sync**
+  (`tools\sync-hidden.vbs` -> `tools\sync-to-repo.ps1 -Auto`, every 15 minutes), or at once when the PC
+  step runs the same script by hand, but only when no player is in the Malus world (`tools\game-on.mjs`;
+  unknown counts as a game on). The run checks the incoming files with `tools/check-commit.sh --range`,
+  merges, runs `tools\deploy.ps1`, and pushes. A conflict is aborted and reported; nothing is half-merged.
+- **What the DM writes** during play (campaign log, NPC cards, notes) lands in this working tree at once,
+  through the links, and the same task commits it (`Auto: ...`).
 - **Status**: every run writes `%LOCALAPPDATA%\MalusRepoSync\status.json` (green, yellow or red with a
   message) and appends to `sync.log` beside it. Check Malus and Start Malus show it. To hold the job off,
   create `%LOCALAPPDATA%\MalusRepoSync\PAUSE`; delete it to resume.
