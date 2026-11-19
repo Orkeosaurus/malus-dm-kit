@@ -20,9 +20,11 @@ Hooks.on("updatePlaylist", async (playlist, changes) => {
 // music bed of whatever ambience is playing, but keeps its weather and room sounds. Every
 // client does this locally (nothing is saved): while one plays, the music-channel sounds of
 // playing kind "ambience" playlists are faded to silence, and faded back when it stops.
+// The same while music plays on Foundry Tube layer 1 (the score, a theme, music asked for: score.js sets
+// MalusScore.duck on every client), so two musics never play over each other (2026-11-19).
 const ducked = new Set();
 function syncDuck() {
-  const sunoPlaying = game.playlists.some(p => p.playing && kindOf(p) === "music");
+  const sunoPlaying = game.playlists.some(p => p.playing && kindOf(p) === "music") || !!globalThis.MalusScore?.duck;
   for (const p of game.playlists) {
     if (kindOf(p) !== "ambience") continue;
     for (const ps of p.sounds) {

@@ -283,6 +283,20 @@ Set up: any reply. Check: read aloud for everyone; Hush stops it.
 ## title-card
 Set up: arriving somewhere new (`open` gives one), or DT `card {title}`. Check: the name across the screen.
 
+## fight-music
+Set up: a fight (goblins or rats for terror, bandits for battle, a dwarf place for Khazad-dum). You make
+no music call: `> Combat: start` brings it. Check: fitting music fades in on layer 1 with the ambience at
+half, and `> Combat: end` fades it out to what was before. With sound locked, "Tension: Combat" plays.
+
+## story-music
+Set up: something wrong in the dark (`{action: "score", cue: "dread"}`) or a death (`cue: "sorrow"`), with
+the YouTube Music macro; `{action: "score"}` lists the cues. `{action: "score", end: true}` when the moment
+is over. Check: the music fits, fades in and out, and is never announced.
+
+## music-dip
+Set up: any reply while music plays on layer 1. Check: the music drops to about half while the narrator
+speaks, and comes back about half a second after the voice stops.
+
 # Not set up yet
 
 ## elevenlabs

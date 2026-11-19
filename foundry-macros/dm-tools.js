@@ -39,8 +39,10 @@ switch (act) {
     // preset: thunderstorm, rain, drizzle, fog, mist, rolling-fog, overcast, cloudy, hail, snow, blizzard, blood-rain ... or "off"
     const scene = findScene(a.scene);
     if (!scene) return "no such scene";
-    if (!a.preset || a.preset === "off") { await FXMASTER.api.presets.switch(null, { scene: scene.uuid }); return `FX off on ${scene.name}`; }
+    // the preset is kept on the scene (flag world.weather), so its soundscape can follow the weather (2026-11-19)
+    if (!a.preset || a.preset === "off") { await FXMASTER.api.presets.switch(null, { scene: scene.uuid }); await scene.unsetFlag("world", "weather"); return `FX off on ${scene.name}`; }
     await FXMASTER.api.presets.switch(a.preset, { scene: scene.uuid, density: a.density ?? "medium" });
+    await scene.setFlag("world", "weather", String(a.preset).toLowerCase());
     return `${a.preset} on ${scene.name}`;
   }
   case "clock": {
