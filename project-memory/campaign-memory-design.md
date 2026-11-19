@@ -3,7 +3,7 @@ name: campaign-memory-design
 description: Wayfinder effort "Make the DM's memory last a long campaign" (started 2026-11-19): why, where it stands, the map's home
 metadata:
   type: project
-  modified: 2026-11-19T09:29:30.858Z
+  modified: 2026-11-19T11:43:38.798Z
 ---
 
 **Started 2026-11-19** in thread "Make the DM's memory last a long campaign" (Dustin ran `/wayfinder`, asked
@@ -41,5 +41,18 @@ night/compaction (#4 #8), #14 PC secrets and knowledge (#10), #15 what players l
 Labels `wayfinder:research`/`wayfinder:grilling` DON'T EXIST and cloud MCP can't create labels: tickets carry a `Type:`
 line; a PC session can `gh label create` them. Glossary started: repo `CONTEXT.md` (campaign memory vs project memory,
 start-of-session reading, card, compaction, scribe notes, action log).
+
+**RESEARCH DONE 2026-11-19 (~11:55 UTC; #4-#7 closed, answers as comments, findings files on main):** model holds 1M,
+squeezes ~967K, one night ~150-450K (est.); today's caps keep start-of-session records ~14k tokens but LOSE detail
+(300-line log ~1 line/session by 100, no archive); SQLite FTS5 already in PC Python, embeddings possible on CPU via
+KoboldCpp; prior art: three tiers, keyword recall predictable, rolling summaries drift, checking pass after play.
+New ticket #18 "Whether a checking pass after each session keeps the records true" (blocked #9 #10; #16 now also
+blocked by #18). Fog "keeping records true" and "when record-keeping happens" graduated into #18.
+**Frontier now: #8, #9, #10** (work them with `/wayfinder` on map #3, one per sitting, on Fable per rule 1).
+**Code gaps found (listed in the map's Notes; NOT fixed):** bridge checks RESUME_HOURS only at start-up and Start
+Malus doesn't restart a running bridge, so one DM conversation can run across nights (bridge.py:254-264,
+start-malus.ps1:36-40) — matters before the first real session; npc_cards misses possessives, drops a 4th card,
+cuts the name list at 40, never hands over Secrets; recap numbering breaks once the log is condensed; closed
+accounts unlistable after 30 game days; finished offstage clocks never removed. Offered Dustin a quick fix; no answer yet.
 
 Related: [[local-model-design]], [[table-extras-design]], [[video-findings-design]], [[dm-alerts-design]]

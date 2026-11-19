@@ -31,3 +31,5 @@ malus-2026-11-19_012051-before-rebuild-test. Dustin OK'd deleting the five "zz R
   Map TOOLS still never place NPCs by themselves.
 
 Related: [[map-maker-design]], [[sandbox-design]], [[github-repo]]
+
+From the index (2026-11-19): LIVE and TESTED 24/24 on 96d68b4, 99 scene starts seeded. DM IMPROV (Dustin, 2026-11-18): the DM MAY add tokens and descriptions as it roleplays ("its not black and white", "it should be roleplaying"); story and map must agree; map TOOLS still never auto-place NPCs.

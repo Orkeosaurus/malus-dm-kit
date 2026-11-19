@@ -13,3 +13,5 @@ The collection: 4e Core + errata + GM Screen, Up in Arms, Night of Blood, If Loo
 **Why:** Dustin said these books "will form the basis of your DM character". Claude should run their WFRP4e game as DM from this material.
 
 **How to apply:** For rules or adventure questions, grep the text files, not memory. Treat 2e books as plot material and convert their stats to 4e. Night of Blood is the suggested first session. Related: [[greenskins-lore-digest]], [[wfrp4e-rules-digest]].
+
+From the index (2026-11-19): book PDFs at J:\warhammer fantasy roleplay (folder access approved 2026-11-10); searchable text, index of all 19 books and the 4e DM rules digest at /mnt/project-files/wfrp-library/. Enemy Within vol 1 Enemy in Shadows IS owned (Foundry module, 2026-11-17); main books for vols 2-4 (Death on the Reik, Power Behind the Throne, Horned Rat) missing (PBtT Companion owned); some books are 2e. See also [[greenskins-lore-digest]].
