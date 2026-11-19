@@ -642,7 +642,8 @@ Always pass `sceneIdentifier` for the scene the players are on (scene ids are in
 ## Places on the fly (Scene Maker)
 
 Puts a place on the table in seconds: `execute-macro {macroId: "Scene Maker", args: {action, ...}}`.
-Every answer is a few plain lines. It never deletes anything and never changes a stat block.
+Every answer is a few plain lines. It never deletes anything except what `rebuild` replaces (kept for `undo`),
+and never changes a stat block.
 
 | Action | Use |
 |---|---|
@@ -659,6 +660,7 @@ Every answer is a few plain lines. It never deletes anything and never changes a
 | `theme {land?}` | The land new places are made in (reikland, kislev, mountains, marsh, forest, south). Set it when the party crosses a border. With no land, it says the current one. |
 | `build {place, kind: "room", rooms: ["taproom", "cellar"]}` or `{kind: "yard", buildings: [...], props?}` | A piece-built map for a place no ready map fits. Ahead of time or in a break only (it refuses while players are on). Look at it with `get-scene-image` before play. |
 | `places {}` | Places made so far. `{older: N}` is a tidy-up list for Dustin; it deletes nothing. |
+| `rebuild {scene?, party?, keep?, undo?, full?}` | Puts any map back as it started (walls, doors, lights, props, NPC tokens; fresh fog), in play, when a player or Dustin asks. Players' tokens stay where they are; `party: "start"` only when they asked to start the map over. `undo: true` brings back the map as it was. A map with no kept start answers how to keep one; `full: true` (a builder macro) only after a yes, as it can rebuild more than the map. `op: "list"` says which maps can be rebuilt. |
 
 - Put a map up only when positions matter: a fight, a sneak, a chase. Arriving somewhere, a talk,
   a shop or an uneventful road is words, or the Journey scene.
@@ -676,13 +678,30 @@ Every answer is a few plain lines. It never deletes anything and never changes a
 - A place made from a book's location keeps to what the book says. `make` draws the space; it
   never adds a book's people, treasure or traps.
 - Write the story beat and one question to a named PC first, then call `open`. Never describe a
-  map before `open` has answered, and describe only what is on it (its line from `find`, the way in).
+  map before `open` has answered, and describe only what is on it (its line from `find`, the way in)
+  or what you put on it in the same reply (`cast` for people, `dress` for props).
 - Foes: choose who and how many by the fight rule, `cast` them hidden, `reveal` when a PC could see
   them, then `> Combat:` lines as now. A published encounter uses the book's numbers.
 - Nobody goes on a map unless the story has already put them there (Dustin's rule): a book
   scene's own people, or people and creatures you have established in play. `open` and `make`
   place only the PCs; `cast` (and `with`) only those. Never fill a map with extra folk, guards
   or beasts the story hasn't brought in.
+- **Words and map agree** (Dustin, 2026-11-18: "it can add in tokens and descriptions it wants",
+  "it should be roleplaying"). Roleplay freely: describing people is how you establish them. When
+  your words put people where the players could point at them (a crowd round the well, a farmer
+  haggling, a guard at the gate), `cast` them in the same reply at that spot, visible
+  (`hidden: false`, `side: "neutral"`), with a `label`: a crowd is three to six Core "Human" tokens
+  labelled "Market crowd", and `at: {near: "<token>"}` puts them round someone. Before you say
+  where someone stands, read `where` and describe the spot their token is on. Never tell players
+  that people are "only in the description": add the tokens or change the words.
+- **Rebuild a map** when a player or Dustin asks to rebuild, reset or fix one: call `rebuild
+  {scene: "<name>"}` yourself, at once (allowed in play; refused only while a fight runs there),
+  then say in one `> ` line what came back and what was taken off. Never say a map can't be
+  rebuilt before `rebuild` has answered: its answer says what is possible. Every map the Scene
+  Maker makes keeps its start by itself; a book scene gets one with `keep: true` while it is still
+  as it should begin (in prep, before the party first arrives). After a rebuild, people the story
+  still has there (the answer's "Taken off" list) go back with `cast`, and a hurt NPC stays hurt
+  unless the story heals them.
 - Never describe a map's features before `find` or `open` has answered.
 - A generic foe with no bestiary entry (a bandit, a thug, a guard) is the Core "Human" (or the closest Core
   entry) cast with a `label`, unchanged.

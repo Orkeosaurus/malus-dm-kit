@@ -82,12 +82,15 @@ Both have 100 practice XP. Check sheets before quoting; they may have spent XP o
 rebuild). Dustin's rule (2026-11-18): open by setting the scene and telling them what they will
 learn. One reply, in this order, then stop:
 1. **The scene**, as the narrator (spoken, second person, a short paragraph): a market morning in
-   Brennerhof, a small Reikland village. Mud, geese, a crowd round the well in the middle of the
-   square, market stalls east of it, Hedda's chandlery on the north side, the watch house on the
+   Brennerhof, a small Reikland village. Mud, geese, the well in the middle of the square, a crowd
+   at the market stalls east of it, Hedda's chandlery on the north side, the watch house on the
    west, the stables on the east side, the Drowned Goose inn at the south-east corner with a pig
    pen beside it, a hand cart, houses, a baker and a cooper. Sounds and smells too. Describe only
    what is on the map and what anyone would notice; nothing about Nils yet (lesson 2 finds him),
-   and never what the PCs do, think or feel (Rule Zero).
+   and never what the PCs do, think or feel (Rule Zero). The crowd and lesson 2's farmer stand
+   round Nils's token, so put them there in the same reply (CLAUDE.md, "Words and map agree"):
+   `cast {who: [{name: "Human", count: 4, label: "Market crowd", at: {near: "Nils"}, hidden: false, side: "neutral"},`
+   `{name: "Human", label: "Farmer", at: {near: "Nils"}, hidden: false, side: "neutral"}]}`.
 2. **What this is**, as their tutor, out of character (plain prose): a practice adventure, "A Bad
    Day in Brennerhof", played with practice copies of their characters; nothing here counts in
    the real campaign, so they can roll, buy, bleed and spend Fortune, Fate and XP freely. It runs

@@ -34,8 +34,10 @@
 //   build     {place, kind: room | yard, rooms?, w?, h?, buildings?, ground?, props?}   a piece-built map, made
 //             ahead of time or in a break (refused while players are on unless in_break: true); never mid-play
 //   rebuild   {scene?, party?: "start", keep?, undo?, full?}   put ANY map back as it started (2026-11-18); allowed
-//             in play. keep: true saves the map as it is now as its start; undo: true swaps back to the map as
-//             it was before the last rebuild. See "rebuild" below.
+//             in play. keep: true saves the map as it is now as its start (scenes: [names] keeps several);
+//             undo: true swaps back to the map as it was before the last rebuild; op: "list" says how each scene
+//             of the space would be rebuilt. open, make, build, journey and town keep a new map's start by
+//             themselves. See "rebuild" below.
 //
 // It has NO delete action, on purpose: nothing is deleted without Dustin's OK (the bridge can ask). The one
 // exception is rebuild, which Dustin asked for: it remakes a map under the same id and first saves the map as
@@ -824,6 +826,7 @@ async function buildPlace(a) {
   if (drawings.length) await scene.createEmbeddedDocuments("Drawing", drawings.map(off));
   let extra = "";
   if (a.props) { const r = await dressScene(scene, null, lib, [].concat(a.props), party().length); extra = `\nProps: ${r.out.join("; ")}`; }
+  await keepQuiet(scene, "made by build");
   return `Built "${name}" (scene ${scene.id}, not shown): ${info.join("")}. ${tiles.length} pieces, ${walls.length} walls (${walls.filter(w => w.door).length} doors), ${lights.length} lights.` + extra +
     `\nLook at it with get-scene-image before play, then open {place: "${name}"} when the party gets there.`;
 }
@@ -1001,8 +1004,9 @@ async function carriedLight(a) {
 
 // ---------- rebuild: put ANY map back as it started (Dustin, 2026-11-18: "he should be able to rebuild ANY map") ----------
 // A map's start is a JSON copy of the scene in Data/worlds/<world>/scene-starts/<scene id>.json, kept when the Scene
-// Maker or a builder macro makes the map, or by rebuild {scene, keep: true}. With no kept start, a scene imported
-// from a compendium is rebuilt from it (keeping its own grid), and a scene flagged with a builder macro
+// Maker makes the map (open, make, build, journey, town), by a builder macro, or by rebuild {scene, keep: true}. With no
+// kept start, a scene imported from a compendium is rebuilt from it (keeping its own grid; never a Scene Maker copy,
+// which was changed from its pack), and a scene flagged with a builder macro
 // (world.builder {macro, rebuilds}; the old tutorial's world.tutorial) can be made again by that macro with full: true.
 // A rebuild first saves the map as it is now to <id>.before.json, then deletes the scene and makes it again from the
 // start under the same id, so journal links, notes and the DM Helper still find it, and its fog of war starts fresh.
@@ -1040,6 +1044,8 @@ function builderOf(scene) {
   return null;
 }
 async function compendiumStart(scene) {
+  // a Scene Maker copy was changed from its pack (no module pins or tokens, daylight, tile fixes): only its own kept start
+  if (mflag(scene).place) return null;
   const src = scene._stats?.compendiumSource ?? scene.getFlag("core", "sourceId");
   if (!src || !String(src).startsWith("Compendium.")) return null;
   try {
@@ -1082,12 +1088,13 @@ function startWithNow(scene, start, a) {
   const byId = new Map();
   for (const t of tokens) byId.set(t._id, fixLevel(foundry.utils.deepClone(t)));
   d.tokens = [...byId.values()];
+  const keepNow = (k, test) => {   // these stay as they are now, not as they were at the start
+    const kept = (now[k] ?? []).filter(test).map(o => fixLevel(foundry.utils.deepClone(o))), ids = new Set(kept.map(o => o._id));
+    d[k] = [...(d[k] ?? []).filter(o => !test(o) && !ids.has(o._id)), ...kept];
+  };
+  keepNow("regions", o => o.flags?.world?.dmHelperWatchRegion);   // the DM Helper's watch areas: its watches find them by id
   if (isMapScene(scene)) {   // what the party knows stays: pins and the party marker
     const pin = o => o.flags?.world?.[FLAG]?.pin, marker = o => o.flags?.world?.[FLAG]?.marker;
-    const keepNow = (k, test) => {
-      const kept = (now[k] ?? []).filter(test).map(o => fixLevel(foundry.utils.deepClone(o))), ids = new Set(kept.map(o => o._id));
-      d[k] = [...(d[k] ?? []).filter(o => !test(o) && !ids.has(o._id)), ...kept];
-    };
     keepNow("notes", pin); keepNow("drawings", pin); keepNow("tiles", marker);
   }
   const startIds = new Set(startTokens.map(t => t._id));
@@ -1114,11 +1121,49 @@ async function remake(scene, data, why) {
   if (wasActive) await made.activate();
   return made;
 }
+async function keptIds() {   // ids of the scenes with a kept start (null: the folder could not be read)
+  try {
+    const r = await filePicker().browse("data", STARTS);
+    return new Set((r?.files ?? []).map(f => decodeURIComponent(String(f).split("/").pop()))
+      .map(f => /^([A-Za-z0-9]{16})\.json$/.exec(f)?.[1]).filter(Boolean));
+  } catch (e) { return null; }
+}
+// every scene of this space and what a rebuild would make it from
+async function listStarts() {
+  const ids = await keptIds();
+  const groups = { kept: [], compendium: [], builder: [], none: [] };
+  for (const s of game.scenes.filter(inSpace)) {
+    const src = mflag(s).place ? null : (s._stats?.compendiumSource ?? s.getFlag("core", "sourceId"));
+    const kept = ids ? ids.has(s.id) : !!(await loadJson(`${s.id}.json`));
+    if (kept) groups.kept.push(s.name);
+    else if (src && String(src).startsWith("Compendium.")) groups.compendium.push(s.name);
+    else if (builderOf(s)) groups.builder.push(`${s.name} (${builderOf(s).macro})`);
+    else groups.none.push(`${s.name} [${s.tokens.size} tokens]`);
+  }
+  const few = (l, n = 12) => l.length > n ? `${l.slice(0, n).join("; ")}; +${l.length - n} more` : l.join("; ");
+  return [`Scenes in the ${SPACE}: ${Object.values(groups).reduce((n, l) => n + l.length, 0)}.`,
+    `From a kept start (${groups.kept.length}): ${few(groups.kept, 40) || "-"}`,
+    `From the compendium they came from (${groups.compendium.length}): ${few(groups.compendium) || "-"}`,
+    `Only by their builder macro, full: true after a yes (${groups.builder.length}): ${few(groups.builder) || "-"}`,
+    `Cannot be rebuilt yet (${groups.none.length}): ${few(groups.none, 60) || "-"}`,
+    groups.none.length ? `When one is as it should start: rebuild {scene: "<name>", keep: true} (or scenes: [names]).` : ""].filter(Boolean).join("\n");
+}
 async function rebuildMap(a) {
+  if (lc(a.op) === "list") return await listStarts();
+  const keep = a.keep === true || lc(a.op) === "keep";
+  if (keep && Array.isArray(a.scenes ?? a.scene)) {   // keep several at once (seeding the starts of maps not played on yet)
+    const out = [];
+    for (const n of (a.scenes ?? a.scene)) {
+      const { scene, error } = findScene(String(n));
+      if (!scene) { out.push(error ?? `No scene "${n}" here.`); continue; }
+      try { await keepStart(scene, a.why ?? "kept by the DM"); out.push(`kept: ${scene.name}`); } catch (e) { out.push(`NOT kept: ${scene.name} (${e.message})`); }
+    }
+    return out.join("\n") || "keep: no scenes given";
+  }
   const { scene, error } = findScene(a.scene ?? a.place ?? null);
   if (error) return error;
   if (!scene) return "rebuild: no scene (give scene: its name)";
-  if (a.keep === true || lc(a.op) === "keep") return await keepStart(scene, a.why ?? "kept by the DM");
+  if (keep) return await keepStart(scene, a.why ?? "kept by the DM");
   const fight = game.combats.find(c => c.combatants.size && (c.scene?.id === scene.id || c.combatants.some(x => x.sceneId === scene.id)));
   if (fight) return `A fight is running on "${scene.name}". End it first (> Combat: end), then rebuild.`;
   if (a.undo === true) {
@@ -1140,7 +1185,7 @@ async function rebuildMap(a) {
     }
     if (b) return `No start is kept for "${scene.name}". Its builder macro "${b.macro}" can make it again, but that rebuilds ${b.rebuilds}. ` +
       `Ask first; with a yes, rebuild {scene: "${scene.name}", full: true}.`;
-    return `No start is kept for "${scene.name}" and it came from no compendium or builder, so it cannot be rebuilt. ` +
+    return `No start is kept for "${scene.name}" and ${mflag(scene).place ? "it was made before the Scene Maker kept starts" : "it came from no compendium or builder"}, so it cannot be rebuilt. ` +
       `When it is as it should start, rebuild {scene: "${scene.name}", keep: true} keeps that.`;
   }
   const r = startWithNow(scene, start, a);
@@ -1251,6 +1296,7 @@ switch (act) {
     if (flag.place) upd[`flags.world.${FLAG}.lastOpened`] = Date.now();
     if (a.mood) upd[`flags.world.${FLAG}.mood`] = String(a.mood);
     if (Object.keys(upd).length) await scene.update(upd);
+    if (made) await keepQuiet(scene, "made by open");   // its start, before anyone is placed
 
     const go = a.go !== false;
     if (!go) {
@@ -1428,6 +1474,7 @@ switch (act) {
       scene = await makeMapScene(rec, `Journey: ${rec.title}${SANDBOX ? " (Sandbox)" : ""}`, { journey: true });
       if (!scene) return `The map ${rec.id} could not be loaded (pack ${rec.source.pack} missing?).`;
       made = true;
+      await keepQuiet(scene, "made by journey");
     }
     if (op === "show") return await showMap(scene, rec, a, made);
     return (await travelOp(scene, rec, op, a)) ?? "journey ops: show {map?, at?, go?} | move {to, via?} | pin {name, at?, note?} | where | maps";
@@ -1450,6 +1497,7 @@ switch (act) {
       scene = await makeMapScene(rec, name, { town: true });
       if (!scene) return `The map ${rec.id} could not be loaded (pack ${rec.source.pack} missing?).`;
       made = true;
+      await keepQuiet(scene, "made by town");
     }
     if (op === "open" || op === "show") return await showMap(scene, rec, a, made);
     return (await travelOp(scene, rec, op, a)) ?? "town ops: open {place, map?, at?, go?} | move {place, to} | pin {place, name, at?, note?} | where {place}";
@@ -1481,6 +1529,7 @@ switch (act) {
     else {
       const r = await makePlace(a);
       if (typeof r === "string") return r;
+      await keepQuiet(r.scene, "made by make");   // before open places the party
       text = r.text;
     }
     if (a.go === false) return `${text}\nNot shown yet: open {place: "${name}"} when the party gets there.`;
@@ -1511,5 +1560,6 @@ switch (act) {
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
       "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin|plains|hills|pass|mountainside|wastes, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
-      "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|none, aimed?} | theme {land?}";
+      "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|none, aimed?} | theme {land?} | " +
+      "rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list}";
 }
