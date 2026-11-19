@@ -119,6 +119,14 @@ Dustin chose not to hold new features until the first real session. A new featur
 usual path (grill, brief, build in the repo, real test on the PC) and only has to stay out of the files a
 running build is changing.
 
+Designed and ready to build:
+
+- **Music that fits the moment** (`briefs/music-fit.md`, designed 19 Nov in "Make the music fit the
+  mood and map"): every track of Dustin's playlist tagged, fight, arrival, story and Corruption
+  music by itself, the music dipping under the narrator, themes for Miri and a second for Gundrik,
+  ambience by place, night and weather. It adds lines to two sandbox files and the DM guide, so it
+  goes in after sandbox Build 1 has passed its PC step.
+
 ## Later
 
 Nothing in this section is asked for. It is here so ideas are not lost and not proposed twice.
