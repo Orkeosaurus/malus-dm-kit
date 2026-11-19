@@ -102,7 +102,7 @@ CAMPAIGN_PROMPT = ("RULE ZERO (Dustin's rule): NEVER speak, act, think or decide
 LOGDIR = os.path.join(HERE, "logs")
 LOG = os.path.join(LOGDIR, "bridge.log")
 DM_MODEL = "claude-sonnet-5-5"   # the DM's model (Dustin chose Sonnet on 2026-11-14 to save usage)
-TUTORIAL_MODEL = "claude-haiku-5-5"   # the tutor (Dustin chose Haiku on 2026-11-14 to save usage)
+TUTORIAL_MODEL = "claude-sonnet-5-5"   # the tutor (Dustin moved it from Haiku to Sonnet on 2026-11-18 for quality)
 RESUME_HOURS = 8         # reopen within this long and the DM carries on the same session
 # Set for every DM process (campaign and tutorial). MALUS_PANEL: voice.py's Stop hook stays quiet,
 # the bridge speaks. ENABLE_CLAUDEAI_MCP_SERVERS=false (2026-11-18): the DM reads typed text from

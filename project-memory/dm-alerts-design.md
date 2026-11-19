@@ -25,7 +25,7 @@ Dustin's decisions (2026-11-17, don't re-ask):
 
 Facts found while reading the code (so nobody re-reads it):
 - Panel bridge `Malus DM\panel\bridge.py`, 127.0.0.1:30777; every POST /say queues one Claude
-  turn (DM claude-sonnet-5-5, tutor claude-haiku-5-5); no way yet to pass context without a turn.
+  turn (DM claude-sonnet-5-5, tutor claude-sonnet-5-5 since 2026-11-18, was Haiku); no way yet to pass context without a turn.
 - Ninjo MCP calls run through the GM login, so the DM's own changes look like "[Gamemaster]";
   Dustin plays Gundrik from "Dustin (Player)". Rule in the brief: GM-login changes while the DM
   is busy are the DM's own; while idle they are Dustin's GM hand.
