@@ -1,6 +1,6 @@
 ---
 name: music-fit-design
-description: Music that fits the moment ("the score"), designed 2026-11-19 - Dustin's decisions, the brief and tag files, and the three answers still open
+description: Music that fits the moment ("the score"), designed 2026-11-19 - Dustin's decisions, the brief and tag files, build asked for 2026-11-19
 metadata:
   type: project
 ---
@@ -8,7 +8,7 @@ metadata:
 Design thread "Make the music fit the mood and map" (2026-11-19, Fable). Dustin: "work on having the
 music fit the mood, context, map, etc". BRIEF READY TO BUILD (Opus, repo then PC step):
 `project-files/briefs/music-fit.md`, with `music-fit-tags.json` (draft cues, foe words, place lines,
-a tag line per track) and `music-fit-tags.md` (the list for him to skim). NOT BUILT yet. Every
+a tag line per track) and `music-fit-tags.md` (the list for him to skim). Build asked for 2026-11-19 ("build it"). Every
 decision with his words is in the brief; the short form:
 
 **Decided by Dustin 2026-11-19 (don't re-ask):**
@@ -33,11 +33,12 @@ decision with his words is in the brief; the short form:
   track"; youtu.be/zSDFaw078Hc "slaanesh related corruption"; youtu.be/KdV05cskpc4 "skaven tunnel"
   (Claude's reading, told to him: the AMBIENCE of places made or held by Skaven).
 
-**Asked, not answered when the brief was written (built on Claude's pick; check the thread):**
+**Settled last (his "ok" 2026-11-19 to Claude's picks, as Claude told him it read that "ok"):**
 (14) Miri's theme plays when Sable has Miri do something daring; (15) a dwarf fight is one in a dwarf
 place or with other dwarfs among foes or allies, plus the DM cueing Khazad-dum for Gundrik's big
 moment; (16) corruption music plays when a PC gains a Corruption point or the DM brings something
-corrupting in. Also open: his look at the tag list (25 tracks are "not sure", ask-only until confirmed).
+corrupting in; the Skaven tunnel link is ambience. Then "build it": a build thread on Opus was asked
+for. Still open: his look at the tag list (25 tracks are "not sure", ask-only until confirmed).
 
 **Facts:** Foundry Tube sets volume per client (`_applyVolume(tab)`: GM mix times the player's
 master), so fades and the dip under the narrator are done locally on each client. YouTube and
