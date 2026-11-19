@@ -22,9 +22,12 @@ Thread "Play YouTube music in Foundry" (2026-11-17). Dustin asked "add ability t
   in dm-kit/foundry/music-library.json (deployed to worlds\malus\dm-helper). soundscape.js plays them on
   Foundry Tube layer 1 from the Gamemaster window (ops music, theme, theme end, library; the YouTube
   Music macro has the same actions); a theme remembers layer 1 and theme end puts it back. DM kit lines
-  in "YouTube music" (generic) and "The party" (Gundrik). Commit d21fc6f on main: 15 cloud mock tests
-  (`node --test tools/test/*.test.mjs`) pass; PC test `node dm-kit/build-test/gundrik-theme/test-music.mjs`
-  NOT yet run (needs the Gamemaster window and one click from Dustin in it). Handoff with all detail:
+  in "YouTube music" (generic) and "The party" (Gundrik). A theme by PC is `{action: "theme", pc: "Gundrik"}`:
+  NEVER a reserved word as a macro args key (`for` was a SyntaxError in the first PC test, because Foundry's
+  Macro.execute and the MCP bridge make every args key a parameter name). Commit d452642 on main: 17 cloud
+  mock tests (`node --test tools/test/*.test.mjs`) pass; PC test `node dm-kit/build-test/gundrik-theme/test-music.mjs`
+  ran once (2e41e6a: the for bug, a slow first answer after the reload, no click came); rerun pending
+  with `--no-reload --wait 10` when Dustin can click once in the Gamemaster window. Handoff with all detail:
   project-files/briefs/handoff-gundrik-theme.md.
 - OPEN (asked 2026-11-19 on a decision card): does the DM start "foundry" on its own? Built for the
   recommended answer, only when Dustin asks (vocal and metal tracks would fight the narrator).
