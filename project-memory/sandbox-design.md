@@ -1,6 +1,6 @@
 ---
 name: sandbox-design
-description: Test sandbox (designed 2026-11-19; Build 1 BUILT in Foundry, reset fixes c2bf20a waiting on the PC rerun): it takes over the tutorial; Dustin's 13 answers, key points, status
+description: Test sandbox (designed 2026-11-19; Build 1 BUILT in Foundry; delete-only-flagged fix af43db2 waiting on the PC rerun): it takes over the tutorial; Dustin's 13 answers, key points, status
 metadata:
   type: project
   modified: 2026-11-19T04:56:55.077Z
@@ -13,8 +13,7 @@ removed. PC step: `project-files/briefs/handoff-test-sandbox.md` (test script `d
 he has no owner). Hub "The Old Toll Inn" (seven-rays-inn); start date first Marktag of Pflugzeit 2512, 09:00.
 
 **Dustin (2026-11-19):** "create a vertical slice sandbox that we can play in that contains a little bit of
-everything that we can do in the game to test it"; "the tutorial instructions are getting in the way of stress
-testing".
+everything that we can do in the game to test it".
 
 **Round 1 (his words; don't re-ask):**
 1. NOT a third mode: "it's just an alternate series of maps". So the sandbox TAKES OVER the tutorial mode.
@@ -40,12 +39,13 @@ so the village street is a made map; Dustin was told).
 
 Design thread RESOLVED 2026-11-19 with his OK ("ok" to resolving, and to the inn hub).
 
-**Build 1 PC step 1 (2026-11-19, at 09e2a85):** built in Foundry, check 37 of 38, the reset HUNG. Causes and fixes
-(c2bf20a): a macro args key that is a JS reserved word (`with`) is a SyntaxError in Macro.execute, so the open call
-uses `bring`; re-making items ran WFRP4e "immediate" scripts that wait on an ItemDialog nobody answers on the hidden
-Claude login, so the reset now changes sheets in place and makes missing items without creation scripts (20 s limit);
-date jumps answer Simple Weather's "Overwrite existing forecasts?" No and hold its cards. Hub: notice board on the
-inn's east wall, store room back door locked, horses stay at the rails. Open finding: DM Helper `hire` template
+**PC step 1 (09e2a85):** built, check 37/38, reset HUNG. Fixes c2bf20a: a macro args key that is a JS reserved word
+(`with`) is a SyntaxError in Macro.execute (now `bring`); re-made items ran WFRP4e "immediate" scripts awaiting an
+ItemDialog nobody answers on the hidden login (reset now edits sheets in place, makes missing items without creation
+scripts, 20 s limit); date jumps answer Simple Weather's forecast prompt No. Horses stay at the rails. Open finding: DM Helper `hire` template
 trappings likely never added when the hidden login makes a hireling (unanswered "Choices" dialogs).
+**PC step 2 (c2bf20a) deleted real actors** (the PCs, an NPC, the item pile: all outside a folder, matched by a
+"Tutorial folder" test after that folder was gone); restored from backup. Fix af43db2: a build deletes ONLY
+sandbox-flagged documents, stops if one is a party PC or player-owned; the test script dry-runs first.
 
 Related: [[workflow-rules-and-skills]], [[github-repo]], [[table-extras-design]], [[map-maker-design]]
