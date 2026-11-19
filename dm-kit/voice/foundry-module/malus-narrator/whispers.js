@@ -14,6 +14,9 @@ const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
 const FLAG = "malusWhisper";
 import { resolve as resolveParty, pcNameOf } from "./party.js";
+// which DM conversation a whisper to the DM goes to: the sandbox's while the writer looks at a sandbox
+// scene (space.js), else the campaign's (2026-11-19: private whispers work in the sandbox too)
+const modeFor = (user) => (game.scenes.get(user?.viewedScene) ?? (user?.isSelf ? canvas?.scene : null))?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\W)\*(.+?)\*(?=\W|$)/g, "$1<i>$2</i>")
@@ -107,7 +110,7 @@ async function forward(msg) {
   const pc = pcOf(a);
   try {
     await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "campaign", kind: "whisper", text, from: `${a.name} (${pc})`, pc }) });
+      body: JSON.stringify({ mode: modeFor(a), kind: "whisper", text, from: `${a.name} (${pc})`, pc }) });
   } catch {
     ui.notifications.warn(`Couldn't pass ${a.name}'s whisper on to the DM: start it with the Start Malus shortcut.`);
   }
@@ -255,7 +258,7 @@ export async function whisperToDM(text, pc) {
   if (game.user.isGM) {   // playing from the GM login: straight to the bridge, and into this panel's log
     try {
       await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "campaign", kind: "whisper", text, from: `${game.user.name} (${pc})`, pc, in_log: true }) });
+        body: JSON.stringify({ mode: modeFor(game.user), kind: "whisper", text, from: `${game.user.name} (${pc})`, pc, in_log: true }) });
       ui.notifications.info("Whispered to the DM.");
     } catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
     return;

@@ -25,15 +25,16 @@ const QUICK = [
 
 let count = 0, online = null, el = null;
 
-// Tutorial mode: while the viewed scene is flagged as the tutorial (flags.world.tutorial),
-// the panel talks to the separate tutorial DM and rolls for the "<PC> (Tutorial)" copy.
+// Sandbox mode (2026-11-19; it took over the tutorial mode, so the key and flags keep the name
+// "tutorial"): while the viewed scene is a sandbox scene (flags.world.tutorial, space.js), the panel
+// talks to the separate sandbox DM and rolls for the "<PC> (Tutorial)" copy.
 const isTutorialCopy = (a) => !!a?.getFlag?.("world", "tutorialCopy");
 const tutorial = () => !!canvas?.scene?.getFlag?.("world", "tutorial");
 const mode = () => (tutorial() ? "tutorial" : "campaign");
 
-// The tutorial has a copy of each PC who joined it ("<PC> (Tutorial)", flag world.tutorialOf = the PC).
+// The sandbox has a copy of each PC ("<PC> (Tutorial)", flag world.tutorialOf = the PC).
 // A player with an assigned character plays that one's copy; the GM picks in "Playing as".
-// a player only sees the tutorial characters they own (the GM sees them all)
+// a player only sees the sandbox characters they own (the GM sees them all)
 const tutorialPCs = () => game.actors.filter((a) => isTutorialCopy(a) && (game.user.isGM || a.isOwner))
   .sort((a, b) => a.name.localeCompare(b.name));
 const PICK_KEY = "malus-dm-tutorial-pc";
@@ -103,9 +104,9 @@ function initRelay() {
     }
     if (q && q.to === game.user.id) {
       // only the bridge's own calls, only from a logged-in user of this world
-      if (!/^\/(state|say|new|replay|stop-voice|play-beat|rules)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
-      // a rules question: the asker is whoever sent it over the socket, never what the body says
-      if (/^\/rules(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
+      if (!/^\/(state|say|new|replay|stop-voice|play-beat|rules|bug)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
+      // a rules question or a bug report: the sender is whoever sent it over the socket, never what the body says
+      if (/^\/(rules|bug)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
       let reply;
       try { reply = { result: await direct(q.path, q.body) }; } catch (e) { reply = { error: String(e?.message ?? e) }; }
       game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } });
@@ -115,11 +116,11 @@ function initRelay() {
 
 let shownMode = null;
 function syncMode() {
-  // switching scenes between campaign and tutorial swaps the conversation shown
+  // switching scenes between campaign and sandbox swaps the conversation shown
   if (!el || shownMode === mode()) return;
   shownMode = mode();
   el.classList.toggle("mdm-tutorial", shownMode === "tutorial");
-  el.querySelector("header h3").textContent = shownMode === "tutorial" ? "Talk to the DM: Tutorial" : "Talk to the DM";
+  el.querySelector("header h3").textContent = shownMode === "tutorial" ? "Talk to the DM: Sandbox" : "Talk to the DM";
   el.querySelector(".mdm-log").innerHTML = "";
   count = 0;
   primed = false;
@@ -341,7 +342,7 @@ async function send(text, kind = "player") {
   if (!text) return;
   if (vn && kind === "player") vnClose();   // answering mid-reply: show the rest in the log
   const extra = kind === "whisper" ? { from: `${game.user.name} (${pcNameOf(game.user)})`, pc: pcNameOf(game.user), in_log: true } : {};
-  // in the tutorial, say who is acting when more than one character is there
+  // in the sandbox, say who is acting when more than one character is there
   if (kind === "player" && tutorial() && !/^Let's begin/.test(text)) {
     const who = (pc()?.name ?? game.user.name).replace(/\s*\(Tutorial\)$/, "");
     text = `[As ${who}${game.user.isGM ? "" : `, played by ${game.user.name}`}] ${text}`;
@@ -642,6 +643,8 @@ function build() {
   #malus-dm textarea.mdm-private-ta{background:#ece2f4}
   #malus-dm .mdm-rulesbtn-on{background:#1f3a4a;color:#dff2ff;border-color:#5a8aa8}
   #malus-dm textarea.mdm-rulesq-ta{background:#e2eef4}
+  #malus-dm .mdm-bugbtn-on{background:#4a2a1f;color:#ffe2d8;border-color:#a8644a}
+  #malus-dm textarea.mdm-bug-ta{background:#f4e4dc}
   #malus-dm .mdm-npc{color:#f1d79a}
   #malus-dm .mdm-rules{display:block;color:#b8a98a;font-size:12px;font-family:monospace}
   #malus-dm .mdm-status{padding:2px 8px;font-size:12px;color:#b8a98a}
@@ -698,6 +701,7 @@ function build() {
         <button class="mdm-send">Send</button>
         <button class="mdm-private" title="Whisper this to the DM only: the other players won't see or hear it, and the DM answers you privately">Private</button>
         <button class="mdm-rulesbtn" title="Ask the rules clerk: only you see the answer, and it doesn't interrupt the game">Rules</button>
+        <button class="mdm-bugbtn" title="Report something that went wrong">Bug</button>
         <button class="mdm-begin" hidden>Begin</button>
       </div>
     </div>`;
@@ -721,7 +725,7 @@ function build() {
   const rolls = el.querySelector(".mdm-rolls");
   const as = document.createElement("select");
   as.className = "mdm-as";
-  as.title = "Which tutorial character the roll buttons and your messages are for";
+  as.title = "Which sandbox character the roll buttons and your messages are for";
   as.hidden = true;
   as.onchange = () => {
     try { localStorage.setItem(PICK_KEY, as.value); } catch {}
@@ -766,12 +770,24 @@ function build() {
     ta.placeholder = on ? "Ask the rules clerk a rules question. Only you see the answer, in the chat. (Enter to send; click Rules again to talk to the DM.)"
       : privateOn ? ta.placeholder : placeholder;
   };
-  priv.onclick = () => { if (rulesOn) setRules(false); setPrivate(!privateOn); ta.focus(); };
-  rulesBtn.onclick = () => { if (privateOn) setPrivate(false); setRules(!rulesOn); ta.focus(); };
+  // Bug (2026-11-19): the next message is a bug report for the findings file (bug.js), never the DM
+  const bugBtn = el.querySelector(".mdm-bugbtn");
+  let bugOn = false;
+  const setBug = (on) => {
+    bugOn = on;
+    bugBtn.classList.toggle("mdm-bugbtn-on", on);
+    ta.classList.toggle("mdm-bug-ta", on);
+    ta.placeholder = on ? "What went wrong? It is saved for fixing with the time and the scene; the DM is not interrupted. (Enter to save; click Bug again to talk to the DM.)"
+      : placeholder;
+  };
+  priv.onclick = () => { if (rulesOn) setRules(false); if (bugOn) setBug(false); setPrivate(!privateOn); ta.focus(); };
+  rulesBtn.onclick = () => { if (privateOn) setPrivate(false); if (bugOn) setBug(false); setRules(!rulesOn); ta.focus(); };
+  bugBtn.onclick = () => { if (privateOn) setPrivate(false); if (rulesOn) setRules(false); setBug(!bugOn); ta.focus(); };
   const go = () => {
     const t = ta.value; ta.value = "";
+    if (bugOn) { if (t.trim()) { globalThis.MalusBug?.report(t); setBug(false); } return; }
     if (rulesOn) { if (t.trim()) { globalThis.MalusRules?.ask(t); setRules(false); } return; }
-    if (privateOn && !tutorial()) { send(t, "whisper"); setPrivate(false); } else send(t);
+    if (privateOn) { send(t, "whisper"); setPrivate(false); } else send(t);     // private whispers work in the sandbox too
   };
   el.querySelector(".mdm-send").onclick = go;
   ta.addEventListener("keydown", (ev) => {
@@ -780,7 +796,7 @@ function build() {
   });
   el.querySelector(".mdm-begin").onclick = () => {
     if (game.paused && game.user.isGM) game.togglePause(false, { broadcast: true });   // Begin unpauses the table
-    send(tutorial() ? "Let's begin the tutorial." : "Let's begin the session.");
+    send(tutorial() ? "Let's begin the sandbox." : "Let's begin the session.");
   };
   el.querySelector(".mdm-replaylast").onclick = () => replay();
   const vnBtn = el.querySelector(".mdm-vntoggle");
@@ -810,7 +826,7 @@ function build() {
     const ok = await foundry.applications.api.DialogV2.confirm({
       window: { title: "New session" },
       content: tutorial()
-        ? "<p>Start the tutorial conversation over from the beginning?</p>"
+        ? "<p>Start the sandbox conversation over? The sandbox's maps and state stay as they are (ask the DM to reset for that).</p>"
         : "<p>End this DM session and start a fresh one? Ask the DM to update the campaign log first if you haven't.</p>",
     });
     if (ok) { await api("/new", {}).catch(() => {}); el.querySelector(".mdm-log").innerHTML = ""; count = 0; poll(); }
@@ -830,7 +846,7 @@ function build() {
 // ---------- Foundry's regular chat <-> the DM (Dustin, 2026-11-15) ----------
 // Foundry's normal chat is the OUT-OF-CHARACTER channel: table talk and rules questions.
 // On the table GM's client only: anything a person types there goes to the DM marked
-// "[OOC chat]" (tutorial or campaign, by the scene the writer is looking at). The DM answers
+// "[OOC chat]" (sandbox or campaign, by the scene the writer is looking at). The DM answers
 // OOC on "> (OOC)" lines; those answers are posted back in the chat (flagged so they're never
 // sent back). Story replies stay in the panel, the in-character channel.
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
@@ -874,7 +890,7 @@ function initChatBridge() {
             .map((l) => l.trim().replace(/^>\s*\(OOC\)\s*/i, "")).filter(Boolean);
           if (!ooc.length) continue;
           await ChatMessage.create({
-            speaker: { alias: (m === "tutorial" ? "The Tutor" : "The DM") + " (OOC)" },
+            speaker: { alias: m === "tutorial" ? "The DM (Sandbox)" : "The DM (OOC)" },
             content: `<div class="malus-dm-chat">${ooc.map((l) => `<p>${render(l).replace(/^<p>|<\/p>$/g, "")}</p>`).join("")}</div>`,
             flags: { world: { malusDM: true } },
           });
@@ -902,7 +918,7 @@ export function initPanel() {
   Hooks.on("wfrp4e:rollTest", (test) => {
     try {
       if (test.actor?.type !== "character" || game.user.name === "Claude") return;   // only the player's own rolls
-      if (isTutorialCopy(test.actor) !== tutorial()) return;   // tutorial rolls go to the tutor, real ones to the campaign
+      if (isTutorialCopy(test.actor) !== tutorial()) return;   // sandbox copies' rolls go to the sandbox DM, real ones to the campaign
       send(describe(test), "roll");
     } catch (e) { console.warn("Malus DM | couldn't send roll", e); }
   });

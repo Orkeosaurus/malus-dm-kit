@@ -38,7 +38,7 @@ DEFAULTS = {
     "screen_chat": True,
     "screen_timeout_seconds": 3,
     "scribe": True,
-    "scribe_modes": ["campaign"],
+    "scribe_modes": ["campaign", "tutorial"],   # tutorial = the test sandbox (2026-11-19)
     "scribe_chunk_chars": 3000,
     "scribe_idle_minutes": 10,
     "story_block_words": 300,

@@ -1,0 +1,577 @@
+// Sandbox setup (2026-11-19). The test sandbox: a place inside the Malus world to play and try everything the
+// game and the DM tools can do, without anything reaching the campaign. It took over the tutorial mode: the same
+// panel mode and flags (world.tutorial on scenes, world.tutorialCopy / tutorialOf on the PC copies); people read
+// "Sandbox". Brief: project-files/briefs/test-sandbox.md in the repo.
+//
+// GENERIC (Dustin's rule): no campaign, PC or player name in this file. The party is read from Foundry (party.js
+// in malus-narrator: a character owned by a player login, or named in "PC played from the GM login"); a PC
+// nobody logs in as yet is added with also: ["<name>"] once and remembered on "DM Helper (Sandbox)".
+// The places, people and the stocked start are data: dm-kit/sandbox/start/start.json; the test card is
+// dm-kit/sandbox/test-card.json. Both are copied beside this file (Data/worlds/<world>/dm-helper/sandbox/).
+//
+// Run through foundry-mcp:  execute-macro {macroId: "Sandbox setup", args: {action: ..., ...}}
+// The "Sandbox setup" macro is only a loader for Data/worlds/<world>/dm-helper/sandbox.js. Edit THIS file
+// (the repo's dm-kit/foundry/sandbox.js), then run tools\deploy.ps1. Never edit the copy.
+//
+// actions
+//   build  {also?: ["<PC>"], force?}   rebuild: delete everything flagged as the sandbox's and make it fresh: the
+//                                      copies, six fixed maps, the hub's people, the stocked start, the test card.
+//                                      For a build or the main Claude, never in play (refused while a player is on).
+//   reset  {only?: "<PC>"}             back to the stocked start (any player may order it; the DM runs it). With only,
+//                                      just that copy matches its real sheet again ("Restore <PC>").
+//   mark   {test, as: "tried" | "bug" | "clear", note?}   a mark on the test card (the DM, after a named test)
+//   status {}                          what the sandbox holds now
+// Reset and build never touch a real PC, a campaign scene, or anything not flagged as the sandbox's.
+const a = (typeof args === "object" && args) ? args : (scope ?? {});
+const act = String(a.action ?? "status").trim().toLowerCase();
+if (!game.user.isGM) return "GM only";
+
+const lc = s => String(s ?? "").trim().toLowerCase();
+const DATA = `worlds/${game.world.id}/dm-helper/sandbox`;
+const HELPER = "DM Helper (Sandbox)", CAMP_HELPER = "DM Helper";
+const CARD = "Sandbox test card", LESSONS = "Tutorial: A Bad Day in Brennerhof";
+const FOLDER = "Sandbox";
+const BRIDGE = "http://127.0.0.1:30777";
+const OBS = CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const out = [];
+const say = m => { out.push(m); console.log("[Sandbox]", m); };
+
+async function json(name) {
+  const r = await fetch(`${DATA}/${name}?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`${DATA}/${name} not found: run tools\\deploy.ps1`);
+  return r.json();
+}
+async function folder(type, name = FOLDER) {
+  return game.folders.find(f => f.type === type && f.name === name && !f.folder) ?? await Folder.create({ name, type, color: "#3d5a2f" });
+}
+async function macro(name, args) {
+  const m = game.macros.getName(name);
+  if (!m) return `(macro "${name}" missing)`;
+  try { return String(await m.execute({ args, ...args }) ?? ""); } catch (e) { return `(${name} failed: ${e.message})`; }
+}
+const SM = x => macro("Scene Maker", { space: "sandbox", ...x });
+const DH = x => macro("DM Helper", { space: "sandbox", ...x });
+const DT = x => macro("DM Tools", x);
+async function bridge(path, body) {
+  try {
+    const r = await fetch(BRIDGE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+    return await r.json();
+  } catch (e) { return { ok: false, error: "the DM bridge is not running (start it with Start Malus); the sandbox's files were not reset" }; }
+}
+let PARTY = null;
+try { PARTY = await import("/modules/malus-narrator/party.js"); } catch (e) { PARTY = null; }
+
+const isCopy = x => !!x?.getFlag?.("world", "tutorialCopy");
+const isSandboxScene = s => !!s?.getFlag?.("world", "tutorial");
+const isSandboxActor = x => !!(x?.getFlag?.("world", "sandbox") || x?.getFlag?.("world", "tutorialNPC") || isCopy(x));
+const helper = () => game.journal.getName(HELPER);
+const copyOf = pc => game.actors.find(x => isCopy(x) && x.getFlag("world", "tutorialOf") === pc.id) ?? null;
+const realOf = copy => game.actors.get(copy?.getFlag?.("world", "tutorialOf")) ?? null;
+const firstWord = s => String(s ?? "").trim().split(/\s+/)[0];
+
+// the real PCs: the party as Foundry knows it (party.js), plus the ones remembered from also
+function realPCs(alsoIds = []) {
+  const isPC = PARTY?.isPC ?? (x => x.type === "character" && game.users.some(u => !u.isGM && x.testUserPermission(u, "OWNER")));
+  const list = game.actors.filter(x => x.type === "character" && !isCopy(x) && isPC(x));
+  for (const id of alsoIds) { const x = game.actors.get(id); if (x && !isCopy(x) && !list.includes(x)) list.push(x); }
+  // players' own PCs first, in user order: "the first PC" is the first player's
+  const order = x => { const i = game.users.contents.findIndex(u => !u.isGM && u.character?.id === x.id); return i < 0 ? 999 : i; };
+  return list.sort((p, q) => order(p) - order(q) || p.name.localeCompare(q.name));
+}
+function findActorNamed(n) {
+  const all = game.actors.filter(x => x.type === "character" && !isCopy(x));
+  return all.find(x => lc(x.name) === lc(n)) ?? all.find(x => firstWord(x.name).toLowerCase() === firstWord(n).toLowerCase()) ?? null;
+}
+
+// a copy is the real sheet as it stands, with its owners; the same id again when it is remade (tokens stay linked)
+async function makeCopy(real, keepId = null) {
+  const d = real.toObject();
+  d._id = keepId ?? foundry.utils.randomID();
+  d.name = `${firstWord(real.name)} (Tutorial)`;
+  d.folder = (await folder("Actor")).id;
+  d.prototypeToken = { ...(d.prototypeToken ?? {}), name: d.name, actorLink: true };
+  d.flags = { ...(d.flags ?? {}), world: { ...(d.flags?.world ?? {}), tutorialCopy: true, tutorialOf: real.id, sandbox: true } };
+  return Actor.create(d, { keepId: true });
+}
+async function matchReal(copy) {
+  const real = realOf(copy);
+  if (!real) return `${copy.name}: its real PC is gone; left as it is`;
+  const id = copy.id;
+  await copy.delete();
+  await makeCopy(real, id);
+  return `${firstWord(real.name)}'s copy matches the real sheet again`;
+}
+
+// ---------- the date ----------
+const CAL = globalThis.CALENDARIA?.api ?? null;
+function startTime(S) {
+  const d = S.date ?? {};
+  if (!CAL?.dateToTimestamp) return null;
+  const cal = CAL.getActiveCalendar?.();
+  const months = (cal?.months?.values ?? cal?.months ?? []);
+  const names = (Array.isArray(months) ? months : Object.values(months)).map(m => lc(m.name ?? m));
+  const mi = Math.max(0, names.indexOf(lc(d.month)));
+  let t = CAL.dateToTimestamp({ year: Number(d.year), month: mi, day: 1, hour: Number(d.hour ?? 9), minute: 0 });
+  const day = 86400 / 86400 * ((Number(cal?.days?.hoursPerDay) || 24) * (Number(cal?.days?.minutesPerHour) || 60) * (Number(cal?.days?.secondsPerMinute) || 60));
+  // back to the 1st of the month if the calendar counts days from 0, then on to the wanted weekday
+  for (let k = 0; k < 3 && CAL.timestampToDate(t).month !== CAL.timestampToDate(t - day).month === false; k++) t -= day;
+  if (d.weekday) {
+    for (let k = 0; k < 10; k++) {
+      let wd = null;
+      try { const r = CAL.dayOfWeek?.(CAL.timestampToDate(t)); wd = lc(r?.name ?? r); } catch (e) { wd = null; }
+      if (!wd || wd === lc(d.weekday)) break;
+      t += day;
+    }
+  }
+  return t;
+}
+function dateText(t) { try { const d = CAL.timestampToDate(t); return `${CAL.formatDate(d)} IC, ${String(d.hour).padStart(2, "0")}:${String(d.minute).padStart(2, "0")}`; } catch (e) { return String(t); } }
+// the sandbox owns the world clock while a sandbox scene is active (space.js); make it so now
+async function sandboxClock(t0) {
+  const j = helper();
+  await j.setFlag("world", "sandboxTime", { t: t0, at: Date.now(), weather: null });
+  if (!isSandboxScene(game.scenes.active)) return "the active scene is a campaign scene: the sandbox date comes in when a sandbox scene is active";
+  const camp = game.journal.getName(CAMP_HELPER);
+  if (!camp?.getFlag("world", "dmHelperParked")) {
+    if (globalThis.MalusSpace?.reconcile) await globalThis.MalusSpace.reconcile("sandbox setup");
+    for (let i = 0; i < 40 && !game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked"); i++) await sleep(250);
+    if (!game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked")) return "the campaign date could not be parked (is malus-narrator loaded?): the date was NOT changed";
+  }
+  if (game.time.worldTime !== t0) await game.time.set(t0);
+  return `the sandbox date is ${dateText(t0)}`;
+}
+
+// ---------- positions on the hub (pixels on the ready map's picture) ----------
+const dims = s => s.dimensions ?? s.getDimensions();
+const fromImg = (s, [x, y]) => { const d = dims(s); return { x: d.sceneX + Number(x), y: d.sceneY + Number(y) }; };
+function wallNear(scene, [x1, y1, x2, y2]) {
+  const p = fromImg(scene, [x1, y1]), q = fromImg(scene, [x2, y2]);
+  let best = null;
+  for (const w of scene.walls.filter(w => w.door)) {
+    const c = w.c, d = Math.min(Math.hypot(c[0] - p.x, c[1] - p.y) + Math.hypot(c[2] - q.x, c[3] - q.y),
+      Math.hypot(c[0] - q.x, c[1] - q.y) + Math.hypot(c[2] - p.x, c[3] - p.y));
+    if (!best || d < best.d) best = { w, d };
+  }
+  return best && best.d < 200 ? best.w : null;
+}
+const levelOf = s => { try { return s.initialLevel?.id ?? s.levels?.contents?.[0]?.id ?? null; } catch (e) { return null; } };
+const L = (s, o) => { const l = levelOf(s); return l ? { ...o, level: l } : o; };
+
+async function bestiary(name) {
+  for (const pid of ["wfrp4e-core.actors"]) {
+    const pack = game.packs.get(pid); if (!pack) continue;
+    const e = (await pack.getIndex()).find(x => x.name === name);
+    if (e) return (await pack.getDocument(e._id)).toObject();
+  }
+  return null;
+}
+async function coreItem(name) {
+  const pack = game.packs.get("wfrp4e-core.items");
+  const e = pack ? (await pack.getIndex()).find(x => x.name === name) : null;
+  return e ? (await pack.getDocument(e._id)).toObject() : null;
+}
+// a named person of the sandbox: a linked actor from a Core entry, unchanged, in Actors > Sandbox
+async function person(p) {
+  const src = await bestiary(p.base);
+  if (!src) return null;
+  delete src._id;
+  src.name = p.name; src.folder = (await folder("Actor")).id;
+  src.prototypeToken = { ...(src.prototypeToken ?? {}), name: p.name, actorLink: true, disposition: 0 };
+  src.flags = { ...(src.flags ?? {}), world: { ...(src.flags?.world ?? {}), sandbox: true, sandboxRole: p.role ?? null } };
+  foundry.utils.setProperty(src, "system.details.gmnotes.value", `<p>${p.role ? `<b>${p.role}</b>. ` : ""}${p.note ?? ""}</p><p>Test sandbox (not canon).</p>`);
+  return Actor.create(src);
+}
+async function token(scene, actor, at, extra = {}) {
+  const pt = fromImg(scene, at);
+  const td = (await actor.getTokenDocument({}, { parent: scene })).toObject();
+  const size = dims(scene).size;
+  Object.assign(td, extra);
+  td.x = Math.round(pt.x - (td.width ?? 1) * size / 2); td.y = Math.round(pt.y - (td.height ?? 1) * size / 2);
+  const [t] = await scene.createEmbeddedDocuments("Token", [L(scene, td)]);
+  return t;
+}
+
+// ---------- the start snapshot: what reset puts back ----------
+const FIXED = "sandboxFixed";        // scene flag: one of the six fixed maps (its key)
+async function snapScene(scene) {
+  const pc = t => isCopy(t.actor);
+  await scene.setFlag("world", "sandboxStart", {
+    tokens: scene.tokens.filter(t => !pc(t)).map(t => t.toObject()),
+    walls: scene.walls.map(w => w.toObject()), lights: scene.lights.map(l => l.toObject()),
+    tiles: scene.tiles.map(t => t.toObject()), notes: scene.notes.map(n => n.toObject()),
+    darkness: scene.environment?.darknessLevel ?? 0, sm: foundry.utils.deepClone(scene.getFlag("world", "sceneMaker") ?? null),
+    at: Date.now(),
+  });
+}
+async function restoreType(scene, type, coll, snap, keep = () => false, update = null) {
+  const want = new Map((snap ?? []).map(o => [o._id, o]));
+  const gone = coll.filter(d => !want.has(d.id) && !keep(d)).map(d => d.id);
+  if (gone.length) await scene.deleteEmbeddedDocuments(type, gone);
+  const missing = [...want.values()].filter(o => !coll.get(o._id));
+  if (missing.length) await scene.createEmbeddedDocuments(type, missing, { keepId: true });
+  if (update) {
+    const ups = [...want.values()].filter(o => coll.get(o._id)).map(o => update(o, coll.get(o._id))).filter(Boolean);
+    if (ups.length) await scene.updateEmbeddedDocuments(type, ups);
+  }
+  return { gone: gone.length, back: missing.length };
+}
+async function restoreScene(scene) {
+  const st = scene.getFlag("world", "sandboxStart");
+  if (!st) return `${scene.name}: no start saved`;
+  const pc = t => isCopy(t.actor);
+  // tokens: everyone but the PCs goes; the start's people and creatures come back as they were (made anew, same id)
+  const startIds = new Set(st.tokens.map(t => t._id));
+  const back = scene.tokens.filter(t => startIds.has(t.id)).map(t => t.id);
+  if (back.length) await scene.deleteEmbeddedDocuments("Token", back);
+  const tk = await restoreType(scene, "Token", scene.tokens, st.tokens, pc);
+  const wl = await restoreType(scene, "Wall", scene.walls, st.walls, () => false, (o, d) => (d.ds !== o.ds ? { _id: o._id, ds: o.ds } : null));
+  const li = await restoreType(scene, "AmbientLight", scene.lights, st.lights, () => false,
+    (o, d) => (d.hidden !== o.hidden || JSON.stringify(d.config.toObject?.() ?? d.config) !== JSON.stringify(o.config) ? { _id: o._id, hidden: o.hidden, config: o.config } : null));
+  const ti = await restoreType(scene, "Tile", scene.tiles, st.tiles, () => false, (o, d) => (d.x !== o.x || d.y !== o.y || d.hidden !== o.hidden ? { _id: o._id, x: o.x, y: o.y, hidden: o.hidden } : null));
+  const no = await restoreType(scene, "Note", scene.notes, st.notes);
+  const upd = { "environment.darknessLevel": st.darkness };
+  if (st.sm) upd["flags.world.sceneMaker"] = st.sm;
+  await scene.update(upd);
+  try { if (scene.getFlag("fxmaster", "effects") || scene.getFlag("fxmaster", "presets")) await DT({ action: "fx", scene: scene.name, preset: "off" }); } catch (e) { /* no FX module */ }
+  const n = tk.gone - tk.back;
+  return `${scene.name}: ${tk.back} start token(s) back, ${Math.max(0, n)} other token(s) gone; doors, lights, props and pins as they started`;
+}
+// the sandbox helper's memory (watches, clocks, wages, accounts, places rolled, time) as it started
+const HELPER_KEEP = ["sandboxStart", "sandboxAlso", "sandboxTime", "sandboxMarks"];
+async function snapHelper() {
+  const j = helper();
+  const flags = Object.fromEntries(Object.entries(foundry.utils.deepClone(j.flags.world ?? {})).filter(([k]) => !HELPER_KEEP.includes(k)));
+  await j.setFlag("world", "sandboxStart", { flags, pages: j.pages.map(p => p.toObject()), at: Date.now() });
+}
+async function restoreHelper() {
+  const j = helper(), st = j?.getFlag("world", "sandboxStart");
+  if (!st) return "the sandbox helper has no start saved";
+  const now = Object.keys(j.flags.world ?? {}).filter(k => !HELPER_KEEP.includes(k));
+  const upd = {};
+  for (const k of now) if (!(k in st.flags)) upd[`flags.world.-=${k}`] = null;
+  for (const [k, v] of Object.entries(st.flags)) upd[`flags.world.${k}`] = v;
+  for (const k of Object.keys(st.flags)) await j.unsetFlag("world", k);
+  await j.update(upd);
+  const want = new Set(st.pages.map(p => p._id));
+  const gone = j.pages.filter(p => !want.has(p.id)).map(p => p.id);
+  if (gone.length) await j.deleteEmbeddedDocuments("JournalEntryPage", gone);
+  const missing = st.pages.filter(p => !j.pages.get(p._id));
+  if (missing.length) await j.createEmbeddedDocuments("JournalEntryPage", missing, { keepId: true });
+  return `the sandbox helper's memory is back to the start (${Object.keys(st.flags).length} records, ${st.pages.length} place page(s))`;
+}
+// start actors (the hub's people, the hirelings): their sheets as they started
+async function snapActors(ids) {
+  for (const id of ids) {
+    const x = game.actors.get(id); if (!x) continue;
+    await x.setFlag("world", "sandboxStartSheet", { system: x.toObject().system, items: x.items.map(i => i.toObject()), effects: x.effects.map(e => e.toObject()) });
+  }
+}
+async function restoreActor(x) {
+  const st = x.getFlag("world", "sandboxStartSheet");
+  if (!st) return false;
+  if (x.items.size) await x.deleteEmbeddedDocuments("Item", x.items.map(i => i.id));
+  if (x.effects.size) await x.deleteEmbeddedDocuments("ActiveEffect", x.effects.map(e => e.id));
+  await x.update({ system: st.system });
+  if (st.items.length) await x.createEmbeddedDocuments("Item", st.items, { keepId: true });
+  if (st.effects.length) await x.createEmbeddedDocuments("ActiveEffect", st.effects, { keepId: true });
+  return true;
+}
+async function threatClock(S, fresh) {
+  const db = globalThis.clockDatabase, t = S.threat;
+  if (!db || !t) return "threat clocks: the Global Progress Clocks module is off";
+  for (const c of [...db.values()]) if (/^sandbox:/i.test(c.name) && (fresh || lc(c.name) !== lc(t.name))) db.delete(c.id);
+  await sleep(300);
+  const c = [...db.values()].find(x => lc(x.name) === lc(t.name));
+  if (c) await db.update({ id: c.id, value: Number(t.value ?? 0), max: Number(t.max ?? 6), private: !isSandboxScene(game.scenes.active) });
+  else db.addClock({ name: t.name, max: Number(t.max ?? 6), value: Number(t.value ?? 0), private: !isSandboxScene(game.scenes.active) });
+  await sleep(300);
+  return `threat clock "${t.name}" at ${t.value ?? 0}/${t.max ?? 6}`;
+}
+// the notice board's pin opens the start handout's journal, once handouts.js has made it
+async function noticePin(S, hub) {
+  const nb = S.hub?.noticeBoard;
+  if (!nb || !hub) return "";
+  const j = game.journal.find(x => x.getFlag("world", "handout")?.id === `sandbox-${nb.handout}`);
+  if (!j) return "notice board: its handout's journal is not made yet (the bridge and a GM window make it); reset pins it";
+  const at = fromImg(hub, nb.img);
+  const old = hub.notes.find(n => n.getFlag("world", "sandboxNotice"));
+  if (old) { if (old.entryId !== j.id) await old.update({ entryId: j.id }); return "notice board pinned"; }
+  await hub.createEmbeddedDocuments("Note", [L(hub, { x: at.x, y: at.y, entryId: j.id, text: "Notice board", fontSize: 24, iconSize: 40, textAnchor: 1,
+    texture: { src: "icons/svg/book.svg", tint: "#e8d9b0" }, flags: { world: { sandboxNotice: true } } })]);
+  return "notice board pinned to its handout";
+}
+
+// ---------- the test card ----------
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function cardPage(g, marks, first) {
+  const rows = g.lines.map(l => {
+    const m = marks[l.id];
+    const tag = m ? ` <span style="color:${m.as === "bug" ? "#a33" : "#2a6a2a"}"><b>(${m.as === "bug" ? "bug" : "tried"} ${esc(m.date)}${m.note ? `: ${esc(m.note)}` : ""})</b></span>` : "";
+    return `<li><b>${esc(l.try)}</b>${tag}<br>Say: <i>${esc(l.say)}</i><br>Should happen: ${esc(l.expect)}</li>`;
+  }).join("");
+  return `<p><b>${esc(first)}</b></p><ul>${rows}</ul>`;
+}
+async function testCard(fresh) {
+  const T = await json("test-card.json");
+  let j = game.journal.find(x => x.getFlag("world", "sandboxCard"));
+  const marks = j?.getFlag("world", "sandboxMarks") ?? {};
+  const pages = [{ name: "0. Report a bug", type: "text", sort: 0, text: { format: 1, content:
+    `<p><b>${esc(T.first)}</b></p><p>This is the test sandbox: play freely, or say "run the chase test" (or any line below) and the DM sets it up. ` +
+    `Tell the DM plainly what you want changed ("put six goblins on the ridge", "set my Wounds to 2", "skip to payday", "make it night and raining", "reset"): ` +
+    `it is done at once. Nothing here reaches the campaign.</p><p>Each page is a group of things to try. A line marked <b>tried</b> has been run; <b>bug</b> means a report was filed during it.</p>` } }];
+  T.groups.forEach((g, i) => pages.push({ name: `${i + 1}. ${g.page}`, type: "text", sort: (i + 1) * 100, text: { format: 1, content: cardPage(g, marks, T.first) } }));
+  if (j && fresh) { await j.delete(); j = null; }
+  if (!j) {
+    j = await JournalEntry.create({ name: CARD, folder: (await folder("JournalEntry")).id, ownership: { default: OBS },
+      flags: { world: { sandboxCard: true, sandbox: true, sandboxMarks: marks } }, pages });
+  } else {
+    await j.deleteEmbeddedDocuments("JournalEntryPage", j.pages.map(p => p.id));
+    await j.createEmbeddedDocuments("JournalEntryPage", pages);
+  }
+  return { j, T };
+}
+
+// ============================================================================================================
+switch (act) {
+
+case "build": {
+  if (game.users.some(u => u.active && !u.isGM) && !a.force) return "Refused: a player is logged in. The sandbox is rebuilt only with nobody playing (reset is the in-play way back).";
+  const S = await json("start.json");
+  const old = helper();
+  const alsoIds = [...new Set([...(old?.getFlag("world", "sandboxAlso") ?? []),
+    ...[].concat(a.also ?? []).map(n => findActorNamed(n)?.id).filter(Boolean)])];
+  for (const n of [].concat(a.also ?? [])) if (!findActorNamed(n)) say(`WARNING: no character "${n}" for also`);
+
+  // 1. delete everything flagged as the sandbox's (and the old tutorial), never anything else
+  const sbScenes = game.scenes.filter(isSandboxScene);
+  for (const c of game.combats.filter(c => sbScenes.some(s => s.id === c.scene?.id))) await c.delete();
+  const tutActorFolder = game.folders.find(f => f.type === "Actor" && f.name === "Tutorial");
+  const actors = game.actors.filter(x => isSandboxActor(x) || x.folder?.id === tutActorFolder?.id ||
+    ["Sandbox", "Sandbox cast"].includes(x.folder?.name));
+  const sbFolders = new Set(game.folders.filter(f => f.type === "JournalEntry" && ["Sandbox", "Sandbox handouts", "Sandbox recaps", "Tutorial"].includes(f.name)).map(f => f.id));
+  const lessons = game.journal.getName(LESSONS);
+  const journals = game.journal.filter(j => j !== lessons && (j.name === HELPER || j.getFlag("world", "sandbox") || j.getFlag("world", "sandboxCard")
+    || j.getFlag("world", "malusPeopleSandbox") || String(j.getFlag("world", "handout")?.id ?? "").startsWith("sandbox-") || sbFolders.has(j.folder?.id)));
+  if (sbScenes.length) await Scene.deleteDocuments(sbScenes.map(s => s.id));
+  if (actors.length) await Actor.deleteDocuments(actors.map(x => x.id));
+  if (journals.length) await JournalEntry.deleteDocuments(journals.map(j => j.id));
+  say(`Deleted the old sandbox and tutorial: ${sbScenes.length} scene(s) (${sbScenes.map(s => s.name).join(", ") || "none"}), ${actors.length} actor(s), ${journals.length} journal(s).`);
+  for (const f of game.folders.filter(f => f.name === "Tutorial" && ["Actor", "Scene"].includes(f.type))) {
+    if (!f.contents?.length) await f.delete();
+  }
+  if (lessons) { await lessons.update({ folder: (await folder("JournalEntry")).id }); say(`Kept the lesson journal "${LESSONS}" as a rules cheat sheet (Journal > Sandbox).`); }
+  const tf = game.folders.find(f => f.type === "JournalEntry" && f.name === "Tutorial");
+  if (tf && !tf.contents?.length) await tf.delete();
+
+  // 2. the sandbox helper journal (GM only) and its date
+  if (!game.journal.getName(CAMP_HELPER)) await JournalEntry.create({ name: CAMP_HELPER, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {} } } });
+  await JournalEntry.create({ name: HELPER, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {}, sandboxAlso: alsoIds, sandbox: false } } });
+  const t0 = startTime(S);
+  if (!Number.isFinite(t0)) return out.concat("STOPPED: the calendar (Calendaria) could not turn the start date into a time.").join("\n");
+
+  // 3. the copies: each PC's real sheet as it stands, with its owners
+  const reals = realPCs(alsoIds);
+  for (const r of reals) await makeCopy(r);
+  say(`Copies: ${reals.map(r => `${firstWord(r.name)} (Tutorial)`).join(", ") || "NONE (no PC found)"}.`);
+  const copies = reals.map(copyOf).filter(Boolean);
+
+  // 4. the six fixed maps (in the scene folder "Sandbox")
+  const sceneFolder = await folder("Scene");
+  const made = {};
+  const hubDef = S.maps.find(m => m.key === "hub");
+  say("Hub: " + (await SM({ action: "open", place: hubDef.name, map: hubDef.map, time: hubDef.time, season: hubDef.season, go: false, card: false, mood: null })).split("\n")[0]);
+  made.hub = game.scenes.find(s => isSandboxScene(s) && s.name === hubDef.name);
+  if (!made.hub) return out.concat("STOPPED: the hub could not be made (Scene Maker).").join("\n");
+  await made.hub.activate();
+  await sleep(600);
+  say("Date: " + await sandboxClock(t0));
+  const withNames = copies.filter(c => !PARTY?.playersOf?.(realOf(c))?.length && realOf(c)?.id !== PARTY?.gmPC?.()?.id).map(c => c.name);
+  const opened = await SM({ action: "open", place: hubDef.name, time: hubDef.time, season: hubDef.season, card: false, mood: null, with: withNames });
+  say("Party on the hub: " + (opened.split("\n")[1] ?? opened));
+  for (const m of S.maps.filter(m => m.how === "make")) {
+    const r = await SM({ action: "make", place: m.name, kind: m.kind, by: m.by, now: m.now, land: m.land, season: m.season, go: false, party: false });
+    made[m.key] = game.scenes.find(s => isSandboxScene(s) && s.name === m.name);
+    say(`${m.name}: ${made[m.key] ? r.split("\n")[0] : "NOT MADE: " + r.slice(0, 200)}`);
+  }
+  const jd = S.maps.find(m => m.how === "journey");
+  if (jd) {
+    const r = await SM({ action: "journey", op: "show", map: jd.map, go: false });
+    made.journey = game.scenes.find(s => isSandboxScene(s) && s.getFlag("world", "sceneMaker")?.journey);
+    say(`Journey map: ${made.journey ? made.journey.name : "NOT MADE: " + r.slice(0, 200)}`);
+  }
+  for (const [key, s] of Object.entries(made)) if (s) await s.update({ folder: sceneFolder.id, [`flags.world.${FIXED}`]: key, navigation: true });
+
+  // 5. the hub: its standing people, horses, the dark store room, a locked door, the notice board
+  const hub = made.hub, H = S.hub ?? {};
+  const startActors = [];
+  for (const p of H.people ?? []) {
+    const x = await person(p);
+    if (!x) { say(`WARNING: no Core entry "${p.base}" for ${p.name}`); continue; }
+    startActors.push(x.id);
+    const t = await token(hub, x, p.img, { rotation: p.rotation ?? 0 });
+    if (p.merchant) {
+      const stock = (await Promise.all((p.stock ?? []).map(async ([n, q]) => { const i = await coreItem(n); if (i) i.system.quantity = { value: q }; return i; }))).filter(Boolean);
+      if (stock.length) await x.createEmbeddedDocuments("Item", stock);
+      try { await game.itempiles.API.turnTokensIntoItemPiles([t], { pileSettings: { type: "merchant", infiniteQuantity: false, displayFreeMerchantItems: false, closed: false } }); say(`${p.name}'s token is an Item Piles shop (${stock.length} wares).`); }
+      catch (e) { say(`WARNING: ${p.name}'s shop failed: ${e.message}`); }
+    }
+  }
+  for (const h of [...(H.horses ?? []), ...(H.hidden ?? []).map(x => ({ ...x, hidden: true }))]) {
+    const src = await bestiary(h.base);
+    if (!src) { say(`WARNING: no Core entry "${h.base}"`); continue; }
+    let x = game.actors.find(y => y.getFlag("world", "sandbox") && y.name === h.name);
+    if (!x) { delete src._id; src.folder = (await folder("Actor")).id; src.name = h.name; src.flags = { ...(src.flags ?? {}), world: { sandbox: true } };
+      src.prototypeToken = { ...(src.prototypeToken ?? {}), actorLink: false, name: h.name }; x = await Actor.create(src); }
+    await token(hub, x, h.img, { hidden: !!h.hidden, actorLink: false });
+  }
+  say(`Hub people: ${(H.people ?? []).map(p => `${p.name} (${p.role})`).join(", ")}; ${(H.horses ?? []).length} horses; ${(H.hidden ?? []).length} hidden creature(s).`);
+  const locked = H.lockedDoor ? wallNear(hub, H.lockedDoor.wall) : null, back = H.otherDoor ? wallNear(hub, H.otherDoor.wall) : null;
+  if (locked) { await locked.update({ ds: CONST.WALL_DOOR_STATES.LOCKED, "flags.world.dmHelperName": H.lockedDoor.name }); say(`Locked: "${H.lockedDoor.name}".`); }
+  else say("WARNING: the locked door was not found on the hub");
+  if (back) await back.update({ "flags.world.dmHelperName": H.otherDoor.name });
+  if (H.darkRoom) {
+    const p = fromImg(hub, H.darkRoom.img);
+    await hub.createEmbeddedDocuments("AmbientLight", [L(hub, { x: p.x, y: p.y, config: { negative: true, dim: H.darkRoom.radius ?? 6, bright: H.darkRoom.radius ?? 6, alpha: 1, luminosity: -1 },
+      flags: { world: { sandboxDark: H.darkRoom.name } } })]);
+    say(`Dark: ${H.darkRoom.name} (a darkness source: carried light needed there).`);
+  }
+  if (H.noticeBoard) {
+    const g = dims(hub).size / (hub.grid.distance || 2), nb = fromImg(hub, H.noticeBoard.img);
+    const yd = [Math.round((nb.x - dims(hub).sceneX) / g * 10) / 10, Math.round((nb.y - dims(hub).sceneY) / g * 10) / 10];
+    say("Notice board: " + (await SM({ action: "dress", place: hub.name, props: [{ kind: H.noticeBoard.prop, at: yd }] })).split("\n")[0]);
+  }
+  await hub.setFlag("world", "sceneMaker", { ...(hub.getFlag("world", "sceneMaker") ?? {}), mood: hubDef.mood ?? "tavern" });
+
+  // 6. the stocked start (the sandbox date is the world's now, so "in N days" counts from it)
+  const files = await bridge("/sandbox-reset", {});
+  say("Files: " + (files.ok ? files.done.join("; ") : files.error));
+  const HL = S.hireling ?? {};
+  let rolled = null;
+  for (let k = 0; k < 8; k++) {
+    await DH({ action: "place", name: hub.name, size: HL.size ?? "village", reroll: k > 0 });
+    rolled = helper().pages.find(p => lc(p.name) === lc(hub.name))?.getFlag("world", "dmHelper");
+    if ((rolled?.hirelings?.length ?? 0) >= 2) break;
+  }
+  const hl = rolled?.hirelings ?? [];
+  if (hl.length >= 2 && copies.length) {
+    for (const k of [1, 2]) await DH({ action: "hire", place: hub.name, who: String(k) });
+    const after = helper().pages.find(p => lc(p.name) === lc(hub.name))?.getFlag("world", "dmHelper")?.hirelings ?? [];
+    const [emp, free] = after.map(h => game.actors.get(h.actorId));
+    if (emp) { startActors.push(emp.id); await token(hub, emp, H.employed?.img ?? [3100, 1350]); }
+    if (free) { startActors.push(free.id); await token(hub, free, H.forHire?.img ?? [1997, 1805]); }
+    const w = await DH({ action: "wages", op: "employ", who: after[0].name, place: hub.name, employer: copies[0].name, job: HL.job ?? "porter", per: HL.per ?? "week" });
+    say(`Hireling: ${w.split("\n")[0]}`);
+    say(`For hire on the hub: ${after[1].name} (${after[1].profile}).`);
+  } else say("WARNING: the hireling roll gave fewer than two people (or there is no copy): no hireling on wages");
+  for (const c of S.clocks ?? []) {
+    const r = await DH({ action: "offstage", op: "add", name: c.name, goal: c.goal, source: c.source, pace: c.pace ?? (c.dated ? "dates" : "dice"), steps: c.steps });
+    say(`Offstage clock: ${r.split("\n")[0]}`);
+  }
+  for (const x of S.accounts ?? []) {
+    const r = await DH({ action: "accounts", op: "add", ...x, pc: x.pc ?? copies[0]?.name });
+    say(`Account: ${r.split("\n")[0]}`);
+  }
+  for (const w of S.watches ?? []) {
+    const r = await DH({ action: "watch", op: "add", scene: hub.id, ...w });
+    say(`Watch: ${r.split("\n")[0]}`);
+  }
+  say(await threatClock(S, true));
+  for (let i = 0; i < 20 && !game.journal.find(x => x.getFlag("world", "handout")?.id === "sandbox-notice"); i++) await sleep(1000);
+  const pinned = await noticePin(S, hub);
+  if (pinned) say(pinned);
+
+  // 7. the test card, and the start remembered for reset
+  const { j: card } = await testCard(false);
+  say(`Test card: "${card.name}" (Journal > Sandbox), ${card.pages.size} pages.`);
+  await snapActors(startActors);
+  for (const s of Object.values(made)) if (s) await snapScene(s);
+  await snapHelper();
+  await helper().setFlag("world", "sandboxStartTime", t0);
+  say(`Start saved for reset: ${Object.values(made).filter(Boolean).length} maps, ${startActors.length} people, the helper's memory, the date ${dateText(t0)}.`);
+  try { ChatMessage.create({ whisper: [game.user.id], speaker: { alias: "Sandbox setup" }, content: "<ul>" + out.map(l => `<li>${esc(l)}</li>`).join("") + "</ul>" }); } catch (e) { /* no chat */ }
+  return out.join("\n");
+}
+
+case "reset": {
+  const S = await json("start.json");
+  const j = helper();
+  if (!j) return "There is no sandbox yet: a build (the Sandbox setup macro, build) makes it.";
+  const only = a.only ? String(a.only) : null;
+  const copies = game.actors.filter(isCopy).filter(c => !only || lc(c.name).startsWith(lc(firstWord(only))) || lc(realOf(c)?.name ?? "").startsWith(lc(only)));
+  if (only && !copies.length) return `No sandbox copy for "${only}". Copies: ${game.actors.filter(isCopy).map(c => c.name).join(", ")}.`;
+  for (const c of copies) say(await matchReal(c));
+  if (only) return out.join("\n");
+
+  for (const c of game.combats.filter(c => isSandboxScene(c.scene))) await c.delete();
+  for (const s of game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED))) say(await restoreScene(s));
+  const places = game.scenes.filter(s => isSandboxScene(s) && !s.getFlag("world", FIXED));
+  for (const s of places) {
+    const gone = s.tokens.filter(t => !isCopy(t.actor)).map(t => t.id);
+    if (gone.length) await s.deleteEmbeddedDocuments("Token", gone);
+  }
+  if (places.length) say(`Places made on request kept (the same name opens the same map), their other tokens removed: ${places.map(s => s.name).join(", ")}.`);
+  let people = 0;
+  for (const x of game.actors.filter(x => x.getFlag("world", "sandboxStartSheet"))) if (await restoreActor(x)) people++;
+  say(`${people} start people's sheets as they started.`);
+  say(await restoreHelper());
+  const files = await bridge("/sandbox-reset", {});
+  say("Files: " + (files.ok ? files.done.join("; ") : files.error));
+  const keep = new Set((S.handouts ?? []).map(h => `sandbox-${h}`));
+  const drop = game.journal.filter(x => { const id = x.getFlag("world", "handout")?.id; return id && String(id).startsWith("sandbox-") && !keep.has(id); });
+  const drop2 = game.journal.filter(x => [ "Party ledger (Sandbox)", "Places you know (Sandbox)", "Places you've been (Sandbox)" ].includes(x.name) && !drop.includes(x));
+  if (drop.length + drop2.length) await JournalEntry.deleteDocuments([...drop, ...drop2].map(x => x.id));
+  say(`Handouts and recaps made in play removed (${drop.length}); the player ledger and place pages start again (${drop2.length}).`);
+  const acc = j.getFlag("world", "dmHelperAccounts")?.list?.[0];
+  if (acc) await DH({ action: "accounts", op: "edit", id: acc.id, note: acc.note ?? "" });   // redraws "Party ledger (Sandbox)"
+  say(await threatClock(S, false));
+  const t0 = j.getFlag("world", "sandboxStartTime") ?? startTime(S);
+  say("Date: " + await sandboxClock(t0));
+  const hub = game.scenes.find(s => s.getFlag("world", FIXED) === "hub");
+  const pinned = await noticePin(S, hub);
+  if (pinned) say(pinned);
+  return ["Sandbox reset to the stocked start:", ...out].join("\n");
+}
+
+case "mark": {
+  const T = await json("test-card.json");
+  const ids = T.groups.flatMap(g => g.lines.map(l => l.id));
+  const id = lc(a.test);
+  const line = T.groups.flatMap(g => g.lines).find(l => l.id === id) ?? T.groups.flatMap(g => g.lines).find(l => lc(l.try).includes(id));
+  if (!line) return `No test "${a.test}". Tests: ${ids.join(", ")}.`;
+  const card = game.journal.find(x => x.getFlag("world", "sandboxCard"));
+  if (!card) return "No test card yet: a build makes it.";
+  const marks = foundry.utils.deepClone(card.getFlag("world", "sandboxMarks") ?? {});
+  const as = lc(a.as ?? "tried");
+  if (as === "clear") delete marks[line.id];
+  else {
+    let date = new Date().toISOString().slice(0, 10);
+    marks[line.id] = { as: as === "bug" ? "bug" : "tried", date, note: a.note ? String(a.note).slice(0, 120) : "" };
+  }
+  await card.setFlag("world", "sandboxMarks", marks);
+  await testCard(false);
+  const left = ids.filter(x => !marks[x]).length;
+  return `Marked "${line.try}" ${as === "clear" ? "as not tried" : marks[line.id].as} on the test card. ${left} of ${ids.length} lines not tried yet.`;
+}
+
+case "status": {
+  const j = helper();
+  if (!j) return "There is no sandbox yet: run build.";
+  const fixed = game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED));
+  const places = game.scenes.filter(s => isSandboxScene(s) && !s.getFlag("world", FIXED));
+  const card = game.journal.find(x => x.getFlag("world", "sandboxCard"));
+  const marks = card?.getFlag("world", "sandboxMarks") ?? {};
+  const st = j.getFlag("world", "sandboxTime");
+  const parked = game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked");
+  return [
+    `Fixed maps: ${fixed.map(s => `${s.name}${s.active ? " (ACTIVE)" : ""}`).join(", ") || "none"}.`,
+    `Places made on request: ${places.map(s => s.name).join(", ") || "none"}.`,
+    `Copies: ${game.actors.filter(isCopy).map(c => c.name).join(", ") || "none"}.`,
+    `Date: ${isSandboxScene(game.scenes.active) ? `the world clock is the sandbox's: ${dateText(game.time.worldTime)}` : `saved ${st ? dateText(st.t) : "none"}; the world clock is the campaign's`}${parked ? " (the campaign's date is parked)" : ""}.`,
+    `Test card: ${Object.values(marks).filter(m => m.as === "tried").length} tried, ${Object.values(marks).filter(m => m.as === "bug").length} with a bug.`,
+  ].join("\n");
+}
+
+default:
+  return "Sandbox setup actions: build {also?} | reset {only?} | mark {test, as: tried|bug|clear, note?} | status";
+}

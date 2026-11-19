@@ -6,6 +6,8 @@
 // the "config" action and can be wiped with one call when a new campaign starts.
 //
 // Run through foundry-mcp:  execute-macro {macroId: "DM Helper", args: {action: ..., ...}}
+// Every action also takes space: "sandbox" | "campaign" (default: the active scene's). The test sandbox
+// (2026-11-19) keeps everything on its own "DM Helper (Sandbox)" journal and "... (Sandbox)" player journals.
 // The "DM Helper" macro is only a loader: it runs the copy of this file at
 //   Data/worlds/<world>/dm-helper/dm-helper.js
 // Edit THIS file (Malus DM\foundry\dm-helper.js, the repo's dm-kit/foundry/dm-helper.js), then run
@@ -55,6 +57,19 @@
 const a = (typeof args === "object" && args) ? args : (scope ?? {});
 const act = String(a.action ?? "").toLowerCase();
 if (!game.user.isGM) return "GM only";
+// The test sandbox (2026-11-19, brief project-files/briefs/test-sandbox.md): every call works in ONE space,
+// the campaign's or the sandbox's, with its own journal, player journals and PCs (the "(Tutorial)" copies).
+// space = args.space ("sandbox" | "campaign"), else the ACTIVE scene's (flags.world.tutorial = a sandbox scene).
+// A call in one space refuses the other space's scenes, and moves game time only while the world clock is
+// its own (space.js in malus-narrator parks the campaign's date while a sandbox scene is active).
+const SPACE = ["sandbox", "campaign"].includes(String(a.space ?? "").toLowerCase()) ? String(a.space).toLowerCase()
+  : (game.scenes.active?.getFlag?.("world", "tutorial") ? "sandbox" : "campaign");
+const SANDBOX = SPACE === "sandbox";
+const inSpace = scene => !!scene && !!scene.getFlag?.("world", "tutorial") === SANDBOX;
+const sbName = n => (SANDBOX ? `${n} (Sandbox)` : n);
+const clockIsMine = () => inSpace(game.scenes.active) || (!SANDBOX && !game.scenes.active);
+const otherClock = () => `Refused: the world clock is the ${SANDBOX ? "campaign" : "sandbox"}'s right now (the active scene is ` +
+  `"${game.scenes.active?.name ?? "none"}"). Activate a ${SANDBOX ? "sandbox" : "campaign"} scene first; time in the ${SPACE} moves only on its own clock.`;
 // upkeep.js (malus-narrator) is loaded by narrator.js at startup; until the GM window reloads
 // after an update, load it from here so hand moves of the calendar still reach the digest.
 if (!globalThis.DMHelperUpkeep) { try { (await import("/modules/malus-narrator/upkeep.js")).initUpkeep(); } catch (e) { /* module not installed */ } }
@@ -92,7 +107,7 @@ async function draw(packId, name) {
 const CORE = "wfrp4e-core.tables", UIA = "wfrp4e-up-in-arms.tables";
 
 // ---------- memory: one GM-only journal; its flag holds the campaign settings, its pages the places ----------
-const JOURNAL = "DM Helper";
+const JOURNAL = SANDBOX ? "DM Helper (Sandbox)" : "DM Helper";   // GM only; the sandbox's twin never mixes with the campaign's
 async function journal() {
   return game.journal.getName(JOURNAL)
     ?? await JournalEntry.create({ name: JOURNAL, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {} } } });
@@ -492,14 +507,20 @@ const doorName = w => EYES?.doorLabel ? EYES.doorLabel(w)
 const isPC = actor => actor?.type === "character" && game.users.some(u => !u.isGM && actor.testUserPermission(u, "OWNER"));
 function playersScene() {
   const n = {};
-  for (const u of game.users) if (u.active && !u.isGM && u.viewedScene) n[u.viewedScene] = (n[u.viewedScene] ?? 0) + 1;
+  for (const u of game.users) if (u.active && !u.isGM && u.viewedScene && inSpace(game.scenes.get(u.viewedScene))) n[u.viewedScene] = (n[u.viewedScene] ?? 0) + 1;
   const best = Object.entries(n).sort((x, y) => y[1] - x[1])[0]?.[0];
-  return game.scenes.get(best) ?? game.scenes.active ?? canvas?.scene ?? null;
+  return [game.scenes.get(best), game.scenes.active, canvas?.scene].find(inSpace) ?? null;
 }
+// a scene of this space only: a name or id of the other space's scene is not found (the answer says so)
 function findScene(s) {
   if (!s) return playersScene();
-  return game.scenes.get(s) ?? game.scenes.find(x => lc(x.name) === lc(s)) ?? game.scenes.find(x => lc(x.name).includes(lc(s))) ?? null;
+  const pool = game.scenes.filter(inSpace);
+  return pool.find(x => x.id === s) ?? pool.find(x => lc(x.name) === lc(s)) ?? pool.find(x => lc(x.name).includes(lc(s))) ?? null;
 }
+const notHere = s => {
+  const other = game.scenes.get(s) ?? game.scenes.find(x => lc(x.name) === lc(s));
+  return other ? ` ("${other.name}" is a ${SANDBOX ? "campaign" : "sandbox"} scene; this call is in the ${SPACE})` : "";
+};
 function findDoor(scene, d) {
   const doors = scene.walls.filter(w => w.door);
   return doors.find(w => w.id === d) ?? doors.find(w => lc(w.getFlag("world", "dmHelperName")) === lc(d))
@@ -548,7 +569,7 @@ const ACC_TITLE = {
   promise: "Promises and deals", debt: "Debts", reward: "Rewards offered", carried: "Who carries what",
   stash: "Left somewhere safe", banked: "Still to land", held: "Held for a player who is away", reminder: "Reminders (DM only)",
 };
-const LEDGER = "Party ledger";
+const LEDGER = sbName("Party ledger");
 const OBS = 2, OWN = 3;                                    // CONST.DOCUMENT_OWNERSHIP_LEVELS OBSERVER / OWNER
 const accOf = j => { const s = j?.getFlag("world", ACC_FLAG); return s && Array.isArray(s.list) ? s : { seq: 0, list: [] }; };
 const isOpen = e => e.state !== "closed";
@@ -557,11 +578,13 @@ let PARTY = null;
 try { PARTY = await import("/modules/malus-narrator/party.js"); } catch (e) { PARTY = null; }
 const isTut = x => !!x?.getFlag?.("world", "tutorialCopy") || / \(tutorial\)$/i.test(x?.name ?? "");
 const pcTest = x => (PARTY?.isPC ? PARTY.isPC(x) : isPC(x));
-// the PCs to report on: campaign PCs, or with tutorial: true the tutorial copies, or the actors named
+// the PCs to report on: this space's PCs (the campaign's, or in the sandbox the "(Tutorial)" copies; tutorial: true
+// or false still picks one side), or the actors named
 function partyActors(opts = {}) {
   const names = [].concat(opts.actors ?? opts.actor ?? []).filter(Boolean);
   if (names.length) return names.map(n => findActor(n)).filter(Boolean);
-  return game.actors.filter(x => x.type === "character" && pcTest(x) && isTut(x) === !!opts.tutorial);
+  const tut = opts.tutorial === undefined || opts.tutorial === null ? SANDBOX : !!opts.tutorial;
+  return game.actors.filter(x => x.type === "character" && pcTest(x) && isTut(x) === tut);
 }
 function findActor(name) {
   const n = lc(name);
@@ -575,7 +598,8 @@ function isHere(actor) {
   const ps = game.users.filter(u => !u.isGM && actor.testUserPermission(u, "OWNER"));
   if (ps.some(u => u.active)) return true;
   const gmp = PARTY?.gmPC?.();
-  return !!gmp && gmp.id === actor.id && game.users.some(u => u.isGM && u.active && u.name !== "Claude");
+  const base = isTut(actor) ? game.actors.get(actor.getFlag?.("world", "tutorialOf")) ?? actor : actor;   // a sandbox copy: its PC's player
+  return !!gmp && gmp.id === base.id && game.users.some(u => u.isGM && u.active && u.name !== "Claude");
 }
 const itemsOf = (actor, type) => (actor?.itemTypes?.[type] ?? (actor?.items?.filter?.(i => i.type === type) ?? []));
 const dueWord = (d, now) => d === now ? "due today" : d > now ? `due in ${d - now} day${d - now === 1 ? "" : "s"} (${dateText(d)})` : `OVERDUE ${now - d} day${now - d === 1 ? "" : "s"} (was ${dateText(d)})`;
@@ -633,6 +657,7 @@ function accountDay(e, d) {
 }
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 async function playerJournal(name, ownership, folder) {
+  if (SANDBOX && !folder) folder = await notesFolder();      // every sandbox player journal goes in the "Sandbox" folder
   let j = game.journal.getName(name);
   if (!j) j = await JournalEntry.create({ name, ownership, ...(folder ? { folder: folder.id } : {}) });
   else if (ownership && JSON.stringify(j.ownership) !== JSON.stringify({ ...j.ownership, ...ownership })) await j.update({ ownership: { ...j.ownership, ...ownership } });
@@ -823,7 +848,7 @@ function sheetCheck(actor) {
 }
 
 // ---------- player pages: notes journals, written pages, places you know ----------
-const NOTES_FOLDER = "Player notes";
+const NOTES_FOLDER = SANDBOX ? "Sandbox" : "Player notes";
 async function notesFolder() {
   return game.folders?.find?.(f => f.type === "JournalEntry" && f.name === NOTES_FOLDER)
     ?? await Folder.create({ name: NOTES_FOLDER, type: "JournalEntry" });
@@ -836,7 +861,7 @@ async function geoPage(geo) {
     const links = Object.entries(p.links ?? {}).map(([to, l]) => `${esc(to)}: ${l.days} day${Number(l.days) === 1 ? "" : "s"}${l.by ? ` by ${esc(l.by)}` : ""}`);
     return `<li><strong>${esc(n)}</strong>${p.note ? `: ${esc(p.note)}` : ""}${links.length ? `<br>${links.join("; ")}` : ""}</li>`;
   }).join("")}</ul>` : "<p>None yet.</p>");
-  const j = await playerJournal("Places you know", { default: OBS }, await notesFolder());
+  const j = await playerJournal(sbName("Places you know"), { default: OBS }, await notesFolder());
   await setPageHtml(j, "Places", html);
 }
 
@@ -1023,10 +1048,12 @@ switch (act) {
     const entry = (await pack.getIndex()).find(e => e.name === h.profile);
     if (!entry) return `Up in Arms profile "${h.profile}" not found`;
     const obj = (await pack.getDocument(entry._id)).toObject();
-    const folder = game.folders.find(f => f.type === "Actor" && f.name === "Hirelings") ?? await Folder.create({ name: "Hirelings", type: "Actor" });
+    const hf = SANDBOX ? "Sandbox" : "Hirelings";
+    const folder = game.folders.find(f => f.type === "Actor" && f.name === hf) ?? await Folder.create({ name: hf, type: "Actor" });
     delete obj._id;
     obj.name = h.name;
     obj.folder = folder.id;
+    if (SANDBOX) foundry.utils.setProperty(obj, "flags.world.sandbox", true);   // the sandbox's: its rebuild may delete it
     obj.prototypeToken = { ...(obj.prototypeToken ?? {}), name: h.name, actorLink: true };
     foundry.utils.setProperty(obj, "system.details.gmnotes.value",
       `<p><strong>${h.profile}</strong>, met in ${rec.name}. ${askText(h).replace(/^asks/, "Asks")}; Status ${h.status}.</p>` +
@@ -1117,12 +1144,12 @@ switch (act) {
   case "status": {
     // The whole table in about 20 lines, instead of several foundry-mcp reads.
     const scene = findScene(a.scene);
-    if (!scene) return `no scene "${a.scene}"`;
+    if (!scene) return a.scene ? `no scene "${a.scene}"${notHere(a.scene)}` : `no ${SPACE} scene is being played (the players and the active scene are elsewhere); name one with scene`;
     const out = [];
     let when = "";
     try { const c = globalThis.CALENDARIA?.api, n = c.getCurrentDateTime(); when = `${c.formatDate(n)} IC, ${String(n.hour).padStart(2, "0")}:${String(n.minute).padStart(2, "0")}`; }
     catch (e) { when = `world time ${game.time.worldTime}`; }
-    out.push(`Scene "${scene.name}"${scene.active ? " (active)" : ""}. ${when}. Game ${game.paused ? "PAUSED" : "running"}.`);
+    out.push(`${SANDBOX ? "SANDBOX. " : ""}Scene "${scene.name}"${scene.active ? " (active)" : ""}. ${when}${clockIsMine() ? "" : ` (the ${SANDBOX ? "campaign" : "sandbox"}'s clock: a ${SPACE} scene is not active)`}. Game ${game.paused ? "PAUSED" : "running"}.`);
     // who plays whom comes from Foundry (assigned character, else the characters a player owns), never from code
     const playsOf = u => {
       if (u.character) return [u.character.name];
@@ -1147,8 +1174,7 @@ switch (act) {
       out.push(`- ${t.name} (${playerOf(t.actor) || "no player"}): ${whereIs(t)}, ${wounds(t.actor)}, Fortune ${st.fortune?.value ?? "?"}, Fate ${st.fate?.value ?? "?"}, ` +
         `Corruption ${st.corruption?.value ?? "?"}; ${fx(t.actor)}${t.hidden ? "; token hidden" : ""}.`);
     }
-    const elsewhere = game.actors.filter(x => isPC(x) && !pcs.some(t => t.actor?.id === x.id)
-      && game.users.some(u => u.active && u.character?.id === x.id));
+    const elsewhere = partyActors().filter(x => !pcs.some(t => t.actor?.id === x.id) && isHere(x));
     if (elsewhere.length) out.push("PCs of logged-in players not on this scene: " + elsewhere.map(x => x.name).join(", ") + ".");
     const pcPts = pcs.map(t => ({ t, p: centreOf(t) }));
     const others = scene.tokens.filter(t => !isPC(t.actor)).map(t => {
@@ -1227,7 +1253,7 @@ switch (act) {
     const kind = lc(a.kind);
     if (!WATCH_KINDS.includes(kind)) return `watch kind must be one of ${WATCH_KINDS.join(", ")}`;
     const scene = findScene(a.scene);
-    if (!scene && ["area", "door", "near"].includes(kind)) return `no scene "${a.scene ?? ""}" (and no players' scene to default to)`;
+    if (!scene && ["area", "door", "near"].includes(kind)) return `no scene "${a.scene ?? ""}" (and no players' scene to default to)${notHere(a.scene)}`;
     const n = Math.max(0, ...list.map(w => Number(String(w.id).replace(/^w/, "")) || 0)) + 1;
     const w = { id: `w${n}`, kind, note: String(a.note ?? ""), scene: scene?.id ?? null, sceneName: scene?.name ?? null,
       once: a.once !== false, cooldown: Number(a.cooldown ?? 5), spent: false, created: Date.now() };
@@ -1279,7 +1305,7 @@ switch (act) {
 
   case "name-door": {
     const scene = findScene(a.scene);
-    if (!scene) return `no scene "${a.scene ?? ""}"`;
+    if (!scene) return `no scene "${a.scene ?? ""}"${notHere(a.scene)}`;
     const d = findDoor(scene, String(a.door ?? ""));
     if (!d) return `no door "${a.door}" on "${scene.name}"; doors: ${doorList(scene)}`;
     if (!a.name) return "name-door needs name";
@@ -1292,6 +1318,7 @@ switch (act) {
     const secs = Number(a.days ?? 0) * DAYS.S + Number(a.hours ?? 0) * DAYS.sph + Number(a.minutes ?? 0) * DAYS.spm;
     if (!Number.isFinite(secs) || secs === 0) return "pass needs days, hours or minutes (negative numbers go back)";
     if (Math.abs(secs) > 400 * DAYS.S) return `Refused: that is more than 400 days (${Math.round(secs / DAYS.S)}). Check the number; a real jump that long goes in parts.`;
+    if (!clockIsMine()) return otherClock();
     const j = await journal();
     const from = game.time.worldTime, toDay = dayOf(from + secs);
     const t = timeOf(j);
@@ -1322,6 +1349,7 @@ switch (act) {
       const lines = await runDays(j, from, from + Math.max(0, Math.min(400, Number(a.days ?? 1))), a.rolls);
       return lines.join("\n") || "(nothing)";
     }
+    if (!clockIsMine()) return "";            // the world clock is the other space's: nothing of this space moved
     const t = timeOf(j), now = today();
     if (!Number.isFinite(t?.lastDay)) { await setTime(j, now); return ""; }
     if (now === t.lastDay) return "";
@@ -1738,9 +1766,9 @@ switch (act) {
     const folder = await notesFolder();
     if (op === "setup") {
       const made = [];
-      const party = await playerJournal("Party notes", { default: OWN }, folder);
+      const party = await playerJournal(sbName("Party notes"), { default: OWN }, folder);
       if (!party.pages?.size) await setPageHtml(party, "Notes", "<p>Anything the party wants to remember: standing travel jobs, plans, names. Everyone can write here.</p>");
-      made.push(`"Party notes" (every player can write)`);
+      made.push(`"${sbName("Party notes")}" (every player can write)`);
       for (const x of partyActors(a)) {
         const owners = game.users.filter(u => !u.isGM && x.testUserPermission(u, "OWNER"));
         const own = Object.fromEntries(owners.map(u => [u.id, OWN]));

@@ -8,31 +8,38 @@
 // It also notices when a player pays one of the helper's wage pay-request cards: the WFRP4e
 // system then posts its own "Paid by" chat card, and the payment is recorded in the ledger.
 // Players never see any of this. Campaign-neutral: no scene, actor or plot name in this file.
-const JOURNAL = "DM Helper";
+// The test sandbox (2026-11-19) has its own helper journal and its own date (space.js): the world
+// clock belongs to the space of the ACTIVE scene, so the engine runs for that space only, its lines
+// go to that space's conversation, and nothing runs while space.js swaps the two dates.
+import { activeSpace, helperJournalName, modeOfSpace } from "./space.js";
 const MACRO = "DM Helper";
+const journalName = () => helperJournalName(activeSpace());
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 let pending = null, running = false, again = false, paidRe = null;
 
-async function helper(args) {
+async function helper(args, space = activeSpace()) {
   const m = game.macros.getName(MACRO);
   if (!m) return "";
+  args = { ...args, space };
   return String((await m.execute({ args, ...args })) ?? "");
 }
-function say(lines) {
+function say(lines, space = activeSpace()) {
   const W = globalThis.DMHelperWatch;
   for (const line of lines) {
-    if (W?.say) W.say(line);
-    else if (W?.inject) W.inject({ kind: "upkeep", line, by: "DM Helper" });   // a watch.js loaded before say() existed
+    if (W?.say) W.say(line, modeOfSpace(space));
+    else if (W?.inject) W.inject({ kind: "upkeep", line, by: "DM Helper", mode: modeOfSpace(space) });   // an older watch.js
   }
 }
-const timeFlag = () => game.journal.getName(JOURNAL)?.getFlag("world", "dmHelperTime") ?? null;
+const timeFlag = () => game.journal.getName(journalName())?.getFlag("world", "dmHelperTime") ?? null;
 function due() {
+  if (globalThis.MalusSpace?.jumping) return false;        // the date switch between the spaces is never a day passing
   const t = timeFlag();
   if (!Number.isFinite(t?.lastDay)) return false;          // no clocks or wages were ever set up
   return Math.floor((game.time.worldTime - (Number(t.off) || 0)) / (Number(t.S) || 86400)) !== t.lastDay;
 }
 async function tick() {
   pending = null;
+  if (globalThis.MalusSpace?.jumping) { soon(); return; }   // look again once the switch is done
   if (!tableGM() || !due()) return;
   if (running) { again = true; return; }
   running = true;
@@ -63,7 +70,7 @@ function paidAmount(content) {
   order.forEach((n, i) => { v[n] = Number(m[i + 1]) || 0; });
   return v[1] * 240 + v[2] * 12 + v[3];        // number1 GC, number2 SS, number3 BP
 }
-const openRequests = () => (game.journal.getName(JOURNAL)?.getFlag("world", "dmHelperLedger") ?? []).some((h) => h.requests?.length);
+const openRequests = () => (game.journal.getName(journalName())?.getFlag("world", "dmHelperLedger") ?? []).some((h) => h.requests?.length);
 async function onChat(msg) {
   if (!tableGM() || !openRequests()) return;
   if (msg.flavor !== game.i18n.localize("MARKET.PayCommand")) return;

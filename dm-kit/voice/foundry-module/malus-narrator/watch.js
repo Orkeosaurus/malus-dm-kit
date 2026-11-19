@@ -4,8 +4,9 @@
 // a second while there is something to send and every 15 s as a heartbeat. The bridge gives the
 // DM a digest of them at the top of its next prompt, and an alert turn when a watch trips.
 // Watches are the DM's own tripwires, set with the DM Helper macro's `watch` action and stored on
-// the GM-only "DM Helper" journal (flag world.dmHelperWatches). They are evaluated here, because
-// the browser has the geometry. Players never see anything of them.
+// the GM-only "DM Helper" journal (flag world.dmHelperWatches), or for the test sandbox on
+// "DM Helper (Sandbox)" (2026-11-19). Both are read here; each watch is marked fired on its own
+// journal. They are evaluated here, because the browser has the geometry. Players never see them.
 // Campaign-neutral: no scene, actor or plot name in this file.
 //
 // Everything the "Claude" login does is ignored (other threads build scenes through it), unless
@@ -16,7 +17,7 @@
 const BRIDGE = "http://127.0.0.1:30777";
 const YARDS_PER_PX = 2 / 100;            // Malus maps: gridless, 2 yards per 100 px
 const NOTE_RANGE_YD = 10;
-const JOURNAL = "DM Helper";
+const JOURNALS = ["DM Helper", "DM Helper (Sandbox)"];   // the campaign's and the sandbox's (space.js)
 const FLUSH_MS = 1000, HEARTBEAT_MS = 15000, PENDING_MS = 60000;
 const VITALS = ["wounds", "fortune", "fate", "resolve", "resilience", "corruption"];
 const SKIP_ITEMS = new Set(["skill", "talent", "career", "extendedTest", "vehicleMod", "vehicleRole"]);
@@ -115,9 +116,13 @@ const distYd = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * YARDS_PER_PX;
 
 // ---------- watches ----------
 function readWatches() {
-  const j = game.journal.getName(JOURNAL);
-  watches = foundry.utils.deepClone(j?.getFlag("world", "dmHelperWatches") ?? []);
-  testUntil = Number(j?.getFlag("world", "dmHelperWatchTest") ?? 0) || 0;
+  watches = [];
+  testUntil = 0;
+  for (const name of JOURNALS) {
+    const j = game.journal.getName(name);
+    for (const w of foundry.utils.deepClone(j?.getFlag("world", "dmHelperWatches") ?? [])) watches.push({ ...w, _journal: name });
+    testUntil = Math.max(testUntil, Number(j?.getFlag("world", "dmHelperWatchTest") ?? 0) || 0);
+  }
   for (const w of watches) if (w.kind === "near" && !nearIn.has(w.id)) nearIn.set(w.id, nearNow(w));
   for (const id of [...nearIn.keys()]) if (!watches.some((w) => w.id === id)) nearIn.delete(id);
 }
@@ -230,7 +235,8 @@ async function flush(force = false) {
   try {
     const r = await fetch(BRIDGE + "/observe", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ events: batch, state: { paused: game.paused, test: isTest() } }),
+      body: JSON.stringify({ events: batch, state: { paused: game.paused, test: isTest(), scene: game.scenes.active?.name ?? null,
+        space: sceneMode(game.scenes.active) === "tutorial" ? "sandbox" : "campaign" } }),
     });
     const res = await r.json();
     lastSent = Date.now();
@@ -247,18 +253,21 @@ async function flush(force = false) {
   if (queue.length) soon();                      // more arrived while this batch was on its way
 }
 async function markFired(ids) {
-  const j = game.journal.getName(JOURNAL);
-  if (!j) return;
-  const list = foundry.utils.deepClone(j.getFlag("world", "dmHelperWatches") ?? []);
   const now = Date.now();
-  for (const w of list) {
-    if (!ids.has(w.id)) continue;
-    if (w.once !== false) { w.spent = true; w.spentAt = now; } else w.lastFired = now;
-    w.fired = (w.fired ?? 0) + 1;
+  for (const name of JOURNALS) {
+    const j = game.journal.getName(name);
+    if (!j) continue;
+    const list = foundry.utils.deepClone(j.getFlag("world", "dmHelperWatches") ?? []);
+    if (!list.some((w) => ids.has(w.id))) continue;
+    for (const w of list) {
+      if (!ids.has(w.id)) continue;
+      if (w.once !== false) { w.spent = true; w.spentAt = now; } else w.lastFired = now;
+      w.fired = (w.fired ?? 0) + 1;
+    }
+    try { await j.setFlag("world", "dmHelperWatches", list); } catch (e) { console.warn("DM Helper watch | couldn't mark a watch fired", e); }
   }
   for (const id of ids) pending.delete(id);
-  try { await j.setFlag("world", "dmHelperWatches", list); } catch (e) { console.warn("DM Helper watch | couldn't mark a watch fired", e); }
-  watches = list;
+  readWatches();
 }
 
 // ---------- hooks ----------
@@ -343,12 +352,13 @@ export function initWatch() {
   globalThis.DMHelperWatch = {
     where, doorLabel, placeOf, regionsAt, isPC, clearSight,
     inject(ev) { push({ t: Date.now() / 1000, by: "test", gm: false, mode: "campaign", ...ev }); return "queued"; },
-    // A ready-made line for the DM's next digest (upkeep.js: offstage clock steps, wages due).
-    // Always the campaign conversation, never the tutorial; the bridge prints it as given.
-    say(line) {
+    // A ready-made line for the DM's next digest (upkeep.js: offstage clock steps, wages due), for the
+    // conversation of the space whose helper made it (mode "campaign" or "tutorial" = the sandbox).
+    // The bridge prints it as given.
+    say(line, mode = "campaign") {
       const text = String(line ?? "").trim();
       if (!text) return "empty";
-      push({ kind: "upkeep", t: Date.now() / 1000, by: "DM Helper", gm: false, mode: "campaign", line: text });
+      push({ kind: "upkeep", t: Date.now() / 1000, by: "DM Helper", gm: false, mode: mode === "tutorial" ? "tutorial" : "campaign", line: text });
       return "queued";
     },
     get test() { return isTest(); },
@@ -386,7 +396,7 @@ export function initWatch() {
     push({ kind: "pause", t: Date.now() / 1000, by: "the GM", gm: false, mode: "all", paused: !!paused });
   });
   for (const h of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry"])
-    Hooks.on(h, (j) => { if (j.name === JOURNAL) readWatches(); });
+    Hooks.on(h, (j) => { if (JOURNALS.includes(j.name)) readWatches(); });
   setInterval(() => {
     if (queue.length) flush();
     else if (Date.now() - lastSent > HEARTBEAT_MS) flush(true);

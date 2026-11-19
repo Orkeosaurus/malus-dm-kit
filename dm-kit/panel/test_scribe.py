@@ -167,8 +167,12 @@ class Feed(BridgeCase):
         items = bridge.SCRIBE.read_feed("campaign")
         self.assertEqual([i["kind"] for i in items], ["player", "roll", "ooc", "whisper_in"])
         tut = FakeDM("tutorial")
-        tut.say("hello", kind="player")
-        self.assertEqual(bridge.SCRIBE.read_feed("tutorial"), [])     # the tutorial gets no notes
+        tut.say("hello", kind="player")                              # the sandbox keeps its own notes (2026-11-19)
+        self.assertEqual([i["kind"] for i in bridge.SCRIBE.read_feed("tutorial")], ["player"])
+        self.assertEqual([i["kind"] for i in bridge.SCRIBE.read_feed("campaign")], ["player", "roll", "ooc", "whisper_in"])
+        self.lset(scribe_modes=["campaign"])
+        tut.say("again", kind="player")
+        self.assertEqual(len(bridge.SCRIBE.read_feed("tutorial")), 1)    # a mode not in scribe_modes gets nothing
 
     def test_held_chat_is_not_fed(self):
         dm = FakeDM()
@@ -484,7 +488,7 @@ class Guard(unittest.TestCase):
         with open(self.cfgp, "w") as f:
             json.dump({"idle_stop_minutes": "soon", "scribe_modes": "campaign", "enabled": 1}, f)
         c = L.load_config(self.cfgp)
-        self.assertEqual((c["idle_stop_minutes"], c["scribe_modes"], c["enabled"]), (30, ["campaign"], True))
+        self.assertEqual((c["idle_stop_minutes"], c["scribe_modes"], c["enabled"]), (30, ["campaign", "tutorial"], True))
 
 
 class Small(unittest.TestCase):

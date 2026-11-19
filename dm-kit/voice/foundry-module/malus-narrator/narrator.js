@@ -49,6 +49,7 @@ Hooks.once("ready", async () => {
   const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
   setTimeout(() => { if (game.paused && tableGM()) game.togglePause(false, { broadcast: true }); }, 3000);
   console.log("Malus Narrator | ready");
+  try { (await import("./space.js")).initSpace(); } catch (e) { console.error("Malus DM | space (sandbox date) failed to load", e); }
   try { (await import("./panel.js")).initPanel(); } catch (e) { console.error("Malus DM | panel failed to load", e); }
   try { (await import("./handouts.js")).initHandouts(); } catch (e) { console.error("Malus DM | handouts failed to load", e); }
   try { (await import("./log.js")).initLog(); } catch (e) { console.error("Malus Log | failed to load", e); }
@@ -57,6 +58,7 @@ Hooks.once("ready", async () => {
   try { (await import("./soundscape.js")).initSoundscape(); } catch (e) { console.error("Malus DM | soundscape failed to load", e); }
   try { (await import("./people.js")).initPeople(); } catch (e) { console.error("Malus DM | people failed to load", e); }
   try { (await import("./rules.js")).initRules(); } catch (e) { console.error("Malus DM | rules clerk failed to load", e); }
+  try { (await import("./bug.js")).initBug(); } catch (e) { console.error("Malus DM | bug command failed to load", e); }
   try { (await import("./health.js")).initHealth(); } catch (e) { console.error("Malus DM | health failed to load", e); }
   try { (await import("./options.js")).initOptions(); } catch (e) { console.error("Malus DM | options note failed to load", e); }
 });

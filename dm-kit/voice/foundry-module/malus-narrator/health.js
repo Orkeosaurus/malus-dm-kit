@@ -6,6 +6,7 @@
 // It reads only; it never changes anything in the world.
 const BRIDGE = "http://127.0.0.1:30777";
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
+import { spaceHealth } from "./space.js";
 
 let scriptOk = null, scriptChecked = 0;
 async function helperScript() {
@@ -51,6 +52,7 @@ export async function healthBlock() {
     lastClip: globalThis.MalusNarrator?.lastPlayed ?? null,
     soundscape: ss ? { failure: ss.failure, playing: ss.layer2?.playing ? ss.layer2.title : null } : null,
     table: tableState(),
+    space: (() => { try { return spaceHealth(); } catch { return null; } })(),   // the sandbox's date parking (space.js)
     reportedBy: game.user.name,
   };
 }

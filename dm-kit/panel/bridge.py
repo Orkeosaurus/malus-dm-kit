@@ -25,8 +25,19 @@ Players whisper back with "kind": "whisper" (the panel's Private button, the pri
 Reply, or a Foundry chat whisper to the GM that the GM's client forwards here).
 
 Every call takes an optional mode ("?mode=tutorial" on GET, "mode" in the POST body).
-The tutorial is a separate DM conversation (state-tutorial.json) that follows
-tutorial\\TUTORIAL.md, so practising never mixes with the campaign conversation.
+The test sandbox (2026-11-19, brief project-files/briefs/test-sandbox.md in the repo) is a separate
+DM conversation (state-tutorial.json; the mode key stays "tutorial", people read "Sandbox") that
+follows sandbox\\SANDBOX.md, so testing never mixes with the campaign conversation. It gets
+everything the campaign mode gets, from its own stores: NPC cards in sandbox\\npcs, handouts in
+sandbox\\handouts (served at /handouts with ids "sandbox-<id>" and folders "Sandbox ..."), the
+clock line, scribe notes, whispers.
+  POST /bug          {text, user, pc?, mode, scene?}  a bug report (the panel's Bug button, /bug in
+                     chat, any mode): saved to sandbox\\findings\\<date>.md with the newest action log's
+                     name, its line count and its latest fact lines. Returns {ok, n}. No DM turn.
+                     In sandbox mode a DM tool call that comes back as an error is saved there too.
+  POST /sandbox-reset  {}  the sandbox's files back to the stocked start (sandbox\\start): NPC cards,
+                     handouts, sandbox-log.md (its "Tests tried" section is kept). Run by the
+                     "Sandbox setup" macro's reset; never touches a campaign file.
 
 DM Helper eyes (2026-11-17, see watch.py):
   POST /observe      {"events": [...], "state": {"paused": bool}}  from watch.js on the table GM's
@@ -83,18 +94,20 @@ import rules_clerk as R  # noqa: E402
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
                "tutorial": os.path.join(HERE, "state-tutorial.json")}
-TUTORIAL_PROMPT = ("TUTORIAL MODE. This conversation is the rules tutorial, not the campaign. "
-                   "Before anything else, read tutorial/TUTORIAL.md and follow it; it overrides "
-                   "CLAUDE.md where they differ. TUTORIAL.md changes from time to time; if you "
-                   "read an older version earlier in this conversation, read it again now. "
-                   "Only ever change tutorial actors (the '(Tutorial)' copies of the PCs and the "
-                   "tutorial NPCs), never the real PCs. RULE ZERO (Dustin's rule): NEVER speak, "
-                   "act, think or decide for a player character (any character a player "
-                   "controls): no dialogue, actions or reactions for them; describe only the "
-                   "world and NPCs. "
-                   "You apply all damage yourself with wfrp4e-update-actor (wounds.value), "
-                   "for PCs and NPCs, and you improvise freely; never refuse or tell the "
-                   "players to edit a sheet.")
+SANDBOX_PROMPT = ("SANDBOX MODE. This conversation is the test sandbox, not the campaign. Before anything "
+                  "else, read sandbox/SANDBOX.md and follow it: it lists the only ways the sandbox differs "
+                  "from CLAUDE.md, and everything else in CLAUDE.md applies here exactly as in the campaign, "
+                  "so that a test shows the real thing. SANDBOX.md changes from time to time; if you read an "
+                  "older version earlier in this conversation, read it again now. Only ever change sandbox "
+                  "things (the '(Tutorial)' copies of the PCs, sandbox scenes, sandbox actors and sandbox "
+                  "records), never a real PC, a campaign scene or a campaign record, and give every DM "
+                  "Helper, Scene Maker and DM Tools call space: \"sandbox\". RULE ZERO (Dustin's rule): "
+                  "NEVER speak, act, think or decide for a player character (any character a player "
+                  "controls): no dialogue, actions, expressions or reactions for them. Describe only the "
+                  "world, the NPCs and the results of what the players said, then ask what they do. "
+                  "You apply all damage yourself with wfrp4e-update-actor (wounds.value), for PCs and NPCs; "
+                  "never tell the players to edit a sheet.")
+TUTORIAL_PROMPT = SANDBOX_PROMPT      # the old name, kept for anything that still reads it
 CAMPAIGN_PROMPT = ("RULE ZERO (Dustin's rule): NEVER speak, act, think or decide for a player "
                    "character (any character a player controls): no dialogue, actions, expressions or "
                    "reactions for them. Describe only the world, the NPCs and the results of "
@@ -102,14 +115,14 @@ CAMPAIGN_PROMPT = ("RULE ZERO (Dustin's rule): NEVER speak, act, think or decide
 LOGDIR = os.path.join(HERE, "logs")
 LOG = os.path.join(LOGDIR, "bridge.log")
 DM_MODEL = "claude-sonnet-5-5"   # the DM's model (Dustin chose Sonnet on 2026-11-14 to save usage)
-TUTORIAL_MODEL = "claude-sonnet-5-5"   # the tutor (Dustin moved it from Haiku to Sonnet on 2026-11-18 for quality)
+# The sandbox DM runs on DM_MODEL too (brief test-sandbox.md): a test shows what the campaign would do.
 RESUME_HOURS = 8         # reopen within this long and the DM carries on the same session
-# Set for every DM process (campaign and tutorial). MALUS_PANEL: voice.py's Stop hook stays quiet,
+# Set for every DM process (campaign and sandbox). MALUS_PANEL: voice.py's Stop hook stays quiet,
 # the bridge speaks. ENABLE_CLAUDEAI_MCP_SERVERS=false (2026-11-18): the DM reads typed text from
 # players, so the claude.ai account connectors (Gmail, Google Drive, Microsoft 365, Claude Docs)
 # are never loaded for it; foundry-mcp (from ~/.claude.json) is the only MCP server it needs.
 DM_ENV = {"MALUS_PANEL": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false"}
-CLOCK_LINE = "[Clock %H:%M, real time at the table]"   # top of every campaign prompt (CLAUDE.md, "Table care")
+CLOCK_LINE = "[Clock %H:%M, real time at the table]"   # top of every prompt, both modes (CLAUDE.md, "Table care")
 os.makedirs(LOGDIR, exist_ok=True)
 
 # DM Helper eyes: settings, logs, and what the table's client last said about the game.
@@ -123,12 +136,21 @@ ENGINE = None    # the local model process (local_model.Engine), made in main()
 SCRIBE = None    # the scribe (scribe.Scribe), made in main()
 NPC_DIR = os.path.join(DM_DIR, "npcs")
 NPCS = None      # the campaign conversation's card recall (npc_cards.Recall), made in main()
+# The test sandbox's own files (never the campaign's): cards, handouts, its log, the stocked start, findings
+SANDBOX_DIR = os.path.join(DM_DIR, "sandbox")
+SANDBOX_NPC_DIR = os.path.join(SANDBOX_DIR, "npcs")
+SANDBOX_HANDOUT_DIR = os.path.join(SANDBOX_DIR, "handouts")
+SANDBOX_START = os.path.join(SANDBOX_DIR, "start")
+SANDBOX_LOG = os.path.join(SANDBOX_DIR, "sandbox-log.md")
+FINDINGS_DIR = os.path.join(SANDBOX_DIR, "findings")
+NPCS_SANDBOX = None    # the sandbox conversation's card recall, made in main()
+FINDINGS_LOCK = threading.Lock()
 CLERK = None     # the rules clerk (rules_clerk.Clerk), made in main()
 RULES_LOG = os.path.join(LOGDIR, "rules.log")
 RULES_STORE = os.path.join(HERE, "rules.json")
 TABLE_RULES = os.path.join(DM_DIR, "table-rules.md")
 HEALTH = {"t": 0.0, "health": None}   # the last health block from health.js
-TABLE = {"seen": 0.0, "paused": False}   # seen: last /observe from watch.js (it posts every few seconds)
+TABLE = {"seen": 0.0, "paused": False, "scene": None}   # seen: last /observe from watch.js (it posts every few seconds)
 TABLE_ALIVE_SECONDS = 150    # a hidden GM window's heartbeat timer may only run once a minute
 CONFIG_LOCK = threading.Lock()
 
@@ -169,6 +191,7 @@ HANDOUT_DIR = os.path.join(DM_DIR, "handouts")
 FOUNDRY_DATA = os.path.expandvars(r"%LOCALAPPDATA%\FoundryVTT\Data")
 WORLD_HANDOUTS = os.path.join(FOUNDRY_DATA, "worlds", "malus", "handouts")
 WORLD_HANDOUTS_URL = "worlds/malus/handouts/"
+ACTION_LOG_DIR = os.path.join(FOUNDRY_DATA, "malus-log")     # log.js's files: the record a bug report points at
 
 # Private whispers to one player (see the docstring). An unclosed block runs to the end of the
 # reply, so a forgotten [/whisper] never leaks a secret to the table.
@@ -364,8 +387,8 @@ class DM:
         cmd = [claude_exe(), "-p", "--input-format", "stream-json", "--output-format", "stream-json",
                "--verbose", "--permission-mode", "acceptEdits",
                "--allowedTools", "mcp__foundry-mcp,Read,Grep,Glob,Edit,Write",
-               "--model", TUTORIAL_MODEL if self.mode == "tutorial" else DM_MODEL]
-        cmd += ["--append-system-prompt", TUTORIAL_PROMPT if self.mode == "tutorial" else CAMPAIGN_PROMPT]
+               "--model", DM_MODEL]
+        cmd += ["--append-system-prompt", SANDBOX_PROMPT if self.mode == "tutorial" else CAMPAIGN_PROMPT]
         if self.state.get("session_id"):
             cmd += ["--resume", self.state["session_id"]]
         env = dict(os.environ, **DM_ENV)          # see DM_ENV: quiet Stop hook, no claude.ai connectors
@@ -375,7 +398,34 @@ class DM:
                                      text=True, encoding="utf-8", bufsize=1, creationflags=0x08000000)
         threading.Thread(target=self._reader, args=(self.proc,), daemon=True).start()
 
+    def _tool_errors(self, ev):
+        """Sandbox only: a DM tool call that came back as an error is saved as a finding by code,
+        not by the DM's memory (brief test-sandbox.md, "The bug command")."""
+        try:
+            for c in (ev.get("message") or {}).get("content", []) or []:
+                if not isinstance(c, dict) or c.get("type") != "tool_result":
+                    continue
+                body = c.get("content")
+                if isinstance(body, list):
+                    body = " ".join(x.get("text", "") for x in body if isinstance(x, dict))
+                body = str(body or "").strip()
+                if not (c.get("is_error") or re.match(r"^(Error|Failed)\b", body)):
+                    continue
+                name, args = (self.tools or {}).get(c.get("tool_use_id"), ("a tool", None))
+                first = next((l.strip() for l in body.splitlines() if l.strip()), "(no text)")[:300]
+                call = name.replace("mcp__foundry-mcp__", "")
+                if isinstance(args, dict) and args.get("macroId"):
+                    call += f" {args['macroId']}" + (f" {args.get('args', {}).get('action')}" if isinstance(args.get("args"), dict) and args["args"].get("action") else "")
+                n = add_finding("tool error", f"{call}: {first}", who="the sandbox DM", mode=self.mode)
+                log(f"tool error saved as finding #{n}: {call}")
+        except Exception as e:
+            log(f"tool error finding failed: {e!r}")
+
+    tools = None     # tool_use id -> (name, input), this process's calls (for tool-error findings)
+
     def _reader(self, proc):
+        if self.tools is None:
+            self.tools = {}
         for line in proc.stdout:
             try:
                 ev = json.loads(line)
@@ -393,9 +443,12 @@ class DM:
                         self.turn_text.append(c["text"])
                     elif c.get("type") == "tool_use":
                         n = c.get("name", "")
+                        self.tools[c.get("id")] = (n, c.get("input"))
                         self._early_beat()
                         self.status = ("checking Foundry" if n.startswith("mcp__foundry") else
                                        TOOL_STATUS.get(n, "thinking"))
+            elif t == "user" and self.mode == "tutorial":
+                self._tool_errors(ev)
             elif t == "result":
                 text = "\n\n".join(self.turn_text[self.delivered:]).strip()
                 if not text and not self.early_sent:
@@ -611,10 +664,12 @@ class DM:
                 notes = ""
                 log(f"scribe block error: {e!r}")
             if notes:
+                if self.mode == "tutorial":    # the sandbox's own record is sandbox-log.md, never the campaign log
+                    notes = notes.replace("campaign-log.md", "sandbox/sandbox-log.md")
                 prompt = notes + "\n\n" + prompt
                 log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
-        if self.mode == "campaign":   # the DM has no wall clock: it needs one for break reminders
-            prompt = time.strftime(CLOCK_LINE) + "\n" + prompt
+        # the DM has no wall clock: it needs one for break reminders (both modes: a test shows the real thing)
+        prompt = time.strftime(CLOCK_LINE) + "\n" + prompt
         if alerts or digest or kind == "quiet":
             log(f"{kind} turn ({self.mode}): {len(alerts)} alert(s), digest of "
                 f"{sum(1 for l in digest.splitlines() if l.startswith('- '))} line(s)")
@@ -623,12 +678,14 @@ class DM:
         return prompt
 
     def _npc_block(self, texts, c):
-        """The NPC card block for this prompt (campaign only; "" when there is nothing to hand over)."""
-        if self.mode != "campaign" or NPCS is None or not c.get("npc_cards", True):
+        """The NPC card block for this prompt ("" when there is nothing to hand over). Each mode has its
+        own cards: npcs\\ for the campaign, sandbox\\npcs\\ for the sandbox; never the other's."""
+        rec = NPCS if self.mode == "campaign" else NPCS_SANDBOX
+        if rec is None or not c.get("npc_cards", True):
             return ""
         try:
             first = not self.state.get("session_id")
-            block = NPCS.block([t for t in texts if t], first=first)
+            block = rec.block([t for t in texts if t], first=first)
         except Exception as e:
             log(f"NPC card block error: {e!r}")
             return ""
@@ -808,10 +865,36 @@ def poster_module():
     return mod
 
 
-def list_handouts():
-    """Read handouts/*.json, copy their images into the world folder, return them for the panel."""
+SANDBOX_PREFIX = "sandbox-"          # a sandbox handout's id at /handouts (and its journal's flag)
+
+
+def sandbox_folder(name):
+    """The journal folder a sandbox handout goes in: "Sandbox handouts", "Sandbox recaps", "Sandbox <x>"."""
+    name = str(name or "").strip()
+    if not name or name.lower() == "handouts":
+        return "Sandbox handouts"
+    return name if name.lower().startswith("sandbox") else "Sandbox " + name[0].lower() + name[1:]
+
+
+def list_handouts(mode=None):
+    """All handouts for the panel: the campaign's (handouts/*.json) and the sandbox's
+    (sandbox/handouts/*.json, ids "sandbox-<id>", folders "Sandbox ..."). mode picks one of them."""
     out = []
-    for path in sorted(glob.glob(os.path.join(HANDOUT_DIR, "*.json"))):
+    if mode in (None, "campaign"):
+        out += _list_handouts(HANDOUT_DIR, WORLD_HANDOUTS, WORLD_HANDOUTS_URL)
+    if mode in (None, "tutorial"):
+        for h in _list_handouts(SANDBOX_HANDOUT_DIR, os.path.join(WORLD_HANDOUTS, "sandbox"), WORLD_HANDOUTS_URL + "sandbox/"):
+            h["id"] = SANDBOX_PREFIX + h["id"]
+            h["folder"] = sandbox_folder(h.get("folder"))
+            h["mode"] = "tutorial"
+            out.append(h)
+    return out
+
+
+def _list_handouts(src_dir, world_dir, world_url):
+    """Read <src_dir>/*.json, copy their images into the world folder, return them for the panel."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(src_dir, "*.json"))):
         hid = os.path.splitext(os.path.basename(path))[0]
         if hid.startswith("_"):
             continue                      # _example.json etc. are templates, not handouts
@@ -822,7 +905,7 @@ def list_handouts():
             rev = hashlib.sha1(raw.encode("utf-8"))
             h["id"] = hid
             if h.get("poster"):           # a woodcut bill drawn by foundry/draw-wanted-poster.py
-                art = os.path.join(HANDOUT_DIR, "art", hid + ".webp")
+                art = os.path.join(src_dir, "art", hid + ".webp")
                 if not os.path.exists(art) or os.path.getmtime(art) < os.path.getmtime(path):
                     poster_module().main(dict(h["poster"]), out=art)
                 h["image"] = "art/" + hid + ".webp"
@@ -835,16 +918,16 @@ def list_handouts():
                 rev.update(img.encode())
                 h["src"] = img
             elif img:
-                src = os.path.normpath(os.path.join(HANDOUT_DIR, img))
+                src = os.path.normpath(os.path.join(src_dir, img))
                 if not os.path.exists(src):
                     raise FileNotFoundError(f"image not found: {img}")
-                os.makedirs(WORLD_HANDOUTS, exist_ok=True)
+                os.makedirs(world_dir, exist_ok=True)
                 name = os.path.basename(src)
-                dst = os.path.join(WORLD_HANDOUTS, name)
+                dst = os.path.join(world_dir, name)
                 if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
                     shutil.copy2(src, dst)
                 rev.update(str(os.path.getmtime(src)).encode())
-                h["src"] = WORLD_HANDOUTS_URL + name + f"?v={int(os.path.getmtime(src))}"
+                h["src"] = world_url + name + f"?v={int(os.path.getmtime(src))}"
             h["rev"] = rev.hexdigest()[:12]
             out.append(h)
         except Exception as e:
@@ -853,9 +936,18 @@ def list_handouts():
 
 
 def write_handout_status(status):
-    """handouts/status.md tells the DM which handouts reached whom."""
+    """status.md beside each mode's handouts tells its DM which handouts reached whom."""
+    camp = {k: v for k, v in status.items() if not k.startswith(SANDBOX_PREFIX)}
+    sand = {k[len(SANDBOX_PREFIX):]: v for k, v in status.items() if k.startswith(SANDBOX_PREFIX)}
+    if camp:
+        _write_handout_status(camp, HANDOUT_DIR)
+    if sand and os.path.isdir(SANDBOX_HANDOUT_DIR):
+        _write_handout_status(sand, SANDBOX_HANDOUT_DIR)
+
+
+def _write_handout_status(status, folder):
     body = "".join(f"- **{k}**: {v}\n" for k, v in sorted(status.items()))
-    path = os.path.join(HANDOUT_DIR, "status.md")
+    path = os.path.join(folder, "status.md")
     try:
         with open(path, encoding="utf-8") as f:
             if f.read().endswith("\n\n" + body):
@@ -932,6 +1024,124 @@ def write_whisper_status(status, done):
             _save_whispers(ws)
 
 
+# ---------- the bug command and the sandbox's findings (2026-11-19, brief test-sandbox.md) ----------
+# One file per real date in sandbox\findings, one entry per report, numbered across all files. A
+# finding never holds book text or a key: the reporter's words, where the game was, and the newest
+# action log's name, line count and latest fact lines (never chat lines, whispers or DM replies).
+FACT_SKIP = re.compile(r"^- \S+ \[[^\]]*\] chat\b|whisper|\(blind\)", re.I)
+FINDING_NUM = re.compile(r"^## #(\d+)\b", re.M)
+
+
+def action_log_tail(n=10):
+    """(file name, line count, its last n fact lines) of the newest action log, or (None, 0, [])."""
+    try:
+        files = sorted(glob.glob(os.path.join(ACTION_LOG_DIR, "*.md")), key=os.path.getmtime)
+        if not files:
+            return None, 0, []
+        with open(files[-1], encoding="utf-8", errors="replace") as f:
+            lines = [l.rstrip("\n") for l in f]
+        facts = [l for l in lines if l.startswith("- ") and not FACT_SKIP.search(l)]
+        return os.path.basename(files[-1]), len(lines), [l[2:][:220] for l in facts[-n:]]
+    except Exception as e:
+        log(f"action log tail failed: {e!r}")
+        return None, 0, []
+
+
+def next_finding_number():
+    n = 0
+    for path in glob.glob(os.path.join(FINDINGS_DIR, "*.md")):
+        try:
+            with open(path, encoding="utf-8") as f:
+                n = max([n] + [int(x) for x in FINDING_NUM.findall(f.read())])
+        except Exception:
+            pass
+    return n + 1
+
+
+def add_finding(kind, text, who="", pc="", mode="tutorial", scene=None):
+    """Save one finding; returns its number. kind: "bug report" | "tool error"."""
+    text = re.sub(r"\s+", " ", str(text or "")).strip()[:2000] or "(no text)"
+    scene = scene or TABLE.get("scene") or "unknown"
+    name, count, facts = action_log_tail()
+    with FINDINGS_LOCK:
+        os.makedirs(FINDINGS_DIR, exist_ok=True)
+        n = next_finding_number()
+        path = os.path.join(FINDINGS_DIR, time.strftime("%Y-%m-%d") + ".md")
+        new = not os.path.exists(path)
+        who_line = ", ".join(x for x in (who, f"playing {pc}" if pc and pc not in (who or "") else "") if x) or "someone"
+        entry = [f"## #{n}, {time.strftime('%H:%M')}, {kind}", "",
+                 f"- From: {who_line}",
+                 f"- Mode: {'sandbox' if mode == 'tutorial' else 'campaign'}; scene: {scene}",
+                 f"- Report: {text}",
+                 f"- Action log: {name}, {count} lines at the report" if name else "- Action log: none found"]
+        if facts:
+            entry.append("- Latest facts in it:")
+            entry += [f"  - {l}" for l in facts]
+        with open(path, "a", encoding="utf-8") as f:
+            if new:
+                f.write(f"# Sandbox findings, {time.strftime('%Y-%m-%d')}\n\n"
+                        "Written by the bridge (the Bug button, /bug, and tool errors in the sandbox). A thread that "
+                        "fixes one adds a line under it: `- fixed <date>, <commit>`.\n\n")
+            f.write("\n".join(entry) + "\n\n")
+    log(f"finding #{n} ({kind}, {mode}) saved to {os.path.basename(path)}")
+    return n
+
+
+def _copy_tree_files(src, dst, pattern):
+    """Copy src/<pattern> files into dst (made if missing). Returns how many."""
+    os.makedirs(dst, exist_ok=True)
+    k = 0
+    for p in glob.glob(os.path.join(src, pattern)):
+        if os.path.isfile(p):
+            shutil.copy2(p, os.path.join(dst, os.path.basename(p)))
+            k += 1
+    return k
+
+
+def sandbox_reset():
+    """The sandbox's files back to the stocked start (sandbox\\start). Touches only sandbox\\."""
+    out = []
+    if not os.path.isdir(SANDBOX_START):
+        return {"ok": False, "error": "sandbox\\start is missing"}
+    # NPC cards: exactly the start's cards
+    os.makedirs(SANDBOX_NPC_DIR, exist_ok=True)
+    gone = 0
+    for p in glob.glob(os.path.join(SANDBOX_NPC_DIR, "*.md")):
+        if not os.path.basename(p).startswith("_"):
+            os.remove(p)
+            gone += 1
+    k = _copy_tree_files(os.path.join(SANDBOX_START, "npcs"), SANDBOX_NPC_DIR, "*.md")
+    out.append(f"NPC cards: {gone} removed, {k} from the start")
+    # handouts: exactly the start's handouts (status.md and templates stay)
+    os.makedirs(SANDBOX_HANDOUT_DIR, exist_ok=True)
+    gone = 0
+    for p in glob.glob(os.path.join(SANDBOX_HANDOUT_DIR, "*.json")):
+        if not os.path.basename(p).startswith("_"):
+            os.remove(p)
+            gone += 1
+    k = _copy_tree_files(os.path.join(SANDBOX_START, "handouts"), SANDBOX_HANDOUT_DIR, "*.json")
+    out.append(f"handouts: {gone} removed, {k} from the start")
+    # sandbox-log.md: the start's, with this file's "Tests tried" section kept (testing is not game state)
+    tried = ""
+    try:
+        with open(SANDBOX_LOG, encoding="utf-8") as f:
+            m = re.search(r"^## Tests tried\b.*?(?=^## |\Z)", f.read(), re.S | re.M)
+            tried = m.group(0).rstrip() + "\n" if m else ""
+    except OSError:
+        pass
+    with open(os.path.join(SANDBOX_START, "sandbox-log.md"), encoding="utf-8") as f:
+        start = f.read()
+    if tried:
+        start = re.sub(r"^## Tests tried\b.*?(?=^## |\Z)", lambda _m: tried + "\n", start, flags=re.S | re.M)
+    with open(SANDBOX_LOG, "w", encoding="utf-8") as f:
+        f.write(start)
+    out.append("sandbox-log.md: back to the start" + (" (Tests tried kept)" if tried else ""))
+    if NPCS_SANDBOX is not None:
+        NPCS_SANDBOX.reset()
+    log("sandbox reset: " + "; ".join(out))
+    return {"ok": True, "done": out}
+
+
 DMS = {}
 PLAY_TOKEN = [0]           # shared by both modes: only the newest play request wins
 
@@ -947,6 +1157,8 @@ def observe(data):
     st = data.get("state") or {}
     if "paused" in st:
         TABLE["paused"] = bool(st["paused"])
+    if st.get("scene"):
+        TABLE["scene"] = str(st["scene"])[:120]      # the active scene, for findings
     accepted = []
     for ev in data.get("events") or []:
         if not isinstance(ev, dict):
@@ -1022,12 +1234,14 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 since = 0
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).snapshot(since))
+        q = parse_qs(urlparse(self.path).query)
         if self.path.startswith("/handouts"):
-            return self._send(200, {"handouts": list_handouts()})
+            return self._send(200, {"handouts": list_handouts(q.get("mode", [None])[0])})
         if self.path.startswith("/whispers"):
             return self._send(200, {"whispers": list_whispers()})
         if self.path.startswith("/people"):
-            return self._send(200, N.people(N.load(NPC_DIR, log)))
+            folder = SANDBOX_NPC_DIR if q.get("mode", ["campaign"])[0] == "tutorial" else NPC_DIR
+            return self._send(200, N.people(N.load(folder, log)))
         if self.path.startswith("/rules-out"):
             return self._send(200, {"answers": CLERK.pending() if CLERK else []})
         if self.path.startswith("/health"):
@@ -1068,6 +1282,16 @@ class Handler(BaseHTTPRequestHandler):
             if CLERK is not None:
                 CLERK.delivered([str(i) for i in data.get("ids") or []])
             return self._send(200, {"ok": True})
+        if self.path == "/bug":
+            # any mode; never a DM turn. The panel's relay names the reporter from the socket sender.
+            text = str(data.get("text") or "").strip()
+            if not text:
+                return self._send(400, {"ok": False, "error": "say what went wrong after /bug"})
+            n = add_finding("bug report", text, who=str(data.get("user") or ""), pc=str(data.get("pc") or ""),
+                            mode=data.get("mode", "campaign"), scene=data.get("scene"))
+            return self._send(200, {"ok": True, "n": n})
+        if self.path == "/sandbox-reset":
+            return self._send(200, sandbox_reset())
         if self.path == "/health-report":
             if isinstance(data.get("health"), dict):
                 HEALTH["health"], HEALTH["t"] = data["health"], time.time()
@@ -1108,11 +1332,12 @@ def main():
     except OSError:
         log("bridge already running")
         return
-    global ENGINE, SCRIBE, NPCS, CLERK
+    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK
     lcfg()                                        # writes local-config.json with the defaults if it's new
     ENGINE = L.Engine(LOCAL_CONFIG, log=log)      # adopts a model server an earlier bridge started
     SCRIBE = S.Scribe(SCRIBE_DIR, call=lambda m, **k: ENGINE.call(m, **k), log=log)
     NPCS = N.Recall(NPC_DIR, log=log)
+    NPCS_SANDBOX = N.Recall(SANDBOX_NPC_DIR, log=log)
     CLERK = R.Clerk(RULES_STORE, log=lambda m: _append(RULES_LOG, m), table_rules_src=TABLE_RULES)
     DMS["campaign"] = DM("campaign")
     DMS["tutorial"] = DM("tutorial")

@@ -1,7 +1,8 @@
 // Malus Narrator: the options note under a failed roll (2026-11-18, Dustin's Q9).
 // When a player's own PC fails a WFRP4e test, that player gets a private note in Foundry chat with
 // only what the PC still holds, in the same price words the DM uses (CLAUDE.md "Fortune, Resolve and
-// Resilience"). It never offers a Dark Deal. Off on tutorial scenes and for tutorial copies.
+// Resilience"). It never offers a Dark Deal. Works in the test sandbox too (2026-11-19): a sandbox copy
+// is its player's PC there (party.js isPC).
 // World setting: "Options note under failed rolls". Each player can mute it for themselves.
 import { isPC } from "./party.js";
 const MOD = "malus-narrator";
@@ -41,7 +42,6 @@ export function initOptions() {
       const actor = test?.actor;
       if (!actor || actor.type !== "character" || game.user.name === "Claude") return;
       if (!game.settings.get(MOD, "optionsNote") || game.settings.get(MOD, "optionsNoteMute")) return;
-      if (canvas?.scene?.getFlag?.("world", "tutorial") || actor.getFlag?.("world", "tutorialCopy")) return;
       if (!(isPC?.(actor) ?? actor.hasPlayerOwner) || !actor.isOwner) return;   // only a PC, on its own player's roll
       if (!failed(test)) return;
       const lines = optionLines(actor);

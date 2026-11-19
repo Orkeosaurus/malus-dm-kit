@@ -1,0 +1,69 @@
+{
+  "about": "The test sandbox's stocked start (brief project-files/briefs/test-sandbox.md, R2-4 and R2-6). Read by the 'Sandbox setup' macro (dm-kit/foundry/sandbox.js) for build and reset; deployed to Data/worlds/malus/dm-helper/sandbox/start.json by tools/deploy.ps1. Everything here is invented and generic: no campaign person, place or plot, nothing from a book the players may later play. Stat blocks are the books' own, unchanged ('base' = a Core bestiary entry). Image positions are pixels on the ready map's picture; yards are from the top left of a made map.",
+  "date": { "year": 2512, "month": "Pflugzeit", "hour": 9, "weekday": "Marktag", "why": "A spring morning; the first Marktag of Pflugzeit, so the hireling's payday (Bezahltag) is two days off." },
+  "maps": [
+    { "key": "hub", "name": "The Old Toll Inn", "how": "open", "map": "seven-rays-inn", "time": "day", "season": "spring", "mood": "tavern",
+      "says": "The hub: a walled roadside inn with taproom, kitchen, bedrooms, a store room, a stable yard with stalls and a smithy at the gate." },
+    { "key": "village", "name": "Kettleford", "how": "make", "kind": "village", "land": "reikland", "season": "spring",
+      "says": "A village street: chases, crowds, a town map with pins." },
+    { "key": "cave", "name": "The Drip Cave", "how": "make", "kind": "cave", "by": "natural",
+      "says": "A natural cave: dark, carried light, climbing." },
+    { "key": "hold", "name": "The Old Hold", "how": "make", "kind": "dungeon", "by": "dwarf", "now": "goblin",
+      "says": "An old dwarf hold with goblin traces only (nobody placed): doors, rooms, searching." },
+    { "key": "road", "name": "The High Road", "how": "make", "kind": "pass", "season": "spring",
+      "says": "A road through a pass: cliffs, boulders, long grass. Ambushes, climbing, bows at range." },
+    { "key": "journey", "name": "Journey", "how": "journey", "map": "reikland",
+      "says": "The Reikland region map with the sandbox's own party marker." }
+  ],
+  "hub": {
+    "people": [
+      { "name": "Marta Holz", "base": "Human", "role": "innkeeper", "img": [1300, 1470], "rotation": 0,
+        "note": "The inn's keeper: brisk, counts the candles, waters nothing. The premise of the sandbox puts her here." },
+      { "name": "Udo Brenner", "base": "Human", "role": "smith", "img": [5490, 2650],
+        "note": "The smith at the gate: deaf in one ear from the hammer, mends harness and shoes horses." },
+      { "name": "Wilma Rook", "base": "Human", "role": "pedlar", "img": [3072, 1843], "merchant": true,
+        "stock": [["Lantern", 1], ["Lamp Oil", 4], ["Candle", 6], ["Tinderbox", 2], ["Rope, 10 yards", 2], ["Bandage", 6],
+                  ["Healing Draught", 2], ["Chalk", 5], ["Crowbar", 1], ["Arrow", 24], ["Shield", 1], ["Dagger", 2]],
+        "note": "A travelling pedlar with a squeaking handcart, stopping at the inn. Her token is an Item Piles shop." }
+    ],
+    "horses": [ { "name": "Horse", "base": "Horse", "img": [3514, 1786] }, { "name": "Horse", "base": "Horse", "img": [5510, 1786] } ],
+    "hidden": [ { "name": "Giant Rat", "base": "Giant Rat", "img": [2611, 883], "why": "Something living in the dark store room." } ],
+    "forHire": { "img": [1997, 1805] },
+    "employed": { "img": [3100, 1350] },
+    "darkRoom": { "name": "the store room", "img": [2550, 950], "radius": 6 },
+    "lockedDoor": { "name": "store room door", "wall": [2304, 1280, 2432, 1280] },
+    "otherDoor": { "name": "store room back door", "wall": [2304, 896, 2304, 768] },
+    "noticeBoard": { "img": [3240, 1150], "prop": "notice-board", "handout": "notice" }
+  },
+  "hireling": { "size": "village", "job": "porter and guide", "per": "week" },
+  "clocks": [
+    { "name": "The toll-keeper's cousins", "goal": "Take over the old toll and charge every traveller double.",
+      "source": "sandbox start (invented)", "pace": "dice",
+      "steps": [
+        { "text": "They quarrel with the innkeeper over the toll rights.", "trace": "Marta mutters about 'those cousins' and a torn letter in the hearth." },
+        { "text": "They hire two bruisers from the next village.", "trace": "Two strangers asking which road the wagons take." },
+        { "text": "They put a chain across the road at the old toll.", "trace": "A fresh chain and a padlock on the post by the road." }
+      ] },
+    { "name": "The miller's flood", "goal": "The millrace at Kettleford gives way after the spring rain.",
+      "source": "sandbox start (invented)", "dated": true,
+      "steps": [
+        { "inDays": 3, "text": "The millrace cracks.", "trace": "Muddy water in the street at Kettleford; the miller shouting." },
+        { "inDays": 6, "text": "The millrace bursts and the lower street floods.", "trace": "Half the village bailing out cellars." }
+      ] }
+  ],
+  "accounts": [
+    { "kind": "debt", "text": "12 shillings for a week's board at the inn", "who": "Marta Holz", "amount": "12 SS", "inDays": 5,
+      "note": "She will ask once kindly, then not." },
+    { "kind": "promise", "text": "Carry a sealed letter to the smith at Kettleford", "who": "Udo Brenner", "inDays": 3, "dir": "party",
+      "note": "The letter is a bill he is ashamed of." }
+  ],
+  "threat": { "name": "Sandbox: The river rises", "max": 6, "value": 1 },
+  "watches": [
+    { "kind": "door", "door": "store room door", "on": "open", "label": "Store room opened",
+      "note": "The rat bolts for the drain unless someone is quick." },
+    { "kind": "near", "token": "Giant Rat", "within": 4, "label": "Close to the rat",
+      "note": "It squeals and goes for the nearest ankle." }
+  ],
+  "handouts": ["notice"],
+  "npcCards": ["marta-holz", "wilma-rook", "udo-brenner"]
+}

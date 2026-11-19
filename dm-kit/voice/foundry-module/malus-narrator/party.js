@@ -5,7 +5,8 @@
 //   - A player's PC is their assigned character (User Configuration), else a character they own.
 //   - The PC played from the GM login: the world setting Configure Settings > Malus Narrator >
 //     "PC played from the GM login" (a character's name), else the GM user's assigned character.
-//   - Tutorial copies are flagged world.tutorialCopy and point at their PC with world.tutorialOf.
+//   - Sandbox copies ("<PC> (Tutorial)"; the test sandbox took over the tutorial, 2026-11-19) are
+//     flagged world.tutorialCopy and point at their PC with world.tutorialOf.
 // To change the party: give each player login its character (ownership + assigned character)
 // and, if someone plays from the GM window, set that one setting. Nothing else.
 const MOD = "malus-narrator";

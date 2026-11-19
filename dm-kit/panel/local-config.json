@@ -12,7 +12,7 @@
  "screen_chat": true,
  "screen_timeout_seconds": 3,
  "scribe": true,
- "scribe_modes": ["campaign"],
+ "scribe_modes": ["campaign", "tutorial"],
  "scribe_chunk_chars": 3000,
  "scribe_idle_minutes": 10,
  "story_block_words": 300

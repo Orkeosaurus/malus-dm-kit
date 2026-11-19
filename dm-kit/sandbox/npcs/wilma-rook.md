@@ -1,0 +1,38 @@
+---
+name: Wilma Rook
+aliases: [Wilma]
+role: travelling pedlar
+place: The Old Toll Inn
+status: alive
+met: true
+source: improvised 2026-11-19 (test sandbox stocked start)
+actor: Wilma Rook
+portrait: false
+group:
+---
+## At the table
+- Tell: oils the squeaking wheel of her handcart and never stops it squeaking
+- First line: "Lamp oil, rope, bandages, a good shield: what's your trouble, dear?"
+
+## Wants
+- To sell out before the river rises and the road closes
+
+## Knows
+- The river is rising at the ford: tells freely
+- Where the old dwarf hold's door is: tells if pressed
+
+## Secrets
+- Half her stock came from a wreck she did not report
+
+## Feels about each PC
+- (each sandbox copy): warm (+1). Why: customers
+
+## Promises, debts and grudges
+- none
+
+## What happened
+- 2026-11-19 (sandbox start): set up her cart in the inn yard
+
+## Players know
+A cheerful pedlar with a squeaking handcart in the inn yard. She sells lamps, rope, bandages,
+arrows and the odd shield.

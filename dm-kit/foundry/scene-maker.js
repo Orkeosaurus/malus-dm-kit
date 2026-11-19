@@ -47,12 +47,23 @@
 const a = (typeof args === "object" && args) ? args : (scope ?? {});
 const act = String(a.action ?? "").trim().toLowerCase();
 if (!game.user.isGM) return "GM only";
+// The test sandbox (2026-11-19, brief project-files/briefs/test-sandbox.md): every call works in ONE space.
+// space = args.space ("sandbox" | "campaign"), else the active scene's (flags.world.tutorial = a sandbox scene).
+// In the sandbox: places go in "Sandbox places", cast in "Sandbox cast", the Journey map is the sandbox's own,
+// the party is the "(Tutorial)" copies, and every scene made is flagged world.tutorial, so the panel stays on the
+// sandbox conversation there. A call never finds or touches the other space's scenes.
+const SPACE = ["sandbox", "campaign"].includes(String(a.space ?? "").toLowerCase()) ? String(a.space).toLowerCase()
+  : (game.scenes.active?.getFlag?.("world", "tutorial") ? "sandbox" : "campaign");
+const SANDBOX = SPACE === "sandbox";
+const inSpace = s => !!s && !!s.getFlag?.("world", "tutorial") === SANDBOX;
+const marked = data => (SANDBOX ? foundry.utils.mergeObject(data, { flags: { world: { tutorial: true } } }, { inplace: false }) : data);
+const isSandboxActor = x => !!(x?.getFlag?.("world", "sandbox") || x?.getFlag?.("world", "tutorialNPC") || x?.getFlag?.("world", "tutorialCopy"));
 
 const lc = s => String(s ?? "").trim().toLowerCase();
 const BASE = `worlds/${game.world.id}/dm-helper`;
 const FLAG = "sceneMaker";
-const PLACES = "Places";
-const CAST = "Places: cast";
+const PLACES = SANDBOX ? "Sandbox places" : "Places";
+const CAST = SANDBOX ? "Sandbox cast" : "Places: cast";
 const BESTIARIES = ["wfrp4e-core.actors", "wfrp4e-eis.actors", "wfrp4e-middenheim.actors", "wfrp4e-tribes.actors",
   "wfrp4e-dwarfs.actors", "wfrp4e-wom.actors", "wfrp4e-up-in-arms.actors"];
 const WINTER = ["ulriczeit", "vorhexen", "nachexen", "jahrdrung"];
@@ -208,8 +219,11 @@ function namedPoint(scene, rec, at) {
 
 // ---------- the party ----------
 function party() {
-  return game.users.filter(u => !u.isGM && u.character).map(u => u.character)
+  const real = game.users.filter(u => !u.isGM && u.character).map(u => u.character)
     .filter(x => !x.getFlag?.("world", "tutorialCopy") && !/\(tutorial\)/i.test(x.name));
+  if (!SANDBOX) return real;
+  // in the sandbox, each player's PC is its "(Tutorial)" copy
+  return real.map(pc => game.actors.find(x => x.getFlag?.("world", "tutorialCopy") && x.getFlag("world", "tutorialOf") === pc.id)).filter(Boolean);
 }
 function actorNamed(n) {
   return game.actors.find(x => lc(x.name) === lc(n)) ?? null;
@@ -240,23 +254,25 @@ async function dmTools(args) {
 async function dmHelper(args) {
   const m = game.macros.getName("DM Helper");
   if (!m) return "DM Helper macro missing";
+  args = { space: SPACE, ...args };              // the helper works in the same space as this call
   try { return await m.execute({ args, ...args }); } catch (e) { return `DM Helper: ${e.message}`; }
 }
 
 function placeScene(name) {
   if (!name) return null;
-  const mine = game.scenes.filter(s => s.getFlag("world", FLAG)?.place);
+  const mine = game.scenes.filter(s => s.getFlag("world", FLAG)?.place && inSpace(s));
   return mine.find(s => lc(s.name) === lc(name)) ?? null;
 }
 function playersScene() {
   const n = {};
-  for (const u of game.users) if (u.active && !u.isGM && u.viewedScene) n[u.viewedScene] = (n[u.viewedScene] ?? 0) + 1;
+  for (const u of game.users) if (u.active && !u.isGM && u.viewedScene && inSpace(game.scenes.get(u.viewedScene))) n[u.viewedScene] = (n[u.viewedScene] ?? 0) + 1;
   const best = Object.entries(n).sort((x, y) => y[1] - x[1])[0]?.[0];
-  return game.scenes.get(best) ?? game.scenes.active ?? null;
+  return [game.scenes.get(best), game.scenes.active].find(inSpace) ?? null;
 }
 function sceneFor(name) {
   if (!name) return playersScene();
-  return placeScene(name) ?? game.scenes.find(s => lc(s.name) === lc(name)) ?? game.scenes.get(name) ?? null;
+  const s = placeScene(name) ?? game.scenes.find(s => lc(s.name) === lc(name) && inSpace(s)) ?? game.scenes.get(name) ?? null;
+  return inSpace(s) ? s : null;               // the other space's scenes are never touched from here
 }
 const recOf = (cat, scene) => entryById(cat, scene?.getFlag("world", FLAG)?.map ?? "") ?? scene?.getFlag("world", FLAG)?.rec ?? null;
 
@@ -280,8 +296,8 @@ const L = (scene, o) => { const l = levelOf(scene); return l ? { ...o, level: l 
 // page of the player-visible journal "Places you've been". The names printed by the module's own
 // pins are kept as a private list for the DM (the gazetteer), so "move to Bögenhafen" works
 // without showing the party anything it does not know.
-const MAPS = "Journeys and towns";
-const JOURNAL = "Places you've been";
+const MAPS = SANDBOX ? "Sandbox" : "Journeys and towns";
+const JOURNAL = SANDBOX ? "Places you've been (Sandbox)" : "Places you've been";
 const PIN_ICON = "systems/wfrp4e/icons/buildings/point_of_interest.png";
 const MARKER_ICONS = ["icons/environment/people/group.webp", "icons/svg/target.svg", "icons/svg/mystery-man.svg"];
 const TILE_XY_IS_CENTRE = true;   // v14: a Tile's x/y is its centre (checked again in the Build 2 Foundry test)
@@ -344,7 +360,7 @@ async function makeMapScene(rec, name, extra) {
   data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: {
     place: name, map: rec.id, kind: rec.kind, source: doc.uuid, made: Date.now(), scaleOk: rec.scale === "source",
     gazetteer: gaz, pins: [], ...extra } } });
-  return await Scene.create(data);
+  return await Scene.create(marked(data));
 }
 function scaleOf(scene) {
   if (!mflag(scene).scaleOk) return null;
@@ -425,9 +441,10 @@ async function setMarker(scene, p) {
   await scene.update(upd);
 }
 async function placesJournal() {
-  let j = game.journal.find(x => x.getFlag?.("world", FLAG)?.journal) ?? game.journal.getName(JOURNAL);
+  let j = game.journal.find(x => x.getFlag?.("world", FLAG)?.journal && !!x.getFlag("world", "sandbox") === SANDBOX) ?? game.journal.getName(JOURNAL);
   if (!j) j = await JournalEntry.create({ name: JOURNAL, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
-    flags: { world: { [FLAG]: { journal: true } } } });
+    ...(SANDBOX ? { folder: (await folder("Sandbox", "JournalEntry")).id } : {}),
+    flags: { world: { [FLAG]: { journal: true }, ...(SANDBOX ? { sandbox: true } : {}) } } });
   return j;
 }
 async function addPin(scene, name, at, note, icon) {
@@ -791,10 +808,10 @@ async function buildPlace(a) {
     };
   } else return `build kinds: room (rooms: up to four of ${Object.keys(ROOMS).join(", ")}) or yard (w, h, buildings, ground).`;
 
-  const scene = await Scene.create({ name, folder: (await folder(PLACES, "Scene")).id, width: W * gs, height: H * gs, padding: 0.1,
+  const scene = await Scene.create(marked({ name, folder: (await folder(PLACES, "Scene")).id, width: W * gs, height: H * gs, padding: 0.1,
     backgroundColor: "#2a2118", navigation: true, active: false, tokenVision: true, fog: { exploration: true },
     grid: { type: CONST.GRID_TYPES.GRIDLESS, size: gs, distance: 2, units: "yd" }, environment: { darknessLevel: 0 },
-    flags: { world: { [FLAG]: { place: name, map: `built:${kind}`, built, indoor, made: Date.now() } } } });
+    flags: { world: { [FLAG]: { place: name, map: `built:${kind}`, built, indoor, made: Date.now() } } } }));
   if (!scene) return "build: the scene could not be made";
   layoutFn();
   const d = dims(scene);
@@ -921,7 +938,7 @@ async function makePlace(a) {
   const out = !!made.outdoor;   // villages, farms, camps...: daylight by the hour, not dark underground
   const rec = { id: `made:${made.theme.kind}`, says: made.theme.looks, indoor: !out, underground: !out,
     ways_in: [{ name: made.way.name, at: sc(made.way.at) }], spots: made.spots.map(s => ({ name: s.name, at: sc(s.at) })) };
-  const scene = await Scene.create({
+  const scene = await Scene.create(marked({
     name, folder: (await placesFolder()).id, width: Math.round(made.W * k), height: Math.round(made.H * k), padding: 0, backgroundColor: "#000000",
     background: { src: pic.path }, navigation: true, active: false, tokenVision: true, fog: { exploration: true },
     grid: { type: CONST.GRID_TYPES.GRIDLESS, size: made.pps ?? D.PX, distance: 2, units: "yd" },
@@ -929,7 +946,7 @@ async function makePlace(a) {
     flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: !out, underground: !out, rec,
       make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, picture: pic.path,
         rooms: made.plan.rooms.map(o => ({ name: o.name, use: o.use ?? null, things: o.things ?? [] })) } } } }
-  });
+  }));
   if (!scene) return "make: the scene could not be made";
   if (!scene.background?.src && !(scene.initialLevel ?? scene.levels?.contents?.[0])?.background?.src) await setBackground(scene, pic.path);
   else { try { await setBackground(scene, pic.path); } catch (e) { /* already set at create */ } }
@@ -1172,8 +1189,8 @@ switch (act) {
 
     if (!scene && !a.map) {
       // an existing scene of that name (a book scene, a prebuilt map) is used as it is
-      scene = game.scenes.find(s => lc(s.name) === lc(name)) ?? null;
-      if (!scene) return `No place called "${name}" yet. Give map: <catalogue id> (use find first), or play it in words.`;
+      scene = game.scenes.find(s => lc(s.name) === lc(name) && inSpace(s)) ?? null;
+      if (!scene) return `No place called "${name}" yet${game.scenes.find(s => lc(s.name) === lc(name)) ? ` in the ${SPACE} (a ${SANDBOX ? "campaign" : "sandbox"} scene has that name)` : ""}. Give map: <catalogue id> (use find first), or play it in words.`;
       notes.push("existing scene used as it is");
     }
     if (!scene) {
@@ -1219,7 +1236,7 @@ switch (act) {
         { globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } }, { inplace: false });
       data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: {
         place: name, map: rec.id, floor: a.floor ?? null, source: doc.uuid, made: Date.now(), dateMade: now.month || null } } });
-      scene = await Scene.create(data);
+      scene = await Scene.create(marked(data));
       made = true;
     }
 
@@ -1292,7 +1309,8 @@ switch (act) {
       const count = Math.max(1, Math.min(30, Number(w.count ?? 1)));
       // 1. already imported, 2. any other world NPC/creature not owned by a player, 3. the bestiaries
       let actor = game.actors.find(x => x.folder?.id === castFolder.id && lc(x.name) === lc(w.name));
-      if (!actor) actor = game.actors.find(x => lc(x.name) === lc(w.name) && x.type !== "character" && !x.hasPlayerOwner);
+      // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
+      if (!actor) actor = game.actors.find(x => lc(x.name) === lc(w.name) && x.type !== "character" && !x.hasPlayerOwner && (!SANDBOX || isSandboxActor(x)));
       if (!actor) {
         const order = w.pack ? [w.pack, ...BESTIARIES.filter(p => p !== w.pack)] : BESTIARIES;
         let hit = null; const near = [];
@@ -1307,7 +1325,7 @@ switch (act) {
         const doc = await hit.pack.getDocument(hit.e._id);
         const data = game.actors.fromCompendium(doc);
         data.folder = castFolder.id;
-        data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid } } });
+        data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
         actor = await Actor.create(data, { skipSpecialisationChoice: true });
         if (!actor) { out.push(`"${w.name}": import failed.`); continue; }
       }
@@ -1357,7 +1375,7 @@ switch (act) {
   }
 
   case "places": {
-    const mine = game.scenes.filter(s => s.getFlag("world", FLAG)?.place);
+    const mine = game.scenes.filter(s => s.getFlag("world", FLAG)?.place && inSpace(s));
     if (!mine.length) return "No places made yet.";
     const day = 86400e3, older = a.older != null ? Number(a.older) : null;
     const rows = mine.map(s => {
@@ -1395,7 +1413,7 @@ switch (act) {
     const cat = await catalogue();
     const regions = cat.filter(e => e.kind === "region");
     if (op === "maps") return "Region maps: " + regions.map(e => `${e.id} (${e.title}${e.scale === "source" ? "" : ", no scale"})`).join("; ");
-    const journeys = game.scenes.filter(s => mflag(s).journey);
+    const journeys = game.scenes.filter(s => mflag(s).journey && inSpace(s));
     let rec = null, scene = null, made = false;
     if (a.map) {
       rec = entryById(cat, a.map);
@@ -1407,7 +1425,7 @@ switch (act) {
       if (!rec) return "The catalogue has no region map.";
     }
     if (!scene) {
-      scene = await makeMapScene(rec, `Journey: ${rec.title}`, { journey: true });
+      scene = await makeMapScene(rec, `Journey: ${rec.title}${SANDBOX ? " (Sandbox)" : ""}`, { journey: true });
       if (!scene) return `The map ${rec.id} could not be loaded (pack ${rec.source.pack} missing?).`;
       made = true;
     }
@@ -1422,7 +1440,7 @@ switch (act) {
     if (op === "maps") return "Town maps: " + cat.filter(e => e.kind === "town").map(e => `${e.id} (${e.title})`).join("; ") +
       ". A town with no map of its own: open a ready street or market map (find {want: \"town street\"}).";
     if (!name) return "town needs place: the town's name";
-    let scene = game.scenes.find(s => mflag(s).town && lc(s.name) === lc(name)) ?? null, made = false;
+    let scene = game.scenes.find(s => mflag(s).town && lc(s.name) === lc(name) && inSpace(s)) ?? null, made = false;
     let rec = scene ? recOf(cat, scene) : null;
     if (!scene) {
       rec = entryById(cat, a.map ?? name);

@@ -426,6 +426,23 @@ def check_players(c, st):
     return result("players", "Players", "info", text)
 
 
+def check_space(c, st):
+    """The test sandbox owns the world clock while a sandbox scene is active (space.js, 2026-11-19).
+    Red when the campaign's date is parked while a campaign scene is active: the date switch failed."""
+    h = fresh_health(c, st)
+    if not h or not isinstance(h.get("space"), dict):
+        return None
+    sp = h["space"]
+    if sp.get("active") == "campaign" and sp.get("parked"):
+        return result("space", "Campaign date", "fail",
+                      "The campaign's date is still parked while a campaign scene is active: the world clock shows the sandbox's date.",
+                      "Reload the Gamemaster window (F5): it puts the campaign's date back. If it stays red, tell Claude.")
+    if sp.get("active") == "sandbox":
+        return result("space", "Campaign date", "info", "A sandbox scene is active: the calendar shows the sandbox's own date; "
+                      "the campaign's is parked and comes back when a campaign scene is active.")
+    return result("space", "Campaign date", "ok", "The calendar shows the campaign's own date.")
+
+
 def check_versions(c, st, last):
     h = fresh_health(c, st)
     if not h:
@@ -443,7 +460,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
-         "local", "players", "versions"]
+         "local", "space", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -451,7 +468,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "foundry": check_foundry, "backup": check_backup, "repo": check_repo, "disk": check_disks, "bridge": check_bridge,
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
-        "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local,
+        "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "space": check_space,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}
