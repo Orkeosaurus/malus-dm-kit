@@ -76,13 +76,23 @@ export async function inPage(what, arg) {
       return (list ?? []).map((x) => ({ id: x.id, title: x.title ?? "", author: x.author ?? "", duration: x.duration ?? "" }));
     }
     case "video": {                                                      // one video's title, author, length, embeddable
-      let text = null;
-      try { text = await Promise.race([app._fetchText(`https://www.youtube.com/watch?v=${arg}`), sleep(15000).then(() => null)]); } catch {}
-      if (!text) return { id: arg, read: false };
-      const s = (re) => { const m = re.exec(text); if (!m) return null; try { return JSON.parse(`"${m[1]}"`); } catch { return m[1]; } };
-      return { id: arg, read: true, title: s(/"videoDetails":\{"videoId":"[\w-]{11}","title":"((?:[^"\\]|\\.)*)"/),
-        author: s(/"videoDetails":\{[^{}]*?"author":"((?:[^"\\]|\\.)*)"/), seconds: Number(s(/"videoDetails":\{[^{}]*?"lengthSeconds":"(\d+)"/)) || null,
-        embed: s(/"playableInEmbed":(true|false)/) };
+      // oEmbed first (small JSON: title and channel), then the watch page for the length and whether it embeds.
+      // The first PC step read the watch page but found no videoDetails in it, so every pattern has a fallback.
+      const get = async (url) => { try { return await Promise.race([app._fetchText(url), sleep(15000).then(() => null)]); } catch { return null; } };
+      const watch = `https://www.youtube.com/watch?v=${arg}`;
+      let o = null;
+      const oe = await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watch)}`);
+      try { o = oe ? JSON.parse(oe.slice(oe.indexOf("{"), oe.lastIndexOf("}") + 1)) : null; } catch { o = null; }
+      const text = await get(watch);
+      const s = (re) => { const m = text ? re.exec(text) : null; if (!m) return null; try { return JSON.parse(`"${m[1]}"`); } catch { return m[1]; } };
+      const str = '"((?:[^"\\\\]|\\\\.)*)"';
+      const title = o?.title ?? s(new RegExp(`"videoDetails":\\{"videoId":"[\\w-]{11}","title":${str}`)) ?? s(/<meta name="title" content="([^"]*)"/)
+        ?? s(/<title>([^<]*?)(?: - YouTube)?<\/title>/);
+      const author = o?.author_name ?? s(new RegExp(`"ownerChannelName":${str}`)) ?? s(new RegExp(`"author":${str}`)) ?? s(/<link itemprop="name" content="([^"]*)"/);
+      const seconds = Number(s(/"lengthSeconds":"(\d+)"/)) || Math.round(Number(s(/"approxDurationMs":"(\d+)"/)) / 1000) || null;
+      const embed = s(/"playableInEmbed":(true|false)/);
+      return { id: arg, read: !!(o || text), title, author, seconds, embed: embed === null ? null : embed === "true" || embed === true,
+        how: [o ? "oembed" : oe ? `oembed unreadable (${oe.length} chars)` : "no oembed", text ? `watch page ${text.length} chars` : "no watch page"].join(", ") };
     }
     case "species": {                                                    // the field the score reads, on real actors (read only)
       const out = [];
@@ -166,8 +176,11 @@ export async function inPage(what, arg) {
       return (await walk("malus-narrator", 2)) ?? (await walk("malus-combat", 1));
     }
     case "play-clip": {                                                  // arg: src; plays on every client, as playAudio does
+      // not awaited: in this headless login sound is locked, and the local play waits for a click that never comes
+      // (the first PC step, 2026-11-19: a CDP timeout here). The broadcast to the other clients goes out at once.
       const AH = foundry.audio?.AudioHelper ?? AudioHelper;
-      await AH.play({ src: arg, volume: 0.6, loop: false }, true);
+      Promise.resolve().then(() => AH.play({ src: arg, volume: 0.6, loop: false }, true)).catch(() => {});
+      await sleep(500);
       return true;
     }
     case "time": {                                                       // arg {advance?: seconds}

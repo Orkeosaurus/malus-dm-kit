@@ -573,6 +573,29 @@ test("an arrival over a fight is dropped, and a fight carries on across a scene 
   assert.match(await t.over(c), /ended \(the fight is over\)/);
 });
 
+test("a fight's end that never reached the score: the 2 s check ends its music once the fight is gone (PC test, 2026-11-19)", async () => {
+  const t = engine();
+  const { c, r } = await t.fight([GUNDRIK(), ...bandits(2), cb("Dwarf ally", { species: "Dwarf", disposition: 1 })]);
+  assert.match(r, /fight music "dwarf"/);
+  assert.equal(await t.score.check(), null, "the fight is on: nothing changes");
+  globalThis.game.combats.splice(globalThis.game.combats.indexOf(c), 1);   // deleted, but no deleteCombat here
+  assert.match(await t.score.check(), /fight music "dwarf" \(2 Bandit\) ended \(the fight is over\); layer 1 is quiet/);
+  assert.equal(t.L1.playlist.length, 0);
+  assert.equal(t.S.cur, null);
+  assert.equal(t.S.fight, null, "and the fight is no longer counted as on");
+  assert.match(await t.score.hand({ foe: "skaven" }), /^layer 1: "terror" music for skaven/, "a foe named next plays its music");
+  assert.ok(t.score.trail().some((x) => /its fight c\d+ is gone; its end was missed$/.test(x)), "the trail says why");
+});
+
+test("a fight's end ends its music even when another fight is counted as running", async () => {
+  const t = engine();
+  const a = await t.fight([GUNDRIK(), ...bandits(2)]);
+  t.S.fight = { combatId: "elsewhere", cue: "battle", who: "2 Bandit", waiting: false };   // the running fight is another one
+  assert.match(await t.over(a.c), /ended \(the fight is over\); layer 1 is quiet$/);
+  assert.equal(t.L1.playlist.length, 0);
+  assert.equal(t.S.fight?.combatId, "elsewhere", "the other fight stays");
+});
+
 test("the score's state survives a reload of the Gamemaster window; a fight from before the reload isn't started again", async () => {
   const t = engine();
   const { c } = await t.fight([GUNDRIK(), ...bandits(2)]);

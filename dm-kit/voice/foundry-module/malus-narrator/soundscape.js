@@ -656,7 +656,7 @@ export async function handle(a = {}) {
       const app = tube();
       return JSON.stringify({ ...(globalThis.MalusScore?.levels?.() ?? {}), vol1: app?.players?.[MUSIC]?.getVolume?.() ?? null,
         vol2: app?.players?.[LAYER]?.getVolume?.() ?? null, mix1: app?.tabVolumes?.[MUSIC] ?? null, mix2: app?.tabVolumes?.[LAYER] ?? null,
-        locked: !!game.audio?.locked, score: SC ? { cur: SC.S.cur?.cue ?? null, level: SC.S.cur?.level ?? null, hold: SC.S.hold, fight: SC.S.fight?.cue ?? null, waiting: !!SC.S.fight?.waiting } : null });
+        locked: !!game.audio?.locked, score: SC ? { cur: SC.S.cur?.cue ?? null, level: SC.S.cur?.level ?? null, hold: SC.S.hold, fight: SC.S.fight?.cue ?? null, waiting: !!SC.S.fight?.waiting, note: SC.statusNote(), trail: SC.trail() } : null });
     }
     case "stopped": {
       // the YouTube Music macro stopped layer 1 by hand: a theme, music or a cue on it is over, nothing comes back

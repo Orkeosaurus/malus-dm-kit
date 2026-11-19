@@ -376,7 +376,9 @@ test("the score PC test's in-page half (dm-kit/build-test/music-fit/page.mjs): t
   assert.deepEqual(who.macros, ["Scene Maker", "DM Tools"], "the mock has only the YouTube Music macro");
   const lv = await inPage("levels");
   assert.deepEqual(Object.keys(lv).sort(), ["duck", "duckGain", "fade", "fadeTo", "locked", "mix1", "mix2", "score", "speaking", "voice", "vol1", "vol2"]);
-  assert.deepEqual(lv.score, { cur: null, level: null, hold: null, fight: null, waiting: false });
+  const { trail, ...rest } = lv.score;
+  assert.deepEqual(rest, { cur: null, level: null, hold: null, fight: null, waiting: false, note: "" });
+  assert.ok(Array.isArray(trail) && trail.every((x) => /^\d\d:\d\d:\d\d /.test(x)), "the score's trail, with the time");
   assert.match(await inPage("yt", { action: "score", cue: "dread" }), /^layer 1: story music "dread"/);
   assert.equal((await inPage("levels")).score.cur, "dread");
   assert.match(await inPage("ss", { op: "statusline" }), /Score: story music "dread", 10 min left/);

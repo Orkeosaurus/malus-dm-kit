@@ -288,6 +288,9 @@ export function createScore(api) {
   const save = () => { try { globalThis.sessionStorage?.setItem(SAVE, JSON.stringify(S)); } catch {} };
   const load = () => { try { const s = JSON.parse(globalThis.sessionStorage?.getItem(SAVE) ?? "null"); if (s && typeof s === "object") Object.assign(S, s); } catch {} };
   const failed = (why) => { S.failure = { t: Date.now(), why }; save(); console.warn(`Malus DM | score: ${why}`); return why; };
+  // the last 80 things the score saw and did, with this PC's time, for the PC test (soundscape op "levels")
+  const trail = [];
+  const note = (what) => { trail.push(`${new Date().toTimeString().slice(0, 8)} ${what}`); if (trail.length > 80) trail.shift(); };
   async function data() {
     const lib = await api.library();
     const live = await api.live();
@@ -367,6 +370,7 @@ export function createScore(api) {
       return `waiting: sound is locked in the Gamemaster window until someone clicks in it; ${m.label} starts then${fight ? `.${await fallbackOn(d.score)}` : ""}`;
     }
     pending = null;
+    note(`start ${m.label}${m.combatId ? ` for fight ${m.combatId}` : ""}: ${queue.length} tracks`);
     await api.ready(app);
     // what layer 1 had, to bring back after; a cue that replaces another keeps the one it had
     const before = S.cur && onLayer() ? S.cur.before : api.snapshot(app);
@@ -384,8 +388,10 @@ export function createScore(api) {
       if (c.before) await api.restore(app, c.before); else await api.clearLayer(app, MUSIC);
       fade(1, 0);
       const why = failed(`${m.label} didn't start within 10 seconds (no internet, or YouTube refused the tracks)`);
+      note(why);
       return fight ? `${why}.${await fallbackOn(d.score)}` : why;
     }
+    note(`${m.label} plays "${now.title}"`);
     fade(1, FADE_IN);
     duck(true);
     if (fight) await fallbackOff();
@@ -408,6 +414,7 @@ export function createScore(api) {
   async function end(why = "", { back = true } = {}) {
     const c = S.cur;
     if (!c) return "no score music is playing";
+    note(`end ${c.label}${why}${onLayer(c) ? "" : " (not on layer 1)"}`);
     if (!onLayer(c)) {
       S.cur = null; save();
       if (api.M.theme) api.M.before = c.before;            // under a theme: the theme's end brings back what was before the cue
@@ -431,6 +438,7 @@ export function createScore(api) {
   // a moment wants layer 1
   async function want(m) {
     const d = decide({ level: m.level, cue: m.cue, flavour: m.flavour }, { ...blockers(), cur: S.cur && onLayer() ? S.cur : null });
+    note(`want ${m.label}: ${d}${S.cur ? ` (playing: ${S.cur.label}${onLayer() ? "" : ", not on layer 1"})` : ""}`);
     if (m.level === "fight" && (d === "held" || d === "after") && S.fight) { S.fight.waiting = true; save(); }
     if (d === "held") return `held: ${S.hold === "dustin" ? "the score is switched off" : "music Dustin asked for is playing"}, so ${m.label} doesn't start`;
     if (d === "skip") return `${m.label} skipped: ${busy()} is playing`;
@@ -468,16 +476,23 @@ export function createScore(api) {
     const { cue, who } = fightOf(combat, score);
     S.fight = { combatId: combat.id, cue, who, waiting: false };
     save();
+    note(`fight ${combat.id} started: ${who} -> "${cue}"`);
     return want({ cue, level: "fight", label: `fight music "${cue}" (${who})`, combatId: combat.id });
   }
   async function fightEnded(combat) {
-    if (!combat || S.fight?.combatId !== combat.id) return null;
-    S.fight = null; save();
+    if (!combat) return null;
+    const ours = S.fight?.combatId === combat.id, onIt = S.cur?.combatId === combat.id;
+    note(`fight ${combat.id} ended (${ours ? "the running fight" : S.fight ? `running: ${S.fight.combatId}` : "no fight running"}; ${onIt ? "its music plays" : S.cur ? `playing: ${S.cur.label} for ${S.cur.combatId ?? "no fight"}` : "nothing playing"})`);
+    if (!ours && !onIt) return null;
+    if (ours) S.fight = null;
+    save();
     if (pending && !pending.valid()) pending = null;     // a fight that has ended starts nothing on a later click
     await fallbackOff();
-    if (S.cur?.combatId === combat.id) return end(" (the fight is over)");
+    if (onIt) return end(" (the fight is over)");
     return "the fight is over";
   }
+  // a fight's music whose fight is gone (its end was missed: a reload, a lost message), checked every 2 s
+  const fightGone = (id) => !!id && !game.combats?.get?.(id)?.started;
   async function arrive(scene) {
     if (!scene) return null;
     // a story cue or an arrival ends with the scene; a fight carries on
@@ -503,10 +518,16 @@ export function createScore(api) {
     // layer 2 at half while any music plays on layer 1 (whoever started it), back up after 6 s without
     if (playing()) { quietN = 0; if (!G.duck) duck(true); }
     else if (G.duck && !game.audio?.locked && ++quietN >= 3) { quietN = 0; duck(false); }
+    if (S.fight && !S.fight.waiting && fightGone(S.fight.combatId)) { note(`fight ${S.fight.combatId} is gone; its end was missed`); S.fight = null; save(); }
+    if (S.cur?.level === "fight" && fightGone(S.cur.combatId)) {
+      note(`${S.cur.label}: its fight ${S.cur.combatId} is gone; its end was missed`);
+      return end(" (the fight is over)");
+    }
     const c = S.cur;
     if (c) {
       if (!onLayer(c)) {
         if (api.M.theme) { if (c.until && Date.now() > c.until) return end(" (its time is up)"); return null; }
+        note(`${c.label}: layer 1 was taken by other music`);
         S.cur = null; save(); duck(playing());              // someone else put music on layer 1: it is theirs now
         return "layer 1 was taken by other music";
       }
@@ -532,6 +553,7 @@ export function createScore(api) {
 
   // ---- the DM's and Dustin's hands: {op: "score", ...} (never a reserved word as a key) ----
   async function hand(a = {}) {
+    if (Object.keys(a).some((k) => k !== "op")) note(`asked: ${JSON.stringify(a)}`);
     const d = await data();
     const cues = d.score.cues ?? {};
     const names = Object.keys(cues).join(", ");
@@ -635,6 +657,7 @@ export function createScore(api) {
   function onStopped() {
     // {action: "stop"} on layer 1: a cue ends without bringing anything back; music he asked for stops holding
     const was = S.cur;
+    note(`layer 1 stopped by hand${was ? `: ${was.label} ended` : ""}`);
     S.cur = null; S.next = null; pending = null; S.released = null;
     if (S.hold === "asked") S.hold = null;
     if (S.fight) S.fight.waiting = false;
@@ -644,10 +667,11 @@ export function createScore(api) {
   }
   function onMusic() {
     // named music Dustin asked for has replaced layer 1: the score holds until it is stopped, or hold false
+    note("music Dustin asked for is on layer 1: the score holds");
     S.cur = null; S.next = null; S.hold = "asked"; S.released = null; pending = null; save();
     fade(1, 0); duck(true);
   }
-  const onTheme = (on) => duck(!!on);                      // music on layer 1 (a theme, or what it brought back): layer 2 at half
+  const onTheme = (on) => { note(`theme ${on ? "on" : "off"}`); duck(!!on); };                      // music on layer 1 (a theme, or what it brought back): layer 2 at half
 
   function init() {
     load();
@@ -655,6 +679,7 @@ export function createScore(api) {
     if (S.fight && !live.some((c) => c.id === S.fight.combatId)) S.fight = null;
     for (const c of live) if (!S.seen.includes(c.id)) S.seen.push(c.id);   // a fight from before the reload isn't started again
     save();
+    note(`window loaded: ${S.cur ? S.cur.label : "nothing playing"}${S.fight ? `, fight ${S.fight.combatId} on` : ""}`);
     Hooks.on("updateCombat", (combat, changes) => {
       if (!api.tableGM() || !("round" in (changes ?? {})) || !combat.started) return;
       api.serial(() => fightStarted(combat));
@@ -675,7 +700,7 @@ export function createScore(api) {
   }
 
   return {
-    S, init, hand, want, start, end, check, arrive, fightStarted, fightEnded, corrupted, statusNote,
+    S, init, hand, want, start, end, check, arrive, fightStarted, fightEnded, corrupted, statusNote, trail: () => [...trail],
     onUnlock, onStopped, onMusic, onTheme, get pending() { return pending; },
   };
 }

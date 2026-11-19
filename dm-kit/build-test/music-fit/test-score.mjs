@@ -33,7 +33,7 @@ const RUN = `mf${Date.now().toString(36)}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0, warns = 0;
 const pass = (what) => console.log(`PASS ${what}`);
-const fail = (what, got) => { fails++; console.log(`FAIL ${what}${got !== undefined ? `\n     got: ${typeof got === "string" ? got : JSON.stringify(got)}` : ""}`); };
+const fail = (what, got) => { fails++; console.log(`FAIL ${what} (at ${new Date().toTimeString().slice(0, 8)})${got !== undefined ? `\n     got: ${typeof got === "string" ? got : JSON.stringify(got)}` : ""}`); };
 const warn = (what) => { warns++; console.log(`WARN ${what}`); };
 const info = (what, more = "") => console.log(`INFO ${what}${more ? `\n     ${String(more).replace(/\n/g, "\n     ")}` : ""}`);
 const check = (ok, what, got) => (ok ? pass(what) : fail(what, got));
@@ -47,6 +47,30 @@ async function until(fn, ok, ms = 20000, every = 1000) {
 const found = await findGamePage();
 if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
 const page = (what, arg = null, ms = 90000) => evaluate(found.page, `(${inPage.toString()})(${JSON.stringify(what)}, ${JSON.stringify(arg)})`, ms);
+
+// The hidden Claude login keeps the modules it loaded until it reloads; a deploy doesn't reload it. So it reloads
+// first, or it runs the old narrator module (the first PC step, 2026-11-19: "liveList is not a function").
+async function reloadClaude() {
+  let was = null;
+  try { was = await evaluate(found.page, "performance.timeOrigin", 5000); } catch { /* the wait below still needs a new page */ }
+  try { await evaluate(found.page, "setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch { /* the page goes away */ }
+  const until_ = Date.now() + 90000;
+  while (Date.now() < until_) {
+    await sleep(1500);
+    const p = await findGamePage();
+    if (!p.page) continue;
+    try {
+      const r = await evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready, ss: !!globalThis.MalusSoundscape, score: !!globalThis.MalusScore?.levels }))()", 5000);
+      if (!r || r.origin === was || !r.ready || !r.ss || !r.score) continue;
+      found.page = p.page;
+      await sleep(5000);
+      return true;
+    } catch { /* still loading */ }
+  }
+  return false;
+}
+if (!(await reloadClaude())) { console.log("FAIL the hidden Claude login did not come back with the narrator module within 90 s of its reload"); process.exit(1); }
+pass("the hidden Claude login reloaded, so it runs the pushed modules too");
 const retry = (what) => async (args, tries = 6) => {
   for (let i = 1; ; i++) {
     const r = await page(what, args);
@@ -88,7 +112,7 @@ info("tracks named by title, as found now (pin these ids in the library in the c
 for (const id of ["eQ31R5B8-Eo", "zSDFaw078Hc", "ysUhh-JQZRw", "KdV05cskpc4"]) {
   const v = await page("video", id).catch(() => ({ id, read: false }));
   const inList = byId.get(id);
-  info(`Dustin's link ${id}${inList ? " (in the playlist)" : ""}`, v.read ? `"${v.title}" by ${v.author}, ${v.seconds ? `${Math.floor(v.seconds / 60)}:${String(v.seconds % 60).padStart(2, "0")}` : "length ?"}, plays embedded: ${v.embed}` : inList ? line(inList) : "couldn't be read");
+  info(`Dustin's link ${id}${inList ? " (in the playlist)" : ""}`, v.read ? `"${v.title}" by ${v.author}, ${v.seconds ? `${Math.floor(v.seconds / 60)}:${String(v.seconds % 60).padStart(2, "0")}` : "length ?"}, plays embedded: ${v.embed ?? "?"} (${v.how})` : inList ? line(inList) : `couldn't be read (${v.how ?? "no answer"})`);
   if (v.read && v.embed === false) warn(`${id} can't play embedded (YouTube error 101/150 in Foundry Tube)`);
 }
 info("species as the score reads it (system.details.species.value)", (await page("species").catch(() => [])).map((x) => `${x.type}: ${x.name}: ${JSON.stringify(x.species)}`).join("\n"));
@@ -117,18 +141,30 @@ console.log(`layer 1 as found: ${before.playlist.length} tracks (index ${before.
 await page("clear");
 await score({ hold: false });
 
-const made = { actors: [], scenes: [], combats: [] };
+const made = { actors: [], scenes: [], combats: [], every: [] };
 let copy = null, timeMoved = 0, player = null;
 const A = {};
 
 async function fight(foes, label) {
   const r = await page("fight", { run: RUN, scene: made.scenes[0], foes });
   if (r?.error) throw new Error(`${label}: ${r.error}`);
-  made.combats.push(r.combat);
+  made.combats.push(r.combat); made.every.push(r.combat);
   return r.combat;
 }
-async function endFight(c) { await page("end-fight", { run: RUN, combat: c }); made.combats = made.combats.filter((x) => x !== c); }
+async function endFight(c) {
+  const ok = await page("end-fight", { run: RUN, combat: c });
+  if (ok !== true) fail(`the test's fight ${c} could not be deleted`, ok);
+  made.combats = made.combats.filter((x) => x !== c);
+}
 const quiet = () => until(() => L(0), (l) => l.n === 0, 15000);
+// a fight's end: layer 1 goes quiet (or comes back as it was, when want says so)
+async function endedQuiet(c, what) {
+  await endFight(c);
+  const l = await quiet();
+  if (l.n === 0) return pass(`${what}: its end fades out to quiet`);
+  const lv = await gmLevels();
+  fail(`${what}: its end fades out to quiet`, { layer: { n: l.n, title: l.title }, score: lv?.score?.note || lv?.score });
+}
 
 async function clickWait() {
   let lv = await gmLevels();
@@ -196,13 +232,13 @@ async function run() {
     c = await fight(foes, what);
     l = await until(() => L(0), (x) => sameSet(x.ids, battle), 20000);
     check(sameSet(l.ids, battle), `3. ${what}: the battle tracks`, { ids: l.ids });
-    await endFight(c); await quiet();
+    await endedQuiet(c, `3. ${what}`);
   }
   c = await fight([{ actor: A.bandit, n: 2 }, { actor: A.dwarf, n: 1, disposition: 1 }], "dwarf ally");
   const dwarfIds = [...pool("dwarf", { fight: true })];
   l = await until(() => L(0), (x) => x.n > 0, 20000);
   check(dwarfIds.length ? l.ids[0] === dwarfIds[0] && within(l.ids.slice(1), battle) : within(l.ids, battle), `3. a dwarf NPC ally: ${dwarfIds.length ? "Khazad-dum, then battle" : "battle (Khazad-dum not found by title)"}`, { ids: l.ids.slice(0, 3), title: l.title });
-  await endFight(c); await quiet();
+  await endedQuiet(c, "3. a dwarf NPC ally");
 
   // check 4: a theme, then a fight starts and ends: the theme plays on
   r = await yt({ action: "theme", name: "Gundrik's deal" });
@@ -365,12 +401,24 @@ async function run() {
 }
 
 // ---------- the headless player login ("Dustin (Player)") for the dip check ----------
+// one CDP command to a page (evaluate only sends Runtime.evaluate)
+function cdp(target, method, params = {}, ms = 10000) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    const t = setTimeout(() => { ws.close(); reject(new Error("CDP timeout")); }, ms);
+    ws.onopen = () => ws.send(JSON.stringify({ id: 1, method, params }));
+    ws.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id !== 1) return; clearTimeout(t); ws.close(); m.error ? reject(new Error(m.error.message)) : resolve(m.result); };
+    ws.onerror = () => { clearTimeout(t); reject(new Error("CDP connection failed")); };
+  });
+}
+
 async function startPlayer() {
   const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
   if (!who.player) throw new Error('no user "Dustin (Player)"');
   if (!fs.existsSync(EDGE)) throw new Error(`no Edge at ${EDGE}`);
   const PORT = 9335, dir = path.join(os.tmpdir(), "malus-music-test-player");
-  const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${dir}`, "--autoplay-policy=no-user-gesture-required", "--mute-audio", `${FOUNDRY}/join`], { stdio: "ignore", detached: false });
+  const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${dir}`, "--autoplay-policy=no-user-gesture-required", "--mute-audio",
+    "--window-size=1280,800", "--no-first-run", "--no-default-browser-check", `${FOUNDRY}/join`], { stdio: "ignore", detached: false });
   const pageAt = async (prefix) => {
     for (let i = 0; i < 40; i++) {
       try { const ps = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); const p = ps.find((x) => x.type === "page" && x.url.startsWith(prefix)); if (p) return p; } catch {}
@@ -380,10 +428,28 @@ async function startPlayer() {
   };
   const join = await pageAt(`${FOUNDRY}/join`);
   await sleep(2000);
-  await evaluate(join, `(() => { const s = document.querySelector('select[name="userId"]'); s.value = ${JSON.stringify(who.player)}; s.dispatchEvent(new Event("change", { bubbles: true })); document.querySelector('button[name="join"], button[type="submit"]').click(); return true; })()`);
+  // Foundry v14's join form, as dm-kit/panel/claude-login.mjs fills it for the Claude login (that one works)
+  const joined = await evaluate(join, `(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < 30 && !document.querySelector("select[name=userid], select"); i++) await sleep(500);
+    const s = document.querySelector("select[name=userid]") ?? document.querySelector("select");
+    if (!s) return "no join form at " + location.pathname;
+    const o = [...s.options].find((o) => o.value === ${JSON.stringify(who.player)} || o.textContent.trim() === "Dustin (Player)");
+    if (!o) return "no Dustin (Player) on the join form";
+    if (o.disabled) return "Dustin (Player) is already logged in";
+    s.value = o.value; s.dispatchEvent(new Event("change", { bubbles: true }));
+    await sleep(300);
+    (document.querySelector("button[name=join]") ?? document.querySelector('button[type="submit"]')).click();
+    return "joining";
+  })()`, 30000);
+  if (joined !== "joining") throw new Error(joined);
   const game_ = await pageAt(`${FOUNDRY}/game`);
   for (let i = 0; i < 60; i++) { if (await evaluate(game_, "!!(window.game?.ready && globalThis.MalusScore?.levels)").catch(() => false)) break; await sleep(1000); }
   await sleep(3000);
+  // one real click on the board (a trusted input event over CDP), so Foundry unlocks this login's sound
+  await cdp(game_, "Input.dispatchMouseEvent", { type: "mousePressed", x: 640, y: 420, button: "left", clickCount: 1 }).catch(() => {});
+  await cdp(game_, "Input.dispatchMouseEvent", { type: "mouseReleased", x: 640, y: 420, button: "left", clickCount: 1 }).catch(() => {});
+  await sleep(1500);
   pass("8. a headless player login as Dustin (Player) is in the game");
   const ev = (x) => evaluate(game_, x, 30000);
   return {
@@ -407,6 +473,11 @@ try {
 } catch (e) {
   fail(`the test stopped: ${e.message}`);
 } finally {
+  // what the score saw and did, for the cloud thread to read with the FAIL lines (their times match)
+  if (fails) {
+    const lv = await gmLevels();
+    info("the score's trail in the Gamemaster window (last 80)", (lv?.score?.trail ?? ["(none: the Gamemaster window didn't answer)"]).join("\n"));
+  }
   // put everything back: fights, the scene, the clock, the copy's Corruption, layer 1, the score's switch
   if (player) await player.close().catch(() => {});
   for (const c of made.combats) await page("end-fight", { run: RUN, combat: c }).catch(() => {});
@@ -424,7 +495,7 @@ try {
   await page("mark", { run: RUN, scenes: places }).catch(() => {});
   if (opt("--keep")) console.log(`kept for a look: actors ${made.actors.join(", ")}; scenes ${[...made.scenes, ...places].join(", ")} (delete the "zz Music test" ones by hand)`);
   else {
-    const gone = await page("cleanup", { run: RUN, combats: made.combats, actors: made.actors, scenes: [...made.scenes, ...places] }).catch((e) => [`cleanup failed: ${e.message}`]);
+    const gone = await page("cleanup", { run: RUN, combats: made.every, actors: made.actors, scenes: [...made.scenes, ...places] }).catch((e) => [`cleanup failed: ${e.message}`]);
     console.log(`deleted what this test made: ${gone.join(", ") || "nothing"}`);
   }
 }
