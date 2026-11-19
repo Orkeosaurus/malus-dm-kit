@@ -54,10 +54,10 @@ What is still made on the PC:
 - Changes inside the Foundry world (scenes, actors, journals, settings). The PC step makes them
   by running a script or macro that came from the repo, after a world backup.
 
-Builds begun on the PC before 2026-11-19 ("Build the test sandbox", "Fix DM rebuilding the
-tutorial map", "Add Gundrik's Uncut Gems theme") finish there the old way: edit in the kit, test,
-commit naming the build. A cloud build stays out of the files they are changing. Delete this
-paragraph when the three are done.
+A build stays out of the files another running build is changing. A build taken over part-way
+starts from its handoff, `project-files/briefs/handoff-<build>.md`: the three builds that were
+running on the PC on 2026-11-19 (test sandbox, map rebuild, Gundrik's theme) pushed one each and
+carry on in cloud threads.
 
 The DM and the rules clerk never see git: their folders have no `.git` above them. Don't give
 them one, and don't send them here.

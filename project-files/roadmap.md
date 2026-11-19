@@ -54,8 +54,8 @@ project, or parked on purpose.
 
 | Work | Thread | State | Blocks |
 | --- | --- | --- | --- |
-| Let the DM rebuild any map, open the tutorial by describing the scene and what players will learn, and keep improvised tokens in step with the story | "Fix DM rebuilding the tutorial map" (on the PC) | Cause found. Asked to push its edits to the DM guide, `scene-maker.js`, `dm-helper.js` and `TUTORIAL.md`, then leave those files to the sandbox build. The thread shows as waiting on Dustin. | Sandbox Build 1, which edits the same files |
-| Test sandbox, Build 1 (the playable sandbox that takes over the tutorial) | "Build the test sandbox" (on the PC, Opus) | Started 18 Nov, 11:57 PM Eastern. Working first on the parts the map fix does not touch. | Build 2, and every "next" item below |
+| Let the DM rebuild any map, open the tutorial by describing the scene and what players will learn, and keep improvised tokens in step with the story | "Fix DM rebuilding the tutorial map" (on the PC), handed over 19 Nov to "Finish the map rebuild in the repo" (cloud; `briefs/handoff-map-rebuild.md`) | Cause found. Asked to push its edits to the DM guide, `scene-maker.js`, `dm-helper.js` and `TUTORIAL.md`, then leave those files to the sandbox build. The thread shows as waiting on Dustin. | Sandbox Build 1, which edits the same files |
+| Test sandbox, Build 1 (the playable sandbox that takes over the tutorial) | "Build the test sandbox" (on the PC, Opus), handed over 19 Nov to "Finish the test sandbox in the repo" (cloud; `briefs/handoff-test-sandbox.md`) | Started 18 Nov, 11:57 PM Eastern. Working first on the parts the map fix does not touch. | Build 2, and every "next" item below |
 | Voice heard twice when Dustin plays from the player login | "Build the DM Helper's table awareness" | Fix is in. Waiting for Dustin to say whether he heard the replayed line once or twice. | Nothing |
 | Sable joining from her own computer | "Get Sable into the Malus game" | Address sent and tested from outside. Waiting to hear that Sable got in. | Nothing |
 
@@ -63,7 +63,8 @@ project, or parked on purpose.
 
 Each item names who does it under the workflow rules: design on Fable, build on Opus, or Dustin.
 Since 2026-11-19 a build is written in the repo by a cloud thread and the PC only pulls, deploys
-and tests it (rule 8; repo `CLAUDE.md`). Builds already running on the PC finish there.
+and tests it (rule 8; repo `CLAUDE.md`). The three builds that were running on the PC that day pushed handoffs
+(`project-files/briefs/handoff-*.md`) and carry on in cloud threads.
 
 ### 1. Finish the map rebuild fix, then sandbox Build 1 (in progress)
 
