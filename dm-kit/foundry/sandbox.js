@@ -526,6 +526,16 @@ case "build": {
     `${actors.length} actor(s) (${actors.map(x => x.name).join(", ") || "none"}); ${journals.length} journal(s) (${journals.map(j => j.name).join(", ") || "none"}).`,
     unflagged.length ? `It would leave, with no sandbox flag: ${unflagged.map(d => d.name).join(", ")}.` : "",
     `ids: ${JSON.stringify({ scenes: sbScenes.map(x => x.id), actors: actors.map(x => x.id), journals: journals.map(x => x.id) })}`].filter(Boolean).join("\n");
+  // a window looking at a scene while it is deleted goes black until reloaded (PC step 2026-11-19, the table GM's
+  // window): first every logged-in user looking at a sandbox scene is moved to a campaign scene (only viewed, the
+  // active scene and the date are not changed); the new hub's activation brings them to it after
+  const away = wasActive ?? game.scenes.find(x => !isSandboxScene(x) && x.navigation) ?? game.scenes.find(x => !isSandboxScene(x));
+  const lookers = game.users.filter(u => u.active && sbScenes.some(x => x.id === (u.isSelf ? canvas?.scene?.id : u.viewedScene)));
+  if (away && lookers.length) {
+    for (const u of lookers) { if (u.isSelf) await away.view(); else game.socket.emit("pullToScene", away.id, u.id); }
+    await sleep(1500);
+    say(`Moved ${lookers.map(u => u.name).join(", ")} to view "${away.name}" while the old sandbox scenes are deleted.`);
+  }
   for (const c of game.combats.filter(c => sbScenes.some(s => s.id === c.scene?.id))) await c.delete();
   const lessons = game.journal.getName(LESSONS);
   if (sbScenes.length) await Scene.deleteDocuments(sbScenes.map(s => s.id));
