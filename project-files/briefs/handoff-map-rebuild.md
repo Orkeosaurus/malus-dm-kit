@@ -1,6 +1,6 @@
 # Handoff: the DM can rebuild any map
 
-Status: code done in the cloud (32f1c70, thread "Finish the map rebuild in the repo"); waiting on the PC step below
+Status: DONE. Code in the cloud (32f1c70, thread "Finish the map rebuild in the repo"); PC step PASSED 2026-11-19 on 96d68b4
 Thread: "Fix the DM's tutorial map rebuild" (2026-11-18/19, Opus build). Handed off because Dustin moved
 all work to the repo (2026-11-19: "move all work to the repo"); the PC only pulls, deploys and tests.
 
@@ -136,6 +136,16 @@ No player logged in, Foundry up with Malus, the hidden Claude login up.
    out: report it, and the DM keeps it when it is as it should begin. The tutorial's two scenes are left alone
    (the sandbox replaces them; their rebuild is "Tutorial setup" after a yes).
 8. Report to the thread: the commit tested and each line of steps 5 and 7.
+
+## PC step result (2026-11-19, thread "Test the map rebuild on the PC")
+
+PASSED on commit 96d68b4: test-rebuild.mjs 24 pass, 0 fail, on the crypt map. Sync green, deploy clean (9 macros,
+0 drift). World backed up first: `Backups\malus-world\malus-2026-11-19_012051-before-rebuild-test`. seed-starts.mjs
+kept 99 campaign scenes (Night of Blood checked against the backups first: not played on). It also kept the default
+"Foundry Virtual Tabletop" landing scene (harmless). Dustin chose "Yes, delete them" (06:21 UTC) for the five
+"zz Rebuild test" scenes; they were still in place after the test, so `test-rebuild.mjs --cleanup` deletes them.
+Later, when scene-maker.js's rebuild section is next touched: drop builderOf's `world.tutorial` fallback to
+"Tutorial setup" (the sandbox build retires that macro; the fallback is guarded and harmless meanwhile).
 
 ## Out of scope
 
