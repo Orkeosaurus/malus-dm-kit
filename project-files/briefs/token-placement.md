@@ -159,6 +159,11 @@ Kept in image pixels of the map picture, like `ways_in` and `spots` today.
   "behind the bar" on the side away from the room's door; a table gives seats round it; a bed
   gives "bed"; a stall, pen or trough gives "stall"; a forge gives "forge"; an altar gives
   "altar"). Existing made places get theirs the next time they are opened, from the same seed.
+- **Painted figures count as taken** (Dustin's picture of the sandbox inn's pen, 2026-11-19: most
+  of its stalls already have a horse painted in them). A person or animal painted into the map
+  is marked as a solid, and a stall, bed or seat that is painted occupied gets no spot. Only a
+  visibly empty stall is a "stall" spot. The open ground inside a pen or stable is an area
+  ("pen", "stable yard") and is what a horse gets when no stall is empty.
 - Doors need no marks: "by the door" spots are worked out from the door walls, one square to
   either side, inside or outside.
 - Spots named in play (R2-4): on the scene, `flags.world.<FLAG>.named[]`, in yards.
@@ -176,7 +181,7 @@ wants in order, and the fallback. Generic, added to by editing the file. First s
 | barkeep, innkeeper | bar-back, counter-back, hearth | open floor of the taproom or biggest room |
 | patron, drinker | seat, hearth | open floor of that room, spread |
 | guard, sentry, doorman | door (the one named in `at`, else the way in), gate | beside the way in |
-| horse, mule, ox, mount | stall, stable (room), pen, yard | outside by the way in |
+| horse, mule, ox, mount | stall (an empty one), pen (the open ground inside), stable (room), yard | outside by the way in |
 | stablehand, groom | stable (room), yard | beside a horse |
 | merchant, pedlar | counter-back, stall-front, market area | open ground near the way in |
 | smith | forge, smithy (room) | yard |
@@ -279,7 +284,8 @@ a bar, two tables, two stalls, a yard, a locked store room and three PCs:
 - 1,000 random casts of mixed sizes: no token on a wall, a solid, another token or off the map.
 - A barkeep lands behind the bar; a second one too (cap 2); a third goes to the fallback and the
   answer says so. A map with no bar gives the "no bar" line and a free point in the taproom.
-- Three horses: two in the stalls, the third in the yard, said so.
+- Three horses: two in the empty stalls, the third on the open ground of the pen, said so; none
+  on a stall marked as painted occupied, none outside the pen wall.
 - A guard with `at: {door}` stands beside that door, not in it.
 - Six patrons spread: no two within a square and a half, none on a table.
 - "out of sight": no clear line from any PC to the point; with nowhere unseen it says so.
@@ -300,8 +306,8 @@ In the PC step (docs/agents/pc-step.md; players out, world backup first), a test
   store room; `check` is clean, then finds and fixes planted offenders and leaves a PC copy alone.
 - On one made dungeon and one made village: a sleeper lands by a bed, a guard at the way in,
   nobody on furniture.
-- `get-scene-image` of the test scene and of the rebuilt sandbox hub, LOOKED AT: horses in the
-  stalls, Marta behind the bar, the notice board flat on a wall, nobody on a wall.
+- `get-scene-image` of the test scene and of the rebuilt sandbox hub, LOOKED AT: both horses
+  inside the pen wall and on no painted horse, Marta behind the bar, the notice board flat on a wall, nobody on a wall.
 - Timing: a `cast` of six stays under a second; `check` on the hub under two.
 - The test scenes are removed by the script's `--cleanup` after Dustin's OK, as in earlier builds.
 
