@@ -9,6 +9,9 @@ picks it up within a few seconds and:
 3. pops it open on those players' screens (unless `"show": false`),
 4. writes where it got to in `handouts/status.md`.
 
+The test sandbox has its own: `sandbox/handouts/<id>.json`, same format, served as `sandbox-<id>` into the
+folders "Sandbox handouts" and "Sandbox recaps" (`sandbox/SANDBOX.md`). Never put a sandbox handout here.
+
 Change the file and the journal is rebuilt and shown again. Deleting the file leaves the
 journal in Foundry (ask Dustin before deleting journals). Files starting with `_` are ignored.
 

@@ -3,6 +3,8 @@
 One file per NPC the party deals with: `npcs\<slug>.md` (slug = the name in lower case with
 hyphens, for example `greta-holm.md`). Written and edited by the DM with its normal file tools.
 Files starting with `_` (like `_template.md`) and this README are ignored by the code.
+The test sandbox keeps its own cards, same format, in `sandbox\npcs\` (journal "People you've met
+(Sandbox)"); a reset puts them back to `sandbox\start\npcs\`. Never mix the two folders.
 
 What reads them:
 - The bridge (`panel\npc_cards.py`). In the campaign, when a prompt names a card's NPC (by `name`

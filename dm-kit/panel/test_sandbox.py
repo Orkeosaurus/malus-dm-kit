@@ -254,5 +254,41 @@ class Endpoints(Folders):
         self.assertTrue(r["ok"])
 
 
+class KitFiles(unittest.TestCase):
+    """The real files in the DM kit's sandbox folder: what the bridge prompt and the Sandbox setup macro read."""
+    SB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sandbox")
+
+    def read(self, *parts):
+        with open(os.path.join(self.SB, *parts), encoding="utf-8") as f:
+            return f.read()
+
+    def test_the_prompt_points_at_a_short_sandbox_md(self):
+        self.assertIn("sandbox/SANDBOX.md", B.SANDBOX_PROMPT)
+        text = self.read("SANDBOX.md")
+        self.assertLess(len(text.encode("utf-8")), 8192)            # brief section 7: under 8 KB
+        self.assertIn("RULE ZERO", B.SANDBOX_PROMPT)
+        for must in ("Test orders", "tests.md", "/bug", "space: \"sandbox\"", "Sandbox setup"):
+            self.assertIn(must, text)
+
+    def test_every_test_card_line_has_an_entry(self):
+        card = json.loads(self.read("test-card.json"))
+        ids = [l["id"] for g in card["groups"] for l in g["lines"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        heads = {l[3:].strip() for l in self.read("tests.md").splitlines() if l.startswith("## ")}
+        self.assertEqual(sorted(set(ids) - heads), [])
+        self.assertEqual(sorted(heads - set(ids)), [])
+
+    def test_start_has_what_sandbox_js_reads(self):
+        s = json.loads(self.read("start", "start.json"))
+        for k in ("date", "maps", "hub", "hireling", "clocks", "accounts", "threat", "watches", "handouts"):
+            self.assertIn(k, s)
+        self.assertEqual(sorted(m["key"] for m in s["maps"]), ["cave", "hold", "hub", "journey", "road", "village"])
+        self.assertTrue(s["threat"]["name"].lower().startswith("sandbox:"))   # space.js hides these in the campaign
+        for h in s["handouts"]:
+            self.assertTrue(os.path.exists(os.path.join(self.SB, "start", "handouts", h + ".json")))
+        for c in s.get("npcCards", []):
+            self.assertTrue(os.path.exists(os.path.join(self.SB, "start", "npcs", c + ".md")))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -249,12 +249,13 @@ law on magic, and the Hunt escalation track. Night of Blood is act one.
   whoever is at the table (see "Fights" under "Party size and hirelings"). Its scenes and GM
   notes follow the book again (2026-11-17).
 
-## The tutorial is separate
-There is a rules tutorial for the players: tutorial scenes, journal and actors in the Tutorial
-folder, including practice copies of PCs named "<PC> (Tutorial)". In the
-campaign, ignore all of it: never use, move or change the tutorial copies, and nothing from the tutorial is canon or goes in the campaign
-log. When the panel is on the tutorial scene it runs a separate tutor conversation that
-follows `tutorial/TUTORIAL.md`; if you're told you are in TUTORIAL MODE, follow that file.
+## The sandbox is separate
+There is a test sandbox for the players (it replaced the rules tutorial, 2026-11-19): sandbox scenes,
+journals and actors in the Sandbox folders, a "DM Helper (Sandbox)" journal, and copies of the PCs
+named "<PC> (Tutorial)". In the campaign, ignore all of it: never use, move or change the sandbox's
+copies, scenes or records, and nothing from the sandbox is canon or goes in the campaign log. When
+the panel is on a sandbox scene it runs a separate sandbox conversation that follows
+`sandbox/SANDBOX.md`; if you're told you are in SANDBOX MODE, follow that file.
 
 ## Think ahead and keep it lively (Dustin's rule, 2026-11-17)
 Don't just wait and react. Run the world as if it moves on without the players.
