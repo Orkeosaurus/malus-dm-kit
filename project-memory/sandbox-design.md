@@ -1,13 +1,17 @@
 ---
 name: sandbox-design
-description: Test sandbox (designed 2026-11-19, brief READY TO BUILD): it takes over the tutorial; Dustin's 13 answers, the design's key points, what is still to do
+description: Test sandbox (designed 2026-11-19; Build 1 code DONE in the repo, waiting on its PC step): it takes over the tutorial; Dustin's 13 answers, key points, status
 metadata:
   type: project
   modified: 2026-11-19T04:56:55.077Z
 ---
 
-Thread "Build a test sandbox for the game" (design on Fable). Brief, READY TO BUILD (Opus, on the PC, only when no
-player is in the game): **`project-files/briefs/test-sandbox.md`** in the repo (main). NOT built yet.
+Thread "Build a test sandbox for the game" (design on Fable). Brief: **`project-files/briefs/test-sandbox.md`**.
+**Build 1 (2026-11-19):** started on the PC (8db21cb), finished in the cloud (thread "Finish the test sandbox in
+the repo"): code, SANDBOX.md, tests.md, macro "Sandbox setup" (old "Tutorial setup" retired), old tutorial files
+removed. NOT yet built in Foundry: the PC step and its exact steps are in `project-files/briefs/handoff-test-sandbox.md`
+(test script `dm-kit/build-test/sandbox/test-sandbox.mjs` before/build/check; build with `also: ["Lambert Georgroch"]`,
+he has no owner). Hub "The Old Toll Inn" (seven-rays-inn); start date first Marktag of Pflugzeit 2512, 09:00.
 
 **Dustin (2026-11-19):** "create a vertical slice sandbox that we can play in that contains a little bit of
 everything that we can do in the game to test it"; "the tutorial instructions are getting in the way of stress
