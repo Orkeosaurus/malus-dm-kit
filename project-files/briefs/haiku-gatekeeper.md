@@ -147,6 +147,17 @@ nothing may change an actor's sheet.
   flagged so nothing forwards them again. In today's panel they show as a small out-of-character
   line. A `DO` confirmation is one short line ("Skipped. Now playing ...").
 - The asker's line stays in the log as typed.
+- Asked by `dm-in-chat.md` (agreed 2026-11-20), and binding on this build:
+  - A line typed as `/ooc`, or wholly in (brackets), is never story and never an action in the
+    game, whatever it says. The gate may still send it to the DM as a question (`DM`), and it
+    reaches the DM marked out of character, as today's `[OOC chat]` lines do.
+  - A `/w gm` line never reaches the gate (section 1). If a later change lets a helper answer a
+    private line, the answer is a whisper to the asker, never a public "Table help" post.
+  - A helper's line in chat is a small message styled like a `> ` line under the alias
+    "Table help", flagged `flags.world.malusDM` with kind `"help"`, so nothing forwards it and the
+    per-listener voice queue never reads it.
+  - That design's "In view" block and scene mark ride only on lines that reach the DM, so the
+    gate labels a line first.
 - The DM gets one digest line for each line the gate kept from it, so it never answers twice and
   knows what changed: `- Table help answered <player> (how to target).`,
   `- Table help skipped the music for <player>.` Held chatter rides the digest as today.

@@ -233,6 +233,8 @@ One call does both, so a reply costs at most one call.
   off the end of a delivered reply, wherever that build puts it. NPC lines spoken by a token there
   make the `met:` match stronger (the speaking token is known); use it when it exists.
 - **`token-art-known.md`:** owns `meet`, the cards' `met`, the looks. This build is one more caller.
+  `dm-in-chat.md` keeps the rule that the DM sets a card's `met` when a name is learned; the table
+  hand's `meet` on the same person is harmless twice.
 - **"Get Gemma loading reliably during games":** owns `local_model.py`.
 - **`haiku-gatekeeper.md` (build 5):** reuses `table_hand.py`'s call and its config, and adds the
   sorting of typed lines.
