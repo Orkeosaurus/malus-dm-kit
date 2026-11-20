@@ -23,6 +23,12 @@ as clips of their own, and the GM's Foundry client delivers each one to that pla
 a chat whisper, a private story box on their screen and the voice on their client alone.
 Players whisper back with "kind": "whisper" (the panel's Private button, the private box's
 Reply, or a Foundry chat whisper to the GM that the GM's client forwards here).
+Keeping them private (thread "Keep private messages to the DM private", 2026-11-20): a whisper sent
+from the panel goes in the panel log with the sender's user id ("by"); the panels show it to that
+sender alone (GM logins see it folded away; malus-narrator/private.js), and the line "The DM sent
+<PC> a private note." is marked "secret" (GM logins only). The reply to a player's whisper is never
+shown early, and a reply with no [whisper] block at all goes back to that player alone, never to
+the table: the DM forgot the block.
 
 Every call takes an optional mode ("?mode=tutorial" on GET, "mode" in the POST body).
 The test sandbox (2026-11-19, brief project-files/briefs/test-sandbox.md in the repo) is a separate
@@ -243,6 +249,7 @@ class DM:
         self.spans = []           # [start, end or None] of recent DM turns: GM-login changes in them are the DM's own
         self.sched = W.AlertScheduler()
         self.turn_kind = None     # "alert" / "quiet" turns are unprompted: no history entry, not shown as busy
+        self.turn_whisper = None  # the PC whose private whisper this turn answers (_keep_private)
         self.turn_alerts = []
         self.turn_outcome = None
         self.recent_chat = []     # (t, author, text) of recent table chat, held or sent, for the chat screen
@@ -449,6 +456,7 @@ class DM:
             log(f"tool error finding failed: {e!r}")
 
     tools = None     # tool_use id -> (name, input), this process's calls (for tool-error findings)
+    turn_whisper = None
 
     def _reader(self, proc):
         if self.tools is None:
@@ -481,6 +489,7 @@ class DM:
                 if not text and not self.early_sent:
                     text = (ev.get("result") or "").strip()
                 if text and not ev.get("is_error"):
+                    text = self._keep_private(text)    # a whisper's answer without a block stays private
                     text = self._take_whispers(text)   # private notes never reach the table
                     text = self._take_table(text)
                     if W.is_quiet_reply(text):         # "> (quiet)": the DM chose to say nothing
@@ -526,7 +535,8 @@ class DM:
         question) now, so the table reads it while the tools run. Players' turns only, with the
         dialogue box on (its queue keeps the order), never inside an open whisper block."""
         try:
-            if self.early_sent or self.turn_kind in ("alert", "quiet") or not self.story_box or not cfg().get("early_beat", True):
+            if (self.early_sent or self.turn_kind in ("alert", "quiet") or self.turn_whisper or not self.story_box
+                    or not cfg().get("early_beat", True)):   # a whisper's answer waits: it may all be private
                 return
             parts = self.turn_text[self.delivered:]
             raw = "\n\n".join(parts).strip()
@@ -564,6 +574,19 @@ class DM:
         self.set_table("play", "a player")
         return W.TABLE_BACK.get(st, "") + "\n" + text
 
+    def _keep_private(self, text):
+        """The answer to a player's private whisper with no [whisper] block in it goes back to that
+        player alone: the DM forgot the block, and the table must not hear it. An answer with a block
+        is the DM's own split between the whisper and what the others notice, and is left as it is."""
+        pc = self.turn_whisper
+        if not pc or not text or re.search(r"\[whisper\b", text, re.I) or W.is_quiet_reply(text):
+            return text
+        text = self._take_table(text)            # a "> Table:" line still sets the table and is never shown
+        if not text.strip():
+            return text
+        log(f"the answer to {pc}'s whisper had no whisper block: it goes to {pc} alone")
+        return f"[whisper {pc}]\n{text}\n[/whisper]"
+
     def _take_whispers(self, text):
         """Cut [whisper Name] ... [/whisper] blocks out of a DM reply, queue each one for its
         player(s), and return what is left for the whole table."""
@@ -583,7 +606,7 @@ class DM:
             if names != ["?"]:
                 self.feed("whisper_out", to=names, text=body)
                 self._render_beats(w["clip"], w["beats"])
-                self.add("note", f"The DM sent {' and '.join(names)} a private note.")
+                self.add("note", f"The DM sent {' and '.join(names)} a private note.", secret=True)   # GM logins only
         return re.sub(r"\n{3,}", "\n\n", WHISPER_BLOCK.sub("", text)).strip()
 
     def _speak(self, text, clip=None):
@@ -723,7 +746,9 @@ class DM:
 
     def _worker(self):
         while True:
-            kind, text = self.inbox.get()
+            item = self.inbox.get()
+            kind, text = item[0], item[1]
+            whisper_pc = item[2] if len(item) > 2 else None     # a player's private whisper: their PC
             c = cfg()
             try:
                 prompt = self._compose(kind, text, c)
@@ -735,7 +760,7 @@ class DM:
             if prompt is None:
                 continue
             with self.lock:
-                self.turn_kind = kind
+                self.turn_kind, self.turn_whisper = kind, whisper_pc
             self.busy, self.status, self.turn_text = True, "thinking", []
             self.delivered, self.early_sent = 0, False
             self.turn_outcome = None
@@ -767,10 +792,10 @@ class DM:
                 _append(ALERT_LOG, f"{self.mode}: {how}: {what} -> {self.turn_outcome or 'no answer'}")
             self.sched.turn_ended(end, c)
             with self.lock:
-                self.turn_kind = None
+                self.turn_kind = self.turn_whisper = None
             self.busy, self.status = False, "ready"
 
-    def say(self, text, kind="player", who=None, pc=None, in_log=False, chat=None, author=None):
+    def say(self, text, kind="player", who=None, pc=None, in_log=False, chat=None, author=None, user_id=None):
         text = (text or "").strip()
         if not text:
             return
@@ -805,15 +830,16 @@ class DM:
             self.inbox.put(("player", self.back_to_play(text)))
             return
         if kind == "whisper":
-            # a private message to the DM. Only one sent from the panel itself goes in the panel log;
-            # another player's whisper must stay off the screen the panel is on.
+            # a private message to the DM. Only one sent from the panel itself goes in the panel log, with
+            # its sender: every panel shows it to that sender alone (GM logins see it folded away), so no
+            # other player reads it (malus-narrator/private.js). One forwarded from Foundry's chat stays out.
             pc = (pc or "").strip() or (who or "").strip() or "a player"
             who = (who or "").strip() or pc
             if in_log:
-                self.add("player", text, private=True)
+                self.add("player", text, private=True, who=who, **({"by": str(user_id)} if user_id else {}))
             log(f"whisper to the DM from {who}")
             self.feed("whisper_in", who=who, pc=pc, text=text)
-            self.inbox.put(("raw", self.back_to_play(WHISPER_PROMPT.format(who=who, pc=pc, text=text))))
+            self.inbox.put(("raw", self.back_to_play(WHISPER_PROMPT.format(who=who, pc=pc, text=text)), pc))
             return
         self.add("player" if kind == "player" else "roll", text)
         self.feed("player" if kind == "player" else "roll", text=text)
@@ -1334,7 +1360,7 @@ class Handler(BaseHTTPRequestHandler):
                 dmi.story_box = bool(data["story_box"])
             dmi.say(data.get("text", ""), data.get("kind", "player"), who=data.get("from"),
                     pc=data.get("pc"), in_log=bool(data.get("in_log")),
-                    chat=data.get("chat"), author=data.get("author"))
+                    chat=data.get("chat"), author=data.get("author"), user_id=data.get("user_id"))
         elif self.path == "/whisper-status":
             write_whisper_status(data.get("status") or {}, set(data.get("done") or []))
         elif self.path == "/new":

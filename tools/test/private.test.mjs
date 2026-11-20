@@ -1,0 +1,84 @@
+// Tests for malus-narrator/private.js (thread "Keep private messages to the DM private", 2026-11-20): a player's
+// private message to the DM shows in its sender's panel only; GM logins see it folded away; every other login gets
+// an empty placeholder in its place, so the panel's indexes stay the same. The bridge side: dm-kit/panel/test_private.py.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const { forViewer, stateForViewer, isSecret } = await import(
+  pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/private.js")).href);
+
+const SABLE = { id: "uSable", isGM: false }, RIKI = { id: "uRiki", isGM: false }, GM = { id: "uGM", isGM: true };
+const HISTORY = [
+  { role: "player", text: "We go in.", t: 1 },
+  { role: "dm", text: "The door creaks. What do you do?", t: 2, beats: [] },
+  { role: "player", text: "Is the innkeeper lying?", private: true, by: "uSable", who: "Sable (Miri)", t: 3 },
+  { role: "note", text: "The DM sent Miri a private note.", secret: true, t: 4 },
+  { role: "player", text: "an old one, before the fix", private: true, t: 5 },          // no sender recorded
+  { role: "note", text: "The DM sent Gundrik a private note.", t: 6 },                  // an old note, no flag
+  { role: "error", text: "The DM couldn't answer: timeout", t: 7 },
+  { role: "player", text: "Gundrik's own whisper", private: true, by: "uGM", who: "Gamemaster (Gundrik)", t: 8 },
+];
+const SECRETS = ["Is the innkeeper lying?", "an old one, before the fix", "The DM sent Miri", "The DM sent Gundrik", "Gundrik's own whisper"];
+
+test("another player sees none of it, and the indexes stay put", () => {
+  const out = forViewer(HISTORY, RIKI);
+  assert.equal(out.length, HISTORY.length);
+  const blob = JSON.stringify(out);
+  for (const s of SECRETS) assert.ok(!blob.includes(s), s);
+  assert.deepEqual(out.map((e) => e.role), ["player", "dm", "hidden", "hidden", "hidden", "hidden", "error", "hidden"]);
+  assert.deepEqual(out[2], { role: "hidden", text: "", t: 3 });
+  assert.equal(out[1], HISTORY[1]);                                   // everything public passes untouched
+});
+
+test("the sender sees their own message, and nothing else secret", () => {
+  const out = forViewer(HISTORY, SABLE);
+  assert.equal(out[2], HISTORY[2]);
+  assert.equal(out[2].folded, undefined);
+  for (const i of [3, 4, 5, 7]) assert.equal(out[i].role, "hidden", String(i));
+});
+
+test("a GM login sees the others folded, its own open, and the private-note lines", () => {
+  const out = forViewer(HISTORY, GM);
+  assert.equal(out[2].folded, true);
+  assert.equal(out[2].text, "Is the innkeeper lying?");              // "Show" opens it on the GM screen
+  assert.equal(out[4].folded, true);
+  assert.equal(out[7], HISTORY[7]);                                   // played from the GM window: its own
+  assert.equal(out[3], HISTORY[3]);
+  assert.equal(out[5], HISTORY[5]);
+  assert.equal(HISTORY[2].folded, undefined);                         // the input is never changed
+});
+
+test("no viewer, or a user with no id, sees nothing secret", () => {
+  for (const v of [undefined, null, {}, { isGM: false }]) {
+    const blob = JSON.stringify(forViewer(HISTORY, v));
+    for (const s of SECRETS) assert.ok(!blob.includes(s), `${JSON.stringify(v)}: ${s}`);
+  }
+});
+
+test("filtering twice changes nothing (a player's panel filters what the GM already filtered)", () => {
+  for (const v of [SABLE, RIKI, GM]) {
+    const once = forViewer(HISTORY, v);
+    assert.deepEqual(forViewer(once, v), once);
+  }
+});
+
+test("a /state answer keeps its other fields", () => {
+  const st = { busy: false, count: HISTORY.length, history: HISTORY, alerts_on: true };
+  const out = stateForViewer(st, RIKI);
+  assert.equal(out.count, HISTORY.length);
+  assert.equal(out.alerts_on, true);
+  assert.equal(out.history[2].role, "hidden");
+  assert.equal(stateForViewer(null, RIKI), null);
+  assert.deepEqual(stateForViewer({ ok: true }, RIKI), { ok: true });
+  assert.deepEqual(forViewer(undefined, RIKI), []);
+});
+
+test("which entries are secret", () => {
+  assert.ok(isSecret(HISTORY[2]) && isSecret(HISTORY[3]) && isSecret(HISTORY[5]));
+  assert.ok(!isSecret(HISTORY[0]) && !isSecret(HISTORY[1]) && !isSecret(HISTORY[6]));
+  assert.ok(!isSecret({ role: "note", text: "The DM sent Miri a private note. And more." }));
+  assert.ok(!isSecret(null));
+});

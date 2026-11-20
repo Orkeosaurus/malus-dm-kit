@@ -2,6 +2,8 @@
 // Talks to the Malus DM bridge (panel\bridge.py) on this PC, which runs Claude Code as the GM.
 const BRIDGE = "http://127.0.0.1:30777";
 import { pcOf, pcNameOf, tutorialCopyOf, gmPCPlayerOnline } from "./party.js";
+// Private messages to the DM stay with their sender (GM logins see them folded away): private.js
+import { forViewer, stateForViewer } from "./private.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -93,7 +95,7 @@ export async function api(path, body) {
   return relayed(path, body);
 }
 
-function initRelay() {
+export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
   game.socket.on(RELAY, async (msg) => {
     const q = msg?.malusApi, a = msg?.malusApiReply;
     if (a && a.to === game.user.id) {
@@ -107,8 +109,13 @@ function initRelay() {
       if (!/^\/(state|say|new|replay|stop-voice|play-beat|rules|bug)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
       // a rules question or a bug report: the sender is whoever sent it over the socket, never what the body says
       if (/^\/(rules|bug)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
+      // a private message to the DM is kept for its sender alone: the bridge records who sent it
+      if (/^\/say(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from };
       let reply;
       try { reply = { result: await direct(q.path, q.body) }; } catch (e) { reply = { error: String(e?.message ?? e) }; }
+      // the conversation as the asking player may see it: never another player's private message to the DM
+      // (this answer goes out over the socket to every window, so it is filtered here, before it leaves)
+      if (reply.result && /^\/state(?![\w-])/.test(q.path)) reply.result = stateForViewer(reply.result, game.users.get(q.from));
       game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } });
     }
   });
@@ -167,6 +174,11 @@ function addEntry(e, index) {
   div.className = `mdm-entry mdm-${e.role}`;
   div.dataset.index = index;
   if (e.role === "dm") fillEntry(div, e);
+  else if (e.private && e.folded) {   // a GM login: another player's private message, folded away (private.js)
+    div.classList.add("mdm-private");
+    div.innerHTML = `<p class="mdm-w-folded"><i class="fas fa-eye-slash"></i> ${esc(e.who ? `${e.who}'s` : "A player's")} private message to the DM, hidden here so it stays a secret. <a>Show</a></p>`;
+    div.querySelector("a").onclick = (ev) => { ev.preventDefault(); div.innerHTML = `<p><i class="fas fa-user-secret"></i> <i>(privately${e.who ? `, ${esc(e.who)}` : ""})</i> ${esc(e.text)}</p>`; };
+  }
   else if (e.private) { div.classList.add("mdm-private"); div.innerHTML = `<p><i class="fas fa-user-secret"></i> <i>(privately)</i> ${esc(e.text)}</p>`; }
   else if (e.role === "note") div.innerHTML = `<p><i class="fas fa-user-secret"></i> ${esc(e.text)}</p>`;
   else div.innerHTML = `<p>${esc(e.text)}</p>`;
@@ -308,7 +320,8 @@ async function poll() {
       el.querySelector(".mdm-log").innerHTML = ""; count = 0; online = true; primed = false; polling = false; return poll();
     }
     online = true;
-    st.history.forEach((e, i) => {
+    forViewer(st.history, game.user).forEach((e, i) => {
+      if (e.role === "hidden") return;            // another player's private message (private.js): not here
       const div = addEntry(e, count + i);
       trackPending(e);
       // a reply arriving now (not one loaded when the page opened) goes through the dialogue box
@@ -341,7 +354,8 @@ async function send(text, kind = "player") {
   text = text.trim();
   if (!text) return;
   if (vn && kind === "player") vnClose();   // answering mid-reply: show the rest in the log
-  const extra = kind === "whisper" ? { from: `${game.user.name} (${pcNameOf(game.user)})`, pc: pcNameOf(game.user), in_log: true } : {};
+  const extra = kind === "whisper" ? { from: `${game.user.name} (${pcNameOf(game.user)})`, pc: pcNameOf(game.user), in_log: true,
+    user_id: game.user.id } : {};   // user_id: only its sender's panel shows it (private.js)
   // in the sandbox, say who is acting when more than one character is there
   if (kind === "player" && tutorial() && !/^Let's begin/.test(text)) {
     const who = (pc()?.name ?? game.user.name).replace(/\s*\(Tutorial\)$/, "");
