@@ -70,5 +70,11 @@ Dustin's decisions ("recommended to all", 2026-11-17; don't re-ask):
   on the card when 3850 MB is free, else stays off, retries every 5 minutes, and the panel's Scribe
   tooltip and Check Malus say why. Not chosen: loading it first at Start Malus and keeping it all night
   (was recommended), freeing up the card (Discord, NVIDIA Overlay, GOG Galaxy, Edge).
+- C: FILLED (found 2026-11-20 15:00 UTC): KoboldCpp.exe is a one-file program that unpacks about 1 GB
+  (_MEI...) into TEMP on every start and deletes it only on a normal exit; taskkill /T /F stops left ten
+  in C:'s temp (mostly this thread's PC tests). Fix 974cbb2: TMP/TEMP = Malus DM\local-model\koboldcpp-tmp
+  (J:), local_model.sweep() deletes unused ones there at bridge start and 5 s after a stop. PC test
+  dm-kit/build-test/local-model-tmp/test-tmp.mjs NOT YET RUN (needs C: room for git first). Deleting the
+  old C: ones is Dustin's call (raised in thread "Build region-map travel").
 
 Related: [[dm-play-setup]], [[workflow-rules-and-skills]]
