@@ -1,5 +1,5 @@
 - SHORTHAND (Dustin, 2026-11-20): "recc" means "recommended".
-- INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line (compacted 2026-11-17 and 2026-11-19, nothing dropped).
+- INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line.
 - WORKFLOW RULE (Dustin, 2026-11-17): design with Fable, build with Opus; his 13 rules are IN the project instructions (rule 8 changed 2026-11-19 to the GitHub repo); Pocock skills already on the PC, don't install the marketplace copy; tickets are GitHub issues, briefs stay files. See workflow-rules-and-skills.md
 - STANDING RULE (Dustin, 2026-11-17): never resolve a thread yourself; ask him first. Repo sync runs every 15 min on the PC (cloud-only project files not included). See thread-resolve-rule.md
 - REPO (Dustin, 2026-11-18/19, don't re-ask): github.com/Orkeosaurus/malus-dm-kit is the source of truth; ALL work is written and pushed from cloud threads after git pull --rebase; the PC only pulls, deploys, tests (Remote Control "PC step", docs/agents/pc-step.md; allow-list .claude/settings.json, change only on his word); builds taken over start from project-files/briefs/handoff-*.md; after changing memory run tools/mirror-memory.sh. Read the repo CLAUDE.md first. See github-repo.md, pc-step.md
@@ -7,6 +7,7 @@
 - STANDING RULE (Dustin, 2026-11-17): the DM uses only books/modules he owns (PBtT Companion OK, PBtT itself not); otherwise it says it doesn't have it. Todbringer has no actor; write-up in Middenheim journal > City Rulers.
 - STANDING RULE (Dustin, 2026-11-18): "dont draw for maps if theres a better pre-made option"; ready maps first, then FA art (Data\assets\fa-free), code drawing last. See dungeon-maker-design.md
 - STANDING RULE (Dustin, 2026-11-14): the DM NEVER speaks, acts, thinks or chooses for a player character.
+- NO PRONE ON A FAIL (2026-11-20, PC step owed): failed-tests-no-prone.md
 - STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; the DM resolves PC-vs-PC by the normal rules, no permission asked (in main, PC step owed). See pc-vs-pc.md
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm"; map tools place only PCs plus established `cast`/`with`. See map-maker-design.md
