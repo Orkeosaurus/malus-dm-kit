@@ -1,5 +1,6 @@
-// Every player character speaks Reikspiel in Polyglot's chat languages (thread "Give everyone Reikspiel in chat
-// languages", 2026-11-20; code: malus-narrator/common-tongue.js): the real test in Foundry, for the PC step.
+// Every player character speaks Reikspiel and its species' native tongue in Polyglot's chat languages, and the
+// language box starts on Reikspiel (thread "Give everyone Reikspiel in chat languages", 2026-11-20; code:
+// malus-narrator/common-tongue.js): the real test in Foundry, for the PC step.
 // Run from the clone's top folder:
 //   node dm-kit/build-test/common-tongue/test-common-tongue.mjs              (with a fresh-browser player check)
 //   node dm-kit/build-test/common-tongue/test-common-tongue.mjs --no-player  (the hidden Claude login only)
@@ -8,7 +9,8 @@
 // Needs: Foundry up with the Malus world, Polyglot and Malus Narrator active, the hidden Claude login (Edge, CDP
 // 9333), the push taken in (the narrator module is a link, so no deploy).
 // It reads each player character's languages as Polyglot works them out, checks that every one of them speaks the
-// common tongue and keeps the Language skills on its sheet, and checks the GM's language box lists every player
+// common tongue and its species' native tongue (a Dwarf Khazalid, an Elf Elthárin, a Halfling Mootish, when Polyglot
+// lists it) and keeps the Language skills on its sheet, and checks the GM's language box lists every player
 // under the common tongue. Then (unless --no-player, or that player is already logged in) it logs "Dustin (Player)"
 // in from a brand-new headless Edge profile and checks his own language box: Reikspiel there, chosen at the start,
 // next to his PC's own languages. It closes that browser and deletes the profile folder it made in the temp folder.
@@ -46,7 +48,7 @@ const STATE = `(() => {
     try { const [s, w] = pg.getUserLanguages([a]); spoken = [...s].sort(); written = [...w].sort(); } catch (e) { error = String(e?.message ?? e); }
     const sheet = a.items.filter((i) => sheetRe.test(i.name)).map((i) => i.name.match(sheetRe)[1].trim().toLowerCase()).sort();
     const owners = game.users.filter((u) => !u.isGM && a.testUserPermission(u, "OWNER")).map((u) => u.name);
-    return { name: a.name, owners, sheet, spoken, written, error };
+    return { name: a.name, owners, sheet, spoken, written, error, species: String(a.system?.details?.species?.value ?? "") };
   });
   let box = null;
   try {
@@ -69,10 +71,14 @@ const STATE = `(() => {
     marker: globalThis.MalusCommonTongue ?? null,
     known: pg?.knownLanguages ? [...pg.knownLanguages].sort() : null,
     understood: (() => { try { return pg?.isLanguageknownOrUnderstood?.(globalThis.MalusCommonTongue?.lang ?? "") ?? null; } catch { return null; } })(),
+    langs: Object.keys(provider?.languages ?? {}),
     pcs, box, origin: performance.timeOrigin,
   };
 })()`;
 const list = (a) => (a?.length ? a.join(", ") : "none");
+// Core pp. 35-37 and 124, written out here apart from the module's own table: species word -> native tongue.
+const NATIVE = [[/dwarf/i, "khazalid"], [/elf/i, "eltharin"], [/halfling/i, "mootish"], [/gnome/i, "ghassally"], [/ogre/i, "grumbarth"]];
+const plain = (x) => String(x ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 
 const found = await findGamePage();
 if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
@@ -122,8 +128,13 @@ check(lang === "reikspiel", "1. the common tongue is Reikspiel (Polyglot's Defau
 // ---------- 2. each player character, as Polyglot works out its languages ----------
 check(s.pcs.length > 0, "2. there are player characters to read", s.pcs);
 for (const pc of s.pcs) {
-  info(`2. ${pc.name} (${list(pc.owners)}): sheet ${list(pc.sheet)}; speaks ${list(pc.spoken)}; reads ${list(pc.written)}${pc.error ? `; error: ${pc.error}` : ""}`);
+  info(`2. ${pc.name} (${list(pc.owners)}, species ${JSON.stringify(pc.species)}): sheet ${list(pc.sheet)}; speaks ${list(pc.spoken)}; reads ${list(pc.written)}${pc.error ? `; error: ${pc.error}` : ""}`);
   check(!pc.error && pc.spoken.includes(lang), `2. ${pc.name} speaks ${s.label || lang}`, pc);
+  const native = NATIVE.find(([re]) => re.test(pc.species))?.[1];
+  const listed = native && s.langs.find((k) => plain(k) === native);
+  if (!native) info(`2. ${pc.name}: no native tongue besides the common one for species ${JSON.stringify(pc.species)}`);
+  else if (!listed) info(`2. ${pc.name}: native tongue ${native} is not in Polyglot's language list, so it can't be given`);
+  else check(pc.spoken.includes(listed), `2. ${pc.name} speaks the native tongue ${listed} (species ${pc.species})`, pc.spoken);
   const lost = pc.sheet.filter((l) => !pc.spoken.includes(l));
   check(!lost.length, `2. ${pc.name} keeps the Language skills on the sheet (${list(pc.sheet)})`, `lost: ${list(lost)}`);
 }
