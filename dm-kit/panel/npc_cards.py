@@ -8,6 +8,9 @@ Pure functions, no Foundry or Claude dependency, so they can be unit-tested anyw
   It is for the DM alone: it never enters the panel history, the chat or the story box.
 - "People you've met": public() gives the only part of a card players may see (its name and its
   "Players know" section, and only once the party has met them). GET /people serves those.
+- Token looks (2026-11-20, brief token-art-known.md): looks() gives every card's name, aliases, met,
+  seen_as, seen_token, token and actor for GET /looks, read only by the GM windows on this PC (the
+  Malus Narrator module's looks.js), so a token shows what the party believes. Never for players.
 
 Card format: npcs\\README.md. Files whose name starts with "_" (the template) are ignored.
 """
@@ -48,8 +51,9 @@ def _value(v):
 
 def parse(text, path="card.md"):
     """One card: {"slug", "path", "name", "aliases", "role", "place", "status", "met", "source",
-    "voice", "actor", "portrait", "sections": {lower-case heading: body}}. Raises ValueError when
-    the card has no name."""
+    "voice", "actor", "group", "seen_as", "seen_token", "token", "sections": {lower-case heading: body}}.
+    An old "portrait:" line is ignored (retired 2026-11-20: the journal shows the known picture by
+    itself). Raises ValueError when the card has no name."""
     meta, body = {}, text
     m = re.match(r"﻿?\s*---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.S)
     if m:
@@ -82,10 +86,23 @@ def parse(text, path="card.md"):
         "role": str(meta.get("role") or ""), "place": str(meta.get("place") or ""),
         "status": str(meta.get("status") or "alive"), "met": meta.get("met") is True,
         "source": str(meta.get("source") or ""), "voice": str(meta.get("voice") or ""),
-        "actor": str(meta.get("actor") or ""), "portrait": meta.get("portrait") is True,
+        "actor": str(meta.get("actor") or ""),
         "group": str(meta.get("group") or ""),     # the family or faction as the party knows it (public)
+        # token looks (2026-11-20): how the party would describe them before they know them, a plain
+        # picture for that stranger look ("watchman", "unknown"), and the known picture (a key from
+        # foundry/token-pictures.json, or a file path for a woodcut)
+        "seen_as": _plain(meta.get("seen_as")), "seen_token": _plain(meta.get("seen_token")),
+        "token": _plain(meta.get("token")),
         "sections": sections,
     }
+
+
+def _plain(v):
+    """A one-line value as text ("" for none or a template placeholder like "<key>")."""
+    if v is None or v is True or v is False or isinstance(v, list):
+        return ""
+    v = str(v).strip()
+    return "" if v.startswith("<") else v
 
 
 def load(folder, log=None):
@@ -197,15 +214,49 @@ def public(card):
     if not card.get("met") or not text:
         return None
     return {"name": card["name"], "text": text, "actor": card.get("actor") or "",
-            "portrait": bool(card.get("portrait")), "group": card.get("group") or ""}
+            "group": card.get("group") or ""}
 
 
 def people(cards):
     """The "People you've met" list: public() of every card, sorted by name, with a revision."""
     out = [p for p in (public(c) for c in cards.values()) if p]
     out.sort(key=lambda p: (not p["group"], p["group"].lower(), p["name"].lower()))   # grouped by family or faction
-    rev = hashlib.sha1(repr([(p["name"], p["text"], p["actor"], p["portrait"], p["group"]) for p in out]).encode("utf-8")).hexdigest()[:12]
+    rev = hashlib.sha1(repr([(p["name"], p["text"], p["actor"], p["group"]) for p in out]).encode("utf-8")).hexdigest()[:12]
     return {"rev": rev, "people": out}
+
+
+LOOK_FIELDS = ("slug", "name", "aliases", "met", "seen_as", "seen_token", "token", "actor")
+
+
+def looks(cards):
+    """GET /looks: for EVERY card, met or not, what decides a token's look, with a revision. GM windows
+    only (it has unmet cards' real names); nothing else on a card passes through here."""
+    out = [{k: c.get(k) for k in LOOK_FIELDS} for c in sorted(cards.values(), key=lambda c: c["slug"])]
+    for c in out:
+        c["aliases"] = list(c["aliases"] or [])
+        c["met"] = bool(c["met"])
+    rev = hashlib.sha1(repr([tuple(repr(c[k]) for k in LOOK_FIELDS) for c in out]).encode("utf-8")).hexdigest()[:12]
+    return {"rev": rev, "cards": out}
+
+
+_CACHE = {}
+
+
+def load_cached(folder, log=None):
+    """load(), read again only when a file in the folder is added, removed or changed (GET /looks is
+    asked every 3 seconds)."""
+    try:
+        sig = tuple(sorted((e.name, e.stat().st_mtime_ns, e.stat().st_size) for e in os.scandir(folder)
+                           if e.name.lower().endswith(".md")))
+    except OSError:
+        sig = None
+    hit = _CACHE.get(folder)
+    if hit and sig is not None and hit[0] == sig:
+        return hit[1]
+    cards = load(folder, log)
+    if sig is not None:
+        _CACHE[folder] = (sig, cards)
+    return cards
 
 
 def names_line(cards, limit=MAX_NAMES):

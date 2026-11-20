@@ -61,6 +61,7 @@ Hooks.once("ready", async () => {
   try { (await import("./map-command.js")).initMapCommand(); } catch (e) { console.error("Malus DM | /map failed to load", e); }
   try { (await import("./upkeep.js")).initUpkeep(); } catch (e) { console.error("Malus DM | upkeep failed to load", e); }
   try { (await import("./soundscape.js")).initSoundscape(); } catch (e) { console.error("Malus DM | soundscape failed to load", e); }
+  try { (await import("./looks.js")).initLooks(); } catch (e) { console.error("Malus DM | token looks failed to load", e); }
   try { (await import("./people.js")).initPeople(); } catch (e) { console.error("Malus DM | people failed to load", e); }
   try { (await import("./rules.js")).initRules(); } catch (e) { console.error("Malus DM | rules clerk failed to load", e); }
   try { (await import("./bug.js")).initBug(); } catch (e) { console.error("Malus DM | bug command failed to load", e); }

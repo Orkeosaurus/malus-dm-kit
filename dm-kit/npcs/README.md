@@ -16,9 +16,15 @@ What reads them:
   cards there are and to Grep `npcs\` by name or place.
   The block is the DM's alone: never shown, never read out.
 - The players' journal "People you've met" (Journal > Handouts): ONLY the `## Players know`
-  text of cards with `met: true`, under the `name`, and the actor's picture when `portrait: true`,
-  grouped by `group` (a family or faction as the party knows it, shown to them).
+  text of cards with `met: true`, under the `name`, with the person's known picture (the one their
+  tokens wear), grouped by `group` (a family or faction as the party knows it, shown to them).
   Nothing else on a card ever reaches a player.
+- Token looks (2026-11-20): the Malus Narrator module's looks.js reads every card (met or not) from
+  the bridge's /looks on the GM windows of this PC, and every token tied to a card shows what the
+  party believes: before `met: true` the `seen_as` description and a plain picture (`seen_token`),
+  after it the `name` and the `token:` picture. A changed `name`, `met` or `token:` reaches every
+  map within about 5 seconds. A token is tied by the Scene Maker (`cast` with `card`, `meet`), and
+  by itself when it is the card's own `actor` or is named as the card.
 
 ## Format
 
@@ -33,8 +39,10 @@ met: false               # true once the party has met them in play
 source: <book and page, or "improvised <date>">
 voice: <cast.json key, if they have one>
 actor: <Foundry actor name, if one exists>
-portrait: false          # true = show the actor's picture in "People you've met"
 group:                   # family or faction AS THE PARTY KNOWS IT (shown to players); blank if none or secret
+seen_as: <how the party would describe them before they know them: "Hooded man", "Innkeeper">
+seen_token:              # optional: a plain picture key for the stranger look ("watchman"), or "unknown" (face hidden)
+token:                   # the known picture: a key from foundry\token-pictures.json ("pedlar") or a file path (a woodcut)
 ---
 ## At the table
 - Spelled and addressed as: ...
@@ -58,6 +66,14 @@ has learned. Written on purpose, in plain words.>
 
 Attitude words, fixed so they stay comparable: hostile (-3), unfriendly (-2), wary (-1),
 neutral (0), warm (+1), friendly (+2), devoted (+3).
+
+`met: true` means the party knows who this is: met in play (a name to call them by, or real
+dealings: a deal, a hire, fighting beside them), or known on sight. `name` is the name the party
+knows them by, a false one included; the real one stays in `role` or Secrets. `token:` is picked by
+what the party believes they are, never by `role` (the picker never reads it). Blank `token:` on a
+met card: the person's own art when their actor has some, else the picture list's pick, the same
+every time (the Scene Maker's `meet` answer gives the key to write in). The old `portrait:` line is
+retired and ignored.
 
 ## Rules (the DM guide, "NPC cards", has the full version)
 - "Feels about each PC" is the NPC's feeling. It never says what a PC feels, thinks or will do.

@@ -68,7 +68,7 @@ class Parsing(unittest.TestCase):
         self.assertEqual(c["name"], "Brother Anselm")
         self.assertEqual(c["aliases"], ["Anselm", "the sexton"])
         self.assertTrue(c["met"])
-        self.assertTrue(c["portrait"])
+        self.assertNotIn("portrait", c)          # retired 2026-11-20: an old line is ignored
         self.assertEqual(c["status"], "alive")
         self.assertIn("SECRETSECRET", c["sections"]["secrets"])
         self.assertIn("ink-stained", c["sections"]["players know"])
@@ -160,7 +160,7 @@ class Public(unittest.TestCase):
         for secret in ("SECRETWANT", "SECRETKNOW", "SECRETSECRET", "SECRETFEEL", "SECRETDEBT", "SECRETNEWS",
                        "cultist", "sigil", "grey book"):
             self.assertNotIn(secret, blob)
-        self.assertEqual(set(p), {"name", "text", "actor", "portrait", "group"})   # group: as the party knows it
+        self.assertEqual(set(p), {"name", "text", "actor", "group"})   # group: as the party knows it
         self.assertIn("ink-stained", p["text"])
 
     def test_not_met_or_empty_is_none(self):

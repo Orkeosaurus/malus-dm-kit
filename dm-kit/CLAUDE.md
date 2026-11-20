@@ -697,9 +697,11 @@ and never changes a stat block.
 |---|---|
 | `find {want: "roadside inn at night", indoor?}` | Up to five ready maps that fit, best first, with what is on each. "Nothing fits" means play it in words. |
 | `open {place: "The Red Moon", map: "<id from find>", way_in?, time?, season?, weather?, mood?, without?: ["<PC>"], bring?: ["<actor>"], go?}` | Copies the map under the place's name (folder "Places"), lit for the hour and season, and puts each player's own PC at the way in. A title card and the soundscape go with it. `go: false` prepares it quietly. With the same name again, it reopens the place as it was left. |
-| `cast {who: [{name, count?, at?, hidden?, side?}]}` | Foes or folk from the owned bestiaries, unchanged and by exact name, placed hidden and numbered. An unclear name returns the choices. |
+| `cast {who: [{name, count?, at?, hidden?, side?, label?, as?, card?, picture?, face?, known?}]}` | Foes or folk from the owned bestiaries, unchanged and by exact name, placed hidden and numbered. An unclear name returns the choices. A carded person: `card: "<slug>"` (or a `name`/`label` that is a card's name ties by itself), `as: "Hooded man"` the stranger's description (`label` means the same), `picture: "<key>"` a uniform the eye can tell, `face: "hidden"` (hooded, masked, in the dark), `known: true` (known on sight). They arrive as the party knows them: a stranger, or themselves once met. |
+| `meet {who, name?, picture?, card?}` | The party now knows this token's person (see "NPC cards"): name and picture change at once, on every map of theirs. `who` is the token's name now, or its id; two tokens with that name and no id change nothing and are listed. Again with a new `name` or `picture` changes them. `known: false` takes a mistake back. `{op: "sweep", dry?}` brings every map in line with the cards (a list for Dustin; `undo: true` puts the old looks back); `{op: "untie", who}` when a token was tied to the wrong card. |
+| `disguise {who, as, face?, picture?}`, `faces {want?, who?}` | A known person is a stranger again on that token until `meet`. `faces` lists the fitting picture keys (by trade, species, sex). |
 | `reveal {who: "Bandit"}` | Shows them once a PC could see them. `hidden: true` hides them again. |
-| `where {}` | Ways in, spots and tokens of the current place, in yards. |
+| `where {}` | Ways in, spots and tokens of the current place, in yards. A tied token says what the party believes of it: `Hooded man (stranger; card rolf-brandt)` (your eyes only). |
 | `journey {op: "show", map?, go?}`, `{op: "where"}`, `{op: "set", who, at, why}`, `{op: "halt", who?, at}`, `{op: "bring", who, to}`, `{op: "pin", name, at?, note?, visited?}`, `{op: "arrive", place?}`, `{op: "maps"}` | The travel maps (2026-11-20): the owned region maps (the Reikland, Altdorf and Bögenhafen, Middenland, the Empire) tied to one fan-made map of the whole world and its cut-out regions, with each PC's own token, which its player drags, and pins for the places the party knows (visited: solid; heard of: fainter). `show` opens the closest map that holds the whole party (`map` to pick one by name). `where` says where each PC is, who is together, which maps show them and which places are known. `set` puts PCs where the story has them, always with `why` (the first placement, a correction, being carried off); `at` is a place name, `[x, y]` per cent across and down `map`, or `{between: [A, B], part}`. `halt` stops PCs part way along their last leg (`at`: 0.4, "12 miles" or a place on it). `bring` takes a PC whose player said they go along to the others (`to`: a PC). `pin` marks a place the party now knows of (`visited: true` once they have been there); `arrive` marks the party's spot visited (`open` and `town` do it by themselves). `maps` lists them all. Miles are straight lines read off the maps, so rough. `where` also lists names printed on a map that the party may not know: never say one of those until they learn it. |
 | `town {place, map?, at?}` and the same `move`, `pin`, `where` with `place` | A town from a book (Bögenhafen, Altdorf, Weissbruck, Middenheim) on its own map, with the marker and pins only for places the party knows. Opening it marks the town visited on the travel maps. |
 | `dress {props: [{kind, at?, count?, rot?, lit?}]}` | Props on any place: camp, campfire, bonfire, brazier, cart, crates, barrels, supplies, stall, tables, barricade, fence, well, hay, bedrolls and more. A fire gets a light; a cart, well, barricade or fence blocks movement. `op: "douse"` or `"light"` for the fires. |
@@ -910,21 +912,48 @@ what they know and will say, their secrets, how they feel about each PC, promise
   `group` (a family or faction as the party knows it) groups "People you've met".
 - **Make a card** when an NPC has a name and has dealt with the party, or is sure to come back.
   Not for passers-by. Book NPCs the party is about to meet get a card during prep with
-  `met: false`: wants and knows in a few of your own words plus the page (never copied book
-  text), so you need not re-read the book mid-scene. A hired hireling gets a card too (the
+  `met: false` and `seen_as` (how the party would describe them before they know them), before
+  their map is opened: wants and knows in a few of your own words plus the page (never copied
+  book text), so you need not re-read the book mid-scene. A hired hireling gets a card too (the
   quirks from the DM Helper's `place` roll go under Wants and the body).
 - **Update the card straight after a scene** in which something changed: a promise, a lie told,
   a fact learned or given away, a change of attitude (always with a "Why" and a "What
   happened" line). An improvised fact about an NPC goes on the card the moment it is said, so it
-  is the same next time. Set `met: true` once the party has met them in play.
+  is the same next time. `met: true` is set the moment they stop being a stranger (next point).
+- **Strangers and known people on the map (Dustin, 2026-11-20: "characters should have their
+  token icon updated the second they are not strangers anymore").** A token shows what the party
+  believes. A stranger wears a plain description ("Hooded man", "Innkeeper") and a plain picture
+  for what the eye can tell; a known person wears the name the party knows them by and a picture
+  of their own, on every map and in "People you've met". The token's name is always what the
+  party can see or has been told: label anyone whose book or bestiary name would give them away.
+  - **The moment:** the party gets a name to call them by, or has real dealings with them (a deal,
+    a hire, fighting beside them), whichever comes first. A passer-by who swaps a word stays a
+    stranger. In the SAME reply (not "after the scene"): Scene Maker `meet {who: "<token's name
+    now>"}` (its answer says which card lines must be true), and make or update the card:
+    `met: true`, `token: <picture key>`, `seen_as: <how they looked before>`, "Players know".
+  - Something only one PC knows changes nothing on the map until that PC shares it at the table.
+    Someone the PCs would know on sight (a famous ruler, a PC's own contact) starts known.
+  - **Pictures:** a book person's own art when the book gives them one (the engine finds it); else
+    pick by what the party believes they are (trade, species, sex), never by a secret role:
+    `faces {want: "<trade>"}` lists the keys. Dustin or a player asks for another picture: `meet
+    {who, picture: "<key>"}` and the same key in `token:`. A woodcut is made only when Dustin
+    asks for one, for someone who matters; its file path goes in `token:`.
+  - **False names and disguises:** `name` is the name the party knows, a false one included (the
+    real one stays in `role` or Secrets). Found out: change `name` and call `meet` with the new
+    name; the tokens follow. A known person in disguise: `disguise {who, as: "Pilgrim"}`, and
+    `meet` again when the party sees through it. A `meet` made by mistake: `meet {who, known: false}`.
+  - Crowds, beasts and nameless foes keep plain tokens (no card, no `meet`); "Bandit 2" who gets a
+    name becomes a known person like anyone else. Players' own tokens are never changed.
+  - When map and card disagree, the DM Helper's block says so in one line (a token shown as known
+    with no card or `met: false`; a card newly met with no token): put it right in that reply.
 - **"Feels about each PC"** is the NPC's feeling (hostile -3, unfriendly -2, wary -1, neutral 0,
   warm +1, friendly +2, devoted +3) and drives how the NPC acts. It never says what the PC
   feels or will do.
 - **"Players know"** is the only part the players ever see: the journal "People you've met"
   (Journal > Handouts) shows it for every card with `met: true`, by itself. Write it on
   purpose: looks and manner, where they met, what the party has learned together. Something
-  only one PC knows stays out until that PC shares it at the table. `portrait: true` shows the
-  actor's picture there.
+  only one PC knows stays out until that PC shares it at the table. The page shows the person's
+  known picture by itself, the same one their tokens wear (the old `portrait:` line is retired).
 - Dead and departed NPCs keep their card with the new `status`. A new campaign: move `npcs\` to
   `npcs-archive\<campaign name>\` and start empty.
 

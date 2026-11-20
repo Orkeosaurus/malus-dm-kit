@@ -309,6 +309,7 @@ function wallThrough(scene, c, w, h) {
 async function token(scene, actor, at, extra = {}) {
   const td = (await actor.getTokenDocument({}, { parent: scene })).toObject();
   const size = dims(scene).size;
+  if (extra.flags) extra = { ...extra, flags: foundry.utils.mergeObject(td.flags ?? {}, extra.flags, { inplace: false }) };
   Object.assign(td, extra);
   const w = (td.width ?? 1) * size, h = (td.height ?? 1) * size;
   const pt = freeSpot(scene, Array.isArray(at) ? fromImg(scene, at) : at, w, h);
@@ -316,6 +317,18 @@ async function token(scene, actor, at, extra = {}) {
   td.x = Math.round(pt.x - (td.width ?? 1) * size / 2); td.y = Math.round(pt.y - (td.height ?? 1) * size / 2);
   const [t] = await scene.createEmbeddedDocuments("Token", [L(scene, td)]);
   return t;
+}
+
+// the people on these maps in the look the party knows them by, from the sandbox's cards (Malus Narrator looks.js)
+async function dressLooks(scenes) {
+  const LK = globalThis.MalusLooks;
+  if (!LK) return "WARNING: token looks not set (the Malus Narrator module is not loaded in this window)";
+  try {
+    await LK.load();
+    let n = 0, nob = false;
+    for (const s of scenes) if (s) { const r = await LK.dressScene(s, {}); n += r.changed ?? 0; nob ||= !!r.noBridge; }
+    return nob ? "WARNING: token looks not set (the bridge is not running, so the cards cannot be read)" : `Token looks: ${n} token(s) dressed as the party knows them.`;
+  } catch (e) { return `WARNING: token looks failed: ${e.message}`; }
 }
 
 // ---------- the start snapshot: what reset puts back ----------
@@ -558,8 +571,9 @@ case "build": {
 
   // 2. the sandbox helper journal (GM only), holding the start date before any sandbox scene is active
   if (!game.journal.getName(CAMP_HELPER)) await JournalEntry.create({ name: CAMP_HELPER, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {} } } });
+  // malusLooksLive: a token of a sandbox card's own actor ties to its card by itself (looks.js; the sweep's switch)
   await JournalEntry.create({ name: HELPER, ownership: { default: 0 }, flags: { world: { sandbox: true, dmHelperConfig: {}, sandboxAlso: alsoIds,
-    sandboxTime: { t: t0, at: Date.now(), weather: null } } } });
+    sandboxTime: { t: t0, at: Date.now(), weather: null }, malusLooksLive: { at: Date.now() } } } });
   say(`Start date: ${dateText(t0)}.`);
 
   // 3. the copies: each PC's real sheet as it stands, with its owners
@@ -603,7 +617,8 @@ case "build": {
     const x = await person(p);
     if (!x) { say(`WARNING: no Core entry "${p.base}" for ${p.name}`); continue; }
     startActors.push(x.id);
-    const t = await token(hub, x, p.img, { rotation: p.rotation ?? 0 });
+    // tied to its card, so the token wears what the party knows of them (token art for known characters, 2026-11-20)
+    const t = await token(hub, x, p.img, { rotation: p.rotation ?? 0, ...(p.card ? { flags: { world: { malusLook: { v: 1, card: p.card } } } } : {}) });
     if (p.merchant) {
       const stock = (await Promise.all((p.stock ?? []).map(async ([n, q]) => { const i = await coreItem(n); if (i) i.system.quantity = { value: q }; return i; }))).filter(Boolean);
       if (stock.length) await x.createEmbeddedDocuments("Item", stock);
@@ -683,6 +698,9 @@ case "build": {
   const pinned = await noticePin(S, hub);
   if (pinned) say(pinned);
 
+  // the hub's people in the look the party knows them by (the cards are the stocked start's now), before the start is kept
+  say(await dressLooks(Object.values(made)));
+
   // 7. the test card, and the start remembered for reset
   const { j: card } = await testCard(false);
   say(`Test card: "${card.name}" (Journal > Sandbox), ${card.pages.size} pages.`);
@@ -731,6 +749,7 @@ case "reset": {
   say(await restoreHelper());
   const files = await bridge("/sandbox-reset", {});
   say("Files: " + (files.ok ? files.done.join("; ") : files.error));
+  say(await dressLooks(game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED))));
   const keep = new Set((S.handouts ?? []).map(h => `sandbox-${h}`));
   const drop = game.journal.filter(x => { const id = x.getFlag("world", "handout")?.id; return id && String(id).startsWith("sandbox-") && !keep.has(id); });
   const drop2 = game.journal.filter(x => [ "Party ledger (Sandbox)", "Places you know (Sandbox)", "Places you've been (Sandbox)" ].includes(x.name) && !drop.includes(x));

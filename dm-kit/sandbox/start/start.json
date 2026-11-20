@@ -16,12 +16,13 @@
       "says": "The Reikland region map with the sandbox's own party marker." }
   ],
   "hub": {
+    "peopleWhy": "card: the person's NPC card (sandbox/npcs/<slug>.md); the token is tied to it, so it wears the look the party knows them by (token art for known characters, 2026-11-20: name and picture from the card's met, token and seen_as lines).",
     "people": [
-      { "name": "Marta Holz", "base": "Human", "role": "innkeeper", "img": [1300, 1470], "rotation": 0,
+      { "name": "Marta Holz", "card": "marta-holz", "base": "Human", "role": "innkeeper", "img": [1300, 1470], "rotation": 0,
         "note": "The inn's keeper: brisk, counts the candles, waters nothing. The premise of the sandbox puts her here." },
-      { "name": "Udo Brenner", "base": "Human", "role": "smith", "img": [5490, 2650],
+      { "name": "Udo Brenner", "card": "udo-brenner", "base": "Human", "role": "smith", "img": [5490, 2650],
         "note": "The smith at the gate: deaf in one ear from the hammer, mends harness and shoes horses." },
-      { "name": "Wilma Rook", "base": "Human", "role": "pedlar", "img": [3072, 1843], "merchant": true,
+      { "name": "Wilma Rook", "card": "wilma-rook", "base": "Human", "role": "pedlar", "img": [3072, 1843], "merchant": true,
         "stock": [["Lantern", 1], ["Lamp Oil", 4], ["Candle", 6], ["Tinderbox", 2], ["Rope, 10 yards", 2], ["Bandage", 6],
                   ["Healing Draught", 2], ["Chalk", 5], ["Crowbar", 1], ["Arrow", 24], ["Shield", 1], ["Dagger", 2]],
         "note": "A travelling pedlar with a squeaking handcart, stopping at the inn. Her token is an Item Piles shop." }

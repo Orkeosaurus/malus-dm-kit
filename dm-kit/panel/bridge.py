@@ -72,7 +72,7 @@ Table extras (2026-11-18):
   after the digest, at most 3, each again only when the card changed or 20 turns passed; a new
   conversation's first prompt also lists every card name. Prompt only, never the panel or chat.
   Switch: "npc_cards" in watch-config.json.
-  GET  /people          {rev, people: [{name, text, actor, portrait}]}: the player-safe part of the
+  GET  /people          {rev, people: [{name, text, actor, group}]}: the player-safe part of the
                         cards the party has met, for the "People you've met" journal (people.js)
   POST /rules           {text, user_id, user}  a question for the rules clerk (rules_clerk.py);
                         returns {ok, id}. The DM is not told and spends no turn.
@@ -80,6 +80,15 @@ Table extras (2026-11-18):
   POST /health-report   {health: {...}}  from health.js on the table GM's client (every 20 s)
   GET  /health          {table_seen_seconds, health, health_seconds, dm: {busy, last_reply_seconds}}
                         for the pre-session check (check_malus.py). No turn, no model.
+
+Token looks (2026-11-20, brief token-art-known.md; looks.py, the module's looks.js):
+  GET  /looks?mode=campaign|tutorial  {rev, cards: [{slug, name, aliases, met, seen_as, seen_token,
+                        token, actor}]} for EVERY card, met or not: what decides a token's look. Read
+                        only by the GM windows on this PC (it has unmet cards' real names).
+  POST /looks-report    {mode, tokens: [{scene, token, id, slug, known, meet, how}]}  the tied tokens,
+                        from the table GM's client. Before each prompt a token shown as known with no
+                        card or a met: false card, and a card newly met with no token, ride as lines
+                        in the DM Helper's block (each once, again after 20 prompts if it still stands).
 """
 import glob, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -96,6 +105,7 @@ import local_model as L  # noqa: E402
 import scribe as S  # noqa: E402
 import npc_cards as N  # noqa: E402
 import rules_clerk as R  # noqa: E402
+import looks as LK  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -156,6 +166,7 @@ CLERK = None     # the rules clerk (rules_clerk.Clerk), made in main()
 RULES_LOG = os.path.join(LOGDIR, "rules.log")
 RULES_STORE = os.path.join(HERE, "rules.json")
 TABLE_RULES = os.path.join(DM_DIR, "table-rules.md")
+LOOKS = {"campaign": LK.Checker("campaign"), "tutorial": LK.Checker("tutorial")}   # the token-looks safety net
 HEALTH = {"t": 0.0, "health": None}   # the last health block from health.js
 TABLE = {"seen": 0.0, "paused": False, "scene": None}   # seen: last /observe from watch.js (it posts every few seconds)
 TABLE_ALIVE_SECONDS = 150    # a hidden GM window's heartbeat timer may only run once a minute
@@ -688,6 +699,10 @@ class DM:
         if kind == "alert" and not self.sched.pending:
             return None
         alerts, digest = self._context(c)
+        looks = self._looks_lines()
+        if looks:                       # the token-looks safety net rides in the DM Helper's block
+            body = "\n".join(f"- {l}" for l in looks)
+            digest = f"{digest}\n{body}" if digest else f"{W.HEADER}\n{body}"
         self.turn_alerts = alerts
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL
@@ -726,6 +741,20 @@ class DM:
             if c["debug_log_prompts"]:
                 _append(PROMPT_LOG, f"[{self.mode} {kind}]\n{prompt}\n")
         return prompt
+
+    def _looks_lines(self):
+        """Where a token's look and its NPC card disagree (looks.py); [] when all agree or nothing is known."""
+        chk = LOOKS.get(self.mode)
+        if chk is None:
+            return []
+        try:
+            lines = chk.lines(N.load_cached(SANDBOX_NPC_DIR if self.mode == "tutorial" else NPC_DIR, log))
+        except Exception as e:
+            log(f"looks lines error: {e!r}")
+            return []
+        if lines:
+            log(f"token looks: {len(lines)} line(s) for the DM ({self.mode})")
+        return lines
 
     def _npc_block(self, texts, c):
         """The NPC card block for this prompt ("" when there is nothing to hand over). Each mode has its
@@ -1296,6 +1325,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/people"):
             folder = SANDBOX_NPC_DIR if q.get("mode", ["campaign"])[0] == "tutorial" else NPC_DIR
             return self._send(200, N.people(N.load(folder, log)))
+        if self.path.startswith("/looks"):
+            folder = SANDBOX_NPC_DIR if q.get("mode", ["campaign"])[0] == "tutorial" else NPC_DIR
+            return self._send(200, N.looks(N.load_cached(folder, log)))
         if self.path.startswith("/rules-out"):
             return self._send(200, {"answers": CLERK.pending() if CLERK else []})
         if self.path.startswith("/health"):
@@ -1346,6 +1378,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "n": n})
         if self.path == "/sandbox-reset":
             return self._send(200, sandbox_reset())
+        if self.path == "/looks-report":
+            chk = LOOKS.get("tutorial" if data.get("mode") == "tutorial" else "campaign")
+            chk.report(data.get("tokens") if isinstance(data.get("tokens"), list) else [])
+            return self._send(200, {"ok": True})
         if self.path == "/health-report":
             if isinstance(data.get("health"), dict):
                 HEALTH["health"], HEALTH["t"] = data["health"], time.time()

@@ -1,0 +1,367 @@
+// Tests for token looks (token art for known characters, Build 1, 2026-11-20; brief
+// project-files/briefs/token-art-known.md): the look engine (malus-narrator/looks-engine.js) on made-up cards and
+// tokens, the module's meet, disguise and sweep (looks.js) on a mocked Foundry, and the real picture list
+// (dm-kit/foundry/token-pictures.json). Run anywhere with Node 18+:  node --test tools/test/*.test.mjs
+// The real check is the PC step (dm-kit/build-test/token-looks/).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const MOD = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
+const E = await import(pathToFileURL(path.join(MOD, "looks-engine.js")).href);
+const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
+
+const LIST = {
+  unknown: "unknown", generic: ["^icons/", "mystery-man"],
+  pictures: [
+    { key: "unknown", token: "t/unknown.webp" },
+    { key: "human", token: "t/human.webp", species: "human", plain: true },
+    { key: "villager", token: "t/villager.webp", portrait: "t/popout/villager.webp", trades: ["villager", "peasant"], species: "human", plain: true },
+    { key: "townswoman", token: "t/townswoman.webp", trades: ["townswoman"], species: "human", sex: "female", plain: true },
+    { key: "innkeeper", token: "t/innkeeper.webp", portrait: "t/popout/innkeeper.webp", trades: ["innkeeper", "landlord"], species: "human" },
+    { key: "pedlar", token: "t/pedlar.webp", trades: ["pedlar", "peddler"], species: "human" },
+    { key: "smith-a", token: "t/smith-a.webp", trades: ["smith", "blacksmith"], species: "human" },
+    { key: "smith-b", token: "t/smith-b.webp", trades: ["smith", "blacksmith"], species: "human" },
+    { key: "cultist", token: "t/cultist.webp", trades: ["cultist"], species: "human" },
+    { key: "merchant", token: "t/merchant.webp", trades: ["merchant"], species: "human" },
+    { key: "dwarf", token: "t/dwarf.webp", species: "dwarf", plain: true },
+    { key: "watchman", token: "t/watchman.webp", trades: ["watchman", "guard"], species: "human" },
+  ],
+};
+const L = E.index(LIST);
+const card = (slug, o = {}) => ({ slug, name: o.name ?? slug, aliases: [], met: false, seen_as: "", seen_token: "", token: "", actor: "", ...o });
+const human = (o = {}) => ({ id: o.id ?? "t1", name: "Human", img: "t/human.webp", displayName: 0, isPC: false, actorId: "aHuman", actorName: "Human",
+  actorLink: false, protoImg: "t/human.webp", species: "Human", sex: null, flag: null, ...o });
+
+// ---------- the engine ----------
+test("a stranger gets its description and plain picture", () => {
+  const l = E.tokenLook(human({ flag: { card: "rolf", as: "Hooded man" } }), card("rolf", { name: "Rolf Brandt" }), L);
+  assert.equal(l.state, "stranger");
+  assert.equal(l.name, "Hooded man");
+  assert.equal(l.img, "t/human.webp");              // the Core Human's own picture is a plain one
+  assert.equal(l.displayName, E.HOVER);
+});
+
+test("a stranger's name is never the real one: seen_as, else 'Stranger'", () => {
+  assert.equal(E.tokenLook(human({ name: "Rolf Brandt", flag: { card: "rolf" } }), card("rolf", { name: "Rolf Brandt", seen_as: "Tall man" }), L).name, "Tall man");
+  assert.equal(E.tokenLook(human({ name: "Rolf Brandt", flag: { card: "rolf" } }), card("rolf", { name: "Rolf Brandt" }), L).name, "Stranger");
+});
+
+test("a hidden face gets the unknown picture", () => {
+  assert.equal(E.tokenLook(human({ flag: { card: "rolf", as: "Hooded man", face: "hidden" } }), card("rolf"), L).img, "t/unknown.webp");
+  assert.equal(E.tokenLook(human({ flag: { card: "rolf" } }), card("rolf", { seen_token: "unknown" }), L).img, "t/unknown.webp");
+});
+
+test("a uniform the eye can tell: seen_token or the cast picture", () => {
+  assert.equal(E.tokenLook(human({ flag: { card: "w" } }), card("w", { seen_token: "watchman" }), L).img, "t/watchman.webp");
+  assert.equal(E.tokenLook(human({ flag: { as: "Guard", picture: "watchman" } }), null, L).img, "t/watchman.webp");
+});
+
+test("met: true gives the card's name and token:", () => {
+  const l = E.tokenLook(human({ flag: { card: "wilma", as: "Pedlar woman" } }), card("wilma", { name: "Wilma Rook", met: true, token: "pedlar" }), L);
+  assert.deepEqual([l.state, l.name, l.img, l.how], ["known", "Wilma Rook", "t/pedlar.webp", "given"]);
+});
+
+test("a card with no token: gets the same pick every time, never the picture it wore as a stranger", () => {
+  const c = card("udo-brenner", { name: "Udo Brenner", met: true, seen_as: "Smith" });
+  const a = E.tokenLook(human({ flag: { card: "udo-brenner" } }), c, L);
+  for (let i = 0; i < 5; i++) assert.equal(E.tokenLook(human({ id: `x${i}`, flag: { card: "udo-brenner" } }), c, L).img, a.img);
+  assert.ok(["t/smith-a.webp", "t/smith-b.webp"].includes(a.img));
+  // a plain villager by sight: the known pick avoids the picture worn as a stranger
+  const v = card("vera", { name: "Vera", met: true, seen_as: "villager", seen_token: "villager" });
+  assert.notEqual(E.tokenLook(human({ flag: { card: "vera" } }), v, L).img, "t/villager.webp");
+});
+
+test("role: cult agent never yields the cultist picture", () => {
+  const c = { ...card("hans", { name: "Hans", met: true, seen_as: "Merchant" }), role: "cult agent" };
+  const l = E.tokenLook(human({ flag: { card: "hans" } }), c, L);
+  assert.equal(l.img, "t/merchant.webp");
+  const c2 = { ...card("ivo", { name: "Ivo", met: true }), role: "cultist" };
+  assert.notEqual(E.tokenLook(human({ flag: { card: "ivo" } }), c2, L).img, "t/cultist.webp");
+});
+
+test("a book person's own art is used when known and never when a stranger", () => {
+  const book = { id: "b1", name: "Josef", img: "modules/book/tokens/josef.webp", isPC: false, actorId: "aJosef", actorName: "Josef",
+    actorLink: false, protoImg: "modules/book/tokens/josef.webp", species: "Human", flag: { card: "josef" } };
+  const s = E.tokenLook(book, card("josef", { name: "Josef", seen_as: "Fat merchant" }), L);
+  assert.equal(s.name, "Fat merchant");
+  assert.notEqual(s.img, "modules/book/tokens/josef.webp");
+  assert.ok(L.byPath.get(s.img)?.plain, "a plain picture for the species");
+  const k = E.tokenLook(book, card("josef", { name: "Josef", met: true, seen_as: "Fat merchant" }), L);
+  assert.deepEqual([k.name, k.img, k.how], ["Josef", "modules/book/tokens/josef.webp", "own"]);
+});
+
+test("two known smiths on one map get different pictures when two fit", () => {
+  const cards = new Map([["anna-s", card("anna-s", { name: "Anna", met: true, seen_as: "Smith" })], ["bert-s", card("bert-s", { name: "Bert", met: true, seen_as: "Smith" })]]);
+  const p = E.planScene([human({ id: "a", flag: { card: "anna-s" } }), human({ id: "b", flag: { card: "bert-s" } })], cards, L);
+  const imgs = p.rows.map((r) => r.look.img);
+  assert.equal(new Set(imgs).size, 2);
+  assert.ok(imgs.every((x) => /smith/.test(x)));
+});
+
+test("a known person's pick avoids a PC's picture on the map when another fits", () => {
+  const cards = new Map([["anna-s", card("anna-s", { name: "Anna", met: true, seen_as: "Smith" })]]);
+  const alone = E.planScene([human({ id: "a", flag: { card: "anna-s" } })], cards, L).rows[0].look.img;
+  const pc = { id: "pc", name: "Gundrik", img: alone, isPC: true };
+  const withPc = E.planScene([pc, human({ id: "a", flag: { card: "anna-s" } })], cards, L).rows;
+  assert.equal(withPc.length, 1, "the PC's token is not in the plan");
+  assert.notEqual(withPc[0].look.img, alone);
+});
+
+test("disguise: a met person in disguise shows the description; meet (no disguise) shows them again", () => {
+  const c = card("wilma", { name: "Wilma Rook", met: true, token: "pedlar" });
+  const d = E.tokenLook(human({ flag: { card: "wilma", disguise: { as: "Pilgrim", face: "hidden" } } }), c, L);
+  assert.deepEqual([d.state, d.name, d.img], ["stranger", "Pilgrim", "t/unknown.webp"]);
+  const m = E.tokenLook(human({ flag: { card: "wilma", known: true, disguise: null } }), c, L);
+  assert.deepEqual([m.state, m.name], ["known", "Wilma Rook"]);
+});
+
+test("a false name: the card's name changes and the look follows; the old name is nowhere", () => {
+  const tok = human({ flag: { card: "rolf", known: true, name: "Hans", seen: { name: "Hans", token: "" } } });
+  assert.equal(E.tokenLook(tok, card("rolf", { name: "Hans", met: true }), L).name, "Hans");
+  const after = E.tokenLook(tok, card("rolf", { name: "Rolf Brandt", met: true }), L);
+  assert.equal(after.name, "Rolf Brandt");
+  assert.ok(!JSON.stringify(after).includes("Hans"));
+});
+
+test("meet's name wins until the card changes after it", () => {
+  const tok = human({ flag: { card: "rolf", known: true, name: "Rolf Brandt", seen: { name: "Hans", token: "" } } });
+  assert.equal(E.tokenLook(tok, card("rolf", { name: "Hans", met: true }), L).name, "Rolf Brandt");
+  assert.equal(E.tokenLook(tok, card("rolf", { name: "Rolf the Fence", met: true }), L).name, "Rolf the Fence");
+});
+
+test("meet's picture wins until the card's token: changes after it", () => {
+  const tok = human({ flag: { card: "m", known: true, shown: "innkeeper", seen: { name: "M", token: "" } } });
+  assert.equal(E.tokenLook(tok, card("m", { name: "M", met: true }), L).img, "t/innkeeper.webp");
+  assert.equal(E.tokenLook(tok, card("m", { name: "M", met: true, token: "merchant" }), L).img, "t/merchant.webp");
+});
+
+test("meet, then a card still at met: false: the token stays known", () => {
+  const l = E.tokenLook(human({ flag: { card: "rolf", known: true } }), card("rolf", { name: "Rolf", met: false }), L);
+  assert.equal(l.state, "known");
+  assert.equal(E.tokenLook(human({ flag: { card: "rolf", known: false } }), card("rolf", { name: "Rolf", met: false }), L).state, "stranger");
+});
+
+test("a PC's token passed in comes back unchanged, whatever its name", () => {
+  const pc = { id: "p", name: "Rolf Brandt", img: "pc.webp", isPC: true, flag: { card: "rolf" } };
+  assert.equal(E.tokenLook(pc, card("rolf", { met: true }), L), null);
+  assert.equal(E.tieFor(pc, new Map([["rolf", card("rolf", { name: "Rolf Brandt" })]]), { auto: true }), null);
+  assert.equal(E.planScene([pc], new Map([["rolf", card("rolf", { name: "Rolf Brandt" })]]), L, { auto: true }).rows.length, 0);
+});
+
+test("ties: own actor, a token named as a card, two cards that fit (nothing guessed)", () => {
+  const cards = new Map([["marta", card("marta", { name: "Marta Holz", actor: "Marta Holz", aliases: ["Marta"] })], ["udo", card("udo", { name: "Udo" })]]);
+  const own = human({ actorName: "Marta Holz", actorLink: true, name: "Marta Holz" });
+  assert.deepEqual(E.tieFor(own, cards, { auto: true }), { slug: "marta", how: "actor" });
+  assert.equal(E.tieFor(own, cards, { auto: false }), null, "no auto-tie before the sweep");
+  assert.deepEqual(E.tieFor(human({ name: "udo" }), cards, { auto: true }), { slug: "udo", how: "name" });
+  assert.deepEqual(E.tieFor(human({ name: "Marta" }), cards, { auto: true, aliases: true }), { slug: "marta", how: "alias" });
+  assert.equal(E.tieFor(human({ name: "Marta" }), cards, { auto: true, aliases: false }), null);
+  const two = new Map([["a", card("a", { name: "Greta" })], ["b", card("b", { name: "Greta" })]]);
+  assert.equal(E.tieFor(human({ name: "Greta" }), two, { auto: true }).how, "ambiguous");
+  assert.equal(E.tieFor(human({ name: "Bandit 2" }), cards, { auto: true }), null, "a nameless foe stays plain");
+  assert.equal(E.tieFor(human({ name: "Udo", flag: { untied: true } }), cards, { auto: true }), null);
+  // several unlinked tokens of one actor are not "its own actor"
+  assert.equal(E.tieFor(human({ actorName: "Marta Holz", name: "x" }), cards, { auto: true, actorCount: 3 }), null);
+});
+
+test("a plan writes the tie and the old look once, and nothing when nothing differs", () => {
+  const cards = new Map([["marta", card("marta", { name: "Marta Holz", actor: "Marta Holz", met: true, token: "innkeeper" })]]);
+  const t = human({ actorName: "Marta Holz", actorLink: true, name: "Marta Holz" });
+  const r = E.planScene([t], cards, L, { auto: true }).rows[0];
+  assert.equal(r.change.img, "t/innkeeper.webp");
+  assert.deepEqual(r.change.flag, { card: "marta", auto: true, was: { name: "Marta Holz", img: "t/human.webp", displayName: 0 } });
+  const dressed = { ...t, img: "t/innkeeper.webp", displayName: E.HOVER, flag: { card: "marta", auto: true, was: r.change.flag.was } };
+  assert.equal(E.planScene([dressed], cards, L, { auto: true }).rows[0].change, null);
+});
+
+test("species and sex: a dwarf gets a dwarf picture, a woman a woman's", () => {
+  const d = E.tokenLook(human({ species: "Dwarf", protoImg: "modules/x/own-dwarf.webp", flag: { card: "d" } }), card("d", { seen_as: "Dwarf" }), L);
+  assert.equal(d.img, "t/dwarf.webp");
+  const w = E.pick(L, { text: "old woman", species: "Human", seed: "x", plainOnly: true });
+  assert.ok(!w.sex || w.sex === "female");
+  assert.equal(E.sexOfWords("Hooded man"), "male");
+  assert.equal(E.sexOfWords("fishwife"), "female");
+  assert.equal(E.sexOfWords("Innkeeper"), null);
+});
+
+test("the journal picture is the known one, the bigger version when there is one", () => {
+  assert.equal(E.cardPicture(card("m", { met: true, token: "innkeeper" }), L).portrait, "t/popout/innkeeper.webp");
+  assert.equal(E.cardPicture(card("m", { met: false, token: "innkeeper" }), L), null);
+  assert.equal(E.cardPicture(card("m", { met: true, token: "worlds/malus/assets/characters/m.webp" }), L).portrait, "worlds/malus/assets/characters/m.webp");
+});
+
+test("faces lists what fits a want", () => {
+  const f = E.faces(L, { want: "dwarf smith", species: "Human" });
+  assert.ok(f.trade);
+  assert.deepEqual(f.keys, ["smith-a", "smith-b"]);
+});
+
+// ---------- the module (looks.js) on a mocked Foundry ----------
+class Coll extends Array {
+  get(id) { return this.find((x) => x.id === id); }
+  get size() { return this.length; }
+  get contents() { return [...this]; }
+}
+function setPath(o, k, v) {
+  const parts = k.split(".");
+  let cur = o;
+  for (let i = 0; i < parts.length - 1; i++) cur = (cur[parts[i]] ??= {});
+  const last = parts[parts.length - 1];
+  if (last.startsWith("-=")) delete cur[last.slice(2)]; else cur[last] = clone(v);
+}
+class Tok {
+  constructor(scene, o) { Object.assign(this, { id: o.id, name: o.name, texture: { src: o.img }, displayName: o.displayName ?? 0, actorId: o.actorId ?? null,
+    actorLink: !!o.actorLink, flags: { world: clone(o.flags ?? {}) } }); this.parent = scene; }
+  getFlag(s, k) { return this.flags[s]?.[k]; }
+}
+class Scene {
+  constructor(id, name, toks = [], sandbox = false) { this.id = id; this.name = name; this.sandbox = sandbox; this.tokens = new Coll(); for (const t of toks) this.tokens.push(new Tok(this, t)); this.updates = 0; }
+  getFlag(s, k) { return s === "world" && k === "tutorial" ? this.sandbox : undefined; }
+  async updateEmbeddedDocuments(type, ups) {
+    this.updates++;
+    for (const u of ups) { const t = this.tokens.get(u._id); for (const [k, v] of Object.entries(u)) if (k !== "_id") setPath(t, k, v); }
+  }
+}
+let CARDS = [];
+async function setup(scenes, cards, { live = false } = {}) {
+  CARDS = cards;
+  const journals = { "DM Helper": { flags: { world: live ? { malusLooksLive: { at: 1 } } : {} } }, "DM Helper (Sandbox)": { flags: { world: {} } } };
+  for (const j of Object.values(journals)) {
+    j.getFlag = (s, k) => j.flags[s]?.[k];
+    j.setFlag = async (s, k, v) => { j.flags[s][k] = v; };
+    j.unsetFlag = async (s, k) => { delete j.flags[s][k]; };
+  }
+  globalThis.foundry = { utils: { deepClone: clone } };
+  globalThis.Hooks = { on() {} };
+  globalThis.game = {
+    world: { id: "malus" }, user: { isGM: true, name: "Claude", isSelf: true },
+    users: Object.assign([], { activeGM: { isSelf: true } }),
+    scenes: Object.assign(scenes, { active: scenes[0] }),
+    journal: { getName: (n) => journals[n] ?? null },
+    actors: new Coll(...[
+      { id: "aHuman", name: "Human", type: "npc", hasPlayerOwner: false, prototypeToken: { texture: { src: "t/human.webp" } }, system: { details: { species: { value: "Human" }, gender: { value: "" } } }, getFlag() {} },
+      { id: "aMarta", name: "Marta Holz", type: "npc", hasPlayerOwner: false, prototypeToken: { texture: { src: "t/human.webp" } }, system: { details: { species: { value: "Human" }, gender: { value: "Female" } } }, getFlag() {} },
+      { id: "aPC", name: "Gundrik", type: "character", hasPlayerOwner: true, prototypeToken: { texture: { src: "pc.webp" } }, system: { details: {} }, getFlag() {} },
+    ]),
+  };
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("token-pictures.json")) return { ok: true, json: async () => LIST };
+    if (String(url).includes("/looks?")) return { ok: true, json: async () => ({ rev: "r", cards: CARDS }) };
+    return { ok: true, json: async () => ({}) };
+  };
+  const M = await import(pathToFileURL(path.join(MOD, "looks.js")).href + `?n=${Math.random()}`);
+  await M.dressScene(scenes[0], { dry: true });     // loads the list and the cards
+  return M;
+}
+
+test("meet by a name two tokens answer to changes nothing and lists both", async () => {
+  const inn = new Scene("s1", "Inn", [{ id: "i1", name: "Innkeeper", img: "t/human.webp", actorId: "aHuman" }, { id: "i2", name: "Innkeeper", img: "t/human.webp", actorId: "aHuman" }]);
+  const M = await setup([inn], []);
+  const r = await M.meet("campaign", inn, { who: "Innkeeper", name: "Otto", picture: "innkeeper" });
+  assert.match(r, /2 tokens answer to "Innkeeper", nothing changed/);
+  assert.match(r, /\[i1\]/); assert.match(r, /\[i2\]/);
+  assert.equal(inn.updates, 0);
+  assert.deepEqual([...inn.tokens].map((t) => t.name), ["Innkeeper", "Innkeeper"]);
+});
+
+test("meet: name and picture change at once, the card lines are said, the same person on another map follows", async () => {
+  const inn = new Scene("s1", "Inn", [{ id: "h1", name: "Hooded man", img: "t/human.webp", actorId: "aHuman", flags: { malusLook: { card: "klaus", as: "Hooded man" } } },
+    { id: "pc1", name: "Gundrik", img: "pc.webp", actorId: "aPC" }]);
+  const road = new Scene("s2", "Road", [{ id: "h2", name: "Hooded man", img: "t/human.webp", actorId: "aHuman", flags: { malusLook: { card: "klaus", as: "Hooded man" } } }]);
+  const M = await setup([inn, road], [card("klaus", { name: "Klaus Becker", met: false })]);
+  const r = await M.meet("campaign", inn, { who: "Hooded man", picture: "pedlar" });
+  const t = inn.tokens.get("h1");
+  assert.deepEqual([t.name, t.texture.src, t.displayName], ["Klaus Becker", "t/pedlar.webp", E.HOVER]);
+  assert.equal(road.tokens.get("h2").name, "Klaus Becker");
+  assert.match(r, /Known now on "Inn": "Hooded man" -> "Klaus Becker" \(picture pedlar\)/);
+  assert.match(r, /npcs\\klaus\.md must say: met: true, token: pedlar, seen_as: Hooded man \(not yet: met, token, seen_as\)/);
+  assert.deepEqual([inn.tokens.get("pc1").name, inn.tokens.get("pc1").texture.src], ["Gundrik", "pc.webp"], "the PC untouched");
+  // disguise, then meet again
+  const d = await M.disguise("campaign", inn, { who: "Klaus Becker", as: "Pilgrim", face: "hidden" });
+  assert.match(d, /now shows as "Pilgrim"/);
+  assert.deepEqual([t.name, t.texture.src], ["Pilgrim", "t/unknown.webp"]);
+  await M.meet("campaign", inn, { who: "Pilgrim" });
+  assert.equal(t.name, "Klaus Becker");
+  // taken back
+  const back = await M.meet("campaign", inn, { who: "Klaus Becker", known: false });
+  assert.match(back, /Taken back/);
+  assert.equal(t.name, "Hooded man");
+});
+
+test("meet refuses a picture that is not in the list", async () => {
+  const inn = new Scene("s1", "Inn", [{ id: "h1", name: "Hooded man", img: "t/human.webp", actorId: "aHuman" }]);
+  const M = await setup([inn], []);
+  assert.match(await M.meet("campaign", inn, { who: "Hooded man", picture: "pedlr" }), /no picture "pedlr"/);
+  assert.equal(inn.updates, 0);
+});
+
+test("meet with no card says which card to make", async () => {
+  const inn = new Scene("s1", "Inn", [{ id: "h1", name: "Hooded man", img: "t/human.webp", actorId: "aHuman" }]);
+  const M = await setup([inn], []);
+  const r = await M.meet("campaign", inn, { who: "Hooded man", name: "Greta Holm", picture: "townswoman" });
+  assert.equal(inn.tokens.get("h1").name, "Greta Holm");
+  assert.match(r, /No card yet: make npcs\\greta-holm\.md with name: Greta Holm, met: true, token: townswoman, seen_as: Hooded man/);
+});
+
+test("the sweep: a dry run changes nothing; then ties own actors, keeps the old looks, and undo puts them back", async () => {
+  const hub = new Scene("s1", "Hub", [{ id: "m1", name: "Marta Holz", img: "t/human.webp", actorId: "aMarta", actorLink: true },
+    { id: "g1", name: "Greta", img: "t/human.webp", actorId: "aHuman" }, { id: "x1", name: "Crowd", img: "t/human.webp", actorId: "aHuman" }]);
+  const M = await setup([hub], [card("marta-holz", { name: "Marta Holz", actor: "Marta Holz", met: true, token: "innkeeper" }),
+    card("g1c", { name: "Greta" }), card("g2c", { name: "Greta" })]);
+  const dry = await M.sweep("campaign", { dry: true });
+  assert.match(dry, /dry run/);
+  assert.match(dry, /Could not decide \(1\): "Greta" \[g1\]/);
+  assert.equal(hub.updates, 0);
+  const real = await M.sweep("campaign", {});
+  assert.match(real, /Tied \(1\): Marta Holz on "Hub" -> card marta-holz \(its own actor\)/);
+  const m = hub.tokens.get("m1");
+  assert.equal(m.texture.src, "t/innkeeper.webp");
+  assert.equal(m.flags.world.malusLook.sweep, true);
+  assert.equal(hub.tokens.get("x1").flags.world.malusLook, undefined, "a crowd stays plain");
+  assert.ok(M.isLive("campaign"));
+  const undo = await M.sweep("campaign", { undo: true });
+  assert.match(undo, /1 token\(s\) back/);
+  assert.deepEqual([m.name, m.texture.src, m.displayName, m.flags.world.malusLook], ["Marta Holz", "t/human.webp", 0, undefined]);
+  assert.ok(!M.isLive("campaign"));
+});
+
+test("castLook: a carded person is made in the believed look; a crowd is not a carded person", async () => {
+  const inn = new Scene("s1", "Inn", []);
+  const M = await setup([inn], [card("rolf", { name: "Rolf Brandt", aliases: ["Rolf"], seen_as: "Hooded man" })]);
+  const human = game.actors.get("aHuman");
+  const a = await M.castLook("campaign", { name: "Human", label: "Rolf Brandt" }, human);
+  assert.deepEqual([a.slug, a.state, a.name], ["rolf", "stranger", "Hooded man"]);
+  assert.equal(a.flag.as, null, "the real name is never kept as the description");
+  const b = await M.castLook("campaign", { name: "Human", card: "rolf", as: "Cloaked figure", face: "hidden" }, human);
+  assert.deepEqual([b.name, b.img], ["Cloaked figure", "t/unknown.webp"]);
+  assert.equal(await M.castLook("campaign", { name: "Human", label: "Market crowd" }, human), null);
+  assert.equal(await M.castLook("campaign", { name: "Gundrik", card: "rolf" }, game.actors.get("aPC")), null);
+});
+
+// ---------- the real picture list ----------
+test("token-pictures.json: unique keys, a path and tags on every entry, no named person of a book", () => {
+  const file = path.join(ROOT, "dm-kit/foundry/token-pictures.json");
+  const list = JSON.parse(readFileSync(file, "utf8"));
+  const keys = new Set();
+  for (const e of list.pictures) {
+    assert.ok(e.key && !keys.has(e.key), `unique key ${e.key}`);
+    keys.add(e.key);
+    assert.match(e.token, /^modules\/[^/]+\/.+\.(webp|png|jpe?g)$/, `${e.key}: a module path`);
+    if (e.portrait) assert.match(e.portrait, /\.(webp|png|jpe?g)$/);
+    if (e.key !== list.unknown) {
+      assert.ok((e.trades?.length ?? 0) > 0 || e.plain, `${e.key}: trades or plain`);
+      assert.ok([].concat(e.species ?? []).length > 0, `${e.key}: species`);
+    }
+    if (e.sex) assert.ok(["male", "female"].includes(e.sex), `${e.key}: sex`);
+  }
+  assert.ok(keys.has(list.unknown), "the unknown picture is in the list");
+  const named = new Set((list.notGeneric ?? []).map((x) => x.token));
+  for (const e of list.pictures) assert.ok(!named.has(e.token), `${e.key} is a named person's picture`);
+  const Lr = E.index(list);
+  assert.ok(Lr.pictures.filter((e) => e.plain && e.species.includes("human")).length >= 2, "plain human pictures to pick from");
+  for (const sp of ["dwarf", "elf", "halfling"]) assert.ok(Lr.pictures.some((e) => e.species.includes(sp)), `a picture for ${sp}`);
+});

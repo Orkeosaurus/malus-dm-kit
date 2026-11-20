@@ -54,6 +54,10 @@ carry on.
   round the well, a guard at the gate), `cast` them in the same reply at that spot, visible, with a
   `label`. Before you say where someone stands, read `where` and describe the spot their token is on.
   Never say people are "only in the description": add the tokens or change the words.
+- **Strangers and known people** work as in the campaign (CLAUDE.md, "NPC cards"): a token shows what
+  the party believes, and the moment someone stops being a stranger you call `meet` and update their card
+  in `sandbox/npcs/` in the same reply. The hub's people (Marta, Udo, Wilma) are tied to their cards and
+  known to the party at the start; a reset puts their looks back with their cards.
 
 ## Run a named test
 "Run the chase test" (or any line of the test card): Grep `sandbox/tests.md` for its id, set up that one
