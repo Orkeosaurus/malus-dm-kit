@@ -47,4 +47,6 @@ player Q&A, out of the repo). Cloud copy /mnt/project-files/builds/extras/new/ (
 - Transfer route while Remote Control holds the folder tools: temp branch on the private repo,
   PC git fetch + git archive into build-test\, then delete the branch.
 
+2026-11-20: NPC card recall fixed for possessives, 4+ named cards and the 40-name list (7c4677f, PC check passed); details in [[campaign-memory-design]].
+
 Related: [[dm-alerts-design]], [[local-model-design]], [[youtube-music]], [[workflow-rules-and-skills]]
