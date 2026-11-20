@@ -3,10 +3,11 @@ name: npc-state-movement-design
 description: NPC state and real movement (design thread, 2026-11-20, from Dustin's playtest notes): his words, all sixteen answers "recc", brief READY TO BUILD, build order, stopgap note in the DM guide
 metadata:
   type: project
-  modified: 2026-11-20T10:00:51.732Z
+  modified: 2026-11-20T10:16:14.974Z
 ---
 
-Thread "Give NPCs a state and real movement" (design on Fable, xhigh; the build goes to Opus).
+Thread "Give NPCs a state and real movement" (design on Fable, xhigh; the build goes to Opus). Design thread
+resolved 2026-11-20 on Dustin's "ok"; spec issue #24; the coordinator was asked for the Opus build thread.
 
 **Dustin (2026-11-20, notes after the three-player sandbox night):** "NPCs need a 'state' and a way for Claude
 to track what they're currently doing and their next logical actions within the rules of the game. They need to
