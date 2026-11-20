@@ -1,0 +1,116 @@
+// Malus Narrator: speech and emote bubbles over the PCs' tokens (thread "Add ready checks and emotes, fix roll
+// claiming", 2026-11-20; brief project-files/briefs/ready-check-bubbles-rolls.md part B; Dustin's answers: all
+// recommended). Dustin: "If I perform an action or say something, it's hard to convey that to everyone else I'm in a
+// call with. Maybe a way to hang a text/emote box above our characters."
+// Players speak and act in Foundry's normal chat (thread "Make the DM narrate clearly in normal chat"): a plain line
+// in character, /me an action. Foundry's own chat bubbles draw those over the speaker's token. This file adds three
+// things, in every window, for what a player character says or does:
+//   - a line spoken as the PC (the actor, not a selected token) still gets its bubble over that PC's token on the
+//     scene this window is looking at (Foundry draws one only when the message names a token);
+//   - a bubble shows about the first 150 characters, cut at a word (the chat keeps the whole line);
+//   - when that PC has no token on this window's scene, a small "<PC>: <line>" fades in at the bottom of the screen.
+// Each viewer's own "Enable Chat Bubbles" setting (Configure Settings > Core) still decides; whispers, rolls,
+// out-of-character lines and NPC lines get nothing extra (NPC bubbles are only cut to length).
+// Test: tools/test/bubbles.test.mjs; in Foundry dm-kit/build-test/bubbles/test-bubbles.mjs.
+import { isPC } from "./party.js";
+
+export const MAX = 150;
+const STYLE = { OOC: 1, IC: 2, EMOTE: 3 };   // CONST.CHAT_MESSAGE_STYLES in Foundry 12 to 14
+
+// ---------- pure parts (tested in tools/test/bubbles.test.mjs) ----------
+export const plain = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "")
+  .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+  .replace(/\s+/g, " ").trim();
+
+// A bubble's text: the whole line when short, else cut at the last word before `max`, with "…".
+export function cutBubble(text, max = MAX) {
+  const t = plain(text);
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const at = cut.lastIndexOf(" ");
+  return (at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[\s,;:.-]+$/, "") + "…";
+}
+
+// "say", "emote" or null for a chat message, as plain data: {style, whisper, rolls, authorName, pc}.
+export function bubbleKind(m) {
+  if (!m || m.authorName === "Claude" || m.whisper?.length || m.rolls || !m.pc) return null;
+  if (m.style === STYLE.EMOTE) return "emote";
+  if (m.style === STYLE.IC) return "say";
+  return null;
+}
+
+// ---------- in Foundry ----------
+const styleOf = (msg) => msg.style ?? msg.type;      // v12+ style; older worlds wrote it as type
+let lineBox = null;
+
+function showLine(who, text, kind) {
+  if (!lineBox) {
+    const css = document.createElement("style");
+    css.textContent = `#malus-lines{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;
+      align-items:center;gap:4px;pointer-events:none;max-width:60vw}
+      #malus-lines div{background:#1d1a16e6;color:#eadfc8;border:1px solid #7a6440;border-radius:14px;padding:3px 12px;font-size:14px;
+      font-family:var(--font-body, serif);transition:opacity .8s;box-shadow:0 2px 10px #0008}
+      #malus-lines div b{color:#f1d79a}#malus-lines div.emote{font-style:italic}`;
+    document.head.appendChild(css);
+    lineBox = document.createElement("div");
+    lineBox.id = "malus-lines";
+    document.body.appendChild(lineBox);
+  }
+  const d = document.createElement("div");
+  d.className = kind === "emote" ? "emote" : "";
+  d.innerHTML = kind === "emote" ? `<b></b> <span></span>` : `<b></b>: <span></span>`;
+  d.querySelector("b").textContent = who;
+  d.querySelector("span").textContent = cutBubble(text);
+  lineBox.appendChild(d);
+  while (lineBox.children.length > 3) lineBox.firstChild.remove();
+  setTimeout(() => { d.style.opacity = "0"; }, 7000);
+  setTimeout(() => d.remove(), 8000);
+  return d;
+}
+
+// What this window does with one chat message. Returns what it did, for the build test.
+export function handle(msg) {
+  try {
+    const sp = msg?.speaker ?? {};
+    const actor = sp.actor ? game.actors.get(sp.actor) : null;
+    const kind = bubbleKind({ style: styleOf(msg), whisper: msg.whisper, rolls: msg.isRoll || msg.rolls?.length > 0,
+      authorName: msg.author?.name ?? msg.user?.name, pc: !!actor && isPC(actor) });
+    if (!kind) return "none";
+    let on = true;
+    try { on = game.settings.get("core", "chatBubbles") !== false; } catch {}
+    if (!on) return "off";
+    const here = canvas?.scene?.id;
+    if (sp.token && sp.scene === here && canvas.tokens?.get(sp.token)) return "core";     // Foundry draws this one
+    const tok = actor.getActiveTokens?.(true)?.find?.((t) => t.scene?.id === here || t.document?.parent?.id === here)
+      ?? actor.getActiveTokens?.()?.[0];
+    if (tok && canvas.hud?.bubbles) {
+      let pan = false;
+      try { pan = !!game.settings.get("core", "chatBubblesPan"); } catch {}
+      canvas.hud.bubbles.say(tok, msg.content, { cssClasses: kind === "emote" ? ["emote"] : [], pan });
+      return "bubble";
+    }
+    showLine(sp.alias || actor.name.split(/\s+/)[0], msg.content, kind);
+    return "line";
+  } catch (e) { console.warn("Malus DM | bubble failed", e); return "error"; }
+}
+
+// every bubble, Foundry's own included, shows a short line: the chat keeps the whole of it
+function cutBubbles() {
+  const C = foundry?.canvas?.animation?.ChatBubbles ?? globalThis.ChatBubbles;
+  const proto = C?.prototype;
+  if (!proto?.say || proto._malusCut) return !!proto?._malusCut;
+  const orig = proto.say;
+  proto.say = function (token, message, options) {
+    const t = plain(message);
+    return orig.call(this, token, t.length > MAX ? cutBubble(t) : message, options);
+  };
+  proto._malusCut = true;
+  return true;
+}
+
+export function initBubbles() {
+  const cut = cutBubbles();
+  Hooks.on("createChatMessage", (msg) => { handle(msg); });
+  globalThis.MalusBubbles = { build: "bubbles 2026-11-20", cut, handle, showLine };
+  console.log(`Malus DM | bubbles ready${cut ? "" : " (Foundry's ChatBubbles not found: bubbles are not cut to length)"}`);
+}

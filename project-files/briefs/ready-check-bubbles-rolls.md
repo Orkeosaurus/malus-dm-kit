@@ -185,6 +185,16 @@ PC step (`docs/agents/pc-step.md`), no player in the game:
 - B4. No one-click emotes in this build. Rolls never make a bubble (the dice and the chat card
   already show them). Private messages, rules questions and bug reports never make one.
 
+### As built (2026-11-20)
+
+- `malus-narrator/bubbles.js`, on `createChatMessage` in every window: a PC's in-character line or
+  emote (`style` IC or EMOTE, a PC actor as speaker, not a whisper, not a roll, not the Claude
+  login) that names no token gets Foundry's bubble over that PC's token on the viewer's scene;
+  with no token there, a "<PC>: <line>" fades in at the bottom of the screen. Every bubble, NPC
+  ones too, is cut to about 150 characters by wrapping `ChatBubbles.prototype.say`. Each viewer's
+  "Enable Chat Bubbles" and "Pan to Token Speaker" settings decide. B2's name in the panel log is
+  dropped: the panel's typing box goes in the chat build.
+
 ### Out of scope
 
 - Bubbles for the DM's NPC lines (the DM already has `send-chat-message` with `speakerToken`).
