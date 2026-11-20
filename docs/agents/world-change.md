@@ -167,6 +167,11 @@ opens on the hidden login waits for an answer nobody gives: World CLI stops afte
 - **A bare `&` in a journal page** was stored and read back right in 1.4.0 (no `INTERNAL_ERROR`).
 - **A binned actor's tokens stay on their scenes** under the old name; the DM Helper's `status` no
   longer lists the actor. Use `"tokens": "remove"` on the bin step when a token should go too.
+- **A scene's background, background colour, foreground, foreground elevation and fog overlay**
+  live on each of its levels in Foundry v14, and World CLI refuses them on the scene itself (the
+  first real change file met this, 2026-11-20). `lint` refuses them too: for a new scene give them
+  in `data.levels` (`[{ "name": "Ground", "background": { "src": "...", "color": "#000000" } }]`);
+  for an existing one use `scene.level.update` (`scene.level.list` gives the level ids).
 - **Restore** brings a removed token or wall back with a new id: anything that names the old id
   (a DM kit note, a watch) needs the new one.
 

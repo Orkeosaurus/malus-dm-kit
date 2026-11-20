@@ -111,6 +111,13 @@ test("lint checks params against the pinned schemas, the file name, pcs and the 
     assert.ok(lint(fromNothing, { registry, rules }).errors.some((e) => /Add Basic Skills.*import-from-compendium/.test(e)), `${type} from nothing`);
   }
   assert.deepEqual(lint(base([{ id: "a", command: "actor.create", params: { data: { name: "Test cart", type: "vehicle" } } }]), { registry, rules }).errors, [], "a vehicle gets no starting items, so no question");
+  // Foundry v14 keeps a scene's background and the like on its levels (World CLI refuses them on the scene)
+  const onScene = base([{ id: "s", command: "scene.create", params: { data: { name: "Test scene", background: { src: "a.webp" }, backgroundColor: "#000000" } } }]);
+  assert.ok(lint(onScene, { registry, rules }).errors.some((e) => /background, backgroundColor belong on a scene level.*data\.levels/.test(e)));
+  const onLevel = base([{ id: "s", command: "scene.create", params: { data: { name: "Test scene", levels: [{ name: "Ground", background: { src: "a.webp", color: "#000000" } }] } } }]);
+  assert.ok(!lint(onLevel, { registry, rules }).errors.some((e) => /scene level/.test(e)), "on a level it passes");
+  const fog = base([{ id: "s", command: "scene.update", params: { sceneId: "x", patch: { fog: { overlay: "f.webp" } } } }]);
+  assert.ok(lint(fog, { registry, rules }).errors.some((e) => /fog\.overlay.*scene\.level\.update/.test(e)));
   assert.ok(lint(good, { registry, rules, fileName: "trial.json" }).errors.some((e) => /file name/.test(e)));
   const bad = base([{ id: "a", command: "actor.update", params: { actorId: "x", patch: { nmae: "typo" } } }]);
   assert.ok(lint(bad, { registry, rules }).errors.some((e) => /nmae.*not a field/.test(e)));

@@ -28,6 +28,9 @@ const STEP_KEYS = {
 };
 const SCENE_THINGS = ["token", "wall", "light", "sound", "note", "drawing", "tile", "region", "level"];
 const NO_ITEMS_ASKS = ["npc", "creature"];
+// Foundry v14 keeps these on each of a scene's levels; World CLI refuses them on the scene itself
+const LEVEL_FIELDS = ["background", "backgroundColor", "foreground", "foregroundElevation"];
+const SCENE_SHAPES = ["scene.create", "scene.update", "scene.clone", "scene.import-from-compendium"];
 const FILE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)+\.json$/;
 
 export const familyOf = (c) => c.split(".").slice(0, -1).join(".");
@@ -117,6 +120,11 @@ export function lint(change, { registry, rules, fileName } = {}) {
         // answer on the hidden login: World CLI waits until its timeout (sandbox trial, 2026-11-20).
         if (c === "actor.create" && NO_ITEMS_ASKS.includes(p.data?.type))
           err(`${at}: WFRP4e asks "Add Basic Skills?" when a ${p.data.type} is made from nothing, and nobody can answer on the hidden login: make it with actor.import-from-compendium (a book stat block) or actor.clone of one, then update it`);
+        if (SCENE_SHAPES.includes(c)) {
+          const d = (c === "scene.create" ? p.data : p.patch) ?? {};
+          const on = [...LEVEL_FIELDS.filter((k) => k in d), ...(d.fog && typeof d.fog === "object" && ("overlay" in d.fog || "-=overlay" in d.fog) ? ["fog.overlay"] : [])];
+          if (on.length) err(`${at}: ${on.join(", ")} belong on a scene level in Foundry v14, not on the scene: ${c === "scene.create" ? "give them in data.levels ([{ name, background: { src, color } }])" : "set them with scene.level.update (scene.level.list gives the level ids)"}`);
+        }
         const fam = familyOf(c), verb = verbOf(c);
         if (MAKE_VERBS.includes(verb) && isTopFamily(fam)) {
           const name = verb === "create" ? p.data?.name : p.patch?.name;
