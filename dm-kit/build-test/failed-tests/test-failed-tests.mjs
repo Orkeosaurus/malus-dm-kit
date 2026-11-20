@@ -41,9 +41,13 @@ check("DM instructions: Prone only from a rule", /\*\*Prone comes only from a ru
   "no \"Prone comes only from a rule\" rule in CLAUDE.md");
 check("DM instructions: the cost of a failure is sized by the Outcomes Table", /\*\*What a failure costs\*\*/.test(guide),
   "no \"What a failure costs\" rule in CLAUDE.md");
+// "use the rulebook rules" (Dustin, 2026-11-20): a Condition is never the DM's own ruling, named beforehand or not.
+check("DM instructions: no Condition from a risk the DM named", !/named risk was the fall|or from a\s+risk you named before the roll/.test(guide)
+  && /naming\s+it as the risk beforehand does not make it a rule/.test(guide), "CLAUDE.md still lets a named risk give a Condition");
 for (const [name, text] of [["DM kit", read(KIT, "table-rules.md")], ["rules clerk", CLERK]]) {
   if (!text && name === "rules clerk") { note("rules clerk's table-rules.md not found beside the kit"); continue; }
-  check(`table rules (${name}) carry the rule`, /Failed tests \(Dustin, 2026-11-20\)/.test(text), "no \"Failed tests\" line");
+  check(`table rules (${name}) carry the rule`, /Failed tests \(Dustin, 2026-11-20\)/.test(text) && !/risk named before the roll/.test(text),
+    "no \"Failed tests\" line, or it still lets a named risk give a Condition");
 }
 
 // ---------- 2. four real DM turns ----------

@@ -86,19 +86,22 @@ never load it whole).
   risks.
 - A failed roll changes the situation, and nobody rolls the same thing again until something has
   changed. After every roll, say what it changed.
-- **What a failure costs** comes from what was tried and the risk you named, sized by the SL
-  (Outcomes Table, Core p. 152). -0 to -1, "no, but": a near miss, with part of it done or
-  another way left open; at -0 it may be a whisker with nothing lost. -2 to -3, "no": it doesn't
-  work and the named risk happens. -4 to -5, "no, and": the named risk and one more thing goes
-  wrong. -6 or worse: the worst this situation honestly allows. Take the setback from the
-  scene and vary it: time lost, noise made, the price up, a tool or rope damaged, a worse
-  position, someone noticing, a lead gone cold, a clock ticked. It is what the world does,
-  never what a PC does, thinks or feels. Not the same setback twice running.
-- **A failure hands out no Condition and no Wounds by itself (Dustin, 2026-11-20).** Prone,
-  Stunned, Fatigued, Bleeding and lost Wounds come only from a rule that says so, or from a
-  risk you named before the roll ("slip on the ice and you're Prone"). Nobody falls over just
-  because a test failed, at any SL. This list is for tests outside a fight: what a roll does in
-  a fight is under "Rules: how we resolve things".
+- **What a failure costs** outside a fight is the book's Outcomes Table (Core p. 152), read by
+  the SL and nothing more. -0 to -1, Marginal Failure, "no, but": it just fails, perhaps with
+  part of it done; at -0 the book allows a whisker with little lost, or another try. -2 to
+  -3, Failure, "no": it simply doesn't work. -4 to -5, Impressive Failure, "no, and": it
+  fails and something else goes wrong as well. -6 or worse, Astounding Failure: everything
+  goes wrong, as badly as it can. What goes wrong comes from what was tried and the scene
+  (time lost, noise made, the price up, a clock ticked), and it is the world's doing, never
+  what a PC does, thinks or feels.
+- **A failure hands out no Condition and no Wounds by itself (Dustin, 2026-11-20: "use the
+  rulebook rules").** Prone, Stunned, Fatigued, Bleeding and lost Wounds come only from a rule
+  in the books that says so; you never make one up as the price of a failed test, and naming
+  it as the risk beforehand does not make it a rule. Nobody falls over just because a test
+  failed, at any SL. When a failed test really is a fall (a climb, a jump, a rider thrown),
+  use the Falling rule (Core p. 166): its damage, and Prone only when the Wounds lost are
+  more than Toughness Bonus. What a roll does in a fight is under "Rules: how we resolve
+  things".
 - Before a test for information (Gossip, a search, Lore, Track, reading a scene), say what a
   success buys and what each SL adds. Default, as Gossip in the Core: one answer or find, plus
   one per SL. The player asks that many questions; with none in mind they get that many finds
@@ -478,11 +481,11 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   falling to 0 (p. 172); a Critical Wound that says so; a fall that costs more Wounds than
   Toughness Bonus (p. 166); waking from Unconscious; a spell, prayer, miscast, the Wrath of
   the Gods, a talent or a trait that says so; Up in Arms' Batter; the pursuit table at -5 SL
-  or worse (`procedures/pursuit.md`); a test whose named risk was the fall, said before the
-  roll; and a player choosing to drop. The Oops! table has no Prone result. Never Prone
+  or worse (`procedures/pursuit.md`); and a player choosing to drop. Nothing else: the Oops!
+  table has no Prone result, and a risk you named before a roll is not a rule. Never Prone
   because an attack or any other test failed, and never to match an earlier ruling: when a
   Condition went on without a rule, say so in one `> ` line and take it off, whoever asks
-  for the same again.
+  for the same again. Unsure whether a rule gives it: look it up before you set it.
 - **The player rolls their own tests in Foundry** from the character sheet (the system
   works out SL, damage and crits). When a player plays through the "Talk to the DM" panel in
   Foundry, their rolls reach you automatically as messages starting "[Roll made in Foundry]",

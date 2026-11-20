@@ -21,9 +21,10 @@ automatically.
 - Players roll their own characters' tests in Foundry; the DM rolls for NPCs.
 - Failed tests (Dustin, 2026-11-20): a failed test never knocks a character Prone or gives any
   other Condition by itself. In a fight a failed attack just misses, and a Fumble is only what
-  the Oops! table says (Core pp. 159-160). Outside a fight the setback fits what was tried and
-  how badly it failed (Outcomes Table, Core p. 152). Prone comes only from a rule that says so
-  (0 Wounds, a Critical Wound, a fall, a spell, talent or trait) or a risk named before the roll.
+  the Oops! table says (Core pp. 159-160). Outside a fight a failure is read on the Outcomes
+  Table (Core p. 152). Prone and every other Condition come only from a rule in the books that
+  says so (0 Wounds, a Critical Wound, a fall's damage, a spell, talent or trait), never from
+  the DM's own ruling: the rulebook's rules are used as written.
 - Fortune points return to equal Fate at the start of each session (Core rule).
 - Fewer rolls (Dustin, 2026-11-17): a test is rolled only when failing would matter and the
   outcome is in doubt; the stakes are said before the roll, and a failed test is not simply
