@@ -3,7 +3,7 @@ name: campaign-memory-design
 description: Wayfinder map "Make the DM's memory last a long campaign" (GitHub #3, 2026-11-19): Dustin's scope answers, ticket state, code gaps found
 metadata:
   type: project
-  modified: 2026-11-20T00:36:57.048Z
+  modified: 2026-11-19T11:43:57.600Z
 ---
 
 Thread "Make the DM's memory last a long campaign" (Dustin ran `/wayfinder`, picked idea 2 of four; not taken up:
@@ -24,12 +24,9 @@ cards beyond NPCs.** Work one per sitting with `/wayfinder` on #3, on Fable (rul
 Type labels `wayfinder:research`/`grilling` don't exist (cloud can't make labels); tickets carry a `Type:` line.
 Glossary: repo `CONTEXT.md`.
 
-**Code gaps found (in the map's Notes):** FIXED 2026-11-19 (thread "Fix the DM carrying one conversation across
-nights", 92bceb0, on main via PR #19 merged by Dustin 00:36 UTC 11-20): bridge.py `DM.fresh_if_stale()` applies the
-8-hour rule at the top of every say() too (archive + fresh state + end the old claude process; campaign and sandbox).
-A running bridge needs a restart to run new bridge.py code: `node dm-kit/build-test/resume-rule/restart-bridge.mjs`
-(same python and path, refuses mid-turn; first PC run pending). Ticket #13 (one conversation per night, handover,
-noticing compaction) still open. NOT fixed: npc_cards misses possessives, drops a 4th card, cuts names at 40, never hands over Secrets;
+**Code gaps found (in the map's Notes, NOT fixed):** the bridge checks RESUME_HOURS only at start-up and Start Malus
+doesn't restart a running bridge, so one DM conversation can run across nights and compact mid-play by night 2-4
+(bridge.py:254-264); npc_cards misses possessives, drops a 4th card, cuts names at 40, never hands over Secrets;
 recap numbering breaks once the log is condensed; closed accounts unlistable after 30 game days; finished offstage
 clocks never removed. Dustin OK'd a quick fix 2026-11-19 23:26 UTC; fix thread asked of the coordinator (8-hour rule checked before each prompt too; nothing else).
 
