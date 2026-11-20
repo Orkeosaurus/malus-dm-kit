@@ -7,7 +7,8 @@ status: alive
 met: true
 source: improvised 2026-11-19 (test sandbox stocked start)
 actor: Wilma Rook
-portrait: false
+seen_as: A pedlar with a squeaking handcart
+token: pedlar
 group:
 ---
 ## At the table

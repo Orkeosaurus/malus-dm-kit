@@ -72,6 +72,16 @@ export function isPlayerToken(t) {
   const x = t?.actorId ? game.actors.get(t.actorId) : null;
   return !!x && (x.type === "character" || x.hasPlayerOwner);
 }
+// the pictures the players' own characters wear: never given to an NPC when another fits
+export function pcPictures() {
+  const out = new Set();
+  for (const x of game.actors ?? []) {
+    if (!(x.type === "character" || x.hasPlayerOwner)) continue;
+    const src = x.prototypeToken?.texture?.src;
+    if (src) out.add(src);
+  }
+  return out;
+}
 export function info(t) {
   const x = t.actorId ? game.actors.get(t.actorId) : null;
   const sys = (t.actorLink ? x : (t.actor ?? x))?.system ?? x?.system;
@@ -106,7 +116,7 @@ export async function dressScene(scene, { auto = null, aliases = false, dry = fa
   await loadList();
   const cards = await loadCards(mode);
   if (!cards) return { rows: [], ambiguous: [], changed: 0, noBridge: true };
-  const plan = E.planScene(scene.tokens.map(info), cards, L(), { auto: auto ?? isLive(space), aliases });
+  const plan = E.planScene(scene.tokens.map(info), cards, L(), { auto: auto ?? isLive(space), aliases, shun: pcPictures() });
   const ups = updatesOf(plan);
   if (extra) for (const u of ups) Object.assign(u, extra(u));
   if (!dry && ups.length) await scene.updateEmbeddedDocuments("Token", ups, { animate: false, malusLooks: true });
@@ -124,10 +134,10 @@ async function tick() {
       const mode = modeOf(space);
       const cards = await loadCards(mode, true);
       if (!cards) continue;                                // no bridge: no cards, so nothing is changed
-      const live = isLive(space), rows = [], shown = {};
+      const live = isLive(space), rows = [], shown = {}, pcs = pcPictures();
       for (const scene of spaceScenes(space)) {
         if (!scene.tokens.size) continue;
-        const plan = E.planScene(scene.tokens.map(info), cards, L(), { auto: live });
+        const plan = E.planScene(scene.tokens.map(info), cards, L(), { auto: live, shun: pcs });
         const ups = updatesOf(plan);
         if (ups.length) {
           try { await scene.updateEmbeddedDocuments("Token", ups, { animate: false, malusLooks: true }); }
@@ -171,7 +181,7 @@ export function journalPicture(mode, name) {
     && !!(x.getFlag?.("world", "sandbox") || x.getFlag?.("world", "tutorialNPC")) === sandbox) ?? null;
   const sh = S.shown[mode]?.[card.slug];
   const p = E.cardPicture(card, L(), { protoImg: actor?.prototypeToken?.texture?.src ?? null, species: actor?.system?.details?.species?.value,
-    sex: actor?.system?.details?.gender?.value, shown: sh?.shown ?? null, seenToken: sh?.seenToken });
+    sex: actor?.system?.details?.gender?.value, shown: sh?.shown ?? null, seenToken: sh?.seenToken, shun: pcPictures() });
   return p?.portrait ?? p?.token ?? null;
 }
 
@@ -202,7 +212,7 @@ export async function castLook(space, w, actor) {
   const as = w.as ?? (w.label && !labelIsName ? w.label : null);
   const flag = { v: 1, card: slug ?? "", as: as ?? null, picture: w.picture ?? null, face: w.face ? lc(w.face) : null,
     known: w.known === true ? true : null, at: Date.now() };
-  const look = E.tokenLook({ id: "new", name: as ?? actor?.prototypeToken?.name ?? actor?.name ?? "", img: ai.protoImg, ...ai, flag }, card, L(), {});
+  const look = E.tokenLook({ id: "new", name: as ?? actor?.prototypeToken?.name ?? actor?.name ?? "", img: ai.protoImg, ...ai, flag }, card, L(), { shun: pcPictures() });
   return { flag, name: look.name, img: look.img, state: look.state, slug, noBridge: !cards, bad: look.bad ?? [] };
 }
 

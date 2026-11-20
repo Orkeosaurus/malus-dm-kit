@@ -65,6 +65,8 @@ let failed = 0;
 const check = (name, pass, detail = "") => { if (!pass) failed++; console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`); };
 const info = (name, detail) => console.log(`INFO  ${name}: ${String(detail).replace(/\n/g, "\n      ")}`);
 
+const LIST = JSON.parse(fs.readFileSync(path.join(KIT, "foundry", "token-pictures.json"), "utf8"));
+const entryOf = (img) => LIST.pictures.find((p) => p.token === img || p.portrait === img) ?? null;
 function writeCard(slug, lines) {
   fs.writeFileSync(path.join(NPCS, `${slug}.md`), `---\n${Object.entries(lines).map(([k, v]) => `${k}: ${v}`).join("\n")}\n---\n## Players know\nA test card of the token looks build test. Binned by its --cleanup.\n`, "utf8");
 }
@@ -245,6 +247,8 @@ said = await inPage(cast, { place: T1, who: [{ name: "Human", card: CARD_SMITH, 
 const smithId = /\[([A-Za-z0-9]{16})\]/.exec(said)?.[1];
 let sm1 = await inPage(get, { scene: T1, id: smithId });
 check("a carded person cast before they are met arrives as a stranger", sm1?.name === "Smith" && sm1?.flag?.card === CARD_SMITH, `${said} | ${sm1?.name}`);
+const smithStrangerImg = sm1?.img;
+check("the stranger wears a plain picture from the list, not a silhouette", !!entryOf(smithStrangerImg)?.plain, smithStrangerImg);
 said = await inPage(cast, { place: T2, who: [{ name: "Human", card: CARD_SMITH, at: "centre", hidden: false, side: "neutral" }] });
 const smith2Id = /\[([A-Za-z0-9]{16})\]/.exec(said)?.[1];
 const kept = await inPage(sm, { action: "rebuild", scene: T1, keep: true, why: "token looks test" });
@@ -252,7 +256,9 @@ info("start kept for the rebuild check", kept.split("\n")[0]);
 writeCard(CARD_SMITH, { name: "Looks Test Smith", met: "true", seen_as: "Smith" });
 let w = await waitFor("met", get, { scene: T1, id: smithId }, (v) => v?.name === "Looks Test Smith", 8000);
 check("the card flipped to met: true with no meet: the token changes within 5 seconds", w.ok && Number(w.s) <= 5.5, `${w.s} s, now "${w.v?.name}" ${w.v?.img}`);
-check("the known pick is a smith's picture and not the stranger's", w.v && w.v.img !== humanImg && /smith/i.test(w.v.img), w.v?.img);
+const smithEntry = entryOf(w.v?.img);
+check("the known pick is a smith's picture (or a plain one when that was the stranger's) and not the stranger's",
+  !!w.v && w.v.img !== smithStrangerImg && !!smithEntry && ((smithEntry.trades ?? []).includes("smith") || !!smithEntry.plain), `${smithEntry?.key} ${w.v?.img}`);
 writeCard(CARD_SMITH, { name: "Looks Test Smith Renamed", met: "true", seen_as: "Smith" });
 w = await waitFor("rename", get, { scene: T1, id: smithId }, (v) => v?.name === "Looks Test Smith Renamed", 8000);
 check("the card's name changes: the token follows", w.ok, `${w.s} s, "${w.v?.name}"`);
@@ -313,6 +319,9 @@ if (has("--sandbox") || has("--reset")) {
     const names = hub.tokens.map((t) => t.name), imgs = new Set(hub.tokens.map((t) => t.img));
     check("sandbox hub: Marta, Udo and Wilma wear their names", ["Marta Holz", "Udo Brenner", "Wilma Rook"].every((n) => names.includes(n)), JSON.stringify(hub.tokens));
     check("sandbox hub: three different pictures", hub.tokens.length >= 3 && imgs.size >= 3, JSON.stringify(hub.tokens));
+    const want = { "Marta Holz": "townsman", "Udo Brenner": "stevedore", "Wilma Rook": "pedlar" };
+    const wrong = hub.tokens.filter((t) => want[t.name] && entryOf(t.img)?.key !== want[t.name]);
+    check("sandbox hub: each wears the picture on their card (townsman, stevedore, pedlar)", !wrong.length, JSON.stringify(wrong));
   }
 }
 

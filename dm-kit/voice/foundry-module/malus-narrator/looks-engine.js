@@ -13,8 +13,9 @@
 //   a token: {id, name, img, displayName, isPC, actorId, actorName, actorLink, protoImg, species, sex, flag}
 //     flag = flags.world.malusLook on the token (the tie), see FLAG below; protoImg = the actor's own token picture
 //   a card (from the bridge's /looks): {slug, name, aliases, met, seen_as, seen_token, token, actor}
-//   the picture list (dm-kit/foundry/token-pictures.json): {unknown, generic: [regex], pictures: [{key, token,
-//     portrait?, trades, species, sex?, plain?}]}
+//   the picture list (dm-kit/foundry/token-pictures.json): {unknown, generic: [regex], blank: [regex], pictures:
+//     [{key, token, portrait?, trades, species, sex?, plain?}]}; blank: pictures of nobody (a silhouette), which
+//     a stranger never wears unless the face is hidden
 //
 // The tie (flags.world.malusLook on a token):
 //   card      the card's slug this token stands for ("" or missing: none)
@@ -59,7 +60,8 @@ export function index(list) {
     if (e.portrait) byPath.set(e.portrait, e);
   }
   const generic = (list.generic ?? []).map((g) => { try { return new RegExp(g, "i"); } catch { return null; } }).filter(Boolean);
-  const L = { pictures, byKey, byPath, generic, unknown: lc(list.unknown ?? "unknown"), raw: list };
+  const blank = (list.blank ?? ["(^|/)unknown\\.(png|webp|svg)$", "mystery-man"]).map((g) => { try { return new RegExp(g, "i"); } catch { return null; } }).filter(Boolean);
+  const L = { pictures, byKey, byPath, generic, blank, unknown: lc(list.unknown ?? "unknown"), raw: list };
   compiled.set(list, L);
   return L;
 }
@@ -144,9 +146,16 @@ export function rank(L, { text = "", species = null, sex = null, plainOnly = fal
   if (!fit.length) fit = pool;
   return { fit: [...fit].sort((p, q) => p.key.localeCompare(q.key)), trade, best };
 }
-export function pick(L, { text = "", species = null, sex = null, seed = "", avoid = null, not = null, plainOnly = false } = {}) {
-  const { fit } = rank(L, { text, species, sex, plainOnly });
+export function pick(L, { text = "", species = null, sex = null, seed = "", avoid = null, not = null, plainOnly = false, shun = null } = {}) {
+  let { fit } = rank(L, { text, species, sex, plainOnly });
   if (!fit.length) return null;
+  // a player's own picture: never on an NPC while any other picture fits (a plain one of their kind instead)
+  if (shun?.size) {
+    const ok = (e) => !shun.has(e.token);
+    let f2 = fit.filter(ok);
+    if (!f2.length) f2 = rank(L, { species, sex, plainOnly: true }).fit.filter(ok);
+    if (f2.length) fit = f2;
+  }
   const notIt = (e) => !not || (e.key !== not && e.token !== not);
   const a1 = fit.filter((e) => notIt(e) && !avoid?.has?.(e.token));
   const a2 = fit.filter(notIt);
@@ -165,7 +174,7 @@ export function pick(L, { text = "", species = null, sex = null, seed = "", avoi
 function base(tok) { return tok?.flag ?? {}; }
 
 // the stranger look: a description and a plain picture, never the person's own art
-export function strangerLook(tok, card, L, seed = "") {
+export function strangerLook(tok, card, L, seed = "", ctxShun = null) {
   const f = base(tok), d = f.disguise || null;
   const generic = isGeneric(L, tok.protoImg);
   const name = (d?.as || f.as || card?.seen_as || (card ? "Stranger" : (generic ? tok.name : "Stranger")) || "Stranger").trim();
@@ -175,22 +184,25 @@ export function strangerLook(tok, card, L, seed = "") {
   const bad = [];
   if (v && lc(v) !== L.unknown && lc(v) !== "unknown") { r = resolve(L, v); if (!r) bad.push(String(v)); }
   if (!r && (face === "hidden" || lc(v) === "unknown" || lc(v) === L.unknown)) r = resolve(L, L.unknown);
-  if (!r && tok.protoImg && generic) r = { key: L.byPath.get(tok.protoImg)?.key ?? null, token: tok.protoImg };
+  // the actor's own picture when it is a generic one, but never a silhouette: that is only for a hidden face (Q1)
+  const blankProto = tok.protoImg && (L.blank.some((x) => x.test(String(tok.protoImg))) || lc(L.byPath.get(tok.protoImg)?.key) === L.unknown);
+  if (!r && tok.protoImg && generic && !blankProto) r = { key: L.byPath.get(tok.protoImg)?.key ?? null, token: tok.protoImg };
   if (!r) {
-    const e = pick(L, { species: tok.species, sex: tok.sex ?? sexOfWords(name), seed: seed || tok.id, plainOnly: true });
+    const e = pick(L, { species: tok.species, sex: normSex(tok.sex) ?? sexOfWords(name), seed: seed || tok.id, plainOnly: true, shun: ctxShun });
     if (e) r = { key: e.key, token: e.token };
   }
   return { name, img: r?.token ?? tok.img ?? null, key: r?.key ?? null, bad };
 }
 
-// what the token shows. ctx.worn: pictures already worn on this map (PCs and known people placed before)
+// what the token shows. ctx.worn: pictures already worn on this map by known people placed before (kept off when
+// another picture fits); ctx.shun: the players' own pictures (kept off unless nothing else at all fits)
 export function tokenLook(tok, card, L, ctx = {}) {
   if (!tok || tok.isPC) return null;
   const f = base(tok);
   const d = f.disguise || null;
   const known = !d && (card?.met === true || f.known === true);
   const seed = card?.slug || f.name || tok.id || "";
-  const stranger = strangerLook(tok, card, L, seed);
+  const stranger = strangerLook(tok, card, L, seed, ctx.shun ?? null);
   if (!known) return { state: "stranger", name: stranger.name, img: stranger.img, key: stranger.key, bad: stranger.bad, displayName: HOVER };
   const flagName = f.name && (!card || (f.seen && lc(card.name) === lc(f.seen.name)));
   const name = String((flagName ? f.name : (card?.name || f.name || tok.name)) ?? "").trim();
@@ -210,7 +222,7 @@ export function tokenLook(tok, card, L, ctx = {}) {
   }
   if (!r) {
     const text = [card?.seen_as, f.as].filter(Boolean).join(" ");
-    const e = pick(L, { text, species: tok.species, sex: tok.sex ?? sexOfWords(text), seed, avoid: ctx.worn, not: stranger.key ?? stranger.img });
+    const e = pick(L, { text, species: tok.species, sex: normSex(tok.sex) ?? sexOfWords(text), seed, avoid: ctx.worn, shun: ctx.shun, not: stranger.key ?? stranger.img });
     if (e) { r = { key: e.key, token: e.token }; how = "picked"; }
   }
   return { state: "known", name, img: r?.token ?? tok.img ?? null, key: r?.key ?? null, how, bad, displayName: HOVER, stranger };
@@ -250,7 +262,8 @@ export function tieFor(tok, cards, { auto = false, aliases = true, actorCount = 
 // The plan for one scene: every tied token's look and what must change. Known people with a given or own
 // picture are placed first, then the picked ones in slug order, each avoiding what the others (and the PCs) wear.
 // Returns [{id, slug, how, look, change}] (change null when the token already shows its look) and the ambiguous.
-export function planScene(tokens, cards, L, { auto = false, aliases = false } = {}) {
+// shun: the players' own pictures from every map, kept off NPCs (those on this map are added)
+export function planScene(tokens, cards, L, { auto = false, aliases = false, shun: also = null } = {}) {
   const byCard = cards instanceof Map ? cards : new Map(Object.entries(cards ?? {}));
   const count = new Map();
   for (const t of tokens) if (!t.isPC && t.actorId) count.set(t.actorId, (count.get(t.actorId) ?? 0) + 1);
@@ -262,8 +275,9 @@ export function planScene(tokens, cards, L, { auto = false, aliases = false } = 
     if (tie.how === "ambiguous") { ambiguous.push({ id: t.id, name: t.name, slugs: tie.slugs }); continue; }
     rows.push({ t, tie, card: tie.slug ? byCard.get(tie.slug) ?? null : null });
   }
-  const worn = new Set(tokens.filter((t) => t.isPC && t.img).map((t) => t.img));
-  const first = rows.map((r) => ({ r, look: tokenLook(r.t, r.card, L, {}) }));
+  const shun = new Set([...(also ?? []), ...tokens.filter((t) => t.isPC && t.img).map((t) => t.img)]);
+  const worn = new Set();
+  const first = rows.map((r) => ({ r, look: tokenLook(r.t, r.card, L, { shun }) }));
   for (const x of first) if (x.look?.state === "known" && x.look.how !== "picked" && x.look.img) worn.add(x.look.img);
   const bySlug = new Map();
   const picked = first.filter((x) => x.look?.state === "known" && x.look.how === "picked")
@@ -271,7 +285,7 @@ export function planScene(tokens, cards, L, { auto = false, aliases = false } = 
   for (const x of picked) {
     const key = x.r.tie.slug ?? x.r.t.id;
     if (bySlug.has(key)) { x.look = { ...x.look, img: bySlug.get(key).img, key: bySlug.get(key).key }; continue; }
-    x.look = tokenLook(x.r.t, x.r.card, L, { worn });
+    x.look = tokenLook(x.r.t, x.r.card, L, { worn, shun });
     bySlug.set(key, x.look);
     if (x.look.img) worn.add(x.look.img);
   }
@@ -297,7 +311,7 @@ export function cardPicture(card, L, info = {}) {
   if (!card?.met) return null;
   const tok = { id: card.slug, name: card.name, protoImg: info.protoImg ?? null, species: info.species ?? null, sex: info.sex ?? null,
     flag: info.shown ? { known: true, shown: info.shown, seen: { name: card.name, token: info.seenToken ?? card.token ?? "" } } : { known: true } };
-  const look = tokenLook(tok, card, L, {});
+  const look = tokenLook(tok, card, L, { shun: info.shun ?? null });
   if (!look?.img) return null;
   return { token: look.img, portrait: portraitOf(L, look.img), key: look.key };
 }

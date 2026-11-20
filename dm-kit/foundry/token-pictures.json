@@ -1,0 +1,1085 @@
+{
+ "about": "The token pictures known NPCs can wear (brief project-files/briefs/token-art-known.md). File paths and our own tags only, never art: the pictures stay in the Foundry modules. Made 2026-11-20 by looking at contact sheets of wfrp4e-core/tokens (staged from the PC, never committed). key: what the DM and the cards use (token: pedlar). token: the picture on the map; portrait: the bigger one for the journal. trades: words in seen_as or faces{want} it fits. species and sex: what the picture shows (no sex: the picture doesn't show it). plain: says nothing about who someone is (a stranger's picture; for dwarfs, elves and halflings the least telling one). A picture of a book's named person is never here (notGeneric lists them).",
+ "unknown": "unknown",
+ "generic": [
+  "^icons/",
+  "mystery-man",
+  "^systems/wfrp4e/"
+ ],
+ "blank": [
+  "(^|/)unknown\\.(png|webp|svg)$",
+  "mystery-man"
+ ],
+ "pictures": [
+  {
+   "key": "unknown",
+   "token": "modules/wfrp4e-core/tokens/unknown.webp",
+   "note": "a silhouette: only for a hidden face (hooded, masked, in the dark)"
+  },
+  {
+   "key": "advisor",
+   "token": "modules/wfrp4e-core/tokens/advisor.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/advisor.webp",
+   "trades": [
+    "advisor",
+    "courtier",
+    "counsellor",
+    "chancellor",
+    "steward",
+    "official"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "agitator",
+   "token": "modules/wfrp4e-core/tokens/agitator.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/agitator.webp",
+   "trades": [
+    "agitator",
+    "pamphleteer",
+    "demagogue",
+    "rabble-rouser",
+    "firebrand"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "amber-wizard",
+   "token": "modules/wfrp4e-core/tokens/amber-wizard.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/amber-wizard.webp",
+   "trades": [
+    "amber wizard",
+    "wizard",
+    "magister",
+    "shaman"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "amethyst-wizard",
+   "token": "modules/wfrp4e-core/tokens/amethyst-wizard.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/amethyst-wizard.webp",
+   "trades": [
+    "amethyst wizard",
+    "wizard",
+    "magister"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "apothecary",
+   "token": "modules/wfrp4e-core/tokens/apothecary.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/apothecary.webp",
+   "trades": [
+    "apothecary",
+    "alchemist",
+    "druggist",
+    "chemist"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "artisan",
+   "token": "modules/wfrp4e-core/tokens/artisan.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/artisan.webp",
+   "trades": [
+    "artisan",
+    "smith",
+    "blacksmith",
+    "craftswoman",
+    "craftsman",
+    "metalworker"
+   ],
+   "species": "dwarf",
+   "sex": "female"
+  },
+  {
+   "key": "artist",
+   "token": "modules/wfrp4e-core/tokens/artist.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/artist.webp",
+   "trades": [
+    "artist",
+    "painter",
+    "sculptor"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "bailiff",
+   "token": "modules/wfrp4e-core/tokens/bailiff.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/bailiff.webp",
+   "trades": [
+    "bailiff",
+    "tax collector",
+    "reeve",
+    "official"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "bawd",
+   "token": "modules/wfrp4e-core/tokens/bawd.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/bawd.webp",
+   "trades": [
+    "bawd",
+    "pimp",
+    "procurer",
+    "tout",
+    "fixer",
+    "gambler"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "beggar",
+   "token": "modules/wfrp4e-core/tokens/beggar.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/beggar.webp",
+   "trades": [
+    "beggar",
+    "vagrant",
+    "vagabond",
+    "tramp",
+    "pauper",
+    "hermit"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "boatman",
+   "token": "modules/wfrp4e-core/tokens/boatman.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/boatman.webp",
+   "trades": [
+    "boatman",
+    "ferryman",
+    "bargeman",
+    "bargee",
+    "river guide"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "bounty-hunter",
+   "token": "modules/wfrp4e-core/tokens/bounty-hunter.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/bounty-hunter.webp",
+   "trades": [
+    "bounty hunter",
+    "thief-taker",
+    "gunslinger",
+    "mercenary"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "bright-wizard",
+   "token": "modules/wfrp4e-core/tokens/bright-wizard.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/bright-wizard.webp",
+   "trades": [
+    "bright wizard",
+    "wizard",
+    "magister",
+    "fire mage"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "cavalryman",
+   "token": "modules/wfrp4e-core/tokens/cavalryman.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/cavalryman.webp",
+   "trades": [
+    "cavalryman",
+    "horseman",
+    "rider",
+    "sergeant",
+    "officer",
+    "captain",
+    "veteran"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "celestial-wizard",
+   "token": "modules/wfrp4e-core/tokens/celestial-wizard.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/celestial-wizard.webp",
+   "trades": [
+    "celestial wizard",
+    "wizard",
+    "magister",
+    "astrologer",
+    "astronomer"
+   ],
+   "species": "human"
+  },
+  {
+   "key": "charlatan",
+   "token": "modules/wfrp4e-core/tokens/charlatan.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/charlatan.webp",
+   "trades": [
+    "charlatan",
+    "swindler",
+    "con artist",
+    "conman",
+    "quack",
+    "mountebank"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "coachman",
+   "token": "modules/wfrp4e-core/tokens/coachman.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/coachman.webp",
+   "trades": [
+    "coachman",
+    "driver",
+    "carter",
+    "wagoner",
+    "coach guard",
+    "postilion"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "cultist",
+   "token": "modules/wfrp4e-core/tokens/cultist.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/cultist.webp",
+   "trades": [
+    "cultist"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "duellist",
+   "token": "modules/wfrp4e-core/tokens/duellist.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/duellist.webp",
+   "trades": [
+    "duellist",
+    "duelist",
+    "gunfighter",
+    "pistoleer"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "engineer",
+   "token": "modules/wfrp4e-core/tokens/engineer.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/engineer.webp",
+   "trades": [
+    "engineer",
+    "gunsmith",
+    "inventor",
+    "artificer",
+    "sapper"
+   ],
+   "species": "dwarf",
+   "sex": "male",
+   "plain": true
+  },
+  {
+   "key": "entertainer",
+   "token": "modules/wfrp4e-core/tokens/entertainer.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/entertainer.webp",
+   "trades": [
+    "entertainer",
+    "juggler",
+    "jester",
+    "acrobat",
+    "performer",
+    "dancer",
+    "minstrel"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "envoy",
+   "token": "modules/wfrp4e-core/tokens/envoy.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/envoy.webp",
+   "trades": [
+    "envoy",
+    "diplomat",
+    "ambassador",
+    "emissary",
+    "herald"
+   ],
+   "species": "elf",
+   "sex": "female",
+   "plain": true
+  },
+  {
+   "key": "fence",
+   "token": "modules/wfrp4e-core/tokens/fence.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/fence.webp",
+   "trades": [
+    "fence",
+    "jeweller",
+    "pawnbroker",
+    "appraiser",
+    "moneylender"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "flagellant",
+   "token": "modules/wfrp4e-core/tokens/flagellant.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/flagellant.webp",
+   "trades": [
+    "flagellant",
+    "zealot",
+    "penitent",
+    "fanatic",
+    "doomsayer"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "gold-wizard",
+   "token": "modules/wfrp4e-core/tokens/gold-wizard.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/gold-wizard.webp",
+   "trades": [
+    "gold wizard",
+    "wizard",
+    "magister",
+    "alchemist"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "grave-robber",
+   "token": "modules/wfrp4e-core/tokens/grave-robber.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/grave-robber.webp",
+   "trades": [
+    "grave robber",
+    "body snatcher",
+    "resurrectionist",
+    "gravedigger"
+   ],
+   "species": "human"
+  },
+  {
+   "key": "guard",
+   "token": "modules/wfrp4e-core/tokens/guard.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/guard.webp",
+   "trades": [
+    "guard",
+    "bodyguard",
+    "gaoler",
+    "jailer",
+    "turnkey",
+    "doorman",
+    "bouncer"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "hedge-witch",
+   "token": "modules/wfrp4e-core/tokens/hedge-witch.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/hedge-witch.webp",
+   "trades": [
+    "hedge witch",
+    "hedge wizard",
+    "hedgefolk",
+    "cunning man",
+    "wise man",
+    "healer"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "herbalist",
+   "token": "modules/wfrp4e-core/tokens/herbalist.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/herbalist.webp",
+   "trades": [
+    "herbalist",
+    "healer",
+    "wise woman",
+    "midwife",
+    "gardener"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "hunter",
+   "token": "modules/wfrp4e-core/tokens/hunter.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/hunter.webp",
+   "trades": [
+    "hunter",
+    "huntress",
+    "ranger",
+    "archer",
+    "trapper",
+    "forester"
+   ],
+   "species": "elf",
+   "sex": "female"
+  },
+  {
+   "key": "investigator",
+   "token": "modules/wfrp4e-core/tokens/investigator.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/investigator.webp",
+   "trades": [
+    "investigator",
+    "detective",
+    "inspector",
+    "sleuth"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "jade-wizard",
+   "token": "modules/wfrp4e-core/tokens/popout/jade-wizard.webp",
+   "trades": [
+    "jade wizard",
+    "wizard",
+    "magister",
+    "druid"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "knight",
+   "token": "modules/wfrp4e-core/tokens/knight.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/knight.webp",
+   "trades": [
+    "knight",
+    "templar",
+    "paladin",
+    "champion"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "lawyer",
+   "token": "modules/wfrp4e-core/tokens/lawyer.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/lawyer.webp",
+   "trades": [
+    "lawyer",
+    "advocate",
+    "notary",
+    "barrister",
+    "clerk"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "light-wizard",
+   "token": "modules/wfrp4e-core/tokens/popout/light-wizard.webp",
+   "trades": [
+    "light wizard",
+    "wizard",
+    "magister",
+    "exorcist"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "merchant",
+   "token": "modules/wfrp4e-core/tokens/merchant.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/merchant.webp",
+   "trades": [
+    "merchant",
+    "trader",
+    "shopkeeper",
+    "factor",
+    "broker"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "messenger",
+   "token": "modules/wfrp4e-core/tokens/messenger.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/messenger.webp",
+   "trades": [
+    "messenger",
+    "courier",
+    "runner",
+    "herald",
+    "postman"
+   ],
+   "species": "halfling",
+   "sex": "male",
+   "plain": true
+  },
+  {
+   "key": "miner",
+   "token": "modules/wfrp4e-core/tokens/miner.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/miner.webp",
+   "trades": [
+    "miner",
+    "prospector",
+    "digger",
+    "quarrier"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "mutant",
+   "token": "modules/wfrp4e-core/tokens/mutant.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/mutant.webp",
+   "trades": [
+    "mutant"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "mystic",
+   "token": "modules/wfrp4e-core/tokens/mystic.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/mystic.webp",
+   "trades": [
+    "mystic",
+    "fortune teller",
+    "seer",
+    "soothsayer",
+    "diviner",
+    "strigany",
+    "palm reader"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "noble",
+   "token": "modules/wfrp4e-core/tokens/noble.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/noble.webp",
+   "trades": [
+    "noble",
+    "nobleman",
+    "lord",
+    "aristocrat",
+    "baron",
+    "count"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "nun",
+   "token": "modules/wfrp4e-core/tokens/nun.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/nun.webp",
+   "trades": [
+    "nun",
+    "sister",
+    "priestess",
+    "abbess",
+    "novice"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "outlaw",
+   "token": "modules/wfrp4e-core/tokens/outlaw.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/outlaw.webp",
+   "trades": [
+    "outlaw",
+    "poacher",
+    "archer",
+    "brigand",
+    "highwayman",
+    "bandit"
+   ],
+   "species": "human"
+  },
+  {
+   "key": "pedlar",
+   "token": "modules/wfrp4e-core/tokens/pedlar.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/pedlar.webp",
+   "trades": [
+    "pedlar",
+    "peddler",
+    "hawker",
+    "tinker",
+    "trader"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "physician",
+   "token": "modules/wfrp4e-core/tokens/physician.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/physician.webp",
+   "trades": [
+    "physician",
+    "doctor",
+    "doktor",
+    "surgeon",
+    "barber-surgeon",
+    "chirurgeon"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "pit-fighter",
+   "token": "modules/wfrp4e-core/tokens/pit-fighter.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/pit-fighter.webp",
+   "trades": [
+    "pit fighter",
+    "gladiator",
+    "brawler",
+    "wrestler",
+    "prizefighter"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "priest",
+   "token": "modules/wfrp4e-core/tokens/priest.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/priest.webp",
+   "trades": [
+    "priest",
+    "cleric",
+    "friar",
+    "monk",
+    "preacher",
+    "initiate"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "protagonist",
+   "token": "modules/wfrp4e-core/tokens/protagonist.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/protagonist.webp",
+   "trades": [
+    "protagonist",
+    "brawler",
+    "bully",
+    "thug",
+    "enforcer",
+    "heavy"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "racketeer",
+   "token": "modules/wfrp4e-core/tokens/racketeer.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/racketeer.webp",
+   "trades": [
+    "racketeer",
+    "gangster",
+    "extortionist",
+    "enforcer",
+    "cutthroat"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "rat-catcher",
+   "token": "modules/wfrp4e-core/tokens/rat-catcher.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/rat-catcher.webp",
+   "trades": [
+    "rat catcher",
+    "ratcatcher",
+    "exterminator",
+    "sewer jack",
+    "sewerman"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "riverwarden",
+   "token": "modules/wfrp4e-core/tokens/riverwarden.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/riverwarden.webp",
+   "trades": [
+    "riverwarden",
+    "river warden",
+    "river watch",
+    "marine"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "riverwoman",
+   "token": "modules/wfrp4e-core/tokens/riverwoman.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/riverwoman.webp",
+   "trades": [
+    "riverwoman",
+    "riverman",
+    "river pirate",
+    "pirate",
+    "bargee"
+   ],
+   "species": "human"
+  },
+  {
+   "key": "road-warden",
+   "token": "modules/wfrp4e-core/tokens/road-warden.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/road-warden.webp",
+   "trades": [
+    "road warden",
+    "roadwarden",
+    "patrol rider",
+    "toll keeper"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "scholar",
+   "token": "modules/wfrp4e-core/tokens/scholar.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/scholar.webp",
+   "trades": [
+    "scholar",
+    "professor",
+    "scribe",
+    "librarian",
+    "academic",
+    "tutor",
+    "sage"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "scout",
+   "token": "modules/wfrp4e-core/tokens/scout.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/scout.webp",
+   "trades": [
+    "scout",
+    "ranger",
+    "guide",
+    "archer",
+    "pathfinder",
+    "tracker"
+   ],
+   "species": "elf",
+   "sex": "male",
+   "plain": true
+  },
+  {
+   "key": "seaman",
+   "token": "modules/wfrp4e-core/tokens/seaman.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/seaman.webp",
+   "trades": [
+    "seaman",
+    "sailor",
+    "mariner",
+    "deckhand",
+    "pirate"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "servant",
+   "token": "modules/wfrp4e-core/tokens/servant.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/servant.webp",
+   "trades": [
+    "servant",
+    "maid",
+    "maidservant",
+    "serving girl",
+    "farmhand",
+    "peasant",
+    "labourer"
+   ],
+   "species": "human",
+   "sex": "female",
+   "plain": true
+  },
+  {
+   "key": "shadow-wizard",
+   "token": "modules/wfrp4e-core/tokens/shadow-wizard.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/shadow-wizard.webp",
+   "trades": [
+    "grey wizard",
+    "shadow wizard",
+    "wizard",
+    "magister"
+   ],
+   "species": "human"
+  },
+  {
+   "key": "slayer",
+   "token": "modules/wfrp4e-core/tokens/slayer.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/slayer.webp",
+   "trades": [
+    "slayer",
+    "troll slayer",
+    "giant slayer"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "smuggler",
+   "token": "modules/wfrp4e-core/tokens/smuggler.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/smuggler.webp",
+   "trades": [
+    "smuggler",
+    "contrabandist",
+    "rumrunner"
+   ],
+   "species": "halfling",
+   "sex": "female"
+  },
+  {
+   "key": "soldier",
+   "token": "modules/wfrp4e-core/tokens/soldier.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/soldier.webp",
+   "trades": [
+    "soldier",
+    "halberdier",
+    "spearman",
+    "pikeman",
+    "state trooper",
+    "militia",
+    "mercenary"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "spy",
+   "token": "modules/wfrp4e-core/tokens/spy.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/spy.webp",
+   "trades": [
+    "spy",
+    "informer",
+    "agent",
+    "traveller"
+   ],
+   "species": "human",
+   "sex": "male",
+   "plain": true
+  },
+  {
+   "key": "stevedore",
+   "token": "modules/wfrp4e-core/tokens/stevedore.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/stevedore.webp",
+   "trades": [
+    "stevedore",
+    "docker",
+    "porter",
+    "labourer",
+    "workman",
+    "smith",
+    "blacksmith",
+    "farrier"
+   ],
+   "species": "human",
+   "sex": "male",
+   "plain": true
+  },
+  {
+   "key": "thief",
+   "token": "modules/wfrp4e-core/tokens/thief.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/thief.webp",
+   "trades": [
+    "thief",
+    "burglar",
+    "cat burglar",
+    "cutpurse",
+    "pickpocket"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "townsman",
+   "token": "modules/wfrp4e-core/tokens/townsman.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/townsman.webp",
+   "trades": [
+    "townswoman",
+    "townsman",
+    "burgher",
+    "citizen",
+    "cook",
+    "innkeeper",
+    "landlady",
+    "tavern keeper",
+    "alewife",
+    "butcher"
+   ],
+   "species": "human",
+   "sex": "female",
+   "plain": true
+  },
+  {
+   "key": "villager",
+   "token": "modules/wfrp4e-core/tokens/villager.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/villager.webp",
+   "trades": [
+    "villager",
+    "peasant",
+    "farmer",
+    "goodwife",
+    "cottager",
+    "old woman",
+    "crone"
+   ],
+   "species": "human",
+   "sex": "female",
+   "plain": true
+  },
+  {
+   "key": "warden",
+   "token": "modules/wfrp4e-core/tokens/warden.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/warden.webp",
+   "trades": [
+    "warden",
+    "gamekeeper",
+    "castellan",
+    "steward",
+    "forester"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "warrior-priest",
+   "token": "modules/wfrp4e-core/tokens/warrior-priest.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/warrior-priest.webp",
+   "trades": [
+    "warrior priest",
+    "priest of sigmar",
+    "sigmarite",
+    "templar"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "watchman",
+   "token": "modules/wfrp4e-core/tokens/watchman.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/watchman.webp",
+   "trades": [
+    "watchman",
+    "watch",
+    "night watchman",
+    "constable",
+    "lamplighter"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "witch-hunter",
+   "token": "modules/wfrp4e-core/tokens/witch-hunter.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/witch-hunter.webp",
+   "trades": [
+    "witch hunter",
+    "witchhunter",
+    "templar",
+    "inquisitor"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "witch",
+   "token": "modules/wfrp4e-core/tokens/witch.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/witch.webp",
+   "trades": [
+    "witch",
+    "hag",
+    "crone",
+    "wise woman",
+    "sorceress"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "wizard",
+   "token": "modules/wfrp4e-core/tokens/wizard.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/wizard.webp",
+   "trades": [
+    "wizard",
+    "magister",
+    "mage",
+    "sorcerer",
+    "apprentice"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "wrecker",
+   "token": "modules/wfrp4e-core/tokens/wrecker.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/wrecker.webp",
+   "trades": [
+    "wrecker",
+    "reaver",
+    "raider",
+    "berserker",
+    "axeman"
+   ],
+   "species": "human",
+   "sex": "male"
+  }
+ ],
+ "notGeneric": [
+  {
+   "token": "modules/wfrp4e-core/tokens/black-bella.webp",
+   "why": "Black Bella, a named person of the Core rulebook (her actor wears popout/black-bella.webp)"
+  },
+  {
+   "token": "modules/wfrp4e-core/tokens/popout/black-bella.webp",
+   "why": "Black Bella's own token"
+  },
+  {
+   "token": "modules/wfrp4e-core/tokens/brigand.webp",
+   "why": "the same art as Black Bella: nobody else may wear her face"
+  },
+  {
+   "token": "modules/wfrp4e-core/tokens/dieter-kasegeier.webp",
+   "why": "Dieter Kasegeier, a named person of the Core rulebook"
+  },
+  {
+   "token": "modules/wfrp4e-core/tokens/kastor-erichson.webp",
+   "why": "Kastor Erichson, a named person of the Core rulebook"
+  },
+  {
+   "token": "modules/wfrp4e-core/tokens/pol-dankels.webp",
+   "why": "Pol Dankels, a named person of the Core rulebook"
+  },
+  {
+   "token": "modules/wfrp4e-core/tokens/popout/pol-dankels.webp",
+   "why": "Pol Dankels' own token"
+  },
+  {
+   "token": "modules/wfrp4e-core/tokens/stellemar.webp",
+   "why": "Stellemar, a named person of the Core rulebook"
+  },
+  {
+   "token": "modules/wfrp4e-core/tokens/sergeant.webp",
+   "why": "the same picture as cavalryman (that key carries sergeant)"
+  }
+ ]
+}

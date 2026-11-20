@@ -50,6 +50,30 @@ test("a stranger's name is never the real one: seen_as, else 'Stranger'", () => 
   assert.equal(E.tokenLook(human({ name: "Rolf Brandt", flag: { card: "rolf" } }), card("rolf", { name: "Rolf Brandt" }), L).name, "Stranger");
 });
 
+test("an actor whose own picture is a silhouette (the real Core Human) gives a stranger a plain picture, by the words' sex", () => {
+  const sil = (o) => human({ img: "systems/wfrp4e/tokens/unknown.png", protoImg: "systems/wfrp4e/tokens/unknown.png", sex: "Varies", ...o });
+  const L2 = E.index({ ...LIST, generic: ["^icons/", "mystery-man", "^systems/wfrp4e/"],
+    pictures: [...LIST.pictures, { key: "labourer", token: "t/labourer.webp", trades: ["labourer"], species: "human", sex: "male", plain: true }] });
+  for (const id of ["a", "b", "c", "d", "e", "f"]) {
+    const man = E.tokenLook(sil({ id, flag: { as: "Hooded man" } }), null, L2);
+    assert.ok(!["systems/wfrp4e/tokens/unknown.png", "t/unknown.webp", "t/townswoman.webp"].includes(man.img), man.img);
+    assert.equal(L2.byPath.get(man.img)?.plain, true);
+    const woman = E.tokenLook(sil({ id, flag: { as: "Old woman" } }), null, L2);
+    assert.ok(!["systems/wfrp4e/tokens/unknown.png", "t/unknown.webp", "t/labourer.webp"].includes(woman.img), woman.img);
+  }
+  assert.equal(E.tokenLook(sil({ flag: { as: "Cloaked figure", face: "hidden" } }), null, L2).img, "t/unknown.webp");
+});
+
+test("a player's own picture is never picked for an NPC while another fits", () => {
+  const pc = { id: "pc", name: "Gundrik", img: "t/smith-a.webp", isPC: true };
+  const cs = { a: card("a", { met: true, seen_as: "the smith" }), b: card("b", { met: true, seen_as: "the smith" }) };
+  const toks = [pc, human({ id: "ta", flag: { card: "a" } }), human({ id: "tb", flag: { card: "b" } })];
+  const imgs = E.planScene(toks, cs, L).rows.map((r) => r.look.img);
+  assert.ok(!imgs.includes("t/smith-a.webp"), imgs.join());
+  const far = E.planScene([human({ id: "ta", flag: { card: "a" } })], cs, L, { shun: new Set(["t/smith-a.webp", "t/smith-b.webp"]) });
+  assert.equal(L.byPath.get(far.rows[0].look.img)?.plain, true, "both smiths are players' pictures: a plain one instead");
+});
+
 test("a hidden face gets the unknown picture", () => {
   assert.equal(E.tokenLook(human({ flag: { card: "rolf", as: "Hooded man", face: "hidden" } }), card("rolf"), L).img, "t/unknown.webp");
   assert.equal(E.tokenLook(human({ flag: { card: "rolf" } }), card("rolf", { seen_token: "unknown" }), L).img, "t/unknown.webp");

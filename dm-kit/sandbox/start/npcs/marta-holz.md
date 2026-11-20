@@ -7,7 +7,8 @@ status: alive
 met: true
 source: improvised 2026-11-19 (test sandbox stocked start)
 actor: Marta Holz
-portrait: false
+seen_as: A broad, brisk innkeeper
+token: townsman
 group: The Old Toll Inn
 ---
 ## At the table

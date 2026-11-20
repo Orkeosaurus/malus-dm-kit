@@ -2,8 +2,13 @@
 
 Design thread: "Update token art when strangers become known", 2026-11-20 (Fable, high effort).
 Build on Opus, in the repo (workflow rule 8), then the PC step.
-Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-20. The PC step needs
-Foundry open and no player in the game; push the build only when that step can follow at once. Spec issue: #22 on the repo.
+Status: **BUILD 1 BUILT in the cloud 2026-11-20 (thread "Update token art when strangers become known"), PC step
+next.** Both rounds are answered by Dustin, 2026-11-20. Spec issue: #22 on the repo. Found while building: the Core
+"Human" wears `systems/wfrp4e/tokens/unknown.png` (a silhouette), so a stranger whose actor wears a silhouette gets
+a plain picture from the list instead (list field `blank`); the players' own pictures are kept off NPCs while any
+other fits; Core `brigand.webp` is Black Bella's face and `sergeant.webp` is `cavalryman.webp`, so neither is in the
+list. The sandbox cards: Marta `townsman`, Udo `stevedore`, Wilma `pedlar`; Udo is `met: true` (the party has his
+name and his letter).
 
 ## Goal
 
