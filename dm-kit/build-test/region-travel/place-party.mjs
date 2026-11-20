@@ -20,6 +20,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const FROHNBACH = [13330, 8420];   // world sheet px: in the Reikwald, between Altdorf and Bögenhafen, south of the Weissbruck road
 const SHORT_MILES = 12;            // half a day by mule cart
+const PICTURE_MILES = 60;          // the picture shows about this many miles across
 const WHY = "the campaign's present place: on the Reikwald road, half a day short of Frohnbach (campaign log, Current situation)";
 
 const REPO = process.cwd();
@@ -42,7 +43,7 @@ try {
   pass("world backed up", `${b.path} (${b.files} files)`);
 } catch (e) { stop(`world backup: ${e.message}`); }
 
-async function place({ F, miles, why }) {
+async function place({ F, miles, why, picMiles }) {
   const T = globalThis.MalusTravel, G = T?.geo;
   if (!T) return { error: "MalusTravel is not loaded in the hidden login (reload it)" };
   if (T.testing) T.testRun(null);
@@ -64,23 +65,28 @@ async function place({ F, miles, why }) {
   out.show = await SM({ action: "journey", op: "show", go: false });
   out.where = await SM({ action: "journey", op: "where" });
   out.status = String(await game.macros.getName("DM Helper").execute({ args: { action: "status" } })).split("\n").find((l) => /Travel maps:/.test(l)) ?? null;
-  // what the picture needs: the resting map's picture, its transform, the marks
+  // what the picture needs: the resting map's picture, and per cent of it for the middle, the width and each mark,
+  // worked out through the scene's own fit (its warp too)
   const st = T.readState("campaign");
   const pts = T.party("campaign").map((a) => st.pcs?.[a.id]?.w).filter(Boolean);
   const rest = G.restingMap(ch.maps.filter((m) => m.kind !== "town"), pts);
   const scene = T.travelScenes("campaign").find((s) => s.flags.world.travel.map === rest?.id);
   const lv = (() => { try { return scene?.initialLevel ?? scene?.levels?.contents?.[0] ?? null; } catch (e) { return null; } })();
-  out.picture = scene ? {
-    scene: scene.name, src: lv?.background?.src ?? scene.background?.src ?? null, m: scene.flags.world.travel.m, mpp: ch.mpp,
-    marks: [...st.places.map((p) => ({ name: p.name, w: p.w, kind: p.visited ? "visited" : "heard" })),
-      ...T.party("campaign").filter((a) => st.pcs?.[a.id]?.w).map((a) => ({ name: a.name.split(/\s+/)[0], w: st.pcs[a.id].w, kind: "pc",
-        colour: game.users.find((u) => !u.isGM && u.character?.id === a.id)?.color?.css ?? "#c9a86a" }))],
-  } : null;
+  if (scene) {
+    const tf = scene.flags.world.travel, pc = (w) => G.toMap(tf, w)?.map((x) => Math.round(x * 100) / 100) ?? null;
+    const span = picMiles / ch.mpp, at = pc(F), l = pc([F[0] - span / 2, F[1]]), r = pc([F[0] + span / 2, F[1]]);
+    out.picture = {
+      scene: scene.name, src: lv?.background?.src ?? scene.background?.src ?? null, at, half: l && r ? Math.abs(r[0] - l[0]) / 2 : 10,
+      marks: [...st.places.map((p) => ({ name: p.name, at: pc(p.w), kind: p.visited ? "visited" : "heard" })),
+        ...T.party("campaign").filter((a) => st.pcs?.[a.id]?.w).map((a) => ({ name: a.name.split(/\s+/)[0], at: pc(st.pcs[a.id].w), kind: "pc",
+          colour: game.users.find((u) => !u.isGM && u.character?.id === a.id)?.color?.css ?? "#c9a86a" }))].filter((x) => x.at),
+    };
+  } else out.picture = null;
   out.restMap = rest?.id ?? null;
   return out;
 }
 
-const r = await evaluate(page, `(${place.toString()})(${JSON.stringify({ F: FROHNBACH, miles: SHORT_MILES, why: WHY })})`, 240000);
+const r = await evaluate(page, `(${place.toString()})(${JSON.stringify({ F: FROHNBACH, miles: SHORT_MILES, why: WHY, picMiles: PICTURE_MILES })})`, 240000);
 if (r.error) stop(r.error);
 (/Pinned|Moved pin/.test(r.pin) ? pass : fail)("Frohnbach pinned (heard of)", r.pin);
 (/^Set /.test(r.set) ? pass : fail)("the party set half a day short of Frohnbach", r.set);
@@ -93,8 +99,8 @@ if (r.picture?.src) {
   const LOOK = path.join(DATA, "assets", "malus-maps", "old-world", "look");
   fs.mkdirSync(LOOK, { recursive: true });
   const job = path.join(LOOK, "frohnbach-job.json"), out = path.join(LOOK, "frohnbach.jpg");
-  fs.writeFileSync(job, JSON.stringify({ out, file: path.join(DATA, ...decodeURIComponent(r.picture.src).split("/")), m: r.picture.m,
-    at: FROHNBACH, miles: 60, mpp: r.picture.mpp, marks: r.picture.marks }, null, 1));
+  fs.writeFileSync(job, JSON.stringify({ out, file: path.join(DATA, ...decodeURIComponent(r.picture.src).split("/")),
+    at: r.picture.at, half: r.picture.half, miles: PICTURE_MILES, marks: r.picture.marks }, null, 1));
   let py = null;
   for (const exe of ["python", "py"]) {
     const x = spawnSync(exe, [path.join(path.dirname(fileURLToPath(import.meta.url)), "picture.py"), job], { encoding: "utf8", maxBuffer: 16 << 20 });

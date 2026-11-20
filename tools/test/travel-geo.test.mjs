@@ -164,3 +164,64 @@ test("clip and park keep legs and tokens on a map", () => {
   assert.equal(f.length, 3);
   for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) assert.ok(G.dist(f[i], f[j]) >= 60, "fanned tokens do not overlap");
 });
+
+// ---------- the warp: hand-drawn maps bend ----------
+// a map whose drawing bends: the affine TRUE plus a smooth wave of up to 300 world px (5% of its width)
+const bent = ([u, v]) => { const w = G.toWorld(TRUE, [u, v]); return [w[0] + 300 * Math.sin(u / 100 * Math.PI) * Math.cos(v / 120 * Math.PI), w[1] + 220 * Math.sin(v / 100 * Math.PI)]; };
+const GRID = [];
+for (const u of [8, 30, 52, 74, 94]) for (const v of [10, 35, 62, 90]) GRID.push([u + (v % 7), v + (u % 5)]);
+const bentTies = GRID.map((here, i) => ({ name: `B${i}`, here, world: bent(here) }));
+
+test("a bent map: the warp puts every tie town on its town, and the towns between the ties land closer", () => {
+  const r = G.fitTies(bentTies);
+  assert.ok(!r.error, r.error);
+  assert.ok(r.warp, "a warp was made");
+  for (const x of r.misses) assert.ok(x.pct <= 0.5, `${x.name} misses by ${x.pct}% through the warp`);
+  assert.ok(r.affine.worstPct > 1.5, `the affine fit alone misses by ${r.affine.worstPct}%`);
+  assert.ok(r.loo.rmsPct < r.looPlainPct, `left one out: warp ${r.loo.rmsPct}% against ${r.looPlainPct}% for the affine fit alone`);
+  let warped = 0, plain = 0;
+  for (const p of [[20, 20], [45, 50], [65, 75], [85, 40], [35, 80]]) {
+    warped += G.dist(G.toWorld(r, p), bent(p));
+    plain += G.dist(G.toWorld(r.m, p), bent(p));
+  }
+  assert.ok(warped < plain * 0.6, `between the ties: ${Math.round(warped)} px off through the warp, ${Math.round(plain)} without`);
+});
+
+test("through the warp, world to map and back is the same point, and a map holds what it shows", () => {
+  const r = G.fitTies(bentTies);
+  for (const p of [[0, 0], [12.5, 87.5], [50, 50], [100, 100], [-3, 104]]) {
+    const back = G.toMap(r, G.toWorld(r, p));
+    assert.ok(Math.hypot(back[0] - p[0], back[1] - p[1]) < 1e-4, `${p} came back as ${back}`);
+  }
+  const map = { id: "bent", kind: "region", m: r.m, warp: r.warp, span: 300, official: true };
+  assert.ok(G.holds(map, bent([97, 97])), "a point the bent map shows near its corner");
+  assert.ok(!G.holds(map, G.toWorld(TRUE, [140, 50])), "a point well off the map");
+  assert.ok(G.toMap(map, [0, 0]), "a far point still answers");
+});
+
+test("ties that contradict each other never fold the map; fewer than five ties stay affine", () => {
+  // two towns drawn side by side whose world points are swapped: an exact warp would turn the map inside out there
+  const bad = [...bentTies.slice(0, 10), { name: "X", here: [40, 40], world: bent([46, 40]) }, { name: "Y", here: [46, 40], world: bent([40, 40]) }];
+  const r = G.fitTies(bad);
+  assert.ok(!r.error, r.error);
+  for (let u = 0; u <= 100; u += 2) for (let v = 0; v <= 100; v += 2) {
+    const a = G.toWorld(r, [u, v]), b = G.toWorld(r, [u + 0.5, v]), c = G.toWorld(r, [u, v + 0.5]);
+    const det = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    assert.ok(det > 0, `the map folds at ${u}%, ${v}%`);
+  }
+  const four = G.fitTies(bentTies.slice(0, 4));
+  assert.equal(four.warp, null);
+  assert.deepEqual(four.m, G.fitAffine(bentTies.slice(0, 4)).m);
+  assert.equal(G.fitTies(bentTies, { warp: false }).warp, null);
+});
+
+test("the chain carries each tied map's warp, and toWorld takes a map, its m, or a scene's travel flag", () => {
+  const { maps: ms } = G.chain([{ id: "bent", title: "Bent", kind: "region", fit: { ties: bentTies } }], SHEETS);
+  const b = ms.find((m) => m.id === "bent");
+  assert.ok(b.warp?.n?.length === bentTies.length);
+  const flag = { map: "bent", m: b.m, warp: b.warp, mpp: 0.05 };
+  assert.deepEqual(G.toWorld(flag, [33, 44]), G.toWorld(b, [33, 44]));
+  assert.notDeepEqual(G.toWorld(b.m, [33, 44]), G.toWorld(b, [33, 44]));
+  const { maps: plainMaps } = G.chain([{ id: "bent", title: "Bent", kind: "region", fit: { ties: bentTies, warp: false } }], SHEETS);
+  assert.equal(plainMaps.find((m) => m.id === "bent").warp, null);
+});

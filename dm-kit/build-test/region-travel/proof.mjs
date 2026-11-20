@@ -5,8 +5,9 @@
 //   node dm-kit/build-test/region-travel/proof.mjs --force   cut every picture again
 // Writes only under %LOCALAPPDATA%\FoundryVTT\Data\assets\malus-maps\old-world\ (the cuts, outside the repo) and its
 // look\ folder (the proofs). Changes nothing in the Foundry world.
-// Prints each tied map's fit (worst miss in per cent of the map's width: a tie set passes at 3% or less), PASS / FAIL /
-// INFO lines, and exits 1 if a step failed. The build thread then looks at look\proof-<id>.jpg.
+// Prints each tied map's fit (worst miss in per cent of the map's width, through its warp: a tie set passes at 3% or
+// less), the affine fit alone and each town left out of the ties (INFO), PASS / FAIL / INFO lines, and exits 1 if a
+// step failed. The build thread then looks at look\proof-<id>.jpg.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -63,13 +64,37 @@ const { maps, mpp, errors } = G.chain(cat, sheets);
 for (const e of errors) fail("a tie set", e);
 info(`miles per sheet pixel: ${mpp ?? "not set"}${sheets.sheet?.miles_spread != null ? ` (spread ${Math.round(sheets.sheet.miles_spread * 100)}%)` : ""}`);
 const jobs = [];
-for (const e of cat.filter((x) => x.fit?.ties)) {
-  const r = G.fitAffine(e.fit.ties);
-  if (r.error) continue;
-  const line = `${e.id}: ${e.fit.ties.length} ties, worst ${r.worstPct}% (${r.worstName}), rms ${r.rms} px; ` + r.misses.map((x) => `${x.name} ${x.pct}%`).join(", ");
-  (r.worstPct <= 3 ? pass : fail)(`fit ${line}`);
+// what proof.py draws, worked out here through the map's whole fit (m and its warp), so the Python side only draws:
+// the box of the sheet around the map, its outline, a mesh of the box's world points as per cent of the map's picture
+// (the picture is laid over the sheet through it), and each tie with where the fit and the other ties alone put it
+function proofJob(e, r) {
+  const t = { m: r.m, warp: r.warp };
+  const edge = [];
+  for (const [a, b] of [[[0, 0], [100, 0]], [[100, 0], [100, 100]], [[100, 100], [0, 100]], [[0, 100], [0, 0]]])
+    for (let k = 0; k < 20; k++) edge.push(G.toWorld(t, G.along(a, b, k / 20)).map((x) => Math.round(x * 10) / 10));
+  const xs = edge.map((p) => p[0]), ys = edge.map((p) => p[1]);
+  const pad = 0.15 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  const W = sheets.sheet?.width ?? Infinity, H = sheets.sheet?.height ?? Infinity;
+  const box = [Math.max(0, Math.min(...xs) - pad), Math.max(0, Math.min(...ys) - pad), Math.min(W, Math.max(...xs) + pad), Math.min(H, Math.max(...ys) + pad)].map(Math.round);
+  const nx = 40, ny = Math.max(8, Math.round(40 * (box[3] - box[1]) / (box[2] - box[0])));
+  const uv = [];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const p = G.toMap(t, [box[0] + (box[2] - box[0]) * i / nx, box[1] + (box[3] - box[1]) * j / ny]);
+    uv.push(p ? p.map((x) => Math.round(x * 1000) / 1000) : null);
+  }
+  const loo = new Map((r.loo?.misses ?? []).map((x) => [x.name, x.at]));
+  const ties = e.fit.ties.map((x) => ({ name: x.name, world: x.world, fit: G.toWorld(t, x.here).map((v) => Math.round(v * 10) / 10), loo: loo.get(x.name) ?? null }));
   const src = e.fit.picture ?? srcOf(e.id);
-  jobs.push({ id: e.id, file: src ? path.join(DATA, ...decodeURIComponent(src).split("/")) : null, m: r.m, ties: e.fit.ties });
+  return { id: e.id, file: src ? path.join(DATA, ...decodeURIComponent(src).split("/")) : null, box, outline: edge, mesh: { nx, ny, uv }, ties };
+}
+for (const e of cat.filter((x) => x.fit?.ties)) {
+  const r = G.fitTies(e.fit.ties, { reach: e.fit.reach ?? null, smooth: e.fit.smooth ?? null, warp: e.fit.warp !== false });
+  if (r.error) continue;
+  const line = `${e.id}: ${e.fit.ties.length} ties, worst ${r.worstPct}% (${r.worstName})${r.warp ? " through the warp" : ", no warp"}; ` + r.misses.map((x) => `${x.name} ${x.pct}%`).join(", ");
+  (r.worstPct <= 3 ? pass : fail)(`fit ${line}`);
+  info(`${e.id}: the affine fit alone misses by up to ${r.affine.worstPct}% (${r.affine.worstName})` + (r.warp ? `; warp reach ${r.reach} of the width, smoothing ${r.ridge}` : ""));
+  if (r.loo) info(`${e.id}: each town left out of the ties lands within ${r.loo.worstPct}% (${r.loo.worstName}), rms ${r.loo.rmsPct}% (the affine fit alone: rms ${r.looPlainPct}%); ` + r.loo.misses.map((x) => `${x.name} ${x.pct}%`).join(", "));
+  jobs.push(proofJob(e, r));
   const span = G.worldSize(r.m).map((v) => Math.round(v * (mpp ?? 0)));
   info(`${e.id} shows about ${span[0]} x ${span[1]} miles of the world`);
 }

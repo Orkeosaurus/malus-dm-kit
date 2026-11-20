@@ -7,7 +7,9 @@
 //                 tied to it, so one position shows on every map that covers it.
 //   map point     [u, v]: per cent across and down one map's picture (0 to 100), whatever its scene's pixel size.
 //   transform m   [a, b, c, d, e, f]: wx = a*u + b*v + c, wy = d*u + e*v + f (map point to world point).
-//   a map         {id, title, kind: "region" | "town" | "cut" | "overview", official, m, span, at?, reach?}
+//   warp          {s, n: [[ax, ay, cx, cy], ...]}: a smooth bend on top of m, exact at every tie (see "the warp").
+//                 toWorld and toMap take m alone, or anything that has m and maybe warp (a map, a scene's flag).
+//   a map         {id, title, kind: "region" | "town" | "cut" | "overview", official, m, warp?, span, at?, reach?}
 //                 span = miles across its longer side; a town has `at` (one world point) and `reach` (world px).
 // GENERIC: no campaign, place or map name lives in this file; the catalogue and world-sheets.json hold them.
 
@@ -68,17 +70,168 @@ export function fitAffine(ties, { min = 4 } = {}) {
   return { m, worst: worst.miss, worstPct: worst.pct, worstName: worst.name, rms: Math.round(rms * 10) / 10, misses };
 }
 
-export const toWorld = (m, [u, v]) => [m[0] * u + m[1] * v + m[2], m[3] * u + m[4] * v + m[5]];
+const aff = (m, [u, v]) => [m[0] * u + m[1] * v + m[2], m[3] * u + m[4] * v + m[5]];
+const affineOf = (t) => (Array.isArray(t) ? t : t?.m);
+const warpOf = (t) => (!Array.isArray(t) && t?.warp?.n?.length ? t.warp : null);
 export function invert(m) {
   const [a, b, c, d, e, f] = m, det = a * e - b * d;
   if (Math.abs(det) < 1e-15) return null;
   return [e / det, -b / det, (b * f - c * e) / det, -d / det, a / det, (c * d - a * f) / det];
 }
-export function toMap(m, w) { const i = invert(m); return i ? toWorld(i, w) : null; }
+// map point to world point, through m and the warp (when there is one)
+export function toWorld(t, p) {
+  const w0 = aff(affineOf(t), p), wp = warpOf(t);
+  if (!wp) return w0;
+  const d = bend(wp, w0);
+  return [w0[0] + d[0], w0[1] + d[1]];
+}
+// world point to map point: the warp is undone by Newton steps (it never folds the map, so one point answers), then m
+export function toMap(t, w) {
+  const i = invert(affineOf(t));
+  if (!i) return null;
+  const wp = warpOf(t);
+  let w0 = w;
+  if (wp) {
+    const miss = (p) => { const d = bend(wp, p); return [p[0] + d[0] - w[0], p[1] + d[1] - w[1]]; };
+    let r = miss(w0);
+    for (let k = 0; k < 40 && Math.hypot(...r) > 1e-4; k++) {
+      const [j00, j01, j10, j11] = bendJac(wp, w0), a = 1 + j00, b = j01, c = j10, e = 1 + j11, det = a * e - b * c;
+      const step = Math.abs(det) > 1e-9 ? [(e * r[0] - b * r[1]) / det, (a * r[1] - c * r[0]) / det] : r;
+      let f = 1, next, rn;
+      do { next = [w0[0] - f * step[0], w0[1] - f * step[1]]; rn = miss(next); f /= 2; } while (Math.hypot(...rn) > Math.hypot(...r) && f > 1e-3);
+      w0 = next; r = rn;
+    }
+  }
+  return aff(i, w0);
+}
 // a map of rect [x, y, w, h] in world pixels (a cut of the sheet, or the whole sheet): exact
 export const rectTransform = ([x, y, w, h]) => [w / 100, 0, x, 0, h / 100, y];
-// the world size of a map's picture: [width, height] in world px
-export const worldSize = (m) => [Math.hypot(m[0], m[3]) * 100, Math.hypot(m[1], m[4]) * 100];
+// the world size of a map's picture: [width, height] in world px (from m; the warp only bends inside it)
+export const worldSize = (t) => { const m = affineOf(t); return [Math.hypot(m[0], m[3]) * 100, Math.hypot(m[1], m[4]) * 100]; };
+
+// ---------- the warp ----------
+// Hand-drawn maps bend, so no one affine fit puts every town on its town (brief: a pass is "towns land on the right
+// town"). The warp is a smooth correction on top of m that is exact at every tie: at the affine world point w0 it adds
+//   d(w0) = sum over ties of c_i * exp(-|w0 - a_i|^2 / (2 s^2)),   a_i = the tie's own affine world point,
+// which fades to nothing a few s away from the ties, so outside the map it is the affine fit again. The reach s is
+// chosen by leaving one tie out at a time (the s that best predicts the left-out towns), unless the catalogue gives
+// one (fit.reach, a share of the map's width). A warp so strong that it would fold the map is refused.
+function bend(wp, w0) {
+  let dx = 0, dy = 0;
+  const k = 1 / (2 * wp.s * wp.s);
+  for (const [ax, ay, cx, cy] of wp.n) {
+    const g = Math.exp(-((w0[0] - ax) ** 2 + (w0[1] - ay) ** 2) * k);
+    dx += cx * g; dy += cy * g;
+  }
+  return [dx, dy];
+}
+// the bend's Jacobian at w0: [d dx/dx, d dx/dy, d dy/dx, d dy/dy]
+function bendJac(wp, w0) {
+  let j00 = 0, j01 = 0, j10 = 0, j11 = 0;
+  const s2 = wp.s * wp.s;
+  for (const [ax, ay, cx, cy] of wp.n) {
+    const rx = w0[0] - ax, ry = w0[1] - ay, g = Math.exp(-(rx * rx + ry * ry) / (2 * s2)) / s2;
+    j00 -= cx * g * rx; j01 -= cx * g * ry; j10 -= cy * g * rx; j11 -= cy * g * ry;
+  }
+  return [j00, j01, j10, j11];
+}
+// the least the bend squeezes an area of the map anywhere on it (a grid a little past its edges): 1 is no squeeze, at
+// 0 or below the map folds over itself
+function leastSqueeze(wp, m) {
+  let least = Infinity;
+  for (let u = -5; u <= 105; u += 2.5) for (let v = -5; v <= 105; v += 2.5) {
+    const [j00, j01, j10, j11] = bendJac(wp, aff(m, [u, v]));
+    least = Math.min(least, (1 + j00) * (1 + j11) - j01 * j10);
+  }
+  return least;
+}
+function solveN(A, b) {   // Gaussian elimination with partial pivoting, for the warp's few dozen ties; null when singular
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-12) return null;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = c + 1; r < n; r++) {
+      const f = M[r][c] / M[c][c];
+      if (f) for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) {
+    let v = M[r][n];
+    for (let k = r + 1; k < n; k++) v -= M[r][k] * x[k];
+    x[r] = v / M[r][r];
+  }
+  return x;
+}
+// The warp for ties on top of affine m at reach s (world px) and smoothing `ridge` (0: through every tie; more lets
+// ties that disagree with their neighbours miss a little): {s, n} or null (singular, or it would fold the map).
+export const MIN_SQUEEZE = 0.25;
+export function makeWarp(ties, m, s, ridge = 1e-4, { check = true } = {}) {
+  const a = ties.map((t) => aff(m, t.here));
+  const r = ties.map((t, i) => [t.world[0] - a[i][0], t.world[1] - a[i][1]]);
+  const k = 1 / (2 * s * s);
+  const Phi = a.map((p, i) => a.map((q, j) => Math.exp(-((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) * k) + (i === j ? ridge : 0)));
+  const cx = solveN(Phi, r.map((x) => x[0])), cy = solveN(Phi, r.map((x) => x[1]));
+  if (!cx || !cy) return null;
+  const wp = { s: Math.round(s * 10) / 10, n: a.map((p, i) => [p[0], p[1], cx[i], cy[i]]) };
+  if (check && leastSqueeze(wp, m) < MIN_SQUEEZE) return null;
+  return wp;
+}
+const REACHES = [0.06, 0.09, 0.13, 0.18, 0.25];   // shares of the map's width tried for s
+const RIDGES = [1e-4, 1e-2, 0.05, 0.2];          // smoothing tried
+// The whole fit: the affine fit, then the warp. Answers fitAffine's answer (worst, misses: now through the warp) plus
+//   {warp, reach, ridge, affine: {worstPct, worstName, rms, misses}, loo: {worstPct, worstName, rmsPct, misses: [{name,
+//    pct, at: [wx, wy]}]}, looPlainPct}
+// loo = where each town lands when it is left out of the ties: the honest measure of the places between the ties
+// (looPlainPct is the same for the affine fit alone). warp null when there are fewer than 5 ties, or no warp that
+// keeps the map unfolded predicts the left-out towns about as well as the affine fit alone (then m stands alone).
+export function fitTies(ties, { reach = null, smooth = null, warp = true } = {}) {
+  const base = fitAffine(ties);
+  if (base.error) return base;
+  const t = ties.filter((x) => Array.isArray(x?.here) && Array.isArray(x?.world));
+  const width = worldSize(base.m)[0];
+  const pct = (d) => Math.round((d / width) * 1000) / 10;
+  const plainOf = (b) => ({ m: b.m, warp: null, reach: null, ridge: null, affine: { worstPct: b.worstPct, worstName: b.worstName, rms: b.rms, misses: b.misses }, loo: null });
+  if (!warp || t.length < 5) return { ...base, ...plainOf(base) };
+  const leftOut = (share, ridge) => {
+    const misses = [];
+    for (let i = 0; i < t.length; i++) {
+      const rest = t.filter((_, j) => j !== i), f = fitAffine(rest);
+      if (f.error) return null;
+      const wp = share == null ? null : makeWarp(rest, f.m, share * width, ridge, { check: false });
+      if (share != null && !wp) return null;
+      const w = toWorld({ m: f.m, warp: wp }, t[i].here);
+      misses.push({ name: t[i].name ?? "?", miss: Math.hypot(w[0] - t[i].world[0], w[1] - t[i].world[1]), at: w.map((x) => Math.round(x)) });
+    }
+    const worst = misses.reduce((p, q) => (q.miss > p.miss ? q : p), misses[0]);
+    const rms = Math.sqrt(misses.reduce((s, x) => s + x.miss * x.miss, 0) / misses.length);
+    return { share, ridge, rms, worstPct: pct(worst.miss), worstName: worst.name, rmsPct: pct(rms), misses: misses.map((x) => ({ name: x.name, pct: pct(x.miss), at: x.at })) };
+  };
+  const plain = leftOut(null);
+  const tried = [];
+  for (const share of reach ? [Number(reach)] : REACHES) for (const ridge of smooth != null ? [Number(smooth)] : RIDGES) {
+    const r = leftOut(share, ridge);
+    if (r && (!plain || r.rms <= plain.rms * 1.1)) tried.push(r);
+  }
+  tried.sort((p, q) => p.rms - q.rms || p.ridge - q.ridge);
+  for (const best of tried) {
+    const wp = makeWarp(t, base.m, best.share * width, best.ridge);
+    if (!wp) continue;
+    const misses = t.map((x) => {
+      const w = toWorld({ m: base.m, warp: wp }, x.here), miss = Math.hypot(w[0] - x.world[0], w[1] - x.world[1]);
+      return { name: x.name ?? "?", miss: Math.round(miss * 10) / 10, pct: pct(miss) };
+    });
+    const worst = misses.reduce((p, q) => (q.miss > p.miss ? q : p), misses[0]);
+    return { m: base.m, warp: wp, reach: best.share, ridge: best.ridge,
+      affine: { worstPct: base.worstPct, worstName: base.worstName, rms: base.rms, misses: base.misses },
+      worst: worst.miss, worstPct: worst.pct, worstName: worst.name, misses,
+      rms: Math.round(Math.sqrt(misses.reduce((s, x) => s + x.miss * x.miss, 0) / misses.length) * 10) / 10,
+      loo: { worstPct: best.worstPct, worstName: best.worstName, rmsPct: best.rmsPct, misses: best.misses }, looPlainPct: plain?.rmsPct ?? null };
+  }
+  return { ...base, ...plainOf(base), looPlainPct: plain?.rmsPct ?? null };
+}
 
 // ---------- the chain ----------
 // The travel maps, from the catalogue's entries with a fit and world-sheets.json's overview and cuts.
@@ -105,11 +258,14 @@ export function chain(catalogue, sheets) {
       out.push({ id: e.id, title: e.title, kind: "town", official: true, at: [Number(f.at[0]), Number(f.at[1])], reach, span: mpp ? reach * 2 * mpp : reach * 2 });
       continue;
     }
-    let m = null;
+    let m = null, warp = null;
     if (f.sheet) { const c = cuts.get(f.sheet); if (c?.rect) m = rectTransform(c.rect); else errors.push(`${e.id}: no cut "${f.sheet}"`); }
     else if (Array.isArray(f.m) && f.m.length === 6) m = f.m.map(Number);
-    else if (f.ties) { const r = fitAffine(f.ties); if (r.error) errors.push(`${e.id}: ${r.error}`); else m = r.m; }
-    if (m) out.push({ id: e.id, title: e.title, kind: e.kind, official: true, m, span: span(m) });
+    else if (f.ties) {
+      const r = fitTies(f.ties, { reach: f.reach ?? null, smooth: f.smooth ?? null, warp: f.warp !== false });
+      if (r.error) errors.push(`${e.id}: ${r.error}`); else { m = r.m; warp = r.warp ?? null; }
+    }
+    if (m) out.push({ id: e.id, title: e.title, kind: e.kind, official: true, m, warp, span: span(m) });
   }
   return { maps: out, mpp, errors };
 }
@@ -117,7 +273,7 @@ export function chain(catalogue, sheets) {
 // ---------- which maps hold a point, and which to show ----------
 export function holds(map, w, margin = 2) {
   if (map.kind === "town") return Math.hypot(w[0] - map.at[0], w[1] - map.at[1]) <= map.reach;
-  const p = toMap(map.m, w);
+  const p = toMap(map, w);
   return !!p && p[0] >= -margin && p[0] <= 100 + margin && p[1] >= -margin && p[1] <= 100 + margin;
 }
 export const holdsAll = (map, pts, margin = 2) => pts.every((w) => holds(map, w, margin));

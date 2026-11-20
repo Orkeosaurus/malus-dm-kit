@@ -10,8 +10,9 @@
 // State: flags world.travel on the space's "Places you've been" journal (campaign or sandbox), so it is in every
 // world backup and survives a rebuild:
 //   {v, pcs: {<actorId>: {w, t, by, map}}, legs: [{id, pc, name, from, to, t, by, kind, halted?}] (last 60),
-//    places: [{name, w, visited, page, t}], names: {<mapId>: [[name, wx, wy], ...]}, journeyStart}
-// A travel scene carries flags world.travel {map, title, kind, m, mpp, v}: its map's transform (per cent of its
+//    places: [{name, w, visited, page, t}], names: {<mapId>: [[name, wx, wy], ...]}, namesKey: {<mapId>: <hash of its tie>},
+//    journeyStart}
+// A travel scene carries flags world.travel {map, title, kind, m, warp, mpp, v}: its map's transform (per cent of its
 // picture to world pixels) and the world's miles per pixel, written when the scene is made or first shown.
 // Drags are handled in the one table GM window, like watch.js. globalThis.MalusTravel is for the Scene Maker,
 // the DM Helper, map-command.js and the build test. GENERIC: no campaign, place or PC name lives here.
@@ -98,10 +99,10 @@ function levelOf(scene) { try { return scene.initialLevel?.id ?? scene.levels?.c
 const L = (scene, o) => { const l = levelOf(scene); return l ? { ...o, level: l } : o; };
 export function sceneToWorld(scene, p) {
   const r = rectOf(scene);
-  return G.toWorld(tf(scene).m, [(p.x - r.x) / r.w * 100, (p.y - r.y) / r.h * 100]);
+  return G.toWorld(tf(scene), [(p.x - r.x) / r.w * 100, (p.y - r.y) / r.h * 100]);   // m and its warp
 }
 export function worldToScene(scene, w, margin = 0) {
-  const r = rectOf(scene), u = G.toMap(tf(scene).m, w);
+  const r = rectOf(scene), u = G.toMap(tf(scene), w);
   if (!u) return null;
   return { x: r.x + u[0] / 100 * r.w, y: r.y + u[1] / 100 * r.h, u, inside: u[0] >= -margin && u[0] <= 100 + margin && u[1] >= -margin && u[1] <= 100 + margin };
 }
@@ -174,8 +175,10 @@ async function readNames(doc) {
 }
 async function ensureNames(st, ch) {
   let changed = false;
+  // a map's names are kept in world points, so they are read again when its tie changes (new ties, a new warp)
+  const key = (m) => { const t = JSON.stringify([m.m, m.warp ?? null]); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
   for (const m of ch.maps) {
-    if (st.names?.[m.id] || !m.m) continue;
+    if (!m.m || (st.names?.[m.id] && st.namesKey?.[m.id] === key(m))) continue;
     const e = ch.cat.find((x) => x.id === m.id);
     if (!e?.source?.pack) continue;
     try {
@@ -183,10 +186,11 @@ async function ensureNames(st, ch) {
       if (!doc) continue;
       const d = doc.dimensions ?? doc.getDimensions();
       const list = (await readNames(doc)).map((x) => {
-        const w = G.toWorld(m.m, [(x.x - d.sceneX) / d.sceneWidth * 100, (x.y - d.sceneY) / d.sceneHeight * 100]);
+        const w = G.toWorld(m, [(x.x - d.sceneX) / d.sceneWidth * 100, (x.y - d.sceneY) / d.sceneHeight * 100]);
         return [x.name, Math.round(w[0]), Math.round(w[1])];
       });
       (st.names ??= {})[m.id] = list;
+      (st.namesKey ??= {})[m.id] = key(m);
       changed = true;
     } catch (err) { console.warn("Malus Travel | names of", m.id, err); }
   }
@@ -211,7 +215,7 @@ export async function sceneForMap(mapId, space, { make = false } = {}) {
   if (!map || map.kind === "town") return null;
   const e = ch.cat.find((x) => x.id === mapId);
   const name = testOn() ? `${testRun.prefix}${map.title}` : `Journey: ${map.title}${space === "sandbox" ? " (Sandbox)" : ""}`;
-  const travel = { map: map.id, title: map.title, kind: map.kind, m: map.m, mpp: ch.mpp, v: 1 };
+  const travel = { map: map.id, title: map.title, kind: map.kind, m: map.m, warp: map.warp ?? null, mpp: ch.mpp, v: 1 };
   const owner = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER };
   const space_ = { ...(space === "sandbox" ? { tutorial: true } : {}), ...(testOn() ? { [TEST_FLAG]: testRun.id } : {}) };
   let data;
@@ -264,8 +268,8 @@ export async function adopt(scene) {
   const map = ch.maps.find((m) => m.id === mapId);
   if (!map?.m) return false;
   const t = tf(scene);
-  const same = t && JSON.stringify(t.m) === JSON.stringify(map.m) && t.mpp === ch.mpp;
-  if (!same) await scene.update({ "flags.world.travel": { map: map.id, title: map.title, kind: map.kind, m: map.m, mpp: ch.mpp, v: 1 },
+  const same = t && JSON.stringify([t.m, t.warp ?? null]) === JSON.stringify([map.m, map.warp ?? null]) && t.mpp === ch.mpp;
+  if (!same) await scene.update({ "flags.world.travel": { map: map.id, title: map.title, kind: map.kind, m: map.m, warp: map.warp ?? null, mpp: ch.mpp, v: 1 },
     ownership: { ...(scene.ownership ?? {}), default: Math.max(scene.ownership?.default ?? 0, CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER) }, navigation: true }, { malusTravel: true });
   if (!t) {
     const space = spaceOf(scene);
@@ -399,7 +403,7 @@ export async function sync(scene, { only = null } = {}) {
   if (!isTravel(scene)) return null;
   const space = spaceOf(scene), st = readState(space);
   const ch = await loadChain();
-  if (await ensureNames(st, ch)) await serial(async () => { const now = readState(space); now.names = { ...(now.names ?? {}), ...st.names }; await writeState(space, now); });
+  if (await ensureNames(st, ch)) await serial(async () => { const now = readState(space); now.names = { ...(now.names ?? {}), ...st.names }; now.namesKey = { ...(now.namesKey ?? {}), ...st.namesKey }; await writeState(space, now); });
   const t = await syncTokens(scene, st, space, { only });
   await syncPins(scene, st, space);
   await syncLegs(scene, st);
@@ -434,7 +438,7 @@ export async function statusLine(space = "campaign") {
 
 export async function where(space = "campaign") {
   const ch = await loadChain(), st = readState(space), pcs = party(space);
-  if (await ensureNames(st, ch)) await serial(async () => { const now = readState(space); now.names = st.names; await writeState(space, now); });
+  if (await ensureNames(st, ch)) await serial(async () => { const now = readState(space); now.names = st.names; now.namesKey = st.namesKey; await writeState(space, now); });
   const known = placed(space, st), pts = known.map((a) => st.pcs[a.id].w);
   const rest = G.restingMap(ch.maps, pts), sc = worldScales(ch, rest), names = namesOf(st);
   const out = [];
@@ -477,7 +481,7 @@ export async function resolvePoint(space, at, { map = null } = {}) {
     const mid = map ?? tf(game.scenes.active)?.map ?? null;
     const m = mid ? (G.findMap(ch.maps, mid).map ?? null) : null;
     if (!m?.m) return { error: `per cent needs map: one of ${ch.maps.map((x) => x.id).join(", ")}` };
-    return { w: G.toWorld(m.m, [Number(at[0]), Number(at[1])]), name: `${at[0]}% across, ${at[1]}% down "${m.title}"` };
+    return { w: G.toWorld(m, [Number(at[0]), Number(at[1])]), name: `${at[0]}% across, ${at[1]}% down "${m.title}"` };
   }
   const s = G.fold(at);
   if (["party", "here", "the party"].includes(s)) {

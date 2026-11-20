@@ -2842,7 +2842,116 @@
    ],
    "says": "The Core book map of the Reikland (the module scales it 2.5 miles to 50 px; no printed bar, but Weissbruck to Altdorf comes out 51 miles against the book's 60-mile canal).",
    "mood": "road",
-   "scale": "source"
+   "scale": "source",
+   "fit": {
+    "ties": [
+     {
+      "name": "Altdorf",
+      "here": [
+       59.3,
+       18.5
+      ],
+      "world": [
+       13495,
+       8130
+      ]
+     },
+     {
+      "name": "Weissbruck",
+      "here": [
+       49.3,
+       26
+      ],
+      "world": [
+       13290,
+       8270
+      ]
+     },
+     {
+      "name": "Bögenhafen",
+      "here": [
+       42.4,
+       42.2
+      ],
+      "world": [
+       13140,
+       8455
+      ]
+     },
+     {
+      "name": "Grünburg",
+      "here": [
+       65.1,
+       42.3
+      ],
+      "world": [
+       13675,
+       8535
+      ]
+     },
+     {
+      "name": "Kemperbad",
+      "here": [
+       79.3,
+       48.9
+      ],
+      "world": [
+       13925,
+       8655
+      ]
+     },
+     {
+      "name": "Auerswald",
+      "here": [
+       62.8,
+       58.8
+      ],
+      "world": [
+       13575,
+       8820
+      ]
+     },
+     {
+      "name": "Ubersreik",
+      "here": [
+       53.7,
+       65.7
+      ],
+      "world": [
+       13365,
+       8830
+      ]
+     },
+     {
+      "name": "Carroburg",
+      "here": [
+       47.9,
+       14.5
+      ],
+      "world": [
+       13095,
+       8085
+      ]
+     },
+     {
+      "name": "Nuln",
+      "here": [
+       73.5,
+       95.3
+      ],
+      "world": [
+       13995,
+       9140
+      ]
+     }
+    ],
+    "miles_across": 460,
+    "note": "here: per cent of the scene (read on the PC, look.mjs, 2026-11-20); world: the sheet's own towns (world-sheets.json names). miles_across from the module's 2.5 miles to 50 px."
+   },
+   "aliases": [
+    "reikland",
+    "the reik"
+   ]
   },
   {
    "id": "barony-bohrn",
@@ -2918,6 +3027,209 @@
    "says": "Middenheim module map of the Grand Duchy, unlabelled (printed bar within 2% of the module scale).",
    "mood": "road",
    "scale": "source"
+  },
+  {
+   "id": "empire",
+   "title": "The Empire",
+   "source": {
+    "pack": "wfrp4e-zoo.scenes",
+    "id": "BtJGybCsqZrk34oM"
+   },
+   "kind": "region",
+   "indoor": false,
+   "tags": [
+    "empire",
+    "region",
+    "map"
+   ],
+   "says": "The Imperial Zoo's map of the Empire (its scale bar is decorative: miles come from the world sheet). A travel map only.",
+   "mood": "road",
+   "scale": null,
+   "aliases": [
+    "the empire",
+    "empire map"
+   ],
+   "fit": {
+    "ties": [
+     {
+      "name": "Altdorf",
+      "here": [
+       33.6,
+       47.4
+      ],
+      "world": [
+       13495,
+       8130
+      ]
+     },
+     {
+      "name": "Carroburg",
+      "here": [
+       30.3,
+       46.5
+      ],
+      "world": [
+       13095,
+       8085
+      ]
+     },
+     {
+      "name": "Weissbruck",
+      "here": [
+       30.5,
+       49.8
+      ],
+      "world": [
+       13290,
+       8270
+      ]
+     },
+     {
+      "name": "Bögenhafen",
+      "here": [
+       28.7,
+       54.6
+      ],
+      "world": [
+       13140,
+       8455
+      ]
+     },
+     {
+      "name": "Grünburg",
+      "here": [
+       37.1,
+       54.5
+      ],
+      "world": [
+       13675,
+       8535
+      ]
+     },
+     {
+      "name": "Kemperbad",
+      "here": [
+       42.2,
+       53.8
+      ],
+      "world": [
+       13925,
+       8655
+      ]
+     },
+     {
+      "name": "Auerswald",
+      "here": [
+       36.6,
+       57.7
+      ],
+      "world": [
+       13575,
+       8820
+      ]
+     },
+     {
+      "name": "Ubersreik",
+      "here": [
+       32.3,
+       61.5
+      ],
+      "world": [
+       13365,
+       8830
+      ]
+     },
+     {
+      "name": "Delberz",
+      "here": [
+       40.2,
+       34.7
+      ],
+      "world": [
+       13910,
+       7420
+      ]
+     },
+     {
+      "name": "Middenheim",
+      "here": [
+       43.1,
+       22.8
+      ],
+      "world": [
+       14040,
+       6825
+      ]
+     },
+     {
+      "name": "Salzenmund",
+      "here": [
+       43.4,
+       15.3
+      ],
+      "world": [
+       14105,
+       6465
+      ]
+     },
+     {
+      "name": "Marienburg",
+      "here": [
+       18.2,
+       33.0
+      ],
+      "world": [
+       12320,
+       7400
+      ]
+     },
+     {
+      "name": "Talabheim",
+      "here": [
+       53.9,
+       38.0
+      ],
+      "world": [
+       14920,
+       7710
+      ]
+     },
+     {
+      "name": "Wolfenburg",
+      "here": [
+       61.7,
+       23.9
+      ],
+      "world": [
+       15320,
+       7165
+      ]
+     },
+     {
+      "name": "Nuln",
+      "here": [
+       40.0,
+       64.7
+      ],
+      "world": [
+       13995,
+       9140
+      ]
+     },
+     {
+      "name": "Averheim",
+      "here": [
+       52.7,
+       68.6
+      ],
+      "world": [
+       14805,
+       9335
+      ]
+     }
+    ],
+    "note": "here: per cent of the scene (read on the PC, look.mjs, 2026-11-20); world: the sheet's own towns (world-sheets.json names). No miles_across: the map's bar is decorative."
+   }
   },
   {
    "id": "bogenhafen",
