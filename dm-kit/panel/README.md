@@ -34,7 +34,10 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   `auto` (the processor when the card is short, and off the card when Foundry fills it to under
   500 MB free) and `never` (the processor only). Measured on the processor 2026-11-20: a notes
   pass about 30 s, a chat-screen call about 0.6 s, or about 6 s right after a notes pass. It uses
-  KoboldCpp on port 5002 and never touches port 5001.
+  KoboldCpp on port 5002 and never touches port 5001. KoboldCpp unpacks itself (about 1 GB) on
+  every start; it does that in `Malus DM\local-model\koboldcpp-tmp`, and the bridge deletes the
+  unpack folders nothing uses after each stop (2026-11-20: forced stops had left ten of them in
+  C:'s temp folder and filled C:).
   The model is Gemma 4 E4B (`Malus DM\local-model\gemma-4-E4B-it-Q4_K_M.gguf`, picked in a
   trial on 2026-11-17; it needs about 3.5 GB of video memory on the card, or 5 GB of memory on
   the processor).

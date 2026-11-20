@@ -411,7 +411,7 @@ class Guard(unittest.TestCase):
         for p in (self.exe, self.model):
             open(p, "w").close()
         L.set_config(self.cfgp, exe=self.exe, model_file=self.model, min_free_vram_mb=3000)
-        self.launched, self.killed = [], []
+        self.launched, self.killed, self.envs = [], [], []
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -423,6 +423,7 @@ class Guard(unittest.TestCase):
                 return None
         def popen(args, **k):
             self.launched.append(args)
+            self.envs.append(k.get("env"))
             return P()
         def run(args, **k):
             if args and args[0] == "taskkill":
@@ -430,7 +431,8 @@ class Guard(unittest.TestCase):
             return types.SimpleNamespace(stdout="", returncode=0)
         return L.Engine(self.cfgp, pid_file=os.path.join(self.tmp, "local-model.pid"),
                         log_file=os.path.join(self.tmp, "local-model.log"), run=run, popen=popen,
-                        up=lambda url: up, vram=lambda: free, alive=lambda pid, exe: alive)
+                        up=lambda url: up, vram=lambda: free, alive=lambda pid, exe: alive,
+                        tmp_dir=os.path.join(self.tmp, "kt"))
 
     def test_refuses_below_min_free_vram(self):
         self.assertEqual(L.load_config(self.cfgp)["gpu"], "always")   # the card or nothing (Dustin, 2026-11-20)
@@ -456,6 +458,41 @@ class Guard(unittest.TestCase):
         e2.ensure()
         e2.stop("test")
         self.assertEqual(len(self.killed), 1)        # nothing stopped that it didn't start
+
+    def test_unpacks_in_its_own_folder(self):
+        e = self.engine()
+        e.ensure()
+        env = self.envs[0]
+        kt = os.path.join(self.tmp, "kt")
+        self.assertEqual((env["TMP"], env["TEMP"]), (kt, kt))
+        self.assertTrue(os.path.isdir(kt))
+        self.assertIn("PATH", env)                    # the rest of the environment is kept
+
+    def test_sweep_deletes_only_unused_unpack_folders(self):
+        kt = os.path.join(self.tmp, "kt")
+        for d in ("_MEI1001", "_MEI1002", "_gone1003", "keep-me", "_MEIlocked"):
+            os.makedirs(os.path.join(kt, d, "sub"))
+            open(os.path.join(kt, d, "sub", "f.dll"), "w").close()
+        open(os.path.join(kt, "_MEIfile"), "w").close()
+        def rename(a, b):
+            if a.endswith("_MEIlocked"):
+                raise PermissionError("in use")      # what Windows says while a server runs from it
+            os.rename(a, b)
+        self.assertEqual(L.sweep(kt, rename=rename), 3)
+        self.assertEqual(sorted(os.listdir(kt)), ["_MEIfile", "_MEIlocked", "keep-me"])
+        self.assertEqual(L.sweep(os.path.join(self.tmp, "missing")), 0)
+
+    def test_stop_sweeps_its_folder(self):
+        e = self.engine()
+        e.ensure()
+        kt = os.path.join(self.tmp, "kt")
+        os.makedirs(os.path.join(kt, "_MEI4242"))
+        swept = []
+        e._sweep_later = lambda delay: swept.append(delay)
+        e.stop("test")
+        self.assertEqual(swept, [5])
+        e.stop("again")                              # nothing running: nothing to sweep
+        self.assertEqual(swept, [5])
 
     def test_port_5001_is_never_used(self):
         L.set_config(self.cfgp, port=5001)
@@ -531,7 +568,8 @@ class Where(unittest.TestCase):
             return self.free
         return L.Engine(self.cfgp, pid_file=os.path.join(self.tmp, "local-model.pid"),
                         log_file=os.path.join(self.tmp, "local-model.log"), run=run, popen=popen,
-                        up=lambda url: False, vram=vram, alive=lambda pid, exe: True)
+                        up=lambda url: False, vram=vram, alive=lambda pid, exe: True,
+                        tmp_dir=os.path.join(self.tmp, "kt"))
 
     def test_card_with_room_is_used(self):
         st = self.engine().ensure()

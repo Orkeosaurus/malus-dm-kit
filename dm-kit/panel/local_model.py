@@ -15,12 +15,16 @@ Any OpenAI-compatible server works (KoboldCpp, Ollama, llama-server): only `url`
 Settings: local-config.json next to this file, read on each use. Campaign-neutral: no scene,
 actor, player or plot name lives here.
 """
-import json, os, re, subprocess, threading, time, urllib.request
+import json, os, re, shutil, subprocess, threading, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "local-config.json")
 PID_FILE = os.path.join(HERE, "local-model.pid")
 LOG_FILE = os.path.join(HERE, "logs", "local-model.log")
+# KoboldCpp is a one-file program: each start unpacks about 1 GB into the temp folder, and a forced stop leaves it
+# there (2026-11-20: ten of them filled C:). So it unpacks here instead, on the model's drive (git ignores
+# dm-kit/local-model/), and sweep() deletes the unpack folders nothing uses after each stop.
+TMP_DIR = os.path.normpath(os.path.join(HERE, "..", "local-model", "koboldcpp-tmp"))
 NOWIN = 0x08000000           # CREATE_NO_WINDOW: the model server runs hidden
 BELOW_NORMAL = 0x00004000    # BELOW_NORMAL_PRIORITY_CLASS: on the processor, Foundry always comes first
 GPU_CHOICES = ("auto", "always", "never")
@@ -178,6 +182,42 @@ def pid_alive(pid, exe, run=subprocess.run):
         return False
 
 
+def child_env(tmp_dir):
+    """The model server's environment: TMP and TEMP point at tmp_dir, so its unpack folder lands there."""
+    os.makedirs(tmp_dir, exist_ok=True)
+    env = dict(os.environ)
+    env["TMP"] = env["TEMP"] = tmp_dir
+    return env
+
+
+def sweep(tmp_dir, rename=os.rename):
+    """Delete the unpack folders (_MEI...) in tmp_dir that no running program uses; returns how many went.
+    Windows refuses to rename a folder while a file in it is open (a running server's DLLs are), so a folder is
+    first renamed to _gone...: only one that renames is deleted, and a running server's folder is never touched.
+    Only _MEI and _gone folders directly in tmp_dir are looked at."""
+    try:
+        names = os.listdir(tmp_dir)
+    except Exception:
+        return 0
+    n = 0
+    for name in names:
+        p = os.path.join(tmp_dir, name)
+        if not os.path.isdir(p) or os.path.islink(p):
+            continue
+        if name.startswith("_MEI"):
+            gone = os.path.join(tmp_dir, "_gone" + name[4:])
+            try:
+                rename(p, gone)
+            except OSError:
+                continue                                  # in use (or already being swept)
+            p = gone
+        elif not name.startswith("_gone"):
+            continue
+        shutil.rmtree(p, ignore_errors=True)
+        n += not os.path.exists(p)
+    return n
+
+
 class Engine:
     """Starts, adopts and stops the model server the bridge owns. Launching never blocks a caller:
     until the state is "ready", call() returns None and every caller uses its fallback.
@@ -187,8 +227,10 @@ class Engine:
     ROOM_SECONDS = 60       # on the card: how often it looks whether Foundry still has room
 
     def __init__(self, config_path=CONFIG_PATH, pid_file=PID_FILE, log_file=LOG_FILE, log=None,
-                 run=subprocess.run, popen=subprocess.Popen, up=None, vram=None, alive=None, now=time.time):
+                 run=subprocess.run, popen=subprocess.Popen, up=None, vram=None, alive=None, now=time.time,
+                 tmp_dir=TMP_DIR):
         self.config_path, self.pid_file, self.log_file = config_path, pid_file, log_file
+        self.tmp_dir = tmp_dir
         self.log = log or (lambda m: None)
         self.run, self.popen, self.now = run, popen, now
         self.up = up or (lambda url: server_up(url))
@@ -205,6 +247,7 @@ class Engine:
         self.call_lock = threading.Lock()   # scribe calls one at a time
         self.screening = 0                  # chat-screen calls in flight: the scribe waits for them
         self._adopt()
+        self._sweep_later(0)                # leftovers of earlier stops (an adopted server's folder is in use)
 
     def cfg(self):
         return load_config(self.config_path)
@@ -312,8 +355,12 @@ class Engine:
             out.write(time.strftime("\n%Y-%m-%d %H:%M:%S ") + "starting: " + " ".join(args) + "\n")
             out.flush()
             try:
+                try:
+                    env = child_env(self.tmp_dir)
+                except Exception:
+                    env = None                          # the folder can't be made: the usual temp folder
                 self.proc = self.popen(args, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                       cwd=os.path.dirname(c["exe"]) or None,
+                                       cwd=os.path.dirname(c["exe"]) or None, env=env,
                                        creationflags=NOWIN | (BELOW_NORMAL if mode == "cpu" else 0))
             finally:
                 out.close()                           # the server keeps its own handle to the log
@@ -378,6 +425,20 @@ class Engine:
             self.gen += 1
             self._remove_pid()
             self._set("off", why if why in ("switched off",) else "")
+            if pid:
+                self._sweep_later(5)                  # its unpack folder, once Windows has let go of it
+
+    def _sweep_later(self, delay):
+        def run():
+            if delay:
+                time.sleep(delay)
+            try:
+                n = sweep(self.tmp_dir)
+            except Exception:
+                n = 0
+            if n:
+                self.log(f"local model: deleted {n} unpack folder(s) of earlier KoboldCpp runs")
+        threading.Thread(target=run, daemon=True).start()
 
     def _watch_room(self):
         """On the card: once a minute, look whether the card still has room. A game's Foundry windows grow

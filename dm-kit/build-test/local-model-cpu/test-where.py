@@ -187,7 +187,8 @@ class Filler:
         args += [a for a in self.c["launch_args"] if a not in ("--port", "--host", "--model")]
         with open(self.log, "a", encoding="utf-8") as f:
             self.proc = subprocess.Popen(args, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                         cwd=os.path.dirname(self.c["exe"]), creationflags=L.NOWIN)
+                                         cwd=os.path.dirname(self.c["exe"]), creationflags=L.NOWIN,
+                                         env=L.child_env(L.TMP_DIR))     # unpacks on J:, not C:
         up = wait(lambda: L.server_up(url(FILL_PORT)) or self.proc.poll() is not None, 250)
         return L.server_up(url(FILL_PORT))
 
@@ -196,7 +197,8 @@ class Filler:
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.proc.pid)], capture_output=True, timeout=20,
                            creationflags=L.NOWIN)
         self.proc = None
-        time.sleep(3)
+        time.sleep(5)
+        L.sweep(L.TMP_DIR)
 
 
 def live(c):
