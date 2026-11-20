@@ -6,7 +6,7 @@ metadata:
   modified: 2026-11-20T09:33:19.947Z
 ---
 
-Thread "Make the DM narrate clearly in normal chat" (design, Fable xhigh, 2026-11-20). Brief: `project-files/briefs/dm-in-chat.md`, **DRAFT, do not build**. What was found in the code and the record: [[dm-panel-and-voice-findings]].
+Thread "Make the DM narrate clearly in normal chat" (design, 2026-11-20). Brief: `project-files/briefs/dm-in-chat.md`, **DRAFT, do not build**. Findings: [[dm-panel-and-voice-findings]].
 
 **Dustin's notes after the three-player sandbox playtest (2026-11-20), the four this thread owns:** (1) "The AI DM should arguably interact primarily through the normal chat, instead of with its own proprietary chat box. Ask Fable for their reasoning"; (2) "The AI DM is losing track of things. It isn't telling the players what is going on ... presuming we know what's being seen"; (3) "Not really a fan of the dialogue box, but it's not a game killer"; (4) "The audio is very inconsistent ... if one person skips it, it skips it for everyone?".
 
