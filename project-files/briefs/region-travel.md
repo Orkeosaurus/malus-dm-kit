@@ -3,7 +3,7 @@
 Design thread: "Use region maps for travel and location", 2026-11-20 (Fable, high effort). Build
 on Opus, in the repo (workflow rule 8), then the PC step.
 Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-20. Each build's PC step
-needs Foundry open and no player in the game.
+needs Foundry open and no player in the game. Spec issue: #20 on the repo.
 
 ## Goal
 
