@@ -176,6 +176,14 @@ try {
   for (const [id, list] of Object.entries(w.packs)) info(`pack ${id}: ${list == null ? "not installed" : list.filter((x) => x.src).map((x) => `${x.name} (${x.src}, ${x.width}x${x.height}, ${x.names.length} names)`).join("; ") || `${list.length} scenes, no travel maps`}`);
   info(`travel scenes in the world: ${w.scenes.map((s) => `${s.name}${s.active ? " (ACTIVE)" : ""} [${s.tokens.length} tokens, ${s.pins.length} pins, marker ${s.marker ? "yes" : "no"}]`).join("; ") || "none"}`);
   info(`PCs: ${w.characters.filter((c) => !c.tutorialCopy && c.owners.length).map((c) => `${c.name} (${c.owners.join(", ")})`).join("; ") || "none owned by a player"}; GM plays: ${w.gmPlays || "nobody"}`);
+  info(`users: ${w.users.map((u) => `${u.name}${u.gm ? " (GM)" : ""}${u.character ? ` plays ${u.character}` : ""}`).join("; ")}`);
+  // each map's own printed names in per cent of its picture (the ties are read from these where they exist)
+  const pct = (x, rect) => rect ? [Math.round((x.x - rect.x) / rect.w * 1000) / 10, Math.round((x.y - rect.y) / rect.h * 1000) / 10] : [x.x, x.y];
+  const zooScene = (w.packs?.["wfrp4e-zoo.scenes"] ?? []).find((x) => x.src && /empire/i.test(x.name + x.src) && !/expedition/i.test(x.name + x.src));
+  for (const c of [...w.catalogue.filter((x) => ["reikland", "altdorf-bogenhafen", "middenland"].includes(x.id)), ...(zooScene ? [{ id: "empire", ...zooScene }] : [])]) {
+    if (c.error) continue;
+    info(`names on ${c.id} (${c.sceneRect ? "per cent across, down" : "scene px"}; ${c.names.length}): ${c.names.map((n) => `${n.name}${n.area ? " [label]" : ""} ${pct(n, c.sceneRect).join(" ")}`).join("; ") || "none"}`);
+  }
 } catch (e) { fail("world read through the hidden Claude login", String(e?.message ?? e)); }
 
 // ---------- 3. the pictures (look.py) ----------
@@ -189,7 +197,7 @@ add("empire", zoo?.src ?? "modules/wfrp4e-zoo/assets/maps/empire-map.webp");
 for (const [id, src] of [["reikland", "modules/wfrp4e-core/maps/reikland.webp"]]) if (!maps.some((m) => m.id === id)) add(id, src);
 report.mapFiles = maps;
 const job = path.join(LOOK, "job.json");
-fs.writeFileSync(job, JSON.stringify({ out: LOOK, sheet: sheet ? path.join(OUT, sheet) : null, maps }, null, 1));
+fs.writeFileSync(job, JSON.stringify({ out: LOOK, sheet: sheet ? path.join(OUT, sheet) : null, maps, force: process.argv.includes("--force") }, null, 1));
 info("making the pictures (python look.py; a minute or two for the sheet)");
 let py = null;
 for (const exe of ["python", "py"]) {

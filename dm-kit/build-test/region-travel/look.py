@@ -88,11 +88,11 @@ def thousands(v):
     return f"{v / 1000:g}k"
 
 
-def sheet_look(path, out, wrote):
+def sheet_look(path, out, wrote, force=False):
     info = {"file": path, "bytes": os.path.getsize(path)}
     with Image.open(path) as im:
         info.update(format=im.format, mode=im.mode, width=im.size[0], height=im.size[1],
-                    dpi=im.info.get("dpi"), progressive=bool(im.info.get("progressive") or im.info.get("progression")))
+                    dpi=[float(v) for v in im.info["dpi"]] if im.info.get("dpi") else None, progressive=bool(im.info.get("progressive") or im.info.get("progression")))
         W, H = im.size
     ov, _ = open_scaled(path, 8)
     info["overview"] = list(ov.size)
@@ -107,16 +107,20 @@ def sheet_look(path, out, wrote):
     info["edgeMeanRGB"] = edges
     del ov, g
     for factor, tag, step in ((4, "q", 500), (2, "h", 250)):
-        im, _ = open_scaled(path, factor)
         span = TILE * factor
         rows, cols = math.ceil(H / span), math.ceil(W / span)
+        info[f"tiles_{tag}"] = {"rows": rows, "cols": cols, "sheetPxPerTile": span}
+        last = os.path.join(out, f"sheet-{tag}-r{rows - 1}-c{cols - 1}.jpg")
+        if not force and os.path.exists(last) and os.path.getmtime(last) >= os.path.getmtime(path):
+            info[f"tiles_{tag}"]["kept"] = True              # made by an earlier run from the same sheet
+            continue
+        im, _ = open_scaled(path, factor)
         for r in range(rows):
             for c in range(cols):
                 box = (c * TILE, r * TILE, min(im.width, (c + 1) * TILE), min(im.height, (r + 1) * TILE))
                 tile = im.crop(box)
                 rect = (box[0] * factor, box[1] * factor, box[2] * factor, box[3] * factor)
                 save(grid(tile, rect, step, lambda v: str(int(v)), 18), out, f"sheet-{tag}-r{r}-c{c}.jpg", wrote)
-        info[f"tiles_{tag}"] = {"rows": rows, "cols": cols, "sheetPxPerTile": span}
         del im
     return info
 
@@ -151,7 +155,7 @@ def main():
     wrote, res = [], {"out": out}
     if job.get("sheet"):
         try:
-            res["sheet"] = sheet_look(job["sheet"], out, wrote)
+            res["sheet"] = sheet_look(job["sheet"], out, wrote, bool(job.get("force")))
         except Exception as e:
             res["sheet"] = {"file": job["sheet"], "error": f"{type(e).__name__}: {e}"}
     res["maps"] = []
@@ -161,7 +165,7 @@ def main():
         except Exception as e:
             res["maps"].append({"id": m.get("id"), "file": m.get("path"), "error": f"{type(e).__name__}: {e}"})
     res["wrote"] = len(wrote)
-    print(json.dumps(res))
+    print(json.dumps(res, default=str))
 
 
 if __name__ == "__main__":
