@@ -56,3 +56,4 @@
 - GM SCREEN (Dustin, 2026-11-19, don't re-ask): the official screen from the Core module; for the DM "just a quick reference" (books/wfrp_gmscreen_panels.txt, book text, off the repo; PC step PASSED), NPC tables "not always"; player side = scene "GM Screen (player side)" the DM puts up when no map is out (2591c76, PC step PASSED; card on an always-on strip still open); hirelings already roll the Up in Arms tables. See gm-screen.md
 - PRIVATE WHISPERS (2026-11-20): Private button leaked to all panels; fix c282e08, Foundry test pending. See private-whispers.md
 - DM USAGE ~$7 a sandbox hour: dm-usage.md. CUT DESIGN asked, unanswered: dm-usage-cut-design.md
+- DM IN NORMAL CHAT (Dustin, 2026-11-20 playtest notes): design round 1 asked, NOT answered; brief briefs/dm-in-chat.md is a DRAFT, do not build. See dm-in-chat-design.md, dm-panel-and-voice-findings.md
