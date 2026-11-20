@@ -2,8 +2,8 @@
 
 Design thread: "Update token art when strangers become known", 2026-11-20 (Fable, high effort).
 Build on Opus, in the repo (workflow rule 8), then the PC step.
-Status: **DRAFT.** Round 1 is answered ("recc" to all seven). Round 2 is asked and written here on
-its recommended answers; do not build until Dustin has answered it and this line says READY TO BUILD.
+Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-20. The PC step needs
+Foundry open and no player in the game; push the build only when that step can follow at once.
 
 ## Goal
 
@@ -62,7 +62,7 @@ Round 1, "recc" to all seven (07:18 UTC):
 - **Q7 Who it covers.** Any NPC who can have a name, friend or foe ("Bandit 2" becomes Klaus).
   Crowds, beasts and nameless foes keep plain tokens. Players' own tokens are never touched.
 
-Round 2, asked 07:19 UTC, written here on the recommended answers (PENDING his reply):
+Round 2, "recc" to all six (07:35 UTC):
 
 - **R2-1 Book maps.** Anyone on a map the party hasn't met wears the stranger look from the moment
   the map is opened or they are cast, and gets their own look back when met. Someone the PCs would
