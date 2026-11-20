@@ -201,6 +201,14 @@ handover does this". Keep it short: every line of the guide is paid on every req
   mode (`mode` in the state post). On 2026-11-20 the campaign DM nudged three times, and once
   narrated an inn opening, while the table was in the sandbox.
 
+## Meets another design
+
+"Make the DM narrate clearly in normal chat" (`dm-in-chat.md`) reworks `_deliver`, the voice path,
+`say()` and the chat forward, and merges lines queued while the DM is busy into one turn (this
+brief counts on that and does not build it). This brief owns the conversation: resume, refresh,
+the first-prompt blocks, the turn kinds `handover` and `startup` (unprompted, never delivered).
+Both touch `bridge.py` and `panel.js`, so the two builds run one after the other.
+
 ## Out of scope
 
 - The size of the DM guide and of the start-of-session reading (decided elsewhere).

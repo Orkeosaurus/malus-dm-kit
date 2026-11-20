@@ -37,9 +37,13 @@ the campaign uses them.
     questioning a prisoner, someone new arriving, a chase, a PC about to die or burn Fate, anything
     the brief does not cover. One way: Sonnet finishes that fight. A fight between PCs is Sonnet's
     from the start.
-11. **Table help by channel.** A question typed in Foundry's chat goes to the rules clerk first; it
-    answers rules and table how-to in the chat for everyone, or passes the line to the DM. The
-    Talk to the DM panel stays with the DM. The clerk never changes anything in Foundry.
+11. **Table help by channel.** An out-of-character question goes to the rules clerk first; it
+    answers rules and table how-to in the chat for everyone, or passes the line to the DM. An
+    in-character line stays with the DM. The clerk never changes anything in Foundry. As asked
+    on 2026-11-20 the two doors were Foundry's chat (out of character) and the Talk to the DM
+    panel (in character). The design thread "Make the DM narrate clearly in normal chat" (brief
+    `dm-in-chat.md`) may move play into the chat, with `/ooc` as the out-of-character door:
+    **do not build part B until Dustin has answered both threads**, then use the door that stands.
 12. **Order:** build 1, then 2, then this. Nothing else moves to Haiku until the token counts show
     what the next biggest piece is.
 
@@ -129,6 +133,15 @@ Changed by Dustin's word only (through Claude; no panel button in this build).
   error or a full queue: the line goes to the DM (or the fight desk during a fight) as today.
   Not during a huddle or break (as today). `/rules` and the Rules button stay private.
 - Neither DM is told what the clerk answered (as today with `/rules`).
+
+## Meets another design
+
+"Make the DM narrate clearly in normal chat" (`dm-in-chat.md`) reworks `_deliver`, the voice path,
+`say()` and the chat forward in `panel.js`, and merges lines queued while the DM is busy into one
+turn. This brief keeps to the conversation side: the fight desk's replies go out through the same
+`_deliver` and history; the `[fight brief]` block and the `> Fight:` line are cut where whisper
+blocks are cut. The two builds touch `bridge.py` and `panel.js`, so they run one after the other
+(repo rule: a build stays out of the files another running build is changing).
 
 ## Out of scope
 
