@@ -1,9 +1,9 @@
 ---
 name: world-cli-design
-description: World CLI (fvtt-world-cli 1.4.0) design: Dustin's six round-1 answers (2026-11-19), the catch (guards do not see inside macros), status; NOT installed; brief project-files/briefs/world-cli.md
+description: World CLI (fvtt-world-cli 1.4.0) design: Dustin's ten answers over two rounds (2026-11-19), the catch (guards do not see inside macros), build status; brief project-files/briefs/world-cli.md
 metadata:
   type: project
-  modified: 2026-11-19T23:41:18.880Z
+  modified: 2026-11-20T00:40:00.621Z
 ---
 
 Thread "Design using World CLI for world changes" (Fable, 2026-11-19). NOTHING installed yet. Brief: `project-files/briefs/world-cli.md` (facts read from the package, the design, the trial).
