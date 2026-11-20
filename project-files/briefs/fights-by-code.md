@@ -1,0 +1,153 @@
+# Brief: code does the sums in a fight
+
+Status: DRAFT. Build 2 of 3. Round 2 (decision 7, and the order in decision 12) is asked and NOT yet
+answered; everything below is written on the recommended answers. Do not build from a draft.
+Thread: "Cut the DM's usage with fresh conversations" (design, Fable, 2026-11-20).
+Asked by Dustin 2026-11-20: "could haiku have more responsibilities", "maybe haiku could manage
+damage", "i mean combat". Build: an Opus cloud thread, then the PC step.
+Comes after `dm-fresh-conversations.md` (build 1, which adds the token counts this build is measured
+with) and before `haiku-fights-and-help.md` (build 3, which needs it).
+
+## Goal
+
+In a fight the DM tells the story and chooses what the NPCs do. It never works out or applies a
+number. Every attack is resolved by the WFRP4e system's own rules in Foundry and applied once, by
+code, and the DM gets one line that says what happened. This holds whichever model tells the fight.
+
+## Why
+
+- The fight on 2026-11-20 was 61 of the hour's 106 turns and about 70% of its cost. A fight turn
+  today is several requests: the DM reads the roll, makes the NPC's roll, works out damage, calls
+  `wfrp4e-update-actor`, sets a Condition, sometimes checks `status`, then tells it. Each request
+  sends the whole conversation again.
+- Damage was applied twice that night (reported by the usage thread; the action log
+  `Data\malus-log\2026-11-20_0148.md` from 02:23 has the lines). The DM's guide tells it to set
+  Wounds itself, and Foundry's opposed result can apply damage too.
+- Arithmetic by a language model is the wrong tool, and a smaller model (build 3) is worse at it.
+
+## Decisions
+
+7. **Code does the sums, no model** (recommended, awaiting Dustin). Attack against defence, damage,
+   armour, Wounds, Advantage and the Conditions the rules give are worked out by the WFRP4e system
+   and applied once. This replaces Dustin's rule of 2026-11-15 ("You apply all damage yourself"):
+   in a fight the DM never sets Wounds or a Condition the engine gave.
+
+Decided earlier, kept: dice are open; Rule Zero (the player chooses how their PC defends and
+rolls it); PC against PC by the normal rules; no Prone or other Condition without a rule; Up in
+Arms critical hits, Bleeding and Shields on; Group Advantage off; stat blocks never changed; book
+fights at the book's numbers; fight music and the turn banner as they are.
+
+## Facts to confirm on the PC before any code (a read-only probe, first step of the build)
+
+The module already calls `actor.setupWeapon`, `actor.setupSkill`, `test.roll()` and listens to
+`wfrp4e:rollTest` (`panel.js`). Not yet known for WFRP4e 10.1.2, and the design depends on them:
+
+- How an opposed test is started and finished from code: targets on the attacker's roll, the
+  defender's roll, and where the result object lives (hook `wfrp4e:opposedTestResult` or the
+  opposed handler on the chat message).
+- How damage is applied from an opposed result (`actor.applyDamage` or the chat card's own
+  action), what it returns (Wounds lost, location, armour used, a Critical), and whether any
+  system setting applies it automatically. That setting is the likely second hand in the double
+  damage: the build decides which single route applies damage and switches the other off.
+- What the system does by itself on a hit: Advantage, Critical Wounds on doubles and at 0 Wounds,
+  the Up in Arms tables, Conditions, Bleeding, a shield's or armour's damage.
+- Unopposed attacks (ranged at a target who cannot defend, a Surprised target) and how the system
+  wants them rolled.
+- What a player who rolled their own defence from the sheet looks like to the hooks, so a manual
+  roll and the engine never both resolve one attack.
+
+Write what the probe finds into this brief under "Choices made in the build".
+
+## Design
+
+### 1. The fight engine (new: `dm-kit/voice/foundry-module/malus-narrator/fight.js`, run on the table GM's client like `combat.js`)
+
+Pure parts (who defends with what, what to report, the result line) are exported and tested on
+mocks in `tools/test/fight.test.mjs`. It works in the campaign and the sandbox; it knows no
+campaign, PC or player name.
+
+**A PC attacks.** As today the DM asks for the roll with a `> Test for <PC>: Attack, ...` line, now
+with the target: `> Test for <PC>: Attack on <token name>, Challenging`. The player's gold button
+(or a roll from the sheet with the token targeted) makes the attack. The engine then makes the
+defender's roll for an NPC (the better of Dodge and the Melee skill of the weapon in hand, as the
+rules let a defender choose; a `defend: "<skill>"` in the line overrides it), lets the system
+resolve it, applies the result once and reports.
+
+**An NPC attacks.** The DM writes one line: `> Attack: <NPC token> on <target token>[, <weapon>]
+[, +/-N reason]`. The engine rolls the NPC's attack in the open. If the target is a PC, that PC's
+player gets a gold "Defend" button offering each defence their sheet allows (Dodge, each Melee
+skill in hand); the choice and the roll are the player's (Rule Zero), and a roll from the sheet
+counts the same. No answer inside a set time changes nothing: the engine keeps waiting and the DM
+may prompt. If the target is an NPC, the engine rolls its defence.
+
+**After either.** The system's opposed result is applied once through the system's own route:
+Wounds, the hit location, armour and Toughness, Advantage, a Critical with its table, the
+Conditions that result gives. Then one message goes to the DM through the bridge (`kind: "roll"`):
+
+    [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]
+    Bandit 2 attacked Gundrik with a Sword: 34 against 45 (+1 SL). Gundrik defended with Dodge:
+    61 against 38 (-3 SL). Hit, right arm: 9 damage, 4 after armour and Toughness. Gundrik
+    Wounds 12 -> 8. Advantage: Bandit 2 has 1, Gundrik 0. Next: Gundrik's turn.
+
+A miss, a fumble (with the Oops! roll when the rules call for one), a Critical (its table result
+in full), a foe at 0 Wounds or dead (the engine marks it defeated on the tracker and sets the
+bloodsplat as the guide has it) each have their line. The table sees the dice in Foundry's chat as
+now; the engine's line is for the DM only.
+
+**What stays the DM's.** Which NPC does what and to whom; everything that is not an attack
+(a spell, a shove, a stunt, a Fear test, talk): those still use `> Test:` lines and the DM's own
+judgement, and if one of them costs Wounds the DM names it with `> Damage: <token>, N[, location]
+[, ignores armour]` and the engine applies it, so there is still one hand on the numbers.
+`> Combat:` lines stay as they are. Fortune, Dark Deals, Fate and Resilience stay as the guide has
+them: the engine waits the short time the guide gives a player to reroll before it reports a
+result that would cost a PC dearly, and reports the rerolled result.
+
+### 2. The bridge
+
+- `fight.js` posts results to `/say` with `kind: "roll"` like `combat.js`. No new endpoint needed
+  unless the probe shows one is.
+- The state post from `watch.js` (build 1) already says whether a fight is on.
+
+### 3. What the DM is told (`dm-kit/CLAUDE.md`)
+
+"Rules: how we resolve things" and "Combat" change: the rule "You apply all damage yourself"
+becomes "In a fight code applies it; you never set Wounds or a Condition the result line gave.
+Outside a fight, and for harm that is not an attack, name it with a `> Damage:` line." The
+"NPC rolls: roll them yourself" rule becomes the `> Attack:` line for attacks and stays for
+everything else. Add the two new lines to the machine-read lines, with one example each. Take out
+what the engine now does (the Advantage bookkeeping list stays as rules knowledge, shortened).
+The guide should come out no longer than it went in.
+
+## Out of scope
+
+- Which model tells the fight (build 3). Spells and prayers by code. NPC tactics by code. Moving
+  NPC tokens by code. Changing any rule, stat block or optional-rule setting.
+- Damage outside fights beyond the `> Damage:` line.
+
+## Touches
+
+`fight.js` (new), `narrator.js` (one import), `panel.js` (the Defend button, the target in the
+`> Test:` line), `combat.js` (defeated on 0 Wounds if the probe says the engine should),
+`tools/test/fight.test.mjs` (new), `dm-kit/CLAUDE.md`, `dm-kit/sandbox/SANDBOX.md` if it repeats
+the damage rule, `dm-kit/digests/foundry-auto-modifiers.md` (what Foundry now does by itself),
+`dm-kit/build-test/fight-engine/` (the PC test). A world setting changes only if the probe finds
+the automatic-damage setting: then it is set by a script on the hidden login, with its header
+saying why (CLAUDE.md, "Changing the world"), after a world backup.
+
+## How to check it worked
+
+Cloud: `node --test tools/test/*.test.mjs`, `node --check` on each changed script.
+
+PC step (no player in the game; sandbox scene, sandbox actors only, through the hidden login):
+
+1. The probe's answers are written into this brief.
+2. A scripted sandbox fight between a copied PC and a Core "Human": a PC hit, a PC miss, an NPC hit
+   on the PC defended by Dodge, one defended by a Melee skill, a Critical, a foe to 0 Wounds.
+   After each: Wounds in Foundry changed exactly once and by the amount the system's opposed card
+   shows; Advantage is right; the result line the bridge received matches the sheet.
+3. The double-damage case from 2026-11-20, replayed: one application.
+4. A defence rolled from the sheet instead of the button resolves once.
+5. With the DM in the loop (sandbox conversation): six turns of a fight. The DM made no
+   `wfrp4e-update-actor` call for Wounds and no arithmetic of its own; requests per fight turn in
+   `usage.jsonl` (build 1) are lower than a fight turn's on 2026-11-20 (the transcript has them).
+6. Sandbox reset afterwards; the campaign's actors untouched (compare Wounds before and after).
