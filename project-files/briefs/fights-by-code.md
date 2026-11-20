@@ -118,10 +118,24 @@ everything else. Add the two new lines to the machine-read lines, with one examp
 what the engine now does (the Advantage bookkeeping list stays as rules knowledge, shortened).
 The guide should come out no longer than it went in.
 
+## Meets other designs
+
+- **"Give NPCs a state and real movement"** (its Round 1 asked, not answered) takes NPC movement:
+  a machine line `> Move: <NPC token> to <token or spot>[, run | charge | flee]` in its own file,
+  a turn sheet for each NPC as a pure function, and "doing" / "next" in a GM-only token flag. This
+  build joins it in three places and builds none of them: `> Attack:` asks that module whether the
+  attacker charged this turn (+1 Advantage, Core); a free attack on someone who leaves reach goes
+  through `> Attack:`; the "Next: ..." end of the result line and the initiative message call the
+  turn sheet on NPC turns (about 300 characters, numbers read live from the system). Until that
+  build exists, "Next:" names whose turn it is and nothing more. Its build comes after this one.
+- **"Make the DM narrate clearly in normal chat"** (`dm-in-chat.md`) reworks `_deliver`, `say()`
+  and the chat forward in `panel.js`. The Defend button and the result line must work wherever
+  that design puts the players' buttons. The builds touch the same files and run one at a time.
+
 ## Out of scope
 
 - Which model tells the fight (build 3). Spells and prayers by code. NPC tactics by code. Moving
-  NPC tokens by code. Changing any rule, stat block or optional-rule setting.
+  NPC tokens (the NPC movement design, above). Changing any rule, stat block or optional-rule setting.
 - Damage outside fights beyond the `> Damage:` line.
 
 ## Touches
