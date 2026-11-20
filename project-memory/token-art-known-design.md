@@ -1,36 +1,36 @@
 ---
 name: token-art-known-design
-description: Dustin's standing rule (2026-11-20) that an NPC's token icon changes the moment they stop being a stranger; the design thread, his answers, brief and build status
+description: Dustin's standing rule (2026-11-20) that an NPC's token icon changes the moment they stop being a stranger; his round 1 answers, round 2 asked, brief and build status
 metadata:
   type: project
-  modified: 2026-11-20T07:17:32.260Z
+  modified: 2026-11-20T07:19:03.060Z
 ---
 
-**Standing rule (Dustin, project chat, 2026-11-20 07:14 UTC, mid-playtest):** "characters should have their token
-icon updated the second they are not strangers anymore". An NPC the party now knows must not keep a generic or
-mystery token picture; the swap happens at once, in play.
+**Standing rule (Dustin, 2026-11-20 07:14 UTC, mid-playtest):** "characters should have their token icon updated
+the second they are not strangers anymore".
+**Why (my reading, he didn't name a token):** the sandbox's known people (Marta, Udo, Wilma) are all the Core
+"Human" renamed, so they look like any passer-by.
+**How to apply:** design thread "Update token art when strangers become known" (Fable). Brief will be
+project-files/briefs/token-art-known.md, then an Opus build. NOT built. What exists already: [[token-art-known-findings]].
 
-**Why:** in the sandbox the three people the party already knows (Marta Holz, Udo Brenner, Wilma Rook) are all
-the Core "Human" with a new name, so their tokens look the same as any passer-by. (My reading of what he saw;
-he has not said which token.)
+**Round 1: "recc" to all seven (2026-11-20 07:18 UTC). Don't re-ask:**
+1. Stranger picture = the plain one for what the eye can tell (villager, dwarf, guard in uniform); Core's
+   "unknown" token only for a hidden face (hooded, masked, dark).
+2. Stranger token name = a plain description ("Hooded man", "Innkeeper"), never the real name.
+3. Known = the party gets a name to call them by OR has real dealings (a deal, a hire, fighting beside them),
+   whichever first; a passer-by who swaps a word stays a stranger. Same moment as "People you've met" (`met: true`).
+4. Known picture, in order: own art from a book he owns; else a module token fitting their trade (Wilma the
+   pedlar, Udo the artisan); a woodcut only when he asks, for someone who matters.
+5. Only one PC knows: stranger on the map until that PC shares it at the table.
+6. The token shows what the party BELIEVES: a false name until found out, then it changes again; a known person
+   in disguise is a stranger again until recognised.
+7. Any NPC who can have a name, friend or foe. Crowds, beasts, nameless foes stay plain. PC tokens never touched.
 
-**How to apply:** design thread "Update token art when strangers become known" (Fable, 2026-11-20). Grilling in
-rounds with recommended answers, then a brief at project-files/briefs/token-art-known.md, then an Opus build.
-Nothing built yet. Don't change the Foundry world for this without a backup and never while players are in.
-
-**Found in the code and on the PC (2026-11-20), so nobody has to look again:**
-- "Known" already has one switch: the NPC card's `met: true` (dm-kit/npcs/README.md). The bridge serves met cards
-  at /people and malus-narrator/people.js builds "People you've met" from them every 10 s on the table GM's
-  client. The token swap should hang on the same switch so map and journal agree.
-- Scene Maker `cast` (dm-kit/foundry/scene-maker.js) names a token from `label`, else the actor's prototype; it
-  never sets a picture and never reads the cards. Improvised people are the Core "Human" cast with a label,
-  unlinked, so the link from a token to a card has to be a token flag, not the actor.
-- Module art that fits the art rule: `modules/wfrp4e-core/tokens/` has about 130 round token pictures, about 75 of
-  them people by trade (artisan, pedlar, guard, villager, townsman, watchman, priest, noble ...) plus
-  `unknown.webp`, a blank stranger; bigger versions in `tokens/popout/`. EiS, Middenheim and Up in Arms keep
-  their art under `assets/` (not listed yet). Woodcut art exists only for Gundrik, Miri, Lambert and Ulli
-  (worlds/malus/assets/characters/).
-
-**Dustin's answers:** round 1 asked 2026-11-20 (seven questions); answers go here when he replies.
+**Round 2 asked 07:19 UTC (six, each recommended; record his answer here):** (1) unmet people on book maps wear
+the stranger look when the map opens, known-on-sight people start known; (2) one pass over already-met people
+after a backup, nobody in the game, with a list, old looks kept; (3) same picture in "People you've met" by
+default; (4) DM picks by trade, species, sex from a once-made list of module tokens, no doubles on one map when
+another fits, "give X a different picture" sticks everywhere; (5) quiet change, no popup or sound; (6) every
+player sees an NPC's name on pointing at the token, PC tokens unchanged.
 
 Related: [[table-extras-design]], [[map-rebuild-design]], [[token-placement-design]], [[party-characters-and-art]]
