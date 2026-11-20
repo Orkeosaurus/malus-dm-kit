@@ -201,7 +201,8 @@ export function tokenLook(tok, card, L, ctx = {}) {
   const f = base(tok);
   const d = f.disguise || null;
   const known = !d && (card?.met === true || f.known === true);
-  const seed = card?.slug || f.name || tok.id || "";
+  // the card's slug, also while the card is not loaded yet (f.card), so the pick is the same in every window
+  const seed = card?.slug || f.card || f.name || tok.id || "";
   const stranger = strangerLook(tok, card, L, seed, ctx.shun ?? null);
   if (!known) return { state: "stranger", name: stranger.name, img: stranger.img, key: stranger.key, bad: stranger.bad, displayName: HOVER };
   const flagName = f.name && (!card || (f.seen && lc(card.name) === lc(f.seen.name)));

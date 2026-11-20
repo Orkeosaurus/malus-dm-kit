@@ -115,15 +115,18 @@ async function makeScenes({ names }) {
   return out;
 }
 async function rolfActor() {
+  // its own art: a named Core person's token (Stellemar), a picture the list never gives anyone (notGeneric), as a
+  // book NPC's own art. Not the Core Human's sheet picture: that one is the WFRP4e silhouette, which counts as generic.
+  const OWN = "modules/wfrp4e-core/tokens/stellemar.webp";
   let x = game.actors.find((a) => a.getFlag("world", "looksTest") && a.name === "zz Looks Test Rolf");
+  if (x && x.prototypeToken.texture.src !== OWN) await x.update({ "prototypeToken.texture.src": OWN });
   if (!x) {
     const pack = game.packs.get("wfrp4e-core.actors");
     const e = (await pack.getIndex()).find((i) => i.name === "Human");
     const src = (await pack.getDocument(e._id)).toObject();
     delete src._id;
     src.name = "zz Looks Test Rolf";
-    // its own art: the Core Human's sheet picture as its token, a picture no list calls generic (a book NPC's own art)
-    src.prototypeToken = { ...(src.prototypeToken ?? {}), name: "zz Looks Test Rolf", actorLink: false, texture: { ...(src.prototypeToken?.texture ?? {}), src: src.img } };
+    src.prototypeToken = { ...(src.prototypeToken ?? {}), name: "zz Looks Test Rolf", actorLink: false, texture: { ...(src.prototypeToken?.texture ?? {}), src: OWN } };
     src.flags = { ...(src.flags ?? {}), world: { ...(src.flags?.world ?? {}), looksTest: true } };
     x = await Actor.create(src);
   }
@@ -189,12 +192,13 @@ async function waitFor(what, fn, arg, test, ms = 8000) {
 page = await findGamePage();
 if (!page) { console.log("FAIL  the hidden Claude login is not in the world (Edge on port 9333)"); process.exit(1); }
 let env = await inPage(setup);
-if (!env.looks) {                                     // the module's new files arrive with a reload of this page
-  await cdp(page, "Page.reload", { ignoreCache: true });
+{                                                     // the module's new files arrive with a reload of this page: always
+  await cdp(page, "Page.reload", { ignoreCache: true });  // (a page that had the module already ran the old looks.js)
+  env = { ready: false, looks: false };
   for (let i = 0; i < 40; i++) { await sleep(1000); page = await findGamePage(); if (!page) continue; try { env = await inPage(setup); if (env.ready && env.looks) break; } catch (e) { /* loading */ } }
 }
 check("the Claude login is a GM in the world with the Malus Narrator looks", env.ready && env.gm && env.looks, JSON.stringify(env));
-if (env.players.length) { console.log(`FAIL  players are logged in (${env.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
+if (env.players?.length) { console.log(`FAIL  players are logged in (${env.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
 info("table GM (the sync runs in its window)", env.tableGM === "Claude" ? "the Claude login" : `${env.tableGM}: that window needs F5 so it runs the new looks.js`);
 const dep = await inPage(deployed);
 check("deployed: scene-maker.js has meet, token-pictures.json is there, the bridge answers /looks", dep.sm && dep.pictures > 0 && dep.bridge, JSON.stringify(dep));
@@ -295,10 +299,11 @@ said = await inPage(sm, { action: "rebuild", scene: T1 });
 w = await waitFor("rebuilt", find, { scene: T1, name: "Looks Test Smith Renamed" }, (v) => !!v, 8000);
 check("rebuild: the carded person is back in their known look", w.ok, `${said.split("\n")[0]} | ${w.s} s`);
 
-// 6. the page in "People you've met" shows the same picture
-const big = smithImg ? smithImg.replace("/tokens/", "/tokens/popout/") : "";
-w = await waitFor("page", peoplePage, { name: "Looks Test Smith Renamed" }, (v) => !!v && (v.html.includes(smithImg) || v.html.includes(big)), 25000);
-check("\"People you've met\": the test card's page shows the same picture", w.ok, w.v ? w.v.html.slice(0, 300) : "no page");
+// 6. the page in "People you've met" shows the picture the token wears (after the rebuild)
+const nowImg = w.v?.img ?? smithImg;
+const big = nowImg ? nowImg.replace("/tokens/", "/tokens/popout/") : "";
+w = await waitFor("page", peoplePage, { name: "Looks Test Smith Renamed" }, (v) => !!v && !!nowImg && (v.html.includes(`"${nowImg}"`) || v.html.includes(`"${big}"`)), 25000);
+check("\"People you've met\": the test card's page shows the picture the token wears", w.ok, `token ${nowImg} | ${w.v ? w.v.html.slice(0, 300) : "no page"}`);
 
 // 7. the PC token is exactly as it was; a fight starts and the tracker shows the stranger's description
 if (made.pc) {

@@ -64,6 +64,15 @@ test("an actor whose own picture is a silhouette (the real Core Human) gives a s
   assert.equal(E.tokenLook(sil({ flag: { as: "Cloaked figure", face: "hidden" } }), null, L2).img, "t/unknown.webp");
 });
 
+test("a card not loaded yet: the stranger wears the same picture as with the card (seeded by the tied card)", () => {
+  const sil = (o) => human({ img: "systems/wfrp4e/tokens/unknown.png", protoImg: "systems/wfrp4e/tokens/unknown.png", sex: "Varies", ...o });
+  const L2 = E.index({ ...LIST, generic: ["^icons/", "mystery-man", "^systems/wfrp4e/"] });
+  for (const slug of ["smith", "anna", "zz-looks-test-smith", "b", "c"]) {
+    const tok = sil({ id: `id-${slug}`, flag: { card: slug, as: "Smith" } });
+    assert.equal(E.tokenLook(tok, null, L2).img, E.tokenLook(tok, card(slug, { seen_as: "Smith" }), L2).img, slug);
+  }
+});
+
 test("a player's own picture is never picked for an NPC while another fits", () => {
   const pc = { id: "pc", name: "Gundrik", img: "t/smith-a.webp", isPC: true };
   const cs = { a: card("a", { met: true, seen_as: "the smith" }), b: card("b", { met: true, seen_as: "the smith" }) };
@@ -364,6 +373,35 @@ test("castLook: a carded person is made in the believed look; a crowd is not a c
   assert.deepEqual([b.name, b.img], ["Cloaked figure", "t/unknown.webp"]);
   assert.equal(await M.castLook("campaign", { name: "Human", label: "Market crowd" }, human), null);
   assert.equal(await M.castLook("campaign", { name: "Gundrik", card: "rolf" }, game.actors.get("aPC")), null);
+});
+
+test("castLook sees a card written a moment ago: the book person arrives as a stranger, not by name", async () => {
+  const inn = new Scene("s1", "Inn", []);
+  const M = await setup([inn], []);                 // the cards were just loaded, with no Rolf
+  CARDS = [card("rolf", { name: "Rolf Brandt", seen_as: "Hooded man" })];
+  const a = await M.castLook("campaign", { name: "Rolf Brandt" }, game.actors.get("aHuman"));
+  assert.deepEqual([a?.slug, a?.state, a?.name], ["rolf", "stranger", "Hooded man"]);
+});
+
+test("dressing a map sees a card newer than the cache: the tied token gets its description", async () => {
+  const inn = new Scene("s1", "Inn", [{ id: "k1", name: "Stranger", img: "t/human.webp", actorId: "aHuman", flags: { malusLook: { card: "anna" } } }]);
+  const M = await setup([inn], []);
+  CARDS = [card("anna", { name: "Anna Weber", seen_as: "Fishwife" })];
+  await M.dressScene(inn, {});
+  assert.equal(inn.tokens.get("k1").name, "Fishwife");
+});
+
+test("the journal picture is the one the known token wears on the map", async () => {
+  // a smith whose free pick is smith-a, on a map where Otto already wears smith-a: on the map she gets smith-b
+  const slug = ["anna", "b", "c", "d", "e", "f", "g", "h"].find((x) => E.cardPicture(card(x, { met: true, seen_as: "Smith" }), L)?.key === "smith-a");
+  assert.ok(slug);
+  const inn = new Scene("s1", "Inn", [{ id: "k1", name: "Smith", img: "t/human.webp", actorId: "aHuman", flags: { malusLook: { card: slug } } },
+    { id: "o1", name: "Otto", img: "t/human.webp", actorId: "aHuman", flags: { malusLook: { card: "otto" } } }]);
+  const M = await setup([inn], [card(slug, { name: "Anna Weber", met: true, seen_as: "Smith" }), card("otto", { name: "Otto", met: true, token: "smith-a" })]);
+  await M.tick();
+  const t = inn.tokens.get("k1");
+  assert.deepEqual([t.name, t.texture.src], ["Anna Weber", "t/smith-b.webp"]);
+  assert.equal(M.journalPicture("campaign", "Anna Weber"), "t/smith-b.webp");
 });
 
 // ---------- the real picture list ----------

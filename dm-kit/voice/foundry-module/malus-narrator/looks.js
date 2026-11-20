@@ -29,7 +29,7 @@ const cardDir = (space) => (space === "sandbox" ? "sandbox\\npcs\\" : "npcs\\");
 const slugify = (s) => fold(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "someone";
 const fold = (s) => lc(s).normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-const S = { list: null, listAt: 0, cards: { campaign: null, tutorial: null }, rev: {}, cardsAt: {}, shown: { campaign: {}, tutorial: {} },
+const S = { list: null, listAt: 0, cards: { campaign: null, tutorial: null }, rev: {}, cardsAt: {}, shown: { campaign: {}, tutorial: {} }, worn: { campaign: {}, tutorial: {} },
   reported: {}, reportedAt: {} };
 
 // ---------- loading ----------
@@ -114,7 +114,9 @@ export async function dressScene(scene, { auto = null, aliases = false, dry = fa
   if (!scene || !game.user.isGM) return { rows: [], ambiguous: [], changed: 0 };
   const space = sceneSpace(scene), mode = modeOf(space);
   await loadList();
-  const cards = await loadCards(mode);
+  let cards = await loadCards(mode);
+  const unseen = (c) => scene.tokens.some((t) => { const s = t.getFlag?.("world", FLAG)?.card; return !!s && !c.has(String(s)); });
+  if (cards && unseen(cards)) cards = await loadCards(mode, true);   // a card newer than the 2-second cache
   if (!cards) return { rows: [], ambiguous: [], changed: 0, noBridge: true };
   const plan = E.planScene(scene.tokens.map(info), cards, L(), { auto: auto ?? isLive(space), aliases, shun: pcPictures() });
   const ups = updatesOf(plan);
@@ -125,7 +127,7 @@ export async function dressScene(scene, { auto = null, aliases = false, dry = fa
 
 // ---------- the sync (table GM only) ----------
 let busy = false, soon = null;
-async function tick() {
+export async function tick() {
   if (busy || !game.user?.isGM || !tableGM()) return;
   busy = true;
   try {
@@ -134,7 +136,7 @@ async function tick() {
       const mode = modeOf(space);
       const cards = await loadCards(mode, true);
       if (!cards) continue;                                // no bridge: no cards, so nothing is changed
-      const live = isLive(space), rows = [], shown = {}, pcs = pcPictures();
+      const live = isLive(space), rows = [], shown = {}, worn = {}, pcs = pcPictures();
       for (const scene of spaceScenes(space)) {
         if (!scene.tokens.size) continue;
         const plan = E.planScene(scene.tokens.map(info), cards, L(), { auto: live, shun: pcs });
@@ -148,9 +150,10 @@ async function tick() {
           rows.push({ scene: scene.name, scene_id: scene.id, token: r.look.name, id: r.id, slug: r.slug ?? null,
             known: r.look.state === "known", meet: f.known === true, how: r.how });
           if (r.slug && f.shown) { const at = Number(f.at ?? 0); if (!shown[r.slug] || at > shown[r.slug].at) shown[r.slug] = { shown: f.shown, seenToken: f.seen?.token ?? "", at }; }
+          if (r.slug && r.look.state === "known" && r.look.img && !worn[r.slug]) worn[r.slug] = r.look.img;
         }
       }
-      S.shown[mode] = shown;
+      S.shown[mode] = shown; S.worn[mode] = worn;
       await report(mode, rows);
     }
   } catch (e) {
@@ -176,6 +179,9 @@ export function journalPicture(mode, name) {
   if (!cards || !S.list) return null;
   const card = [...cards.values()].find((c) => c.met && lc(c.name) === lc(name));
   if (!card) return null;
+  // the picture their known token wears on a map: the page shows what the players see (PC step, 2026-11-20)
+  const worn = S.worn[mode]?.[card.slug];
+  if (worn) return E.portraitOf(L(), worn);
   const sandbox = mode === "tutorial";
   const actor = game.actors.find((x) => (lc(x.name) === lc(card.actor || card.name)) && x.type !== "character"
     && !!(x.getFlag?.("world", "sandbox") || x.getFlag?.("world", "tutorialNPC")) === sandbox) ?? null;
@@ -201,7 +207,7 @@ const actorInfo = (actor) => ({ protoImg: actor?.prototypeToken?.texture?.src ??
 export async function castLook(space, w, actor) {
   const mode = modeOf(space);
   await loadList();
-  const cards = await loadCards(mode);
+  const cards = await loadCards(mode, true);           // fresh: a card written a moment ago must be seen (PC step, 2026-11-20)
   const named = [w.label, w.name].map((x) => cardByName(cards, x)).find(Boolean) ?? null;
   const slug = w.card ? String(w.card) : named?.slug ?? null;
   const card = slug ? (cards?.get(slug) ?? { slug, name: "", met: false, placeholder: true }) : null;
