@@ -1,6 +1,6 @@
 ---
 name: tube-window
-description: The Foundry Tube player window comes back after a reload the way that browser left it (tube-window.js, built 2026-11-20; PC step status here)
+description: The Foundry Tube player window comes back after a reload the way that browser left it (tube-window.js, PASSED on the PC 2026-11-20)
 metadata:
   type: project
   modified: 2026-11-20T02:05:34.689Z
@@ -11,7 +11,8 @@ open by itself after a reload, the way he left it. Nothing had been deleted: Fou
 "Hide on Startup" (default on) hides the player after every load.
 
 BUILT in the cloud 2026-11-20 (thread "Keep the YouTube player open after reloads", brief
-`project-files/briefs/tube-window.md`); PC step run by the PC session of "Bring back the YouTube music button".
+`project-files/briefs/tube-window.md`), 5dbadfd. PC step PASSED 2026-11-20 (all 9 checks, exit 0; sync green,
+deploy clean), run by the PC session of "Bring back the YouTube music button". Dustin's own F5 is the last check.
 
 - `malus-narrator/tube-window.js`, loaded from narrator.js's ready hook, runs on every client. It saves
   shown / minimized / top / left in that browser's localStorage `malus.tubeWindow` (on each change, debounced,
