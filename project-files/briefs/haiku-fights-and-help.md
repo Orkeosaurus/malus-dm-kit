@@ -3,6 +3,9 @@
 Status: READY TO BUILD, after builds 1 and 2. Build 3 of 3. Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET, so every recommended answer below is his decision: do not re-ask.
 Part B (table help) is built after the build of "Make the DM narrate clearly in normal chat" has made
 `/ooc` (decision 11).
+**Part B's routing is replaced (Dustin, 2026-11-20, 5:04 AM ET):** lines are sorted by what they
+are, not by the door they came through, by the gate of `haiku-gatekeeper.md` (build 5). This build
+still makes part B's how-to sheet and clerk changes; it does not build the `say(kind="chat")` routing.
 Thread: "Cut the DM's usage with fresh conversations" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: "could haiku have more responsibilities", "split the difference between
 haiku and sonnet", "maybe haiku could manage damage", "i mean combat". Read here as: share the DM's
