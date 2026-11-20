@@ -4,6 +4,8 @@
 // Run from the clone's top folder:
 //   node dm-kit/build-test/region-travel/look.mjs              fetch (once), read the world, make the pictures
 //   node dm-kit/build-test/region-travel/look.mjs --no-fetch   the same without the download
+//   node dm-kit/build-test/region-travel/look.mjs --build2     Build 2's maps (Sea of Claws, Nordland, Saponatheim, the
+//                                                              Zoo expeditions, Karaz Ankor) and the fan distance table
 // It changes nothing in the Foundry world (reads only, through the hidden Claude login) and writes only under
 //   %LOCALAPPDATA%\FoundryVTT\Data\assets\malus-maps\old-world\       the sheet (a fan map: never in the repo)
 //   %LOCALAPPDATA%\FoundryVTT\Data\assets\malus-maps\old-world\look\  report.json and the pictures (look.py)
@@ -30,6 +32,7 @@ const pass = (what, info = "") => console.log(`PASS ${what}${info ? `: ${info}` 
 const fail = (what, got) => { fails++; console.log(`FAIL ${what}${got !== undefined ? `\n     got: ${typeof got === "string" ? got : JSON.stringify(got)}` : ""}`); };
 const info = (what) => console.log(`INFO ${what}`);
 const report = { when: new Date().toISOString(), page: PAGE };
+const B2 = process.argv.includes("--build2");
 
 if (!process.env.LOCALAPPDATA || !fs.existsSync(DATA)) { fail("Foundry's Data folder", DATA); process.exit(1); }
 fs.mkdirSync(LOOK, { recursive: true });
@@ -87,6 +90,26 @@ if (!process.argv.includes("--no-fetch") && !sheetFile()) {
     } else info("distance guide: no direct file link on the page");
   } catch (e) { fail("reach Gitzman's page", String(e?.message ?? e)); }
 }
+// ---------- 1b. the fan distance table (Build 2, R2-5): beside the sheet, never in the repo ----------
+const guideFile = () => fs.readdirSync(OUT).find((f) => /distance|travel/i.test(f) && !/\.part$/i.test(f)) ?? null;
+if (B2 && !guideFile() && !process.argv.includes("--no-fetch")) {
+  try {
+    const r = await fetch(PAGE, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) });
+    const all = links(await r.text(), PAGE);
+    const cands = all.filter((l) => /distance|travel/i.test(l.text + " " + l.url));
+    report.guideLinks = cands;
+    info(`distance guide links on the page: ${cands.map((l) => `${l.text || "(no text)"} -> ${l.url}`).join("; ") || "none"}`);
+    for (const l of cands) {
+      const name = decodeURIComponent(new URL(l.url).pathname.split("/").pop() || "distance-guide").replace(/[^\w.\-]+/g, "_");
+      const d = await download(l.url, path.join(OUT, /\.\w{2,4}$/.test(name) ? name : `${name}.pdf`)).catch((e) => ({ ok: false, why: String(e?.message ?? e) }));
+      report.distanceGuide = { url: l.url, text: l.text, ...d };
+      info(`distance guide from ${l.url}: ${d.ok ? `saved, ${d.bytes} bytes, ${d.type}` : `not saved (${d.why}${d.final ? `, ends at ${d.final}` : ""})`}`);
+      if (d.ok) break;
+    }
+  } catch (e) { info(`distance guide: the page could not be read (${String(e?.message ?? e)})`); }
+}
+if (B2) { const g = guideFile(); (g ? pass : fail)("fan distance table on the PC", g ? path.join(OUT, g) : `not found in ${OUT}: save it from ${PAGE} into that folder by hand, then run this again`); }
+
 const sheet = sheetFile();
 if (sheet) pass("sheet on the PC", path.join(OUT, sheet));
 else fail("sheet on the PC", `nothing in ${OUT}. Save the JPG from ${PAGE} ("Download the map as a JPG") into that folder by hand, then run this with --no-fetch`);
@@ -180,21 +203,54 @@ try {
   // each map's own printed names in per cent of its picture (the ties are read from these where they exist)
   const pct = (x, rect) => rect ? [Math.round((x.x - rect.x) / rect.w * 1000) / 10, Math.round((x.y - rect.y) / rect.h * 1000) / 10] : [x.x, x.y];
   const zooScene = (w.packs?.["wfrp4e-zoo.scenes"] ?? []).find((x) => x.src && /empire/i.test(x.name + x.src) && !/expedition/i.test(x.name + x.src));
-  for (const c of [...w.catalogue.filter((x) => ["reikland", "altdorf-bogenhafen", "middenland"].includes(x.id)), ...(zooScene ? [{ id: "empire", ...zooScene }] : [])]) {
+  const named = B2 ? [...w.catalogue.filter((x) => ["saponatheim", "altdorf-bogenhafen", "reikland"].includes(x.id)), ...(zooScene ? [{ id: "empire", ...zooScene }] : []), ...build2Scenes(w)]
+    : [...w.catalogue.filter((x) => ["reikland", "altdorf-bogenhafen", "middenland"].includes(x.id)), ...(zooScene ? [{ id: "empire", ...zooScene }] : [])];
+  for (const c of named) {
     if (c.error) continue;
     info(`names on ${c.id} (${c.sceneRect ? "per cent across, down" : "scene px"}; ${c.names.length}): ${c.names.map((n) => `${n.name}${n.area ? " [label]" : ""} ${pct(n, c.sceneRect).join(" ")}`).join("; ") || "none"}`);
   }
 } catch (e) { fail("world read through the hidden Claude login", String(e?.message ?? e)); }
 
+// Build 2's maps: the pack scene where the module has one, else the picture (brief, "Maps Dustin has")
+function build2Scenes(w) {
+  const P = w?.packs ?? {}, out = [];
+  const pick = (pack, rx, not = null) => (P[pack] ?? []).filter((x) => x.src && rx.test(`${x.name} ${x.src}`) && !(not && not.test(`${x.name} ${x.src}`)));
+  const one = (id, pack, rx, not) => { const x = pick(pack, rx, not)[0]; if (x) out.push({ id, ...x }); };
+  one("sea-of-claws", "wfrp4e-soc.scenes", /sea.?of.?claws/i, /nordland/i);
+  one("nordland", "wfrp4e-soc.scenes", /nordland/i);
+  one("karaz-ankor", "wfrp4e-dwarfs.scenes", /karaz/i);
+  pick("wfrp4e-zoo.scenes", /expedition/i).forEach((x, i) => out.push({ id: `zoo-expedition-${(String(x.name + x.src).match(/(\d)/) ?? [])[1] ?? i + 1}`, ...x }));
+  return out;
+}
+const B2_FILES = [["sea-of-claws", "modules/wfrp4e-soc/assets/maps/sea-of-claws.webp"], ["nordland", "modules/wfrp4e-soc/assets/maps/nordland.webp"],
+  ["karaz-ankor", "modules/wfrp4e-dwarfs/assets/maps/karaz-ankor.webp"], ["zoo-expedition-1", "modules/wfrp4e-zoo/assets/maps/expedition-1.webp"],
+  ["zoo-expedition-2", "modules/wfrp4e-zoo/assets/maps/expedition-2.webp"], ["zoo-expedition-3", "modules/wfrp4e-zoo/assets/maps/expedition-3.webp"]];
+if (B2) {   // what each module ships in its maps folder (the unlabelled art among them), for the catalogue's art
+  report.mapDirs = {};
+  for (const mod of ["wfrp4e-soc", "wfrp4e-dwarfs", "wfrp4e-zoo", "wfrp4e-eis", "wfrp4e-core", "wfrp4e-middenheim"]) {
+    for (const sub of ["assets/maps", "maps"]) {
+      const dir = path.join(DATA, "modules", mod, ...sub.split("/"));
+      try { report.mapDirs[`${mod}/${sub}`] = fs.readdirSync(dir).filter((f) => /\.(webp|jpe?g|png)$/i.test(f)); } catch (e) { /* not there */ }
+    }
+  }
+  info(`map folders: ${Object.entries(report.mapDirs).map(([d, l]) => `${d}: ${l.join(", ")}`).join(" | ") || "none found"}`);
+}
+
 // ---------- 3. the pictures (look.py) ----------
 const fileOf = (src) => (src ? path.join(DATA, ...decodeURIComponent(src).split("/")) : null);
 const maps = [];
 const add = (id, src) => { const p = fileOf(src); if (p && !maps.some((m) => m.path === p)) maps.push({ id, path: p }); };
-for (const c of report.world?.catalogue ?? []) if (!c.error && ["reikland", "altdorf-bogenhafen", "middenland"].includes(c.id)) add(c.id, c.src);
-// the Empire map (Imperial Zoo): its pack scene where there is one, else the picture itself
-const zoo = (report.world?.packs?.["wfrp4e-zoo.scenes"] ?? []).find((x) => x.src && /empire/i.test(x.name + x.src) && !/expedition/i.test(x.name + x.src));
-add("empire", zoo?.src ?? "modules/wfrp4e-zoo/assets/maps/empire-map.webp");
-for (const [id, src] of [["reikland", "modules/wfrp4e-core/maps/reikland.webp"]]) if (!maps.some((m) => m.id === id)) add(id, src);
+if (B2) {
+  for (const c of report.world?.catalogue ?? []) if (!c.error && c.id === "saponatheim") add(c.id, c.src);
+  for (const x of build2Scenes(report.world)) add(x.id, x.src);
+  for (const [id, src] of B2_FILES) if (!maps.some((m) => m.id === id)) add(id, src);
+} else {
+  for (const c of report.world?.catalogue ?? []) if (!c.error && ["reikland", "altdorf-bogenhafen", "middenland"].includes(c.id)) add(c.id, c.src);
+  // the Empire map (Imperial Zoo): its pack scene where there is one, else the picture itself
+  const zoo = (report.world?.packs?.["wfrp4e-zoo.scenes"] ?? []).find((x) => x.src && /empire/i.test(x.name + x.src) && !/expedition/i.test(x.name + x.src));
+  add("empire", zoo?.src ?? "modules/wfrp4e-zoo/assets/maps/empire-map.webp");
+  for (const [id, src] of [["reikland", "modules/wfrp4e-core/maps/reikland.webp"]]) if (!maps.some((m) => m.id === id)) add(id, src);
+}
 report.mapFiles = maps;
 const job = path.join(LOOK, "job.json");
 fs.writeFileSync(job, JSON.stringify({ out: LOOK, sheet: sheet ? path.join(OUT, sheet) : null, maps, force: process.argv.includes("--force") }, null, 1));
@@ -217,7 +273,7 @@ else {
     pass("pictures written", `${r.wrote} files in ${LOOK}`);
   } catch (e) { fail("look.py answer read", py.stdout.slice(-800)); }
 }
-fs.writeFileSync(path.join(LOOK, "report.json"), JSON.stringify(report, null, 1));
-info(`report: ${path.join(LOOK, "report.json")}`);
+fs.writeFileSync(path.join(LOOK, B2 ? "report-build2.json" : "report.json"), JSON.stringify(report, null, 1));
+info(`report: ${path.join(LOOK, B2 ? "report-build2.json" : "report.json")}`);
 console.log(fails ? `${fails} step(s) FAILED` : "all steps passed");
 process.exit(fails ? 1 : 0);
