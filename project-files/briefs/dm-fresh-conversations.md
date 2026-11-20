@@ -198,7 +198,8 @@ handover does this". Keep it short: every line of the guide is paid on every req
 
 - A mode's alert and quiet-table turns fire only while the table's active scene belongs to that
   mode (`mode` in the state post). On 2026-11-20 the campaign DM nudged three times, and once
-  narrated an inn opening, while the table was in the sandbox.
+  narrated an inn opening, while the table was in the sandbox (`bridge.log`: "quiet turn (campaign)" at
+  02:04, 02:12 and 02:28).
 
 ## Meets another design
 

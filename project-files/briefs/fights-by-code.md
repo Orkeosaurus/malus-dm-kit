@@ -19,9 +19,15 @@ code, and the DM gets one line that says what happened. This holds whichever mod
   today is several requests: the DM reads the roll, makes the NPC's roll, works out damage, calls
   `wfrp4e-update-actor`, sets a Condition, sometimes checks `status`, then tells it. Each request
   sends the whole conversation again.
-- Damage was applied twice that night (reported by the usage thread; the action log
-  `Data\malus-log\2026-11-20_0148.md` from 02:23 has the lines). The DM's guide tells it to set
-  Wounds itself, and Foundry's opposed result can apply damage too.
+- Damage was applied twice that night, at 02:39: once by the DM (the guide tells it to set
+  Wounds itself) and once by a player pressing Apply Damage on Foundry's opposed card (found in
+  the sandbox transcript `panel\logs\tutorial-2026-11-20_025458.json` by the thread "Make the DM
+  narrate clearly in normal chat"; the action log `Data\malus-log\2026-11-20_0148.md` has the
+  lines). So the second hand is a button any player can press: the engine must be the only route,
+  and the card's own Apply Damage must do nothing once the engine has applied that result (hide
+  it, or make it refuse a result already applied).
+- The DM lost count of the rounds in its own words ("Round 3" at 02:33 and again at 02:40,
+  "Round 7" at 02:45). The result line therefore carries the tracker's round.
 - Arithmetic by a language model is the wrong tool, and a smaller model (build 3) is worse at it.
 
 ## Decisions
@@ -86,7 +92,7 @@ Conditions that result gives. Then one message goes to the DM through the bridge
     [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]
     Bandit 2 attacked Gundrik with a Sword: 34 against 45 (+1 SL). Gundrik defended with Dodge:
     61 against 38 (-3 SL). Hit, right arm: 9 damage, 4 after armour and Toughness. Gundrik
-    Wounds 12 -> 8. Advantage: Bandit 2 has 1, Gundrik 0. Next: Gundrik's turn.
+    Wounds 12 -> 8. Advantage: Bandit 2 has 1, Gundrik 0. Round 2. Next: Gundrik's turn.
 
 A miss, a fumble (with the Oops! roll when the rules call for one), a Critical (its table result
 in full), a foe at 0 Wounds or dead (the engine marks it defeated on the tracker and sets the
@@ -158,7 +164,8 @@ PC step (no player in the game; sandbox scene, sandbox actors only, through the 
    on the PC defended by Dodge, one defended by a Melee skill, a Critical, a foe to 0 Wounds.
    After each: Wounds in Foundry changed exactly once and by the amount the system's opposed card
    shows; Advantage is right; the result line the bridge received matches the sheet.
-3. The double-damage case from 2026-11-20, replayed: one application.
+3. The double-damage case from 2026-11-20, replayed: the engine applies the result, then a player
+   login presses Apply Damage on the same opposed card: Wounds change once.
 4. A defence rolled from the sheet instead of the button resolves once.
 5. With the DM in the loop (sandbox conversation): six turns of a fight. The DM made no
    `wfrp4e-update-actor` call for Wounds and no arithmetic of its own; requests per fight turn in

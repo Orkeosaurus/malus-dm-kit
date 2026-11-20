@@ -1,8 +1,8 @@
 # Brief: Haiku tells the fights and answers table help
 
 Status: READY TO BUILD, after builds 1 and 2. Build 3 of 3. Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET, so every recommended answer below is his decision: do not re-ask.
-Part B (table help) waits for the door that the design "Make the DM narrate clearly in normal chat"
-settles (decision 11).
+Part B (table help) is built after the build of "Make the DM narrate clearly in normal chat" has made
+`/ooc` (decision 11).
 Thread: "Cut the DM's usage with fresh conversations" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: "could haiku have more responsibilities", "split the difference between
 haiku and sonnet", "maybe haiku could manage damage", "i mean combat". Read here as: share the DM's
@@ -42,9 +42,15 @@ the campaign uses them.
     answers rules and table how-to in the chat for everyone, or passes the line to the DM. An
     in-character line stays with the DM. The clerk never changes anything in Foundry. As asked
     on 2026-11-20 the two doors were Foundry's chat (out of character) and the Talk to the DM
-    panel (in character). The design thread "Make the DM narrate clearly in normal chat" (brief
-    `dm-in-chat.md`) may move play into the chat, with `/ooc` as the out-of-character door:
-    **do not build part B until Dustin has answered that thread too**, then use the door that stands.
+    panel (in character). The same morning Dustin answered the design "Make the DM narrate
+    clearly in normal chat" (brief `dm-in-chat.md`, the source for this): play moves into
+    Foundry's normal chat, a plain line or `/me` from a player is their character and goes to the
+    DM, and `/ooc` is table talk that goes through the chat screen. **The clerk-first step
+    therefore sits on `/ooc` lines** (and `/rules`, as now). Build part B after that design's
+    build has made `/ooc`, not before. Known limit: on 2026-11-20 about 37 of 96 player lines
+    were table business typed as plain lines ("how do i target", "why am i prone"); typed
+    that way they stay DM turns. The how-to file and the DM's one-line answer should both
+    say that `/ooc` questions are answered by the clerk.
 12. **Order:** build 1, then 2, then this. Nothing else moves to Haiku until the token counts show
     what the next biggest piece is.
 
