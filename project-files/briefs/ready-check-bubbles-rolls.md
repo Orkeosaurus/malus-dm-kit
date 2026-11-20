@@ -10,9 +10,9 @@ of the sandbox night of 2026-11-20:
 - "If I perform an action or say something, it's hard to convey that to everyone else I'm in a
   call with. Maybe a way to hang a text/emote box above our characters if we do something."
 
-Three builds, in this order. Part C is a quick fix and is decided. Parts A and B wait for
-Dustin's answers to the eight questions in the thread; each is written here at its recommended
-answer and marked OPEN until he answers. A build does not start on an OPEN part.
+Three builds, in this order. Dustin answered all eight questions "recc" (2026-11-20, 09:44 UTC), so
+every decision below is his. Part C built 9c6265a; part A built next; part B hangs off Foundry's
+chat (see part B).
 
 Everything is generic: no PC, player or campaign name in code. Who plays whom comes from
 `malus-narrator/party.js`.
@@ -99,11 +99,9 @@ PC step (`docs/agents/pc-step.md`), no player in the game:
 - From last night's panel log, count the DM's `> Test` lines with and without a name, to confirm
   that unnamed lines were what the players saw (report the two numbers only).
 
-## Part A: ready check (OPEN until Dustin answers questions 1 to 4)
+## Part A: ready check (DECIDED: questions 1 to 4, "recc")
 
-Written at the recommended answers.
-
-### Decisions (recommended)
+### Decisions
 
 - A1. Built into Malus Narrator and the bridge. No installed module does it (checked against
   `project-memory/module-search-v14.md`, `module-vetting.md`, `foundry-setup.md`). Four ready
@@ -130,6 +128,18 @@ Written at the recommended answers.
   to the DM while it is open goes through as now, with one line on top saying the check is open
   and who is missing.
 
+### As built (2026-11-20)
+
+- `dm-kit/panel/ready.py` (state, no I/O), `bridge.py` (`POST /ready` ops start, answer, expect,
+  anyway, cancel; `ready` in `/state`; `> Table: ready check` cut in `_take_table`; the table state
+  "ready"; a new conversation cancels an open check). A check started with `test: true` never
+  queues a DM turn: the build test uses it.
+- `malus-narrator/ready.js`: the popup (its own element, works with the panel closed), the chime,
+  the expected list from the table's window every 15 s or on change, `/ready <why>` in the chat
+  and a "Ready?" button in the panel title for the GM login. The panel's poll hands `/state` to it
+  with `Hooks.callAll("malusState", st)`: whatever replaces the panel's poll must keep that call.
+  The relay stamps a ready answer with the socket's sender and lets a player only answer.
+
 ### Out of scope
 
 - Away status, break timers, a vote on anything other than "ready".
@@ -155,11 +165,9 @@ Written at the recommended answers.
   spend a DM turn (the test uses a bridge flag or the sandbox mode's `/digest`-style dry run).
   Then one real check in the sandbox with the sandbox DM, read from the panel log.
 
-## Part B: bubbles over tokens (OPEN until Dustin answers questions 5 to 8)
+## Part B: bubbles over tokens (DECIDED: questions 5 to 8, "recc"; route changed by the chat design)
 
-Written at the recommended answers.
-
-### Decisions (recommended)
+### Decisions
 
 - B1. Every message a player sends to the DM from the panel, except a private one, also shows as
   a speech bubble over that player's token, for everyone viewing that scene. Foundry's own chat
@@ -181,11 +189,13 @@ Written at the recommended answers.
 
 - Bubbles for the DM's NPC lines (the DM already has `send-chat-message` with `speakerToken`).
 - What the DM is told about who typed (another thread).
-- Thread "Make the DM narrate clearly in normal chat" recommends that players type to the DM in
-  Foundry's normal chat (a plain line in character, /me an action), where Foundry's own chat
-  bubbles already show over the speaker's token. Part B waits for Dustin's answer there: if chat
-  wins, B shrinks to checking that core setting and the bottom line of B3; if the panel stays,
-  build B as written. The ready check must work with the panel closed (that thread shrinks it to
+- Dustin chose (thread "Make the DM narrate clearly in normal chat", 2026-11-20, "recc") that
+  players type to the DM in Foundry's normal chat: a plain line in character, /me an action.
+  Foundry's own chat bubbles show those over the speaker's token. So part B hangs off the chat
+  message (`createChatMessage`, in-character and emote lines from a player login), never off the
+  panel's `send()`: it makes sure the core setting is on, cuts the bubble at about 150
+  characters, and gives the bottom line of B3 when the speaker has no token on the scene. It is
+  built after that thread's chat build, so it hooks the messages that build makes. The ready check must work with the panel closed (that thread shrinks it to
   a strip): it is its own dialog, never inside the panel.
 
 ### What it touches

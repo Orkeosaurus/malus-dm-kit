@@ -108,9 +108,11 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
     }
     if (q && q.to === game.user.id) {
       // only the bridge's own calls, only from a logged-in user of this world
-      if (!/^\/(state|say|new|replay|stop-voice|play-beat|rules|bug)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
-      // a rules question or a bug report: the sender is whoever sent it over the socket, never what the body says
-      if (/^\/(rules|bug)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
+      if (!/^\/(state|say|new|replay|stop-voice|play-beat|rules|bug|ready)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
+      // a rules question, a bug report or a ready check answer: the sender is whoever sent it over the socket, never what the body says
+      if (/^\/(rules|bug|ready)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
+      // from a player's computer a ready check can only be answered (ready.js); the GM windows start and close it
+      if (/^\/ready(?![\w-])/.test(q.path) && q.body.op !== "answer" && !game.users.get(q.from).isGM) return;
       // a private message to the DM is kept for its sender alone: the bridge records who sent it
       if (/^\/say(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from };
       let reply;
@@ -337,6 +339,7 @@ async function poll() {
     }
     el.querySelector(".mdm-begin").hidden = count > 0;
     tableChip(st.table?.state);
+    Hooks.callAll("malusState", st);   // the ready check (ready.js) reads its part of the state
     setStatus(st.busy ? `The DM is ${st.status}…` : "Your move.", st.busy ? "busy" : "");
   } catch {
     if (online !== false) setStatus(game.user.isGM ? "Can't reach the DM. Start it with the Start Malus shortcut."
@@ -635,7 +638,7 @@ function tableChip(state) {
     c.style.cssText = "margin-left:8px;padding:0 6px;border-radius:8px;background:#7a6440;color:#1d1a16;font-size:11px";
     h.appendChild(c);
   }
-  const label = { huddle: "Huddle", break: "Break" }[state];
+  const label = { huddle: "Huddle", break: "Break", ready: "Ready check" }[state];
   c.hidden = !label;
   c.textContent = label ?? "";
   c.title = label ? "The DM is waiting for the table. Type to the DM when you're ready." : "";
@@ -710,6 +713,7 @@ function build() {
       <button class="mdm-vntoggle" title="Show new replies a page at a time in a dialogue box">Story box</button>
       ${game.user.isGM ? `<button class="mdm-alerts" title="Let the DM speak up by itself when something it was waiting for happens at the table, or a PC drops to 0 Wounds. Off: it still learns what happened, but only when someone types.">Alerts</button>` : ""}
       ${game.user.isGM ? `<button class="mdm-scribe">Scribe</button>` : ""}
+      ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-readybtn" title="Ask everyone at the table whether they're ready (a popup with a soft chime; /ready <why> in the chat does the same)">Ready?</button>` : ""}
       <button class="mdm-mapbtn" title="Look at the map with the party on it: only on your screen, nothing is posted (/map in the chat does the same). Press again to go back.">Map</button>
       <button class="mdm-replaylast" title="Replay the DM's last reply">Replay</button>
       <button class="mdm-stopvoice" title="Stop the narrator voice">Hush</button>
@@ -834,6 +838,8 @@ function build() {
   };
   vnLabel();
   // Alerts (DM Helper, GM login only): the switch lives in the bridge (watch-config.json)
+  const readyBtn = el.querySelector(".mdm-readybtn");
+  if (readyBtn) readyBtn.onclick = async () => { try { (await import("./ready.js")).startReady(""); } catch (e) { console.warn("Malus DM | ready check", e); } };
   const alertsBtn = el.querySelector(".mdm-alerts");
   if (alertsBtn) alertsBtn.onclick = async () => {
     try { const r = await api("/alerts", { on: !alertsOn }); alertsOn = r?.alerts_on ?? !alertsOn; alertsLabel(); }

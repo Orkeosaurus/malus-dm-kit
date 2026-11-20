@@ -12,6 +12,8 @@ The panel talks to http://127.0.0.1:30777:
   POST /replay       {"index": n} replay DM reply n (no index: the latest one)
   POST /play-beat    {"index": n, "beat": b} voice one page of DM reply n (the dialogue box)
   POST /stop-voice   stop the narrator mid-sentence
+  POST /ready        {"op": "start"|"answer"|"expect"|"anyway"|"cancel", ...} the ready check (ready.py);
+                     "> Table: ready check[: why]" in a DM reply starts one too
   GET  /handouts     the DM's player handouts (handouts/*.json), images copied into the world
   POST /handout-status  {"status": {id: "who it was shared with / shown to"}} -> handouts/status.md
   GET  /whispers     the DM's private notes to single players that haven't fully arrived yet
@@ -96,6 +98,7 @@ import local_model as L  # noqa: E402
 import scribe as S  # noqa: E402
 import npc_cards as N  # noqa: E402
 import rules_clerk as R  # noqa: E402
+import ready as RC  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -253,6 +256,7 @@ class DM:
         self.turn_alerts = []
         self.turn_outcome = None
         self.recent_chat = []     # (t, author, text) of recent table chat, held or sent, for the chat screen
+        self.ready = RC.ReadyCheck()   # the ready check (ready.py): "> Table: ready check" or the GM's button
         self.state = self._load()
         self.delivered = 0        # turn_text parts already shown this turn (the early beat)
         self.early_sent = False
@@ -329,7 +333,8 @@ class DM:
                     "alerts_on": cfg()["alerts_on"], "scribe_on": lcfg()["enabled"],
                     "local": ENGINE.status() if ENGINE else {"state": "off", "reason": ""},
                     "table": {"seen_ago": round(time.time() - TABLE["seen"], 1), "paused": TABLE["paused"],
-                              "state": self.state.get("table_state", "play")}}
+                              "state": self.state.get("table_state", "play")},
+                    "ready": self.ready.view(time.time())}
 
     # ---------- DM Helper eyes ----------
     def live(self):
@@ -362,6 +367,7 @@ class DM:
 
     def tick(self, now, c):
         """Called twice a second: queue an alert or quiet-table turn when one is due."""
+        self._ready_events(self.ready.tick(now))
         idle = not self.busy and self.inbox.empty()
         alive = now - TABLE["seen"] < TABLE_ALIVE_SECONDS
         kind = self.sched.decide(now, c, idle=idle, live=self.live(), paused=TABLE["paused"], table_alive=alive,
@@ -556,7 +562,50 @@ class DM:
         text, st = W.take_table_lines(text)
         if st:
             self.set_table(st, "the DM")
+        text, why = RC.take_ready_line(text)
+        if why is not None:
+            ok, no = self.ready.start(why, "the DM", time.time(), from_dm=True)
+            if ok:
+                self.set_table("ready", "the DM")
+                log(f"ready check ({self.mode}) started by the DM: {why or '(no reason)'}")
+            else:
+                log(f"ready check ({self.mode}) from the DM ignored: {no}")
         return text
+
+    # ---------- the ready check (ready.py) ----------
+    def ready_op(self, data):
+        """POST /ready: {op: start | answer | expect | anyway | cancel, ...}. Returns the answer for the panel."""
+        op, now = str(data.get("op") or ""), time.time()
+        rid = data.get("id")
+        if op == "start":
+            self.ready.start(data.get("reason"), data.get("by") or "the GM", now)
+            if data.get("test"):                   # a build test (dm-kit/build-test/ready-check): the DM never hears it
+                self.ready.cur["test"] = True
+            self.set_table("ready", data.get("by") or "the GM")
+            log(f"ready check ({self.mode}) started by {data.get('by') or 'the GM'}")
+        elif op == "answer":
+            self._ready_events(self.ready.answer(rid, data.get("user_id"), data.get("user"), data.get("answer"), now))
+        elif op == "expect":
+            self._ready_events(self.ready.expect(rid, data.get("people"), now))
+        elif op == "anyway":
+            self._ready_events(self.ready.anyway(data.get("by"), now))
+        elif op == "cancel":
+            self.ready.cancel(now)
+            if self.state.get("table_state") == "ready":
+                self.set_table("play", data.get("by") or "the GM")
+        else:
+            return {"ok": False, "error": f"no such ready check op: {op!r}"}
+        return {"ok": True, "ready": self.ready.view(now)}
+
+    def _ready_events(self, events):
+        """What the ready check says to do: the check closed (the table plays on; the DM hears it), or a nudge."""
+        test = bool((self.ready.cur or {}).get("test"))
+        for kind, prompt in events or []:
+            if kind in ("done", "anyway") and self.state.get("table_state") == "ready":
+                self.set_table("play", "the ready check")
+            log(f"ready check ({self.mode}): {kind}{' (a test: the DM is not told)' if test else ''}")
+            if not test:
+                self.inbox.put(("raw", prompt))
 
     def set_table(self, st, by):
         with self.lock:
@@ -571,6 +620,9 @@ class DM:
         st = self.state.get("table_state", "play")
         if st == "play":
             return text
+        if st == "ready":                          # a ready check stays open until everyone is ready
+            note = self.ready.player_note()
+            return f"{note}\n{text}" if note else text
         self.set_table("play", "a player")
         return W.TABLE_BACK.get(st, "") + "\n" + text
 
@@ -887,6 +939,7 @@ class DM:
         with self.ev_lock:                        # the new DM starts from status, not old news
             self.events = []
         self.sched = W.AlertScheduler()
+        self.ready.cancel(time.time())
         if SCRIBE is not None:
             SCRIBE.force.add(self.mode)            # note everything pending from the night that ended
 
@@ -1355,6 +1408,8 @@ class Handler(BaseHTTPRequestHandler):
             log(f"alerts switched {'on' if c['alerts_on'] else 'off'}")
             return self._send(200, {"ok": True, "alerts_on": c["alerts_on"]})
         dmi = dm_for(data.get("mode", "campaign"))
+        if self.path == "/ready":
+            return self._send(200, dmi.ready_op(data))
         if self.path == "/say":
             if "story_box" in data:       # a forwarded player whisper doesn't know Dustin's setting
                 dmi.story_box = bool(data["story_box"])

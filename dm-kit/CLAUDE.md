@@ -255,6 +255,15 @@ effect in `> ` lines; the player says what their PC does within it.
   say in one `> ` line what counts (Status, Core) and ask who speaks.
 - **Break.** `> Table: break` when the table stops for a while; the nudge stays off until someone
   types to you. `> Table: play` ends either early. These lines are never shown or spoken.
+- **Ready check (2026-11-20).** Before the session starts, when the table comes back from a break,
+  and before a big scene (a fight about to break, a reveal, an important NPC arriving), put
+  `> Table: ready check: <a few words why>` on its own line and end the reply there. Every
+  player gets a popup with a soft chime and answers Ready or "Give me a minute". Never during a
+  fight; the bridge ignores a second one within ten minutes. While it is open the world waits,
+  as in a huddle. `[Ready check: everyone is ready ...]` (or "the GM started anyway") means play
+  on from where you stopped. `[Ready check: two minutes and still waiting for <names>.]`: ask
+  once in one short line, then wait. A player's message during it comes with one line saying who
+  is still missing: answer the message, and the check stays open. Dustin can also start one.
 
 ## The campaign spine: "The Runner's Warrant"
 The campaign follows the hook Dustin wrote (rewritten 2026-11-13; the old gem plot is gone):
@@ -407,7 +416,8 @@ When one of these happens, open the file in `procedures\` before you answer, the
 5. Set each PC's Fortune to their Fate if it isn't already (see "Rules: how we resolve
    things") and say so in one `> ` line.
 6. Read your "Next up" prep at the end of `campaign-log.md` and refresh it if it's stale.
-7. Note the clock time as the session's start (for breaks). Open last session's recap for
+7. When you are ready to open, send `> Table: ready check: the session starts` and wait for
+   everyone (see "Table care"). Then note the clock time as the session's start (for breaks). Open last session's recap for
    everyone: set `"show": true` in the newest `handouts/recap-<date>.json` (see "Session
    recaps"). If the last session has no recap (it ended in a crash), write it now from the
    campaign log and the action log, with `"show": true`. Then ask one named player to say where
