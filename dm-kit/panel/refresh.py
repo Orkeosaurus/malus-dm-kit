@@ -70,6 +70,8 @@ def load_config(path):
 # ---------- what a DM reply says ----------
 ROLL_ASK = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*(?:Test\b|Roll[ \t]+for\b|Combat[ \t]*:[ \t]*start\b)", re.I | re.M)
 FIGHT_END = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*Combat[ \t]*:[ \t]*end\b", re.I | re.M)
+FIGHT_START = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*Combat[ \t]*:[ \t]*start\b", re.I | re.M)
+FIGHT_SAID_SECONDS = 3 * 3600   # a fight the DM started and never ended stops counting after this
 READY = re.compile(r"\(\s*(?:ready|handover written)\s*\)", re.I)
 
 
@@ -80,6 +82,10 @@ def asks_for_roll(text):
 
 def ends_fight(text):
     return bool(FIGHT_END.search(str(text or "")))
+
+
+def starts_fight(text):
+    return bool(FIGHT_START.search(str(text or "")))
 
 
 # ---------- when ----------
@@ -126,7 +132,8 @@ def blocks(f, now):
 def decide(f, c, now):
     """Whether to refresh now: the reason ("asked", "hard line" or a seam), or None.
     f: idle, fight, table_state, roll_pending, last_whisper_t, seams {name: t}, last_activity,
-    last_reply_end, ctx, base, asked, failures, last_fail_t, has_conversation."""
+    last_reply_end, ctx, base, asked, failures, last_fail_t, has_conversation, elsewhere (the table's
+    active scene belongs to the other mode: only an asked refresh goes ahead)."""
     if not f.get("has_conversation"):
         return None
     if blocks(f, now):
@@ -135,6 +142,8 @@ def decide(f, c, now):
         return "asked"
     if not c["on"]:
         return None
+    if f.get("elsewhere"):
+        return None                       # the table is on the other mode's scene: no next request may come tonight
     if f.get("failures", 0) >= c["max_failures"]:
         return None                       # stopped for the night
     if f.get("failures") and now - (f.get("last_fail_t") or 0) < c["retry_minutes"] * 60:

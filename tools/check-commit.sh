@@ -14,7 +14,8 @@ LIMIT=$((5 * 1024 * 1024))
 
 # Paths. Folder rules apply inside the game folders (dm-kit/, rules-clerk/); books/ applies anywhere.
 PATH_RE='(^|/)books/'
-PATH_RE+='|^(dm-kit|rules-clerk)/(.*/)?(lore/text|local-model|panel/logs|panel/scribe)/'
+PATH_RE+='|^(dm-kit|rules-clerk)/(.*/)?(lore/text|local-model|panel/logs|panel/scribe|panel/handover)/'
+PATH_RE+='|^dm-kit/sandbox/handover\.md$'
 PATH_RE+='|\.(pdf|epub|zip|gguf|mp3|wav|ogg|flac|m4a|aac|opus|wma|mp4|m4v|webm|mov|mkv|avi)$'
 PATH_RE+='|(^|/)(elevenlabs\.json|settings\.local\.json|\.env|whispers\.json)$'
 PATH_RE+='|\.key$|(^|/)state[^/]*\.json$|(^|/)panel/rules\.json$|\.bak[^/]*$'

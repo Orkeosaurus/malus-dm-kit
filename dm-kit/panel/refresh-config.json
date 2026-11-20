@@ -1,0 +1,11 @@
+{
+  "on": true,
+  "grow_tokens": 90000,
+  "hard_grow_tokens": 180000,
+  "quiet_seconds": 120,
+  "break_share": 0.5,
+  "keep_exchanges": 10,
+  "handover_timeout_seconds": 180,
+  "retry_minutes": 10,
+  "max_failures": 2
+}

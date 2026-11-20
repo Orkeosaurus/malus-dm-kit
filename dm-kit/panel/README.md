@@ -60,6 +60,22 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   "Soundscape" macro shows what plays and keeps your own pick for the scene: put a track on
   layer 2 in the Foundry Tube window, then click "Keep what's playing for this scene".
 
+- **Fresh conversations (GM only, since 2026-11-20):** on a long night the DM's conversation grows,
+  and every request re-reads all of it. Once it has grown by `grow_tokens` (90K) since it started,
+  the bridge waits for a quiet moment (a break, a fight's end, a scene change, game time passing,
+  two quiet minutes; never in a fight, a huddle, a ready check, an open roll or a whisper), has
+  the DM update its records and write a handover note (`panel\handover\campaign.md`; sandbox
+  `sandbox\handover.md`), then starts a fresh conversation from that note and the last ten
+  exchanges. Nothing is shown or spoken; the panel status says "checking its notes" meanwhile, and
+  GM logins get one line ("Fresh conversation at 02:14, 171K down to 82K"). A failed handover
+  changes nothing; after two in a row it stops for the night and says so. Settings:
+  `panel\refresh-config.json` (`"on": false` switches it off). Records: `panel\logs\refresh-*.json`
+  and `handover-*.md`.
+- **Token counts:** every DM turn's real counts go to `panel\logs\usage.jsonl` (with the tools and
+  macros it called). `python panel\usage_report.py` prints the latest night (06:00 to 06:00):
+  turns, sizes by hour, refreshes, tools and an API-equivalent price as a yardstick;
+  `usage_report.py 2026-11-20` a given night, `--all` everything.
+
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
 the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in
 the malus-narrator module (`voice\foundry-module\malus-narrator`, the folder Foundry loads, so an

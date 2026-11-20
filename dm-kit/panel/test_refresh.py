@@ -43,6 +43,10 @@ class When(unittest.TestCase):
         self.assertEqual(RF.decide(facts(ctx=261_000, base=80_000), C, NOW), "hard line")
         self.assertIsNone(RF.decide(facts(ctx=259_000, base=80_000), C, NOW))
 
+    def test_the_other_modes_table_waits_unless_asked(self):
+        self.assertIsNone(RF.decide(facts(ctx=900_000, base=80_000, elsewhere=True), C, NOW))
+        self.assertEqual(RF.decide(facts(ctx=90_000, base=80_000, elsewhere=True, asked=True), C, NOW), "asked")
+
     def test_a_fight_is_never_interrupted_however_long(self):
         self.assertIsNone(RF.decide(facts(ctx=900_000, base=80_000, fight=True), C, NOW))
 
@@ -446,6 +450,16 @@ class Bridge(BridgeCase):
         self.assertEqual(d.last_refresh["old_session"], "old-sess")
         self.assertFalse(d.busy)
 
+    def test_an_asked_refresh_may_carry_fewer_exchanges(self):
+        d = self.d
+        self.assertEqual(d.ask_refresh(0), {"ok": True, "asked": True, "keep": 0})
+        self.assertFalse(d.ask_refresh("3")["ok"])
+        d._refresh("asked")
+        start = self.procs[1].prompts[0]
+        self.assertIn("## Who is here", start)                         # the note is all it has
+        self.assertNotIn("I ask Otto about the debt.", start)
+        self.assertIsNone(d.refresh_keep)                               # this once only
+
     def test_card_memory_starts_over(self):
         B.NPCS_SANDBOX.block(["Otto"])                                # handed in the old conversation
         self.assertIn("otto-brenner", B.NPCS_SANDBOX.handed)
@@ -624,6 +638,20 @@ class Bridge(BridgeCase):
         d._read_reply("The last one runs.\n> Combat: end")
         self.assertIn("fight end", d.seams)
 
+    def test_a_fight_the_dm_started_blocks_until_the_table_reports(self):
+        d = self.d                                                    # watch.js not reloaded yet: no combat in its posts
+        self.assertFalse(B.TABLEWATCH.combat_known)
+        d._read_reply("Steel comes out.\n> Combat: start Bandit")
+        d.say("[Roll made in Foundry] Combat started. Initiative order: Miri, Bandit.", "roll")
+        self.assertFalse(d.roll_pending)
+        self.assertTrue(d.facts()["fight"])
+        self.assertIn("a fight is on", RF.blocks(d.facts(), time.time()))
+        d._read_reply("The bandit drops.\n> Combat: end")
+        self.assertFalse(d.facts()["fight"])
+        d._read_reply("Steel comes out.\n> Combat: start Bandit")
+        B.TABLEWATCH.update({"scene": "Hub", "mode": self.MODE, "combat": False})   # the table's word wins once known
+        self.assertFalse(d.facts()["fight"])
+
     def test_tick_queues_a_handover_at_a_seam(self):
         d = self.d
         rc = dict(RF.DEFAULTS)
@@ -690,6 +718,16 @@ class CampaignNudges(BridgeCase):
         B.TABLE["mode"] = "campaign"
         d.tick(time.time(), c, dict(RF.DEFAULTS))
         self.assertEqual(d.inbox.get_nowait()[0], "alert")
+
+    def test_no_campaign_refresh_while_the_table_is_in_the_sandbox(self):
+        d = self.d
+        d.state["ctx"], d.state["ctx_base"] = 300_000, 80_000          # far past the hard line
+        B.TABLE.update(mode="tutorial", seen=time.time())
+        self.assertFalse(d.refresh_due(time.time(), dict(RF.DEFAULTS)))
+        self.assertTrue(d.inbox.empty())
+        B.TABLE["mode"] = "campaign"
+        self.assertTrue(d.refresh_due(time.time(), dict(RF.DEFAULTS)))
+        self.assertEqual(d.inbox.get_nowait(), ("handover", "hard line"))
 
     def test_campaign_note_path(self):
         self.d._refresh("asked")

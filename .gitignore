@@ -21,6 +21,8 @@ rules-clerk/books/
 dm-kit/panel/logs/
 dm-kit/panel/scribe/
 dm-kit/panel/rules.json
+dm-kit/panel/handover/
+dm-kit/sandbox/handover.md
 whispers.json
 *.pid
 state.json

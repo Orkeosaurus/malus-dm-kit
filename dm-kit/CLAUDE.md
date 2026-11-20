@@ -426,7 +426,7 @@ When one of these happens, open the file in `procedures\` before you answer, the
    things stand now: the place, the hour, and what is ticking for each PC (wounds, Conditions,
    anything due). Then open the scene.
 
-## After each session (when the players stop, or ~every hour of play)
+## After each session (when the players stop; the hourly update is the handover's)
 When the players say they're stopping, close at the table first, in this order:
 1. End on purpose: a resolution, a reveal or a cliffhanger (Core p. 264).
 2. XP (Core p. 264): a session 75 / 100 / 125 (poor / good / exceptional), an adventure's end
@@ -452,6 +452,21 @@ new faction or NPC who will act offstage. Write it as if for a
 stranger: names, places, who wants what. Keep the file under ~300 lines by condensing old sessions.
 Last, write the session recap (see "Session recaps") and say one plain line that it is in the
 Journal under Recaps.
+
+## Fresh conversations in one night (2026-11-20)
+On a long night the bridge swaps your conversation for a fresh one at a quiet moment, to save usage.
+The night carries on: same table, same panel history. Two prompts do it; neither is ever answered to
+the table, and nothing in those replies is shown or spoken.
+- **A handover prompt** (`[Handover. Nobody typed this ...]`) is the hourly update: bring the records
+  up to date (campaign log, NPC cards changed tonight, `accounts`), write the note it names
+  (`panel\handover\campaign.md`; sandbox `sandbox\handover.md`) under the headings it lists, GM only,
+  facts only, then answer only `> (handover written)`.
+- **A start-up prompt** (`[Fresh conversation, same night ...]`) is NOT a new session: no recap, no
+  Fortune reset, no session zero, no recap handout, no fresh description of the scene. Read what it
+  says, call `status`, answer only `> (ready)`; your next reply carries on from its last exchange.
+- After a refresh, trust the note, the records and the exchanges over a guess. When a player asks
+  about something in none of them, say "I don't have that in my notes" on a `> ` line rather than
+  invent it. A prompt that says your conversation was just squeezed: do what it says first.
 
 ## The action log (everything that happened, timestamped)
 Foundry writes a line for every action in the world to

@@ -101,7 +101,8 @@ refresh.py, usage.py):
   a handover note (turn kind "handover"), ends that process and starts a fresh conversation from the
   note, the last ten exchanges and tonight's whispers (turn kind "startup"). Neither turn is shown or
   spoken; the panel history carries on; GM logins get one line. A failed handover changes nothing.
-  POST /refresh      {mode}  refresh at the next moment no block forbids, whatever the size (tests, Dustin)
+  POST /refresh      {mode, keep?}  refresh at the next moment no block forbids, whatever the size (tests,
+                     Dustin); keep: carry that many exchanges this once instead of the setting's
   GET  /refresh      ?mode=  sizes, seams, blocks and the last refresh, for tests
   A conversation that cannot be resumed starts fresh the same way (turn kind "startup"), and a squeeze by
   Claude Code itself puts the plan, the note and the last exchanges on the next prompt.
@@ -329,7 +330,9 @@ class DM:
     _FRESH = {
         "seams": dict,                     # seam name -> when, since the last turn began
         "roll_pending": lambda: False,     # the last DM reply asked for a roll that hasn't come back
+        "fight_said": lambda: None,        # when the DM's "> Combat: start" was, until its "> Combat: end"
         "refresh_asked": lambda: False,    # POST /refresh: at the next moment no block forbids
+        "refresh_keep": lambda: None,      # POST /refresh's own number of exchanges to carry (None: the setting's)
         "prefix": list,                    # blocks for the top of the next prompt ("the refresh did not happen")
         "squeezed": lambda: False,         # Claude Code compacted the conversation by itself
         "rebase": lambda: False,           # measure the start again at the end of this turn (after a squeeze)
@@ -387,7 +390,7 @@ class DM:
             hours = (now - self.state.get("last_used", 0)) / 3600
             self.kill()                           # the old process holds the old conversation in memory
             self._archive(self.state)
-            self.seams, self.roll_pending, self.prefix, self.squeezed = {}, False, [], False
+            self.seams, self.roll_pending, self.prefix, self.squeezed, self.fight_said = {}, False, [], False, None
             self.state = {"session_id": None, "last_used": now, "history": []}
             self._save()
         log(f"{self.mode}: {hours:.1f} h since the DM was last used (over {RESUME_HOURS} h): "
@@ -480,11 +483,15 @@ class DM:
     # ---------- fresh conversations (refresh.py) ----------
     def facts(self, now=None):
         """What refresh.decide needs to know about this conversation now."""
+        now = time.time() if now is None else now
         with self.lock:
             st = self.state
             ws = st.get("whispers") or []
             return {"idle": not self.busy and self.inbox.empty(),
-                    "fight": TABLEWATCH.fight(self.mode),
+                    # the table's own word on a fight once watch.js reports it; before that (a window not yet
+                    # reloaded), the DM's own "> Combat: start" until its "> Combat: end"
+                    "fight": TABLEWATCH.fight(self.mode) if TABLEWATCH.combat_known else
+                             bool(self.fight_said and now - self.fight_said < RF.FIGHT_SAID_SECONDS),
                     "table_state": st.get("table_state", "play"),
                     "roll_pending": self.roll_pending,
                     "last_whisper_t": ws[-1].get("t") if ws else None,
@@ -493,7 +500,8 @@ class DM:
                     "ctx": st.get("ctx"), "base": st.get("ctx_base"),
                     "asked": self.refresh_asked,
                     "failures": st.get("refresh_failures", 0), "last_fail_t": st.get("refresh_fail_t"),
-                    "has_conversation": bool(st.get("session_id"))}
+                    "has_conversation": bool(st.get("session_id")),
+                    "elsewhere": bool(TABLE.get("mode")) and TABLE["mode"] != self.mode}
 
     def refresh_due(self, now, rc):
         """Queue a refresh when one is due now. True when it queued one."""
@@ -508,15 +516,18 @@ class DM:
         self.inbox.put(("handover", why))
         return True
 
-    def ask_refresh(self):
-        """POST /refresh: refresh at the next moment no block forbids, whatever the size."""
+    def ask_refresh(self, keep=None):
+        """POST /refresh: refresh at the next moment no block forbids, whatever the size. keep: carry that many
+        exchanges instead of the setting's keep_exchanges, this once (the PC test's quiz uses it)."""
         with self.lock:
             has = bool(self.state.get("session_id"))
         if not has:
             return {"ok": False, "error": "this mode has no conversation to refresh yet"}
-        self.refresh_asked = True
-        log(f"refresh asked for ({self.mode})")
-        return {"ok": True, "asked": True}
+        if keep is not None and not (isinstance(keep, int) and not isinstance(keep, bool) and 0 <= keep <= 50):
+            return {"ok": False, "error": "keep is a whole number of exchanges, 0 to 50"}
+        self.refresh_asked, self.refresh_keep = True, keep
+        log(f"refresh asked for ({self.mode})" + (f", carrying {keep} exchanges" if keep is not None else ""))
+        return {"ok": True, "asked": True, **({"keep": keep} if keep is not None else {})}
 
     def refresh_status(self, now=None):
         """GET /refresh: sizes, the seam it would take, what blocks it, the last refresh."""
@@ -525,7 +536,7 @@ class DM:
         f = self.facts(now)
         return {"mode": self.mode, "ctx": f["ctx"], "base": f["base"], "growth": RF.growth(f["ctx"], f["base"]),
                 "grow_tokens": rc["grow_tokens"], "hard_grow_tokens": rc["hard_grow_tokens"], "on": rc["on"],
-                "asked": f["asked"], "blocks": RF.blocks(f, now),
+                "asked": f["asked"], "elsewhere": f["elsewhere"], "fight": f["fight"], "blocks": RF.blocks(f, now),
                 "seam": RF.open_seam(f["seams"], f["table_state"], f["last_activity"], f["last_reply_end"], rc, now),
                 "seams": f["seams"], "roll_pending": f["roll_pending"], "busy": self.busy,
                 "turn_kind": self.turn_kind, "failures": f["failures"],
@@ -715,8 +726,11 @@ class DM:
             if not raw or W.is_quiet_reply(raw):
                 return                                   # nothing new asked: an earlier open roll stays open
             self.roll_pending = RF.asks_for_roll(raw)
+            if RF.starts_fight(raw):
+                self.fight_said = time.time()
             if RF.ends_fight(raw):
                 self.seams["fight end"] = time.time()
+                self.fight_said = None
         except Exception as e:
             log(f"reply check error: {e!r}")
 
@@ -1203,6 +1217,9 @@ class DM:
         ends and a fresh conversation starts from the note. A failed handover changes nothing, and a fresh
         start that fails goes back to the old conversation."""
         rc = RF.load_config(REFRESH_CONFIG)
+        if reason == "asked" and self.refresh_keep is not None:
+            rc = dict(rc, keep_exchanges=self.refresh_keep)
+        self.refresh_keep = None
         st = self.state
         with self.lock:
             old = st.get("session_id")
@@ -1463,6 +1480,7 @@ class DM:
         self.sched = W.AlertScheduler()
         self.ready.cancel(time.time())
         self.seams, self.roll_pending, self.prefix, self.squeezed, self.refresh_asked = {}, False, [], False, False
+        self.fight_said = None
         if SCRIBE is not None:
             SCRIBE.force.add(self.mode)            # note everything pending from the night that ended
 
@@ -1958,7 +1976,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/ready":
             return self._send(200, dmi.ready_op(data))
         if self.path == "/refresh":
-            return self._send(200, dmi.ask_refresh())
+            return self._send(200, dmi.ask_refresh(data.get("keep")))
         if self.path == "/say":
             if "story_box" in data:       # a forwarded player whisper doesn't know Dustin's setting
                 dmi.story_box = bool(data["story_box"])

@@ -1,6 +1,7 @@
 # Brief: the DM refreshes its own conversation during a night
 
 Status: READY TO BUILD. Build 1 of 3. Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET, so every recommended answer below is his decision: do not re-ask.
+Build status (2026-11-20, thread "Build the DM's fresh conversations"): BUILT, cloud checks pass, PC step next (`dm-kit/build-test/fresh-conversation/quiz.mjs`, then `test-fresh.mjs`). Added in the build: a refresh also waits while a ready check is open and while the table is on the other mode's scene (unless asked); until the table's window runs the new watch.js, the DM's own `> Combat: start` / `> Combat: end` stand in for the fight block; `POST /refresh` takes an optional `keep` (exchanges to carry, this once) for the quiz. `panel.js` needed no change (the "checking its notes" status and the GM-only line ride on what it already shows).
 Thread: "Cut the DM's usage with fresh conversations" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20 after the first measured playtest ("thats a lot of money", "yes have it
 refresh the chat"). Build: an Opus cloud thread, then the PC step (workflow rules 1, 5 and 8).

@@ -10,7 +10,10 @@ the DM shows up as one or more "assistant" events with the same message id and t
     rec = m.finish(result_event)        # a dict: one line of panel\\logs\\usage.jsonl
 
 The context size after the turn (what the next request will re-read) is the newest request's
-input + cache read + cache written + its output. Pure: no Claude, no files except log_line().
+input + cache read + cache written + its output. The line also counts the DM's tool calls by name
+("tools": {"Read": 1, ...}) and, for execute-macro, the macro and its args.action ("macros":
+{"DM Helper/status": 1}). Other kinds of line (a later build's "hand:quiet", "gate") share the format:
+`kind`, `mode`, `model` and the same token fields. Pure: no Claude, no files except log_line().
 Test: python -m unittest test_usage -v   (in the panel folder)
 """
 import json
