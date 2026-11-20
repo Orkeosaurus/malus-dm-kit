@@ -17,8 +17,17 @@ The record of Dustin's decisions about how Malus is built, kept for Claude's own
 _Avoid_: memory (on its own)
 
 **Start-of-session reading**:
-The records the DM reads in full before every session, before anything is played.
+The records the DM reads in full before every session, before anything is played. It holds where
+things stand now and what tonight needs, never history, and stays under 60 KB of records, counted
+by code (the DM's instructions are not counted).
 _Avoid_: context, hot memory
+
+**Active list**:
+The short list, built by code before each session and handed to the DM, of the people, places and
+threads on file that are tied to the current place, the open plot threads or the last three
+sessions. Part of the start-of-session reading. Everything else on file is still handed over when
+its name comes up.
+_Avoid_: index, name list
 
 **Card**:
 A record about one thing in the campaign, kept the same from session to session and handed to the DM
