@@ -1,0 +1,150 @@
+// Malus Narrator: the ready check (thread "Add ready checks and emotes, fix roll claiming", 2026-11-20; brief
+// project-files/briefs/ready-check-bubbles-rolls.md part A; Dustin's answers: all recommended).
+// The DM starts one with "> Table: ready check[: why]" in a reply (bridge.py, ready.py); Dustin's GM login starts
+// one with the panel's "Ready?" button or "/ready <why>" in the chat. Every login that plays a PC then gets a popup
+// of its own (never inside the panel, so it works with the panel closed): the reason, "Ready" and "Give me a
+// minute", who has answered, and one soft chime. It closes for everyone when all are ready, or when the GM presses
+// "Start anyway". The table's GM window (the GM login, else the hidden Claude login) tells the bridge who is
+// expected: the logged-in players who play a PC, and the GM login when it plays one and that PC's player is away.
+// The bridge's /state carries the check; the panel's poll hands it here (Hooks "malusState").
+// Test: tools/test/ready.test.mjs; in Foundry dm-kit/build-test/ready-check/test-ready-check.mjs.
+import { api } from "./panel.js";
+import { pcOf, pcNameOf, gmPC, gmPCPlayerOnline } from "./party.js";
+
+const CHIME = "sounds/notify.wav";
+const RX = /^\/ready\b\s*/i;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- pure parts (tested in tools/test/ready.test.mjs) ----------
+// Who should answer: users is [{id, name, active, isGM, plays}] where plays = the login plays a PC now.
+export function expectedPeople(users) {
+  return (users ?? []).filter((u) => u.active && u.name !== "Claude" && u.plays).map((u) => ({ id: u.id, name: u.name }));
+}
+
+// What this login shows for a check: null (nothing) or {title, reason, rows, mine, canAnswer, canStart, closed}.
+export function viewFor(ready, me) {
+  if (!ready || me?.name === "Claude") return null;
+  const expected = ready.expected ?? [];
+  const isExpected = expected.some((p) => p.id === me.id);
+  if (!isExpected && !me.isGM && !me.plays) return null;
+  const answers = ready.answers ?? {};
+  const rows = expected.map((p) => ({ name: p.name, state: answers[p.id]?.answer ?? "waiting" }));
+  for (const [id, a] of Object.entries(answers)) if (!expected.some((p) => p.id === id)) rows.push({ name: a.name, state: a.answer });
+  return {
+    id: ready.id, open: !!ready.open, closed: ready.closed ?? null,
+    title: ready.open ? "Ready?" : ready.closed === "ready" ? "Everyone's ready" : "Starting",
+    reason: ready.reason || "", rows, mine: answers[me.id]?.answer ?? null,
+    canAnswer: !!ready.open && (isExpected || me.plays), canStart: !!ready.open && !!me.isGM,
+  };
+}
+
+// ---------- in Foundry ----------
+const plays = (u) => {
+  if (!u || u.name === "Claude") return false;
+  if (!u.isGM) return !!pcOf(u);
+  return !!gmPC() && !gmPCPlayerOnline();     // the GM window plays a PC only while that PC's player is away
+};
+const meNow = () => ({ id: game.user.id, name: game.user.name, isGM: game.user.isGM, plays: plays(game.user) });
+// the window that tells the bridge who is expected: the table's GM login, else the hidden Claude login
+const tableWindow = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude")
+  ?? game.users.find((u) => u.active && u.name === "Claude"))?.id === game.user.id;
+
+let box = null, shownId = null, chimed = new Set(), lastExpect = { id: null, key: "", t: 0 }, hideTimer = null;
+
+function chime() {
+  try {
+    const H = foundry?.audio?.AudioHelper ?? globalThis.AudioHelper;
+    H?.play({ src: CHIME, volume: 0.5, autoplay: true, loop: false, channel: "interface" }, false);
+  } catch (e) { console.warn("Malus DM | ready check chime failed", e); }
+}
+
+function build() {
+  const css = document.createElement("style");
+  css.textContent = `
+  #malus-ready{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:1000;width:340px;padding:14px 16px 12px;
+    background:#1d1a16f5;color:#eadfc8;border:2px solid #c9a24a;border-radius:10px;box-shadow:0 6px 30px #000c;font-family:var(--font-body, serif)}
+  #malus-ready[hidden]{display:none}
+  #malus-ready h2{margin:0 0 4px;border:none;color:#f1d79a;font-size:22px;text-align:center}
+  #malus-ready .mr-reason{margin:0 0 10px;text-align:center;font-style:italic}
+  #malus-ready .mr-buttons{display:flex;gap:8px;margin-bottom:10px}
+  #malus-ready .mr-buttons button{flex:1;line-height:30px;font-size:15px}
+  #malus-ready button.mr-ready{background:#3d5a2a;color:#e8f5d8;border:1px solid #7fae5a}
+  #malus-ready button.mr-on{outline:2px solid #f1d79a}
+  #malus-ready ul{list-style:none;margin:0;padding:0;font-size:13px}
+  #malus-ready li{display:flex;justify-content:space-between;padding:1px 0}
+  #malus-ready li .ready{color:#9fd67a}#malus-ready li .minute{color:#f1c36a}#malus-ready li .waiting{opacity:.6}
+  #malus-ready footer{margin-top:8px;text-align:right}#malus-ready footer button{width:auto;padding:0 10px;font-size:12px}`;
+  document.head.appendChild(css);
+  box = document.createElement("section");
+  box.id = "malus-ready";
+  box.hidden = true;
+  document.body.appendChild(box);
+  box.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.dataset.answer) answer(b.dataset.answer);
+    else if (b.classList.contains("mr-anyway")) api("/ready", { op: "anyway", by: game.user.name }).catch(warn);
+    else if (b.classList.contains("mr-close")) { box.hidden = true; }
+  });
+}
+
+const warn = () => ui.notifications.warn("The DM isn't reachable for the ready check. Use the Start Malus shortcut.");
+const LABEL = { ready: "ready", minute: "a minute", waiting: "waiting" };
+
+async function answer(a) {
+  if (!shownId) return;
+  try { await api("/ready", { op: "answer", id: shownId, answer: a, user_id: game.user.id, user: game.user.name }); }
+  catch { warn(); }
+}
+
+function draw(ready) {
+  if (!box) build();
+  const v = viewFor(ready, meNow());
+  if (!v) { if (!hideTimer) box.hidden = true; shownId = null; return; }
+  if (!v.open && shownId !== v.id) { box.hidden = true; return; }    // a check that closed before this window saw it
+  clearTimeout(hideTimer); hideTimer = null;
+  if (v.open && !chimed.has(v.id)) { chimed.add(v.id); if (v.canAnswer) chime(); }
+  shownId = v.open ? v.id : shownId;
+  box.innerHTML = `<h2>${esc(v.title)}</h2>
+    ${v.reason ? `<p class="mr-reason">${esc(v.reason[0].toUpperCase() + v.reason.slice(1))}</p>` : ""}
+    ${v.canAnswer ? `<div class="mr-buttons">
+      <button class="mr-ready${v.mine === "ready" ? " mr-on" : ""}" data-answer="ready"><i class="fas fa-check"></i> Ready</button>
+      <button class="${v.mine === "minute" ? "mr-on" : ""}" data-answer="minute"><i class="fas fa-hourglass-half"></i> Give me a minute</button></div>` : ""}
+    <ul>${v.rows.map((r) => `<li><span>${esc(r.name)}</span><span class="${r.state}">${LABEL[r.state] ?? esc(r.state)}</span></li>`).join("")}</ul>
+    <footer>${v.canStart ? `<button class="mr-anyway" title="Close the check for everyone and tell the DM to go on">Start anyway</button>` : ""}
+      ${!v.canAnswer && !v.canStart ? `<button class="mr-close">Hide</button>` : ""}</footer>`;
+  box.hidden = false;
+  box.dataset.id = v.id;
+  if (!v.open) hideTimer = setTimeout(() => { box.hidden = true; hideTimer = null; shownId = null; }, 3000);
+}
+
+function sendExpected(ready) {
+  if (!ready?.open || !tableWindow()) return;
+  const people = expectedPeople(game.users.map((u) => ({ id: u.id, name: u.name, active: u.active, isGM: u.isGM, plays: plays(u) })));
+  const key = JSON.stringify(people);
+  if (lastExpect.id === ready.id && lastExpect.key === key && Date.now() - lastExpect.t < 15000) return;
+  lastExpect = { id: ready.id, key, t: Date.now() };
+  api("/ready", { op: "expect", id: ready.id, people }).catch(() => {});
+}
+
+export async function startReady(reason = "") {
+  if (!game.user.isGM || game.user.name === "Claude") return ui.notifications.info("Only the GM starts a ready check.");
+  try { await api("/ready", { op: "start", reason: String(reason ?? "").trim(), by: game.user.name }); }
+  catch { warn(); }
+}
+
+export function initReady() {
+  Hooks.on("malusState", (st) => {
+    try { draw(st?.ready ?? null); sendExpected(st?.ready); } catch (e) { console.warn("Malus DM | ready check failed", e); }
+  });
+  Hooks.on("chatMessage", (log, message) => {
+    const m = String(message ?? "").trim();
+    if (!RX.test(m)) return;
+    startReady(m.replace(RX, ""));
+    return false;
+  });
+  globalThis.MalusReady = { build: "ready-check 2026-11-20", start: startReady, answer, view: () => (box && !box.hidden ? box.innerText : null),
+    expectedNow: () => expectedPeople(game.users.map((u) => ({ id: u.id, name: u.name, active: u.active, isGM: u.isGM, plays: plays(u) }))),
+    who: () => pcNameOf(game.user) };
+  console.log("Malus DM | ready check ready");
+}
