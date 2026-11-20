@@ -1,6 +1,6 @@
 ---
 name: music-fit-build
-description: The score's Build 1 as built 2026-11-19 (6ac9644, fixes 856338e and e213756): what it does, the choices made, PC step status and lessons
+description: The score's Build 1, PASSED on the PC 2026-11-20 at e213756 (pins 240d619): what it does, the choices made, lessons
 metadata:
   type: project
 ---
@@ -8,9 +8,10 @@ metadata:
 Cloud thread "Build mood-fitting music" built Build 1 of `project-files/briefs/music-fit.md` (6ac9644 on
 main, 2026-11-19). PC step 1 (09:31-09:44 UTC): 5 FAIL. Fixes 856338e; PC rerun (~23:40 UTC): 4 FAIL, all in the
 test itself (make-actors answered out of order, slider read stale). Fixes e213756 on main 2026-11-19 late;
-SECOND PC RERUN PENDING (asked of the coordinator; needs Dustin's one click).
-Pinned ids (found on the PC): Khazad-dum f44xDz2tW_I, Devil's Dance Floor Q2OC_lDrsRw, Inis Mona mg_Gz8Xg2p4.
-"the end" (The Doors, ask-only) still by title; findIn now also takes words that close a title.
+PC RERUN 2 PASSED 2026-11-20 ~00:40 UTC (exit 0, one WARN: the headless Claude login's sound is locked;
+backup malus-2026-11-19_185630-before-music-rerun2). BUILD 1 DONE; thread left open for Dustin to say.
+Pinned ids (found on the PC): Khazad-dum f44xDz2tW_I, Devil's Dance Floor Q2OC_lDrsRw, Inis Mona mg_Gz8Xg2p4,
+"the end" Jz8Y9lXyTNw (Apocalypse Now opening, ask-only; 240d619). findIn also takes words that close a title.
 Lessons: a PC test must reload the hidden Claude login itself (a deploy doesn't; it kept the old module);
 `AudioHelper.play` never resolves in a sound-locked login (don't await it); v14 join form is
 `select[name=userid]` (dm-kit/panel/claude-login.mjs); `Actor.createDocuments` may not answer in the order
