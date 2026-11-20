@@ -154,4 +154,18 @@ recommended option and was built while the card was open. His answer is in proje
   then `switch-scene` to "GM Screen (player side)" ("It is not 'GM Screen', the rules side. I put
   no token on it"), then `soundscape` `op: "play"` "straight after the switch because a scene
   switch resets the sound".
-- PC step: see the thread's reply for the result.
+- PC step, first try (b794381): the rehearsal refused the scene before anything was written.
+  Foundry v14 keeps a scene's background and background colour on its level, not on the scene.
+  Fixed at eba3dd0: the background is set through `levels` in the `scene.create` data.
+- PC step, second try (eba3dd0), 2026-11-19 10:27 PM ET: the scene was made (world backup
+  `Backups\malus-world-change\malus-20261120-032710`) and both of the file's checks passed. The
+  test passed every check but one: the picture loads at 4560 x 1607, one level, gridless, no
+  padding, nothing on it, "The table" in the scene bar, a campaign scene, no sound of its own, not
+  active; and the DM's real turn answered title card, `switch-scene` to "GM Screen (player side)",
+  then `soundscape` `op: "play"`. The failed check was the fog setting: v14 has `fog.mode` in
+  place of `fog.exploration`, so the file's `fog` field was ignored and fog kept its default.
+  That setting does nothing here, because fog of war only works with token vision and the scene
+  has token vision off. The test now checks token vision and only reports the fog setting; the
+  change file stays as it ran.
+- For the next scene made by a change file: background and colour go in `levels`; leave
+  `fog.exploration` out.

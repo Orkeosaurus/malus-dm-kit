@@ -41,7 +41,7 @@ async function inPage(name) {
   return {
     found: all.length, world: game.world.id, id: s.id, navName: s.navName, navigation: s.navigation, active: s.active,
     folder: s.folder?.name ?? null, src, levels: s.levels?.size ?? null, width: s.width, height: s.height, padding: s.padding,
-    gridType: s.grid?.type, tokenVision: s.tokenVision, fog: s.fog?.exploration ?? null,
+    gridType: s.grid?.type, tokenVision: s.tokenVision, fog: s.fog?.mode ?? s.fog?.exploration ?? null,
     tokens: s.tokens.size, walls: s.walls.size, lights: s.lights.size, tiles: s.tiles.size,
     sandbox: !!s.getFlag("world", "tutorial"), flag: s.getFlag("world", "gmScreen") ?? null,
     soundscape: s.getFlag("world", "soundscape") ?? null, playlist: s.playlist?.name ?? null, picture,
@@ -67,8 +67,11 @@ else {
     { width: r.width, height: r.height, padding: r.padding });
   check(r.gridType === 0, "gridless", r.gridType);
   info(`levels on the scene: ${r.levels ?? "?"}`);
-  check(r.tokenVision === false && r.fog === false, "no token vision, no fog (every player sees the whole painting)",
-    { tokenVision: r.tokenVision, fog: r.fog });
+  // Fog of war only works with token vision (Foundry's fog manager: tokenVision && fog exploration), so with
+  // token vision off the scene's fog setting does nothing. v14 dropped fog.exploration for fog.mode; the change
+  // file's "fog" field was ignored (PC step, 2026-11-20) and the setting is left at its default.
+  check(r.tokenVision === false, "no token vision (every player sees the whole painting)", r.tokenVision);
+  info(`fog setting: ${JSON.stringify(r.fog)} (no effect without token vision)`);
   check(r.tokens === 0 && r.walls === 0 && r.lights === 0 && r.tiles === 0, "nothing stands on it",
     { tokens: r.tokens, walls: r.walls, lights: r.lights, tiles: r.tiles });
   check(r.navigation === true && r.navName === "The table", 'in the scene bar as "The table"', { navigation: r.navigation, navName: r.navName });
