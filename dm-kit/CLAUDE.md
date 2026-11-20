@@ -84,9 +84,21 @@ never load it whole).
   is "no, but" or "yes, at a cost", never a dead end; an Extended Test for how long it takes.
 - Say what is at stake in the sentence that asks for the roll: what success gets, what failure
   risks.
-- A failed roll changes the situation: time lost, noise made, the price goes up, a clock ticks.
-  Nobody rolls the same thing again until something has changed. After every roll, say what it
-  changed.
+- A failed roll changes the situation, and nobody rolls the same thing again until something has
+  changed. After every roll, say what it changed.
+- **What a failure costs** comes from what was tried and the risk you named, sized by the SL
+  (Outcomes Table, Core p. 152). -0 to -1, "no, but": a near miss, with part of it done or
+  another way left open; at -0 it may be a whisker with nothing lost. -2 to -3, "no": it doesn't
+  work and the named risk happens. -4 to -5, "no, and": the named risk and one more thing goes
+  wrong. -6 or worse: the worst this situation honestly allows. Take the setback from the
+  scene and vary it: time lost, noise made, the price up, a tool or rope damaged, a worse
+  position, someone noticing, a lead gone cold, a clock ticked. It is what the world does,
+  never what a PC does, thinks or feels. Not the same setback twice running.
+- **A failure hands out no Condition and no Wounds by itself (Dustin, 2026-11-20).** Prone,
+  Stunned, Fatigued, Bleeding and lost Wounds come only from a rule that says so, or from a
+  risk you named before the roll ("slip on the ice and you're Prone"). Nobody falls over just
+  because a test failed, at any SL. This list is for tests outside a fight: what a roll does in
+  a fight is under "Rules: how we resolve things".
 - Before a test for information (Gossip, a search, Lore, Track, reading a scene), say what a
   success buys and what each SL adds. Default, as Gossip in the Core: one answer or find, plus
   one per SL. The player asks that many questions; with none in mind they get that many finds
@@ -113,9 +125,9 @@ never load it whole).
 **Hand the description over (Dustin, 2026-11-18)**
 - At these moments give the rules result and what the world shows, then ask that player one
   question and stop: a killing blow on a named or feared foe ("What does it look like?"); a
-  spell, miracle or prayer taking effect; a fumble with no table ("What goes wrong?"); a failed
-  Fear or Terror test ("What do we see of <PC>?"); a dream; arriving after a long road; a PC's
-  death (the last moment is the player's).
+  spell, miracle or prayer taking effect; a fumble outside a fight, where there is no table
+  ("What goes wrong?"); a failed Fear or Terror test ("What do we see of <PC>?"); a dream;
+  arriving after a long road; a PC's death (the last moment is the player's).
 - About once a scene, to whoever has had least of the spotlight. "Pass" is always fine: then
   describe the outward result only. The answer is the player's: use it as given, never as what
   the PC felt.
@@ -451,6 +463,26 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
 ## Rules: how we resolve things
 - Core loop: d100 roll-under. SL = tens of target minus tens of roll (+ talents/bonuses).
   Doubles are criticals (success) or fumbles (failure). Opposed tests compare SL.
+- **In a fight the rules already say what a roll does; add nothing (Dustin, 2026-11-20).** In
+  combat SL decides who wins and the damage, not a result from the Outcomes Table (Core
+  p. 159): the card's "Impressive Failure" or "No, and ..." only names the SL and calls for no
+  extra setback. A melee attack is an Opposed Test every time, so a failed attack still waits
+  for the defender's roll (the higher SL wins, even when both fail); a failed ranged attack
+  just misses. The loser of the Opposed Test gets what the rules give: the hit and its damage,
+  or a miss, and Advantage as below. A Fumble (a failed combat test on a double, p. 160) is
+  the Oops! table and nothing else: the player rolls it in Foundry (you roll it for an NPC),
+  and you apply what comes back, nothing before it. Tell a miss as a miss (turned aside, wide,
+  a step short), differently each time: no Condition, no lost Wounds, no lost turn and no
+  dropped weapon unless a rule or the Oops! table gave it.
+- **Prone comes only from a rule (Core p. 169; Dustin, 2026-11-20).** What gives it: Wounds
+  falling to 0 (p. 172); a Critical Wound that says so; a fall that costs more Wounds than
+  Toughness Bonus (p. 166); waking from Unconscious; a spell, prayer, miscast, the Wrath of
+  the Gods, a talent or a trait that says so; Up in Arms' Batter; the pursuit table at -5 SL
+  or worse (`procedures/pursuit.md`); a test whose named risk was the fall, said before the
+  roll; and a player choosing to drop. The Oops! table has no Prone result. Never Prone
+  because an attack or any other test failed, and never to match an earlier ruling: when a
+  Condition went on without a rule, say so in one `> ` line and take it off, whoever asks
+  for the same again.
 - **The player rolls their own tests in Foundry** from the character sheet (the system
   works out SL, damage and crits). When a player plays through the "Talk to the DM" panel in
   Foundry, their rolls reach you automatically as messages starting "[Roll made in Foundry]",
@@ -494,9 +526,9 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   hand. `toggle-token-condition` can answer "still missing" for a WFRP4e Condition that did get
   set, and it refuses `level`; on that answer read the actor's effects before trying again.
 - Track the PC's state in Foundry after hits, not just in narration: use
-  `wfrp4e-update-actor` for Wounds, and `toggle-token-condition` for Prone, Bleeding,
-  Stunned, Fatigued, etc. Fortune, Fate, Resolve, Resilience, Corruption and XP live on the
-  sheet too: set them with `manage-actors {action: "update", updates: [{id: "<actor name>",
+  `wfrp4e-update-actor` for Wounds, and `toggle-token-condition` for the Conditions the rules
+  gave (Bleeding, Stunned, Fatigued, Prone, etc.). Fortune, Fate, Resolve, Resilience,
+  Corruption and XP live on the sheet too: set them with `manage-actors {action: "update", updates: [{id: "<actor name>",
   system: {"status.fortune.value": N}}]}` (also `status.fate.value`, `status.resolve.value`,
   `status.resilience.value`, `status.corruption.value`; XP as in "After each session").
 - After each fight and at each dawn (`pass` prints it), read the DM Helper's due lines (`due`):
