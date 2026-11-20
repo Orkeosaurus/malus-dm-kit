@@ -1,6 +1,7 @@
 # Brief: the YouTube player stays the way it was left after a reload
 
-Status: BUILT in the cloud 2026-11-20 (thread "Keep the YouTube player open after reloads"); PC step next.
+Status: PASSED on the PC 2026-11-20 (5dbadfd, clone at 4c98b5d; all 9 checks, exit 0). Dustin's own F5 is the last check.
+Thread: "Keep the YouTube player open after reloads" (cloud build); PC step run from "Bring back the YouTube music button".
 Asked in thread "Bring back the YouTube music button" (PC session, 2026-11-20): the Foundry Tube player
 was gone after every reload. Nothing was deleted: Foundry Tube's "Hide on Startup" setting hides it after
 every load. Asked whether it should come back by itself the way he left it, Dustin said "yes".
