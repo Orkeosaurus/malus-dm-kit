@@ -28,7 +28,7 @@
 - DM controls doors, lights, hidden tokens through Ninjo's Foundry MCP (2026-11-16). See dm-doors-lights-tokens.md
 - Action log by log.js to Data\malus-log\ (2026-11-16). See malus-action-log.md
 - Module verdicts, never vet twice: module-vetting.md (11-15), module-search-v14.md (11-16, 22 installed), module-review-links-2026-11-19.md (9 links, nothing installed).
-- YouTube music via Foundry Tube + macro "YouTube Music". See youtube-music.md
+- YouTube music via Foundry Tube + macro "YouTube Music". See youtube-music.md. The player window comes back after a reload as that browser left it (tube-window.js, built 2026-11-20, PC step pending): tube-window.md
 - DM Helper awareness (digest, watches, status), six decisions, brief briefs/dm-helper-awareness.md. See dm-alerts-design.md
 - Good-DM research at /mnt/project-files/research/how-to-be-a-good-dm.md, with a gap list against the live DM instructions. See gm-craft-research.md
 - GM craft (seven decisions, session zero, fewer rolls, Fortune, full Corruption) BUILT and rehearsed 2026-11-17. See dm-gm-craft-design.md
