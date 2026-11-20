@@ -26,7 +26,7 @@ No "GM Screen" add-on module is installed; none wanted.
 DM Helper `place` rolls each hireling on the Up in Arms roll tables Hireling Templates, Physical
 Quirks, Work Ethic, Personality Quirks (`rollHireling` in dm-helper.js); a world copy of a table wins.
 
-**Built (main 9997fbc):** `books/wfrp_gmscreen_panels.txt` (32 sections headed `## <panel> (Core p. N)`,
+**Quick reference built (main 9997fbc), PC step PASSED 2026-11-19:** `books/wfrp_gmscreen_panels.txt` (32 sections headed `## <panel> (Core p. N)`,
 25 KB). Book text, so NOT in the repo: it is in the DM's books folder on the PC and in
 `/mnt/project-files/wfrp-library/text/`. The DM's guide ("Rules sources") tells the DM to Grep a
 panel heading for a quick number and never to read the file whole. Brief:
@@ -36,6 +36,19 @@ project-files/briefs/gm-screen-quick-reference.md. Test: `node dm-kit/build-test
 **The screen has five misprints** (the file gives the book's values): Awarding XP swaps Session-Great
 and Campaign-Poor (book: 125 and 150); Great Axe "Impale" for Impact; Longbow gains "Precise"; Bracers
 "Arms, Body" for Arms; three prices became dates (18-Feb, 02-Jun, 10-Jun = 18/2, 2/6, 10/6).
+
+**Player side (Dustin, 2026-11-19 10:18 PM ET):** "put the dm player side screen in to mimic a real dm
+behind it". Built as a scene (main 2591c76; made in the world and PC step PASSED 2026-11-19 10:30 PM ET; not yet seen from a player login), "GM Screen (player side)" (scene bar name "The table"): the
+painting as background, gridless, nothing on it, no sound of its own. World change file
+`world-changes/2026-11-20-gm-screen-player-side.json`; test `dm-kit/build-test/gm-screen/test-player-side.mjs`.
+The DM's guide ("Using Foundry"): put it up with `switch-scene` when the session opens before the first map,
+when a place is played in words and the old map no longer fits, and for breaks; then `soundscape op: "play"`
+the place's mood (a scene switch resets the sound); never in a fight, never a token on it, never in the
+sandbox (the active scene decides campaign or sandbox). Players are never switched to the rules-side scene
+"GM Screen". A decision card offered him an always-on strip of the painting in every player's window
+instead or as well (recommended: the scene); his answer: PENDING when this was written.
+Foundry v14 for a scene made by a change file: background and colour go in `levels: [{name, background: {src, color}}]`
+(on the scene they are refused); `fog.exploration` is gone (`fog.mode`), and fog does nothing with token vision off.
 
 How to read a big module picture from a cloud thread: stage it with the folder tools, crop to tiles of
 at most about 1500 px a side, and read each tile; text was clean at that size.
