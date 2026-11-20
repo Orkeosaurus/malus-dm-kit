@@ -34,7 +34,8 @@ here, in the repo, and the PC only pulls, deploys and tests. Agents: read `CLAUD
 - **What the DM writes** during play (campaign log, NPC cards, notes) lands in this working tree at once,
   through the links, and the same task commits it (`Auto: ...`).
 - **Status**: every run writes `%LOCALAPPDATA%\MalusRepoSync\status.json` (green, yellow or red with a
-  message) and appends to `sync.log` beside it. Check Malus and Start Malus show it. To hold the job off,
+  message; `stuckChecks` counts Git Bash processes of `check-commit.sh` over 10 minutes old, which
+  should be 0) and appends to `sync.log` beside it. Check Malus and Start Malus show it. To hold the job off,
   create `%LOCALAPPDATA%\MalusRepoSync\PAUSE`; delete it to resume.
 - **Deploy**: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy.ps1` copies each file in
   `tools/deploy-map.json` whose hash differs (keeping the replaced copy in
