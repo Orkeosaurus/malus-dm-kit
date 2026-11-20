@@ -35,8 +35,12 @@ dm-kit/table-rules.md and rules-clerk/table-rules.md (so the clerk knows), and t
 dm-kit/build-test/pc-vs-pc/test-pc-vs-pc.mjs (file checks pass in the cloud; one read-only DM
 turn where a PC stabs a PC is the PC-step proof).
 
-**Status:** cloud checks passed (179 python, 156 node). PC step NOT run yet: a game was on. The
-sync job takes the push in within 15 min of the last player leaving; a DM conversation already
-running keeps the old rules until it restarts (the DM's Claude Code process reads CLAUDE.md when
-it starts: new night, "new session", or a bridge restart, see [[pc-step]]). Nothing in bridge.py
-or the bridge prompts gated PvP; no code changed.
+**Status: PASSED on the PC 2026-11-20 (about 08:04 UTC, game off, HEAD 22b8587).** Cloud checks
+passed (179 python, 156 node). The sync job had merged the push by itself at 03:01 local. The build
+test's file checks passed and one read-only DM turn on claude-sonnet-5-5 (a PC stabs a PC) gave the
+warning line and `> Combat: start Anselm`, with no refusal and no permission asked; it restated a
+fact from the scene set-up about the target ("eyes were already on those hands") and chose
+nothing for her. Live from the next DM conversation: the DM's Claude Code process reads CLAUDE.md
+when it starts (new night, "new session", or a bridge restart, see [[pc-step]]). Nothing in
+bridge.py or the bridge prompts gated PvP; no code changed. Dustin was asked whether to resolve
+the thread.

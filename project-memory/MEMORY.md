@@ -8,7 +8,7 @@
 - STANDING RULE (Dustin, 2026-11-18): "dont draw for maps if theres a better pre-made option"; ready maps first, then FA art (Data\assets\fa-free), code drawing last. See dungeon-maker-design.md
 - STANDING RULE (Dustin, 2026-11-14): the DM NEVER speaks, acts, thinks or chooses for a player character.
 - NO PRONE ON A FAIL (2026-11-20, PC step owed): failed-tests-no-prone.md
-- STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; the DM resolves PC-vs-PC by the normal rules, no permission asked (in main, PC step owed). See pc-vs-pc.md
+- STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; the DM resolves PC-vs-PC by the normal rules, no permission asked (PC step PASSED 2026-11-20). See pc-vs-pc.md
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm"; map tools place only PCs plus established `cast`/`with`. See map-maker-design.md
 - STANDING RULE (Dustin, 2026-11-20): "use the region maps to show us where our tokens are in the world and for travel between regions". Design thread "Use region maps for travel and location": both rounds answered (players drag their own tokens; Gitzman fan map as base). Build 1 PASSED in Foundry at d593a8e (2026-11-20; Dustin merged PR #21 himself); Frohnbach re-placed on the EiS map, PASSED at e56a443; test scenes await his OK to bin. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
