@@ -9,13 +9,19 @@ metadata:
 "the dm keeps knocking us prone whenever we fail" (Dustin, 2026-11-20 07:46 UTC, during a sandbox
 playtest). Thread: "Stop the DM knocking PCs prone on failures".
 
-**The rule (in main at 3a6c801):** a failed test never gives Prone, another Condition or lost
-Wounds by itself. In a fight the rules already say what a roll does: SL is not read on the
-Outcomes Table there (Core p. 159), a melee attack is always opposed, a failed attack misses, a
-Fumble is only the Oops! table (p. 160, which has no Prone result). Prone comes only from a rule
-(0 Wounds, a Critical Wound, a fall costing more than TB, waking from Unconscious, a spell,
-talent or trait, Up in Arms' Batter, the pursuit table at -5 SL) or a risk named before the roll.
-Outside a fight a failure's cost is sized by the Outcomes Table (p. 152) and varied.
+"use the rulebook rules" (Dustin, same thread, 08:18 UTC, after the first fix). My reading, told
+to him: the failure rules hold to the books only, with nothing home-made. So the one non-book
+Prone source in the first fix ("a risk the DM named before the roll") was removed.
+
+**The rule (main: 3a6c801, then rulebook-only at 6420105):** a failed test never gives Prone,
+another Condition or lost Wounds by itself, and the DM never makes one up as the price of a
+failure, named beforehand or not. In a fight the rules already say what a roll does: SL is not
+read on the Outcomes Table there (Core p. 159), a melee attack is always opposed, a failed attack
+misses, a Fumble is only the Oops! table (p. 160, which has no Prone result). Prone comes only
+from a rule in the books (0 Wounds, a Critical Wound, a fall costing more than TB, waking from
+Unconscious, a spell, talent or trait, Up in Arms' Batter, the pursuit table at -5 SL) or a
+player choosing to drop. A failed test that is a fall uses the Falling rule (p. 166). Outside a
+fight a failure is read on the Outcomes Table (p. 152) and nothing more.
 
 **Why:** not a WFRP4e rule; it punished every bad roll the same way.
 
@@ -32,10 +38,13 @@ prone?". The instructions had no guard: nothing said combat SL is not the Outcom
 nothing listed where Prone comes from. My reading: a fresh DM on the OLD rules got all four
 rehearsal turns right, so rehearsals cannot reproduce it; only live play proves the fix.
 
-**Status:** cloud checks passed (189 python, 167 node, four DM turns on Sonnet in the cloud). PC
-step NOT run: players were in the game. Owed: `node dm-kit/build-test/failed-tests/test-failed-tests.mjs`
-on the PC, then a real fight. A running DM conversation keeps the old rules until it restarts
-(see [[pc-vs-pc]], [[pc-step]]); Dustin was given a one-line table rule to tell the DM that night.
+**Status:** 3a6c801 PASSED its PC step 2026-11-20 (game off, sync in, deploy check clean, 189
+unit tests, all four DM turns on the PC; the first run's fourth turn died on Dustin's usage
+limit, not on the rule). 6420105 (rulebook-only wording): cloud file checks pass, PC step second
+pass started 09:35 UTC, result not yet in when this was written. Still owed either way: a real
+fight in play, since rehearsals cannot reproduce the habit. A running DM conversation keeps the
+old rules until it restarts (see [[pc-vs-pc]], [[pc-step]]). The four DM turns cost usage on
+Dustin's plan: don't rerun them needlessly.
 
 **Handy:** the DM's words for a sandbox night are in `J:\warhammer fantasy roleplay\Malus DM\panel\state-tutorial.json`
 (campaign: `state.json`; archived to `panel\logs`), with times; the action log
