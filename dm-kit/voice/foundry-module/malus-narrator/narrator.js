@@ -3,6 +3,7 @@
 import { gmPCPlayerOnline, registerPartySettings } from "./party.js";
 import "./worldcli-quiet.js";   // World CLI connects only from the hidden Claude login
 import "./welcome-quiet.js";    // modules' welcome windows (Isometric Perspective) stay shut on load
+import "./common-tongue.js";    // every PC speaks Reikspiel in Polyglot's chat languages (Core pp. 35, 124)
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
 let lastId = null;
