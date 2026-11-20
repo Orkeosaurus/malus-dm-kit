@@ -1,6 +1,6 @@
 ---
 name: local-model-design
-description: DM Helper local model (chat screen + story-so-far scribe): Gemma 4 E4B built and live 2026-11-17, PC facts (8 GB card, about 4 GB free beside Foundry), Dustin's answers
+description: DM Helper local model (chat screen + story-so-far scribe): Gemma 4 E4B live since 2026-11-17, PC facts, Dustin's design answers
 metadata:
   type: project
   modified: 2026-11-20T10:35:00.000Z
@@ -31,8 +31,7 @@ PC facts measured 2026-11-17 10:05 UTC (read-only check, so nobody measures agai
   Design choice kept: whispers are in the notes file word for word but NOT in the first-prompt
   block (prompt points the DM at the notes file instead).
 
-Build brief, READY TO BUILD (for an Opus build thread):
-**/mnt/project-files/briefs/dm-helper-local-model.md**. Design in short: the bridge owns a
+Brief (built): **/mnt/project-files/briefs/dm-helper-local-model.md**. Design in short: the bridge owns a
 KoboldCpp process on port 5002 (never 5001, his Roleplay AI); `panel\local_model.py` talks to any
 OpenAI-style URL; chat screen = model with the old regex as fallback; scribe = feed file, notes
 per session date, story-so-far rollup, block on the first prompt of a new conversation; whispers
