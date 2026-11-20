@@ -1,6 +1,6 @@
 ---
 name: pc-vs-pc
-description: Dustin's standing rule (2026-11-20) that the DM allows PC-on-PC violence by default, what was changed in the DM kit, and what is still to prove on the PC
+description: Dustin's standing rule (2026-11-20) that the DM allows PC-on-PC violence by default, what was changed in the DM kit, and the PC step that passed
 metadata:
   type: feedback
   modified: 2026-11-20T07:34:57.919Z
