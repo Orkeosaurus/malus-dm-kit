@@ -24,6 +24,7 @@ group:
 
 ## Secrets
 - Half her stock came from a wreck she did not report
+- The silver locket on her tray came off a dead man on the high road last week. To Gundrik, 1 Pflugzeit evening, she lied: said she bought it from a goldsmith in Altdorf. The party only knows what she said.
 
 ## Feels about each PC
 - (each sandbox copy): warm (+1). Why: customers
