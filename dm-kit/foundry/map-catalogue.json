@@ -3045,7 +3045,11 @@
      }
     ],
     "miles_across": 460,
-    "note": "here: per cent of the scene, on the town's dot (look.mjs on the PC, 2026-11-20: Altdorf, Carroburg, Weissbruck and Bögenhafen read on the dot, the rest from the module's own pins); world: the sheet's towns (world-sheets.json names). The sheet places these towns its own way (a plain fit misses by up to 6.6%), so the warp lands each on its town. miles_across from the module's 2.5 miles to 50 px."
+    "note": "here: per cent of the scene, on the town's dot (look.mjs on the PC, 2026-11-20: Altdorf, Carroburg, Weissbruck and Bögenhafen read on the dot, the rest from the module's own pins); world: the sheet's towns (world-sheets.json names). The sheet places these towns its own way (a plain fit misses by up to 6.6%), so the warp lands each on its town. miles_across from the module's 2.5 miles to 50 px.",
+    "size": [
+     9200,
+     5956
+    ]
    },
    "aliases": [
     "reikland",
@@ -3086,7 +3090,7 @@
     "river",
     "region"
    ],
-   "says": "Enemy in Shadows map of the Reik and the roads from Altdorf to Bögenhafen; its printed bar matches the module scale. It shows the published adventure's route as red dots.",
+   "says": "Enemy in Shadows map of the Reik and the roads from Altdorf to Bögenhafen; its printed bar matches the module scale. It shows the published adventure's route as red dots. Players see the unlabelled map (no route dots).",
    "mood": "river",
    "scale": "source",
    "fit": {
@@ -3281,8 +3285,14 @@
      }
     ],
     "miles_across": 140.7,
-    "note": "here: per cent of this scene; there: per cent of the Reikland scene, both on the dot (look.mjs on the PC, 2026-11-20). The two official maps agree (a plain fit misses by 2.1% at worst), better than either does with the sheet, so this map is tied through the Reikland. miles_across from its printed bar."
-   }
+    "note": "here: per cent of this scene; there: per cent of the Reikland scene, both on the dot (look.mjs on the PC, 2026-11-20). The two official maps agree (a plain fit misses by 2.1% at worst), better than either does with the sheet, so this map is tied through the Reikland. miles_across from its printed bar. own: false (region travel Build 2): this survey's printed bar runs about 1.37 times the Core Reikland map's scale (Altdorf to Weissbruck 70 miles straight by it, 51 by the Reikland's, against the book's 60-mile canal; Altdorf to Bögenhafen 140 against the fan table's 90 by road), so the DM's miles come from the Reikland's scale or the sheet, not from this bar.",
+    "size": [
+     6600,
+     10200
+    ],
+    "own": false
+   },
+   "art": "modules/wfrp4e-eis/assets/maps/altdorf-to-bogenhafen-unlabeled.webp"
   },
   {
    "id": "saponatheim",
@@ -3298,9 +3308,98 @@
     "duchy",
     "region"
    ],
-   "says": "Enemy in Shadows map of the Duchy of Saponatheim; its printed bar matches the module scale.",
+   "says": "Enemy in Shadows map of the Duchy of Saponatheim; its printed bar matches the module scale. Tied to the travel maps through the Altdorf to Bögenhafen map.",
    "mood": "road",
-   "scale": "source"
+   "scale": "source",
+   "fit": {
+    "on": "altdorf-bogenhafen",
+    "ties": [
+     {
+      "name": "Trosreut",
+      "here": [
+       50.3,
+       24.3
+      ],
+      "there": [
+       8.2,
+       64.7
+      ]
+     },
+     {
+      "name": "Gramdorf",
+      "here": [
+       81.0,
+       15.4
+      ],
+      "there": [
+       30.6,
+       59.2
+      ]
+     },
+     {
+      "name": "Midfurt",
+      "here": [
+       81.9,
+       25.3
+      ],
+      "there": [
+       31.2,
+       65.2
+      ]
+     },
+     {
+      "name": "Havelfurt",
+      "here": [
+       90.3,
+       51.9
+      ],
+      "there": [
+       37.6,
+       81.6
+      ]
+     },
+     {
+      "name": "Bögenhafen",
+      "here": [
+       50.8,
+       57.9
+      ],
+      "there": [
+       8.3,
+       85.2
+      ]
+     },
+     {
+      "name": "Castle Jettenberg",
+      "here": [
+       84.5,
+       64.8
+      ],
+      "there": [
+       33.1,
+       89.4
+      ]
+     },
+     {
+      "name": "Hetzford",
+      "here": [
+       40.2,
+       62.0
+      ],
+      "there": [
+       0.9,
+       87.6
+      ]
+     }
+    ],
+    "miles_across": 97.6,
+    "size": [
+     5100,
+     6600
+    ],
+    "note": "here: per cent of this scene; there: per cent of the Altdorf to Bögenhafen scene, both on the dot (look.mjs --build2 on the PC, 2026-11-20). The two Enemy in Shadows maps are one survey at two scales (town-to-town ratios 0.94 to 0.96, no turn): one affine fit takes this map's per cent to that one's (worst 0.3%), then that map's own fit. It shares about 15 towns with that map and only Bögenhafen with the Reikland. miles_across from its printed bar (10 Imperial miles over 10.25% across), within 1% of the module's 65 px = 1.25 miles. own: false: the same survey and bar as the Altdorf to Bögenhafen map (see its note).",
+    "own": false
+   }
   },
   {
    "id": "middenland",
@@ -3544,6 +3643,629 @@
    }
   },
   {
+   "id": "sea-of-claws",
+   "title": "The Sea of Claws",
+   "source": {
+    "pack": "wfrp4e-soc.scenes",
+    "id": "NaLtcXkZdcnvHL5Y"
+   },
+   "art": "modules/wfrp4e-soc/assets/maps/sea-of-claws-unlabeled.webp",
+   "kind": "region",
+   "indoor": false,
+   "tags": [
+    "sea of claws",
+    "sea",
+    "norsca",
+    "nordland",
+    "coast",
+    "region",
+    "map"
+   ],
+   "says": "Sea of Claws chart of the northern sea: Norsca's coast, the Wasteland, Nordland and Kislev's shore (no printed scale: miles come from the world sheet). Players see the unlabelled chart.",
+   "mood": "docks",
+   "scale": null,
+   "aliases": [
+    "sea of claws",
+    "the sea of claws",
+    "claws",
+    "the sea"
+   ],
+   "fit": {
+    "ties": [
+     {
+      "name": "L'Anguille",
+      "here": [
+       14.4,
+       82.5
+      ],
+      "world": [
+       10160,
+       6955
+      ]
+     },
+     {
+      "name": "Tancred Castle",
+      "here": [
+       38.9,
+       84.3
+      ],
+      "world": [
+       11975,
+       7045
+      ]
+     },
+     {
+      "name": "Marienburg",
+      "here": [
+       44.7,
+       95.4
+      ],
+      "world": [
+       12320,
+       7400
+      ]
+     },
+     {
+      "name": "Middenheim",
+      "here": [
+       62.3,
+       83.8
+      ],
+      "world": [
+       14030,
+       6825
+      ]
+     },
+     {
+      "name": "Norden",
+      "here": [
+       67.9,
+       66.1
+      ],
+      "world": [
+       14745,
+       6155
+      ]
+     },
+     {
+      "name": "Erengrad",
+      "here": [
+       85.7,
+       67.1
+      ],
+      "world": [
+       15570,
+       6170
+      ]
+     },
+     {
+      "name": "Chamon Dharek",
+      "here": [
+       80.7,
+       47.5
+      ],
+      "world": [
+       15330,
+       5160
+      ]
+     }
+    ],
+    "note": "here: per cent of the scene, read on the PC 2026-11-20 (look.mjs --build2), on each town's dot or symbol; world from the sheet's tiles (Marienburg, Middenheim, Salzenmund and Altdorf from world-sheets.json names). A drawn chart, out of proportion with the sheet (0.68 sheet px a chart px on Marienburg-Middenheim, 0.47 on Middenheim-Erengrad), so the warp lands each tie on its town. Norsca's own sites are not on the sheet: no tie above 47% down, so the far north is the affine fit's guess. Schönfeld left out (west of Salkalten here, beside Erengrad on the sheet)."
+   }
+  },
+  {
+   "id": "nordland",
+   "title": "Nordland",
+   "source": {
+    "img": "modules/wfrp4e-soc/assets/maps/nordland.webp",
+    "width": 3692,
+    "height": 1808
+   },
+   "kind": "region",
+   "indoor": false,
+   "tags": [
+    "nordland",
+    "coast",
+    "wasteland",
+    "region",
+    "map"
+   ],
+   "says": "Sea of Claws map of Nordland and the coast from L'Anguille to Salkalten (its printed bar disagrees with the sheet by about 1.6 times, so miles come from the world sheet). It keeps its printed names.",
+   "mood": "road",
+   "scale": null,
+   "aliases": [
+    "nordland",
+    "the nordland map"
+   ],
+   "fit": {
+    "ties": [
+     {
+      "name": "L'Anguille",
+      "here": [
+       3.6,
+       78.5
+      ],
+      "world": [
+       10160,
+       6955
+      ]
+     },
+     {
+      "name": "Fort Solace",
+      "here": [
+       42.7,
+       51.5
+      ],
+      "world": [
+       12340,
+       6690
+      ]
+     },
+     {
+      "name": "Marienburg",
+      "here": [
+       46.0,
+       86.9
+      ],
+      "world": [
+       12320,
+       7400
+      ]
+     },
+     {
+      "name": "Salzenmund",
+      "here": [
+       67.5,
+       30.5
+      ],
+      "world": [
+       14105,
+       6465
+      ]
+     },
+     {
+      "name": "Middenheim",
+      "here": [
+       75.8,
+       39.5
+      ],
+      "world": [
+       14030,
+       6825
+      ]
+     },
+     {
+      "name": "Norden",
+      "here": [
+       79.8,
+       17.4
+      ],
+      "world": [
+       14745,
+       6155
+      ]
+     },
+     {
+      "name": "Salkalten",
+      "here": [
+       94.9,
+       14.0
+      ],
+      "world": [
+       15020,
+       6160
+      ]
+     },
+     {
+      "name": "Tancred Castle",
+      "here": [
+       38.3,
+       64.2
+      ],
+      "world": [
+       11975,
+       7045
+      ]
+     }
+    ],
+    "note": "here: per cent of the picture (no pack scene: the module ships it as a picture only), read on the PC 2026-11-20 (look.mjs --build2), on each town's dot or symbol; world from the sheet's tiles (Marienburg, Middenheim, Salzenmund and Altdorf from world-sheets.json names). Middenheim read on the big drawing of the city (unsure, about 2%). A loosely drawn map (Middenheim east of Salzenmund here, a little west on the sheet), so the warp lands each tie on its town and the land between them is rough. No miles_across: its bar (300 miles over 18.5% across) makes L'Anguille to Salkalten about 1,570 miles against the sheet's 970."
+   }
+  },
+  {
+   "id": "karaz-ankor",
+   "title": "Karaz Ankor",
+   "source": {
+    "pack": "wfrp4e-dwarfs.scenes",
+    "id": "UJhvWAxwac2GVbtu"
+   },
+   "art": "modules/wfrp4e-dwarfs/assets/maps/karaz-ankor-unlabeled.webp",
+   "kind": "region",
+   "indoor": false,
+   "tags": [
+    "karaz ankor",
+    "dwarfs",
+    "worlds edge mountains",
+    "mountains",
+    "holds",
+    "region",
+    "map"
+   ],
+   "says": "Dwarfs module map of Karaz Ankor, the dwarf realm along the Worlds Edge Mountains, from Altdorf and Praag in the north to Karak Azul (no printed scale: miles come from the world sheet). Players see the unlabelled map (the labelled one marks skaven lairs and fallen holds). The box at its top left is an inset of Karak Eight Peaks at another scale: a token dropped in it lands wrong.",
+   "mood": "road",
+   "scale": null,
+   "aliases": [
+    "karaz ankor",
+    "dwarf realm",
+    "worlds edge mountains",
+    "the worlds edge"
+   ],
+   "fit": {
+    "ties": [
+     {
+      "name": "Altdorf",
+      "here": [
+       21.9,
+       27.8
+      ],
+      "world": [
+       13495,
+       8140
+      ]
+     },
+     {
+      "name": "Praag",
+      "here": [
+       63.8,
+       8.5
+      ],
+      "world": [
+       17435,
+       5810
+      ]
+     },
+     {
+      "name": "Karak Kadrin",
+      "here": [
+       66.1,
+       32.3
+      ],
+      "world": [
+       17280,
+       8740
+      ]
+     },
+     {
+      "name": "Karak Norn",
+      "here": [
+       24.7,
+       44.0
+      ],
+      "world": [
+       13640,
+       10050
+      ]
+     },
+     {
+      "name": "Karaz-a-Karak",
+      "here": [
+       59.6,
+       47.5
+      ],
+      "world": [
+       16850,
+       10880
+      ]
+     },
+     {
+      "name": "Barak Varr",
+      "here": [
+       44.5,
+       57.0
+      ],
+      "world": [
+       15140,
+       12110
+      ]
+     },
+     {
+      "name": "Karak Azul",
+      "here": [
+       60.8,
+       68.9
+      ],
+      "world": [
+       16780,
+       13380
+      ]
+     },
+     {
+      "name": "Karak Varn",
+      "here": [
+       50.8,
+       41.1
+      ],
+      "world": [
+       16290,
+       9770
+      ]
+     },
+     {
+      "name": "Zhufbar",
+      "here": [
+       59.2,
+       37.6
+      ],
+      "world": [
+       16690,
+       9410
+      ]
+     },
+     {
+      "name": "Kislev",
+      "here": [
+       61.8,
+       19.4
+      ],
+      "world": [
+       17010,
+       6960
+      ]
+     }
+    ],
+    "note": "here: per cent of the scene (the module's own pins sit on the icons), read on the PC 2026-11-20 (look.mjs --build2), on each town's dot or symbol; world from the sheet's tiles (Marienburg, Middenheim, Salzenmund and Altdorf from world-sheets.json names). The top-left inset (4-46% across, 3-22% down) is Karak Eight Peaks at another scale: its pins are not tied. Karak Ziflin left out (far north-west of Karak Norn here, just south of it on the sheet)."
+   }
+  },
+  {
+   "id": "zoo-expedition-1",
+   "title": "First Expedition (Imperial Zoo)",
+   "source": {
+    "pack": "wfrp4e-zoo.scenes",
+    "id": "qnl00XTHhxHMHDZS"
+   },
+   "kind": "region",
+   "indoor": false,
+   "tags": [
+    "imperial zoo",
+    "expedition",
+    "empire",
+    "region",
+    "map"
+   ],
+   "says": "Imperial Zoo map of the first expedition's lands (Ostland, Hochland, Talabecland and the Ostermark): a close crop of the Zoo's Empire map (no printed scale: miles come from the world sheet). A travel map only.",
+   "mood": "road",
+   "scale": null,
+   "aliases": [
+    "expedition 1",
+    "first expedition",
+    "zoo expedition 1"
+   ],
+   "fit": {
+    "crop": {
+     "of": "empire",
+     "rect": [
+      46.69,
+      19.2,
+      80.6,
+      52.14
+     ],
+     "check": [
+      {
+       "name": "Talabheim",
+       "here": [
+        22.5,
+        58.2
+       ],
+       "there": [
+        53.9,
+        38.0
+       ]
+      },
+      {
+       "name": "Wolfenburg",
+       "here": [
+        44.8,
+        15.9
+       ],
+       "there": [
+        61.7,
+        23.9
+       ]
+      },
+      {
+       "name": "Ravenstein",
+       "here": [
+        2.8,
+        71.1
+       ],
+       "there": [
+        47.6,
+        42.6
+       ]
+      },
+      {
+       "name": "Hergig",
+       "here": [
+        25.0,
+        45.3
+       ],
+       "there": [
+        55.2,
+        34.1
+       ]
+      }
+     ]
+    },
+    "note": "The expedition map is a plain crop of the Imperial Zoo's Empire map (the same drawing, enlarged: template-matched on the PC 2026-11-20, correlation 0.94 at 1 Empire px = 2.364 of its px); rect = its corners in per cent of the Empire map; check = towns read on both, which the crop must land on. The Empire map's own ties stand in for check's there where they share a town."
+   }
+  },
+  {
+   "id": "zoo-expedition-2",
+   "title": "Second Expedition (Imperial Zoo)",
+   "source": {
+    "pack": "wfrp4e-zoo.scenes",
+    "id": "LWr5QDOBtQmLZYvo"
+   },
+   "kind": "region",
+   "indoor": false,
+   "tags": [
+    "imperial zoo",
+    "expedition",
+    "empire",
+    "region",
+    "map"
+   ],
+   "says": "Imperial Zoo map of the second expedition's lands (the Reikland and Middenland): a close crop of the Zoo's Empire map (no printed scale: miles come from the world sheet). A travel map only.",
+   "mood": "road",
+   "scale": null,
+   "aliases": [
+    "expedition 2",
+    "second expedition",
+    "zoo expedition 2"
+   ],
+   "fit": {
+    "crop": {
+     "of": "empire",
+     "rect": [
+      18.79,
+      33.92,
+      52.74,
+      66.89
+     ],
+     "check": [
+      {
+       "name": "Altdorf",
+       "here": [
+        43.8,
+        41.8
+       ],
+       "there": [
+        33.6,
+        47.4
+       ]
+      },
+      {
+       "name": "Bögenhafen",
+       "here": [
+        29.4,
+        62.7
+       ],
+       "there": [
+        28.7,
+        54.6
+       ]
+      },
+      {
+       "name": "Kemperbad",
+       "here": [
+        69.1,
+        60.2
+       ],
+       "there": [
+        42.2,
+        53.8
+       ]
+      },
+      {
+       "name": "Middenstag",
+       "here": [
+        76.4,
+        10.0
+       ],
+       "there": [
+        44.7,
+        37.2
+       ]
+      }
+     ]
+    },
+    "note": "The expedition map is a plain crop of the Imperial Zoo's Empire map (the same drawing, enlarged: template-matched on the PC 2026-11-20, correlation 0.94 at 1 Empire px = 2.364 of its px); rect = its corners in per cent of the Empire map; check = towns read on both, which the crop must land on. The Empire map's own ties stand in for check's there where they share a town."
+   }
+  },
+  {
+   "id": "zoo-expedition-3",
+   "title": "Third Expedition (Imperial Zoo)",
+   "source": {
+    "img": "modules/wfrp4e-zoo/assets/maps/expedition-3.webp",
+    "width": 3393,
+    "height": 2132
+   },
+   "kind": "region",
+   "indoor": false,
+   "tags": [
+    "imperial zoo",
+    "expedition",
+    "empire",
+    "region",
+    "map"
+   ],
+   "says": "Imperial Zoo map of the third expedition's lands (Stirland, Sylvania, Averland and the Worlds Edge Mountains): a close crop of the Zoo's Empire map (no printed scale: miles come from the world sheet). A travel map only.",
+   "mood": "road",
+   "scale": null,
+   "aliases": [
+    "expedition 3",
+    "third expedition",
+    "zoo expedition 3"
+   ],
+   "fit": {
+    "crop": {
+     "of": "empire",
+     "rect": [
+      55.32,
+      59.07,
+      89.22,
+      92.0
+     ],
+     "check": [
+      {
+       "name": "Halstedt",
+       "here": [
+        10.0,
+        21.4
+       ],
+       "there": [
+        58.7,
+        66.1
+       ]
+      },
+      {
+       "name": "Drakenhof",
+       "here": [
+        60.9,
+        22.4
+       ],
+       "there": [
+        76.0,
+        66.4
+       ]
+      },
+      {
+       "name": "Grenzstadt",
+       "here": [
+        10.9,
+        68.6
+       ],
+       "there": [
+        59.0,
+        81.7
+       ]
+      },
+      {
+       "name": "Karak Varn",
+       "here": [
+        56.6,
+        65.7
+       ],
+       "there": [
+        74.5,
+        80.7
+       ]
+      }
+     ]
+    },
+    "note": "The expedition map is a plain crop of the Imperial Zoo's Empire map (the same drawing, enlarged: template-matched on the PC 2026-11-20, correlation 0.94 at 1 Empire px = 2.364 of its px); rect = its corners in per cent of the Empire map; check = towns read on both, which the crop must land on. The Empire map's own ties stand in for check's there where they share a town."
+   }
+  },
+  {
    "id": "bogenhafen",
    "title": "Bögenhafen",
    "source": {
@@ -3559,7 +4281,15 @@
    "says": "Enemy in Shadows town map of Bögenhafen (no scale).",
    "mood": "market street",
    "belongs_to": "Enemy in Shadows",
-   "scale": null
+   "scale": null,
+   "fit": {
+    "at": [
+     13142,
+     8450
+    ],
+    "reach_miles": 3,
+    "note": "at: the town on the world sheet (world-sheets.json names); a PC whose world point is within reach_miles of it is in the town, so its map shows them (region travel Build 2, 2026-11-20). The way in: the middle of the map."
+   }
   },
   {
    "id": "altdorf",
@@ -3577,7 +4307,15 @@
    "says": "Enemy in Shadows overview map of Altdorf, unlabelled (no scale).",
    "mood": "market street",
    "belongs_to": "Enemy in Shadows",
-   "scale": null
+   "scale": null,
+   "fit": {
+    "at": [
+     13495,
+     8140
+    ],
+    "reach_miles": 4,
+    "note": "at: the town on the world sheet (world-sheets.json names); a PC whose world point is within reach_miles of it is in the town, so its map shows them (region travel Build 2, 2026-11-20). The way in: the middle of the map."
+   }
   },
   {
    "id": "weissbruck",
@@ -3595,7 +4333,15 @@
    "says": "Enemy in Shadows town map of Weissbruck, unlabelled (no scale).",
    "mood": "docks",
    "belongs_to": "Enemy in Shadows",
-   "scale": null
+   "scale": null,
+   "fit": {
+    "at": [
+     13290,
+     8275
+    ],
+    "reach_miles": 2.5,
+    "note": "at: the town on the world sheet (world-sheets.json names); a PC whose world point is within reach_miles of it is in the town, so its map shows them (region travel Build 2, 2026-11-20). The way in: the middle of the map."
+   }
   },
   {
    "id": "middenheim",
@@ -3613,7 +4359,15 @@
    "says": "Middenheim module city map, unlabelled (module scale, 25 yards to 76 px).",
    "mood": "market street",
    "belongs_to": "Middenheim",
-   "scale": "source"
+   "scale": "source",
+   "fit": {
+    "at": [
+     14030,
+     6825
+    ],
+    "reach_miles": 4,
+    "note": "at: the town on the world sheet (world-sheets.json names); a PC whose world point is within reach_miles of it is in the town, so its map shows them (region travel Build 2, 2026-11-20). The way in: the middle of the map."
+   }
   }
  ]
 }

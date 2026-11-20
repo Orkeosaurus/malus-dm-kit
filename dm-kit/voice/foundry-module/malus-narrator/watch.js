@@ -292,7 +292,7 @@ function onToken(td, changes, opts, userId) {
   lastPos.set(td.uuid, to);
   if (!tableGM() || ignored(userId)) return;
   const scene = td.parent, actor = td.actor;
-  if (Array.isArray(scene?.flags?.world?.travel?.m)) return;   // a travel map: travel.js words those moves (miles, places)
+  if (Array.isArray(scene?.flags?.world?.travel?.m) || scene?.flags?.world?.travel?.kind === "town") return;   // a travel or tied town map: travel.js words those moves
   const a = centre(td, from), b = centre(td, to);
   const ev = stamp("move", userId, {
     mode: sceneMode(scene), scene: scene?.name, token: td.name, tokenId: td.id, actor: actor?.name,

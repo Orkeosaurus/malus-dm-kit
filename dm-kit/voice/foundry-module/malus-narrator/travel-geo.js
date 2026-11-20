@@ -9,8 +9,11 @@
 //   transform m   [a, b, c, d, e, f]: wx = a*u + b*v + c, wy = d*u + e*v + f (map point to world point).
 //   warp          {s, n: [[ax, ay, cx, cy], ...]}: a smooth bend on top of m, exact at every tie (see "the warp").
 //                 toWorld and toMap take m alone, or anything that has m and maybe warp (a map, a scene's flag).
-//   a map         {id, title, kind: "region" | "town" | "cut" | "overview", official, m, warp?, span, at?, reach?}
-//                 span = miles across its longer side; a town has `at` (one world point) and `reach` (world px).
+//   a map         {id, title, kind: "region" | "town" | "cut" | "overview", official, m, warp?, span, own?, at?, reach?, enter?}
+//                 span = miles across its longer side; a town has `at` (one world point), `reach` (world px) and
+//                 `enter` (the way in, per cent of its picture); own = {across, down}: the miles its picture shows across
+//                 and down by its own printed scale (Build 2: where the sheet squeezes a stretch, that map's miles win).
+//   a leg         {from, to, via?: [[wx, wy], ...]}: a PC's journey, through the towns passed (via) when the DM gave them.
 // GENERIC: no campaign, place or map name lives in this file; the catalogue and world-sheets.json hold them.
 
 export const DIRS = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"];
@@ -252,15 +255,23 @@ export function fitTies(ties, { reach = null, smooth = null, warp = true } = {})
 //                                                               two official maps agree better than either with the sheet)
 //   {anchor: {name, here, world, size: [w, h]}, miles_across}  one town and the map's own scale, north up (when the
 //                                                               sheet draws that land its own way and no ties hold)
-//   {sheet: "<cut id>"}, {m: [a, b, c, d, e, f]}, or a town's {at: [wx, wy], reach_miles}
-// plus warp: false, reach and smooth (see fitTies) for ties.
+//   {crop: {of: "<map id>", rect: [left, top, right, bottom]}}  a plain crop of another tied map's picture (the same
+//                                                               drawing, enlarged; rect in per cent of that map): exact,
+//                                                               with that map's warp
+//   {on: "<map id>", ties: [{name, here: [u, v], there: [u, v]}]}  the same survey as another tied map at another scale
+//                                                               (its towns sit as that map's do): one affine fit from
+//                                                               this map's per cent to that one's, then that map's fit
+//   {sheet: "<cut id>"}, {m: [a, b, c, d, e, f]}, or a town's {at: [wx, wy], reach_miles, enter?: [u, v]}
+// plus warp: false, reach and smooth (see fitTies) for ties; and miles_across with size: [w, h] (the picture's pixels)
+// or miles_down, for the map's own scale (ownOf).
 // The ties of entry e in world points ({ties} or {error}); maps = the maps already in the chain (for via).
+// (A map drawn as another, fit.on, and a crop's check towns, fit.crop.check, give theirs the same way: through the other.)
 export function tiesOf(e, maps = []) {
-  const f = e?.fit ?? {};
-  if (!f.via) return { ties: f.ties ?? [] };
-  const via = maps.find((m) => m.id === f.via);
-  if (!via?.m) return { error: `${e.id}: its ties are on "${f.via}", which has no fit` };
-  return { ties: (f.ties ?? []).filter((t) => Array.isArray(t?.here) && Array.isArray(t?.there)).map((t) => ({ name: t.name, here: t.here, world: toWorld(via, t.there) })) };
+  const f = e?.fit ?? {}, ref = f.via ?? f.on ?? f.crop?.of, list = f.crop ? f.crop.check : f.ties;
+  if (!ref) return { ties: f.ties ?? [] };
+  const via = maps.find((m) => m.id === ref);
+  if (!via?.m) return { error: `${e.id}: its ties are on "${ref}", which has no fit` };
+  return { ties: (list ?? []).filter((t) => Array.isArray(t?.here) && Array.isArray(t?.there)).map((t) => ({ name: t.name, here: t.here, world: toWorld(via, t.there) })) };
 }
 // m for a fit by one anchor town and the map's own scale (north up): {m} or {error}
 export function anchorFit(f, mpp) {
@@ -269,6 +280,36 @@ export function anchorFit(f, mpp) {
   if (!mpp || !Number(f.miles_across)) return { error: "an anchor needs the map's miles_across and the sheet's miles per pixel" };
   const W = Number(f.miles_across) / mpp, H = W * Number(a.size[1]) / Number(a.size[0]);
   return { m: [W / 100, 0, a.world[0] - W / 100 * a.here[0], 0, H / 100, a.world[1] - H / 100 * a.here[1]] };
+}
+// m after A: a point's per cent goes through A first (to another map's per cent), then m
+export const compose = (m, A) => [m[0] * A[0] + m[1] * A[3], m[0] * A[1] + m[1] * A[4], m[0] * A[2] + m[1] * A[5] + m[2],
+  m[3] * A[0] + m[4] * A[3], m[3] * A[1] + m[4] * A[4], m[3] * A[2] + m[4] * A[5] + m[5]];
+// m and warp for a crop of a map already in the chain: {m, warp, own} or {error}
+export function cropFit(c, maps = []) {
+  const of = (maps ?? []).find((m) => m.id === c?.of);
+  if (!of?.m) return { error: `a crop of "${c?.of}", which has no fit` };
+  const [u0, v0, u1, v1] = (Array.isArray(c.rect) ? c.rect : []).map(Number);
+  if (![u0, v0, u1, v1].every((x) => isFinite(x)) || u1 <= u0 || v1 <= v0) return { error: "a crop needs rect: [left, top, right, bottom] in per cent of that map" };
+  const su = (u1 - u0) / 100, sv = (v1 - v0) / 100;
+  return { m: compose(of.m, [su, 0, u0, 0, sv, v0]), warp: of.warp ?? null, own: of.own ? { across: of.own.across * su, down: of.own.down * sv } : null };
+}
+// m and warp for a map drawn as another is (fit.on): {m, warp, fit} or {error}; fit = the affine fit between the two
+// pictures (its worstPct is in per cent of this map's width on the other map)
+export function onFit(f, maps = []) {
+  const of = (maps ?? []).find((m) => m.id === f?.on);
+  if (!of?.m) return { error: `drawn as "${f?.on}", which has no fit` };
+  const A = fitAffine((f.ties ?? []).filter((t) => Array.isArray(t?.here) && Array.isArray(t?.there)).map((t) => ({ name: t.name, here: t.here, world: t.there })));
+  if (A.error) return A;
+  return { m: compose(of.m, A.m), warp: of.warp ?? null, fit: A };
+}
+// A map's own scale from its fit: {across, down} miles of its picture, or null (no printed scale).
+// own: false keeps a printed bar out of the miles (one that disagrees with the books and the other maps).
+export function ownOf(f) {
+  const across = Number(f?.miles_across);
+  if (!across || f?.own === false) return null;
+  const size = Array.isArray(f.size) ? f.size : Array.isArray(f.anchor?.size) ? f.anchor.size : null;
+  const down = Number(f.miles_down) || (size && Number(size[0]) ? across * Number(size[1]) / Number(size[0]) : 0);
+  return down ? { across, down } : null;
 }
 // The travel maps, from the catalogue's entries with a fit and world-sheets.json's overview and cuts.
 // Answers {maps, mpp, errors}: mpp = miles per world pixel. A map without a fit is left out (stand-alone).
@@ -291,15 +332,18 @@ export function chain(catalogue, sheets) {
   while (todo.length) {
     const later = [];
     for (const e of todo) {
-      const f = e.fit;
-      if (f.via && !out.some((m) => m.id === f.via) && todo.some((x) => x.id === f.via)) { later.push(e); continue; }
+      const f = e.fit, dep = f.via ?? f.crop?.of ?? f.on;
+      if (dep && !out.some((m) => m.id === dep) && todo.some((x) => x.id === dep)) { later.push(e); continue; }
       if (Array.isArray(f.at)) {
         const reach = Number(f.reach_px) || (mpp ? (Number(f.reach_miles) || 3) / mpp : 0);
-        out.push({ id: e.id, title: e.title, kind: "town", official: true, at: [Number(f.at[0]), Number(f.at[1])], reach, span: mpp ? reach * 2 * mpp : reach * 2 });
+        const enter = Array.isArray(f.enter) && f.enter.length === 2 ? f.enter.map(Number) : [50, 50];
+        out.push({ id: e.id, title: e.title, kind: "town", official: true, at: [Number(f.at[0]), Number(f.at[1])], reach, enter, span: mpp ? reach * 2 * mpp : reach * 2 });
         continue;
       }
-      let m = null, warp = null;
-      if (f.sheet) { const c = cuts.get(f.sheet); if (c?.rect) m = rectTransform(c.rect); else errors.push(`${e.id}: no cut "${f.sheet}"`); }
+      let m = null, warp = null, own = ownOf(f);
+      if (f.crop) { const r = cropFit(f.crop, out); if (r.error) errors.push(`${e.id}: ${r.error}`); else { m = r.m; warp = r.warp; own = own ?? r.own; } }
+      else if (f.on) { const r = onFit(f, out); if (r.error) errors.push(r.error.startsWith(`${e.id}:`) ? r.error : `${e.id}: ${r.error}`); else { m = r.m; warp = r.warp; } }
+      else if (f.sheet) { const c = cuts.get(f.sheet); if (c?.rect) m = rectTransform(c.rect); else errors.push(`${e.id}: no cut "${f.sheet}"`); }
       else if (Array.isArray(f.m) && f.m.length === 6) m = f.m.map(Number);
       else if (f.anchor) { const r = anchorFit(f, mpp); if (r.error) errors.push(`${e.id}: ${r.error}`); else m = r.m; }
       else if (f.ties) {
@@ -307,9 +351,9 @@ export function chain(catalogue, sheets) {
         const r = t.error ? t : fitTies(t.ties, { reach: f.reach ?? null, smooth: f.smooth ?? null, warp: f.warp !== false });
         if (r.error) errors.push(r.error.startsWith(`${e.id}:`) ? r.error : `${e.id}: ${r.error}`); else { m = r.m; warp = r.warp ?? null; }
       }
-      if (m) out.push({ id: e.id, title: e.title, kind: e.kind, official: true, m, warp, span: span(m) });
+      if (m) out.push({ id: e.id, title: e.title, kind: e.kind, official: true, m, warp, span: span(m), own });
     }
-    if (later.length === todo.length) { for (const e of later) errors.push(`${e.id}: its ties are on "${e.fit.via}", which never got a fit`); break; }
+    if (later.length === todo.length) { for (const e of later) errors.push(`${e.id}: it hangs on "${e.fit.via ?? e.fit.crop?.of ?? e.fit.on}", which never got a fit`); break; }
     todo = later;
   }
   return { maps: out, mpp, errors };
@@ -377,40 +421,115 @@ export function project(p, a, b) {
   const q = along(a, b, t);
   return { t, raw, off: dist(p, q), at: q };
 }
-// The point a stop puts a token back at (R2-1): `part` 0..1, or `miles` from the start. Never past the leg's end.
-export function haltPoint(leg, { part, miles, mpp } = {}) {
-  const a = leg.from, b = leg.to, len = dist(a, b);
+// ---------- a leg's path (R1-5: the trail goes through the towns passed) ----------
+// A leg's path: from, each via point in order, to. A stretch's length is `len(a, b)` (world px by default; a miles
+// function such as milesFn gives miles).
+export const pathOf = (leg) => [leg?.from, ...(Array.isArray(leg?.via) ? leg.via : []), leg?.to].filter((p) => Array.isArray(p));
+export function pathLength(pts, len = dist) {
+  let s = 0;
+  for (let i = 1; i < (pts ?? []).length; i++) s += len(pts[i - 1], pts[i]) ?? 0;
+  return s;
+}
+// the point a share k (0 to 1) of the way along the path, counted by len: {w, i} (i = the stretch it is on, from 0)
+export function alongPath(pts, k, len = dist) {
+  if (!pts?.length) return { w: null, i: 0 };
+  const L = pathLength(pts, len);
+  if (pts.length < 2 || !L) return { w: pts[0], i: 0 };
+  let left = Math.max(0, Math.min(1, Number(k))) * L;
+  for (let i = 1; i < pts.length; i++) {
+    const s = len(pts[i - 1], pts[i]) ?? 0;
+    if (left <= s || i === pts.length - 1) return { w: along(pts[i - 1], pts[i], s ? Math.min(1, left / s) : 0), i: i - 1 };
+    left -= s;
+  }
+  return { w: pts[pts.length - 1], i: pts.length - 2 };
+}
+// where p falls on a path: {t: share of the way (by len, clamped), raw: below 0 before the start and above 1 past the
+// end, off: world px off the path, at: the nearest point on it, i: its stretch}
+export function projectPath(p, pts, len = dist) {
+  if (!pts?.length) return { t: 0, raw: 0, off: Infinity, at: p, i: 0 };
+  if (pts.length < 2) return { t: 0, raw: 0, off: dist(p, pts[0]), at: pts[0], i: 0 };
+  const L = pathLength(pts, len) || 1, n = pts.length - 1;
+  let best = null, before = 0;
+  for (let i = 1; i <= n; i++) {
+    const pr = project(p, pts[i - 1], pts[i]), s = len(pts[i - 1], pts[i]) ?? 0;
+    if (!best || pr.off < best.off - 1e-9) {
+      const t = (before + pr.t * s) / L;
+      const raw = i === n && pr.raw > 1 ? 1 + (pr.raw - 1) * s / L : i === 1 && pr.raw < 0 ? pr.raw * s / L : t;
+      best = { t, raw, off: pr.off, at: pr.at, i: i - 1 };
+    }
+    before += s;
+  }
+  return best;
+}
+// The point a stop puts a token back at (R2-1): `part` 0..1, or `miles` from the start, along the leg's path. Miles
+// are counted by milesFn (the maps' own scales) or the sheet's mpp. Never past the leg's end. {w, part, i} or {error}.
+export function haltPoint(leg, { part, miles, mpp, milesFn = null } = {}) {
+  const pts = pathOf(leg), mi = milesFn ?? (mpp ? (a, b) => dist(a, b) * mpp : null);
+  const len = mi ? pathLength(pts, mi) : null;
   let k;
   if (part != null) k = Number(part);
   else if (miles != null) {
-    if (!mpp) return { error: "this map chain has no scale, so a stop can't be given in miles: give a part (0.4) or a place" };
-    k = len ? Number(miles) / (len * mpp) : 0;
+    if (!mi) return { error: "this map chain has no scale, so a stop can't be given in miles: give a part (0.4) or a place" };
+    k = len ? Number(miles) / len : 0;
   } else return { error: "give a part of the leg (0.4), miles from its start, or a place on it" };
   if (!isFinite(k) || k < 0) return { error: "a stop must be on the leg: a part from 0 to 1" };
-  if (k > 1) return { error: `that is past the leg's end (the leg is ${sayMiles(len * (mpp ?? 0)) ?? "shorter"}): a stop can only be on the way` };
-  return { w: along(a, b, k), part: k };
+  if (k > 1) return { error: `that is past the leg's end (the leg is ${sayMiles(len ?? 0) ?? "shorter"}): a stop can only be on the way` };
+  const r = alongPath(pts, k, mi ?? dist);
+  return { w: r.w, part: k, i: r.i };
+}
+// The leg cut short at a halt: it ends at w, keeping the via points it had passed (the stretches before stretch i).
+export const haltedLeg = (leg, w, i = 0) => ({ ...leg, to: w, via: (Array.isArray(leg.via) ? leg.via : []).slice(0, Math.max(0, i)), halted: true });
+
+// ---------- miles by the maps' own scales (Build 2) ----------
+// The sheet squeezes some stretches (it places towns its own way), so where an official map with its own printed scale
+// holds both ends of a stretch, its miles are used: the ones the players read off that map. A stretch is measured in
+// that map's per cent (through its warp, so on its own drawing) times its miles across and down.
+export function ownMiles(map, a, b) {
+  if (!map?.own || !map.m) return null;
+  const p = toMap(map, a), q = toMap(map, b);
+  if (!p || !q) return null;
+  return Math.hypot((q[0] - p[0]) / 100 * map.own.across, (q[1] - p[1]) / 100 * map.own.down);
+}
+// the map whose own scale measures the stretch a-b: the closest official map with a scale that holds both ends
+export const scaleMap = (maps, a, b) => mapsHolding((maps ?? []).filter((m) => m.own && m.m && m.kind !== "town"), [a, b])[0] ?? null;
+// miles between two world points: {miles, by: <map id> | "sheet" | null}
+export function milesBetween(maps, mpp, a, b) {
+  const m = scaleMap(maps, a, b), own = m ? ownMiles(m, a, b) : null;
+  if (own != null) return { miles: own, by: m.id };
+  return { miles: mpp ? dist(a, b) * mpp : null, by: mpp ? "sheet" : null };
+}
+// (a, b) => miles | null, for words and legs
+export const milesFn = (maps, mpp) => (a, b) => milesBetween(maps, mpp, a, b).miles;
+// miles per world px over one stretch (what the DM's digest multiplies a stretch by); the sheet's off the scaled maps
+export function mppOver(maps, mpp, a, b) {
+  const d = dist(a, b), r = milesBetween(maps, mpp, a, b);
+  return d > 0 && r.miles != null ? r.miles / d : mpp;
 }
 
 // Names near a point. names: [{name, w: [wx, wy], known}] (known: pinned for the party; else printed on a map, for
-// the DM only). reach = world px within which a point is "at" a place. Answers
+// the DM only). reach = world px within which a point is "at" a place. Distances in words come from say(a, b) when
+// given (a town map in yards), else miles(a, b) (the maps' own scales, milesFn), else world px times mpp. Answers
 //   {at: {name, known} | null, pinned: {name, d, dir} | null, printed: {name, d, dir} | null, words}
 // words: "at Altdorf", "at Weissbruck (printed on the map, not pinned)",
 //        "about 21 miles south-west of Altdorf (nearest printed name: Kleindorf (not pinned), about 3 miles north)".
-export function placeWords(p, names, { mpp = null, reach = 0 } = {}) {
+const farWords = ({ mpp = null, miles = null, say = null } = {}) =>
+  (a, b) => (say ? say(a, b) : sayMiles(miles ? miles(a, b) : mpp ? dist(a, b) * mpp : null)) ?? "some way";
+export function placeWords(p, names, opts = {}) {
+  const { reach = 0 } = opts;
   const near = (list) => list.map((x) => ({ ...x, d: dist(p, x.w) })).sort((x, y) => x.d - y.d)[0] ?? null;
   const pinned = near((names ?? []).filter((x) => x.known));
   const printed = near((names ?? []).filter((x) => !x.known && !(names ?? []).some((k) => k.known && fold(k.name) === fold(x.name))));
-  const miles = (d) => sayMiles(mpp ? d * mpp : null) ?? "some way";
-  const rel = (x) => `${miles(x.d)} ${compass(x.w, p)} of ${x.name}`;
+  const far = farWords(opts);
+  const rel = (x) => `${far(x.w, p)} ${compass(x.w, p)} of ${x.name}`;
   let at = null;
   if (pinned && pinned.d <= reach) at = { name: pinned.name, known: true };
   else if (printed && printed.d <= reach) at = { name: printed.name, known: false };
   let words;
   if (at) words = at.known ? `at ${at.name}` : `at ${at.name} (printed on the map, not pinned)`;
-  else if (pinned) words = rel(pinned) + (printed && printed.d < pinned.d ? ` (nearest printed name: ${printed.name} (not pinned), ${miles(printed.d)} ${compass(p, printed.w)})` : "");
+  else if (pinned) words = rel(pinned) + (printed && printed.d < pinned.d ? ` (nearest printed name: ${printed.name} (not pinned), ${far(p, printed.w)} ${compass(p, printed.w)})` : "");
   else if (printed) words = `${rel(printed)} (printed on the map, not pinned)`;
   else words = "in open country";
-  const brief = (x) => (x ? { name: x.name, d: x.d, dir: compass(p, x.w) } : null);
+  const brief = (x) => (x ? { name: x.name, d: x.d, dir: compass(p, x.w), w: x.w } : null);
   return { at, pinned: brief(pinned), printed: brief(printed), words };
 }
 // a short name for a point: the place it is at, else "<n> miles <dir> of <pinned or printed name>"
@@ -418,7 +537,7 @@ export function shortPlace(p, names, opts = {}) {
   const r = placeWords(p, names, opts);
   if (r.at) return r.at.name;
   const x = r.pinned ?? r.printed;
-  return x ? `${sayMiles(opts.mpp ? x.d * opts.mpp : null) ?? "some way"} ${DIRS[(DIRS.indexOf(x.dir) + 4) % 8]} of ${x.name}` : "open country";
+  return x ? `${farWords(opts)(x.w, p)} ${DIRS[(DIRS.indexOf(x.dir) + 4) % 8]} of ${x.name}` : "open country";
 }
 
 // Is p apart from every other point? (gap: world px)
@@ -455,6 +574,30 @@ export function clip(a, b, [x0, y0, x1, y1]) {
     if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
   }
   return [along(a, b, t0), along(a, b, t1)];
+}
+// The parts of a path inside rect: [[a, b], ...] (a path that leaves and comes back gives more than one).
+export function clipPath(pts, rect) {
+  const out = [];
+  for (let i = 1; i < (pts ?? []).length; i++) { const c = clip(pts[i - 1], pts[i], rect); if (c && dist(c[0], c[1]) > 0) out.push(c); }
+  return out;
+}
+// The trail's dots on those parts (R1-5: a dotted line): about `step` apart, at most `max`, both ends of each part kept
+// when there is room. Answers [[x, y], ...].
+export function dotsOn(parts, step, max = 40) {
+  const L = (parts ?? []).reduce((s, [a, b]) => s + dist(a, b), 0);
+  if (!L || !(step > 0) || max < 1) return [];
+  const n = Math.max(Math.min(2, max), Math.min(max, Math.round(L / step) + 1));
+  if (n === 1) { const [a, b] = parts[0]; return [along(a, b, 0.5)]; }
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    let left = (k / (n - 1)) * L;
+    for (let j = 0; j < parts.length; j++) {
+      const [a, b] = parts[j], s = dist(a, b);
+      if (left <= s + 1e-9 || j === parts.length - 1) { out.push(along(a, b, s ? Math.min(1, left / s) : 0)); break; }
+      left -= s;
+    }
+  }
+  return out;
 }
 // A point outside rect is parked at the nearest point of its edge (a token whose place is off a map).
 export const park = (p, [x0, y0, x1, y1]) => [Math.min(x1, Math.max(x0, p[0])), Math.min(y1, Math.max(y0, p[1]))];

@@ -529,6 +529,38 @@ async function travelOp(scene, rec, op, a) {
   }
   return null;
 }
+// A book town's own map tied to the travel maps (region travel Build 2, R2-3): each PC in that town has their own token
+// at their spot there, and their player drags it; the DM's hand is set, for where the story put them. Pins are the
+// town's own (addPin). The same map opened under another place's name stays a plain town map (travelOp).
+async function townTied(rec, op, a, T) {
+  if (op === "move") return `Players drag their own tokens on ${rec.title}'s map (Dustin, 2026-11-20). Your hand, only where the story has put them: town {op: "set", place: "${rec.title}", who, at?, why}.`;
+  if (op === "set") return await T.townSet(SPACE, { map: rec.id, who: a.who ?? "party", at: a.at ?? null, why: a.why });
+  const before = await T.sceneForMap(rec.id, SPACE);
+  const scene = before ?? await T.sceneForMap(rec.id, SPACE, { make: true });
+  if (!scene) return `The map ${rec.id} could not be loaded (pack ${rec.source?.pack} missing?).`;
+  const made = !before;
+  if (made) await keepQuiet(scene, "made by town");
+  await T.sync(scene);
+  if (op === "pin") {
+    if (!a.name) return "pin needs name (and at, unless the name is printed on the map)";
+    return await addPin(scene, String(a.name).trim(), a.at ?? null, a.note ?? null, a.icon ?? null);
+  }
+  if (op === "where") return `"${scene.name}" (${rec.id}): ${rec.says ?? ""}\n${T.describeTown(scene)}` +
+    `\nPins the party knows here: ${(mflag(scene).pins ?? []).map(p => p.name).join(", ") || "none"}. "Not pinned" names are printed on the module's map for the DM: the party may not know them.`;
+  if (op !== "open" && op !== "show") return `town ops on ${rec.title}'s own map: open {place, go?} | set {place, who?, at?, why} | pin {place, name, at?, note?} | where {place}`;
+  await scene.update({ [`flags.world.${FLAG}.lastOpened`]: Date.now() });
+  if (a.go === false) return `${made ? "Prepared" : "Already prepared"}: "${scene.name}" (scene ${scene.id}). Not shown yet.\n${T.describeTown(scene)}`;
+  if (a.card !== false) await dmTools({ action: "card", title: scene.name, text: a.subtitle ?? "", seconds: 4 });
+  await scene.activate();
+  const notes = [];
+  const mood = (a.mood === null || a.mood === false) ? null : (a.mood ?? (made ? rec.mood : mflag(scene).mood));
+  if (mood) notes.push(`sound: ${String(await dmHelper({ action: "soundscape", op: "set", mood, scene: scene.id })).split("\n")[0]}`);
+  let v = null;
+  try { v = await T.arrive(SPACE, { place: rec.title }); } catch (e) { /* travel maps not loaded */ }
+  return [`${made ? "Made and opened" : "Opened"} "${scene.name}" (scene ${scene.id}): ${rec.says}`, T.describeTown(scene),
+    "Players can open it on their own screen with /map or the panel's Map button.", v ? `travel maps: ${v}` : "",
+    notes.length ? `Notes: ${notes.join("; ")}` : ""].filter(Boolean).join("\n");
+}
 function nearestName(scene, p) {
   const f = mflag(scene);
   const all = [...(f.pins ?? []), ...(f.gazetteer ?? [])];
@@ -1530,9 +1562,11 @@ switch (act) {
     if (op === "halt") return await T.halt(SPACE, { who: a.who ?? null, at: a.at });
     if (op === "bring") return await T.bring(SPACE, { who: a.who ?? null, to: a.to ?? "party" });
     if (op === "pin") return await T.pin(SPACE, { name: a.name, at: a.at ?? null, note: a.note ?? null, visited: a.visited === true, map: a.map ?? null });
+    if (op === "route") return await T.route(SPACE, { who: a.who ?? null, via: a.via ?? [] });
+    if (op === "trail") return await T.trail(SPACE, { clear: a.clear === true, show: a.show === true });
     if (op === "arrive") return (await T.arrive(SPACE, { place: a.place ?? a.name ?? null, note: a.note ?? null })) ??
       "Nothing marked: where the party is isn't set, or no place name is printed here (give place).";
-    if (op !== "show") return "journey ops: show {map?, go?} | where | set {who, at, why, map?} | halt {who?, at} | bring {who, to} | pin {name, at?, note?, visited?, map?} | arrive {place?, note?} | maps";
+    if (op !== "show") return "journey ops: show {map?, go?} | where | set {who, at, why, map?} | halt {who?, at} | bring {who, to} | route {who?, via: [towns]} | trail {clear?, show?} | pin {name, at?, note?, visited?, map?} | arrive {place?, note?} | maps";
     const r = await T.show(SPACE, { map: a.map ?? null });
     if (r.error === "unset") return `Where the PCs are in the world isn't set yet. Put them where the story has them first: ` +
       `journey {op: "set", who: "party", at: "<a place on the maps>", why: "..."}; or open a map by name: journey {op: "show", map: "${regions.find(e => e.fit)?.id ?? "<id>"}"}.`;
@@ -1559,6 +1593,12 @@ switch (act) {
     if (op === "maps") return "Town maps: " + cat.filter(e => e.kind === "town").map(e => `${e.id} (${e.title})`).join("; ") +
       ". A town with no map of its own: open a ready street or market map (find {want: \"town street\"}).";
     if (!name) return "town needs place: the town's name";
+    // a book town's own map tied to the travel maps (its catalogue fit has at): the PCs' tokens, dragged by their players
+    // (region travel Build 2, R2-3). The same map under another place's name stays as before: pins and the marker only.
+    const tiedRec = entryById(cat, a.map ?? name);
+    const T = globalThis.MalusTravel;
+    if (T && tiedRec?.kind === "town" && Array.isArray(tiedRec.fit?.at)
+      && [tiedRec.id, tiedRec.title, ...(tiedRec.aliases ?? [])].some(x => fold(x) === fold(name))) return await townTied(tiedRec, op, a, T);
     let scene = game.scenes.find(s => mflag(s).town && lc(s.name) === lc(name) && inSpace(s)) ?? null, made = false;
     let rec = scene ? recOf(cat, scene) : null;
     if (!scene) {

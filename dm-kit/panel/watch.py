@@ -339,9 +339,25 @@ def _still(at):
     return f"still {at}" if re.match(r"^(about|under|some way|open country)", at) else f"still at {at}"
 
 
+def _yards(m):
+    if m is None:
+        return None
+    y = m * 1760
+    if y < 15:
+        return "a few yards"
+    if y >= 1760:
+        return _miles(m)
+    return f"about {int(round(y / 10.0)) * 10} yards"
+
+
 def travel_line(first, last):
     """One PC's drops on a travel map since the last digest, as one line: the last drop wins, and the distance and
-    direction run from where the token stood before the first one."""
+    direction run from where the token stood before the first one. A drop on a book town's map (town: true) is a walk
+    inside the town: yards when the map has a scale, no road; its points are that map's own, so a run of drops is
+    measured only from the first drop on that same town map."""
+    town = bool(last.get("town"))
+    if bool(first.get("town")) != town or (town and first.get("map") != last.get("map")):
+        first = last
     pc = last.get("pc") or last.get("token") or "?"
     who = who_name(last.get("by"))
     gm = last.get("gm") and not last.get("asPlayer")
@@ -352,12 +368,14 @@ def travel_line(first, last):
     if isinstance(a, list) and isinstance(b, list) and len(a) == 2 and len(b) == 2:
         miles = math.hypot(b[0] - a[0], b[1] - a[1]) * mpp if isinstance(mpp, (int, float)) else None
         d = _compass(a, b) if (a[0], a[1]) != (b[0], b[1]) else None
-        far = _miles(miles) or "some way"
+        far = (_yards(miles) if town else _miles(miles)) or "some way"
         line = head + (f", {far} {d} of where it stood ({first.get('from') or '?'})." if d else f", back where it stood ({first.get('from') or '?'}).")
     elif first.get("from"):
         line = head + f", from {first.get('from')}."
     else:
         line = head + " (its first place on the travel maps)."
+    if town:
+        line += " That is inside the town: no road to play."
     if last.get("offMap"):
         line += " That is off the edge of that map: it shows on a wider one."
     still = last.get("still") or []

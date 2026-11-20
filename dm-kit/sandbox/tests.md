@@ -56,8 +56,11 @@ Set up: the player says who carries what; SM `light {who: "<PC> (Tutorial)", sou
 Check: the token lights 20 yards (a candle 10).
 
 ## journey-map
-Set up: SM `journey {op: "show"}`, then `journey {op: "move", to: "<place>"}`, `pin` a place they learn.
-Check: the sandbox's own marker moves, the miles are given, "Places you've been (Sandbox)" gets the pin.
+Set up: SM `journey {op: "show"}` (the copies stand at the hub inn from the start; if not, `journey {op: "set",
+who: "party", at: "The Old Toll Inn", why: "sandbox start"}`). A player drags their own token; answer the digest's
+travel line by `CLAUDE.md`, then `route {via}` or `halt {at}` if the road asks for it; `pin` a place they learn;
+`journey trail` lists the legs. Check: each copy has its own token, a drop moves no other token, the dotted trail is in
+the player's colour, "Places you've been (Sandbox)" gets the pin, and no campaign map or campaign token changes.
 
 ## town-map
 Set up: SM `town {place: "Grauburg", map: "weissbruck"}` (an unlabelled book map under an invented
@@ -205,7 +208,7 @@ Check: players see it tick; it hides when a campaign scene is active.
 
 ## travel
 Set up: read `procedures/travel.md`; DH `travel {stages, days}` and each `stage`. Check: weather,
-targets and encounters by the Stages rules; the Journey marker moves.
+targets and encounters by the Stages rules; the tokens stay where the players dropped them (`halt` if the road stops them).
 
 ## weather
 Set up: "make it night and raining": DH `pass` to the evening, SM `open {place: "<this place>", time:

@@ -1,6 +1,6 @@
 // Malus Narrator: /map for players (2026-11-20, thread "Build region-map travel"; Dustin: "could there be a /map
 // command for players"). Brief: project-files/briefs/region-travel.md, "6. /map for players".
-//   /map            the map with the party on it (the one journey show would pick)
+//   /map            the map with the party on it (the one journey show would pick: a book town's map in that town)
 //   /map out | in   the next wider or closer map that holds the party
 //   /map <name>     a map by name or id ("empire", "reikland", "old world"); an unclear name lists the choices
 //   /map back       back to the scene the table is on
@@ -8,7 +8,7 @@
 // not told. A travel scene nobody has opened yet is made by the table GM window on request (travel.js); with no GM
 // window on, it says so. The panel's Map button runs /map, and a second press /map back.
 import * as G from "./travel-geo.js";
-import { party, readState, tf, loadChain, spaceOf, travelScenes } from "./travel.js";
+import { party, readState, tf, loadChain, spaceOf, mapScenes } from "./travel.js";
 
 const CH = "module.malus-narrator";
 const waits = new Map();
@@ -47,13 +47,13 @@ export async function mapCommand(text) {
     return { back: to?.id ?? null };
   }
   const space = spaceNow(), ch = await loadChain(), st = readState(space);
-  const maps = ch.maps.filter((m) => m.kind !== "town");
+  const maps = ch.maps;
   const pts = party(space).map((a) => st.pcs?.[a.id]?.w).filter(Boolean);
   const current = tf(viewed)?.map ?? null;
   const r = G.chooseMap(cmd, { maps, pts, current });
   if (r.error) { warn(r.error); return r; }
   if (r.choices) { say(`Which map? ${r.choices.join("; ")}`); return r; }
-  let scene = travelScenes(space).find((s) => tf(s).map === r.id) ?? null;
+  let scene = mapScenes(space).find((s) => tf(s).map === r.id) ?? null;
   if (!scene) {
     if (game.user.isGM && globalThis.MalusTravel) { scene = await globalThis.MalusTravel.sceneForMap(r.id, space, { make: true }); if (scene) await globalThis.MalusTravel.sync(scene); }
     else {
@@ -64,14 +64,14 @@ export async function mapCommand(text) {
     }
   }
   if (!scene) { warn(`"${r.title}" can't be opened.`); return { error: "no scene" }; }
-  if (!tf(viewed)?.m && viewed) backTo = viewed.id;
+  if (!tf(viewed)?.map && viewed) backTo = viewed.id;
   if (scene.id !== viewed?.id) await scene.view();
   return { id: r.id, scene: scene.id };
 }
 
 // The panel's Map button: /map, or /map back while this window is on a travel map it opened.
 export function toggleMap() {
-  return mapCommand(tf(viewing())?.m && backTo ? "/map back" : "/map");
+  return mapCommand(tf(viewing())?.map && backTo ? "/map back" : "/map");
 }
 
 export function initMapCommand() {

@@ -7,13 +7,19 @@
 //     scene switches. Only the player's hand moves a PC's token, except the DM's journey set, halt and bring.
 //   - Places the party knows are kept as world points with one page each in "Places you've been"; every travel
 //     map that covers one shows its pin (visited: solid; heard of: fainter).
+//   Build 2 (2026-11-20): the trail is dotted and goes through the towns passed (route); trail {clear} hides it.
+//     Miles come from the closest official map with its own printed scale (travel-geo milesFn), the sheet's elsewhere.
+//     A book town's map (R2-3) is tied to the world by one point: a PC in that town has a token there at their own
+//     spot in the town, and a drag there moves only that spot (no road, no Stages).
 // State: flags world.travel on the space's "Places you've been" journal (campaign or sandbox), so it is in every
 // world backup and survives a rebuild:
-//   {v, pcs: {<actorId>: {w, t, by, map}}, legs: [{id, pc, name, from, to, t, by, kind, halted?}] (last 60),
-//    places: [{name, w, visited, page, t}], names: {<mapId>: [[name, wx, wy], ...]}, namesKey: {<mapId>: <hash of its tie>},
-//    journeyStart}
+//   {v, pcs: {<actorId>: {w, t, by, map, town?: {map, u: [x%, y%]}}}, legs: [{id, pc, name, from, to, via?, t, by, kind,
+//    halted?}] (last 60), places: [{name, w, visited, page, t}], names: {<mapId>: [[name, wx, wy], ...]},
+//    namesKey: {<mapId>: <hash of its tie>}, journeyStart, trailFrom}
 // A travel scene carries flags world.travel {map, title, kind, m, warp, mpp, v}: its map's transform (per cent of its
-// picture to world pixels) and the world's miles per pixel, written when the scene is made or first shown.
+// picture to world pixels) and the world's miles per pixel, written when the scene is made or first shown. A town
+// scene carries {map, title, kind: "town", at, reach, enter, v}: its one world point, how far the town reaches (world
+// px) and its way in (per cent of its picture).
 // Drags are handled in the one table GM window, like watch.js. globalThis.MalusTravel is for the Scene Maker,
 // the DM Helper, map-command.js and the build test. GENERIC: no campaign, place or PC name lives here.
 import * as G from "./travel-geo.js";
@@ -84,7 +90,7 @@ export async function loadChain(force = false) {
   const printed = new Map();
   for (const n of sheets?.names ?? []) if (Array.isArray(n) && n.length >= 3) printed.set(G.fold(n[0]), [String(n[0]), Number(n[1]), Number(n[2])]);
   for (const e of cat?.maps ?? []) {
-    if (!e?.fit?.ties) continue;
+    if (!e?.fit?.ties && !e?.fit?.crop?.check) continue;
     const t = G.tiesOf(e, c.maps);
     for (const x of t.ties ?? []) {
       if (x?.name && Array.isArray(x.world) && !printed.has(G.fold(x.name))) printed.set(G.fold(x.name), [String(x.name), Math.round(Number(x.world[0])), Math.round(Number(x.world[1]))]);
@@ -100,6 +106,16 @@ const rectOf = (s) => { const d = dims(s); return { x: d.sceneX, y: d.sceneY, w:
 export const tf = (s) => s?.flags?.world?.travel ?? null;
 const isTravel = (s) => Array.isArray(tf(s)?.m);
 export const travelScenes = (space) => game.scenes.filter((s) => isTravel(s) && inSpace(s, space) && ours(s));
+// town maps (R2-3): a book town's own map, tied to the world by one point
+const isTown = (s) => tf(s)?.kind === "town" && Array.isArray(tf(s)?.at);
+export const townScenes = (space) => game.scenes.filter((s) => isTown(s) && inSpace(s, space) && ours(s));
+export const mapScenes = (space) => [...travelScenes(space), ...townScenes(space)];
+const inTown = (t, w) => Array.isArray(w) && Array.isArray(t?.at) && G.dist(w, t.at) <= (Number(t.reach) || 0);
+// Is this scene that town's own map, and not its book map used for another place ("Grauburg" on Weissbruck's map)?
+function namesTown(scene, map) {
+  const n = G.fold(String(scene?.name ?? "").replace(/^zz travel test:\s*/i, "").replace(/\s*\((sandbox|tutorial)\)\s*$/i, ""));
+  return [map?.id, map?.title, ...(map?.aliases ?? [])].filter(Boolean).some((x) => G.fold(x) === n);
+}
 function levelOf(scene) { try { return scene.initialLevel?.id ?? scene.levels?.contents?.[0]?.id ?? null; } catch (e) { return null; } }
 const L = (scene, o) => { const l = levelOf(scene); return l ? { ...o, level: l } : o; };
 export function sceneToWorld(scene, p) {
@@ -116,9 +132,9 @@ const worldPerPx = (scene) => G.worldSize(tf(scene).m)[0] / rectOf(scene).w;
 const centreOf = (t) => { const gs = dims(t.parent).size; return { x: t.x + (t.width ?? 1) * gs / 2, y: t.y + (t.height ?? 1) * gs / 2 }; };
 
 // ---------- state ----------
-const JOURNAL = (space) => (testOn() ? `${testRun.prefix}Places you've been` : space === "sandbox" ? "Places you've been (Sandbox)" : "Places you've been");
-export function placesJournal(space) {
-  if (testOn()) return game.journal.find((x) => x.getFlag?.("world", TEST_FLAG) === testRun.id) ?? null;
+const JOURNAL = (space) => (testOn() ? `${testRun.prefix}Places you've been${space === "sandbox" ? " (Sandbox)" : ""}` : space === "sandbox" ? "Places you've been (Sandbox)" : "Places you've been");
+export function placesJournal(space) {     // a test run keeps one state journal per space too (travelTestSpace)
+  if (testOn()) return game.journal.find((x) => x.getFlag?.("world", TEST_FLAG) === testRun.id && (x.getFlag("world", "travelTestSpace") ?? "campaign") === space) ?? null;
   return game.journal.find((x) => ours(x) && x.getFlag?.("world", FLAG)?.journal && !!x.getFlag("world", "sandbox") === (space === "sandbox"))
     ?? game.journal.find((x) => ours(x) && x.name === JOURNAL(space)) ?? null;
 }
@@ -129,7 +145,7 @@ async function ensureJournal(space) {
   let j = placesJournal(space);
   if (j) return j;
   if (testOn()) return await JournalEntry.create({ name: JOURNAL(space), folder: (await folder(TEST_FOLDER, "JournalEntry")).id,
-    ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE }, flags: { world: { [TEST_FLAG]: testRun.id } } });
+    ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE }, flags: { world: { [TEST_FLAG]: testRun.id, travelTestSpace: space } } });
   return await JournalEntry.create({ name: JOURNAL(space), ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
     ...(space === "sandbox" ? { folder: (await folder("Sandbox", "JournalEntry")).id } : {}),
     flags: { world: { [FLAG]: { journal: true }, ...(space === "sandbox" ? { sandbox: true } : {}) } } });
@@ -210,17 +226,21 @@ async function sourceDoc(src) {
   return await game.packs.get(src.pack)?.getDocument(src.id) ?? null;
 }
 // The scene for one map of the chain in this space; made when asked (make: true).
+// A town's map is the Scene Maker's town scene of that name (made by town open, or here), so the two never make two.
 export async function sceneForMap(mapId, space, { make = false } = {}) {
-  const have = travelScenes(space).find((s) => tf(s).map === mapId)
-    ?? game.scenes.find((s) => inSpace(s, space) && ours(s) && s.getFlag("world", FLAG)?.journey && s.getFlag("world", FLAG)?.map === mapId);
-  if (have) { await adopt(have); return have; }
-  if (!make) return null;
   const ch = await loadChain();
   const map = ch.maps.find((m) => m.id === mapId);
-  if (!map || map.kind === "town") return null;
+  const sm = (s) => s.getFlag("world", FLAG) ?? {};
+  const have = mapScenes(space).find((s) => tf(s).map === mapId)
+    ?? game.scenes.find((s) => inSpace(s, space) && ours(s) && sm(s).map === mapId && !tf(s)
+      && (map?.kind === "town" ? sm(s).town && namesTown(s, map) : sm(s).journey));
+  if (have) { await adopt(have); return have; }
+  if (!make || !map) return null;
+  const town = map.kind === "town";
   const e = ch.cat.find((x) => x.id === mapId);
-  const name = testOn() ? `${testRun.prefix}${map.title}` : `Journey: ${map.title}${space === "sandbox" ? " (Sandbox)" : ""}`;
-  const travel = { map: map.id, title: map.title, kind: map.kind, m: map.m, warp: map.warp ?? null, mpp: ch.mpp, v: 1 };
+  const name = testOn() ? `${testRun.prefix}${map.title}` : town ? map.title : `Journey: ${map.title}${space === "sandbox" ? " (Sandbox)" : ""}`;
+  const travel = town ? townFlag(map) : { map: map.id, title: map.title, kind: map.kind, m: map.m, warp: map.warp ?? null, mpp: ch.mpp, v: 1 };
+  const kindFlags = town ? { kind: "town", town: true } : { kind: "region", journey: true };
   const owner = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER };
   const space_ = { ...(space === "sandbox" ? { tutorial: true } : {}), ...(testOn() ? { [TEST_FLAG]: testRun.id } : {}) };
   let data;
@@ -238,7 +258,7 @@ export async function sceneForMap(mapId, space, { make = false } = {}) {
     }
     const gaz = (await readNames(doc)).map((x) => ({ name: x.name, x: Math.round(x.x), y: Math.round(x.y) }));
     data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { ...space_, travel,
-      [FLAG]: { place: name, map: map.id, kind: "region", source: doc.uuid, made: Date.now(), scaleOk: e.scale === "source", gazetteer: gaz, pins: [], journey: true } } });
+      [FLAG]: { place: name, map: map.id, source: doc.uuid, made: Date.now(), scaleOk: e.scale === "source", gazetteer: gaz, pins: [], artSet: e.art ?? null, ...kindFlags } } });
   } else if (e?.source?.img) {     // an official map that its module ships as a picture only (no scene): {img, width, height}
     let w = Number(e.source.width) || 0, h = Number(e.source.height) || 0;
     if (!w || !h) { try { const tex = await (foundry.canvas?.loadTexture ?? globalThis.loadTexture)(e.source.img); w = tex?.width ?? 0; h = tex?.height ?? 0; } catch (err) { /* below */ } }
@@ -247,8 +267,9 @@ export async function sceneForMap(mapId, space, { make = false } = {}) {
     data = { width: w, height: h, padding: 0.1, levels: [{ name: map.title, background: { src, color: "#1b140d" } }],
       grid: { type: CONST.GRID_TYPES.GRIDLESS, size: 100, distance: e.source.miles_per_px ? Math.round(100 * Number(e.source.miles_per_px) * 100) / 100 : 1, units: "mi" },
       initial: { x: Math.round(w / 2), y: Math.round(h / 2), scale: 0.4 },
-      flags: { world: { ...space_, travel, [FLAG]: { place: name, map: map.id, kind: "region", source: e.source.img, made: Date.now(), scaleOk: !!e.source.miles_per_px, gazetteer: [], pins: [], journey: true } } } };
-  } else {
+      flags: { world: { ...space_, travel, [FLAG]: { place: name, map: map.id, source: e.source.img, made: Date.now(), scaleOk: !!e.source.miles_per_px, gazetteer: [], pins: [], ...kindFlags } } } };
+  } else if (town) return null;
+  else {
     const sh = ch.sheets ?? {}, W = sh.sheet?.width, H = sh.sheet?.height;
     const rect = map.kind === "overview" ? [0, 0, W, H] : (sh.cuts ?? []).find((c) => c.id === map.id)?.rect;
     if (!rect) return null;
@@ -265,17 +286,48 @@ export async function sceneForMap(mapId, space, { make = false } = {}) {
   data.environment = { ...(data.environment ?? {}), darknessLevel: 0, globalLight: { ...(data.environment?.globalLight ?? {}), enabled: true } };
   return await Scene.create(data);
 }
+// A travel scene made before its map had `art` (the unlabelled picture) shows the book's own picture still: switch it once,
+// and only while it still shows the source scene's picture, so a picture Dustin chose later stays. artSet records it.
+async function artOn(scene, e, f) {
+  if (!e?.art || f.artSet === e.art) return;
+  let lv = null;
+  try { lv = scene.initialLevel ?? scene.levels?.contents?.[0] ?? null; } catch (err) { lv = null; }
+  const now = lv?.background?.src ?? scene.background?.src ?? null;
+  try {
+    if (now !== e.art) {
+      const doc = e.source?.pack ? await sourceDoc(e.source) : null;
+      let was = null;
+      try { was = doc ? (doc.initialLevel ?? doc.levels?.contents?.[0] ?? null)?.background?.src ?? doc.background?.src ?? null : e.source?.img ?? null; } catch (err) { was = doc?.background?.src ?? null; }
+      if (was && now !== was) return;     // someone chose another picture: leave it
+      if (lv?.update) await lv.update({ "background.src": e.art }, { malusTravel: true });
+      else await scene.update({ "background.src": e.art }, { malusTravel: true });
+    }
+    await scene.update({ [`flags.world.${FLAG}.artSet`]: e.art }, { malusTravel: true });
+  } catch (err) { console.warn("Malus Travel | art of", scene.name, err); }
+}
 // A Journey scene from before this build: give it its transform, its pins become world places, its marker tile hides.
+const townFlag = (map) => ({ map: map.id, title: map.title, kind: "town", at: map.at.map((v) => Math.round(v)), reach: Math.round(map.reach), enter: map.enter ?? [50, 50], v: 1 });
 export async function adopt(scene) {
   const ch = await loadChain();
   const f = scene.getFlag("world", FLAG) ?? {};
   const mapId = tf(scene)?.map ?? f.map;
   const map = ch.maps.find((m) => m.id === mapId);
+  if (map?.kind === "town") {     // a town's own map (R2-3): its one world point; its pins stay the Scene Maker's own
+    const t = tf(scene);
+    if (!t && !(f.town && namesTown(scene, map))) return false;
+    const want = townFlag(map);
+    if (JSON.stringify(t) !== JSON.stringify(want)) await scene.update({ "flags.world.travel": want,
+      ownership: { ...(scene.ownership ?? {}), default: Math.max(scene.ownership?.default ?? 0, CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER) }, navigation: true }, { malusTravel: true });
+    const marker = !t && f.marker ? scene.tiles.get(f.marker) : null;     // the old party marker hides: the PCs have tokens
+    if (marker && !marker.hidden) await scene.updateEmbeddedDocuments("Tile", [{ _id: marker.id, hidden: true }], { malusTravel: true });
+    return true;
+  }
   if (!map?.m) return false;
   const t = tf(scene);
   const same = t && JSON.stringify([t.m, t.warp ?? null]) === JSON.stringify([map.m, map.warp ?? null]) && t.mpp === ch.mpp;
   if (!same) await scene.update({ "flags.world.travel": { map: map.id, title: map.title, kind: map.kind, m: map.m, warp: map.warp ?? null, mpp: ch.mpp, v: 1 },
     ownership: { ...(scene.ownership ?? {}), default: Math.max(scene.ownership?.default ?? 0, CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER) }, navigation: true }, { malusTravel: true });
+  await artOn(scene, ch.cat.find((x) => x.id === map.id), f);
   if (!t) {
     const space = spaceOf(scene);
     const marker = f.marker ? scene.tiles.get(f.marker) : null;
@@ -294,12 +346,19 @@ export async function adopt(scene) {
 
 // ---------- drawing a scene from the state ----------
 // Each PC with a world point gets one token of its own actor; a point off this map parks the token hidden at the edge.
+// On a town map: a PC in the town stands at their own spot there (else the way in); a PC out of it is hidden there.
+const spotOf = (scene, s) => {
+  const t = tf(scene), r = rectOf(scene), own = s?.town?.map === t.map && Array.isArray(s.town.u);
+  const u = own ? s.town.u : (t.enter ?? [50, 50]);
+  return { x: r.x + u[0] / 100 * r.w, y: r.y + u[1] / 100 * r.h, own };
+};
 async function syncTokens(scene, st, space, { only = null, fanned = true } = {}) {
-  const r = rectOf(scene), size = tokenPx(scene), gs = r.size;
+  const r = rectOf(scene), size = tokenPx(scene), gs = r.size, town = isTown(scene);
   const want = [];
   for (const a of party(space)) {
     const s = st.pcs?.[a.id];
     if (!s?.w) continue;
+    if (town) { const p = spotOf(scene, s); want.push({ a, p: { x: p.x, y: p.y }, hidden: !inTown(tf(scene), s.w) }); continue; }
     const q = worldToScene(scene, s.w);
     if (!q) continue;
     const pad = size / 2;
@@ -368,43 +427,75 @@ async function syncPins(scene, st, space) {
       strokeWidth: Math.max(2, Math.round(fs / 12)), elevation: 11, hidden: false, locked: true, flags: tag, ...look };
     const d = scene.drawings.find((x) => x.flags?.world?.travel?.place === key) ?? scene.drawings.find((x) => G.fold(x.flags?.world?.[FLAG]?.pin) === key);
     if (!d) newLabels.push(L(scene, labelData));
-    else if (Math.abs(d.x - labelData.x) > 1 || Math.abs(d.y - labelData.y) > 1 || d.fillAlpha !== labelData.fillAlpha || d.flags?.world?.travel?.place !== key) labels.push({ _id: d.id, ...labelData });
+    else if (d.hidden || Math.abs(d.x - labelData.x) > 1 || Math.abs(d.y - labelData.y) > 1 || d.fillAlpha !== labelData.fillAlpha || d.flags?.world?.travel?.place !== key) labels.push({ _id: d.id, ...labelData });
   }
+  // a place no longer in the state (a sandbox reset starts its places again): its banner hides (its pin goes back with the
+  // reset's own pins); the campaign never drops a place
+  const keys = new Set((st.places ?? []).map((p) => G.fold(p.name)));
+  for (const d of scene.drawings) { const k = d.flags?.world?.travel?.place; if (k && !keys.has(k) && !d.hidden) labels.push({ _id: d.id, hidden: true }); }
   if (newNotes.length) await scene.createEmbeddedDocuments("Note", newNotes, { malusTravel: true });
   if (notes.length) await scene.updateEmbeddedDocuments("Note", notes, { malusTravel: true });
   if (newLabels.length) await scene.createEmbeddedDocuments("Drawing", newLabels, { malusTravel: true });
   if (labels.length) await scene.updateEmbeddedDocuments("Drawing", labels, { malusTravel: true });
 }
 
-// Legs: one thin line each, in the player's colour, the current journey's at 60%, older ones at 30%. A leg that falls
-// off the state (only the last 60 are kept) is hidden, never deleted.
+// The trail (R1-5, R2-1): each leg a dotted line in its player's colour along its path (through the towns passed, when
+// the DM gave a route). The current journey's legs: a dot about every third of a token, at most 40 a leg, 80% opaque;
+// older legs: half as many, at most 12, at 30%. Legs from before a trail {clear} are not drawn. Dots are kept by leg id
+// and number; spare ones (a leg that fell off the last 60, a shorter leg, Build 1's lines) are hidden and taken again
+// for the next leg, so a scene never holds more dots than its trail once showed. Nothing is deleted.
+const NOW_DOTS = 40, OLD_DOTS = 12;
 async function syncLegs(scene, st, { only = null } = {}) {
   const r = rectOf(scene), size = tokenPx(scene), rect = [r.x, r.y, r.x + r.w, r.y + r.h];
-  const creates = [], updates = [];
-  const ids = new Set((st.legs ?? []).map((l) => l.id));
-  for (const leg of st.legs ?? []) {
+  const legs = st.legs ?? [], ids = new Set(legs.map((l) => l.id));
+  const dw = Math.max(8, Math.round(size * 0.16)), step = size * 0.35;
+  const want = new Map();
+  for (const leg of legs) {
     if (only && !only.includes(leg.id)) continue;
-    const a = worldToScene(scene, leg.from), b = worldToScene(scene, leg.to);
-    const seg = a && b ? G.clip([a.x, a.y], [b.x, b.y], rect) : null;
-    const d = scene.drawings.find((x) => x.flags?.world?.travel?.leg === leg.id);
-    if (!seg || G.dist(seg[0], seg[1]) < 2) { if (d && !d.hidden) updates.push({ _id: d.id, hidden: true }); continue; }
-    const x0 = Math.min(seg[0][0], seg[1][0]), y0 = Math.min(seg[0][1], seg[1][1]);
-    const data = { x: Math.round(x0), y: Math.round(y0), shape: { type: "p", width: Math.round(Math.abs(seg[1][0] - seg[0][0])) || 1, height: Math.round(Math.abs(seg[1][1] - seg[0][1])) || 1,
-      points: [Math.round(seg[0][0] - x0), Math.round(seg[0][1] - y0), Math.round(seg[1][0] - x0), Math.round(seg[1][1] - y0)] },
-      strokeWidth: Math.max(3, Math.round(size * 0.07)), strokeColor: colourOf(leg.pc), strokeAlpha: (leg.t ?? 0) >= (st.journeyStart ?? 0) ? 0.6 : 0.3,
-      fillType: CONST.DRAWING_FILL_TYPES?.NONE ?? 0, elevation: 5, hidden: false, locked: true, flags: { world: { travel: { leg: leg.id, pc: leg.pc } } } };
-    if (!d) creates.push(L(scene, data));
-    else updates.push({ _id: d.id, ...data });
+    const list = [];
+    if (!(st.trailFrom && (leg.t ?? 0) < st.trailFrom)) {
+      const path = G.pathOf(leg), q = path.map((w) => worldToScene(scene, w));
+      const parts = q.every(Boolean) ? G.clipPath(q.map((x) => [x.x, x.y]), rect) : [];
+      const len = parts.reduce((n, [a, b]) => n + G.dist(a, b), 0), now = (leg.t ?? 0) >= (st.journeyStart ?? 0);
+      if (len >= Math.max(2, size * 0.3)) for (const [x, y] of G.dotsOn(parts, now ? step : step * 2, now ? NOW_DOTS : OLD_DOTS))
+        list.push({ x: Math.round(x - dw / 2), y: Math.round(y - dw / 2), alpha: now ? 0.8 : 0.3 });
+    }
+    want.set(leg.id, list);
   }
-  if (!only) for (const d of scene.drawings) { const id = d.flags?.world?.travel?.leg; if (id && !ids.has(id) && !d.hidden) updates.push({ _id: d.id, hidden: true }); }
+  const tag = (d) => d.flags?.world?.travel ?? {};
+  const have = new Map(), spare = [];
+  for (const d of scene.drawings) {
+    const t = tag(d);
+    if (!t.leg && !t.spare) continue;
+    const scope = !!t.leg && want.has(t.leg), key = `${t.leg}:${t.dot}`;
+    if (scope && Number.isInteger(t.dot) && t.dot < want.get(t.leg).length && !have.has(key)) { have.set(key, d); continue; }
+    if (scope || t.spare || !ids.has(t.leg) || !Number.isInteger(t.dot)) spare.push(d);   // a leg out of scope keeps its dots
+  }
+  const creates = [], updates = [], fill = CONST.DRAWING_FILL_TYPES?.SOLID ?? 1;
+  for (const [legId, list] of want) {
+    const leg = legs.find((l) => l.id === legId), colour = colourOf(leg.pc);
+    list.forEach((dot, k) => {
+      const data = { x: dot.x, y: dot.y, shape: { type: "e", width: dw, height: dw }, fillType: fill, fillColor: colour, fillAlpha: dot.alpha,
+        strokeWidth: 0, strokeAlpha: 0, elevation: 0, hidden: false, locked: true, flags: { world: { travel: { leg: legId, pc: leg.pc, dot: k, spare: false } } } };
+      const d = have.get(`${legId}:${k}`) ?? spare.pop();
+      if (!d) { creates.push(L(scene, data)); return; }
+      const t = tag(d);
+      if (t.leg !== legId || t.dot !== k || d.hidden || Math.abs(d.x - data.x) > 0.5 || Math.abs(d.y - data.y) > 0.5 || d.fillAlpha !== data.fillAlpha
+        || d.shape?.type !== "e" || d.shape?.width !== dw || String(d.fillColor?.css ?? d.fillColor) !== String(colour)) updates.push({ _id: d.id, ...data });
+    });
+  }
+  for (const d of spare) if (!d.hidden || tag(d).spare !== true)
+    updates.push({ _id: d.id, hidden: true, fillAlpha: 0, strokeAlpha: 0, flags: { world: { travel: { spare: true, leg: null, dot: null } } } });
   if (creates.length) await scene.createEmbeddedDocuments("Drawing", creates, { malusTravel: true });
   if (updates.length) await scene.updateEmbeddedDocuments("Drawing", updates, { malusTravel: true });
+  return { dots: [...want.values()].reduce((n, l) => n + l.length, 0), made: creates.length };
 }
 
 // Everything on one travel scene, from the state. placing: the tool puts the tokens (show, set, bring), fanned.
 export async function sync(scene, { only = null } = {}) {
   if (!scene || !game.user.isGM) return null;
   await adopt(scene);
+  if (isTown(scene)) return await syncTokens(scene, readState(spaceOf(scene)), spaceOf(scene), { only });
   if (!isTravel(scene)) return null;
   const space = spaceOf(scene), st = readState(space);
   const ch = await loadChain();
@@ -416,15 +507,17 @@ export async function sync(scene, { only = null } = {}) {
 }
 
 // ---------- reading the state in words ----------
+// miles between world points: by the closest official map with its own printed scale, else the sheet's (Build 2)
+const milesOf = (ch, mpp) => (ch?.maps?.length ? G.milesFn(ch.maps, mpp) : (a, b) => (mpp ? G.dist(a, b) * mpp : null));
 function scales(scene, st, ch) {
   const mpp = tf(scene)?.mpp ?? ch?.mpp ?? null, wpp = worldPerPx(scene), size = tokenPx(scene) * wpp;
-  return { mpp, size, reach: Math.max(mpp ? REACH_MILES / mpp : 0, size), gap: Math.max(mpp ? APART_MILES / mpp : 0, 3 * size) };
+  return { mpp, miles: milesOf(ch, mpp), size, reach: Math.max(mpp ? REACH_MILES / mpp : 0, size), gap: Math.max(mpp ? APART_MILES / mpp : 0, 3 * size) };
 }
 // world-sized measures when no scene is at hand: a token on the resting map
 function worldScales(ch, map) {
-  const mpp = ch.mpp, [w, h] = map ? (map.kind === "town" ? [map.reach * 2, map.reach * 2] : G.worldSize(map.m)) : [1000, 1000];
+  const mpp = ch?.mpp ?? null, [w, h] = map ? (map.kind === "town" ? [map.reach * 2, map.reach * 2] : G.worldSize(map.m)) : [1000, 1000];
   const size = Math.min(w, h) * TOKEN_SHARE;
-  return { mpp, size, reach: Math.max(mpp ? REACH_MILES / mpp : 0, size), gap: Math.max(mpp ? APART_MILES / mpp : 0, 3 * size) };
+  return { mpp, miles: milesOf(ch, mpp), size, reach: Math.max(mpp ? REACH_MILES / mpp : 0, size), gap: Math.max(mpp ? APART_MILES / mpp : 0, 3 * size) };
 }
 const placed = (space, st) => party(space).filter((a) => st.pcs?.[a.id]?.w);
 
@@ -435,8 +528,9 @@ export async function statusLine(space = "campaign") {
   const known = pcs.filter((a) => st.pcs?.[a.id]?.w);
   if (!known.length) return `Travel maps: where the PCs are in the world isn't set yet (Scene Maker journey {op: "set"}).`;
   const names = namesOf(st), mpp = chainCache?.mpp ?? null, reach = mpp ? REACH_MILES / mpp : 50, gap = mpp ? APART_MILES / mpp : 200;
-  const pts = known.map((a) => st.pcs[a.id].w);
-  const parts = G.groups(pts, gap).map((g) => `${g.map((i) => first(known[i].name)).join(" and ")} ${g.length > 1 ? "together " : ""}${G.placeWords(G.centroid(g.map((i) => pts[i])), names, { mpp, reach }).words}`);
+  const pts = known.map((a) => st.pcs[a.id].w), miles = milesOf(chainCache, mpp);
+  const town = (g) => { const t = townIn(st, known[g[0]].id); return t && g.every((i) => townIn(st, known[i].id)?.id === t.id) ? ` (in ${t.title}: its town map shows them)` : ""; };
+  const parts = G.groups(pts, gap).map((g) => `${g.map((i) => first(known[i].name)).join(" and ")} ${g.length > 1 ? "together " : ""}${G.placeWords(G.centroid(g.map((i) => pts[i])), names, { mpp, reach, miles }).words}${town(g)}`);
   const unset = pcs.filter((a) => !st.pcs?.[a.id]?.w).map((a) => first(a.name));
   return `Travel maps: ${parts.join("; ")}${unset.length ? `; not set: ${unset.join(", ")}` : ""}.`;
 }
@@ -450,13 +544,14 @@ export async function where(space = "campaign") {
   if (!known.length) out.push(`Where the PCs are isn't set yet. Put them where the story has them: journey {op: "set", who: "party", at: "<place>", why: "..."}.`);
   for (const a of pcs) {
     const s = st.pcs?.[a.id];
-    out.push(`- ${first(a.name)} (${playerOf(a)?.name ?? "no player login"}): ${s?.w ? G.placeWords(s.w, names, sc).words : "not set"}` +
+    const tw = s?.w ? townWords(space, st, a.id) : null;
+    out.push(`- ${first(a.name)} (${playerOf(a)?.name ?? "no player login"}): ${s?.w ? G.placeWords(s.w, names, sc).words : "not set"}${tw ? `; ${tw}` : ""}` +
       `${s?.t ? `, since ${new Date(s.t).toLocaleString()} (${s.by ?? "?"})` : ""}.`);
   }
   if (known.length > 1) {
     const grs = G.groups(pts, sc.gap);
     if (grs.length === 1) out.push(`Together: ${known.map((a) => first(a.name)).join(", ")}.`);
-    else for (let i = 1; i < grs.length; i++) out.push(`Apart: ${grs[i].map((k) => first(known[k].name)).join(", ")}, ${G.sayMiles(G.dist(G.centroid(grs[0].map((k) => pts[k])), G.centroid(grs[i].map((k) => pts[k]))) * (sc.mpp ?? 0)) ?? "some way"} from ${grs[0].map((k) => first(known[k].name)).join(", ")}.`);
+    else for (let i = 1; i < grs.length; i++) out.push(`Apart: ${grs[i].map((k) => first(known[k].name)).join(", ")}, ${G.sayMiles(sc.miles(G.centroid(grs[0].map((k) => pts[k])), G.centroid(grs[i].map((k) => pts[k])))) ?? "some way"} from ${grs[0].map((k) => first(known[k].name)).join(", ")}.`);
   }
   if (known.length) {
     const all = G.mapsHolding(ch.maps, pts).map((m) => m.title);
@@ -464,7 +559,9 @@ export async function where(space = "campaign") {
   }
   const vis = (st.places ?? []).filter((p) => p.visited).map((p) => p.name), heard = (st.places ?? []).filter((p) => !p.visited).map((p) => p.name);
   out.push(`Places the party knows: visited ${vis.join(", ") || "none"}; heard of ${heard.join(", ") || "none"}.`);
-  out.push(`"Not pinned" names are printed on a map for your eyes: the party may not know them. Miles are straight lines read off the maps, so rough: the book's days and Stages decide how long a road takes.`);
+  const legs = (st.legs ?? []).filter((l) => !(st.trailFrom && (l.t ?? 0) < st.trailFrom));
+  out.push(`Trail: ${legs.length} leg${legs.length === 1 ? "" : "s"} drawn (${legs.filter((l) => (l.t ?? 0) >= (st.journeyStart ?? 0)).length} of this journey); journey trail lists them.`);
+  out.push(`"Not pinned" names are printed on a map for your eyes: the party may not know them. Miles are straight lines by the closest official map with its own printed scale (else the world sheet's), so rough: the book's days and Stages decide how long a road takes.`);
   if (ch.errors?.length) out.push(`Map ties with a problem: ${ch.errors.join("; ")}.`);
   return out.join("\n");
 }
@@ -513,14 +610,14 @@ function whoList(space, who) {
   for (const n of list) { const a = pcNamed(space, n); if (a) pcs.push(a); else bad.push(n); }
   return bad.length ? { error: `not a PC: ${bad.join(", ")}. PCs: ${party(space).map((a) => first(a.name)).join(", ")}` } : { pcs };
 }
-async function syncAll(space, opts = {}) { for (const s of travelScenes(space)) await sync(s, opts); }
+async function syncAll(space, opts = {}) { for (const s of mapScenes(space)) await sync(s, opts); }
 
 export async function show(space = "campaign", { map = null } = {}) {
   const ch = await loadChain(), st = readState(space);
   const pts = placed(space, st).map((a) => st.pcs[a.id].w);
   let m = null;
-  if (map) { const r = G.findMap(ch.maps.filter((x) => x.kind !== "town"), map); if (!r.map) return { error: r.error ?? `"${map}" could be: ${r.choices.join("; ")}` }; m = r.map; }
-  else m = G.restingMap(ch.maps.filter((x) => x.kind !== "town"), pts);
+  if (map) { const r = G.findMap(ch.maps, map); if (!r.map) return { error: r.error ?? `"${map}" could be: ${r.choices.join("; ")}` }; m = r.map; }
+  else m = G.restingMap(ch.maps, pts);      // a book town's map when every PC is in that town (R1-3)
   if (!m) return { error: pts.length ? "no travel map holds the party" : "unset" };
   const before = !!(await sceneForMap(m.id, space));
   const scene = await sceneForMap(m.id, space, { make: true });
@@ -529,6 +626,7 @@ export async function show(space = "campaign", { map = null } = {}) {
   return { scene, map: m, made: !before };
 }
 export function describeScene(scene) {
+  if (isTown(scene)) return describeTown(scene);
   const space = spaceOf(scene), st = readState(space), sc = scales(scene, st, chainCache), names = namesOf(st);
   const on = party(space).filter((a) => scene.tokens.some((t) => t.actorId === a.id && !t.hidden));
   const off = party(space).filter((a) => st.pcs?.[a.id]?.w && !on.includes(a));
@@ -552,18 +650,21 @@ export async function set(space, { who = "party", at, why, map = null } = {}) {
   return `Set ${w.pcs.map((a) => first(a.name)).join(", ")} at ${p.name} (${String(why).trim()}). No digest line: this is your hand, not a player's.`;
 }
 
+// everyone whose own last leg ends with the latest one: they travelled together (halt and route with no who)
+function travelledTogether(space, st, ch) {
+  const legs = st.legs ?? [], last = legs[legs.length - 1];
+  if (!last) return null;
+  const gap = worldScales(ch, G.restingMap(ch.maps, [last.to])).gap;
+  return party(space).filter((a) => { const l = [...legs].reverse().find((x) => x.pc === a.id); return l && G.dist(l.to, last.to) <= gap; });
+}
 export async function halt(space, { who = null, at } = {}) {
-  const ch = await loadChain();
+  const ch = await loadChain(), mi = milesOf(ch, ch.mpp);
   let out = [];
   const r = await serial(async () => {
     const st = readState(space), legs = st.legs ?? [];
     let pcs;
-    if (who == null) {   // everyone whose own last leg ends with the latest one: they travelled together
-      const last = legs[legs.length - 1];
-      if (!last) return "No leg to stop on: nobody has dropped a token yet.";
-      const gap = worldScales(ch, G.restingMap(ch.maps, [last.to])).gap;
-      pcs = party(space).filter((a) => { const l = [...legs].reverse().find((x) => x.pc === a.id); return l && G.dist(l.to, last.to) <= gap; });
-    } else { const w = whoList(space, who); if (w.error) return w.error; pcs = w.pcs; }
+    if (who == null) { pcs = travelledTogether(space, st, ch); if (!pcs) return "No leg to stop on: nobody has dropped a token yet."; }
+    else { const w = whoList(space, who); if (w.error) return w.error; pcs = w.pcs; }
     const opt = typeof at === "number" ? { part: at } : (typeof at === "object" && at && !Array.isArray(at) && at.miles != null) ? { miles: Number(at.miles) }
       : (typeof at === "string" && /^\s*\d+(\.\d+)?\s*(mi|miles?)\s*$/i.test(at)) ? { miles: parseFloat(at) } : null;
     let target = null;
@@ -572,16 +673,18 @@ export async function halt(space, { who = null, at } = {}) {
       const leg = [...legs].reverse().find((x) => x.pc === a.id);
       if (!leg) { out.push(`${first(a.name)}: no leg of their own to stop on`); continue; }
       let h;
-      if (opt) h = G.haltPoint(leg, { ...opt, mpp: ch.mpp });
+      const path = G.pathOf(leg);
+      if (opt) h = G.haltPoint(leg, { ...opt, mpp: ch.mpp, milesFn: mi });
       else {
-        const pr = G.project(target.w, leg.from, leg.to);
-        const tol = Math.max(ch.mpp ? 3 / ch.mpp : 0, G.dist(leg.from, leg.to) * 0.1);
-        h = pr.raw > 1.0001 ? { error: `${target.name} is past the end of the leg` } : pr.raw < -0.0001 || pr.off > tol ? { error: `${target.name} is not on that leg` } : { w: pr.at, part: pr.t };
+        const pr = G.projectPath(target.w, path);
+        const tol = Math.max(ch.mpp ? 3 / ch.mpp : 0, G.pathLength(path) * 0.1);
+        h = pr.raw > 1.0001 ? { error: `${target.name} is past the end of the leg` } : pr.raw < -0.0001 || pr.off > tol ? { error: `${target.name} is not on that leg` } : { w: pr.at, part: pr.t, i: pr.i };
       }
       if (h.error) { out.push(`${first(a.name)}: ${h.error}`); continue; }
-      leg.to = h.w.map((v) => Math.round(v)); leg.halted = true;
-      st.pcs[a.id] = { ...(st.pcs[a.id] ?? {}), w: leg.to, t: Date.now(), by: "the DM (halt)" };
-      out.push(`${first(a.name)} stopped ${Math.round(h.part * 100)}% of the way (${G.sayMiles(G.dist(leg.from, leg.to) * (ch.mpp ?? 0)) ?? "?"} from the start)`);
+      Object.assign(leg, G.haltedLeg(leg, h.w.map((v) => Math.round(v)), h.i ?? 0));
+      const { town, ...was } = st.pcs[a.id] ?? {};
+      st.pcs[a.id] = { ...was, w: leg.to, t: Date.now(), by: "the DM (halt)" };
+      out.push(`${first(a.name)} stopped ${Math.round(h.part * 100)}% of the way (${G.sayMiles(G.pathLength(G.pathOf(leg), (p, q) => mi(p, q) ?? 0)) ?? "?"} from the start)`);
     }
     await writeState(space, st);
     return null;
@@ -670,21 +773,180 @@ export async function arrive(space, { place = null, note = null } = {}) {
   return off > sc.gap ? `${r} The party's tokens stand ${G.sayMiles(off * (ch.mpp ?? 0)) ?? "some way"} from it: journey set them there if that is where the party is.` : r;
 }
 
+// ---------- the route and the trail (R1-5) ----------
+// route: the DM redraws a PC's last leg through the towns the road passed (in order). No token moves; the leg's dots
+// follow the road's bends, halt counts along it, and the answer gives the longer miles.
+export async function route(space, { who = null, via = [] } = {}) {
+  const list = [].concat(via ?? []).filter((x) => x != null && String(x).trim() !== "");
+  if (!list.length) return `route needs via: the towns the road passed, in order (via: ["<town>", "<town>"]). It redraws the last leg through them.`;
+  const ch = await loadChain(), mi = milesOf(ch, ch.mpp), m0 = (p, q) => mi(p, q) ?? 0;
+  const pts = [];
+  for (const v of list) { const p = await resolvePoint(space, v); if (p.error) return p.error; pts.push(p); }
+  const out = [];
+  const r = await serial(async () => {
+    const st = readState(space), legs = st.legs ?? [], names = namesOf(st);
+    let pcs;
+    if (who == null) { pcs = travelledTogether(space, st, ch); if (!pcs) return "No leg to redraw: nobody has dropped a token yet."; }
+    else { const w = whoList(space, who); if (w.error) return w.error; pcs = w.pcs; }
+    for (const a of pcs) {
+      const leg = [...legs].reverse().find((x) => x.pc === a.id);
+      if (!leg) { out.push(`${first(a.name)}: no leg of their own to redraw`); continue; }
+      const sc = worldScales(ch, G.legMap(ch.maps, leg.from, leg.to)), straight = m0(leg.from, leg.to);
+      leg.via = pts.map((p) => p.w.map((v) => Math.round(v)));
+      const long = G.pathLength(G.pathOf(leg), m0);
+      out.push(`${first(a.name)}: ${G.shortPlace(leg.from, names, sc)} to ${G.shortPlace(leg.to, names, sc)} by way of ${pts.map((p) => p.name).join(", ")}, ` +
+        `${G.sayMiles(long) ?? "some way"} that way (${G.sayMiles(straight) ?? "?"} straight)${straight && long > straight * 3 ? ". That is a long way round: check the names" : ""}`);
+    }
+    await writeState(space, st);
+    return null;
+  });
+  if (typeof r === "string") return r;
+  for (const s of travelScenes(space)) await syncLegs(s, readState(space));
+  return `${out.join("; ")}. No token moved and no digest line. Miles are straight stretches between those towns, so a road is longer still; the book's days and Stages decide how long it takes.`;
+}
+// trail: {clear: true} hides every leg drawn so far (kept in the state); {show: true} draws them all again; {} lists
+// each PC's last legs in words.
+export async function trail(space, { clear = false, show = false } = {}) {
+  if (clear || show) {
+    await serial(async () => { const st = readState(space); st.trailFrom = clear ? Date.now() : 0; await writeState(space, st); });
+    for (const s of travelScenes(space)) await syncLegs(s, readState(space));
+    return clear ? "Trail cleared: the legs drawn so far are hidden on every travel map (still kept; trail {show: true} brings them back). New drops draw new legs."
+      : "Trail shown: every kept leg is drawn again.";
+  }
+  const ch = await loadChain(), st = readState(space), names = namesOf(st), m0 = ((mi) => (p, q) => mi(p, q) ?? 0)(milesOf(ch, ch.mpp));
+  const legs = (st.legs ?? []).filter((l) => !(st.trailFrom && (l.t ?? 0) < st.trailFrom));
+  if (!legs.length) return `No legs drawn${st.trailFrom ? " since the trail was cleared" : " yet"}.`;
+  const lines = [];
+  for (const a of party(space)) {
+    const mine = legs.filter((l) => l.pc === a.id).slice(-5);
+    if (!mine.length) continue;
+    lines.push(`- ${first(a.name)}: ` + mine.map((l) => {
+      const sc = worldScales(ch, G.legMap(ch.maps, l.from, l.to));
+      return `${G.shortPlace(l.from, names, sc)} to ${G.shortPlace(l.to, names, sc)}${l.via?.length ? " (routed)" : ""}, ${G.sayMiles(G.pathLength(G.pathOf(l), m0)) ?? "?"}` +
+        `${l.halted ? ", stopped on the way" : ""} (${l.kind === "drag" ? `dropped by ${l.by}` : l.by})${(l.t ?? 0) >= (st.journeyStart ?? 0) ? "" : " [older]"}`;
+    }).join("; "));
+  }
+  return [`The trail (the last legs per PC; [older] = before the last arrival, drawn fainter):`, ...lines].join("\n");
+}
+
+// ---------- town maps (R2-3) ----------
+// the town (a map of the chain) a PC's world point is in, if any
+function townIn(st, id) {
+  const w = st.pcs?.[id]?.w;
+  return w ? (chainCache?.maps ?? []).find((m) => m.kind === "town" && inTown(m, w)) ?? null : null;
+}
+// the places on a town map, in scene px: its pins (the party knows them) and the names printed on it (the DM's eyes)
+function townNames(scene) {
+  const f = scene.getFlag("world", FLAG) ?? {};
+  return [...(f.pins ?? []).map((p) => ({ name: p.name, w: [p.x, p.y], known: true })),
+    ...(f.gazetteer ?? []).map((g) => ({ name: g.name, w: [g.x, g.y], known: false }))];
+}
+// a town map's yards per scene px when its scale is the module's own (the Scene Maker's scaleOk), else null
+function townYards(scene) {
+  if (!scene.getFlag("world", FLAG)?.scaleOk) return null;
+  const per = (Number(scene.grid?.distance) || 0) / (Number(scene.grid?.size) || dims(scene).size || 1), u = lc(scene.grid?.units);
+  const k = /^(yd|yard)/.test(u) ? 1 : /^(ft|feet|foot)/.test(u) ? 1 / 3 : /^(m|metres?|meters?)$/.test(u) ? 1.0936 : /^(mi|mile)/.test(u) ? 1760 : null;
+  return per && k ? per * k : null;
+}
+const sayYards = (y) => (y == null ? null : y < 15 ? "a few yards" : y < 1760 ? `about ${Math.round(y / 10) * 10} yards` : G.sayMiles(y / 1760));
+function townScales(scene) {
+  const size = tokenPx(scene), ypp = townYards(scene);
+  return { size, ypp, reach: size * 1.5, gap: size * 3, say: (a, b) => sayYards(ypp ? G.dist(a, b) * ypp : null) };
+}
+function townWords(space, st, id) {
+  const t = townIn(st, id);
+  if (!t) return null;
+  const scene = townScenes(space).find((s) => tf(s).map === t.id), s = st.pcs[id];
+  if (!scene || s.town?.map !== t.id) return `in ${t.title}${scene ? " (at the way in on its town map)" : ""}`;
+  const p = spotOf(scene, s);
+  return `in ${t.title}, ${G.placeWords([p.x, p.y], townNames(scene), townScales(scene)).words} on its town map`;
+}
+export function describeTown(scene) {
+  const space = spaceOf(scene), st = readState(space), t = tf(scene), sc = townScales(scene), names = townNames(scene);
+  const pcs = party(space), inn = pcs.filter((a) => inTown(t, st.pcs?.[a.id]?.w));
+  const out = pcs.filter((a) => st.pcs?.[a.id]?.w && !inn.includes(a)), unset = pcs.filter((a) => !st.pcs?.[a.id]?.w);
+  const words = (a) => { const p = spotOf(scene, st.pcs[a.id]); return p.own ? G.placeWords([p.x, p.y], names, sc).words : "at the way in"; };
+  const ws = worldScales(chainCache, null);
+  return [`In ${t.title}: ${inn.map((a) => `${first(a.name)} ${words(a)}`).join("; ") || "nobody, by the travel maps"}.` +
+    (out.length ? ` Not in the town by the travel maps: ${out.map((a) => `${first(a.name)} (${G.shortPlace(st.pcs[a.id].w, namesOf(st), ws)})`).join(", ")}; if the story has them here: town {op: "set", place: "${t.title}", who, why}.` : "") +
+    (unset.length ? ` Not set yet: ${unset.map((a) => first(a.name)).join(", ")}.` : ""),
+    `A town map: players drag their own tokens to the street or place they head for (no road and no Stages inside a town); a drop reaches you as a travel line in the digest. ` +
+    `${sc.ypp ? "Distances in yards by this map's scale." : "This map has no scale: no distances."} Pins here are the town's own (town pin).`].join("\n");
+}
+// town set: the DM puts PCs in a town where the story has them (arriving, a correction): at a pin, a printed name or
+// [x, y] per cent of the town map, else the way in. A PC outside the town comes to its world point. No digest line.
+export async function townSet(space, { map: mapId, who = "party", at = null, why } = {}) {
+  if (!String(why ?? "").trim()) return "set needs why: what in the story put them there (arriving, a correction).";
+  const w = whoList(space, who); if (w.error) return w.error;
+  const scene = await sceneForMap(mapId, space);
+  if (!scene || !isTown(scene)) return `"${mapId}" has no town map tied to the travel maps in the ${space} yet: town {op: "open"} first.`;
+  const t = tf(scene), r = rectOf(scene);
+  let u = null, name = "the way in";
+  if (Array.isArray(at)) { u = [Number(at[0]), Number(at[1])]; name = `${at[0]}% across, ${at[1]}% down`; }
+  else if (at != null && String(at).trim()) {
+    const list = townNames(scene), f = G.fold(at);
+    let hit = null;
+    for (const test of [(n) => n === f, (n) => n.startsWith(f), (n) => n.includes(f)]) {
+      const hits = list.filter((x) => test(G.fold(x.name))), uniq = [...new Set(hits.map((x) => x.name))];
+      if (uniq.length > 1) return `"${at}" could be: ${uniq.slice(0, 8).join("; ")}`;
+      if (hits.length) { hit = hits[0]; break; }
+    }
+    if (!hit) return `No pin or printed name "${at}" on the ${t.title} map. Names: ${list.slice(0, 12).map((x) => x.name).join(", ")}${list.length > 12 ? ", ..." : ""}; or give [x, y] per cent.`;
+    u = [Math.round((hit.w[0] - r.x) / r.w * 1000) / 10, Math.round((hit.w[1] - r.y) / r.h * 1000) / 10]; name = hit.name;
+  }
+  await serial(async () => {
+    const st = readState(space);
+    for (const a of w.pcs) {
+      const s = st.pcs[a.id] ?? {}, here = inTown(t, s.w);
+      st.pcs[a.id] = { ...s, w: here ? s.w : t.at.map((v) => Math.round(v)), t: Date.now(), by: `the DM (town set: ${String(why).trim()})`,
+        town: u ? { map: t.map, u } : here && s.town?.map === t.map ? s.town : null };
+    }
+    await writeState(space, st);
+  });
+  await syncAll(space);
+  return `Set ${w.pcs.map((a) => first(a.name)).join(", ")} in ${t.title} at ${name} (${String(why).trim()}). No digest line: this is your hand, not a player's.`;
+}
+// a PC's token dropped on a town map: only their spot in the town moves (no leg, no road)
+async function townDragged(scene, td, actor, user, space) {
+  const st = readState(space), t = tf(scene), r = rectOf(scene), sc = townScales(scene), names = townNames(scene);
+  const c = centreOf(td), u = [Math.round((c.x - r.x) / r.w * 1000) / 10, Math.round((c.y - r.y) / r.h * 1000) / 10];
+  const s = st.pcs?.[actor.id] ?? {}, here = inTown(t, s.w);
+  const was = here ? spotOf(scene, s) : null;
+  if (was && G.dist([was.x, was.y], [c.x, c.y]) < sc.size * 0.3) return null;           // a nudge
+  st.pcs[actor.id] = { ...s, w: here ? s.w : t.at.map((v) => Math.round(v)), t: Date.now(), by: user?.name ?? "?", map: t.map, town: { map: t.map, u } };
+  await writeState(space, st);
+  if (!here) for (const x of travelScenes(space)) if (x.tokens.some((k) => k.actorId === actor.id)) await syncTokens(x, st, space, { only: [actor.id] });
+  const word = (p, own) => (own ? G.placeWords(p, names, sc) : { words: "at the way in" });
+  const others = party(space).filter((a) => a.id !== actor.id && inTown(t, st.pcs?.[a.id]?.w));
+  const spots = others.map((a) => spotOf(scene, st.pcs[a.id])), pts = spots.map((p) => [p.x, p.y]);
+  const apart = G.apart([c.x, c.y], pts, sc.gap);
+  const still = apart ? G.groups(pts, sc.gap).map((g) => ({ who: g.map((i) => first(others[i].name)), at: word(pts[g[0]], spots[g[0]].own).words.replace(/^at /, "") })) : null;
+  const active = game.scenes.active;
+  const ev = { kind: "travel", town: true, mode: space === "sandbox" ? "tutorial" : "campaign", scene: scene.name, map: t.title ?? scene.name,
+    token: actor.name, pc: first(actor.name), actorId: actor.id, by: user?.name ?? "?", gm: !!user?.isGM, asPlayer: !!user?.isGM && gmPC()?.id === actor.id,
+    at: word([c.x, c.y], true).words, from: was ? word([was.x, was.y], was.own).words.replace(/^at /, "") : null,
+    miles: null, dir: was ? G.compass([was.x, was.y], [c.x, c.y]) : null,
+    fromW: was && sc.ypp ? [Math.round(was.x), Math.round(was.y)] : null, toW: [Math.round(c.x), Math.round(c.y)], mpp: sc.ypp ? sc.ypp / 1760 : null,
+    still, apart, table: active && active.id !== scene.id ? active.name : null, fight: !!game.combats?.find?.((x) => x.started), offMap: false };
+  globalThis.DMHelperWatch?.travel?.(ev);
+  return ev;
+}
+
 // ---------- the drag ----------
 function preMove(td, changes, opts) {
-  if (!("x" in changes || "y" in changes) || !isTravel(td.parent)) return;
+  if (!("x" in changes || "y" in changes) || !(isTravel(td.parent) || isTown(td.parent))) return;
   opts.animate = false;                                     // a drag across a province must not crawl
   opts.animation = { ...(opts.animation ?? {}), duration: 0 };
 }
 export async function onDrag(td, changes, opts = {}, userId) {
   if (!("x" in changes || "y" in changes) || opts?.malusTravel) return null;
   const scene = td.parent;
-  if (!isTravel(scene) || !ours(scene) || !game.user.isGM || !(tableGM() || opts?.malusTravelTest)) return null;
+  if (!(isTravel(scene) || isTown(scene)) || !ours(scene) || !game.user.isGM || !(tableGM() || opts?.malusTravelTest)) return null;
   const user = game.users.get(userId);
   if (user?.name === "Claude" && !isTest() && !opts?.malusTravelTest) return null;
   const space = spaceOf(scene), actor = td.actor;
   if (!actor || !party(space).some((a) => a.id === actor.id)) return null;
-  return await serial(() => dragged(scene, td, actor, user, space));
+  return await serial(() => (isTown(scene) ? townDragged : dragged)(scene, td, actor, user, space));
 }
 async function dragged(scene, td, actor, user, space) {
   const st = readState(space), sc = scales(scene, st, chainCache), t = tf(scene);
@@ -702,6 +964,8 @@ async function dragged(scene, td, actor, user, space) {
     if (s.id !== scene.id && s.tokens.some((x) => x.actorId === actor.id)) await syncTokens(s, st, space, { only: [actor.id] });
     if (leg) await syncLegs(s, st, { only: [leg.id] });
   }
+  // a town map shows the PC when the drop brings them into that town, and hides them when it takes them out
+  for (const s of townScenes(space)) if (s.tokens.some((x) => x.actorId === actor.id) || inTown(tf(s), w)) await syncTokens(s, st, space, { only: [actor.id] });
   const ev = dragEvent({ scene, actor, user, st, w, old, sc, space });
   globalThis.DMHelperWatch?.travel?.(ev);
   return ev;
@@ -712,13 +976,14 @@ function dragEvent({ scene, actor, user, st, w, old, sc, space }) {
   const pts = others.map((a) => st.pcs[a.id].w);
   const apart = G.apart(w, pts, sc.gap);
   const still = apart && others.length ? G.groups(pts, sc.gap).map((g) => ({ who: g.map((i) => first(others[i].name)), at: G.shortPlace(G.centroid(g.map((i) => pts[i])), names, sc) })) : null;
-  const active = game.scenes.active;
+  const active = game.scenes.active, miles = old ? sc.miles(old, w) : null;
   return { kind: "travel", mode: space === "sandbox" ? "tutorial" : "campaign", scene: scene.name, map: t.title ?? scene.name,
     token: actor.name, pc: first(actor.name), actorId: actor.id, by: user?.name ?? "?", gm: !!user?.isGM,
     asPlayer: !!user?.isGM && gmPC()?.id === actor.id,
     at: G.placeWords(w, names, sc).words, from: old ? G.shortPlace(old, names, sc) : null,
-    miles: old && sc.mpp ? Math.round(G.dist(old, w) * sc.mpp * 10) / 10 : null, dir: old ? G.compass(old, w) : null,
-    fromW: old, toW: w, mpp: sc.mpp,
+    // miles by the closest official map with its own scale; mpp is what the digest multiplies the world stretch by
+    miles: miles != null ? Math.round(miles * 10) / 10 : null, dir: old ? G.compass(old, w) : null,
+    fromW: old, toW: w, mpp: old && miles != null && G.dist(old, w) > 0 ? miles / G.dist(old, w) : sc.mpp, mppSheet: sc.mpp,
     still, apart, table: active && active.id !== scene.id ? active.name : null,
     fight: !!game.combats?.find?.((c) => c.started), offMap: !worldToScene(scene, w)?.inside };
 }
@@ -754,6 +1019,7 @@ async function onSocket(msg) {
 export function initTravel() {
   globalThis.MalusTravel = {
     loadChain, party, readState, statusLine, where, show, describeScene, set, halt, bring, pin, arrive, resolvePoint,
+    route, trail, townSet, describeTown, townScenes, mapScenes, isTown, placesJournal,
     sync, syncAll, sceneForMap, travelScenes, adopt, onDrag, sceneToWorld, worldToScene, isTravel, spaceOf,
     test(minutes = 10) { testUntil = Date.now() + minutes * 60000; return `travel test switch on for ${minutes} min`; },
     // the build test's run: {id, prefix, minutes}; null ends it. Only the hidden Claude login's build test calls this.

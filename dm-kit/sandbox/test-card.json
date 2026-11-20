@@ -14,7 +14,7 @@
       { "id": "lights", "try": "Lights put out and relit", "say": "I blow out the lamp / light it again", "expect": "The light goes out for everyone and comes back." },
       { "id": "hidden", "try": "Hidden tokens revealed", "say": "I search the dark store room", "expect": "Something hidden is revealed when you could see it." },
       { "id": "carried-light", "try": "Carried light in the dark", "say": "I carry a lantern", "expect": "Your token gives off light at the book's distance." },
-      { "id": "journey-map", "try": "The Journey map", "say": "Show us the map / we travel to Kettleford", "expect": "The region map with one party marker; it moves." },
+      { "id": "journey-map", "try": "The travel maps", "say": "Show us the map, then drag your own token to where you go", "expect": "The map with each of your own tokens; a drop makes the DM name the road and ask the others; your token stays where you dropped it, and a dotted trail shows the way." },
       { "id": "town-map", "try": "A town map with pins", "say": "Show us the town map", "expect": "A town map with pins only for places you know." }
     ] },
     { "page": "Rolls", "lines": [

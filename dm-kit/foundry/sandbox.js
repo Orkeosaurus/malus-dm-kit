@@ -486,6 +486,18 @@ async function noticePin(S, hub) {
   return "notice board pinned to its handout";
 }
 
+// ---------- the travel maps (region travel Build 2) ----------
+// The sandbox's own place on the travel maps: its own state ("Places you've been (Sandbox)", which a reset starts again)
+// and its copies' own tokens, set at the stocked start (start.json's journey map: at, pin) for build and reset.
+async function travelStart(S) {
+  const jd = (S.maps ?? []).find(m => m.how === "journey");
+  if (!jd || !Array.isArray(jd.at)) return "Travel maps: no start place in start.json (journey at).";
+  if (!globalThis.MalusTravel) return "Travel maps: WARNING the Malus Narrator module's travel maps are not loaded in this window (reload it), so the copies have no place on them yet.";
+  const set = String(await SM({ action: "journey", op: "set", who: "party", at: jd.at, map: jd.map, why: "the sandbox's stocked start" })).split("\n")[0];
+  const pin = jd.pin ? String(await SM({ action: "journey", op: "pin", name: jd.pin, at: jd.at, map: jd.map, visited: true })).split("\n")[0] : "";
+  return `Travel maps: ${set}${pin ? ` ${pin}` : ""}`;
+}
+
 // ---------- the test card ----------
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function cardPage(g, marks, first) {
@@ -607,6 +619,7 @@ case "build": {
     const r = await SM({ action: "journey", op: "show", map: jd.map, go: false });
     made.journey = game.scenes.find(s => isSandboxScene(s) && s.getFlag("world", "sceneMaker")?.journey);
     say(`Journey map: ${made.journey ? made.journey.name : "NOT MADE: " + r.slice(0, 200)}`);
+    say(await travelStart(S));
   }
   for (const [key, s] of Object.entries(made)) if (s) await s.update({ folder: sceneFolder.id, [`flags.world.${FIXED}`]: key, navigation: true });
 
@@ -755,6 +768,7 @@ case "reset": {
   const drop2 = game.journal.filter(x => [ "Party ledger (Sandbox)", "Places you know (Sandbox)", "Places you've been (Sandbox)" ].includes(x.name) && !drop.includes(x));
   if (drop.length + drop2.length) await JournalEntry.deleteDocuments([...drop, ...drop2].map(x => x.id));
   say(`Handouts and recaps made in play removed (${drop.length}); the player ledger and place pages start again (${drop2.length}).`);
+  say(await travelStart(S));
   const acc = j.getFlag("world", "dmHelperAccounts")?.list?.[0];
   if (acc) await DH({ action: "accounts", op: "edit", id: acc.id, note: acc.note ?? "" });   // redraws "Party ledger (Sandbox)"
   say(await threatClock(S, false));

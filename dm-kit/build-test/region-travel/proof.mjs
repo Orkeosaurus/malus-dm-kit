@@ -53,12 +53,16 @@ else {
 }
 
 // ---------- the fits and the proofs ----------
-const report = (() => { try { return JSON.parse(fs.readFileSync(path.join(LOOK, "report.json"), "utf8")); } catch { return null; } })();
+// the look reports of Build 1 and Build 2 (look.mjs, look.mjs --build2): where each map's picture is
+const reports = ["report.json", "report-build2.json"].map((f) => { try { return JSON.parse(fs.readFileSync(path.join(LOOK, f), "utf8")); } catch { return null; } }).filter(Boolean);
 const srcOf = (id) => {
-  const c = report?.world?.catalogue?.find((x) => x.id === id);
-  if (c?.src) return c.src;
-  for (const list of Object.values(report?.world?.packs ?? {})) for (const x of list ?? []) if (x?.src && x.id === cat.find((e) => e.id === id)?.source?.id) return x.src;
-  return cat.find((e) => e.id === id)?.source?.img ?? cat.find((e) => e.id === id)?.art ?? null;
+  const e = cat.find((x) => x.id === id);
+  for (const report of reports) {
+    const c = report?.world?.catalogue?.find((x) => x.id === id);
+    if (c?.src) return c.src;
+    for (const list of Object.values(report?.world?.packs ?? {})) for (const x of list ?? []) if (x?.src && x.id === e?.source?.id) return x.src;
+  }
+  return e?.source?.img ?? e?.art ?? null;
 };
 const { maps, mpp, errors } = G.chain(cat, sheets);
 for (const e of errors) fail("a tie set", e);
@@ -94,7 +98,7 @@ for (const e of cat.filter((x) => x.fit?.anchor)) {      // set by one town and 
   info(`${e.id}: set by ${a.name} and its own scale (${e.fit.miles_across} miles across), north up: no ties to check`);
   jobs.push(proofJob(e, { m: mp.m, warp: null }, [{ name: a.name, here: a.here, world: a.world }]));
 }
-for (const e of cat.filter((x) => x.fit?.ties)) {
+for (const e of cat.filter((x) => x.fit?.ties && !x.fit.on)) {
   const tl = G.tiesOf(e, maps);
   if (tl.error) continue;                                   // chain() already failed it above
   const r = G.fitTies(tl.ties, { reach: e.fit.reach ?? null, smooth: e.fit.smooth ?? null, warp: e.fit.warp !== false });
@@ -107,13 +111,36 @@ for (const e of cat.filter((x) => x.fit?.ties)) {
   const span = G.worldSize(r.m).map((v) => Math.round(v * (mpp ?? 0)));
   info(`${e.id} shows about ${span[0]} x ${span[1]} miles of the world`);
 }
+// a map drawn as another (fit.on): the affine fit between the two pictures, and the proof through the other's fit
+for (const e of cat.filter((x) => x.fit?.on)) {
+  const mp = maps.find((m) => m.id === e.id), of = maps.find((m) => m.id === e.fit.on);
+  if (!mp || !of) continue;                                 // chain() already failed it above
+  const r = G.onFit(e.fit, maps);
+  if (r.error) { fail(`fit ${e.id}`, r.error); continue; }
+  (r.fit.worstPct <= 3 ? pass : fail)(`fit ${e.id}: drawn as ${e.fit.on}, ${e.fit.ties.length} ties, worst ${r.fit.worstPct}% (${r.fit.worstName}) of its width there; ` +
+    r.fit.misses.map((x) => `${x.name} ${x.pct}%`).join(", "));
+  jobs.push(proofJob(e, { m: mp.m, warp: mp.warp }, e.fit.ties.map((t) => ({ name: t.name, here: t.here, world: G.toWorld(of, t.there) }))));
+  info(`${e.id} shows about ${G.worldSize(mp.m).map((v) => Math.round(v * (mpp ?? 0))).join(" x ")} miles of the world`);
+}
+// a crop of another map (fit.crop): exact by its corners; its check towns must land where the bigger map puts them
+for (const e of cat.filter((x) => x.fit?.crop)) {
+  const mp = maps.find((m) => m.id === e.id), of = maps.find((m) => m.id === e.fit.crop.of);
+  if (!mp || !of) continue;
+  const W = G.worldSize(mp.m)[0];
+  const check = (e.fit.crop.check ?? []).map((t) => ({ name: t.name, here: t.here, world: G.toWorld(of, t.there) }));
+  const misses = check.map((t) => ({ name: t.name, pct: Math.round(G.dist(G.toWorld(mp, t.here), t.world) / W * 1000) / 10 }));
+  const worst = misses.reduce((a, b) => (b.pct > a.pct ? b : a), { name: "-", pct: 0 });
+  (check.length && worst.pct <= 3 ? pass : fail)(`crop ${e.id} of ${of.id}: ${check.length} check towns, worst ${worst.pct}% (${worst.name}); ` + misses.map((x) => `${x.name} ${x.pct}%`).join(", "));
+  jobs.push(proofJob(e, { m: mp.m, warp: mp.warp }, check));
+}
 // the official map's own scale against the sheet's: the two ought to agree (the brief's 15% check)
 for (const e of cat.filter((x) => x.fit?.ties && x.fit.miles_across)) {
   const m = maps.find((x) => x.id === e.id);
   if (!m || !mpp) continue;
   const sheetMiles = G.worldSize(m.m)[0] * mpp, own = Number(e.fit.miles_across);
   const off = Math.abs(sheetMiles - own) / own;
-  (off <= 0.15 ? pass : info)(`${e.id}: ${Math.round(own)} miles across by its own scale, ${Math.round(sheetMiles)} by the sheet's (${Math.round(off * 100)}% apart)`);
+  (off <= 0.15 ? pass : info)(`${e.id}: ${Math.round(own)} miles across by its own scale, ${Math.round(sheetMiles)} by the sheet's (${Math.round(off * 100)}% apart)` +
+    (m.own ? "; the DM's miles use this map's scale where it is the closest scaled map" : "; its bar is kept out of the DM's miles (own: false)"));
 }
 const job = path.join(LOOK, "proof-job.json");
 fs.writeFileSync(job, JSON.stringify({ out: LOOK, sheet: sheetFile, maps: jobs }, null, 1));
