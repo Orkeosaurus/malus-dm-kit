@@ -242,9 +242,9 @@ Build 3 first, then 1, then 2. Build 3 is written last below because it was desi
   posted more than 30 seconds ago and a newer one exists, the queue jumps to the newest by itself,
   after the clip that is playing. Controls on each player's own computer: Hush (stop and drop my
   whole queue), Skip, a small play button on any DM message (hear it again, mine only), "DM voice:
-  on/off". The Gamemaster login also has "Hush for everyone". Never plays on the Claude login, nor in the Gamemaster window while its PC's player is
-  on their own login on that PC (`party.js` `gmPCPlayerOnline`, as today). A whisper's clip plays
-  only for its recipients.
+  on/off". The Gamemaster login also has "Hush for everyone". Never plays on the Claude login, nor
+  in the Gamemaster window while its PC's player is on their own login on that PC (`party.js`
+  `gmPCPlayerOnline`, as today). A whisper's clip plays only for its recipients.
 - **A silent window says so.** While `game.audio.locked`, a plain banner: "Click anywhere to hear
   the DM". On the click, clips older than 20 seconds are dropped, not played late. Each login
   tells the Gamemaster window whether its sound is on, so the DM strip (and Check Malus) can show
