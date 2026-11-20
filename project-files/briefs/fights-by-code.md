@@ -133,6 +133,13 @@ The guide should come out no longer than it went in.
   through `> Attack:`; the "Next: ..." end of the result line and the initiative message call the
   turn sheet on NPC turns (about 300 characters, numbers read live from the system). Until that
   build exists, "Next:" names whose turn it is and nothing more. Its build comes after this one.
+  Its brief is `npc-state-movement.md`. Two things it asks of `fight.js`, both cheap to leave room
+  for: **every resolved melee attack, from an NPC line or a player's own roll, passes through one
+  exported function** (that build adds a call there to note who is Engaged, Core p. 159); and the
+  word `free` on an attack line (`> Attack: <NPC> on <token>, free`, `> Test for <PC>: Attack on
+  <token>, free`: +1 Advantage to the attacker, then an unopposed Melee Test at +20, Core p. 165).
+  Take `free` in this build if the probe shows an unopposed melee attack is simple; otherwise
+  parse and ignore the word with a note in the result line, and that build adds it.
 - **"Make the DM narrate clearly in normal chat"** (`dm-in-chat.md`) reworks `_deliver`, `say()`
   and the chat forward in `panel.js`. The Defend button and the result line must work wherever
   that design puts the players' buttons. The builds touch the same files and run one at a time.
