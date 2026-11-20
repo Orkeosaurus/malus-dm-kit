@@ -301,7 +301,7 @@ async function rebuildKeeps({ sm }) {
   const count = () => ({ tokens: s.tokens.size, pcTokens: s.tokens.filter((t) => t.flags?.world?.travel?.pc).length,
     pins: s.notes.filter((n) => n.flags?.world?.travel?.place).length, legs: s.drawings.filter((d) => d.flags?.world?.travel?.leg && !d.hidden).length });
   const before = count();
-  const r = await SM({ action: "rebuild", scene: s.name });
+  const r = await SM({ action: "rebuild", scene: s.id });   // by id: an earlier run's scene can have the same name
   await new Promise((res) => setTimeout(res, 1500));
   return { before, after: count(), answer: r.split("\n").slice(0, 4).join(" | ") };
 }

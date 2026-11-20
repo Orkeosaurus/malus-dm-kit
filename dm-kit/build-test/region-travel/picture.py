@@ -3,7 +3,8 @@
 
 Run by place-party.mjs (never by hand):  python picture.py <job.json>
 job.json: {"out": "<file.jpg>", "file": "<the map's picture>", "at": [u, v] (the middle, per cent of the picture),
-           "half": <half the width shown, per cent of the picture's width>, "miles": <width shown, for the legend>,
+           "half": <half the width shown, per cent of the picture's width>,
+           "map_miles": <miles across the whole picture by the map's own scale, for the legend>,
            "marks": [{"name", "at": [u, v], "kind": "visited" | "heard" | "pc", "colour": "#rrggbb"}]}
 place-party.mjs works the per cents out in Foundry through the map's fit (its warp too), so nothing here knows the fit.
 Draws only what the map's picture shows plus the marks, so it can go to Dustin (no hidden thing is on it).
@@ -77,7 +78,8 @@ def main():
     if pcs:
         key = ", ".join(f"{m['name']}" for m in pcs)
         d.rectangle([0, img.height - 44, OUT_W, img.height], fill=(20, 13, 8))
-        d.text((14, img.height - 38), f"Party: {key}.  About {round(float(job['miles']))} miles across.", font=f_pc, fill=(243, 230, 196))
+        miles = (box[2] - box[0]) / W * float(job["map_miles"])          # what the crop really shows (it stops at the edges)
+        d.text((14, img.height - 38), f"Party: {key}.  About {round(miles)} miles across.", font=f_pc, fill=(243, 230, 196))
     img.save(job["out"], "JPEG", quality=88)
     print(json.dumps({"out": job["out"], "size": list(img.size), "box": list(box), "picture": [W, H]}))
 

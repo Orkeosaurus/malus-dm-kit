@@ -11,23 +11,23 @@
 // party (not shown: the DM shows it at the next session). It changes no PC sheet and activates no scene.
 // Then it draws look\frohnbach.jpg (picture.py): that map around Frohnbach, with the pin and the party, for Dustin.
 // Frohnbach is on no book map. The campaign log puts it on the river Frohn, deep in the Reikwald, half a day past the
-// Hooded Man ferry, between Altdorf and Bögenhafen (brief R2-4). On the Reikland map the road from Altdorf to
-// Bögenhafen runs along the Weissbruck canal, then the Bögen's north bank to Trosreut, then south through deep forest
-// down the Bögen's west bank (read on the PC, 2026-11-20). Frohnbach goes on that forest stretch, where the Frohn would
-// meet the Bögen, about 14 miles south of Trosreut; the party stands 12 miles back up the road, just past Trosreut,
-// where the road crosses to the west bank (the Hooded Man's ferry). Dustin drags the pin if it is wrong: a GM's drag
-// of a pin moves the place in the world (travel.js).
+// Hooded Man inn and ferry, between Altdorf and Bögenhafen, and the party on the forest road heading for the Hooded Man
+// (brief R2-4). Both are read on the Altdorf and Bögenhafen map (Enemy in Shadows), the one the players will see, by its
+// own mile bar (1 mile = 0.711% across, 0.460% down; read on the PC, 2026-11-20). There the road from Altdorf follows
+// the Bögen's north bank to Trosreut (dot at 8.18, 64.73), where the river turns from south-west to south, then runs
+// south through deep forest down its west bank. No bridge or ferry is drawn, so the Hooded Man's ferry goes at that
+// bend and the party stands there (8.1, 64.9). Frohnbach goes 12 road-miles (half a day) on, on the west bank between
+// the road (6.1 across) and the river (6.9) at 70.0 down, where the Frohn would meet the Bögen (6.75, 70.0). Read on
+// the Reikland map, the same spot had landed 4 miles off this map's Bögen, hence this map. Dustin drags the pin if it
+// is wrong: a GM's drag of a pin moves the place in the world (travel.js).
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const ON_MAP = "reikland";         // the map the per cents below are read on
-const FROHNBACH = [41.8, 35.1];    // per cent across, down the Reikland map: on the Bögen in the deep Reikwald, south of Trosreut
-// the road from Altdorf to Frohnbach, per cent of the Reikland map: the canal, Weissbruck, Gramdorf, Trosreut, the Bögen
-const ROAD = [[58.7, 18.4], [54.8, 21.2], [53.0, 22.6], [51.4, 23.9], [50.1, 25.1], [49.25, 26.1], [47.3, 27.9], [45.1, 28.2],
-  [44.1, 28.8], [43.2, 29.6], [42.4, 30.6], [41.8, 33.0], FROHNBACH];
-const SHORT_MILES = 12;            // half a day by mule cart
+const ON_MAP = "altdorf-bogenhafen";   // the map the per cents below are read on: the one the players will see
+const FROHNBACH = [6.75, 70.0];        // per cent across, down: the west bank, where the Frohn would meet the Bögen
+const PARTY = [8.1, 64.9];             // per cent across, down: the Bögen's bend at Trosreut, the Hooded Man's ferry
 const PICTURE_MILES = 60;          // the picture shows about this many miles across
 const WHY = "the campaign's present place: on the Reikwald road, half a day short of Frohnbach (campaign log, Current situation)";
 
@@ -51,7 +51,7 @@ try {
   pass("world backed up", `${b.path} (${b.files} files)`);
 } catch (e) { stop(`world backup: ${e.message}`); }
 
-async function place({ onMap, fPct, road, miles, why, picMiles }) {
+async function place({ onMap, fPct, pPct, why, picMiles }) {
   const T = globalThis.MalusTravel, G = T?.geo;
   if (!T) return { error: "MalusTravel is not loaded in the hidden login (reload it)" };
   if (T.testing) T.testRun(null);
@@ -61,15 +61,7 @@ async function place({ onMap, fPct, road, miles, why, picMiles }) {
   if (!ch.mpp) return { error: "the chain has no miles per px (world-sheets.json not deployed?)" };
   const on = ch.maps.find((m) => m.id === onMap);
   if (!on?.m) return { error: `the ${onMap} map has no fit in the chain (map-catalogue.json not deployed?)` };
-  const F = G.toWorld(on, fPct).map(Math.round);
-  // walk back `miles` from Frohnbach along the road (world points)
-  const way = road.map((p) => G.toWorld(on, p));
-  let left = miles / ch.mpp, P = way[way.length - 1];
-  for (let i = way.length - 1; i > 0 && left > 0; i--) {
-    const d = G.dist(way[i], way[i - 1]);
-    if (d >= left) { P = G.along(way[i], way[i - 1], left / d); left = 0; } else { left -= d; P = way[i - 1]; }
-  }
-  P = P.map(Math.round);
+  const F = G.toWorld(on, fPct).map(Math.round), P = G.toWorld(on, pPct).map(Math.round);
   out.frohnbach = F; out.party = P;
   out.pin = await SM({ action: "journey", op: "pin", name: "Frohnbach", at: { world: F } });
   out.set = await SM({ action: "journey", op: "set", who: "party", at: { world: P }, why });
@@ -89,9 +81,13 @@ async function place({ onMap, fPct, road, miles, why, picMiles }) {
   const lv = (() => { try { return scene?.initialLevel ?? scene?.levels?.contents?.[0] ?? null; } catch (e) { return null; } })();
   if (scene) {
     const tf = scene.flags.world.travel, pc = (w) => G.toMap(tf, w)?.map((x) => Math.round(x * 100) / 100) ?? null;
-    const span = picMiles / ch.mpp, at = pc(F), l = pc([F[0] - span / 2, F[1]]), r = pc([F[0] + span / 2, F[1]]);
+    // the picture's width and its caption in the map's own miles (its printed bar) where the catalogue has them, as the
+    // players will read it; else the sheet's
+    const own = Number(ch.cat?.find((x) => x.id === rest.id)?.fit?.miles_across) || null;
+    const mapMiles = own ?? G.worldSize(tf)[0] * ch.mpp;
+    const at = pc(F);
     out.picture = {
-      scene: scene.name, src: lv?.background?.src ?? scene.background?.src ?? null, at, half: l && r ? Math.abs(r[0] - l[0]) / 2 : 10,
+      scene: scene.name, src: lv?.background?.src ?? scene.background?.src ?? null, at, half: picMiles / 2 / mapMiles * 100, mapMiles,
       marks: [...st.places.map((p) => ({ name: p.name, at: pc(p.w), kind: p.visited ? "visited" : "heard" })),
         ...T.party("campaign").filter((a) => st.pcs?.[a.id]?.w).map((a) => ({ name: a.name.split(/\s+/)[0], at: pc(st.pcs[a.id].w), kind: "pc",
           colour: game.users.find((u) => !u.isGM && u.character?.id === a.id)?.color?.css ?? "#c9a86a" }))].filter((x) => x.at),
@@ -101,7 +97,7 @@ async function place({ onMap, fPct, road, miles, why, picMiles }) {
   return out;
 }
 
-const r = await evaluate(page, `(${place.toString()})(${JSON.stringify({ onMap: ON_MAP, fPct: FROHNBACH, road: ROAD, miles: SHORT_MILES, why: WHY, picMiles: PICTURE_MILES })})`, 240000);
+const r = await evaluate(page, `(${place.toString()})(${JSON.stringify({ onMap: ON_MAP, fPct: FROHNBACH, pPct: PARTY, why: WHY, picMiles: PICTURE_MILES })})`, 240000);
 if (r.error) stop(r.error);
 info(`Frohnbach at world ${r.frohnbach}, the party at world ${r.party}`);
 (/Pinned|Moved pin/.test(r.pin) ? pass : fail)("Frohnbach pinned (heard of)", r.pin);
@@ -116,7 +112,7 @@ if (r.picture?.src) {
   fs.mkdirSync(LOOK, { recursive: true });
   const job = path.join(LOOK, "frohnbach-job.json"), out = path.join(LOOK, "frohnbach.jpg");
   fs.writeFileSync(job, JSON.stringify({ out, file: path.join(DATA, ...decodeURIComponent(r.picture.src).split("/")),
-    at: r.picture.at, half: r.picture.half, miles: PICTURE_MILES, marks: r.picture.marks }, null, 1));
+    at: r.picture.at, half: r.picture.half, map_miles: r.picture.mapMiles, marks: r.picture.marks }, null, 1));
   let py = null;
   for (const exe of ["python", "py"]) {
     const x = spawnSync(exe, [path.join(path.dirname(fileURLToPath(import.meta.url)), "picture.py"), job], { encoding: "utf8", maxBuffer: 16 << 20 });
