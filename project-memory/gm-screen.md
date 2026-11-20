@@ -1,0 +1,43 @@
+---
+name: gm-screen
+description: The official WFRP4e GM screen in Malus: what it is, Dustin's 2026-11-19 answers on how the DM uses it, the panels text file and its five misprints
+metadata:
+  type: project
+  modified: 2026-11-20T02:29:21.863Z
+---
+
+Thread "Have the DM use the GM screen" (2026-11-19, 9:15 PM ET). Dustin: "dm should use the gm screen".
+
+**What "the GM screen" is.** The official WFRP4e GM screen, already in Malus through the Core module
+(wfrp4e-core 8.0.1): scene "GM Screen" shows the rules side, one picture
+`modules/wfrp4e-core/art/gm/gm-screen.webp` (10205 x 3319). The players' side (a city street painting)
+is `modules/wfrp4e-core/art/other/gm-screen.webp` (4560 x 1607); Dustin asked "does the screen have a
+reverse image" and was told yes, nothing built for it. The 32-page booklet is `books/wfrp_gmscreen.txt`.
+No "GM Screen" add-on module is installed; none wanted.
+
+**Dustin's answers (don't re-ask):**
+1. It is that screen: "yes".
+2. The panels are "just a quick reference" for the DM. Not a rule that the screen comes first.
+3. Made-up NPCs from the screen's tables: "no not always". Already so: DM Helper `spark` (kind npc,
+   tavern, job) draws the booklet's tables from the Core roll tables only when the DM wants one.
+4. Players getting the screen: not answered, so nothing changed for players. Dice stay open.
+
+**Hirelings (he asked the same evening, "personality quirks for instance"):** yes, already rolled.
+DM Helper `place` rolls each hireling on the Up in Arms roll tables Hireling Templates, Physical
+Quirks, Work Ethic, Personality Quirks (`rollHireling` in dm-helper.js); a world copy of a table wins.
+
+**Built (main 9997fbc):** `books/wfrp_gmscreen_panels.txt` (32 sections headed `## <panel> (Core p. N)`,
+25 KB). Book text, so NOT in the repo: it is in the DM's books folder on the PC and in
+`/mnt/project-files/wfrp-library/text/`. The DM's guide ("Rules sources") tells the DM to Grep a
+panel heading for a quick number and never to read the file whole. Brief:
+project-files/briefs/gm-screen-quick-reference.md. Test: `node dm-kit/build-test/gm-screen/test-screen.mjs`
+(file checks plus one real read-only DM turn in a fresh conversation; `--no-turn` skips the turn).
+
+**The screen has five misprints** (the file gives the book's values): Awarding XP swaps Session-Great
+and Campaign-Poor (book: 125 and 150); Great Axe "Impale" for Impact; Longbow gains "Precise"; Bracers
+"Arms, Body" for Arms; three prices became dates (18-Feb, 02-Jun, 10-Jun = 18/2, 2/6, 10/6).
+
+How to read a big module picture from a cloud thread: stage it with the folder tools, crop to tiles of
+at most about 1500 px a side, and read each tile; text was clean at that size.
+
+Related: [[foundry-setup]], [[wfrp-book-library]], [[dm-helper-clocks-and-wages]], [[gm-craft-research]]
