@@ -445,8 +445,8 @@ attached in `panel.js` `send()` now and moves to the chat forwarder in Build 2.
   go to the DM. Its builds and these all change `bridge.py` and `panel.js`, so they run one after
   another, in the order the coordinator sets. Passed to it from the transcript: the round count,
   the double damage, the quiet campaign turns during sandbox play, the local model off all night.
-- **"Give Haiku the DM's small jobs and gatekeeping"** (`haiku-small-jobs.md`, READY, build 4 of
-  the usage work; `haiku-gatekeeper.md`, a DRAFT on 2026-11-20, build 5): both come after these
+- **"Give Haiku the DM's small jobs and gatekeeping"** (`haiku-small-jobs.md`, build 4 of the
+  usage work, and `haiku-gatekeeper.md`, build 5; both READY, 2026-11-20): they come after these
   builds or between them, never beside them (`say()`, `panel.js`).
   - Small jobs hang one Haiku read off the end of a delivered reply (`_deliver`, wherever Build 1
     leaves it): the music mood and a stranger becoming known (`meet`). Build 3's rule that the DM
