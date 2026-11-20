@@ -2,10 +2,11 @@
 
 Design thread: "Give NPCs a state and real movement", 2026-11-20 (Fable, xhigh effort). Build on
 Opus, in the repo (workflow rule 8), then the PC step.
-Status: **DRAFT. DO NOT BUILD.** Round 1 (nine questions) is answered by Dustin. Round 2 (seven
-questions) is asked and NOT answered: everything marked R2 below is the recommended answer, not a
-decision.
-Comes after token placement Build 1 (`token-placement.md`) and after `fights-by-code.md`.
+Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-20 ("recc" to all
+sixteen). Two builds; Build 1's PC step needs Foundry open and no player in the game.
+Order (Dustin's Q9, and agreed with the usage thread): token placement Build 1
+(`token-placement.md`) first, then `fights-by-code.md`, then this. Where this brief says "if
+that build is not in", it means the fight engine only; token placement Build 1 is a must.
 
 ## Goal
 
@@ -66,7 +67,7 @@ Round 1, "recc" to all nine (09:42 UTC):
   doing. Crowds and nameless foes are forgotten.
 - **Q9 Build order.** Token placement Build 1 first, then this on top of it.
 
-Round 2, asked 2026-11-20, NOT answered (recommended answers):
+Round 2, "recc" to all seven (09:59 UTC):
 
 - **R2-1 Tripwires.** A "next" whose trigger code can see (a PC comes within so many yards, a PC
   enters a room, a door opens, the NPC is hurt) arms a hidden watch and wakes the DM when it
@@ -80,8 +81,9 @@ Round 2, asked 2026-11-20, NOT answered (recommended answers):
   never pulls a player's view to the mover.
 - **R2-5 Hirelings.** On a map a hireling follows its employer by itself until a player sends it
   somewhere or tells it to wait. In a fight it stops following. Second build.
-- **R2-6 A stopgap now.** A short note in the DM's guide until the builds land (done by the
-  design thread, text only).
+- **R2-6 A stopgap now.** A short note in the DM's guide until the builds land. DONE by the
+  design thread, text only: `dm-kit/CLAUDE.md`, "Using Foundry", the bullet "An NPC that moves
+  must really get there". Build 1 takes it out (section 11).
 - **R2-7 What ships first.** Build 1: the state and its hand-over, walking moves with doors,
   arriving and leaving, the fight limits, the turn sheet, the tripwires. Build 2: the three
   routines, hirelings following, remembering named people who left the map.
