@@ -17,7 +17,9 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HERE, "..", "..", "..");
+// the clone's top folder: the PC step runs from there. Not from HERE: dm-kit is a link to the DM's folder, and node
+// gives this file's real path (J:\...\Malus DM\build-test\...), which has no tools\ above it.
+const REPO = fs.existsSync(path.join(process.cwd(), "tools", "claude-login.mjs")) ? process.cwd() : path.resolve(HERE, "..", "..", "..");
 const DATA = path.join(process.env.LOCALAPPDATA ?? "", "FoundryVTT", "Data");
 const OUT = path.join(DATA, "assets", "malus-maps", "old-world");
 const LOOK = path.join(OUT, "look");
