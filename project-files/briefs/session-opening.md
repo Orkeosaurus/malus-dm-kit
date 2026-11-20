@@ -1,7 +1,7 @@
 # Brief: the session opening (a spoken "Previously...")
 
 Status: READY TO BUILD. Dustin answered "recc" to all six questions on 2026-11-20, 5:34 AM ET, so
-every recommended answer under "Decisions" is his decision: do not re-ask.
+every recommended answer under "Decisions" is his decision: do not re-ask. Spec issue: #27.
 Thread: "Add a 'previously on' session recap" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: the coordinator offered five ideas, the first being "after each game,
 the DM posts a short 'previously on' in its own voice for the next session"; he answered "work on
