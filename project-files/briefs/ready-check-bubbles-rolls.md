@@ -11,8 +11,15 @@ of the sandbox night of 2026-11-20:
   call with. Maybe a way to hang a text/emote box above our characters if we do something."
 
 Three builds, in this order. Dustin answered all eight questions "recc" (2026-11-20, 09:44 UTC), so
-every decision below is his. Part C built 9c6265a; part A built next; part B hangs off Foundry's
-chat (see part B).
+every decision below is his.
+
+**Status (2026-11-20): all three PASSED their PC steps.** Part C at 9c6265a (18 checks). Part A at
+503b911 plus bf781f8: the closed popup kept restarting its hide timer on each poll. Part B at 2572db9
+plus bf781f8: the test had counted bubbles, and an earlier one faded during its wait. Still untested
+in Foundry: part B's line at the bottom of the screen for a PC with no token on the viewer's scene.
+The test skips it while every PC has a token on the players' scene. Lesson: a Gamemaster window
+opened before a push runs the old module until F5, and only that window sends the ready check's
+expected list.
 
 Everything is generic: no PC, player or campaign name in code. Who plays whom comes from
 `malus-narrator/party.js`.
