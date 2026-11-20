@@ -42,5 +42,4 @@ warning line and `> Combat: start Anselm`, with no refusal and no permission ask
 fact from the scene set-up about the target ("eyes were already on those hands") and chose
 nothing for her. Live from the next DM conversation: the DM's Claude Code process reads CLAUDE.md
 when it starts (new night, "new session", or a bridge restart, see [[pc-step]]). Nothing in
-bridge.py or the bridge prompts gated PvP; no code changed. Dustin was asked whether to resolve
-the thread.
+bridge.py or the bridge prompts gated PvP; no code changed. Thread resolved 2026-11-20 on his "ok".
