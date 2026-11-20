@@ -7,7 +7,12 @@ metadata:
 ---
 
 Build 1 of [[token-art-known-design]] was written in the cloud 2026-11-20 (thread "Update token art when strangers
-become known") and pushed to main the same day; PC step (Foundry test) right after. Code: module `looks-engine.js`
+become known"). **PC step PASSED 2026-11-20 at c518a1f** (every check of `test-looks.mjs --sandbox`; sweep run in
+both spaces after a world backup; test scenes/actor/cards binned by `--cleanup`). The second run failed 6 checks:
+the module's 2-second card cache missed a card written just before a cast (cast now reads fresh), a stranger with
+its card not loaded was seeded by token id (now by f.card), the journal picture now = what the known token wears.
+Open follow-up for Dustin: uncarded casts (hirelings Ermenrich and Halpern, a lone `as` stranger) keep the Core
+silhouette. Each Foundry run needs F5 in Dustin's Gamemaster window (the table GM runs the sync). Code: module `looks-engine.js`
 (pure) + `looks.js` (sync, meet, disguise, faces, sweep), bridge `GET /looks`, `POST /looks-report`, `panel/looks.py`
 (the safety-net lines), Scene Maker `cast`/`meet`/`disguise`/`faces`/`where`, Foundry test
 `dm-kit/build-test/token-looks/test-looks.mjs` (`--sandbox`, `--reset`, `--sweep dry|run`, `--cleanup`).
