@@ -20,10 +20,6 @@ Thread "Design using World CLI for world changes" (Fable, 2026-11-19). NOTHING i
 
 **Compatibility:** docs say Foundry v13 and v14 (v14 scene levels handled); the manifest's exact verified number was not readable from the cloud, so the install step reads it first. WFRP4e is not named anywhere: system-agnostic, untested, hence the trial.
 
-**Round 2, "recommended" (2026-11-19, don't re-ask):** 7. things inside other things (token, wall, light, item on a sheet, journal page) may be removed through World CLI after the runner saves a copy of the parent; whole actors, scenes, journals, items only go to the bin. 8. A change touches a player character (party.js rule; Lambert has no owner) only when he asked for that exact change; sandbox copies are free. 9. He plays Gundrik: he gets pictures of sandbox and test maps only; campaign maps are judged by the PC step and reported in words. 10. The helper (daemon) runs only during a change, never during a game; the module stays enabled.
-
-Decision 2 is read as: one-off world changes and new build code removing pre-existing documents; a test still cleans up what it made in the same run, running tools keep their own rules.
-
-**Status:** brief READY TO BUILD; build NOT started (needs his word: it installs on the PC).
+**Round 2 asked 2026-11-19** (things inside other things, player characters, map pictures and spoilers); answers go here.
 
 Related: [[foundry-claude-gm-login]], [[pc-step]], [[module-review-links-2026-11-19]]
