@@ -8,7 +8,8 @@
 //   node dm-kit/build-test/region-travel/sandbox-start.mjs
 // It backs up the world, then in the sandbox only: sets the copies at the hub inn on the Reikland ("Places you've been
 // (Sandbox)", its own state), pins the inn visited, and clears the journey-map line's mark (so the card is redrawn).
-// The campaign's travel state, scenes and tokens are checked to be untouched. It activates no scene.
+// The campaign's travel state, scenes and tokens are checked to be untouched. It activates no scene. Last it clears the
+// bridge's sandbox digest, so these moves (and test-travel.mjs's sandbox drop) never ride on a sandbox DM prompt.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -70,6 +71,7 @@ async function start() {
   return out;
 }
 
+const BRIDGE = "http://127.0.0.1:30777";
 const r = await evaluate(page, `(${start.toString()})()`, 240000);
 if (r.error) stop(r.error);
 info(`start.json journey: ${JSON.stringify(r.jd)}; copies: ${r.copies.join(", ")}`);
@@ -87,5 +89,11 @@ info(`pins: ${r.pins.join(", ")}`);
 info(`mark: ${r.mark}`);
 check(r.card === true, "the test card shows the new travel maps line", r.card);
 info(`where:\n${r.where}`);
+try {
+  const post = async (body) => (await fetch(`${BRIDGE}/digest`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })).json();
+  const j = await post({ mode: "tutorial", clear: true });
+  const k = await post({ mode: "tutorial" });
+  check(k.events === 0, "the bridge's sandbox digest cleared (no travel move rides on a sandbox DM prompt)", `${j.events} event(s) dropped; ${k.events} left`);
+} catch (e) { fail("the bridge's sandbox digest cleared", `bridge not reachable: ${e.message}`); }
 console.log(fails ? `${fails} step(s) FAILED` : "all steps passed");
 process.exit(fails ? 1 : 0);
