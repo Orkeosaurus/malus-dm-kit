@@ -229,27 +229,6 @@ def live(c):
             ans = L.ask(L.screen_messages("what did the letter say again", "Player One"), max_tokens=4, temperature=0,
                         timeout=30, url=c["url"], model_name="")
             ok(L.parse_label(ans) is not None, "C3 it answers a chat-screen call", f"{ans!r} in {time.time() - t:.1f} s")
-        out("INFO", "D. the card free, the scribe switched on, then the card fills")
-        bswitch(False)
-        wait(lambda: (bstate() or {}).get("state") == "off", 30)
-        fill.stop()
-        free = (card() or (0, 0, 0))[1]
-        if free < c["min_free_vram_mb"]:
-            out("INFO", f"D1 only {free} MB free with the filler gone: the card start can't be shown here")
-            return
-        bswitch(True)
-        st = wait(lambda: (lambda s: s if s and s.get("state") in ("ready", "unavailable") else None)(bstate()), 250)
-        if not ok(bool(st) and st.get("mode") == "gpu" and st.get("state") == "ready",
-                  f"D1 with {free} MB free it comes up on the card", st):
-            return
-        if not ok(fill.start(), "D2 the filler fills the card again", card()):
-            return
-        out("INFO", "card now", card())
-        st = wait(lambda: (lambda s: s if s and s.get("mode") == "cpu" else None)(bstate()), 200, 2)
-        ok(bool(st) and "moved off the graphics card" in st.get("reason", ""),
-           "D3 the bridge moves its model to the processor by itself", st)
-        st = wait(lambda: (lambda s: s if s and s.get("state") in ("ready", "unavailable") else None)(bstate()), 250)
-        ok(bool(st) and st.get("state") == "ready" and st.get("mode") == "cpu", "D4 and it is ready there", st)
     finally:
         fill.stop()
         out("INFO", "card after the test", card())
@@ -260,6 +239,41 @@ def live(c):
                 out("INFO", "  bridge.log", l)
         except Exception as e:
             out("INFO", "bridge.log not read", repr(e))
+
+
+def room(c):
+    """D: the move off the card, on a test copy (port 5003) that starts on the card whatever is free and looks
+    every 10 s, so it does not hang on today's numbers; the floor is the real setting."""
+    out("INFO", f"D. a test copy on the card, then the card fills (floor {c['gpu_floor_mb']} MB)")
+    tmp = tempfile.mkdtemp(prefix="malus-room-")
+    rc = dict(c, port=BENCH_PORT, url=url(BENCH_PORT), gpu="auto", min_free_vram_mb=0, enabled=True, manage_process=True)
+    cfgp = os.path.join(tmp, "local-config.json")
+    L.save_config(cfgp, rc)
+    e = L.Engine(cfgp, pid_file=os.path.join(tmp, "room.pid"), log_file=os.path.join(tmp, "room.log"),
+                 log=lambda m: out("INFO", "test engine", m))
+    e.ROOM_SECONDS = 10
+    fill = Filler(c)
+    try:
+        before = card()
+        e.ensure()
+        wait(lambda: e.state in ("ready", "unavailable"), 250)
+        if not ok(e.state == "ready" and e.mode == "gpu", "D1 the test copy is ready on the card",
+                  f"{e.status()}, card {before} -> {card()}"):
+            return
+        if not ok(fill.start(), "D2 the filler fills the card", card()):
+            return
+        ok(wait(lambda: e.mode == "cpu", 120) and "moved off the graphics card" in e.reason,
+           "D3 the test copy moves to the processor by itself", f"{e.status()}, card {card()}")
+        wait(lambda: e.state in ("ready", "unavailable"), 250)
+        ok(e.state == "ready" and e.mode == "cpu", "D4 and it is ready there", e.status())
+        ok(L.parse_label(L.ask(L.screen_messages("lol what?", "Player One"), max_tokens=4, temperature=0, timeout=30,
+                               url=rc["url"], model_name="")) is not None, "D5 it answers there")
+    finally:
+        pid = e.pid
+        e.stop("test done")
+        fill.stop()
+        ok(not L.server_up(rc["url"]) and not L.server_up(url(FILL_PORT)) and not (pid and L.pid_alive(pid, c["exe"])),
+           "D6 the test copy and the filler are stopped", card())
 
 
 def main():
@@ -275,6 +289,7 @@ def main():
     bench(c)
     if not BENCH_ONLY:
         live(c)
+        room(c)
     out("INFO", "done", f"{fails} failed")
     sys.exit(1 if fails else 0)
 
