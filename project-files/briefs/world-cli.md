@@ -2,8 +2,8 @@
 
 Design thread: "Design using World CLI for world changes", 2026-11-19 (Fable). Build on Opus, in
 the repo, then the PC step (workflow rules 1 and 8).
-Status: **ROUND 2 ASKED.** Round 1 is answered by Dustin. The four round 2 answers below are the
-recommended ones, marked PENDING until he replies. Nothing is installed.
+Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-19. Nothing is installed.
+The build installs a module and a tool on his PC, so it starts only on his word.
 
 ## Goal
 
@@ -41,7 +41,7 @@ Round 1, "recommended all":
 6. **Trial first.** After a world backup, a PC step installs the pinned version and runs a trial
    on sandbox things only. It stays only if the trial passes, and comes out if WFRP4e trips it.
 
-Round 2 (PENDING, the recommended answers):
+Round 2, "recommended":
 
 7. **Things inside other things** (a token, wall, door or light on a map, an item on a sheet, a
    page in a journal) have no folder, so no bin. A build may remove those through World CLI, after
@@ -57,7 +57,7 @@ Round 2 (PENDING, the recommended answers):
     afterwards, and refuses while a player is in. Nothing new runs during a game. The module stays
     enabled in the world.
 
-How Q2 is read (Dustin was told): it covers one-off world changes and new build code that removes
+How decision 2 is read (Dustin was told 2026-11-19 and did not widen it): it covers one-off world changes and new build code that removes
 documents which were there before the run. A test script still cleans up what it made itself in
 the same run, and the running tools keep their own rules (the sandbox deletes only what carries a
 sandbox flag).
