@@ -1,6 +1,6 @@
 ---
 name: dm-usage-cut-design
-description: Design to cut the AI DM's usage (2026-11-20): self-refreshing conversation, fights by code, Haiku fights and clerk help; twelve questions asked, state of Dustin's answers, three draft briefs
+description: Dustin's twelve decisions (2026-11-20) on cutting the AI DM's usage: self-refreshing conversation, fights by code, Haiku fights and clerk help; three briefs ready, not built
 metadata:
   type: project
   modified: 2026-11-20T09:28:54.099Z
@@ -8,9 +8,9 @@ metadata:
 
 Thread "Cut the DM's usage with fresh conversations" (Fable design, 2026-11-20). Dustin: "thats a lot of money", "yes have it refresh the chat", then "could haiku have more responsibilities", "split the difference between haiku and sonnet", "maybe haiku could manage damage", "i mean combat".
 
-**State 2026-11-20 09:45 UTC: twelve questions ASKED in two rounds, NOT answered.** On his "recc" the answers below become his decisions: mark the three briefs READY and ask the coordinator for Opus build threads. Until then they are DRAFTS, do not build.
+**DECIDED: Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET. The answers below are his decisions: don't re-ask.** The three briefs are READY TO BUILD (Opus, in order, each PC-tested before the next); nothing is built yet.
 
-Recommended answers (mine until he confirms):
+Decisions:
 1. Refresh by size, measured by code: ~90K tokens of growth (a setting).
 2. Only at a seam (break, fight end, scene change, time passing, two quiet minutes); never in a fight, huddle, open roll or whisper exchange.
 3. No seam: at double the line, the next gap after a reply; never in a fight.
@@ -24,7 +24,7 @@ Recommended answers (mine until he confirms):
 11. Foundry chat questions go to the Haiku clerk first (rules plus how-to, answered in chat); the panel stays with the DM; the clerk never touches Foundry.
 12. Three builds in order: refresh with token counts, fights by code, Haiku fights and clerk help.
 
-No question needed: campaign nudges must not fire while the table is in the sandbox.
+Rides along in build 1: campaign nudges must not fire while the table is in the sandbox. Decision 11's door (chat or /ooc) waits for the design "Make the DM narrate clearly in normal chat" (dm-in-chat.md); NPC `> Move:` lines belong to "Give NPCs a state and real movement". All three designs touch bridge.py and panel.js: builds one at a time.
 
 Briefs: `project-files/briefs/dm-fresh-conversations.md`, `fights-by-code.md`, `haiku-fights-and-help.md`. Build 1 answers GitHub issue #13.
 

@@ -31,3 +31,5 @@ compaction design stays with #13. NOT fixed: recap numbering after the log is co
 after 30 game days; finished offstage clocks never removed.
 
 Related: [[local-model-design]], [[table-extras-design]], [[workflow-rules-and-skills]]
+
+#13 is answered in substance by brief `dm-fresh-conversations.md` (2026-11-20, see [[dm-usage-cut-design]]): handover note, last ten exchanges word for word, a squeeze or a lost conversation gets the same start. The issue itself is still open on GitHub.
