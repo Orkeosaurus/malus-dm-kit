@@ -194,6 +194,12 @@ One call does both, so a reply costs at most one call.
 - "Gemma is down" has one source of truth, `local_model.Engine` (`ready()`, `state`, `reason`),
   agreed with the thread "Get Gemma loading reliably during games". This build adds nothing to
   `local_model.py`.
+- Since that thread's fix (fa97b14, 2026-11-20) a short graphics card no longer turns Gemma off:
+  it starts on the processor instead (state "starting", then "ready"; `status()` has a `mode` of
+  "gpu" or "cpu"), and a relaunch from card to processor shows "off" then "starting" for about
+  half a minute. So the stand-in is rare: KoboldCpp failing, the model file missing, or the
+  "gpu" setting on "always". The wait of `standin_after_seconds` covers the relaunch. A Gemma that
+  is ready on the processor is still Gemma: no stand-in, however slow.
 - Out: the chat screen when Gemma is off. That is the gatekeeper's (build 5); until then the
   question-mark rule stands.
 
