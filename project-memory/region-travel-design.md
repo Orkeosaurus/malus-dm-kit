@@ -7,7 +7,7 @@ metadata:
 
 Thread "Use region maps for travel and location" (design on Fable, 2026-11-20). Dustin's rule (03:56 UTC): "use
 the region maps to show us where our tokens are in the world and for travel between regions".
-**Brief READY TO BUILD: project-files/briefs/region-travel.md** (repo, commit 8012194). NOT built. Maps he owns:
+**Brief READY TO BUILD: project-files/briefs/region-travel.md** (repo, commit 8012194; spec issue #20). NOT built. Maps he owns:
 [[owned-travel-maps]].
 
 **Before:** Scene Maker `journey` made one Journey scene with a single party marker tile, used only for journeys

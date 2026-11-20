@@ -1,3 +1,4 @@
+- SHORTHAND (Dustin, 2026-11-20): "recc" means "recommended".
 - INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line (compacted 2026-11-17 and 2026-11-19, nothing dropped).
 - WORKFLOW RULE (Dustin, 2026-11-17): design with Fable, build with Opus; his 13 rules are IN the project instructions (rule 8 changed 2026-11-19 to the GitHub repo); Pocock skills already on the PC, don't install the marketplace copy; tickets are GitHub issues, briefs stay files. See workflow-rules-and-skills.md
 - STANDING RULE (Dustin, 2026-11-17): never resolve a thread yourself; ask him first. Repo sync runs every 15 min on the PC (cloud-only project files not included). See thread-resolve-rule.md
@@ -8,7 +9,7 @@
 - STANDING RULE (Dustin, 2026-11-14): the DM NEVER speaks, acts, thinks or chooses for a player character.
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm"; map tools place only PCs plus established `cast`/`with`. See map-maker-design.md
-- STANDING RULE (Dustin, 2026-11-20): "use the region maps to show us where our tokens are in the world and for travel between regions". DESIGNED 2026-11-20, brief project-files/briefs/region-travel.md, NOT built; all answers in, don't re-ask: players drag their own tokens, Gitzman's fan map is the world sheet (PC only, unseen from the cloud), visited places marked, /map for players. See region-travel-design.md, owned-travel-maps.md
+- STANDING RULE (Dustin, 2026-11-20): "use the region maps to show us where our tokens are in the world and for travel between regions". Design thread "Use region maps for travel and location": round 1 answered ("let us drag our tokens", rest recommended), round 2 answered "recc" incl. Gitzman fan map as base sheet, visited-place markers, fan distance table. See region-travel-design.md, owned-travel-maps.md
 - Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
 - 2026-11-17: hirelings allowed per Up in Arms (overrides old "never suggest a hireling"); DM has "Think ahead and keep it lively" (prep list "Next up" in campaign-log.md; incidental improv OK, book rule wins). See dm-helper-clocks-and-wages.md
