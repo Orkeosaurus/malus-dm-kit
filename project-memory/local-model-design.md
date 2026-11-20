@@ -3,7 +3,7 @@ name: local-model-design
 description: DM Helper local model (chat screen + story-so-far scribe): Gemma 4 E4B built and live 2026-11-17, PC facts (8 GB card, about 4 GB free beside Foundry), Dustin's answers
 metadata:
   type: project
-  modified: 2026-11-17T16:35:00.000Z
+  modified: 2026-11-20T10:35:00.000Z
 ---
 
 Design thread "Add a local model to the DM Helper" (2026-11-17, Fable). This is the "second build"
@@ -51,5 +51,22 @@ Dustin's decisions ("recommended to all", 2026-11-17; don't re-ask):
 - L5 Name notes ("lorebook") are their own small build AFTER this one (needs no model, only code).
 - Settled from standing rules, not asked: generic; tutorial gets no scribe notes; whispers go in
   the notes marked private (notes are never shown to any player, Dustin included).
+
+**2026-11-20, thread "Get Gemma loading reliably during games" (Opus):**
+- Why it was off in the 2026-11-20 playtest (01:46-02:50 local): free video memory 3306 MB, then
+  1808 after the "Play Malus (Player)" Chrome window opened at 01:47, then about 1050, then 670-870 MB.
+  Two Foundry clients on this PC plus Discord, NVIDIA Overlay, GOG Galaxy, Edge and dwm used about
+  7.3 GB of the 8151 MB card. Earlier nights (11-17, 11-18) were refused the same way (2.9-3.7 GB free).
+- Measured: Gemma takes 3.53 GB on the card (2.88 GB weights, the rest CUDA context, KV under 0.1 GB,
+  compute 0.14 GB; context size barely matters). Windows keeps about 320 MB of the card free even when
+  it is overfull. GM window plus background apps alone: about 4.3 GB free. Windows' per-process GPU
+  counters overcount (Discord read 8.3 GB), so use them only to see who is on the card.
+- On the processor (KoboldCpp --usecpu, 8 threads): load 21 s, notes pass 31 s, chat screen 0.6 s warm
+  and about 6 s cold, 60 tok/s prompt, 9 tok/s output, no video memory.
+- **DECISION (Dustin, 2026-11-20 10:21 UTC): "no dont put it on the cpu". Don't re-ask.** The code
+  keeps setting "gpu": "always" (the card or off). "auto"/"never" (processor paths, built in fa97b14)
+  stay in local_model.py unused. 818a5b7 put "always" back.
+- Open: asked him how Gemma gets room on the card (load it first at Start Malus and keep it all night,
+  recommended; free up the card; or only when there's room).
 
 Related: [[dm-play-setup]], [[workflow-rules-and-skills]]

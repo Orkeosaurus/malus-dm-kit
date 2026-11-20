@@ -37,7 +37,7 @@
 - DM Helper awareness (digest, watches, status), six decisions, brief briefs/dm-helper-awareness.md. See dm-alerts-design.md
 - Good-DM research at /mnt/project-files/research/how-to-be-a-good-dm.md, with a gap list against the live DM instructions. See gm-craft-research.md
 - GM craft (seven decisions, session zero, fewer rolls, Fortune, full Corruption) BUILT and rehearsed 2026-11-17. See dm-gm-craft-design.md
-- DM Helper local model LIVE: Gemma 4 E4B on KoboldCpp port 5002, scribe notes. See local-model-design.md
+- DM Helper local model LIVE: Gemma 4 E4B on KoboldCpp port 5002, scribe notes. GRAPHICS CARD ONLY (Dustin, 2026-11-20: "no dont put it on the cpu"); off when under 3.85 GB free (two Foundry windows fill the 8 GB card). See local-model-design.md
 - Offstage clocks + hireling wages BUILT 2026-11-17; no late-pay roll in the books (Core p. 309). See dm-helper-clocks-and-wages.md
 - FIGHT SIZE (Dustin, 2026-11-17): book fights never changed; made-up fights by feel; no formula or tool. See fight-sizing-design.md
 - Table extras (recaps, NPC cards, "People you've met", Check Malus, rules clerk, soundscapes) BUILT 2026-11-18. See table-extras-design.md
