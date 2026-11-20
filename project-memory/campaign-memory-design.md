@@ -3,7 +3,7 @@ name: campaign-memory-design
 description: Wayfinder map "Make the DM's memory last a long campaign" (GitHub #3, 2026-11-19): Dustin's scope answers, ticket state, code gaps found
 metadata:
   type: project
-  modified: 2026-11-20T01:52:43.987Z
+  modified: 2026-11-20T01:52:59.860Z
 ---
 
 Thread "Make the DM's memory last a long campaign" (Dustin ran `/wayfinder`, picked idea 2 of four; not taken up:
@@ -24,17 +24,11 @@ cards beyond NPCs.** 2026-11-20 01:53 UTC Dustin said "go": a Fable thread for #
 Type labels `wayfinder:research`/`grilling` don't exist (cloud can't make labels); tickets carry a `Type:` line.
 Glossary: repo `CONTEXT.md`.
 
-**Code gaps found (in the map's Notes):** FIXED 2026-11-19 (thread "Fix the DM carrying one conversation across
-nights", 92bceb0, on main via PR #19 merged by Dustin 00:36 UTC 11-20): bridge.py `DM.fresh_if_stale()` applies the
-8-hour rule at the top of every say() too (archive + fresh state + end the old claude process; campaign and sandbox).
-A running bridge needs a restart to run new bridge.py code: `node dm-kit/build-test/resume-rule/restart-bridge.mjs`
-(same python and path, refuses mid-turn); PC step PASSED 2026-11-20 00:46 UTC, bridge restarted on the new code. Ticket #13 (one conversation per night, handover,
-noticing compaction) still open. NPC cards FIXED 2026-11-20 (thread "Fix NPC cards going missing for the DM", 7c4677f, PC check
-passed 00:48 UTC with the bridge restart, pid 44100): possessives and single-quoted names match; past 3 summaries
-the other named cards come as one "Also named here" line with paths (cap 10); first-prompt names newest-changed
-first (file time), cap 40, then a Grep pointer. PC check: `node dm-kit/build-test/npc-cards/test-cards.mjs`. Secrets,
-promises, "At the table" not in the summary is BY DESIGN (DM reads the full card); left to map #10/#11.
-NOT fixed: recap numbering breaks once the log is condensed; closed accounts unlistable after 30 game days; finished
-offstage clocks never removed.
+**Code gaps the research found:** FIXED and PC-passed 2026-11-20: the 8-hour resume rule now runs before every
+prompt (92bceb0; restart a running bridge with `node dm-kit/build-test/resume-rule/restart-bridge.mjs`); NPC card
+hand-over matches possessives, names cards past 3, lists newest names first (7c4677f). By design, not a gap: the card
+summary leaves out Secrets and promises (the DM reads the full card); that question sits with #10/#11. Wider
+compaction design stays with #13. NOT fixed: recap numbering after the log is condensed; closed accounts unlistable
+after 30 game days; finished offstage clocks never removed.
 
 Related: [[local-model-design]], [[table-extras-design]], [[workflow-rules-and-skills]]
