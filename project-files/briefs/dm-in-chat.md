@@ -2,11 +2,15 @@
 
 Design thread: "Make the DM narrate clearly in normal chat", 2026-11-20 (Fable, xhigh effort).
 Build on Opus, in the repo (workflow rule 8), then the PC step.
-Status: **NOT READY. DO NOT BUILD YET.** Round 1 is DECIDED (Dustin, 2026-11-20 09:43 UTC: "recc"
-to all six), so Builds 1 and 2 below are decisions. Round 2 (seven questions: what the players see,
-the voice when replies come fast, brackets, the build order) was asked on 2026-11-20 about 09:50 UTC
-and is NOT answered: Build 3 and the two marked amendments are recommendations until it is. Nothing
-is built before round 2 is answered, because it sets which build goes first.
+Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-20 ("recc" to all six at
+09:43 UTC and to all seven at 09:58 UTC). Three builds, each with its own PC step, in this order:
+**Build 3** (the DM says what the players see), then **Build 1** (the story in chat, the voice per
+listener), then **Build 2** (players type in chat; the panel becomes a strip). The numbers are the
+order they were designed in, not the order they are built in. Each PC step needs Foundry open and
+no player in the game (its test script logs headless player logins in itself, as
+`dm-kit/build-test/common-tongue/test-common-tongue.mjs` does); push a build only when its PC step
+can follow at once. Other READY
+briefs change the same files (`bridge.py`, `panel.js`): see "Meets another design" before starting.
 
 ## Goal
 
@@ -210,9 +214,8 @@ results) and `panel\logs\bridge.log`. Never in the repo.
 
 ## The design
 
-Builds 1 and 2 are decided (round 1). Build 3 and the two passages marked **(round 2, not
-answered)** are the recommended answers. Recommended order (round 2, Q7): Build 3 first, then 1,
-then 2.
+All of it is decided (rounds 1 and 2, listed under "Decisions"). Build order (round 2, Q7):
+Build 3 first, then 1, then 2. Build 3 is written last below because it was designed last.
 
 ### Build 1: the DM speaks in chat, and each listener plays the voice
 
@@ -233,13 +236,12 @@ then 2.
 - **Voice per listener.** New code on every login: when a DM message arrives, play its clips in
   order from `malus-narrator/<clip>.mp3` on this computer only (`AudioHelper.play(..., false)`),
   from its own queue, to the end, with no click. A clip not rendered yet is waited for (up to 30 s),
-  then skipped. **(Round 2, Q5, not answered:)** replies are read in order, each to its end;
-  nothing is cut off by a newer reply. "Skip" drops my queue up to the newest reply. When the
-  next reply to be read was posted more than 30 seconds ago and a newer one exists, the queue
-  jumps to the newest by itself, after the clip that is playing. Controls on each player's own computer: Hush
-  (stop and drop my whole queue), Skip, a small play button on any DM message (hear it again, mine
-  only), "DM voice: on/off". The Gamemaster login also has "Hush for
-  everyone". Never plays on the Claude login, nor in the Gamemaster window while its PC's player is
+  then skipped. Replies are read in order, each to its end; nothing is cut off by a newer reply
+  (round 2, Q5). "Skip" drops my queue up to the newest reply. When the next reply to be read was
+  posted more than 30 seconds ago and a newer one exists, the queue jumps to the newest by itself,
+  after the clip that is playing. Controls on each player's own computer: Hush (stop and drop my
+  whole queue), Skip, a small play button on any DM message (hear it again, mine only), "DM voice:
+  on/off". The Gamemaster login also has "Hush for everyone". Never plays on the Claude login, nor in the Gamemaster window while its PC's player is
   on their own login on that PC (`party.js` `gmPCPlayerOnline`, as today). A whisper's clip plays
   only for its recipients.
 - **A silent window says so.** While `game.audio.locked`, a plain banner: "Click anywhere to hear
@@ -263,8 +265,8 @@ then 2.
   and goes to the DM at once as `<PC> (<player>): <text>`, in the campaign and the sandbox alike
   (the sandbox copy's name there). `/me` is an action and goes the same way. `/ooc` is table talk:
   held for the digest, unless it is a question for the DM (today's screen, unchanged). `/w gm` is
-  private (today's route). **(Round 2, Q6, not answered:)** a line wholly inside brackets, `(like
-  this)` or `((this))`, is `/ooc`. `/rules`, `/bug`, `/map` stay. `/begin` and `/new` join them.
+  private (today's route). A line wholly inside brackets, `(like this)` or `((this))`, is `/ooc`
+  (round 2, Q6). `/rules`, `/bug`, `/map` stay. `/begin` and `/new` join them.
   The routing is read from what was typed (the `chatMessage` hook), not from Foundry's message
   style, because Foundry sends a line out of character whenever the PC has no token on the scene.
   The module stamps such a line with the PC as speaker.
@@ -286,10 +288,12 @@ then 2.
 - DM guide: "Out-of-character chat" is rewritten for the new rule; every "in the panel" under
   "Rules: how we resolve things", "Combat", "Private whispers" and "Table care" is brought in line.
 
-### Build 3 (round 2, not answered): the DM says what the players see
+### Build 3 (built FIRST): the DM says what the players see
 
 Small, and it needs neither Build 1 nor Build 2: it works with today's panel. Generic: it reads
-tokens, walls and NPC cards, never a campaign.
+tokens, walls and NPC cards, never a campaign. Built before the others, the scene-setting replies
+show in the dialogue box as they are (more pages); the box goes in Build 1. The sender's view is
+attached in `panel.js` `send()` now and moves to the chat forwarder in Build 2.
 
 - **Set the scene before you ask (Q1).** A new rule under "Scenes" in the DM's guide. At these
   moments the reply sets the scene first: the session's first story reply; arrival at a new place or
@@ -307,12 +311,18 @@ tokens, walls and NPC cards, never a campaign.
   - SANDBOX.md "The opening" keeps its four parts and adds what the PCs already know from the
     sandbox start (who is hired, who is already known). It no longer waits for Begin (next bullet).
 - **The bridge says when one is due.** `bridge.py` keeps, per mode, a "scene not yet told" mark with
-  its reason and adds one line to the next prompt of any kind, once per event:
-  `[Set the scene first: <reason>. The table has not been told what the characters see here.]`
-  Set by: the first player line of a session that has had no opening (Begin still works; where the
-  usage thread's "startup" turn exists, that turn is the session's start); the players' scene
-  changing (already in the digest); "Combat started". A player who logs in while a session is
-  running, after 10 minutes or more away (an F5 does not count), sets
+  its reason and adds one line to each prompt while the mark stands:
+  `[Set the scene first: <reason>. The table has not been told what the characters see here. Table
+  business (music, settings, how-to) does not need it: answer that and leave the scene for the
+  first line spoken or done in the game.]`
+  The mark is cleared when a reply with story in it (not only `> ` lines) has gone out, so a night
+  that starts with "play music" keeps it for the first real line. Set by: a session with no
+  opening yet (the bridge starting, New session, a sandbox reset, or the conversation older than
+  the bridge's `RESUME_HOURS`; Begin still works, and where the usage thread's "startup" turn
+  exists that turn is the session's start); the players' scene changing (already in the digest);
+  "Combat started" (that turn carries one "In view" block per PC on the scene, unless
+  `fights-by-code` is built and its fight brief already gives the positions). A player who logs in
+  while a session is running, after 10 minutes or more away (an F5 does not count), sets
   `[<PC> (<player>) has just joined. Give them a private catch-up in a whisper block: where the
   party is, who is here, what has happened since the session began. Three to five lines.]` It rides
   on the next turn; it makes no turn of its own. A conversation refresh sets nothing.
@@ -325,17 +335,24 @@ tokens, walls and NPC cards, never a campaign.
   - Out of view: Udo Brenner, 41 yd north-east (wall between); Toll-keeper's cousin x2, 38 yd north
     (wall between); Bandit, 12 yd west (hidden).
   ```
-  - Source: the sender's own Foundry client, which knows exactly what that screen shows
-    (`token.visible` for every other token on the scene), attached to the line it sends. From the
-    Gamemaster login (which sees everything) and as the fallback, the walls-only test already in
-    `watch.js` (`clearSight`, `distYd`, `placeOf`). Darkness and carried light stay the DM's to
-    judge there.
+  - Source for "in view": the sender's own Foundry client, which knows exactly what that screen
+    shows (`token.visible` for every other token, while that player is looking at the scene their
+    token is on), attached to the line it sends. From the Gamemaster login (which sees everything),
+    and whenever the client sent none, the walls-only test already in `watch.js` (`clearSight`,
+    `distYd`, `placeOf`); darkness and carried light stay the DM's to judge there. "Out of view" is
+    worked out in the table GM's window, which relays the line anyway: every other token within
+    60 yards, marked "(wall between)", "(hidden)" or "(not seen)".
+  - The part that turns tokens into lines has no Foundry globals (as `offers.js`), so node tests
+    cover it.
   - Nearest first, at most 8 in view and 6 out of view within 60 yards, about 900 characters.
     "Known" is the NPC card's `met`; the first name on a line is the name the token shows the
     players, so it is the description once `token-art-known.md` is built. The example above uses
-    sandbox names; the guide's own example stays generic (`<PC>`, "Hooded man"). Left out on the travel maps and the GM
-    screen scene; "<PC> has no token on this map" when that is so. A merged turn gets one block per
-    PC who has a line in it.
+    sandbox names; the guide's own example stays generic (`<PC>`, "Hooded man"). Left out on the
+    travel maps and the GM screen scene; "<PC> has no token on this map" when that is so. A merged
+    turn (Build 2) gets one block per PC who has a line in it. A roll result, an alert and a quiet
+    turn carry none.
+  - The block is the DM's alone, like the digest: never read out, quoted or shown. It may hold a
+    stranger's real name and a hidden token; neither is given away (the rules below).
   - Guide rules that use it: a player who points without a name ("the man in front of me") means
     the nearest person in that PC's view; two about equally near are asked about by looks and
     direction, never by a name. Never say a PC sees someone listed out of view or hidden: say what
@@ -355,8 +372,10 @@ tokens, walls and NPC cards, never a campaign.
   yet, the words say what is heard.
 - Handed to "Cut the DM's usage with fresh conversations" (`fights-by-code.md`), not built here: the
   round count and where things stand in a fight come from the tracker, and damage is applied once.
+- The guide's section headings stay as they are: the usage thread's fight desk cuts the guide by
+  heading. New rules go inside the sections named above. Nothing is slimmed (Dustin, 2026-11-19).
 
-## Decisions and questions
+## Decisions (Dustin, 2026-11-20; do not re-ask)
 
 ### Round 1: DECIDED (Dustin, 2026-11-20 09:43 UTC, "recc" to all six; do not re-ask)
 
@@ -372,18 +391,30 @@ tokens, walls and NPC cards, never a campaign.
 6. Two steps (Builds 1 and 2), each tested in Foundry before the next, with the old panel one switch
    away until a real session has run on chat.
 
-### Round 2: asked 2026-11-20 about 09:50 UTC, NOT answered (each recommended "yes")
+### Round 2: DECIDED (Dustin, 2026-11-20 09:58 UTC, "recc" to all seven; do not re-ask)
 
-1. Setting the scene at a session's start, on arrival and when a fight starts, with what the
-   characters already know; Foundry says when one is due; about 200 words allowed; a late player
-   gets a private catch-up.
-2. What a character can see comes from Foundry with every line; `/look` shows a player the same.
-3. Strangers are called by the description on their token until the party learns a name.
-4. New arrivals get a token at a real way in first, the words after.
-5. The voice reads every reply in order and to the end; own Skip; it jumps ahead by itself when more
-   than half a minute behind.
-6. A line wholly in (brackets) counts as `/ooc`.
-7. Order: Build 3 first, then 1, then 2.
+1. **Setting the scene.** When a session begins, when the party arrives somewhere new and when a
+   fight starts, the DM first says where the characters are, what is around them, who is in sight
+   and what they are doing, the ways out, and what the characters already know (who travels with
+   them, what they owe). Then it asks what they do. Foundry tells it when one is due. These replies
+   may run to about 200 words; ordinary ones stay short. A player who logs in later gets a short
+   private catch-up.
+2. **What a character can see comes from Foundry.** With every line a player types, the DM is
+   handed a short list made by code: who and what that character can see from where the token
+   stands, nearest first, with distance and direction, and who is out of sight behind a wall. "The
+   man in front of me" is the nearest person in view, and the DM cannot say a player sees someone
+   their screen hides. `/look` shows a player the same list for their own character, at once and
+   at no cost.
+3. **Strangers.** Until the party learns a name, the DM calls a person by the description on their
+   token, in the story and in its out-of-character lines, and never gives away a stranger's name
+   or trade.
+4. **New arrivals.** Anyone who comes into a scene gets a token at a real way in first; the words
+   that show them follow.
+5. **The voice when replies come fast.** It reads every reply in order and to the end. A player's
+   own Skip jumps that player to the newest reply. A voice more than half a minute behind the chat
+   skips ahead by itself; everything stays in chat with a play button.
+6. **Brackets.** A line typed wholly in (brackets) counts as `/ooc`.
+7. **Order.** Build 3 first, then Build 1, then Build 2.
 
 ## Meets another design (agreed with the threads, 2026-11-20)
 
@@ -451,11 +482,32 @@ tokens, walls and NPC cards, never a campaign.
 
 ## How to check it worked
 
-Cloud, before each push: the panel unit tests, `node --test tools/test/*.test.mjs` (new tests for
-the reply-to-messages split, the per-listener queue and takeover, the typed-line routing, the
-merge), `node --check` on each changed script.
+Cloud, before each push: the panel unit tests (new: the scene mark set and cleared, the "In view"
+block in the prompt, the late-joiner line), `node --test tools/test/*.test.mjs` (new: tokens to
+"In view" lines, the `/look` card, the reply-to-messages split, the per-listener queue with Skip
+and the 30-second catch-up, the typed-line routing with brackets, the merge), `node --check` on
+each changed script.
 
-PC step, Build 1 (Gamemaster window plus two player logins; the Gamemaster window covered):
+Every PC step: a script under `dm-kit/build-test/dm-in-chat/`, run with the hidden Claude login
+and headless player logins (as `build-test/common-tongue` does), no player in the game, on a
+sandbox scene. A headless page cannot hear, so the voice checks read which clips the page started
+and in what order. The script puts back what it changed.
+
+PC step, Build 3 (built first; two player logins on a sandbox map with a wall between two groups
+of tokens):
+- With no Begin pressed, the first player line gets the scene set before anything else: the place,
+  who is in sight by looks, the ways out, what the PCs already know.
+- `bridge.log` shows the "In view" block on a player turn; a token behind a wall is under "Out of
+  view" and the DM's reply does not say the PC sees it.
+- "I talk to the man next to me" is answered by the nearest NPC in that PC's view, first time.
+- A stranger is not named in the reply; after the PC asks the name, the card is `met: true`.
+- Someone the DM brings in has a token before the words that show them.
+- `/look` on a player login shows that player's view only, with no real name of a stranger, and
+  makes no DM turn. A player who logs in mid-session gets a private catch-up on the next turn.
+- These checks make a handful of real sandbox DM turns (Dustin's Claude usage): keep them to the
+  lines above.
+
+PC step, Build 1 (two player logins; the Gamemaster window covered or minimised):
 - A DM reply is in every login's chat within 2 seconds; an NPC's line is under the NPC's name.
 - Each player login hears the whole reply, in order, with no click.
 - Hush on one login leaves the other playing. The play button on a message plays on that login only.
@@ -466,22 +518,10 @@ PC step, Build 1 (Gamemaster window plus two player logins; the Gamemaster windo
 - With "Dustin (Player)" and the Gamemaster window on one PC, the voice is heard once.
 - The pre-session check's voice test still passes. A `> Test:` line still gives a working Roll button.
 
-PC step, Build 3 (two player logins on a sandbox map with a wall between two groups of tokens):
-- With no Begin pressed, the first player line gets the scene set before anything else: the place,
-  who is in sight by looks, the ways out, what the PCs already know.
-- `bridge.log` shows the "In view" block on a player turn; a token behind a wall is under "Out of
-  view" and the DM's reply does not say the PC sees it.
-- "I talk to the man next to me" is answered by the nearest NPC in that PC's view, first time.
-- A stranger is not named in the reply; after the PC asks the name, the card is `met: true`.
-- Someone the DM brings in has a token before the words that show them.
-- `/look` on a player login shows that player's view only, with no real name of a stranger, and
-  makes no DM turn. A player who logs in mid-session gets a private catch-up on the next turn.
-
 PC step, Build 2:
 - A plain chat line from a player login reaches the DM as `<PC> (<player>): ...`, in the campaign
   and in the sandbox; an `/ooc` aside costs no turn, nor does a line in (brackets); `/me` shows a
-  bubble and reaches the DM;
-  `/w gm` stays private.
+  bubble and reaches the DM; `/w gm` stays private.
 - Three lines typed while the DM is busy make one turn (`bridge.log`); a whisper makes its own.
 - The Roll button on the chat message works for the named PC's player only.
 - The strip shows the busy line; the switch back to the old panel works.
