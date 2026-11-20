@@ -1,0 +1,97 @@
+# Brief: the DM reads the GM screen's panels as a quick reference
+
+Status: DESIGNED and BUILT in one thread, 2026-11-19 ("Have the DM use the GM screen"). Small
+enough that the coordinator's note let the build stay in the design thread. The build's results
+are at the end.
+
+Dustin, 2026-11-19: "dm should use the gm screen". Asked four questions, he answered: it is the
+official screen ("1. yes"); the panels are "just a quick reference" (2); made-up NPCs come from the
+screen's tables "no not always" (3). Question 4 (players get the screen too) got no answer, so
+nothing changes for players.
+
+## Goal
+
+The DM can look up a number on the official WFRP4e GM screen in one short search, the way a GM
+at a table glances at the screen, without searching a whole rulebook for it.
+
+## Facts
+
+- The screen is in Malus already: scene "GM Screen", from the Core module (`wfrp4e-core` 8.0.1).
+  It is one picture, `modules/wfrp4e-core/art/gm/gm-screen.webp` (10205 x 3319), so the DM could
+  never read it. No "GM Screen" add-on module is installed and none is wanted.
+- The screen's 32-page booklet ("The Gamemaster's Guide") is `books/wfrp_gmscreen.txt`. The DM
+  reads it and cites it already. The panels are not in that text.
+- The booklet's roll tables are in the Core module's roll tables and the DM Helper draws from them
+  already: `spark` with `kind: "npc"` (Character Trait, Motivation, Quirk, Ambition), `"tavern"`
+  and `"job"`. The DM's guide offers `spark` for a flat scene or a quick local. That is "not
+  always", so answer 3 needs no change.
+- Hirelings (asked the same evening): `place` rolls each one on the Up in Arms roll tables
+  Hireling Templates, Physical Quirks, Work Ethic and Personality Quirks (`rollHireling` in
+  `dm-kit/foundry/dm-helper.js`). A world copy of a table wins over the module's. No change.
+- Panels on the screen, with the Core page each one prints: Common Names of the Old World;
+  Master Skill List (118); Difficulty (153); Opposed Tests (153); Success Levels (152); Talents &
+  Tests (132); Ranges (297); Advantage (164); Fate (170); Fortune (170); Resilience (171); Resolve
+  (171); Hit Locations (159); Assistance (155); Character Trait, Motivation & Quirk Table;
+  Psychology (190); Coinage (288); Income (52); Selling (291); Availability (290); Common Items;
+  Awarding XP by Performance (264); Gaining XP from Ambitions (41); Completing a Career (48);
+  Advancement Costs (47); Movement (164); Travel (262); Conditions and Common Conditions (167);
+  Creature Size (341); Weapons & Shields (294); Armour (300).
+
+## Decisions
+
+1. The panels become one text file, `books/wfrp_gmscreen_panels.txt`, beside the booklet's text.
+   It is book text, so it stays out of the repo (`dm-kit/books/` is ignored): it lives in the DM's
+   `books` folder on the PC and in the project's book library (`wfrp-library/text/`).
+2. One section per panel, headed `## <panel title> (Core p. N)`, tables as plain rows, so one
+   Grep for the heading finds it.
+3. It is read off the picture and then checked, number by number, against the Core text and the
+   errata. Where the screen and the errata differ, the file gives the errata's value and says so.
+   Its first lines say that it is a quick reference: the book, the errata and Dustin's table
+   choices in the DM's guide win over it.
+4. The DM's guide gets a few lines under "Rules sources": what the file is, that it is for a
+   quick number at the table, how to search it, and that it is never read whole at the start of
+   a session. `digests/library-index.md` gets a row.
+5. Nothing else changes: NPC and hireling tables as they are, dice open, the rules clerk and the
+   players untouched, the "GM Screen" scene left alone and never shown.
+
+## Out of scope
+
+A "GM Screen" add-on module. Hidden rolls. Showing the screen to players. A rule that made-up
+NPCs must come from the tables. The rules clerk's library. Any change to the Foundry world.
+
+## What it touches
+
+- `dm-kit/CLAUDE.md` ("Rules sources"), `dm-kit/digests/library-index.md`.
+- New, outside the repo: `books/wfrp_gmscreen_panels.txt` on the PC and in the book library.
+- New test: `dm-kit/build-test/gm-screen/test-screen.mjs`.
+
+## How to check it worked
+
+1. Cloud: the file's tables compared with the Core text and the errata; differences listed in the
+   build results below.
+2. Cloud: `node --check` on the test script; the commit hook passes (no book text in the repo).
+3. PC step: `node dm-kit/build-test/gm-screen/test-screen.mjs`. It checks that the file is in the
+   DM's `books` folder with every panel heading, then runs one real DM turn in a fresh
+   conversation (the DM's model, read-only tools, the campaign conversation untouched) that asks
+   for two numbers from the screen. It passes when the DM searched the panels file and gave both
+   numbers right.
+
+## Build results (2026-11-19, in the cloud)
+
+- The file has 32 sections, about 25 KB. Read off 23 crops of the picture at full size.
+- Compared with the Core text and the errata: the weapons and armour tables row by row; the XP,
+  advancement, income, coinage, availability, common items and travel tables; the difficulty,
+  range and hit location numbers. The prose panels (Advantage, Psychology, the Conditions) are
+  the screen's own summaries and were not compared word for word.
+- The screen has five misprints. The file gives the book's value and marks each line
+  `[screen: ...]`: Awarding XP (Session, Great and Campaign, Poor are swapped: the book has 125
+  and 150); Great Axe (Impale printed for Impact); Longbow (Precise added); Bracers ("Arms, Body"
+  for Arms); three prices turned into dates (18-Feb, 02-Jun, 10-Jun for 18/2, 2/6, 10/6).
+- One errata change is not on the screen and is noted in the file: Unconscious (Core p. 169).
+- The file is in the project's book library and was copied into the DM's `books` folder on the PC
+  with the folder tools (a book text, not a repo file).
+- The test ran whole in the cloud against the real DM instructions on the DM's model: the DM made
+  one Grep on the panels file and answered "5d per mile" and "1 GC 2/6, Scarce", citing Core
+  pp. 262, 294 and 290. It called no other tool than Read and Grep.
+- `dm-kit/CLAUDE.md` grew by about 1 KB.
+- PC step: see the thread's reply for the result.

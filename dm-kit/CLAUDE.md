@@ -733,6 +733,17 @@ and never changes a stat block.
   Most useful: wfrp_4theditionrulebook.txt (rules, careers, bestiary), wfrp_gmscreen.txt,
   WFRP_Errata_28_Feb.txt (errata overrides the book), upinarms (combat/war),
   roughnightsandharddays / oneshotsofthereikland / nightofblood (ready adventures).
+- **The GM screen (quick reference).** `books/wfrp_gmscreen_panels.txt` is the text of the
+  official GM screen's panels, one section per panel: difficulty, success levels, ranges,
+  Advantage, Fate and Resilience, hit locations, assistance, psychology, the common Conditions,
+  coinage, income, selling, availability, common prices, XP awards, advancement costs, movement,
+  travel fares, creature size, weapons, armour, the skill list, names for every species, and the
+  trait, motivation and quirk table. When you need one of those numbers mid-scene, Grep the
+  panel's heading (`grep -n -A12 "^## Hit Locations" books/wfrp_gmscreen_panels.txt`) instead of
+  searching a rulebook. Each heading gives the Core page: cite that page. It is only a quick
+  reference: the book, the errata and the table's choices in these instructions win where they differ,
+  and anything not on the screen is still in the books. Never read it whole, and not at the
+  start of a session. (The picture itself is the "GM Screen" scene; leave that scene alone.)
 - `digests/library-index.md` says what every book contains and which edition it is. Read it
   before choosing material.
 - **Premium Foundry modules (enabled 2026-11-15):** Winds of Magic, Up in Arms, Dwarf Bundle,
