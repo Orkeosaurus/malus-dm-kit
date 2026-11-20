@@ -1,7 +1,8 @@
 # Brief: Haiku tells the fights and answers table help
 
-Status: DRAFT. Build 3 of 3. Round 2 (decisions 8 to 12) is asked and NOT yet answered; everything
-below is written on the recommended answers. Do not build from a draft.
+Status: READY TO BUILD, after builds 1 and 2. Build 3 of 3. Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET, so every recommended answer below is his decision: do not re-ask.
+Part B (table help) waits for the door that the design "Make the DM narrate clearly in normal chat"
+settles (decision 11).
 Thread: "Cut the DM's usage with fresh conversations" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: "could haiku have more responsibilities", "split the difference between
 haiku and sonnet", "maybe haiku could manage damage", "i mean combat". Read here as: share the DM's
@@ -27,7 +28,7 @@ the campaign uses them.
 - The fight's turns never enter Sonnet's conversation, so Sonnet grows less and refreshes less.
 - About a third of the turns that night were table help.
 
-## Decisions (recommended, awaiting Dustin)
+## Decisions (Dustin, 2026-11-20: "recc" to all)
 
 8. **Haiku tells the fight** in its own conversation from the first blow to the last. Sonnet gives
    it a fight brief and gets a report.
@@ -43,7 +44,7 @@ the campaign uses them.
     on 2026-11-20 the two doors were Foundry's chat (out of character) and the Talk to the DM
     panel (in character). The design thread "Make the DM narrate clearly in normal chat" (brief
     `dm-in-chat.md`) may move play into the chat, with `/ooc` as the out-of-character door:
-    **do not build part B until Dustin has answered both threads**, then use the door that stands.
+    **do not build part B until Dustin has answered that thread too**, then use the door that stands.
 12. **Order:** build 1, then 2, then this. Nothing else moves to Haiku until the token counts show
     what the next biggest piece is.
 

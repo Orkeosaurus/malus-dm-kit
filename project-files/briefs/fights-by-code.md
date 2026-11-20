@@ -1,7 +1,6 @@
 # Brief: code does the sums in a fight
 
-Status: DRAFT. Build 2 of 3. Round 2 (decision 7, and the order in decision 12) is asked and NOT yet
-answered; everything below is written on the recommended answers. Do not build from a draft.
+Status: READY TO BUILD, after build 1. Build 2 of 3. Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET, so every recommended answer below is his decision: do not re-ask.
 Thread: "Cut the DM's usage with fresh conversations" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: "could haiku have more responsibilities", "maybe haiku could manage
 damage", "i mean combat". Build: an Opus cloud thread, then the PC step.
@@ -27,7 +26,7 @@ code, and the DM gets one line that says what happened. This holds whichever mod
 
 ## Decisions
 
-7. **Code does the sums, no model** (recommended, awaiting Dustin). Attack against defence, damage,
+7. **Code does the sums, no model** (Dustin, 2026-11-20: "recc"). Attack against defence, damage,
    armour, Wounds, Advantage and the Conditions the rules give are worked out by the WFRP4e system
    and applied once. This replaces Dustin's rule of 2026-11-15 ("You apply all damage yourself"):
    in a fight the DM never sets Wounds or a Condition the engine gave.

@@ -1,7 +1,6 @@
 # Brief: the DM refreshes its own conversation during a night
 
-Status: DRAFT. Build 1 of 3. Round 1 (decisions 1 to 6) is asked and NOT yet answered; everything
-below is written on the recommended answers. Do not build from a draft.
+Status: READY TO BUILD. Build 1 of 3. Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET, so every recommended answer below is his decision: do not re-ask.
 Thread: "Cut the DM's usage with fresh conversations" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20 after the first measured playtest ("thats a lot of money", "yes have it
 refresh the chat"). Build: an Opus cloud thread, then the PC step (workflow rules 1, 5 and 8).
@@ -45,7 +44,7 @@ forgets nothing that matters: the table does not notice.
 
 ## Decisions
 
-Round 1 (asked 2026-11-20, recommended answers, awaiting Dustin):
+Round 1 (Dustin, 2026-11-20: "recc"):
 
 1. **Trigger: size, measured by code.** The bridge reads the real token count after every reply and
    a refresh is due once the conversation has grown about 90K tokens since its start-up turn ended.
@@ -66,7 +65,7 @@ Round 1 (asked 2026-11-20, recommended answers, awaiting Dustin):
 6. **One rule for the campaign and the sandbox.** The sandbox's note and records are the sandbox's
    own; the campaign's are never touched from the sandbox.
 
-Round 2 (asked 2026-11-20, awaiting Dustin) is about fights and Haiku. Decision 12 sets the order:
+Round 2 (Dustin, 2026-11-20: "recc") is about fights and Haiku. Decision 12 sets the order:
 this build first, with the token counts; then fights by code; then Haiku fights and the clerk's help.
 The check for this build is the handover quiz in the sandbox plus one measured real night (below).
 
