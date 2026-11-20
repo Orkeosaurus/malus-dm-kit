@@ -279,6 +279,7 @@ function onToken(td, changes, opts, userId) {
   lastPos.set(td.uuid, to);
   if (!tableGM() || ignored(userId)) return;
   const scene = td.parent, actor = td.actor;
+  if (Array.isArray(scene?.flags?.world?.travel?.m)) return;   // a travel map: travel.js words those moves (miles, places)
   const a = centre(td, from), b = centre(td, to);
   const ev = stamp("move", userId, {
     mode: sceneMode(scene), scene: scene?.name, token: td.name, tokenId: td.id, actor: actor?.name,
@@ -359,6 +360,12 @@ export function initWatch() {
       const text = String(line ?? "").trim();
       if (!text) return "empty";
       push({ kind: "upkeep", t: Date.now() / 1000, by: "DM Helper", gm: false, mode: mode === "tutorial" ? "tutorial" : "campaign", line: text });
+      return "queued";
+    },
+    // A PC's token dropped on a travel map (travel.js, 2026-11-20): worded by the bridge's watch.py, one line per PC.
+    travel(ev) {
+      if (!ev || typeof ev !== "object") return "empty";
+      push({ t: Date.now() / 1000, ...ev, kind: "travel" });
       return "queued";
     },
     get test() { return isTest(); },

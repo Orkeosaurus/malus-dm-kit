@@ -1202,6 +1202,9 @@ switch (act) {
     const unfound = clocks.reduce((s, c) => s + (c.steps ?? []).filter(x => x.reached != null && !x.found && x.trace).length, 0);
     try { const line = await soundscape({ op: "statusline" }, 4000); if (typeof line === "string") out.push(line); }
     catch (e) { /* soundscapes not loaded */ }
+    // where each PC is in the world, from the travel maps (region travel, 2026-11-20; Malus Narrator travel.js)
+    try { const line = await globalThis.MalusTravel?.statusLine?.(SPACE); if (typeof line === "string") out.push(line); }
+    catch (e) { /* travel maps not loaded */ }
     out.push(clocks.length ? `Offstage clocks: ${run.length} running${run.length ? ` (${run.slice(0, 6).map(c => `${c.id} "${c.name}" ${c.done ?? 0}/${clockTotal(c)}`).join(", ")}${run.length > 6 ? ", ..." : ""})` : ""}` +
       `${clocks.length > run.length ? `, ${clocks.length - run.length} paused or finished` : ""}; ${unfound} trace${unfound === 1 ? "" : "s"} not yet found.` : "Offstage clocks: none.");
     const hired = (hj?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed");

@@ -20,8 +20,10 @@
 //   places    {older?}                                    places made so far (a tidy-up list; deletes nothing)
 //   catalogue {op: show | scan | list, id?}               the map catalogue
 //   where     {place?}                                    ways in and spots of a place, by name
-//   journey   {op: show | move | pin | where | maps, map?, at?, to?, via?, name?, note?, go?}
-//             the Journey scene: an owned region map, one party marker, pins for places the party knows
+//   journey   {op: show | where | set | halt | bring | pin | arrive | maps, map?, who?, at?, to?, why?, name?, note?, visited?, go?}
+//             the travel maps (region travel, 2026-11-20): every owned region map tied to one world sheet, each PC's
+//             own token that its player drags, places the party knows as pins. The work is done by the Malus Narrator
+//             module's travel.js (globalThis.MalusTravel); a stand-alone region map (no fit) opens as before.
 //   town      {place, map?, op?: open | move | pin | where, at?, to?, name?, note?, go?}   a town map, the same way
 //   dress     {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add | douse | light}  props on any place
 //   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, now?, features?, land?, season?, lit?, go?}   a place
@@ -1342,6 +1344,8 @@ switch (act) {
     }
     const doors = scene.walls.filter(w => w.door).length, lights = scene.lights.size;
     const ways = (rec?.ways_in ?? []).map(w => w.name), sp = (rec?.spots ?? []).map(w => w.name);
+    // the party has arrived at a place: it is marked visited on the travel maps (region travel, 2026-11-20)
+    try { const v = await globalThis.MalusTravel?.arrive?.(SPACE, { place: name }); if (v) notes.push(`travel maps: ${v}`); } catch (e) { /* travel maps not loaded */ }
     return [
       `${made ? "Made and opened" : "Opened"} "${scene.name}" (scene ${scene.id})${rec ? ` from ${rec.id}: ${rec.says}` : ""}`,
       `Party at ${way.name}: ${placed.join(", ") || "nobody new"}${here.size && who.some(x => here.has(x.id)) ? `; already here: ${who.filter(x => here.has(x.id)).map(x => x.name).join(", ")}` : ""}` +
@@ -1467,26 +1471,57 @@ switch (act) {
     const op = lc(a.op ?? "show");
     const cat = await catalogue();
     const regions = cat.filter(e => e.kind === "region");
-    if (op === "maps") return "Region maps: " + regions.map(e => `${e.id} (${e.title}${e.scale === "source" ? "" : ", no scale"})`).join("; ");
-    const journeys = game.scenes.filter(s => mflag(s).journey && inSpace(s));
-    let rec = null, scene = null, made = false;
-    if (a.map) {
-      rec = entryById(cat, a.map);
-      if (!rec || rec.kind !== "region") return `No owned region map "${a.map}". Region maps: ${regions.map(e => e.id).join(", ")}. With none for the area, play the road in words.`;
-      scene = journeys.find(s => mflag(s).map === rec.id) ?? null;
-    } else {
-      scene = journeys.sort((p, q) => (mflag(q).lastOpened ?? mflag(q).made) - (mflag(p).lastOpened ?? mflag(p).made))[0] ?? null;
-      rec = scene ? recOf(cat, scene) : regions[0] ?? null;
-      if (!rec) return "The catalogue has no region map.";
+    const T = globalThis.MalusTravel;
+    // a stand-alone region map (no fit to the world sheet, e.g. an example barony) opens as before: no tokens, pins only
+    const alone = a.map ? regions.find(e => (lc(e.id) === lc(a.map) || lc(e.title) === lc(a.map)) && !e.fit) : null;
+    if (!T && !alone) return "The travel maps need the Malus Narrator module in this window: reload Foundry (F5) and try again.";
+    if (alone) {
+      const journeys = game.scenes.filter(s => mflag(s).journey && inSpace(s) && mflag(s).map === alone.id);
+      let scene = journeys[0] ?? null, made = false;
+      if (!scene) {
+        scene = await makeMapScene(alone, `Journey: ${alone.title}${SANDBOX ? " (Sandbox)" : ""}`, { journey: true });
+        if (!scene) return `The map ${alone.id} could not be loaded (pack ${alone.source.pack} missing?).`;
+        made = true;
+        await keepQuiet(scene, "made by journey");
+      }
+      if (op === "show") return (await showMap(scene, alone, { ...a, at: null }, made)) + "\nA stand-alone map (tied to no other): no tokens; pins only.";
+      if (op === "pin" || op === "where") return await travelOp(scene, alone, op, a);
+      return `${alone.id} is a stand-alone map: only show, pin and where work on it.`;
     }
-    if (!scene) {
-      scene = await makeMapScene(rec, `Journey: ${rec.title}${SANDBOX ? " (Sandbox)" : ""}`, { journey: true });
-      if (!scene) return `The map ${rec.id} could not be loaded (pack ${rec.source.pack} missing?).`;
-      made = true;
-      await keepQuiet(scene, "made by journey");
+    if (op === "move") return "Players drag their own tokens on the travel maps (Dustin, 2026-11-20). Your hand, only for these: " +
+      "set {who, at, why} (where the story has put them), halt {who?, at} (a stop on the way), bring {who, to} (a PC whose player said they go along).";
+    if (op === "maps") {
+      const ch = await T.loadChain();
+      return "Travel maps, widest first: " + [...ch.maps].filter(m => m.kind !== "town").sort((p, q) => (q.kind === "overview") - (p.kind === "overview") || q.span - p.span)
+        .map(m => `${m.id} (${m.title}${m.kind === "cut" ? ", a cut of the world sheet" : m.kind === "overview" ? ", the whole world sheet" : ""}${ch.mpp ? `, about ${Math.round(m.span)} miles across` : ""})`).join("; ") +
+        (regions.filter(e => !e.fit).length ? `\nStand-alone (tied to no other): ${regions.filter(e => !e.fit).map(e => e.id).join(", ")}.` : "") +
+        (ch.errors?.length ? `\nProblems: ${ch.errors.join("; ")}` : "");
     }
-    if (op === "show") return await showMap(scene, rec, a, made);
-    return (await travelOp(scene, rec, op, a)) ?? "journey ops: show {map?, at?, go?} | move {to, via?} | pin {name, at?, note?} | where | maps";
+    if (op === "where") return await T.where(SPACE);
+    if (op === "set") return await T.set(SPACE, { who: a.who ?? "party", at: a.at, why: a.why, map: a.map ?? null });
+    if (op === "halt") return await T.halt(SPACE, { who: a.who ?? null, at: a.at });
+    if (op === "bring") return await T.bring(SPACE, { who: a.who ?? null, to: a.to ?? "party" });
+    if (op === "pin") return await T.pin(SPACE, { name: a.name, at: a.at ?? null, note: a.note ?? null, visited: a.visited === true, map: a.map ?? null });
+    if (op === "arrive") return (await T.arrive(SPACE, { place: a.place ?? a.name ?? null, note: a.note ?? null })) ??
+      "Nothing marked: where the party is isn't set, or no place name is printed here (give place).";
+    if (op !== "show") return "journey ops: show {map?, go?} | where | set {who, at, why, map?} | halt {who?, at} | bring {who, to} | pin {name, at?, note?, visited?, map?} | arrive {place?, note?} | maps";
+    const r = await T.show(SPACE, { map: a.map ?? null });
+    if (r.error === "unset") return `Where the PCs are in the world isn't set yet. Put them where the story has them first: ` +
+      `journey {op: "set", who: "party", at: "<a place on the maps>", why: "..."}; or open a map by name: journey {op: "show", map: "${regions.find(e => e.fit)?.id ?? "<id>"}"}.`;
+    if (r.error) return r.error;
+    const scene = r.scene;
+    if (r.made) await keepQuiet(scene, "made by journey");
+    await scene.update({ [`flags.world.${FLAG}.lastOpened`]: Date.now() });
+    const rec = entryById(cat, r.map.id);
+    const says = rec?.says ?? (r.map.kind === "overview" ? "the whole world sheet (a fan map: it shows where places are, nothing more)" : "a cut of the world sheet (a fan map: it shows where places are, nothing more)");
+    if (a.go === false) return `${r.made ? "Prepared" : "Already prepared"}: "${scene.name}" (scene ${scene.id}). Not shown yet.\n${T.describeScene(scene)}`;
+    if (a.card === true) await dmTools({ action: "card", title: a.title ?? r.map.title, text: a.subtitle ?? "", seconds: 4 });
+    await scene.activate();
+    const notes = [];
+    const mood = (a.mood === null || a.mood === false) ? null : (a.mood ?? (r.made ? rec?.mood : null));
+    if (mood) notes.push(`sound: ${String(await dmHelper({ action: "soundscape", op: "set", mood, scene: scene.id })).split("\n")[0]}`);
+    return [`${r.made ? "Made and opened" : "Opened"} "${scene.name}" (scene ${scene.id}): ${says}`, T.describeScene(scene),
+      "Players can open it on their own screen with /map or the panel's Map button.", notes.length ? `Notes: ${notes.join("; ")}` : ""].filter(Boolean).join("\n");
   }
 
   case "town": {
@@ -1508,7 +1543,13 @@ switch (act) {
       made = true;
       await keepQuiet(scene, "made by town");
     }
-    if (op === "open" || op === "show") return await showMap(scene, rec, a, made);
+    if (op === "open" || op === "show") {
+      const shown = await showMap(scene, rec, a, made);
+      if (a.go === false) return shown;
+      let v = null;
+      try { v = await globalThis.MalusTravel?.arrive?.(SPACE, { place: rec?.title ?? name }); } catch (e) { /* travel maps not loaded */ }
+      return v ? `${shown}\ntravel maps: ${v}` : shown;
+    }
     return (await travelOp(scene, rec, op, a)) ?? "town ops: open {place, map?, at?, go?} | move {place, to} | pin {place, name, at?, note?} | where {place}";
   }
 
@@ -1560,12 +1601,18 @@ switch (act) {
 
   case "build": return await buildPlace(a);
 
-  case "rebuild": return await rebuildMap(a);
+  case "rebuild": {
+    const out = await rebuildMap(a);
+    // a travel map rebuilt keeps its PCs' tokens, pins and legs: they live in the travel state (region travel, 2026-11-20)
+    const T = globalThis.MalusTravel, { scene } = findScene(a.scene ?? a.place ?? null);
+    if (T && scene && T.isTravel(scene) && lc(a.op) !== "list" && a.keep !== true) { try { await T.sync(scene); } catch (e) { /* the rebuild still stands */ } }
+    return out;
+  }
 
   default:
     return "actions: find {want, indoor?} | open {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, without?, bring?, go?, camp?} | " +
       "cast {place?, who: [{name, count?, at?, hidden?, side?, pack?, label?}]} | reveal {who, hidden?, place?} | where {place?} | " +
-      "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|move|pin|where|maps, map?, at?, to?, via?, name?, note?} | " +
+      "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|where|set|halt|bring|pin|arrive|maps, map?, who?, at?, to?, why?, name?, note?, visited?} | " +
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
       "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin|plains|hills|pass|mountainside|wastes, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +

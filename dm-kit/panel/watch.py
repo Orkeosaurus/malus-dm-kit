@@ -23,6 +23,9 @@ Event fields (all optional except kind):
   view      who, scene;  activeScene  scene;  presence  who, on;  pause  paused
   chat      author, text, screened?   (held table chat, made by the bridge; screened: the local
             model held a line the plain rule would have sent)
+  travel    pc, actorId, map, at, from, miles, dir, fromW, toW, mpp, still [{who: [..], at}], apart, table, fight,
+            offMap, asPlayer   (a PC's token dropped on a travel map, from travel.js, 2026-11-20: one line per PC,
+            the last drop winning, miles and direction from where it stood before the first drop)
   upkeep    line   (a ready-made line from the DM Helper's day engine: an offstage clock step, a
             wage due; sent by upkeep.js through watch.js. Printed as given, ahead of the other
             lines, never dropped by the busy rule, exact duplicates printed once.)
@@ -210,6 +213,8 @@ def coalesce(events):
             group(("chat", id(e)), e)
         elif k == "upkeep":
             group(("upkeep", re.sub(r"\s+", " ", str(e.get("line") or "")).strip()), e)
+        elif k == "travel":
+            group(("travel", e.get("actorId") or e.get("pc")), e)
 
     out = []
     for key in order:
@@ -301,6 +306,8 @@ def coalesce(events):
         elif k == "upkeep":
             if key[1]:
                 out.append((UPKEEP, t0, key[1]))
+        elif k == "travel":
+            out.append((4, t0, travel_line(first, last)))
         elif k == "chat":
             text = re.sub(r"\s+", " ", str(first.get("text") or "")).strip()
             if text:
@@ -308,6 +315,66 @@ def coalesce(events):
                 mark = " (held: read as player-to-player)" if first.get("screened") else ""
                 out.append((5, t0, f"Table chat: {who_name(first.get('author'))}: {text}{mark}"))
     return out
+
+
+DIRS = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"]
+
+
+def _compass(a, b):
+    ang = (math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0])) + 360) % 360
+    return DIRS[int(math.floor(ang / 45 + 0.5)) % 8]
+
+
+def _miles(m):
+    if m is None:
+        return None
+    if m < 1:
+        return "under a mile"
+    r = int(math.floor(m + 0.5))
+    return f"about {r} mile{'' if r == 1 else 's'}"
+
+
+def _still(at):
+    at = str(at or "?")
+    return f"still {at}" if re.match(r"^(about|under|some way|open country)", at) else f"still at {at}"
+
+
+def travel_line(first, last):
+    """One PC's drops on a travel map since the last digest, as one line: the last drop wins, and the distance and
+    direction run from where the token stood before the first one."""
+    pc = last.get("pc") or last.get("token") or "?"
+    who = who_name(last.get("by"))
+    gm = last.get("gm") and not last.get("asPlayer")
+    on = f"on \"{last.get('map') or last.get('scene') or '?'}\""
+    at = str(last.get("at") or "somewhere").strip()
+    head = f"The GM ({who}) dragged {pc}'s token {on} {at}" if gm else f"{pc} ({who}) dropped their token {on} {at}"
+    a, b, mpp = first.get("fromW"), last.get("toW"), last.get("mpp")
+    if isinstance(a, list) and isinstance(b, list) and len(a) == 2 and len(b) == 2:
+        miles = math.hypot(b[0] - a[0], b[1] - a[1]) * mpp if isinstance(mpp, (int, float)) else None
+        d = _compass(a, b) if (a[0], a[1]) != (b[0], b[1]) else None
+        far = _miles(miles) or "some way"
+        line = head + (f", {far} {d} of where it stood ({first.get('from') or '?'})." if d else f", back where it stood ({first.get('from') or '?'}).")
+    elif first.get("from"):
+        line = head + f", from {first.get('from')}."
+    else:
+        line = head + " (its first place on the travel maps)."
+    if last.get("offMap"):
+        line += " That is off the edge of that map: it shows on a wider one."
+    still = last.get("still") or []
+    if still:
+        if len(still) == 1:
+            names = still[0].get("who") or []
+            lead = "The others' tokens are" if len(names) > 1 else f"{names[0] if names else 'The other'}'s token is"
+            line += f" {lead} {_still(still[0].get('at'))}."
+        else:
+            line += " " + "; ".join(f"{' and '.join(g.get('who') or ['?'])} {_still(g.get('at'))}" for g in still) + "."
+    if last.get("apart"):
+        line += " That is far from the others: ask before playing a split."
+    if last.get("table"):
+        line += f" The table is on \"{last['table']}\"."
+    if last.get("fight"):
+        line += " A fight is running."
+    return line
 
 
 FACT_PRIORITIES = (0, 1, 3)     # Wounds and other vitals, conditions, items

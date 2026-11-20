@@ -17,6 +17,45 @@ def move(token, frm, to, by="Dustin (Player)", gm=False, pc=True, t=0.0, fl="A",
             "dist": dist, "fromLabel": fl, "toLabel": tl, "by": by, "gm": gm, "t": t, "scene": scene}
 
 
+def drop(pc, frm, to, by="Sable", gm=False, t=0.0, at="at B", fr="A", **kw):
+    return {"kind": "travel", "pc": pc, "token": pc, "actorId": pc.lower(), "by": by, "gm": gm, "t": t, "map": "The Reikland",
+            "at": at, "from": fr, "fromW": list(frm) if frm else None, "toW": list(to), "mpp": 0.05, **kw}
+
+
+class Travel(unittest.TestCase):
+    """Travel maps (region travel, 2026-11-20): one line per PC from several drops, the last one winning."""
+
+    def test_one_line_per_pc_last_drop_wins(self):
+        evs = [drop("Miri", (1000, 1000), (1100, 1000), t=1, at="at Kemperbad", fr="Altdorf"),
+               drop("Miri", (1100, 1000), (1000 - 297, 1000 + 297), t=2, at="at Weissbruck (printed on the map, not pinned)", fr="Kemperbad",
+                    still=[{"who": ["Gundrik", "Lambert"], "at": "Altdorf"}], apart=True),
+               drop("Gundrik", (1000, 1000), (1003, 1300), by="Dustin (Player)", t=3, at="about 15 miles south of Altdorf", fr="Altdorf")]
+        d = W.render_digest(evs)
+        lines = [l for l in d.splitlines() if l.startswith("- ")]
+        self.assertEqual(len(lines), 2, d)
+        self.assertIn('- Miri (Sable) dropped their token on "The Reikland" at Weissbruck (printed on the map, not pinned), '
+                      'about 21 miles south-west of where it stood (Altdorf). The others\' tokens are still at Altdorf. '
+                      'That is far from the others: ask before playing a split.', d)
+        self.assertIn('- Gundrik (Dustin) dropped their token on "The Reikland" about 15 miles south of Altdorf, about 15 miles south of where it stood (Altdorf).', d)
+        self.assertNotIn("Kemperbad", d)
+
+    def test_extras_and_the_gm(self):
+        evs = [drop("Gundrik", (0, 0), (0, 200), by="Dustin", gm=True, table="The Red Moon", fight=True,
+                    still=[{"who": ["Miri"], "at": "about 3 miles north of Altdorf"}])]
+        d = W.render_digest(evs)
+        self.assertIn('The GM (Dustin) dragged Gundrik\'s token on "The Reikland" at B, about 10 miles south of where it stood (A).', d)
+        self.assertIn("Miri's token is still about 3 miles north of Altdorf.", d)
+        self.assertIn('The table is on "The Red Moon". A fight is running.', d)
+        evs = [drop("Gundrik", (0, 0), (0, 200), by="Dustin", gm=True, asPlayer=True)]
+        self.assertIn('- Gundrik (Dustin) dropped their token on "The Reikland" at B', W.render_digest(evs))
+
+    def test_first_placement_and_ordinary_moves_still_in_yards(self):
+        evs = [drop("Miri", None, (10, 10), fr=None), move("Gundrik", (0, 0), (12, 0))]
+        d = W.render_digest(evs)
+        self.assertIn('Miri (Sable) dropped their token on "The Reikland" at B (its first place on the travel maps).', d)
+        self.assertIn("Gundrik (Dustin) walked 12 yd: A -> B.", d)
+
+
 class Coalescing(unittest.TestCase):
     def test_thirty_small_moves_make_one_line(self):
         evs = [move("Gundrik", (i, 0), (i + 1, 0), t=i, fl=f"L{i}", tl=f"L{i + 1}") for i in range(30)]

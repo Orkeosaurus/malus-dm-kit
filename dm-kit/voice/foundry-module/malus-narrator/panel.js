@@ -687,6 +687,7 @@ function build() {
       <button class="mdm-vntoggle" title="Show new replies a page at a time in a dialogue box">Story box</button>
       ${game.user.isGM ? `<button class="mdm-alerts" title="Let the DM speak up by itself when something it was waiting for happens at the table, or a PC drops to 0 Wounds. Off: it still learns what happened, but only when someone types.">Alerts</button>` : ""}
       ${game.user.isGM ? `<button class="mdm-scribe">Scribe</button>` : ""}
+      <button class="mdm-mapbtn" title="Look at the map with the party on it: only on your screen, nothing is posted (/map in the chat does the same). Press again to go back.">Map</button>
       <button class="mdm-replaylast" title="Replay the DM's last reply">Replay</button>
       <button class="mdm-stopvoice" title="Stop the narrator voice">Hush</button>
       <button class="mdm-new" title="End this session and start a fresh one">New session</button>
@@ -783,6 +784,8 @@ function build() {
   priv.onclick = () => { if (rulesOn) setRules(false); if (bugOn) setBug(false); setPrivate(!privateOn); ta.focus(); };
   rulesBtn.onclick = () => { if (privateOn) setPrivate(false); if (bugOn) setBug(false); setRules(!rulesOn); ta.focus(); };
   bugBtn.onclick = () => { if (privateOn) setPrivate(false); if (rulesOn) setRules(false); setBug(!bugOn); ta.focus(); };
+  // Map (2026-11-20, region travel): /map on this screen only; a second press is /map back (map-command.js)
+  el.querySelector(".mdm-mapbtn").onclick = () => { globalThis.MalusMap?.toggle?.()?.catch?.(() => {}); };
   const go = () => {
     const t = ta.value; ta.value = "";
     if (bugOn) { if (t.trim()) { globalThis.MalusBug?.report(t); setBug(false); } return; }

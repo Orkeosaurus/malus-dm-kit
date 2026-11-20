@@ -34,7 +34,8 @@ Travel rules, as written (journal "Travel" in the Enemy in Shadows module; text 
 3. **Arrival** (last Stage): describe the place and how the locals take them; Fatigued
    travellers of Silver and Gold Status are scruffy (-10 / -20 Fellowship until they clean up);
    diseases caught on the road break out now; an Average Lore (region) test finds supplies, a
-   Challenging Gossip test the local news.
+   Challenging Gossip test the local news. Mark the place visited on the travel maps: Scene Maker
+   `journey {op: "arrive", place: "<name>"}` (`open` and `town` do it by themselves).
 - Food: 1 Encumbrance a day each, 2/- (Enemy in Shadows); forage to save it. The helper keeps no
   ration count; it lives on the sheets.
 - Exposure (Catching a Cold option): at the end of each Stage in rain or snow without a good coat
