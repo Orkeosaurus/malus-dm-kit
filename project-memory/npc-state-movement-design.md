@@ -3,7 +3,7 @@ name: npc-state-movement-design
 description: NPC state and real movement (design thread, 2026-11-20, from Dustin's playtest notes): his words, his nine Round 1 answers, Round 2 status, brief location
 metadata:
   type: project
-  modified: 2026-11-20T09:52:37.003Z
+  modified: 2026-11-20T09:43:59.670Z
 ---
 
 Thread "Give NPCs a state and real movement" (design on Fable, xhigh; the build goes to Opus).
@@ -44,7 +44,7 @@ a fight, no ruler line, the screen never pulls a player's view; (5) a hireling f
 (Build 2); (6) a stopgap note in the DM's guide now; (7) Build 1 = state, walking, doors, arriving and leaving,
 fight limits, turn sheet, tripwires; Build 2 = routines, followers, remembering people off the map.
 
-**Brief:** `project-files/briefs/npc-state-movement.md`, on main at fa2e28c, DRAFT until Round 2 is answered
+**Brief:** `project-files/briefs/npc-state-movement.md`, pushed fa2e28c, DRAFT until Round 2 is answered
 (token-placement.md got a "Changed 2026-11-20" note). Facts: [[npc-movement-facts]]. Build goes after token
 placement Build 1 and fights by code ([[dm-usage-cut-design]]; that thread agreed 2026-11-20).
 
