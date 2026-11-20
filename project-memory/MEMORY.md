@@ -8,7 +8,7 @@
 - STANDING RULE (Dustin, 2026-11-14): the DM NEVER speaks, acts, thinks or chooses for a player character.
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm"; map tools place only PCs plus established `cast`/`with`. See map-maker-design.md
-- STANDING RULE (Dustin, 2026-11-20): "use the region maps to show us where our tokens are in the world and for travel between regions". Design thread "Use region maps for travel and location" started 2026-11-20: he owns a full chain of travel maps (Old World, Empire, Sea of Claws, Reikland, Middenheim, Nordland); round 1 asked. See region-travel-design.md
+- STANDING RULE (Dustin, 2026-11-20): "use the region maps to show us where our tokens are in the world and for travel between regions". Design thread "Use region maps for travel and location": round 1 answered ("let us drag our tokens", rest as recommended: a token per PC, the map up whenever no battle map is, all owned maps linked in a chain), round 2 asked. See region-travel-design.md, owned-travel-maps.md
 - Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
 - 2026-11-17: hirelings allowed per Up in Arms (overrides old "never suggest a hireling"); DM has "Think ahead and keep it lively" (prep list "Next up" in campaign-log.md; incidental improv OK, book rule wins). See dm-helper-clocks-and-wages.md
