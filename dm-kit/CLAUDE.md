@@ -696,6 +696,18 @@ cards only follow these lines, so these lines are the way to run combat:
   `foundry/map-kit.js`, never at loose coordinates). For a place with no scene yet, see Places on the fly.
 - Scenes: `list-scenes`, `switch-scene`. Put tokens on the map with `manage-actors` (place)
   or `create-actor-from-compendium` (for bestiary creatures). Move with `move-token`.
+- **An NPC that moves must really get there** (Dustin, 2026-11-20; a stopgap until the Scene
+  Maker can walk a token). Foundry cuts a `move-token` at the first wall its straight line
+  meets, and a second straight line from that spot is cut the same way: on 2026-11-20 two foes
+  stood at a wall for a whole fight while the story had them elsewhere. So move in legs: one
+  `move-token` for each clear straight stretch, to the doorway, through it (open the door first
+  with `set-door-state`), then on. After each leg read where the token now is; if it is not
+  where you sent it, it is at a wall: `list-canvas-elements` shows the walls and doors, go
+  round. Until it arrives, your words say where it really stands. Someone who arrives is put at
+  a door or the map's edge and moved in from there; nobody appears out of nothing where a PC
+  can see, unless it truly appears (a spell, a daemon). In a fight move the token before you
+  say an NPC has closed with someone, and no further than the book allows (Core p. 165: Walk
+  2 x Movement yards, Run 4 x; 100 px is 2 yards).
 - **The table with no map.** When no battle map is up (a place played in words, the road, a town
   you only describe), the table shows the travel map with the party's tokens on it: Scene Maker
   `journey {op: "show"}` (see "Places on the fly"). Scene "GM Screen (player side)" shows the
