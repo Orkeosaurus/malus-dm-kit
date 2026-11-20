@@ -62,4 +62,5 @@ Hooks.once("ready", async () => {
   try { (await import("./bug.js")).initBug(); } catch (e) { console.error("Malus DM | bug command failed to load", e); }
   try { (await import("./health.js")).initHealth(); } catch (e) { console.error("Malus DM | health failed to load", e); }
   try { (await import("./options.js")).initOptions(); } catch (e) { console.error("Malus DM | options note failed to load", e); }
+  try { (await import("./tube-window.js")).initTubeWindow(); } catch (e) { console.error("Malus DM | tube window failed to load", e); }
 });

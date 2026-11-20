@@ -1230,6 +1230,9 @@ result.
 - Music, themes and scene soundscapes play from the Gamemaster window. After that window is
   reloaded its sound waits for a click there: the answer then starts "waiting: sound is locked"
   and the track starts by itself on the click. Carry on narrating.
+- The Foundry Tube player window comes back after a reload as that window left it (open or hidden,
+  minimized or not, same place). When Dustin asks to open or put it away: DM Helper
+  `{action: "soundscape", op: "tube", show: true}` (or `false`); `op: "tube"` alone says how it is.
 - Pick instrumental tracks with no talking or ads where you can; YouTube may still insert ads,
   and some videos can't play embedded (error 101/150: pick another).
 - Search goes through public web proxies, so keep queries to plain music words.

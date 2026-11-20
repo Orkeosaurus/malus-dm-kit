@@ -14,6 +14,7 @@
 // The score (2026-11-19, score.js): music that fits the moment starts on layer 1 by itself (op score).
 // Night and weather (2026-11-19): a scene's mood turns into its night or weather mood by itself, from the
 // tables in soundscape-moods.json; a mood switched by hand (play) stays until resume or the next scene.
+// The player window (2026-11-20, tube-window.js keeps it as it was left across reloads): op tube reads or sets it.
 import { createScore, initLevels, onLevels, findIn, themeIds } from "./score.js";
 import { isPC } from "./party.js";
 const LAYER = 1;                 // Foundry Tube tab index 1 = layer 2
@@ -658,6 +659,19 @@ export async function handle(a = {}) {
         vol2: app?.players?.[LAYER]?.getVolume?.() ?? null, mix1: app?.tabVolumes?.[MUSIC] ?? null, mix2: app?.tabVolumes?.[LAYER] ?? null,
         locked: !!game.audio?.locked, score: SC ? { cur: SC.S.cur?.cue ?? null, level: SC.S.cur?.level ?? null, hold: SC.S.hold, fight: SC.S.fight?.cue ?? null, waiting: !!SC.S.fight?.waiting, note: SC.statusNote(), trail: SC.trail() } : null });
     }
+    case "tube": {
+      // the Foundry Tube player in this window, which tube-window.js keeps as it was left across reloads:
+      // no args reads it; show, minimized, top, left (pixels) change it and save it at once (JSON text, like levels)
+      const app = tube();
+      if (!app) return "Foundry Tube is switched off";
+      let tw;
+      try { tw = await import("./tube-window.js"); } catch { return "tube-window.js isn't loaded (press F5 in the Gamemaster window)"; }
+      if (["show", "minimized", "top", "left"].some((k) => a[k] !== undefined)) {
+        const r = await tw.set(app, a);
+        return typeof r === "string" ? r : JSON.stringify(r);
+      }
+      return JSON.stringify(tw.state(app));
+    }
     case "stopped": {
       // the YouTube Music macro stopped layer 1 by hand: a theme, music or a cue on it is over, nothing comes back
       const t = M.theme;
@@ -667,7 +681,7 @@ export async function handle(a = {}) {
       return [t ? `theme "${t}" ended` : "", r].filter(Boolean).join("; ") || "layer 1 stopped";
     }
     default:
-      return "soundscape ops: status | play {mood | url} | resume | stop | set {scene?, mood | url, title?, volume?} | keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}; layer 1: music {name} | theme {name | pc} | theme {end: true} | library | score {cue?, flavour?, foe?, end?, next?, keep?, hold?, want?}";
+      return "soundscape ops: status | play {mood | url} | resume | stop | set {scene?, mood | url, title?, volume?} | keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}; layer 1: music {name} | theme {name | pc} | theme {end: true} | library | score {cue?, flavour?, foe?, end?, next?, keep?, hold?, want?}; the player: tube {show?, minimized?, top?, left?}";
   }
 }
 
@@ -687,7 +701,8 @@ export const score = () => SC;
 export function initSoundscape() {
   // reading never waits behind a track that is starting; changes go one at a time
   const READ = ["status", "state", "statusline", "moods", "library", "levels"];
-  const isRead = (a) => READ.includes(lc(a?.op ?? "status")) || (lc(a?.op) === "score" && Object.keys(a).every((k) => k === "op"));
+  const bare = (a, op) => lc(a?.op) === op && Object.keys(a).every((k) => k === "op");
+  const isRead = (a) => READ.includes(lc(a?.op ?? "status")) || bare(a, "score") || bare(a, "tube");
   const api = { handle: (a) => (isRead(a) ? handle(a) : serial(() => handle(a))), state, statusLine, videoId, moodNow };
   globalThis.MalusSoundscape = api;
   initLevels();                                              // every client: fades, the dip under the narrator, layer 2 at half
