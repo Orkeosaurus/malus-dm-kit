@@ -1,5 +1,6 @@
 // Gemma on the processor when the graphics card is full (2026-11-20, thread "Get Gemma loading reliably during
-// games"): the PC step's live test. It runs test-where.py with the bridge's own Python, which:
+// games"): the PC step's live test of the "auto" setting. NOT IN USE: Dustin, 2026-11-20, "no dont put it on the
+// cpu", so the setting is "always" and C is skipped; kept for the numbers and a later choice of his. It runs test-where.py with the bridge's own Python, which:
 //   A. says what holds the graphics card now (nvidia-smi and Windows' per-process GPU memory counters);
 //   B. times Gemma on the processor on a spare port (5003): load, video memory used, six chat-screen calls and one
 //      scribe-sized notes call, then stops it;

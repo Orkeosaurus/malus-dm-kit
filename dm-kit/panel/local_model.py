@@ -37,14 +37,13 @@ DEFAULTS = {
     "launch_args": ["--usecublas", "--gpulayers", "99", "--contextsize", "8192", "--flashattention", "--quantkv", "1",
                     "--batchsize", "128", "--skiplauncher", "--quiet"],   # batch 128: about 0.4 GB less video memory
     # Free video memory needed to start on the card. Measured 2026-11-20: the model takes 3.53 GB, and Windows
-    # keeps about 320 MB of the card free even when it is overfull, so free memory that low means full. 4400 leaves
-    # the model 3.53 GB, that reserve, and about 0.5 GB for Foundry to grow before the floor below is reached.
-    "min_free_vram_mb": 4400,
-    # Where the model runs (2026-11-20, thread "Get Gemma loading reliably during games"): a game with the
-    # Gamemaster window and a player window on this PC fills the 8 GB card by itself, so the model goes to the
-    # processor then, which uses no video memory. "auto": the card when min_free_vram_mb is free, else the
-    # processor; "always": the card or nothing (the rule before 2026-11-20); "never": the processor only.
-    "gpu": "auto",
+    # keeps about 320 MB of the card free even when it is overfull, so 3850 is the least it can start with.
+    "min_free_vram_mb": 3850,
+    # Where the model runs. Dustin, 2026-11-20 (thread "Get Gemma loading reliably during games"): "no dont put
+    # it on the cpu". So "always": the card, or off while the card is short. "auto" (the card when it has room,
+    # else the processor, and off the card when Foundry fills it) and "never" (the processor only) are kept for a
+    # later choice of his; nothing uses them unless this setting is changed.
+    "gpu": "always",
     "launch_args_cpu": ["--usecpu", "--contextsize", "8192", "--threads", "8", "--batchsize", "512",
                         "--skiplauncher", "--quiet"],
     "gpu_floor_mb": 500,          # on the card and free video memory falls below this: move to the processor (0 = stay)

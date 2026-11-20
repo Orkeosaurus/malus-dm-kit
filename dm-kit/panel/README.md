@@ -27,15 +27,14 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
 - **Scribe (DM Helper local model, GM only):** a small free model on this PC keeps the DM's
   notes of the story and screens Foundry chat (is a line for the DM, or table talk?). It starts by
   itself when someone talks to the DM and stops after 30 minutes with no game. It runs on the
-  graphics card when 4.4 GB of it is free, otherwise on the processor, which is slower but takes
-  no video memory (2026-11-20: the Gamemaster window and a player window on this PC fill the 8 GB
-  card by themselves). On the card it looks once a minute, and when Foundry has filled the card to
-  under 500 MB free (Windows keeps about 320 MB free even when the card is overfull) it moves to
-  the processor for the rest of the night. Measured on the processor: a notes pass about 30 s, a
-  chat-screen call about 0.6 s, or about 6 s right after a notes pass (then the question-mark rule
-  decides that line). Setting `gpu` in
-  `local-config.json`: `auto` (that), `always` (the card or off, the rule before 2026-11-20),
-  `never` (the processor only). It uses KoboldCpp on port 5002 and never touches port 5001.
+  graphics card only (Dustin, 2026-11-20: "no dont put it on the cpu"), when 3.85 GB of the card
+  is free; when it isn't (the Gamemaster window and a player window on this PC can fill the 8 GB
+  card by themselves) it stays off, tries again after 5 minutes, and the plain rules apply.
+  Setting `gpu` in `local-config.json` is `always` for that. Two others exist but are not used:
+  `auto` (the processor when the card is short, and off the card when Foundry fills it to under
+  500 MB free) and `never` (the processor only). Measured on the processor 2026-11-20: a notes
+  pass about 30 s, a chat-screen call about 0.6 s, or about 6 s right after a notes pass. It uses
+  KoboldCpp on port 5002 and never touches port 5001.
   The model is Gemma 4 E4B (`Malus DM\local-model\gemma-4-E4B-it-Q4_K_M.gguf`, picked in a
   trial on 2026-11-17; it needs about 3.5 GB of video memory on the card, or 5 GB of memory on
   the processor).

@@ -200,6 +200,9 @@ class Filler:
 
 
 def live(c):
+    if c["gpu"] != "auto":
+        out("INFO", f"C skipped: the bridge's setting is \"{c['gpu']}\", not \"auto\" (Dustin, 2026-11-20: no processor)")
+        return
     st = bstate()
     if not ok(st is not None, "C0 the bridge answers"):
         return

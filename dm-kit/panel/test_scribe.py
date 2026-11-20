@@ -433,7 +433,7 @@ class Guard(unittest.TestCase):
                         up=lambda url: up, vram=lambda: free, alive=lambda pid, exe: alive)
 
     def test_refuses_below_min_free_vram(self):
-        L.set_config(self.cfgp, gpu="always")       # the rule before 2026-11-20: the card or nothing
+        self.assertEqual(L.load_config(self.cfgp)["gpu"], "always")   # the card or nothing (Dustin, 2026-11-20)
         e = self.engine(free=2500)
         st = e.ensure()
         self.assertEqual(st["state"], "unavailable")
@@ -493,7 +493,8 @@ class Guard(unittest.TestCase):
 
 
 class Where(unittest.TestCase):
-    """2026-11-20: the graphics card when it has room, else the processor; off the card when Foundry fills it."""
+    """The "auto" setting, built 2026-11-20 and not in use ("no dont put it on the cpu"): the graphics card when
+    it has room, else the processor; off the card when Foundry fills it. The default is "always"."""
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.cfgp = os.path.join(self.tmp, "local-config.json")
@@ -501,7 +502,8 @@ class Where(unittest.TestCase):
         self.model = os.path.join(self.tmp, "m.gguf")
         for p in (self.exe, self.model):
             open(p, "w").close()
-        L.set_config(self.cfgp, exe=self.exe, model_file=self.model, min_free_vram_mb=3850, gpu_floor_mb=300)
+        L.set_config(self.cfgp, exe=self.exe, model_file=self.model, min_free_vram_mb=3850, gpu_floor_mb=300,
+                     gpu="auto")              # the processor path, kept but not used (Dustin, 2026-11-20)
         self.launched, self.flags, self.killed, self.looked = [], [], [], 0
         self.free = 4000
         self.pids = iter(range(100, 200))
@@ -645,7 +647,7 @@ class Where(unittest.TestCase):
 
     def test_bad_gpu_value_falls_back(self):
         L.set_config(self.cfgp, gpu="sometimes")
-        self.assertEqual(L.load_config(self.cfgp)["gpu"], "auto")
+        self.assertEqual(L.load_config(self.cfgp)["gpu"], "always")
 
 
 class Small(unittest.TestCase):
