@@ -1,5 +1,5 @@
 - SHORTHAND (Dustin, 2026-11-20): "recc" means "recommended".
-- INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line (compacted 2026-11-17 and 2026-11-19, nothing dropped).
+- INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line.
 - WORKFLOW RULE (Dustin, 2026-11-17): design with Fable, build with Opus; his 13 rules are IN the project instructions (rule 8 changed 2026-11-19 to the GitHub repo); Pocock skills already on the PC, don't install the marketplace copy; tickets are GitHub issues, briefs stay files. See workflow-rules-and-skills.md
 - STANDING RULE (Dustin, 2026-11-17): never resolve a thread yourself; ask him first. Repo sync runs every 15 min on the PC (cloud-only project files not included). See thread-resolve-rule.md
 - REPO (Dustin, 2026-11-18/19, don't re-ask): github.com/Orkeosaurus/malus-dm-kit is the source of truth; ALL work is written and pushed from cloud threads after git pull --rebase; the PC only pulls, deploys, tests (Remote Control "PC step", docs/agents/pc-step.md; allow-list .claude/settings.json, change only on his word); builds taken over start from project-files/briefs/handoff-*.md; after changing memory run tools/mirror-memory.sh. Read the repo CLAUDE.md first. See github-repo.md, pc-step.md
@@ -7,9 +7,12 @@
 - STANDING RULE (Dustin, 2026-11-17): the DM uses only books/modules he owns (PBtT Companion OK, PBtT itself not); otherwise it says it doesn't have it. Todbringer has no actor; write-up in Middenheim journal > City Rulers.
 - STANDING RULE (Dustin, 2026-11-18): "dont draw for maps if theres a better pre-made option"; ready maps first, then FA art (Data\assets\fa-free), code drawing last. See dungeon-maker-design.md
 - STANDING RULE (Dustin, 2026-11-14): the DM NEVER speaks, acts, thinks or chooses for a player character.
+- NO PRONE ON A FAIL (2026-11-20, PC step owed): failed-tests-no-prone.md
+- STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; the DM resolves PC-vs-PC by the normal rules, no permission asked (in main, PC step owed). See pc-vs-pc.md
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm"; map tools place only PCs plus established `cast`/`with`. See map-maker-design.md
-- STANDING RULE (Dustin, 2026-11-20): "use the region maps to show us where our tokens are in the world and for travel between regions". Design thread "Use region maps for travel and location": round 1 answered ("let us drag our tokens", rest recommended), round 2 answered "recc" incl. Gitzman fan map as base sheet, visited-place markers, fan distance table. See region-travel-design.md, owned-travel-maps.md
+- STANDING RULE (Dustin, 2026-11-20): "use the region maps to show us where our tokens are in the world and for travel between regions". Design thread "Use region maps for travel and location": both rounds answered (players drag their own tokens; Gitzman fan map as base). Build 1 PASSED in Foundry at d593a8e (2026-11-20; Dustin merged PR #21 himself); Frohnbach re-placed on the EiS map, PASSED at e56a443; test scenes await his OK to bin. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
+- STANDING RULE (Dustin, 2026-11-20): an NPC's token icon changes "the second they are not strangers anymore"; both rounds "recc", brief briefs/token-art-known.md READY, NOT built. See token-art-known-design.md
 - Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
 - 2026-11-17: hirelings allowed per Up in Arms (overrides old "never suggest a hireling"); DM has "Think ahead and keep it lively" (prep list "Next up" in campaign-log.md; incidental improv OK, book rule wins). See dm-helper-clocks-and-wages.md
@@ -38,7 +41,7 @@
 - Offstage clocks + hireling wages BUILT 2026-11-17; no late-pay roll in the books (Core p. 309). See dm-helper-clocks-and-wages.md
 - FIGHT SIZE (Dustin, 2026-11-17): book fights never changed; made-up fights by feel; no formula or tool. See fight-sizing-design.md
 - Table extras (recaps, NPC cards, "People you've met", Check Malus, rules clerk, soundscapes) BUILT 2026-11-18. See table-extras-design.md
-- Video findings: three builds LIVE, thread resolved 2026-11-18. See video-findings-design.md, video-findings-book-facts.md
+- Video findings: three builds LIVE (2026-11-18). See video-findings-design.md, video-findings-book-facts.md
 - Scene Maker (ready maps, foes, journeys, towns, props, rooms) LIVE, 61 ready maps incl. Racooze; thread resolved 2026-11-19 ("looks good"). See map-maker-design.md
 - Scene Maker Builds 2-5.2 (dungeons, caves, outdoor places, terrain, themes by land and maker) LIVE up to db6f7f9. See dungeon-maker-design.md, terrain-maker-design.md
 - MAP REBUILD LIVE and tested 2026-11-19; DM MAY add tokens while roleplaying, words and map agree. See map-rebuild-design.md
@@ -50,3 +53,5 @@
 - 2026-11-19: WAYFINDER "Make the DM's memory last a long campaign": destination SETTLED (brief briefs/campaign-memory.md); CHARTED as GitHub map #3 (tickets #4-#18). Quick fix LIVE 2026-11-20: the bridge's 8-hour rule before each prompt (bridge restart script: pc-step.md). #8 CLOSED 2026-11-19: start-of-session reading = the state now, never history, max 60 KB counted by code, nothing condensed (nine answers, don't re-ask: campaign-memory-reading.md); frontier #9, #10, #12, #13. See campaign-memory-design.md
 - WORLD CLI (fvtt-world-cli 1.4.0): LIVE, both PC steps PASSED 2026-11-20 (trial 0 fail, 452fa2a); NPCs only from a stat block (WFRP4e "Add Basic Skills?" hangs actor.create); commands in project-files/briefs/world-cli-pc-steps.md; how-to docs/agents/world-change.md. Decisions (eleven, all "recommended", don't re-ask): beside Ninjo MCP and the hidden login, only for builds' one-off world changes; builds never delete, they bin; no macros or settings through it; allow-list only tools/world-change.mjs; Malus Narrator quiets it in every GM window but the hidden login. See world-cli-design.md, world-cli-build.md
 - GM SCREEN (Dustin, 2026-11-19, don't re-ask): the official screen from the Core module; for the DM "just a quick reference" (books/wfrp_gmscreen_panels.txt, book text, off the repo; PC step PASSED), NPC tables "not always"; player side = scene "GM Screen (player side)" the DM puts up when no map is out (2591c76, PC step PASSED; card on an always-on strip still open); hirelings already roll the Up in Arms tables. See gm-screen.md
+- PRIVATE WHISPERS (2026-11-20): Private button leaked to all panels; fix c282e08, Foundry test pending. See private-whispers.md
+- DM USAGE (2026-11-20): sandbox hour 106 turns, ~$7 API-equivalent (estimate). See dm-usage.md

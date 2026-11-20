@@ -58,6 +58,11 @@ async function binAll({ by }) {
   return out;
 }
 if (CLEANUP) {
+  try {
+    const pc = await import(pathToFileURL(path.join(REPO, "tools", "world-cli", "pc.mjs")).href);
+    const b = pc.backupWorld();
+    pass("world backed up", `${b.path} (${b.files} files)`);
+  } catch (e) { stop(`world backup: ${e.message}`); }
   const r = await P(binAll, { by: "region-travel" });
   info(`binned into "Build bin": ${r.join("; ") || "nothing (no test documents left)"}`);
   console.log("cleanup done");

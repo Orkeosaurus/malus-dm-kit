@@ -258,7 +258,8 @@ export async function whisperToDM(text, pc) {
   if (game.user.isGM) {   // playing from the GM login: straight to the bridge, and into this panel's log
     try {
       await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: modeFor(game.user), kind: "whisper", text, from: `${game.user.name} (${pc})`, pc, in_log: true }) });
+        body: JSON.stringify({ mode: modeFor(game.user), kind: "whisper", text, from: `${game.user.name} (${pc})`, pc, in_log: true,
+          user_id: game.user.id }) });   // only this login's panel shows it (private.js)
       ui.notifications.info("Whispered to the DM.");
     } catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
     return;

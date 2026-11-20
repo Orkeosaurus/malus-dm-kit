@@ -1,0 +1,66 @@
+// Tests for the Talk to the DM panel's relay (malus-narrator/panel.js initRelay; thread "Keep private messages to the
+// DM private", 2026-11-20). Players on their own computers reach the bridge through the table GM's window, and its
+// answer goes out over Foundry's socket to every window: so the GM window filters the conversation for the player who
+// asked before it sends it (private.js), and stamps a /say with the socket's sender, never what the body claims.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const USERS = new Map([["uGM", { id: "uGM", name: "Gamemaster", isGM: true }], ["uSable", { id: "uSable", name: "Sable", isGM: false }],
+  ["uRiki", { id: "uRiki", name: "Riki", isGM: false }]]);
+const HISTORY = [
+  { role: "dm", text: "The door creaks.", t: 1 },
+  { role: "player", text: "Is the innkeeper lying?", private: true, by: "uSable", who: "Sable (Miri)", t: 2 },
+  { role: "note", text: "The DM sent Miri a private note.", secret: true, t: 3 },
+];
+let handler = null;
+const sent = [], calls = [];
+globalThis.game = {
+  user: USERS.get("uGM"),
+  users: { get: (id) => USERS.get(id), find: (f) => [...USERS.values()].find(f), filter: (f) => [...USERS.values()].filter(f) },
+  socket: { on: (ch, fn) => { handler = fn; }, emit: (ch, msg) => sent.push(msg) },
+};
+globalThis.fetch = async (url, opts) => {
+  calls.push({ url, body: opts?.body ? JSON.parse(opts.body) : undefined });
+  return { json: async () => (String(url).includes("/state") ? { busy: false, count: HISTORY.length, history: HISTORY } : { ok: true }) };
+};
+const { initRelay } = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/panel.js")).href);
+initRelay();
+
+async function ask(from, p, body) {
+  sent.length = 0;
+  await handler({ malusApi: { id: "r" + Math.random(), to: "uGM", from, path: p, body } });
+  return sent.find((m) => m.malusApiReply)?.malusApiReply;
+}
+
+test("another player's relayed /state has no private message in it", async () => {
+  const r = await ask("uRiki", "/state?since=0&mode=campaign");
+  assert.equal(r.to, "uRiki");
+  const blob = JSON.stringify(r);
+  assert.ok(!blob.includes("innkeeper"), blob);
+  assert.ok(!blob.includes("private note"), blob);
+  assert.deepEqual(r.result.history.map((e) => e.role), ["dm", "hidden", "hidden"]);
+  assert.equal(r.result.count, 3);
+});
+
+test("the sender's relayed /state keeps their own message", async () => {
+  const r = await ask("uSable", "/state?since=0&mode=campaign");
+  assert.equal(r.result.history[1].text, "Is the innkeeper lying?");
+  assert.equal(r.result.history[2].role, "hidden");
+});
+
+test("a relayed /say carries the socket's sender as user_id", async () => {
+  calls.length = 0;
+  await ask("uSable", "/say", { text: "psst", kind: "whisper", in_log: true, user_id: "uRiki" });
+  const say = calls.find((c) => c.url.endsWith("/say"));
+  assert.equal(say.body.user_id, "uSable");
+});
+
+test("a call from someone who isn't a user of the world goes nowhere", async () => {
+  calls.length = 0;
+  const r = await ask("uNobody", "/state?since=0");
+  assert.equal(r, undefined);
+  assert.equal(calls.length, 0);
+});

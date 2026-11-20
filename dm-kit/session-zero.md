@@ -30,6 +30,9 @@ And one beat in prose: deadly danger is always signalled first, and running, sur
 talking are always real ways out. One more: a PC whose player misses a night gets half that
 night's XP if the story keeps them with the party, a quarter if they are elsewhere; a new
 character starts fresh, by the book (`procedures/whos-at-the-table.md`).
+And one more (Dustin's decision, 2026-11-20): PCs may fight each other. If a player has their PC
+attack another PC, it is played with the same real rules and open dice as any fight, and what
+happens stands. Each player still decides everything their own PC does.
 
 ## 3. The mix
 Ask the table what mix they want, as four dials (Cubicle 7's "WFRP: Setting Expectations"):
@@ -48,8 +51,6 @@ Tell the table, don't ask anyone by name:
 Answer a whispered limit in a whisper with one line ("Noted. It won't appear."). Never ask why,
 never record who sent it, and never mention a limit to the table as someone's. A limit said
 openly at the table is recorded the same way, with no name.
-Then ask the table once, and record the answer with no names: "May magic or fear ever turn one
-of your characters against another, played out at the table? Yes, or keep it off-screen."
 
 ## 5. Each player
 One at a time, by name:
@@ -58,7 +59,7 @@ One at a time, by name:
 
 ## 6. Write it down and confirm
 - Fill in "Table agreement" in `campaign-log.md`: tone, the mix, lines, veils (no names, ever),
-  PC against PC by magic or fear (yes / off-screen),
+  "PC against PC: allowed, by the normal rules (Dustin's decision, 2026-11-20)",
   what each player enjoys (player: answer), why the PCs stay together, and under "Covers these
   players" every player who took part. Delete the "Not set yet" line.
 - Confirm it back to the table in three lines: the tone and mix; that the limits are noted and
