@@ -1,6 +1,6 @@
 ---
 name: world-cli-build
-description: World CLI build status (thread "Build World CLI world changes", 2026-11-20): pushed to main 9a47a1f (inert until installed), rehearsed in the cloud, PC steps A (install) and B (sandbox trial) next
+description: World CLI build status (thread "Build World CLI world changes", 2026-11-20): pushed to main 9a47a1f (inert until installed), rehearsed in the cloud, PC step A (install) PASSED, B (enable + sandbox trial) next
 metadata:
   type: project
 ---
@@ -8,6 +8,8 @@ metadata:
 Build thread "Build World CLI world changes" (Opus, 2026-11-20). Decisions: [[world-cli-design]].
 
 **Pushed to main 9a47a1f (2026-11-20 01:50 UTC), untested on the PC but inert** until PC step A installs World CLI: runner `tools/world-change.mjs` + `tools/world-cli/` (pin, policy, commands-1.4.0.json, install.mjs, runner.mjs, pc.mjs), 15 trial files in `world-changes/`, trial script `dm-kit/build-test/world-cli/trial.mjs`, narrator guard `worldcli-quiet.js` (decision 11), the two allow-list lines, docs (`docs/agents/world-change.md` is the how-to; PC step commands in `project-files/briefs/world-cli-pc-steps.md`).
+
+**PC step A PASSED 2026-11-20 ~02:00 UTC** (tool in FoundryMCP\world-cli, module in Data\modules, both match the pin; nothing enabled). The PC session runs in AUTO MODE: a command off the allow-list is blocked outright, no prompt; it ran only once Dustin's own words were in the thread, so ask him in the thread before install.mjs enable/remove.
 
 **PC steps:** A = `node tools/world-cli/install.mjs files` (asks Dustin; then he closes Foundry and presses Start Malus). B = `install.mjs enable` (asks), then the trial in the order of world-cli-pc-steps.md, `trial.mjs check` writes the 13 results. On a WFRP4e/World CLI failure: `install.mjs remove` (moves, never deletes), revert allow-list lines and docs, write the finding here. install.mjs is deliberately NOT allow-listed.
 
