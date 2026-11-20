@@ -159,5 +159,17 @@ opens on the hidden login waits for an answer nobody gives: World CLI stops afte
   with no location (it asks where), and career items (advancement). Prefer making items from
   `data` over `actor.item.import-from-compendium` for anything that carries an effect.
 
-The rest of the trial's findings (items with creation scripts, false alarms) are added after the
-rerun.
+- **An item whose effect runs a script on creation hangs** when imported onto an actor: the trial's
+  probe, the Core talent "Acute Sense", timed out after 90 seconds (the record marks the step as
+  maybe half made, so a rerun stops there until it is mended). Plain entries with no effects (a
+  trapping, a weapon, an armour piece, a skill with no specialisation, a talent) went through clean.
+  The question it leaves open on the hidden login does no harm and goes at its next reload.
+- **A bare `&` in a journal page** was stored and read back right in 1.4.0 (no `INTERNAL_ERROR`).
+- **A binned actor's tokens stay on their scenes** under the old name; the DM Helper's `status` no
+  longer lists the actor. Use `"tokens": "remove"` on the bin step when a token should go too.
+- **Restore** brings a removed token or wall back with a new id: anything that names the old id
+  (a DM kit note, a watch) needs the new one.
+
+The trial passed on 2026-11-20 (`trial.mjs check`: 0 fail; the report is
+`C:\Users\daldr\FoundryMCP\world-change-runs\trial\trial-report.json` on the PC). Its NPC,
+journals and cave are in the Build bin; the empty "World CLI trial" folders stay.
