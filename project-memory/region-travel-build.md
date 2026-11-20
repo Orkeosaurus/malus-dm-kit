@@ -10,8 +10,7 @@ Thread "Build region-map travel", brief project-files/briefs/region-travel.md, d
 PC step PASSED in Foundry at d593a8e (2026-11-20, second run; the first found 4 failures, fixed in d593a8e). Frohnbach
 and the party re-placed at e56a443, PASSED on the PC 2026-11-20 06:46 UTC (pin on the west bank, party at Trosreut,
 picture checked against the map's mile bar). Only Gundrik and Miri are on the travel map: the party is PCs with a
-player login, and Riki (Lambert) had none at the build; Dustin made Riki's user on 2026-11-20, so Lambert's token is now owed on the travel map. Test scenes "zz Travel test: ..." from both runs
-are still in the world: binned with test-travel.mjs --cleanup only on Dustin's OK. Thread stays open until he says so.
+player login, and Riki (Lambert) had none at the build; Dustin made Riki's user on 2026-11-20, so Lambert's token is now owed on the travel map. Test scenes and journals from both runs BINNED 2026-11-20 09:48 UTC on Dustin's "Bin them" (13 documents into "Build bin", backup malus-world-change\malus-20261120-094758); the two empty "zz Travel test" folders were left. Thread stays open until he says so.
 
 Found and decided while building (mine, not Dustin's):
 - Dustin merged the thread's pull request #21 himself at 06:01 UTC (main then held the unfinished build). The repo
