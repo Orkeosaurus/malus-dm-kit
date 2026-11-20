@@ -67,7 +67,7 @@ const jobs = [];
 // what proof.py draws, worked out here through the map's whole fit (m and its warp), so the Python side only draws:
 // the box of the sheet around the map, its outline, a mesh of the box's world points as per cent of the map's picture
 // (the picture is laid over the sheet through it), and each tie with where the fit and the other ties alone put it
-function proofJob(e, r) {
+function proofJob(e, r, tieList) {
   const t = { m: r.m, warp: r.warp };
   const edge = [];
   for (const [a, b] of [[[0, 0], [100, 0]], [[100, 0], [100, 100]], [[100, 100], [0, 100]], [[0, 100], [0, 0]]])
@@ -83,18 +83,27 @@ function proofJob(e, r) {
     uv.push(p ? p.map((x) => Math.round(x * 1000) / 1000) : null);
   }
   const loo = new Map((r.loo?.misses ?? []).map((x) => [x.name, x.at]));
-  const ties = e.fit.ties.map((x) => ({ name: x.name, world: x.world, fit: G.toWorld(t, x.here).map((v) => Math.round(v * 10) / 10), loo: loo.get(x.name) ?? null }));
+  const ties = tieList.map((x) => ({ name: x.name, world: x.world.map((v) => Math.round(v * 10) / 10), fit: G.toWorld(t, x.here).map((v) => Math.round(v * 10) / 10), loo: loo.get(x.name) ?? null }));
   const src = e.fit.picture ?? srcOf(e.id);
   return { id: e.id, file: src ? path.join(DATA, ...decodeURIComponent(src).split("/")) : null, box, outline: edge, mesh: { nx, ny, uv }, ties };
 }
+for (const e of cat.filter((x) => x.fit?.anchor)) {      // set by one town and its own scale: a proof of where it sits
+  const mp = maps.find((m) => m.id === e.id);
+  if (!mp) continue;
+  const a = e.fit.anchor;
+  info(`${e.id}: set by ${a.name} and its own scale (${e.fit.miles_across} miles across), north up: no ties to check`);
+  jobs.push(proofJob(e, { m: mp.m, warp: null }, [{ name: a.name, here: a.here, world: a.world }]));
+}
 for (const e of cat.filter((x) => x.fit?.ties)) {
-  const r = G.fitTies(e.fit.ties, { reach: e.fit.reach ?? null, smooth: e.fit.smooth ?? null, warp: e.fit.warp !== false });
+  const tl = G.tiesOf(e, maps);
+  if (tl.error) continue;                                   // chain() already failed it above
+  const r = G.fitTies(tl.ties, { reach: e.fit.reach ?? null, smooth: e.fit.smooth ?? null, warp: e.fit.warp !== false });
   if (r.error) continue;
-  const line = `${e.id}: ${e.fit.ties.length} ties, worst ${r.worstPct}% (${r.worstName})${r.warp ? " through the warp" : ", no warp"}; ` + r.misses.map((x) => `${x.name} ${x.pct}%`).join(", ");
+  const line = `${e.id}: ${tl.ties.length} ties${e.fit.via ? ` through ${e.fit.via}` : ""}, worst ${r.worstPct}% (${r.worstName})${r.warp ? " through the warp" : ", no warp"}; ` + r.misses.map((x) => `${x.name} ${x.pct}%`).join(", ");
   (r.worstPct <= 3 ? pass : fail)(`fit ${line}`);
   info(`${e.id}: the affine fit alone misses by up to ${r.affine.worstPct}% (${r.affine.worstName})` + (r.warp ? `; warp reach ${r.reach} of the width, smoothing ${r.ridge}` : ""));
   if (r.loo) info(`${e.id}: each town left out of the ties lands within ${r.loo.worstPct}% (${r.loo.worstName}), rms ${r.loo.rmsPct}% (the affine fit alone: rms ${r.looPlainPct}%); ` + r.loo.misses.map((x) => `${x.name} ${x.pct}%`).join(", "));
-  jobs.push(proofJob(e, r));
+  jobs.push(proofJob(e, r, tl.ties));
   const span = G.worldSize(r.m).map((v) => Math.round(v * (mpp ?? 0)));
   info(`${e.id} shows about ${span[0]} x ${span[1]} miles of the world`);
 }

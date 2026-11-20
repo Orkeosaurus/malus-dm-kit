@@ -152,8 +152,8 @@ function sceneLook({ map }) {
       sceneLevel: u ? (s.getUserLevel?.(u) ?? s.ownership?.[u.id] ?? s.ownership?.default) : null,
       sceneViewable: u ? s.testUserPermission(u, "OBSERVER") : null };
   });
-  const legs = s.drawings.filter((d) => d.flags?.world?.travel?.leg).map((d) => ({ leg: d.flags.world.travel.leg, hidden: d.hidden, colour: d.strokeColor, alpha: d.strokeAlpha }));
-  const notes = s.notes.filter((n) => n.flags?.world?.travel?.place).map((n) => ({ place: n.flags.world.travel.place, size: n.iconSize, tint: n.texture?.tint?.css ?? String(n.texture?.tint ?? ""), entry: n.entryId, page: n.pageId,
+  const legs = s.drawings.filter((d) => d.flags?.world?.travel?.leg).map((d) => ({ leg: d.flags.world.travel.leg, hidden: d.hidden, colour: d._source?.strokeColor ?? String(d.strokeColor), alpha: d.strokeAlpha }));
+  const notes = s.notes.filter((n) => n.flags?.world?.travel?.place).map((n) => ({ place: n.flags.world.travel.place, text: n.text, label: n.label ?? null, size: n.iconSize, tint: n.texture?.tint?.css ?? String(n.texture?.tint ?? ""), entry: n.entryId, page: n.pageId,
     pageOk: !!game.journal.get(n.entryId)?.pages?.get(n.pageId) }));
   const labels = s.drawings.filter((d) => d.flags?.world?.travel?.place).map((d) => ({ place: d.flags.world.travel.place, text: d.text, fillAlpha: d.fillAlpha }));
   return { id: s.id, name: s.name, test: s.flags.world.travelTest ?? null, size: T.tokenPx(s), gs, pcs, legs, notes, labels, tokens: s.tokens.size };
@@ -193,7 +193,9 @@ async function drags() {
     out.empireFollows = et ? { off: Math.round(Math.hypot(et.x + (et.width ?? 1) * eg / 2 - want.x, et.y + (et.height ?? 1) * eg / 2 - want.y)), size: T.tokenPx(emp), hidden: et.hidden } : null;
     out.empireLeg = !!emp.drawings.find((d) => d.flags?.world?.travel?.leg === out.lastLeg?.id && !d.hidden);
   }
-  out.reikLeg = reik.drawings.find((d) => d.flags?.world?.travel?.leg === out.lastLeg?.id && !d.hidden)?.strokeColor ?? null;
+  // the colour as stored (a Color object does not survive the trip out of the page)
+  const legD = reik.drawings.find((d) => d.flags?.world?.travel?.leg === out.lastLeg?.id && !d.hidden);
+  out.reikLeg = legD ? (legD._source?.strokeColor ?? legD.strokeColor?.css ?? null) : null;
   out.reikLegColour = owner(a)?.color?.css ?? null;
   if (b) {
     const size = T.tokenPx(reik);
@@ -398,30 +400,34 @@ try {
   }
 } catch (e) { fail("drags", e.message); }
 
-// what the bridge words for the DM
+// what the DM is told: watch.py's words for the events (the code under test), then the running bridge's
 if (D?.evs?.length) {
+  const want = new Set(D.evs.map((e) => e.actorId)).size, first = D.evs[0];
+  const travelLines = (text) => String(text ?? "").split("\n").filter((l) => /dropped their token|dragged/.test(l));
+  const evFile = path.join(process.env.TEMP ?? REPO, `travel-test-events-${RUN}.json`);
+  fs.writeFileSync(evFile, JSON.stringify(D.evs.map((e) => ({ t: Date.now() / 1000, ...e }))));
+  const py = spawnSync("python", ["-c", "import sys, json; sys.path.insert(0, sys.argv[1]); import watch; print(watch.render_digest(json.load(open(sys.argv[2], encoding='utf-8')), 30))", path.join(REPO, "dm-kit", "panel"), evFile], { encoding: "utf8" });
+  const local = travelLines(py.stdout);
+  info(`digest worded by watch.py here:\n${(py.stdout || py.stderr || "").trim()}`);
+  check(local.length === want, "the digest has one travel line per PC that moved", local);
+  check(local.some((l) => l.includes(first.pc) && /mile/.test(l)), "the line names the PC, the player and the miles", local[0]);
   let digest = null, how = "";
   try {
     await sleep(1500);
     let j = await (await fetch(`${BRIDGE}/digest`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "campaign" }), signal: AbortSignal.timeout(5000) })).json();
-    if (!/dropped their token|dragged/.test(j.digest ?? "")) {
+    if (!travelLines(j.digest).length) {
       await fetch(`${BRIDGE}/observe`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ events: D.evs }), signal: AbortSignal.timeout(5000) });
       j = await (await fetch(`${BRIDGE}/digest`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "campaign" }), signal: AbortSignal.timeout(5000) })).json();
       how = " (posted to the bridge by the test: the hidden login is not the table GM here)";
     } else how = " (sent by the hidden login's own watch)";
     digest = j.digest ?? "";
     await fetch(`${BRIDGE}/digest`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "campaign", clear: true }), signal: AbortSignal.timeout(5000) });
-  } catch (e) {
-    const evFile = path.join(process.env.TEMP ?? REPO, `travel-test-events-${RUN}.json`);
-    fs.writeFileSync(evFile, JSON.stringify(D.evs.map((e) => ({ t: Date.now() / 1000, ...e }))));
-    const py = spawnSync("python", ["-c", "import sys, json; sys.path.insert(0, sys.argv[1]); import watch; print(watch.render_digest(json.load(open(sys.argv[2], encoding='utf-8')), 30))", path.join(REPO, "dm-kit", "panel"), evFile], { encoding: "utf8" });
-    digest = py.stdout ?? ""; how = ` (bridge not reachable: ${e.message}; worded by watch.py here)`;
-  }
-  const lines = digest.split("\n").filter((l) => /dropped their token|dragged/.test(l));
-  info(`digest${how}:\n${digest.trim()}`);
-  check(lines.length === new Set(D.evs.map((e) => e.actorId)).size, "the digest has one travel line per PC that moved", lines);
-  const first = D.evs[0];
-  check(lines.some((l) => l.includes(first.pc) && /mile/.test(l)), "the line names the PC, the player and the miles", lines[0]);
+  } catch (e) { how = ` (bridge not reachable: ${e.message})`; }
+  if (digest != null) {
+    info(`digest from the running bridge${how}:\n${digest.trim()}`);
+    const got = travelLines(digest);
+    check(got.length === want, "the running bridge words them the same (if not: it was started before this push; node dm-kit/build-test/resume-rule/restart-bridge.mjs)", got);
+  } else info(`the running bridge was not checked${how}`);
 }
 
 try {
@@ -467,6 +473,8 @@ try {
   const lv = L.labels.find((d) => /inn/.test(d.place)), lh = L.labels.find((d) => /rumour/.test(d.place));
   check(lv && lh && lh.fillAlpha < lv.fillAlpha, "its banner is fainter too", { visited: lv, heard: lh });
   check(L.notes.length > 0 && L.notes.every((n) => n.pageOk), "every pin opens its page in the places journal", L.notes);
+  check(vis && heard && /inn/.test(vis.text ?? "") && /rumour/.test(heard.text ?? "") && !/Places you've been/.test(`${vis.label ?? ""}${heard.label ?? ""}`),
+    "each pin is labelled with its place's name, not the journal's", L.notes.map((n) => ({ text: n.text, label: n.label })));
 } catch (e) { fail("pins", e.message); }
 
 try {

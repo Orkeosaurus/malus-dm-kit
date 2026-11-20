@@ -316,17 +316,19 @@ export function chain(catalogue, sheets) {
 }
 
 // ---------- which maps hold a point, and which to show ----------
-export function holds(map, w, margin = 2) {
+// margin 0: a point just past a map's edge is not on it (its token there is parked hidden, travel.js sync), so the
+// map that shows it is a wider one
+export function holds(map, w, margin = 0) {
   if (map.kind === "town") return Math.hypot(w[0] - map.at[0], w[1] - map.at[1]) <= map.reach;
   const p = toMap(map, w);
   return !!p && p[0] >= -margin && p[0] <= 100 + margin && p[1] >= -margin && p[1] <= 100 + margin;
 }
-export const holdsAll = (map, pts, margin = 2) => pts.every((w) => holds(map, w, margin));
+export const holdsAll = (map, pts, margin = 0) => pts.every((w) => holds(map, w, margin));
 // An official map beats a cut of the sheet when it shows a similar span: a cut counts as this much wider.
 export const CUT_PENALTY = 1.5;
 const rank = (map) => (map.kind === "overview" ? Infinity : map.span * (map.official ? 1 : CUT_PENALTY));
 // Every map that holds all the points, closest first (towns first when every point is at that town; the overview last).
-export function mapsHolding(maps, pts, { margin = 2, towns = true } = {}) {
+export function mapsHolding(maps, pts, { margin = 0, towns = true } = {}) {
   const list = (maps ?? []).filter((m) => (towns || m.kind !== "town") && holdsAll(m, pts, margin));
   return list.sort((p, q) => {
     const tp = p.kind === "town" ? 0 : 1, tq = q.kind === "town" ? 0 : 1;

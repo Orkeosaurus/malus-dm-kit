@@ -245,3 +245,12 @@ test("a map tied through another map lands where that map puts its towns; an anc
   assert.ok(errs.some((e) => /^orphan: .*"nowhere"/.test(e)), errs.join("; "));
   assert.ok(!ms.some((m) => m.id === "orphan"));
 });
+
+test("a point just past a map's edge is not on it, so the resting map is a wider one", () => {
+  const prov = byId("province");
+  const justOff = G.toWorld(prov, [-1, 50]), justIn = G.toWorld(prov, [1, 50]);
+  assert.ok(!G.holds(prov, justOff), "1% past the west edge");
+  assert.ok(G.holds(prov, justIn), "1% inside it");
+  const rest = G.restingMap(maps.filter((m) => m.kind !== "town"), [justIn, justOff]);
+  assert.ok(rest && rest.id !== "province", `rests on ${rest?.id}`);
+});

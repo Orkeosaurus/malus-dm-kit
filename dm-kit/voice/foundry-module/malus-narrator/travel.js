@@ -355,10 +355,10 @@ async function syncPins(scene, st, space) {
     const fs = Math.max(20, Math.round(isz * 0.7)), x = Math.round(q.x), y = Math.round(q.y);
     const tag = { world: { travel: { place: key } } };
     const n = scene.notes.find((d) => d.flags?.world?.travel?.place === key) ?? scene.notes.find((d) => G.fold(d.flags?.world?.[FLAG]?.pin) === key);
-    const noteData = { entryId: j.id, pageId: page.id, x, y, iconSize: isz, text: "", global: true, flags: tag,
+    const noteData = { entryId: j.id, pageId: page.id, x, y, iconSize: isz, text: pl.name, global: true, flags: tag,   // text: else its label is the journal's name
       texture: { src: PIN_ICON, tint: pl.visited ? "#ffffff" : "#a8a8a8" } };
     if (!n) newNotes.push(L(scene, noteData));
-    else if (Math.hypot(n.x - x, n.y - y) > 1 || n.iconSize !== isz || n.flags?.world?.travel?.place !== key || n.pageId !== page.id) notes.push({ _id: n.id, ...noteData });
+    else if (Math.hypot(n.x - x, n.y - y) > 1 || n.iconSize !== isz || n.flags?.world?.travel?.place !== key || n.pageId !== page.id || n.text !== pl.name) notes.push({ _id: n.id, ...noteData });
     const w = Math.round(Math.max(4, pl.name.length) * fs * 0.62 + fs), h = Math.round(fs * 1.5);
     const look = pl.visited
       ? { textAlpha: 1, fillAlpha: 0.78, strokeColor: "#c9a86a", strokeAlpha: 0.9 }
