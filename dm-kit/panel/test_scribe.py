@@ -43,7 +43,7 @@ class FakeDM(bridge.DM):
     """A DM with no Claude process, worker thread or saved state."""
     def __init__(self, mode="campaign", session_id=None):
         self.mode = mode
-        self.state = {"session_id": session_id, "history": [], "last_used": 0}
+        self.state = {"session_id": session_id, "history": [], "last_used": time.time()}   # a DM in play (the 8-hour rule)
         self.lock, self.ev_lock = threading.RLock(), threading.Lock()
         self.events, self.spans, self.turn_alerts, self.recent_chat = [], [], [], []
         self.sched = W.AlertScheduler()

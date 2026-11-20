@@ -8,7 +8,9 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   background, and opens Foundry on the Malus world.
 - **Begin** asks the DM to open the session. **New session** archives the conversation to
   `panel\logs` and starts fresh (ask the DM to update the campaign log first).
-  Reopening within 8 hours carries on the same conversation.
+  Reopening within 8 hours carries on the same conversation. After a longer gap the next
+  message starts a fresh one (the old one is archived to `panel\logs`), even when the DM was
+  left running since the last game.
 - **Roll buttons** roll Gundrik's common tests; "Other test" lists every skill. Any test you
   roll for Gundrik, from the panel or his sheet, is sent to the DM automatically.
 - **Story box:** each new DM reply appears a page at a time in a dialogue box over the map,
