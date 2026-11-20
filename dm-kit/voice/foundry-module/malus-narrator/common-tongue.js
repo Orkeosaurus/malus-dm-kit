@@ -14,6 +14,7 @@
 // dm-kit/build-test/common-tongue/test-common-tongue.mjs.
 export const POLYGLOT = "polyglot";
 const MARK = Symbol.for("malus-narrator.common-tongue");
+export const VERSION = 2;   // the Foundry test reloads a window that runs an older one
 
 // Species words -> native tongue, as plain lower-case names (Core pp. 35-37; Ghassally: Rough Nights and Hard Days).
 // A tongue missing from Polyglot's language list is skipped.
@@ -99,7 +100,7 @@ export function teachCommonTongue(g = globalThis.game) {
   if (provider.defaultLanguage === undefined) {
     try { provider.getDefaultLanguage?.(); } catch { /* settled later by Polyglot */ }
   }
-  globalThis.MalusCommonTongue = { lang: commonTongue(g), at: Date.now() };   // the Foundry test reads this
+  globalThis.MalusCommonTongue = { lang: commonTongue(g), at: Date.now(), version: VERSION };   // the Foundry test reads this
   return true;
 }
 

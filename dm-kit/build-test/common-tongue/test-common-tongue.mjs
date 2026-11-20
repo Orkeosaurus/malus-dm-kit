@@ -27,6 +27,7 @@ const { findGamePage, evaluate, FOUNDRY } = await import(pathToFileURL(path.reso
   .catch(() => { console.log("FAIL run this from the clone's top folder (tools/claude-login.mjs not found)"); process.exit(1); });
 
 const PLAYER = "Dustin (Player)";
+const VERSION = 2;                                       // common-tongue.js VERSION this test is for
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const PLAYER_PORT = 9337;
 const SETTLE_MS = 6000;                                   // after "ready": Polyglot reads the compendium, then the box
@@ -110,7 +111,7 @@ console.log(`world ${s.world}, this login ${s.self}, players in the game: ${list
 if (s.world !== "malus") { console.log("FAIL the Malus world is not running"); process.exit(1); }
 if (!s.narrator) { console.log("FAIL Malus Narrator is not active in the world"); process.exit(1); }
 if (!s.polyglot) { console.log("FAIL Polyglot is not active, so there is no language box to fix"); process.exit(1); }
-if (!s.marker) {
+if ((s.marker?.version ?? 1) < VERSION) {
   if (s.players.length && !process.argv.includes("--reload")) {
     console.log(`FAIL the hidden Claude login still runs the older narrator module, and players are in the game (${list(s.players)}).`
       + "\n     Run again with --reload to reload it now (the DM's Foundry tools drop for about 20 seconds), or after the game.");
@@ -120,7 +121,7 @@ if (!s.marker) {
   s = await reloadClaude();
   if (!s) { console.log("FAIL the hidden Claude login did not come back within 90 s of its reload"); process.exit(1); }
 }
-check(!!s.marker, "1. the hidden Claude login runs the pushed narrator module (common-tongue.js)", s.marker);
+check((s.marker?.version ?? 0) >= VERSION, `1. the hidden Claude login runs the pushed narrator module (common-tongue.js version ${VERSION})`, s.marker);
 const lang = s.marker?.lang ?? "";
 check(lang === "reikspiel", "1. the common tongue is Reikspiel (Polyglot's Default Language, else the WFRP4e default)",
   `${JSON.stringify(lang)}; Polyglot's own default language: ${JSON.stringify(s.defaultLanguage)}`);

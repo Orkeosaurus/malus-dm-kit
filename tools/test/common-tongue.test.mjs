@@ -172,4 +172,5 @@ test("when the languages are ready the box is set back to Polyglot's default, wh
 test("it leaves a marker the Foundry test reads", () => {
   teachCommonTongue(fakeGame());
   assert.equal(globalThis.MalusCommonTongue.lang, "reikspiel");
+  assert.equal(globalThis.MalusCommonTongue.version, 2);
 });
