@@ -1,4 +1,7 @@
-// Region travel Build 1: the real test in Foundry, for the PC step (2026-11-20, thread "Build region-map travel").
+// Region travel Builds 1 and 2: the real test in Foundry, for the PC step (2026-11-20, thread "Build region-map travel").
+// Build 2 adds: the new maps made (Sea of Claws, Nordland, Karaz Ankor, Saponatheim, the Zoo's expeditions), route and the
+// dotted trail (halt along a route, trail clear and show), own-scale miles in the drag event, a book town's own map with
+// the PCs' tokens (town open, set, a drop on it, in and out of the town), and the sandbox's own state and copies' tokens.
 // Brief: project-files/briefs/region-travel.md, "How to check it worked" (the PC-step list).
 // Run from the clone's top folder, after the deploy (world-sheets.json in the world's dm-helper folder) and proof.mjs
 // (the cuts made):
@@ -93,7 +96,7 @@ if (!process.argv.includes("--no-reload")) {
 // ---------- in-page parts ----------
 function setup({ run, prefix }) {
   const T = globalThis.MalusTravel;
-  T.testRun({ id: run, prefix, minutes: 45 });
+  T.testRun({ id: run, prefix, minutes: 90 });
   if (globalThis.DMHelperWatch?.travel && !globalThis.__travelTestTap) {
     const orig = globalThis.DMHelperWatch.travel.bind(globalThis.DMHelperWatch);
     globalThis.__travelEvents = [];
@@ -199,8 +202,8 @@ async function drags() {
     out.empireLeg = !!emp.drawings.find((d) => d.flags?.world?.travel?.leg === out.lastLeg?.id && !d.hidden);
   }
   // the colour as stored (a Color object does not survive the trip out of the page)
-  const legD = reik.drawings.find((d) => d.flags?.world?.travel?.leg === out.lastLeg?.id && !d.hidden);
-  out.reikLeg = legD ? (legD._source?.strokeColor ?? legD.strokeColor?.css ?? null) : null;
+  const legD = reik.drawings.find((d) => d.flags?.world?.travel?.leg === out.lastLeg?.id && !d.hidden);   // a dot (Build 2)
+  out.reikLeg = legD ? (legD._source?.fillColor ?? legD.fillColor?.css ?? null) : null;
   out.reikLegColour = owner(a)?.color?.css ?? null;
   if (b) {
     const size = T.tokenPx(reik);
@@ -311,6 +314,192 @@ async function rebuildKeeps({ sm }) {
   return { before, after: count(), answer: r.split("\n").slice(0, 4).join(" | ") };
 }
 
+// ---------- Build 2 ----------
+// a PC's token dropped at world point w on a scene, as that PC's player did it (the hook's own entry point)
+async function dropAt(scene, actor, w, user) {
+  const T = globalThis.MalusTravel, gs = (scene.dimensions ?? scene.getDimensions()).size;
+  const td = scene.tokens.find((t) => t.actorId === actor.id);
+  if (!td) return { error: `no token for ${actor.name} on ${scene.name}` };
+  const p = Array.isArray(w) ? T.worldToScene(scene, w) : w;
+  const x = Math.round(p.x - (td.width ?? 1) * gs / 2), y = Math.round(p.y - (td.height ?? 1) * gs / 2);
+  await td.update({ x, y }, { malusTravel: true, animate: false });
+  const t0 = performance.now();
+  const ev = await T.onDrag(td, { x, y }, { malusTravelTest: true }, user?.id ?? game.user.id);
+  return { ev, ms: Math.round(performance.now() - t0) };
+}
+const segOff = (c, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy;
+  const k = q ? Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / q)) : 0; return Math.hypot(c[0] - a[0] - k * dx, c[1] - a[1] - k * dy); };
+
+async function routeTrail({ sm, drop, seg }) {
+  const SM = eval(sm), dropAt = eval(`(${drop})`), segOff = eval(seg), T = globalThis.MalusTravel, G = T.geo, out = {};
+  const pcs = T.party("campaign"), a = pcs[0];
+  const owner = (x) => game.users.find((u) => !u.isGM && u.character?.id === x.id) ?? null;
+  const reik = T.travelScenes("campaign").find((x) => x.flags.world.travel.map === "reikland");
+  if (!reik) return { error: "no test Reikland scene" };
+  out.set = await SM({ action: "journey", op: "set", who: "party", at: "Altdorf", why: "build test: a routed journey from Altdorf" });
+  out.arrive = await SM({ action: "journey", op: "arrive", place: "Altdorf" });     // a new journey: the legs so far are older
+  const bog = await T.resolvePoint("campaign", "Bögenhafen");
+  if (bog.error) return { error: `Bögenhafen: ${bog.error}` };
+  const d = await dropAt(reik, a, bog.w, owner(a));
+  if (d.error) return d;
+  out.drop = d.ev;
+  const leg0 = [...T.readState("campaign").legs].reverse().find((l) => l.pc === a.id);
+  if (!leg0) return { ...out, error: "the drop made no leg" };
+  out.routeNone = await SM({ action: "journey", op: "route", who: a.name });
+  out.route = await SM({ action: "journey", op: "route", who: a.name, via: ["Weissbruck"] });
+  const leg = T.readState("campaign").legs.find((l) => l.id === leg0.id);
+  out.via = leg?.via ?? null;
+  const ch = await T.loadChain(), mi = G.milesFn(ch.maps, ch.mpp), m0 = (p, q) => mi(p, q) ?? 0;
+  out.straight = Math.round(m0(leg.from, leg.to) * 10) / 10;
+  out.long = Math.round(G.pathLength(G.pathOf(leg), m0) * 10) / 10;
+  out.milesBy = G.milesBetween(ch.maps, ch.mpp, leg.from, leg.to);
+  // the leg's dots on the Reikland: along its path through Weissbruck, in the player's colour, strong (this journey)
+  const path = G.pathOf(leg).map((w) => T.worldToScene(reik, w)).map((q) => [q.x, q.y]);
+  const dotsOf = (id) => reik.drawings.filter((x) => x.flags?.world?.travel?.leg === id && !x.hidden);
+  const centre = (x) => [x.x + (x.shape?.width ?? 0) / 2, x.y + (x.shape?.height ?? 0) / 2];
+  const dots = dotsOf(leg.id);
+  out.size = T.tokenPx(reik);
+  out.colour = owner(a)?.color?.css ?? null;
+  out.dots = { n: dots.length, maxOff: Math.round(Math.max(0, ...dots.map((x) => Math.min(...path.slice(1).map((b, i) => segOff(centre(x), path[i], b)))))),
+    alphas: [...new Set(dots.map((x) => x.fillAlpha))], colours: [...new Set(dots.map((x) => String(x._source?.fillColor ?? x.fillColor?.css ?? x.fillColor)))],
+    shapes: [...new Set(dots.map((x) => x.shape?.type))], elevation: [...new Set(dots.map((x) => x.elevation))] };
+  const wq = path[1];
+  out.viaNear = Math.round(Math.min(...dots.map((x) => G.dist(centre(x), wq))));               // a dot passes by Weissbruck
+  out.viaOffStraight = Math.round(segOff(wq, path[0], path[path.length - 1]));                  // and the straight line would not
+  out.older = reik.drawings.filter((x) => x.flags?.world?.travel?.leg && !x.hidden && x.fillAlpha < 0.5).length;
+  // halt along the route: half way by miles, on the path through Weissbruck, not on the straight line
+  const path0 = G.pathOf(leg);
+  out.halt = await SM({ action: "journey", op: "halt", who: a.name, at: 0.5 });
+  const hw = T.readState("campaign").pcs[a.id].w, pr = G.projectPath(hw, path0);
+  out.haltOff = Math.round(pr.off * (ch.mpp ?? 0) * 10) / 10;                                   // miles off the routed path
+  out.haltOffStraight = Math.round(segOff(hw, path0[0], path0[path0.length - 1]) * (ch.mpp ?? 0) * 10) / 10;
+  out.haltPart = Math.round(pr.t * 100) / 100;
+  // the trail: listed, cleared (hidden, nothing deleted), shown again
+  const count = () => ({ visible: reik.drawings.filter((x) => x.flags?.world?.travel?.leg && !x.hidden).length, all: reik.drawings.size });
+  out.trail = await SM({ action: "journey", op: "trail" });
+  const c0 = count();
+  out.clear = await SM({ action: "journey", op: "trail", clear: true });
+  const c1 = count();
+  out.trailAfterClear = await SM({ action: "journey", op: "trail" });
+  out.showTrail = await SM({ action: "journey", op: "trail", show: true });
+  const c2 = count();
+  out.counts = { before: c0, cleared: c1, shown: c2 };
+  out.events = globalThis.__travelEvents.length;
+  return out;
+}
+
+async function towns({ sm, drop }) {
+  const SM = eval(sm), dropAt = eval(`(${drop})`), T = globalThis.MalusTravel, G = T.geo, out = {};
+  const pcs = T.party("campaign"), a = pcs[0];
+  const owner = (x) => game.users.find((u) => !u.isGM && u.character?.id === x.id) ?? null;
+  out.set = await SM({ action: "journey", op: "set", who: "party", at: "Altdorf", why: "build test: towns, from Altdorf" });
+  const n0 = globalThis.__travelEvents.length;
+  out.open = await SM({ action: "town", place: "Bögenhafen", go: false });
+  const ts = () => T.townScenes("campaign").find((s) => s.flags.world.travel.map === "bogenhafen");
+  const s = ts();
+  if (!s) return { ...out, error: "no test town scene for Bögenhafen" };
+  const t = s.flags.world.travel, d = s.dimensions ?? s.getDimensions(), gs = d.size;
+  const pct = (u) => ({ x: d.sceneX + u[0] / 100 * d.sceneWidth, y: d.sceneY + u[1] / 100 * d.sceneHeight });
+  const tok = (x) => s.tokens.find((k) => k.actorId === x.id);
+  const centre = (k) => ({ x: k.x + (k.width ?? 1) * gs / 2, y: k.y + (k.height ?? 1) * gs / 2 });
+  out.scene = { name: s.name, test: s.flags.world.travelTest ?? null, at: t.at, reach: t.reach, enter: t.enter, scaleOk: !!s.flags.world.sceneMaker?.scaleOk };
+  out.size = T.tokenPx(s);
+  out.outside = pcs.map((x) => ({ name: x.name, tokens: s.tokens.filter((k) => k.actorId === x.id).length, hidden: tok(x)?.hidden ?? null }));
+  out.noWhy = await SM({ action: "town", op: "set", place: "Bögenhafen" });
+  out.move = await SM({ action: "town", op: "move", place: "Bögenhafen", to: [50, 50] });
+  const legs0 = T.readState("campaign").legs.length;
+  out.townSet = await SM({ action: "town", op: "set", place: "Bögenhafen", why: "build test: arriving" });
+  const st1 = T.readState("campaign"), ent = pct(t.enter ?? [50, 50]);
+  out.inside = pcs.map((x) => { const k = tok(x), c = k ? centre(k) : null, w = st1.pcs[x.id]?.w ?? null;
+    return { name: x.name, hidden: k?.hidden ?? null, dAt: w ? Math.round(G.dist(w, t.at)) : null, offEnter: c ? Math.round(Math.hypot(c.x - ent.x, c.y - ent.y)) : null }; });
+  out.show = await (async () => { const r = await T.show("campaign"); return r.error ? { error: r.error } : { map: r.map.id, kind: r.map.kind, scene: r.scene.name }; })();
+  out.setA = await SM({ action: "town", op: "set", place: "Bögenhafen", who: a.name, at: [30, 40], why: "build test: a spot in the town" });
+  const ka = tok(a), ca = ka ? centre(ka) : null, want = pct([30, 40]);
+  out.aSpot = ca ? Math.round(Math.hypot(ca.x - want.x, ca.y - want.y)) : null;
+  out.setEvents = globalThis.__travelEvents.length - n0;
+  // a drop on the town map as that PC's player: only the spot in the town moves (no leg, no road)
+  const dr = await dropAt(s, a, pct([62, 58]), owner(a));
+  out.drop = dr.error ? { error: dr.error } : dr.ev;
+  out.dropMs = dr.ms ?? null;
+  const st2 = T.readState("campaign");
+  out.aTown = st2.pcs[a.id]?.town ?? null;
+  out.aStill = Math.round(G.dist(st2.pcs[a.id].w, t.at));
+  out.legsSame = st2.legs.length === legs0;
+  out.where = await SM({ action: "town", op: "where", place: "Bögenhafen" });
+  out.jwhere = await SM({ action: "journey", op: "where" });
+  // the Reikland shows that PC at the town's world point
+  const reik = T.travelScenes("campaign").find((x) => x.flags.world.travel.map === "reikland");
+  if (reik) {
+    const rk = reik.tokens.find((k) => k.actorId === a.id), rg = (reik.dimensions ?? reik.getDimensions()).size, q = T.worldToScene(reik, t.at);
+    out.reikA = rk ? { hidden: rk.hidden, off: Math.round(Math.hypot(rk.x + (rk.width ?? 1) * rg / 2 - q.x, rk.y + (rk.height ?? 1) * rg / 2 - q.y)), size: T.tokenPx(reik) } : null;
+    // a drop on the Reikland out of the town: that PC's town token hides
+    const alt = await T.resolvePoint("campaign", "Altdorf");
+    const o = await dropAt(reik, a, alt.w, owner(a));
+    out.outDrop = o.error ? { error: o.error } : { town: o.ev?.town ?? false, miles: o.ev?.miles, from: o.ev?.from };
+    out.afterOut = { hidden: tok(a)?.hidden ?? null };
+  }
+  out.evs = globalThis.__travelEvents.slice(n0);
+  return out;
+}
+
+async function newMaps({ ids }) {
+  const T = globalThis.MalusTravel, out = [];
+  const load = foundry.canvas?.loadTexture ?? globalThis.loadTexture;
+  const ch = await T.loadChain();
+  for (const id of ids) {
+    const t0 = performance.now();
+    try {
+      const s = await T.sceneForMap(id, "campaign", { make: true });
+      if (!s) { out.push({ id, error: "not made (its pack or picture missing?)" }); continue; }
+      await T.sync(s);
+      let lv = null;
+      try { lv = s.initialLevel ?? s.levels?.contents?.[0] ?? null; } catch (e) { lv = null; }
+      const src = lv?.background?.src ?? s.background?.src ?? null;
+      let tex = null;
+      try { tex = src ? await load(src, { fallback: null }) : null; } catch (e) { tex = null; }
+      const e = ch.cat.find((x) => x.id === id), m = ch.maps.find((x) => x.id === id);
+      out.push({ id, name: s.name, test: s.flags.world.travelTest ?? null, kind: m?.kind ?? null, src, art: e?.art ?? null, loads: !!tex, w: tex?.width ?? null, h: tex?.height ?? null,
+        own: m?.own ?? null, ms: Math.round(performance.now() - t0) });
+    } catch (e) { out.push({ id, error: String(e?.message ?? e) }); }
+  }
+  return out;
+}
+
+async function sandboxSpace({ drop }) {
+  const dropAt = eval(`(${drop})`), T = globalThis.MalusTravel, out = {};
+  const SMs = async (args) => String(await game.macros.getName("Scene Maker").execute({ args: { space: "sandbox", ...args } }));
+  const copies = T.party("sandbox"), real = T.party("campaign");
+  out.copies = copies.map((x) => x.name);
+  if (!copies.length) return { ...out, error: "no sandbox copies (is the sandbox built?)" };
+  out.set = await SMs({ action: "journey", op: "set", who: "party", at: [55, 22], map: "reikland", why: "build test: the sandbox's start" });
+  out.pin = await SMs({ action: "journey", op: "pin", name: "zz Travel test toll inn", at: [55, 22], map: "reikland", visited: true });
+  out.show = await SMs({ action: "journey", op: "show", map: "reikland", go: false });
+  const s = T.travelScenes("sandbox").find((x) => x.flags.world.travel.map === "reikland");
+  const c = T.travelScenes("campaign").find((x) => x.flags.world.travel.map === "reikland");
+  if (!s) return { ...out, error: "no sandbox test Reikland scene" };
+  const isCopy = (id) => copies.some((x) => x.id === id), isReal = (id) => real.some((x) => x.id === id);
+  out.scene = { name: s.name, tutorial: !!s.flags.world.tutorial, test: s.flags.world.travelTest ?? null, sameAsCampaign: !!(c && c.id === s.id) };
+  out.copyTokens = s.tokens.filter((k) => isCopy(k.actorId) && !k.hidden).length;
+  out.realOnSandbox = s.tokens.filter((k) => isReal(k.actorId)).length;
+  out.copyOnCampaign = c ? c.tokens.filter((k) => isCopy(k.actorId)).length : null;
+  const js = T.placesJournal("sandbox"), jc = T.placesJournal("campaign");
+  out.journals = { sandbox: js?.name ?? null, campaign: jc?.name ?? null, same: !!(js && jc && js.id === jc.id) };
+  const ss = T.readState("sandbox"), cs = T.readState("campaign");
+  out.sandboxHasReal = Object.keys(ss.pcs).some(isReal);
+  out.campaignHasCopy = Object.keys(cs.pcs).some(isCopy);
+  out.sandboxPins = ss.places.map((p) => p.name);
+  out.campaignHasToll = cs.places.some((p) => /toll inn/i.test(p.name));
+  // a copy's drop by its player: a travel line in the sandbox's mode
+  const a = copies[0], player = game.users.find((u) => !u.isGM && u.character?.id === a.getFlag("world", "tutorialOf")) ?? null;
+  out.ownerOwns = player ? a.testUserPermission(player, "OWNER") : null;
+  out.player = player?.name ?? null;
+  const alt = await T.resolvePoint("sandbox", "Altdorf");
+  const d = alt.error ? { error: alt.error } : await dropAt(s, a, alt.w, player);
+  out.drop = d.error ? { error: d.error } : { mode: d.ev?.mode, pc: d.ev?.pc, by: d.ev?.by, miles: d.ev?.miles };
+  out.where = await SMs({ action: "journey", op: "where" });
+  return out;
+}
+
 async function textures() {
   const T = globalThis.MalusTravel, ch = await T.loadChain(), sh = ch.sheets ?? {};
   const out = { maxTexture: null, files: [] };
@@ -342,7 +531,9 @@ const s0 = await P(setup, { run: RUN, prefix: PREFIX });
 info(`run ${RUN} in ${s0.user}'s window (GM ${s0.isGM}); table GM: ${s0.tableGM}; test run on: ${s0.testing}`);
 check(!s0.chain.errors.length, "the map chain has no tie errors", s0.chain.errors);
 info(`maps: ${s0.chain.maps.map((m) => `${m.id} (${m.kind}, ${m.span} mi)`).join("; ")}; miles per sheet px ${s0.chain.mpp}; ${s0.chain.sheetNames} names on the sheet`);
-for (const id of ["reikland", "empire", "altdorf-bogenhafen", "middenland"]) check(s0.chain.maps.some((m) => m.id === id && m.kind === "region"), `${id} is tied into the chain`);
+for (const id of ["reikland", "empire", "altdorf-bogenhafen", "middenland", "sea-of-claws", "nordland", "karaz-ankor", "saponatheim", "zoo-expedition-1", "zoo-expedition-2", "zoo-expedition-3"])
+  check(s0.chain.maps.some((m) => m.id === id && m.kind === "region"), `${id} is tied into the chain`);
+for (const id of ["bogenhafen", "altdorf", "weissbruck", "middenheim"]) check(s0.chain.maps.some((m) => m.id === id && m.kind === "town"), `the town ${id} is tied into the chain`);
 check(s0.chain.maps.some((m) => m.kind === "overview"), "the world sheet's overview is in the chain");
 check(s0.party.length >= 1, "PCs in the party", s0.party);
 info(`party: ${s0.party.map((p) => `${p.name} (${p.owner})`).join("; ")}`);
@@ -461,7 +652,6 @@ try {
   check(!!H.status, "the DM Helper's status has the travel line", H.status);
   info(`status: ${H.status}`);
   info(`where:\n${H.where}`);
-  info("route: Build 2");
 } catch (e) { fail("halt, bring, set", e.message); }
 
 try {
@@ -487,6 +677,107 @@ try {
   info(`rebuild: ${B.answer}`);
   check(!B.error && B.after.pcTokens === B.before.pcTokens && B.after.pins === B.before.pins && B.after.legs === B.before.legs, "rebuild of a travel map keeps its tokens, pins and legs", B);
 } catch (e) { fail("rebuild", e.message); }
+
+// ---------- Build 2 checks ----------
+const drop = dropAt.toString(), seg = segOff.toString();
+// own-scale miles (R2: the closest official map with its own printed scale that is kept, the Core Reikland's)
+if (D?.steps?.[0]?.ev) {
+  const e = D.steps[0].ev;
+  info(`Altdorf to Bögenhafen as dropped: ${e.miles} mi; miles per sheet px in the event ${e.mpp?.toFixed?.(4)}, the sheet's ${e.mppSheet?.toFixed?.(4)}`);
+  check(e.miles >= 70 && e.miles <= 130, "the drop's miles are the Core Reikland map's (about 100 straight, Altdorf to Bögenhafen)", `${e.miles} mi`);
+  check(e.mppSheet && Math.abs(e.mpp - e.mppSheet) / e.mppSheet > 0.02, "the event's miles per px come from that map's own scale, not the sheet's", { mpp: e.mpp, sheet: e.mppSheet });
+}
+
+let RT = null;
+try {
+  RT = await P(routeTrail, { sm, drop, seg }, 300000);
+  if (RT.error) fail("route and trail", RT.error);
+  else {
+    check(/needs via/.test(RT.routeNone), "route without via is refused", RT.routeNone);
+    check(/by way of Weissbruck/.test(RT.route) && RT.via?.length === 1, "route redraws the last leg by way of Weissbruck", RT.route);
+    info(`routed: ${RT.long} mi that way, ${RT.straight} mi straight (miles by ${RT.milesBy?.by})`);
+    check(RT.long > RT.straight && RT.long < RT.straight * 1.5, "the routed leg is longer than the straight one, not absurdly", { long: RT.long, straight: RT.straight });
+    check(RT.milesBy?.by === "reikland", "its miles are by the Core Reikland map", RT.milesBy);
+    check(RT.dots.n >= 5 && RT.dots.n <= 40, "the leg is drawn as dots (5 to 40) on the Reikland", RT.dots);
+    check(RT.dots.maxOff <= Math.max(4, RT.size * 0.1), "every dot lies on the path through Weissbruck", `${RT.dots.maxOff} px off at most, token ${RT.size} px`);
+    check(RT.viaNear <= RT.size * 0.6 && RT.viaOffStraight > RT.size * 0.5, "a dot passes by Weissbruck, which the straight line misses", { viaNear: RT.viaNear, viaOffStraight: RT.viaOffStraight, size: RT.size });
+    check(RT.dots.alphas.length === 1 && RT.dots.alphas[0] >= 0.7, "this journey's dots are strong", RT.dots.alphas);
+    check(RT.dots.shapes.every((x) => x === "e") && RT.dots.elevation.every((x) => x === 0), "dots are small ellipses under the tokens", RT.dots);
+    check(!RT.colour || RT.dots.colours.every((x) => x.toLowerCase() === RT.colour.toLowerCase()), "in the player's colour", { dots: RT.dots.colours, player: RT.colour });
+    check(RT.older > 0, "older legs are still drawn, fainter", `${RT.older} faint dots`);
+    check(RT.haltOff <= 1 && RT.haltOffStraight > RT.haltOff + 1, "halt at 0.5 stops on the routed road, not on the straight line", { offRoute: RT.haltOff, offStraight: RT.haltOffStraight, part: RT.haltPart });
+    check(/\(routed\)/.test(RT.trail) && /\[older\]/.test(RT.trail), "trail lists the legs, the routed one and older ones marked", RT.trail);
+    check(RT.counts.cleared.visible === 0 && RT.counts.cleared.all === RT.counts.before.all, "trail clear hides every dot and deletes none", RT.counts);
+    check(/No legs drawn since the trail was cleared/.test(RT.trailAfterClear), "trail then says nothing is drawn since", RT.trailAfterClear);
+    check(RT.counts.shown.visible === RT.counts.before.visible && RT.counts.shown.all === RT.counts.before.all, "trail show brings the same dots back, making none", RT.counts);
+    info(`trail:\n${RT.trail}`);
+  }
+} catch (e) { fail("route and trail", e.message); }
+
+let TW = null;
+try {
+  TW = await P(towns, { sm, drop }, 300000);
+  if (TW.error) fail("town maps", `${TW.error}; open: ${TW.open}`);
+  else {
+    info(`town open: ${TW.open.split("\n").slice(0, 2).join(" | ")}`);
+    check(/Prepared|Already prepared/.test(TW.open) && TW.scene.test, "town open (go: false) prepares Bögenhafen's own map as a test scene", TW.scene);
+    info(`Bögenhafen: world point ${TW.scene.at}, reach ${TW.scene.reach}, way in ${TW.scene.enter}, scale ${TW.scene.scaleOk ? "the module's own" : "none"}`);
+    check(TW.outside.every((p) => p.tokens === 1 && p.hidden === true), "PCs out of the town have a token there, hidden", TW.outside);
+    check(/needs why/.test(TW.noWhy), "town set without why is refused", TW.noWhy);
+    check(/drag their own tokens/.test(TW.move), "town move is refused: players drag", TW.move);
+    check(/^Set /.test(TW.townSet), "town set brings the party into the town", TW.townSet);
+    check(TW.inside.every((p) => p.hidden === false && p.dAt != null && p.dAt <= TW.scene.reach && p.offEnter <= TW.size * 2), "each PC's token stands at the way in, shown, and their world point is the town's", TW.inside);
+    check(TW.show.kind === "town" && TW.show.map === "bogenhafen", "journey show with everyone in the town picks the town's map", TW.show);
+    check(/^Set /.test(TW.setA) && TW.aSpot != null && TW.aSpot <= TW.size, "town set at [30, 40] puts that PC there", { answer: TW.setA, off: TW.aSpot });
+    check(TW.setEvents === 0, "town open and set fire no travel line", `${TW.setEvents} events`);
+    check(TW.drop?.kind === "travel" && TW.drop?.town === true, "a drop on the town map is a travel event marked town", TW.drop);
+    check(TW.aTown && Math.abs(TW.aTown.u[0] - 62) <= 1 && Math.abs(TW.aTown.u[1] - 58) <= 1 && TW.aStill <= TW.scene.reach, "it moves only that PC's spot in the town", { town: TW.aTown, worldOff: TW.aStill });
+    check(TW.legsSame, "a town drop draws no leg");
+    if (TW.scene.scaleOk) check(TW.drop?.mpp > 0 && TW.drop?.fromW && TW.drop?.toW, "with the module's scale, the event carries yards (mpp, from, to)", TW.drop);
+    check(/In Bögenhafen:/.test(TW.where), "town where says who is where in the town", TW.where);
+    check(/Bögenhafen/.test(TW.jwhere), "journey where says that PC is in Bögenhafen", TW.jwhere);
+    if (TW.reikA) check(!TW.reikA.hidden && TW.reikA.off <= TW.reikA.size * 2, "the Reikland shows that PC at the town", TW.reikA);
+    if (TW.outDrop) check(!TW.outDrop.town && TW.afterOut.hidden === true, "a drop on the Reikland out of the town hides their token on the town map", { drop: TW.outDrop, after: TW.afterOut });
+    info(`town where:\n${TW.where}`);
+  }
+} catch (e) { fail("town maps", e.message); }
+
+// what the DM is told of a town drop: watch.py's words
+if (TW?.drop?.town) {
+  const evFile = path.join(process.env.TEMP ?? REPO, `travel-test-town-${RUN}.json`);
+  fs.writeFileSync(evFile, JSON.stringify([{ t: Date.now() / 1000, ...TW.drop }]));
+  const py = spawnSync("python", ["-c", "import sys, json; sys.path.insert(0, sys.argv[1]); import watch; print(watch.render_digest(json.load(open(sys.argv[2], encoding='utf-8')), 30))", path.join(REPO, "dm-kit", "panel"), evFile], { encoding: "utf8" });
+  info(`town drop worded by watch.py:\n${(py.stdout || py.stderr || "").trim()}`);
+  check(/inside the town: no road to play/.test(py.stdout ?? ""), "the digest says a town drop is a walk in the town", (py.stdout || py.stderr || "").trim());
+}
+
+const NEW_MAPS = ["sea-of-claws", "nordland", "karaz-ankor", "saponatheim", "zoo-expedition-1", "zoo-expedition-2", "zoo-expedition-3", "altdorf-bogenhafen"];
+try {
+  const NM = await P(newMaps, { ids: NEW_MAPS }, 600000);
+  for (const m of NM) {
+    if (m.error) { fail(`the ${m.id} map`, m.error); continue; }
+    check(m.test && m.loads, `the ${m.id} map is made (a test scene) and its picture loads`, `${m.name}: ${m.src} ${m.w} x ${m.h}, ${m.ms} ms`);
+    if (m.art) check(m.src === m.art, `the ${m.id} map shows its unlabelled picture`, { src: m.src, art: m.art });
+    info(`${m.id}: ${m.kind}, own scale ${m.own ? `${Math.round(m.own.across)} x ${Math.round(m.own.down)} mi` : "none (the sheet's)"}`);
+  }
+} catch (e) { fail("the new maps", e.message); }
+
+try {
+  const SB = await P(sandboxSpace, { drop }, 300000);
+  if (SB.error) fail("the sandbox's travel maps", SB.error);
+  else {
+    info(`sandbox copies: ${SB.copies.join(", ")}; ${SB.set}`);
+    check(SB.scene.tutorial && SB.scene.test && !SB.scene.sameAsCampaign, "the sandbox has its own Reikland scene (sandbox-flagged)", SB.scene);
+    check(SB.copyTokens === SB.copies.length && SB.realOnSandbox === 0, "on it only the copies' tokens, shown", { copies: SB.copyTokens, real: SB.realOnSandbox });
+    check(SB.copyOnCampaign === 0, "no copy token on the campaign's map", SB.copyOnCampaign);
+    check(!SB.journals.same && /\(Sandbox\)/.test(SB.journals.sandbox ?? ""), "the sandbox keeps its own state journal", SB.journals);
+    check(!SB.sandboxHasReal && !SB.campaignHasCopy, "each state holds only its own PCs", { sandboxHasReal: SB.sandboxHasReal, campaignHasCopy: SB.campaignHasCopy });
+    check(SB.sandboxPins.some((n) => /toll inn/i.test(n)) && !SB.campaignHasToll, "a sandbox pin stays in the sandbox", SB.sandboxPins);
+    if (SB.player) check(SB.ownerOwns === true, `${SB.player} owns their copy (so can drag it)`, SB.ownerOwns);
+    check(SB.drop?.mode === "tutorial" && SB.drop?.miles > 0, "a copy's drop is a travel line in the sandbox's mode", SB.drop);
+    info(`sandbox where:\n${SB.where}`);
+  }
+} catch (e) { fail("the sandbox's travel maps", e.message); }
 
 try {
   const X = await P(textures, null, 240000);

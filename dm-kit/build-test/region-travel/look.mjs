@@ -42,9 +42,10 @@ const sheetFile = () => fs.readdirSync(OUT).filter((f) => /\.(jpe?g|png|webp)$/i
   .map((f) => ({ f, size: fs.statSync(path.join(OUT, f)).size })).sort((p, q) => q.size - p.size)[0]?.f ?? null;
 function links(html, base) {
   const out = [];
-  for (const m of html.matchAll(/<a\b[^>]*href\s*=\s*["']?([^"' >]+)["']?[^>]*>([\s\S]*?)<\/a>/gi)) {
-    const text = m[2].replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
-    let url; try { url = new URL(m[1], base).href; } catch { continue; }
+  // a quoted href may hold spaces ("docs/Travel Distances in the Empire.pdf"); an unquoted one ends at a space
+  for (const m of html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^"' >]+))[^>]*>([\s\S]*?)<\/a>/gi)) {
+    const text = m[4].replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+    let url; try { url = new URL((m[1] ?? m[2] ?? m[3]).trim(), base).href; } catch { continue; }
     out.push({ url, text });
   }
   return out;
@@ -203,8 +204,8 @@ try {
   // each map's own printed names in per cent of its picture (the ties are read from these where they exist)
   const pct = (x, rect) => rect ? [Math.round((x.x - rect.x) / rect.w * 1000) / 10, Math.round((x.y - rect.y) / rect.h * 1000) / 10] : [x.x, x.y];
   const zooScene = (w.packs?.["wfrp4e-zoo.scenes"] ?? []).find((x) => x.src && /empire/i.test(x.name + x.src) && !/expedition/i.test(x.name + x.src));
-  const named = B2 ? [...w.catalogue.filter((x) => ["saponatheim", "altdorf-bogenhafen", "reikland"].includes(x.id)), ...(zooScene ? [{ id: "empire", ...zooScene }] : []), ...build2Scenes(w)]
-    : [...w.catalogue.filter((x) => ["reikland", "altdorf-bogenhafen", "middenland"].includes(x.id)), ...(zooScene ? [{ id: "empire", ...zooScene }] : [])];
+  const named = B2 ? [...w.catalogue.filter((x) => ["saponatheim", "altdorf-bogenhafen", "reikland"].includes(x.id)), ...(zooScene ? [{ ...zooScene, id: "empire" }] : []), ...build2Scenes(w)]
+    : [...w.catalogue.filter((x) => ["reikland", "altdorf-bogenhafen", "middenland"].includes(x.id)), ...(zooScene ? [{ ...zooScene, id: "empire" }] : [])];
   for (const c of named) {
     if (c.error) continue;
     info(`names on ${c.id} (${c.sceneRect ? "per cent across, down" : "scene px"}; ${c.names.length}): ${c.names.map((n) => `${n.name}${n.area ? " [label]" : ""} ${pct(n, c.sceneRect).join(" ")}`).join("; ") || "none"}`);
@@ -214,12 +215,13 @@ try {
 // Build 2's maps: the pack scene where the module has one, else the picture (brief, "Maps Dustin has")
 function build2Scenes(w) {
   const P = w?.packs ?? {}, out = [];
-  const pick = (pack, rx, not = null) => (P[pack] ?? []).filter((x) => x.src && rx.test(`${x.name} ${x.src}`) && !(not && not.test(`${x.name} ${x.src}`)));
-  const one = (id, pack, rx, not) => { const x = pick(pack, rx, not)[0]; if (x) out.push({ id, ...x }); };
+  const pick = (pack, rx, not = null) => (P[pack] ?? []).filter((x) => x.src && !/\/assets\/images\//i.test(x.src) && rx.test(`${x.name} ${x.src}`) && !(not && not.test(`${x.name} ${x.src}`)));
+  const one = (id, pack, rx, not) => { const x = pick(pack, rx, not)[0]; if (x) out.push({ ...x, pack: x.id, id }); };
   one("sea-of-claws", "wfrp4e-soc.scenes", /sea.?of.?claws/i, /nordland/i);
   one("nordland", "wfrp4e-soc.scenes", /nordland/i);
   one("karaz-ankor", "wfrp4e-dwarfs.scenes", /karaz/i);
-  pick("wfrp4e-zoo.scenes", /expedition/i).forEach((x, i) => out.push({ id: `zoo-expedition-${(String(x.name + x.src).match(/(\d)/) ?? [])[1] ?? i + 1}`, ...x }));
+  const nth = (x, i) => String(x.src).match(/expedition-(\d)/i)?.[1] ?? { first: 1, second: 2, third: 3 }[String(x.name).match(/(first|second|third)/i)?.[1]?.toLowerCase()] ?? i + 1;
+  pick("wfrp4e-zoo.scenes", /expedition/i).forEach((x, i) => out.push({ ...x, pack: x.id, id: `zoo-expedition-${nth(x, i)}` }));
   return out;
 }
 const B2_FILES = [["sea-of-claws", "modules/wfrp4e-soc/assets/maps/sea-of-claws.webp"], ["nordland", "modules/wfrp4e-soc/assets/maps/nordland.webp"],

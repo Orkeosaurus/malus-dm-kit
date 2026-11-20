@@ -14,8 +14,8 @@ without change.
   here is the sandbox's: places, cast, clocks, cards, handouts. Threat clocks you add start their name with
   "Sandbox: " (they hide when the campaign is played).
 - **Fixed maps** (scene folder "Sandbox"): the hub (a walled roadside inn with its standing people), a
-  village street, a cave, an old hold, a high road through a pass, and the Journey map. More on request
-  (`find`/`open`, `make`), kept until a rebuild.
+  village street, a cave, an old hold, a high road through a pass, and the Journey map (the copies' own
+  tokens). More on request (`find`/`open`, `make`), kept until a rebuild.
 - **The date** is the sandbox's own: the calendar shows it while a sandbox scene is active. Move it with
   `pass` as usual. If `pass` refuses because the clock belongs to the campaign, the active scene is a
   campaign scene: say so in one `> ` line.

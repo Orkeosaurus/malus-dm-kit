@@ -254,3 +254,119 @@ test("a point just past a map's edge is not on it, so the resting map is a wider
   const rest = G.restingMap(maps.filter((m) => m.kind !== "town"), [justIn, justOff]);
   assert.ok(rest && rest.id !== "province", `rests on ${rest?.id}`);
 });
+
+// ---------- Build 2 (2026-11-20): routes, the trail's dots, miles by a map's own scale, words by a given measure ----------
+test("a routed leg: its path runs through the towns passed, halts and projections follow the path", () => {
+  const leg = { from: [0, 0], to: [200, 0], via: [[100, 100]] };
+  assert.deepEqual(G.pathOf(leg), [[0, 0], [100, 100], [200, 0]]);
+  assert.deepEqual(G.pathOf({ from: [0, 0], to: [5, 5] }), [[0, 0], [5, 5]]);
+  const L = G.pathLength(G.pathOf(leg));
+  assert.ok(Math.abs(L - 2 * Math.hypot(100, 100)) < 1e-9);
+  const mid = G.alongPath(G.pathOf(leg), 0.5);
+  assert.deepEqual(mid.w.map((v) => Math.round(v)), [100, 100]);
+  const q = G.alongPath(G.pathOf(leg), 0.75);
+  assert.equal(q.i, 1);
+  assert.deepEqual(q.w.map((v) => Math.round(v)), [150, 50]);
+  // halt by miles along the path, by a given miles measure (here 1 mile = 10 px)
+  const mi = (a, b) => G.dist(a, b) / 10;
+  const h = G.haltPoint(leg, { miles: 21.2132, milesFn: mi });
+  assert.equal(h.i, 1);
+  assert.ok(G.dist(h.w, [150, 50]) < 0.01, JSON.stringify(h));
+  assert.match(G.haltPoint(leg, { miles: 40, milesFn: mi }).error, /past the leg's end \(the leg is about 28 miles\)/);
+  // the leg cut at a halt keeps the via points it passed
+  assert.deepEqual(G.haltedLeg(leg, [150, 50], 1).via, [[100, 100]]);
+  assert.deepEqual(G.haltedLeg(leg, [50, 50], 0).via, []);
+  // a place on the second stretch projects onto it; one past the end has raw above 1; one off the path is far off
+  const pr = G.projectPath([150, 52], G.pathOf(leg));
+  assert.equal(pr.i, 1);
+  assert.ok(Math.abs(pr.t - 0.75) < 0.01 && pr.off < 2, JSON.stringify(pr));
+  assert.ok(G.projectPath([260, -60], G.pathOf(leg)).raw > 1);
+  assert.ok(G.projectPath([-30, -30], G.pathOf(leg)).raw < 0);
+  assert.ok(G.projectPath([100, -50], G.pathOf(leg)).off > 50);
+  // the old straight leg still halts as before
+  assert.deepEqual(G.haltPoint({ from: [0, 0], to: [100, 0] }, { part: 0.4 }).w, [40, 0]);
+});
+
+test("the trail's dots: evenly along the parts inside the map, at most the cap, nothing for a leg off the map", () => {
+  const rect = [0, 0, 1000, 1000];
+  const parts = G.clipPath([[-500, 500], [500, 500], [500, 1500]], rect);
+  assert.equal(parts.length, 2);
+  assert.deepEqual(parts[0].map((p) => p.map(Math.round)), [[0, 500], [500, 500]]);
+  assert.deepEqual(parts[1].map((p) => p.map(Math.round)), [[500, 500], [500, 1000]]);
+  const d = G.dotsOn(parts, 100, 40);
+  assert.equal(d.length, 11);                         // 1000 px of path inside, a dot every 100
+  assert.deepEqual(d[0], [0, 500]);
+  assert.deepEqual(d[d.length - 1].map(Math.round), [500, 1000]);
+  for (let i = 1; i < d.length; i++) assert.ok(Math.abs(G.dist(d[i - 1], d[i]) - 100) < 1e-6);
+  assert.equal(G.dotsOn(parts, 1, 40).length, 40);     // capped
+  assert.equal(G.dotsOn(G.clipPath([[2000, 2000], [3000, 2500]], rect), 50).length, 0);
+  assert.equal(G.dotsOn(parts, 100, 1).length, 1);
+});
+
+test("miles by a map's own scale: the closest map with a printed scale that holds both ends wins, else the sheet", () => {
+  // the province's picture shows 400 miles across and 250 down by its own bar; the sheet (0.05 a px) makes it 300
+  const cat = CAT.map((e) => (e.id === "province" ? { ...e, fit: { ...e.fit, miles_across: 400, size: [8000, 5000] } } : e));
+  const ch = G.chain(cat, SHEETS);
+  const prov = ch.maps.find((m) => m.id === "province");
+  assert.deepEqual(prov.own, { across: 400, down: 250 });
+  assert.equal(ch.maps.find((m) => m.id === "north").own, null);
+  assert.deepEqual(G.ownOf({ miles_across: 149, anchor: { size: [6840, 3960] } }), { across: 149, down: 149 * 3960 / 6840 });
+  assert.deepEqual(G.ownOf({ miles_across: 140.7, miles_down: 217.4 }), { across: 140.7, down: 217.4 });
+  assert.equal(G.ownOf({ size: [10, 10] }), null);
+  // two towns of the province, a quarter of its width apart (on its own picture): 100 of its own miles
+  const a = G.toWorld(prov, [20, 50]), b = G.toWorld(prov, [45, 50]);
+  const r = G.milesBetween(ch.maps, ch.mpp, a, b);
+  assert.equal(r.by, "province");
+  assert.ok(Math.abs(r.miles - 100) < 0.01, r.miles);
+  assert.ok(Math.abs(G.mppOver(ch.maps, ch.mpp, a, b) * G.dist(a, b) - 100) < 0.01);
+  // a stretch with one end off the province: the sheet's miles
+  const far = [19000, 14000];
+  const s = G.milesBetween(ch.maps, ch.mpp, a, far);
+  assert.equal(s.by, "sheet");
+  assert.ok(Math.abs(s.miles - G.dist(a, far) * 0.05) < 1e-9);
+  assert.equal(G.mppOver(ch.maps, ch.mpp, a, far), 0.05);
+  // words take the measure: placeWords and shortPlace through milesFn
+  const mi = G.milesFn(ch.maps, ch.mpp);
+  const names = [{ name: "Aldorf", w: a, known: true }];
+  assert.match(G.placeWords(b, names, { mpp: ch.mpp, miles: mi }).words, /^about 100 miles east of Aldorf$/);
+  assert.equal(G.shortPlace(b, names, { mpp: ch.mpp, miles: mi }), "about 100 miles east of Aldorf");
+  // a town map's own words (yards), by say
+  const yards = (p, q) => `about ${Math.round(G.dist(p, q) * 2 / 10) * 10} yards`;
+  assert.equal(G.placeWords([0, 0], [{ name: "the Market", w: [150, 0], known: false }], { reach: 20, say: yards }).words,
+    "about 300 yards west of the Market (printed on the map, not pinned)");
+});
+
+test("a town's way in comes from its fit, else the middle of its map", () => {
+  const ch = G.chain([...CAT, { id: "bergen", title: "Bergen", kind: "town", fit: { at: [9000, 6000], enter: [10, 90] } }], SHEETS);
+  assert.deepEqual(ch.maps.find((m) => m.id === "bergen").enter, [10, 90]);
+  assert.deepEqual(ch.maps.find((m) => m.id === "aldorf").enter, [50, 50]);
+});
+
+test("a crop of a tied map is exact: its corners and middle land where the bigger map puts them, through its warp", () => {
+  const cat = [...CAT, { id: "crop", title: "The Crop", kind: "region", fit: { crop: { of: "province", rect: [20, 30, 60, 70] } } },
+    { id: "bad", title: "Bad", kind: "region", fit: { crop: { of: "nowhere", rect: [0, 0, 10, 10] } } }];
+  const ch = G.chain(cat, SHEETS), prov = ch.maps.find((m) => m.id === "province"), crop = ch.maps.find((m) => m.id === "crop");
+  assert.ok(crop && crop.warp === prov.warp);
+  for (const [here, there] of [[[0, 0], [20, 30]], [[100, 100], [60, 70]], [[50, 50], [40, 50]], [[25, 75], [30, 60]]]) {
+    const a = G.toWorld(crop, here), b = G.toWorld(prov, there);
+    assert.ok(G.dist(a, b) < 1e-6, `${here} -> ${a} vs ${b}`);
+    assert.ok(G.dist(G.toMap(crop, a), here) < 1e-3);
+  }
+  assert.match(ch.errors.join(" "), /bad: .*nowhere/);
+});
+
+test("a map drawn as another (the same survey at another scale) goes through that map's fit, and its towns are named", () => {
+  const prov = byId("province");
+  // a second picture of the province's middle, the same drawing enlarged twice: its towns sit as the province's do
+  const A = (u, v) => [20 + u * 0.5, 25 + v * 0.5];
+  const on = { id: "survey", title: "The Survey", kind: "region", fit: { on: "province", ties: [["Corvin", [60, 60]], ["P", [10, 15]], ["Q", [90, 20]], ["R", [15, 85]], ["S", [80, 90]]]
+    .map(([name, here]) => ({ name, here, there: A(...here) })) } };
+  const ch = G.chain([...CAT, on], SHEETS), m = ch.maps.find((x) => x.id === "survey");
+  assert.deepEqual(ch.errors, []);
+  assert.equal(m.warp, ch.maps.find((x) => x.id === "province").warp);
+  for (const here of [[0, 0], [50, 50], [100, 100], [33, 71]]) assert.ok(G.dist(G.toWorld(m, here), G.toWorld(prov, A(...here))) < 1e-6);
+  const t = G.tiesOf(on, ch.maps);
+  assert.equal(t.ties.length, 5);
+  assert.ok(G.dist(t.ties[0].world, G.toWorld(prov, A(60, 60))) < 1e-6);
+  assert.match(G.onFit({ on: "nowhere", ties: [] }, ch.maps).error, /nowhere/);
+});

@@ -49,6 +49,20 @@ class Travel(unittest.TestCase):
         evs = [drop("Gundrik", (0, 0), (0, 200), by="Dustin", gm=True, asPlayer=True)]
         self.assertIn('- Gundrik (Dustin) dropped their token on "The Reikland" at B', W.render_digest(evs))
 
+    def test_a_town_map_drop_is_a_walk_in_the_town(self):
+        """Region travel Build 2 (R2-3): a drop on a book town's map, in yards when the map has a scale, no road."""
+        evs = [drop("Miri", (1000, 1000), (1100, 1000), t=1, at="at Kemperbad", fr="Altdorf"),
+               drop("Miri", (500, 500), (500, 300), t=2, town=True, map="Middenheim", mpp=1.0 / 1760,
+                    at="about 40 yards east of the Square (printed on the map, not pinned)", fr="the way in"),
+               drop("Gundrik", None, (10, 10), t=3, town=True, map="Bögenhafen", mpp=None, at="at the Market (printed on the map, not pinned)",
+                    fr="the way in", still=[{"who": ["Miri"], "at": "the way in"}], apart=True)]
+        d = W.render_digest(evs)
+        self.assertIn('- Miri (Sable) dropped their token on "Middenheim" about 40 yards east of the Square (printed on the map, not pinned), '
+                      'about 200 yards north of where it stood (the way in). That is inside the town: no road to play.', d)
+        self.assertIn('- Gundrik (Sable) dropped their token on "Bögenhafen" at the Market (printed on the map, not pinned), from the way in. '
+                      'That is inside the town: no road to play. Miri\'s token is still at the way in. That is far from the others: ask before playing a split.', d)
+        self.assertNotIn("Kemperbad", d)
+
     def test_first_placement_and_ordinary_moves_still_in_yards(self):
         evs = [drop("Miri", None, (10, 10), fr=None), move("Gundrik", (0, 0), (12, 0))]
         d = W.render_digest(evs)

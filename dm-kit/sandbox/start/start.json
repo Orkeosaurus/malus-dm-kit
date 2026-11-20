@@ -12,8 +12,8 @@
       "says": "An old dwarf hold with goblin traces only (nobody placed): doors, rooms, searching." },
     { "key": "road", "name": "The High Road", "how": "make", "kind": "pass", "season": "spring",
       "says": "A road through a pass: cliffs, boulders, long grass. Ambushes, climbing, bows at range." },
-    { "key": "journey", "name": "Journey", "how": "journey", "map": "reikland",
-      "says": "The Reikland region map with the sandbox's own party marker." }
+    { "key": "journey", "name": "Journey", "how": "journey", "map": "reikland", "at": [55.0, 22.0], "pin": "The Old Toll Inn",
+      "says": "The Reikland travel map with the sandbox's own tokens of the copies (region travel Build 2): at the start they stand at the hub inn, on the canal road between Altdorf and Weissbruck (at: per cent of the Reikland map), and the inn is pinned as visited." }
   ],
   "hub": {
     "peopleWhy": "card: the person's NPC card (sandbox/npcs/<slug>.md); the token is tied to it, so it wears the look the party knows them by (token art for known characters, 2026-11-20: name and picture from the card's met, token and seen_as lines).",
