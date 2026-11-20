@@ -38,13 +38,13 @@ prone?". The instructions had no guard: nothing said combat SL is not the Outcom
 nothing listed where Prone comes from. My reading: a fresh DM on the OLD rules got all four
 rehearsal turns right, so rehearsals cannot reproduce it; only live play proves the fix.
 
-**Status:** 3a6c801 PASSED its PC step 2026-11-20 (game off, sync in, deploy check clean, 189
-unit tests, all four DM turns on the PC; the first run's fourth turn died on Dustin's usage
-limit, not on the rule). 6420105 (rulebook-only wording): cloud file checks pass, PC step second
-pass started 09:35 UTC, result not yet in when this was written. Still owed either way: a real
-fight in play, since rehearsals cannot reproduce the habit. A running DM conversation keeps the
-old rules until it restarts (see [[pc-vs-pc]], [[pc-step]]). The four DM turns cost usage on
-Dustin's plan: don't rerun them needlessly.
+**Status:** BUILT and PC step PASSED 2026-11-20 for both commits (game off, sync in, deploy
+check clean, 189 unit tests, all four DM turns on the PC at 3a6c801 and again at 6420105; one
+earlier fourth turn died on Dustin's usage limit, not on the rule). Still owed: a real fight in
+play, since rehearsals cannot reproduce the habit. A running DM conversation keeps the old rules
+until it restarts (see [[pc-vs-pc]], [[pc-step]]). The four DM turns cost usage on Dustin's
+plan: don't rerun them needlessly. The sync ran yellow only because macros could not load (the
+hidden Claude login was not in the world); this build has no macro change.
 
 **Handy:** the DM's words for a sandbox night are in `J:\warhammer fantasy roleplay\Malus DM\panel\state-tutorial.json`
 (campaign: `state.json`; archived to `panel\logs`), with times; the action log

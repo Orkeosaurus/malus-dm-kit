@@ -7,7 +7,7 @@
 - STANDING RULE (Dustin, 2026-11-17): the DM uses only books/modules he owns (PBtT Companion OK, PBtT itself not); otherwise it says it doesn't have it. Todbringer has no actor; write-up in Middenheim journal > City Rulers.
 - STANDING RULE (Dustin, 2026-11-18): "dont draw for maps if theres a better pre-made option"; ready maps first, then FA art (Data\assets\fa-free), code drawing last. See dungeon-maker-design.md
 - STANDING RULE (Dustin, 2026-11-14): the DM NEVER speaks, acts, thinks or chooses for a player character.
-- NO PRONE ON A FAIL (2026-11-20, PC step owed): failed-tests-no-prone.md
+- NO PRONE ON A FAIL, rulebook only (2026-11-20, PASSED): failed-tests-no-prone.md
 - STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; the DM runs PC-vs-PC by the normal rules, asks no permission (PASSED on the PC). See pc-vs-pc.md
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm"; map tools place only PCs plus established `cast`/`with`. See map-maker-design.md
