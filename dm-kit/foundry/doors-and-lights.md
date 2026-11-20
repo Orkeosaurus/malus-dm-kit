@@ -91,5 +91,5 @@ Daylight, no lights. The cellar hatch (pin "5. Cellar") is a drawing, not a door
 
 ## Scenes with no doors or lights
 Night of Blood 1: Reikwald road, Barony of Böhrn, Reikland, Grand Duchy of Middenheim,
-Middenheim, Middenball, GM Screen. "Foundry Virtual Tabletop" (the default splash scene)
+Middenheim, Middenball, GM Screen, GM Screen (player side). "Foundry Virtual Tabletop" (the default splash scene)
 has 5 decorative lights and no doors; not used in play.

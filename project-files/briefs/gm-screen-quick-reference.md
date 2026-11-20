@@ -95,3 +95,63 @@ NPCs must come from the tables. The rules clerk's library. Any change to the Fou
   pp. 262, 294 and 290. It called no other tool than Read and Grep.
 - `dm-kit/CLAUDE.md` grew by about 1 KB.
 - PC step: see the thread's reply for the result.
+
+## The player side (added 2026-11-19, the same thread)
+
+Dustin, after the quick reference passed: "put the dm player side screen in to mimic a real dm
+behind it". Read as: when no map is on the table, the players see the painting on the players'
+side of the screen, as if they sat across from the DM. He was also offered a strip of the painting
+along every player's window at all times (a decision card, 2026-11-19); the scene below is the
+recommended option and was built while the card was open. His answer is in project memory
+(`gm-screen.md`).
+
+### Facts
+
+- The players' side is `modules/wfrp4e-core/art/other/gm-screen.webp`, 4560 x 1607, in the Core
+  module he owns. No scene used it.
+- Switching the active scene resets the ambience to the new scene's own (`soundscape.js`,
+  `updateScene`), ends a story music cue, and decides which table is in play: a scene with the
+  flag `world.tutorial` is the sandbox, every other scene the campaign (`space.js`).
+
+### Decisions
+
+1. One new scene, "GM Screen (player side)", shown in the scene bar as "The table": the painting
+   as its background at its own size, gridless, no padding, no tokens, walls, fog or token vision,
+   no sound of its own. Made by a world change file; never activated by a build.
+2. The DM puts it up with `switch-scene`: when the session opens before the first map, when a
+   place is played in words and the map still up no longer shows where the party is, and for a
+   break or the end of the night. Never during a fight, never with a token on it, never in the
+   sandbox.
+3. Straight after the switch the DM plays the mood of the place it is narrating
+   (`soundscape`, `op: "play"`), because the switch resets the sound.
+4. The Core module's scene "GM Screen" (the rules side) is left as it is and the players are
+   never switched to it. Dustin can open it in his own window while the players stay on the
+   painting.
+5. No code in the players' windows and no change to the narrator module.
+
+### What it touches
+
+- `world-changes/2026-11-20-gm-screen-player-side.json` (one `scene.create`).
+- `dm-kit/CLAUDE.md` ("Using Foundry", one bullet; "No dead air", a few words);
+  `dm-kit/foundry/doors-and-lights.md` (the list of scenes with no doors or lights).
+- Tests: `dm-kit/build-test/gm-screen/test-player-side.mjs`; `dm-turn.mjs` is the DM-turn part
+  both tests share.
+
+### How to check it worked
+
+1. Cloud: `node tools/world-change.mjs lint` on the file; `node --check` on the scripts; one
+   rehearsal of the DM turn.
+2. PC step: `node tools/world-change.mjs run world-changes/2026-11-20-gm-screen-player-side.json`,
+   then `node dm-kit/build-test/gm-screen/test-player-side.mjs`. The test reads the scene back,
+   loads its picture in a Foundry window and measures it, and asks the DM in a fresh read-only
+   turn what it puts on the players' screens for a place played in words. It activates nothing.
+3. Dustin's eyes: the first time the DM puts it up in play, or his own click on "The table" in
+   the scene bar.
+
+### Build results (2026-11-19, in the cloud)
+
+- The change file passes `lint`. The DM-turn rehearsal on the DM's model answered: a title card,
+  then `switch-scene` to "GM Screen (player side)" ("It is not 'GM Screen', the rules side. I put
+  no token on it"), then `soundscape` `op: "play"` "straight after the switch because a scene
+  switch resets the sound".
+- PC step: see the thread's reply for the result.

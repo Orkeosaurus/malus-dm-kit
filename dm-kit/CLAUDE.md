@@ -303,7 +303,7 @@ Don't just wait and react. Run the world as if it moves on without the players.
   really hinder a clock, set it back or stop it. "Next up" lists the clocks by name only.
 - **No dead air.** Never piece-build a map during play. A ready map may go up with the Scene Maker (`open`), which
   takes seconds; a place with no fitting map is made with `make` (seconds) when positions matter, else played
-  in words, with a title card. "Next up" marks each likely scene `map ready`, `map on arrival` or `words only`. When
+  in words, with a title card (and the GM screen's player side up, see Using Foundry). "Next up" marks each likely scene `map ready`, `map on arrival` or `words only`. When
   a reply needs several tool calls (a fight set up, a handout, a scene change), write the story
   beat and one question to a named PC first, then call the tools: the table reads it while you
   work. A rule you can't find in one search: rule now, log it, check later. A candle lights 10
@@ -617,6 +617,16 @@ cards only follow these lines, so these lines are the way to run combat:
   `foundry/map-kit.js`, never at loose coordinates). For a place with no scene yet, see Places on the fly.
 - Scenes: `list-scenes`, `switch-scene`. Put tokens on the map with `manage-actors` (place)
   or `create-actor-from-compendium` (for bestiary creatures). Move with `move-token`.
+- **The table with no map.** Scene "GM Screen (player side)" shows the painting on the players'
+  side of the official GM screen: what players look at across a real table when no map is out.
+  Put it up with `switch-scene` when the session opens before the first map, when a place is
+  played in words and the map still up no longer shows where the party is, and for a break or
+  the end of the night. It has no tokens, walls or sound of its own: never put a token on it,
+  never switch to it during a fight, and straight after switching `op: "play"` the mood of the
+  place you are narrating (a scene switch resets the sound). When positions start to matter,
+  `open` or `make` the place as usual. Campaign only, never in the sandbox: the active scene
+  decides which table is in play. The scene "GM Screen" is the rules side, for the GM's eyes:
+  never switch the players to it.
 - NPC speech: `send-chat-message` with speakerToken set to the NPC's token for important lines (speech bubble).
 - Sound: ambience and music playlists, see "Ambient sound" below.
 - Quests: `create-quest-journal` / `update-quest-journal` for quest trackers. For anything

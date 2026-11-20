@@ -1,0 +1,91 @@
+{
+ "build": "gm-screen-player-side",
+ "thread": "Have the DM use the GM screen",
+ "why": "A scene that shows the players' side of the official GM screen (the Core module's painting), for the DM to put up when there is no map on the table",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "screen",
+   "command": "scene.create",
+   "params": {
+    "data": {
+     "name": "GM Screen (player side)",
+     "navName": "The table",
+     "navigation": true,
+     "active": false,
+     "width": 4560,
+     "height": 1607,
+     "padding": 0,
+     "backgroundColor": "#000000",
+     "background": {
+      "src": "modules/wfrp4e-core/art/other/gm-screen.webp"
+     },
+     "grid": {
+      "type": 0,
+      "size": 100,
+      "distance": 2,
+      "units": "yd"
+     },
+     "tokenVision": false,
+     "fog": {
+      "exploration": false
+     },
+     "environment": {
+      "darknessLevel": 0,
+      "globalLight": {
+       "enabled": true
+      }
+     },
+     "initial": {
+      "x": 2280,
+      "y": 803,
+      "scale": 0.4
+     },
+     "flags": {
+      "world": {
+       "gmScreen": "player-side"
+      }
+     }
+    }
+   },
+   "note": "the picture is 4560 x 1607; gridless at 2 yards per 100 px like every Malus map; no tokens, no walls, no fog. Not activated: the DM puts it up with switch-scene"
+  }
+ ],
+ "check": [
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "GM Screen (player side)",
+      "in": null
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "scene.active": false,
+     "scene.navigation": true,
+     "scene.background.src": "modules/wfrp4e-core/art/other/gm-screen.webp",
+     "scene.flags.world.gmScreen": "player-side"
+    }
+   }
+  },
+  {
+   "read": "scene.token.list",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "GM Screen (player side)",
+      "in": null
+     }
+    }
+   },
+   "expect": {
+    "count": 0
+   }
+  }
+ ],
+ "notes": "The rules side is the Core module's own scene \"GM Screen\"; this file leaves it alone."
+}
