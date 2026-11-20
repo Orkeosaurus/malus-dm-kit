@@ -394,6 +394,15 @@ tokens, walls and NPC cards, never a campaign.
   card of Build 2 calls them unchanged. It also took the missing name on campaign lines (9c6265a).
   Its speech bubbles for what a player types hang off the chat message (Q2 is decided), not
   `send()`. Its ready check is a dialog of its own, never inside the panel.
+  - `bubbles.js` (2572db9) hooks `createChatMessage`: an in-character or emote line from a PC
+    actor that names no token gets Foundry's bubble over that PC's token (a short line at the foot
+    of the screen when the PC has no token there), and every bubble is cut to 150 characters. It
+    skips whispers, rolls and the Claude login. So Build 2 stamps a player's line with the PC as
+    speaker and leaves the bubble to it. The DM's narration has no actor, so it gets none; an NPC
+    line spoken by a token gets Foundry's own bubble, cut to 150 characters.
+  - `ready.js` (503b911) takes the bridge's state from `Hooks.callAll("malusState", st)`, fired by
+    the poll in `panel.js`. Builds 1 and 2 keep that hook firing with every state they receive,
+    from the push channel as well as the poll, after the panel is a strip.
 - **"Cut the DM's usage with fresh conversations"** (briefs `dm-fresh-conversations.md`,
   `fights-by-code.md`, `haiku-fights-and-help.md`): owns the conversation (resume, refresh, the
   first-prompt blocks, the model, a Haiku fight desk). Its turn kinds "handover" and "startup"
