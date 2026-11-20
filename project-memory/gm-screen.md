@@ -12,7 +12,7 @@ Thread "Have the DM use the GM screen" (2026-11-19, 9:15 PM ET). Dustin: "dm sho
 (wfrp4e-core 8.0.1): scene "GM Screen" shows the rules side, one picture
 `modules/wfrp4e-core/art/gm/gm-screen.webp` (10205 x 3319). The players' side (a city street painting)
 is `modules/wfrp4e-core/art/other/gm-screen.webp` (4560 x 1607); Dustin asked "does the screen have a
-reverse image" and was told yes, nothing built for it. The 32-page booklet is `books/wfrp_gmscreen.txt`.
+reverse image". The 32-page booklet is `books/wfrp_gmscreen.txt`.
 No "GM Screen" add-on module is installed; none wanted.
 
 **Dustin's answers (don't re-ask):**
@@ -31,7 +31,7 @@ Quirks, Work Ethic, Personality Quirks (`rollHireling` in dm-helper.js); a world
 `/mnt/project-files/wfrp-library/text/`. The DM's guide ("Rules sources") tells the DM to Grep a
 panel heading for a quick number and never to read the file whole. Brief:
 project-files/briefs/gm-screen-quick-reference.md. Test: `node dm-kit/build-test/gm-screen/test-screen.mjs`
-(file checks plus one real read-only DM turn in a fresh conversation; `--no-turn` skips the turn).
+(file checks plus one real read-only DM turn; `--no-turn` skips it).
 
 **The screen has five misprints** (the file gives the book's values): Awarding XP swaps Session-Great
 and Campaign-Poor (book: 125 and 150); Great Axe "Impale" for Impact; Longbow gains "Precise"; Bracers
@@ -50,7 +50,6 @@ instead or as well (recommended: the scene); his answer: PENDING when this was w
 Foundry v14 for a scene made by a change file: background and colour go in `levels: [{name, background: {src, color}}]`
 (on the scene they are refused); `fog.exploration` is gone (`fog.mode`), and fog does nothing with token vision off.
 
-How to read a big module picture from a cloud thread: stage it with the folder tools, crop to tiles of
-at most about 1500 px a side, and read each tile; text was clean at that size.
+Reading a big module picture from a cloud thread: stage it, crop to tiles of about 1500 px, read each.
 
 Related: [[foundry-setup]], [[wfrp-book-library]], [[dm-helper-clocks-and-wages]], [[gm-craft-research]]
