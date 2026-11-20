@@ -1,8 +1,8 @@
 # Brief: a Haiku gatekeeper sorts what players type
 
-Status: **DRAFT. DO NOT BUILD.** Round 2 (the gatekeeper's questions) has not been put to Dustin
-yet; it follows his answers to round 1 (`haiku-small-jobs.md`). Everything under "Decisions"
-marked (recommended) is my recommended answer, not his decision.
+Status: **DRAFT. DO NOT BUILD.** Round 2 (five questions) was put to Dustin on 2026-11-20,
+5:04 AM ET, and is not answered. Round 1 (`haiku-small-jobs.md`) is answered. Everything under
+"Decisions" marked (recommended) is my recommended answer, not his decision.
 Thread: "Give Haiku the DM's small jobs and gatekeeping" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: "how else can haiku improve token use", then "go ahead with small jobs.
 then do gatekeeper". Build: an Opus cloud thread, then the PC step.
@@ -40,7 +40,7 @@ knows no campaign, place, PC or player.
 
 ## Decisions
 
-Round 2 (not asked yet; the recommended answers):
+Round 2 (asked 2026-11-20, 5:04 AM ET, not answered; the recommended answers):
 
 1. **Sort by what the line is (recommended).** Every typed line, whichever box or command it came
    through, is one of: story (to the DM), a how-to or rules question (Haiku answers), a table

@@ -1,8 +1,8 @@
 # Brief: Haiku does the DM's small jobs
 
-Status: **DRAFT. DO NOT BUILD.** Round 1 (four questions) was put to Dustin on 2026-11-20,
-5:00 AM ET, and is not answered. Everything under "Decisions" marked (recommended) is my
-recommended answer, not his decision.
+Status: READY TO BUILD, after the builds named below. Dustin answered "recc" to all four round 1
+questions on 2026-11-20, 5:03 AM ET, so every recommended answer under "Decisions" is his
+decision: do not re-ask.
 Thread: "Give Haiku the DM's small jobs and gatekeeping" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: "how else can haiku improve token use", then "i dont know about scene
 descriptions but go ahead with small jobs. then do gatekeeper", then "go ahead with haiku being the
@@ -50,20 +50,21 @@ Read from the PC on 2026-11-20: `panel\logs\tutorial-2026-11-20_025458.json` (th
 
 ## Decisions
 
-Round 1 (asked 2026-11-20, not answered; the recommended answers):
+Round 1 (Dustin, 2026-11-20, 5:03 AM ET: "recc" to all four):
 
-1. **Quiet table (recommended).** When the quiet timer fires, Haiku reads the last few public
+1. **Quiet table.** When the quiet timer fires, Haiku reads the last few public
    lines and decides whether a push would help. Only then is the DM woken to write it. Haiku
    never writes story.
-2. **Music mood (recommended).** After each DM reply Haiku reads it and names the mood from the
+2. **Music mood.** After each DM reply Haiku reads it and names the mood from the
    score's cue list; code plays the fitting music. Fight, arrival and Corruption music stay
    automatic. Dustin's word still wins, then the DM's.
-3. **Token names (recommended).** In the same read Haiku spots when an NPC gives the party a name
+3. **Token names.** In the same read Haiku spots when an NPC gives the party a name
    or strikes a deal with them, and the token-art engine's `meet` gives the token its name and
    picture. Haiku is shown only what the whole table was told.
-4. **Note-taker when Gemma is off (recommended).** Haiku keeps the scribe's notes in Gemma's place
+4. **Note-taker when Gemma is off.** Haiku keeps the scribe's notes in Gemma's place
    (same GM-only notes and story-so-far, same files) and hands back when Gemma is ready. The
-   campaign log, NPC cards, recaps and the handover note stay the DM's.
+   campaign log, NPC cards, recaps and the handover note stay the DM's. (He was told to say so if
+   he meant Haiku should write those too, and answered "recc".)
 
 Decided by Dustin already, kept here (do not re-ask):
 
