@@ -17,7 +17,8 @@ here, in the repo, and the PC only pulls, deploys and tests. Agents: read `CLAUD
 | `foundry-assets/` | Small hand-made files Foundry reads from its data folder: Suno mood prompts, ambience credits, map wall data (`world-maps/`) | deployed to `%LOCALAPPDATA%\FoundryVTT\Data` |
 | `project-files/` | Design briefs, workflow rules, build notes and playtest notes | the clone only |
 | `project-memory/` | A copy of the Claude project's memory (decisions and facts), mirrored by `tools/mirror-memory.sh` from cloud threads. The project's memory is the master. `pc/` holds a separate copy of the PC sessions' own Claude Code notes (`tools/mirror-memory.sh --pc`); the top level wins where they disagree. | the clone only |
-| `tools/` | The sync job, the deploy step, the commit check and git hook, the macro import/check, `switch-foundry-mcp.mjs`, and `pc-setup/` (the scheduled task) | the clone; `switch-foundry-mcp.mjs` is deployed to `C:\Users\daldr\FoundryMCP` |
+| `tools/` | The sync job, the deploy step, the commit check and git hook, the macro import/check, `switch-foundry-mcp.mjs`, `pc-setup/` (the scheduled task), and the World CLI runner `world-change.mjs` with `world-cli/` (pin, policy, install) | the clone; `switch-foundry-mcp.mjs` is deployed to `C:\Users\daldr\FoundryMCP` |
+| `world-changes/` | One file per one-off change a build made to the world's data, run through World CLI (`docs/agents/world-change.md`) | the clone only; each run's records and backups in `C:\Users\daldr\FoundryMCP\world-change-runs` |
 
 ## How changes flow
 
@@ -86,6 +87,25 @@ Git 2.55 for Windows (Git Credential Manager), Node 22 or later, Python 3.10, Fo
 | Set ElevenLabs Key | `J:\warhammer fantasy roleplay\Malus DM\voice\set-elevenlabs-key.cmd` | | `J:\warhammer fantasy roleplay\Malus DM\voice` |
 
 The icons are the Foundry exe (Start, Check), Chrome (Play) and the default (the two `.cmd` ones).
+
+7. World CLI (for world change files, `docs/agents/world-change.md`), pinned to 1.4.0 in
+   `tools/world-cli/pin.json`, nobody playing. Each command asks once; the order and what each
+   prints: `project-files/briefs/world-cli-pc-steps.md`.
+   - `node tools/world-cli/install.mjs files`: the tool into `C:\Users\daldr\FoundryMCP\world-cli\`
+     (a local npm install, no install scripts, nothing on the PATH) and the module into
+     `Data\modules\fvtt-world-cli\`, both checked against the pin. Then close Foundry and press
+     Start Malus.
+   - `node tools/world-cli/install.mjs enable`: a world backup, the module on in Malus, and in the
+     hidden Claude login only: the command policy from `tools/world-cli/policy.json` (allow what
+     the runner allows, deny the rest, nothing on approve), "Connect automatically" on, and the
+     pairing (label "Malus hidden Claude login", approved after the origin, world, user and label
+     are checked; any other request is denied). World CLI keeps the pairing in
+     `%APPDATA%\fvtt-world-cli\`. Dustin's own Gamemaster window is never paired; Malus Narrator
+     turns "Connect automatically" off there (`worldcli-quiet.js`).
+   - Nothing runs in the background: `tools/world-change.mjs` starts World CLI's helper for one
+     change and stops it after.
+   - To take it out: `node tools/world-cli/install.mjs remove` (pairings revoked, module off,
+     folders moved to `C:\Users\daldr\FoundryMCP\removed\`, nothing deleted).
 
 ## Known strays (our files outside the repo, left where they are)
 

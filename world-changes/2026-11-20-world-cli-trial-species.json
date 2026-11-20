@@ -1,0 +1,49 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 6: change a text field on the trial NPC's sheet (species)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "species",
+   "command": "actor.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "World CLI trial NPC",
+      "in": "World CLI trial"
+     }
+    },
+    "patch": {
+     "system": {
+      "details": {
+       "species": {
+        "value": "Human (World CLI trial)"
+       }
+      }
+     }
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "World CLI trial NPC",
+      "in": "World CLI trial"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.system.details.species.value": "Human (World CLI trial)"
+    }
+   }
+  }
+ ],
+ "notes": "Each write of trial check 6 is a file of its own, so a false alarm or a hang in one does not keep the others from being tried."
+}

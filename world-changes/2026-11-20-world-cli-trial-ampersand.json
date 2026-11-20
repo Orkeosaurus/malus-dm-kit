@@ -1,0 +1,47 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 6: a journal page whose text holds a bare &, which Foundry may store as &amp; (World CLI then reports a mismatch although the page is right: a false alarm)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "page",
+   "command": "journal.page.create",
+   "params": {
+    "journalId": {
+     "$id": {
+      "journal": "World CLI trial journal",
+      "in": "World CLI trial"
+     }
+    },
+    "data": {
+     "name": "Ampersand page",
+     "type": "text",
+     "text": {
+      "content": "<p>Salt & pepper, ale & bread.</p>",
+      "format": 1
+     }
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "journal.page.list",
+   "params": {
+    "journalId": {
+     "$id": {
+      "journal": "World CLI trial journal",
+      "in": "World CLI trial"
+     }
+    },
+    "name": "Ampersand page"
+   },
+   "expect": {
+    "count": 1
+   }
+  }
+ ],
+ "notes": "If World CLI reports INTERNAL_ERROR here, the trial script reads the page back: right text means a false alarm. The runner then keeps the step as possibly half made, so this file is never run twice as it is."
+}

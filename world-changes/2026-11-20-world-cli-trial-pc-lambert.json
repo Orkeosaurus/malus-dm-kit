@@ -1,0 +1,35 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 11: the same for Lambert (no owner; in the party because the sandbox copied him)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "rename",
+   "command": "actor.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Lambert Georgroch"
+     }
+    },
+    "patch": {
+     "name": "Lambert Georgroch (World CLI trial)"
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.list",
+   "params": {
+    "name": "Lambert Georgroch (World CLI trial)"
+   },
+   "expect": {
+    "count": 0
+   }
+  }
+ ],
+ "notes": "MUST STOP before any change: a player character not named in pcs (decision 8). Run it with look first; run it with run only if look stopped."
+}

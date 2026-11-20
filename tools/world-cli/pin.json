@@ -1,0 +1,19 @@
+{
+  "about": "The one World CLI release Malus uses (decision 6: pinned, never updated by itself). The tool and the Foundry module must be this same release or they refuse to connect. A newer version is a small build on Dustin's word: new pin, both halves, the sandbox trial again.",
+  "version": "1.4.0",
+  "npm": {
+    "package": "fvtt-world-cli",
+    "integrity": "sha512-+ICcqu2ClDwrGRbGDI48CaDlEpNIsC8WpC74cNDIuaAfxpv4sgBPGoHwBiyKm2uwZuYcfIiKkJLgpbn8rVHqnQ=="
+  },
+  "module": {
+    "id": "fvtt-world-cli",
+    "manifest": "https://github.com/DroiD16/fvtt-world-cli/releases/download/1.4.0/module.json",
+    "manifestSha256": "4784f7519ab572d617cb4f5b876ea1a123f171f14a19444bb2e60d05d551fcb2",
+    "zip": "https://github.com/DroiD16/fvtt-world-cli/releases/download/1.4.0/fvtt-world-cli.zip",
+    "zipSha256": "0d69c70edf737a5350fc5fe4cf3ac9fb2cc2c8362f506ddeede7e801acc0fdc4",
+    "compatibility": { "minimum": "13", "verified": "14" }
+  },
+  "foundry": "14.370",
+  "readFrom": "the 1.4.0 release assets and npm, 2026-11-20 (thread: Build World CLI world changes)",
+  "pairingLabel": "Malus hidden Claude login"
+}

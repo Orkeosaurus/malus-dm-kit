@@ -1,0 +1,67 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 6: a journal with a plain page, then its default ownership set to Observer",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "journal",
+   "command": "journal.create",
+   "params": {
+    "data": {
+     "name": "World CLI trial journal",
+     "folder": {
+      "$id": {
+       "folder": "World CLI trial",
+       "type": "JournalEntry"
+      }
+     },
+     "flags": {
+      "world": {
+       "sandbox": true,
+       "worldCliTrial": true
+      }
+     },
+     "pages": [
+      {
+       "name": "Trial page",
+       "type": "text",
+       "text": {
+        "content": "<p>A plain page made by the World CLI trial.</p>",
+        "format": 1
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "observer",
+   "command": "journal.ownership.set",
+   "params": {
+    "journalId": {
+     "$from": "journal.journal.id"
+    },
+    "default": 2
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "journal.get",
+   "params": {
+    "journalId": {
+     "$from": "journal.journal.id"
+    }
+   },
+   "expect": {
+    "equals": {
+     "journal.ownership.default": 2
+    },
+    "exists": "journal.pages.0.id"
+   }
+  }
+ ],
+ "notes": "Each write of trial check 6 is a file of its own, so a false alarm or a hang in one does not keep the others from being tried. The page with a bare & is the ampersand file."
+}

@@ -1,0 +1,38 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 7: bin the trial NPC (renamed into the Build bin, its token left on the trial cave)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "bin-npc",
+   "bin": {
+    "actor": "World CLI trial NPC",
+    "in": "World CLI trial"
+   },
+   "tokens": "leave"
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.list",
+   "params": {
+    "name": "(bin) World CLI trial NPC"
+   },
+   "expect": {
+    "count": 1
+   }
+  },
+  {
+   "read": "actor.list",
+   "params": {
+    "name": "World CLI trial NPC"
+   },
+   "expect": {
+    "count": 1
+   },
+   "note": "only the binned one: the name lookup no longer finds the old name exactly"
+  }
+ ]
+}

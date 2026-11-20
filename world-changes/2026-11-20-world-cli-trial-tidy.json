@@ -1,0 +1,59 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "After the trial: the trial's own documents go to the Build bin (nothing deleted; Dustin empties the bin)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "npc",
+   "bin": {
+    "actor": "World CLI trial NPC",
+    "in": "World CLI trial"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "journal",
+   "bin": {
+    "journal": "World CLI trial journal",
+    "in": "World CLI trial"
+   }
+  },
+  {
+   "id": "stop-journal",
+   "bin": {
+    "journal": "World CLI trial stop journal",
+    "in": "World CLI trial"
+   }
+  },
+  {
+   "id": "cave",
+   "bin": {
+    "scene": "World CLI trial cave",
+    "in": "World CLI trial"
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.list",
+   "params": {
+    "name": "(bin) World CLI trial NPC"
+   },
+   "expect": {
+    "count": 1
+   }
+  },
+  {
+   "read": "scene.list",
+   "params": {
+    "name": "(bin) World CLI trial cave"
+   },
+   "expect": {
+    "count": 1
+   }
+  }
+ ],
+ "notes": "The three empty \"World CLI trial\" folders stay (a folder cannot be binned); the NPC's token stays on the binned cave."
+}

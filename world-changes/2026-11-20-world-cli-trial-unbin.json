@@ -1,0 +1,26 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 7: take the trial NPC out of the Build bin again",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "unbin-npc",
+   "unbin": {
+    "actor": "World CLI trial NPC"
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.list",
+   "params": {
+    "name": "(bin) World CLI trial NPC"
+   },
+   "expect": {
+    "count": 0
+   }
+  }
+ ]
+}

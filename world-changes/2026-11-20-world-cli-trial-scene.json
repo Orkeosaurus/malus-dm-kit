@@ -1,0 +1,188 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 6: clone a sandbox scene, then put a token of the trial NPC, a wall and a light on the clone",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "cave",
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "The Drip Cave",
+      "in": "Sandbox"
+     }
+    }
+   },
+   "note": "a sandbox scene the Scene Maker made: its way in and first spot place the token, the wall and the light"
+  },
+  {
+   "id": "clone",
+   "command": "scene.clone",
+   "params": {
+    "sceneId": {
+     "$from": "cave.scene.id"
+    },
+    "patch": {
+     "name": "World CLI trial cave",
+     "folder": {
+      "$id": {
+       "folder": "World CLI trial",
+       "type": "Scene"
+      }
+     },
+     "navigation": false,
+     "flags": {
+      "world": {
+       "worldCliTrial": true,
+       "sandboxFixed": null,
+       "sceneMaker": null
+      }
+     }
+    }
+   },
+   "note": "keeps the sandbox flag (tutorial); not one of the sandbox's fixed maps, not a Scene Maker place"
+  },
+  {
+   "id": "token",
+   "command": "scene.token.create",
+   "params": {
+    "sceneId": {
+     "$from": "clone.scene.id"
+    },
+    "data": {
+     "actorId": {
+      "$id": {
+       "actor": "World CLI trial NPC",
+       "in": "World CLI trial"
+      }
+     },
+     "name": "World CLI trial NPC",
+     "x": {
+      "$from": "cave.scene.flags.world.sceneMaker.rec.ways_in.0.at.0"
+     },
+     "y": {
+      "$from": "cave.scene.flags.world.sceneMaker.rec.ways_in.0.at.1"
+     },
+     "hidden": false
+    }
+   }
+  },
+  {
+   "id": "wall",
+   "command": "scene.wall.create",
+   "params": {
+    "sceneId": {
+     "$from": "clone.scene.id"
+    },
+    "data": {
+     "c": [
+      {
+       "$from": "cave.scene.flags.world.sceneMaker.rec.ways_in.0.at.0"
+      },
+      {
+       "$from": "cave.scene.flags.world.sceneMaker.rec.ways_in.0.at.1"
+      },
+      {
+       "$from": "cave.scene.flags.world.sceneMaker.rec.spots.0.at.0"
+      },
+      {
+       "$from": "cave.scene.flags.world.sceneMaker.rec.spots.0.at.1"
+      }
+     ],
+     "flags": {
+      "world": {
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "light",
+   "command": "scene.light.create",
+   "params": {
+    "sceneId": {
+     "$from": "clone.scene.id"
+    },
+    "data": {
+     "x": {
+      "$from": "cave.scene.flags.world.sceneMaker.rec.spots.0.at.0"
+     },
+     "y": {
+      "$from": "cave.scene.flags.world.sceneMaker.rec.spots.0.at.1"
+     },
+     "config": {
+      "dim": 10,
+      "bright": 5,
+      "color": "#ffaa55"
+     },
+     "flags": {
+      "world": {
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$from": "clone.scene.id"
+    }
+   },
+   "expect": {
+    "equals": {
+     "scene.active": false,
+     "scene.flags.world.tutorial": true
+    }
+   }
+  },
+  {
+   "read": "scene.token.list",
+   "params": {
+    "sceneId": {
+     "$from": "clone.scene.id"
+    },
+    "name": "World CLI trial NPC"
+   },
+   "expect": {
+    "count": 1
+   }
+  },
+  {
+   "read": "scene.wall.get",
+   "params": {
+    "sceneId": {
+     "$from": "clone.scene.id"
+    },
+    "wallId": {
+     "$from": "wall.wall.id"
+    }
+   },
+   "expect": {
+    "exists": "wall.id"
+   }
+  },
+  {
+   "read": "scene.light.get",
+   "params": {
+    "sceneId": {
+     "$from": "clone.scene.id"
+    },
+    "lightId": {
+     "$from": "light.light.id"
+    }
+   },
+   "expect": {
+    "exists": "light.id"
+   }
+  }
+ ],
+ "notes": "Each write of trial check 6 is a file of its own, so a false alarm or a hang in one does not keep the others from being tried. The trial script's remove file takes the token and wall ids from this file's record."
+}

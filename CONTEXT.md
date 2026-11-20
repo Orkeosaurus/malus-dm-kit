@@ -39,3 +39,21 @@ _Avoid_: session log, transcript
 The timestamped line-per-action record Foundry writes of everything done in the world. Searched,
 never read whole.
 _Avoid_: chat log, history
+
+## Changing the world
+
+**World change file**:
+One JSON file in `world-changes/` holding a build's one-off change to the Malus world's data, as a
+list of named steps, run in the PC step through World CLI. The folder is the record of every such
+change.
+_Avoid_: migration, patch script
+
+**The runner**:
+`tools/world-change.mjs`, the only thing that sends commands to World CLI: it checks, rehearses,
+backs up, runs a change file step by step and can undo it.
+_Avoid_: the CLI (that is World CLI itself)
+
+**Build bin**:
+The flagged "Build bin" folder (one per document type) a build moves a whole document into instead
+of deleting it, renamed "(bin) <name>". Only Dustin empties it.
+_Avoid_: trash, recycle bin

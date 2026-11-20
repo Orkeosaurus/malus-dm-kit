@@ -39,6 +39,13 @@ is outside it and puts an approval prompt in front of Dustin.
      them: `node dm-kit/build-test/<build>/<script>`.
    - A narrator module edit shows after a reload (F5) in Foundry. A test script reloads the hidden
      Claude login's own page; Dustin's Gamemaster window is his to reload.
+   - World change files come with the push, in `world-changes/` (`docs/agents/world-change.md`).
+     Run each one the build names, in its order: `node tools/world-change.mjs run <file>`. When
+     unsure, `look` or `rehearse` first; both write nothing. The run takes its own world backup.
+   - Pictures: `node tools/world-change.mjs picture <scene name>` draws hidden tokens and secret
+     doors too. Open it and judge it yourself. Only a sandbox or test scene's picture may go to
+     Dustin (the output says which); for any other scene report in words and name no hidden thing
+     (decision 9 of the World CLI brief).
    Done when every check in the brief has a written result, pass or fail, with the exact output
    of each failure.
 
@@ -62,6 +69,9 @@ it there.
 - Not yet seen working on the PC. Claude Code holds a repo's allow rules until the folder is
   trusted, so the first PC step after 2026-11-19 may ask Dustin to trust the clone once. That
   PC step reports whether the five commands ran without a prompt; write the answer here.
+- The sixth, `node tools/world-change.mjs *` (both shells), came with the World CLI build on
+  Dustin's word (2026-11-19, decision 5). `node tools/world-cli/install.mjs` is left off on purpose:
+  installing, pairing and taking World CLI out ask Dustin each time.
 - A thread cannot write Claude settings on the PC directly: the device tools refuse
   ("Writing to .claude is not permitted via remote tools", tried 2026-11-19). The repo file is
   the way in. Keep these rules out of the user-level `C:\Users\daldr\.claude\settings.json`:

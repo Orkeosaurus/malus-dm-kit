@@ -1,0 +1,202 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 6: an NPC with characteristics, then a plain trapping, weapon, armour piece, skill and talent made from data",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "npc",
+   "command": "actor.create",
+   "params": {
+    "data": {
+     "name": "World CLI trial NPC",
+     "type": "npc",
+     "folder": {
+      "$id": {
+       "folder": "World CLI trial",
+       "type": "Actor"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 35
+       },
+       "bs": {
+        "initial": 30
+       },
+       "s": {
+        "initial": 33
+       },
+       "t": {
+        "initial": 34
+       },
+       "i": {
+        "initial": 31
+       },
+       "ag": {
+        "initial": 30
+       },
+       "dex": {
+        "initial": 28
+       },
+       "int": {
+        "initial": 29
+       },
+       "wp": {
+        "initial": 32
+       },
+       "fel": {
+        "initial": 27
+       }
+      }
+     },
+     "flags": {
+      "world": {
+       "sandbox": true,
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "trapping",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "npc.actor.id"
+    },
+    "data": {
+     "name": "World CLI trial rope",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     },
+     "flags": {
+      "world": {
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "weapon",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "npc.actor.id"
+    },
+    "data": {
+     "name": "World CLI trial cudgel",
+     "type": "weapon",
+     "system": {
+      "weaponGroup": {
+       "value": "basic"
+      }
+     },
+     "flags": {
+      "world": {
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "armour",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "npc.actor.id"
+    },
+    "data": {
+     "name": "World CLI trial jerkin",
+     "type": "armour",
+     "flags": {
+      "world": {
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "skill",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "npc.actor.id"
+    },
+    "data": {
+     "name": "World CLI trial lore",
+     "type": "skill",
+     "system": {
+      "characteristic": {
+       "value": "int"
+      },
+      "advances": {
+       "value": 5
+      }
+     },
+     "flags": {
+      "world": {
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "talent",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "npc.actor.id"
+    },
+    "data": {
+     "name": "World CLI trial talent",
+     "type": "talent",
+     "flags": {
+      "world": {
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$from": "npc.actor.id"
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.system.characteristics.ws.initial": 35,
+     "actor.type": "npc"
+    }
+   }
+  },
+  {
+   "read": "actor.item.list",
+   "params": {
+    "actorId": {
+     "$from": "npc.actor.id"
+    },
+    "name": "World CLI trial"
+   },
+   "expect": {
+    "count": 5
+   }
+  }
+ ],
+ "notes": "Each write of trial check 6 is a file of its own, so a false alarm or a hang in one does not keep the others from being tried. The compendium imports are the trial's import files, written by the trial script from the live packs."
+}

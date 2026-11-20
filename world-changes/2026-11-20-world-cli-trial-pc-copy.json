@@ -1,0 +1,49 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 11: the same edit on a sandbox copy goes through (renamed and named back)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "rename",
+   "command": "actor.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik (Tutorial)"
+     }
+    },
+    "patch": {
+     "name": "Gundrik (Tutorial) (World CLI trial)"
+    }
+   }
+  },
+  {
+   "id": "back",
+   "command": "actor.update",
+   "params": {
+    "actorId": {
+     "$from": "rename.actor.id"
+    },
+    "patch": {
+     "name": "Gundrik (Tutorial)"
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.list",
+   "params": {
+    "name": "Gundrik (Tutorial)"
+   },
+   "expect": {
+    "equals": {
+     "actors.0.name": "Gundrik (Tutorial)"
+    },
+    "count": 1
+   }
+  }
+ ]
+}

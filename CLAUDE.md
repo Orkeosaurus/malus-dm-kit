@@ -18,6 +18,7 @@ a file the DM saves in its kit is already a change here.
 | files in `tools/deploy-map.json` | copies in Foundry's `Data` and `C:\Users\daldr\FoundryMCP` | `tools\deploy.ps1` copies, `-Check` reports drift |
 | macros in `foundry-macros/macros.json` | script macros in the Malus world | `tools\deploy.ps1` loads, `-Check` reports drift |
 | `project-files/`, `project-memory/`, `docs/`, `.claude/`, `CONTEXT.md`, `tools/`, `README.md`, this file | the clone only | ordinary files |
+| `world-changes/` | the clone only | one file per one-off world change, run in the PC step (below) |
 
 ## How work flows (Dustin, 2026-11-19: "change rule 8 to the github repo, its the source of truth")
 
@@ -40,7 +41,8 @@ once. If the PC cannot be reached, tell Dustin plainly that `main` holds an unte
 Check in the cloud before the push, so the PC step is one pass:
 `python3 -m unittest discover -s dm-kit/panel -p "test_*.py"` (needs no Foundry),
 `node --test tools/test/*.test.mjs` (Foundry mocks, e.g. the narrator module's soundscape.js),
-`node --check <file>` on each changed script, and a parse of each changed JSON file.
+`node --check <file>` on each changed script, and a parse of each changed JSON file (the node tests
+also lint every file in `world-changes/`).
 PowerShell scripts and anything that touches Foundry are proved only in the PC step.
 
 What is still made on the PC:
@@ -93,6 +95,21 @@ Change the repo file in the cloud; the deploy carries it to Foundry. A copy in F
 or a macro inside Foundry is never edited: `-Check` reports it and the next deploy undoes it.
 Macros load through the hidden Claude login (Foundry running). To retire a macro, remove it from
 `macros.json` and its file, push, deploy, then delete it in Foundry.
+
+## Changing the world (World CLI build, 2026-11-20)
+
+**A build's one-off change to world data is a world change file; a build never deletes from the
+world, it bins.** The file goes in `world-changes/`, passes `node tools/world-change.mjs lint` in
+the cloud, and the PC step runs it with `node tools/world-change.mjs run <file>` (allow-listed). How
+to write one: `docs/agents/world-change.md`.
+
+| Work | Route |
+| --- | --- |
+| The DM at the table | Ninjo's Foundry MCP and the world macros |
+| Macros, the game check, premium imports, build tests | The hidden Claude login (`tools/claude-login.mjs`) |
+| A build's one-off change to actors, items, journals, scenes, folders, ownership | A world change file, through World CLI |
+| A one-off change that needs code (a setting, a macro run, a module switch) | A script on the hidden login, its header saying why World CLI could not |
+| Reading the world for a cloud thread | `node tools/world-change.mjs read <command> <params-json>` in the PC step |
 
 ## Never, in the PC clone (through the links each acts on the live game files)
 

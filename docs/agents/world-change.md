@@ -1,0 +1,148 @@
+# World change files
+
+A build's one-off change to the Malus world's data (make an NPC, give a scene two walls, move a
+journal, set an ownership) is a **world change file** in `world-changes/`, run in the PC step by
+`node tools/world-change.mjs run <file>`. The runner sends it through World CLI (`fvtt-world-cli`
+1.4.0, pinned) to the hidden Claude login. Brief: `project-files/briefs/world-cli.md` (Dustin's
+eleven decisions, 2026-11-19 and 2026-11-20).
+
+Not for: the DM at the table (Ninjo's MCP and the world macros), loading macros (`tools/deploy.ps1`),
+testing our own tools (`dm-kit/build-test/<build>/`), and anything that needs code: a setting, a
+macro run, a module switch. Those stay scripts on the hidden login, with a header line saying why
+World CLI could not do it.
+
+## The rules
+
+- **A build never deletes from the world. It bins.** `bin` moves a whole document into a
+  "Build bin" folder, renamed `(bin) <name>`; `remove` takes a thing off a scene, actor, journal,
+  table or playlist after saving the whole parent. Dustin empties the bin himself.
+- **No macros, no settings, no users, no files, no chat, no combat.** The runner refuses them in
+  `lint`; the browser's own policy refuses them again (`tools/world-cli/policy.json`).
+- **Player characters are guarded.** A step that touches a player character (a sheet a player
+  login owns, the PC played from the GM login, or a sheet a sandbox copy was made from) stops the
+  run before the backup unless the file names it in `pcs` with Dustin's words in `pcsWord`. The
+  sandbox's "(Tutorial)" copies are not player characters.
+- **Ids are never typed from memory.** Name things and let the runner look them up; a lookup must
+  hit exactly one, or the run stops before any write.
+- **Nothing is made twice.** A step that makes a document names it; if that name is already in
+  that folder, the step counts as done.
+- Never when players are in: every mode but `lint` stops unless `tools/game-on.mjs` says `off`.
+
+## The file
+
+`world-changes/<yyyy-mm-dd>-<build>-<what>.json`, one change per file, in git for good.
+
+    {
+      "build": "token-placement",
+      "thread": "Fix where tokens land",
+      "why": "Give the Seven Rays Inn its two missing door walls",
+      "worldCli": "1.4.0",
+      "pcs": [],
+      "steps": [
+        { "id": "inn", "read": "scene.get", "params": { "sceneId": { "$id": { "scene": "The Seven Rays Inn", "in": "Places" } } } },
+        { "id": "door-a", "command": "scene.wall.create",
+          "params": { "sceneId": { "$from": "inn.scene.id" }, "data": { "c": [1200, 800, 1300, 800], "door": 1 } } }
+      ],
+      "check": [
+        { "read": "scene.wall.list", "params": { "sceneId": { "$from": "inn.scene.id" } }, "expect": { "count": 14 } }
+      ],
+      "notes": "free text, optional"
+    }
+
+Top-level fields: `build`, `thread`, `why` (all required), `worldCli` (`"1.4.0"`), `pcs` (`[]`
+unless Dustin said so), `pcsWord` (`{ "words": "...", "date": "yyyy-mm-dd" }`, required when `pcs`
+names anyone), `steps`, `check`, `notes`. Unknown fields fail `lint`.
+
+### Steps
+
+Each step has an `id` (letters, digits, `-`, `_`), one of the five kinds below, and an optional
+`note`.
+
+| Kind | Shape | Does |
+| --- | --- | --- |
+| `read` | `{ "id", "read": "<command>", "params" }` | A read-only World CLI command; its result is there for later `$from`. |
+| `command` | `{ "id", "command": "<command>", "params" }` | One write: create, update, clone, import-from-compendium or ownership.set. |
+| `bin` | `{ "id", "bin": { "<family>": <name or ref>, "in": "<folder>" }, "tokens": "leave" \| "remove" }` | Whole document to the Build bin. `tokens` is for an actor whose tokens stand on scenes. |
+| `unbin` | `{ "id", "unbin": { "<family>": <ref> } }` | Back to its old name and folder (read from the bin flag). |
+| `remove` | `{ "id", "remove": { "<family.thing>": <id or ref>, "of": <parent> } }` | One embedded thing, after the whole parent is saved. |
+
+`command` and `params` are a World CLI request exactly as its schema gives it:
+`tools/world-cli/commands-1.4.0.json` holds every command's params (for example
+`actor.update` takes `actorId` and `patch`; `scene.token.create` takes `sceneId` and `data`).
+`dryRun` and `idempotencyKey` are the runner's, never the file's. A change file never activates a
+scene.
+
+Families: `actor`, `item`, `journal`, `scene`, `table`, `playlist`, `cards`, `folder`. What `remove`
+may take (decision 7): `scene.token`, `scene.wall`, `scene.light`, `scene.sound`, `scene.note`,
+`scene.drawing`, `scene.tile`, `scene.region`, `actor.item`, `actor.effect`, `journal.page`,
+`table.result`, `playlist.sound`.
+
+### Lookups and values from earlier steps
+
+- `{ "$id": { "actor": "Marta Holz", "in": "Sandbox" } }`: the id of the one actor of that exact
+  name (in that folder; `"in": null` means outside any folder). Any family above works.
+- `{ "$id": { "folder": "World CLI trial", "type": "Actor" } }`: a folder needs its document type
+  (Actor, Item, JournalEntry, Scene, RollTable, Playlist, Cards).
+- `{ "$id": { "scene.token": "Marta Holz", "of": "The Old Toll Inn" } }`: a named thing on a
+  document (`scene.token`, `scene.level`, `scene.region`, `actor.item`, `actor.effect`,
+  `journal.page`, `playlist.sound`, `cards.card`). `of` is a name or another `$id`/`$from`.
+  Walls and lights have no names: take their ids from a `read` with `$from`.
+- `{ "$id": { "compendium": "Rope (10 yards)", "pack": "wfrp4e-core.items" } }`: a compendium
+  entry by exact name, in one pack, or `"from": "wfrp4e-core"` (with `"type": "Item"`) across a
+  module's packs. Two hits stop: name the pack.
+- `{ "$from": "clone.scene.id" }`: a value from an earlier step's result, by path (`.0.` for a
+  list's first element). A make step's result holds the new document under its family's name
+  (`scene`, `actor`, `journal`, `wall`, `token`...).
+
+### Checks
+
+`check` is a list of reads run after the steps: `{ "read", "params", "expect", "note" }`, where
+`expect` holds one or more of `"count": N` (rows in a list), `"exists": "<path>"` and
+`"equals": { "<path>": <value> }`. A file with no check passes `lint` with a warning: give it one.
+
+## Reading the world from a cloud thread
+
+A cloud thread cannot see the world. Ask the PC step to run a read, spelled like this (on the
+allow-list, prints JSON):
+
+    node tools/world-change.mjs read actor.list "{\"name\":\"Marta\"}"
+    node tools/world-change.mjs read scene.wall.list "{\"sceneId\":\"<id from the line above>\"}"
+
+`read` takes plain params (no `$id`) and refuses every command that changes things or acts on a
+screen. List name filters are case-insensitive and match part of a name unless `"exact": true`.
+
+## Modes
+
+| Mode | Use |
+| --- | --- |
+| `lint <file> [...]` | Needs no Foundry. Run it in the cloud on every file before the push (`node --test tools/test/*.test.mjs` lints all of `world-changes/` too). |
+| `look <file>` | Finds every name, runs the reads, says what would be touched. Writes nothing. |
+| `rehearse <file>` | `look`, then each write as a World CLI dry run. A step on a thing an earlier step will make "waits". |
+| `run <file>` | Game check, helper, connection and policy check, rehearse, world backup, the steps one by one, the checks. Stops at the first thing that is not right. |
+| `picture <scene name>` | A drawing of the scene from its documents (hidden tokens and secret doors too) into `world-change-runs\pictures\`. |
+| `bin-list` | What is in the Build bin, with the build and date that put it there. |
+| `restore <run folder> [<step id>]` | Undo a run (or one step) from its records: fields patched back, made things binned, removed things made again (with new ids). |
+
+The run folder is `C:\Users\daldr\FoundryMCP\world-change-runs\<file name>\<time>-<mode>\`:
+`report.json`, `before\` (each touched document as it was) and the file's record
+(`..\ledger.json`, what each step made). A file's backup of `Data\worlds\malus` goes to
+`Backups\malus-world-change\` (the newest five kept); a file of reads only takes none.
+
+## When a run stops
+
+The report names each step done, skipped or failed, with World CLI's exact error. Fix the file in
+the cloud and push; the rerun skips the steps that were done (the record knows them by name and
+content). A write that failed after its dry run passed may be half made: the record marks it, and
+a rerun stops there until the step is mended (read what is there first) or dropped. A step whose
+file text changed counts as new.
+
+World CLI reads every write back. An `INTERNAL_ERROR` with `details.paths` means Foundry stored
+something other than what was sent: often a false alarm (a bare `&` stored as `&amp;`). Read the
+document before deciding.
+
+## What the sandbox trial found
+
+Filled in after PC step B (`project-files/briefs/world-cli-pc-steps.md`): which item kinds a change
+file may not make because their creation scripts open a dialog nobody answers on the hidden login,
+and any other false alarm worth knowing. Until then, prefer making items from `data` over
+`actor.item.import-from-compendium` for anything that carries an effect.

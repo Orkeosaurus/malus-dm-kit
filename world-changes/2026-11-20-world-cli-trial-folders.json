@@ -1,0 +1,72 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 6: the trial's three folders \"World CLI trial\" (actors, journals, scenes), flagged for the sandbox",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "actors",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "World CLI trial",
+     "type": "Actor",
+     "color": "#3d5a2f",
+     "flags": {
+      "world": {
+       "sandbox": true,
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "journals",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "World CLI trial",
+     "type": "JournalEntry",
+     "color": "#3d5a2f",
+     "flags": {
+      "world": {
+       "sandbox": true,
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "scenes",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "World CLI trial",
+     "type": "Scene",
+     "color": "#3d5a2f",
+     "flags": {
+      "world": {
+       "tutorial": true,
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "folder.list",
+   "params": {
+    "name": "World CLI trial"
+   },
+   "expect": {
+    "count": 3
+   }
+  }
+ ],
+ "notes": "Each write of trial check 6 is a file of its own, so a false alarm or a hang in one does not keep the others from being tried."
+}

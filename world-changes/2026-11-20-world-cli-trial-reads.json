@@ -1,0 +1,72 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 5: World CLI reads WFRP4e documents (a sandbox copy with its items, a journal with its pages, the compendium packs)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "copy",
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik (Tutorial)"
+     }
+    },
+    "include": [
+     "items",
+     "effects"
+    ]
+   }
+  },
+  {
+   "id": "card",
+   "read": "journal.get",
+   "params": {
+    "journalId": {
+     "$id": {
+      "journal": "Sandbox test card"
+     }
+    }
+   }
+  },
+  {
+   "id": "packs",
+   "read": "compendium.list",
+   "params": {},
+   "note": "the index of a wfrp4e-core pack is read in the trial's pack file, which the trial script writes from this list"
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.item.list",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik (Tutorial)"
+     }
+    }
+   },
+   "expect": {
+    "exists": "items.0.id"
+   },
+   "note": "the copy has items"
+  },
+  {
+   "read": "journal.page.list",
+   "params": {
+    "journalId": {
+     "$id": {
+      "journal": "Sandbox test card"
+     }
+    }
+   },
+   "expect": {
+    "exists": "pages.0.id"
+   },
+   "note": "the card has pages"
+  }
+ ],
+ "notes": "Reads only: no backup, nothing written."
+}

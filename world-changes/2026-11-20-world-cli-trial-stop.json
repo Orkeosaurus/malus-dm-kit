@@ -1,0 +1,78 @@
+{
+ "build": "world-cli",
+ "thread": "Build World CLI world changes",
+ "why": "Trial check 10: a wrong step in the middle (a $from typo) stops the run there; the trial script writes the mended file, which makes nothing twice",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "made",
+   "command": "journal.create",
+   "params": {
+    "data": {
+     "name": "World CLI trial stop journal",
+     "folder": {
+      "$id": {
+       "folder": "World CLI trial",
+       "type": "JournalEntry"
+      }
+     },
+     "flags": {
+      "world": {
+       "sandbox": true,
+       "worldCliTrial": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "page",
+   "command": "journal.page.create",
+   "params": {
+    "journalId": {
+     "$from": "made.journal.idx"
+    },
+    "data": {
+     "name": "After the stop",
+     "type": "text",
+     "text": {
+      "content": "<p>Made by the mended file.</p>",
+      "format": 1
+     }
+    }
+   },
+   "note": "THE WRONG STEP: idx for id, on purpose"
+  },
+  {
+   "id": "last",
+   "command": "journal.page.create",
+   "params": {
+    "journalId": {
+     "$from": "made.journal.id"
+    },
+    "data": {
+     "name": "Last page",
+     "type": "text",
+     "text": {
+      "content": "<p>The step after the stop.</p>",
+      "format": 1
+     }
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "journal.page.list",
+   "params": {
+    "journalId": {
+     "$from": "made.journal.id"
+    }
+   },
+   "expect": {
+    "count": 2
+   }
+  }
+ ]
+}

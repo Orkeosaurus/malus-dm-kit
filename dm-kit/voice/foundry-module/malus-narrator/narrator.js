@@ -1,6 +1,7 @@
 // Malus Narrator: the active GM's client watches Data/malus-narrator/latest.json
 // (written by voice.py) and plays each new clip for every connected client.
 import { gmPCPlayerOnline, registerPartySettings } from "./party.js";
+import "./worldcli-quiet.js";   // World CLI connects only from the hidden Claude login
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
 let lastId = null;
