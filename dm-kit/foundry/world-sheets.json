@@ -86,21 +86,31 @@
   }
  ],
  "names": [
-  ["Altdorf", 13495, 8130],
-  ["Bögenhafen", 13140, 8455],
-  ["Weissbruck", 13290, 8270],
+  ["Altdorf", 13495, 8140],
+  ["Bögenhafen", 13142, 8450],
+  ["Weissbruck", 13290, 8275],
   ["Kemperbad", 13925, 8655],
-  ["Carroburg", 13095, 8085],
-  ["Middenheim", 14040, 6825],
+  ["Carroburg", 13097, 8085],
+  ["Middenheim", 14030, 6825],
   ["Marienburg", 12320, 7400],
-  ["Nuln", 13995, 9140],
+  ["Nuln", 13990, 9140],
   ["Talabheim", 14920, 7710],
   ["Wolfenburg", 15320, 7165],
   ["Averheim", 14805, 9335],
   ["Salzenmund", 14105, 6465],
-  ["Delberz", 13910, 7420],
+  ["Delberz", 13913, 7425],
   ["Ubersreik", 13365, 8830],
-  ["Grünburg", 13675, 8535],
-  ["Auerswald", 13575, 8820]
- ]
+  ["Grünburg", 13672, 8533],
+  ["Auerswald", 13570, 8820],
+  ["Holthusen", 12760, 8180],
+  ["Schilderheim", 12698, 8098],
+  ["Helmgart", 12795, 8480],
+  ["Stimmigen", 13572, 8945],
+  ["Diesdorf", 13820, 8625],
+  ["Dunkelberg", 13700, 9125],
+  ["Rottfurt", 13565, 8645],
+  ["Eilhart", 12790, 8315],
+  ["Castle Drachenfels", 13113, 8650]
+ ],
+ "names_source": "read on the PC off the sheet at full size, on each town's building, not its label (look.mjs, 2026-11-20, second and third looks; about 15 px). The sheet's other Middenland towns are left out: its Middenland is its own layout (Norderingen west of Middenheim, not north), so they come from the Middenland map instead."
 }

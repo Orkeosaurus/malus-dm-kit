@@ -79,11 +79,16 @@ export async function loadChain(force = false) {
     const a = e?.aliases ?? sh?.aliases ?? (m.kind === "overview" ? ["world", "whole world", "overview"] : null);
     if (a) m.aliases = a;
   }
-  // names printed on the world sheet: its own list (world-sheets.json "names") and every tie town of the catalogue
+  // names printed on the maps: the sheet's own list (world-sheets.json "names") and every tie town of the catalogue
+  // (a town tied through another map stands where that map puts it)
   const printed = new Map();
   for (const n of sheets?.names ?? []) if (Array.isArray(n) && n.length >= 3) printed.set(G.fold(n[0]), [String(n[0]), Number(n[1]), Number(n[2])]);
-  for (const e of cat?.maps ?? []) for (const t of e?.fit?.ties ?? []) {
-    if (t?.name && Array.isArray(t.world) && !printed.has(G.fold(t.name))) printed.set(G.fold(t.name), [String(t.name), Number(t.world[0]), Number(t.world[1])]);
+  for (const e of cat?.maps ?? []) {
+    if (!e?.fit?.ties) continue;
+    const t = G.tiesOf(e, c.maps);
+    for (const x of t.ties ?? []) {
+      if (x?.name && Array.isArray(x.world) && !printed.has(G.fold(x.name))) printed.set(G.fold(x.name), [String(x.name), Math.round(Number(x.world[0])), Math.round(Number(x.world[1]))]);
+    }
   }
   chainCache = { ...c, cat: cat?.maps ?? [], sheets: sheets ?? {}, sheetNames: [...printed.values()], t: Date.now() };
   return chainCache;

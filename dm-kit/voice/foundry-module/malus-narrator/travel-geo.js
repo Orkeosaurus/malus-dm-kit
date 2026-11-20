@@ -181,12 +181,15 @@ export function makeWarp(ties, m, s, ridge = 1e-4, { check = true } = {}) {
 }
 const REACHES = [0.06, 0.09, 0.13, 0.18, 0.25];   // shares of the map's width tried for s
 const RIDGES = [1e-4, 1e-2, 0.05, 0.2];          // smoothing tried
+const ON_TOWN = 1;                               // per cent of the map's width: a tie town within this is on its town
 // The whole fit: the affine fit, then the warp. Answers fitAffine's answer (worst, misses: now through the warp) plus
 //   {warp, reach, ridge, affine: {worstPct, worstName, rms, misses}, loo: {worstPct, worstName, rmsPct, misses: [{name,
 //    pct, at: [wx, wy]}]}, looPlainPct}
 // loo = where each town lands when it is left out of the ties: the honest measure of the places between the ties
-// (looPlainPct is the same for the affine fit alone). warp null when there are fewer than 5 ties, or no warp that
-// keeps the map unfolded predicts the left-out towns about as well as the affine fit alone (then m stands alone).
+// (looPlainPct is the same for the affine fit alone). Of the reaches and smoothings tried, the warp is the one that best
+// predicts the left-out towns while every tie town stays within ON_TOWN of its town (else the best predictor). warp
+// null when there are fewer than 5 ties, or no warp that keeps the map unfolded predicts the left-out towns about as
+// well as the affine fit alone (then m stands alone).
 export function fitTies(ties, { reach = null, smooth = null, warp = true } = {}) {
   const base = fitAffine(ties);
   if (base.error) return base;
@@ -216,6 +219,9 @@ export function fitTies(ties, { reach = null, smooth = null, warp = true } = {})
     if (r && (!plain || r.rms <= plain.rms * 1.1)) tried.push(r);
   }
   tried.sort((p, q) => p.rms - q.rms || p.ridge - q.ridge);
+  // the warp that best predicts the left-out towns among those that keep every tie town on its town (within ON_TOWN);
+  // when none does, the best predictor that keeps the map unfolded
+  const made = [];
   for (const best of tried) {
     const wp = makeWarp(t, base.m, best.share * width, best.ridge);
     if (!wp) continue;
@@ -224,6 +230,12 @@ export function fitTies(ties, { reach = null, smooth = null, warp = true } = {})
       return { name: x.name ?? "?", miss: Math.round(miss * 10) / 10, pct: pct(miss) };
     });
     const worst = misses.reduce((p, q) => (q.miss > p.miss ? q : p), misses[0]);
+    made.push({ best, wp, misses, worst });
+    if (worst.pct <= ON_TOWN) break;
+  }
+  const pick = made.find((x) => x.worst.pct <= ON_TOWN) ?? made[0];
+  if (pick) {
+    const { best, wp, misses, worst } = pick;
     return { m: base.m, warp: wp, reach: best.share, ridge: best.ridge,
       affine: { worstPct: base.worstPct, worstName: base.worstName, rms: base.rms, misses: base.misses },
       worst: worst.miss, worstPct: worst.pct, worstName: worst.name, misses,
@@ -234,6 +246,30 @@ export function fitTies(ties, { reach = null, smooth = null, warp = true } = {})
 }
 
 // ---------- the chain ----------
+// A catalogue entry's fit is one of:
+//   {ties: [{name, here: [u, v], world: [wx, wy]}]}            towns on this map and on the world sheet
+//   {via: "<map id>", ties: [{name, here: [u, v], there: [u, v]}]}  towns on this map and on another tied map (when the
+//                                                               two official maps agree better than either with the sheet)
+//   {anchor: {name, here, world, size: [w, h]}, miles_across}  one town and the map's own scale, north up (when the
+//                                                               sheet draws that land its own way and no ties hold)
+//   {sheet: "<cut id>"}, {m: [a, b, c, d, e, f]}, or a town's {at: [wx, wy], reach_miles}
+// plus warp: false, reach and smooth (see fitTies) for ties.
+// The ties of entry e in world points ({ties} or {error}); maps = the maps already in the chain (for via).
+export function tiesOf(e, maps = []) {
+  const f = e?.fit ?? {};
+  if (!f.via) return { ties: f.ties ?? [] };
+  const via = maps.find((m) => m.id === f.via);
+  if (!via?.m) return { error: `${e.id}: its ties are on "${f.via}", which has no fit` };
+  return { ties: (f.ties ?? []).filter((t) => Array.isArray(t?.here) && Array.isArray(t?.there)).map((t) => ({ name: t.name, here: t.here, world: toWorld(via, t.there) })) };
+}
+// m for a fit by one anchor town and the map's own scale (north up): {m} or {error}
+export function anchorFit(f, mpp) {
+  const a = f?.anchor;
+  if (!a || !Array.isArray(a.here) || !Array.isArray(a.world) || !Array.isArray(a.size)) return { error: "an anchor needs here, world and size" };
+  if (!mpp || !Number(f.miles_across)) return { error: "an anchor needs the map's miles_across and the sheet's miles per pixel" };
+  const W = Number(f.miles_across) / mpp, H = W * Number(a.size[1]) / Number(a.size[0]);
+  return { m: [W / 100, 0, a.world[0] - W / 100 * a.here[0], 0, H / 100, a.world[1] - H / 100 * a.here[1]] };
+}
 // The travel maps, from the catalogue's entries with a fit and world-sheets.json's overview and cuts.
 // Answers {maps, mpp, errors}: mpp = miles per world pixel. A map without a fit is left out (stand-alone).
 export function chain(catalogue, sheets) {
@@ -250,22 +286,31 @@ export function chain(catalogue, sheets) {
     const m = rectTransform(c.rect);
     out.push({ id: c.id, title: c.title, kind: "cut", official: !!c.official, m, span: span(m) });
   }
-  for (const e of catalogue ?? []) {
-    const f = e?.fit;
-    if (!f || !["region", "town"].includes(e.kind)) continue;
-    if (Array.isArray(f.at)) {
-      const reach = Number(f.reach_px) || (mpp ? (Number(f.reach_miles) || 3) / mpp : 0);
-      out.push({ id: e.id, title: e.title, kind: "town", official: true, at: [Number(f.at[0]), Number(f.at[1])], reach, span: mpp ? reach * 2 * mpp : reach * 2 });
-      continue;
+  // entries tied via another map wait until that map is in the chain
+  let todo = (catalogue ?? []).filter((e) => e?.fit && ["region", "town"].includes(e.kind));
+  while (todo.length) {
+    const later = [];
+    for (const e of todo) {
+      const f = e.fit;
+      if (f.via && !out.some((m) => m.id === f.via) && todo.some((x) => x.id === f.via)) { later.push(e); continue; }
+      if (Array.isArray(f.at)) {
+        const reach = Number(f.reach_px) || (mpp ? (Number(f.reach_miles) || 3) / mpp : 0);
+        out.push({ id: e.id, title: e.title, kind: "town", official: true, at: [Number(f.at[0]), Number(f.at[1])], reach, span: mpp ? reach * 2 * mpp : reach * 2 });
+        continue;
+      }
+      let m = null, warp = null;
+      if (f.sheet) { const c = cuts.get(f.sheet); if (c?.rect) m = rectTransform(c.rect); else errors.push(`${e.id}: no cut "${f.sheet}"`); }
+      else if (Array.isArray(f.m) && f.m.length === 6) m = f.m.map(Number);
+      else if (f.anchor) { const r = anchorFit(f, mpp); if (r.error) errors.push(`${e.id}: ${r.error}`); else m = r.m; }
+      else if (f.ties) {
+        const t = tiesOf(e, out);
+        const r = t.error ? t : fitTies(t.ties, { reach: f.reach ?? null, smooth: f.smooth ?? null, warp: f.warp !== false });
+        if (r.error) errors.push(r.error.startsWith(`${e.id}:`) ? r.error : `${e.id}: ${r.error}`); else { m = r.m; warp = r.warp ?? null; }
+      }
+      if (m) out.push({ id: e.id, title: e.title, kind: e.kind, official: true, m, warp, span: span(m) });
     }
-    let m = null, warp = null;
-    if (f.sheet) { const c = cuts.get(f.sheet); if (c?.rect) m = rectTransform(c.rect); else errors.push(`${e.id}: no cut "${f.sheet}"`); }
-    else if (Array.isArray(f.m) && f.m.length === 6) m = f.m.map(Number);
-    else if (f.ties) {
-      const r = fitTies(f.ties, { reach: f.reach ?? null, smooth: f.smooth ?? null, warp: f.warp !== false });
-      if (r.error) errors.push(`${e.id}: ${r.error}`); else { m = r.m; warp = r.warp ?? null; }
-    }
-    if (m) out.push({ id: e.id, title: e.title, kind: e.kind, official: true, m, warp, span: span(m) });
+    if (later.length === todo.length) { for (const e of later) errors.push(`${e.id}: its ties are on "${e.fit.via}", which never got a fit`); break; }
+    todo = later;
   }
   return { maps: out, mpp, errors };
 }

@@ -2848,34 +2848,100 @@
      {
       "name": "Altdorf",
       "here": [
-       59.3,
-       18.5
+       58.7,
+       18.4
       ],
       "world": [
        13495,
-       8130
+       8140
+      ]
+     },
+     {
+      "name": "Carroburg",
+      "here": [
+       47.9,
+       14.6
+      ],
+      "world": [
+       13097,
+       8085
       ]
      },
      {
       "name": "Weissbruck",
       "here": [
-       49.3,
-       26
+       49.25,
+       26.1
       ],
       "world": [
        13290,
-       8270
+       8275
       ]
      },
      {
       "name": "Bögenhafen",
       "here": [
-       42.4,
-       42.2
+       42.3,
+       41.6
       ],
       "world": [
-       13140,
-       8455
+       13142,
+       8450
+      ]
+     },
+     {
+      "name": "Holthusen",
+      "here": [
+       32.5,
+       18
+      ],
+      "world": [
+       12760,
+       8180
+      ]
+     },
+     {
+      "name": "Schilderheim",
+      "here": [
+       34.6,
+       12.7
+      ],
+      "world": [
+       12698,
+       8098
+      ]
+     },
+     {
+      "name": "Helmgart",
+      "here": [
+       29.6,
+       36.1
+      ],
+      "world": [
+       12795,
+       8480
+      ]
+     },
+     {
+      "name": "Eilhart",
+      "here": [
+       29.2,
+       27.9
+      ],
+      "world": [
+       12790,
+       8315
+      ]
+     },
+     {
+      "name": "Castle Drachenfels",
+      "here": [
+       42,
+       58.3
+      ],
+      "world": [
+       13113,
+       8650
       ]
      },
      {
@@ -2885,8 +2951,8 @@
        42.3
       ],
       "world": [
-       13675,
-       8535
+       13672,
+       8533
       ]
      },
      {
@@ -2907,7 +2973,7 @@
        58.8
       ],
       "world": [
-       13575,
+       13570,
        8820
       ]
      },
@@ -2923,14 +2989,47 @@
       ]
      },
      {
-      "name": "Carroburg",
+      "name": "Rottfurt",
       "here": [
-       47.9,
-       14.5
+       65.6,
+       51.2
       ],
       "world": [
-       13095,
-       8085
+       13565,
+       8645
+      ]
+     },
+     {
+      "name": "Diesdorf",
+      "here": [
+       77.1,
+       42
+      ],
+      "world": [
+       13820,
+       8625
+      ]
+     },
+     {
+      "name": "Stimmigen",
+      "here": [
+       61.3,
+       74
+      ],
+      "world": [
+       13572,
+       8945
+      ]
+     },
+     {
+      "name": "Dunkelberg",
+      "here": [
+       65.4,
+       83.1
+      ],
+      "world": [
+       13700,
+       9125
       ]
      },
      {
@@ -2940,13 +3039,13 @@
        95.3
       ],
       "world": [
-       13995,
+       13990,
        9140
       ]
      }
     ],
     "miles_across": 460,
-    "note": "here: per cent of the scene (read on the PC, look.mjs, 2026-11-20); world: the sheet's own towns (world-sheets.json names). miles_across from the module's 2.5 miles to 50 px."
+    "note": "here: per cent of the scene, on the town's dot (look.mjs on the PC, 2026-11-20: Altdorf, Carroburg, Weissbruck and Bögenhafen read on the dot, the rest from the module's own pins); world: the sheet's towns (world-sheets.json names). The sheet places these towns its own way (a plain fit misses by up to 6.6%), so the warp lands each on its town. miles_across from the module's 2.5 miles to 50 px."
    },
    "aliases": [
     "reikland",
@@ -2989,7 +3088,201 @@
    ],
    "says": "Enemy in Shadows map of the Reik and the roads from Altdorf to Bögenhafen; its printed bar matches the module scale. It shows the published adventure's route as red dots.",
    "mood": "river",
-   "scale": "source"
+   "scale": "source",
+   "fit": {
+    "via": "reikland",
+    "ties": [
+     {
+      "name": "Altdorf",
+      "here": [
+       82.8,
+       42.9
+      ],
+      "there": [
+       58.7,
+       18.4
+      ]
+     },
+     {
+      "name": "Carroburg",
+      "here": [
+       33.2,
+       34.85
+      ],
+      "there": [
+       47.9,
+       14.6
+      ]
+     },
+     {
+      "name": "Kalegen",
+      "here": [
+       40.5,
+       46.0
+      ],
+      "there": [
+       49.4,
+       20.4
+      ]
+     },
+     {
+      "name": "Prie",
+      "here": [
+       7.9,
+       44.8
+      ],
+      "there": [
+       42.0,
+       19.7
+      ]
+     },
+     {
+      "name": "Monastery of the Holy Word",
+      "here": [
+       51.9,
+       40.45
+      ],
+      "there": [
+       52.3,
+       17.45
+      ]
+     },
+     {
+      "name": "Bruckthin",
+      "here": [
+       60.1,
+       51.0
+      ],
+      "there": [
+       54.0,
+       23.2
+      ]
+     },
+     {
+      "name": "Weissbruck",
+      "here": [
+       38.7,
+       55.8
+      ],
+      "there": [
+       49.25,
+       26.1
+      ]
+     },
+     {
+      "name": "Gramdorf",
+      "here": [
+       30.6,
+       59.2
+      ],
+      "there": [
+       47.3,
+       27.9
+      ]
+     },
+     {
+      "name": "Midfurt",
+      "here": [
+       31.2,
+       65.3
+      ],
+      "there": [
+       47.4,
+       31.1
+      ]
+     },
+     {
+      "name": "Trosreut",
+      "here": [
+       8.2,
+       64.85
+      ],
+      "there": [
+       42.4,
+       30.6
+      ]
+     },
+     {
+      "name": "Blutroch",
+      "here": [
+       44.55,
+       69.5
+      ],
+      "there": [
+       50.6,
+       33.5
+      ]
+     },
+     {
+      "name": "Grosslin",
+      "here": [
+       68.8,
+       67.9
+      ],
+      "there": [
+       56.1,
+       32.55
+      ]
+     },
+     {
+      "name": "Dabernick",
+      "here": [
+       84.5,
+       69.4
+      ],
+      "there": [
+       59.6,
+       33.5
+      ]
+     },
+     {
+      "name": "Tahme",
+      "here": [
+       42.6,
+       78.15
+      ],
+      "there": [
+       49.9,
+       38.1
+      ]
+     },
+     {
+      "name": "Havelfurt",
+      "here": [
+       37.5,
+       81.5
+      ],
+      "there": [
+       48.8,
+       40.2
+      ]
+     },
+     {
+      "name": "Fielbach",
+      "here": [
+       91.4,
+       60.8
+      ],
+      "there": [
+       61.4,
+       28.1
+      ]
+     },
+     {
+      "name": "Bögenhafen",
+      "here": [
+       8.3,
+       85.2
+      ],
+      "there": [
+       42.3,
+       41.6
+      ]
+     }
+    ],
+    "miles_across": 140.7,
+    "note": "here: per cent of this scene; there: per cent of the Reikland scene, both on the dot (look.mjs on the PC, 2026-11-20). The two official maps agree (a plain fit misses by 2.1% at worst), better than either does with the sheet, so this map is tied through the Reikland. miles_across from its printed bar."
+   }
   },
   {
    "id": "saponatheim",
@@ -3026,7 +3319,26 @@
    ],
    "says": "Middenheim module map of the Grand Duchy, unlabelled (printed bar within 2% of the module scale).",
    "mood": "road",
-   "scale": "source"
+   "scale": "source",
+   "fit": {
+    "anchor": {
+     "name": "Middenheim",
+     "here": [
+      43.4,
+      47.85
+     ],
+     "world": [
+      14030,
+      6825
+     ],
+     "size": [
+      6840,
+      3960
+     ]
+    },
+    "miles_across": 149,
+    "note": "The sheet draws Middenland its own way (Norderingen west of Middenheim, not north; its scale from Middenheim runs 3 to 14 px a mile), so no ties hold: the map is set on the sheet by Middenheim and its own scale (the module's, within 2% of its printed bar), north up. here: per cent of the scene (look.mjs on the PC, 2026-11-20)."
+   }
   },
   {
    "id": "empire",
