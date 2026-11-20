@@ -75,6 +75,29 @@ const resultKey = (fam) => fam.split(".").pop();
 
 // ---------------------------------------------------------------- lint (no Foundry)
 
+// The read mode's params, typed so that no shell has to pass JSON quotes (PowerShell 5.1 strips them):
+// key=value pairs, each value taken by the command's schema (a string stays a string, a number or a
+// boolean is read as one, a list is split at commas). One argument that starts with { is plain JSON.
+export function parseReadArgs(registry, command, args) {
+  if (!args.length) return {};
+  if (args.length === 1 && args[0].trim().startsWith("{")) return JSON.parse(args[0]);
+  const props = registry[command]?.params?.properties ?? {};
+  const out = {};
+  for (const a of args) {
+    const i = a.indexOf("=");
+    if (i < 1) throw new Error(`"${a}" is not key=value (a value with spaces goes in quotes: name="Marta Holz")`);
+    const key = a.slice(0, i), raw = a.slice(i + 1);
+    if (!(key in props)) throw new Error(`${command} has no param "${key}" (it has ${Object.keys(props).join(", ")})`);
+    const types = [].concat(props[key].type ?? []);
+    if (types.includes("string")) out[key] = raw;
+    else if (types.includes("integer") || types.includes("number")) { out[key] = Number(raw); if (!Number.isFinite(out[key])) throw new Error(`${key} wants a number, not "${raw}"`); }
+    else if (types.includes("boolean")) { if (!["true", "false"].includes(raw)) throw new Error(`${key} wants true or false, not "${raw}"`); out[key] = raw === "true"; }
+    else if (types.includes("array")) out[key] = raw.split(",").map((x) => x.trim()).filter(Boolean);
+    else { try { out[key] = JSON.parse(raw); } catch { out[key] = raw; } }
+  }
+  return out;
+}
+
 export function lint(change, { registry, rules, fileName } = {}) {
   const errors = [], warnings = [];
   const err = (m) => errors.push(m);
@@ -123,6 +146,8 @@ export function lint(change, { registry, rules, fileName } = {}) {
         if (SCENE_SHAPES.includes(c)) {
           const d = (c === "scene.create" ? p.data : p.patch) ?? {};
           const on = [...LEVEL_FIELDS.filter((k) => k in d), ...(d.fog && typeof d.fog === "object" && ("overlay" in d.fog || "-=overlay" in d.fog) ? ["fog.overlay"] : [])];
+          if (d.fog && typeof d.fog === "object" && "exploration" in d.fog)
+            warnings.push(`${at}: Foundry v14 has no fog.exploration, so it does nothing (Foundry drops it without a word and the read-back does not see it): fog exploration is fog.mode; read a scene set as wanted with scene.get and copy its fog.mode`);
           if (on.length) err(`${at}: ${on.join(", ")} belong on a scene level in Foundry v14, not on the scene: ${c === "scene.create" ? "give them in data.levels ([{ name, background: { src, color } }])" : "set them with scene.level.update (scene.level.list gives the level ids)"}`);
         }
         const fam = familyOf(c), verb = verbOf(c);

@@ -106,11 +106,16 @@ may take (decision 7): `scene.token`, `scene.wall`, `scene.light`, `scene.sound`
 A cloud thread cannot see the world. Ask the PC step to run a read, spelled like this (on the
 allow-list, prints JSON):
 
-    node tools/world-change.mjs read actor.list "{\"name\":\"Marta\"}"
-    node tools/world-change.mjs read scene.wall.list "{\"sceneId\":\"<id from the line above>\"}"
+    node tools/world-change.mjs read actor.list name=Marta
+    node tools/world-change.mjs read scene.wall.list sceneId=<id from the line above>
+    node tools/world-change.mjs read compendium.index pack=wfrp4e-core.items name="Rope (10 yards)" exact=true
 
-`read` takes plain params (no `$id`) and refuses every command that changes things or acts on a
-screen. List name filters are case-insensitive and match part of a name unless `"exact": true`.
+Params are `key=value`, each value read by the command's schema (a list is split at commas), so no
+JSON quotes are needed: PowerShell 5.1 strips the inner quotes of a JSON argument and the read
+fails with "Expected property name". One JSON argument still works from Git Bash. `read` takes
+plain params (no `$id`) and refuses every command that changes things or acts on a screen. List
+name filters are case-insensitive and match part of a name (`compendium.index` also takes
+`exact=true`).
 
 ## Modes
 
@@ -172,6 +177,9 @@ opens on the hidden login waits for an answer nobody gives: World CLI stops afte
   first real change file met this, 2026-11-20). `lint` refuses them too: for a new scene give them
   in `data.levels` (`[{ "name": "Ground", "background": { "src": "...", "color": "#000000" } }]`);
   for an existing one use `scene.level.update` (`scene.level.list` gives the level ids).
+- **Foundry v14 has no `fog.exploration`** on a scene: it is dropped without a word, and World
+  CLI's read-back does not see it (the GM screen change file, 2026-11-20). Fog exploration is
+  `fog.mode`; read a scene set as wanted with `scene.get` and copy it. `lint` warns.
 - **Restore** brings a removed token or wall back with a new id: anything that names the old id
   (a DM kit note, a watch) needs the new one.
 

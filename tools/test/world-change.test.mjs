@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadRegistry, makeRules, policyAllow, expectedPolicy, comparePolicy, policySetting, validate, PINNED } from "../world-cli/rules.mjs";
-import { lint, runFile, restoreRun, restorePatch, binList, createEngine, BIN, BIN_PREFIX } from "../world-cli/runner.mjs";
+import { lint, runFile, restoreRun, restorePatch, binList, createEngine, parseReadArgs, BIN, BIN_PREFIX } from "../world-cli/runner.mjs";
 import { fakeWorld } from "./world-cli-fake.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -118,6 +118,8 @@ test("lint checks params against the pinned schemas, the file name, pcs and the 
   assert.ok(!lint(onLevel, { registry, rules }).errors.some((e) => /scene level/.test(e)), "on a level it passes");
   const fog = base([{ id: "s", command: "scene.update", params: { sceneId: "x", patch: { fog: { overlay: "f.webp" } } } }]);
   assert.ok(lint(fog, { registry, rules }).errors.some((e) => /fog\.overlay.*scene\.level\.update/.test(e)));
+  const exploration = base([{ id: "s", command: "scene.create", params: { data: { name: "Test scene", fog: { exploration: false } } } }]);
+  assert.ok(lint(exploration, { registry, rules }).warnings.some((e) => /no fog\.exploration.*fog\.mode/.test(e)), "v14 drops it without a word: a warning, as it breaks nothing");
   assert.ok(lint(good, { registry, rules, fileName: "trial.json" }).errors.some((e) => /file name/.test(e)));
   const bad = base([{ id: "a", command: "actor.update", params: { actorId: "x", patch: { nmae: "typo" } } }]);
   assert.ok(lint(bad, { registry, rules }).errors.some((e) => /nmae.*not a field/.test(e)));
@@ -444,6 +446,17 @@ test("look writes nothing and rehearse sends only dry runs", async () => {
   assert.equal(s.world.writes.length, 0);
   assert.ok(s.world.calls.some((c) => c.command === "actor.update" && c.params.dryRun === true));
   assert.equal(s.log.backups, 0);
+});
+
+test("read mode takes key=value params typed by the schema, so PowerShell needs no JSON quotes", () => {
+  assert.deepEqual(parseReadArgs(registry, "actor.list", []), {});
+  assert.deepEqual(parseReadArgs(registry, "actor.list", ["name=Marta Holz"]), { name: "Marta Holz" });
+  assert.deepEqual(parseReadArgs(registry, "compendium.index", ["pack=wfrp4e-core.items", "name=Rope", "exact=true"]), { pack: "wfrp4e-core.items", name: "Rope", exact: true });
+  assert.deepEqual(parseReadArgs(registry, "actor.list", ["name=123"]), { name: "123" }, "a string param stays a string");
+  assert.deepEqual(parseReadArgs(registry, "actor.list", ['{"name":"Marta"}']), { name: "Marta" }, "one JSON argument still works (Git Bash)");
+  assert.throws(() => parseReadArgs(registry, "actor.list", ["Holz"]), /not key=value/);
+  assert.throws(() => parseReadArgs(registry, "actor.list", ["nmae=Marta"]), /no param "nmae"/);
+  assert.throws(() => parseReadArgs(registry, "compendium.index", ["pack=p", "exact=yes"]), /true or false/);
 });
 
 test("read mode's list holds no command that changes things or acts on a screen", () => {

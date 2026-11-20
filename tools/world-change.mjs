@@ -4,7 +4,7 @@
 // Allow-listed on the PC (Dustin, 2026-11-19, decision 5), so spell it exactly like this:
 //
 //   node tools/world-change.mjs lint <file> [...]        checks a file; needs no Foundry (the cloud runs it)
-//   node tools/world-change.mjs read <command> [<params-json>]   one read-only command, printed
+//   node tools/world-change.mjs read <command> [key=value ...]   one read-only command, printed (or one JSON argument)
 //   node tools/world-change.mjs look <file>              finds every name, runs the reads, writes nothing
 //   node tools/world-change.mjs rehearse <file>          look, then every step as a World CLI dry run
 //   node tools/world-change.mjs run <file>               game check, helper, connection and policy check,
@@ -19,7 +19,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { loadRegistry, makeRules, PINNED } from "./world-cli/rules.mjs";
-import { lint, runFile, restoreRun, binList, createEngine, lookup, checkConnection } from "./world-cli/runner.mjs";
+import { lint, runFile, restoreRun, binList, createEngine, lookup, checkConnection, parseReadArgs } from "./world-cli/runner.mjs";
 import * as pc from "./world-cli/pc.mjs";
 
 const [mode, ...rest] = process.argv.slice(2);
@@ -106,10 +106,11 @@ async function main() {
     return r.ok ? 0 : 1;
   }
   if (mode === "read") {
-    const [command, json] = rest;
+    const [command, ...args] = rest;
     if (!command) return usage();
     if (!rules.reads.has(command)) { say(`STOPPED    "${command}" is not a read the runner allows${rules.whyRefused(command) ? `: ${rules.whyRefused(command)}` : ""}`); return 1; }
-    const params = json ? JSON.parse(json) : {};
+    let params;
+    try { params = parseReadArgs(registry, command, args); } catch (e) { say(`STOPPED    ${e.message}`); return 2; }
     const res = await withWorld((eng) => eng.call(command, params));
     say(JSON.stringify(res, null, 1));
     return 0;
@@ -159,7 +160,7 @@ async function main() {
 function usage() {
   say(`World CLI ${PINNED} runner. Usage:
   node tools/world-change.mjs lint <file> [...]
-  node tools/world-change.mjs read <command> [<params-json>]
+  node tools/world-change.mjs read <command> [key=value ...]   (e.g. read actor.list name="Marta Holz")
   node tools/world-change.mjs look|rehearse|run <file>
   node tools/world-change.mjs picture <scene name>
   node tools/world-change.mjs bin-list

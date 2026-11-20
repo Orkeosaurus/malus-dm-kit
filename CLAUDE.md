@@ -109,7 +109,7 @@ to write one: `docs/agents/world-change.md`.
 | Macros, the game check, premium imports, build tests | The hidden Claude login (`tools/claude-login.mjs`) |
 | A build's one-off change to actors, items, journals, scenes, folders, ownership | A world change file, through World CLI |
 | A one-off change that needs code (a setting, a macro run, a module switch) | A script on the hidden login, its header saying why World CLI could not |
-| Reading the world for a cloud thread | `node tools/world-change.mjs read <command> <params-json>` in the PC step |
+| Reading the world for a cloud thread | `node tools/world-change.mjs read <command> key=value ...` in the PC step |
 
 ## Never, in the PC clone (through the links each acts on the live game files)
 
