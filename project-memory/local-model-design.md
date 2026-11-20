@@ -66,7 +66,9 @@ Dustin's decisions ("recommended to all", 2026-11-17; don't re-ask):
 - **DECISION (Dustin, 2026-11-20 10:21 UTC): "no dont put it on the cpu". Don't re-ask.** The code
   keeps setting "gpu": "always" (the card or off). "auto"/"never" (processor paths, built in fa97b14)
   stay in local_model.py unused. 818a5b7 put "always" back.
-- Open: asked him how Gemma gets room on the card (load it first at Start Malus and keep it all night,
-  recommended; free up the card; or only when there's room).
+- **DECISION (Dustin, 2026-11-20 10:24 UTC, card): "Only when there's room". Don't re-ask.** Gemma runs
+  on the card when 3850 MB is free, else stays off, retries every 5 minutes, and the panel's Scribe
+  tooltip and Check Malus say why. Not chosen: loading it first at Start Malus and keeping it all night
+  (was recommended), freeing up the card (Discord, NVIDIA Overlay, GOG Galaxy, Edge).
 
 Related: [[dm-play-setup]], [[workflow-rules-and-skills]]
