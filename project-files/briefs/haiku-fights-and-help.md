@@ -134,8 +134,9 @@ Changed by Dustin's word only (through Claude; no panel button in this build).
   player names.
 - The clerk's `CLAUDE.md` and system line: it answers rules and table how-to. For anything else
   it answers exactly `FOR THE DM` and nothing more.
-- Bridge, `say(kind="chat")`: a chat line the screen would send to the DM, and that does not name
-  the DM (`W.NAMES_DM`), goes to the clerk first. An answer is posted in the chat for everyone
+- Bridge, where `/ooc` lines arrive (today `say(kind="chat")`; `dm-in-chat.md` says where after its
+  build): an `/ooc` line the screen would send to the DM, and that does not name the DM
+  (`W.NAMES_DM`), goes to the clerk first. An answer is posted in the chat for everyone
   from "Rules clerk" (not spoken, flagged so it is never forwarded again). `FOR THE DM`, an
   error or a full queue: the line goes to the DM (or the fight desk during a fight) as today.
   Not during a huddle or break (as today). `/rules` and the Rules button stay private.
