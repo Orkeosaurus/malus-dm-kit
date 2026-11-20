@@ -40,7 +40,7 @@
 - Offstage clocks + hireling wages BUILT 2026-11-17; no late-pay roll in the books (Core p. 309). See dm-helper-clocks-and-wages.md
 - FIGHT SIZE (Dustin, 2026-11-17): book fights never changed; made-up fights by feel; no formula or tool. See fight-sizing-design.md
 - Table extras (recaps, NPC cards, "People you've met", Check Malus, rules clerk, soundscapes) BUILT 2026-11-18. See table-extras-design.md
-- Video findings: three builds LIVE, thread resolved 2026-11-18. See video-findings-design.md, video-findings-book-facts.md
+- Video findings: three builds LIVE (2026-11-18). See video-findings-design.md, video-findings-book-facts.md
 - Scene Maker (ready maps, foes, journeys, towns, props, rooms) LIVE, 61 ready maps incl. Racooze; thread resolved 2026-11-19 ("looks good"). See map-maker-design.md
 - Scene Maker Builds 2-5.2 (dungeons, caves, outdoor places, terrain, themes by land and maker) LIVE up to db6f7f9. See dungeon-maker-design.md, terrain-maker-design.md
 - MAP REBUILD LIVE and tested 2026-11-19; DM MAY add tokens while roleplaying, words and map agree. See map-rebuild-design.md
@@ -53,3 +53,4 @@
 - WORLD CLI (fvtt-world-cli 1.4.0): LIVE, both PC steps PASSED 2026-11-20 (trial 0 fail, 452fa2a); NPCs only from a stat block (WFRP4e "Add Basic Skills?" hangs actor.create); commands in project-files/briefs/world-cli-pc-steps.md; how-to docs/agents/world-change.md. Decisions (eleven, all "recommended", don't re-ask): beside Ninjo MCP and the hidden login, only for builds' one-off world changes; builds never delete, they bin; no macros or settings through it; allow-list only tools/world-change.mjs; Malus Narrator quiets it in every GM window but the hidden login. See world-cli-design.md, world-cli-build.md
 - GM SCREEN (Dustin, 2026-11-19, don't re-ask): the official screen from the Core module; for the DM "just a quick reference" (books/wfrp_gmscreen_panels.txt, book text, off the repo; PC step PASSED), NPC tables "not always"; player side = scene "GM Screen (player side)" the DM puts up when no map is out (2591c76, PC step PASSED; card on an always-on strip still open); hirelings already roll the Up in Arms tables. See gm-screen.md
 - PRIVATE WHISPERS (2026-11-20): Private button leaked to all panels; fix c282e08, Foundry test pending. See private-whispers.md
+- DM USAGE (2026-11-20): sandbox hour 106 turns, ~$7 API-equivalent (estimate). See dm-usage.md
