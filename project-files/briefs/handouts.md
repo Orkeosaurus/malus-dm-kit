@@ -2,12 +2,16 @@
 
 Design thread: "Give players handouts from the DM", 2026-11-20 (Fable, high effort).
 Build on Opus, in the repo (workflow rule 8), then the PC step.
-Status: **DRAFT, NOT READY.** Round 1 (six questions) was asked 2026-11-20 10:24 UTC and is not
-answered yet; round 2 is not asked yet. Everything below is written as if Dustin takes each
-recommendation, so the build must not start from this file until the Status line says READY.
-Three builds, each with its own PC step (Foundry open, no player in the game; push a build only
-when its PC step can follow at once). Other READY briefs change the same shared files
-(`bridge.py`, `dm-kit/CLAUDE.md`): see "Meets another design" before starting.
+Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-20 ("recc" to all six at
+10:33:00 UTC and to all seven at 10:33:36 UTC). Three builds, each with its own PC step, in this
+order: **Build 1** (book handouts, prepared papers, the hand-over line, holder and readers, the
+Gamemaster window cover), **Build 2** (reading by the book, private notes, Show and Give,
+`/papers`), **Build 3** (looks, map handouts, papers on a map, reading aloud). They join the build
+queue behind what is already waiting (his answer 13). Each PC step needs Foundry open and no
+player in the game; push a build only when its PC step can follow at once. Other READY briefs
+change the same shared files (`bridge.py`, `dm-kit/CLAUDE.md`): see "Meets another design" before
+starting.
+Spec issue: #28 on the repo.
 
 ## Goal
 
@@ -95,7 +99,7 @@ Its **readers** are the PCs who have been handed or shown it; a reader's player 
 good. A **prepared** paper is a file no PC has been handed or shown yet. A **book handout** is a
 picture or page a module ships as a handout.
 
-### Build 1: prepared papers, the hand-over line, holder and readers, book handouts
+### Build 1: prepared papers, the hand-over line, holder and readers, book handouts, the cover
 
 **A. Prepared papers.** A file with no `for` (or an empty one) is prepared: the bridge serves it
 marked so, and the module makes **no journal** for it. Nothing of it exists in Foundry until it is
@@ -124,7 +128,9 @@ has no holder unless the file says `"holder": "<PC>"`.
   now), and a private Foundry chat whisper from "The DM" as the record they can scroll back to:
   "You receive: <title>" or "You are shown: <title>", with an Open button. The Gamemaster window
   gets both for a PC played from it while that PC's player login is off (`party.js`, as now).
-  Nobody else gets a line: what the others see is the DM's narration.
+  Nobody else gets a line: what the others see is the DM's narration. Foundry shows GM logins
+  every whisper, so on a GM login the line for another PC is folded as `whispers.js` folds
+  whispers (title hidden until Show).
 - A player who is offline or has no login yet gets it when they log in, as now.
 - **A line that cannot be carried out** (no such file, a file with an error, a name that is no
   PC, a sandbox paper named in the campaign or the other way round) changes nothing for the
@@ -169,7 +175,15 @@ fields empty; an empty `written` means "shown as it is".
   book gives it. The DM writes its own only when the book has none. Each premium module's digest
   gets one line listing its handout ids.
 
-**E. The guide and the kit.** `dm-kit/CLAUDE.md` "Player handouts" is rewritten around this:
+**E. The Gamemaster window cover (round 2, answer 7).** Someone may play a PC from the
+Gamemaster window, and a GM login can open every journal. So on a GM login (never the hidden
+Claude login) a paper whose readers do not include the PC played from that window (`party.js`
+`gmPC`) never opens there by itself, and when it is opened by hand it is covered: "For <PC
+names> only." and a Show button that uncovers it for that viewing. The same for another PC's
+private note page (Build 2) and for a `"written"` picture. Never covered: a paper every PC of the
+party has read, a recap, "People you've met". The Journal list still shows titles.
+
+**F. The guide and the kit.** `dm-kit/CLAUDE.md` "Player handouts" is rewritten around this:
 prepare papers in prep ("Next up" marks each likely scene's papers `paper ready: <id>`), hand over
 with the line, and
 
@@ -186,7 +200,7 @@ with the line, and
 
 ### Build 2: reading by the book, private notes, players show and give, finding papers
 
-**F. Reading (Core p. 142).** A paper's writing is in a language: `"language": "<name>"`, by
+**G. Reading (Core p. 142).** A paper's writing is in a language: `"language": "<name>"`, by
 default the common tongue (Polyglot's default language; Reikspiel in the Empire). `"language":
 "plain"` means no reading rule at all; recaps (the folder "Recaps") and every non-paper page are
 plain by default, so nothing changes for them.
@@ -202,25 +216,25 @@ plain by default, so nothing changes for them.
   blurred for a viewer who cannot read its language, with the line "You can't read this. Someone
   who reads <language> could." The same check as Polyglot's (`game.polyglot`), made in that
   window. A `poster` is a picture with a face on it and is never blurred.
-- The Gamemaster window reads everything, as Polyglot has it for GMs (the fold of round 2 covers
-  the rest).
+- The Gamemaster window reads everything, as Polyglot has it for GMs; the cover (E) is what
+  keeps another PC's paper shut there.
 - The DM learns who could not read it from a fact line in its next digest, once per paper and PC:
   `- "A letter sealed with black wax" (Khazalid): Miri cannot read it.` Before handing over a
-  paper that matters, `who-has {skill: "Read/Write"}` says who can.
+  paper that matters, `who-has {skill: "Read/Write"}` says who can (it lists talents too).
 - `dm-kit/table-rules.md` gets the rule with its date, so the rules clerk knows it: reading
   needs the Read/Write talent and the paper's language, Core p. 142.
 - Guide: a paper nobody present can read is still handed over; say in one `> ` line that someone
   who reads could read it to them (another PC, a hired scribe, an NPC who may or may not read it
   out truly).
 
-**G. What one reader notices.** `"notes": {"<PC>": "what they notice"}` in the paper's file.
+**H. What one reader notices.** `"notes": {"<PC>": "what they notice"}` in the paper's file.
 Each becomes a page "What <PC> noticed" inside that paper that only that PC's player login can
 see (the page's own ownership), and opens on their screen when it is added. Changing `notes`
 never shows the paper to anyone again. Notes do not travel when the paper is shown or given.
 Guide: when a PC's test, trade or past tells them something about a paper, add it to `notes` in
 the same reply (one Edit) as well as whispering it.
 
-**H. Show and give.** The holder's player gets two buttons on the open paper: **Show to...** and
+**I. Show and give.** The holder's player gets two buttons on the open paper: **Show to...** and
 **Give to...**, each listing the other PCs of the party. Show makes them readers and opens it on
 their screens; Give does the same and moves the holder (after "Give it to <PC>? You will no
 longer hold it."). The player's window asks the table GM window over the module's socket (as
@@ -230,33 +244,96 @@ Gamemaster window on it says so. The DM is told in its next digest and takes no 
 it (they are streets apart), the DM says so in one `> ` line. Giving to an NPC is said in words;
 the DM answers with `> Handout gone`.
 
-**I. Finding papers.** `/papers` in the chat, on that player's screen only, as `/map` and
-`/rules` work: "In your hands" and "Read before", each a link that opens the paper. It posts
+**J. Finding papers (round 2, answer 8).** `/papers` in the chat, on that player's screen only,
+as `/map` and `/rules` work: "In your hands" and "Read before", each a link that opens the paper. It posts
 nothing and the DM is not told. On the Gamemaster window it lists the papers of the PC played
 there. The DM Helper's `status` gains one line per PC that holds papers (`Papers: Miri holds 2:
 ...`), so a fresh DM conversation knows who has what.
 
-### Build 3: looks, maps, papers on a map, reading aloud (round 2, not asked yet)
+### Build 3: looks, map handouts, papers on a map, reading aloud
 
-Sketched here so Builds 1 and 2 leave room for it; its decisions are in round 2.
+**K. Looks (answer 9).** New `style` values beside `letter`, `chronicle` and `broadsheet`, all
+drawn with CSS, no generated art:
 
-- **Looks.** More `style` values, drawn with CSS and fonts, no generated art: `note` (a torn
-  scrap in a rough hand), `bill` (an official printed notice: big head, rule, a signature line),
-  `ledger` (a ruled account page from `rows`), `page` (a leaf torn from a printed book). A
-  `seal` uses one of Foundry's own icons. Print uses the WFRP4e system's Caslon Antique.
-  Handwriting needs two open-licence fonts added to the module with their licence files.
-- **Map handouts.** `"map": {of, around, miles, marks}` cuts a piece out of a travel map Dustin
-  owns, tints it like an ink sketch and marks it; made in the Gamemaster window from the travel
-  maps' own pictures and places, saved under `Data\worlds\malus\handouts\` and never in the
-  repo (it is book art).
-- **Papers on a map.** `"pin": {scene, at, label}` puts a map note that opens the paper for
-  whoever clicks it (a notice board, a bill on a gate). The sandbox's notice board moves to it.
-- **Read it to me.** A button on a paper the viewer can read: the narrator's voice, or the
-  writer's (`"voice": "<cast name>"`), on that player's computer only, never by itself.
+| `style` | What it is | Extra fields |
+|---|---|---|
+| `note` | a torn scrap in a hurried hand, a little askew | `hand` |
+| `bill` | an official printed notice: a big head, a rule, a signature line | `headline`, `signed` |
+| `ledger` | a ruled page from an account book | `rows: [["12 bolts of cloth", "4 GC"], ...]`, `text` above it |
+| `page` | a leaf torn from a printed book: print face, a page number, a drop cap | `number` |
+
+- `hand`: `neat` or `rough`, for `letter` and `note` (default: `neat` for a letter, `rough` for a
+  note). `seal`: `red`, `black`, `green` or a Foundry icon path; a wax seal at the foot, drawn
+  from one of Foundry's own icons (the build picks ones that exist in v14 and names them in the
+  README).
+- Print (`bill`, `page`, `broadsheet`) uses the WFRP4e system's Caslon Antique, which the system
+  already loads (take the family name from `systems/wfrp4e/wfrp4e.css`).
+- Handwriting needs fonts the PC does not have: two open-licence (SIL OFL) handwriting fonts, a
+  neat and a rough one, each under 200 KB, in `malus-narrator/fonts/` with their licence texts,
+  loaded by the module. If the cloud thread cannot fetch them, it says so and the two hands fall
+  back to italic Caslon until the files are in.
+- A reader who cannot read still sees Polyglot's script in place of the hand; the paper's shape,
+  seal and `seen` line stay.
+- `handouts/README.md` gets one example of each; the guide one line on which look fits what.
+
+**L. Map handouts (answer 10).** A paper may be a piece of a travel map Dustin owns:
+
+```json
+{ "title": "A map scratched on the back of a bill", "map": { "of": "The Reikland",
+  "around": "Weissbruck", "miles": 30, "marks": [{ "at": "Weissbruck", "label": "X" }],
+  "look": "sketch" } }
+```
+
+- `of` is a travel map by name or id (Scene Maker `journey {op: "maps"}` lists them); `around`
+  and a mark's `at` are a place the party knows, or `[x, y]` per cent across and down that map;
+  `miles` is the half-width of the piece.
+- The table GM window makes the picture when the paper is first handed over, from the travel
+  scene's own picture and the travel state's places (`travel.js`, `travel-geo.js`; used, not
+  changed): cut square, marks as ink crosses with labels in the rough hand, and for `"look":
+  "sketch"` (the default) drained of colour and tinted like ink on parchment with soft edges;
+  `"plain"` leaves the colours.
+- It is saved with Foundry's own upload to `worlds/<world>/handouts/maps/<id>.webp`. It is cut
+  from book or fan-map art, so it is **never written under `dm-kit/`** and never reaches the repo.
+- A name printed inside the piece is visible to the player. Guide: choose the piece knowing that
+  (`journey where` lists the printed names the party may not know), and pin what the party now
+  knows with `journey pin`, as the guide already says.
+- A map is a picture: no reading rule.
+
+**M. Papers on a map (answer 11).** `"pin": {"scene": "<scene name>", "at": "<a spot or way in
+the Scene Maker's where lists>" | [x, y] in yards from the map's top-left, "label": "Notice
+board"}` puts a marker on that scene that opens the paper.
+
+- A pinned paper is out in the world for anyone to find: its journal is made at once, every
+  player login may open it, and it pops up for nobody. A player who opens it becomes a reader
+  (their window tells the table GM window, which tells the bridge), and the DM's digest says so
+  once: `- Miri (Sable) read "Notice on the inn board" (pinned on "Old Toll Inn").` A player
+  opening it is that PC reading it, as a token moved by its player is that PC moving.
+- It has no holder until the DM hands it to someone (`> Handout for <PC>` when a player says they
+  tear it down); the pin then goes.
+- The reading rule applies as for any paper.
+- **A player must see and be able to click the marker without changing any Foundry setting.**
+  Foundry hides map notes behind a per-user switch unless told otherwise; the build proves from a
+  player login which of Foundry's own means does it in v14 (a note shown to all, or a small tile
+  with a click through Monk's Active Tiles, which is installed) and uses that.
+- The sandbox's notice board keeps working. Moving it from its own code (`sandbox.js`
+  `noticePin`) to this field is optional, and only when no other build holds `sandbox.js`.
+
+**N. Read it to me (answer 12).** A button on a text paper, for a viewer who can read it (the
+same check as G; never on a covered paper, a scrambled one or a picture).
+
+- The window asks the table GM window over the module's socket, which asks the bridge (`POST
+  /handout-voice {id, mode}`): players on their own computers cannot reach the bridge themselves.
+  The bridge renders the paper's `text` the way a whisper's clips are rendered (`_render_beats`,
+  `voice.py`) into the folder Foundry serves whisper clips from, named by the paper's id and rev,
+  so a second press and a second listener cost nothing.
+- The voice is the narrator's, or the writer's: `"voice": "<a name in voice/cast.json>"`.
+- It plays in the window that asked and nowhere else, with a Stop button. It never starts by
+  itself. The `seen` line and private notes are not read out.
+- Voice off or failing: the button says so and nothing else happens.
 
 ## Decisions
 
-### Round 1: ASKED 2026-11-20 10:24 UTC, NOT ANSWERED
+### Round 1: DECIDED (Dustin, 2026-11-20 10:33 UTC, "recc" to all six; do not re-ask)
 
 1. A catalogue of every owned module's handout art; the book's own handout is given unchanged,
    and the DM writes its own only when the book has none.
@@ -268,10 +345,25 @@ Sketched here so Builds 1 and 2 leave room for it; its decisions are in round 2.
 5. Reading follows the book: Read/Write and the paper's language, through Polyglot.
 6. A paper can carry a private note per PC.
 
-### Round 2: NOT ASKED YET
+### Round 2: DECIDED (Dustin, 2026-11-20 10:33:36 UTC, "recc" to all seven; do not re-ask)
 
-Privacy on the Gamemaster window, finding old papers, new looks, map handouts and papers on a
-map, reading aloud, and the order of the builds.
+7. On the Gamemaster window a paper that is not for the PC played there never pops up and opens
+   covered, with a Show button, as whispers are folded there.
+8. A private chat line with an Open button when a player gets a paper, and `/papers` to list what
+   their character holds and has read. Journal > Handouts stays.
+9. More looks: a torn scrap in a rough hand, an official printed bill, a ledger page, a page torn
+   from a book, wax seals. No generated art: Foundry's icons, the system's print font, two free
+   handwriting fonts added to the module.
+10. Map handouts cut from a region map he owns, marked like an ink sketch; the picture stays on
+    the PC, never in the repo.
+11. Any paper can be pinned on a map; whoever clicks the pin reads it.
+12. "Read it to me": a button; the voice plays on that player's computer only, in the writer's
+    voice when the DM has given one; never by itself.
+13. Three builds in the order above, each tested in Foundry before the next; they join the build
+    queue behind what is already waiting.
+
+Told to him as left out, with no objection: a paper as an item among a PC's trappings, and
+players writing their own papers.
 
 ### Settled from standing rules (not asked)
 
@@ -302,7 +394,8 @@ map, reading aloud, and the order of the builds.
 - **Campaign memory (map #3).** `papers.json` and `status.md` are records of who knows what
   (#14) and something players can look up later (#15). Nothing here adds to the start-of-session
   reading (#8, 60 KB): the DM learns who holds what from `status`.
-- **Private whispers** (c282e08): the same rule on the Gamemaster window (round 2).
+- **Private whispers** (c282e08): the cover (E) is the same rule on the Gamemaster window, and the
+  "You receive" line is folded there by the same code path as a whisper.
 
 ## Out of scope
 
@@ -318,11 +411,13 @@ map, reading aloud, and the order of the builds.
   `_take_table` and inside `_take_whispers`, `write_handout_status`, the sandbox reset, new
   `POST /handout-move`), a new `handouts.py` (the lines, the state, the status text; no Foundry,
   unit-tested like `ready.py`), `watch.py` (the new digest lines), `README.md`, new
-  `test_handouts.py`.
+  `test_handouts.py`; in Build 3 `POST /handout-voice` and the clip it renders
+  (`_render_beats`, `dm-kit/voice/voice.py` used as it is).
 - `dm-kit/voice/foundry-module/malus-narrator/`: `handouts.js`, a new pure file for what a
   window decides (who sees what, the "where it is" line, the fold, the reading check; node
   tests, like `offers.js`), a new `papers.js` (`/papers`, Show and Give, Build 2),
-  `narrator.js` (loading them).
+  `narrator.js` (loading them); in Build 3 a `fonts/` folder with two fonts and their licences.
+  `travel.js` and `travel-geo.js` are used by the map handouts, not changed.
 - `dm-kit/handouts/`: `README.md`, `_example.json`, new `book-handouts.json`, `papers.json` and
   `status.md` (written by the bridge). `dm-kit/sandbox/`: `SANDBOX.md`, `tests.md`, the start's
   handouts.
@@ -359,6 +454,8 @@ the sandbox's own clean-up removes.
 - `shown to` adds a reader and leaves the holder; `gone` clears the holder and the open paper
   says so, while the reader can still open it.
 - A wrong id changes nothing in Foundry and the next digest carries the line.
+- On the Gamemaster window a paper for a copy not played there did not open by itself, opens
+  covered, and Show uncovers it; its "You receive" chat line is folded there.
 - `miri-wanted-poster` is as it was (same journal, same players), and a recap file still works.
 - `node tools/book-handouts.mjs` lists the Enemy in Shadows and Middenheim pictures; a paper
   with `"book"` shows the module's own picture.
@@ -374,6 +471,17 @@ the sandbox's own clean-up removes.
 - A's Show opens the paper for B and makes B a reader; Give moves the holder; the digest has the
   line and no DM turn ran; with the Gamemaster window off, the button says it cannot.
 - `/papers` lists the right papers on each login and posts nothing.
+
+**Build 3**
+- Each new `style` renders with its own shape, and the two handwriting fonts are loaded
+  (`document.fonts.check`) in a player window.
+- A map handout's picture exists under `worlds/<world>/handouts/maps/`, shows the marks, and
+  nothing new lies under `dm-kit/handouts/art/`.
+- A pinned paper's marker is on the scene; a player login with untouched settings sees it, opens
+  the paper by clicking, and the digest has the "read" line once; `> Handout for` takes the pin
+  away.
+- "Read it to me" plays in the window that pressed it and in no other; a second press makes no
+  new clip; a scrambled or covered paper has no button.
 
 **What Dustin sees:** in the sandbox, the DM hands one player a letter in the middle of a
 scene. It opens on that player's screen as the DM tells it, that player shows it to another with

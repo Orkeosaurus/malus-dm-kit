@@ -66,3 +66,34 @@ _Avoid_: the CLI (that is World CLI itself)
 The flagged "Build bin" folder (one per document type) a build moves a whole document into instead
 of deleting it, renamed "(bin) <name>". Only Dustin empties it.
 _Avoid_: trash, recycle bin
+
+## Handouts
+
+**Handout** (also **paper**):
+One thing on paper in the story that players can open in Foundry: a letter, a bill, a note, a map.
+One file in `handouts/`, one journal once it is handed over. Players say "paper"; the files and
+code say "handout".
+_Avoid_: document, journal (that is only where it lives in Foundry)
+
+**Holder**:
+The one PC who has a paper in their keeping, or nobody (it hangs on a wall, burned, was taken).
+_Avoid_: owner (Foundry's word for a permission level)
+
+**Reader**:
+A PC who has been handed or shown a paper. A reader's player can open it for good, also after the
+paper is gone. Being a reader is not the same as being able to read it.
+_Avoid_: recipient, viewer
+
+**Prepared paper**:
+A handout file no PC has been handed or shown yet. Nothing of it exists in Foundry.
+_Avoid_: draft, hidden handout
+
+**Hand-over line**:
+A machine-read line in the DM's reply (`> Handout for`, `> Handout shown to`, `> Handout gone`) that
+the bridge carries out when that part of the reply reaches the table.
+_Avoid_: handout command
+
+**Book handout**:
+A picture or page an owned module ships as a handout. Given unchanged; listed in
+`handouts/book-handouts.json`.
+_Avoid_: official handout
