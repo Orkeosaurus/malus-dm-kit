@@ -4,7 +4,7 @@ Design thread: "Make the DM narrate clearly in normal chat", 2026-11-20 (Fable, 
 Build on Opus, in the repo (workflow rule 8), then the PC step.
 Status: **NOT READY. DO NOT BUILD YET.** Round 1 is DECIDED (Dustin, 2026-11-20 09:43 UTC: "recc"
 to all six), so Builds 1 and 2 below are decisions. Round 2 (seven questions: what the players see,
-the voice when replies come fast, brackets, the build order) was asked on 2026-11-20 about 10:05 UTC
+the voice when replies come fast, brackets, the build order) was asked on 2026-11-20 about 09:50 UTC
 and is NOT answered: Build 3 and the two marked amendments are recommendations until it is. Nothing
 is built before round 2 is answered, because it sets which build goes first.
 
@@ -372,7 +372,7 @@ tokens, walls and NPC cards, never a campaign.
 6. Two steps (Builds 1 and 2), each tested in Foundry before the next, with the old panel one switch
    away until a real session has run on chat.
 
-### Round 2: asked 2026-11-20 about 10:05 UTC, NOT answered (each recommended "yes")
+### Round 2: asked 2026-11-20 about 09:50 UTC, NOT answered (each recommended "yes")
 
 1. Setting the scene at a session's start, on arrival and when a fight starts, with what the
    characters already know; Foundry says when one is due; about 200 words allowed; a late player
