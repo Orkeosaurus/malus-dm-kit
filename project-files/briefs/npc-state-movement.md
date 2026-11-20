@@ -1,0 +1,519 @@
+# Build brief: NPCs have a state and really move
+
+Design thread: "Give NPCs a state and real movement", 2026-11-20 (Fable, xhigh effort). Build on
+Opus, in the repo (workflow rule 8), then the PC step.
+Status: **DRAFT. DO NOT BUILD.** Round 1 (nine questions) is answered by Dustin. Round 2 (seven
+questions) is asked and NOT answered: everything marked R2 below is the recommended answer, not a
+decision.
+Comes after token placement Build 1 (`token-placement.md`) and after `fights-by-code.md`.
+
+## Goal
+
+Dustin's playtest notes, 2026-11-20 (three players in the sandbox): "NPCs need a 'state' and a way
+for Claude to track what they're currently doing and their next logical actions within the rules
+of the game. They need to be actually moved in game, not just teleported."
+
+Every NPC on a map has a state the DM cannot lose: where they are, what they are doing, what they
+do next. The DM still decides what an NPC does; code remembers it and works out what the rules
+allow. When an NPC moves, its token walks there by a real route, players see it go, and in a
+fight it goes no further than the book lets it. Generic: nothing here knows a campaign, an
+adventure, a map or a PC.
+
+## What went wrong on 2026-11-20 (read from `dm-kit/sandbox/findings/2026-11-20.md`, #14 to #20)
+
+- The DM put "Toll-keeper's cousin 1" and "2" on the map mid-fight with `manage-actors`. They
+  appeared out of nothing, in view.
+- It sent them with `move-token` in a straight line. Foundry v14 cuts a scripted move at the first
+  wall: both stopped 37% and 36% of the way along their lines, at x = 6465 px. Every later
+  `move-token` and `update-document` left them there ("stored the position 6465, 3247 instead of
+  5400, 2850", "reading it back shows no change"). They stood at that wall for the rest of the
+  fight while the DM's words carried on.
+- Nothing told the DM, turn by turn, where each foe stood, whom it could reach or what it had
+  said it would do. It kept that in its head, across 61 fight turns.
+- The DM's guide still says "Move with `move-token`" and "Place NPC tokens first (`manage-actors`
+  place)": raw coordinates, straight lines, no check.
+
+## Decisions (Dustin, 2026-11-20; do not re-ask)
+
+Round 1, "recc" to all nine (09:42 UTC):
+
+- **Q1 What a state holds.** For every NPC on the map: where they are (read off the map by code),
+  what they are doing now, what they do next and what would set it off. The DM writes "doing" and
+  "next" in a few words. Code keeps them on the token and hands the list back when a conversation
+  starts fresh, the map changes or a line changes.
+- **Q2 Who picks the next action.** The DM picks, as roleplay. Code never acts for an NPC by
+  itself. It remembers, and it works out what the rules allow.
+- **Q3 A turn sheet in a fight.** Before each NPC's turn the DM is handed: Wounds, Conditions and
+  what they stop, Advantage, who is in reach, how far it can Walk, Run or Charge and which PCs
+  that reaches, and any creature trait that binds what it does.
+- **Q4 NPC moves are held to the book in a fight** (Core p. 165). Code measures the walked route.
+  A move that is too far stops where the yards run out. An NPC leaves a foe's reach only by
+  Disengaging or Fleeing, whichever the DM names. No limit outside a fight. This REPLACES the
+  line in `token-placement.md` that left "how far a foe may move in a Round" to the DM.
+- **Q5 How a walk looks.** A route round walls and furniture at a brisk pace, two or three seconds
+  across a room. The NPC opens an unlocked door on its way and leaves it open. A locked door
+  stops it unless the story gives it a key.
+- **Q6 Arriving and leaving.** An NPC who arrives comes in through a door or the map's edge and
+  walks to their place. One who leaves walks out and the token is put away, not deleted. A token
+  appears on the spot only when the map first opens, where no PC can see it, or when something
+  truly appears (a spell, a daemon).
+- **Q7 Moving by themselves.** Only three routines, and only when the DM sets one on purpose:
+  follow someone, walk a beat between spots, go somewhere at a set hour. No random wandering.
+  All stop when a fight starts. Second build.
+- **Q8 People who leave the map.** Anyone with a name keeps where they went and what they were
+  doing. Crowds and nameless foes are forgotten.
+- **Q9 Build order.** Token placement Build 1 first, then this on top of it.
+
+Round 2, asked 2026-11-20, NOT answered (recommended answers):
+
+- **R2-1 Tripwires.** A "next" whose trigger code can see (a PC comes within so many yards, a PC
+  enters a room, a door opens, the NPC is hurt) arms a hidden watch and wakes the DM when it
+  happens. Any other trigger stays a note the DM reads.
+- **R2-2 A player's token that goes too far in a fight** is never blocked or put back by code.
+  The DM is told quietly and settles it in words.
+- **R2-3 Groups.** A group that acts together shares one line. A member gets its own line the
+  moment it does something different. In a fight every foe has its own turn sheet.
+- **R2-4 What the table sees.** In a fight NPCs move one at a time in turn order, each finishing
+  before the next starts. Outside a fight a group walks together. No ruler line, and the screen
+  never pulls a player's view to the mover.
+- **R2-5 Hirelings.** On a map a hireling follows its employer by itself until a player sends it
+  somewhere or tells it to wait. In a fight it stops following. Second build.
+- **R2-6 A stopgap now.** A short note in the DM's guide until the builds land (done by the
+  design thread, text only).
+- **R2-7 What ships first.** Build 1: the state and its hand-over, walking moves with doors,
+  arriving and leaving, the fight limits, the turn sheet, the tripwires. Build 2: the three
+  routines, hirelings following, remembering named people who left the map.
+
+Rules that already stand and bind this build (not asked):
+
+- A state is the DM's own note. No player ever sees it, Dustin included, like watches and
+  offstage clocks (2026-11-17).
+- The DM never moves, speaks or chooses for a player character. No action here moves a PC's token.
+- Map tools never put NPCs on a map by themselves. This build decides how and where an NPC the
+  DM named moves, never who is there.
+- Words and map agree (2026-11-18).
+- A book NPC does what the owned book says they do in that scene. "Doing" and "next" for a
+  published character come from the book; the DM improvises only for incidental people.
+- No book has a morale rule: foes break as their nature and the book have it (DM guide,
+  "Fights"). The turn sheet shows the facts; it never decides that someone runs.
+- Allies fighting NPCs get one line or one open roll, not a turn each.
+- Usage counts (106 DM turns an hour on 2026-11-20): nothing here may add a tool call to a
+  fight turn, and every line handed to the DM is short.
+
+## Out of scope
+
+- Code that chooses what an NPC does (tactics, targets, morale). Q2.
+- Attacks, damage, Advantage sums and Conditions from a hit: `fights-by-code.md`.
+- Named spots, roles, marks on maps, `check`: `token-placement.md`. This build uses them.
+- Turning tokens to face their way (portraits). Mounted movement, vehicles, boats, swimming and
+  climbing rates: the DM rules those in words and may `force` the token.
+- Showing players anything of a state. A picture or name change when a stranger becomes known:
+  `token-art-known.md`.
+- Moving or blocking a player's token, for any reason.
+- Deleting tokens. A leaver's token is put away (hidden and marked), never deleted.
+
+## Design
+
+### 1. The state record
+
+On each NPC token, flag `flags.world.malusState` (GM-only by nature of token flags; never put in
+a tooltip, a name or anything a player's client draws):
+
+    { doing: "serving at the bar", next: "bars the door if a blade is drawn",
+      when: { kind: "near", who: "pcs", within: 5 } | "words only",   // R2-1
+      watch: "w12",            // the watch this trigger armed, if any
+      group: "Bandit",         // tokens cast together share it (R2-3)
+      since: <world time>,     // when doing was last set
+      turn: { combat, round, moved, how, from: [x, y] },   // this Turn's movement, in a fight
+      gone: { at: <world time>, by: "yard gate" } }        // put away after leaving
+
+- Wounds, Conditions, Advantage, Movement and traits are NEVER copied into the flag. They are read
+  live from the WFRP4e system each time.
+- The place in words ("behind the bar, taproom") is worked out each time from the token's
+  position by the token placement engine (`where`), never stored.
+- A token with no flag has no state yet. That is allowed (a book scene's own tokens, tokens from
+  before this build) and the hand-over says so.
+- A group: tokens made by one `cast` entry with `count` over 1 get the same `group`. Setting the
+  state of the group name sets every member that still carries it. Setting one member by its own
+  name clears its `group`. The hand-over prints members with the same group, doing and next as
+  one line ("Bandit 1 to 4: ...").
+
+### 2. How the DM sets and changes a state
+
+All three ride on things the DM already does. None adds a request.
+
+- **At `cast`:** `cast {who: [{name, ..., doing?, next?, when?}]}`.
+- **With a move:** `move {..., doing?, next?}` and the `then` part of a `> Move:` line set what
+  they do on arrival.
+- **A machine-read line in the reply,** for a change with no move:
+
+      > NPC: Marta Holz, doing counting the takings; next goes up to bed at midnight
+      > NPC: Bandit, doing lying in wait behind the wall; next rush whoever opens the gate; when the yard gate opens
+
+  Grammar: `> NPC: <token name, name prefix or group>, doing <words>[; next <words>][; when <trigger>]`.
+  `doing` alone keeps the old `next`; `next -` clears it.
+
+`> NPC:` and `> Move:` lines hold secrets (a hidden foe's plan). They are never shown and never
+spoken: they are cut wherever the DM's reply is put in front of players (the panel today,
+Foundry's chat if `dm-in-chat.md` is built), the same way `> Table:` lines are.
+
+### 3. Handing the state back to the DM
+
+The table GM's client (new `malus-narrator/npc.js`) posts the players' scene's roster to the
+bridge whenever it changes, at most once every two seconds: for each NPC token that is not put
+away, its name, group, place in words, distance to the nearest PC, hidden or not, doing, next,
+whether a watch is armed, and who changed it last (the DM's own line or tool, a routine, a
+trigger, the GM's hand). New bridge endpoint `POST /roster` (per mode, like `/observe`).
+
+The bridge puts a block in the DM's prompt, after the digest and before the NPC cards:
+
+    [Who is here, from the DM Helper. Yours alone: never read out or shown.]
+    - Marta Holz: behind the bar, taproom, 6 yd from Gundrik. Doing: serving. Next: bars the door if a blade is drawn (watched).
+    - Bandit 1 to 3 (hidden): behind the yard wall, 14 yd from Miri. Doing: lying in wait. Next: rush whoever opens the gate (watched).
+    - Wilma Rook: stable yard. No state yet.
+
+- **The whole list:** on the first prompt of a conversation (so also after a refresh by
+  `dm-fresh-conversations.md`), when the players' scene changes, after a `rebuild`, and when
+  the DM calls `status` or `where` (both print doing and next beside each token).
+- **Changed lines only,** riding with the next prompt: a line that changed by anything other
+  than the DM's own hand in its last reply (a trigger fired, a routine moved someone, the GM's
+  hand dragged a token to another room, a token was added or put away by someone else).
+- **Never more than twelve lines;** nearest to the PCs first, then "(+N more: call status)".
+- Tokens with no state are named once per visit to a scene, in one line, so the DM sets them.
+- Each line is plain words, built by a pure function with tests. Target: under 160 characters.
+- In the campaign's start-of-session reading (`campaign-memory-reading.md`, decision 4) this
+  block counts toward the 10 KB share of "Foundry status answers".
+
+### 4. Moving: one action, a real route
+
+Token placement Build 1 gives `move {who, to, force?}`, the pure engine `placement.js` and its
+`route`. This build changes and adds:
+
+**The route** (`placement.js`):
+- It returns the waypoints, the length in yards along the path, and the doors it passes.
+- A closed, unlocked door is passable: the route goes through it and lists it. A locked door is a
+  wall, unless the call says `key: true` (the story gives this NPC the key).
+- Tokens hostile to the mover block the way. Others can be passed but not stood on.
+- `fly: true` for a creature with the Flight trait (Core p. 339: it "ignores all intervening
+  terrain, obstacles, or characters"): a straight line over fences, cliffs, furniture, props and
+  people, up to its Flight rating in a fight. A wall that also blocks sight (a building's wall,
+  a cave's rock) still stops it.
+
+**The walk** (new code in `scene-maker.js` `move`, used by everything below):
+- `TokenDocument#move(waypoints, options)` with `method: "api"`, `showRuler: false`,
+  `autoRotate: false`, and walls left ON in `constrainOptions` as a safety net: the route already
+  avoids them, so a cut move means a bug and is reported, not hidden.
+- Pace through `animation.movementSpeed`: walk 4 grid sizes a second (8 yards), run, charge and
+  flee 8. A walk longer than six seconds is sped up to take six.
+- The walk is split at each door on the way: walk to the door, set it open (`ds` open, everyone
+  sees it and sight updates), walk on. The door stays open; `shut: true` closes it behind.
+- The action waits for the movement's `finished` promise, reads the position back, and answers
+  with where the token really is, in words, from the token placement engine: "Wilma Rook walked
+  14 yd from the bar to the stable door, through the kitchen door (now open). She is by the
+  stable door, 6 yd from Miri."
+- A hidden token moves hidden. Nothing pans or pings any player's screen.
+- A PC's token: refused, "players move their own tokens".
+- No route: nothing moves and the answer names what is in the way (which door is locked, "walled
+  off", "Gundrik stands in the only way through"). `force: true` puts the token there without a
+  walk (a window climbed, a rope used); the answer says it did not walk and the DM tells it.
+
+**Two ways to ask:**
+
+| Way | Use |
+|---|---|
+| The tool: `move {who, to, how?, key?, shut?, force?, doing?, next?}` | When the DM needs the answer before it speaks: is there a way, where did they end up. Out of a fight mostly. |
+| The line: `> Move: <who> to <place>[, walk \| run \| charge \| disengage \| flee \| fly][, with the key][, then <doing words>]` | In a fight, and for any plain move. No tool call. |
+
+- `<place>` in a line is anything `at` takes in words: a spot, a room, an area, a way in, a door
+  ("the kitchen door"), another token's name (it stops in reach of that token), `out` or
+  `out by <way in>` to leave.
+- A line that did what it said sends nothing back. A line that could not (stopped short, no
+  route, refused) comes back to the DM as one "[Move]" note with the same words the tool would
+  answer, so the DM corrects its story in the next beat.
+- **Lines run in the order written, one at a time.** One reader walks a DM reply top to bottom
+  and awaits each line before the next: `> Move:`, `> NPC:`, `> Combat:`, and `> Attack:` and
+  `> Damage:` from `fights-by-code.md`. So `> Move: Bandit 2 to Gundrik, charge` has finished
+  before `> Attack: Bandit 2 on Gundrik` is rolled, and both before `> Combat: next`. The reader
+  is `combat.js`'s poller made general (`lines.js`); whichever of the two builds lands second
+  joins it. A `> Move:` line runs the Scene Maker's `move` action on the table GM's client, so
+  there is one implementation.
+
+### 5. In a fight: the book's limits (Core p. 165)
+
+New pure file `dm-kit/foundry/npc-rules.js` (in the deploy map, loaded by `scene-maker.js`, also
+readable by the module through `globalThis.MalusNPC`). Plain data in, plain data out, tested with
+`node --test`. It reads nothing itself; the caller hands it the live numbers.
+
+- **Allowance.** Walk = 2 x Movement yards, Run = 4 x Movement (x 1.5 with the Stride trait,
+  Core p. 342). Flight N: up to N yards flying. Conditions (Core pp. 167 to 169): Prone, the Move
+  only stands them up or crawls half Movement in yards (at 0 Wounds, crawl only); Stunned, half
+  movement and no Action; Entangled and Surprised, no Move; Unconscious, nothing; Broken, the
+  Move and Action must be used to run away and hide.
+- **This Turn's tally.** `malusState.turn` adds up the yards a token has moved since its turn
+  began (reset when the tracker reaches it). Two moves in one Turn share the allowance.
+- **What a move counts as.** With no `how`, the length decides: up to Walk is a walk, up to Run a
+  run. Beyond Run the token walks the route as far as Run reaches and stops there; the answer
+  says how many yards short and where it stands.
+- **Charge** (`how: "charge"`): the mover must not be in a foe's reach at the start; the target
+  is a token; the token stops in reach of it. The answer says whether the +1 Advantage applies
+  (the target was at least Movement yards away at the start and within Run). The tally keeps
+  `how: "charge"` and the yards, and `MalusNPC.chargedThisTurn(token)` answers it, so the
+  `> Attack:` line of `fights-by-code.md` gives the Advantage and nothing counts it twice.
+- **In reach.** Two tokens are in reach when the gap between their edges is one square (2 yards)
+  or less and no wall lies between them. "Foe" is by disposition: hostile against friendly and
+  PCs. Neutral tokens are nobody's foe.
+- **Leaving a foe's reach.** A move that starts in a foe's reach and ends out of it needs a `how`:
+  - `disengage`: allowed when the mover has more Advantage than every foe in reach; its
+    Advantage then goes to 0 (set through the system, one hand on the number). Otherwise refused,
+    with the rule: it must first win an Opposed Dodge/Melee Test as its Action; after a win the
+    DM writes `disengage, won`.
+  - `flee`: the token runs up to its Run directly away, or to the place named. The answer names
+    each foe it left: "+1 Advantage and one free attack at +20 for Gundrik (Core p. 165): give it
+    with `> Attack: Gundrik on Bandit 2, free`" (the free attack goes through the fight engine).
+    Put the `> Attack:` line BEFORE the `> Move:` line: the blow lands as they turn.
+  - Neither: refused, with both options in one line.
+  - `not engaged` on the line (or `engaged: false` on the tool) when neither has attacked the
+    other for a full Round (Core p. 159): the move goes ahead as a plain one.
+- A Swarm ignores reach when it moves (Core p. 342).
+- Outside a fight none of this applies: the whole route is walked.
+- Off the map's edge or out by a way in during a fight: the token is put away and taken off the
+  tracker. A chase after it is `procedures/pursuit.md`, as now.
+
+### 6. The turn sheet
+
+A pure function in `npc-rules.js`, `turnSheet(facts)`, about 300 characters a foe. The fight
+engine of `fights-by-code.md` calls it at the "Next: ..." end of its result line and in the
+initiative message, for the NPC turns that come before the next PC's turn. If that build is not
+in yet, `combat.js` adds it to its own notes the same way.
+
+    Bandit 2: Wounds 9/12, Adv 1. Walk 8, Run 16 yd. In reach: nobody. Reaches: Gundrik 6 yd
+    (walk, or charge for +1 Adv), Miri 14 (run or charge), Lambert 22 (not this Turn). Plan:
+    goes for the smallest; gives up when alone.
+    Wolf: Wounds 4/10, PAST HALF. Bestial: flees past half Wounds unless cornered or guarding
+    young; defends only with Dodge. Prone: its Move only stands it up. In reach: Lambert.
+    To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing
+    gives Lambert +1 Advantage and a free attack at +20.
+
+- Distances are route lengths from the engine, not straight lines.
+- "Plan" is the token's `next`. Nothing is suggested by code.
+- Traits printed, each with its rule in a few words and its page, only when the actor has it
+  (read from the actor's trait items): Bestial, Territorial, Stupid, Skittish, Belligerent,
+  Hungry, Frenzy, Hatred, Animosity, Afraid, Fear, Terror, Stride, Flight, Swarm, Trained. The
+  short texts live in one table in `npc-rules.js`, in our own words with the Core page; a trait
+  not in the table is named only.
+- Conditions printed with what they stop this Turn (section 5).
+- Allied NPCs (friendly disposition, a hireling) get no sheet: one line or one open roll, as the
+  guide has it.
+
+### 7. Arriving and leaving
+
+- **Arriving:** `cast {who: [{..., from: "<way in, door or edge>"}]}` makes the token at that
+  entrance and walks it to its place (`at` or its role's spot). A `> Move:` cannot make a token;
+  arriving is always `cast`.
+- **When `cast` may put a token straight on its spot:** the scene became the players' scene less
+  than a minute ago or is being prepared (`go: false`); or no PC token has a clear line of sight
+  to the spot (the engine's `unseen`); or the token is cast hidden; or the call says
+  `appears: true` (a spell, a daemon, something that truly appears). Otherwise `cast` brings
+  them in by the way in it was given, else the nearest way in, and the answer says so: "Wilma
+  Rook came in by the yard gate and walked to the bar." The DM's words follow the answer.
+- **Leaving:** `to: "out"` (optionally `by`) walks the token to that way in or the nearest edge.
+  Then it is put away: hidden, `malusState.gone` set, taken off the combat tracker if on it.
+  `where`, `status` and the roster leave put-away tokens out and count them in one line.
+- **Coming back:** a `cast` of a name that has a put-away token on that scene brings the same
+  token back in (Wounds, Conditions and look kept), by `from` or by the way it left.
+- `rebuild` keeps its own rules. A put-away token that was not in the map's start is taken off
+  and listed like any token added since.
+
+### 8. Tripwires (R2-1)
+
+`when` takes a small fixed set that maps onto the DM Helper's watches (`dm-helper.js` `watch`,
+`watch.js`):
+
+| In a line | Watch |
+|---|---|
+| `when a PC comes within 5 yards` (or `within 5 yards of <token>`) | `near` on this token (`los` when it says "sees") |
+| `when someone enters the cellar` | `area` on that room, area or Region |
+| `when the cellar door opens` | `door` |
+| `when hurt`, `when below half Wounds`, `when at 0 Wounds` | `vital` on this token's own actor |
+| `when <Condition>` (Broken, Prone ...) | `condition` |
+| anything else | kept as words: "not watched, yours to notice" in the answer |
+
+- The watch is made by code, marked as owned by the token, `once: true`, with the note
+  "<NPC>'s next: <the next words>". It is removed when the state's `next` changes, the token is
+  put away or the scene's watches are cleared.
+- It trips as watches do today: an alert turn outside a fight (held during one). The alert names
+  the NPC and repeats its `next`, so the DM acts on it.
+- Unlinked tokens share an actor: a `vital` or `condition` trigger must watch the token's own
+  synthetic actor, not the name. Check `watch.js` handles that; fix it there if not.
+
+### 9. Players' tokens in a fight (R2-2)
+
+Players move their own tokens and code never stops them. While a fight runs, `watch.js` adds two
+facts to the digest, each once per PC per Turn:
+
+    - Miri (Sable) has moved 22 yd this Turn. Her Walk is 8, Run 16.
+    - Miri (Sable) left Bandit 2's reach without a Disengage (Advantage: Miri 0, Bandit 2 1).
+
+The DM settles them in words by the rules (a Run, a Flee and its free attack, or "put it back,
+please"). Nothing is refused, nothing is moved.
+
+### 10. Groups and what the table sees (R2-3, R2-4)
+
+- In a fight, lines run one at a time (section 4), so NPCs move one after another in turn order.
+- Outside a fight, a `move` naming a group walks the members together, each by its own route,
+  spread on arrival as token placement does for groups.
+- No ruler line is drawn for a walk (`showRuler: false`), and no client's view is panned or
+  pinged to the mover (section 4). Players see the token go if their own token can see it.
+
+### 11. The DM's instructions (`dm-kit/CLAUDE.md`, `dm-kit/sandbox/SANDBOX.md`)
+
+Replace what token placement Build 1 wrote about `move` and add, in about 25 lines and no more:
+
+- "Using Foundry": NPCs arrive with `cast ... from`, move with `move` or a `> Move:` line, leave
+  with `out`. `manage-actors` (place), `move-token` and `update-document` on a token are the
+  last resort after the Scene Maker has refused, and never in a fight. The stopgap note of R2-6
+  comes out.
+- A short section "NPCs: state and turns": every NPC you put on a map gets `doing` and `next`
+  the moment you establish them; change the line when what they do changes; the block "Who is
+  here" is your memory of the room, so describe from it. A book NPC's lines come from the book.
+- "Combat": place with `cast`, never `manage-actors`. On each NPC turn read its turn sheet,
+  choose as that NPC would (its plan, its card, its nature), write `> Move:` then `> Attack:`
+  then `> Combat: next`. Say only what the sheet makes possible. A "[Move]" note means the token
+  is not where your words put it: correct the words in the next beat.
+- The two digest facts about a PC's movement and how to settle them.
+- Machine-read lines list: `> Move:` and `> NPC:`, one example each.
+- If `haiku-fights-and-help.md` is built: add "NPCs: state and turns" to the fight desk's
+  section list in `panel\fight-config.json`.
+
+### 12. The sandbox
+
+`dm-kit/sandbox/test-card.json` gains lines: an NPC walks across the inn and through a door;
+someone comes in by the gate and someone leaves; a foe charges; a foe tries to leave a fight.
+The hub's people in `start.json` get `doing` and `next`.
+
+## Build 2 (after Build 1 has passed its PC step)
+
+- **Routines** (Q7), on the state as `routine`, set only by the DM:
+  `> NPC: <who>, follows <token>` | `beat <spot>, <spot>[, ...]` | `at 23:00 to <spot>[, then <doing>]` | `stop`.
+  New `malus-narrator/routines.js` on the table GM's client. Follow: when the followed token has
+  stopped for a second, walk to within two yards of it by the route; never onto another scene.
+  Beat: walk spot to spot with a pause at each, only while players are on that scene and the
+  game is not paused. Timed step: when world time passes the hour (`pass`, or the calendar moved
+  by hand), walk there if players are on the scene, else just be there. A fight on the scene
+  stops every routine there; the roster then says "routine stopped by the fight" and the DM
+  restarts what still makes sense. Routine moves are not digest news, except a timed step (one
+  line).
+- **Hirelings follow** (R2-5): `wages employ`, and a hireling brought onto a map with the party,
+  set `follows <employer's token>`. A `> Move:` or a `doing` for that hireling ends it ("wait
+  here"); `follows` starts it again.
+- **People who left the map** (Q8): when a token with a name (tied to an NPC card through
+  `flags.world.malusLook`, or a linked actor) is put away, its last doing, next, the place and
+  the game time go into the "DM Helper" journal (flag `world.dmHelperPeople`; the sandbox twin
+  for sandbox scenes). `status` lists them under "Away" with how long ago. A later `cast` of
+  that name anywhere answers with the last known line. When a place is reopened after an hour
+  or more of game time, each state in the roster shows its age ("set 2 days ago") so the DM
+  sets it for the hour. New campaign: `people {op: "clear"}` joins the guide's reset list.
+
+## What it touches
+
+- New: `dm-kit/foundry/npc-rules.js`, `dm-kit/voice/foundry-module/malus-narrator/npc.js`,
+  `.../lines.js` (unless `fights-by-code` made it), `tools/test/npc-rules.test.mjs`,
+  `tools/test/npc-roster.test.mjs`, `dm-kit/build-test/npc-movement/`. Build 2:
+  `.../routines.js` and its test.
+- Changed: `dm-kit/foundry/placement.js` (route length, doors, blocking tokens, fly),
+  `dm-kit/foundry/scene-maker.js` (`cast` from/doing/next/when and the on-the-spot rule, `move`
+  walk and limits, `where`), `dm-kit/foundry/dm-helper.js` (`status` prints doing and next;
+  owned watches; Build 2 `people`), `malus-narrator/combat.js` (the reader, the sheet in its
+  notes), `watch.js` (roster post is NOT here, only the two PC facts and token-level vitals),
+  `narrator.js` (imports), `panel.js` (cut `> Move:` and `> NPC:` lines), `dm-kit/panel/bridge.py`
+  and `watch.py` (`/roster`, the block), `test_watch.py` or a new `test_roster.py`,
+  `tools/deploy-map.json`, `dm-kit/CLAUDE.md`, `dm-kit/sandbox/SANDBOX.md`,
+  `dm-kit/sandbox/test-card.json`, `dm-kit/sandbox/start/start.json`.
+- In the Foundry world: nothing but token flags, door states and positions on scenes in play.
+  The PC step's test scene is made and removed by its script.
+- Other builds in these files: token placement Build 1 (`scene-maker.js`, `placement.js`),
+  token art (`cast`), fights by code (`combat.js`, `panel.js`, the guide), DM in chat
+  (`panel.js`, `bridge.py`), fresh conversations (`bridge.py`). They run one at a time; the
+  coordinator has the order. Pull first and stay out of lines an open build is changing.
+
+## How to check it worked
+
+**A read-only probe first** (PC step, hidden login, a scratch scene; write what it finds into
+this brief under "Choices made in the build" before any other code):
+
+- `TokenDocument#move(waypoints, options)` on a gridless scene in v14.370: does it walk the
+  waypoints, does `movement.finished` resolve true, what does `constrained` say.
+- The 2026-11-20 failure replayed: a plain `update({x, y})` across a wall is cut at the wall.
+- Whether `animation.movementSpeed` sets the pace as the API page says, and what every client
+  sees when the hidden login starts the move.
+- How the WFRP4e system stores Advantage, Movement, the Stride and Flight traits and each
+  Condition on a token's own actor.
+
+**In the cloud** (`node --test tools/test/*.test.mjs`, the panel tests, `node --check`, JSON
+parses), on a made-up inn with a bar, a kitchen door, a locked store room, a yard and three PCs:
+
+- Allowance for Movement 0 to 10, with Stride, with Flight, and under Prone, Stunned, Entangled,
+  Surprised, Unconscious and Broken.
+- A move of 6, 12 and 22 yards for Movement 4: walk, run, and stopped at 16 with "6 yd short".
+  Two moves in one Turn share the allowance.
+- Charge: the +1 Advantage only when the target began at least 4 yards away and within 16;
+  refused from inside a foe's reach; `chargedThisTurn` true after it and false next Turn.
+- Leaving reach: refused with no `how`; `disengage` allowed only with more Advantage and sets it
+  to 0; `flee` names every foe left and the free attack; `not engaged` passes.
+- The route goes through the closed kitchen door and lists it; the locked store room is "locked"
+  and nothing moves; `key` passes; a hostile token in a doorway blocks, a neutral one does not.
+- A flyer crosses the yard fence and not the inn wall.
+- The turn sheet for a fixture foe is under 320 characters and has every part; a Bestial wolf
+  past half Wounds says so; a foe with no traits prints none.
+- The `when` grammar: each row of the table in section 8, and an unknown trigger kept as words.
+- The roster block: twelve-line cap, groups folded, changed-lines-only, nothing when nothing
+  changed, the "no state yet" line once.
+- `> Move:` and `> NPC:` lines are cut from shown and spoken text; the reader runs mixed lines
+  in order.
+
+**In the PC step** (docs/agents/pc-step.md; players out, world backup first), a script in
+`dm-kit/build-test/npc-movement/` on a scene "zz Movement test" opened from `seven-rays-inn`:
+
+- `cast` with `from`: the token is made at the gate and ends at the bar; read back by `where`.
+- A `cast` in a PC copy's line of sight with no `from` comes in by a way in; one out of sight is
+  placed on the spot; `appears: true` is placed on the spot.
+- A walk through a closed door: the door is open afterwards, the token is past it, and the
+  movement was not cut. A locked door: nothing moved. A 20-yard walk takes two to four seconds.
+- A fight with two Core "Human" foes and the three PC copies: the sheet reaches the bridge
+  (`POST /digest` peek); a move beyond Run stops at Run; a charge sets the flag; leaving reach is
+  refused, then passes with `flee`; a planted PC copy is exactly where it was at the end.
+- `out`: the token is hidden, marked gone, off the tracker, and not deleted; `cast` again brings
+  the same token id back.
+- A tripwire: `when a PC comes within 5 yards` makes one watch; moving a PC copy there trips it
+  and the bridge receives the alert with the NPC's `next`.
+- The roster: the whole list after a scene change, one changed line after the GM's hand drags a
+  token to another room, nothing after the DM's own `> NPC:` line.
+- With the DM in the loop (the sandbox conversation, about 15 Sonnet turns): a short scene and
+  six fight turns. The DM made no `move-token`, `manage-actors` place or `update-document` call;
+  every NPC it spoke of moving has a token where `where` says; requests per fight turn in
+  `usage.jsonl` (if `dm-fresh-conversations` is in) are no higher than before this build.
+- `get-scene-image` of the test scene, looked at: nobody on a wall, the open door open.
+- `--cleanup` removes the test scene after Dustin's OK, as in earlier builds.
+
+Finished (workflow rule 5) when the PC step has passed, it is pushed, the reply says what was
+checked, and project memory (`npc-state-movement-design.md`) says it is live.
+
+## Facts looked up (so the build does not look again; verify on the PC)
+
+- Foundry v14 API pages (foundryvtt.com/api/v14): constrain options `ignoreWalls` (default
+  false), `maxDistance`, `maxCost`, `history`; movement options `method` (default "api"),
+  `constrainOptions`, `autoRotate`, `showRuler`, `planned`, `animate`, `animation.movementSpeed`
+  (grid sizes per second), `animation.duration`; waypoints `x`, `y` (top-left px), `action`,
+  `checkpoint`; a token's movement data has `constrained`, `passed`, `pending`, `finished`
+  (a promise, true when it completed), `animation.ended`; hook `moveToken`. The page for
+  `findMovementPath` says nothing about gridless scenes, so the route stays our own.
+- Core p. 165: a Turn is a Move and an Action; the Movement Table; Charging; Disengaging;
+  Fleeing; Running (the Action, Average Athletics, Run + SL yards more). p. 159: Engaged ends
+  after a full Round with no attack either way. pp. 167 to 169: the Conditions above.
+  pp. 338 to 343: the traits above. Territorial: fights to the death for its ground and "will
+  not normally pursue enemies if they flee this area". Bestial: flees past half Wounds unless
+  protecting young, cornered or Territorial, then Frenzy.
+- Today's code: `cast` and `placeTokens` in `scene-maker.js` set only `flags.world.sceneMaker.placed`;
+  `combat.js` reads `> Combat:` lines from the bridge's `/state` history on the table GM's
+  client and answers through `/say` with `kind: "roll"` (one DM turn each); `watch.js` posts
+  events to `/observe`; the bridge builds the prompt in `DM._compose` (digest, NPC cards).

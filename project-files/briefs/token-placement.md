@@ -5,6 +5,17 @@ in the repo (workflow rule 8), then the PC step.
 Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-19. Build 1's PC step
 needs Foundry open and no player in the game. Spec issue: #2 on the repo.
 
+**Changed 2026-11-20** (Dustin, design thread "Give NPCs a state and real movement", brief
+`npc-state-movement.md`, which is built on top of this one):
+
+- How far a foe may move in a Round is no longer left to the DM. In a fight code holds NPC
+  moves to the book (Core p. 165). That is the later build's work: build no limit here, and do
+  not write "the DM's rules call" into the guide.
+- A walking NPC opens an unlocked door on its way and leaves it open. Also the later build's
+  work. To save it a rewrite, have `route` return the path's length in yards and the doors it
+  passes, and take an option that lets it pass a closed, unlocked door (off in this build, so
+  `move` here still answers "the door is closed").
+
 ## Goal
 
 Dustin, 2026-11-19: "i can see we still need to improve token placement".
@@ -200,7 +211,7 @@ goes to the yard and the answer says so.
 | Action | Change |
 |---|---|
 | `cast {who: [{name, count?, role?, at?, hidden?, side?, label?, together?}]}` | `role` as above. `at` takes a spot, a room, an area, `{near: "<token>"}`, `{door: "<door or way in>"}`, `"out of sight"` (with `of: "<room>"` to stay in one room), or yards as the last resort (still moved to the nearest free point). Neutral and friendly groups spread through the area; hostile groups stay together; `together: true/false` overrides. Every token is placed by the engine. |
-| `move {who, to, force?}` (new) | Moves NPC tokens only, to anything `at` takes. Refuses a player's token with "players move their own tokens". The token walks the route; with no route it moves nothing and says why; `force: true` puts it there anyway. It works in a fight too, with the same checks; how far a foe may move in a Round stays the DM's rules call. |
+| `move {who, to, force?}` (new) | Moves NPC tokens only, to anything `at` takes. Refuses a player's token with "players move their own tokens". The token walks the route; with no route it moves nothing and says why; `force: true` puts it there anyway. It works in a fight too, with the same checks. How far a foe may move in a Round is the later build's work (see "Changed 2026-11-20" at the top). |
 | `spot {name, at}` (new), `{op: "forget", name}` | Names a spot on the current place for later `at`. `at` may be `{near: "<token>"}`, another spot with an offset in yards, or yards. |
 | `check {place?, fix?, all?}` (new) | Lists every finding in words. `fix: true` or `fix: ["<token>"]` moves NPC tokens the Scene Maker placed to the nearest free point in the same room and says where. A player's token is only listed ("ask the player"). A token the Scene Maker did not place (a book scene's own, one Dustin dragged) is listed and moved only with `fix: ["<name>"]` naming it. `all: true` reports every scene that has tokens and fixes nothing. Props across walls or under tokens are listed too. |
 | `where {}` | Adds rooms, areas and spots with what is free, and says each token's place in words: "Marta Holz: behind the bar, taproom", "Horse 2: stable yard, by the trough". Findings are listed at the end. This is what the DM reads before saying where anyone stands. |
