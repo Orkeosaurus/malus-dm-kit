@@ -1,9 +1,11 @@
 // Malus Narrator: "Talk to the DM" panel.
 // Talks to the Malus DM bridge (panel\bridge.py) on this PC, which runs Claude Code as the GM.
 const BRIDGE = "http://127.0.0.1:30777";
-import { pcOf, pcNameOf, tutorialCopyOf, gmPCPlayerOnline } from "./party.js";
+import { pcOf, pcNameOf, tutorialCopyOf, gmPCPlayerOnline, isPC } from "./party.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";
+// Who a test the DM offers belongs to, and which roll answers it (offers.js)
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches } from "./offers.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -356,8 +358,8 @@ async function send(text, kind = "player") {
   if (vn && kind === "player") vnClose();   // answering mid-reply: show the rest in the log
   const extra = kind === "whisper" ? { from: `${game.user.name} (${pcNameOf(game.user)})`, pc: pcNameOf(game.user), in_log: true,
     user_id: game.user.id } : {};   // user_id: only its sender's panel shows it (private.js)
-  // in the sandbox, say who is acting when more than one character is there
-  if (kind === "player" && tutorial() && !/^Let's begin/.test(text)) {
+  // say who is acting (sandbox and campaign alike, 2026-11-20): the DM gets one stream from every login
+  if (kind === "player" && !/^Let's begin/.test(text) && (tutorial() || pc())) {
     const who = (pc()?.name ?? game.user.name).replace(/\s*\(Tutorial\)$/, "");
     text = `[As ${who}${game.user.isGM ? "" : `, played by ${game.user.name}`}] ${text}`;
   }
@@ -423,11 +425,14 @@ const CHARS = { "weapon skill": "ws", ws: "ws", "ballistic skill": "bs", bs: "bs
 const ATTACK = ["attack", "melee attack", "ranged attack"];
 let pending = [];   // tests the DM's latest reply asked for
 
-const norm = (s) => String(s ?? "").toLowerCase().replace(/[−–]/g, "-").replace(/\s+test$/, "").trim();
+// the first names of the PCs in play (sandbox copies on a sandbox scene), for reading who an unnamed test is for
+const pcNames = () => game.actors.filter((a) => a.type === "character" && isPC(a) && isTutorialCopy(a) === tutorial())
+  .map((a) => a.name.replace(/\s*\(Tutorial\)$/, ""));
 
 function parseTests(text) {
   const out = [];
-  for (const line of String(text ?? "").split("\n")) {
+  const lines = String(text ?? "").split("\n");
+  for (const [i, line] of lines.entries()) {
     const m = line.trim().match(/^>\s*\**\s*Test(?:\s+for\s+([^:*]+?))?\s*\**\s*:\s*\**\s*(.+)$/i);
     if (!m) continue;
     const parts = m[2].replace(/\*+/g, "").split(/\s*[,;]\s*(?![^()]*\))/);
@@ -442,7 +447,7 @@ function parseTests(text) {
       else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { t.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if (p) t.notes.push(p);
     }
-    out.push(t);
+    out.push(claim(t, paragraphOf(lines, i), pcNames()));
   }
   return out.length ? out : guessTests(text);
 }
@@ -466,13 +471,15 @@ function guessTests(text) {
       const gap = Math.abs(d.index - n.index);
       if (gap > 70) continue;
       if (!d[2] && !/\btest\b/i.test(para.slice(Math.min(d.index, n.index), Math.max(d.index, n.index) + n[0].length + 12))) continue;
-      if (!best || gap <= best.gap) best = { gap, name: names.find((x) => x.toLowerCase() === n[1].toLowerCase()), diff: d[1].toLowerCase() };
+      if (!best || gap <= best.gap) best = { gap, para, name: names.find((x) => x.toLowerCase() === n[1].toLowerCase()), diff: d[1].toLowerCase() };
     }
   }
-  return best ? [{ who: "", name: best.name, difficulty: DIFFICULTY[best.diff], modifier: 0, slBonus: 0, notes: ["read from the DM's words"] }] : [];
+  return best ? [claim({ who: "", name: best.name, difficulty: DIFFICULTY[best.diff], modifier: 0, slBonus: 0, notes: ["read from the DM's words"] },
+    best.para, pcNames())] : [];
 }
 
-const forMe = (t) => { const a = pc(); return !t.who || (!!a && norm(a.name).startsWith(norm(t.who))); };
+// an offer is this login's when it is open for the PC played here (offers.js: named, or read from the prose)
+const forMe = (t) => offerFor(t, pc()?.name);
 
 function presetLabel(t) {
   let s = `${t.name}: ${DIFF_LABEL[t.difficulty] ?? t.difficulty}`;
@@ -497,11 +504,14 @@ function resolve(actor, name) {
 }
 
 // the pending DM test, if any, that a roll of this kind and name is
+// The GM login may roll a named offer from that PC's own sheet and gets the DM's settings too.
 function matchPending(actor, kind, name) {
-  if (!actor || actor.id !== pc()?.id) return null;
+  if (!actor) return null;
+  const mine = actor.id === pc()?.id;
+  if (!mine && !(game.user.isGM && isPC(actor) && isTutorialCopy(actor) === tutorial())) return null;
   const n = norm(name);
   return pending.find((t) => {
-    if (!forMe(t)) return false;
+    if (!offerFor(t, actor.name)) return false;
     const r = resolve(actor, t.name);
     if (r.kind !== kind) return false;
     if (kind === "weapon") return norm(r.item?.name) === n || ATTACK.includes(norm(t.name));
@@ -583,7 +593,7 @@ function drawPending() {
   if (!box) return;
   box.innerHTML = "";
   const mine = pending.filter(forMe);
-  const rolls = worldRolls.filter((w) => { const a = pc(); return !!a && norm(a.name).startsWith(norm(w.who)); });
+  const rolls = worldRolls.filter((w) => { const a = pc(); return !!a && nameMatches(w.who, a.name); });
   box.hidden = !mine.length && !rolls.length;
   for (const w of rolls) {
     const b = document.createElement("button");
@@ -609,8 +619,7 @@ function trackPending(e) {
     worldRolls = e.follows ? [...worldRolls, ...w] : w;
   }
   else if (e.role === "roll") {
-    const m = String(e.text).match(/^(\S+) rolled (.+?):/);
-    if (m) pending = pending.filter((t) => !(forMe(t) && norm(m[2]).includes(norm(t.name))));
+    pending = markRolled(pending, e.text);   // only the roller's own share of an offer goes
   } else return;
   drawPending();
 }
@@ -939,5 +948,14 @@ export function initPanel() {
       send(describe(test), "roll");
     } catch (e) { console.warn("Malus DM | couldn't send roll", e); }
   });
+  // for the PC step's test (dm-kit/build-test/roll-offers): feed made-up entries to the offer tracking, read the buttons
+  globalThis.MalusOffers = {
+    build: "roll-offers 2026-11-20",
+    pc: () => pc()?.name ?? null,
+    feed: (e) => { trackPending(e); return globalThis.MalusOffers.buttons(); },
+    buttons: () => [...(el?.querySelectorAll(".mdm-preset button") ?? [])].map((b) => b.textContent.trim()),
+    preset: (actorId, kind, name) => !!matchPending(game.actors.get(actorId), kind, name),
+    clear: () => { pending = []; worldRolls = []; drawPending(); },
+  };
   console.log("Malus DM | panel ready");
 }

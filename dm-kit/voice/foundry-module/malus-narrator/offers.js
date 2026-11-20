@@ -1,0 +1,107 @@
+// Malus Narrator: who a test the DM offers belongs to (thread "Add ready checks and emotes, fix roll claiming",
+// 2026-11-20; brief project-files/briefs/ready-check-bubbles-rolls.md, part C).
+// The DM calls a test with "> Test: ..." or "> Test for <PC>: ..." and the panel turns it into a gold Roll button.
+// Before this file an unnamed line gave the button to every player, and any PC's roll of that test took it away
+// from the PC who was asked. Now:
+//   - "> Test for Miri: ..." is Miri's; "for Miri and Lambert" (or "Miri, Lambert") is each of theirs; "for
+//     everyone" (all, each, the party, ...) is every PC's, each rolling their own.
+//   - An unnamed line is read from the paragraph it ends: exactly one PC's first name there, and no word for the
+//     whole group, gives it to that PC. Otherwise it stays open to every PC.
+//   - A roll clears only the roller's own share of an offer.
+// Pure functions, no Foundry globals: the panel (panel.js) passes in the names. Test: tools/test/offers.test.mjs.
+
+export const norm = (s) => String(s ?? "").toLowerCase().replace(/[−–]/g, "-").replace(/\s+test$/, "").trim();
+const lc = (s) => String(s ?? "").trim().toLowerCase();
+// "Miri Starling" -> "miri", "Miri (Tutorial)" -> "miri"
+export const firstName = (s) => lc(s).split(/[\s(]+/)[0] ?? "";
+
+const EVERYONE = /^(?:every(?:one|body)|all|all of you|each|each of you|you all|the party|the group|the table|both|both of you|all \w+ of you|the \w+ of you|party|group)$/i;
+const GROUP_WORDS = /\b(?:every(?:one|body)|all of you|each of you|you all|you both|both of you|the party|the group|all (?:two|three|four|five|six) of you|the (?:two|three|four|five|six) of you|each of them|all of them)\b/i;
+
+// What the "for ..." part of a "> Test for ...:" line names: { everyone, names: [first names] }.
+export function namesIn(who) {
+  const s = String(who ?? "").replace(/\*+/g, "").trim();
+  if (!s) return { everyone: false, names: [] };
+  const parts = s.split(/\s*(?:,|&|\/|\band\b|\bor\b|\+)\s*/i).map((p) => p.trim()).filter(Boolean);
+  if (parts.some((p) => EVERYONE.test(p))) return { everyone: true, names: [] };
+  return { everyone: false, names: [...new Set(parts.map(firstName).filter(Boolean))] };
+}
+
+const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// The PC an unnamed test is for, read from its paragraph: the one PC first name in `para`, if exactly one is
+// there and no word for the whole group. Returns that first name, or "" (open to every PC).
+export function guessWho(para, pcNames) {
+  const text = String(para ?? "").replace(/[*_]/g, "");
+  if (GROUP_WORDS.test(text)) return "";
+  const names = [...new Set((pcNames ?? []).map(firstName).filter((n) => n.length > 1))];
+  const found = names.filter((n) => new RegExp(`(^|[^\\p{L}])${escRe(n)}(?![\\p{L}])`, "iu").test(text));
+  return found.length === 1 ? found[0] : "";
+}
+
+// The prose a "> Test" line on line `i` of `lines` belongs to: the paragraph it ends (its lines above, up to a
+// blank line, without other "> " lines); when it stands alone, the paragraph before it.
+export function paragraphOf(lines, i) {
+  const prose = (from) => {
+    const out = [];
+    let j = from;
+    while (j >= 0 && lines[j].trim() !== "") { if (!lines[j].trim().startsWith(">")) out.unshift(lines[j]); j--; }
+    return { text: out.join("\n"), stop: j };
+  };
+  let p = prose(i - 1);
+  if (!p.text.trim()) {
+    let j = p.stop;
+    while (j >= 0 && lines[j].trim() === "") j--;
+    if (j >= 0) p = prose(j);
+  }
+  return p.text;
+}
+
+// Fill in who an offer is for. t.who is what the line said after "for" ("" when nothing); `para` is its prose.
+// Sets t.everyone, t.names and t.done (the first names that have rolled it).
+export function claim(t, para, pcNames) {
+  const n = namesIn(t.who);
+  if (!n.everyone && !n.names.length) {
+    const g = guessWho(para, pcNames);
+    if (g) { n.names = [g]; t.guessed = true; }
+  }
+  t.everyone = n.everyone || !n.names.length;   // no name anywhere: open to every PC, each their own
+  t.names = n.names;
+  t.done = t.done ?? [];
+  return t;
+}
+
+// Whether an actor's name is one of an offer's PCs (a sandbox copy "Miri (Tutorial)" is Miri).
+export function nameMatches(who, actorName) {
+  const w = lc(who), a = lc(actorName);
+  if (!w || !a) return false;
+  return a === w || a.startsWith(w + " ") || a.startsWith(w + "(") || firstName(a) === firstName(w);
+}
+
+// Whether the offer is still open for the PC called `actorName`.
+export function offerFor(t, actorName) {
+  if (!actorName) return false;
+  if (!t.names && !t.everyone) claim(t, "", []);   // an offer made before claim(): read its "for" part
+  const me = firstName(actorName);
+  if ((t.done ?? []).includes(me)) return false;
+  return !!t.everyone || (t.names ?? []).some((n) => nameMatches(n, actorName));
+}
+
+// A roll entry the panel shows: "<First> rolled <test>: ..." (panel.js describe(), rollWorld()). Returns
+// { who: first name, what } or null.
+export function rollOf(text) {
+  const m = String(text ?? "").match(/^(\S+) rolled (.+?):/);
+  return m ? { who: firstName(m[1]), what: m[2] } : null;
+}
+
+// Mark the offers a roll entry answers: only the roller's share of each offer of that test.
+export function markRolled(offers, text) {
+  const r = rollOf(text);
+  if (!r) return offers;
+  for (const t of offers) {
+    if (!norm(r.what).includes(norm(t.name))) continue;
+    if (!offerFor(t, r.who)) continue;
+    t.done = [...(t.done ?? []), r.who];
+  }
+  return offers.filter((t) => t.everyone || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
+}

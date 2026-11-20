@@ -1,0 +1,122 @@
+// Tests for malus-narrator/offers.js (thread "Add ready checks and emotes, fix roll claiming", 2026-11-20; brief
+// project-files/briefs/ready-check-bubbles-rolls.md, part C): a test the DM offers is for the PC it names, an
+// unnamed one is read from its paragraph, and a roll clears only the roller's own share.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const O = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/offers.js")).href);
+
+const PCS = ["Miri Starling", "Gundrik Gimlisnev", "Lambert Georgroch"];
+const MIRI = "Miri Starling", GUNDRIK = "Gundrik Gimlisnev", LAMBERT = "Lambert Georgroch";
+
+// the same reading of "> Test" lines as panel.js parseTests, enough of it for who gets the button
+function offers(text, pcs = PCS) {
+  const lines = text.split("\n"), out = [];
+  for (const [i, line] of lines.entries()) {
+    const m = line.trim().match(/^>\s*\**\s*Test(?:\s+for\s+([^:*]+?))?\s*\**\s*:\s*\**\s*(.+)$/i);
+    if (!m) continue;
+    const name = m[2].replace(/\*+/g, "").split(/\s*[,;]\s*(?![^()]*\))/)[0].trim();
+    out.push(O.claim({ who: m[1]?.trim() ?? "", name }, O.paragraphOf(lines, i), pcs));
+  }
+  return out;
+}
+const who = (list) => PCS.filter((p) => list.some((t) => O.offerFor(t, p))).map((p) => p.split(" ")[0]);
+
+test("a named test reaches only that PC", () => {
+  const t = offers("Miri, the alley is dark.\n> Test for Miri: Perception, Hard (-20)");
+  assert.deepEqual(who(t), ["Miri"]);
+});
+
+test("a full name and a sandbox copy both count as the PC", () => {
+  const t = offers("> Test for Miri Starling: Cool, Challenging");
+  assert.ok(O.offerFor(t[0], "Miri (Tutorial)"));
+  assert.ok(O.offerFor(t[0], MIRI));
+  assert.ok(!O.offerFor(t[0], "Lambert (Tutorial)"));
+});
+
+test("two names reach both and nobody else", () => {
+  for (const line of ["> Test for Miri and Lambert: Perception, Average", "> Test for Miri, Lambert: Perception, Average",
+    "> Test for Miri & Lambert: Perception, Average"])
+    assert.deepEqual(who(offers(line)), ["Miri", "Lambert"], line);
+});
+
+test("a test for everyone reaches every PC", () => {
+  for (const w of ["everyone", "all", "each", "the party", "Everybody", "all of you"])
+    assert.deepEqual(who(offers(`> Test for ${w}: Cool, Challenging`)), ["Miri", "Gundrik", "Lambert"], w);
+});
+
+test("an unnamed test goes to the one PC its paragraph names", () => {
+  const t = offers("Gundrik, the fence's eyes slide to your purse. Make a Challenging Intuition test.\n> Test: Intuition, Challenging");
+  assert.deepEqual(who(t), ["Gundrik"]);
+  assert.ok(t[0].guessed);
+});
+
+test("an unnamed test standing on its own line after the paragraph reads that paragraph", () => {
+  const t = offers("The rope creaks. Lambert, you're the one closest to the edge.\n\n> Test: Athletics, Average (+20)");
+  assert.deepEqual(who(t), ["Lambert"]);
+});
+
+test("an unnamed test stays open to all on a group word, two names or none", () => {
+  for (const para of ["Everyone hears the bell. Make a Perception test.", "Miri and Gundrik both hear it.",
+    "A bell rings somewhere below.", "All of you feel the cold. Lambert shivers first."])
+    assert.deepEqual(who(offers(`${para}\n> Test: Perception, Average`)), ["Miri", "Gundrik", "Lambert"], para);
+});
+
+test("a name in another paragraph or an earlier rules line does not count", () => {
+  const t = offers("Miri slips away to the stables.\n\nThe door bangs open. Make a Cool test.\n> Test: Cool, Challenging");
+  assert.deepEqual(who(t), ["Miri", "Gundrik", "Lambert"]);
+});
+
+test("a PC's name inside a longer word does not count", () => {
+  const t = offers("Lamberta the cook glares. Make a Cool test.\n> Test: Cool, Challenging", ["Lambert Georgroch", "Miri Starling"]);
+  assert.ok(t[0].everyone);
+});
+
+test("a roll by another PC leaves your offer of the same test", () => {
+  let t = offers("> Test for Miri: Perception, Hard");
+  t = O.markRolled(t, "Lambert rolled Perception: 23 against 40, +1 SL, Success.");
+  assert.deepEqual(who(t), ["Miri"]);
+  t = O.markRolled(t, "Miri rolled Perception: 50 against 40, -1 SL, Failure.");
+  assert.equal(t.length, 0);
+});
+
+test("on a shared test each PC's roll clears only their own button", () => {
+  let t = offers("> Test for everyone: Cool, Challenging");
+  t = O.markRolled(t, "Gundrik rolled Cool: 12 against 45, +3 SL, Success.");
+  assert.deepEqual(who(t), ["Miri", "Lambert"]);
+  let two = offers("> Test for Miri and Lambert: Perception, Average");
+  two = O.markRolled(two, "Miri rolled Perception: 12 against 45, +3 SL, Success.");
+  assert.deepEqual(who(two), ["Lambert"]);
+  two = O.markRolled(two, "Lambert rolled Perception: 99 against 45, -5 SL, Failure.");
+  assert.equal(two.length, 0);
+});
+
+test("a roll of a different test clears nothing", () => {
+  let t = offers("> Test for Miri: Perception, Hard");
+  t = O.markRolled(t, "Miri rolled Athletics: 23 against 40, +1 SL, Success.");
+  assert.deepEqual(who(t), ["Miri"]);
+});
+
+test("a roll entry that is not a roll changes nothing", () => {
+  const t = offers("> Test for Miri: Perception, Hard");
+  assert.equal(O.markRolled(t, "Combat started").length, 1);
+});
+
+test("an offer with no claim yet still reads its for part", () => {
+  assert.ok(O.offerFor({ who: "Miri", name: "Cool" }, MIRI));
+  assert.ok(!O.offerFor({ who: "Miri", name: "Cool" }, GUNDRIK));
+  assert.ok(O.offerFor({ who: "", name: "Cool" }, LAMBERT));
+});
+
+test("namesIn splits the for part", () => {
+  assert.deepEqual(O.namesIn("Miri or Gundrik"), { everyone: false, names: ["miri", "gundrik"] });
+  assert.deepEqual(O.namesIn(""), { everyone: false, names: [] });
+  assert.equal(O.namesIn("each of you").everyone, true);
+});
+
+test("no PC played here gets nothing", () => {
+  assert.ok(!O.offerFor(offers("> Test: Cool, Challenging")[0], undefined));
+});

@@ -490,15 +490,20 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   works out SL, damage and crits). When a player plays through the "Talk to the DM" panel in
   Foundry, their rolls reach you automatically as messages starting "[Roll made in Foundry]",
   e.g. "<PC> rolled Perception: 23 against 30, +1 SL, Success." Otherwise they tell you.
+  What a player types in the panel reaches you as `[As <PC>, played by <player>] ...` (no
+  "played by" from the Gamemaster window): that is who is speaking or acting.
   You cannot read Foundry chat, so if a result is missing, ask for it.
 - **You set the difficulty, not the player.** When you call for a test, decide its
   difficulty and any modifiers by the Core rules (digest: Very Easy +60, Easy +40, Average +20,
   Challenging +0 (default, and combat), Difficult -10, Hard -20, Very Hard -30; situational
   modifiers like Prone, darkness or range stack with it up to -30 / +60 in total), then put
   one machine-read line for it in the reply, at the end of the paragraph that asks for it:
-  `> Test: Perception, Hard (-20), +10 good lantern light`
-  Format: `> Test: <skill, characteristic or "Attack">, <difficulty>[, +/-N reason][, +N SL reason][, +N SB reason]`.
-  To name the PC who rolls: `> Test for <PC name>: Athletics, Challenging`. One line per test.
+  `> Test for <PC name>: Perception, Hard (-20), +10 good lantern light`
+  Format: `> Test for <who>: <skill, characteristic or "Attack">, <difficulty>[, +/-N reason][, +N SL reason][, +N SB reason]`.
+  **Always name who rolls (2026-11-20):** the gold button goes only to the PCs the line names. `<who>`
+  is one PC, several (`for <PC> and <PC>`), or `for everyone` when each PC rolls their own. A line
+  with no name is read from its paragraph (one PC named there gets it, otherwise every PC does), so
+  leave the name out only when one PC is in play. One line per test.
   Fold the situation into the Difficulty and keep extra +/-N small: the total never goes past
   Very Hard (-30) or Very Easy (+60) (see `digests/foundry-auto-modifiers.md`).
   Use the skill's sheet name ("Melee (Basic)", "Lore (Reikland)"); "Attack" means the PC's equipped
@@ -508,7 +513,9 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   `digests/foundry-auto-modifiers.md`. The panel turns the line into a gold "Roll ..." button that rolls with
   exactly those settings (no dialog), and a roll of the same test from the sheet opens
   pre-filled. Also say the test in the story ("Make a Hard Perception test"). The result
-  comes back with "(set at Hard -20, +10)", so you can see what was used.
+  comes back with "(set at Hard -20, +10)", so you can see what was used. A result answers your
+  test only when it comes from a PC you named: another PC's roll of the same skill is that PC's
+  own doing, not the answer, so say so in one `> ` line and keep waiting for the one you asked.
 - **NPC rolls**: roll them yourself (show the roll, target and SL in one line, e.g.
   "Orc Melee 41: rolled 27, +1 SL"). For hidden rolls (Perception, Intuition vs. a lie)
   keep the number to yourself and only narrate what the PC notices, inside a whisper to that
