@@ -31,6 +31,6 @@ A running bridge needs a restart to run new bridge.py code: `node dm-kit/build-t
 (same python and path, refuses mid-turn; first PC run pending). Ticket #13 (one conversation per night, handover,
 noticing compaction) still open. NOT fixed: npc_cards misses possessives, drops a 4th card, cuts names at 40, never hands over Secrets;
 recap numbering breaks once the log is condensed; closed accounts unlistable after 30 game days; finished offstage
-clocks never removed. NPC card fix: Dustin picked it 2026-11-20 00:38 UTC; fix thread asked of the coordinator (possessives, name the cards past 3, name list recent-first with a Grep pointer). Secrets not in the summary is BY DESIGN (table-extras brief: DM reads the full card); left to map #10/#11.
+clocks never removed. Dustin OK'd a quick fix 2026-11-19 23:26 UTC; fix thread asked of the coordinator (8-hour rule checked before each prompt too; nothing else).
 
 Related: [[local-model-design]], [[table-extras-design]], [[workflow-rules-and-skills]]
