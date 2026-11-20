@@ -59,6 +59,7 @@ project, or parked on purpose.
 | Voice heard twice when Dustin plays from the player login | "Build the DM Helper's table awareness" | Fix is in. Waiting for Dustin to say whether he heard the replayed line once or twice. | Nothing |
 | Sable joining from her own computer | "Get Sable into the Malus game" | Address sent and tested from outside. Waiting to hear that Sable got in. | Nothing |
 | Token and prop placement on any map (named spots, roles, marked maps, a "check this map" action) | "Improve token placement on maps" (design, Fable) | Both rounds answered 19 Nov; brief ready at `project-files/briefs/token-placement.md`. Build 1 not started; it edits `scene-maker.js`, `sandbox.js` and the sandbox start after the sandbox thread's hub fix. | Nothing |
+| Region maps for where the party is and for travel (a token per PC that its player drags, all owned maps tied to one world sheet, visited places marked, `/map` for players) | "Use region maps for travel and location" (design, Fable) | Both rounds answered 20 Nov; brief ready at `project-files/briefs/region-travel.md`. Build 1 not started; it edits `scene-maker.js`, `map-catalogue.json` and `dm-kit/CLAUDE.md`, so it goes after or beside token placement Build 1, never in the same lines. Its first PC step must fetch and look at Gitzman's fan map. | Nothing |
 
 ## Next, in order
 
