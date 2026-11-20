@@ -1,0 +1,33 @@
+---
+name: dm-usage-cut-design
+description: Design to cut the AI DM's usage (2026-11-20): self-refreshing conversation, fights by code, Haiku fights and clerk help; twelve questions asked, state of Dustin's answers, three draft briefs
+metadata:
+  type: project
+  modified: 2026-11-20T09:28:54.099Z
+---
+
+Thread "Cut the DM's usage with fresh conversations" (Fable design, 2026-11-20). Dustin: "thats a lot of money", "yes have it refresh the chat", then "could haiku have more responsibilities", "split the difference between haiku and sonnet", "maybe haiku could manage damage", "i mean combat".
+
+**State 2026-11-20 09:45 UTC: twelve questions ASKED in two rounds, NOT answered.** On his "recc" the answers below become his decisions: mark the three briefs READY and ask the coordinator for Opus build threads. Until then they are DRAFTS, do not build.
+
+Recommended answers (mine until he confirms):
+1. Refresh by size, measured by code: ~90K tokens of growth (a setting).
+2. Only at a seam (break, fight end, scene change, time passing, two quiet minutes); never in a fight, huddle, open roll or whisper exchange.
+3. No seam: at double the line, the next gap after a reply; never in a fight.
+4. Carry-over: the outgoing DM updates records and writes a handover note; code adds the last ten exchanges and tonight's whispers word for word; the fresh DM re-reads and is told the night carries on (no recap, Fortune reset, session zero).
+5. The table notices nothing; one GM-only panel line.
+6. Same rule in sandbox and campaign.
+7. Code does fight sums through the WFRP4e system, applied once (replaces his 2026-11-15 "DM applies all damage"; ends double damage).
+8. Haiku tells fights in its own short conversation; Sonnet gives a brief, gets a report.
+9. Sandbox first; campaign fights stay Sonnet until he has played a Haiku fight and said yes.
+10. Haiku hands back on parley, prisoner, newcomer, chase, PC death or Fate; PC-vs-PC fights are Sonnet's.
+11. Foundry chat questions go to the Haiku clerk first (rules plus how-to, answered in chat); the panel stays with the DM; the clerk never touches Foundry.
+12. Three builds in order: refresh with token counts, fights by code, Haiku fights and clerk help.
+
+No question needed: campaign nudges must not fire while the table is in the sandbox.
+
+Briefs: `project-files/briefs/dm-fresh-conversations.md`, `fights-by-code.md`, `haiku-fights-and-help.md`. Build 1 answers GitHub issue #13.
+
+Prices per million: Sonnet 5.5 $2 in, $10 out, $0.10 cache read; Haiku 5.5 $0.10 / $0.50 up to a 100K prompt, five times that beyond. Estimate: four-hour night ~$55 without refresh, ~$23 with.
+
+Related: [[dm-usage]], [[campaign-memory-design]], [[campaign-memory-reading]]
