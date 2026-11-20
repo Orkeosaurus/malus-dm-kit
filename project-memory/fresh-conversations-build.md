@@ -1,0 +1,21 @@
+---
+name: fresh-conversations-build
+description: Build 1 of the DM usage cut (2026-11-20): the bridge refreshes the DM's conversation itself, token log, report, PC test scripts; state and what is owed
+metadata:
+  type: project
+  modified: 2026-11-20T10:32:09.755Z
+---
+
+Thread "Build the DM's fresh conversations" (Opus, 2026-11-20), brief `project-files/briefs/dm-fresh-conversations.md` (build 1 of 3; decisions in [[dm-usage-cut-design]], all "recc", don't re-ask).
+
+**State: BUILT, cloud checks pass, PC step next.** Pushed to main 2026-11-20.
+
+What is where:
+- `dm-kit/panel/refresh.py` (pure: when, seams, blocks, prompts, exchanges), `usage.py` (TurnMeter: real counts from the stream-json, tools and macros per turn), `usage_report.py` (a night 06:00-06:00, API-equivalent dollars as a yardstick), `refresh-config.json` (grow 90K, hard 180K, keep 10, timeout 180 s, 2 failures stop the night).
+- `bridge.py`: turn kinds `handover` and `startup` (never shown or spoken), `GET /refresh?mode=` (status), `POST /refresh {mode, keep?}`; note `panel\handover\campaign.md` / `sandbox\handover.md` (git-ignored), copies and records in `panel\logs` (`handover-*.md`, `refresh-*.json`, `usage.jsonl`).
+- `watch.js` posts mode, combat and worldTime. Until the table's GM window is reloaded (F5), the DM's own `> Combat: start/end` stand in for the fight block.
+- Choices made in the build (not in the brief): refresh also waits while a ready check is open, and while the table is on the other mode's scene unless asked; `POST /refresh` takes `keep` for the quiz.
+
+PC step owed: restart the bridge (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`), F5 in Dustin's GM window if open, then `node dm-kit/build-test/fresh-conversation/quiz.mjs` (~18 sandbox turns), then `test-fresh.mjs` (fight, failed handover, nudge; ~15 min). Then one real night with `python panel\usage_report.py`.
+
+The usage.jsonl line format is shared with the Haiku thread ("hand:quiet", "gate" kinds, `model` field): [[haiku-small-jobs-design]].

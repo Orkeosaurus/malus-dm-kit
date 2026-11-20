@@ -8,7 +8,7 @@ metadata:
 
 Thread "Cut the DM's usage with fresh conversations" (Fable design, 2026-11-20). Dustin: "thats a lot of money", "yes have it refresh the chat", then "could haiku have more responsibilities", "split the difference between haiku and sonnet", "maybe haiku could manage damage", "i mean combat".
 
-**DECIDED: Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET. The answers below are his decisions: don't re-ask.** The three briefs are READY TO BUILD (Opus, in order, each PC-tested before the next); nothing is built yet.
+**DECIDED: Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET. The answers below are his decisions: don't re-ask.** The three briefs are READY TO BUILD (Opus, in order, each PC-tested before the next). Build 1 (fresh conversations) BUILT and pushed 2026-11-20, PC step next: [[fresh-conversations-build]]. Builds 2 and 3 not built.
 
 Decisions:
 1. Refresh by size, measured by code: ~90K tokens of growth (a setting).
