@@ -2,6 +2,7 @@
 // (written by voice.py) and plays each new clip for every connected client.
 import { gmPCPlayerOnline, registerPartySettings } from "./party.js";
 import "./worldcli-quiet.js";   // World CLI connects only from the hidden Claude login
+import "./welcome-quiet.js";    // modules' welcome windows (Isometric Perspective) stay shut on load
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
 let lastId = null;
