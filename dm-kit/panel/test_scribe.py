@@ -433,6 +433,7 @@ class Guard(unittest.TestCase):
                         up=lambda url: up, vram=lambda: free, alive=lambda pid, exe: alive)
 
     def test_refuses_below_min_free_vram(self):
+        L.set_config(self.cfgp, gpu="always")       # the rule before 2026-11-20: the card or nothing
         e = self.engine(free=2500)
         st = e.ensure()
         self.assertEqual(st["state"], "unavailable")
@@ -489,6 +490,162 @@ class Guard(unittest.TestCase):
             json.dump({"idle_stop_minutes": "soon", "scribe_modes": "campaign", "enabled": 1}, f)
         c = L.load_config(self.cfgp)
         self.assertEqual((c["idle_stop_minutes"], c["scribe_modes"], c["enabled"]), (30, ["campaign", "tutorial"], True))
+
+
+class Where(unittest.TestCase):
+    """2026-11-20: the graphics card when it has room, else the processor; off the card when Foundry fills it."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.cfgp = os.path.join(self.tmp, "local-config.json")
+        self.exe = os.path.join(self.tmp, "koboldcpp.exe")
+        self.model = os.path.join(self.tmp, "m.gguf")
+        for p in (self.exe, self.model):
+            open(p, "w").close()
+        L.set_config(self.cfgp, exe=self.exe, model_file=self.model, min_free_vram_mb=3850, gpu_floor_mb=300)
+        self.launched, self.flags, self.killed, self.looked = [], [], [], 0
+        self.free = 4000
+        self.pids = iter(range(100, 200))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def engine(self):
+        t = self
+        class P:
+            def __init__(self):
+                self.pid = next(t.pids)
+            def poll(self):
+                return None
+        def popen(args, **k):
+            self.launched.append(args)
+            self.flags.append(k.get("creationflags", 0))
+            return P()
+        def run(args, **k):
+            if args and args[0] == "taskkill":
+                self.killed.append(args[-1])
+            return types.SimpleNamespace(stdout="", returncode=0)
+        def vram():
+            self.looked += 1
+            return self.free
+        return L.Engine(self.cfgp, pid_file=os.path.join(self.tmp, "local-model.pid"),
+                        log_file=os.path.join(self.tmp, "local-model.log"), run=run, popen=popen,
+                        up=lambda url: False, vram=vram, alive=lambda pid, exe: True)
+
+    def test_card_with_room_is_used(self):
+        st = self.engine().ensure()
+        self.assertEqual((st["state"], st["mode"], st["reason"]), ("starting", "gpu", "on the graphics card"))
+        self.assertIn("--usecublas", self.launched[0])
+        self.assertNotIn("--usecpu", self.launched[0])
+        self.assertFalse(self.flags[0] & L.BELOW_NORMAL)
+
+    def test_full_card_goes_to_the_processor(self):
+        self.free = 812
+        st = self.engine().ensure()
+        self.assertEqual((st["state"], st["mode"]), ("starting", "cpu"))
+        self.assertEqual(st["reason"], "on the processor: not enough free video memory (812 MB free, 3850 MB needed)")
+        args = self.launched[0]
+        self.assertIn("--usecpu", args)
+        self.assertNotIn("--usecublas", args)
+        self.assertNotIn("--gpulayers", args)
+        self.assertEqual(args[args.index("--port") + 1], "5002")
+        self.assertTrue(self.flags[0] & L.BELOW_NORMAL)       # Foundry comes first on the processor
+        self.assertTrue(self.flags[0] & L.NOWIN)
+
+    def test_unreadable_card_goes_to_the_processor(self):
+        self.free = None
+        st = self.engine().ensure()
+        self.assertEqual(st["mode"], "cpu")
+        self.assertIn("nvidia-smi could not be read", st["reason"])
+
+    def test_never_uses_the_processor_without_looking(self):
+        L.set_config(self.cfgp, gpu="never")
+        self.free = 8000
+        st = self.engine().ensure()
+        self.assertEqual((st["mode"], st["reason"]), ("cpu", "on the processor"))
+        self.assertEqual(self.looked, 0)
+
+    def test_ready_keeps_saying_where(self):
+        self.free = 500
+        e = self.engine()
+        e.ensure()
+        e.up = lambda url: True
+        e.state = "off"                     # as if the load watcher had not looked yet
+        e.retry_after = 0
+        with e.lock:
+            st = e.ensure()
+        self.assertEqual((st["state"], st["reason"]), ("ready", "on the processor: not enough free video memory "
+                                                                "(500 MB free, 3850 MB needed)"))
+
+    def test_moves_off_the_card_when_it_fills(self):
+        e = self.engine()
+        e.ensure()
+        e.state = "ready"
+        self.free = 1200
+        self.assertFalse(e.check_room())    # room enough: stays
+        self.free = 250
+        self.assertTrue(e.check_room())
+        self.assertEqual(self.killed, ["100"])
+        self.assertIn("--usecpu", self.launched[1])
+        st = e.status()
+        self.assertEqual((st["state"], st["mode"]), ("starting", "cpu"))
+        self.assertEqual(st["reason"], "on the processor: moved off the graphics card at 250 MB free")
+        with open(os.path.join(self.tmp, "local-model.pid"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["mode"], "cpu")
+        e.state = "ready"
+        self.free = 100
+        self.assertFalse(e.check_room())    # on the processor already: never moves again
+        self.assertEqual(len(self.launched), 2)
+
+    def test_waits_for_a_scribe_call_before_moving(self):
+        e = self.engine()
+        e.ensure()
+        e.state = "ready"
+        self.free = 100
+        with e.call_lock:
+            self.assertFalse(e.check_room())
+        self.assertEqual(self.killed, [])
+        self.assertTrue(e.check_room())
+
+    def test_stays_on_the_card_unless_auto(self):
+        L.set_config(self.cfgp, gpu="always")
+        e = self.engine()
+        e.ensure()
+        e.state = "ready"
+        self.free = 100
+        self.assertFalse(e.check_room())
+        L.set_config(self.cfgp, gpu="auto", gpu_floor_mb=0)
+        self.assertFalse(e.check_room())
+        self.assertEqual(self.killed, [])
+
+    def test_adopts_with_its_mode(self):
+        self.free = 600
+        self.engine().ensure()              # a processor launch writes its pid file
+        e = self.engine()                   # a new bridge adopts it
+        self.assertEqual((e.state, e.mode), ("starting", "cpu"))
+        self.assertTrue(e.where.startswith("on the processor"))
+        with open(os.path.join(self.tmp, "local-model.pid"), "w") as f:
+            json.dump({"pid": 777, "exe": self.exe}, f)   # a record from before 2026-11-20
+        self.assertEqual(self.engine().mode, "gpu")
+
+    def test_stop_clears_the_mode(self):
+        e = self.engine()
+        e.ensure()
+        e.stop("test")
+        self.assertEqual(e.status(), {"state": "off", "reason": "", "mode": ""})
+
+    def test_switch_leaves_the_file_as_it_was(self):
+        with open(os.path.join(HERE, "local-config.json"), "rb") as f:
+            kept = f.read()
+        with open(self.cfgp, "wb") as f:
+            f.write(kept)
+        L.set_config(self.cfgp, enabled=False)
+        L.set_config(self.cfgp, enabled=True)
+        with open(self.cfgp, "rb") as f:
+            self.assertEqual(f.read().replace(b"\r\n", b"\n"), kept.replace(b"\r\n", b"\n"))
+
+    def test_bad_gpu_value_falls_back(self):
+        L.set_config(self.cfgp, gpu="sometimes")
+        self.assertEqual(L.load_config(self.cfgp)["gpu"], "auto")
 
 
 class Small(unittest.TestCase):

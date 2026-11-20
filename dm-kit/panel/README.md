@@ -26,12 +26,18 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
 
 - **Scribe (DM Helper local model, GM only):** a small free model on this PC keeps the DM's
   notes of the story and screens Foundry chat (is a line for the DM, or table talk?). It starts by
-  itself when someone talks to the DM, if there is enough free video memory (it stays off, and
-  the plain rules apply, when there isn't, e.g. while your Roleplay AI runs), and stops after 30
-  minutes with no game. It uses KoboldCpp on port 5002 and never touches port 5001.
+  itself when someone talks to the DM and stops after 30 minutes with no game. It runs on the
+  graphics card when 3.85 GB of it is free, otherwise on the processor, which is slower but takes
+  no video memory (2026-11-20: the Gamemaster window and a player window on this PC fill the 8 GB
+  card by themselves). On the card it looks once a minute, and when Foundry has filled the card to
+  under 300 MB free it moves to the processor for the rest of the night. Setting `gpu` in
+  `local-config.json`: `auto` (that), `always` (the card or off, the rule before 2026-11-20),
+  `never` (the processor only). It uses KoboldCpp on port 5002 and never touches port 5001.
   The model is Gemma 4 E4B (`Malus DM\local-model\gemma-4-E4B-it-Q4_K_M.gguf`, picked in a
-  trial on 2026-11-17; it needs about 3.5 GB of video memory).
-  "Scribe: on/off" in the panel's title bar switches it; its tooltip says whether it is running.
+  trial on 2026-11-17; it needs about 3.5 GB of video memory on the card, or 5 GB of memory on
+  the processor).
+  "Scribe: on/off" in the panel's title bar switches it; its tooltip says whether it is running
+  and where.
   Notes (GM only, never shown to players): `panel\scribe\notes\<date>.md` and
   `panel\scribe\story-so-far.md`. Settings: `panel\local-config.json`. Its chat calls are
   listed in `panel\logs\screen.log`, worth a look after a real session.

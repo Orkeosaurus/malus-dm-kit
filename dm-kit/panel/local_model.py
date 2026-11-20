@@ -7,8 +7,9 @@ and never writes the campaign log, and everything it does has a plain-code fallb
 
 This file is the engine behind one small interface, with no bridge, Foundry or Claude imports:
   ask(messages, ...)    one OpenAI-style chat request; None on any error or timeout, never raises
-  Engine                starts the model server when someone talks to the DM (if there is enough
-                        free video memory), adopts one it started earlier, stops it when idle
+  Engine                starts the model server when someone talks to the DM, adopts one it started
+                        earlier, stops it when idle; on the graphics card when there is room, else on
+                        the processor, and off the card again if Foundry's windows fill it (2026-11-20)
   screen_messages(), parse_label()   the chat screen's prompt and answer
 Any OpenAI-compatible server works (KoboldCpp, Ollama, llama-server): only `url` is used.
 Settings: local-config.json next to this file, read on each use. Campaign-neutral: no scene,
@@ -21,6 +22,8 @@ CONFIG_PATH = os.path.join(HERE, "local-config.json")
 PID_FILE = os.path.join(HERE, "local-model.pid")
 LOG_FILE = os.path.join(HERE, "logs", "local-model.log")
 NOWIN = 0x08000000           # CREATE_NO_WINDOW: the model server runs hidden
+BELOW_NORMAL = 0x00004000    # BELOW_NORMAL_PRIORITY_CLASS: on the processor, Foundry always comes first
+GPU_CHOICES = ("auto", "always", "never")
 RESERVED_PORTS = (5001,)     # Dustin's own Roleplay AI: never used, started or stopped from here
 
 DEFAULTS = {
@@ -33,7 +36,15 @@ DEFAULTS = {
     "port": 5002,
     "launch_args": ["--usecublas", "--gpulayers", "99", "--contextsize", "8192", "--flashattention", "--quantkv", "1",
                     "--batchsize", "128", "--skiplauncher", "--quiet"],   # batch 128: about 0.4 GB less video memory
-    "min_free_vram_mb": 3850,     # measured need of the chosen 4B-class model plus 300 MB of headroom
+    "min_free_vram_mb": 3850,     # free video memory needed to start on the card: the model's 3.5 GB plus 300 MB
+    # Where the model runs (2026-11-20, thread "Get Gemma loading reliably during games"): a game with the
+    # Gamemaster window and a player window on this PC fills the 8 GB card by itself, so the model goes to the
+    # processor then, which uses no video memory. "auto": the card when min_free_vram_mb is free, else the
+    # processor; "always": the card or nothing (the rule before 2026-11-20); "never": the processor only.
+    "gpu": "auto",
+    "launch_args_cpu": ["--usecpu", "--contextsize", "8192", "--threads", "8", "--batchsize", "512",
+                        "--skiplauncher", "--quiet"],
+    "gpu_floor_mb": 300,          # on the card and free video memory falls below this: move to the processor (0 = stay)
     "idle_stop_minutes": 30,
     "screen_chat": True,
     "screen_timeout_seconds": 3,
@@ -74,14 +85,19 @@ def load_config(path=CONFIG_PATH):
         pass
     if cfg["port"] in RESERVED_PORTS:
         cfg["port"] = DEFAULTS["port"]
+    if cfg["gpu"] not in GPU_CHOICES:
+        cfg["gpu"] = DEFAULTS["gpu"]
     return cfg
 
 
 def save_config(path, cfg):
+    """One setting per line, lists kept on their line: the panel's Scribe switch then changes one line of a
+    file git keeps (dm-kit/panel/local-config.json), and switching back leaves it as it was."""
     data = {k: cfg.get(k, v) for k, v in DEFAULTS.items()}
+    body = ",\n".join(f" {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in data.items())
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=1)
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:     # LF, as git keeps it
+        f.write("{\n" + body + "\n}\n")
     os.replace(tmp, path)
 
 
@@ -162,9 +178,11 @@ def pid_alive(pid, exe, run=subprocess.run):
 
 class Engine:
     """Starts, adopts and stops the model server the bridge owns. Launching never blocks a caller:
-    until the state is "ready", call() returns None and every caller uses its fallback."""
+    until the state is "ready", call() returns None and every caller uses its fallback.
+    `mode` is where it runs: "gpu" (the graphics card) or "cpu" (the processor); `reason` says it in words."""
     LOAD_SECONDS = 240
     RETRY_SECONDS = 300
+    ROOM_SECONDS = 60       # on the card: how often it looks whether Foundry still has room
 
     def __init__(self, config_path=CONFIG_PATH, pid_file=PID_FILE, log_file=LOG_FILE, log=None,
                  run=subprocess.run, popen=subprocess.Popen, up=None, vram=None, alive=None, now=time.time):
@@ -176,6 +194,9 @@ class Engine:
         self.alive = alive or (lambda pid, exe: pid_alive(pid, exe, run))
         self.state, self.reason = "off", ""
         self.proc, self.pid, self.exe = None, None, ""
+        self.mode, self.where = "", ""      # "gpu" / "cpu", and the words for it shown with "ready"
+        self.gen = 0                        # one per launch: a watcher of an older launch stops
+        self.room_gen = -1                  # the launch the room watcher is watching
         self.retry_after = 0.0
         self.last_use = 0.0
         self.lock = threading.RLock()
@@ -187,7 +208,8 @@ class Engine:
         return load_config(self.config_path)
 
     def status(self):
-        return {"state": self.state, "reason": self.reason}
+        return {"state": self.state, "reason": self.reason,
+                "mode": self.mode if self.state in ("starting", "ready") else ""}
 
     def ready(self):
         return self.state == "ready"
@@ -210,7 +232,10 @@ class Engine:
         pid, exe = rec.get("pid"), rec.get("exe") or ""
         if pid and self.alive(pid, exe):
             self.pid, self.exe = int(pid), exe
+            self.mode = rec.get("mode") if rec.get("mode") in ("gpu", "cpu") else "gpu"   # older records: the card
+            self.where = rec.get("where") or ("on the graphics card" if self.mode == "gpu" else "on the processor")
             self.last_use = self.now()
+            self.gen += 1
             self._set("starting", "adopted from an earlier bridge")
             self._watch_load()
         else:
@@ -236,7 +261,9 @@ class Engine:
             if self.now() < self.retry_after:
                 return self.status()
             if self.up(c["url"]):
-                self._set("ready", "" if self._owned() else "a server was already answering")
+                self._set("ready", self.where if self._owned() else "a server was already answering")
+                if self._owned() and self.mode == "gpu":
+                    self._watch_room()
                 return self.status()
             if not c["manage_process"]:
                 self.retry_after = self.now() + 60
@@ -251,19 +278,32 @@ class Engine:
                 self.retry_after = self.now() + self.RETRY_SECONDS
                 self._set("unavailable", "KoboldCpp not found")
                 return self.status()
-            free = self.vram()
-            if free is None or free < c["min_free_vram_mb"]:
+            mode, where = self._choose(c)
+            if mode is None:
                 self.retry_after = self.now() + self.RETRY_SECONDS
-                self._set("unavailable", "not enough free video memory" +
-                          (f" ({free} MB free, {c['min_free_vram_mb']} MB needed)" if free is not None
-                           else " (nvidia-smi could not be read)"))
+                self._set("unavailable", where)
                 return self.status()
-            self._launch(c)
+            self._launch(c, mode, where)
             return self.status()
 
-    def _launch(self, c):
+    def _choose(self, c):
+        """(mode, words): the graphics card when it has room, else the processor ("gpu" setting "auto"),
+        or (None, why) when the setting allows neither."""
+        if c["gpu"] == "never":
+            return "cpu", "on the processor"
+        free = self.vram()
+        if free is not None and free >= c["min_free_vram_mb"]:
+            return "gpu", "on the graphics card"
+        short = (f"{free} MB free, {c['min_free_vram_mb']} MB needed" if free is not None
+                 else "nvidia-smi could not be read")
+        if c["gpu"] == "always":
+            return None, f"not enough free video memory ({short})"
+        return "cpu", f"on the processor: not enough free video memory ({short})"
+
+    def _launch(self, c, mode="gpu", where="on the graphics card"):
         args = [c["exe"], "--model", c["model_file"], "--host", "127.0.0.1", "--port", str(int(c["port"]))]
-        args += [str(a) for a in c["launch_args"] if str(a) not in ("--port", "--host", "--model")]
+        extra = c["launch_args"] if mode == "gpu" else c["launch_args_cpu"]
+        args += [str(a) for a in extra if str(a) not in ("--port", "--host", "--model")]
         try:
             os.makedirs(os.path.dirname(self.log_file), exist_ok=True)
             out = open(self.log_file, "a", encoding="utf-8")
@@ -271,7 +311,8 @@ class Engine:
             out.flush()
             try:
                 self.proc = self.popen(args, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                       cwd=os.path.dirname(c["exe"]) or None, creationflags=NOWIN)
+                                       cwd=os.path.dirname(c["exe"]) or None,
+                                       creationflags=NOWIN | (BELOW_NORMAL if mode == "cpu" else 0))
             finally:
                 out.close()                           # the server keeps its own handle to the log
         except Exception as e:
@@ -280,12 +321,15 @@ class Engine:
             self._set("unavailable", f"could not start KoboldCpp ({e})")
             return
         self.pid, self.exe = self.proc.pid, c["exe"]
+        self.mode, self.where = mode, where
+        self.gen += 1
         try:
             with open(self.pid_file, "w", encoding="utf-8") as f:
-                json.dump({"pid": self.pid, "exe": self.exe, "port": int(c["port"]), "t": time.time()}, f)
+                json.dump({"pid": self.pid, "exe": self.exe, "port": int(c["port"]), "t": time.time(),
+                           "mode": mode, "where": where}, f)
         except Exception:
             pass
-        self._set("starting")
+        self._set("starting", where)
         self._watch_load()
 
     def _watch_load(self):
@@ -298,6 +342,7 @@ class Engine:
                     c = self.cfg()
                     if self.proc is not None and self.proc.poll() is not None:
                         self.proc, self.pid = None, None
+                        self.mode, self.where = "", ""
                         self._remove_pid()
                         self.retry_after = self.now() + self.RETRY_SECONDS
                         self._set("unavailable", "the model server stopped while loading (see logs\\local-model.log)")
@@ -305,7 +350,9 @@ class Engine:
                 if self.up(c["url"]):
                     with self.lock:
                         if self.state == "starting":
-                            self._set("ready")
+                            self._set("ready", self.where)
+                            if self.mode == "gpu":
+                                self._watch_room()
                     return
                 time.sleep(1)
             self.stop("it did not load in time")
@@ -325,8 +372,49 @@ class Engine:
                     pass
                 self.log(f"local model stopped (pid {pid})" + (f": {why}" if why else ""))
             self.proc, self.pid = None, None
+            self.mode, self.where = "", ""
+            self.gen += 1
             self._remove_pid()
             self._set("off", why if why in ("switched off",) else "")
+
+    def _watch_room(self):
+        """On the card: once a minute, look whether the card still has room. A game's Foundry windows grow
+        (a player window opened on this PC, big maps); below gpu_floor_mb free the model moves to the
+        processor, so it never crowds Foundry. It never moves back while it runs: the next start chooses."""
+        gen = self.gen
+        if self.room_gen == gen:            # this launch is watched already
+            return
+        self.room_gen = gen
+        def run():
+            while True:
+                time.sleep(self.ROOM_SECONDS)
+                if self.gen != gen or self.mode != "gpu" or self.state != "ready":
+                    return
+                if self.check_room():
+                    return
+        threading.Thread(target=run, daemon=True).start()
+
+    def check_room(self):
+        """One look (see _watch_room). True if it moved the model to the processor."""
+        c = self.cfg()
+        if (self.mode != "gpu" or self.state != "ready" or not self._owned() or c["gpu"] != "auto"
+                or c["gpu_floor_mb"] <= 0 or not c["manage_process"]):
+            return False
+        free = self.vram()
+        if free is None or free >= c["gpu_floor_mb"]:
+            return False
+        if not self.call_lock.acquire(blocking=False):     # a scribe call is running: look again next time
+            return False
+        try:
+            with self.lock:
+                if self.mode != "gpu" or self.state != "ready":
+                    return False
+                self.log(f"local model: the graphics card is down to {free} MB free, moving to the processor")
+                self.stop("moving to the processor")
+                self._launch(c, "cpu", f"on the processor: moved off the graphics card at {free} MB free")
+                return True
+        finally:
+            self.call_lock.release()
 
     def idle_due(self):
         c = self.cfg()

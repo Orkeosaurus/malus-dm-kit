@@ -402,7 +402,7 @@ def check_local(c, st):
         return result("local", "Scribe (local model)", "info", "Can't tell: the DM isn't running.")
     s, why = loc.get("state", "off"), loc.get("reason", "")
     if s == "ready":
-        return result("local", "Scribe (local model)", "ok", "Running.")
+        return result("local", "Scribe (local model)", "ok", f"Running {why}." if why.startswith("on the ") else "Running.")
     if s in ("off", "starting"):
         return result("local", "Scribe (local model)", "info", "Starts by itself when someone talks to the DM." if s == "off" else "Starting.")
     return result("local", "Scribe (local model)", "info", f"Not available: {why}. The DM plays fine without it.")
