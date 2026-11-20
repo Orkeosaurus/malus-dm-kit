@@ -3,7 +3,7 @@
 Design thread: "Update token art when strangers become known", 2026-11-20 (Fable, high effort).
 Build on Opus, in the repo (workflow rule 8), then the PC step.
 Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-20. The PC step needs
-Foundry open and no player in the game; push the build only when that step can follow at once.
+Foundry open and no player in the game; push the build only when that step can follow at once. Spec issue: #22 on the repo.
 
 ## Goal
 
