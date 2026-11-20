@@ -3,7 +3,8 @@
 Design thread: "Give NPCs a state and real movement", 2026-11-20 (Fable, xhigh effort). Build on
 Opus, in the repo (workflow rule 8), then the PC step.
 Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-20 ("recc" to all
-sixteen). Two builds; Build 1's PC step needs Foundry open and no player in the game.
+sixteen). Two builds; Build 1's PC step needs Foundry open and no player in the game. Spec
+issue: #24 on the repo.
 Order (Dustin's Q9, and agreed with the usage thread): token placement Build 1
 (`token-placement.md`) first, then `fights-by-code.md`, then this. Where this brief says "if
 that build is not in", it means the fight engine only; token placement Build 1 is a must.
