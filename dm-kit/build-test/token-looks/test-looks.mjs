@@ -316,6 +316,7 @@ if (has("--sandbox") || has("--reset")) {
   const hub = await inPage(sandboxHub);
   if (!hub) check("the sandbox hub is there", false, "no hub (Sandbox setup build)");
   else {
+    info("sandbox hub scene", hub.name);
     const names = hub.tokens.map((t) => t.name), imgs = new Set(hub.tokens.map((t) => t.img));
     check("sandbox hub: Marta, Udo and Wilma wear their names", ["Marta Holz", "Udo Brenner", "Wilma Rook"].every((n) => names.includes(n)), JSON.stringify(hub.tokens));
     check("sandbox hub: three different pictures", hub.tokens.length >= 3 && imgs.size >= 3, JSON.stringify(hub.tokens));
