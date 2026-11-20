@@ -3,6 +3,8 @@
 // bridge.py (node dm-kit/build-test/resume-rule/restart-bridge.mjs):
 //   node dm-kit/build-test/fresh-conversation/quiz.mjs            the whole quiz (about 18 real sandbox DM turns)
 //   add --keep N to carry N exchanges into the fresh conversation (default 2, so the note carries the rest)
+//   add --again when the sandbox conversation already holds the scripted evening (an earlier run stopped at the
+//   refresh): it goes straight to the refresh and the quiz (about 4 real DM turns)
 // It brings the table to the sandbox hub if it is elsewhere (and back at the end), plays a scripted evening at the
 // hub as Gundrik's and Miri's players that plants twelve facts (a promise with a day, a threat, an NPC's lie, a
 // secret whispered by one PC, a banked roll, a ruling, a made-up name and price, who holds an item, who spoke last,
@@ -83,13 +85,23 @@ const SCRIPT = [
     `she does.]` },
 ];
 let played = 0;
-for (const [i, m] of SCRIPT.entries()) {
-  const r = await play(m.text, m);
-  if (!r.ok) { fail(`2. scripted message ${i + 1} of ${SCRIPT.length} was answered`, r.why); await restore(); done(); }
-  played++;
-  info(`message ${i + 1}: ${(r.text || r.entries.map((e) => `[${e.role}]`).join(" ")).replace(/\s+/g, " ").slice(0, 160)}`);
+if (process.argv.includes("--again")) {
+  const said = (await state()).history.filter((e) => e.role === "player").map((e) => String(e.text ?? ""));
+  const last = said.at(-1) ?? "", first = said.findIndex((t) => t.includes("Henrik Spaet"));
+  if (first < 0 || !last.includes("stays by the hearth and asks Marta")) {
+    fail("2. --again: the sandbox conversation still ends on the scripted evening (else run without --again)", last.slice(0, 160));
+    await restore(); done();
+  }
+  pass("2. --again: the scripted evening is already in the sandbox conversation, and nothing was said after it");
+} else {
+  for (const [i, m] of SCRIPT.entries()) {
+    const r = await play(m.text, m);
+    if (!r.ok) { fail(`2. scripted message ${i + 1} of ${SCRIPT.length} was answered`, r.why); await restore(); done(); }
+    played++;
+    info(`message ${i + 1}: ${(r.text || r.entries.map((e) => `[${e.role}]`).join(" ")).replace(/\s+/g, " ").slice(0, 160)}`);
+  }
+  pass(`2. the scripted evening was played (${played} messages)`);
 }
-pass(`2. the scripted evening was played (${played} messages)`);
 
 // ---------- the refresh ----------
 const before = await state();
