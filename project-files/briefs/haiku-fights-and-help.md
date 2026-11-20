@@ -49,7 +49,9 @@ the campaign uses them.
     clearly in normal chat" (brief `dm-in-chat.md`, the source for this): play moves into
     Foundry's normal chat, a plain line or `/me` from a player is their character and goes to the
     DM, and `/ooc` is table talk that goes through the chat screen. **The clerk-first step
-    therefore sits on `/ooc` lines** (and `/rules`, as now). Build part B after that design's
+    therefore sits on `/ooc` lines** (a line typed wholly in (brackets) counts as `/ooc`; `/rules`
+    as now). `dm-in-chat.md` is READY (spec issue #25) and keeps the guide's section headings
+    as they are, which the fight desk's cut of the guide relies on. Build part B after that design's
     build has made `/ooc`, not before. Known limit: on 2026-11-20 about 37 of 96 player lines
     were table business typed as plain lines ("how do i target", "why am i prone"); typed
     that way they stay DM turns. The how-to file and the DM's one-line answer should both
