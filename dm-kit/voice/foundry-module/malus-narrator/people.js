@@ -1,7 +1,9 @@
 // Malus Narrator: the players' "People you've met" journal (2026-11-18).
 // The DM keeps one card per NPC in the Malus DM folder (npcs\*.md). The bridge serves only the
-// player-safe part of the cards the party has met, at /people: the name, the "Players know" text
-// and, when the card allows it, the actor's picture. On the table GM's client this keeps ONE
+// player-safe part of the cards the party has met, at /people: the name and the "Players know" text.
+// The page shows the person's known picture whenever they have one, the same one their tokens wear
+// (token art for known characters, 2026-11-20: looks.js works it out with the look engine; the card
+// line "portrait:" is retired). On the table GM's client this keeps ONE
 // journal, "People you've met" in the Handouts folder, that every player can read: one page per
 // person, alphabetical. A changed text rebuilds that page; a card gone or no longer met loses
 // its page. It never pops open by itself.
@@ -18,9 +20,13 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const paras = (text) => String(text).split(/\n{2,}/).map((p) =>
   `<p>${esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\W)\*(.+?)\*(?=\W|$)/g, "$1<i>$2</i>").replace(/\n/g, "<br>")}</p>`).join("");
 
-export function pageHtml(p) {
-  const actor = p.portrait && p.actor ? game.actors?.getName?.(p.actor) : null;
-  const img = actor?.img && !/mystery-man|default/i.test(actor.img) ? `<img class="mh-portrait" src="${esc(actor.img)}" alt="">` : "";
+// the known picture, from the look engine (looks.js); none when the bridge or the picture list is not there yet
+function pictureOf(p, mode) {
+  try { return globalThis.MalusLooks?.journalPicture?.(mode === "tutorial" ? "tutorial" : "campaign", p.name) ?? null; } catch (e) { return null; }
+}
+export function pageHtml(p, mode = "campaign") {
+  const src = p.picture !== undefined ? p.picture : pictureOf(p, mode);
+  const img = src && !/mystery-man|default/i.test(src) ? `<img class="mh-portrait" src="${esc(src)}" alt="">` : "";
   const grp = p.group ? `<p class="mh-group"><i>${esc(p.group)}</i></p>` : "";
   return `<div class="malus-handout malus-people"><h2>${esc(p.name)}</h2>${grp}${img}${paras(p.text)}</div>`;
 }
@@ -39,18 +45,22 @@ const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h *
 
 const lastRev = {};
 export async function sync(data, mode = "campaign") {
-  if (!data || data.rev === lastRev[mode]) return;
+  if (!data) return;
+  // a changed picture changes no card text, so the pictures are part of what is compared
+  const pics = (data.people ?? []).map((p) => `${p.name}=${pictureOf(p, mode) ?? ""}`).join("|");
+  const rev = `${data.rev}|${hash(pics)}`;
+  if (rev === lastRev[mode]) return;
   // grouped by family or faction (the bridge's order), then by name
   const gk = (p) => [p.group ? 0 : 1, String(p.group ?? "").toLowerCase(), p.name.toLowerCase()];
   const people = [...(data.people ?? [])].filter((p) => p?.name && p?.text)
     .sort((a, b) => { const x = gk(a), y = gk(b); return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2].localeCompare(y[2]); });
   if (mode !== "campaign" && !(data.people ?? []).length && !game.journal.find((e) => e.getFlag("world", BOOKS[mode].flag))) {
-    lastRev[mode] = data.rev;                 // no sandbox cards met yet: no empty journal
+    lastRev[mode] = rev;                      // no sandbox cards met yet: no empty journal
     return;
   }
   const j = await journal(mode);
   const key = (n) => n.trim().toLowerCase();
-  const want = new Map(people.map((p, i) => [key(p.name), { p, sort: (i + 1) * 100, html: pageHtml(p) }]));
+  const want = new Map(people.map((p, i) => [key(p.name), { p, sort: (i + 1) * 100, html: pageHtml(p, mode) }]));
   const drop = [], update = [];
   for (const page of j.pages) {
     const k = page.getFlag("world", "malusPerson");
@@ -69,7 +79,7 @@ export async function sync(data, mode = "campaign") {
     await j.update({ "ownership.default": CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER });
   if (drop.length || update.length || create.length)
     console.log(`Malus DM | ${j.name}: ${create.length} added, ${update.length} changed, ${drop.length} removed`);
-  lastRev[mode] = data.rev;
+  lastRev[mode] = rev;
 }
 
 let busy = false;
@@ -91,7 +101,9 @@ export function initPeople() {
   setInterval(tick, 10000);
   setTimeout(tick, 2000);
   // the journal was deleted or a page edited by hand: build it again on the next tick
-  for (const h of ["deleteJournalEntry", "deleteJournalEntryPage"]) Hooks.on(h, () => { lastRev = null; });
-  Hooks.on("updateJournalEntryPage", (page, change, opts, userId) => { if (userId !== game.user.id) lastRev = null; });
+  // (lastRev is a const object: it is emptied, never reassigned; reassigning it threw in these hooks until 2026-11-20)
+  const forget = () => { for (const k of Object.keys(lastRev)) delete lastRev[k]; };
+  for (const h of ["deleteJournalEntry", "deleteJournalEntryPage"]) Hooks.on(h, forget);
+  Hooks.on("updateJournalEntryPage", (page, change, opts, userId) => { if (userId !== game.user.id) forget(); });
   console.log("Malus DM | people ready");
 }

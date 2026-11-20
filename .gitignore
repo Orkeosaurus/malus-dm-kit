@@ -57,3 +57,8 @@ dm-kit/**/extract.log
 # Test screenshots
 dm-kit/build-test/**/shots/
 dm-kit/build-test/dungeon-maker-shots/
+
+# Token looks build test (dm-kit/build-test/token-looks): its throwaway NPC cards and their bin
+dm-kit/npcs/zz-looks-test*.md
+dm-kit/sandbox/npcs/zz-looks-test*.md
+dm-kit/build-test/token-looks/out/

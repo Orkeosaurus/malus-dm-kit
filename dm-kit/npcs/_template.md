@@ -8,8 +8,10 @@ met: false               # true once the party has met them in play
 source: <book and page, or "improvised <date>">
 voice: <cast.json key, if they have one>
 actor: <Foundry actor name, if one exists>
-portrait: false          # true = show the actor's picture in "People you've met"
 group:                   # family or faction AS THE PARTY KNOWS IT (shown to players); blank if none or secret
+seen_as: <how the party would describe them before they know them: "Hooded man", "Innkeeper">
+seen_token:              # optional: a plain picture key for the stranger look ("watchman"), or "unknown" (face hidden)
+token:                   # the known picture: a key from foundry\token-pictures.json ("pedlar") or a file path (a woodcut)
 ---
 ## At the table
 - Spelled and addressed as: <name as written; how they want to be called>

@@ -15,7 +15,15 @@
 //   find      {want, indoor?, kind?, limit?}              best catalogue maps for a description
 //   open      {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, darkness?,
 //              without?, bring?, party?, go?, card?}     make (or reuse) a place and put the party there
-//   cast      {place?, who: [{name, pack?, count?, at?, hidden?, side?, label?}]}   foes from the bestiaries
+//   cast      {place?, who: [{name, pack?, count?, at?, hidden?, side?, label?, as?, card?, picture?, face?, known?}]}
+//             foes or folk from the bestiaries. A carded person (card: "<slug>", or a name or label that is a
+//             card's name or alias) is made in the look the party believes: the stranger's description (as;
+//             label means the same) and plain picture, or their own name and picture once met (token art for
+//             known characters, 2026-11-20; the look engine is the Malus Narrator module's looks-engine.js)
+//   meet      {who, name?, picture?, card?, place?, known?, op?: sweep | untie, dry?, undo?}   the party now knows
+//             this token's person: their name and picture, on every map; known: false takes a mistake back
+//   disguise  {who, as, face?, picture?}                  a known person is a stranger again on that token
+//   faces     {want?, who?}                               the fitting pictures from the picture list, by key
 //   reveal    {place?, who, hidden?}                      show or hide tokens by name prefix or id
 //   places    {older?}                                    places made so far (a tidy-up list; deletes nothing)
 //   catalogue {op: show | scan | list, id?}               the map catalogue
@@ -64,6 +72,7 @@ const marked = data => (SANDBOX ? foundry.utils.mergeObject(data, { flags: { wor
 const isSandboxActor = x => !!(x?.getFlag?.("world", "sandbox") || x?.getFlag?.("world", "tutorialNPC") || x?.getFlag?.("world", "tutorialCopy"));
 
 const lc = s => String(s ?? "").trim().toLowerCase();
+const HOVER = CONST.TOKEN_DISPLAY_MODES?.HOVER ?? 30;
 const BASE = `worlds/${game.world.id}/dm-helper`;
 const FLAG = "sceneMaker";
 const PLACES = SANDBOX ? "Sandbox places" : "Places";
@@ -246,7 +255,9 @@ async function placeTokens(scene, actor, points, extra = {}) {
   for (const p of points) {
     const td = await actor.getTokenDocument({}, { parent: scene });
     const o = td.toObject();
-    Object.assign(o, extra.each?.(made.length) ?? {}, extra.all ?? {});
+    const ex = { ...(extra.each?.(made.length) ?? {}), ...(extra.all ?? {}) };
+    for (const k of ["flags", "texture"]) if (ex[k]) ex[k] = foundry.utils.mergeObject(o[k] ?? {}, ex[k], { inplace: false });   // merged, not replaced
+    Object.assign(o, ex);
     o.x = Math.round(p.x - (o.width ?? 1) * gs / 2);
     o.y = Math.round(p.y - (o.height ?? 1) * gs / 2);
     o.flags = foundry.utils.mergeObject(o.flags ?? {}, { world: { [FLAG]: { placed: Date.now() } } });
@@ -1333,6 +1344,8 @@ switch (act) {
       if (t) placed.push(arriving[i].name);
     }
 
+    // anyone on the map the party hasn't met wears the stranger look from the moment it opens (R2-1, 2026-11-20)
+    if (!made && globalThis.MalusLooks) { try { const r = await globalThis.MalusLooks.dressScene(scene, { auto: true }); if (r.changed) notes.push(`${r.changed} token look(s) set to what the party knows`); } catch (e) { notes.push(`looks: ${e.message}`); } }
     if (a.card !== false) await dmTools({ action: "card", title: scene.name, text: a.subtitle ?? "", seconds: 4 });
     await scene.activate();
     if (rec && !rec.indoor && a.weather) notes.push(`weather: ${await dmTools({ action: "fx", scene: scene.name, preset: a.weather })}`);
@@ -1364,6 +1377,7 @@ switch (act) {
     if (!list.length) return "cast needs who: [{name, count?, at?, hidden?, side?}]";
     const castFolder = await folder(CAST, "Actor");
     const out = [], taken = [];
+    let tiedHere = 0, dressed = "";
     for (const w of list) {
       const count = Math.max(1, Math.min(30, Number(w.count ?? 1)));
       // 1. already imported, 2. any other world NPC/creature not owned by a player, 3. the bestiaries
@@ -1392,19 +1406,31 @@ switch (act) {
       const size = Math.max(1, Number(actor.prototypeToken?.width ?? 1));
       const pts = spots(scene, pt.p, count, size, taken);
       taken.push(...pts);
-      const base = w.label ?? actor.prototypeToken?.name ?? actor.name;
+      // a carded person is made in the look the party believes, so no player glimpses a real name (looks.js)
+      let look = null;
+      try { look = await globalThis.MalusLooks?.castLook?.(SPACE, w, actor) ?? null; } catch (e) { look = null; }
+      if (!globalThis.MalusLooks && (w.card || w.picture || w.face || w.known != null)) dressed = "the Malus Narrator module is not loaded in this window (F5): no looks";
+      const base = look?.name ?? w.as ?? w.label ?? actor.prototypeToken?.name ?? actor.name;
       const existing = scene.tokens.filter(t => lc(t.name).startsWith(lc(base))).length;
       const numbered = count > 1 || existing > 0;
       const linked = !!actor.prototypeToken?.actorLink && count === 1;
       const disp = { hostile: -1, neutral: 0, friendly: 1, secret: -2 }[lc(w.side ?? "hostile")] ?? -1;
       const made = await placeTokens(scene, actor, pts, {
-        all: { hidden: w.hidden !== false, disposition: disp, actorLink: linked },
-        each: i => ({ name: numbered ? `${base} ${existing + i + 1}` : base })
+        all: { hidden: w.hidden !== false, disposition: disp, actorLink: linked, displayName: HOVER,   // everyone sees an NPC's name on pointing (2026-11-20)
+          ...(look?.img ? { texture: { src: look.img } } : {}) },
+        each: i => {
+          const n = numbered ? `${base} ${existing + i + 1}` : base;
+          return look ? { name: n, flags: { world: { malusLook: { ...look.flag, ...(look.state === "stranger" ? { as: n } : {}) } } } } : { name: n };
+        }
       });
+      if (look) tiedHere++;
       out.push(`${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` +
-        made.map(t => `${t.name} [${t.id}]`).join(", ") + (made.length < count ? ` (only room for ${made.length})` : ""));
+        made.map(t => `${t.name} [${t.id}]`).join(", ") + (made.length < count ? ` (only room for ${made.length})` : "") +
+        (look ? ` (${look.state}${look.slug ? `; card ${look.slug}` : ""}${look.noBridge ? "; bridge not running: from the arguments only" : ""}${look.bad?.length ? `; no picture "${look.bad.join('", "')}"` : ""})` : ""));
     }
-    return `On "${scene.name}":\n` + out.join("\n");
+    // then the engine dresses the map once: a known person's pick avoids what the others on it wear
+    if (tiedHere && globalThis.MalusLooks) { try { await globalThis.MalusLooks.dressScene(scene, {}); } catch (e) { dressed = `looks not applied: ${e.message}`; } }
+    return `On "${scene.name}":\n` + out.join("\n") + (dressed ? `\nNote: ${dressed}` : "");
   }
 
   case "reveal": {
@@ -1426,7 +1452,9 @@ switch (act) {
     const cat = await catalogue(), rec = recOf(cat, scene);
     const d = dims(scene), per = (scene.grid.distance || 2) / d.size;
     const yd = p => `[${Math.round((p.x - d.sceneX) * per)}, ${Math.round((p.y - d.sceneY) * per)}]`;
-    const toks = scene.tokens.map(t => `${t.name}${t.hidden ? " (hidden)" : ""} ${yd({ x: t.x + t.width * d.size / 2, y: t.y + t.height * d.size / 2 })}`);
+    // a tied token says what the party believes of it: "Hooded man (stranger; card rolf-brandt)". The DM's eyes only.
+    const look = t => { try { const s = globalThis.MalusLooks?.stateOf?.(t); return s ? ` (${s})` : ""; } catch (e) { return ""; } };
+    const toks = scene.tokens.map(t => `${t.name}${look(t)}${t.hidden ? " (hidden)" : ""} ${yd({ x: t.x + t.width * d.size / 2, y: t.y + t.height * d.size / 2 })}`);
     return `"${scene.name}": ${Math.round(d.sceneWidth * per)} × ${Math.round(d.sceneHeight * per)} yards` + (rec ? ` (${rec.id}: ${rec.says})` : "") +
       `\nWays in: ${(rec?.ways_in ?? []).map(w => `${w.name} ${yd(fromImage(scene, w.at))}`).join(", ") || "edges (north, south, east, west)"}` +
       `\nSpots: ${(rec?.spots ?? []).map(w => `${w.name} ${yd(fromImage(scene, w.at))}`).join(", ") || "-"}` +
@@ -1589,6 +1617,24 @@ switch (act) {
 
   case "light": return await carriedLight(a);
 
+  // ---------- token looks (token art for known characters, 2026-11-20): the work is the Malus Narrator module's looks.js ----------
+  case "meet":
+  case "disguise":
+  case "faces": {
+    const LK = globalThis.MalusLooks;
+    if (!LK) return `${act} needs the Malus Narrator module in this window: reload Foundry (F5) and try again.`;
+    const scene = a.place ? sceneFor(a.place) : playersScene();
+    if (a.place && !scene) return `${act}: no scene "${a.place}" in the ${SPACE}.`;
+    if (act === "faces") return await LK.faces(SPACE, scene, a);
+    if (act === "disguise") return await LK.disguise(SPACE, scene, a);
+    const op = lc(a.op);
+    if (op === "sweep") return await LK.sweep(SPACE, a);
+    if (op === "untie") return await LK.untie(SPACE, scene, a);
+    if (!a.who) return "meet needs who: the token's name as it reads now (\"Hooded man\"), or its id. " +
+      "Then name?, picture? (a key from faces), card? (the card's file name). known: false takes a mistaken meet back. op: \"sweep\" (dry?, undo?) for every map.";
+    return await LK.meet(SPACE, scene, a);
+  }
+
   case "theme": {
     const themes = await themesFile();
     const lands = Object.keys(themes.lands ?? {});
@@ -1606,12 +1652,15 @@ switch (act) {
     // a travel map rebuilt keeps its PCs' tokens, pins and legs: they live in the travel state (region travel, 2026-11-20)
     const T = globalThis.MalusTravel, { scene } = findScene(a.scene ?? a.place ?? null);
     if (T && scene && T.isTravel(scene) && lc(a.op) !== "list" && a.keep !== true) { try { await T.sync(scene); } catch (e) { /* the rebuild still stands */ } }
+    // the people put back wear what the party knows of them again (token looks, 2026-11-20; the sync would within seconds)
+    if (scene && globalThis.MalusLooks && lc(a.op) !== "list" && a.keep !== true) { try { await globalThis.MalusLooks.dressScene(scene, {}); } catch (e) { /* the sync does it */ } }
     return out;
   }
 
   default:
     return "actions: find {want, indoor?} | open {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, without?, bring?, go?, camp?} | " +
-      "cast {place?, who: [{name, count?, at?, hidden?, side?, pack?, label?}]} | reveal {who, hidden?, place?} | where {place?} | " +
+      "cast {place?, who: [{name, count?, at?, hidden?, side?, pack?, label?, as?, card?, picture?, face?: hidden, known?}]} | reveal {who, hidden?, place?} | where {place?} | " +
+      "meet {who, name?, picture?, card?, place?, known?} | meet {op: sweep, dry?, undo?} | meet {op: untie, who} | disguise {who, as, face?, picture?} | faces {want?, who?} | " +
       "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|where|set|halt|bring|pin|arrive|maps, map?, who?, at?, to?, why?, name?, note?, visited?} | " +
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
