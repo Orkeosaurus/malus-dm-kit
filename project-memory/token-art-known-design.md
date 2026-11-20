@@ -11,7 +11,8 @@ the second they are not strangers anymore".
 **Why (my reading, he didn't name a token):** the sandbox's known people (Marta, Udo, Wilma) are all the Core
 "Human" renamed, so they look like any passer-by.
 **How to apply:** design thread "Update token art when strangers become known" (Fable). Brief READY TO BUILD:
-project-files/briefs/token-art-known.md (Opus build next). NOT built. What exists already: [[token-art-known-findings]].
+project-files/briefs/token-art-known.md. Build 1 BUILT in the cloud and pushed 2026-11-20, PC step next:
+[[token-art-known-build]]. What existed before: [[token-art-known-findings]].
 
 **Round 1: "recc" to all seven (2026-11-20 07:18 UTC). Don't re-ask:**
 1. Stranger picture = the plain one for what the eye can tell (villager, dwarf, guard in uniform); Core's
