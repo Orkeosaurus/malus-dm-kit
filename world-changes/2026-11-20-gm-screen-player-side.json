@@ -17,10 +17,15 @@
      "width": 4560,
      "height": 1607,
      "padding": 0,
-     "backgroundColor": "#000000",
-     "background": {
-      "src": "modules/wfrp4e-core/art/other/gm-screen.webp"
-     },
+     "levels": [
+      {
+       "name": "The table",
+       "background": {
+        "src": "modules/wfrp4e-core/art/other/gm-screen.webp",
+        "color": "#000000"
+       }
+      }
+     ],
      "grid": {
       "type": 0,
       "size": 100,
@@ -49,7 +54,7 @@
      }
     }
    },
-   "note": "the picture is 4560 x 1607; gridless at 2 yards per 100 px like every Malus map; no tokens, no walls, no fog. Not activated: the DM puts it up with switch-scene"
+   "note": "the picture is 4560 x 1607; Foundry v14 keeps a scene's background on its level, so it is set through levels; gridless at 2 yards per 100 px like every Malus map; no tokens, no walls, no fog. Not activated: the DM puts it up with switch-scene"
   }
  ],
  "check": [
@@ -67,7 +72,6 @@
     "equals": {
      "scene.active": false,
      "scene.navigation": true,
-     "scene.background.src": "modules/wfrp4e-core/art/other/gm-screen.webp",
      "scene.flags.world.gmScreen": "player-side"
     }
    }
@@ -87,5 +91,5 @@
    }
   }
  ],
- "notes": "The rules side is the Core module's own scene \"GM Screen\"; this file leaves it alone."
+ "notes": "The rules side is the Core module's own scene \"GM Screen\"; this file leaves it alone. The picture itself is checked by dm-kit/build-test/gm-screen/test-player-side.mjs, which reads the level's background in Foundry."
 }

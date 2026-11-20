@@ -28,16 +28,19 @@ async function inPage(name) {
   const all = game.scenes.filter((s) => s.name === name);
   const s = all[0];
   if (!s) return { found: 0 };
+  // Foundry v14 keeps the background on the scene's level
+  const lv = (() => { try { return s.initialLevel ?? s.levels?.contents?.[0] ?? null; } catch (e) { return null; } })();
+  const src = lv?.background?.src ?? s.background?.src ?? null;
   let picture = null;
   try {
-    const res = await fetch(s.background?.src, { cache: "no-store" });
+    const res = await fetch(src, { cache: "no-store" });
     const bm = res.ok ? await createImageBitmap(await res.blob()) : null;
     picture = { status: res.status, width: bm?.width ?? null, height: bm?.height ?? null };
   } catch (e) { picture = { error: String(e?.message ?? e) }; }
   const rules = game.scenes.find((x) => x.name === "GM Screen");
   return {
     found: all.length, world: game.world.id, id: s.id, navName: s.navName, navigation: s.navigation, active: s.active,
-    folder: s.folder?.name ?? null, src: s.background?.src ?? null, width: s.width, height: s.height, padding: s.padding,
+    folder: s.folder?.name ?? null, src, levels: s.levels?.size ?? null, width: s.width, height: s.height, padding: s.padding,
     gridType: s.grid?.type, tokenVision: s.tokenVision, fog: s.fog?.exploration ?? null,
     tokens: s.tokens.size, walls: s.walls.size, lights: s.lights.size, tiles: s.tiles.size,
     sandbox: !!s.getFlag("world", "tutorial"), flag: s.getFlag("world", "gmScreen") ?? null,
@@ -63,6 +66,7 @@ else {
   check(r.width === 4560 && r.height === 1607 && r.padding === 0, "the scene is the picture's size, no padding",
     { width: r.width, height: r.height, padding: r.padding });
   check(r.gridType === 0, "gridless", r.gridType);
+  info(`levels on the scene: ${r.levels ?? "?"}`);
   check(r.tokenVision === false && r.fog === false, "no token vision, no fog (every player sees the whole painting)",
     { tokenVision: r.tokenVision, fog: r.fog });
   check(r.tokens === 0 && r.walls === 0 && r.lights === 0 && r.tiles === 0, "nothing stands on it",
