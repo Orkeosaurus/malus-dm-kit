@@ -1,8 +1,7 @@
 # Brief: the session opening (a spoken "Previously...")
 
-Status: DRAFT. Six questions were put to Dustin on 2026-11-20, about 5:30 AM ET, each with a
-recommended answer; his answers are not in yet. The recommended answers are written in below as
-if decided so the brief is whole. Do not build until this line says READY TO BUILD.
+Status: READY TO BUILD. Dustin answered "recc" to all six questions on 2026-11-20, 5:34 AM ET, so
+every recommended answer under "Decisions" is his decision: do not re-ask.
 Thread: "Add a 'previously on' session recap" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: the coordinator offered five ideas, the first being "after each game,
 the DM posts a short 'previously on' in its own voice for the next session"; he answered "work on
@@ -42,7 +41,7 @@ a campaign, a place, a PC or a player.
 
 ## Decisions
 
-Asked 2026-11-20 (answers pending; the recommended answer is written here):
+Dustin, 2026-11-20, 5:34 AM ET: "recc" to all six.
 
 1. **A spoken "Previously...".** When the DM writes the recap page at the end of a night it also
    writes a short version to be read aloud: 60 to 90 words, about 30 to 40 seconds, in the
@@ -203,8 +202,10 @@ Settings in `panel/opening-config.json`, read on each use like `watch-config.jso
   goes down the same road as one message from "The DM", its last line becomes a real link to the
   journal, and the hold on the DM's first reply is dropped, because the queue already reads
   clips in order to their end. Built before Build 1, the opening shows in today's panel.
-- **`dm-fresh-conversations.md`.** A refresh is not a session start and plays nothing. The
-  `handover` and `startup` turns are untouched.
+- **`dm-fresh-conversations.md`** (in `main` since 2026-11-20, 91ce02b). A refresh is not a
+  session start and plays nothing. The `handover` and `startup` turns are untouched. The guide's
+  "A start-up prompt is NOT a new session" line stays true; "no recap handout" there becomes "no
+  opening".
 - **`ready-check-bubbles-rolls.md`.** The ready check is the trigger; its behaviour is unchanged.
 - **`handouts.md`** (thread "Give players handouts from the DM"): it owns every other handout
   field and the "Player handouts" section; this brief owns `previously`, the "Session recaps"
