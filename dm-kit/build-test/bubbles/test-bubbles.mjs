@@ -134,7 +134,9 @@ async function freshPlayer() {
     const LONG = "I lean across the table and ask the fence, very quietly, whether he has heard anything about a stolen book from the temple in Altdorf, and who might be buying such a thing this side of the river.";
     const fake = (actor, style, content, extra = {}) => JSON.stringify({ style, content, speaker: { actor, alias: null, token: null, scene: null },
       author: { name: PLAYER }, whisper: [], rolls: [], ...extra });
-    const run = (msg) => evaluate(page, `(async () => {
+    // `said` is the words to look for: a check that nothing showed looks for them, not at the count, since an
+    // earlier bubble can fade out during the wait (the PC step of 2026-11-20 saw a count of -1)
+    const run = (msg, said = "") => evaluate(page, `(async () => {
       const before = document.querySelectorAll(".chat-bubble").length;
       const lines = document.querySelectorAll("#malus-lines div").length;
       const did = globalThis.MalusBubbles.handle(${msg});
@@ -142,7 +144,8 @@ async function freshPlayer() {
       const bs = [...document.querySelectorAll(".chat-bubble")];
       const ls = [...document.querySelectorAll("#malus-lines div")];
       return { did, bubbles: bs.length - before, text: bs.at(-1)?.innerText ?? null, emote: bs.at(-1)?.classList.contains("emote") ?? null,
-        lines: ls.length - lines, line: ls.at(-1)?.innerText ?? null };
+        lines: ls.length - lines, line: ls.at(-1)?.innerText ?? null,
+        shown: !!${JSON.stringify(said)} && [...bs, ...ls].some((el) => el.innerText.includes(${JSON.stringify(said)})) };
     })()`, 15000);
 
     if (who.mine.onScene) {
@@ -157,13 +160,13 @@ async function freshPlayer() {
       const d = await run(fake(who.away.id, 2, "<p>Over here!</p>"));
       check(d.did === "line" && d.lines >= 1 && /Over here!/.test(d.line ?? ""), `2. ${who.away.name}, with no token on his scene, shows as a line at the bottom`, d);
     } else info("2. every PC has a token on this scene: the bottom-line check was skipped");
-    const e = await run(fake(who.mine.id, 1, "<p>brb, getting a drink</p>"));
-    check(e.did === "none" && e.bubbles === 0 && e.lines === 0, "2. an out-of-character line shows nothing", e);
-    const f = await run(fake(who.mine.id, 2, "<p>psst</p>", { whisper: ["gm"] }));
-    check(f.did === "none" && f.bubbles === 0 && f.lines === 0, "2. a whisper shows nothing", f);
+    const e = await run(fake(who.mine.id, 1, "<p>brb, getting a drink</p>"), "brb, getting a drink");
+    check(e.did === "none" && !e.shown && e.bubbles <= 0 && e.lines <= 0, "2. an out-of-character line shows nothing", e);
+    const f = await run(fake(who.mine.id, 2, "<p>psst</p>", { whisper: ["gm"] }), "psst");
+    check(f.did === "none" && !f.shown && f.bubbles <= 0 && f.lines <= 0, "2. a whisper shows nothing", f);
     await evaluate(page, `game.settings.set("core", "chatBubbles", false)`, 10000);
-    const g = await run(fake(who.mine.id, 2, "<p>I draw my axe.</p>"));
-    check(g.did === "off" && g.bubbles === 0 && g.lines === 0, "2. with his Enable Chat Bubbles off he sees nothing", g);
+    const g = await run(fake(who.mine.id, 2, "<p>I sheathe my axe.</p>"), "I sheathe my axe");
+    check(g.did === "off" && !g.shown && g.bubbles <= 0 && g.lines <= 0, "2. with his Enable Chat Bubbles off he sees nothing", g);
   } finally {
     try {
       const v = await (await fetch(`http://127.0.0.1:${PLAYER_PORT}/json/version`)).json();

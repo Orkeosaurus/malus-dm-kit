@@ -102,6 +102,7 @@ function draw(ready) {
   const v = viewFor(ready, meNow());
   if (!v) { if (!hideTimer) box.hidden = true; shownId = null; return; }
   if (!v.open && shownId !== v.id) { box.hidden = true; return; }    // a check that closed before this window saw it
+  if (!v.open && hideTimer) return;    // already closing: each poll redrew it and restarted the timer (PC step 2026-11-20)
   clearTimeout(hideTimer); hideTimer = null;
   if (v.open && !chimed.has(v.id)) { chimed.add(v.id); if (v.canAnswer) chime(); }
   shownId = v.open ? v.id : shownId;
