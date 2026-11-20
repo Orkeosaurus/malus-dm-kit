@@ -51,9 +51,10 @@ has been normal chat since the first shared session.
 
 - One stream. Today the story is in the panel and the roll cards are in chat, so the order of
   events has to be read across two windows.
-- Every line has its speaker. Foundry stamps each chat message with who said it. Today, in the
-  campaign, a line typed in the panel reaches the DM with no name at all (`panel.js` `send()` adds
-  "[As <PC>, played by <player>]" only on a sandbox scene), and the panel log shows it unnamed.
+- Every line has its speaker. Foundry stamps each chat message with who said it. Until 9c6265a
+  (2026-11-20, its PC step still owed) a line typed in the panel in the campaign reached the DM with
+  no name at all; `send()` now tags it "[As <PC>, played by <player>]" as it always did in the
+  sandbox. The panel log still shows a player's line without a name.
 - Foundry's own features come with it: a speech bubble over the token of whoever speaks or emotes
   (Dustin's other note asked for exactly this), an NPC's line under that NPC's own name and
   picture, Polyglot languages on NPC and player lines, whispers, scroll-back, chat export.
@@ -151,7 +152,8 @@ has been normal chat since the first shared session.
   a whisper (Dustin's rule, 2026-11-18), and the DM can then talk as if all three heard it.
 - **Delivery.** With the dialogue box, part of what the DM did say was cut off, skipped or left on
   a page a player never reached.
-- **Names.** In the campaign the DM is not told who typed a line (above). In the sandbox it is.
+- **Names.** In the campaign the DM was not told who typed a line (above; fixed at 9c6265a). In
+  the sandbox, where that night was played, it was.
 - The long single conversation (about 80K tokens at the start of the hour, about 290K at its end)
   is the other thread's ground: "Cut the DM's usage with fresh conversations".
 
@@ -266,11 +268,13 @@ still reading the older one.
 
 ## Other threads (agreed 2026-11-20)
 
-- **"Add ready checks and emotes, fix roll claiming":** owns the roll-offer logic (`offers.js`,
-  `forMe`, `matchPending`, `trackPending`, `parseTests`, `drawPending`) and the ready check. Speech
-  bubbles for what a player types hang off the chat message, not `send()`, if Q2 is a yes. Asked to
-  take the missing name on campaign lines in its `panel.js` push; if it does not, that is the first
-  item of Build 1 here.
+- **"Add ready checks and emotes, fix roll claiming"** (brief `ready-check-bubbles-rolls.md`): owns
+  the roll-offer logic and the ready check. `malus-narrator/offers.js` (9c6265a) has no DOM and no
+  Foundry globals: `claim(offer, paragraph, pcNames)` and `offerFor(offer, actorName)` say whether a
+  PC may roll an offer, `markRolled(offers, rollText)` clears only the roller's share. The chat
+  card of Build 2 calls them unchanged. It also took the missing name on campaign lines (9c6265a).
+  Its speech bubbles for what a player types are on hold until Q2 is answered, and then hang off
+  the chat message, not `send()`. Its ready check is a dialog of its own, never inside the panel.
 - **"Cut the DM's usage with fresh conversations"** (briefs `dm-fresh-conversations.md`,
   `fights-by-code.md`, `haiku-fights-and-help.md`): owns the conversation (resume, refresh, the
   first-prompt blocks, the model, a Haiku fight desk). Its turn kinds "handover" and "startup"
