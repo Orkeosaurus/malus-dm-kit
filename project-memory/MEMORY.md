@@ -1,3 +1,4 @@
+- LATER IDEAS (Dustin, 2026-11-20, filed, not started): how he can run the game as a player without two Foundry instances open (ties to the Gemma graphics-card room).
 - SHORTHAND (Dustin, 2026-11-20): "recc" means "recommended".
 - INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line.
 - WORKFLOW RULE (Dustin, 2026-11-17): design with Fable, build with Opus; his 13 rules are IN the project instructions (rule 8 changed 2026-11-19 to the GitHub repo); Pocock skills already on the PC, don't install the marketplace copy; tickets are GitHub issues, briefs stay files. See workflow-rules-and-skills.md
@@ -58,3 +59,5 @@
 - PRIVATE WHISPERS (2026-11-20): Private button leaked to all panels; fix c282e08 PASSED in Foundry 2026-11-20. See private-whispers.md
 - DM USAGE: dm-usage.md. CUT IT (12 answers "recc", 3 briefs READY): dm-usage-cut-design.md. HAIKU SMALL JOBS (round 1 "recc", brief haiku-small-jobs.md READY; NOT scene descriptions; Haiku stands in for the scribe only when Gemma is off) and GATEKEEPER (round 2 "recc", brief haiku-gatekeeper.md): haiku-small-jobs-design.md
 - DM IN NORMAL CHAT + WHAT PLAYERS SEE (Dustin, 2026-11-20, both rounds "recc", don't re-ask): brief briefs/dm-in-chat.md READY, NOT built, spec #25; order: Build 3 (scene-setting, "In view" from Foundry, /look, strangers by description) first, then story in chat with voice per player, then typing in chat. See dm-in-chat-design.md, dm-panel-and-voice-findings.md, dm-playtest-2026-11-20-transcript.md
+
+- SESSION OPENING (thread "Add a previously-on session recap", 2026-11-20): recaps AND handouts were already built; design adds a spoken "Previously..." played by code at the session-start ready check; six questions asked, answers PENDING; brief briefs/session-opening.md DRAFT. See session-opening-design.md
