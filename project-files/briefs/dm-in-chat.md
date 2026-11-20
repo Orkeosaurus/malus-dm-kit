@@ -11,6 +11,7 @@ no player in the game (its test script logs headless player logins in itself, as
 `dm-kit/build-test/common-tongue/test-common-tongue.mjs` does); push a build only when its PC step
 can follow at once. Other READY
 briefs change the same files (`bridge.py`, `panel.js`): see "Meets another design" before starting.
+Spec issue: #25 on the repo.
 
 ## Goal
 
@@ -444,7 +445,22 @@ attached in `panel.js` `send()` now and moves to the chat forwarder in Build 2.
   go to the DM. Its builds and these all change `bridge.py` and `panel.js`, so they run one after
   another, in the order the coordinator sets. Passed to it from the transcript: the round count,
   the double damage, the quiet campaign turns during sandbox play, the local model off all night.
-- **"Give NPCs a state and real movement":** no file in common so far.
+- **"Give Haiku the DM's small jobs and gatekeeping"** (`haiku-small-jobs.md`, READY, build 4 of
+  the usage work; `haiku-gatekeeper.md`, a DRAFT on 2026-11-20, build 5): both come after these
+  builds or between them, never beside them (`say()`, `panel.js`).
+  - Small jobs hang one Haiku read off the end of a delivered reply (`_deliver`, wherever Build 1
+    leaves it): the music mood and a stranger becoming known (`meet`). Build 3's rule that the DM
+    sets `met: true` when a name is learned stays; setting it twice does no harm.
+  - The gatekeeper sorts each typed line in `say()` by what it is, before the merge of queued
+    lines, and takes the doors of round 1 as decided. What this brief asks of it: a line typed as
+    `/ooc` or in (brackets) is never story and never an action in the game; a `/w gm` line is
+    answered in private; the "In view" block and the scene mark ride only on lines that reach the
+    DM. A helper's answer in chat ("Table help", "Rules clerk") is a small message styled like a
+    `> ` line under an alias, flagged `flags.world.malusDM` with `kind: "help"`, so nothing
+    forwards it and the voice queue of Build 1 never reads it; an answer to a private line is a
+    whisper to the asker.
+- **"Give NPCs a state and real movement"** (spec #24): no file in common so far. Build 3 only
+  asks that someone new has a token before the words; how an NPC then moves is that design's.
 - **Token art for known characters** (`briefs/token-art-known.md`, READY, not built): an NPC's chat
   name follows the same "what the party believes" rule as its token name. The speaker of an NPC
   line is the token's shown name, never the hidden real one. Build 3's "known" is the same switch
