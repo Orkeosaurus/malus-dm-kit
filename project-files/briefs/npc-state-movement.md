@@ -50,6 +50,8 @@ Round 1, "recc" to all nine (09:42 UTC):
   A move that is too far stops where the yards run out. An NPC leaves a foe's reach only by
   Disengaging or Fleeing, whichever the DM names. No limit outside a fight. This REPLACES the
   line in `token-placement.md` that left "how far a foe may move in a Round" to the DM.
+  (Design note: the book's test is being Engaged, p. 159, which is having traded a melee attack
+  in the last Round, not standing near. Section 5 uses the book's test.)
 - **Q5 How a walk looks.** A route round walls and furniture at a brisk pace, two or three seconds
   across a room. The NPC opens an unlocked door on its way and leaves it open. A locked door
   stops it unless the story gives it a key.
@@ -198,6 +200,8 @@ Token placement Build 1 gives `move {who, to, force?}`, the pure engine `placeme
   terrain, obstacles, or characters"): a straight line over fences, cliffs, furniture, props and
   people, up to its Flight rating in a fight. A wall that also blocks sight (a building's wall,
   a cave's rock) still stops it.
+- A creature with the Ethereal trait (Core p. 339, "pass through solid objects") takes the
+  straight line through everything.
 
 **The walk** (new code in `scene-maker.js` `move`, used by everything below):
 - `TokenDocument#move(waypoints, options)` with `method: "api"`, `showRuler: false`,
@@ -254,27 +258,54 @@ readable by the module through `globalThis.MalusNPC`). Plain data in, plain data
 - **What a move counts as.** With no `how`, the length decides: up to Walk is a walk, up to Run a
   run. Beyond Run the token walks the route as far as Run reaches and stops there; the answer
   says how many yards short and where it stands.
-- **Charge** (`how: "charge"`): the mover must not be in a foe's reach at the start; the target
-  is a token; the token stops in reach of it. The answer says whether the +1 Advantage applies
-  (the target was at least Movement yards away at the start and within Run). The tally keeps
-  `how: "charge"` and the yards, and `MalusNPC.chargedThisTurn(token)` answers it, so the
-  `> Attack:` line of `fights-by-code.md` gives the Advantage and nothing counts it twice.
 - **In reach.** Two tokens are in reach when the gap between their edges is one square (2 yards)
-  or less and no wall lies between them. "Foe" is by disposition: hostile against friendly and
+  or less and no wall lies between them. A foe is by disposition: hostile against friendly and
   PCs. Neutral tokens are nobody's foe.
-- **Leaving a foe's reach.** A move that starts in a foe's reach and ends out of it needs a `how`:
-  - `disengage`: allowed when the mover has more Advantage than every foe in reach; its
-    Advantage then goes to 0 (set through the system, one hand on the number). Otherwise refused,
-    with the rule: it must first win an Opposed Dodge/Melee Test as its Action; after a win the
-    DM writes `disengage, won`.
-  - `flee`: the token runs up to its Run directly away, or to the place named. The answer names
-    each foe it left: "+1 Advantage and one free attack at +20 for Gundrik (Core p. 165): give it
-    with `> Attack: Gundrik on Bandit 2, free`" (the free attack goes through the fight engine).
-    Put the `> Attack:` line BEFORE the `> Move:` line: the blow lands as they turn.
-  - Neither: refused, with both options in one line.
-  - `not engaged` on the line (or `engaged: false` on the tool) when neither has attacked the
-    other for a full Round (Core p. 159): the move goes ahead as a plain one.
-- A Swarm ignores reach when it moves (Core p. 342).
+- **Engaged, as the book has it (Core p. 159).** Two fighters are Engaged once one has attacked
+  the other in melee, and stop being Engaged when a full Round passes with no attack either way.
+  Standing beside a foe is not Engaged. The build keeps a record on the Combat (flag
+  `world.malusEngaged`: for each pair, the Round of the last melee attack between them). It is
+  written wherever a melee attack is resolved: by the fight engine of `fights-by-code.md` through
+  one call, `MalusNPC.noteMelee(attacker, target, round)`, which covers `> Attack:` lines and
+  players' own rolls; if that build is not in, by this build on the system's opposed-result hook
+  (the probe names it). A pair counts as Engaged while the record is from this Round or the last
+  one and the two are still in reach. The DM's ruling wins: the word `not engaged` on a line
+  (`engaged: false` on the tool) overrides the record for that move.
+- **Charge** (`how: "charge"`): the mover must not be Engaged; the target is a token; the token
+  stops in reach of it. The answer says whether the +1 Advantage applies (the target was at
+  least Movement yards away at the start and within Run). The tally keeps `how: "charge"` and
+  the yards, and `MalusNPC.chargedThisTurn(token)` answers it, so the `> Attack:` line of
+  `fights-by-code.md` gives the Advantage and nothing counts it twice.
+- **Leaving while Engaged** (Core p. 165). A move that starts Engaged with a foe and ends out of
+  that foe's reach needs a `how`:
+  - `disengage`: allowed when the mover has more Advantage than every foe it is Engaged with.
+    Its Advantage then drops to 0, set through the system (one hand on the number), and the move
+    is an ordinary one: it may be a walk, a run or a charge at someone else
+    (`disengage, charge`). With the Relentless talent (Core p. 142) it keeps Advantage equal to
+    its level and may do this with less Advantage than its foes. With equal or less Advantage it
+    is refused, with the rule: it must first win an Opposed Dodge/Melee Test as its Action.
+  - `disengage, won`: it won that Test. The move goes ahead and Advantage is not touched (the
+    won Test already gave +1).
+  - `flee`: each foe it is Engaged with first gets +1 Advantage and one free attack, unopposed,
+    at +20; a hit gives that foe +1 Advantage more and the fleer a Challenging Cool Test or
+    Broken. Only then does the token run, up to its Run, directly away or to the place named,
+    "assuming you still can". So the order of lines is the book's order:
+    - The free attack comes first. A PC's is the player's own roll and choice, asked for with
+      `> Test for <PC>: Attack on <token>, free` (the DM never rolls it). An NPC's is
+      `> Attack: <NPC> on <token>, free`. The word `free` belongs to the fight engine: +1
+      Advantage to the attacker, then unopposed at +20. If that engine has no `free` word when
+      this build starts, this build adds it to both lines.
+    - Then `> Move: <token> to <place>, flee`. Code checks that every foe it is Engaged with has
+      a free attack on record this Turn. If one has not, nothing moves and the answer names
+      whose attack comes first and the line to ask it with. `no free attack` on the line says a
+      foe waived it or cannot strike: that foe still gets its +1 Advantage, given by the move.
+    - After the blow the fleer moves only as far as the allowance above still gives it (knocked
+      Prone: a crawl; Unconscious or Entangled: nowhere), and the answer says why.
+  - No `how`: refused, with the options in one line.
+- A creature larger than every foe it is Engaged with needs none of this (Core p. 341, Size:
+  it "ignores the need to Disengage" and brushes smaller fighters aside). Other talents that
+  change it (Step Aside) are the DM's to rule with `not engaged`.
+- A Swarm ignores the Engaged rules when it moves (Core p. 342).
 - Outside a fight none of this applies: the whole route is walked.
 - Off the map's edge or out by a way in during a fight: the token is put away and taken off the
   tracker. A chase after it is `procedures/pursuit.md`, as now.
@@ -286,19 +317,20 @@ engine of `fights-by-code.md` calls it at the "Next: ..." end of its result line
 initiative message, for the NPC turns that come before the next PC's turn. If that build is not
 in yet, `combat.js` adds it to its own notes the same way.
 
-    Bandit 2: Wounds 9/12, Adv 1. Walk 8, Run 16 yd. In reach: nobody. Reaches: Gundrik 6 yd
+    Bandit 2: Wounds 9/12, Adv 1. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 6 yd
     (walk, or charge for +1 Adv), Miri 14 (run or charge), Lambert 22 (not this Turn). Plan:
     goes for the smallest; gives up when alone.
     Wolf: Wounds 4/10, PAST HALF. Bestial: flees past half Wounds unless cornered or guarding
-    young; defends only with Dodge. Prone: its Move only stands it up. In reach: Lambert.
+    young; defends only with Dodge. Prone: its Move only stands it up. Engaged with: Lambert.
     To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing
-    gives Lambert +1 Advantage and a free attack at +20.
+    gives Lambert +1 Advantage and a free attack at +20 first.
 
 - Distances are route lengths from the engine, not straight lines.
 - "Plan" is the token's `next`. Nothing is suggested by code.
 - Traits printed, each with its rule in a few words and its page, only when the actor has it
   (read from the actor's trait items): Bestial, Territorial, Stupid, Skittish, Belligerent,
-  Hungry, Frenzy, Hatred, Animosity, Afraid, Fear, Terror, Stride, Flight, Swarm, Trained. The
+  Hungry, Frenzy, Hatred, Animosity, Afraid, Fear, Terror, Stride, Flight, Ethereal, Swarm,
+  Trained, and Size when it is larger than a foe it is Engaged with. The
   short texts live in one table in `npc-rules.js`, in our own words with the Core page; a trait
   not in the table is named only.
 - Conditions printed with what they stop this Turn (section 5).
@@ -352,10 +384,11 @@ Players move their own tokens and code never stops them. While a fight runs, `wa
 facts to the digest, each once per PC per Turn:
 
     - Miri (Sable) has moved 22 yd this Turn. Her Walk is 8, Run 16.
-    - Miri (Sable) left Bandit 2's reach without a Disengage (Advantage: Miri 0, Bandit 2 1).
+    - Miri (Sable) moved out of Bandit 2's reach while Engaged with it (Advantage: Miri 0, Bandit 2 1).
 
-The DM settles them in words by the rules (a Run, a Flee and its free attack, or "put it back,
-please"). Nothing is refused, nothing is moved.
+The DM settles them in words by the rules (a Run, a Disengage, a Flee and the foe's free attack
+with `> Attack: Bandit 2 on Miri, free`, or "put it back, please"). Nothing is refused, nothing
+is moved.
 
 ### 10. Groups and what the table sees (R2-3, R2-4)
 
@@ -446,8 +479,10 @@ this brief under "Choices made in the build" before any other code):
 - The 2026-11-20 failure replayed: a plain `update({x, y})` across a wall is cut at the wall.
 - Whether `animation.movementSpeed` sets the pace as the API page says, and what every client
   sees when the hidden login starts the move.
-- How the WFRP4e system stores Advantage, Movement, the Stride and Flight traits and each
-  Condition on a token's own actor.
+- How the WFRP4e system stores Advantage, Movement, Size, the Stride, Flight and Ethereal traits,
+  the Relentless talent and each Condition on a token's own actor.
+- Which hook or chat-message data says "token A made a melee attack on token B" for an attack a
+  player rolls from the sheet (for the Engaged record), if the fight engine is not in yet.
 
 **In the cloud** (`node --test tools/test/*.test.mjs`, the panel tests, `node --check`, JSON
 parses), on a made-up inn with a bar, a kitchen door, a locked store room, a yard and three PCs:
@@ -456,13 +491,19 @@ parses), on a made-up inn with a bar, a kitchen door, a locked store room, a yar
   Surprised, Unconscious and Broken.
 - A move of 6, 12 and 22 yards for Movement 4: walk, run, and stopped at 16 with "6 yd short".
   Two moves in one Turn share the allowance.
+- Engaged: a pair with a melee attack this Round or last and still in reach is Engaged; one
+  that only stands beside a foe is not; the record lapses after a full Round; `not engaged`
+  overrides.
 - Charge: the +1 Advantage only when the target began at least 4 yards away and within 16;
-  refused from inside a foe's reach; `chargedThisTurn` true after it and false next Turn.
-- Leaving reach: refused with no `how`; `disengage` allowed only with more Advantage and sets it
-  to 0; `flee` names every foe left and the free attack; `not engaged` passes.
+  refused when Engaged; `chargedThisTurn` true after it and false next Turn.
+- Leaving while Engaged: refused with no `how`; `disengage` allowed only with more Advantage and
+  sets it to 0 (Relentless 2 keeps 2 and passes with less); `disengage, charge` passes and
+  counts as a charge; `disengage, won` leaves Advantage alone; `flee` is refused until every
+  Engaged foe has a free attack on record or `no free attack` is written, then gives the waived
+  foe its +1 Advantage; a larger creature leaves freely; a fleer at 0 Wounds does not move.
 - The route goes through the closed kitchen door and lists it; the locked store room is "locked"
   and nothing moves; `key` passes; a hostile token in a doorway blocks, a neutral one does not.
-- A flyer crosses the yard fence and not the inn wall.
+- A flyer crosses the yard fence and not the inn wall; an Ethereal creature crosses both.
 - The turn sheet for a fixture foe is under 320 characters and has every part; a Bestial wolf
   past half Wounds says so; a foe with no traits prints none.
 - The `when` grammar: each row of the table in section 8, and an unknown trigger kept as words.
@@ -480,8 +521,10 @@ parses), on a made-up inn with a bar, a kitchen door, a locked store room, a yar
 - A walk through a closed door: the door is open afterwards, the token is past it, and the
   movement was not cut. A locked door: nothing moved. A 20-yard walk takes two to four seconds.
 - A fight with two Core "Human" foes and the three PC copies: the sheet reaches the bridge
-  (`POST /digest` peek); a move beyond Run stops at Run; a charge sets the flag; leaving reach is
-  refused, then passes with `flee`; a planted PC copy is exactly where it was at the end.
+  (`POST /digest` peek); a move beyond Run stops at Run; a charge sets the flag; a foe beside a
+  PC copy it has not fought walks away freely; after one melee attack between them the same
+  move is refused, `flee` is refused until the free attack is on record, then it runs; a
+  planted PC copy is exactly where it was at the end.
 - `out`: the token is hidden, marked gone, off the tracker, and not deleted; `cast` again brings
   the same token id back.
 - A tripwire: `when a PC comes within 5 yards` makes one watch; moving a PC copy there trips it
@@ -508,8 +551,16 @@ checked, and project memory (`npc-state-movement-design.md`) says it is live.
   (a promise, true when it completed), `animation.ended`; hook `moveToken`. The page for
   `findMovementPath` says nothing about gridless scenes, so the route stays our own.
 - Core p. 165: a Turn is a Move and an Action; the Movement Table; Charging; Disengaging;
-  Fleeing; Running (the Action, Average Athletics, Run + SL yards more). p. 159: Engaged ends
-  after a full Round with no attack either way. pp. 167 to 169: the Conditions above.
+  Fleeing (the foe gains 1 Advantage and a free unopposed attack at +20; if hit, +1 Advantage
+  more and a Challenging Cool Test or Broken; then up to Run directly away, "assuming you still
+  can"); Running (the Action, Average Athletics, Run + SL yards more). Disengaging: with more
+  Advantage, "drop your Advantage to 0" and move away without penalty, "perhaps choosing to
+  Charge a new target"; otherwise the Action on an Opposed Dodge/Melee Test, +1 Advantage on a
+  win and the Move as normal. p. 159: "Whenever you attack an opponent, or are attacked, in
+  melee combat, you count as Engaged ... If you don't attack each other for a full Round, you
+  are no longer Engaged." p. 341, Size: a larger creature "ignores the need to Disengage".
+  p. 142, Relentless: keeps Advantage equal to its level when Disengaging and may use Advantage
+  to Disengage with less than its opponents. pp. 167 to 169: the Conditions above.
   pp. 338 to 343: the traits above. Territorial: fights to the death for its ground and "will
   not normally pursue enemies if they flee this area". Bestial: flees past half Wounds unless
   protecting young, cornered or Territorial, then Frenzy.
