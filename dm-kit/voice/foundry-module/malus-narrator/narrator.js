@@ -55,6 +55,8 @@ Hooks.once("ready", async () => {
   try { (await import("./handouts.js")).initHandouts(); } catch (e) { console.error("Malus DM | handouts failed to load", e); }
   try { (await import("./log.js")).initLog(); } catch (e) { console.error("Malus Log | failed to load", e); }
   try { (await import("./watch.js")).initWatch(); } catch (e) { console.error("Malus DM | watch failed to load", e); }
+  try { (await import("./travel.js")).initTravel(); } catch (e) { console.error("Malus DM | travel maps failed to load", e); }
+  try { (await import("./map-command.js")).initMapCommand(); } catch (e) { console.error("Malus DM | /map failed to load", e); }
   try { (await import("./upkeep.js")).initUpkeep(); } catch (e) { console.error("Malus DM | upkeep failed to load", e); }
   try { (await import("./soundscape.js")).initSoundscape(); } catch (e) { console.error("Malus DM | soundscape failed to load", e); }
   try { (await import("./people.js")).initPeople(); } catch (e) { console.error("Malus DM | people failed to load", e); }

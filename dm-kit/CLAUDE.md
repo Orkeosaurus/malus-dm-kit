@@ -303,7 +303,7 @@ Don't just wait and react. Run the world as if it moves on without the players.
   really hinder a clock, set it back or stop it. "Next up" lists the clocks by name only.
 - **No dead air.** Never piece-build a map during play. A ready map may go up with the Scene Maker (`open`), which
   takes seconds; a place with no fitting map is made with `make` (seconds) when positions matter, else played
-  in words, with a title card (and the GM screen's player side up, see Using Foundry). "Next up" marks each likely scene `map ready`, `map on arrival` or `words only`. When
+  in words, with a title card (and the travel map up, see "The table with no map" in Using Foundry). "Next up" marks each likely scene `map ready`, `map on arrival` or `words only`. When
   a reply needs several tool calls (a fight set up, a handout, a scene change), write the story
   beat and one question to a named PC first, then call the tools: the table reads it while you
   work. A rule you can't find in one search: rule now, log it, check later. A candle lights 10
@@ -315,7 +315,8 @@ Don't just wait and react. Run the world as if it moves on without the players.
   three sessions of one kind in the Session log, put a concrete chance for another kind in front
   of them.
 - **Skip dead time.** Uneventful travel or rest gets a line or two, then the next interesting
-  moment; on a journey played by Stages, move the party marker with the Scene Maker's `journey move`. Say the cut and leave it open ("Unless anyone does something on the way, you reach the
+  moment. On the travel map the players move their own tokens (see "DM Helper: eyes on the
+  table"); `journey halt` if the road stops them part way. Say the cut and leave it open ("Unless anyone does something on the way, you reach the
   docks at dusk"), and skip only over what the players said they do. For any journey of a day
   or more, read `procedures/travel.md` first: a short safe trip gets the DM Helper's daily
   check (`travel`), a journey that matters gets the Enemy in Shadows Stages. Then move the time with `pass` (see "Calendar and time").
@@ -617,14 +618,14 @@ cards only follow these lines, so these lines are the way to run combat:
   `foundry/map-kit.js`, never at loose coordinates). For a place with no scene yet, see Places on the fly.
 - Scenes: `list-scenes`, `switch-scene`. Put tokens on the map with `manage-actors` (place)
   or `create-actor-from-compendium` (for bestiary creatures). Move with `move-token`.
-- **The table with no map.** Scene "GM Screen (player side)" shows the painting on the players'
-  side of the official GM screen: what players look at across a real table when no map is out.
-  Put it up with `switch-scene` when the session opens before the first map, when a place is
-  played in words and the map still up no longer shows where the party is, and for a break or
-  the end of the night. It has no tokens, walls or sound of its own: never put a token on it,
-  never switch to it during a fight, and straight after switching `op: "play"` the mood of the
-  place you are narrating (a scene switch resets the sound). When positions start to matter,
-  `open` or `make` the place as usual. Campaign only, never in the sandbox: the active scene
+- **The table with no map.** When no battle map is up (a place played in words, the road, a town
+  you only describe), the table shows the travel map with the party's tokens on it: Scene Maker
+  `journey {op: "show"}` (see "Places on the fly"). Scene "GM Screen (player side)" shows the
+  painting on the players' side of the official GM screen: put it up with `switch-scene` only
+  before the recap at the session's start, for a break and at the end of the night. Neither has
+  sound of its own: straight after either, `op: "play"` the mood of the place you are narrating
+  (a scene switch resets the sound). Never put a token on the GM screen scene, and never switch
+  to either during a fight. When positions start to matter, `open` or `make` the place as usual. Campaign only, never in the sandbox: the active scene
   decides which table is in play. The scene "GM Screen" is the rules side, for the GM's eyes:
   never switch the players to it.
 - NPC speech: `send-chat-message` with speakerToken set to the NPC's token for important lines (speech bubble).
@@ -633,7 +634,7 @@ cards only follow these lines, so these lines are the way to run combat:
   players should hold in their hands, use a player handout (next section).
   The campaign log file stays the master record.
 - Geography: when the party learns of a place and how far it is, add it with the DM Helper's
-  `geo`; when they ask where things are, show the "Places you know" journal (`DM Tools show`).
+  `geo` and pin it on the travel maps (Scene Maker `journey {op: "pin"}`); when they ask where things are, show the "Places you know" journal (`DM Tools show`).
 - Ask before deleting anything in Foundry.
 
 ### Doors, lights and hidden things (mid-game)
@@ -673,8 +674,8 @@ and never changes a stat block.
 | `cast {who: [{name, count?, at?, hidden?, side?}]}` | Foes or folk from the owned bestiaries, unchanged and by exact name, placed hidden and numbered. An unclear name returns the choices. |
 | `reveal {who: "Bandit"}` | Shows them once a PC could see them. `hidden: true` hides them again. |
 | `where {}` | Ways in, spots and tokens of the current place, in yards. |
-| `journey {op: "show", map?, at?}`, `{op: "move", to, via?}`, `{op: "pin", name, at?, note?}`, `{op: "where"}` | The Journey scene: the owned region map (the Reikland first) with one party marker. `move` answers with the miles by that map's scale, which is a straight line, so a real route is longer. `pin` marks a place the party now knows, with one line in the journal "Places you've been". `where` also lists names printed on the module's map that the party may not know; never say one of those until they learn it. |
-| `town {place, map?, at?}` and the same `move`, `pin`, `where` with `place` | A town from a book (Bögenhafen, Altdorf, Weissbruck, Middenheim) on its own map, with the marker and pins only for places the party knows. |
+| `journey {op: "show", map?, go?}`, `{op: "where"}`, `{op: "set", who, at, why}`, `{op: "halt", who?, at}`, `{op: "bring", who, to}`, `{op: "pin", name, at?, note?, visited?}`, `{op: "arrive", place?}`, `{op: "maps"}` | The travel maps (2026-11-20): the owned region maps (the Reikland, Altdorf and Bögenhafen, Middenland, the Empire) tied to one fan-made map of the whole world and its cut-out regions, with each PC's own token, which its player drags, and pins for the places the party knows (visited: solid; heard of: fainter). `show` opens the closest map that holds the whole party (`map` to pick one by name). `where` says where each PC is, who is together, which maps show them and which places are known. `set` puts PCs where the story has them, always with `why` (the first placement, a correction, being carried off); `at` is a place name, `[x, y]` per cent across and down `map`, or `{between: [A, B], part}`. `halt` stops PCs part way along their last leg (`at`: 0.4, "12 miles" or a place on it). `bring` takes a PC whose player said they go along to the others (`to`: a PC). `pin` marks a place the party now knows of (`visited: true` once they have been there); `arrive` marks the party's spot visited (`open` and `town` do it by themselves). `maps` lists them all. Miles are straight lines read off the maps, so rough. `where` also lists names printed on a map that the party may not know: never say one of those until they learn it. |
+| `town {place, map?, at?}` and the same `move`, `pin`, `where` with `place` | A town from a book (Bögenhafen, Altdorf, Weissbruck, Middenheim) on its own map, with the marker and pins only for places the party knows. Opening it marks the town visited on the travel maps. |
 | `dress {props: [{kind, at?, count?, rot?, lit?}]}` | Props on any place: camp, campfire, bonfire, brazier, cart, crates, barrels, supplies, stall, tables, barricade, fence, well, hay, bedrolls and more. A fire gets a light; a cart, well, barricade or fence blocks movement. `op: "douse"` or `"light"` for the fires. |
 | `make {place, kind: "cave" \| "tunnel" \| "dungeon" \| "crypt" \| "sewer" \| "mine" \| "village" \| "farm" \| "camp" \| "clearing" \| "road" \| "riverbank" \| "ruin" \| "plains" \| "hills" \| "pass" \| "mountainside" \| "wastes", by?, purpose?, folk?, rooms?, only?, size?, state?, now?, features?, land?, season?, lit?, go?}` | Draws a place that has no map, from scratch, in a few seconds; allowed in play. `by` is who made it: natural, human, dwarf, skaven, goblin, orc, beastmen, vampire, tombkings, undead, cult. `purpose` is what it is for (hold, outpost, burrow, lair, cave, hideout, cellars, prison, mine, tomb, sewer, or none); each maker has a default. `folk`: few, band, many or a number. The tool adds the rooms such a place needs; `only: true` adds none. The answer lists every room with what it is for and what is in it. The same name gives the same place again. `now: "<maker>"` when someone else lives in it now (orcs in an old dwarf hold): it draws only their traces (fires, bedding, loot, a barricade), never anyone. An abandoned place may have a fallen roof across one passage; the answer says where (`features: ["no collapse"]` for none, `["collapse"]` to ask for one). Outdoor kinds (village, farm, camp, clearing, road, riverbank, ruin, plains, hills, pass, mountainside, wastes) take the land's ground, roofs and trees, and snow in winter (`season: "winter"`; Kislev is winter unless you say `season: "summer"`); `by: "dwarf"` gives stone and slate, `"orc"`, `"goblin"` or `"beastmen"` a camp of hide huts, never human houses. They get daylight by the hour. Their buildings have walls and a door; the insides are words (or `build` in a break). The picture uses the Forgotten Adventures pieces on this PC (trees, palisades, tents, furniture, bones) and lit fire pits get JB2A's moving fire. Plains, hills, a pass, a mountainside and the wastes have levels of ground: cliffs are walls that stop feet but not eyes (going up or down one is a Climb test), slopes are walked, and the answer names the high ground, any crater or chasm, boulders (they block feet and eyes) and long grass (hides someone lying in it); say these in words. `land: "chaos wastes"` gives blasted ground, bones and twisted rock: looks only, nothing is known about the Wastes beyond what a book says. |
 | `light {who: "<PC>", source: "candle" \| "lantern" \| "storm lantern" \| "torch" \| "davrich lamp" \| "none", aimed?}` | Sets the light that PC carries, at the book distance (Core p. 308). Only after the player has said who carries what. |
@@ -684,7 +685,7 @@ and never changes a stat block.
 | `rebuild {scene?, party?, keep?, undo?, full?}` | Puts any map back as it started (walls, doors, lights, props, NPC tokens; fresh fog), in play, when a player or Dustin asks. Players' tokens stay where they are; `party: "start"` only when they asked to start the map over. `undo: true` brings back the map as it was. A map with no kept start answers how to keep one; `full: true` (a builder macro) only after a yes, as it can rebuild more than the map. `op: "list"` says which maps can be rebuilt. |
 
 - Put a map up only when positions matter: a fight, a sneak, a chase. Arriving somewhere, a talk,
-  a shop or an uneventful road is words, or the Journey scene.
+  a shop or an uneventful road is words, with the travel map up (`journey show`).
 - Order of choice: the book's own scene for a published place; else `find` and `open` the best
   ready map under the place's name; else words. Never `build` during play.
 - A place no book scene and no ready map fits (a cave, a burrow, a cellar, a crypt, a hold, or outside: a hamlet, a farm, a camp, a clearing, a ford, a ruin):
@@ -728,8 +729,16 @@ and never changes a stat block.
   entry) cast with a `label`, unchanged.
 - The PCs arrive together at the way in; the players move their own tokens. Never move a PC's
   token for them.
-- A journey played by Stages: `journey show` at the start, `journey move` each Stage. Pin a place
-  when the party learns its name, and add it to "Places you know" (`geo`) as well.
+- The travel maps: the players drag their own tokens to say where their PC goes (see "DM Helper:
+  eyes on the table"); never move one for them. A journey played by Stages: `journey show` at the
+  start; between Stages the players drag on, or `halt` where the road stopped them. Pin a place
+  when the party learns of it, and add it to "Places you know" (`geo`) as well. Players can look
+  at the maps on their own screen with `/map` in the chat or the panel's Map button (only they see
+  it): say so once when the map first goes up, and never treat a player looking at a map as an
+  action.
+- The world map under the travel maps is a fan map (Gitzman's), not a book. A name printed on it
+  that no owned book covers: you may say the name and where it lies; what is there is played by
+  the owned-books rule as it stands.
 - A named town from a book: only what the owned books say about it. A place from Dustin's own
   plan has no book map: play it in words, and `open` a street, market or inn map when positions matter.
 - Before the session, while refreshing "Next up": mark each likely scene `map ready` (prepared with
@@ -1060,6 +1069,19 @@ smaller changes; call status)" means there was more.
   decide. "The GM (<GM login>) moved ..." is the GM's own hand: if that PC's player plays from
   the GM window (see "The party"), treat it the same as the player moving it; anything else is
   the GM setting the table.
+- **A token dropped on a travel map is that player saying where their PC goes** (Dustin,
+  2026-11-20). The digest gives it as one line: `- <PC> (<player>) dropped their token on "The
+  Reikland" at Weissbruck (printed on the map, not pinned), about 21 miles south-west of where it
+  stood (Altdorf). The others' tokens are still at Altdorf.` No time has passed and nobody has
+  left yet. Answer it: say what the road is and how long it takes (the owned book first; else the
+  map's miles, which are a straight line, and say so), read `procedures/travel.md`, ask the others
+  by name whether they go too, then play the road and `pass` the time once the players have said
+  what they do. A drop marked "far from the others" is asked about before you play it as a split.
+  A drop while a scene or a fight is running is a wish to leave, not a departure: play the scene
+  out first. "(printed on the map, not pinned)" is a name for your eyes that the party may not
+  know. "The GM (<GM login>) dragged ..." follows the rule above for the GM's own hand. Your own
+  hand on a PC's travel token is only `journey set` (where the story has put them), `halt` (the
+  road stopped them on the way) and `bring` (a PC whose player said in words they go along).
 - A held `Table chat:` line is table talk, not for you: never answer it.
 
 **Status.** `args: {action: "status"}` (or `scene: "<name>"`) gives the whole table in about 20

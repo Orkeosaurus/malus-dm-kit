@@ -1,0 +1,166 @@
+// Tests for the travel maps' engine, malus-narrator/travel-geo.js (thread "Build region-map travel", 2026-11-20).
+// Brief: project-files/briefs/region-travel.md, "How to check it worked", in the cloud. Three made-up maps: a world
+// sheet, a province tied to it by five towns, a town at one point (plus a second province and a cut of the sheet).
+// Run anywhere with Node 18+:  node --test tools/test/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const G = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/travel-geo.js")).href);
+
+// the truth the ties were "read" from: a province 6000 x 4500 world px, a little turned, as hand-drawn maps are
+const TRUE = [60, -5, 8000, 4, 45, 5000];
+const wiggle = [[12, -18], [-20, 9], [15, 14], [-8, -16], [19, 3], [-14, 20]];
+const TOWNS = [["Aldorf", [20, 30]], ["Bergen", [80, 25]], ["Corvin", [50, 55]], ["Dunholm", [15, 85]], ["Eckwald", [85, 80]], ["Feldmark", [60, 10]]];
+const ties = TOWNS.slice(0, 5).map(([name, here], i) => {
+  const w = G.toWorld(TRUE, here);
+  return { name, here, world: [w[0] + wiggle[i][0], w[1] + wiggle[i][1]] };
+});
+const SHEETS = {
+  sheet: { width: 20000, height: 15000, miles_per_px: 0.05 },
+  overview: { id: "old-world", title: "The Old World" },
+  cuts: [{ id: "south", title: "The South", rect: [0, 6000, 20000, 9000] }],
+};
+const province2Ties = [["Gant", [10, 10]], ["Holt", [90, 15]], ["Ister", [50, 50]], ["Jarl", [15, 90]], ["Kemp", [85, 85]]]
+  .map(([name, here]) => ({ name, here, world: G.toWorld([30, 0, 1000, 0, 30, 1000], here) }));
+const CAT = [
+  { id: "province", title: "The Province", kind: "region", fit: { ties } },
+  { id: "north", title: "The North March", kind: "region", fit: { ties: province2Ties } },
+  { id: "aldorf", title: "Aldorf", kind: "town", fit: { at: G.toWorld(TRUE, [20, 30]), reach_miles: 3 } },
+  { id: "loose", title: "A Barony", kind: "region" },
+];
+const { maps, mpp, errors } = G.chain(CAT, SHEETS);
+const byId = (id) => maps.find((m) => m.id === id);
+const widthPx = 6000;
+
+test("five ties fit: each tie town within 1%, a sixth town within 3%", () => {
+  const r = G.fitAffine(ties);
+  assert.ok(!r.error, r.error);
+  for (const x of r.misses) assert.ok(x.pct <= 1, `${x.name} misses by ${x.pct}%`);
+  const [name, here] = TOWNS[5];
+  const got = G.toWorld(r.m, here), want = G.toWorld(TRUE, here);
+  assert.ok(G.dist(got, want) / widthPx * 100 <= 3, `${name} lands ${G.dist(got, want)} px off`);
+});
+
+test("four ties in a line are refused with a plain reason; three are too few", () => {
+  const line = [0, 1, 2, 3].map((i) => ({ name: `T${i}`, here: [10 + 20 * i, 20 + 10 * i], world: [100 * i, 50 * i] }));
+  assert.match(G.fitAffine(line).error, /in a line/);
+  assert.match(G.fitAffine(ties.slice(0, 3)).error, /at least 4/);
+});
+
+test("world to map and back is the same point; a cut's fit is exact", () => {
+  const m = byId("province").m;
+  for (const p of [[0, 0], [37.5, 62.25], [100, 100]]) {
+    const back = G.toMap(m, G.toWorld(m, p));
+    assert.ok(Math.abs(back[0] - p[0]) < 1e-9 && Math.abs(back[1] - p[1]) < 1e-9);
+  }
+  const cut = byId("south");
+  assert.deepEqual(G.toWorld(cut.m, [0, 0]), [0, 6000]);
+  assert.deepEqual(G.toWorld(cut.m, [50, 100]), [10000, 15000]);
+  assert.deepEqual(errors, []);
+  assert.ok(!byId("loose"), "a map with no fit stays off the chain");
+});
+
+test("the resting map: town, province, then the sheet", () => {
+  const town = byId("aldorf").at;
+  const inTown = [town, [town[0] + 20, town[1] - 15], [town[0] - 25, town[1] + 10]];
+  assert.equal(G.restingMap(maps, inTown).id, "aldorf");
+  const outside = [...inTown.slice(0, 2), G.toWorld(TRUE, [60, 60])];
+  assert.equal(G.restingMap(maps, outside).id, "province");
+  const offProvince = [...inTown.slice(0, 2), [3000, 12000]];
+  assert.equal(G.restingMap(maps, offProvince).id, "south");
+  const farNorth = [...inTown.slice(0, 2), [19000, 500]];
+  assert.equal(G.restingMap(maps, farNorth).id, "old-world");
+});
+
+test("the leg map: two provinces give the wider map, one province gives that province", () => {
+  const a = G.toWorld(TRUE, [30, 40]), b = G.toWorld(TRUE, [70, 70]);
+  assert.equal(G.legMap(maps, a, b).id, "province");
+  const c = G.toWorld(byId("north").m, [50, 50]);
+  assert.equal(G.legMap(maps, a, c).id, "old-world");
+});
+
+test("an official map beats a cut of a similar span, not a much wider one", () => {
+  const cutWide = { id: "cut", title: "Cut", kind: "cut", official: false, m: G.rectTransform([0, 0, 10000, 8000]), span: 500 };
+  const official = { id: "off", title: "Official", kind: "region", official: true, m: G.rectTransform([0, 0, 12000, 9000]), span: 600 };
+  assert.equal(G.restingMap([cutWide, official], [[5000, 4000]]).id, "off");
+  const huge = { ...official, id: "huge", span: 2000 };
+  assert.equal(G.restingMap([cutWide, huge], [[5000, 4000]]).id, "cut");
+});
+
+test("a drop 21 miles south-west of a town words as that, pinned name first, printed marked not pinned", () => {
+  const altdorf = [10000, 5000];
+  const p = [altdorf[0] - 21 / mpp / Math.SQRT2, altdorf[1] + 21 / mpp / Math.SQRT2];
+  const names = [{ name: "Altdorf", w: altdorf, known: true }, { name: "Kleindorf", w: [p[0] + 30, p[1] - 30], known: false },
+    { name: "Altdorf", w: [altdorf[0] + 5, altdorf[1]], known: false }];
+  const r = G.placeWords(p, names, { mpp, reach: 50 });
+  assert.equal(r.at?.name, "Kleindorf");
+  assert.equal(r.at.known, false);
+  assert.match(r.words, /^at Kleindorf \(printed on the map, not pinned\)$/);
+  const far = G.placeWords(p, names.filter((x) => x.name !== "Kleindorf"), { mpp, reach: 20 });
+  assert.equal(far.words, "about 21 miles south-west of Altdorf");
+  const both = G.placeWords(p, [names[0], { name: "Moor Hill", w: [p[0] + 60, p[1]], known: false }], { mpp, reach: 20 });
+  assert.match(both.words, /^about 21 miles south-west of Altdorf \(nearest printed name: Moor Hill \(not pinned\), about 3 miles east\)$/);
+  assert.equal(G.compass(altdorf, p), "south-west");
+  assert.equal(G.sayMiles(G.dist(altdorf, p) * mpp), "about 21 miles");
+});
+
+test("a drop far from the others is flagged; one beside them is not", () => {
+  const others = [[5000, 5000], [5030, 4990]];
+  const gap = 5 / mpp;          // five miles
+  assert.equal(G.apart([5010, 5040], others, gap), false);
+  assert.equal(G.apart([9000, 5000], others, gap), true);
+  assert.equal(G.apart([9000, 5000], [], gap), false, "nobody else on the map: nothing to be apart from");
+  assert.deepEqual(G.groups([[0, 0], [9000, 0], [10, 10]], gap).map((g) => g.length), [2, 1]);
+});
+
+test("halt at 0.4 lands on the leg; past the end is refused; miles count from the start", () => {
+  const leg = { from: [1000, 1000], to: [3000, 1000] };
+  const h = G.haltPoint(leg, { part: 0.4 });
+  assert.deepEqual(h.w, [1800, 1000]);
+  assert.ok(G.project(h.w, leg.from, leg.to).off < 1e-9);
+  assert.match(G.haltPoint(leg, { part: 1.3 }).error, /past the leg's end/);
+  assert.deepEqual(G.haltPoint(leg, { miles: 50, mpp }).w, [2000, 1000]);
+  assert.match(G.haltPoint(leg, { miles: 150, mpp }).error, /past the leg's end/);
+});
+
+test("a new place two token widths from a visited pin adds no pin; thirty away does", () => {
+  const token = 60, gap = 3 * token;
+  const pins = [{ name: "Inn", w: [5000, 5000], visited: true }, { name: "Rumour", w: [9000, 9000], visited: false }];
+  assert.equal(G.pinNeeded(pins, [5000 + 2 * token, 5000], gap), false);
+  assert.equal(G.pinNeeded(pins, [5000 + 30 * token, 5000], gap), true);
+  assert.equal(G.pinNeeded(pins, [9000 + 10, 9000], gap), true, "a heard-of pin does not stop a visited one");
+});
+
+test("/map, /map out, /map in, /map reik, /map back and an unknown name", () => {
+  const extra = [...maps, { id: "reikland", title: "The Reikland", kind: "region", official: true, m: G.rectTransform([7000, 4000, 8000, 6000]), span: 400 }];
+  const pts = [G.toWorld(TRUE, [30, 40]), G.toWorld(TRUE, [32, 41])];
+  const go = (t, current) => G.chooseMap(G.parseMapCommand(t), { maps: extra, pts, current });
+  assert.equal(go("/map").id, "province");
+  assert.equal(go("/map out", "province").id, "reikland");
+  assert.equal(go("/map out", "reikland").id, "south");
+  assert.equal(go("/map out", "south").id, "old-world");
+  assert.match(go("/map out", "old-world").error, /widest/);
+  assert.equal(go("/map in", "old-world").id, "south");
+  assert.match(go("/map in", "province").error, /closest/);
+  assert.equal(go("/map out").id, "reikland", "out from no travel map starts at the resting map");
+  assert.equal(go("/map reik").id, "reikland");
+  assert.equal(go("/map Old World").id, "old-world");
+  assert.equal(go("/MAP back").back, true);
+  assert.match(go("/map Lustria").error, /no map called "Lustria"/);
+  assert.ok(go("/map the").choices?.length > 1 || go("/map the").error);
+  assert.equal(G.isMapCommand("/map"), true);
+  assert.equal(G.isMapCommand("/mapping"), false);
+  assert.match(G.chooseMap({ op: "rest" }, { maps: extra, pts: [] }).error, /isn't set yet/);
+});
+
+test("clip and park keep legs and tokens on a map", () => {
+  assert.deepEqual(G.clip([-50, 50], [150, 50], [0, 0, 100, 100]), [[0, 50], [100, 50]]);
+  assert.equal(G.clip([-50, -50], [-10, -10], [0, 0, 100, 100]), null);
+  assert.deepEqual(G.park([150, -20], [0, 0, 100, 100]), [100, 0]);
+  const f = G.fan(3, 60);
+  assert.equal(f.length, 3);
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) assert.ok(G.dist(f[i], f[j]) >= 60, "fanned tokens do not overlap");
+});

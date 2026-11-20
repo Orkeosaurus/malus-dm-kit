@@ -1,0 +1,36 @@
+{
+  "about": "Region travel (2026-11-20, brief project-files/briefs/region-travel.md): the world sheet under every travel map, and the pieces cut from it. The sheet is Gitzman's fan map of the Warhammer world, kept on the PC only (never in the repo), for Dustin's private table; the cuts are made from it on the PC by tools/cut-world-sheets.py (run by dm-kit/build-test/region-travel/proof.mjs). World points are the sheet's own pixels. rect is [x, y, w, h] in sheet pixels; each cut is saved as <dir>/<id>.webp with its long side at most max_px. names are towns read off the sheet (sheet px), for the DM's words and for set/pin by name.",
+  "sheet": {
+    "file": "assets/malus-maps/old-world/SHDMotWOW.jpg",
+    "page": "http://www.gitzmansgallery.com/shdmotwow.html",
+    "credit": "Gitzman's map of the Warhammer world (credits on the page: Andreas Blicher, Alfred Nunez Jr. and the Warhammer Maps page). No licence stated: Dustin's private table only.",
+    "width": 29952,
+    "height": 22528,
+    "miles_per_px": 0.1965,
+    "miles_source": "the sheet's own printed bar (1:600,000; 1 inch = 9.4 miles): 500 miles = 2545 px; its km bar gives 5.05 px a mile, 1% from the miles bar (read on the PC, 2026-11-20)",
+    "miles_spread": null
+  },
+  "dir": "assets/malus-maps/old-world",
+  "max_px": 8192,
+  "webp_quality": 80,
+  "overview": { "id": "old-world-sheet", "title": "The Known World (fan map)" },
+  "cuts": [],
+  "names": [
+    ["Altdorf", 13495, 8130],
+    ["Bögenhafen", 13140, 8455],
+    ["Weissbruck", 13290, 8270],
+    ["Kemperbad", 13925, 8655],
+    ["Carroburg", 13095, 8085],
+    ["Middenheim", 14040, 6825],
+    ["Marienburg", 12320, 7400],
+    ["Nuln", 13995, 9140],
+    ["Talabheim", 14920, 7710],
+    ["Wolfenburg", 15320, 7165],
+    ["Averheim", 14805, 9335],
+    ["Salzenmund", 14105, 6465],
+    ["Delberz", 13910, 7420],
+    ["Ubersreik", 13365, 8830],
+    ["Grünburg", 13675, 8535],
+    ["Auerswald", 13575, 8820]
+  ]
+}
