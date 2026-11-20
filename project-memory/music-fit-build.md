@@ -9,7 +9,7 @@ Cloud thread "Build mood-fitting music" built Build 1 of `project-files/briefs/m
 main, 2026-11-19). PC step 1 (09:31-09:44 UTC): 5 FAIL. Fixes 856338e; PC rerun (~23:40 UTC): 4 FAIL, all in the
 test itself (make-actors answered out of order, slider read stale). Fixes e213756 on main 2026-11-19 late;
 PC RERUN 2 PASSED 2026-11-20 ~00:40 UTC (exit 0, one WARN: the headless Claude login's sound is locked;
-backup malus-2026-11-19_185630-before-music-rerun2). BUILD 1 DONE; thread left open for Dustin to say.
+backup malus-2026-11-19_185630-before-music-rerun2). BUILD 1 DONE; thread resolved on Dustin's "ok" 2026-11-19 7:53 PM ET.
 Pinned ids (found on the PC): Khazad-dum f44xDz2tW_I, Devil's Dance Floor Q2OC_lDrsRw, Inis Mona mg_Gz8Xg2p4,
 "the end" Jz8Y9lXyTNw (Apocalypse Now opening, ask-only; 240d619). findIn also takes words that close a title.
 Lessons: a PC test must reload the hidden Claude login itself (a deploy doesn't; it kept the old module);
