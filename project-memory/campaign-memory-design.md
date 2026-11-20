@@ -3,7 +3,7 @@ name: campaign-memory-design
 description: Wayfinder map "Make the DM's memory last a long campaign" (GitHub #3, 2026-11-19): Dustin's scope answers, ticket state, code gaps found
 metadata:
   type: project
-  modified: 2026-11-20T00:36:57.048Z
+  modified: 2026-11-20T01:52:43.987Z
 ---
 
 Thread "Make the DM's memory last a long campaign" (Dustin ran `/wayfinder`, picked idea 2 of four; not taken up:
@@ -20,7 +20,7 @@ records or say "don't know", never invent; start-of-session reading as small at 
 **Map = GitHub issue #3**, sub-issues #4-#18; the map body holds Destination, Notes, Decisions so far, fog, out of
 scope. Research #4-#7 DONE and closed (findings in `project-files/research/campaign-memory/`). #18 (checking pass
 after each session) added from the research. **Frontier: #8 start-of-session reading, #9 story per session, #10
-cards beyond NPCs.** Work one per sitting with `/wayfinder` on #3, on Fable (rule 1). Blocking = `Blocked by:` line.
+cards beyond NPCs.** 2026-11-20 01:53 UTC Dustin said "go": a Fable thread for #8 was asked of the coordinator. Work one per sitting with `/wayfinder` on #3, on Fable (rule 1). Blocking = `Blocked by:` line.
 Type labels `wayfinder:research`/`grilling` don't exist (cloud can't make labels); tickets carry a `Type:` line.
 Glossary: repo `CONTEXT.md`.
 
