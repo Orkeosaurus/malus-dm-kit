@@ -322,7 +322,7 @@
    "find:devils-dance-floor": {"title": "Devil's Dance Floor (Flogging Molly)", "id": "Q2OC_lDrsRw", "find": "devil's dance floor", "cues": [], "voice": "words", "weight": "mid", "by": "dustin", "note": "Miri's theme \"miri's dare\": never in a cue"},
    "find:inis-mona": {"title": "Inis Mona (Eluveitie)", "id": "mg_Gz8Xg2p4", "find": "inis mona", "cues": [], "voice": "words", "weight": "mid", "by": "dustin", "note": "Miri's theme \"miri's dare\": never in a cue"},
    "ysUhh-JQZRw": {"title": "(read on the PC)", "cues": [], "by": "dustin", "note": "Dustin's link, 2026-11-19: 'also miri'. Miri's theme \"miri's dare\": never in a cue"},
-   "find:the-end": {"title": "The End (The Doors)", "find": "the end", "cues": [], "asked": ["sorrow"], "voice": "words", "weight": "mid", "by": "claude", "note": "Apocalypse Now: singing, so only when asked"}
+   "find:the-end": {"title": "The End (The Doors)", "id": "Jz8Y9lXyTNw", "find": "the end", "cues": [], "asked": ["sorrow"], "voice": "words", "weight": "mid", "by": "claude", "note": "Apocalypse Now: singing, so only when asked"}
   }
  }
 }

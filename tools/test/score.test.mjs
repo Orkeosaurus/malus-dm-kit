@@ -23,13 +23,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tagged = (cue, keep = () => true) => Object.entries(SC.tags).filter(([, t]) => (t.cues ?? []).includes(cue) && keep(t)).map(([k]) => k);
 const plain = (t) => !t.check && !["words", "harsh"].includes(t.voice);
 // The live "foundry" playlist as the PC reads it: the saved tracks plus Dustin's newer ones (the three the
-// library named by title now have the ids the PC found, 2026-11-19; "the end" is still found by title).
+// library named by title now have the ids the PC found, 2026-11-19 and 2026-11-20).
 const SAVED = LIB.music.foundry.tracks.map((x) => ({ id: x.id, title: x.title }));
 const LIVE = [...SAVED,
   { id: "f44xDz2tW_I", title: "Khazad-dum (Howard Shore)" },
   { id: "Q2OC_lDrsRw", title: "Flogging Molly - Devil's Dance Floor" },
   { id: "mg_Gz8Xg2p4", title: "Eluveitie - Inis Mona" },
-  { id: "THEEND00001", title: "The End" },
+  { id: "Jz8Y9lXyTNw", title: "Apocalypse Now OST(1979) - Opening - The End" },
   { id: "ysUhh-JQZRw", title: "A song for Miri" },
   { id: "eQ31R5B8-Eo", title: "Corruption, read on the PC" }];
 
@@ -101,8 +101,8 @@ test("pool: the real tags, by the brief's rules (check, voice, heavy, theme trac
   assert.deepEqual(ids("corruption"), ["eQ31R5B8-Eo"]);
   assert.deepEqual(ids("corruption", { flavour: "slaanesh" }), ["zSDFaw078Hc"]);
   assert.deepEqual(ids("corruption", { flavour: "khorne" }), ["eQ31R5B8-Eo"], "a flavour with no track falls back to the cue");
-  assert.ok(!ids("sorrow").includes("THEEND00001"), "a track with words never plays by itself");
-  assert.ok(ids("sorrow", { asked: true, words: ["sorrow"] }).includes("THEEND00001"), "but does when Dustin asks for sorrow");
+  assert.ok(!ids("sorrow").includes("Jz8Y9lXyTNw"), "a track with words never plays by itself");
+  assert.ok(ids("sorrow", { asked: true, words: ["sorrow"] }).includes("Jz8Y9lXyTNw"), "but does when Dustin asks for sorrow");
   assert.ok(ids("sorrow", { asked: true, words: ["sorrow"] }).includes("WNLb1NACeVs"), "asked music skips the check rule too");
   assert.equal(sc.pool("corruption", {}, SC, themes, LIVE)[0].title, "Corruption, read on the PC", "a title read on the PC comes from the live list");
   for (const id of Object.values(LIB.themes).flatMap((t) => t.tracks).map((x) => x.id).filter(Boolean)) {
@@ -132,7 +132,7 @@ test("pool: each rule on its own", () => {
 });
 
 test("find: the same title, else the one that starts with it, else the one with the words; two fits is none", () => {
-  assert.equal(sc.findIn(LIVE, "the end")?.id, "THEEND00001");
+  assert.equal(sc.findIn(LIVE, "the end")?.id, "Jz8Y9lXyTNw");
   assert.equal(sc.findIn(SAVED, "the end"), null, "'the end' is in two End Times titles: not sure which");
   assert.equal(sc.findIn(LIVE, "khazad")?.id, "f44xDz2tW_I");
   assert.equal(sc.findIn([{ id: "a", title: "The Endless Road" }], "the end"), null, "a title that only starts with the letters");
@@ -457,7 +457,7 @@ test("asked music holds the score; stop or hold false lets it go again; hold tru
   const t = engine();
   const w = await t.score.hand({ want: "sorrow" });
   assert.match(w, /^layer 1: "sorrow" music, 9 tracks shuffled; now ".*"\. The score is held until it is stopped or \{action: "score", hold: false\}$/);
-  assert.ok(t.ids().includes("THEEND00001"), "The End, when asked for");
+  assert.ok(t.ids().includes("Jz8Y9lXyTNw"), "The End, when asked for");
   const inn = t.scene("s1", "Inn", { mood: "tavern" });
   assert.match(await t.score.arrive(inn), /^held: music Dustin asked for is playing, so arrival music "peace" for "Inn" doesn't start$/);
   assert.match(t.score.statusNote(), /^Score: held while music Dustin asked for plays/);
