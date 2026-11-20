@@ -149,8 +149,9 @@ async function freshPlayer(user) {
       await sleep(300);
       (document.querySelector("button[name=join]") ?? document.querySelector('button[type="submit"]')).click();
       return "joining";
-    })()`, 30000);
-    if (joined !== "joining") throw new Error(joined);
+    })()`, 30000).catch(() => "");                       // the click can take the page away before it answers
+    // nothing back means the same: Join was clicked and the page went on to /game (the wait below proves it)
+    if (joined && joined !== "joining") throw new Error(joined);
     const page = await pageAt(`${FOUNDRY}/game`);
     let ready = false;
     for (let i = 0; i < 90 && !ready; i++) { ready = await evaluate(page, "!!globalThis.game?.ready", 5000).catch(() => false); if (!ready) await sleep(1000); }
