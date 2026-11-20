@@ -225,3 +225,23 @@ test("the chain carries each tied map's warp, and toWorld takes a map, its m, or
   const { maps: plainMaps } = G.chain([{ id: "bent", title: "Bent", kind: "region", fit: { ties: bentTies, warp: false } }], SHEETS);
   assert.equal(plainMaps.find((m) => m.id === "bent").warp, null);
 });
+
+test("a map tied through another map lands where that map puts its towns; an anchored map keeps its own scale, north up", () => {
+  const inner = [[10, 10], [90, 12], [50, 50], [12, 88], [88, 90], [30, 70]].map((here, i) => ({ name: `V${i}`, here, there: [20 + here[0] * 0.4, 30 + here[1] * 0.3] }));
+  const cat = [
+    { id: "child", title: "Child", kind: "region", fit: { via: "bent", ties: inner } },   // listed before the map it is tied through
+    { id: "bent", title: "Bent", kind: "region", fit: { ties: bentTies } },
+    { id: "anch", title: "Anchored", kind: "region", fit: { anchor: { name: "Aldorf", here: [40, 60], world: [9000, 6000], size: [2000, 1000] }, miles_across: 100 } },
+    { id: "orphan", title: "Orphan", kind: "region", fit: { via: "nowhere", ties: inner } },
+  ];
+  const { maps: ms, errors: errs } = G.chain(cat, SHEETS);
+  const bentMap = ms.find((m) => m.id === "bent"), child = ms.find((m) => m.id === "child");
+  assert.ok(child, "the child map is in the chain");
+  for (const t of inner) assert.ok(G.dist(G.toWorld(child, t.here), G.toWorld(bentMap, t.there)) < 20, `${t.name} lands where the bent map puts it`);
+  const a = ms.find((m) => m.id === "anch");
+  assert.deepEqual(G.toWorld(a, [40, 60]).map(Math.round), [9000, 6000]);
+  assert.equal(Math.round(G.worldSize(a)[0] * SHEETS.sheet.miles_per_px), 100);
+  assert.equal(Math.round(G.worldSize(a)[1] * SHEETS.sheet.miles_per_px), 50);
+  assert.ok(errs.some((e) => /^orphan: .*"nowhere"/.test(e)), errs.join("; "));
+  assert.ok(!ms.some((m) => m.id === "orphan"));
+});
