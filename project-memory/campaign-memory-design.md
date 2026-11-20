@@ -28,7 +28,7 @@ Glossary: repo `CONTEXT.md`.
 nights", 92bceb0, on main via PR #19 merged by Dustin 00:36 UTC 11-20): bridge.py `DM.fresh_if_stale()` applies the
 8-hour rule at the top of every say() too (archive + fresh state + end the old claude process; campaign and sandbox).
 A running bridge needs a restart to run new bridge.py code: `node dm-kit/build-test/resume-rule/restart-bridge.mjs`
-(same python and path, refuses mid-turn; first PC run pending). Ticket #13 (one conversation per night, handover,
+(same python and path, refuses mid-turn); PC step PASSED 2026-11-20 00:46 UTC, bridge restarted on the new code. Ticket #13 (one conversation per night, handover,
 noticing compaction) still open. NOT fixed: npc_cards misses possessives, drops a 4th card, cuts names at 40, never hands over Secrets;
 recap numbering breaks once the log is condensed; closed accounts unlistable after 30 game days; finished offstage
 clocks never removed. NPC card fix: Dustin picked it 2026-11-20 00:38 UTC; fix thread asked of the coordinator (possessives, name the cards past 3, name list recent-first with a Grep pointer). Secrets not in the summary is BY DESIGN (table-extras brief: DM reads the full card); left to map #10/#11.
