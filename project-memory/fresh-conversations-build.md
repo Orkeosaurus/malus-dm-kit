@@ -16,6 +16,7 @@ What is where:
 - `watch.js` posts mode, combat and worldTime. Until the table's GM window is reloaded (F5), the DM's own `> Combat: start/end` stand in for the fight block.
 - Choices made in the build (not in the brief): refresh also waits while a ready check is open, and while the table is on the other mode's scene unless asked; `POST /refresh` takes `keep` for the quiz.
 
-PC step owed: restart the bridge (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`), F5 in Dustin's GM window if open, then `node dm-kit/build-test/fresh-conversation/quiz.mjs` (~18 sandbox turns), then `test-fresh.mjs` (fight, failed handover, nudge; ~15 min). Then one real night with `python panel\usage_report.py`.
+PC step 2026-11-20: sync, deploy, unit tests, bridge restart PASSED; quiz played its 14 scripted turns, then the handover hit the account's usage limit at 08:12 ET (failure path held: conversation untouched). Rerun owed after region travel's PC step: `quiz.mjs --again` (skips the scripted evening still in the sandbox conversation), then `test-fresh.mjs --reload`. A GM window loaded before a watch.js push must be F5'd (else the bridge hears no table state).
+PC step as first planned: restart the bridge (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`), F5 in Dustin's GM window if open, then `node dm-kit/build-test/fresh-conversation/quiz.mjs` (~18 sandbox turns), then `test-fresh.mjs` (fight, failed handover, nudge; ~15 min). Then one real night with `python panel\usage_report.py`.
 
 The usage.jsonl line format is shared with the Haiku thread ("hand:quiet", "gate" kinds, `model` field): [[haiku-small-jobs-design]].
