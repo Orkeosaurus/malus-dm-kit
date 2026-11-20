@@ -116,6 +116,24 @@ class Matching(unittest.TestCase):
     def test_two_letter_single_word_alias_never_matches(self):
         self.assertEqual(N.match("al fresco, Al", self.cards), [])
 
+    def test_possessives_match(self):
+        for text in ("we read Greta's letter", "we read Greta\u2019s letter", "the Gretas' cart",
+                     "Greta Holm's cart", "OTTO'S inn", "the innkeeper's dog"):
+            with self.subTest(text=text):
+                self.assertTrue(N.match(text, self.cards), text)
+
+    def test_name_in_single_quotes_matches(self):
+        names = [c["name"] for c in N.match("we ask after 'Greta' and \u2018Otto\u2019 too", self.cards)]
+        self.assertEqual(names, ["Greta Holm", "Otto Kessler"])
+
+    def test_apostrophe_inside_a_longer_word_does_not_match(self):
+        f = Folder({"brien.md": card("Brien Ward", ["Brien"])})
+        cards = N.load(f.dir)
+        for text in ("O'Brien waves", "O\u2019Brien waves", "Brien'd go", "Briens", "Brien'sx"):
+            with self.subTest(text=text):
+                self.assertEqual(N.match(text, cards), [], text)
+        self.assertTrue(N.match("Brien's coat", cards))
+
 
 class Summary(unittest.TestCase):
     def test_length_and_contents(self):
@@ -157,9 +175,17 @@ class Public(unittest.TestCase):
         self.assertTrue(p["rev"])
 
 
+def age(folder, slug, days_ago):
+    """Set a card's file time, so "most recently changed" is not left to the clock's resolution."""
+    t = time.time() - days_ago * 86400
+    os.utime(os.path.join(folder.dir, slug + ".md"), (t, t))
+
+
 class Handing(unittest.TestCase):
     def setUp(self):
         self.f = Folder({"otto.md": card("Otto Kessler", ["Otto"]), "greta.md": card("Greta Holm", ["Greta"])})
+        age(self.f, "otto", 2)
+        age(self.f, "greta", 1)
         self.r = N.Recall(self.f.dir)
 
     def test_first_prompt_lists_names(self):
@@ -167,6 +193,26 @@ class Handing(unittest.TestCase):
         self.assertIn(N.NAMES_HEADER, b)
         self.assertIn("Greta Holm, Otto Kessler", b)
         self.assertNotIn(N.HEADER, b)
+
+    def test_names_newest_changed_first(self):
+        age(self.f, "otto", 0)
+        b = self.r.block(["hello"], first=True)
+        self.assertIn("Otto Kessler, Greta Holm", b)
+
+    def test_names_past_the_cap_point_to_grep(self):
+        f = Folder({f"n{i:02d}.md": card(f"Name{i:02d} X") for i in range(N.MAX_NAMES + 2)})
+        for i in range(N.MAX_NAMES + 2):
+            age(f, f"n{i:02d}", i)                      # n00 newest, n41 oldest
+        line = N.Recall(f.dir).block(["hello"], first=True).split(N.NAMES_HEADER + "\n")[1]
+        self.assertTrue(line.startswith("Name00 X, Name01 X"))
+        self.assertIn(f"Name{N.MAX_NAMES - 1:02d} X", line)
+        self.assertNotIn(f"Name{N.MAX_NAMES:02d} X", line)
+        self.assertNotIn(f"Name{N.MAX_NAMES + 1:02d} X", line)
+        self.assertIn("2 older cards not listed: Grep npcs\\ by name or place", line)
+        self.assertNotIn("more)", line)
+
+    def test_possessive_hands_the_card(self):
+        self.assertIn("Otto Kessler", self.r.block(["we read Otto's letter"]))
 
     def test_handed_once_until_changed(self):
         self.assertIn("Otto Kessler", self.r.block(["Otto?"]))
@@ -189,6 +235,30 @@ class Handing(unittest.TestCase):
         f = Folder({f"n{i}.md": card(f"Name{i} X", [f"Name{i}"]) for i in range(5)})
         b = N.Recall(f.dir).block(["Name0 Name1 Name2 Name3 Name4"])
         self.assertEqual(sum(1 for l in b.splitlines() if l.startswith("Name")), 3)
+
+    def test_past_three_the_rest_are_named_with_paths(self):
+        f = Folder({f"n{i}.md": card(f"Name{i} X", [f"Name{i}"]) for i in range(5)})
+        r = N.Recall(f.dir)
+        b = r.block(["Name0 Name1 Name2 Name3 Name4"])
+        also = [l for l in b.splitlines() if l.startswith(N.ALSO_LEAD)]
+        self.assertEqual(also, [N.ALSO_LEAD + "Name3 X (npcs\\n3.md), Name4 X (npcs\\n4.md)"])
+        self.assertNotIn("| Card: ", also[0])           # the bridge counts handed cards by this
+        # named but not handed: the next prompt that names them hands them over
+        b2 = r.block(["Name3 again"])
+        self.assertIn("Card: npcs\\n3.md", b2)
+        self.assertNotIn(N.ALSO_LEAD, b2)
+
+    def test_three_or_fewer_have_no_also_line(self):
+        f = Folder({f"n{i}.md": card(f"Name{i} X", [f"Name{i}"]) for i in range(3)})
+        self.assertNotIn(N.ALSO_LEAD, N.Recall(f.dir).block(["Name0 Name1 Name2"]))
+
+    def test_also_line_has_a_cap(self):
+        n = N.MAX_CARDS + N.MAX_ALSO + 2
+        f = Folder({f"n{i:02d}.md": card(f"Name{i:02d} X", [f"Name{i:02d}"]) for i in range(n)})
+        b = N.Recall(f.dir).block([" ".join(f"Name{i:02d}" for i in range(n))])
+        also = [l for l in b.splitlines() if l.startswith(N.ALSO_LEAD)][0]
+        self.assertEqual(also.count("(npcs\\"), N.MAX_ALSO)
+        self.assertTrue(also.endswith(", and 2 more: Grep npcs\\ by name"))
 
     def test_empty_folder(self):
         self.assertEqual(N.Recall(tempfile.mkdtemp()).block(["x"], first=True), "")

@@ -844,10 +844,12 @@ One card per NPC the party deals with, in `npcs\<slug>.md` (format and rules: `n
 copy `npcs\_template.md`). It keeps an NPC the same from session to session: what they want,
 what they know and will say, their secrets, how they feel about each PC, promises and grudges.
 - **When a prompt names a carded NPC**, the bridge hands you that card's summary in a block
-  `[NPC cards, from the DM Helper. Yours alone: never read out or shown.]` after the digest. The
-  first prompt of a conversation also lists every card name. That block is never read out,
-  quoted or shown. Before voicing a named NPC whose card you haven't been handed in this
-  conversation, read the card. On arriving somewhere, Grep `npcs/` for that `place`.
+  `[NPC cards, from the DM Helper. Yours alone: never read out or shown.]` after the digest: at
+  most three summaries, then one line naming any other carded NPCs with their card paths. The
+  first prompt of a conversation also lists the card names, most recently changed first; past
+  40 it says how many older cards to find with Grep. That block is never read out, quoted or
+  shown. Before voicing a named NPC whose card you haven't been handed in this conversation,
+  read the card. On arriving somewhere, Grep `npcs/` for that `place`.
 - **Before naming a new NPC**, check the cards and "Spare names" for the same first name.
   `group` (a family or faction as the party knows it) groups "People you've met".
 - **Make a card** when an NPC has a name and has dealt with the party, or is sure to come back.

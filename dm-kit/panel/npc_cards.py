@@ -20,9 +20,11 @@ import time
 SUMMARY_CHARS = 600
 MAX_CARDS = 3           # at most this many cards per prompt
 REHAND_TURNS = 20       # an unchanged card is handed over again after this many prompts
-MAX_NAMES = 40          # the list of card names on a conversation's first prompt
+MAX_NAMES = 40          # the list of card names on a conversation's first prompt (newest changed first)
+MAX_ALSO = 10           # cards named in a prompt past MAX_CARDS: listed by name and path, no summary
 HEADER = "[NPC cards, from the DM Helper. Yours alone: never read out or shown.]"
 NAMES_HEADER = "[NPC cards on file (npcs\\). Read one before voicing that NPC if it isn't in front of you.]"
+ALSO_LEAD = "Also named here, no summary (read the card before voicing them): "
 SECTIONS = ("wants", "knows", "secrets", "feels about each pc", "promises, debts and grudges",
             "what happened", "players know")
 
@@ -98,6 +100,7 @@ def load(folder, log=None):
                 raw = f.read()
             c = parse(raw, path)
             c["rev"] = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
+            c["mtime"] = os.path.getmtime(path)
             cards[c["slug"]] = c
         except Exception as e:
             if log:
@@ -118,9 +121,16 @@ def _terms(card):
     return keep
 
 
+_APOS = "'\u2019"          # straight and curly apostrophe
+
+
 def _pattern(term):
+    """The term as a whole word or phrase. A possessive counts ("Marthe's", "Marthe\u2019s",
+    "Marthes'"), and so does a name in single quotes; a name inside a longer word does not
+    ("Gretas", "O'Brien" for "Brien", "Otto'd")."""
     words = [re.escape(w) for w in term.split()]
-    return re.compile(r"(?<![\w'])" + r"\s+".join(words) + r"(?![\w'])", re.I)
+    return re.compile(rf"(?<!\w)(?<!\w[{_APOS}])" + r"\s+".join(words)
+                      + rf"(?:[{_APOS}]s|s[{_APOS}])?(?!\w|[{_APOS}]\w)", re.I)
 
 
 def match(text, cards):
@@ -198,6 +208,18 @@ def people(cards):
     return {"rev": rev, "people": out}
 
 
+def names_line(cards, limit=MAX_NAMES):
+    """The card names for a conversation's first prompt: the most recently changed card first, at
+    most `limit`, then a pointer to the rest."""
+    order = sorted(cards.values(), key=lambda c: (-c.get("mtime", 0), c["name"].lower()))
+    line = ", ".join(c["name"] for c in order[:limit])
+    more = len(order) - limit
+    if more > 0:
+        line += (f". {more} older card{'s' if more != 1 else ''} not listed: "
+                 "Grep npcs\\ by name or place before voicing someone not named here")
+    return line
+
+
 class Recall:
     """Which cards a conversation has been handed. One per DM conversation (campaign mode)."""
 
@@ -221,22 +243,22 @@ class Recall:
             return ""
         out = []
         hits = match("\n".join(t for t in texts if t), cards)
-        chosen = []
+        chosen, also = [], []
         for c in hits:
             prev = self.handed.get(c["slug"])
             if prev and prev[0] == c["rev"] and self.turn - prev[1] < self.rehand_turns:
                 continue
-            chosen.append(c)
-            if len(chosen) >= self.max_cards:
-                break
+            (chosen if len(chosen) < self.max_cards else also).append(c)
         if chosen:
             out.append(HEADER)
             for c in chosen:
                 out.append(summary(c))
                 self.handed[c["slug"]] = (c["rev"], self.turn)
+        if also:                                         # not handed: a later prompt naming them hands them over
+            line = ", ".join(f"{c['name']} (npcs\\{c['slug']}.md)" for c in also[:MAX_ALSO])
+            if len(also) > MAX_ALSO:
+                line += f", and {len(also) - MAX_ALSO} more: Grep npcs\\ by name"
+            out.append(ALSO_LEAD + line)
         if first:
-            names = sorted((c["name"] for c in cards.values()), key=str.lower)
-            more = len(names) - MAX_NAMES
-            line = ", ".join(names[:MAX_NAMES]) + (f" (+{more} more)" if more > 0 else "")
-            out.append(NAMES_HEADER + "\n" + line)
+            out.append(NAMES_HEADER + "\n" + names_line(cards))
         return "\n".join(out)

@@ -8,9 +8,12 @@ The test sandbox keeps its own cards, same format, in `sandbox\npcs\` (journal "
 
 What reads them:
 - The bridge (`panel\npc_cards.py`). In the campaign, when a prompt names a card's NPC (by `name`
-  or an `aliases` entry, whole words, any case), the DM is handed that card's short summary,
-  after the DM Helper's digest: at most 3 cards per prompt, each again only when the file has
-  changed or 20 turns have passed. A new conversation's first prompt lists every card name.
+  or an `aliases` entry, whole words, any case, a possessive such as "Marthe's" too), the DM is
+  handed that card's short summary, after the DM Helper's digest: at most 3 summaries per prompt,
+  each again only when the file has changed or 20 turns have passed. Any more cards named in the
+  same prompt come as one line of names with their card paths. A new conversation's first prompt
+  lists the card names, most recently changed first, up to 40; past that it says how many older
+  cards there are and to Grep `npcs\` by name or place.
   The block is the DM's alone: never shown, never read out.
 - The players' journal "People you've met" (Journal > Handouts): ONLY the `## Players know`
   text of cards with `met: true`, under the `name`, and the actor's picture when `portrait: true`,
