@@ -1,0 +1,277 @@
+# Brief: the session opening (a spoken "Previously...")
+
+Status: DRAFT. Six questions were put to Dustin on 2026-11-20, about 5:30 AM ET, each with a
+recommended answer; his answers are not in yet. The recommended answers are written in below as
+if decided so the brief is whole. Do not build until this line says READY TO BUILD.
+Thread: "Add a 'previously on' session recap" (design, Fable, 2026-11-20).
+Asked by Dustin 2026-11-20: the coordinator offered five ideas, the first being "after each game,
+the DM posts a short 'previously on' in its own voice for the next session"; he answered "work on
+1 and 2". Idea 2 is the thread "Give players handouts from the DM" (`briefs/handouts.md`).
+Build: an Opus cloud thread, then the PC step (workflow rules 1, 5 and 8).
+
+## Goal
+
+Every session after the first opens the way an episode does. Everyone presses Ready, a title card
+comes up, the narrator's voice says "Previously..." for about half a minute with the words on
+screen, the table's opening theme plays under it if it has one, and then the DM asks one player
+one question and sets the scene. The opening costs no DM turn. Generic: nothing in the code knows
+a campaign, a place, a PC or a player.
+
+## What is already there (so nothing is built twice)
+
+- **Session recaps are built** (`briefs/dm-table-extras.md`, tested in Foundry 2026-11-18). After
+  each session the DM writes `handouts/recap-<date>.json`: an in-world page, a broadsheet or a
+  chronicle, 150 to 300 words with "Loose ends", shared with everyone in Journal > Recaps. At the
+  next session's start the DM sets `"show": true` and the page pops open on every screen (DM
+  guide, "Session recaps" and "Before each session" step 7).
+- **Nothing is spoken.** After the page pops open the DM asks one named player to say where things
+  stand, adds one fact they missed, asks one question and gives three lines of where things stand
+  now. The rulebook's own advice is a short "Previously on WFRP..." (Core p. 260).
+- **No real session has been played yet** (2026-11-20). `dm-kit/handouts/` holds no recap and the
+  campaign log's "Session log" is empty, so no recap has ever been written or shown in play.
+- **The pieces this build joins up all exist:** the ready check with the reason "the session
+  starts" (`panel/ready.py`, PC-passed 2026-11-20); the title card (DM Tools `card`, Scene
+  Transitions); the narrator's voice; the score's layer 1 with its dip under the voice
+  (`score.js`, PC-passed 2026-11-20); the scene "GM Screen (player side)" that is up before a
+  session starts.
+- **Who writes player-facing story is decided.** Recaps stay the DM's (Dustin, 2026-11-20,
+  `haiku-small-jobs.md` round 1, answer 4). The scribe's notes and story-so-far are GM-only and
+  may check a recap, never be its text (local model decision L4, 2026-11-17). So the coordinator's
+  "the scribe already has the notes for it" stays as it is today: the DM reads tonight's scribe
+  notes before it writes the log and the recap; no helper model writes any of this.
+
+## Decisions
+
+Asked 2026-11-20 (answers pending; the recommended answer is written here):
+
+1. **A spoken "Previously...".** When the DM writes the recap page at the end of a night it also
+   writes a short version to be read aloud: 60 to 90 words, about 30 to 40 seconds, in the
+   narrator's plain voice. (Not chosen: reading the whole page aloud, about two minutes, and a
+   broadsheet may slant.)
+2. **Code plays it, not the DM.** When the session-start ready check closes, the bridge shows a
+   title card, then the narrator speaks the text and the words show on screen. No DM turn is
+   spent. The DM is told what was said and carries straight on.
+3. **The recap page stops popping open at session start.** It is in Journal > Recaps from the
+   minute the last session ends, and the opening names it. Nothing covers the screen while the
+   narrator speaks. This replaces the 2026-11-18 behaviour (table extras Q1's "opens for
+   everyone"); every player still gets the page, absent ones too.
+4. **The DM stops asking a player to retell last session.** After the spoken opening it asks one
+   named player one question about the thread that matters tonight, then sets the scene. The full
+   go-round stays for gaps of three weeks or more (`procedures/where-we-stand.md`).
+5. **An opening theme.** One piece of Dustin's own music plays under the title card and the
+   "Previously...", the same every session, and fades out when the narrator finishes. The slot is
+   silent until he names a track or gives a link.
+6. **Nothing leaves the PC in this build.** No post to Discord or anywhere else between sessions.
+   It can be added later as its own small build.
+
+Settled earlier, not asked:
+
+- The DM (Sonnet) writes the spoken text, in the same step and the same file as the recap page:
+  no new model call, no helper model.
+- The spoken text follows every recap rule: only what the whole party saw, no GM-only truth, no
+  hints, no new facts, and Rule Zero (a PC appears in the third person, doing and saying only what
+  its player had it do and say; no invented quote, thought, feeling or motive).
+- No opening for the tutorial. The sandbox can play one, from its own files, for testing.
+- The spoken text is never a record. `campaign-log.md` wins; the text is not read back by the DM
+  for anything but the block that tells it what the table just heard.
+- `bridge.py` and `dm-kit/CLAUDE.md` are shared files: one build at a time.
+
+## Design
+
+### 1. The recap file gains one field
+
+`handouts/recap-<date>.json` (sandbox: `sandbox/handouts/recap-<date>.json`) gets `"previously"`:
+the text the narrator reads at the start of the next session. `"show"` stays `false` for good.
+
+    { "title": "Session 3: Ashes at the mill", "for": ["all"], "folder": "Recaps", "show": false,
+      "style": "chronicle", "dateline": "...", "text": "...",
+      "previously": "Previously. The party reached the mill at dusk and found it burned..." }
+
+Rules for the text, which go in the DM guide's "Session recaps" (section 4):
+
+- 60 to 90 words. It starts with the word "Previously". Past tense, plain narrator, no in-world
+  author: it is accurate even when the page is a slanted broadsheet.
+- Two to four things that happened, in order, then where the party stood when play stopped and
+  the question left hanging there.
+- Everything the recap may not hold, it may not hold. People the party has not learned the name
+  of are called by what they look like.
+- One voice: no `{Name}` speech tags, no `> ` lines, no whisper blocks, no dice, numbers of
+  Wounds or rule words.
+
+`handouts.js` and `_list_handouts` do not change: the field rides along unread by Foundry.
+
+### 2. The bridge plays it (new `dm-kit/panel/opening.py`, pure logic; used by `bridge.py`)
+
+Settings in `panel/opening-config.json`, read on each use like `watch-config.json`:
+
+    {"on": true, "card_seconds": 5, "max_words": 120, "hold_seconds": 75}
+
+- **When.** A ready check closes (`done` or `anyway` in `_ready_events`), it is not a build test,
+  and its reason is the session's start (`ready.py` gains `is_session_start(reason)`: the words
+  "session" and "start" in the reason, any case; the DM's line is
+  `> Table: ready check: the session starts`). Nothing else ever plays the opening: not Begin, not
+  New session, not a conversation refresh or its `startup` turn (`dm-fresh-conversations.md`).
+- **Which.** `opening.pick(handout_dir, played)`: the newest `recap-*.json` of this mode (by the
+  date in its name) whose `previously` is a string of 20 to `max_words` words after cleaning. A
+  file that fails to parse, or has no usable text, is skipped and logged. Returns nothing when the
+  newest usable recap is the one already played (`state["opening_played"]`), so a second ready
+  check the same night plays nothing. Each mode reads only its own handouts folder.
+- **The card.** From the title "Session <N>: <words>": big line "Session <N+1>", small line
+  "Previously: <words>". A title that does not parse: big line "Previously", small line the title.
+- **The sequence.** The bridge (a) records `opening_played` and puts
+  `"opening": {id, card: {title, text, seconds}, theme: true}` in `/state`; (b) after
+  `card_seconds` delivers the text as one entry in the table's log, shown and voiced in the
+  narrator's voice as ONE clip read to its end (not paged through the dialogue box), with a last
+  `> ` line that is shown and not spoken: `> The full account is in the Journal under Recaps:
+  "<title>".`; (c) removes `opening` from `/state` when the clip has ended (its length when
+  known, else words / 2.5 seconds), which is the theme's sign to fade.
+- **The DM is told.** The ready check's "everyone is ready" prompt goes to the DM at once, with
+  one block added:
+  `[The opening has just played to the table: a title card, then the narrator reading this, word
+  for word: "<text>" The table has heard it. Do not recap again.]`
+  The DM works while the narrator speaks. Its reply is not delivered until the clip has ended or
+  `hold_seconds` have passed, so the two voices never overlap.
+- **Nothing to play** (first session, no recap, no usable text, `"on": false`): nothing is shown or
+  spoken and the prompt is today's, unchanged. The DM guide covers that case (section 4).
+- The opening's entry is flagged (`opening: true`). It does not count as a DM reply anywhere a
+  reply is counted: it never clears the "scene not yet told" mark of `dm-in-chat.md` Build 3, is
+  never the "last DM reply" for a quiet nudge or a refresh seam, and goes to the scribe's feed
+  marked as the opening, not as tonight's story.
+- `POST /opening {mode, id?}` plays it now, whether or not it was played before (the newest
+  recap, or the one named). For the PC test and for Dustin through Claude. No panel button.
+- Voice off or down: the card and the words still show. Hush stops the clip as it stops any other.
+
+### 3. The table's side (new `malus-narrator/opening.js`, loaded by `narrator.js`)
+
+- Listens on the `malusState` hook (as `ready.js` does). When `opening` appears with a new id, the
+  table GM's window (the same "active GM" rule the voice uses) shows the title card for everyone
+  with the Scene Transitions call the DM Tools macro's `card` uses, and starts the opening theme.
+  When `opening` goes away it fades the theme out over about 3 seconds. Once per id, also across
+  an F5.
+- **The opening theme** is data: `music-library.json` gets a top-level
+  `"opening": {"title": "", "when": "under the title card and the spoken opening", "volume": 28,
+  "tracks": []}`. Empty tracks mean silence and no error. It plays on layer 1 through the score,
+  at the level of a story cue: music Dustin asked for and a character theme win over it (then it
+  simply does not start); an arrival cue never replaces it. It ends only by the fade above, or
+  when a fight starts. The dip under the narrator's voice is the score's own and needs no change.
+  A theme track never plays in a cue, and the opening's track is treated the same way.
+- **Naming the track:** Dustin names a track from his playlist or gives a link in any thread; a
+  cloud thread puts it in `music-library.json` and the PC step deploys it. Setting it in play
+  waits for the music's upkeep build (`music-fit.md` Build 2).
+
+### 4. What the DM is told (`dm-kit/CLAUDE.md`; keep the guide no longer than it is)
+
+- **"After each session"**, last step: the recap file also gets its `"previously"` text.
+- **"Session recaps":** the page is no longer opened at the start of a session (`"show"` stays
+  `false`; drop "At the next session's start you set `"show": true`"). One new bullet, "The spoken
+  opening", with the rules of section 1 and one sentence on what the bridge does with it.
+- **The numbering fix (rides along).** Today N is "the number of entries in the campaign log's
+  Session log", which breaks once old sessions move out of the log (`campaign-memory-reading.md`,
+  decision 5; listed as not fixed in `campaign-memory-design.md`). New rule: N is one more than
+  the number in the newest recap's title; with no recap yet, the number of entries in the Session
+  log.
+- **"Before each session", step 7** becomes, in substance: when you are ready to open, send
+  `> Table: ready check: the session starts` and wait. When the check closes, the prompt says
+  whether the opening played. If it did, do not recap: ask one named player one question about
+  the thread that matters tonight, then open the scene (the place, the hour, what is ticking for
+  each PC). If it did not, give three lines of where things stand yourself first. The lines about
+  setting `"show": true` and asking a player to retell go. "If the last session has no recap (it
+  ended in a crash), write it now" moves to step 1, where the missed write-up is already caught,
+  so the recap and its spoken text exist before the ready check.
+- **"The table with no map":** "before the recap at the session's start" becomes "before the
+  opening at the session's start".
+- `procedures/where-we-stand.md`: step 1 says the opening has covered last session, so ask what
+  else they remember of where things stand; step 5 becomes "Then the first scene".
+- `handouts/README.md`, its recap part only: the `previously` field, and `show` staying `false`.
+- `sandbox/SANDBOX.md` (one line), `sandbox/tests.md` and `test-card.json`: the "recap" order
+  also tries the opening ("Write a recap of tonight, then start a ready check for the session's
+  start").
+
+## Usage
+
+- End of a night: about 120 more output tokens in a write the DM already makes.
+- Start of a night: no model call for the opening; about 150 tokens in one prompt (the block).
+- Saved each night: the retell exchange (a player's turn and a DM turn) before play starts.
+- Voice: one clip of about 500 characters. Free on edge-tts; on ElevenLabs, should his key be in
+  by then, it is paid per character like any other line.
+
+## Meets other designs
+
+- **`dm-in-chat.md`.** Build 3 sets a "scene not yet told" mark at a session's start: the opening
+  does not clear it, and the DM's first story reply after the opening is the one that sets the
+  scene. Build 1 turns a reply into chat messages with a voice queue on every login: the opening
+  goes down the same road as one message from "The DM", its last line becomes a real link to the
+  journal, and the hold on the DM's first reply is dropped, because the queue already reads
+  clips in order to their end. Built before Build 1, the opening shows in today's panel.
+- **`dm-fresh-conversations.md`.** A refresh is not a session start and plays nothing. The
+  `handover` and `startup` turns are untouched.
+- **`ready-check-bubbles-rolls.md`.** The ready check is the trigger; its behaviour is unchanged.
+- **`handouts.md`** (thread "Give players handouts from the DM"): it owns every other handout
+  field and the "Player handouts" section; this brief owns `previously`, the "Session recaps"
+  section and step 7. Agreed between the two threads 2026-11-20. Both builds change `bridge.py`
+  and `dm-kit/CLAUDE.md`: one at a time.
+- **Campaign memory (#3).** Recaps stay "searched only" (#8, decision 6). What players can look
+  up at session 100 is #15's question, not this brief's.
+- **Queue.** Small. It needs none of the queued builds. A good place is after `dm-in-chat.md`
+  Build 3, which works on the same moment (the session's start).
+
+## Out of scope
+
+- Posting the recap outside Foundry (decision 6).
+- The DM closing the books by itself when the table empties without a goodbye. Today a missed
+  write-up is caught at the next session's start, which delays that opening by a turn. A later
+  idea, with issue #18.
+- Any helper model (Haiku, the local model) writing the recap or the spoken text.
+- A recap per player, or anything one PC alone knows.
+- A "next time" teaser, generated art, video or made music.
+- A panel button, and setting the theme from inside the game.
+- The recap page's look and its rules: unchanged.
+
+## Touches
+
+`dm-kit/panel/bridge.py` (`_ready_events`, `/state`, `POST /opening`, the hold on the first reply),
+new `dm-kit/panel/opening.py`, `opening-config.json` and `test_opening.py`; `dm-kit/panel/ready.py`
+(`is_session_start`) and `test_ready.py`; new `malus-narrator/opening.js` and its import in
+`narrator.js`; `malus-narrator/score.js` and `soundscape.js` (the opening theme) with
+`tools/test/score.test.mjs`; new `tools/test/opening.test.mjs`; `dm-kit/foundry/music-library.json`
+(the empty `opening` entry); `dm-kit/CLAUDE.md` (three places, net no longer);
+`dm-kit/handouts/README.md` (recap part); `dm-kit/procedures/where-we-stand.md`;
+`dm-kit/sandbox/SANDBOX.md`, `tests.md`, `test-card.json`; `dm-kit/panel/README.md`;
+`dm-kit/build-test/session-opening/` (the PC test). `foundry-macros/dm-tools.js` is not changed.
+Nothing in the Foundry world changes; no world change file is needed.
+
+## How to check it worked
+
+Cloud, before the push: `python3 -m unittest discover -s dm-kit/panel -p "test_*.py"`,
+`node --test tools/test/*.test.mjs`, `node --check` on each changed script, a parse of each
+changed JSON file. `test_opening.py` covers: the newest recap is picked by date; a recap without
+`previously`, with too few or too many words, or that does not parse is skipped; the one already
+played is not played again; the card from a title that parses and from one that does not; the
+reason match (session start yes; a break's ready check no); a test check plays nothing; the block
+added to the DM's prompt, and the prompt unchanged when nothing plays; the hold on the DM's
+reply and its timeout; the sandbox reads only its own folder; `"on": false`; `POST /opening`.
+`opening.test.mjs` (Foundry mocks): one card per id, none on a repeat or after a reload; the theme
+starts and fades; empty tracks do nothing; music Dustin asked for is never replaced.
+
+PC step (no player in the game; `docs/agents/pc-step.md`; about six DM turns of real usage):
+
+1. **It plays, in the sandbox.** The test puts its own `sandbox/handouts/recap-<date>.json` with a
+   `previously` text in place, starts a ready check with the session-start reason and presses
+   "Start anyway". On the Gamemaster login and a player login: the card shows with "Session <N+1>"
+   and the title words; the clip plays once to its end (`/health` `lastClip`); the words are in the
+   table's log with the journal line under them; the recap journal did not pop open.
+2. **The DM carries on.** `bridge.log` shows the block in the DM's prompt; the DM's reply came
+   after the clip, does not retell last session, asks one named player one question and sets the
+   scene.
+3. **Once.** A second session-start ready check plays nothing. `POST /opening` plays it again.
+4. **The theme.** With a test track in the `opening` entry: it starts under the card, dips under
+   the voice and fades after. With the entry empty: silence and no error in the console.
+5. **The DM writes one.** The sandbox order "Write a recap of tonight" after a short scene with
+   one whisper and one hidden roll planted: the file has a `previously` of 60 to 90 words that
+   starts "Previously", holds neither planted secret, and gives no PC an invented line or feeling.
+6. **The campaign is untouched:** no file under `dm-kit/handouts/` changed and the campaign state
+   has no `opening_played`. The test's sandbox recap and its journal go with a sandbox reset,
+   which already clears handouts and recaps made in play.
+
+Then the second real session, which is the first with a recap behind it. Dustin's own read is the
+last check: was the opening right, the right length, and did it give anything away?
