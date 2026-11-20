@@ -14,7 +14,7 @@ Found 2026-11-20 by thread "Make the DM narrate clearly in normal chat" (code at
 
 **Likely too, not proved for that night:** narrator.js polls on a 1 s timer in the Gamemaster window; that window is covered while Dustin plays in Chrome, covered windows run timers slowly, and a late clip is replaced in latest.json before it plays. A fresh window is silent until its first click and nothing tells the player. Proof would be in `panel\logs\bridge.log` and `%TEMP%\malus-voice\voice.log`.
 
-**Names.** In the campaign a line typed in the panel reaches the DM with no name: `send()` adds "[As <PC>, played by <player>]" only on a sandbox scene. Found by thread "Add ready checks and emotes, fix roll claiming".
+**Names.** In the campaign a line typed in the panel reached the DM with no name (`send()` tagged "[As <PC>, played by <player>]" only on a sandbox scene). Found and fixed by thread "Add ready checks and emotes, fix roll claiming" at 9c6265a (2026-11-20; its PC step still owed then).
 
 **The DM's snippets.** The guide's "Talk in beats, like a visual novel ... 80 to 150 words" rule exists for the dialogue box's pages; it leaves no room to describe a new place.
 
