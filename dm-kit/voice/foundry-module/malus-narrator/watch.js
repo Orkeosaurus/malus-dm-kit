@@ -14,6 +14,8 @@
 // world.dmHelperWatchTest = <time in ms until which it is on>, set from any GM client.
 // Leave log.js alone: it is the record; this is the DM's live view.
 // upkeep.js hands its ready-made lines (offstage clocks, wages) to DMHelperWatch.say().
+// Each post also carries the table's state (tableState: active scene, its mode, a fight on it, world time):
+// the bridge uses it for alerts and nudges per mode and for when to refresh the DM's conversation.
 const BRIDGE = "http://127.0.0.1:30777";
 const YARDS_PER_PX = 2 / 100;            // Malus maps: gridless, 2 yards per 100 px
 const NOTE_RANGE_YD = 10;
@@ -217,9 +219,20 @@ function checkGain(ev, actor, kind, gained) {
 // Sending is started from the hook itself, not only from the interval: a GM window that is hidden
 // or minimised gets its repeating timers throttled to once a minute by the browser, but a one-off
 // timeout set from a socket event still runs within about a second.
-let flushTimer = null;
+let flushTimer = null, stateDirty = false;
 function soon() {
   if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = null; flush(); }, 300);
+}
+// A fight starting or ending, or game time moving, is news for the bridge's refresh check (bridge.py,
+// refresh.py) even with no event to carry: post the state at once instead of at the next heartbeat.
+function stateChanged() { stateDirty = true; soon(); }
+// The table's state for the bridge (2026-11-20, brief dm-fresh-conversations.md): the active scene, its mode
+// ("tutorial" = the sandbox), whether a started fight is on it, and the world time in seconds.
+function tableState() {
+  const active = game.scenes.active;
+  const combat = !!game.combats?.find?.((c) => c.started && (!c.scene || c.scene.id === active?.id));
+  return { paused: game.paused, test: isTest(), scene: active?.name ?? null, mode: sceneMode(active),
+    space: sceneMode(active) === "tutorial" ? "sandbox" : "campaign", combat, worldTime: game.time?.worldTime ?? null };
 }
 function push(ev) {
   queue.push(ev);
@@ -228,15 +241,15 @@ function push(ev) {
 }
 async function flush(force = false) {
   if (sending || !tableGM()) return;
-  if (!queue.length && !force) return;
+  if (!queue.length && !force && !stateDirty) return;
   sending = true;
+  stateDirty = false;
   const batch = queue;
   queue = [];
   try {
     const r = await fetch(BRIDGE + "/observe", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ events: batch, state: { paused: game.paused, test: isTest(), scene: game.scenes.active?.name ?? null,
-        space: sceneMode(game.scenes.active) === "tutorial" ? "sandbox" : "campaign" } }),
+      body: JSON.stringify({ events: batch, state: tableState() }),
     });
     const res = await r.json();
     lastSent = Date.now();
@@ -371,6 +384,7 @@ export function initWatch() {
     get test() { return isTest(); },
     set test(v) { localTest = !!v; },
     get watches() { return foundry.utils.deepClone(watches); },
+    state: () => tableState(),
     flush: () => flush(true),
   };
   if (!game.user.isGM) return;
@@ -404,6 +418,14 @@ export function initWatch() {
   });
   for (const h of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry"])
     Hooks.on(h, (j) => { if (JOURNALS.includes(j.name)) readWatches(); });
+  for (const h of ["createCombat", "updateCombat", "deleteCombat"])
+    Hooks.on(h, () => { if (tableGM()) stateChanged(); });
+  let postedTime = game.time?.worldTime ?? 0;     // a running calendar clock ticks often: post only real jumps
+  Hooks.on("updateWorldTime", (t) => {
+    if (!tableGM() || Math.abs((Number(t) || 0) - postedTime) < 600) return;
+    postedTime = Number(t) || 0;
+    stateChanged();
+  });
   setInterval(() => {
     if (queue.length) flush();
     else if (Date.now() - lastSent > HEARTBEAT_MS) flush(true);

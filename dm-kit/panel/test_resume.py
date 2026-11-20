@@ -32,9 +32,10 @@ class FakeProc:
 class Resume(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.saved = (B.LOG, B.LOGDIR, B.subprocess.Popen, B.subprocess.run, B.SCRIBE, B.ENGINE)
+        self.saved = (B.LOG, B.LOGDIR, B.subprocess.Popen, B.subprocess.run, B.SCRIBE, B.ENGINE, B.HANDOVER_DIR, B.SANDBOX_DIR)
         B.LOG = os.path.join(self.tmp.name, "bridge.log")
         B.LOGDIR = self.tmp.name
+        B.HANDOVER_DIR = B.SANDBOX_DIR = os.path.join(self.tmp.name, "notes")   # never a real handover note
         B.SCRIBE = B.ENGINE = None
         self.killed, self.started = [], []
         B.subprocess.run = lambda cmd, **kw: self.killed.append(cmd)
@@ -46,7 +47,7 @@ class Resume(unittest.TestCase):
         B.subprocess.Popen = fake_popen
 
     def tearDown(self):
-        B.LOG, B.LOGDIR, B.subprocess.Popen, B.subprocess.run, B.SCRIBE, B.ENGINE = self.saved
+        B.LOG, B.LOGDIR, B.subprocess.Popen, B.subprocess.run, B.SCRIBE, B.ENGINE, B.HANDOVER_DIR, B.SANDBOX_DIR = self.saved
         self.tmp.cleanup()
 
     def dm(self, mode="campaign", hours_ago=9.0, session="old-session", proc=True):

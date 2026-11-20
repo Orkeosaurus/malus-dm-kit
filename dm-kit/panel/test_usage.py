@@ -1,0 +1,136 @@
+"""The DM's real token counts (2026-11-20, brief project-files/briefs/dm-fresh-conversations.md, section 1).
+Run in the panel folder:  python -m unittest test_usage -v
+Sample stream lines in Claude Code's stream-json shape; nothing is started.
+"""
+import json
+import os
+import tempfile
+import time
+import unittest
+
+import usage as U
+import usage_report as UR
+
+
+def assistant(mid, content, input_tokens=3, read=80_000, write=1_000, out=40, parent=None, ttl=None):
+    u = {"input_tokens": input_tokens, "cache_read_input_tokens": read, "cache_creation_input_tokens": write,
+         "output_tokens": out, "service_tier": "standard"}
+    if ttl:
+        u["cache_creation"] = {"ephemeral_1h_input_tokens": ttl[0], "ephemeral_5m_input_tokens": ttl[1]}
+    return {"type": "assistant", "parent_tool_use_id": parent, "session_id": "s1",
+            "message": {"id": mid, "model": "claude-sonnet-5-5", "content": content, "usage": u}}
+
+
+TEXT = lambda t: {"type": "text", "text": t}
+MACRO = lambda tid, macro, action=None: {"type": "tool_use", "id": tid, "name": "mcp__foundry-mcp__execute-macro",
+                                         "input": {"macroId": macro, **({"args": {"action": action}} if action else {})}}
+READ = lambda tid: {"type": "tool_use", "id": tid, "name": "Read", "input": {"file_path": "campaign-log.md"}}
+
+
+class Meter(unittest.TestCase):
+    def test_one_turn_three_requests(self):
+        m = U.TurnMeter()
+        # request 1: text then a tool call, as two events carrying the same usage
+        m.feed(assistant("msg_1", [TEXT("The door opens.")], out=5))
+        m.feed(assistant("msg_1", [MACRO("t1", "DM Helper", "status")], out=60))
+        m.feed({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1"}]}})
+        m.feed(assistant("msg_2", [READ("t2")], read=81_100, write=300, out=20))
+        m.feed(assistant("x", [TEXT("sub-agent")], parent="toolu_9"))          # not the DM's own request
+        m.feed(assistant("msg_3", [TEXT("What do you do?")], read=81_400, write=200, out=90, ttl=(200, 0)))
+        rec = m.finish({"type": "result", "usage": {"input_tokens": 9, "cache_read_input_tokens": 242_500,
+                        "cache_creation_input_tokens": 1500, "output_tokens": 175}, "total_cost_usd": 0.05, "num_turns": 3})
+        self.assertEqual(rec["requests"], 3)
+        self.assertEqual(rec["ids"], ["msg_1", "msg_2", "msg_3"])
+        self.assertEqual((rec["input"], rec["cache_read"], rec["cache_write"]), (9, 242_500, 1500))
+        self.assertEqual(rec["output"], 175)                    # the result's total wins: streamed counts can lag
+        self.assertEqual(rec["output_requests"], 170)
+        self.assertEqual(rec["ctx"], 3 + 81_400 + 200 + 90)     # what the next request re-reads
+        self.assertEqual(rec["source"], "requests")
+        self.assertEqual(rec["tools"], {"mcp__foundry-mcp__execute-macro": 1, "Read": 1})
+        self.assertEqual(rec["macros"], {"DM Helper/status": 1})
+        self.assertEqual(rec["total_cost_usd"], 0.05)
+        self.assertEqual(rec["model"], "claude-sonnet-5-5")
+        self.assertEqual((rec["cache_write_1h"], rec["cache_write_5m"]), (200, 0))
+
+    def test_same_tool_block_counted_once(self):
+        m = U.TurnMeter()
+        m.feed(assistant("msg_1", [MACRO("t1", "Scene Maker", "cast")]))
+        m.feed(assistant("msg_1", [MACRO("t1", "Scene Maker", "cast")]))
+        m.feed(assistant("msg_2", [MACRO("t2", "YouTube Music", "score"), MACRO("t3", "DM Tools")]))
+        rec = m.finish()
+        self.assertEqual(rec["tools"], {"mcp__foundry-mcp__execute-macro": 3})
+        self.assertEqual(rec["macros"], {"Scene Maker/cast": 1, "YouTube Music/score": 1, "DM Tools": 1})
+
+    def test_only_the_result(self):
+        rec = U.TurnMeter().finish({"type": "result", "usage": {"input_tokens": 5, "cache_read_input_tokens": 100,
+                                    "cache_creation_input_tokens": 7, "output_tokens": 9}})
+        self.assertEqual((rec["source"], rec["ctx"], rec["cache_read"], rec["output"]), ("result", None, 100, 9))
+
+    def test_a_lost_resume_logs_nothing_much(self):
+        ev = {"type": "result", "subtype": "error_during_execution", "is_error": True, "num_turns": 0,
+              "usage": {"input_tokens": 0, "output_tokens": 0}, "errors": ["No conversation found with session ID: x"]}
+        rec = U.TurnMeter().finish(ev)
+        self.assertEqual((rec["requests"], rec["error"], rec["ctx"]), (0, True, None))
+
+    def test_context_of(self):
+        self.assertEqual(U.context_of({"input_tokens": 1, "cache_read_input_tokens": 2, "cache_creation_input_tokens": 3,
+                                       "output_tokens": 4, "service_tier": "x"}), 10)
+        self.assertEqual(U.context_of(None), 0)
+
+    def test_log_line(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "logs", "usage.jsonl")
+            U.log_line(p, {"mode": "campaign", "kind": "player", "requests": 2})
+            U.log_line(p, {"mode": "campaign", "kind": "hand:quiet", "model": "claude-haiku-5-5"})
+            with open(p, encoding="utf-8") as f:
+                lines = [json.loads(l) for l in f]
+            self.assertEqual([l["kind"] for l in lines], ["player", "hand:quiet"])
+            self.assertIn("t", lines[0])
+
+
+class Report(unittest.TestCase):
+    def lines(self):
+        t0 = time.mktime((2026, 11, 20, 23, 30, 0, 0, 0, -1))    # a night that runs past midnight
+        mk = lambda dt, **kw: {"t": t0 + dt, "mode": "campaign", "model": "claude-sonnet-5-5", **kw}
+        return [
+            mk(0, kind="player", requests=2, input=6, cache_read=160_000, cache_write=80_000, output=300, ctx=81_000, source="requests",
+               tools={"Read": 2}),
+            mk(60, kind="player", requests=3, input=9, cache_read=500_000, cache_write=3_000, output=400, ctx=171_000, source="requests",
+               tools={"mcp__foundry-mcp__execute-macro": 1}, macros={"DM Helper/status": 1}),
+            mk(3600, kind="handover", requests=4, input=12, cache_read=690_000, cache_write=2_000, output=2_000, ctx=172_000),
+            mk(3660, kind="startup", requests=3, input=9, cache_read=160_000, cache_write=82_000, output=50, ctx=82_000),
+            mk(3661, kind="refresh", ok=True, why="refresh", reason="quiet", before=172_000, after=82_000, seconds=61.0),
+            mk(3700, kind="squeeze", pre_tokens=300_000),
+            mk(3800, kind="hand:quiet", model="claude-haiku-5-5", requests=1, input=900, output=20),
+            {"t": t0 + 30 * 3600, "mode": "campaign", "kind": "player", "requests": 1, "ctx": 1},   # 05:30 two days on: the next night
+        ]
+
+    def test_night_of(self):
+        date, chosen = UR.night_lines(self.lines(), UR.night_of(self.lines()[0]["t"]))
+        self.assertEqual(str(date), "2026-11-20")
+        self.assertEqual(len(chosen), 7)                         # 00:30 next day is still the same night
+        self.assertEqual(str(UR.night_lines(self.lines())[0]), "2026-11-21")   # before 06:00 counts as the night before
+
+    def test_summary(self):
+        s = UR.summarize(UR.night_lines(self.lines(), UR.night_of(self.lines()[0]["t"]))[1])["campaign"]
+        self.assertEqual((s["turns"], s["requests"]), (5, 13))
+        self.assertEqual(s["kinds"]["player"], [2, 5])
+        self.assertEqual(len(s["refreshes"]), 1)
+        self.assertEqual(len(s["squeezes"]), 1)
+        self.assertEqual(max(c for _, c, _ in s["sizes"]), 172_000)
+        self.assertEqual(s["unpriced"], {"claude-haiku-5-5": 1})
+        self.assertEqual(s["tools"], {"Read": 2, "mcp__foundry-mcp__execute-macro": 1})
+        total, parts = UR.cost({"model": "claude-sonnet-5-5", "input": 1_000_000, "output": 1_000_000,
+                                "cache_read": 1_000_000, "cache_write": 1_000_000})
+        self.assertAlmostEqual(total, 2 + 10 + 0.10 + 4)
+        out = UR.render(UR.summarize(UR.night_lines(self.lines(), UR.night_of(self.lines()[0]["t"]))[1]), "Night")
+        for want in ("campaign: 5 turns, 13 requests", "refreshes: 1 done, 0 failed", "172K -> 82K", "squeezed by Claude Code: 1",
+                     "DM Helper/status 1", "no price in PRICES", "Night total, API-equivalent: $"):
+            self.assertIn(want, out)
+
+    def test_empty(self):
+        self.assertIn("no lines", UR.render({}, "Night"))
+
+
+if __name__ == "__main__":
+    unittest.main()

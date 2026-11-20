@@ -1,0 +1,211 @@
+"""A night of the DM's real token counts (2026-11-20, brief project-files/briefs/dm-fresh-conversations.md).
+
+    python panel\\usage_report.py                the latest night in the log
+    python panel\\usage_report.py 2026-11-20     the night that began on that date (06:00 to 06:00 next day)
+    python panel\\usage_report.py --all          everything in the log
+    add --file <path> to read another usage.jsonl
+
+Reads panel\\logs\\usage.jsonl: the bridge writes one line per DM turn (kind player, roll, raw, alert, quiet,
+handover, startup), one per refresh and one per squeeze. It prints, per conversation: turns and requests by
+kind, the tokens, the conversation's size (start, peak, average, by hour), each refresh with its sizes before
+and after, the tools the DM called, and what the night would cost at API list prices. The DM runs on Dustin's
+plan, so the dollars are a yardstick only. Other kinds and models (a later build's Haiku lines) are counted
+too; a model with no row in PRICES is counted in tokens and left out of the dollars.
+"""
+import datetime as dt
+import json
+import os
+import sys
+
+# Dollars per million tokens, API list prices (2026-11-20). Sonnet 5.5 is the DM's model. The five-minute cache
+# write is the usual 1.25 times input; Claude Code says per request which one it wrote.
+PRICES = {
+    "sonnet": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write_1h": 4.00, "cache_write_5m": 2.50},
+}
+TURN_KINDS = ("player", "roll", "raw", "alert", "quiet", "handover", "startup")
+NIGHT_STARTS = 6          # a night runs from 06:00 to 06:00, so a game past midnight is one night
+HERE = os.path.dirname(os.path.abspath(__file__))
+LOG = os.path.join(HERE, "logs", "usage.jsonl")
+MODE_NAMES = {"campaign": "campaign", "tutorial": "sandbox"}
+
+
+def load(path):
+    out = []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(rec, dict) and isinstance(rec.get("t"), (int, float)):
+                    out.append(rec)
+    except FileNotFoundError:
+        pass
+    return out
+
+
+def night_of(t):
+    """The date a moment's night began on."""
+    d = dt.datetime.fromtimestamp(t)
+    return (d - dt.timedelta(hours=NIGHT_STARTS)).date()
+
+
+def night_lines(lines, date=None):
+    """(the night's date, its lines). No date: the latest night in the log."""
+    if not lines:
+        return date, []
+    if date is None:
+        date = night_of(max(l["t"] for l in lines))
+    return date, [l for l in lines if night_of(l["t"]) == date]
+
+
+def price_of(model):
+    m = str(model or "sonnet").lower()
+    return next((p for k, p in PRICES.items() if k in m), None)
+
+
+def cost(rec):
+    """API-equivalent dollars of one turn line: (total, {part: dollars}) or (None, {}) with no price."""
+    p = price_of(rec.get("model"))
+    if p is None:
+        return None, {}
+    w1h, w5m = rec.get("cache_write_1h"), rec.get("cache_write_5m")
+    if not isinstance(w1h, (int, float)) or not isinstance(w5m, (int, float)) or w1h + w5m == 0:
+        w1h, w5m = rec.get("cache_write") or 0, 0          # not told which: price it all as one-hour
+    parts = {"input": (rec.get("input") or 0) * p["input"], "output": (rec.get("output") or 0) * p["output"],
+             "cache read": (rec.get("cache_read") or 0) * p["cache_read"],
+             "cache write": w1h * p["cache_write_1h"] + w5m * p["cache_write_5m"]}
+    parts = {k: v / 1e6 for k, v in parts.items()}
+    return sum(parts.values()), parts
+
+
+def summarize(lines):
+    """Per mode: what the night's lines add up to."""
+    out = {}
+    for rec in sorted(lines, key=lambda r: r["t"]):
+        m = rec.get("mode") or "?"
+        s = out.setdefault(m, {"turns": 0, "requests": 0, "kinds": {}, "tokens": {"input": 0, "cache_read": 0,
+                               "cache_write": 0, "output": 0}, "sizes": [], "refreshes": [], "squeezes": [],
+                               "dollars": 0.0, "parts": {}, "unpriced": {}, "tools": {}, "macros": {}, "hours": {},
+                               "first": rec["t"], "last": rec["t"], "sources": {}})
+        s["last"] = rec["t"]
+        kind = rec.get("kind") or "?"
+        if kind == "refresh":
+            s["refreshes"].append(rec)
+            continue
+        if kind == "squeeze":
+            s["squeezes"].append(rec)
+            continue
+        s["turns"] += 1
+        n = int(rec.get("requests") or 0)
+        s["requests"] += n
+        k = s["kinds"].setdefault(kind, [0, 0])
+        k[0] += 1
+        k[1] += n
+        for f in s["tokens"]:
+            s["tokens"][f] += int(rec.get(f) or 0)
+        src = rec.get("source") or "?"
+        s["sources"][src] = s["sources"].get(src, 0) + 1
+        if isinstance(rec.get("ctx"), (int, float)) and rec["ctx"] > 0:
+            s["sizes"].append((rec["t"], rec["ctx"], kind))
+            h = dt.datetime.fromtimestamp(rec["t"]).strftime("%H:00")
+            s["hours"].setdefault(h, []).append(rec["ctx"])
+        total, parts = cost(rec)
+        if total is None:
+            s["unpriced"][rec.get("model") or "?"] = s["unpriced"].get(rec.get("model") or "?", 0) + 1
+        else:
+            s["dollars"] += total
+            for p, v in parts.items():
+                s["parts"][p] = s["parts"].get(p, 0.0) + v
+        for name, c in (rec.get("tools") or {}).items():
+            s["tools"][name] = s["tools"].get(name, 0) + c
+        for name, c in (rec.get("macros") or {}).items():
+            s["macros"][name] = s["macros"].get(name, 0) + c
+    return out
+
+
+def _k(n):
+    return f"{n / 1e6:.2f}M" if n >= 1e6 else f"{round(n / 1000)}K"
+
+
+def _hm(t):
+    return dt.datetime.fromtimestamp(t).strftime("%H:%M")
+
+
+def render(summary, title):
+    lines = [title]
+    if not summary:
+        return title + "\n(no lines: nothing was logged for this night)"
+    grand = 0.0
+    for mode in sorted(summary, key=lambda m: (m != "campaign", m)):
+        s = summary[mode]
+        lines.append("")
+        lines.append(f"{MODE_NAMES.get(mode, mode)}: {s['turns']} turns, {s['requests']} requests, "
+                     f"{_hm(s['first'])} to {_hm(s['last'])}")
+        kinds = ", ".join(f"{k} {v[0]} ({v[1]} req)" for k, v in sorted(s["kinds"].items(), key=lambda x: -x[1][0]))
+        lines.append(f"  by kind: {kinds}")
+        t = s["tokens"]
+        lines.append(f"  tokens: cache read {_k(t['cache_read'])}, cache written {_k(t['cache_write'])}, "
+                     f"input {_k(t['input'])}, output {_k(t['output'])}")
+        if s["sources"].get("result"):
+            lines.append(f"  ({s['sources']['result']} turn(s) had only the result's totals: no size for them)")
+        if s["sizes"]:
+            sizes = [c for _, c, _ in s["sizes"]]
+            lines.append(f"  size: first {_k(sizes[0])}, peak {_k(max(sizes))}, average {_k(sum(sizes) / len(sizes))}")
+            lines.append("  by hour: " + "; ".join(f"{h} {len(v)} turns, avg {_k(sum(v) / len(v))}, peak {_k(max(v))}"
+                                                   for h, v in sorted(s["hours"].items())))
+        lines.append(f"  refreshes: {sum(1 for r in s['refreshes'] if r.get('ok'))} done, "
+                     f"{sum(1 for r in s['refreshes'] if not r.get('ok'))} failed")
+        for r in s["refreshes"]:
+            if r.get("ok"):
+                lines.append(f"    {_hm(r['t'])} {r.get('why')}/{r.get('reason')}: {_k(r.get('before') or 0)} -> "
+                             f"{_k(r.get('after') or 0)} in {r.get('seconds')} s")
+            else:
+                lines.append(f"    {_hm(r['t'])} failed ({r.get('reason')}): {r.get('failed')}")
+        if s["squeezes"]:
+            lines.append(f"  squeezed by Claude Code: {len(s['squeezes'])} time(s), at "
+                         + ", ".join(_hm(q["t"]) for q in s["squeezes"]))
+        if s["tools"]:
+            top = sorted(s["tools"].items(), key=lambda x: -x[1])
+            lines.append("  tools: " + ", ".join(f"{n.replace('mcp__foundry-mcp__', '')} {c}" for n, c in top))
+        if s["macros"]:
+            top = sorted(s["macros"].items(), key=lambda x: -x[1])
+            lines.append("  macros: " + ", ".join(f"{n} {c}" for n, c in top))
+        p = s["parts"]
+        lines.append(f"  API-equivalent: ${s['dollars']:.2f} (cache read ${p.get('cache read', 0):.2f}, cache write "
+                     f"${p.get('cache write', 0):.2f}, input ${p.get('input', 0):.2f}, output ${p.get('output', 0):.2f})")
+        for model, n in s["unpriced"].items():
+            lines.append(f"  {n} turn(s) on {model}: no price in PRICES, left out of the dollars")
+        grand += s["dollars"]
+    lines.append("")
+    lines.append(f"Night total, API-equivalent: ${grand:.2f}")
+    return "\n".join(lines)
+
+
+def main(argv):
+    path = LOG
+    if "--file" in argv:
+        i = argv.index("--file")
+        path = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
+    lines = load(path)
+    if "--all" in argv:
+        title = f"Everything in {path}"
+        chosen = lines
+    else:
+        date = None
+        for a in argv:
+            try:
+                date = dt.date.fromisoformat(a)
+            except ValueError:
+                pass
+        date, chosen = night_lines(lines, date)
+        title = (f"Night of {date} ({NIGHT_STARTS:02d}:00 to {NIGHT_STARTS:02d}:00), {path}" if date
+                 else f"{path}: no lines yet")
+    print(render(summarize(chosen), title))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

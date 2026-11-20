@@ -91,6 +91,21 @@ Token looks (2026-11-20, brief token-art-known.md; looks.py, the module's looks.
                         from the table GM's client. Before each prompt a token shown as known with no
                         card or a met: false card, and a card newly met with no token, ride as lines
                         in the DM Helper's block (each once, again after 20 prompts if it still stands).
+
+Fresh conversations in one night (2026-11-20, brief project-files/briefs/dm-fresh-conversations.md;
+refresh.py, usage.py):
+  Every DM turn's real token counts go to logs\\usage.jsonl (usage_report.py prints a night). Once a
+  conversation has grown refresh-config.json's grow_tokens since its start-up turn, the bridge waits for
+  a seam (a break, a fight ending, a scene change, game time passing, two quiet minutes; never in a
+  fight, a huddle, an open roll or a whisper exchange), has the outgoing DM update the records and write
+  a handover note (turn kind "handover"), ends that process and starts a fresh conversation from the
+  note, the last ten exchanges and tonight's whispers (turn kind "startup"). Neither turn is shown or
+  spoken; the panel history carries on; GM logins get one line. A failed handover changes nothing.
+  POST /refresh      {mode}  refresh at the next moment no block forbids, whatever the size (tests, Dustin)
+  GET  /refresh      ?mode=  sizes, seams, blocks and the last refresh, for tests
+  A conversation that cannot be resumed starts fresh the same way (turn kind "startup"), and a squeeze by
+  Claude Code itself puts the plan, the note and the last exchanges on the next prompt.
+  Alert and quiet-table turns fire only while the table's active scene belongs to their mode.
 """
 import glob, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -109,6 +124,8 @@ import npc_cards as N  # noqa: E402
 import rules_clerk as R  # noqa: E402
 import ready as RC  # noqa: E402
 import looks as LK  # noqa: E402
+import refresh as RF  # noqa: E402
+import usage as U  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -171,9 +188,41 @@ RULES_STORE = os.path.join(HERE, "rules.json")
 TABLE_RULES = os.path.join(DM_DIR, "table-rules.md")
 LOOKS = {"campaign": LK.Checker("campaign"), "tutorial": LK.Checker("tutorial")}   # the token-looks safety net
 HEALTH = {"t": 0.0, "health": None}   # the last health block from health.js
-TABLE = {"seen": 0.0, "paused": False, "scene": None}   # seen: last /observe from watch.js (it posts every few seconds)
+# seen: last /observe from watch.js (it posts every few seconds); mode: the active scene's ("campaign" or
+# "tutorial"), None until a post says; combat: a started fight on the active scene (2026-11-20)
+TABLE = {"seen": 0.0, "paused": False, "scene": None, "mode": None, "combat": False}
 TABLE_ALIVE_SECONDS = 150    # a hidden GM window's heartbeat timer may only run once a minute
+TABLEWATCH = RF.TableWatch()  # the seams the table's state posts show (refresh.py)
 CONFIG_LOCK = threading.Lock()
+# Fresh conversations (refresh.py): settings, the token log, the refresh records (logs\refresh-<mode>-<stamp>.json)
+REFRESH_CONFIG = os.path.join(HERE, "refresh-config.json")
+USAGE_LOG = os.path.join(LOGDIR, "usage.jsonl")
+LOST = re.compile(r"no conversation found|could not (?:find|resume)|session[^\n]{0,40}not found", re.I)
+
+
+HANDOVER_DIR = os.path.join(HERE, "handover")    # the campaign's note; the sandbox's lives in SANDBOX_DIR
+
+
+def note_path(mode):
+    """Where this mode's DM writes its handover note: panel\\handover\\campaign.md, sandbox\\handover.md
+    (refresh.note_rel says the same from the DM's folder). Module paths, so a test can point them elsewhere."""
+    return os.path.join(SANDBOX_DIR, "handover.md") if mode == "tutorial" else os.path.join(HANDOVER_DIR, "campaign.md")
+
+
+def archive_note(mode, why="archived"):
+    """Move a mode's handover note into panel\\logs (a new night, New session, a sandbox reset): a fresh
+    conversation is never handed an old night's note. Returns the new path or None."""
+    p = note_path(mode)
+    if not os.path.isfile(p):
+        return None
+    dst = os.path.join(LOGDIR, time.strftime(f"handover-{mode}-%Y-%m-%d_%H%M%S-{why}.md",
+                                             time.localtime(os.path.getmtime(p))))
+    try:
+        os.replace(p, dst)
+        return dst
+    except OSError as e:
+        log(f"handover note not archived ({mode}): {e!r}")
+        return None
 
 
 def cfg():
@@ -268,10 +317,42 @@ class DM:
         self.turn_outcome = None
         self.recent_chat = []     # (t, author, text) of recent table chat, held or sent, for the chat screen
         self.ready = RC.ReadyCheck()   # the ready check (ready.py): "> Table: ready check" or the GM's button
+        self._fresh_init()
         self.state = self._load()
         self.delivered = 0        # turn_text parts already shown this turn (the early beat)
         self.early_sent = False
         threading.Thread(target=self._worker, daemon=True).start()
+
+    # Fresh conversations (refresh.py): what the bridge keeps between turns to know when to refresh. Runtime
+    # only; the sizes, failures and tonight's whispers live in self.state (state*.json). Made on first use too,
+    # so a DM built without __init__ (the unit tests) has them.
+    _FRESH = {
+        "seams": dict,                     # seam name -> when, since the last turn began
+        "roll_pending": lambda: False,     # the last DM reply asked for a roll that hasn't come back
+        "refresh_asked": lambda: False,    # POST /refresh: at the next moment no block forbids
+        "prefix": list,                    # blocks for the top of the next prompt ("the refresh did not happen")
+        "squeezed": lambda: False,         # Claude Code compacted the conversation by itself
+        "rebase": lambda: False,           # measure the start again at the end of this turn (after a squeeze)
+        "lost": lambda: False,             # the conversation could not be resumed
+        "resumed": lambda: False,          # the running process was started with --resume
+        "turn_proc": lambda: None,         # the process the current turn was sent to
+        "turn_new_conv": lambda: False,
+        "turn_reply": str,                 # a handover or start-up turn's own answer (never delivered)
+        "meter": U.TurnMeter,
+        "last_refresh": lambda: None,      # the last refresh record, for GET /refresh
+    }
+
+    def __getattr__(self, name):
+        make = DM._FRESH.get(name)
+        if make is None:
+            raise AttributeError(name)
+        value = make()
+        object.__setattr__(self, name, value)
+        return value
+
+    def _fresh_init(self):
+        for name, make in self._FRESH.items():
+            setattr(self, name, make())
 
     # ---------- saved state ----------
     def _load(self):
@@ -306,6 +387,7 @@ class DM:
             hours = (now - self.state.get("last_used", 0)) / 3600
             self.kill()                           # the old process holds the old conversation in memory
             self._archive(self.state)
+            self.seams, self.roll_pending, self.prefix, self.squeezed = {}, False, [], False
             self.state = {"session_id": None, "last_used": now, "history": []}
             self._save()
         log(f"{self.mode}: {hours:.1f} h since the DM was last used (over {RESUME_HOURS} h): "
@@ -313,6 +395,8 @@ class DM:
         return True
 
     def _archive(self, st):
+        if st.get("history") or st.get("session_id"):
+            archive_note(self.mode)              # tonight's handover note goes with tonight's conversation
         if st.get("history"):
             prefix = "session-" if self.mode == "campaign" else f"{self.mode}-"
             name = time.strftime(prefix + "%Y-%m-%d_%H%M%S.json", time.localtime(st.get("last_used") or time.time()))
@@ -336,10 +420,12 @@ class DM:
     def snapshot(self, since=0):
         with self.lock:
             h = self.state["history"]
-            # an unprompted (alert or quiet) turn isn't shown as the DM thinking: watches are invisible
-            silent = self.turn_kind in ("alert", "quiet") and self.inbox.empty()
+            # an unprompted turn (alert, quiet, handover, start-up) isn't shown as the DM thinking: watches and
+            # refreshes are invisible. A player who writes during a refresh sees "the DM is checking its notes".
+            silent = self.turn_kind in ("alert", "quiet") + RF.KINDS and self.inbox.empty()
             busy = (self.busy and not silent) or not self.inbox.empty()
-            return {"busy": busy, "status": self.status if busy else "ready",
+            status = "checking its notes" if self.turn_kind in RF.KINDS else self.status
+            return {"busy": busy, "status": status if busy else "ready",
                     "count": len(h), "history": h[since:], "session": self.state.get("session_id"),
                     "alerts_on": cfg()["alerts_on"], "scribe_on": lcfg()["enabled"],
                     "local": ENGINE.status() if ENGINE else {"state": "off", "reason": ""},
@@ -376,16 +462,77 @@ class DM:
             self.sched.activity(now)              # a player did something: the quiet-table timer starts over
         return [a.get("id") for e in kept for a in (e.get("alerts") or []) if isinstance(a, dict)]
 
-    def tick(self, now, c):
-        """Called twice a second: queue an alert or quiet-table turn when one is due."""
+    def tick(self, now, c, rc=None):
+        """Called twice a second: queue a refresh, an alert or a quiet-table turn when one is due."""
         self._ready_events(self.ready.tick(now))
         idle = not self.busy and self.inbox.empty()
+        if idle and self.refresh_due(now, rc or RF.load_config(REFRESH_CONFIG)):
+            return
+        if TABLE.get("mode") and TABLE["mode"] != self.mode:
+            return       # the table is on the other mode's scene: this conversation's nudges and alerts wait
         alive = now - TABLE["seen"] < TABLE_ALIVE_SECONDS
         kind = self.sched.decide(now, c, idle=idle, live=self.live(), paused=TABLE["paused"], table_alive=alive,
                                  table_state=self.state.get("table_state", "play"))
         if kind:
             self.sched.fired(kind, now)
             self.inbox.put((kind, ""))
+
+    # ---------- fresh conversations (refresh.py) ----------
+    def facts(self, now=None):
+        """What refresh.decide needs to know about this conversation now."""
+        with self.lock:
+            st = self.state
+            ws = st.get("whispers") or []
+            return {"idle": not self.busy and self.inbox.empty(),
+                    "fight": TABLEWATCH.fight(self.mode),
+                    "table_state": st.get("table_state", "play"),
+                    "roll_pending": self.roll_pending,
+                    "last_whisper_t": ws[-1].get("t") if ws else None,
+                    "seams": dict(self.seams),
+                    "last_activity": self.sched.last_activity, "last_reply_end": self.sched.last_reply_end,
+                    "ctx": st.get("ctx"), "base": st.get("ctx_base"),
+                    "asked": self.refresh_asked,
+                    "failures": st.get("refresh_failures", 0), "last_fail_t": st.get("refresh_fail_t"),
+                    "has_conversation": bool(st.get("session_id"))}
+
+    def refresh_due(self, now, rc):
+        """Queue a refresh when one is due now. True when it queued one."""
+        try:
+            why = RF.decide(self.facts(now), rc, now)
+        except Exception as e:
+            log(f"refresh check error ({self.mode}): {e!r}")
+            return False
+        if not why:
+            return False
+        self.refresh_asked = False
+        self.inbox.put(("handover", why))
+        return True
+
+    def ask_refresh(self):
+        """POST /refresh: refresh at the next moment no block forbids, whatever the size."""
+        with self.lock:
+            has = bool(self.state.get("session_id"))
+        if not has:
+            return {"ok": False, "error": "this mode has no conversation to refresh yet"}
+        self.refresh_asked = True
+        log(f"refresh asked for ({self.mode})")
+        return {"ok": True, "asked": True}
+
+    def refresh_status(self, now=None):
+        """GET /refresh: sizes, the seam it would take, what blocks it, the last refresh."""
+        now = time.time() if now is None else now
+        rc = RF.load_config(REFRESH_CONFIG)
+        f = self.facts(now)
+        return {"mode": self.mode, "ctx": f["ctx"], "base": f["base"], "growth": RF.growth(f["ctx"], f["base"]),
+                "grow_tokens": rc["grow_tokens"], "hard_grow_tokens": rc["hard_grow_tokens"], "on": rc["on"],
+                "asked": f["asked"], "blocks": RF.blocks(f, now),
+                "seam": RF.open_seam(f["seams"], f["table_state"], f["last_activity"], f["last_reply_end"], rc, now),
+                "seams": f["seams"], "roll_pending": f["roll_pending"], "busy": self.busy,
+                "turn_kind": self.turn_kind, "failures": f["failures"],
+                "session": self.state.get("session_id"), "last": self.last_refresh,
+                "table": {"mode": TABLE.get("mode"), "combat": TABLE.get("combat"),
+                          "combat_known": TABLEWATCH.combat_known, "scene": TABLE.get("scene"),
+                          "seen_ago": round(now - TABLE["seen"], 1) if TABLE["seen"] else None}}
 
     def _context(self, c):
         """Everything the DM Helper has for the next prompt: (alert lines, digest), and clear them."""
@@ -440,7 +587,8 @@ class DM:
                "--allowedTools", "mcp__foundry-mcp,Read,Grep,Glob,Edit,Write",
                "--model", DM_MODEL]
         cmd += ["--append-system-prompt", SANDBOX_PROMPT if self.mode == "tutorial" else CAMPAIGN_PROMPT]
-        if self.state.get("session_id"):
+        self.resumed = bool(self.state.get("session_id"))
+        if self.resumed:
             cmd += ["--resume", self.state["session_id"]]
         env = dict(os.environ, **DM_ENV)          # see DM_ENV: quiet Stop hook, no claude.ai connectors
         log(f"starting ({self.mode}): " + " ".join(f"{k}={v}" for k, v in DM_ENV.items()) + " " + " ".join(cmd))
@@ -484,12 +632,13 @@ class DM:
             except Exception:
                 continue
             t = ev.get("type")
-            if ev.get("session_id"):
-                with self.lock:
+            if ev.get("session_id") and proc is self.proc and not (t == "result" and ev.get("is_error") and ev.get("num_turns") == 0):
+                with self.lock:   # (a process the bridge has already ended never changes the conversation)
                     if self.state.get("session_id") != ev["session_id"]:
                         self.state["session_id"] = ev["session_id"]
                         self._save()
             if t == "assistant":
+                self.meter.feed(ev)
                 for c in (ev.get("message") or {}).get("content", []):
                     if c.get("type") == "text" and c.get("text", "").strip():
                         self.turn_text.append(c["text"])
@@ -497,11 +646,37 @@ class DM:
                         n = c.get("name", "")
                         self.tools[c.get("id")] = (n, c.get("input"))
                         self._early_beat()
-                        self.status = ("checking Foundry" if n.startswith("mcp__foundry") else
-                                       TOOL_STATUS.get(n, "thinking"))
+                        if self.turn_kind not in RF.KINDS:
+                            self.status = ("checking Foundry" if n.startswith("mcp__foundry") else
+                                           TOOL_STATUS.get(n, "thinking"))
             elif t == "user" and self.mode == "tutorial":
                 self._tool_errors(ev)
+            elif t == "system" and ev.get("subtype") == "compact_boundary":
+                self._squeezed(ev)
             elif t == "result":
+                self._metered(ev)
+                if self.turn_kind in RF.KINDS:            # a handover or start-up turn: nothing reaches the table
+                    self.turn_reply = "\n\n".join(self.turn_text).strip() or str(ev.get("result") or "").strip()
+                    self.turn_outcome = "error" if ev.get("is_error") else "ok"
+                    if ev.get("is_error"):
+                        why = str(ev.get("result") or "") or " ".join(map(str, ev.get("errors") or [])) or "unknown error"
+                        if self.resumed and LOST.search(why):
+                            self.lost = True
+                        log(f"{self.turn_kind} turn ({self.mode}) ended in an error: {why[:300]}")
+                    if self.turn_proc is proc:
+                        self.turn_done.set()
+                    continue
+                if ev.get("is_error") and self.resumed:
+                    why = str(ev.get("result") or "") + " " + " ".join(map(str, ev.get("errors") or []))
+                    if LOST.search(why):                   # the conversation is gone: the worker starts a fresh one
+                        self.lost = True
+                        self.turn_outcome = "error"
+                        log(f"{self.mode}: the conversation could not be resumed ({why.strip()[:200]})")
+                        threading.Thread(target=self.kill, daemon=True).start()
+                        if self.turn_proc is proc:
+                            self.turn_done.set()
+                        continue
+                raw = "\n\n".join(self.turn_text).strip()
                 text = "\n\n".join(self.turn_text[self.delivered:]).strip()
                 if not text and not self.early_sent:
                     text = (ev.get("result") or "").strip()
@@ -525,11 +700,61 @@ class DM:
                     threading.Thread(target=self.kill, daemon=True).start()
                 elif text:
                     self._deliver(text, follows=self.early_sent)
+                if not ev.get("is_error"):
+                    self._read_reply(raw)
                 self.turn_done.set()
         log(f"claude exited with {proc.wait()}")
         if self.proc is proc:
             self.proc = None
-        self.turn_done.set()
+        if self.turn_proc in (proc, None):     # never wake a turn that went to a newer process (a refresh)
+            self.turn_done.set()
+
+    def _read_reply(self, raw):
+        """What a finished DM reply means for a refresh: an open roll, a fight ended (a seam)."""
+        try:
+            if not raw or W.is_quiet_reply(raw):
+                return                                   # nothing new asked: an earlier open roll stays open
+            self.roll_pending = RF.asks_for_roll(raw)
+            if RF.ends_fight(raw):
+                self.seams["fight end"] = time.time()
+        except Exception as e:
+            log(f"reply check error: {e!r}")
+
+    def _metered(self, ev):
+        """The turn's real token counts: one line in logs\\usage.jsonl, and the conversation's size."""
+        try:
+            rec = self.meter.finish(ev)
+            self.meter = U.TurnMeter()
+            kind = self.turn_kind or "?"
+            with self.lock:
+                rec = {"mode": self.mode, "kind": kind, "session": self.state.get("session_id"), **rec}
+                ctx = rec.get("ctx")
+                if ctx:
+                    self.state["ctx"] = ctx
+                    if kind == "startup" or self.turn_new_conv or self.rebase:
+                        self.state["ctx_base"] = ctx      # the start of a conversation, or what is left after a squeeze
+                        self.rebase = False
+                    elif self.state.get("ctx_base") is None:
+                        self.state["ctx_base"] = min(ctx, RF.BASE_GUESS)   # from before this build: a usual start
+                    self._save()
+                rec["base"] = self.state.get("ctx_base")
+            U.log_line(USAGE_LOG, rec)
+        except Exception as e:
+            log(f"usage log error: {e!r}")
+
+    def _squeezed(self, ev):
+        """Claude Code compacted the conversation by itself (issue #13's net): log it, hand the cards over
+        again, and put the plan, the note and the last exchanges on the next prompt."""
+        meta = ev.get("compact_metadata") or {}
+        log(f"{self.mode}: Claude Code squeezed the conversation ({meta.get('trigger', '?')}, "
+            f"{RF.k(meta.get('pre_tokens'))} before)")
+        U.log_line(USAGE_LOG, {"mode": self.mode, "kind": "squeeze", "session": self.state.get("session_id"),
+                               "trigger": meta.get("trigger"), "pre_tokens": meta.get("pre_tokens")})
+        rec = NPCS if self.mode == "campaign" else NPCS_SANDBOX
+        if rec is not None:
+            rec.reset()
+        self.squeezed = True
+        self.rebase = True
 
     def _deliver(self, text, follows=False):
         """One DM message to the table: the panel log, the scribe, the voice. A message that follows
@@ -552,7 +777,7 @@ class DM:
         question) now, so the table reads it while the tools run. Players' turns only, with the
         dialogue box on (its queue keeps the order), never inside an open whisper block."""
         try:
-            if (self.early_sent or self.turn_kind in ("alert", "quiet") or self.turn_whisper or not self.story_box
+            if (self.early_sent or self.turn_kind in ("alert", "quiet") + RF.KINDS or self.turn_whisper or not self.story_box
                     or not cfg().get("early_beat", True)):   # a whisper's answer waits: it may all be private
                 return
             parts = self.turn_text[self.delivered:]
@@ -667,10 +892,19 @@ class DM:
                 names = ["?"]
             w = add_whisper(names, body, self.mode)
             if names != ["?"]:
+                self.note_whisper(dir="out", to=names, text=body)
                 self.feed("whisper_out", to=names, text=body)
                 self._render_beats(w["clip"], w["beats"])
                 self.add("note", f"The DM sent {' and '.join(names)} a private note.", secret=True)   # GM logins only
         return re.sub(r"\n{3,}", "\n\n", WHISPER_BLOCK.sub("", text)).strip()
+
+    def note_whisper(self, **w):
+        """Tonight's whispers, both ways, word for word (a fresh conversation is handed them). In state*.json,
+        so a new night starts empty."""
+        with self.lock:
+            ws = self.state.setdefault("whispers", [])
+            ws.append({"t": time.time(), **w})
+            del ws[:-200]                         # saved with the next history entry or turn end
 
     def _speak(self, text, clip=None):
         try:
@@ -785,6 +1019,9 @@ class DM:
                     notes = notes.replace("campaign-log.md", "sandbox/sandbox-log.md")
                 prompt = notes + "\n\n" + prompt
                 log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
+        pre = self._take_prefix()       # after a squeeze or a refresh that did not happen (refresh.py)
+        if pre:
+            prompt = pre + "\n\n" + prompt
         # the DM has no wall clock: it needs one for break reminders (both modes: a test shows the real thing)
         prompt = time.strftime(CLOCK_LINE) + "\n" + prompt
         if alerts or digest or kind == "quiet":
@@ -807,6 +1044,17 @@ class DM:
         if lines:
             log(f"token looks: {len(lines)} line(s) for the DM ({self.mode})")
         return lines
+    def _take_prefix(self):
+        """The blocks waiting for the top of the next prompt, used up."""
+        parts, self.prefix = list(self.prefix), []
+        if self.squeezed:
+            self.squeezed = False
+            keep = int(RF.load_config(REFRESH_CONFIG)["keep_exchanges"])
+            with self.lock:
+                groups = RF.exchanges(self.state["history"], keep, drop_unanswered=True)
+            parts.append(RF.squeeze_block(self.mode, os.path.isfile(note_path(self.mode)), groups))
+            log(f"{self.mode}: the squeeze block rides on this prompt ({len(groups)} exchanges)")
+        return "\n\n".join(parts)
 
     def _npc_block(self, texts, c):
         """The NPC card block for this prompt ("" when there is nothing to hand over). Each mode has its
@@ -831,6 +1079,13 @@ class DM:
             kind, text = item[0], item[1]
             whisper_pc = item[2] if len(item) > 2 else None     # a player's private whisper: their PC
             c = cfg()
+            if kind == "handover":                  # a refresh (refresh.py): never costs the conversation
+                try:
+                    self._refresh(text)
+                except Exception as e:
+                    log(f"refresh error ({self.mode}): {e!r}")
+                    self._end_quiet_turn()
+                continue
             try:
                 prompt = self._compose(kind, text, c)
             except Exception as e:                  # never lose a player's message to the helper
@@ -840,41 +1095,276 @@ class DM:
                     text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}")
             if prompt is None:
                 continue
-            with self.lock:
-                self.turn_kind, self.turn_whisper = kind, whisper_pc
-            self.busy, self.status, self.turn_text = True, "thinking", []
-            self.delivered, self.early_sent = 0, False
-            self.turn_outcome = None
-            self.turn_done.clear()
-            with self.ev_lock:
-                self.spans.append([time.time(), None])
-                del self.spans[:-20]
-            try:
-                if self.proc is None or self.proc.poll() is not None:
-                    self._start()
-                msg = {"type": "user", "message": {"role": "user", "content": prompt}}
-                self.proc.stdin.write(json.dumps(msg) + "\n")
-                self.proc.stdin.flush()
-                if not self.turn_done.wait(15 * 60):
-                    self.add("error", "The DM took too long to answer, so I restarted it. Say that again?")
-                    self.kill()
-                elif self.proc is None and not self.turn_text:
-                    self.add("error", "The DM stopped unexpectedly. Try again; details are in panel\\logs.")
-            except Exception as e:
-                log(f"send error: {e!r}")
-                self.add("error", f"Couldn't reach Claude Code ({e}).")
+            self._turn(kind, prompt, whisper_pc, c)
+            if self.lost:
+                try:
+                    self._recover(kind, prompt, whisper_pc, c)
+                except Exception as e:
+                    log(f"recovery error ({self.mode}): {e!r}")
+                    self._end_quiet_turn()
+
+    def _turn(self, kind, prompt, whisper_pc, c):
+        """One turn the table may see: send the prompt, wait for the reply."""
+        with self.lock:
+            self.turn_kind, self.turn_whisper = kind, whisper_pc
+        self.busy, self.status, self.turn_text = True, "thinking", []
+        self.delivered, self.early_sent = 0, False
+        self.turn_outcome = None
+        self.seams, self.lost, self.meter = {}, False, U.TurnMeter()   # a new turn: earlier seams have passed
+        self.turn_done.clear()
+        with self.ev_lock:
+            self.spans.append([time.time(), None])
+            del self.spans[:-20]
+        try:
+            if self.proc is None or self.proc.poll() is not None:
+                self._start()
+            self.turn_proc = self.proc
+            self.turn_new_conv = not self.state.get("session_id")
+            msg = {"type": "user", "message": {"role": "user", "content": prompt}}
+            self.proc.stdin.write(json.dumps(msg) + "\n")
+            self.proc.stdin.flush()
+            if not self.turn_done.wait(15 * 60):
+                self.add("error", "The DM took too long to answer, so I restarted it. Say that again?")
                 self.kill()
-            end = time.time()
-            with self.ev_lock:
+            elif self.lost:
+                pass                                # _recover starts a fresh conversation and sends it again
+            elif self.proc is None and not self.turn_text:
+                self.add("error", "The DM stopped unexpectedly. Try again; details are in panel\\logs.")
+        except Exception as e:
+            log(f"send error: {e!r}")
+            self.add("error", f"Couldn't reach Claude Code ({e}).")
+            self.kill()
+        end = time.time()
+        with self.ev_lock:
+            self.spans[-1][1] = end
+        if kind in ("alert", "quiet") or self.turn_alerts:
+            what = " | ".join(self.turn_alerts) if self.turn_alerts else "(no alerts)"
+            how = {"alert": "alert turn", "quiet": "quiet-table nudge"}.get(kind, f"rode on a {kind} prompt")
+            _append(ALERT_LOG, f"{self.mode}: {how}: {what} -> {self.turn_outcome or 'no answer'}")
+        self.sched.turn_ended(end, c)
+        with self.lock:
+            self.turn_kind = self.turn_whisper = None
+        self.busy, self.status = False, "ready"
+
+    # ---------- fresh conversations: the handover and the fresh start (brief sections 3 to 5) ----------
+    def _quiet_turn(self, kind, prompt, timeout):
+        """One unprompted turn, "handover" or "startup": nothing is shown, spoken or kept in the panel history.
+        Returns "done", "error", "lost", "timeout" or "died". The caller ends it with _end_quiet_turn()."""
+        with self.lock:
+            self.turn_kind, self.turn_whisper = kind, None
+        self.busy, self.status, self.turn_text = True, "checking its notes", []
+        self.delivered, self.early_sent, self.turn_outcome, self.turn_reply = 0, False, None, ""
+        self.seams, self.lost, self.meter = {}, False, U.TurnMeter()
+        self.turn_done.clear()
+        with self.ev_lock:
+            self.spans.append([time.time(), None])   # the DM's own Foundry changes in it are not table news
+            del self.spans[:-20]
+        try:
+            if self.proc is None or self.proc.poll() is not None:
+                self._start()
+            self.turn_proc = self.proc
+            self.turn_new_conv = not self.state.get("session_id")
+            self.proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
+            self.proc.stdin.flush()
+        except Exception as e:
+            log(f"{kind} turn ({self.mode}): couldn't reach Claude Code: {e!r}")
+            return "died"
+        if not self.turn_done.wait(timeout):
+            return "timeout"
+        if self.lost:
+            return "lost"
+        return {"ok": "done", "error": "error"}.get(self.turn_outcome, "died")
+
+    def _end_quiet_turn(self):
+        end = time.time()
+        with self.ev_lock:
+            if self.spans and self.spans[-1][1] is None:
                 self.spans[-1][1] = end
-            if kind in ("alert", "quiet") or self.turn_alerts:
-                what = " | ".join(self.turn_alerts) if self.turn_alerts else "(no alerts)"
-                how = {"alert": "alert turn", "quiet": "quiet-table nudge"}.get(kind, f"rode on a {kind} prompt")
-                _append(ALERT_LOG, f"{self.mode}: {how}: {what} -> {self.turn_outcome or 'no answer'}")
-            self.sched.turn_ended(end, c)
+        self.sched.turn_ended(end, cfg())
+        with self.lock:
+            self.turn_kind = self.turn_whisper = None
+        self.busy, self.status = False, "ready"
+
+    def _scribe_block(self):
+        """The scribe's story-so-far for a fresh conversation's first prompt ("" when the scribe is off)."""
+        if not self.scribed():
+            return ""
+        try:
+            notes = SCRIBE.block(self.mode, lcfg()["story_block_words"])
+        except Exception as e:
+            log(f"scribe block error: {e!r}")
+            return ""
+        if notes and self.mode == "tutorial":
+            notes = notes.replace("campaign-log.md", "sandbox/sandbox-log.md")
+        return notes or ""
+
+    def _refresh(self, reason):
+        """The outgoing DM brings the records up to date and writes the handover note; then the old process
+        ends and a fresh conversation starts from the note. A failed handover changes nothing, and a fresh
+        start that fails goes back to the old conversation."""
+        rc = RF.load_config(REFRESH_CONFIG)
+        st = self.state
+        with self.lock:
+            old = st.get("session_id")
+            before, base = st.get("ctx"), st.get("ctx_base")
+        if not old:
+            log(f"refresh ({self.mode}): no conversation to refresh")
+            return
+        note = note_path(self.mode)
+        try:
+            os.makedirs(os.path.dirname(note), exist_ok=True)
+        except OSError:
+            pass
+        log(f"refresh ({self.mode}): {reason}; the conversation is {RF.k(before)}, "
+            f"{RF.k(RF.growth(before, base))} grown since its start: handover")
+        timeout = float(rc["handover_timeout_seconds"])
+        t0 = time.time()
+        res = self._quiet_turn("handover", RF.handover_prompt(self.mode, time.strftime(CLOCK_LINE)), timeout)
+        if res == "timeout":                       # let the turn end before anything else goes to this process
+            if not self.turn_done.wait(max(60.0, 15 * 60 - timeout)):
+                self.kill()
+        self._end_quiet_turn()
+        if res == "lost":                           # the old conversation is gone anyway: start from tonight's note
+            self.lost = False
+            self.kill()
             with self.lock:
-                self.turn_kind = self.turn_whisper = None
-            self.busy, self.status = False, "ready"
+                if self.state is not st:
+                    return
+                st["session_id"], st["ctx"], st["ctx_base"] = None, None, None
+                self._save()
+            self._fresh_start(rc, st, "lost", reason, RF.read_note(note, RESUME_HOURS * 3600), old=None, before=before)
+            return
+        if res == "done":
+            ok, why = RF.note_ok(note, t0)
+        else:
+            ok, why = False, {"timeout": f"the handover took longer than {int(timeout)} s",
+                              "error": "the handover turn ended in an error",
+                              "died": "the DM process stopped during the handover"}.get(res, res)
+        if not ok:
+            self._refresh_failed(rc, st, why, {"why": "refresh", "reason": reason, "old_session": old, "before": before})
+            return
+        with open(note, encoding="utf-8", errors="replace") as f:
+            text = f.read().strip()
+        copy = os.path.join(LOGDIR, time.strftime(f"handover-{self.mode}-%Y-%m-%d_%H%M%S.md"))
+        try:
+            shutil.copy2(note, copy)
+        except OSError:
+            copy = None
+        with self.lock:
+            before = st.get("ctx") or before        # its size after the handover: what a fresh start saves
+        self.kill()      # the old process; Claude Code keeps its conversation saved (the record has its id)
+        with self.lock:
+            if self.state is not st:                # New session meanwhile
+                return
+            st["session_id"], st["ctx"], st["ctx_base"] = None, None, None
+            self._save()
+        self._fresh_start(rc, st, "refresh", reason, text, old=old, before=before, base=base, note_copy=copy)
+
+    def _fresh_start(self, rc, st, why, reason, note_text, old=None, before=None, base=None, note_copy=None):
+        """A fresh conversation from the note, the last exchanges and tonight's whispers (the start-up turn).
+        why: "refresh" or "lost". On a failure it goes back to `old` (None: nothing to go back to). True if it started."""
+        keep = int(rc["keep_exchanges"])
+        with self.lock:
+            groups = RF.exchanges(st["history"], keep, drop_unanswered=(why == "lost"))
+            whispers = list(st.get("whispers") or [])
+        texts = [note_text or ""] + [str(e.get("text") or "") for g in groups for e in g]
+        npc = self._npc_block(texts, cfg())       # a first prompt: the card memory starts over, the names are listed
+        prompt = RF.startup_prompt(self.mode, note_text, groups, whispers, why, time.strftime(CLOCK_LINE),
+                                   extras=(npc, self._scribe_block()))
+        t0 = time.time()
+        res = self._quiet_turn("startup", prompt, float(rc["handover_timeout_seconds"]))
+        if res == "timeout":
+            self.kill()                             # back to the old one below; this process is dropped
+        reply = self.turn_reply
+        self._end_quiet_turn()
+        with self.lock:
+            new, after = st.get("session_id"), st.get("ctx")
+        rec = {"t": round(t0, 1), "why": why, "reason": reason, "old_session": old, "new_session": new,
+               "before": before, "after": after, "exchanges": len(groups), "whispers": len(whispers),
+               "note": RF.note_rel(self.mode), "note_copy": note_copy, "note_chars": len(note_text or ""),
+               "startup": res, "reply": (reply or "")[:200], "seconds": round(time.time() - t0, 1)}
+        if res != "done":
+            self.kill()
+            with self.lock:
+                if self.state is st:
+                    st["session_id"] = old          # the next turn resumes the old conversation
+                    st["ctx"], st["ctx_base"] = before, base
+                    self._save()
+            rec["new_session"] = None
+            if why == "refresh":
+                self._refresh_failed(rc, st, f"the fresh conversation did not start ({res})", rec)
+            else:
+                rec["ok"] = False
+                self._record(rec)
+            return False
+        with self.lock:
+            st["refresh_failures"] = 0
+            st["refreshes"] = st.get("refreshes", 0) + 1
+            self._save()
+        rec["ok"] = True
+        self._record(rec)
+        hm = time.strftime("%H:%M")
+        if why == "refresh":
+            line = f"Fresh conversation at {hm}, {RF.k(before)} down to {RF.k(after)}"
+        else:
+            line = f"Fresh conversation at {hm}: the last one could not be picked up again, so the DM started from its notes"
+        self.add("note", line, secret=True, refresh=True)      # GM logins only, never spoken
+        log(f"{self.mode}: {line} ({why}, {reason}; {len(groups)} exchanges, {len(whispers)} whispers, "
+            f"note {len(note_text or '')} chars)")
+        return True
+
+    def _refresh_failed(self, rc, st, why, rec):
+        """Nothing is refreshed; the conversation carries on. Retry at a later seam, stop after max_failures."""
+        n = 0
+        with self.lock:
+            if self.state is st:
+                st["refresh_failures"] = st.get("refresh_failures", 0) + 1
+                st["refresh_fail_t"] = time.time()
+                self._save()
+                n = st["refresh_failures"]
+                self.prefix.append(RF.NOT_REFRESHED)     # the DM was told a refresh was coming
+        log(f"refresh ({self.mode}) failed: {why}. The conversation carries on ({n} of {rc['max_failures']} tries).")
+        rec = dict(rec, ok=False, failed=why, failures=n)
+        rec.setdefault("t", round(time.time(), 1))
+        self._record(rec)
+        if n and n >= rc["max_failures"]:
+            self.add("note", f"Fresh conversations are off for tonight: the handover failed {n} times in a row "
+                             f"({why}). The DM carries on in one conversation.", secret=True, refresh=True)
+
+    def _record(self, rec):
+        """logs\\refresh-<mode>-<stamp>.json, a line in usage.jsonl, and GET /refresh's "last"."""
+        rec = {"mode": self.mode, "at": time.strftime("%Y-%m-%d %H:%M:%S"), **rec}
+        self.last_refresh = rec
+        try:
+            path = os.path.join(LOGDIR, time.strftime(f"refresh-{self.mode}-%Y-%m-%d_%H%M%S.json"))
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(rec, f, indent=1)
+        except Exception as e:
+            log(f"refresh record not written: {e!r}")
+        U.log_line(USAGE_LOG, {"mode": self.mode, "kind": "refresh",
+                               **{k: rec.get(k) for k in ("ok", "why", "reason", "before", "after", "failed",
+                                                          "old_session", "new_session", "seconds")}})
+
+    def _recover(self, kind, prompt, whisper_pc, c):
+        """The conversation could not be resumed (a crash, a lost session): a fresh one starts from tonight's
+        note and the last exchanges, with the same start-up prompt as a refresh; then this prompt goes again."""
+        self.lost = False
+        st = self.state
+        with self.lock:
+            st["session_id"], st["ctx"], st["ctx_base"] = None, None, None
+            self._save()
+            under_way = any(e.get("role") == "dm" for e in st["history"])
+        self.kill()
+        log(f"{self.mode}: the conversation could not be resumed: "
+            + ("a fresh one starts from tonight's notes" if under_way else "a fresh one starts with this prompt"))
+        if under_way:
+            rc = RF.load_config(REFRESH_CONFIG)
+            if not self._fresh_start(rc, st, "lost", "could not be resumed",
+                                     RF.read_note(note_path(self.mode), RESUME_HOURS * 3600)):
+                self.add("error", "The DM's conversation could not be picked up again and a fresh one did not start. "
+                                  "Try again; details are in panel\\logs.")
+                return
+        self._turn(kind, prompt, whisper_pc, c)
 
     def say(self, text, kind="player", who=None, pc=None, in_log=False, chat=None, author=None, user_id=None):
         text = (text or "").strip()
@@ -919,9 +1409,12 @@ class DM:
             if in_log:
                 self.add("player", text, private=True, who=who, **({"by": str(user_id)} if user_id else {}))
             log(f"whisper to the DM from {who}")
+            self.note_whisper(dir="in", who=who, pc=pc, text=text)
             self.feed("whisper_in", who=who, pc=pc, text=text)
             self.inbox.put(("raw", self.back_to_play(WHISPER_PROMPT.format(who=who, pc=pc, text=text)), pc))
             return
+        if kind == "roll":
+            self.roll_pending = False              # the roll the DM asked for has come back (refresh.py)
         self.add("player" if kind == "player" else "roll", text)
         self.feed("player" if kind == "player" else "roll", text=text)
         self.inbox.put((kind, self.back_to_play(text) if kind == "player" else text))
@@ -969,6 +1462,7 @@ class DM:
             self.events = []
         self.sched = W.AlertScheduler()
         self.ready.cancel(time.time())
+        self.seams, self.roll_pending, self.prefix, self.squeezed, self.refresh_asked = {}, False, [], False, False
         if SCRIBE is not None:
             SCRIBE.force.add(self.mode)            # note everything pending from the night that ended
 
@@ -1272,6 +1766,8 @@ def sandbox_reset():
     with open(SANDBOX_LOG, "w", encoding="utf-8") as f:
         f.write(start)
     out.append("sandbox-log.md: back to the start" + (" (Tests tried kept)" if tried else ""))
+    if archive_note("tutorial", "reset"):
+        out.append("handover note: moved to panel\\logs")
     if NPCS_SANDBOX is not None:
         NPCS_SANDBOX.reset()
     log("sandbox reset: " + "; ".join(out))
@@ -1295,6 +1791,18 @@ def observe(data):
         TABLE["paused"] = bool(st["paused"])
     if st.get("scene"):
         TABLE["scene"] = str(st["scene"])[:120]      # the active scene, for findings
+    m = RF.post_mode(st)
+    if m:
+        TABLE["mode"] = m                            # whose nudges and alerts may fire (DM.tick)
+    if "combat" in st:
+        TABLE["combat"] = bool(st["combat"])
+    try:
+        for mode, seam in TABLEWATCH.update(st, now):  # a scene change, a fight ending, game time passing
+            for name, d in DMS.items():
+                if mode in ("all", name):
+                    d.seams[seam] = now
+    except Exception as e:
+        log(f"table watch error: {e!r}")
     accepted = []
     for ev in data.get("events") or []:
         if not isinstance(ev, dict):
@@ -1314,9 +1822,10 @@ def alert_loop():
         time.sleep(0.5)
         try:
             c = cfg()
+            rc = RF.load_config(REFRESH_CONFIG)
             now = time.time()
             for d in list(DMS.values()):
-                d.tick(now, c)
+                d.tick(now, c, rc)
         except Exception as e:
             log(f"alert loop error: {e!r}")
             time.sleep(5)
@@ -1385,6 +1894,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"answers": CLERK.pending() if CLERK else []})
         if self.path.startswith("/health"):
             return self._send(200, health())
+        if self.path.startswith("/refresh"):
+            return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).refresh_status())
         self._send(404)
 
     def do_POST(self):
@@ -1446,6 +1957,8 @@ class Handler(BaseHTTPRequestHandler):
         dmi = dm_for(data.get("mode", "campaign"))
         if self.path == "/ready":
             return self._send(200, dmi.ready_op(data))
+        if self.path == "/refresh":
+            return self._send(200, dmi.ask_refresh())
         if self.path == "/say":
             if "story_box" in data:       # a forwarded player whisper doesn't know Dustin's setting
                 dmi.story_box = bool(data["story_box"])
@@ -1487,6 +2000,7 @@ def main():
     DMS["campaign"] = DM("campaign")
     DMS["tutorial"] = DM("tutorial")
     cfg()                                         # writes watch-config.json with the defaults if it's new
+    RF.load_config(REFRESH_CONFIG)                # and refresh-config.json
     threading.Thread(target=alert_loop, daemon=True).start()
     threading.Thread(target=scribe_loop, daemon=True).start()
     log(f"bridge listening on {PORT}, claude = {claude_exe()}")
