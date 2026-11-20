@@ -1,8 +1,8 @@
 # Brief: a Haiku gatekeeper sorts what players type
 
-Status: **DRAFT. DO NOT BUILD.** Round 2 (five questions) was put to Dustin on 2026-11-20,
-5:04 AM ET, and is not answered. Round 1 (`haiku-small-jobs.md`) is answered. Everything under
-"Decisions" marked (recommended) is my recommended answer, not his decision.
+Status: READY TO BUILD, after build 4 (`haiku-small-jobs.md`). Dustin answered "recc" to all five
+round 2 questions on 2026-11-20, 5:04 AM ET, so every recommended answer under "Decisions" is
+his decision: do not re-ask.
 Thread: "Give Haiku the DM's small jobs and gatekeeping" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: "how else can haiku improve token use", then "go ahead with small jobs.
 then do gatekeeper". Build: an Opus cloud thread, then the PC step.
@@ -40,22 +40,23 @@ knows no campaign, place, PC or player.
 
 ## Decisions
 
-Round 2 (asked 2026-11-20, 5:04 AM ET, not answered; the recommended answers):
+Round 2 (Dustin, 2026-11-20, 5:04 AM ET: "recc" to all five):
 
-1. **Sort by what the line is (recommended).** Every typed line, whichever box or command it came
+1. **Sort by what the line is.** Every typed line, whichever box or command it came
    through, is one of: story (to the DM), a how-to or rules question (Haiku answers), a table
    request on a short list (code does it), or table chatter (held for the digest).
-2. **Safety (recommended).** Unsure means the DM. A character's line is never held: from an
+2. **Safety.** Unsure means the DM. A character's line is never held: from an
    in-character door the gate can only pass it to someone who answers. A line that names the DM
-   always goes to the DM. A helper that cannot answer says so and passes the line on.
-3. **What Haiku may do by itself (recommended).** Music only at first: skip a track, louder,
+   always goes to the DM. A helper that cannot answer says so and passes the line on. Lines that
+   are plainly speech or action skip the gate, so the story never waits for it.
+3. **What Haiku may do by itself.** Music only at first: skip a track, louder,
    quieter, a kind of music, stop. And read a player's own sheet back to them (purse, Wounds,
    Fortune). Anything else that changes the table goes to the DM. Music that everyone hears is
    changed only on Dustin's logins; another player is told where their own volume slider is.
-4. **Haiku is the gate, not Gemma (recommended).** A wrong verdict costs a player an answer, and
+4. **Haiku is the gate, not Gemma.** A wrong verdict costs a player an answer, and
    the gate also answers and picks commands, which the small local model cannot do well. It is
    about 40 short calls an hour. Gemma keeps the notes.
-5. **Roll-out (recommended).** On in the sandbox when built. In the campaign it only watches
+5. **Roll-out.** On in the sandbox when built. In the campaign it only watches
    (labels every line, changes nothing, keeps a report) until Dustin has played with it in the
    sandbox, read the report and said yes.
 
