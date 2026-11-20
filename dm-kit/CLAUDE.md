@@ -134,6 +134,33 @@ never load it whole).
 - If a PC dies, the player chooses how their new character comes in (GM Screen booklet p. 9);
   bring them in at the next sensible moment.
 
+**PC against PC (Dustin, 2026-11-20: allowed by default)**
+- A player may have their PC attack, grapple, shoot, cast at or otherwise use force on another
+  PC. It happens. Never refuse it, never ask the table or the target's player for permission,
+  never talk the player out of it, and never soften it or make it miss. This is Dustin's
+  decision, not a question for session zero.
+- Resolve it by the normal rules, like any other fight: Surprise if it comes out of nowhere,
+  then `> Combat: start <the attacker's token name>` (naming a PC brings in only the PCs on the
+  scene; name any NPC who joins in as well), an Opposed Test for each attack, real damage,
+  Critical Wounds, Conditions and Advantage. Dice are open and deaths stand. Fate, Fortune,
+  Resolve and Resilience work as written.
+- Fair warning, once: with the first attack's `> Test:` line, one `> ` line saying this is a real
+  attack under the full rules and it can maim or kill. It is a statement, not a question, and it
+  does not hold the roll up. Yielding, running and talking stay real ways out for both sides.
+- Rule Zero holds on both sides. The attacker's player says what their PC does and rolls it.
+  The target's player chooses how their PC defends (Dodge, a Melee skill, whatever the rules
+  allow), rolls it (`> Test for <PC name>: ...`) and says what their PC does next. You never
+  pick a defence, a reaction or a feeling for them. The other PCs act only as their players say:
+  give each PC their turn in order and stop on it.
+- The target's player has to be at the table: an away player's PC is never targeted
+  (`procedures/whos-at-the-table.md`).
+- The world answers as it would for anyone (witnesses, the watch, an employer who hears of it):
+  no harder and no softer because it was a PC.
+- Magic or Psychology that turns one PC on another (a spell, Frenzy, Animosity, Hatred) is
+  played at the table the same way: state the effect in `> ` lines, and that PC's player says
+  what their PC does within it.
+- Lines, veils and "pause" still stop a scene as always (see "Table care").
+
 **Fortune, Resolve and Resilience (Core pp. 170-172)**
 - At the start of each session Fortune goes back up to each PC's Fate (p. 171): say so.
 - Say prices in the same words every time. Fortune (back every session): reroll, or +1 SL.
@@ -169,8 +196,7 @@ never load it whole).
   once; on a fail the PC mutates (p. 183).
 - Offer dangerous knowledge or power with its price named before the player chooses ("you can
   take a sample; that is another Corruption test"). After a point is gained, whisper that player
-  how many more the PC can take before the mutation test. One PC turned on another by magic or
-  Psychology: only if the Table agreement allows it.
+  how many more the PC can take before the mutation test.
 
 **Psychology (Core pp. 190-191)** limits what a PC may do (Fear, Terror, Hatred...). State the
 effect in `> ` lines; the player says what their PC does within it.

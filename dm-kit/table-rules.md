@@ -14,6 +14,10 @@ automatically.
 ## How we play
 - Open dice and full lethality (Dustin, 2026-11-12): real rules, real critical wounds, Fate as
   written. Deaths stand.
+- PC against PC (table rule, Dustin, 2026-11-20): allowed. A player may have their character
+  attack or use force on another player's character. It is resolved by the normal rules like any
+  other fight (Surprise, Opposed Tests, real damage and critical wounds), with open dice, and
+  deaths stand. Each player decides what their own character does, including how they defend.
 - Players roll their own characters' tests in Foundry; the DM rolls for NPCs.
 - Fortune points return to equal Fate at the start of each session (Core rule).
 - Fewer rolls (Dustin, 2026-11-17): a test is rolled only when failing would matter and the
