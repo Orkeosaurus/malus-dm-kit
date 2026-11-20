@@ -89,7 +89,8 @@ may take (decision 7): `scene.token`, `scene.wall`, `scene.light`, `scene.sound`
   Walls and lights have no names: take their ids from a `read` with `$from`.
 - `{ "$id": { "compendium": "Rope (10 yards)", "pack": "wfrp4e-core.items" } }`: a compendium
   entry by exact name, in one pack, or `"from": "wfrp4e-core"` (with `"type": "Item"`) across a
-  module's packs. Two hits stop: name the pack.
+  module's packs. Two hits stop: name the pack. `{ "$pack": { ...the same } }` gives the id of the
+  pack that entry is in, for an import's `pack`.
 - `{ "$from": "clone.scene.id" }`: a value from an earlier step's result, by path (`.0.` for a
   list's first element). A make step's result holds the new document under its family's name
   (`scene`, `actor`, `journal`, `wall`, `token`...).
@@ -142,7 +143,21 @@ document before deciding.
 
 ## What the sandbox trial found
 
-Filled in after PC step B (`project-files/briefs/world-cli-pc-steps.md`): which item kinds a change
-file may not make because their creation scripts open a dialog nobody answers on the hidden login,
-and any other false alarm worth knowing. Until then, prefer making items from `data` over
-`actor.item.import-from-compendium` for anything that carries an effect.
+PC step B (`project-files/briefs/world-cli-pc-steps.md`), 2026-11-20. A WFRP4e question that
+opens on the hidden login waits for an answer nobody gives: World CLI stops after 90 seconds with
+`DAEMON_UNAVAILABLE` "Timed out waiting for daemon response", and nothing is made.
+
+- **An NPC or creature is never made from nothing.** `actor.create` of an `npc` or `creature`
+  asks "Add Basic Skills?" (WFRP4e does that for any such actor made with no items), so `lint`
+  refuses it. Make it with `actor.import-from-compendium` from a book stat block (a nameless
+  person is the Core "Human", as the Scene Maker does) with `patch` for its name, folder and
+  numbers, or `actor.clone` of an NPC that has items, then update it. A `vehicle` gets no
+  starting items and may be made from `data`.
+- **Items that may ask** (from the WFRP4e 10.1.2 source, the trial tries the plain ones): a skill
+  with `(Any)` in its name or a grouped skill with no specialisation (it asks which), an item
+  whose effect has a script that runs on creation (often a choice), a critical wound or injury
+  with no location (it asks where), and career items (advancement). Prefer making items from
+  `data` over `actor.item.import-from-compendium` for anything that carries an effect.
+
+The rest of the trial's findings (items with creation scripts, false alarms) are added after the
+rerun.

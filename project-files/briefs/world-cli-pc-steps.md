@@ -41,6 +41,7 @@ Foundry running after Start Malus, the hidden Claude login up, nobody in.
 3. `node dm-kit/build-test/world-cli/trial.mjs before` (check 1, the names, the "before" record of
    every document, and the generated files in
    `C:\Users\daldr\FoundryMCP\world-change-runs\trial\files\`). Stop if it says `STOPPED`.
+   (`trial.mjs pick` writes the import files again without a new record: see the rerun below.)
 4. `node dm-kit/build-test/world-cli/trial.mjs connect` (check 2).
 5. The reads (check 5):
    - `node tools/world-change.mjs run world-changes/2026-11-20-world-cli-trial-reads.json`
@@ -101,6 +102,29 @@ Foundry running after Start Malus, the hidden Claude login up, nobody in.
     `node tools/world-change.mjs bin-list`.
 16. Report to the build thread: the commit, each command's last lines, the thirteen results,
     `trial-report.json`, Dustin's answer and the picture's path.
+
+## Rerun of step B after the NPC fix (2026-11-20)
+
+The first try of step B passed `enable`, checks 1, 2 and 5 and the folders file, then the npc file
+hung: WFRP4e asks "Add Basic Skills?" when an NPC is made from nothing, and nobody answers on the
+hidden login (nothing was made; the question still open there does no harm and goes at the next
+reload). Dustin chose the fix (2026-11-20, 9:09 PM New York): the trial NPC is now the Core "Human"
+stat block renamed, `lint` refuses an NPC or creature made from nothing, and the trial picks its
+import items by their real effects (the index carries none, so the first pick saw every entry as
+plain). `before`, `connect`, the reads and the folders are done: do not run them again (the before
+record must stay the one taken before the first write).
+
+1. PC step 1 to 3 (game check, sync, deploy check): the sync brings the fix.
+2. `node tools/world-change.mjs look world-changes/2026-11-20-world-cli-trial-npc.json`: the
+   Core "Human" found once, the folder found, the steps "would run". If "Human" has no match or two,
+   stop and report: that is a file fix, not a World CLI failure.
+3. `node tools/world-change.mjs run world-changes/2026-11-20-world-cli-trial-npc.json`. A hang here
+   again is a World CLI or WFRP4e failure: go to "If it fails".
+4. `node dm-kit/build-test/world-cli/trial.mjs pick`: the import files again (the "before" record
+   kept). It lists the files it wrote; a kind with no plain entry is left out and its old file
+   renamed to `.stale`.
+5. Step B.6 from the wounds file on (wounds, species, journal, scene, the import files `pick`
+   listed with `import-scripted` last, ampersand), then steps B.7 to B.16 as written.
 
 ## If it fails
 

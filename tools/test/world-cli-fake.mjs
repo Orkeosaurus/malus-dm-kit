@@ -70,7 +70,7 @@ export function fakeWorld(registry, seed = {}) {
     const parts = command.split(".");
     const verb = parts.pop();
     const fam = parts.join(".");
-    const keys = idKeys(registry, command);
+    const keys = idKeys(registry, command).filter((k) => k !== "entryId");   // an import's entryId is a pack entry, not a world document
     if (command === "system.info") return ok(clone(w.info));
     if (command === "system.ping") return ok({ pong: true });
     if (command === "policy.snapshot") return ok(clone(w.policy));
@@ -106,7 +106,12 @@ export function fakeWorld(registry, seed = {}) {
       if (keys[0] && !target) return bad(`${fam.toUpperCase()}_NOT_FOUND`, `${fam} ${params[keys[0]]} not found`);
       if (verb === "get") return ok({ [fam]: view(fam, target) });
       if (verb === "create" || verb === "import-from-compendium") {
-        const data = verb === "create" ? params.data : { name: `Pack entry ${params.entryId}`, type: "npc", ...params.patch, folder: params.folder ?? params.patch?.folder ?? null };
+        let data = params.data;
+        if (verb === "import-from-compendium") {                  // the pack entry (its items come with it), then the patch
+          const e = packs.find((x) => x.id === params.pack)?.entries.find((x) => x._id === params.entryId);
+          if (!e) return bad("ENTRY_NOT_FOUND", `entry ${params.entryId} not found in ${params.pack}`);
+          data = { name: e.name, type: e.type, ...clone(params.patch ?? {}), folder: params.folder ?? params.patch?.folder ?? null };
+        }
         if (dry) return ok({ dryRun: true, [fam]: { ...clone(data), id: null } });
         return ok({ [fam]: view(fam, add(fam, data)) });
       }

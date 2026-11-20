@@ -3,6 +3,7 @@
 // PC steps, in order, with the change files between: project-files/briefs/world-cli-pc-steps.md.
 //
 //   node dm-kit/build-test/world-cli/trial.mjs before        fit, names, the "before" record; writes the pack and import files
+//   node dm-kit/build-test/world-cli/trial.mjs pick          the import files again (no new "before" record)
 //   node dm-kit/build-test/world-cli/trial.mjs connect       World CLI's helper found twice in a row (check 2)
 //   node dm-kit/build-test/world-cli/trial.mjs locks         lock 1 (the runner) and lock 2 (the browser) refuse (check 3)
 //   node dm-kit/build-test/world-cli/trial.mjs status        the DM Helper's status while the NPC is binned (check 7)
@@ -14,7 +15,7 @@
 // file finds tools/ through the current folder, never by a path relative to itself. It changes nothing in the world
 // itself: every change is a change file run through tools/world-change.mjs. Its own files go to
 // C:\Users\daldr\FoundryMCP\world-change-runs\trial\ (outside the repo).
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -93,21 +94,110 @@ const NAMES = `(() => {
   };
 })()`;
 
-// Entries of wfrp4e-core's Item packs: for each kind, a plain one (no creation scripts) with a name no other
-// core Item entry has, and one with a creation script (a probe: the 2026-11-19 sandbox hang was there).
+// Entries of wfrp4e-core's Item packs: for each kind, a plain one (no effects at all, and no skill that asks for a
+// specialisation) with a name no other core Item entry has, and one whose effect has a creation script (a probe:
+// the 2026-11-19 sandbox hang was there). A pack's index carries no effects (PC step B, 2026-11-20: every entry
+// looked plain), so each candidate is loaded and looked at. The trial's checks read the NPC's items by part of a
+// name, so a pick may not share part of its name with an item the NPC carries (the Core "Human" stat block it is
+// made from, or the NPC itself once made) or with another pick.
 const PACKS = `(async () => {
-  const TRIG = ${JSON.stringify(CREATE_TRIGGERS)};
-  const out = [];
-  for (const p of game.packs.filter((p) => p.metadata.packageName === "wfrp4e-core" && p.documentName === "Item")) {
-    const idx = await p.getIndex({ fields: ["type", "effects"] });
-    for (const e of idx) {
-      const eff = Array.isArray(e.effects) ? e.effects : [];
-      const scripted = eff.some((x) => (x?.system?.scriptData ?? []).some?.((s) => TRIG.includes(s.trigger)));
-      out.push({ pack: p.collection, id: e._id, name: e.name, type: e.type, effects: eff.length, scripted });
-    }
+  const TRIG = ${JSON.stringify(CREATE_TRIGGERS)}, KINDS = ${JSON.stringify(KINDS)}, MAX = 400;
+  const core = game.packs.filter((p) => p.metadata.packageName === "wfrp4e-core");
+  const carried = [];
+  for (const p of core.filter((p) => p.documentName === "Actor")) {
+    const hit = (await p.getIndex()).find((e) => e.name === "Human");
+    if (hit) carried.push(...(((await p.getDocument(hit._id))?.items ?? []).map((i) => i.name)));
   }
-  return out;
+  const npc = game.actors.find((a) => a.name === ${JSON.stringify(NPC)});
+  if (npc) carried.push(...npc.items.map((i) => i.name));
+  const rows = [];
+  for (const p of core.filter((p) => p.documentName === "Item"))
+    for (const e of await p.getIndex({ fields: ["type"] })) rows.push({ p, id: e._id, name: e.name, type: e.type });
+  const count = new Map();
+  for (const r of rows) count.set(r.name, (count.get(r.name) ?? 0) + 1);
+  const low = (x) => String(x).toLowerCase();
+  const chosen = [];
+  const clash = (name) => [...carried, ...chosen].some((n) => low(n).includes(low(name)) || low(name).includes(low(n)));
+  let loads = 0;
+  const looked = new Map();
+  const look = async (r) => {
+    if (looked.has(r.id)) return looked.get(r.id);
+    loads++;
+    const d = await r.p.getDocument(r.id);
+    const eff = Array.from(d?.effects ?? []);
+    const scripted = eff.some((x) => (x?.system?.scriptData ?? []).some((s) => TRIG.includes(s.trigger)));
+    const asks = r.type === "skill" && (d?.system?.grouped?.value === "isSpec" || /\\(any/i.test(r.name));
+    const e = { pack: r.p.collection, id: r.id, name: r.name, type: r.type, effects: eff.length, scripted, asks };
+    looked.set(r.id, e);
+    return e;
+  };
+  const pool = rows.filter((r) => KINDS.includes(r.type) && count.get(r.name) === 1).sort((a, b) => a.name.localeCompare(b.name));
+  const plain = {};
+  for (const k of KINDS) for (const r of pool.filter((x) => x.type === k)) {
+    if (loads >= MAX) break;
+    if (clash(r.name)) continue;
+    const e = await look(r);
+    if (!e.effects && !e.asks) { plain[k] = e; chosen.push(e.name); break; }
+  }
+  let probe = [...looked.values()].find((e) => e.scripted && !clash(e.name)) ?? null;
+  for (const k of ["talent", ...KINDS.filter((x) => x !== "talent")]) for (const r of pool.filter((x) => x.type === k)) {
+    if (probe || loads >= MAX + 200) break;
+    if (clash(r.name)) continue;
+    const e = await look(r);
+    if (e.scripted) probe = e;
+  }
+  return { plain, probe, loads, rows: rows.length, carried };
 })()`;
+
+// The import files, from the live packs (names read, never guessed). A kind with no plain pick this time keeps no
+// file from an earlier pick: it is renamed to .stale, so a list of the folder never offers it.
+async function pickFiles({ withPack }) {
+  const { plain, probe, loads, rows, carried } = await inPage(PACKS, 300000);
+  say(`packs      ${rows} wfrp4e-core Item entries; ${loads} loaded to look at their effects; ${carried.length} item names the trial NPC carries kept clear of`);
+  const missing = KINDS.filter((k) => !plain[k]);
+  if (missing.length) say(`NOTE       no plain wfrp4e-core entry of kind ${missing.join(", ")} with a unique name: that import is left out`);
+  mkdirSync(FILES, { recursive: true });
+  const weapon = plain.weapon ?? Object.values(plain).find(Boolean);
+  if (!weapon) stop("no plain wfrp4e-core Item entry found");
+  const files = [];
+  const put = (name, change) => {
+    const f = path.join(FILES, name);
+    const r = lint(change, { registry, rules, fileName: name });
+    if (r.errors.length) stop(`the written file ${name} fails lint: ${r.errors.join("; ")}`);
+    writeJson(f, change); files.push(f);
+  };
+  if (withPack) put(F("pack"), base({
+    why: "Trial check 5: the index of a wfrp4e-core pack (one entry, by its exact name)",
+    steps: [{ id: "index", read: "compendium.index", params: { pack: weapon.pack, name: weapon.name, exact: true } }],
+    check: [{ read: "compendium.index", params: { pack: weapon.pack, name: weapon.name, exact: true }, expect: { count: 1 } }],
+  }));
+  const npcRef = { $id: { actor: NPC, in: FOLDER } };
+  const importFile = (what, e, why) => put(F(`import-${what}`), base({
+    why,
+    steps: [{ id: "import", command: "actor.item.import-from-compendium",
+      params: { actorId: npcRef, pack: e.pack, entryId: { $id: { compendium: e.name, pack: e.pack } } },
+      note: `${e.type} "${e.name}" from ${e.pack}${e.scripted ? " (carries a creation script)" : " (no effects)"}` }],
+    check: [{ read: "actor.item.list", params: { actorId: npcRef, name: e.name }, expect: { count: 1 } }],
+  }));
+  for (const k of KINDS) if (plain[k]) importFile(k, plain[k], `Trial check 6: a plain ${k} from wfrp4e-core onto the trial NPC (actor.item.import-from-compendium)`);
+  if (probe) importFile("scripted", probe, "Trial check 6, the probe: an item whose effect has a creation script; a hang here is the finding the brief allows, not a failure");
+  for (const k of [...KINDS, "scripted"]) {
+    const f = path.join(FILES, F(`import-${k}`));
+    if (!(k === "scripted" ? probe : plain[k]) && existsSync(f)) { renameSync(f, `${f}.stale`); say(`NOTE       ${f} was from an earlier pick: renamed to .stale`); }
+  }
+  writeJson(path.join(TRIAL, "picked.json"), { plain, probe, at: new Date().toISOString() });
+  say(`files      ${files.length} written to ${FILES}:`);
+  for (const f of files) say(`           ${f}`);
+  say(`picked     ${KINDS.filter((k) => plain[k]).map((k) => `${k} "${plain[k].name}"`).join(", ")}${probe ? `; probe ${probe.type} "${probe.name}" (creation script)` : "; no scripted entry found for a probe"}`);
+}
+
+// the pick again, after a fix to it, without a new "before" record (that one is taken once, before the first write)
+async function pick() {
+  const g = pc.gameState();
+  if (g !== "off") stop(`game check says "${g}": the trial waits until nobody plays`);
+  if (!readJson(path.join(TRIAL, "before.json"))) stop(`no before record (${path.join(TRIAL, "before.json")}): run "before" first`);
+  await pickFiles({ withPack: false });
+}
 
 async function before() {
   const g = pc.gameState();
@@ -141,44 +231,7 @@ async function before() {
   writeJson(path.join(TRIAL, "before.json"), { ...snap, startedAt: new Date().toISOString() });
   say(`before     ${snap.rows.length} documents recorded (actors, items, journals, scenes) in ${path.join(TRIAL, "before.json")}`);
 
-  // the pack read and the import files, from the live packs (names read, never guessed)
-  const entries = await inPage(PACKS, 300000);
-  const count = new Map();
-  for (const e of entries) count.set(e.name, (count.get(e.name) ?? 0) + 1);
-  const sorted = [...entries].sort((a, b) => a.name.localeCompare(b.name));
-  const plain = Object.fromEntries(KINDS.map((k) => [k, sorted.find((e) => e.type === k && !e.effects && count.get(e.name) === 1) ?? null]));
-  const probe = sorted.find((e) => KINDS.includes(e.type) && e.scripted && count.get(e.name) === 1) ?? null;
-  const missing = KINDS.filter((k) => !plain[k]);
-  if (missing.length) say(`NOTE       no plain wfrp4e-core entry of kind ${missing.join(", ")} with a unique name: that import is left out`);
-  mkdirSync(FILES, { recursive: true });
-  const weapon = plain.weapon ?? Object.values(plain).find(Boolean);
-  if (!weapon) stop("no wfrp4e-core Item entries found");
-  const files = [];
-  const put = (name, change) => {
-    const f = path.join(FILES, name);
-    const r = lint(change, { registry, rules, fileName: name });
-    if (r.errors.length) stop(`the written file ${name} fails lint: ${r.errors.join("; ")}`);
-    writeJson(f, change); files.push(f);
-  };
-  put(F("pack"), base({
-    why: "Trial check 5: the index of a wfrp4e-core pack (one entry, by its exact name)",
-    steps: [{ id: "index", read: "compendium.index", params: { pack: weapon.pack, name: weapon.name, exact: true } }],
-    check: [{ read: "compendium.index", params: { pack: weapon.pack, name: weapon.name, exact: true }, expect: { count: 1 } }],
-  }));
-  const npcRef = { $id: { actor: NPC, in: FOLDER } };
-  const importFile = (what, e, why) => put(F(`import-${what}`), base({
-    why,
-    steps: [{ id: "import", command: "actor.item.import-from-compendium",
-      params: { actorId: npcRef, pack: e.pack, entryId: { $id: { compendium: e.name, pack: e.pack } } },
-      note: `${e.type} "${e.name}" from ${e.pack}${e.scripted ? " (carries a creation script)" : ""}` }],
-    check: [{ read: "actor.item.list", params: { actorId: npcRef, name: e.name }, expect: { count: 1 } }],
-  }));
-  for (const k of KINDS) if (plain[k]) importFile(k, plain[k], `Trial check 6: a plain ${k} from wfrp4e-core onto the trial NPC (actor.item.import-from-compendium)`);
-  if (probe) importFile("scripted", probe, "Trial check 6, the probe: an item whose effect has a creation script; a hang here is the finding the brief allows, not a failure");
-  writeJson(path.join(TRIAL, "picked.json"), { plain, probe });
-  say(`files      ${files.length} written to ${FILES}:`);
-  for (const f of files) say(`           ${f}`);
-  say(`picked     ${KINDS.filter((k) => plain[k]).map((k) => `${k} "${plain[k].name}"`).join(", ")}${probe ? `; probe ${probe.type} "${probe.name}" (creation script)` : "; no scripted entry found for a probe"}`);
+  await pickFiles({ withPack: true });
 }
 
 // ---------- check 2: the helper found twice in a row
@@ -444,7 +497,7 @@ async function check() {
   if (!pass) process.exitCode = 1;
 }
 
-const STEPS = { before, connect, locks, status, "remove-file": removeFile, mended, check };
+const STEPS = { before, pick, connect, locks, status, "remove-file": removeFile, mended, check };
 if (!STEPS[STEP]) {
   console.log(`usage: node dm-kit/build-test/world-cli/trial.mjs ${Object.keys(STEPS).join(" | ")}`);
   process.exitCode = 2;

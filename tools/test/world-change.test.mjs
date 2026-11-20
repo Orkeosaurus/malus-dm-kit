@@ -17,8 +17,12 @@ const rules = makeRules(registry);
 const policyJson = JSON.parse(readFileSync(path.join(ROOT, "tools/world-cli/policy.json"), "utf8"));
 const livePolicy = expectedPolicy(registry, policyJson);
 
+// WFRP4e asks "Add Basic Skills?" when an NPC is made from nothing, so a build makes one from a book stat block
+const BESTIARY = { id: "wfrp4e-core.bestiary", label: "Bestiary", type: "Actor", packageName: "wfrp4e-core", entries: [{ _id: "cHuman", name: "Human", type: "npc" }] };
+const npc = (id, name) => ({ id, command: "actor.import-from-compendium", params: { pack: BESTIARY.id, entryId: "cHuman", patch: { name } } });
+
 function setup(seed = {}, { game = "off" } = {}) {
-  const world = fakeWorld(registry, { policy: livePolicy, ...seed });
+  const world = fakeWorld(registry, { policy: livePolicy, packs: [BESTIARY], ...seed });
   const files = new Map();
   let t = Date.parse("2026-11-20T10:00:00Z");
   const log = { helperStarts: 0, helperStops: 0, backups: 0 };
@@ -100,8 +104,13 @@ test("lint refuses every delete, macro.execute, a setting write and an unknown c
 });
 
 test("lint checks params against the pinned schemas, the file name, pcs and the make-names rule", () => {
-  const good = base([{ id: "a", command: "actor.create", params: { data: { name: "Test NPC", type: "npc" } } }], { check: [{ read: "actor.list", params: { name: "Test NPC" }, expect: { count: 1 } }] });
+  const good = base([npc("a", "Test NPC")], { check: [{ read: "actor.list", params: { name: "Test NPC" }, expect: { count: 1 } }] });
   assert.deepEqual(lint(good, { registry, rules, fileName: "2026-11-20-world-cli-trial.json" }).errors, []);
+  for (const type of ["npc", "creature"]) {
+    const fromNothing = base([{ id: "a", command: "actor.create", params: { data: { name: "Test NPC", type } } }]);
+    assert.ok(lint(fromNothing, { registry, rules }).errors.some((e) => /Add Basic Skills.*import-from-compendium/.test(e)), `${type} from nothing`);
+  }
+  assert.deepEqual(lint(base([{ id: "a", command: "actor.create", params: { data: { name: "Test cart", type: "vehicle" } } }]), { registry, rules }).errors, [], "a vehicle gets no starting items, so no question");
   assert.ok(lint(good, { registry, rules, fileName: "trial.json" }).errors.some((e) => /file name/.test(e)));
   const bad = base([{ id: "a", command: "actor.update", params: { actorId: "x", patch: { nmae: "typo" } } }]);
   assert.ok(lint(bad, { registry, rules }).errors.some((e) => /nmae.*not a field/.test(e)));
@@ -147,14 +156,14 @@ test("every change file in world-changes/ passes lint", () => {
 test("game on or unknown stops the run before the helper starts", async () => {
   for (const game of ["on", "unknown"]) {
     const { run, log, world } = setup({}, { game });
-    const r = await run(base([{ id: "a", command: "actor.create", params: { data: { name: "N", type: "npc" } } }]));
+    const r = await run(base([npc("a", "N")]));
     assert.equal(r.ok, false); assert.equal(r.stoppedAt, "game check");
     assert.equal(log.helperStarts, 0); assert.equal(world.calls.length, 0);
   }
 });
 
 test("a wrong version, login or world, or a loosened policy, stops before any write", async () => {
-  const change = base([{ id: "a", command: "actor.create", params: { data: { name: "N", type: "npc" } } }]);
+  const change = base([npc("a", "N")]);
   const a = setup(); a.world.info.module.version = "1.5.0";
   let r = await a.run(change);
   assert.equal(r.stoppedAt, "connection"); assert.match(r.errors[0], /1\.5\.0/); assert.equal(a.world.writes.length, 0);
@@ -169,7 +178,7 @@ test("a lookup with no hit, or with two, stops before any write", async () => {
   for (const docs of [[], [{ name: "Inn" }, { name: "Inn" }]]) {
     const { run, world, log } = setup({ docs: { scene: docs } });
     const r = await run(base([
-      { id: "w", command: "actor.create", params: { data: { name: "Fine", type: "npc" } } },
+      npc("w", "Fine"),
       { id: "x", command: "scene.wall.create", params: { sceneId: { $id: { scene: "Inn" } }, data: { c: [0, 0, 10, 10] } } },
     ]));
     assert.equal(r.ok, false);
@@ -216,7 +225,7 @@ test("an item comes from a compendium entry found by its exact name; the entry i
 test("a step whose document is already there is skipped, so nothing is made twice", async () => {
   const { run, world } = setup({ docs: { actor: [{ id: "aOld", name: "Trial NPC", type: "npc", folder: null }] } });
   const r = await run(base([
-    { id: "npc", command: "actor.create", params: { data: { name: "Trial NPC", type: "npc" } } },
+    npc("npc", "Trial NPC"),
     { id: "own", command: "actor.ownership.set", params: { actorId: { $from: "npc.actor.id" }, default: 1 } },
   ]));
   assert.equal(r.ok, true, JSON.stringify(r.steps));
@@ -225,13 +234,33 @@ test("a step whose document is already there is skipped, so nothing is made twic
   assert.equal(world.find("actor", "aOld").ownership.default, 1, "$from of a skipped step still gives its id");
 });
 
+test("a step done before runs again when the document its $from names was made anew", async () => {
+  const s = setup();
+  const steps = (note) => [
+    { ...npc("npc", "Trial NPC"), ...(note ? { note } : {}) },
+    { id: "rope", command: "actor.item.create", params: { actorId: { $from: "npc.actor.id" }, data: { name: "Trial rope", type: "trapping" } } },
+  ];
+  let r = await s.run(base(steps()));
+  assert.equal(r.ok, true, JSON.stringify(r.steps));
+  const first = s.world.byName("actor", "Trial NPC")[0];
+  first.name = "(bin) Trial NPC";                               // as a bin would leave it
+  r = await s.run(base(steps("made again from the stat block")));
+  assert.equal(r.ok, true, JSON.stringify(r.steps));
+  assert.deepEqual(r.steps.map((x) => x.status), ["done", "done"], "the item step is not skipped for the old NPC");
+  const second = s.world.byName("actor", "Trial NPC")[0];
+  assert.notEqual(second.id, first.id);
+  assert.deepEqual(second._item.map((i) => i.name), ["Trial rope"]);
+  r = await s.run(base(steps("made again from the stat block")));
+  assert.deepEqual(r.steps.map((x) => x.status), ["skipped", "skipped"], "and a third run makes nothing");
+});
+
 test("a failing step stops the run, the report names what ran, and the mended file makes nothing twice", async () => {
   const s = setup({ docs: { journal: [{ id: "j1", name: "Trial Journal", folder: null, _page: [] }] } });
   const steps = [
-    { id: "npc", command: "actor.create", params: { data: { name: "Trial NPC", type: "npc" } } },
+    npc("npc", "Trial NPC"),
     { id: "page", command: "journal.page.create", params: { journalId: { $id: { journal: "Trial Journal" } }, data: { name: "Notes", type: "text", text: { content: "<p>A &amp; B</p>" } } } },
     { id: "bad", command: "actor.update", params: { actorId: { $from: "npc.actor.id" }, patch: { system: { x: 1 } } } },
-    { id: "after", command: "actor.create", params: { data: { name: "Never Made", type: "npc" } } },
+    npc("after", "Never Made"),
   ];
   s.world.fail = (c, p) => (c === "actor.update" && !p.dryRun ? { code: "INTERNAL_ERROR", message: "stored differs", details: { paths: [{ path: "system.x" }] } } : null);
   let r = await s.run(base(steps));
@@ -259,7 +288,7 @@ test("a step that stops before writing (a $from typo) is mended and run again wi
   const steps = (path) => [
     { id: "made", command: "journal.create", params: { data: { name: "Stop Journal" } } },
     { id: "page", command: "journal.page.create", params: { journalId: { $from: path }, data: { name: "Notes", type: "text", text: { content: "<p>x</p>" } } } },
-    { id: "after", command: "actor.create", params: { data: { name: "After", type: "npc" } } },
+    npc("after", "After"),
   ];
   let r = await s.run(base(steps("made.journal.idx")));
   assert.equal(r.ok, false); assert.equal(r.stoppedAt, "page");
@@ -272,7 +301,7 @@ test("a step that stops before writing (a $from typo) is mended and run again wi
 
 test("the backup is taken after the rehearsal and before the first write", async () => {
   const { run, log } = setup();
-  const r = await run(base([{ id: "a", command: "actor.create", params: { data: { name: "N", type: "npc" } } }]));
+  const r = await run(base([npc("a", "N")]));
   assert.equal(r.ok, true);
   assert.equal(log.backups, 1);
   assert.equal(log.backupAtWrite, 0);

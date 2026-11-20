@@ -27,6 +27,7 @@ const STEP_KEYS = {
   bin: ["id", "bin", "tokens", "note"], unbin: ["id", "unbin", "note"], remove: ["id", "remove", "note"],
 };
 const SCENE_THINGS = ["token", "wall", "light", "sound", "note", "drawing", "tile", "region", "level"];
+const NO_ITEMS_ASKS = ["npc", "creature"];
 const FILE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)+\.json$/;
 
 export const familyOf = (c) => c.split(".").slice(0, -1).join(".");
@@ -112,6 +113,10 @@ export function lint(change, { registry, rules, fileName } = {}) {
         if ("idempotencyKey" in p) err(`${at}: "idempotencyKey" is not used; the runner keeps its own record`);
         validate(registry[c].params, p, "params").forEach((m) => err(`${at}: ${m}`));
         if (c.startsWith("scene.") && (p.data?.active === true || p.patch?.active === true)) err(`${at}: a change file never activates a scene`);
+        // WFRP4e asks "Add Basic Skills?" when an NPC or creature is made with no items, and nobody can
+        // answer on the hidden login: World CLI waits until its timeout (sandbox trial, 2026-11-20).
+        if (c === "actor.create" && NO_ITEMS_ASKS.includes(p.data?.type))
+          err(`${at}: WFRP4e asks "Add Basic Skills?" when a ${p.data.type} is made from nothing, and nobody can answer on the hidden login: make it with actor.import-from-compendium (a book stat block) or actor.clone of one, then update it`);
         const fam = familyOf(c), verb = verbOf(c);
         if (MAKE_VERBS.includes(verb) && isTopFamily(fam)) {
           const name = verb === "create" ? p.data?.name : p.patch?.name;
@@ -457,6 +462,13 @@ async function findExisting(eng, command, params) {
   return here[0] ?? null;
 }
 
+// A step done before counts as done only if its lookups and $from still give what they gave then: after an earlier
+// step made its document anew (its file text changed), a step on that document runs again on the new one.
+async function sameInputs(eng, step, hit) {
+  if (!hit.params || !step.params) return true;
+  try { return JSON.stringify(await resolve(eng, step.params)) === JSON.stringify(hit.params); }
+  catch (e) { if (e instanceof Pending) return false; throw e; }
+}
 function ledgerHit(eng, step) {
   const e = eng.ledger[step.id];
   return e && e.hash === stepHash(step) ? e : null;
@@ -528,7 +540,7 @@ async function doStep(eng, step, entry) {
   const hit = ledgerHit(eng, step);
   if (hit?.uncertain)
     throw new StopError(`step "${step.id}" failed part-way in an earlier run (${hit.at}: ${hit.uncertain.command} ${hit.uncertain.code}), so it may be half made: read what is there (read mode), then mend the step in the file (or drop it) before running again`);
-  if (hit && (await stillThere(eng, hit.made))) {
+  if (hit && (await stillThere(eng, hit.made)) && (await sameInputs(eng, step, hit))) {
     eng.results[step.id] = hit.result;
     if (hit.made?.id) eng.made.add(`${hit.made.family}:${hit.made.id}`);
     entry.status = "skipped"; entry.notes.push(`done in an earlier run (${hit.at ?? "date unknown"})`);

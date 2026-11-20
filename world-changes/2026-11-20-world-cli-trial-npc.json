@@ -1,17 +1,30 @@
 {
  "build": "world-cli",
  "thread": "Build World CLI world changes",
- "why": "Trial check 6: an NPC with characteristics, then a plain trapping, weapon, armour piece, skill and talent made from data",
+ "why": "Trial check 6: an NPC with characteristics (the Core \"Human\" stat block, renamed), then a plain trapping, weapon, armour piece, skill and talent made from data",
  "worldCli": "1.4.0",
  "pcs": [],
  "steps": [
   {
    "id": "npc",
-   "command": "actor.create",
+   "command": "actor.import-from-compendium",
    "params": {
-    "data": {
+    "pack": {
+     "$pack": {
+      "compendium": "Human",
+      "from": "wfrp4e-core",
+      "type": "Actor"
+     }
+    },
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "from": "wfrp4e-core",
+      "type": "Actor"
+     }
+    },
+    "patch": {
      "name": "World CLI trial NPC",
-     "type": "npc",
      "folder": {
       "$id": {
        "folder": "World CLI trial",
@@ -59,7 +72,8 @@
       }
      }
     }
-   }
+   },
+   "note": "the Core \"Human\" stat block, renamed: an NPC made from nothing (actor.create) hangs on WFRP4e's \"Add Basic Skills?\" question (PC step B, 2026-11-20); an import brings its items, so WFRP4e does not ask"
   },
   {
    "id": "trapping",
@@ -180,8 +194,7 @@
    },
    "expect": {
     "equals": {
-     "actor.system.characteristics.ws.initial": 35,
-     "actor.type": "npc"
+     "actor.system.characteristics.ws.initial": 35
     }
    }
   },
