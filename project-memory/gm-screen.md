@@ -52,3 +52,5 @@ Foundry v14 for a scene made by a change file: background and colour go in `leve
 Reading a big module picture from a cloud thread: stage it, crop to tiles of about 1500 px, read each.
 
 Related: [[gm-screen-updated]] (the fan screen merged in 2026-11-21), [[foundry-setup]], [[wfrp-book-library]], [[dm-helper-clocks-and-wages]], [[gm-craft-research]]
+
+**GitHub issue #41 (2026-11-21):** the always-on strip question, label needs-info, waiting on Dustin.

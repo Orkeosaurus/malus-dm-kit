@@ -33,3 +33,5 @@ silhouette. Each Foundry run needs F5 in Dustin's Gamemaster window (the table G
 - Sandbox cards: Marta `townsman`, Udo `stevedore` (set `met: true`: the party has his name and letter), Wilma `pedlar`.
 
 Build 2 (later): named-people lists for all owned packs; other modules' tokens via `tools/premium-module.mjs`.
+
+**GitHub issue #42 (2026-11-21):** the uncarded-cast follow-up as a question for Dustin (needs-info). Build 2 stays on #22.

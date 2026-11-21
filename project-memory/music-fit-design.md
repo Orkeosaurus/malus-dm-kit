@@ -49,3 +49,5 @@ the PC. Places the Scene Maker makes now get an ambience mood by themselves (Bui
 for the sandbox rerun). What was built and the choices made: [[music-fit-build]].
 
 Related: [[youtube-music]], [[table-extras-design]], [[map-maker-design]], [[party-characters-and-art]]
+
+**GitHub issue #43 (2026-11-21):** Dustin's look at the 25 `check: true` tracks (ready-for-human).

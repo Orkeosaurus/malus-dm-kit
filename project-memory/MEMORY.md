@@ -13,7 +13,7 @@
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm". See map-maker-design.md
 - REGION TRAVEL (Dustin, 2026-11-20: "use the region maps to show us where our tokens are in the world and for travel between regions"): Build 1 PASSED (e56a443); Build 2 on main, PC step owed; spec #20. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
-- TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 later (spec #22); uncarded casts keep the silhouette (follow-up offered, not asked for). See token-art-known-design.md, token-art-known-build.md
+- TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 later (spec #22); uncarded casts keep the silhouette (offered, not asked: #42). See token-art-known-design.md, token-art-known-build.md
 - Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
 - 2026-11-17: hirelings allowed per Up in Arms (overrides old "never suggest a hireling"); DM has "Think ahead and keep it lively" (prep list "Next up" in campaign-log.md; incidental improv OK, book rule wins). See dm-helper-clocks-and-wages.md
@@ -49,13 +49,13 @@
 - DM turns on the PC load no extra plugins or claude.ai connectors (bridge.py DM_ENV); add new user-level plugins to the off list. See dm-folder-plugins.md
 - TEST SANDBOX takes over the tutorial; Build 1 PASSED at abe0604; a build deletes ONLY sandbox-flagged docs (af43db2); Build 2 is #36, three gaps #37. See sandbox-design.md
 - ROADMAP: project-files/roadmap.md; read before proposing work. Dustin's four answers (no freeze, two small fixes, no guide slimming, Miri's bow at session zero): roadmap-answers.md
-- MUSIC THAT FITS: Build 1 PASSED 2026-11-20 at e213756; Build 2 (upkeep) is #38, not queued. See music-fit-design.md, music-fit-build.md
+- MUSIC THAT FITS: Build 1 PASSED 2026-11-20 at e213756; Build 2 (upkeep) #38, not queued; 25 unsure tracks #43. See music-fit-design.md, music-fit-build.md
 - TOKEN PLACEMENT: brief briefs/token-placement.md READY, NOT built, spec #2; 13 answers "recommended", don't re-ask. See token-placement-design.md
 - NPC STATE AND MOVEMENT (Dustin, 2026-11-20): sixteen answers "recc" (don't re-ask); brief READY, NOT built, spec #24. See npc-state-movement-design.md, npc-movement-facts.md
-- BUILD QUEUE (coordinator, 2026-11-20; every step has an issue since 2026-11-21): #31 fresh conversations (PC step) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30. Not queued: #36, #37, #38, #40. Shared-file rule, PC step order 2026-11-21: build-queue.md
+- BUILD QUEUE (coordinator, 2026-11-20; every step has an issue since 2026-11-21): #31 fresh conversations (PC step) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30. Not queued: #36-#38, #40-#43. Shared-file rule, PC step order 2026-11-21: build-queue.md
 - CAMPAIGN MEMORY (wayfinder, 2026-11-19): GitHub map #3; #8 CLOSED (start-of-session reading, nine answers, don't re-ask: campaign-memory-reading.md); frontier #9, #10, #12, #13 (#13 answered by #31). See campaign-memory-design.md
 - WORLD CLI: LIVE, PC steps PASSED 2026-11-20; only for builds' one-off world changes, builds never delete, they bin (eleven "recommended" answers, don't re-ask); NPCs only from a stat block. See world-cli-design.md, world-cli-build.md
-- GM SCREEN (Dustin, 2026-11-19, don't re-ask): the Core screen is the DM's quick reference (panels file on the PC); player side = scene "GM Screen (player side)" (always-on strip card unanswered); the fan updated screen merged into the panels file 2026-11-21, PC step PASSED at eb879fd. See gm-screen.md, gm-screen-updated.md
+- GM SCREEN (Dustin, 2026-11-19, don't re-ask): the Core screen is the DM's quick reference (panels file on the PC); player side = scene "GM Screen (player side)" (always-on strip unanswered, #41); the fan updated screen merged into the panels file 2026-11-21, PC step PASSED at eb879fd. See gm-screen.md, gm-screen-updated.md
 - PRIVATE WHISPERS (2026-11-20): Private button leaked to all panels; fix c282e08 PASSED in Foundry 2026-11-20. See private-whispers.md
 - DM USAGE: dm-usage.md. Usage cut (12 answers "recc"): #31 BUILT, #32 and #33 not built: dm-usage-cut-design.md. Haiku small jobs #34 and gatekeeper #35 (NOT scene descriptions; Haiku stands in for the scribe only when Gemma is off): haiku-small-jobs-design.md
 - DM IN NORMAL CHAT + WHAT PLAYERS SEE (Dustin, 2026-11-20, both rounds "recc", don't re-ask): spec #25, NOT built, order Build 3, then 1, then 2. See dm-in-chat-design.md, dm-panel-and-voice-findings.md, dm-playtest-2026-11-20-transcript.md
