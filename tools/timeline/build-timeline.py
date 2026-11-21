@@ -9,7 +9,8 @@ Build 1; brief project-files/briefs/world-timeline.md, section 2 "Making the dat
   --cands    the candidates file find-dates.py wrote (BOOK TEXT: it stays in the session's scratch
              folder and is read here only for the sources, the order and the copy check)
   --records  the workers' records, one JSON list per file: {id, keep, reason, when, place, land, sky,
-             size, tags, what, say, signs, names, adventure, storm, fated}
+             size, tags, what, say, signs, names, adventure, storm, fated}, and an optional where (a spot
+             given outright, as for the Lexicanum gap records: tier 4, no book text, order 10000+)
   --fixes    the recheck's changes: a .json {id: {...}} or a .py that fills a dict F. A change is any
              record field to replace, plus "where" (the spot, overriding the gazetteer), "drop" (a
              reason) and "merge" (the id of the record this one joins as another source)
@@ -209,7 +210,7 @@ def main(argv=None):
         for i, line in enumerate(fh):
             c = json.loads(line)
             cands[c["id"]] = c
-            order[c["id"]] = i
+            order[c["id"]] = int(c.get("order", i))
     recs = []
     for pat in a.records:
         for f in sorted(glob.glob(pat)):
@@ -267,8 +268,9 @@ def main(argv=None):
             problems.append(f"{i}: kept with no date")
             continue
         when = clean_when(r["when"])
-        if "where" in r["_fix"]:
-            where, err = gaz.settle(r["_fix"]["where"])
+        given = r["_fix"].get("where") or r.get("where")
+        if given:
+            where, err = gaz.settle(given)
             if err:
                 problems.append(f"{i}: {err}")
                 continue
@@ -369,8 +371,9 @@ def main(argv=None):
         del e["_cand"]
     g = gaz.g
     out = {
-        "about": ("The world timeline (brief project-files/briefs/world-timeline.md): dated events from the books Dustin owns, "
-                  "written in our own words; no record quotes a book. what is the GM truth, say what common folk say when the "
+        "about": ("The world timeline (brief project-files/briefs/world-timeline.md): dated events from the books Dustin owns "
+                  "(src tier 1 4e books and modules, 2 End Times, 3 novels) and, where they are silent, from the Lexicanum fan wiki's "
+                  "timeline (tier 4, ranked below every book; Dustin's choice 2026-11-21), written in our own words; no record quotes a source. what is the GM truth, say what common folk say when the "
                   "news comes, signs what could be seen beforehand where the book gives it. src names the book and page; also "
                   "holds another source's different date. size, reach, far, regions, places and say are ours, never the books'. "
                   "An event with adventure waits for the party. Made by tools/timeline/build-timeline.py; checked by "

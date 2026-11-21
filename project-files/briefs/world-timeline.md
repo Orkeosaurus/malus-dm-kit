@@ -203,8 +203,15 @@ passage.
 
 Rules for the data:
 
-- `tier` is 1 for 4e books and modules, 2 for End Times books, 3 for other novels. Where two
-  sources date one event differently, `when` is the higher tier's and the other goes in `also`.
+- `tier` is 1 for 4e books and modules, 2 for End Times books, 3 for other novels, 4 for the
+  Lexicanum fan wiki's timeline (https://whfb.lexicanum.com/wiki/Timeline). Where two sources
+  date one event differently, `when` is the higher tier's and the other goes in `also`.
+- The wiki only fills gaps (Dustin, 2026-11-21, card answer "Also fill gaps from it"): an event
+  the owned books lack is added from it, written in our own words, ranked below every book; an
+  event a book already has, or dates differently, keeps the book's record and the wiki adds
+  nothing; the Storm of Chaos stays out. This is the one exception to "only the books he owns",
+  and it covers the timeline data only. The wiki's text never enters the repo: the copy check ran
+  in the browser against the page itself.
 - `size`, `reach`, `far`, `regions` and `say` are ours, never the book's, and `about` says so.
 - A record whose source is the plot of an adventure Dustin owns carries `adventure` and is left
   out of the plan (decision 9). The Middenheim "Future Events" entries and the Black Fire Pass
