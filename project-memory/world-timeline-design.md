@@ -19,24 +19,27 @@ and in the books"; "i would look particularly for dates".
 it only as rumours and consequences; reuse offstage clocks ([[dm-helper-clocks-and-wages]]) and the
 start-of-session reading ([[campaign-memory-reading]]); generic, owned books only, never act for a PC.
 
-**Round 1 asked 2026-11-20 9:56 AM ET, NOT ANSWERED YET.** Recommended answers given:
-1. Sources: 4e books win, then End Times books, then novels; 2e Storm of Chaos stays out; lifts the DM's
-   "End Times not canon" rule.
-2. Keep the book dates, no speeding up (End Times about ten game years off; reached by downtime skips and
+**Round 1: Dustin answered "recc" to all ten (2026-11-20 9:45 PM ET). DECIDED, don't re-ask:**
+1. Sources: 4e books win, then End Times books, then novels; 2e Storm of Chaos stays out; this LIFTS the
+   DM's "End Times not canon" rule.
+2. Book dates are kept, no speeding up (End Times about ten game years off; reached by downtime skips and
    later campaigns in the same world).
-3. A vague date ("autumn 2523"): code rolls a hidden day inside the window once.
+3. A vague date ("autumn 2523"): code rolls a hidden day inside the window once and keeps it.
 4. News spreads by distance (region maps) and reaches the DM as a quiet digest line: what people say, and
-   the truth for GM eyes; let out only by NPC talk, Gossip and what anyone could see.
+   the truth for GM eyes; let out only by NPC talk, Gossip and what anyone could see; never steers a PC.
 5. The past is in: lookup by place and year, plus anniversaries.
 6. Events list what the books say they depend on; when the party really removes one, the DM marks it and
-   code cancels what depended on it; nothing invented to fill the gap.
+   code cancels what depended on it; nothing invented to fill the gap; "power" is never measured.
 7. The world really ends in autumn 2528 if the chain is unbroken.
-8. Hidden from all three players, no doom meter.
+8. Hidden from all three players in the game, no doom meter.
 9. Owned adventures wait for the party; only world history moves on.
-10. (Not timeline) the fan "updated GM screen" as the DM's quick reference: recommended yes after a check,
-   in its own thread; coordinator told. See [[world-timeline-facts]].
+10. (Not timeline) the fan "updated GM screen" becomes the DM's quick reference after a check, in its own
+   thread; coordinator asked to start it. See [[world-timeline-facts]].
 
-Still to ask (round 2): news speed and reach, whether consequences change numbers, digest caps, harvest
-method and cost, carrying the world into a new campaign, build split, how to check it.
+**Round 2 (last) asked 2026-11-20 9:50 PM ET, NOT ANSWERED YET:** news 48 miles a day; five event sizes;
+three days' warning for events within a day's travel; region states as facts, no new formulas; three news
+lines a day, twelve-line skip summary, one status line; timeline figures on stage with owned 4e stats or a
+named stand-in; data made by code + Haiku + Opus recheck, novels later, Dustin doesn't review; world
+carries into the next campaign; three builds. Brief being drafted on the recommended answers.
 
 Related: [[world-timeline-facts]], [[region-travel-design]], [[campaign-memory-design]]
