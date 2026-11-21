@@ -37,3 +37,7 @@ refused at the site; curl not allowed): read it through his computer's browser. 
 
 **Next (coordinator, 2026-11-21 04:11Z: HOLD until it says so; "Build the Haiku usage cuts" holds dm-kit/CLAUDE.md and the bridge files):** the engine half (world.js, dm-helper.js runDays/status/world, dm-kit/CLAUDE.md,
 lore INDEX/DIGEST, sandbox.js, Check Malus, narrator.js import, build-test), then the PC step in queue order.
+
+**BRANCHING TIMELINE (Dustin, 2026-11-21: "if we intervene in an event that might create a butterfly effect depending
+on how connected it is"):** issue #45, sub-issue of #30, label needs-info, Blocked by #30 Build 2. Not designed: needs a
+Fable design pass and Dustin's answers; it must keep the decided rules (no model makes or words an event, nothing invented).

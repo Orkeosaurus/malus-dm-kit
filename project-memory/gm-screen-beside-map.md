@@ -29,6 +29,7 @@ filter `app.options.window.controls` after construction); the game page is `#int
 `G:\foundry\Foundry Virtual Tabletop\resources\app\client\` (stage it).
 
 **State:** commit faba4fa on branch claude/project-thread-oe0749, cloud checks passed; goes to main just before
-its PC step (last in the 2026-11-21 PC step order). #41 closes after the PC step passes.
+its PC step (coordinator, 2026-11-21: after region travel, Gemma, fresh conversations, repo sync, Haiku #34 and
+"Replace question-mark tokens with token art"; that thread messages this one when done; Foundry must be open). #41 closes after the PC step passes.
 
 Related: [[gm-screen]], [[build-queue]], [[pc-step]]
