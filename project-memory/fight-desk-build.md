@@ -9,9 +9,8 @@ metadata:
 Thread "start work on all the haiku issues" (Dustin, 2026-11-21). Brief `project-files/briefs/haiku-fights-and-help.md`
 (its "Build notes" list every reading), design [[dm-usage-cut-design]] (decisions 8-11, "recc", don't re-ask).
 
-**Where it is:** branch `claude/project-thread-q7wob5`: 9cec990 (the desk), 19b06a6 (PC test, brief notes), 39fabce
-(review fixes), on top of #35 (a9ca876) and #32. Order to main: #32, #35, #33, each pushed just before its own PC step.
-Tests 477 Python, 323 node.
+**Where it is:** branch `claude/project-thread-q7wob5` (rebased 2026-11-21 23:30 UTC): 2ac6a1c (the desk), 4abc68b (PC test, brief notes), 256b07b (review fixes), on top of #35 (1897133) and #32 (b5505a1, on main). Order to main: #32, #35, #33, each pushed just before its own PC step.
+Tests 485 Python, 344 node.
 
 **What it is:** `dm-kit/panel/fight_desk.py` + bridge: a third Claude Code conversation per mode on the table hand's
 Haiku, folder `J:\warhammer fantasy roleplay\Malus Fight` made at bridge start (CLAUDE.md = `dm-kit/fight/HEAD.md` +
