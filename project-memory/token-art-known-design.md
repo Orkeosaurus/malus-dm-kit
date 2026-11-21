@@ -15,8 +15,9 @@ project-files/briefs/token-art-known.md. Build 1 BUILT in the cloud and pushed 2
 [[token-art-known-build]]. What existed before: [[token-art-known-findings]].
 
 **Round 1: "recc" to all seven (2026-11-20 07:18 UTC). Don't re-ask:**
-1. Stranger picture = the plain one for what the eye can tell (villager, dwarf, guard in uniform); Core's
-   "unknown" token only for a hidden face (hooded, masked, dark).
+1. Stranger picture = the plain one for what the eye can tell (villager, dwarf, guard in uniform); a hidden face
+   (hooded, masked, dark) wears a masked picture. (Changed 2026-11-21: "dont do question marks", the Core
+   "unknown" token is never used, see [[no-question-marks]].)
 2. Stranger token name = a plain description ("Hooded man", "Innkeeper"), never the real name.
 3. Known = the party gets a name to call them by OR has real dealings (a deal, a hire, fighting beside them),
    whichever first; a passer-by who swaps a word stays a stranger. Same moment as "People you've met" (`met: true`).
