@@ -3,7 +3,7 @@ name: local-model-vram
 description: Scribe's Gemma on the 8 GB card: why it was off in the 2026-11-20 playtest, measured VRAM numbers, Dustin's "no cpu" and "only when there's room" decisions, the KoboldCpp C: unpack leak fix
 metadata:
   type: project
-  modified: 2026-11-20T15:10:00.000Z
+  modified: 2026-11-21T10:31:00.000Z
 ---
 
 Thread "Get Gemma loading reliably during games" (2026-11-20, Opus). Design: [[local-model-design]].
@@ -27,10 +27,13 @@ Thread "Get Gemma loading reliably during games" (2026-11-20, Opus). Design: [[l
 - C: FILLED (found 2026-11-20 15:00 UTC): KoboldCpp.exe is a one-file program that unpacks about 1 GB
   (_MEI...) into TEMP on every start and deletes it only on a normal exit; taskkill /T /F stops left ten
   in C:'s temp (mostly this thread's PC tests). Fix 974cbb2: TMP/TEMP = Malus DM\local-model\koboldcpp-tmp
-  (J:), local_model.sweep() deletes unused ones there at bridge start and 5 s after a stop. PC test
-  dm-kit/build-test/local-model-tmp/test-tmp.mjs NOT YET RUN (needs C: room for git first). Deleting the
-  old C: ones is Dustin's call (raised in thread "Build region-map travel").
+  (J:), local_model.sweep() deletes unused ones there at bridge start and 5 s after a stop.
+  PC test 2026-11-21 of 974cbb2: 4 PASS, FAIL 3: **Windows DOES rename a folder whose DLLs a running
+  server has loaded** (only deleting a loaded DLL is refused), so the rename-lock sweep hit a live folder.
+  Fix 8a93334: a folder goes only if over 2 min old and its python3NN.dll deletes; skip if launched since.
+  **PASSED on the PC 2026-11-21 10:35 UTC** (all checks; a running folder kept its 1297 files through a
+  bridge restart and a no-margin sweep; KoboldCpp's DLL is python38.dll). 2 old _MEI folders remain in C: Temp, untouched.
 
 Related: [[local-model-design]], [[pc-step]]
 
-**GitHub issue #39 (2026-11-21):** the PC step for 974cbb2 (`test-tmp.mjs`), second in the 2026-11-21 PC order. C: now has room (ten leftover _MEI folders deleted on Dustin's OK, 16 GB free).
+**GitHub issue #39 (2026-11-21):** the PC step for this fix; PASSED at 8a93334. C: had 12 GB free after it.
