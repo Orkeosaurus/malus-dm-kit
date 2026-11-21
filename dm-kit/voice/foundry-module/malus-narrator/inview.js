@@ -14,7 +14,7 @@ const away = (o) => `${yards(o)} yd ${dirOf(o.dx, o.dy)}`;                 // "3
 const nearestFirst = (list) => [...list].sort((a, b) => dist(a) - dist(b));
 const MAX_IN_VIEW = 8, MAX_OUT_OF_VIEW = 6, OUT_OF_VIEW_YD = 60, MAX_EXITS = 4;
 export const BLOCK_MAX = 1000;          // "about 900 characters": a crowded map gives up its farthest lines first
-const WHY = { wall: "wall between", hidden: "hidden" };
+const WHY = { wall: "no line of sight", hidden: "hidden" };   // not "wall between": the DM told of "past a wall, a watchman's lantern" (2026-11-21)
 
 // Who they are, for the DM: "Pedlar woman (real name Wilma Rook; a stranger to the party)", "Ermenrich (known)",
 // "Lambert, a PC". state comes from the token looks (looks-engine.js): "known", "stranger", or none (no card).
@@ -44,15 +44,19 @@ function grouped(list, key) {
   }
   return out;
 }
-// the nearest ways out in sight; door(state) says how a door is shown ("locked", or "closed" to a player)
-const exitsInSight = (view, door) => nearestFirst((view.exits ?? []).filter((e) => e.seen)).slice(0, MAX_EXITS)
+// the nearest ways out in sight; door(state) says how a door is shown ("locked", or "closed" to a player).
+// A secret door is never one: the DM's alone, on the hidden line (the fourth PC step, 2026-11-21).
+const exitsInSight = (view, door) => nearestFirst((view.exits ?? []).filter((e) => e.seen && !e.secret)).slice(0, MAX_EXITS)
   .map((e) => `${e.name}, ${away(e)}${e.door ? ` (${door(e.door)})` : ""}`).join("; ");
+const secretDoors = (view) => nearestFirst((view.exits ?? []).filter((e) => e.secret)).slice(0, MAX_EXITS)
+  .map((e) => `${e.name}, ${away(e)} (${e.name === "secret door" ? "" : "secret, "}${e.door ?? "closed"})`);
 const SOURCE = {
   screen: (v) => `what ${v.player ? `${v.player}'s` : "the player's"} screen shows`,
   walls: () => "walls only: light and darkness are yours to judge",
 };
 
-// The DM's block: who the PC can see, nearest first, then who is near but out of sight. Yours alone: never read out.
+// The DM's block: who the PC can see, nearest first, the ways out in sight, then (last) who and what is near but
+// hidden from the PC. Yours alone: never read out.
 export function inViewBlock(view) {
   const src = (SOURCE[view.source] ?? SOURCE.walls)(view);
   const head = `[In view of ${view.pc}, from Foundry (${src}). Facts, not typed by anyone. North is the top of the map.]`;
@@ -60,15 +64,17 @@ export function inViewBlock(view) {
   const others = view.others ?? [];
   const seen = grouped(others.filter((o) => o.seen), (o) => `${same(o)}|${(o.down ?? []).join()}`);
   const hid = grouped(others.filter((o) => !o.seen && dist(o) <= OUT_OF_VIEW_YD), (o) => `${same(o)}|${o.why ?? ""}`);
-  const ways = exitsInSight(view, (d) => d);
+  const ways = exitsInSight(view, (d) => d), secrets = secretDoors(view);
   const block = (inView, outOfView) => {
     const out = [head, ...seen.slice(0, inView).map((o) => `- ${who(o)}: ${where(o)}.`)];
     if (seen.length > inView) out.push(`- (${seen.length - inView} more in view, farther off: call status.)`);
-    if (hid.length) {
-      const items = hid.slice(0, outOfView).map((o) => `${who(o)}, ${away(o)} (${WHY[o.why] ?? "not seen"})`);
-      out.push(`- Hidden from ${view.pc} (yours alone): ${items.join("; ")}${hid.length > outOfView ? `; and ${hid.length - outOfView} more` : ""}.`);
-    }
     if (ways) out.push(`- Ways out in sight: ${ways}.`);
+    // last, so every line above it is what the PC sees (the fourth PC step, 2026-11-21)
+    if (hid.length || secrets.length) {
+      const items = hid.slice(0, outOfView).map((o) => `${who(o)}, ${away(o)} (${WHY[o.why] ?? "not seen"})`);
+      if (hid.length > outOfView) items.push(`and ${hid.length - outOfView} more`);
+      out.push(`- Hidden from ${view.pc} (yours alone): ${[...items, ...secrets].join("; ")}.`);
+    }
     return out.join("\n");
   };
   // past BLOCK_MAX the farthest go first, in view down to three and out of view down to two

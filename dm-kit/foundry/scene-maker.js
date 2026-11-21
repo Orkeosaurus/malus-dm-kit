@@ -1486,7 +1486,12 @@ switch (act) {
     const yd = p => `[${Math.round((p.x - d.sceneX) * per)}, ${Math.round((p.y - d.sceneY) * per)}]`;
     // a tied token says what the party believes of it: "Hooded man (stranger; card rolf-brandt)". The DM's eyes only.
     const look = t => { try { const s = globalThis.MalusLooks?.stateOf?.(t); return s ? ` (${s})` : ""; } catch (e) { return ""; } };
-    const toks = scene.tokens.map(t => `${t.name}${look(t)}${t.hidden ? " (hidden)" : ""} ${yd({ x: t.x + t.width * d.size / 2, y: t.y + t.height * d.size / 2 })}`);
+    // walls only, as the In view block: a token no PC could see says so (issue #25, the fourth PC step, 2026-11-21)
+    const eyes = globalThis.DMHelperWatch, mid = t => ({ x: t.x + t.width * d.size / 2, y: t.y + t.height * d.size / 2 });
+    const pcs = typeof eyes?.isPC === "function" && typeof eyes?.clearSight === "function"
+      ? scene.tokens.filter(t => eyes.isPC(t.actor)).map(mid) : [];
+    const unseen = t => !t.hidden && pcs.length > 0 && !eyes.isPC(t.actor) && !pcs.some(p => eyes.clearSight(scene, p, mid(t)));
+    const toks = scene.tokens.map(t => `${t.name}${look(t)}${t.hidden ? " (hidden)" : unseen(t) ? " (out of every PC's sight)" : ""} ${yd(mid(t))}`);
     return `"${scene.name}": ${Math.round(d.sceneWidth * per)} × ${Math.round(d.sceneHeight * per)} yards` + (rec ? ` (${rec.id}: ${rec.says})` : "") +
       `\nWays in: ${(rec?.ways_in ?? []).map(w => `${w.name} ${yd(fromImage(scene, w.at))}`).join(", ") || "edges (north, south, east, west)"}` +
       `\nSpots: ${(rec?.spots ?? []).map(w => `${w.name} ${yd(fromImage(scene, w.at))}`).join(", ") || "-"}` +

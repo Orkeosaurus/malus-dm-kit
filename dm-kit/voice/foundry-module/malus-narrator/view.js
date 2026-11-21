@@ -83,7 +83,7 @@ function exitsOf(scene, a, k, forPlayer) {
     if (Math.hypot(dx, dy) > DOOR_YD) continue;
     const named = forPlayer ? null : w.getFlag?.("world", "dmHelperName");   // the DM's own label for the door
     out.push({ name: named || (w.door === SECRET() ? "secret door" : "door"), dx, dy,
-      door: DOOR[w.ds] ?? "closed", seen: clear(scene, a, m) });
+      door: DOOR[w.ds] ?? "closed", seen: clear(scene, a, m), ...(w.door === SECRET() ? { secret: true } : {}) });
   }
   for (const w of waysIn(scene)) out.push({ name: w.name, dx: (w.p.x - a.x) * k, dy: (w.p.y - a.y) * k, seen: clear(scene, a, w.p) });
   return out;

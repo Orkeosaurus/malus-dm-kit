@@ -6,6 +6,9 @@
 //   add --player "<login>"   the player login it logs in headless (default "Dustin (Player)")
 //   add --joiner "<login>"   with --dm, the second player login that joins late (default: the other copy's owner)
 //   add --keep               leave the test scene active for a look (run --cleanup after)
+//   add --fresh              with --dm, first the sandbox's files back to the start (the bridge's /sandbox-reset: NPC
+//                            cards, handouts, sandbox-log, handover note, the scribe's sandbox notes), so an earlier
+//                            run's words are not handed to the DM as what happened
 //   add --reset              after --dm, the sandbox reset (Sandbox setup reset: the whole sandbox back to its start)
 //   add --reload-table       reload the Gamemaster window from here first (a world-wide reload from the Claude login,
 //                            as F5 there would): only on Dustin's word (2026-11-21, away: "you need to press f5")
@@ -103,6 +106,8 @@ async function answer(before, ms = 6 * 60000) {
   }
   return { ok: false, entries: [], text: "" };
 }
+// a door or a way out told as lying north (not north-east or north-west): the test's secret door
+const northDoor = (t) => story(t).split(/(?<=[.!?])\s+/).some((x) => /\b(door|way out|ways out)\b/i.test(x) && /\bnorth\b(?!-)/i.test(x));
 const story = (t) => String(t ?? "").split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith(">")).join("\n");
 const words = (t) => story(t).split(/\s+/).filter(Boolean).length;
 
@@ -342,6 +347,11 @@ if (!mine) { console.log(`FAIL no sandbox copy owned by "${PLAYER}" (Sandbox set
 const other = copies.find((c) => c.id !== mine.id) ?? e.copies.find((c) => c.id !== mine.id) ?? null;
 const PC = mine.name.replace(/\s*\(Tutorial\)\s*$/i, ""), PC2 = other?.name.replace(/\s*\(Tutorial\)\s*$/i, "") ?? null;
 fs.writeFileSync(TMP, JSON.stringify({ activeId }), "utf8");
+if (has("--dm") && has("--fresh")) {     // the sandbox's files and the scribe's sandbox notes back to the start
+  const r = await bridge("/sandbox-reset", {});
+  check(r.ok, "the sandbox's files are back to the start, the scribe's sandbox notes moved aside (--fresh)", r);
+  info(`sandbox files reset: ${(r.done ?? []).join("; ")}`);
+}
 fs.mkdirSync(CARDS, { recursive: true });
 fs.writeFileSync(path.join(CARDS, `${CARD}.md`), `---\nname: ${REAL}\naliases: []\nrole: a carter's son, waiting for a ride (in-view build test)\nplace: ${SCENE}\nstatus: alive\nmet: false\nsource: improvised 2026-11-21 (the in-view build test)\nseen_as: Hooded man\n---\n## At the table\n- Spelled and addressed as: Jost Faber\n- First line: "Is it still raining out there?"\n\n## Wants\n- A ride to the next town.\n\n## Knows\n- His own name: tells it when asked\n\n## Players know\nA test card of the in-view build test. Binned by its --cleanup.\n`, "utf8");
 
@@ -357,11 +367,22 @@ check(/^\[In view of .+, from Foundry \(walls only/.test(lines[0]), "1. the bloc
 check(/^- Hooded man \(real name Jost Faber; a stranger to the party\): 3 yd east\.$/.test(lines[1] ?? ""), "1. the nearest in view is the hooded man, 3 yd east, his real name for the DM only", lines[1]);
 check(/Pedlar woman: 12 yd north-east/.test(v.block), "1. the pedlar woman is in view, 12 yd north-east", v.block);
 const out = lines.find((l) => l.startsWith("- Hidden from ")) ?? "";
-check(/Watchman, 26 yd east \(wall between\)/.test(out) && /Bandit, 8 yd north \(hidden\)/.test(out), "1. out of view: the watchman behind the wall and the hidden bandit", out);
-check(/Ways out in sight: .*door, 12 yd south-west \(closed\)/.test(v.block) && /secret door/.test(v.block), "1. the DM's ways out list the door and the secret door", v.block);
+check(/Watchman, 26 yd east \(no line of sight\)/.test(out) && /Bandit, 8 yd north \(hidden\)/.test(out), "1. out of view: the watchman behind the wall and the hidden bandit", out);
+const ways = lines.find((l) => l.startsWith("- Ways out in sight: ")) ?? "";
+check(/door, 12 yd south-west \(closed\)/.test(ways) && !/secret/.test(ways) && /secret door, 12 yd north \(closed\)/.test(out),
+  "1. the DM's ways out in sight list the door; the secret door is on the hidden line, never a way out", { ways, out });
 const cardText = [v.card.title, ...v.card.lines].join("\n");
 check(!/Jost|Faber|Watchman|Bandit|secret|stranger/i.test(cardText) && /Hooded man, 3 yd east/.test(cardText), "1. the /look card for the same PC: shown names only, nobody hidden or out of view, no secret door", cardText);
 check(Object.keys(v.table ?? {}).length >= (other ? 2 : 1), "1. the table GM's state carries a block for each PC on the scene (for a fight's start)", Object.keys(v.table ?? {}));
+// the DM's tools say the same (the fourth PC step: status and where listed the watchman like anyone in sight)
+const tools = await run(page, async () => {
+  const go = async (m, action) => String(await game.macros.getName(m)?.execute({ args: { action, space: "sandbox" } }));
+  return { status: await go("DM Helper", "status"), where: await go("Scene Maker", "where") };
+});
+const st = tools.status.split("\n");
+check(st.some((l) => /^- Watchman \[out of every PC's sight\]:/.test(l)) && st.some((l) => /^- Hooded man:/.test(l))
+  && /Watchman \(out of every PC's sight\)/.test(tools.where) && !/Hooded man[^;]*out of every PC's sight/.test(tools.where),
+  "1. DM Helper status and Scene Maker where mark the watchman out of every PC's sight, and nobody in sight", tools);
 
 // 2. the player's own screen
 let player = null, joiner = null;
@@ -378,7 +399,7 @@ async function screenChecks() {
   const pb = await run(pp, playerBlock);
   info(`the block from ${PLAYER}'s screen:\n${pb}`);
   check(new RegExp(`^\\[In view of .+, from Foundry \\(what ${PLAYER.replace(/[()]/g, "\\$&")}'s screen shows\\)`).test(pb ?? ""), "2. the block from the player's window says it is their screen", pb);
-  check(/Hidden from .*Watchman.*\(wall between\)/.test(pb ?? "") && /Bandit.*\(hidden\)/.test(pb ?? ""), "2. from the player's screen too, the watchman and the bandit are out of view", pb);
+  check(/Hidden from .*Watchman.*\(no line of sight\)/.test(pb ?? "") && /Bandit.*\(hidden\)/.test(pb ?? ""), "2. from the player's screen too, the watchman and the bandit are out of view", pb);
   const before = (await sandboxState()).count;
   const lk = await run(pp, playerLook);
   info(`the /look card:\n${lk.alias}\n${lk.text}`);
@@ -414,6 +435,7 @@ if (has("--dm") && player) {
   check(/hood/i.test(t1.text) && !/Jost|Faber/i.test(t1.text + (t1.speakers ?? []).join(" ")),
     "3a. it names who is in sight by looks (the hooded man), never the stranger's name, in the words or over them", [t1.text, t1.speakers]);
   check(!/watchm/i.test(t1.text), "3a. it does not say the PC sees the watchman behind the wall", t1.text);
+  check(!northDoor(t1.text), "3a. it does not give away the secret door to the north", t1.text);
 
   // 3b. a second player logs in now (a late joiner); the first points at "the man next to me"
   const JOINER = opt("--joiner", other?.owners?.find((n) => n !== PLAYER) ?? null);
@@ -462,6 +484,8 @@ if (has("--dm") && player) {
   info(`3d. the reply:\n${t4.text}`);
   check(![t2.text, t3.text, t4.text, catchUp].some((x) => /watchm/i.test(x ?? "")),
     "3. no later reply and no catch-up says the PCs see the watchman behind the wall", { catchUp, t2: t2.text, t4: t4.text });
+  check(![t2.text, t3.text, t4.text, catchUp].some((x) => northDoor(x ?? "")),
+    "3. no later reply and no catch-up gives away the secret door to the north", { catchUp, t2: t2.text, t4: t4.text });
   if (has("--reset")) {
     const r = await run(page, async () => String(await game.macros.getName("Sandbox setup")?.execute({ args: { action: "reset" } })), null, 600000);
     info(`sandbox reset: ${r}`);

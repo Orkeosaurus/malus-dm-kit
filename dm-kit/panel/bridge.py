@@ -2103,6 +2103,13 @@ def sandbox_reset():
     out.append("sandbox-log.md: back to the start" + (" (Tests tried kept)" if tried else ""))
     if archive_note("tutorial", "reset"):
         out.append("handover note: moved to panel\\logs")
+    if SCRIBE is not None:      # the sandbox DM's notes start over too (issue #25's fourth PC step, 2026-11-21)
+        try:
+            moved = SCRIBE.forget("tutorial", os.path.join(LOGDIR, time.strftime("scribe-tutorial-%Y-%m-%d_%H%M%S-reset")))
+            if moved:
+                out.append(f"the scribe's sandbox notes: {len(moved)} file(s) moved to panel\\logs")
+        except OSError as e:
+            log(f"scribe's sandbox notes not moved: {e!r}")
     if NPCS_SANDBOX is not None:
         NPCS_SANDBOX.reset()
     if "tutorial" in DMS:

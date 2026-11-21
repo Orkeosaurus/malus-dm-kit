@@ -37,7 +37,7 @@ test("who is out of sight within 60 yards goes on one line, with why", () => {
     { name: "Far rider", dx: 0, dy: -70, seen: false, why: "wall" },
   ]));
   assert.deepEqual(lines(b), [
-    "- Hidden from Gundrik (yours alone): Bandit, 12 yd west (hidden); Watchman, 20 yd south (not seen); Udo Brenner, 41 yd north-east (wall between).",
+    "- Hidden from Gundrik (yours alone): Bandit, 12 yd west (hidden); Watchman, 20 yd south (not seen); Udo Brenner, 41 yd north-east (no line of sight).",
   ]);
 });
 
@@ -45,7 +45,7 @@ test("at most six out of view, the rest counted", () => {
   const behind = Array.from({ length: 8 }, (_, i) => ({ name: `Guard ${i + 1}`, dx: 10 + i, dy: 0, seen: false, why: "wall" }));
   const l = lines(V.inViewBlock(view(behind)));
   assert.equal(l.length, 1);
-  assert.match(l[0], /Guard 6, 15 yd east \(wall between\); and 2 more\.$/);
+  assert.match(l[0], /Guard 6, 15 yd east \(no line of sight\); and 2 more\.$/);
   assert.doesNotMatch(l[0], /Guard 7/);
 });
 
@@ -64,7 +64,7 @@ test("the DM is told who each one really is and whether the party knows them", (
     "- Ermenrich Vanweiss (known): 6 yd south.",
     "- Hooded man (a stranger to the party): 7 yd north.",
     "- Market crowd: 9 yd east.",
-    "- Hidden from Gundrik (yours alone): Udo Brenner (a stranger to the party), 30 yd north (wall between).",
+    "- Hidden from Gundrik (yours alone): Udo Brenner (a stranger to the party), 30 yd north (no line of sight).",
   ]);
 });
 
@@ -83,7 +83,7 @@ test("several who look the same are one line, counted", () => {
   ])));
   assert.deepEqual(l, [
     "- Market crowd x3: 4 yd east.",
-    "- Hidden from Gundrik (yours alone): Toll-keeper's cousin x2, 38 yd north (wall between).",
+    "- Hidden from Gundrik (yours alone): Toll-keeper's cousin x2, 38 yd north (no line of sight).",
   ]);
 });
 
@@ -103,6 +103,20 @@ test("the ways out in sight close the DM's block, nearest first, doors with thei
     { name: "cellar hatch", dx: 0, dy: 30, seen: false, door: "closed" },
   ] })));
   assert.deepEqual(l, ["- Ways out in sight: door, 4 yd north (locked); street west, 20 yd west."]);
+});
+
+// the fourth PC step, 2026-11-21: the DM read "Ways out in sight: ...; secret door, 12 yd north" and told the
+// player of "a second shut door twelve yards north"
+test("a secret door is the DM's alone: on the hidden line, never a way out in sight; the hidden line comes last", () => {
+  const l = lines(V.inViewBlock(view([{ name: "Bandit", dx: 0, dy: -8, seen: false, why: "hidden" }], { exits: [
+    { name: "door", dx: -8, dy: 9, seen: true, door: "closed" },
+    { name: "secret door", dx: 0, dy: -12, seen: true, door: "closed", secret: true },
+    { name: "cellar hatch", dx: 3, dy: 0, seen: true, door: "locked", secret: true },
+  ] })));
+  assert.deepEqual(l, [
+    "- Ways out in sight: door, 12 yd south-west (closed).",
+    "- Hidden from Gundrik (yours alone): Bandit, 8 yd north (hidden); cellar hatch, 3 yd east (secret, locked); secret door, 12 yd north (closed).",
+  ]);
 });
 
 // ---------- /look: the player's own card ----------
@@ -146,6 +160,6 @@ test("a crowded map keeps the block near 900 characters, every part still there"
   assert.ok(b.length <= V.BLOCK_MAX && V.BLOCK_MAX <= 1000, `${b.length} chars`);
   assert.match(b, /\n- Very long description of a man in a clo…: 1 yd east\./);       // the nearest stays
   assert.match(b, /\(\d+ more in view, farther off: call status\.\)/);
-  assert.match(b, /\n- Hidden from Gundrik \(yours alone\): Very long description of a man in a clo…, 2 yd east \(wall between\)/);
+  assert.match(b, /\n- Hidden from Gundrik \(yours alone\): Very long description of a man in a clo…, 2 yd east \(no line of sight\)/);
   assert.match(b, /\n- Ways out in sight: Very long name of a way out number 1/);
 });

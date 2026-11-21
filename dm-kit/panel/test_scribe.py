@@ -410,6 +410,37 @@ class Rollup(ScribeCase):
         self.assertIn("Full notes: panel\\scribe\\notes\\2026-11-20.md and panel\\scribe\\story-so-far.md", b)
 
 
+class Forget(ScribeCase):
+    """A sandbox reset forgets the sandbox's notes (issue #25's fourth PC step, 2026-11-21: a reset or New
+    session still handed the sandbox DM an earlier test's "a watchman's lantern ... past a wall")."""
+    def note(self, mode, text):
+        self.t += 60
+        self.sc.append(mode, "player", text=text)
+        self.sc.note_pass(mode)
+        self.sc.rollup(mode, "2026-11-20")
+
+    def test_the_sandbox_starts_over_and_the_campaign_keeps_its_notes(self):
+        self.answers = ["- Sandbox thing.", "A sandbox story.", "- Campaign thing.", "A campaign story."]
+        self.note("tutorial", "sandbox line")
+        self.note("campaign", "campaign line")
+        self.assertIn("A sandbox story.", self.sc.block("tutorial"))
+        dest = os.path.join(self.tmp, "aside")
+        moved = self.sc.forget("tutorial", dest)
+        self.assertEqual(self.sc.block("tutorial"), "")
+        self.assertEqual(self.sc.pending("tutorial")[0], [])
+        self.assertIn("A campaign story.", self.sc.block("campaign"))
+        self.assertTrue(moved and all(os.path.exists(os.path.join(dest, n)) for n in moved))   # moved aside, not deleted
+        self.t += 60
+        self.sc.append("tutorial", "player", text="after the reset")
+        self.answers = ["- After."]
+        self.sc.note_pass("tutorial")
+        self.assertIn("- After.", open(self.sc.notes_path("tutorial", "2026-11-20"), encoding="utf-8").read())
+
+    def test_the_campaign_is_never_forgotten(self):
+        with self.assertRaises(ValueError):
+            self.sc.forget("campaign", os.path.join(self.tmp, "aside"))
+
+
 class Guard(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()

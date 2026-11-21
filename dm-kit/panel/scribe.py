@@ -18,7 +18,7 @@ private. The model's text is only ever a memory aid. No bridge or Foundry import
 model is a call(messages, max_tokens, temperature, timeout) -> str | None handed in.
 Campaign-neutral: no scene, actor, player or plot name lives here.
 """
-import json, os, re, threading, time
+import glob, json, os, re, threading, time
 
 GAP_HOURS = 6            # a gap this long starts a new session date
 MAX_PASS_CHARS = 6000    # transcript text in one notes pass
@@ -407,6 +407,31 @@ class Scribe:
                 f.write(f"## {h}\n{b}\n\n")
         self._write_entries(mode, [("Earlier", para)] + keep)
         self.log(f"scribe ({mode}): moved {len(moved)} older entr{'y' if len(moved) == 1 else 'ies'} to the archive")
+
+    # ---------- a sandbox reset ----------
+    def forget(self, mode, dest):
+        """A sandbox reset: move every file of this mode's notes (feed, dated notes, story so far, archive) into
+        dest and start its pointer and rollups over, so its next conversation is handed no old notes. Nothing is
+        deleted. Returns the names moved. The campaign's notes are never forgotten (ValueError)."""
+        if mode == "campaign":
+            raise ValueError("the campaign's notes are never forgotten")
+        with self.lock:
+            paths = [self.feed_path(mode), self.story_path(mode), self.archive_path(mode),
+                     *glob.glob(os.path.join(self.root, "notes", f"{mode}-*.md"))]
+            moved = []
+            for p in paths:
+                if os.path.exists(p):
+                    os.makedirs(dest, exist_ok=True)
+                    os.replace(p, os.path.join(dest, os.path.basename(p)))
+                    moved.append(os.path.basename(p))
+            st = self._state()
+            st["pointers"].pop(mode, None)
+            st["rollups"] = {k: v for k, v in st["rollups"].items() if not k.startswith(f"{mode}:")}
+            self._save_state(st)
+            self.force.discard(mode)
+        if moved:
+            self.log(f"scribe ({mode}): notes moved aside ({', '.join(moved)})")
+        return moved
 
     # ---------- the block for a new conversation ----------
     def block(self, mode, max_words=300):

@@ -339,7 +339,14 @@ attached in `panel.js` `send()` now and moves to the chat forwarder in Build 2.
   (The PC steps on 2026-11-21 found the DM describing a man on that line, then his lantern after
   "Unseen by Gundrik (a sound at most)", so the line now reads `- Hidden from Gundrik (yours
   alone): ...`, kept like a stranger's real name, and the guide and the scene mark say who is in
-  sight comes from the lines above it; a noise from there is told without who makes it.)
+  sight comes from the lines above it; a noise from there is told without who makes it. The fourth
+  PC step found the lantern again and the secret door told as a plain door, so the hidden line now
+  comes last, after "Ways out in sight"; a secret door sits on it, never among the ways out; a wall
+  reads "(no line of sight)", not "(wall between)"; DM Helper `status` and Scene Maker `where` mark
+  a token no PC can see "out of every PC's sight"; and a sandbox reset moves the scribe's sandbox
+  notes aside, since an earlier run's "a watchman's lantern ... past a wall" was handed back as
+  what happened. A tag's name is the story box's speaker, so an unmet carded NPC's tag shows their
+  `seen_as` (npc_cards.shown), the voice unchanged.)
   - Source for "in view": the sender's own Foundry client, which knows exactly what that screen
     shows (`token.visible` for every other token, while that player is looking at the scene their
     token is on), attached to the line it sends. From the Gamemaster login (which sees everything),

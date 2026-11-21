@@ -12,7 +12,8 @@ Pure: no Foundry, no Claude Code. Tested by test_scene_view.py through the bridg
 import re
 
 SET_SCENE = ("[Set the scene first: {why}. The table has not been told what the characters see here: who is in sight "
-             "comes from the In view block's lines above its \"Hidden from\" line, which is yours alone. Table business "
+             "and the ways out come from the In view block's lines above its last line, \"Hidden from\", which is yours "
+             "alone, as is anyone status or where marks out of every PC's sight. Table business "
              "(music, settings, how-to) does not need it: answer that and leave the scene for the first line spoken or "
              "done in the game.]")
 VIEW_HEAD = "[In view of "

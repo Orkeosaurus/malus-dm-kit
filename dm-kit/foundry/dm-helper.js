@@ -1183,9 +1183,12 @@ switch (act) {
       const near = pcPts.map(x => ({ n: x.t.name, d: Math.hypot(x.p.x - p.x, x.p.y - p.y) * YD })).sort((x, y) => x.d - y.d)[0];
       return { t, near };
     }).sort((x, y) => (x.near?.d ?? 1e9) - (y.near?.d ?? 1e9));
+    // nobody a PC could see is told as seen: walls only, as the In view block's (issue #25, the fourth PC step)
+    const unseen = t => !t.hidden && pcPts.length > 0 && typeof EYES?.clearSight === "function"
+      && !pcPts.some(x => EYES.clearSight(scene, x.p, centreOf(t)));
     if (others.length) out.push(`Others (${others.length}${others.length > 15 ? ", nearest 15" : ""}):`);
     for (const { t, near } of others.slice(0, 15)) {
-      out.push(`- ${t.name}${t.hidden ? " [hidden]" : ""}: ${whereIs(t)}${near ? `, ${Math.round(near.d)} yd from ${near.n}` : ""}` +
+      out.push(`- ${t.name}${t.hidden ? " [hidden]" : unseen(t) ? " [out of every PC's sight]" : ""}: ${whereIs(t)}${near ? `, ${Math.round(near.d)} yd from ${near.n}` : ""}` +
         `${wounds(t.actor) ? `, ${wounds(t.actor)}` : ""}${t.actor?.effects?.size ? `; ${fx(t.actor)}` : ""}.`);
     }
     const doors = scene.walls.filter(w => w.door && w.ds !== 0);
