@@ -115,3 +115,99 @@ test("a meet chore runs Scene Maker meet on the token's id, in the chore's space
     "skipped: the players' map is not in this chore's space now");
   assert.equal(await hand.runChore({ kind: "dance", args: {} }, n.e), `skipped: no such chore "dance"`);
 });
+
+// ---------- the gatekeeper's requests and "Table help" posts (issue #35, brief haiku-gatekeeper.md) ----------
+const macroLog = () => {
+  const calls = [];
+  const answers = { score: (a) => (a.next ? "no score music is playing" : a.want ? `layer 1: "${a.want}" music, 9 tracks shuffled; now "Jig". The score is held` : a.hold === false ? "the score is back on" : "?"),
+    next: () => "layer 1: Reel of the Dead", volume: (a) => `layer 1 volume ${a.value}`, stop: () => "stopped layer 1" };
+  return { calls, macro: (n) => (n === "YouTube Music" ? { execute: async ({ args }) => { calls.push(args); return answers[args.action]?.(args) ?? "?"; } } : null) };
+};
+const actor = (name, sys = {}, money = []) => ({ name, system: { status: { wounds: { value: 9, max: 14 }, fortune: { value: 2 }, fate: { value: 3 }, ...sys } },
+  items: money.map(([n, q]) => ({ type: "money", name: n, system: { quantity: { value: q } } })) });
+
+test("helpCard: a small out-of-character line under the asker's name, escaped", () => {
+  const c = hand.helpCard("Hover over it & press <T>.", "Dana");
+  assert.match(c, /class="malus-help"/);
+  assert.match(c, /Dana/);
+  assert.match(c, /&amp; press &lt;T&gt;/);
+});
+
+test("a post chore posts the answer from Table help, flagged so nothing forwards it", async () => {
+  const posted = [];
+  const r = await hand.runChore({ kind: "post", mode: "tutorial", args: { text: "Press T.", to: "Dana" } }, { post: async (m) => posted.push(m) });
+  assert.equal(r, "posted");
+  assert.equal(posted[0].speaker.alias, "Table help");
+  assert.deepEqual(posted[0].flags.world, { malusDM: true, kind: "help" });
+  assert.equal((await hand.runChore({ kind: "post", args: { text: "" } }, { post: async () => {} })).startsWith("failed"), true);
+});
+
+test("music requests: next falls back to the plain skip, volume stays between 10 and 60, want, fit and stop", async () => {
+  const posted = [];
+  const run = async (request, arg = "", vol = 30) => {
+    const m = macroLog();
+    const env = { macro: m.macro, volume: () => vol, post: async (x) => posted.push(x), user: () => ({ id: "uD", isGM: true }), owner: () => true };
+    const r = await hand.runChore({ kind: "request", mode: "tutorial", args: { request, arg, user_id: "uD", who: "Dana", owner: "login" } }, env);
+    return { r, calls: m.calls };
+  };
+  let x = await run("music next");
+  assert.deepEqual(x.calls.map((c) => c.action), ["score", "next"]);
+  assert.match(x.r, /Skipped\. Now playing "Reel of the Dead"/);
+  x = await run("music louder", "", 30);
+  assert.deepEqual(x.calls[0], { action: "volume", value: 40, layer: 1 });
+  x = await run("music louder", "", 55);
+  assert.equal(x.calls[0].value, 60);
+  x = await run("music louder", "", 100);
+  assert.equal(x.calls.length, 0, "already louder than the helper may set it");
+  assert.match(x.r, /60/);
+  x = await run("music quieter", "", 100);
+  assert.equal(x.calls[0].value, 60);
+  x = await run("music quieter", "", 15);
+  assert.equal(x.calls[0].value, 10);
+  x = await run("music quieter", "", 10);
+  assert.equal(x.calls.length, 0);
+  x = await run("music want", "tavern");
+  assert.deepEqual(x.calls[0], { action: "score", want: "tavern" });
+  assert.match(x.r, /Jig/);
+  x = await run("music fit");
+  assert.deepEqual(x.calls[0], { action: "score", hold: false });
+  x = await run("music stop");
+  assert.deepEqual(x.calls[0], { action: "stop", layer: 1 });
+  assert.ok(posted.length >= 8 && posted.every((p) => p.speaker.alias === "Table help"));
+});
+
+test("music from a login that isn't the table's own is refused here too; a failure posts nothing", async () => {
+  const m = macroLog();
+  const posted = [];
+  const env = { macro: m.macro, volume: () => 30, post: async (x) => posted.push(x), user: () => ({ id: "uK", isGM: false }), owner: () => false };
+  const r = await hand.runChore({ kind: "request", args: { request: "music next", user_id: "uK", who: "Kim", owner: "login" } }, env);
+  assert.match(r, /^failed:/);
+  assert.equal(m.calls.length, 0);
+  assert.equal(posted.length, 0);
+  const cfg = await hand.runChore({ kind: "request", args: { request: "music stop", user_id: "uK", who: "Kim", owner: "config" } }, env);
+  assert.match(cfg, /stopped/i, "an owner by the config's id list");
+  const none = await hand.runChore({ kind: "request", args: { request: "music stop", user_id: "uD", owner: "login" } },
+    { ...env, macro: () => null, owner: () => true });
+  assert.match(none, /^failed: no YouTube Music macro/);
+});
+
+test("sheet requests read the asker's own character: purse, Wounds, Fortune and Fate", async () => {
+  const posted = [];
+  const a = actor("Brakka Stonefist", {}, [["Gold Crown", 2], ["Silver Shilling", 11], ["Brass Penny", 0]]);
+  const env = { post: async (x) => posted.push(x), user: () => ({ id: "uD" }), actorFor: () => a };
+  const ask = (request) => hand.runChore({ kind: "request", mode: "campaign", args: { request, user_id: "uD", who: "Dana" } }, env);
+  assert.equal(await ask("sheet wounds"), "Brakka has 9 of 14 Wounds.");
+  assert.equal(await ask("sheet fortune"), "Brakka has 2 Fortune and 3 Fate.");
+  assert.equal(await ask("sheet purse"), "Brakka carries 2 Gold Crown, 11 Silver Shilling.");
+  assert.match(await hand.runChore({ kind: "request", args: { request: "sheet purse", user_id: "uX" } }, { ...env, actorFor: () => null }), /^failed:/);
+  assert.match(await hand.runChore({ kind: "request", args: { request: "sheet hp" } }, env), /^failed: no such request/);
+});
+
+test("users: who plays which PC, and the table's own logins (GM logins, the players of the PC played from the GM window)", () => {
+  const gmPCActor = { id: "aB", name: "Brakka Stonefist" };
+  const users = [{ id: "g", name: "Gamemaster", isGM: true }, { id: "uD", name: "Dana", isGM: false }, { id: "uK", name: "Kim", isGM: false }];
+  const pcs = { g: gmPCActor, uD: gmPCActor, uK: { id: "aY", name: "Ysolde" } };
+  const list = hand.userList(users, (u) => pcs[u.id] ?? null, [users[1]]);
+  assert.deepEqual(list, [{ id: "g", name: "Gamemaster", pc: "Brakka Stonefist", owner: true },
+    { id: "uD", name: "Dana", pc: "Brakka Stonefist", owner: true }, { id: "uK", name: "Kim", pc: "Ysolde", owner: false }]);
+});

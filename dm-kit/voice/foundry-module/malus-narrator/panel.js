@@ -371,7 +371,9 @@ async function send(text, kind = "player") {
   if (!text) return;
   if (vn && kind === "player") vnClose();   // answering mid-reply: show the rest in the log
   const extra = kind === "whisper" ? { from: `${game.user.name} (${pcNameOf(game.user)})`, pc: pcNameOf(game.user), in_log: true,
-    user_id: game.user.id } : {};   // user_id: only its sender's panel shows it (private.js)
+    user_id: game.user.id } : kind === "player" ? { user_id: game.user.id } : {};   // user_id: only its sender's panel
+  // shows a whisper (private.js); a typed line's sender is who the gatekeeper answers (gate.py). Over the relay the
+  // table GM's window puts the socket's sender here, never what the body says.
   // say who is acting (sandbox and campaign alike, 2026-11-20): the DM gets one stream from every login
   if (kind === "player" && !/^Let's begin/.test(text) && (tutorial() || pc())) {
     const who = (pc()?.name ?? game.user.name).replace(/\s*\(Tutorial\)$/, "");
@@ -955,7 +957,7 @@ function initChatBridge() {
       const machine = machinePost(msg, author) ? { machine: true, speaker: msg.speaker?.alias || author.name } : {};
       // kind "chat": the bridge sends questions and lines that name the DM on at once, and holds
       // the rest of the table talk for the DM Helper's next digest (bridge.py, watch.py)
-      direct("/say", { mode: m, kind: "chat", story_box: true, chat: text, author: `${author.name}${as}`, ...machine,
+      direct("/say", { mode: m, kind: "chat", story_box: true, chat: text, author: `${author.name}${as}`, user_id: author.id, ...machine,
         text: `[OOC chat] ${author.name}${as}: ${text}` }).catch((e) => console.warn("Malus DM | chat forward", e));
     } catch (e) { console.warn("Malus DM | chat forward", e); }
   });

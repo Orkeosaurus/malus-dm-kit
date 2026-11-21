@@ -124,6 +124,8 @@ class TestStraightThrough(unittest.TestCase):
 
     def test_answer_to_the_dms_question_by_name(self):
         self.assertEqual(G.straight("the left one", asked_first=True), "answers the DM's question")
+        self.assertIsNone(G.straight("how do i attack him", asked_first=True))     # a question back is asked
+        self.assertIsNone(G.straight("left, is that safe?", asked_first=True))
         reply = "The gate creaks open.\n\nBrakka, which way do you go?"
         self.assertTrue(G.asked_by_name(reply, ["Brakka", "Dana"]))
         self.assertFalse(G.asked_by_name(reply, ["Ysolde", "Kim"]))
@@ -500,7 +502,8 @@ class Routing(unittest.TestCase):
     def test_a_request_runs_and_the_dm_is_told(self):
         self.say_as("next music", kind="chat")
         ch = bridge.CHORES.take()
-        self.assertEqual((ch[0]["kind"], ch[0]["args"]["request"], ch[0]["args"]["user_id"]), ("request", "music next", "uD"))
+        self.assertEqual((ch[0]["kind"], ch[0]["args"]["request"], ch[0]["args"]["user_id"], ch[0]["args"]["owner"]),
+                         ("request", "music next", "uD", "login"))
         self.assertEqual(self.queued(), [])
         for chore, answer in bridge.CHORES.done([{"id": ch[0]["id"], "answer": "Skipped. Now playing Song 2."}]):
             self.dm.gate_done(chore, answer)
@@ -531,7 +534,8 @@ class Routing(unittest.TestCase):
         with open(bridge.HAND.config_path, "w", encoding="utf-8") as f:
             json.dump({"gate": {"tutorial": "on", "owners": ["uK"]}}, f)
         self.say_as("skip it", who="Kim", pc="Ysolde", uid="uK")
-        self.assertEqual(bridge.CHORES.take()[0]["kind"], "request")
+        ch = bridge.CHORES.take()[0]
+        self.assertEqual((ch["kind"], ch["args"]["owner"]), ("request", "config"))
 
     def test_rules_go_to_the_clerk_in_public(self):
         self.say_as("is dodge an action?")
@@ -616,12 +620,48 @@ class Routing(unittest.TestCase):
         dids = [r["dm_did"] for r in self.gate_log() if r.get("dm_did", "").startswith("answered")]
         self.assertEqual(dids, ["answered: Press T, friend."] * 2)
 
+    def test_the_test_switch_holds_for_a_while(self):
+        self.assertTrue(bridge.gate_hold("tutorial", "off", 60)["ok"])
+        try:
+            self.say_as("how do i target")
+            self.assertEqual(len(self.queued()), 1)
+            self.assertEqual(self.gate_log(), [])
+            self.assertFalse(bridge.gate_hold("tutorial", "maybe", 60)["ok"])
+        finally:
+            bridge.gate_hold("tutorial", "off", 0)
+        self.assertEqual(bridge.GATE_HOLD, {})
+        self.say_as("how do i target")
+        self.assertEqual(self.queued(), [])
+
     def test_off_is_today(self):
         with open(bridge.HAND.config_path, "w", encoding="utf-8") as f:
             json.dump({"gate": {"tutorial": "off"}}, f)
         self.say_as("how do i target")
         self.assertEqual(len(self.queued()), 1)
         self.assertEqual(self.gate_log(), [])
+
+
+class Report(unittest.TestCase):
+    def test_report_counts_and_joins_what_the_dm_did(self):
+        import gate_report as GR
+        import usage_report as UR
+        t = time.time()
+        recs = [{"t": t, "gid": "a", "mode": "campaign", "gate": "watch", "who": "Dana", "door": "ic", "line": "how do i target",
+                 "verdict": "HELP", "why": "the gate's verdict", "ms": 1200},
+                {"t": t, "gid": "a", "mode": "campaign", "dm_did": "answered: Press T."},
+                {"t": t, "gid": "b", "mode": "campaign", "gate": "watch", "who": "Kim", "door": "ic", "line": "I run",
+                 "verdict": "DM", "why": "speech or an action", "ms": 0},
+                {"t": t, "gid": "c", "mode": "campaign", "gate": "watch", "who": "Kim", "door": "ooc", "line": "x",
+                 "verdict": "DM", "why": "the gate failed: slower than 4 s", "ms": 4000}]
+        s = GR.summarize(recs)[("campaign", "watch")]
+        self.assertEqual((s["lines"], s["straight"], len(s["kept"]), s["failures"]), (3, 1, 1, {"the gate failed": 1}))
+        out = GR.render(GR.summarize(recs), "T")
+        self.assertIn("would have kept from the DM: 1 of 3", out)
+        self.assertIn("the DM: answered: Press T.", out)
+        self.assertIn("median 2.6 s, worst 4.0 s", out)
+        u = UR.summarize([{"t": t, "mode": "campaign", "kind": "gate", "model": G.MODEL, "input": 3, "answer": "DM"}])
+        self.assertEqual(u["campaign"]["hand"]["jobs"], {"gate": 1})
+        self.assertEqual(u["campaign"]["turns"], 0)
 
 
 if __name__ == "__main__":

@@ -122,6 +122,20 @@ model is off it keeps the scribe's notes. Settings: hand-config.json; logs: logs
                       {hold_local: seconds} (the PC test) holds the local model off for the scribe, 0 lets go
   POST /say kind "chat" with machine: true  a post no person typed (a module's weather, a result card): never
                       screened, never a turn; it rides in the next digest as "Table: <speaker>: <text>"
+
+The gatekeeper (2026-11-21, brief project-files/briefs/haiku-gatekeeper.md, issue #35; gate.py): every line a person
+types (say kinds "player" and "chat"; never a roll, a whisper, a handover or start-up turn, a huddle or a break) is
+sorted first: DM (as before), HELP (a "Table help" post by hand.js, chore "post"), CLERK (the rules clerk, answer
+posted for everyone), DO (a request from dm-kit\\hand\\requests.json, chore "request"), TALK (held for the digest).
+Code passes story lines straight through; one warm Haiku decides the rest, and anything slow, failed or unsure goes to
+the DM. The DM gets a digest line for each line kept from it. hand-config.json "gate": off | watch | on per mode
+(watch: labelled in logs\\gate.log, nothing changed; gate_report.py reads it). With the gate on for a mode, the local
+model's chat screen is not used there.
+  GET  /gate          its switches, whether the warm process is ready, its verdicts and size, lines waiting
+  POST /gate          {kill: true}  end the warm process (the PC test): lines go to the DM while a fresh one starts;
+                      {mode, set: off|watch|on, seconds}  the PC test's own switch for a while (never written to a file)
+  POST /hand-state    also {users: [{id, name, pc, owner}], turn}: who plays which PC, the table's own logins, whose
+                      turn it is in a fight (the gate's prompt and its music rule)
 """
 import glob, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -231,6 +245,8 @@ STANDIN = {"down_since": None, "on": False, "mode": "campaign", "final_done": se
 GATE = None      # G.Gate, made in main()
 GATE_LOG = os.path.join(LOGDIR, "gate.log")
 HAND_SEEN = {"t": 0.0}          # the last POST /hand-state from any mode: someone is there to post "Table help"
+GATE_HOLD = {}                  # mode -> (off | watch | on, until): the PC test's own switch (POST /gate {mode, set,
+                                # seconds}), never written to hand-config.json, gone when the bridge restarts
 LOST = re.compile(r"no conversation found|could not (?:find|resume)|session[^\n]{0,40}not found", re.I)
 
 
@@ -1712,6 +1728,9 @@ class DM:
         """off | watch | on for this mode (hand-config.json "gate"); off without a gate."""
         if GATE is None or HAND is None:
             return "off"
+        held = GATE_HOLD.get(self.mode)
+        if held and time.time() < held[1]:
+            return held[0]
         return G.mode_of(HAND.cfg(), self.mode)
 
     def _gate_item(self, kind, text, chat, author, user_id, view, gm):
@@ -1801,7 +1820,8 @@ class DM:
                 for old in list(self.gate_open)[:-20]:
                     del self.gate_open[old]
             CHORES.add(self.mode, "request", {"request": d["request"], "arg": d.get("arg") or "", "user_id": a["id"],
-                                              "who": a["name"], "pc": a["pc"] or "", "gid": it["gid"]}, why="table request")
+                                              "who": a["name"], "pc": a["pc"] or "", "owner": a["owner"], "gid": it["gid"]},
+                       why="table request")
             return f"asked hand.js: {d['request']}"
         if v == "CLERK":
             if CLERK is None:
@@ -2004,13 +2024,13 @@ def hand_user(user_id):
 
 
 def is_owner(user_id, u=None):
-    """One of the table's own logins: a GM login or a player of the PC played from the GM window (hand.js says which),
-    or an id in hand-config.json gate.owners. By id, never by name."""
+    """One of the table's own logins, by id, never by name: "config" (an id in hand-config.json gate.owners), "login"
+    (a GM login or a player of the PC played from the GM window: hand.js says which, and checks again), or ""."""
     if not user_id:
-        return False
+        return ""
     if str(user_id) in G.config(HAND.cfg() if HAND else {})["owners"]:
-        return True
-    return bool((u if u is not None else hand_user(user_id)).get("owner"))
+        return "config"
+    return "login" if (u if u is not None else hand_user(user_id)).get("owner") else ""
 
 
 def gate_system():
@@ -2027,10 +2047,31 @@ def gate_system():
 def gate_status():
     """GET /gate: the gate's switches, whether its warm process is ready, and the lines waiting (for tests)."""
     c = HAND.cfg() if HAND else {}
-    return {"gate": G.config(c), "ready": bool(GATE and GATE.ready()), "started": GATE.started if GATE else 0,
+    held = {m: v[0] for m, v in GATE_HOLD.items() if time.time() < v[1]}
+    return {"gate": G.config(c), "held": held, "ready": bool(GATE and GATE.ready()), "started": GATE.started if GATE else 0,
             "failed": GATE.failed if GATE else 0, "hand_alive": hand_alive(),
             "verdicts": GATE.cur.verdicts if GATE and GATE.cur else 0, "ctx": GATE.cur.ctx if GATE and GATE.cur else 0,
-            "waiting": {m: (d.sorter.pending if d.sorter else 0) for m, d in DMS.items()}}
+            "waiting": {m: (d.sorter.pending if d.sorter else 0) for m, d in DMS.items()},
+            "users": next((st.get("users") for st in sorted(HAND_STATE.values(), key=lambda x: -float(x.get("t") or 0))
+                           if st.get("users")), [])}
+
+
+def gate_hold(mode, setting, seconds):
+    """POST /gate {mode, set, seconds} (the PC test): this mode's gate is off | watch | on for that long, whatever
+    hand-config.json says; seconds 0 lets go. Never written to a file."""
+    m = "tutorial" if mode == "tutorial" else "campaign"
+    if setting not in G.MODES:
+        return {"ok": False, "why": "set is off, watch or on"}
+    try:
+        n = max(0.0, min(3600.0, float(seconds)))
+    except (TypeError, ValueError):
+        return {"ok": False, "why": "seconds is a number"}
+    if n:
+        GATE_HOLD[m] = (setting, time.time() + n)
+    else:
+        GATE_HOLD.pop(m, None)
+    log(f"gate ({m}): {setting} for {round(n)} s (PC test)" if n else f"gate ({m}): the test's switch is lifted")
+    return {"ok": True, "mode": m, "set": setting if n else None, "seconds": round(n)}
 
 
 def gate_kill():
@@ -2613,6 +2654,8 @@ class Handler(BaseHTTPRequestHandler):
                 GATE.wake()                             # the table GM's window is open: warm the gate up
             return self._send(200, {"ok": True})
         if self.path == "/gate":
+            if data.get("set") is not None:
+                return self._send(200, gate_hold(data.get("mode"), str(data.get("set")), data.get("seconds", 300)))
             return self._send(200, gate_kill() if data.get("kill") else gate_status())
         if self.path == "/hand-test":
             try:

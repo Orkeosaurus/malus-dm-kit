@@ -8,8 +8,18 @@
 //     (POST /chores-done). A chore the bridge held for more than a minute never comes: late music is worse than none;
 //   - every 5 s, and soon after a token changes, tells the bridge who is on the players' map by the name the players
 //     can read (no hidden token, no player's token) and what the score plays (POST /hand-state).
-// Players never see any of this. Campaign-neutral: no scene, actor or plot name in this file.
+// The gatekeeper (2026-11-21, brief project-files/briefs/haiku-gatekeeper.md, #35; panel\gate.py) adds two chores:
+//   - post: an answer from the how-to sheet, posted in the chat for everyone from "Table help" (a small out-of-character
+//     line, flagged world.malusDM with kind "help", so the chat forward never sends it back to the DM);
+//   - request: one entry of dm-kit/hand/requests.json (music next, louder, quieter, want, fit, stop; sheet purse,
+//     wounds, fortune), run here and confirmed in one "Table help" line. Music only for the table's own logins (GM
+//     logins and the players of the PC played from the GM window, checked again here; or an id in hand-config.json),
+//     a sheet read only for the asker's own character. An answer that starts "failed:" posts nothing: the bridge
+//     hands the line to the DM. Nothing here moves, speaks, rolls or decides for a character or changes a sheet.
+// /hand-state also says who plays which PC and which logins are the table's own (users), and whose turn it is.
+// Players see only the "Table help" lines. Campaign-neutral: no scene, actor or plot name in this file.
 import { sceneSpace, modeOfSpace } from "./space.js";
+import { pcOf, gmPC, playersOf, tutorialCopyOf } from "./party.js";
 const BRIDGE = "http://127.0.0.1:30777";
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const READABLE = new Set([30, 50]);     // CONST.TOKEN_DISPLAY_MODES HOVER and ALWAYS: players can read the name
@@ -64,7 +74,95 @@ export async function runChore(ch, env) {
     const args = { action: "meet", who: t.id, name: String(a.name ?? "").trim(), space };
     return String((await m.execute({ args, ...args })) ?? "");
   }
+  if (ch?.kind === "post") {
+    const text = String(a.text ?? "").trim();
+    if (!text) return "failed: nothing to post";
+    await env.post(helpMessage(text, a.to));
+    return "posted";
+  }
+  if (ch?.kind === "request") return runRequest(ch, env);
   return `skipped: no such chore "${ch?.kind}"`;
+}
+
+// ---------- the gatekeeper's requests (requests.json) ----------
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+export const helpCard = (text, to) => `<div class="malus-help">${to ? `<span class="mh-to">${esc(to)}:</span> ` : ""}${esc(text)}</div>`;
+const OOC = 1;                       // CONST.CHAT_MESSAGE_STYLES.OOC in Foundry 12 to 14
+const helpMessage = (text, to) => ({ speaker: { alias: "Table help" }, content: helpCard(text, to), style: OOC,
+  flags: { world: { malusDM: true, kind: "help" } } });
+export const VOLUME_MAX = 60, VOLUME_MIN = 10, VOLUME_STEP = 10;   // the narrator must stay clear of the music
+
+// The logins hand.js tells the bridge about: {id, name, pc, owner}. owner: a GM login, or a player of the PC played
+// from the GM window (gmPlayers).
+export function userList(users, pcFor, gmPlayers) {
+  const own = new Set((gmPlayers ?? []).map((u) => u.id));
+  return [...(users ?? [])].map((u) => ({ id: u.id, name: u.name, pc: pcFor(u)?.name ?? null, owner: !!u.isGM || own.has(u.id) }));
+}
+
+const nowPlaying = (r) => /now "([^"]+)"/.exec(r)?.[1] ?? /^layer 1: (.+)$/.exec(r)?.[1] ?? null;
+const first = (name) => String(name ?? "").replace(/\s*\(Tutorial\)\s*$/, "").split(/\s+/)[0];
+
+async function runRequest(ch, env) {
+  const a = ch?.args ?? {};
+  const say = async (line) => { await env.post?.(helpMessage(line, a.who)); return line; };
+  const req = String(a.request ?? "");
+  if (req.startsWith("music ")) {
+    const user = env.user?.(a.user_id);
+    if (a.owner !== "config" && !(user && env.owner?.(user))) return "failed: music is changed only from the table's own login";
+    const m = env.macro?.("YouTube Music");
+    if (!m) return "failed: no YouTube Music macro";
+    const run = async (args) => String((await m.execute({ args, ...args })) ?? "");
+    const bad = (r) => /^(GM only|Foundry Tube|FAILED|the Malus Narrator module)/i.test(r);
+    if (req === "music next") {
+      let r = await run({ action: "score", next: true });
+      if (/no score music is playing/i.test(r)) r = await run({ action: "next", layer: 1 });
+      if (bad(r)) return `failed: ${r}`;
+      const t = nowPlaying(r);
+      return say(t && t !== "nothing" ? `Skipped. Now playing "${t}".` : "Skipped, but nothing is queued after it.");
+    }
+    if (req === "music louder" || req === "music quieter") {
+      const cur = Number(env.volume?.() ?? 30);
+      const v = req === "music louder" ? Math.min(VOLUME_MAX, cur + VOLUME_STEP) : Math.max(VOLUME_MIN, Math.min(cur, VOLUME_MAX + VOLUME_STEP) - VOLUME_STEP);
+      if (req === "music louder" && v <= cur) return say(`The music is as loud as Table help sets it (${VOLUME_MAX}).`);
+      if (req === "music quieter" && v >= cur) return say(`The music is as quiet as Table help sets it (${VOLUME_MIN}).`);
+      const r = await run({ action: "volume", value: v, layer: 1 });
+      if (bad(r)) return `failed: ${r}`;
+      return say(`Music ${req === "music louder" ? "louder" : "quieter"} (volume ${v}).`);
+    }
+    if (req === "music want") {
+      const kind = String(a.arg ?? "").trim();
+      if (!kind) return "failed: no kind of music named";
+      const r = await run({ action: "score", want: kind });
+      if (bad(r) || /^sound is locked/i.test(r)) return `failed: ${r}`;
+      if (/^nothing in the music library fits/i.test(r)) return say(`No music in the library fits "${kind}".`);
+      const t = nowPlaying(r);
+      return say(`Now playing "${t ?? kind}" (${kind}).`);
+    }
+    if (req === "music fit") {
+      const r = await run({ action: "score", hold: false });
+      if (bad(r)) return `failed: ${r}`;
+      return say("The music follows the scene again.");
+    }
+    if (req === "music stop") {
+      const r = await run({ action: "stop", layer: 1 });
+      if (bad(r)) return `failed: ${r}`;
+      return say("Music stopped.");
+    }
+  }
+  if (req.startsWith("sheet ")) {
+    const actor = env.actorFor?.(a.user_id, ch?.mode);
+    if (!actor) return "failed: the asker plays no character here";
+    const st = actor.system?.status ?? {};
+    const who = first(actor.name);
+    if (req === "sheet wounds") return say(`${who} has ${st.wounds?.value ?? "?"} of ${st.wounds?.max ?? "?"} Wounds.`);
+    if (req === "sheet fortune") return say(`${who} has ${st.fortune?.value ?? 0} Fortune and ${st.fate?.value ?? 0} Fate.`);
+    if (req === "sheet purse") {
+      const coins = [...(actor.items ?? [])].filter((i) => i.type === "money" && Number(i.system?.quantity?.value) > 0)
+        .map((i) => `${Number(i.system.quantity.value)} ${i.name}`);
+      return say(coins.length ? `${who} carries ${coins.join(", ")}.` : `${who} carries no money.`);
+    }
+  }
+  return `failed: no such request "${req}"`;
 }
 
 // ---------- on the table GM's client ----------
@@ -90,8 +188,10 @@ async function sendState() {
   const scene = playersScene(game.users, game.scenes);
   if (!scene) return;
   try {
+    const c = game.combat?.started ? game.combat.combatant : null;
     await post("/hand-state", { mode: modeOfSpace(sceneSpace(scene)), scene: scene.name,
-      tokens: visibleNPCs(scene, isPlayerToken), score: await scoreNow() });
+      tokens: visibleNPCs(scene, isPlayerToken), score: await scoreNow(),
+      users: userList(game.users, (u) => pcOf(u), playersOf(gmPC())), turn: c && !c.hidden ? first(c.name) : null });
     stateSent = Date.now();
   } catch { /* bridge not running: next time */ }
 }
@@ -106,7 +206,10 @@ async function chores() {
     const list = r.ok ? (await r.json()).chores ?? [] : [];
     if (list.length) {
       const env = { scene: playersScene(game.users, game.scenes), isPlayerToken, macro: (n) => game.macros.getName(n),
-        soundscape: globalThis.MalusSoundscape };
+        soundscape: globalThis.MalusSoundscape, post: (m) => ChatMessage.create(m), user: (id) => game.users.get(id),
+        owner: (u) => u.isGM || playersOf(gmPC()).some((p) => p.id === u.id),
+        volume: () => globalThis.tubeApp?.tabVolumes?.[0] ?? 30,
+        actorFor: (id, mode) => { const p = pcOf(game.users.get(id)); return mode === "tutorial" ? tutorialCopyOf(p) : p; } };
       const results = [];
       for (const ch of list) {
         let answer;
@@ -126,6 +229,9 @@ async function chores() {
 export function initHand() {
   if (globalThis.MalusHand) return;
   globalThis.MalusHand = { run: () => chores(), state: () => sendState(), runChore, visibleNPCs, playersScene };
+  const css = document.createElement("style");     // "Table help" lines, on every window
+  css.textContent = `.malus-help{font-size:12px;font-style:italic;opacity:.85;border-left:2px solid #7a6440;padding-left:6px}.malus-help .mh-to{font-style:normal;font-weight:bold}`;
+  document.head.appendChild(css);
   if (!game.user.isGM) return;
   for (const h of ["createToken", "updateToken", "deleteToken", "canvasReady"]) Hooks.on(h, () => { if (tableGM()) stateSoon(); });
   Hooks.on("updateUser", (u, changes) => { if ("viewedScene" in (changes ?? {}) && tableGM()) stateSoon(); });

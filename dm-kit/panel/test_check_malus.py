@@ -189,5 +189,29 @@ class Hand(unittest.TestCase):
         self.assertEqual((r["state"], calls), ("info", []))
 
 
+class Gate(unittest.TestCase):
+    """The gatekeeper's line (2026-11-21, issue #35): its switches and whether its warm process is ready."""
+    def check(self, st, answer=None, err=None):
+        def get(url):
+            if err:
+                raise err
+            return answer
+        return cm.check_gate(dict(C, bridge_url="http://127.0.0.1:30777"), st, get=get)
+
+    def test_ready_not_ready_off_and_down(self):
+        on = {"gate": {"tutorial": "on", "campaign": "watch"}, "ready": True, "hand_alive": True}
+        r = self.check({"health": {}}, on)
+        self.assertEqual(r["state"], "ok")
+        self.assertIn("sandbox on, campaign watch", r["detail"])
+        r = self.check({"health": {}}, dict(on, ready=False))
+        self.assertEqual(r["state"], "info")
+        self.assertIn("go to the DM until it is", r["detail"])
+        r = self.check({"health": {}}, {"gate": {"tutorial": "off", "campaign": "off"}, "ready": False})
+        self.assertEqual(r["state"], "info")
+        self.assertIn("switched off", r["detail"])
+        self.assertEqual(self.check({"health": {}}, err=TimeoutError())["state"], "warn")
+        self.assertEqual(self.check({"health": None}, on)["state"], "info")
+
+
 if __name__ == "__main__":
     unittest.main()

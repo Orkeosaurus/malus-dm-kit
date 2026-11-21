@@ -434,6 +434,26 @@ def check_hand(c, st, post=post_json):
                   "(quiet-table nudges, music moods, names on tokens).", "Nothing to do before play. Tell Claude if it stays.")
 
 
+def check_gate(c, st, get=get_json):
+    """The gatekeeper (2026-11-21, brief haiku-gatekeeper.md): its switches, and whether its warm Haiku is ready. No call."""
+    name = "Gatekeeper (sorts typed lines)"
+    if st.get("health") is None:
+        return result("gate", name, "info", "Can't tell: the DM isn't running.")
+    try:
+        r = get(c["bridge_url"] + "/gate") or {}
+    except Exception as e:
+        return result("gate", name, "warn", f"The bridge didn't answer ({e.__class__.__name__}).",
+                      "Nothing to do before play: every line goes to the DM. Tell Claude if it stays.")
+    g = r.get("gate") or {}
+    modes = f"sandbox {g.get('tutorial', '?')}, campaign {g.get('campaign', '?')}"
+    if all(g.get(m) == "off" for m in ("tutorial", "campaign")):
+        return result("gate", name, "info", "It is switched off in panel\\hand-config.json: every line goes to the DM.")
+    if r.get("ready"):
+        return result("gate", name, "ok", f"Warm and ready ({modes}).")
+    return result("gate", name, "info", f"Not warm yet ({modes}): typed lines go to the DM until it is. It warms by itself "
+                  "once the Gamemaster window is open.")
+
+
 def check_players(c, st):
     h = fresh_health(c, st)
     if not h:
@@ -486,7 +506,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
-         "local", "hand", "space", "players", "versions"]
+         "local", "hand", "gate", "space", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -495,6 +515,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "hand": check_hand,
+        "gate": check_gate,
         "space": check_space,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
@@ -605,7 +626,7 @@ def main(argv):
         time.sleep(c["retry_seconds"])
         redo = [k for k, r in res.items() if r["state"] in ("wait", "fail")]
         # what depends on the GM window or the bridge is looked at again with them
-        redo += [k for k in ("inside", "players", "versions", "local", "hand", "log") if k in res and k not in redo]
+        redo += [k for k in ("inside", "players", "versions", "local", "hand", "gate", "log") if k in res and k not in redo]
         if "voice" in redo and voice_done:
             redo.remove("voice")
         st.pop("health", None)

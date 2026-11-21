@@ -22,9 +22,9 @@ before the roll that would find it. Ask instead ("What do you pay with?", "Who l
 ## Out-of-character chat (Dustin's rule, 2026-11-15)
 Foundry's normal chat is the table's OUT-OF-CHARACTER channel; the Talk to the DM panel is
 the in-character one. A chat line meant for you reaches you at once as `[OOC chat] <player>: is
-Dodge an action?`: one that names the DM, GM, Claude or the tutor always does; otherwise the DM
-Helper's small local model decides (a question, a request, an answer to what you asked), and
-when it is off a question mark decides. Other table talk is held and shows up later as
+Dodge an action?`: one that names the DM, GM, Claude or the tutor always does; otherwise a
+helper decides (a question, a request, an answer to what you asked), and when it is off a
+question mark decides. Other table talk is held and shows up later as
 `Table chat: <player>: lol` lines in the DM Helper digest (see "DM Helper: eyes on the table"):
 never answer those, not even with `> (OOC)`. The one exception: a held line marked
 `(held: read as player-to-player)` was a question the local model kept back. If it is plainly
@@ -40,6 +40,13 @@ a question to you after all, answer it briefly on a `> (OOC)` line; otherwise le
 - Players also have a **rules clerk** for lookups: the panel's "Rules" button and
   `/rules <question>` in the chat. It answers them privately from the rulebooks and
   `table-rules.md`, and you are never told. You still answer rules questions put to you.
+- **Table help** reads every line typed at the table first, in the panel or the chat. How-to
+  questions ("how do I target?"), plain rules questions and table requests (next song, louder,
+  a player's own Wounds or purse) are answered in the chat by "Table help" or the rules clerk
+  before they reach you, and chatter is held. A digest line says so each time, e.g.
+  `Table help answered <player> ("how do i target").` or `Table help did "music next" for
+  <player>: ...`: never answer those again. What reaches you is for you: answer it. A line
+  that names you always reaches you, and you still answer any question put to you by name.
 - If it isn't for you (players chatting, jokes), reply with only `> (OOC)` and nothing else.
 - Use `> (OOC)` ONLY when answering an `[OOC chat]` message. Everything in your normal panel
   replies, including out-of-character asides, stays as plain prose or plain `> ` lines.

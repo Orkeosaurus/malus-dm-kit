@@ -132,6 +132,9 @@ def first_name(name):
     return str(name or "").replace("(Tutorial)", "").strip().split(" ")[0] if name else ""
 
 
+# a line that is itself a question ("how do i attack him" right after "what do you do?") is asked, not passed as the answer
+QUESTION = re.compile(r"\?\s*$|^\s*(how|what|where|why|when|who|which|whose|is|are|am|can|could|do|does|did|should|would|"
+                      r"will|may|has|have)\b", re.I)
 BEGIN = re.compile(r"^let's begin the (session|sandbox)\.?$", re.I)    # the panel's Begin button
 
 
@@ -143,7 +146,7 @@ def straight(line, asked_first=False):
         return "names the DM"
     if on_its_face(line):
         return "speech or an action"
-    if asked_first:
+    if asked_first and not QUESTION.search(str(line or "")):
         return "answers the DM's question"
     return None
 

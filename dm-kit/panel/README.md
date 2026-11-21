@@ -101,6 +101,21 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   chore goes back to the DM, as before. Settings: `panel\hand-config.json` (`"on": false`
   switches it all off; one switch per chore; at most 150 calls an hour). Log:
   `panel\logs\hand.log`; Check Malus makes one test call.
+- **Gatekeeper (since 2026-11-21, brief `project-files/briefs/haiku-gatekeeper.md`, issue #35):** every
+  line a player types, in the panel or the chat, is sorted before it reaches the DM. Story goes to the DM;
+  a how-to question is answered in the chat by "Table help" from `rules-clerk\how-to.md`; a plain rules
+  question goes to the rules clerk, whose answer is posted for everyone; a table request (next song,
+  louder, quieter, a kind of music, the score back on, stop; a player's own purse, Wounds or Fortune)
+  is done by `hand.js`; chatter in the chat waits for the digest. The DM gets one digest line for each
+  line kept from it. Lines that name the DM, speech, `/me`, "I <verb>" and the answer to a question the
+  DM put to a player by name skip it, so the story never waits for it. One warm Haiku process answers
+  (`gate.py`; a fresh one every 40 verdicts); slower than 4 s, an error or unsure: the DM. Music for
+  everyone only from your logins (GM logins and the player of the PC played from the GM window; more
+  by id in `hand-config.json` `gate.owners`); others are told where their own volume slider is.
+  Switches in `hand-config.json` `"gate"`: sandbox `on`, campaign `watch` (every line labelled in
+  `panel\logs\gate.log`, nothing changed) until you have played with it and read
+  `python panel\gate_report.py`. The request list is `dm-kit\hand\requests.json`, its instructions
+  `dm-kit\hand\gate.md`. Check Malus says whether it is warm.
 
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
 the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in

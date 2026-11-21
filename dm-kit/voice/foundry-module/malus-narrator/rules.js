@@ -6,6 +6,9 @@
 // no turn. The answer comes back as a chat whisper to the asker only, from "Rules clerk".
 // A player's own computer has no bridge: the question goes through the panel's relay to the
 // table GM's client, which names the asker from the socket message's sender, never from the text.
+// From the gatekeeper (2026-11-21, #35; panel\gate.py): a rules or how-to question typed anywhere at the table may be
+// answered here too, and that answer ("public") is posted for everyone, under the asker's name, flagged so the chat
+// forward never sends it back to the DM.
 import { api } from "./panel.js";
 const BRIDGE = "http://127.0.0.1:30777";
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
@@ -30,12 +33,21 @@ export async function askRules(text) {
 }
 
 // ---------- the table GM delivers the answers ----------
-function card(item) {
+export function card(item) {
   const answer = esc(item.answer)
     .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,;:!?]|$)/gm, "$1<i>$2</i>").replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>")
     .replace(/^(.*)$/s, "<p>$1</p>")
     .replace(/(<br>|<p>)(Source:[^<]*)/g, '$1<span class="mrc-source">$2</span>');
-  return `<div class="malus-rules"><div class="mrc-q"><i class="fas fa-book"></i> ${esc(item.question)}</div>${answer}</div>`;
+  const asked = item.public ? `${esc(item.user)} asked: ` : "";
+  return `<div class="malus-rules"><div class="mrc-q"><i class="fas fa-book"></i> ${asked}${esc(item.question)}</div>${answer}</div>`;
+}
+
+// The chat message for one answer: a whisper to the asker, or for everyone when the gatekeeper sent the question.
+export function rulesMessage(item, to) {
+  const flags = { world: { malusDM: true, malusRules: true, ...(item.public ? { kind: "help" } : {}) } };
+  if (item.public) return { speaker: { alias: "Rules clerk" }, content: card(item), flags };
+  if (!to) return null;
+  return { speaker: { alias: "Rules clerk" }, content: card(item), whisper: [to.id], flags };
 }
 
 let busy = false;
@@ -47,12 +59,8 @@ async function deliver() {
     const items = r.ok ? (await r.json()).answers ?? [] : [];
     const done = [];
     for (const it of items) {
-      const to = game.users.get(it.user_id);
-      if (!to) { done.push(it.id); continue; }                 // that user no longer exists
-      await ChatMessage.create({
-        speaker: { alias: "Rules clerk" }, content: card(it), whisper: [to.id],
-        flags: { world: { malusDM: true, malusRules: true } },
-      });
+      const m = rulesMessage(it, game.users.get(it.user_id));
+      if (m) await ChatMessage.create(m);                        // none: a private answer whose asker no longer exists
       done.push(it.id);
     }
     if (done.length) await fetch(BRIDGE + "/rules-delivered", { method: "POST", headers: { "Content-Type": "application/json" },

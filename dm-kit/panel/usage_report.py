@@ -14,7 +14,8 @@ the dollars.
 
 The table hand's calls (2026-11-21, brief project-files/briefs/haiku-small-jobs.md: kinds hand:quiet, hand:reply,
 hand:scribe, hand:test, one fresh Haiku call each) get their own lines under each conversation: calls by kind,
-tokens, failures, the dollars, and how many quiet-table nudges a QUIET answer saved the DM.
+tokens, failures, the dollars, and how many quiet-table nudges a QUIET answer saved the DM. The gatekeeper's
+verdicts (kind "gate", gate.py, issue #35) count with them as the job "gate"; gate_report.py says what they did.
 """
 import datetime as dt
 import json
@@ -97,8 +98,8 @@ def summarize(lines):
                                "first": rec["t"], "last": rec["t"], "sources": {}})
         s["last"] = rec["t"]
         kind = rec.get("kind") or "?"
-        if kind.startswith(HAND):
-            _hand(s, rec, kind[len(HAND):])
+        if kind.startswith(HAND) or kind == "gate":
+            _hand(s, rec, "gate" if kind == "gate" else kind[len(HAND):])
             continue
         if kind == "refresh":
             s["refreshes"].append(rec)
