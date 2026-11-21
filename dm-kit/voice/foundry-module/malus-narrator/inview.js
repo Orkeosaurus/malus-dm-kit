@@ -66,7 +66,7 @@ export function inViewBlock(view) {
     if (seen.length > inView) out.push(`- (${seen.length - inView} more in view, farther off: call status.)`);
     if (hid.length) {
       const items = hid.slice(0, outOfView).map((o) => `${who(o)}, ${away(o)} (${WHY[o.why] ?? "not seen"})`);
-      out.push(`- Out of view: ${items.join("; ")}${hid.length > outOfView ? `; and ${hid.length - outOfView} more` : ""}.`);
+      out.push(`- Unseen by ${view.pc} (a sound at most): ${items.join("; ")}${hid.length > outOfView ? `; and ${hid.length - outOfView} more` : ""}.`);
     }
     if (ways) out.push(`- Ways out in sight: ${ways}.`);
     return out.join("\n");

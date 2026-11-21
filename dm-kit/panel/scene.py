@@ -11,7 +11,8 @@ Pure: no Foundry, no Claude Code. Tested by test_scene_view.py through the bridg
 """
 import re
 
-SET_SCENE = ("[Set the scene first: {why}. The table has not been told what the characters see here. Table business "
+SET_SCENE = ("[Set the scene first: {why}. The table has not been told what the characters see here: who is in sight "
+             "comes from the In view block's lines above its \"Unseen by\" line. Table business "
              "(music, settings, how-to) does not need it: answer that and leave the scene for the first line spoken or "
              "done in the game.]")
 VIEW_HEAD = "[In view of "
@@ -50,17 +51,21 @@ def new_place(scene):
 FIGHT_STARTED = re.compile(r"^\s*Combat started\b")      # combat.js's word to the DM when initiative is rolled
 
 
-def table_views(views, mode, table_mode):
+def table_views(views, mode, table_mode, pcs=None):
     """The "In view" block of each PC on the table's active scene (posted by watch.js with the table's state), for a
-    turn that needs everyone's (a fight starting). Only the conversation of the space the table is in gets them."""
+    turn that needs everyone's (a fight starting), or only those pcs' (a catch-up). Only the conversation of the space
+    the table is in gets them."""
     if mode != table_mode or not isinstance(views, dict):
         return []
-    return [v for v in (clean_view(b) for _, b in sorted(views.items())) if v]
+    first = lambda n: (str(n).split() or [""])[0].lower()          # "Miri" is the "Miri Starling" of the views
+    want = None if pcs is None else {first(p) for p in pcs}
+    return [v for v in (clean_view(b) for pc, b in sorted(views.items()) if want is None or first(pc) in want) if v]
 
 
 AWAY_SECONDS = 600       # a login after less time away than this is a reload (F5), not someone joining
 JOINED = ("[{pc} ({player}) has just joined. Give them a private catch-up in a whisper block: where the party is, who "
-          "is here, what has happened since the session began. Three to five lines.]")
+          "{pc} can see (the In view block's lines above its \"Unseen by\" line), what has happened since the session "
+          "began. Three to five lines.]")
 
 
 class Arrivals:
@@ -86,5 +91,6 @@ class Arrivals:
         self.due = []
 
     def take(self):
-        lines, self.due = [JOINED.format(pc=pc, player=who) for who, pc in self.due], []
-        return lines
+        """The catch-up lines due, and the PCs they are for."""
+        due, self.due = self.due, []
+        return [JOINED.format(pc=pc, player=who) for who, pc in due], [pc for _, pc in due]

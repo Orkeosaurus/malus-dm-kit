@@ -37,7 +37,7 @@ test("who is out of sight within 60 yards goes on one line, with why", () => {
     { name: "Far rider", dx: 0, dy: -70, seen: false, why: "wall" },
   ]));
   assert.deepEqual(lines(b), [
-    "- Out of view: Bandit, 12 yd west (hidden); Watchman, 20 yd south (not seen); Udo Brenner, 41 yd north-east (wall between).",
+    "- Unseen by Gundrik (a sound at most): Bandit, 12 yd west (hidden); Watchman, 20 yd south (not seen); Udo Brenner, 41 yd north-east (wall between).",
   ]);
 });
 
@@ -64,7 +64,7 @@ test("the DM is told who each one really is and whether the party knows them", (
     "- Ermenrich Vanweiss (known): 6 yd south.",
     "- Hooded man (a stranger to the party): 7 yd north.",
     "- Market crowd: 9 yd east.",
-    "- Out of view: Udo Brenner (a stranger to the party), 30 yd north (wall between).",
+    "- Unseen by Gundrik (a sound at most): Udo Brenner (a stranger to the party), 30 yd north (wall between).",
   ]);
 });
 
@@ -83,7 +83,7 @@ test("several who look the same are one line, counted", () => {
   ])));
   assert.deepEqual(l, [
     "- Market crowd x3: 4 yd east.",
-    "- Out of view: Toll-keeper's cousin x2, 38 yd north (wall between).",
+    "- Unseen by Gundrik (a sound at most): Toll-keeper's cousin x2, 38 yd north (wall between).",
   ]);
 });
 
@@ -146,6 +146,6 @@ test("a crowded map keeps the block near 900 characters, every part still there"
   assert.ok(b.length <= V.BLOCK_MAX && V.BLOCK_MAX <= 1000, `${b.length} chars`);
   assert.match(b, /\n- Very long description of a man in a clo…: 1 yd east\./);       // the nearest stays
   assert.match(b, /\(\d+ more in view, farther off: call status\.\)/);
-  assert.match(b, /\n- Out of view: Very long description of a man in a clo…, 2 yd east \(wall between\)/);
+  assert.match(b, /\n- Unseen by Gundrik \(a sound at most\): Very long description of a man in a clo…, 2 yd east \(wall between\)/);
   assert.match(b, /\n- Ways out in sight: Very long name of a way out number 1/);
 });

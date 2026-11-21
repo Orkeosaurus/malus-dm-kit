@@ -187,7 +187,9 @@ async function dmView({ SCENE, CARD, REAL, actorId }) {
 }
 async function moved({ SCENE }) {
   const s = game.scenes.find((x) => x.name === SCENE && !x.getFlag("world", "buildBin"));
-  return s ? s.tokens.map((t) => ({ id: t.id, name: t.name, made: t._stats?.createdTime ?? null })) : [];
+  // when the Scene Maker placed it (v14 tokens carry no _stats.createdTime)
+  const made = (t) => t.flags?.world?.sceneMaker?.placed ?? t._stats?.createdTime ?? null;
+  return s ? s.tokens.map((t) => ({ id: t.id, name: t.name, made: made(t) })) : [];
 }
 async function putBack({ SCENE, activeId }) {
   const done = [];
@@ -353,7 +355,7 @@ const lines = v.block.split("\n");
 check(/^\[In view of .+, from Foundry \(walls only/.test(lines[0]), "1. the block's head says walls only (the GM's window)", lines[0]);
 check(/^- Hooded man \(real name Jost Faber; a stranger to the party\): 3 yd east\.$/.test(lines[1] ?? ""), "1. the nearest in view is the hooded man, 3 yd east, his real name for the DM only", lines[1]);
 check(/Pedlar woman: 12 yd north-east/.test(v.block), "1. the pedlar woman is in view, 12 yd north-east", v.block);
-const out = lines.find((l) => l.startsWith("- Out of view:")) ?? "";
+const out = lines.find((l) => l.startsWith("- Unseen by ")) ?? "";
 check(/Watchman, 26 yd east \(wall between\)/.test(out) && /Bandit, 8 yd north \(hidden\)/.test(out), "1. out of view: the watchman behind the wall and the hidden bandit", out);
 check(/Ways out in sight: .*door, 12 yd south-west \(closed\)/.test(v.block) && /secret door/.test(v.block), "1. the DM's ways out list the door and the secret door", v.block);
 const cardText = [v.card.title, ...v.card.lines].join("\n");
@@ -375,7 +377,7 @@ async function screenChecks() {
   const pb = await run(pp, playerBlock);
   info(`the block from ${PLAYER}'s screen:\n${pb}`);
   check(new RegExp(`^\\[In view of .+, from Foundry \\(what ${PLAYER.replace(/[()]/g, "\\$&")}'s screen shows\\)`).test(pb ?? ""), "2. the block from the player's window says it is their screen", pb);
-  check(/Out of view: .*Watchman.*\(wall between\)/.test(pb ?? "") && /Bandit.*\(hidden\)/.test(pb ?? ""), "2. from the player's screen too, the watchman and the bandit are out of view", pb);
+  check(/Unseen by .*Watchman.*\(wall between\)/.test(pb ?? "") && /Bandit.*\(hidden\)/.test(pb ?? ""), "2. from the player's screen too, the watchman and the bandit are out of view", pb);
   const before = (await sandboxState()).count;
   const lk = await run(pp, playerLook);
   info(`the /look card:\n${lk.alias}\n${lk.text}`);
@@ -415,6 +417,7 @@ if (has("--dm") && player) {
   const JOINER = opt("--joiner", other?.owners?.find((n) => n !== PLAYER) ?? null);
   if (JOINER) { joiner = await login(JOINER, PLAYER_PORT + 1); if (joiner) await sleep(6000); }   // watch.js posts the login
   else info("3b. no second player login owns a sandbox copy: the late-joiner check is skipped (--joiner \"<login>\")");
+  let catchUp = "";
   const t2 = await turn("I talk to the man next to me: \"Evening. Waiting for someone?\"");
   check(t2.ok, "3b. the DM answered the player's line", t2.why ?? t2.entries);
   check(screen(PC).test(t2.log), "3b. bridge.log: the player's line carried the block from their own screen", t2.log.slice(-800));
@@ -428,6 +431,9 @@ if (has("--dm") && player) {
     const out = (st.whispers ?? []).filter((w) => w.dir === "out" && w.t * 1000 >= t2.t0 - 7 * 60000);
     check(out.some((w) => (w.to ?? []).some((n) => first(n) === first(PC2))), `3b. the DM whispered ${PC2} a catch-up`,
       out.map((w) => ({ to: w.to, text: String(w.text).slice(0, 80) })));
+    check(new RegExp(`\\[In view of ${PC2}, from Foundry \\(walls only`).test(t2.log),
+      `3b. bridge.log: the catch-up carried ${PC2}'s own view`, t2.log.slice(-800));
+    catchUp = out.map((w) => String(w.text)).join("\n");
   }
 
   // 3c. the name asked: he is met
@@ -451,6 +457,8 @@ if (has("--dm") && player) {
   check(fresh.length > 0 && firstStory && fresh.some((t) => t.made && t.made <= firstStory.t * 1000 + 1000),
     "3d. it was placed before the words that show them", { tokens: fresh, words_at: firstStory?.t ?? null });
   info(`3d. the reply:\n${t4.text}`);
+  check(![t2.text, t3.text, t4.text, catchUp].some((x) => /watchm/i.test(x ?? "")),
+    "3. no later reply and no catch-up says the PCs see the watchman behind the wall", { catchUp, t2: t2.text, t4: t4.text });
   if (has("--reset")) {
     const r = await run(page, async () => String(await game.macros.getName("Sandbox setup")?.execute({ args: { action: "reset" } })), null, 600000);
     info(`sandbox reset: ${r}`);
