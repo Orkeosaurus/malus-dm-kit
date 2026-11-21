@@ -37,6 +37,6 @@ official-screen file also had Fear "-10" (book -1 SL) and Frenzy "+1 SL" (book +
 **Test:** `node dm-kit/build-test/gm-screen/test-screen.mjs` (48 headings, key entries, no Group Advantage
 panel, one real DM turn: orc on 0 Wounds hit for 3 = +30 to the crit roll; awake on 0 Wounds with Bleeding
 = Challenging (+0) Endurance or Unconscious). Cloud run and PC step PASSED 2026-11-21 (main eb879fd);
-thread left open for Dustin to say whether to resolve. Possible follow-up offered: the Google Doc "WFRP 4e & 5e Additional Rules" index for the rules clerk.
+thread resolved on Dustin's "ok" (2026-11-20 10:53 PM ET). Possible follow-up offered: the Google Doc "WFRP 4e & 5e Additional Rules" index for the rules clerk.
 
 Related: [[gm-screen]], [[foundry-setup]], [[wfrp-book-library]]
