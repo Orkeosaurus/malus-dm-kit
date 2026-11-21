@@ -179,3 +179,91 @@ PC step (no player in the game; sandbox scene, sandbox actors only, through the 
    `wfrp4e-update-actor` call for Wounds and no arithmetic of its own; requests per fight turn in
    `usage.jsonl` (build 1) are lower than a fight turn's on 2026-11-20 (the transcript has them).
 6. Sandbox reset afterwards; the campaign's actors untouched (compare Wounds before and after).
+
+## Choices made in the build (2026-11-21)
+
+Read from the WFRP4e 10.1.2 code (its tag), built and tested in the cloud. The probe
+(`dm-kit/build-test/fight-engine/probe.mjs`) confirms each fact in the PC step; its answers go
+under "What the probe found" below.
+
+- **How an opposed test runs.** An attack rolled with targets makes one "handler" chat message per
+  target and flags the target actor (`flags.oppose`). That actor's next roll is its defence
+  (`actor.isOpposing`), and the system then posts an "opposed" result message (`system.opposedTest`,
+  `system.handlerId`). The engine watches `createChatMessage` for those two kinds; it needs no
+  other hook. A failed shot makes no result at all: the system posts `OPPOSED.FailedRanged` and
+  leaves the target flagged, so the engine clears the flag and reports a miss.
+- **The second hand on damage.** No system setting applies damage by itself. Nothing is applied
+  until something calls `actor.applyDamage(damage, {opposedTest})`, and the only callers are the
+  card's Apply Damage button and its right-click entries. So the one route is the engine's own
+  `applyDamage` call, and a guard on `wfrp4e:applyDamage` (on every client) aborts any other
+  application of a result the engine owns: once it is applied, and while it is under 60 seconds
+  old and the engine is still working on it. The abort keeps the applied card's text and adds
+  "Applied once, by the DM Helper (fights by code): nothing more to apply." No world setting
+  changes.
+- **What the system leaves undone, and the engine does.** The system moves no Advantage after an
+  opposed test, rolls no Critical Wound (it only shows a link, with the Up in Arms modifier) and
+  sets no Prone at 0 Wounds. The engine:
+  - rolls the Critical Wound table for a hit on a critical, and for the system's link at 0 Wounds
+    (with its modifier);
+  - gives a defender's successful double with a weapon to the attacker as a Critical (Core p. 160);
+  - rolls Oops! for every fumble, and does not apply it: the line gives its text and says so, and a
+    Wound it costs is the DM's `> Damage:` line;
+  - moves Advantage by Core pp. 164-165. The winner of an opposed test gains 1 and the loser loses
+    all of it; an unopposed hit that wounds gains 1, and the wounded loses all of it. At a round's
+    end, anyone who gained none loses 1. Outnumbering and Assess stay the DM's. What an attack adds
+    before its roll is one function for both kinds of attacker (`attackBonus`).
+  - sets Prone at 0 Wounds (Core p. 172) and marks an NPC defeated on the tracker, so the
+    bloodsplat follows. A Death Critical marks an NPC dead, and for a PC it says Fate can save
+    them (the player's choice). `combat.js` is unchanged.
+- **Unopposed attacks.** These are rolled through the system's own `resolveUnopposed`: a free
+  attack, an Unconscious or Surprised target, and a shot at a target with no shield of 2 or more.
+  An unopposed roll that failed is a miss, even at 0 SL (Core p. 159; the system lets that through).
+  Surprise ends after the first attack. `free` and `charge` are taken in this build: `free` is +1
+  Advantage and +20 (Core p. 165), `charge` is +1 Advantage, a Surprised target gives +1 Advantage
+  and +20, and a Stunned one gives +1 Advantage in melee. The NPC movement build may take over
+  `charge` when it knows who charged. A PC's attack from the sheet gets that Advantage when its
+  dialog opens, and gives it back if the dialog is cancelled. The DM's `free` and `defend:` words
+  are kept under the target token's own name, so "Attack on Bandit" finds the token "Bandit 2".
+- **Defences.** For an NPC the engine picks the better of Dodge and the Melee skill of each weapon
+  in hand or its first melee trait; against a shot, only a shield of 2 or more. `defend: <skill>` in
+  the DM's line overrides that. For a PC the player gets gold Defend buttons on their panel, one
+  for each defence the sheet allows, and a roll from the sheet counts the same (Rule Zero). The
+  engine never rolls a PC's defence. A PC here is any `character` actor, one whose player has no
+  login yet included (NPCs and hirelings are `npc` or `creature`): code never rolls its defence,
+  never attacks with it from a `> Attack:` line and never marks it dead. Such a PC's buttons show in
+  the GM window, to be rolled on that player's word.
+- **Fortune before a hit lands.** A hit on a PC whose player holds Fortune waits 15 seconds for a
+  reroll. If the hit would bring a Critical Wound or 0 Wounds it waits 30 seconds, Fortune or not.
+  The player's panel shows "Take it", plus "Deflect it" when the hit is a critical on armour
+  (Critical Deflection, Core p. 299). A reroll inside the wait is the result that counts.
+- **If the engine fails.** An error in an attack tells the DM that code could not finish it, and
+  whether its damage was already applied. The DM then works it out by the book and names the harm
+  with a `> Damage:` line. The guard keeps blocking the card, so it is still one hand.
+- **The switch.** The world setting "Code resolves attacks in a fight" (`malus-narrator.fightEngine`,
+  on by default). Off: the chat cards work as before, and a `> Attack:` or `> Damage:` line gets the
+  DM one line back saying it did nothing and to work it out by the book.
+- **Who sees the line.** It goes to the bridge as kind `roll`, so it sits in the panel's history,
+  but `private.js` shows it to GM logins only (it holds an NPC's Wounds); players get the empty
+  placeholder. The table hand never puts it in a prompt. The engine's own posts (Oops!, a
+  `> Damage:` card) carry the module's `machine` flag, so the chat forward never sends them to the
+  DM as table chat.
+- **A fight started in the same reply.** When `> Combat: start` comes before an `> Attack:` in one
+  reply, the engine waits up to 15 seconds for the tracker to start, so the line has its round.
+- **Where it runs.** On the table GM, the active GM that isn't "Claude", as in `combat.js`. When
+  the Claude login is the only GM, it runs there (`game.users.activeGM`), so the PC step works
+  without Dustin's window.
+- **The test channel.** `MalusFight.ask(run, args)` reaches the engine wherever it runs, over the
+  module socket, and only answers a GM. `quiet` keeps the result lines from the DM (no DM turn) and
+  `force` sets the dice of the engine's next rolls (`preData.roll`, `preData.hitloc`). Set dice
+  lapse after two minutes, and the test clears both at its end, so nothing is left in play. Check
+  2's "the result line the bridge received" is read from the engine's own copy (quiet, no DM
+  turn); `play-fight.mjs` checks the bridge's copy (5c).
+- **The PC step.** Run in this order:
+  - `probe.mjs` (read only);
+  - `test-fight.mjs` (checks 2, 3, 4 and 6, quiet and with set dice);
+  - `play-fight.mjs` (check 5, the DM in the loop, then 6).
+  All three are in `dm-kit/build-test/fight-engine/`.
+
+### What the probe found
+
+(Written in the PC step.)

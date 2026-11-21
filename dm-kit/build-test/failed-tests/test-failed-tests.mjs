@@ -35,8 +35,9 @@ const CLERK = read(KIT, "..", "rules-clerk", "table-rules.md") || read(KIT, ".."
 const guide = read(KIT, "CLAUDE.md");
 check("DM instructions: a failure hands out no Condition", /\*\*A failure hands out no Condition and no Wounds by itself/.test(guide),
   "no \"A failure hands out no Condition\" rule in CLAUDE.md");
-check("DM instructions: a fight's results are the book's", /\*\*In a fight the rules already say what a roll does/.test(guide),
-  "no \"In a fight the rules already say what a roll does\" rule in CLAUDE.md");
+// the rule became "code does the sums" (fights by code, 2026-11-21): the system's own results, applied once, nothing added
+check("DM instructions: a fight's results are the book's", /\*\*In a fight code does the sums/.test(guide) && /with\s+nothing\s+it\s+did\s+not\s+give/.test(guide),
+  "no \"In a fight code does the sums\" rule in CLAUDE.md");
 check("DM instructions: Prone only from a rule", /\*\*Prone comes only from a rule/.test(guide),
   "no \"Prone comes only from a rule\" rule in CLAUDE.md");
 check("DM instructions: the cost of a failure is sized by the Outcomes Table", /\*\*What a failure costs\*\*/.test(guide),

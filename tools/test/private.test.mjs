@@ -82,3 +82,13 @@ test("which entries are secret", () => {
   assert.ok(!isSecret({ role: "note", text: "The DM sent Miri a private note. And more." }));
   assert.ok(!isSecret(null));
 });
+
+test("a fights-by-code line is for GM logins only; any other roll line is for everyone", () => {
+  const fight = { role: "roll", text: "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Bandit 2 Wounds 12 -> 4.", t: 9 };
+  const off = { role: "roll", text: "[Fight, from the DM Helper.] \"> Attack: Bandit 2 on Gundrik\" did nothing", t: 10 };
+  const roll = { role: "roll", text: "[Roll made in Foundry] Gundrik rolled Dodge: 23 against 45, +2 SL, Success.", t: 11 };
+  const h = [fight, off, roll];
+  assert.ok(isSecret(fight) && isSecret(off) && !isSecret(roll));
+  assert.deepEqual(forViewer(h, RIKI).map((e) => e.role), ["hidden", "hidden", "roll"], "a player: placeholders, indexes kept");
+  assert.deepEqual(forViewer(h, GM), h, "a GM login sees them as they are");
+});

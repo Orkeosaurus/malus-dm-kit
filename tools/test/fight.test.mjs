@@ -1,0 +1,290 @@
+// Tests for fights by code (2026-11-21, issue #32, brief project-files/briefs/fights-by-code.md):
+// malus-narrator/fight.js, the pure parts (the DM's lines, who defends with what, what the system's damage card
+// says, Advantage by the rules, the result line) and the guard on a second Apply Damage, on a mock of the few
+// Foundry globals it reads. Run anywhere with Node 18+:  node --test tools/test/
+// The real check is dm-kit/build-test/fight-engine/ in the PC step (WFRP4e 10.1.2 in Foundry).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
+const F = await import(MOD("fight.js"));
+
+// ---------- the DM's lines ----------
+test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
+  assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false });
+  const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
+  assert.equal(a.attacker, "Bandit Leader");
+  assert.equal(a.target, "Miri");
+  assert.equal(a.weapon, "Crossbow");
+  assert.equal(a.modifier, 10);
+  assert.deepEqual(a.notes, ["long range", "aimed"]);
+  assert.equal(a.charge, true);
+  assert.equal(F.parseAttackLine("> Attack: Wolf on the Hooded man, with its Bite, free").weapon, "Bite");
+  assert.equal(F.parseAttackLine("> Attack: Wolf on Lambert, free").free, true);
+  assert.equal(F.parseAttackLine("> Attack: Orc on Lambert, Hand Weapon (Axe), −20 darkness").modifier, -20, "a typographic minus");
+  assert.equal(F.parseAttackLine("> Attack: Orc on Lambert, Hand Weapon (Axe, old)").weapon, "Hand Weapon (Axe, old)", "a comma inside brackets");
+  assert.equal(F.parseAttackLine("> Test for Gundrik: Attack on Bandit"), null);
+  assert.equal(F.parseAttackLine("The bandit attacks Gundrik."), null);
+  assert.equal(F.parseAttackLine("> Attack: Bandit"), null, "no target");
+});
+
+test("parseDamageLine: who, how much, where, and what it ignores", () => {
+  assert.deepEqual(F.parseDamageLine("> Damage: Gundrik, 3"), { who: "Gundrik", amount: 3, loc: null, ignore: null, notes: [] });
+  assert.deepEqual(F.parseDamageLine("> Damage: Bandit 2, 4, head, ignores armour"), { who: "Bandit 2", amount: 4, loc: "head", ignore: "armour", notes: [] });
+  assert.equal(F.parseDamageLine("> Damage: Miri, 1 Wound, ignores armour and Toughness, the Oops! table").ignore, "all");
+  assert.deepEqual(F.parseDamageLine("> Damage: Miri, 1 Wound, ignores armour and Toughness, the Oops! table").notes, ["the Oops! table"]);
+  assert.equal(F.parseDamageLine("> Damage: Lambert, 6, left leg, falling").loc, "lLeg");
+  assert.equal(F.parseDamageLine("> Damage: Lambert, 2, ignores Toughness").ignore, "toughness");
+  assert.equal(F.parseDamageLine("> Damage: Lambert, 2, to the right arm").loc, "rArm");
+  assert.equal(F.parseDamageLine("> Damage: Lambert, 2, random").loc, "roll");
+  assert.equal(F.parseDamageLine("> Damage: Lambert"), null, "no number");
+  assert.equal(F.parseDamageLine("> Damage: Lambert, some"), null);
+  assert.equal(F.parseDamageLine("Damage: Lambert, 2"), null, "not a machine line");
+});
+
+test("the fight words on a > Test: line, and the target of an attack", () => {
+  assert.deepEqual(F.fightPart('defend: "Melee (Basic)"'), { defend: "Melee (Basic)" });
+  assert.deepEqual(F.fightPart("defend with Dodge"), { defend: "Dodge" });
+  assert.deepEqual(F.fightPart("free"), { free: true });
+  assert.deepEqual(F.fightPart("charging"), { charge: true });
+  assert.equal(F.fightPart("+10 good light"), null);
+  assert.deepEqual(F.attackTarget("Attack on Bandit 2"), { name: "Attack", on: "Bandit 2" });
+  assert.deepEqual(F.attackTarget("Crossbow at the Hooded man"), { name: "Crossbow", on: "the Hooded man" });
+  assert.deepEqual(F.attackTarget("Perception"), { name: "Perception", on: "" });
+  const w = F.noteTestLine("> Test for Gundrik and Miri: Attack on Bandit 2, Challenging, defend: Dodge");
+  assert.deepEqual(w, { who: ["Gundrik", "Miri"], on: "Bandit 2", defend: "Dodge" });
+  assert.equal(F.noteTestLine("> Test for Gundrik: Attack on Bandit 2, Challenging"), null, "nothing to remember");
+  assert.equal(F.noteTestLine("> Test for Gundrik: Perception, Hard (-20)"), null);
+  assert.equal(F.noteTestLine("> Test for Miri: Attack on Wolf, free").free, true);
+});
+
+test("tokenNamed: an exact name, else the one name that starts with it; two is none", () => {
+  const toks = [{ id: "a", name: "Bandit" }, { id: "b", name: "Bandit 2" }, { id: "c", name: "Gundrik Gimlisnev" }, { id: "d", name: "Guard" }, { id: "e", name: "Guard" }];
+  assert.equal(F.tokenNamed(toks, "Bandit")?.id, "a");
+  assert.equal(F.tokenNamed(toks, "bandit 2")?.id, "b");
+  assert.equal(F.tokenNamed(toks, "Gundrik")?.id, "c");
+  assert.equal(F.tokenNamed(toks, "the Bandit")?.id, "a");
+  assert.equal(F.tokenNamed(toks, "Guard"), null, "two of that name");
+  assert.equal(F.tokenNamed(toks, "Ban"), null, "Bandit and Bandit 2 both start with it");
+  assert.equal(F.tokenNamed(toks, "Otto"), null);
+  assert.equal(F.tokenNamed(toks, ""), null);
+});
+
+// ---------- who defends with what ----------
+test("defenceChoice: the best of Dodge and the weapons in hand; the DM's word wins; only a shield against a shot", () => {
+  const opts = [
+    { id: "dodge", kind: "dodge", name: "Dodge", skill: "Dodge", target: 35 },
+    { id: "w1", kind: "weapon", name: "Hand Weapon", skill: "Melee (Basic)", target: 42, shield: 0 },
+    { id: "w2", kind: "weapon", name: "Shield", skill: "Melee (Basic)", target: 42, shield: 2 },
+  ];
+  assert.equal(F.defenceChoice(opts).id, "w1", "the higher target");
+  assert.equal(F.defenceChoice(opts, { override: "dodge" }).id, "dodge");
+  assert.equal(F.defenceChoice(opts, { override: "Melee (Basic)" }).id, "w1", "by skill name");
+  assert.equal(F.defenceChoice(opts, { override: "shield" }).id, "w2");
+  assert.equal(F.defenceChoice(opts, { override: "Charm" }).id, "w1", "an override it can't use: the best");
+  assert.equal(F.defenceChoice(opts, { ranged: true }).id, "w2");
+  assert.equal(F.defenceChoice(opts.slice(0, 2), { ranged: true }), null, "no shield: no defence against a shot");
+  assert.equal(F.defenceChoice([{ id: "dodge", kind: "dodge", name: "Dodge", target: 40 }, { id: "w", kind: "weapon", name: "Club", target: 40 }]).id, "dodge", "a tie goes to Dodge");
+  assert.equal(F.defenceChoice([]), null);
+});
+
+// ---------- what the system's damage card says ----------
+// as WFRP4e 10.1.2's actor.applyDamage writes it (documents/actor.js)
+const applied = (n, extra = "") => `<b>Damage Applied</b><span class = 'applied-breakdown'>:  ${n} <a data-tooltip="<p><strong>Damage</strong>: 9</p><hr><p><strong>TB Reduction</strong>: -3</p>" style="opacity: 0.5" data-tooltip-direction="LEFT"><i class="fa-solid fa-circle-info"></i></a></span>${extra}`;
+test("parseApplied: Wounds lost, the Critical link at 0 Wounds with its modifier, a Ward, a refusal", () => {
+  assert.deepEqual(F.parseApplied(applied(4)), { lost: 4, crit: null, ward: false, refused: null });
+  const uia = F.parseApplied(applied(7, `<br><a data-action="clickTable" class="action-link critical-roll" data-modifier=30 data-table = "critrArm" ><i class='fas fa-list'></i> Critical +30</a>`));
+  assert.deepEqual(uia.crit, { table: "critrArm", modifier: 30 });
+  const core = F.parseApplied(applied(2, `<br><a data-action="clickTable" class="action-link critical-roll" data-modifier="-20" data-table = "critbody" ><i class='fas fa-list'></i> Critical (-20)</a>`));
+  assert.deepEqual(core.crit, { table: "critbody", modifier: -20 });
+  const plain = F.parseApplied(applied(5, `<br><a data-action="clickTable" class="action-link critical-roll" data-table = "crithead" ><i class='fas fa-list'></i> Critical</a>`));
+  assert.deepEqual(plain.crit, { table: "crithead", modifier: 0 });
+  assert.equal(F.parseApplied(`<span style = "text-decoration: line-through">${applied(3)}</span><br>Ward roll: 9`).ward, true);
+  assert.equal(F.parseApplied("Applied once, by the DM Helper (fights by code): nothing more to apply.").refused, "Applied once, by the DM Helper (fights by code): nothing more to apply.");
+  assert.equal(F.locOfTable("critrArm"), "rArm");
+  assert.equal(F.locOfTable("oops"), null);
+  assert.equal(F.locationName("lLeg"), "left leg");
+  assert.equal(F.locationKey("Right Arm"), "rArm");
+});
+
+// ---------- Advantage and turns ----------
+test("advantageMoves: the opposed winner +1 and the loser all; wounding unopposed +1; an unopposed miss nothing", () => {
+  assert.deepEqual(F.advantageMoves({ opposed: true, winner: "attacker", wounded: true }), [{ who: "attacker", op: "add", n: 1 }, { who: "defender", op: "zero" }]);
+  assert.deepEqual(F.advantageMoves({ opposed: true, winner: "defender" }), [{ who: "defender", op: "add", n: 1 }, { who: "attacker", op: "zero" }]);
+  assert.deepEqual(F.advantageMoves({ opposed: false, winner: "attacker", wounded: true }), [{ who: "attacker", op: "add", n: 1 }, { who: "defender", op: "zero" }]);
+  assert.deepEqual(F.advantageMoves({ opposed: false, winner: "attacker", wounded: false }), [], "a Ward saved it");
+  assert.deepEqual(F.advantageMoves({ opposed: false, winner: "defender" }), []);
+});
+
+test("decayAtRoundEnd: those holding Advantage who gained none lose 1; the defeated are left alone", () => {
+  const list = [{ id: "a", adv: 2 }, { id: "b", adv: 1 }, { id: "c", adv: 0 }, { id: "d", adv: 3, defeated: true }];
+  assert.deepEqual(F.decayAtRoundEnd(list, new Set(["b"])), ["a"]);
+  assert.deepEqual(F.decayAtRoundEnd(list, new Set()), ["a", "b"]);
+  assert.deepEqual(F.decayAtRoundEnd([], new Set()), []);
+});
+
+test("nextUp: after the attacker on its own turn, else whoever the tracker is on; the defeated are skipped", () => {
+  const turns = [{ tokenId: "b2", name: "Bandit 2" }, { tokenId: "b3", name: "Bandit 3", defeated: true }, { tokenId: "g", name: "Gundrik" }];
+  assert.equal(F.nextUp(turns, 0, "b2"), "Gundrik");
+  assert.equal(F.nextUp(turns, 2, "b2"), "Gundrik", "the tracker already moved on to Gundrik");
+  assert.equal(F.nextUp(turns, 2, "g"), "Bandit 2", "wraps round");
+  assert.equal(F.nextUp([], 0, "x"), null);
+});
+
+test("holdFor: a PC's hit waits for a reroll only when they hold Fortune, longer when it is dear", () => {
+  assert.equal(F.holdFor({ pcDefender: false, fortune: 3, crit: true, damage: 20, tb: 3, wounds: 5 }), 0, "an NPC never waits");
+  assert.equal(F.holdFor({ pcDefender: true, fortune: 0, crit: false, damage: 6, tb: 3, wounds: 12 }), 0);
+  assert.equal(F.holdFor({ pcDefender: true, fortune: 2, crit: false, damage: 6, tb: 3, wounds: 12 }), F.REROLL_MS);
+  assert.equal(F.holdFor({ pcDefender: true, fortune: 0, crit: true, damage: 6, tb: 3, wounds: 12 }), F.DEAR_MS, "a Critical Wound coming");
+  assert.equal(F.holdFor({ pcDefender: true, fortune: 0, crit: false, damage: 11, tb: 3, wounds: 8 }), F.DEAR_MS, "could reach 0 Wounds");
+});
+
+// ---------- the line the DM gets ----------
+const hit = {
+  attacker: "Bandit 2", defender: "Gundrik", weapon: "Sword", ranged: false,
+  atk: { roll: 34, target: 45, sl: 1 }, def: { how: "Dodge", roll: 61, target: 38, sl: -3 },
+  winner: "attacker", diff: 4, hit: { loc: "right arm", damage: 9, wounds: 4, before: 12, after: 8 },
+  crits: [], oops: [], notes: [], advantage: { "Bandit 2": 1, Gundrik: 0 }, round: 2, next: "Gundrik",
+};
+test("resultLine: the brief's shape, every number from the system", () => {
+  assert.equal(F.resultLine(hit), `${F.TAG} Bandit 2 attacked Gundrik (Sword): 34 against 45 (+1 SL). Gundrik defended with Dodge: 61 against 38 (-3 SL). ` +
+    "Hit, right arm: 9 damage, 4 after armour and Toughness. Gundrik Wounds 12 -> 8. Advantage: Bandit 2 has 1, Gundrik 0. Round 2. Next: Gundrik's turn.");
+  const miss = F.resultLine({ ...hit, winner: "defender", hit: null, advantage: { "Bandit 2": 0, Gundrik: 1 } });
+  assert.match(miss, /Miss: Gundrik won by 4 SL\. Advantage: Bandit 2 has 0, Gundrik 1\./);
+  assert.doesNotMatch(miss, /Wounds/);
+  const shot = F.resultLine({ ...hit, ranged: true, weapon: "Crossbow", def: null, unopposed: "no defence against a shot without a shield", round: null });
+  assert.match(shot, /Bandit 2 shot at Gundrik \(Crossbow\): .* Gundrik did not defend \(no defence against a shot without a shield\)\. Hit, right arm/);
+  assert.match(shot, /No fight on the combat tracker\.$/);
+  const failed = F.resultLine({ ...hit, ranged: true, def: null, failedShot: true, winner: "defender", hit: null, advantage: {} });
+  assert.match(failed, /Miss: the shot failed\. Round 2/);
+  const crit = F.resultLine({ ...hit, atk: { ...hit.atk, roll: 33, crit: true },
+    crits: [{ on: "Gundrik", loc: "right arm", roll: 47, modifier: 0, name: "Clean Break", wounds: "1", text: "An arm bone breaks." }] });
+  assert.match(crit, /\(\+1 SL, a Critical\)/);
+  assert.match(crit, /Critical Wound to Gundrik's right arm, rolled 47: Clean Break \(1 Wounds\)\. An arm bone breaks\./);
+  const defl = F.resultLine({ ...hit, crits: [{ on: "Gundrik", loc: "right arm", deflected: "Mail Shirt" }] });
+  assert.match(defl, /Gundrik's Mail Shirt took 1 damage instead of a Critical Wound/);
+  const oops = F.resultLine({ ...hit, winner: "defender", hit: null, atk: { ...hit.atk, roll: 88, sl: -4, fumble: true }, oops: [{ who: "Bandit 2", roll: 34, text: "You lose your next Move." }] });
+  assert.match(oops, /Bandit 2 fumbled\. Oops!, rolled 34: You lose your next Move\. \(not applied: play it; Wounds it costs are a "> Damage:" line\)\./);
+  assert.match(F.resultLine({ ...hit, hit: { loc: "body", unknown: true } }), /no damage number, so nothing was applied/);
+});
+
+test("attackBonus: what the rules add that the system does not, for either kind of attacker", () => {
+  assert.deepEqual(F.attackBonus({}), { ups: 0, modifier: 0 });
+  assert.deepEqual(F.attackBonus({ charge: true }), { ups: 1, modifier: 0 }, "a charge (Core p. 164)");
+  assert.deepEqual(F.attackBonus({ free: true }), { ups: 1, modifier: 20 }, "a free attack (Core p. 165)");
+  assert.deepEqual(F.attackBonus({ surprised: true }), { ups: 1, modifier: 20 }, "a Surprised foe (Core pp. 157, 164)");
+  assert.deepEqual(F.attackBonus({ stunned: true }), { ups: 1, modifier: 0 }, "a Stunned foe in melee (Core p. 169)");
+  assert.deepEqual(F.attackBonus({ stunned: true, ranged: true }), { ups: 0, modifier: 0 }, "not with a shot");
+});
+
+test("offLine: with the engine switched off the DM is told its line did nothing", () => {
+  const l = F.offLine("> Attack: Bandit 2 on Gundrik");
+  assert.match(l, /^\[Fight, from the DM Helper\.\] "> Attack: Bandit 2 on Gundrik" did nothing: fights by code is switched off/);
+  assert.match(l, /Work it out by the book/);
+  assert.doesNotMatch(l, /do not apply anything yourself/);
+});
+
+test("damageLine and refusedLine", () => {
+  assert.equal(F.damageLine({ who: "Miri", amount: 3, loc: "left leg", ignore: "all", lost: 3, before: 10, after: 7, crits: [], notes: [] }),
+    `${F.TAG} Miri took 3 damage to the left leg, ignoring armour and Toughness: 3 Wounds lost. Miri Wounds 10 -> 7.`);
+  assert.match(F.damageLine({ who: "Miri", amount: 3, lost: 0, before: 1, after: 0, crits: [], notes: ["Miri is at 0 Wounds: Prone (Core p. 172)."], round: 3, next: "Wolf" }),
+    /Prone \(Core p\. 172\)\. Round 3\. Next: Wolf's turn\.$/);
+  assert.match(F.refusedLine("> Attack: Otto on Miri", "no single token \"Otto\" on Inn."), /"> Attack: Otto on Miri" did nothing: no single token "Otto" on Inn\.$/);
+});
+
+// ---------- the guard and the panel's question, on a mock Foundry ----------
+function foundry({ engine = true, tableGM = true, messages = [] } = {}) {
+  const byId = new Map(messages.map((m) => [m.id, m]));
+  globalThis.game = {
+    users: { find: (fn) => [{ active: tableGM, isGM: true, name: "Gamemaster", isSelf: false }, { active: true, isGM: true, name: "Claude" }].find(fn) },
+    settings: { get: () => engine },
+    messages: { contents: messages, get: (id) => byId.get(id) },
+  };
+}
+const flagged = (state) => ({ getFlag: (mod, key) => (mod === "malus-narrator" && key === "fight" && state ? { state } : undefined) });
+const opposedTestOf = (aid, did) => ({ data: { attackerTestData: { context: { messageId: aid } }, defenderTestData: { context: { messageId: did } } },
+  attackerTest: { item: { type: "weapon" }, context: { messageId: aid } }, defenderTest: { context: { messageId: did } } });
+const resultMsg = (id, aid, did, hid, age) => ({ id, type: "opposed", timestamp: Date.now() - age,
+  system: { handlerId: hid, opposedTestData: { attackerTestData: { context: { messageId: aid } }, defenderTestData: { context: { messageId: did } } } } });
+
+test("guard: a second Apply Damage on a result the engine owns does nothing; a result it never took goes through", () => {
+  const args = () => ({ opposedTest: opposedTestOf("atk1", "def1") });
+  foundry({ messages: [{ id: "h1", type: "handler", ...flagged("applied") }, resultMsg("r1", "atk1", "def1", "h1", 5 * 60000)] });
+  let a = args(); F.guard(a);
+  assert.match(String(a.abort), /Applied once, by the DM Helper/, "the 2026-11-20 case: the engine applied it, a player pressed the button");
+  foundry({ messages: [{ id: "h1", type: "handler", ...flagged(null) }, resultMsg("r1", "atk1", "def1", "h1", 5000)] });
+  a = args(); F.guard(a);
+  assert.ok(a.abort, "a fresh result: the engine is on it (holding for a reroll, or applying)");
+  foundry({ messages: [{ id: "h1", type: "handler", ...flagged(null) }, resultMsg("r1", "atk1", "def1", "h1", 5 * 60000)] });
+  a = args(); F.guard(a);
+  assert.equal(a.abort, undefined, "old and never taken by the engine (it failed or was off): the card still works");
+  foundry({ engine: false, messages: [{ id: "h1", type: "handler", ...flagged("applied") }, resultMsg("r1", "atk1", "def1", "h1", 5000)] });
+  a = args(); F.guard(a);
+  assert.equal(a.abort, undefined, "engine switched off");
+  foundry({ tableGM: false, messages: [{ id: "h1", type: "handler", ...flagged("applied") }, resultMsg("r1", "atk1", "def1", "h1", 5000)] });
+  a = args(); F.guard(a);
+  assert.equal(a.abort, undefined, "no table GM window open: nothing runs the engine");
+  foundry({ messages: [{ id: "h1", type: "handler", ...flagged("applied") }, resultMsg("r1", "atk1", "def1", "h1", 5000)] });
+  a = { opposedTest: { ...opposedTestOf("atk1", "def1"), attackerTest: { item: { type: "skill" }, context: { messageId: "atk1" } } } }; F.guard(a);
+  assert.equal(a.abort, undefined, "not an attack (a Charm test against Cool)");
+  a = {}; F.guard(a);
+  assert.equal(a.abort, undefined, "damage that is not from an opposed test (a > Damage: line, a fall)");
+});
+
+test("engineTakes: an attack with a target, or a defence against an open attack, is the engine's to report", () => {
+  const handler = { id: "h1", type: "handler", system: { opposedData: {}, opposedHandler: { attackerTest: { item: { type: "weapon" } } } } };
+  const charm = { id: "h2", type: "handler", system: { opposedData: {}, opposedHandler: { attackerTest: { item: { type: "skill" } } } } };
+  const done = { id: "h3", type: "handler", system: { opposedData: { resultMessageId: "r" }, opposedHandler: { attackerTest: { item: { type: "weapon" } } } } };
+  foundry({ messages: [handler, charm, done] });
+  const actor = (opp) => ({ isOpposing: !!opp, flags: opp ? { oppose: { opposeMessageId: opp } } : {} });
+  assert.equal(F.engineTakes({ actor: actor(), item: { type: "weapon" }, context: { targets: [{ token: "t" }] } }), true);
+  assert.equal(F.engineTakes({ actor: actor(), item: { type: "weapon" }, context: { targets: [] } }), false, "an untargeted swing goes to the DM as before");
+  assert.equal(F.engineTakes({ actor: actor("h1"), item: { type: "skill" }, context: { targets: [] } }), true, "a Dodge against an attack");
+  assert.equal(F.engineTakes({ actor: actor("h2"), item: { type: "skill" }, context: { targets: [] } }), false, "a Cool test against a Charm");
+  assert.equal(F.engineTakes({ actor: actor("h3"), item: { type: "skill" }, context: { targets: [] } }), false, "a stale flag from a finished attack");
+  assert.equal(F.engineTakes({ actor: actor("gone"), item: { type: "skill" }, context: { targets: [] } }), false);
+  foundry({ engine: false, messages: [handler] });
+  assert.equal(F.engineTakes({ actor: actor(), item: { type: "weapon" }, context: { targets: [{ token: "t" }] } }), false, "engine off");
+});
+
+test("preparePCAttack: the named token, the player's own target from the sheet, and what the rules add", async () => {
+  const tok = (name, conds = []) => ({ id: name, name, actor: { hasCondition: (c) => conds.includes(c) }, object: { name, isToken: true } });
+  const pcActor = () => { const a = { flags: {}, adv: 0 }; a.modifyAdvantage = async (n) => { a.adv += n; }; return a; };
+  const sword = { system: { isRanged: false } }, bow = { system: { isRanged: true } };
+  const setup = (tokens, targets = []) => {
+    foundry();
+    globalThis.game.user = { targets: new Set(targets) };
+    globalThis.canvas = { scene: { tokens: { contents: tokens } } };
+  };
+  setup([tok("Bandit 1"), tok("Bandit 2", ["stunned"]), tok("Wolf", ["surprised"])]);
+  let a = pcActor();
+  let p = await F.preparePCAttack(a, sword, "Bandit 1", { button: true });
+  assert.equal(p.targets[0].name, "Bandit 1");
+  assert.equal(p.modifier, 0);
+  assert.equal(a.adv, 0);
+  p = await F.preparePCAttack(a, sword, "Bandit 2", { button: true, charge: true });
+  assert.equal(a.adv, 2, "a charge and a Stunned target: +1 Advantage each, before the roll (Core pp. 164, 169)");
+  assert.equal(p.ups, 2, "what it gave, so a cancelled roll gives it back (panel.js)");
+  a = pcActor();
+  p = await F.preparePCAttack(a, bow, "Bandit 2", { button: true });
+  assert.equal(a.adv, 0, "a Stunned target gives Advantage in melee only");
+  p = await F.preparePCAttack(a, sword, "Wolf", { button: true, free: true });
+  assert.equal(p.modifier, 40, "a free attack +20 (Core p. 165), a Surprised target +20 (Core p. 157)");
+  assert.equal(a.adv, 2, "a free attack +1, attacking a Surprised foe +1 (Core pp. 164, 165)");
+  p = await F.preparePCAttack(pcActor(), sword, "Bandit", { button: true });
+  assert.match(p.why, /No single token called "Bandit"/, "two bandits: no guessing");
+  setup([tok("Bandit 1"), tok("Bandit 2")], [{ document: tok("Bandit 2") }]);
+  p = await F.preparePCAttack(pcActor(), sword, "Bandit 1", {});
+  assert.equal(p.targets, null, "from the sheet with a target of their own: the system reads it, the player chose");
+  assert.equal(p.token.name, "Bandit 2");
+  p = await F.preparePCAttack(pcActor(), sword, "Bandit 1", { button: true });
+  assert.equal(p.targets[0].name, "Bandit 1", "the button attacks the token it names");
+  foundry({ engine: false });
+  globalThis.game.user = { targets: new Set() };
+  assert.deepEqual(await F.preparePCAttack(pcActor(), sword, "Bandit 1", { button: true }), { targets: null, modifier: 0 }, "engine off: as before");
+  delete globalThis.canvas;
+});

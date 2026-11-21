@@ -1,0 +1,166 @@
+// Shared by test-fight.mjs and play-fight.mjs (fights by code, issue #32): the hidden Claude login, the page helpers
+// (Wounds counted at every change, the attack card's state), the table check, and the sandbox fight's set-up
+// (the hub, one sandbox copy a player owns, a Core "Human" cast as "Test Bandit", both on the combat tracker).
+// Run the scripts from the clone's top folder (tools/claude-login.mjs is found from there).
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const F = await import(pathToFileURL(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "fight.js")).href);
+const { findGamePage, evaluate } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href)
+  .catch(() => { console.log("FAIL run this from the clone's top folder (tools/claude-login.mjs not found)"); process.exit(1); });
+
+export const FOE = "Test Bandit";
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let fails = 0;
+export const pass = (what) => console.log(`PASS ${what}`);
+export const fail = (what, got) => { fails++; console.log(`FAIL ${what}${got !== undefined ? `\n     got: ${typeof got === "string" ? got : JSON.stringify(got)}` : ""}`); };
+export const info = (what) => console.log(`INFO ${what}`);
+export const check = (ok, what, got) => (ok ? pass(what) : fail(what, got));
+export const finish = () => { console.log(fails ? `${fails} check(s) FAILED` : "all checks passed"); process.exit(fails ? 1 : 0); };
+
+let found = await findGamePage();
+if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
+export const ev = (expr, ms = 60000) => evaluate(found.page, expr, ms);
+export const inPage = (fn, arg = null, ms = 90000) => ev(`(${fn.toString()})(${JSON.stringify(arg)})`, ms);
+
+// ---------- in the Claude login's page ----------
+export function install() {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const W = (a) => Number(a?.system?.status?.wounds?.value ?? 0);
+  const ft = (window.__ft = window.__ft ?? {});
+  Object.assign(ft, {
+    sleep, W,
+    adv: (a) => Number(a?.system?.status?.advantage?.value ?? 0),
+    counts: ft.counts ?? new Map(), last: ft.last ?? new Map(),
+    hub: () => game.scenes.find((s) => s.getFlag("world", "sandboxFixed") === "hub"),
+    // every change of Wounds on the tracked actors, however the update came (a token's actor is synthetic)
+    track(uuids) { ft.counts = new Map(uuids.map((u) => [u, 0])); ft.last = new Map(uuids.map((u) => [u, W(fromUuidSync(u))])); },
+    seeWounds() { for (const [u, n] of ft.counts) { const v = W(fromUuidSync(u)); if (v !== ft.last.get(u)) { ft.counts.set(u, n + 1); ft.last.set(u, v); } } },
+    snap(uuid) {
+      const a = fromUuidSync(uuid);
+      return { uuid, name: a?.token?.name ?? a?.name, wounds: W(a), max: Number(a?.system?.status?.wounds?.max ?? 0), adv: ft.adv(a),
+        fortune: Number(a?.system?.status?.fortune?.value ?? 0), crits: (a?.itemTypes?.critical ?? []).length,
+        prone: !!a?.hasCondition?.("prone"), dead: !!a?.hasCondition?.("dead"), changes: ft.counts.get(uuid) ?? 0 };
+    },
+    handlerFor(aid) {
+      const h = game.messages.find((m) => m.type === "handler" && m.system?.opposedData?.attackerMessageId === aid);
+      if (!h) return null;
+      const results = game.messages.filter((m) => m.type === "opposed" && m.system?.handlerId === h.id);
+      const r = results.at(-1);
+      return { id: h.id, state: h.getFlag("malus-narrator", "fight")?.state ?? null, results: results.length, result: r?.id ?? null,
+        confirmation: String(r?.system?.opposedTestData?.opposeResult?.confirmation ?? ""),
+        damage: r?.system?.opposedTestData?.opposeResult?.damage?.value ?? null,
+        winner: r?.system?.opposedTestData?.opposeResult?.winner ?? null };
+    },
+  });
+  if (!window.__ftHooked) {
+    window.__ftHooked = true;
+    for (const h of ["updateActor", "updateActorDelta", "updateToken"]) Hooks.on(h, () => { try { window.__ft.seeWounds(); } catch {} });
+  }
+  return true;
+}
+export const STATE = `(() => ({ world: game.world?.id ?? null, ready: !!game.ready, self: game.user?.name, gm: !!game.user?.isGM,
+  players: game.users.filter((u) => u.active && !u.isGM).map((u) => u.name), gms: game.users.filter((u) => u.active && u.isGM).map((u) => u.name),
+  build: globalThis.MalusFight?.build ?? null, here: globalThis.MalusFight?.tableGM?.() ?? null, running: globalThis.MalusFight?.running?.() ?? null,
+  active: game.scenes.active ? { id: game.scenes.active.id, name: game.scenes.active.name } : null }))()`;
+
+async function reloadClaude() {
+  let was = null;
+  try { was = await ev("performance.timeOrigin", 5000); } catch {}
+  try { await ev("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
+  const end = Date.now() + 90000;
+  while (Date.now() < end) {
+    await sleep(1500);
+    const p = await findGamePage();
+    if (!p.page) continue;
+    try {
+      const r = await evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready }))()", 5000);
+      if (!r || r.origin === was || !r.ready) continue;
+      found = p;
+      await sleep(6000);
+      return true;
+    } catch {}
+  }
+  return false;
+}
+
+// ---------- 0. the table: the Malus world, no player in, this login and the engine on this build ----------
+export async function ready() {
+  let s = await ev(STATE);
+  if (s.world !== "malus") { console.log("FAIL the Malus world is not running"); process.exit(1); }
+  if (s.players.length) { console.log(`FAIL players are in the game (${s.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
+  if (s.build !== F.BUILD) {
+    info(`this login runs fights build ${s.build ?? "none"}: reloading it`);
+    if (!(await reloadClaude())) { console.log("FAIL the Claude login did not come back after a reload"); process.exit(1); }
+    s = await ev(STATE);
+  }
+  check(s.build === F.BUILD, `0. this login runs fights by code ${F.BUILD}`, s.build);
+  await inPage(install);
+  let st;
+  try { st = await ev(`MalusFight.ask("state")`, 30000); } catch (e) { st = { error: e.message }; }
+  if (!st?.build) { fail("0. the engine answers (a Gamemaster window open since before the push needs F5)", st); finish(); }
+  check(st.build === F.BUILD, `0. the engine runs ${F.BUILD}, in the window of ${st.user}`, st.build);
+  return { s, st, prevScene: s.active };
+
+
+}
+
+// the campaign's PCs as they are now (check 6: compared after the sandbox reset)
+export const campaign = () => inPage(() => game.actors.filter((a) => a.type === "character" && !a.getFlag("world", "tutorialCopy"))
+  .map((a) => ({ id: a.id, name: a.name, wounds: a.system?.status?.wounds?.value, adv: a.system?.status?.advantage?.value, items: a.items.size })));
+
+// ---------- the fight's set-up (sandbox only) ----------
+export const setupFight = () => inPage(async ({ FOE }) => {
+  const ft = window.__ft, hub = ft.hub();
+  if (!hub) return { error: "no sandbox hub (the Sandbox setup build makes it)" };
+  if (game.scenes.active?.id !== hub.id) {
+    await hub.activate();
+    for (let i = 0; i < 60 && !game.journal.getName("DM Helper")?.getFlag("world", "dmHelperParked"); i++) await ft.sleep(250);
+    await ft.sleep(1500);
+  }
+  // a sandbox copy that a player owns (so the engine treats it as a PC: its player defends), with a melee weapon in hand
+  const copies = game.actors.filter((a) => a.type === "character" && a.getFlag("world", "tutorialCopy") && a.hasPlayerOwner);
+  const C = copies.find((a) => (a.itemTypes?.weapon ?? []).some((w) => w.system?.isMelee && w.system?.isEquipped)) ?? null;
+  if (!C) return { error: `no sandbox copy owned by a player with a melee weapon in hand (copies: ${copies.map((a) => a.name).join(", ") || "none"})` };
+  let ct = hub.tokens.find((t) => t.actorId === C.id);
+  if (!ct) {
+    const td = await C.getTokenDocument({ x: Math.round(hub.width / 2) - 100, y: Math.round(hub.height / 2), hidden: false }, { parent: hub });
+    [ct] = await hub.createEmbeddedDocuments("Token", [td.toObject()]);
+  }
+  let ft2 = hub.tokens.find((t) => t.name === FOE);
+  if (!ft2) {
+    const said = String(await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: [{ name: "Human", as: FOE, at: "centre", hidden: false, side: "hostile" }] } }));
+    for (let i = 0; i < 20 && !(ft2 = hub.tokens.find((t) => t.name === FOE)); i++) await ft.sleep(250);
+    if (!ft2) return { error: `the Scene Maker put no "${FOE}" on ${hub.name}: ${said}` };
+  }
+  // the token right next to the copy's (melee reach), its stat block as it is
+  await ft2.update({ x: ct.x + 100, y: ct.y, hidden: false });
+  const w = C.itemTypes.weapon.find((x) => x.system?.isMelee && x.system?.isEquipped);
+  // the fight on the tracker: the two of them. Only this test's own earlier fight is taken off (a --keep run),
+  // never one of the table's
+  const others = game.combats.filter((c) => c.scene?.id === hub.id && !c.getFlag("world", "fightTest"));
+  if (others.length) return { error: `a fight is already on the tracker on ${hub.name}: end it there first, then run this again` };
+  for (const c of game.combats.filter((c) => c.scene?.id === hub.id && c.getFlag("world", "fightTest"))) await c.delete();
+  const combat = await Combat.create({ scene: hub.id, active: true, flags: { world: { fightTest: true } } });
+  await combat.createEmbeddedDocuments("Combatant", [{ tokenId: ct.id, sceneId: hub.id, actorId: C.id }, { tokenId: ft2.id, sceneId: hub.id, actorId: ft2.actorId }]);
+  await combat.rollAll();
+  await combat.startCombat();
+  const player = game.users.find((u) => !u.isGM && C.testUserPermission(u, "OWNER"))?.name ?? null;
+  return { hub: hub.name, pc: { id: C.id, uuid: C.uuid, name: C.name, token: ct.name, weapon: w.id, weaponName: w.name, player },
+    foe: { uuid: ft2.actor.uuid, token: ft2.id, name: ft2.name } };
+}, { FOE });
+
+// back to the start: the sandbox reset (it takes the Bandit and the fight away) and the scene the table was on
+export async function backToStart(prevScene, { keep = false } = {}) {
+  if (!keep) {
+    const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000);
+    info(`sandbox reset: ${rs.split("\n").slice(0, 4).join(" | ")}`);
+    const left = await inPage((FOE) => window.__ft.hub()?.tokens.filter((t) => t.name === FOE).length ?? 0, FOE);
+    check(left === 0, `6. the reset took the ${FOE} away`, left);
+  }
+  if (prevScene && prevScene.id !== (await ev(STATE)).active?.id) {
+    await inPage(async (id) => { await game.scenes.get(id)?.activate(); for (let i = 0; i < 60 && game.journal.getName("DM Helper")?.getFlag("world", "dmHelperParked"); i++) await window.__ft.sleep(250); }, prevScene.id);
+    info(`the table is back on ${prevScene.name}`);
+  }
+}

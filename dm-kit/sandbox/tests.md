@@ -103,7 +103,7 @@ Set up: any failed test by a copy. Check: that player gets a private note of wha
 
 ## melee
 Set up: SM `cast {who: [{name: "Goblin", count: 2, at: "<the stable yard>"}]}`, `reveal`, then
-`> Combat: start Goblin`. Check: tracker, banners, opposed melee, damage applied with wfrp4e-update-actor.
+`> Combat: start Goblin`. Check: tracker, banners, opposed melee, damage applied once by code (the `[Fight, ...]` line).
 
 ## bows
 Set up: The High Road; the foe at range. Check: range band and difficulty set, ammunition spent.

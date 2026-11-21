@@ -1,0 +1,978 @@
+// Malus fights by code (2026-11-21, issue #32, brief project-files/briefs/fights-by-code.md).
+// In a fight the DM tells the story and picks what the NPCs do; it never works out or applies a number.
+// Every attack is resolved by the WFRP4e system's own opposed test in Foundry and applied once, here, and
+// the DM gets one line that says what happened (kind "roll" to the bridge, like combat.js).
+//
+// What runs where:
+//   - The table GM's client (the active GM login that isn't "Claude", as combat.js) is the engine. It reads
+//     the DM's replies for "> Attack:" and "> Damage:" lines, rolls NPC attacks and NPC defences, applies
+//     each opposed result once (actor.applyDamage, the system's own route), rolls the Critical Wounds and
+//     Oops! the system calls for, moves Advantage by the rules, and tells the DM.
+//   - Every client: the guard on "wfrp4e:applyDamage" refuses a second application of a result the engine
+//     owns (the Apply Damage button on the opposed card and its right-click entries), and a player's panel
+//     shows their PC's Defend and Hit choices (fightOffers(), drawn by panel.js).
+// How WFRP4e 10.1.2 does it (read from the system's code at the 10.1.2 tag; the PC probe confirms it):
+//   an attack rolled with targets makes one "handler" chat message per target and flags the target actor
+//   (flags.oppose). Whatever test that actor rolls next is its defence; the system then posts an "opposed"
+//   result message (system.opposedTest, system.handlerId). Nothing is applied until someone calls
+//   actor.applyDamage(damage, {opposedTest}); the card's button and right-click menu are the only callers.
+//   The system changes no Advantage after an opposed test, rolls no Critical Wound (it only shows a link)
+//   and sets no Prone at 0 Wounds; it clears Advantage when a combat ends.
+// The decisions: Rule Zero (a PC's player picks and rolls their defence; the engine never does), dice open,
+// no Condition without a rule, Up in Arms crits/Bleeding/Shields and stat blocks as the system has them.
+// Pure parts are exported and tested in tools/test/fight.test.mjs. Campaign-neutral: no campaign, PC or
+// player name in this file.
+import { pcOf } from "./party.js";
+import { sceneSpace, modeOfSpace } from "./space.js";
+
+const MOD = "malus-narrator";
+const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
+const BRIDGE = "http://127.0.0.1:30777";
+export const BUILD = "fights-by-code 2026-11-21";
+export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
+export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
+export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
+const WANT_MS = 10 * 60 * 1000;    // a "defend:" or "free" word in the DM's line holds this long
+const YOUNG_MS = 60000;            // the guard holds a fresh result this long while the engine works on it
+
+// ====================================================================== pure parts
+const lc = (s) => String(s ?? "").trim().toLowerCase();
+export const normName = (s) => lc(s).replace(/[*_`"“”]/g, "").replace(/^the\s+/, "").replace(/\s+/g, " ").trim();
+export const firstName = (s) => normName(s).replace(/\s*\(tutorial\)$/, "").split(/[\s(]+/)[0] ?? "";
+const signed = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n)}`;
+export const strip = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "")
+  .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;|&apos;/g, "'")
+  .replace(/&quot;/g, '"').replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/\s+/g, " ").trim();
+
+// Hit locations as the DM writes them -> the system's keys.
+const LOCS = [["head", "head"], ["left arm", "lArm"], ["right arm", "rArm"], ["body", "body"], ["chest", "body"], ["torso", "body"],
+  ["left leg", "lLeg"], ["right leg", "rLeg"], ["roll", "roll"], ["random", "roll"]];
+const LOC_NAMES = { head: "head", lArm: "left arm", rArm: "right arm", body: "body", lLeg: "left leg", rLeg: "right leg" };
+export function locationKey(word) {
+  const w = lc(word).replace(/^(?:to|in|on|at)\s+/, "").replace(/^the\s+/, "").replace(/\s+(?:hit|location)$/, "");
+  return LOCS.find(([k]) => w === k)?.[1] ?? null;
+}
+export const locationName = (key) => LOC_NAMES[key] ?? String(key ?? "").replace(/([A-Z])/g, " $1").toLowerCase().trim();
+
+// "> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, free][, charge]"
+export function parseAttackLine(line) {
+  const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Attack\s*:\s*(.+?)\s+on\s+(.+)$/i);
+  if (!m) return null;
+  const [target, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
+  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false };
+  if (!a.attacker || !a.target) return null;
+  for (let p of parts) {
+    p = p.replace(/[−–]/g, "-").trim();
+    if (!p) continue;
+    let mm;
+    if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(p)) a.free = true;
+    else if (/^charg(?:e|es|ed|ing)$/i.test(p)) a.charge = true;
+    else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { a.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) a.notes.push(mm[2]); }
+    else if (!a.weapon) a.weapon = p.replace(/^(?:with|using)\s+/i, "").replace(/^(?:a|an|the|his|her|its|their)\s+/i, "");
+    else a.notes.push(p);
+  }
+  return a;
+}
+
+// "> Damage: <token>, N[, location][, ignores armour | ignores toughness | ignores armour and toughness]"
+export function parseDamageLine(line) {
+  const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Damage\s*:\s*(.+)$/i);
+  if (!m) return null;
+  const parts = m[1].split(/\s*[,;]\s*/).map((s) => s.trim()).filter(Boolean);
+  const who = parts.shift();
+  const n = String(parts.shift() ?? "").match(/^(\d{1,3})\b/);
+  if (!who || !n) return null;
+  const d = { who, amount: Number(n[1]), loc: null, ignore: null, notes: [] };
+  for (const p of parts) {
+    const k = locationKey(p);
+    if (k) { d.loc = k; continue; }
+    if (/ignor|no\s+armou?r|through\s+armou?r/i.test(p)) {
+      const ap = /armou?r|\bap\b/i.test(p), tb = /toughness|\btb\b/i.test(p), all = /\b(?:all|both|everything)\b/i.test(p);
+      d.ignore = all || (ap && tb) ? "all" : tb ? "toughness" : "armour";
+      continue;
+    }
+    d.notes.push(p);
+  }
+  return d;
+}
+
+// The fight words a "> Test for <PC>: Attack on <token>, ..." line may carry, one part at a time.
+export function fightPart(p) {
+  const s = String(p ?? "").replace(/\*+/g, "").trim();
+  let m;
+  if ((m = s.match(/^defend(?:s|ing)?(?:\s+with)?\s*[:=]?\s*["“]?([^"”]+?)["”]?$/i))) return { defend: m[1].trim() };
+  if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(s)) return { free: true };
+  if (/^charg(?:e|es|ed|ing)$/i.test(s)) return { charge: true };
+  return null;
+}
+// "Attack on Bandit 2" -> { name: "Attack", on: "Bandit 2" }; no "on": { name, on: "" }
+export function attackTarget(name) {
+  const m = String(name ?? "").trim().match(/^(.+?)\s+(?:on|at|against)\s+(.+)$/i);
+  return m ? { name: m[1].trim(), on: m[2].trim() } : { name: String(name ?? "").trim(), on: "" };
+}
+
+// The one token a name means: an exact name, else the one name that starts with it. Two of them is none.
+export function tokenNamed(tokens, name) {
+  const n = normName(name);
+  if (!n) return null;
+  const all = (tokens ?? []).filter((t) => t && normName(t.name));
+  const exact = all.filter((t) => normName(t.name) === n);
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return null;
+  const starts = all.filter((t) => normName(t.name).startsWith(n + " ") || normName(t.name).startsWith(n));
+  return starts.length === 1 ? starts[0] : null;
+}
+
+// The defence an NPC makes: the best target of Dodge and the melee weapons (or melee trait) in hand, as the
+// rules let a defender choose (Core p. 159); a shield of 2 or more is the only defence against a shot
+// (Shield quality, Core p. 298). `override` is the DM's "defend:" word. opts: [{id, kind, name, skill, target, shield}]
+export function defenceChoice(opts, { ranged = false, override = "" } = {}) {
+  const list = (opts ?? []).filter((o) => (ranged ? o.kind === "weapon" && Number(o.shield) >= 2 : true));
+  if (!list.length) return null;
+  if (override) {
+    const o = normName(override);
+    const hit = list.find((x) => normName(x.name) === o) ?? list.find((x) => normName(x.skill) === o)
+      ?? list.find((x) => normName(x.name).startsWith(o)) ?? list.find((x) => normName(x.skill).startsWith(o));
+    if (hit) return hit;
+  }
+  return [...list].sort((a, b) => (Number(b.target) || 0) - (Number(a.target) || 0) || (a.kind === "dodge" ? -1 : b.kind === "dodge" ? 1 : 0))[0];
+}
+
+// What actor.applyDamage answered (its chat HTML): Wounds lost, the Critical link the system puts there at
+// 0 Wounds (with the Up in Arms modifier it worked out), a Ward that saved it, or a refusal.
+export function parseApplied(html) {
+  const s = String(html ?? "");
+  const lost = s.match(/applied-breakdown['"]\s*>\s*:?\s*(\d+)/i);
+  const crit = s.match(/critical-roll["']?\s*(?:data-modifier\s*=\s*["']?(-?\d+)["']?\s*)?data-table\s*=\s*["']([^"']+)["']/i);
+  const ward = /line-through/i.test(s);
+  return { lost: lost ? Number(lost[1]) : null, crit: crit ? { table: crit[2], modifier: Number(crit[1] ?? 0) } : null, ward,
+    refused: !lost && !ward ? strip(s) : null };
+}
+// "critrArm" -> "rArm"
+export const locOfTable = (table) => (String(table ?? "").match(/^crit(.+)$/i)?.[1] ?? null);
+
+// Advantage after an attack (Core pp. 164-165): the winner of an opposed test +1 and the loser loses all;
+// wounding without an opposed test +1 and the wounded loses all; a miss without one changes nothing.
+export function advantageMoves({ opposed, winner, wounded }) {
+  if (opposed) return winner === "attacker"
+    ? [{ who: "attacker", op: "add", n: 1 }, { who: "defender", op: "zero" }]
+    : [{ who: "defender", op: "add", n: 1 }, { who: "attacker", op: "zero" }];
+  return winner === "attacker" && wounded ? [{ who: "attacker", op: "add", n: 1 }, { who: "defender", op: "zero" }] : [];
+}
+
+// Round end (Core p. 164): each combatant who holds Advantage and gained none this round loses 1.
+// list: [{id, adv, defeated}], gained: Set of ids. Being outnumbered is the DM's to name (no Engaged data yet).
+export function decayAtRoundEnd(list, gained) {
+  return (list ?? []).filter((c) => !c.defeated && Number(c.adv) > 0 && !gained?.has?.(c.id)).map((c) => c.id);
+}
+
+// Who acts next: the combatant after the current one when the attack was the current one's (its turn is not
+// over yet), else the current one (the tracker has moved on). turns: [{tokenId, name, defeated}]
+export function nextUp(turns, current, attackerTokenId) {
+  const n = turns?.length ?? 0;
+  if (!n) return null;
+  const i = Math.min(Math.max(Number(current) || 0, 0), n - 1);
+  if (turns[i].tokenId !== attackerTokenId && !turns[i].defeated) return turns[i].name;
+  for (let s = 1; s <= n; s++) { const t = turns[(i + s) % n]; if (!t.defeated) return t.name; }
+  return null;
+}
+
+// Should the engine wait before a PC's hit lands? Fortune (a reroll) or a dear cost (CLAUDE.md "Fortune,
+// Resolve and Resilience": a Critical Wound or death waits for the player).
+// What the rules add to an attack that the system does not (Core pp. 157, 164, 165, 169): +1 Advantage for a
+// charge, a free attack, attacking a Surprised foe and a Stunned one in melee; +20 for a free attack or on a
+// Surprised target.
+export function attackBonus({ charge = false, free = false, ranged = false, surprised = false, stunned = false } = {}) {
+  return { ups: (charge ? 1 : 0) + (free ? 1 : 0) + (surprised ? 1 : 0) + (!ranged && stunned ? 1 : 0),
+    modifier: (free ? 20 : 0) + (surprised ? 20 : 0) };
+}
+
+export function holdFor({ pcDefender, fortune, crit, damage, tb, wounds }) {
+  if (!pcDefender) return 0;
+  const dear = !!crit || (Number(damage) - (Number(tb) || 0)) >= (Number(wounds) || 0);
+  if (dear) return DEAR_MS;
+  return Number(fortune) > 0 ? REROLL_MS : 0;
+}
+
+const testText = (t) => `${t.roll} against ${t.target} (${signed(t.sl)} SL${t.crit ? ", a Critical" : ""}${t.fumble ? ", a Fumble" : ""})`;
+function critText(c) {
+  if (c.deflected) return `${c.on}'s ${c.deflected} took 1 damage instead of a Critical Wound to the ${c.loc} (Critical Deflection, Core p. 299).`;
+  if (c.error) return `A Critical Wound to ${c.on}'s ${c.loc} is due, but ${c.error}: roll it from the card.`;
+  const mod = c.modifier ? ` ${signed(c.modifier)}` : "";
+  const w = c.wounds && !/^0$/.test(String(c.wounds)) ? ` (${c.wounds} Wounds)` : "";
+  return `Critical Wound to ${c.on}'s ${c.loc}, rolled ${c.roll}${mod}: ${c.name}${w}.${c.text ? ` ${c.text}` : ""}`;
+}
+const advText = (adv) => {
+  const e = Object.entries(adv ?? {});
+  return e.length ? `Advantage: ${e.map(([who, n], i) => `${who} ${i === 0 ? "has " : ""}${n}`).join(", ")}.` : "";
+};
+const roundText = (f) => (f.round ? `Round ${f.round}.${f.next ? ` Next: ${f.next}'s turn.` : ""}` : "No fight on the combat tracker.");
+
+// The one line the DM gets for an attack. f: {attacker, defender, weapon, ranged, atk, def, unopposed, failedShot,
+// winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown}, crits, oops, notes, advantage, round, next}
+export function resultLine(f) {
+  const out = [TAG];
+  out.push(`${f.attacker} ${f.ranged ? "shot at" : "attacked"} ${f.defender}${f.weapon ? ` (${f.weapon})` : ""}: ${testText(f.atk)}.`);
+  if (f.def) out.push(`${f.defender} defended with ${f.def.how}: ${testText(f.def)}.`);
+  else if (f.unopposed) out.push(`${f.defender} did not defend (${f.unopposed}).`);
+  if (f.failedShot) out.push("Miss: the shot failed.");
+  else if (f.winner !== "attacker") out.push(f.def ? `Miss: ${f.defender} won by ${f.diff} SL.` : "Miss: the attack failed.");
+  else if (f.hit?.unknown) out.push(`Hit, ${f.hit.loc}: the weapon has no damage number, so nothing was applied. Name it with a "> Damage:" line.`);
+  else if (f.hit) {
+    out.push(`Hit, ${f.hit.loc}: ${f.hit.damage} damage${f.hit.ward ? ", but a Ward saved it" : `, ${f.hit.wounds} after armour and Toughness`}.`);
+    out.push(`${f.defender} Wounds ${f.hit.before} -> ${f.hit.after}.`);
+  }
+  for (const c of f.crits ?? []) out.push(critText(c));
+  for (const o of f.oops ?? []) out.push(`${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} (not applied: play it; Wounds it costs are a "> Damage:" line).`);
+  out.push(...(f.notes ?? []));
+  const a = advText(f.advantage);
+  if (a) out.push(a);
+  out.push(roundText(f));
+  return out.filter(Boolean).join(" ");
+}
+
+// The line for a "> Damage:" line. f: {who, amount, loc, ignore, lost, before, after, ward, crits, notes, round, next}
+export function damageLine(f) {
+  const ign = { armour: ", ignoring armour", toughness: ", ignoring Toughness", all: ", ignoring armour and Toughness" }[f.ignore] ?? "";
+  const out = [TAG, `${f.who} took ${f.amount} damage${f.loc ? ` to the ${f.loc}` : ""}${ign}:`];
+  out.push(f.ward ? "a Ward saved it." : `${f.lost} Wounds lost. ${f.who} Wounds ${f.before} -> ${f.after}.`);
+  for (const c of f.crits ?? []) out.push(critText(c));
+  out.push(...(f.notes ?? []));
+  if (f.round) out.push(roundText(f));
+  return out.join(" ");
+}
+export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
+
+// ====================================================================== Foundry glue
+const G = () => globalThis.game;
+// the table GM's window, else the hidden Claude login when that is the only GM in (as the other parts of the module)
+const tableGM = () => G()?.users?.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM ?? null;
+const isTableGM = () => tableGM()?.isSelf ?? false;
+export function engineOn() { try { return G().settings.get(MOD, "fightEngine") !== false; } catch { return true; } }
+// the engine runs on the table GM's client: is one open?
+export const engineRunning = () => engineOn() && !!tableGM();
+
+export function registerFightSettings() {
+  G().settings.register(MOD, "fightEngine", {
+    name: "Code resolves attacks in a fight",
+    hint: "The DM Helper rolls NPC attacks and defences, applies each attack's damage once, and tells the DM what happened. Off: the DM and the chat cards do it, as before.",
+    scope: "world", config: true, type: Boolean, default: true,
+  });
+}
+
+const wounds = (a) => Number(a?.system?.status?.wounds?.value ?? 0);
+const advOf = (a) => Number(a?.system?.status?.advantage?.value ?? 0);
+const fortuneOf = (a) => Number(a?.system?.status?.fortune?.value ?? 0);
+const tbOf = (a) => Number(a?.system?.characteristics?.t?.bonus ?? 0);
+const nameOf = (a) => a?.token?.name ?? a?.prototypeToken?.name ?? a?.name ?? "someone";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms, step = 100) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { try { if (fn()) return true; } catch {} await sleep(step); }
+  try { return !!fn(); } catch { return false; }
+}
+// Rule Zero covers every player character, one whose player has no login yet included: code never rolls its
+// defence, attacks with it, or marks it dead. NPCs and hirelings are "npc" or "creature" actors.
+const isPCActor = (a) => !!a && a.type === "character";
+const isAttack = (t) => !!t?.item && (t.item.type === "weapon" || (t.item.type === "trait" && !!t.item.system?.rollable?.damage));
+const isRanged = (item) => !!item && (item.system?.isRanged === true || item.isRanged === true || item.system?.attackType === "ranged");
+const sceneOf = (speaker) => G().scenes.get(speaker?.scene) ?? null;
+const modeOf = (scene) => modeOfSpace(sceneSpace(scene ?? G().scenes.active));
+const playersScene = () => G().scenes.active ?? globalThis.canvas?.scene ?? null;
+const targetFor = (td) => td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name };
+const config = () => G().wfrp4e?.config ?? {};
+
+// the PC step's scripted fight sets the dice of the engine's next rolls (F.forced: [{roll, hitloc}]); empty in play
+const FORCED_MS = 2 * 60e3;
+function forced(test) {
+  if (F.forced?.length && Date.now() > (F.forcedUntil ?? 0)) F.forced = [];   // a test that stopped part way
+  const f = F.forced?.length ? F.forced.shift() : null;
+  if (!f || !test?.preData) return;
+  if (f.roll != null) test.preData.roll = Number(f.roll);
+  if (f.hitloc != null) test.preData.hitloc = Number(f.hitloc);
+}
+
+async function tellDM(mode, text) {
+  F.lines = [...F.lines, { at: Date.now(), mode, text }].slice(-30);
+  if (F.quiet) return;   // the PC step's scripted fight: kept here for its checks, no DM turn
+  try {
+    await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kind: "roll", mode }) });
+  } catch (e) { console.warn("Malus fight | couldn't reach the DM", e); }
+}
+
+// the defences an actor has: Dodge, each melee weapon in hand, its first melee trait (as the system's own card offers)
+export function defenceOptions(actor) {
+  const ch = actor?.system?.characteristics ?? {};
+  const skills = actor?.itemTypes?.skill ?? [];
+  const dodge = skills.find((s) => lc(s.name) === "dodge");
+  const opts = [{ id: "dodge", kind: "dodge", name: "Dodge", skill: "Dodge", target: dodge?.system?.total?.value ?? ch.ag?.value ?? 0, item: dodge ?? null }];
+  for (const w of actor?.itemTypes?.weapon ?? []) {
+    if (!w.system?.isMelee || !w.system?.isEquipped) continue;
+    const sk = w.system.skillToUse;
+    opts.push({ id: w.id, kind: "weapon", name: w.name, skill: sk?.name ?? "Weapon Skill", target: sk?.system?.total?.value ?? ch.ws?.value ?? 0,
+      shield: Number(w.system.properties?.qualities?.shield?.value ?? 0) || 0, item: w });
+  }
+  const tr = (actor?.itemTypes?.trait ?? []).find((t) => t.system?.isMelee);
+  if (tr) opts.push({ id: tr.id, kind: "trait", name: tr.name, skill: tr.name, target: ch.ws?.value ?? 0, item: tr });
+  return opts;
+}
+
+// the actor's oppose flag points at this attack (a stale one from another test would make the wrong roll the defence)
+async function ensureOppose(actor, handlerId) {
+  if (actor?.flags?.oppose?.opposeMessageId !== handlerId) await actor.update({ "flags.oppose": { opposeMessageId: handlerId } });
+}
+const openHandler = (id) => {
+  const m = id ? G().messages.get(id) : null;
+  return m?.type === "handler" && !m.system?.opposedData?.resultMessageId ? m : null;
+};
+// a flag left by a finished, missing or non-attack test: clear it, or the system treats the next roll as a defence
+export async function clearStaleOppose(actor) {
+  const id = actor?.flags?.oppose?.opposeMessageId;
+  if (!actor?.flags?.oppose) return false;
+  const m = openHandler(id);
+  if (m && isAttack(m.system?.opposedHandler?.attackerTest)) return false;
+  try { await actor.clearOpposed?.(); return true; } catch { return false; }
+}
+// Is this roll the defence against, or the start of, an attack the engine resolves? (panel.js: then the engine
+// reports it, so the roll itself does not go to the DM as well)
+export function engineTakes(test) {
+  if (!engineRunning() || !test?.actor) return false;
+  if (isAttack(test) && (test.context?.targets?.length ?? 0) > 0) return true;
+  const id = test.actor.flags?.oppose?.opposeMessageId;
+  const m = test.actor.isOpposing || test.context?.defending ? openHandler(id) : null;
+  return !!m && isAttack(m.system?.opposedHandler?.attackerTest);
+}
+
+// A PC's attack (panel.js: the gold "Attack on <token>" button, or a roll of that offer from the sheet), on the
+// player's own client before the system sets the test up: the token it is on (the player's own target from the
+// sheet, else the one the DM's line names), stale flags cleared, and what the rules give the attack that the
+// system does not: +1 Advantage for a charge, a free attack or a Stunned target in melee (Core pp. 164, 165,
+// 169), +20 for a free attack or a Surprised target (Core pp. 165, 157). { why } when there is no such token.
+export async function preparePCAttack(actor, item, on, { free = false, charge = false, button = false } = {}) {
+  if (!engineRunning()) return { targets: null, modifier: 0 };
+  let tt = null, theirs = false;
+  const held = [...(G().user?.targets ?? [])];
+  if (!button && held.length) { tt = held[0].document ?? held[0]; theirs = true; }   // the system reads them itself
+  if (!tt && on) {
+    const scene = globalThis.canvas?.scene ?? playersScene();
+    tt = scene ? tokenNamed(scene.tokens.contents ?? [...scene.tokens], on) : null;
+  }
+  if (!tt?.actor) return { why: `No single token called "${on}" on this scene. Target it (hover over it and press T), then roll from your sheet.` };
+  await clearStaleOppose(actor);
+  const b = attackBonus({ charge, free, ranged: isRanged(item), surprised: !!tt.actor.hasCondition?.("surprised"), stunned: !!tt.actor.hasCondition?.("stunned") });
+  let ups = 0;   // the Advantage given here: panel.js takes it back if the roll's dialog is cancelled
+  if (b.ups) { try { await actor.modifyAdvantage(b.ups); ups = b.ups; } catch (e) { console.warn("Malus fight | Advantage", e); } }
+  return { targets: theirs ? null : [targetFor(tt)], modifier: b.modifier, token: tt, ups };
+}
+
+// ---------------------------------------------------------------- the engine's records (table GM)
+const recs = new Map();       // handler message id -> what the engine knows of that attack
+const wanted = new Map();     // "<attacker>|<target>" -> the DM's words for the next attack between them
+const applying = new Set();   // handler ids the engine is applying right now (the guard lets these through)
+const gained = new Set();     // actor uuids that gained Advantage this round
+const advSeen = new Map();    // actor uuid -> last Advantage value seen
+const lastRound = new Map();  // combat id -> round
+const told = new Set();       // failed shots already reported (attacker message ids)
+const rec = (id) => { if (!recs.has(id)) recs.set(id, { id, at: Date.now(), adv: [], applied: false }); return recs.get(id); };
+
+function want(attacker, target, w) {
+  wanted.set(`${normName(attacker)}|${normName(target)}`, { ...w, at: Date.now() });
+}
+function takeWanted(attackerActor, attackerToken, targetToken) {
+  const t = normName(targetToken?.name);
+  for (const k of [`${normName(attackerToken?.name ?? nameOf(attackerActor))}|${t}`, `${firstName(attackerActor?.name)}|${t}`]) {
+    const w = wanted.get(k);
+    if (w) { wanted.delete(k); if (Date.now() - w.at < WANT_MS) return w; }
+  }
+  return null;
+}
+
+function fightOn(scene) {
+  return G().combats?.find((c) => c.started && c.scene?.id === scene?.id) ?? null;
+}
+function roundAndNext(scene, attackerTokenId) {
+  const c = fightOn(scene);
+  if (!c) return {};
+  const turns = (c.turns ?? []).map((t) => ({ tokenId: t.tokenId, name: t.name, defeated: t.isDefeated ?? t.defeated }));
+  return { round: c.round || 1, next: nextUp(turns, c.turn, attackerTokenId) };
+}
+
+async function moveAdvantage(r, moves, atk, def) {
+  for (const m of moves) {
+    const a = m.who === "attacker" ? atk : def;
+    if (!a) continue;
+    const before = advOf(a);
+    if (m.op === "add") { await a.modifyAdvantage(m.n); gained.add(a.uuid); }
+    else if (before !== 0) await a.setAdvantage(0);
+    r.adv.push({ uuid: a.uuid, before, after: advOf(a) });
+  }
+}
+async function undoAdvantage(r) {
+  for (const x of r.adv.reverse()) {
+    const a = globalThis.fromUuidSync?.(x.uuid);
+    if (a && advOf(a) === x.after && x.before !== x.after) await a.setAdvantage(x.before);
+  }
+  r.adv = [];
+}
+
+// a Critical Wound: roll its table in the open, show the card, put it on the actor (its Wounds and effects apply)
+async function critical(actor, loc, modifier = 0) {
+  const t = G().wfrp4e?.tables;
+  const out = { on: nameOf(actor), loc: locationName(loc), modifier };
+  try {
+    const key = t.generalizeTable(`crit${loc}`);
+    const r = await t.rollTable(key, { modifier, showRoll: true });
+    if (!r) return { ...out, error: `there is no ${key} table` };
+    Object.assign(out, { roll: r.roll, name: r.name ?? r.text ?? "?", text: "" });
+    const uuid = r.object?.documentUuid;
+    const item = uuid ? await globalThis.fromUuid(uuid) : null;
+    if (item?.documentName !== "Item") { out.text = strip(r.result); return out; }
+    const data = item.toObject();
+    delete data._id;
+    if (data.type === "critical") data.system.location = { ...(data.system.location ?? {}), key: loc, value: config().locations?.[loc] ?? loc };
+    try { await new globalThis.Item.implementation(data).postItem?.(undefined, {}); } catch (e) { console.warn("Malus fight | crit card", e); }
+    await actor.createEmbeddedDocuments("Item", [data]);
+    out.name = data.name;
+    out.text = strip(data.system?.description?.value).slice(0, 600);
+    out.wounds = data.system?.wounds?.value ?? "";
+    out.death = lc(out.wounds) === "death";
+    out.pc = isPCActor(actor);
+    if (out.death && !out.pc) { try { await actor.addCondition("dead"); } catch {} }   // the bloodsplat (CLAUDE.md "Dead NPCs")
+    return out;
+  } catch (e) {
+    console.error("Malus fight | critical", e);
+    return { ...out, error: `rolling it failed (${e?.message ?? e})` };
+  }
+}
+async function oops(actor) {
+  try {
+    const r = await G().wfrp4e.tables.rollTable("oops", { showRoll: true });
+    if (r?.result) await globalThis.ChatMessage.create({ content: `<p><b>Oops!</b> ${r.result}</p>`, speaker: { alias: nameOf(actor) }, flags: MACHINE });
+    return { who: nameOf(actor), roll: r?.roll ?? "?", text: strip(r?.result ?? r?.text ?? "") };
+  } catch (e) { return { who: nameOf(actor), roll: "?", text: `not rolled (${e?.message ?? e}): roll it from the card` }; }
+}
+
+// 0 Wounds: Prone (Core p. 172) and, for an NPC, down on the tracker (the guide's bloodsplat follows defeated)
+async function atZero(actor, before, notes, scene) {
+  if (!(before > 0 && wounds(actor) === 0)) return;
+  if (!actor.hasCondition?.("prone")) { try { await actor.addCondition("prone"); } catch {} }
+  const pc = isPCActor(actor);
+  notes.push(`${nameOf(actor)} is at 0 Wounds: Prone${pc ? "" : ", and marked defeated on the tracker"} (Core p. 172).`);
+  if (pc) return;
+  const c = fightOn(scene);
+  const cb = c?.combatants?.find((x) => x.actorId === actor.id && (!actor.isToken || x.tokenId === actor.token?.id));
+  if (cb && !cb.defeated) { try { await cb.update({ defeated: true }); } catch {} }
+}
+
+// the facts of an opposed result, before anything is applied
+function factsOf(ot) {
+  const A = ot.attackerTest, D = ot.defenderTest, r = ot.result ?? {};
+  const unopposed = !!D?.context?.unopposed;
+  const t = (x) => ({ roll: x?.result?.roll, target: x?.result?.target, sl: Number(x?.result?.SL ?? 0), crit: !!x?.result?.critical, fumble: !!x?.result?.fumble });
+  const defName = unopposed ? nameOf(D?.actor) : (D?.context?.speaker?.alias ?? nameOf(D?.actor));
+  return {
+    attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), defender: defName, weapon: A?.item?.name ?? "", ranged: isRanged(A?.item),
+    atk: t(A), def: unopposed ? null : { ...t(D), how: D?.item?.name ?? D?.context?.title ?? "a test" }, unopposed: null,
+    winner: r.winner, diff: Number(r.differenceSL ?? 0), crits: [], oops: [], notes: [], advantage: {},
+  };
+}
+function unopposedWhy(actor, item, free) {
+  if (free) return "a free attack";
+  if (actor?.hasCondition?.("unconscious")) return "Unconscious";
+  if (actor?.hasCondition?.("surprised")) return "Surprised";
+  if (isRanged(item)) return "no defence against a shot without a shield";
+  return "no defence";
+}
+
+// -------- a new attack (handler message): roll the NPC's defence, or wait for the PC's player
+async function onHandler(msg) {
+  const id = msg.id;
+  await until(() => G().messages.get(id)?.system?.opposedData?.messageId, 4000);   // the system saves its own id first
+  const m = G().messages.get(id);
+  const h = m?.system?.opposedHandler;
+  const A = h?.attackerTest;
+  if (!h || !isAttack(A) || h.data.resultMessageId || h.data.defenderMessageId) return;
+  const target = h.target;
+  if (!target?.actor) return;
+  const r = rec(id);
+  r.mode = modeOf(target.parent);
+  r.attackerTokenId = A.context?.speaker?.token;
+  const w = takeWanted(A.actor, sceneOf(A.context?.speaker)?.tokens?.get(r.attackerTokenId), target);
+  r.free = !!w?.free;
+  const actor = target.actor;
+  const ranged = isRanged(A.item);
+  const cannot = r.free || actor.hasCondition?.("unconscious") || actor.hasCondition?.("surprised");
+  const shields = defenceOptions(actor).filter((o) => o.kind === "weapon" && o.shield >= 2);
+  if (cannot || (ranged && !shields.length)) {
+    r.unopposed = unopposedWhy(actor, A.item, r.free);
+    await until(() => actor.flags?.oppose, 3000);
+    await ensureOppose(actor, id);
+    await G().messages.get(id).system.opposedHandler.resolveUnopposed();
+    return;
+  }
+  if (isPCActor(actor)) { r.waitingFor = actor.uuid; return; }   // Rule Zero: their player defends (Defend button or sheet)
+  const choice = defenceChoice(defenceOptions(actor), { ranged, override: w?.defend });
+  if (!choice) return;
+  await until(() => actor.flags?.oppose, 3000);
+  await rollDefence(actor, choice, id, { open: true });
+}
+
+export async function rollDefence(actor, opt, handlerId, { open = false } = {}) {
+  await ensureOppose(actor, handlerId);
+  const ctx = { skipDialog: true, skipTargets: true, ...(open ? { fields: { rollMode: "publicroll" } } : {}) };
+  let test;
+  if (opt.kind === "dodge") test = await actor.setupSkill(opt.item ?? "Dodge", ctx);
+  else if (opt.kind === "trait") test = await actor.setupTrait(opt.item, ctx);
+  else test = await actor.setupWeapon(opt.item ?? actor.items.get(opt.id), ctx);
+  forced(test);
+  await test?.roll();
+  return test;
+}
+
+// -------- a result (opposed message): hold for a PC's reroll if the rules give one, then settle
+async function onResult(msg) {
+  const ot = msg.system?.opposedTest;
+  const hid = msg.system?.handlerId;
+  if (!ot || !hid || !isAttack(ot.attackerTest)) return;
+  const r = rec(hid);
+  r.mode ??= modeOf(sceneOf(ot.defenderTest?.context?.speaker) ?? sceneOf(ot.attackerTest?.context?.speaker));
+  if (r.applied) {   // a reroll after the hit was applied: the first result stands
+    await setFlag(msg, { state: "late" });
+    try { await msg.system.updateResultMessage?.("Applied once already by the DM Helper: this later result changes nothing."); } catch {}
+    return;
+  }
+  r.result = msg.id;
+  clearTimeout(r.timer);
+  await setFlag(G().messages.get(hid), { state: "pending", at: Date.now() });
+  const res = ot.result ?? {};
+  const D = ot.defenderTest;
+  if (res.winner === "attacker" && Number.isFinite(Number(res.damage?.value)) && res.damage?.value !== null) {
+    const def = D?.actor;
+    const ms = holdFor({ pcDefender: isPCActor(def), fortune: fortuneOf(def), crit: !!ot.attackerTest?.result?.critical,
+      damage: res.damage.value, tb: tbOf(def), wounds: wounds(def) });
+    if (ms && !r.take) {
+      r.until = Date.now() + ms;
+      const loc = res.hitloc?.value;
+      const canDeflect = !!ot.attackerTest?.result?.critical && (def.physicalNonDamagedArmourAtLocation?.(loc)?.length ?? 0) > 0;
+      offer({ hit: { handlerId: hid, actorUuid: def.uuid, until: r.until, loc: locationName(loc), damage: res.damage.value, crit: !!ot.attackerTest?.result?.critical, canDeflect } });
+      r.timer = setTimeout(() => settle(hid).catch((e) => console.error("Malus fight | settle", e)), ms);
+      return;
+    }
+  }
+  await settle(hid);
+}
+
+// code could not finish an attack: the DM works it out by the book and names its harm with "> Damage:" (still one
+// hand on the numbers; the card's Apply Damage stays refused)
+async function failed(mode, e, applied = false) {
+  await tellDM(mode ?? "campaign", `${TAG} An attack could not be finished by code (${e?.message ?? e}). ${applied
+    ? "Its damage was applied. Work out the rest by the book (a Critical Wound, Advantage)." : "Nothing was applied. Work it out by the book and name its harm with a \"> Damage:\" line."}`);
+}
+async function setFlag(m, v) { try { if (m) await m.setFlag(MOD, "fight", v); } catch (e) { console.warn("Malus fight | flag", e); } }
+
+async function settle(hid) {
+  const r = rec(hid);
+  if (r.settling || r.applied) return;
+  r.settling = true;
+  clearTimeout(r.timer);
+  offer({ done: hid });
+  try {
+    const msg = G().messages.get(r.result);
+    const ot = msg?.system?.opposedTest;
+    if (!ot) return;
+    await undoAdvantage(r);                       // an earlier result of this attack (a reroll since) no longer stands
+    const A = ot.attackerTest, D = ot.defenderTest, res = ot.result ?? {};
+    const atk = A.actor, def = D.actor;
+    const scene = sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker) ?? playersScene();
+    const f = factsOf(ot);
+    if (!f.def) f.unopposed = r.unopposed ?? unopposedWhy(def, A.item, r.free);
+    // an unopposed attack hits only on a success (Core p. 159); the system lets a failed roll at 0 SL through
+    if (!f.def && f.winner === "attacker" && A.result?.outcome !== "success" && !def?.hasCondition?.("unconscious")) f.winner = "defender";
+    let woundedDef = false, woundedAtk = false;
+    if (f.winner === "attacker") {
+      const loc = res.hitloc?.value ?? "body";
+      if (res.damage?.value === null || res.damage?.value === undefined) {
+        f.hit = { loc: locationName(loc), unknown: true };
+      } else {
+        const before = wounds(def);
+        applying.add(hid);
+        let html;
+        try { html = await def.applyDamage(res.damage.value, { opposedTest: ot }); } finally { applying.delete(hid); }
+        r.applied = true;
+        await setFlag(G().messages.get(hid), { state: "applied", at: Date.now(), html: String(html ?? "").slice(0, 2000) });
+        try { await msg.system.updateResultMessage(html); } catch (e) { console.warn("Malus fight | card", e); }
+        await until(() => wounds(def) !== before, 2000);
+        const ap = parseApplied(html);
+        f.hit = { loc: locationName(loc), damage: res.damage.value, wounds: ap.lost ?? Math.max(0, before - wounds(def)), before, after: wounds(def), ward: ap.ward };
+        woundedDef = before > wounds(def);
+        if (A.result?.critical) {
+          const arm = r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] : null;
+          if (arm) {
+            await arm.system.damageItem(1, [loc]);
+            f.crits.push({ on: nameOf(def), loc: locationName(loc), deflected: arm.name });
+          } else f.crits.push(await critical(def, loc, Number(A.result?.critModifier ?? 0)));
+        }
+        if (ap.crit) f.crits.push(await critical(def, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
+        if (wounds(def) < before) woundedDef = true;
+        await atZero(def, before, f.notes, scene);
+      }
+    }
+    // a defender's successful double with a weapon is a Critical too (Core p. 160): the attacker takes it
+    if (f.def && D.result?.critical && D.result?.hitloc?.result) {
+      const loc = atk.convertHitLoc?.(D.result.hitloc.result) ?? D.result.hitloc.result;
+      const before = wounds(atk);
+      f.crits.push(await critical(atk, loc, Number(D.result?.critModifier ?? 0)));
+      woundedAtk = true;
+      await atZero(atk, before, f.notes, scene);
+    }
+    if (A.result?.fumble) f.oops.push(await oops(atk));
+    if (f.def && D.result?.fumble) f.oops.push(await oops(def));
+    for (const c of f.crits) if (c.death) f.notes.push(c.pc ? `${c.on}'s Critical Wound is Death: Fate can save them (the player's choice).` : `${c.on}'s Critical Wound is Death: marked dead.`);
+    if (f.unopposed === "Surprised" && def?.hasCondition?.("surprised")) {   // Surprise ends after the first attack (Core p. 157)
+      try { await def.removeCondition("surprised"); f.notes.push(`${f.defender} is no longer Surprised.`); } catch {}
+    }
+    await moveAdvantage(r, advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: woundedDef }), atk, def);
+    if (woundedAtk && advOf(atk)) await moveAdvantage(r, [{ who: "attacker", op: "zero" }], atk, def);
+    f.advantage = { [f.attacker]: advOf(atk), [f.defender]: advOf(def) };
+    Object.assign(f, roundAndNext(scene, A.context?.speaker?.token));
+    if (!r.applied) await setFlag(G().messages.get(hid), { state: f.winner === "attacker" ? "applied" : "miss", at: Date.now() });
+    if (!isRanged(A.item)) meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, handlerId: hid, scene });
+    const line = resultLine(f);
+    r.line = line;
+    await tellDM(r.mode, line);
+  } catch (e) {
+    console.error("Malus fight | settle", e);
+    await failed(r.mode, e, r.applied);
+  } finally { r.settling = false; }
+}
+
+// Every resolved melee attack passes through here, from an NPC line or a player's own roll. The NPC movement
+// build (brief npc-state-movement.md) adds its note of who is Engaged (Core p. 159) at this one place.
+export function meleeResolved(info) {
+  try { globalThis.Hooks?.callAll?.("malusMeleeResolved", info); } catch (e) { console.warn("Malus fight | melee hook", e); }
+}
+
+// -------- a failed shot: the system posts "failed" and makes no result (and leaves the target flagged)
+async function onFailedShot(msg) {
+  const aid = msg.flags?.["dice-so-nice"]?.linkedTo;
+  if (!aid || told.has(aid)) return;
+  const am = G().messages.get(aid);
+  const A = am?.system?.test;
+  if (!isAttack(A) || !isRanged(A.item)) return;
+  told.add(aid);
+  for (const sp of A.context?.targets ?? []) {
+    const td = G().scenes.get(sp.scene)?.tokens?.get(sp.token);
+    if (!td?.actor) continue;
+    await clearStaleOppose(td.actor);
+    const f = { attacker: A.context?.speaker?.alias ?? nameOf(A.actor), defender: td.name, weapon: A.item?.name, ranged: true,
+      atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), crit: !!A.result?.critical, fumble: !!A.result?.fumble },
+      failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
+    if (A.result?.fumble) f.oops.push(await oops(A.actor));
+    Object.assign(f, roundAndNext(td.parent, A.context?.speaker?.token));
+    await tellDM(modeOf(td.parent), resultLine(f));
+  }
+}
+
+// -------- the DM's lines
+export async function npcAttack(a, mode) {
+  const scene = playersScene();
+  const what = `> Attack: ${a.attacker} on ${a.target}`;
+  if (!scene) return tellDM(mode, refusedLine(what, "there is no active scene."));
+  const toks = scene.tokens.contents ?? [...scene.tokens];
+  const at = tokenNamed(toks, a.attacker), tt = tokenNamed(toks, a.target);
+  if (!at?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.attacker}" on ${scene.name}.`));
+  if (!tt?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.target}" on ${scene.name}.`));
+  const actor = at.actor;
+  if (isPCActor(actor)) return tellDM(mode, refusedLine(what, `${at.name} is a PC: their player rolls the attack ("> Test for <PC>: Attack on <token>").`));
+  const items = [...(actor.itemTypes?.weapon ?? []), ...(actor.itemTypes?.trait ?? []).filter((t) => t.system?.rollable?.damage)];
+  let item = a.weapon ? (items.find((i) => normName(i.name) === normName(a.weapon)) ?? items.find((i) => normName(i.name).startsWith(normName(a.weapon)))) : null;
+  if (a.weapon && !item) return tellDM(mode, refusedLine(what, `${at.name} has no weapon or attack trait "${a.weapon}" (has: ${items.map((i) => i.name).join(", ") || "none"}).`));
+  item ??= items.find((i) => i.type === "weapon" && i.system?.isEquipped && i.system?.isMelee && !i.system?.offhand?.value)
+    ?? items.find((i) => i.type === "weapon" && i.system?.isEquipped) ?? items.find((i) => i.type === "trait") ?? items[0];
+  if (!item) return tellDM(mode, refusedLine(what, `${at.name} has no weapon or attack trait.`));
+  await clearStaleOppose(actor);
+  const b = attackBonus({ charge: a.charge, free: a.free, ranged: isRanged(item), surprised: !!tt.actor.hasCondition?.("surprised"), stunned: !!tt.actor.hasCondition?.("stunned") });
+  if (b.ups) { await actor.modifyAdvantage(b.ups); gained.add(actor.uuid); }
+  want(at.name, tt.name, { free: a.free });
+  const ctx = { skipDialog: true, targets: [targetFor(tt)], fields: { modifier: a.modifier + b.modifier, rollMode: "publicroll" } };
+  const test = item.type === "trait" ? await actor.setupTrait(item, ctx) : await actor.setupWeapon(item, ctx);
+  forced(test);
+  await test?.roll();
+  return test;
+}
+
+export async function namedDamage(d, mode) {
+  const scene = playersScene();
+  const what = `> Damage: ${d.who}, ${d.amount}`;
+  if (!scene) return tellDM(mode, refusedLine(what, "there is no active scene."));
+  const tok = tokenNamed(scene.tokens.contents ?? [...scene.tokens], d.who);
+  if (!tok?.actor) return tellDM(mode, refusedLine(what, `no single token "${d.who}" on ${scene.name}.`));
+  if (!d.amount) return;
+  const actor = tok.actor;
+  const T = config().DAMAGE_TYPE ?? {};
+  const type = { armour: T.IGNORE_AP, toughness: T.IGNORE_TB, all: T.IGNORE_ALL }[d.ignore] ?? T.NORMAL;
+  const before = wounds(actor);
+  const html = await actor.applyDamage(d.amount, { damageType: type, loc: d.loc ?? "body" });
+  if (html) await globalThis.ChatMessage.create({ content: html, speaker: { alias: tok.name }, flags: MACHINE });
+  await until(() => wounds(actor) !== before, 2000);
+  const ap = parseApplied(html);
+  const f = { who: tok.name, amount: d.amount, loc: d.loc && d.loc !== "roll" ? locationName(d.loc) : "", ignore: d.ignore,
+    lost: ap.lost ?? Math.max(0, before - wounds(actor)), before, after: wounds(actor), ward: ap.ward, crits: [], notes: [...d.notes.map((n) => `(${n})`)] };
+  if (ap.crit) f.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? d.loc ?? "body", ap.crit.modifier));
+  if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(0);   // losing Wounds loses all Advantage (Core p. 164)
+  await atZero(actor, before, f.notes, scene);
+  Object.assign(f, roundAndNext(scene, null));
+  await tellDM(mode, damageLine(f));
+}
+
+// "> Test for <PC>: Attack on <token>, ..., defend: <skill> | free | charge": remember the words for that attack
+export function noteTestLine(line) {
+  const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Test(?:\s+for\s+([^:]+?))?\s*:\s*(.+)$/i);
+  if (!m) return null;
+  const [head, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
+  const { on } = attackTarget(head);
+  if (!on) return null;
+  const w = {};
+  for (const p of parts) Object.assign(w, fightPart(p) ?? {});
+  if (!w.defend && !w.free) return null;
+  const who = String(m[1] ?? "").split(/\s*(?:,|&|\band\b)\s*/i).map((s) => s.trim()).filter(Boolean);
+  // under the token's own name ("Attack on Bandit" is the token "Bandit 2"), as takeWanted reads it
+  const scene = (() => { try { return playersScene(); } catch { return null; } })();
+  const tok = scene ? tokenNamed(scene.tokens?.contents ?? [...(scene.tokens ?? [])], on) : null;
+  for (const n of who) want(firstName(n), tok?.name ?? on, w);
+  return { who, on, ...w };
+}
+
+const seen = { campaign: null, tutorial: null };
+// with the engine switched off the DM's attack and damage lines do nothing: the DM is told so and works it out
+export const offLine = (line) => `[Fight, from the DM Helper.] "${line}" did nothing: fights by code is switched off in this world (Malus Narrator setting "Code resolves attacks in a fight"). Work it out by the book: roll it yourself, and set Wounds with wfrp4e-update-actor.`;
+async function pollDM() {
+  if (!isTableGM()) return;
+  const on = engineOn();
+  for (const mode of ["campaign", "tutorial"]) {
+    let st;
+    try { st = await (await fetch(`${BRIDGE}/state?mode=${mode}&since=${seen[mode] ?? 0}`, { cache: "no-store" })).json(); } catch { return; }
+    if (seen[mode] === null || st.count < seen[mode]) { seen[mode] = st.count; continue; }   // first look, or a new session
+    seen[mode] = st.count;
+    for (const e of st.history ?? []) {
+      if (e.role !== "dm") continue;
+      // "> Combat: start" before an attack in the same reply: combat.js starts the fight first, so the round counts
+      let starting = /^\s*>\s*Combat:\s*start\b/im.test(String(e.text ?? ""));
+      for (const line of String(e.text ?? "").split("\n")) {
+        try {
+          const a = parseAttackLine(line), d = a ? null : parseDamageLine(line);
+          if ((a || d) && !on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
+          if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
+          if (a) { await npcAttack(a, mode); continue; }
+          if (d) { await namedDamage(d, mode); continue; }
+          if (on) noteTestLine(line);
+        } catch (err) {
+          console.error("Malus fight |", line, err);
+          await tellDM(mode, refusedLine(line.trim().replace(/^>\s*/, "> "), `it failed in Foundry (${err?.message ?? err}).`));
+        }
+      }
+    }
+  }
+}
+
+// -------- Advantage at round end, and stale flags when a fight ends
+function noteAdvantage(actor) {
+  if (!actor?.uuid) return;
+  const v = advOf(actor), was = advSeen.get(actor.uuid);
+  if (was !== undefined && v > was) gained.add(actor.uuid);
+  advSeen.set(actor.uuid, v);
+}
+async function onCombatUpdate(c, changed) {
+  if (!("round" in (changed ?? {}))) return;
+  const was = c.previous?.round ?? lastRound.get(c.id);
+  lastRound.set(c.id, c.round);
+  if (was === undefined || !(c.round > was)) { gained.clear(); return; }
+  const list = c.combatants.map((cb) => ({ id: cb.actor?.uuid, adv: advOf(cb.actor), defeated: cb.isDefeated ?? cb.defeated, actor: cb.actor }));
+  for (const id of decayAtRoundEnd(list, gained)) {
+    const a = list.find((x) => x.id === id)?.actor;
+    try { await a?.modifyAdvantage(-1); } catch {}
+  }
+  gained.clear();
+  for (const x of list) if (x.actor) advSeen.set(x.id, advOf(x.actor));
+}
+async function onCombatEnd(c) {
+  for (const cb of c.combatants ?? []) { try { await clearStaleOppose(cb.actor); } catch {} }
+  lastRound.delete(c.id);
+}
+
+// ---------------------------------------------------------------- the guard (every client)
+// Find the result message an applyDamage call is for (each one embeds both tests' data).
+function resultFor(ot) {
+  const aid = ot?.data?.attackerTestData?.context?.messageId ?? ot?.attackerTest?.context?.messageId;
+  const did = ot?.data?.defenderTestData?.context?.messageId ?? ot?.defenderTest?.context?.messageId;
+  const dtok = ot?.defenderTest?.context?.speaker?.token;
+  const list = G().messages.contents ?? [...G().messages];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const m = list[i];
+    if (m.type !== "opposed") continue;
+    const d = m.system?.opposedTestData;
+    if (d?.attackerTestData?.context?.messageId !== aid) continue;
+    if (did ? d?.defenderTestData?.context?.messageId === did : d?.defenderTestData?.context?.speaker?.token === dtok) return m;
+  }
+  return null;
+}
+export function guard(args) {
+  try {
+    const ot = args?.opposedTest;
+    if (!ot || !engineRunning() || !isAttack(ot.attackerTest)) return;
+    const m = resultFor(ot);
+    const hid = m?.system?.handlerId;
+    if (!hid || applying.has(hid)) return;
+    const flag = G().messages.get(hid)?.getFlag?.(MOD, "fight");
+    const young = Date.now() - Number(m.timestamp ?? 0) < YOUNG_MS;
+    // the card shows what the abort says in place of its damage line: keep what was applied on it
+    if (flag?.state || young) args.abort = `${flag?.html ? `${flag.html}<br>` : ""}Applied once, by the DM Helper (fights by code): nothing more to apply.`;
+  } catch (e) { console.warn("Malus fight | guard", e); }
+}
+
+// ---------------------------------------------------------------- a player's Defend and Hit choices (every client)
+const offers = new Map();     // handler id -> { kind: "defend" | "hit", ... } for a PC played on this client
+const CHANNEL = "module.malus-narrator";
+function mine(actor) {
+  const g = G();
+  if (!actor || g.user.name === "Claude" || !isPCActor(actor)) return false;
+  if (!g.user.isGM) return actor.isOwner;
+  const base = actor.getFlag?.("world", "tutorialCopy") ? g.actors.get(actor.getFlag("world", "tutorialOf")) : actor;
+  if (pcOf(g.user) && base?.id === pcOf(g.user).id) return true;
+  return !!base && !base.hasPlayerOwner;   // a PC whose player has no login yet: the GM window rolls it, on their word
+}
+function changed() { try { globalThis.Hooks.callAll("malusFightOffers"); } catch {} }
+function offer(o) {
+  if (o.done) { if (offers.delete(o.done)) changed(); }
+  try { G().socket.emit(CHANNEL, { fight: o }); } catch {}
+  onOffer(o);   // the table GM's own window may play a PC too
+}
+function onOffer(o) {
+  if (o.done) { if (offers.delete(o.done)) changed(); return; }
+  if (!o.hit) return;
+  const a = globalThis.fromUuidSync?.(o.hit.actorUuid);
+  if (!mine(a)) return;
+  offers.set(o.hit.handlerId, { kind: "hit", ...o.hit, actor: a });
+  changed();
+  setTimeout(() => { if (offers.get(o.hit.handlerId)?.kind === "hit") { offers.delete(o.hit.handlerId); changed(); } }, Math.max(0, o.hit.until - Date.now()) + 500);
+}
+function choose(handlerId, choice) {
+  offers.delete(handlerId); changed();
+  if (isTableGM()) onChoice({ handlerId, choice });
+  else G().socket.emit(CHANNEL, { fightChoice: { handlerId, choice } });
+}
+function onChoice({ handlerId, choice }) {
+  if (!isTableGM()) return;
+  const r = recs.get(handlerId);
+  if (!r || r.applied) return;
+  if (choice === "deflect") r.deflect = true;
+  r.take = true;
+  settle(handlerId).catch((e) => console.error("Malus fight | settle", e));
+}
+function seeHandler(m) {
+  const h = m?.system?.opposedHandler;
+  const d = m?.system?.opposedData ?? {};
+  if (!h || d.resultMessageId || d.defenderMessageId || d.unopposed) { if (offers.delete(m.id)) changed(); return; }
+  const A = h.attackerTest, t = h.target;
+  if (!isAttack(A) || !t?.actor || !mine(t.actor)) return;
+  const shields = defenceOptions(t.actor).filter((o) => o.kind === "weapon" && o.shield >= 2);
+  const ranged = isRanged(A.item);
+  if ((ranged && !shields.length) || t.actor.hasCondition?.("surprised") || t.actor.hasCondition?.("unconscious")) return;   // the engine resolves it unopposed
+  if (offers.has(m.id)) return;
+  offers.set(m.id, { kind: "defend", handlerId: m.id, actor: t.actor, ranged, from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
+  try { globalThis.ui?.notifications?.info(`${A.context?.speaker?.alias ?? nameOf(A.actor)} attacks ${t.name}: choose your defence in the Talk to the DM panel, or roll it from your sheet.`); } catch {}
+  changed();
+}
+
+// The buttons for the PC played on this client: [{label, title, run}] (panel.js draws them with its own).
+export function fightOffers() {
+  const out = [];
+  for (const o of offers.values()) {
+    if (o.kind === "defend") {
+      const opts = defenceOptions(o.actor).filter((x) => (o.ranged ? x.kind === "weapon" && x.shield >= 2 : true));
+      for (const x of opts) out.push({
+        label: `Defend with ${x.name}${x.target ? ` (${x.target})` : ""}`,
+        title: `${o.from} attacks you${o.weapon ? ` with ${o.weapon}` : ""}. Your choice and your roll (from your sheet counts the same).`,
+        run: () => { offers.delete(o.handlerId); changed(); return rollDefence(o.actor, x, o.handlerId); },
+      });
+      out.push({ label: "Don't defend", title: "Take the attack without an opposed roll.",
+        run: async () => { offers.delete(o.handlerId); changed(); await ensureOppose(o.actor, o.handlerId); return G().messages.get(o.handlerId)?.system?.opposedHandler?.resolveUnopposed(); } });
+    } else if (o.kind === "hit") {
+      const s = Math.max(0, Math.round((o.until - Date.now()) / 1000));
+      out.push({ label: `Hit${o.crit ? " (a Critical)" : ""}, ${o.loc}: take it now`, title: `${o.damage} damage before armour and Toughness. It lands by itself in ${s} s. To reroll your defence first, right-click your roll in chat (Fortune or a Dark Deal).`,
+        run: () => choose(o.handlerId, "take") });
+      if (o.canDeflect) out.push({ label: "Deflect it: your armour there loses 1 AP", title: "Critical Deflection (Core p. 299): the armour on that location takes 1 damage and you take no Critical Wound from this hit.",
+        run: () => choose(o.handlerId, "deflect") });
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the PC step's test (dm-kit/build-test/fight-engine)
+// It runs in the hidden Claude login and asks the engine, wherever that runs (the table GM's window, or the hidden
+// login itself when it is the only GM in), over the socket. Only a GM login's asking is answered.
+const TEST_RUNS = {
+  quiet: (on) => { F.quiet = !!on; return F.quiet; },
+  force: (list) => { F.forced = Array.isArray(list) ? [...list] : []; F.forcedUntil = Date.now() + FORCED_MS; return F.forced.length; },
+  state: () => ({ build: BUILD, quiet: !!F.quiet, user: G().user.name, lines: F.lines, recs: [...recs.values()].map(({ timer, ...x }) => x) }),
+  attack: async ({ line, mode }) => { const t = await npcAttack(parseAttackLine(line), mode); return { ok: !!t?.result, messageId: t?.context?.messageId ?? t?.message?.id ?? null }; },
+  damage: async ({ line, mode }) => { await namedDamage(parseDamageLine(line), mode); return true; },
+  note: ({ line }) => noteTestLine(line),
+};
+const asked = new Map();
+async function ask(run, args) {
+  if (isTableGM()) return TEST_RUNS[run](args);
+  const id = Math.random().toString(36).slice(2);
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => { asked.delete(id); reject(new Error("the engine's window did not answer (is it reloaded since the push?)")); }, 15000);
+    asked.set(id, (r) => { clearTimeout(t); asked.delete(id); r.error ? reject(new Error(r.error)) : resolve(r.value); });
+    G().socket.emit(CHANNEL, { fightTest: { id, run, args, from: G().user.id } });
+  });
+}
+async function onTestAsk(q) {
+  if (!isTableGM() || !G().users.get(q?.from)?.isGM || !TEST_RUNS[q.run]) return;
+  let reply;
+  try { reply = { value: await TEST_RUNS[q.run](q.args) }; } catch (e) { reply = { error: String(e?.message ?? e) }; }
+  G().socket.emit(CHANNEL, { fightTestReply: { id: q.id, to: q.from, ...reply } });
+}
+
+// ---------------------------------------------------------------- wiring
+const F = { build: BUILD, lines: [], forced: [] };
+export function initFight() {
+  const H = globalThis.Hooks;
+  H.on("wfrp4e:applyDamage", guard);
+  H.on("createChatMessage", (m) => {
+    try {
+      if (m.type === "handler") seeHandler(m);
+      if (!isTableGM() || !engineOn()) return;
+      const mode = () => modeOf(sceneOf(m.speaker));
+      if (m.type === "handler") onHandler(m).catch((e) => { console.error("Malus fight | attack", e); failed(mode(), e); });
+      else if (m.type === "opposed") onResult(m).catch((e) => { console.error("Malus fight | result", e); failed(mode(), e); });
+      else if (m.flags?.["dice-so-nice"]?.linkedTo && strip(m.content) === strip(G().i18n.localize("OPPOSED.FailedRanged")))
+        onFailedShot(m).catch((e) => console.error("Malus fight | failed shot", e));
+    } catch (e) { console.error("Malus fight |", e); }
+  });
+  H.on("updateChatMessage", (m) => { if (m.type === "handler") seeHandler(m); });
+  H.on("updateActor", (a) => { if (isTableGM()) noteAdvantage(a); });
+  H.on("updateCombat", (c, ch) => { if (isTableGM() && engineOn()) onCombatUpdate(c, ch).catch((e) => console.error("Malus fight | round", e)); });
+  H.on("deleteCombat", (c) => { if (isTableGM()) onCombatEnd(c).catch(() => {}); });
+  G().socket.on(CHANNEL, (msg) => {
+    if (msg?.fight) onOffer(msg.fight);
+    if (msg?.fightChoice) onChoice(msg.fightChoice);
+    if (msg?.fightTest) onTestAsk(msg.fightTest);
+    if (msg?.fightTestReply?.to === G().user.id) asked.get(msg.fightTestReply.id)?.(msg.fightTestReply);
+  });
+  setInterval(() => pollDM().catch((e) => console.error("Malus fight | poll", e)), 2000);
+  // for the PC step's test (dm-kit/build-test/fight-engine): read what the engine did, drive its parts
+  globalThis.MalusFight = Object.assign(F, {
+    running: engineRunning, tableGM: isTableGM,
+    recs: () => [...recs.values()].map(({ timer, ...x }) => x),
+    offers: () => fightOffers().map((o) => o.label),
+    attack: (line, mode = "tutorial") => ask("attack", { line, mode }),   // through the engine, wherever it runs
+    damage: (line, mode = "tutorial") => ask("damage", { line, mode }),
+    note: noteTestLine, choose, defenceOptions, clearStaleOppose, ask, prepare: preparePCAttack,
+    forceHere: (list) => TEST_RUNS.force(list),   // this window's own rolls (a PC's defence the test rolls)
+    defend: (actor, optId, handlerId) => rollDefence(actor, defenceOptions(actor).find((o) => o.id === optId || lc(o.name) === lc(optId)), handlerId),
+  });
+  console.log("Malus fight | ready");
+}

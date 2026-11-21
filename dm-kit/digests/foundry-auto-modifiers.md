@@ -26,17 +26,27 @@ Added only when the player has the enemy's token **targeted** (Foundry reads the
 
 After the roll, in Foundry's opposed result (an attack on a targeted token, and the defender rolls): a larger attacker's weapon gains Damaging (one size step), or Impact plus a damage multiplier (two steps or more). **Critical Deflection:** after a critical hit to an armoured location, the chat card shows a "Critical Deflection" link. The defender's owner clicks it and picks the armour piece, which loses 1 AP. Then don't apply the Critical Wound (p.299). Both read from the code, not rolled.
 
+## A2. Code adds it in a fight (fights by code, 2026-11-21). Never put it in the line either
+
+For an `> Attack:` line and a PC's `Attack on <token>` button (`malus-narrator/fight.js`), before the roll:
+- **Surprised target:** +20 to the attack, +1 Advantage to the attacker (p. 164), and no defence (p. 157). Surprise ends after the attack.
+- **Stunned target, melee:** +1 Advantage to the attacker before rolling (p. 169).
+- **`charge`:** +1 Advantage (p. 164). **`free`** (a free attack on a foe leaving melee): +1 Advantage, +20, no defence (p. 165).
+- The target itself: the button and the line target the named token, so everything above that needs a target applies.
+
+After the roll code applies the opposed result once and rolls what it calls for: a Critical Wound on a successful double (the attacker's, or a defender's with a weapon) and at 0 Wounds (with the system's modifier), Oops! on a fumble (rolled and told, not applied: a Wound it costs is a `> Damage:` line), Advantage (won or lost, wounding unopposed, all lost on lost Wounds, -1 at a round's end with none gained), Prone at 0 Wounds. **Critical Deflection** is the PC's own "Deflect it" button in the panel while the hit is held. A shot without a shield of 2 or more is not defended (Shield, p. 298).
+
 ## B. Only in the dialog, so the gold button misses it
 
 The button runs the same calculation as the dialog. With `skipDialog`, warhammer-lib's `_setupTest` calls the dialog's `bypass()`, which runs the same `getData()` pass: defaults, then your fields, then the effect scripts, then WFRP4e's own field maths. So nothing in A is lost. What the button can never do is what the player ticks or picks in the open dialog:
 - **Talent bonuses**, listed but unticked: Night Vision (Perception in low light), Acute Sense (Perception with that sense), Rover (rural Stealth), Step Aside (Dodge), and the like. Each one, ticked, gives +1 Success Bonus (+1 SL, but only on a success). Dealmaker ticks itself on Haggle but adds nothing to the roll.
 - **Conditions Foundry can't judge:** Deafened on hearing tests, and Blinded on Perception, are listed but unticked; ticked, each gives -10. Fear with no target is listed but unticked.
-- **Choices:** a called shot (pick a hit location: -20 and that location; the button always rolls the location), Charging (+1 Advantage), dual wielding, and any modifier the player types in.
+- **Choices:** a called shot (pick a hit location: -20 and that location; the button always rolls the location), Charging (+1 Advantage: on an attack line write `charge` instead), dual wielding, and any modifier the player types in.
 
 ## C. Foundry never adds it. Always put it in the `> Test:` line with its reason
 
 - **Outnumbering** in melee: `+20 outnumbering 2 to 1`, `+40 outnumbering 3 to 1` (p.162).
-- **Stunned target:** a melee attacker gains +1 Advantage before rolling: `+10 target Stunned` (p.169).
+- **Stunned target** on a test that is not an attack line or button: a melee attacker gains +1 Advantage before rolling: `+10 target Stunned` (p.169). (Attacks: A2.)
 - **Deafened target**, attacked from the flank or rear: `+10 target Deafened, from behind` (p.168).
 - **Attacking an Engaged opponent in the sides or rear:** `+20 from the side` (p.161).
 - **Darkness:** close combat `-20 darkness`, shooting `-30 darkness`; fog, mist or shadow `-20` (p.161). Scene darkness changes nothing in Foundry.

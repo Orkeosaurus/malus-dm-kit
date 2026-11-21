@@ -159,8 +159,8 @@ SANDBOX_PROMPT = ("SANDBOX MODE. This conversation is the test sandbox, not the 
                   "NEVER speak, act, think or decide for a player character (any character a player "
                   "controls): no dialogue, actions, expressions or reactions for them. Describe only the "
                   "world, the NPCs and the results of what the players said, then ask what they do. "
-                  "You apply all damage yourself with wfrp4e-update-actor (wounds.value), for PCs and NPCs; "
-                  "never tell the players to edit a sheet.")
+                  "In a fight code works out and applies every attack (its '[Fight, ...]' lines); other harm "
+                  "you name with a '> Damage:' line. Never tell the players to edit a sheet.")
 TUTORIAL_PROMPT = SANDBOX_PROMPT      # the old name, kept for anything that still reads it
 CAMPAIGN_PROMPT = ("RULE ZERO (Dustin's rule): NEVER speak, act, think or decide for a player "
                    "character (any character a player controls): no dialogue, actions, expressions or "

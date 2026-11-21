@@ -5,11 +5,14 @@ import { pcOf, pcNameOf, tutorialCopyOf, gmPCPlayerOnline, isPC } from "./party.
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
-import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches } from "./offers.js";
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
 // What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
 import { sightOf, attachView } from "./view.js";
+// Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
+// rolls the engine reports itself (those don't go to the DM a second time)
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers } from "./fight.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -449,8 +452,12 @@ function parseTests(text) {
     if (!m) continue;
     const parts = m[2].replace(/\*+/g, "").split(/\s*[,;]\s*(?![^()]*\))/);
     const t = { who: m[1]?.trim() ?? "", name: parts.shift().trim(), difficulty: "challenging", modifier: 0, slBonus: 0, notes: [] };
+    const at = attackTarget(t.name);   // "Attack on Bandit 2": fights by code resolves it against that token
+    if (at.on && isAttackName(at.name)) { t.name = at.name; t.on = at.on; }
     for (let p of parts) {
       p = p.replace(/[−–]/g, "-").trim();
+      const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge
+      if (fp) { Object.assign(t, fp); continue; }
       const d = Object.keys(DIFFICULTY).sort((a, b) => b.length - a.length).find((k) => p.toLowerCase().startsWith(k));
       let mm;
       if (d) t.difficulty = DIFFICULTY[d];
@@ -463,6 +470,10 @@ function parseTests(text) {
   }
   return out.length ? out : guessTests(text);
 }
+
+// "Attack", "Melee Attack", or a weapon a PC carries ("Sword on Bandit 2")
+const isAttackName = (n) => ATTACK.includes(norm(n))
+  || game.actors.some((a) => a.type === "character" && a.items.some((i) => i.type === "weapon" && norm(i.name) === norm(n)));
 
 // No "> Test:" line: look for a difficulty named next to one of the PC's skills or characteristics.
 function guessTests(text) {
@@ -494,10 +505,12 @@ function guessTests(text) {
 const forMe = (t) => offerFor(t, pc()?.name);
 
 function presetLabel(t) {
-  let s = `${t.name}: ${DIFF_LABEL[t.difficulty] ?? t.difficulty}`;
+  let s = `${t.name}${t.on ? ` on ${t.on}` : ""}: ${DIFF_LABEL[t.difficulty] ?? t.difficulty}`;
   if (t.modifier) s += `, ${t.modifier > 0 ? "+" : ""}${t.modifier}`;
   if (t.slBonus) s += `, ${t.slBonus > 0 ? "+" : ""}${t.slBonus} SL`;
   if (t.successBonus) s += `, ${t.successBonus > 0 ? "+" : ""}${t.successBonus} SL on a success`;
+  if (t.free) s += ", a free attack (+20, +1 Advantage)";
+  if (t.charge) s += ", charging (+1 Advantage)";
   return s;
 }
 
@@ -540,8 +553,9 @@ function patchSetup() {
   const wrap = (fn, kind, nameOf) => {
     const orig = proto[fn];
     proto[fn] = function (what, context = {}, options) {
+      let t = null;
       try {
-        const t = context?.malusPreset ?? matchPending(this, kind, nameOf(what));
+        t = context?.malusPreset ?? matchPending(this, kind, nameOf(what));
         if (t) {
           const f = context.fields ?? {};
           context = { ...context, fields: { ...f, difficulty: t.difficulty, modifier: (Number(f.modifier) || 0) + t.modifier,
@@ -549,7 +563,27 @@ function patchSetup() {
           delete context.malusPreset;
         }
       } catch (e) { console.warn("Malus DM | preset failed", e); }
-      return orig.call(this, what, context, options);
+      // fights by code: an "Attack on <token>" offer gets its target and what the rules add (fight.js), and a
+      // flag left by a finished attack is cleared first, or the system would take this roll as a defence
+      if (!(t?.on && kind === "weapon") && !this.flags?.oppose) return orig.call(this, what, context, options);
+      return (async () => {
+        let ups = 0;
+        try {
+          if (t?.on && kind === "weapon") {
+            const button = !!context.malusButton;
+            delete context.malusButton;
+            const prep = await preparePCAttack(this, what, t.on, { free: !!t.free, charge: !!t.charge, button });
+            if (prep.why) { ui.notifications.warn(prep.why); if (button) return null; }
+            ups = prep.ups ?? 0;
+            if (prep.targets) context = { ...context, targets: prep.targets };
+            if (prep.modifier) context = { ...context, fields: { ...(context.fields ?? {}), modifier: (Number(context.fields?.modifier) || 0) + prep.modifier } };
+          } else await clearStaleOppose(this);
+        } catch (e) { console.warn("Malus DM | fight setup failed", e); }
+        const test = await orig.call(this, what, context, options);
+        // the roll's dialog was cancelled: the Advantage the attack gave goes back (it was never made)
+        if (!test && ups) { try { await this.modifyAdvantage(-ups); } catch (e) { console.warn("Malus DM | Advantage back", e); } }
+        return test;
+      })();
     };
   };
   wrap("setupSkill", "skill", (s) => (typeof s === "string" ? s : s?.name));
@@ -561,7 +595,7 @@ async function rollPreset(t) {
   const actor = pc();
   if (!actor) return ui.notifications.warn(NO_PC);
   const r = resolve(actor, t.name);
-  const context = { malusPreset: t, skipDialog: true };
+  const context = { malusPreset: t, skipDialog: true, malusButton: true };
   try {
     let test;
     if (r.kind === "weapon") {
@@ -606,7 +640,16 @@ function drawPending() {
   box.innerHTML = "";
   const mine = pending.filter(forMe);
   const rolls = worldRolls.filter((w) => { const a = pc(); return !!a && nameMatches(w.who, a.name); });
-  box.hidden = !mine.length && !rolls.length;
+  let fights = [];
+  try { fights = fightOffers(); } catch (e) { console.warn("Malus DM | fight buttons", e); }
+  box.hidden = !mine.length && !rolls.length && !fights.length;
+  for (const f of fights) {   // fights by code: Defend with ..., Hit: take it now, Deflect it
+    const b = document.createElement("button");
+    b.innerHTML = `<i class="fas fa-shield-alt"></i> ${esc(f.label)}`;
+    b.title = f.title;
+    b.onclick = async () => { try { await f.run(); } catch (e) { console.warn("Malus DM | fight button", e); } drawPending(); };
+    box.appendChild(b);
+  }
   for (const w of rolls) {
     const b = document.createElement("button");
     b.innerHTML = `<i class="fas fa-dice"></i> Roll ${esc(w.formula)} for ${esc(w.label)}`;
@@ -957,11 +1000,19 @@ export function initPanel() {
   setInterval(poll, 1500);
   Hooks.on("canvasReady", () => poll());
   for (const h of ["createActor", "deleteActor", "updateActor"]) Hooks.on(h, () => drawPicker());
+  Hooks.on("malusFightOffers", () => drawPending());   // a Defend or Hit choice came or went (fight.js)
   // Any test a character rolls on this client (panel button or character sheet) goes to the DM.
   Hooks.on("wfrp4e:rollTest", (test) => {
     try {
       if (test.actor?.type !== "character" || game.user.name === "Claude") return;   // only the player's own rolls
       if (isTutorialCopy(test.actor) !== tutorial()) return;   // sandbox copies' rolls go to the sandbox DM, real ones to the campaign
+      if (engineTakes(test)) {   // fights by code: the engine sends the whole result, so the roll alone doesn't go
+        const me = firstName(test.actor.name);
+        for (const t of pending) if (t.on && offerFor(t, test.actor.name)) t.done = [...(t.done ?? []), me];
+        pending = markRolled(pending, describe(test)).filter((t) => t.everyone || !t.on || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
+        drawPending();
+        return;
+      }
       send(describe(test), "roll");
     } catch (e) { console.warn("Malus DM | couldn't send roll", e); }
   });

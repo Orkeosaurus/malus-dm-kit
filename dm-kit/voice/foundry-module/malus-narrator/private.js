@@ -10,11 +10,14 @@
 // The GM client filters what it relays to players on their own computers (panel.js initRelay), and every panel
 // filters what it reads from the bridge itself. Test: tools/test/private.test.mjs.
 export const SECRET_NOTE = /^The DM sent .+ a private note\.$/;
+// fights by code (fight.js) tells the DM what an attack did, an NPC's Wounds included: for GM logins only
+export const FIGHT_LINE = /^\[Fight, from the DM Helper\./;
 
 const placeholder = (e) => ({ role: "hidden", text: "", t: e?.t });
 
 export const isSecret = (e) => !!e && typeof e === "object"
-  && (!!e.private || (e.role === "note" && (!!e.secret || SECRET_NOTE.test(String(e.text ?? "")))));
+  && (!!e.private || (e.role === "note" && (!!e.secret || SECRET_NOTE.test(String(e.text ?? ""))))
+    || (e.role === "roll" && FIGHT_LINE.test(String(e.text ?? ""))));
 
 // The history as `viewer` (a Foundry User, or {id, isGM}) may see it. No viewer: nothing secret is shown.
 export function forViewer(history, viewer) {
@@ -25,7 +28,7 @@ export function forViewer(history, viewer) {
       if (id && e.by === id) return e;               // the sender's own message
       return gm ? { ...e, folded: true } : placeholder(e);
     }
-    return gm ? e : placeholder(e);                    // the DM's "sent <PC> a private note" line
+    return gm ? e : placeholder(e);                    // the DM's "sent <PC> a private note" line, a fight line
   });
 }
 
