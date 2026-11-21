@@ -97,3 +97,34 @@ _Avoid_: handout command
 A picture or page an owned module ships as a handout. Given unchanged; listed in
 `handouts/book-handouts.json`.
 _Avoid_: official handout
+
+## The world timeline
+
+**World timeline**:
+The data file of dated events from the books Dustin owns (`dm-kit/foundry/timeline.json`), written
+in our own words and the same for every campaign. The world moves by it as the game calendar runs.
+_Avoid_: history file, lore timeline
+
+**Event**:
+One record of the world timeline: when, where, what happened (the GM truth), what people say when
+the news comes, and where the book says it. An event from an adventure's plot waits for the party.
+_Avoid_: entry, item
+
+**Pillar**:
+A person, thing or force the books say an event depends on (a warlord, an artefact). When a pillar
+is gone, the events that need it do not happen.
+_Avoid_: key figure, dependency
+
+**World state**:
+What is true in one game world: the hidden day rolled for each vague date, which events were
+averted or delayed, which pillars are gone, and what the party has heard.
+_Avoid_: timeline state, save
+
+**The plan**:
+The future as it now stands, worked out fresh from the world timeline and the world state each
+time it is needed. It is never stored.
+_Avoid_: schedule, forecast
+
+**News**:
+An event that has happened and whose word has reached where the party is, at 48 miles a day.
+_Avoid_: rumour (a rumour may be false; news is what really happened)

@@ -1,0 +1,98 @@
+"""Tests for build-timeline.py on made-up candidates and records (no book text).
+
+    python3 -m unittest discover -s tools/timeline -p "test_*.py"
+"""
+import importlib.util
+import json
+import os
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("build_timeline", os.path.join(HERE, "build-timeline.py"))
+bt = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bt)
+
+PLACES = {
+    "places": {"Aldorf": {"at": [100, 100], "aliases": ["Old Aldorf"]}, "Port": {"at": [300, 100]}},
+    "regions": {"The March": {"at": [200, 200], "miles": 40, "aliases": ["March"]}},
+    "far": {"Far Isle": {"gate": "Port", "days": 30}},
+    "inside": {"The March": ["Little Mill"]},
+}
+SOURCE = "In 2513 the miller of Little Mill was crowned king of all the turnips in the whole wide valley."
+
+
+def cand(i, n, tier=1, text=SOURCE):
+    return {"id": i, "file": "made-up.txt", "book": f"Book {tier}", "tier": tier, "ref": f"p. {n}", "line": n,
+            "date": "2513", "kind": "year", "reading": {"y": 2513}, "text": text}
+
+
+def rec(i, **k):
+    r = {"id": i, "keep": True, "reason": None, "when": {"y": 2513}, "place": None, "land": None, "sky": False, "size": 2,
+         "tags": ["odd"], "what": f"Something made up happens ({i}).", "say": "They say something odd.", "signs": "",
+         "names": [], "adventure": None, "storm": False, "fated": False}
+    r.update(k)
+    return r
+
+
+class BuildTest(unittest.TestCase):
+    def run_build(self, cands, recs, fixes=None, check=False):
+        d = tempfile.mkdtemp()
+        cpath, rpath, ppath = (os.path.join(d, n) for n in ("c.jsonl", "r.json", "places.json"))
+        fpath, out = os.path.join(d, "fixes.json"), os.path.join(d, "timeline.json")
+        with open(cpath, "w") as f:
+            f.write("\n".join(json.dumps(c) for c in cands) + "\n")
+        for path, obj in ((rpath, recs), (ppath, PLACES), (fpath, fixes or {})):
+            with open(path, "w") as f:
+                json.dump(obj, f)
+        args = ["--cands", cpath, "--records", rpath, "--fixes", fpath, "--places", ppath, "--out", out]
+        code = bt.main(args + (["--check"] if check else []))
+        if not os.path.exists(out):
+            return code, None
+        with open(out) as f:
+            return code, json.load(f)
+
+    def test_places_regions_far_and_sky(self):
+        cands = [cand(f"c{n}", n) for n in range(1, 7)]
+        recs = [rec("c1", place="Old Aldorf"), rec("c2", place="Little Mill"), rec("c3", land="March"),
+                rec("c4", land="Far Isle", place="a harbour"), rec("c5", sky=True), rec("c6", names=["Port"])]
+        code, out = self.run_build(cands, recs)
+        self.assertEqual(code, 0)
+        where = [e["where"] for e in out["events"]]
+        self.assertEqual(where, [{"name": "Old Aldorf"}, {"region": "The March", "name": "Little Mill"}, {"region": "The March"},
+                                 {"far": "Far Isle", "name": "a harbour"}, {"sky": True}, {"name": "Port"}])
+        self.assertTrue(all(e["id"].startswith("e-2513-") for e in out["events"]))
+        self.assertEqual(len({e["id"] for e in out["events"]}), 6)
+
+    def test_merge_drop_and_storm(self):
+        cands = [cand("c1", 1), cand("c2", 2, tier=2), cand("c3", 3), cand("c4", 4)]
+        recs = [rec("c1", place="Aldorf"), rec("c2", place="Aldorf", when={"y": 2514}), rec("c3", place="Aldorf"),
+                rec("c4", place="Aldorf", storm=True)]
+        fixes = {"c2": {"merge": "c1"}, "c3": {"drop": "not an event"}}
+        code, out = self.run_build(cands, recs, fixes)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(out["events"]), 1)
+        e = out["events"][0]
+        self.assertEqual(e["src"], [{"book": "Book 1", "ref": "p. 1", "tier": 1}])
+        self.assertEqual(e["also"], [{"when": {"y": 2514}, "book": "Book 2", "ref": "p. 2", "tier": 2}])
+
+    def test_year_zero_is_a_year(self):
+        code, out = self.run_build([cand("c1", 1)], [rec("c1", place="Aldorf", when={"y": 0})])
+        self.assertEqual(code, 0)
+        self.assertEqual(out["events"][0]["when"], {"y": 0})
+        self.assertEqual(out["events"][0]["id"], "e-0-aldorf")
+
+    def test_stops_on_copied_words_length_and_no_spot(self):
+        recs = [rec("c1", place="Aldorf", what="The miller of Little Mill was crowned king of all the turnips."),
+                rec("c2", place="Aldorf", say="x" * 161), rec("c3", place="Atlantis")]
+        code, out = self.run_build([cand("c1", 1), cand("c2", 2), cand("c3", 3)], recs)
+        self.assertEqual(code, 1)
+        self.assertIsNone(out)
+
+    def test_shared_runs(self):
+        self.assertEqual(bt.shared_runs("he was crowned king of all the turnips today", SOURCE), ["was crowned king of all the turnips"])
+        self.assertEqual(bt.shared_runs("In 2513 the miller of Little Mill", SOURCE), [])   # names and small words only
+
+
+if __name__ == "__main__":
+    unittest.main()

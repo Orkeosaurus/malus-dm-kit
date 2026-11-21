@@ -1,0 +1,962 @@
+{
+ "about": "World timeline gazetteer (world timeline Build 1, brief project-files/briefs/world-timeline.md). Ours, rough, never the books': points are pixels on the world sheet (dm-kit/foundry/world-sheets.json, 0.1965 miles a pixel). The sheet's own towns and the map catalogue's world points are copied exactly; the rest are our estimates from the sheet's layout, good to a day's travel or so. regions are rough circles (miles is the radius). far lands are off the sheet: news reaches the Empire through the gate after the days at sea or on the road. inside names a small place the books mention with the region it sits in, when it has no point of its own. tools/timeline/build-timeline.py reads this file and copies places, regions and far into dm-kit/foundry/timeline.json.",
+ "places": {
+  "Altdorf": {
+   "at": [
+    13495,
+    8140
+   ],
+   "aliases": [
+    "Reikdorf",
+    "Reiksport",
+    "Light College",
+    "Order of Light in Altdorf",
+    "University of Altdorf"
+   ]
+  },
+  "Middenheim": {
+   "at": [
+    14030,
+    6825
+   ],
+   "aliases": [
+    "Fauschlag",
+    "Morrspark",
+    "High Temple of Ulric",
+    "Volkshalle",
+    "Nordtor",
+    "Bernabau Stadium",
+    "a cavern within the Fauschlag",
+    "Middenheim, high temple steps",
+    "Mitgard",
+    "the amphitheatre"
+   ]
+  },
+  "Nuln": {
+   "at": [
+    13990,
+    9140
+   ]
+  },
+  "Marienburg": {
+   "at": [
+    12320,
+    7400
+   ],
+   "aliases": [
+    "the fens around Marienburg",
+    "Baron Henryk's College"
+   ]
+  },
+  "Talabheim": {
+   "at": [
+    14920,
+    7710
+   ]
+  },
+  "Wolfenburg": {
+   "at": [
+    15320,
+    7165
+   ]
+  },
+  "Averheim": {
+   "at": [
+    14805,
+    9335
+   ]
+  },
+  "Salzenmund": {
+   "at": [
+    14105,
+    6465
+   ]
+  },
+  "Praag": {
+   "at": [
+    17435,
+    5810
+   ]
+  },
+  "Kislev": {
+   "at": [
+    17010,
+    6960
+   ],
+   "aliases": [
+    "Gates of Kislev",
+    "Kislev's Gate"
+   ]
+  },
+  "Erengrad": {
+   "at": [
+    15570,
+    6170
+   ]
+  },
+  "Karak Kadrin": {
+   "at": [
+    17280,
+    8740
+   ]
+  },
+  "Karak Norn": {
+   "at": [
+    13640,
+    10050
+   ],
+   "aliases": [
+    "Library of Karak Norn",
+    "Ironpick Vaults"
+   ]
+  },
+  "Karaz-a-Karak": {
+   "at": [
+    16850,
+    10880
+   ]
+  },
+  "Barak Varr": {
+   "at": [
+    15140,
+    12110
+   ]
+  },
+  "Karak Azul": {
+   "at": [
+    16780,
+    13380
+   ]
+  },
+  "Karak Varn": {
+   "at": [
+    16290,
+    9770
+   ]
+  },
+  "Zhufbar": {
+   "at": [
+    16690,
+    9410
+   ]
+  },
+  "L'Anguille": {
+   "at": [
+    10160,
+    6955
+   ],
+   "aliases": [
+    "Tor Alessi"
+   ]
+  },
+  "Tancred Castle": {
+   "at": [
+    11975,
+    7045
+   ]
+  },
+  "Norden": {
+   "at": [
+    14745,
+    6155
+   ]
+  },
+  "Chamon Dharek": {
+   "at": [
+    15330,
+    5160
+   ]
+  },
+  "Fort Solace": {
+   "at": [
+    12340,
+    6690
+   ]
+  },
+  "Salkalten": {
+   "at": [
+    15020,
+    6160
+   ]
+  },
+  "Castle Drachenfels": {
+   "at": [
+    13113,
+    8650
+   ],
+   "aliases": [
+    "Drachenfels Castle",
+    "Drachenfels"
+   ]
+  },
+  "Bögenhafen": {
+   "at": [
+    13142,
+    8450
+   ],
+   "aliases": [
+    "Boigenfastis",
+    "Geboigenhafno",
+    "Tor Yvanithress"
+   ]
+  },
+  "Carroburg": {
+   "at": [
+    13097,
+    8085
+   ]
+  },
+  "Weissbruck": {
+   "at": [
+    13290,
+    8275
+   ],
+   "aliases": [
+    "Weissbruck canal",
+    "Weissbruck Canal"
+   ]
+  },
+  "Kemperbad": {
+   "at": [
+    13925,
+    8655
+   ]
+  },
+  "Ubersreik": {
+   "at": [
+    13365,
+    8830
+   ],
+   "aliases": [
+    "sewers of Ubersreik"
+   ]
+  },
+  "Grünburg": {
+   "at": [
+    13672,
+    8533
+   ]
+  },
+  "Delberz": {
+   "at": [
+    13913,
+    7425
+   ]
+  },
+  "Diesdorf": {
+   "at": [
+    13820,
+    8625
+   ]
+  },
+  "Stimmigen": {
+   "at": [
+    13572,
+    8945
+   ]
+  },
+  "Dunkelberg": {
+   "at": [
+    13700,
+    9125
+   ]
+  },
+  "Auerswald": {
+   "at": [
+    13570,
+    8820
+   ]
+  },
+  "Rottfurt": {
+   "at": [
+    13565,
+    8645
+   ]
+  },
+  "Holthusen": {
+   "at": [
+    12760,
+    8180
+   ]
+  },
+  "Schilderheim": {
+   "at": [
+    12698,
+    8098
+   ]
+  },
+  "Helmgart": {
+   "at": [
+    12795,
+    8480
+   ]
+  },
+  "Eilhart": {
+   "at": [
+    12790,
+    8315
+   ]
+  },
+  "Blutroch": {
+   "at": [
+    13325,
+    8366
+   ]
+  },
+  "Tahme": {
+   "at": [
+    13313,
+    8420
+   ]
+  },
+  "Black Fire Pass": {
+   "at": [
+    15800,
+    10450
+   ],
+   "aliases": [
+    "Blackfire Pass"
+   ]
+  },
+  "Wurtbad": {
+   "at": [
+    15350,
+    8650
+   ]
+  },
+  "Hel Fenn": {
+   "at": [
+    15900,
+    8550
+   ]
+  },
+  "Castle Reikguard": {
+   "at": [
+    13650,
+    8350
+   ]
+  },
+  "Saponatheim": {
+   "at": [
+    13250,
+    8550
+   ],
+   "aliases": [
+    "Saponàtheim"
+   ]
+  },
+  "Finsterbad": {
+   "at": [
+    13200,
+    8500
+   ]
+  },
+  "Castle Grauenberg": {
+   "at": [
+    13060,
+    8560
+   ]
+  },
+  "Kleindorf": {
+   "at": [
+    13700,
+    8560
+   ]
+  },
+  "Schwarthafen": {
+   "at": [
+    16150,
+    8950
+   ]
+  },
+  "Skavenblight": {
+   "at": [
+    11750,
+    11350
+   ]
+  },
+  "Miragliano": {
+   "at": [
+    11950,
+    11550
+   ],
+   "aliases": [
+    "House of Glory"
+   ]
+  },
+  "Tobaro": {
+   "at": [
+    10950,
+    12250
+   ]
+  },
+  "Remas": {
+   "at": [
+    11650,
+    13350
+   ]
+  },
+  "Luccini": {
+   "at": [
+    12300,
+    13900
+   ]
+  },
+  "Sartosa": {
+   "at": [
+    11900,
+    14700
+   ]
+  },
+  "Trantio": {
+   "at": [
+    12100,
+    12600
+   ]
+  },
+  "Pavona": {
+   "at": [
+    12500,
+    12300
+   ]
+  },
+  "Verezzo": {
+   "at": [
+    11500,
+    12800
+   ],
+   "aliases": [
+    "Palazzo Verezzo"
+   ]
+  },
+  "Magritta": {
+   "at": [
+    8000,
+    12100
+   ]
+  },
+  "Couronne": {
+   "at": [
+    10800,
+    7100
+   ]
+  },
+  "Bordeleaux": {
+   "at": [
+    9300,
+    9200
+   ]
+  },
+  "Parravon": {
+   "at": [
+    11900,
+    9500
+   ]
+  },
+  "La Maisontaal": {
+   "at": [
+    11500,
+    9800
+   ],
+   "aliases": [
+    "Abbey of La Maisontaal"
+   ]
+  },
+  "Karak Ungor": {
+   "at": [
+    17700,
+    6800
+   ]
+  },
+  "Karak Vlag": {
+   "at": [
+    18300,
+    5500
+   ]
+  },
+  "Karak Dum": {
+   "at": [
+    18500,
+    4600
+   ]
+  },
+  "Kraka Drak": {
+   "at": [
+    16800,
+    2300
+   ]
+  },
+  "Mount Gunbad": {
+   "at": [
+    17300,
+    10000
+   ]
+  },
+  "Mad Dog Pass": {
+   "at": [
+    17350,
+    10300
+   ]
+  },
+  "Karak Eight Peaks": {
+   "at": [
+    17600,
+    12000
+   ]
+  },
+  "Karak Azgal": {
+   "at": [
+    17000,
+    12300
+   ]
+  },
+  "Karak Drazh": {
+   "at": [
+    17300,
+    13000
+   ],
+   "aliases": [
+    "Black Crag"
+   ]
+  },
+  "Hell Pit": {
+   "at": [
+    18300,
+    4700
+   ]
+  },
+  "Mordheim": {
+   "at": [
+    16100,
+    7900
+   ]
+  },
+  "Gulf of Kislev": {
+   "at": [
+    15400,
+    5900
+   ]
+  }
+ },
+ "regions": {
+  "Reikland": {
+   "at": [
+    13300,
+    8450
+   ],
+   "miles": 90
+  },
+  "Middenland": {
+   "at": [
+    14030,
+    6825
+   ],
+   "miles": 110,
+   "aliases": [
+    "Grand Duchy of Middenheim",
+    "Teutogen lands"
+   ]
+  },
+  "Drakwald": {
+   "at": [
+    13500,
+    7400
+   ],
+   "miles": 70
+  },
+  "Nordland": {
+   "at": [
+    13700,
+    6300
+   ],
+   "miles": 90
+  },
+  "Ostland": {
+   "at": [
+    15500,
+    6800
+   ],
+   "miles": 100
+  },
+  "Hochland": {
+   "at": [
+    14700,
+    7100
+   ],
+   "miles": 70
+  },
+  "Talabecland": {
+   "at": [
+    14800,
+    8000
+   ],
+   "miles": 90
+  },
+  "Ostermark": {
+   "at": [
+    16300,
+    7600
+   ],
+   "miles": 90
+  },
+  "Stirland": {
+   "at": [
+    15500,
+    8800
+   ],
+   "miles": 90
+  },
+  "Sylvania": {
+   "at": [
+    16300,
+    8800
+   ],
+   "miles": 80
+  },
+  "Averland": {
+   "at": [
+    14900,
+    9500
+   ],
+   "miles": 80
+  },
+  "Wissenland": {
+   "at": [
+    13900,
+    9550
+   ],
+   "miles": 80
+  },
+  "Moot": {
+   "at": [
+    15600,
+    9500
+   ],
+   "miles": 50,
+   "aliases": [
+    "the Moot",
+    "Mootland"
+   ]
+  },
+  "Sudenland": {
+   "at": [
+    13700,
+    9900
+   ],
+   "miles": 50
+  },
+  "Solland": {
+   "at": [
+    14200,
+    9900
+   ],
+   "miles": 60
+  },
+  "Wasteland": {
+   "at": [
+    12320,
+    7400
+   ],
+   "miles": 60,
+   "aliases": [
+    "Westerland",
+    "the Wasteland"
+   ]
+  },
+  "Vorbergland": {
+   "at": [
+    13250,
+    8750
+   ],
+   "miles": 40
+  },
+  "Middle Mountains": {
+   "at": [
+    14700,
+    6450
+   ],
+   "miles": 60
+  },
+  "Forest of Shadows": {
+   "at": [
+    15300,
+    6500
+   ],
+   "miles": 60
+  },
+  "Laurelorn": {
+   "at": [
+    12900,
+    6900
+   ],
+   "miles": 60,
+   "aliases": [
+    "Laurelorn Forest"
+   ]
+  },
+  "Grey Mountains": {
+   "at": [
+    12900,
+    9600
+   ],
+   "miles": 130
+  },
+  "Black Mountains": {
+   "at": [
+    14600,
+    10300
+   ],
+   "miles": 80
+  },
+  "Worlds Edge Mountains": {
+   "at": [
+    17200,
+    9500
+   ],
+   "miles": 300,
+   "aliases": [
+    "World's Edge Mountains"
+   ]
+  },
+  "Blighted Marshes": {
+   "at": [
+    11800,
+    11300
+   ],
+   "miles": 50
+  },
+  "Kislev": {
+   "at": [
+    16800,
+    5700
+   ],
+   "miles": 200
+  },
+  "Troll Country": {
+   "at": [
+    16500,
+    4700
+   ],
+   "miles": 120
+  },
+  "Norsca": {
+   "at": [
+    14150,
+    3500
+   ],
+   "miles": 400
+  },
+  "Sea of Claws": {
+   "at": [
+    13000,
+    5300
+   ],
+   "miles": 250
+  },
+  "Tilean Sea": {
+   "at": [
+    10800,
+    13300
+   ],
+   "miles": 250
+  },
+  "Bretonnia": {
+   "at": [
+    10800,
+    8500
+   ],
+   "miles": 350
+  },
+  "Estalia": {
+   "at": [
+    8250,
+    10850
+   ],
+   "miles": 300
+  },
+  "Tilea": {
+   "at": [
+    11450,
+    12800
+   ],
+   "miles": 200
+  },
+  "Border Princes": {
+   "at": [
+    14550,
+    11750
+   ],
+   "miles": 200
+  },
+  "Badlands": {
+   "at": [
+    14750,
+    14500
+   ],
+   "miles": 250
+  },
+  "Athel Loren": {
+   "at": [
+    11900,
+    9900
+   ],
+   "miles": 100
+  },
+  "the Empire": {
+   "at": [
+    14500,
+    8000
+   ],
+   "miles": 250,
+   "aliases": [
+    "Empire",
+    "The Empire"
+   ]
+  },
+  "the Old World": {
+   "at": [
+    13500,
+    9000
+   ],
+   "miles": 900,
+   "aliases": [
+    "Old World"
+   ]
+  }
+ },
+ "far": {
+  "Lustria": {
+   "gate": "Marienburg",
+   "days": 90
+  },
+  "Ulthuan": {
+   "gate": "Marienburg",
+   "days": 60
+  },
+  "Naggaroth": {
+   "gate": "Marienburg",
+   "days": 90
+  },
+  "Cathay": {
+   "gate": "Kislev",
+   "days": 250
+  },
+  "Ind": {
+   "gate": "Barak Varr",
+   "days": 200
+  },
+  "Araby": {
+   "gate": "Magritta",
+   "days": 40
+  },
+  "Nehekhara": {
+   "gate": "Barak Varr",
+   "days": 60,
+   "aliases": [
+    "Land of the Dead"
+   ]
+  },
+  "Southlands": {
+   "gate": "Magritta",
+   "days": 90
+  },
+  "Albion": {
+   "gate": "Marienburg",
+   "days": 30
+  },
+  "Dark Lands": {
+   "gate": "Karak Kadrin",
+   "days": 60
+  },
+  "Northern Wastes": {
+   "gate": "Praag",
+   "days": 60,
+   "aliases": [
+    "Chaos Wastes"
+   ]
+  }
+ },
+ "inside": {
+  "Tilea": [
+   "Udolpho estate",
+   "Villa Vennia",
+   "Via Veddia",
+   "Vittoria Viccia",
+   "Escantos",
+   "Zorastra",
+   "Ravola",
+   "Iranna Mountains",
+   "Cappo Cinno",
+   "Monte Castello",
+   "Lumbrusco",
+   "Lambrusco",
+   "Organza",
+   "Three Gorges",
+   "Apuccini mountains"
+  ],
+  "Blighted Marshes": [
+   "Zombie Swamps",
+   "Tylos"
+  ],
+  "Middenland": [
+   "Howling Hills",
+   "Elstwater Keep",
+   "Beeckerhoven",
+   "Norderingen",
+   "Silver Hills"
+  ],
+  "Drakwald": [
+   "Immelscheid",
+   "Esterweld"
+  ],
+  "Middle Mountains": [
+   "Brass Keep",
+   "Karak Kazarak",
+   "Karaz Ghumzul"
+  ],
+  "Worlds Edge Mountains": [
+   "Mount Silverspear",
+   "Iron Gate",
+   "Broken Leg Gully"
+  ],
+  "Norsca": [
+   "Kraka Ravnsvake",
+   "Sjoktraken",
+   "Skapa Fjord"
+  ],
+  "Sea of Claws": [
+   "Torpid Sea",
+   "Traktatsey",
+   "Althing of Traktatsey"
+  ],
+  "Nordland": [
+   "Debneitz",
+   "Neues Emskrank",
+   "Schoninghagen"
+  ],
+  "Bretonnia": [
+   "Remarche",
+   "Grauesland"
+  ],
+  "Reikland": [
+   "Hohenwand Hollow",
+   "Drakenmoor",
+   "Grauwerk"
+  ],
+  "Averland": [
+   "Streissen"
+  ],
+  "Wissenland": [
+   "Castle Reichfeldt",
+   "Meissen"
+  ],
+  "Grey Mountains": [
+   "Grim-Duraz",
+   "Penzfeld",
+   "Karak Zanda"
+  ],
+  "Badlands": [
+   "Dragonback Mountains"
+  ]
+ }
+}
