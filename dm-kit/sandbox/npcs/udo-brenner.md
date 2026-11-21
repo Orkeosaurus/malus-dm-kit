@@ -25,17 +25,14 @@ group: The Old Toll Inn
 - The letter is a bill he is ashamed of
 
 ## Feels about each PC
-- Gundrik (Tutorial): neutral (0). Why: they took his letter, nothing more yet
-- Miri (Tutorial): unfriendly (-2). Why: she ran a finger along his anvil; he warned her off
-- Lambert (Tutorial): neutral (0).
+- (each sandbox copy): neutral (0). Why: they took his letter, nothing more yet
 
 ## Promises, debts and grudges
 - The party has promised to carry his letter to Kettleford (the ledger has it)
-- Threat made to Miri, 1 Pflugzeit evening: touch the anvil again and he will snap her bow over his knee. He means it.
 
 ## What happened
 - 2026-11-19 (sandbox start): asked through Marta for a letter to be carried, then met the party at the gate and gave them his name and the sealed letter
 
 ## Players know
 Udo Brenner, the smith at the inn gate. He is hard of hearing and turns his good ear to whoever
-speaks. He gave the party a sealed letter to carry to the smith at Kettleford. He has warned Miri off his anvil: touch it again and he will snap her bow.
+speaks. He gave the party a sealed letter to carry to the smith at Kettleford.
