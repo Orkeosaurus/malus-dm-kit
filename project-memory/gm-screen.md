@@ -53,3 +53,16 @@ Foundry v14 for a scene made by a change file: background and colour go in `leve
 Reading a big module picture from a cloud thread: stage it, crop to tiles of about 1500 px, read each.
 
 Related: [[foundry-setup]], [[wfrp-book-library]], [[dm-helper-clocks-and-wages]], [[gm-craft-research]]
+
+**Updated (fan-made) GM screen (2026-11-21, thread "Use the updated GM screen as quick reference"):** Dustin
+took "recc" on the timeline thread's question 10: make the fan "updated GM screen" (Drive
+updated-WFRP4-GM-screen-v1.pdf, id 1KOclFJGlA52_4SQPxWl_xGIURy_B9OQd, Feb 2024, 6 pages) the DM's quick
+reference after a check against his optional rules and owned books. Read as: MERGE its panels into
+books/wfrp_gmscreen_panels.txt (the fan screen lacks prices, XP, weapons, armour), keep the file name. Its Group
+Advantage panel and Advantage spends are left out (OFF); entries from unowned books (Lustria, Archives of the
+Empire III, Night Parade, Spirit of Mondstille, Starter Set, Patrons II, Temple of Spite, Emperor's Wrath...) are
+left out. Misprints found: arms swapped in Hit Locations; Resolve crit-ignore "end of next round"; UiA Bleeding
+death chance without "if unconscious"; Unconscious pre-errata; Blackpowder "Willpower"; Dangerous "9 or 0"; Breath
+"T Bonus yards"; Weapon trait "BS"; Breath (Warpfire) cited to DotR Companion (it is EiR Companion p. 21); Total
+Power in Core form. The official screen's own panels file also had Fear "-10" (book -1 SL) and Frenzy "+1 SL"
+(book +1 SB). Premium texts (WoM, EiS, SoC, Zoo, Dwarfs) are only on the PC (books/foundry_wfrp4e-*.txt).

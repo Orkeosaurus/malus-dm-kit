@@ -1,6 +1,6 @@
 ---
 name: world-timeline-design
-description: Design thread "Design a living world timeline" (2026-11-20): Dustin's idea in his words, round 1 questions asked and their state; brief not written yet
+description: Design thread "Design a living world timeline" (2026-11-20): Dustin's idea in his words, both rounds answered "recc"; brief READY, spec #30, not built
 metadata:
   type: project
   modified: 2026-11-20T14:56:14.052Z
@@ -36,10 +36,19 @@ start-of-session reading ([[campaign-memory-reading]]); generic, owned books onl
 10. (Not timeline) the fan "updated GM screen" becomes the DM's quick reference after a check, in its own
    thread; coordinator asked to start it. See [[world-timeline-facts]].
 
-**Round 2 (last) asked 2026-11-20 9:50 PM ET, NOT ANSWERED YET:** news 48 miles a day; five event sizes;
-three days' warning for events within a day's travel; region states as facts, no new formulas; three news
-lines a day, twelve-line skip summary, one status line; timeline figures on stage with owned 4e stats or a
-named stand-in; data made by code + Haiku + Opus recheck, novels later, Dustin doesn't review; world
-carries into the next campaign; three builds. Brief being drafted on the recommended answers.
+**Round 2: "recc" to all nine (2026-11-20 10:11 PM ET). DECIDED, don't re-ask:** news travels 48 miles a
+day (Core p. 262, a barge), sky events seen everywhere, no semaphore; five event sizes (ours); three days'
+warning for events within a day's travel; region states are facts, no new price or danger formulas; at
+most three news lines a game day, twelve-line skip summary, one status line; timeline figures on stage
+only where the books place them, owned 4e stats or a named stand-in, novel heroes never; data made by
+code + Haiku workers + Opus recheck of 2510-2528, novels later, Dustin does NOT review the data; the
+world carries into the next campaign (separate reset); three builds.
+He then asked "the events are hard code and not ai generated right": YES in play (fixed data, code only);
+a model is used once to copy dated passages into records. He saw a nine-line sample (past + Khazrak 2516-19
++ Black Fire Pass 2520); End Times entries were kept from him on purpose.
+
+**Brief READY: project-files/briefs/world-timeline.md; spec issue #30; NOT built.** Build 1 = data +
+engine (data half touches no shared file), Build 2 = the chain (pillars, avert, states, the end), Build 3
+= novels + newssheets. Thread resolve: asked Dustin, not answered when written.
 
 Related: [[world-timeline-facts]], [[region-travel-design]], [[campaign-memory-design]]
