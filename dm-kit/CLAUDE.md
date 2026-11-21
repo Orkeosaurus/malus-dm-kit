@@ -1372,12 +1372,16 @@ shown as text too, so keep them short and readable.
   so it's read in their own voice: `{Otto} "We're full, I said."` The tag goes right before
   the quoted words; only the quoted words use the NPC's voice. Tag every NPC line, even short
   ones; untagged quotes are read by the narrator. A PC's own words are never voiced.
+- **The tag is also the name the table reads** over the words, in the story box and the log. A
+  carded NPC the party has not met (`met: false`) shows under the card's `seen_as` ("Hooded man",
+  else "Stranger") by itself, so tag them by name as usual and their voice stays the same once met.
+  Anyone with no card is shown as tagged: a stranger by looks, `{Pedlar woman/f}`.
 - Voices live in `voice\cast.json` (name, aliases, voice, pitch, rate). Use the name or an
   alias from there. For a new recurring NPC, add an entry to cast.json when you introduce
   them, choosing a voice that suits them and differs from the others in the scene
   (`python voice\voice.py --voices` lists them; pitch -20Hz to -40Hz for brutes and
-  monsters). A one-off NPC can just be tagged with a gender hint, `{Ulla/f}` or `{Bruno/m}`,
-  and gets a consistent voice automatically.
+  monsters). A one-off NPC can just be tagged with a gender hint, `{Ulla/f}` or `{Bruno/m}`
+  (once the party knows that name), and gets a consistent voice automatically.
 - When ElevenLabs is set up (voice\elevenlabs.json exists), each cast entry's `"eleven"` names
   its ElevenLabs voice (list: `python voice\voice.py --refresh-eleven`). Give new cast entries
   one too, plus `"gender": "female"` for women. Never use voice clones of real people.

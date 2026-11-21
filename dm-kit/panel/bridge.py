@@ -968,7 +968,7 @@ class DM:
         an early beat of the same turn isn't voiced here: the panel's dialogue box asks for it when
         the player reaches it."""
         clip = time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else "")
-        beats = split_beats(text)
+        text, beats = shown_beats(text, self.mode)
         self.add("dm", text, clip=clip, beats=beats, **({"follows": True} if follows else {}))
         if SC.has_story(text):
             self.story_at = time.time()
@@ -1928,12 +1928,24 @@ def _save_whispers(ws):
     os.replace(tmp, WHISPER_FILE)
 
 
+def shown_beats(text, mode):
+    """A DM message and its beats as the table reads them: a stranger's voice tag shows their looks, not
+    their name (npc_cards.shown)."""
+    try:
+        cards = N.load_cached(SANDBOX_NPC_DIR if mode == "tutorial" else NPC_DIR, log)
+    except Exception as e:
+        log(f"NPC cards unread for the voice tags: {e!r}")
+        cards = {}
+    return N.shown(text, split_beats(text), cards)
+
+
 def add_whisper(names, text, mode="campaign"):
     """Queue a private note for the named PCs/players; the GM's Foundry client delivers it."""
+    text, beats = shown_beats(text, mode)
     with WHISPER_LOCK:
         ws = _load_whispers()
         wid = time.strftime("w%Y%m%d-%H%M%S") + f"-{len(ws) % 100:02d}"
-        w = {"id": wid, "to": names, "text": text, "beats": split_beats(text), "clip": "wh-" + wid,
+        w = {"id": wid, "to": names, "text": text, "beats": beats, "clip": "wh-" + wid,
              "t": time.time(), "mode": mode, "status": "queued", "done": names == ["?"]}
         ws.append(w)
         _save_whispers(ws)

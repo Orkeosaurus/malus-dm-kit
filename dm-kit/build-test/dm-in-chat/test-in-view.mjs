@@ -98,7 +98,8 @@ async function answer(before, ms = 6 * 60000) {
     try { st = await sandboxState(before); } catch { continue; }
     const after = st.history.slice(1);
     if (!st.busy && after.some((e) => ["dm", "note", "error"].includes(e.role)))
-      return { ok: true, entries: after, text: after.filter((e) => e.role === "dm").map((e) => e.text).join("\n\n") };
+      return { ok: true, entries: after, text: after.filter((e) => e.role === "dm").map((e) => e.text).join("\n\n"),
+        speakers: after.filter((e) => e.role === "dm").flatMap((e) => e.beats ?? []).map((b) => b.speaker).filter(Boolean) };
   }
   return { ok: false, entries: [], text: "" };
 }
@@ -410,7 +411,8 @@ if (has("--dm") && player) {
   check(/scene set \(tutorial\)/.test(t1.log), "3a. bridge.log: the reply set the scene (the mark is cleared)", t1.log.slice(-400));
   info(`3a. the reply (${words(t1.text)} words of story):\n${t1.text}`);
   check(words(t1.text) >= 90, "3a. the reply sets a whole scene (90 words of story or more)", words(t1.text));
-  check(/hood/i.test(t1.text) && !/Jost|Faber/i.test(t1.text), "3a. it names who is in sight by looks (the hooded man), never the stranger's name", t1.text);
+  check(/hood/i.test(t1.text) && !/Jost|Faber/i.test(t1.text + (t1.speakers ?? []).join(" ")),
+    "3a. it names who is in sight by looks (the hooded man), never the stranger's name, in the words or over them", [t1.text, t1.speakers]);
   check(!/watchm/i.test(t1.text), "3a. it does not say the PC sees the watchman behind the wall", t1.text);
 
   // 3b. a second player logs in now (a late joiner); the first points at "the man next to me"
@@ -422,7 +424,8 @@ if (has("--dm") && player) {
   check(t2.ok, "3b. the DM answered the player's line", t2.why ?? t2.entries);
   check(screen(PC).test(t2.log), "3b. bridge.log: the player's line carried the block from their own screen", t2.log.slice(-800));
   info(`3b. the reply:\n${t2.text}`);
-  check(/hood/i.test(t2.text) && !/Jost|Faber/i.test(t2.text), "3b. \"the man next to me\" is the hooded man, still unnamed", t2.text);
+  check(/hood/i.test(t2.text) && !/Jost|Faber/i.test(t2.text + (t2.speakers ?? []).join(" ")),
+    "3b. \"the man next to me\" is the hooded man, still unnamed, in the words and over them (the story box's speaker)", [t2.text, t2.speakers]);
   if (joiner) {
     check(new RegExp(`has just joined`).test(t2.log), `3b. bridge.log: ${JOINER}'s catch-up rode on that turn`, t2.log.slice(-800));
     let st = {};
