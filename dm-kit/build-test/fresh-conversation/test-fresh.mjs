@@ -14,7 +14,10 @@
 // 5. The nudge fix: with the table on one mode's scene and the other mode's conversation live, ten minutes of quiet
 //    give that other conversation no turn. Its ideal case is the campaign conversation live while the table is in the
 //    sandbox; when the campaign has not been played in the last two hours it checks the mirror case instead (the
-//    table on the campaign scene it started on, the sandbox conversation live). No DM turn is expected.
+//    table on a campaign scene, the sandbox conversation live): the scene it started on, else "GM Screen (player
+//    side)". It first starts the quiet conversation's nudge timer with one stand-in table event (an earlier nudge
+//    may have spent it), and afterwards clears each digest that held nothing before. No DM turn is expected:
+//    node dm-kit/build-test/fresh-conversation/test-fresh.mjs --only nudge   (about 11 minutes)
 // The table is put back on the scene it started on. Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
 import fs from "node:fs";
 import path from "node:path";
@@ -132,19 +135,39 @@ if (want("fail")) {
 }
 
 // ---------- 5. the nudge fix ----------
+let held = null;                                     // each digest's event count before check 5 (cleared after if 0)
 if (want("nudge")) {
   const cam = await state("campaign");
   const camLive = !!cam.session && cam.history.some((e) => e.role === "dm")
     && Date.now() / 1000 - Math.max(0, ...cam.history.map((e) => e.t ?? 0)) < 2 * 3600 - 15 * 60;
   if (!st0.alerts_on) info("5. alerts and nudges are switched off in the panel: no nudge could fire either way");
-  let quietMode, tableMode;
-  if (camLive) { await toSandbox(); quietMode = "campaign"; tableMode = MODE; }
-  else if (start && !start.sandbox) {
-    await activate(f, start.id); await sleep(20000);
-    quietMode = MODE; tableMode = "campaign";
-    info("5. the campaign has not been played in the last two hours: checking the mirror case (table on the campaign, sandbox live)");
-  } else { info("5. skipped: the campaign is not live and the table did not start on a campaign scene"); }
+  let quietMode, tableMode, scene = null;
+  if (camLive) { quietMode = "campaign"; tableMode = MODE; }
+  else {
+    // The mirror case needs the table on a campaign scene: the one it started on, else the players' side of the
+    // GM screen (no tokens, shown at breaks), else any other campaign scene but the rules side of the GM screen.
+    scene = start && !start.sandbox ? start.id : await f.ev(`(() => {
+      const c = game.scenes.filter((s) => !s.getFlag("world", "tutorial") && s.name !== "GM Screen");
+      return (c.find((s) => s.name === "GM Screen (player side)") ?? c[0])?.id ?? null; })()`);
+    const live = (await state()).history.some((e) => e.role === "dm");
+    if (!scene || !live) info(`5. skipped: ${!scene ? "the world has no campaign scene to put the table on" : "the sandbox conversation has no DM reply yet"}`);
+    else { quietMode = MODE; tableMode = "campaign"; }
+  }
   if (quietMode) {
+    held = { campaign: (await post("/digest", { mode: "campaign" })).events, [MODE]: (await post("/digest", { mode: MODE })).events };
+    // Arm the quiet conversation's nudge timer (it may have been spent since its last real turn): one stand-in
+    // player event, which counts as table activity and gives no DM turn. Only into an empty digest, so it is
+    // cleared afterwards and never reaches the DM.
+    if (held[quietMode] === 0) {
+      await post("/observe", { events: [{ kind: "presence", t: Date.now() / 1000, by: "Build test", gm: false, mode: quietMode,
+        who: "Build test (starts the quiet timer)", on: true }] });
+      info(`5. the ${quietMode === MODE ? "sandbox" : "campaign"} conversation's quiet timer starts now (one stand-in table event, no DM turn)`);
+    } else info(`5. the ${quietMode === MODE ? "sandbox" : "campaign"} digest holds ${held[quietMode]} event(s), so its quiet timer is left as it is (the check may prove less)`);
+    if (camLive) await toSandbox();
+    else {
+      const name = await activate(f, scene); await sleep(20000);
+      info(`5. the campaign has not been played in the last two hours: checking the mirror case (table on the campaign scene "${name}", sandbox live)`);
+    }
     const rs = await refreshStatus(quietMode);
     check(rs.table?.mode === tableMode, `5. the bridge sees the table on the ${tableMode === MODE ? "sandbox" : "campaign"}`, rs.table);
     const t = Date.now() / 1000;
@@ -158,4 +181,13 @@ if (want("nudge")) {
 }
 
 await restore();
+if (held) {
+  // check 5's stand-in event and scene switches made digest lines; drop them where the digest held nothing before
+  await sleep(5000);
+  for (const [mode, n] of Object.entries(held)) {
+    const which = mode === MODE ? "sandbox" : "campaign";
+    if (n === 0) { await post("/digest", { mode, clear: true }); info(`5. the ${which} digest is cleared of the test's own lines`); }
+    else info(`5. the ${which} digest held ${n} event(s) before the check, so the test's scene switches stay in it`);
+  }
+}
 done();
