@@ -10,6 +10,8 @@
 //   - Hidden while the map itself is the GM screen (the scene "GM Screen (player side)", flagged world.gmScreen, or
 //     any scene whose background is one of the two pictures).
 //   - World setting "GM screen beside the map" (Configure Settings > Malus Narrator) turns it off for everyone.
+//   - It keeps clear of another module's floating panel (Calendaria's date bar and sky dome, where a user has put
+//     it at the top right): it steps down below the panel and comes back up when the panel moves away.
 // The scene "GM Screen (player side)" stays as it is: the DM still puts it up when no map is on the table.
 // Nothing in the world changes. Loaded from narrator.js's ready hook.
 // Tests: tools/test/gm-screen.test.mjs (mocks); in Foundry: dm-kit/build-test/gm-screen/test-beside-map.mjs.
@@ -52,7 +54,10 @@ export const STORE = {
 };
 
 // ---------- the element ----------
-const S = { el: null, img: null, side: null, folded: false, screenScene: false, small: null, host: null, g: null, store: STORE, Popout: null };
+const S = {
+  el: null, img: null, side: null, folded: false, screenScene: false, small: null, host: null, g: null, store: STORE,
+  Popout: null, doc: null, shift: 0, timer: null,
+};
 
 function make(doc, tag, props = {}, kids = []) {
   const el = doc.createElement(tag);
@@ -104,7 +109,7 @@ export function mount(doc = globalThis.document, side = S.side) {
   const host = doc.getElementById("ui-right-column-1");
   const el = make(doc, "section", { id: ID, class: host ? "in-column" : "floating", "aria-label": s.title }, [picture, fold, unfold]);
   if (host) host.prepend(el); else doc.body.append(el);
-  S.el = el; S.img = img; S.host = host ? "ui-right-column-1" : "body";
+  S.el = el; S.img = img; S.host = host ? "ui-right-column-1" : "body"; S.doc = doc; S.shift = 0;
   apply();
   return S.host;
 }
@@ -120,6 +125,7 @@ export function apply() {
   const off = !worldOn() || S.screenScene;
   el.classList.toggle("off", off);
   el.classList.toggle("folded", S.folded);
+  keepClear();
   return { off, folded: S.folded };
 }
 
@@ -132,6 +138,75 @@ export function setFolded(folded) {
 export function onScene(scene) {
   S.screenScene = sceneIsScreen(scene);
   return apply();
+}
+
+// ---------- keeping clear of other modules' floating panels ----------
+// A module's frameless panel can float over the top right where a user has put it. Calendaria's date bar is one,
+// with its sky dome drawn above the bar (PC step, 2026-11-21: in Dustin (Player)'s window the bar ran across the
+// screen's lower half and the dome over its right side). The screen then steps down below the panel, so neither
+// covers the other, and goes back up when the panel moves away. It is checked every second and at once on a fold,
+// a resize or the sidebar folding. Left alone: Foundry's windows (they have a title bar), anything over half the
+// window's height (an overlay, not a panel), and a panel that leaves no room below it.
+const GAP = 8;                                          // px between the panel and the screen
+const PANELS = "#calendaria-hud, body > .application";  // Calendaria's HUD by name, any other frameless app by kind
+
+const shown = (n, style) => {
+  let cs = null; try { cs = style?.(n); } catch { /* no styles to read */ }
+  return !cs || (cs.display !== "none" && cs.visibility !== "hidden" && Number(cs.opacity ?? 1) > 0);
+};
+
+// The screen's own box (top, bottom, left, right) against the panels' boxes: how far down it must step. 0 when
+// nothing covers it, or when stepping below would push it out of the window.
+export function clearance(box, panels, viewHeight = Infinity) {
+  const height = box.bottom - box.top;
+  let off = 0;
+  for (let i = 0; i < 5; i++) {
+    const top = box.top + off, bottom = top + height;
+    const hit = panels.filter((p) => p.left < box.right && p.right > box.left && p.top < bottom && p.bottom > top);
+    if (!hit.length) return box.bottom + off <= viewHeight ? off : 0;
+    off = Math.max(...hit.map((p) => p.bottom)) + GAP - box.top;
+  }
+  return 0;
+}
+
+// The box a floating panel covers: its own and its children's and grandchildren's (Calendaria's dome sits outside
+// its bar's box). Null for a Foundry window, this screen, an overlay or anything not shown.
+export function panelBox(el, view = {}, style = (n) => globalThis.getComputedStyle?.(n)) {
+  if (!el || el.id === ID || !shown(el, style)) return null;
+  const kids = [...(el.children ?? [])];
+  if (kids.some((c) => c.classList?.contains("window-header"))) return null;
+  let b = null;
+  for (const n of [el, ...kids, ...kids.flatMap((c) => [...(c.children ?? [])])]) {
+    const r = n.getBoundingClientRect?.();
+    if (!r || !(r.width >= 1) || !(r.height >= 1) || (n !== el && !shown(n, style))) continue;
+    const right = r.right ?? r.left + r.width, bottom = r.bottom ?? r.top + r.height;
+    b = b ? { left: Math.min(b.left, r.left), top: Math.min(b.top, r.top), right: Math.max(b.right, right), bottom: Math.max(b.bottom, bottom) }
+      : { left: r.left, top: r.top, right, bottom };
+  }
+  if (!b || (view.height && b.bottom - b.top > view.height / 2)) return null;
+  return b;
+}
+
+export function panelsNow(doc = S.doc ?? globalThis.document, view = viewNow(), style) {
+  const els = [...new Set(doc?.querySelectorAll?.(PANELS) ?? [])];
+  return els.map((e) => panelBox(e, view, style)).filter(Boolean);
+}
+const viewNow = () => ({ width: globalThis.innerWidth ?? 0, height: globalThis.innerHeight ?? 0 });
+
+// Steps the screen down below any floating panel over it (or back up). Answers the step in px.
+export function keepClear({ doc = S.doc ?? globalThis.document, view = viewNow(), style } = {}) {
+  const el = S.el;
+  if (!el?.isConnected) return 0;
+  let off = 0;
+  const r = el.classList.contains("off") ? null : el.getBoundingClientRect?.();
+  if (r && r.height > 0 && r.width > 0) {
+    const scale = el.offsetWidth > 0 ? r.width / el.offsetWidth : 1;      // Foundry's interface scale
+    const top = r.top - S.shift * scale;                                   // where Foundry's layout puts it
+    const box = { top, bottom: top + r.height, left: r.left, right: r.left + r.width };
+    off = Math.max(0, Math.round(clearance(box, panelsNow(doc, view, style), view.height || Infinity) / scale));
+  }
+  if (off !== S.shift) { S.shift = off; el.style.marginTop = off ? `${off}px` : ""; }
+  return off;
 }
 
 // Foundry's own image popout, large, without its "show to players" control (a Gamemaster's would share the rules
@@ -178,6 +253,7 @@ export function state() {
     sidebarLeft: sb ? Math.round(sb.left) : null, view: { width: globalThis.innerWidth ?? null, height: globalThis.innerHeight ?? null },
     picture: S.small, loaded: !!S.img?.complete && (S.img?.naturalWidth ?? 0) > 0, natural: S.img ? { width: S.img.naturalWidth, height: S.img.naturalHeight } : null,
     scene: globalThis.canvas?.scene?.name ?? null, saved: S.store.get(),
+    shift: S.shift, panels: panelsNow().map((b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Math.round(v)]))),
   };
 }
 
@@ -185,8 +261,9 @@ export function state() {
 export async function initGmScreen({
   g = globalThis.game, doc = globalThis.document, hooks = globalThis.Hooks, store = STORE, Popout = null,
   shrink = smallCopy, scene = () => globalThis.canvas?.scene ?? null,
+  every = (fn, ms) => globalThis.setInterval?.(fn, ms), win = globalThis,
 } = {}) {
-  S.g = g; S.store = store; S.Popout = Popout;
+  S.g = g; S.store = store; S.Popout = Popout; S.doc = doc;
   g.settings.register(MOD, SETTING, {
     name: "GM screen beside the map",
     hint: "Show the official GM screen at the top right, beside the sidebar, in every window: players see its painted side, a Gamemaster its rules side. Click it to see it large; each browser can fold it with its small button.",
@@ -199,7 +276,13 @@ export async function initGmScreen({
   S.screenScene = sceneIsScreen(scene());
   const host = mount(doc, S.side);
   hooks?.on?.("canvasReady", (c) => onScene(c?.scene ?? scene()));
-  globalThis.MalusGmScreen = { state, fold: () => setFolded(true), unfold: () => setFolded(false), enlarge: () => !!enlarge(), onScene };
+  hooks?.on?.("collapseSidebar", () => keepClear());
+  win?.addEventListener?.("resize", () => keepClear());
+  if (S.timer !== null) globalThis.clearInterval?.(S.timer);
+  S.timer = every(() => keepClear(), 1000) ?? null;          // a panel can come, move or go at any time
+  globalThis.MalusGmScreen = {
+    state, fold: () => setFolded(true), unfold: () => setFolded(false), enlarge: () => !!enlarge(), onScene, keepClear: () => keepClear(),
+  };
   const s = SIDES[S.side];
   S.small = await shrink(s.src);
   if (S.img) S.img.src = S.small.url;

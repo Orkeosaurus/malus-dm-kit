@@ -11,7 +11,10 @@
 //    the painted side (never the rules side) at the top of Foundry's right-hand column, beside the sidebar and not
 //    over it; the small copy loaded; a screenshot of that window (a player's own view, so nothing hidden is on it)
 //    saved in the temp folder for the PC step to look at; the large view is Foundry's image popout with no
-//    "show to players" control; folding it, a reload (still folded), unfolding it. If the active scene is the GM
+//    "show to players" control; folding it, a reload (still folded), unfolding it. It keeps clear of other modules'
+//    floating panels: none is over it (Calendaria's date bar and dome stood over it on 2026-11-21, so it now steps
+//    down below them), nothing is drawn over the picture at 15 points, and a test panel put over it for a moment
+//    (in that window only) steps it down and lets it come back. If the active scene is the GM
 //    screen scene, it checks that the strip hides there, then shows it for the other checks without changing the
 //    scene. Then it closes that browser and deletes its profile folder.
 // It changes nothing in the world (the fold lives in that throwaway browser). The Gamemaster window is Dustin's: it
@@ -193,7 +196,21 @@ async function player() {
     check(m.shown, "2. it shows in the player's window", m);
     check(m.picture?.small === true && m.loaded && m.natural?.width === 900, "2. its small copy (900 px across) is loaded", { picture: m.picture, loaded: m.loaded, natural: m.natural });
     info(`2. its box: ${JSON.stringify(b)}, the sidebar's left edge ${m.sidebarLeft}, the chat notifications ${JSON.stringify(p.chat)}, window ${JSON.stringify(m.view)}`);
-    check(b.top >= 0 && b.top <= 40, "2. it stands at the top of the window", b);
+    const hud = await evaluate(game_, `(() => { const h = document.getElementById("calendaria-hud"); if (!h) return null;
+      const r = h.getBoundingClientRect(), d = h.querySelector(".dome")?.getBoundingClientRect();
+      const box = (x) => x && { left: Math.round(x.left), top: Math.round(x.top), width: Math.round(x.width), height: Math.round(x.height) };
+      return { bar: box(r), dome: box(d), opacity: getComputedStyle(h).opacity }; })()`, 5000);
+    info(`2. Calendaria's HUD in this window: ${hud ? JSON.stringify(hud) : "none"}; floating panels the screen keeps clear of: ${JSON.stringify(m.panels)}; it stepped down ${m.shift} px`);
+    check(b.top >= 0 && b.top - (m.shift ?? 0) <= 40 && b.top <= (m.view?.height ?? 1080) / 3,
+      m.shift ? "2. it stands at the top of the window, just below a floating panel there" : "2. it stands at the top of the window", { box: b, shift: m.shift });
+    const over = (p) => p.left < b.left + b.width && p.right > b.left && p.top < b.top + b.height && p.bottom > b.top;
+    check(Array.isArray(m.panels) && !m.panels.some(over), "2. no floating panel (Calendaria's date bar and dome, for one) is over it", { box: b, panels: m.panels });
+    const hits = await evaluate(game_, `(() => { const r = document.querySelector("#malus-gm-screen .mgs-picture").getBoundingClientRect(), out = [];
+      for (const fx of [0.05, 0.25, 0.5, 0.75, 0.95]) for (const fy of [0.1, 0.5, 0.9]) {
+        const x = Math.round(r.left + fx * r.width), y = Math.round(r.top + fy * r.height), e = document.elementFromPoint(x, y);
+        if (!e?.closest("#malus-gm-screen")) out.push({ x, y, top: e ? (e.id ? "#" + e.id : e.tagName.toLowerCase() + "." + [...e.classList].join(".")) + " in " + (e.closest("[id]")?.id ?? "?") : null });
+      } return out; })()`, 5000);
+    check(hits.length === 0, "2. nothing is drawn over the picture (15 points across it, each one the picture itself)", hits);
     check(m.sidebarLeft !== null && b.left + b.width <= m.sidebarLeft + 1 && b.left + b.width >= m.sidebarLeft - 60, "2. it stands beside the sidebar and not over it", { box: b, sidebarLeft: m.sidebarLeft });
     check(b.width >= 200 && b.width <= 600 && Math.abs(b.width / b.height - 4560 / 1607) < 0.15, "2. it keeps the picture's shape at about the sidebar's width", b);
     try {
@@ -201,6 +218,21 @@ async function player() {
       fs.writeFileSync(SHOT, Buffer.from(shot.data, "base64"));
       info(`2. a screenshot of the player's window: ${SHOT} (look at it: the screen at the top right, beside the sidebar)`);
     } catch (e) { info(`2. no screenshot: ${e.message}`); }
+
+    // a floating panel coming and going: a frameless app put over the screen steps it down within a second; gone, it comes back
+    const moved = await evaluate(game_, `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const top = () => Math.round(document.getElementById("malus-gm-screen").getBoundingClientRect().top);
+      const was = top(), r = document.getElementById("malus-gm-screen").getBoundingClientRect();
+      const f = document.createElement("div"); f.id = "malus-gm-screen-test-panel"; f.className = "application";
+      Object.assign(f.style, { position: "fixed", left: (r.left - 40) + "px", top: (r.top + 20) + "px", width: "200px", height: "40px", zIndex: 100, background: "#400" });
+      document.body.append(f); await sleep(1600);
+      const under = top(), bottom = Math.round(f.getBoundingClientRect().bottom);
+      f.remove(); await sleep(1600);
+      return { was, under, panelBottom: bottom, back: top() };
+    })()`, 15000);
+    check(moved.under >= moved.panelBottom + 6 && Math.abs(moved.back - moved.was) <= 2,
+      "2. a floating panel put over it steps it down below the panel within a second, and it comes back when the panel goes", moved);
 
     // the large view
     const big = await evaluate(game_, `(async () => {

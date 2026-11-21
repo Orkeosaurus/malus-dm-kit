@@ -39,6 +39,13 @@ class El {
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
   click() { for (const fn of this.listeners.click ?? []) fn({}); }
   get isConnected() { let p = this; while (p.parent) p = p.parent; return p === this.doc.root; }
+  // layout, for the keep-clear checks: a test gives an element a box; a margin-top moves it down, as in a page
+  getBoundingClientRect() {
+    const r = this.rect ?? { left: 0, top: 0, width: 0, height: 0 };
+    const top = r.top + (parseFloat(this.style.marginTop) || 0);
+    return { left: r.left, top, width: r.width, height: r.height, right: r.left + r.width, bottom: top + r.height };
+  }
+  get offsetWidth() { return this.rect?.width ?? 0; }
   find(pred) { for (const c of this.children) { if (pred(c)) return c; const f = c.find(pred); if (f) return f; } return null; }
   all(pred, out = []) { for (const c of this.children) { if (pred(c)) out.push(c); c.all(pred, out); } return out; }
 }
@@ -54,7 +61,25 @@ class Doc {
   }
   createElement(tag) { return new El(tag, this); }
   getElementById(id) { return this.root.find((e) => e.id === id); }
+  // only the selector gm-screen.js asks for: "#calendaria-hud, body > .application"
+  querySelectorAll(sel) {
+    assert.equal(sel, "#calendaria-hud, body > .application");
+    return this.root.all((e) => e.id === "calendaria-hud" || (e.parent === this.body && e.cls.has("application")));
+  }
 }
+// A floating panel at body level: a box, and children (each { rect, cls, hidden }) such as Calendaria's sky dome.
+function panel(doc, rect, { id = "", cls = "application", kids = [] } = {}) {
+  const el = doc.createElement("div"); if (id) el.id = id; el.className = cls; el.rect = rect;
+  for (const k of kids) {
+    const c = doc.createElement("div"); c.className = k.cls ?? ""; c.rect = k.rect; c.hidden = !!k.hidden;
+    for (const g of k.kids ?? []) { const gc = doc.createElement("div"); gc.className = g.cls ?? ""; gc.rect = g.rect; c.append(gc); }
+    el.append(c);
+  }
+  doc.body.append(el);
+  return el;
+}
+const styleOf = (n) => (n.hidden ? { display: "none" } : { display: "block", visibility: "visible", opacity: "1" });
+const VIEW = { width: 1896, height: 988 };
 const screenEl = (doc) => doc.getElementById("malus-gm-screen");
 const part = (doc, cls) => screenEl(doc)?.find((e) => e.cls.has(cls)) ?? null;
 const img = (doc) => screenEl(doc)?.find((e) => e.tagName === "IMG") ?? null;
@@ -96,8 +121,12 @@ async function start(opts = {}) {
   const g = opts.g ?? fakeGame(opts);
   const hooks = opts.hooks ?? fakeHooks();
   const store = opts.store ?? memStore();
-  const r = await GS.initGmScreen({ g, doc, hooks, store, Popout, shrink: opts.shrink ?? shrinkOK, scene: () => opts.scene ?? mapScene });
-  return { r, doc, g, hooks, store };
+  const timers = [];
+  const r = await GS.initGmScreen({
+    g, doc, hooks, store, Popout, shrink: opts.shrink ?? shrinkOK, scene: () => opts.scene ?? mapScene,
+    every: (fn, ms) => { timers.push({ fn, ms }); return null; }, win: null,
+  });
+  return { r, doc, g, hooks, store, timers };
 }
 
 // ---------- tests ----------
@@ -248,4 +277,67 @@ test("the Foundry test can read the state", async () => {
   assert.equal(s.mounted, true);
   assert.equal(s.host, "ui-right-column-1");
   assert.equal(s.shown, true);
+});
+
+// ---------- keeping clear of other modules' floating panels (PC step, 2026-11-21: Calendaria's HUD over it) ----------
+test("clearance: how far the screen steps down below a panel over it", () => {
+  const box = { top: 16, bottom: 123, left: 1226, right: 1526 };
+  assert.equal(GS.clearance(box, []), 0, "nothing there");
+  assert.equal(GS.clearance(box, [{ left: 200, right: 600, top: 0, bottom: 80 }]), 0, "a panel elsewhere");
+  assert.equal(GS.clearance(box, [{ left: 1100, right: 1900, top: 60, bottom: 100 }]), 92, "below the bar, 8 px gap");
+  assert.equal(GS.clearance(box, [{ left: 1100, right: 1900, top: 60, bottom: 100 }, { left: 1300, right: 1500, top: 150, bottom: 200 }]),
+    192, "below a second panel the first step lands on");
+  assert.equal(GS.clearance(box, [{ left: 1100, right: 1900, top: 60, bottom: 900 }], 988), 0, "no room below: it stays");
+  assert.equal(GS.clearance(box, [{ left: 1526, right: 1900, top: 0, bottom: 100 }]), 0, "touching its edge is not over it");
+});
+
+test("a panel's box takes in its children and grandchildren (Calendaria's dome above its bar), and leaves out windows and overlays", () => {
+  const doc = new Doc();
+  const hud = panel(doc, { left: 1100, top: 80, width: 800, height: 30 }, {
+    id: "calendaria-hud", cls: "application calendaria calendaria-hud",
+    kids: [{ cls: "content", rect: { left: 1100, top: 80, width: 800, height: 30 }, kids: [{ cls: "dome", rect: { left: 1420, top: 14, width: 160, height: 80 } }] }],
+  });
+  assert.deepEqual(GS.panelBox(hud, VIEW, styleOf), { left: 1100, top: 14, right: 1900, bottom: 110 });
+  const win = panel(doc, { left: 1000, top: 0, width: 500, height: 400 }, { kids: [{ cls: "window-header", rect: { left: 1000, top: 0, width: 500, height: 30 } }] });
+  assert.equal(GS.panelBox(win, VIEW, styleOf), null, "a Foundry window (title bar) is not a panel");
+  const overlay = panel(doc, { left: 0, top: 0, width: 1896, height: 988 });
+  assert.equal(GS.panelBox(overlay, VIEW, styleOf), null, "a full-window overlay is not a panel");
+  const gone = panel(doc, { left: 1100, top: 0, width: 300, height: 50 }); gone.hidden = true;
+  assert.equal(GS.panelBox(gone, VIEW, styleOf), null, "a hidden panel covers nothing");
+  const domeHidden = panel(doc, { left: 1100, top: 80, width: 800, height: 30 }, { kids: [{ rect: { left: 1420, top: 14, width: 160, height: 80 }, hidden: true }] });
+  assert.deepEqual(GS.panelBox(domeHidden, VIEW, styleOf), { left: 1100, top: 80, right: 1900, bottom: 110 }, "a hidden child is left out");
+  assert.equal(GS.panelsNow(doc, VIEW, styleOf).length, 2, "the HUD and the other shown panel; not the window, overlay or hidden one");
+});
+
+test("the screen steps down below Calendaria's HUD at the top right, and back up when the HUD moves away", async () => {
+  const { doc, timers, hooks } = await start();
+  const el = screenEl(doc);
+  el.rect = { left: 1226, top: 16, width: 300, height: 107 };
+  assert.ok(timers.some((t) => t.ms === 1000), "checked every second");
+  assert.ok(hooks.list.some(([n]) => n === "collapseSidebar"), "and when the sidebar folds");
+  assert.equal(GS.keepClear({ view: VIEW, style: styleOf }), 0, "no panel: where Foundry puts it");
+  const hud = panel(doc, { left: 1100, top: 70, width: 800, height: 32 }, {
+    id: "calendaria-hud", cls: "application calendaria calendaria-hud",
+    kids: [{ cls: "content", rect: { left: 1100, top: 70, width: 800, height: 32 }, kids: [{ cls: "dome", rect: { left: 1420, top: 4, width: 160, height: 80 } }] }],
+  });
+  assert.equal(GS.keepClear({ view: VIEW, style: styleOf }), 94, "below the bar (top 70 + 32) with an 8 px gap");
+  assert.equal(el.style.marginTop, "94px");
+  assert.equal(GS.keepClear({ view: VIEW, style: styleOf }), 94, "steady: the next check keeps it there");
+  assert.equal(GS.state().shift, 94);
+  hud.rect = { left: 300, top: 70, width: 800, height: 32 }; hud.children[0].rect = hud.rect; hud.children[0].children[0].rect = { left: 620, top: 4, width: 160, height: 80 };
+  assert.equal(GS.keepClear({ view: VIEW, style: styleOf }), 0, "the HUD moved left: back up");
+  assert.equal(el.style.marginTop, "");
+});
+
+test("folded, the small button keeps clear too; turned off, nothing moves", async () => {
+  const { doc, g } = await start();
+  const el = screenEl(doc);
+  el.rect = { left: 1226, top: 16, width: 300, height: 28 };                  // folded: one button high
+  GS.setFolded(true);
+  panel(doc, { left: 1100, top: 10, width: 800, height: 30 });
+  assert.equal(GS.keepClear({ view: VIEW, style: styleOf }), 32);
+  g.on = false; GS.apply();
+  assert.equal(GS.keepClear({ view: VIEW, style: styleOf }), 0);
+  assert.equal(el.style.marginTop, "");
+  g.on = true; GS.setFolded(false);
 });
