@@ -21,3 +21,6 @@ Report artifact "Malus Workflow Rules": https://claude.ai/artifact/TZPMAfH12CURP
 Claude Code on the PC: v2.1.325, no model pinned in user settings (default Opus), git 2.55 and Git Bash, no WSL distro.
 
 Related: [[dm-play-setup]], [[dm-folder-plugins]]
+- **STANDING RULE (Dustin, 2026-11-21): "use /mattpocock-skills:implement when building things".** In cloud threads the skill
+  is synced (plugin v1.2.3) but user-invoke only (disable-model-invocation), so a build follows its steps by hand: /tdd at
+  agreed seams, single test files often, the full suite once at the end, then /code-review, then commit.

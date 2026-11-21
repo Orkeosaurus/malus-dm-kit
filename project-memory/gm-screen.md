@@ -44,13 +44,10 @@ The DM's guide ("Using Foundry"): put it up with `switch-scene` when the session
 when a place is played in words and the old map no longer fits, and for breaks; then `soundscape op: "play"`
 the place's mood (a scene switch resets the sound); never in a fight, never a token on it, never in the
 sandbox (the active scene decides campaign or sandbox). Players are never switched to the rules-side scene
-"GM Screen". A decision card offered him an always-on strip of the painting in every player's window
-instead or as well (recommended: the scene); his answer: PENDING when this was written.
+"GM Screen". The always-on strip (#41) was answered 2026-11-21: see [[gm-screen-beside-map]].
 Foundry v14 for a scene made by a change file: background and colour go in `levels: [{name, background: {src, color}}]`
 (on the scene they are refused); `fog.exploration` is gone (`fog.mode`), and fog does nothing with token vision off.
 
 Reading a big module picture from a cloud thread: stage it, crop to tiles of about 1500 px, read each.
 
-Related: [[gm-screen-updated]] (the fan screen merged in 2026-11-21), [[foundry-setup]], [[wfrp-book-library]], [[dm-helper-clocks-and-wages]], [[gm-craft-research]]
-
-**GitHub issue #41 (2026-11-21):** the always-on strip question, label needs-info, waiting on Dustin.
+Related: [[gm-screen-beside-map]], [[gm-screen-updated]] (the fan screen merged in 2026-11-21), [[foundry-setup]], [[wfrp-book-library]], [[dm-helper-clocks-and-wages]], [[gm-craft-research]]
