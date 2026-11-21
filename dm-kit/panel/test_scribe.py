@@ -478,17 +478,44 @@ class Guard(unittest.TestCase):
 
     def test_sweep_deletes_only_unused_unpack_folders(self):
         kt = os.path.join(self.tmp, "kt")
-        for d in ("_MEI1001", "_MEI1002", "_gone1003", "keep-me", "_MEIlocked"):
+        for d in ("_MEI1001", "_MEI1002", "_gone1003", "keep-me", "_MEIlocked", "_MEIyoung", "_MEIhalf"):
             os.makedirs(os.path.join(kt, d, "sub"))
             open(os.path.join(kt, d, "sub", "f.dll"), "w").close()
+            if d != "_MEIhalf":                      # half-deleted already: no python DLL left
+                for f in ("python311.dll", "python3.dll"):
+                    open(os.path.join(kt, d, f), "w").close()
         open(os.path.join(kt, "_MEIfile"), "w").close()
-        def rename(a, b):
-            if a.endswith("_MEIlocked"):
+        t = time.time()
+        for d in os.listdir(kt):
+            if d != "_MEIyoung":
+                os.utime(os.path.join(kt, d), (t - 600, t - 600))
+        removed = []
+        def remove(f):
+            removed.append(os.path.basename(f))
+            if os.path.basename(os.path.dirname(f)) == "_MEIlocked":
                 raise PermissionError("in use")      # what Windows says while a server runs from it
-            os.rename(a, b)
-        self.assertEqual(L.sweep(kt, rename=rename), 3)
-        self.assertEqual(sorted(os.listdir(kt)), ["_MEIfile", "_MEIlocked", "keep-me"])
+            os.remove(f)
+        self.assertEqual(L.sweep(kt, remove=remove, now=lambda: t), 4)
+        self.assertEqual(sorted(os.listdir(kt)), ["_MEIfile", "_MEIlocked", "_MEIyoung", "keep-me"])
+        self.assertNotIn("python3.dll", removed)     # only the DLL a running server has loaded is tried
+        locked = os.listdir(os.path.join(kt, "_MEIlocked"))
+        self.assertEqual(sorted(locked), ["python3.dll", "python311.dll", "sub"])   # untouched
+        self.assertEqual(len(os.listdir(os.path.join(kt, "_MEIyoung"))), 3)          # may still be unpacking
+        self.assertEqual(L.sweep(kt, remove=remove, now=lambda: t + 600), 1)        # old enough later on
         self.assertEqual(L.sweep(os.path.join(self.tmp, "missing")), 0)
+
+    def test_sweep_skips_after_a_new_launch(self):
+        e = self.engine()
+        kt = os.path.join(self.tmp, "kt")
+        os.makedirs(os.path.join(kt, "_MEI77"))
+        t = time.time() - 600
+        os.utime(os.path.join(kt, "_MEI77"), (t, t))
+        th = e._sweep_later(0.3)
+        e.gen += 1                                   # a launch while it waits
+        th.join(5)
+        self.assertTrue(os.path.isdir(os.path.join(kt, "_MEI77")))
+        e._sweep_later(0).join(5)
+        self.assertFalse(os.path.isdir(os.path.join(kt, "_MEI77")))
 
     def test_stop_sweeps_its_folder(self):
         e = self.engine()

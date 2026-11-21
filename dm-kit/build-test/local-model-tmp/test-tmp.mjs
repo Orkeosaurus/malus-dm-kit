@@ -6,7 +6,8 @@
 // nothing new lands in C:'s temp folder, a sweep never touches a running server's folder, and the folder is gone
 // after a stop. It deletes nothing in C:'s temp folder. It needs the bridge restarted on the new code first
 // (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and room on the graphics card for Gemma; it leaves the
-// scribe switched on. Run from the clone's top folder after `node tools/game-on.mjs` printed off:
+// scribe switched on. It takes up to about seven minutes (it waits until the folder is old enough to sweep).
+// Run from the clone's top folder after `node tools/game-on.mjs` printed off:
 //   node dm-kit/build-test/local-model-tmp/test-tmp.mjs
 // Prints PASS / FAIL / INFO lines and exits 1 if a check failed. Windows only.
 import fs from "node:fs";
