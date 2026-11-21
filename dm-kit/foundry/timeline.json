@@ -1,5 +1,5 @@
 {
- "about": "The world timeline (brief project-files/briefs/world-timeline.md): dated events from the books Dustin owns, written in our own words; no record quotes a book. what is the GM truth, say what common folk say when the news comes, signs what could be seen beforehand where the book gives it. src names the book and page; also holds another source's different date. size, reach, far, regions, places and say are ours, never the books'. An event with adventure waits for the party. Made by tools/timeline/build-timeline.py; checked by tools/timeline/lint.mjs. GM material: never shown to players as it stands.",
+ "about": "The world timeline (brief project-files/briefs/world-timeline.md): dated events from the books Dustin owns (src tier 1 4e books and modules, 2 End Times, 3 novels) and, where they are silent, from the Lexicanum fan wiki's timeline (tier 4, ranked below every book; Dustin's choice 2026-11-21), written in our own words; no record quotes a source. what is the GM truth, say what common folk say when the news comes, signs what could be seen beforehand where the book gives it. src names the book and page; also holds another source's different date. size, reach, far, regions, places and say are ours, never the books'. An event with adventure waits for the party. Made by tools/timeline/build-timeline.py; checked by tools/timeline/lint.mjs. GM material: never shown to players as it stands.",
  "version": 1,
  "calendar": {
   "seasons": {
@@ -976,6 +976,35 @@
  "pillars": [],
  "events": [
   {
+   "id": "e-m15000-old-ones",
+   "when": {
+    "y": -15000,
+    "approx": true
+   },
+   "order": 10000,
+   "where": {
+    "far": "Lustria"
+   },
+   "size": 5,
+   "tags": [
+    "magic",
+    "founding"
+   ],
+   "what": "Star-travelling makers, later named the Old Ones, come to the world and settle in Lustria. There they shape the first lizard-folk: Slann mage-priests, Saurus warriors, Skinks and Kroxigor.",
+   "say": "Scholars whisper that the lizard-men over the western ocean were made by star-gods who vanished.",
+   "names": [
+    "Old Ones"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -15000 (citing Warhammer Armies: Lizardmen (8th Edition) p.26-27)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-m10000-orcs",
    "when": {
     "y": -10000,
@@ -1003,6 +1032,122 @@
      "book": "Tribes & Tribulations (Foundry module)",
      "ref": "journal \"Introduction\", page \"History\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-m10000-itza",
+   "when": {
+    "y": -10000,
+    "approx": true
+   },
+   "order": 10001,
+   "where": {
+    "far": "Lustria",
+    "name": "Itza"
+   },
+   "size": 4,
+   "tags": [
+    "founding",
+    "magic"
+   ],
+   "what": "More Slann are brought forth and Itza is raised, the oldest of the lizard-folk's temple-cities. Others follow, a few as far off as the Southlands, Zlatlan among them. Saurus hosts try and fail to stamp out the greenskins.",
+   "say": "Explorers tell of stepped temple-cities in the jungle, older than any human kingdom.",
+   "names": [
+    "Itza",
+    "Zlatlan"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -10000 (citing Warhammer Armies: Lizardmen (6th Edition) p.8)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m10000-old-ones",
+   "when": {
+    "y": -10000,
+    "approx": true
+   },
+   "order": 10002,
+   "where": {
+    "region": "the Old World"
+   },
+   "size": 5,
+   "tags": [
+    "magic"
+   ],
+   "what": "The Old Ones move the world itself: its path about the sun shifts, the ice draws back, and the lands break apart around a new great ocean. They set the elves on the island of Ulthuan and then make dwarfs, men and halflings. Gates for their travel are built at both poles.",
+   "say": "Priests say the gods shaped the lands in the first days; the details depend on which temple you ask.",
+   "names": [
+    "Old Ones",
+    "Ulthuan"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -10000 (citing Warhammer Armies: Lizardmen (6th Edition) p.8)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m5700-ogre-homelands",
+   "when": {
+    "y": -5700,
+    "approx": true
+   },
+   "order": 10003,
+   "where": {
+    "far": "Cathay",
+    "name": "the Ogre Homelands"
+   },
+   "size": 3,
+   "tags": [
+    "founding"
+   ],
+   "what": "The Old Ones make the ogres, meaning them as a bulwark against the spread of Chaos.",
+   "say": "Ogre mercenaries boast their kind was made to fight daemons. Nobody argues with them.",
+   "names": [
+    "Old Ones"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -5700 (citing Warhammer Armies: Ogre Kingdoms (8th Edition) p.22)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m5600-old-world",
+   "when": {
+    "y": -5600,
+    "y2": 0,
+    "approx": true
+   },
+   "order": 10004,
+   "where": {
+    "region": "the Old World"
+   },
+   "size": 4,
+   "tags": [
+    "beastmen",
+    "chaos"
+   ],
+   "what": "The Time of the Beast: for thousands of years the beastmen roam supreme and the scattered human tribes are their quarry. The herds still look back on it as their golden age.",
+   "say": "Old wives say the beastmen once ruled the whole world and want it back.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -5600 to c. 0 (citing Warhammer Armies: Beastmen (7th Edition) p.30)",
+     "tier": 4
     }
    ]
   },
@@ -1036,6 +1181,471 @@
    ]
   },
   {
+   "id": "e-m5500-karaz-ankor",
+   "when": {
+    "y": -5500,
+    "approx": true
+   },
+   "order": 10005,
+   "where": {
+    "region": "Worlds Edge Mountains"
+   },
+   "size": 4,
+   "tags": [
+    "dwarfs",
+    "founding"
+   ],
+   "what": "Following their Ancestor Gods, the dwarfs move north into the Worlds Edge Mountains and begin the Karaz Ankor, their mountain realm. Some go further, into Norsca and the frozen north; others turn east to the Dark Lands and the Mountains of Mourn.",
+   "say": "Dwarfs say their gods walked with them into the mountains, and they will tell you so at length.",
+   "names": [
+    "Karaz Ankor"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -5500 (citing Warhammer Armies: Dwarfs (8th Edition) p.20-21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m5000-xlanhuapec",
+   "when": {
+    "y": -5000,
+    "approx": true
+   },
+   "order": 10006,
+   "where": {
+    "far": "Lustria"
+   },
+   "size": 4,
+   "tags": [
+    "chaos",
+    "war",
+    "magic"
+   ],
+   "what": "Daemon armies push the lizard-folk back into Lustria. The Slann answer with a vast working that makes the jungle itself a killer, thick with flesh-eating plants and poisonous beasts, and hide Xlanhuapec in mist to guard the Old Ones' relics.",
+   "say": "Every sailor knows the Lustrian jungle kills; few know why.",
+   "names": [
+    "Xlanhuapec"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -5000 (citing Warhammer Armies: Lizardmen (8th Edition) p.26-27)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m4523-karaz-karak",
+   "when": {
+    "y": -4523
+   },
+   "order": 10007,
+   "where": {
+    "name": "Karaz-a-Karak"
+   },
+   "size": 3,
+   "tags": [
+    "dwarfs",
+    "founding"
+   ],
+   "what": "Valaya withdraws to Karaz-a-Karak, the Everpeak, while Chaos rages. Here the dwarfs start keeping their written history, and the first two of the thousand pillars of its Great Hall are cut from the rock.",
+   "say": "Dwarfs date their books from the founding of the Everpeak and think anyone else's calendar a bit young.",
+   "names": [
+    "Valaya",
+    "Everpeak"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -4523 (citing Warhammer Armies: Dwarfs (8th Edition) p.20-21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m4500-pahuax",
+   "when": {
+    "y": -4500,
+    "approx": true
+   },
+   "order": 10008,
+   "where": {
+    "far": "Lustria",
+    "name": "Pahuax"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "war"
+   ],
+   "what": "A daemon host overruns the temple-city of Pahuax. Only six temple-cities are left standing and the lizard-folk are close to ruin.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Pahuax"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -4500 (citing Warhammer Armies: Lizardmen (8th Edition) p.26-27)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m4498-aenarion",
+   "when": {
+    "y": -4498,
+    "approx": true
+   },
+   "order": 10009,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "politics",
+    "war"
+   ],
+   "what": "Aenarion walks through the sacred flame of Asuryan and is made the first Phoenix King. He weds the Everqueen Astarielle, who bears him Morelion and Yvraine, and for a time the daemons are driven from Ulthuan. The elves count their years from this.",
+   "say": "Elf travellers speak of a first king who walked through fire. They do not explain further.",
+   "names": [
+    "Aenarion",
+    "Astarielle",
+    "Morelion",
+    "Yvraine"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -4498 (citing Warhammer Armies: High Elves (8th Edition) p.16)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m4470-aenarion",
+   "when": {
+    "y": -4470,
+    "y2": -4468,
+    "approx": true
+   },
+   "order": 10010,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "chaos",
+    "death"
+   ],
+   "what": "The daemons come back and the Keeper of Secrets N'Kari kills Astarielle. The treeman Durthu carries her children away into hiding. Mad with grief, Aenarion goes to the Blighted Isle and pulls the Widowmaker, the Sword of Khaine, from its shrine, cursing all his line.",
+   "say": "Elves will not talk about the cursed sword. Ask once and you will see why.",
+   "names": [
+    "Aenarion",
+    "N'Kari",
+    "Durthu",
+    "Astarielle"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -4470 to -4468 (citing Warhammer Armies: High Elves (7th Edition) p.36)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m4458-malekith",
+   "when": {
+    "y": -4458
+   },
+   "order": 10011,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "birth"
+   ],
+   "what": "Malekith is born, son of Aenarion and his second queen, Morathi.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Malekith",
+    "Morathi",
+    "Aenarion"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -4458 (citing Warhammer Armies: Dark Elves (8th Edition) p.15)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m4450-itza",
+   "when": {
+    "y": -4450,
+    "approx": true
+   },
+   "order": 10012,
+   "where": {
+    "far": "Lustria",
+    "name": "Itza"
+   },
+   "size": 4,
+   "tags": [
+    "chaos",
+    "siege",
+    "death"
+   ],
+   "what": "After four hundred years of daemon siege at Itza, twelve Bloodthirsters break into the sanctum and rend Lord Kroak. In his last moment his spirit casts a spell that throws the daemons out and saves the city. With him the first Slann are gone.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Lord Kroak",
+    "Itza"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -4450 (citing Warhammer Armies: Lizardmen (8th Edition) p.26-27)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m4421-grimnir",
+   "when": {
+    "y": -4421
+   },
+   "order": 10013,
+   "where": {
+    "region": "Worlds Edge Mountains"
+   },
+   "size": 3,
+   "tags": [
+    "dwarfs",
+    "elves",
+    "politics"
+   ],
+   "what": "The dwarf god Grimnir meets the elf mage Caledor Dragontamer and hears from him about the Chaos gates at the poles. Elves and dwarfs open dealings. Grungni makes a throne for his son Snorri Whitebeard: the Throne of Power.",
+   "say": "Dwarfs say the Throne of Power was made by a god. It is still in use.",
+   "names": [
+    "Grimnir",
+    "Caledor Dragontamer",
+    "Grungni",
+    "Snorri Whitebeard"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -4421 (citing Warhammer Armies: Dwarfs (8th Edition) p.20-21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m4420-grimnir",
+   "when": {
+    "y": -4420
+   },
+   "order": 10014,
+   "where": {
+    "region": "Worlds Edge Mountains"
+   },
+   "size": 4,
+   "tags": [
+    "dwarfs",
+    "religion",
+    "chaos"
+   ],
+   "what": "Grimnir sets out for the Chaos Wastes to fight the daemons and never returns. Not long after, the other Ancestor Gods are gone as well.",
+   "say": "Slayers say Grimnir walked north into the Wastes to fight; they hope to follow him.",
+   "names": [
+    "Grimnir"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -4420 (citing Warhammer Armies: Dwarfs (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m4419-caledor-dragontamer",
+   "when": {
+    "y": -4419
+   },
+   "order": 10015,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 5,
+   "tags": [
+    "elves",
+    "magic",
+    "chaos",
+    "death"
+   ],
+   "what": "Caledor Dragontamer's Great Vortex drains the world's magic and ends the daemon invasion. Aenarion, guarding him, kills four of the greatest daemons but is mortally hurt; his dragon Indraugnir takes him to the Blighted Isle, where he lays down the sword and dies. Bel-Shanaar is crowned.",
+   "say": "Elf scholars say the daemons were sealed away by a great spell long ago, and that it still holds. Mostly.",
+   "names": [
+    "Caledor Dragontamer",
+    "Aenarion",
+    "Indraugnir",
+    "Bel-Shanaar",
+    "Malekith"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -4419 (citing Warhammer Armies: Dwarfs (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m4119-snorri-whitebeard",
+   "when": {
+    "y": -4119
+   },
+   "order": 10016,
+   "where": {
+    "region": "the Old World"
+   },
+   "size": 4,
+   "tags": [
+    "dwarfs",
+    "elves",
+    "politics",
+    "trade"
+   ],
+   "what": "The dwarfs make Snorri Whitebeard their first High King. With Malekith he clears Chaos from the Old World and a golden age of trade begins. Elves plant colonies long before any human nation. Malekith weds Ariel's sister Alisara, who in time runs away to the colonies.",
+   "say": "Old songs tell of a time when elves and dwarfs were friends. Dwarfs laugh at the songs.",
+   "names": [
+    "Snorri Whitebeard",
+    "Malekith",
+    "Alisara"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -4119 (citing Warhammer Armies: Dwarfs (8th Edition) p.20-21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m3900-hashut",
+   "when": {
+    "y": -3900,
+    "approx": true
+   },
+   "order": 10017,
+   "where": {
+    "far": "Dark Lands"
+   },
+   "size": 3,
+   "tags": [
+    "dwarfs",
+    "chaos",
+    "religion"
+   ],
+   "what": "The cut-off dwarfs of the Dark Lands take up the worship of Hashut and become the Chaos Dwarfs.",
+   "say": "Dwarfs will not speak of their lost kin in the east.",
+   "names": [
+    "Hashut"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -3900 (citing Warhammer Armies: Dwarfs (8th Edition) p.20-21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m3894-chupayotl",
+   "when": {
+    "y": -3894,
+    "approx": true
+   },
+   "order": 10018,
+   "where": {
+    "far": "Lustria",
+    "name": "Chupayotl"
+   },
+   "size": 3,
+   "tags": [
+    "disaster",
+    "sea"
+   ],
+   "what": "Chupayotl, a temple-city, goes down beneath the waves. The Slann of Lustria lose touch with Zlatlan and the Southlands, and stories start of a sea-dwelling people in the drowned city.",
+   "say": "Sailors tell of a drowned city off Lustria and of things that swim up from it.",
+   "names": [
+    "Chupayotl",
+    "Zlatlan"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -3894 (citing Warhammer Armies: Lizardmen (8th Edition) p.26)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m3419-nagarythe",
+   "when": {
+    "y": -3419
+   },
+   "order": 10019,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Nagarythe"
+   },
+   "size": 3,
+   "tags": [
+    "cult",
+    "elves"
+   ],
+   "what": "The Cult of Pleasure, led in secret by Morathi, begins to spread through Nagarythe and on across Ulthuan.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Morathi",
+    "Cult of Pleasure"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -3419 (citing Warhammer Armies: High Elves (7th Edition) p.37)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-m3000-sheerargetru",
    "when": {
     "y": -3000,
@@ -1063,6 +1673,630 @@
      "book": "Empire in Ruins Companion",
      "ref": "p. 66",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-m2839-karaz-karak",
+   "when": {
+    "y": -2839
+   },
+   "order": 10020,
+   "where": {
+    "name": "Karaz-a-Karak"
+   },
+   "size": 3,
+   "tags": [
+    "politics",
+    "elves",
+    "dwarfs"
+   ],
+   "what": "Bel-Shanaar comes to Karaz-a-Karak and swears that elves and dwarfs will be friends for ever.",
+   "say": "Dwarfs keep the record of that oath. They also keep the record of how it ended.",
+   "names": [
+    "Bel-Shanaar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2839 (citing Warhammer Armies: High Elves (7th Edition) p.37)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2751-malekith",
+   "when": {
+    "y": -2751,
+    "approx": true
+   },
+   "order": 10021,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "politics",
+    "death"
+   ],
+   "what": "Malekith poisons Bel-Shanaar and blames him for his own death, then claims the throne. The princes at the Shrine of Asuryan refuse him and he slaughters many of them. He steps into the sacred flame, is burned terribly, and flees to Nagarythe, where he takes up the Armour of Midnight.",
+   "say": "Elves say their kin across the sea are ruled by a burned king in black iron.",
+   "names": [
+    "Malekith",
+    "Bel-Shanaar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -2751 or -2749 (citing Warhammer Armies: High Elves (8th Edition) p.16)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2750-celestial-dragon-emperor",
+   "when": {
+    "y": -2750,
+    "approx": true
+   },
+   "order": 10022,
+   "where": {
+    "far": "Cathay"
+   },
+   "size": 3,
+   "tags": [
+    "founding"
+   ],
+   "what": "Before the middle of the third millennium before Sigmar, the first human civilisation grows up in Cathay, far to the east, under a Celestial Dragon Emperor.",
+   "say": "Merchants say Cathay is older than anything in the west and ruled by a dragon. Merchants say many things.",
+   "names": [
+    "Celestial Dragon Emperor"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. prior to -2750 (citing Warhammer Armies: Ogre Kingdoms (8th Edition) p.22-23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2750-great-maw",
+   "when": {
+    "y": -2750
+   },
+   "order": 10023,
+   "where": {
+    "far": "Cathay",
+    "name": "the Great Maw"
+   },
+   "size": 4,
+   "tags": [
+    "disaster",
+    "omen"
+   ],
+   "what": "A warpstone comet falls on the ogres' homeland near Cathay, killing most of them and gouging out the Great Maw. The ogre tribes that live turn west in the Big Migration.",
+   "say": "Ogres say their god is a hole in the ground that ate the sky. Best not to ask more.",
+   "names": [
+    "Great Maw"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2750 (citing Warhammer Armies: Ogre Kingdoms (8th Edition) p.22-23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2748-malekith",
+   "when": {
+    "y": -2748
+   },
+   "order": 10024,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "war"
+   ],
+   "what": "Civil war breaks out among the elves: Malekith, Morathi and their followers invade the other kingdoms of Ulthuan and take Tiranoc and Ellyrion. Caledor I is crowned Phoenix King.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Malekith",
+    "Morathi",
+    "Caledor I"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2748 (citing Warhammer Armies: High Elves (8th Edition) p.16)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2745-ancient-giant-lands",
+   "when": {
+    "y": -2745,
+    "y2": -2735
+   },
+   "order": 10025,
+   "where": {
+    "far": "Cathay",
+    "name": "the Ancient Giant Lands"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "monster"
+   ],
+   "what": "The ogres climb the highest peaks in the world, in the Ancient Giant Lands, and hunt down and devour most of the Sky Titans living there. The few left breed among themselves and dwindle into giants.",
+   "say": "Ogres claim they once ate the giants' grandfathers. Giants do not like this story.",
+   "names": [
+    "Sky Titans"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2745 to -2735 (citing Warhammer Armies: Ogre Kingdoms (8th Edition) p.22-23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2724-maledor",
+   "when": {
+    "y": -2724
+   },
+   "order": 10026,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Maledor"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "battle"
+   ],
+   "what": "The elven civil war comes to a head at Maledor: Caledor I wins and kills Sulekh, Malekith's dragon, and Malekith falls back.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Caledor I",
+    "Malekith",
+    "Sulekh"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2724 (citing Warhammer Armies: Dark Elves (7th Edition) p.16)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2723-malekith",
+   "when": {
+    "y": -2723
+   },
+   "order": 10027,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 5,
+   "tags": [
+    "elves",
+    "magic",
+    "disaster",
+    "chaos"
+   ],
+   "what": "Malekith, lent strength by daemons, tries to unmake the Great Vortex and fails. The backlash raises a wave that drowns Tiranoc, Nagarythe and most of north-west Ulthuan. He and his followers sail west as the Druchii, the dark elves; those who stay are the Asur, the high elves.",
+   "say": "Elves call it the Sundering and will say no more. Some of them still weep at the word.",
+   "names": [
+    "Malekith",
+    "Morathi"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2723 (citing no book named)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2722-naggarond",
+   "when": {
+    "y": -2722
+   },
+   "order": 10028,
+   "where": {
+    "far": "Naggaroth",
+    "name": "Naggarond"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "founding"
+   ],
+   "what": "The dark elves cross the Sea of Chill to a cold, grim land in the west and found Naggaroth, named after lost Nagarythe. Naggarond is built first and other cities follow.",
+   "say": "Sailors say the dark elves live in a frozen land beyond the western sea and raid from it.",
+   "names": [
+    "Naggarond"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2722 (citing Warhammer Armies: Dark Elves (7th Edition) p.28)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2720-mountains-mourn",
+   "when": {
+    "y": -2720
+   },
+   "order": 10029,
+   "where": {
+    "far": "Dark Lands",
+    "name": "Mountains of Mourn"
+   },
+   "size": 3,
+   "tags": [
+    "founding"
+   ],
+   "what": "Coming down from the Ancient Giant Lands, the ogres make their home in the Mountains of Mourn: the start of the Ogre Kingdoms. Those who stay behind slowly turn into icy yhetees.",
+   "say": "Ogres say their kingdoms lie far east, past the dwarfs, where everything is meat.",
+   "names": [
+    "Ogre Kingdoms"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2720 (citing Warhammer Armies: Ogre Kingdoms (8th Edition) p.22-23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2600-ghrond",
+   "when": {
+    "y": -2600
+   },
+   "order": 10030,
+   "where": {
+    "far": "Naggaroth",
+    "name": "Ghrond"
+   },
+   "size": 2,
+   "tags": [
+    "magic",
+    "founding",
+    "elves"
+   ],
+   "what": "Morathi founds the Convent of Sorceresses, and work starts on the citadel of Ghrond.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Morathi",
+    "Ghrond"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2600 (citing Warhammer Armies: Dark Elves (7th Edition) p.28)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2599-griffon-gate",
+   "when": {
+    "y": -2599
+   },
+   "order": 10031,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 2,
+   "tags": [
+    "elves",
+    "founding",
+    "war"
+   ],
+   "what": "The Griffon Gate is finished, the first of Ulthuan's great fortresses; the Phoenix Gate and the Eagle Gate follow.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Griffon Gate",
+    "Phoenix Gate",
+    "Eagle Gate"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2599 (citing Warhammer Armies: High Elves (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2500-khemri",
+   "when": {
+    "y": -2500,
+    "approx": true
+   },
+   "order": 10032,
+   "where": {
+    "far": "Nehekhara",
+    "name": "Khemri"
+   },
+   "size": 3,
+   "tags": [
+    "founding"
+   ],
+   "what": "Wandering tribes along the River Vitae settle and build a civilisation, and Nehek founds the city of Khemri.",
+   "say": "Arabyan traders say the desert south of them was once full of kings. Now it is full of tombs.",
+   "names": [
+    "Nehek",
+    "Khemri"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, prior to c. -2500 (citing Warhammer Armies: Tomb Kings (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2500-khemri-2",
+   "when": {
+    "y": -2500
+   },
+   "order": 10033,
+   "where": {
+    "far": "Nehekhara",
+    "name": "Khemri"
+   },
+   "size": 4,
+   "tags": [
+    "politics",
+    "war",
+    "founding"
+   ],
+   "what": "Settra takes the throne of Khemri, the first of its Priest Kings, and conquers the cities around him into the kingdom of Nehekhara.",
+   "say": "Tomb robbers say the greatest of the desert kings still sleeps in his pyramid. They say it quietly.",
+   "names": [
+    "Settra",
+    "Khemri"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2500 (citing Warhammer Armies: Tomb Kings (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2500-tylos",
+   "when": {
+    "y": -2500,
+    "y2": -2000,
+    "approx": true
+   },
+   "order": 10040,
+   "where": {
+    "region": "Blighted Marshes",
+    "name": "Tylos"
+   },
+   "size": 3,
+   "tags": [
+    "founding",
+    "trade"
+   ],
+   "what": "Men build the city of Tylos in the Blighted Marshes, in the land between later Tilea and Estalia. Over the centuries it grows strong and trades with the dwarfs, who call it Kavzar.",
+   "say": "Tilean scholars say a great city once stood where the marshes are now.",
+   "names": [
+    "Tylos",
+    "Kavzar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -2500 to 2000 (citing Warhammer Armies: Skaven (7th Edition) p.30)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2460-khemri",
+   "when": {
+    "y": -2460
+   },
+   "order": 10034,
+   "where": {
+    "far": "Nehekhara",
+    "name": "Khemri"
+   },
+   "size": 3,
+   "tags": [
+    "religion",
+    "undead"
+   ],
+   "what": "Afraid of dying, Settra founds the Mortuary Cult to find the secret of endless life. Its priests will in time become the Liche Priests.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Settra",
+    "Mortuary Cult"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2460 (citing Warhammer Armies: Tomb Kings (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2423-xahutec",
+   "when": {
+    "y": -2423
+   },
+   "order": 10035,
+   "where": {
+    "far": "Lustria",
+    "name": "Xahutec"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "war"
+   ],
+   "what": "The lizard-folk learn that Xahutec stands on a lasting rift into the Realm of Chaos. Daemons spill out, but the Slann seal the breach.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Xahutec"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2423 (citing Warhammer Armies: Dwarfs (8th Edition) p.20-21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2350-khemri",
+   "when": {
+    "y": -2350
+   },
+   "order": 10036,
+   "where": {
+    "far": "Nehekhara",
+    "name": "Khemri"
+   },
+   "size": 3,
+   "tags": [
+    "death",
+    "undead"
+   ],
+   "what": "Settra dies. His body is embalmed and sealed in a pyramid to wait for the endless reign he was promised.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Settra"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2350 (citing Warhammer Armies: Tomb Kings (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2343-hag-graef",
+   "when": {
+    "y": -2343
+   },
+   "order": 10037,
+   "where": {
+    "far": "Naggaroth",
+    "name": "Hag Graef"
+   },
+   "size": 2,
+   "tags": [
+    "elves"
+   ],
+   "what": "Dark elves delving beneath Hag Graef find the Underworld Sea and the cold ones that live there.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Hag Graef"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2343 (citing Warhammer Armies: Dark Elves (7th Edition) p.28)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2198-caledor-i",
+   "when": {
+    "y": -2198
+   },
+   "order": 10038,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "war",
+    "death"
+   ],
+   "what": "Caledor I wins the Blighted Isle back from the dark elves, but will not draw the Sword of Khaine. On the voyage home a storm drives his ship to the coast of Naggaroth; set upon there, he throws himself into the sea rather than be taken. Caledor II is crowned.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Caledor I",
+    "Caledor II"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2198 (citing Warhammer Armies: High Elves (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m2005-old-world",
+   "when": {
+    "y": -2005
+   },
+   "order": 10039,
+   "where": {
+    "region": "the Old World"
+   },
+   "size": 4,
+   "tags": [
+    "war",
+    "elves",
+    "dwarfs",
+    "crime"
+   ],
+   "what": "The Great Betrayal: dark elf warriors dressed as high elves fall on a dwarf caravan, sowing the hatred that will set the two peoples at war.",
+   "say": "Ask a dwarf why they hate elves. Bring a chair; it is a long answer.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2005 (citing Warhammer Armies: Dwarfs (8th Edition) p.20-21)",
+     "tier": 4
     }
    ]
   },
@@ -1144,6 +2378,35 @@
    ]
   },
   {
+   "id": "e-m2000-khemri",
+   "when": {
+    "y": -2000
+   },
+   "order": 10041,
+   "where": {
+    "far": "Nehekhara",
+    "name": "Khemri"
+   },
+   "size": 3,
+   "tags": [
+    "birth"
+   ],
+   "what": "Nagash is born in Khemri, second son of King Khetep.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Nagash",
+    "Khetep"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -2000 (citing Warhammer Armies: Undead (4th Edition) p.30)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-m1997-tor-alessi",
    "when": {
     "y": -1997
@@ -1170,6 +2433,153 @@
      "book": "Sea of Claws (Foundry module)",
      "ref": "journal \"Sea of Claws\", page \"Sea of Claws Timeline\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-m1997-worlds-edge-mountains",
+   "when": {
+    "y": -1997,
+    "approx": true
+   },
+   "order": 10042,
+   "where": {
+    "region": "Worlds Edge Mountains"
+   },
+   "size": 2,
+   "tags": [
+    "dwarfs"
+   ],
+   "what": "Dwarf alchemists first tinker with black powder, though nobody puts it in a weapon yet.",
+   "say": "Dwarfs say they invented black powder. Engineers in Nuln quietly agree.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -1997 (citing Warhammer Armies: High Elves (5th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1974-snorri-halfhand",
+   "when": {
+    "y": -1974
+   },
+   "order": 10043,
+   "where": {
+    "region": "the Old World"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "dwarfs",
+    "elves",
+    "death"
+   ],
+   "what": "Snorri Halfhand, son of the High King Gotrek Starbreaker, challenges the Phoenix King Caledor II to single combat and is killed.",
+   "say": "Dwarfs still keep a grudge over a prince slain by an elf king. They keep a lot of grudges.",
+   "names": [
+    "Snorri Halfhand",
+    "Gotrek Starbreaker",
+    "Caledor II"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1974 (citing Warhammer Armies: Dwarfs (8th Edition) p.20-21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1968-nagash",
+   "when": {
+    "y": -1968
+   },
+   "order": 10044,
+   "where": {
+    "far": "Nehekhara"
+   },
+   "size": 3,
+   "tags": [
+    "magic",
+    "elves"
+   ],
+   "what": "Dark elves are wrecked on the Nehekharan shore. Nagash seizes them and tortures them until they teach him dark magic.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Nagash"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1968 (citing Warhammer Armies: Vampire Counts (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1950-khemri",
+   "when": {
+    "y": -1950,
+    "y2": -1600
+   },
+   "order": 10045,
+   "where": {
+    "far": "Nehekhara",
+    "name": "Khemri"
+   },
+   "size": 4,
+   "tags": [
+    "undead",
+    "war",
+    "magic"
+   ],
+   "what": "Nagash murders his brother Thutep and takes Khemri's crown. He brews an elixir against death, raises the Black Pyramid, and with his vizier Arkhan the Black leads the dead against Nehekhara. The host of the Seven Kings beats him at last; Arkhan falls and Nagash flees north.",
+   "say": "Necromancers whisper the name Nagash. Witch hunters burn people who do.",
+   "names": [
+    "Nagash",
+    "Thutep",
+    "Arkhan the Black"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1950 to -1600 (citing Warhammer Armies: Tomb Kings (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1800-great-bastion",
+   "when": {
+    "y": -1800
+   },
+   "order": 10046,
+   "where": {
+    "far": "Cathay"
+   },
+   "size": 3,
+   "tags": [
+    "politics",
+    "founding",
+    "war"
+   ],
+   "what": "The Dragon Emperor brings all of Cathay under one rule; within a hundred years the Great Bastion stands along its northern border.",
+   "say": "Kislevite traders tell of a wall in the far east so long it takes a month to ride.",
+   "names": [
+    "Great Bastion"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1800 (citing Warhammer Armies: Warriors of Chaos (7th Edition) p.38)",
+     "tier": 4
     }
    ]
   },
@@ -1338,6 +2748,96 @@
      "book": "Sea of Claws (Foundry module)",
      "ref": "journal \"Sea of Claws\", page \"Sea of Claws Timeline\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-m1600-skavenblight",
+   "when": {
+    "y": -1600
+   },
+   "order": 10047,
+   "where": {
+    "name": "Skavenblight"
+   },
+   "size": 4,
+   "tags": [
+    "skaven",
+    "founding"
+   ],
+   "what": "The skaven rise up as lords of Skavenblight and make it their capital, on the ruins of Tylos.",
+   "say": "Everyone knows the rat-men are a story to frighten children. Everyone.",
+   "names": [
+    "Skavenblight",
+    "Tylos"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1600 (citing Warhammer Armies: Skaven (7th Edition) p.30)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1589-caradryel",
+   "when": {
+    "y": -1589,
+    "y2": -1501
+   },
+   "order": 10049,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "founding",
+    "politics"
+   ],
+   "what": "The Phoenix King Caradryel calls the high elf armies home from the colonies. Many settlers will not go and withdraw into Athel Loren, where they declare themselves free: the Asrai, the wood elves. Their own count of years starts here.",
+   "say": "Bretonnians say the forest folk of Athel Loren stayed behind when the other elves left.",
+   "names": [
+    "Caradryel",
+    "Asrai"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1589 to -1501 (citing Warhammer Armies: Wood Elves (8th Edition) p.15)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1520-lahmia",
+   "when": {
+    "y": -1520
+   },
+   "order": 10048,
+   "where": {
+    "far": "Nehekhara",
+    "name": "Lahmia"
+   },
+   "size": 4,
+   "tags": [
+    "undead",
+    "magic"
+   ],
+   "what": "Queen Neferata of Lahmia tries to remake Nagash's elixir. Those who drink her flawed brew become the first vampires.",
+   "say": "Grandmothers say the first vampire was a desert queen. Grandmothers also hang garlic.",
+   "names": [
+    "Neferata",
+    "Lahmia"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1520 (citing Warhammer Armies: Tomb Kings (8th Edition) p.20)",
+     "tier": 4
     }
    ]
   },
@@ -1653,6 +3153,93 @@
    ]
   },
   {
+   "id": "e-m1450-hell-pit",
+   "when": {
+    "y": -1450,
+    "approx": true
+   },
+   "order": 10050,
+   "where": {
+    "name": "Hell Pit"
+   },
+   "size": 3,
+   "tags": [
+    "skaven",
+    "founding"
+   ],
+   "what": "Clan Moulder, under Malskrit, goes north into Troll Country and builds its fortress, Hell Pit. Vistrik is fatally wounded by a dragon in the Mountains of Mourn, yet his clan presses on east toward Cathay.",
+   "say": "Kislevites say something breeds monsters in a crater north of Praag. They are right.",
+   "names": [
+    "Clan Moulder",
+    "Malskrit",
+    "Vistrik"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -1450 (citing Warhammer Armies: Skaven (7th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1420-araby",
+   "when": {
+    "y": -1420,
+    "approx": true
+   },
+   "order": 10051,
+   "where": {
+    "far": "Araby"
+   },
+   "size": 1,
+   "tags": [
+    "skaven"
+   ],
+   "what": "A skaven clan, perhaps more than one, turns up in Araby.",
+   "say": "Nobody in the Old World has heard of it.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -1420 (citing Warhammer Armies: Skaven (7th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1399-quetza",
+   "when": {
+    "y": -1399
+   },
+   "order": 10052,
+   "where": {
+    "far": "Lustria",
+    "name": "Quetza"
+   },
+   "size": 4,
+   "tags": [
+    "skaven",
+    "plague",
+    "religion"
+   ],
+   "what": "Skaven from Araby dig beneath the Great Ocean to Lustria and quietly settle in Quetza, a ruined temple-city. Jungle fevers ravage them until the Horned Rat makes them proof against disease. As Clan Pestilens, with its Plague Monks, they begin a thousand years of plague-war on the lizard-folk.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Clan Pestilens",
+    "Quetza"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1399 (citing Warhammer Armies: Lizardmen (8th Edition) p.26)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-m1387-mount-silverspear",
    "when": {
     "y": -1387
@@ -1716,6 +3303,265 @@
    ]
   },
   {
+   "id": "e-m1300-cripple-peak",
+   "when": {
+    "y": -1300,
+    "approx": true
+   },
+   "order": 10053,
+   "where": {
+    "far": "Dark Lands",
+    "name": "Cripple Peak"
+   },
+   "size": 3,
+   "tags": [
+    "skaven",
+    "undead",
+    "war"
+   ],
+   "what": "The skaven start a long war with Nagash over Cripple Peak and its warpstone.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Nagash",
+    "Cripple Peak"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -1300 (citing Warhammer Armies: Skaven (7th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1200-khemri",
+   "when": {
+    "y": -1200,
+    "approx": true
+   },
+   "order": 10054,
+   "where": {
+    "far": "Nehekhara",
+    "name": "Khemri"
+   },
+   "size": 3,
+   "tags": [
+    "politics",
+    "skaven"
+   ],
+   "what": "Alcadizaar the Conqueror takes the crown of Khemri and unites Nehekhara again, his rule reaching north into what is now the Border Princes. The skaven Council of Thirteen makes a pact with Nagash.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Alcadizaar",
+    "Council of Thirteen",
+    "Nagash"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -1200 (citing Warhammer Armies: Tomb Kings (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1170-lahmia",
+   "when": {
+    "y": -1170
+   },
+   "order": 10055,
+   "where": {
+    "far": "Nehekhara",
+    "name": "Lahmia"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "siege",
+    "war"
+   ],
+   "what": "The Priest Kings band together and drive the vampires out of Lahmia. The survivors flee north to Nagashizzar.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Lahmia",
+    "Nagashizzar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1170 (citing Warhammer Armies: Tomb Kings (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1163-nagash",
+   "when": {
+    "y": -1163,
+    "y2": -1152
+   },
+   "order": 10056,
+   "where": {
+    "far": "Nehekhara"
+   },
+   "size": 4,
+   "tags": [
+    "undead",
+    "war",
+    "plague"
+   ],
+   "what": "With Lahmia's vampires behind him, Nagash makes war on the Priest Kings again. Alcadizaar's alliance throws back his first attack and every vampire except W'soran runs from him. Nagash's plague then kills the living and swells his dead, and Alcadizaar is dragged to Nagashizzar.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Nagash",
+    "Alcadizaar",
+    "W'soran",
+    "Nagashizzar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1163 to -1152 (citing Warhammer Armies: Vampire Counts (8th Edition) p.22)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1151-nagash",
+   "when": {
+    "y": -1151
+   },
+   "order": 10057,
+   "where": {
+    "far": "Nehekhara"
+   },
+   "size": 5,
+   "tags": [
+    "undead",
+    "magic",
+    "death",
+    "skaven"
+   ],
+   "what": "Nagash's great spell to make Nehekhara a land of the dead runs wild and kills every living thing there. The skaven free Alcadizaar and give him the Fellblade; he slays Nagash and escapes with the Crown of Sorcery. The dead kings wake as the Tomb Kings. The skaven burn Nagash, but a hand crawls off.",
+   "say": "Arabyans say the dead walk in the desert to the south, and that a king of the dead will rise again.",
+   "names": [
+    "Nagash",
+    "Alcadizaar",
+    "Fellblade",
+    "Crown of Sorcery"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1151 (citing Warhammer Armies: Undead (4th Edition) p.30)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1147-mourkain",
+   "when": {
+    "y": -1147
+   },
+   "order": 10058,
+   "where": {
+    "region": "Badlands",
+    "name": "Mourkain"
+   },
+   "size": 3,
+   "tags": [
+    "magic",
+    "founding",
+    "undead"
+   ],
+   "what": "The human sorcerer Kadon comes upon Alcadizaar's body, takes the Crown of Sorcery, and founds the city of Mourkain.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Kadon",
+    "Alcadizaar",
+    "Crown of Sorcery",
+    "Mourkain"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1147 (citing Warhammer Armies: Vampire Counts (8th Edition) p.22)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1125-ariel",
+   "when": {
+    "y": -1125
+   },
+   "order": 10059,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 4,
+   "tags": [
+    "orcs",
+    "war",
+    "magic",
+    "elves"
+   ],
+   "what": "The Winter of Woe: an orc horde nears the Oak of Ages. The wood elves bind their fate to the forest spirits in a pact of sacrifice, and Ariel and Orion become the wood's undying queen and king. They bring back the spring and destroy the greenskins.",
+   "say": "Bretonnians say the wood has a king with antlers who rides out every spring. Best stay home then.",
+   "names": [
+    "Ariel",
+    "Orion",
+    "Oak of Ages"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1125 (citing Warhammer Armies: Tomb Kings (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m1020-mourkain",
+   "when": {
+    "y": -1020
+   },
+   "order": 10060,
+   "where": {
+    "region": "Badlands",
+    "name": "Mourkain"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "orcs",
+    "politics"
+   ],
+   "what": "An orc Waaagh! tears across the Badlands. Kadon dies and the Crown of Sorcery is taken north. Ushoran seizes Mourkain, turns its nobles into vampires, and spreads its rule over the Badlands as the kingdom of Strigos.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Kadon",
+    "Ushoran",
+    "Strigos",
+    "Crown of Sorcery"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -1020 (citing Warhammer Armies: Vampire Counts (8th Edition) p.22)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-m1000-hell-pit",
    "when": {
     "y": -1000,
@@ -1748,6 +3594,93 @@
    ]
   },
   {
+   "id": "e-m1000-bretonni",
+   "when": {
+    "y": -1000,
+    "approx": true
+   },
+   "order": 10061,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 3,
+   "tags": [
+    "founding",
+    "elves"
+   ],
+   "what": "The Bretonni, a people of human tribes, settle the country beyond Athel Loren and the Grey Mountains to the west. Every attempt to push into Athel Loren ends badly, and they learn to leave the forest alone.",
+   "say": "Every Bretonnian child is told never to go into the forest. Every one that did is not around to argue.",
+   "names": [
+    "Bretonni"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. -1000 (citing Warhammer Armies: Wood Elves (6th Edition) p.16)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m996-caradryel",
+   "when": {
+    "y": -996
+   },
+   "order": 10062,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 2,
+   "tags": [
+    "elves",
+    "death",
+    "politics"
+   ],
+   "what": "Caradryel is the first Phoenix King ever to die quietly in bed. A war hero from among his generals, Tethlis the Slayer, is crowned after him.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Caradryel",
+    "Tethlis the Slayer"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -996 (citing Warhammer Armies: High Elves (8th Edition) p.22)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m986-tethlis-slayer",
+   "when": {
+    "y": -986
+   },
+   "order": 10063,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "war"
+   ],
+   "what": "The Scouring: Tethlis sets out to purge Ulthuan of every dark elf without mercy, and they name him the Butcher for it.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Tethlis the Slayer"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -986 (citing Warhammer Armies: High Elves (7th Edition) p.22)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-m975-karak-ungor",
    "when": {
     "y": -975
@@ -1775,6 +3708,68 @@
      "book": "Dwarf Bundle (Foundry module)",
      "ref": "journal \"Steel And Fire\", page \"Runic Weapons of Renown\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-m815-morghur",
+   "when": {
+    "y": -815
+   },
+   "order": 10064,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 3,
+   "tags": [
+    "beastmen",
+    "chaos",
+    "war",
+    "elves"
+   ],
+   "what": "Morghur the Corruptor, the undying beastman shaman, invades Athel Loren. The elves call him Cyanathair, and a hidden war begins under the trees.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Morghur",
+    "Cyanathair"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -815 (citing Warhammer Armies: Wood Elves (6th Edition) p.16)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m813-glade-woe",
+   "when": {
+    "y": -813
+   },
+   "order": 10065,
+   "where": {
+    "region": "Athel Loren",
+    "name": "Glade of Woe"
+   },
+   "size": 3,
+   "tags": [
+    "battle",
+    "beastmen",
+    "death"
+   ],
+   "what": "Coeddil, an ancient treeman, at last slays Morghur in the Glade of Woe; the elves call the fight the Battle of Anguish.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Coeddil",
+    "Morghur"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -813 (citing Warhammer Armies: Wood Elves (6th Edition) p.16)",
+     "tier": 4
     }
    ]
   },
@@ -1858,6 +3853,35 @@
      "book": "Up in Arms (Foundry module)",
      "ref": "journal \"Tilea and Tilean Characters\", page \"Tilea Timeline\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-m696-anlec",
+   "when": {
+    "y": -696
+   },
+   "order": 10066,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Anlec"
+   },
+   "size": 2,
+   "tags": [
+    "elves",
+    "war"
+   ],
+   "what": "High elves tear down Anlec, the dark elves' stronghold in the Shadowlands.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Anlec"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -696 (citing Warhammer Armies: High Elves (8th Edition) p.22)",
+     "tier": 4
     }
    ]
   },
@@ -2107,6 +4131,36 @@
    ]
   },
   {
+   "id": "e-m380-karaz-karak",
+   "when": {
+    "y": -380
+   },
+   "order": 10067,
+   "where": {
+    "name": "Karaz-a-Karak"
+   },
+   "size": 4,
+   "tags": [
+    "orcs",
+    "siege",
+    "dwarfs"
+   ],
+   "what": "Waaagh! Ugrok: the orc warboss Ugrok Beardburner storms Karaz-a-Karak and takes the High King, Logan Proudbeard, captive. The hold stands, but Logan never gets over the shame. Crude early cannon help defend the Everpeak.",
+   "say": "Dwarfs still mutter about a High King taken by orcs. Do not mention beards.",
+   "names": [
+    "Ugrok Beardburner",
+    "Logan Proudbeard"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -380 (citing Warhammer Armies: Dwarfs (8th Edition) p.20-21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-m370-blackwater",
    "when": {
     "y": -370
@@ -2142,6 +4196,70 @@
    ]
   },
   {
+   "id": "e-m326-silver-pinnacle",
+   "when": {
+    "y": -326
+   },
+   "order": 10068,
+   "where": {
+    "region": "Worlds Edge Mountains",
+    "name": "Silver Pinnacle"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "dwarfs",
+    "war"
+   ],
+   "what": "Neferata takes the dwarf hold of Silver Pinnacle and makes it a stronghold of the Lahmian vampires.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Neferata",
+    "Silver Pinnacle"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -326 (citing Warhammer Armies: Vampire Counts (8th Edition) p.22)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m312-wildwood",
+   "when": {
+    "y": -312
+   },
+   "order": 10069,
+   "where": {
+    "region": "Athel Loren",
+    "name": "the Wildwood"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "chaos",
+    "war"
+   ],
+   "what": "Driven mad by Morghur, Coeddil leads Drycha and a host of dryads to stop Orion's rebirth. Ariel defeats him and binds him by magic in the Wildwood.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Coeddil",
+    "Drycha",
+    "Orion",
+    "Ariel"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -312 (citing Warhammer Armies: Wood Elves (6th Edition) p.16)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-m300-bogenhafen",
    "when": {
     "y": -300,
@@ -2168,6 +4286,63 @@
      "book": "Enemy in Shadows (Foundry module)",
      "ref": "journal \"Bögenhafen\", page \"Timeline of Bögenhafen\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-m238-kaledor-maglen",
+   "when": {
+    "y": -238
+   },
+   "order": 10070,
+   "where": {
+    "far": "Naggaroth"
+   },
+   "size": 2,
+   "tags": [
+    "elves",
+    "sea"
+   ],
+   "what": "Kaledor Maglen finds the Black Way, a passage out of the Underworld Sea that leads both to the Far Sea in the west and to Lustria in the south.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Kaledor Maglen",
+    "Black Way"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -238 (citing Warhammer Armies: Dark Elves (7th Edition) p.28)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m215-star-stela-quetli",
+   "when": {
+    "y": -215
+   },
+   "order": 10071,
+   "where": {
+    "far": "Lustria"
+   },
+   "size": 2,
+   "tags": [
+    "elves",
+    "crime"
+   ],
+   "what": "Dark elf raiders slip into Lustria by the Black Way and carry off the Star Stela of Quetli with a hoard of treasure.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Star Stela of Quetli"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -215 (citing Warhammer Armies: Lizardmen (8th Edition) p.27)",
+     "tier": 4
     }
    ]
   },
@@ -2199,6 +4374,69 @@
      "book": "Middenheim: City of the White Wolf",
      "ref": "p. 8",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-m200-mourkain",
+   "when": {
+    "y": -200
+   },
+   "order": 10072,
+   "where": {
+    "region": "Badlands",
+    "name": "Mourkain"
+   },
+   "size": 3,
+   "tags": [
+    "orcs",
+    "undead",
+    "war"
+   ],
+   "what": "The Doom of Strigos: Garsnag Craktoof's Waaagh! sacks Mourkain and Strigos falls. Its vampires, the Strigoi, flee into the wilds and become bestial outcasts.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Garsnag Craktoof",
+    "Strigos",
+    "Mourkain"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -200 (citing Warhammer Armies: Vampire Counts (8th Edition) p.22)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-m100-zharr-naggrund",
+   "when": {
+    "y": -100
+   },
+   "order": 10073,
+   "where": {
+    "far": "Dark Lands",
+    "name": "Zharr Naggrund"
+   },
+   "size": 3,
+   "tags": [
+    "orcs",
+    "rebellion",
+    "dwarfs"
+   ],
+   "what": "The Black Orcs enslaved by the Chaos Dwarfs rise up and are driven out of Zharr Naggrund. Some go west into the Worlds Edge Mountains, the Badlands and the Old World; others go east and fall on the Ogre Kingdoms.",
+   "say": "Dwarfs say the biggest orcs came out of the east, already angry.",
+   "names": [
+    "Black Orcs",
+    "Zharr Naggrund"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -100 (citing Warhammer Armies: Ogre Kingdoms (8th Edition) p.22)",
+     "tier": 4
     }
    ]
   },
@@ -2261,6 +4499,36 @@
      "book": "Enemy in Shadows (Foundry module)",
      "ref": "journal \"Bögenhafen\", page \"Timeline of Bögenhafen\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-m40-nagashizzar",
+   "when": {
+    "y": -40
+   },
+   "order": 10074,
+   "where": {
+    "far": "Dark Lands",
+    "name": "Nagashizzar"
+   },
+   "size": 4,
+   "tags": [
+    "undead",
+    "magic"
+   ],
+   "what": "Nagash rises again, one thousand one hundred and eleven years after Alcadizaar killed him.",
+   "say": "Necromancers whisper that the great dead king came back. Witch hunters burn people who whisper it.",
+   "names": [
+    "Nagash",
+    "Nagashizzar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, -40 (citing Warhammer Armies: Undead (4th Edition) p.31)",
+     "tier": 4
     }
    ]
   },
@@ -2731,6 +4999,68 @@
      "book": "Middenheim: City of the White Wolf",
      "ref": "p. 12",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1-sigmar",
+   "when": {
+    "y": 1
+   },
+   "order": 10075,
+   "where": {
+    "region": "Norsca"
+   },
+   "size": 3,
+   "tags": [
+    "war"
+   ],
+   "what": "Sigmar drives the last of the Norsii tribes north out of his lands, and the Ungols push them further still, into Norsca.",
+   "say": "Priests say Sigmar threw the northmen out of the Empire, which is why they keep trying to come back.",
+   "names": [
+    "Sigmar",
+    "Norsii",
+    "Ungols"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1 (citing Warhammer Armies: The Empire (4th Edition) p.11)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1-chaqua",
+   "when": {
+    "y": 1
+   },
+   "order": 10076,
+   "where": {
+    "far": "Lustria",
+    "name": "Chaqua"
+   },
+   "size": 3,
+   "tags": [
+    "plague",
+    "skaven",
+    "omen",
+    "religion"
+   ],
+   "what": "Skaven plagues force the lizard-folk to abandon Chaqua, a Lustrian temple-city. A twin-tailed comet crosses the sky and the skink priest Tehenhauin starts to preach what Sotek, the serpent god, has foretold.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Chaqua",
+    "Tehenhauin",
+    "Sotek"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1 (citing Warhammer Armies: The Empire (4th Edition) p.11)",
+     "tier": 4
     }
    ]
   },
@@ -3600,6 +5930,99 @@
    ]
   },
   {
+   "id": "e-100-quetza",
+   "when": {
+    "y": 100
+   },
+   "order": 10077,
+   "where": {
+    "far": "Lustria",
+    "name": "Quetza"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "skaven",
+    "religion"
+   ],
+   "what": "Tehenhauin marches on the skaven with a vast host of skinks with red crests. Heaps of ratmen are given to Sotek and Clan Pestilens is driven out of Lustria. Swarms of snakes scour the ruins of Quetza, though the plagues linger.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Tehenhauin",
+    "Sotek",
+    "Clan Pestilens",
+    "Quetza"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 100 (citing Warhammer Armies: Lizardmen (8th Edition) p.26)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-100-skavenblight",
+   "when": {
+    "y": 100
+   },
+   "order": 10078,
+   "where": {
+    "name": "Skavenblight"
+   },
+   "size": 3,
+   "tags": [
+    "skaven",
+    "war",
+    "politics"
+   ],
+   "what": "Clan Pestilens, led by Nurglitch, comes back to Skavenblight and demands a seat on the Council of Thirteen, starting a skaven civil war.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Nurglitch",
+    "Clan Pestilens",
+    "Council of Thirteen"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 100 (citing Warhammer Armies: Lizardmen (8th Edition) p.26)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-111-karaz-karak",
+   "when": {
+    "y": 111
+   },
+   "order": 10079,
+   "where": {
+    "name": "Karaz-a-Karak"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "siege",
+    "dwarfs"
+   ],
+   "what": "The daemon Ku'gath Plaguefather attacks Karaz-a-Karak again and is thrown back again.",
+   "say": "Dwarfs say a plague-daemon has tried the Everpeak's gates more than once. It has not got in.",
+   "names": [
+    "Ku'gath Plaguefather"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 111 (citing Warhammer Armies: Wood Elves (6th Edition) p.16)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-113-middenheim",
    "when": {
     "y": 113
@@ -3756,6 +6179,31 @@
    ]
   },
   {
+   "id": "e-211-naggaroth",
+   "when": {
+    "y": 211
+   },
+   "order": 10080,
+   "where": {
+    "far": "Naggaroth"
+   },
+   "size": 2,
+   "tags": [
+    "elves",
+    "war"
+   ],
+   "what": "The dark elves finish the Watchtowers along their northern frontier with the Chaos Wastes.",
+   "say": "Nobody in the Old World has heard of it.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 211 (citing Warhammer Armies: Dark Elves (7th Edition) p.29)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-246-reikdorf",
    "when": {
     "y": 246
@@ -3815,6 +6263,35 @@
      "book": "Enemy in Shadows (Foundry module)",
      "ref": "journal \"Bögenhafen\", page \"Timeline of Bögenhafen\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-315-tepec-inzi",
+   "when": {
+    "y": 315
+   },
+   "order": 10081,
+   "where": {
+    "far": "Naggaroth"
+   },
+   "size": 3,
+   "tags": [
+    "war"
+   ],
+   "what": "Lord Tepec-Inzi and Gor-Rok lead a lizard-folk army into Naggaroth, smash a dark elf host and take back the Star Stela.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Tepec-Inzi",
+    "Gor-Rok",
+    "Star Stela of Quetli"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 315 (citing Warhammer Armies: Lizardmen (8th Edition) p.27)",
+     "tier": 4
     }
    ]
   },
@@ -3982,6 +6459,38 @@
    ]
   },
   {
+   "id": "e-487-silverspire",
+   "when": {
+    "y": 487
+   },
+   "order": 10082,
+   "where": {
+    "region": "Bretonnia",
+    "name": "the Silverspire"
+   },
+   "size": 3,
+   "tags": [
+    "beastmen",
+    "battle",
+    "elves"
+   ],
+   "what": "Morghur is reborn and his beastmen fall on the Silverspire. Orion rides out with a great host to defend it, cutting down many luckless humans on the way, then tears Morghur apart and burns the body. The hidden war goes on.",
+   "say": "Bretonnian peasants say the antlered king of the wood killed a beast-god and half a village with it.",
+   "names": [
+    "Morghur",
+    "Orion",
+    "Silverspire"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 487 (citing Warhammer Armies: Wood Elves (8th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-491-tilea",
    "when": {
     "y": 491,
@@ -4009,6 +6518,38 @@
      "book": "Up in Arms (Foundry module)",
      "ref": "journal \"Tilea and Tilean Characters\", page \"Tilea Timeline\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-499-bel-korhadris",
+   "when": {
+    "y": 499
+   },
+   "order": 10083,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 2,
+   "tags": [
+    "elves",
+    "magic",
+    "founding",
+    "death"
+   ],
+   "what": "The White Tower of Hoeth is finished and the order of Sword Masters founded. The Phoenix King Bel-Korhadris ends a peaceful reign and is buried under the tower; Aethis the Poet is chosen after him.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Bel-Korhadris",
+    "Aethis the Poet",
+    "White Tower of Hoeth"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 499 (citing Warhammer Armies: High Elves (8th Edition) p.23)",
+     "tier": 4
     }
    ]
   },
@@ -4102,6 +6643,60 @@
      "book": "Enemy in Shadows (Foundry module)",
      "ref": "journal \"Bögenhafen\", page \"Timeline of Bögenhafen\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-500-cathay",
+   "when": {
+    "y": 500,
+    "approx": true
+   },
+   "order": 10084,
+   "where": {
+    "far": "Cathay"
+   },
+   "size": 2,
+   "tags": [
+    "trade",
+    "elves"
+   ],
+   "what": "High elf ships begin to buy silk, jade and spice in Cathay.",
+   "say": "Silk and jade reach Marienburg on elf ships, at elf prices.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. 500 (citing Warhammer Armies: High Elves (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-500-skavenblight",
+   "when": {
+    "y": 500,
+    "approx": true
+   },
+   "order": 10085,
+   "where": {
+    "name": "Skavenblight"
+   },
+   "size": 3,
+   "tags": [
+    "skaven"
+   ],
+   "what": "Clan Eshin comes back from Cathay, having learned the arts of stealth and murder from eastern masters.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Clan Eshin"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. 500 (citing Warhammer Armies: High Elves (8th Edition) p.20)",
+     "tier": 4
     }
    ]
   },
@@ -4232,6 +6827,67 @@
      "book": "Middenheim: City of the White Wolf",
      "ref": "p. 11",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-590-karak-vrag",
+   "when": {
+    "y": 590
+   },
+   "order": 10086,
+   "where": {
+    "far": "Dark Lands",
+    "name": "Karak Vrag"
+   },
+   "size": 3,
+   "tags": [
+    "siege",
+    "dwarfs"
+   ],
+   "what": "Karak Vrag, the final dwarf hold left in the Mountains of Mourn, is taken by Trug Legchomper's ogres after a siege of centuries.",
+   "say": "Dwarfs add another hold to the book of grudges, this time against ogres.",
+   "names": [
+    "Karak Vrag",
+    "Trug Legchomper"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 590 (citing Warhammer Armies: Ogre Kingdoms (8th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-600-skavenblight",
+   "when": {
+    "y": 600,
+    "approx": true
+   },
+   "order": 10087,
+   "where": {
+    "name": "Skavenblight"
+   },
+   "size": 3,
+   "tags": [
+    "skaven",
+    "war",
+    "politics"
+   ],
+   "what": "The skaven civil war ends. Having conquered the Southlands and laid waste the Under-Empire, Clan Pestilens wins its seat on the Council.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Clan Pestilens",
+    "Council of Thirteen"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. 600 (citing Warhammer Armies: Skaven (7th Edition) p.30)",
+     "tier": 4
     }
    ]
   },
@@ -4403,6 +7059,34 @@
    ]
   },
   {
+   "id": "e-770-bretonni",
+   "when": {
+    "y": 770
+   },
+   "order": 10088,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 2,
+   "tags": [
+    "politics",
+    "law"
+   ],
+   "what": "The lands of the Bretonni are split into sixteen parts, which will later become the dukedoms.",
+   "say": "Nobody in the Empire remembers it.",
+   "names": [
+    "Bretonni"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 770 (citing Warhammer Armies: Bretonnia (6th Edition) p.38)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-850-lands-beyond-grey",
    "when": {
     "y": 850,
@@ -4468,6 +7152,35 @@
    ]
   },
   {
+   "id": "e-876-vampire-coast",
+   "when": {
+    "y": 876
+   },
+   "order": 10089,
+   "where": {
+    "far": "Lustria",
+    "name": "the Vampire Coast"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "sea"
+   ],
+   "what": "Norse raiders seize a ship of the Empire carrying the vampire Luthor Harkon. He kills them all and makes a fleet of dead pirates on Lustria's Vampire Coast, and every wreck since has added to his crews.",
+   "say": "Sailors swear there are ships crewed by the dead off Lustria. They swear it sober, too.",
+   "names": [
+    "Luthor Harkon"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 876 (citing Warhammer Armies: Vampire Counts (8th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-888-losteriksson",
    "when": {
     "y": 888
@@ -4494,6 +7207,152 @@
      "book": "Sea of Claws (Foundry module)",
      "ref": "journal \"Sea of Claws\", page \"Sea of Claws Timeline\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-897-count-drakwald",
+   "when": {
+    "y": 897
+   },
+   "order": 10090,
+   "where": {
+    "region": "Laurelorn"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "elves",
+    "noble"
+   ],
+   "what": "The wood elves of Laurelorn throw back the Count of Drakwald. The defeat is so heavy that Drakwald never recovers and starts to wane.",
+   "say": "Old Drakwalders say their province died the day it went into the elf wood.",
+   "names": [
+    "Count of Drakwald"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 897 (citing Warhammer Armies: Lizardmen (8th Edition) p.26)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-901-huatl",
+   "when": {
+    "y": 901
+   },
+   "order": 10091,
+   "where": {
+    "far": "Lustria",
+    "name": "Huatl"
+   },
+   "size": 2,
+   "tags": [
+    "omen",
+    "founding"
+   ],
+   "what": "The Chaos moon swallows the Xaki Star, and Slann from Xlanhuapec found Huatl anew.",
+   "say": "Astrologers note a star went out behind Morrslieb that year.",
+   "names": [
+    "Huatl",
+    "Xlanhuapec"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 901 (citing Warhammer Armies: Lizardmen (8th Edition) p.26)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-912-tlencan",
+   "when": {
+    "y": 912
+   },
+   "order": 10092,
+   "where": {
+    "far": "Lustria",
+    "name": "Tlencan"
+   },
+   "size": 2,
+   "tags": [
+    "chaos",
+    "death"
+   ],
+   "what": "Lord Xhul, a Slann mage-priest, is killed when daemons break through at Tlencan, and the Slann at last see that Chaos has come back to Lustria.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Lord Xhul",
+    "Tlencan"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 912 (citing Warhammer Armies: Lizardmen (8th Edition) p.26)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-930-luthor-harkon",
+   "when": {
+    "y": 930
+   },
+   "order": 10093,
+   "where": {
+    "far": "Lustria"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "war"
+   ],
+   "what": "The Dead Tide: Luthor Harkon's undead march inland and are stopped by Lord Xltep.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Luthor Harkon",
+    "Lord Xltep"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 930 (citing Warhammer Armies: Lizardmen (8th Edition) p.26)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-954-allac-fellclaw",
+   "when": {
+    "y": 954
+   },
+   "order": 10094,
+   "where": {
+    "far": "Lustria"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "war"
+   ],
+   "what": "Allac Fellclaw leads a vast throng of Chaos warriors into Lustria and is driven out.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Allac Fellclaw"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 954 (citing Warhammer Armies: Lizardmen (8th Edition) p.26)",
+     "tier": 4
     }
    ]
   },
@@ -4530,6 +7389,93 @@
      "book": "Enemy in Shadows (Foundry module)",
      "ref": "journal \"Bögenhafen\", page \"Timeline of Bögenhafen\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-970-silverspire",
+   "when": {
+    "y": 970
+   },
+   "order": 10095,
+   "where": {
+    "region": "Bretonnia",
+    "name": "the Silverspire"
+   },
+   "size": 3,
+   "tags": [
+    "beastmen",
+    "battle",
+    "elves"
+   ],
+   "what": "Morghur is born again and his beastmen attack the Silverspire once more. Wood elves and Bretonni fighting side by side under Gilles de Bastonne kill him.",
+   "say": "Bretonnian songs say Gilles once fought beside the forest folk. Bretonnians sing that one often.",
+   "names": [
+    "Morghur",
+    "Gilles de Bastonne",
+    "Silverspire"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 970 (citing Warhammer Armies: Wood Elves (8th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-974-bretonnia",
+   "when": {
+    "y": 974
+   },
+   "order": 10096,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 4,
+   "tags": [
+    "orcs",
+    "war"
+   ],
+   "what": "A huge Waaagh! pours into the lands of the Bretonni, and the quarrelling tribes are destroyed one at a time.",
+   "say": "Bretonnians say their land was once overrun by greenskins until Gilles came.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 974 (citing Warhammer Armies: Bretonnia (6th Edition) p.38)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-976-gilles-de-bastonne",
+   "when": {
+    "y": 976
+   },
+   "order": 10097,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 3,
+   "tags": [
+    "religion",
+    "omen",
+    "noble"
+   ],
+   "what": "Gilles de Bastonne and his companions see the Lady of the Lake in a vision at the Silverspire and become the first Grail Knights.",
+   "say": "Every Bretonnian knight knows the tale of the first companions who saw the Lady.",
+   "names": [
+    "Gilles de Bastonne",
+    "Lady of the Lake"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 976 (citing Warhammer Armies: Bretonnia (6th Edition) p.38)",
+     "tier": 4
     }
    ]
   },
@@ -4628,6 +7574,36 @@
    ]
   },
   {
+   "id": "e-996-gilles-de-bastonne",
+   "when": {
+    "y": 996
+   },
+   "order": 10098,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 3,
+   "tags": [
+    "death",
+    "noble",
+    "religion"
+   ],
+   "what": "Gilles is mortally hurt by an arrow or bolt and laid in a boat that drifts away into the mist. Many believe he is the Green Knight, and that he will return some day to be king.",
+   "say": "Bretonnian peasants say the Green Knight is Gilles himself, waiting.",
+   "names": [
+    "Gilles de Bastonne",
+    "Green Knight"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 996 (citing Warhammer Armies: Bretonnia (6th Edition) p.38)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-998-bogenhafen",
    "when": {
     "y": 998
@@ -4684,6 +7660,123 @@
      "book": "WFRP 4e Core Rulebook",
      "ref": "p. 273",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1000-infernius",
+   "when": {
+    "y": 1000
+   },
+   "order": 10099,
+   "where": {
+    "far": "Northern Wastes"
+   },
+   "size": 2,
+   "tags": [
+    "chaos",
+    "founding"
+   ],
+   "what": "The Chaos fortresses of Infernius and Black Rock are raised in the Wastes.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Infernius",
+    "Black Rock"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1000 (citing Warhammer Armies: Warriors of Chaos (8th Edition) p.14)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1001-louis-rash",
+   "when": {
+    "y": 1001
+   },
+   "order": 10100,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 3,
+   "tags": [
+    "politics",
+    "noble",
+    "elves"
+   ],
+   "what": "Louis the Rash, son of Gilles, wins the Lady's favour by great deeds and is crowned King of Bretonnia. He makes a pact with the wood elves, who send the Fay Enchantress to watch over the humans.",
+   "say": "Bretonnians say the Fay Enchantress is the Lady's voice on earth. Elves say otherwise, quietly.",
+   "names": [
+    "Louis the Rash",
+    "Fay Enchantress"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1001 (citing Warhammer Armies: Bretonnia (4th Edition) p.12 & 33)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1004-mazdamundi",
+   "when": {
+    "y": 1004
+   },
+   "order": 10101,
+   "where": {
+    "far": "Lustria"
+   },
+   "size": 3,
+   "tags": [
+    "magic",
+    "war"
+   ],
+   "what": "In Lustria, Mazdamundi turns back an invasion of dark elves by raising up a living range of mountains, the Grey Guardians.",
+   "say": "Sailors say a mountain moved in Lustria. Nobody believes them.",
+   "names": [
+    "Mazdamundi",
+    "Grey Guardians"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1004 (citing Warhammer Armies: Lizardmen (8th Edition) p.27)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1010-ludwig-fat",
+   "when": {
+    "y": 1010
+   },
+   "order": 10102,
+   "where": {
+    "region": "Moot"
+   },
+   "size": 3,
+   "tags": [
+    "politics",
+    "law",
+    "emperor"
+   ],
+   "what": "Emperor Ludwig the Fat sets up the Moot, the halflings' homeland, as a protectorate of the Empire.",
+   "say": "Halflings say Ludwig the Fat gave them the Moot for their cooking. They are probably right.",
+   "names": [
+    "Ludwig the Fat"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1010 (citing Uniforms & Heraldry of The Empire p.56)",
+     "tier": 4
     }
    ]
   },
@@ -5272,6 +8365,38 @@
    ]
   },
   {
+   "id": "e-1116-alisara",
+   "when": {
+    "y": 1116
+   },
+   "order": 10103,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "death",
+    "magic"
+   ],
+   "what": "Alisara sets out from Athel Loren to join Malekith, but Prince Valedor, under Morathi's spell, kills her. When he understands what he has done, Valedor takes his own life. Grieving and furious, Ariel turns to dark magic.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Alisara",
+    "Valedor",
+    "Morathi",
+    "Ariel"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1116 (citing Warhammer Armies: Wood Elves (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-1120-karak-norn",
    "when": {
     "y": 1120
@@ -5297,6 +8422,67 @@
      "book": "Dwarf Bundle (Foundry module)",
      "ref": "journal \"Karak Norn\", page \"Halls Of Memory\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1121-aethis-poet",
+   "when": {
+    "y": 1121
+   },
+   "order": 10104,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "death",
+    "crime",
+    "politics"
+   ],
+   "what": "The Phoenix King Aethis is murdered by his chancellor Girathon, a dark elf assassin in disguise. Morvael the Impetuous is chosen to succeed him.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Aethis the Poet",
+    "Girathon",
+    "Morvael the Impetuous"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1121 (citing Warhammer Armies: High Elves (8th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1123-morvael-impetuous",
+   "when": {
+    "y": 1123
+   },
+   "order": 10105,
+   "where": {
+    "far": "Naggaroth"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "sea",
+    "battle"
+   ],
+   "what": "The Day of Blood: Morvael opens his reign by sending a fleet to punish Naggaroth. The dark elves slaughter it to the last ship.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Morvael the Impetuous"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1123 (citing Warhammer Armies: High Elves (8th Edition) p.23)",
+     "tier": 4
     }
    ]
   },
@@ -5338,6 +8524,153 @@
    ]
   },
   {
+   "id": "e-1125-ulthuan",
+   "when": {
+    "y": 1125
+   },
+   "order": 10106,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "war"
+   ],
+   "what": "The dark elves strike back and invade the Shadowlands of Ulthuan.",
+   "say": "Nobody in the Old World has heard of it.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1125 (citing Warhammer Armies: Dark Elves (7th Edition) p.29)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1131-anlec",
+   "when": {
+    "y": 1131
+   },
+   "order": 10107,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Anlec"
+   },
+   "size": 2,
+   "tags": [
+    "elves",
+    "war"
+   ],
+   "what": "The dark elves build Anlec up again and carry on the war.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Anlec"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1131 (citing Warhammer Armies: Dark Elves (7th Edition) p.29)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1133-ariel",
+   "when": {
+    "y": 1133
+   },
+   "order": 10108,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "magic",
+    "war"
+   ],
+   "what": "Ariel and Orion march along the Worldroots to Ghrond in Naggaroth and capture Morathi, sparing her life for what she knows of dark magic. That spring Ariel stops Orion's rebirth: the Season of Retribution. Madness takes the forest, and the wood elves turn cruel and raid the Bretonnians.",
+   "say": "Bretonnian grandmothers remember when the forest folk came out of the trees to kill.",
+   "names": [
+    "Ariel",
+    "Orion",
+    "Morathi",
+    "Ghrond"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1133 (citing Warhammer Armies: Wood Elves (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1133-griffon-gate",
+   "when": {
+    "y": 1133
+   },
+   "order": 10109,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Griffon Gate"
+   },
+   "size": 3,
+   "tags": [
+    "siege",
+    "elves"
+   ],
+   "what": "The dark elves besiege the Griffon Gate, trying to force a road into the Inner Kingdoms of Ulthuan.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Griffon Gate"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1133 (citing Warhammer Armies: Wood Elves (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1137-morghur",
+   "when": {
+    "y": 1137
+   },
+   "order": 10110,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 3,
+   "tags": [
+    "beastmen",
+    "magic",
+    "death",
+    "elves"
+   ],
+   "what": "Morghur's third rebirth comes in the Forest of Shadows. Wood elves carry him off to Athel Loren, where Ariel tries to draw his power into herself; Durthu, sensing the peril, kills the beast before it can taint her.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Morghur",
+    "Ariel",
+    "Durthu"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1137 (citing Warhammer Armies: Wood Elves (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-1138-grauwerk",
    "when": {
     "y": 1138
@@ -5365,6 +8698,35 @@
      "book": "WFRP 4e Core Rulebook",
      "ref": "p. 284",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1146-griffon-gate",
+   "when": {
+    "y": 1146
+   },
+   "order": 10111,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Griffon Gate"
+   },
+   "size": 2,
+   "tags": [
+    "siege",
+    "elves"
+   ],
+   "what": "The siege of the Griffon Gate is broken and the dark elves withdraw.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Griffon Gate"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1146 (citing Warhammer Armies: Dark Elves (7th Edition) p.29)",
+     "tier": 4
     }
    ]
   },
@@ -5535,6 +8897,32 @@
    ]
   },
   {
+   "id": "e-1153-drakwald",
+   "when": {
+    "y": 1153,
+    "y2": 1200
+   },
+   "order": 10112,
+   "where": {
+    "region": "Drakwald"
+   },
+   "size": 3,
+   "tags": [
+    "beastmen",
+    "war"
+   ],
+   "what": "With no help coming, the villages of the Drakwald are burned by beastmen and men abandon the province.",
+   "say": "Drakwald folk say their grandfathers' villages are under the trees now. The beasts live there.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1153 to 1200 (citing Warhammer Armies: Beasts of Chaos (6th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-1207-dieter-helsnicht",
    "when": {
     "y": 1207
@@ -5572,6 +8960,36 @@
      "book": "Power Behind the Throne Companion",
      "ref": "p. 42",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1237-xahutec",
+   "when": {
+    "y": 1237
+   },
+   "order": 10113,
+   "where": {
+    "far": "Lustria",
+    "name": "Xahutec"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "war"
+   ],
+   "what": "The rift at Xahutec tears open and daemons flood out. Kroq-Gar fights them while the Slann labour to close it.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Kroq-Gar",
+    "Xahutec"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1237 (citing Warhammer Armies: Lizardmen (8th Edition) p.26)",
+     "tier": 4
     }
    ]
   },
@@ -5793,6 +9211,36 @@
      "book": "Middenheim: City of the White Wolf",
      "ref": "p. 13",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1336-quenelles",
+   "when": {
+    "y": 1336,
+    "fest": "Mitterfruhl"
+   },
+   "order": 10114,
+   "where": {
+    "region": "Bretonnia",
+    "name": "Quenelles"
+   },
+   "size": 2,
+   "tags": [
+    "noble",
+    "omen"
+   ],
+   "what": "Duke Melmon of Quenelles vanishes in the night at the spring equinox.",
+   "say": "Bretonnians tell of a duke who walked into the night and never came home.",
+   "names": [
+    "Duke Melmon"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1336 (citing Warhammer Armies: Bretonnia (6th Edition) p.39)",
+     "tier": 4
     }
    ]
   },
@@ -6556,6 +10004,41 @@
    ]
   },
   {
+   "id": "e-1450-hergig",
+   "when": {
+    "y": 1450,
+    "y2": 1550,
+    "approx": true
+   },
+   "order": 10115,
+   "where": {
+    "region": "Hochland",
+    "name": "Hergig"
+   },
+   "size": 4,
+   "tags": [
+    "beastmen",
+    "war",
+    "siege",
+    "noble"
+   ],
+   "what": "Gorthor the Cruel's warherd lays waste to Ostland and Hochland. Hochland's Count Mikael Ludendorf holds out in Hergig until the Knights of the Blazing Sun come back to relieve him. Mikael kills Gorthor at last but later dies of his wounds, and the herd is broken.",
+   "say": "Hochlanders still curse Gorthor's name and drink to Count Mikael.",
+   "names": [
+    "Gorthor the Cruel",
+    "Mikael Ludendorf",
+    "Knights of the Blazing Sun"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. 1450 to 1550 (citing Warhammer Armies: Beasts of Chaos (6th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-1451-al-haikk",
    "when": {
     "y": 1451
@@ -6583,6 +10066,67 @@
      "book": "Up in Arms",
      "ref": "p. 37",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1452-tybalt-du-bois",
+   "when": {
+    "y": 1452
+   },
+   "order": 10116,
+   "where": {
+    "region": "Border Princes"
+   },
+   "size": 3,
+   "tags": [
+    "founding",
+    "orcs",
+    "noble"
+   ],
+   "what": "Tybalt du Bois de Balzac and his knights errant, riding to the crusade in Araby, meet orcs at the Blood River and learn that Jaffar is already beaten. Many stay where they are and carve out the first of the Border Princes.",
+   "say": "In the Border Princes every lordling claims a Bretonnian knight for a grandfather.",
+   "names": [
+    "Tybalt du Bois de Balzac",
+    "Jaffar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1452 (citing Warhammer Armies: Bretonnia (6th Edition) p.39)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1454-aquitaine",
+   "when": {
+    "y": 1454
+   },
+   "order": 10117,
+   "where": {
+    "region": "Bretonnia",
+    "name": "Aquitaine"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "noble",
+    "battle"
+   ],
+   "what": "Aquitaine's duke comes back from crusading in the east as a vampire, the Red Duke. Bretonnian knights beat him at Ceren Field, and magic seals him in a tomb.",
+   "say": "Bretonnian peasants still frighten children with the Red Duke.",
+   "names": [
+    "Red Duke",
+    "Ceren Field"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1454 (citing Warhammer Armies: Bretonnia (6th Edition) p.39)",
+     "tier": 4
     }
    ]
   },
@@ -6615,6 +10159,37 @@
      "book": "Up in Arms",
      "ref": "p. 33",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1460-marius-hollseher",
+   "when": {
+    "y": 1460,
+    "approx": true
+   },
+   "order": 10118,
+   "where": {
+    "region": "Stirland"
+   },
+   "size": 2,
+   "tags": [
+    "chaos",
+    "religion",
+    "noble"
+   ],
+   "what": "Marius Hollseher, Count of Stirland, crusading in Araby, steps through the Mirror of Nightmares and returns from the Realm of Chaos unharmed. He writes a book, the Liber Malefic, and the Church burns him for heresy.",
+   "say": "Witch hunters say a count once wrote a book of daemons. They burned him, and the book was never found.",
+   "names": [
+    "Marius Hollseher",
+    "Liber Malefic"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. 1460 (citing Warhammer Armies: Daemons of Chaos (8th Edition) p.20)",
+     "tier": 4
     }
    ]
   },
@@ -6776,6 +10351,40 @@
      "book": "Up in Arms",
      "ref": "p. 58",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1502-anlec",
+   "when": {
+    "y": 1502,
+    "y2": 1503
+   },
+   "order": 10119,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Anlec"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "war",
+    "death"
+   ],
+   "what": "The high elf general Menetheus dies storming Anlec. His dragon Nightfang goes wild and scatters the enemy, sending them home to Naggaroth, and Anlec is razed. On hearing of Menetheus' death, Morvael walks into the sacred flame and dies. Bel-Hathor the Sage is chosen king.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Menetheus",
+    "Nightfang",
+    "Morvael the Impetuous",
+    "Bel-Hathor the Sage"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1502 to 1503 (citing Warhammer Armies: High Elves (8th Edition) p.23)",
+     "tier": 4
     }
    ]
   },
@@ -6994,6 +10603,41 @@
    ]
   },
   {
+   "id": "e-1555-miska",
+   "when": {
+    "y": 1555,
+    "y2": 1579,
+    "approx": true
+   },
+   "order": 10120,
+   "where": {
+    "region": "Kislev"
+   },
+   "size": 4,
+   "tags": [
+    "war",
+    "chaos"
+   ],
+   "what": "Chaos-worshipping Kurgan drive the Gospodars of the eastern steppe over the Worlds Edge Mountains into Ungol lands. Gospodars under the Khan-Queen Miska overrun Praag and push the Ungols west among the Ropsmenn; the Ungol warlord Heiths Chaq then defeats King Weiran and scatters the Ropsmenn.",
+   "say": "Kislevites argue over whose grandfathers came first. Bring a drink.",
+   "names": [
+    "Miska",
+    "Heiths Chaq",
+    "Weiran",
+    "Gospodars",
+    "Ungols",
+    "Ropsmenn"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, c. 1555 to 1579 (citing Warhammer Armies: Kislev (6th Edition) p.4)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-1563-tobaro",
    "when": {
     "y": 1563
@@ -7145,6 +10789,37 @@
    ]
   },
   {
+   "id": "e-1600-kislev",
+   "when": {
+    "y": 1600
+   },
+   "order": 10121,
+   "where": {
+    "name": "Kislev"
+   },
+   "size": 4,
+   "tags": [
+    "founding",
+    "politics",
+    "war"
+   ],
+   "what": "Shoika, Khan-Queen of the Gospodars, takes the title of Tzarina and builds Kislev city. She takes the Ungol city of Norvard, calls it Erengrad, and binds Kislev into one nation.",
+   "say": "Kislevites say their first Tzarina won the land with a sword and kept it with ice.",
+   "names": [
+    "Shoika",
+    "Erengrad",
+    "Norvard"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1600 (citing Warhammer Armies: Kislev (6th Edition) p.4)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-1601-escantos",
    "when": {
     "y": 1601
@@ -7169,6 +10844,35 @@
      "book": "Up in Arms",
      "ref": "p. 58",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1601-ariel",
+   "when": {
+    "y": 1601
+   },
+   "order": 10122,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 2,
+   "tags": [
+    "elves",
+    "politics",
+    "death"
+   ],
+   "what": "High elf envoys come to Athel Loren and Ariel turns them away. They wander lost for years, and when they finally come out of the forest Bretonnian peasants kill them.",
+   "say": "Bretonnian peasants once killed some strange elves who came out of the wood. They were not sorry.",
+   "names": [
+    "Ariel"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1601 (citing Warhammer Armies: Wood Elves (8th Edition) p.20)",
+     "tier": 4
     }
    ]
   },
@@ -7297,6 +11001,58 @@
    ]
   },
   {
+   "id": "e-1670-athel-loren",
+   "when": {
+    "y": 1670
+   },
+   "order": 10123,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 3,
+   "tags": [
+    "battle",
+    "elves"
+   ],
+   "what": "An Empire army, lost, wanders into Athel Loren at Meadow Glades. The wood elves destroy it and then burn the town it marched from.",
+   "say": "Imperial soldiers say an army went into the elf wood and never came out. Officers say it is a fable.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1670 (citing Warhammer Armies: Wood Elves (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1676-wu",
+   "when": {
+    "y": 1676
+   },
+   "order": 10124,
+   "where": {
+    "far": "Cathay"
+   },
+   "size": 2,
+   "tags": [
+    "politics"
+   ],
+   "what": "Wu becomes Dragon Emperor of Cathay.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Wu"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1676 (citing Warhammer Armies: Lizardmen (5th Edition) p.14)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-1681-gardens-morr",
    "when": {
     "y": 1681
@@ -7417,6 +11173,34 @@
      "book": "Enemy in Shadows (Foundry module)",
      "ref": "journal \"Bögenhafen\", page \"Timeline of Bögenhafen\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1690-wu",
+   "when": {
+    "y": 1690
+   },
+   "order": 10125,
+   "where": {
+    "far": "Southlands"
+   },
+   "size": 3,
+   "tags": [
+    "war"
+   ],
+   "what": "The Dragon Emperor Wu sends a great army to conquer the Southlands. Only Yin-Tuan comes home.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Wu",
+    "Yin-Tuan"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1690 (citing Warhammer Armies: Lizardmen (5th Edition) p.14-17, 49)",
+     "tier": 4
     }
    ]
   },
@@ -7575,6 +11359,66 @@
      "book": "Dwarf Bundle (Foundry module)",
      "ref": "journal \"Karak Norn\", page \"Halls Of Memory\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1702-adanhu",
+   "when": {
+    "y": 1702
+   },
+   "order": 10126,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "magic",
+    "death"
+   ],
+   "what": "The treeman Adanhu leads the elves and spirits still in their right minds to the Oak of Ages. He takes Ariel's madness into himself and it kills him. Ariel is sorry for what she did, and the Season of Redemption follows.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Adanhu",
+    "Ariel",
+    "Oak of Ages"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1702 (citing Warhammer Armies: Wood Elves (8th Edition) p.20)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1705-gorbad-ironclaw",
+   "when": {
+    "y": 1705
+   },
+   "order": 10127,
+   "where": {
+    "region": "Badlands"
+   },
+   "size": 4,
+   "tags": [
+    "orcs",
+    "war"
+   ],
+   "what": "Gorbad Ironclaw beats Crusher Zogoth, joins the Ironclaw and Broken Tooth tribes together, and starts his Waaagh!",
+   "say": "Nobody in the Empire has heard of it yet.",
+   "names": [
+    "Gorbad Ironclaw",
+    "Crusher Zogoth"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1705 (citing Warhammer Armies: Orcs & Goblins (8th Edition) p.29)",
+     "tier": 4
     }
    ]
   },
@@ -7843,6 +11687,36 @@
    ]
   },
   {
+   "id": "e-1730-malofex",
+   "when": {
+    "y": 1730
+   },
+   "order": 10128,
+   "where": {
+    "far": "Northern Wastes"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "magic",
+    "monster"
+   ],
+   "what": "Malofex, a renegade wizard, thaws the ice that holds Kholek Suneater captive.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Malofex",
+    "Kholek Suneater"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1730 (citing Warhammer Armies: Warriors of Chaos (8th Edition) p.14)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-1750-middenheim",
    "when": {
     "y": 1750
@@ -7961,6 +11835,35 @@
    ]
   },
   {
+   "id": "e-1797-vlad-von-carstein",
+   "when": {
+    "y": 1797
+   },
+   "order": 10129,
+   "where": {
+    "region": "Sylvania"
+   },
+   "size": 4,
+   "tags": [
+    "undead",
+    "noble"
+   ],
+   "what": "Vlad von Carstein, a vampire, weds Isabella von Drak, who is heir to Sylvania. In the two centuries after, she and the rest of Sylvania's nobility are turned into vampires.",
+   "say": "Sylvanians do not talk about their counts. Ask once and they find another table.",
+   "names": [
+    "Vlad von Carstein",
+    "Isabella von Drak"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1797 (citing Warhammer Armies: Vampire Counts (8th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-1805-middenheim",
    "when": {
     "y": 1805
@@ -7988,6 +11891,37 @@
      "book": "Rough Nights & Hard Days",
      "ref": "p. 93",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1809-pahuax",
+   "when": {
+    "y": 1809
+   },
+   "order": 10130,
+   "where": {
+    "far": "Lustria",
+    "name": "Pahuax"
+   },
+   "size": 2,
+   "tags": [
+    "founding",
+    "magic"
+   ],
+   "what": "Pahuax is rebuilt. Skinks digging there turn up the Egg of Quango and bring it to Mazdamundi.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Pahuax",
+    "Egg of Quango",
+    "Mazdamundi"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1809 (citing Warhammer Armies: Lizardmen (8th Edition) p.23)",
+     "tier": 4
     }
    ]
   },
@@ -8095,6 +12029,37 @@
      "book": "The Horned Rat Companion",
      "ref": "p. 7",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1814-mousillon",
+   "when": {
+    "y": 1814
+   },
+   "order": 10131,
+   "where": {
+    "region": "Bretonnia",
+    "name": "Mousillon"
+   },
+   "size": 3,
+   "tags": [
+    "noble",
+    "death",
+    "war"
+   ],
+   "what": "The Red Feast: the mad Duke Merovech of Mousillon holds a feast, kills the King after a challenge and drinks his blood. Lyonesse attacks Mousillon, Merovech is slain, and Mousillon loses much of its land to Lyonesse.",
+   "say": "Bretonnians call Mousillon the cursed dukedom and will tell you about the feast.",
+   "names": [
+    "Merovech",
+    "Lyonesse"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1814 (citing Warhammer Armies: Bretonnia (6th Edition) p.39)",
+     "tier": 4
     }
    ]
   },
@@ -8249,6 +12214,36 @@
    ]
   },
   {
+   "id": "e-1887-blood-keep",
+   "when": {
+    "y": 1887
+   },
+   "order": 10132,
+   "where": {
+    "region": "the Empire",
+    "name": "Blood Keep"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "noble"
+   ],
+   "what": "Walach Harkon arrives at Blood Keep, where the Blood Dragon order has its home. Some knights he kills; the rest he makes vampires, and they become the most dreaded horsemen in the Old World.",
+   "say": "Knights say a whole order once went bad in its own keep. They do not say which.",
+   "names": [
+    "Walach Harkon",
+    "Blood Dragons"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1887 (citing Warhammer Armies: Vampire Counts (8th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-1890-tobaro",
    "when": {
     "y": 1890
@@ -8304,6 +12299,36 @@
      "book": "Rough Nights & Hard Days",
      "ref": "p. 96",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1932-chalons",
+   "when": {
+    "y": 1932
+   },
+   "order": 10133,
+   "where": {
+    "region": "Bretonnia",
+    "name": "Chalons"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "battle"
+   ],
+   "what": "The Red Duke breaks free, is defeated at Ceren Field once more, and flees into the Forest of Chalons.",
+   "say": "Peasants by the Forest of Chalons say the Red Duke still hunts there.",
+   "names": [
+    "Red Duke",
+    "Ceren Field"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1932 (citing Warhammer Armies: Bretonnia (6th Edition) p.39)",
+     "tier": 4
     }
    ]
   },
@@ -8376,6 +12401,36 @@
      "book": "Enemy in Shadows (Foundry module)",
      "ref": "journal \"Bögenhafen\", page \"Timeline of Bögenhafen\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1946-blood-keep",
+   "when": {
+    "y": 1946
+   },
+   "order": 10134,
+   "where": {
+    "region": "the Empire",
+    "name": "Blood Keep"
+   },
+   "size": 3,
+   "tags": [
+    "siege",
+    "undead"
+   ],
+   "what": "After twenty years of siege the Empire takes Blood Keep, but Walach Harkon and his Blood Dragons get away.",
+   "say": "Old soldiers say their grandfathers took the vampires' keep. They do not say the vampires got away.",
+   "names": [
+    "Walach Harkon",
+    "Blood Dragons"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 1946 (citing Warhammer Armies: Vampire Counts (8th Edition) p.23)",
+     "tier": 4
     }
    ]
   },
@@ -8770,6 +12825,68 @@
    ]
   },
   {
+   "id": "e-2000-mordheim",
+   "when": {
+    "y": 2000
+   },
+   "order": 10135,
+   "where": {
+    "name": "Mordheim"
+   },
+   "size": 4,
+   "tags": [
+    "disaster",
+    "omen",
+    "chaos"
+   ],
+   "what": "Mordheim, a town in Ostermark, is wiped out when a warpstone comet falls on it. Warbands pick through its ruins for loot.",
+   "say": "Everyone knows the City of the Damned. Nobody sensible goes there.",
+   "names": [
+    "Mordheim"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2000 (citing background material for Mordheim: City of the Damned)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2001-lothern",
+   "when": {
+    "y": 2001,
+    "y2": 2051
+   },
+   "order": 10136,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Lothern"
+   },
+   "size": 3,
+   "tags": [
+    "trade",
+    "elves",
+    "sea"
+   ],
+   "what": "Finubar sails to the Old World and meets men of the Empire and Bretonnia, the wood elves, and the dwarfs too. Back home he talks the Phoenix King Bel-Hathor into letting foreigners trade at Lothern.",
+   "say": "Marienburg merchants say the elves have opened one harbour to outsiders, and charge for it.",
+   "names": [
+    "Finubar",
+    "Bel-Hathor the Sage",
+    "Lothern"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2001 to 2051 (citing Warhammer Armies: High Elves (8th Edition) p.27)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2006-house-glory",
    "when": {
     "y": 2006
@@ -8828,6 +12945,37 @@
      "book": "Sea of Claws (Foundry module)",
      "ref": "journal \"Sea of Claws\", page \"Sea of Claws Timeline\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2007-morghur",
+   "when": {
+    "y": 2007
+   },
+   "order": 10137,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 3,
+   "tags": [
+    "beastmen",
+    "omen",
+    "elves"
+   ],
+   "what": "Morghur rises a fourth time and strikes at the wood elves once more; the hero Scarloc shoots him down. The seer Naieth dreams of Athel Loren dying and of the whole world burning under Chaos.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Morghur",
+    "Scarloc",
+    "Naieth"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2007 (citing Warhammer Armies: Wood Elves (8th Edition) p.20)",
+     "tier": 4
     }
    ]
   },
@@ -9196,6 +13344,35 @@
    ]
   },
   {
+   "id": "e-2058-konrad-von-carstein",
+   "when": {
+    "y": 2058
+   },
+   "order": 10138,
+   "where": {
+    "region": "Moot"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "war"
+   ],
+   "what": "With an army of wights, Konrad von Carstein marches on the Moot, and Hans von Carstein challenges him for the leadership.",
+   "say": "Moot grandmothers still tell of the dead coming over the hills, and of the vampires fighting each other.",
+   "names": [
+    "Konrad von Carstein",
+    "Hans von Carstein"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2058 (citing Warhammer Armies: Vampire Counts (8th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2100-battle-four-armies",
    "when": {
     "y": 2100
@@ -9351,6 +13528,68 @@
    ]
   },
   {
+   "id": "e-2121-grim-moor",
+   "when": {
+    "y": 2121
+   },
+   "order": 10139,
+   "where": {
+    "region": "the Empire",
+    "name": "Grim Moor"
+   },
+   "size": 4,
+   "tags": [
+    "undead",
+    "battle",
+    "dwarfs",
+    "death"
+   ],
+   "what": "The Battle of Grim Moor: after sixty years of ravaging the Empire, Konrad von Carstein is beaten by an army of men and dwarfs together. The dwarf hero Grufbad and Elector Count Helmar finish him for good.",
+   "say": "Old soldiers' songs tell how men and dwarfs together killed the mad vampire at Grim Moor.",
+   "names": [
+    "Konrad von Carstein",
+    "Grufbad",
+    "Helmar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2121 (citing Warhammer Armies: Vampire Counts (8th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2124-mannfred-von-carstein",
+   "when": {
+    "y": 2124
+   },
+   "order": 10140,
+   "where": {
+    "region": "the Empire"
+   },
+   "size": 4,
+   "tags": [
+    "undead",
+    "war"
+   ],
+   "what": "Back from his wanderings with the knowledge of necromancy, Mannfred von Carstein makes an alliance with Neferata and invades the Empire.",
+   "say": "Old folk say the last of the vampire counts was the cleverest and the worst.",
+   "names": [
+    "Mannfred von Carstein",
+    "Neferata"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2124 (citing Warhammer Armies: Vampire Counts (8th Edition) p.23)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2135-altdorf",
    "when": {
     "y": 2135
@@ -9484,6 +13723,67 @@
    ]
   },
   {
+   "id": "e-2163-bel-hathor-sage",
+   "when": {
+    "y": 2163
+   },
+   "order": 10141,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "death",
+    "politics"
+   ],
+   "what": "Bel-Hathor, the Phoenix King, dies peacefully, an old elf. Finubar is chosen to follow him for his long experience with men and dwarfs.",
+   "say": "Marienburg merchants say the new elf king is one who has actually been here.",
+   "names": [
+    "Bel-Hathor the Sage",
+    "Finubar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2163 (citing Warhammer Armies: High Elves (8th Edition) p.27)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2173-n-kari",
+   "when": {
+    "y": 2173
+   },
+   "order": 10142,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "elves",
+    "battle"
+   ],
+   "what": "The Keeper of Secrets N'Kari rampages over Ulthuan, hunting down every descendant of Aenarion. At the Shrine of Asuryan a high elf host under Teclis and Tyrion defeats it and its daemons.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "N'Kari",
+    "Teclis",
+    "Tyrion"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2173 (citing Warhammer Armies: High Elves (8th Edition) p.27)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2185-altdorf",
    "when": {
     "y": 2185
@@ -9578,6 +13878,35 @@
    ]
   },
   {
+   "id": "e-2201-louen-orc-slayer",
+   "when": {
+    "y": 2201
+   },
+   "order": 10143,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 3,
+   "tags": [
+    "orcs",
+    "war",
+    "noble"
+   ],
+   "what": "King Louen Orc-Slayer of Bretonnia proclaims the Errantry Wars to clear the orcs from his kingdom. Greenskins are slain in great numbers and for a while driven out.",
+   "say": "Bretonnian knights still ride east on errantry, the way their grandfathers did.",
+   "names": [
+    "Louen Orc-Slayer"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2201 (citing Warhammer Armies: Bretonnia (6th Edition) p.39)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2203-castle-drachenfels",
    "when": {
     "y": 2203
@@ -9615,6 +13944,39 @@
      "book": "Enemy in Shadows (Foundry module)",
      "ref": "journal \"Bögenhafen\", page \"The Vigilant Eye\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2205-black-falls",
+   "when": {
+    "y": 2205
+   },
+   "order": 10144,
+   "where": {
+    "region": "Worlds Edge Mountains",
+    "name": "Black Falls"
+   },
+   "size": 3,
+   "tags": [
+    "dwarfs",
+    "orcs",
+    "battle",
+    "death"
+   ],
+   "what": "At the Battle of Black Falls, High King Alrik deals the warboss Gorkil Eyegouger a death blow, but the orc drags the king with him over the falls. Alriksson takes command and routs the greenskins.",
+   "say": "Dwarfs say a High King went over a waterfall holding an orc by the throat.",
+   "names": [
+    "Alrik",
+    "Gorkil Eyegouger",
+    "Alriksson"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2205 (citing Warhammer Armies: Dwarfs (8th Edition) p.21)",
+     "tier": 4
     }
    ]
   },
@@ -9675,6 +14037,35 @@
      "book": "Dwarf Bundle (Foundry module)",
      "ref": "journal \"Steel And Fire\", page \"Watercraft\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2231-arden",
+   "when": {
+    "y": 2231
+   },
+   "order": 10145,
+   "where": {
+    "region": "Bretonnia",
+    "name": "Arden"
+   },
+   "size": 2,
+   "tags": [
+    "beastmen",
+    "elves"
+   ],
+   "what": "Morghur is born yet again, in the Forest of Arden this time. Wood elves try to kill the fifth incarnation as an infant and are beaten back.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Morghur"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2231 (citing Warhammer Armies: Wood Elves (8th Edition) p.20)",
+     "tier": 4
     }
    ]
   },
@@ -10032,6 +14423,39 @@
    ]
   },
   {
+   "id": "e-2297-mousillon",
+   "when": {
+    "y": 2297,
+    "y2": 2298
+   },
+   "order": 10146,
+   "where": {
+    "region": "Bretonnia",
+    "name": "Mousillon"
+   },
+   "size": 3,
+   "tags": [
+    "noble",
+    "chaos",
+    "siege",
+    "religion"
+   ],
+   "what": "The Affair of the False Grail: Duke Maldred of Mousillon imprisons the Fay Enchantress and claims he has found the Grail. Mousillon is besieged, falls and loses its rank as a dukedom. A year later its sorceress opens a gate to the Realm of Chaos by mistake, and daemons of Nurgle pour in.",
+   "say": "Bretonnians say Mousillon is cursed, and the false grail is why.",
+   "names": [
+    "Maldred",
+    "Fay Enchantress"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2297 to 2298 (citing Warhammer Armies: Bretonnia (6th Edition) p.39)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2300-bogenhafen",
    "when": {
     "y": 2300
@@ -10205,6 +14629,39 @@
      "book": "Dwarf Bundle (Foundry module)",
      "ref": "journal \"Steel And Fire\", page \"Runic Weapons of Renown\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2301-malekith",
+   "when": {
+    "y": 2301
+   },
+   "order": 10147,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 4,
+   "tags": [
+    "chaos",
+    "elves",
+    "war",
+    "fire"
+   ],
+   "what": "Malekith joins with the powers of Chaos, and dark elves and Chaos hordes together invade Ulthuan. N'Kari is back, Avelorn is burned, and the Everqueen Alarielle escapes with help from the wood elf Scarloc.",
+   "say": "Sailors say the elf island burned the year Chaos came south.",
+   "names": [
+    "Malekith",
+    "N'Kari",
+    "Alarielle",
+    "Scarloc"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2301 (citing Warhammer Armies: High Elves (8th Edition) p.29)",
+     "tier": 4
     }
    ]
   },
@@ -10564,6 +15021,39 @@
    ]
   },
   {
+   "id": "e-2302-finuval-plain",
+   "when": {
+    "y": 2302
+   },
+   "order": 10148,
+   "where": {
+    "far": "Ulthuan",
+    "name": "the Finuval Plain"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "battle",
+    "magic"
+   ],
+   "what": "On the Finuval Plain a much smaller high elf host under Tyrion and Teclis defeats Malekith's alliance. Teclis beats Malekith himself in a duel of magic and he escapes into the Realm of Chaos. Finubar then sends Teclis to the Old World to help men and dwarfs.",
+   "say": "Wizards say the elf who taught Magnus to found the Colleges had just won a war at home.",
+   "names": [
+    "Tyrion",
+    "Teclis",
+    "Malekith",
+    "Finubar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2302 (citing Warhammer Armies: The Empire (8th Edition) p.39)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2303-magnus-von-bildhofen",
    "when": {
     "y": 2303
@@ -10752,6 +15242,34 @@
      "book": "Enemy in Shadows (Foundry module)",
      "ref": "journal \"Bögenhafen\", page \"Timeline of Bögenhafen\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2304-karaz-karak",
+   "when": {
+    "y": 2304
+   },
+   "order": 10149,
+   "where": {
+    "name": "Karaz-a-Karak"
+   },
+   "size": 4,
+   "tags": [
+    "dwarfs",
+    "politics"
+   ],
+   "what": "Thorgrim Grudgebearer is crowned High King of the dwarfs.",
+   "say": "Dwarfs say the new High King keeps the Great Book of Grudges himself, and adds to it often.",
+   "names": [
+    "Thorgrim Grudgebearer"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2304 (citing Warhammer Armies: The Empire (8th Edition) p.16)",
+     "tier": 4
     }
    ]
   },
@@ -11011,6 +15529,36 @@
    ]
   },
   {
+   "id": "e-2336-duke-melmon",
+   "when": {
+    "y": 2336
+   },
+   "order": 10150,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 2,
+   "tags": [
+    "omen",
+    "death",
+    "noble",
+    "magic"
+   ],
+   "what": "A man comes out of Athel Loren saying he is Duke Melmon of Quenelles, lost a thousand years. Within hours he grows terribly old, and he is dead before the day is out.",
+   "say": "Bretonnians tell of a lost duke who came back out of the forest and crumbled to dust.",
+   "names": [
+    "Duke Melmon"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2336 (citing Warhammer Armies: Bretonnia (6th Edition) p.39)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2340-middenheim",
    "when": {
     "y": 2340
@@ -11040,6 +15588,35 @@
      "book": "Middenheim: City of the White Wolf",
      "ref": "p. 44",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2349-itza",
+   "when": {
+    "y": 2349
+   },
+   "order": 10151,
+   "where": {
+    "far": "Lustria"
+   },
+   "size": 2,
+   "tags": [
+    "war",
+    "elves"
+   ],
+   "what": "Lizard-folk from Itza march over the Culchan Plains and reach the Citadel of Dusk, help the high elves throw back a dark elf force, and leave without a word.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Itza",
+    "Citadel of Dusk"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2349 (citing Warhammer Armies: Lizardmen (8th Edition) p.27)",
+     "tier": 4
     }
    ]
   },
@@ -12011,6 +16588,68 @@
    ]
   },
   {
+   "id": "e-2420-charlen",
+   "when": {
+    "y": 2420
+   },
+   "order": 10152,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 3,
+   "tags": [
+    "orcs",
+    "war",
+    "religion",
+    "noble"
+   ],
+   "what": "Moved by a vision of the Lady, King Charlen of Bretonnia proclaims a new Errantry War to sweep the orcs from the world.",
+   "say": "Bretonnian knights ride out to fight orcs wherever they can find them, and it is all the Lady's will.",
+   "names": [
+    "Charlen"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2420 (citing Warhammer Armies: Bretonnia (6th Edition) p.39)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2420-tor-yvresse",
+   "when": {
+    "y": 2420,
+    "y2": 2424
+   },
+   "order": 10153,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Tor Yvresse"
+   },
+   "size": 4,
+   "tags": [
+    "goblins",
+    "war",
+    "sea"
+   ],
+   "what": "Having crossed the Old World, Grom the Paunch's goblin horde steals a fleet and sails to Ulthuan. At Tor Yvresse the high elves under the warden Eltharion the Grim defeat it; whether Grom lived is not known.",
+   "say": "Marienburg sailors say a goblin warlord once sailed off to fight the elves. They laugh, then stop laughing.",
+   "names": [
+    "Grom the Paunch",
+    "Eltharion the Grim"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2420 to 2424 (citing Warhammer Armies: Orcs & Goblins (8th Edition) p.29)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2422-middenheim",
    "when": {
     "y": 2422
@@ -12740,6 +17379,34 @@
    ]
   },
   {
+   "id": "e-2457-light-college",
+   "when": {
+    "y": 2457
+   },
+   "order": 10154,
+   "where": {
+    "name": "Light College"
+   },
+   "size": 1,
+   "tags": [
+    "chaos",
+    "magic"
+   ],
+   "what": "Egrimm van Horstmann, head of the Light College, starts to heed what Tzeentch whispers to him.",
+   "say": "Nobody outside the Light College knows anything.",
+   "names": [
+    "Egrimm van Horstmann"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2457 (citing Warhammer Armies: Warriors of Chaos (8th Edition) p.15)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2462-weissbruck",
    "when": {
     "y": 2462
@@ -12957,6 +17624,38 @@
    ]
   },
   {
+   "id": "e-2473-karak-eight-peaks",
+   "when": {
+    "y": 2473
+   },
+   "order": 10155,
+   "where": {
+    "name": "Karak Eight Peaks"
+   },
+   "size": 3,
+   "tags": [
+    "dwarfs",
+    "siege",
+    "skaven",
+    "goblins"
+   ],
+   "what": "Belegar Ironhammer, of King Lunn's line, marches to Karak Eight Peaks to take it back from the skaven of Clan Mors and the goblin Skarsnik. The dwarfs win one of the peaks and are under siege there ever after.",
+   "say": "Dwarfs say Belegar holds a piece of Eight Peaks and drinks to him; nobody says how long he can last.",
+   "names": [
+    "Belegar Ironhammer",
+    "Skarsnik",
+    "Clan Mors"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2473 to present (citing Warhammer Armies: Skaven (7th Edition) p.30)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2474-parravon",
    "when": {
     "y": 2474
@@ -13074,6 +17773,37 @@
      "book": "WFRP 4e Core Rulebook",
      "ref": "p. 275",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2482-mountains-mourn",
+   "when": {
+    "y": 2482,
+    "y2": 2487
+   },
+   "order": 10156,
+   "where": {
+    "far": "Dark Lands",
+    "name": "Mountains of Mourn"
+   },
+   "size": 3,
+   "tags": [
+    "politics",
+    "war"
+   ],
+   "what": "Greasus Goldtooth eats his father Gofg and becomes tyrant of the Goldtooth tribe. He goes on to name himself Overtyrant of the Ogre Kingdoms, bringing many tribes together and carving out a realm.",
+   "say": "Ogre mercenaries talk of a great king in the east who is rich, and fat, and very hungry.",
+   "names": [
+    "Greasus Goldtooth",
+    "Gofg"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2482 to 2487 (citing Warhammer Armies: High Elves (8th Edition) p.27)",
+     "tier": 4
     }
    ]
   },
@@ -13201,6 +17931,35 @@
    ]
   },
   {
+   "id": "e-2488-charlen",
+   "when": {
+    "y": 2488
+   },
+   "order": 10157,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "noble"
+   ],
+   "what": "King Charlen calls off the Errantry Wars when a host of his knights perishes in Death Pass.",
+   "say": "Bretonnian widows remember the knights who rode into Death Pass.",
+   "names": [
+    "Charlen",
+    "Death Pass"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2488 (citing Warhammer Armies: Bretonnia (6th Edition) p.39)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2489-villa-vennia",
    "when": {
     "y": 2489
@@ -13233,6 +17992,37 @@
      "book": "Up in Arms",
      "ref": "p. 68",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2489-quetza",
+   "when": {
+    "y": 2489
+   },
+   "order": 10158,
+   "where": {
+    "far": "Lustria",
+    "name": "Quetza"
+   },
+   "size": 2,
+   "tags": [
+    "skaven",
+    "magic"
+   ],
+   "what": "Clan Pestilens creeps back into the ruins of Quetza. The skink star-priest Tetto'eko pulls a comet down out of the sky to wipe out the nest.",
+   "say": "Astrologers say a falling star came down over the western ocean that year.",
+   "names": [
+    "Tetto'eko",
+    "Quetza",
+    "Clan Pestilens"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2489 (citing Warhammer Armies: Lizardmen (8th Edition) p.27)",
+     "tier": 4
     }
    ]
   },
@@ -13572,6 +18362,34 @@
      "book": "The Horned Rat Companion",
      "ref": "p. 8",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2500-louen-leoncoeur",
+   "when": {
+    "y": 2500
+   },
+   "order": 10159,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 4,
+   "tags": [
+    "politics",
+    "noble"
+   ],
+   "what": "Louen Leoncoeur is crowned King of Bretonnia.",
+   "say": "Bretonnia has a new king, Louen Leoncoeur. The knights love him already.",
+   "names": [
+    "Louen Leoncoeur"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2500 (citing Warhammer Armies: Bretonnia (4th Edition) p.16, 33)",
+     "tier": 4
     }
    ]
   },
@@ -14770,6 +19588,39 @@
    ]
   },
   {
+   "id": "e-2512-butcher-s-hill",
+   "when": {
+    "y": 2512,
+    "y2": 2515
+   },
+   "order": 10160,
+   "where": {
+    "region": "the Empire",
+    "name": "Butcher's Hill"
+   },
+   "size": 4,
+   "tags": [
+    "orcs",
+    "war",
+    "battle",
+    "magic"
+   ],
+   "what": "Azhag the Slaughterer finds the Crown of Sorcery, and it drives him south. His huge horde beats an Empire army at the Battle of Butcher's Hill.",
+   "say": "An orc warlord wearing a sorcerer's crown has beaten our army at Butcher's Hill. They say the crown talks to him.",
+   "names": [
+    "Azhag the Slaughterer",
+    "Crown of Sorcery"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2512 to 2515 (citing Warhammer Armies: Orcs & Goblins (8th Edition) p.29)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2513-pavona",
    "when": {
     "y": 2513
@@ -14795,6 +19646,100 @@
      "book": "Up in Arms",
      "ref": "p. 60",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2515-osterwald",
+   "when": {
+    "y": 2515
+   },
+   "order": 10161,
+   "where": {
+    "region": "the Empire",
+    "name": "Osterwald"
+   },
+   "size": 3,
+   "tags": [
+    "orcs",
+    "battle",
+    "death",
+    "noble"
+   ],
+   "what": "At Osterwald the greenskins are beaten, and Azhag is slain by Werner von Kriegstadt, who leads the Knights Panther as their Grandmaster.",
+   "say": "The Knights Panther have killed the crowned orc at Osterwald. Their Grandmaster took his head.",
+   "names": [
+    "Azhag the Slaughterer",
+    "Werner von Kriegstadt",
+    "Knights Panther"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2512 to 2515 (citing Warhammer Armies: Orcs & Goblins (8th Edition) p.29)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2515-fester-spike",
+   "when": {
+    "y": 2515
+   },
+   "order": 10162,
+   "where": {
+    "region": "Worlds Edge Mountains",
+    "name": "Fester Spike"
+   },
+   "size": 3,
+   "tags": [
+    "dwarfs",
+    "skaven",
+    "chaos",
+    "battle"
+   ],
+   "what": "Dwarfs attack the skaven burrow of Fester Spike to take back a relic of Valaya. Grey Seer Thanquol tries to call up a Verminlord and brings forth Skarbrand's daemon legion instead. Both armies are ruined; Thanquol lives.",
+   "say": "Dwarf travellers say a whole throng went into a ratmen's mountain and very few came back.",
+   "names": [
+    "Thanquol",
+    "Skarbrand"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2515 (citing Warhammer Armies: Dwarfs (8th Edition) p.21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2515-karak-kadrin",
+   "when": {
+    "y": 2515
+   },
+   "order": 10163,
+   "where": {
+    "name": "Karak Kadrin"
+   },
+   "size": 2,
+   "tags": [
+    "dwarfs",
+    "war"
+   ],
+   "what": "Ungrim Ironfist, the Slayer King, beats and captures the ogre mercenary Golgfag Maneater, then lets him go for the sport of it.",
+   "say": "The Slayer King caught Golgfag the ogre and let him go again. Dwarfs say it was a fair fight.",
+   "names": [
+    "Ungrim Ironfist",
+    "Golgfag Maneater"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2515 (citing Warhammer Armies: Dwarfs (8th Edition) p.21)",
+     "tier": 4
     }
    ]
   },
@@ -14828,6 +19773,67 @@
      "book": "Middenheim: City of the White Wolf",
      "ref": "p. 157",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2516-wildwood",
+   "when": {
+    "y": 2516
+   },
+   "order": 10164,
+   "where": {
+    "region": "Athel Loren",
+    "name": "the Wildwood"
+   },
+   "size": 2,
+   "tags": [
+    "elves",
+    "magic"
+   ],
+   "what": "Drycha sets Coeddil free from his prison in the Wildwood.",
+   "say": "Bretonnian woodsmen say the forest of Athel Loren has turned angrier. Nobody goes near it anyway.",
+   "names": [
+    "Drycha",
+    "Coeddil"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2516 (citing Warhammer Armies: Wood Elves (8th Edition) p.33)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2517-kislev",
+   "when": {
+    "y": 2517
+   },
+   "order": 10165,
+   "where": {
+    "name": "Kislev"
+   },
+   "size": 4,
+   "tags": [
+    "politics",
+    "death",
+    "war",
+    "noble"
+   ],
+   "what": "Tzar Boris Ursus dies fighting a Kurgan raid in Troll Country, and the Ice Queen, Katarin, takes the throne as Tzarina.",
+   "say": "The Tzar of Kislev is dead, killed by northmen. His daughter Katarin, the Ice Queen, has the throne.",
+   "names": [
+    "Boris Ursus",
+    "Katarin"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2517 (citing Warhammer Armies: Kislev (6th Edition) p.16)",
+     "tier": 4
     }
    ]
   },
@@ -14924,6 +19930,95 @@
    ]
   },
   {
+   "id": "e-2519-zhufbar",
+   "when": {
+    "y": 2519
+   },
+   "order": 10166,
+   "where": {
+    "name": "Zhufbar"
+   },
+   "size": 3,
+   "tags": [
+    "dwarfs",
+    "goblins",
+    "battle"
+   ],
+   "what": "The Battle of a Hundred Cannons: goblins, driven by ogres, attack Zhufbar until help comes from Karak Kadrin and the Everpeak. The ogres turn toward the Moot but are caught between the dwarfs and an army from Nuln, and the greatest mass of guns ever brought together destroys them utterly.",
+   "say": "Nuln's gunners are boasting: they and the dwarfs blew an ogre army to pieces in the mountains.",
+   "names": [
+    "Zhufbar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2519 (citing Warhammer Armies: Dwarfs (8th Edition) p.21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2519-xahutec",
+   "when": {
+    "y": 2519
+   },
+   "order": 10167,
+   "where": {
+    "far": "Lustria",
+    "name": "Xahutec"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "war"
+   ],
+   "what": "The rift at Xahutec opens once more and this time the Slann cannot close it. Legions of Saurus die holding the daemons back, for now.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Xahutec"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2519 (citing Warhammer Armies: Dwarfs (8th Edition) p.21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2519-six-spikes",
+   "when": {
+    "y": 2519
+   },
+   "order": 10168,
+   "where": {
+    "region": "the Empire",
+    "name": "the Six Spikes"
+   },
+   "size": 3,
+   "tags": [
+    "beastmen",
+    "battle",
+    "magic"
+   ],
+   "what": "At the Six Spikes an Empire army under Kurt Helborg fights a beastman horde. Balthasar Gelt overcomes their shamans and turns the herd to golden statues.",
+   "say": "Soldiers swear the Supreme Patriarch turned a whole beast herd into gold at the Six Spikes. Looters are already on the road.",
+   "names": [
+    "Kurt Helborg",
+    "Balthasar Gelt"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2519 (citing Warhammer Armies: Dwarfs (8th Edition) p.21)",
+     "tier": 4
+    }
+   ]
+  },
+  {
    "id": "e-2520-black-fire-pass",
    "when": {
     "y": 2520
@@ -14953,6 +20048,128 @@
      "book": "Empire in Ruins Companion",
      "ref": "p. 43",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2520-volkmar-grim",
+   "when": {
+    "y": 2520
+   },
+   "order": 10169,
+   "where": {
+    "region": "Sylvania"
+   },
+   "size": 1,
+   "tags": [
+    "undead",
+    "religion"
+   ],
+   "what": "Volkmar the Grim, the Grand Theogonist, sends a witch hunter, Gunther Stahlberg, to Sylvania to look into rumours that Mannfred von Carstein has returned.",
+   "say": "Folk on the Sylvanian border say a witch hunter rode east asking about the old counts.",
+   "names": [
+    "Volkmar the Grim",
+    "Gunther Stahlberg",
+    "Mannfred von Carstein"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2520 (citing Sigmar's Blood p.5)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2520-be-lakor",
+   "when": {
+    "y": 2520
+   },
+   "order": 10170,
+   "where": {
+    "far": "Albion"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "magic"
+   ],
+   "what": "Be'lakor and his Dark Emissaries try to master Albion and break its Ogham stones. The Truthsayers and their allies beat the First Prince, who flees the island, though he leaves it freed of his curse of madness.",
+   "say": "Sailors say there was a war in the fog on Albion. Nobody knows who won.",
+   "names": [
+    "Be'lakor"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2520 (citing Sigmar's Blood p.5)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2520-kairos-fateweaver",
+   "when": {
+    "y": 2520
+   },
+   "order": 10171,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "war",
+    "religion"
+   ],
+   "what": "The Year of Woe: Kairos Fateweaver leads a host of Tzeentch's daemons through Bretonnia gathering the relics of Gilles' companions. In the last battle against the Bretonnians, daemons of Nurgle fall on the Tzeentchian host and both armies vanish.",
+   "say": "Bretonnia has had a terrible year: daemons rode through the dukedoms, and then they vanished.",
+   "names": [
+    "Kairos Fateweaver"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2520 (citing Sigmar's Blood p.5)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2521-hexoatl",
+   "when": {
+    "y": 2521,
+    "y2": 2522
+   },
+   "order": 10172,
+   "where": {
+    "far": "Lustria",
+    "name": "Hexoatl"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "war",
+    "beastmen",
+    "elves"
+   ],
+   "what": "Vashnaar the Tormentor invades Lustria at the head of Chaos warriors and daemons, with beastmen and dark elves beside them. Tiktaq'to holds the host up long enough for Mazdamundi and Kroq-Gar to defeat it at Hexoatl.",
+   "say": "Nobody in the Old World has heard of it.",
+   "names": [
+    "Vashnaar the Tormentor",
+    "Tiktaq'to",
+    "Mazdamundi",
+    "Kroq-Gar"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2521 to 2522 (citing Warhammer Armies: Warriors of Chaos (8th Edition) p.15)",
+     "tier": 4
     }
    ]
   },
@@ -15073,6 +20290,41 @@
      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
      "ref": "p. 7, line 64",
      "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2522-nagashizzar",
+   "when": {
+    "y": 2522
+   },
+   "order": 10173,
+   "where": {
+    "far": "Dark Lands",
+    "name": "Nagashizzar"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "elves",
+    "dwarfs",
+    "war"
+   ],
+   "what": "Mannfred von Carstein kidnaps the Everchild Aliathra. Tyrion and Teclis lead an expedition that frees her at Nagashizzar, but Mannfred's undead fall on them; a dwarf throng under Thorgrim Grudgebearer saves the elves, yet Mannfred escapes and takes Aliathra with him again.",
+   "say": "Dwarfs say the High King went into the Dark Lands to save some elves. Dwarfs are not happy about it.",
+   "names": [
+    "Mannfred von Carstein",
+    "Aliathra",
+    "Tyrion",
+    "Teclis",
+    "Thorgrim Grudgebearer"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2522 (citing Warhammer Armies: High Elves (8th Edition) p.33)",
+     "tier": 4
     }
    ]
   },

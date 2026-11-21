@@ -54,10 +54,14 @@ test("every date reads on the calendar", () => {
   has(errs, /e-2512-f: when.y2/);
 });
 
-test("every record has a source with book and reference", () => {
-  const errs = faults(data([ev("e-2512-a", { y: 2512 }, { src: [] }), ev("e-2512-b", { y: 2512 }, { src: [{ book: "X" }] })]));
+test("every record has a source with book and reference, tier 1 to 4", () => {
+  const errs = faults(data([ev("e-2512-a", { y: 2512 }, { src: [] }), ev("e-2512-b", { y: 2512 }, { src: [{ book: "X" }] }),
+    ev("e-2512-c", { y: 2512 }, { src: [{ book: "A wiki", ref: "a page", tier: 4 }] }),
+    ev("e-2512-d", { y: 2512 }, { src: [{ book: "A blog", ref: "a post", tier: 5 }] })]));
   has(errs, /e-2512-a: no source/);
   has(errs, /e-2512-b: a source needs book and ref/);
+  has(errs, /e-2512-d: a source's tier 5 is not 1 to 4/);
+  assert.ok(!errs.some((e) => e.includes("e-2512-c")));
 });
 
 test("where is a place, a region, a far land, a point or the sky", () => {

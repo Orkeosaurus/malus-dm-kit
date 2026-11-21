@@ -116,7 +116,7 @@ export function lint(data) {
     if (!Array.isArray(e.src) || !e.src.length) s("no source");
     else for (const x of e.src) {
       if (!isStr(x?.book) || !isStr(x?.ref)) s("a source needs book and ref");
-      if (![1, 2, 3].includes(x?.tier)) s(`a source's tier ${x?.tier} is not 1, 2 or 3`);
+      if (![1, 2, 3, 4].includes(x?.tier)) s(`a source's tier ${x?.tier} is not 1 to 4`);   // 4: the fan wiki, below every book
     }
     for (const x of e.also ?? []) {
       if (!isStr(x?.book) || !isStr(x?.ref)) s("an also needs book and ref");
