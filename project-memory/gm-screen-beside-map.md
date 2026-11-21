@@ -31,6 +31,7 @@ filter `app.options.window.controls` after construction); the game page is `#int
 **State:** on branch claude/project-thread-oe0749 (faba4fa, main merged in at 466d51c), cloud checks passed; PR #47 was
 opened on it from the Claude Code UI (2026-11-21 06:42 UTC; watched; the branch still lands on main itself); goes to main just before
 its PC step (coordinator, 2026-11-21: after region travel, Gemma, fresh conversations, repo sync, Haiku #34 and
-"Replace question-mark tokens with token art"; that thread messages this one when done; Foundry must be open). #41 closes after the PC step passes.
+"Replace question-mark tokens with token art"; then (11:08 UTC) "Build the DM in normal chat" Build 3 was put before it;
+that thread messages this one when its PC step is done; no Remote Control session before that). #41 closes after the PC step passes.
 
 Related: [[gm-screen]], [[build-queue]], [[pc-step]]

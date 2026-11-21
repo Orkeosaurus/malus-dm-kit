@@ -32,7 +32,7 @@ Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
 **Usage builds (coordinator, 2026-11-21, 03:55 UTC):** Dustin said "start 32"; the thread "Build the Haiku usage cuts" holds bridge.py, panel.js and combat.js and builds them in the order #34, #32, #35, #33. No other thread writes for them.
 
-**PC step order, 2026-11-21:** region travel B2 (needs Foundry open) -> Gemma temp folder on J: #39 -> fresh conversations #31 -> repo sync stuck checks (PR #29, don't merge early) -> the GM screen thread.
+**PC step order, 2026-11-21:** region travel B2 (needs Foundry open) -> Gemma temp folder on J: #39 -> fresh conversations #31 -> repo sync stuck checks (PASSED bff21ab) -> "Build the DM in normal chat" Build 3 (coordinator, 06:59 UTC) -> the GM screen thread.
 
 Usage limit hit 2026-11-20 about 5 AM ET; start queued builds after it resets.
 
