@@ -1,10 +1,9 @@
 # Build brief: the world timeline (a world that moves by the calendar)
 
 Design thread: "Design a living world timeline", 2026-11-20 (Fable). Build on Opus, three builds.
-Status: **DRAFT, DO NOT BUILD YET.** Dustin answered "recc" (all recommended) to round 1 on
-2026-11-20, so decisions 1 to 9 are his. Round 2 (decisions 10 to 18) was asked the same evening
-and is not answered yet; this draft is written on the recommended answers and is marked READY once
-he answers.
+Status: **READY TO BUILD.** Dustin answered "recc" (all recommended) to both rounds on 2026-11-20
+(round 1 at 9:45 PM, round 2 at 10:11 PM Eastern), so every decision below is his. Do not re-ask
+them. Spec issue: #30 (https://github.com/Orkeosaurus/malus-dm-kit/issues/30).
 
 ## Goal
 
@@ -122,7 +121,7 @@ Round 1, answered "recc":
 9. **Adventures wait.** Adventures Dustin owns wait for the party as the books intend. Only world
    history moves on without them.
 
-Round 2, recommended, **awaiting Dustin's answer**:
+Round 2, answered "recc":
 
 10. **News speed.** 48 miles a day in a straight line on the world sheet (Core p. 262, a barge).
     Things in the sky are seen everywhere the same night. No semaphore.
@@ -151,6 +150,12 @@ Round 2, recommended, **awaiting Dustin's answer**:
     A separate reset puts it back to the books. A new campaign may pick any start date.
 18. **Three builds**, below. Making the data touches no shared file and can start when Dustin's
     usage allows; the engine joins the end of the build queue.
+
+Asked by Dustin after round 2 ("the events are hard code and not ai generated right") and answered
+yes: in play no model makes, picks, words or changes an event; the dates, the news and the
+cancelling are worked out by code from the one data file. A model is used once, to copy each dated
+passage into a record when the file is made (section 2), and the file is then fixed. A build must
+keep it so: no step in play may ask a model for an event or for its wording.
 
 Settled by earlier rules, not asked: the engine is generic and holds no setting, place or person
 name (those live in the data file); the DM never speaks, acts or chooses for a PC; the DM tells
