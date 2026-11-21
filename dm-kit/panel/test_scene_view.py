@@ -280,6 +280,18 @@ class LateJoiner(SceneCase):
         self.assertIn(self.JOINED, self.asks(d))
         self.assertNotIn("has just joined", self.asks(d))
 
+    def test_the_catch_up_carries_what_the_joiner_can_see(self):
+        d = self.under_way()
+        miri = ("[In view of Miri, from Foundry (walls only: light and darkness are yours to judge). Facts, not typed "
+                "by anyone. North is the top of the map.]\n- Hooded man: 4 yd east.")
+        views = {"Miri Starling": miri, "Gundrik": "[In view of Gundrik, x]"}     # keyed by the PC's name, first name or not
+        B.observe({"state": {"scene": "Yard", "mode": "campaign", "views": views},
+                   "events": [presence("Sable", "Miri", True)]})
+        p = self.asks(d)
+        self.assertIn(self.JOINED, p)
+        self.assertIn(miri, p)
+        self.assertNotIn("[In view of Gundrik, x]", p)
+
     def test_back_after_ten_minutes_away_counts(self):
         d = self.under_way()
         self.table(presence("Sable", "Miri", False, ago=700), presence("Sable", "Miri", True))

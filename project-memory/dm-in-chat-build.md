@@ -1,19 +1,19 @@
 ---
 name: dm-in-chat-build
-description: Build state of issue #25 (DM in normal chat + what players see) - Build 3 ON MAIN 2026-11-21 (463aade, 14e6346; mirror 838818f), PC step running from 11:20 UTC; Builds 1 and 2 not started
+description: Build state of issue #25 (DM in normal chat + what players see) - Build 3 on main; first PC step 25/27 (DM narrated an unseen watchman), fix 2afebed pushed 2026-11-21 ~19:55 UTC, PC step rerun owed; Builds 1 and 2 not started
 metadata:
   type: project
-  modified: 2026-11-21T11:12:36.808Z
+  modified: 2026-11-21T19:44:32.202Z
 ---
 
 Thread "start issue 25" (Dustin, 2026-11-21). Design and answers: [[dm-in-chat-design]] (don't re-ask). Rule: builds follow the mattpocock implement skill's steps ([[workflow-rules-and-skills]]).
 
-**Build 3 (what players see): written, code-reviewed, pushed to main 2026-11-21 ~11:20 UTC as 463aade + 14e6346 (on 804894c); PC step started then (Remote Control session in the clone).** Cloud checks passed on that base: panel 366, timeline OK, node 295.
+**Build 3 (what players see): on main since 2026-11-21 11:20 UTC (463aade, 14e6346). First PC step, 19:40 UTC: code checks all PASS; `--dm` 25 of 27.** Real fault: the sandbox DM described a watchman the In view block listed as out of view (in the opening, the catch-up whisper and a later reply). Test fault: 3d read `_stats.createdTime`, which v14 tokens lack (the Scene Maker's `flags.world.sceneMaker.placed` showed the token 2.8 s before the words). **Fix 2afebed** (+ bb95ad7 `--reload-table`): block line now `- Unseen by <PC> (a sound at most): ...`; guide "Scenes" and eyes-on-the-table, SET_SCENE and JOINED say who is in sight comes from the lines above it (`where`/`status` list every token); the presence `pc` names a login's sandbox copy (party.js `playsNameOf`; before, Riki came through as "Riki (Riki)"); a joiner's catch-up carries that PC's own walls-only block (scene.table_views pcs, matched by first name). Checks: panel 367, node 295.
 - `inview.js` (pure, `tools/test/inview.test.mjs`): the DM's `[In view of <PC>, from Foundry (...)]` block and the `/look` card. `view.js` reads the map (sender's screen via token.isVisible, else walls only via DMHelperWatch.clearSight); `look.js` = `/look`; `panel.js send()` adds `sight`, `direct()` turns it into `view`; `watch.js` posts `views` (every PC, walls only) and `pc` on presence.
-- `dm-kit/panel/scene.py` + `bridge.py`: per-DM `scene_due` mark ("[Set the scene first: <why>...]") set at bridge start when the conversation has no DM reply yet, New session, sandbox reset, a new night (RESUME_HOURS), a scene change to a non-GM-screen map, and "Combat started" (with every PC's block); cleared by a delivered reply with a non-"> " line. Late joiner (600 s away rule) gets the JOINED catch-up line on the next turn. bridge.log lines: "scene due", "table lines", "in view", "scene set".
-- Guide: dm-kit/CLAUDE.md "Scenes", "Your voice", "No dead air", "Places on the fly", "NPC cards", "DM Helper: eyes on the table"; SANDBOX.md "The opening" (must stay under 8 KB: test_sandbox).
-- PC step test: `node dm-kit/build-test/dm-in-chat/test-in-view.mjs` (code only, one headless player login), `--dm` (New session for the sandbox, then four DM turns from the player's panel, a second player login joining late: `--joiner`), `--cleanup`. The review's fixes: only a reply to a prompt that asked clears the mark (or the rest of a reply that opened the map); watch.js posts `sceneAt` at once on a switch; back to the same map after the GM screen is not asked again; /look has no place labels, no DM door labels, "Someone" for an unreadable name; inview.js BLOCK_MAX 1000.
+- `dm-kit/panel/scene.py` + `bridge.py`: per-DM `scene_due` mark ("[Set the scene first: <why>...]"), cleared by a story reply to a prompt that asked. Late joiner (600 s away rule) gets the JOINED catch-up line on the next turn. bridge.log lines: "scene due", "table lines", "in view", "scene set".
+- PC test: `node dm-kit/build-test/dm-in-chat/test-in-view.mjs` (code only), `--dm` (New session for the sandbox, four DM turns, a second player login joining late), `--reload-table` (reloads the Gamemaster window from the Claude login: Dustin's word 2026-11-21, away, "you need to press f5"), `--cleanup`.
+- On the PC both the bridge and the hidden Claude login stopped by themselves between 11:43 and 19:30 UTC on 2026-11-21 (no log line); the RC session restarted both. /look shows "Someone" for a token whose name players can't read (the test's pedlar): intended.
 
-**Handover:** #34 went to main first and PASSED (Dustin's "go", 07:58 UTC); Build 3 is on top of it. The repo sync thread handed the PC over at 11:08 UTC. The Haiku thread ("start work on all the haiku issues") was told Build 3 is on main; its #32 (fights by code) rebases onto Build 3 and goes after. When this PC step is done, message the GM screen thread ("Show the GM screen beside the map"), next in the queue file. Foundry waits on Dustin.
+**Handover:** the GM screen thread ("Show the GM screen beside the map") is next on the PC after this PC step: message it when done. The Haiku thread's #32 rebases onto Build 3. Foundry waits on Dustin.
 
 **Next:** Build 1 (story in Foundry chat, voice per listener), then Build 2 (typing in chat, strip), each with its own PC step.

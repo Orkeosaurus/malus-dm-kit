@@ -97,3 +97,6 @@ export function resolve(name) {
 
 // first name of the PC a user plays, for labels like "<player> (<PC>)"
 export const pcNameOf = (user) => pcOf(user)?.name?.split(/\s+/)[0] ?? user?.name ?? "someone";
+// the same, for a login that owns only a sandbox copy too (a player's arrival, issue #25 Build 3)
+export const playsNameOf = (user) => (pcOf(user) ?? (user && !user.isGM
+  ? chars(true).find((a) => a.testUserPermission(user, "OWNER")) : null))?.name?.split(/\s+/)[0] ?? user?.name ?? "someone";

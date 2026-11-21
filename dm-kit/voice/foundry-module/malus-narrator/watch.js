@@ -17,7 +17,7 @@
 // Each post also carries the table's state (tableState: active scene, its mode, when it became active, a fight on
 // it, world time, every PC's "In view" block there): the bridge uses it for alerts and nudges per mode, for when to
 // refresh the DM's conversation, and for when the table must be told what the characters see (scene.py).
-import { pcNameOf } from "./party.js";
+import { playsNameOf } from "./party.js";
 const BRIDGE = "http://127.0.0.1:30777";
 const YARDS_PER_PX = 2 / 100;            // Malus maps: gridless, 2 yards per 100 px
 const NOTE_RANGE_YD = 10;
@@ -419,7 +419,7 @@ export function initWatch() {
   });
   Hooks.on("userConnected", (u, on) => {
     if (!tableGM() || u.isGM) return;            // players coming and going; a GM window reloading is noise
-    push({ kind: "presence", t: Date.now() / 1000, by: u.name, gm: false, mode: "all", who: u.name, pc: pcNameOf(u), on: !!on });
+    push({ kind: "presence", t: Date.now() / 1000, by: u.name, gm: false, mode: "all", who: u.name, pc: playsNameOf(u), on: !!on });
   });
   Hooks.on("pauseGame", (paused) => {
     if (!tableGM()) return;

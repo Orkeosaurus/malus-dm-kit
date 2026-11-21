@@ -1258,7 +1258,9 @@ class DM:
         """The scene mark's line while it stands, and a catch-up for anyone who joined (scene.py)."""
         lines = [SC.SET_SCENE.format(why=self.scene_due)] if self.scene_due else []
         self.scene_asked = self.scene_due          # this turn's reply answers it
-        joined = self.arrivals.take()
+        joined, pcs = self.arrivals.take()
+        if pcs:                                     # what each joiner can see, from the table's state (walls only)
+            joined += SC.table_views(TABLE.get("views"), self.mode, TABLE.get("mode"), pcs)
         if lines or joined:
             log(f"table lines ({self.mode}): " + " | ".join(l[:90] for l in lines + joined))
         return "\n".join(lines + joined)
