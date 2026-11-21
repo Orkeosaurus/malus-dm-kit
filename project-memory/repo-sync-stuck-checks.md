@@ -23,7 +23,8 @@ pushed to main only right before its PC step, so other threads' PC steps are not
 - PC test: `node dm-kit/build-test/sync-checks/stuck.mjs` (look, read only), `--test` (old vs new
   check in a throwaway clone in %TEMP%, plus the time limit), `--end` (ends the stuck ones; ONLY on
   Dustin's yes; he chose "End them" on the card 2026-11-21 02:02 UTC, so the PC step ends them after the look).
-- PC order agreed 2026-11-20: Gemma temp-folder PC step, then fresh conversations, then this one.
+- PC order agreed 2026-11-20: region travel, Gemma temp-folder PC step, fresh conversations, then this one;
+  when this one is done, message thread "Build the Haiku usage cuts" (its #34 test is next).
 
 Gemma's 1 GB _MEI temp copies on C: are a separate fix (974cbb2, thread "Get Gemma loading reliably
 during games"); see [[local-model-design]]. Related: [[github-repo]], [[pc-step]]
