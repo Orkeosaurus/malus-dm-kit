@@ -8,6 +8,8 @@ import { forViewer, stateForViewer } from "./private.js";
 import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
+// What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
+import { sightOf, attachView } from "./view.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -64,6 +66,7 @@ function drawPicker() {
 }
 
 const pc = () => (tutorial() ? tutorialPC() : pcOf(game.user));
+export const currentPC = () => pc();   // the character this login plays now (look.js)
 
 // The bridge only listens on the GM's PC (127.0.0.1). Players on their own computers
 // can't reach it, so their panel relays each call through Foundry's socket to
@@ -73,6 +76,8 @@ let relayOnly = false;          // set once a direct call fails on a player's co
 const relayWaits = new Map();
 
 async function direct(path, body) {
+  // a line for the DM goes with what its speaker's PC can see, made here, in the window that reaches the bridge
+  if (/^\/say(?![\w-])/.test(path) && body?.sight) body = await attachView(body);
   const r = await fetch(BRIDGE + path, body === undefined ? { cache: "no-store" } : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
@@ -368,7 +373,8 @@ async function send(text, kind = "player") {
     const who = (pc()?.name ?? game.user.name).replace(/\s*\(Tutorial\)$/, "");
     text = `[As ${who}${game.user.isGM ? "" : `, played by ${game.user.name}`}] ${text}`;
   }
-  try { await api("/say", { text, kind, story_box: vnOn(), ...extra }); poll(); }
+  const sight = kind === "player" || kind === "whisper" ? sightOf(pc()) : null;   // what this PC can see (view.js)
+  try { await api("/say", { text, kind, story_box: vnOn(), ...extra, ...(sight ? { sight } : {}) }); poll(); }
   catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
 }
 

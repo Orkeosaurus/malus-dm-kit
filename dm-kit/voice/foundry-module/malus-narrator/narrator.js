@@ -71,4 +71,6 @@ Hooks.once("ready", async () => {
   try { (await import("./options.js")).initOptions(); } catch (e) { console.error("Malus DM | options note failed to load", e); }
   try { (await import("./tube-window.js")).initTubeWindow(); } catch (e) { console.error("Malus DM | tube window failed to load", e); }
   try { (await import("./hand.js")).initHand(); } catch (e) { console.error("Malus DM | table hand failed to load", e); }
+  try { (await import("./view.js")).initView(); } catch (e) { console.error("Malus DM | in view failed to load", e); }
+  try { (await import("./look.js")).initLook(); } catch (e) { console.error("Malus DM | /look failed to load", e); }
 });

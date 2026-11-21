@@ -1,0 +1,84 @@
+// Malus Narrator: what one PC can see, in words (issue #25, Build 3, 2026-11-21; brief
+// project-files/briefs/dm-in-chat.md, "Build 3: the DM says what the players see").
+// Pure: no Foundry call in this file (view.js reads the map). Tested with node: tools/test/inview.test.mjs.
+//
+// A view: {pc, player, source: "screen" | "walls", others: [{name, dx, dy, seen}]}
+//   dx, dy: yards from the PC's token, +x east, +y south (north is the top of the map)
+//   seen:   the sender's own Foundry screen shows that token (or, source "walls", no wall stands between)
+
+const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+const dirOf = (dx, dy) => COMPASS[Math.round(((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360) / 45) % 8];
+const dist = (o) => Math.hypot(o.dx, o.dy);
+const yards = (o) => Math.max(1, Math.round(dist(o)));
+const nearestFirst = (list) => [...list].sort((a, b) => dist(a) - dist(b));
+export const MAX_IN_VIEW = 8, MAX_OUT_OF_VIEW = 6, OUT_OF_VIEW_YD = 60;
+const WHY = { wall: "wall between", hidden: "hidden" };
+
+// Who they are, for the DM: "Pedlar woman (real name Wilma Rook; a stranger to the party)", "Ermenrich (known)",
+// "Lambert, a PC". state comes from the token looks (looks-engine.js): "known", "stranger", or none (no card).
+export const NAME_MAX = 40;
+const short = (s) => { const t = String(s ?? "").trim(); return t.length > NAME_MAX ? `${t.slice(0, NAME_MAX - 1)}…` : t; };
+function who(o) {
+  const name = o.n > 1 ? `${short(o.name)} x${o.n}` : short(o.name);
+  if (o.pc) return `${name}, a PC`;
+  if (o.state === "known") return `${name} (known)`;
+  if (o.state !== "stranger") return name;
+  const real = o.real && o.real.trim().toLowerCase() !== String(o.name).trim().toLowerCase() ? `real name ${short(o.real)}; ` : "";
+  return `${name} (${real}a stranger to the party)`;
+}
+const where = (o) => [`${yards(o)} yd ${dirOf(o.dx, o.dy)}`, o.at, ...(o.down ?? [])].filter(Boolean).join(", ");
+
+// the same person to the DM: same shown name, same real name, same standing with the party
+const same = (o) => [o.pc ? "pc" : "", o.name, o.real ?? "", o.state ?? ""].join("|");
+
+// Several who look the same (a crowd, two cousins) are one entry, counted, at the nearest one's place.
+function grouped(list, key) {
+  const out = [], by = new Map();
+  for (const o of nearestFirst(list)) {
+    const k = key(o), g = by.get(k);
+    if (g) g.n += 1;
+    else { const e = { ...o, n: 1 }; by.set(k, e); out.push(e); }
+  }
+  return out;
+}
+const SOURCE = {
+  screen: (v) => `what ${v.player ? `${v.player}'s` : "the player's"} screen shows`,
+  walls: () => "walls only: light and darkness are yours to judge",
+};
+
+// The DM's block: who the PC can see, nearest first, then who is near but out of sight. Yours alone: never read out.
+export function inViewBlock(view) {
+  const src = (SOURCE[view.source] ?? SOURCE.walls)(view);
+  const head = `[In view of ${view.pc}, from Foundry (${src}). Facts, not typed by anyone. North is the top of the map.]`;
+  if (view.noToken) return `${head}\n- ${view.pc} has no token on this map.`;
+  const others = view.others ?? [];
+  const seen = grouped(others.filter((o) => o.seen), (o) => `${same(o)}|${(o.down ?? []).join()}`);
+  const out = [head, ...seen.slice(0, MAX_IN_VIEW).map((o) => `- ${who(o)}: ${where(o)}.`)];
+  if (seen.length > MAX_IN_VIEW) out.push(`- (${seen.length - MAX_IN_VIEW} more in view, farther off: call status.)`);
+  const hid = grouped(others.filter((o) => !o.seen && dist(o) <= OUT_OF_VIEW_YD), (o) => `${same(o)}|${o.why ?? ""}`);
+  if (hid.length) {
+    const items = hid.slice(0, MAX_OUT_OF_VIEW).map((o) => `${who(o)}, ${yards(o)} yd ${dirOf(o.dx, o.dy)} (${WHY[o.why] ?? "not seen"})`);
+    const more = hid.length > MAX_OUT_OF_VIEW ? `; and ${hid.length - MAX_OUT_OF_VIEW} more` : "";
+    out.push(`- Out of view: ${items.join("; ")}${more}.`);
+  }
+  const ways = exitsInSight(view, (e) => `${e.name}, ${yards(e)} yd ${dirOf(e.dx, e.dy)}${e.door ? ` (${e.door})` : ""}`);
+  if (ways) out.push(`- Ways out in sight: ${ways}.`);
+  return out.join("\n");
+}
+
+export const MAX_EXITS = 4;
+const exitsInSight = (view, line) => nearestFirst((view.exits ?? []).filter((e) => e.seen)).slice(0, MAX_EXITS).map(line).join("; ");
+
+// /look: the player's own card. Only what their screen shows, by the names the tokens show: never a real name,
+// never whether someone is known, never anyone out of view or hidden, and a locked door is a closed door.
+export function lookCard(view) {
+  const title = `What ${view.pc} can see`;
+  if (view.noToken) return { title, lines: [`${view.pc} has no token on this map.`] };
+  const seen = grouped((view.others ?? []).filter((o) => o.seen), (o) => `${o.name}|${(o.down ?? []).join()}`);
+  const lines = seen.map((o) => [o.n > 1 ? `${short(o.name)} x${o.n}` : short(o.name), where(o)].join(", "));
+  if (!lines.length) lines.push("Nobody else in sight.");
+  const door = (d) => (d === "open" ? "open" : "closed");
+  const ways = exitsInSight(view, (e) => `${e.name}, ${yards(e)} yd ${dirOf(e.dx, e.dy)}${e.door ? ` (${door(e.door)})` : ""}`);
+  if (ways) lines.push(`Ways out: ${ways}`);
+  return { title, lines };
+}

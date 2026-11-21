@@ -141,6 +141,7 @@ import rules_clerk as R  # noqa: E402
 import ready as RC  # noqa: E402
 import looks as LK  # noqa: E402
 import refresh as RF  # noqa: E402
+import scene as SC  # noqa: E402
 import usage as U  # noqa: E402
 import table_hand as TH  # noqa: E402
 
@@ -347,6 +348,8 @@ class DM:
         self.ready = RC.ReadyCheck()   # the ready check (ready.py): "> Table: ready check" or the GM's button
         self._fresh_init()
         self.state = self._load()
+        if not any(e.get("role") == "dm" for e in self.state["history"]):
+            self.mark_scene(SC.NEW_SESSION)        # a session with no opening yet (a resumed one has had it)
         self.delivered = 0        # turn_text parts already shown this turn (the early beat)
         self.early_sent = False
         threading.Thread(target=self._worker, daemon=True).start()
@@ -375,6 +378,8 @@ class DM:
         "turn_public": list,
         "reply_runner": lambda: None,
         "quiet_checking": lambda: False,
+        "scene_due": lambda: None,         # why the table must be told what the characters see (scene.py), or None
+        "arrivals": SC.Arrivals,           # players who joined mid-session: a private catch-up on the next turn
     }
 
     def __getattr__(self, name):
@@ -428,6 +433,7 @@ class DM:
             self._save()
         log(f"{self.mode}: {hours:.1f} h since the DM was last used (over {RESUME_HOURS} h): "
             "conversation archived to panel\\logs, a fresh one starts with this prompt")
+        self.mark_scene(SC.NEW_SESSION)
         return True
 
     def _archive(self, st):
@@ -494,6 +500,11 @@ class DM:
         if lines:
             self.sched.add(lines, now, busy=self.busy or not self.inbox.empty())
             log(f"alert ({self.mode}): " + " | ".join(lines))
+        for e in kept:
+            if e.get("kind") == "presence":           # a player joining while a session runs (scene.py)
+                here = TABLE.get("mode") in (None, self.mode)
+                self.arrivals.presence(e.get("who"), e.get("pc"), bool(e.get("on")), float(e.get("t") or now),
+                                       running=here and self.live() and not self.scene_due)
         if any(not e.get("gm") and e.get("kind") not in ("pause", "upkeep") for e in kept):
             self.sched.activity(now)              # a player did something: the quiet-table timer starts over
         return [a.get("id") for e in kept for a in (e.get("alerts") or []) if isinstance(a, dict)]
@@ -621,6 +632,12 @@ class DM:
                 "table": {"mode": TABLE.get("mode"), "combat": TABLE.get("combat"),
                           "combat_known": TABLEWATCH.combat_known, "scene": TABLE.get("scene"),
                           "seen_ago": round(now - TABLE["seen"], 1) if TABLE["seen"] else None}}
+
+    def mark_scene(self, why):
+        """The table has not been told what the characters see here: each prompt asks for it until a reply with
+        story in it goes out (_deliver). A newer reason replaces an older one."""
+        self.scene_due = why
+        log(f"scene due ({self.mode}): {why}")
 
     def _context(self, c):
         """Everything the DM Helper has for the next prompt: (alert lines, digest), and clear them."""
@@ -944,6 +961,9 @@ class DM:
         clip = time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else "")
         beats = split_beats(text)
         self.add("dm", text, clip=clip, beats=beats, **({"follows": True} if follows else {}))
+        if self.scene_due and SC.has_story(text):
+            self.scene_due = None                  # the table has been told what the characters see (scene.py)
+            log(f"scene set ({self.mode})")
         self.turn_public.append((clip, text))     # what the table read this turn (the table hand's after-reply job)
         self.feed("dm", text=text)
         self._render_beats(clip, beats)
@@ -1161,7 +1181,7 @@ class DM:
                 time.sleep(0.25)
         threading.Thread(target=run, daemon=True).start()
 
-    def _compose(self, kind, text, c):
+    def _compose(self, kind, text, c, extra=None):
         """The prompt for this turn, with the DM Helper's alerts and table digest on top.
         Returns None for an alert turn that has nothing left to say (a prompt already carried it)."""
         if kind == "alert" and not self.sched.pending:
@@ -1184,11 +1204,17 @@ class DM:
             base = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
             block = W.compose_alert_prompt(alerts, digest, riding=True)
             npc = self._npc_block([text, digest] + list(alerts), c)
-            prompt = "\n\n".join(x for x in (block, npc, base) if x)
+            seen = "\n\n".join((extra or {}).get("views") or [])    # what the sender's PC can see (scene.py)
+            if seen:
+                log(f"in view ({self.mode} {kind}): " + seen.replace("\n", " | ")[:900])
+            prompt = "\n\n".join(x for x in (block, npc, seen, self._table_lines(), base) if x)
         if kind in ("alert", "quiet"):
             npc = self._npc_block([digest] + list(alerts), c)
             if npc:
                 prompt = npc + "\n\n" + prompt
+            lines = self._table_lines()
+            if lines:
+                prompt = lines + "\n\n" + prompt
         if not self.state.get("session_id") and self.scribed():
             # a new conversation: the scribe's story-so-far goes first (prompt only, not the panel history)
             try:
@@ -1212,6 +1238,14 @@ class DM:
             if c["debug_log_prompts"]:
                 _append(PROMPT_LOG, f"[{self.mode} {kind}]\n{prompt}\n")
         return prompt
+
+    def _table_lines(self):
+        """The scene mark's line while it stands, and a catch-up for anyone who joined (scene.py)."""
+        lines = [SC.SET_SCENE.format(why=self.scene_due)] if self.scene_due else []
+        joined = self.arrivals.take()
+        if lines or joined:
+            log(f"table lines ({self.mode}): " + " | ".join(l[:90] for l in lines + joined))
+        return "\n".join(lines + joined)
 
     def _looks_lines(self):
         """Where a token's look and its NPC card disagree (looks.py); [] when all agree or nothing is known."""
@@ -1260,6 +1294,7 @@ class DM:
             item = self.inbox.get()
             kind, text = item[0], item[1]
             whisper_pc = item[2] if len(item) > 2 else None     # a player's private whisper: their PC
+            extra = item[3] if len(item) > 3 else {}            # what rides with it (_extra: the "In view" block)
             c = cfg()
             if kind == "handover":                  # a refresh (refresh.py): never costs the conversation
                 try:
@@ -1269,7 +1304,7 @@ class DM:
                     self._end_quiet_turn()
                 continue
             try:
-                prompt = self._compose(kind, text, c)
+                prompt = self._compose(kind, text, c, extra)
             except Exception as e:                  # never lose a player's message to the helper
                 log(f"compose error: {e!r}")
                 self.turn_alerts = []
@@ -1553,7 +1588,7 @@ class DM:
         self._turn(kind, prompt, whisper_pc, c)
 
     def say(self, text, kind="player", who=None, pc=None, in_log=False, chat=None, author=None, user_id=None,
-            machine=False, speaker=None):
+            machine=False, speaker=None, view=None):
         text = (text or "").strip()
         if not text:
             return
@@ -1608,13 +1643,26 @@ class DM:
             log(f"whisper to the DM from {who}")
             self.note_whisper(dir="in", who=who, pc=pc, text=text)
             self.feed("whisper_in", who=who, pc=pc, text=text)
-            self.inbox.put(("raw", self.back_to_play(WHISPER_PROMPT.format(who=who, pc=pc, text=text)), pc))
+            self._queue("raw", self.back_to_play(WHISPER_PROMPT.format(who=who, pc=pc, text=text)), pc, self._extra(view))
             return
+        extra = self._extra(view if kind == "player" else None)
         if kind == "roll":
             self.roll_pending = False              # the roll the DM asked for has come back (refresh.py)
+            if SC.FIGHT_STARTED.match(text):       # where everyone stands as the fight opens, from the table's window
+                self.mark_scene(SC.FIGHT)
+                extra = {"views": SC.table_views(TABLE.get("views"), self.mode, TABLE.get("mode"))}
         self.add("player" if kind == "player" else "roll", text)
         self.feed("player" if kind == "player" else "roll", text=text)
-        self.inbox.put((kind, self.back_to_play(text) if kind == "player" else text))
+        self._queue(kind, self.back_to_play(text) if kind == "player" else text, None, extra)
+
+    def _extra(self, view):
+        """What rides with a queued line besides its text: the sender's "In view" block (scene.py)."""
+        v = SC.clean_view(view)
+        return {"views": [v]} if v else {}
+
+    def _queue(self, kind, text, pc=None, extra=None):
+        """Queue a line for the worker: (kind, text[, whisper pc[, extra]]), as short as what rides with it."""
+        self.inbox.put((kind, text) + ((pc,) if pc is not None or extra else ()) + ((extra,) if extra else ()))
 
     def replay(self, index=None):
         """Replay a DM reply: the saved clip if it's still there, otherwise voice it again."""
@@ -1661,6 +1709,7 @@ class DM:
         self.ready.cancel(time.time())
         self.seams, self.roll_pending, self.prefix, self.squeezed, self.refresh_asked = {}, False, [], False, False
         self.fight_said = None
+        self.mark_scene(SC.NEW_SESSION)
         if SCRIBE is not None:
             SCRIBE.force.add(self.mode)            # note everything pending from the night that ended
 
@@ -2025,6 +2074,8 @@ def sandbox_reset():
         out.append("handover note: moved to panel\\logs")
     if NPCS_SANDBOX is not None:
         NPCS_SANDBOX.reset()
+    if "tutorial" in DMS:
+        DMS["tutorial"].mark_scene(SC.RESET)      # the sandbox starts over: tell the table where they are again
     log("sandbox reset: " + "; ".join(out))
     return {"ok": True, "done": out}
 
@@ -2051,11 +2102,15 @@ def observe(data):
         TABLE["mode"] = m                            # whose nudges and alerts may fire (DM.tick)
     if "combat" in st:
         TABLE["combat"] = bool(st["combat"])
+    if "views" in st:
+        TABLE["views"] = st["views"]                 # each PC's "In view" block on the active scene (scene.py)
     try:
         for mode, seam in TABLEWATCH.update(st, now):  # a scene change, a fight ending, game time passing
             for name, d in DMS.items():
                 if mode in ("all", name):
                     d.seams[seam] = now
+                if seam == "scene change" and name == TABLE.get("mode") and SC.new_place(TABLE.get("scene")):
+                    d.mark_scene(SC.NEW_MAP.format(scene=TABLE["scene"]))   # the players are somewhere new
     except Exception as e:
         log(f"table watch error: {e!r}")
     accepted = []
@@ -2288,7 +2343,7 @@ class Handler(BaseHTTPRequestHandler):
             dmi.say(data.get("text", ""), data.get("kind", "player"), who=data.get("from"),
                     pc=data.get("pc"), in_log=bool(data.get("in_log")),
                     chat=data.get("chat"), author=data.get("author"), user_id=data.get("user_id"),
-                    machine=bool(data.get("machine")), speaker=data.get("speaker"))
+                    machine=bool(data.get("machine")), speaker=data.get("speaker"), view=data.get("view"))
         elif self.path == "/whisper-status":
             write_whisper_status(data.get("status") or {}, set(data.get("done") or []))
         elif self.path == "/new":

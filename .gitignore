@@ -64,3 +64,6 @@ dm-kit/build-test/dungeon-maker-shots/
 dm-kit/npcs/zz-looks-test*.md
 dm-kit/sandbox/npcs/zz-looks-test*.md
 dm-kit/build-test/token-looks/out/
+# In-view build test (dm-kit/build-test/dm-in-chat): its throwaway sandbox card and its bin
+dm-kit/sandbox/npcs/zz-inview-*.md
+dm-kit/build-test/dm-in-chat/out/
