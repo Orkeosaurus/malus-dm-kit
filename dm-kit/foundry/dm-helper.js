@@ -1067,6 +1067,18 @@ switch (act) {
       `<p><strong>Template</strong>: ${h.template}</p><p><strong>Physical Quirk</strong>: ${h.physical}</p>` +
       `<p><strong>Work Ethic</strong>: ${h.work}</p><p><strong>Personality Quirk</strong>: ${h.personality}</p>`);
     if (foundry.utils.hasProperty(obj, "system.details.gender.value")) obj.system.details.gender.value = h.gender === "male" ? "Male" : "Female";
+    // no question marks (Dustin, 2026-11-21: "dont do question marks. just use token images"): a profile that wears the
+    // silhouette gets a plain token picture for the trade, species and sex (the Malus Narrator's picture list)
+    let picNote = "";
+    try {
+      const p = await globalThis.MalusLooks?.plainFor?.({ text: h.profile, species: obj.system?.details?.species?.value ?? null, sex: h.gender, seed: h.name,
+        token: obj.prototypeToken?.texture?.src ?? obj.img ?? null, portrait: obj.img ?? null });
+      if (p) {
+        obj.prototypeToken.texture = { ...(obj.prototypeToken.texture ?? {}), src: p.token };
+        if (p.portrait) obj.img = p.portrait;
+        picNote = `, token picture ${p.key}`;
+      }
+    } catch (e) { /* the looks sync gives the token a picture on the map */ }
     const actor = await Actor.create(obj);
     let tplNote = "";
     const tplItemId = TEMPLATE_ITEMS[h.templateId];
@@ -1076,7 +1088,7 @@ switch (act) {
     }
     h.actorId = actor.id;
     await page.update({ "text.content": pageHtml(rec), "flags.world.dmHelper": rec });
-    return `built ${h.name} (${h.profile}) as Actor.${actor.id} in Actors > Hirelings${tplNote}. Quirks are in the GM notes. Place the token with manage-actors.`;
+    return `built ${h.name} (${h.profile}) as Actor.${actor.id} in Actors > Hirelings${tplNote}${picNote}. Quirks are in the GM notes. Place the token with manage-actors.`;
   }
 
   case "places": {

@@ -6,7 +6,9 @@ Status: **BUILD 1 DONE: PC step PASSED in Foundry 2026-11-20 at c518a1f (every c
 `dm-kit/build-test/token-looks/test-looks.mjs --sandbox`; the sweep ran in both spaces; test scenes binned).
 Build 2 (named-people lists for all owned packs, other modules' tokens) not started.** Thread "Update token art
 when strangers become known". Not changed by Build 1: a token cast with no card (a crowd, a hireling with no card,
-a lone `as` stranger) still wears its actor's picture, the Core Human's silhouette included. Both rounds are answered by Dustin, 2026-11-20. Spec issue: #22 on the repo. Found while building: the Core
+a lone `as` stranger) still wears its actor's picture, the Core Human's silhouette included. **Answered 2026-11-21 (#42):
+"dont do question marks. just use token images": no NPC token wears a question mark any more, a hidden face included
+(a masked picture); see `no-question-marks.md`, which replaces question 1's "unknown token for a hidden face".** Both rounds are answered by Dustin, 2026-11-20. Spec issue: #22 on the repo. Found while building: the Core
 "Human" wears `systems/wfrp4e/tokens/unknown.png` (a silhouette), so a stranger whose actor wears a silhouette gets
 a plain picture from the list instead (list field `blank`); the players' own pictures are kept off NPCs while any
 other fits; Core `brigand.webp` is Black Bella's face and `sergeant.webp` is `cavalryman.webp`, so neither is in the

@@ -1,5 +1,8 @@
 // Token art for known characters, Build 1 (2026-11-20): the real test in Foundry, for the PC step.
 // Brief: project-files/briefs/token-art-known.md ("How to check it worked", "In the PC step").
+// No question marks (2026-11-21, issue #42; Dustin: "dont do question marks. just use token images"): the checks marked
+// "(no ?)" below: a lone stranger, a crowd, a hidden face, a hireling's own actor and a DM Helper hire wear real token
+// pictures, and at the end no person on any map wears a silhouette. Its note: project-files/briefs/no-question-marks.md.
 //
 //   node dm-kit/build-test/token-looks/test-looks.mjs               every check on two throwaway scenes "zz Looks test"
 //   node dm-kit/build-test/token-looks/test-looks.mjs --sandbox     also read the sandbox hub: Marta, Udo and Wilma
@@ -14,9 +17,11 @@
 // the push deployed (tools/deploy.ps1: scene-maker.js, sandbox.js, token-pictures.json) and the DM bridge restarted
 // (dm-kit/build-test/resume-rule/restart-bridge.mjs: GET /looks). The sync runs on the table GM's window: if
 // Dustin's Gamemaster window is open it needs F5 first, else the Claude login is the table GM.
-// It makes throwaway scenes "zz Looks test" and "zz Looks test 2" (campaign space), one actor "zz Looks Test Rolf"
-// (from the Core "Human", unchanged stat block) and test cards npcs/zz-looks-test*.md (git ignores them). It
-// changes no other scene, actor or card, and puts the active scene back. Back up the world first.
+// It makes throwaway scenes "zz Looks test" and "zz Looks test 2" (campaign space), the actors "zz Looks Test Rolf" and
+// "zz Looks Test Hireling" (from the Core "Human", unchanged stat block), one sandbox hireling built by the DM Helper
+// (its test place "zz Looks test town" is forgotten again) and test cards npcs/zz-looks-test*.md (git ignores them).
+// It changes no other scene, actor or card itself, and puts the active scene back. The sync it loads gives every person
+// on every map who wears a silhouette a plain picture (the old one kept in flags.world.malusPlain): back up the world first.
 // Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. Self-contained: dm-kit is a
 // link to the DM's folder, so this file imports nothing from tools/.
 
@@ -67,6 +72,9 @@ const info = (name, detail) => console.log(`INFO  ${name}: ${String(detail).repl
 
 const LIST = JSON.parse(fs.readFileSync(path.join(KIT, "foundry", "token-pictures.json"), "utf8"));
 const entryOf = (img) => LIST.pictures.find((p) => p.token === img || p.portrait === img) ?? null;
+const BLANK = (LIST.blank ?? []).map((g) => new RegExp(g, "i"));
+const isBlank = (img) => !img || BLANK.some((r) => r.test(String(img)));
+const idsIn = (said) => [...String(said).matchAll(/\[([A-Za-z0-9]{16})\]/g)].map((m) => m[1]);
 function writeCard(slug, lines) {
   fs.writeFileSync(path.join(NPCS, `${slug}.md`), `---\n${Object.entries(lines).map(([k, v]) => `${k}: ${v}`).join("\n")}\n---\n## Players know\nA test card of the token looks build test. Binned by its --cleanup.\n`, "utf8");
 }
@@ -131,6 +139,55 @@ async function rolfActor() {
     x = await Actor.create(src);
   }
   return { id: x.id, img: x.img, proto: x.prototypeToken.texture.src };
+}
+// a hireling-like person: its own linked actor wearing the WFRP4e silhouette, placed the way manage-actors places it
+async function hirelingToken({ scene }) {
+  const SIL = "systems/wfrp4e/tokens/unknown.png";
+  let x = game.actors.find((a) => a.getFlag("world", "looksTest") && a.name === "zz Looks Test Hireling");
+  if (!x) {
+    const pack = game.packs.get("wfrp4e-core.actors");
+    const e = (await pack.getIndex()).find((i) => i.name === "Human");
+    const src = (await pack.getDocument(e._id)).toObject();
+    delete src._id;
+    src.name = "zz Looks Test Hireling";
+    src.img = SIL;
+    src.prototypeToken = { ...(src.prototypeToken ?? {}), name: "zz Looks Test Hireling", actorLink: true, texture: { ...(src.prototypeToken?.texture ?? {}), src: SIL } };
+    if (src.system?.details?.gender) src.system.details.gender.value = "Male";
+    src.flags = { ...(src.flags ?? {}), world: { ...(src.flags?.world ?? {}), looksTest: true } };
+    x = await Actor.create(src);
+  } else await x.update({ img: SIL, "prototypeToken.texture.src": SIL });
+  const s = window.__looksTest.byName(scene);
+  const td = await x.getTokenDocument({ x: 1800, y: 1200, hidden: false }, { parent: s });
+  const [t] = await s.createEmbeddedDocuments("Token", [td.toObject()]);
+  return { id: t.id, actorId: x.id, img: t.texture.src };
+}
+function actorPic({ id }) { const x = game.actors.get(id); return x ? { name: x.name, img: x.img, proto: x.prototypeToken?.texture?.src ?? null } : null; }
+// the DM Helper builds a sandbox hireling from an Up in Arms profile: its actor is made with a real picture
+async function hireOne() {
+  const H = async (a) => String(await game.macros.getName("DM Helper").execute({ args: { space: "sandbox", ...a } }));
+  const placed = await H({ action: "place", name: "zz Looks test town", size: "village", extra: 2, reroll: true });
+  const built = await H({ action: "hire", place: "zz Looks test town", who: "1" });
+  const id = /Actor\.([A-Za-z0-9]{16})/.exec(built)?.[1] ?? null;
+  const x = id ? game.actors.get(id) : null;
+  if (x) await x.setFlag("world", "looksTest", true);     // binned by --cleanup like the test's own actors
+  const forgot = await H({ action: "forget", name: "zz Looks test town" });
+  return { placed: placed.split("\n")[0], built, forgot, actor: x ? { name: x.name, img: x.img, proto: x.prototypeToken?.texture?.src ?? null } : null };
+}
+// every person on every map (not a PC, not binned) who still wears a silhouette, and what the sync dressed
+function silhouettes() {
+  const LK = globalThis.MalusLooks, E = LK.engine, L = E.index(LK.list() ?? { pictures: [] });
+  const left = [], dressed = {};
+  for (const s of game.scenes) {
+    if (s.getFlag("world", "buildBin")) continue;
+    for (const t of s.tokens) {
+      if (LK.isPlayerToken(t)) continue;
+      if (t.getFlag("world", "malusPlain")) dressed[s.name] = (dressed[s.name] ?? 0) + 1;
+      if (!E.isBlank(L, t.texture?.src)) continue;
+      const i = LK.info(t);
+      left.push({ scene: s.name, name: t.name, person: !!E.personSpecies(i), species: i.species, type: i.actorType });
+    }
+  }
+  return { left, dressed };
 }
 async function cast(a) { return await window.__looksTest.SM({ action: "cast", ...a }); }
 async function sm(a) { return await window.__looksTest.SM(a); }
@@ -239,6 +296,7 @@ check("cast as \"Hooded man\": the token reads \"Hooded man\"", h?.name === "Hoo
 check("every player sees the name on pointing at it (displayName hover)", h?.displayName === 30, `displayName ${h?.displayName}`);
 const humanImg = h?.img;
 info("the plain picture it wears", humanImg);
+check("(no ?) a lone stranger cast with as wears a token picture from the list, not a question mark", !isBlank(humanImg) && !!entryOf(humanImg), humanImg);
 said = await inPage(sm, { action: "meet", place: T1, who: "Hooded man", name: "Looks Test Pedlar", picture: "pedlar" });
 h = await inPage(get, { scene: T1, id: hoodId });
 check("meet with a name and \"pedlar\": name and picture changed when meet answered", h?.name === "Looks Test Pedlar" && /pedlar/i.test(h?.img ?? ""), `${said} | now ${h?.name} ${h?.img}`);
@@ -272,7 +330,7 @@ check("a second map with the same person changes too", w2?.name === "Looks Test 
 // 3. disguise, then meet: stranger, then known again
 said = await inPage(sm, { action: "disguise", place: T1, who: "Looks Test Smith Renamed", as: "Pilgrim", face: "hidden" });
 sm1 = await inPage(get, { scene: T1, id: smithId });
-check("disguise: the known person shows as \"Pilgrim\" with the unknown picture", sm1?.name === "Pilgrim" && /unknown/i.test(sm1?.img ?? ""), `${said} | ${sm1?.name} ${sm1?.img}`);
+check("(no ?) disguise: the known person shows as \"Pilgrim\" with a masked picture, not a question mark", sm1?.name === "Pilgrim" && !!entryOf(sm1?.img)?.masked, `${said} | ${sm1?.name} ${sm1?.img}`);
 said = await inPage(sm, { action: "meet", place: T1, who: "Pilgrim" });
 sm1 = await inPage(get, { scene: T1, id: smithId });
 check("meet again: known again", sm1?.name === "Looks Test Smith Renamed", `${said} | ${sm1?.name}`);
@@ -313,8 +371,28 @@ if (made.pc) {
 }
 said = await inPage(cast, { place: T1, who: [{ name: "Human", card: CARD_ROLF.replace("rolf", "nobody"), as: "Masked bandit", face: "hidden", at: "south edge", hidden: false }] });
 const banditId = /\[([A-Za-z0-9]{16})\]/.exec(said)?.[1];
+const bandit = banditId ? await inPage(get, { scene: T1, id: banditId }) : null;
+check("(no ?) a hidden face (face: hidden) wears a masked picture, not a question mark", !!entryOf(bandit?.img)?.masked, bandit?.img);
 const f = banditId ? await inPage(fight, { scene: T1, id: banditId }) : null;
 check("a fight still starts and the tracker shows the stranger's description", f?.name === "Masked bandit", JSON.stringify(f));
+
+// 7b. no question marks (2026-11-21): a crowd, a hireling's own actor, a DM Helper hire
+said = await inPage(cast, { place: T2, who: [{ name: "Human", label: "zz Looks crowd", count: 4, at: "north edge", hidden: false, side: "neutral" }] });
+const crowd = [];
+for (const id of idsIn(said)) crowd.push(await inPage(get, { scene: T2, id }));
+const crowdImgs = crowd.map((c) => c?.img);
+check("(no ?) a crowd of four cast from the Core Human: every one wears a token picture from the list", crowd.length === 4 && crowdImgs.every((x) => !isBlank(x) && !!entryOf(x)), `${said} | ${crowdImgs.join(", ")}`);
+check("(no ?) the crowd wears at least three different pictures", new Set(crowdImgs).size >= 3, crowdImgs.join(", "));
+check("(no ?) the crowd keeps its names and is tied to no card", crowd.every((c, i) => c?.name === `zz Looks crowd ${i + 1}` && !c?.flag), JSON.stringify(crowd.map((c) => [c?.name, !!c?.flag])));
+const hire = await inPage(hirelingToken, { scene: T2 });
+w = await waitFor("hireling", get, { scene: T2, id: hire.id }, (v) => !!v && !isBlank(v.img), 8000);
+check("(no ?) a hireling's own token placed in a silhouette gets a picture within 5 seconds", w.ok && Number(w.s) <= 5.5 && !!entryOf(w.v?.img), `${w.s} s, ${w.v?.img}`);
+const hireActor = await inPage(actorPic, { id: hire.actorId });
+check("(no ?) the hireling's own actor wears the same picture on its prototype token and no silhouette as its portrait",
+  hireActor?.proto === w.v?.img && !isBlank(hireActor?.img), JSON.stringify(hireActor));
+const hired = await inPage(hireOne);
+info("DM Helper hire in the sandbox", `${hired.placed} | ${hired.built} | ${hired.forgot}`);
+check("(no ?) a hireling built by the DM Helper's hire has a real token picture and portrait", !!hired.actor && !isBlank(hired.actor.proto) && !isBlank(hired.actor.img), JSON.stringify(hired.actor));
 
 // 8. the sandbox hub
 if (has("--sandbox") || has("--reset")) {
@@ -331,6 +409,14 @@ if (has("--sandbox") || has("--reset")) {
   }
 }
 
-info("pictures to look at", `node tools/world-change.mjs picture "${T1}"   and   node tools/world-change.mjs picture "<the sandbox hub>"`);
+// 9. no question marks anywhere (the sync dresses every map of both spaces within seconds of loading)
+await sleep(6000);
+const sil = await inPage(silhouettes);
+const people = sil.left.filter((x) => x.person);
+check("(no ?) no person on any map wears a question mark", !people.length, JSON.stringify(people.slice(0, 20)));
+info("beasts or monsters still in a silhouette (never given a person's picture)", JSON.stringify(sil.left.filter((x) => !x.person).slice(0, 20)) || "none");
+info("tokens given a plain picture by the sync, by map (the list for Dustin)", JSON.stringify(sil.dressed));
+
+info("pictures to look at", `node tools/world-change.mjs picture "${T1}"   and   "${T2}"   and   node tools/world-change.mjs picture "<the sandbox hub>"`);
 console.log(failed ? `${failed} check(s) FAILED` : "all checks passed");
 process.exit(failed ? 1 : 0);

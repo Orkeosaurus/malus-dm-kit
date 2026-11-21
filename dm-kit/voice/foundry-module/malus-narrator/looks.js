@@ -12,7 +12,12 @@
 //     map within about 5 seconds.
 //   - globalThis.MalusLooks, for the Scene Maker (cast, open, meet, disguise, faces, where, the sweep) and people.js.
 //   - a report of the tied tokens to the bridge (/looks-report), for the safety-net line in the DM's next prompt.
-// The cards come from the bridge (GET /looks?mode=campaign|tutorial); bridge not running: nothing is synced.
+// The cards come from the bridge (GET /looks?mode=campaign|tutorial); bridge not running: tied tokens are left alone.
+// No question marks (Dustin, 2026-11-21: "dont do question marks. just use token images"): every person on a map who
+// wears a silhouette and is tied to no card (a hireling, a lone stranger, a crowd, a nameless foe) gets a plain token
+// picture from the list by the same sync, bridge or not (the engine's "plain" rows; the old picture is kept in
+// flags.world.malusPlain). A linked actor (a hireling) gets it on its own prototype token too, so it looks the same on
+// every map. cast and the DM Helper's hire give the picture at once (castPlain, plainFor).
 // Until the sweep has run in a space (meet {op: "sweep"}), only tokens that cast or meet tied are dressed; after it,
 // a token of a card's own actor or named as a card ties by itself (helper journal flag malusLooksLive).
 // Players' own tokens are never read or changed. Nothing is deleted.
@@ -88,7 +93,7 @@ export function info(t) {
   return {
     id: t.id, name: t.name, img: t.texture?.src ?? null, displayName: t.displayName,
     isPC: !!x && (x.type === "character" || x.hasPlayerOwner),
-    actorId: t.actorId ?? null, actorName: x?.name ?? "", actorLink: !!t.actorLink,
+    actorId: t.actorId ?? null, actorName: x?.name ?? "", actorLink: !!t.actorLink, actorType: x?.type ?? null,
     protoImg: x?.prototypeToken?.texture?.src ?? null,
     species: sys?.details?.species?.value ?? null, sex: sys?.details?.gender?.value ?? null,
     flag: foundry.utils.deepClone(t.getFlag?.("world", FLAG) ?? t.flags?.world?.[FLAG] ?? null),
@@ -105,9 +110,24 @@ function updatesOf(plan) {
     if (r.change.img) u["texture.src"] = r.change.img;
     if (r.change.displayName != null) u.displayName = r.change.displayName;
     for (const [k, v] of Object.entries(r.change.flag ?? {})) u[`flags.world.${FLAG}.${k}`] = v;
+    if (r.change.plain) u["flags.world.malusPlain"] = { ...r.change.plain, at: Date.now() };
     ups.push(u);
   }
   return ups;
+}
+// a person's own actor (a hireling) that wears a silhouette gets the picture its token was given, on its prototype token
+// and as its portrait when that is a silhouette too, so every map shows the same face (no question marks, 2026-11-21)
+async function plainActor(actor, img) {
+  if (!actor || !img || actor.type === "character" || actor.hasPlayerOwner) return false;
+  const up = {};
+  if (E.isBlank(L(), actor.prototypeToken?.texture?.src)) up["prototypeToken.texture.src"] = img;
+  if (E.isBlank(L(), actor.img)) up.img = E.portraitOf(L(), img);
+  if (!Object.keys(up).length) return false;
+  up["flags.world.malusPlain"] = { was: { img: actor.img ?? null, token: actor.prototypeToken?.texture?.src ?? null }, at: Date.now() };
+  try { await actor.update(up); return true; } catch (e) { console.warn(`Malus DM | looks: actor "${actor.name}" not given its picture`, e); return false; }
+}
+async function plainActors(plan) {
+  for (const r of plan.rows) if (r.how === "plain" && r.change && r.look?.linked && r.actorId) await plainActor(game.actors.get(r.actorId), r.look.img);
 }
 // plan (and, unless dry, apply) one scene. auto: tie by own actor and name even before the sweep (open does that)
 export async function dressScene(scene, { auto = null, aliases = false, dry = false, extra = null } = {}) {
@@ -117,12 +137,13 @@ export async function dressScene(scene, { auto = null, aliases = false, dry = fa
   let cards = await loadCards(mode);
   const unseen = (c) => scene.tokens.some((t) => { const s = t.getFlag?.("world", FLAG)?.card; return !!s && !c.has(String(s)); });
   if (cards && unseen(cards)) cards = await loadCards(mode, true);   // a card newer than the 2-second cache
-  if (!cards) return { rows: [], ambiguous: [], changed: 0, noBridge: true };
-  const plan = E.planScene(scene.tokens.map(info), cards, L(), { auto: auto ?? isLive(space), aliases, shun: pcPictures() });
+  // no bridge: no cards, so tied tokens are left alone; people in a silhouette still get a plain picture
+  const plan = E.planScene(scene.tokens.map(info), cards ?? null, L(), { auto: auto ?? isLive(space), aliases, shun: pcPictures() });
   const ups = updatesOf(plan);
   if (extra) for (const u of ups) Object.assign(u, extra(u));
-  if (!dry && ups.length) await scene.updateEmbeddedDocuments("Token", ups, { animate: false, malusLooks: true });
-  return { ...plan, changed: dry ? 0 : ups.length, planned: ups.length };
+  if (!dry && ups.length) { await scene.updateEmbeddedDocuments("Token", ups, { animate: false, malusLooks: true }); await plainActors(plan); }
+  const plain = plan.rows.filter((r) => r.how === "plain" && r.change).length;
+  return { ...plan, changed: dry ? 0 : ups.length, planned: ups.length, plain, ...(cards ? {} : { noBridge: true }) };
 }
 
 // ---------- the sync (table GM only) ----------
@@ -134,18 +155,18 @@ export async function tick() {
     await loadList();
     for (const space of ["campaign", "sandbox"]) {
       const mode = modeOf(space);
-      const cards = await loadCards(mode, true);
-      if (!cards) continue;                                // no bridge: no cards, so nothing is changed
+      const cards = await loadCards(mode, true);           // no bridge: no cards, so tied tokens are left alone
       const live = isLive(space), rows = [], shown = {}, worn = {}, pcs = pcPictures();
       for (const scene of spaceScenes(space)) {
         if (!scene.tokens.size) continue;
-        const plan = E.planScene(scene.tokens.map(info), cards, L(), { auto: live, shun: pcs });
+        const plan = E.planScene(scene.tokens.map(info), cards ?? null, L(), { auto: live, shun: pcs });
         const ups = updatesOf(plan);
         if (ups.length) {
-          try { await scene.updateEmbeddedDocuments("Token", ups, { animate: false, malusLooks: true }); }
+          try { await scene.updateEmbeddedDocuments("Token", ups, { animate: false, malusLooks: true }); await plainActors(plan); }
           catch (e) { console.warn(`Malus DM | looks: "${scene.name}" not dressed`, e); }
         }
         for (const r of plan.rows) {
+          if (r.how === "plain") continue;                 // nobody's card: not for the safety net
           const t = scene.tokens.get(r.id), f = t?.getFlag("world", FLAG) ?? {};
           rows.push({ scene: scene.name, scene_id: scene.id, token: r.look.name, id: r.id, slug: r.slug ?? null,
             known: r.look.state === "known", meet: f.known === true, how: r.how });
@@ -153,6 +174,7 @@ export async function tick() {
           if (r.slug && r.look.state === "known" && r.look.img && !worn[r.slug]) worn[r.slug] = r.look.img;
         }
       }
+      if (!cards) continue;
       S.shown[mode] = shown; S.worn[mode] = worn;
       await report(mode, rows);
     }
@@ -220,6 +242,41 @@ export async function castLook(space, w, actor) {
     known: w.known === true ? true : null, at: Date.now() };
   const look = E.tokenLook({ id: "new", name: as ?? actor?.prototypeToken?.name ?? actor?.name ?? "", img: ai.protoImg, ...ai, flag }, card, L(), { shun: pcPictures() });
   return { flag, name: look.name, img: look.img, state: look.state, slug, noBridge: !cards, bad: look.bad ?? [] };
+}
+
+// cast: the pictures new tokens are made with when the person is tied to no card and the actor wears a silhouette (no
+// question marks, 2026-11-21): one per name, kept off pictures already on the map while another fits. null: not a
+// person (a beast), or the actor wears a real picture. linked: the actor's own token (a hireling), seeded by the actor,
+// and its prototype gets the picture too. Returns [{img, key}].
+export async function castPlain(scene, actor, names, { linked = false } = {}) {
+  await loadList();
+  const ai = actorInfo(actor);
+  if (!actor || ai.isPC || !E.isBlank(L(), ai.protoImg) || !names?.length) return null;
+  const pcs = pcPictures();
+  const worn = new Set((scene?.tokens ?? []).filter((t) => !isPlayerToken(t)).map((t) => t.texture?.src).filter((x) => x && !E.isBlank(L(), x)));
+  const out = [];
+  for (const n of names) {
+    const tok = { id: `${scene?.id ?? ""}:${n}`, name: n, img: ai.protoImg, isPC: false, actorId: actor.id, actorName: ai.actorName,
+      actorLink: !!linked, actorType: actor.type ?? null, species: ai.species, sex: ai.sex };
+    const look = E.plainLook(tok, L(), { worn, shun: pcs });
+    if (!look) return null;
+    worn.add(look.img);
+    out.push({ img: look.img, key: look.key });
+  }
+  if (linked) await plainActor(actor, out[0].img);
+  return out;
+}
+// the DM Helper's hire: the picture a new hireling's actor is made with when its profile wears a silhouette, for the
+// words given (the profile: "Porter", "Scribe"), species and sex; seeded by the name. null: no silhouette, or no list.
+// {token, portrait (only when the portrait is a silhouette too), key}
+export async function plainFor({ text = "", species = null, sex = null, seed = "", token = null, portrait = null } = {}) {
+  await loadList();
+  if (!S.list || !E.isBlank(L(), token)) return null;
+  const sp = E.personSpecies({ species, actorType: "npc" });
+  if (!sp) return null;
+  const e = E.pick(L(), { text, species: sp, sex: E.normSex(sex) ?? E.sexOfWords(text), seed: seed || text, shun: pcPictures() });
+  if (!e) return null;
+  return { token: e.token, portrait: E.isBlank(L(), portrait) ? (e.portrait || e.token) : null, key: e.key };
 }
 
 // find tokens by id or exact name: on the scene first, else on every map of the space
@@ -395,10 +452,12 @@ export async function sweep(space, a = {}) {
   }
   const dry = a.dry === true;
   const tied = [], changed = [], undecided = [], seen = new Set();
+  let plainN = 0;
   for (const s of scenes) {
     if (!s.tokens.size) continue;
     const r = await dressScene(s, { auto: true, aliases: true, dry, extra: (u) => (u[`flags.world.${FLAG}.auto`] ? { [`flags.world.${FLAG}.sweep`]: true } : {}) });
     for (const row of r.rows) {
+      if (row.how === "plain") { if (row.change) plainN++; continue; }
       const t = s.tokens.get(row.id);
       if (row.slug) seen.add(row.slug);
       if (row.how !== "flag") tied.push(`${row.look.name} on "${s.name}" -> card ${row.slug} (${row.how === "actor" ? "its own actor" : `named "${t?.name}"`})`);
@@ -417,6 +476,7 @@ export async function sweep(space, a = {}) {
     `Tied (${tied.length}): ${tied.join("; ") || "none"}.`,
     `${dry ? "Would change" : "Changed"} (${changed.length}): ${changed.join("; ") || "none"}.`,
     `Could not decide (${undecided.length}): ${undecided.join("; ") || "none"}.`,
+    plainN ? `${dry ? "Would give" : "Gave"} ${plainN} uncarded person(s) a plain picture instead of the question mark (names unchanged).` : "",
     lonely.length ? `Met cards with no token on any map (nothing to change): ${lonely.join(", ")}.` : "",
     dry ? "" : `Old looks are kept on each token: meet {op: "sweep", undo: true} puts them back.`].filter(Boolean).join("\n");
 }
@@ -437,7 +497,7 @@ export async function untie(space, scene, a = {}) {
 export function initLooks() {
   if (globalThis.MalusLooks) return;
   globalThis.MalusLooks = {
-    engine: E, info, isPlayerToken, dressScene, castLook, meet, disguise, faces, stateOf, sweep, untie, journalPicture,
+    engine: E, info, isPlayerToken, dressScene, castLook, castPlain, plainFor, meet, disguise, faces, stateOf, sweep, untie, journalPicture,
     isLive, setLive, cards: (mode) => S.cards[mode], list: () => S.list, load: async () => { await loadList(true); await loadCards("campaign", true); await loadCards("tutorial", true); },
     tick,
   };

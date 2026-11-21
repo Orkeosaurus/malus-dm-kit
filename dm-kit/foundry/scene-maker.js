@@ -1439,18 +1439,26 @@ switch (act) {
       const numbered = count > 1 || existing > 0;
       const linked = !!actor.prototypeToken?.actorLink && count === 1;
       const disp = { hostile: -1, neutral: 0, friendly: 1, secret: -2 }[lc(w.side ?? "hostile")] ?? -1;
+      const nameOf = i => numbered ? `${base} ${existing + i + 1}` : base;
+      // no question marks (Dustin, 2026-11-21): a person tied to no card whose actor wears a silhouette (a hireling, a
+      // lone stranger, a crowd, a nameless foe) is made with a plain token picture for its label, one each (looks.js)
+      let plain = null;
+      if (!look) { try { plain = await globalThis.MalusLooks?.castPlain?.(scene, actor, pts.map((p, i) => nameOf(i)), { linked }) ?? null; } catch (e) { plain = null; } }
       const made = await placeTokens(scene, actor, pts, {
         all: { hidden: w.hidden !== false, disposition: disp, actorLink: linked, displayName: HOVER,   // everyone sees an NPC's name on pointing (2026-11-20)
           ...(look?.img ? { texture: { src: look.img } } : {}) },
         each: i => {
-          const n = numbered ? `${base} ${existing + i + 1}` : base;
-          return look ? { name: n, flags: { world: { malusLook: { ...look.flag, ...(look.state === "stranger" ? { as: n } : {}) } } } } : { name: n };
+          const n = nameOf(i);
+          if (look) return { name: n, flags: { world: { malusLook: { ...look.flag, ...(look.state === "stranger" ? { as: n } : {}) } } } };
+          const p = plain?.[i];
+          return p ? { name: n, texture: { src: p.img }, flags: { world: { malusPlain: { was: { img: actor.prototypeToken?.texture?.src ?? null }, at: Date.now() } } } } : { name: n };
         }
       });
       if (look) tiedHere++;
       out.push(`${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` +
         made.map(t => `${t.name} [${t.id}]`).join(", ") + (made.length < count ? ` (only room for ${made.length})` : "") +
-        (look ? ` (${look.state}${look.slug ? `; card ${look.slug}` : ""}${look.noBridge ? "; bridge not running: from the arguments only" : ""}${look.bad?.length ? `; no picture "${look.bad.join('", "')}"` : ""})` : ""));
+        (look ? ` (${look.state}${look.slug ? `; card ${look.slug}` : ""}${look.noBridge ? "; bridge not running: from the arguments only" : ""}${look.bad?.length ? `; no picture "${look.bad.join('", "')}"` : ""})` : "") +
+        (plain?.length ? ` (picture${plain.length > 1 ? "s" : ""}: ${[...new Set(plain.slice(0, made.length).map(p => p.key ?? p.img))].join(", ")})` : ""));
     }
     // then the engine dresses the map once: a known person's pick avoids what the others on it wear
     if (tiedHere && globalThis.MalusLooks) { try { await globalThis.MalusLooks.dressScene(scene, {}); } catch (e) { dressed = `looks not applied: ${e.message}`; } }

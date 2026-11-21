@@ -41,7 +41,7 @@ voice: <cast.json key, if they have one>
 actor: <Foundry actor name, if one exists>
 group:                   # family or faction AS THE PARTY KNOWS IT (shown to players); blank if none or secret
 seen_as: <how the party would describe them before they know them: "Hooded man", "Innkeeper">
-seen_token:              # optional: a plain picture key for the stranger look ("watchman"), or "unknown" (face hidden)
+seen_token:              # optional: a plain picture key for the stranger look ("watchman"), or "unknown" (face hidden: a masked picture, never a question mark)
 token:                   # the known picture: a key from foundry\token-pictures.json ("pedlar") or a file path (a woodcut)
 ---
 ## At the table

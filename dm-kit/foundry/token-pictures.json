@@ -1,5 +1,5 @@
 {
- "about": "The token pictures known NPCs can wear (brief project-files/briefs/token-art-known.md). File paths and our own tags only, never art: the pictures stay in the Foundry modules. Made 2026-11-20 by looking at contact sheets of wfrp4e-core/tokens (staged from the PC, never committed). key: what the DM and the cards use (token: pedlar). token: the picture on the map; portrait: the bigger one for the journal. trades: words in seen_as or faces{want} it fits. species and sex: what the picture shows (no sex: the picture doesn't show it). plain: says nothing about who someone is (a stranger's picture; for dwarfs, elves and halflings the least telling one). A picture of a book's named person is never here (notGeneric lists them).",
+ "about": "The token pictures known NPCs can wear (brief project-files/briefs/token-art-known.md). File paths and our own tags only, never art: the pictures stay in the Foundry modules. Made 2026-11-20 by looking at contact sheets of wfrp4e-core/tokens (staged from the PC, never committed). key: what the DM and the cards use (token: pedlar). token: the picture on the map; portrait: the bigger one for the journal. trades: words in seen_as or faces{want} it fits. species and sex: what the picture shows (no sex: the picture doesn't show it). plain: says nothing about who someone is (a stranger's picture; for dwarfs, elves and halflings the least telling one). A picture of a book's named person is never here (notGeneric lists them). masked: the face is hidden (hood, mask, hat pulled low): what a hidden face wears (face: \"hidden\", seen_token: unknown). No question marks (Dustin, 2026-11-21: \"dont do question marks. just use token images\"): blank lists the silhouettes (the WFRP4e and Core question-mark pictures, Foundry's mystery man); no NPC token ever wears one, so none is in pictures. unknown is the word that means a hidden face. Masked pictures and the trades added 2026-11-21 (advisor: lawyer; lawyer: scribe; cavalryman: mercenary) were chosen by looking at the pictures staged from the PC.",
  "unknown": "unknown",
  "generic": [
   "^icons/",
@@ -12,11 +12,6 @@
  ],
  "pictures": [
   {
-   "key": "unknown",
-   "token": "modules/wfrp4e-core/tokens/unknown.webp",
-   "note": "a silhouette: only for a hidden face (hooded, masked, in the dark)"
-  },
-  {
    "key": "advisor",
    "token": "modules/wfrp4e-core/tokens/advisor.webp",
    "portrait": "modules/wfrp4e-core/tokens/popout/advisor.webp",
@@ -26,7 +21,10 @@
     "counsellor",
     "chancellor",
     "steward",
-    "official"
+    "official",
+    "lawyer",
+    "advocate",
+    "notary"
    ],
    "species": "human",
    "sex": "male"
@@ -204,7 +202,9 @@
     "sergeant",
     "officer",
     "captain",
-    "veteran"
+    "veteran",
+    "mercenary",
+    "sellsword"
    ],
    "species": "human",
    "sex": "male"
@@ -481,7 +481,8 @@
     "advocate",
     "notary",
     "barrister",
-    "clerk"
+    "clerk",
+    "scribe"
    ],
    "species": "human",
    "sex": "female"
@@ -607,7 +608,8 @@
     "highwayman",
     "bandit"
    ],
-   "species": "human"
+   "species": "human",
+   "masked": true
   },
   {
    "key": "pedlar",
@@ -734,7 +736,8 @@
     "pirate",
     "bargee"
    ],
-   "species": "human"
+   "species": "human",
+   "masked": true
   },
   {
    "key": "road-warden",
@@ -908,7 +911,8 @@
     "pickpocket"
    ],
    "species": "human",
-   "sex": "male"
+   "sex": "male",
+   "masked": true
   },
   {
    "key": "townsman",
