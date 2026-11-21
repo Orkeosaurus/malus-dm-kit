@@ -16,6 +16,11 @@ The table hand's calls (2026-11-21, brief project-files/briefs/haiku-small-jobs.
 hand:scribe, hand:test, one fresh Haiku call each) get their own lines under each conversation: calls by kind,
 tokens, failures, the dollars, and how many quiet-table nudges a QUIET answer saved the DM. The gatekeeper's
 verdicts (kind "gate", gate.py, issue #35) count with them as the job "gate"; gate_report.py says what they did.
+
+The fight desk (2026-11-21, brief project-files/briefs/haiku-fights-and-help.md, issue #33) has its own lines too:
+its turns (kind "fight:<kind>", "fight:report" for the report) and one "fight" line per fight it told (how it
+ended: ended, handback, failed). They give the fights, the desk's turns by kind, each fight's starting size, the
+peak, the failures and the dollars; none of it counts as a DM turn.
 """
 import datetime as dt
 import json
@@ -29,6 +34,8 @@ PRICES = {
     "haiku": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write_1h": 0.20, "cache_write_5m": 0.125},
 }
 HAND = "hand:"            # the table hand's kinds (table_hand.py)
+FIGHT = "fight:"          # the fight desk's turns (fight_desk.py); its close line is kind "fight"
+FIGHT_HOW = (("ended", "ended"), ("handback", "handed back"), ("failed", "failed"))
 TURN_KINDS = ("player", "roll", "raw", "alert", "quiet", "handover", "startup")
 NIGHT_STARTS = 6          # a night runs from 06:00 to 06:00, so a game past midnight is one night
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -101,6 +108,9 @@ def summarize(lines):
         if kind.startswith(HAND) or kind == "gate":
             _hand(s, rec, "gate" if kind == "gate" else kind[len(HAND):])
             continue
+        if kind.startswith(FIGHT) or kind == "fight":
+            _fight(s, rec, kind)
+            continue
         if kind == "refresh":
             s["refreshes"].append(rec)
             continue
@@ -154,6 +164,33 @@ def _hand(s, rec, job):
         h["unpriced"] += 1
     else:
         h["dollars"] += total
+
+
+def _fight(s, rec, kind):
+    """One fight desk line into its mode's summary: a turn ("fight:<kind>") or a fight's close ("fight")."""
+    f = s.setdefault("fight", {"turns": 0, "kinds": {}, "fights": {}, "starts": [], "peak": 0, "whys": [],
+                               "tokens": {"input": 0, "cache_read": 0, "cache_write": 0, "output": 0},
+                               "dollars": 0.0, "unpriced": 0})
+    if kind == "fight":
+        how = rec.get("how") or "?"
+        f["fights"][how] = f["fights"].get(how, 0) + 1
+        if isinstance(rec.get("start_ctx"), (int, float)) and rec["start_ctx"] > 0:
+            f["starts"].append(rec["start_ctx"])
+        if how == "failed":
+            f["whys"].append(f"{_hm(rec['t'])} {rec.get('why')}")
+        return
+    f["turns"] += 1
+    k = kind[len(FIGHT):]
+    f["kinds"][k] = f["kinds"].get(k, 0) + 1
+    for t in f["tokens"]:
+        f["tokens"][t] += int(rec.get(t) or 0)
+    if isinstance(rec.get("ctx"), (int, float)):
+        f["peak"] = max(f["peak"], rec["ctx"])
+    total, _ = cost(rec)
+    if total is None:
+        f["unpriced"] += 1
+    else:
+        f["dollars"] += total
 
 
 def _k(n):
@@ -222,6 +259,20 @@ def render(summary, title):
                 lines.append(f"    quiet table: {h['quiet_saved']} of {h['jobs']['quiet']} nudge(s) answered QUIET, "
                              f"so the DM had no turn for them")
             grand += h["dollars"]
+        f = s.get("fight")
+        if f:
+            t = f["tokens"]
+            hows = ", ".join(f"{name} {f['fights'].get(how, 0)}" for how, name in FIGHT_HOW)
+            kinds = ", ".join(f"{k} {v}" for k, v in sorted(f["kinds"].items(), key=lambda x: -x[1]))
+            lines.append(f"  fight desk: {sum(f['fights'].values())} fight(s) ({hows}), {f['turns']} turn(s)"
+                         + (f" ({kinds})" if kinds else ""))
+            lines.append(f"    size: start {', '.join(_k(c) for c in f['starts']) or 'none'}; peak {_k(f['peak'])}")
+            lines.append(f"    tokens: cache read {_k(t['cache_read'])}, cache written {_k(t['cache_write'])}, "
+                         f"input {_k(t['input'])}, output {_k(t['output'])}; API-equivalent ${f['dollars']:.2f}"
+                         + (f" ({f['unpriced']} turn(s) unpriced)" if f["unpriced"] else ""))
+            for why in f["whys"]:
+                lines.append(f"    failed: {why}")
+            grand += f["dollars"]
     lines.append("")
     lines.append(f"Night total, API-equivalent: ${grand:.2f}")
     return "\n".join(lines)

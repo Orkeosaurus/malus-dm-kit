@@ -454,6 +454,29 @@ def check_gate(c, st, get=get_json):
                   "once the Gamemaster window is open.")
 
 
+def check_fight(c, st, guide=None, config=None):
+    """The fight desk (2026-11-21, brief haiku-fights-and-help.md, issue #33): every section its guide is cut from is still
+    in the DM's guide, read from the files (so it shows with the bridge down too), and where its switch sends fights."""
+    import fight_desk as FD
+    name = "Fight desk (Haiku tells fights)"
+    config = config or os.path.join(HERE, "fight-config.json")
+    if not os.path.exists(config):
+        return None
+    fc = FD.load_config(config)
+    try:
+        with open(guide or os.path.join(DM_DIR, "CLAUDE.md"), encoding="utf-8") as f:
+            _, missing = FD.cut(f.read(), fc["sections"])
+    except OSError as e:
+        return result("fight", name, "warn", f"The DM's guide could not be read ({e.__class__.__name__}).", "Tell Claude.")
+    if missing:
+        return result("fight", name, "warn", "The DM's guide no longer has " + "; ".join(f'"{m}"' for m in missing)
+                      + ", so every fight stays with the DM tonight.",
+                      "Nothing to do before play. Tell Claude: the list in panel\\fight-config.json must match the guide.")
+    where = {m: "the fight desk" if FD.desk_on(fc, m) else "the DM" for m in ("tutorial", "campaign")}
+    return result("fight", name, "ok", f"Ready: sandbox fights go to {where['tutorial']}, campaign fights to "
+                  f"{where['campaign']}.")
+
+
 def check_players(c, st):
     h = fresh_health(c, st)
     if not h:
@@ -506,7 +529,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
-         "local", "hand", "gate", "space", "players", "versions"]
+         "local", "hand", "gate", "fight", "space", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -515,7 +538,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "hand": check_hand,
-        "gate": check_gate,
+        "gate": check_gate, "fight": check_fight,
         "space": check_space,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }

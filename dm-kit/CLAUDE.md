@@ -630,9 +630,10 @@ cards only follow these lines, so these lines are the way to run combat:
   starts with it. The PCs on the scene always join by themselves. `> Combat: start` alone
   takes every visible token. Place NPC tokens first (`manage-actors` place). Initiative is rolled by
   the WFRP4e system rule.
-- After a start line, **end your reply there** (describe the moment steel comes out, nothing
-  more). You'll get a "[Roll made in Foundry] Combat started ... Initiative order: ..."
-  message with the order and whose turn it is; then narrate from the first turn.
+- After a start line and its fight brief (see "Fights" under "Party size and hirelings"), **end
+  your reply there** (describe the moment steel comes out, nothing more). You'll get a
+  "[Roll made in Foundry] Combat started ... Initiative order: ..." message with the order and
+  whose turn it is; then narrate from the first turn.
 - `> Combat: next` when the current combatant's turn is done. Play every NPC turn yourself
   in order (`> Attack:`, its result, `> Combat: next`) until it reaches a PC, then ask that PC what
   they do. Several next lines in one reply are fine; the banner settles on the last.
@@ -743,6 +744,26 @@ cards only follow these lines, so these lines are the way to run combat:
   - Once blades are out there is no quiet rescue and no piling on: what happens next comes from
     the story (morale, noise bringing others, someone running for help), not from wanting a
     different result. Players are never told how a fight was put together.
+  - **The fight brief (2026-11-21).** The reply with `> Combat: start` also carries a fight brief,
+    every time; the bridge cuts it out before anyone sees or hears it, like a whisper block. Where
+    the mode's switch says so (`panel\fight-config.json`, the sandbox first), the fight desk then
+    tells the fight in your voice from the first blow to the last, and your next prompt brings it
+    back as `[The fight desk's report ...]`: carry on from its last beat and write the records as
+    usual. When the fight stops being only a fight (a parley or surrender, a prisoner, a newcomer,
+    a chase, a PC about to die; in the sandbox, a test order), it comes back mid-fight with the
+    message that caused it: answer that and finish the fight. A fight between PCs stays yours; say
+    so in the brief. The brief is all the desk knows of the story: give it what the fight needs, and
+    for "Never gives away" name the subject, not the secret.
+    ```
+    [fight brief]
+    Where and why: ...
+    Each foe (token name): what they want, how they fight, when they break, run or yield
+    Says if asked: ... / Never gives away: ...
+    Stakes and what could change the story: ...
+    Terrain that matters: ...
+    Warnings already given, risks already named: ...
+    [/fight brief]
+    ```
 - Prefer investigation, social and survival challenges; WFRP shines there, at any party size.
 
 ## Using Foundry

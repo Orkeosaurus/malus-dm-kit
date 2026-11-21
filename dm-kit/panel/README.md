@@ -78,8 +78,8 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
 - **Token counts:** every DM turn's real counts go to `panel\logs\usage.jsonl` (with the tools and
   macros it called). `python panel\usage_report.py` prints the latest night (06:00 to 06:00):
   turns, sizes by hour, refreshes, tools and an API-equivalent price as a yardstick;
-  `usage_report.py 2026-11-20` a given night, `--all` everything. The table hand's calls get their
-  own lines under each conversation.
+  `usage_report.py 2026-11-20` a given night, `--all` everything. The table hand's calls and the fight
+  desk's turns get their own lines under each conversation.
 - **Table hand (GM only, since 2026-11-21, brief `project-files/briefs/haiku-small-jobs.md`):** small
   chores that cost the DM a whole turn go to a fresh Haiku call instead (about 1,700 tokens each, no
   tools, no connectors, public table text only, one fixed menu of answers). Four of them:
@@ -119,6 +119,24 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   `panel\logs\gate.log`, nothing changed) until you have played with it and read
   `python panel\gate_report.py`. The request list is `dm-kit\hand\requests.json`, its instructions
   `dm-kit\hand\gate.md`. Check Malus says whether it is warm.
+- **Fight desk (since 2026-11-21, brief `project-files/briefs/haiku-fights-and-help.md`, issue #33):** a
+  fight the DM opens with `> Combat: start` and a fight brief goes to a Haiku "fight desk" for its blows:
+  a third conversation of its own, in `J:\warhammer fantasy roleplay\Malus Fight` (the bridge makes it at
+  start: its `CLAUDE.md` is `dm-kit\fight\HEAD.md` plus the fight sections cut word for word from the
+  DM's guide). It takes the next message after the brief, tells the fight in the DM's voice through
+  Foundry, and gives the fight back with a report when it ends (`> Combat: end`), or at once when it
+  stops being only a fight (a parley or surrender, a prisoner, a newcomer, a chase, a PC about to die
+  or burn Fate, a PC attacking a PC): then the DM answers that same message. An error, a slow turn
+  (6 min) or a desk past 100K hands the fight back too, with the exchanges word for word; no message is
+  ever lost, and the table cannot tell. The DM's own conversation never sees the desk's turns, only the
+  report. A fight between PCs, or with no brief, stays with the DM. Each fight's record is
+  `panel\logs\fight-<mode>-<time>.md`; its tokens are in the usage report. Switches in
+  `panel\fight-config.json`: sandbox `haiku`, campaign `sonnet` (the DM tells every fight) until you
+  have played with it; a guide heading it cannot find switches it off for the night (Check Malus
+  says so). `GET /fight?mode=tutorial` shows the desk. For the PC test,
+  `POST /fight {"mode": "tutorial", "set": "sonnet", "seconds": 600}` holds a switch for a while (never
+  written to the file) and `POST /fight {"mode": "tutorial", "kill": true}` ends the desk's process
+  mid-fight, so the DM takes the fight back.
 
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
 the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in

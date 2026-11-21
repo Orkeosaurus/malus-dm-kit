@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const { forViewer, stateForViewer, isSecret } = await import(
+const { forViewer, stateForViewer, isSecret, hideDesk } = await import(
   pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/private.js")).href);
 
 const SABLE = { id: "uSable", isGM: false }, RIKI = { id: "uRiki", isGM: false }, GM = { id: "uGM", isGM: true };
@@ -92,3 +92,22 @@ test("a fights-by-code line is for GM logins only; any other roll line is for ev
   assert.deepEqual(forViewer(h, RIKI).map((e) => e.role), ["hidden", "hidden", "roll"], "a player: placeholders, indexes kept");
   assert.deepEqual(forViewer(h, GM), h, "a GM login sees them as they are");
 });
+
+test("the fight desk's lines are never shown, whoever looks (issue #33)", () => {
+  const e = { role: "dm", t: 9, text: "Steel rasps.\n\n[fight brief]\nWhere and why: the yard.\n[/fight brief]\n\n> Combat: start Thug",
+    beats: [{ text: "Steel rasps.", say: "Steel rasps." }, { text: "[fight brief]\nWhere and why: the yard.", say: "" },
+      { text: "[/fight brief]", say: "" }, { text: "", say: "", rules: "Combat: start Thug" }] };
+  const back = { role: "dm", t: 10, text: "> Fight: to the DM they yield", beats: [{ text: "", say: "", rules: "Fight: to the DM they yield" }] };
+  for (const viewer of [SABLE, GM, null]) {
+    const [a, b] = forViewer([e, back], viewer);
+    assert.equal(a.text, "Steel rasps.\n\n> Combat: start Thug");
+    assert.deepEqual(a.beats.map((x) => x.text || x.rules), ["Steel rasps.", "Combat: start Thug"]);
+    assert.equal(b.text, "");
+    assert.deepEqual(b.beats, []);
+  }
+  assert.equal(hideDesk("A.\n[fight brief]\nnever closed"), "A.");
+  assert.equal(hideDesk(">  **Fight:** to the DM parley\nThe thug drops his club."), "The thug drops his club.");
+  const plain = { role: "dm", text: "The fight goes on.", beats: [] };
+  assert.equal(forViewer([plain], SABLE)[0], plain);            // anything else is left as it is
+});
+

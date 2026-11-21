@@ -213,5 +213,22 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.check({"health": None}, on)["state"], "info")
 
 
+class Fight(unittest.TestCase):
+    """The fight desk's line (2026-11-21, issue #33): its sections are all in the guide, and where fights go."""
+    def test_the_real_files_and_a_missing_heading(self):
+        r = cm.check_fight(C, {})
+        self.assertEqual(r["state"], "ok")
+        self.assertIn("sandbox fights go to the fight desk, campaign fights to the DM", r["detail"])
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "fight-config.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"campaign": "sonnet", "tutorial": "haiku", "sections": ["## RULE ZERO", "## Gone Rules"]}, f)
+            r = cm.check_fight(C, {}, config=p)
+            self.assertEqual(r["state"], "warn")
+            self.assertIn('"## Gone Rules"', r["detail"])
+            self.assertIn("every fight stays with the DM", r["detail"])
+            self.assertIsNone(cm.check_fight(C, {}, config=os.path.join(d, "none.json")))
+
+
 if __name__ == "__main__":
     unittest.main()

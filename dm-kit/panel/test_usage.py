@@ -139,6 +139,39 @@ class Report(unittest.TestCase):
                      "quiet table: 1 of 2 nudge(s) answered QUIET"):
             self.assertIn(want, out)
 
+    def test_fight_desk(self):
+        """The fight desk's turns and closes (issue #33) are their own section, never DM turns."""
+        t0 = time.mktime((2026, 11, 20, 21, 0, 0, 0, 0, -1))
+        mk = lambda dt, **kw: {"t": t0 + dt, "mode": "tutorial", **kw}
+        haiku = {"model": "claude-haiku-5-5", "requests": 2, "input": 10, "cache_read": 20_000, "cache_write": 8_000,
+                 "output": 500}
+        lines = [
+            mk(0, kind="player", model="claude-sonnet-5-5", requests=1, input=5, cache_read=50_000, output=200, ctx=60_000),
+            mk(10, kind="fight:player", desk="fight-210010", ctx=8_000, base=8_000, **haiku),
+            mk(20, kind="fight:roll", desk="fight-210010", ctx=12_000, base=8_000, **haiku),
+            mk(30, kind="fight:report", desk="fight-210010", ctx=14_000, base=8_000, **haiku),
+            mk(31, kind="fight", desk="fight-210010", how="ended", turns=3, start_ctx=8_000, ctx=14_000, report=True,
+               seconds=31.0),
+            mk(40, kind="fight:player", desk="fight-210040", ctx=9_000, base=9_000, **haiku),
+            mk(41, kind="fight", desk="fight-210040", how="handback", why="a parley", turns=1, start_ctx=9_000, ctx=9_000,
+               report=True, seconds=1.0),
+            mk(50, kind="fight", desk="fight-210050", how="failed", why="it took too long", turns=0, start_ctx=None, ctx=0,
+               report=False, seconds=360.0),
+        ]
+        s = UR.summarize(lines)["tutorial"]
+        self.assertEqual((s["turns"], s["kinds"]), (1, {"player": [1, 1]}), "the desk's turns are not DM turns")
+        f = s["fight"]
+        self.assertEqual((f["turns"], f["kinds"], f["fights"]), (4, {"player": 2, "roll": 1, "report": 1},
+                                                                 {"ended": 1, "handback": 1, "failed": 1}))
+        self.assertEqual((f["starts"], f["peak"]), ([8_000, 9_000], 14_000))
+        one = (10 * 0.10 + 20_000 * 0.01 + 8_000 * 0.20 + 500 * 0.50) / 1e6
+        self.assertAlmostEqual(f["dollars"], 4 * one)
+        out = UR.render(UR.summarize(lines), "Night")
+        for want in ("sandbox: 1 turns", "fight desk: 3 fight(s) (ended 1, handed back 1, failed 1), 4 turn(s) "
+                     "(player 2, roll 1, report 1)", "start 8K, 9K; peak 14K", "it took too long"):
+            self.assertIn(want, out)
+        self.assertAlmostEqual(float(out.rsplit("$", 1)[1]), round(4 * one + (5 * 2.00 + 50_000 * 0.10 + 200 * 10.00) / 1e6, 2))
+
     def test_empty(self):
         self.assertIn("no lines", UR.render({}, "Night"))
 

@@ -1,0 +1,27 @@
+{
+ "note": "The fight desk's switch per mode (haiku: the fight desk tells a fight; sonnet: the DM does) and the sections of dm-kit\\CLAUDE.md its guide is cut from, by the start of a line. Changed by Dustin's word only. Brief project-files/briefs/haiku-fights-and-help.md, issue #33.",
+ "campaign": "sonnet",
+ "tutorial": "haiku",
+ "sections": [
+  "## RULE ZERO",
+  "## Your voice",
+  "- **Strangers by what the eye can tell",
+  "**Danger, fairly",
+  "**PC against PC",
+  "**Fortune, Resolve and Resilience",
+  "**Psychology",
+  "## Rules: how we resolve things",
+  "## Combat: you run Foundry's combat tracker",
+  "## Private whispers",
+  "## Narrator voice",
+  "- **No debuffs.**",
+  "- Open a fight by saying",
+  "- Once blades are out",
+  "- **An NPC that moves must really get there**",
+  "- **Dead NPCs",
+  "**Status.**",
+  "| `where",
+  "| `cast",
+  "| `reveal"
+ ]
+}

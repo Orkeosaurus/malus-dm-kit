@@ -1,0 +1,729 @@
+"""The fight desk (2026-11-21, brief project-files/briefs/haiku-fights-and-help.md part A, issue #33).
+Run in the panel folder:  python -m unittest test_fight_desk -v
+The pure parts (fight_desk.py) first, then the bridge with faked Claude Code processes (the harness of
+test_refresh): nothing is started, killed, spoken or written outside a temporary folder.
+"""
+import json
+import os
+import tempfile
+import time
+import unittest
+
+import fight_desk as FD
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GUIDE = os.path.join(os.path.dirname(HERE), "CLAUDE.md")
+HEAD = os.path.join(os.path.dirname(HERE), "fight", "HEAD.md")
+CONFIG = os.path.join(HERE, "fight-config.json")
+
+SMALL_GUIDE = """# The guide
+
+## RULE ZERO: never act for a PC
+Never.
+Not ever.
+
+## Your voice
+- Grim.
+- **Talk in beats.** Short.
+  Pages of one or two sentences.
+
+## Running the table
+**Danger, fairly (full lethality)**
+- Signs first.
+- A way out.
+
+**PC against PC (allowed)**
+- It happens.
+
+**Rulings**
+- Answer briefly.
+
+## Party size
+- **Fights (Dustin).** Two kinds.
+  - **Book fights:** as written.
+    More of it.
+  - **No debuffs.** A creature is weaker only for a reason.
+    Never lower Wounds.
+  - Open a fight by saying what each group does.
+- Prefer investigation.
+
+## Places on the fly (Scene Maker)
+| Action | Use |
+|---|---|
+| `find {}` | Maps. |
+| `where {}` | Ways in. |
+| `cast {who}` | Foes. |
+"""
+
+
+class Config(unittest.TestCase):
+    def test_the_file_in_the_repo(self):
+        with open(CONFIG, encoding="utf-8") as f:
+            raw = json.load(f)
+        self.assertEqual(raw["campaign"], "sonnet")          # campaign fights stay with the DM until Dustin says
+        self.assertEqual(raw["tutorial"], "haiku")           # sandbox fights go to the desk
+        c = FD.load_config(CONFIG)
+        self.assertFalse(FD.desk_on(c, "campaign"))
+        self.assertTrue(FD.desk_on(c, "tutorial"))
+        self.assertEqual(c["sections"], raw["sections"])
+
+    def test_missing_or_broken_keeps_every_fight_with_the_dm(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "fight-config.json")
+            self.assertFalse(FD.desk_on(FD.load_config(p), "tutorial"))
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("{not json")
+            self.assertFalse(FD.desk_on(FD.load_config(p), "tutorial"))
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"tutorial": "HAIKU", "sections": "## RULE ZERO"}, f)
+            c = FD.load_config(p)
+            self.assertTrue(FD.desk_on(c, "tutorial"))
+            self.assertEqual(c["sections"], FD.SECTIONS)      # a list or the built-in one
+
+    def test_every_section_is_in_the_real_guide(self):
+        with open(GUIDE, encoding="utf-8") as f:
+            text, missing = FD.cut(f.read(), FD.load_config(CONFIG)["sections"])
+        self.assertEqual(missing, [])
+        for want in ("## RULE ZERO", "## Combat: you run Foundry's combat tracker", "No debuffs.", "`reveal {who",
+                     "**Status.**", "[whisper <PC name>]", "{Otto} \"We're full, I said.\""):
+            self.assertIn(want, text)
+        for never in ("## The campaign spine", "Gundrik", "Miri", "Lambert", "## Session recaps", "campaign-arc.md",
+                      "## Ambient sound", "| `make {place"):
+            self.assertNotIn(never, text)                     # no plot, no PC names, no maps and music
+
+    def test_the_cut_is_well_under_the_whole_guide(self):
+        with open(GUIDE, encoding="utf-8") as f:
+            guide = f.read()
+        text, _ = FD.cut(guide, FD.load_config(CONFIG)["sections"])
+        with open(HEAD, encoding="utf-8") as f:
+            head = f.read()
+        self.assertLess(len(text), len(guide) / 3)
+        self.assertLess(FD.tokens(head + text), 15_000)       # the target is under 30K with Claude Code's own part
+
+
+class Cut(unittest.TestCase):
+    def test_by_heading_bold_paragraph_bullet_and_row(self):
+        text, missing = FD.cut(SMALL_GUIDE, ["## RULE ZERO", "**Danger, fairly", "- **No debuffs.**", "| `where",
+                                             "- **Talk in beats.**"])
+        self.assertEqual(missing, [])
+        self.assertIn("## RULE ZERO: never act for a PC\nNever.\nNot ever.", text)
+        self.assertNotIn("## Your voice\n- Grim.", text)                # only the bullet asked for
+        self.assertIn("- **Talk in beats.** Short.\n  Pages of one or two sentences.", text)
+        self.assertIn("**Danger, fairly (full lethality)**\n- Signs first.\n- A way out.", text)
+        self.assertNotIn("PC against PC", text)                         # the bold paragraph stops at the next one
+        self.assertIn("  - **No debuffs.** A creature is weaker only for a reason.\n    Never lower Wounds.", text)
+        self.assertNotIn("Open a fight", text)                          # the bullet stops at its sibling
+        self.assertNotIn("Book fights", text)
+        self.assertIn("| `where {}` | Ways in. |", text)
+        self.assertNotIn("`cast", text)
+        # each piece under the heading it came from, once, in the guide's order
+        self.assertLess(text.index("## RULE ZERO"), text.index("## Your voice"))
+        self.assertLess(text.index("## Running the table"), text.index("## Party size"))
+        self.assertEqual(text.count("## Places on the fly"), 1)
+
+    def test_a_missing_heading_is_named(self):
+        text, missing = FD.cut(SMALL_GUIDE, ["## RULE ZERO", "## Combat", "**Psychology"])
+        self.assertEqual(missing, ["## Combat", "**Psychology"])
+        self.assertIn("## RULE ZERO", text)
+
+    def test_overlaps_are_given_once(self):
+        text, _ = FD.cut(SMALL_GUIDE, ["## Party size", "- **No debuffs.**"])
+        self.assertEqual(text.count("No debuffs."), 1)
+        self.assertEqual(text.count("## Party size"), 1)
+
+    def test_build_writes_the_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            guide, head, settings = (os.path.join(d, n) for n in ("CLAUDE.md", "HEAD.md", "settings.json"))
+            with open(guide, "w", encoding="utf-8") as f:
+                f.write(SMALL_GUIDE)
+            with open(head, "w", encoding="utf-8") as f:
+                f.write("# The fight desk\nThe DM's folder is {dm_dir}.\n")
+            with open(settings, "w", encoding="utf-8") as f:
+                json.dump({"enabledPlugins": {"grill@x": False}, "hooks": {"Stop": []}}, f)
+            folder = os.path.join(d, "Malus Fight")
+            got = FD.build(folder, guide, head, ["## RULE ZERO", "| `cast"], r"J:\Malus DM", settings)
+            self.assertEqual(got["missing"], [])
+            with open(os.path.join(folder, "CLAUDE.md"), encoding="utf-8") as f:
+                body = f.read()
+            self.assertTrue(body.startswith("# The fight desk\nThe DM's folder is J:\\Malus DM."))
+            self.assertIn("## RULE ZERO", body)
+            self.assertIn("`cast {who}`", body)
+            self.assertEqual(got["tokens"], FD.tokens(body))
+            with open(os.path.join(folder, ".claude", "settings.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"enabledPlugins": {"grill@x": False}})   # the DM's plugins off, no hooks
+            got = FD.build(folder, guide, head, ["## RULE ZERO", "## Gone"], r"J:\Malus DM", settings)
+            self.assertEqual(got["missing"], ["## Gone"])
+
+
+class Lines(unittest.TestCase):
+    REPLY = ("Steel rasps from three scabbards.\n\n[fight brief]\nWhere and why: the hub yard, a debt.\n"
+             "Each foe (token name): Thug 1, Thug 2: want the coin; run when one falls.\n[/fight brief]\n\n"
+             "> Combat: start Thug")
+
+    def test_the_brief_is_cut_out(self):
+        text, brief = FD.take_brief(self.REPLY)
+        self.assertEqual(text, "Steel rasps from three scabbards.\n\n> Combat: start Thug")
+        self.assertTrue(brief.startswith("Where and why: the hub yard"))
+        self.assertTrue(brief.endswith("run when one falls."))
+        self.assertEqual(FD.take_brief("No brief here.\n> Combat: start"), ("No brief here.\n> Combat: start", None))
+        text, brief = FD.take_brief("A.\n[Fight Brief]\nx\n[/fight brief]\nB.\n[fight brief]\ny\n[/fight brief]")
+        self.assertEqual((text, brief), ("A.\n\nB.", "x\n\ny"))
+        text, brief = FD.take_brief("A.\n[fight brief]\nnever closed")      # never shown, even unclosed
+        self.assertEqual((text, brief), ("A.", "never closed"))
+
+    def test_the_hand_back_line(self):
+        self.assertEqual(FD.take_handback("> Fight: to the DM they offer to yield"), ("", "they offer to yield"))
+        self.assertEqual(FD.take_handback("The thug drops his club.\n>  **Fight:** to the DM  parley\n"),
+                         ("The thug drops his club.", "parley"))
+        self.assertEqual(FD.take_handback("> Fight: to the DM"), ("", "no reason given"))
+        self.assertEqual(FD.take_handback("> Combat: next\nThe fight goes on."), ("> Combat: next\nThe fight goes on.", None))
+
+    def test_names(self):
+        self.assertEqual(FD.start_names("x\n> Combat: start Thug, Bandit 2 and Mutant"), ["Thug", "Bandit 2", "Mutant"])
+        self.assertEqual(FD.start_names("> **Combat:** start"), [])
+        self.assertIsNone(FD.start_names("> Combat: next"))
+        self.assertEqual(FD.order_names("Combat started, round 1. Initiative order: 1. Miri (Tutorial) (14), "
+                                        "2. Bandit 1 (12), 3. Gundrik (9). It is Miri (Tutorial)'s turn."),
+                         ["Miri (Tutorial)", "Bandit 1", "Gundrik"])
+        self.assertEqual(FD.order_names("Combat started. Initiative order: Miri, Bandit."), ["Miri", "Bandit"])
+        self.assertEqual(FD.order_names("Gundrik rolled Dodge: 23 against 40."), [])
+
+    def test_a_fight_between_pcs(self):
+        pcs = ["Miri (Tutorial)", "Gundrik (Tutorial)"]
+        self.assertTrue(FD.pc_fight(["Miri", "Gundrik (Tutorial)"], pcs, ""))
+        self.assertFalse(FD.pc_fight(["Miri", "Thug"], pcs, ""))
+        self.assertFalse(FD.pc_fight([], pcs, ""))                       # "start" alone: the brief must say
+        self.assertTrue(FD.pc_fight([], pcs, "Where and why: Miri turns on Gundrik, PC against PC."))
+        self.assertTrue(FD.pc_fight(["Thug"], pcs, "A fight between the PCs, the thug only watches."))
+        self.assertFalse(FD.pc_fight(["Miri"], [], ""))                  # nobody known: never guessed a PC
+
+
+class Prompts(unittest.TestCase):
+    def test_the_first_prompt(self):
+        groups = [[{"role": "player", "text": "[As Miri] I draw.", "t": 1.0}, {"role": "dm", "text": "Steel.", "t": 2.0}]]
+        p = FD.intro_prompt("Where and why: the yard.", groups, "[NPC cards, from the DM Helper.]\nOtto")
+        for want in ("Where and why: the yard.", "I draw.", "DM (", "Steel.", "[NPC cards", "`status`"):
+            self.assertIn(want, p)
+        self.assertLess(p.index("[fight brief]"), p.index("I draw."))
+
+    def test_the_report_and_the_blocks_for_the_dm(self):
+        r = FD.report_prompt("ended")
+        for want in ("nothing you write now is shown", "## Who is hurt, dead, fled or taken", "## Where everyone stands",
+                     "## The last beat and the question left hanging"):
+            self.assertIn(want, r)
+        self.assertIn("they want terms", FD.report_prompt("handback", "they want terms"))
+        groups = [[{"role": "dm", "text": "The last thug runs.", "t": 2.0}]]
+        b = FD.back_block("ended", "## Who is hurt\nUdo, 3 Wounds.", groups, r"panel\logs\fight-tutorial-x.md")
+        for want in ("fight desk", "Udo, 3 Wounds.", "The last thug runs.", r"panel\logs\fight-tutorial-x.md", "over"):
+            self.assertIn(want, b)
+        b = FD.back_block("handback", "## Where everyone stands\nby the well", groups, "x.md", "they yield")
+        self.assertIn("they yield", b)
+        self.assertIn("still on", b)
+        self.assertIn("unanswered", b)
+        f = FD.failed_block("the fight desk took longer than 360 s", groups, "x.md")
+        for want in ("took longer than 360 s", "The last thug runs.", "x.md", "status", "still on"):
+            self.assertIn(want, f)
+
+    def test_the_command_line(self):
+        cmd = FD.command("claude", "tutorial")
+        self.assertEqual(cmd[cmd.index("--model") + 1], "claude-haiku-5-5")
+        self.assertEqual(cmd[cmd.index("--allowedTools") + 1], "mcp__foundry-mcp,Read")
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "Read")                 # no Edit, Write, Bash, Grep
+        self.assertNotIn("--resume", cmd)
+        self.assertIn("space: \"sandbox\"", cmd[cmd.index("--append-system-prompt") + 1])
+        self.assertNotIn("sandbox", FD.command("claude", "campaign")[-1])
+        self.assertIn("RULE ZERO", FD.command("claude", "campaign")[-1])
+
+
+class Log(unittest.TestCase):
+    def test_the_whole_fight_word_for_word(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "fight-tutorial-x.md")
+            hist = [{"role": "roll", "text": "Combat started.", "t": time.time()},
+                    {"role": "dm", "text": "The thug swings.", "t": time.time()},
+                    {"role": "note", "text": "The DM sent Miri a private note.", "t": time.time(), "secret": True}]
+            calls = [("Read", {"file_path": "C:\\x\\npcs\\udo.md"}), ("mcp__foundry-mcp__execute-macro", {"args": "y" * 900})]
+            FD.write_log(path, "tutorial", "Where and why: the yard.", hist, "ended", report="## Who is hurt\nnobody",
+                         calls=calls)
+            with open(path, encoding="utf-8") as f:
+                body = f.read()
+            for want in ("Where and why: the yard.", "Combat started.", "The thug swings.", "## Who is hurt\nnobody", "ended",
+                         "## The desk's tool calls", '- Read {"file_path": "C:\\\\x\\\\npcs\\\\udo.md"}'):
+                self.assertIn(want, body)
+            self.assertNotIn("y" * 600, body)           # a long input is cut
+
+
+# ---------------------------------------------------------------- the bridge, with faked Claude Code processes
+import queue  # noqa: E402
+import threading  # noqa: E402
+
+import bridge as B  # noqa: E402
+import npc_cards as N  # noqa: E402
+import refresh as RF  # noqa: E402
+
+
+def usage(ctx, out=50):
+    return {"input_tokens": 3, "cache_read_input_tokens": ctx - 1003 - out, "cache_creation_input_tokens": 1000,
+            "output_tokens": out}
+
+
+def said(proc, text, ctx=20_000):
+    proc.n += 1
+    return {"type": "assistant", "session_id": proc.sid, "parent_tool_use_id": None,
+            "message": {"id": f"m-{proc.pid}-{proc.n}", "model": proc.model,
+                        "content": [{"type": "text", "text": text}], "usage": usage(ctx)}}
+
+
+def tool(proc, name="mcp__foundry-mcp__execute-macro"):
+    proc.n += 1
+    return {"type": "assistant", "session_id": proc.sid, "parent_tool_use_id": None,
+            "message": {"id": f"m-{proc.pid}-{proc.n}", "model": proc.model,
+                        "content": [{"type": "tool_use", "id": f"t-{proc.n}", "name": name,
+                                     "input": {"macroId": "DM Helper", "args": {"action": "status"}}}],
+                        "usage": usage(20_000)}}
+
+
+def result(proc, error=False, text="done"):
+    return {"type": "result", "session_id": proc.sid, "is_error": error, "result": text, "num_turns": 1,
+            "usage": usage(1000)}
+
+
+class Proc:
+    """A Claude Code process: the DM's (Sonnet) or the fight desk's (Haiku). Each prompt gets what the test's script says."""
+    def __init__(self, test, pid, cmd, cwd):
+        self.test, self.pid, self.cmd, self.cwd = test, pid, cmd, cwd
+        self.model = cmd[cmd.index("--model") + 1]
+        self.desk = self.model == FD.MODEL
+        self.sid = f"{'desk' if self.desk else 'dm'}-{pid}"
+        self.q, self.alive, self.prompts, self.n = queue.Queue(), True, [], 0
+        self.stdin = self
+        self.stdout = iter(self.q.get, None)
+
+    def write(self, line):
+        prompt = json.loads(line)["message"]["content"]
+        self.prompts.append(prompt)
+        threading.Thread(target=self._answer, args=(prompt,), daemon=True).start()
+
+    def _answer(self, prompt):
+        for ev in (self.test.desk_script if self.desk else self.test.dm_script)(self, prompt):
+            if ev == "die":
+                self.end()
+            elif isinstance(ev, (int, float)):
+                time.sleep(ev)
+            elif self.alive:
+                self.q.put(json.dumps(ev) + "\n")
+
+    def flush(self):
+        pass
+
+    def poll(self):
+        return None if self.alive else 0
+
+    def wait(self):
+        return 0
+
+    def end(self):
+        if self.alive:
+            self.alive = False
+            self.q.put(None)
+
+
+_TMP = tempfile.TemporaryDirectory()
+_SAVED = {}
+PATHS = ("LOG", "LOGDIR", "USAGE_LOG", "REFRESH_CONFIG", "WATCH_CONFIG", "LOCAL_CONFIG", "ALERT_LOG", "PROMPT_LOG",
+         "SCREEN_LOG", "WHISPER_FILE", "HANDOVER_DIR", "SANDBOX_DIR", "FIGHT_CONFIG", "FIGHT_FOLDER", "HAND_LOG", "GATE_LOG")
+BRIEF = ("[fight brief]\nWhere and why: the hub yard, Udo's debt.\nEach foe (token name): Thug 1: wants the coin; runs when "
+         "hurt.\nSays if asked: Udo sent him. / Never gives away: who pays Udo.\nStakes and what could change the story: "
+         "the debt.\nTerrain that matters: the well.\nWarnings already given, risks already named: told it can kill.\n"
+         "[/fight brief]")
+STARTED = "Combat started, round 1. Initiative order: 1. Thug 1 (14), 2. Miri (Tutorial) (9). It is Thug 1's turn."
+REPORT = "## Who is hurt, dead, fled or taken\nThug 1 fled, 4 Wounds down.\n## Where everyone stands\nMiri by the well."
+
+
+def setUpModule():
+    for name in PATHS + ("STATE_FILES", "NPCS", "NPCS_SANDBOX", "SCRIBE", "ENGINE", "HAND", "GATE"):
+        _SAVED[name] = getattr(B, name)
+    for name in PATHS:
+        setattr(B, name, os.path.join(_TMP.name, os.path.basename(getattr(B, name))))
+    B.STATE_FILES = {"campaign": os.path.join(_TMP.name, "state.json"), "tutorial": os.path.join(_TMP.name, "state-t.json")}
+    B.SCRIBE = B.ENGINE = B.HAND = B.GATE = None
+    _SAVED["Popen"], _SAVED["run"] = B.subprocess.Popen, B.subprocess.run
+    _SAVED["_worker"] = B.DM._worker
+    _SAVED["TURN_SECONDS"], _SAVED["REPORT_SECONDS"] = FD.TURN_SECONDS, FD.REPORT_SECONDS
+    _SAVED["HAND_STATE"] = dict(B.HAND_STATE)
+
+
+def tearDownModule():
+    for name, value in _SAVED.items():
+        if name in ("Popen", "run"):
+            setattr(B.subprocess, name, value)
+        elif name == "_worker":
+            B.DM._worker = value
+        elif name in ("TURN_SECONDS", "REPORT_SECONDS"):
+            setattr(FD, name, value)
+        elif name == "HAND_STATE":
+            B.HAND_STATE.clear()
+            B.HAND_STATE.update(value)
+        else:
+            setattr(B, name, value)
+    _TMP.cleanup()
+
+
+class DeskCase(unittest.TestCase):
+    MODE = "tutorial"
+
+    def setUp(self):
+        for name in ("LOGDIR", "HANDOVER_DIR", "SANDBOX_DIR"):
+            os.makedirs(getattr(B, name), exist_ok=True)
+        for f in list(B.STATE_FILES.values()) + [B.USAGE_LOG]:
+            if os.path.exists(f):
+                os.remove(f)
+        for n in os.listdir(B.LOGDIR):
+            if n.startswith("fight-"):
+                os.remove(os.path.join(B.LOGDIR, n))
+        self.set_config(tutorial="haiku")
+        B.FIGHT_HOLD.clear()
+        self.npcs = os.path.join(_TMP.name, "npcs")
+        os.makedirs(self.npcs, exist_ok=True)
+        with open(os.path.join(self.npcs, "udo-brenner.md"), "w", encoding="utf-8") as f:
+            f.write("---\nname: Udo Brenner\naliases: [Udo]\nplace: hub inn\nmet: true\n---\n## Wants\nHis coin.\n")
+        B.NPCS = B.NPCS_SANDBOX = N.Recall(self.npcs)
+        B.TABLE.update(seen=time.time(), paused=False, scene="Hub", mode=None, combat=False)
+        B.TABLEWATCH = RF.TableWatch()
+        B.HAND_STATE.clear()
+        B.HAND_STATE[self.MODE] = {"t": time.time(), "users": [{"id": "u1", "name": "Sable", "pc": "Miri (Tutorial)"},
+                                                              {"id": "u2", "name": "Dustin", "pc": "Gundrik (Tutorial)"}]}
+        self.procs, self.cwds = [], []
+        self.desk_answers = []          # what the desk answers, in order (each a list of events, or a callable)
+        self.dm_brief = True
+
+        def popen(cmd, **kw):
+            kw.get("stderr") and kw["stderr"].close()
+            p = Proc(self, 7000 + len(self.procs), cmd, kw.get("cwd"))
+            self.procs.append(p)
+            return p
+
+        def run(cmd, **kw):
+            pid = int(cmd[-1])
+            for p in self.procs:
+                if p.pid == pid:
+                    p.end()
+        B.subprocess.Popen, B.subprocess.run = popen, run
+        self.d = B.DM(self.MODE)
+        self.d._render_beats = lambda clip, beats: None
+        self.d.play_beat = lambda i, b: None
+        self.d.play_whole = lambda i: None
+        self.d.state.update(session_id="dm-sess", last_used=time.time() - 60,
+                            history=[{"role": "player", "text": "[As Miri (Tutorial), played by Sable] I ask Udo for my coin.",
+                                      "t": time.time() - 120},
+                                     {"role": "dm", "text": "{Udo} \"Coin? Ask my friend.\" A thug steps up.", "t": time.time() - 110}],
+                            ctx=40_000, ctx_base=30_000)
+        self.d._save()
+
+    def tearDown(self):
+        for p in self.procs:
+            p.end()
+
+    def set_config(self, **kw):
+        c = {"campaign": "sonnet", "tutorial": "haiku", "sections": FD.SECTIONS}
+        c.update(kw)
+        with open(B.FIGHT_CONFIG, "w", encoding="utf-8") as f:
+            json.dump(c, f)
+
+    # ----- the scripts
+    def dm_script(self, proc, prompt):
+        if prompt.rstrip().endswith("I draw my knife."):
+            text = "Steel rasps from the thug's belt.\n\n" + (BRIEF + "\n\n" if self.dm_brief else "") + "> Combat: start Thug"
+            return [said(proc, text, 41_000), result(proc)]
+        return [said(proc, f"The DM answers: {prompt[-60:]}", 42_000), result(proc)]
+
+    def desk_script(self, proc, prompt):
+        if "[Fight report." in prompt:
+            return [said(proc, REPORT, 25_000), result(proc)]
+        step = self.desk_answers.pop(0) if self.desk_answers else "The thug circles. What do you do, Miri?"
+        if callable(step):
+            return step(proc, prompt)
+        if isinstance(step, str):
+            return [said(proc, step, 21_000), result(proc)]
+        return step
+
+    # ----- driving it
+    def wait(self, pred, what, seconds=5):
+        for _ in range(int(seconds / 0.02)):
+            if pred():
+                return
+            time.sleep(0.02)
+        self.fail(f"timed out waiting: {what}")
+
+    def idle(self):
+        self.wait(lambda: not self.d.busy and self.d.inbox.empty(), "the turn to end")
+        time.sleep(0.05)
+        self.wait(lambda: not self.d.busy and self.d.inbox.empty(), "the turn to end")
+
+    def say(self, text, kind="player"):
+        self.d.say(text, kind)
+        self.idle()
+
+    def desks(self):
+        return [p for p in self.procs if p.desk]
+
+    def dms(self):
+        return [p for p in self.procs if not p.desk]
+
+    def dm_texts(self):
+        return [e["text"] for e in self.d.state["history"] if e["role"] == "dm"]
+
+    def open_fight(self):
+        self.say("[As Miri (Tutorial), played by Sable] I draw my knife.")
+        self.say(STARTED, "roll")
+
+    def usage_kinds(self):
+        if not os.path.exists(B.USAGE_LOG):
+            return []
+        with open(B.USAGE_LOG, encoding="utf-8") as f:
+            return [json.loads(l)["kind"] for l in f if l.strip()]
+
+
+class Desk(DeskCase):
+    def test_a_brief_starts_the_desk_and_is_never_shown(self):
+        self.say("[As Miri (Tutorial), played by Sable] I draw my knife.")
+        self.assertTrue(self.dm_texts()[-1].startswith("Steel rasps"))
+        self.assertNotIn("fight brief", self.dm_texts()[-1])
+        self.assertNotIn("Udo sent him", json.dumps(self.d.state["history"]))
+        self.assertIn("> Combat: start Thug", self.dm_texts()[-1])
+        self.assertTrue(self.d.desk_status()["pending"])
+        self.say(STARTED, "roll")
+        self.assertEqual(len(self.desks()), 1)
+        desk = self.desks()[0]
+        self.assertEqual(desk.cwd, B.FIGHT_FOLDER)
+        self.assertEqual(desk.cmd[desk.cmd.index("--allowedTools") + 1], "mcp__foundry-mcp,Read")
+        first = desk.prompts[0]
+        for want in ("[Clock", "[Fight desk: a fight starts", "Where and why: the hub yard", "Never gives away: who pays Udo.",
+                     "I ask Udo for my coin.", "I draw my knife.", "Steel rasps", "[NPC cards", "Udo Brenner", "Combat started"):
+            self.assertIn(want, first)
+        self.assertLess(first.index("[Clock"), first.index("[Fight desk"))
+        self.assertEqual(first.count("Combat started"), 1)       # the message itself, not again in the exchanges
+        self.assertEqual(len(self.dms()[0].prompts), 1)          # the DM was not asked
+        self.assertEqual(self.dm_texts()[-1], "The thug circles. What do you do, Miri?")
+        with open(os.path.join(B.FIGHT_FOLDER, "CLAUDE.md"), encoding="utf-8") as f:
+            guide = f.read()
+        self.assertTrue(guide.startswith("# You are the fight desk"))
+        self.assertIn("## Combat: you run Foundry's combat tracker", guide)
+        self.assertNotIn("## The campaign spine", guide)
+
+    def test_no_brief_keeps_the_dm(self):
+        self.dm_brief = False
+        self.open_fight()
+        self.assertEqual(self.desks(), [])
+        self.assertIn("Combat started", self.dms()[0].prompts[-1])
+
+    def test_the_switch_off_keeps_the_dm(self):
+        self.set_config(tutorial="sonnet")
+        self.open_fight()
+        self.assertEqual(self.desks(), [])
+        self.assertNotIn("fight brief", self.dm_texts()[1])      # cut all the same
+        self.assertIn("Combat started", self.dms()[0].prompts[-1])
+
+    def test_the_pc_tests_own_switch(self):
+        self.assertTrue(B.fight_hold(self.MODE, "sonnet", 60)["held"])
+        self.assertEqual(self.d.desk_setting(), "sonnet")
+        self.open_fight()
+        self.assertEqual(self.desks(), [])
+        self.assertFalse(B.fight_hold(self.MODE, "sonnet", 0)["held"])
+        self.assertEqual(self.d.desk_setting(), "haiku")
+        self.assertFalse(B.fight_hold(self.MODE, "opus", 60)["ok"])
+
+    def test_a_fight_between_pcs_keeps_the_dm(self):
+        self.say("[As Miri (Tutorial), played by Sable] I draw my knife.")
+        self.d.desk_pending = None
+        self.d._desk_offer("> Combat: start Gundrik", "Where and why: the yard.")   # every name a PC
+        self.assertIsNone(self.d.desk_pending)
+        self.d._desk_offer("> Combat: start Thug", "Miri turns on Gundrik: PC against PC.")
+        self.assertIsNone(self.d.desk_pending)
+        self.d._desk_offer("> Combat: start", "Where and why: the yard.")
+        self.assertIsNotNone(self.d.desk_pending)                 # "start" alone, the order decides
+        self.say("Combat started, round 1. Initiative order: 1. Gundrik (Tutorial) (12), 2. Miri (Tutorial) (9). "
+                 "It is Gundrik (Tutorial)'s turn.", "roll")
+        self.assertEqual(self.desks(), [])
+        self.assertIn("Combat started", self.dms()[0].prompts[-1])
+
+    def test_a_missing_heading_keeps_the_dm_and_says_so(self):
+        self.set_config(sections=FD.SECTIONS + ["## The Old Combat Rules"])
+        self.open_fight()
+        self.assertEqual(self.desks(), [])
+        self.assertEqual(B.FIGHT_CHECK["missing"], ["## The Old Combat Rules"])
+        self.assertEqual(self.d.desk_status()["check"]["missing"], ["## The Old Combat Rules"])
+        with open(B.LOG, encoding="utf-8") as f:
+            self.assertIn("FIGHT DESK OFF", f.read())
+
+    def test_routing_during_the_fight_and_back_after(self):
+        twice = lambda proc: (lambda t: [t, t])(tool(proc))      # the same block twice: one call
+        self.desk_answers = [lambda proc, prompt: [*twice(proc), said(proc, "The thug swings at Miri.\n> Attack: Thug 1 on "
+                                                                      "Miri (Tutorial)", 21_000), result(proc)],
+                             "Miri's knife bites.\n> Combat: next",
+                             "The thug staggers. What do you do, Miri?",
+                             "[whisper Miri (Tutorial)]\nHe is off balance: you could.\n[/whisper]",
+                             "The thug bolts for the gate.\n> Combat: remove Thug 1\n> Combat: end"]
+        self.open_fight()
+        self.say("[As Miri (Tutorial), played by Sable] I dodge.")
+        self.say("[Fight, from the DM Helper.] Miri hit Thug 1: 4 damage.", "roll")
+        self.d.say("psst, can I trip him?", "whisper", who="Sable", pc="Miri (Tutorial)", in_log=True, user_id="u1")
+        self.idle()
+        self.say("[As Miri (Tutorial), played by Sable] I trip him.")
+        desk = self.desks()[0]
+        self.assertEqual(len(desk.prompts), 6)                    # five messages and the report
+        self.assertIn("I dodge.", desk.prompts[1])
+        self.assertIn("[Roll made in Foundry] [Fight, from the DM Helper.]", desk.prompts[2])
+        self.assertIn("psst, can I trip him?", desk.prompts[3])
+        self.assertIn("I trip him.", desk.prompts[4])
+        self.assertIn("[Fight report.", desk.prompts[5])
+        self.assertNotIn("He is off balance", self.dm_texts())    # the desk's whisper went to Miri alone
+        self.assertEqual(len(self.dms()[0].prompts), 1)           # the DM saw none of it
+        self.assertFalse(desk.alive)                              # the desk's process ended with its fight
+        self.assertIsNone(self.d.desk)
+        self.assertNotIn(REPORT, json.dumps(self.d.state["history"]))   # the report is never shown
+        self.say("[As Miri (Tutorial), played by Sable] I wipe my knife and look at Udo.")
+        back = self.dms()[0].prompts[-1]
+        for want in ("[The fight desk's report.", "it is over", "Thug 1 fled, 4 Wounds down.", "Miri by the well.",
+                     "The thug bolts for the gate.", "I dodge.", "fight-tutorial-", "I wipe my knife"):
+            self.assertIn(want, back)
+        self.assertLess(back.index("[The fight desk's report."), back.index("I wipe my knife"))
+        self.assertEqual(len(self.desks()), 1)                    # never resumed, nothing new started
+        log = [n for n in os.listdir(B.LOGDIR) if n.startswith("fight-tutorial-")]
+        self.assertEqual(len(log), 1)
+        with open(os.path.join(B.LOGDIR, log[0]), encoding="utf-8") as f:
+            body = f.read()
+        for want in ("Udo sent him", "Combat started", "I dodge.", "The thug bolts", "Thug 1 fled", "the fight ended",
+                     "## The desk's tool calls", 'mcp__foundry-mcp__execute-macro {"macroId": "DM Helper"'):
+            self.assertIn(want, body)          # (it keeps no transcript: the PC test reads its calls here)
+        self.assertEqual(body.count("- mcp__foundry-mcp__execute-macro"), 1)
+        kinds = self.usage_kinds()
+        self.assertIn("fight:roll", kinds)
+        self.assertIn("fight:player", kinds)
+        self.assertIn("fight:raw", kinds)
+        self.assertIn("fight:report", kinds)
+        self.assertEqual(kinds.count("fight"), 1)
+        self.assertEqual(self.d.state["ctx"], 42_000)             # the desk's turns never changed the DM's size
+
+    def test_a_hand_back(self):
+        self.desk_answers = ["The thug swings.\n> Attack: Thug 1 on Miri (Tutorial)",
+                             "> Fight: to the DM they offer to yield"]
+        self.open_fight()
+        before = len(self.dm_texts())
+        self.say("[As Miri (Tutorial), played by Sable] We yield, what do you want?")
+        texts = self.dm_texts()
+        self.assertEqual(len(texts), before + 1)                  # one answer, the DM's
+        self.assertTrue(texts[-1].startswith("The DM answers:"))
+        self.assertNotIn("Fight: to the DM", json.dumps(self.d.state["history"]))
+        self.assertNotIn("yield", " ".join(texts[:-1]))
+        prompt = self.dms()[0].prompts[-1]
+        for want in ("handed the fight back to you: they offer to yield", "still on", "unanswered", "Thug 1 fled",
+                     "We yield, what do you want?"):
+            self.assertIn(want, prompt)
+        self.assertEqual(prompt.count("We yield, what do you want?"), 1)
+        self.assertIsNone(self.d.desk)
+        self.say("[As Miri (Tutorial), played by Sable] I lower my knife.")
+        self.assertEqual(len(self.desks()[0].prompts), 3)         # the start, the yield, the report; then the DM's
+        self.assertIn("I lower my knife.", self.dms()[0].prompts[-1])
+
+    def test_a_hand_back_after_a_tool_call_shows_nothing(self):
+        self.desk_answers = [lambda proc, prompt: [tool(proc), said(proc, "> Fight: to the DM a stranger arrives"),
+                                                   result(proc)]]
+        self.open_fight()
+        self.assertNotIn("stranger arrives", json.dumps([e for e in self.d.state["history"] if e["role"] != "note"]))
+        self.assertTrue(self.dm_texts()[-1].startswith("The DM answers:"))
+
+    def test_an_error_hands_back_with_the_fight_so_far(self):
+        self.desk_answers = ["The thug swings.", lambda proc, prompt: [result(proc, error=True, text="overloaded")]]
+        self.open_fight()
+        self.say("[As Miri (Tutorial), played by Sable] I stab him.")
+        self.assert_failed_back("its turn ended in an error", "I stab him.")
+
+    def test_a_timeout_hands_back(self):
+        FD.TURN_SECONDS = 0.3
+        self.desk_answers = ["The thug swings.", lambda proc, prompt: [2.0, said(proc, "Too late."), result(proc)]]
+        self.open_fight()
+        self.say("[As Miri (Tutorial), played by Sable] I stab him.")
+        FD.TURN_SECONDS = _SAVED["TURN_SECONDS"]
+        self.assert_failed_back("it took longer than 0.3 s", "I stab him.")
+        time.sleep(2.0)
+        self.assertNotIn("Too late.", self.dm_texts())             # a late answer is never shown
+
+    def test_a_dying_process_hands_back(self):
+        self.desk_answers = ["The thug swings.", ["die"]]
+        self.open_fight()
+        self.say("[As Miri (Tutorial), played by Sable] I stab him.")
+        self.assert_failed_back("its process stopped", "I stab him.")
+
+    def test_a_killed_desk_hands_back_with_no_message_lost(self):
+        self.desk_answers = ["The thug swings."]
+        self.open_fight()
+        self.d._desk_kill(self.d.desk)                            # POST /fight {kill: true}
+        self.say("[As Miri (Tutorial), played by Sable] I stab him.")
+        self.assert_failed_back("its process stopped", "I stab him.")
+
+    def assert_failed_back(self, why, line):
+        self.assertIsNone(self.d.desk)
+        prompt = self.dms()[0].prompts[-1]
+        for want in (f"The fight desk failed ({why}", "still on", "status", "Combat started", "The thug swings.", line):
+            self.assertIn(want, prompt)
+        self.assertNotIn("[Fight report.", "".join(self.desks()[0].prompts))     # no report after a failure
+        self.assertTrue(self.dm_texts()[-1].startswith("The DM answers:"))
+        self.assertFalse(any(e["role"] == "error" for e in self.d.state["history"]))
+        notes = [e["text"] for e in self.d.state["history"] if e["role"] == "note"]
+        self.assertTrue(any("the desk failed" in n for n in notes))
+        self.assertTrue(all(e.get("secret") for e in self.d.state["history"] if e["role"] == "note"))
+
+    def test_the_90k_line_and_the_100k_hand_back(self):
+        self.desk_answers = [lambda proc, prompt: [said(proc, "The thug swings.", 95_000), result(proc)],
+                             lambda proc, prompt: [said(proc, "The thug swings again.", 99_000), result(proc)],
+                             lambda proc, prompt: [said(proc, "Miri's knife bites.", 101_000), result(proc)]]
+        self.open_fight()
+        notes = [e for e in self.d.state["history"] if e["role"] == "note"]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("95K", notes[0]["text"])
+        self.assertTrue(notes[0]["secret"])
+        self.say("[As Miri (Tutorial), played by Sable] I dodge.")
+        self.assertEqual(len([e for e in self.d.state["history"] if e["role"] == "note"]), 1)   # once
+        self.assertIsNotNone(self.d.desk)
+        self.say("[As Miri (Tutorial), played by Sable] I stab him.")
+        self.assertTrue(self.dm_texts()[-1].startswith("Miri's knife bites."))   # the desk's answer stands
+        self.assertIsNone(self.d.desk)
+        self.say("[As Miri (Tutorial), played by Sable] I stab him again.")
+        prompt = self.dms()[0].prompts[-1]
+        self.assertIn("passed 100K", prompt)
+        self.assertIn("Miri's knife bites.", prompt)
+        self.assertEqual(len(self.desks()[0].prompts), 3)
+
+    def test_alerts_and_nudges_wait_for_the_dm(self):
+        self.open_fight()
+        now = time.time()
+        self.d.sched.add(["Thug 1 stepped into the cellar."], now - 60, busy=False)
+        c = dict(B.cfg(), alerts_on=True, min_gap_seconds=0, bundle_seconds=0, quiet_minutes=0.01)
+        self.d.sched.last_activity = self.d.sched.last_reply_end = now - 3600
+        self.d.tick(now, c)
+        self.assertTrue(self.d.inbox.empty())                     # no alert or nudge turn during the desk's fight
+        self.say("[As Miri (Tutorial), played by Sable] I dodge.")
+        self.assertNotIn("stepped into the cellar", self.desks()[0].prompts[-1])
+        self.assertTrue(self.d.sched.pending)                     # still held for the DM
+
+    def test_a_new_session_drops_the_desk(self):
+        self.open_fight()
+        desk = self.desks()[0]
+        self.d.new_session()
+        self.assertIsNone(self.d.desk)
+        self.assertFalse(desk.alive)
+        self.assertEqual(self.d.prefix, [])
+
+    def test_get_fight(self):
+        self.open_fight()
+        st = self.d.desk_status()
+        self.assertEqual(st["setting"], "haiku")
+        self.assertEqual(st["desk"]["turns"], 1)
+        self.assertEqual(st["desk"]["start_ctx"], 21_000)
+        self.assertEqual(st["check"]["missing"], [])
+        self.assertGreater(st["check"]["tokens"], 3000)
+
+
+if __name__ == "__main__":
+    unittest.main()

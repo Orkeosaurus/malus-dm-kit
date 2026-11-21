@@ -137,6 +137,20 @@ model's chat screen is not used there.
                       {mode, set: off|watch|on, seconds}  the PC test's own switch for a while (never written to a file)
   POST /hand-state    also {users: [{id, name, pc, owner}], turn}: who plays which PC, the table's own logins, whose
                       turn it is in a fight (the gate's prompt and its music rule)
+
+The fight desk (2026-11-21, brief project-files/briefs/haiku-fights-and-help.md part A, issue #33; fight_desk.py): the DM's
+reply with "> Combat: start" carries a [fight brief] block, cut out like a whisper block. With the mode's switch on "haiku"
+(panel\\fight-config.json; Dustin's word only) and not a fight between PCs, a third conversation per mode takes the fight
+from the next message: Claude Code on Haiku, stream-json like the DM, in its own folder beside the DM kit (FIGHT_FOLDER)
+whose CLAUDE.md code cuts from the DM's guide by heading (dm-kit\\fight\\HEAD.md on top), Foundry and Read only, never
+resumed. Every panel message, whisper and roll of that mode goes to it; its replies reach the table the same way. It ends
+with its "> Combat: end" (its report, a turn nobody sees, rides on the DM's next prompt with the last six exchanges and
+the fight's log panel\\logs\\fight-<mode>-<stamp>.md), its "> Fight: to the DM <reason>" (never shown: the same report,
+and the DM answers that message and finishes the fight), or a failure (an error, a timeout, its process gone, its
+conversation past 100K: the fight so far word for word, no report). The DM's alerts, nudges and refresh wait meanwhile.
+  GET  /fight         ?mode=  its switch, a brief waiting, the fight now (turns, size), the last one, the folder's check
+  POST /fight         {mode, kill: true}  end the desk's process mid-fight (the PC test); {mode, set: haiku|sonnet, seconds}
+                      the PC test's own switch for a while (never written to a file)
 """
 import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -160,6 +174,7 @@ import scene as SC  # noqa: E402
 import usage as U  # noqa: E402
 import table_hand as TH  # noqa: E402
 import gate as G  # noqa: E402
+import fight_desk as FD  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -250,6 +265,14 @@ GATE_TAKE_SECONDS = 10          # a Table help chore hand.js hasn't taken in thi
 GATE_DONE_SECONDS = 45          # one taken and not done in this long (a request waits up to 10 s for music): the DM
 GATE_HOLD = {}                  # mode -> (off | watch | on, until): the PC test's own switch (POST /gate {mode, set,
                                 # seconds}), never written to hand-config.json, gone when the bridge restarts
+# The fight desk (fight_desk.py): its switch and the guide's sections, its fixed head, its folder, the start-up check
+FIGHT_CONFIG = os.path.join(HERE, "fight-config.json")
+FIGHT_HEAD = os.path.join(DM_DIR, "fight", "HEAD.md")
+FIGHT_FOLDER = FD.FOLDER
+FIGHT_CHECK = {"t": None, "missing": [], "tokens": None, "error": None}   # the last build of the desk's folder
+FIGHT_HOLD = {}                 # mode -> (haiku | sonnet, until): the PC test's own switch (POST /fight {mode, set,
+                                # seconds}), never written to fight-config.json, gone when the bridge restarts
+PENDING_SECONDS = 600           # a brief whose fight never sent a message in this long is dropped
 LOST = re.compile(r"no conversation found|could not (?:find|resume)|session[^\n]{0,40}not found", re.I)
 
 
@@ -416,6 +439,13 @@ class DM:
         "gate_watch": list,
         "gate_n": int,
         "gate_open": dict,                 # gid -> the line, while hand.js runs its request (gate_done)
+        # the fight desk (fight_desk.py): the fight it tells, a fight the DM's last reply handed it, the brief this
+        # turn's reply carried, the desk this turn went to (None: the DM), the last fight's record (GET /fight)
+        "desk": lambda: None,
+        "desk_pending": lambda: None,
+        "turn_brief": lambda: None,
+        "turn_desk": lambda: None,
+        "desk_last": lambda: None,
     }
 
     def __getattr__(self, name):
@@ -546,9 +576,16 @@ class DM:
         return [a.get("id") for e in kept for a in (e.get("alerts") or []) if isinstance(a, dict)]
 
     def tick(self, now, c, rc=None):
-        """Called twice a second: queue a refresh, an alert or a quiet-table turn when one is due."""
+        """Called twice a second: queue a refresh, an alert or a quiet-table turn when one is due. None while the fight
+        desk has a fight: the DM's refresh, alerts and nudges wait until it is back."""
         self._ready_events(self.ready.tick(now))
         self._gate_overdue(now)
+        p = self.desk_pending
+        if p is not None and self.desk is None and now - p["t"] > PENDING_SECONDS and self.inbox.empty() and not self.busy:
+            self.desk_pending = None
+            log(f"fight desk ({self.mode}): no message came for the fight in {PENDING_SECONDS} s; the brief is dropped")
+        if self.desk is not None or self.desk_pending is not None:
+            return
         idle = not self.busy and self.inbox.empty()
         if idle and self.refresh_due(now, rc or RF.load_config(REFRESH_CONFIG)):
             return
@@ -679,9 +716,10 @@ class DM:
             self.arrivals.opening()
         log(f"scene due ({self.mode}): {why}")
 
-    def _context(self, c):
-        """Everything the DM Helper has for the next prompt: (alert lines, digest), and clear them."""
-        alerts = self.sched.take()
+    def _context(self, c, alerts=True):
+        """Everything the DM Helper has for the next prompt: (alert lines, digest), and clear them. alerts=False (the
+        fight desk's prompts): the alerts stay held for the DM's next prompt."""
+        alerts = self.sched.take() if alerts else []
         with self.ev_lock:
             evs, self.events = self.events, []
         try:
@@ -768,7 +806,9 @@ class DM:
     tools = None     # tool_use id -> (name, input), this process's calls (for tool-error findings)
     turn_whisper = None
 
-    def _reader(self, proc):
+    def _reader(self, proc, desk=None):
+        """One Claude Code process's stream: the DM's, or the fight desk's (desk: its fight_desk.Desk). The desk's turns
+        reach the table the same way; its errors, size and end are the fight desk's own (_desk_item)."""
         if self.tools is None:
             self.tools = {}
         for line in proc.stdout:
@@ -777,6 +817,8 @@ class DM:
             except Exception:
                 continue
             t = ev.get("type")
+            if desk is not None and ev.get("session_id"):
+                desk.session = ev["session_id"]
             if ev.get("session_id") and proc is self.proc and not (t == "result" and ev.get("is_error") and ev.get("num_turns") == 0):
                 with self.lock:   # (a process the bridge has already ended never changes the conversation)
                     if self.state.get("session_id") != ev["session_id"]:
@@ -790,6 +832,8 @@ class DM:
                     elif c.get("type") == "tool_use":
                         n = c.get("name", "")
                         self.tools[c.get("id")] = (n, c.get("input"))
+                        if desk is not None:            # (by id: a block can come twice)
+                            desk.calls[c.get("id")] = (n, c.get("input"))
                         self._early_beat()
                         if self.turn_kind not in RF.KINDS:
                             self.status = ("checking Foundry" if n.startswith("mcp__foundry") else
@@ -797,21 +841,27 @@ class DM:
             elif t == "user" and self.mode == "tutorial":
                 self._tool_errors(ev)
             elif t == "system" and ev.get("subtype") == "compact_boundary":
-                self._squeezed(ev)
+                if desk is None:
+                    self._squeezed(ev)
+                else:
+                    log(f"fight desk ({self.mode}): Claude Code squeezed its conversation")
             elif t == "result":
-                self._metered(ev)
+                self._metered(ev, desk)
+                if desk is not None and (desk.closed or self.turn_proc is not proc):
+                    log(f"fight desk ({self.mode}): a late answer from a closed fight desk, not shown")
+                    continue
                 if self.turn_kind in RF.KINDS:            # a handover or start-up turn: nothing reaches the table
                     self.turn_reply = "\n\n".join(self.turn_text).strip() or str(ev.get("result") or "").strip()
                     self.turn_outcome = "error" if ev.get("is_error") else "ok"
                     if ev.get("is_error"):
                         why = str(ev.get("result") or "") or " ".join(map(str, ev.get("errors") or [])) or "unknown error"
-                        if self.resumed and LOST.search(why):
+                        if desk is None and self.resumed and LOST.search(why):
                             self.lost = True
-                        log(f"{self.turn_kind} turn ({self.mode}) ended in an error: {why[:300]}")
+                        log(f"{'fight desk ' if desk else ''}{self.turn_kind} turn ({self.mode}) ended in an error: {why[:300]}")
                     if self.turn_proc is proc:
                         self.turn_done.set()
                     continue
-                if ev.get("is_error") and self.resumed:
+                if desk is None and ev.get("is_error") and self.resumed:
                     why = str(ev.get("result") or "") + " " + " ".join(map(str, ev.get("errors") or []))
                     if LOST.search(why):                   # the conversation is gone: the worker starts a fresh one
                         self.lost = True
@@ -825,6 +875,13 @@ class DM:
                 text = "\n\n".join(self.turn_text[self.delivered:]).strip()
                 if not text and not self.early_sent:
                     text = (ev.get("result") or "").strip()
+                if desk is not None and not ev.get("is_error"):
+                    if desk.back is None:
+                        desk.back = FD.take_handback(raw or text)[1]
+                    if desk.back:                          # nothing of a hand-back reply is shown: the DM answers
+                        log(f"fight desk ({self.mode}) hands the fight back: {desk.back}")
+                        text = ""
+                        self.turn_outcome = "handback"
                 if text and not ev.get("is_error"):
                     text = self._keep_private(text)    # a whisper's answer without a block stays private
                     text = self._take_whispers(text)   # private notes never reach the table
@@ -834,7 +891,10 @@ class DM:
                         self.turn_outcome = "quiet"
                     else:
                         self.turn_outcome = "spoke" if (text or self.early_sent) else "nothing"
-                if ev.get("is_error"):
+                if ev.get("is_error") and desk is not None:
+                    self.turn_outcome = "error"             # the fight goes back to the DM (_desk_item)
+                    log(f"fight desk ({self.mode}) turn ended in an error: {str(ev.get('result') or '')[:300]}")
+                elif ev.get("is_error"):
                     self.turn_outcome = "error"
                     self.add("error", "The DM couldn't answer: " + (ev.get("result") or "unknown error")
                              + "\nIf it says you're signed out, run  claude auth login  once.")
@@ -845,26 +905,37 @@ class DM:
                     threading.Thread(target=self.kill, daemon=True).start()
                 elif text:
                     self._deliver(text, follows=self.early_sent)
-                if not ev.get("is_error"):
-                    self._read_reply(raw)
+                if not ev.get("is_error") and self.turn_outcome != "handback":
+                    self._read_reply(raw, desk)
                     self._after_reply()
                     if self.turn_kind in ("player", "raw", "roll"):
                         self._gate_watched()
                 self.turn_done.set()
-        log(f"claude exited with {proc.wait()}")
+        log(f"{'the fight desk' if desk else 'claude'} exited with {proc.wait()}")
         if self.proc is proc:
             self.proc = None
+        if desk is not None and desk.proc is proc:
+            desk.proc = None
         if self.turn_proc in (proc, None):     # never wake a turn that went to a newer process (a refresh)
             self.turn_done.set()
 
-    def _read_reply(self, raw):
-        """What a finished DM reply means for a refresh: an open roll, a fight ended (a seam)."""
+    def _read_reply(self, raw, desk=None):
+        """What a finished reply means for a refresh: an open roll, a fight ended (a seam). The DM's "> Combat: start"
+        with a fight brief hands the fight to the fight desk; the desk's "> Combat: end" ends its fight (no seam: the
+        DM's next prompt carries the report first)."""
         try:
             if not raw or W.is_quiet_reply(raw):
                 return                                   # nothing new asked: an earlier open roll stays open
             self.roll_pending = RF.asks_for_roll(raw)
+            if desk is not None:
+                if RF.ends_fight(raw):
+                    desk.ended = True
+                    self.fight_said = None
+                return
+            brief, self.turn_brief = self.turn_brief, None
             if RF.starts_fight(raw):
                 self.fight_said = time.time()
+                self._desk_offer(raw, brief)
             if RF.ends_fight(raw):
                 self.seams["fight end"] = time.time()
                 self.fight_said = None
@@ -960,11 +1031,21 @@ class DM:
             did.append(f"{got['off']} line(s) off the menu thrown away")
         HAND.write_log(self.mode, "reply", ans, "; ".join(did) or "nothing to do", secs)
 
-    def _metered(self, ev):
-        """The turn's real token counts: one line in logs\\usage.jsonl, and the conversation's size."""
+    def _metered(self, ev, desk=None):
+        """The turn's real token counts: one line in logs\\usage.jsonl, and the conversation's size. A fight desk turn
+        is "fight:<kind>" ("fight:report" for its report) and changes only the desk's own size."""
         try:
             rec = self.meter.finish(ev)
             self.meter = U.TurnMeter()
+            if desk is not None:
+                kind = "fight:report" if self.turn_kind == "handover" else f"fight:{self.turn_kind or '?'}"
+                if rec.get("ctx"):
+                    desk.ctx = rec["ctx"]
+                    if desk.start_ctx is None:
+                        desk.start_ctx = rec["ctx"]
+                U.log_line(USAGE_LOG, {"mode": self.mode, "kind": kind, "session": desk.session, "desk": desk.id,
+                                       **rec, "base": desk.start_ctx})
+                return
             kind = self.turn_kind or "?"
             with self.lock:
                 rec = {"mode": self.mode, "kind": kind, "session": self.state.get("session_id"), **rec}
@@ -1033,6 +1114,11 @@ class DM:
             raw = "\n\n".join(parts).strip()
             if not raw or W.open_whisper(raw) or W.is_quiet_reply(raw):
                 return
+            desk = self.turn_desk
+            if desk is not None and (desk.back or FD.take_handback(raw)[1]):
+                return                               # a hand-back reply is never shown (the reader sets desk.back)
+            if FD.open_brief(raw):
+                return                               # a fight brief still being written: never shown in part
             self.delivered = len(self.turn_text)
             text = self._take_table(self._take_whispers(raw))
             if text:
@@ -1043,7 +1129,13 @@ class DM:
             log(f"early beat error: {e!r}")
 
     def _take_table(self, text):
-        """"> Table: huddle | break | play" lines set the table state and are never shown or spoken."""
+        """"> Table: huddle | break | play" lines set the table state and are never shown or spoken; so is the DM's
+        [fight brief] block (kept for _read_reply when the reply starts a fight; one from the fight desk is dropped)."""
+        text, brief = FD.take_brief(text)
+        if brief and self.turn_desk is None:
+            self.turn_brief = brief if not self.turn_brief else self.turn_brief + "\n\n" + brief
+        elif brief:
+            log(f"fight desk ({self.mode}) wrote a fight brief: dropped, never shown")
         text, st = W.take_table_lines(text)
         if st:
             self.set_table(st, "the DM")
@@ -1228,13 +1320,15 @@ class DM:
                 time.sleep(0.25)
         threading.Thread(target=run, daemon=True).start()
 
-    def _compose(self, kind, text, c, extra=None):
+    def _compose(self, kind, text, c, extra=None, desk=None):
         """The prompt for this turn, with the DM Helper's alerts and table digest on top.
-        Returns None for an alert turn that has nothing left to say (a prompt already carried it)."""
+        Returns None for an alert turn that has nothing left to say (a prompt already carried it).
+        desk: a prompt for the fight desk (a player line, a whisper or a roll): the digest and its own NPC cards, never
+        the alerts (held for the DM), the scribe's notes or the DM's own blocks waiting for its next prompt."""
         self.scene_asked = None                    # set again by _table_lines when this prompt asks for the scene
         if kind == "alert" and not self.sched.pending:
             return None
-        alerts, digest = self._context(c)
+        alerts, digest = self._context(c, alerts=desk is None)
         looks = self._looks_lines()
         if looks:                       # the token-looks safety net rides in the DM Helper's block
             body = "\n".join(f"- {l}" for l in looks)
@@ -1251,7 +1345,7 @@ class DM:
         else:
             base = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
             block = W.compose_alert_prompt(alerts, digest, riding=True)
-            npc = self._npc_block([text, digest] + list(alerts), c)
+            npc = self._npc_block([text, digest] + list(alerts), c, desk.cards if desk else None)
             views = "\n\n".join((extra or {}).get("views") or [])   # what the sender's PC can see (scene.py)
             if views:
                 log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
@@ -1263,7 +1357,7 @@ class DM:
             lines = self._table_lines()
             if lines:
                 prompt = lines + "\n\n" + prompt
-        if not self.state.get("session_id") and self.scribed():
+        if desk is None and not self.state.get("session_id") and self.scribed():
             # a new conversation: the scribe's story-so-far goes first (prompt only, not the panel history)
             try:
                 notes = SCRIBE.block(self.mode, lcfg()["story_block_words"])
@@ -1275,7 +1369,7 @@ class DM:
                     notes = notes.replace("campaign-log.md", "sandbox/sandbox-log.md")
                 prompt = notes + "\n\n" + prompt
                 log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
-        pre = self._take_prefix()       # after a squeeze or a refresh that did not happen (refresh.py)
+        pre = "" if desk else self._take_prefix()   # after a squeeze or a refresh that did not happen (refresh.py)
         if pre:
             prompt = pre + "\n\n" + prompt
         # the DM has no wall clock: it needs one for break reminders (both modes: a test shows the real thing)
@@ -1323,14 +1417,16 @@ class DM:
             log(f"{self.mode}: the squeeze block rides on this prompt ({len(groups)} exchanges)")
         return "\n\n".join(parts)
 
-    def _npc_block(self, texts, c):
+    def _npc_block(self, texts, c, rec=None):
         """The NPC card block for this prompt ("" when there is nothing to hand over). Each mode has its
-        own cards: npcs\\ for the campaign, sandbox\\npcs\\ for the sandbox; never the other's."""
-        rec = NPCS if self.mode == "campaign" else NPCS_SANDBOX
+        own cards: npcs\\ for the campaign, sandbox\\npcs\\ for the sandbox; never the other's.
+        rec: the fight desk's own recall (it has its own conversation, so its own handed cards)."""
+        desk = rec is not None
+        rec = rec or (NPCS if self.mode == "campaign" else NPCS_SANDBOX)
         if rec is None or not c.get("npc_cards", True):
             return ""
         try:
-            first = not self.state.get("session_id")
+            first = not desk and not self.state.get("session_id")
             block = rec.block([t for t in texts if t], first=first)
         except Exception as e:
             log(f"NPC card block error: {e!r}")
@@ -1347,6 +1443,12 @@ class DM:
             whisper_pc = item[2] if len(item) > 2 else None     # a player's private whisper: their PC
             extra = item[3] if len(item) > 3 else {}            # what rides with it (_extra: the "In view" block)
             c = cfg()
+            if self.desk is not None or self.desk_pending is not None:
+                if kind in ("alert", "quiet", "handover"):
+                    log(f"{kind} turn held ({self.mode}): the fight desk has the fight")
+                    continue                        # alerts stay held for the DM's next prompt; a nudge waits
+                if kind in FD.KINDS and self._desk_item(kind, text, whisper_pc, extra, c):
+                    continue
             if kind == "handover":                  # a refresh (refresh.py): never costs the conversation
                 try:
                     self._refresh(text)
@@ -1371,8 +1473,8 @@ class DM:
                     log(f"recovery error ({self.mode}): {e!r}")
                     self._end_quiet_turn()
 
-    def _turn(self, kind, prompt, whisper_pc, c):
-        """One turn the table may see: send the prompt, wait for the reply."""
+    def _begin_turn(self, kind, whisper_pc):
+        """A turn the table may see begins (the DM's or the fight desk's)."""
         with self.lock:
             self.turn_kind, self.turn_whisper = kind, whisper_pc
         self.busy, self.status, self.turn_text = True, "thinking", []
@@ -1380,11 +1482,31 @@ class DM:
         self.delivered, self.early_sent = 0, False
         self.turn_outcome = None
         self.turn_public = []
-        self.seams, self.lost, self.meter = {}, False, U.TurnMeter()   # a new turn: earlier seams have passed
+        self.turn_brief = None
+        self.meter = U.TurnMeter()
         self.turn_done.clear()
         with self.ev_lock:
             self.spans.append([time.time(), None])
             del self.spans[:-20]
+
+    def _end_turn(self, kind, c):
+        end = time.time()
+        with self.ev_lock:
+            self.spans[-1][1] = end
+        if kind in ("alert", "quiet") or self.turn_alerts:
+            what = " | ".join(self.turn_alerts) if self.turn_alerts else "(no alerts)"
+            how = {"alert": "alert turn", "quiet": "quiet-table nudge"}.get(kind, f"rode on a {kind} prompt")
+            _append(ALERT_LOG, f"{self.mode}: {how}: {what} -> {self.turn_outcome or 'no answer'}")
+        self.sched.turn_ended(end, c)
+        with self.lock:
+            self.turn_kind = self.turn_whisper = None
+            self.turn_desk = None
+        self.busy, self.status = False, "ready"
+
+    def _turn(self, kind, prompt, whisper_pc, c):
+        """One turn the table may see: send the prompt, wait for the reply."""
+        self._begin_turn(kind, whisper_pc)
+        self.seams, self.lost = {}, False          # a new turn: earlier seams have passed
         try:
             if self.proc is None or self.proc.poll() is not None:
                 self._start()
@@ -1404,38 +1526,38 @@ class DM:
             log(f"send error: {e!r}")
             self.add("error", f"Couldn't reach Claude Code ({e}).")
             self.kill()
-        end = time.time()
-        with self.ev_lock:
-            self.spans[-1][1] = end
-        if kind in ("alert", "quiet") or self.turn_alerts:
-            what = " | ".join(self.turn_alerts) if self.turn_alerts else "(no alerts)"
-            how = {"alert": "alert turn", "quiet": "quiet-table nudge"}.get(kind, f"rode on a {kind} prompt")
-            _append(ALERT_LOG, f"{self.mode}: {how}: {what} -> {self.turn_outcome or 'no answer'}")
-        self.sched.turn_ended(end, c)
-        with self.lock:
-            self.turn_kind = self.turn_whisper = None
-        self.busy, self.status = False, "ready"
+        self._end_turn(kind, c)
 
     # ---------- fresh conversations: the handover and the fresh start (brief sections 3 to 5) ----------
-    def _quiet_turn(self, kind, prompt, timeout):
+    def _quiet_turn(self, kind, prompt, timeout, desk=None):
         """One unprompted turn, "handover" or "startup": nothing is shown, spoken or kept in the panel history.
-        Returns "done", "error", "lost", "timeout" or "died". The caller ends it with _end_quiet_turn()."""
+        Returns "done", "error", "lost", "timeout" or "died". The caller ends it with _end_quiet_turn().
+        desk: the fight desk's report (kind "handover"), on its own process; the DM's conversation is left alone."""
         with self.lock:
             self.turn_kind, self.turn_whisper = kind, None
+            self.turn_desk = desk
         self.busy, self.status, self.turn_text = True, "checking its notes", []
         self.delivered, self.early_sent, self.turn_outcome, self.turn_reply = 0, False, None, ""
-        self.seams, self.lost, self.meter = {}, False, U.TurnMeter()
+        if desk is None:
+            self.seams, self.lost = {}, False
+        self.meter = U.TurnMeter()
         self.turn_done.clear()
         with self.ev_lock:
             self.spans.append([time.time(), None])   # the DM's own Foundry changes in it are not table news
             del self.spans[:-20]
         try:
-            if self.proc is None or self.proc.poll() is not None:
-                self._start()
-            self.turn_proc = self.proc
-            self.turn_new_conv = not self.state.get("session_id")
-            self.proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
-            self.proc.stdin.flush()
+            if desk is not None:
+                proc = desk.proc
+                if proc is None or proc.poll() is not None:
+                    return "died"
+            else:
+                if self.proc is None or self.proc.poll() is not None:
+                    self._start()
+                proc = self.proc
+                self.turn_new_conv = not self.state.get("session_id")
+            self.turn_proc = proc
+            proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
+            proc.stdin.flush()
         except Exception as e:
             log(f"{kind} turn ({self.mode}): couldn't reach Claude Code: {e!r}")
             return "died"
@@ -1453,6 +1575,7 @@ class DM:
         self.sched.turn_ended(end, cfg())
         with self.lock:
             self.turn_kind = self.turn_whisper = None
+            self.turn_desk = None
         self.busy, self.status = False, "ready"
 
     def _scribe_block(self):
@@ -1638,6 +1761,217 @@ class DM:
                                   "Try again; details are in panel\\logs.")
                 return
         self._turn(kind, prompt, whisper_pc, c)
+
+    # ---------- the fight desk (fight_desk.py, brief haiku-fights-and-help.md part A) ----------
+    def desk_setting(self):
+        """haiku | sonnet for this mode: the PC test's own switch while it lasts, else fight-config.json."""
+        held = FIGHT_HOLD.get(self.mode)
+        if held and time.time() < held[1]:
+            return held[0]
+        return "haiku" if FD.desk_on(FD.load_config(FIGHT_CONFIG), self.mode) else "sonnet"
+
+    def _pc_names(self, extra=None):
+        """The PCs as the table's window last said (who plays which PC), and those an "In view" block names."""
+        names = [str(u.get("pc")) for u in (HAND_STATE.get(self.mode) or {}).get("users") or []
+                 if isinstance(u, dict) and u.get("pc")]
+        for v in (extra or {}).get("views") or []:
+            m = re.match(r"\s*\[In view of (.+?), from", str(v))
+            if m:
+                names.append(m.group(1))
+        return names
+
+    def _desk_offer(self, raw, brief):
+        """The DM's reply started a fight: with a fight brief, the mode's switch on "haiku" and not a fight between PCs,
+        the fight desk takes it from the next message (the initiative message, as a rule)."""
+        if not brief:
+            log(f"fight desk ({self.mode}): the DM's fight came with no brief, so the DM tells it")
+            return
+        setting = self.desk_setting()
+        if setting != "haiku":
+            log(f"fight desk ({self.mode}): the switch is on {setting}, so the DM tells this fight")
+            return
+        names = FD.start_names(raw) or []
+        if FD.pc_fight(names, self._pc_names(), brief):
+            log(f"fight desk ({self.mode}): a fight between PCs is the DM's ({', '.join(names) or 'the brief says so'})")
+            return
+        with self.lock:
+            at = len(self.state["history"])
+        self.desk_pending = {"brief": brief, "names": names, "t": time.time(), "at": at}
+        log(f"fight desk ({self.mode}): the DM's brief came with '> Combat: start {', '.join(names)}': the desk takes "
+            "the fight from the next message")
+
+    def _desk_open(self, kind, text, extra):
+        """The first message of the desk's fight: make its folder from the guide as it is now and its first prompt's top.
+        None (the DM keeps the fight, this message included) when every combatant is a PC or the folder failed."""
+        p, self.desk_pending = self.desk_pending, None
+        if p is None:
+            return None
+        names = FD.order_names(text) if kind == "roll" else []
+        if names and FD.pc_fight(names, self._pc_names(extra), ""):
+            log(f"fight desk ({self.mode}): every combatant is a PC ({', '.join(names)}): the DM tells this fight")
+            return None
+        got = fight_build()
+        if got.get("error") or got.get("missing"):
+            log(f"fight desk ({self.mode}): NOT STARTED, the DM tells this fight: "
+                + (got.get("error") or "the guide no longer has " + "; ".join(got["missing"])))
+            return None
+        base = NPCS if self.mode == "campaign" else NPCS_SANDBOX
+        cards = N.Recall(base.folder, log) if base is not None else None
+        desk = FD.Desk(self.mode, p["brief"], p["at"], cards)
+        with self.lock:
+            groups = RF.exchanges(self.state["history"], FD.KEEP_EXCHANGES, drop_unanswered=True)
+        texts = [p["brief"]] + [str(e.get("text") or "") for g in groups for e in g]
+        block = self._npc_block(texts, cfg(), cards) if cards is not None else ""
+        desk.intro = FD.intro_prompt(p["brief"], groups, block)
+        self.desk = desk
+        log(f"fight desk ({self.mode}): takes the fight ({desk.id}; its guide {got.get('tokens')} tokens)")
+        return desk
+
+    def _desk_item(self, kind, text, whisper_pc, extra, c):
+        """A player line, whisper or roll during the desk's fight: the desk answers it, or hands it to the DM with the
+        fight's report (or the fight so far when the desk failed). False: the worker gives it to the DM as usual."""
+        desk = self.desk or self._desk_open(kind, text, extra)
+        if desk is None:
+            return False
+        try:
+            prompt = self._compose(kind, text, c, extra, desk=desk)
+        except Exception as e:                    # never lose a player's message to the helper
+            log(f"fight desk compose error: {e!r}")
+            prompt = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
+        body = prompt
+        if desk.intro:
+            clock, _, rest = prompt.partition("\n")
+            prompt = f"{clock}\n{desk.intro}\n\n{rest}" if rest else f"{desk.intro}\n\n{clock}"
+            desk.intro = None
+        res = self._desk_turn(desk, kind, prompt, whisper_pc, c)
+        if res != "ok":
+            self._desk_close(desk, failed={"error": "its turn ended in an error",
+                                           "timeout": f"it took longer than {FD.TURN_SECONDS} s",
+                                           "died": "its process stopped"}.get(res, res))
+            self._turn(kind, self._with_prefix(body), whisper_pc, c)    # the DM answers the same message
+            return True
+        if desk.back:
+            self._desk_close(desk, how="handback", report=self._desk_report(desk, "handback", desk.back))
+            self._turn(kind, self._with_prefix(body), whisper_pc, c)
+            return True
+        if desk.ended:
+            self._desk_close(desk, how="ended", report=self._desk_report(desk, "ended"))
+            return True
+        ctx = desk.ctx or 0
+        if ctx >= FD.LIMIT_TOKENS:
+            self._desk_close(desk, failed=f"its conversation passed {RF.k(FD.LIMIT_TOKENS)}")
+        elif ctx >= FD.WARN_TOKENS and not desk.warned:
+            desk.warned = True
+            self.add("note", f"The fight desk's conversation is at {RF.k(ctx)}: past {RF.k(FD.WARN_TOKENS)} each turn costs "
+                             f"five times as much, and past {RF.k(FD.LIMIT_TOKENS)} the DM takes the fight back.", secret=True)
+            log(f"fight desk ({self.mode}): {RF.k(ctx)}, the GM logins were told")
+        return True
+
+    def _with_prefix(self, prompt):
+        """A prompt composed for the desk, given to the DM: its waiting blocks go under the clock line."""
+        pre = self._take_prefix()
+        if not pre:
+            return prompt
+        clock, _, rest = prompt.partition("\n")
+        return f"{clock}\n{pre}\n\n{rest}" if rest else f"{pre}\n\n{clock}"
+
+    def _desk_turn(self, desk, kind, prompt, whisper_pc, c):
+        """One turn of the fight desk's that the table sees. "ok" (its answer was shown, or it handed back), "error",
+        "timeout" or "died" (the fight goes back to the DM)."""
+        self._begin_turn(kind, whisper_pc)
+        with self.lock:
+            self.turn_desk = desk
+        res = "died"
+        try:
+            if desk.proc is None or desk.proc.poll() is not None:
+                if desk.turns:
+                    raise RuntimeError("the fight desk's process is gone (its conversation with it)")
+                self._desk_start(desk)
+            self.turn_proc = desk.proc
+            desk.turns += 1
+            desk.proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
+            desk.proc.stdin.flush()
+            if not self.turn_done.wait(FD.TURN_SECONDS):
+                res = "timeout"
+            else:
+                res = {"error": "error", None: "died"}.get(self.turn_outcome, "ok")
+        except Exception as e:
+            log(f"fight desk ({self.mode}): {e!r}")
+        finally:
+            self._end_turn(kind, c)
+        return res
+
+    def _desk_start(self, desk):
+        cmd = FD.command(claude_exe(), self.mode)
+        env = dict(os.environ, **DM_ENV)          # as the DM's: quiet Stop hook, no claude.ai connectors
+        log(f"fight desk ({self.mode}): starting {' '.join(cmd[:-1])} <system line>")
+        desk.proc = subprocess.Popen(cmd, cwd=FIGHT_FOLDER, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=open(os.path.join(LOGDIR, "fight-stderr.log"), "a", encoding="utf-8"),
+                                     text=True, encoding="utf-8", bufsize=1, creationflags=0x08000000)
+        threading.Thread(target=self._reader, args=(desk.proc, desk), daemon=True).start()
+
+    def _desk_kill(self, desk):
+        p, desk.proc = desk.proc, None
+        if p is not None and p.poll() is None:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+
+    def _desk_report(self, desk, why, reason=""):
+        """The desk's report for the DM (a turn nobody sees). None when it failed."""
+        res = self._quiet_turn("handover", FD.report_prompt(why, reason), FD.REPORT_SECONDS, desk=desk)
+        reply = self.turn_reply
+        self._end_quiet_turn()
+        if res != "done" or not reply.strip():
+            log(f"fight desk ({self.mode}): no report ({res})")
+            return None
+        return reply.strip()
+
+    def _desk_close(self, desk, how=None, report=None, failed=None):
+        """The fight goes back to the DM: the fight's log, the block for the DM's next prompt, a line for the GM logins."""
+        desk.closed = True
+        self._desk_kill(desk)
+        if self.desk is desk:
+            self.desk = None
+        with self.lock:
+            hist = list(self.state["history"][desk.at:]) if desk.at <= len(self.state["history"]) else []
+            last = RF.exchanges(self.state["history"], FD.KEEP_EXCHANGES, drop_unanswered=True)
+        said = (f"the desk failed: {failed}" if failed else "the fight ended" if how == "ended"
+                else f"handed back: {desk.back}")
+        path = FD.log_path(LOGDIR, self.mode, desk.t0)
+        try:
+            FD.write_log(path, self.mode, desk.brief, hist, said, report, calls=list(desk.calls.values()))
+            rel = os.path.relpath(path, DM_DIR)
+        except Exception as e:
+            log(f"fight log not written: {e!r}")
+            rel = None
+        if failed:
+            block = FD.failed_block(failed, RF.exchanges(hist, 10_000, drop_unanswered=True), rel)
+        else:
+            block = FD.back_block(how, report, last, rel, desk.back or "")
+        with self.lock:
+            self.prefix.append(block)
+        rec = {"mode": self.mode, "kind": "fight", "desk": desk.id, "how": "failed" if failed else how, "why": failed or desk.back,
+               "turns": desk.turns, "start_ctx": desk.start_ctx, "ctx": desk.ctx, "report": bool(report),
+               "seconds": round(time.time() - desk.t0, 1), "log": rel}
+        self.desk_last = dict(rec, at=time.strftime("%Y-%m-%d %H:%M:%S"))
+        U.log_line(USAGE_LOG, rec)
+        self.add("note", f"The fight desk told this fight; it is back with the DM ({said}).", secret=True)
+        log(f"fight desk ({self.mode}): back to the DM, {said}; {desk.turns} turns, {RF.k(desk.ctx)}; log {rel}")
+
+    def _desk_drop(self, why):
+        """A new session: the desk's fight, and a brief waiting for one, are dropped (nothing goes to the DM)."""
+        desk, self.desk, self.desk_pending = self.desk, None, None
+        if desk is not None:
+            desk.closed = True
+            self._desk_kill(desk)
+            log(f"fight desk ({self.mode}): dropped ({why})")
+
+    def desk_status(self):
+        """GET /fight: the switch, a brief waiting, the desk's fight now, the last one, the folder's check."""
+        p = self.desk_pending
+        held = FIGHT_HOLD.get(self.mode)
+        return {"mode": self.mode, "setting": self.desk_setting(),
+                "held": bool(held and time.time() < held[1]), "pending": bool(p),
+                "desk": self.desk.view() if self.desk else None, "last": self.desk_last, "check": dict(FIGHT_CHECK)}
 
     def say(self, text, kind="player", who=None, pc=None, in_log=False, chat=None, author=None, user_id=None,
             machine=False, speaker=None, view=None):
@@ -1982,6 +2316,7 @@ class DM:
         self.ready.cancel(time.time())
         self.seams, self.roll_pending, self.prefix, self.squeezed, self.refresh_asked = {}, False, [], False, False
         self.fight_said = None
+        self._desk_drop("a new session")
         self.mark_scene(SC.NEW_SESSION)
         if SCRIBE is not None:
             SCRIBE.force.add(self.mode)            # note everything pending from the night that ended
@@ -2136,6 +2471,41 @@ def gate_kill():
     w.close()
     log("gate: the warm process was ended (POST /gate kill)")
     return {"ok": True}
+
+
+def fight_build():
+    """Cut the fight desk's guide from the DM's (the bridge's start-up check, and again as each fight opens, so it follows
+    the guide as it is). FIGHT_CHECK keeps the result for GET /fight and Check Malus. A heading the guide no longer has
+    is logged loudly and keeps every fight with the DM."""
+    try:
+        c = FD.load_config(FIGHT_CONFIG)
+        got = FD.build(FIGHT_FOLDER, os.path.join(DM_DIR, "CLAUDE.md"), FIGHT_HEAD, c["sections"], DM_DIR,
+                       os.path.join(DM_DIR, ".claude", "settings.json"))
+        FIGHT_CHECK.update(t=time.time(), missing=got["missing"], tokens=got["tokens"], error=None)
+    except Exception as e:
+        FIGHT_CHECK.update(t=time.time(), missing=[], tokens=None, error=f"the fight desk's folder was not made: {e!r}"[:300])
+        log(f"FIGHT DESK OFF: {FIGHT_CHECK['error']}")
+        return dict(FIGHT_CHECK)
+    if FIGHT_CHECK["missing"]:
+        log("FIGHT DESK OFF: dm-kit\\CLAUDE.md no longer has these sections of panel\\fight-config.json: "
+            + "; ".join(FIGHT_CHECK["missing"]) + ". Every fight stays with the DM until the list matches the guide.")
+    return dict(FIGHT_CHECK)
+
+
+def fight_hold(mode, setting, seconds):
+    """POST /fight {mode, set, seconds}: the PC test's own switch for a while, never written to fight-config.json."""
+    if mode not in STATE_FILES or setting not in ("haiku", "sonnet"):
+        return {"ok": False, "error": "mode is campaign or tutorial; set is haiku or sonnet"}
+    try:
+        seconds = float(seconds)
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "seconds is a number"}
+    if seconds <= 0:
+        FIGHT_HOLD.pop(mode, None)
+        return {"ok": True, "mode": mode, "held": False}
+    FIGHT_HOLD[mode] = (setting, time.time() + min(seconds, 4 * 3600))
+    log(f"fight desk switch for {mode} held at {setting} for {int(seconds)} s (the PC test)")
+    return {"ok": True, "mode": mode, "setting": setting, "held": True}
 
 
 def scribe_model(messages, **k):
@@ -2655,6 +3025,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"chores": got, "waited": wait > 0})
         if self.path.startswith("/gate"):
             return self._send(200, gate_status())
+        if self.path.startswith("/fight"):
+            return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).desk_status())
         if self.path.startswith("/hand"):
             return self._send(200, hand_status())
         self._send(404)
@@ -2752,6 +3124,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, dmi.ready_op(data))
         if self.path == "/refresh":
             return self._send(200, dmi.ask_refresh(data.get("keep")))
+        if self.path == "/fight":
+            if data.get("set") is not None:
+                return self._send(200, fight_hold(data.get("mode"), str(data.get("set")), data.get("seconds", 600)))
+            if data.get("kill"):                 # the PC test: the desk's process ends mid-fight, the DM takes it back
+                desk = dmi.desk
+                if desk is None:
+                    return self._send(200, {"ok": False, "error": "no fight desk is running in this mode"})
+                dmi._desk_kill(desk)
+                log(f"fight desk ({dmi.mode}): killed (POST /fight)")
+                return self._send(200, {"ok": True, "killed": desk.id})
+            return self._send(200, dmi.desk_status())
         if self.path == "/say":
             if "story_box" in data:       # a forwarded player whisper doesn't know Dustin's setting
                 dmi.story_box = bool(data["story_box"])
@@ -2799,6 +3182,7 @@ def main():
     DMS["tutorial"] = DM("tutorial")
     cfg()                                         # writes watch-config.json with the defaults if it's new
     RF.load_config(REFRESH_CONFIG)                # and refresh-config.json
+    fight_build()                                 # the fight desk's guide, cut from the DM's (its start-up check)
     threading.Thread(target=alert_loop, daemon=True).start()
     threading.Thread(target=scribe_loop, daemon=True).start()
     log(f"bridge listening on {PORT}, claude = {claude_exe()}")

@@ -15,6 +15,27 @@ export const FIGHT_LINE = /^\[Fight, from the DM Helper\./;
 
 const placeholder = (e) => ({ role: "hidden", text: "", t: e?.t });
 
+// The fight desk's own lines (issue #33, dm-kit/panel/fight_desk.py): the bridge cuts the DM's [fight brief] block and
+// the desk's "> Fight: to the DM <reason>" line before anything is shown; this is every panel's own net, so neither is
+// ever drawn, put on a gold button or shown in a beat of the dialogue box.
+const BRIEF = /\[\s*fight\s+brief\s*\][\s\S]*?(?:\[\s*\/\s*fight\s+brief\s*\]|$)/gi;
+const BACK = /^[ \t]*>?[ \t]*\**[ \t]*Fight[ \t]*:[ \t]*\**[ \t]*to[ \t]+the[ \t]+DM\b.*$/gim;
+const DESK = /fight\s+brief|Fight\s*:\s*\**\s*to\s+the\s+DM/i;
+export const hideDesk = (t) => String(t ?? "").replace(BRIEF, "").replace(BACK, "").replace(/\n{3,}/g, "\n\n").trim();
+
+export function deskClean(e) {
+  if (!e || e.role !== "dm" || !DESK.test(String(e.text ?? ""))) return e;
+  let inBrief = false;
+  const beats = Array.isArray(e.beats) ? e.beats.filter((b) => {
+    const t = String(b?.text ?? "");
+    if (/\[\s*fight\s+brief\s*\]/i.test(t)) inBrief = true;
+    const drop = inBrief || (DESK.test(String(b?.rules ?? "")) && !t.trim() && !hideDesk(b.rules));
+    if (/\[\s*\/\s*fight\s+brief\s*\]/i.test(t)) inBrief = false;
+    return !drop;
+  }).map((b) => (b?.rules ? { ...b, rules: hideDesk(b.rules) } : b)) : e.beats;
+  return { ...e, text: hideDesk(e.text), beats };
+}
+
 export const isSecret = (e) => !!e && typeof e === "object"
   && (!!e.private || (e.role === "note" && (!!e.secret || SECRET_NOTE.test(String(e.text ?? ""))))
     || (e.role === "roll" && FIGHT_LINE.test(String(e.text ?? ""))));
@@ -23,7 +44,7 @@ export const isSecret = (e) => !!e && typeof e === "object"
 export function forViewer(history, viewer) {
   const id = viewer?.id ?? null, gm = !!viewer?.isGM;
   return (Array.isArray(history) ? history : []).map((e) => {
-    if (!isSecret(e)) return e;
+    if (!isSecret(e)) return deskClean(e);
     if (e.private) {
       if (id && e.by === id) return e;               // the sender's own message
       return gm ? { ...e, folded: true } : placeholder(e);
