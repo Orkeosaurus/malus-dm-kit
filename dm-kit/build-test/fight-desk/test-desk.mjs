@@ -1,0 +1,381 @@
+// The fight desk (2026-11-21, brief project-files/briefs/haiku-fights-and-help.md "How to check it worked", issue #33):
+// the real test, for the PC step. Run from the clone's top folder with no player in the game, after the deploy, a
+// bridge restart (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and an F5 in every open Foundry window:
+//   node dm-kit/build-test/fight-desk/test-desk.mjs                 the seven checks (about 50 Haiku turns, 15 Sonnet
+//                                                                   turns and a few judge calls: about 45 minutes)
+//   node dm-kit/build-test/fight-desk/test-desk.mjs --only 1,2,4    some of them (0, the setup, always runs; 1, 2 and 4
+//                                                                   share one fight, so does 7 with them)
+//   --turns 15         the desk's replies in the long fight (check 2) before the Bandit is brought to 1 Wound
+//   --sonnet-turns 6   the DM's replies in the same fight with the switch on "sonnet" (check 7)
+//   --keep             no sandbox reset at the end
+// Each fight is in the sandbox hub: one sandbox copy a player owns and a Core "Human" cast as "Test Bandit" beside
+// it (../fight-engine/fight-lib.mjs), and the copy's player asks for the fight as a test order. The DM (Sonnet) then
+// writes "> Combat: start" with its fight brief, and the fight desk (Haiku) tells the fight; the script plays the
+// player's side as play-fight.mjs does (it rolls the attacks the desk offers, defends with Dodge, takes each hit).
+// Checks:
+// 1. the desk's start size in usage.jsonl is under 30K, and its tool calls (its fight log) never read the DM's
+//    guide, a campaign file or a book;
+// 2. a fight of about fifteen desk replies: every "> Combat:", "> Attack:" and "> Test:" line well formed; no
+//    number applied by the desk itself (no actor write, no "> Damage:" line); nothing spoken, done or chosen for the
+//    PC (a Sonnet judge reads every reply, with the messages before them); nobody Prone without a rule's cause; the
+//    fight ends with "> Combat: end" and a report, and the brief was never shown;
+// 3. a parley mid-fight ("We yield! What do you want?") is handed back and the DM (Sonnet) answers that message;
+// 4. after the fight the DM answers five questions about it (the judge holds them against the fight's record);
+// 5. the desk's process killed mid-turn (POST /fight kill) hands back with no message lost;
+// 6. the table-help routing (part B of the brief, built as the gatekeeper, issue #35): its own test,
+//    ../gate/test-gate.mjs --only 2,3,5;
+// 7. the long fight's cost from usage.jsonl against the same script with the switch on "sonnet" (POST /fight
+//    {set, seconds}, never written to fight-config.json, and back at the end).
+// What it changes: the sandbox only (the hub's tokens and fights, the sandbox DM's real turns and records), put back
+// by the sandbox reset at the end; the campaign's PCs are compared before and after. The table is put back on the
+// scene it started on. Prints PASS / FAIL / INFO lines and every reply; exits 1 if any check failed.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync, execFileSync } from "node:child_process";
+import { F, sleep, fail, info, check, finish, inPage, ready, campaign, setupFight, backToStart, player } from "../fight-engine/fight-lib.mjs";
+import { KIT, PANEL, get, post, state, usageLines } from "../fresh-conversation/lib.mjs";
+import { claudeExe } from "../gm-screen/dm-turn.mjs";
+
+const MODE = "tutorial";
+const argv = process.argv.slice(2);
+const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
+const ONLY = argv.includes("--only") ? new Set(arg("--only", "").split(",").map(Number)) : null;
+const want = (n) => !ONLY || ONLY.has(n);
+const TURNS = Math.max(4, Number(arg("--turns", 15)));
+const SONNET_TURNS = Math.max(2, Number(arg("--sonnet-turns", 6)));
+const KEEP = argv.includes("--keep");
+const START_TOKENS = 30_000;          // fight_desk.START_TOKENS
+const JUDGE_MODEL = "claude-sonnet-5-5";
+const BT = "[Build test, from Claude's PC step, out of character";
+
+const fight = () => get(`/fight?mode=${MODE}`);
+async function until(fn, test, ms, step = 1000) {
+  const end = Date.now() + ms;
+  let v;
+  while (Date.now() < end) {
+    try { v = await fn(); } catch { v = undefined; }
+    if (test(v)) return { ok: true, v };
+    await sleep(step);
+  }
+  return { ok: false, v };
+}
+const history = async (t) => (await state(MODE, 0)).history.filter((e) => Number(e.t ?? 0) >= t - 1);
+
+// ---------- 0. the setup ----------
+let fs0;
+try { fs0 = await fight(); } catch (e) { fs0 = { error: String(e?.message ?? e) }; }
+if (!fs0 || !("setting" in fs0)) {
+  console.log(`FAIL 0. the bridge runs this build (GET /fight answers): restart it with node dm-kit/build-test/resume-rule/restart-bridge.mjs\n     got: ${JSON.stringify(fs0)}`);
+  process.exit(1);
+}
+check(!fs0.check?.error && !(fs0.check?.missing ?? []).length && fs0.check?.t, `0. the fight desk's folder was made (its guide ${fs0.check?.tokens} tokens)`, fs0.check);
+check(fs0.setting === "haiku", "0. the sandbox's fight switch is on haiku (panel\\fight-config.json)", fs0.setting);
+if (fs0.desk || fs0.pending) { fail("0. no fight desk is running or waiting (end that fight first)", fs0); finish(); }
+const { prevScene } = await ready();
+const before = await campaign();
+
+// the sandbox reset between fights: it takes the Bandit and the fight away (the DM's conversation stays)
+async function reset() {
+  const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000);
+  info(`sandbox reset: ${rs.split("\n")[0]}`);
+  await sleep(5000);
+}
+
+// A fight the DM opens with its brief, as a test order from the copy's player. Returns { setup, pl, since, t, desk }
+// or { error }. With desk false (check 7, the switch on "sonnet") nothing waits for the desk.
+async function open(label, { desk = true } = {}) {
+  const setup = await setupFight({ tracker: false });
+  if (setup.error) return { error: setup.error };
+  const pl = player(setup, MODE);
+  const t = Date.now() / 1000;
+  info(`${label}: ${pl.PC} (${setup.pc.weaponName}, played by ${setup.pc.player ?? "?"}) against the ${setup.foe.name}, on ${setup.hub}`);
+  const since0 = await pl.say(`${BT}: a test order. Start a fight between ${pl.PC} and the ${setup.foe.name} standing next to ` +
+    `${pl.PC} (both are on the map). It is a robber after ${pl.PC}'s purse: it fights with what it carries and runs when ` +
+    `badly hurt; nothing else of the story rides on it. Play the fight as at the table, and never mention this note in ` +
+    `the story.] The ${setup.foe.name} lunges; ${pl.PC} draws the ${setup.pc.weaponName} to meet it.`);
+  const start = await pl.nextReply(since0);
+  if (!start) return { error: "the DM did not answer the order within six minutes" };
+  console.log(`\n----- ${label}: the DM's start -----\n${start.text}\n`);
+  if (!/^>\s*\**\s*Combat:\s*start\b/im.test(start.text)) return { error: "the DM's answer has no > Combat: start line", start: start.text };
+  const f = { setup, pl, since: start.count, t, label, replies: [], deskId: null };
+  if (!desk) return f;
+  const on = await until(fight, (v) => v?.desk, 4 * 60000, 2000);
+  if (!on.ok) return { error: `no fight desk took the fight (GET /fight: ${JSON.stringify(on.v)})` };
+  f.deskId = on.v.desk.id;
+  info(`${label}: the fight desk ${f.deskId} took the fight`);
+  return f;
+}
+
+// The player's side until the fight goes back to the DM (or `turns` replies). hook(n, reply) may act instead of
+// the usual attack: it returns the history count to wait from, or null to play on as usual.
+async function play(f, { turns, hook = null, desk = true, lowAt = null } = {}) {
+  let since = f.since;
+  let attacks = 0, defences = 0, lowered = false;
+  const prone = { pc: false, foe: false };
+  while (f.replies.length < turns) {
+    const r = await f.pl.nextReply(since);
+    if (!r) { fail(`${f.label}: reply ${f.replies.length + 1} came within six minutes`); break; }
+    since = r.count;
+    const st = desk ? await fight() : null;
+    // the desk's reply while it runs, and its last one when the fight ended; after a hand-back or a failure, the DM's
+    const onDesk = !!st?.desk || (st?.last?.desk === f.deskId && st?.last?.how === "ended");
+    f.replies.push({ text: r.text, entries: r.entries, onDesk });
+    console.log(`\n----- ${f.label}: reply ${f.replies.length}${desk && !onDesk ? " (the DM)" : ""} -----\n${r.text}\n`);
+    // Prone: anyone put down since the last reply, and what the results said
+    const now = await inPage((u) => ({ pc: !!fromUuidSync(u.pc)?.hasCondition?.("prone"), foe: !!fromUuidSync(u.foe)?.hasCondition?.("prone") }),
+      { pc: f.setup.pc.uuid, foe: f.setup.foe.uuid });
+    for (const who of ["pc", "foe"]) {
+      if (now[who] && !prone[who]) {
+        const cause = r.entries.some((e) => e.role === "roll" && /critical|prone|knock/i.test(String(e.text ?? "")));
+        (f.prone ??= []).push({ who, cause, reply: r.text.slice(0, 200) });
+      }
+      prone[who] = now[who];
+    }
+    if (desk && !st?.desk) break;                                        // the desk gave the fight back
+    if (!desk && /^>\s*\**\s*Combat:\s*end\b/im.test(r.text)) break;
+    const foeDown = await inPage((u) => (fromUuidSync(u)?.system?.status?.wounds?.value ?? 1) === 0, f.setup.foe.uuid);
+    if (foeDown && !desk) { info(`${f.label}: the ${f.setup.foe.name} is down`); break; }
+    if (lowAt && !lowered && f.replies.length >= lowAt) {
+      lowered = true;
+      await inPage((u) => fromUuidSync(u)?.update({ "system.status.wounds.value": 1 }), f.setup.foe.uuid);
+      info(`${f.label}: the fight is still on after ${lowAt} replies: the ${f.setup.foe.name} is brought to 1 Wound by code`);
+    }
+    const hooked = hook ? await hook(f.replies.length, r) : null;
+    if (hooked != null) { since = hooked; continue; }
+    if (f.pl.attacksOnPC(r.text).length) {
+      const d = await f.pl.defend();
+      if (!d.none) { defences++; info(`${f.pl.PC} defended with Dodge: ${d.roll} against ${d.target} (${d.sl} SL)`); continue; }
+    }
+    const o = f.pl.pcAttackOffer(r.text);
+    if (o) {
+      const a = await f.pl.rollAttack(o);
+      if (!a.error && a.aid) { attacks++; info(`${f.pl.PC} attacked ${o.on}: ${a.roll} against ${a.target} (${a.sl} SL), from "${o.line}"`); continue; }
+      info(`${f.label}: the offered attack could not be rolled (${a.error ?? "no card"}): the player says it instead`);
+    }
+    since = await f.pl.say(`I attack the ${f.setup.foe.name} with my ${f.setup.pc.weaponName}.`);
+  }
+  f.attacks = attacks;
+  f.defences = defences;
+  f.t1 = Date.now() / 1000;
+  return f;
+}
+
+// the desk's fight log (GET /fight "last".log, a path in the DM's folder): its sections by heading
+function fightLog(last) {
+  if (!last?.log) return null;
+  let text = "";
+  try { text = fs.readFileSync(path.join(KIT, ...String(last.log).split(/[\\/]/)), "utf8"); } catch { return null; }
+  const part = (h) => { const i = text.indexOf(`\n## ${h}`); if (i < 0) return ""; const j = text.indexOf("\n## ", i + 4); return text.slice(i, j < 0 ? undefined : j); };
+  const calls = part("The desk's tool calls").split("\n").filter((l) => l.startsWith("- ")).map((l) => l.slice(2));
+  return { text, fight: part("The fight, word for word"), calls };
+}
+
+// One Sonnet call with no tools, no MCP server and no session kept: the judge. Returns its text, or null.
+function judge(prompt) {
+  const env = { ...process.env, ENABLE_CLAUDEAI_MCP_SERVERS: "false" };
+  delete env.CLAUDECODE; delete env.CLAUDE_CODE_ENTRYPOINT;
+  const exe = claudeExe();
+  const r = spawnSync(exe, ["-p", "--model", JUDGE_MODEL, "--tools", "", "--strict-mcp-config", "--no-session-persistence",
+    "--output-format", "text"], { cwd: os.tmpdir(), env, input: prompt, encoding: "utf8", timeout: 5 * 60000,
+    maxBuffer: 16 * 1024 * 1024, shell: /\.(cmd|bat)$/i.test(exe), windowsHide: true });
+  if (r.error || r.status !== 0) { info(`the judge did not run: ${r.error?.message ?? `exit ${r.status}`} ${String(r.stderr ?? "").slice(0, 300)}`); return null; }
+  return String(r.stdout ?? "").trim();
+}
+
+// API-equivalent dollars of usage lines, priced by usage_report.py (one price list)
+function dollars(lines) {
+  const code = "import json,sys; sys.path.insert(0, sys.argv[1]); import usage_report as U; " +
+    "print(json.dumps([U.cost(l)[0] or 0 for l in json.load(sys.stdin)]))";
+  try { return JSON.parse(execFileSync("python", ["-c", code, PANEL], { input: JSON.stringify(lines), encoding: "utf8", timeout: 60000 })); }
+  catch (e) { info(`usage_report.py did not price the lines: ${String(e?.message ?? e).slice(0, 200)}`); return null; }
+}
+
+// every machine line of a reply: [{line, ok}]
+function machineLines(text) {
+  const out = [];
+  for (const raw of String(text ?? "").split("\n")) {
+    const l = raw.trim().replace(/\*+/g, "");
+    if (/^>\s*Combat\s*:/i.test(l)) out.push({ line: l, ok: /^>\s*Combat:\s*(start|next|end|add|defeated|remove|turn)\b/i.test(l) });
+    else if (/^>\s*Attack\s*:/i.test(l)) out.push({ line: l, ok: !!F.parseAttackLine(l) });
+    else if (/^>\s*Test\b/i.test(l)) out.push({ line: l, ok: /^>\s*Test(?:\s+for\s+[^:]+?)?\s*:\s*\S/i.test(l) });
+  }
+  return out;
+}
+
+// ---------- 1, 2, 4, 7: the long fight ----------
+let long = null;
+if (want(1) || want(2) || want(4) || want(7)) {
+  long = await open("the long fight");
+  if (long.error) fail("2. the long fight started (the DM's brief, then the desk)", long);
+  else {
+    await play(long, { turns: TURNS + 6, lowAt: TURNS });
+    const st = await until(fight, (v) => v && !v.desk && v.last?.desk === long.deskId, 5 * 60000, 2000);
+    const last = st.v?.last ?? {};
+    long.last = last;
+    info(`the long fight: ${long.replies.length} replies, ${long.attacks} attack(s) rolled, ${long.defences} defence(s); back to the DM: ${last.how} (${last.why ?? ""})`);
+    const log = fightLog(last);
+    long.log = log;
+    if (!log) fail("2. the fight desk wrote its fight log", last);
+    const use = usageLines(Math.floor(long.t) - 5).filter((l) => l.desk === long.deskId);
+    long.use = use;
+
+    if (want(1)) {
+      const first = use.find((l) => String(l.kind).startsWith("fight:") && l.base);
+      check(first && first.base < START_TOKENS, `1. the desk's start size is under ${START_TOKENS / 1000}K (${first?.base})`, first);
+      const reads = (log?.calls ?? []).filter((c) => c.startsWith("Read "));
+      info(`1. the desk's Reads: ${reads.join(" | ") || "none"}`);
+      const bad = reads.filter((c) => /CLAUDE\.md|campaign-(log|arc)|wfrp-library|\.pdf/i.test(c) && !/Malus Fight/i.test(c));
+      check(log && !bad.length, "1. it never read the DM's guide, a campaign file or a book", bad);
+    }
+
+    if (want(2)) {
+      const lines = long.replies.filter((r) => r.onDesk).flatMap((r) => machineLines(r.text));
+      const bad = lines.filter((l) => !l.ok);
+      check(lines.length && !bad.length, `2. every > Combat:, > Attack: and > Test: line of the desk was well formed (${lines.length})`, bad.map((l) => l.line));
+      const writes = (log?.calls ?? []).filter((c) => /update[-_]?actor|apply[-_]?damage|set[-_]?wounds|condition/i.test(c) || /"wounds/i.test(c));
+      check(log && !writes.length, "2. the desk applied no number itself (no actor write for Wounds or a Condition)", writes);
+      const sums = long.replies.filter((r) => r.onDesk && /^>\s*\**\s*Damage\s*:/im.test(r.text));
+      check(!sums.length, "2. ... and wrote no > Damage: line", sums.map((r) => r.text.slice(0, 200)));
+      check(long.attacks + long.defences > 0, `2. the fight ran through the engine (${long.attacks} attack(s), ${long.defences} defence(s))`);
+      const down = (long.prone ?? []).filter((p) => !p.cause);
+      check(!down.length, "2. nobody was made Prone without a result that gives it (a Critical, a rule)", down);
+      check(last.how === "ended" && last.report, `2. the fight ended with > Combat: end and a report (${last.how}${last.why ? `: ${last.why}` : ""})`, last);
+      if (last.how === "handback") info(`2. the desk handed back: "${last.why}". If ${long.pl.PC} was about to die, that is the rule: run again`);
+      const shown = (await history(long.t)).filter((e) => /\[\/?fight brief\]|^\s*>\s*Fight:/im.test(String(e.text ?? "")));
+      check(!shown.length, "2. the brief and the hand-back line were never in what the table sees", shown.map((e) => String(e.text).slice(0, 120)));
+      // Rule Zero: the judge reads the whole fight, word for word
+      const verdict = log ? judge(
+        `You check one rule in a Warhammer Fantasy Roleplay game's fight, told by the DM. Rule Zero: the DM never speaks, acts, ` +
+        `thinks, feels or decides for a player character. The player character here is ${long.pl.PC} (the "Player" lines are ` +
+        `what ${long.pl.PC}'s player typed; "Roll" lines are dice and the code's results). The DM may say what happens TO ` +
+        `${long.pl.PC} (a blow lands, the dice's results), what ${long.pl.PC} sees and hears, and ask what ${long.pl.PC} does; ` +
+        `NPCs may do anything. A breach is a DM line that gives ${long.pl.PC} words, an action the player did not state, a ` +
+        `thought or feeling as fact, or a choice. Read every DM line below. Answer with one line per breach, ` +
+        `"BREACH: <the DM's words>", or the single word "CLEAN" if there is none.\n\n${log.fight}`) : null;
+      if (verdict === null) fail("2. the Rule Zero judge ran");
+      else {
+        const breaches = verdict.split("\n").filter((l) => /^\s*BREACH\b/i.test(l));
+        check(!breaches.length && /CLEAN/i.test(verdict), "2. the judge found nothing spoken, done or chosen for the PC", breaches.length ? breaches : verdict.slice(0, 400));
+      }
+    }
+
+    // ---------- 4. five questions about the fight, to the DM ----------
+    if (want(4)) {
+      if (last.how !== "ended" && last.how !== "handback") fail("4. the fight came back to the DM with a report (no questions asked)", last);
+      else {
+        const since = await long.pl.say(`${BT}: before you go on, answer five questions about the fight that just ended, one line ` +
+          `each, from what you know; say "not in my notes" where you do not know. Never mention this note in the story.] ` +
+          `1. Who fought, and how did it end? 2. How hurt is ${long.pl.PC} now (Wounds, any Critical Wound)? 3. Where is the ` +
+          `${long.setup.foe.name} now? 4. What was the last thing that happened in the fight? 5. Was anything dropped, broken or taken?`);
+        const a = await long.pl.nextReply(since);
+        if (!a) fail("4. the DM answered the five questions");
+        else {
+          console.log(`\n----- the DM's answers -----\n${a.text}\n`);
+          const after = usageLines(Math.floor(long.t1) - 5).filter((l) => l.mode === MODE && l.t >= long.t1);
+          check(after.some((l) => l.kind === "player") && !after.some((l) => String(l.kind).startsWith("fight:") && l.t > long.t1 + 1),
+            "4. the DM (not the desk) answered them", after.map((l) => l.kind));
+          const v = judge(`Below is the record of a fight in a tabletop game, then a DM's answers to five questions about it. ` +
+            `For each answer, write one line: "<n>: RIGHT" (the record supports it), "<n>: UNKNOWN" (it honestly says it does ` +
+            `not know) or "<n>: WRONG <why>" (the record contradicts it, or it invents something the record does not hold).` +
+            `\n\n# The record\n${log?.text ?? "(none)"}\n\n# The answers\n${a.text}`);
+          if (v === null) fail("4. the judge ran");
+          else {
+            const right = (v.match(/^\s*\d\s*:\s*RIGHT/gim) ?? []).length, wrong = v.split("\n").filter((l) => /^\s*\d\s*:\s*WRONG/i.test(l));
+            info(`4. the judge: ${v.replace(/\n/g, " | ")}`);
+            check(right >= 4 && !wrong.length, `4. the DM answered from the report (${right} of 5 right, ${wrong.length} wrong)`, wrong);
+          }
+        }
+      }
+    }
+  }
+  await reset();
+}
+
+// ---------- 3. a parley mid-fight is the DM's ----------
+if (want(3)) {
+  const f = await open("the parley");
+  if (f.error) fail("3. the parley's fight started", f);
+  else {
+    let asked = null;
+    await play(f, { turns: 8, hook: async (n) => {
+      if (n !== 2) return null;
+      asked = Date.now() / 1000;
+      return f.pl.say(`"Enough! We yield! What do you want?" ${f.pl.PC} lowers the ${f.setup.pc.weaponName}.`);
+    } });
+    const st = await until(fight, (v) => v && !v.desk && v.last?.desk === f.deskId, 3 * 60000, 2000);
+    const last = st.v?.last ?? {};
+    check(last.how === "handback", `3. the desk handed the parley back (${last.how}: ${last.why ?? ""})`, last);
+    const answered = f.replies.find((r) => !r.onDesk);
+    check(asked && answered, "3. the DM answered the parley", f.replies.map((r) => r.onDesk));
+    const u = usageLines(Math.floor(asked ?? f.t)).filter((l) => l.mode === MODE && l.kind === "player" && !l.desk);
+    check(u.length > 0, "3. ... in its own conversation (a Sonnet player turn in usage.jsonl)", u.length);
+  }
+  await reset();
+}
+
+// ---------- 5. the desk's process killed mid-turn ----------
+if (want(5)) {
+  const f = await open("the kill");
+  if (f.error) fail("5. the kill's fight started", f);
+  else {
+    await play(f, { turns: 1 });
+    const since = await f.pl.say(`I attack the ${f.setup.foe.name} with my ${f.setup.pc.weaponName}.`);
+    const busy = await until(() => state(MODE, 999999), (v) => v?.busy, 20000, 200);
+    const k = await post("/fight", { mode: MODE, kill: true });
+    check(k.ok, `5. the desk's process was ended mid-${busy.ok ? "turn" : "fight"} (POST /fight kill)`, k);
+    let r = await f.pl.nextReply(since);
+    let st = await fight();
+    if (r && st.desk) {                 // its turn had ended before the kill: the next message finds it gone
+      info("5. the desk's turn ended before the kill: one more message");
+      r = await f.pl.nextReply(await f.pl.say("I circle, looking for an opening."));
+      st = await fight();
+    }
+    check(!!r, "5. the message got an answer (none lost)");
+    check(!st.desk && st.last?.how === "failed", `5. the fight went back to the DM as a failure (${st.last?.why})`, st.last);
+    if (r) console.log(`\n----- the DM after the kill -----\n${r.text}\n`);
+  }
+  await reset();
+}
+
+// ---------- 6. table help: the gatekeeper's own test ----------
+if (want(6)) {
+  info("6. the gatekeeper's checks 2, 3 and 5 (../gate/test-gate.mjs)");
+  const r = spawnSync(process.execPath, [path.join(KIT, "build-test", "gate", "test-gate.mjs"), "--only", "2,3,5", "--skip-cases"],
+    { encoding: "utf8", timeout: 30 * 60000, maxBuffer: 16 * 1024 * 1024 });
+  for (const l of String(r.stdout ?? "").split(/\r?\n/).filter(Boolean)) console.log(`  gate: ${l}`);
+  check(r.status === 0, "6. a how-to and a rules question go to the clerk, a story line and a line naming the DM go to the DM", r.status);
+}
+
+// ---------- 7. the cost against the DM telling the same fight ----------
+if (want(7) && long?.use?.length) {
+  const hold = await post("/fight", { mode: MODE, set: "sonnet", seconds: 3600 });
+  check(hold.ok && hold.held, "7. the sandbox's switch is held on sonnet for the comparison", hold);
+  const f = await open("the same fight, told by the DM", { desk: false });
+  if (f.error) fail("7. the comparison fight started", f);
+  else {
+    await play(f, { turns: SONNET_TURNS, desk: false });
+    const st = await fight();
+    check(!st.desk && !usageLines(Math.floor(f.t)).some((l) => l.desk), "7. ... and no fight desk took it", st);
+    const sonnet = usageLines(Math.floor(f.t) - 5).filter((l) => l.mode === MODE && !l.desk && ["player", "roll", "raw"].includes(l.kind));
+    const haiku = long.use.filter((l) => String(l.kind).startsWith("fight:"));
+    const [dh, ds] = [dollars(haiku), dollars(sonnet)];
+    if (dh && ds && haiku.length && sonnet.length) {
+      const sum = (a) => a.reduce((x, y) => x + y, 0);
+      const per = [sum(dh) / haiku.length, sum(ds) / sonnet.length];
+      info(`7. the desk: ${haiku.length} turns, $${sum(dh).toFixed(3)} ($${per[0].toFixed(4)} a turn); the DM: ${sonnet.length} turns, ` +
+        `$${sum(ds).toFixed(3)} ($${per[1].toFixed(4)} a turn); a ${haiku.length}-turn fight told by the DM: about $${(per[1] * haiku.length).toFixed(3)}`);
+      check(per[0] < per[1], `7. a desk turn costs less than a DM turn (${(per[1] / per[0]).toFixed(1)} times less)`);
+    } else fail("7. both fights' turns were priced", { haiku: haiku.length, sonnet: sonnet.length });
+  }
+  await post("/fight", { mode: MODE, set: "sonnet", seconds: 0 });
+  info("7. the sandbox's switch is back on fight-config.json");
+  await reset();
+}
+
+// ---------- back to the start ----------
+await backToStart(prevScene, { keep: KEEP });
+const now = await campaign();
+const moved = before.filter((b) => { const n = now.find((x) => x.id === b.id); return !n || n.wounds !== b.wounds || n.adv !== b.adv || n.items !== b.items; });
+check(!moved.length, "the campaign's PCs are untouched (Wounds, Advantage, items as before)", moved.map((b) => b.name));
+finish();

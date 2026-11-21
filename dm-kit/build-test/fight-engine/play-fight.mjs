@@ -19,8 +19,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { F, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart } from "./fight-lib.mjs";
-import { state, post, usageLines, refreshStatus, isDMProject } from "../fresh-conversation/lib.mjs";
+import { F, sleep, fail, info, check, finish, inPage, ready, campaign, setupFight, backToStart, player } from "./fight-lib.mjs";
+import { state, usageLines, refreshStatus, isDMProject } from "../fresh-conversation/lib.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const TURNS = Math.max(1, Number(arg("--turns", 6)));
@@ -35,90 +35,8 @@ const { prevScene } = await ready();
 const before = await campaign();
 const setup = await setupFight();
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
-const PC = setup.pc.token.replace(/\s*\(Tutorial\)$/i, "").split(/\s+/)[0];
+const { PC, pcAttackOffer, attacksOnPC, rollAttack, defend, nextReply, say } = player(setup, MODE);
 info(`the fight: ${PC} (${setup.pc.weaponName}, played by ${setup.pc.player ?? "?"}) against ${setup.foe.name}, on ${setup.hub}; ${TURNS} DM turns`);
-
-// ---------- the player's side ----------
-const DIFF = { "very easy": "veasy", easy: "easy", average: "average", challenging: "challenging", difficult: "difficult", hard: "hard", "very hard": "vhard" };
-// "> Test for <PC>: Attack on <token>, Hard (-20), +10 reason, free" -> { on, difficulty, modifier, free, charge }
-function pcAttackOffer(text) {
-  for (const raw of String(text ?? "").split("\n")) {
-    const m = raw.trim().replace(/\*+/g, "").match(/^>\s*Test(?:\s+for\s+([^:]+?))?\s*:\s*(.+)$/i);
-    if (!m || (m[1] && !new RegExp(`\\b${PC}\\b`, "i").test(m[1]))) continue;
-    const [head, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
-    const at = F.attackTarget(head);
-    if (!at.on || !/attack|melee|weapon|sword|axe|hammer|hand weapon/i.test(at.name)) continue;
-    const o = { on: at.on, difficulty: "challenging", modifier: 0, free: false, charge: false, line: raw.trim() };
-    for (let p of parts) {
-      p = p.replace(/[−–]/g, "-").trim();
-      const fp = F.fightPart(p);
-      if (fp) { Object.assign(o, fp); continue; }
-      const d = Object.keys(DIFF).sort((a, b) => b.length - a.length).find((k) => p.toLowerCase().startsWith(k));
-      const mm = p.match(/^([+-]\s*\d+)\b(?!\s*S[LB]\b)/i);
-      if (d) o.difficulty = DIFF[d];
-      else if (mm) o.modifier += Number(mm[1].replace(/\s/g, ""));
-    }
-    return o;
-  }
-  return null;
-}
-const attacksOnPC = (text) => String(text ?? "").split("\n").map((l) => F.parseAttackLine(l)).filter((a) => a && new RegExp(`^${PC}\\b`, "i").test(a.target));
-
-async function rollAttack(o) {
-  return inPage(async ({ pc, o }) => {
-    const C = game.actors.get(pc.id), w = C.items.get(pc.weapon);
-    const prep = await MalusFight.prepare(C, w, o.on, { button: true, free: o.free, charge: o.charge });
-    if (prep.why) return { error: prep.why };
-    const t = await C.setupWeapon(w, { skipDialog: true, targets: prep.targets,
-      fields: { difficulty: o.difficulty, modifier: o.modifier + (prep.modifier ?? 0), rollMode: "publicroll" } });
-    await t.roll();
-    return { aid: t.message?.id ?? t.context?.messageId, roll: t.result?.roll, target: t.result?.target, sl: t.result?.SL };
-  }, { pc: setup.pc, o });
-}
-// the PC's player defends: Dodge from the sheet once the attack card is on them; then takes the hit at once
-async function defend() {
-  const d = await inPage(async ({ pc }) => {
-    const C = game.actors.get(pc.id);
-    let hid = null;
-    for (let i = 0; i < 60; i++) {
-      hid = C.flags?.oppose?.opposeMessageId;
-      const h = hid ? game.messages.get(hid) : null;
-      if (h?.type === "handler" && !h.system?.opposedData?.resultMessageId) break;
-      hid = null;
-      await window.__ft.sleep(500);
-    }
-    if (!hid) return { none: true };
-    const t = await C.setupSkill("Dodge", { skipDialog: true });
-    await t.roll();
-    return { hid, roll: t.result?.roll, target: t.result?.target, sl: t.result?.SL };
-  }, { pc: setup.pc }, 60000);
-  if (d.none) return d;
-  for (let i = 0; i < 20; i++) {
-    await sleep(1000);
-    const h = await inPage((hid) => { const m = game.messages.get(hid); return { state: m?.getFlag("malus-narrator", "fight")?.state ?? null }; }, d.hid);
-    if (h.state === "pending") { await sleep(1500); await ev(`MalusFight.choose(${JSON.stringify(d.hid)}, "take")`); break; }
-    if (h.state === "applied" || h.state === "miss") break;
-  }
-  return d;
-}
-
-// the next DM reply after history entry `since` (a turn the engine's line started, or one we asked for)
-async function nextReply(since, ms = 6 * 60000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    await sleep(2500);
-    let st;
-    try { st = await state(MODE, since); } catch { continue; }
-    const dm = st.history.filter((e) => e.role === "dm");
-    if (dm.length && !st.busy) return { text: dm.map((e) => e.text).join("\n\n"), count: st.count, entries: st.history };
-  }
-  return null;
-}
-const say = async (text) => {
-  const since = (await state(MODE)).count;
-  await post("/say", { mode: MODE, kind: "player", text: `[As ${PC}${setup.pc.player ? `, played by ${setup.pc.player}` : ""}] ${text}` });
-  return since;
-};
 
 // ---------- the fight ----------
 const t0 = Date.now();

@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync, execFileSync } from "node:child_process";
 
-function claudeExe() {
+export function claudeExe() {
   try {
     const out = execFileSync(process.platform === "win32" ? "where.exe" : "which", ["claude"], { encoding: "utf8" });
     const first = out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);

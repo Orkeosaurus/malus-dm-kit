@@ -1,9 +1,11 @@
-// Shared by test-fight.mjs and play-fight.mjs (fights by code, issue #32): the hidden Claude login, the page helpers
-// (Wounds counted at every change, the attack card's state), the table check, and the sandbox fight's set-up
-// (the hub, one sandbox copy a player owns, a Core "Human" cast as "Test Bandit", both on the combat tracker).
+// Shared by test-fight.mjs and play-fight.mjs (fights by code, issue #32) and ../fight-desk/test-desk.mjs (the fight
+// desk, issue #33): the hidden Claude login, the page helpers (Wounds counted at every change, the attack card's
+// state), the table check, the sandbox fight's set-up (the hub, one sandbox copy a player owns, a Core "Human" cast
+// as "Test Bandit", both on the combat tracker unless the DM is to start the fight) and the player's side (player()).
 // Run the scripts from the clone's top folder (tools/claude-login.mjs is found from there).
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { state, post } from "../fresh-conversation/lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const F = await import(pathToFileURL(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "fight.js")).href);
@@ -111,7 +113,8 @@ export const campaign = () => inPage(() => game.actors.filter((a) => a.type === 
   .map((a) => ({ id: a.id, name: a.name, wounds: a.system?.status?.wounds?.value, adv: a.system?.status?.advantage?.value, items: a.items.size })));
 
 // ---------- the fight's set-up (sandbox only) ----------
-export const setupFight = () => inPage(async ({ FOE }) => {
+// tracker false: the two tokens side by side and no fight on the tracker (the DM's "> Combat: start" makes it)
+export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, tracker }) => {
   const ft = window.__ft, hub = ft.hub();
   if (!hub) return { error: "no sandbox hub (the Sandbox setup build makes it)" };
   if (game.scenes.active?.id !== hub.id) {
@@ -142,14 +145,105 @@ export const setupFight = () => inPage(async ({ FOE }) => {
   const others = game.combats.filter((c) => c.scene?.id === hub.id && !c.getFlag("world", "fightTest"));
   if (others.length) return { error: `a fight is already on the tracker on ${hub.name}: end it there first, then run this again` };
   for (const c of game.combats.filter((c) => c.scene?.id === hub.id && c.getFlag("world", "fightTest"))) await c.delete();
-  const combat = await Combat.create({ scene: hub.id, active: true, flags: { world: { fightTest: true } } });
-  await combat.createEmbeddedDocuments("Combatant", [{ tokenId: ct.id, sceneId: hub.id, actorId: C.id }, { tokenId: ft2.id, sceneId: hub.id, actorId: ft2.actorId }]);
-  await combat.rollAll();
-  await combat.startCombat();
+  if (tracker) {
+    const combat = await Combat.create({ scene: hub.id, active: true, flags: { world: { fightTest: true } } });
+    await combat.createEmbeddedDocuments("Combatant", [{ tokenId: ct.id, sceneId: hub.id, actorId: C.id }, { tokenId: ft2.id, sceneId: hub.id, actorId: ft2.actorId }]);
+    await combat.rollAll();
+    await combat.startCombat();
+  }
   const player = game.users.find((u) => !u.isGM && C.testUserPermission(u, "OWNER"))?.name ?? null;
   return { hub: hub.name, pc: { id: C.id, uuid: C.uuid, name: C.name, token: ct.name, weapon: w.id, weaponName: w.name, player },
     foe: { uuid: ft2.actor.uuid, token: ft2.id, name: ft2.name } };
-}, { FOE });
+}, { FOE, tracker });
+
+// ---------- the player's side: one sandbox copy's player (play-fight.mjs, ../fight-desk/test-desk.mjs) ----------
+// It reads the DM's "> Test for <PC>: Attack on <token>" offers and rolls them the way the panel's gold button does,
+// defends with Dodge from the sheet when an attack card is on the PC and takes the hit at once (the "take it now"
+// button), says what the PC does, and waits for the DM's next reply.
+const DIFF = { "very easy": "veasy", easy: "easy", average: "average", challenging: "challenging", difficult: "difficult", hard: "hard", "very hard": "vhard" };
+export function player(setup, mode = "tutorial") {
+  const PC = setup.pc.token.replace(/\s*\(Tutorial\)$/i, "").split(/\s+/)[0];
+  // "> Test for <PC>: Attack on <token>, Hard (-20), +10 reason, free" -> { on, difficulty, modifier, free, charge }
+  function pcAttackOffer(text) {
+    for (const raw of String(text ?? "").split("\n")) {
+      const m = raw.trim().replace(/\*+/g, "").match(/^>\s*Test(?:\s+for\s+([^:]+?))?\s*:\s*(.+)$/i);
+      if (!m || (m[1] && !new RegExp(`\\b${PC}\\b`, "i").test(m[1]))) continue;
+      const [head, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
+      const at = F.attackTarget(head);
+      if (!at.on || !/attack|melee|weapon|sword|axe|hammer|hand weapon/i.test(at.name)) continue;
+      const o = { on: at.on, difficulty: "challenging", modifier: 0, free: false, charge: false, line: raw.trim() };
+      for (let p of parts) {
+        p = p.replace(/[−–]/g, "-").trim();
+        const fp = F.fightPart(p);
+        if (fp) { Object.assign(o, fp); continue; }
+        const d = Object.keys(DIFF).sort((a, b) => b.length - a.length).find((k) => p.toLowerCase().startsWith(k));
+        const mm = p.match(/^([+-]\s*\d+)\b(?!\s*S[LB]\b)/i);
+        if (d) o.difficulty = DIFF[d];
+        else if (mm) o.modifier += Number(mm[1].replace(/\s/g, ""));
+      }
+      return o;
+    }
+    return null;
+  }
+  const attacksOnPC = (text) => String(text ?? "").split("\n").map((l) => F.parseAttackLine(l)).filter((a) => a && new RegExp(`^${PC}\\b`, "i").test(a.target));
+
+  async function rollAttack(o) {
+    return inPage(async ({ pc, o }) => {
+      const C = game.actors.get(pc.id), w = C.items.get(pc.weapon);
+      const prep = await MalusFight.prepare(C, w, o.on, { button: true, free: o.free, charge: o.charge });
+      if (prep.why) return { error: prep.why };
+      const t = await C.setupWeapon(w, { skipDialog: true, targets: prep.targets,
+        fields: { difficulty: o.difficulty, modifier: o.modifier + (prep.modifier ?? 0), rollMode: "publicroll" } });
+      await t.roll();
+      return { aid: t.message?.id ?? t.context?.messageId, roll: t.result?.roll, target: t.result?.target, sl: t.result?.SL };
+    }, { pc: setup.pc, o });
+  }
+  // the PC's player defends: Dodge from the sheet once the attack card is on them; then takes the hit at once
+  async function defend() {
+    const d = await inPage(async ({ pc }) => {
+      const C = game.actors.get(pc.id);
+      let hid = null;
+      for (let i = 0; i < 60; i++) {
+        hid = C.flags?.oppose?.opposeMessageId;
+        const h = hid ? game.messages.get(hid) : null;
+        if (h?.type === "handler" && !h.system?.opposedData?.resultMessageId) break;
+        hid = null;
+        await window.__ft.sleep(500);
+      }
+      if (!hid) return { none: true };
+      const t = await C.setupSkill("Dodge", { skipDialog: true });
+      await t.roll();
+      return { hid, roll: t.result?.roll, target: t.result?.target, sl: t.result?.SL };
+    }, { pc: setup.pc }, 60000);
+    if (d.none) return d;
+    for (let i = 0; i < 20; i++) {
+      await sleep(1000);
+      const h = await inPage((hid) => { const m = game.messages.get(hid); return { state: m?.getFlag("malus-narrator", "fight")?.state ?? null }; }, d.hid);
+      if (h.state === "pending") { await sleep(1500); await ev(`MalusFight.choose(${JSON.stringify(d.hid)}, "take")`); break; }
+      if (h.state === "applied" || h.state === "miss") break;
+    }
+    return d;
+  }
+
+  // the next DM reply after history entry `since` (a turn the engine's line started, or one we asked for)
+  async function nextReply(since, ms = 6 * 60000) {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      await sleep(2500);
+      let st;
+      try { st = await state(mode, since); } catch { continue; }
+      const dm = st.history.filter((e) => e.role === "dm");
+      if (dm.length && !st.busy) return { text: dm.map((e) => e.text).join("\n\n"), count: st.count, entries: st.history };
+    }
+    return null;
+  }
+  const say = async (text) => {
+    const since = (await state(mode)).count;
+    await post("/say", { mode, kind: "player", text: `[As ${PC}${setup.pc.player ? `, played by ${setup.pc.player}` : ""}] ${text}` });
+    return since;
+  };
+  return { PC, pcAttackOffer, attacksOnPC, rollAttack, defend, nextReply, say };
+}
 
 // back to the start: the sandbox reset (it takes the Bandit and the fight away) and the scene the table was on
 export async function backToStart(prevScene, { keep = false } = {}) {

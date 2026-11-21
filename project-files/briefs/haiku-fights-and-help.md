@@ -200,3 +200,52 @@ Sonnet turns):
 7. The fight's cost from `usage.jsonl` against the same script run with the switch on "sonnet".
 
 Then Dustin plays a sandbox fight on Haiku. The campaign's switch stays on Sonnet until he says so.
+
+## Build notes (2026-11-21, thread "start work on all the haiku issues")
+
+Built in the cloud on top of #32 and #35 (this thread's branch); it goes to `main` after their PC
+steps, just before its own. Part B was built in #35: the gatekeeper sorts the table's lines
+(`rules-clerk/how-to.md`, the clerk's `FOR THE DM`), so no `/ooc` routing was added here. Readings
+taken where the brief left a choice (not Dustin's decisions; tell him if asked):
+
+- **The cut** (`fight-config.json` `sections`) adds three pieces to the brief's first list, all
+  about what the desk says of people on the map: "Strangers by what the eye can tell", "An NPC
+  that moves must really get there" and "Dead NPCs". "The parts of Fights on morale and no
+  debuffs" are the bullets "Open a fight by saying", "Once blades are out" and "No debuffs".
+  The code blocks the bridge puts on a prompt (`[Table since ...]`, `[In view of ...]`, `[Fight,
+  from the DM Helper ...]`, `[NPC cards ...]`) are explained in a few lines of `HEAD.md` instead
+  of cutting the guide's long paragraphs on them. Cut plus head: about 7K tokens.
+- **`status`** is called by the desk itself as its first step (its first prompt says so); the
+  bridge has no Foundry call of its own.
+- **Held for Sonnet** while a brief waits or the desk runs: alerts, quiet-table nudges and
+  refreshes. The desk gets the table digest, never alerts or scribe notes.
+- **A hand-back** shows nothing of the desk's reply; Sonnet answers the same message. A foe who
+  yields is a hand-back (a surrender); `> Combat: end` is for the last foe falling or fleeing.
+  In the sandbox, a test order during the desk's fight is a hand-back too (said in the guide's
+  fight brief bullet: `SANDBOX.md` gets no line, as it is at its 8 KB cap and the guide's bullet
+  already names the sandbox's switch).
+- **100K** hands back at once as a failure (the fight word for word, no report: asking a
+  conversation that big for a report is the costly part); **90K** gives the GM logins one
+  secret note.
+- **Turn limits** are code constants (`fight_desk.py`): 6 minutes a turn, 3 for the report.
+- **A fight between PCs** is caught twice: at the brief (its start line names only PCs, or the
+  brief says so) and at the initiative message (every combatant is a PC).
+- **The flags**: `--tools Read`, `--allowedTools mcp__foundry-mcp,Read`, `--permission-mode
+  dontAsk`, `--disable-slash-commands`, `--no-session-persistence`; its `.claude/settings.json`
+  takes only the DM folder's `enabledPlugins`. No `--strict-mcp-config`: it needs foundry-mcp
+  from the user's config. It keeps no transcript, so its fight log lists its tool calls (PC
+  test checks 1 and 2 read them there).
+- **"`panel.js` cuts the brief"**: the bridge cuts the brief and the `> Fight:` line before they
+  reach the history, and `private.js` (the panel's viewer filter, where whisper blocks are
+  hidden) drops them too, should one ever get through.
+- **The PC test's switch**: `POST /fight {mode, set, seconds}` holds a mode's switch in memory
+  (never in `fight-config.json`), `POST /fight {mode, kill: true}` ends the desk's process
+  (check 5). The usage report gives the desk its own lines (`fight:<kind>`, `fight`).
+- **PC test check 2** brings the Test Bandit to 1 Wound by code after `--turns` desk replies (15),
+  so the fight ends with `> Combat: end` within the run. Checks 2 and 4 are judged by one Sonnet
+  call each with no tools (Rule Zero; the five answers against the fight's record). Check 6 runs
+  the gatekeeper's own test (`test-gate.mjs --only 2,3,5`).
+
+PC step: `node dm-kit/build-test/fight-desk/test-desk.mjs` (about 45 minutes: about 50 Haiku
+turns, 15 Sonnet turns and two judge calls; the sandbox only). Then Dustin plays a sandbox fight on
+Haiku; the campaign's switch stays on Sonnet until he says so.
