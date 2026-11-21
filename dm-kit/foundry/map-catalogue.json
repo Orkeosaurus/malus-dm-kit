@@ -2840,7 +2840,7 @@
     "region",
     "map"
    ],
-   "says": "The Core book map of the Reikland (the module scales it 2.5 miles to 50 px; no printed bar, but Weissbruck to Altdorf comes out 51 miles against the book's 60-mile canal).",
+   "says": "The Core book map of the Reikland (the module scales it 2.5 miles to 50 px; no printed bar, but Weissbruck to Altdorf comes out 51 miles against the book's 60-mile canal). Its two insets (the Old World, the Empire), its title box and its frame are kept out of travel (fit.holes, measured on the PC 2026-11-21): no token, pin or trail is shown on them.",
    "mood": "road",
    "scale": "source",
    "fit": {
@@ -3049,6 +3049,50 @@
     "size": [
      9200,
      5956
+    ],
+    "holes": [
+     [
+      68.0,
+      0,
+      100,
+      37.4
+     ],
+     [
+      0,
+      56.3,
+      28.6,
+      100
+     ],
+     [
+      76.5,
+      56.3,
+      100,
+      100
+     ],
+     [
+      0,
+      0,
+      1.6,
+      100
+     ],
+     [
+      0,
+      0,
+      100,
+      2.8
+     ],
+     [
+      98.0,
+      0,
+      100,
+      100
+     ],
+     [
+      0,
+      96.2,
+      100,
+      100
+     ]
     ]
    },
    "aliases": [
@@ -3290,7 +3334,27 @@
      6600,
      10200
     ],
-    "own": false
+    "own": false,
+    "holes": [
+     [
+      2.7,
+      6.8,
+      20.4,
+      11.5
+     ],
+     [
+      0,
+      0,
+      100,
+      5.0
+     ],
+     [
+      0,
+      89.0,
+      100,
+      100
+     ]
+    ]
    },
    "art": "modules/wfrp4e-eis/assets/maps/altdorf-to-bogenhafen-unlabeled.webp"
   },
@@ -3398,7 +3462,39 @@
      6600
     ],
     "note": "here: per cent of this scene; there: per cent of the Altdorf to Bögenhafen scene, both on the dot (look.mjs --build2 on the PC, 2026-11-20). The two Enemy in Shadows maps are one survey at two scales (town-to-town ratios 0.94 to 0.96, no turn): one affine fit takes this map's per cent to that one's (worst 0.3%), then that map's own fit. It shares about 15 towns with that map and only Bögenhafen with the Reikland. miles_across from its printed bar (10 Imperial miles over 10.25% across), within 1% of the module's 65 px = 1.25 miles. own: false: the same survey and bar as the Altdorf to Bögenhafen map (see its note).",
-    "own": false
+    "own": false,
+    "holes": [
+     [
+      11.6,
+      11.6,
+      28.1,
+      16.8
+     ],
+     [
+      0,
+      0,
+      6.8,
+      100
+     ],
+     [
+      93.9,
+      0,
+      100,
+      100
+     ],
+     [
+      0,
+      0,
+      100,
+      13.5
+     ],
+     [
+      0,
+      86.7,
+      100,
+      100
+     ]
+    ]
    }
   },
   {
@@ -3436,7 +3532,33 @@
      ]
     },
     "miles_across": 149,
-    "note": "The sheet draws Middenland its own way (Norderingen west of Middenheim, not north; its scale from Middenheim runs 3 to 14 px a mile), so no ties hold: the map is set on the sheet by Middenheim and its own scale (the module's, within 2% of its printed bar), north up. here: per cent of the scene (look.mjs on the PC, 2026-11-20)."
+    "note": "The sheet draws Middenland its own way (Norderingen west of Middenheim, not north; its scale from Middenheim runs 3 to 14 px a mile), so no ties hold: the map is set on the sheet by Middenheim and its own scale (the module's, within 2% of its printed bar), north up. here: per cent of the scene (look.mjs on the PC, 2026-11-20).",
+    "holes": [
+     [
+      4.8,
+      75.5,
+      28.9,
+      91.8
+     ],
+     [
+      70.0,
+      80.7,
+      95.3,
+      91.7
+     ],
+     [
+      0,
+      0,
+      100,
+      17.3
+     ],
+     [
+      0,
+      0,
+      5.0,
+      18.0
+     ]
+    ]
    }
   },
   {
@@ -3639,7 +3761,123 @@
       ]
      }
     ],
-    "note": "here: per cent of the scene (read on the PC, look.mjs, 2026-11-20); world: the sheet's own towns (world-sheets.json names). No miles_across: the map's bar is decorative."
+    "note": "here: per cent of the scene (read on the PC, look.mjs, 2026-11-20); world: the sheet's own towns (world-sheets.json names). No miles_across: the map's bar is decorative.",
+    "holes": [
+     [
+      0,
+      0,
+      100,
+      3.9
+     ],
+     [
+      0,
+      0,
+      1.5,
+      100
+     ],
+     [
+      0,
+      0,
+      2.6,
+      10
+     ],
+     [
+      98.5,
+      0,
+      100,
+      100
+     ],
+     [
+      0,
+      97.8,
+      100,
+      100
+     ],
+     [
+      0,
+      0,
+      5.0,
+      7.0
+     ],
+     [
+      0,
+      22.2,
+      7.7,
+      48.5
+     ],
+     [
+      4.0,
+      42.4,
+      14.1,
+      48.5
+     ],
+     [
+      0,
+      47.6,
+      16.9,
+      100
+     ],
+     [
+      14.5,
+      78.7,
+      21.2,
+      100
+     ],
+     [
+      18.0,
+      67.9,
+      30.7,
+      95.5
+     ],
+     [
+      89.8,
+      0,
+      96.5,
+      5.5
+     ],
+     [
+      94.1,
+      0,
+      100,
+      12.7
+     ],
+     [
+      95.4,
+      67.9,
+      100,
+      76.5
+     ],
+     [
+      95.1,
+      75.5,
+      100,
+      81.9
+     ],
+     [
+      92.3,
+      80.9,
+      100,
+      87.1
+     ],
+     [
+      89.3,
+      85.5,
+      100,
+      100
+     ],
+     [
+      84.2,
+      92.1,
+      90.3,
+      100
+     ],
+     [
+      74.3,
+      94.4,
+      85.2,
+      100
+     ]
+    ]
    }
   },
   {
@@ -3750,7 +3988,87 @@
       ]
      }
     ],
-    "note": "here: per cent of the scene, read on the PC 2026-11-20 (look.mjs --build2), on each town's dot or symbol; world from the sheet's tiles (Marienburg, Middenheim, Salzenmund and Altdorf from world-sheets.json names). A drawn chart, out of proportion with the sheet (0.68 sheet px a chart px on Marienburg-Middenheim, 0.47 on Middenheim-Erengrad), so the warp lands each tie on its town. Norsca's own sites are not on the sheet: no tie above 47% down, so the far north is the affine fit's guess. Schönfeld left out (west of Salkalten here, beside Erengrad on the sheet)."
+    "note": "here: per cent of the scene, read on the PC 2026-11-20 (look.mjs --build2), on each town's dot or symbol; world from the sheet's tiles (Marienburg, Middenheim, Salzenmund and Altdorf from world-sheets.json names). A drawn chart, out of proportion with the sheet (0.68 sheet px a chart px on Marienburg-Middenheim, 0.47 on Middenheim-Erengrad), so the warp lands each tie on its town. Norsca's own sites are not on the sheet: no tie above 47% down, so the far north is the affine fit's guess. Schönfeld left out (west of Salkalten here, beside Erengrad on the sheet).",
+    "holes": [
+     [
+      0,
+      0,
+      2.5,
+      100
+     ],
+     [
+      0,
+      0,
+      100,
+      3.0
+     ],
+     [
+      97.7,
+      0,
+      100,
+      100
+     ],
+     [
+      0,
+      96.7,
+      100,
+      100
+     ],
+     [
+      0,
+      0,
+      17.0,
+      15.1
+     ],
+     [
+      15.2,
+      1.9,
+      30.1,
+      27.8
+     ],
+     [
+      26.5,
+      0,
+      74.0,
+      16.5
+     ],
+     [
+      67.9,
+      0.5,
+      85.1,
+      25.8
+     ],
+     [
+      83.8,
+      0,
+      100,
+      13.1
+     ],
+     [
+      7.9,
+      47.6,
+      21.7,
+      73.1
+     ],
+     [
+      66.4,
+      78.5,
+      84.8,
+      96.9
+     ],
+     [
+      84.9,
+      71.9,
+      100,
+      97.0
+     ],
+     [
+      0,
+      84.7,
+      12.5,
+      100
+     ]
+    ]
    }
   },
   {
@@ -3868,7 +4186,15 @@
       ]
      }
     ],
-    "note": "here: per cent of the picture (no pack scene: the module ships it as a picture only), read on the PC 2026-11-20 (look.mjs --build2), on each town's dot or symbol; world from the sheet's tiles (Marienburg, Middenheim, Salzenmund and Altdorf from world-sheets.json names). Middenheim read on the big drawing of the city (unsure, about 2%). A loosely drawn map (Middenheim east of Salzenmund here, a little west on the sheet), so the warp lands each tie on its town and the land between them is rough. No miles_across: its bar (300 miles over 18.5% across) makes L'Anguille to Salkalten about 1,570 miles against the sheet's 970."
+    "note": "here: per cent of the picture (no pack scene: the module ships it as a picture only), read on the PC 2026-11-20 (look.mjs --build2), on each town's dot or symbol; world from the sheet's tiles (Marienburg, Middenheim, Salzenmund and Altdorf from world-sheets.json names). Middenheim read on the big drawing of the city (unsure, about 2%). A loosely drawn map (Middenheim east of Salzenmund here, a little west on the sheet), so the warp lands each tie on its town and the land between them is rough. No miles_across: its bar (300 miles over 18.5% across) makes L'Anguille to Salkalten about 1,570 miles against the sheet's 970.",
+    "holes": [
+     [
+      70.6,
+      68.2,
+      96.2,
+      94.5
+     ]
+    ]
    }
   },
   {

@@ -131,15 +131,16 @@ async function setAndShow({ sm }) {
   out.setEvents = globalThis.__travelEvents.length - n0;
   const ch = await T.loadChain();
   const pts = T.party("campaign").map((a) => st.pcs?.[a.id]?.w).filter(Boolean);
-  out.expectRest = G.restingMap(ch.maps.filter((m) => m.kind !== "town"), pts)?.id ?? null;
-  out.holding = G.mapsHolding(ch.maps.filter((m) => m.kind !== "town"), pts).map((m) => m.id);
+  // a book town's map when everyone is in that town (R1-3): at Altdorf that is Altdorf's own map (Build 2)
+  out.expectRest = G.restingMap(ch.maps, pts)?.id ?? null;
+  out.holding = G.mapsHolding(ch.maps, pts).map((m) => m.id);
   out.show = await SM({ action: "journey", op: "show", go: false });
   const t0 = performance.now();
   out.show2 = await SM({ action: "journey", op: "show", go: false });
   out.show2ms = Math.round(performance.now() - t0);
   out.showReik = await SM({ action: "journey", op: "show", map: "reikland", go: false });
   out.showEmpire = await SM({ action: "journey", op: "show", map: "empire", go: false });
-  out.scenes = T.travelScenes("campaign").map((s) => ({ id: s.id, name: s.name, map: s.flags.world.travel.map, test: s.flags.world.travelTest ?? null, active: s.active, nav: s.navigation }));
+  out.scenes = T.mapScenes("campaign").map((s) => ({ id: s.id, name: s.name, map: s.flags.world.travel.map, test: s.flags.world.travelTest ?? null, active: s.active, nav: s.navigation }));
   return out;
 }
 
@@ -458,11 +459,13 @@ async function newMaps({ ids }) {
       let tex = null;
       try { tex = src ? await load(src, { fallback: null }) : null; } catch (e) { tex = null; }
       const e = ch.cat.find((x) => x.id === id), m = ch.maps.find((x) => x.id === id);
-      // a map with a hole (Karaz Ankor's Eight Peaks inset): a drop in it is not travel, and the token goes back
+      // a map with holes (an inset at another scale, a title box, a frame): a drop in one is not travel, and the token
+      // goes back; tried on the map's biggest hole
       let hole = null;
       if (m?.holes?.length) {
         const a = T.party("campaign")[0], td = s.tokens.find((k) => k.actorId === a?.id), d = s.dimensions ?? s.getDimensions();
-        const [l, t, r, b] = m.holes[0], gs = d.size;
+        const big = m.holes.reduce((x, h) => ((h[2] - h[0]) * (h[3] - h[1]) > (x[2] - x[0]) * (x[3] - x[1]) ? h : x));
+        const [l, t, r, b] = big, gs = d.size;
         if (td && !td.hidden) {
           const before = { x: td.x, y: td.y };
           const x = Math.round(d.sceneX + (l + r) / 200 * d.sceneWidth - (td.width ?? 1) * gs / 2), y = Math.round(d.sceneY + (t + b) / 200 * d.sceneHeight - (td.height ?? 1) * gs / 2);
@@ -470,11 +473,11 @@ async function newMaps({ ids }) {
           const owner = game.users.find((u) => !u.isGM && u.character?.id === a.id);
           const ev = await T.onDrag(td, { x, y }, { malusTravelTest: true }, owner?.id ?? game.user.id);
           const k = s.tokens.get(td.id);
-          hole = { box: m.holes[0], ev: ev ?? null, back: Math.round(Math.hypot(k.x - before.x, k.y - before.y)), size: T.tokenPx(s) };
-        } else hole = { box: m.holes[0], skipped: "no shown token of the first PC on this map" };
+          hole = { box: big, ev: ev ?? null, back: Math.round(Math.hypot(k.x - before.x, k.y - before.y)), size: T.tokenPx(s) };
+        } else hole = { box: big, skipped: "no shown token of the first PC on this map" };
       }
       out.push({ id, name: s.name, test: s.flags.world.travelTest ?? null, kind: m?.kind ?? null, src, art: e?.art ?? null, loads: !!tex, w: tex?.width ?? null, h: tex?.height ?? null,
-        own: m?.own ?? null, hole, ms: Math.round(performance.now() - t0) });
+        own: m?.own ?? null, ownOff: e?.fit?.own === false, hole, ms: Math.round(performance.now() - t0) });
     } catch (e) { out.push({ id, error: String(e?.message ?? e) }); }
   }
   return out;
@@ -617,7 +620,7 @@ if (D?.evs?.length) {
   const travelLines = (text) => String(text ?? "").split("\n").filter((l) => /dropped their token|dragged/.test(l));
   const evFile = path.join(process.env.TEMP ?? REPO, `travel-test-events-${RUN}.json`);
   fs.writeFileSync(evFile, JSON.stringify(D.evs.map((e) => ({ t: Date.now() / 1000, ...e }))));
-  const py = spawnSync("python", ["-c", "import sys, json; sys.path.insert(0, sys.argv[1]); import watch; print(watch.render_digest(json.load(open(sys.argv[2], encoding='utf-8')), 30))", path.join(REPO, "dm-kit", "panel"), evFile], { encoding: "utf8" });
+  const py = spawnSync("python", ["-X", "utf8", "-c", "import sys, json; sys.path.insert(0, sys.argv[1]); import watch; print(watch.render_digest(json.load(open(sys.argv[2], encoding='utf-8')), 30))", path.join(REPO, "dm-kit", "panel"), evFile], { encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" } });
   const local = travelLines(py.stdout);
   info(`digest worded by watch.py here:\n${(py.stdout || py.stderr || "").trim()}`);
   check(local.length === want, "the digest has one travel line per PC that moved", local);
@@ -761,21 +764,21 @@ try {
 if (TW?.drop?.town) {
   const evFile = path.join(process.env.TEMP ?? REPO, `travel-test-town-${RUN}.json`);
   fs.writeFileSync(evFile, JSON.stringify([{ t: Date.now() / 1000, ...TW.drop }]));
-  const py = spawnSync("python", ["-c", "import sys, json; sys.path.insert(0, sys.argv[1]); import watch; print(watch.render_digest(json.load(open(sys.argv[2], encoding='utf-8')), 30))", path.join(REPO, "dm-kit", "panel"), evFile], { encoding: "utf8" });
+  const py = spawnSync("python", ["-X", "utf8", "-c", "import sys, json; sys.path.insert(0, sys.argv[1]); import watch; print(watch.render_digest(json.load(open(sys.argv[2], encoding='utf-8')), 30))", path.join(REPO, "dm-kit", "panel"), evFile], { encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" } });
   info(`town drop worded by watch.py:\n${(py.stdout || py.stderr || "").trim()}`);
   check(/inside the town: no road to play/.test(py.stdout ?? ""), "the digest says a town drop is a walk in the town", (py.stdout || py.stderr || "").trim());
 }
 
-const NEW_MAPS = ["sea-of-claws", "nordland", "karaz-ankor", "saponatheim", "zoo-expedition-1", "zoo-expedition-2", "zoo-expedition-3", "altdorf-bogenhafen"];
+const NEW_MAPS = ["sea-of-claws", "nordland", "karaz-ankor", "saponatheim", "zoo-expedition-1", "zoo-expedition-2", "zoo-expedition-3", "altdorf-bogenhafen", "reikland", "middenland", "empire"];   // the last three for their holes
 try {
   const NM = await P(newMaps, { ids: NEW_MAPS }, 600000);
   for (const m of NM) {
     if (m.error) { fail(`the ${m.id} map`, m.error); continue; }
     check(m.test && m.loads, `the ${m.id} map is made (a test scene) and its picture loads`, `${m.name}: ${m.src} ${m.w} x ${m.h}, ${m.ms} ms`);
     if (m.art) check(m.src === m.art, `the ${m.id} map shows its unlabelled picture`, { src: m.src, art: m.art });
-    info(`${m.id}: ${m.kind}, own scale ${m.own ? `${Math.round(m.own.across)} x ${Math.round(m.own.down)} mi` : "none (the sheet's)"}`);
+    info(`${m.id}: ${m.kind}, own scale ${m.own ? `${Math.round(m.own.across)} x ${Math.round(m.own.down)} mi` : m.ownOff ? "not kept (own: false, its printed bar runs long), so the sheet's" : "none (the sheet's)"}`);
     if (m.hole?.skipped) info(`${m.id}: the hole's drop not tried (${m.hole.skipped})`);
-    else if (m.hole) check(m.hole.ev === null && m.hole.back <= m.hole.size, `${m.id}: a drop on its inset is no travel, and the token goes back`, m.hole);
+    else if (m.hole) check(m.hole.ev === null && m.hole.back <= m.hole.size, `${m.id}: a drop on its biggest hole (${m.hole.box.join(", ")}) is no travel, and the token goes back`, m.hole);
   }
 } catch (e) { fail("the new maps", e.message); }
 

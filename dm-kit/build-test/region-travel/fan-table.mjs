@@ -32,7 +32,8 @@ pass("the distance table's PDF on the PC", path.join(OUT, pdf));
 if (!fs.existsSync(path.dirname(DEST))) { fail("the DM's books folder", path.dirname(DEST)); process.exit(1); }
 let r = null;
 for (const exe of ["python", "py"]) {
-  const x = spawnSync(exe, [path.join(HERE, "fan-table.py"), path.join(OUT, pdf), DEST], { encoding: "utf8", maxBuffer: 16 << 20, timeout: 5 * 60000 });
+  const x = spawnSync(exe, ["-X", "utf8", path.join(HERE, "fan-table.py"), path.join(OUT, pdf), DEST], { encoding: "utf8", maxBuffer: 16 << 20, timeout: 5 * 60000,
+    env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" } });
   if (x.error?.code === "ENOENT") continue;
   r = x; break;
 }
