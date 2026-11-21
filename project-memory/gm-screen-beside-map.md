@@ -28,7 +28,8 @@ filter `app.options.window.controls` after construction); the game page is `#int
 (windows); notifications fixed at 10vh. Foundry's client source is readable on the PC under
 `G:\foundry\Foundry Virtual Tabletop\resources\app\client\` (stage it).
 
-**State:** commit faba4fa on branch claude/project-thread-oe0749, cloud checks passed; goes to main just before
+**State:** on branch claude/project-thread-oe0749 (faba4fa, main merged in at 466d51c), cloud checks passed; PR #47 was
+opened on it from the Claude Code UI (2026-11-21 06:42 UTC; watched; the branch still lands on main itself); goes to main just before
 its PC step (coordinator, 2026-11-21: after region travel, Gemma, fresh conversations, repo sync, Haiku #34 and
 "Replace question-mark tokens with token art"; that thread messages this one when done; Foundry must be open). #41 closes after the PC step passes.
 
