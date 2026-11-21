@@ -1,6 +1,6 @@
 ---
 name: haiku-small-jobs-design
-description: Haiku small jobs (#34, PASSED in Foundry 2026-11-21, issue closed) and gatekeeper (#35, not built) - what Dustin approved and refused, nine answers DECIDED, playtest facts
+description: Haiku small jobs (#34, PASSED in Foundry 2026-11-21, issue closed) and gatekeeper (#35, BUILT on branch 2026-11-21, see gatekeeper-build) - what Dustin approved and refused, nine answers DECIDED, playtest facts
 metadata:
   type: project
   modified: 2026-11-20T09:59:44.008Z
@@ -15,7 +15,7 @@ Thread "Give Haiku the DM's small jobs and gatekeeping" (design, 2026-11-20). Ex
 
 **Round 2 (gatekeeper) DECIDED: "recc" to all five, 5:04 AM ET. Don't re-ask:** (1) sort every typed line by what it is, not by its door: story to the DM, how-to and rules to Haiku, table requests done by code, chatter held; (2) unsure = the DM, a character's line is never left unanswered, "DM" in a line always reaches the DM, plain speech and action skip the gate; (3) Haiku acts alone only on music (shared music only on Dustin's logins) and reads a player's own purse, Wounds or Fortune back; (4) Haiku is the gate, not Gemma (Gemma keeps the notes); (5) on in the sandbox when built, watch-only in the campaign until he has played with it and said yes.
 
-**Briefs:** `project-files/briefs/haiku-small-jobs.md` (BUILT 2026-11-21 as "the table hand"; PASSED in Foundry 2026-11-21 at ca5749a (main: 8615e8c, e3ef3cd, ca5749a test fix), all checks 0-7; 15 calls under a cent; still owed: one real night's usage_report; PC step `node dm-kit/build-test/table-hand/test-hand.mjs` owed; it also reports score and meet calls per hour from `usage_report.py`): "the table hand", one-shot Haiku calls, no tools, one-line menu answers, public text only, unsure or failed = today's behaviour. Also, no model: module posts ("Today's Weather") never wake the DM. `haiku-gatekeeper.md` (#35, NOT built): a warm Haiku process, replaces part B's routing in haiku-fights-and-help.md.
+**Briefs:** `project-files/briefs/haiku-small-jobs.md` (BUILT 2026-11-21 as "the table hand"; PASSED in Foundry 2026-11-21 at ca5749a (main: 8615e8c, e3ef3cd, ca5749a test fix), all checks 0-7; 15 calls under a cent; still owed: one real night's usage_report; PC step `node dm-kit/build-test/table-hand/test-hand.mjs` owed; it also reports score and meet calls per hour from `usage_report.py`): "the table hand", one-shot Haiku calls, no tools, one-line menu answers, public text only, unsure or failed = today's behaviour. Also, no model: module posts ("Today's Weather") never wake the DM. `haiku-gatekeeper.md` (#35, BUILT 2026-11-21 on a branch, [[gatekeeper-build]]): a warm Haiku process, replaces part B's routing in haiku-fights-and-help.md.
 
 **Facts found (PC logs read 2026-11-20):** 11 of 13 logged quiet nudges woke the DM to answer `> (quiet)`; ten weather posts each cost a DM turn; a one-shot `claude -p` Haiku call takes at least 5 s, so the gatekeeper needs a warm process; about 37 of the playtest's 96 player lines were table business typed in the panel, so a gate sorts by what a line IS. My estimate, told to him: small jobs save about 3% of a night, the gatekeeper is the large one.
 
