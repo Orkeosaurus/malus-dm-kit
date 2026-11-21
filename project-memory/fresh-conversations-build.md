@@ -20,3 +20,5 @@ PC step 2026-11-20: sync, deploy, unit tests, bridge restart PASSED; quiz played
 PC step as first planned: restart the bridge (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`), F5 in Dustin's GM window if open, then `node dm-kit/build-test/fresh-conversation/quiz.mjs` (~18 sandbox turns), then `test-fresh.mjs` (fight, failed handover, nudge; ~15 min). Then one real night with `python panel\usage_report.py`.
 
 The usage.jsonl line format is shared with the Haiku thread ("hand:quiet", "gate" kinds, `model` field): [[haiku-small-jobs-design]].
+
+**GitHub issue #31 (2026-11-21)** tracks this build and its PC step; close #13 when the step passes.

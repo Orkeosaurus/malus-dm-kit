@@ -31,3 +31,5 @@ Briefs: `project-files/briefs/dm-fresh-conversations.md`, `fights-by-code.md`, `
 Prices per million: Sonnet 5.5 $2 in, $10 out, $0.10 cache read; Haiku 5.5 $0.10 / $0.50 up to a 100K prompt, five times that beyond. Estimate: four-hour night ~$55 without refresh, ~$23 with.
 
 Related: [[dm-usage]], [[campaign-memory-design]], [[campaign-memory-reading]]
+
+**GitHub issues (2026-11-21):** build 1 fresh conversations #31, build 2 fights by code #32, build 3 Haiku fights and help #33. Queue order: [[build-queue]].

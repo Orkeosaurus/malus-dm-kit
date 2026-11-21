@@ -32,3 +32,5 @@ Thread "Get Gemma loading reliably during games" (2026-11-20, Opus). Design: [[l
   old C: ones is Dustin's call (raised in thread "Build region-map travel").
 
 Related: [[local-model-design]], [[pc-step]]
+
+**GitHub issue #39 (2026-11-21):** the PC step for 974cbb2 (`test-tmp.mjs`), second in the 2026-11-21 PC order. C: now has room (ten leftover _MEI folders deleted on Dustin's OK, 16 GB free).

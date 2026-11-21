@@ -41,3 +41,5 @@ and the ids the `find` lines resolve to: pin those ids in music-library.json in 
 Mock tests: tools/test/score.test.mjs, tools/test/soundscape-music.test.mjs.
 
 Related: [[music-fit-design]], [[youtube-music]], [[sandbox-design]], [[pc-step]]
+
+**Build 2 (upkeep)** has GitHub issue #38 (2026-11-21), not in the build queue: Dustin places it.

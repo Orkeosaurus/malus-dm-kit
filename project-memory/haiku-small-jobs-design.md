@@ -22,3 +22,5 @@ Thread "Give Haiku the DM's small jobs and gatekeeping" (design, Fable, 2026-11-
 **Joins (2026-11-20):** asked "Build the DM's fresh conversations" to log tool calls by name in usage.jsonl; told "Get Gemma loading reliably during games" that `local_model.Engine` (ready, state, reason) is the one truth for "Gemma is down" and the stand-in starts after about 3 minutes not ready (rare since fa97b14: a short card now starts Gemma on the processor). Told the chat design thread how the gate meets its doors. Build order asked of the coordinator: usage builds 1-3, token art and the Gemma fix, then small jobs (build 4), then the gatekeeper (build 5).
 
 Related: [[dm-usage]], [[dm-in-chat-design]], [[local-model-design]], [[music-fit-design]], [[token-art-known-design]]
+
+**GitHub issues (2026-11-21):** small jobs #34, gatekeeper #35. Queue order: [[build-queue]].

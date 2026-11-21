@@ -1,0 +1,35 @@
+---
+name: build-queue
+description: The order queued builds run in (coordinator, 2026-11-20), their GitHub issue numbers, what is designed but not queued, and the PC step order for 2026-11-21
+metadata:
+  type: project
+  modified: 2026-11-21T03:28:59.914Z
+---
+
+Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the queued builds") to keep the index small.
+
+**Rule:** one build at a time on the shared files bridge.py, panel.js, combat.js, scene-maker.js and dm-kit CLAUDE.md. PC steps need Foundry open and no players in the game.
+
+**Queue (coordinator, 2026-11-20), every step has a GitHub issue since 2026-11-21:**
+1. dm-fresh-conversations #31 (BUILT, PC step rerun owed)
+2. dm-in-chat Build 3 #25 (what players see)
+3. session-opening #27
+4. token placement Build 1 #2
+5. fights-by-code #32
+6. NPC state/movement Build 1 #24
+7. haiku-fights-and-help #33 (its part B waits for /ooc from #25 Build 2)
+8. dm-in-chat Builds 1 then 2 #25
+9. haiku-small-jobs #34 (token-art Build 1 PASSED; needs the Gemma fix's PC step #39)
+10. haiku-gatekeeper #35
+11. handouts Builds 1, 2, 3 #28
+12. world timeline B1 engine, B2, B3 #30 (B1's data half touches no shared file and can run any time)
+
+Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
+
+**Designed or owed, NOT queued (Dustin places them):** sandbox Build 2 run-through #36; three sandbox gaps (copies' owners, the inn's daylight, hirelings' trappings) #37; music-fit Build 2 upkeep #38; three things to watch at the next sandbox night #40 (label ready-for-human: no Prone on a fail, the GM screen player side from a player login, the no-token chat line).
+
+**PC step order, 2026-11-21:** region travel B2 (needs Foundry open) -> Gemma temp folder on J: #39 -> fresh conversations #31 -> repo sync stuck checks (PR #29, don't merge early) -> the GM screen thread.
+
+Usage limit hit 2026-11-20 about 5 AM ET; start queued builds after it resets.
+
+Related: [[dm-usage-cut-design]], [[haiku-small-jobs-design]], [[sandbox-design]], [[music-fit-build]], [[local-model-vram]], [[repo-sync-stuck-checks]]

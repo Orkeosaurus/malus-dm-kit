@@ -48,3 +48,5 @@ sandbox-flagged documents, stops if one is a party PC or player-owned; the test 
 **Gaps (2026-11-20, thread "Fix Lambert seeing nothing"):** makeCopy() copies owners only at build/reset, so Lambert (Tutorial) missed Riki (Dustin set Owner by hand); map-catalogue.json has seven-rays-inn `indoor: true` despite its yard, so no daylight (daylight set on, limit 0.25). Repo fixes owed.
 
 Related: [[workflow-rules-and-skills]], [[github-repo]], [[table-extras-design]], [[map-maker-design]]
+
+**Issues (2026-11-21, thread "Open issues for the queued builds"):** Build 2, the "Sandbox check" run-through, is #36 (its "after build 1 has been played once" was met by the sandbox night of 2026-11-20); the three gaps (copies' owners, the inn's daylight, the hire template's trappings) are #37. Neither is in the build queue: Dustin places them. Still open from the old index line: a crash check (no detail recorded).
