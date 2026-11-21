@@ -1,0 +1,628 @@
+"""Unit tests for the gatekeeper (2026-11-21, brief project-files/briefs/haiku-gatekeeper.md, issue #35).
+The Haiku process is a fake; nothing is started, nothing on this PC is changed.
+  python -m unittest test_gate -v      (from the panel folder)"""
+import json, os, queue, sys, tempfile, threading, time, types, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.modules.setdefault("voice", types.ModuleType("voice"))
+import gate as G  # noqa: E402
+import table_hand as TH  # noqa: E402
+import rules_clerk as R  # noqa: E402
+import watch as W  # noqa: E402
+import bridge  # noqa: E402
+
+REQS = G.load_requests(os.path.join(os.path.dirname(HERE), "hand", "requests.json"))
+OWNER = {"id": "u1", "name": "Dana", "pc": "Brakka", "owner": True}
+PLAYER = {"id": "u2", "name": "Kim", "pc": "Ysolde", "owner": False}
+NOBODY = {"id": "u3", "name": "Lee", "pc": None, "owner": False}
+
+
+class FakeProc:
+    """A stream-json Claude Code: each user message gets an assistant event and a result event from answer(text)."""
+
+    def __init__(self, answer, delay=0.0, die_after=None):
+        self.answer, self.delay, self.die_after = answer, delay, die_after
+        self.base = 1000          # the conversation's size before this line
+        self.out = queue.Queue()
+        self.asked = []
+        self.dead = False
+        self.stdin = self
+        self.stdout = self._lines()
+
+    def _lines(self):
+        while True:
+            line = self.out.get()
+            if line is None:
+                return
+            yield line
+
+    def write(self, s):
+        msg = json.loads(s)
+        text = msg["message"]["content"]
+        self.asked.append(text)
+        if self.die_after is not None and len(self.asked) > self.die_after:
+            self.kill()
+            return
+
+        def go():
+            time.sleep(self.delay)
+            if self.dead:
+                return
+            a = self.answer(text)
+            n = self.base + 400 * len(self.asked)
+            u = {"input_tokens": 3, "cache_read_input_tokens": n, "cache_creation_input_tokens": 100, "output_tokens": 4}
+            self.out.put(json.dumps({"type": "assistant", "message": {"id": f"m{len(self.asked)}", "model": G.MODEL, "usage": u,
+                                                                      "content": [{"type": "text", "text": a}]}}) + "\n")
+            self.out.put(json.dumps({"type": "result", "result": a, "usage": u, "is_error": False}) + "\n")
+        threading.Thread(target=go, daemon=True).start()
+
+    def flush(self):
+        pass
+
+    def poll(self):
+        return 1 if self.dead else None
+
+    def kill(self):
+        self.dead = True
+        self.out.put(None)
+
+
+def now_start(fn):
+    fn()
+
+
+class TestSettings(unittest.TestCase):
+    def test_defaults_sandbox_on_campaign_watch(self):
+        self.assertEqual(G.mode_of({}, "tutorial"), "on")
+        self.assertEqual(G.mode_of({}, "campaign"), "watch")
+
+    def test_values_and_bad_values(self):
+        c = {"on": True, "gate": {"tutorial": "WATCH", "campaign": "maybe", "owners": ["abc", ""]}}
+        self.assertEqual(G.mode_of(c, "tutorial"), "watch")
+        self.assertEqual(G.mode_of(c, "campaign"), "watch")      # a bad value keeps the default
+        self.assertEqual(G.config(c)["owners"], ["abc"])
+
+    def test_table_hand_off_means_gate_off(self):
+        self.assertEqual(G.mode_of({"on": False, "gate": {"tutorial": "on"}}, "tutorial"), "off")
+
+    def test_hand_config_has_the_gate(self):
+        import table_hand as TH
+        self.assertEqual(TH.DEFAULTS["gate"], {"tutorial": "on", "campaign": "watch", "owners": []})
+        with open(os.path.join(HERE, "hand-config.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["gate"], {"tutorial": "on", "campaign": "watch", "owners": []})
+
+
+class TestLine(unittest.TestCase):
+    def test_bare_takes_the_panel_prefix_off(self):
+        self.assertEqual(G.bare("[As Brakka, played by Dana] how do i attack him"), ("how do i attack him", "Brakka", "Dana"))
+        self.assertEqual(G.bare("[As Brakka] next song"), ("next song", "Brakka", None))
+        self.assertEqual(G.bare("plain"), ("plain", None, None))
+
+    def test_door(self):
+        self.assertEqual(G.door_of("player", "how do i target"), "ic")
+        self.assertEqual(G.door_of("chat", "how do i target"), "ooc")
+        self.assertEqual(G.door_of("player", "(Damn..)"), "ooc")        # wholly in brackets: never story
+        self.assertEqual(G.door_of("player", "(oops) I swing"), "ic")
+
+
+class TestStraightThrough(unittest.TestCase):
+    def test_names_the_dm(self):
+        self.assertEqual(G.straight("DM, how do I target"), "names the DM")
+        self.assertEqual(G.straight("hey gm whats up"), "names the DM")
+
+    def test_speech_and_actions_on_their_face(self):
+        for line in ['"Who goes there?"', "“Stand aside.”", "*draws her sword*", "/me looks around",
+                     "I look at the notice board", "i punch the guard", "I draw my axe and charge"]:
+            self.assertEqual(G.straight(line), "speech or an action", line)
+
+    def test_questions_and_doubts_are_asked(self):
+        for line in ["how do i attack him", "next music", "I can't see my wounds", "i tried to target him",
+                     "I don't know how to roll", "I attack him?", "is that the only action im allowed?",
+                     "i'm going to wait", "Are the guards in sight of us?", "why am i prone"]:
+            self.assertIsNone(G.straight(line), line)
+
+    def test_answer_to_the_dms_question_by_name(self):
+        self.assertEqual(G.straight("the left one", asked_first=True), "answers the DM's question")
+        reply = "The gate creaks open.\n\nBrakka, which way do you go?"
+        self.assertTrue(G.asked_by_name(reply, ["Brakka", "Dana"]))
+        self.assertFalse(G.asked_by_name(reply, ["Ysolde", "Kim"]))
+        self.assertFalse(G.asked_by_name("Brakka nods. The gate opens.", ["Brakka"]))     # no question
+        self.assertTrue(G.asked_by_name('{Otto/m} "Well, Brakka, what will it be?"', ["Brakka"]))
+
+
+class TestPrompt(unittest.TestCase):
+    H = [{"role": "player", "text": "[As Brakka] I knock", "t": 1},
+         {"role": "player", "text": "secret plan to rob the bank", "t": 2, "private": True, "who": "Kim"},
+         {"role": "roll", "text": "[Fight, from the DM Helper. GM only] numbers", "t": 3},
+         {"role": "note", "text": "a note", "t": 4},
+         {"role": "dm", "text": "A voice answers. {Otto/m} \"Who's there?\"", "t": 5},
+         {"role": "dm", "text": "hidden plot", "t": 6, "secret": True},
+         {"role": "roll", "text": "Brakka rolled Perception 34 vs 41: success", "t": 7}]
+
+    def test_public_only(self):
+        lines = G.table_lines(self.H)
+        last = G.last_public_reply(self.H)
+        p = G.prompt("Dana", "Brakka", "ic", "how do i attack", last, lines, G.state_line(True, "Brakka", True))
+        for secret in ("rob the bank", "hidden plot", "numbers", "a note"):
+            self.assertNotIn(secret, p)
+        self.assertIn("Otto: \"Who's there?\"", p)
+        self.assertIn("Roll: Brakka rolled Perception", p)
+        self.assertIn("Dana, who plays Brakka", p)
+        self.assertIn("in character", p)
+        self.assertIn("A fight is on; it is Brakka's turn", p)
+        self.assertIn("<<<\nhow do i attack\n>>>", p)
+
+    def test_three_lines_and_a_short_reply(self):
+        h = [{"role": "player", "text": f"line {i}", "t": i} for i in range(6)] + [{"role": "dm", "text": "x" * 900, "t": 9}]
+        p = G.prompt("Kim", None, "ooc", "hi", G.last_public_reply(h), G.table_lines(h))
+        self.assertIn("line 3", p)
+        self.assertNotIn("line 2", p)
+        self.assertNotIn("x" * 301, p)
+        self.assertIn("plays no character", p)
+        self.assertIn("out of character", p)
+
+    def test_system_text_has_sheet_and_list(self):
+        s = G.system_text(gate_text="RULES", howto="HOWTO SHEET", requests=REQS, cues=["dread", "tavern"])
+        self.assertIn("RULES", s)
+        self.assertIn("HOWTO SHEET", s)
+        self.assertIn("- DO: music next", s)
+        self.assertIn("- DO: music want <kind>", s)
+        self.assertIn("dread, tavern", s)
+
+    def test_real_files_load(self):
+        self.assertTrue(G.read_howto([os.path.join(os.path.dirname(os.path.dirname(HERE)), "rules-clerk", "how-to.md")]))
+        with open(G.GATE_TEXT, encoding="utf-8") as f:
+            text = f.read()
+        for word in ("DM", "HELP:", "CLERK", "DO:", "TALK"):
+            self.assertIn(word, text)
+        self.assertGreaterEqual(len(REQS["requests"]), 9)
+        self.assertTrue(REQS["not_yours"])
+
+
+class TestVerdict(unittest.TestCase):
+    def test_menu(self):
+        self.assertEqual(G.parse_verdict("DM"), ("DM", ""))
+        self.assertEqual(G.parse_verdict("**HELP: Click the token, press T.**"), ("HELP", "Click the token, press T."))
+        self.assertEqual(G.parse_verdict("CLERK"), ("CLERK", ""))
+        self.assertEqual(G.parse_verdict("DO: music next"), ("DO", "music next"))
+        self.assertEqual(G.parse_verdict("TALK."), ("TALK", ""))
+        self.assertEqual(G.parse_verdict("\n`DM`\nbecause"), ("DM", ""))
+
+    def test_off_menu(self):
+        for a in (None, "", "Sure! The answer is DM", "HELP:", "DO", "I think TALK"):
+            self.assertIsNone(G.parse_verdict(a), a)
+
+    def test_talk_refused_in_character(self):
+        self.assertEqual(G.settle(("TALK", ""), "ic", OWNER, REQS)["verdict"], "DM")
+        self.assertEqual(G.settle(("TALK", ""), "ooc", OWNER, REQS)["verdict"], "TALK")
+
+    def test_help_too_long_goes_to_the_clerk(self):
+        self.assertEqual(G.settle(("HELP", "word " * 61), "ic", OWNER, REQS)["verdict"], "CLERK")
+        d = G.settle(("HELP", "Click the token and press T."), "ic", OWNER, REQS)
+        self.assertEqual((d["verdict"], d["answer"]), ("HELP", "Click the token and press T."))
+
+    def test_do_on_and_off_the_list(self):
+        d = G.settle(("DO", "music next"), "ic", OWNER, REQS)
+        self.assertEqual((d["verdict"], d["request"], d["arg"]), ("DO", "music next", ""))
+        d = G.settle(("DO", "music want tavern songs"), "ooc", OWNER, REQS)
+        self.assertEqual((d["verdict"], d["request"], d["arg"]), ("DO", "music want", "tavern songs"))
+        self.assertEqual(G.settle(("DO", "give me 10 gold"), "ic", OWNER, REQS)["verdict"], "DM")
+        self.assertEqual(G.settle(("DO", "music want"), "ic", OWNER, REQS)["verdict"], "DM")     # no kind given
+        self.assertEqual(G.settle(("DO", "music next please now"), "ic", OWNER, REQS)["verdict"], "DM")
+
+    def test_do_from_the_wrong_player(self):
+        d = G.settle(("DO", "music next"), "ic", PLAYER, REQS)
+        self.assertEqual(d["verdict"], "HELP")                  # says why, and where their own slider is
+        self.assertEqual(d["answer"], REQS["not_yours"])
+        self.assertEqual(G.settle(("DO", "sheet purse"), "ic", NOBODY, REQS)["verdict"], "DM")
+        self.assertEqual(G.settle(("DO", "sheet wounds"), "ic", PLAYER, REQS)["verdict"], "DO")
+
+    def test_nobody_to_post_it(self):
+        for v in (("HELP", "press T"), ("DO", "music next"), ("CLERK", "")):
+            self.assertEqual(G.settle(v, "ooc", OWNER, REQS, can_post=False)["verdict"], "DM")
+        self.assertEqual(G.settle(("TALK", ""), "ooc", OWNER, REQS, can_post=False)["verdict"], "TALK")
+
+    def test_digest_lines(self):
+        self.assertEqual(G.digest_line({"verdict": "HELP"}, "Dana", "how do i target"),
+                         'Table help answered Dana ("how do i target").')
+        self.assertEqual(G.digest_line({"verdict": "DO", "request": "music next", "arg": ""}, "Dana", "next"),
+                         'Table help did "music next" for Dana.')
+        self.assertIn("rules clerk answered Kim", G.digest_line({"verdict": "CLERK"}, "Kim", "is dodge an action"))
+        self.assertEqual(G.digest_line({"verdict": "TALK"}, "Kim", "lol"), "")
+
+
+class TestWarm(unittest.TestCase):
+    def test_cmd(self):
+        cmd = G.warm_cmd("claude", "SYS", {"--restricted", "--effort"})
+        self.assertEqual(cmd[cmd.index("--input-format") + 1], "stream-json")
+        self.assertEqual(cmd[cmd.index("--output-format") + 1], "stream-json")
+        self.assertIn("--verbose", cmd)
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+        self.assertIn("--strict-mcp-config", cmd)
+        self.assertEqual(cmd[cmd.index("--model") + 1], G.MODEL)
+        self.assertEqual(cmd[cmd.index("--system-prompt") + 1], "SYS")
+        cmd = G.warm_cmd("claude", "SYS", {"--system-prompt-file"}, system_file="f.md")
+        self.assertNotIn("--system-prompt", cmd)
+        self.assertEqual(cmd[cmd.index("--system-prompt-file") + 1], "f.md")
+
+    def gate(self, answer, tmp, **kw):
+        procs = []
+
+        def spawn(system):
+            p = FakeProc(answer, **kw)
+            procs.append(p)
+            return p
+        g = G.Gate(system=lambda: "SYS", spawn=spawn, usage_log=os.path.join(tmp, "usage.jsonl"), start=now_start)
+        return g, procs
+
+    def test_not_ready_then_ready(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            g, procs = self.gate(lambda t: "DM" if "start-up" in t else "HELP: press T", tmp)
+            g.start = lambda fn: None          # nothing starts: not ready
+            self.assertEqual(g.ask("x")[0], None)
+            self.assertEqual(g.ask("x")[2], "not ready")
+            g.start = now_start
+            g.spare = None
+            g.wake()
+            self.assertTrue(g.ready())
+            ans, ms, err = g.ask("how do i target", "tutorial")
+            self.assertEqual((ans, err), ("HELP: press T", None))
+            with open(os.path.join(tmp, "usage.jsonl"), encoding="utf-8") as f:
+                rec = json.loads(f.readlines()[-1])
+            self.assertEqual((rec["kind"], rec["mode"], rec["model"]), ("gate", "tutorial", G.MODEL))
+            self.assertEqual(rec["answer"], "HELP: press T")
+
+    def test_swap_after_forty_verdicts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            g, procs = self.gate(lambda t: "DM", tmp)
+            g.wake()
+            first = g.cur
+            for i in range(G.SWAP_VERDICTS):
+                self.assertEqual(g.ask(f"line {i}")[0], "DM")
+            self.assertIsNot(g.cur, first)            # a fresh one took over
+            self.assertTrue(procs[0].dead)            # and the old one was ended
+            self.assertEqual(len(procs), 2)
+            self.assertEqual(g.cur.verdicts, 0)
+
+    def test_swap_on_tokens(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            g, procs = self.gate(lambda t: "DM", tmp)
+            g.wake()
+            first = g.cur
+            g.ask("line")
+            self.assertIs(g.cur, first)
+            procs[0].base = G.SWAP_TOKENS              # the conversation grew past the limit
+            g.ask("line")
+            self.assertIsNot(g.cur, first)
+
+    def test_timeout_goes_to_the_dm_and_a_fresh_one_starts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            g, procs = self.gate(lambda t: "DM" if "start-up" in t else "HELP: late", tmp)
+            g.wake()
+            procs[0].delay = 0.5
+            ans, ms, err = g.ask("slow line", timeout=0.1)
+            self.assertIsNone(ans)
+            self.assertIn("slower than", err)
+            self.assertTrue(procs[0].dead)
+            self.assertEqual(len(procs), 2)
+            self.assertTrue(g.ready())
+            with open(os.path.join(tmp, "usage.jsonl"), encoding="utf-8") as f:
+                self.assertIn("failed", json.loads(f.readlines()[0]))
+
+    def test_a_killed_process_is_replaced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            g, procs = self.gate(lambda t: "DM", tmp)
+            g.wake()
+            procs[0].kill()
+            g.start = lambda fn: None
+            self.assertEqual(g.ask("a")[2], "not ready")
+            self.assertEqual(g.ask("b")[2], "not ready")
+            g.start, g.spare = now_start, None
+            g.wake()
+            self.assertEqual(g.ask("c")[0], "DM")
+
+    def test_error_answer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            g, procs = self.gate(lambda t: "DM", tmp, die_after=1)
+            g.wake()
+            g.start = lambda fn: None
+            ans, ms, err = g.ask("x", timeout=1)
+            self.assertIsNone(ans)
+            self.assertTrue(err)
+
+
+class TestCases(unittest.TestCase):
+    """tests/gate-cases.json: the lines of the kinds seen on 2026-11-20, with their right verdict (names changed)."""
+
+    def test_case_file(self):
+        with open(os.path.join(HERE, "tests", "gate-cases.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        cases = d["cases"]
+        self.assertGreaterEqual(len(cases), 55)
+        for c in cases:
+            self.assertIn(c["verdict"], ("DM", "HELP", "CLERK", "DO", "TALK"), c)
+            self.assertIn(c["door"], ("ic", "ooc"), c)
+            if c["verdict"] == "TALK":
+                self.assertEqual(c["door"], "ooc", c)
+            # a line code sends straight through must be a DM line
+            if G.straight(c["line"]):
+                self.assertEqual(c["verdict"], "DM", c)
+        kinds = {c["verdict"] for c in cases}
+        self.assertEqual(kinds, {"DM", "HELP", "CLERK", "DO", "TALK"})
+        for name in ("Dustin", "Sable", "Riki", "Gundrik", "Miri", "Lambert"):
+            self.assertNotIn(name, json.dumps(d))
+
+
+# ---------- the bridge: where each line goes ----------
+VERDICTS = {"how do i target": "HELP: Hover over the token and press T.", "how do i target?": "HELP: Press T.", "lol": "TALK", "next music": "DO: music next",
+            "is dodge an action?": "CLERK", "where is my sheet": "TALK", "skip it": "DO: music next",
+            "how much money do i have": "DO: sheet purse", "give me gold": "DO: give gold", "slow one": "SLOW"}
+
+
+def verdict_for(prompt):
+    if "start-up" in prompt:
+        return "DM"
+    line = prompt.split("<<<\n", 1)[1].split("\n>>>", 1)[0] if "<<<" in prompt else prompt
+    return VERDICTS.get(line.strip().lower(), "DM")
+
+
+class FakeDM(bridge.DM):
+    """A DM with no Claude process, worker thread or saved state; the gate's lines are done at once."""
+
+    def __init__(self, mode="tutorial"):
+        self.mode = mode
+        self.state = {"session_id": "s1", "history": [], "last_used": time.time()}
+        self.lock, self.ev_lock = threading.RLock(), threading.Lock()
+        self.events, self.spans, self.turn_alerts, self.recent_chat = [], [], [], []
+        self.sched = W.AlertScheduler()
+        self.inbox = queue.Queue()
+        self.busy = False
+        self.turn_kind = self.turn_whisper = None
+        self.ready = types.SimpleNamespace(tick=lambda now: [], cur=None, player_note=lambda: "")
+        self.sorter = types.SimpleNamespace(busy=lambda: False, put=self._gate_line, pending=0)
+
+    def add(self, role, text, **extra):
+        e = {"role": role, "text": text, "t": time.time(), **extra}
+        self.state["history"].append(e)
+        return e
+
+    def _save(self):
+        pass
+
+
+class Routing(unittest.TestCase):
+    KEYS = ("HAND", "GATE", "GATE_LOG", "LOG", "SCREEN_LOG", "HAND_STATE", "CHORES", "CLERK", "WATCH_CONFIG", "TABLE",
+            "ENGINE", "SCRIBE", "DMS")
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.saved = {k: getattr(bridge, k) for k in self.KEYS}
+        self.saved_seen = dict(bridge.HAND_SEEN)
+        bridge.LOG = os.path.join(self.tmp, "bridge.log")
+        bridge.SCREEN_LOG = os.path.join(self.tmp, "screen.log")
+        bridge.GATE_LOG = os.path.join(self.tmp, "gate.log")
+        bridge.WATCH_CONFIG = os.path.join(self.tmp, "watch-config.json")
+        bridge.ENGINE = bridge.SCRIBE = None
+        bridge.CHORES = TH.Chores()
+        bridge.TABLE = {"seen": time.time(), "paused": False, "scene": "Inn", "mode": None, "combat": False}
+        cfg = os.path.join(self.tmp, "hand-config.json")
+        with open(cfg, "w", encoding="utf-8") as f:
+            json.dump({"gate": {"tutorial": "on", "campaign": "watch", "owners": []}}, f)
+        bridge.HAND = TH.Hand(config_path=cfg, run=lambda *a: ("x", {}))
+        self.procs = []
+
+        def spawn(system):
+            p = FakeProc(verdict_for)
+            self.procs.append(p)
+            return p
+        bridge.GATE = G.Gate(system=lambda: "SYS", spawn=spawn, start=now_start)
+        bridge.GATE.wake()
+        bridge.HAND_SEEN["t"] = time.time()
+        users = [{"id": "uD", "name": "Dana", "pc": "Brakka", "owner": True},
+                 {"id": "uK", "name": "Kim", "pc": "Ysolde", "owner": False}]
+        bridge.HAND_STATE = {"tutorial": {"t": time.time(), "users": users, "tokens": [], "score": {}}}
+        bridge.CLERK = R.Clerk(os.path.join(self.tmp, "rules.json"), run=lambda p: "Yes. Source: Core p. 1",
+                               start=False, folder=self.tmp)
+        self.dm = FakeDM()
+        bridge.DMS = {"tutorial": self.dm, "campaign": self.dm}
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            setattr(bridge, k, v)
+        bridge.HAND_SEEN.update(self.saved_seen)
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def say_as(self, line, who="Dana", pc="Brakka", uid="uD", kind="player"):
+        if kind == "player":
+            self.dm.say(f"[As {pc}, played by {who}] {line}", "player", user_id=uid)
+        else:
+            self.dm.say(f"[OOC chat] {who}: {line}", "chat", chat=line, author=who, user_id=uid)
+
+    def queued(self):
+        out = []
+        while not self.dm.inbox.empty():
+            out.append(self.dm.inbox.get_nowait())
+        return out
+
+    def gate_log(self):
+        try:
+            with open(bridge.GATE_LOG, encoding="utf-8") as f:
+                return [json.loads(l) for l in f if l.strip()]
+        except FileNotFoundError:
+            return []
+
+    def asked(self):
+        return [p for p in self.procs[0].asked if "start-up" not in p]
+
+    def digest(self):
+        return W.render_digest(self.dm.events)
+
+    def test_help_is_answered_and_the_dm_gets_a_digest_line(self):
+        self.say_as("how do i target")
+        self.assertEqual(self.queued(), [])                                  # no DM turn
+        self.assertEqual(self.dm.state["history"][-1]["text"], "[As Brakka, played by Dana] how do i target")
+        ch = bridge.CHORES.take()
+        self.assertEqual((ch[0]["kind"], ch[0]["args"]["text"]), ("post", "Hover over the token and press T."))
+        self.assertIn('Table help answered Dana ("how do i target").', self.digest())
+        rec = self.gate_log()[-1]
+        self.assertEqual((rec["verdict"], rec["door"], rec["who"]), ("HELP", "ic", "Dana"))
+
+    def test_story_lines_skip_the_gate(self):
+        self.say_as("I look at the notice board")
+        self.say_as('"Who goes there?"')
+        self.say_as("DM, how do i target")
+        self.assertEqual(len(self.queued()), 3)
+        self.assertEqual(self.asked(), [])
+        self.assertEqual([r["why"] for r in self.gate_log()], ["speech or an action", "speech or an action", "names the DM"])
+
+    def test_the_dms_question_by_name_is_answered_straight(self):
+        self.dm.add("dm", "The road forks.\n\nBrakka, left or right?")
+        self.say_as("the left one")
+        self.assertEqual(self.asked(), [])
+        self.say_as("hm, wait")                                             # her second line since: asked
+        self.assertEqual(len(self.asked()), 1)
+        self.say_as("dunno", who="Kim", pc="Ysolde", uid="uK")             # not the one asked: asked
+        self.assertEqual(len(self.asked()), 2)
+
+    def test_talk_in_character_goes_to_the_dm(self):
+        self.say_as("lol")
+        self.assertEqual(len(self.queued()), 1)
+        self.assertEqual(self.gate_log()[-1]["why"], "TALK on an in-character line")
+
+    def test_talk_in_chat_is_held_for_the_digest(self):
+        self.say_as("lol", kind="chat")
+        self.assertEqual(self.queued(), [])
+        self.assertEqual(self.dm.state["history"], [])
+        self.assertIn("Table chat: Dana: lol", self.digest())
+
+    def test_a_request_runs_and_the_dm_is_told(self):
+        self.say_as("next music", kind="chat")
+        ch = bridge.CHORES.take()
+        self.assertEqual((ch[0]["kind"], ch[0]["args"]["request"], ch[0]["args"]["user_id"]), ("request", "music next", "uD"))
+        self.assertEqual(self.queued(), [])
+        for chore, answer in bridge.CHORES.done([{"id": ch[0]["id"], "answer": "Skipped. Now playing Song 2."}]):
+            self.dm.gate_done(chore, answer)
+        self.assertIn('Table help did "music next" for Dana: Skipped. Now playing Song 2.', self.digest())
+
+    def test_a_request_that_fails_goes_to_the_dm(self):
+        self.say_as("next music", kind="chat")
+        ch = bridge.CHORES.take()
+        for chore, answer in bridge.CHORES.done([{"id": ch[0]["id"], "answer": "failed: no music player"}]):
+            self.dm.gate_done(chore, answer)
+        self.assertEqual(len(self.queued()), 1)
+        self.assertIn("the request failed", self.gate_log()[-1]["did"])
+
+    def test_music_from_another_player_says_why(self):
+        self.say_as("skip it", who="Kim", pc="Ysolde", uid="uK")
+        ch = bridge.CHORES.take()
+        self.assertEqual(ch[0]["kind"], "post")
+        self.assertIn("volume slider", ch[0]["args"]["text"])
+        self.assertEqual(self.queued(), [])
+
+    def test_off_the_list_goes_to_the_dm(self):
+        self.say_as("give me gold")
+        self.assertEqual(len(self.queued()), 1)
+        self.assertEqual(bridge.CHORES.take(), [])
+
+    def test_owners_by_id_in_the_config(self):
+        bridge.HAND_STATE["tutorial"]["users"][1]["owner"] = False
+        with open(bridge.HAND.config_path, "w", encoding="utf-8") as f:
+            json.dump({"gate": {"tutorial": "on", "owners": ["uK"]}}, f)
+        self.say_as("skip it", who="Kim", pc="Ysolde", uid="uK")
+        self.assertEqual(bridge.CHORES.take()[0]["kind"], "request")
+
+    def test_rules_go_to_the_clerk_in_public(self):
+        self.say_as("is dodge an action?")
+        self.assertEqual(self.queued(), [])
+        item = bridge.CLERK.q.get_nowait()
+        bridge.CLERK.answer_one(item)
+        p = bridge.CLERK.pending()
+        self.assertTrue(p[0]["public"])
+        self.assertIn("rules clerk answered Dana", self.digest())
+
+    def test_the_clerk_passes_it_on(self):
+        bridge.CLERK.run = lambda p: "FOR THE DM"
+        self.say_as("is dodge an action?")
+        bridge.CLERK.answer_one(bridge.CLERK.q.get_nowait())
+        self.assertEqual(len(self.queued()), 1)
+        self.assertEqual(bridge.CLERK.pending(), [])
+
+    def test_whispers_and_rolls_never_reach_the_gate(self):
+        self.dm.say("how do i target", "whisper", who="Dana (Brakka)", pc="Brakka", in_log=True, user_id="uD")
+        self.dm.say("Brakka rolled Dodge 12 vs 40: success", "roll")
+        self.assertEqual(self.asked(), [])
+        self.assertEqual(self.gate_log(), [])
+        self.assertEqual(len(self.queued()), 2)
+
+    def test_a_prompt_never_holds_a_private_entry(self):
+        self.dm.add("player", "the secret password is swordfish", private=True, who="Kim")
+        self.dm.add("dm", "hidden plan", secret=True)
+        self.dm.add("dm", "The inn is warm.")
+        self.say_as("where is my sheet")
+        p = self.asked()[0]
+        self.assertNotIn("swordfish", p)
+        self.assertNotIn("hidden plan", p)
+        self.assertIn("The inn is warm.", p)
+
+    def test_slow_error_and_killed_go_to_the_dm(self):
+        self.procs[0].delay = 0.3
+        G.VERDICT_SECONDS, old = 0.05, G.VERDICT_SECONDS
+        try:
+            self.say_as("how do i target")
+        finally:
+            G.VERDICT_SECONDS = old
+        self.assertEqual(len(self.queued()), 1)
+        self.assertIn("slower than", self.gate_log()[-1]["why"])
+        # killed: the next three lines all reach the DM while a fresh one starts
+        bridge.GATE.start = lambda fn: None
+        bridge.GATE.cur.close()
+        for line in ("how do i target", "lol", "next music"):
+            self.say_as(line)
+        self.assertEqual(len(self.queued()), 3)
+        self.assertTrue(all("not ready" in r["why"] for r in self.gate_log()[-3:]))
+
+    def test_nobody_to_post_it(self):
+        bridge.HAND_SEEN["t"] = 0
+        self.say_as("how do i target")
+        self.assertEqual(len(self.queued()), 1)
+        self.assertEqual(bridge.CHORES.take(), [])
+
+    def test_huddle_is_left_as_it_is(self):
+        self.dm.state["table_state"] = "huddle"
+        self.say_as("how do i target", kind="chat")
+        self.assertEqual(self.asked(), [])
+        self.assertEqual(self.gate_log(), [])
+
+    def test_watch_labels_and_changes_nothing(self):
+        self.dm.mode = "campaign"
+        bridge.HAND_STATE["campaign"] = dict(bridge.HAND_STATE["tutorial"])
+        with open(bridge.WATCH_CONFIG, "w", encoding="utf-8") as f:
+            json.dump({"hold_table_chat": True}, f)
+        self.say_as("how do i target")                                   # in character: reaches the DM as today
+        self.say_as("lol", kind="chat")                                  # chat: today's screen holds it
+        self.say_as("how do i target?", kind="chat")                     # a question: today's rule sends it
+        q = self.queued()
+        self.assertEqual(len(q), 2)
+        self.assertEqual(bridge.CHORES.take(), [])
+        labels = [r for r in self.gate_log() if "verdict" in r]
+        self.assertEqual([r["verdict"] for r in labels], ["HELP", "TALK", "HELP"])
+        self.assertTrue(all(r["did"] == "watch: nothing changed" for r in labels))
+        self.assertTrue(any(r.get("dm_did", "").startswith("held") for r in self.gate_log()))
+        # what the DM then did: logged after its reply
+        self.dm.turn_began, self.dm.turn_public = time.time(), [("c1", "Press T, friend.")]
+        self.dm._gate_watched()
+        dids = [r["dm_did"] for r in self.gate_log() if r.get("dm_did", "").startswith("answered")]
+        self.assertEqual(dids, ["answered: Press T, friend."] * 2)
+
+    def test_off_is_today(self):
+        with open(bridge.HAND.config_path, "w", encoding="utf-8") as f:
+            json.dump({"gate": {"tutorial": "off"}}, f)
+        self.say_as("how do i target")
+        self.assertEqual(len(self.queued()), 1)
+        self.assertEqual(self.gate_log(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

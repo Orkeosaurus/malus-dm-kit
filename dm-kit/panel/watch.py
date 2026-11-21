@@ -211,6 +211,8 @@ def coalesce(events):
             group(("pause",), e)
         elif k == "chat":
             group(("chat", id(e)), e)
+        elif k == "help":                        # a line the gatekeeper kept from the DM, and what a helper did
+            group(("help", id(e)), e)
         elif k == "upkeep":
             group(("upkeep", re.sub(r"\s+", " ", str(e.get("line") or "")).strip()), e)
         elif k == "travel":
@@ -308,6 +310,10 @@ def coalesce(events):
                 out.append((UPKEEP, t0, key[1]))
         elif k == "travel":
             out.append((4, t0, travel_line(first, last)))
+        elif k == "help":
+            line = re.sub(r"\s+", " ", str(first.get("line") or "")).strip()
+            if line:
+                out.append((5, t0, line if len(line) <= 220 else line[:220] + "..."))
         elif k == "chat":
             text = re.sub(r"\s+", " ", str(first.get("text") or "")).strip()
             if text:

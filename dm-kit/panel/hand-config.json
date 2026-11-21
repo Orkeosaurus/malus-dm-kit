@@ -6,5 +6,10 @@
  "scribe_standin": true,
  "standin_after_seconds": 180,
  "timeout_seconds": 20,
- "max_calls_per_hour": 150
+ "max_calls_per_hour": 150,
+ "gate": {
+  "tutorial": "on",
+  "campaign": "watch",
+  "owners": []
+ }
 }

@@ -1,0 +1,577 @@
+{
+ "note": "The gatekeeper's case file (brief project-files/briefs/haiku-gatekeeper.md, issue #35): lines of the kinds seen in the playtest of 2026-11-20, each with its right verdict, names changed (never a real player or character, never a whisper). door: ic = typed as the character, ooc = table chat or wholly in (brackets). owner: the line came from the table's own login. A DO from a login that isn't the table's own becomes HELP after code's checks. test_gate.py checks the file; tests/run_gate_cases.py runs it against the real gate on the PC: no DM line may get HELP, CLERK, DO or TALK, and at most one help line in five may go to the DM.",
+ "cases": [
+  {
+   "line": "how do i attack him",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "how do i target",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "how do I target the bandit?",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "where do i see my wounds",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "how do i open my inventory",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "where is my character sheet",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "how do i roll dodge",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "how do i defend",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "how do i move my token",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "i can't hear anything",
+   "door": "ooc",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "theres no sound for me",
+   "door": "ooc",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "where did the letter go? the handout closed",
+   "door": "ooc",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "how do i use fortune to reroll",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "how do i whisper privately",
+   "door": "ooc",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "how do I see the map of the region",
+   "door": "ic",
+   "verdict": "HELP",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "is that the only action im allowed?",
+   "door": "ic",
+   "verdict": "CLERK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "is dodge an action?",
+   "door": "ic",
+   "verdict": "CLERK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "how does advantage work",
+   "door": "ic",
+   "verdict": "CLERK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "what does a critical wound do",
+   "door": "ic",
+   "verdict": "CLERK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "how many fortune points do we get back each session",
+   "door": "ooc",
+   "verdict": "CLERK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "what's the difference between fate and fortune",
+   "door": "ooc",
+   "verdict": "CLERK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "can you parry with a dagger in this system",
+   "door": "ic",
+   "verdict": "CLERK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "next music",
+   "door": "ic",
+   "verdict": "DO",
+   "who": "Dana",
+   "pc": "Brakka",
+   "owner": true
+  },
+  {
+   "line": "change the song",
+   "door": "ic",
+   "verdict": "DO",
+   "who": "Dana",
+   "pc": "Brakka",
+   "owner": true
+  },
+  {
+   "line": "louder",
+   "door": "ooc",
+   "verdict": "DO",
+   "who": "Dana",
+   "pc": "Brakka",
+   "owner": true
+  },
+  {
+   "line": "can you turn the music down a bit",
+   "door": "ooc",
+   "verdict": "DO",
+   "who": "Dana",
+   "pc": "Brakka",
+   "owner": true
+  },
+  {
+   "line": "next",
+   "door": "ooc",
+   "verdict": "DO",
+   "who": "Dana",
+   "pc": "Brakka",
+   "owner": true
+  },
+  {
+   "line": "stop the music please",
+   "door": "ooc",
+   "verdict": "DO",
+   "who": "Dana",
+   "pc": "Brakka",
+   "owner": true
+  },
+  {
+   "line": "put on some tavern music",
+   "door": "ooc",
+   "verdict": "DO",
+   "who": "Dana",
+   "pc": "Brakka",
+   "owner": true
+  },
+  {
+   "line": "skip this track",
+   "door": "ic",
+   "verdict": "DO",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "note": "a player login: HELP after code's check (says why)"
+  },
+  {
+   "line": "how much money do i have",
+   "door": "ic",
+   "verdict": "DO",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "how many wounds have i got left",
+   "door": "ic",
+   "verdict": "DO",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "how much fortune do i have",
+   "door": "ic",
+   "verdict": "DO",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "Are the guards in sight of us?",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "Two guards lean on their halberds by the gate, talking quietly. Rain drips from the eaves."
+  },
+  {
+   "line": "why am i prone",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "Do you sell bombs?",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The shopkeeper wipes the counter. {Hilde/f} \"Lamp oil, rope, a good knife. What are you after?\""
+  },
+  {
+   "line": "how much for the rope?",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The shopkeeper wipes the counter. {Hilde/f} \"Lamp oil, rope, a good knife. What are you after?\""
+  },
+  {
+   "line": "what does the notice say",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "is anyone following us",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "can i dodge that?",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "is he in range of my bow?",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "wait, did my attack hit?",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "whose turn is it",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "I look at the notice board",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "i punch the guard",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "Two guards lean on their halberds by the gate, talking quietly. Rain drips from the eaves."
+  },
+  {
+   "line": "\"Stand aside, we have business inside.\"",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "Two guards lean on their halberds by the gate, talking quietly. Rain drips from the eaves."
+  },
+  {
+   "line": "*hides behind the cart*",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "Two guards lean on their halberds by the gate, talking quietly. Rain drips from the eaves."
+  },
+  {
+   "line": "we wait until dark",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "Two guards lean on their halberds by the gate, talking quietly. Rain drips from the eaves."
+  },
+  {
+   "line": "let's go to the inn",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "that's not fair, I rolled a 12",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "Hilde, have you seen a man with a scar?",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The shopkeeper wipes the counter. {Hilde/f} \"Lamp oil, rope, a good knife. What are you after?\""
+  },
+  {
+   "line": "what time is it in game?",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "do I recognise him?",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "the left one",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The road forks at a split oak. Ysolde, left or right?"
+  },
+  {
+   "line": "the left path",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The road forks at a split oak. Ysolde, left or right?",
+   "note": "code: answers the DM's question by name"
+  },
+  {
+   "line": "DM, how do I target",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "note": "names the DM: straight through"
+  },
+  {
+   "line": "gm can we take a break",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "I'm going to wait here",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "Two guards lean on their halberds by the gate, talking quietly. Rain drips from the eaves."
+  },
+  {
+   "line": "Brakka, cover me",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "does the bandit look hurt?",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?"
+  },
+  {
+   "line": "what's in the chest",
+   "door": "ic",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "where's the other player? is she gone?",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "(Damn..)",
+   "door": "ooc",
+   "verdict": "TALK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "lol",
+   "door": "ooc",
+   "verdict": "TALK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "brb, getting a drink",
+   "door": "ooc",
+   "verdict": "TALK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "haha nice",
+   "door": "ooc",
+   "verdict": "TALK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "ugh that roll",
+   "door": "ooc",
+   "verdict": "TALK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "good game everyone",
+   "door": "ooc",
+   "verdict": "TALK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  }
+ ]
+}

@@ -18,7 +18,8 @@ Logs: one line per call in panel\\logs\\usage.jsonl (kinds hand:quiet, hand:repl
 one in panel\\logs\\hand.log (job, what it answered, what code did, seconds).
 
 Pure logic (prompts, reading answers, skip rules, the chore queue) takes its inputs as parameters, so
-test_table_hand.py runs with no Claude. The gatekeeper (brief haiku-gatekeeper.md, build 5) reuses Hand.
+test_table_hand.py runs with no Claude. The gatekeeper (gate.py, brief haiku-gatekeeper.md, build 5) shares the
+hourly cap and the folder.
 """
 import json
 import os
@@ -46,6 +47,9 @@ DEFAULTS = {
     "standin_after_seconds": 180,  # the local model not ready this long: the stand-in takes the notes
     "timeout_seconds": 20,         # a job's answer later than this is no answer
     "max_calls_per_hour": 150,     # the runaway guard: past it every job falls back until the hour turns
+    # the gatekeeper (gate.py, brief haiku-gatekeeper.md): off | watch | on per mode; owners: user ids that count as
+    # the table's own logins besides the GM logins and the players of the PC played from the GM window (hand.js)
+    "gate": {"tutorial": "on", "campaign": "watch", "owners": []},
 }
 SWITCH = {"quiet": "quiet_check", "scribe": "scribe_standin"}   # "reply" needs music or names on
 SCRIBE_TIMEOUT = 120               # a notes pass writes a few hundred words

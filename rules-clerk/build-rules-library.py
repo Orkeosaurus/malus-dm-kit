@@ -183,7 +183,9 @@ def main(check=False):
     if check:
         shutil.rmtree(os.path.join(HERE, "_check"), ignore_errors=True)
     else:
-        index += ["", "Left out on purpose (never answer from memory about these): " + m.get("left_out", "")]
+        index += ["", "Left out on purpose (never answer from memory about these): " + m.get("left_out", ""),
+                  "", "Not a book: how-to.md (beside this folder) says how to do things at this table in Foundry",
+                  "(rolling, targeting, the panel, music, handouts, /map). Source line: `Source: table how-to`."]
         with open(os.path.join(OUT, "INDEX.md"), "w", encoding="utf-8") as f:
             f.write("\n".join(index) + "\n")
     print("\n".join(report))

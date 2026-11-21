@@ -1,0 +1,15 @@
+{
+ "note": "The gatekeeper's request list (gate.py, brief project-files/briefs/haiku-gatekeeper.md, issue #35). A line the gate reads as exactly one of these is done by code: hand.js on the table GM's window runs it (runRequest) and posts a one-line answer from 'Table help'. who: owners = the table's own logins only (GM logins, the players of the PC played from the GM window, and hand-config.json gate.owners); own = the asker's own character. Adding a request is a line here plus a case in hand.js runRequest. Nothing here may move, speak, roll or decide for a character, and nothing may change an actor's sheet.",
+ "not_yours": "Only the table's own login changes the music everyone hears. For your own speakers: open the music player with the TV button in the Token controls (left toolbar) and move its volume slider; it changes only what you hear.",
+ "requests": [
+  {"name": "music next", "who": "owners", "says": "skip to the next track"},
+  {"name": "music louder", "who": "owners", "says": "the music a bit louder for everyone"},
+  {"name": "music quieter", "who": "owners", "says": "the music a bit quieter for everyone"},
+  {"name": "music want", "arg": "kind", "who": "owners", "says": "a kind of music, in the player's words or a kind from the list below"},
+  {"name": "music fit", "who": "owners", "says": "music that fits the scene again (the score back on)"},
+  {"name": "music stop", "who": "owners", "says": "stop the music"},
+  {"name": "sheet purse", "who": "own", "says": "how much money the asker's own character carries"},
+  {"name": "sheet wounds", "who": "own", "says": "the asker's own character's Wounds"},
+  {"name": "sheet fortune", "who": "own", "says": "the asker's own character's Fortune and Fate points"}
+ ]
+}
