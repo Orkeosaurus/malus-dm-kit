@@ -228,7 +228,7 @@ it the DM's quick reference after a check against his optional rules and owned b
   the 10% per Bleeding death chance once unconscious.
 - The new file was copied to the DM's books folder on the PC on 2026-11-21 (no game running;
   the bridge's log was 14 hours quiet).
-- PC step PASSED, 2026-11-21 10:35 PM ET (Fri 11-20), at eb879fd (memory mirror b381db2 on top):
+- PC step PASSED, 2026-11-20 about 10:35 PM ET (03:35 UTC on the 21st), at eb879fd (memory mirror b381db2 on top):
   game off; sync merged it (yellow only because Foundry was closed, so a macro deploy waits for the
   next sync with Foundry up; this build has no macro); deploy check clean; `test-screen.mjs` every
   check passed, exit 0. The DM's real turn on the DM's model made one Grep on the file and
