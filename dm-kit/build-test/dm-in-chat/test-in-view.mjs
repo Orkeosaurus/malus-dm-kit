@@ -7,12 +7,14 @@
 //   add --joiner "<login>"   with --dm, the second player login that joins late (default: the other copy's owner)
 //   add --keep               leave the test scene active for a look (run --cleanup after)
 //   add --reset              after --dm, the sandbox reset (Sandbox setup reset: the whole sandbox back to its start)
+//   add --reload-table       reload the Gamemaster window from here first (a world-wide reload from the Claude login,
+//                            as F5 there would): only on Dustin's word (2026-11-21, away: "you need to press f5")
 //   node dm-kit/build-test/dm-in-chat/test-in-view.mjs --cleanup  bin what THIS test made and put the scene back
 //
 // Needs: Foundry up with the Malus world, the hidden "Claude" login (Edge, debug port 9333), nobody but GMs logged
 // in, the push taken in (the narrator module is a link: the test reloads the Claude login itself), the DM bridge
 // restarted on the push (dm-kit/build-test/resume-rule/restart-bridge.mjs: scene.py), and with the Gamemaster
-// window open, F5 there first (its watch.js posts the views and the logins).
+// window open, F5 there first, or --reload-table (its watch.js posts the views and the logins).
 // It makes one throwaway sandbox scene "zz In view test" (a wall down the middle, a door, a secret door), an actor
 // "zz In view test folk" (the Core "Human", unchanged) for its four people, and the sandbox card
 // sandbox/npcs/zz-inview-hooded.md (git ignores it): the hooded man is Jost Faber, a stranger to the party. It puts
@@ -113,6 +115,15 @@ function env() {
     view: globalThis.MalusView?.build ?? null, look: !!globalThis.MalusLook, watch: !!globalThis.DMHelperWatch?.clearSight,
     active: game.scenes.active?.id ?? null, activeName: game.scenes.active?.name ?? null,
     copies: copies.map((a) => ({ id: a.id, name: a.name, owners: owners(a) })).sort((a, b) => a.name.localeCompare(b.name)) };
+}
+function reloadTable({ name }) {                         // every other client reloads, as after a world setting
+  const seen = (globalThis.__inviewReload = []);
+  Hooks.on("userConnected", (u, on) => { if (u.name === name) seen.push(on); });
+  game.socket.emit("reload");
+  return true;
+}
+function reloadSeen({ name }) {
+  return { seen: globalThis.__inviewReload ?? [], active: !!game.users.getName(name)?.active };
 }
 async function build({ SCENE, FOLK, CARD, copyIds }) {
   const byName = (n) => game.scenes.find((s) => s.name === n && !s.getFlag("world", "buildBin")) ?? null;
@@ -294,7 +305,19 @@ for (let i = 0; i < 45; i++) {
 check(e.ready && e.gm && /^in-view /.test(e.view ?? "") && e.look && e.watch,
   "the Claude login is a GM in the world with view.js, look.js and watch.js loaded", e);
 if (e.players?.length) { console.log(`FAIL players are logged in (${e.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
-info(`table GM: ${e.tableGM}${e.tableGM === "Claude" ? "" : " (that window needs F5 to run the new watch.js)"}`);
+if (e.tableGM !== "Claude" && has("--reload-table") && !has("--cleanup")) {
+  await run(page, reloadTable, { name: e.tableGM });
+  let r = { seen: [], active: true };
+  for (let i = 0; i < 120 && !(r.seen.includes(false) && r.active); i++) {
+    await sleep(1000);
+    r = await run(page, reloadSeen, { name: e.tableGM });
+    if (i === 30 && !r.seen.length) break;                 // the reload never reached it
+  }
+  check(r.seen.includes(false) && r.active, `the ${e.tableGM} window reloaded and came back`, r);
+  if (r.seen.includes(false) && r.active) await sleep(15000); // its canvas, watch.js and the Foundry MCP come up
+} else {
+  info(`table GM: ${e.tableGM}${e.tableGM === "Claude" ? "" : " (that window needs F5 to run the new watch.js, or --reload-table)"}`);
+}
 const TMP = path.join(os.tmpdir(), "malus-inview-test.json");
 let saved = {};
 try { saved = JSON.parse(fs.readFileSync(TMP, "utf8")); } catch {}
