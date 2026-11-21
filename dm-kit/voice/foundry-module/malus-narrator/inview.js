@@ -10,23 +10,26 @@ const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-we
 const dirOf = (dx, dy) => COMPASS[Math.round(((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360) / 45) % 8];
 const dist = (o) => Math.hypot(o.dx, o.dy);
 const yards = (o) => Math.max(1, Math.round(dist(o)));
+const away = (o) => `${yards(o)} yd ${dirOf(o.dx, o.dy)}`;                 // "3 yd east"
 const nearestFirst = (list) => [...list].sort((a, b) => dist(a) - dist(b));
-export const MAX_IN_VIEW = 8, MAX_OUT_OF_VIEW = 6, OUT_OF_VIEW_YD = 60;
+const MAX_IN_VIEW = 8, MAX_OUT_OF_VIEW = 6, OUT_OF_VIEW_YD = 60, MAX_EXITS = 4;
+export const BLOCK_MAX = 1000;          // "about 900 characters": a crowded map gives up its farthest lines first
 const WHY = { wall: "wall between", hidden: "hidden" };
 
 // Who they are, for the DM: "Pedlar woman (real name Wilma Rook; a stranger to the party)", "Ermenrich (known)",
 // "Lambert, a PC". state comes from the token looks (looks-engine.js): "known", "stranger", or none (no card).
-export const NAME_MAX = 40;
+const NAME_MAX = 40;
 const short = (s) => { const t = String(s ?? "").trim(); return t.length > NAME_MAX ? `${t.slice(0, NAME_MAX - 1)}…` : t; };
+const counted = (o) => (o.n > 1 ? `${short(o.name)} x${o.n}` : short(o.name));   // "Market crowd x3"
 function who(o) {
-  const name = o.n > 1 ? `${short(o.name)} x${o.n}` : short(o.name);
+  const name = counted(o);
   if (o.pc) return `${name}, a PC`;
   if (o.state === "known") return `${name} (known)`;
   if (o.state !== "stranger") return name;
   const real = o.real && o.real.trim().toLowerCase() !== String(o.name).trim().toLowerCase() ? `real name ${short(o.real)}; ` : "";
   return `${name} (${real}a stranger to the party)`;
 }
-const where = (o) => [`${yards(o)} yd ${dirOf(o.dx, o.dy)}`, o.at, ...(o.down ?? [])].filter(Boolean).join(", ");
+const where = (o) => [away(o), o.at, ...(o.down ?? [])].filter(Boolean).join(", ");
 
 // the same person to the DM: same shown name, same real name, same standing with the party
 const same = (o) => [o.pc ? "pc" : "", o.name, o.real ?? "", o.state ?? ""].join("|");
@@ -41,6 +44,9 @@ function grouped(list, key) {
   }
   return out;
 }
+// the nearest ways out in sight; door(state) says how a door is shown ("locked", or "closed" to a player)
+const exitsInSight = (view, door) => nearestFirst((view.exits ?? []).filter((e) => e.seen)).slice(0, MAX_EXITS)
+  .map((e) => `${e.name}, ${away(e)}${e.door ? ` (${door(e.door)})` : ""}`).join("; ");
 const SOURCE = {
   screen: (v) => `what ${v.player ? `${v.player}'s` : "the player's"} screen shows`,
   walls: () => "walls only: light and darkness are yours to judge",
@@ -53,21 +59,26 @@ export function inViewBlock(view) {
   if (view.noToken) return `${head}\n- ${view.pc} has no token on this map.`;
   const others = view.others ?? [];
   const seen = grouped(others.filter((o) => o.seen), (o) => `${same(o)}|${(o.down ?? []).join()}`);
-  const out = [head, ...seen.slice(0, MAX_IN_VIEW).map((o) => `- ${who(o)}: ${where(o)}.`)];
-  if (seen.length > MAX_IN_VIEW) out.push(`- (${seen.length - MAX_IN_VIEW} more in view, farther off: call status.)`);
   const hid = grouped(others.filter((o) => !o.seen && dist(o) <= OUT_OF_VIEW_YD), (o) => `${same(o)}|${o.why ?? ""}`);
-  if (hid.length) {
-    const items = hid.slice(0, MAX_OUT_OF_VIEW).map((o) => `${who(o)}, ${yards(o)} yd ${dirOf(o.dx, o.dy)} (${WHY[o.why] ?? "not seen"})`);
-    const more = hid.length > MAX_OUT_OF_VIEW ? `; and ${hid.length - MAX_OUT_OF_VIEW} more` : "";
-    out.push(`- Out of view: ${items.join("; ")}${more}.`);
+  const ways = exitsInSight(view, (d) => d);
+  const block = (inView, outOfView) => {
+    const out = [head, ...seen.slice(0, inView).map((o) => `- ${who(o)}: ${where(o)}.`)];
+    if (seen.length > inView) out.push(`- (${seen.length - inView} more in view, farther off: call status.)`);
+    if (hid.length) {
+      const items = hid.slice(0, outOfView).map((o) => `${who(o)}, ${away(o)} (${WHY[o.why] ?? "not seen"})`);
+      out.push(`- Out of view: ${items.join("; ")}${hid.length > outOfView ? `; and ${hid.length - outOfView} more` : ""}.`);
+    }
+    if (ways) out.push(`- Ways out in sight: ${ways}.`);
+    return out.join("\n");
+  };
+  // past BLOCK_MAX the farthest go first, in view down to three and out of view down to two
+  let inView = MAX_IN_VIEW, outOfView = MAX_OUT_OF_VIEW, b = block(inView, outOfView);
+  while (b.length > BLOCK_MAX && (inView > 3 || outOfView > 2)) {
+    if (inView > 3 && (inView - 3 >= outOfView - 2)) inView -= 1; else outOfView -= 1;
+    b = block(inView, outOfView);
   }
-  const ways = exitsInSight(view, (e) => `${e.name}, ${yards(e)} yd ${dirOf(e.dx, e.dy)}${e.door ? ` (${e.door})` : ""}`);
-  if (ways) out.push(`- Ways out in sight: ${ways}.`);
-  return out.join("\n");
+  return b;
 }
-
-export const MAX_EXITS = 4;
-const exitsInSight = (view, line) => nearestFirst((view.exits ?? []).filter((e) => e.seen)).slice(0, MAX_EXITS).map(line).join("; ");
 
 // /look: the player's own card. Only what their screen shows, by the names the tokens show: never a real name,
 // never whether someone is known, never anyone out of view or hidden, and a locked door is a closed door.
@@ -75,10 +86,9 @@ export function lookCard(view) {
   const title = `What ${view.pc} can see`;
   if (view.noToken) return { title, lines: [`${view.pc} has no token on this map.`] };
   const seen = grouped((view.others ?? []).filter((o) => o.seen), (o) => `${o.name}|${(o.down ?? []).join()}`);
-  const lines = seen.map((o) => [o.n > 1 ? `${short(o.name)} x${o.n}` : short(o.name), where(o)].join(", "));
+  const lines = seen.map((o) => `${counted(o)}, ${where(o)}`);
   if (!lines.length) lines.push("Nobody else in sight.");
-  const door = (d) => (d === "open" ? "open" : "closed");
-  const ways = exitsInSight(view, (e) => `${e.name}, ${yards(e)} yd ${dirOf(e.dx, e.dy)}${e.door ? ` (${door(e.door)})` : ""}`);
+  const ways = exitsInSight(view, (d) => (d === "open" ? "open" : "closed"));
   if (ways) lines.push(`Ways out: ${ways}`);
   return { title, lines };
 }

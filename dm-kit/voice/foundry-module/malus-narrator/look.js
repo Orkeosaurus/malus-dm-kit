@@ -13,7 +13,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 let lastAsk = 0;
 
 export async function look() {
-  if (game.user.name === "Claude" && !globalThis.MalusLook?.testing) return null;   // the hidden login, except in the build test
+  if (game.user.name === "Claude") return null;          // the hidden login plays no one
   if (Date.now() - lastAsk < 1500) return null;          // Chat Commander and the core hook both see one /look
   lastAsk = Date.now();
   const actor = currentPC();
@@ -54,6 +54,6 @@ export function initLook() {
   const css = document.createElement("style");
   css.textContent = ".malus-look ul{margin:0;padding-left:16px}.malus-look li{margin:0 0 2px}";
   document.head.appendChild(css);
-  globalThis.MalusLook = { look, testing: false };
+  globalThis.MalusLook = { look };
   console.log("Malus DM | /look ready");
 }

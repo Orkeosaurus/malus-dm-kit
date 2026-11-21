@@ -30,6 +30,7 @@ NEW_SESSION = "a new session, and nothing has been told in it yet"
 RESET = "the sandbox has just been reset"
 NEW_MAP = 'the table is on a new map, "{scene}"'
 FIGHT = "a fight has started"
+OPENINGS = (NEW_SESSION, RESET)       # the session's opening: it covers everyone at the table, late joiners too
 
 
 def has_story(text):
@@ -64,7 +65,7 @@ JOINED = ("[{pc} ({player}) has just joined. Give them a private catch-up in a w
 
 class Arrivals:
     """Who comes to the table while a session runs. A login is a catch-up due unless that player was away for less
-    than AWAY_SECONDS. running: a session is under way and its scene has been set (before that, the opening
+    than AWAY_SECONDS. running: a session is under way and its opening has been told (before that, the opening
     covers everyone). The lines ride on the next turn (take); they never make a turn of their own."""
 
     def __init__(self):
@@ -79,6 +80,10 @@ class Arrivals:
         gone = self.left.pop(who, None)
         if running and (gone is None or t - gone >= AWAY_SECONDS) and all(w != who for w, _ in self.due):
             self.due.append((who, pc or who))
+
+    def opening(self):
+        """The session's opening is due: it covers everyone already waiting for a catch-up."""
+        self.due = []
 
     def take(self):
         lines, self.due = [JOINED.format(pc=pc, player=who) for who, pc in self.due], []

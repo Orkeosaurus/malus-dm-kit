@@ -120,8 +120,9 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
       if (/^\/(rules|bug|ready)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
       // from a player's computer a ready check can only be answered (ready.js); the GM windows start and close it
       if (/^\/ready(?![\w-])/.test(q.path) && q.body.op !== "answer" && !game.users.get(q.from).isGM) return;
-      // a private message to the DM is kept for its sender alone: the bridge records who sent it
-      if (/^\/say(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from };
+      // a private message to the DM is kept for its sender alone: the bridge records who sent it. The "In view"
+      // block is made here from the sender's sight (direct), never taken ready-made from another window.
+      if (/^\/say(?![\w-])/.test(q.path)) { const { view, ...body } = q.body ?? {}; q.body = { ...body, user_id: q.from }; }
       let reply;
       try { reply = { result: await direct(q.path, q.body) }; } catch (e) { reply = { error: String(e?.message ?? e) }; }
       // the conversation as the asking player may see it: never another player's private message to the DM

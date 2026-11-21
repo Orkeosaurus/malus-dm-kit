@@ -18,9 +18,11 @@ import { isPC } from "./party.js";
 const BRIDGE = "http://127.0.0.1:30777";
 const DOWN = ["dead", "unconscious", "prone"];
 const DOOR = ["closed", "open", "locked"];            // wall.ds
-const SECRET = 2;                                     // wall.door: a secret door, never shown to players
+const SECRET = () => globalThis.CONST?.WALL_DOOR_TYPES?.SECRET ?? 2;   // a secret door, never shown to players
+const SHOWN = [30, 50];                               // TOKEN_DISPLAY_MODES HOVER, ALWAYS: a name players can read
 const DOOR_YD = 30;
 const NO_PICTURES = { pictures: [] };                 // the looks engine only has to say known or stranger here
+let looksIndex = null;
 const noCopy = (s) => String(s ?? "").replace(/\s*\(Tutorial\)\s*$/i, "").trim();
 const modeOf = (s) => (s?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign");
 export const viewless = (s) => !s || !!s.flags?.world?.travel || /^\s*GM Screen\b/i.test(s.name ?? "");
@@ -50,7 +52,8 @@ function lookOf(t, cards) {
   const f = t.getFlag?.("world", E.FLAG) ?? null;
   if (!f || f.untied) return {};
   const card = f.card && cards?.get ? cards.get(String(f.card)) ?? null : null;
-  const look = E.tokenLook({ id: t.id, name: t.name, isPC: false, flag: f, protoImg: null }, card, E.index(NO_PICTURES), {});
+  looksIndex ??= E.index(NO_PICTURES);
+  const look = E.tokenLook({ id: t.id, name: t.name, isPC: false, flag: f, protoImg: null }, card, looksIndex, {});
   return { state: look?.state ?? null, real: card?.name ?? null };
 }
 
@@ -74,11 +77,12 @@ function waysIn(scene) {
 function exitsOf(scene, a, k, forPlayer) {
   const out = [];
   for (const w of scene.walls ?? []) {
-    if (!w.door || (forPlayer && w.door === SECRET)) continue;
+    if (!w.door || (forPlayer && w.door === SECRET())) continue;
     const m = { x: (w.c[0] + w.c[2]) / 2, y: (w.c[1] + w.c[3]) / 2 };
     const dx = (m.x - a.x) * k, dy = (m.y - a.y) * k;
     if (Math.hypot(dx, dy) > DOOR_YD) continue;
-    out.push({ name: w.getFlag?.("world", "dmHelperName") || (w.door === SECRET ? "secret door" : "door"), dx, dy,
+    const named = forPlayer ? null : w.getFlag?.("world", "dmHelperName");   // the DM's own label for the door
+    out.push({ name: named || (w.door === SECRET() ? "secret door" : "door"), dx, dy,
       door: DOOR[w.ds] ?? "closed", seen: clear(scene, a, m) });
   }
   for (const w of waysIn(scene)) out.push({ name: w.name, dx: (w.p.x - a.x) * k, dy: (w.p.y - a.y) * k, seen: clear(scene, a, w.p) });
@@ -87,7 +91,8 @@ function exitsOf(scene, a, k, forPlayer) {
 
 // ---------- the view ----------
 // sight: {pc, player, actor, scene, seen}; cards: the NPC cards of that space (a Map by slug), or null.
-// forPlayer: the /look card on the player's own window (no secret doors).
+// forPlayer: the /look card on the player's own window: no secret doors, no place labels (a region's name can be
+// the DM's own), and "Someone" for a token whose name players cannot read.
 export function viewOf(sight, cards = null, { forPlayer = false } = {}) {
   if (!sight?.actor) return null;
   const find = (s) => s?.tokens?.find((t) => t.actorId === sight.actor) ?? null;
@@ -106,9 +111,10 @@ export function viewOf(sight, cards = null, { forPlayer = false } = {}) {
     const x = t.actorId ? game.actors.get(t.actorId) : null;
     const pc = !!x && isPC(x);
     const statuses = t.actor?.statuses;
-    others.push({ name: pc ? noCopy(t.name) : t.name, pc, dx: (b.x - a.x) * k, dy: (b.y - a.y) * k, seen: isSeen,
+    const name = pc ? noCopy(t.name) : !forPlayer || SHOWN.includes(t.displayName) || t.isOwner ? t.name : "Someone";
+    others.push({ name, pc, dx: (b.x - a.x) * k, dy: (b.y - a.y) * k, seen: isSeen,
       why: isSeen ? undefined : t.hidden ? "hidden" : !open ? "wall" : undefined,
-      at: placeLabel(scene, b, t.elevation), down: DOWN.filter((s) => statuses?.has?.(s)),
+      at: forPlayer ? null : placeLabel(scene, b, t.elevation), down: DOWN.filter((s) => statuses?.has?.(s)),
       ...(pc ? {} : lookOf(t, cards)) });
   }
   return { ...base, others, exits: exitsOf(scene, a, k, forPlayer) };
@@ -130,8 +136,8 @@ async function cardsFor(mode) {
 // The window that reaches the bridge turns the sender's sight into the DM's block. Never throws: a line is never
 // lost to this.
 export async function attachView(body) {
-  if (!body?.sight || body.view) return body;
-  const { sight, ...rest } = body;
+  if (!body?.sight) return body;
+  const { sight, view, ...rest } = body;              // made here from the sight, never taken ready-made
   try {
     const scene = game.scenes.get(sight.scene) ?? game.scenes.active;
     const [cards] = await Promise.all([cardsFor(rest.mode ?? modeOf(scene)), loadCatalogue()]);

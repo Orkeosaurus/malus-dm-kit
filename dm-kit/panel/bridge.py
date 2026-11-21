@@ -379,6 +379,12 @@ class DM:
         "reply_runner": lambda: None,
         "quiet_checking": lambda: False,
         "scene_due": lambda: None,         # why the table must be told what the characters see (scene.py), or None
+        "scene_since": float,              # when it was set
+        "scene_place": lambda: None,       # the map it is for, when it is a new map
+        "scene_asked": lambda: None,       # the reason this turn's prompt carried (only its reply answers it)
+        "story_at": float,                 # when a reply with story in it last went out (scene.py)
+        "told_place": lambda: None,        # the map the table was last told about
+        "turn_began": float,
         "arrivals": SC.Arrivals,           # players who joined mid-session: a private catch-up on the next turn
     }
 
@@ -504,7 +510,7 @@ class DM:
             if e.get("kind") == "presence":           # a player joining while a session runs (scene.py)
                 here = TABLE.get("mode") in (None, self.mode)
                 self.arrivals.presence(e.get("who"), e.get("pc"), bool(e.get("on")), float(e.get("t") or now),
-                                       running=here and self.live() and not self.scene_due)
+                                       running=here and self.live() and self.scene_due not in SC.OPENINGS)
         if any(not e.get("gm") and e.get("kind") not in ("pause", "upkeep") for e in kept):
             self.sched.activity(now)              # a player did something: the quiet-table timer starts over
         return [a.get("id") for e in kept for a in (e.get("alerts") or []) if isinstance(a, dict)]
@@ -633,10 +639,13 @@ class DM:
                           "combat_known": TABLEWATCH.combat_known, "scene": TABLE.get("scene"),
                           "seen_ago": round(now - TABLE["seen"], 1) if TABLE["seen"] else None}}
 
-    def mark_scene(self, why):
+    def mark_scene(self, why, place=None):
         """The table has not been told what the characters see here: each prompt asks for it until a reply with
-        story in it goes out (_deliver). A newer reason replaces an older one."""
-        self.scene_due = why
+        story in it, to a prompt that asked, goes out (_deliver). A newer reason replaces an older one. place: the
+        new map it is for (a map the DM opens in the middle of a reply is told by the rest of that reply)."""
+        self.scene_due, self.scene_since, self.scene_place = why, time.time(), place
+        if why in SC.OPENINGS:
+            self.arrivals.opening()
         log(f"scene due ({self.mode}): {why}")
 
     def _context(self, c):
@@ -961,9 +970,14 @@ class DM:
         clip = time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else "")
         beats = split_beats(text)
         self.add("dm", text, clip=clip, beats=beats, **({"follows": True} if follows else {}))
-        if self.scene_due and SC.has_story(text):
-            self.scene_due = None                  # the table has been told what the characters see (scene.py)
-            log(f"scene set ({self.mode})")
+        if SC.has_story(text):
+            self.story_at = time.time()
+            if TABLE.get("mode") in (None, self.mode) and SC.new_place(TABLE.get("scene")):
+                self.told_place = TABLE.get("scene")
+            answers = self.scene_asked == self.scene_due or (self.scene_place and self.scene_since >= self.turn_began)
+            if self.scene_due and answers:
+                self.scene_due = self.scene_place = None    # the table has been told what the characters see
+                log(f"scene set ({self.mode})")
         self.turn_public.append((clip, text))     # what the table read this turn (the table hand's after-reply job)
         self.feed("dm", text=text)
         self._render_beats(clip, beats)
@@ -1184,6 +1198,7 @@ class DM:
     def _compose(self, kind, text, c, extra=None):
         """The prompt for this turn, with the DM Helper's alerts and table digest on top.
         Returns None for an alert turn that has nothing left to say (a prompt already carried it)."""
+        self.scene_asked = None                    # set again by _table_lines when this prompt asks for the scene
         if kind == "alert" and not self.sched.pending:
             return None
         alerts, digest = self._context(c)
@@ -1204,10 +1219,10 @@ class DM:
             base = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
             block = W.compose_alert_prompt(alerts, digest, riding=True)
             npc = self._npc_block([text, digest] + list(alerts), c)
-            seen = "\n\n".join((extra or {}).get("views") or [])    # what the sender's PC can see (scene.py)
-            if seen:
-                log(f"in view ({self.mode} {kind}): " + seen.replace("\n", " | ")[:900])
-            prompt = "\n\n".join(x for x in (block, npc, seen, self._table_lines(), base) if x)
+            views = "\n\n".join((extra or {}).get("views") or [])   # what the sender's PC can see (scene.py)
+            if views:
+                log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
+            prompt = "\n\n".join(x for x in (block, npc, views, self._table_lines(), base) if x)
         if kind in ("alert", "quiet"):
             npc = self._npc_block([digest] + list(alerts), c)
             if npc:
@@ -1242,6 +1257,7 @@ class DM:
     def _table_lines(self):
         """The scene mark's line while it stands, and a catch-up for anyone who joined (scene.py)."""
         lines = [SC.SET_SCENE.format(why=self.scene_due)] if self.scene_due else []
+        self.scene_asked = self.scene_due          # this turn's reply answers it
         joined = self.arrivals.take()
         if lines or joined:
             log(f"table lines ({self.mode}): " + " | ".join(l[:90] for l in lines + joined))
@@ -1325,6 +1341,7 @@ class DM:
         with self.lock:
             self.turn_kind, self.turn_whisper = kind, whisper_pc
         self.busy, self.status, self.turn_text = True, "thinking", []
+        self.turn_began = time.time()
         self.delivered, self.early_sent = 0, False
         self.turn_outcome = None
         self.turn_public = []
@@ -2110,7 +2127,11 @@ def observe(data):
                 if mode in ("all", name):
                     d.seams[seam] = now
                 if seam == "scene change" and name == TABLE.get("mode") and SC.new_place(TABLE.get("scene")):
-                    d.mark_scene(SC.NEW_MAP.format(scene=TABLE["scene"]))   # the players are somewhere new
+                    place = TABLE["scene"]
+                    if d.story_at >= float(st.get("sceneAt") or now):
+                        d.told_place = place    # the DM's own `open`, told in the reply that made it, which went
+                    elif place != d.told_place:  # out before watch.js posted the switch
+                        d.mark_scene(SC.NEW_MAP.format(scene=place), place)   # the players are somewhere new
     except Exception as e:
         log(f"table watch error: {e!r}")
     accepted = []

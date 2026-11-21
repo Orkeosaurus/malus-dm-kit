@@ -137,3 +137,15 @@ test("a full map stays short: long names are cut", () => {
   assert.ok(b.length < 1400, `${b.length} chars`);
   assert.match(lines(b)[0], /^- Very long description of a man in a clo…: 1 yd east\.$/);
 });
+
+test("a crowded map keeps the block near 900 characters, every part still there", () => {
+  const long = "Very long description of a man in a cloak by the far wall of the yard";
+  const many = Array.from({ length: 30 }, (_, i) => ({ name: `${long} ${i}`, dx: i + 1, dy: 0, seen: i % 2 === 0, why: "wall" }));
+  const exits = [1, 2, 3, 4].map((i) => ({ name: `Very long name of a way out number ${i} of this yard`, dx: 0, dy: -i * 5, seen: true, door: "open" }));
+  const b = V.inViewBlock(view(many, { exits }));
+  assert.ok(b.length <= V.BLOCK_MAX && V.BLOCK_MAX <= 1000, `${b.length} chars`);
+  assert.match(b, /\n- Very long description of a man in a clo…: 1 yd east\./);       // the nearest stays
+  assert.match(b, /\(\d+ more in view, farther off: call status\.\)/);
+  assert.match(b, /\n- Out of view: Very long description of a man in a clo…, 2 yd east \(wall between\)/);
+  assert.match(b, /\n- Ways out in sight: Very long name of a way out number 1/);
+});

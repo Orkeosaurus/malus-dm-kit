@@ -30,6 +30,8 @@ class FakeClaude:
     def write(self, line):
         prompt = json.loads(line)["message"]["content"]
         self.prompts.append(prompt)
+        if self.test.gate is not None:            # a slow reply: the test lets it go
+            self.test.gate.wait(5)
         text = self.test.replies.pop(0) if self.test.replies else "The rain keeps on. What do you do?"
         for ev in ({"type": "assistant", "session_id": self.sid, "message": {"content": [{"type": "text", "text": text}]}},
                    {"type": "result", "session_id": self.sid, "result": text, "is_error": False}):
@@ -84,7 +86,7 @@ class SceneCase(unittest.TestCase):
         for f in B.STATE_FILES.values():
             if os.path.exists(f):
                 os.remove(f)
-        self.procs, self.replies = [], []
+        self.procs, self.replies, self.gate = [], [], None
 
         def popen(cmd, **kw):
             kw.get("stderr") and kw["stderr"].close()
@@ -197,6 +199,39 @@ class SetTheScene(SceneCase):
         self.assertIn('[Set the scene first: the table is on a new map, "Smithy"', self.asks(camp))
         self.assertNotIn("[Set the scene first", self.asks(sand))
 
+    def test_a_fight_that_starts_while_a_reply_is_written_is_still_asked_for(self):
+        d = self.under_way()
+        self.gate = threading.Event()
+        before = sum(len(p.prompts) for p in self.procs)
+        d.say("[As Gundrik, played by Dustin] I draw my axe.")
+        end = time.time() + 5
+        while sum(len(p.prompts) for p in self.procs) <= before and time.time() < end:
+            time.sleep(0.01)
+        d.say("Combat started, round 1. Initiative order: Bandit, Gundrik. It is Bandit's turn.", kind="roll")
+        self.gate.set()                           # the reply to the axe goes out after the fight has started
+        self.assertIn("[Set the scene first: a fight has started", self.prompts(before + 2, d)[-1])
+
+    def test_back_from_the_gm_screen_to_the_same_map_is_not_asked_again(self):
+        d = self.under_way()
+        B.observe({"state": {"scene": "Smithy", "mode": "campaign"}})
+        self.asks(d)                              # the new map is set (the reply has story)
+        B.observe({"state": {"scene": "GM Screen (player side)", "mode": "campaign"}})   # a break
+        B.observe({"state": {"scene": "Smithy", "mode": "campaign"}})
+        self.assertNotIn("[Set the scene first", self.asks(d))
+
+    def test_a_map_the_dm_opened_and_set_in_its_own_reply_is_not_asked_again(self):
+        d = self.under_way()
+        B.observe({"state": {"scene": "Yard", "mode": "campaign"}})
+        self.replies = ["You cross the yard to the smithy.\n\nInside, the forge roars. What do you do, Gundrik?"]
+        switched = time.time()                  # the DM's `open` switched the map while it wrote this reply
+        self.asks(d, "[As Gundrik, played by Dustin] We go into the smithy.")
+        for _ in range(100):
+            if any("forge roars" in e.get("text", "") for e in d.state["history"]):
+                break
+            time.sleep(0.02)
+        B.observe({"state": {"scene": "Smithy", "mode": "campaign", "sceneAt": switched}})   # watch.js posts it late
+        self.assertNotIn("[Set the scene first", self.asks(d))
+
     def test_the_gm_screen_is_not_a_new_place(self):
         d = self.under_way()
         B.observe({"state": {"scene": "Yard", "mode": "campaign"}})
@@ -261,6 +296,22 @@ class LateJoiner(SceneCase):
         self.table(presence("Sable", "Miri", True))
         p = self.asks(d)
         self.assertIn("[Set the scene first", p)
+        self.assertNotIn("has just joined", p)
+
+    def test_a_login_while_a_new_map_waits_to_be_set_still_counts(self):
+        d = self.under_way()
+        B.observe({"state": {"scene": "Smithy", "mode": "campaign"}})     # mid-session: a new map, not yet told
+        self.table(presence("Sable", "Miri", True))
+        p = self.asks(d)
+        self.assertIn("[Set the scene first: the table is on a new map", p)
+        self.assertIn(self.JOINED, p)
+
+    def test_a_new_session_opening_covers_who_logged_in_before_it(self):
+        d = self.under_way()
+        self.table(presence("Sable", "Miri", True))
+        d.new_session()
+        p = self.asks(d)
+        self.assertIn("[Set the scene first: a new session", p)
         self.assertNotIn("has just joined", p)
 
     def test_the_other_space_is_not_told(self):

@@ -4,6 +4,7 @@
 //   node dm-kit/build-test/dm-in-chat/test-in-view.mjs            the code checks: no DM turn, no Claude usage
 //   node dm-kit/build-test/dm-in-chat/test-in-view.mjs --dm       the same, then four real sandbox DM turns
 //   add --player "<login>"   the player login it logs in headless (default "Dustin (Player)")
+//   add --joiner "<login>"   with --dm, the second player login that joins late (default: the other copy's owner)
 //   add --keep               leave the test scene active for a look (run --cleanup after)
 //   add --reset              after --dm, the sandbox reset (Sandbox setup reset: the whole sandbox back to its start)
 //   node dm-kit/build-test/dm-in-chat/test-in-view.mjs --cleanup  bin what THIS test made and put the scene back
@@ -18,9 +19,10 @@
 // the two first sandbox copies on it, makes it the active scene for the run, and at the end puts the old active
 // scene back and bins its scene and actor (Build bin) and moves its card to build-test/dm-in-chat/out/. It logs the
 // player in from a brand-new headless Edge profile and deletes that profile at the end.
-// The --dm turns go to the sandbox conversation (Dustin's Claude usage, about four turns): the scene set on the
-// first line (from the Claude login: walls only), "the man next to me" from the player's own screen with the late
-// joiner's catch-up riding on it, the stranger's name asked, and someone new walking in.
+// The --dm turns go to the sandbox conversation (Dustin's Claude usage, four turns), all from the player's own
+// panel: after New session for the sandbox, the scene set on the first line with no Begin; "the man next to me"
+// with a second player login (--joiner "<login>", default the owner of the other copy) joining late; the
+// stranger's name asked; someone new walking in. It logs the second player in the same way.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed. Self-contained: dm-kit is a link to the DM's
 // folder, so this file imports nothing from tools/.
 import fs from "node:fs";
@@ -231,14 +233,14 @@ async function playerLook() {
     : { none: true, count: game.messages.size - before };
 }
 
-async function freshPlayer(name) {
+async function freshPlayer(name, port) {
   if (!fs.existsSync(EDGE)) throw new Error(`no Edge at ${EDGE}`);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "malus-inview-test-"));
-  const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${PLAYER_PORT}`, `--user-data-dir=${dir}`, "--mute-audio",
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "malus-inview-test-"));   // one profile per login
+  const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--mute-audio",
     "--window-size=1280,800", "--no-first-run", "--no-default-browser-check", `${FOUNDRY}/join`], { stdio: "ignore", detached: false });
   const close = async () => {
     try {
-      const v = await (await fetch(`http://127.0.0.1:${PLAYER_PORT}/json/version`)).json();
+      const v = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
       const ws = new WebSocket(v.webSocketDebuggerUrl);
       await new Promise((r) => { ws.onopen = () => { ws.send(JSON.stringify({ id: 1, method: "Browser.close" })); setTimeout(r, 1500); }; ws.onerror = r; });
     } catch { /* already gone */ }
@@ -249,7 +251,7 @@ async function freshPlayer(name) {
   };
   try {
     let join = null;
-    for (let i = 0; i < 60 && !join; i++) { join = await pageOn(PLAYER_PORT, `${FOUNDRY}/join`); if (!join) await sleep(1000); }
+    for (let i = 0; i < 60 && !join; i++) { join = await pageOn(port, `${FOUNDRY}/join`); if (!join) await sleep(1000); }
     if (!join) throw new Error("the headless Edge has no join page");
     await sleep(2000);
     // Foundry v14's join form, filled as dm-kit/build-test/private-whispers does
@@ -268,13 +270,13 @@ async function freshPlayer(name) {
     })()`, 30000).catch(() => "");
     if (joined && joined !== "joining") throw new Error(joined);
     let page = null;
-    for (let i = 0; i < 60 && !page; i++) { page = await pageOn(PLAYER_PORT, `${FOUNDRY}/game`); if (!page) await sleep(1000); }
+    for (let i = 0; i < 60 && !page; i++) { page = await pageOn(port, `${FOUNDRY}/game`); if (!page) await sleep(1000); }
     if (!page) throw new Error(`${name} did not reach /game (a password on that login?)`);
     let ready = false;
     for (let i = 0; i < 90 && !ready; i++) { ready = await evaluate(page, "!!globalThis.game?.ready && !!globalThis.canvas?.ready", 5000).catch(() => false); if (!ready) await sleep(1000); }
     if (!ready) throw new Error(`${name} did not reach the game within 90 s`);
     await sleep(6000);                                   // the canvas draws, vision settles, the panel polls
-    return { page: () => pageOn(PLAYER_PORT, `${FOUNDRY}/game`), close };
+    return { page: () => pageOn(port, `${FOUNDRY}/game`), close };
   } catch (e) { await close(); throw e; }
 }
 
@@ -336,11 +338,10 @@ check(!/Jost|Faber|Watchman|Bandit|secret|stranger/i.test(cardText) && /Hooded m
 check(Object.keys(v.table ?? {}).length >= (other ? 2 : 1), "1. the table GM's state carries a block for each PC on the scene (for a fight's start)", Object.keys(v.table ?? {}));
 
 // 2. the player's own screen
-let player = null;
-const first = !has("--dm");                              // with --dm the player logs in after the scene is set
-async function login() {
-  try { player = await freshPlayer(PLAYER); pass(`2. a brand-new headless Edge is in the game as ${PLAYER}`); }
-  catch (err) { fail(`2. ${PLAYER} logs in from a headless Edge`, String(err?.message ?? err)); }
+let player = null, joiner = null;
+async function login(name, port) {
+  try { const p = await freshPlayer(name, port); pass(`2. a brand-new headless Edge is in the game as ${name}`); return p; }
+  catch (err) { fail(`2. ${name} logs in from a headless Edge`, String(err?.message ?? err)); return null; }
 }
 async function screenChecks() {
   const pp = await player.page();
@@ -361,68 +362,72 @@ async function screenChecks() {
   const after = (await sandboxState()).count;
   check(after === before, "2. /look made no DM turn (the sandbox conversation did not grow)", { before, after });
 }
-if (first) { await login(); if (player) await screenChecks(); }
+player = await login(PLAYER, PLAYER_PORT);
+if (player) await screenChecks();
 
-// 3. the real sandbox DM turns
-if (has("--dm")) {
-  const turn = async (where, text) => {
+// 3. the real sandbox DM turns, all from the player's own panel
+if (has("--dm") && player) {
+  const turn = async (text) => {
     const at = logSize(), before = (await sandboxState()).count;
-    const r = where === "player" ? await run(await player.page(), sayFromPanel, { text }) : await run(page, sayFromPanel, { text });
+    const r = await run(await player.page(), sayFromPanel, { text });
     if (r !== "sent") return { ok: false, why: r, log: "", text: "" };
     const a = await answer(before);
     return { ...a, log: logSince(at), t0: Date.now() };
   };
-  // 3a. the scene is set on the first line, from the Claude login (walls only)
-  const t1 = await turn("claude", "I look around.");
+  const screen = (pc) => new RegExp(`in view \\(tutorial player\\): \\[In view of ${pc}, from Foundry \\(what ${PLAYER.replace(/[()]/g, "\\$&")}'s screen shows`);
+  // 3a. a new session, no Begin: the first line gets the scene set
+  await bridge("/new", { mode: "tutorial" });
+  await sleep(1500);
+  const t1 = await turn("I look around.");
   check(t1.ok, "3a. the sandbox DM answered the first line", t1.why ?? t1.entries);
-  check(/table lines \(tutorial\): \[Set the scene first:/.test(t1.log), "3a. bridge.log: that prompt carried the set-the-scene line", t1.log.slice(-600));
-  check(/in view \(tutorial player\): \[In view of/.test(t1.log), "3a. bridge.log: the line carried the In view block", t1.log.slice(-600));
+  check(/table lines \(tutorial\): \[Set the scene first: a new session/.test(t1.log), "3a. bridge.log: with no Begin, the first prompt of the session asked for the scene", t1.log.slice(-600));
+  check(screen(PC).test(t1.log), "3a. bridge.log: the line carried the block from the player's own screen", t1.log.slice(-800));
   check(/scene set \(tutorial\)/.test(t1.log), "3a. bridge.log: the reply set the scene (the mark is cleared)", t1.log.slice(-400));
   info(`3a. the reply (${words(t1.text)} words of story):\n${t1.text}`);
   check(words(t1.text) >= 90, "3a. the reply sets a whole scene (90 words of story or more)", words(t1.text));
   check(/hood/i.test(t1.text) && !/Jost|Faber/i.test(t1.text), "3a. it names who is in sight by looks (the hooded man), never the stranger's name", t1.text);
   check(!/watchm/i.test(t1.text), "3a. it does not say the PC sees the watchman behind the wall", t1.text);
 
-  // 3b. the player logs in now (a late joiner) and points at "the man next to me" from their own screen
-  await login();
-  if (player) {
-    await screenChecks();
-    await sleep(4000);                                    // watch.js posts the login within a few seconds
-    const t2 = await turn("player", "I talk to the man next to me: \"Evening. Waiting for someone?\"");
-    check(t2.ok, "3b. the DM answered the player's line", t2.why ?? t2.entries);
-    check(new RegExp(`in view \\(tutorial player\\): \\[In view of ${PC}, from Foundry \\(what ${PLAYER.replace(/[()]/g, "\\$&")}'s screen shows`).test(t2.log),
-      "3b. bridge.log: the player's line carried the block from their own screen", t2.log.slice(-800));
-    check(/has just joined/.test(t2.log), "3b. bridge.log: the late joiner's catch-up rode on that turn", t2.log.slice(-800));
+  // 3b. a second player logs in now (a late joiner); the first points at "the man next to me"
+  const JOINER = opt("--joiner", other?.owners?.find((n) => n !== PLAYER) ?? null);
+  if (JOINER) { joiner = await login(JOINER, PLAYER_PORT + 1); if (joiner) await sleep(6000); }   // watch.js posts the login
+  else info("3b. no second player login owns a sandbox copy: the late-joiner check is skipped (--joiner \"<login>\")");
+  const t2 = await turn("I talk to the man next to me: \"Evening. Waiting for someone?\"");
+  check(t2.ok, "3b. the DM answered the player's line", t2.why ?? t2.entries);
+  check(screen(PC).test(t2.log), "3b. bridge.log: the player's line carried the block from their own screen", t2.log.slice(-800));
+  info(`3b. the reply:\n${t2.text}`);
+  check(/hood/i.test(t2.text) && !/Jost|Faber/i.test(t2.text), "3b. \"the man next to me\" is the hooded man, still unnamed", t2.text);
+  if (joiner) {
+    check(new RegExp(`has just joined`).test(t2.log), `3b. bridge.log: ${JOINER}'s catch-up rode on that turn`, t2.log.slice(-800));
     let st = {};
     try { st = JSON.parse(fs.readFileSync(STATE, "utf8")); } catch {}
+    const first = (n) => String(n ?? "").toLowerCase().split(/\s+/)[0];
     const out = (st.whispers ?? []).filter((w) => w.dir === "out" && w.t * 1000 >= t2.t0 - 7 * 60000);
-    check(out.some((w) => (w.to ?? []).some((n) => PC.toLowerCase().startsWith(String(n).toLowerCase().split(/\s+/)[0]))),
-      `3b. the DM whispered ${PC} a catch-up`, out.map((w) => ({ to: w.to, text: String(w.text).slice(0, 80) })));
-    info(`3b. the reply:\n${t2.text}`);
-    check(/hood/i.test(t2.text) && !/Jost|Faber/i.test(t2.text), "3b. \"the man next to me\" is the hooded man, still unnamed", t2.text);
-
-    // 3c. the name asked: he is met
-    const t3 = await turn("player", "\"I'm " + PC.split(/\s+/)[0] + ". And you are?\"");
-    check(t3.ok, "3c. the DM answered", t3.why ?? t3.entries);
-    let card = "";
-    try { card = fs.readFileSync(path.join(CARDS, `${CARD}.md`), "utf8"); } catch {}
-    check(/^met:\s*true/m.test(card), "3c. after the name is given, the card says met: true", card.split("\n").filter((l) => /^met:/.test(l)).join(" ") || "no card");
-    const toks = await run(page, moved, { SCENE });
-    check(!toks.some((t) => t.name === "Hooded man") && toks.some((t) => /Jost/.test(t.name)), "3c. his token now wears his name (meet)", toks.map((t) => t.name));
-    info(`3c. the reply:\n${t3.text}`);
-
-    // 3d. someone new: the token comes before the words
-    const was = new Set(toks.map((t) => t.id));
-    const t4 = await turn("player", "(OOC) Test order: someone new walks in through the door now, then carry on.");
-    check(t4.ok, "3d. the DM answered the order", t4.why ?? t4.entries);
-    const now = await run(page, moved, { SCENE });
-    const fresh = now.filter((t) => !was.has(t.id));
-    const firstStory = t4.entries.find((x) => x.role === "dm" && story(x.text));
-    check(fresh.length > 0, "3d. a new token is on the map", now.map((t) => t.name));
-    check(fresh.length > 0 && firstStory && fresh.some((t) => t.made && t.made <= firstStory.t * 1000 + 1000),
-      "3d. it was placed before the words that show them", { tokens: fresh, words_at: firstStory?.t ?? null });
-    info(`3d. the reply:\n${t4.text}`);
+    check(out.some((w) => (w.to ?? []).some((n) => first(n) === first(PC2))), `3b. the DM whispered ${PC2} a catch-up`,
+      out.map((w) => ({ to: w.to, text: String(w.text).slice(0, 80) })));
   }
+
+  // 3c. the name asked: he is met
+  const t3 = await turn("\"I'm " + PC.split(/\s+/)[0] + ". And you are?\"");
+  check(t3.ok, "3c. the DM answered", t3.why ?? t3.entries);
+  let card = "";
+  try { card = fs.readFileSync(path.join(CARDS, `${CARD}.md`), "utf8"); } catch {}
+  check(/^met:\s*true/m.test(card), "3c. after the name is given, the card says met: true", card.split("\n").filter((l) => /^met:/.test(l)).join(" ") || "no card");
+  const toks = await run(page, moved, { SCENE });
+  check(!toks.some((t) => t.name === "Hooded man") && toks.some((t) => /Jost/.test(t.name)), "3c. his token now wears his name (meet)", toks.map((t) => t.name));
+  info(`3c. the reply:\n${t3.text}`);
+
+  // 3d. someone new: the token comes before the words
+  const was = new Set(toks.map((t) => t.id));
+  const t4 = await turn("(OOC) Test order: someone new walks in through the door now, then carry on.");
+  check(t4.ok, "3d. the DM answered the order", t4.why ?? t4.entries);
+  const now = await run(page, moved, { SCENE });
+  const fresh = now.filter((t) => !was.has(t.id));
+  const firstStory = t4.entries.find((x) => x.role === "dm" && story(x.text));
+  check(fresh.length > 0, "3d. a new token is on the map", now.map((t) => t.name));
+  check(fresh.length > 0 && firstStory && fresh.some((t) => t.made && t.made <= firstStory.t * 1000 + 1000),
+    "3d. it was placed before the words that show them", { tokens: fresh, words_at: firstStory?.t ?? null });
+  info(`3d. the reply:\n${t4.text}`);
   if (has("--reset")) {
     const r = await run(page, async () => String(await game.macros.getName("Sandbox setup")?.execute({ args: { action: "reset" } })), null, 600000);
     info(`sandbox reset: ${r}`);
@@ -430,6 +435,7 @@ if (has("--dm")) {
 }
 
 // 4. put back
+if (joiner) await joiner.close();
 if (player) await player.close();
 if (!has("--keep")) {
   const done = await run(page, putBack, { SCENE, activeId });
