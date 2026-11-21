@@ -840,7 +840,7 @@ class DM:
                     if e.get("role") == "dm":
                         before = str(e.get("text") or "")
                         break
-                    if e.get("role") in ("player", "roll") and not (e.get("private") or e.get("secret")):
+                    if e.get("role") in ("player", "roll") and not TH.dm_only(e):
                         players.insert(0, str(e.get("text") or ""))
             if self.reply_runner is None:
                 self.reply_runner = TH.ReplyRunner(self._reply_job, log=log)

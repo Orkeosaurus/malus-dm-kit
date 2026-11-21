@@ -1,7 +1,7 @@
 """The table hand (2026-11-21, brief project-files/briefs/haiku-small-jobs.md in the repo, issue #34).
 
 Small chores stop costing the story DM (Sonnet) a turn or a tool call. A short-lived helper on
-claude-haiku-5-5 does them from a few hundred words of public table text:
+Haiku (MODEL below) does them from a few hundred words of public table text:
   quiet    the quiet timer fired: does a push help (NUDGE, the DM gets today's nudge) or not (QUIET, no turn)?
   reply    after each DM reply: the music's mood (the score) and people the party now knows by name (meet)
   scribe   the scribe's notes when the DM Helper's local model is off (the scribe's own text, unchanged)
@@ -265,14 +265,23 @@ def said_text(text):
     return TAG.sub("", str(text or ""))
 
 
+FIGHT_LINE = "[Fight, from the DM Helper."   # fights by code (malus-narrator/fight.js): shown to GM logins only
+
+
+def dm_only(e):
+    """An entry players never see: a private whisper, a GM-only note, a fights-by-code line (private.js)."""
+    return bool(e.get("private") or e.get("secret")) or (
+        e.get("role") == "roll" and str(e.get("text") or "").startswith(FIGHT_LINE))
+
+
 def public_entries(history):
     """The history entries the whole table could read: players' lines, rolls and DM replies. Never a private
-    whisper (private), a GM-only note (secret), an error or a note."""
+    whisper (private), a GM-only note (secret), a fight line, an error or a note."""
     out = []
     for e in history or []:
         if not isinstance(e, dict) or e.get("role") not in PUBLIC_ROLES:
             continue
-        if e.get("private") or e.get("secret"):
+        if dm_only(e):
             continue
         if not str(e.get("text") or "").strip():
             continue

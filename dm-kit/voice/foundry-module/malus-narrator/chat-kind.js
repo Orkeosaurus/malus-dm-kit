@@ -8,6 +8,7 @@
 // world: {systemId, isName(name)}: is there an actor or a token with that name (a person speaking as a character)?
 export function machinePost(msg, author, world = {}) {
   if (!msg) return false;
+  if (msg.flags?.["malus-narrator"]?.machine) return true;                        // this module's own post (fight.js)
   const sys = world.systemId ?? globalThis.game?.system?.id ?? "wfrp4e";
   const f = msg.flags?.[sys];
   if (f && typeof f === "object" && Object.keys(f).length) return true;          // a system card

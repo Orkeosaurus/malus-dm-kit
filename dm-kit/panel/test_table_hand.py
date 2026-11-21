@@ -213,6 +213,14 @@ class Reading(Case):
         self.assertIn("ended by asking: Miri, what do you do?", p)
         self.assertIn("quiet for 5 minutes", p)
 
+    def test_a_fight_line_is_the_dms_alone(self):
+        # fights by code (malus-narrator/fight.js) tells the DM an NPC's Wounds: GM logins see it, players don't
+        fight = {"role": "roll", "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply "
+                                         "anything yourself.] Bandit 2 Wounds 12 -> 4."}
+        self.assertTrue(TH.dm_only(fight))
+        self.assertFalse(TH.dm_only({"role": "roll", "text": "Miri rolled Perception: 23 against 45."}))
+        self.assertNotIn("Bandit 2 Wounds", TH.quiet_prompt(HISTORY + [fight], 5))
+
     def test_lines_are_cut_and_only_the_last_eight(self):
         hist = [{"role": "player", "text": f"line {i} " + "x" * 400} for i in range(12)]
         p = TH.quiet_prompt(hist, 5)

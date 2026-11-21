@@ -209,6 +209,14 @@ class Block(BridgeCase):
         self.assertNotIn("[Scribe's notes", FakeDM("campaign", "abc")._compose("player", "hello", W.DEFAULTS))
         self.assertNotIn("[Scribe's notes", FakeDM("tutorial", None)._compose("player", "hello", W.DEFAULTS))
 
+    def test_the_block_names_the_scribe_not_the_model(self):
+        # the notes may come from the local model or the table hand standing in (table_hand.py), and
+        # dm-kit/CLAUDE.md ("DM Helper: the scribe") quotes this opening
+        self.write_story()
+        p = FakeDM("campaign", None)._compose("player", "hello", W.DEFAULTS)
+        self.assertIn("[Scribe's notes, from the DM Helper's scribe.", p)
+        self.assertNotIn("local model", S.BLOCK_HEAD)
+
     def test_no_notes_no_block(self):
         self.assertNotIn("Scribe", FakeDM("campaign", None)._compose("player", "hello", W.DEFAULTS))
 
