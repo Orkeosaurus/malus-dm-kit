@@ -336,9 +336,10 @@ attached in `panel.js` `send()` now and moves to the chat forwarder in Build 2.
   - Out of view: Udo Brenner, 41 yd north-east (wall between); Toll-keeper's cousin x2, 38 yd north
     (wall between); Bandit, 12 yd west (hidden).
   ```
-  (The PC step on 2026-11-21 found the DM describing a man on that line, so the line now reads
-  `- Unseen by Gundrik (a sound at most): ...`, and the guide and the scene mark say who is in
-  sight comes from the lines above it.)
+  (The PC steps on 2026-11-21 found the DM describing a man on that line, then his lantern after
+  "Unseen by Gundrik (a sound at most)", so the line now reads `- Hidden from Gundrik (yours
+  alone): ...`, kept like a stranger's real name, and the guide and the scene mark say who is in
+  sight comes from the lines above it; a noise from there is told without who makes it.)
   - Source for "in view": the sender's own Foundry client, which knows exactly what that screen
     shows (`token.visible` for every other token, while that player is looking at the scene their
     token is on), attached to the line it sends. From the Gamemaster login (which sees everything),

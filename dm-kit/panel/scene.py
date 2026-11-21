@@ -12,7 +12,7 @@ Pure: no Foundry, no Claude Code. Tested by test_scene_view.py through the bridg
 import re
 
 SET_SCENE = ("[Set the scene first: {why}. The table has not been told what the characters see here: who is in sight "
-             "comes from the In view block's lines above its \"Unseen by\" line. Table business "
+             "comes from the In view block's lines above its \"Hidden from\" line, which is yours alone. Table business "
              "(music, settings, how-to) does not need it: answer that and leave the scene for the first line spoken or "
              "done in the game.]")
 VIEW_HEAD = "[In view of "
@@ -64,7 +64,7 @@ def table_views(views, mode, table_mode, pcs=None):
 
 AWAY_SECONDS = 600       # a login after less time away than this is a reload (F5), not someone joining
 JOINED = ("[{pc} ({player}) has just joined. Give them a private catch-up in a whisper block: where the party is, who "
-          "{pc} can see (the In view block's lines above its \"Unseen by\" line), what has happened since the session "
+          "{pc} can see (the lines above \"Hidden from\" in {pc}'s In view block below), what has happened since the session "
           "began. Three to five lines.]")
 
 

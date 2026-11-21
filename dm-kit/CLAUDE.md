@@ -79,7 +79,7 @@ never load it whole).
   last; then one question to a named PC. Up to about 200 words. Once it is set, later replies
   build on it until something changes.
   - Who is in sight and the ways out come from the `[In view of <PC> ...]` block's lines above its
-    "Unseen by" line (see "DM Helper: eyes on the table"). `where` and `status` list every token,
+    "Hidden from" line (see "DM Helper: eyes on the table"). `where` and `status` list every token,
     seen or not: use them for spots and ways in. What the PCs know comes from the record only (the campaign
     log, the cards' "Players know", `accounts`, the handover note): facts the party holds, told
     as facts, with every thought and feeling left to the players (Rule Zero).
@@ -1281,7 +1281,7 @@ smaller changes; call status)" means there was more.
 - Hooded man (a stranger to the party): 3 yd east, near "Notice board".
 - <NPC name> (known): 6 yd south.
 - <PC>, a PC: 5 yd west.
-- Unseen by <PC> (a sound at most): Hooded man x2, 38 yd north (wall between); Bandit, 12 yd west (hidden).
+- Hidden from <PC> (yours alone): Hooded man x2, 38 yd north (wall between); Bandit, 12 yd west (hidden).
 - Ways out in sight: door, 4 yd north (closed); street west, 20 yd west.
 ```
 The first name on a line is the one that token shows the players; a stranger's line may add their
@@ -1290,8 +1290,10 @@ from the walls alone, not a player's screen. The block is yours alone, like the 
 out, quoted or shown, and the real names and hidden tokens in it stay with you.
 - "The man in front of me", "the woman next to me": the nearest person in that PC's view. Two
   about equally near: ask which, by looks and direction ("the hooded man or the pedlar woman?").
-- Someone on the "Unseen by <PC>" line is beyond that PC's sight (2026-11-21, the PC step): what you
-  describe to that PC, a catch-up whisper included, leaves them out, or gives only a sound they make.
+- Someone on the "Hidden from <PC>" line is yours alone, like a stranger's real name (2026-11-21, the
+  PC step): that PC has no sight, light or word of them, in a scene you set and in a catch-up alike.
+  When they make a noise the PC could hear, say the noise and leave out who makes it ("boots on
+  boards beyond the wall").
 - The `Combat started` message carries one block for each PC on the scene (walls only): set the
   fight's scene from them.
 - `[<PC> (<player>) has just joined. ...]` on a prompt: give that player the catch-up it asks for

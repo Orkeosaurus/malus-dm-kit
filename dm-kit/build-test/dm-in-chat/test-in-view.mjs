@@ -355,7 +355,7 @@ const lines = v.block.split("\n");
 check(/^\[In view of .+, from Foundry \(walls only/.test(lines[0]), "1. the block's head says walls only (the GM's window)", lines[0]);
 check(/^- Hooded man \(real name Jost Faber; a stranger to the party\): 3 yd east\.$/.test(lines[1] ?? ""), "1. the nearest in view is the hooded man, 3 yd east, his real name for the DM only", lines[1]);
 check(/Pedlar woman: 12 yd north-east/.test(v.block), "1. the pedlar woman is in view, 12 yd north-east", v.block);
-const out = lines.find((l) => l.startsWith("- Unseen by ")) ?? "";
+const out = lines.find((l) => l.startsWith("- Hidden from ")) ?? "";
 check(/Watchman, 26 yd east \(wall between\)/.test(out) && /Bandit, 8 yd north \(hidden\)/.test(out), "1. out of view: the watchman behind the wall and the hidden bandit", out);
 check(/Ways out in sight: .*door, 12 yd south-west \(closed\)/.test(v.block) && /secret door/.test(v.block), "1. the DM's ways out list the door and the secret door", v.block);
 const cardText = [v.card.title, ...v.card.lines].join("\n");
@@ -377,7 +377,7 @@ async function screenChecks() {
   const pb = await run(pp, playerBlock);
   info(`the block from ${PLAYER}'s screen:\n${pb}`);
   check(new RegExp(`^\\[In view of .+, from Foundry \\(what ${PLAYER.replace(/[()]/g, "\\$&")}'s screen shows\\)`).test(pb ?? ""), "2. the block from the player's window says it is their screen", pb);
-  check(/Unseen by .*Watchman.*\(wall between\)/.test(pb ?? "") && /Bandit.*\(hidden\)/.test(pb ?? ""), "2. from the player's screen too, the watchman and the bandit are out of view", pb);
+  check(/Hidden from .*Watchman.*\(wall between\)/.test(pb ?? "") && /Bandit.*\(hidden\)/.test(pb ?? ""), "2. from the player's screen too, the watchman and the bandit are out of view", pb);
   const before = (await sandboxState()).count;
   const lk = await run(pp, playerLook);
   info(`the /look card:\n${lk.alias}\n${lk.text}`);
