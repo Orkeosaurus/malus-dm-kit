@@ -77,7 +77,29 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
 - **Token counts:** every DM turn's real counts go to `panel\logs\usage.jsonl` (with the tools and
   macros it called). `python panel\usage_report.py` prints the latest night (06:00 to 06:00):
   turns, sizes by hour, refreshes, tools and an API-equivalent price as a yardstick;
-  `usage_report.py 2026-11-20` a given night, `--all` everything.
+  `usage_report.py 2026-11-20` a given night, `--all` everything. The table hand's calls get their
+  own lines under each conversation.
+- **Table hand (GM only, since 2026-11-21, brief `project-files/briefs/haiku-small-jobs.md`):** small
+  chores that cost the DM a whole turn go to a fresh Haiku call instead (about 1,700 tokens each, no
+  tools, no connectors, public table text only, one fixed menu of answers). Four of them:
+  - **Quiet table:** before the five-minute nudge it reads the last few public lines and answers
+    QUIET (they are thinking, planning, away) or NUDGE; only NUDGE wakes the DM.
+  - **Music:** after each DM reply it names a mood from the score's cues, a foe coming into the
+    story, or the moment's end. The score's own rules still decide (`score.js`): never while you
+    hold the score or asked for music, never within five minutes of the DM naming music, its cue
+    lasts six minutes, and it never touches a fight's music or a theme.
+  - **Names:** when the reply tells the party the name of someone on the map (a token they can
+    see and read), that token changes to the known person (the Scene Maker's `meet`). A name said
+    in a whisper changes nothing.
+  - **Scribe stand-in:** when the local model has been off for three minutes, it writes the
+    scribe's notes instead, and hands back as soon as the local model is ready. It never screens
+    chat and never writes scene descriptions.
+  `hand.js` in the narrator module runs the music and name chores in the Gamemaster window. Chat
+  posts no person typed (a module's "Today's Weather", a system result card) never wake the DM:
+  they ride in the next digest as `Table: <speaker>: <text>`. When a call fails or is slow, the
+  chore goes back to the DM, as before. Settings: `panel\hand-config.json` (`"on": false`
+  switches it all off; one switch per chore; at most 150 calls an hour). Log:
+  `panel\logs\hand.log`; Check Malus makes one test call.
 
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
 the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in

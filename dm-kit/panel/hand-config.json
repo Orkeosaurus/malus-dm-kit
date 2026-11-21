@@ -1,0 +1,10 @@
+{
+ "on": true,
+ "quiet_check": true,
+ "music": true,
+ "names": true,
+ "scribe_standin": true,
+ "standin_after_seconds": 180,
+ "timeout_seconds": 20,
+ "max_calls_per_hour": 150
+}

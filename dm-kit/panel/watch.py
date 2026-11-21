@@ -312,6 +312,9 @@ def coalesce(events):
             text = re.sub(r"\s+", " ", str(first.get("text") or "")).strip()
             if text:
                 text = text if len(text) <= 200 else text[:200] + "..."
+                if first.get("machine"):         # a post no person typed (a module's weather, a result card)
+                    out.append((5, t0, f"Table: {str(first.get('author') or 'the game').strip()}: {text}"))
+                    continue
                 mark = " (held: read as player-to-player)" if first.get("screened") else ""
                 out.append((5, t0, f"Table chat: {who_name(first.get('author'))}: {text}{mark}"))
     return out

@@ -1,7 +1,8 @@
 """Malus DM: the scribe (2026-11-17, brief briefs/dm-helper-local-model.md section 3).
 
 Running notes of the story as it is played, and a short story-so-far, written by the DM Helper's
-local model, so nothing is lost when a game ends without the DM's end-of-session write-up.
+local model (or, when it is off, by the table hand standing in: table_hand.py, 2026-11-21), so nothing
+is lost when a game ends without the DM's end-of-session write-up.
 The notes are for the DM only: never shown to any player. The campaign log stays the master
 record and only the DM writes it.
 
@@ -44,7 +45,7 @@ CONDENSE_SYSTEM = """Condense these game notes into at most 10 bullets starting 
 
 EARLIER_SYSTEM = """Condense these older story-so-far entries of a tabletop roleplaying game into one paragraph of at most 150 words, past tense, oldest events first. Only what the entries say; spell names as they do."""
 
-BLOCK_HEAD = ("[Scribe's notes, from the DM Helper's local model. A memory aid, not canon: campaign-log.md "
+BLOCK_HEAD = ("[Scribe's notes, from the DM Helper's scribe. A memory aid, not canon: campaign-log.md "
               "wins, and the action log is the record. Never read this out.]")
 
 
@@ -261,7 +262,7 @@ class Scribe:
             new = not os.path.exists(path)
             with open(path, "a", encoding="utf-8") as f:
                 if new:
-                    f.write(f"# Scribe's notes, {date} (DM Helper local model; GM only, not canon)\n\n")
+                    f.write(f"# Scribe's notes, {date} (the DM Helper's scribe; GM only, not canon)\n\n")
                 f.write(head + "\n" + "\n".join(bullets + facts + private) + "\n\n")
             self._move(mode, end)
             self.log(f"scribe ({mode}): noted {len(chunk)} item(s) into {os.path.basename(path)}")

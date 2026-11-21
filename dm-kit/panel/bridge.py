@@ -107,6 +107,21 @@ refresh.py, usage.py):
   A conversation that cannot be resumed starts fresh the same way (turn kind "startup"), and a squeeze by
   Claude Code itself puts the plan, the note and the last exchanges on the next prompt.
   Alert and quiet-table turns fire only while the table's active scene belongs to their mode.
+
+The table hand (2026-11-21, brief project-files/briefs/haiku-small-jobs.md, issue #34; table_hand.py): a fresh
+one-shot Haiku call with no tools does small chores from public table text only. The quiet timer asks it first
+(QUIET: no DM turn; NUDGE or no answer: today's nudge). After each reply it names the score's mood and people the
+party now knows by name; code does those in Foundry through hand.js on the table GM's client. When the local
+model is off it keeps the scribe's notes. Settings: hand-config.json; logs: logs\\hand.log and usage.jsonl.
+  GET  /chores        chores waiting for hand.js (score cues, meet): {chores: [{id, mode, kind, args}]}
+  POST /chores-done   {results: [{id, answer}]}  what each chore's macro answered (hand.log)
+  POST /hand-state    {mode, scene, tokens: [{id, name}], score: {cue, level, by, hold}}  from hand.js: who is on
+                      the players' map by the name they see, and what the score plays
+  GET  /hand          the table hand's settings, its calls this hour and its last answers (for tests)
+  POST /hand-test     {mode?}  one test call (Check Malus): {ok, answer, seconds} or {ok: false, why};
+                      {hold_local: seconds} (the PC test) holds the local model off for the scribe, 0 lets go
+  POST /say kind "chat" with machine: true  a post no person typed (a module's weather, a result card): never
+                      screened, never a turn; it rides in the next digest as "Table: <speaker>: <text>"
 """
 import glob, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -127,6 +142,7 @@ import ready as RC  # noqa: E402
 import looks as LK  # noqa: E402
 import refresh as RF  # noqa: E402
 import usage as U  # noqa: E402
+import table_hand as TH  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -198,6 +214,17 @@ CONFIG_LOCK = threading.Lock()
 # Fresh conversations (refresh.py): settings, the token log, the refresh records (logs\refresh-<mode>-<stamp>.json)
 REFRESH_CONFIG = os.path.join(HERE, "refresh-config.json")
 USAGE_LOG = os.path.join(LOGDIR, "usage.jsonl")
+# The table hand (table_hand.py): settings, its log, the chores hand.js runs, what hand.js last said of the table
+HAND_CONFIG = os.path.join(HERE, "hand-config.json")
+HAND_LOG = os.path.join(LOGDIR, "hand.log")
+HAND = None      # the table hand (table_hand.Hand), made in main()
+CHORES = TH.Chores(log=lambda m: _append(HAND_LOG, m))
+HAND_STATE = {}  # mode -> {t, scene, tokens: [{id, name}], score: {...}} from hand.js (POST /hand-state)
+HAND_STATE_SECONDS = 60         # older than this, the bridge doesn't know who is on the map
+MUSIC_LIBRARY = os.path.join(DM_DIR, "foundry", "music-library.json")
+# The scribe's stand-in: since when the local model hasn't been ready, whether a stand-in pass is running
+STANDIN = {"down_since": None, "on": False, "mode": "campaign", "final_done": set(),
+           "hold_local_until": 0}   # the PC test's own switch (POST /hand-test {hold_local}): the scribe sees no local model
 LOST = re.compile(r"no conversation found|could not (?:find|resume)|session[^\n]{0,40}not found", re.I)
 
 
@@ -343,6 +370,11 @@ class DM:
         "turn_reply": str,                 # a handover or start-up turn's own answer (never delivered)
         "meter": U.TurnMeter,
         "last_refresh": lambda: None,      # the last refresh record, for GET /refresh
+        # the table hand (table_hand.py): what this turn delivered to the table [(clip, text)], the after-reply
+        # runner (one call at a time per mode), and the quiet checks under way
+        "turn_public": list,
+        "reply_runner": lambda: None,
+        "quiet_checking": lambda: False,
     }
 
     def __getattr__(self, name):
@@ -477,9 +509,50 @@ class DM:
         alive = now - TABLE["seen"] < TABLE_ALIVE_SECONDS
         kind = self.sched.decide(now, c, idle=idle, live=self.live(), paused=TABLE["paused"], table_alive=alive,
                                  table_state=self.state.get("table_state", "play"))
+        if kind == "quiet" and self.quiet_checking:
+            return                                  # a check for this lull is still out
+        if kind == "quiet" and HAND is not None and HAND.wants("quiet"):
+            # the table hand decides first whether a push would help (only then does the DM get a turn)
+            prev = self.sched.last_turn
+            self.sched.fired(kind, now)             # one check per lull: the timer re-arms on the next activity
+            self.quiet_checking = True
+            threading.Thread(target=self.quiet_check, args=(now, c, prev), daemon=True).start()
+            return
         if kind:
             self.sched.fired(kind, now)
             self.inbox.put((kind, ""))
+
+    def quiet_check(self, t0, c, prev_turn):
+        """The table hand's quiet check (off the worker thread). QUIET: no DM turn. NUDGE, no answer or anything
+        off the menu: the DM gets today's quiet-table prompt unchanged and still decides."""
+        try:
+            with self.lock:
+                hist = list(self.state["history"])
+            with self.ev_lock:
+                held = [(W.who_name(e.get("author")), e.get("text") or "") for e in self.events
+                        if e.get("kind") == "chat" and not e.get("machine")]
+            prompt = TH.quiet_prompt(hist, c["quiet_minutes"], held)
+            ans, secs = HAND.ask("quiet", prompt, mode=self.mode)
+            verdict = TH.parse_quiet(ans)
+            if ans is not None and verdict is None:
+                HAND.off_menu += 1
+            woke = self.sched.last_activity > t0 or self.busy or not self.inbox.empty()
+            if verdict == "QUIET":
+                self.sched.last_turn = prev_turn      # no turn was sent: alerts aren't held back by one
+                did = "no turn"
+            elif woke:
+                did = "no turn: the table woke meanwhile"
+            else:
+                self.inbox.put(("quiet", ""))
+                did = "the DM gets the nudge"
+            _append(ALERT_LOG, f"{self.mode}: quiet-table check: {verdict or ('off the menu' if ans is not None else 'no answer')}, {did}")
+            HAND.write_log(self.mode, "quiet", ans, did, secs)
+        except Exception as e:
+            log(f"quiet check error ({self.mode}): {e!r}")
+            if not (self.busy or not self.inbox.empty()):
+                self.inbox.put(("quiet", ""))        # never lose today's nudge to the helper
+        finally:
+            self.quiet_checking = False
 
     # ---------- fresh conversations (refresh.py) ----------
     def facts(self, now=None):
@@ -717,6 +790,7 @@ class DM:
                     self._deliver(text, follows=self.early_sent)
                 if not ev.get("is_error"):
                     self._read_reply(raw)
+                    self._after_reply()
                 self.turn_done.set()
         log(f"claude exited with {proc.wait()}")
         if self.proc is proc:
@@ -737,6 +811,95 @@ class DM:
                 self.fight_said = None
         except Exception as e:
             log(f"reply check error: {e!r}")
+
+    # ---------- the table hand after each reply (table_hand.py): the score's mood, people now known ----------
+    def _fight_on(self):
+        try:
+            return bool(self.facts()["fight"])
+        except Exception:
+            return bool(TABLE.get("combat"))
+
+    def _after_reply(self):
+        """A reply reached the table: hand its public text to the table hand (one call at a time per mode).
+        Runs on the reader thread, so it only gathers and hands over; the call itself runs elsewhere."""
+        try:
+            if HAND is None or not self.turn_public:
+                return
+            c = HAND.cfg()
+            reply = "\n\n".join(t for _, t in self.turn_public)
+            why = TH.reply_skip(reply, self.turn_kind, self.turn_whisper, self._fight_on(), c)
+            if why:
+                HAND.write_log(self.mode, "reply", None, f"skipped: {why}", None)
+                return
+            clips = {clip for clip, _ in self.turn_public}
+            players, before = [], ""
+            with self.lock:
+                for e in reversed(self.state["history"]):
+                    if e.get("role") == "dm" and e.get("clip") in clips:
+                        continue
+                    if e.get("role") == "dm":
+                        before = str(e.get("text") or "")
+                        break
+                    if e.get("role") in ("player", "roll") and not (e.get("private") or e.get("secret")):
+                        players.insert(0, str(e.get("text") or ""))
+            if self.reply_runner is None:
+                self.reply_runner = TH.ReplyRunner(self._reply_job, log=log)
+            self.reply_runner.submit({"players": players[-4:], "reply": reply, "before": before, "t": time.time()})
+        except Exception as e:
+            log(f"table hand after-reply error ({self.mode}): {e!r}")
+
+    def _reply_job(self, items):
+        """One after-reply call for these replies (the newest two at most), then the chores it asks for."""
+        c = HAND.cfg()
+        players = [p for it in items for p in it["players"]]
+        reply = "\n\n".join(it["reply"] for it in items)
+        before = items[0]["before"]
+        if self._fight_on():
+            HAND.write_log(self.mode, "reply", None, "skipped: a fight is on", None)
+            return
+        st = HAND_STATE.get(self.mode) or {}
+        if not st or time.time() - st.get("t", 0) >= HAND_STATE_SECONDS:
+            # hand.js on the table GM's window says nothing for this mode (the table is on the other one's scene, or
+            # that window runs an older module): nobody would run the chores, and the score's switch is not known
+            HAND.write_log(self.mode, "reply", None, "skipped: the table's window has not reported this mode's map lately", None)
+            return
+        score = st.get("score") or {}
+        held = bool(score.get("hold"))
+        music = bool(c["music"]) and not held                # Dustin holds the score, or asked for music
+        tokens = [str(t.get("name")) for t in (st.get("tokens") or []) if t.get("name")]
+        names = bool(c["names"]) and bool(tokens)
+        try:
+            with open(MUSIC_LIBRARY, encoding="utf-8") as f:
+                cues, words = TH.cue_menu(json.load(f))
+        except Exception as e:
+            log(f"table hand: music library not read: {e!r}")
+            cues, words, music = {}, {}, False
+        if not (music or names):
+            HAND.write_log(self.mode, "reply", None, "skipped: " + ("the score is held and nobody is on the map"
+                                                                  if held else "no music menu and nobody on the map"), None)
+            return
+        playing = score.get("cue") and f"{score['cue']} ({score.get('level') or 'story'}, named by "\
+                  f"{'the helper' if score.get('by') == 'hand' else 'the game'})"
+        prompt = TH.reply_prompt(players, reply, before, cues, words, playing, tokens, music=music, names=names)
+        ans, secs = HAND.ask("reply", prompt, mode=self.mode)
+        got = TH.parse_reply(ans, cues, words, tokens, reply, music=music, names=names)
+        HAND.off_menu += got["off"]
+        did = []
+        m = got["music"]
+        if m and not self._fight_on():
+            args = {"cue": m[1]} if m[0] == "cue" else {"foe": m[1]} if m[0] == "foe" else {"end": True}
+            CHORES.add(self.mode, "score", args, why="after a reply")
+            did.append(f"score {json.dumps(args)}")
+        by_name = {}
+        for t in st.get("tokens") or []:
+            by_name.setdefault(str(t.get("name")), []).append(t.get("id"))
+        for tok, name in got["met"]:
+            CHORES.add(self.mode, "meet", {"who": tok, "id": (by_name.get(tok) or [None])[0], "name": name},
+                       why="a name said at the table")
+            did.append(f"meet {tok!r} as {name!r}")
+        if got["off"]:
+            did.append(f"{got['off']} line(s) off the menu thrown away")
+        HAND.write_log(self.mode, "reply", ans, "; ".join(did) or "nothing to do", secs)
 
     def _metered(self, ev):
         """The turn's real token counts: one line in logs\\usage.jsonl, and the conversation's size."""
@@ -781,6 +944,7 @@ class DM:
         clip = time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else "")
         beats = split_beats(text)
         self.add("dm", text, clip=clip, beats=beats, **({"follows": True} if follows else {}))
+        self.turn_public.append((clip, text))     # what the table read this turn (the table hand's after-reply job)
         self.feed("dm", text=text)
         self._render_beats(clip, beats)
         if follows:
@@ -1128,6 +1292,7 @@ class DM:
         self.busy, self.status, self.turn_text = True, "thinking", []
         self.delivered, self.early_sent = 0, False
         self.turn_outcome = None
+        self.turn_public = []
         self.seams, self.lost, self.meter = {}, False, U.TurnMeter()   # a new turn: earlier seams have passed
         self.turn_done.clear()
         with self.ev_lock:
@@ -1387,9 +1552,20 @@ class DM:
                 return
         self._turn(kind, prompt, whisper_pc, c)
 
-    def say(self, text, kind="player", who=None, pc=None, in_log=False, chat=None, author=None, user_id=None):
+    def say(self, text, kind="player", who=None, pc=None, in_log=False, chat=None, author=None, user_id=None,
+            machine=False, speaker=None):
         text = (text or "").strip()
         if not text:
+            return
+        if kind == "chat" and machine:
+            # a post no person typed (a module's weather, a system result card): never screened, never a turn,
+            # not table activity; it rides in the next digest as "Table: <speaker>: <text>"
+            line = (chat or text).strip()
+            ev = {"kind": "chat", "machine": True, "author": (speaker or author or "the game").strip(), "text": line,
+                  "t": time.time(), "by": speaker or author or "the game", "mode": self.mode}
+            with self.ev_lock:
+                self.events.append(ev)
+            _append(SCREEN_LOG, f"{self.mode} machine - 0ms hold: {line[:80]}")
             return
         self.fresh_if_stale()                    # a new night gets a new conversation (the 8-hour rule)
         self.sched.activity(time.time())         # someone typed or rolled: the quiet-table timer starts over
@@ -1507,6 +1683,63 @@ def health():
             "health": HEALTH["health"],
             "health_seconds": round(time.time() - HEALTH["t"], 1) if HEALTH["t"] else None,
             "dm": {"busy": bool(d and d.busy), "last_reply_seconds": last_reply_seconds()}}
+
+
+def hand_status():
+    """GET /hand: the table hand's settings, its calls this hour, the chores waiting, what hand.js last said."""
+    if HAND is None:
+        return {"running": False}
+    now = time.time()
+    return {"running": True, "config": HAND.cfg(), "hour": HAND.hour, "calls_this_hour": HAND.calls,
+            "capped": HAND.capped, "off_menu": HAND.off_menu, "chores_waiting": len(CHORES.items),
+            "standin": {"on": STANDIN["on"], "local_down_seconds": round(now - STANDIN["down_since"], 1)
+                        if STANDIN["down_since"] else None,
+                        "local_ready": bool(ENGINE is not None and ENGINE.ready()),
+                        "hold_local_seconds": max(0, round(STANDIN["hold_local_until"] - now))},
+            "table": {m: {"seen_ago": round(now - s["t"], 1), "scene": s.get("scene"), "tokens": len(s.get("tokens") or []),
+                          "score": s.get("score")} for m, s in HAND_STATE.items()}}
+
+
+HAND_TEST_SYSTEM = "You check that a helper program can reach you. Answer with exactly one word: READY."
+
+
+def hand_test(mode="campaign", hold_local=None):
+    """POST /hand-test (Check Malus): one tiny call, even with the jobs switched off. {ok, answer, seconds} or {ok, why}.
+    {hold_local: N} instead (the PC test, dm-kit/build-test/table-hand): the scribe treats the local model as not
+    ready for N seconds (0 lets it go), so the stand-in can be seen; no call is made."""
+    if hold_local is not None:
+        n = max(0.0, min(float(hold_local), 3600.0))
+        STANDIN["hold_local_until"] = time.time() + n if n else 0
+        log(f"table hand: the scribe holds the local model off for {round(n)} s (PC test)" if n else
+            "table hand: the scribe's hold on the local model is lifted (PC test)")
+        return {"ok": True, "hold_local": round(n)}
+    if HAND is None:
+        return {"ok": False, "why": "the bridge has no table hand"}
+    c = HAND.cfg()
+    ans, secs = HAND.ask("test", "Are you there?", mode=mode, system=HAND_TEST_SYSTEM, force=True)
+    HAND.write_log(mode, "test", ans, "Check Malus", secs)
+    if ans is None:
+        why = "the hourly cap is reached" if HAND.capped else "no answer (see panel\\logs\\bridge.log)"
+        return {"ok": False, "why": why, "on": c["on"]}
+    return {"ok": True, "answer": ans[:40], "seconds": round(secs or 0, 1), "on": c["on"]}
+
+
+def hand_capped(mode, n):
+    """The hourly cap: the GM panel says so once (GM logins only, never spoken)."""
+    d = DMS.get(mode) or DMS.get("campaign")
+    if d is not None:
+        d.add("note", f"The table hand has made its {n} calls this hour: until the hour turns, small chores go back to "
+                      "the DM (quiet nudges, music moods, names on tokens).", secret=True)
+
+
+def scribe_model(messages, **k):
+    """The scribe's model: the local model when it is ready; else the table hand while scribe_loop runs a stand-in
+    pass (table_hand.standin_due); else nothing, as before."""
+    if ENGINE is not None and ENGINE.ready() and time.time() >= STANDIN["hold_local_until"]:
+        return ENGINE.call(messages, **k)
+    if HAND is not None and STANDIN["on"]:
+        return HAND.scribe_call(messages, mode=STANDIN["mode"], **k)
+    return None
 
 
 def poster_module():
@@ -1853,22 +2086,69 @@ def alert_loop():
             time.sleep(5)
 
 
+def scribe_step(now, c, hc=None):
+    """One step of the scribe's worker: notes passes and rollups while the local model is ready, and its idle stop
+    (rollup first). With the local model not ready for standin_after_seconds (and both switches on), the table hand
+    keeps the notes at the same pace, and the same idle rule (no game for idle_stop_minutes) runs the final pass
+    and the rollup through it, once per lull. It hands back the moment the local model is ready."""
+    modes = [m for m in c["scribe_modes"] if m in DMS] if c["scribe"] else []
+    ready = ENGINE.ready() and now >= STANDIN["hold_local_until"]
+    if ready:
+        STANDIN["down_since"] = None
+    elif STANDIN["down_since"] is None:
+        STANDIN["down_since"] = now
+    if ENGINE.idle_due():
+        if ready:
+            for m in modes:
+                SCRIBE.work(m, c["scribe_chunk_chars"], c["scribe_idle_minutes"], final=True)
+        ENGINE.stop(f"no game for {c['idle_stop_minutes']} minutes")
+        return "stop"
+    if ready:
+        for m in modes:
+            SCRIBE.work(m, c["scribe_chunk_chars"], c["scribe_idle_minutes"])
+        return "local"
+    if not (modes and HAND is not None and TH.standin_due(hc or HAND.cfg(), c, STANDIN["down_since"], now)):
+        return None
+    if now < STANDIN.get("retry_after", 0):
+        return None                                   # the last stand-in pass got no answer: a minute's rest
+    idle = now - (ENGINE.last_use or 0) > c["idle_stop_minutes"] * 60
+    did = None
+    for m in modes:
+        if idle:
+            if m in STANDIN["final_done"]:
+                continue
+            items, _, p = SCRIBE.pending(m)
+            if not any(items[p:]) and not SCRIBE.rollups_due(m, include_latest=True):
+                STANDIN["final_done"].add(m)
+                continue
+            what = {"final": True}
+        elif DMS[m].live():
+            STANDIN["final_done"].discard(m)
+            if not SCRIBE.due(m, c["scribe_chunk_chars"], c["scribe_idle_minutes"]) and not SCRIBE.rollups_due(m):
+                continue
+            what = {}
+        else:
+            continue
+        STANDIN["on"], STANDIN["mode"] = True, m
+        try:
+            if SCRIBE.work(m, c["scribe_chunk_chars"], c["scribe_idle_minutes"], **what):
+                if what:
+                    STANDIN["final_done"].add(m)          # the night's last notes and its rollup: once per lull
+            else:
+                STANDIN["retry_after"] = now + 60
+            did = "standin"
+        finally:
+            STANDIN["on"] = False
+    return did
+
+
 def scribe_loop():
-    """The scribe's one worker: notes passes and rollups while the model is ready, and the idle
-    stop (rollup first). Never more than one model call at a time; the chat screen has priority."""
+    """The scribe's one worker (scribe_step every 5 s). Never more than one model call at a time; the chat screen
+    has priority."""
     while True:
         time.sleep(5)
         try:
-            c = lcfg()
-            modes = [m for m in c["scribe_modes"] if m in DMS] if c["scribe"] else []
-            if ENGINE.idle_due():
-                if ENGINE.ready():
-                    for m in modes:
-                        SCRIBE.work(m, c["scribe_chunk_chars"], c["scribe_idle_minutes"], final=True)
-                ENGINE.stop(f"no game for {c['idle_stop_minutes']} minutes")
-            elif ENGINE.ready():
-                for m in modes:
-                    SCRIBE.work(m, c["scribe_chunk_chars"], c["scribe_idle_minutes"])
+            scribe_step(time.time(), lcfg())
         except Exception as e:
             log(f"scribe loop error: {e!r}")
             time.sleep(30)
@@ -1918,6 +2198,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, health())
         if self.path.startswith("/refresh"):
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).refresh_status())
+        if self.path.startswith("/chores"):
+            return self._send(200, {"chores": CHORES.take(q.get("mode", [None])[0])})
+        if self.path.startswith("/hand"):
+            return self._send(200, hand_status())
         self._send(404)
 
     def do_POST(self):
@@ -1964,6 +2248,23 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "n": n})
         if self.path == "/sandbox-reset":
             return self._send(200, sandbox_reset())
+        if self.path == "/chores-done":
+            for chore, answer in CHORES.done(data.get("results") if isinstance(data.get("results"), list) else []):
+                _append(HAND_LOG, f"{chore['mode']} chore {chore['kind']} {json.dumps(chore['args'])}: {' '.join(answer.split())[:300]}")
+            return self._send(200, {"ok": True})
+        if self.path == "/hand-state":
+            m = "tutorial" if data.get("mode") == "tutorial" else "campaign"
+            toks = [{"id": str(t.get("id") or ""), "name": str(t.get("name") or "")[:80]}
+                    for t in (data.get("tokens") if isinstance(data.get("tokens"), list) else [])[:60] if isinstance(t, dict)]
+            HAND_STATE[m] = {"t": time.time(), "scene": str(data.get("scene") or "")[:120], "tokens": toks,
+                             "score": data.get("score") if isinstance(data.get("score"), dict) else {}}
+            return self._send(200, {"ok": True})
+        if self.path == "/hand-test":
+            try:
+                hold = None if data.get("hold_local") is None else float(data["hold_local"])
+            except (TypeError, ValueError):
+                return self._send(400, {"ok": False, "why": "hold_local is seconds"})
+            return self._send(200, hand_test(data.get("mode", "campaign"), hold_local=hold))
         if self.path == "/looks-report":
             chk = LOOKS.get("tutorial" if data.get("mode") == "tutorial" else "campaign")
             chk.report(data.get("tokens") if isinstance(data.get("tokens"), list) else [])
@@ -1986,7 +2287,8 @@ class Handler(BaseHTTPRequestHandler):
                 dmi.story_box = bool(data["story_box"])
             dmi.say(data.get("text", ""), data.get("kind", "player"), who=data.get("from"),
                     pc=data.get("pc"), in_log=bool(data.get("in_log")),
-                    chat=data.get("chat"), author=data.get("author"), user_id=data.get("user_id"))
+                    chat=data.get("chat"), author=data.get("author"), user_id=data.get("user_id"),
+                    machine=bool(data.get("machine")), speaker=data.get("speaker"))
         elif self.path == "/whisper-status":
             write_whisper_status(data.get("status") or {}, set(data.get("done") or []))
         elif self.path == "/new":
@@ -2012,10 +2314,12 @@ def main():
     except OSError:
         log("bridge already running")
         return
-    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK
+    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK, HAND
     lcfg()                                        # writes local-config.json with the defaults if it's new
     ENGINE = L.Engine(LOCAL_CONFIG, log=log)      # adopts a model server an earlier bridge started
-    SCRIBE = S.Scribe(SCRIBE_DIR, call=lambda m, **k: ENGINE.call(m, **k), log=log)
+    HAND = TH.Hand(HAND_CONFIG, usage_log=USAGE_LOG, hand_log=HAND_LOG, log=log, on_cap=hand_capped)
+    HAND.cfg()                                    # writes hand-config.json with the defaults if it's new
+    SCRIBE = S.Scribe(SCRIBE_DIR, call=scribe_model, log=log)   # the local model, or the table hand standing in
     NPCS = N.Recall(NPC_DIR, log=log)
     NPCS_SANDBOX = N.Recall(SANDBOX_NPC_DIR, log=log)
     CLERK = R.Clerk(RULES_STORE, log=lambda m: _append(RULES_LOG, m), table_rules_src=TABLE_RULES)

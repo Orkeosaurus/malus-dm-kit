@@ -101,31 +101,42 @@ class Report(unittest.TestCase):
             mk(3660, kind="startup", requests=3, input=9, cache_read=160_000, cache_write=82_000, output=50, ctx=82_000),
             mk(3661, kind="refresh", ok=True, why="refresh", reason="quiet", before=172_000, after=82_000, seconds=61.0),
             mk(3700, kind="squeeze", pre_tokens=300_000),
-            mk(3800, kind="hand:quiet", model="claude-haiku-5-5", requests=1, input=900, output=20),
+            mk(3800, kind="hand:quiet", model="claude-haiku-5-5", requests=0, input=2, cache_write=1_680, cache_write_1h=1_680,
+               cache_write_5m=0, output=7, source="result", ctx=None, seconds=3.2, answer="QUIET"),
+            mk(3900, kind="hand:quiet", model="claude-haiku-5-5", requests=0, input=2, cache_read=1_680, output=7,
+               source="result", seconds=2.8, answer="NUDGE"),
+            mk(3950, kind="hand:reply", model="claude-haiku-5-5", requests=0, source="result", seconds=20.0, failed="timeout"),
+            mk(3960, kind="player", model="claude-mystery-1", requests=1, input=5, output=5),
             {"t": t0 + 30 * 3600, "mode": "campaign", "kind": "player", "requests": 1, "ctx": 1},   # 05:30 two days on: the next night
         ]
 
     def test_night_of(self):
         date, chosen = UR.night_lines(self.lines(), UR.night_of(self.lines()[0]["t"]))
         self.assertEqual(str(date), "2026-11-20")
-        self.assertEqual(len(chosen), 7)                         # 00:30 next day is still the same night
+        self.assertEqual(len(chosen), 10)                         # 00:30 next day is still the same night
         self.assertEqual(str(UR.night_lines(self.lines())[0]), "2026-11-21")   # before 06:00 counts as the night before
 
     def test_summary(self):
         s = UR.summarize(UR.night_lines(self.lines(), UR.night_of(self.lines()[0]["t"]))[1])["campaign"]
-        self.assertEqual((s["turns"], s["requests"]), (5, 13))
-        self.assertEqual(s["kinds"]["player"], [2, 5])
+        self.assertEqual((s["turns"], s["requests"]), (5, 13), "the table hand's calls are not DM turns")
+        self.assertEqual(s["kinds"]["player"], [3, 6])
         self.assertEqual(len(s["refreshes"]), 1)
         self.assertEqual(len(s["squeezes"]), 1)
         self.assertEqual(max(c for _, c, _ in s["sizes"]), 172_000)
-        self.assertEqual(s["unpriced"], {"claude-haiku-5-5": 1})
+        self.assertEqual(s["unpriced"], {"claude-mystery-1": 1})
+        h = s["hand"]
+        self.assertEqual((h["calls"], h["jobs"], h["failed"], h["quiet_saved"], h["unpriced"]),
+                         (3, {"quiet": 2, "reply": 1}, 1, 1, 0))
+        self.assertAlmostEqual(h["dollars"], (4 * 0.10 + 14 * 0.50 + 1_680 * 0.20 + 1_680 * 0.01) / 1e6)
         self.assertEqual(s["tools"], {"Read": 2, "mcp__foundry-mcp__execute-macro": 1})
         total, parts = UR.cost({"model": "claude-sonnet-5-5", "input": 1_000_000, "output": 1_000_000,
                                 "cache_read": 1_000_000, "cache_write": 1_000_000})
         self.assertAlmostEqual(total, 2 + 10 + 0.10 + 4)
         out = UR.render(UR.summarize(UR.night_lines(self.lines(), UR.night_of(self.lines()[0]["t"]))[1]), "Night")
         for want in ("campaign: 5 turns, 13 requests", "refreshes: 1 done, 0 failed", "172K -> 82K", "squeezed by Claude Code: 1",
-                     "DM Helper/status 1", "no price in PRICES", "Night total, API-equivalent: $"):
+                     "DM Helper/status 1", "no price in PRICES", "Night total, API-equivalent: $",
+                     "table hand: 3 call(s) (quiet 2, reply 1), 1 failed, average 8.7 s",
+                     "quiet table: 1 of 2 nudge(s) answered QUIET"):
             self.assertIn(want, out)
 
     def test_empty(self):

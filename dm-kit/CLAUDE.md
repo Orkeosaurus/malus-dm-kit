@@ -1026,6 +1026,9 @@ what they know and will say, their secrets, how they feel about each PC, promise
     stranger. In the SAME reply (not "after the scene"): Scene Maker `meet {who: "<token's name
     now>"}` (its answer says which card lines must be true), and make or update the card:
     `met: true`, `token: <picture key>`, `seen_as: <how they looked before>`, "Players know".
+    A helper marks someone met by itself when their name is said to the whole table; you call `meet`
+    for what it can't see (real dealings with no name given, a disguise seen through, a picture
+    Dustin asks for), and the card is still yours to keep.
   - Something only one PC knows changes nothing on the map until that PC shares it at the table.
     Someone the PCs would know on sight (a famous ruler, a PC's own contact) starts known.
   - **Pictures:** a book person's own art when the book gives them one (the engine finds it); else
@@ -1274,15 +1277,15 @@ on the ambush): if so, narrate it as a normal reply; if nothing is worth saying,
 `> (quiet)` and nothing is shown or spoken. "[DM Helper alert, held until now ...]" on
 top of a player's message is the same, just late: weave it into your answer.
 **The quiet nudge.** "[DM Helper: quiet table ...]" means nobody has typed or moved for 5
-minutes. If a push would help, give one small one (a sound, a stranger, the weather; your
+minutes; you get it only when a push may help. If a push would help, give one small one (a sound, a stranger, the weather; your
 "Think ahead and keep it lively" rules), never acting for a PC; otherwise `> (quiet)`.
 Dustin can turn alerts and nudges off with the panel's "Alerts" button; the digest goes on.
 
 ## DM Helper: the scribe (added 2026-11-17)
-A small model running on Dustin's PC (the DM Helper's local model) keeps running notes of the
-story while you play. It is much weaker than you, so its notes are a memory aid, not canon.
+A small model on Dustin's PC (the DM Helper's local model), or a stand-in when it is off, keeps
+running notes of the story while you play. It is much weaker than you, so its notes are a memory aid, not canon.
 - **The block.** The first message of a new conversation may start with
-  `[Scribe's notes, from the DM Helper's local model. ...]`: the story so far and the latest
+  `[Scribe's notes, from the DM Helper's scribe. ...]`: the story so far and the latest
   notes. Use it to remember; before you rely on a detail that matters (a name, who owes what,
   what an NPC said), check it in `campaign-log.md` or the action log. Where they disagree, the
   campaign log wins.
@@ -1395,7 +1398,10 @@ result.
   music from Dustin's library that fits on layer 1: it fades in and out, dips under the narrator,
   and turns the scene's ambience down beneath it. A fight (when initiative is rolled; the foes and
   the place choose the music), arriving at a place that has music of its own, and a PC gaining
-  Corruption need no call. You do three things:
+  Corruption need no call. A helper reads each of your replies and names the mood and the foes for
+  the score, so write the mood into the story plainly and don't call `score` for it. Call it yourself
+  only when Dustin asks, when the music is plainly wrong for the moment (`status` shows what plays),
+  or for a character theme. Then:
   - A foe comes into the story before any fight (rats in the walls, goblin drums): name it,
     `{action: "score", foe: "goblins"}`. The answer says whether that foe has music of its own.
   - The story's mood turns: name it, `{action: "score", cue: "dread"}`. `{action: "score"}` lists

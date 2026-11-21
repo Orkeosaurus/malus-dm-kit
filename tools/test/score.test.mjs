@@ -636,6 +636,86 @@ test("next skips a track, end on nothing says so, a queue YouTube refuses falls 
   assert.match(u.score.statusNote(), /Last score failure/);
 });
 
+// ---------- the table hand's calls (by: "hand", 2026-11-21, brief haiku-small-jobs.md) ----------
+const H = (a) => ({ ...a, by: "hand" });
+const MIN = 60e3;
+
+test("the helper's cue plays story music for six minutes, marked as the helper's; the same cue again adds six more", async () => {
+  const t = engine();
+  assert.match(await t.score.hand(H({ cue: "dread" })), /^layer 1: story music "dread" \(the helper\)/);
+  assert.equal(t.S.cur.by, "hand");
+  assert.equal(t.S.cur.level, "story");
+  assert.ok(Math.abs(t.S.cur.until - (Date.now() + sc.HAND_MS)) < 2000, "six minutes, not the DM's ten");
+  assert.equal(t.S.dmAt, 0, "the helper's call is not the DM's word");
+  t.S.cur.until = Date.now() + MIN;
+  assert.match(await t.score.hand(H({ cue: "Dread" })), /carries on, six more minutes$/);
+  assert.ok(t.S.cur.until > Date.now() + 5 * MIN);
+  t.S.cur.until = Date.now() - 1;
+  assert.match(await t.score.check(), /^story music "dread" \(the helper\) ended \(its time is up\)/);
+});
+
+test("the helper keeps off for five minutes after the DM names or ends music, and while Dustin holds the score", async () => {
+  const t = engine();
+  await t.score.hand({ cue: "sorrow" });
+  assert.ok(Date.now() - t.S.dmAt < 2000, "the DM's word is noted");
+  assert.match(await t.score.hand(H({ cue: "dread" })), /^the DM named music 0 min ago: the helper leaves the music alone$/);
+  assert.equal(t.S.cur.cue, "sorrow");
+  t.S.dmAt = Date.now() - 4 * MIN;
+  assert.match(await t.score.hand(H({ end: true })), /^the DM named music 4 min ago/);
+  t.S.dmAt = Date.now() - 6 * MIN;
+  assert.equal(await t.score.hand(H({ end: true })), "the helper's music isn't playing: nothing ended", "the DM's cue is his to end");
+  assert.equal(t.S.cur.cue, "sorrow");
+  assert.match(await t.score.hand(H({ cue: "dread" })), /^layer 1: story music "dread" \(the helper\)/, "after five minutes the mood may turn");
+  assert.match(await t.score.hand(H({ end: true })), /ended \(the helper: the moment is over\)/);
+  assert.equal(t.L1.playlist.length, 0);
+
+  const u = engine();
+  await u.score.hand({ hold: true });
+  u.S.dmAt = 0;
+  assert.equal(await u.score.hand(H({ cue: "dread" })), "held: the score is switched off, so the helper names no music");
+  const v = engine();
+  await v.asked();
+  assert.equal(await v.score.hand(H({ foe: "goblins" })), "held: music Dustin asked for is playing, so the helper names no music");
+  assert.equal(v.M.playing, "foundry");
+});
+
+test("the helper never waits: a theme or a fight on layer 1 leaves nothing queued; it names only story and foe cues", async () => {
+  const t = engine();
+  await t.themeOn("gundrik's deal");
+  assert.match(await t.score.hand(H({ cue: "dread" })), /^story music "dread" \(the helper\) skipped: theme "gundrik's deal" is playing$/);
+  assert.equal(t.S.next, null, "nothing waits for the theme's end");
+  await t.themeOff();
+  const { c } = await t.fight([GUNDRIK(), ...bandits(2)]);
+  assert.equal(await t.score.hand(H({ cue: "triumph" })), "a fight is on: its music carries on");
+  assert.equal(t.S.next, null);
+  assert.equal(await t.score.hand(H({ end: true })), "the helper's music isn't playing: nothing ended", "the fight's music is not the helper's");
+  await t.over(c);
+
+  const u = engine();
+  assert.match(await u.score.hand(H({ foe: "goblins" })), /^layer 1: "terror" music for goblins \(the helper\)/);
+  assert.equal(await u.score.hand(H({ foe: "bandits" })), `the helper's foe "bandits" has no music of its own`);
+  assert.equal(await u.score.hand(H({ cue: "battle" })), `the helper's cue "battle" isn't a story or foe cue`);
+  assert.equal(await u.score.hand(H({ cue: "court" })), `the helper's cue "court" isn't a story or foe cue`);
+  assert.equal(await u.score.hand(H({ cue: "polka" })), `the helper's cue "polka" isn't a story or foe cue`);
+});
+
+test("an arrival's track named again by the helper becomes the helper's cue; a DM's same cue stays the DM's", async () => {
+  const t = engine();
+  const den = t.scene("s1", "Rat Hole", { make: { kind: "tunnel", by: "skaven" } });
+  assert.match(await t.score.arrive(den), /arrival music "terror"/);
+  assert.match(await t.score.hand(H({ foe: "skaven" })), /carries on, six more minutes$/);
+  assert.equal(t.S.cur.level, "story");
+  assert.equal(t.S.cur.by, "hand");
+  assert.match(await t.score.hand(H({ end: true })), /ended \(the helper: the moment is over\)/);
+
+  const u = engine();
+  await u.score.hand({ cue: "dread" });
+  u.S.dmAt = Date.now() - 6 * MIN;
+  assert.match(await u.score.hand(H({ cue: "dread" })), /carries on, six more minutes$/);
+  assert.equal(u.S.cur.by, null, "still the DM's");
+  assert.equal(await u.score.hand(H({ end: true })), "the helper's music isn't playing: nothing ended");
+});
+
 // ---------- the ambience: made places, night, weather (soundscape.js) ----------
 test("made places get a mood: skaven tunnels, a dwarf mine skaven hold, caves; a ruin has none", async () => {
   globalThis.game = { world: { id: "malus" } };

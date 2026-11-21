@@ -6,6 +6,8 @@ import { pcOf, pcNameOf, tutorialCopyOf, gmPCPlayerOnline, isPC } from "./party.
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
 import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches } from "./offers.js";
+// Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
+import { machinePost } from "./chat-kind.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -899,9 +901,11 @@ function initChatBridge() {
       const scene = game.scenes.get(author.viewedScene) ?? canvas?.scene;
       const m = scene?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign";
       const as = msg.speaker?.alias && msg.speaker.alias !== author.name ? ` as ${msg.speaker.alias}` : "";
+      // a post no person typed (a module's weather, a result card) never wakes the DM: it rides in the digest (chat-kind.js)
+      const machine = machinePost(msg, author) ? { machine: true, speaker: msg.speaker?.alias || author.name } : {};
       // kind "chat": the bridge sends questions and lines that name the DM on at once, and holds
       // the rest of the table talk for the DM Helper's next digest (bridge.py, watch.py)
-      direct("/say", { mode: m, kind: "chat", story_box: true, chat: text, author: `${author.name}${as}`,
+      direct("/say", { mode: m, kind: "chat", story_box: true, chat: text, author: `${author.name}${as}`, ...machine,
         text: `[OOC chat] ${author.name}${as}: ${text}` }).catch((e) => console.warn("Malus DM | chat forward", e));
     } catch (e) { console.warn("Malus DM | chat forward", e); }
   });

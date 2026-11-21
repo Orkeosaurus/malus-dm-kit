@@ -11,6 +11,10 @@
 //      its layer-1 tools (the same queue code music and themes use), so there is one copy of that code.
 // What wins on layer 1, highest first: music Dustin asked for; a character theme; a fight; a story cue the
 // DM named; an arrival. A higher one replaces a lower one; a lower one never interrupts a higher one.
+// The table hand (2026-11-21, brief haiku-small-jobs.md, table_hand.py and hand.js) names a story cue from the DM's
+// words with by: "hand". Its rules live here (helperHand): never while Dustin holds the score or asked for music,
+// never within five minutes of the DM naming music itself, its cue ends by itself after six minutes unless named
+// again, and its end ends only its own cue. It never waits for a fight or a theme to end.
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 export const LEVEL = { arrival: 1, story: 2, fight: 3 };
@@ -274,6 +278,7 @@ export function initLevels() {
 const SAVE = "malus-score";
 const FADE_OUT = 3000, FADE_IN = 2000;
 const NEXT_MS = 3 * 60e3, FLAVOUR_MS = 5 * 60e3, PENDING_MS = 10 * 60e3;
+export const HAND_MS = 6 * 60e3, DM_WINDOW_MS = 5 * 60e3;   // the table hand's cue lasts; the DM's own word keeps it off
 
 export function createScore(api) {
   // api (soundscape.js): tube, ready, layerNow, startQueue, clearLayer, started, library, live, snapshot,
@@ -285,7 +290,8 @@ export function createScore(api) {
   // music; bags: the shuffle bags; flavour: the last flavour the DM named; seen: fights already started.
   // Kept in this window's sessionStorage, so a reload (F5) carries on where it was.
   // released: layer 1's queue when Dustin said hold: false over music he asked for (it no longer holds the score)
-  const S = { cur: null, fight: null, next: null, hold: null, places: [], bags: {}, flavour: null, failure: null, fallback: null, seen: [], released: null };
+  // dmAt: when the DM (or Dustin) last named, or ended, music by hand: the table hand keeps off for DM_WINDOW_MS
+  const S = { cur: null, fight: null, next: null, hold: null, places: [], bags: {}, flavour: null, failure: null, fallback: null, seen: [], released: null, dmAt: 0 };
   let pending = null;            // {job, at, valid, what}: a start waiting for the click that unlocks sound
   const corr = new Map();        // actor id -> Corruption, to see it rise
 
@@ -382,8 +388,8 @@ export function createScore(api) {
     api.M.playing = null; api.M.ids = null;
     S.cur = { cue: m.cue, level: m.level, label: m.label, flavour: m.flavour ?? null, combatId: m.combatId ?? null,
       sceneId: m.sceneId ?? game.scenes.active?.id ?? null, ids: queue.map((x) => x.id), before,
-      until: fight ? null : Date.now() + (cue.minutes ?? (m.level === "arrival" ? 4 : 10)) * 60e3,
-      once: m.level === "arrival" || !!cue.tracks };
+      until: fight ? null : Date.now() + (m.by === "hand" ? HAND_MS : (cue.minutes ?? (m.level === "arrival" ? 4 : 10)) * 60e3),
+      once: m.level === "arrival" || !!cue.tracks, by: m.by ?? null };
     save();
     await api.startQueue(app, queue, { volume: cue.volume ?? 30 });
     const now = await api.started(app, new Set(S.cur.ids));
@@ -446,6 +452,14 @@ export function createScore(api) {
     if (m.level === "fight" && (d === "held" || d === "after") && S.fight) { S.fight.waiting = true; save(); }
     if (d === "held") return `held: ${S.hold === "dustin" ? "the score is switched off" : "music Dustin asked for is playing"}, so ${m.label} doesn't start`;
     if (d === "skip") return `${m.label} skipped: ${busy()} is playing`;
+    if (d === "after" && m.noWait) return `${m.label} skipped: ${busy()} is playing`;
+    if (d === "keep" && m.by === "hand") {
+      // an arrival's track becomes the helper's story cue (it would have ended by itself); the DM's own cue stays his
+      if (S.cur.level === "arrival") Object.assign(S.cur, { level: "story", label: m.label, by: "hand" });
+      S.cur.until = Math.max(S.cur.until ?? 0, Date.now() + HAND_MS);
+      save();
+      return `${m.label}: the "${m.cue}" music already playing carries on, six more minutes`;
+    }
     if (d === "after") {
       if (m.level === "story") { S.next = { cue: m.cue, flavour: m.flavour ?? null, label: m.label, at: Date.now() }; save(); }
       return `${m.label} waits: ${busy()} is playing, and it starts when that ends`;
@@ -563,6 +577,8 @@ export function createScore(api) {
     const cues = d.score.cues ?? {};
     const names = Object.keys(cues).join(", ");
     if (!names) return "the music library has no score yet (dm-kit/foundry/music-library.json, score)";
+    if (a.by === "hand") return helperHand(a, d);
+    if (a.cue || a.foe || a.end) { S.dmAt = Date.now(); save(); }   // the DM's (or Dustin's) own word on the music
     if (a.hold === true) {
       S.hold = "dustin"; S.next = null; save();
       const r = S.cur ? await end(" (the score is switched off)") : "";
@@ -612,6 +628,33 @@ export function createScore(api) {
     }
     const list = Object.entries(cues).map(([k, c]) => `${k}: ${c.says}`).join("\n");
     return `${statusNote() || "Score: nothing playing."}\nCues (the DM names a story one with {action: "score", cue}; fights, arrivals and Corruption need no call):\n${list}`;
+  }
+
+  // The table hand: {cue | foe | end, by: "hand"} from the DM's words (table_hand.py). Code's rules, not its prompt's.
+  async function helperHand(a, d) {
+    const cues = d.score.cues ?? {};
+    const b = blockers();
+    if (b.hold) return "held: the score is switched off, so the helper names no music";
+    if (b.asked) return "held: music Dustin asked for is playing, so the helper names no music";
+    const since = Date.now() - (S.dmAt || 0);
+    if (since < DM_WINDOW_MS) return `the DM named music ${Math.max(0, Math.round(since / 60e3))} min ago: the helper leaves the music alone`;
+    if (a.end) {
+      if (!S.cur || S.cur.by !== "hand" || !onLayer()) return "the helper's music isn't playing: nothing ended";
+      S.next = null; save();
+      return end(" (the helper: the moment is over)");
+    }
+    let cue, label;
+    if (a.foe) {
+      cue = cueOfFoe(String(a.foe), d.score);
+      if (!cue || cues[cue]?.kind !== "foe") return `the helper's foe "${a.foe}" has no music of its own`;
+      label = `"${cue}" music for ${a.foe} (the helper)`;
+    } else {
+      cue = lc(a.cue);
+      if (!["story", "foe"].includes(cues[cue]?.kind)) return `the helper's cue "${a.cue}" isn't a story or foe cue`;
+      label = `story music "${cue}" (the helper)`;
+    }
+    if (S.cur?.level === "fight" && onLayer()) return "a fight is on: its music carries on";
+    return want({ cue, level: "story", label, by: "hand", noWait: true });
   }
 
   // Dustin asked for a kind of music: cues and asked words, the voice rule off. It holds the score.

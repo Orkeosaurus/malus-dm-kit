@@ -408,6 +408,32 @@ def check_local(c, st):
     return result("local", "Scribe (local model)", "info", f"Not available: {why}. The DM plays fine without it.")
 
 
+def post_json(url, body, timeout=40):
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def check_hand(c, st, post=post_json):
+    """The table hand (2026-11-21, brief haiku-small-jobs.md): one tiny Haiku call through the bridge, once per check."""
+    if not os.path.exists(os.path.join(HERE, "hand-config.json")):
+        return None
+    if st.get("health") is None:
+        return result("hand", "Table hand (small chores)", "info", "Can't tell: the DM isn't running.")
+    if "hand_test" not in st:
+        try:
+            st["hand_test"] = post(c["bridge_url"] + "/hand-test", {"mode": "campaign"})
+        except Exception as e:
+            st["hand_test"] = {"ok": False, "why": f"the bridge didn't answer ({e.__class__.__name__})"}
+    r = st["hand_test"] or {}
+    if r.get("ok"):
+        off = "" if r.get("on", True) else " It is switched off in panel\\hand-config.json, so the DM does these chores itself."
+        return result("hand", "Table hand (small chores)", "ok", f"Answered in {r.get('seconds')} s.{off}")
+    return result("hand", "Table hand (small chores)", "warn",
+                  f"No answer: {r.get('why') or 'unknown'}. The DM plays fine without it: it does the small chores itself "
+                  "(quiet-table nudges, music moods, names on tokens).", "Nothing to do before play. Tell Claude if it stays.")
+
+
 def check_players(c, st):
     h = fresh_health(c, st)
     if not h:
@@ -460,7 +486,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
-         "local", "space", "players", "versions"]
+         "local", "hand", "space", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -468,7 +494,8 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "foundry": check_foundry, "backup": check_backup, "repo": check_repo, "disk": check_disks, "bridge": check_bridge,
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
-        "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "space": check_space,
+        "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "hand": check_hand,
+        "space": check_space,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}
@@ -578,7 +605,7 @@ def main(argv):
         time.sleep(c["retry_seconds"])
         redo = [k for k, r in res.items() if r["state"] in ("wait", "fail")]
         # what depends on the GM window or the bridge is looked at again with them
-        redo += [k for k in ("inside", "players", "versions", "local", "log") if k in res and k not in redo]
+        redo += [k for k in ("inside", "players", "versions", "local", "hand", "log") if k in res and k not in redo]
         if "voice" in redo and voice_done:
             redo.remove("voice")
         st.pop("health", None)
