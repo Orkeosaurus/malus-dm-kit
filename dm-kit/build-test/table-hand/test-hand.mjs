@@ -22,7 +22,7 @@
 // Prints PASS / FAIL / WARN / INFO lines; exits 1 if any check failed.
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import {
   PANEL, MODE, sleep, pass, fail, info, check, done, get, post, state, refreshStatus, play, usageLines, foundry,
   preflight, cast, activate,
@@ -345,37 +345,63 @@ try {
   }
 
   // ---------- 7. the Haiku call killed mid-flight ----------
+  // A catcher starts before the beat: a PowerShell loop that stops the first helper call it sees and prints that
+  // process's id. The helper's system prompt is on its command line (table_hand.claude_cmd); the DM's call has no such
+  // words. WMI reads the LIKE filter itself, about a tenth of a second a look, so a call of under 2 s is caught; the
+  // first PC run (2026-11-21) searched every process from Node each time (about a second) and could find the search's
+  // own PowerShell, whose command line held the same words: the script goes in encoded, and PowerShell is left out too.
   if (want(7)) {
     if (process.platform !== "win32") warn("7. skipped: the process list is read with PowerShell (the PC step runs on Windows)");
     else {
-      const ps = () => {
-        try {
-          const out = execFileSync("powershell", ["-NoProfile", "-Command",
-            "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*naming the mood for the background music*' } | Select-Object -ExpandProperty ProcessId"],
-            { encoding: "utf8", timeout: 15000 });
-          return out.split(/\s+/).map(Number).filter(Boolean);
-        } catch { return []; }
+      const MARK = "naming the mood for the background music";   // dm-kit/hand/reply.md, first line
+      const catcher = (seconds) => {
+        const script = [
+          `$end = (Get-Date).AddSeconds(${seconds})`,
+          `$q = "CommandLine LIKE '%${MARK}%'"`,
+          "while ((Get-Date) -lt $end) {",
+          "  $ps = @(Get-CimInstance Win32_Process -Filter $q -ErrorAction SilentlyContinue | Where-Object { $_.ProcessId -ne $PID -and $_.Name -notmatch '^(powershell|pwsh)' })",
+          "  if ($ps.Count) { foreach ($p in $ps) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue; \"$($p.ProcessId) $($p.Name)\" }; exit 0 }",
+          "  Start-Sleep -Milliseconds 50",
+          "}",
+          "exit 1"].join("\n");
+        // -EncodedCommand: no quoting on the way in, and the words are not on this PowerShell's own command line
+        const child = spawn("powershell", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")],
+          { stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
+        let out = "", res = null;
+        child.stdout.on("data", (b) => { out += b; });
+        const exited = new Promise((r) => child.on("close", (code) => r(res = { code, out: out.trim() })));
+        return { exited, done: () => res, stop: () => { try { child.kill(); } catch { /* gone */ } } };
       };
-      let killed = null, at = size(HAND_LOG);
-      for (let i = 0; i < 3 && !killed; i++) {
-        at = size(HAND_LOG);
+      let stopped = null, broken = false;
+      for (let i = 0; i < 3 && !stopped && !broken; i++) {
+        const at = size(HAND_LOG);
         const count = (await state()).count;
+        const w = catcher(240);
+        await sleep(1500);   // PowerShell is up and has made its first look before the beat goes in
         await post("/say", { mode: MODE, kind: "player", text: `[As ${A.pc}, played by ${A.user}] [Build test: one short beat.] ${A.pc} pours a cup of water from the shrine's jug.` });
         const end = Date.now() + 4 * 60000;
-        while (Date.now() < end && !killed) {
-          const pids = ps();
-          if (pids.length) { for (const p of pids) { try { process.kill(p); killed = p; } catch { /* gone */ } } break; }
+        while (Date.now() < end && !w.done()) {
           const st = await state(MODE, count).catch(() => null);
-          if (st && !st.busy && st.history.some((e) => e.role === "dm") && handLines(at).some((l) => /reply: /.test(l))) break;   // missed it
+          if (st && !st.busy && st.history.some((e) => e.role === "dm") && handLines(at).some((l) => /reply: /.test(l))) break;   // the call came and went
           await sleep(300);
         }
-        if (!killed) info(`7. try ${i + 1}: the helper's call ended before it could be stopped; again`);
+        if (!w.done()) await Promise.race([w.exited, sleep(2000)]);
+        w.stop();
+        const r = await w.exited;
+        const caught = r.code === 0 ? r.out.split(/\r?\n/)[0] : "";
+        if (!caught) info(`7. try ${i + 1}: the helper's call ended before it could be stopped; again`);
+        else {
+          const got = await until(() => handLines(at), (v) => (v ?? []).some((l) => /reply: /.test(l)), 40000, 1000);
+          const line = (got.v ?? []).find((l) => /reply: /.test(l)) ?? "";
+          if (/reply: \(no answer\)/.test(line)) stopped = { caught, line };
+          else if (got.ok) info(`7. try ${i + 1}: ${caught} was stopped, but its answer was already out (${line.slice(20, 140)}); again`);
+          else { fail(`7. the stopped call (${caught}) left no line in hand.log within 40 s`, handLines(at).join("\n") || "hand.log unchanged"); broken = true; }
+        }
         await until(() => state(), (v) => v && !v.busy, 180000, 2000);
       }
-      if (!killed) warn("7. the helper's call was never caught running (it was too quick), so it was not stopped mid-flight");
-      else {
-        const gone = await until(() => handLines(at), (v) => (v ?? []).some((l) => /reply: \(no answer\)/.test(l)), 40000, 1000);
-        check(gone.ok, `7. the stopped call (process ${killed}) is logged as no answer, and nothing came of it`, handLines(at).join("\n"));
+      if (!stopped && !broken) warn("7. the helper's call was never stopped before it answered (it was too quick), so the kill was not tried mid-flight");
+      else if (stopped) {
+        pass(`7. the stopped call (${stopped.caught}) is logged as no answer, and nothing came of it: ${stopped.line.slice(20, 160)}`);
         const before = (await state()).count, t = Date.now();
         const r = await say(A, `[Build test: one short beat.] ${A.pc} drinks.`, { timeoutMs: 4 * 60000 });
         const secs = (Date.now() - t) / 1000;
