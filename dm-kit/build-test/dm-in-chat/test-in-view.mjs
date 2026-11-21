@@ -308,7 +308,7 @@ for (let i = 0; i < 45; i++) {
   await sleep(1000);
   page = await pageOn(CDP_PORT, `${FOUNDRY}/game`);
   if (!page) continue;
-  try { e = await run(page, env); if (e.ready && e.view) break; } catch { /* loading */ }
+  try { e = await run(page, env); if (e.ready && e.view && e.look && e.watch) break; } catch { /* loading */ }   // all three: look.js came a moment after view.js once (fifth PC step)
 }
 check(e.ready && e.gm && /^in-view /.test(e.view ?? "") && e.look && e.watch,
   "the Claude login is a GM in the world with view.js, look.js and watch.js loaded", e);
