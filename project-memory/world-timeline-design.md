@@ -35,6 +35,6 @@ about it"; "based off whats in the rulebooks and in the books"; "i would look pa
 
 **Builds:** 1 = data + engine (the data half touches no shared file); 2 = the chain (pillars, avert,
 states, the end); 3 = novels + newssheets. The fan "updated GM screen" he posted is a separate thread
-(coordinator asked). Thread resolve: asked Dustin 2026-11-20, not answered when written.
+(coordinator asked). Thread resolved 2026-11-20 on his word ("ok").
 
 Related: [[world-timeline-facts]], [[region-travel-design]], [[campaign-memory-design]], [[dm-helper-clocks-and-wages]]
