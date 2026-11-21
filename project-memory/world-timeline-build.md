@@ -9,8 +9,8 @@ metadata:
 World timeline Build 1 (thread "Build the living world timeline", brief project-files/briefs/world-timeline.md, spec #30).
 Dustin does not review the data (spoilers): replies and memory give counts only, never an event's words.
 One exception (Dustin, 2026-11-21 04:37Z, "its history i wont meta game"): he was sent the 22 events from 2505 to the
-start (12 Brauzeit 2512), book events only; the 6 Empire in Ruins plot records, 3 dice-dated 2512 ones and everything
-after the start stay hidden unless he asks again.
+start (12 Brauzeit 2512), then ("most of that stuff is in the past") the 3 dice-dated 2512 ones and the 5 after the start
+to 2515. Only the 6 Empire in Ruins plot records stay hidden (offered: he says "send them"); after 2515 not shown.
 
 **Data half: pushed to main 2026-11-21 at 91fad7a** (no shared file touched; nothing in play reads it yet).
 - `dm-kit/foundry/timeline.json`: 469 events from 25 owned sources (+94 merged in as other sources), 44 in 2512 to 2528,
