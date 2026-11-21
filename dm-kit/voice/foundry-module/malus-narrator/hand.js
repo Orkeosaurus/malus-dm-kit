@@ -106,9 +106,13 @@ async function runRequest(ch, env) {
   const a = ch?.args ?? {};
   const say = async (line) => { await env.post?.(helpMessage(line, a.who)); return line; };
   const req = String(a.request ?? "");
-  if (req.startsWith("music ")) {
+  // who may ask comes with the chore (requests.json "who", checked by the bridge too); an older bridge sends none
+  const owners = a.may ? a.may === "owners" : req.startsWith("music ");
+  if (owners) {
     const user = env.user?.(a.user_id);
-    if (a.owner !== "config" && !(user && env.owner?.(user))) return "failed: music is changed only from the table's own login";
+    if (a.owner !== "config" && !(user && env.owner?.(user))) return `failed: only the table's own login may ask for "${req}"`;
+  }
+  if (req.startsWith("music ")) {
     const m = env.macro?.("YouTube Music");
     if (!m) return "failed: no YouTube Music macro";
     const run = async (args) => String((await m.execute({ args, ...args })) ?? "");
@@ -139,9 +143,11 @@ async function runRequest(ch, env) {
       return say(`Now playing "${t ?? kind}" (${kind}).`);
     }
     if (req === "music fit") {
-      const r = await run({ action: "score", hold: false });
-      if (bad(r)) return `failed: ${r}`;
-      return say("The music follows the scene again.");
+      // the score back on, and the music for where the table is now: a fight's, else this scene's own (score.js fit)
+      const r = await run({ action: "score", fit: true });
+      if (bad(r) || /^sound is locked/i.test(r)) return `failed: ${r}`;
+      const t = nowPlaying(r);
+      return say(t ? `The music follows the scene again: "${t}".` : "The music follows the scene again.");
     }
     if (req === "music stop") {
       const r = await run({ action: "stop", layer: 1 });

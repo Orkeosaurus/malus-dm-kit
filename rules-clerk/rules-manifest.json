@@ -1,5 +1,5 @@
 {
- "note": "What the rules clerk may read. Dustin's rule (2026-11-17): player rules only. No creature or NPC stat chapters, no GM chapter, no adventure. Pages are printed page numbers. Rebuild with: python build-rules-library.py",
+ "note": "What the rules clerk may read. Dustin's rule (2026-11-17): player rules only. No creature or NPC stat chapters, no GM chapter, no adventure. Pages are printed page numbers. Rebuild with: python build-rules-library.py. Not built from here, read by the clerk beside this folder: table-rules.md (Dustin's rulings) and how-to.md (how to do things at this table, 2026-11-21).",
  "source_dir": "J:\\warhammer fantasy roleplay\\Malus DM\\books",
  "books": [
   {

@@ -1,7 +1,7 @@
 """Unit tests for the gatekeeper (2026-11-21, brief project-files/briefs/haiku-gatekeeper.md, issue #35).
 The Haiku process is a fake; nothing is started, nothing on this PC is changed.
   python -m unittest test_gate -v      (from the panel folder)"""
-import json, os, queue, sys, tempfile, threading, time, types, unittest
+import json, os, queue, re, sys, tempfile, threading, time, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -113,7 +113,9 @@ class TestStraightThrough(unittest.TestCase):
 
     def test_speech_and_actions_on_their_face(self):
         for line in ['"Who goes there?"', "“Stand aside.”", "*draws her sword*", "/me looks around",
-                     "I look at the notice board", "i punch the guard", "I draw my axe and charge"]:
+                     "I look at the notice board", "i punch the guard", "I draw my axe and charge",
+                     "I try to climb the wall", "I get my bow out", "I see if anyone is watching",
+                     "I want to search the cart", 'I ask him, "what is your price?"']:
             self.assertEqual(G.straight(line), "speech or an action", line)
 
     def test_questions_and_doubts_are_asked(self):
@@ -154,6 +156,17 @@ class TestPrompt(unittest.TestCase):
         self.assertIn("in character", p)
         self.assertIn("A fight is on; it is Brakka's turn", p)
         self.assertIn("<<<\nhow do i attack\n>>>", p)
+
+    def test_whose_roll_is_awaited(self):
+        reply = ("The lock is stiff.\n\n> Test for Brakka and Ysolde: Perception, Hard (-20)\n"
+                 "> Roll for Brakka: 1d10, the road's luck\nWhat do you do?")
+        self.assertEqual(G.roll_names(reply), ["Brakka", "Ysolde"])
+        self.assertEqual(G.roll_names("> Test for everyone: Cool, Challenging"), ["everyone"])
+        self.assertEqual(G.roll_names("> Test: Perception, Hard"), [])
+        self.assertEqual(G.state_line(roll_pending=True, roll_for=["Brakka", "Ysolde"]),
+                         "The game master asked for a roll from Brakka and Ysolde that hasn't come back yet.")
+        self.assertEqual(G.state_line(roll_pending=True), "The game master asked for a roll that hasn't come back yet.")
+        self.assertEqual(G.state_line(), "")
 
     def test_three_lines_and_a_short_reply(self):
         h = [{"role": "player", "text": f"line {i}", "t": i} for i in range(6)] + [{"role": "dm", "text": "x" * 900, "t": 9}]
@@ -265,7 +278,7 @@ class TestWarm(unittest.TestCase):
             self.assertEqual(g.ask("x")[0], None)
             self.assertEqual(g.ask("x")[2], "not ready")
             g.start = now_start
-            g.spare = None
+            g.starting = False
             g.wake()
             self.assertTrue(g.ready())
             ans, ms, err = g.ask("how do i target", "tutorial")
@@ -320,9 +333,40 @@ class TestWarm(unittest.TestCase):
             g.start = lambda fn: None
             self.assertEqual(g.ask("a")[2], "not ready")
             self.assertEqual(g.ask("b")[2], "not ready")
-            g.start, g.spare = now_start, None
+            g.start, g.starting = now_start, False
             g.wake()
             self.assertEqual(g.ask("c")[0], "DM")
+
+    def test_its_own_hourly_cap(self):
+        clock = [1000.0]
+        g = G.Gate(system=lambda: "SYS", spawn=lambda s: FakeProc(lambda t: "DM"), start=now_start,
+                   per_hour=lambda: 2, now=lambda: clock[0])
+        self.assertTrue(g.slot())
+        self.assertTrue(g.slot())
+        self.assertFalse(g.slot())
+        self.assertTrue(g.capped)
+        clock[0] += 3601                                   # an hour on, the count has fallen
+        self.assertTrue(g.slot())
+        self.assertEqual(G.config({"gate": {"per_hour": "40"}})["per_hour"], 40)
+        self.assertEqual(G.config({})["per_hour"], G.CAP_PER_HOUR)
+
+    def test_the_wait_for_another_line_counts_against_the_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            g, procs = self.gate(lambda t: "DM", tmp)
+            g.wake()
+            g.turn.acquire()                               # another line is being sorted
+            try:
+                t0 = time.time()
+                ans, ms, err = g.ask("x", timeout=0.1)
+            finally:
+                g.turn.release()
+            self.assertIsNone(ans)
+            self.assertIn("another line", err)
+            self.assertLess(time.time() - t0, 0.5)
+            self.assertTrue(g.ready())                     # the warm process is fine: nothing restarts
+            self.assertEqual(len(procs), 1)
+            with g.lock:                                   # the state lock is free while a verdict is asked
+                pass
 
     def test_error_answer(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -352,7 +396,13 @@ class TestCases(unittest.TestCase):
                 self.assertEqual(c["verdict"], "DM", c)
         kinds = {c["verdict"] for c in cases}
         self.assertEqual(kinds, {"DM", "HELP", "CLERK", "DO", "TALK"})
-        for name in ("Dustin", "Sable", "Riki", "Gundrik", "Miri", "Lambert"):
+        # never a real player's or PC's name: whoever the DM's guide names under "The party"
+        with open(os.path.join(os.path.dirname(HERE), "CLAUDE.md"), encoding="utf-8") as f:
+            guide = f.read()
+        party = guide[guide.index("**The party"):][:400]
+        names = {n for pair in re.findall(r"\b([A-Z][a-z]+) plays ([A-Z][a-z]+)", party) for n in pair}
+        self.assertTrue(names, "the guide names the party")
+        for name in names:
             self.assertNotIn(name, json.dumps(d))
 
 
@@ -461,15 +511,68 @@ class Routing(unittest.TestCase):
     def digest(self):
         return W.render_digest(self.dm.events)
 
+    def done(self, ch, answer):
+        for chore, a in bridge.CHORES.done([{"id": ch["id"], "answer": answer}]):
+            self.dm.gate_done(chore, a)
+
     def test_help_is_answered_and_the_dm_gets_a_digest_line(self):
         self.say_as("how do i target")
         self.assertEqual(self.queued(), [])                                  # no DM turn
         self.assertEqual(self.dm.state["history"][-1]["text"], "[As Brakka, played by Dana] how do i target")
         ch = bridge.CHORES.take()
         self.assertEqual((ch[0]["kind"], ch[0]["args"]["text"]), ("post", "Hover over the token and press T."))
-        self.assertIn('Table help answered Dana ("how do i target").', self.digest())
         rec = self.gate_log()[-1]
         self.assertEqual((rec["verdict"], rec["door"], rec["who"]), ("HELP", "ic", "Dana"))
+        self.assertNotIn("Table help answered", self.digest())             # not before it is posted
+        self.done(ch[0], "posted")
+        self.assertIn('Table help answered Dana ("how do i target").', self.digest())
+        self.done(ch[0], "posted")                                          # a second done changes nothing
+        self.assertEqual(self.digest().count("Table help answered"), 1)
+
+    def test_a_post_that_fails_goes_to_the_dm(self):
+        self.say_as("how do i target")
+        ch = bridge.CHORES.take()[0]
+        self.done(ch, "error: no chat")
+        self.assertEqual(len(self.queued()), 1)
+        self.assertNotIn("Table help answered", self.digest())
+        self.assertIn("the post failed", self.gate_log()[-1]["did"])
+
+    def test_nobody_takes_the_chore_in_time(self):
+        self.say_as("how do i target")
+        self.dm._gate_overdue(time.time() + 1)
+        self.assertEqual(self.queued(), [])                                 # still in time
+        self.dm._gate_overdue(time.time() + bridge.GATE_TAKE_SECONDS + 1)
+        self.assertEqual(len(self.queued()), 1)                             # taken back: the DM answers
+        self.assertEqual(bridge.CHORES.take(), [])                          # and hand.js never posts it late
+        self.assertIn("did not answer in time", self.gate_log()[-1]["did"])
+
+    def test_a_chore_taken_and_never_done(self):
+        self.say_as("next music", kind="chat")
+        ch = bridge.CHORES.take()[0]
+        self.dm._gate_overdue(time.time() + bridge.GATE_TAKE_SECONDS + 1)
+        self.assertEqual(self.queued(), [])                                 # taken: hand.js is running it
+        self.dm._gate_overdue(time.time() + bridge.GATE_DONE_SECONDS + 1)
+        self.assertEqual(len(self.queued()), 1)
+        self.done(ch, "Skipped. Now playing Song 2.")                       # done after all: nothing more
+        self.assertNotIn("Table help did", self.digest())
+
+    def test_a_line_whose_sorting_raised_goes_to_the_dm(self):
+        s = G.Sorter(lambda it: 1 / 0, on_error=self.dm._gate_lost)       # its own thread, as in the bridge
+        s.put(self.dm._gate_item("player", "[As Brakka, played by Dana] how do i target", None, None, "uD", None, "on"))
+        for _ in range(100):
+            if not s.busy():
+                break
+            time.sleep(0.01)
+        self.assertEqual(len(self.queued()), 1)
+        self.assertIn("the gate's error", self.gate_log()[-1]["did"])
+
+    def test_story_never_waits_behind_a_question(self):
+        held = []
+        self.dm.sorter = types.SimpleNamespace(put=held.append, pending=1, busy=lambda: True)
+        self.say_as("how do i target")                                      # waits for its verdict
+        self.say_as("I draw my sword")                                      # goes now
+        self.assertEqual(len(held), 1)
+        self.assertEqual(len(self.queued()), 1)
 
     def test_story_lines_skip_the_gate(self):
         self.say_as("I look at the notice board")
@@ -493,6 +596,12 @@ class Routing(unittest.TestCase):
         self.assertEqual(len(self.queued()), 1)
         self.assertEqual(self.gate_log()[-1]["why"], "TALK on an in-character line")
 
+    def test_a_bracketed_panel_line_reaches_the_dm_marked_out_of_character(self):
+        self.say_as("(where is my sheet, DM?)")
+        q = self.queued()
+        self.assertEqual(len(q), 1)
+        self.assertTrue(q[0][1].startswith("[OOC chat] Dana as Brakka: (where is my sheet, DM?)"), q[0][1])
+
     def test_talk_in_chat_is_held_for_the_digest(self):
         self.say_as("lol", kind="chat")
         self.assertEqual(self.queued(), [])
@@ -502,8 +611,8 @@ class Routing(unittest.TestCase):
     def test_a_request_runs_and_the_dm_is_told(self):
         self.say_as("next music", kind="chat")
         ch = bridge.CHORES.take()
-        self.assertEqual((ch[0]["kind"], ch[0]["args"]["request"], ch[0]["args"]["user_id"], ch[0]["args"]["owner"]),
-                         ("request", "music next", "uD", "login"))
+        self.assertEqual((ch[0]["kind"], ch[0]["args"]["request"], ch[0]["args"]["user_id"], ch[0]["args"]["owner"],
+                          ch[0]["args"]["may"]), ("request", "music next", "uD", "login", "owners"))
         self.assertEqual(self.queued(), [])
         for chore, answer in bridge.CHORES.done([{"id": ch[0]["id"], "answer": "Skipped. Now playing Song 2."}]):
             self.dm.gate_done(chore, answer)
@@ -586,6 +695,21 @@ class Routing(unittest.TestCase):
             self.say_as(line)
         self.assertEqual(len(self.queued()), 3)
         self.assertTrue(all("not ready" in r["why"] for r in self.gate_log()[-3:]))
+        # table chat the gate cannot sort goes by today's question-mark rule: chatter held, a question sent
+        self.say_as("lol", kind="chat")
+        self.say_as("how do i target?", kind="chat")
+        self.assertEqual(len(self.queued()), 1)
+        self.assertIn("Table chat: Dana: lol", self.digest())
+        self.assertEqual(self.gate_log()[-2]["did"], "held for the digest (the question-mark rule)")
+
+    def test_the_gate_has_its_own_hourly_cap(self):
+        bridge.GATE.per_hour = lambda: 2
+        for line in ("how do i target", "is dodge an action?", "how do i target"):
+            self.say_as(line)
+        self.assertEqual(len(self.asked()), 2)
+        self.assertEqual(self.gate_log()[-1]["why"], "the gate's hourly cap")
+        self.assertEqual(len(self.queued()), 1)
+        self.assertEqual(bridge.HAND.calls, 0)                              # the table hand's own cap is untouched
 
     def test_nobody_to_post_it(self):
         bridge.HAND_SEEN["t"] = 0

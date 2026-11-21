@@ -24,8 +24,8 @@ What it reads per line (prompt()): who typed it and which PC they play, the door
 public reply, the last three public table lines, one line of state. Never a whisper, a hidden line, a card or a
 record (table_hand.public_entries).
 
-Per mode (hand-config.json "gate": {"tutorial": "on", "campaign": "watch", "owners": [user ids]}): off; watch (every
-line labelled and logged, nothing changed); on. Logs: panel\\logs\\gate.log (one JSON line per line, plus what the DM
+Per mode (hand-config.json "gate": {"tutorial": "on", "campaign": "watch", "owners": [user ids]}, and "per_hour", the
+gate's own cap, CAP_PER_HOUR by default): off; watch (every line labelled and logged, nothing changed); on. Logs: panel\\logs\\gate.log (one JSON line per line, plus what the DM
 then did in watch), a "gate" line per verdict in usage.jsonl. gate_report.py reads them.
 
 Pure parts take their inputs as parameters, and Warm takes a spawn function, so test_gate.py runs with no Claude.
@@ -44,12 +44,13 @@ import watch as W
 
 MODEL = TH.MODEL
 MODES = ("off", "watch", "on")
-DEFAULT = {"tutorial": "on", "campaign": "watch", "owners": []}
+DEFAULT = TH.DEFAULTS["gate"]   # {"tutorial": "on", "campaign": "watch", "owners": []}, written once
 VERDICT_SECONDS = 4.0      # a verdict later than this: the line goes to the DM
 WARM_SECONDS = 90          # a fresh process must answer its warm-up within this
 SWAP_VERDICTS = 40         # a fresh process takes over after this many verdicts ...
 SWAP_TOKENS = 30000        # ... or once its conversation is this big, so it never comes near 100K
 HELP_WORDS = 60            # a HELP answer longer than this goes to the rules clerk instead
+CAP_PER_HOUR = 150         # the gate's own calls an hour (hand-config.json "gate": {"per_hour"}); past it, the DM
 LAST_REPLY_CHARS = 300
 HERE = os.path.dirname(os.path.abspath(__file__))
 DM_DIR = os.path.dirname(HERE)
@@ -70,6 +71,10 @@ def config(c):
             out[m] = str(g[m]).lower()
     if isinstance(g.get("owners"), list):
         out["owners"] = [str(i) for i in g["owners"] if str(i).strip()]
+    try:
+        out["per_hour"] = max(1, int(g.get("per_hour", CAP_PER_HOUR)))
+    except (TypeError, ValueError):
+        out["per_hour"] = CAP_PER_HOUR
     if not c.get("on", True):            # the whole table hand switched off: the gate too
         out["tutorial"] = out["campaign"] = "off"
     return out
@@ -103,23 +108,25 @@ def door_of(kind, line):
 
 QUOTE = re.compile(r"""^\s*(?:["“”„«»‘’'*]|/me\b)""", re.I)
 I_WORD = re.compile(r"^\s*i\s+([a-z’']+)", re.I)
-# "I <word>" where the word is not an action: a question, a wish, a doubt, a report about the table ("i can't see my
-# wounds", "i tried to target"). Those are asked; every other "I <verb>" goes straight to the DM.
+# "I <word>" where the word is not an action in the game: a doubt, a wish, a report about the table ("i can't see my
+# wounds", "i tried to target", "i clicked defend"). Those are asked; every other "I <verb>" goes straight to the DM,
+# present-tense ones too ("I try to climb", "I get my bow", "I see if anyone is watching", "I want to search it").
 NOT_ACTION = set("""am was were be been have had has do does did don't dont didn't didnt doesn't doesnt can can't cant
 cannot could couldn't couldnt would wouldn't wouldnt should shouldn't shouldnt will won't wont shall may might must
-think thought guess wonder wondered believe mean meant know knew dunno need needed want wanted wish hope feel felt
-just also still really only already never always too tried try clicked click pressed press typed type forgot
-forget lost see saw hear heard notice noticed got get""".split())
+think thought guess wonder wondered believe mean meant know knew dunno needed wanted wish hope felt
+just also still really only already never always too tried clicked click pressed press typed type forgot
+forget lost saw heard noticed got""".split())
+QUOTED = re.compile(r"[\"“”][^\"“”]*[\"“”]")
 
 
 def on_its_face(line):
     """Speech or an action on its face: it starts with a quotation mark, an asterisk or /me, or with "I" and a verb
-    (no question mark in it)."""
+    (no question mark in it, outside a quotation: 'I ask him, "what's your price?"' is an action)."""
     line = str(line or "")
     if QUOTE.match(line):
         return True
     m = I_WORD.match(line)
-    return bool(m) and "?" not in line and m.group(1).lower().replace("’", "'") not in NOT_ACTION
+    return bool(m) and "?" not in QUOTED.sub("", line) and m.group(1).lower().replace("’", "'") not in NOT_ACTION
 
 
 def asked_by_name(last_dm, names):
@@ -183,12 +190,28 @@ def prompt(who, pc, door, line, last_dm, lines, state=""):
     return "\n".join(parts)
 
 
-def state_line(fight=False, turn=None, roll_pending=False):
+ROLL_FOR = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*(?:Test|Roll)[ \t]+for[ \t]+([^:\n]+?)[ \t]*:", re.I | re.M)
+
+
+def roll_names(text):
+    """Who the DM's reply asked to roll ("> Test for A and B: ...", "> Roll for C: ..."), in order, once each."""
+    out = []
+    for m in ROLL_FOR.finditer(str(text or "")):
+        for n in re.split(r"\s*(?:,|\band\b)\s*", m.group(1).strip()):
+            n = n.strip()
+            if n and n.lower() not in [x.lower() for x in out]:
+                out.append(n)
+    return out
+
+
+def state_line(fight=False, turn=None, roll_pending=False, roll_for=()):
     out = []
     if fight:
         out.append("a fight is on" + (f"; it is {turn}'s turn" if turn else ""))
     if roll_pending:
-        out.append("the game master asked for a roll that hasn't come back yet")
+        names = [n for n in roll_for if n]
+        who = (" from " + (names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1])) if names else ""
+        out.append(f"the game master asked for a roll{who} that hasn't come back yet")
     s = "; ".join(out) + "."
     return s[0].upper() + s[1:] if out else ""
 
@@ -297,10 +320,35 @@ def settle(v, door, asker, reqs, can_post=True):
         return {"verdict": "DM", "why": f"{r['name']} from a login that isn't the table's own"}
     if who == "own" and not asker.get("pc"):
         return {"verdict": "DM", "why": f"{r['name']} for someone with no character"}
-    return {"verdict": "DO", "why": "the gate's verdict", "request": r["name"], "arg": arg}
+    return {"verdict": "DO", "why": "the gate's verdict", "request": r["name"], "arg": arg, "may": who}
 
 
-KEPT = ("HELP", "CLERK", "DO", "TALK")
+# why a line went to the DM with no verdict: code passed it straight through (straight()) or the gate could not answer
+FAILED = ("the gate is not ready", "the gate's hourly cap", "the gate failed")
+
+
+def failed(d):
+    """The gate could not answer this line (not ready, its hourly cap, slow, an error): today's rules decide instead."""
+    return str(d.get("why") or "").startswith(FAILED)
+
+
+def sort_line(gate, straight_why, ask_prompt, door, asker, reqs, mode, can_post=True):
+    """One line's verdict: code's straight-through reason, else the warm process's verdict checked by settle(), else a
+    failure (the DM). ask_prompt() builds the prompt only when the gate is asked. -> (verdict dict, answer, ms)."""
+    if straight_why:
+        return {"verdict": "DM", "why": straight_why}, None, 0
+    if not gate.ready():
+        gate.wake()
+        return {"verdict": "DM", "why": "the gate is not ready"}, None, 0
+    if not gate.slot():
+        return {"verdict": "DM", "why": "the gate's hourly cap"}, None, 0
+    ans, ms, err = gate.ask(ask_prompt(), mode)
+    if err:
+        return {"verdict": "DM", "why": f"the gate failed: {err}"}, None, ms
+    v = parse_verdict(ans)
+    if v is None:
+        gate.off_menu += 1
+    return settle(v, door, asker, reqs, can_post), ans, ms
 
 
 def digest_line(d, who, line):
@@ -332,11 +380,10 @@ def warm_cmd(exe, system, flags=(), system_file=None):
 class Warm:
     """One warm Haiku conversation. ask() writes one user message and waits for its result event."""
 
-    def __init__(self, proc, log=None):
+    def __init__(self, proc):
         self.proc = proc
-        self.log = log or (lambda m: None)
         self.events = queue.Queue()
-        self.verdicts, self.ctx, self.born = 0, 0, time.time()
+        self.verdicts, self.ctx = 0, 0
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
@@ -420,38 +467,61 @@ def spawn_claude(system, folder=TH.FOLDER, exe=None, run=subprocess.run):
 
 
 class Gate:
-    """The warm process and its spare. ask() never raises: (answer or None, ms, why it failed or None)."""
+    """The warm process, and a fresh one starting behind it. ask() never raises: (answer or None, ms, why it failed).
+    per_hour() gives the gate's own hourly cap (slot()); now() is the clock (tests)."""
 
-    def __init__(self, system=None, spawn=None, usage_log=None, log=None, start=None, warm_seconds=WARM_SECONDS):
+    def __init__(self, system=None, spawn=None, usage_log=None, log=None, start=None, warm_seconds=WARM_SECONDS,
+                 per_hour=None, now=time.time):
         self.system = system or (lambda: system_text())
         self.spawn = spawn or spawn_claude
         self.usage_log = usage_log
         self.log = log or (lambda m: None)
         self.start = start or (lambda fn: threading.Thread(target=fn, daemon=True).start())
         self.warm_seconds = warm_seconds
-        self.lock = threading.Lock()        # one verdict at a time
+        self.per_hour = per_hour or (lambda: CAP_PER_HOUR)
+        self.now = now
+        self.lock = threading.Lock()        # the state below, held only for a moment
+        self.turn = threading.Lock()        # one verdict at a time in the warm conversation
         self.cur = None                     # the warm process in use
-        self.spare = None                   # True while a fresh one is starting
+        self.starting = False               # a fresh process is being started and warmed
         self.started = 0                    # processes started (for GET /gate and tests)
         self.failed = 0
+        self.off_menu = 0                   # answers off the menu (the line went to the DM)
+        self.calls = []                     # when each verdict of the last hour was asked (slot())
+        self.capped = False
 
     def ready(self):
         w = self.cur
         return w is not None and w.alive()
 
+    def slot(self):
+        """Count one verdict against the gate's own hour. False past per_hour (said once in the log)."""
+        now, cap = self.now(), int(self.per_hour())
+        with self.lock:
+            self.calls = [t for t in self.calls if now - t < 3600]
+            if len(self.calls) >= cap:
+                first, self.capped = not self.capped, True
+            else:
+                self.calls.append(now)
+                self.capped = False
+                return True
+        if first:
+            self.log(f"gate: {cap} verdicts in the last hour: typed lines go to the DM until the count falls")
+        return False
+
     def wake(self):
         """Start the first process (in the background) when none runs and none is starting."""
         with self.lock:
-            if self.ready() or self.spare:
+            if self.ready() or self.starting:
                 return
-            self.spare = True
+            self.starting = True
         self.start(self._fresh)
 
     def _fresh(self):
         """Start a fresh process and warm it; when it answers, it takes over and the old one is ended."""
         w = None
         try:
-            w = Warm(self.spawn(self.system()), log=self.log)
+            w = Warm(self.spawn(self.system()))
             self.started += 1
             w.ask(WARM_UP, self.warm_seconds)
             w.verdicts = 0
@@ -459,35 +529,36 @@ class Gate:
             self.log(f"gate: a fresh process did not start: {e!r}")
             if w:
                 w.close()
-            self.spare = None
+            self.starting = False
             return
         with self.lock:
-            old, self.cur, self.spare = self.cur, w, None
+            old, self.cur, self.starting = self.cur, w, False
         if old:
             old.close()
         self.log(f"gate: a warm process is ready ({self.started} started)")
 
     def ask(self, text, mode="campaign", timeout=None):
+        """One verdict within timeout seconds, the wait for a verdict already being asked included."""
         timeout = VERDICT_SECONDS if timeout is None else timeout
-        with self.lock:
-            w = self.cur
-            if w is None or not w.alive():
-                self.cur = None
-                spare = self.spare
-                why = "not ready"
-            else:
-                spare, why = True, None
-        if why:
-            if not spare:
-                self.wake()
-            return None, 0, why
         t0 = time.time()
-        ans, ev, rec, err = None, {}, {}, None
-        with self.lock:
+        if not self.turn.acquire(timeout=timeout):
+            return None, int((time.time() - t0) * 1000), f"slower than {timeout:g} s (another line was being sorted)"
+        try:
+            with self.lock:
+                w = self.cur
+                if w is None or not w.alive():
+                    self.cur = None
+                    w = None
+            if w is None:
+                self.wake()
+                return None, 0, "not ready"
+            ans, ev, rec, err = None, {}, {}, None
             try:
-                ans, ev, rec = w.ask(text, timeout)
+                ans, ev, rec = w.ask(text, max(0.05, timeout - (time.time() - t0)))
             except Exception as e:
                 err = str(e) if isinstance(e, TimeoutError) else _one(repr(e), 200)
+        finally:
+            self.turn.release()
         ms = int((time.time() - t0) * 1000)
         if err:
             self.failed += 1
@@ -499,9 +570,9 @@ class Gate:
             self.wake()
         elif w.verdicts >= SWAP_VERDICTS or w.ctx >= SWAP_TOKENS:
             with self.lock:
-                due = not self.spare
+                due = not self.starting
                 if due:
-                    self.spare = True
+                    self.starting = True
             if due:
                 self.log(f"gate: {w.verdicts} verdicts, {w.ctx} tokens: a fresh process takes over when warm")
                 self.start(self._fresh)
@@ -536,10 +607,12 @@ def log_line(path, rec):
 
 
 class Sorter:
-    """Lines in the order they came, one at a time, off the bridge's request thread. job(item) does one line."""
+    """Lines in the order they came, one at a time, off the bridge's request thread. job(item) does one line;
+    on_error(item, error) gets a line whose job raised (the bridge sends it to the DM: no line is ever lost)."""
 
-    def __init__(self, job, log=None, start=None):
+    def __init__(self, job, log=None, start=None, on_error=None):
         self.job, self.log = job, log or (lambda m: None)
+        self.on_error = on_error
         self.q = queue.Queue()
         self.lock = threading.Lock()
         self.pending = 0                    # lines put and not yet done
@@ -560,6 +633,11 @@ class Sorter:
                 self.job(item)
             except Exception as e:
                 self.log(f"gate error: {e!r}")
+                try:
+                    if self.on_error:
+                        self.on_error(item, e)
+                except Exception as e2:
+                    self.log(f"gate error, and the line could not be passed on: {e2!r}")
             finally:
                 with self.lock:
                     self.pending -= 1

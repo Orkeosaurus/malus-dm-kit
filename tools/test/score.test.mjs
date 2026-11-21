@@ -473,6 +473,24 @@ test("asked music holds the score; stop or hold false lets it go again; hold tru
   assert.match(await u.score.hand({ hold: false }), /^the score is back on: fitting music starts by itself again; layer 1: fight music "terror"/, "the fight still on gets its music");
 });
 
+test("fit (Table help's music fit): asked music gives way to this scene's own music, heard before or not", async () => {
+  const t = engine();
+  const inn = t.scene("s1", "The Red Moon", { mood: "tavern" });
+  game.scenes.active = inn;
+  assert.match(await t.score.arrive(inn), /arrival music "peace"/);
+  await t.score.hand({ want: "sorrow" });
+  assert.equal(t.S.hold, "asked");
+  const r = await t.score.hand({ fit: true });
+  assert.match(r, /^layer 1: arrival music "peace" for "The Red Moon"/, "the inn's own music again, though it was heard on arrival");
+  assert.equal(t.S.hold, null);
+  assert.ok(t.ids().every((id) => tagged("peace").includes(id)), "no asked track is left on layer 1");
+  assert.match(await t.score.hand({ fit: true }), /^the score is back on: arrival music "peace" for "The Red Moon" plays$/, "already fits");
+  const yard = t.scene("s2", "Yard", { mood: "village" });
+  game.scenes.active = yard;
+  await t.score.hand({ keep: "none" });
+  assert.match(await t.score.hand({ fit: true }), /^the score is back on: "Yard" has no music of its own; arrival music "peace" for "The Red Moon" ended/);
+});
+
 test("hold false over Dustin's shuffle: the next fight plays, and its end brings the shuffle back", async () => {
   const t = engine();
   await t.asked();

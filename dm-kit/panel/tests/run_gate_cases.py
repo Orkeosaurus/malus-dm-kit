@@ -25,7 +25,7 @@ except Exception:
     cues = {}
 reqs = G.load_requests()
 gate = G.Gate(system=lambda: G.system_text(cues=list(cues)), usage_log=os.path.join(PANEL, "logs", "usage.jsonl"),
-              log=print, start=lambda fn: fn())
+              log=print, start=lambda fn: fn(), per_hour=lambda: 1000)    # the run's ~60 verdicts never meet the cap
 t0 = time.time()
 gate.wake()
 if not gate.ready():
@@ -37,19 +37,14 @@ for k in cases:
     last = k.get("last_dm", "")
     asked = G.asked_by_name(last, [G.first_name(k.get("pc")), k.get("pc"), k.get("who")])
     why = G.straight(k["line"], asked)
-    ans, ms, err = None, 0, None
-    if why:
-        d = {"verdict": "DM", "why": why}
-    else:
-        p = G.prompt(k.get("who"), k.get("pc"), k["door"], k["line"], last, [], "")
-        ans, ms, err = gate.ask(p, "tutorial")
-        if err:
-            d = {"verdict": "DM", "why": f"the gate failed: {err}"}
-            if "not ready" in err or not gate.ready():
-                gate.wake()
-        else:
-            d = G.settle(G.parse_verdict(ans), k["door"], {"id": "x", "name": k.get("who"), "pc": k.get("pc"),
-                                                            "owner": "login" if k.get("owner") else ""}, reqs)
+    asker = {"id": "x", "name": k.get("who"), "pc": k.get("pc"), "owner": "login" if k.get("owner") else ""}
+    # the bridge's own sorting (gate.sort_line), with the prompt it would build
+    d, ans, ms = G.sort_line(gate, why, lambda: G.prompt(k.get("who"), k.get("pc"), k["door"], k["line"], last, [], ""),
+                             k["door"], asker, reqs, "tutorial")
+    err = d["why"].split(": ", 1)[1] if d["why"].startswith("the gate failed: ") else (
+        d["why"] if G.failed(d) else None)
+    if err and not gate.ready():
+        gate.wake()
     want = k["verdict"]
     if want == "DO" and not k.get("owner") and d["verdict"] == "HELP":
         want = "HELP"                    # music from a login that isn't the table's own: code says why

@@ -245,6 +245,8 @@ STANDIN = {"down_since": None, "on": False, "mode": "campaign", "final_done": se
 GATE = None      # G.Gate, made in main()
 GATE_LOG = os.path.join(LOGDIR, "gate.log")
 HAND_SEEN = {"t": 0.0}          # the last POST /hand-state from any mode: someone is there to post "Table help"
+GATE_TAKE_SECONDS = 10          # a Table help chore hand.js hasn't taken in this long: taken back, the line to the DM
+GATE_DONE_SECONDS = 45          # one taken and not done in this long (a request waits up to 10 s for music): the DM
 GATE_HOLD = {}                  # mode -> (off | watch | on, until): the PC test's own switch (POST /gate {mode, set,
                                 # seconds}), never written to hand-config.json, gone when the bridge restarts
 LOST = re.compile(r"no conversation found|could not (?:find|resume)|session[^\n]{0,40}not found", re.I)
@@ -545,6 +547,7 @@ class DM:
     def tick(self, now, c, rc=None):
         """Called twice a second: queue a refresh, an alert or a quiet-table turn when one is due."""
         self._ready_events(self.ready.tick(now))
+        self._gate_overdue(now)
         idle = not self.busy and self.inbox.empty()
         if idle and self.refresh_due(now, rc or RF.load_config(REFRESH_CONFIG)):
             return
@@ -1657,10 +1660,10 @@ class DM:
         if kind in ("player", "chat"):
             # the gatekeeper (gate.py): every typed line is sorted, whichever door it came through. Not in a huddle
             # or a break (today's rule stands there). "on": the gate routes it; "watch": labelled, nothing changed.
-            gm = self.gate_mode() if self.state.get("table_state", "play") == "play" else "off"
-            if gm != "off":
-                it = self._gate_item(kind, text, chat, author, user_id, view, gm)
-                if gm == "on":
+            gmode = self.gate_mode() if self.state.get("table_state", "play") == "play" else "off"
+            if gmode != "off":
+                it = self._gate_item(kind, text, chat, author, user_id, view, gmode)
+                if gmode == "on":
                     if kind == "player":
                         self.add("player", text)           # the asker's line stays in the log as typed, at once
                     self._gate_put(it)
@@ -1682,21 +1685,14 @@ class DM:
             _append(SCREEN_LOG, f"{self.mode} {how} {label} {ms}ms {'send' if send else 'hold'}: {line[:80]}")
             self.recent_chat = (self.recent_chat + [(time.time(), author or "someone", line)])[-12:]
             if not send:
-                ev = {"kind": "chat", "author": author or "someone", "text": line,
-                      "t": time.time(), "by": author or "someone", "mode": self.mode}
-                if how == "model" and W.chat_for_dm(line):
-                    ev["screened"] = True            # the plain rule would have sent it: the DM's safety net
-                with self.ev_lock:
-                    self.events.append(ev)
+                self._hold_chat(author, line, screened=how == "model" and W.chat_for_dm(line))
                 log(f"table chat held for the digest ({self.mode}, {how})")
                 if gid:
                     self._gate_log({"gid": gid, "mode": self.mode, "dm_did": "held for the digest (today's chat screen)"})
                 return
             if gid:
-                self.gate_watch.append((gid, time.time()))
-            self.feed("ooc", who=author or "someone", text=line)
-            self.add("player", text)
-            self.inbox.put(("player", self.back_to_play(text)))
+                self._gate_watching(gid)
+            self._chat_to_dm(text, line, author)
             return
         if kind == "whisper":
             # a private message to the DM. Only one sent from the panel itself goes in the panel log, with
@@ -1718,7 +1714,7 @@ class DM:
                 self.mark_scene(SC.FIGHT)
                 extra = {"views": SC.table_views(TABLE.get("views"), self.mode, TABLE.get("mode"))}
         if gid:
-            self.gate_watch.append((gid, time.time()))
+            self._gate_watching(gid)
         self.add("player" if kind == "player" else "roll", text)
         self.feed("player" if kind == "player" else "roll", text=text)
         self._queue(kind, self.back_to_play(text) if kind == "player" else text, None, extra)
@@ -1736,7 +1732,6 @@ class DM:
     def _gate_item(self, kind, text, chat, author, user_id, view, gm):
         """Everything the gate needs about one typed line, taken now (the history as it stood before this line)."""
         now = time.time()
-        self.gate_n += 1
         if kind == "player":
             line, pc, user = G.bare(text)
         else:
@@ -1746,56 +1741,58 @@ class DM:
         u = hand_user(user_id)
         asker = {"id": str(user_id or ""), "name": user or u.get("name") or "a player", "pc": pc or u.get("pc") or None,
                  "owner": is_owner(user_id, u)}
-        with self.lock:
-            hist = list(self.state["history"])
-        last = next((e for e in reversed(TH.public_entries(hist)) if e["role"] == "dm"), None)
         key = asker["id"] or asker["name"]
-        first = bool(last) and self.gate_spoke.get(key, 0) < float(last.get("t") or 0)
-        self.gate_spoke[key] = now
+        with self.lock:
+            self.gate_n += 1
+            n = self.gate_n
+            hist = list(self.state["history"])
+            last = next((e for e in reversed(TH.public_entries(hist)) if e["role"] == "dm"), None)
+            first = bool(last) and self.gate_spoke.get(key, 0) < float(last.get("t") or 0)
+            self.gate_spoke[key] = now
         asked = first and G.asked_by_name(last["text"], [G.first_name(asker["pc"]), asker["pc"], asker["name"]])
-        return {"gid": f"g{int(now * 1000)}-{self.gate_n % 1000:03d}", "t": now, "kind": kind, "text": text, "line": line,
+        return {"gid": f"g{int(now * 1000)}-{n % 1000:03d}", "t": now, "kind": kind, "text": text, "line": line,
                 "door": G.door_of(kind, line), "asker": asker, "author": author, "gate": gm, "hist": hist,
                 "extra": self._extra(view if kind == "player" else None), "straight": G.straight(line, asked)}
 
     def _gate_put(self, it):
-        """A line code passes straight through goes now when nothing waits ahead of it; the rest keep their order."""
-        if self.sorter is None:
-            self.sorter = G.Sorter(self._gate_line, log=log)
-        if it["straight"] and not self.sorter.busy():
+        """A line code passes straight through goes now: the story never waits for the gate (a question asked just
+        before it may reach the DM after it). The rest are asked in the order they came."""
+        if it["straight"]:
             self._gate_line(it)
-        else:
-            self.sorter.put(it)
+            return
+        with self.lock:
+            if self.sorter is None:
+                self.sorter = G.Sorter(self._gate_line, log=log, on_error=self._gate_lost)
+            sorter = self.sorter
+        sorter.put(it)
+
+    def _gate_lost(self, it, e):
+        """The sorter's job raised on this line: with the gate on it goes to the DM, so it is never lost."""
+        if it.get("gate") == "on":
+            self._gate_pass(it, f"the gate's error: {e!r}"[:160])
 
     def _gate_prompt(self, it):
         hist = it["hist"]
         hs = HAND_STATE.get(self.mode) or {}
         fresh = time.time() - float(hs.get("t") or 0) < HAND_STATE_SECONDS
         fight = bool(TABLE.get("combat")) and TABLE.get("mode") in (None, self.mode)
-        state = G.state_line(fight, hs.get("turn") if fresh and fight else None, self.roll_pending)
-        return G.prompt(it["asker"]["name"], it["asker"]["pc"], it["door"], it["line"], G.last_public_reply(hist),
-                        G.table_lines(hist), state)
+        last = G.last_public_reply(hist)
+        state = G.state_line(fight, hs.get("turn") if fresh and fight else None, self.roll_pending,
+                             G.roll_names(last) if self.roll_pending else ())
+        return G.prompt(it["asker"]["name"], it["asker"]["pc"], it["door"], it["line"], last, G.table_lines(hist), state)
 
     def _gate_line(self, it):
-        """One line: the verdict (code's, else the warm Haiku's, checked by code), then, when the gate is on, its route."""
-        why, ans, ms = it["straight"], None, 0
-        if not why:
-            if not GATE.ready():
-                GATE.wake()
-                why = "the gate is not ready"
-            elif not HAND._slot(self.mode, HAND.cfg()):
-                why = "the table hand's hourly cap"
-            else:
-                ans, ms, err = GATE.ask(self._gate_prompt(it), self.mode)
-                if err:
-                    why = f"the gate failed: {err}"
-        if why:
-            d = {"verdict": "DM", "why": why}
+        """One line: the verdict (code's, else the warm Haiku's, checked by code), then, when the gate is on, its route.
+        A table-chat line the gate could not sort goes by today's question-mark rule (watch.chat_for_dm)."""
+        d, ans, ms = G.sort_line(GATE, it["straight"], lambda: self._gate_prompt(it), it["door"], it["asker"],
+                                 G.load_requests(), self.mode, can_post=hand_alive())
+        if it["gate"] != "on":
+            did = "watch: nothing changed"
+        elif it["kind"] == "chat" and G.failed(d) and not W.chat_for_dm(it["line"]):
+            self._hold_chat(it["author"] or it["asker"]["name"], it["line"])
+            did = "held for the digest (the question-mark rule)"
         else:
-            v = G.parse_verdict(ans)
-            if v is None:
-                HAND.off_menu += 1
-            d = G.settle(v, it["door"], it["asker"], G.load_requests(), can_post=hand_alive())
-        did = self._gate_route(it, d) if it["gate"] == "on" else "watch: nothing changed"
+            did = self._gate_route(it, d)
         self._gate_log({"gid": it["gid"], "mode": self.mode, "gate": it["gate"], "who": it["asker"]["name"],
                         "door": it["door"], "line": it["line"][:80], "verdict": d["verdict"], "why": d["why"],
                         "did": did, "ms": ms, **({"answer": ans[:80]} if ans else {})})
@@ -1805,23 +1802,15 @@ class DM:
         """Send the line where its verdict says (gate on). Returns what was done, in words."""
         v, a = d["verdict"], it["asker"]
         if v == "TALK":
-            ev = {"kind": "chat", "author": it["author"] or a["name"], "text": it["line"], "t": time.time(),
-                  "by": it["author"] or a["name"], "mode": self.mode}
-            with self.ev_lock:
-                self.events.append(ev)
+            self._hold_chat(it["author"] or a["name"], it["line"])
             return "held for the digest"
         if v == "HELP":
-            CHORES.add(self.mode, "post", {"text": d["answer"], "to": a["name"], "line": it["line"][:200]}, why="table help")
-            self._gate_note(G.digest_line(d, a["name"], it["line"]))
-            return "answered by Table help"
+            self._gate_chore(it, d, "post", {"text": d["answer"], "to": a["name"], "line": it["line"][:200]}, "table help")
+            return "asked hand.js to post Table help"
         if v == "DO":
-            with self.lock:
-                self.gate_open[it["gid"]] = it
-                for old in list(self.gate_open)[:-20]:
-                    del self.gate_open[old]
-            CHORES.add(self.mode, "request", {"request": d["request"], "arg": d.get("arg") or "", "user_id": a["id"],
-                                              "who": a["name"], "pc": a["pc"] or "", "owner": a["owner"], "gid": it["gid"]},
-                       why="table request")
+            self._gate_chore(it, d, "request", {"request": d["request"], "arg": d.get("arg") or "", "may": d.get("may") or "",
+                                                "user_id": a["id"], "who": a["name"], "pc": a["pc"] or "",
+                                                "owner": a["owner"]}, "table request")
             return f"asked hand.js: {d['request']}"
         if v == "CLERK":
             if CLERK is None:
@@ -1834,16 +1823,60 @@ class DM:
             return "asked the rules clerk"
         return self._gate_to_dm(it)
 
+    def _gate_chore(self, it, d, kind, args, why):
+        """A chore for hand.js that answers this line. The DM's digest line comes when hand.js says it is done; a
+        failure, or no hand.js to take it in time, gives the line to the DM (_gate_overdue)."""
+        c = CHORES.add(self.mode, kind, dict(args, gid=it["gid"]), why=why)
+        with self.lock:
+            self.gate_open[it["gid"]] = dict({k: v for k, v in it.items() if k != "hist"}, chore=c["id"], verdict=d,
+                                             put=time.time())
+            for old in list(self.gate_open)[:-50]:
+                del self.gate_open[old]
+
+    def _gate_overdue(self, now):
+        """Twice a second (tick): a gate chore hand.js has not taken in GATE_TAKE_SECONDS is taken back, and one taken
+        but not done in GATE_DONE_SECONDS is given up: either way the line goes to the DM."""
+        if not self.gate_open:
+            return
+        late = []
+        with self.lock:
+            for gid, it in list(self.gate_open.items()):
+                st, age = CHORES.state(it["chore"]), now - it["put"]
+                if (st == "waiting" and age > GATE_TAKE_SECONDS and CHORES.cancel(it["chore"])) \
+                        or (st != "waiting" and age > GATE_DONE_SECONDS):
+                    late.append(self.gate_open.pop(gid))
+        for it in late:
+            self._gate_pass(it, "hand.js did not answer in time")
+
     def _gate_to_dm(self, it, why=""):
-        """The line goes to the DM as it would have without the gate (an out-of-character one marked so)."""
-        if it["kind"] == "player":
+        """The line goes to the DM as it would have without the gate. An out-of-character one is marked so, as
+        today's [OOC chat] lines are: a panel line wholly in (brackets) too."""
+        if it["kind"] == "player" and it["door"] == "ooc":
+            a = it["asker"]
+            self.feed("player", text=it["text"])
+            self._queue("player", self.back_to_play(f"[OOC chat] {a['name']}{(' as ' + a['pc']) if a['pc'] else ''}: "
+                                                    f"{it['line']}"), None, it["extra"])
+        elif it["kind"] == "player":
             self.feed("player", text=it["text"])
             self._queue("player", self.back_to_play(it["text"]), None, it["extra"])
         else:
-            self.feed("ooc", who=it["author"] or "someone", text=it["line"])
-            self.add("player", it["text"])
-            self.inbox.put(("player", self.back_to_play(it["text"])))
+            self._chat_to_dm(it["text"], it["line"], it["author"])
         return "to the DM" + (f" ({why})" if why else "")
+
+    def _chat_to_dm(self, text, line, author):
+        """A table-chat line ([OOC chat] ...) goes to the DM now."""
+        self.feed("ooc", who=author or "someone", text=line)
+        self.add("player", text)
+        self.inbox.put(("player", self.back_to_play(text)))
+
+    def _hold_chat(self, author, line, screened=False):
+        """A table-chat line held for the DM's next digest ("Table chat: <author>: <line>"), costing no turn."""
+        ev = {"kind": "chat", "author": author or "someone", "text": line, "t": time.time(), "by": author or "someone",
+              "mode": self.mode}
+        if screened:
+            ev["screened"] = True            # the plain rule would have sent it: the DM's safety net
+        with self.ev_lock:
+            self.events.append(ev)
 
     def _gate_pass(self, it, why):
         """A helper couldn't answer after all (the clerk's FOR THE DM, a failure, a request that failed): to the DM."""
@@ -1857,23 +1890,36 @@ class DM:
                 self.events.append({"kind": "help", "line": line, "t": time.time(), "mode": self.mode})
 
     def gate_done(self, chore, answer):
-        """POST /chores-done for a request (hand.js ran it): a digest line, or the line goes to the DM if it failed."""
+        """POST /chores-done for a gate chore (a Table help post, a request): the DM's digest line, or the line goes to
+        the DM when it failed. A chore whose line was already given to the DM (late) adds nothing."""
         a = chore.get("args") or {}
         with self.lock:
             it = self.gate_open.pop(a.get("gid"), None)
+        if it is None:
+            return
         if re.match(r"^\s*(failed|error|skipped)\s*:", answer or "", re.I):
-            if it:
-                self._gate_pass(it, f"the request failed: {' '.join(answer.split())[:120]}")
+            self._gate_pass(it, f"the {'post' if chore.get('kind') == 'post' else 'request'} failed: "
+                                f"{' '.join(answer.split())[:120]}")
+            return
+        if chore.get("kind") == "post":
+            self._gate_note(G.digest_line(it["verdict"], it["asker"]["name"], it["line"]))
             return
         req = f"{a.get('request')}{(' ' + a['arg']) if a.get('arg') else ''}"
         self._gate_note(f"Table help did \"{req}\" for {a.get('who') or 'a player'}: {' '.join(str(answer).split())[:120]}")
+
+    def _gate_watching(self, gid):
+        """watch: this line went to the DM today's way; the reply that answers it is logged against it."""
+        with self.lock:
+            self.gate_watch.append((gid, time.time()))
+            del self.gate_watch[:-100]
 
     def _gate_watched(self):
         """watch: what the DM did with the lines this turn answered (typed before it began), in gate.log."""
         if not self.gate_watch:
             return
-        done = [g for g in self.gate_watch if g[1] <= self.turn_began]
-        self.gate_watch = [g for g in self.gate_watch if g[1] > self.turn_began]
+        with self.lock:
+            done = [g for g in self.gate_watch if g[1] <= self.turn_began]
+            self.gate_watch = [g for g in self.gate_watch if g[1] > self.turn_began]
         reply = re.sub(r"\s+", " ", TH.render_public("\n\n".join(t for _, t in self.turn_public))).strip()
         for gid, _ in done:
             self._gate_log({"gid": gid, "mode": self.mode, "dm_did": f"answered: {reply[:80]}" if reply else "said nothing"})
@@ -2012,11 +2058,16 @@ def hand_alive():
     return time.time() - HAND_SEEN["t"] < HAND_STATE_SECONDS
 
 
+def _hand_states():
+    """What hand.js last told the bridge, per mode, newest first."""
+    return sorted(HAND_STATE.values(), key=lambda x: -float(x.get("t") or 0))
+
+
 def hand_user(user_id):
     """{id, name, pc, owner} of a login, as hand.js last told it (/hand-state users), or {}."""
     if not user_id:
         return {}
-    for st in sorted(HAND_STATE.values(), key=lambda x: -float(x.get("t") or 0)):
+    for st in _hand_states():
         for u in st.get("users") or []:
             if u.get("id") == str(user_id):
                 return u
@@ -2052,8 +2103,9 @@ def gate_status():
             "failed": GATE.failed if GATE else 0, "hand_alive": hand_alive(),
             "verdicts": GATE.cur.verdicts if GATE and GATE.cur else 0, "ctx": GATE.cur.ctx if GATE and GATE.cur else 0,
             "waiting": {m: (d.sorter.pending if d.sorter else 0) for m, d in DMS.items()},
-            "users": next((st.get("users") for st in sorted(HAND_STATE.values(), key=lambda x: -float(x.get("t") or 0))
-                           if st.get("users")), [])}
+            "off_menu": GATE.off_menu if GATE else 0, "this_hour": len(GATE.calls) if GATE else 0,
+            "capped": bool(GATE and GATE.capped),
+            "users": next((st.get("users") for st in _hand_states() if st.get("users")), [])}
 
 
 def gate_hold(mode, setting, seconds):
@@ -2634,7 +2686,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/chores-done":
             for chore, answer in CHORES.done(data.get("results") if isinstance(data.get("results"), list) else []):
                 _append(HAND_LOG, f"{chore['mode']} chore {chore['kind']} {json.dumps(chore['args'])}: {' '.join(answer.split())[:300]}")
-                if chore["kind"] == "request":          # the gatekeeper's request (gate.py): tell the DM, or pass it on
+                if (chore.get("args") or {}).get("gid"):  # the gatekeeper's post or request (gate.py): tell the DM, or pass it on
                     dm_for(chore["mode"]).gate_done(chore, answer)
             return self._send(200, {"ok": True})
         if self.path == "/hand-state":
@@ -2717,7 +2769,8 @@ def main():
     ENGINE = L.Engine(LOCAL_CONFIG, log=log)      # adopts a model server an earlier bridge started
     HAND = TH.Hand(HAND_CONFIG, usage_log=USAGE_LOG, hand_log=HAND_LOG, log=log, on_cap=hand_capped)
     HAND.cfg()                                    # writes hand-config.json with the defaults if it's new
-    GATE = G.Gate(system=gate_system, usage_log=USAGE_LOG, log=lambda m: (log(m), _append(HAND_LOG, m)))
+    GATE = G.Gate(system=gate_system, usage_log=USAGE_LOG, log=lambda m: (log(m), _append(HAND_LOG, m)),
+                  per_hour=lambda: G.config(HAND.cfg() if HAND else {})["per_hour"])
     SCRIBE = S.Scribe(SCRIBE_DIR, call=scribe_model, log=log)   # the local model, or the table hand standing in
     NPCS = N.Recall(NPC_DIR, log=log)
     NPCS_SANDBOX = N.Recall(SANDBOX_NPC_DIR, log=log)

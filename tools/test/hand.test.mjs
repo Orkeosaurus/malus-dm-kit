@@ -170,7 +170,7 @@ test("music requests: next falls back to the plain skip, volume stays between 10
   assert.deepEqual(x.calls[0], { action: "score", want: "tavern" });
   assert.match(x.r, /Jig/);
   x = await run("music fit");
-  assert.deepEqual(x.calls[0], { action: "score", hold: false });
+  assert.deepEqual(x.calls[0], { action: "score", fit: true });
   x = await run("music stop");
   assert.deepEqual(x.calls[0], { action: "stop", layer: 1 });
   assert.ok(posted.length >= 8 && posted.every((p) => p.speaker.alias === "Table help"));
@@ -189,6 +189,13 @@ test("music from a login that isn't the table's own is refused here too; a failu
   const none = await hand.runChore({ kind: "request", args: { request: "music stop", user_id: "uD", owner: "login" } },
     { ...env, macro: () => null, owner: () => true });
   assert.match(none, /^failed: no YouTube Music macro/);
+  // who may ask comes with the chore (requests.json "who"): "owners" is checked whatever the request's name
+  const odd = await hand.runChore({ kind: "request", args: { request: "sheet purse", may: "owners", user_id: "uK", owner: "login" } },
+    { ...env, actorFor: () => actor("Ysolde", {}, []) });
+  assert.match(odd, /^failed: only the table's own login may ask for "sheet purse"/);
+  const own = await hand.runChore({ kind: "request", args: { request: "sheet purse", may: "own", user_id: "uK", owner: "" } },
+    { ...env, actorFor: () => actor("Ysolde", {}, []) });
+  assert.equal(own, "Ysolde carries no money.", "a player's own sheet needs no owner");
 });
 
 test("sheet requests read the asker's own character: purse, Wounds, Fortune and Fate", async () => {

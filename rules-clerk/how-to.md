@@ -48,6 +48,8 @@ Source line for an answer from here: `Source: table how-to`.
 - A handout opens on your screen by itself. Find it again in the Journal tab of the right sidebar, folder
   "Handouts". Session recaps are in "Recaps".
 - "People you've met" (Journal tab) lists the people your party knows, with what you know of them.
+- "Party ledger" (Journal tab) lists what the party has promised, owes, is owed and keeps somewhere, as the party
+  knows it. The DM keeps it up to date; ask the DM to add or settle something.
 
 ## Asking about rules
 - `/rules <question>` in the chat, or the panel's Rules button, asks the rules clerk; only you see the answer,

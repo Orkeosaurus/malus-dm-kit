@@ -528,6 +528,21 @@ class Chores:
                     out.append({k: c[k] for k in ("id", "mode", "kind", "args")})
             return out
 
+    def state(self, cid):
+        """"waiting" (not taken yet), "taken" (hand.js is running it) or None (done, dropped, or never known)."""
+        with self.lock:
+            c = next((c for c in self.items if c["id"] == cid), None)
+        return None if c is None else ("waiting" if c["taken"] is None else "taken")
+
+    def cancel(self, cid):
+        """Take back a chore hand.js has not taken yet (the gatekeeper gives its line to the DM). True if it was."""
+        with self.lock:
+            for i, c in enumerate(self.items):
+                if c["id"] == cid and c["taken"] is None:
+                    del self.items[i]
+                    return True
+        return False
+
     def done(self, results):
         """POST /chores-done: [{id, answer}] -> [(chore, answer)] for the ones it knew."""
         got = []

@@ -3,7 +3,8 @@
 // (no args = shows what is playing). GM only. Everyone connected hears what the GM plays.
 // args.action: play | add | search | stop | pause | resume | next | volume | loop | preset | save | status
 //              | music {name} | theme {name | pc} | theme {end: true} | library   (2026-11-19, layer 1 only)
-//              | score {cue?, flavour?, foe?, end?, next?, keep?, hold?, want?}  (2026-11-19: music that fits the moment)
+//              | score {cue?, flavour?, foe?, end?, next?, keep?, hold?, want?, fit?}  (2026-11-19: music that fits the moment;
+//                fit, 2026-11-21: the score back on and the music for where the table is, for Table help)
 // Every args key becomes a parameter name in Foundry's Macro.execute (and the MCP bridge's runScript),
 // so no key may be a reserved word: the PC's name for a theme is pc, never "for".
 // args.layer: 1-5 (default 1). Layers play at the same time: 1 = music, 2 = ambience on top, etc.

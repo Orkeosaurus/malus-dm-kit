@@ -109,7 +109,10 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   is done by `hand.js`; chatter in the chat waits for the digest. The DM gets one digest line for each
   line kept from it. Lines that name the DM, speech, `/me`, "I <verb>" and the answer to a question the
   DM put to a player by name skip it, so the story never waits for it. One warm Haiku process answers
-  (`gate.py`; a fresh one every 40 verdicts); slower than 4 s, an error or unsure: the DM. Music for
+  (`gate.py`; a fresh one every 40 verdicts, at most 150 verdicts an hour of its own); slower than 4 s,
+  an error or unsure: the DM (table chat it cannot sort goes by the old question-mark rule). A line a
+  helper could not answer in the end (the post failed, nobody in the Gamemaster window took it) goes
+  to the DM too, so no line is left unanswered. Music for
   everyone only from your logins (GM logins and the player of the PC played from the GM window; more
   by id in `hand-config.json` `gate.owners`); others are told where their own volume slider is.
   Switches in `hand-config.json` `"gate"`: sandbox `on`, campaign `watch` (every line labelled in

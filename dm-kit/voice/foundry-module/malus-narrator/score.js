@@ -579,6 +579,30 @@ export function createScore(api) {
     if (!names) return "the music library has no score yet (dm-kit/foundry/music-library.json, score)";
     if (a.by === "hand") return helperHand(a, d);
     if (a.cue || a.foe || a.end) { S.dmAt = Date.now(); save(); }   // the DM's (or Dustin's) own word on the music
+    if (a.fit) {
+      // the table hand's "music fit" (the gatekeeper, 2026-11-21): the score back on, and the music for where the
+      // table is now: a fight's, else this scene's arrival cue (heard before or not), else quiet. Music Dustin asked
+      // for gives way to it.
+      const asked = S.hold === "asked" || askedPlaying();
+      S.hold = null; S.released = null; S.next = null; save();
+      if (S.fight) {
+        const r = await check();
+        return `the score is back on: the fight's music${r ? `; ${r}` : " plays"}`;
+      }
+      const scene = game.scenes.active;
+      const cue = scene ? cueForPlace({ score: scene.getFlag?.("world", "score"), make: scene.getFlag?.("world", "sceneMaker")?.make, mood: api.mood(scene) }, d.score) : null;
+      if (S.cur && onLayer() && S.cur.cue === cue) return `the score is back on: ${S.cur.label} plays`;
+      if (asked && !api.M.theme) {
+        const app = api.tube();
+        if (app) { fade(0, FADE_OUT); await api.wait(FADE_OUT); await api.clearLayer(app, MUSIC); fade(1, 0); }
+        api.M.playing = null; api.M.ids = null;
+      }
+      if (!cue || !cues[cue]) {
+        const r = S.cur && onLayer() && S.cur.level !== "fight" ? await end(" (the music follows the scene)") : "";
+        return `the score is back on: "${scene?.name ?? "this scene"}" has no music of its own${r ? `; ${r}` : ""}`;
+      }
+      return want({ cue, level: "arrival", label: `arrival music "${cue}" for "${scene.name}"`, sceneId: scene.id });
+    }
     if (a.hold === true) {
       S.hold = "dustin"; S.next = null; save();
       const r = S.cur ? await end(" (the score is switched off)") : "";
