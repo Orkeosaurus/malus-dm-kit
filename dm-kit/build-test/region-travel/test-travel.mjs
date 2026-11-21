@@ -458,8 +458,23 @@ async function newMaps({ ids }) {
       let tex = null;
       try { tex = src ? await load(src, { fallback: null }) : null; } catch (e) { tex = null; }
       const e = ch.cat.find((x) => x.id === id), m = ch.maps.find((x) => x.id === id);
+      // a map with a hole (Karaz Ankor's Eight Peaks inset): a drop in it is not travel, and the token goes back
+      let hole = null;
+      if (m?.holes?.length) {
+        const a = T.party("campaign")[0], td = s.tokens.find((k) => k.actorId === a?.id), d = s.dimensions ?? s.getDimensions();
+        const [l, t, r, b] = m.holes[0], gs = d.size;
+        if (td && !td.hidden) {
+          const before = { x: td.x, y: td.y };
+          const x = Math.round(d.sceneX + (l + r) / 200 * d.sceneWidth - (td.width ?? 1) * gs / 2), y = Math.round(d.sceneY + (t + b) / 200 * d.sceneHeight - (td.height ?? 1) * gs / 2);
+          await td.update({ x, y }, { malusTravel: true, animate: false });
+          const owner = game.users.find((u) => !u.isGM && u.character?.id === a.id);
+          const ev = await T.onDrag(td, { x, y }, { malusTravelTest: true }, owner?.id ?? game.user.id);
+          const k = s.tokens.get(td.id);
+          hole = { box: m.holes[0], ev: ev ?? null, back: Math.round(Math.hypot(k.x - before.x, k.y - before.y)), size: T.tokenPx(s) };
+        } else hole = { box: m.holes[0], skipped: "no shown token of the first PC on this map" };
+      }
       out.push({ id, name: s.name, test: s.flags.world.travelTest ?? null, kind: m?.kind ?? null, src, art: e?.art ?? null, loads: !!tex, w: tex?.width ?? null, h: tex?.height ?? null,
-        own: m?.own ?? null, ms: Math.round(performance.now() - t0) });
+        own: m?.own ?? null, hole, ms: Math.round(performance.now() - t0) });
     } catch (e) { out.push({ id, error: String(e?.message ?? e) }); }
   }
   return out;
@@ -759,6 +774,8 @@ try {
     check(m.test && m.loads, `the ${m.id} map is made (a test scene) and its picture loads`, `${m.name}: ${m.src} ${m.w} x ${m.h}, ${m.ms} ms`);
     if (m.art) check(m.src === m.art, `the ${m.id} map shows its unlabelled picture`, { src: m.src, art: m.art });
     info(`${m.id}: ${m.kind}, own scale ${m.own ? `${Math.round(m.own.across)} x ${Math.round(m.own.down)} mi` : "none (the sheet's)"}`);
+    if (m.hole?.skipped) info(`${m.id}: the hole's drop not tried (${m.hole.skipped})`);
+    else if (m.hole) check(m.hole.ev === null && m.hole.back <= m.hole.size, `${m.id}: a drop on its inset is no travel, and the token goes back`, m.hole);
   }
 } catch (e) { fail("the new maps", e.message); }
 

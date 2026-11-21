@@ -351,7 +351,8 @@ export function chain(catalogue, sheets) {
         const r = t.error ? t : fitTies(t.ties, { reach: f.reach ?? null, smooth: f.smooth ?? null, warp: f.warp !== false });
         if (r.error) errors.push(r.error.startsWith(`${e.id}:`) ? r.error : `${e.id}: ${r.error}`); else { m = r.m; warp = r.warp ?? null; }
       }
-      if (m) out.push({ id: e.id, title: e.title, kind: e.kind, official: true, m, warp, span: span(m), own });
+      const holes = (Array.isArray(f.holes) ? f.holes : []).filter((h) => Array.isArray(h) && h.length === 4).map((h) => h.map(Number));
+      if (m) out.push({ id: e.id, title: e.title, kind: e.kind, official: true, m, warp, span: span(m), own, ...(holes.length ? { holes } : {}) });
     }
     if (later.length === todo.length) { for (const e of later) errors.push(`${e.id}: it hangs on "${e.fit.via ?? e.fit.crop?.of ?? e.fit.on}", which never got a fit`); break; }
     todo = later;
@@ -365,8 +366,11 @@ export function chain(catalogue, sheets) {
 export function holds(map, w, margin = 0) {
   if (map.kind === "town") return Math.hypot(w[0] - map.at[0], w[1] - map.at[1]) <= map.reach;
   const p = toMap(map, w);
-  return !!p && p[0] >= -margin && p[0] <= 100 + margin && p[1] >= -margin && p[1] <= 100 + margin;
+  return !!p && p[0] >= -margin && p[0] <= 100 + margin && p[1] >= -margin && p[1] <= 100 + margin && !inHole(map, p);
 }
+// A map's holes: boxes on its picture drawn at another scale (an inset), [left, top, right, bottom] per cent of the
+// picture (catalogue fit.holes). A point there is not on that map: no token, pin or trail dot is shown in it.
+export const inHole = (map, u) => !!u && (map?.holes ?? []).some(([l, t, r, b]) => u[0] >= l && u[0] <= r && u[1] >= t && u[1] <= b);
 export const holdsAll = (map, pts, margin = 0) => pts.every((w) => holds(map, w, margin));
 // An official map beats a cut of the sheet when it shows a similar span: a cut counts as this much wider.
 export const CUT_PENALTY = 1.5;

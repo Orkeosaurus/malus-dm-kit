@@ -370,3 +370,18 @@ test("a map drawn as another (the same survey at another scale) goes through tha
   assert.ok(G.dist(t.ties[0].world, G.toWorld(prov, A(60, 60))) < 1e-6);
   assert.match(G.onFit({ on: "nowhere", ties: [] }, ch.maps).error, /nowhere/);
 });
+
+test("a map's hole (an inset at another scale) holds no point, and the map beside it does", () => {
+  const cat = CAT.map((e) => (e.id === "province" ? { ...e, fit: { ...e.fit, holes: [[0, 0, 40, 30], ["bad"]] } } : e));
+  const ch = G.chain(cat, SHEETS);
+  const prov = ch.maps.find((m) => m.id === "province");
+  assert.deepEqual(prov.holes, [[0, 0, 40, 30]]);                       // a malformed box is dropped
+  const inHole = G.toWorld(prov, [20, 15]), beside = G.toWorld(prov, [60, 60]);
+  assert.equal(G.inHole(prov, [20, 15]), true);
+  assert.equal(G.inHole(prov, [60, 60]), false);
+  assert.equal(G.holds(prov, inHole), false);
+  assert.equal(G.holds(prov, beside), true);
+  assert.notEqual(G.restingMap(ch.maps, [inHole])?.id, "province");      // a wider map shows it
+  assert.equal(G.restingMap(ch.maps, [beside])?.id, "province");
+  assert.equal(ch.maps.find((m) => m.id === "north").holes, undefined);
+});

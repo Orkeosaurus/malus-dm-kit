@@ -122,10 +122,13 @@ export function sceneToWorld(scene, p) {
   const r = rectOf(scene);
   return G.toWorld(tf(scene), [(p.x - r.x) / r.w * 100, (p.y - r.y) / r.h * 100]);   // m and its warp
 }
+// the chain's map of a travel scene (for its holes: an inset drawn at another scale is not on the map)
+const chainMap = (scene) => (chainCache?.maps ?? []).find((m) => m.id === tf(scene)?.map) ?? null;
 export function worldToScene(scene, w, margin = 0) {
   const r = rectOf(scene), u = G.toMap(tf(scene), w);
   if (!u) return null;
-  return { x: r.x + u[0] / 100 * r.w, y: r.y + u[1] / 100 * r.h, u, inside: u[0] >= -margin && u[0] <= 100 + margin && u[1] >= -margin && u[1] <= 100 + margin };
+  return { x: r.x + u[0] / 100 * r.w, y: r.y + u[1] / 100 * r.h, u,
+    inside: u[0] >= -margin && u[0] <= 100 + margin && u[1] >= -margin && u[1] <= 100 + margin && !G.inHole(chainMap(scene), u) };
 }
 const tokenPx = (scene) => { const r = rectOf(scene); return Math.max(40, Math.round(Math.min(r.w, r.h) * TOKEN_SHARE)); };
 const worldPerPx = (scene) => G.worldSize(tf(scene).m)[0] / rectOf(scene).w;
@@ -457,8 +460,11 @@ async function syncLegs(scene, st, { only = null } = {}) {
       const path = G.pathOf(leg), q = path.map((w) => worldToScene(scene, w));
       const parts = q.every(Boolean) ? G.clipPath(q.map((x) => [x.x, x.y]), rect) : [];
       const len = parts.reduce((n, [a, b]) => n + G.dist(a, b), 0), now = (leg.t ?? 0) >= (st.journeyStart ?? 0);
-      if (len >= Math.max(2, size * 0.3)) for (const [x, y] of G.dotsOn(parts, now ? step : step * 2, now ? NOW_DOTS : OLD_DOTS))
+      const cm = chainMap(scene);
+      if (len >= Math.max(2, size * 0.3)) for (const [x, y] of G.dotsOn(parts, now ? step : step * 2, now ? NOW_DOTS : OLD_DOTS)) {
+        if (G.inHole(cm, [(x - r.x) / r.w * 100, (y - r.y) / r.h * 100])) continue;     // not across an inset
         list.push({ x: Math.round(x - dw / 2), y: Math.round(y - dw / 2), alpha: now ? 0.8 : 0.3 });
+      }
     }
     want.set(leg.id, list);
   }
@@ -950,7 +956,12 @@ export async function onDrag(td, changes, opts = {}, userId) {
 }
 async function dragged(scene, td, actor, user, space) {
   const st = readState(space), sc = scales(scene, st, chainCache), t = tf(scene);
-  const w = sceneToWorld(scene, centreOf(td)).map((v) => Math.round(v));
+  const c0 = centreOf(td), r0 = rectOf(scene);
+  if (G.inHole(chainMap(scene), [(c0.x - r0.x) / r0.w * 100, (c0.y - r0.y) / r0.h * 100])) {   // dropped on an inset: back it goes
+    await syncTokens(scene, st, space, { only: [actor.id], fanned: false });
+    return null;
+  }
+  const w = sceneToWorld(scene, c0).map((v) => Math.round(v));
   const old = st.pcs?.[actor.id]?.w ?? null;
   if (old && G.dist(old, w) < sc.size * 0.3) return null;                // a nudge, not a journey
   const now = Date.now();

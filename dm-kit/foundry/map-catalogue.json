@@ -3890,7 +3890,7 @@
     "region",
     "map"
    ],
-   "says": "Dwarfs module map of Karaz Ankor, the dwarf realm along the Worlds Edge Mountains, from Altdorf and Praag in the north to Karak Azul (no printed scale: miles come from the world sheet). Players see the unlabelled map (the labelled one marks skaven lairs and fallen holds). The box at its top left is an inset of Karak Eight Peaks at another scale: a token dropped in it lands wrong.",
+   "says": "Dwarfs module map of Karaz Ankor, the dwarf realm along the Worlds Edge Mountains, from Altdorf and Praag in the north to Karak Azul (no printed scale: miles come from the world sheet). Players see the unlabelled map (the labelled one marks skaven lairs and fallen holds). The box at its top left is an inset of Karak Eight Peaks at another scale, kept out of travel (fit.holes, measured on the PC 2026-11-21): no token, pin or trail is shown in it, and a token dropped there goes back.",
    "mood": "road",
    "scale": null,
    "aliases": [
@@ -4012,7 +4012,15 @@
       ]
      }
     ],
-    "note": "here: per cent of the scene (the module's own pins sit on the icons), read on the PC 2026-11-20 (look.mjs --build2), on each town's dot or symbol; world from the sheet's tiles (Marienburg, Middenheim, Salzenmund and Altdorf from world-sheets.json names). The top-left inset (4-46% across, 3-22% down) is Karak Eight Peaks at another scale: its pins are not tied. Karak Ziflin left out (far north-west of Karak Norn here, just south of it on the sheet)."
+    "note": "here: per cent of the scene (the module's own pins sit on the icons), read on the PC 2026-11-20 (look.mjs --build2), on each town's dot or symbol; world from the sheet's tiles (Marienburg, Middenheim, Salzenmund and Altdorf from world-sheets.json names). The top-left inset (4-46% across, 3-22% down) is Karak Eight Peaks at another scale: its pins are not tied. Karak Ziflin left out (far north-west of Karak Norn here, just south of it on the sheet).",
+    "holes": [
+     [
+      3.7,
+      2.8,
+      46.6,
+      22.8
+     ]
+    ]
    }
   },
   {
