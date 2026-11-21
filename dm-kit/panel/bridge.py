@@ -149,8 +149,8 @@ the fight's log panel\\logs\\fight-<mode>-<stamp>.md), its "> Fight: to the DM <
 and the DM answers that message and finishes the fight), or a failure (an error, a timeout, its process gone, its
 conversation past 100K: the fight so far word for word, no report). The DM's alerts, nudges and refresh wait meanwhile.
   GET  /fight         ?mode=  its switch, a brief waiting, the fight now (turns, size), the last one, the folder's check
-  POST /fight         {mode, kill: true}  end the desk's process mid-fight (the PC test); {mode, set: haiku|sonnet, seconds}
-                      the PC test's own switch for a while (never written to a file)
+  POST /fight         {mode, kill: true}  end the desk's process mid-fight (the PC test); {mode, set: sonnet, seconds}
+                      the PC test's own switch, the mode's fights held with the DM for a while (never in a file)
 """
 import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -824,6 +824,10 @@ class DM:
                     if self.state.get("session_id") != ev["session_id"]:
                         self.state["session_id"] = ev["session_id"]
                         self._save()
+            if desk is not None and (desk.closed or self.turn_proc is not proc):
+                if t == "result":                # what a closed desk still had buffered: never the DM's turn's text,
+                    log(f"fight desk ({self.mode}): a late answer from a closed fight desk, not shown")   # beats or count
+                continue
             if t == "assistant":
                 self.meter.feed(ev)
                 for c in (ev.get("message") or {}).get("content", []):
@@ -847,9 +851,6 @@ class DM:
                     log(f"fight desk ({self.mode}): Claude Code squeezed its conversation")
             elif t == "result":
                 self._metered(ev, desk)
-                if desk is not None and (desk.closed or self.turn_proc is not proc):
-                    log(f"fight desk ({self.mode}): a late answer from a closed fight desk, not shown")
-                    continue
                 if self.turn_kind in RF.KINDS:            # a handover or start-up turn: nothing reaches the table
                     self.turn_reply = "\n\n".join(self.turn_text).strip() or str(ev.get("result") or "").strip()
                     self.turn_outcome = "error" if ev.get("is_error") else "ok"
@@ -1465,13 +1466,17 @@ class DM:
                     text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}")
             if prompt is None:
                 continue
-            self._turn(kind, prompt, whisper_pc, c)
-            if self.lost:
-                try:
-                    self._recover(kind, prompt, whisper_pc, c)
-                except Exception as e:
-                    log(f"recovery error ({self.mode}): {e!r}")
-                    self._end_quiet_turn()
+            self._dm_turn(kind, prompt, whisper_pc, c)
+
+    def _dm_turn(self, kind, prompt, whisper_pc, c):
+        """The DM's turn, and a fresh conversation when its own could not be resumed (the same prompt goes again)."""
+        self._turn(kind, prompt, whisper_pc, c)
+        if self.lost:
+            try:
+                self._recover(kind, prompt, whisper_pc, c)
+            except Exception as e:
+                log(f"recovery error ({self.mode}): {e!r}")
+                self._end_quiet_turn()
 
     def _begin_turn(self, kind, whisper_pc):
         """A turn the table may see begins (the DM's or the fight desk's)."""
@@ -1829,30 +1834,39 @@ class DM:
 
     def _desk_item(self, kind, text, whisper_pc, extra, c):
         """A player line, whisper or roll during the desk's fight: the desk answers it, or hands it to the DM with the
-        fight's report (or the fight so far when the desk failed). False: the worker gives it to the DM as usual."""
-        desk = self.desk or self._desk_open(kind, text, extra)
+        fight's report (or the fight so far when the desk failed). False: the worker gives it to the DM as usual (with
+        the report on top when the tracker's fight ended without the desk's "> Combat: end")."""
+        desk = self.desk
+        if desk is not None and self.seams.get("fight end", 0) > desk.t0:
+            log(f"fight desk ({self.mode}): the combat tracker's fight ended without its '> Combat: end'")
+            self._desk_close(desk, how="ended", why="the combat tracker has no fight any more",
+                             report=self._desk_report(desk, "ended", "the combat tracker has no fight any more"))
+            return False
+        desk = desk or self._desk_open(kind, text, extra)
         if desk is None:
             return False
         try:
             prompt = self._compose(kind, text, c, extra, desk=desk)
         except Exception as e:                    # never lose a player's message to the helper
             log(f"fight desk compose error: {e!r}")
-            prompt = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
+            prompt = time.strftime(CLOCK_LINE) + "\n" + (text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}")
         body = prompt
         if desk.intro:
             clock, _, rest = prompt.partition("\n")
             prompt = f"{clock}\n{desk.intro}\n\n{rest}" if rest else f"{desk.intro}\n\n{clock}"
             desk.intro = None
         res = self._desk_turn(desk, kind, prompt, whisper_pc, c)
+        cut = self.early_sent                     # its answer had begun at the table: the DM must not tell it twice
         if res != "ok":
-            self._desk_close(desk, failed={"error": "its turn ended in an error",
-                                           "timeout": f"it took longer than {FD.TURN_SECONDS} s",
-                                           "died": "its process stopped"}.get(res, res))
-            self._turn(kind, self._with_prefix(body), whisper_pc, c)    # the DM answers the same message
+            self._desk_close(desk, cut=cut, failed={"error": "its turn ended in an error",
+                                                    "timeout": f"it took longer than {FD.TURN_SECONDS} s",
+                                                    "died": "its process stopped",
+                                                    "empty": "it gave no answer"}.get(res, res))
+            self._dm_turn(kind, self._with_prefix(body), whisper_pc, c)    # the DM answers the same message
             return True
         if desk.back:
-            self._desk_close(desk, how="handback", report=self._desk_report(desk, "handback", desk.back))
-            self._turn(kind, self._with_prefix(body), whisper_pc, c)
+            self._desk_close(desk, how="handback", cut=cut, report=self._desk_report(desk, "handback", desk.back))
+            self._dm_turn(kind, self._with_prefix(body), whisper_pc, c)
             return True
         if desk.ended:
             self._desk_close(desk, how="ended", report=self._desk_report(desk, "ended"))
@@ -1893,8 +1907,10 @@ class DM:
             desk.proc.stdin.flush()
             if not self.turn_done.wait(FD.TURN_SECONDS):
                 res = "timeout"
+            elif self.turn_outcome is None:       # no answer: its process ended, or it answered with nothing
+                res = "died" if desk.proc is None or desk.proc.poll() is not None else "empty"
             else:
-                res = {"error": "error", None: "died"}.get(self.turn_outcome, "ok")
+                res = "error" if self.turn_outcome == "error" else "ok"
         except Exception as e:
             log(f"fight desk ({self.mode}): {e!r}")
         finally:
@@ -1925,7 +1941,7 @@ class DM:
             return None
         return reply.strip()
 
-    def _desk_close(self, desk, how=None, report=None, failed=None):
+    def _desk_close(self, desk, how=None, report=None, failed=None, why=None, cut=False):
         """The fight goes back to the DM: the fight's log, the block for the DM's next prompt, a line for the GM logins."""
         desk.closed = True
         self._desk_kill(desk)
@@ -1943,13 +1959,14 @@ class DM:
         except Exception as e:
             log(f"fight log not written: {e!r}")
             rel = None
+        whole = RF.exchanges(hist, 10_000, drop_unanswered=True)
         if failed:
-            block = FD.failed_block(failed, RF.exchanges(hist, 10_000, drop_unanswered=True), rel)
-        else:
-            block = FD.back_block(how, report, last, rel, desk.back or "")
+            block = FD.failed_block(failed, whole, rel, cut=cut)
+        else:                                     # no report: the whole fight, word for word, as after a failure
+            block = FD.back_block(how, report, last if report else whole, rel, why or desk.back or "", cut=cut)
         with self.lock:
             self.prefix.append(block)
-        rec = {"mode": self.mode, "kind": "fight", "desk": desk.id, "how": "failed" if failed else how, "why": failed or desk.back,
+        rec = {"mode": self.mode, "kind": "fight", "desk": desk.id, "how": "failed" if failed else how, "why": failed or why or desk.back,
                "turns": desk.turns, "start_ctx": desk.start_ctx, "ctx": desk.ctx, "report": bool(report),
                "seconds": round(time.time() - desk.t0, 1), "log": rel}
         self.desk_last = dict(rec, at=time.strftime("%Y-%m-%d %H:%M:%S"))
@@ -2493,9 +2510,10 @@ def fight_build():
 
 
 def fight_hold(mode, setting, seconds):
-    """POST /fight {mode, set, seconds}: the PC test's own switch for a while, never written to fight-config.json."""
-    if mode not in STATE_FILES or setting not in ("haiku", "sonnet"):
-        return {"ok": False, "error": "mode is campaign or tutorial; set is haiku or sonnet"}
+    """POST /fight {mode, set, seconds}: the PC test's own switch for a while, never written to fight-config.json. It only
+    holds a mode's fights with the DM ("sonnet"): putting fights on the desk is fight-config.json's, by Dustin's word."""
+    if mode not in STATE_FILES or setting != "sonnet":
+        return {"ok": False, "error": "mode is campaign or tutorial; set is sonnet (the desk's own switch is fight-config.json)"}
     try:
         seconds = float(seconds)
     except (TypeError, ValueError):

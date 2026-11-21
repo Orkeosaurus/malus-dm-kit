@@ -22,8 +22,9 @@ import re
 import time
 
 import refresh as RF
+import table_hand as TH
 
-MODEL = "claude-haiku-5-5"            # the table hand's model too (table_hand.MODEL)
+MODEL = TH.MODEL                      # the table hand's model
 FOLDER = r"J:\warhammer fantasy roleplay\Malus Fight"    # a sibling of the DM kit: the DM's guide never loads here
 TURN_SECONDS = 6 * 60                 # a desk turn longer than this has failed: the DM takes the fight
 REPORT_SECONDS = 3 * 60
@@ -204,7 +205,7 @@ def start_names(text):
 
 
 def order_names(text):
-    """The names in combat.js's "Initiative order: 1. Miri (14), 2. Bandit 1 (12)" ([] when there is none)."""
+    """The names in combat.js's "Initiative order: 1. Brida (14), 2. Bandit 1 (12)" ([] when there is none)."""
     m = ORDER.search(text or "")
     if not m:
         return []
@@ -305,7 +306,7 @@ REPORT_HEADINGS = ("## Who is hurt, dead, fled or taken", "## What was said that
 
 def report_prompt(why, reason=""):
     """The report the desk is asked for when the fight ends or it hands back (a turn nobody sees)."""
-    how = ("The fight is over: your '> Combat: end'." if why == "ended" else
+    how = (f"The fight is over: {reason or 'your > Combat: end'}." if why == "ended" else
            f"You handed the fight back to the DM ({reason}); it goes on with the DM.")
     return ("[Fight report. Nobody typed this, and nothing you write now is shown or spoken. " + how + " The story DM "
             "carries on from your last beat and writes the records from what you write now. Facts only, from this fight "
@@ -317,32 +318,44 @@ def _fight_path(path):
     return f"The whole fight, word for word, is in {path} (Read it for any detail)." if path else ""
 
 
-def back_block(why, report, groups, path, reason=""):
-    """The top of the DM's next prompt after the desk's fight (why: "ended" or "handback")."""
+# when the desk's answer to the message going to the DM had begun at the table (an early beat) before it came back
+CUT = ("Its answer to the message below had already begun at the table (the last DM lines above) when the fight came "
+       "back: carry on from there, without telling that part again.")
+
+
+def _so_far(groups, max_chars=FAILED_MAX_CHARS):
+    """Exchanges, word for word, cut from the front past max_chars (the fight's file has the start)."""
+    ex = RF.render_exchanges(groups)
+    if len(ex) > max_chars:
+        ex = "(The start of the fight is in the file named above.)\n" + ex[-max_chars:]
+    return ex
+
+
+def back_block(why, report, groups, path, reason="", cut=False):
+    """The top of the DM's next prompt after the desk's fight (why: "ended" or "handback"; reason: how it ended, or why
+    it came back). With no report, groups is the whole fight. cut: the desk's answer to the message had begun."""
     if why == "ended":
         head = ("[The fight desk's report. Nobody typed this. The fight since your fight brief was told at the table by "
-                "the fight desk in your voice, and it is over (its '> Combat: end'). Carry on from its last beat. Cards, "
-                "the log and accounts are yours to write as usual. " + _fight_path(path) + "]")
+                f"the fight desk in your voice, and it is over ({reason or 'its > Combat: end'}). Carry on from its last "
+                "beat. Cards, the log and accounts are yours to write as usual. " + _fight_path(path))
     else:
         head = ("[The fight desk's report. Nobody typed this. The fight since your fight brief was told at the table by "
                 f"the fight desk in your voice, and it handed the fight back to you: {reason}. The fight is still on and "
-                "it is yours to finish. The message below caused it and is unanswered: answer it. " + _fight_path(path) + "]")
-    parts = [head, (report or "(The fight desk wrote no report: read the exchanges below and the fight's file.)").strip()]
-    ex = RF.render_exchanges(groups)
+                "it is yours to finish. The message below caused it and is unanswered: answer it. " + _fight_path(path))
+    head = (head + (" " + CUT if cut else "")).strip() + "]"
+    parts = [head, (report or "(The fight desk wrote no report: the whole fight is below, word for word.)").strip()]
+    ex = _so_far(groups)
     if ex:
         parts.append(ex)
     return "\n\n".join(parts)
 
 
-def failed_block(why, groups, path, max_chars=FAILED_MAX_CHARS):
+def failed_block(why, groups, path, max_chars=FAILED_MAX_CHARS, cut=False):
     """The top of the DM's next prompt when the desk failed: the fight so far, word for word, and no report."""
-    ex = RF.render_exchanges(groups)
-    if len(ex) > max_chars:
-        ex = "(The start of the fight is in the file named above.)\n" + ex[-max_chars:]
     head = (f"[The fight desk failed ({why}), so the fight is yours again, still on. Nobody typed this. Below, word for "
             "word, is the fight since your fight brief as the table saw it. Call the DM Helper's `status`, then carry on "
-            "from the last beat. " + _fight_path(path) + "]")
-    return "\n\n".join(x for x in (head, ex) if x)
+            "from the last beat. " + _fight_path(path) + (" " + CUT if cut else "")).strip() + "]"
+    return "\n\n".join(x for x in (head, _so_far(groups, max_chars)) if x)
 
 
 # ---------- the fight's log ----------

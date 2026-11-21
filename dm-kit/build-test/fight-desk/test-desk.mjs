@@ -191,6 +191,8 @@ function dollars(lines) {
   catch (e) { info(`usage_report.py did not price the lines: ${String(e?.message ?? e).slice(0, 200)}`); return null; }
 }
 
+const usd = (n, places = 3) => "$" + n.toFixed(places);
+
 // every machine line of a reply: [{line, ok}]
 function machineLines(text) {
   const out = [];
@@ -233,7 +235,9 @@ if (want(1) || want(2) || want(4) || want(7)) {
       const lines = long.replies.filter((r) => r.onDesk).flatMap((r) => machineLines(r.text));
       const bad = lines.filter((l) => !l.ok);
       check(lines.length && !bad.length, `2. every > Combat:, > Attack: and > Test: line of the desk was well formed (${lines.length})`, bad.map((l) => l.line));
-      const writes = (log?.calls ?? []).filter((c) => /update[-_]?actor|apply[-_]?damage|set[-_]?wounds|condition/i.test(c) || /"wounds/i.test(c));
+      // (a dead NPC's "dead" Condition is the guide's own step: "Dead NPCs")
+      const writes = (log?.calls ?? []).filter((c) => /update[-_]?actor|apply[-_]?damage|set[-_]?wounds/i.test(c) || /"wounds/i.test(c)
+        || (/condition/i.test(c) && !/"dead"/i.test(c)));
       check(log && !writes.length, "2. the desk applied no number itself (no actor write for Wounds or a Condition)", writes);
       const sums = long.replies.filter((r) => r.onDesk && /^>\s*\**\s*Damage\s*:/im.test(r.text));
       check(!sums.length, "2. ... and wrote no > Damage: line", sums.map((r) => r.text.slice(0, 200)));
@@ -348,29 +352,41 @@ if (want(6)) {
 }
 
 // ---------- 7. the cost against the DM telling the same fight ----------
-if (want(7) && long?.use?.length) {
-  const hold = await post("/fight", { mode: MODE, set: "sonnet", seconds: 3600 });
-  check(hold.ok && hold.held, "7. the sandbox's switch is held on sonnet for the comparison", hold);
-  const f = await open("the same fight, told by the DM", { desk: false });
-  if (f.error) fail("7. the comparison fight started", f);
+// The desk's fight (its turns and report, and the DM's own turns in it: the order and the brief) against what the DM
+// costs telling as many turns, from the same script with the switch held on "sonnet" for --sonnet-turns replies
+if (want(7)) {
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const dmTurns = (from, to) => usageLines(Math.floor(from) - 5).filter((l) => l.mode === MODE && !l.desk && l.t <= to
+    && ["player", "roll", "raw"].includes(l.kind));
+  if (!long?.use?.length) fail("7. the long fight's turns are in usage.jsonl (nothing to compare)", long?.error ?? long?.last ?? null);
   else {
-    await play(f, { turns: SONNET_TURNS, desk: false });
-    const st = await fight();
-    check(!st.desk && !usageLines(Math.floor(f.t)).some((l) => l.desk), "7. ... and no fight desk took it", st);
-    const sonnet = usageLines(Math.floor(f.t) - 5).filter((l) => l.mode === MODE && !l.desk && ["player", "roll", "raw"].includes(l.kind));
-    const haiku = long.use.filter((l) => String(l.kind).startsWith("fight:"));
-    const [dh, ds] = [dollars(haiku), dollars(sonnet)];
-    if (dh && ds && haiku.length && sonnet.length) {
-      const sum = (a) => a.reduce((x, y) => x + y, 0);
-      const per = [sum(dh) / haiku.length, sum(ds) / sonnet.length];
-      info(`7. the desk: ${haiku.length} turns, $${sum(dh).toFixed(3)} ($${per[0].toFixed(4)} a turn); the DM: ${sonnet.length} turns, ` +
-        `$${sum(ds).toFixed(3)} ($${per[1].toFixed(4)} a turn); a ${haiku.length}-turn fight told by the DM: about $${(per[1] * haiku.length).toFixed(3)}`);
-      check(per[0] < per[1], `7. a desk turn costs less than a DM turn (${(per[1] / per[0]).toFixed(1)} times less)`);
-    } else fail("7. both fights' turns were priced", { haiku: haiku.length, sonnet: sonnet.length });
+    const hold = await post("/fight", { mode: MODE, set: "sonnet", seconds: 3600 });
+    try {
+      check(hold.ok && hold.held, "7. the sandbox's fights are held with the DM for the comparison", hold);
+      const f = await open("the same fight, told by the DM", { desk: false });
+      if (f.error) fail("7. the comparison fight started", f);
+      else {
+        await play(f, { turns: SONNET_TURNS, desk: false });
+        const st = await fight();
+        check(!st.desk && !usageLines(Math.floor(f.t)).some((l) => l.desk), "7. ... and no fight desk took it", st);
+        const desk = long.use.filter((l) => String(l.kind).startsWith("fight:"));
+        const dmInDesk = dmTurns(long.t, long.t1), sonnet = dmTurns(f.t, f.t1 + 5);
+        const [dd, dm, ds] = [dollars(desk), dollars(dmInDesk), dollars(sonnet)];
+        if (dd && dm && ds && sonnet.length) {
+          const turns = desk.filter((l) => l.kind !== "fight:report").length + dmInDesk.length;
+          const actual = sum(dd) + sum(dm), per = sum(ds) / sonnet.length, told = per * turns;
+          info(`7. on the desk: ${desk.length} desk turns ${usd(sum(dd))} and ${dmInDesk.length} DM turn(s) ${usd(sum(dm))}; ` +
+            `the DM alone: ${sonnet.length} turns at ${usd(per, 4)} a turn, so about ${usd(told)} for the same ${turns} turns`);
+          check(actual < told, `7. the fight cost less on the desk (${usd(actual)} against about ${usd(told)}, ` +
+            `${(told / actual).toFixed(1)} times less)`);
+        } else fail("7. both fights' turns were priced", { desk: desk.length, dm: dmInDesk.length, sonnet: sonnet.length });
+      }
+    } finally {
+      await post("/fight", { mode: MODE, set: "sonnet", seconds: 0 }).catch(() => {});
+      info("7. the sandbox's switch is back on fight-config.json");
+    }
+    await reset();
   }
-  await post("/fight", { mode: MODE, set: "sonnet", seconds: 0 });
-  info("7. the sandbox's switch is back on fight-config.json");
-  await reset();
 }
 
 // ---------- back to the start ----------

@@ -454,15 +454,17 @@ def check_gate(c, st, get=get_json):
                   "once the Gamemaster window is open.")
 
 
-def check_fight(c, st, guide=None, config=None):
+def check_fight(c, st, guide=None, config=None, head=None, get=get_json):
     """The fight desk (2026-11-21, brief haiku-fights-and-help.md, issue #33): every section its guide is cut from is still
-    in the DM's guide, read from the files (so it shows with the bridge down too), and where its switch sends fights."""
+    in the DM's guide and its head file is there, read from the files (so it shows with the bridge down too); the bridge's
+    own start-up check when it runs (the desk's folder made); and where its switch sends fights."""
     import fight_desk as FD
     name = "Fight desk (Haiku tells fights)"
     config = config or os.path.join(HERE, "fight-config.json")
     if not os.path.exists(config):
         return None
     fc = FD.load_config(config)
+    off = "Nothing to do before play: every fight stays with the DM tonight. Tell Claude."
     try:
         with open(guide or os.path.join(DM_DIR, "CLAUDE.md"), encoding="utf-8") as f:
             _, missing = FD.cut(f.read(), fc["sections"])
@@ -472,6 +474,17 @@ def check_fight(c, st, guide=None, config=None):
         return result("fight", name, "warn", "The DM's guide no longer has " + "; ".join(f'"{m}"' for m in missing)
                       + ", so every fight stays with the DM tonight.",
                       "Nothing to do before play. Tell Claude: the list in panel\\fight-config.json must match the guide.")
+    if not os.path.isfile(head or os.path.join(DM_DIR, "fight", "HEAD.md")):
+        return result("fight", name, "warn", "The fight desk's head file (fight\\HEAD.md) is missing, so every fight stays "
+                      "with the DM tonight.", off)
+    if st.get("health") is not None:
+        try:
+            err = ((get(c["bridge_url"] + "/fight?mode=tutorial") or {}).get("check") or {}).get("error")
+        except Exception:
+            err = None                    # the bridge's own line says when it doesn't answer
+        if err:
+            return result("fight", name, "warn", f"The bridge could not set the fight desk up ({err}), so every fight "
+                          "stays with the DM tonight.", off)
     where = {m: "the fight desk" if FD.desk_on(fc, m) else "the DM" for m in ("tutorial", "campaign")}
     return result("fight", name, "ok", f"Ready: sandbox fights go to {where['tutorial']}, campaign fights to "
                   f"{where['campaign']}.")

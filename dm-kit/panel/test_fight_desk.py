@@ -396,6 +396,9 @@ class DeskCase(unittest.TestCase):
         self.procs, self.cwds = [], []
         self.desk_answers = []          # what the desk answers, in order (each a list of events, or a callable)
         self.dm_brief = True
+        self.dm_slow = 0                # seconds the DM takes over a failed fight's prompt
+        self.report_fails = False
+        self.kill_lag = 0               # seconds before a killed process stops writing (what it had buffered)
 
         def popen(cmd, **kw):
             kw.get("stderr") and kw["stderr"].close()
@@ -407,7 +410,7 @@ class DeskCase(unittest.TestCase):
             pid = int(cmd[-1])
             for p in self.procs:
                 if p.pid == pid:
-                    p.end()
+                    threading.Timer(self.kill_lag, p.end).start() if self.kill_lag else p.end()
         B.subprocess.Popen, B.subprocess.run = popen, run
         self.d = B.DM(self.MODE)
         self.d._render_beats = lambda clip, beats: None
@@ -432,6 +435,8 @@ class DeskCase(unittest.TestCase):
 
     # ----- the scripts
     def dm_script(self, proc, prompt):
+        if self.dm_slow and "The fight desk failed" in prompt:
+            return [self.dm_slow, said(proc, f"The DM answers: {prompt[-60:]}", 42_000), result(proc)]
         if prompt.rstrip().endswith("I draw my knife."):
             text = "Steel rasps from the thug's belt.\n\n" + (BRIEF + "\n\n" if self.dm_brief else "") + "> Combat: start Thug"
             return [said(proc, text, 41_000), result(proc)]
@@ -439,6 +444,8 @@ class DeskCase(unittest.TestCase):
 
     def desk_script(self, proc, prompt):
         if "[Fight report." in prompt:
+            if self.report_fails:
+                return [result(proc, error=True, text="overloaded")]
             return [said(proc, REPORT, 25_000), result(proc)]
         step = self.desk_answers.pop(0) if self.desk_answers else "The thug circles. What do you do, Miri?"
         if callable(step):
@@ -482,6 +489,19 @@ class DeskCase(unittest.TestCase):
             return []
         with open(B.USAGE_LOG, encoding="utf-8") as f:
             return [json.loads(l)["kind"] for l in f if l.strip()]
+
+    def assert_failed_back(self, why, line):
+        self.assertIsNone(self.d.desk)
+        prompt = self.dms()[0].prompts[-1]
+        for want in (f"The fight desk failed ({why}", "still on", "status", "Combat started", "The thug swings.", line):
+            self.assertIn(want, prompt)
+        self.assertNotIn("[Fight report.", "".join(self.desks()[0].prompts))     # no report after a failure
+        self.assertTrue(self.dm_texts()[-1].startswith("The DM answers:"))
+        self.assertFalse(any(e["role"] == "error" for e in self.d.state["history"]))
+        notes = [e["text"] for e in self.d.state["history"] if e["role"] == "note"]
+        self.assertTrue(any("the desk failed" in n for n in notes))
+        self.assertTrue(all(e.get("secret") for e in self.d.state["history"] if e["role"] == "note"))
+
 
 
 class Desk(DeskCase):
@@ -532,6 +552,8 @@ class Desk(DeskCase):
         self.assertFalse(B.fight_hold(self.MODE, "sonnet", 0)["held"])
         self.assertEqual(self.d.desk_setting(), "haiku")
         self.assertFalse(B.fight_hold(self.MODE, "opus", 60)["ok"])
+        self.assertFalse(B.fight_hold("campaign", "haiku", 60)["ok"])    # never the campaign onto the desk by a call
+        self.assertFalse(B.fight_hold(self.MODE, "haiku", 60)["ok"])
 
     def test_a_fight_between_pcs_keeps_the_dm(self):
         self.say("[As Miri (Tutorial), played by Sable] I draw my knife.")
@@ -662,18 +684,6 @@ class Desk(DeskCase):
         self.say("[As Miri (Tutorial), played by Sable] I stab him.")
         self.assert_failed_back("its process stopped", "I stab him.")
 
-    def assert_failed_back(self, why, line):
-        self.assertIsNone(self.d.desk)
-        prompt = self.dms()[0].prompts[-1]
-        for want in (f"The fight desk failed ({why}", "still on", "status", "Combat started", "The thug swings.", line):
-            self.assertIn(want, prompt)
-        self.assertNotIn("[Fight report.", "".join(self.desks()[0].prompts))     # no report after a failure
-        self.assertTrue(self.dm_texts()[-1].startswith("The DM answers:"))
-        self.assertFalse(any(e["role"] == "error" for e in self.d.state["history"]))
-        notes = [e["text"] for e in self.d.state["history"] if e["role"] == "note"]
-        self.assertTrue(any("the desk failed" in n for n in notes))
-        self.assertTrue(all(e.get("secret") for e in self.d.state["history"] if e["role"] == "note"))
-
     def test_the_90k_line_and_the_100k_hand_back(self):
         self.desk_answers = [lambda proc, prompt: [said(proc, "The thug swings.", 95_000), result(proc)],
                              lambda proc, prompt: [said(proc, "The thug swings again.", 99_000), result(proc)],
@@ -723,6 +733,100 @@ class Desk(DeskCase):
         self.assertEqual(st["desk"]["start_ctx"], 21_000)
         self.assertEqual(st["check"]["missing"], [])
         self.assertGreater(st["check"]["tokens"], 3000)
+
+
+
+class Review(DeskCase):
+    """The code review's findings (2026-11-21): each one a test."""
+    def test_a_closed_desks_late_words_never_reach_the_dm(self):
+        FD.TURN_SECONDS, self.dm_slow, self.kill_lag = 0.3, 1.0, 1.5
+        self.desk_answers = ["The thug swings.", lambda proc, prompt: [0.6, said(proc, "Too late."), result(proc)]]
+        try:
+            self.open_fight()
+            self.d.say("[As Miri (Tutorial), played by Sable] I stab him.")
+            self.wait(lambda: any("The DM answers" in t for t in self.dm_texts()), "the DM's answer", 5)
+            self.idle()
+        finally:
+            FD.TURN_SECONDS = _SAVED["TURN_SECONDS"]
+        self.assertFalse(any("Too late." in t for t in self.dm_texts()))
+        kinds = self.usage_kinds()
+        self.assertEqual(kinds[kinds.index("fight") + 1:], ["player"])     # the DM's own line, nothing of the desk's
+
+    def test_a_beat_shown_before_a_failure_is_not_told_twice(self):
+        self.d.story_box = True
+        self.desk_answers = ["The thug swings.", lambda proc, prompt: [said(proc, "The thug lunges at Miri."), tool(proc), "die"]]
+        self.open_fight()
+        self.say("[As Miri (Tutorial), played by Sable] I stab him.")
+        self.assertIn("The thug lunges at Miri.", self.dm_texts())               # shown early, before the tool
+        prompt = self.dms()[0].prompts[-1]
+        self.assertIn("without telling that part again", prompt)
+        self.assertIn("The thug lunges at Miri.", prompt)
+
+    def test_a_beat_shown_before_a_hand_back_is_not_told_twice(self):
+        self.d.story_box = True
+        self.desk_answers = [lambda proc, prompt: [said(proc, "The thug drops his blade."), tool(proc),
+                                                   said(proc, "> Fight: to the DM he yields"), result(proc)]]
+        self.open_fight()
+        prompt = self.dms()[0].prompts[-1]
+        self.assertIn("he yields", prompt)
+        self.assertIn("without telling that part again", prompt)
+
+    def test_a_compose_error_keeps_the_message_whole(self):
+        orig = self.d._compose
+
+        def compose(kind, text, c, extra, desk=None):
+            if desk is not None:
+                raise RuntimeError("a broken digest")
+            return orig(kind, text, c, extra)
+        self.d._compose = compose
+        self.say("[As Miri (Tutorial), played by Sable] I draw my knife.")
+        self.say("[As Miri (Tutorial), played by Sable] I lunge.\nAnd shout.")
+        first = self.desks()[0].prompts[0]
+        self.assertIn("I lunge.\nAnd shout.", first)                          # the intro never splits it
+        self.assertLess(first.index("[fight brief]"), first.index("I lunge."))
+        self.assertTrue(first.startswith("[Clock "))
+
+    def test_no_report_gives_the_dm_the_whole_fight(self):
+        self.report_fails = True
+        self.desk_answers = [f"Blow {i}." for i in range(1, 8)] + ["The thug runs.\n> Combat: end"]
+        self.open_fight()
+        for i in range(1, 8):
+            self.say(f"[As Miri (Tutorial), played by Sable] I strike {i}.")
+        self.say("[As Miri (Tutorial), played by Sable] I wipe my knife.")
+        back = self.dms()[0].prompts[-1]
+        for want in ("[The fight desk's report.", "wrote no report", "Combat started", "I strike 1.", "The thug runs."):
+            self.assertIn(want, back)
+
+    def test_a_fight_ended_on_the_tracker_goes_back_with_the_report(self):
+        self.open_fight()
+        self.d.seams["fight end"] = time.time()          # the table's window: the tracker has no fight any more
+        self.say("[As Miri (Tutorial), played by Sable] I wipe my knife.")
+        self.assertIsNone(self.d.desk)
+        self.assertIn("[Fight report.", self.desks()[0].prompts[-1])
+        back = self.dms()[0].prompts[-1]
+        for want in ("[The fight desk's report.", "it is over", "Thug 1 fled", "I wipe my knife."):
+            self.assertIn(want, back)
+        self.assertEqual(self.d.desk_last["how"], "ended")
+
+    def test_a_lost_conversation_after_a_hand_back_is_recovered(self):
+        self.desk_answers = [lambda proc, prompt: [said(proc, "> Fight: to the DM a parley"), result(proc)]]
+        orig, got = self.d._turn, []
+
+        def turn(kind, prompt, whisper_pc, c):
+            orig(kind, prompt, whisper_pc, c)
+            if "[The fight desk's report." in prompt:
+                self.d.lost = True                            # the DM's conversation could not be resumed
+        self.d._turn = turn
+        self.d._recover = lambda kind, prompt, whisper_pc, c: (got.append(prompt), setattr(self.d, "lost", False))
+        self.open_fight()
+        self.assertEqual(len(got), 1)
+        self.assertIn("[The fight desk's report.", got[0])           # the same prompt, its report and all
+
+    def test_an_empty_answer_goes_to_the_dm(self):
+        self.desk_answers = ["The thug swings.", lambda proc, prompt: [result(proc, text="")]]
+        self.open_fight()
+        self.say("[As Miri (Tutorial), played by Sable] I stab him.")
+        self.assert_failed_back("it gave no answer", "I stab him.")
 
 
 if __name__ == "__main__":

@@ -238,13 +238,24 @@ taken where the brief left a choice (not Dustin's decisions; tell him if asked):
 - **"`panel.js` cuts the brief"**: the bridge cuts the brief and the `> Fight:` line before they
   reach the history, and `private.js` (the panel's viewer filter, where whisper blocks are
   hidden) drops them too, should one ever get through.
-- **The PC test's switch**: `POST /fight {mode, set, seconds}` holds a mode's switch in memory
-  (never in `fight-config.json`), `POST /fight {mode, kill: true}` ends the desk's process
-  (check 5). The usage report gives the desk its own lines (`fight:<kind>`, `fight`).
+- **The PC test's switch**: `POST /fight {mode, set: "sonnet", seconds}` holds a mode's fights
+  with the DM for a while, in memory (it can never put fights on the desk: that is
+  `fight-config.json`'s, by Dustin's word); `POST /fight {mode, kill: true}` ends the desk's
+  process (check 5). The usage report gives the desk its own lines (`fight:<kind>`, `fight`).
+- **"A fight is never lost or stalled"** (from the code review): a fight the combat tracker ended
+  without the desk's `> Combat: end` (ended in Foundry, or the line forgotten) goes back at the
+  next message as an ended fight, report and all; an empty answer is a failure ("it gave no
+  answer"); a report that never comes gives the DM the whole fight word for word; when the desk's
+  answer had begun at the table before a failure or a hand-back, the DM is told to carry on from
+  it, not tell it again; the DM's turn after a hand-back gets the usual fresh-conversation
+  recovery.
 - **PC test check 2** brings the Test Bandit to 1 Wound by code after `--turns` desk replies (15),
   so the fight ends with `> Combat: end` within the run. Checks 2 and 4 are judged by one Sonnet
   call each with no tools (Rule Zero; the five answers against the fight's record). Check 6 runs
-  the gatekeeper's own test (`test-gate.mjs --only 2,3,5`).
+  the gatekeeper's own test (`test-gate.mjs --only 2,3,5`). **Check 7** plays the same script with
+  the DM for 6 replies (`--sonnet-turns`, to keep the Sonnet turns near the brief's 10) and prices
+  the desk's fight (its turns, its report, the DM's order and brief) against the DM's cost a turn
+  times as many turns, all by `usage_report.py`'s prices.
 
 PC step: `node dm-kit/build-test/fight-desk/test-desk.mjs` (about 45 minutes: about 50 Haiku
 turns, 15 Sonnet turns and two judge calls; the sandbox only). Then Dustin plays a sandbox fight on

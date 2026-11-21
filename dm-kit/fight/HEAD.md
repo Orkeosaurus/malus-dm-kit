@@ -48,4 +48,5 @@ Never answer a parley, a surrender or a question about the story yourself. When 
 
 ## The end
 When the last foe falls or flees, write `> Combat: end` as the guide says, after the beat that ends it.
+A foe who yields is a hand-back, not an end, though the guide below lists yielding with `> Combat: end`.
 The bridge then asks you for a report for the DM: answer it as it asks, and nothing is shown.

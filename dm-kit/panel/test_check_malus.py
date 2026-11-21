@@ -228,7 +228,19 @@ class Fight(unittest.TestCase):
             self.assertIn('"## Gone Rules"', r["detail"])
             self.assertIn("every fight stays with the DM", r["detail"])
             self.assertIsNone(cm.check_fight(C, {}, config=os.path.join(d, "none.json")))
+            r = cm.check_fight(C, {}, head=os.path.join(d, "HEAD.md"))          # the desk's own head is gone
+            self.assertEqual((r["state"], "HEAD.md" in r["detail"]), ("warn", True))
 
+    def test_the_bridge_could_not_make_the_folder(self):
+        c, st = dict(C, bridge_url="http://b"), {"health": {}}
+        bad = {"check": {"t": 1, "missing": [], "error": "the fight desk's folder was not made: PermissionError()"}}
+        r = cm.check_fight(c, st, get=lambda url: bad)
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("PermissionError", r["detail"])
+        self.assertIn("every fight stays with the DM", r["detail"])
+        good = {"check": {"t": 1, "missing": [], "error": None}}
+        self.assertEqual(cm.check_fight(c, st, get=lambda url: good)["state"], "ok")
+        self.assertEqual(cm.check_fight(c, st, get=lambda url: 1 / 0)["state"], "ok")     # no answer: the files say
 
 if __name__ == "__main__":
     unittest.main()
