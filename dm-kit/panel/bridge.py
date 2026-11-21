@@ -391,6 +391,7 @@ class DM:
             self.kill()                           # the old process holds the old conversation in memory
             self._archive(self.state)
             self.seams, self.roll_pending, self.prefix, self.squeezed, self.fight_said = {}, False, [], False, None
+            self.refresh_asked, self.refresh_keep = False, None
             self.state = {"session_id": None, "last_used": now, "history": []}
             self._save()
         log(f"{self.mode}: {hours:.1f} h since the DM was last used (over {RESUME_HOURS} h): "
@@ -501,6 +502,7 @@ class DM:
                     "asked": self.refresh_asked,
                     "failures": st.get("refresh_failures", 0), "last_fail_t": st.get("refresh_fail_t"),
                     "has_conversation": bool(st.get("session_id")),
+                    "stale": self._stale(st, now),
                     "elsewhere": bool(TABLE.get("mode")) and TABLE["mode"] != self.mode}
 
     def refresh_due(self, now, rc):
@@ -520,9 +522,11 @@ class DM:
         """POST /refresh: refresh at the next moment no block forbids, whatever the size. keep: carry that many
         exchanges instead of the setting's keep_exchanges, this once (the PC test's quiz uses it)."""
         with self.lock:
-            has = bool(self.state.get("session_id"))
+            has, stale = bool(self.state.get("session_id")), self._stale(self.state)
         if not has:
             return {"ok": False, "error": "this mode has no conversation to refresh yet"}
+        if stale:
+            return {"ok": False, "error": "this conversation is from an earlier night: the next message starts a fresh one"}
         if keep is not None and not (isinstance(keep, int) and not isinstance(keep, bool) and 0 <= keep <= 50):
             return {"ok": False, "error": "keep is a whole number of exchanges, 0 to 50"}
         self.refresh_asked, self.refresh_keep = True, keep

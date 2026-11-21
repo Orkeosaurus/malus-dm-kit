@@ -47,6 +47,17 @@ class When(unittest.TestCase):
         self.assertIsNone(RF.decide(facts(ctx=900_000, base=80_000, elsewhere=True), C, NOW))
         self.assertEqual(RF.decide(facts(ctx=90_000, base=80_000, elsewhere=True, asked=True), C, NOW), "asked")
 
+    def test_never_an_earlier_nights_conversation_not_even_asked(self):
+        self.assertIsNone(RF.decide(facts(ctx=900_000, base=80_000, stale=True), C, NOW))
+        self.assertIsNone(RF.decide(facts(ctx=900_000, base=80_000, stale=True, asked=True), C, NOW))
+
+    def test_a_table_that_has_stopped_waits_unless_asked(self):
+        quiet = dict(ctx=900_000, base=80_000, last_reply_end=NOW - 30)
+        self.assertEqual(RF.decide(facts(last_activity=NOW - RF.ACTIVE_SECONDS + 60, **quiet), C, NOW), "hard line")
+        self.assertIsNone(RF.decide(facts(last_activity=NOW - RF.ACTIVE_SECONDS, **quiet), C, NOW))
+        self.assertIsNone(RF.decide(facts(last_activity=0, **quiet), C, NOW))          # a bridge just started
+        self.assertEqual(RF.decide(facts(last_activity=0, asked=True, **quiet), C, NOW), "asked")
+
     def test_a_fight_is_never_interrupted_however_long(self):
         self.assertIsNone(RF.decide(facts(ctx=900_000, base=80_000, fight=True), C, NOW))
 
@@ -664,6 +675,21 @@ class Bridge(BridgeCase):
         d.tick(time.time(), W.DEFAULTS, rc)
         self.assertEqual(d.inbox.get_nowait(), ("handover", "quiet"))
 
+    def test_no_refresh_after_a_restart_or_on_an_earlier_nights_conversation(self):
+        d = self.d
+        d.state["ctx"], d.state["ctx_base"] = 300_000, 80_000          # grown, from the state file
+        d.sched = W.AlertScheduler()                                   # a bridge just started: no activity yet
+        self.assertFalse(d.refresh_due(time.time(), dict(RF.DEFAULTS)))
+        d.sched.activity(time.time() - 60)
+        d.state["last_used"] = time.time() - (B.RESUME_HOURS + 1) * 3600
+        self.assertFalse(d.refresh_due(time.time(), dict(RF.DEFAULTS)))
+        self.assertFalse(d.ask_refresh()["ok"])
+        d.state["last_used"] = time.time()
+        self.assertTrue(d.ask_refresh()["ok"])
+        d.state["last_used"] = time.time() - (B.RESUME_HOURS + 1) * 3600
+        self.assertTrue(d.fresh_if_stale())
+        self.assertFalse(d.refresh_asked)                              # the new night's conversation is not refreshed
+
     def test_asked_refresh(self):
         d = self.d
         self.assertEqual(d.ask_refresh(), {"ok": True, "asked": True})
@@ -722,6 +748,7 @@ class CampaignNudges(BridgeCase):
     def test_no_campaign_refresh_while_the_table_is_in_the_sandbox(self):
         d = self.d
         d.state["ctx"], d.state["ctx_base"] = 300_000, 80_000          # far past the hard line
+        d.sched.activity(time.time() - 60)
         B.TABLE.update(mode="tutorial", seen=time.time())
         self.assertFalse(d.refresh_due(time.time(), dict(RF.DEFAULTS)))
         self.assertTrue(d.inbox.empty())

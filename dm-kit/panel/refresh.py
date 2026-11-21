@@ -28,6 +28,7 @@ DEFAULTS = {
 }
 WHISPER_SECONDS = 120     # a private whisper exchange this recent blocks a refresh
 TIME_SEAM_SECONDS = 3600  # game time moving this much is a seam
+ACTIVE_SECONDS = 3600     # nobody has typed, rolled or moved for this long: the table has stopped, no refresh
 MIN_NOTE_CHARS = 500      # a shorter handover note is not accepted
 BASE_GUESS = 80000        # a conversation from before this build has no measured start: assume this
 WHISPERS_MAX_CHARS = 12000
@@ -133,9 +134,12 @@ def decide(f, c, now):
     """Whether to refresh now: the reason ("asked", "hard line" or a seam), or None.
     f: idle, fight, table_state, roll_pending, last_whisper_t, seams {name: t}, last_activity,
     last_reply_end, ctx, base, asked, failures, last_fail_t, has_conversation, elsewhere (the table's
-    active scene belongs to the other mode: only an asked refresh goes ahead)."""
+    active scene belongs to the other mode: only an asked refresh goes ahead), stale (unused for more than
+    the 8-hour rule: never, not even asked)."""
     if not f.get("has_conversation"):
         return None
+    if f.get("stale"):
+        return None                       # an earlier night's: the next message starts a fresh conversation anyway
     if blocks(f, now):
         return None
     if f.get("asked"):
@@ -144,6 +148,8 @@ def decide(f, c, now):
         return None
     if f.get("elsewhere"):
         return None                       # the table is on the other mode's scene: no next request may come tonight
+    if now - (f.get("last_activity") or 0) >= ACTIVE_SECONDS:
+        return None                       # the table has stopped (or the bridge has just started): no next request yet
     if f.get("failures", 0) >= c["max_failures"]:
         return None                       # stopped for the night
     if f.get("failures") and now - (f.get("last_fail_t") or 0) < c["retry_minutes"] * 60:
