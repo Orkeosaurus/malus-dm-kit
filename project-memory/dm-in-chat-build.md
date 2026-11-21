@@ -1,14 +1,14 @@
 ---
 name: dm-in-chat-build
-description: Build state of issue #25 (DM in normal chat + what players see) - Build 3 ON MAIN 2026-11-21 (128aa3f, 2b53e30 on bff21ab), PC step running from 11:15 UTC; Builds 1 and 2 not started
+description: Build state of issue #25 (DM in normal chat + what players see) - Build 3 ON MAIN 2026-11-21 (463aade, 14e6346; mirror 838818f), PC step running from 11:20 UTC; Builds 1 and 2 not started
 metadata:
   type: project
-  modified: 2026-11-21T11:10:54.369Z
+  modified: 2026-11-21T11:12:36.808Z
 ---
 
 Thread "start issue 25" (Dustin, 2026-11-21). Design and answers: [[dm-in-chat-design]] (don't re-ask). Rule: builds follow the mattpocock implement skill's steps ([[workflow-rules-and-skills]]).
 
-**Build 3 (what players see): written, code-reviewed, pushed to main 2026-11-21 ~11:15 UTC as 128aa3f + 2b53e30 on top of bff21ab; PC step started then.** Cloud checks passed on that base: panel 366, timeline OK, node 295.
+**Build 3 (what players see): written, code-reviewed, pushed to main 2026-11-21 ~11:20 UTC as 463aade + 14e6346 (on 804894c); PC step started then (Remote Control session in the clone).** Cloud checks passed on that base: panel 366, timeline OK, node 295.
 - `inview.js` (pure, `tools/test/inview.test.mjs`): the DM's `[In view of <PC>, from Foundry (...)]` block and the `/look` card. `view.js` reads the map (sender's screen via token.isVisible, else walls only via DMHelperWatch.clearSight); `look.js` = `/look`; `panel.js send()` adds `sight`, `direct()` turns it into `view`; `watch.js` posts `views` (every PC, walls only) and `pc` on presence.
 - `dm-kit/panel/scene.py` + `bridge.py`: per-DM `scene_due` mark ("[Set the scene first: <why>...]") set at bridge start when the conversation has no DM reply yet, New session, sandbox reset, a new night (RESUME_HOURS), a scene change to a non-GM-screen map, and "Combat started" (with every PC's block); cleared by a delivered reply with a non-"> " line. Late joiner (600 s away rule) gets the JOINED catch-up line on the next turn. bridge.log lines: "scene due", "table lines", "in view", "scene set".
 - Guide: dm-kit/CLAUDE.md "Scenes", "Your voice", "No dead air", "Places on the fly", "NPC cards", "DM Helper: eyes on the table"; SANDBOX.md "The opening" (must stay under 8 KB: test_sandbox).
