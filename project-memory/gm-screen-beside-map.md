@@ -3,7 +3,7 @@ name: gm-screen-beside-map
 description: Issue #41 answered (Dustin, 2026-11-21: "gm screen should be off to the side of the map"): the GM screen shown beside the sidebar in every window; readings taken, where the code is, PC step state
 metadata:
   type: project
-  modified: 2026-11-21T04:39:47.205Z
+  modified: 2026-11-21T20:27:31.079Z
 ---
 
 Thread "Show the GM screen beside the map" (2026-11-21). Dustin's answer to #41 (always-on strip, scene only, or
@@ -28,10 +28,9 @@ filter `app.options.window.controls` after construction); the game page is `#int
 (windows); notifications fixed at 10vh. Foundry's client source is readable on the PC under
 `G:\foundry\Foundry Virtual Tabletop\resources\app\client\` (stage it).
 
-**State:** on branch claude/project-thread-oe0749 (faba4fa, main merged in at 466d51c), cloud checks passed; PR #47 was
-opened on it from the Claude Code UI (2026-11-21 06:42 UTC; watched; the branch still lands on main itself); goes to main just before
-its PC step (coordinator, 2026-11-21: after region travel, Gemma, fresh conversations, repo sync, Haiku #34 and
-"Replace question-mark tokens with token art"; then (11:08 UTC) "Build the DM in normal chat" Build 3 was put before it;
-that thread messages this one when its PC step is done; no Remote Control session before that). #41 closes after the PC step passes.
+**State:** main merged into branch claude/project-thread-oe0749 at 93b4c1e (narrator.js: gm-screen line after Build 3's
+hand/view/look lines), cloud checks passed (312 node, 374 panel, 9 timeline); PUSHED TO MAIN 2026-11-21 ~20:30 UTC when the
+DM-in-chat thread said the PC was free; PC step running. PR #47 (opened from the Claude Code UI) carries the same branch.
+#41 closes after the PC step passes.
 
 Related: [[gm-screen]], [[build-queue]], [[pc-step]]
