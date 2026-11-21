@@ -1,6 +1,7 @@
 # Brief: Haiku tells the fights and answers table help
 
 Status: READY TO BUILD, after builds 1 and 2. Build 3 of 3. Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET, so every recommended answer below is his decision: do not re-ask.
+Spec issue: #33 (opened 2026-11-21).
 Part B (table help) is built after the build of "Make the DM narrate clearly in normal chat" has made
 `/ooc` (decision 11).
 **Part B's routing is replaced (Dustin, 2026-11-20, 5:04 AM ET):** lines are sorted by what they

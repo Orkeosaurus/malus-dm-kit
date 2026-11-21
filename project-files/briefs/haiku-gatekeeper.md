@@ -3,6 +3,7 @@
 Status: READY TO BUILD, after build 4 (`haiku-small-jobs.md`). Dustin answered "recc" to all five
 round 2 questions on 2026-11-20, 5:04 AM ET, so every recommended answer under "Decisions" is
 his decision: do not re-ask.
+Spec issue: #35 (opened 2026-11-21).
 Thread: "Give Haiku the DM's small jobs and gatekeeping" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: "how else can haiku improve token use", then "go ahead with small jobs.
 then do gatekeeper". Build: an Opus cloud thread, then the PC step.

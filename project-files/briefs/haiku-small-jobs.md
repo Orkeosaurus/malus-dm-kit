@@ -3,6 +3,7 @@
 Status: READY TO BUILD, after the builds named below. Dustin answered "recc" to all four round 1
 questions on 2026-11-20, 5:03 AM ET, so every recommended answer under "Decisions" is his
 decision: do not re-ask.
+Spec issue: #34 (opened 2026-11-21).
 Thread: "Give Haiku the DM's small jobs and gatekeeping" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: "how else can haiku improve token use", then "i dont know about scene
 descriptions but go ahead with small jobs. then do gatekeeper", then "go ahead with haiku being the

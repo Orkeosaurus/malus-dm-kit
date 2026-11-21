@@ -3,6 +3,7 @@
 Design thread: "Build a test sandbox for the game", 2026-11-19 (Fable). Build on Opus, on the PC.
 Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-19. Build only when no
 player is in the game (he and Sable were playing the tutorial while this was written).
+Issues (opened 2026-11-21): build 2, the run-through, is #36; three gaps found after build 1 are #37.
 
 ## Goal
 

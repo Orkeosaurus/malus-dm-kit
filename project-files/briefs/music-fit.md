@@ -5,6 +5,7 @@ then the PC step (`docs/agents/pc-step.md`).
 Status: **READY TO BUILD.** All 16 questions are settled. Dustin said "ok" to the summary that named
 Claude's picks for 14, 15 and 16 and the Skaven tunnel link as ambience (Claude told him it was taking
 "ok" that way), then "build it" (2026-11-19).
+Build 1 PASSED on the PC 2026-11-20 at e213756. Build 2 (upkeep) is issue #38 (opened 2026-11-21).
 
 Files with this brief: `music-fit-tags.json` (the draft data: cues, foe words, place lines and a tag
 line for each of the 116 saved tracks) and `music-fit-tags.md` (the same tags as a list for Dustin).

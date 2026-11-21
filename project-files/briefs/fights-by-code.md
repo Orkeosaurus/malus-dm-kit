@@ -1,6 +1,7 @@
 # Brief: code does the sums in a fight
 
 Status: READY TO BUILD, after build 1. Build 2 of 3. Dustin answered "recc" to all twelve questions on 2026-11-20, 4:45 AM ET, so every recommended answer below is his decision: do not re-ask.
+Spec issue: #32 (opened 2026-11-21).
 Thread: "Cut the DM's usage with fresh conversations" (design, Fable, 2026-11-20).
 Asked by Dustin 2026-11-20: "could haiku have more responsibilities", "maybe haiku could manage
 damage", "i mean combat". Build: an Opus cloud thread, then the PC step.
