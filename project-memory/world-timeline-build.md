@@ -25,5 +25,5 @@ Dustin does not review the data (spoilers): replies and memory give counts only,
 **2026-11-21 Dustin sent the Lexicanum timeline link**; the site refused the cloud fetch. Decision card asked how to use it
 (recc: cross-check only, so the DM still uses only owned books); answer pending. See [[world-timeline-design]].
 
-**Next:** check with the coordinator before the engine half (world.js, dm-helper.js runDays/status/world, dm-kit/CLAUDE.md,
+**Next (coordinator, 2026-11-21 04:11Z: HOLD until it says so; "Build the Haiku usage cuts" holds dm-kit/CLAUDE.md and the bridge files):** the engine half (world.js, dm-helper.js runDays/status/world, dm-kit/CLAUDE.md,
 lore INDEX/DIGEST, sandbox.js, Check Malus, narrator.js import, build-test), then the PC step in queue order.
