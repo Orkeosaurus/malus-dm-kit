@@ -1,6 +1,6 @@
 ---
 name: gm-screen
-description: The official WFRP4e GM screen in Malus: what it is, Dustin's 2026-11-19 answers on how the DM uses it, the panels text file and its five misprints
+description: The official WFRP4e GM screen in Malus: what it is, Dustin's 2026-11-19 answers on how the DM uses it, the panels file, the player-side scene
 metadata:
   type: project
   modified: 2026-11-20T02:29:21.863Z
@@ -11,8 +11,7 @@ Thread "Have the DM use the GM screen" (2026-11-19, 9:15 PM ET). Dustin: "dm sho
 **What "the GM screen" is.** The official WFRP4e GM screen, already in Malus through the Core module
 (wfrp4e-core 8.0.1): scene "GM Screen" shows the rules side, one picture
 `modules/wfrp4e-core/art/gm/gm-screen.webp` (10205 x 3319). The players' side (a city street painting)
-is `modules/wfrp4e-core/art/other/gm-screen.webp` (4560 x 1607); Dustin asked "does the screen have a
-reverse image". The 32-page booklet is `books/wfrp_gmscreen.txt`.
+is `modules/wfrp4e-core/art/other/gm-screen.webp` (4560 x 1607); The 32-page booklet is `books/wfrp_gmscreen.txt`.
 No "GM Screen" add-on module is installed; none wanted.
 
 **Dustin's answers (don't re-ask):**
@@ -52,17 +51,4 @@ Foundry v14 for a scene made by a change file: background and colour go in `leve
 
 Reading a big module picture from a cloud thread: stage it, crop to tiles of about 1500 px, read each.
 
-Related: [[foundry-setup]], [[wfrp-book-library]], [[dm-helper-clocks-and-wages]], [[gm-craft-research]]
-
-**Updated (fan-made) GM screen (2026-11-21, thread "Use the updated GM screen as quick reference"):** Dustin
-took "recc" on the timeline thread's question 10: make the fan "updated GM screen" (Drive
-updated-WFRP4-GM-screen-v1.pdf, id 1KOclFJGlA52_4SQPxWl_xGIURy_B9OQd, Feb 2024, 6 pages) the DM's quick
-reference after a check against his optional rules and owned books. Read as: MERGE its panels into
-books/wfrp_gmscreen_panels.txt (the fan screen lacks prices, XP, weapons, armour), keep the file name. Its Group
-Advantage panel and Advantage spends are left out (OFF); entries from unowned books (Lustria, Archives of the
-Empire III, Night Parade, Spirit of Mondstille, Starter Set, Patrons II, Temple of Spite, Emperor's Wrath...) are
-left out. Misprints found: arms swapped in Hit Locations; Resolve crit-ignore "end of next round"; UiA Bleeding
-death chance without "if unconscious"; Unconscious pre-errata; Blackpowder "Willpower"; Dangerous "9 or 0"; Breath
-"T Bonus yards"; Weapon trait "BS"; Breath (Warpfire) cited to DotR Companion (it is EiR Companion p. 21); Total
-Power in Core form. The official screen's own panels file also had Fear "-10" (book -1 SL) and Frenzy "+1 SL"
-(book +1 SB). Premium texts (WoM, EiS, SoC, Zoo, Dwarfs) are only on the PC (books/foundry_wfrp4e-*.txt).
+Related: [[gm-screen-updated]] (the fan screen merged in 2026-11-21), [[foundry-setup]], [[wfrp-book-library]], [[dm-helper-clocks-and-wages]], [[gm-craft-research]]
