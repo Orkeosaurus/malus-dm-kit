@@ -11,7 +11,7 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 **Rule:** one build at a time on the shared files bridge.py, panel.js, combat.js, scene-maker.js and dm-kit CLAUDE.md. PC steps need Foundry open and no players in the game.
 
 **Queue (coordinator, 2026-11-20), every step has a GitHub issue since 2026-11-21:**
-1. dm-fresh-conversations #31 (BUILT, PC step rerun owed)
+1. dm-fresh-conversations #31 (PC step PASSED 2026-11-21; live; a real night's report owed)
 2. dm-in-chat Build 3 #25 (what players see)
 3. session-opening #27
 4. token placement Build 1 #2
