@@ -155,5 +155,39 @@ class Report(unittest.TestCase):
         self.assertNotIn('class="fix"', cm.render(self.rows("ok"), final=True))
 
 
+
+class Hand(unittest.TestCase):
+    """The table hand's line: one test call through the bridge, once per check (2026-11-21)."""
+    def check(self, st, answer=None, err=None):
+        calls = []
+
+        def post(url, body):
+            calls.append((url, body))
+            if err:
+                raise err
+            return answer
+        return cm.check_hand(dict(C, bridge_url="http://127.0.0.1:30777"), st, post=post), calls
+
+    def test_answered_once_per_check(self):
+        st = {"health": {}}
+        r, calls = self.check(st, {"ok": True, "answer": "READY", "seconds": 2.4, "on": True})
+        self.assertEqual((r["state"], r["detail"]), ("ok", "Answered in 2.4 s."))
+        self.assertEqual(calls, [("http://127.0.0.1:30777/hand-test", {"mode": "campaign"})])
+        r, calls = self.check(st, {"ok": False, "why": "x"})
+        self.assertEqual((r["state"], calls), ("ok", []), "a retry pass reuses the answer")
+
+    def test_switched_off_no_answer_and_bridge_down(self):
+        r, _ = self.check({"health": {}}, {"ok": True, "seconds": 1.0, "on": False})
+        self.assertIn("switched off", r["detail"])
+        r, _ = self.check({"health": {}}, {"ok": False, "why": "the hourly cap is reached"})
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("the hourly cap is reached", r["detail"])
+        self.assertIn("plays fine without it", r["detail"])
+        r, _ = self.check({"health": {}}, err=TimeoutError())
+        self.assertIn("the bridge didn't answer (TimeoutError)", r["detail"])
+        r, calls = self.check({"health": None})
+        self.assertEqual((r["state"], calls), ("info", []))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6,6 +6,10 @@ import { pcOf, pcNameOf, tutorialCopyOf, gmPCPlayerOnline, isPC } from "./party.
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
 import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches } from "./offers.js";
+// Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
+import { machinePost } from "./chat-kind.js";
+// What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
+import { sightOf, attachView } from "./view.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -62,6 +66,7 @@ function drawPicker() {
 }
 
 const pc = () => (tutorial() ? tutorialPC() : pcOf(game.user));
+export const currentPC = () => pc();   // the character this login plays now (look.js)
 
 // The bridge only listens on the GM's PC (127.0.0.1). Players on their own computers
 // can't reach it, so their panel relays each call through Foundry's socket to
@@ -71,6 +76,8 @@ let relayOnly = false;          // set once a direct call fails on a player's co
 const relayWaits = new Map();
 
 async function direct(path, body) {
+  // a line for the DM goes with what its speaker's PC can see, made here, in the window that reaches the bridge
+  if (/^\/say(?![\w-])/.test(path) && body?.sight) body = await attachView(body);
   const r = await fetch(BRIDGE + path, body === undefined ? { cache: "no-store" } : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
@@ -113,8 +120,9 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
       if (/^\/(rules|bug|ready)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
       // from a player's computer a ready check can only be answered (ready.js); the GM windows start and close it
       if (/^\/ready(?![\w-])/.test(q.path) && q.body.op !== "answer" && !game.users.get(q.from).isGM) return;
-      // a private message to the DM is kept for its sender alone: the bridge records who sent it
-      if (/^\/say(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from };
+      // a private message to the DM is kept for its sender alone: the bridge records who sent it. The "In view"
+      // block is made here from the sender's sight (direct), never taken ready-made from another window.
+      if (/^\/say(?![\w-])/.test(q.path)) { const { view, ...body } = q.body ?? {}; q.body = { ...body, user_id: q.from }; }
       let reply;
       try { reply = { result: await direct(q.path, q.body) }; } catch (e) { reply = { error: String(e?.message ?? e) }; }
       // the conversation as the asking player may see it: never another player's private message to the DM
@@ -366,7 +374,8 @@ async function send(text, kind = "player") {
     const who = (pc()?.name ?? game.user.name).replace(/\s*\(Tutorial\)$/, "");
     text = `[As ${who}${game.user.isGM ? "" : `, played by ${game.user.name}`}] ${text}`;
   }
-  try { await api("/say", { text, kind, story_box: vnOn(), ...extra }); poll(); }
+  const sight = kind === "player" || kind === "whisper" ? sightOf(pc()) : null;   // what this PC can see (view.js)
+  try { await api("/say", { text, kind, story_box: vnOn(), ...extra, ...(sight ? { sight } : {}) }); poll(); }
   catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
 }
 
@@ -899,9 +908,11 @@ function initChatBridge() {
       const scene = game.scenes.get(author.viewedScene) ?? canvas?.scene;
       const m = scene?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign";
       const as = msg.speaker?.alias && msg.speaker.alias !== author.name ? ` as ${msg.speaker.alias}` : "";
+      // a post no person typed (a module's weather, a result card) never wakes the DM: it rides in the digest (chat-kind.js)
+      const machine = machinePost(msg, author) ? { machine: true, speaker: msg.speaker?.alias || author.name } : {};
       // kind "chat": the bridge sends questions and lines that name the DM on at once, and holds
       // the rest of the table talk for the DM Helper's next digest (bridge.py, watch.py)
-      direct("/say", { mode: m, kind: "chat", story_box: true, chat: text, author: `${author.name}${as}`,
+      direct("/say", { mode: m, kind: "chat", story_box: true, chat: text, author: `${author.name}${as}`, ...machine,
         text: `[OOC chat] ${author.name}${as}: ${text}` }).catch((e) => console.warn("Malus DM | chat forward", e));
     } catch (e) { console.warn("Malus DM | chat forward", e); }
   });

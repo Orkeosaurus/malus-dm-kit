@@ -7,6 +7,7 @@ import time
 import unittest
 
 import npc_cards as N
+from beats import split_beats
 
 SECRET_CARD = """---
 name: Brother Anselm
@@ -262,6 +263,42 @@ class Handing(unittest.TestCase):
 
     def test_empty_folder(self):
         self.assertEqual(N.Recall(tempfile.mkdtemp()).block(["x"], first=True), "")
+
+
+class VoiceTags(unittest.TestCase):
+    """The speaker's name the table reads in the story box and the log (issue #25, the 2026-11-21 PC step:
+    the DM tagged a stranger {Jost/m} before he was met, and the box showed "Jost")."""
+    CARDS = {
+        "jost": {"slug": "jost", "name": "Jost Faber", "aliases": ["the carter's boy"], "met": False,
+                 "seen_as": "Hooded man"},
+        "pedlar": {"slug": "pedlar", "name": "Marta Holz", "aliases": [], "met": False, "seen_as": ""},
+        "otto": {"slug": "otto", "name": "Otto Brandt", "aliases": [], "met": True, "seen_as": "Innkeeper"},
+    }
+
+    def shown(self, text):
+        return N.shown(text, split_beats(text), self.CARDS)
+
+    def test_a_stranger_speaks_under_his_looks_in_his_own_voice(self):
+        text, beats = self.shown('The hood turns.\n\n{Jost/m} "Evening. Aye, waiting."')
+        self.assertEqual(text, 'The hood turns.\n\n{Hooded man/m} "Evening. Aye, waiting."')
+        said = [b for b in beats if b["speaker"]]
+        self.assertEqual([b["speaker"] for b in said], ["Hooded man"])
+        self.assertEqual(said[0]["say"], '{Jost/m} "Evening. Aye, waiting."')   # the voice he keeps once met
+
+    def test_his_whole_name_or_an_alias_is_his_too(self):
+        text, _ = self.shown('{Jost Faber} "One."\n{the carter\'s boy/m} "Two."')
+        self.assertEqual(text, '{Hooded man} "One."\n{Hooded man/m} "Two."')
+
+    def test_a_stranger_with_no_looks_on_his_card_is_a_stranger(self):
+        text, beats = self.shown('{Marta/f} "Ribbons!"')
+        self.assertEqual(text, '{Stranger/f} "Ribbons!"')
+        self.assertEqual(beats[0]["speaker"], "Stranger")
+
+    def test_someone_met_or_on_no_card_keeps_the_name(self):
+        text = '{Otto} "Full, I said."\n\n{Ulla/f} "More ale?"'
+        shown, beats = self.shown(text)
+        self.assertEqual(shown, text)
+        self.assertEqual([b["speaker"] for b in beats], ["Otto", "Ulla"])
 
 
 if __name__ == "__main__":

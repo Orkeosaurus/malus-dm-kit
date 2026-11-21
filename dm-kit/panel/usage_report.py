@@ -9,8 +9,12 @@ Reads panel\\logs\\usage.jsonl: the bridge writes one line per DM turn (kind pla
 handover, startup), one per refresh and one per squeeze. It prints, per conversation: turns and requests by
 kind, the tokens, the conversation's size (start, peak, average, by hour), each refresh with its sizes before
 and after, the tools the DM called, and what the night would cost at API list prices. The DM runs on Dustin's
-plan, so the dollars are a yardstick only. Other kinds and models (a later build's Haiku lines) are counted
-too; a model with no row in PRICES is counted in tokens and left out of the dollars.
+plan, so the dollars are a yardstick only. A model with no row in PRICES is counted in tokens and left out of
+the dollars.
+
+The table hand's calls (2026-11-21, brief project-files/briefs/haiku-small-jobs.md: kinds hand:quiet, hand:reply,
+hand:scribe, hand:test, one fresh Haiku call each) get their own lines under each conversation: calls by kind,
+tokens, failures, the dollars, and how many quiet-table nudges a QUIET answer saved the DM.
 """
 import datetime as dt
 import json
@@ -21,7 +25,9 @@ import sys
 # write is the usual 1.25 times input; Claude Code says per request which one it wrote.
 PRICES = {
     "sonnet": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write_1h": 4.00, "cache_write_5m": 2.50},
+    "haiku": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write_1h": 0.20, "cache_write_5m": 0.125},
 }
+HAND = "hand:"            # the table hand's kinds (table_hand.py)
 TURN_KINDS = ("player", "roll", "raw", "alert", "quiet", "handover", "startup")
 NIGHT_STARTS = 6          # a night runs from 06:00 to 06:00, so a game past midnight is one night
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -91,6 +97,9 @@ def summarize(lines):
                                "first": rec["t"], "last": rec["t"], "sources": {}})
         s["last"] = rec["t"]
         kind = rec.get("kind") or "?"
+        if kind.startswith(HAND):
+            _hand(s, rec, kind[len(HAND):])
+            continue
         if kind == "refresh":
             s["refreshes"].append(rec)
             continue
@@ -123,6 +132,27 @@ def summarize(lines):
         for name, c in (rec.get("macros") or {}).items():
             s["macros"][name] = s["macros"].get(name, 0) + c
     return out
+
+
+def _hand(s, rec, job):
+    """One table hand call into its mode's summary (never counted as a DM turn)."""
+    h = s.setdefault("hand", {"calls": 0, "jobs": {}, "tokens": {"input": 0, "cache_read": 0, "cache_write": 0, "output": 0},
+                              "failed": 0, "dollars": 0.0, "unpriced": 0, "seconds": 0.0, "quiet_saved": 0})
+    h["calls"] += 1
+    h["jobs"][job] = h["jobs"].get(job, 0) + 1
+    for f in h["tokens"]:
+        h["tokens"][f] += int(rec.get(f) or 0)
+    if rec.get("failed"):
+        h["failed"] += 1
+    if isinstance(rec.get("seconds"), (int, float)):
+        h["seconds"] += rec["seconds"]
+    if job == "quiet" and str(rec.get("answer") or "").strip().upper().startswith("QUIET"):
+        h["quiet_saved"] += 1
+    total, _ = cost(rec)
+    if total is None:
+        h["unpriced"] += 1
+    else:
+        h["dollars"] += total
 
 
 def _k(n):
@@ -178,6 +208,19 @@ def render(summary, title):
         for model, n in s["unpriced"].items():
             lines.append(f"  {n} turn(s) on {model}: no price in PRICES, left out of the dollars")
         grand += s["dollars"]
+        h = s.get("hand")
+        if h:
+            t = h["tokens"]
+            jobs = ", ".join(f"{k} {v}" for k, v in sorted(h["jobs"].items(), key=lambda x: -x[1]))
+            lines.append(f"  table hand: {h['calls']} call(s) ({jobs}), {h['failed']} failed, "
+                         f"average {h['seconds'] / h['calls']:.1f} s")
+            lines.append(f"    tokens: cache written {_k(t['cache_write'])}, cache read {_k(t['cache_read'])}, "
+                         f"input {_k(t['input'])}, output {_k(t['output'])}; API-equivalent ${h['dollars']:.2f}"
+                         + (f" ({h['unpriced']} call(s) unpriced)" if h["unpriced"] else ""))
+            if h["jobs"].get("quiet"):
+                lines.append(f"    quiet table: {h['quiet_saved']} of {h['jobs']['quiet']} nudge(s) answered QUIET, "
+                             f"so the DM had no turn for them")
+            grand += h["dollars"]
     lines.append("")
     lines.append(f"Night total, API-equivalent: ${grand:.2f}")
     return "\n".join(lines)

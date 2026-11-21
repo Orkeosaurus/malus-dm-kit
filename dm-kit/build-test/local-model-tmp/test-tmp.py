@@ -31,6 +31,13 @@ def meis(folder):
         return []
 
 
+def files(folder):
+    found = set()
+    for root, _dirs, names in os.walk(folder):
+        found.update(os.path.relpath(os.path.join(root, n), folder) for n in names)
+    return found
+
+
 def state():
     try:
         with L._NOPROXY.open(BRIDGE + "/state?since=1000000", timeout=5) as r:
@@ -77,9 +84,20 @@ def main():
     mine = meis(L.TMP_DIR)
     ok(len(mine) == 1 and mine[0].startswith("_MEI"), "1. KoboldCpp unpacked on J:", f"{L.TMP_DIR}: {mine}")
     ok(meis(C_TEMP) == c_before, "2. nothing new in C:'s temp folder", f"{len(meis(C_TEMP))} there now")
-    n = L.sweep(L.TMP_DIR)
-    ok(n == 0 and meis(L.TMP_DIR) == mine and L.server_up(c["url"]),
-       "3. a sweep leaves a running server's folder alone", f"swept {n}, folder {meis(L.TMP_DIR)}, server up {L.server_up(c['url'])}")
+    run_dir = os.path.join(L.TMP_DIR, mine[0])
+    dlls = [f for f in os.listdir(run_dir) if L._PYTHON_DLL.match(f)]
+    ok(len(dlls) == 1, "3a. the running server's folder has the python DLL the sweep tries", f"{dlls}")
+    before = files(run_dir)
+    n = L.sweep(L.TMP_DIR, min_age=0)                      # no age margin: the DLL alone must protect it
+    after = files(run_dir)
+    ok(n == 0 and after == before and L.server_up(c["url"]),
+       "3. a sweep leaves a running server's folder alone",
+       f"swept {n}, {len(before)} files before, {len(after)} after, {len(before - after)} gone, "
+       f"server up {L.server_up(c['url'])}")
+    age = time.time() - os.path.getmtime(run_dir)
+    if age < L.SWEEP_MIN_AGE + 5:                          # a younger folder is left for a later sweep
+        out("INFO", "waiting until the folder is old enough to sweep", f"{int(L.SWEEP_MIN_AGE + 5 - age)} s")
+        time.sleep(L.SWEEP_MIN_AGE + 5 - age)
     switch(False)
     wait(lambda: (state() or {}).get("state") == "off", 30)
     left = wait(lambda: not meis(L.TMP_DIR), 30)

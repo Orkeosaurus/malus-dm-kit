@@ -2,8 +2,9 @@
 
 Design thread: "Use region maps for travel and location", 2026-11-20 (Fable, high effort). Build
 on Opus, in the repo (workflow rule 8), then the PC step.
-Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-20. Each build's PC step
-needs Foundry open and no player in the game. Spec issue: #20 on the repo.
+Status: **Builds 1 and 2 LIVE.** Build 1 PASSED in Foundry at e56a443 (2026-11-20), Build 2 at 2e27370
+(2026-11-21, thread "Build region-map travel"). Later: roads and rivers as a network. Both rounds are
+answered by Dustin, 2026-11-20. Spec issue: #20 on the repo.
 
 ## Goal
 

@@ -209,6 +209,14 @@ class Block(BridgeCase):
         self.assertNotIn("[Scribe's notes", FakeDM("campaign", "abc")._compose("player", "hello", W.DEFAULTS))
         self.assertNotIn("[Scribe's notes", FakeDM("tutorial", None)._compose("player", "hello", W.DEFAULTS))
 
+    def test_the_block_names_the_scribe_not_the_model(self):
+        # the notes may come from the local model or the table hand standing in (table_hand.py), and
+        # dm-kit/CLAUDE.md ("DM Helper: the scribe") quotes this opening
+        self.write_story()
+        p = FakeDM("campaign", None)._compose("player", "hello", W.DEFAULTS)
+        self.assertIn("[Scribe's notes, from the DM Helper's scribe.", p)
+        self.assertNotIn("local model", S.BLOCK_HEAD)
+
     def test_no_notes_no_block(self):
         self.assertNotIn("Scribe", FakeDM("campaign", None)._compose("player", "hello", W.DEFAULTS))
 
@@ -402,6 +410,37 @@ class Rollup(ScribeCase):
         self.assertIn("Full notes: panel\\scribe\\notes\\2026-11-20.md and panel\\scribe\\story-so-far.md", b)
 
 
+class Forget(ScribeCase):
+    """A sandbox reset forgets the sandbox's notes (issue #25's fourth PC step, 2026-11-21: a reset or New
+    session still handed the sandbox DM an earlier test's "a watchman's lantern ... past a wall")."""
+    def note(self, mode, text):
+        self.t += 60
+        self.sc.append(mode, "player", text=text)
+        self.sc.note_pass(mode)
+        self.sc.rollup(mode, "2026-11-20")
+
+    def test_the_sandbox_starts_over_and_the_campaign_keeps_its_notes(self):
+        self.answers = ["- Sandbox thing.", "A sandbox story.", "- Campaign thing.", "A campaign story."]
+        self.note("tutorial", "sandbox line")
+        self.note("campaign", "campaign line")
+        self.assertIn("A sandbox story.", self.sc.block("tutorial"))
+        dest = os.path.join(self.tmp, "aside")
+        moved = self.sc.forget("tutorial", dest)
+        self.assertEqual(self.sc.block("tutorial"), "")
+        self.assertEqual(self.sc.pending("tutorial")[0], [])
+        self.assertIn("A campaign story.", self.sc.block("campaign"))
+        self.assertTrue(moved and all(os.path.exists(os.path.join(dest, n)) for n in moved))   # moved aside, not deleted
+        self.t += 60
+        self.sc.append("tutorial", "player", text="after the reset")
+        self.answers = ["- After."]
+        self.sc.note_pass("tutorial")
+        self.assertIn("- After.", open(self.sc.notes_path("tutorial", "2026-11-20"), encoding="utf-8").read())
+
+    def test_the_campaign_is_never_forgotten(self):
+        with self.assertRaises(ValueError):
+            self.sc.forget("campaign", os.path.join(self.tmp, "aside"))
+
+
 class Guard(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -470,17 +509,44 @@ class Guard(unittest.TestCase):
 
     def test_sweep_deletes_only_unused_unpack_folders(self):
         kt = os.path.join(self.tmp, "kt")
-        for d in ("_MEI1001", "_MEI1002", "_gone1003", "keep-me", "_MEIlocked"):
+        for d in ("_MEI1001", "_MEI1002", "_gone1003", "keep-me", "_MEIlocked", "_MEIyoung", "_MEIhalf"):
             os.makedirs(os.path.join(kt, d, "sub"))
             open(os.path.join(kt, d, "sub", "f.dll"), "w").close()
+            if d != "_MEIhalf":                      # half-deleted already: no python DLL left
+                for f in ("python311.dll", "python3.dll"):
+                    open(os.path.join(kt, d, f), "w").close()
         open(os.path.join(kt, "_MEIfile"), "w").close()
-        def rename(a, b):
-            if a.endswith("_MEIlocked"):
+        t = time.time()
+        for d in os.listdir(kt):
+            if d != "_MEIyoung":
+                os.utime(os.path.join(kt, d), (t - 600, t - 600))
+        removed = []
+        def remove(f):
+            removed.append(os.path.basename(f))
+            if os.path.basename(os.path.dirname(f)) == "_MEIlocked":
                 raise PermissionError("in use")      # what Windows says while a server runs from it
-            os.rename(a, b)
-        self.assertEqual(L.sweep(kt, rename=rename), 3)
-        self.assertEqual(sorted(os.listdir(kt)), ["_MEIfile", "_MEIlocked", "keep-me"])
+            os.remove(f)
+        self.assertEqual(L.sweep(kt, remove=remove, now=lambda: t), 4)
+        self.assertEqual(sorted(os.listdir(kt)), ["_MEIfile", "_MEIlocked", "_MEIyoung", "keep-me"])
+        self.assertNotIn("python3.dll", removed)     # only the DLL a running server has loaded is tried
+        locked = os.listdir(os.path.join(kt, "_MEIlocked"))
+        self.assertEqual(sorted(locked), ["python3.dll", "python311.dll", "sub"])   # untouched
+        self.assertEqual(len(os.listdir(os.path.join(kt, "_MEIyoung"))), 3)          # may still be unpacking
+        self.assertEqual(L.sweep(kt, remove=remove, now=lambda: t + 600), 1)        # old enough later on
         self.assertEqual(L.sweep(os.path.join(self.tmp, "missing")), 0)
+
+    def test_sweep_skips_after_a_new_launch(self):
+        e = self.engine()
+        kt = os.path.join(self.tmp, "kt")
+        os.makedirs(os.path.join(kt, "_MEI77"))
+        t = time.time() - 600
+        os.utime(os.path.join(kt, "_MEI77"), (t, t))
+        th = e._sweep_later(0.3)
+        e.gen += 1                                   # a launch while it waits
+        th.join(5)
+        self.assertTrue(os.path.isdir(os.path.join(kt, "_MEI77")))
+        e._sweep_later(0).join(5)
+        self.assertFalse(os.path.isdir(os.path.join(kt, "_MEI77")))
 
     def test_stop_sweeps_its_folder(self):
         e = self.engine()

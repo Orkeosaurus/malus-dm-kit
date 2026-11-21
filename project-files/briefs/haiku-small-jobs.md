@@ -295,3 +295,12 @@ PC step (no player in the game; sandbox; about 30 Haiku calls and 10 DM turns of
 
 Then one real night: `usage_report.py` shows the table hand's calls and cost beside the DM's, and
 how many nudges it stopped.
+
+### PC step result (2026-11-21, PASSED)
+
+All seven checks passed in Foundry at ca5749a (thread "start work on all the haiku issues"). One call:
+648 tokens. Over the test, 15 calls, none failed, about 2.2 s each, under a cent. Check 7 failed on
+the first run because of the test's own search (about a second against a call of under 2 s, and it
+could match its own PowerShell); ca5749a gave it a fast catcher and the rerun passed. Check 3's end
+check needs the Gamemaster window's sound unlocked (one click there after F5). Still to see: one
+real night's `usage_report.py`.

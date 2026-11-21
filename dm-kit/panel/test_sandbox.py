@@ -186,6 +186,26 @@ class Reset(Folders):
         B.sandbox_reset()
         self.assertEqual(os.listdir(B.HANDOUT_DIR), ["letter.json"])
 
+    def test_the_scribes_sandbox_notes_start_over_and_go_to_the_logs(self):
+        import scribe as S
+        saved = B.SCRIBE, B.LOGDIR
+        try:
+            B.LOGDIR = os.path.join(self.tmp.name, "logs")
+            os.makedirs(B.LOGDIR)
+            B.SCRIBE = S.Scribe(os.path.join(self.tmp.name, "scribe"), call=lambda m, **k: "- noted")
+            self.write(B.SCRIBE.story_path("tutorial"), "## 2026-11-20\nA watchman's lantern swung past a wall.\n")
+            self.write(B.SCRIBE.story_path("campaign"), "## 2026-11-20\nThe party reached Kettleford.\n")
+            self.write(os.path.join(B.SANDBOX_START, "sandbox-log.md"), "# Sandbox log\n")
+            r = B.sandbox_reset()
+            self.assertEqual(B.SCRIBE.block("tutorial"), "")
+            self.assertIn("Kettleford", B.SCRIBE.block("campaign"))
+            self.assertTrue(any("scribe" in d for d in r["done"]), r)
+            aside = [d for d in os.listdir(B.LOGDIR) if d.startswith("scribe-tutorial-")]
+            self.assertEqual(len(aside), 1)
+            self.assertIn("story-so-far-tutorial.md", os.listdir(os.path.join(B.LOGDIR, aside[0])))
+        finally:
+            B.SCRIBE, B.LOGDIR = saved
+
 
 class Prompt(Folders):
     def test_sandbox_cards_and_clock(self):

@@ -11,7 +11,7 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 **Rule:** one build at a time on the shared files bridge.py, panel.js, combat.js, scene-maker.js and dm-kit CLAUDE.md. PC steps need Foundry open and no players in the game.
 
 **Queue (coordinator, 2026-11-20), every step has a GitHub issue since 2026-11-21:**
-1. dm-fresh-conversations #31 (BUILT, PC step rerun owed)
+1. dm-fresh-conversations #31 (PC step PASSED 2026-11-21; live; a real night's report owed)
 2. dm-in-chat Build 3 #25 (what players see)
 3. session-opening #27
 4. token placement Build 1 #2
@@ -32,7 +32,7 @@ Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
 **Usage builds (coordinator, 2026-11-21, 03:55 UTC):** Dustin said "start 32"; the thread "Build the Haiku usage cuts" holds bridge.py, panel.js and combat.js and builds them in the order #34, #32, #35, #33. No other thread writes for them.
 
-**PC step order, 2026-11-21:** region travel B2 (needs Foundry open) -> Gemma temp folder on J: #39 -> fresh conversations #31 -> repo sync stuck checks (PR #29, don't merge early) -> the GM screen thread.
+**PC step order, 2026-11-21:** region travel B2 (needs Foundry open) -> Gemma temp folder on J: #39 -> fresh conversations #31 -> repo sync stuck checks (PASSED bff21ab) -> "Build the DM in normal chat" Build 3 (coordinator, 06:59 UTC) -> the GM screen thread.
 
 Usage limit hit 2026-11-20 about 5 AM ET; start queued builds after it resets.
 

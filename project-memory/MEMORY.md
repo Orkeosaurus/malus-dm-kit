@@ -12,7 +12,7 @@
 - STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; PC-vs-PC by the normal rules, no permission asked. See pc-vs-pc.md
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm". See map-maker-design.md
-- REGION TRAVEL (Dustin, 2026-11-20: "use the region maps to show us where our tokens are in the world and for travel between regions"): Build 1 PASSED (e56a443); Build 2 on main, PC step owed; spec #20. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
+- REGION TRAVEL (Dustin, 2026-11-20: "use the region maps to show us where our tokens are in the world and for travel between regions"): Builds 1, 2 LIVE (PASSED e56a443, 2e27370); spec #20. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
 - TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 later (spec #22); uncarded casts keep the silhouette (offered, not asked: #42). See token-art-known-design.md, token-art-known-build.md
 - Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
@@ -38,7 +38,7 @@
 - DM Helper awareness (digest, watches, status), six decisions, brief briefs/dm-helper-awareness.md. See dm-alerts-design.md
 - Good-DM research at /mnt/project-files/research/how-to-be-a-good-dm.md, with a gap list against the live DM instructions. See gm-craft-research.md
 - GM craft (seven decisions, session zero, fewer rolls, Fortune, full Corruption) BUILT and rehearsed 2026-11-17. See dm-gm-craft-design.md
-- LOCAL MODEL: Gemma 4 E4B on KoboldCpp, scribe notes; GRAPHICS CARD ONLY (Dustin, 2026-11-20: "no dont put it on the cpu"), only when 3.85 GB is free; the unpack-on-J: fix's PC step is #39. See local-model-design.md, local-model-vram.md
+- LOCAL MODEL: Gemma 4 E4B on KoboldCpp, scribe notes; GRAPHICS CARD ONLY (Dustin, 2026-11-20: "no dont put it on the cpu"), only when 3.85 GB is free; KoboldCpp unpacks on J: and the bridge sweeps unused folders (PASSED 8a93334, 2026-11-21, #39). See local-model-design.md, local-model-vram.md
 - Offstage clocks + hireling wages BUILT 2026-11-17; no late-pay roll in the books (Core p. 309). See dm-helper-clocks-and-wages.md
 - FIGHT SIZE (Dustin, 2026-11-17): book fights never changed; made-up fights by feel; no formula or tool. See fight-sizing-design.md
 - Table extras (recaps, NPC cards, "People you've met", Check Malus, rules clerk, soundscapes) BUILT 2026-11-18. See table-extras-design.md
@@ -52,15 +52,20 @@
 - MUSIC THAT FITS: Build 1 PASSED 2026-11-20 at e213756; Build 2 (upkeep) #38, not queued; 25 unsure tracks #43. See music-fit-design.md, music-fit-build.md
 - TOKEN PLACEMENT: brief briefs/token-placement.md READY, NOT built, spec #2; 13 answers "recommended", don't re-ask. See token-placement-design.md
 - NPC STATE AND MOVEMENT (Dustin, 2026-11-20): sixteen answers "recc" (don't re-ask); brief READY, NOT built, spec #24. See npc-state-movement-design.md, npc-movement-facts.md
-- BUILD QUEUE (coordinator, 2026-11-20; every step has an issue since 2026-11-21): #31 fresh conversations (PC step) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30. Not queued: #36-#38, #40-#43. Shared-file rule, PC step order 2026-11-21: build-queue.md
-- CAMPAIGN MEMORY (wayfinder, 2026-11-19): GitHub map #3; #8 CLOSED (start-of-session reading, nine answers, don't re-ask: campaign-memory-reading.md); frontier #9, #10, #12, #13 (#13 answered by #31). See campaign-memory-design.md
+- BUILD QUEUE (coordinator, 2026-11-20; every step has an issue since 2026-11-21): #31 (PASSED) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30. Not queued: #36-#38, #40-#43. Shared-file rule, PC step order 2026-11-21: build-queue.md
+- CAMPAIGN MEMORY (wayfinder, 2026-11-19): GitHub map #3; #8 CLOSED (start-of-session reading, nine answers, don't re-ask: campaign-memory-reading.md); frontier #9, #10, #12 (#13 closed by #31). See campaign-memory-design.md
 - WORLD CLI: LIVE, PC steps PASSED 2026-11-20; only for builds' one-off world changes, builds never delete, they bin (eleven "recommended" answers, don't re-ask); NPCs only from a stat block. See world-cli-design.md, world-cli-build.md
 - GM SCREEN (Dustin, 2026-11-19, don't re-ask): Core screen = DM's quick reference (panels file on the PC, fan screen merged, PASSED eb879fd); players: scene "GM Screen (player side)" plus the screen beside the sidebar (#41, 2026-11-21, PC step owed). See gm-screen.md, gm-screen-beside-map.md, gm-screen-updated.md
 - PRIVATE WHISPERS (2026-11-20): Private button leaked to all panels; fix c282e08 PASSED in Foundry 2026-11-20. See private-whispers.md
+<<<<<<< HEAD
 - DM USAGE: dm-usage.md. Usage cut: #31 BUILT, #33 not: dm-usage-cut-design.md. Fights #32 BUILT on branch: fights-by-code-build.md. Small jobs #34 (BUILT on branch), gatekeeper #35 (no scene descriptions; scribe stand-in only when Gemma is off): haiku-small-jobs-design.md
 - DM IN NORMAL CHAT + WHAT PLAYERS SEE (Dustin, 2026-11-20, both rounds "recc", don't re-ask): spec #25, NOT built, order Build 3, then 1, then 2. See dm-in-chat-design.md, dm-panel-and-voice-findings.md, dm-playtest-2026-11-20-transcript.md
+=======
+- DM USAGE: dm-usage.md. #31 PASSED 11-21, live, real-night report owed: fresh-conversations-build.md; design dm-usage-cut-design.md. Built on a branch, PC step owed: fights #32 fights-by-code-build.md, gatekeeper #35 gatekeeper-build.md, fight desk #33 fight-desk-build.md. Small jobs #34 PASSED, live: haiku-small-jobs-design.md
+- DM IN NORMAL CHAT + WHAT PLAYERS SEE (Dustin, 2026-11-20, both rounds "recc", don't re-ask): spec #25, Builds 3, 1, 2; B3 on main 11-21, PC steps 1-4 failed on DM slips, fix db0c98c, step 5 running. See dm-in-chat-design.md, dm-in-chat-build.md
+>>>>>>> origin/main
 - SESSION OPENING (Dustin, 2026-11-20, six answers "recc", don't re-ask): a spoken "Previously..." played by code at the session-start ready check; spec #27, NOT built. See session-opening-design.md
 - HANDOUTS (Dustin, 2026-11-20, both rounds "recc", don't re-ask): built 11-17; improvements in three builds, spec #28, NOT built. See handouts-design.md, handouts-facts.md
 - WORLD TIMELINE (Dustin, 2026-11-20, both rounds "recc", don't re-ask): the world moves by the game calendar, End Times the hidden far doom; spec #30; Build 1 data PUSHED 2026-11-21 (643 events at 3905734; Lexicanum fills gaps, tier 4 below every book, no Storm of Chaos), engine half held; Dustin never reviews the data (spoilers, counts only). See world-timeline-design.md, world-timeline-facts.md, world-timeline-build.md
-- REPO SYNC STUCK CHECKS (2026-11-20): fix in PR #29, goes to main just before its PC step; Dustin said "End them" (2026-11-21). See repo-sync-stuck-checks.md
+- REPO SYNC STUCK CHECKS: fix bff21ab PASSED 2026-11-21; 9 leftovers ended. See repo-sync-stuck-checks.md
 - C: DRIVE (2026-11-21): ten leftover KoboldCpp temp folders deleted on Dustin's OK; 16 GB free.

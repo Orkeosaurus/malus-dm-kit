@@ -1,7 +1,8 @@
 """Malus DM: the scribe (2026-11-17, brief briefs/dm-helper-local-model.md section 3).
 
 Running notes of the story as it is played, and a short story-so-far, written by the DM Helper's
-local model, so nothing is lost when a game ends without the DM's end-of-session write-up.
+local model (or, when it is off, by the table hand standing in: table_hand.py, 2026-11-21), so nothing
+is lost when a game ends without the DM's end-of-session write-up.
 The notes are for the DM only: never shown to any player. The campaign log stays the master
 record and only the DM writes it.
 
@@ -17,7 +18,7 @@ private. The model's text is only ever a memory aid. No bridge or Foundry import
 model is a call(messages, max_tokens, temperature, timeout) -> str | None handed in.
 Campaign-neutral: no scene, actor, player or plot name lives here.
 """
-import json, os, re, threading, time
+import glob, json, os, re, threading, time
 
 GAP_HOURS = 6            # a gap this long starts a new session date
 MAX_PASS_CHARS = 6000    # transcript text in one notes pass
@@ -44,7 +45,7 @@ CONDENSE_SYSTEM = """Condense these game notes into at most 10 bullets starting 
 
 EARLIER_SYSTEM = """Condense these older story-so-far entries of a tabletop roleplaying game into one paragraph of at most 150 words, past tense, oldest events first. Only what the entries say; spell names as they do."""
 
-BLOCK_HEAD = ("[Scribe's notes, from the DM Helper's local model. A memory aid, not canon: campaign-log.md "
+BLOCK_HEAD = ("[Scribe's notes, from the DM Helper's scribe. A memory aid, not canon: campaign-log.md "
               "wins, and the action log is the record. Never read this out.]")
 
 
@@ -261,7 +262,7 @@ class Scribe:
             new = not os.path.exists(path)
             with open(path, "a", encoding="utf-8") as f:
                 if new:
-                    f.write(f"# Scribe's notes, {date} (DM Helper local model; GM only, not canon)\n\n")
+                    f.write(f"# Scribe's notes, {date} (the DM Helper's scribe; GM only, not canon)\n\n")
                 f.write(head + "\n" + "\n".join(bullets + facts + private) + "\n\n")
             self._move(mode, end)
             self.log(f"scribe ({mode}): noted {len(chunk)} item(s) into {os.path.basename(path)}")
@@ -406,6 +407,31 @@ class Scribe:
                 f.write(f"## {h}\n{b}\n\n")
         self._write_entries(mode, [("Earlier", para)] + keep)
         self.log(f"scribe ({mode}): moved {len(moved)} older entr{'y' if len(moved) == 1 else 'ies'} to the archive")
+
+    # ---------- a sandbox reset ----------
+    def forget(self, mode, dest):
+        """A sandbox reset: move every file of this mode's notes (feed, dated notes, story so far, archive) into
+        dest and start its pointer and rollups over, so its next conversation is handed no old notes. Nothing is
+        deleted. Returns the names moved. The campaign's notes are never forgotten (ValueError)."""
+        if mode == "campaign":
+            raise ValueError("the campaign's notes are never forgotten")
+        with self.lock:
+            paths = [self.feed_path(mode), self.story_path(mode), self.archive_path(mode),
+                     *glob.glob(os.path.join(self.root, "notes", f"{mode}-*.md"))]
+            moved = []
+            for p in paths:
+                if os.path.exists(p):
+                    os.makedirs(dest, exist_ok=True)
+                    os.replace(p, os.path.join(dest, os.path.basename(p)))
+                    moved.append(os.path.basename(p))
+            st = self._state()
+            st["pointers"].pop(mode, None)
+            st["rollups"] = {k: v for k, v in st["rollups"].items() if not k.startswith(f"{mode}:")}
+            self._save_state(st)
+            self.force.discard(mode)
+        if moved:
+            self.log(f"scribe ({mode}): notes moved aside ({', '.join(moved)})")
+        return moved
 
     # ---------- the block for a new conversation ----------
     def block(self, mode, max_words=300):

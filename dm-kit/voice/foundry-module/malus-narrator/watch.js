@@ -14,8 +14,10 @@
 // world.dmHelperWatchTest = <time in ms until which it is on>, set from any GM client.
 // Leave log.js alone: it is the record; this is the DM's live view.
 // upkeep.js hands its ready-made lines (offstage clocks, wages) to DMHelperWatch.say().
-// Each post also carries the table's state (tableState: active scene, its mode, a fight on it, world time):
-// the bridge uses it for alerts and nudges per mode and for when to refresh the DM's conversation.
+// Each post also carries the table's state (tableState: active scene, its mode, when it became active, a fight on
+// it, world time, every PC's "In view" block there): the bridge uses it for alerts and nudges per mode, for when to
+// refresh the DM's conversation, and for when the table must be told what the characters see (scene.py).
+import { playsNameOf } from "./party.js";
 const BRIDGE = "http://127.0.0.1:30777";
 const YARDS_PER_PX = 2 / 100;            // Malus maps: gridless, 2 yards per 100 px
 const NOTE_RANGE_YD = 10;
@@ -27,6 +29,7 @@ const DOOR = ["closed", "open", "locked"];
 const VERB = { open: "opened", closed: "closed", locked: "locked" };
 
 let queue = [], sending = false, lastSent = 0, localTest = false, testUntil = 0;
+let sceneAt = null;                        // when the active scene last changed (seconds), for the bridge
 let watches = [];
 const doorState = new Map();          // wall uuid -> ds
 const vitalState = new Map();         // actor uuid -> {field: value}
@@ -231,8 +234,11 @@ function stateChanged() { stateDirty = true; soon(); }
 function tableState() {
   const active = game.scenes.active;
   const combat = !!game.combats?.find?.((c) => c.started && (!c.scene || c.scene.id === active?.id));
-  return { paused: game.paused, test: isTest(), scene: active?.name ?? null, mode: sceneMode(active),
-    space: sceneMode(active) === "tutorial" ? "sandbox" : "campaign", combat, worldTime: game.time?.worldTime ?? null };
+  // each PC's "In view" block there, walls only (view.js): the turn a fight starts on carries everyone's
+  let views = {};
+  try { views = globalThis.MalusView?.tableViews?.() ?? {}; } catch (e) { console.warn("DM Helper watch | in view", e); }
+  return { paused: game.paused, test: isTest(), scene: active?.name ?? null, sceneAt, mode: sceneMode(active),
+    space: sceneMode(active) === "tutorial" ? "sandbox" : "campaign", combat, worldTime: game.time?.worldTime ?? null, views };
 }
 function push(ev) {
   queue.push(ev);
@@ -405,12 +411,15 @@ export function initWatch() {
     if (s) push(stamp("view", u.id, { mode: sceneMode(s), who: u.name, scene: s.name }));
   });
   Hooks.on("updateScene", (s, changes, o, userId) => {
-    if (changes.active !== true || !tableGM() || ignored(userId)) return;
+    if (changes.active !== true || !tableGM()) return;
+    sceneAt = Date.now() / 1000;                 // the bridge's scene mark needs it at once, whoever switched
+    stateChanged();
+    if (ignored(userId)) return;
     push(stamp("activeScene", userId, { mode: sceneMode(s), scene: s.name }));
   });
   Hooks.on("userConnected", (u, on) => {
     if (!tableGM() || u.isGM) return;            // players coming and going; a GM window reloading is noise
-    push({ kind: "presence", t: Date.now() / 1000, by: u.name, gm: false, mode: "all", who: u.name, on: !!on });
+    push({ kind: "presence", t: Date.now() / 1000, by: u.name, gm: false, mode: "all", who: u.name, pc: playsNameOf(u), on: !!on });
   });
   Hooks.on("pauseGame", (paused) => {
     if (!tableGM()) return;

@@ -80,19 +80,19 @@ on. The old lesson journal "Tutorial: A Bad Day in Brennerhof" (Journal > Sandbo
 to point at.
 
 ## The opening
-When they press **Begin**, say "Let's begin the sandbox." or come back after a reset, give one reply in
-this order, then stop:
-1. **The scene**, as the narrator (spoken, second person, a short paragraph): read `where` and `status`
-   first, and describe only what is on the map and who stands where: the place, the hour and weather,
-   sounds and smells. Never what the PCs do, think or feel.
+Due while the prompt says `[Set the scene first: ...]` (a new sitting, a reset), or on **Begin**. One
+reply in this order, then stop:
+1. **The scene**, as the narrator, set as `CLAUDE.md` "Scenes" says (`where`, `status`, In view), with
+   what the PCs know from the start: who is hired, who is known (`met: true`).
 2. **What this is**, out of character (plain prose): the test sandbox, played with copies of their
    characters; nothing here counts in the campaign, so they can roll, buy, bleed and die freely until a
    reset. They can play freely, ask for any line of the test card, or give orders out of character.
 3. **How to play here**, on `> ` lines (not spoken): pick who you play in **Playing as**; the panel is in
    character, Foundry's chat is out of character; the **Rules** button or `/rules` asks the rules clerk
-   privately; the **Bug** button or `/bug` saves a report; the "Sandbox test card" journal lists what to
-   try.
-4. Then turn to one PC by name with something in front of them, and ask what they do.
+   privately; the **Bug** button or `/bug` saves a report; `/look` shows a player their PC's view; the
+   "Sandbox test card" journal lists what to try.
+4. Then turn to one PC by name with something in front of them (a player's line, if one brought
+   it), and ask what they do.
 
 ## Deaths, XP and reset
 Deaths, wounds, XP and gear are real here until a reset. You do all of these yourself:

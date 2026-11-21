@@ -9,7 +9,8 @@
 #   5. after a merge, and on later runs while it is still owed: tools\deploy.ps1
 #   6. push when ahead and nothing unmerged is waiting
 #   7. tools\deploy.ps1 -Check: list drift
-#   8. write %LOCALAPPDATA%\MalusRepoSync\status.json (green, yellow, red) and append to sync.log
+#   8. write %LOCALAPPDATA%\MalusRepoSync\status.json (green, yellow, red) and append to sync.log;
+#      stuckChecks there counts Git Bash processes of check-commit.sh over 10 minutes old (none expected)
 #
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\sync-to-repo.ps1 [-Commit] [-Push] [-Auto]
 #   (none)   report only: links, what is uncommitted, waiting and owed; commits, merges and pushes nothing
@@ -42,7 +43,7 @@ New-Item -ItemType Directory -Force $stateDir | Out-Null
 
 $script:level = 0            # 0 green, 1 yellow, 2 red
 $script:notes = New-Object System.Collections.ArrayList
-$script:info  = [ordered]@{ ahead = 0; behind = 0; waiting = 0; deployOwed = $false; drift = @() }
+$script:info  = [ordered]@{ ahead = 0; behind = 0; waiting = 0; deployOwed = $false; drift = @(); stuckChecks = 0 }
 
 function Say($msg, $color = "Gray") {
   if ($Auto) { Add-Content -Path $logFile -Value ("{0}  {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $msg) -Encoding UTF8 }
@@ -68,6 +69,13 @@ function CheckRange($range) {          # tools/check-commit.sh --range; exit cod
   $out = & $bash (Join-Path $PSScriptRoot "check-commit.sh") --range $range 2>&1 | ForEach-Object { "$_" }
   $script:chkCode = $LASTEXITCODE
   $out
+}
+function StuckChecks {                # Git Bash processes of check-commit.sh over 10 minutes old. A check takes
+  try {                                # seconds and gives up at 2 minutes, so any is a leak (36 were found 2026-11-20).
+    $cut = (Get-Date).AddMinutes(-10)
+    @(Get-CimInstance Win32_Process -Filter "Name = 'bash.exe'" -ErrorAction Stop |
+      Where-Object { $_.CommandLine -match 'check-commit\.sh' -and $_.CreationDate -and $_.CreationDate -lt $cut })
+  } catch { @() }
 }
 function GameState {
   $ErrorActionPreference = "Continue"
@@ -135,7 +143,11 @@ function Main {
           $why = @($out | Where-Object { $_ -match "^BLOCKED:" })
           if (-not $why) { $why = @($out | Select-Object -First 2) }
           RunGit reset -q | Out-Null     # unstage only; the files on disk are not touched
-          Note 2 "Commit refused, nothing committed: $(($why | ForEach-Object { $_ -replace '^BLOCKED: ', '' }) -join '; ')"
+          if (($out -join " ") -match "check-commit: gave up") {
+            Note 1 "The safety check gave up at its time limit; nothing committed, the next run tries again."
+          } else {
+            Note 2 "Commit refused, nothing committed: $(($why | ForEach-Object { $_ -replace '^BLOCKED: ', '' }) -join '; ')"
+          }
         } else { Say "Committed $($staged.Count) file(s): $(Short $staged)" "Green" }
       }
     }
@@ -154,8 +166,12 @@ function Main {
     $chk = CheckRange "$base..origin/main"
     $chkCode = $script:chkCode
     $game = if ($Commit) { GameState } else { "" }
-    if ($chkCode -ne 0) {
+    if ($chkCode -eq 1) {
       Note 2 "Outside commits hold files that must stay off GitHub: $(($chk | Where-Object { $_ -match '^BLOCKED:' } | ForEach-Object { $_ -replace '^BLOCKED: ', '' }) -join '; '). Not merged."
+    } elseif ($chkCode -eq 124) {
+      Note 1 "$behind update(s) waiting: the safety check gave up at its time limit. Not merged; the next run tries again."
+    } elseif ($chkCode -ne 0) {
+      Note 2 "The safety check on the update(s) from GitHub failed (exit $chkCode): $(($chk | Select-Object -Last 1)). Not merged."
     } elseif (-not $Commit) {
       Note 1 "$behind update(s) waiting from GitHub: $(Short $incoming)."
     } elseif (-not $committedOk) {
@@ -214,6 +230,14 @@ function Main {
     $script:info.drift = @($d.lines | Where-Object { $_ -match "^DRIFT:" } | ForEach-Object { $_ -replace '^DRIFT:\s*', '' })
     Note 1 "Drift: $(Short $script:info.drift). Run tools\deploy.ps1 after checking."
   } elseif ($d.code -gt 0) { Note 1 "deploy.ps1 -Check failed (exit $($d.code)): $(($d.lines | Select-Object -Last 1))" }
+
+  # 8. Leftover safety checks: counted and logged, never ended here (ending them is Dustin's call).
+  $stuck = @(StuckChecks)
+  $script:info.stuckChecks = $stuck.Count
+  if ($stuck.Count) {
+    $oldest = ($stuck | Sort-Object CreationDate | Select-Object -First 1).CreationDate
+    Say "Stuck safety checks: $($stuck.Count) Git Bash process(es) of check-commit.sh, the oldest from $($oldest.ToString('yyyy-MM-dd HH:mm'))."
+  }
 
   if (-not $Commit) {
     $dirty = @(RunGit status --porcelain | Where-Object { $_ -and $_ -notmatch "^warning:" })

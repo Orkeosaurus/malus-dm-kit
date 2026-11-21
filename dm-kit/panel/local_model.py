@@ -190,11 +190,16 @@ def child_env(tmp_dir):
     return env
 
 
-def sweep(tmp_dir, rename=os.rename):
+SWEEP_MIN_AGE = 120     # seconds: a younger unpack folder may still be unpacking, its DLL not loaded yet
+_PYTHON_DLL = re.compile(r"^python3\d+\.dll$", re.I)    # python311.dll; not python3.dll, which may never load
+
+
+def sweep(tmp_dir, remove=os.remove, now=time.time, min_age=SWEEP_MIN_AGE):
     """Delete the unpack folders (_MEI...) in tmp_dir that no running program uses; returns how many went.
-    Windows refuses to rename a folder while a file in it is open (a running server's DLLs are), so a folder is
-    first renamed to _gone...: only one that renames is deleted, and a running server's folder is never touched.
-    Only _MEI and _gone folders directly in tmp_dir are looked at."""
+    A running KoboldCpp has its folder's python3NN.dll loaded, and Windows refuses to delete a loaded DLL. So a
+    folder is deleted only if it is older than min_age and its python DLL deletes (or it has none left, as a
+    half-deleted folder). Renaming tells nothing: Windows renames a running server's folder (PC step 2026-11-21).
+    Only _MEI and _gone (left by that first sweep) folders directly in tmp_dir are looked at."""
     try:
         names = os.listdir(tmp_dir)
     except Exception:
@@ -202,16 +207,15 @@ def sweep(tmp_dir, rename=os.rename):
     n = 0
     for name in names:
         p = os.path.join(tmp_dir, name)
-        if not os.path.isdir(p) or os.path.islink(p):
+        if not name.startswith(("_MEI", "_gone")) or not os.path.isdir(p) or os.path.islink(p):
             continue
-        if name.startswith("_MEI"):
-            gone = os.path.join(tmp_dir, "_gone" + name[4:])
-            try:
-                rename(p, gone)
-            except OSError:
-                continue                                  # in use (or already being swept)
-            p = gone
-        elif not name.startswith("_gone"):
+        try:
+            if now() - os.path.getmtime(p) < min_age:
+                continue
+            for f in os.listdir(p):
+                if _PYTHON_DLL.match(f):
+                    remove(os.path.join(p, f))        # PermissionError while a server runs from this folder
+        except OSError:
             continue
         shutil.rmtree(p, ignore_errors=True)
         n += not os.path.exists(p)
@@ -247,7 +251,7 @@ class Engine:
         self.call_lock = threading.Lock()   # scribe calls one at a time
         self.screening = 0                  # chat-screen calls in flight: the scribe waits for them
         self._adopt()
-        self._sweep_later(0)                # leftovers of earlier stops (an adopted server's folder is in use)
+        self._sweep_later(0)                # leftovers of earlier runs (an adopted server's DLL is loaded)
 
     def cfg(self):
         return load_config(self.config_path)
@@ -429,16 +433,21 @@ class Engine:
                 self._sweep_later(5)                  # its unpack folder, once Windows has let go of it
 
     def _sweep_later(self, delay):
+        gen = self.gen
         def run():
             if delay:
                 time.sleep(delay)
+            if self.gen != gen:
+                return                                # launched since: the next stop or start sweeps
             try:
                 n = sweep(self.tmp_dir)
             except Exception:
                 n = 0
             if n:
                 self.log(f"local model: deleted {n} unpack folder(s) of earlier KoboldCpp runs")
-        threading.Thread(target=run, daemon=True).start()
+        th = threading.Thread(target=run, daemon=True)
+        th.start()
+        return th
 
     def _watch_room(self):
         """On the card: once a minute, look whether the card still has room. A game's Foundry windows grow

@@ -81,7 +81,8 @@ red; Check Malus shows it). Log: `sync.log` beside it. A `PAUSE` file beside the
   (workflow rule 4). The PC step's sync run commits what is on the PC before it merges.
 - A fresh clone, a cloud one too, needs `git config core.hooksPath tools/git-hooks` once. The
   pre-commit hook runs `tools/check-commit.sh`: it refuses files over 5 MB, book text, models,
-  logs, keys, runtime state, audio and `.bak` files. If it refuses something that must stay out,
+  logs, keys, runtime state, audio and `.bak` files, and refuses everything if it has not finished
+  in 2 minutes. Keep git's output in it going through files, not pipes. If it refuses something that must stay out,
   add a line to `.gitignore` (and a pattern in `check-commit.sh` if it is a new kind); never
   `--no-verify`.
 - Line endings: git stores LF (`.gitattributes`); `.cmd`, `.bat`, `.vbs` are CRLF on disk.

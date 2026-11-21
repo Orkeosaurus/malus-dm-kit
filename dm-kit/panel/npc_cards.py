@@ -239,6 +239,36 @@ def looks(cards):
     return {"rev": rev, "cards": out}
 
 
+VOICE_TAG = re.compile(r"\{([^{}/]{1,60})(/[^{}]*)?\}")   # {Jost/m} "..." (beats.py reads the same tag)
+STRANGER = "Stranger"
+
+
+def _names(card):
+    """What a voice tag may call the NPC: the name, an alias, or one capitalised word of the name."""
+    words = [w for w in card["name"].split() if len(w) >= 3 and w[0].isupper()]
+    return {t.lower() for t in [card["name"], *card["aliases"], *words] if str(t).strip()}
+
+
+def shown(text, beats, cards):
+    """A reply and its beats as the table reads them (issue #25, 2026-11-21): the story box and the log
+    show a voice tag's name as the speaker's, so an NPC the party has not met speaks under the card's
+    seen_as ("Hooded man", else "Stranger"). Each beat's "say" keeps the tag as written, so the voice is
+    the same before and after the name is learned. A name on a met card, or on no card, stays."""
+    met = set().union(*(_names(c) for c in cards.values() if c.get("met"))) if cards else set()
+    looks = {}
+    for c in cards.values():
+        if not c.get("met"):
+            for n in _names(c) - met:
+                looks.setdefault(n, c.get("seen_as") or STRANGER)
+
+    def as_seen(name):
+        return looks.get(name.strip().lower(), name.strip())
+
+    text = VOICE_TAG.sub(lambda m: "{%s%s}" % (as_seen(m.group(1)), m.group(2) or ""), text)
+    beats = [{**b, "speaker": as_seen(b["speaker"])} if b.get("speaker") else b for b in beats]
+    return text, beats
+
+
 _CACHE = {}
 
 

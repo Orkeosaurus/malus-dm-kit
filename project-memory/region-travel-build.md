@@ -1,32 +1,37 @@
 ---
 name: region-travel-build
-description: Region travel builds (2026-11-20): Build 1 PASSED and binned; Build 2 built at 0e71f6b on the thread branch, its PC step and its own decisions (fan table kept, EiS scale bars off)
+description: Region travel builds: Build 1 PASSED (e56a443), Build 2 PASSED on the PC at 2e27370 (2026-11-21), its own decisions (fan table kept, EiS bars off, fit.holes), what is left
 metadata:
   type: project
-  modified: 2026-11-20T11:05:17.835Z
+  modified: 2026-11-21T10:21:04.254Z
 ---
 
-Thread "Build region-map travel", brief project-files/briefs/region-travel.md, design [[region-travel-design]].
+Thread "Build region-map travel", brief project-files/briefs/region-travel.md, design [[region-travel-design]], spec #20.
 
-**Build 1** PASSED in Foundry at d593a8e; Frohnbach and the party re-placed at e56a443 (PASSED 06:46 UTC). Test scenes
-binned 09:48 UTC on Dustin's "Bin them"; thread resolved 09:52 ("good to close"), reopened for Build 2 on his "go"
-(10:16 UTC). Party = PCs with a player login; Riki's login came after Build 1, so Lambert had no travel place.
+**Build 1** PASSED at d593a8e; Frohnbach and the party re-placed at e56a443. Its test scenes binned on Dustin's "Bin them"
+(2026-11-20 09:48 UTC). Party = PCs with a player login.
 
-**Build 2** (2026-11-20): commit 0e71f6b on branch claude/project-thread-k25vpa, NOT on main yet (game files go live in
-15 min; asked Dustin's OK to push and run the PC step together). Contents: ties for Sea of Claws, Nordland, Karaz
-Ankor, the Zoo's three expedition maps (crops of `empire`), Saponatheim (new fit kind `on`, drawn on
-altdorf-bogenhafen, 0.3%); town maps with tokens (bogenhafen, altdorf, weissbruck, middenheim; fit.at + reach);
-journey route/trail (dots, older legs faint, trail clear hides, nothing deleted); miles from the closest kept own-scale
-map (Core Reikland: Altdorf to Bögenhafen 103 mi vs the sheet's 92); the sandbox's own state and copies' tokens.
+**Build 2** LIVE: on main at 7271942 (Build 2), f9f2b62 (sandbox digest clear), 95c626e (Karaz Ankor inset), 2e27370
+(holes on 7 more maps, test fixes). PC step PASSED 2026-11-21 ~10:20 UTC at 2e27370 (test run rt-202611211018):
+proof.mjs, fan-table.mjs (281 routes to dm-kit/books/fan_travel_distances.txt on the PC), test-travel.mjs "all steps
+passed", with-party.mjs (Lambert set at Gundrik's point, why "on the cart with Gundrik (campaign log, Current
+situation)"), sandbox-start.mjs (copies at The Old Toll Inn, [55, 22] on the Reikland, pinned visited; card line
+"The travel maps"). No shown token or trail dot in a hole on any of 17 scenes.
 
 Decisions mine (Build 2), not Dustin's:
-- EiS maps' mile bars are switched off (own: false): Altdorf to Bögenhafen 140 straight by the bar vs 102 Core map, 90
-  road in the fan table. Nordland's bar is untrusted too (1.6x the sheet): no own scale.
-- The fan table (Jackdays, "Travel Distances in the Empire", 279 routes) is KEPT: fan-table.mjs/.py make
-  dm-kit/books/fan_travel_distances.txt on the PC only (books/ is gitignored); the DM names it as fan-made, books win.
-- Karaz Ankor's top-left inset can't be tied (noted in its says).
-- Old travel scenes switch once to the catalogue's unlabelled `art` (adopt, flag artSet), unless someone chose another.
+- EiS maps' mile bars off (own: false; they run ~1.4x long). Nordland's bar untrusted (1.6x): no own scale. Miles
+  come from the closest kept own scale (Core Reikland, Middenland) else the sheet.
+- The fan table (Jackdays, "Travel Distances in the Empire") is KEPT; the DM names it as fan-made, books win.
+- `fit.holes` (catalogue, [l, t, r, b] per cent): insets at another scale, title boxes, scale boxes, frames and blank
+  margins hold no point; a token dropped there goes back, trail dots there are dropped. Measured on the PC 2026-11-21
+  for reikland, altdorf-bogenhafen, saponatheim, middenland, empire, sea-of-claws, nordland, karaz-ankor; the Zoo
+  expeditions have none. A test checks no tie town or crop sits in one. A new map's boxes: measure on its picture.
+- Old travel scenes switch once to the catalogue's unlabelled `art` (adopt, flag artSet).
+- The sandbox's prepared travel map is the Reikland while `journey show` there opens Altdorf to Bögenhafen
+  (the closest): known, left as is.
 
-PC step order (Build 2): push main; game-on; sync; deploy; restart the bridge (watch.py changed); proof.mjs; fan-table.mjs;
-test-travel.mjs; with-party.mjs (Lambert set at Gundrik's, why "on the cart with Gundrik (campaign log, Current
-situation)"); sandbox-start.mjs; `test-travel.mjs --cleanup` only on Dustin's OK. Report campaign scenes in words.
+State after the PC step: the campaign's only travel scene is "Journey: Altdorf to Bögenhafen"; the party's resting map
+is Saponatheim (Trosreut), whose scene the first `journey show` at the table makes. Three test runs' scenes are in
+the world (rt-202611210953, -0954, -1018): `node dm-kit/build-test/region-travel/test-travel.mjs --cleanup` bins
+them, only on Dustin's OK. Only Dustin can check at a sitting: dragging from his player login, Sable from her PC,
+`/map` on a player's screen, load speed for her. Later: roads and rivers as a network.

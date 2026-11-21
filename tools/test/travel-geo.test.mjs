@@ -385,3 +385,25 @@ test("a map's hole (an inset at another scale) holds no point, and the map besid
   assert.equal(G.restingMap(ch.maps, [beside])?.id, "province");
   assert.equal(ch.maps.find((m) => m.id === "north").holes, undefined);
 });
+
+test("the real catalogue's holes are boxes on their picture, and no tie town, anchor or crop sits in one", async () => {
+  const fs = await import("node:fs");
+  const maps = JSON.parse(fs.readFileSync(path.join(ROOT, "dm-kit/foundry/map-catalogue.json"), "utf8")).maps;
+  const byId = new Map(maps.map((e) => [e.id, e]));
+  let n = 0;
+  for (const e of maps.filter((x) => x.fit?.holes)) {
+    for (const h of e.fit.holes) {
+      n++;
+      assert.ok(h.length === 4 && h.every((x) => typeof x === "number" && x >= 0 && x <= 100) && h[0] < h[2] && h[1] < h[3], `${e.id}: hole ${JSON.stringify(h)}`);
+    }
+    const map = { holes: e.fit.holes };
+    for (const t of e.fit.ties ?? []) assert.equal(G.inHole(map, t.here), false, `${e.id}: the tie ${t.name} sits in a hole`);
+    if (e.fit.anchor) assert.equal(G.inHole(map, e.fit.anchor.here), false, `${e.id}: its anchor sits in a hole`);
+  }
+  assert.ok(n > 0);
+  // a crop shows that part of its map's picture enlarged, holes and all: none may take in one
+  for (const e of maps.filter((x) => x.fit?.crop)) {
+    const [l, t, r, b] = e.fit.crop.rect;
+    for (const h of byId.get(e.fit.crop.of)?.fit?.holes ?? []) assert.ok(h[2] <= l || h[0] >= r || h[3] <= t || h[1] >= b, `${e.id}: its crop takes in ${e.fit.crop.of}'s hole ${JSON.stringify(h)}`);
+  }
+});
