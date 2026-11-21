@@ -28,9 +28,12 @@ filter `app.options.window.controls` after construction); the game page is `#int
 (windows); notifications fixed at 10vh. Foundry's client source is readable on the PC under
 `G:\foundry\Foundry Virtual Tabletop\resources\app\client\` (stage it).
 
-**State:** main merged into branch claude/project-thread-oe0749 at 93b4c1e (narrator.js: gm-screen line after Build 3's
-hand/view/look lines), cloud checks passed (312 node, 374 panel, 9 timeline); PUSHED TO MAIN 2026-11-21 ~20:30 UTC when the
-DM-in-chat thread said the PC was free; PC step running. PR #47 (opened from the Claude Code UI) carries the same branch.
-#41 closes after the PC step passes.
+**State:** first PC step PASSED 23/23 at 75affc8 (2026-11-21 ~20:35 UTC), but its screenshot showed Calendaria's HUD (date
+bar + sky dome; position is a USER-scope setting `calendaria.calendarHUDPosition`, default centred at top 75) drawn over the
+screen in Dustin (Player)'s window. Fix (brief decision 6): the screen steps down below any frameless panel over it
+(`#calendaria-hud, body > .application`, children+grandchildren counted since the dome sits outside the bar's box; windows
+with a .window-header, overlays > half the window height, and no-room cases left alone), checked every 1 s. 20 mock tests;
+the PC test adds a panel check, a 15-point hit test and a test panel that comes and goes. Second PC step owed.
+#41 closes after it passes.
 
 Related: [[gm-screen]], [[build-queue]], [[pc-step]]
