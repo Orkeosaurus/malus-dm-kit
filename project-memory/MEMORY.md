@@ -12,7 +12,7 @@
 - STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; PC-vs-PC by the normal rules, no permission asked. See pc-vs-pc.md
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm". See map-maker-design.md
-- REGION TRAVEL (Dustin, 2026-11-20: "use the region maps to show us where our tokens are in the world and for travel between regions"): Build 1 PASSED (e56a443); Build 2 on main, PC step owed; spec #20. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
+- REGION TRAVEL (Dustin, 2026-11-20: "use the region maps to show us where our tokens are in the world and for travel between regions"): Builds 1, 2 LIVE (PASSED e56a443, 2e27370); spec #20. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
 - TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 later (spec #22); uncarded casts keep the silhouette (offered, not asked: #42). See token-art-known-design.md, token-art-known-build.md
 - Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md

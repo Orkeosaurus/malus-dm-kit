@@ -1,13 +1,13 @@
 ---
 name: region-travel-design
-description: Region maps for where the party is and for travel: Dustin's rule, all his answers (players drag their own tokens, Gitzman's map as the world sheet, visited places, /map), brief, and Build 1's state (built 2026-11-20, PC step running)
+description: Region maps for where the party is and for travel: Dustin's rule, all his answers (players drag their own tokens, Gitzman's map as the world sheet, visited places, /map), brief, and the builds' state (Build 1 and Build 2 LIVE, PC steps PASSED 2026-11-20/21)
 metadata:
   type: project
 ---
 
 Thread "Use region maps for travel and location" (design on Fable, 2026-11-20). Dustin's rule (03:56 UTC): "use
 the region maps to show us where our tokens are in the world and for travel between regions".
-**Brief: project-files/briefs/region-travel.md** (repo, commit 8012194; spec issue #20). Build 1 BUILT 2026-11-20 (thread "Build region-map travel", on main at 0f4a6f1); its PC step was running at 06:40 UTC: [[region-travel-build]]. Maps he owns:
+**Brief: project-files/briefs/region-travel.md** (repo, commit 8012194; spec issue #20). Build 1 LIVE (PASSED at e56a443, 2026-11-20) and Build 2 LIVE (PASSED at 2e27370, 2026-11-21), thread "Build region-map travel": [[region-travel-build]]. Maps he owns:
 [[owned-travel-maps]].
 
 **Before:** Scene Maker `journey` made one Journey scene with a single party marker tile, used only for journeys
