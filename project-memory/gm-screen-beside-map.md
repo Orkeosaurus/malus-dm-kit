@@ -28,12 +28,13 @@ filter `app.options.window.controls` after construction); the game page is `#int
 (windows); notifications fixed at 10vh. Foundry's client source is readable on the PC under
 `G:\foundry\Foundry Virtual Tabletop\resources\app\client\` (stage it).
 
-**State:** first PC step PASSED 23/23 at 75affc8 (2026-11-21 ~20:35 UTC), but its screenshot showed Calendaria's HUD (date
-bar + sky dome; position is a USER-scope setting `calendaria.calendarHUDPosition`, default centred at top 75) drawn over the
-screen in Dustin (Player)'s window. Fix (brief decision 6): the screen steps down below any frameless panel over it
-(`#calendaria-hud, body > .application`, children+grandchildren counted since the dome sits outside the bar's box; windows
-with a .window-header, overlays > half the window height, and no-room cases left alone), checked every 1 s. 20 mock tests;
-the PC test adds a panel check, a 15-point hit test and a test panel that comes and goes. Second PC step owed.
-#41 closes after it passes.
+**State: PASSED and LIVE at 3049375 (2026-11-21 ~21:00 UTC), #41 CLOSED.** First PC step 23/23 at 75affc8, but its
+screenshot showed Calendaria's HUD (date bar + sky dome; position is a USER-scope setting `calendaria.calendarHUDPosition`,
+default centred at top 75; in Dustin (Player)'s login it sits top right) drawn over the screen. Fix df8ab23 (brief decision
+6): the screen steps down below any frameless panel over it (`#calendaria-hud, body > .application`, children and
+grandchildren counted since the dome sits outside the bar's box; windows with a .window-header, overlays over half the
+window height and no-room cases left alone), checked every 1 s. Second PC step 27/27: the screen at y 117-224, just under
+the bar, nothing over it. Still true and not ours: Calendaria's 800 px bar crosses the sidebar's top tab icons in that login
+(the user can drag it). Dustin's own GM window shows the rules side after his next F5 (not yet seen).
 
 Related: [[gm-screen]], [[build-queue]], [[pc-step]]
