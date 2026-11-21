@@ -253,3 +253,30 @@ turns of real usage):
 
 Then Dustin plays a sandbox sitting with it on and reads the report. The campaign's switch goes
 to `on` only on his word.
+
+## Build notes (2026-11-21, thread "start work on all the haiku issues")
+
+Built in the cloud on top of #25 Build 3 and #32; it goes to `main` after both have passed their
+PC steps, just before its own. Readings taken where the brief left a choice (not Dustin's
+decisions; tell him if asked):
+
+- **Music from a player's own login** is answered by Table help, not passed to the DM: it says
+  why the table's music didn't change and where that player's own volume slider is
+  (`requests.json`, `not_yours`).
+- **"Dustin's logins"** for the music requests: every GM login, the player of the PC played from
+  the GM window (hand.js reports it and checks again when it runs the request), and any user id
+  listed in `hand-config.json` `gate.owners`.
+- **The "the DM asked you by name" rule** passes a line straight through only when the line is not
+  itself a question: "how do i attack him?" after "Brakka, what do you do?" is still asked.
+- **Gate verdicts share the table hand's 150 calls an hour.** Over the cap a line goes to the DM.
+- **PC test check 7** flips the campaign switch at run time (`POST /gate {"set": "watch",
+  "seconds": 900}`, then back), so no campaign turns are played and `hand-config.json` is never
+  edited by the test.
+- **The local model's screen** stays in the code but is unused while the gate is on; with the gate
+  off, today's rules (the screen, then the question mark) still run.
+- **Part B of #33** (the rules clerk's how-to sheet and its `FOR THE DM` answer) was built here,
+  since the gate's CLERK answers need it: `rules-clerk/how-to.md`, `rules-clerk/CLAUDE.md`.
+
+PC step: `node dm-kit/build-test/gate/test-gate.mjs` (check 1 runs `tests/run_gate_cases.py`;
+about 80 verdicts, 7 sandbox DM turns, 15 minutes). Then Dustin's sandbox sitting and
+`python panel\gate_report.py`.
