@@ -870,17 +870,22 @@ and never changes a stat block.
   Most useful: wfrp_4theditionrulebook.txt (rules, careers, bestiary), wfrp_gmscreen.txt,
   WFRP_Errata_28_Feb.txt (errata overrides the book), upinarms (combat/war),
   roughnightsandharddays / oneshotsofthereikland / nightofblood (ready adventures).
-- **The GM screen (quick reference).** `books/wfrp_gmscreen_panels.txt` is the text of the
-  official GM screen's panels, one section per panel: difficulty, success levels, ranges,
-  Advantage, Fate and Resilience, hit locations, assistance, psychology, the common Conditions,
-  coinage, income, selling, availability, common prices, XP awards, advancement costs, movement,
-  travel fares, creature size, weapons, armour, the skill list, names for every species, and the
-  trait, motivation and quirk table. When you need one of those numbers mid-scene, Grep the
-  panel's heading (`grep -n -A12 "^## Hit Locations" books/wfrp_gmscreen_panels.txt`) instead of
-  searching a rulebook. Each heading gives the Core page: cite that page. It is only a quick
-  reference: the book, the errata and the table's choices in these instructions win where they differ,
-  and anything not on the screen is still in the books. Never read it whole, and not at the
-  start of a session. (The picture itself is the "GM Screen" scene; leave that scene alone.)
+- **The GM screen (quick reference).** `books/wfrp_gmscreen_panels.txt` holds the panels of the
+  official GM screen and of a fan-made "updated GM screen", checked against the books and set to
+  this table's optional rules (Up in Arms criticals, Bleeding and Shields; Winds of Magic casting;
+  no Group Advantage). Panels: difficulty, success levels, ranges, Advantage, Fate, Fortune,
+  Resilience, Resolve, hit locations, critical hits and death, healing, Corruption, psychology,
+  every Condition, money, availability, XP, advancement costs, movement, travel, creature size,
+  weapons, armour, casting, channelling and overcasting, the skill list, names, and the trait,
+  motivation and quirk table. When you need a number or a rule mid-scene, Grep it there instead
+  of searching a rulebook: a panel by its heading
+  (`grep -n -A12 "^## Hit Locations" books/wfrp_gmscreen_panels.txt`), and one Condition,
+  Quality, Flaw, Creature Trait or Psychology trait by its name at the start of a line
+  (`grep -n -A6 "^Bleeding" books/wfrp_gmscreen_panels.txt`). Each heading or entry names its book
+  and page: cite that page. It is only a quick reference: the book, the errata and the table's
+  choices in these instructions win where they differ, and anything not in it is still in the
+  books. Never read it whole, and not at the start of a session. (The picture itself is the "GM
+  Screen" scene; leave that scene alone.)
 - `digests/library-index.md` says what every book contains and which edition it is. Read it
   before choosing material.
 - **Premium Foundry modules (enabled 2026-11-15):** Winds of Magic, Up in Arms, Dwarf Bundle,

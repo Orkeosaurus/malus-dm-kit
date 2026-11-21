@@ -169,3 +169,62 @@ recommended option and was built while the card was open. His answer is in proje
   change file stays as it ran.
 - For the next scene made by a change file: background and colour go in `levels`; leave
   `fog.exploration` out.
+
+## The updated GM screen (added 2026-11-21, thread "Use the updated GM screen as quick reference")
+
+Dustin, 2026-11-20: "and an updated gm screen", with his Drive folder; 2026-11-21: "recc" to make
+it the DM's quick reference after a check against his optional rules and owned books.
+
+### Facts
+
+- The updated screen is a fan-made PDF (`updated-WFRP4-GM-screen-v1.pdf`, February 2024, six
+  pages, in Dustin's Drive): injuries, healing, Corruption, every Condition, Psychology, Size,
+  magic, weapon, armour and item Qualities and Flaws, and about 120 Creature Traits, some from
+  books Dustin does not own. It has no prices, XP, weapon or armour tables.
+- Its text is book text, so it stays out of the repo like the official screen's panels.
+
+### Decisions (the reading taken; Dustin can say otherwise)
+
+- Merge, don't replace: its panels go into the same file, `books/wfrp_gmscreen_panels.txt`, so
+  the DM's instructions, the test and the clerk's habit keep one name. The official screen's
+  tables stay.
+- Set to this table's optional rules: Up in Arms criticals, Bleeding and Shields; Winds of Magic
+  casting, Channelling, Overcasting and Malignant Influences; no Group Advantage (its panel and
+  Advantage spends are left out).
+- Only owned books: entries from books Dustin doesn't own are left out and listed in the file's
+  last section, "Left out of this file". Owned module traits whose Foundry text holds only
+  journals (Enemy in Shadows, Burrow, Mark of Khorne) are pointed at `search-compendium`.
+- Where a screen differs from the book, the entry gives the book's text and a `[screen: ...]` or
+  `[updated screen: ...]` line says what the screen printed. The fan screen's 3 x WP Channelling
+  cap is its own house rule and is not used.
+- Each entry starts its line with its name and book page, so the DM greps one entry
+  (`grep -n -A6 "^Bleeding" books/wfrp_gmscreen_panels.txt`) instead of reading the file.
+
+### What it touches
+
+- The DM's books folder on the PC (`J:\warhammer fantasy roleplay\Malus DM\books\`), off the
+  repo: `wfrp_gmscreen_panels.txt`, 24.6 KB to 73.9 KB, 32 to 48 panels. Copy in the project
+  library `wfrp-library/text/`; the 2026-11-19 version in `wfrp-library/text/old/`.
+- `dm-kit/CLAUDE.md` ("Rules sources", the GM screen bullet), `dm-kit/digests/library-index.md`
+  (its row), `dm-kit/build-test/gm-screen/test-screen.mjs` (48 headings, seven key entries, no
+  Group Advantage panel, and a new DM-turn question on Up in Arms criticals and Bleeding).
+
+### How to check it worked
+
+1. Cloud: the test against a copy of the new file.
+2. PC step: `node dm-kit/build-test/gm-screen/test-screen.mjs` in the clone. It checks the file
+   in the DM's books folder and runs one real read-only DM turn on the DM's model: an orc already
+   on 0 Wounds hit for 3 more Wounds (+30 to the Critical Damage roll), and a PC awake on 0 Wounds
+   with two Bleeding (a Challenging (+0) Endurance Test at the end of the turn or Unconscious).
+
+### Build results (2026-11-21)
+
+- Checked against the Core Rulebook, the errata, Up in Arms, the Death on the Reik, Empire in
+  Ruins, Power Behind the Throne and Horned Rat Companions, Empire in Ruins, and the Winds of
+  Magic, Sea of Claws and Imperial Zoo module texts on the PC. The misprints found are listed in
+  the file's header (both screens).
+- Cloud run of the test against the new file: every check passed; the DM's real turn made one
+  Grep on the file and answered +30 and the Challenging (+0) Endurance Test or Unconscious, with
+  the 10% per Bleeding death chance once unconscious.
+- The new file was copied to the DM's books folder on the PC on 2026-11-21 (no game running;
+  the bridge's log was 14 hours quiet).
