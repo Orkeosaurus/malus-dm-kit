@@ -290,16 +290,24 @@ Readings taken where the brief left a choice (not Dustin's decisions; tell him i
 - **The hold** sits in the reader, before anything of the reply is used (shown, spoken, scanned), and
   the early beat (the story box before the tools) is held too while the opening plays.
 - **Once means once across nights**: `opening_played` survives the stale reset and New session, so an
-  old recap never plays again on a later night. Hush ends the opening as it ends the clip.
+  old recap never plays again on a later night. A sandbox reset forgets it (the sandbox's recaps are
+  the start's again), so the PC test can run twice in a day. Hush ends the opening as it ends the
+  clip; a Hush while the card is up is for what spoke before it, and the opening's clip still plays.
 - **Which check**: "session" and "start..." anywhere in the reason, from the DM's line or the GM's
   button; a build test's check never plays.
 - **The theme in the score** is its own entry (`openingTracks`), at a story cue's level: a story cue
   the DM names waits for its end, the table hand's is dropped, an arrival is dropped (the scene may
-  change under it), a fight replaces it and its end then leaves the fight's music alone. It ends by
-  itself after three minutes should the end never come, and `opening.js` ends it when no state of its
+  change under it), a fight replaces it and its end then leaves the fight's music alone. The DM's
+  `end` and the table hand's music fit leave it playing; Dustin's score switch-off still ends it, as
+  it ends any score music. It ends by itself after three minutes should the end never come, and `opening.js` ends it when no state of its
   mode has come for two minutes. A track may be a video id, a link, `{id, title}` or `{find}`.
 - **The PC test's track**: `POST /opening` takes `tracks` (the theme plays them instead of the
-  library's), so check 4 never writes to the deployed library. Check 4's track half needs the
+  library's), so check 4 never writes to the deployed library; `tell: false` keeps a replay out of
+  the DM's next prompt, so the test's replays add no DM turn. Check 1 reads the card on the hidden
+  Claude login and a headless player's screen (the Gamemaster window is the Foundry app, which no
+  test can read; Scene Transitions shows the card to everyone); check 4's console is the Claude
+  login's. The judges run on the DM's own model (`DM_MODEL`). `is_session_start`'s test is in
+  `test_ready.py`. Check 4's track half needs the
   Gamemaster window open and one click in it (`--theme <id>`); the silent half runs every time.
 - **The guide** came out 22 bytes shorter, with the same number of lines: steps 2 and 3 of "Before
   each session" lost two sentences that said again what "The party" and "Fights" say.

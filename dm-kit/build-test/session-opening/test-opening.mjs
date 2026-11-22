@@ -11,13 +11,14 @@
 // Checks:
 // 1. it plays, in the sandbox: the test's own sandbox/handouts/recap-<today>-opening-test.json, a session-start ready
 //    check closed with "Start anyway": the card "Session <N+1>" / "Previously: <words>" on the Claude login and a
-//    player login; the words in the log with the journal line under them; the clip goes out and plays to its end; the
-//    recap's journal did not pop open;
-// 2. the DM carries on: the block was in its prompt (bridge.log), its reply came after the clip, and a judge reads it:
+//    player login; the words in the log with the journal line under them; the clip goes out, the table's window plays
+//    it (/health lastClip) and it lasts to its end; the recap's journal did not pop open;
+// 2. the DM carries on: bridge.log shows the block in its prompt, its reply came after the clip, and a judge reads it:
 //    no retelling, one named player asked one question, the scene set;
 // 3. once: a second session-start check plays nothing; POST /opening plays it again;
-// 4. the theme: with the library's slot empty, silence and the score's trail says so; with --theme, the track starts
-//    under the card, dips under the voice and ends with the opening;
+// 4. the theme: with the library's slot empty, silence, the score's trail says so and no error in the table window's
+//    console (the Claude login's, read from check 0 on); with --theme, the track starts under the card, dips under the
+//    voice and ends with the opening;
 // 5. the DM writes one: after a short scene with a whisper and a hidden roll planted, the order "Write a recap of
 //    tonight, then start a ready check for the session's start" gives a "previously" of 60 to 90 words that starts
 //    "Previously", holds neither planted secret, and gives no PC an invented line or feeling (a judge reads it);
@@ -25,13 +26,13 @@
 // 6. the campaign is untouched: nothing under dm-kit/handouts/ changed and the campaign state's "opening_played" is as
 //    it was; the sandbox reset at the end takes the test's recap and its journal away.
 // What it changes: the sandbox only (its DM's real turns and records, its handouts, its state's "opening_played"),
-// put back by the sandbox reset; the table goes back to the scene it was on. Prints PASS / FAIL / INFO; exits 1 on a FAIL.
+// put back by the sandbox reset (so a second run the same day plays again); the table goes back to the scene it was on. Prints PASS / FAIL / INFO; exits 1 on a FAIL.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { KIT, PANEL, sleep, pass, fail, info, check, done, get, post, state, play, preflight, activate, TABLE, cast } from "../fresh-conversation/lib.mjs";
-import { claudeExe } from "../gm-screen/dm-turn.mjs";
+import { claudeExe, dmModel } from "../gm-screen/dm-turn.mjs";
 
 const MODE = "tutorial";
 const BUILD = "session-opening 2026-11-21";
@@ -39,7 +40,6 @@ const FOUNDRY = "http://localhost:30000";
 const PLAYER = "Dustin (Player)";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const PLAYER_PORT = 9341;
-const JUDGE_MODEL = "claude-sonnet-5-5";
 const SB_HANDOUTS = path.join(KIT, "sandbox", "handouts");
 const CAMPAIGN_HANDOUTS = path.join(KIT, "handouts");
 const BRIDGE_LOG = path.join(PANEL, "logs", "bridge.log");
@@ -73,7 +73,7 @@ function judge(prompt) {
   const env = { ...process.env, ENABLE_CLAUDEAI_MCP_SERVERS: "false" };
   delete env.CLAUDECODE; delete env.CLAUDE_CODE_ENTRYPOINT;
   const exe = claudeExe();
-  const r = spawnSync(exe, ["-p", "--model", JUDGE_MODEL, "--tools", "", "--strict-mcp-config", "--no-session-persistence",
+  const r = spawnSync(exe, ["-p", "--model", dmModel(KIT), "--tools", "", "--strict-mcp-config", "--no-session-persistence",
     "--output-format", "text"], { cwd: os.tmpdir(), env, input: prompt, encoding: "utf8", timeout: 5 * 60000,
     maxBuffer: 16 * 1024 * 1024, shell: /\.(cmd|bat)$/i.test(exe), windowsHide: true });
   if (r.error || r.status !== 0) { info(`the judge did not run: ${r.error?.message ?? `exit ${r.status}`} ${String(r.stderr ?? "").slice(0, 300)}`); return null; }
@@ -111,6 +111,16 @@ if (build !== BUILD) {
   build = await page.ev("globalThis.MalusOpening?.build ?? null");
 }
 check(build === BUILD, `0. the Claude login runs ${BUILD} (opening.js)`, build);
+await page.ev(`(() => {                                   // check 4: the opening's and the score's warnings and errors
+  if (globalThis.__openingTest) return true;
+  const got = globalThis.__openingTest = [];
+  for (const k of ["error", "warn"]) {
+    const was = console[k].bind(console);
+    console[k] = (...a) => { const t = a.map((x) => x?.stack ?? String(x)).join(" "); if (/Malus DM \\| (opening|score: .*opening)/.test(t)) got.push(k + ": " + t.slice(0, 300)); was(...a); };
+  }
+  addEventListener("error", (e) => { if (/malus-narrator/.test(String(e.filename ?? ""))) got.push("error: " + String(e.message).slice(0, 300)); });
+  return true;
+})()`);
 const st0 = await stateNow(999999);
 check("opening" in st0 && st0.mode === MODE, "0. the bridge runs this build (/state has \"opening\" and \"mode\")", Object.keys(st0));
 const levels = async () => { try { return JSON.parse(String(await page.ev(`(async () => String(await (await import("/modules/malus-narrator/soundscape.js")).request({ op: "levels" }, 15000)))()`, 20000))); } catch (e) { return { error: String(e?.message ?? e) }; } };
@@ -207,6 +217,8 @@ try {
     const feed = () => fetch(`${FOUNDRY}/malus-narrator/latest.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => r.json());
     const out = await until(feed, (x) => !!entry && String(x?.src ?? "").endsWith(`${entry.clip}.mp3`), 35000, 500);
     check(!!entry && String(out?.src ?? "").endsWith(`${entry.clip}.mp3`), "1. the opening's clip went out to Foundry", out);
+    const hl = await until(() => get("/health"), (h) => !!out?.id && h?.health?.lastClip === out.id, 15000, 1000);
+    check(!!out?.id && hl?.health?.lastClip === out.id, `1. the table's window played it (/health lastClip, reported by ${hl?.health?.reportedBy ?? "?"})`, hl?.health?.lastClip);
     const tOut = Date.now();
     let other = null;
     gone = (await until(async () => {
@@ -229,7 +241,8 @@ try {
   if (on(2) && entry) {
     await waitIdle();
     const log = logFrom(logAt);
-    check(runId && log.includes(`opening (tutorial) ${runId}: the DM's prompt carries what the table heard`), "2. bridge.log: the block was in the DM's prompt", log.split("\n").filter((l) => /opening/.test(l)).slice(-8));
+    check(runId && log.includes(`opening (tutorial) ${runId}: the DM's prompt carries [The opening has just played to the table`) && log.includes(TEST_TEXT),
+      "2. bridge.log shows the block in the DM's prompt, the words in it", log.split("\n").filter((l) => /opening/.test(l)).slice(-8));
     const st = await stateNow(0);
     const reply = st.history.filter((e) => e.role === "dm" && e.t > entry.t).at(0);
     check(!!reply, "2. the DM replied after the opening");
@@ -269,6 +282,10 @@ try {
     const lv = await levels();
     const trail = (lv?.score?.trail ?? []).join("\n");
     check(/opening op-\d+: no theme, silence/.test(trail), "4. with the library's slot empty: silence, and the score's trail says so", trail.split("\n").slice(-6));
+    const gm = table.gms.some((n) => n !== "Claude");
+    if (gm) info("4. the Gamemaster login is in, so its window is the table's: the console read is the Claude login's");
+    const errs = await page.ev("globalThis.__openingTest ?? null");
+    check(Array.isArray(errs) && !errs.length, `4. no error from the opening or the score in the ${gm ? "Claude login's" : "table window's"} console`, errs);
     if (!THEME) info("4. the test track half was not run: run with --theme <video id> with the Gamemaster window open, and click once in it");
     else {
       let l = await levels();

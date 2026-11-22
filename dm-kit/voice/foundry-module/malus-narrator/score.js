@@ -296,6 +296,7 @@ const SAVE = "malus-score";
 const FADE_OUT = 3000, FADE_IN = 2000;
 const NEXT_MS = 3 * 60e3, FLAVOUR_MS = 5 * 60e3, PENDING_MS = 10 * 60e3;
 export const HAND_MS = 6 * 60e3, DM_WINDOW_MS = 5 * 60e3;   // the table hand's cue lasts; the DM's own word keeps it off
+const OPENING_PLAYS = "the opening's theme plays until the opening ends (it fades with the narrator; a fight replaces it)";
 const OPENING_MINUTES = 3;      // the opening's theme ends by itself after this, should its end never come
 
 export function createScore(api) {
@@ -612,6 +613,7 @@ export function createScore(api) {
         const r = await check();
         return `the score is back on: the fight's music${r ? `; ${r}` : " plays"}`;
       }
+      if (S.cur?.opening && onLayer()) return `the score is back on: ${OPENING_PLAYS}`;
       const scene = game.scenes.active;
       const cue = scene ? cueForPlace({ score: scene.getFlag?.("world", "score"), make: scene.getFlag?.("world", "sceneMaker")?.make, mood: api.mood(scene) }, d.score) : null;
       if (S.cur && onLayer() && S.cur.cue === cue) return `the score is back on: ${S.cur.label} plays`;
@@ -637,6 +639,7 @@ export function createScore(api) {
       return `the score is back on: fitting music starts by itself again${r ? `; ${r}` : ""}`;
     }
     if (a.end) {
+      if (S.cur?.opening && onLayer()) return OPENING_PLAYS;
       if (S.fight && S.cur?.combatId === S.fight.combatId) S.fight.waiting = false;
       S.next = null; save();
       return end();

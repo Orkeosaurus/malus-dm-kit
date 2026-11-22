@@ -17,7 +17,7 @@ export function claudeExe() {
   const local = path.join(os.homedir(), ".local", "bin", process.platform === "win32" ? "claude.exe" : "claude");
   return fs.existsSync(local) ? local : "claude";
 }
-function dmModel(kit) {
+export function dmModel(kit) {        // the DM's model (bridge.py DM_MODEL), also for a PC test's judge
   try {
     const m = fs.readFileSync(path.join(kit, "panel", "bridge.py"), "utf8").match(/^DM_MODEL\s*=\s*"([^"]+)"/m);
     if (m) return m[1];

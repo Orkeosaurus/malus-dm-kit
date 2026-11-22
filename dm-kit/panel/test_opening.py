@@ -14,7 +14,6 @@ from unittest import mock
 
 import bridge as B
 import opening as OP
-import ready as RC
 import refresh as RF
 
 TEXT = ("Previously. The party reached the mill at dusk and found it burned to the beams. A boy hiding in the reeds "
@@ -55,12 +54,6 @@ class Text(unittest.TestCase):
     def test_words_and_seconds(self):
         self.assertEqual(OP.words("Previously. The party's road - long and wet."), 7)
         self.assertAlmostEqual(OP.seconds_for(" ".join(["word"] * 75)), 30.0)
-
-    def test_the_reason_match(self):
-        for r in ("the session starts", "Start of the session", "SESSION START", "the session is starting"):
-            self.assertTrue(RC.is_session_start(r), r)
-        for r in ("back from the break", "a big fight", "the session restarts after a crash? no", "", None, "startled"):
-            self.assertFalse(RC.is_session_start(r), r)
 
 
 class Pick(unittest.TestCase):
@@ -185,8 +178,9 @@ class RunTimes(unittest.TestCase):
         r.speak(5)
         self.assertAlmostEqual(r.ends, 5 + OP.words(TEXT) / 2.5 + OP.CLIP_SLACK)
 
-    def test_the_sandbox_folder(self):
-        self.assertIn("under Sandbox recaps:", OP.Run(self.REC, 0.0, OP.DEFAULTS, sandbox=True).entry_text())
+    def test_the_journal_folder(self):
+        self.assertIn('under Recaps: "Session 3', OP.Run(self.REC, 0.0, OP.DEFAULTS).entry_text())
+        self.assertIn("under Sandbox recaps:", OP.Run(self.REC, 0.0, OP.DEFAULTS, folder="Sandbox recaps").entry_text())
 
 
 # ---------- in the bridge ----------
@@ -344,6 +338,8 @@ class Bridge(unittest.TestCase):
         p = self.prompts(1)[0]
         self.assertIn("[Ready check: everyone is ready (Sable).", p)
         self.assertIn(OP.dm_block(TEXT), p)
+        with open(B.LOG, encoding="utf-8") as f:
+            self.assertIn(f"opening (campaign) {run.id}: the DM's prompt carries {OP.dm_block(TEXT)}", f.read(), "bridge.log shows the block")
         self.assertEqual(self.d.state["opening_played"], "recap-2026-11-20")
         self.assertFalse(any(e["role"] in ("dm", "opening") for e in self.history()), "the card first: no words yet, no reply")
 
@@ -470,6 +466,39 @@ class Bridge(unittest.TestCase):
         self.assertNotIn("opening_played", self.d.state, "the campaign state is untouched")
         sand.tick(sand.opening.started + 5.01, B.cfg())
         self.assertIn("under Sandbox recaps:", sand.state["history"][-1]["text"])
+
+    def test_the_sandbox_reset_forgets_which_recap_played(self):
+        os.makedirs(B.SANDBOX_START, exist_ok=True)
+        with open(os.path.join(B.SANDBOX_START, "sandbox-log.md"), "w", encoding="utf-8") as f:
+            f.write("# Sandbox log\n")
+        sand = self.make("tutorial", history=[], opening_played="recap-2026-11-21-opening-test")
+        self.d.state["opening_played"] = "recap-2026-11-20"
+        self.assertIn("the opening: no recap has played", B.sandbox_reset()["done"])
+        self.assertNotIn("opening_played", sand.state, "a PC test run twice the same day plays it again")
+        with open(B.STATE_FILES["tutorial"], encoding="utf-8") as f:
+            self.assertNotIn("opening_played", json.load(f))
+        self.assertEqual(self.d.state["opening_played"], "recap-2026-11-20", "the campaign's stays")
+        self.assertNotIn("the opening: no recap has played", B.sandbox_reset()["done"])
+
+    def test_the_clip_goes_out_once_rendered_and_a_late_one_says_so(self):
+        recap(B.HANDOUT_DIR, "2026-11-20")
+        self.ready()
+        run, sent = self.d.opening, []
+        clips = tempfile.mkdtemp(dir=_TMP.name)
+        with open(os.path.join(clips, run.clip + ".mp3"), "wb") as f:
+            f.write(b"")
+        with mock.patch.object(B.voice, "config", lambda: {"enabled": True}, create=True), \
+                mock.patch.object(B.voice, "foundry_dir", lambda c: clips, create=True), \
+                mock.patch.object(B.voice, "replay", lambda clip: sent.append(clip) or True, create=True):
+            B.DM._opening_voice(self.d, run)
+            self.assertEqual(sent, [run.clip])
+            self.assertIsNotNone(run.clip_at)
+            self.d.opening = None                    # over (its words' time passed) before the clip came
+            os.remove(os.path.join(clips, run.clip + ".mp3"))
+            B.DM._opening_voice(self.d, run)
+        self.assertEqual(sent, [run.clip], "a clip after the opening never plays")
+        with open(B.LOG, encoding="utf-8") as f:
+            self.assertIn(f"opening (campaign): it was over before its clip came ({run.clip})", f.read())
 
     def test_hush_ends_it_once_the_clip_plays(self):
         recap(B.HANDOUT_DIR, "2026-11-20")

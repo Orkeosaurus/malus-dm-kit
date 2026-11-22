@@ -194,16 +194,15 @@ class Run:
     """An opening from the moment the card goes up: card (card_seconds), then the words and the clip, then over.
     The bridge calls speak() when due_to_speak(), clip_started() when the clip goes out, and ends it when over()."""
 
-    def __init__(self, recap, now, c, sandbox=False):
+    def __init__(self, recap, now, c, folder=None):
+        """folder: the journal folder the recap is in (the bridge's sandbox_folder in the sandbox)."""
         self.recap = recap
         self.id = f"op-{int(now * 1000)}"
         self.started = now
         self.card_seconds = float(c["card_seconds"])
         self.hold_until = now + float(c["hold_seconds"])
         self.card = dict(card(recap["title"]), seconds=self.card_seconds)
-        self.folder = recap.get("folder") or "Recaps"
-        if sandbox and not self.folder.lower().startswith("sandbox"):
-            self.folder = "Sandbox " + self.folder[0].lower() + self.folder[1:]
+        self.folder = folder or recap.get("folder") or "Recaps"
         self.spoke = None          # when the words went out
         self.ends = None           # when the clip is over (an estimate until the clip is measured)
         self.clip_at = None        # when the clip went out to Foundry

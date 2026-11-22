@@ -49,6 +49,14 @@ class Line(unittest.TestCase):
         self.assertEqual(W.take_table_lines("> Table: ready check")[1], None)
 
 
+class SessionStart(unittest.TestCase):
+    def test_the_reason_match(self):          # the check whose close plays the session opening (issue #27)
+        for r in ("the session starts", "Start of the session", "SESSION START", "the session is starting"):
+            self.assertTrue(R.is_session_start(r), r)
+        for r in ("back from the break", "a big fight", "the session restarts after a crash? no", "", None, "startled"):
+            self.assertFalse(R.is_session_start(r), r)
+
+
 class Check(unittest.TestCase):
     def setUp(self):
         self.r = R.ReadyCheck()

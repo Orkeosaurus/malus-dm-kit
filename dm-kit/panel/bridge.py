@@ -491,6 +491,14 @@ class DM:
             st = {"session_id": None, "last_used": 0, "history": [], **self._carried(st)}
         return st
 
+    def forget_opening(self):
+        """The sandbox reset: no recap's opening has played. True when one had."""
+        with self.lock:
+            if self.state.pop("opening_played", None) is None:
+                return False
+            self._save()
+        return True
+
     @staticmethod
     def _carried(st):
         """What a new night's state keeps from the old one: the recap whose opening played (each plays once)."""
@@ -1222,7 +1230,7 @@ class DM:
                 run, _ = self._opening_begin(time.time())
                 if run is not None:
                     prompt = prompt + "\n" + OP.dm_block(run.text)
-                    log(f"opening ({self.mode}) {run.id}: the DM's prompt carries what the table heard")
+                    log(f"opening ({self.mode}) {run.id}: the DM's prompt carries {OP.dm_block(run.text)}")
             self.inbox.put(("raw", prompt))
 
     # ---------- the session opening (opening.py, issue #27) ----------
@@ -1251,7 +1259,8 @@ class DM:
                 why = "no recap with a usable \"previously\" yet"
             log(f"opening ({self.mode}): nothing to play: {why}")
             return None, why
-        run = OP.Run(rec, now, c, sandbox=self.mode == "tutorial")
+        folder = rec.get("folder") or "Recaps"
+        run = OP.Run(rec, now, c, folder=sandbox_folder(folder) if self.mode == "tutorial" else folder)
         run.clip = time.strftime("opening-%Y%m%d-%H%M%S", time.localtime(now)) + f"-{self.mode}"
         run.tracks = tracks or None
         with self.lock:
@@ -1303,6 +1312,7 @@ class DM:
             end = time.time() + OPENING_RENDER_SECONDS
             while not os.path.exists(path):
                 if self.opening is not run:
+                    log(f"opening ({self.mode}): it was over before its clip came ({run.clip}); the words showed unspoken")
                     return
                 if time.time() > end:
                     log(f"opening ({self.mode}): its clip never appeared ({run.clip}); the words show unspoken")
@@ -1310,6 +1320,7 @@ class DM:
                 time.sleep(0.25)
             secs = OP.mp3_seconds(path)
             if self.opening is not run:
+                log(f"opening ({self.mode}): it was over before its clip came ({run.clip}); the words showed unspoken")
                 return
             if not voice.replay(run.clip):
                 log(f"opening ({self.mode}): its clip could not be played ({run.clip})")
@@ -1327,7 +1338,8 @@ class DM:
         log(f"opening ({self.mode}) {run.id} over: {why}")
 
     def opening_hush(self, now=None):
-        """Hush (POST /stop-voice) stops the opening's clip as it stops any other: the opening is over with it."""
+        """Hush (POST /stop-voice) stops the opening's clip as it stops any other: the opening is over with it. A Hush
+        while the card is up is for what spoke before it (the ready check's last line): the opening's clip still plays."""
         t, run = time.time() if now is None else now, self.opening
         if run is not None and run.clip_at is not None:
             run.ends = min(run.ends or t, t)
@@ -3027,6 +3039,8 @@ def sandbox_reset():
     if NPCS_SANDBOX is not None:
         NPCS_SANDBOX.reset()
     if "tutorial" in DMS:
+        if DMS["tutorial"].forget_opening():      # its recaps are the start's again: none has played (issue #27)
+            out.append("the opening: no recap has played")
         DMS["tutorial"].mark_scene(SC.RESET)      # the sandbox starts over: tell the table where they are again
     log("sandbox reset: " + "; ".join(out))
     return {"ok": True, "done": out}

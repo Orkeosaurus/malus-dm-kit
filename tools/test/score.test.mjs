@@ -816,7 +816,7 @@ test("music Dustin asked for, a character theme or the score switched off win: i
   assert.equal(t.L1.playlist.length, 0);
 });
 
-test("an arrival never replaces it; a story cue waits for its end; a fight replaces it and its end leaves the fight's music alone", async () => {
+test("an arrival, the DM's end and a music fit never end it; a story cue waits for its end; a fight replaces it and its end leaves the fight's music alone", async () => {
   const t = engine({ lib: withOpening() });
   const road = t.scene("s1", "Road", { mood: "road" });
   game.scenes.active = road;
@@ -826,6 +826,11 @@ test("an arrival never replaces it; a story cue waits for its end; a fight repla
   assert.equal(await t.score.arrive(inn), `arrival music "peace" for "Inn" skipped: the opening's theme is playing`, "the scene changed under it: it carries on");
   assert.deepEqual(t.ids(), [OPEN]);
   assert.match(await t.score.hand({ cue: "triumph", by: "hand" }), /skipped: the opening's theme is playing/, "the table hand never waits");
+  game.scenes.active = t.scene("s3", "Yard", {});
+  assert.match(await t.score.hand({ fit: true }), /^the score is back on: the opening's theme plays until the opening ends/, "the table hand's music fit leaves it alone, with no music for the scene");
+  game.scenes.active = inn;
+  assert.equal(await t.score.hand({ end: true }), "the opening's theme plays until the opening ends (it fades with the narrator; a fight replaces it)", "so does the DM's end");
+  assert.deepEqual(t.ids(), [OPEN]);
   assert.match(await t.score.hand({ cue: "dread" }), /^story music "dread" waits: the opening's theme is playing, and it starts when that ends$/);
   assert.match(await closing(t), /^the opening's theme ended \(the opening is over\); layer 1: story music "dread" \("/);
 
