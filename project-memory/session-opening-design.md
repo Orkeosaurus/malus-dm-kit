@@ -1,9 +1,9 @@
 ---
 name: session-opening-design
-description: Design "a spoken Previously... opens each session" (2026-11-20) - Dustin's six answers ("recc", DECIDED), what already existed, brief READY and NOT built, spec issue #27
+description: Design "a spoken Previously... opens each session" (2026-11-20) - Dustin's six answers ("recc", DECIDED), what already existed; spec issue #27, BUILT in the cloud 2026-11-22 (session-opening-build)
 metadata:
   type: project
-  modified: 2026-11-20T10:35:22.811Z
+  modified: 2026-11-22T00:00:00.000Z
 ---
 
 Thread "Add a 'previously on' session recap" (design, Fable, 2026-11-20). Dustin picked ideas 1 and 2 of five the coordinator offered ("work on 1 and 2"); idea 2 is the thread "Give players handouts from the DM" (brief `handouts.md`).
@@ -20,7 +20,7 @@ Thread "Add a 'previously on' session recap" (design, Fable, 2026-11-20). Dustin
 
 **Settled without asking:** the Sonnet DM writes it, no helper model ([[haiku-small-jobs-design]] round 1 answer 4, [[local-model-design]] L4); the recap's secrecy rules and Rule Zero apply; no tutorial opening; the sandbox can test it.
 
-**Brief:** `project-files/briefs/session-opening.md`, **READY TO BUILD, NOT built**, spec issue #27. One small build: new `panel/opening.py` and `malus-narrator/opening.js`, an `opening` entry in `music-library.json`, edits to `bridge.py` (`_ready_events`), `ready.py`, `score.js`, `dm-kit/CLAUDE.md` ("Session recaps", step 7), `procedures/where-we-stand.md`. Rides along: recap numbering (N = newest recap's number + 1), the gap listed in [[campaign-memory-design]].
+**Brief:** `project-files/briefs/session-opening.md`, spec issue #27. **BUILT in the cloud 2026-11-22, not on main, PC step owed: see [[session-opening-build]].** One small build: new `panel/opening.py` and `malus-narrator/opening.js`, an `opening` entry in `music-library.json`, edits to `bridge.py` (`_ready_events`), `ready.py`, `score.js`, `dm-kit/CLAUDE.md` ("Session recaps", step 7), `procedures/where-we-stand.md`. Rides along: recap numbering (N = newest recap's number + 1), the gap listed in [[campaign-memory-design]].
 
 **Joins:** the handouts thread owns every other handout field; this brief owns `previously`, "Session recaps" and step 7, and leaves `handouts.js` and `_list_handouts` alone. Meets [[dm-in-chat-design]] (Build 3's scene mark is not cleared by the opening; Build 1's voice queue replaces the hold on the DM's first reply). A conversation refresh never plays it ([[dm-usage-cut-design]]). Suggested queue place: after dm-in-chat Build 3; shares `bridge.py` and `dm-kit/CLAUDE.md`.
 

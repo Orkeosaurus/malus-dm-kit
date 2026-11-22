@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in (coordinator, 2026-11-20), their GitHub issue numbers, what is designed but not queued, and the PC step order for 2026-11-21
 metadata:
   type: project
-  modified: 2026-11-21T20:25:14.412Z
+  modified: 2026-11-22T00:00:00.000Z
 ---
 
 Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the queued builds") to keep the index small.
@@ -13,7 +13,7 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 **Queue (coordinator, 2026-11-20), every step has a GitHub issue since 2026-11-21:**
 1. dm-fresh-conversations #31 (PC step PASSED 2026-11-21; live; a real night's report owed)
 2. dm-in-chat Build 3 #25 (what players see; PC step PASSED 2026-11-21 at e804033, live)
-3. session-opening #27
+3. session-opening #27 (BUILT in the cloud 2026-11-22 on branch claude/project-thread-69hdb2, on top of #35 and #33; to main and its PC step after theirs: [[session-opening-build]])
 4. token placement Build 1 #2
 5. fights-by-code #32
 6. NPC state/movement Build 1 #24
@@ -36,4 +36,4 @@ Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
 Usage limit hit 2026-11-20 about 5 AM ET; start queued builds after it resets.
 
-Related: [[dm-usage-cut-design]], [[haiku-small-jobs-design]], [[sandbox-design]], [[music-fit-build]], [[local-model-vram]], [[repo-sync-stuck-checks]]
+Related: [[session-opening-build]], [[dm-usage-cut-design]], [[haiku-small-jobs-design]], [[sandbox-design]], [[music-fit-build]], [[local-model-vram]], [[repo-sync-stuck-checks]]
