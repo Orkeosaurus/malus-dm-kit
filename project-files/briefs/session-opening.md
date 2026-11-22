@@ -276,3 +276,31 @@ PC step (no player in the game; `docs/agents/pc-step.md`; about six DM turns of 
 
 Then the second real session, which is the first with a recap behind it. Dustin's own read is the
 last check: was the opening right, the right length, and did it give anything away?
+
+## Build notes (2026-11-21, thread "start work on all the haiku issues")
+
+Built in the cloud on top of #32, #35 and #33 (this thread's branch, because `bridge.py`, `panel.js` and
+`dm-kit/CLAUDE.md` are shared with them); it goes to `main` after their PC steps, just before its own.
+Readings taken where the brief left a choice (not Dustin's decisions; tell him if asked):
+
+- **The entry is role "opening"**, not "dm": nothing that counts DM replies (the scene mark, the quiet
+  nudge, a refresh's seam, the reply clock, the exchanges a refresh carries) can see it. The panel shows
+  it like a DM entry, never through the dialogue box, and its replay button plays the one clip again.
+  The scribe's feed gets it as kind "opening", which the scribe leaves out of tonight's story.
+- **The hold** sits in the reader, before anything of the reply is used (shown, spoken, scanned), and
+  the early beat (the story box before the tools) is held too while the opening plays.
+- **Once means once across nights**: `opening_played` survives the stale reset and New session, so an
+  old recap never plays again on a later night. Hush ends the opening as it ends the clip.
+- **Which check**: "session" and "start..." anywhere in the reason, from the DM's line or the GM's
+  button; a build test's check never plays.
+- **The theme in the score** is its own entry (`openingTracks`), at a story cue's level: a story cue
+  the DM names waits for its end, the table hand's is dropped, an arrival is dropped (the scene may
+  change under it), a fight replaces it and its end then leaves the fight's music alone. It ends by
+  itself after three minutes should the end never come, and `opening.js` ends it when no state of its
+  mode has come for two minutes. A track may be a video id, a link, `{id, title}` or `{find}`.
+- **The PC test's track**: `POST /opening` takes `tracks` (the theme plays them instead of the
+  library's), so check 4 never writes to the deployed library. Check 4's track half needs the
+  Gamemaster window open and one click in it (`--theme <id>`); the silent half runs every time.
+- **The guide** came out 22 bytes shorter, with the same number of lines: steps 2 and 3 of "Before
+  each session" lost two sentences that said again what "The party" and "Fights" say.
+  `sandbox/SANDBOX.md` stays under its 8 KB test (8186 bytes).

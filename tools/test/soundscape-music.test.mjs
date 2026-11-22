@@ -36,7 +36,7 @@ class Player {
 }
 
 let n = 0;
-async function setup({ locked = false, live = null, refuse = [] } = {}) {
+async function setup({ locked = false, live = null, refuse = [], lib = LIB } = {}) {
   const refused = new Set(refuse);
   const settings = { "foundry-tube.tabVolumes": {}, "foundry-tube.hideOnStartup": true, "foundry-tube.tabsState": {} };
   const sent = [], fetched = [], listeners = [];
@@ -102,7 +102,7 @@ async function setup({ locked = false, live = null, refuse = [] } = {}) {
   globalThis.Hooks = { on() {} };
   globalThis.foundry = { utils: { randomID: () => `r${Math.random()}`, hasProperty: () => false, deepClone: (x) => structuredClone(x), mergeObject: (a, b) => ({ ...a, ...b }) } };
   globalThis.fetch = async (url) => (String(url).startsWith("worlds/malus/dm-helper/music-library.json")
-    ? { ok: true, json: async () => structuredClone(LIB) } : { ok: false, json: async () => ({}) });
+    ? { ok: true, json: async () => structuredClone(lib) } : { ok: false, json: async () => ({}) });
   mod = await import(`${SOUNDSCAPE}?case=${++n}`);         // a fresh module, so no state carries over
   const L1 = () => app.tabsState[0];
   return { mod, app, players, settings, sent, fetched, listeners, L1, unlock: () => { game.audio.locked = false; unlock(); },
@@ -146,6 +146,21 @@ test("music foundry: read live from the watch page (odd titles too), theme track
   assert.match(r, /^layer 1: music "foundry" playing, 2 tracks shuffled; now "/);
   assert.deepEqual(t.L1().playlist.map((x) => x.id).sort(), ["DFDKipw8O30", "wEvtnqh5OsE"]);
   assert.equal(t.L1().playlist.find((x) => x.id === "wEvtnqh5OsE").title, 'Berserk "Behelit" {OST} \\ 01');
+});
+
+test("music foundry leaves out the session opening's track as it does a theme's (issue #27), named by id, link or title", async () => {
+  const OPEN = ALL.find((id) => !THEME.includes(id));
+  const lib = structuredClone(LIB);
+  lib.opening.tracks = [`https://youtu.be/${OPEN}`];
+  let t = await setup({ lib });
+  await t.run({ op: "music", name: "foundry" });
+  assert.equal(t.L1().playlist.length, 111);
+  assert.ok(t.L1().playlist.every((x) => x.id !== OPEN && !THEME.includes(x.id)));
+  const live = () => watchPage([[OPEN, "The opening's own"], ["DFDKipw8O30", "Death Rides a Horse"]]);
+  lib.opening.tracks = [{ find: "The opening's own" }];
+  t = await setup({ lib, live });
+  await t.run({ op: "music", name: "foundry" });
+  assert.deepEqual(t.L1().playlist.map((x) => x.id), ["DFDKipw8O30"], "found by title in the live list");
 });
 
 test("music asked for twice keeps playing instead of starting over", async () => {
@@ -378,7 +393,7 @@ test("the score PC test's in-page half (dm-kit/build-test/music-fit/page.mjs): t
   const lv = await inPage("levels");
   assert.deepEqual(Object.keys(lv).sort(), ["duck", "duckGain", "fade", "fadeTo", "locked", "mix1", "mix2", "score", "speaking", "voice", "vol1", "vol2"]);
   const { trail, ...rest } = lv.score;
-  assert.deepEqual(rest, { cur: null, level: null, hold: null, fight: null, waiting: false, note: "" });
+  assert.deepEqual(rest, { cur: null, level: null, hold: null, fight: null, waiting: false, opening: null, note: "" });
   assert.ok(Array.isArray(trail) && trail.every((x) => /^\d\d:\d\d:\d\d /.test(x)), "the score's trail, with the time");
   assert.match(await inPage("yt", { action: "score", cue: "dread" }), /^layer 1: story music "dread"/);
   assert.equal((await inPage("levels")).score.cur, "dread");

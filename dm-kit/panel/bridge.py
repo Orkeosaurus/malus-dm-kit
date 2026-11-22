@@ -151,6 +151,18 @@ conversation past 100K: the fight so far word for word, no report). The DM's ale
   GET  /fight         ?mode=  its switch, a brief waiting, the fight now (turns, size), the last one, the folder's check
   POST /fight         {mode, kill: true}  end the desk's process mid-fight (the PC test); {mode, set: sonnet, seconds}
                       the PC test's own switch, the mode's fights held with the DM for a while (never in a file)
+
+The session opening (2026-11-21, brief project-files/briefs/session-opening.md, issue #27; opening.py): when a ready
+check whose reason is the session's start closes ("> Table: ready check: the session starts"; never a test check), the
+newest recap of the mode with a "previously" text not yet played plays: "opening" in /state for card_seconds (the
+table GM's window shows the title card and starts the opening theme, malus-narrator/opening.js), then the words as
+one history entry of role "opening" (shown in the log, never paged through the dialogue box, never counted as a DM
+reply) voiced as ONE clip, then "opening" leaves /state when the clip has ended (the theme fades). The DM's prompt
+gets the words in a block at once; its reply waits for the clip's end, at most hold_seconds. Settings:
+opening-config.json. state*.json keeps "opening_played" (the recap's id) across nights, so each plays once.
+  POST /opening       {mode, id?, tell?, tracks?}  play it now, played before or not (the newest recap, or recap id);
+                      tell (default true) puts the block on the DM's next prompt; tracks: the PC test's own theme
+                      track(s) instead of the music library's. For the PC test and Dustin; no button.
 """
 import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -175,6 +187,7 @@ import usage as U  # noqa: E402
 import table_hand as TH  # noqa: E402
 import gate as G  # noqa: E402
 import fight_desk as FD  # noqa: E402
+import opening as OP  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -273,6 +286,9 @@ FIGHT_CHECK = {"t": None, "missing": [], "tokens": None, "error": None}   # the 
 FIGHT_HOLD = {}                 # mode -> (haiku | sonnet, until): the PC test's own switch (POST /fight {mode, set,
                                 # seconds}), never written to fight-config.json, gone when the bridge restarts
 PENDING_SECONDS = 600           # a brief whose fight never sent a message in this long is dropped
+# The session opening (opening.py): its settings; how long the clip may take to render before the words go unvoiced
+OPENING_CONFIG = os.path.join(HERE, "opening-config.json")
+OPENING_RENDER_SECONDS = 30
 LOST = re.compile(r"no conversation found|could not (?:find|resume)|session[^\n]{0,40}not found", re.I)
 
 
@@ -446,6 +462,8 @@ class DM:
         "turn_brief": lambda: None,
         "turn_desk": lambda: None,
         "desk_last": lambda: None,
+        # the session opening (opening.py): the one playing now (an OP.Run), or None
+        "opening": lambda: None,
     }
 
     def __getattr__(self, name):
@@ -470,8 +488,13 @@ class DM:
             pass
         if self._stale(st):
             self._archive(st)
-            st = {"session_id": None, "last_used": 0, "history": []}
+            st = {"session_id": None, "last_used": 0, "history": [], **self._carried(st)}
         return st
+
+    @staticmethod
+    def _carried(st):
+        """What a new night's state keeps from the old one: the recap whose opening played (each plays once)."""
+        return {"opening_played": st["opening_played"]} if st.get("opening_played") else {}
 
     @staticmethod
     def _stale(st, now=None):
@@ -495,7 +518,7 @@ class DM:
             self._archive(self.state)
             self.seams, self.roll_pending, self.prefix, self.squeezed, self.fight_said = {}, False, [], False, None
             self.refresh_asked, self.refresh_keep = False, None
-            self.state = {"session_id": None, "last_used": now, "history": []}
+            self.state = {"session_id": None, "last_used": now, "history": [], **self._carried(self.state)}
             self._save()
         log(f"{self.mode}: {hours:.1f} h since the DM was last used (over {RESUME_HOURS} h): "
             "conversation archived to panel\\logs, a fresh one starts with this prompt")
@@ -539,7 +562,8 @@ class DM:
                     "local": ENGINE.status() if ENGINE else {"state": "off", "reason": ""},
                     "table": {"seen_ago": round(time.time() - TABLE["seen"], 1), "paused": TABLE["paused"],
                               "state": self.state.get("table_state", "play")},
-                    "ready": self.ready.view(time.time())}
+                    "ready": self.ready.view(time.time()),
+                    "mode": self.mode, "opening": self.opening.view() if self.opening is not None else None}
 
     # ---------- DM Helper eyes ----------
     def live(self):
@@ -579,6 +603,7 @@ class DM:
         """Called twice a second: queue a refresh, an alert or a quiet-table turn when one is due. None while the fight
         desk has a fight: the DM's refresh, alerts and nudges wait until it is back."""
         self._ready_events(self.ready.tick(now))
+        self._opening_tick(now)
         self._gate_overdue(now)
         p = self.desk_pending
         if p is not None and self.desk is None and now - p["t"] > PENDING_SECONDS and self.inbox.empty() and not self.busy:
@@ -876,6 +901,8 @@ class DM:
                         if self.turn_proc is proc:
                             self.turn_done.set()
                         continue
+                if desk is None and not ev.get("is_error"):
+                    self.opening_hold()                # the opening's clip is read to its end first (opening.py)
                 raw = "\n\n".join(self.turn_text).strip()
                 text = "\n\n".join(self.turn_text[self.delivered:]).strip()
                 if not text and not self.early_sent:
@@ -1115,6 +1142,8 @@ class DM:
             if (self.early_sent or self.turn_kind in ("alert", "quiet") + RF.KINDS or self.turn_whisper or not self.story_box
                     or not cfg().get("early_beat", True)):   # a whisper's answer waits: it may all be private
                 return
+            if self.opening is not None and self.opening.holding(time.time()):
+                return                               # the opening is being read: the whole reply goes out after it
             parts = self.turn_text[self.delivered:]
             raw = "\n\n".join(parts).strip()
             if not raw or W.open_whisper(raw) or W.is_quiet_reply(raw):
@@ -1180,14 +1209,156 @@ class DM:
         return {"ok": True, "ready": self.ready.view(now)}
 
     def _ready_events(self, events):
-        """What the ready check says to do: the check closed (the table plays on; the DM hears it), or a nudge."""
+        """What the ready check says to do: the check closed (the table plays on; the DM hears it), or a nudge. The
+        session-start check's close plays the opening (opening.py), and the DM's prompt says what the table heard."""
         test = bool((self.ready.cur or {}).get("test"))
         for kind, prompt in events or []:
             if kind in ("done", "anyway") and self.state.get("table_state") == "ready":
                 self.set_table("play", "the ready check")
             log(f"ready check ({self.mode}): {kind}{' (a test: the DM is not told)' if test else ''}")
-            if not test:
-                self.inbox.put(("raw", prompt))
+            if test:
+                continue
+            if kind in ("done", "anyway") and RC.is_session_start((self.ready.cur or {}).get("reason")):
+                run, _ = self._opening_begin(time.time())
+                if run is not None:
+                    prompt = prompt + "\n" + OP.dm_block(run.text)
+                    log(f"opening ({self.mode}) {run.id}: the DM's prompt carries what the table heard")
+            self.inbox.put(("raw", prompt))
+
+    # ---------- the session opening (opening.py, issue #27) ----------
+    def _opening_dir(self):
+        return SANDBOX_HANDOUT_DIR if self.mode == "tutorial" else HANDOUT_DIR
+
+    def _opening_begin(self, now, rid=None, force=False, tracks=None):
+        """The card goes up now (the table GM's window reads /state), the words follow after card_seconds (tick).
+        force (POST /opening): played before or not, and with the switch off; tracks: its test tracks for the theme.
+        Returns (run, why not)."""
+        c = OP.load_config(OPENING_CONFIG)
+        if not c["on"] and not force:
+            log(f"opening ({self.mode}): switched off (opening-config.json); nothing plays")
+            return None, "the opening is switched off (opening-config.json)"
+        with self.lock:
+            if self.opening is not None:
+                return None, "an opening is playing now"
+            played = None if force else self.state.get("opening_played")
+        rec = OP.pick(self._opening_dir(), played, c["max_words"], log=log, rid=rid)
+        if rec is None:
+            if rid:
+                why = f"no recap {rid} with a usable \"previously\""
+            elif played and OP.pick(self._opening_dir(), None, c["max_words"]):
+                why = "the newest recap's opening has played already"
+            else:
+                why = "no recap with a usable \"previously\" yet"
+            log(f"opening ({self.mode}): nothing to play: {why}")
+            return None, why
+        run = OP.Run(rec, now, c, sandbox=self.mode == "tutorial")
+        run.clip = time.strftime("opening-%Y%m%d-%H%M%S", time.localtime(now)) + f"-{self.mode}"
+        run.tracks = tracks or None
+        with self.lock:
+            self.opening = run
+            self.state["opening_played"] = rec["id"]
+            self._save()
+        log(f"opening ({self.mode}) {run.id}: {rec['id']} ({OP.words(rec['text'])} words), card {run.card['title']!r} "
+            f"/ {run.card['text']!r}")
+        self._opening_render(run)
+        return run, ""
+
+    def _opening_render(self, run):
+        """Voice the words as one clip in the background while the card is up (voice.py --render-beats, one item)."""
+        try:
+            if not voice.config().get("enabled", True):
+                return
+            path = os.path.join(voice.TMP, f"{run.clip}-job.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump([{"clip": run.clip, "say": run.text}], f)
+            subprocess.Popen([sys.executable, voice.__file__, "--render-beats", path],
+                             creationflags=0x08000000, close_fds=True)
+        except Exception as e:
+            log(f"opening render error: {e!r}")
+
+    def _opening_tick(self, now):
+        run = self.opening
+        if run is None:
+            return
+        if run.due_to_speak(now):
+            run.speak(now)
+            self.add("opening", run.entry_text(), clip=run.clip, opening=True, title=run.recap["title"],
+                     recap=run.recap["id"])
+            self.feed("opening", text=run.text)    # the scribe's feed: marked as the opening, never tonight's story
+            threading.Thread(target=self._opening_voice, args=(run,), daemon=True).start()
+        elif run.over(now):
+            self._opening_end(run, "the clip has ended" if run.clip_at else "its words' time has passed")
+
+    def _opening_clip(self, clip):
+        return os.path.join(voice.foundry_dir(voice.config()), clip + ".mp3")
+
+    def _opening_voice(self, run):
+        """The clip rendered while the card was up goes out as one clip, read to its end (the dialogue box never pages
+        it). Voice off or the clip late: the words still show, and the opening lasts as long as they take to read."""
+        try:
+            if not voice.config().get("enabled", True):
+                log(f"opening ({self.mode}): the voice is off; the words show unspoken")
+                return
+            path = self._opening_clip(run.clip)
+            end = time.time() + OPENING_RENDER_SECONDS
+            while not os.path.exists(path):
+                if self.opening is not run:
+                    return
+                if time.time() > end:
+                    log(f"opening ({self.mode}): its clip never appeared ({run.clip}); the words show unspoken")
+                    return
+                time.sleep(0.25)
+            secs = OP.mp3_seconds(path)
+            if self.opening is not run:
+                return
+            if not voice.replay(run.clip):
+                log(f"opening ({self.mode}): its clip could not be played ({run.clip})")
+                return
+            run.clip_started(time.time(), secs)
+            log(f"opening ({self.mode}): the clip plays ({secs if secs else '?'} s)")
+        except Exception as e:
+            log(f"opening voice error ({self.mode}): {e!r}")
+
+    def _opening_end(self, run, why):
+        with self.lock:
+            if self.opening is not run:
+                return
+            self.opening = None
+        log(f"opening ({self.mode}) {run.id} over: {why}")
+
+    def opening_hush(self, now=None):
+        """Hush (POST /stop-voice) stops the opening's clip as it stops any other: the opening is over with it."""
+        t, run = time.time() if now is None else now, self.opening
+        if run is not None and run.clip_at is not None:
+            run.ends = min(run.ends or t, t)
+
+    def opening_hold(self):
+        """A reply that comes while the opening plays waits until its clip has ended (at most hold_seconds from the
+        card), so the two voices never overlap. On the reader thread, before anything of the reply is used."""
+        run = self.opening
+        if run is None or not run.holding(time.time()):
+            return
+        t0 = time.time()
+        log(f"opening ({self.mode}): the DM's reply waits for the opening's clip")
+        while True:
+            run = self.opening
+            if run is None or not run.holding(time.time()):
+                break
+            time.sleep(0.25)
+        log(f"opening ({self.mode}): the DM's reply goes out after {time.time() - t0:.1f} s")
+
+    def opening_op(self, data):
+        """POST /opening {id?, tell?, tracks?}: play it now, played before or not. tracks (the PC test's own, video ids
+        or links): the theme plays these instead of the music library's. Returns the answer."""
+        rid = str(data.get("id") or "").strip() or None
+        tracks = data.get("tracks")
+        tracks = [str(t).strip() for t in tracks[:5] if str(t).strip()] if isinstance(tracks, list) else None
+        run, why = self._opening_begin(time.time(), rid=rid, force=True, tracks=tracks)
+        if run is None:
+            return {"ok": False, "error": why}
+        if data.get("tell", True) is not False:
+            self.prefix.append(OP.dm_block(run.text))   # the DM's next prompt says what the table heard
+        return {"ok": True, "opening": run.view()}
 
     def set_table(self, st, by):
         with self.lock:
@@ -2310,7 +2481,7 @@ class DM:
             h = self.state["history"]
             if index is None:
                 index = max((i for i, e in enumerate(h) if e["role"] == "dm"), default=None)
-            if index is None or not (0 <= index < len(h)) or h[index]["role"] != "dm":
+            if index is None or not (0 <= index < len(h)) or h[index]["role"] not in ("dm", "opening"):
                 return False
             e = h[index]
             if not e.get("clip"):
@@ -2341,8 +2512,9 @@ class DM:
         voice.stop_speaking()
         with self.lock:
             self._archive(self.state)
-            self.state = {"session_id": None, "last_used": time.time(), "history": []}
+            self.state = {"session_id": None, "last_used": time.time(), "history": [], **self._carried(self.state)}
             self._save()
+            self.opening = None                    # an opening still playing ends with the old conversation
         with self.ev_lock:                        # the new DM starts from status, not old news
             self.events = []
         self.sched = W.AlertScheduler()
@@ -3158,6 +3330,8 @@ class Handler(BaseHTTPRequestHandler):
         dmi = dm_for(data.get("mode", "campaign"))
         if self.path == "/ready":
             return self._send(200, dmi.ready_op(data))
+        if self.path == "/opening":
+            return self._send(200, dmi.opening_op(data))
         if self.path == "/refresh":
             return self._send(200, dmi.ask_refresh(data.get("keep")))
         if self.path == "/fight":
@@ -3192,6 +3366,8 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/stop-voice":
             PLAY_TOKEN[0] += 1
             voice.stop_speaking()
+            for d in list(DMS.values()):
+                d.opening_hush()                    # Hush stops the opening's clip too: its theme fades
         else:
             return self._send(404)
         self._send(200, {"ok": True})

@@ -1,0 +1,6 @@
+{
+  "on": true,
+  "card_seconds": 5,
+  "max_words": 120,
+  "hold_seconds": 75
+}

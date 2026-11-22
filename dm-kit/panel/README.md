@@ -23,6 +23,12 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   brings it back. Drag the title bar to move it, drag the corner to resize.
 - **Handouts:** when the DM hands over a letter, poster or map, it appears in the Journal tab's
   Handouts folder and pops open for the players it's for. See `handouts\README.md`.
+- **The session opening (issue #27):** when the ready check for the session's start closes, a
+  title card ("Session 4", "Previously: ...") goes up for everyone and the narrator reads last
+  session's "Previously..." in one clip, the words in the log with a line to the recap in the
+  Journal, the opening theme (music-library.json, `opening`) under both. The DM's reply waits for
+  the clip to end. Once a night; `opening-config.json` switches it (`"on"`), and `POST /opening`
+  plays it again (`opening.py`, `opening.js`).
 
 - **Scribe (DM Helper local model, GM only):** a small free model on this PC keeps the DM's
   notes of the story and screens Foundry chat (is a line for the DM, or table talk?). It starts by

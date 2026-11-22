@@ -15,7 +15,7 @@
 // Night and weather (2026-11-19): a scene's mood turns into its night or weather mood by itself, from the
 // tables in soundscape-moods.json; a mood switched by hand (play) stays until resume or the next scene.
 // The player window (2026-11-20, tube-window.js keeps it as it was left across reloads): op tube reads or sets it.
-import { createScore, initLevels, onLevels, findIn, themeIds } from "./score.js";
+import { createScore, initLevels, onLevels, findIn, themeIds, openingTracks } from "./score.js";
 import { isPC } from "./party.js";
 const LAYER = 1;                 // Foundry Tube tab index 1 = layer 2
 const VOLUME = 30;
@@ -336,9 +336,9 @@ function musicNote() {
 async function library() {
   try {
     const r = await fetch(`worlds/${game.world.id}/dm-helper/music-library.json?t=${Date.now()}`, { cache: "no-store" });
-    if (r.ok) { const j = await r.json(); return { music: j.music ?? {}, themes: j.themes ?? {}, score: j.score ?? {} }; }
+    if (r.ok) { const j = await r.json(); return { music: j.music ?? {}, themes: j.themes ?? {}, score: j.score ?? {}, opening: j.opening ?? {} }; }
   } catch {}
-  return { music: {}, themes: {}, score: {} };
+  return { music: {}, themes: {}, score: {}, opening: {} };
 }
 
 // The live playlist as last read ({id, title}), for tracks named by title (find) until their id is pinned in
@@ -499,6 +499,7 @@ async function music(a) {
   if (live) { LIVE.list = list; LIVE.at = Date.now(); }
   if (e.skipThemes !== false) {
     const theirs = themeIds(lib.themes, list);              // a theme track named by title is found in this list
+    for (const x of openingTracks(lib.opening, list)) theirs.add(x.id);   // and the session opening's, the same way
     list = list.filter((x) => !theirs.has(x.id));
   }
   if (!list.length) return `music "${key}" has no tracks to play`;
@@ -657,7 +658,7 @@ export async function handle(a = {}) {
       const app = tube();
       return JSON.stringify({ ...(globalThis.MalusScore?.levels?.() ?? {}), vol1: app?.players?.[MUSIC]?.getVolume?.() ?? null,
         vol2: app?.players?.[LAYER]?.getVolume?.() ?? null, mix1: app?.tabVolumes?.[MUSIC] ?? null, mix2: app?.tabVolumes?.[LAYER] ?? null,
-        locked: !!game.audio?.locked, score: SC ? { cur: SC.S.cur?.cue ?? null, level: SC.S.cur?.level ?? null, hold: SC.S.hold, fight: SC.S.fight?.cue ?? null, waiting: !!SC.S.fight?.waiting, note: SC.statusNote(), trail: SC.trail() } : null });
+        locked: !!game.audio?.locked, score: SC ? { cur: SC.S.cur?.cue ?? null, level: SC.S.cur?.level ?? null, hold: SC.S.hold, fight: SC.S.fight?.cue ?? null, waiting: !!SC.S.fight?.waiting, opening: SC.S.opening ?? null, note: SC.statusNote(), trail: SC.trail() } : null });
     }
     case "tube": {
       // the Foundry Tube player in this window, which tube-window.js keeps as it was left across reloads:

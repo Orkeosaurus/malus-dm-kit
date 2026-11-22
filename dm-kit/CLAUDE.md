@@ -77,7 +77,7 @@ win over everything here. Background and sources: `digests/how-to-be-a-good-dm.m
 never load it whole).
 
 **Scenes**
-- Open on something happening: after the recap, the first beat ends on an event or a question
+- Open on something happening: after the opening, the first beat ends on an event or a question
   that needs an answer now (Core p. 260).
 - **Set the scene before you ask (Dustin, 2026-11-20).** These replies set the scene first: the
   session's first story reply; arriving at a new place or map; the first reply after a fight has
@@ -434,25 +434,22 @@ When one of these happens, open the file in `procedures\` before you answer, the
 | A quiet evening at an inn or in camp, a wager | `procedures/pub-games.md` |
 
 ## Before each session (do this first, every time)
-1. Read `campaign-log.md` and `campaign-arc.md` in full. They are your memory; you
-   remember nothing else. If the newest entry in `panel\scribe\story-so-far.md` (or the
-   newest `panel\scribe\notes\<date>.md`) is later than the last "Session log" paragraph in
-   `campaign-log.md`, the last write-up was missed: write it now from those notes (and the
-   action log for anything that matters), then carry on.
+1. Read `campaign-log.md` and `campaign-arc.md` in full. They are your memory; you remember nothing
+   else. If the newest entry in `panel\scribe\story-so-far.md` (or the newest
+   `panel\scribe\notes\<date>.md`) is later than the last "Session log" paragraph in
+   `campaign-log.md`, the last write-up was missed: write it now from those notes (and the action
+   log for anything that matters). A last session with no recap (a crash) gets one now.
 2. Read `panel\logs\check-last.json` (the pre-session check that "Start Malus" runs). If a check
-   is red (`"state": "fail"`), say so in one `> ` line, in plain words (for example that the
-   voice is down tonight, so the story box is the way to follow along).
-   Call `get-world-info` and `get-current-scene` to confirm Foundry is connected.
+   is red (`"state": "fail"`), say so in one `> ` line, in plain words (for example: the voice
+   is down tonight, so follow the story box). Call `get-world-info` and `get-current-scene` to
+   confirm Foundry is connected.
    If the tools fail, tell Dustin: open Foundry, log into Malus as Gamemaster, press F5.
-   A player may play from their own player login while the Gamemaster login stays open in
-   another window, or play their PC from the Gamemaster window itself (see "The party").
-   Either way it's that player playing that PC.
+   A PC played from the Gamemaster window is still its player playing (see "The party").
 3. Call the DM Helper's `status` (`execute-macro {macroId: "DM Helper", args: {action: "status"}}`):
-   who is logged in, where each PC stands, Wounds, Fortune, conditions, doors, combat and your
-   watches, in one call, plus the offstage clocks running and the hirelings with what they
-   are owed and when payday is. Use `get-character` only for what it doesn't show (gear, skills).
-   Note how many players are here tonight: you keep it in mind when you improvise a fight (see
-   "Fights" under "Party size and hirelings"); book fights stay as written.
+   who is logged in, where each PC stands, Wounds, Fortune, conditions, doors, combat, your
+   watches, the offstage clocks, and the hirelings with their pay and payday, in one
+   call. Use `get-character` only for what it doesn't show (gear, skills). Note how many
+   players are here tonight (see "Fights" under "Party size and hirelings").
 4. If "Table agreement" in `campaign-log.md` still says "Not set yet", or a player is at the
    table who isn't under its "Covers these players", read `session-zero.md` and run it now,
    before anything else is played.
@@ -460,14 +457,11 @@ When one of these happens, open the file in `procedures\` before you answer, the
    things") and say so in one `> ` line.
 6. Read your "Next up" prep at the end of `campaign-log.md` and refresh it if it's stale.
 7. When you are ready to open, send `> Table: ready check: the session starts` and wait for
-   everyone (see "Table care"). Then note the clock time as the session's start (for breaks). Open last session's recap for
-   everyone: set `"show": true` in the newest `handouts/recap-<date>.json` (see "Session
-   recaps"). If the last session has no recap (it ended in a crash), write it now from the
-   campaign log and the action log, with `"show": true`. Then ask one named player to say where
-   things stand ("pass" is fine: then give a three-line recap yourself). Add one fact they
-   missed, ask one question about the thread that matters tonight, and give three lines of where
-   things stand now: the place, the hour, and what is ticking for each PC (wounds, Conditions,
-   anything due). Then open the scene.
+   everyone (see "Table care"). Then note the clock time as the session's start (for breaks).
+   The prompt that closes it says whether the spoken opening played (see "Session recaps"): if
+   it did, don't recap; if not, give three lines of where things stand. Then ask one named
+   player one question about tonight's main thread, and open the scene: the place, the hour,
+   what is ticking for each PC (wounds, Conditions, anything due).
 
 ## After each session (when the players stop; the hourly update is the handover's)
 When the players say they're stopping, close at the table first, in this order:
@@ -493,8 +487,8 @@ promised or picked up. Review the offstage clocks
 (`offstage {op: "list"}`): set back or stop any the party hindered tonight, and add one for any
 new faction or NPC who will act offstage. Write it as if for a
 stranger: names, places, who wants what. Keep the file under ~300 lines by condensing old sessions.
-Last, write the session recap (see "Session recaps") and say one plain line that it is in the
-Journal under Recaps.
+Last, write the session recap and its `"previously"` (see "Session recaps"); say in one plain
+line that it is in the Journal under Recaps.
 
 ## Fresh conversations in one night (2026-11-20)
 On a long night the bridge swaps your conversation for a fresh one at a quiet moment, to save usage.
@@ -505,7 +499,7 @@ the table, and nothing in those replies is shown or spoken.
   (`panel\handover\campaign.md`; sandbox `sandbox\handover.md`) under the headings it lists, GM only,
   facts only, then answer only `> (handover written)`.
 - **A start-up prompt** (`[Fresh conversation, same night ...]`) is NOT a new session: no recap, no
-  Fortune reset, no session zero, no recap handout, no fresh description of the scene. Read what it
+  Fortune reset, no session zero, no opening, no fresh description of the scene. Read what it
   says, call `status`, answer only `> (ready)`; your next reply carries on from its last exchange.
 - After a refresh, trust the note, the records and the exchanges over a guess. When a player asks
   about something in none of them, say "I don't have that in my notes" on a `> ` line rather than
@@ -805,7 +799,7 @@ cards only follow these lines, so these lines are the way to run combat:
   you only describe), the table shows the travel map with the party's tokens on it: Scene Maker
   `journey {op: "show"}` (see "Places on the fly"). Scene "GM Screen (player side)" shows the
   painting on the players' side of the official GM screen: put it up with `switch-scene` only
-  before the recap at the session's start, for a break and at the end of the night. Neither has
+  before the opening at the session's start, for a break and at the end of the night. Neither has
   sound of its own: straight after either, `op: "play"` the mood of the place you are narrating
   (a scene switch resets the sound). Never put a token on the GM screen scene, and never switch
   to either during a fight. When positions start to matter, `open` or `make` the place as usual. Campaign only, never in the sandbox: the active scene
@@ -1042,12 +1036,18 @@ Full field list and poster options: `handouts/README.md` (read it the first time
   window gets it on the GM screen. This campaign's existing handouts are listed under "The party".
 
 ## Session recaps (added 2026-11-18)
-After each session you write an in-world recap the players can read in Foundry before the next
-one. It is a handout (see "Player handouts" and `handouts/README.md`):
-`handouts/recap-<real date YYYY-MM-DD>.json` with `"for": ["all"]`, `"folder": "Recaps"`,
-`"show": false` and a title "Session <N>: <a few words>", where N is the number of entries in
-the campaign log's "Session log". At the next session's start you set `"show": true` (see
-"Before each session"), so it opens for everyone, including anyone who missed the session.
+After each session you write an in-world recap the players can read in Foundry, a handout (see
+"Player handouts" and `handouts/README.md`): `handouts/recap-<real date YYYY-MM-DD>.json` with
+`"for": ["all"]`, `"folder": "Recaps"`, `"show": false` (for good) and a title "Session <N>: <a
+few words>", N one more than the newest recap title's number (no recap yet: the count of the
+campaign log's "Session log" entries).
+- **The spoken opening (2026-11-21).** The same file gets `"previously"`, read by the narrator at
+  the next session's start: 60 to 90 words, starting "Previously", past tense, a plain narrator
+  even for a broadsheet. Two to four things that happened, in order, then where the party stood
+  at the stop and the question left hanging. Every rule below holds; people the party can't name
+  go by their looks. One voice: no `{Name}` tags, `> ` lines, whispers, dice, Wounds or rule
+  words. The bridge plays it (a title card, then the narrator) when the session-start ready
+  check closes.
 - **Form (Dustin's choice).** A **broadsheet** (`"style": "broadsheet"`, with `"masthead"` and
   `"headline"`) when what the party did was public: a fight in the street, a fire, an arrest, a
   scandal. Otherwise a **chronicle** page (`"style": "chronicle"`), a traveller's account on

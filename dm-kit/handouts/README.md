@@ -37,13 +37,17 @@ A handout needs `image`, `poster` or `text` (or image and text together).
 ## Session recaps (2026-11-18)
 
 After each session the DM writes `handouts/recap-<YYYY-MM-DD>.json` for everyone, in the
-"Recaps" folder, with `"show": false`; at the start of the next session it sets `"show": true`
-so it opens for everyone logged in (CLAUDE.md, "Session recaps", has the rules). Two looks:
+"Recaps" folder, with `"show": false`, which stays false: the page waits in the Journal and nothing
+pops it open (CLAUDE.md, "Session recaps", has the rules). The same file carries `"previously"`,
+60 to 90 words that the narrator reads at the next session's start, after a title card, when its
+session-start ready check closes (`panel/opening.py`; issue #27). Foundry never reads that field.
+Two looks:
 
 ```json
 { "title": "Session 3: Ashes at the mill", "for": ["all"], "folder": "Recaps", "show": false,
   "style": "chronicle", "dateline": "Bezahltag to Konistag, 14th to 15th Brauzeit 2512 IC",
-  "text": "The road to the mill was empty...\n\n**Loose ends**\n\nWho paid the miller? Where did the cart go?" }
+  "text": "The road to the mill was empty...\n\n**Loose ends**\n\nWho paid the miller? Where did the cart go?",
+  "previously": "Previously. The party reached the mill at dusk and found it burned..." }
 ```
 
 ```json

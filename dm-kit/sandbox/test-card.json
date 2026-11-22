@@ -69,7 +69,7 @@
     { "page": "Records", "lines": [
       { "id": "ledger", "try": "The party ledger", "say": "What do we owe?", "expect": "The 'Party ledger (Sandbox)' journal lists debts and promises." },
       { "id": "handout", "try": "A handout for one PC and for all", "say": "Read the notice board", "expect": "A handout opens for the right players only." },
-      { "id": "recap", "try": "A recap", "say": "Write a recap of tonight", "expect": "It appears in 'Sandbox recaps'." },
+      { "id": "recap", "try": "A recap and its opening", "say": "Write a recap of tonight, then start a ready check for the session's start", "expect": "It appears in 'Sandbox recaps'; when the check closes, a title card, then the narrator reads the 'Previously'." },
       { "id": "places-known", "try": "'Places you know'", "say": "Note Kettleford as two days away", "expect": "The 'Places you know (Sandbox)' page lists it." },
       { "id": "xp", "try": "XP and an advance", "say": "Give us 100 XP; I raise Dodge", "expect": "XP on the sheet with its reason; the advance spends it." },
       { "id": "scribe", "try": "The scribe's notes", "say": "(play a while)", "expect": "GM-only notes appear for the sandbox (the GM checks)." }

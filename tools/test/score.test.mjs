@@ -171,6 +171,24 @@ test("what wins on layer 1", () => {
   assert.equal(sc.decide({ level: "story", cue: "dread", flavour: "x" }, { cur: s }), "play", "another flavour is another choice");
   assert.equal(sc.decide(s, { cur: a }), "play");
   assert.equal(sc.decide(a, {}), "play");
+  const o = { level: "story", cue: "opening", opening: "op-1" };     // the session opening's theme (issue #27)
+  assert.equal(sc.decide(f, { cur: o }), "play", "a fight replaces the opening's theme");
+  assert.equal(sc.decide(s, { cur: o }), "after", "a story cue waits for it");
+  assert.equal(sc.decide(a, { cur: o }), "skip", "an arrival never replaces it");
+  assert.equal(sc.decide({ ...o }, { cur: a }), "play", "it replaces an arrival");
+  assert.equal(sc.decide(o, { asked: true }), "held");
+  assert.equal(sc.decide(o, { theme: true }), "after", "under a theme it would wait; the opening never waits, so it is dropped");
+});
+
+test("opening tracks: an id, a link, {id, title} or {find}; empty or missing is none", () => {
+  const live = [{ id: "AAAAAAAAAAA", title: "Over the hills" }];
+  assert.deepEqual(sc.openingTracks({ tracks: ["BBBBBBBBBBB", "https://www.youtube.com/watch?v=CCCCCCCCCCC&t=3", "https://youtu.be/BBBBBBBBBBB",
+    { id: "DDDDDDDDDDD", title: "Mine" }, { find: "over the hills" }, { find: "nowhere" }, "not a link"], title: "Dustin's opening" }, live), [
+    { id: "BBBBBBBBBBB", title: "Dustin's opening" }, { id: "CCCCCCCCCCC", title: "Dustin's opening" },
+    { id: "DDDDDDDDDDD", title: "Mine" }, { id: "AAAAAAAAAAA", title: "Over the hills" }]);
+  assert.deepEqual(sc.openingTracks({ tracks: [] }, live), []);
+  assert.deepEqual(sc.openingTracks(undefined, live), []);
+  assert.deepEqual(LIB.opening.tracks, [], "the library ships it empty until Dustin names one");
 });
 
 // ---------- 2. levels ----------
@@ -242,7 +260,7 @@ const goblins = (n) => Array.from({ length: n }, (_, i) => cb(`Goblin ${i + 1}`,
 const bandits = (n) => Array.from({ length: n }, (_, i) => cb(`Bandit ${i + 1}`, { species: "Human" }));
 const GUNDRIK = () => cb("Gundrik Gimlisnev", { species: "Dwarf", disposition: 1, pc: true });
 
-function engine({ live = LIVE, locked = false, refuse = [] } = {}) {
+function engine({ live = LIVE, locked = false, refuse = [], lib = LIB } = {}) {
   sc.resetLevels();
   delete globalThis.window;
   const store = new Map();
@@ -277,7 +295,7 @@ function engine({ live = LIVE, locked = false, refuse = [] } = {}) {
     tube: () => app, ready: async () => {}, layerNow, startQueue,
     clearLayer: async () => { L1.playlist = []; L1.currentIndex = -1; P1.state = -1; },
     started: async (a, ids) => { const now = layerNow(a, 0); return now?.playing && ids.has(now.id) ? now : null; },
-    library: async () => structuredClone(LIB), live: async () => live,
+    library: async () => structuredClone(lib), live: async () => live,
     snapshot(a) {                                            // as soundscape.js has it
       const st = a.tabsState[0];
       if (!st.playlist.length || st.currentIndex < 0) return null;
@@ -735,6 +753,132 @@ test("an arrival's track named again by the helper becomes the helper's cue; a D
 });
 
 // ---------- the ambience: made places, night, weather (soundscape.js) ----------
+// ---------- the session opening's theme (issue #27) ----------
+const PEACE = tagged("peace", plain);
+const OPEN = PEACE[0];                                       // a cue's track as the opening's: then no cue plays it
+const withOpening = (tracks = [OPEN]) => { const l = structuredClone(LIB); l.opening.tracks = tracks; return l; };
+const opening = (t, id = "op-1") => t.score.hand({ opening: id, start: true });
+const closing = (t, id = "op-1") => t.score.hand({ opening: id, end: true });
+
+test("the opening's theme starts at its volume under the card, dips and ducks like any music, fades out when the opening ends", async () => {
+  const t = engine({ lib: withOpening() });
+  assert.match(await opening(t), /^layer 1: the opening's theme \("/);
+  assert.deepEqual(t.ids(), [OPEN]);
+  assert.equal(t.app.tabVolumes[0], 28);
+  assert.equal(t.duck(), true, "the ambience at half under it");
+  assert.equal(t.S.cur.once, true, "one go of its track, no refill");
+  assert.doesNotMatch(t.score.statusNote(), /End it when the moment is over/, "nobody is told to end it: the bridge does");
+  assert.match(t.score.statusNote(), /^Score: the opening's theme, 3 min left\.$/);
+  assert.equal(await opening(t), "the opening's theme has already started", "once per id");
+  const before = t.emitted.length;
+  assert.equal(await closing(t), "the opening's theme ended (the opening is over); layer 1 is quiet");
+  assert.ok(t.emitted.slice(before).some((m) => m.score?.fade?.to === 0 && m.score.fade.ms === 3000), "a 3 s fade out");
+  assert.equal(t.L1.playlist.length, 0);
+  assert.equal(t.duck(), false);
+  assert.equal(await closing(t), "the opening's theme isn't playing");
+});
+
+test("the PC test's own track plays instead of the library's, even when the library's slot is empty", async () => {
+  const t = engine();
+  assert.match(await t.score.hand({ opening: "op-t", start: true, tracks: ["https://youtu.be/AAAAAAAAAAA"] }), /^layer 1: the opening's theme \("the PC test's track"\)$/);
+  assert.deepEqual(t.ids(), ["AAAAAAAAAAA"]);
+  assert.match(t.score.trail().join("\n"), /opening op-t \(the PC test's track\)/);
+  assert.match(await closing(t, "op-t"), /ended \(the opening is over\)/);
+});
+
+test("empty tracks: silence and no error, and nothing to end", async () => {
+  const t = engine();                                        // the library as it ships
+  assert.equal(await opening(t), "the opening has no theme: silence");
+  assert.equal(t.L1.playlist.length, 0);
+  assert.equal(t.S.failure, null);
+  assert.equal(await closing(t), "the opening's theme isn't playing");
+});
+
+test("music Dustin asked for, a character theme or the score switched off win: it doesn't start, and its end touches nothing", async () => {
+  let t = engine({ lib: withOpening() });
+  await t.asked();
+  const q = t.ids();
+  assert.match(await opening(t), /^held: music Dustin asked for is playing, so the opening's theme doesn't start$/);
+  assert.deepEqual(t.ids(), q, "his music plays on");
+  assert.equal(await closing(t), "the opening's theme isn't playing");
+  assert.deepEqual(t.ids(), q);
+
+  t = engine({ lib: withOpening() });
+  await t.themeOn("gundrik's deal");
+  const th = t.ids();
+  assert.equal(await opening(t), `the opening's theme skipped: theme "gundrik's deal" is playing`);
+  assert.deepEqual(t.ids(), th);
+  assert.equal(t.S.next, null, "nothing waits to start after the theme");
+
+  t = engine({ lib: withOpening() });
+  await t.score.hand({ hold: true });
+  assert.match(await opening(t), /^held: the score is switched off/);
+  assert.equal(t.L1.playlist.length, 0);
+});
+
+test("an arrival never replaces it; a story cue waits for its end; a fight replaces it and its end leaves the fight's music alone", async () => {
+  const t = engine({ lib: withOpening() });
+  const road = t.scene("s1", "Road", { mood: "road" });
+  game.scenes.active = road;
+  await opening(t);
+  const inn = t.scene("s2", "Inn", { mood: "tavern" });
+  game.scenes.active = inn;
+  assert.equal(await t.score.arrive(inn), `arrival music "peace" for "Inn" skipped: the opening's theme is playing`, "the scene changed under it: it carries on");
+  assert.deepEqual(t.ids(), [OPEN]);
+  assert.match(await t.score.hand({ cue: "triumph", by: "hand" }), /skipped: the opening's theme is playing/, "the table hand never waits");
+  assert.match(await t.score.hand({ cue: "dread" }), /^story music "dread" waits: the opening's theme is playing, and it starts when that ends$/);
+  assert.match(await closing(t), /^the opening's theme ended \(the opening is over\); layer 1: story music "dread" \("/);
+
+  const u = engine({ lib: withOpening() });
+  await opening(u);
+  const { c, r } = await u.fight([GUNDRIK(), ...bandits(2)]);
+  assert.match(r, /^layer 1: fight music "battle" \(2 Bandit\)/);
+  assert.equal(await closing(u), "the opening is over");
+  assert.match(u.score.statusNote(), /^Score: fight music "battle"/, "the fight's music plays on");
+  assert.match(await u.over(c), /ended \(the fight is over\); layer 1 is quiet$/);
+});
+
+test("its track never plays in a cue; it ends by itself after 3 minutes if the end never comes; a reload keeps the once", async () => {
+  for (let i = 0; i < 6; i++) {
+    const t = engine({ lib: withOpening() });
+    const inn = t.scene("s1", "Inn", { mood: "tavern" });
+    game.scenes.active = inn;
+    await t.score.arrive(inn);
+    assert.equal(t.ids().length, 1);
+    assert.notEqual(t.ids()[0], OPEN, "a peace arrival never draws the opening's track");
+  }
+  const t = engine({ lib: withOpening() });
+  await opening(t);
+  t.S.cur.until = Date.now() - 1;
+  assert.equal(await t.score.check(), "the opening's theme ended (its time is up); layer 1 is quiet");
+  assert.equal(await closing(t), "the opening is over", "the late end finds it gone");
+
+  const u = engine({ lib: withOpening() });
+  await opening(u);
+  const saved = globalThis.sessionStorage.getItem("malus-score");
+  const v = engine({ lib: withOpening() });                  // F5 in the Gamemaster window: the score loads its state again
+  globalThis.sessionStorage.setItem("malus-score", saved);
+  v.score.init();
+  assert.equal(await opening(v), "the opening's theme has already started");
+});
+
+test("locked sound: it waits for the click only while the opening lasts", async () => {
+  const t = engine({ lib: withOpening(), locked: true });
+  assert.match(await opening(t), /^waiting: sound is locked in the Gamemaster window until someone clicks in it; the opening's theme starts then$/);
+  assert.equal(await closing(t), "the opening is over");
+  game.audio.locked = false;
+  t.score.onUnlock();
+  await t.api.serial(() => null);
+  assert.equal(t.L1.playlist.length, 0, "a click after the opening starts nothing");
+
+  const u = engine({ lib: withOpening(), locked: true });
+  await opening(u);
+  game.audio.locked = false;
+  u.score.onUnlock();
+  await u.api.serial(() => null);
+  assert.deepEqual(u.ids(), [OPEN], "a click during it starts it");
+});
+
 test("made places get a mood: skaven tunnels, a dwarf mine skaven hold, caves; a ruin has none", async () => {
   globalThis.game = { world: { id: "malus" } };
   const ss = await import(`${MOD("soundscape.js")}?moods`);

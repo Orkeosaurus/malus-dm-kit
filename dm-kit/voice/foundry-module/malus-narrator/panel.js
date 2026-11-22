@@ -188,7 +188,7 @@ function addEntry(e, index) {
   const div = document.createElement("div");
   div.className = `mdm-entry mdm-${e.role}`;
   div.dataset.index = index;
-  if (e.role === "dm") fillEntry(div, e);
+  if (e.role === "dm" || e.role === "opening") fillEntry(div, e);   // the session opening (bridge.py, opening.py): in the log, never the dialogue box
   else if (e.private && e.folded) {   // a GM login: another player's private message, folded away (private.js)
     div.classList.add("mdm-private");
     div.innerHTML = `<p class="mdm-w-folded"><i class="fas fa-eye-slash"></i> ${esc(e.who ? `${e.who}'s` : "A player's")} private message to the DM, hidden here so it stays a secret. <a>Show</a></p>`;
@@ -714,6 +714,7 @@ function build() {
   #malus-dm .mdm-entry p{margin:0 0 6px}#malus-dm .mdm-entry p:last-child{margin:0}
   #malus-dm.mdm-tutorial{border-color:#5a8a4a}#malus-dm.mdm-tutorial header{background:#1f2c1a}
   #malus-dm .mdm-dm{background:#3a3024}
+  #malus-dm .mdm-opening{background:#3a3024;border-left:3px solid #c9a24a;font-style:italic}
   #malus-dm .mdm-player{background:#24303a;margin-left:40px}
   #malus-dm .mdm-roll{background:#2d3524;font-style:italic;margin-left:40px;font-size:13px}
   #malus-dm .mdm-error{background:#4a2020}

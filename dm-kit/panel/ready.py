@@ -29,6 +29,13 @@ NUDGE = ("[Ready check: two minutes and still waiting for {names}. Nobody typed 
 ANYWAY = "[Ready check: the GM started anyway. Not ready yet: {names}. Nobody typed this. Play on.]"
 ANYWAY_ALL = "[Ready check: the GM started anyway; everyone had answered. Nobody typed this. Play on.]"
 OPEN_NOTE = "[A ready check is open; still waiting for {names}.]"
+# the session's start (issue #27, opening.py): the reason has the words "session" and "start" ("the session starts")
+SESSION_START = (re.compile(r"\bsession\b", re.I), re.compile(r"\bstart", re.I))
+
+
+def is_session_start(reason):
+    """A ready check whose reason is the session's start: the one that plays the spoken opening when it closes."""
+    return all(rx.search(str(reason or "")) for rx in SESSION_START)
 
 
 def take_ready_line(text):

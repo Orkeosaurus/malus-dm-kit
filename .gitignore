@@ -68,3 +68,6 @@ dm-kit/build-test/token-looks/out/
 # In-view build test (dm-kit/build-test/dm-in-chat): its throwaway sandbox card and its bin
 dm-kit/sandbox/npcs/zz-inview-*.md
 dm-kit/build-test/dm-in-chat/out/
+# Session opening build test (dm-kit/build-test/session-opening): its throwaway sandbox recap and its notes
+dm-kit/sandbox/handouts/recap-*-opening-test.json
+dm-kit/build-test/session-opening/out/
