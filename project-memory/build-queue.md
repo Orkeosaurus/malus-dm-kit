@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in (coordinator, 2026-11-20), their GitHub issue numbers, what is designed but not queued, and the PC step order for 2026-11-21
 metadata:
   type: project
-  modified: 2026-11-23T06:07:16.278Z
+  modified: 2026-11-23T06:04:26.620Z
 ---
 
 Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the queued builds") to keep the index small.
@@ -17,17 +17,16 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 4. token placement Build 1 #2
 5. fights-by-code #32 (PASSED 2026-11-23 at ef7981e, live, closed)
 6. NPC state/movement Build 1 #24
-7. haiku-fights-and-help #33 (fight desk on main; first PC step failed 2026-11-23, fixes a189b8d, PC step 2 running; its part B was built with #35)
+7. haiku-fights-and-help #33 (fight desk on main 2026-11-23 at 20c5ea2, PC step running; its part B was built with #35)
 8. dm-in-chat Builds 1 then 2 #25
 9. haiku-small-jobs #34 (token-art Build 1 PASSED; needs the Gemma fix's PC step #39)
 10. haiku-gatekeeper #35 (PASSED 2026-11-23 at 0836150, live, closed)
 11. handouts Builds 1, 2, 3 #28
 12. world timeline B1 engine, B2, B3 #30 (B1's data half touches no shared file and can run any time)
-13. lights that burn down #51 (Dustin, 2026-11-23: "queue it"; no place named, so put last; brief briefs/lights-burn.md; shares scene-maker.js and dm-kit/CLAUDE.md: [[lights-burn-design]])
 
 Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
-**Designed or owed, NOT queued (Dustin places them):** sandbox Build 2 run-through #36; three sandbox gaps (copies' owners, the inn's daylight, hirelings' trappings) #37; music-fit Build 2 upkeep #38; three things to watch at the next sandbox night #40 (label ready-for-human: no Prone on a fail, the GM screen player side from a player login, the no-token chat line).
+**Designed or owed, NOT queued (Dustin places them):** lights that burn down #51 (designed 2026-11-23, shares scene-maker.js and dm-kit/CLAUDE.md: [[lights-burn-design]]); sandbox Build 2 run-through #36; three sandbox gaps (copies' owners, the inn's daylight, hirelings' trappings) #37; music-fit Build 2 upkeep #38; three things to watch at the next sandbox night #40 (label ready-for-human: no Prone on a fail, the GM screen player side from a player login, the no-token chat line).
 
 **Waiting on Dustin (opened 2026-11-21 on his "put all this problems as open issues"):** #41 always-on GM screen strip (needs-info), #42 plain pictures for uncarded hirelings and lone strangers (needs-info), #43 his look at the 25 "not sure" music tracks (ready-for-human).
 

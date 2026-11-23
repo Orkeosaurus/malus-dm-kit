@@ -10,10 +10,10 @@ Thread "start work on all the haiku issues" (coordinator's relay, 2026-11-21: bu
 "Do not merge anything that would go live untested on the PC"). Design [[session-opening-design]] (six answers "recc",
 don't re-ask). Brief `project-files/briefs/session-opening.md`; its "Build notes" list every reading.
 
-**Where it is:** branch `claude/project-thread-69hdb2`, rebased 2026-11-23 onto main 20c5ea2 (#35 PASSED, #33 on main):
-30dc8df (the build), a93ee11 (review fixes), 4c09e43 (a test flake fixed). NOT on main. The thread running #33's
-PC step and said to hold ours until it tells us #33 passed (one PC step at a time). Then: rebase on main, push to main,
-PC step at once. Cloud checks at 4c09e43: 522 Python, 371 node, timeline 9, all pass.
+**Where it is:** branch `claude/project-thread-69hdb2`, rebased 2026-11-23 onto main a189b8d (#35 PASSED; #33 on main,
+its PC step re-running after fixes): 5b99b76 (the build), d14e1c4 (review fixes), 601795f (a test flake fixed). NOT on
+main. The thread "Build the Haiku usage cuts" runs #33's PC step and asked us to hold ours until it says #33 passed (one
+PC step at a time). Then: rebase on main, push to main, PC step at once. Cloud checks at 601795f all pass.
 
 **What it is:** `dm-kit/panel/opening.py` + bridge: when a ready check whose reason says "session" and "start" closes
 (not a build test's), the newest recap with a usable `"previously"` (60-120 words) that has not played puts
