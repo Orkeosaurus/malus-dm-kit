@@ -312,3 +312,23 @@ Readings taken where the brief left a choice (not Dustin's decisions; tell him i
 - **The guide** came out 22 bytes shorter, with the same number of lines: steps 2 and 3 of "Before
   each session" lost two sentences that said again what "The party" and "Fights" say.
   `sandbox/SANDBOX.md` stays under its 8 KB test (8186 bytes).
+
+### PC step 1 (2026-11-23, at 4b17da0): the opening passed, the DM wrote no recap file
+
+Every check of the opening itself passed in Foundry (the card on both screens, the words and the
+journal line, the clip played by the Gamemaster's window to its end at 22.7 s, the reply held 23.8 s
+and sent after it, once, `POST /opening`, silence with no track, the campaign untouched). Check 5
+failed: the sandbox DM, on a conversation resumed from before the push, answered the order "Write a
+recap of tonight, then start a ready check" with a recap in the chat and "I have saved no handout",
+with no tool call. Cause: the guide still said "No recap for the tutorial", and the order's words
+could be read as "tell us a recap". Fixes:
+
+- The guide's line now reads "Sandbox: when asked, as a file"; `SANDBOX.md`: a routine asked for runs
+  "in full"; `sandbox/tests.md` "recap" says the file is the test, a recap told in the chat is not.
+- The test card's line is now "Write tonight's recap for the Journal, then start a ready check for
+  the session's start" (the brief's check 5 names the old words).
+- The PC test's Rule Zero judge sees the summary alone, so it now judges what the words show (a PC's
+  speech, thoughts, feelings, motives) and no longer a PC's deeds, which it could not check against a
+  night it never saw. A missing file now prints what the DM answered.
+- Seen and left: the sandbox DM told the table the test's invented "Previously" did not match its
+  notes. That is the test's own recap, not a fault; in play the DM reads what it wrote itself.

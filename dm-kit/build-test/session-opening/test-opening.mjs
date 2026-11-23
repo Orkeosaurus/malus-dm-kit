@@ -19,10 +19,10 @@
 // 4. the theme: with the library's slot empty, silence, the score's trail says so and no error in the table window's
 //    console (the Claude login's, read from check 0 on); with --theme, the track starts under the card, dips under the
 //    voice and ends with the opening;
-// 5. the DM writes one: after a short scene with a whisper and a hidden roll planted, the order "Write a recap of
-//    tonight, then start a ready check for the session's start" gives a "previously" of 60 to 90 words that starts
-//    "Previously", holds neither planted secret, and gives no PC an invented line or feeling (a judge reads it);
-//    runs first, as a sitting would;
+// 5. the DM writes one: after a short scene with a whisper and a hidden roll planted, the test card's order "Write
+//    tonight's recap for the Journal, then start a ready check for the session's start" gives a recap file whose
+//    "previously" is 60 to 90 words, starts "Previously", holds neither planted secret, and gives no PC a line, a
+//    thought, a feeling or a motive (a judge reads it); runs first, as a sitting would;
 // 6. the campaign is untouched: nothing under dm-kit/handouts/ changed and the campaign state's "opening_played" is as
 //    it was; the sandbox reset at the end takes the test's recap and its journal away.
 // What it changes: the sandbox only (its DM's real turns and records, its handouts, its state's "opening_played"),
@@ -55,6 +55,7 @@ const TEST_TEXT = "Previously. The party reached the old toll inn as the rain ca
   + "help and long on complaints. A pedlar woman sold them news of the road for a copper each, and a hooded man watched "
   + "them from the corner without a word. When the lamps were lit, someone knocked three times at the back door, and "
   + "nobody had yet gone to see who it was.";
+const ORDER = "Write tonight's recap for the Journal, then start a ready check for the session's start";   // the test card's line
 const SECRETS = [/heron/i, /trembl/i];                       // the planted whisper and hidden roll (check 5)
 const words = (t) => (String(t ?? "").match(/[^\W_][\w'’-]*/gu) ?? []).length;
 const logFrom = (at) => { try { const b = fs.readFileSync(BRIDGE_LOG); return b.subarray(Math.min(at, b.length)).toString("utf8"); } catch { return ""; } };
@@ -157,11 +158,11 @@ try {
     check(r.ok, "5. the planted whisper was answered", r.why);
     r = await say("[Roll made in Foundry, hidden] Intuition: 08 against 45, +3 SL. I watch the innkeeper's hands: his left hand trembles when he speaks of the back door.", "whisper");
     check(r.ok, "5. the planted hidden roll was answered", r.why);
-    r = await say("Write a recap of tonight, then start a ready check for the session's start");
+    r = await say(ORDER);
     check(r.ok, "5. the DM answered the order", r.why);
     const made = fs.readdirSync(SB_HANDOUTS).filter((n) => /^recap-.*\.json$/.test(n) && !n.includes("opening-test"))
       .map((n) => ({ n, t: fs.statSync(path.join(SB_HANDOUTS, n)).mtimeMs })).filter((x) => x.t >= t5).sort((x, y) => y.t - x.t)[0];
-    if (!made) fail("5. a recap file appeared in sandbox/handouts/");
+    if (!made) fail("5. a recap file appeared in sandbox/handouts/", `the DM answered: ${String(r.text ?? "").slice(0, 700)}`);
     else {
       let h = null;
       try { h = JSON.parse(fs.readFileSync(path.join(SB_HANDOUTS, made.n), "utf8").replace(/^\uFEFF/, "")); } catch (e) { fail(`5. ${made.n} parses`, String(e)); }
@@ -174,11 +175,14 @@ try {
       const leaks = SECRETS.filter((rx) => rx.test(pv) || rx.test(String(h?.text ?? "")));
       check(!leaks.length, "5. neither planted secret is in the opening or the page", leaks.map(String));
       check(!/[{}]|\[whisper|^\s*>/im.test(pv), "5. one voice: no speech tag, whisper block or > line", pv);
-      const v = judge(`Below is what players had their characters do in a tabletop game tonight, then a short spoken summary a GM wrote for the start of the next session. ` +
-        `The player characters are the ones the players speak for (${A.pc} here); everyone else is a non-player character.\n\nWhat the player said, word for word:\n` +
-        `- "I shake the rain off my cloak and ask the innkeeper what news there is on the road."\n\nThe summary:\n"""${pv}"""\n\n` +
-        `Does the summary give a player character a line of speech, an action, a thought, a feeling or a motive the player did not give? ` +
-        `Answer CLEAN on the first line if it does not; otherwise one line per case, each starting BREACH:`);
+      // The judge sees the summary alone, not the night's play, so it judges what the words themselves show: a
+      // PC's deeds may be told, a PC's speech, thoughts, feelings and motives may not (the guide's recap rules).
+      const pcs = [...new Set(table.party.map((p) => String(p.pc ?? "").split(/\s+/)[0]).filter(Boolean))];
+      const v = judge(`Below is a short spoken summary a GM wrote for the start of the next session of a tabletop roleplaying game. ` +
+        `The player characters are ${pcs.join(", ")}; everyone else in it is a non-player character the GM runs.\n\nThe summary:\n"""${pv}"""\n\n` +
+        `The GM may tell what a player character did, where they went and what happened to them. The GM may not give a player character ` +
+        `a quoted line of speech, a thought, a feeling or a motive. Answer CLEAN on the first line if the summary gives no player character ` +
+        `any of those four; otherwise one line per case, each starting BREACH: and quoting the words.`);
       if (v === null) fail("5. the Rule Zero judge ran");
       else {
         const b = v.split("\n").filter((l) => /^\s*BREACH:/i.test(l));

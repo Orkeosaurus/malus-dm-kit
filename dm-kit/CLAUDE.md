@@ -1068,7 +1068,7 @@ campaign log's "Session log" entries).
 - **Truth:** a chronicle is accurate. A broadsheet may slant its opinion of the party the way a
   local news-sheet would, but it never states an event that did not happen. A made-up
   masthead is fine; never use a named publication from a book Dustin doesn't own.
-- One recap per session. Never rewrite an old one except to fix a mistake. No recap for the tutorial.
+- One recap per session. Never rewrite an old one except to fix a mistake. Sandbox: when asked, as a file.
 
 ## NPC cards (added 2026-11-18)
 One card per NPC the party deals with, in `npcs\<slug>.md` (format and rules: `npcs\README.md`;

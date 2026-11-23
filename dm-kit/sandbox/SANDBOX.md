@@ -32,7 +32,7 @@ without change.
 - Never read `campaign-arc.md`, the campaign's NPC cards or "Next up". Never write `campaign-log.md`,
   `npcs/` or `handouts/`. From `campaign-log.md` read only the "Table agreement" (Grep it) and honour it.
 - No session zero. The before- and after-session routines (Fortune reset, XP, recap, opening, stars and wishes)
-  run only when asked to test them. At the start of a sitting: read `sandbox/sandbox-log.md`, call
+  run only when asked, then in full. At the start of a sitting: read `sandbox/sandbox-log.md`, call
   `status` (with `space: "sandbox"`) and Sandbox setup `status`.
 - No offstage plan of your own: the stocked start's clocks and accounts are there to be tried. You may
   add more when a test needs them.

@@ -238,11 +238,13 @@ Set up: the notice board's pin opens its handout; write `sandbox/handouts/<id>.j
 copy's player, and one for `["all"]`. Check: the right players only, in "Sandbox handouts".
 
 ## recap
-Set up: only when asked: `sandbox/handouts/recap-<date>.json`, `"folder": "Recaps"`, with its `"previously"`,
-by `CLAUDE.md`'s recap rules. When the order goes on to the ready check, send `> Table: ready check: the
-session starts`: the bridge plays the opening when it closes. Check: it appears in "Sandbox recaps", nothing
-GM-only in it; after the check a title card, then the narrator reads the "Previously", and your next reply
-doesn't recap.
+Set up: only when asked, and then the real thing: Write the file `sandbox/handouts/recap-<date>.json`
+(`"folder": "Recaps"`, `"show": false`) with its page and its `"previously"`, by `CLAUDE.md`'s recap rules. A
+recap told only in the chat is not the test: nothing reaches the Journal and the opening has nothing to
+play. When the order goes on to the ready check, send `> Table: ready check: the session starts` after
+the file is written: the bridge plays the opening when it closes. Check: it appears in "Sandbox recaps",
+nothing GM-only in it; after the check a title card, then the narrator reads the "Previously", and your
+next reply doesn't recap.
 
 ## places-known
 Set up: DH `geo {op: "add", place: "Kettleford", links: [{to: "<hub's name>", days: 2}]}`. Check: the
