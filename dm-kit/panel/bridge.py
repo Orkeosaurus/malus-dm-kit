@@ -3040,6 +3040,8 @@ class Handler(BaseHTTPRequestHandler):
                 wait = 0
             got = CHORES.take(q.get("mode", [None])[0], wait=wait, who=q.get("who", [None])[0],
                               alive=lambda: not peer_gone(self.connection))
+            if not got and wait > 0 and peer_gone(self.connection):
+                return                                  # the page that asked has gone: nobody to answer
             return self._send(200, {"chores": got, "waited": wait > 0})
         if self.path.startswith("/gate"):
             return self._send(200, gate_status())

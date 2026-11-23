@@ -27,6 +27,7 @@ class FakeProc:
         self.out = queue.Queue()
         self.asked = []
         self.dead = False
+        self.api = 0
         self.stdin = self
         self.stdout = self._lines()
 
@@ -54,8 +55,9 @@ class FakeProc:
             u = {"input_tokens": 3, "cache_read_input_tokens": n, "cache_creation_input_tokens": 100, "output_tokens": 4}
             self.out.put(json.dumps({"type": "assistant", "message": {"id": f"m{len(self.asked)}", "model": G.MODEL, "usage": u,
                                                                       "content": [{"type": "text", "text": a}]}}) + "\n")
+            self.api += 700                   # Claude Code's duration_api_ms is the whole conversation's so far
             self.out.put(json.dumps({"type": "result", "result": a, "usage": u, "is_error": False,
-                                     "duration_ms": 900, "duration_api_ms": 700}) + "\n")
+                                     "duration_ms": 900, "duration_api_ms": self.api}) + "\n")
         threading.Thread(target=go, daemon=True).start()
 
     def flush(self):
@@ -289,7 +291,10 @@ class TestWarm(unittest.TestCase):
             self.assertEqual((rec["kind"], rec["mode"], rec["model"]), ("gate", "tutorial", G.MODEL))
             self.assertEqual(rec["answer"], "HELP: press T")
             # where a verdict's time went: the API's part, the rest Claude Code's (#35 PC step, 2026-11-22)
-            self.assertEqual(rec["api_ms"], 700)
+            self.assertEqual(rec["api_ms"], 700, "this verdict's part, not the conversation's total (warm-up 700 + 700)")
+            g.ask("how do i roll", "tutorial")
+            with open(os.path.join(tmp, "usage.jsonl"), encoding="utf-8") as f:
+                self.assertEqual(json.loads(f.readlines()[-1])["api_ms"], 700)
 
     def test_swap_after_forty_verdicts(self):
         with tempfile.TemporaryDirectory() as tmp:

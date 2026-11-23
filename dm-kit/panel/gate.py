@@ -384,6 +384,7 @@ class Warm:
         self.proc = proc
         self.events = queue.Queue()
         self.verdicts, self.ctx = 0, 0
+        self.api_total, self.api_ms = 0, None   # Claude Code's duration_api_ms is the conversation's total so far
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
@@ -417,6 +418,7 @@ class Warm:
         self.proc.stdin.flush()
         end = time.time() + timeout
         meter = U.TurnMeter()
+        self.api_ms = None
         while True:
             left = end - time.time()
             if left <= 0:
@@ -432,6 +434,9 @@ class Warm:
                 continue
             rec = meter.finish(ev)
             self.verdicts += 1
+            tot = ev.get("duration_api_ms")
+            if isinstance(tot, (int, float)):           # this answer's part of the API's time
+                self.api_ms, self.api_total = int(tot - self.api_total if tot >= self.api_total else tot), tot
             if rec.get("ctx"):
                 self.ctx = rec["ctx"]
             else:
@@ -561,7 +566,7 @@ class Gate:
         finally:
             self.turn.release()
         ms = int((time.time() - t0) * 1000)
-        self.api_ms = int(ev["duration_api_ms"]) if isinstance(ev, dict) and isinstance(ev.get("duration_api_ms"), (int, float)) else None
+        self.api_ms = None if err else w.api_ms
         if err:
             self.failed += 1
             self.log(f"gate ({mode}) failed: {err}: a fresh process starts")
