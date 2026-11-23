@@ -70,4 +70,4 @@
 - LIGHTS THAT BURN (Dustin, 2026-11-23, twelve "recc", don't re-ask): brief briefs/lights-burn.md, spec #51; BUILD STARTED 11-23 ("start 51"), written and green, on the thread branch, PC step owed. See lights-burn-design.md, lights-burn-build.md, build-queue.md
 - ADVENTURE LOADER (Dustin, 2026-11-23, both rounds "recc", don't re-ask): "load <adventure>" makes a pack; brief READY, spec #55, NOT built; first load Night of Blood; counts only, never story details. See adventure-loader-design.md, adventure-loader-facts.md
 - ROLLS, NUDGES, WATCHES ON HAIKU (Dustin, 2026-11-23, eight "recc", don't re-ask): brief briefs/haiku-rolls-nudges-alerts.md READY, spec #54, NOT built, not queued; estimate 8-12% of DM usage. See rolls-nudges-alerts-haiku-design.md
-- PURE CODE SURVEY (2026-11-23, six ideas offered, nothing decided): the DM's tool rounds are the code-able part. See pure-code-survey.md
+- PURE CODE SURVEY (2026-11-23, six ideas offered): idea 1 (DM's changes as reply lines done by code) in DESIGN on Dustin's "get started", six questions asked. See pure-code-survey.md, reply-lines-design.md
