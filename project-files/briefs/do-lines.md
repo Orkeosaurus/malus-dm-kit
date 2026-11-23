@@ -143,9 +143,13 @@ New `malus-narrator/do.js` (pure parts exported and tested with mocks, as `fight
 from `hand.js` `runChore` on the table GM's window (else the Claude login, as today).
 
 - `condition`: the WFRP4e system's own way to add and remove a Condition on the actor
-  (`addCondition`, `removeCondition`; confirm the names and the level argument with a read-only
-  probe at the 10.1.2 tag before writing it). This also ends today's trouble with
-  `toggle-token-condition` answering "still missing" for a Condition that did get set.
+  (`actor.addCondition`, `removeCondition`, `hasCondition`, as `fight.js` already uses for Prone,
+  dead and Surprised; confirm the level argument with a read-only probe at the 10.1.2 tag before
+  writing it). This ends a known fault: foundry-mcp's `toggle-token-condition` answers "still
+  missing ... after setting it" for a WFRP4e Condition that did go on. It is five of the sandbox's
+  tool-error findings (2026-11-20 and 11-23), and in #50's PC step it cost one Oops! turn six
+  requests and had the DM tell the table about "a known quirk" (found by the thread "Build the
+  Haiku usage cuts", stopgap in the guide at 55db0a8).
 - `hide`, `show`: the Scene Maker's `reveal {who, hidden}`, so numbering and the token-looks rules
   stay in one place.
 - `door`: the wall's door state, found by the DM Helper's door label (`doorName` in
@@ -251,6 +255,15 @@ their player moves and hides it").
   under "NPC cards", "Watches" (`add`), the score's "call it yourself only when" bullets, the DM
   Tools table. Wording only: no rule is dropped or weakened, and the guide's size ends within a few
   lines of where it started plus the new section.
+- Two lines under "Rules: how we resolve things" were written at 55db0a8 as a stopgap for
+  `toggle-token-condition`: the Oops! rule ("a Condition it gives with `toggle-token-condition`")
+  and "A Condition set on a token ... answers 'still missing' ...". Once the Condition line
+  replaces the tool, the first names `> Do: condition` and the second keeps only "never add its
+  penalty again by hand"; the quirk's wording moves to the new section's fallback line for the tool.
+- `dm-kit/build-test/fight-engine/play-fight.mjs` check 5a fails any Condition tool call except
+  one for a Condition an Oops! line named. With this build it reads the DM's `> Do: condition`
+  lines the same way: a Condition line is allowed only for what an Oops! (or another rule's line)
+  gave, and a Condition tool call is a failure outright.
 - "Before each session" step 3, the start-up bullet under "Fresh conversations" and "Status.": a
   prompt that carries a `[Table state ...]` block has given you `status`; do not call it again.
 - "No dead air" keeps "write the story beat and one question first, then call the tools" for the
@@ -348,6 +361,7 @@ Build 1: `dm-kit/panel/bridge.py`, new `do_lines.py`, `do-config.json`, `test_do
 (`READING`, the start-up prompt's block), `usage.py` and `usage_report.py` (kind `fix`, "Changes by
 code"), `check_malus.py`; new `dm-kit/hand/do.json`; `malus-narrator/hand.js`, new `do.js`;
 `tools/test/do.test.mjs`; `dm-kit/CLAUDE.md` (section 8); `dm-kit/panel/fight-config.json`;
+`dm-kit/build-test/fight-engine/play-fight.mjs` (check 5a);
 `dm-kit/build-test/do-lines/` (the count, the probe, the PC test). Build 2: `bridge.py`,
 `do_lines.py` (the blocks), `npc_cards.py` (the summary), `refresh.py` (`RECORDS`), `looks.py` only
 if its lines change, `dm-kit/CLAUDE.md`, their tests. Nothing in the Foundry world changes at
