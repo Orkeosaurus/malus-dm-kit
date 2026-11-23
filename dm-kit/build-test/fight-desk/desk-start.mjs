@@ -13,7 +13,9 @@ import { PANEL, fail, info, check, done } from "../fresh-conversation/lib.mjs";
 import { claudeExe } from "../gm-screen/dm-turn.mjs";
 
 const START_TOKENS = 30_000;          // fight_desk.START_TOKENS
-const ROOM = 8_000;                   // a fight's first prompt (the brief, six exchanges, cards) and the status call
+// a fight's first prompt (the brief, six exchanges, cards) and the status call: 4.8K in the first PC step (its first
+// fight turn was 80395 against 75572 here with the one-line message), so 6K
+const ROOM = 6_000;
 const SAY = "[Build test, from Claude's PC step: no fight is on. Reply with the single word ok and call no tool.]";
 
 // fight_desk.py's own answers, so the command and the cut are the bridge's
