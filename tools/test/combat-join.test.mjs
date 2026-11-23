@@ -110,3 +110,21 @@ test("with every player in, every PC on the scene joins as before", async () => 
   assert.equal(r.made.length, 4);
   assert.deepEqual(r.away, []);
 });
+
+// NPCs come into a fight with their pistols and crossbows loaded (decision card 2026-11-23, recommended)
+function gun(name, { loading = true, loaded = false, reloading = null } = {}) {
+  const w = { name, type: "weapon", ups: [], system: { loading, loaded: { value: loaded, amt: loaded ? 1 : 0, max: 1 } },
+    getFlag: (s, k) => (s === "wfrp4e" && k === "reloading" ? reloading : undefined),
+    async update(u) { this.ups.push(u); } };
+  return w;
+}
+test("readyArms: an NPC's empty Reload weapons are loaded as it joins, a reload left over too; a PC's and a bow are not", async () => {
+  const pistol = gun("Pistol"), bow = gun("Bow", { loading: false }), busy = gun("Crossbow", { reloading: "x1" }), full = gun("Handgun", { loaded: true });
+  const npc = { type: "npc", hasPlayerOwner: false, itemTypes: { weapon: [pistol, bow, busy, full] } };
+  const pcGun = gun("Pistol");
+  const pc = { type: "character", hasPlayerOwner: true, itemTypes: { weapon: [pcGun] } };
+  const n = await C.readyArms([npc, pc, null]);
+  assert.equal(n, 2);
+  for (const w of [pistol, busy]) assert.deepEqual(w.ups, [{ "system.loaded.value": true, "system.loaded.amt": 1 }], w.name);
+  for (const w of [bow, full, pcGun]) assert.deepEqual(w.ups, [], w.name);
+});

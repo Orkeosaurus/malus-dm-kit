@@ -3,17 +3,17 @@
 //      whose players were away on the tracker, one of them first. Now a PC on the scene joins by themselves only when a
 //      player of theirs is in the game or it is the PC played from the Gamemaster window. Read with a stand-in combat
 //      (nothing is added to the tracker): who would join, who is left out, and that the fight tests' PC still joins.
-//   B. A Reload weapon that is not loaded: the Test Bandit's unloaded Core Pistol from a "> Attack:" line threw
-//      "Cannot read properties of undefined (reading 'corruption')" in the engine's window; loaded, it never came back.
-//      It arms the Bandit with an unloaded Core Pistol and its shot, rolls it here with no target (no attack card, so
-//      the engine takes no part) and through the engine, and prints each stack and the WFRP4e code where it points.
+//   B. A Reload weapon that is not loaded: an NPC's unloaded Core Pistol from a "> Attack:" line threw "Cannot read
+//      properties of undefined (reading 'corruption')" inside WFRP4e (its setupWeapon starts the reload and builds the
+//      dialog with no context). Now the engine spends the Action reloading by the system's own reload test, and NPCs
+//      come into a fight loaded. It arms the Bandit with an unloaded Core Pistol and its shot and sends the engine
+//      "> Attack:" lines (quiet: their lines stay in its window) until the pistol is loaded, then empties it and has
+//      combat.js load it as a joining NPC.
 // Then the sandbox goes back to its start (the reset takes the Bandit and its weapons away).
 // Run from the clone's top folder with no player in the game, after the push and every GM window reloaded (F5):
 //   node dm-kit/build-test/fight-engine/probe-away-reload.mjs
-// Prints PASS / FAIL / INFO lines and exits 1 if a check of part A failed (part B only reports).
-import fs from "node:fs";
-import path from "node:path";
-import { FOE, info, check, finish, ev, inPage, ready, setupFight, backToStart } from "./fight-lib.mjs";
+// Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
+import { F, FOE, info, check, finish, ev, inPage, ready, setupFight, backToStart } from "./fight-lib.mjs";
 
 const { prevScene } = await ready();
 const setup = await setupFight();
@@ -67,43 +67,41 @@ const armed = await inPage(async ({ foe }) => {
     flaws: Object.keys(s?.properties?.flaws ?? {}), reloadFlag: made.getFlag?.("wfrp4e", "reloading") ?? null, token: !!B.isToken };
 }, { foe: setup.foe });
 info(`B. the ${FOE}'s weapon: ${JSON.stringify(armed)}`);
-const stacks = [];
 if (!armed?.error) {
   await ev(`MalusFight.ask("quiet", true)`, 15000);   // the engine's lines stay in its window: no DM turn
-  const here = await inPage(async ({ foe }) => {
-    const B = fromUuidSync(foe.uuid), w = B.itemTypes.weapon.find((x) => x.name === "Pistol");
-    await MalusFight.clearStaleOppose(B);
-    const before = B.items.size;
-    try {
-      const t = await B.setupWeapon(w, { skipDialog: true, fields: { rollMode: "gmroll" } });
-      if (t?.roll) await t.roll();
-      return { threw: false, got: t?.constructor?.name ?? JSON.stringify(t ?? null), items: B.items.size - before,
-        reloading: B.items.contents.filter((i) => i.type === "extendedTest").map((i) => i.name) };
-    } catch (e) { return { threw: true, stack: String(e?.stack ?? e) }; }
-  }, { foe: setup.foe });
-  info(`B1. rolled here with no target: ${here.threw ? "it threw" : `no error (${JSON.stringify(here)})`}`);
-  if (here.threw) stacks.push(["here", here.stack]);
-  const there = await inPage(async ({ line }) => {
-    try { const v = await MalusFight.attack(line); return { threw: false, v }; } catch (e) { return { threw: true, stack: String(e?.stack ?? e) }; }
-  }, { line: `> Attack: ${FOE} on ${setup.pc.token}, Pistol` }, 60000);
-  info(`B2. through the engine ("> Attack: ${FOE} on ${setup.pc.token}, Pistol"): ${there.threw ? "it threw" : `no error (${JSON.stringify(there.v)})`}`);
-  if (there.threw) stacks.push(["the engine's window", there.stack]);
-  await ev(`MalusFight.ask("quiet", false)`, 15000).catch(() => info("WARNING: the engine may still be quiet: reload its window (F5)"));
-}
-// the WFRP4e code where each stack points, from the installed system on this PC
-const DATA = path.join(process.env.LOCALAPPDATA ?? "", "FoundryVTT", "Data");
-for (const [where, stack] of stacks) {
-  console.log(`----- B. stack (${where})\n${stack.split("\n").slice(0, 14).join("\n")}`);
-  for (const m of [...stack.matchAll(/(systems\/wfrp4e\/[^\s:)]+):(\d+):(\d+)/g)].slice(0, 3)) {
-    const file = path.join(DATA, ...m[1].split("/"));
-    let lines; try { lines = fs.readFileSync(file, "utf8").split("\n"); } catch (e) { info(`B. cannot read ${file}: ${e.message}`); continue; }
-    const n = Number(m[2]), col = Number(m[3]);
-    console.log(`----- ${m[1]}:${n}:${col}`);
-    for (let i = Math.max(0, n - 13); i < Math.min(lines.length, n + 6); i++) {
-      const l = lines[i];
-      console.log(`${String(i + 1).padStart(6)}${i + 1 === n ? ">" : " "} ${l.length > 220 ? (i + 1 === n ? l.slice(Math.max(0, col - 110), col + 110) : l.slice(0, 220)) : l}`);
+  const line = `> Attack: ${FOE} on ${setup.pc.token}, Pistol`;
+  let last = null;
+  for (let i = 1; i <= 4; i++) {   // Reload 1: one Extended Test for 1 SL, so a failed roll takes another Action
+    const r = await inPage(async ({ line }) => {
+      try { return { v: await MalusFight.attack(line) }; } catch (e) { return { threw: String(e?.stack ?? e) }; }
+    }, { line }, 60000);
+    const st = await ev(`MalusFight.ask("state")`, 15000).catch((e) => ({ error: e.message }));
+    const said = [...(st?.lines ?? [])].reverse().find((l) => /did not shoot/.test(l.text ?? ""))?.text ?? null;
+    info(`B. "${line}", try ${i}: ${r.threw ? `it threw: ${r.threw.split("\n").slice(0, 6).join(" | ")}` : JSON.stringify(r.v?.reload ?? r.v)}`);
+    if (said) info(`B. the engine's line: ${said.replace(F.TAG, "").trim()}`);
+    if (i === 1) {
+      check(!r.threw && !!r.v?.reload && !r.v.reload.error, "B1. the engine answers an unloaded pistol with its reload, not an error", r);
+      check(!!said && /Extended .* Test: -?\d+ of 1 SL/.test(said), "B2. its line says there was no shot and how far the reload got", said ?? st);
     }
+    last = r.v?.reload ?? null;
+    if (r.threw || !last || last.error || last.loaded) break;
   }
+  const now = await inPage(async ({ foe }) => {
+    const w = fromUuidSync(foe.uuid).itemTypes.weapon.find((x) => x.name === "Pistol");
+    for (let i = 0; i < 30 && w?.getFlag?.("wfrp4e", "reloading"); i++) await new Promise((r) => setTimeout(r, 100));
+    return { loaded: w?.system?.loaded ?? null, reloading: w?.getFlag?.("wfrp4e", "reloading") ?? null }; }, { foe: setup.foe });
+  check(!!now.loaded?.value && !now.reloading, "B3. the system loaded the pistol once the reload reached its SL (and cleared its reload test)", now);
+  // NPCs come into a fight loaded (combat.js readyArms, as a "> Combat: start" or "add" runs it)
+  const ready = await inPage(async ({ foe }) => {
+    const B = fromUuidSync(foe.uuid), w = B.itemTypes.weapon.find((x) => x.name === "Pistol");
+    await w.update({ "system.loaded.value": false, "system.loaded.amt": 0 });   // as a shot leaves it (the system starts a reload test)
+    await new Promise((r) => setTimeout(r, 1000));
+    const C = await import("/modules/malus-narrator/combat.js");
+    const n = await C.readyArms([B]);
+    return { n, loaded: w.system?.loaded ?? null };
+  }, { foe: setup.foe });
+  check(ready.n === 1 && !!ready.loaded?.value, "B4. an NPC's empty pistol is loaded as it joins a fight", ready);
+  await ev(`MalusFight.ask("quiet", false)`, 15000).catch(() => info("WARNING: the engine may still be quiet: reload its window (F5)"));
 }
 
 await backToStart(prevScene);

@@ -478,3 +478,71 @@ test("itemFacts: the item as the hook carries it, shared with effects.js's prelo
   assert.deepEqual(F.itemFacts({ name: "Claw", type: "trait", system: { weaponGroup: { value: "basic" } } }),
     { name: "Claw", type: "trait", group: "", ranged: false }, "a trait has no group");
 });
+
+// ---------- an unloaded Reload weapon (PC step 2026-11-23: WFRP4e 10.1.2's setupWeapon throws "reading 'corruption'") ----
+function pistol({ loaded = false, reload = 1 } = {}) {
+  const w = { id: "w1", name: "Pistol", type: "weapon", flags: {},
+    system: { loading: true, loaded: { value: loaded, amt: loaded ? 1 : 0, max: 1 }, properties: { flaws: { reload: { value: reload } } } },
+    getFlag(s, k) { return this.flags[s]?.[k]; } };
+  return w;
+}
+function shooter(w, { slPerRoll = 1 } = {}) {
+  const items = new Map([[w.id, w]]);
+  const calls = [];
+  const a = { name: "Test Bandit", items: { get: (id) => items.get(id) }, calls,
+    async checkReloadExtendedTest(weapon) {   // as wfrp4e.js 22590: an extended test item, the weapon flagged
+      calls.push("check");
+      const ext = { id: "x1", name: `Reloading ${weapon.name}`, type: "extendedTest",
+        system: { SL: { current: 0, target: weapon.system.properties.flaws.reload.value }, test: { value: "Ranged (Blackpowder)" } } };
+      items.set(ext.id, ext);
+      weapon.flags.wfrp4e = { reloading: ext.id };
+    },
+    async setupExtendedTest(ext, context) {   // as wfrp4e.js 21901, then handleExtendedTest loading it (12082)
+      calls.push({ test: ext.id, skipDialog: context.skipDialog, reload: context.reload });
+      ext.system.SL.current += slPerRoll;
+      if (ext.system.SL.current >= ext.system.SL.target) { w.system.loaded = { value: true, amt: 1, max: 1 }; items.delete(ext.id); delete w.flags.wfrp4e; }
+    } };
+  return a;
+}
+
+test("unloaded: a weapon with the Reload flaw and nothing loaded, nothing else", () => {
+  assert.equal(F.unloaded(pistol()), true);
+  assert.equal(F.unloaded(pistol({ loaded: true })), false);
+  assert.equal(F.unloaded({ type: "weapon", system: { loading: false, loaded: { value: false } } }), false, "a bow");
+  assert.equal(F.unloaded({ type: "trait", system: {} }), false);
+  assert.equal(F.unloaded(null), false);
+});
+
+test("reload: the system's own reload test, made when missing and rolled with no dialog; it says how far it got", async () => {
+  const w = pistol({ reload: 1 }), a = shooter(w);
+  const r = await F.reload(a, w);
+  assert.deepEqual(a.calls, ["check", { test: "x1", skipDialog: true, reload: true }]);
+  assert.deepEqual(r, { loaded: true, have: 1, need: 1, skill: "Ranged (Blackpowder)" });
+  const w2 = pistol({ reload: 3 }), b = shooter(w2);
+  const r2 = await F.reload(b, w2);
+  assert.deepEqual(r2, { loaded: false, have: 1, need: 3, skill: "Ranged (Blackpowder)" });
+  const r3 = await F.reload(b, w2);        // the next Action goes on with the same test
+  assert.equal(b.calls.filter((c) => c === "check").length, 1);
+  assert.equal(r3.have, 2);
+});
+
+test("reload: a failure in the system is said, not thrown", async () => {
+  const w = pistol(), a = shooter(w);
+  a.setupExtendedTest = async () => { throw new Error("no skill"); };
+  const r = await F.reload(a, w);
+  assert.match(r.error, /no skill/);
+  assert.equal(r.need, 1);
+});
+
+test("reloadLine: no shot, the Action spent on reloading, how far it got, the round", () => {
+  const done = F.reloadLine({ who: "Test Bandit", weapon: "Pistol", loaded: true, have: 1, need: 1, skill: "Ranged (Blackpowder)", round: 2, next: "Gundrik" });
+  assert.match(done, /Test Bandit did not shoot: the Pistol was not loaded \(Reload 1\)/);
+  assert.match(done, /Its Action went on reloading it, an Extended Ranged \(Blackpowder\) Test: 1 of 1 SL, loaded/);
+  assert.match(done, /Round 2\. Next: Gundrik's turn\./);
+  const part = F.reloadLine({ who: "Test Bandit", weapon: "Crossbow", loaded: false, have: 1, need: 2, skill: "Ranged (Crossbow)", round: 1, next: "Miri" });
+  assert.match(part, /1 of 2 SL, not loaded yet/);
+  const bad = F.reloadLine({ who: "Test Bandit", weapon: "Pistol", need: 1, error: "no skill" });
+  assert.match(bad, /reloading it by code failed \(no skill\)/);
+  assert.match(bad, /play it by the book/);
+  for (const l of [done, part, bad]) assert.ok(l.startsWith(F.TAG));
+});

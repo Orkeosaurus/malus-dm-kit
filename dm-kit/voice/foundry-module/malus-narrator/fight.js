@@ -28,7 +28,7 @@ import { sceneSpace, modeOfSpace } from "./space.js";
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-23, effects hook, away PCs";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-11-23, effects hook, away PCs, reloads";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -248,6 +248,19 @@ export function damageLine(f) {
   return out.join(" ");
 }
 export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
+
+// A weapon with the Reload flaw and nothing in it cannot shoot (Core: Reload, an Extended Test for its rating in SL).
+// WFRP4e 10.1.2's setupWeapon then starts its reload test and builds its dialog with no context, which throws
+// "reading 'corruption'" (PC step 2026-11-23: wfrp4e.js WeaponDialog.setupData 21404-21408 returns {abort}, and
+// warhammer-lib's _setupTest never looks): the engine never sends one there.
+export const unloaded = (item) => item?.type === "weapon" && !!item.system?.loading && !item.system?.loaded?.value;
+// The line for an NPC whose shot went on reloading. f: {who, weapon, need, have, loaded, skill, error, round, next}
+export function reloadLine(f) {
+  const head = `${TAG} ${f.who} did not shoot: the ${f.weapon} was not loaded (Reload ${f.need}).`;
+  if (f.error) return `${head} Reloading it is its Action, an Extended Test for ${f.need} SL, and reloading it by code failed (${f.error}): play it by the book.${f.round ? ` ${roundText(f)}` : ""}`;
+  return `${head} Its Action went on reloading it, an Extended ${f.skill} Test: ${f.have} of ${f.need} SL, ${f.loaded
+    ? "loaded: it can shoot on a later turn" : "not loaded yet (each Action it spends goes on with it)"}. ${roundText(f)}`;
+}
 
 // ====================================================================== Foundry glue
 const G = () => globalThis.game;
@@ -526,6 +539,29 @@ async function critical(actor, loc, modifier = 0) {
     return { ...out, error: `rolling it failed (${e?.message ?? e})` };
   }
 }
+// An NPC's Action on an unloaded weapon: the system's own reload test (made when missing, as its sheet does), rolled
+// here in the open with no dialog; the system loads the weapon when the SL reach the rating (handleExtendedTest).
+// Answers {loaded, have, need, skill} or {error, need}; never throws.
+export async function reload(actor, item) {
+  let need = Number(item?.system?.properties?.flaws?.reload?.value) || 1;
+  try {
+    const ext = () => actor.items.get(item.getFlag?.("wfrp4e", "reloading"));
+    if (!ext()) await actor.checkReloadExtendedTest(item, actor);
+    const x = ext();
+    if (!x) return { error: "the system made no reload test", need };
+    need = Number(x.system?.SL?.target) || need;
+    const skill = x.system?.test?.value ?? "", before = Number(x.system?.SL?.current ?? 0);
+    const title = ` - ${G()?.i18n?.localize?.("ITEM.Reloading") ?? "Reloading"}`;
+    await actor.setupExtendedTest(x, { reload: true, weapon: item, appendTitle: title, skipDialog: true, fields: { rollMode: "publicroll" } });
+    await until(() => !unloaded(item) || Number(ext()?.system?.SL?.current ?? before) !== before, 3000);
+    const loaded = !unloaded(item);
+    return { loaded, have: loaded ? need : Number(ext()?.system?.SL?.current ?? before), need, skill };
+  } catch (e) {
+    console.error("Malus fight | reload", e);
+    return { error: String(e?.message ?? e), need };
+  }
+}
+
 async function oops(actor) {
   try {
     const r = await openTable(G().wfrp4e.tables, "oops");
@@ -821,6 +857,11 @@ export async function npcAttack(a, mode) {
   item ??= items.find((i) => i.type === "weapon" && i.system?.isEquipped && i.system?.isMelee && !i.system?.offhand?.value)
     ?? items.find((i) => i.type === "weapon" && i.system?.isEquipped) ?? items.find((i) => i.type === "trait") ?? items[0];
   if (!item) return tellDM(mode, refusedLine(what, `${at.name} has no weapon or attack trait.`));
+  if (unloaded(item)) {   // no shot: its Action reloads it (never setupWeapon, which throws on an unloaded weapon)
+    const r = await reload(actor, item);
+    await tellDM(mode, reloadLine({ who: at.name, weapon: item.name, ...r, ...roundAndNext(scene, at.id) }));
+    return { reload: r };
+  }
   await clearStaleOppose(actor);
   const b = attackBonus({ charge: a.charge, free: a.free, ranged: isRanged(item), surprised: !!tt.actor.hasCondition?.("surprised"), stunned: !!tt.actor.hasCondition?.("stunned") });
   if (b.ups) { await actor.modifyAdvantage(b.ups); gained.add(actor.uuid); }
@@ -1049,7 +1090,7 @@ const TEST_RUNS = {
   quiet: (on) => { F.quiet = !!on; return F.quiet; },
   force: (list) => { F.forced = Array.isArray(list) ? [...list] : []; F.forcedUntil = Date.now() + FORCED_MS; return F.forced.length; },
   state: () => ({ build: BUILD, quiet: !!F.quiet, user: G().user.name, lines: F.lines, recs: [...recs.values()].map(({ timer, ...x }) => x) }),
-  attack: async ({ line, mode }) => { const t = await npcAttack(parseAttackLine(line), mode); return { ok: !!t?.result, messageId: t?.context?.messageId ?? t?.message?.id ?? null }; },
+  attack: async ({ line, mode }) => { const t = await npcAttack(parseAttackLine(line), mode); return { ok: !!t?.result, messageId: t?.context?.messageId ?? t?.message?.id ?? null, reload: t?.reload ?? null }; },
   damage: async ({ line, mode }) => { await namedDamage(parseDamageLine(line), mode); return true; },
   note: ({ line }) => noteTestLine(line),
   // a Critical Wound put on as the engine puts one on (its own test routed or rolled), and the test dialogs it left

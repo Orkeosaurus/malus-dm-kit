@@ -223,6 +223,25 @@ export async function addTokens(c, scene, names, all) {
 export const awayText = (away) => (away.length
   ? ` Not in the fight, no player of theirs in the game: ${away.join(", ")} ("> Combat: add Name" when their player comes in).` : "");
 
+// NPCs come into a fight with their pistols and crossbows loaded (decision card 2026-11-23): a weapon with the Reload
+// flaw and nothing in it is loaded as its NPC joins. A new NPC's weapon comes empty in Foundry, and the system starts a
+// reload test on every weapon a shot empties (its _onUpdate), so a reload left from an earlier fight is no reason to
+// stay empty; loading it ends that test. After a shot the engine reloads by the rules (fight.js reload). Answers how
+// many it loaded.
+export async function readyArms(actors) {
+  let n = 0;
+  for (const a of actors) {
+    if (!a || (a.type === "character" && a.hasPlayerOwner)) continue;
+    for (const w of a.itemTypes?.weapon ?? []) {
+      if (!w.system?.loading || w.system?.loaded?.value) continue;
+      try { await w.update({ "system.loaded.value": true, "system.loaded.amt": w.system.loaded?.max || 1 }); n++; }
+      catch (e) { console.warn("Malus combat | load", w.name, e); }
+    }
+  }
+  return n;
+}
+const actorsOf = (made) => made.map((cb) => cb.actor ?? cb.token?.actor ?? null);
+
 async function rollFor(c, ids) {
   if (!ids.length) return;
   await c.rollInitiative(ids, { updateTurn: false, messageOptions: { rollMode: CONST.DICE_ROLL_MODES?.PRIVATE ?? "gmroll" } });
@@ -241,6 +260,7 @@ async function run(cmd) {
     if (!c) c = await Combat.implementation.create({ scene: scene.id, active: true });
     const all = !arg || /^(all|everyone|everybody)$/i.test(arg);
     const { made, missing, away } = await addTokens(c, scene, all ? [] : words(arg), all);
+    await readyArms(actorsOf(made));
     await rollFor(c, c.combatants.filter((cb) => cb.initiative == null).map((cb) => cb.id));
     if (!c.started) { await c.update({ turn: 0 }); await c.startCombat(); }
     else if (!c.active) await c.activate();
@@ -267,6 +287,7 @@ async function run(cmd) {
     }
     case "add": case "join": {
       const { made, missing } = await addTokens(c, scene, words(arg), false);
+      await readyArms(actorsOf(made));
       await rollFor(c, made.map((cb) => cb.id));
       const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")}.` : "";
       return made.length || miss ? `Added to the combat: ${made.map((cb) => cb.name).join(", ") || "nobody"}. Initiative order now: ${order(c)}.${miss}` : null;

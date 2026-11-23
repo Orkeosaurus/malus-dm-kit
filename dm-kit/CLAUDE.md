@@ -549,6 +549,8 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   never send the same attack again before its result comes. `charge` +1 Advantage, `free` a
   free attack (Core p. 165); other modifiers as for `> Test:`. A PC attacks with `> Test for <PC>:
   Attack on <token>, Challenging[, defend: Dodge]` (`defend:` picks the NPC's defence).
+  NPCs come into a fight with their pistols and crossbows loaded; after a shot, an `> Attack:`
+  with an empty one shoots nothing: its Action goes on reloading it (code rolls it and says how far).
 - `> Damage: <token>, N[, location][, ignores armour | ignores Toughness | ignores both]` for harm
   that is not an attack (`> Damage: <PC>, 6, left leg, falling`): code applies it. It is the only
   way Wounds go down; if a line says code could not finish an attack, work it out by the book and
