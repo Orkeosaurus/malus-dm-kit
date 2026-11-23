@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in (coordinator, 2026-11-20), their GitHub issue numbers, what is designed but not queued, and the PC step order for 2026-11-21
 metadata:
   type: project
-  modified: 2026-11-22T00:00:00.000Z
+  modified: 2026-11-23T06:04:26.620Z
 ---
 
 Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the queued builds") to keep the index small.
@@ -26,7 +26,7 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 
 Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
-**Designed or owed, NOT queued (Dustin places them):** sandbox Build 2 run-through #36; three sandbox gaps (copies' owners, the inn's daylight, hirelings' trappings) #37; music-fit Build 2 upkeep #38; three things to watch at the next sandbox night #40 (label ready-for-human: no Prone on a fail, the GM screen player side from a player login, the no-token chat line).
+**Designed or owed, NOT queued (Dustin places them):** lights that burn down #51 (designed 2026-11-23, shares scene-maker.js and dm-kit/CLAUDE.md: [[lights-burn-design]]); sandbox Build 2 run-through #36; three sandbox gaps (copies' owners, the inn's daylight, hirelings' trappings) #37; music-fit Build 2 upkeep #38; three things to watch at the next sandbox night #40 (label ready-for-human: no Prone on a fail, the GM screen player side from a player login, the no-token chat line).
 
 **Waiting on Dustin (opened 2026-11-21 on his "put all this problems as open issues"):** #41 always-on GM screen strip (needs-info), #42 plain pictures for uncarded hirelings and lone strangers (needs-info), #43 his look at the 25 "not sure" music tracks (ready-for-human).
 
