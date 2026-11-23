@@ -1,7 +1,8 @@
 # Brief: lights that burn down
 
-Status: DRAFT, NOT READY TO BUILD. Round 1 (seven questions) was put to Dustin on 2026-11-23; every
-answer under "Decisions" is the recommended one and is not his until he answers. Round 2 follows.
+Status: DRAFT, NOT READY TO BUILD. Dustin answered "recc" to all seven round 1 questions on
+2026-11-23, 12:59 AM ET, so decisions 1 to 7 are his: do not re-ask. Round 2 (five questions) was
+asked the same minute and is not answered yet.
 Thread: "Design lights that burn down" (design, Fable, 2026-11-23).
 Asked by Dustin 2026-11-23: "start lights that burn" (idea 11 of the list offered 2026-11-21:
 "Torches and lanterns run on the game clock and go dark when spent, where the books give a burn
@@ -68,7 +69,7 @@ table rule below, and the thread tells Dustin.
 
 ## Decisions
 
-Round 1, asked 2026-11-23. RECOMMENDED answers, waiting for Dustin.
+Round 1. Dustin, 2026-11-23, 12:59 AM ET: "recc" to all seven.
 
 1. **Candles and torches burn by the 2e Core's numbers, as a labelled table rule:** a candle 2
    hours, a torch 1 hour (2e Core p. 117). 4e gives neither a time. (Other choices: they never
@@ -93,7 +94,7 @@ Round 1, asked 2026-11-23. RECOMMENDED answers, waiting for Dustin.
 7. **The Light spell and other timed magic lights are included.** The DM sets the light with its
    minutes and it ends by itself.
 
-Round 2: not asked yet (see "Still to ask").
+Round 2: asked 2026-11-23, 1:00 AM ET, not answered yet (see "Round 2, waiting for Dustin").
 
 Settled earlier, not asked:
 
@@ -243,10 +244,16 @@ In the PC step (Foundry open, no player in the game, a world backup first):
    unchanged.
 10. Clean up: every test light out, items put back, the sandbox reset, the campaign compared equal.
 
-## Still to ask (round 2, after round 1's answers)
+## Round 2, waiting for Dustin
 
-- A lantern that has never been lit: does it start with one fill in it?
-- The Davrich lamp at 8 hours a flask (a reading, see the burn table).
-- Before a long stretch of time, the DM asks who keeps a light burning.
-- Wind, rain and water left to the DM's judgement.
-- A light set down or dropped stays on the map where it lies and burns on.
+Asked 2026-11-23, each with this recommended answer:
+
+8. A lantern that has never been lit starts with one fill in it (4 hours); every refill after
+   that is a Lamp Oil off the sheet. (Other choice: it starts empty.)
+9. A Davrich lamp burns 8 hours a flask (a reading of Core p. 309, see the burn table).
+10. Before any stretch of an hour or more the DM asks who keeps a light burning, and never puts
+    one out for a player. (Other choice: the DM says nothing.)
+11. Wind, rain and water: no dice rule; the DM judges from the story and the weather, and a flame
+    that goes out keeps its fuel.
+12. A light set down or dropped stays on the map where it lies, burns on and can be picked up
+    again, in the same build. (Other choice: left out, handled in words.)
