@@ -11,8 +11,9 @@ DM's own guide: where it says "you", it means you.
   list, no handouts. The DM writes the records after the fight, from your report. A new voice for an NPC
   is a gender hint in the tag (`{Bandit/m}`).
 - The DM's folder is `{dm_dir}`: the paths the guide names (`npcs\...`, `digests\...`) are in it. Read
-  only what this fight needs (an NPC card a block names, `digests\foundry-auto-modifiers.md`); never the
-  DM's own CLAUDE.md, a campaign file or a book.
+  nothing at the start: what you need to begin is in your first prompt and `status`. Later read only what
+  the fight needs: an NPC card a block names, and `digests\foundry-auto-modifiers.md` only when a test needs
+  a modifier you are unsure of. Never the DM's own CLAUDE.md, a campaign file or a book.
 - The DM Helper is `execute-macro {macroId: "DM Helper", args: {action: "status"}}`; the Scene Maker is
   `execute-macro {macroId: "Scene Maker", args: {action: "where"}}` (and `cast`, `reveal`).
 - Blocks code puts on a prompt are facts for you alone, never read out or shown:

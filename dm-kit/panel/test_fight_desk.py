@@ -264,6 +264,14 @@ class Prompts(unittest.TestCase):
             head = " ".join(f.read().split())
         self.assertIn("Say nothing of status, a reset or the exchanges at the table", head)
 
+    def test_the_desk_reads_nothing_at_the_start(self):
+        # #33's eighth run: the desk read digests\foundry-auto-modifiers.md in its first turn, and its start
+        # came to 31607 tokens (27637 to 28684 without it); the digest is for a test it is unsure of
+        with open(HEAD, encoding="utf-8") as f:
+            head = " ".join(f.read().split())
+        self.assertIn("Read nothing at the start", head)
+        self.assertIn("only when a test needs a modifier you are unsure of", head)
+
     def test_a_test_order_that_started_the_fight_is_done(self):
         # #33's second PC step: the desk handed back at once the sandbox test order the DM had already answered
         line = FD.command("claude", "tutorial")[-1]

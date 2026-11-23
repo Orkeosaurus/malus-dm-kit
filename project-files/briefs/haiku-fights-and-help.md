@@ -356,3 +356,13 @@ check 7 and the script stopped before its last reset.
   14 Wounds ..."). The head now says nothing of status, a reset or the exchanges goes to the table.
 - Check 4's judge called "round 3" (read from the tracker) wrong; it now allows tracker values. A check
   that stops part way now still puts the sandbox back.
+
+Eighth run (2026-11-23, at 31d3370): the best yet. The desk ended the long fight itself with
+`> Combat: end` after a Gut Wound at 0 Wounds; the parley came back and the DM answered it; the kill,
+the gate (median 1238 ms), Rule Zero, one send per attack and a clean reset all passed; the desk cost
+3.6 times less than the DM alone ($0.051 against $0.181). Two checks failed.
+- The desk's start came to 31607 tokens: it read `digests\foundry-auto-modifiers.md` in its first turn
+  (earlier starts 27637 to 28684). The head now says read nothing at the start, and the digest only when
+  a test needs a modifier the desk is unsure of.
+- Check 4's judge never saw the DM's answers: the DM's reply after the desk's end was still marked the
+  desk's (the record keeps "ended"). The test now marks every reply after the desk's end line as the DM's.

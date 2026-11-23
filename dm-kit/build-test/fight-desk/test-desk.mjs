@@ -157,14 +157,18 @@ async function open(label, { desk = true } = {}) {
 async function play(f, { turns, hook = null, desk = true, lowAt = null } = {}) {
   let since = f.since;
   let attacks = 0, defences = 0, lowered = false;
+  let deskEnded = false;
   const prone = { pc: false, foe: false };
   while (f.replies.length < turns) {
     const r = await f.pl.nextReply(since);
     if (!r) { fail(`${f.label}: reply ${f.replies.length + 1} came within six minutes`); break; }
     since = r.count;
     const st = desk ? await fight() : null;
-    // the desk's reply while it runs, and its last one when the fight ended; after a hand-back or a failure, the DM's
-    const onDesk = !!st?.desk || (st?.last?.desk === f.deskId && st?.last?.how === "ended");
+    // the desk's reply while it runs, and its last one when the fight ended; after a hand-back or a failure, the DM's.
+    // Once a desk reply has ended the fight, every later one is the DM's: in #33's eighth run the DM's reply after the
+    // desk's end still read as the desk's ("ended" stays on the record), and check 4's judge never saw it.
+    const onDesk = !deskEnded && (!!st?.desk || (st?.last?.desk === f.deskId && st?.last?.how === "ended"));
+    if (onDesk && /^>\s*\**\s*Combat:\s*end\b/im.test(r.text)) deskEnded = true;
     f.replies.push({ text: r.text, entries: r.entries, onDesk });
     console.log(`\n----- ${f.label}: reply ${f.replies.length}${desk && !onDesk ? " (the DM)" : ""} -----\n${r.text}\n`);
     // Prone: anyone put down since the last reply, and what the results said
