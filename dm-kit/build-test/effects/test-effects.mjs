@@ -18,8 +18,11 @@
 //      no more than 100 ms longer on average with them on (fight-engine/play-fight.mjs, run on its own in the same PC
 //      step, checks the DM's requests per fight turn against its last pass)
 //   6. Fight effects off: nothing plays; the fight engine off: nothing plays
-//   7. screenshots of the hidden login's map in the middle of a swing and of a splash, for a human-sized pair and for a
-//      Core "Ogre" cast as "Test Ogre" against the copy, saved in the temp folder for the PC step to look at
+//   7. on the hidden login's map, for a human-sized pair and for a Core "Ogre" cast as "Test Ogre" against the copy:
+//      every piece the engine planned (swing, impact, blood or the Critical's splash) puts pixels on the map (fx-lib.mjs
+//      counts each effect's own pixels), the swing reaches the one attacked and stays near the pair, a splash sits on
+//      the one attacked at a sane size; when a piece draws nothing, the same count with the tokens hidden and with the
+//      vision mask off says what hid it. Screenshots for a person are saved in the temp folder beside it
 // Last the sandbox reset (it takes the Bandit and the Ogre away) and a look at the campaign's PCs: untouched.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
@@ -27,6 +30,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { F, FOE, sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";
+import { cdp, installMeasure, SHOT_CSS, SHOT_CSS_LIST, screenFor } from "./fx-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const E = await import(pathToFileURL(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "effects.js")).href);
@@ -387,65 +391,34 @@ async function fight() {
   if (rest.length) info(`other console errors on the hidden login during the fight (not the effects'): ${rest.slice(0, 8).join(" | ")}`);
 }
 
-// CDP on the hidden login's page: a screenshot
-function cdp(page, method, params = {}, timeoutMs = 30000) {
-  return new Promise((resolve, reject) => {
-    const ws = new WebSocket(page.webSocketDebuggerUrl);
-    const t = setTimeout(() => { ws.close(); reject(new Error(`CDP ${method} timeout`)); }, timeoutMs);
-    ws.onopen = () => ws.send(JSON.stringify({ id: 1, method, params }));
-    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id !== 1) return; clearTimeout(t); ws.close(); m.error ? reject(new Error(m.error.message)) : resolve(m.result); };
-    ws.onerror = () => { clearTimeout(t); reject(new Error("CDP connection failed")); };
-  });
-}
-// the effects as they reach this (the hidden) login: Sequencer's own hook for an effect made on this screen
-const watchHere = () => inPage(() => {
-  window.__fxSeen = [];
-  if (!window.__fxHooked) {
-    window.__fxHooked = true;
-    Hooks.on("createSequencerEffect", (e) => { try { window.__fxSeen.push({ at: Date.now(), file: String(e?.data?.file ?? e?.file ?? "?") }); } catch {} });
-  }
-  return true;
-});
-// the screen for the pictures: this page in front (a page Chrome counts as hidden pauses its muted videos, and JB2A's
-// effects are videos), no window or panel over the map (the second PC step's pictures showed the Party ledger, a
-// welcome dialog and the DM panel), put back after
-const SHOT_CSS = "#interface, #sidebar, #hotbar, #players, #navigation, #controls, #notifications, #tooltip, #malus-vn, #malus-dm, #malus-dm-toggle, .application, .window-app, #dice-box, .dice-so-nice { visibility: hidden !important; }";
-const screenFor = (on) => inPage(({ on, css }) => {
-  document.getElementById("malus-fx-shot")?.remove();
-  if (on) { const st = document.createElement("style"); st.id = "malus-fx-shot"; st.textContent = css; document.head.append(st); }
-  return { visibility: document.visibilityState, focus: document.hasFocus() };
-}, { on, css: SHOT_CSS });
-// what Sequencer is drawing on this screen right now, and where the two tokens are (screen pixels, PIXI bounds)
-const liveNow = (ids) => inPage((ids) => {
-  const M = globalThis.Sequencer?.EffectManager;
-  let list = [];
-  try { list = M?.getEffects?.() ?? M?.effects ?? []; } catch {}
-  const box = (o) => { try { const r = o.getBounds(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; } catch { return null; } };
-  return {
-    visibility: document.visibilityState,
-    tokens: Object.fromEntries(ids.map((id) => [id, box(canvas.tokens.get(id))])),
-    effects: [...list].map((e) => ({ file: String(e?.data?.file ?? "?"), box: box(e), alpha: Math.round(100 * Number(e?.worldAlpha ?? e?.alpha ?? 0)) / 100,
-      shown: e?.visible !== false && e?.renderable !== false, playing: e?.mediaIsPlaying ?? null,
-      t: e?.mediaCurrentTime ?? null, of: e?.mediaDuration ?? null })),
-  };
-}, ids);
+// what reaches this (the hidden) login and what it puts on the map: fx-lib.mjs counts each effect's own pixels on the
+// screen (the map drawn with and without it), so the check needs no one to look; the screenshots stay for a person
+const DRAWN = 300;   // CSS pixels: a swing, an impact or a splash fills thousands; a stray few are noise
+const grow = (b, by) => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by });
+const meets = (a, b) => !!a && !!b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const inside = (a, b) => !!a && !!b && a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+const join = (a, b) => { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }; };
+const mid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 async function burst(label, ids, fire) {
   const page = (await findGamePage()).page;
   try { await cdp(page, "Page.bringToFront"); } catch (e) { info(`7. ${label}: could not bring the hidden login to the front (${e.message})`); }
-  const scr = await screenFor(true);
+  await inPage(installMeasure);
+  const scr = await inPage(screenFor, { on: true, css: SHOT_CSS, list: SHOT_CSS_LIST });
   info(`7. ${label}: the hidden login's page is ${scr.visibility}${scr.focus ? ", focused" : ""}`);
-  await watchHere();
-  const go = fire();
-  const end = Date.now() + 30000;
-  let seen = [];
-  const files = [], moments = [];
+  await ev("window.__fxm.watch()", 5000);
+  const files = [];
+  let counted = null, r;
   try {
-    while (Date.now() < end && !seen.length) { await sleep(100); seen = await ev("window.__fxSeen", 3000).catch(() => []); }
+    // the count runs in the page from the first effect made there; the screenshots are taken beside it
+    const count = inPage((o) => window.__fxm.sample(o), { ms: 2600, every: 110, deep: true, ids, wait: 30000 }, 60000);
+    const go = fire();
+    const end = Date.now() + 30000;
+    let seen = [];
+    while (Date.now() < end && !seen.length) { await sleep(100); seen = await ev("window.__fxm.seen()", 3000).catch(() => []); }
     if (seen.length) {
       const t0 = Date.now();
-      for (const ms of [250, 700, 1200, 1800]) {
+      for (const ms of [500, 1000, 1500]) {
         await sleep(Math.max(0, t0 + ms - Date.now()));
-        try { moments.push({ ms, ...(await liveNow(ids)) }); } catch (e) { moments.push({ ms, error: e.message }); }
         try {
           const shot = await cdp(page, "Page.captureScreenshot", { format: "png" });
           const file = path.join(os.tmpdir(), `malus-effects-${label}-${ms}ms.png`);
@@ -454,24 +427,34 @@ async function burst(label, ids, fire) {
         } catch (e) { info(`7. ${label}: no screenshot (${e.message})`); }
       }
     }
-  } finally { await screenFor(false).catch(() => {}); }
-  const r = await go;
-  seen = await ev("window.__fxSeen", 3000).catch(() => []);
-  check(seen.length > 0, `7. ${label}: the effects reached another screen (this hidden login): ${seen.map((x) => x.file).join(", ") || "none"}`, seen);
-  for (const m of moments) info(`7. ${label} at ${m.ms} ms: ${JSON.stringify(m)}`);
-  // on screen: some effect drawn, not see-through, with its video running (pixels aside)
-  const drawn = moments.flatMap((m) => (m.effects ?? []).map((e) => ({ ...e, ms: m.ms })))
-    .filter((e) => e.shown && e.alpha > 0.05 && (e.box?.w ?? 0) > 10 && (e.playing === true || Number(e.t) > 0));
-  check(drawn.length > 0, `7. ${label}: an effect was drawn and playing on this screen`, moments.map((m) => ({ ms: m.ms, effects: (m.effects ?? []).length, visibility: m.visibility })));
-  // the sizes, for the build thread to judge: the swing against the gap between the tokens, a splash against the token hit
-  const [a, d] = ids.map((id) => moments.find((m) => m.tokens?.[id])?.tokens?.[id]);
-  if (a && d) {
-    const gap = Math.hypot(a.x + a.w / 2 - (d.x + d.w / 2), a.y + a.h / 2 - (d.y + d.h / 2));
-    const first = drawn.find((e) => /melee|slash|dagger|sword|claw|bite/i.test(e.file));
-    const splash = drawn.find((e) => /liquid|splash/i.test(e.file));
-    info(`7. ${label}: tokens ${a.w} and ${d.w} px wide, ${Math.round(gap)} px apart; the swing ${first ? `${first.box.w} x ${first.box.h} px (${(Math.max(first.box.w, first.box.h) / Math.max(1, gap)).toFixed(2)} x the gap)` : "not caught"}; the splash ${splash ? `${splash.box.w} px (${(splash.box.w / Math.max(1, d.w)).toFixed(2)} x the token it is on)` : "not caught"}`);
+    counted = await count.catch((e) => ({ error: e.message }));
+    r = await go;
+  } finally { await inPage(screenFor, { on: false }).catch(() => {}); }
+  const seen = counted?.seen ?? [];
+  check(seen.length > 0, `7. ${label}: the effects reached another screen (this hidden login): ${seen.join(", ") || "none"}`, counted?.error ?? seen);
+  if (files.length) info(`7. ${label}: screenshots for a person: ${files.join(" ; ")}`);
+  if (!counted?.files) return r;
+  const [aBox, dBox] = ids.map((id) => counted.tokens?.[id]);
+  info(`7. ${label}: screen ${JSON.stringify(counted.screen)}; the tokens' art ${JSON.stringify(aBox)} (attacker) and ${JSON.stringify(dBox)} (the one attacked)`);
+  for (const f of counted.files) info(`7. ${label}: ${f.file} put ${f.best} px on the map${f.best ? ` (most at ${f.at} ms, in ${JSON.stringify(f.box)})` : ""}; ${f.tokensOff} px with the tokens hidden, ${f.visionOff} px with the vision mask off; order ${JSON.stringify(f.order)}${f.error ? `; error ${f.error}` : ""}`);
+  // what the engine planned for this attack, piece by piece: each one with a file must be on the map
+  const play = (await fx("state")).plays.find((p) => p.key === keyOf(r));
+  for (const piece of (play?.plan ?? []).filter((x) => x.file)) {
+    const f = counted.files.find((x) => x.file === piece.file);
+    const n = f?.best ?? 0;
+    const why = !f ? "Sequencer made no such effect on this screen" : f.tokensOff >= DRAWN ? `${f.tokensOff} px with the tokens hidden: the tokens are drawn over it` : f.visionOff >= DRAWN ? `${f.visionOff} px with the vision mask off: the vision mask hides it` : `nothing either way (video ${JSON.stringify(f.media?.video ?? null)})`;
+    check(n >= DRAWN, `7. ${label}: the ${piece.part} (${piece.file}) is drawn on the map: ${n} px`, n >= DRAWN ? undefined : why);
+    if (n < DRAWN || !aBox || !dBox || !f.box) continue;
+    const size = Math.max(dBox.w, dBox.h);
+    if (piece.part === "swing" || piece.part === "shot") {
+      check(meets(f.box, grow(dBox, Math.round(size * 0.1))), `7. ${label}: the ${piece.part} reaches the one attacked`, { drawn: f.box, token: dBox });
+      check(inside(f.box, grow(join(aBox, dBox), size)), `7. ${label}: the ${piece.part} stays near the two tokens (within a token's width of them)`, { drawn: f.box, pair: join(aBox, dBox) });
+    } else {
+      const c = mid(f.box), dc = mid(dBox), long = Math.max(f.box.w, f.box.h);
+      check(Math.hypot(c.x - dc.x, c.y - dc.y) <= 1.5 * size, `7. ${label}: the ${piece.part} is on the one attacked`, { drawn: f.box, token: dBox });
+      check(long >= 0.3 * size && long <= 4 * size, `7. ${label}: the ${piece.part} is a sane size: ${long} px against a ${size} px token (${(long / size).toFixed(2)} x)`, { drawn: f.box, token: dBox });
+    }
   }
-  if (files.length) info(`7. ${label}: screenshots to look at: ${files.join(" ; ")}`);
   return r;
 }
 async function screenshots() {
@@ -496,11 +479,13 @@ async function screenshots() {
       for (let i = 0; i < 20 && !(o = hub.tokens.find((t) => t.name === OGRE)); i++) await window.__ft.sleep(250);
       if (!o) return { error: `the Scene Maker put no "${OGRE}" on ${hub.name}: ${said}` };
     }
-    await o.update({ x: ct.x - o.width * canvas.grid.size, y: ct.y - Math.round(((o.height - 1) * canvas.grid.size) / 2), hidden: false });
+    // put down at once, not walked there: the camera and the count need it where its document says
+    await o.update({ x: ct.x - o.width * canvas.grid.size, y: ct.y - Math.round(((o.height - 1) * canvas.grid.size) / 2), hidden: false }, { animate: false });
+    for (let i = 0; i < 20; i++) { const m = canvas.tokens.get(o.id)?.mesh; if (m && Math.abs(m.x - (o.x + (o.width * canvas.grid.size) / 2)) < 2) break; await window.__ft.sleep(150); }
     return { id: o.id, size: [o.width, o.height], name: o.name };
   }, { pc: setup.pc, OGRE });
   if (ogre.error) { fail("7. a large creature for the second look", ogre.error); return; }
-  info(`7. ${OGRE}: ${ogre.size.join(" x ")} squares, drawn ${JSON.stringify(await inPage((id) => { const t = canvas.tokens.get(id); return t ? { w: Math.round(t.w), h: Math.round(t.h), scale: [t.document.texture?.scaleX, t.document.texture?.scaleY] } : null; }, ogre.id))}`);
+  info(`7. ${OGRE}: ${ogre.size.join(" x ")} squares, drawn ${JSON.stringify(await inPage((id) => { const t = canvas.tokens.get(id), b = t?.mesh?.getBounds?.(); return t ? { w: Math.round(t.w), h: Math.round(t.h), scale: [t.document.texture?.scaleX, t.document.texture?.scaleY], onScreen: b ? [Math.round(b.width), Math.round(b.height)] : null } : null; }, ogre.id))}`);
   await look([ct, ogre.id]);
   T = await targets();
   await burst("large-creature", [ogre.id, ct], () => foeAttack(`> Attack: ${OGRE} on ${setup.pc.token}`, 10, { how: "sheet", roll: missRoll(T.pcDodge) }));
