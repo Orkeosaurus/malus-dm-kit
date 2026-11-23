@@ -1,19 +1,25 @@
 ---
 name: session-opening-build
-description: Session opening (#27) BUILT and code-reviewed in the cloud, on branch claude/project-thread-69hdb2 rebased on main 2026-11-23; NOT on main; PC step waits for #33's; the readings I chose
+description: Session opening (#27) is LIVE - on main, PC step PASSED 2026-11-23 at 904cf07; what it is, what Dustin still owes it (a theme track, one click for the --theme check), the readings I chose
 metadata:
   type: project
-  modified: 2026-11-22T00:18:13.703Z
+  modified: 2026-11-23T13:49:00.423Z
 ---
 
-Thread "start work on all the haiku issues" (coordinator's relay, 2026-11-21: build #27 while Dustin's PC is offline;
-"Do not merge anything that would go live untested on the PC"). Design [[session-opening-design]] (six answers "recc",
-don't re-ask). Brief `project-files/briefs/session-opening.md`; its "Build notes" list every reading.
+Thread "start work on all the haiku issues" built #27 from the design [[session-opening-design]] (six answers "recc",
+don't re-ask). Brief `project-files/briefs/session-opening.md`; its "Build notes" list every reading and both PC steps.
 
-**Where it is:** branch `claude/project-thread-69hdb2`, rebased 2026-11-23 onto main a189b8d (#35 PASSED; #33 on main,
-its PC step re-running after fixes): 5b99b76 (the build), d14e1c4 (review fixes), 601795f (a test flake fixed). NOT on
-main. The thread "Build the Haiku usage cuts" runs #33's PC step and asked us to hold ours until it says #33 passed (one
-PC step at a time). Then: rebase on main, push to main, PC step at once. Cloud checks at 601795f all pass.
+**Where it is:** on main. PC step 1 (4b17da0) passed the opening itself and failed check 5 (the sandbox DM told a recap
+in the chat and wrote no file: the guide said "No recap for the tutorial"). Fix 904cf07 (guide: "Sandbox: when asked,
+as a file"; the test card's line is "Write tonight's recap for the Journal, then start a ready check for the session's
+start"). **PC step 2 PASSED at 904cf07 on 2026-11-23**: all six checks, exit 0, no approval prompt.
+
+**Still owed, to Dustin, neither holds the build:**
+- A theme track: `music-library.json` `opening.tracks` ships EMPTY, so the opening plays in silence until he names one.
+- Check 4's track half: `node dm-kit/build-test/session-opening/test-opening.mjs --only 4 --theme <video id>` with the
+  Gamemaster window open and one click in it.
+- The first real opening plays at the campaign session after the DM's next recap (the campaign had none with a
+  `"previously"` on 2026-11-23).
 
 **What it is:** `dm-kit/panel/opening.py` + bridge: when a ready check whose reason says "session" and "start" closes
 (not a build test's), the newest recap with a usable `"previously"` (60-120 words) that has not played puts
@@ -21,17 +27,14 @@ PC step at a time). Then: rebase on main, push to main, PC step at once. Cloud c
 "opening" (never a DM reply) with the journal line, voiced as one clip; the DM's ready prompt carries the block; its
 reply waits for the clip (at most `hold_seconds` 75). `malus-narrator/opening.js` (table GM window only): the Scene
 Transitions card for everyone, the theme through score.js (story level, a fight replaces it, the DM's end and a music
-fit leave it), ends it when the opening leaves /state. `music-library.json` `opening.tracks` ships EMPTY (silence)
-until Dustin names a track. `opening-config.json` `"on"` switches it; `POST /opening {mode, id?, tell?, tracks?}`
-replays.
+fit leave it), ends it when the opening leaves /state. `opening-config.json` `"on"` switches it;
+`POST /opening {mode, id?, tell?, tracks?}` replays.
 
 **Readings I chose (tell Dustin if asked; not his decisions):** once per recap across nights (`opening_played`
 survives New session; a sandbox reset forgets it); Hush during the card is for what spoke before it; Dustin's score
-switch-off still ends the theme; the theme ends itself after 3 min, opening.js after 2 min with no state; the guide
-came out 22 bytes shorter (steps 2-3 lost two repeated sentences).
+switch-off still ends the theme; the theme ends itself after 3 min, opening.js after 2 min with no state.
 
-**PC step:** `node dm-kit/build-test/session-opening/test-opening.mjs` (six checks, about 15 min, sandbox only, a
-bridge restart and F5 first); `--theme <video id>` for check 4's track half needs the Gamemaster window open and one
-click. Owed after the PC steps of #32, #35, #33.
+**Seen in the PC step and left:** the test plays its own invented recap, so the sandbox DM tells the table it "doesn't
+match my notes" (a test artifact); the sandbox DM's recap retells older sandbox tests (one long conversation).
 
-Related: [[fight-desk-build]], [[gatekeeper-build]], [[fights-by-code-build]], [[build-queue]], [[pc-step]]
+Related: [[fight-desk-build]], [[gatekeeper-build]], [[build-queue]], [[pc-step]]
