@@ -11,8 +11,11 @@ it" over keeping the files.
 
 **What was removed on that word:** the plan `project-files/trailer/trailer-plan.md` (repo commit 8b87b34; the
 text is still in git history from d8358cb to aad7d0a if he ever wants it back) and its copy in the project's
-shared files; the eleven narration clips in `J:\warhammer fantasy roleplay\Malus trailer\` on the PC (a short
-Remote Control session was sent to delete that folder; see the thread for whether it reported done).
+shared files. NOT removed: the folder `J:\warhammer fantasy roleplay\Malus trailer\` on the PC (only `voice\`
+with eleven mp3 clips, about 277 KB, a plain folder, no link). The PC's auto-mode guard refused the Remote
+Control session's `Remove-Item -Recurse` ("Destructive or Unwanted Actions", no prompt shown) and this thread had
+no delete tool, so Dustin was asked on 2026-11-23 to delete it himself in File Explorer. Don't retry the delete
+from a thread; it is his to do or leave.
 No sandbox shot check ever ran; nothing in Foundry, the DM kit or the world was touched for the trailer.
 
 **History, for context only:** asked 2026-11-22 ("how do i make a trailer for the project", "set it up"); a
