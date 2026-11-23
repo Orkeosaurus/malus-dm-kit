@@ -2,9 +2,10 @@
 
 Design thread: "Design the adventure loader", 2026-11-23 (Fable). Build on Opus, in the repo
 (workflow rule 8), then the PC step.
-Status: **DRAFT. Round 1 was asked on 2026-11-23 and is not answered yet.** The design below is
-written on the recommended answers so nothing waits; a different answer changes the section it
-names. Round 2 is listed at the end. Do not build from this file until the status says READY.
+Status: **DRAFT. Round 1 is decided: Dustin answered "recc" (all recommended) to all eight on
+2026-11-23 at 1:06 AM Eastern, so those are his and are not asked again. Round 2 (five questions,
+at the end) was asked at 1:07 AM and is not answered yet;** the design is written on its
+recommended answers. Do not build from this file until the status says READY.
 
 Dustin plays Gundrik, so this brief holds no story details of any adventure: counts and file
 names only. Keep it that way when you edit it.
@@ -89,7 +90,7 @@ Words used in this brief (the build adds them to the repo's `CONTEXT.md`):
 
 ## Decisions
 
-### Round 1: ASKED 2026-11-23, not answered. Written here as recommended.
+### Round 1: DECIDED (Dustin, 2026-11-23 06:06 UTC, "recc" to all eight; do not re-ask)
 
 1. **What a load is.** Dustin says "load <adventure>" in the project chat. A cloud thread reads
    the book and writes the pack and the world changes; the PC step puts them in with no player in
@@ -481,7 +482,7 @@ In the PC step, Foundry open and no player in the game:
    notes once; a player's panel and the story box never show them.
 6. The quiz score and the counts go to Dustin; nothing else does.
 
-## Round 2 (to ask when round 1 is answered)
+## Round 2: ASKED 2026-11-23 06:07 UTC, not answered. Written here as recommended.
 
 1. **Who gets a card.** Everyone with a speaking part or a stat block. Background names stay in
    the book until the party meets them. Recommended: yes.
