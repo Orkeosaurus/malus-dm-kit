@@ -288,3 +288,16 @@ Checks 3 (the parley) and 5 (the kill) passed. What the others showed, and what 
   it never writes `> Combat: start`, and "no combat is running" only means the tracker has not
   caught up. The once-a-minute reading itself is a separate issue (it is every fight's, not only
   the desk's).
+
+Second and third runs (2026-11-23, at a189b8d and 1505812), stopped early:
+- The quick check: with only its own 8 Foundry tools the desk's start is 22.7K (75.6K with all 147);
+  the first run's first fight turn added 4.8K to it, so about 27.5K against the 30K target.
+- The world holds an empty encounter linked to no scene, which Foundry shows on every scene's
+  tracker: the test took it for a fight. An encounter not started and with no combatants is no
+  fight now (the DM's `> Combat: start` takes it).
+- The desk handed the parley's fight straight back for the sandbox test order in its first
+  prompt's exchanges. The sandbox line now says only an order that comes during the fight is a
+  hand-back, and the first prompt says the exchanges are the DM's, already answered.
+- The sandbox DM showed the hidden copies again ("to keep them in the fight order"), with the
+  away players' turns to be skipped. The test order now says they are offstage for the test and
+  hidden on purpose; a fight an earlier run left on the hub is reset first.

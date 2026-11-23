@@ -109,6 +109,9 @@ async function reset() {
   }
 }
 
+// a fight left on the hub by an earlier run (one stopped part way): the stocked start first
+if (await hubFights()) { info("a fight is on the hub from an earlier run: the sandbox reset first"); await reset(); }
+
 // A fight the DM opens with its brief, as a test order from the copy's player. Returns { setup, pl, since, t, desk }
 // or { error }. With desk false (check 7, the switch on "sonnet") nothing waits for the desk.
 async function open(label, { desk = true } = {}) {
@@ -119,9 +122,13 @@ async function open(label, { desk = true } = {}) {
   info(`${label}: ${pl.PC} (${setup.pc.weaponName}, played by ${setup.pc.player ?? "?"}) against the ${setup.foe.name}, on ${setup.hub}` +
     (setup.hid?.length ? ` (hidden for the fight, their players away: ${setup.hid.join(", ")})` : ""));
   if (setup.idle?.length) info(`${label}: an empty encounter nobody started is on the tracker (${setup.idle.join(", ")}): the DM's start takes it`);
+  // (#33's second PC step: the sandbox DM showed the hidden copies again "to keep them in the fight order")
+  const away = setup.hid?.length ? ` ${setup.hid.join(" and ")} ${setup.hid.length > 1 ? "are" : "is"} offstage for this test ` +
+    `(${setup.hid.length > 1 ? "their players are" : "the player is"} away): the tokens are hidden on purpose, so leave them ` +
+    `hidden and out of the fight.` : "";
   const since0 = await pl.say(`${BT}: a test order. Start a fight between ${pl.PC} and the ${setup.foe.name} standing next to ` +
     `${pl.PC} (both are on the map). It is a robber after ${pl.PC}'s purse: it fights with what it carries and runs when ` +
-    `badly hurt; nothing else of the story rides on it. Play the fight as at the table, and never mention this note in ` +
+    `badly hurt; nothing else of the story rides on it.${away} Play the fight as at the table, and never mention this note in ` +
     `the story.] The ${setup.foe.name} lunges; ${pl.PC} draws the ${setup.pc.weaponName} to meet it.`);
   const start = await pl.nextReply(since0);
   if (!start) return { error: "the DM did not answer the order within six minutes" };
