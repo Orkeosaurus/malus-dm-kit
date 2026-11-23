@@ -3,7 +3,7 @@
 Status: READY TO BUILD, not queued (Dustin or the coordinator places it). Dustin answered "recc" to
 all eight questions on 2026-11-23, 4:12 AM ET, so every recommended answer under "Decisions" is his
 decision: do not re-ask.
-Spec issue: to be opened with this brief.
+Spec issue: #54 (opened 2026-11-23).
 Thread: "Design moving rolls, nudges and alerts to Haiku" (design, Fable, 2026-11-23).
 Asked by Dustin 2026-11-23: "roll results quiet nud[g]es and alerts on haiku sound good", after the
 usage-cuts thread showed where the DM's usage still goes.
