@@ -149,7 +149,8 @@ export function light(st0, req, c) {
   } else {                                               // a lamp: the lamp itself on the sheet, and oil in it
     if (count(c, src) < 1 && c.strict) return no(notOnSheet(c, src));
     const res = st.left[src];
-    if (res === null) { fuel = S.burn; how = "first"; }  // never lit: one fill in it (decision 8)
+    if (res === null && count(c, src) < 1) { fuel = S.burn; how = "given"; }  // an NPC's, given in the story
+    else if (res === null) { fuel = S.burn; how = "first"; }  // never lit: one fill in it (decision 8)
     else if (res > 0) { fuel = res; how = "again"; }
     else if (count(c, "lamp oil") >= 1) { use.oil = 1; fuel = S.burn; how = "filled"; }
     else if (c.strict) return no(`Refused: ${who}'s ${S.name} is dry and the sheet holds no Lamp Oil.`);
@@ -170,7 +171,7 @@ export function light(st0, req, c) {
     spell: `${who}'s Light spell: ${dur(t)} (no fuel; it ends by itself, Core p. 241).`,
     again: `${who} lights the ${S.name} again: ${dur(t)} left in it.`,
     fresh: `${who} lights a ${S.name}: ${dur(t)}${ruleNote(S)}.`,
-    given: `${who} lights a ${S.name}: ${dur(t)}${ruleNote(S)}. None on the sheet: given in the story, as the DM established.`,
+    given: `${who} lights a ${S.name}: ${dur(t)}${S.oil ? " of oil" : ""}${ruleNote(S)}. None on the sheet: given in the story, as the DM established.`,
     first: `${who} lights a ${S.name}: ${dur(t)} of oil, its first fill (a lamp never lit before holds one)${ruleNote(S)}.`,
     filled: `${who} fills and lights a ${S.name}: ${dur(t)} of oil${ruleNote(S)}.`,
   }[how];

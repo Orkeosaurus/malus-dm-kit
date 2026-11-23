@@ -135,6 +135,13 @@ test("only what the sheet holds can be lit for a PC; an NPC the DM gave one is l
   assert.equal(npc.chat, null, "no chat line for an NPC's light");
   assert.match(npc.text, /None on the sheet: given in the story/);
   assert.match(npc.text, /a table rule: 4e has no torch/);
+  // a lantern the DM gave an NPC in the story (the PC step, 2026-11-23: it said "its first fill", a sheet's word)
+  const lamp = E.light(null, { source: "lantern" }, ctx({ who: "Watchman", strict: false, have: {} }));
+  assert.equal(lamp.ok, true);
+  assert.equal(lamp.use.oil, 0);
+  assert.match(lamp.text, /^Watchman lights a lantern: 4 h of oil\. None on the sheet: given in the story/);
+  assert.doesNotMatch(lamp.text, /first fill/);
+  assert.equal(E.timeLeft(lamp.st.lit, T0), 4 * 3600);
 });
 
 test("a refill tops a lantern up from one Lamp Oil and says what did not fit; a full one is refused", () => {
