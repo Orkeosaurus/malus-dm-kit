@@ -4,6 +4,9 @@ Written 22 November 2026 (Eastern) in the thread "Make a trailer for the AI DM",
 "how do i make a trailer for the project" and "set it up". This is a plan on paper. Nothing in
 Foundry or on the PC was touched to write it, and nothing in the repo's code changes for it.
 
+**DROPPED (Dustin, 23 November 2026, project chat: "remove the trailer").** No shot checks, no shoot, nothing more
+is owed. This file and the voice clips on the PC are kept only until he says whether to delete them.
+
 ## The idea in one line
 
 The trailer looks like a normal night of Warhammer Fantasy Roleplay in Foundry, and then the voice
