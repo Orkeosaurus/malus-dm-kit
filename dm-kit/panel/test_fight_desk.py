@@ -233,6 +233,31 @@ class Prompts(unittest.TestCase):
         self.assertIn("space: \"sandbox\"", cmd[cmd.index("--append-system-prompt") + 1])
         self.assertNotIn("sandbox", FD.command("claude", "campaign")[-1])
         self.assertIn("RULE ZERO", FD.command("claude", "campaign")[-1])
+        self.assertNotIn("--disallowedTools", cmd)
+
+    def test_the_desk_is_shown_only_the_tools_its_guide_names(self):
+        offered = ["Bash", "Read", "mcp__foundry-mcp__execute-macro", "mcp__foundry-mcp__move-token",
+                   "mcp__foundry-mcp__get-world-info", "mcp__foundry-mcp__create-roll-table", "mcp__suno__make-song"]
+        guide = "The DM Helper is `execute-macro {macroId: \"DM Helper\"}`; walk a token with `move-token`, leg by leg."
+        deny = FD.denied_tools(offered, guide)
+        self.assertEqual(deny, ["mcp__foundry-mcp__get-world-info", "mcp__foundry-mcp__create-roll-table",
+                                "mcp__suno__make-song"])                         # built-ins are --tools' (Read only)
+        cmd = FD.command("claude", "tutorial", deny=deny)
+        self.assertEqual(cmd[cmd.index("--disallowedTools") + 1], ",".join(deny))
+        self.assertEqual(cmd[-2], "--append-system-prompt")                      # the system line stays last
+        self.assertEqual(FD.denied_tools(offered, ""), [t for t in offered if t.startswith("mcp__")
+                                                        and not t.endswith("execute-macro")])   # its head's own tool stays
+
+    def test_the_real_guide_keeps_its_own_foundry_tools(self):
+        with open(GUIDE, encoding="utf-8") as f:
+            text, _ = FD.cut(f.read(), FD.load_config(CONFIG)["sections"])
+        with open(HEAD, encoding="utf-8") as f:
+            guide = f.read() + text
+        own = ["execute-macro", "toggle-token-condition", "manage-actors", "move-token", "set-door-state",
+               "list-canvas-elements", "search-compendium", "get-compendium-entry-full"]
+        other = ["get-world-info", "create-roll-table", "list-scenes", "get-scene-image", "create-quest-journal"]
+        offered = [f"mcp__foundry-mcp__{n}" for n in own + other]
+        self.assertEqual(FD.denied_tools(offered, guide), [f"mcp__foundry-mcp__{n}" for n in other])
 
 
 class Log(unittest.TestCase):
@@ -399,6 +424,7 @@ class DeskCase(unittest.TestCase):
         self.dm_slow = 0                # seconds the DM takes over a failed fight's prompt
         self.report_fails = False
         self.kill_lag = 0               # seconds before a killed process stops writing (what it had buffered)
+        self.offered = None             # the tool names the DM's process says it has (its init event)
 
         def popen(cmd, **kw):
             kw.get("stderr") and kw["stderr"].close()
@@ -435,6 +461,10 @@ class DeskCase(unittest.TestCase):
 
     # ----- the scripts
     def dm_script(self, proc, prompt):
+        init = [{"type": "system", "subtype": "init", "session_id": proc.sid, "tools": self.offered}] if self.offered else []
+        return init + self._dm_answer(proc, prompt)
+
+    def _dm_answer(self, proc, prompt):
         if self.dm_slow and "The fight desk failed" in prompt:
             return [self.dm_slow, said(proc, f"The DM answers: {prompt[-60:]}", 42_000), result(proc)]
         if prompt.rstrip().endswith("I draw my knife."):
@@ -724,6 +754,20 @@ class Desk(DeskCase):
         self.assertIsNone(self.d.desk)
         self.assertFalse(desk.alive)
         self.assertEqual(self.d.prefix, [])
+
+    def test_the_desk_is_shown_only_its_own_tools_from_the_dms_list(self):
+        self.offered = ["Bash", "Read", "mcp__foundry-mcp__execute-macro", "mcp__foundry-mcp__move-token",
+                        "mcp__foundry-mcp__get-world-info", "mcp__suno__make-song"]
+        self.open_fight()
+        cmd = self.desks()[0].cmd
+        deny = cmd[cmd.index("--disallowedTools") + 1].split(",")
+        self.assertEqual(deny, ["mcp__foundry-mcp__get-world-info", "mcp__suno__make-song"])
+        self.assertEqual(self.d.desk_status()["desk"]["hidden_tools"], 2)
+
+    def test_with_no_list_from_the_dm_the_desk_is_shown_every_tool(self):
+        self.open_fight()
+        self.assertNotIn("--disallowedTools", self.desks()[0].cmd)
+        self.assertEqual(self.d.desk_status()["desk"]["hidden_tools"], 0)
 
     def test_get_fight(self):
         self.open_fight()

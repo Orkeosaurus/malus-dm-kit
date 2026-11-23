@@ -804,6 +804,7 @@ class DM:
             log(f"tool error finding failed: {e!r}")
 
     tools = None     # tool_use id -> (name, input), this process's calls (for tool-error findings)
+    offered = None   # the tool names the DM's processes said they have (their init events): the desk's are cut from it
     turn_whisper = None
 
     def _reader(self, proc, desk=None):
@@ -844,6 +845,9 @@ class DM:
                                            TOOL_STATUS.get(n, "thinking"))
             elif t == "user" and self.mode == "tutorial":
                 self._tool_errors(ev)
+            elif t == "system" and ev.get("subtype") == "init":
+                if desk is None and ev.get("tools"):          # (an MCP server that connects late is in a later one)
+                    self.offered = sorted(set(self.offered or []) | {str(x) for x in ev["tools"]})
             elif t == "system" and ev.get("subtype") == "compact_boundary":
                 if desk is None:
                     self._squeezed(ev)
@@ -1918,9 +1922,21 @@ class DM:
         return res
 
     def _desk_start(self, desk):
-        cmd = FD.command(claude_exe(), self.mode)
+        # shown only its own tools: the MCP tools the DM's process has, less the foundry-mcp ones its guide names
+        guide = None
+        try:
+            with open(os.path.join(FIGHT_FOLDER, "CLAUDE.md"), encoding="utf-8") as f:
+                guide = f.read()
+        except OSError as e:
+            log(f"fight desk ({self.mode}): its guide was not read ({e!r}), so it is shown every tool")
+        deny = FD.denied_tools(self.offered, guide) if guide is not None and self.offered else []
+        if guide is not None and not self.offered:
+            log(f"fight desk ({self.mode}): the DM's tool list is not known yet, so the desk is shown every tool")
+        desk.hidden_tools = len(deny)
+        cmd = FD.command(claude_exe(), self.mode, deny=deny)
         env = dict(os.environ, **DM_ENV)          # as the DM's: quiet Stop hook, no claude.ai connectors
-        log(f"fight desk ({self.mode}): starting {' '.join(cmd[:-1])} <system line>")
+        shown = [f"<{len(deny)} tools>" if i and cmd[i - 1] == "--disallowedTools" else a for i, a in enumerate(cmd[:-1])]
+        log(f"fight desk ({self.mode}): starting {' '.join(shown)} <system line>")
         desk.proc = subprocess.Popen(cmd, cwd=FIGHT_FOLDER, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=open(os.path.join(LOGDIR, "fight-stderr.log"), "a", encoding="utf-8"),
                                      text=True, encoding="utf-8", bufsize=1, creationflags=0x08000000)

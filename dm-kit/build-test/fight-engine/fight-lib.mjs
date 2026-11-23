@@ -113,7 +113,10 @@ export const campaign = () => inPage(() => game.actors.filter((a) => a.type === 
   .map((a) => ({ id: a.id, name: a.name, wounds: a.system?.status?.wounds?.value, adv: a.system?.status?.advantage?.value, items: a.items.size })));
 
 // ---------- the fight's set-up (sandbox only) ----------
-// tracker false: the two tokens side by side and no fight on the tracker (the DM's "> Combat: start" makes it)
+// tracker false: the two tokens side by side and no fight on the tracker (the DM's "> Combat: start" makes it). The
+// PCs on a scene always join a "> Combat: start" (combat.js), so the other player-owned tokens on the hub (the other
+// sandbox copies, their players away) are hidden for it and listed in the hub's flag world.fightTestHid; backToStart
+// shows them again. (#33's first PC step, 2026-11-23: an away player's copy joined, and the desk rightly handed back.)
 export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, tracker }) => {
   const ft = window.__ft, hub = ft.hub();
   if (!hub) return { error: "no sandbox hub (the Sandbox setup build makes it)" };
@@ -140,6 +143,14 @@ export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, trac
   // the token right next to the copy's (melee reach), its stat block as it is
   await ft2.update({ x: ct.x + 100, y: ct.y, hidden: false });
   const w = C.itemTypes.weapon.find((x) => x.system?.isMelee && x.system?.isEquipped);
+  let hid = [];
+  if (!tracker) {
+    const away = hub.tokens.filter((t) => t.id !== ct.id && !t.hidden && t.actor?.type === "character" && t.actor?.hasPlayerOwner);
+    if (away.length) await hub.updateEmbeddedDocuments("Token", away.map((t) => ({ _id: t.id, hidden: true })));
+    const was = hub.getFlag("world", "fightTestHid") ?? [];
+    await hub.setFlag("world", "fightTestHid", [...new Set([...was, ...away.map((t) => t.id)])]);
+    hid = away.map((t) => t.name);
+  }
   // the fight on the tracker: the two of them. Only this test's own earlier fight is taken off (a --keep run),
   // never one of the table's
   const others = game.combats.filter((c) => c.scene?.id === hub.id && !c.getFlag("world", "fightTest"));
@@ -153,7 +164,7 @@ export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, trac
   }
   const player = game.users.find((u) => !u.isGM && C.testUserPermission(u, "OWNER"))?.name ?? null;
   return { hub: hub.name, pc: { id: C.id, uuid: C.uuid, name: C.name, token: ct.name, weapon: w.id, weaponName: w.name, player },
-    foe: { uuid: ft2.actor.uuid, token: ft2.id, name: ft2.name } };
+    foe: { uuid: ft2.actor.uuid, token: ft2.id, name: ft2.name }, hid };
 }, { FOE, tracker });
 
 // ---------- the player's side: one sandbox copy's player (play-fight.mjs, ../fight-desk/test-desk.mjs) ----------
@@ -245,8 +256,20 @@ export function player(setup, mode = "tutorial") {
   return { PC, pcAttackOffer, attacksOnPC, rollAttack, defend, nextReply, say };
 }
 
-// back to the start: the sandbox reset (it takes the Bandit and the fight away) and the scene the table was on
+// the tokens setupFight hid for a fight the DM starts, shown again (the sandbox reset leaves the copies' tokens be)
+export const showHidden = () => inPage(async () => {
+  const hub = window.__ft.hub(), ids = hub?.getFlag("world", "fightTestHid") ?? [];
+  const back = ids.filter((id) => hub.tokens.get(id)?.hidden);
+  if (back.length) await hub.updateEmbeddedDocuments("Token", back.map((id) => ({ _id: id, hidden: false })));
+  if (hub && ids.length) await hub.unsetFlag("world", "fightTestHid");
+  return back.map((id) => hub.tokens.get(id)?.name ?? id);
+});
+
+// back to the start: the sandbox reset (it takes the Bandit and the fight away), the hidden copies shown again and the
+// scene the table was on
 export async function backToStart(prevScene, { keep = false } = {}) {
+  const shown = await showHidden();
+  if (shown.length) info(`shown again on the hub: ${shown.join(", ")}`);
   if (!keep) {
     const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000);
     info(`sandbox reset: ${rs.split("\n").slice(0, 4).join(" | ")}`);

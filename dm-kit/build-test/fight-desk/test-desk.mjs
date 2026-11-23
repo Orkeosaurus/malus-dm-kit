@@ -2,14 +2,16 @@
 // the real test, for the PC step. Run from the clone's top folder with no player in the game, after the deploy, a
 // bridge restart (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and an F5 in every open Foundry window:
 //   node dm-kit/build-test/fight-desk/test-desk.mjs                 the seven checks (about 50 Haiku turns, 15 Sonnet
-//                                                                   turns and a few judge calls: about 45 minutes)
+//                                                                   turns and a few judge calls: about 55 minutes)
 //   node dm-kit/build-test/fight-desk/test-desk.mjs --only 1,2,4    some of them (0, the setup, always runs; 1, 2 and 4
 //                                                                   share one fight, so does 7 with them)
 //   --turns 15         the desk's replies in the long fight (check 2) before the Bandit is brought to 1 Wound
 //   --sonnet-turns 6   the DM's replies in the same fight with the switch on "sonnet" (check 7)
 //   --keep             no sandbox reset at the end
 // Each fight is in the sandbox hub: one sandbox copy a player owns and a Core "Human" cast as "Test Bandit" beside
-// it (../fight-engine/fight-lib.mjs), and the copy's player asks for the fight as a test order. The DM (Sonnet) then
+// it (../fight-engine/fight-lib.mjs; the other copies' tokens are hidden, so they stay out of the turn order, and
+// shown again at the end), and the copy's player asks for the fight as a test order. Between fights the table goes
+// quiet before and after the sandbox reset (settle()). The DM (Sonnet) then
 // writes "> Combat: start" with its fight brief, and the fight desk (Haiku) tells the fight; the script plays the
 // player's side as play-fight.mjs does (it rolls the attacks the desk offers, defends with Dodge, takes each hit).
 // Checks:
@@ -75,11 +77,36 @@ if (fs0.desk || fs0.pending) { fail("0. no fight desk is running or waiting (end
 const { prevScene } = await ready();
 const before = await campaign();
 
-// the sandbox reset between fights: it takes the Bandit and the fight away (the DM's conversation stays)
+// The table goes quiet: the DM not busy and no new history entry for `quiet` seconds. A Gamemaster window in the
+// background runs the "> Combat:" lines of a reply about once a minute, so 70 s lets a last line run and its answer
+// come (#33's first PC step: a late "> Combat: next" after a reset became the next fight's first message).
+async function settle(quiet = 70, ms = 8 * 60000) {
+  const end = Date.now() + ms;
+  let count = -1, since = Date.now();
+  while (Date.now() < end) {
+    let st;
+    try { st = await state(MODE, 999999); } catch { await sleep(2000); continue; }
+    if (st.busy || st.count !== count) { count = st.count; since = Date.now(); }
+    else if (Date.now() - since >= quiet * 1000) return true;
+    await sleep(2000);
+  }
+  info(`the table did not go quiet for ${quiet} s within ${ms / 60000} minutes`);
+  return false;
+}
+const hubFights = () => inPage(() => game.combats.filter((c) => c.scene?.id === window.__ft.hub()?.id).length);
+
+// the sandbox reset between fights: it takes the Bandit and the fight away (the DM's conversation stays). After the
+// table has gone quiet, and again if a late line put a fight back on the tracker.
 async function reset() {
-  const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000);
-  info(`sandbox reset: ${rs.split("\n")[0]}`);
-  await sleep(5000);
+  await settle();
+  for (let i = 0; i < 2; i++) {
+    const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000);
+    info(`sandbox reset: ${rs.split("\n")[0]}`);
+    await settle();
+    const left = await hubFights();
+    if (!left) return;
+    info(`a fight was back on the hub after the reset (${left}): a late line; once more`);
+  }
 }
 
 // A fight the DM opens with its brief, as a test order from the copy's player. Returns { setup, pl, since, t, desk }
@@ -89,7 +116,8 @@ async function open(label, { desk = true } = {}) {
   if (setup.error) return { error: setup.error };
   const pl = player(setup, MODE);
   const t = Date.now() / 1000;
-  info(`${label}: ${pl.PC} (${setup.pc.weaponName}, played by ${setup.pc.player ?? "?"}) against the ${setup.foe.name}, on ${setup.hub}`);
+  info(`${label}: ${pl.PC} (${setup.pc.weaponName}, played by ${setup.pc.player ?? "?"}) against the ${setup.foe.name}, on ${setup.hub}` +
+    (setup.hid?.length ? ` (hidden for the fight, their players away: ${setup.hid.join(", ")})` : ""));
   const since0 = await pl.say(`${BT}: a test order. Start a fight between ${pl.PC} and the ${setup.foe.name} standing next to ` +
     `${pl.PC} (both are on the map). It is a robber after ${pl.PC}'s purse: it fights with what it carries and runs when ` +
     `badly hurt; nothing else of the story rides on it. Play the fight as at the table, and never mention this note in ` +
@@ -103,7 +131,7 @@ async function open(label, { desk = true } = {}) {
   const on = await until(fight, (v) => v?.desk, 4 * 60000, 2000);
   if (!on.ok) return { error: `no fight desk took the fight (GET /fight: ${JSON.stringify(on.v)})` };
   f.deskId = on.v.desk.id;
-  info(`${label}: the fight desk ${f.deskId} took the fight`);
+  info(`${label}: the fight desk ${f.deskId} took the fight (${on.v.desk.hidden_tools ?? "?"} MCP tools not shown to it)`);
   return f;
 }
 

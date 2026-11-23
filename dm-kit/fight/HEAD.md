@@ -25,6 +25,9 @@ DM's own guide: where it says "you", it means you.
 ## The fight
 - Your first prompt carries the brief, the last exchanges word for word and the message to answer.
   Call the DM Helper's `status` first, then go on from where the DM stopped.
+- The DM's `> Combat: start` began the fight: never write `> Combat: start` yourself. The tracker can
+  take a minute to show it; a message that no combat is running yet means only that. Someone who
+  joins later comes in with `> Combat: add <name>`.
 - Foes want, fight, break, run and yield as the brief says. Say only what the brief and the table give
   you: what the brief says a foe never gives away, it never gives away. Never invent a story fact
   (a name, a motive, who sent them); a question about the story is a hand-back.

@@ -257,6 +257,34 @@ taken where the brief left a choice (not Dustin's decisions; tell him if asked):
   the desk's fight (its turns, its report, the DM's order and brief) against the DM's cost a turn
   times as many turns, all by `usage_report.py`'s prices.
 
-PC step: `node dm-kit/build-test/fight-desk/test-desk.mjs` (about 45 minutes: about 50 Haiku
+PC step: `node dm-kit/build-test/fight-desk/test-desk.mjs` (about 55 minutes: about 50 Haiku
 turns, 15 Sonnet turns and two judge calls; the sandbox only). Then Dustin plays a sandbox fight on
 Haiku; the campaign's switch stays on Sonnet until he says so.
+
+### First PC step (2026-11-23, at 20c5ea2): seven checks failed, the fixes
+
+Checks 3 (the parley) and 5 (the kill) passed. What the others showed, and what changed:
+
+- **All three sandbox copies joined every fight** (the PCs on a scene always join a `> Combat:
+  start`), so the desk waited on two PCs whose players were away and rightly handed back: no
+  attack was rolled (check 2), and the DM's answers about a fight that never ran failed check 4.
+  The test's fight now hides the other copies' tokens on the hub (`fight-lib.mjs` setupFight,
+  listed in the hub's flag `fightTestHid`) and shows them again at the end (backToStart). The
+  product is unchanged: an away player's PC in the order is a hand-back, by Rule Zero.
+- **The desk's first turn was 80K, not under 30K** (check 1), with a 7K guide: it was shown every
+  MCP tool the account has. It is now shown only the foundry-mcp tools its own guide names in
+  backticks (`execute-macro`, `move-token`, `toggle-token-condition` ...): the bridge keeps the
+  tool names from the DM's process (its stream's init events) and gives the desk
+  `--disallowedTools` for the rest (`fight_desk.denied_tools`; GET /fight shows `hidden_tools`).
+  With no list from the DM yet, the desk is shown every tool, as before. A quick check before the
+  long test: `node dm-kit/build-test/fight-desk/desk-start.mjs` (two Haiku calls).
+- **Late `> Combat:` lines.** Dustin's Gamemaster window was in the background, where
+  `combat.js` reads the DM's replies about once a minute. A `> Combat: next` from the last fight
+  ran after the sandbox reset ("no combat is running"), became the next fight's first message,
+  and the desk answered it with a `> Combat: start` of its own; a late line also put a fight back
+  on the tracker after a reset (check 7), and check 6 ran while the DM was still answering. The
+  test now lets the table go quiet (70 s, no DM turn, no new entry) before and after each reset,
+  and resets again if a fight came back. `HEAD.md` tells the desk the DM's start began the fight:
+  it never writes `> Combat: start`, and "no combat is running" only means the tracker has not
+  caught up. The once-a-minute reading itself is a separate issue (it is every fight's, not only
+  the desk's).

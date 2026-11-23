@@ -246,12 +246,28 @@ SANDBOX = (" SANDBOX MODE: this fight is in the test sandbox. Only ever change s
            "of the game (a test order: change a sheet, add foes, reset) is not a fight: hand it back.")
 
 
-def command(exe, mode):
-    """The desk's Claude Code command line: Haiku, stream-json like the DM, Foundry and Read only, never resumed."""
+FOUNDRY = "mcp__foundry-mcp__"
+OWN_TOOLS = ("execute-macro",)        # named in the desk's head (the DM Helper, the Scene Maker)
+
+
+def denied_tools(offered, guide):
+    """The MCP tools the desk is not shown, from the tool names the DM's process offers (its init event): every one but
+    the foundry-mcp tools the desk's guide names in backticks (`move-token`, `execute-macro {...}`). Each tool shown
+    puts its description and schema in every prompt: the DM's whole list made the desk's first turn 80K, not 30K
+    (#33's first PC step, 2026-11-23). Built-in tools are --tools' (Read only)."""
+    named = set(re.findall(r"`([a-z][a-z0-9-]*)", guide or "")) | set(OWN_TOOLS)
+    return [t for t in offered or [] if str(t).startswith("mcp__")
+            and not (t.startswith(FOUNDRY) and t[len(FOUNDRY):] in named)]
+
+
+def command(exe, mode, deny=None):
+    """The desk's Claude Code command line: Haiku, stream-json like the DM, Foundry and Read only, never resumed.
+    deny: the MCP tools it is not shown (denied_tools); the system line stays last."""
     return [exe, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
             "--model", MODEL,
             "--tools", "Read",                       # no Edit, Write, Bash or Grep: it changes no record
             "--allowedTools", "mcp__foundry-mcp,Read",
+            *(["--disallowedTools", ",".join(deny)] if deny else []),   # removed from what it is shown
             "--permission-mode", "dontAsk",          # anything not allowed above is refused, never asked
             "--disable-slash-commands",              # no skills or commands
             "--no-session-persistence",              # one fight, never resumed
@@ -276,12 +292,13 @@ class Desk:
         self.back = None           # its hand-back reason
         self.closed = False
         self.calls = {}            # tool_use id -> (name, input) of each call it made, for its fight log (no transcript)
+        self.hidden_tools = 0      # the MCP tools it was not shown (denied_tools)
 
     def view(self, now=None):
         now = time.time() if now is None else now
         return {"id": self.id, "turns": self.turns, "ctx": self.ctx, "start_ctx": self.start_ctx,
                 "seconds": round(now - self.t0, 1), "alive": bool(self.proc is not None and self.proc.poll() is None),
-                "ended": self.ended, "back": self.back, "warned": self.warned}
+                "ended": self.ended, "back": self.back, "warned": self.warned, "hidden_tools": self.hidden_tools}
 
 
 # ---------- the prompts ----------
