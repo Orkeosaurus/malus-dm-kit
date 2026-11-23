@@ -93,7 +93,7 @@ async function settle(quiet = 70, ms = 8 * 60000) {
   info(`the table did not go quiet for ${quiet} s within ${ms / 60000} minutes`);
   return false;
 }
-const hubFights = () => inPage(() => game.combats.filter((c) => c.scene?.id === window.__ft.hub()?.id).length);
+const hubFights = () => inPage(() => game.combats.filter((c) => c.scene?.id === window.__ft.hub()?.id && (c.started || c.combatants.size)).length);
 
 // the sandbox reset between fights: it takes the Bandit and the fight away (the DM's conversation stays). After the
 // table has gone quiet, and again if a late line put a fight back on the tracker.
@@ -118,6 +118,7 @@ async function open(label, { desk = true } = {}) {
   const t = Date.now() / 1000;
   info(`${label}: ${pl.PC} (${setup.pc.weaponName}, played by ${setup.pc.player ?? "?"}) against the ${setup.foe.name}, on ${setup.hub}` +
     (setup.hid?.length ? ` (hidden for the fight, their players away: ${setup.hid.join(", ")})` : ""));
+  if (setup.idle?.length) info(`${label}: an empty encounter nobody started is on the tracker (${setup.idle.join(", ")}): the DM's start takes it`);
   const since0 = await pl.say(`${BT}: a test order. Start a fight between ${pl.PC} and the ${setup.foe.name} standing next to ` +
     `${pl.PC} (both are on the map). It is a robber after ${pl.PC}'s purse: it fights with what it carries and runs when ` +
     `badly hurt; nothing else of the story rides on it. Play the fight as at the table, and never mention this note in ` +

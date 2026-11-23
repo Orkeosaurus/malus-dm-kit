@@ -153,7 +153,10 @@ export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, trac
   }
   // the fight on the tracker: the two of them. Only this test's own earlier fight is taken off (a --keep run),
   // never one of the table's
-  const others = game.combats.filter((c) => c.scene?.id === hub.id && !c.getFlag("world", "fightTest"));
+  // (an empty encounter nobody started is no fight: Foundry shows one linked to no scene on every scene's tracker, and
+  // the DM's "> Combat: start" takes it; #33's second PC step found one)
+  const others = game.combats.filter((c) => c.scene?.id === hub.id && !c.getFlag("world", "fightTest") && (c.started || c.combatants.size));
+  const idle = game.combats.filter((c) => c.scene?.id === hub.id && !c.started && !c.combatants.size).map((c) => c.id);
   if (others.length) return { error: `a fight is already on the tracker on ${hub.name}: end it there first, then run this again` };
   for (const c of game.combats.filter((c) => c.scene?.id === hub.id && c.getFlag("world", "fightTest"))) await c.delete();
   if (tracker) {
@@ -164,7 +167,7 @@ export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, trac
   }
   const player = game.users.find((u) => !u.isGM && C.testUserPermission(u, "OWNER"))?.name ?? null;
   return { hub: hub.name, pc: { id: C.id, uuid: C.uuid, name: C.name, token: ct.name, weapon: w.id, weaponName: w.name, player },
-    foe: { uuid: ft2.actor.uuid, token: ft2.id, name: ft2.name }, hid };
+    foe: { uuid: ft2.actor.uuid, token: ft2.id, name: ft2.name }, hid, idle };
 }, { FOE, tracker });
 
 // ---------- the player's side: one sandbox copy's player (play-fight.mjs, ../fight-desk/test-desk.mjs) ----------
