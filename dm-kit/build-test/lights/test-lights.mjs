@@ -9,7 +9,8 @@
 // its link), the DM bridge running (Start Malus: POST /digest), the sandbox built. Run it from the clone's top folder:
 // before it changes anything it backs the world up with tools/world-cli/pc.mjs backupWorld (World CLI's own copy).
 // The burning runs on the table GM's window (its updateWorldTime and createToken hooks): if Dustin's Gamemaster window
-// is open it needs F5 first, so it runs the new lights.js; else the Claude login is the table GM.
+// is open it must run the new lights.js (the PC step's reload-gm.mjs --if-stale sees to it); else the Claude login
+// is the table GM.
 // A dark throwaway scene stands in for the brief's "dark made place": a token's light is the same on any map.
 // It makes three throwaway scenes, "zz Lights test" and "zz Lights test 2" (sandbox) and "zz Lights test camp"
 // (campaign), and one actor "zz Lights Test Watchman" (the Core "Human", unchanged stat block), all flagged
@@ -295,7 +296,7 @@ check("the Claude login is a GM in the world with the Malus Narrator's lights", 
   JSON.stringify(env0));
 if (!env0.lights) process.exit(1);
 if (env0.players?.length) { console.log(`FAIL  players are logged in (${env0.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
-info("table GM (the burning runs in its window)", env0.tableGM === "Claude" ? "the Claude login" : `${env0.tableGM}: that window needs F5 so it runs the new lights.js (checks 7 and 8 fail without it)`);
+info("table GM (the burning runs in its window)", env0.tableGM === "Claude" ? "the Claude login" : `${env0.tableGM}'s window (it runs the module files it loaded: checks 7 and 8 say if they are old)`);
 const dep = await inPage(deployed);
 check("deployed: scene-maker.js calls MalusLights, dm-helper.js has litThrough, sandbox.js drops a copy's light, the module's lights.js",
   dep.sceneMaker && dep.dmHelper && dep.sandbox && dep.module, JSON.stringify(dep));
@@ -316,7 +317,8 @@ if (CLEANUP_ONLY) {
 }
 if (!env0.sandbox || !env0.copies.length) { console.log("FAIL  no sandbox or no (Tutorial) copies: build the sandbox first (Sandbox setup, build)"); process.exit(1); }
 
-const held = { campaign: (await digest("campaign")).events ?? null, tutorial: (await digest("tutorial")).events ?? null };
+const held = {}, heldText = {};
+for (const m of ["campaign", "tutorial"]) { const d = await digest(m); held[m] = d.events ?? null; heldText[m] = d.digest ?? ""; }
 const snap0 = await inPage(snapCampaign);
 fs.mkdirSync(TMP, { recursive: true });
 fs.writeFileSync(BEFORE, JSON.stringify({ at: new Date().toISOString(), active: env0.active?.id ?? null, snap: snap0, held }, null, 1));
@@ -412,8 +414,10 @@ check("7. a dry lantern with Lamp Oil on the sheet: filled and lit, the last Lam
 const tA2 = await inPage(newToken, { scene: P.s2, actor: A.id, x: 600, y: 900 });
 let w7 = null;
 for (let i = 0; i < 20; i++) { await sleep(500); w7 = await inPage(read, { actor: A.id, scene: P.s2 }); if (w7.tokens.find((t) => t.id === tA2)?.dim === 20) break; }
-check("7. the new token on the other map carries the light (the table GM's window lit it)", w7.tokens.find((t) => t.id === tA2)?.dim === 20,
-  `${JSON.stringify(w7.tokens)}${env0.tableGM !== "Claude" ? ` | ${env0.tableGM}'s window is the table GM: did it get F5?` : ""}`);
+const t7 = w7.tokens.find((t) => t.id === tA2);
+check("7. the new token on the other map carries the light (the table GM's window lit it)", t7?.dim === 20,
+  t7?.dim === 20 ? JSON.stringify(t7) : `${JSON.stringify(w7.tokens)}${env0.tableGM !== "Claude" ? ` | ${env0.tableGM}'s window is the table GM: ` +
+    `if it runs old module files, run node dm-kit/build-test/reload-gm/reload-gm.mjs, then this test again` : ""}`);
 check("7. its time unchanged", w7.end === r7.end && w7.tokens.find((t) => t.scene === T1)?.dim === 20, `end ${r7.end} -> ${w7.end}`);
 
 // 8. a hand on the calendar past the light's end: the line is in the next digest
@@ -427,12 +431,12 @@ check("8. and the token is dark", r.tokens.every((t) => t.dim === 0) && r.left =
 // 10. set a lit torch down, walk away, pass 30 min, rebuild, pick it up, pass an hour
 said = await inPage(async (a) => window.__lt.SM(a), { place: T2, who: A.name, source: "torch" });
 r = await inPage(read, { actor: A.id, scene: P.s2 });
-check("10. a torch lit: 1 hour, 15 yards, a table rule, the Torch off the sheet", /lights a torch: 1 h/.test(said) && /table rule/.test(said) && r.items.torch === 0 && yd(r, T2)[0] === 15, `${said} | ${JSON.stringify(r.items)}`);
+check("10. a torch lit: 1 hour (a table rule), 20 yards (the Dwarf Bundle), the Torch off the sheet", /lights a torch: 1 h/.test(said) && /table rule/.test(said) && /Dwarf Bundle/.test(said) && r.items.torch === 0 && yd(r, T2)[0] === 20, `${said} | ${JSON.stringify(r.items)}`);
 said = await inPage(async (a) => window.__lt.SM(a), { place: T2, who: A.name, down: true });
 const downId = /\[([A-Za-z0-9]{16})\]/.exec(said)?.[1];
 let dl = await inPage(downs, { scene: P.s2 });
 r = await inPage(read, { actor: A.id, scene: P.s2 });
-check("10. set down: a light where it lies (15 yards), the token dark", !!downId && dl.some((l) => l.id === downId && l.dim === 15 && !l.hidden) && r.tokens.every((t) => t.dim === 0), `${said} | ${JSON.stringify(dl)}`);
+check("10. set down: a light where it lies (20 yards), the token dark", !!downId && dl.some((l) => l.id === downId && l.dim === 20 && !l.hidden) && r.tokens.every((t) => t.dim === 0), `${said} | ${JSON.stringify(dl)}`);
 await inPage(moveToken, { scene: P.s2, id: tA2, x: 1800, y: 900 });
 said = await inPage(async (a) => window.__lt.DH(a), { action: "pass", minutes: 30 });
 dl = await inPage(downs, { scene: P.s2 });
@@ -489,9 +493,15 @@ check("11. the real PCs' sheets, light state and campaign tokens are as they wer
 const env1 = await inPage(setup);
 check("11. the active scene is back", env1.active?.id === env0.active?.id, `${env0.active?.name} -> ${env1.active?.name}`);
 await sleep(5000);
+// a digest that held nothing is cleared; one that held real events keeps them, and the lines the test added are named
+// (the campaign's must be none: the Claude login's own doing is never in it, and the campaign clock never moved)
 for (const mode of ["campaign", "tutorial"]) {
-  if (held[mode] === 0) { try { await post("/digest", { mode, clear: true }); info(`11. the ${mode === "tutorial" ? "sandbox" : "campaign"} digest`, "cleared of the test's own lines (it held nothing before)"); } catch (e) { info("11. digest", String(e)); } }
-  else info(`11. the ${mode === "tutorial" ? "sandbox" : "campaign"} digest`, `held ${held[mode]} event(s) before the test, so the test's lines stay in it`);
+  const name = mode === "tutorial" ? "sandbox" : "campaign";
+  if (held[mode] === 0) { try { await post("/digest", { mode, clear: true }); info(`11. the ${name} digest`, "cleared of the test's own lines (it held nothing before)"); } catch (e) { info("11. digest", String(e)); } continue; }
+  const d = await digest(mode), before = new Set((heldText[mode] ?? "").split("\n"));
+  const added = (d.digest ?? "").split("\n").filter((l) => l.trim() && !before.has(l)), n = (d.events ?? 0) - (held[mode] ?? 0);
+  if (mode === "campaign") check(`11. the test added nothing to the campaign digest (its ${held[mode]} earlier event(s) kept)`, n <= 0 && !added.length, `${n} added: ${added.join(" | ")}`);
+  else info(`11. the sandbox digest`, `held ${held[mode]} event(s) before the test, kept; the test added ${n}${added.length ? `: ${added.join(" | ")}` : ""}`);
 }
 console.log(failed ? `${failed} check(s) FAILED` : "all checks passed");
 process.exit(failed ? 1 : 0);

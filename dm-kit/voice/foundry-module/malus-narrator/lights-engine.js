@@ -23,9 +23,10 @@
 //   down  null, or {by, at}: a light set down on the map (decision 12)
 //   gone  true: a set-down light that was picked up or burnt away (its Foundry light waits, hidden, to be used again)
 //
-// The numbers (the brief's burn table). 4e gives no time for a candle or a torch and has no torch at all: those
-// are table rules from the 2e Core (decision 1), and a torch's 15 yards is a table rule (decision 2). The answers
-// and the DM's guide say so.
+// The numbers (the brief's burn table). 4e gives no time for a candle or a torch: those are table rules from the
+// 2e Core (decision 1). The 4e Core has no torch; the Dwarf Bundle's does, at 20 yards, so that book number replaced
+// decision 2's 15 (the PC step's search, 2026-11-23), and the Light spell, "roughly equivalent to a torch" (Core
+// p. 241), lights 20 too. The answers and the DM's guide say so.
 // Campaign-neutral: no person, place or book plot is named in this file.
 export const FLAG = "malusLight";
 export const LOW_SECS = 15 * 60;          // decision 6: about 15 minutes left, the flame gutters
@@ -35,15 +36,15 @@ const H = 3600;
 export const SOURCES = {
   candle: { key: "candle", name: "candle", yards: 10, burn: 2 * H, color: "#ffc477",
     from: "10 yards, Core p. 309; 2 hours is a table rule (2e Core p. 117: 4e gives a candle no time)" },
-  torch: { key: "torch", name: "torch", yards: 15, burn: 1 * H, color: "#ff9a3c",
-    from: "a table rule: 4e has no torch; 15 yards (the Light spell, Core p. 241, puts a torch between a candle and a lantern), 1 hour (2e Core p. 117)" },
+  torch: { key: "torch", name: "torch", yards: 20, burn: 1 * H, color: "#ff9a3c",
+    from: "20 yards, the Dwarf Bundle (Steel and Fire: Lighting); 1 hour is a table rule (2e Core p. 117: 4e gives a torch no time)" },
   lantern: { key: "lantern", name: "lantern", yards: 20, burn: 4 * H, oil: true, canLow: true, color: "#ffc477",
     from: "Core p. 309: 4 hours a flask, 8 turned low" },
   "storm lantern": { key: "storm lantern", name: "storm lantern", yards: 20, aimedYards: 30, burn: 4 * H, oil: true, canLow: true, canAim: true, color: "#ffc477",
     from: "Core p. 309: as a lantern; aimed 30 yards in a 90 degree arc, or shut" },
   "davrich lamp": { key: "davrich lamp", name: "Davrich lamp", yards: 10, burn: 8 * H, oil: true, steady: true, color: "#fff0c0",
     from: "10 yards, Core p. 309; 8 hours a flask is a reading of Core p. 309 (a candle's light, the low flame's 8 hours)" },
-  spell: { key: "spell", name: "Light spell", yards: 15, magic: true, color: "#dfe8ff",
+  spell: { key: "spell", name: "Light spell", yards: 20, magic: true, color: "#dfe8ff",
     from: "Core p. 241: the caster's Willpower in minutes, a torch's light (a lantern's or a candle's on a Channelling Test)" },
 };
 const LAMPS = ["lantern", "storm lantern", "davrich lamp"];

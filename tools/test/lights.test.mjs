@@ -134,7 +134,7 @@ test("only what the sheet holds can be lit for a PC; an NPC the DM gave one is l
   assert.equal(npc.ok, true);
   assert.equal(npc.chat, null, "no chat line for an NPC's light");
   assert.match(npc.text, /None on the sheet: given in the story/);
-  assert.match(npc.text, /a table rule: 4e has no torch/);
+  assert.match(npc.text, /20 yards, the Dwarf Bundle .*1 hour is a table rule/);
   // a lantern the DM gave an NPC in the story (the PC step, 2026-11-23: it said "its first fill", a sheet's word)
   const lamp = E.light(null, { source: "lantern" }, ctx({ who: "Watchman", strict: false, have: {} }));
   assert.equal(lamp.ok, true);
@@ -198,7 +198,7 @@ test("a light set down burns on where it lies and is picked up with the time it 
   assert.equal(d.down.down.by, "Lambert");
   const later = E.settle(d.down, T0 + 40 * M).st;                 // 30 minutes on the floor
   assert.equal(E.timeLeft(later.lit, T0 + 40 * M), 20 * M);
-  assert.equal(E.lightConfig(later, T0 + 40 * M).dim, 15);
+  assert.equal(E.lightConfig(later, T0 + 40 * M).dim, 20);
   const p = E.pickUp(null, later, ctx({ who: "Miri", now: T0 + 40 * M }));
   assert.equal(p.ok, true, p.text);
   assert.equal(p.text, "Miri picks up the torch Lambert set down: 20 min left, still lit.");
@@ -240,7 +240,9 @@ test("the token's light: the book's reach, guttering and a quarter less when low
   assert.equal(low.dim, 15);
   assert.equal(low.animation.type, "flame");
   assert.equal(E.lightConfig(st, T0 + 5 * H).dim, 0);
-  assert.equal(E.lightConfig(lit("torch", { torch: 1 }).st, T0).dim, 15, "decision 2: a torch lights 15 yards");
+  assert.equal(E.lightConfig(lit("torch", { torch: 1 }).st, T0).dim, 20, "a torch lights 20 yards (the Dwarf Bundle, which replaced decision 2's 15)");
+  assert.equal(E.lightConfig(lit("spell", {}, { req: { minutes: 12 } }).st, T0).dim, 20, "the Light spell: a torch's light");
+  assert.equal(E.lightConfig(lit("spell", {}, { req: { minutes: 12, as: "candle" } }).st, T0).dim, 10);
   assert.equal(E.lightConfig(lit("davrich lamp", { "davrich lamp": 1 }).st, T0).animation.type, null, "a steady flame");
   // a light whose space is not the world clock's shows its last said state
   assert.equal(E.lightConfig(E.settle(st, T0 + 3 * H + 50 * M).st, null).dim, 15);
@@ -457,7 +459,7 @@ test("Foundry: a torch set down burns on, stays where it lies, and is picked up 
   assert.match(d, /Miri sets the torch down where they stand: it burns on \(1 h left\)/);
   assert.equal(w.cave.lights.length, 1);
   const L = w.cave.lights[0];
-  assert.deepEqual([L.x, L.y, L.config.dim, L.hidden], [1150, 1050, 15, false]);
+  assert.deepEqual([L.x, L.y, L.config.dim, L.hidden], [1150, 1050, 20, false]);
   assert.equal(w.cave.tokens.get("tM").light.dim, 0, "Miri's token no longer carries it");
   w.cave.tokens.get("tM").x = 5000;                                      // Miri walks away
   game.time.worldTime = T0 + 30 * M;
@@ -468,8 +470,8 @@ test("Foundry: a torch set down burns on, stays where it lies, and is picked up 
   assert.equal(p, "Lambert picks up the torch Miri set down: 30 min left, still lit.");
   assert.equal(L.hidden, true);
   assert.equal(L.flags.world.malusLight.gone, true, "kept hidden, to be used again");
-  assert.equal(w.cave.tokens.get("tL").light.dim, 15);
-  assert.equal(w.road.tokens.get("tL2").light.dim, 15, "the torch is Lambert's now, on every map of his");
+  assert.equal(w.cave.tokens.get("tL").light.dim, 20);
+  assert.equal(w.road.tokens.get("tL2").light.dim, 20, "the torch is Lambert's now, on every map of his");
   // the next light set down on that map uses the same Foundry light
   await w.M.light("campaign", w.cave, { who: "Lambert", down: true });
   assert.equal(w.cave.lights.length, 1);

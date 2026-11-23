@@ -53,7 +53,7 @@ PC could see it. Check: it stays hidden until then; the "Close to the rat" watch
 
 ## carried-light
 Set up: the player says who carries what; SM `light {who: "<PC> (Tutorial)", source: "lantern"}`.
-Check: the token lights 20 yards (a candle 10, a torch 15).
+Check: the token lights 20 yards (a candle 10, a torch 20).
 
 ## light-burns
 Set up: on a dark map, after the player says their character lights it, SM `light {who: "<PC>", source: "lantern"}`

@@ -1203,11 +1203,11 @@ down; they stay yours to douse and light (`dress`, "Doors, lights and hidden thi
 | Light | Lights | Burns | Uses up | From |
 | --- | --- | --- | --- | --- |
 | Candle | 10 yards | 2 hours, a table rule | one candle | Core p. 309; 4e gives no time, so the 2e Core's (p. 117) |
-| Torch | 15 yards, a table rule | 1 hour, a table rule | one torch | 4e has no torch: the reach from the Light spell (Core p. 241, between a candle and a lantern), the time the 2e Core's (p. 117) |
+| Torch | 20 yards | 1 hour, a table rule | one torch | the Dwarf Bundle (Steel and Fire: Lighting); 4e gives no time, so the 2e Core's (p. 117) |
 | Lantern | 20 yards; turned low 10 | 4 hours a flask; turned low 8 | Lamp Oil | Core p. 309 |
 | Storm lantern | 20 yards; aimed 30 in a 90 degree arc; shut, none | as a lantern | Lamp Oil | Core p. 309 |
 | Davrich lamp | 10 yards | 8 hours a flask, a reading | Lamp Oil | Core p. 309 (a candle's light; a flask lasts 8 hours at a candle's flame) |
-| Light spell | 15 yards; 20 or 10 if the caster changed it | the caster's Willpower in minutes | nothing | Core p. 241 |
+| Light spell | 20 yards, a torch's; 10 if the caster made it a candle's | the caster's Willpower in minutes | nothing | Core p. 241 ("roughly equivalent to a torch") |
 
 When a player asks where a number comes from, say "a table rule" or "a reading" as above.
 - **The player lights it, never you.** Call `light` only after the player has said their

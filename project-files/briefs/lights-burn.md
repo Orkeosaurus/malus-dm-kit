@@ -34,7 +34,8 @@ Where the 4e books are silent:
 
 - A candle has no burn time.
 - There is no torch in the 4e trappings list at all: no price, no distance, no time. Torches are
-  named only in the Light spell.
+  named only in the Light spell. (The PC step's search of the Foundry-only modules, 2026-11-23, found
+  one in the Dwarf Bundle: see decision 2.)
 - Camp fires, hearths, braziers and lamps fixed to a wall have no time.
 - Nothing says when wind, rain or water puts a flame out (only the storm lantern's shutters are
   mentioned), what is needed to strike a light, or how long searching a room takes.
@@ -76,7 +77,11 @@ Round 1. Dustin, 2026-11-23, 12:59 AM ET: "recc" to all seven.
    burn out; numbers of Dustin's own.)
 2. **A torch lights 15 yards, a labelled table rule.** 4e has no number; the Light spell (Core
    p. 241) puts a torch between a candle (10) and a lantern (20). The tool's 20 yards today is
-   changed.
+   changed. **Replaced by a book number, 2026-11-23 (the PC step's search, as this brief says):**
+   the Dwarf Bundle has a Torch item at 20 yards, and its Lighting table (Steel and Fire) and its
+   underground lighting table (Adventuring Underground) give "Lantern/Torch" 20 yards. A torch
+   lights 20, and the Light spell, "roughly equivalent to a torch", lights 20 too (10 as a
+   candle's).
 3. **Only carried lights burn down:** a PC's, a hireling's, an NPC's the DM has given one. Fires,
    hearths and lamps that are part of a map stay as now, lit and doused by the DM from the story.
 4. **Fuel is what is on the sheet.** A PC or a hireling can only light what their sheet holds, and
@@ -126,11 +131,11 @@ Settled earlier, not asked:
 | Source | Lights (yards) | Burns | Uses up | From |
 | --- | --- | --- | --- | --- |
 | Candle | 10 | 2 hours | one candle | Core p. 309; time is a table rule (2e Core p. 117) |
-| Torch | 15 | 1 hour | one torch | table rule (Core p. 241 for the distance, 2e Core p. 117 for the time) |
+| Torch | 20 | 1 hour | one torch | the Dwarf Bundle (Steel and Fire: Lighting) for the distance; time a table rule (2e Core p. 117) |
 | Lantern | 20; turned low 10 | 4 hours a flask; turned low 8 | Lamp Oil | Core p. 309 |
 | Storm Lantern | 20; aimed 30 in a 90 degree arc; shut: none | as a lantern, shut or not | Lamp Oil | Core p. 309 |
 | Davrich Lamp | 10 | 8 hours a flask (a reading, decision 9) | Lamp Oil | Core p. 309 |
-| Light spell | 15; 20 or 10 if the caster changed it | the minutes the DM gives (the caster's Willpower) | nothing | Core p. 241 |
+| Light spell | 20, a torch's; 10 if the caster made it a candle's | the minutes the DM gives (the caster's Willpower) | nothing | Core p. 241 |
 
 A light's time is kept in seconds of fuel. Turning a lantern low halves the rate it burns, so
 two hours of oil at a normal flame is four hours turned low, and back again. A lantern, storm
