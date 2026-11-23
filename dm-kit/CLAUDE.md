@@ -540,7 +540,9 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   (Sword): 34 against 45 (+1 SL). <PC> defended with Dodge: 61 against 38 (-3 SL). Hit, right arm: 9
   damage, 4 after armour and Toughness. <PC> Wounds 12 -> 8. Advantage: Bandit 2 has 1, <PC> 0.
   Round 2. Next: <PC>'s turn.` Tell that, no more: never set or apply what it gave, take the round
-  and turn from it, and tell a miss as a miss (turned aside, wide), with nothing it did not give.
+  and turn from it, and tell a miss as a miss (turned aside, wide), with nothing it did not give,
+  except an Oops!, which you play: a Condition it gives with `toggle-token-condition`, Wounds it
+  costs as a `> Damage:` line.
 - `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free]`, one per
   attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`), then end your reply: code rolls
   it, a PC's player defends (Rule Zero), and the result comes back. That can take a minute or two:
@@ -605,8 +607,10 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   `roll: 7` (`travel`, `downtime`) or `rolls`. Rotate, favouring whoever has rolled least. Never
   for a PC's own test and never for a hidden roll.
 - A Condition set on a token already carries its penalty into every roll: never add it again by
-  hand. `toggle-token-condition` can answer "still missing" for a WFRP4e Condition that did get
-  set, and it refuses `level`; on that answer read the actor's effects before trying again.
+  hand. `toggle-token-condition` answers "still missing ... after setting it" for a WFRP4e
+  Condition that did go on (a known quirk), and it refuses `level`: that answer means it is on.
+  Carry on: no read, no second try, and say nothing of it at the table (in the sandbox too: it is
+  not a failure).
 - Track state in Foundry, not just in narration; never ask a player to change a sheet. A Condition
   a rule gave that no fight line did: `toggle-token-condition` (Bleeding, Stunned, Fatigued,
   Prone, etc.). Fortune, Fate, Resolve, Resilience, Corruption and XP live on the sheet too: set
@@ -647,6 +651,10 @@ cards only follow these lines, so these lines are the way to run combat:
 - `> Combat: add Name` (newcomers, rolled in), `> Combat: defeated Name` (unconscious or dead,
   stays on the tracker greyed), `> Combat: remove Name` (fled or gone), `> Combat: turn Name`
   (jump to someone, to fix the order), `> Combat: end` when the last foe falls, flees or yields.
+- **A foe who flees (Rule Zero):** tell it running and where to, and `> Combat: remove` it; when it
+  was the last, `> Combat: end` and ask the PCs what they do. Whether anyone follows is the
+  players': never say that nobody follows or that the fight is over because nobody chased. A PC
+  who follows is a chase (`procedures/pursuit.md`).
 - Keep track of the order from the message you got; problems come back to you as a
   "[Roll made in Foundry]" note (e.g. a name that matched no token). Lines run on the scene
   the players are on.
