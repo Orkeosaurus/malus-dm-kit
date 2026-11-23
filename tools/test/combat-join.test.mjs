@@ -1,0 +1,112 @@
+// Who joins a fight by themselves (combat.js addTokens, party.js inGame). #50's first PC step, 2026-11-23: the DM's
+// "> Combat: start Test Bandit" put the sandbox copies of two PCs whose players were away on the tracker, one of them
+// first, though an away player's PC takes no part (dm-kit/procedures/whos-at-the-table.md). A PC on the scene joins
+// by themselves only when a player of theirs is in the game, or when it is the PC played from the Gamemaster window
+// and that window is in; the DM can still name anyone ("> Combat: add Name").
+// Foundry is a mock with only what these files touch; the real check is play-fight.mjs in the PC step.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
+
+function list(xs) {
+  const a = [...xs];
+  a.get = (id) => a.find((x) => x.id === id);
+  return a;
+}
+function actor(id, name, owners, flags = {}, type = "character") {
+  return { id, name, type, flags, hasPlayerOwner: type === "character" && owners.length > 0,
+    getFlag: (s, k) => flags[s]?.[k], testUserPermission: (u) => owners.includes(u.id) };
+}
+function world({ gmIn = true, inGame = ["riki"] } = {}) {
+  const users = list([
+    { id: "gm", name: "Gamemaster", isGM: true, active: gmIn },
+    { id: "claude", name: "Claude", isGM: true, active: true },
+    { id: "dustin", name: "Dustin", isGM: false, active: inGame.includes("dustin") },
+    { id: "sable", name: "Sable", isGM: false, active: inGame.includes("sable") },
+    { id: "riki", name: "Riki", isGM: false, active: inGame.includes("riki") },
+  ]);
+  const pcs = [actor("g", "Gundrik", ["dustin"]), actor("m", "Miri", ["sable"]), actor("l", "Lambert", ["riki"])];
+  const copies = pcs.map((p) => actor(`${p.id}t`, `${p.name} (Tutorial)`, [p.id === "g" ? "dustin" : p.id === "m" ? "sable" : "riki"],
+    { world: { tutorialCopy: true, tutorialOf: p.id } }));
+  const bandit = actor("b", "Test Bandit", [], {}, "npc");
+  globalThis.game = { users, actors: list([...pcs, ...copies, bandit]), settings: { get: () => "Gundrik" } };
+  return { pcs, copies, bandit };
+}
+
+globalThis.Hooks = { once() {}, on() {} };
+const P = await import(MOD("party.js"));
+const C = await import(MOD("combat.js"));
+
+test("a PC is in the game when a player of theirs is in, the sandbox copy as the PC", () => {
+  const { pcs, copies } = world({ inGame: ["riki"] });
+  assert.equal(P.inGame(pcs[2]), true);
+  assert.equal(P.inGame(copies[2]), true);
+  assert.equal(P.inGame(pcs[1]), false);          // Sable is away
+  assert.equal(P.inGame(copies[1]), false);
+});
+
+test("the PC played from the Gamemaster window is in while that window is", () => {
+  let { copies } = world({ gmIn: true, inGame: [] });
+  assert.equal(P.inGame(copies[0]), true);        // Dustin's player login is off, the GM window plays Gundrik
+  ({ copies } = world({ gmIn: false, inGame: [] }));
+  assert.equal(P.inGame(copies[0]), false);       // only the hidden Claude login is in
+});
+
+test("an NPC is never a PC in the game", () => {
+  const { bandit } = world();
+  assert.equal(P.inGame(bandit), false);
+  assert.equal(P.inGame(null), false);
+});
+
+function scene(actors) {
+  return { id: "s", name: "The Old Toll Inn", tokens: actors.map((a, i) => ({ id: `t${i}`, name: a.name, actor: a, actorId: a.id, hidden: false })) };
+}
+function combat() {
+  const combatants = [];
+  return { combatants,
+    createEmbeddedDocuments: async (_t, data) => data.map((d) => { const cb = { ...d, id: `c${combatants.length}`, name: d.name }; combatants.push(cb); return cb; }) };
+}
+
+test("a start takes the named foes and the PCs in the game; the away ones stay out and are named", async () => {
+  const { copies, bandit } = world({ gmIn: true, inGame: [] });
+  const sc = scene([copies[0], copies[1], copies[2], bandit]);
+  const c = combat();
+  const { made, missing, away } = await C.addTokens(c, sc, ["Test Bandit"], false);
+  assert.deepEqual(made.map((cb) => cb.tokenId).sort(), ["t0", "t3"]);   // Gundrik's copy and the Bandit
+  assert.deepEqual(missing, []);
+  assert.deepEqual(away, ["Miri (Tutorial)", "Lambert (Tutorial)"]);
+  assert.match(C.awayText(away), /Miri \(Tutorial\), Lambert \(Tutorial\)/);
+  assert.match(C.awayText(away), /> Combat: add/);
+  assert.equal(C.awayText([]), "");
+});
+
+test("\"> Combat: start\" alone leaves the away PCs out too, and the DM can still name one", async () => {
+  const { copies, bandit } = world({ gmIn: true, inGame: [] });
+  const sc = scene([copies[0], copies[1], bandit]);
+  let r = await C.addTokens(combat(), sc, [], true);
+  assert.deepEqual(r.made.map((cb) => cb.tokenId).sort(), ["t0", "t2"]);
+  assert.deepEqual(r.away, ["Miri (Tutorial)"]);
+  r = await C.addTokens(combat(), sc, ["Miri"], false);
+  assert.ok(r.made.some((cb) => cb.tokenId === "t1"));                    // named: she joins
+  assert.deepEqual(r.away, []);
+});
+
+test("an away PC already in the fight is not named as left out", async () => {
+  const { copies, bandit } = world({ gmIn: true, inGame: [] });
+  const sc = scene([copies[0], copies[1], bandit]);
+  const c = combat();
+  c.combatants.push({ id: "c9", tokenId: "t1" });                         // Miri's copy, added by name earlier
+  const r = await C.addTokens(c, sc, ["Test Bandit"], false);
+  assert.deepEqual(r.away, []);
+});
+
+test("with every player in, every PC on the scene joins as before", async () => {
+  const { copies, bandit } = world({ gmIn: true, inGame: ["dustin", "sable", "riki"] });
+  const r = await C.addTokens(combat(), scene([...copies, bandit]), ["Test Bandit"], false);
+  assert.equal(r.made.length, 4);
+  assert.deepEqual(r.away, []);
+});

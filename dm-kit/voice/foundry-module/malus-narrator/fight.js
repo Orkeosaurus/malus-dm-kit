@@ -28,7 +28,7 @@ import { sceneSpace, modeOfSpace } from "./space.js";
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-23, effects hook";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-11-23, effects hook, away PCs";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -1074,14 +1074,18 @@ async function ask(run, args) {
   const id = Math.random().toString(36).slice(2);
   return new Promise((resolve, reject) => {
     const t = setTimeout(() => { asked.delete(id); reject(new Error("the engine's window did not answer (is it reloaded since the push?)")); }, 15000);
-    asked.set(id, (r) => { clearTimeout(t); asked.delete(id); r.error ? reject(new Error(r.error)) : resolve(r.value); });
+    asked.set(id, (r) => { clearTimeout(t); asked.delete(id); r.error ? reject(Object.assign(new Error(r.error), r.stack ? { stack: `Error: ${r.error}\n(in the engine's window)\n${r.stack}` } : {})) : resolve(r.value); });
     G().socket.emit(CHANNEL, { fightTest: { id, run, args, from: G().user.id } });
   });
 }
 async function onTestAsk(q) {
   if (!isTableGM() || !G().users.get(q?.from)?.isGM || !TEST_RUNS[q.run]) return;
   let reply;
-  try { reply = { value: await TEST_RUNS[q.run](q.args) }; } catch (e) { reply = { error: String(e?.message ?? e) }; }
+  try { reply = { value: await TEST_RUNS[q.run](q.args) }; }
+  catch (e) {   // the stack too, so a test sees where it threw in this window (#50: a pistol's "reading 'corruption'")
+    console.error("Malus fight | test", q.run, e);
+    reply = { error: String(e?.message ?? e), stack: String(e?.stack ?? "").split("\n").slice(1, 13).join("\n") };
+  }
   G().socket.emit(CHANNEL, { fightTestReply: { id: q.id, to: q.from, ...reply } });
 }
 

@@ -7,12 +7,12 @@
 //    Players can switch the voice off under Configure Settings > Malus Narrator.
 // 2. The table GM's client: watches the DM's replies (the panel bridge on this PC) for lines like
 //      > Combat: start Bandit, Mutant        > Combat: next        > Combat: end
-//    and runs them on Foundry's combat tracker: adds the tokens (PCs on the scene always join),
+//    and runs them on Foundry's combat tracker: adds the tokens (the PCs on the scene who are in the game join),
 //    rolls initiative by the WFRP4e system rule, starts it, moves turns. After "start" (and
 //    "add") it tells the DM the initiative order, so the DM knows who acts first.
 const BRIDGE = "http://127.0.0.1:30777";
 const VOICE = "malus-combat/";
-import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline } from "./party.js";
+import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame } from "./party.js";
 // Turn clips: turn-<first name>.mp3 for each PC (foundry\build-combat-voice.py <first names> makes them);
 // a PC without one gets the card only. Who is a PC comes from Foundry (party.js).
 const LINE = /^\s*>\s*Combat\s*:\s*(.*)$/gim;
@@ -200,11 +200,15 @@ function combatOn(scene) {
 
 const order = (c) => c.turns.map((t, i) => `${i + 1}. ${t.name}${t.initiative != null ? ` (${Math.floor(t.initiative)})` : ""}`).join(", ");
 
-async function addTokens(c, scene, names, all) {
+// The PCs on the scene join by themselves, but only those in the game (party.js inGame): an away player's PC takes no
+// part (procedures/whos-at-the-table.md; #50's PC step, 2026-11-23: two away PCs' copies joined, one of them first).
+// A name the DM gives always joins. away: the PCs left out, for the start message.
+export async function addTokens(c, scene, names, all) {
   const want = new Map();
-  const missing = [];
-  for (const t of scene.tokens) if (isPC(t) && !t.hidden) want.set(t.id, t);
-  if (all) for (const t of scene.tokens) if (t.actor && !t.hidden && !spare(t)) want.set(t.id, t);
+  const missing = [], away = [];
+  const out = (t) => isPC(t) && !inGame(t.actor);
+  for (const t of scene.tokens) if (isPC(t) && !t.hidden) (out(t) ? away.push(t) : want.set(t.id, t));
+  if (all) for (const t of scene.tokens) if (t.actor && !t.hidden && !spare(t) && !out(t)) want.set(t.id, t);
   for (const n of names) {
     const found = tokensFor(scene, n);
     if (!found.length) missing.push(n);
@@ -214,8 +218,10 @@ async function addTokens(c, scene, names, all) {
   const add = [...want.values()].filter((t) => !have.has(t.id))
     .map((t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId, hidden: t.hidden }));
   const made = add.length ? await c.createEmbeddedDocuments("Combatant", add) : [];
-  return { made, missing };
+  return { made, missing, away: away.filter((t) => !want.has(t.id) && !have.has(t.id)).map((t) => t.name) };
 }
+export const awayText = (away) => (away.length
+  ? ` Not in the fight, no player of theirs in the game: ${away.join(", ")} ("> Combat: add Name" when their player comes in).` : "");
 
 async function rollFor(c, ids) {
   if (!ids.length) return;
@@ -234,13 +240,13 @@ async function run(cmd) {
     const fresh = !c;
     if (!c) c = await Combat.implementation.create({ scene: scene.id, active: true });
     const all = !arg || /^(all|everyone|everybody)$/i.test(arg);
-    const { made, missing } = await addTokens(c, scene, all ? [] : words(arg), all);
+    const { made, missing, away } = await addTokens(c, scene, all ? [] : words(arg), all);
     await rollFor(c, c.combatants.filter((cb) => cb.initiative == null).map((cb) => cb.id));
     if (!c.started) { await c.update({ turn: 0 }); await c.startCombat(); }
     else if (!c.active) await c.activate();
     if (!c.combatants.size) return "Combat could not start: no tokens on the scene matched.";
     const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")} (place it first, then use "> Combat: add Name").` : "";
-    return `${fresh ? "Combat started" : `Combat was already running; ${made.length} joined`}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}`;
+    return `${fresh ? "Combat started" : `Combat was already running; ${made.length} joined`}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${awayText(away)}`;
   }
   if (!c) return `"> Combat: ${cmd}" did nothing: no combat is running on ${scene.name}. Use "> Combat: start ..." first.`;
 

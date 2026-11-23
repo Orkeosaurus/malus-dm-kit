@@ -115,7 +115,7 @@ export const campaign = () => inPage(() => game.actors.filter((a) => a.type === 
 
 // ---------- the fight's set-up (sandbox only) ----------
 // tracker false: the two tokens side by side and no fight on the tracker (the DM's "> Combat: start" makes it). The
-// PCs on a scene always join a "> Combat: start" (combat.js), so the other player-owned tokens on the hub (the other
+// PCs in the game on a scene join a "> Combat: start" (combat.js), so the other player-owned tokens on the hub (the other
 // sandbox copies, their players away) are hidden for it and listed in the hub's flag world.fightTestHid; backToStart
 // shows them again. (#33's first PC step, 2026-11-23: an away player's copy joined, and the desk rightly handed back.)
 export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, tracker }) => {

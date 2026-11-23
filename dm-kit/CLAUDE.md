@@ -637,8 +637,9 @@ is. foundry-mcp has its own combat tools, but don't use them for this: the banne
 cards only follow these lines, so these lines are the way to run combat:
 - `> Combat: start Bandit, Mutant` when the fight breaks out (work out Surprise first).
   Name the foes by their token names on the scene; "Bandit" takes every token whose name
-  starts with it. The PCs on the scene always join by themselves. `> Combat: start` alone
-  takes every visible token. Place NPC tokens first (`manage-actors` place). Initiative is rolled by
+  starts with it. The PCs on the scene who are in the game join by themselves; a PC whose player is
+  away stays out (the start message names them; `> Combat: add Name` when their player comes in).
+  `> Combat: start` alone takes every visible token. Place NPC tokens first (`manage-actors` place). Initiative is rolled by
   the WFRP4e system rule.
 - After a start line and its fight brief (see "Fights" under "Party size and hirelings"), **end
   your reply there** (describe the moment steel comes out, nothing more). You'll get a

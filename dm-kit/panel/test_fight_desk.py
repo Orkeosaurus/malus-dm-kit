@@ -285,6 +285,17 @@ class Prompts(unittest.TestCase):
         self.assertIn("never say that nobody follows", combat)
         self.assertIn("procedures/pursuit.md", combat)
 
+    def test_an_away_players_pc_joins_no_fight_by_itself(self):
+        # #50's first PC step: "> Combat: start Test Bandit" put two away players' copies on the tracker, and the DM
+        # asked one of them to act first; combat.js now leaves them out and names them
+        with open(GUIDE, encoding="utf-8") as f:
+            text, _ = FD.cut(f.read(), FD.load_config(CONFIG)["sections"])
+        start = text.index("## Combat: you run Foundry's combat tracker")
+        combat = " ".join(text[start:text.find("\n## ", start + 3)].split())
+        self.assertNotIn("The PCs on the scene always join by themselves", combat)
+        self.assertIn("The PCs on the scene who are in the game join by themselves", combat)
+        self.assertIn("a PC whose player is away stays out", combat)
+
     def test_an_oops_is_the_dms_to_play(self):
         # #50's first PC step: an Oops! of 91 had the Bandit hit itself; the engine only rolls Oops!, so the DM put
         # Stunned on, toggle-token-condition answered "still missing" though it was on, the turn took 6 requests,

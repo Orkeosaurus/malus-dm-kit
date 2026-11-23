@@ -50,6 +50,15 @@ export function isPC(actor) {
   return playersOf(actor).length > 0 || base.id === gmPC()?.id;
 }
 
+// A PC is in the game when a player of theirs is logged in, or it is the PC played from the Gamemaster window and that
+// window is in. An away player's PC takes no part (procedures/whos-at-the-table.md): it joins no fight by itself.
+export function inGame(actor) {
+  if (actor?.type !== "character") return false;
+  const base = isTutorialCopy(actor) ? game.actors.get(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
+  if ([...playersOf(actor), ...playersOf(base)].some((u) => u.active)) return true;
+  return base.id === gmPC()?.id && game.users.some((u) => u.isGM && u.name !== "Claude" && u.active);
+}
+
 // the campaign PC a user plays (null for the Claude login or a player with no character)
 export function pcOf(user) {
   if (!user || user.name === "Claude") return null;
