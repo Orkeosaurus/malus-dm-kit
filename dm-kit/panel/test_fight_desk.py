@@ -205,6 +205,13 @@ class Prompts(unittest.TestCase):
         for want in ("Where and why: the yard.", "I draw.", "DM (", "Steel.", "[NPC cards", "`status`"):
             self.assertIn(want, p)
         self.assertLess(p.index("[fight brief]"), p.index("I draw."))
+        self.assertIn("already answered by the DM", p)      # not for the desk to answer again
+
+    def test_a_test_order_that_started_the_fight_is_done(self):
+        # #33's second PC step: the desk handed back at once the sandbox test order the DM had already answered
+        line = FD.command("claude", "tutorial")[-1]
+        self.assertIn("during your fight", line)
+        self.assertIn("already done", line)
 
     def test_the_report_and_the_blocks_for_the_dm(self):
         r = FD.report_prompt("ended")

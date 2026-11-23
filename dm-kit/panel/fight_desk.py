@@ -243,7 +243,9 @@ RULE_ZERO = ("RULE ZERO (Dustin's rule): NEVER speak, act, think or decide for a
 SANDBOX = (" SANDBOX MODE: this fight is in the test sandbox. Only ever change sandbox things (the '(Tutorial)' copies "
            "of the PCs, sandbox scenes and sandbox actors), never a real PC or a campaign scene, and give every DM "
            "Helper, Scene Maker and DM Tools call space: \"sandbox\". A player's out-of-character order about the state "
-           "of the game (a test order: change a sheet, add foes, reset) is not a fight: hand it back.")
+           "of the game (a test order: change a sheet, add foes, reset) that comes during your fight is not a fight: hand "
+           "it back. An order in the exchanges your first prompt carries is already done by the DM: if it asked for "
+           "this fight, the fight is what it asked for, so tell it.")
 
 
 FOUNDRY = "mcp__foundry-mcp__"
@@ -305,8 +307,9 @@ class Desk:
 def intro_prompt(brief, groups, cards=""):
     """What the desk's first prompt carries above the message that started the fight."""
     parts = ["[Fight desk: a fight starts, and it is yours from the first blow to the last. Nobody typed this part. "
-             "Below: the DM's fight brief, the last exchanges word for word, and the message to answer. Call the DM "
-             "Helper's `status` first, then answer the message as the DM would.]",
+             "Below: the DM's fight brief, the last exchanges word for word (already answered by the DM: they are how "
+             "the fight came about, not for you to answer again), and the message to answer. Call the DM Helper's "
+             "`status` first, then answer the message as the DM would.]",
              "[fight brief]\n" + (brief or "(the DM wrote none)").strip() + "\n[/fight brief]"]
     ex = RF.render_exchanges(groups)
     if ex:
