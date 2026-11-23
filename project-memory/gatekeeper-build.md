@@ -1,6 +1,6 @@
 ---
 name: gatekeeper-build
-description: Haiku gatekeeper (#35) on main; first PC step FAILED 4 checks (11-23), fix 0836150 pushed, PC step again running
+description: Haiku gatekeeper (#35) PASSED its PC step at 0836150 (2026-11-23), live, issue closed; lessons from the first failed run
 metadata:
   type: project
   modified: 2026-11-21T11:07:12.499Z
@@ -9,8 +9,10 @@ metadata:
 Thread "start work on all the haiku issues" (Dustin, 2026-11-21). Brief `project-files/briefs/haiku-gatekeeper.md`,
 design [[haiku-small-jobs-design]].
 
-**Where it is:** on main since 2026-11-23 ~03:10 UTC (80496d2). First PC step FAILED 4 checks; fix 0836150 pushed
-11-23 ~04:30 UTC, PC step again running. Lessons (in the brief's "First PC step" section):
+**Where it is:** on main since 2026-11-23 ~03:10 UTC (80496d2). First PC step FAILED 4 checks; fix 0836150
+PASSED every check 2026-11-23 ~05:55 UTC (case median 829 ms, Table help 2.0 s, GM "next song" really skipped),
+live, #35 closed. 20c5ea2: per-verdict api_ms (Claude Code's duration_api_ms is cumulative). Still owed: Dustin's
+sandbox sitting with the gate on, then gate_report.py; the campaign switch stays "watch" until his word. Lessons (in the brief's "First PC step" section):
 - Dustin's Gamemaster window runs in the background: its timers may run once a minute. Anything there that must be
   quick has to wake on network or socket events (hand.js now long-polls GET /chores?wait=25&who=<page>).
 - A Python or node test started from the PC step's Claude Code session inherits CLAUDECODE / CLAUDE_CODE_*: its

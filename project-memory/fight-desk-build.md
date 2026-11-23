@@ -1,6 +1,6 @@
 ---
 name: fight-desk-build
-description: Haiku fight desk (#33) BUILT and code-reviewed in the cloud 2026-11-21 on branch claude/project-thread-q7wob5, on top of #32 and #35; not on main, PC step owed; the readings I chose
+description: Haiku fight desk (#33) ON MAIN at 20c5ea2 (2026-11-23), PC step running (test-desk.mjs); the readings I chose
 metadata:
   type: project
   modified: 2026-11-21T12:18:47.503Z
@@ -9,7 +9,8 @@ metadata:
 Thread "start work on all the haiku issues" (Dustin, 2026-11-21). Brief `project-files/briefs/haiku-fights-and-help.md`
 (its "Build notes" list every reading), design [[dm-usage-cut-design]] (decisions 8-11, "recc", don't re-ask).
 
-**Where it is:** branch `claude/project-thread-q7wob5`, the top three commits ("Fight desk, part 1", "part 2", "review fixes"), above #35's four; rebased with them (last 2026-11-23). Order to main: #32, #35, #33, each pushed just before its own PC step.
+**Where it is:** ON MAIN since 2026-11-23 ~05:58 UTC (b51e621, a52f38e, 255324c, then 20c5ea2), pushed after #35
+passed; PC step `test-desk.mjs` asked at once. After it passes: tell the session-opening thread its PC step may run.
 Tests 485 Python, 344 node.
 
 **What it is:** `dm-kit/panel/fight_desk.py` + bridge: a third Claude Code conversation per mode on the table hand's
