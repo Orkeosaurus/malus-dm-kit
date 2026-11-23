@@ -9,7 +9,7 @@ metadata:
 Thread "start work on all the haiku issues" (Dustin, 2026-11-21). Brief `project-files/briefs/haiku-gatekeeper.md`,
 design [[haiku-small-jobs-design]].
 
-**Where it is:** on branch `claude/project-thread-q7wob5`, the four commits right above main ("Gatekeeper, part 1", "part 2", "brief", "review fixes"), rebased onto main after each #32 fix (last 2026-11-23, onto 4b71092). Goes to main just before its PC step, after #32's passes. Tests 485 Python, 344 node.
+**Where it is:** on branch `claude/project-thread-q7wob5` (rebased 2026-11-23 onto main dabd620, #32's fixes): 9b72cc6 + 815676e (the build), 65eb1f7 (brief notes), b313e90 (review fixes). Goes to main just before its PC step, after #32's passes. Tests 485 Python, 344 node.
 
 **What it is:** `dm-kit/panel/gate.py` (rules, prompt, verdict, code checks, one warm stream-json Haiku, fresh one
 every 40 verdicts or 30K tokens, 4 s or error = DM), bridge `say()` routes kinds player and chat (never rolls,

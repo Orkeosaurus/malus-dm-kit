@@ -21,8 +21,13 @@ fourteen shots as written; a public cut may come later from the same footage. Pu
 screen (travel map, GM screen art, book handouts), no player names without their yes, never the address bar, free
 music, an "unofficial fan project" end line.
 
-**Waits on Dustin's word:** the shoot and any PC help (making the eight voice clips with edge-tts, checking the
-fourteen shots in the sandbox, rehearsing the fight). The PC was busy with the Haiku usage tests when this was
-written.
+**Dustin said "go" (2026-11-22, 9:34 PM ET) on the staging help.** Done that night: eleven narration clips in
+`J:\warhammer fantasy roleplay\Malus trailer\voice\` (vo1-vo8, plus vo2-slow, vo6-slow, vo8-slow), made by a short
+Remote Control session in J:\warhammer fantasy roleplay calling `python -m edge_tts` directly (Python310; NEVER
+voice.py --say for this, it plays through the running game). No approval prompt came up. The cloud cannot make
+them (the proxy refuses speech.platform.bing.com). Footage goes in the same J: folder (C: is short of room).
+**Still owed, covered by his "go":** check the fourteen shots in the sandbox (about 20 sandbox DM turns) and
+rehearse the fight shot, only once the Haiku (#32, #35, #33) and session-opening PC tests are off the PC; the
+coordinator was asked to say when. Then tell Dustin it is ready to film. The shoot itself is his, with OBS.
 
 Related: [[sandbox-design]], [[dm-voice]], [[music-fit-design]], [[table-access]]
