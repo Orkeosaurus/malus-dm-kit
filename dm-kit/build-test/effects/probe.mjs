@@ -65,11 +65,14 @@ const PROBE = (names) => `(async () => {
   out.aaLabels = [...new Set(labels)];
   // an item can carry its own animation too (Automated Animations' item flag), whatever the auto-recognition lists say
   const own = (i) => { const f = i?.flags?.autoanimations; return !!f && Object.keys(f).length > 0 && f.isEnabled !== false; };
+  // the item as the fight's hook carries it (fight.js itemFacts), so the line below picks as the effects will
+  const facts = (i) => ({ name: i.name, type: i.type === "trait" ? "trait" : "weapon", group: i.type === "weapon" ? String(i.system?.weaponGroup?.value ?? "") : "",
+    ranged: i.system?.isRanged === true || i.isRanged === true || i.system?.attackType === "ranged", own: own(i) });
   const weapons = [];
-  for (const a of game.actors.filter((a) => a.type === "character" && a.getFlag("world", "tutorialCopy"))) for (const w of a.itemTypes?.weapon ?? []) weapons.push({ who: a.name, name: w.name, own: own(w) });
+  for (const a of game.actors.filter((a) => a.type === "character" && a.getFlag("world", "tutorialCopy"))) for (const w of a.itemTypes?.weapon ?? []) weapons.push({ who: a.name, ...facts(w) });
   try {
     const pack = game.packs.get("wfrp4e-core.actors"), e = (await pack.getIndex()).find((i) => i.name === "Human");
-    if (e) { const h = await pack.getDocument(e._id); for (const i of [...(h.itemTypes?.weapon ?? []), ...(h.itemTypes?.trait ?? []).filter((t) => t.system?.rollable?.damage)]) weapons.push({ who: "Core Human", name: i.name, own: own(i) }); }
+    if (e) { const h = await pack.getDocument(e._id); for (const i of [...(h.itemTypes?.weapon ?? []), ...(h.itemTypes?.trait ?? []).filter((t) => t.system?.rollable?.damage)]) weapons.push({ who: "Core Human", ...facts(i) }); }
   } catch {}
   out.aaWouldPlay = weapons.filter((w) => w.own || out.aaLabels.some((l) => w.name.toLowerCase().includes(l.toLowerCase())))
     .map((w) => w.who + ": " + w.name + (w.own ? " (its own setting)" : ""));
@@ -101,7 +104,7 @@ check(p.engine?.build === E.BUILD, `the engine's window (${p.engine?.user ?? "?"
 info(`Automated Animations: ${JSON.stringify(p.modules.autoanimations)}; world settings stored for it: ${p.aaStored.join(", ") || "none (never set up)"}; auto-recognition labels: ${p.aaLabels.length}; world items with their own: ${p.aaItemsSetUp.join(", ") || "none"}; it would play for: ${p.aaWouldPlay.join(", ") || "none of the sandbox copies' or a Core Human's weapons"}`);
 info(`Sequencer's own switches: ${JSON.stringify(p.sequencerSettings)}`);
 info(`Malus settings: ${JSON.stringify(p.settings)}; users' switches: ${JSON.stringify(p.userSwitches)}`);
-info(`weapons looked at: ${p.weapons.map((w) => `${w.who}: ${w.name} -> ${E.pickAttack({ name: w.name, type: "weapon" }).anim ?? "none"}`).join("; ")}`);
+info(`weapons looked at: ${p.weapons.map((w) => `${w.who}: ${w.name} (${w.type}${w.group ? `, ${w.group}` : ""}${w.ranged ? ", ranged" : ""}) -> ${E.pickAttack(w).anim ?? "none"}`).join("; ")}`);
 console.log("\n----- the facts, for the brief -----");
 console.log(JSON.stringify(p, null, 1));
 console.log(fails ? `${fails} check(s) FAILED` : "all checks passed");

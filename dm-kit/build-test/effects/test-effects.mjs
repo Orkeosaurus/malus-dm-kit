@@ -70,6 +70,7 @@ const targets = () => inPage(({ pc, foe }) => {
   return { pcAttack: sk(w, C.system.characteristics.ws.value) + adv(C), pcMelee: sk(w, C.system.characteristics.ws.value) + adv(C),
     pcDodge: Number((C.itemTypes.skill ?? []).find((x) => x.name === "Dodge")?.system?.total?.value ?? C.system.characteristics.ag.value) + adv(C),
     foeAttack: (bw ? sk(bw, B.system.characteristics.ws.value) : Number(B.system.characteristics.ws.value)) + adv(B),
+    foeMelee: bw?.name ?? bt?.name ?? null,
     foeDodge: Number(opts.find((o) => o.kind === "dodge")?.target ?? 0) + adv(B),
     foeBest: Math.max(0, ...opts.map((o) => Number(o.target) || 0)) + adv(B),
     bow: shot("Bow") ? sk(shot("Bow"), B.system.characteristics.bs.value) + adv(B) : null,
@@ -179,6 +180,7 @@ async function foeAttack(line, roll, defend, { shot = false } = {}) {
   return { at, r, t0 };
 }
 const keyOf = (x) => x?.r?.h?.id ?? x?.at?.messageId ?? x?.a?.aid ?? null;
+const textOf = (x) => String(x?.r?.line?.text ?? "");   // the engine's line for an attack ({at, mode, text})
 
 // a Core bow and pistol, with their ammunition, in the Bandit's hands (its token's own items: the reset takes it away)
 const armed = await inPage(async ({ foe }) => {
@@ -200,6 +202,7 @@ const armed = await inPage(async ({ foe }) => {
       if (ae) { const a = (await pack.getDocument(ae._id)).toObject(); delete a._id; a.system.quantity = { value: 20 }; [ammo] = await B.createEmbeddedDocuments("Item", [a]); }
     }
     const up = { "system.equipped.value": true };
+    if (made.system?.loaded !== undefined) Object.assign(up, { "system.loaded.value": true, "system.loaded.amt": 1 });   // a pistol fires loaded
     if (ammo) up["system.currentAmmo.value"] = ammo.id;
     try { await made.update(up); } catch {}
     out[name] = `${made.name}${ammo ? ` with ${ammo.name}` : ag && ag !== "none" ? ` (no ${ag} ammunition found)` : ""}`;
@@ -208,6 +211,7 @@ const armed = await inPage(async ({ foe }) => {
 }, setup);
 info(`the Bandit's shots: ${JSON.stringify(armed)}`);
 
+const melee = (T) => (T.foeMelee ? `, ${T.foeMelee}` : "");   // the Bandit's blow, never its bow or pistol by default
 const unhide = () => inPage(async (foe) => { const t = window.__ft.hub()?.tokens.get(foe.token); if (t?.hidden) await t.update({ hidden: false }); return true; }, setup.foe);
 // the hidden login's console while the fight runs (it draws every effect too, as another screen): its errors and
 // uncaught exceptions; the engine's own window keeps its errors on each play (p.error, checked above)
@@ -228,6 +232,28 @@ function watchConsole(page) {
 }
 const OURS = /sequencer|jb2a|malus effects|effects\.js|autoanimations/i;
 
+// one case of the test: a throw ends that case alone (the first PC step lost checks 3e to 7 to one pistol shot)
+async function step(label, fn) {
+  try { await fn(); } catch (e) { fail(`${label} ran to its end`, String(e?.message ?? e).split("\n").slice(0, 4).join(" | ")); }
+}
+// when an NPC's attack errors in the engine's window (no debug port there), the same weapon rolled here with no target
+// (no attack card, so the engine takes no part): this window's own stack for the same error, if it has one
+async function diagnose(label, weapon) {
+  const d = await inPage(async ({ foe, weapon }) => {
+    const B = fromUuidSync(foe.uuid), w = (B.itemTypes?.weapon ?? []).find((x) => x.name === weapon);
+    if (!w) return { error: `no ${weapon}` };
+    await MalusFight.clearStaleOppose(B);   // so this roll is no one's defence
+    const facts = { loading: !!w.system?.loading, loaded: w.system?.loaded ?? null, ammo: w.system?.currentAmmo?.value ?? null,
+      qualities: Object.keys(w.system?.properties?.qualities ?? {}), flaws: Object.keys(w.system?.properties?.flaws ?? {}), actorType: B.type };
+    try {
+      const t = await B.setupWeapon(w, { skipDialog: true, fields: { rollMode: "gmroll" } });
+      await t.roll();
+      return { ...facts, here: "no error in this window", roll: t.result?.roll ?? null };
+    } catch (e) { return { ...facts, here: String(e?.stack ?? e).split("\n").slice(0, 8).join(" | ") }; }
+  }, { foe: setup.foe, weapon }).catch((e) => ({ error: e.message }));
+  info(`${label}: the same ${weapon} rolled in this window with no target: ${JSON.stringify(d)}`);
+}
+
 async function fight() {
   await fx("reset");
   const consoleWatch = watchConsole((await findGamePage()).page);
@@ -235,104 +261,123 @@ async function fight() {
   info(`targets: ${JSON.stringify(T)}`);
   // ---------- 3. one sequence per attack, with the right pieces ----------
   // a success by a lot, so the blow lands and takes Wounds; an outcome other than the one set is a FAIL of the set-up
-  const hit = await pcAttack(bigRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
-  if (hit.error) fail("3a. the copy's blow was rolled", hit);
-  else {
-    const lost = /Wounds (\d+) -> (\d+)/.exec(hit.r?.line ?? "");
-    check(hit.r.h?.winner === "attacker" && lost && Number(lost[2]) < Number(lost[1]), "3a. the set dice gave a hit that took Wounds", hit.r?.line ?? hit.r?.h);
+  await step("3a", async () => {
+    const hit = await pcAttack(bigRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
+    if (hit.error) return fail("3a. the copy's blow was rolled", hit);
+    const lost = /Wounds (\d+) -> (\d+)/.exec(textOf(hit));
+    check(hit.r.h?.winner === "attacker" && lost && Number(lost[2]) < Number(lost[1]), "3a. the set dice gave a hit that took Wounds", textOf(hit) || hit.r?.h);
     expectPlay("3a. a melee hit with Wounds", await playsFor(keyOf(hit)), { has: ["swing", "impact", "blood"], not: ["crit", "shake", "spark"], missed: false });
-  }
-  const miss = await pcAttack(missRoll(T.pcAttack), hitRoll(T.foeDodge), { defend: "Dodge" });
-  if (miss.error) fail("3b. the copy's miss was rolled", miss);
-  else expectPlay("3b. a dodged miss", await playsFor(keyOf(miss)), { has: ["swing"], not: ["impact", "blood", "spark"], missed: true });
-  T = await targets();
-  const parry = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}`, plain(T.foeAttack - 3), { how: "button", roll: bigRoll(T.pcMelee) });
-  if (parry.error) fail("3c. the Bandit's blow was rolled", parry);
-  else {
-    check(parry.r?.h?.winner === "defender", "3c. the set dice gave a parry", parry.r?.line ?? parry.r?.h);
+  });
+  await step("3b", async () => {
+    const miss = await pcAttack(missRoll(T.pcAttack), hitRoll(T.foeDodge), { defend: "Dodge" });
+    if (miss.error) return fail("3b. the copy's miss was rolled", miss);
+    expectPlay("3b. a dodged miss", await playsFor(keyOf(miss)), { has: ["swing"], not: ["impact", "blood", "spark"], missed: true });
+  });
+  await step("3c", async () => {
+    T = await targets();
+    const parry = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}${melee(T)}`, plain(T.foeAttack - 3), { how: "button", roll: bigRoll(T.pcMelee) });
+    if (parry.error) return fail("3c. the Bandit's blow was rolled", parry);
+    check(parry.r?.h?.winner === "defender", "3c. the set dice gave a parry", textOf(parry) || parry.r?.h);
     expectPlay("3c. a parry", await playsFor(keyOf(parry)), { has: ["swing", "spark"], not: ["impact", "blood"], missed: true });
-  }
+  });
   for (const [label, weapon, has] of [["3d. a bow hit", "Bow", ["shot", "impact"]], ["3f. a pistol shot", "Pistol", ["flash", "smoke", "shake", "shot", "impact"]]]) {
-    T = await targets();
-    if (T[weapon.toLowerCase()] === null) { fail(`${label}: the Bandit holds a ${weapon}`, armed); continue; }
-    // a success by a lot, so a range or close-quarters modifier Foundry adds by itself still leaves a hit
-    const s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, ${weapon}`, bigRoll(T[weapon.toLowerCase()]), { roll: missRoll(50) }, { shot: true });
-    if (s.error) { fail(`${label}: the shot was fired`, s); continue; }
-    check(!s.failedShot && s.r?.h?.winner === "attacker", `${label}: the set dice gave a hit`, s.failedShot ? "the shot failed (a modifier the test did not know)" : (s.r?.line ?? s.r?.h));
-    expectPlay(label, await playsFor(keyOf(s)), { has, not: ["spark"], missed: false });
+    await step(label.slice(0, 2), async () => {
+      T = await targets();
+      if (T[weapon.toLowerCase()] === null) return fail(`${label}: the Bandit holds a ${weapon}`, armed);
+      // a success by a lot, so a range or close-quarters modifier Foundry adds by itself still leaves a hit
+      let s;
+      try { s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, ${weapon}`, bigRoll(T[weapon.toLowerCase()]), { roll: missRoll(50) }, { shot: true }); }
+      catch (e) { s = { error: String(e?.message ?? e).split("\n")[0] }; }
+      if (s.error) { fail(`${label}: the shot was fired`, s); await diagnose(label, weapon); return; }
+      check(!s.failedShot && s.r?.h?.winner === "attacker", `${label}: the set dice gave a hit`, s.failedShot ? "the shot failed (a modifier the test did not know)" : (textOf(s) || s.r?.h));
+      expectPlay(label, await playsFor(keyOf(s)), { has, not: ["spark"], missed: false });
+    });
   }
-  T = await targets();
-  if (T.bow !== null) {
+  await step("3e", async () => {
+    T = await targets();
+    if (T.bow === null) return;
     const s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, Bow`, missRoll(T.bow), { roll: missRoll(50) }, { shot: true });
-    if (s.error) fail("3e. the missed shot was fired", s);
-    else expectPlay(`3e. a bow miss (${s.failedShot ? "the shot failed" : "a shield or the dice"})`, await playsFor(keyOf(s)), { has: ["shot"], not: ["impact", "blood"], missed: true });
-  }
-  T = await targets();
-  const crit = await pcAttack(lowDouble(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
-  if (crit.error) fail("3g. the copy's Critical was rolled", crit);
-  else {
-    check(crit.a.critical && /Critical Wound/.test(crit.r?.line ?? ""), "3g. the set dice gave a Critical Wound", crit.r?.line ?? crit.a);
-    expectPlay("3g. a Critical Wound", await playsFor(keyOf(crit)), { has: ["swing", "impact", "crit", "shake"], not: ["blood"], missed: false });
-  }
-  // ---------- 4. hidden ----------
-  await inPage(async (foe) => { await window.__ft.hub().tokens.get(foe.token).update({ hidden: true }); return true; }, setup.foe);
-  T = await targets();
-  const ha = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}`, hitRoll(T.foeAttack), { how: "sheet", roll: missRoll(T.pcDodge) });
-  if (ha.error) fail("4a. the hidden Bandit's blow was rolled", ha);
-  else {
-    const list = await playsFor(keyOf(ha));
-    check(ha.r?.h?.winner === "attacker", "4a. the set dice gave the hidden Bandit a hit", ha.r?.line ?? ha.r?.h);
-    expectPlay("4a. a hidden attacker's blow", list, { has: ["impact"], not: ["swing", "shot"] });
-    const b = list[0]?.plan?.find((x) => x.part === "blood");
-    check(!b?.away, "4a. and its blood does not point back at it", b);
-  }
-  const hd = await pcAttack(hitRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
-  if (hd.error) fail("4b. the copy's blow on the hidden Bandit was rolled", hd);
-  else expectPlay("4b. a blow on a hidden defender", await playsFor(keyOf(hd)), { skipped: "nothing to show" });
-  await unhide();
-  // ---------- 5. the time it adds: hits with Wounds, the fullest plan short of a Critical ----------
-  const gap = async () => {
+    if (s.error) return fail("3e. the missed shot was fired", s);
+    expectPlay(`3e. a bow miss (${s.failedShot ? "the shot failed" : "a shield or the dice"})`, await playsFor(keyOf(s)), { has: ["shot"], not: ["impact", "blood"], missed: true });
+  });
+  await step("3g", async () => {
     T = await targets();
-    const m = await pcAttack(bigRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
-    if (m.error || !m.r?.line || !m.r.h?.result) return null;
-    const ts = await inPage((id) => game.messages.get(id)?.timestamp ?? null, m.r.h.result);
-    return ts ? m.r.line.at - ts : null;
-  };
-  const times = { on: [], off: [] };
-  for (const k of ["on", "off"]) {
-    if (k === "off") await ev(`game.settings.set("malus-narrator", "fightEffects", false)`, 15000);
-    for (let i = 0; i < 5; i++) { const g = await gap(); if (g !== null) times[k].push(g); }
-  }
-  await ev(`game.settings.set("malus-narrator", "fightEffects", true)`, 15000);
-  const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
-  info(`5. from the opposed result to the engine's line, five hits each, ms: with effects ${JSON.stringify(times.on)}, without ${JSON.stringify(times.off)}`);
-  check(times.on.length >= 4 && times.off.length >= 4 && mean(times.on) - mean(times.off) <= 100,
-    `5. Fight effects add no wait to a fight (${Math.round(mean(times.on))} ms on, ${Math.round(mean(times.off))} ms off)`, times);
+    const crit = await pcAttack(lowDouble(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
+    if (crit.error) return fail("3g. the copy's Critical was rolled", crit);
+    check(crit.a.critical && /Critical Wound/.test(textOf(crit)), "3g. the set dice gave a Critical Wound", textOf(crit) || crit.a);
+    expectPlay("3g. a Critical Wound", await playsFor(keyOf(crit)), { has: ["swing", "impact", "crit", "shake"], not: ["blood"], missed: false });
+  });
+  // ---------- 4. hidden ----------
+  await step("4", async () => {
+    await inPage(async (foe) => { await window.__ft.hub().tokens.get(foe.token).update({ hidden: true }); return true; }, setup.foe);
+    try {
+      T = await targets();
+      const ha = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}${melee(T)}`, hitRoll(T.foeAttack), { how: "sheet", roll: missRoll(T.pcDodge) });
+      if (ha.error) fail("4a. the hidden Bandit's blow was rolled", ha);
+      else {
+        const list = await playsFor(keyOf(ha));
+        check(ha.r?.h?.winner === "attacker", "4a. the set dice gave the hidden Bandit a hit", textOf(ha) || ha.r?.h);
+        expectPlay("4a. a hidden attacker's blow", list, { has: ["impact"], not: ["swing", "shot"] });
+        const b = list[0]?.plan?.find((x) => x.part === "blood");
+        check(!b?.away, "4a. and its blood does not point back at it", b);
+      }
+      const hd = await pcAttack(hitRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
+      if (hd.error) fail("4b. the copy's blow on the hidden Bandit was rolled", hd);
+      else expectPlay("4b. a blow on a hidden defender", await playsFor(keyOf(hd)), { skipped: "nothing to show" });
+    } finally { await unhide(); }
+  });
+  // ---------- 5. the time it adds: hits with Wounds, the fullest plan short of a Critical ----------
+  await step("5", async () => {
+    const gap = async () => {
+      T = await targets();
+      const m = await pcAttack(bigRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
+      if (m.error || !m.r?.line || !m.r.h?.result) return null;
+      const ts = await inPage((id) => game.messages.get(id)?.timestamp ?? null, m.r.h.result);
+      return ts ? m.r.line.at - ts : null;
+    };
+    const times = { on: [], off: [] };
+    try {
+      for (const k of ["on", "off"]) {
+        if (k === "off") await ev(`game.settings.set("malus-narrator", "fightEffects", false)`, 15000);
+        for (let i = 0; i < 5; i++) { const g = await gap(); if (g !== null) times[k].push(g); }
+      }
+    } finally { await ev(`game.settings.set("malus-narrator", "fightEffects", true)`, 15000); }
+    const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
+    info(`5. from the opposed result to the engine's line, five hits each, ms: with effects ${JSON.stringify(times.on)}, without ${JSON.stringify(times.off)}`);
+    check(times.on.length >= 4 && times.off.length >= 4 && mean(times.on) - mean(times.off) <= 100,
+      `5. Fight effects add no wait to a fight (${Math.round(mean(times.on))} ms on, ${Math.round(mean(times.off))} ms off)`, times);
+  });
   // ---------- 6. switched off ----------
-  await ev(`game.settings.set("malus-narrator", "fightEffects", false)`, 15000);
-  T = await targets();
-  const off = await pcAttack(hitRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
-  await ev(`game.settings.set("malus-narrator", "fightEffects", true)`, 15000);
-  if (off.error) fail("6a. the blow with Fight effects off was rolled", off);
-  else expectPlay("6a. Fight effects off", await playsFor(keyOf(off)), { skipped: "off" });
-  const n0 = (await fx("state")).plays.length;
-  await ev(`game.settings.set("malus-narrator", "fightEngine", false)`, 15000);
-  await sleep(1500);
-  const noEngine = await inPage(async ({ pc, foe }) => {
-    const C = game.actors.get(pc.id), w = C.items.get(pc.weapon);
-    const tt = window.__ft.hub().tokens.get(foe.token);
-    const t = await C.setupWeapon(w, { skipDialog: true, targets: [tt.object ?? tt], fields: { rollMode: "publicroll" } });
-    t.preData.roll = 10;
-    await t.roll();
-    await window.__ft.sleep(5000);
-    await MalusFight.clearStaleOppose(fromUuidSync(foe.uuid));
-    return t.message?.id ?? null;
-  }, setup);
-  await ev(`game.settings.set("malus-narrator", "fightEngine", true)`, 15000);
-  const n1 = (await fx("state")).plays.length;
-  check(n1 === n0, "6b. the fight engine off: nothing plays (no attack is settled)", { before: n0, after: n1, attack: noEngine });
+  await step("6a", async () => {
+    await ev(`game.settings.set("malus-narrator", "fightEffects", false)`, 15000);
+    let off;
+    try { T = await targets(); off = await pcAttack(hitRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" }); }
+    finally { await ev(`game.settings.set("malus-narrator", "fightEffects", true)`, 15000); }
+    if (off.error) return fail("6a. the blow with Fight effects off was rolled", off);
+    expectPlay("6a. Fight effects off", await playsFor(keyOf(off)), { skipped: "off" });
+  });
+  await step("6b", async () => {
+    const n0 = (await fx("state")).plays.length;
+    await ev(`game.settings.set("malus-narrator", "fightEngine", false)`, 15000);
+    let noEngine;
+    try {
+      await sleep(1500);
+      noEngine = await inPage(async ({ pc, foe }) => {
+        const C = game.actors.get(pc.id), w = C.items.get(pc.weapon);
+        const tt = window.__ft.hub().tokens.get(foe.token);
+        const t = await C.setupWeapon(w, { skipDialog: true, targets: [tt.object ?? tt], fields: { rollMode: "publicroll" } });
+        t.preData.roll = 10;
+        await t.roll();
+        await window.__ft.sleep(5000);
+        await MalusFight.clearStaleOppose(fromUuidSync(foe.uuid));
+        return t.message?.id ?? null;
+      }, setup);
+    } finally { await ev(`game.settings.set("malus-narrator", "fightEngine", true)`, 15000); }
+    const n1 = (await fx("state")).plays.length;
+    check(n1 === n0, "6b. the fight engine off: nothing plays (no attack is settled)", { before: n0, after: n1, attack: noEngine });
+  });
   // ---------- 7. how it looks ----------
-  if (SHOTS) await screenshots();
+  if (SHOTS) await step("7", screenshots);
   const seen = consoleWatch.stop();
   const ours = seen.filter((e) => OURS.test(e));   // errors and warnings (Sequencer warns of a file it cannot find)
   check(!ours.length, "3. no console error or warning from the effects on another screen (the hidden login) through the whole fight", [...new Set(ours)].slice(0, 10));

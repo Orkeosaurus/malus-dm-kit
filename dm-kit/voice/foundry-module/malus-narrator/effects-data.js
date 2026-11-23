@@ -102,8 +102,9 @@ export const TRAIT_WORDS = [
 ];
 export const TRAIT_DEFAULT = { melee: "slash", ranged: "arrow" };
 
-// The weapon groups of WFRP4e 10.1.2 (game.wfrp4e.config.weaponGroups; the probe checks they are still these), for a
-// name with no word above. Entangling and vehicle weapons show only the impact.
+// The weapon groups of WFRP4e 10.1.2 with the premium modules on (game.wfrp4e.config.weaponGroups; the probe checks they
+// are still these), for a name with no word above. Entangling and vehicle weapons show only the impact; a catapult's
+// stone flies as the boulder.
 export const GROUPS = {
   basic: { melee: "sword" },
   cavalry: { melee: "spear" },
@@ -120,6 +121,7 @@ export const GROUPS = {
   explosives: { ranged: "bomb" },
   sling: { ranged: "stone" },
   throwing: { ranged: "thrown" },
+  catapult: { ranged: "stone" },
   entangling: { none: true },
   vehicle: { none: true },
 };

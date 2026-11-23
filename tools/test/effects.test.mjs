@@ -20,13 +20,14 @@ const anim = (item) => E.pickAttack(item).anim;
 
 // ---------- which animation ----------
 test("pickAttack: every weapon group the system has gets an animation or a stated none", () => {
-  // game.wfrp4e.config.weaponGroups in WFRP4e 10.1.2 (the brief; the probe checks the live list)
+  // game.wfrp4e.config.weaponGroups in WFRP4e 10.1.2 with the premium modules on (the probe read the live list on
+  // 2026-11-23: "catapult" too)
   const melee = ["basic", "cavalry", "fencing", "brawling", "flail", "parry", "polearm", "twohanded"];
-  const ranged = ["blackpowder", "bow", "crossbow", "entangling", "engineering", "explosives", "sling", "throwing", "vehicle"];
+  const ranged = ["blackpowder", "bow", "catapult", "crossbow", "entangling", "engineering", "explosives", "sling", "throwing", "vehicle"];
   assert.deepEqual(Object.keys(D.GROUPS).sort(), [...melee, ...ranged].sort());
   const want = { basic: "sword", cavalry: "spear", fencing: "rapier", brawling: "fist", flail: "flail", parry: "dagger",
     polearm: "halberd", twohanded: "greatsword", blackpowder: "bullet", engineering: "bullet", bow: "arrow", crossbow: "bolt",
-    explosives: "bomb", sling: "stone", throwing: "thrown", entangling: null, vehicle: null };
+    explosives: "bomb", sling: "stone", throwing: "thrown", catapult: "stone", entangling: null, vehicle: null };
   for (const g of melee) assert.equal(anim(weapon("Odd Thing", g)), want[g], g);
   for (const g of ranged) assert.equal(anim(weapon("Odd Thing", g, true)), want[g], g);
   assert.equal(E.pickAttack(weapon("Odd Thing", "entangling", true)).none, true, "entangling: a stated none");

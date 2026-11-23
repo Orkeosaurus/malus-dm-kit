@@ -409,4 +409,22 @@ Build 1 (2026-11-23, thread "start 50"):
 
 ### What the probe found
 
-(The build writes these.)
+First PC step, 2026-11-23 09:18 to 09:40 UTC, at 3e212d4:
+- Foundry 14.370, WFRP4e 10.1.2. Sequencer 4.3.0, JB2A free 0.9.4 and Token Magic FX 0.8.4 are on.
+  Every one of the 44 database names in `effects-data.js` is in Sequencer's database, every call
+  the effects make is there, and so is the preloader.
+- **The system has 18 weapon groups, not 17:** `catapult` as well (it comes with the premium
+  modules). The table now gives it the boulder.
+- **Automated Animations 8.0.6 was never set up.** It had no world settings, no auto-recognition
+  labels and no items with an animation of their own, so it would have played nothing for the
+  sandbox copies' or a Core Human's weapons. `switch-off-aa.mjs` switched it off and kept it
+  installed, after a world backup (`Backups\malus-world-change\malus-20261123-091821`). The
+  world loads with no new console error: 87 errors on the load before, all old, and 54 after.
+- **Sequencer has its own per-client "Enable Effects"** (`effectsEnabled`). We keep our own
+  switch, as recorded above.
+- The Malus settings start on. Each user's switches reach their flag once their window has
+  loaded the module (Claude and Gamemaster had them; the players' logins had not loaded it yet).
+- The weapons looked at: the copies' Dagger plays the dagger, Gundrik's Hand Weapon the sword, and
+  the Core Human's "Weapon" trait the sword. The probe's line passed the Human's "Ranged (50)"
+  trait in as a melee weapon (sword); it now passes each item as the hook carries it, so a
+  ranged trait is the arrow.

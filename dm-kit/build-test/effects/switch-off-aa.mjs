@@ -14,11 +14,15 @@
 // off and still installed, and the load after the switch shows no console error the load before it did not.
 // Dustin's Gamemaster window is his to reload (F5): it keeps Automated Animations until then.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
+import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+// the clone's top folder is where this runs from: on the PC dm-kit/ is a junction, so this file's own path leads to
+// the live Malus DM folder, not the clone (the first PC step, 2026-11-23)
+const REPO = path.resolve(".");
+if (!fs.existsSync(path.join(REPO, "tools", "claude-login.mjs"))) { console.log("FAIL run this from the clone's top folder (tools/claude-login.mjs not found)"); process.exit(1); }
 const { findGamePage, evaluate } = await import(pathToFileURL(path.join(REPO, "tools", "claude-login.mjs")).href);
 const UNDO = process.argv.includes("--undo");
 const ID = "autoanimations";
