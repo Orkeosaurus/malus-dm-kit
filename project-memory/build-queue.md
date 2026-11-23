@@ -15,12 +15,12 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 2. dm-in-chat Build 3 #25 (what players see; PC step PASSED 2026-11-21 at e804033, live)
 3. session-opening #27 (BUILT in the cloud 2026-11-22 on branch claude/project-thread-69hdb2, on top of #35 and #33; to main and its PC step after theirs: [[session-opening-build]])
 4. token placement Build 1 #2
-5. fights-by-code #32 (PASSED 2026-11-23 at 4b71092, live, issue closed)
+5. fights-by-code #32 (on main; reopened 2026-11-23, fix ef7981e, PC step again)
 6. NPC state/movement Build 1 #24
 7. haiku-fights-and-help #33 (its part B waits for /ooc from #25 Build 2)
 8. dm-in-chat Builds 1 then 2 #25
 9. haiku-small-jobs #34 (token-art Build 1 PASSED; needs the Gemma fix's PC step #39)
-10. haiku-gatekeeper #35 (on main 80496d2 2026-11-23, PC step running)
+10. haiku-gatekeeper #35 (on main 80496d2 2026-11-23, untested; PC step after #32's)
 11. handouts Builds 1, 2, 3 #28
 12. world timeline B1 engine, B2, B3 #30 (B1's data half touches no shared file and can run any time)
 
