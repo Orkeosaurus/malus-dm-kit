@@ -30,9 +30,11 @@ trailer is the DM's own voice, and every picture is the real game doing a real t
 6. **Nothing is built for this.** Every shot uses a feature that is live on `main` today. Features
    that are still waiting (the spoken "Previously...", the story in Foundry's own chat) are left out.
 
-## Friends only or public (the one open question)
+## Friends first (Dustin, 2026-11-22)
 
-The same footage serves both. What changes is which shots go in and which music file is used.
+Dustin chose "Friends first": the first cut is for friends, with all fourteen shots as written. A
+public cut can come later from the same footage; the right-hand column and the "Public cut" column of
+the shot list say what it would change.
 
 | | Friends only | Public (YouTube, Reddit, Discord servers) |
 | --- | --- | --- |
