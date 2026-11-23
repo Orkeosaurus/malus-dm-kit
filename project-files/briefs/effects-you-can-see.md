@@ -361,14 +361,23 @@ Build 1 (2026-11-23, thread "start 50"):
   bow miss would show nothing. There it says `winner: "defender"`, `defence: ""`, and the key is
   the attack message's id (`messageId`), as `settle()` has `handlerId`. The info is made by a pure
   `settledInfo()` in `fight.js` (tested in `fight.test.mjs`), and `defenceKind()` reads what the
-  defender rolled: a melee weapon (a shield too) is "melee", the Dodge skill "dodge", anything
-  else "other".
+  defender rolled: a melee weapon or trait, a shield or a Melee skill rolled from the sheet is
+  "melee", the Dodge skill "dodge", anything else "other". The hook is handed a function that
+  makes the facts, inside its try, so a fact that cannot be read costs the effect, never the line.
 - **Hidden hides the direction too.** A splash is turned away from the attacker only when the
   attacker is seen; with a hidden attacker it falls at a random angle, so it never points at them.
   The gun's flash, smoke and shake belong to the shooter and go with them.
 - **A missed bomb lands beside the target**, one token's width away at a random angle, and the
   explosion goes off there. Sequencer's `missed()` would put the explosion nowhere near it.
 - **A parried or shield-blocked shot sparks too** (a ranged attack defended with "melee").
+- **An explosive's hit is the explosion**, in place of the impact (it is the bomb's impact). A
+  miss explodes beside the target, as above.
+- **A Critical Wound from a `> Damage:` line** (a fall that breaks a leg) plays the large splash and
+  the shake, as every Critical Wound does by decision 3, and not only the small splash.
+- **Name words come before the group, as the brief orders them**, so a whip in the entangling group
+  is the plain slash, and a vehicle-group weapon whose name says cannon, mortar or bombard shows the
+  cannonball with its shake. A vehicle or entangling weapon with no word in its name shows only
+  the impact.
 - **Bite and claws play on the target** (the JB2A pieces are made that way); every other melee
   attack is a swing from the attacker to the target.
 - **Fallbacks.** A trait with no word in the table: the plain slash in melee, the arrow at range;

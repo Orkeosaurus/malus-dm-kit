@@ -427,6 +427,7 @@ test("defenceKind: what the defender rolled, as effects.js reads it (a parry spa
   assert.equal(F.defenceKind({ item: { type: "weapon", name: "Hand Weapon", system: { isMelee: true } } }), "melee");
   assert.equal(F.defenceKind({ item: { type: "weapon", name: "Shield", system: { isMelee: true } } }), "melee", "a shield blocks");
   assert.equal(F.defenceKind({ item: { type: "trait", name: "Weapon", system: { isMelee: true } } }), "melee");
+  assert.equal(F.defenceKind({ item: { type: "skill", name: "Melee (Basic)" } }), "melee", "a parry rolled from the sheet's skill");
   assert.equal(F.defenceKind({ item: { type: "skill", name: "Dodge" } }), "dodge");
   assert.equal(F.defenceKind({ item: null, context: { title: "Dodge Test" } }), "dodge", "an untrained Dodge");
   assert.equal(F.defenceKind({ item: { type: "skill", name: "Cool" } }), "other");
@@ -459,12 +460,21 @@ test("settledInfo: plain facts only, the brief's shape, with the right side for 
   JSON.stringify(i);   // plain values: nothing live goes through the hook
 });
 
-test("fightSettled: one call of the hook, and a throwing listener never reaches the fight", () => {
+test("fightSettled: one call of the hook; a listener or the facts throwing never reaches the fight", () => {
   const seen = [];
   const old = globalThis.Hooks;
   globalThis.Hooks = { callAll: (name, info) => { seen.push([name, info]); throw new Error("a listener broke"); } };
   try {
-    assert.doesNotThrow(() => F.fightSettled({ handlerId: "h1" }));
+    assert.doesNotThrow(() => F.fightSettled(() => ({ handlerId: "h1" })));
     assert.deepEqual(seen, [["malusFightSettled", { handlerId: "h1" }]]);
+    assert.doesNotThrow(() => F.fightSettled(() => { throw new Error("a fact could not be read"); }));
+    assert.equal(seen.length, 1, "no hook without its facts");
   } finally { globalThis.Hooks = old; }
+});
+
+test("itemFacts: the item as the hook carries it, shared with effects.js's preloader", () => {
+  assert.deepEqual(F.itemFacts({ name: "Pistol", type: "weapon", system: { weaponGroup: { value: "blackpowder" }, isRanged: true } }),
+    { name: "Pistol", type: "weapon", group: "blackpowder", ranged: true });
+  assert.deepEqual(F.itemFacts({ name: "Claw", type: "trait", system: { weaponGroup: { value: "basic" } } }),
+    { name: "Claw", type: "trait", group: "", ranged: false }, "a trait has no group");
 });
