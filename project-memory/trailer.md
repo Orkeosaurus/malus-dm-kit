@@ -16,9 +16,10 @@ DM's narrator voice (en-GB-RyanNeural, -5%, -5Hz), the reveal being "I am your G
 music Holst "Mars" from his playlist, from a free recording so one file serves a friends cut and a public cut;
 footage, voice clips and the video stay OUT of the repo (on the PC); nothing is built for it.
 
-**Asked 2026-11-22, answer not yet in:** friends only or public. Public means: no book art full screen (travel map,
-GM screen art, book handouts), no player names without their yes, never the address bar, free music, a
-"unofficial fan project" end line.
+**Decided (Dustin, 2026-11-22, decision card; don't re-ask): "Friends first".** The first cut is for friends, all
+fourteen shots as written; a public cut may come later from the same footage. Public would mean: no book art full
+screen (travel map, GM screen art, book handouts), no player names without their yes, never the address bar, free
+music, an "unofficial fan project" end line.
 
 **Waits on Dustin's word:** the shoot and any PC help (making the eight voice clips with edge-tts, checking the
 fourteen shots in the sandbox, rehearsing the fight). The PC was busy with the Haiku usage tests when this was

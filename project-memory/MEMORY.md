@@ -64,4 +64,4 @@
 - WORLD TIMELINE (Dustin, 2026-11-20, both rounds "recc", don't re-ask): the world moves by the game calendar, End Times the hidden far doom; spec #30; Build 1 data PUSHED 2026-11-21 (643 events at 3905734; Lexicanum fills gaps, tier 4 below every book, no Storm of Chaos), engine half held; Dustin never reviews the data (spoilers, counts only). See world-timeline-design.md, world-timeline-facts.md, world-timeline-build.md
 - REPO SYNC STUCK CHECKS: fix bff21ab PASSED 2026-11-21; 9 leftovers ended. See repo-sync-stuck-checks.md
 - C: DRIVE (2026-11-21): ten leftover KoboldCpp temp folders deleted on Dustin's OK; 16 GB free.
-- TRAILER (Dustin, 2026-11-22): plan at project-files/trailer/trailer-plan.md, filmed in the sandbox; friends-or-public asked; the shoot waits on his word. See trailer.md
+- TRAILER (Dustin, 2026-11-22): plan at project-files/trailer/trailer-plan.md, filmed in the sandbox; "Friends first" chosen (don't re-ask); the shoot waits on his word. See trailer.md
