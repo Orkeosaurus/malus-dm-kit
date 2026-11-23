@@ -28,7 +28,7 @@ import { sceneSpace, modeOfSpace } from "./space.js";
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-23";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-11-23, effects hook";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -701,6 +701,7 @@ async function settle(hid) {
         await atZero(def, before, f.notes, scene);
       }
     }
+    const nDef = f.crits.length;                  // the Critical Wounds so far are the defender's (effects on the map)
     // a defender's successful double with a weapon is a Critical too (Core p. 160): the attacker takes it
     if (f.def && D.result?.critical && D.result?.hitloc?.result) {
       const loc = atk.convertHitLoc?.(D.result.hitloc.result) ?? D.result.hitloc.result;
@@ -723,6 +724,10 @@ async function settle(hid) {
     Object.assign(f, roundAndNext(scene, A.context?.speaker?.token));
     if (!r.applied) await setFlag(G().messages.get(hid), { state: f.winner === "attacker" ? "applied" : "miss", at: Date.now() });
     if (!isRanged(A.item)) meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, handlerId: hid, scene });
+    fightSettled(settledInfo({ handlerId: hid, sceneId: scene?.id ?? null, item: A.item, winner: f.winner,
+      attacker: tokenFacts(scene, A.context?.speaker?.token), defender: tokenFacts(scene, targetTokenId(hid) ?? D.context?.speaker?.token),
+      defence: f.def ? defenceKind(D) : "", wounds: Number.isFinite(f.hit?.before) ? f.hit.before - wounds(def) : 0,
+      crits: f.crits.map((c, i) => ({ ...c, side: i < nDef ? "defender" : "attacker" })), fumble: !!A.result?.fumble, down: wounds(def) <= 0 }));
     const line = resultLine(f);
     r.line = line;
     await tellDM(r.mode, line);
@@ -737,6 +742,38 @@ async function settle(hid) {
 export function meleeResolved(info) {
   try { globalThis.Hooks?.callAll?.("malusMeleeResolved", info); } catch (e) { console.warn("Malus fight | melee hook", e); }
 }
+
+// Effects on the map (issue #50, effects.js plays them): every attack settled for good, every failed shot and every
+// "> Damage:" line passes through here once, after the numbers are applied. Nothing waits on it, and the fight's own
+// numbers, line and timing stay as they were.
+export function fightSettled(info) {
+  try { globalThis.Hooks?.callAll?.("malusFightSettled", info); } catch (e) { console.warn("Malus fight | settled hook", e); }
+}
+// What the defender rolled: "" unopposed, "melee" a melee weapon or trait (a shield too), "dodge", else "other"
+export function defenceKind(test) {
+  if (!test) return "";
+  const i = test.item;
+  if ((i?.type === "weapon" && !isRanged(i)) || (i?.type === "trait" && i.system?.isMelee)) return "melee";
+  if (/\bdodge\b/.test(lc(i?.type === "skill" ? i.name : (i?.name ?? test.context?.title ?? "")))) return "dodge";
+  return "other";
+}
+// The hook's facts, plain values only: crits are [{side: "defender" | "attacker", death, deflected?}] (one turned by
+// armour is none), wounds what the defender lost in all
+export function settledInfo({ handlerId = null, messageId = null, sceneId = null, attacker = null, defender = null, item = null,
+  winner = "defender", defence = "", wounds = 0, crits = [], fumble = false, down = false } = {}) {
+  const tok = (t) => ({ tokenId: t?.tokenId ?? null, hidden: !!t?.hidden });
+  return {
+    handlerId, messageId, sceneId, attacker: tok(attacker), defender: tok(defender),
+    item: item ? { name: String(item.name ?? ""), type: item.type === "trait" ? "trait" : "weapon",
+      group: item.type === "weapon" ? String(item.system?.weaponGroup?.value ?? "") : "", ranged: isRanged(item) } : null,
+    winner: winner === "attacker" ? "attacker" : "defender", defence: defence || "",
+    wounds: Math.max(0, Number(wounds) || 0),
+    crits: (crits ?? []).filter((c) => c && !c.deflected).map((c) => ({ on: c.side === "attacker" ? "attacker" : "defender", death: !!c.death })),
+    fumble: !!fumble, down: !!down,
+  };
+}
+const tokenFacts = (scene, id) => { const t = id ? scene?.tokens?.get?.(id) : null; return { tokenId: t ? id : null, hidden: !!t?.hidden }; };
+const targetTokenId = (hid) => { try { return G().messages.get(hid)?.system?.opposedHandler?.target?.id ?? null; } catch { return null; } };
 
 // -------- a failed shot: the system posts "failed" and makes no result (and leaves the target flagged)
 async function onFailedShot(msg) {
@@ -755,6 +792,8 @@ async function onFailedShot(msg) {
       failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
     if (A.result?.fumble) f.oops.push(await oops(A.actor));
     Object.assign(f, roundAndNext(td.parent, A.context?.speaker?.token));
+    fightSettled(settledInfo({ messageId: aid, sceneId: td.parent?.id ?? null, item: A.item, winner: "defender", fumble: !!A.result?.fumble,
+      attacker: tokenFacts(td.parent, A.context?.speaker?.token), defender: tokenFacts(td.parent, td.id) }));
     await tellDM(modeOf(td.parent), resultLine(f));
   }
 }
@@ -809,6 +848,8 @@ export async function namedDamage(d, mode) {
   if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(0);   // losing Wounds loses all Advantage (Core p. 164)
   await atZero(actor, before, f.notes, scene);
   Object.assign(f, roundAndNext(scene, null));
+  fightSettled(settledInfo({ sceneId: scene.id, defender: tokenFacts(scene, tok.id), item: null, winner: "attacker",
+    wounds: before - wounds(actor), crits: f.crits.map((c) => ({ ...c, side: "defender" })), down: wounds(actor) <= 0 }));
   await tellDM(mode, damageLine(f));
 }
 

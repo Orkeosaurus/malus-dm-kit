@@ -355,7 +355,48 @@ on a `ready-for-human` issue when Build 1 has passed.
 
 ## Choices made in the build
 
-(The build writes these.)
+Build 1 (2026-11-23, thread "start 50"):
+- **The hook fires in three places, not two.** `settle()` and `namedDamage` as the brief says, and
+  `onFailedShot` too: a failed ranged roll has no opposed test and never reaches `settle()`, so a
+  bow miss would show nothing. There it says `winner: "defender"`, `defence: ""`, and the key is
+  the attack message's id (`messageId`), as `settle()` has `handlerId`. The info is made by a pure
+  `settledInfo()` in `fight.js` (tested in `fight.test.mjs`), and `defenceKind()` reads what the
+  defender rolled: a melee weapon (a shield too) is "melee", the Dodge skill "dodge", anything
+  else "other".
+- **Hidden hides the direction too.** A splash is turned away from the attacker only when the
+  attacker is seen; with a hidden attacker it falls at a random angle, so it never points at them.
+  The gun's flash, smoke and shake belong to the shooter and go with them.
+- **A missed bomb lands beside the target**, one token's width away at a random angle, and the
+  explosion goes off there. Sequencer's `missed()` would put the explosion nowhere near it.
+- **A parried or shield-blocked shot sparks too** (a ranged attack defended with "melee").
+- **Bite and claws play on the target** (the JB2A pieces are made that way); every other melee
+  attack is a swing from the attacker to the target.
+- **Fallbacks.** A trait with no word in the table: the plain slash in melee, the arrow at range;
+  breath, spit and web show only the impact. A weapon with no word and no group: the sword in
+  melee, the arrow at range.
+- **Our own two switches, not Sequencer's.** Sequencer's per-client switch hides every Sequencer
+  effect, the Scene Maker's moving fire pits included, not only the fight's. The probe still
+  writes down whether Sequencer has one.
+- **Nothing plays when the Gamemaster window is on another scene** than the fight (the plays
+  list says "this window shows another scene"): the tokens it would draw at are not on its canvas.
+  At the table the GM window follows the players' scene, so this only shows when Dustin looks
+  elsewhere mid-fight.
+- **Never in the fight's way.** The hook only starts a timer (`setTimeout 0`), so `settle()`
+  returns before anything is built; Sequencer plays it for everyone from the table GM's window.
+- **A rerolled result plays again.** Fortune makes a new result, which the engine settles again,
+  so the new swing shows; the first one has long finished by then.
+- **Sizes.** Swings and shots take their length from Sequencer (`stretchTo` on the JB2A ranged
+  entries); impact, spark, splash and explosion are scaled to the token (`scaleToObject`, the
+  factor in `effects-data.js`), so a large creature gets a larger splash. Overlaps are set in the
+  table too (`TIMING`): the impact lands as the swing arrives.
+- **Preloading** happens when a fight starts, at each new round and when a combatant joins: the
+  files for the equipped weapons and damaging traits of everyone in it, each file once per window
+  load.
+- **The PC test's channel.** `MalusEffects.ask("state" | "reset" | "play")` goes over the module
+  socket to the table GM's window, as `MalusFight.ask` does, and answers GM logins only.
+  `MalusEffects.plays` keeps the last 40 plans with their users and the time each took to start.
+- **Automated Animations left on is warned about** in the console at load, and the "Fight
+  effects" setting's hint says the two must not both be on.
 
 ### What the probe found
 
