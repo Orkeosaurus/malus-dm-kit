@@ -1,6 +1,6 @@
 ---
 name: gatekeeper-build
-description: Haiku gatekeeper (#35) BUILT and code-reviewed in the cloud 2026-11-21 on branch claude/project-thread-q7wob5, on top of #32; not on main, PC step owed; the readings I chose
+description: Haiku gatekeeper (#35) ON MAIN at 80496d2 (2026-11-23), PC step running; the readings I chose
 metadata:
   type: project
   modified: 2026-11-21T11:07:12.499Z
@@ -9,7 +9,7 @@ metadata:
 Thread "start work on all the haiku issues" (Dustin, 2026-11-21). Brief `project-files/briefs/haiku-gatekeeper.md`,
 design [[haiku-small-jobs-design]].
 
-**Where it is:** on branch `claude/project-thread-q7wob5` (rebased 2026-11-23 onto main dabd620, #32's fixes): 9b72cc6 + 815676e (the build), 65eb1f7 (brief notes), b313e90 (review fixes). Goes to main just before its PC step, after #32's passes. Tests 485 Python, 344 node.
+**Where it is:** ON MAIN at 80496d2 since 2026-11-23 ~03:10 UTC (pushed after #32 passed); PC step asked at once (`test-gate.mjs`, bridge restarted by Start Malus). Tests 485 Python, 346 node.
 
 **What it is:** `dm-kit/panel/gate.py` (rules, prompt, verdict, code checks, one warm stream-json Haiku, fresh one
 every 40 verdicts or 30K tokens, 4 s or error = DM), bridge `say()` routes kinds player and chat (never rolls,
