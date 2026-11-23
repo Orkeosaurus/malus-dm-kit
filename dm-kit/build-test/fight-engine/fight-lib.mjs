@@ -145,10 +145,16 @@ export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, trac
   const w = C.itemTypes.weapon.find((x) => x.system?.isMelee && x.system?.isEquipped);
   let hid = [];
   if (!tracker) {
+    // and 30 yards off, where they come back from (#33's seventh run: a fumble's Oops! "might hit" a hidden copy two
+    // yards away, and the desk handed back)
     const away = hub.tokens.filter((t) => t.id !== ct.id && !t.hidden && t.actor?.type === "character" && t.actor?.hasPlayerOwner);
-    if (away.length) await hub.updateEmbeddedDocuments("Token", away.map((t) => ({ _id: t.id, hidden: true })));
+    const off = ct.x > hub.width / 2 ? -1500 : 1500;
+    const spots = Object.fromEntries(away.map((t) => [t.id, { x: t.x, y: t.y }]));
+    if (away.length) await hub.updateEmbeddedDocuments("Token", away.map((t) => ({ _id: t.id, hidden: true,
+      x: Math.max(0, Math.min(hub.width - 100, t.x + off)) })));
     const was = hub.getFlag("world", "fightTestHid") ?? [];
     await hub.setFlag("world", "fightTestHid", [...new Set([...was, ...away.map((t) => t.id)])]);
+    await hub.setFlag("world", "fightTestWas", { ...spots, ...(hub.getFlag("world", "fightTestWas") ?? {}) });
     hid = away.map((t) => t.name);
   }
   // the fight on the tracker: the two of them. Only this test's own earlier fight is taken off (a --keep run),
@@ -261,12 +267,14 @@ export function player(setup, mode = "tutorial") {
   return { PC, pcAttackOffer, attacksOnPC, rollAttack, defend, nextReply, say };
 }
 
-// the tokens setupFight hid for a fight the DM starts, shown again (the sandbox reset leaves the copies' tokens be)
+// the tokens setupFight hid for a fight the DM starts, shown again where they stood (the sandbox reset leaves the
+// copies' tokens be)
 export const showHidden = () => inPage(async () => {
-  const hub = window.__ft.hub(), ids = hub?.getFlag("world", "fightTestHid") ?? [];
+  const hub = window.__ft.hub(), ids = hub?.getFlag("world", "fightTestHid") ?? [], spots = hub?.getFlag("world", "fightTestWas") ?? {};
   const back = ids.filter((id) => hub.tokens.get(id)?.hidden);
-  if (back.length) await hub.updateEmbeddedDocuments("Token", back.map((id) => ({ _id: id, hidden: false })));
+  if (back.length) await hub.updateEmbeddedDocuments("Token", back.map((id) => ({ _id: id, hidden: false, ...(spots[id] ?? {}) })));
   if (hub && ids.length) await hub.unsetFlag("world", "fightTestHid");
+  if (hub && Object.keys(spots).length) await hub.unsetFlag("world", "fightTestWas");
   return back.map((id) => hub.tokens.get(id)?.name ?? id);
 });
 

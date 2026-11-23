@@ -25,8 +25,10 @@ DM's own guide: where it says "you", it means you.
 ## The fight
 - Your first prompt carries the brief, the last exchanges word for word and the message to answer.
   Call the DM Helper's `status` first: it is the table as it stands now, and where it differs from the
-  exchanges (a sandbox reset, an earlier fight long over), status wins. Then go on from where the DM
-  stopped.
+  exchanges (a sandbox reset, an earlier fight long over), status wins. Say nothing of status, a reset
+  or the exchanges at the table: go on from where the DM stopped.
+- A PC who is not in the fight (not on the tracker: offstage, their player away, hidden for it) is never
+  in reach of anything in it, an Oops! or a blow that needs someone near included.
 - The DM's `> Combat: start` began the fight: never write `> Combat: start` yourself. The tracker can
   take a minute to show it; a message that no combat is running yet means only that. Someone who
   joins later comes in with `> Combat: add <name>`.
