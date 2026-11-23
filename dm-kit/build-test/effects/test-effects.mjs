@@ -296,8 +296,10 @@ async function fight() {
   await step("3e", async () => {
     T = await targets();
     if (T.bow === null) return;
-    const s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, Bow`, missRoll(T.bow), { roll: missRoll(50) }, { shot: true });
+    // 96 or more always fails (Core p. 151): Foundry adds point blank range by itself (+40 here, the second PC step)
+    const s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, Bow`, 96, { roll: missRoll(50) }, { shot: true });
     if (s.error) return fail("3e. the missed shot was fired", s);
+    check(s.failedShot || s.r?.h?.winner === "defender", "3e. the set dice gave a miss", textOf(s) || s.r?.h || s);
     expectPlay(`3e. a bow miss (${s.failedShot ? "the shot failed" : "a shield or the dice"})`, await playsFor(keyOf(s)), { has: ["shot"], not: ["impact", "blood"], missed: true });
   });
   await step("3g", async () => {
@@ -404,28 +406,71 @@ const watchHere = () => inPage(() => {
   }
   return true;
 });
-async function burst(label, fire) {
+// the screen for the pictures: this page in front (a page Chrome counts as hidden pauses its muted videos, and JB2A's
+// effects are videos), no window or panel over the map (the second PC step's pictures showed the Party ledger, a
+// welcome dialog and the DM panel), put back after
+const SHOT_CSS = "#interface, #sidebar, #hotbar, #players, #navigation, #controls, #notifications, #tooltip, #malus-vn, #malus-dm, #malus-dm-toggle, .application, .window-app, #dice-box, .dice-so-nice { visibility: hidden !important; }";
+const screenFor = (on) => inPage(({ on, css }) => {
+  document.getElementById("malus-fx-shot")?.remove();
+  if (on) { const st = document.createElement("style"); st.id = "malus-fx-shot"; st.textContent = css; document.head.append(st); }
+  return { visibility: document.visibilityState, focus: document.hasFocus() };
+}, { on, css: SHOT_CSS });
+// what Sequencer is drawing on this screen right now, and where the two tokens are (screen pixels, PIXI bounds)
+const liveNow = (ids) => inPage((ids) => {
+  const M = globalThis.Sequencer?.EffectManager;
+  let list = [];
+  try { list = M?.getEffects?.() ?? M?.effects ?? []; } catch {}
+  const box = (o) => { try { const r = o.getBounds(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; } catch { return null; } };
+  return {
+    visibility: document.visibilityState,
+    tokens: Object.fromEntries(ids.map((id) => [id, box(canvas.tokens.get(id))])),
+    effects: [...list].map((e) => ({ file: String(e?.data?.file ?? "?"), box: box(e), alpha: Math.round(100 * Number(e?.worldAlpha ?? e?.alpha ?? 0)) / 100,
+      shown: e?.visible !== false && e?.renderable !== false, playing: e?.mediaIsPlaying ?? null,
+      t: e?.mediaCurrentTime ?? null, of: e?.mediaDuration ?? null })),
+  };
+}, ids);
+async function burst(label, ids, fire) {
   const page = (await findGamePage()).page;
+  try { await cdp(page, "Page.bringToFront"); } catch (e) { info(`7. ${label}: could not bring the hidden login to the front (${e.message})`); }
+  const scr = await screenFor(true);
+  info(`7. ${label}: the hidden login's page is ${scr.visibility}${scr.focus ? ", focused" : ""}`);
   await watchHere();
   const go = fire();
   const end = Date.now() + 30000;
   let seen = [];
-  while (Date.now() < end && !seen.length) { await sleep(100); seen = await ev("window.__fxSeen", 3000).catch(() => []); }
-  const files = [];
-  if (seen.length) {
-    for (const ms of [250, 700, 1200, 1800]) {
-      await sleep(ms - (files.length ? [250, 700, 1200, 1800][files.length - 1] : 0));
-      try {
-        const shot = await cdp(page, "Page.captureScreenshot", { format: "png" });
-        const file = path.join(os.tmpdir(), `malus-effects-${label}-${ms}ms.png`);
-        fs.writeFileSync(file, Buffer.from(shot.data, "base64"));
-        files.push(file);
-      } catch (e) { info(`7. ${label}: no screenshot (${e.message})`); }
+  const files = [], moments = [];
+  try {
+    while (Date.now() < end && !seen.length) { await sleep(100); seen = await ev("window.__fxSeen", 3000).catch(() => []); }
+    if (seen.length) {
+      const t0 = Date.now();
+      for (const ms of [250, 700, 1200, 1800]) {
+        await sleep(Math.max(0, t0 + ms - Date.now()));
+        try { moments.push({ ms, ...(await liveNow(ids)) }); } catch (e) { moments.push({ ms, error: e.message }); }
+        try {
+          const shot = await cdp(page, "Page.captureScreenshot", { format: "png" });
+          const file = path.join(os.tmpdir(), `malus-effects-${label}-${ms}ms.png`);
+          fs.writeFileSync(file, Buffer.from(shot.data, "base64"));
+          files.push(file);
+        } catch (e) { info(`7. ${label}: no screenshot (${e.message})`); }
+      }
     }
-  }
+  } finally { await screenFor(false).catch(() => {}); }
   const r = await go;
   seen = await ev("window.__fxSeen", 3000).catch(() => []);
   check(seen.length > 0, `7. ${label}: the effects reached another screen (this hidden login): ${seen.map((x) => x.file).join(", ") || "none"}`, seen);
+  for (const m of moments) info(`7. ${label} at ${m.ms} ms: ${JSON.stringify(m)}`);
+  // on screen: some effect drawn, not see-through, with its video running (pixels aside)
+  const drawn = moments.flatMap((m) => (m.effects ?? []).map((e) => ({ ...e, ms: m.ms })))
+    .filter((e) => e.shown && e.alpha > 0.05 && (e.box?.w ?? 0) > 10 && (e.playing === true || Number(e.t) > 0));
+  check(drawn.length > 0, `7. ${label}: an effect was drawn and playing on this screen`, moments.map((m) => ({ ms: m.ms, effects: (m.effects ?? []).length, visibility: m.visibility })));
+  // the sizes, for the build thread to judge: the swing against the gap between the tokens, a splash against the token hit
+  const [a, d] = ids.map((id) => moments.find((m) => m.tokens?.[id])?.tokens?.[id]);
+  if (a && d) {
+    const gap = Math.hypot(a.x + a.w / 2 - (d.x + d.w / 2), a.y + a.h / 2 - (d.y + d.h / 2));
+    const first = drawn.find((e) => /melee|slash|dagger|sword|claw|bite/i.test(e.file));
+    const splash = drawn.find((e) => /liquid|splash/i.test(e.file));
+    info(`7. ${label}: tokens ${a.w} and ${d.w} px wide, ${Math.round(gap)} px apart; the swing ${first ? `${first.box.w} x ${first.box.h} px (${(Math.max(first.box.w, first.box.h) / Math.max(1, gap)).toFixed(2)} x the gap)` : "not caught"}; the splash ${splash ? `${splash.box.w} px (${(splash.box.w / Math.max(1, d.w)).toFixed(2)} x the token it is on)` : "not caught"}`);
+  }
   if (files.length) info(`7. ${label}: screenshots to look at: ${files.join(" ; ")}`);
   return r;
 }
@@ -440,7 +485,7 @@ async function screenshots() {
   const ct = await inPage((pc) => window.__ft.hub().tokens.find((t) => t.actorId === pc.id)?.id ?? null, setup.pc);
   info(`7. the hidden login looks at ${JSON.stringify(await look([ct, setup.foe.token]))}`);
   let T = await targets();
-  const h1 = await burst("human-pair", () => pcAttack(bigRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" }));
+  const h1 = await burst("human-pair", [ct, setup.foe.token], () => pcAttack(bigRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" }));
   if (h1?.r?.h) info(`7. human pair: ${h1.r.h.winner === "attacker" ? "a hit" : "a miss"}, ${partsOf((await fx("state")).plays.find((p) => p.key === keyOf(h1))).join(", ")}`);
   // a large creature against the copy
   const ogre = await inPage(async ({ pc, OGRE }) => {
@@ -455,10 +500,10 @@ async function screenshots() {
     return { id: o.id, size: [o.width, o.height], name: o.name };
   }, { pc: setup.pc, OGRE });
   if (ogre.error) { fail("7. a large creature for the second look", ogre.error); return; }
-  info(`7. ${OGRE}: ${ogre.size.join(" x ")} squares`);
+  info(`7. ${OGRE}: ${ogre.size.join(" x ")} squares, drawn ${JSON.stringify(await inPage((id) => { const t = canvas.tokens.get(id); return t ? { w: Math.round(t.w), h: Math.round(t.h), scale: [t.document.texture?.scaleX, t.document.texture?.scaleY] } : null; }, ogre.id))}`);
   await look([ct, ogre.id]);
   T = await targets();
-  await burst("large-creature", () => foeAttack(`> Attack: ${OGRE} on ${setup.pc.token}`, 10, { how: "sheet", roll: missRoll(T.pcDodge) }));
+  await burst("large-creature", [ogre.id, ct], () => foeAttack(`> Attack: ${OGRE} on ${setup.pc.token}`, 10, { how: "sheet", roll: missRoll(T.pcDodge) }));
 }
 
 await ev(`MalusFight.ask("quiet", true)`, 15000);
