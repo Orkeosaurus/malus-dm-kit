@@ -63,13 +63,17 @@ const PROBE = (names) => `(async () => {
     if (Array.isArray(v)) for (const e of v) if (e?.label) labels.push(String(e.label));
   }
   out.aaLabels = [...new Set(labels)];
+  // an item can carry its own animation too (Automated Animations' item flag), whatever the auto-recognition lists say
+  const own = (i) => { const f = i?.flags?.autoanimations; return !!f && Object.keys(f).length > 0 && f.isEnabled !== false; };
   const weapons = [];
-  for (const a of game.actors.filter((a) => a.type === "character" && a.getFlag("world", "tutorialCopy"))) for (const w of a.itemTypes?.weapon ?? []) weapons.push({ who: a.name, name: w.name });
+  for (const a of game.actors.filter((a) => a.type === "character" && a.getFlag("world", "tutorialCopy"))) for (const w of a.itemTypes?.weapon ?? []) weapons.push({ who: a.name, name: w.name, own: own(w) });
   try {
     const pack = game.packs.get("wfrp4e-core.actors"), e = (await pack.getIndex()).find((i) => i.name === "Human");
-    if (e) { const h = await pack.getDocument(e._id); for (const i of [...(h.itemTypes?.weapon ?? []), ...(h.itemTypes?.trait ?? []).filter((t) => t.system?.rollable?.damage)]) weapons.push({ who: "Core Human", name: i.name }); }
+    if (e) { const h = await pack.getDocument(e._id); for (const i of [...(h.itemTypes?.weapon ?? []), ...(h.itemTypes?.trait ?? []).filter((t) => t.system?.rollable?.damage)]) weapons.push({ who: "Core Human", name: i.name, own: own(i) }); }
   } catch {}
-  out.aaWouldPlay = weapons.filter((w) => out.aaLabels.some((l) => w.name.toLowerCase().includes(l.toLowerCase()))).map((w) => w.who + ": " + w.name);
+  out.aaWouldPlay = weapons.filter((w) => w.own || out.aaLabels.some((l) => w.name.toLowerCase().includes(l.toLowerCase())))
+    .map((w) => w.who + ": " + w.name + (w.own ? " (its own setting)" : ""));
+  out.aaItemsSetUp = game.items.filter(own).map((i) => i.name);   // the world's own items with an animation of their own
   out.weapons = weapons;
   // this login's and the engine's window's effects build, and the switches
   const ME = globalThis.MalusEffects;
@@ -94,7 +98,7 @@ const groups = Object.keys(D.GROUPS).sort(), live = [...p.weaponGroups].sort();
 check(JSON.stringify(groups) === JSON.stringify(live), "WFRP4e's weapon groups are the table's", { table: groups, system: live });
 check(!!p.here && p.here.build === E.BUILD, `this login runs effects ${E.BUILD} (reload it after the push)`, p.here);
 check(p.engine?.build === E.BUILD, `the engine's window (${p.engine?.user ?? "?"}) runs effects ${E.BUILD} (F5 the Gamemaster window after the push)`, p.engine);
-info(`Automated Animations: ${JSON.stringify(p.modules.autoanimations)}; world settings stored for it: ${p.aaStored.join(", ") || "none (never set up)"}; auto-recognition labels: ${p.aaLabels.length}; it would play for: ${p.aaWouldPlay.join(", ") || "none of the sandbox copies' or a Core Human's weapons"}`);
+info(`Automated Animations: ${JSON.stringify(p.modules.autoanimations)}; world settings stored for it: ${p.aaStored.join(", ") || "none (never set up)"}; auto-recognition labels: ${p.aaLabels.length}; world items with their own: ${p.aaItemsSetUp.join(", ") || "none"}; it would play for: ${p.aaWouldPlay.join(", ") || "none of the sandbox copies' or a Core Human's weapons"}`);
 info(`Sequencer's own switches: ${JSON.stringify(p.sequencerSettings)}`);
 info(`Malus settings: ${JSON.stringify(p.settings)}; users' switches: ${JSON.stringify(p.userSwitches)}`);
 info(`weapons looked at: ${p.weapons.map((w) => `${w.who}: ${w.name} -> ${E.pickAttack({ name: w.name, type: "weapon" }).anim ?? "none"}`).join("; ")}`);

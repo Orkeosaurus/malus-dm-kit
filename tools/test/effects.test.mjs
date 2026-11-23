@@ -351,6 +351,19 @@ test("play: nothing with Fight effects off, on another scene, or at a token hidd
   assert.match(E.play(info({ wounds: 3 })).skipped, /every user/);
 });
 
+test("play: an effect that fails to build or play is kept with its error, for the PC test (the fight never sees it)", async () => {
+  fakeFoundry({ tokens: { A: docOf(TOKENS.attacker), B: docOf(TOKENS.defender) } });
+  const old = MockSequence.prototype.play;
+  MockSequence.prototype.play = function () { this.played++; return Promise.reject(new Error("no such file")); };
+  try {
+    const r = E.play(info({ wounds: 3 }), { t0: 0 });
+    await sleep(0);
+    assert.equal(r.error, "no such file");
+    MockSequence.prototype.play = function () { throw new Error("Sequencer broke"); };
+    assert.equal(E.play(info({ wounds: 3 }), { t0: 0 }).error, "Sequencer broke");
+  } finally { MockSequence.prototype.play = old; }
+});
+
 test("initEffects: the hook plays after the engine moves on (nothing waits), once per attack; the switches reach the user's flag", async () => {
   const f = fakeFoundry({ tokens: { A: docOf(TOKENS.attacker), B: docOf(TOKENS.defender) } });
   E.initEffects();

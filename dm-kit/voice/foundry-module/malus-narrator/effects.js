@@ -13,6 +13,7 @@
 // its own user, and the table GM's window reads them for Sequencer's forUsers().
 // Pure parts are exported and tested in tools/test/effects.test.mjs. Campaign-neutral: no campaign, PC or player name.
 import { DATA, databaseNames } from "./effects-data.js";
+import { itemFacts } from "./fight.js";   // the item as the fight's hook carries it, for the preloader
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
@@ -166,18 +167,18 @@ export const effectsOn = () => setting("fightEffects", true) !== false;
 const clock = () => globalThis.performance?.now?.() ?? Date.now();
 
 export function registerEffectSettings() {
-  const S = G().settings;
-  S.register(MOD, "fightEffects", {
+  const settings = G().settings;
+  settings.register(MOD, "fightEffects", {
     name: "Fight effects",
     hint: "Swings, shots, hits and blood shown on the map when code settles an attack (Sequencer and the free JB2A pack). Off: attacks show nothing. Keep Automated Animations off while this is on, or an attack can show twice.",
     scope: "world", config: true, type: Boolean, default: true,
   });
-  S.register(MOD, "effectsMine", {
+  settings.register(MOD, "effectsMine", {
     name: "Show effects on my screen",
     hint: "Fight effects on this login. Off: you see none (the others still do).",
     scope: "client", config: true, type: Boolean, default: true, onChange: () => writeSwitches(),
   });
-  S.register(MOD, "effectsShake", {
+  settings.register(MOD, "effectsShake", {
     name: "Shake my screen on a Critical Wound and a gunshot",
     hint: "Off: the effects still play, but your view never shakes.",
     scope: "client", config: true, type: Boolean, default: true, onChange: () => writeSwitches(),
@@ -199,7 +200,7 @@ const S = { build: BUILD, plays: [], last: null };
 const record = (r) => { S.plays = [...S.plays, r].slice(-40); if (r.plan?.length && !r.skipped) S.last = r; return r; };
 
 // Play one settled attack's effects in this window (Sequencer sends them to every user it names). Answers what it did,
-// for MalusEffects.plays: { at, key, plan, users, shakeUsers, startMs } or { skipped: why }.
+// for MalusEffects.plays: { at, key, plan, users, shakeUsers, startMs, error? } or { skipped: why }.
 export function play(info, { t0 = clock() } = {}) {
   const base = { at: Date.now(), key: info?.handlerId ?? info?.messageId ?? null, sceneId: info?.sceneId ?? null };
   if (!effectsOn()) return record({ ...base, skipped: "Fight effects is off" });
@@ -215,14 +216,17 @@ export function play(info, { t0 = clock() } = {}) {
   if (!plan.length) return record({ ...base, plan, skipped: "nothing to show" });
   const who = audience(G().users);
   if (!who.effects.length) return record({ ...base, plan, skipped: "every user has effects off" });
-  const seq = build(plan, { Sequence: Seq, tokens: { attacker: a?.object ?? null, defender: d?.object ?? null }, users: who.effects, shakeUsers: who.shake });
-  try { seq.play()?.catch?.((e) => console.warn("Malus effects | play", e)); } catch (e) { console.warn("Malus effects | play", e); }
-  return record({ ...base, plan, users: who.effects.length, shakeUsers: who.shake.length, startMs: Math.round(clock() - t0) });
+  const r = record({ ...base, plan, users: who.effects.length, shakeUsers: who.shake.length });
+  const broke = (e) => { r.error = String(e?.message ?? e); console.warn("Malus effects | play", e); };
+  try {
+    const seq = build(plan, { Sequence: Seq, tokens: { attacker: a?.object ?? null, defender: d?.object ?? null }, users: who.effects, shakeUsers: who.shake });
+    const going = seq.play();
+    r.startMs = Math.round(clock() - t0);
+    Promise.resolve(going).catch(broke);   // a file that will not load, found out later: kept on the record
+  } catch (e) { broke(e); }
+  return r;
 }
 
-// The item as the hook carries it (fight.js settledInfo does the same for a settled attack)
-const itemFacts = (i) => ({ name: i?.name ?? "", type: i?.type ?? "", group: i?.type === "weapon" ? String(i.system?.weaponGroup?.value ?? "") : "",
-  ranged: i?.system?.isRanged === true || i?.isRanged === true || i?.system?.attackType === "ranged" });
 // What a fighter's weapons in hand and attack traits will play, for the preloader
 export function filesFor(actors, data = DATA) {
   const P = data.PIECES;
