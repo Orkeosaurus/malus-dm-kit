@@ -420,3 +420,51 @@ test("preparePCAttack: the named token, the player's own target from the sheet, 
   assert.deepEqual(await F.preparePCAttack(pcActor(), sword, "Bandit 1", { button: true }), { targets: null, modifier: 0 }, "engine off: as before");
   delete globalThis.canvas;
 });
+
+// ---------- effects on the map (issue #50): what the "malusFightSettled" hook carries to effects.js ----------
+test("defenceKind: what the defender rolled, as effects.js reads it (a parry sparks)", () => {
+  assert.equal(F.defenceKind(null), "", "unopposed");
+  assert.equal(F.defenceKind({ item: { type: "weapon", name: "Hand Weapon", system: { isMelee: true } } }), "melee");
+  assert.equal(F.defenceKind({ item: { type: "weapon", name: "Shield", system: { isMelee: true } } }), "melee", "a shield blocks");
+  assert.equal(F.defenceKind({ item: { type: "trait", name: "Weapon", system: { isMelee: true } } }), "melee");
+  assert.equal(F.defenceKind({ item: { type: "skill", name: "Dodge" } }), "dodge");
+  assert.equal(F.defenceKind({ item: null, context: { title: "Dodge Test" } }), "dodge", "an untrained Dodge");
+  assert.equal(F.defenceKind({ item: { type: "skill", name: "Cool" } }), "other");
+  assert.equal(F.defenceKind({ item: { type: "weapon", name: "Bow", system: { isRanged: true } } }), "other");
+});
+
+test("settledInfo: plain facts only, the brief's shape, with the right side for each Critical Wound", () => {
+  const sword = { name: "Hand Weapon", type: "weapon", system: { weaponGroup: { value: "basic" }, isMelee: true } };
+  const i = F.settledInfo({ handlerId: "h1", sceneId: "s1", attacker: { tokenId: "a", hidden: false }, defender: { tokenId: "d", hidden: true },
+    item: sword, winner: "attacker", defence: "dodge", wounds: 4,
+    crits: [{ side: "defender", on: "Bandit", death: false, name: "Gash" }, { side: "attacker", on: "Bandit", death: true },
+      { side: "defender", on: "Bandit", deflected: "Mail Shirt" }], fumble: false, down: true });
+  assert.deepEqual(i, { handlerId: "h1", messageId: null, sceneId: "s1", attacker: { tokenId: "a", hidden: false }, defender: { tokenId: "d", hidden: true },
+    item: { name: "Hand Weapon", type: "weapon", group: "basic", ranged: false }, winner: "attacker", defence: "dodge", wounds: 4,
+    crits: [{ on: "defender", death: false }, { on: "attacker", death: true }], fumble: false, down: true }, "a Critical Wound turned by armour is none");
+  const shot = F.settledInfo({ messageId: "m1", sceneId: "s1", attacker: { tokenId: "a" }, defender: { tokenId: "d" },
+    item: { name: "Bow", type: "weapon", system: { weaponGroup: { value: "bow" }, isRanged: true } }, winner: "defender" });
+  assert.deepEqual(shot.item, { name: "Bow", type: "weapon", group: "bow", ranged: true });
+  assert.equal(shot.handlerId, null);
+  assert.equal(shot.messageId, "m1");
+  assert.equal(shot.defence, "");
+  assert.equal(shot.wounds, 0);
+  const bite = F.settledInfo({ item: { name: "Bite", type: "trait", system: { rollable: { damage: true } } }, winner: "attacker", wounds: -2 });
+  assert.deepEqual(bite.item, { name: "Bite", type: "trait", group: "", ranged: false });
+  assert.equal(bite.wounds, 0, "never below 0");
+  assert.deepEqual(bite.attacker, { tokenId: null, hidden: false }, "no token: nothing is drawn there");
+  const fall = F.settledInfo({ defender: { tokenId: "d" }, item: null, winner: "attacker", wounds: 6 });
+  assert.equal(fall.item, null, "a > Damage: line: blood only");
+  assert.equal(fall.wounds, 6);
+  JSON.stringify(i);   // plain values: nothing live goes through the hook
+});
+
+test("fightSettled: one call of the hook, and a throwing listener never reaches the fight", () => {
+  const seen = [];
+  const old = globalThis.Hooks;
+  globalThis.Hooks = { callAll: (name, info) => { seen.push([name, info]); throw new Error("a listener broke"); } };
+  try {
+    assert.doesNotThrow(() => F.fightSettled({ handlerId: "h1" }));
+    assert.deepEqual(seen, [["malusFightSettled", { handlerId: "h1" }]]);
+  } finally { globalThis.Hooks = old; }
+});

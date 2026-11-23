@@ -5,6 +5,7 @@ import "./worldcli-quiet.js";   // World CLI connects only from the hidden Claud
 import "./welcome-quiet.js";    // modules' welcome windows (Isometric Perspective) stay shut on load
 import "./common-tongue.js";    // every PC speaks Reikspiel in Polyglot's chat languages (Core pp. 35, 124)
 import { registerFightSettings } from "./fight.js";   // fights by code: its on/off setting is made at init
+import { registerEffectSettings } from "./effects.js";   // fight effects on the map: its switches are made at init
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
 let lastId = null;
@@ -14,7 +15,7 @@ globalThis.MalusNarrator = { lastPlayed: null };
 // while the GM login stays open: the GM window keeps running the table but stays quiet, so the
 // voice is heard once. Who that is comes from Foundry (party.js), not from a name in the code.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
-Hooks.once("init", () => { registerPartySettings(); registerFightSettings(); });
+Hooks.once("init", () => { registerPartySettings(); registerFightSettings(); registerEffectSettings(); });
 
 async function readFeed() {
   try {
@@ -76,4 +77,5 @@ Hooks.once("ready", async () => {
   try { (await import("./look.js")).initLook(); } catch (e) { console.error("Malus DM | /look failed to load", e); }
   try { (await import("./gm-screen.js")).initGmScreen(); } catch (e) { console.error("Malus DM | GM screen beside the map failed to load", e); }
   try { (await import("./fight.js")).initFight(); } catch (e) { console.error("Malus DM | fights by code failed to load", e); }
+  try { (await import("./effects.js")).initEffects(); } catch (e) { console.error("Malus DM | fight effects failed to load", e); }
 });

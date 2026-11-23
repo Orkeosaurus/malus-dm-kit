@@ -541,6 +541,8 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   damage, 4 after armour and Toughness. <PC> Wounds 12 -> 8. Advantage: Bandit 2 has 1, <PC> 0.
   Round 2. Next: <PC>'s turn.` Tell that, no more: never set or apply what it gave, take the round
   and turn from it, and tell a miss as a miss (turned aside, wide), with nothing it did not give.
+- **The map shows each blow by itself (2026-11-23):** a swing or shot, the impact, blood when Wounds
+  are lost. Never describe an animation or ask for one; the story still tells the blow in words.
 - `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free]`, one per
   attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`), then end your reply: code rolls
   it, a PC's player defends (Rule Zero), and the result comes back. That can take a minute or two:
