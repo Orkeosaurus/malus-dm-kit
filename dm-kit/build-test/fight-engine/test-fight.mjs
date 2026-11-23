@@ -205,6 +205,27 @@ if (crit?.r?.line) {
   if (!hit && last?.h?.winner === "attacker") hit = { r: last };
 }
 
+// ---------- 2g, 2h. a Critical Wound that rolls its own test as it lands (PC step 2026-11-23: Broken Nose on a PC
+// hung the engine, its Endurance dialog open in the Gamemaster window). Broken Nose, put on by the engine's own call.
+const BROKEN_NOSE = "Compendium.wfrp4e-core.items.fIjnRUF4xplU2mhP";   // Head Critical Wounds (Up In Arms) 51-55
+{
+  await fresh();
+  const t0 = Date.now();
+  const n = await ev(`MalusFight.ask("crit", ${JSON.stringify({ actorUuid: setup.foe.uuid, itemUuid: BROKEN_NOSE })})`, 20000).catch((e) => ({ error: e.message }));
+  const ms = Date.now() - t0;
+  check(n?.landed === true && n?.autoRolled === true, "2g. an NPC's Critical Wound with its own test lands, its test rolled by code", n);
+  check(ms < 8000, "2g. and the engine did not wait on it", ms);
+  const has = await inPage((foe) => (fromUuidSync(foe.uuid)?.items ?? []).some((i) => i.type === "critical" && /broken nose/i.test(i.name)), setup.foe);
+  check(has, "2g. the Critical Wound is on its sheet", has);
+  const t1 = Date.now();
+  const p = await ev(`MalusFight.ask("crit", ${JSON.stringify({ actorUuid: setup.pc.uuid, itemUuid: BROKEN_NOSE })})`, 20000).catch((e) => ({ error: e.message }));
+  const ms2 = Date.now() - t1;
+  check(ms2 < 10000 && !p?.error && !p?.autoRolled, "2h. a PC's Critical Wound with its own test: the engine answers at once and never rolls the test itself (Rule Zero)", { ...p, ms: ms2 });
+  info(`2h. ${p?.waits ? `its test waits in ${p.waits}` : p?.landed ? "it landed (someone rolled the test)" : JSON.stringify(p)}`);
+  const closed = await ev(`MalusFight.ask("closeTests", ${JSON.stringify({ actorUuid: setup.pc.uuid })})`, 15000).catch(() => 0);
+  info(`2h. test dialogs closed in the engine's window: ${closed} (a player's window closes its own; the sandbox reset takes the wound off)`);
+}
+
 // ---------- 3. the double damage of 2026-11-20: Apply Damage pressed on a card the engine applied ----------
 const card = hit?.r?.h?.result ?? dodge?.r?.h?.result;
 if (!card) fail("3. there is an applied card to press Apply Damage on");

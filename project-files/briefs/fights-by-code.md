@@ -296,6 +296,15 @@ What the first scripted fight found (`test-fight.mjs`), fixed in the cloud the s
   in the engine's window, and a window that is minimized or behind another never draws them. The engine now posts the
   roll itself and reads the table at that number with no dice of its own to wait for (`openTable`, for the Critical
   Wound tables and Oops!); the 3D dice still show wherever a window draws them.
+- Third run: the probe and the scripted fight passed every check; the fight with the DM passed its checks too, but the
+  Bandit's second hit on the PC stalled the engine for good. Its Critical Wound (Broken Nose) carries an "immediate"
+  script that rolls an Endurance test (`setupSkill` with no skipDialog): the system opens its dialog in the window
+  that puts the item on and waits there, and the crit's Wounds and Conditions land only after it. So the DM never got
+  that attack's line and gave the Bandit a second turn. Many Critical Wounds in the Up in Arms tables have such a test.
+  The engine now puts a Critical Wound on through `putCrit`: a PC's goes to the window of a player of theirs who is in
+  (their dialog, their roll: Rule Zero), else the window that plays them; an NPC's test is rolled by code as its
+  dialog stands; the engine waits 4 s at most, and the line says where a test still waits ("not yours to roll") or
+  that code rolled it. New PC-step checks 2g (an NPC's, rolled by code) and 2h (a PC's, never rolled by code).
 - Everything else passed: each hit applied once and by the card's amount, Advantage, the line against the sheet,
   0 Wounds, the 2026-11-20 double damage (Apply Damage pressed three ways changed nothing), a sheet-rolled Dodge
   resolved once, and the fight with the DM (`play-fight.mjs`: six turns, no Wounds set by the DM, 1.29 requests a

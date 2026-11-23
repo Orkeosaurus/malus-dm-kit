@@ -22,18 +22,20 @@
 // no Condition without a rule, Up in Arms crits/Bleeding/Shields and stat blocks as the system has them.
 // Pure parts are exported and tested in tools/test/fight.test.mjs. Campaign-neutral: no campaign, PC or
 // player name in this file.
-import { pcOf } from "./party.js";
+import { pcOf, playersOf } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-21";
+export const BUILD = "fights-by-code 2026-11-23";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
 const WANT_MS = 10 * 60 * 1000;    // a "defend:" or "free" word in the DM's line holds this long
 const YOUNG_MS = 60000;            // the guard holds a fresh result this long while the engine works on it
+const CRIT_WAIT_MS = 4000;         // a Critical Wound's item is waited for this long (its own test may be open)
+const CRIT_TAKE_MS = 1500;         // a player's window says it took a PC's Critical Wound within this
 
 // ====================================================================== pure parts
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -200,7 +202,9 @@ function critText(c) {
   if (c.error) return `A Critical Wound to ${c.on}'s ${c.loc} is due, but ${c.error}: roll it from the card.`;
   const mod = c.modifier ? ` ${signed(c.modifier)}` : "";
   const w = c.wounds && !/^0$/.test(String(c.wounds)) ? ` (${c.wounds} Wounds)` : "";
-  return `Critical Wound to ${c.on}'s ${c.loc}, rolled ${c.roll}${mod}: ${c.name}${w}.${c.text ? ` ${c.text}` : ""}`;
+  const own = c.waits ? ` Its own test waits in ${c.waits}: its Wounds and Conditions land once it is rolled (not yours to roll).`
+    : c.autoRolled ? " Its own test was rolled by code in the open, and what it gives is applied." : "";
+  return `Critical Wound to ${c.on}'s ${c.loc}, rolled ${c.roll}${mod}: ${c.name}${w}.${c.text ? ` ${c.text}` : ""}${own}`;
 }
 const advText = (adv) => {
   const e = Object.entries(adv ?? {});
@@ -276,7 +280,7 @@ async function until(fn, ms, step = 100) {
 // A Critical Wound's own Wounds land a moment after its item does (the system's _onCreate does not wait for its
 // update): wait for them, so 0 Wounds and the line both see the sheet as it ends up. now: the Wounds before them.
 export async function afterCrits(actor, crits, now, ms = 2000) {
-  const due = (crits ?? []).some((c) => !c?.error && !c?.deflected && (c?.death || Number(c?.wounds) > 0));
+  const due = (crits ?? []).some((c) => !c?.error && !c?.deflected && !c?.waits && (c?.death || Number(c?.wounds) > 0));
   if (due && now > 0) await until(() => wounds(actor) !== now, ms);
   return wounds(actor);
 }
@@ -438,6 +442,59 @@ export async function openTable(T, key, modifier = 0, { Roll = globalThis.Roll }
   return r ? { ...r, roll: roll.dice?.[0]?.total ?? roll.total - modifier } : null;
 }
 
+// A Critical Wound's item can roll a test as it lands ("Make a Challenging (+0) Endurance Test, or ..."): the system
+// opens its dialog in the window that puts the item on and waits there, and the crit's Wounds and Conditions land
+// only after it (PC step 2026-11-23: Broken Nose on a PC hung the engine, and the GM window held the PC's test).
+// So a PC's goes to the window of a player of theirs who is in, who rolls it (Rule Zero); with none in, the window
+// that plays them (this one). An NPC's test is rolled by code as its dialog stands. The engine waits a moment, never
+// more: { landed } when the item is on, else { waits: where its test is open }; autoRolled when code rolled it.
+const critAsks = new Map();
+export function critReply(m) { if (m?.to === G()?.user?.id) critAsks.get(m.id)?.(m); }
+export async function critAsk(q) {   // a player's window: put on its own PC's Critical Wound, and say so
+  const g = G();
+  if (q?.to !== g.user.id) return;
+  const a = globalThis.fromUuidSync?.(q.actorUuid);
+  if (!a?.isOwner) return;            // no word: the engine puts it on itself
+  const say = (x) => { try { g.socket.emit(CHANNEL, { fightCritReply: { id: q.id, to: q.from, ...x } }); } catch {} };
+  say({ taken: true });
+  try { await a.createEmbeddedDocuments("Item", [q.data]); } catch (e) { console.warn("Malus fight | crit item", e); }
+  say({ done: true });
+}
+export async function putCrit(actor, data, { wait = CRIT_WAIT_MS, take = CRIT_TAKE_MS } = {}) {
+  const g = G();
+  const pc = isPCActor(actor);
+  const player = pc ? playersOf(actor).find((u) => u.active && u.id !== g.user.id) : null;
+  if (player) {
+    const id = Math.random().toString(36).slice(2);
+    const got = await new Promise((resolve) => {
+      let taken = false;
+      const end = (v) => { critAsks.delete(id); clearTimeout(t1); clearTimeout(t2); resolve(v); };
+      const t1 = setTimeout(() => { if (!taken) end("none"); }, take);
+      const t2 = setTimeout(() => end("waiting"), wait);
+      critAsks.set(id, (m) => { if (m.taken) taken = true; if (m.done) end("landed"); });
+      try { g.socket.emit(CHANNEL, { fightCrit: { id, to: player.id, from: g.user.id, actorUuid: actor.uuid, data } }); } catch { end("none"); }
+    });
+    if (got === "landed") return { landed: true };
+    if (got === "waiting") return { landed: false, waits: `${player.name}'s window` };
+    // "none": their window has no engine of this build (not reloaded since the push): put it on here
+  }
+  let autoRolled = false, off = null;
+  if (!pc) {   // an NPC's own test: rolled as its dialog stands (Challenging, as the item says)
+    const H = globalThis.Hooks;
+    const seen = (app) => {
+      if (!(app?.actor?.uuid === actor.uuid || app?.actor?.id === actor.id) || typeof app?.bypass !== "function") return;
+      setTimeout(() => { try { (app.form ?? app.element)?.requestSubmit?.(); autoRolled = true; } catch (e) { console.warn("Malus fight | crit test", e); } }, 0);
+    };
+    H?.on?.("renderApplicationV2", seen);
+    off = () => { off = null; H?.off?.("renderApplicationV2", seen); };
+  }
+  const made = Promise.resolve().then(() => actor.createEmbeddedDocuments("Item", [data])).then(() => true, (e) => { console.warn("Malus fight | crit item", e); return true; });
+  if (off) { made.finally(() => off?.()); setTimeout(() => off?.(), 60000)?.unref?.(); }   // (unref: Node's tests only)
+  const landed = await Promise.race([made, sleep(wait).then(() => false)]);
+  if (!landed) return { landed: false, waits: "the Gamemaster window" };
+  return autoRolled ? { landed: true, autoRolled: true } : { landed: true };
+}
+
 // a Critical Wound: roll its table in the open, show the card, put it on the actor (its Wounds and effects apply)
 async function critical(actor, loc, modifier = 0) {
   const t = G().wfrp4e?.tables;
@@ -454,7 +511,9 @@ async function critical(actor, loc, modifier = 0) {
     delete data._id;
     if (data.type === "critical") data.system.location = { ...(data.system.location ?? {}), key: loc, value: config().locations?.[loc] ?? loc };
     try { await new globalThis.Item.implementation(data).postItem?.(undefined, {}); } catch (e) { console.warn("Malus fight | crit card", e); }
-    await actor.createEmbeddedDocuments("Item", [data]);
+    const put = await putCrit(actor, data);
+    if (put.waits) out.waits = put.waits;
+    if (put.autoRolled) out.autoRolled = true;
     out.name = data.name;
     out.text = strip(data.system?.description?.value).slice(0, 600);
     out.wounds = data.system?.wounds?.value ?? "";
@@ -946,6 +1005,21 @@ const TEST_RUNS = {
   attack: async ({ line, mode }) => { const t = await npcAttack(parseAttackLine(line), mode); return { ok: !!t?.result, messageId: t?.context?.messageId ?? t?.message?.id ?? null }; },
   damage: async ({ line, mode }) => { await namedDamage(parseDamageLine(line), mode); return true; },
   note: ({ line }) => noteTestLine(line),
+  // a Critical Wound put on as the engine puts one on (its own test routed or rolled), and the test dialogs it left
+  crit: async ({ actorUuid, itemUuid }) => {
+    const a = globalThis.fromUuidSync?.(actorUuid), item = await globalThis.fromUuid(itemUuid);
+    if (!a || item?.documentName !== "Item") throw new Error("no such actor or item");
+    const data = item.toObject();
+    delete data._id;
+    return putCrit(a, data);
+  },
+  closeTests: async ({ actorUuid }) => {
+    let n = 0;
+    for (const app of globalThis.foundry?.applications?.instances?.values?.() ?? []) {
+      if (typeof app?.bypass === "function" && app.actor?.uuid === actorUuid) { try { await app.close(); n++; } catch {} }
+    }
+    return n;
+  },
 };
 const asked = new Map();
 async function ask(run, args) {
@@ -987,6 +1061,8 @@ export function initFight() {
   G().socket.on(CHANNEL, (msg) => {
     if (msg?.fight) onOffer(msg.fight);
     if (msg?.fightChoice) onChoice(msg.fightChoice);
+    if (msg?.fightCrit) critAsk(msg.fightCrit).catch((e) => console.warn("Malus fight | crit ask", e));
+    if (msg?.fightCritReply) critReply(msg.fightCritReply);
     if (msg?.fightTest) onTestAsk(msg.fightTest);
     if (msg?.fightTestReply?.to === G().user.id) asked.get(msg.fightTestReply.id)?.(msg.fightTestReply);
   });

@@ -245,6 +245,89 @@ test("openTable: a table rolled in the open never waits for the 3D dice (a windo
   assert.equal(calls.looked.at(-1).lookup, 81);
 });
 
+// ---------- a Critical Wound that rolls a test as it lands (PC step 2026-11-23: Broken Nose hung the engine) ----------
+function crits({ me = "gm1", players = [], emit = () => {}, owner = true } = {}) {
+  const hooks = new Map();
+  globalThis.Hooks = { on: (n, f) => { hooks.set(n, f); return 1; }, off: (n) => { hooks.delete(n); }, callAll() {} };
+  const users = [{ id: "gm1", name: "Gamemaster", isGM: true, active: true }, ...players];
+  globalThis.game = { user: users.find((u) => u.id === me) ?? { id: me, name: me, isGM: false }, users, socket: { emit, on() {} }, settings: { get: () => true } };
+  globalThis.fromUuidSync = () => ({ isOwner: owner, createEmbeddedDocuments: async () => { calls.made.push(me); return []; } });
+  const calls = { made: [] };
+  return { hooks, calls };
+}
+const hang = () => new Promise(() => {});
+const npc = (make) => ({ type: "npc", uuid: "Actor.n1", id: "n1", testUserPermission: () => false, createEmbeddedDocuments: make });
+const pcA = (make) => ({ type: "character", uuid: "Actor.p", id: "p", testUserPermission: (u) => u.id === "p1", createEmbeddedDocuments: make });
+const P1 = { id: "p1", name: "Sable", isGM: false, active: true };
+
+test("putCrit: an NPC's Critical Wound lands, or the engine moves on; its own test is rolled by code", async () => {
+  crits();
+  assert.deepEqual(await F.putCrit(npc(async () => []), {}), { landed: true });
+  assert.deepEqual(await F.putCrit(npc(hang), {}, { wait: 50 }), { landed: false, waits: "the Gamemaster window" }, "a test the code cannot roll never holds the fight up");
+  const { hooks } = crits();
+  let submitted = false;
+  const a = npc(() => new Promise((res) => {   // the system opens the item's test dialog and waits for it
+    setTimeout(() => hooks.get("renderApplicationV2")?.({ actor: a, bypass() {}, element: { requestSubmit: () => { submitted = true; res([]); } } }), 5);
+  }));
+  assert.deepEqual(await F.putCrit(a, {}, { wait: 500 }), { landed: true, autoRolled: true });
+  assert.ok(submitted, "the NPC's test is rolled as its dialog stands");
+  assert.ok(!hooks.has("renderApplicationV2"), "and the watch on dialogs is gone after");
+  const other = { actor: { uuid: "Actor.someone", id: "x" }, bypass() {}, element: { requestSubmit: () => { throw new Error("not this one"); } } };
+  const b = npc(() => new Promise((res) => setTimeout(() => { hooks.get("renderApplicationV2")?.(other); res([]); }, 5)));
+  assert.deepEqual(await F.putCrit(b, {}, { wait: 500 }), { landed: true }, "someone else's dialog is left alone");
+});
+
+test("putCrit: a PC's Critical Wound goes to the window of their player, who rolls its test (Rule Zero)", async () => {
+  const sent = [];
+  const reply = (...ms) => (ch, msg) => { if (msg.fightCrit) { sent.push(msg.fightCrit); setTimeout(() => ms.forEach((m) => F.critReply({ id: msg.fightCrit.id, to: "gm1", ...m })), 5); } };
+  let local = 0;
+  const here = async () => { local++; return []; };
+  let t = crits({ players: [P1], emit: reply({ taken: true }, { done: true }) });
+  assert.deepEqual(await F.putCrit(pcA(here), { name: "Broken Nose" }, { wait: 300, take: 100 }), { landed: true });
+  assert.equal(sent.at(-1).to, "p1");
+  assert.equal(sent.at(-1).actorUuid, "Actor.p");
+  assert.equal(sent.at(-1).data.name, "Broken Nose");
+  assert.equal(local, 0, "not put on here as well");
+  t = crits({ players: [P1], emit: reply({ taken: true }) });
+  assert.deepEqual(await F.putCrit(pcA(here), {}, { wait: 100, take: 50 }), { landed: false, waits: "Sable's window" }, "its test is open on their screen");
+  assert.equal(local, 0);
+  t = crits({ players: [P1], emit: reply() });
+  assert.deepEqual(await F.putCrit(pcA(here), {}, { wait: 300, take: 50 }), { landed: true }, "a player window without the engine: put on here");
+  assert.equal(local, 1);
+  t = crits({ players: [{ ...P1, active: false }] });
+  assert.deepEqual(await F.putCrit(pcA(hang), {}, { wait: 50 }), { landed: false, waits: "the Gamemaster window" }, "no player in: the GM window plays them");
+  assert.ok(!t.hooks.has("renderApplicationV2"), "and a PC's test is never rolled by code");
+});
+
+test("critAsk: the player's window puts its own PC's Critical Wound on, and says so", async () => {
+  const out = [];
+  let t = crits({ me: "p1", players: [P1], emit: (ch, m) => out.push(m.fightCritReply) });
+  await F.critAsk({ id: "c1", to: "p1", from: "gm1", actorUuid: "Actor.p", data: {} });
+  assert.deepEqual(out.map((m) => [m.id, m.to, !!m.taken, !!m.done]), [["c1", "gm1", true, false], ["c1", "gm1", false, true]]);
+  assert.deepEqual(t.calls.made, ["p1"]);
+  out.length = 0;
+  await F.critAsk({ id: "c2", to: "p9", from: "gm1", actorUuid: "Actor.p", data: {} });
+  assert.equal(out.length, 0, "not for this window");
+  t = crits({ me: "p1", players: [P1], owner: false, emit: (ch, m) => out.push(m.fightCritReply) });
+  await F.critAsk({ id: "c3", to: "p1", from: "gm1", actorUuid: "Actor.p", data: {} });
+  assert.equal(out.length, 0, "not their PC: no word, so the engine puts it on itself");
+  assert.deepEqual(t.calls.made, []);
+});
+
+test("a Critical Wound's own test in the line: waiting on a screen, or rolled by code", () => {
+  const c = { on: "Gundrik", loc: "head", roll: 22, modifier: 0, name: "Broken Nose", wounds: "2", text: "Make a Challenging (+0) Endurance Test." };
+  const l = F.resultLine({ ...hit, crits: [{ ...c, waits: "Sable's window" }] });
+  assert.match(l, /Broken Nose \(2 Wounds\)\. Make a Challenging \(\+0\) Endurance Test\. Its own test waits in Sable's window: its Wounds and Conditions land once it is rolled \(not yours to roll\)\./);
+  assert.match(F.resultLine({ ...hit, crits: [{ ...c, on: "Bandit 2", autoRolled: true }] }), /Endurance Test\. Its own test was rolled by code in the open, and what it gives is applied\./);
+});
+
+test("afterCrits: a Critical Wound still waiting on its test is not waited for", async () => {
+  const actor = { system: { status: { wounds: { value: 5 } } } };
+  const t0 = Date.now();
+  assert.equal(await F.afterCrits(actor, [{ on: "Gundrik", wounds: "2", waits: "Sable's window" }], 5), 5);
+  assert.ok(Date.now() - t0 < 100);
+});
+
 // ---------- the guard and the panel's question, on a mock Foundry ----------
 function foundry({ engine = true, tableGM = true, messages = [] } = {}) {
   const byId = new Map(messages.map((m) => [m.id, m]));
