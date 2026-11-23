@@ -67,7 +67,8 @@ export const STATE = `(() => ({ world: game.world?.id ?? null, ready: !!game.rea
   build: globalThis.MalusFight?.build ?? null, here: globalThis.MalusFight?.tableGM?.() ?? null, running: globalThis.MalusFight?.running?.() ?? null,
   active: game.scenes.active ? { id: game.scenes.active.id, name: game.scenes.active.name } : null }))()`;
 
-async function reloadClaude() {
+// reload the hidden login's page and wait for the world in it (a test whose own build changed calls it too)
+export async function reloadClaude() {
   let was = null;
   try { was = await ev("performance.timeOrigin", 5000); } catch {}
   try { await ev("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}

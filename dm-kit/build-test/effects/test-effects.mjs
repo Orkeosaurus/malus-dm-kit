@@ -29,7 +29,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { F, FOE, sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";
+import { F, FOE, sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, reloadClaude, install } from "../fight-engine/fight-lib.mjs";
 import { cdp, installMeasure, SHOT_CSS, SHOT_CSS_LIST, screenFor } from "./fx-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -43,7 +43,11 @@ const { prevScene } = await ready();
 const before = await campaign();
 const fx = (run, args) => ev(`MalusEffects.ask(${JSON.stringify(run)}${args !== undefined ? `, ${JSON.stringify(args)}` : ""})`, 20000);
 {
-  const here = await ev("globalThis.MalusEffects?.build ?? null", 5000);
+  let here = await ev("globalThis.MalusEffects?.build ?? null", 5000);
+  if (here !== E.BUILD) {   // the push changed only the effects: this login still runs the old ones
+    info(`this login runs effects ${here ?? "none"}: reloading it`);
+    if (await reloadClaude()) { await inPage(install); here = await ev("globalThis.MalusEffects?.build ?? null", 5000); }
+  }
   check(here === E.BUILD, `0. this login runs effects ${E.BUILD}`, here);
   let st;
   try { st = await fx("state"); } catch (e) { st = { error: e.message }; }
@@ -440,11 +444,15 @@ async function burst(label, ids, fire) {
   // what the engine planned for this attack, piece by piece: each one with a file must be on the map
   const play = (await fx("state")).plays.find((p) => p.key === keyOf(r));
   for (const piece of (play?.plan ?? []).filter((x) => x.file)) {
-    const f = counted.files.find((x) => x.file === piece.file);
+    // Sequencer names the variant it picked (".1", ".2"): every effect of that name or a variant of it, the best one
+    const f = counted.files.filter((x) => x.file === piece.file || x.file.startsWith(`${piece.file}.`)).sort((a, b) => b.best - a.best)[0];
     const n = f?.best ?? 0;
     const why = !f ? "Sequencer made no such effect on this screen" : f.tokensOff >= DRAWN ? `${f.tokensOff} px with the tokens hidden: the tokens are drawn over it` : f.visionOff >= DRAWN ? `${f.visionOff} px with the vision mask off: the vision mask hides it` : `nothing either way (video ${JSON.stringify(f.media?.video ?? null)})`;
-    check(n >= DRAWN, `7. ${label}: the ${piece.part} (${piece.file}) is drawn on the map: ${n} px`, n >= DRAWN ? undefined : why);
-    if (n < DRAWN || !aBox || !dBox || !f.box) continue;
+    check(n >= DRAWN, `7. ${label}: the ${piece.part} (${f?.file ?? piece.file}) is drawn on the map: ${n} px`, n >= DRAWN ? undefined : why);
+    if (n < DRAWN) continue;
+    // over the tokens: as much of it shows as with every token hidden (half at least; the counts are each one's best moment)
+    check(n >= 0.5 * f.tokensOff, `7. ${label}: the ${piece.part} is drawn over the tokens, not under them: ${n} px of ${f.tokensOff} with the tokens hidden`, f.order);
+    if (!aBox || !dBox || !f.box) continue;
     const size = Math.max(dBox.w, dBox.h);
     if (piece.part === "swing" || piece.part === "shot") {
       check(meets(f.box, grow(dBox, Math.round(size * 0.1))), `7. ${label}: the ${piece.part} reaches the one attacked`, { drawn: f.box, token: dBox });

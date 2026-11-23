@@ -428,3 +428,24 @@ First PC step, 2026-11-23 09:18 to 09:40 UTC, at 3e212d4:
   the Core Human's "Weapon" trait the sword. The probe's line passed the Human's "Ranged (50)"
   trait in as a melee weapon (sword); it now passes each item as the hook carries it, so a
   ranged trait is the arrow.
+
+Later PC steps, 2026-11-23 (steps 2 to 4, up to cd3b037):
+- Every check of the plans passed by step 3 (hit, miss, parry, bow, pistol with flash, smoke and
+  shake, Critical, hidden attacker and defender, both switches, no console error, 244 ms with the
+  effects on against 269 off), but **the screenshots showed the blood and never the swing or the
+  impact.** Sequencer said each one was shown and playing.
+- **The cause (draw-probe.mjs, step 4): the tokens were drawn over the effects.** Foundry 14 draws
+  a token's art at elevation 1 while its document says 0. Sequencer takes the height from the
+  document, so the effects sat at 0, under the tokens, and only the parts beyond a token showed.
+  With every token hidden the swing put 16,690 px on the map against 4,494; with `.elevation(1)` it
+  put 17,513. `.sortLayer(900)` and `.xray()` changed nothing, and the vision mask hid nothing.
+- **The fix:** `build()` gives every piece the height the two tokens' art is drawn at
+  (`drawnHeight`, the higher of the two meshes), absolute. Sequencer's layer for effects (800) is
+  above the tokens' (700) at one height.
+- **Check 7 now judges itself:** `fx-lib.mjs` draws the map twice in one instant, with and without
+  one effect, and counts the pixels that differ. Each piece the engine planned must put pixels on
+  the map, as many as with the tokens hidden (half at least), the swing must reach the one
+  attacked, and a splash must sit on it at a sane size. Screenshots stay for a person.
+- The pistol threw "reading 'corruption'" in the engine's window only while it was unloaded (step
+  1); loaded, it never did. The stack did not cross from the engine's window, so where it is
+  thrown is still open (the Haiku usage cuts thread has it).

@@ -298,6 +298,25 @@ test("build: the blood turns away from the attacker, flash and smoke turn to the
   assert.deepEqual(calls(boom, "size"), [[Math.round(100 * D.PIECES.explosion.scale)]], "sized by the target's token");
 });
 
+test("build: every piece is drawn over the tokens, at the height their art is drawn at (not their document's)", () => {
+  // PC step 4 (2026-11-23): Foundry 14 drew the tokens' art at elevation 1 with 0 in their documents, and the tokens hid
+  // the swing and the impact
+  const up = (t, mesh, doc = 0) => ({ ...t, mesh: mesh === undefined ? undefined : { elevation: mesh }, document: { elevation: doc } });
+  assert.equal(E.drawnHeight({ attacker: up(TOKENS.attacker, 1), defender: up(TOKENS.defender, 1) }), 1, "the mesh's height, not the document's 0");
+  assert.equal(E.drawnHeight({ attacker: up(TOKENS.attacker, 1), defender: up(TOKENS.defender, 4, 3) }), 4, "the higher of the two");
+  assert.equal(E.drawnHeight({ attacker: null, defender: up(TOKENS.defender, undefined, 2) }), 2, "no mesh: the document");
+  assert.equal(E.drawnHeight({ attacker: null, defender: null }), null);
+  assert.equal(E.drawnHeight({}), null);
+  const tokens = { attacker: up(TOKENS.attacker, 1), defender: up(TOKENS.defender, 1) };
+  const { seq } = made(E.planFor(info({ winner: "attacker", wounds: 3, crits: [{ on: "defender" }] })), { tokens });
+  const fx = seq.sections.filter((s) => s.kind === "effect"), pans = seq.sections.filter((s) => s.kind === "canvasPan");
+  assert.ok(fx.length >= 3 && pans.length === 1);
+  for (const s of fx) assert.deepEqual(calls(s, "elevation"), [[1, { absolute: true }]], `${calls(s, "file")[0][0]} at the tokens' height`);
+  for (const s of pans) assert.equal(calls(s, "elevation").length, 0, "the shake has no height");
+  const { seq: bare } = made(E.planFor(info({ wounds: 3 })), { tokens: { attacker: null, defender: null } });
+  assert.equal(bare.sections.length, 0, "no token on the canvas: nothing at all");
+});
+
 test("build: a piece whose token is missing on the canvas is left out, never drawn at the corner of the map", () => {
   const { seq } = made(E.planFor(info({ wounds: 3 })), { tokens: { attacker: null, defender: TOKENS.defender } });
   assert.deepEqual(seq.sections.map((s) => calls(s, "file")[0][0]), [D.PIECES.impact.file, D.PIECES.blood.file]);

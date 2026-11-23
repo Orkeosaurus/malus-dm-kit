@@ -17,7 +17,7 @@ import { itemFacts } from "./fight.js";   // the item as the fight's hook carrie
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
-export const BUILD = "effects 2026-11-23";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "effects 2026-11-23, over the tokens";   // the probe prints it: a window not reloaded since the push shows the old one
 
 // ====================================================================== pure parts
 // "Notched Hand-Axe" -> "notched hand axe"; marks off letters (Zweihänder -> zweihander)
@@ -120,12 +120,23 @@ const beside = (t, random) => {
 // A spot behind the defender, straight away from the attacker (the splash is thrown that way)
 const behind = (def, atk) => ({ x: Math.round(2 * def.center.x - atk.center.x), y: Math.round(2 * def.center.y - atk.center.y) });
 
+// Over the tokens, never under them: every piece sits at the height the two tokens are drawn at, and Sequencer's own
+// layer for effects (800) is above the tokens' (700) at one height. PC step 4 (2026-11-23): Foundry 14 draws a
+// token's art at elevation 1 while its document says 0; Sequencer took the 0 from the document, and the tokens hid the
+// swing and the impact. null when neither token is on the canvas (then Sequencer's own choice stands).
+export function drawnHeight(tokens = {}) {
+  const hs = Object.values(tokens ?? {}).filter(Boolean).map((t) => Number(t.mesh?.elevation ?? t.document?.elevation ?? 0)).filter(Number.isFinite);
+  return hs.length ? Math.max(...hs) : null;
+}
+
 // The plan as one Sequencer sequence. deps: { Sequence, tokens: {attacker, defender} (canvas Tokens), users (ids that
-// show effects), shakeUsers (ids that allow the shake), data, random }. Never xray, screen space or above the lighting:
-// walls and darkness hide an effect as they hide a token. A piece whose token is not on the canvas is left out.
+// show effects), shakeUsers (ids that allow the shake), data, random }. Each piece at the tokens' drawn height (above).
+// Never xray, screen space or above the lighting: walls and darkness hide an effect as they hide a token. A piece whose
+// token is not on the canvas is left out.
 export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = [], data = DATA, random = Math.random } = {}) {
   const seq = new Sequence({ moduleName: MOD, softFail: true });
   const spots = {};
+  const lift = drawnHeight(tokens);
   const where = (ref) => {
     if (typeof ref === "string") return tokens[ref] ?? null;
     if (ref?.near) return tokens[ref.near] ? (spots[ref.near] ??= beside(tokens[ref.near], random)) : null;
@@ -139,6 +150,7 @@ export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = []
       continue;
     }
     const e = seq.effect().file(p.file).forUsers(users);
+    if (lift !== null) e.elevation(lift, { absolute: true });
     if (p.from) {
       e.atLocation(where(p.from)).stretchTo(where(p.to));
     } else {
