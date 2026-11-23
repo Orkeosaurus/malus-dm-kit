@@ -1,19 +1,25 @@
 ---
 name: effects-design
-description: Design "hits and spells you can see" (thread "Design effects you can see", started 2026-11-23): what is installed on the PC, round 1 asked, my recommendation
+description: Effects you can see (hits, misses, blood, spells): Dustin's six "recommended" answers of 2026-11-23, brief READY, spec issue #50, not built; what is installed on the PC
 metadata:
   type: project
-  modified: 2026-11-23T05:56:15.745Z
 ---
 
-**Effects design (idea 7), state 2026-11-23:** round 1 (six questions, each with a recommended answer) ASKED, not answered yet. No brief, no issue, nothing built.
+**EFFECTS YOU CAN SEE: DESIGNED 2026-11-23, brief READY TO BUILD, NOT built.** Brief `project-files/briefs/effects-you-can-see.md`, spec issue **#50**, JB2A free's 1,710 animation names in `project-files/briefs/effects-jb2a-free-keys.txt`. Thread "Design effects you can see" (Dustin: "start work on effects you can see", idea 7 of [[ideas-offered-2026-11-21]]).
 
-**Facts read from the PC 2026-11-23 (files only, nothing changed):**
-- Installed and switched on in Malus: Sequencer 4.3.0 (verified 14), JB2A free `JB2A_DnD5e` 0.9.4, Token Magic FX 0.8.4, Dice So Nice 6.4.5, and **Automated Animations 8.0.6** (`autoanimations`, v14 only, needs sequencer + socketlib). The world's settings hold no Automated Animations entry besides the module switch, so nothing was ever set up in it.
-- Automated Animations has WFRP4e support in its code: it plays on `wfrp4e:rollWeaponTest`, `rollTraitTest`, `rollCastTest`, `rollPrayerTest`, `rollTest` (spells, prayers and skills only on a success, setting `castOnlyOnSuccess`), for the user who rolled. It plays at the roll, before the opposed result, and matches by item name (its built-in labels are D&D ones: sword, dagger, bow, crossbow, mace, spear, greataxe, bite, claw, fireball...).
-- JB2A free has: melee swings (sword, shortsword, greatsword, dagger, mace, hammer, warhammer, maul, hand axe, great axe, club, great club, spear, halberd, glaive, quarterstaff, rapier, scimitar, falchion, flail, sickle, scythe, shield), ranged (arrow, bolt, bullet, thrown dagger, boulder, bomb, flask, cannon ball), creature (bite, claws, fist, pincer), unarmed strike, impacts, red liquid splash, fire, lightning, healing, smoke, muzzle flash, explosion, spell circles in seven colours (blue, light blue, yellow, pink, red, purple, green), a few D&D spells (fire bolt, magic missile, cure wounds, bless, entangle, fog cloud...). No sounds.
-- The fight engine (`malus-narrator/fight.js`, #32) knows per attack: winner, hit location, damage, Wounds lost, Critical, fumble, death. `settle()` is where a result is final; it already calls the hook `malusMeleeResolved`. The engine runs in the table GM's window.
+**Dustin's six answers ("okay reccomended to all", 2026-11-23 12:58 AM ET; don't re-ask):**
+1. Two builds. Build 1 fights: swing or shot, impact on a hit, small red splash only when Wounds are lost, bigger on a Critical Wound. Build 2 magic: circle under the caster in the Wind's colour, soft light for a prayer, something ugly for a miscast.
+2. Our own code plays them (only the fight engine knows hit from miss), picked by WFRP weapon group and name words; **Automated Animations switched off, kept installed**.
+3. Screen shake only on a Critical Wound and a blackpowder shot; each player has a switch for shake and for all effects.
+4. Nothing drawn at a hidden token; a player sees an effect only where their PC could.
+5. About ten effects the DM calls by name outside a fight (Build 2), under "one effect per beat".
+6. No sounds.
+Also told to him, no objection: effects never slow a fight; dead tokens still become bloodsplats; only Ablaze is a lasting effect. He asked "are these effects made by claude": no, all ready-made JB2A animations; code only picks.
 
-**My recommendation (mine, not Dustin's until he answers):** own code in a new `malus-narrator/effects.js` on Sequencer, picked by WFRP weapon group and name words from a data file; Automated Animations switched off (kept installed); Build 1 fights, Build 2 magic and DM-called effects; no sounds; no effect at a hidden token.
+**Mine (in the brief):** one sequence per attack, played when `settle()` is final (never at the roll); new hook `malusFightSettled` in `fight.js`; new `malus-narrator/effects.js` + `effects-data.js`; Sequencer database names, never file paths; engine off means no attack effects.
 
-Related: [[ideas-offered-2026-11-21]], [[fights-by-code-build]], [[module-search-v14]], [[foundry-setup]]
+**Facts from the PC (2026-11-23, files only):** Sequencer 4.3.0, JB2A free 0.9.4, Token Magic FX 0.8.4, Automated Animations 8.0.6 all installed and on; A-A was never set up (no settings of its own), plays at the roll on `wfrp4e:roll*Test` hooks and matches D&D item names. Sequencer hides effects behind walls unless `.xray()`. JB2A free lacks javelin, throwing axe, sling stone, whip, net, and any sound.
+
+**Queue:** not placed. Build 1 needs `fight.js`, held by thread "Build the Haiku usage cuts" until its PC steps are done.
+
+Related: [[fights-by-code-build]], [[build-queue]], [[module-search-v14]], [[foundry-setup]]
