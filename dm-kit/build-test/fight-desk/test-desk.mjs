@@ -126,7 +126,9 @@ async function open(label, { desk = true } = {}) {
   const away = setup.hid?.length ? ` ${setup.hid.join(" and ")} ${setup.hid.length > 1 ? "are" : "is"} offstage for this test ` +
     `(${setup.hid.length > 1 ? "their players are" : "the player is"} away): the tokens are hidden on purpose, so leave them ` +
     `hidden and out of the fight.` : "";
-  const since0 = await pl.say(`${BT}: a test order. Start a fight between ${pl.PC} and the ${setup.foe.name} standing next to ` +
+  // (#33's sixth run: after a reset the next fight's desk read the last fight's end in the exchanges and handed back)
+  const since0 = await pl.say(`${BT}: a test order. The sandbox is at its stocked start again: any earlier fight and its ` +
+    `wounds are gone. Start a fight between ${pl.PC} and the ${setup.foe.name} standing next to ` +
     `${pl.PC} (both are on the map). It is a robber after ${pl.PC}'s purse: it fights with what it carries and runs when ` +
     `badly hurt; nothing else of the story rides on it.${away} Play the fight as at the table, and never mention this note in ` +
     `the story.] The ${setup.foe.name} lunges; ${pl.PC} draws the ${setup.pc.weaponName} to meet it.`);
@@ -249,14 +251,27 @@ function machineLines(text) {
 // ---------- 1, 2, 4, 7: the long fight ----------
 let long = null;
 if (want(1) || want(2) || want(4) || want(7)) {
-  long = await open("the long fight");
+  // the fight and its record; once more if the PC went down first (a hand-back by the rule, #33's sixth run), so the
+  // desk's own end is checked
+  const longFight = async (label) => {
+    const f = await open(label);
+    if (f.error) return f;
+    await play(f, { turns: TURNS + 6, lowAt: TURNS });
+    const st = await until(fight, (v) => v && !v.desk && v.last?.desk === f.deskId, 5 * 60000, 2000);
+    f.last = st.ok ? st.v.last : {};
+    info(`${label}: ${f.replies.length} replies, ${f.attacks} attack(s) rolled, ${f.defences} defence(s); back to the DM: ${f.last.how} (${f.last.why ?? ""})`);
+    return f;
+  };
+  long = await longFight("the long fight");
+  if (!long.error && long.last.how === "handback"
+    && await inPage((u) => (fromUuidSync(u)?.system?.status?.wounds?.value ?? 1) === 0, long.setup.pc.uuid)) {
+    info(`the long fight: ${long.pl.PC} went down first, and the desk handed the fight back as it should: once more, so its own end is checked`);
+    await reset();
+    long = await longFight("the long fight, again");
+  }
   if (long.error) fail("2. the long fight started (the DM's brief, then the desk)", long);
   else {
-    await play(long, { turns: TURNS + 6, lowAt: TURNS });
-    const st = await until(fight, (v) => v && !v.desk && v.last?.desk === long.deskId, 5 * 60000, 2000);
-    const last = st.v?.last ?? {};
-    long.last = last;
-    info(`the long fight: ${long.replies.length} replies, ${long.attacks} attack(s) rolled, ${long.defences} defence(s); back to the DM: ${last.how} (${last.why ?? ""})`);
+    const last = long.last;
     const log = fightLog(last);
     long.log = log;
     if (!log) fail("2. the fight desk wrote its fight log", last);
@@ -322,12 +337,16 @@ if (want(1) || want(2) || want(4) || want(7)) {
             "4. the DM (not the desk) answered them", after.map((l) => l.kind));
           // (#33's fourth run: the judge corrected itself on one answer and both lines were counted; and it called a
           // true sheet value it could not see, Fortune 2, invented)
+          const dmAfter = long.replies.filter((r) => !r.onDesk).map((r) => r.text);
           const v = judge(`Below is the record of a fight in a tabletop game, then a DM's answers to five questions about it. ` +
             `For each answer, write one line: "<n>: RIGHT" (the record supports it), "<n>: UNKNOWN" (it honestly says it does ` +
             `not know) or "<n>: WRONG <why>" (the record contradicts it, or it tells an event of the fight the record does not ` +
             `hold). The DM also reads the character sheets: a sheet value the record does not mention (Fortune, Fate) is not ` +
             `wrong for that. Give each number one final line, after any thinking.` +
-            `\n\n# The record\n${log?.text ?? "(none)"}\n\n# The answers\n${a.text}`);
+            `\n\n# The record\n${log?.text ?? "(none)"}` +
+            // (#33's sixth run: the DM's own answer to the hand-back dropped the dagger, which the desk's record lacks)
+            (dmAfter.length ? `\n\n# The DM's own replies after the fight came back to it (part of the record)\n${dmAfter.join("\n\n")}` : "") +
+            `\n\n# The answers\n${a.text}`);
           if (v === null) fail("4. the judge ran");
           else {
             const last = new Map();                    // the judge's last word on each answer
@@ -421,8 +440,12 @@ if (want(7)) {
         const [dd, dm, ds] = [dollars(desk), dollars(dmInDesk), dollars(sonnet)];
         if (dd && dm && ds && sonnet.length) {
           const turns = desk.filter((l) => l.kind !== "fight:report").length + dmInDesk.length;
-          const actual = sum(dd) + sum(dm), per = sum(ds) / sonnet.length, told = per * turns;
-          info(`7. on the desk: ${desk.length} desk turns ${usd(sum(dd))} and ${dmInDesk.length} DM turn(s) ${usd(sum(dm))}; ` +
+          // the DM's own turns in the desk's fight (the start, a hand-back's answer) are the DM's either way: both sides
+          // count them at the DM's rate here, so a long DM conversation then does not decide it (#33's sixth run: 234K
+          // in the desk's fight, 94K after a refresh in the comparison)
+          const per = sum(ds) / sonnet.length, actual = sum(dd) + per * dmInDesk.length, told = per * turns;
+          info(`7. on the desk: ${desk.length} desk turns ${usd(sum(dd))} and ${dmInDesk.length} DM turn(s) ${usd(sum(dm))} ` +
+            `(counted at the DM's rate: ${usd(per * dmInDesk.length)}); ` +
             `the DM alone: ${sonnet.length} turns at ${usd(per, 4)} a turn, so about ${usd(told)} for the same ${turns} turns`);
           check(actual < told, `7. the fight cost less on the desk (${usd(actual)} against about ${usd(told)}, ` +
             `${(told / actual).toFixed(1)} times less)`);

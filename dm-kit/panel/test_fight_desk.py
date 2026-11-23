@@ -236,6 +236,21 @@ class Prompts(unittest.TestCase):
         self.assertIn("whatever the brief says it does when hurt", end)
         self.assertIn("A foe who yields on its feet is a hand-back", end)
 
+    def test_a_pcs_attack_is_told_by_its_result(self):
+        # #33's sixth run: "Gundrik's dagger comes up short and low, aimed at the robber's knife arm" for "I attack"
+        with open(GUIDE, encoding="utf-8") as f:
+            text, _ = FD.cut(f.read(), FD.load_config(CONFIG)["sections"])
+        rule = " ".join(text[text.index("## RULE ZERO"):].split())
+        self.assertIn("a PC's attack is told by what the dice gave and what the foe does", rule)
+        self.assertIn("never by how the PC moves, aims or looks", rule)
+
+    def test_status_wins_over_the_exchanges(self):
+        # #33's sixth run: after a sandbox reset the next fight's desk saw the last fight's end and handed back
+        with open(HEAD, encoding="utf-8") as f:
+            head = " ".join(f.read().split())
+        self.assertIn("where it differs from the exchanges", head)
+        self.assertIn("status wins", head)
+
     def test_a_test_order_that_started_the_fight_is_done(self):
         # #33's second PC step: the desk handed back at once the sandbox test order the DM had already answered
         line = FD.command("claude", "tutorial")[-1]

@@ -18,6 +18,9 @@ waits, silent and unmoving in your narration. This overrides everything else in 
 Nor give a PC a thing, a place or a role they haven't claimed: no coin they didn't offer, no
 "she sets the pace", no "he sits by the fire with the letter in his coat", no shelter found
 before the roll that would find it. Ask instead ("What do you pay with?", "Who leads?").
+In a fight, a PC's attack is told by what the dice gave and what the foe does, never by how the PC
+moves, aims or looks: "the robber twists aside from your dagger", not "your dagger comes up low at
+his knife arm, your hand shaking".
 
 ## Out-of-character chat (Dustin's rule, 2026-11-15)
 Foundry's normal chat is the table's OUT-OF-CHARACTER channel; the Talk to the DM panel is

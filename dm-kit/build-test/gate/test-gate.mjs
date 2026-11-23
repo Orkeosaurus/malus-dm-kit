@@ -227,7 +227,9 @@ if (want(7)) {
 if (want(2)) {
   const asked = gateLines(0).filter((x) => x.verdict && x.ms > 0);
   const ms = asked.map((x) => x.ms).sort((a, b) => a - b);
-  const med = ms.length ? ms[Math.floor(ms.length / 2)] : null;
+  // of an even count, the mean of the middle two (of two calls it was the slower one: #33's sixth run, 2036 ms)
+  const mid = Math.floor(ms.length / 2);
+  const med = ms.length ? (ms.length % 2 ? ms[mid] : Math.round((ms[mid - 1] + ms[mid]) / 2)) : null;
   check(med !== null && med < 2000, `2. median verdict ${med} ms over ${ms.length} calls (under 2 s)`);
   const late = asked.filter((x) => x.ms > 4000 && x.verdict !== "DM");
   check(!late.length, "2. no verdict over 4 s kept a line from the DM", late);

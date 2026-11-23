@@ -328,3 +328,18 @@ failed.
   plea after the report. A foe who yields on its feet is still a hand-back.
 - Check 3 passed on the long fight's record when the parley's desk never closed; it now reads only
   its own desk's record. Check 4 judged the DM's answers about what happened after the hand-back.
+
+Sixth run (2026-11-23, at 0f2b0c6): every `> Attack:` was sent once and ran in 2 to 9 s; six checks
+failed for other reasons.
+- Gundrik went down first, and the desk handed back as it should. The test now fights the long fight
+  once more when the PC went down, so the desk's own end is checked.
+- For "I attack", the desk (and the DM after it) wrote how Gundrik aimed and how his hand shook; the
+  judge called it Rule Zero. The guide's Rule Zero now says a PC's attack is told by what the dice
+  gave and what the foe does, never by how the PC moves, aims or looks.
+- After a sandbox reset the next fight's desk read the last fight's end in its exchanges and handed
+  back. The head now says status wins over the exchanges, and the test order says the sandbox is at
+  its stocked start.
+- Check 4's one wrong answer came from the DM's own reply after the hand-back; the judge now reads
+  those replies too. Check 7 priced the DM's two turns in the desk's fight on a 234K conversation
+  against a 94K one; both sides now count the DM's own turns at the DM's rate. The gate's median of
+  two calls was the slower one; it is now their mean.
