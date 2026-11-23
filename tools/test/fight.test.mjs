@@ -165,6 +165,9 @@ test("resultLine: the brief's shape, every number from the system", () => {
     crits: [{ on: "Gundrik", loc: "right arm", roll: 47, modifier: 0, name: "Clean Break", wounds: "1", text: "An arm bone breaks." }] });
   assert.match(crit, /\(\+1 SL, a Critical\)/);
   assert.match(crit, /Critical Wound to Gundrik's right arm, rolled 47: Clean Break \(1 Wounds\)\. An arm bone breaks\./);
+  // the sheet's Wounds come after the Critical Wound, which costs Wounds of its own (PC step 2026-11-23, check 2e)
+  const critW = F.resultLine({ ...hit, hit: { ...hit.hit, after: 7 }, crits: [{ on: "Gundrik", loc: "right arm", roll: 47, modifier: 0, name: "Clean Break", wounds: "1", text: "An arm bone breaks." }] });
+  assert.match(critW, /4 after armour and Toughness\. Critical Wound to Gundrik's right arm, rolled 47: Clean Break \(1 Wounds\)\. An arm bone breaks\. Gundrik Wounds 12 -> 7\. Advantage/);
   const defl = F.resultLine({ ...hit, crits: [{ on: "Gundrik", loc: "right arm", deflected: "Mail Shirt" }] });
   assert.match(defl, /Gundrik's Mail Shirt took 1 damage instead of a Critical Wound/);
   const oops = F.resultLine({ ...hit, winner: "defender", hit: null, atk: { ...hit.atk, roll: 88, sl: -4, fumble: true }, oops: [{ who: "Bandit 2", roll: 34, text: "You lose your next Move." }] });
@@ -193,7 +196,27 @@ test("damageLine and refusedLine", () => {
     `${F.TAG} Miri took 3 damage to the left leg, ignoring armour and Toughness: 3 Wounds lost. Miri Wounds 10 -> 7.`);
   assert.match(F.damageLine({ who: "Miri", amount: 3, lost: 0, before: 1, after: 0, crits: [], notes: ["Miri is at 0 Wounds: Prone (Core p. 172)."], round: 3, next: "Wolf" }),
     /Prone \(Core p\. 172\)\. Round 3\. Next: Wolf's turn\.$/);
+  assert.equal(F.damageLine({ who: "Miri", amount: 9, lost: 5, before: 10, after: 3, crits: [{ on: "Miri", loc: "body", roll: 12, modifier: 0, name: "Winded", wounds: "2", text: "" }], notes: [] }),
+    `${F.TAG} Miri took 9 damage: 5 Wounds lost. Critical Wound to Miri's body, rolled 12: Winded (2 Wounds). Miri Wounds 10 -> 3.`, "the sheet's Wounds after the Critical Wound's own");
+  assert.equal(F.damageLine({ who: "Miri", amount: 3, lost: 0, before: 10, after: 10, ward: true, crits: [], notes: [] }), `${F.TAG} Miri took 3 damage: a Ward saved it.`);
   assert.match(F.refusedLine("> Attack: Otto on Miri", "no single token \"Otto\" on Inn."), /"> Attack: Otto on Miri" did nothing: no single token "Otto" on Inn\.$/);
+});
+
+test("afterCrits: waits for a Critical Wound's own Wounds to land, so the line and 0 Wounds see the sheet as it ends", async () => {
+  const actor = { system: { status: { wounds: { value: 9 } } } };
+  setTimeout(() => { actor.system.status.wounds.value = 5; }, 150);    // the system's _onCreate does not wait for its update
+  assert.equal(await F.afterCrits(actor, [{ on: "Bandit", wounds: "4" }], 9), 5);
+  const t0 = Date.now();
+  assert.equal(await F.afterCrits(actor, [{ on: "Bandit", deflected: "Mail Shirt" }], 5), 5, "a deflected Critical costs no Wounds");
+  assert.equal(await F.afterCrits(actor, [{ on: "Bandit", error: "no table" }, { on: "Bandit", wounds: "0" }], 5), 5);
+  assert.equal(await F.afterCrits(actor, [], 5), 5);
+  assert.ok(Date.now() - t0 < 100, "and nothing to wait for is not waited for");
+  const dead = { system: { status: { wounds: { value: 3 } } } };
+  setTimeout(() => { dead.system.status.wounds.value = 0; }, 100);
+  assert.equal(await F.afterCrits(dead, [{ on: "Bandit", wounds: "Death", death: true }], 3), 0);
+  const t1 = Date.now();
+  assert.equal(await F.afterCrits(dead, [{ on: "Bandit", wounds: "3" }], 0), 0, "at 0 Wounds there is nothing more to lose");
+  assert.ok(Date.now() - t1 < 100);
 });
 
 // ---------- the guard and the panel's question, on a mock Foundry ----------

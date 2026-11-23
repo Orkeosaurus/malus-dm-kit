@@ -214,14 +214,18 @@ else {
     const w0 = window.__ft.W(def);
     const ways = {};
     try { await m.system.constructor.onApplyDamage.call(m.system, new Event("click")); ways.button = "pressed"; } catch (e) { ways.button = "error: " + e.message; }
-    try { ways.direct = String(await def.applyDamage(ot.result.damage.value, { opposedTest: ot })).slice(0, 160); } catch (e) { ways.direct = "error: " + e.message; }
-    try { ways.menu = String(await def.applyDamage(null, { opposedTest: ot, damageType: game.wfrp4e.config.DAMAGE_TYPE.NORMAL })).slice(0, 160); } catch (e) { ways.menu = "error: " + e.message; }
-    await window.__ft.sleep(1000);
-    return { before: w0, after: window.__ft.W(def), ways, card: String(game.messages.get(id).system.opposedTestData.opposeResult.confirmation ?? "").slice(0, 300) };
+    // whole answers: the note comes after the applied card's own text, which runs long (PC step 2026-11-23: a cut at 160
+    // and 300 characters hid it)
+    try { ways.direct = String(await def.applyDamage(ot.result.damage.value, { opposedTest: ot })); } catch (e) { ways.direct = "error: " + e.message; }
+    try { ways.menu = String(await def.applyDamage(null, { opposedTest: ot, damageType: game.wfrp4e.config.DAMAGE_TYPE.NORMAL })); } catch (e) { ways.menu = "error: " + e.message; }
+    await window.__ft.sleep(1000);   // the button's card update is not awaited by the system
+    return { before: w0, after: window.__ft.W(def), ways, card: String(game.messages.get(id).system.opposedTestData.opposeResult.confirmation ?? "") };
   }, card);
   check(r3.before === r3.after, "3. Apply Damage (the card's button, the call, the right-click route) changed no Wounds", r3);
-  check(/Applied once, by the DM Helper/.test(r3.ways.direct), "3. the system was told why", r3.ways);
-  check(/Applied once, by the DM Helper/.test(r3.card), "3. the card says it was applied once, and keeps what was applied", r3.card);
+  const tail = (t) => (t.length > 400 ? `... ${t.slice(-400)}` : t);
+  check(/Applied once, by the DM Helper/.test(r3.ways.direct) && /Applied once, by the DM Helper/.test(r3.ways.menu), "3. the system was told why",
+    { direct: tail(r3.ways.direct), menu: tail(r3.ways.menu) });
+  check(/Applied once, by the DM Helper/.test(r3.card) && /Damage Applied/i.test(r3.card), "3. the card says it was applied once, and keeps what was applied", tail(r3.card));
 }
 
 // ---------- 4. the defence rolled from the sheet resolved once (2c) ----------

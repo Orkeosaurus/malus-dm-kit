@@ -46,7 +46,11 @@ const PROBE = `(async () => {
   out.actorCalls = Object.fromEntries(["applyDamage", "setupWeapon", "setupSkill", "setupTrait", "modifyAdvantage", "setAdvantage", "clearOpposed",
     "physicalNonDamagedArmourAtLocation", "convertHitLoc", "addCondition", "removeCondition", "hasCondition"].map((k) => [k, has(proto, k)]));
   out.isOpposing = "isOpposing" in proto || !!Object.getOwnPropertyDescriptor(proto, "isOpposing");
-  out.handlerCalls = { resolveUnopposed: has(DM.handler?.prototype, "resolveUnopposed") };
+  // the engine calls it on a handler message's system.opposedHandler, an OpposedHandler (game.wfrp4e.opposedHandler),
+  // not on the message model (PC step 2026-11-23: the model has none, the handler has it)
+  const liveHandler = game.messages.contents.findLast?.((m) => m.type === "handler")?.system?.opposedHandler;
+  out.handlerCalls = { resolveUnopposed: has(game.wfrp4e?.opposedHandler?.prototype, "resolveUnopposed") || has(liveHandler, "resolveUnopposed"),
+    on: game.wfrp4e?.opposedHandler ? "game.wfrp4e.opposedHandler" : liveHandler ? "a handler message's opposedHandler" : "neither" };
   out.resultCalls = { updateResultMessage: has(DM.opposed?.prototype, "updateResultMessage"), onApplyDamage: has(DM.opposed, "onApplyDamage") };
   out.failedRanged = game.i18n.localize("OPPOSED.FailedRanged");
   out.damageTypes = game.wfrp4e?.config?.DAMAGE_TYPE ?? null;

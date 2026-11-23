@@ -266,4 +266,32 @@ under "What the probe found" below.
 
 ### What the probe found
 
-(Written in the PC step.)
+PC step, 2026-11-23 (`probe.mjs` on the hidden login, world malus, WFRP4e 10.1.2, Foundry 14.370, no players in):
+
+- Every actor call the engine makes is there (`applyDamage`, `setupWeapon`, `setupSkill`, `setupTrait`,
+  `modifyAdvantage`, `setAdvantage`, `clearOpposed`, `physicalNonDamagedArmourAtLocation`, `convertHitLoc`, the
+  three Condition calls), and `actor.isOpposing` tells a defence roll from any other.
+- The opposed flow's message models are `handler` and `opposed`. `resolveUnopposed` is not on the `handler` model:
+  it is on the handler message's `system.opposedHandler`, an `OpposedHandler` (`game.wfrp4e.opposedHandler`),
+  which is where the engine calls it. The first probe looked on the model and failed; it now looks there.
+  `updateResultMessage` and `onApplyDamage` are on the `opposed` model.
+- No setting applies damage or Advantage by itself. The ones that touch a test: `automaticSuccess` 5,
+  `automaticFailure` 96, `autoFillAdvantage` on, `rangeAutoCalculation` on, Group Advantage off. No other module
+  hooks the system's events.
+- A failed shot posts "Test Failed: Automatically lose opposed tests" (`OPPOSED.FailedRanged`).
+- The Critical Wound tables by location are the Up in Arms ones (head, arm, body, leg; 20 results each), found the
+  way the system finds them; Oops! and Hit Location are there too.
+- The Core "Human" (W 12, TB 3, Dodge 30) defends with Dodge or its Weapon trait; the sandbox copies' defences are
+  Dodge and their weapons in hand.
+
+What the first scripted fight found (`test-fight.mjs`), fixed in the cloud the same day:
+- A Critical Wound's own Wounds land a moment after its item does (the system's `_onCreate` does not wait for its
+  update), so the line gave the Wounds before them ("12 -> 9" with a 4-Wound Critical on top). The engine now waits
+  for them (`afterCrits`, up to 2 s), the line's Wounds sentence comes after the Critical, and 0 Wounds (Prone,
+  defeated) is judged on the sheet as it ends up. The same goes for a `> Damage:` line and an attacker's Critical.
+- The card's "Applied once, by the DM Helper" note was there; the test cut the card's text at 300 characters and
+  the call's answer at 160, before it. It now reads the whole text.
+- Everything else passed: each hit applied once and by the card's amount, Advantage, the line against the sheet,
+  0 Wounds, the 2026-11-20 double damage (Apply Damage pressed three ways changed nothing), a sheet-rolled Dodge
+  resolved once, and the fight with the DM (`play-fight.mjs`: six turns, no Wounds set by the DM, 1.29 requests a
+  fight turn against 1.32 on 2026-11-20).

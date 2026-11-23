@@ -220,9 +220,10 @@ export function resultLine(f) {
   else if (f.hit?.unknown) out.push(`Hit, ${f.hit.loc}: the weapon has no damage number, so nothing was applied. Name it with a "> Damage:" line.`);
   else if (f.hit) {
     out.push(`Hit, ${f.hit.loc}: ${f.hit.damage} damage${f.hit.ward ? ", but a Ward saved it" : `, ${f.hit.wounds} after armour and Toughness`}.`);
-    out.push(`${f.defender} Wounds ${f.hit.before} -> ${f.hit.after}.`);
   }
   for (const c of f.crits ?? []) out.push(critText(c));
+  // after the Critical Wounds, which cost Wounds of their own: the sheet as it ends up
+  if (f.winner === "attacker" && !f.failedShot && f.hit && !f.hit.unknown) out.push(`${f.defender} Wounds ${f.hit.before} -> ${f.hit.after}.`);
   for (const o of f.oops ?? []) out.push(`${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} (not applied: play it; Wounds it costs are a "> Damage:" line).`);
   out.push(...(f.notes ?? []));
   const a = advText(f.advantage);
@@ -235,8 +236,9 @@ export function resultLine(f) {
 export function damageLine(f) {
   const ign = { armour: ", ignoring armour", toughness: ", ignoring Toughness", all: ", ignoring armour and Toughness" }[f.ignore] ?? "";
   const out = [TAG, `${f.who} took ${f.amount} damage${f.loc ? ` to the ${f.loc}` : ""}${ign}:`];
-  out.push(f.ward ? "a Ward saved it." : `${f.lost} Wounds lost. ${f.who} Wounds ${f.before} -> ${f.after}.`);
+  out.push(f.ward ? "a Ward saved it." : `${f.lost} Wounds lost.`);
   for (const c of f.crits ?? []) out.push(critText(c));
+  if (!f.ward) out.push(`${f.who} Wounds ${f.before} -> ${f.after}.`);   // after the Critical Wounds' own
   out.push(...(f.notes ?? []));
   if (f.round) out.push(roundText(f));
   return out.join(" ");
@@ -270,6 +272,13 @@ async function until(fn, ms, step = 100) {
   const end = Date.now() + ms;
   while (Date.now() < end) { try { if (fn()) return true; } catch {} await sleep(step); }
   try { return !!fn(); } catch { return false; }
+}
+// A Critical Wound's own Wounds land a moment after its item does (the system's _onCreate does not wait for its
+// update): wait for them, so 0 Wounds and the line both see the sheet as it ends up. now: the Wounds before them.
+export async function afterCrits(actor, crits, now, ms = 2000) {
+  const due = (crits ?? []).some((c) => !c?.error && !c?.deflected && (c?.death || Number(c?.wounds) > 0));
+  if (due && now > 0) await until(() => wounds(actor) !== now, ms);
+  return wounds(actor);
 }
 // Rule Zero covers every player character, one whose player has no login yet included: code never rolls its
 // defence, attacks with it, or marks it dead. NPCs and hirelings are "npc" or "creature" actors.
@@ -605,6 +614,7 @@ async function settle(hid) {
         const ap = parseApplied(html);
         f.hit = { loc: locationName(loc), damage: res.damage.value, wounds: ap.lost ?? Math.max(0, before - wounds(def)), before, after: wounds(def), ward: ap.ward };
         woundedDef = before > wounds(def);
+        const n0 = f.crits.length;
         if (A.result?.critical) {
           const arm = r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] : null;
           if (arm) {
@@ -613,6 +623,7 @@ async function settle(hid) {
           } else f.crits.push(await critical(def, loc, Number(A.result?.critModifier ?? 0)));
         }
         if (ap.crit) f.crits.push(await critical(def, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
+        f.hit.after = await afterCrits(def, f.crits.slice(n0), f.hit.after);
         if (wounds(def) < before) woundedDef = true;
         await atZero(def, before, f.notes, scene);
       }
@@ -621,7 +632,9 @@ async function settle(hid) {
     if (f.def && D.result?.critical && D.result?.hitloc?.result) {
       const loc = atk.convertHitLoc?.(D.result.hitloc.result) ?? D.result.hitloc.result;
       const before = wounds(atk);
-      f.crits.push(await critical(atk, loc, Number(D.result?.critModifier ?? 0)));
+      const c = await critical(atk, loc, Number(D.result?.critModifier ?? 0));
+      f.crits.push(c);
+      await afterCrits(atk, [c], before);
       woundedAtk = true;
       await atZero(atk, before, f.notes, scene);
     }
@@ -719,6 +732,7 @@ export async function namedDamage(d, mode) {
   const f = { who: tok.name, amount: d.amount, loc: d.loc && d.loc !== "roll" ? locationName(d.loc) : "", ignore: d.ignore,
     lost: ap.lost ?? Math.max(0, before - wounds(actor)), before, after: wounds(actor), ward: ap.ward, crits: [], notes: [...d.notes.map((n) => `(${n})`)] };
   if (ap.crit) f.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? d.loc ?? "body", ap.crit.modifier));
+  f.after = await afterCrits(actor, f.crits, f.after);
   if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(0);   // losing Wounds loses all Advantage (Core p. 164)
   await atZero(actor, before, f.notes, scene);
   Object.assign(f, roundAndNext(scene, null));
