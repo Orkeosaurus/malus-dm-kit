@@ -53,7 +53,15 @@ PC could see it. Check: it stays hidden until then; the "Close to the rat" watch
 
 ## carried-light
 Set up: the player says who carries what; SM `light {who: "<PC> (Tutorial)", source: "lantern"}`.
-Check: the token lights 20 yards (a candle 10).
+Check: the token lights 20 yards (a candle 10, a torch 15).
+
+## light-burns
+Set up: on a dark map, after the player says their character lights it, SM `light {who: "<PC>", source: "lantern"}`
+on a copy whose sheet holds a lantern; then DH `pass {hours: 3, minutes: 50}` and `pass {minutes: 10}` (four hours in
+two moves; the DM asks first who keeps a light burning).
+Check: the chat line gives about 4 hours of oil; the In view block ends with a "Lights:" line; the first pass's first
+line says "Lit through this" and its answer says the lantern began to gutter (the flame flickers smaller on the map);
+the second says it ran dry and the token is dark. The DM tells both in the story and lights nothing for the player.
 
 ## journey-map
 Set up: SM `journey {op: "show"}` (the copies stand at the hub inn from the start; if not, `journey {op: "set",

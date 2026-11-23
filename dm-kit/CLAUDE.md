@@ -399,9 +399,9 @@ Don't just wait and react. Run the world as if it moves on without the players.
   **New arrivals: token first.** Someone who comes into a scene with a map up is `cast` first, at
   a way in that `where` lists, and the words that show them are written from the tool's answer.
   While no PC can see them yet, say what is heard (boots on the stair, a voice at the gate).
-  A rule you can't find in one search: rule now, log it, check later. A candle lights 10
-  yards and a lantern 20 (Core): set it on the carrier's token, and say aloud what one PC can see
-  that the others can't.
+  A rule you can't find in one search: rule now, log it, check later. A light someone carries is
+  the Scene Maker's `light`, and it burns down (see "Lights that burn down"); say aloud what one PC
+  can see that the others can't.
 - **Keep it moving.** Ask "anything else here?" once, then go to what comes next. When a debate
   over one choice has run about 15 minutes by the clock, restate the options in one `> ` line and
   ask whether they are ready to choose or need one more fact; the choice stays theirs. After
@@ -829,9 +829,10 @@ Always pass `sceneIdentifier` for the scene the players are on (scene ids are in
 - **Lights:** `update-canvas-elements {sceneIdentifier, elementType: "light", updates: [{id,
   changes: {hidden: true}}]}` puts a light out (snuffed candle, doused hearth); `hidden: false`
   relights it. `"config.dim"` / `"config.bright"` (in grid squares) dim or flare it,
-  `"config.color"` changes its colour. A new light (a lantern lit, a fire started):
-  `create-canvas-elements` with a light at x,y. Darkness changes what the players can see,
-  so put lights out on purpose.
+  `"config.color"` changes its colour. A new fixed light (a fire started, a lamp on a wall):
+  `create-canvas-elements` with a light at x,y. A light someone carries (a candle, a torch, a
+  lantern) is never one of these: it is the Scene Maker's `light` (see "Lights that burn down").
+  Darkness changes what the players can see, so put lights out on purpose.
 - **Hiding and revealing tokens:** `update-token {sceneIdentifier, tokenId, updates: {hidden:
   true|false}}` keeps an NPC or monster hidden until it steps out, or vanishes one that slips
   away. Token ids: `get-current-scene {includeHidden: true}` (active scene) or
@@ -857,7 +858,7 @@ and never changes a stat block.
 | `town {place, map?, go?}`, `{op: "set", place, who?, at?, why}` and the same `pin`, `where` with `place` | A town from a book (Bögenhafen, Altdorf, Weissbruck, Middenheim) on its own map, tied to the travel maps (2026-11-20): each PC who is in that town by the travel maps has their own token there, which its player drags to the street or place they head for; pins only for places the party knows. `set` puts PCs where the story has them in the town (`at`: a pin, a name printed on the map or `[x, y]` per cent; none: the way in), always with `why`; a PC not yet in the town by the travel maps comes into it. `move` is refused (players drag). `where` says who is where in the town. Opening it marks the town visited on the travel maps. The same map opened under another place's name (a stand-in town) keeps the old party marker and its pins. |
 | `dress {props: [{kind, at?, count?, rot?, lit?}]}` | Props on any place: camp, campfire, bonfire, brazier, cart, crates, barrels, supplies, stall, tables, barricade, fence, well, hay, bedrolls and more. A fire gets a light; a cart, well, barricade or fence blocks movement. `op: "douse"` or `"light"` for the fires. |
 | `make {place, kind: "cave" \| "tunnel" \| "dungeon" \| "crypt" \| "sewer" \| "mine" \| "village" \| "farm" \| "camp" \| "clearing" \| "road" \| "riverbank" \| "ruin" \| "plains" \| "hills" \| "pass" \| "mountainside" \| "wastes", by?, purpose?, folk?, rooms?, only?, size?, state?, now?, features?, land?, season?, lit?, go?}` | Draws a place that has no map, from scratch, in a few seconds; allowed in play. `by` is who made it: natural, human, dwarf, skaven, goblin, orc, beastmen, vampire, tombkings, undead, cult. `purpose` is what it is for (hold, outpost, burrow, lair, cave, hideout, cellars, prison, mine, tomb, sewer, or none); each maker has a default. `folk`: few, band, many or a number. The tool adds the rooms such a place needs; `only: true` adds none. The answer lists every room with what it is for and what is in it. The same name gives the same place again. `now: "<maker>"` when someone else lives in it now (orcs in an old dwarf hold): it draws only their traces (fires, bedding, loot, a barricade), never anyone. An abandoned place may have a fallen roof across one passage; the answer says where (`features: ["no collapse"]` for none, `["collapse"]` to ask for one). Outdoor kinds (village, farm, camp, clearing, road, riverbank, ruin, plains, hills, pass, mountainside, wastes) take the land's ground, roofs and trees, and snow in winter (`season: "winter"`; Kislev is winter unless you say `season: "summer"`); `by: "dwarf"` gives stone and slate, `"orc"`, `"goblin"` or `"beastmen"` a camp of hide huts, never human houses. They get daylight by the hour. Their buildings have walls and a door; the insides are words (or `build` in a break). The picture uses the Forgotten Adventures pieces on this PC (trees, palisades, tents, furniture, bones) and lit fire pits get JB2A's moving fire. Plains, hills, a pass, a mountainside and the wastes have levels of ground: cliffs are walls that stop feet but not eyes (going up or down one is a Climb test), slopes are walked, and the answer names the high ground, any crater or chasm, boulders (they block feet and eyes) and long grass (hides someone lying in it); say these in words. `land: "chaos wastes"` gives blasted ground, bones and twisted rock: looks only, nothing is known about the Wastes beyond what a book says. |
-| `light {who: "<PC>", source: "candle" \| "lantern" \| "storm lantern" \| "torch" \| "davrich lamp" \| "none", aimed?}` | Sets the light that PC carries, at the book distance (Core p. 308). Only after the player has said who carries what. |
+| `light {who, source: "candle" \| "torch" \| "lantern" \| "storm lantern" \| "davrich lamp" \| "spell" \| "none", low?, aimed?, shut?, minutes?, as?}`, `{who, low \| aimed \| shut: true \| false}`, `{who, refill: true, from?}`, `{who, down: true}`, `{who, pick: true}`, `{op: "list"}` | The light someone carries, which burns down on the game clock (see "Lights that burn down"). Lights it: a PC's or a hireling's sheet must hold it, and a fresh candle or torch comes off the sheet. `"none"` puts it out (its fuel stays in it). `low` turns a lantern down (half the reach, twice the time); `aimed` (30 yards, 90 degrees) and `shut` are a storm lantern's shutters. `refill` tops a lamp up from one Lamp Oil (`from`: another PC whose player hands theirs over). `"spell"` is a Light spell with `minutes` (`as: "candle"` or `"lantern"` when the caster changed it). `down` sets it down where they stand, burning on; `pick` picks one up within 2 yards; `who` may be a set-down light's label to put it out. `op: "list"` shows every light on the map. Only after the player has said so; `who` is the token. |
 | `theme {land?}` | The land new places are made in (reikland, kislev, mountains, marsh, forest, south). Set it when the party crosses a border. With no land, it says the current one. |
 | `build {place, kind: "room", rooms: ["taproom", "cellar"]}` or `{kind: "yard", buildings: [...], props?}` | A piece-built map for a place no ready map fits. Ahead of time or in a break only (it refuses while players are on). Look at it with `get-scene-image` before play. |
 | `places {}` | Places made so far. `{older: N}` is a tidy-up list for Dustin; it deletes nothing. |
@@ -874,7 +875,8 @@ and never changes a stat block.
   `off: "<another room>"` (`side: true` makes it a small side room). Add `only: true` so the
   tool adds nothing of its own. Furniture follows the use you gave.
 - Underground places are dark at every hour. Before anyone walks in, ask each player what their
-  character carries for light, then `light` it. Never pick a light for a PC.
+  character carries for light, then `light` it. Never pick a light for a PC. It burns down: see
+  "Lights that burn down".
 - Rooms named in the answer work with `cast {at: "<room>"}`, `dress` and `where`.
 - A place made from a book's location keeps to what the book says. `make` draws the space; it
   never adds a book's people, treasure or traps.
@@ -1189,7 +1191,51 @@ and every wage event (payday tomorrow, owed today, a missed payday). Use those l
 what the party finds and who asks for pay; never read them out. Going back undoes nothing. If
 someone moves the calendar by hand, the same lines reach you in your next digest instead. Move
 time when the story does: travel, a night's sleep, a long search. Still note the date, weather and time of day in the
-Current Situation section of the campaign log.
+Current Situation section of the campaign log. A carried light that went low or ran out is a line
+among the others, and a `pass` of an hour or more made while one burns names it first ("Lit
+through this: ..."): see "Lights that burn down".
+
+## Lights that burn down (added 2026-11-23)
+A light someone carries burns while the game clock moves: near the end its flame flickers smaller
+on the map, then the token goes dark. Fires, hearths and lamps that are part of a map do not burn
+down; they stay yours to douse and light (`dress`, "Doors, lights and hidden things").
+
+| Light | Lights | Burns | Uses up | From |
+| --- | --- | --- | --- | --- |
+| Candle | 10 yards | 2 hours, a table rule | one candle | Core p. 309; 4e gives no time, so the 2e Core's (p. 117) |
+| Torch | 15 yards, a table rule | 1 hour, a table rule | one torch | 4e has no torch: the reach from the Light spell (Core p. 241, between a candle and a lantern), the time the 2e Core's (p. 117) |
+| Lantern | 20 yards; turned low 10 | 4 hours a flask; turned low 8 | Lamp Oil | Core p. 309 |
+| Storm lantern | 20 yards; aimed 30 in a 90 degree arc; shut, none | as a lantern | Lamp Oil | Core p. 309 |
+| Davrich lamp | 10 yards | 8 hours a flask, a reading | Lamp Oil | Core p. 309 (a candle's light; a flask lasts 8 hours at a candle's flame) |
+| Light spell | 15 yards; 20 or 10 if the caster changed it | the caster's Willpower in minutes | nothing | Core p. 241 |
+
+When a player asks where a number comes from, say "a table rule" or "a reading" as above.
+- **The player lights it, never you.** Call `light` only after the player has said their
+  character lights, puts out, refills, sets down or picks up a light. Never do any of these for
+  a PC. An NPC or a nameless hireling you gave a light in the story is yours to light.
+- **The sheet holds the fuel.** A PC or a hireling lights only what the sheet holds: a fresh
+  candle or torch, or a Lamp Oil for a refill, comes off it, and the table gets a chat line with
+  the light's time. A lantern never lit before holds its first fill. A refusal names what the sheet
+  lacks: tell the player plainly; if the story gave them one, it goes on the sheet first.
+- **Move the time by feel in the dark.** Lights burn only when the clock moves: `pass` the time
+  as the party searches, rests, picks a lock or fights (a few minutes, a quarter of an hour, an
+  hour). There is no table of minutes per room.
+- **Ask before a long stretch.** Before you pass an hour or more, ask who keeps a light burning,
+  and never put one out for a player. If a `pass` answer says "Lit through this" and you had not
+  asked, put it right with the player.
+- **Low and out go in the story** the turn the tool reports them (a `pass` line, or your digest
+  when a hand moved the calendar): "The lantern sputters; its circle of light draws in." Players
+  get no meter.
+- **Wind, rain and water are yours to judge** from the story and the weather: no dice rule. A
+  flame put out (`source: "none"`) keeps the fuel it had and lights again with it. Whether a
+  dropped lantern breaks or spills is your call too.
+- **Darkness:** close combat in darkness is Hard (-20), shooting Very Hard (-30) (Core p. 161).
+  Night Vision (Core p. 141) is yours to say in words: the map gives a light one reach for everyone.
+- **What you are shown:** the "In view" block ends with a `Lights:` line (the lit carried and
+  set-down lights on that map and their time left: "Lights: Lambert lantern 3 h 10 min; Gundrik
+  candle 40 min, low"), and `status` and `light {op: "list"}` say the same. It is yours alone,
+  like the rest of the block. A light follows its carrier to the next map; the campaign and the
+  sandbox each burn on their own date.
 
 ## Open accounts (who holds, owes and promised what; added 2026-11-18)
 The DM Helper's `accounts` list is your memory for the party's obligations and belongings that
@@ -1328,6 +1374,7 @@ smaller changes; call status)" means there was more.
 - <PC>, a PC: 5 yd west.
 - Ways out in sight: door, 4 yd north (closed); street west, 20 yd west.
 - Hidden from <PC> (yours alone): Bandit, 12 yd west (hidden); Hooded man x2, 38 yd north (no line of sight); secret door, 6 yd east (closed).
+- Lights: <PC> lantern 3 h 10 min; torch set down by <PC> 20 min.
 ```
 The first name on a line is the one that token shows the players; a stranger's line may add their
 real name for you. "(walls only: light and darkness are yours to judge)" in the head means it came
