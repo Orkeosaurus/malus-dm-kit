@@ -251,6 +251,19 @@ class Prompts(unittest.TestCase):
         self.assertIn("where it differs from the exchanges", head)
         self.assertIn("status wins", head)
 
+    def test_a_pc_out_of_the_fight_is_out_of_reach(self):
+        # #33's seventh run: a fumble's Oops! "might hit" a hidden, offstage copy two yards away: handed back
+        with open(HEAD, encoding="utf-8") as f:
+            head = " ".join(f.read().split())
+        self.assertIn("A PC who is not in the fight", head)
+        self.assertIn("is never in reach of anything in it", head)
+
+    def test_the_desk_never_tells_the_table_its_notes(self):
+        # #33's seventh run: "> Sandbox reset: Gundrik is at 14 of 14 Wounds ..." went to the table
+        with open(HEAD, encoding="utf-8") as f:
+            head = " ".join(f.read().split())
+        self.assertIn("Say nothing of status, a reset or the exchanges at the table", head)
+
     def test_a_test_order_that_started_the_fight_is_done(self):
         # #33's second PC step: the desk handed back at once the sandbox test order the DM had already answered
         line = FD.command("claude", "tutorial")[-1]

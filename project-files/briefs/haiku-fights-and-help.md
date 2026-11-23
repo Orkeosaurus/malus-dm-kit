@@ -343,3 +343,16 @@ failed for other reasons.
   those replies too. Check 7 priced the DM's two turns in the desk's fight on a 234K conversation
   against a 94K one; both sides now count the DM's own turns at the DM's rate. The gate's median of
   two calls was the slower one; it is now their mean.
+
+Seventh run (2026-11-23, at 243e4be): Rule Zero passed; three checks failed, then a call timed out in
+check 7 and the script stopped before its last reset.
+- Gundrik fumbled, and the desk handed back because the Oops! "might hit" Miri's hidden, offstage copy
+  two yards away. The head now says a PC not in the fight is never in reach of anything in it, and the
+  test moves the hidden copies 30 yards off (and back after).
+- The parley's `> Combat: start` came with no fight brief, so the DM kept the fight (safe, but the
+  saving is lost). The test order now asks for the brief as always; a DM that forgets it at a real
+  table still tells the fight itself.
+- The desk's first reply told the table its reading of status ("> Sandbox reset: Gundrik is at 14 of
+  14 Wounds ..."). The head now says nothing of status, a reset or the exchanges goes to the table.
+- Check 4's judge called "round 3" (read from the tracker) wrong; it now allows tracker values. A check
+  that stops part way now still puts the sandbox back.
