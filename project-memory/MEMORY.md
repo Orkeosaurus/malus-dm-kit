@@ -64,7 +64,7 @@
 - WORLD TIMELINE (don't re-ask): spec #30; data pushed, engine half held; Dustin never reviews the data (spoilers). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
-- EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 on main 3e212d4, PC step running. See effects-design.md
+- EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 fix b04882e (Foundry 14 tokens sit at mesh elevation 1: Sequencer effects need the tokens' height), PC step 5 waiting on the GM window. See effects-design.md
 - LIGHTS THAT BURN (don't re-ask): spec #51; built on the thread branch, PC step owed. See lights-burn-design.md
 - ADVENTURE LOADER (don't re-ask): spec #55; Build 1 tools half STARTED 11-23 on "do it" (thread "Build the adventure loader"); DM-side half waits in the queue. See adventure-loader-design.md
 - HAIKU ROLLS, NUDGES, ALERTS (don't re-ask): spec #54, queued third. See rolls-nudges-alerts-haiku-design.md
