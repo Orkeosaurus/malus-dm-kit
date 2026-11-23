@@ -20,7 +20,7 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 7. haiku-fights-and-help #33 (its part B waits for /ooc from #25 Build 2)
 8. dm-in-chat Builds 1 then 2 #25
 9. haiku-small-jobs #34 (token-art Build 1 PASSED; needs the Gemma fix's PC step #39)
-10. haiku-gatekeeper #35 (on main 80496d2 2026-11-23, PC step running)
+10. haiku-gatekeeper #35 (on main 2026-11-23; first PC step failed 4 checks, fix 0836150 pushed, PC step again running)
 11. handouts Builds 1, 2, 3 #28
 12. world timeline B1 engine, B2, B3 #30 (B1's data half touches no shared file and can run any time)
 

@@ -1,6 +1,6 @@
 ---
 name: gatekeeper-build
-description: Haiku gatekeeper (#35) ON MAIN at 80496d2 (2026-11-23), PC step running; the readings I chose
+description: Haiku gatekeeper (#35) on main; first PC step FAILED 4 checks (11-23), fix 0836150 pushed, PC step again running
 metadata:
   type: project
   modified: 2026-11-21T11:07:12.499Z
@@ -9,7 +9,14 @@ metadata:
 Thread "start work on all the haiku issues" (Dustin, 2026-11-21). Brief `project-files/briefs/haiku-gatekeeper.md`,
 design [[haiku-small-jobs-design]].
 
-**Where it is:** ON MAIN at 80496d2 since 2026-11-23 ~03:10 UTC (pushed after #32 passed); PC step asked at once (`test-gate.mjs`, bridge restarted by Start Malus). Tests 485 Python, 346 node.
+**Where it is:** on main since 2026-11-23 ~03:10 UTC (80496d2). First PC step FAILED 4 checks; fix 0836150 pushed
+11-23 ~04:30 UTC, PC step again running. Lessons (in the brief's "First PC step" section):
+- Dustin's Gamemaster window runs in the background: its timers may run once a minute. Anything there that must be
+  quick has to wake on network or socket events (hand.js now long-polls GET /chores?wait=25&who=<page>).
+- A Python or node test started from the PC step's Claude Code session inherits CLAUDECODE / CLAUDE_CODE_*: its
+  Haiku ran ~3 s a verdict against the bridge's ~1 s. table_hand.child_env strips them for every Haiku call.
+- prompts.log is off (watch-config debug_log_prompts false): read the DM's prompts from its transcript
+  (~/.claude/projects/*Malus-DM, lib.mjs isDMProject; the clone's folder also matches a loose /Malus-DM/).
 
 **What it is:** `dm-kit/panel/gate.py` (rules, prompt, verdict, code checks, one warm stream-json Haiku, fresh one
 every 40 verdicts or 30K tokens, 4 s or error = DM), bridge `say()` routes kinds player and chat (never rolls,
