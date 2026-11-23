@@ -26,7 +26,7 @@ trailer is the DM's own voice, and every picture is the real game doing a real t
    pitch -5Hz, from `dm-kit/voice/cast.json`), so they are clean and the timing is fixed. Live DM
    replies are filmed too and one or two may be kept with their own sound.
 5. **Footage, voice clips and the finished video stay out of the repo** (the commit guard refuses
-   audio and big files anyway). They live on the PC, for example in `Videos\Malus trailer\`.
+   audio and big files anyway). They live on the PC in `J:\warhammer fantasy roleplay\Malus trailer\`.
 6. **Nothing is built for this.** Every shot uses a feature that is live on `main` today. Features
    that are still waiting (the spoken "Previously...", the story in Foundry's own chat) are left out.
 
