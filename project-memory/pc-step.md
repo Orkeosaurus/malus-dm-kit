@@ -12,6 +12,8 @@ metadata:
 2. The PC step, a short Remote Control session in `C:\Users\daldr\repos\malus-dm-kit`: `node tools/game-on.mjs` (must print off); `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push` (this IS the pull: it commits what the DM wrote, checks and merges the push only when no game is on, deploys, pushes; a bare `git pull` skips those guards); `tools/deploy.ps1 -Check` until "clean"; then the brief's checks; report back.
 3. A failed test is fixed in the cloud and comes back through the PC step. Nothing is patched on the PC.
 
+**F5 (Dustin, 2026-11-23, "yes"):** the PC step reloads his Gamemaster window with `reload-gm.mjs --if-stale` (see [[reload-gm-window]]), never asks him for F5.
+
 **Watch for:** a pushed game file goes live by itself within 15 min when no game is on (the sync job), so push a build when its PC step can follow, and tell Dustin if main holds an untested build. A cloud edit to a file the DM writes (campaign log, NPC cards) can conflict with the PC's unpushed commits: revert the cloud commit, let the PC sync, redo the edit on top.
 
 **Still made on the PC:** what the DM and rules clerk write (the sync job commits it), the PC sessions' notes in project-memory/pc/, what stays out of the repo, and Foundry world changes (run from repo scripts in the PC step, after a world backup). The three builds that were running on the PC at the change did NOT stay there: they pushed handoffs (project-files/briefs/handoff-test-sandbox.md, handoff-map-rebuild.md, handoff-gundrik-theme.md) and stopped; cloud threads "Finish the test sandbox in the repo", "Finish the map rebuild in the repo" and "Finish Gundrik's theme in the repo" continue them.
