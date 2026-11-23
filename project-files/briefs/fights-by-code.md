@@ -291,6 +291,11 @@ What the first scripted fight found (`test-fight.mjs`), fixed in the cloud the s
   defeated) is judged on the sheet as it ends up. The same goes for a `> Damage:` line and an attacker's Critical.
 - The card's "Applied once, by the DM Helper" note was there; the test cut the card's text at 300 characters and
   the call's answer at 160, before it. It now reads the whole text.
+- Second run (2026-11-23 02:28 UTC): the probe and check 3 passed, but both attacks that rolled a Critical Wound hung
+  for good on the Critical table's roll. The system's `rollTable(..., {showRoll: true})` waits for Dice So Nice to land
+  in the engine's window, and a window that is minimized or behind another never draws them. The engine now posts the
+  roll itself and reads the table at that number with no dice of its own to wait for (`openTable`, for the Critical
+  Wound tables and Oops!); the 3D dice still show wherever a window draws them.
 - Everything else passed: each hit applied once and by the card's amount, Advantage, the line against the sheet,
   0 Wounds, the 2026-11-20 double damage (Apply Damage pressed three ways changed nothing), a sheet-rolled Dodge
   resolved once, and the fight with the DM (`play-fight.mjs`: six turns, no Wounds set by the DM, 1.29 requests a

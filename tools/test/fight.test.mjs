@@ -219,6 +219,32 @@ test("afterCrits: waits for a Critical Wound's own Wounds to land, so the line a
   assert.ok(Date.now() - t1 < 100);
 });
 
+test("openTable: a table rolled in the open never waits for the 3D dice (a window in the background never draws them)", async () => {
+  // PC step 2026-11-23: rollTable's showRoll waits for Dice So Nice to land in this window; two Critical Wounds hung
+  const calls = { posted: [], looked: [] };
+  class Roll {
+    constructor(formula, data) { this.formula = formula; this.data = data; }
+    async roll() { this.dice = [{ total: 81 }]; this.total = 81 + (this.data.modifier ?? 0); this.result = `81 + ${this.data.modifier}`; return this; }
+    async toMessage(msg, opts) { calls.posted.push({ alias: msg.speaker.alias, formula: this.formula, mode: opts?.rollMode }); return { id: "m1" }; }
+  }
+  const T = {
+    findTable: (k) => (k === "critbody" ? { name: "Body Critical Wounds (Up In Arms)", formula: "1d100" } : null),
+    rollTable: async (k, o) => { calls.looked.push({ k, ...o }); return { roll: o.lookup, total: o.lookup, name: "Major Chest Wound" }; },
+  };
+  const r = await F.openTable(T, "critbody", 10, { Roll });
+  assert.deepEqual(calls.posted, [{ alias: "Body Critical Wounds (Up In Arms)", formula: "1d100 + @modifier", mode: "publicroll" }], "the roll is posted for all to see");
+  assert.equal(calls.looked.length, 1);
+  assert.equal(calls.looked[0].lookup, 91, "the table is read at the roll with its modifier");
+  assert.equal(calls.looked[0].hideDSN, true, "and rolls no dice of its own to wait for");
+  assert.ok(!calls.looked[0].showRoll, "never showRoll, which waits for the dice to land");
+  assert.equal(r.name, "Major Chest Wound");
+  assert.equal(r.roll, 81, "the die as rolled; the modifier is said apart");
+  assert.equal(await F.openTable(T, "nosuch", 0, { Roll }), null, "no table, no roll");
+  const T2 = { ...T, findTable: () => ({ name: "Oops! Table", formula: "1d100" }) };
+  await F.openTable(T2, "oops", 0, { Roll });
+  assert.equal(calls.looked.at(-1).lookup, 81);
+});
+
 // ---------- the guard and the panel's question, on a mock Foundry ----------
 function foundry({ engine = true, tableGM = true, messages = [] } = {}) {
   const byId = new Map(messages.map((m) => [m.id, m]));

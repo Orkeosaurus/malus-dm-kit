@@ -424,13 +424,27 @@ async function undoAdvantage(r) {
   r.adv = [];
 }
 
+// A table rolled in the open (a Critical Wound, Oops!) that never waits for the 3D dice. The system's showRoll waits
+// for Dice So Nice to land in this window, and a window that is minimized or behind another never draws them (PC
+// step 2026-11-23: two Critical Wounds hung for good). So the roll is posted here, the dice show wherever they can,
+// and the table is read at that number with no dice of its own. Answers the system's rollTable result, with roll as
+// the die rolled (the modifier is said apart), or null when there is no such table.
+export async function openTable(T, key, modifier = 0, { Roll = globalThis.Roll } = {}) {
+  const table = T?.findTable?.(String(key).toLowerCase());
+  if (!table?.formula) return null;
+  const roll = await new Roll(`${table.formula} + @modifier`, { modifier }).roll({ allowInteractive: false });
+  try { await roll.toMessage({ speaker: { alias: table.name } }, { rollMode: "publicroll" }); } catch (e) { console.warn("Malus fight | table roll card", e); }
+  const r = await T.rollTable(key, { modifier, lookup: roll.total, hideDSN: true });
+  return r ? { ...r, roll: roll.dice?.[0]?.total ?? roll.total - modifier } : null;
+}
+
 // a Critical Wound: roll its table in the open, show the card, put it on the actor (its Wounds and effects apply)
 async function critical(actor, loc, modifier = 0) {
   const t = G().wfrp4e?.tables;
   const out = { on: nameOf(actor), loc: locationName(loc), modifier };
   try {
     const key = t.generalizeTable(`crit${loc}`);
-    const r = await t.rollTable(key, { modifier, showRoll: true });
+    const r = await openTable(t, key, modifier);
     if (!r) return { ...out, error: `there is no ${key} table` };
     Object.assign(out, { roll: r.roll, name: r.name ?? r.text ?? "?", text: "" });
     const uuid = r.object?.documentUuid;
@@ -455,7 +469,7 @@ async function critical(actor, loc, modifier = 0) {
 }
 async function oops(actor) {
   try {
-    const r = await G().wfrp4e.tables.rollTable("oops", { showRoll: true });
+    const r = await openTable(G().wfrp4e.tables, "oops");
     if (r?.result) await globalThis.ChatMessage.create({ content: `<p><b>Oops!</b> ${r.result}</p>`, speaker: { alias: nameOf(actor) }, flags: MACHINE });
     return { who: nameOf(actor), roll: r?.roll ?? "?", text: strip(r?.result ?? r?.text ?? "") };
   } catch (e) { return { who: nameOf(actor), roll: "?", text: `not rolled (${e?.message ?? e}): roll it from the card` }; }
