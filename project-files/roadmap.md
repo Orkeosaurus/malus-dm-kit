@@ -159,6 +159,18 @@ Nothing in this section is asked for. It is here so ideas are not lost and not p
 - the extra skills offered on 17 November (build brief, Foundry change routine, module vetting,
   book digest, character art); he has not picked any
 
+**Future ideas Dustin filed (asked for later, not designed)**
+
+- **The DM asks a clerk for rules and lore** (Dustin, 2026-11-23: "what if the dm asked the rules
+  clerk about rules instead", "and about lore", then "file that as a future idea"). A DM-facing
+  clerk, separate from the players' rules clerk, whose limits stay. It searches the books (GM
+  material, bestiaries, adventures, setting books) and the novels in its own small Haiku
+  conversation and hands the DM about 120 words with the page, so the DM makes one call instead of
+  a search and several page reads, and whole pages stop piling up in its conversation. Two shelves:
+  rules and lore. Owned books only; says plainly when they lack something. The DM still rules.
+  Costs a few seconds a question; Haiku can misread a rule, so the answer quotes the key sentence.
+  Saving unknown: count on the PC which of the DM's Read and Grep calls are book lookups. Issue #58.
+
 **A different campaign later**
 
 Dustin will probably run a different campaign after this one. The tools are already generic. What
