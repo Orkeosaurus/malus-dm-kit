@@ -57,7 +57,7 @@
 - WORLD CLI: LIVE; builds never delete, they bin; NPCs only from a stat block. See world-cli-design.md
 - GM SCREEN (don't re-ask): PASSED eb879fd, #41 PASSED 3049375. See gm-screen.md
 - PRIVATE WHISPERS: fix c282e08 PASSED. See private-whispers.md
-- DM USAGE: dm-usage.md. #31, #32, #34, #35 PASSED and live; gatekeeper ON IN THE CAMPAIGN 11-23 (1991b8a); fight desk #33 PASSED (014f45c), sandbox only until Dustin plays one fight. Open: pistol 'corruption' error from an "> Attack:" line. See fight-desk-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
+- DM USAGE: dm-usage.md. #31, #32, #34, #35 PASSED and live; gatekeeper ON IN THE CAMPAIGN 11-23 (1991b8a); fight desk #33 PASSED (014f45c), sandbox only until Dustin plays one fight. Fight fixes from #50's PC step PASSED to 6b4b220 (away PCs stay off the tracker, empty pistols reload; NPCs start fights loaded, Dustin 11-23): fights-by-code-build.md. See fight-desk-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
 - DM IN NORMAL CHAT (don't re-ask): spec #25; B3 live; B1, B2 queued. See dm-in-chat-design.md
 - SESSION OPENING (don't re-ask): #27 BUILT on a branch, PC step waiting. See session-opening-design.md
 - HANDOUTS (don't re-ask): spec #28, NOT built. See handouts-design.md
