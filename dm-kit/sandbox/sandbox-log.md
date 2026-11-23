@@ -13,5 +13,3 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 (none yet)
 
 ## Notes
-- 2026-11-23: build test order (Test Bandit vs Gundrik) repeated many times after resets. Tool issues seen: `> Combat: next` lags behind results; attack lines sometimes give no result for minutes; toggle-token-condition said "still missing" for Stunned though it landed (twice); move-token once reported a wrong position; fight desk reports sometimes describe a different fight than the tracker; Test Bandit sheet has no "Knife" (use `Weapon`); In view block sometimes omits the Test Bandit; map capture shows no roof art.
-- Last fight (04:25): Bandit fumbled (Oops! self-hit, Stunned), then Gundrik hit it to 3/12 and it fled; Combat remove and end sent. Status after shows no combat, no clocks, no accounts (looks reset).
