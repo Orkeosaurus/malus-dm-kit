@@ -38,4 +38,8 @@ designing (3); asked the coordinator for a design thread). (1) and (2) not answe
 fix re-run only the checks it touched (`--only N`), and start the run from a fresh sandbox conversation
 (the sandbox DM was at ~160K, so each test turn re-read ~200K). Also offered: refresh sooner (it reached 234K).
 
+**More offered 2026-11-23 09:16 UTC ("any more ideas?"), not decided:** fresh threads and PC sessions for new work
+(long ones re-read their history every turn); the fight desk in the campaign after his sandbox fight; Haiku for the
+simpler test judges. Campaign gate switched ON the same night ([[gatekeeper-build]]).
+
 Related: [[dm-usage]], [[dm-usage-cut-design]], [[fight-desk-build]], [[gatekeeper-build]]

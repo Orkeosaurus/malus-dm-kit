@@ -1,18 +1,22 @@
 ---
 name: gatekeeper-build
-description: Haiku gatekeeper (#35) PASSED its PC step at 0836150 (2026-11-23), live, issue closed; lessons from the first failed run
+description: Haiku gatekeeper (#35) PASSED its PC step at 0836150 (2026-11-23), live, issue closed; ON IN THE CAMPAIGN since 1991b8a (Dustin, 2026-11-23); lessons from the first failed run
 metadata:
   type: project
-  modified: 2026-11-21T11:07:12.499Z
+  modified: 2026-11-23T09:15:55.775Z
 ---
 
 Thread "start work on all the haiku issues" (Dustin, 2026-11-21). Brief `project-files/briefs/haiku-gatekeeper.md`,
 design [[haiku-small-jobs-design]].
 
+**CAMPAIGN SWITCH ON (Dustin, 2026-11-23 09:14 UTC, decision card "On now"), pushed 1991b8a:** after a ten-line
+sandbox sitting (`node dm-kit/build-test/gate/sitting.mjs`, a495177): 9 of 10 as expected, verdicts 0.77-1.12 s,
+the miss ("can i dodge a crossbow bolt?") went to the DM, who answered it. hand-config.json read on each use (no
+bridge restart). Read `python panel\gate_report.py` after his next real night.
+
 **Where it is:** on main since 2026-11-23 ~03:10 UTC (80496d2). First PC step FAILED 4 checks; fix 0836150
 PASSED every check 2026-11-23 ~05:55 UTC (case median 829 ms, Table help 2.0 s, GM "next song" really skipped),
-live, #35 closed. 20c5ea2: per-verdict api_ms (Claude Code's duration_api_ms is cumulative). Still owed: Dustin's
-sandbox sitting with the gate on, then gate_report.py; the campaign switch stays "watch" until his word. Lessons (in the brief's "First PC step" section):
+live, #35 closed. 20c5ea2: per-verdict api_ms (Claude Code's duration_api_ms is cumulative). Lessons (in the brief's "First PC step" section):
 - Dustin's Gamemaster window runs in the background: its timers may run once a minute. Anything there that must be
   quick has to wake on network or socket events (hand.js now long-polls GET /chores?wait=25&who=<page>).
 - A Python or node test started from the PC step's Claude Code session inherits CLAUDECODE / CLAUDE_CODE_*: its
