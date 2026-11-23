@@ -366,3 +366,16 @@ the gate (median 1238 ms), Rule Zero, one send per attack and a clean reset all 
   a test needs a modifier the desk is unsure of.
 - Check 4's judge never saw the DM's answers: the DM's reply after the desk's end was still marked the
   desk's (the record keeps "ended"). The test now marks every reply after the desk's end line as the DM's.
+
+Ninth run (2026-11-23, at a7d3e66): the start came to 28435 tokens with no read, check 4's judge found
+5 of 5 right, and the parley, the kill, the gate, the reset and one send per attack passed; 2.5 times
+less than the DM alone. Two checks failed, both on one line the desk wrote when the robber fled at 3 of
+12 Wounds: "> Test Bandit flees with 3 of 12 Wounds. Nobody is following it, so the fight ends here."
+- "Nobody is following it" decided for the PC (Rule Zero). The head now says a foe who runs is told
+  running and removed, the fight ends on "What do you do?", and whether anyone follows is the players'
+  (a PC who follows is a chase, the DM's). The desk's first reply also opened "Its turn, so I'll make the
+  attack": the head now says nothing of itself or what it is about to do goes to the table.
+- The test read "> Test Bandit ..." as a malformed `> Test:` line (the foe's name starts with "Test"); a
+  note that starts with the foe's name is no longer a machine line. The sixth run's "Dislocated
+  Shoulder" test had sat open in the Gamemaster window since: each sandbox reset now closes a PC copy's
+  test dialogs in the engine's window first.

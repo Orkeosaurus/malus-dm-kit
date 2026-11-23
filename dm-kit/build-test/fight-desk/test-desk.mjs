@@ -35,7 +35,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync, execFileSync } from "node:child_process";
-import { F, sleep, fail, info, check, finish, inPage, ready, campaign, setupFight, backToStart, player } from "../fight-engine/fight-lib.mjs";
+import { F, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, player } from "../fight-engine/fight-lib.mjs";
 import { KIT, PANEL, get, post, state, usageLines } from "../fresh-conversation/lib.mjs";
 import { claudeExe } from "../gm-screen/dm-turn.mjs";
 
@@ -99,6 +99,12 @@ const hubFights = () => inPage(() => game.combats.filter((c) => c.scene?.id === 
 // table has gone quiet, and again if a late line put a fight back on the tracker.
 async function reset() {
   await settle();
+  // a PC's Critical Wound test left waiting in the engine's window (#33's sixth run: "Dislocated Shoulder" sat open
+  // in the Gamemaster window for an hour after the reset took the wound off)
+  const copies = await inPage(() => game.actors.filter((a) => a.getFlag("world", "tutorialCopy")).map((a) => a.uuid)).catch(() => []);
+  let closed = 0;
+  for (const u of copies ?? []) closed += Number(await ev(`MalusFight.ask("closeTests", ${JSON.stringify({ actorUuid: u })})`, 15000).catch(() => 0)) || 0;
+  if (closed) info(`test dialogs closed in the engine's window: ${closed}`);
   for (let i = 0; i < 2; i++) {
     const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000);
     info(`sandbox reset: ${rs.split("\n")[0]}`);
@@ -243,10 +249,14 @@ function dollars(lines) {
 const usd = (n, places = 3) => "$" + n.toFixed(places);
 
 // every machine line of a reply: [{line, ok}]
-function machineLines(text) {
+// names: the fight's token names. A note on a "> " line that starts with one ("> Test Bandit flees ...", #33's
+// ninth run) is not a "> Test:" line.
+function machineLines(text, names = []) {
   const out = [];
   for (const raw of String(text ?? "").split("\n")) {
     const l = raw.trim().replace(/\*+/g, "");
+    const said = l.replace(/^>\s*/, "").toLowerCase();
+    if (l.startsWith(">") && names.some((n) => n && said.startsWith(String(n).toLowerCase()))) continue;
     if (/^>\s*Combat\s*:/i.test(l)) out.push({ line: l, ok: /^>\s*Combat:\s*(start|next|end|add|defeated|remove|turn)\b/i.test(l) });
     else if (/^>\s*Attack\s*:/i.test(l)) out.push({ line: l, ok: !!F.parseAttackLine(l) });
     else if (/^>\s*Test\b/i.test(l)) out.push({ line: l, ok: /^>\s*Test(?:\s+for\s+[^:]+?)?\s*:\s*\S/i.test(l) });
@@ -296,7 +306,7 @@ async function checks() {
       }
 
       if (want(2)) {
-        const lines = long.replies.filter((r) => r.onDesk).flatMap((r) => machineLines(r.text));
+        const lines = long.replies.filter((r) => r.onDesk).flatMap((r) => machineLines(r.text, [long.setup?.foe?.name]));
         const bad = lines.filter((l) => !l.ok);
         check(lines.length && !bad.length, `2. every > Combat:, > Attack: and > Test: line of the desk was well formed (${lines.length})`, bad.map((l) => l.line));
         // (a dead NPC's "dead" Condition is the guide's own step: "Dead NPCs")

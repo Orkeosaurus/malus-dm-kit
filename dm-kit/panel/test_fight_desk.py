@@ -264,6 +264,20 @@ class Prompts(unittest.TestCase):
             head = " ".join(f.read().split())
         self.assertIn("Say nothing of status, a reset or the exchanges at the table", head)
 
+    def test_a_fleeing_foe_leaves_the_chase_to_the_players(self):
+        # #33's ninth run: "> Test Bandit flees with 3 of 12 Wounds. Nobody is following it, so the fight ends
+        # here." decided for Gundrik that he does not chase (Rule Zero)
+        with open(HEAD, encoding="utf-8") as f:
+            head = " ".join(f.read().split())
+        self.assertIn("Whether anyone follows is the players'", head)
+        self.assertIn("never say that nobody follows", head)
+
+    def test_the_desk_never_talks_about_itself_at_the_table(self):
+        # #33's ninth run: the desk's first reply opened "Its turn, so I'll make the attack."
+        with open(HEAD, encoding="utf-8") as f:
+            head = " ".join(f.read().split())
+        self.assertIn("nothing of yourself or what you are about to do", head)
+
     def test_the_desk_reads_nothing_at_the_start(self):
         # #33's eighth run: the desk read digests\foundry-auto-modifiers.md in its first turn, and its start
         # came to 31607 tokens (27637 to 28684 without it); the digest is for a test it is unsure of
