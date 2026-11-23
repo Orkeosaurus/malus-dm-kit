@@ -1,6 +1,6 @@
 ---
 name: effects-design
-description: Effects you can see (hits, misses, blood, spells): Dustin's six "recommended" answers of 2026-11-23, spec #50; Build 1 on main, PC step 5 running; what is installed on the PC
+description: Effects you can see (hits, misses, blood, spells): Dustin's six "recommended" answers of 2026-11-23, spec #50; Build 1 PASSED its PC step at b04882e (2026-11-23); what is installed on the PC
 metadata:
   type: project
 ---
@@ -20,7 +20,7 @@ Also told to him, no objection: effects never slow a fight; dead tokens still be
 
 **Facts from the PC (2026-11-23, files only):** Sequencer 4.3.0, JB2A free 0.9.4, Token Magic FX 0.8.4, Automated Animations 8.0.6 all installed and on; A-A was never set up (no settings of its own), plays at the roll on `wfrp4e:roll*Test` hooks and matches D&D item names. Sequencer hides effects behind walls unless `.xray()`. JB2A free lacks javelin, throwing axe, sling stone, whip, net, and any sound.
 
-**Build 1 state:** built 6f0ed0f/3e212d4; PC steps 1-4 found and fixed test faults, then (step 4, draw-probe.mjs) **Foundry 14 draws token art at mesh elevation 1 while the doc says 0, Sequencer takes the doc's 0, so tokens covered the effects**; fix b04882e gives every piece `.elevation(<tokens' mesh height>, {absolute:true})`. Any Sequencer effect over a token needs this. Check 7 now counts each effect's own pixels (fx-lib.mjs). PC step 5 waiting for Dustin's GM window (it left mid-test). The choices made are in the brief's "Choices made in the build". PC step order: game-on, sync, deploy -Check, `switch-off-aa.mjs` (backs up first; `--undo` turns AA back on), ONE F5 of Dustin's GM window (new module and AA off together), `node dm-kit/build-test/effects/probe.mjs`, `test-effects.mjs` (screenshots in the PC's temp folder, `malus-effects-*.png`: the PC session looks at them), then `fight-engine/test-fight.mjs` and `play-fight.mjs` (requests a fight turn vs its last pass, 1.14). Then: "What the probe found" in the brief, a `ready-for-human` issue for Dustin's look at a sandbox fight. Build 2 (magic, DM-called effects, Ablaze) waits for Build 1's PC step.
+**Build 1 PASSED (2026-11-23, PC step 5 at b04882e: test-effects 115 PASS, test-fight 58 PASS).** Built 6f0ed0f/3e212d4; steps 1-4 fixed test faults, then draw-probe.mjs found **the tokens drawn over the effects: every token's art (mesh) was at elevation 1 while its document said 0, and Sequencer takes the document's height** (after a Foundry restart the art was at 0 again; cause unknown). Fix: every piece gets `.elevation(<the two tokens' mesh height>, {absolute:true})`; any Sequencer effect over a token needs the same. Check 7 counts each effect's own pixels (`dm-kit/build-test/effects/fx-lib.mjs`: map drawn with and without it); reuse it for Build 2 and lights. Automated Animations stays OFF (`switch-off-aa.mjs --undo` turns it on). Open after Build 1: Dustin's own look at a sandbox fight (a ready-for-human issue); Build 2 (magic, DM-called effects, Ablaze) not started.
 A rerolled result (Fortune) plays a second sequence (a miss, then the hit): recorded in the brief, to tell Dustin.
 
 Related: [[fights-by-code-build]], [[build-queue]], [[module-search-v14]], [[foundry-setup]]

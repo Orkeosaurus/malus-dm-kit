@@ -52,7 +52,7 @@
 - TOKEN PLACEMENT: brief READY, NOT built, spec #2; don't re-ask. See token-placement-design.md
 - NPC STATE AND MOVEMENT: sixteen "recc"; brief READY, NOT built, spec #24. See npc-state-movement-design.md
 - BUILD QUEUE: #31 (PASSED) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30 -> #51. Dustin 11-23 "do it": after the PC waitlist, #57 gather table, then #56 do-lines, then #54 Haiku rolls, one at a time (shared files); #57 takes the "busy lines go together" piece from #25 B1. Not queued: #36-#38, #40-#43. See build-queue.md
-- PC STEP WAITLIST (Dustin 2026-11-23 "work on the f5 fix first"): #50 effects running now; then GM self-reload (branch claude/project-thread-lvm7vc), then #27 session opening, then one play-fight.mjs run for 55db0a8 (fight fixes, Haiku cuts thread; an effects play-fight run covers it), then #51. Token art PR 46 also waits.
+- PC STEP WAITLIST (Dustin 2026-11-23 "work on the f5 fix first"): #50 effects PASSED 11-23; next GM self-reload (branch claude/project-thread-lvm7vc), then #27 session opening (the play-fight run for 55db0a8 PASSED 1.11 at 5add6aa), then #51. Token art PR 46 also waits.
 - CAMPAIGN MEMORY: GitHub map #3; #8 CLOSED; frontier #9, #10, #12. See campaign-memory-design.md
 - WORLD CLI: LIVE; builds never delete, they bin; NPCs only from a stat block. See world-cli-design.md
 - GM SCREEN (don't re-ask): PASSED eb879fd, #41 PASSED 3049375. See gm-screen.md
@@ -64,7 +64,7 @@
 - WORLD TIMELINE (don't re-ask): spec #30; data pushed, engine half held; Dustin never reviews the data (spoilers). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
-- EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 fix b04882e (Foundry 14 tokens sit at mesh elevation 1: Sequencer effects need the tokens' height), PC step 5 waiting on the GM window. See effects-design.md
+- EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 PASSED b04882e 11-23 (Sequencer effects need the tokens' mesh height); Build 2 not started. See effects-design.md
 - LIGHTS THAT BURN (don't re-ask): spec #51; built on the thread branch, PC step owed. See lights-burn-design.md
 - ADVENTURE LOADER (don't re-ask): spec #55; Build 1 tools half STARTED 11-23 on "do it" (thread "Build the adventure loader"); DM-side half waits in the queue. See adventure-loader-design.md
 - HAIKU ROLLS, NUDGES, ALERTS (don't re-ask): spec #54, queued third. See rolls-nudges-alerts-haiku-design.md
