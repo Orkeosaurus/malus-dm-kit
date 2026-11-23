@@ -12,62 +12,60 @@
 - STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; PC-vs-PC by the normal rules, no permission asked. See pc-vs-pc.md
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm". See map-maker-design.md
-- REGION TRAVEL (Dustin, 2026-11-20: "use the region maps to show us where our tokens are in the world and for travel between regions"): Builds 1, 2 LIVE (PASSED e56a443, 2e27370); spec #20. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
-- TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 later (spec #22); uncarded casts keep the silhouette (offered, not asked: #42). See token-art-known-design.md, token-art-known-build.md
+- REGION TRAVEL (Dustin, 2026-11-20): Builds 1, 2 LIVE (PASSED e56a443, 2e27370); spec #20. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
+- TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 later (spec #22); #42 offered. See token-art-known-design.md, token-art-known-build.md
 - Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
-- 2026-11-17: hirelings allowed per Up in Arms (overrides old "never suggest a hireling"); DM has "Think ahead and keep it lively" (prep list "Next up" in campaign-log.md; incidental improv OK, book rule wins). See dm-helper-clocks-and-wages.md
+- 2026-11-17: hirelings allowed per Up in Arms; DM has "Think ahead and keep it lively" (incidental improv OK, book rule wins). See dm-helper-clocks-and-wages.md
 - TABLE ACCESS: premium content player-viewable (don't re-ask); Dustin (Player) login; Sable joins from her own PC; DM voice only on Dustin's GM login. See table-access.md
 - PLAYERS (Dustin, 2026-11-13): Sable = Miri, Dustin = Gundrik, Riki = Lambert, own accounts (don't create users); campaign "The Runner's Warrant". See players-and-campaign-hook.md
-- Player characters: Gundrik Gimlisnev (Dwarf Fence), Miri Starling (Wood Elf Runner, bow settled in session zero), Lambert Georgroch (human Student). See party-characters-and-art.md, player-character-gundrik.md
+- Player characters: Gundrik Gimlisnev (Dwarf Fence), Miri Starling (Wood Elf Runner), Lambert Georgroch (human Student). See party-characters-and-art.md, player-character-gundrik.md
 - Goal (Dustin, 2026-11-10): Claude is the DM for his WFRP4e game, built on the books he owns.
 - Play style: three players, real rules, open dice, full lethality with fair warning; after Night of Blood is TABLED (don't re-ask). See dm-play-setup.md
-- DM MODEL (Dustin, 2026-11-18): campaign and sandbox DM on Sonnet 5.5 (bridge.py DM_MODEL, TUTORIAL_MODEL), rules clerk on Haiku 5.5 (2cdbc64), for his usage limit.
+- DM MODEL (Dustin, 2026-11-18): campaign and sandbox DM on Sonnet 5.5, rules clerk on Haiku 5.5, for his usage limit.
 - Foundry "Claude" user (GM, blank password by his choice, don't re-ask) is how Claude works in Malus; NEVER use, store or raise Dustin's own GM password. See foundry-claude-gm-login.md
 - PC: Foundry v14.370 on DESKTOP-OSK6B1M, data C:\Users\daldr\AppData\Local\FoundryVTT, Remote Control env env_01Nm7os6PWDnwa69S1u8dVUq.
-- System: WFRP4e 10.1.2 (stay on 4e), wfrp4e-core 8.0.1, world "Malus"; premium modules and optional rules (Group Advantage OFF): foundry-setup.md
-- PREMIUM: Sea of Claws and Imperial Zoo bought and taught 2026-11-19; a module bought later goes through tools/premium-module.mjs. See foundry-setup.md
+- System: WFRP4e 10.1.2 (stay on 4e), wfrp4e-core 8.0.1, world "Malus"; Group Advantage OFF: foundry-setup.md
+- PREMIUM: Sea of Claws and Imperial Zoo bought 2026-11-19; later modules go through tools/premium-module.mjs. See foundry-setup.md
 - Don't ask for screen control on the PC again (he declined once). PowerShell deletes were once blocked by permissions. "Start the adventure" means build maps/setup, not narrate.
-- Books: 19 indexed at /mnt/project-files/wfrp-library/; Enemy in Shadows owned, EW vols 2-4 missing; Sea of Claws now owned. See wfrp-book-library.md, greenskins-lore-digest.md
-- Night of Blood: DELETED from the world 2026-11-19 on Dustin's word (PCs and Ulli restored from backup). See night-of-blood.md
-- DM voice: edge-tts, ElevenLabs waiting on his key (Brian Blessed clone declined, don't revisit); panel and "Start Malus" working since 2026-11-12. See dm-voice.md
+- Books: 19 indexed at /mnt/project-files/wfrp-library/; EW vols 2-4 missing. See wfrp-book-library.md, greenskins-lore-digest.md
+- Night of Blood: DELETED from the world 2026-11-19 on Dustin's word. See night-of-blood.md
+- DM voice: edge-tts, ElevenLabs waiting on his key (Brian Blessed clone declined, don't revisit). See dm-voice.md
 - DM controls doors, lights, hidden tokens through Ninjo's Foundry MCP (2026-11-16). See dm-doors-lights-tokens.md
 - Action log by log.js to Data\malus-log\ (2026-11-16). See malus-action-log.md
-- Module verdicts, never vet twice: module-vetting.md (11-15), module-search-v14.md (11-16, 22 installed), module-review-links-2026-11-19.md (9 links, nothing installed).
-- YouTube music: Foundry Tube + macro "YouTube Music"; the player window comes back after a reload (PASSED 5dbadfd). See youtube-music.md, tube-window.md
-- DM Helper awareness (digest, watches, status), six decisions, brief briefs/dm-helper-awareness.md. See dm-alerts-design.md
-- Good-DM research at /mnt/project-files/research/how-to-be-a-good-dm.md, with a gap list against the live DM instructions. See gm-craft-research.md
-- GM craft (seven decisions, session zero, fewer rolls, Fortune, full Corruption) BUILT and rehearsed 2026-11-17. See dm-gm-craft-design.md
-- LOCAL MODEL: Gemma 4 E4B on KoboldCpp, scribe notes; GRAPHICS CARD ONLY (Dustin, 2026-11-20: "no dont put it on the cpu"), only when 3.85 GB is free; KoboldCpp unpacks on J: and the bridge sweeps unused folders (PASSED 8a93334, 2026-11-21, #39). See local-model-design.md, local-model-vram.md
-- Offstage clocks + hireling wages BUILT 2026-11-17; no late-pay roll in the books (Core p. 309). See dm-helper-clocks-and-wages.md
+- Module verdicts, never vet twice: module-vetting.md, module-search-v14.md, module-review-links-2026-11-19.md.
+- YouTube music: Foundry Tube + macro "YouTube Music" (PASSED 5dbadfd). See youtube-music.md, tube-window.md
+- DM Helper awareness: brief briefs/dm-helper-awareness.md. See dm-alerts-design.md
+- Good-DM research: /mnt/project-files/research/how-to-be-a-good-dm.md. See gm-craft-research.md
+- GM craft BUILT 2026-11-17. See dm-gm-craft-design.md
+- LOCAL MODEL: Gemma 4 E4B on KoboldCpp; GRAPHICS CARD ONLY (Dustin: "no dont put it on the cpu"), only when 3.85 GB free (PASSED 8a93334). See local-model-design.md, local-model-vram.md
+- Offstage clocks + hireling wages BUILT 2026-11-17. See dm-helper-clocks-and-wages.md
 - FIGHT SIZE (Dustin, 2026-11-17): book fights never changed; made-up fights by feel; no formula or tool. See fight-sizing-design.md
-- Table extras (recaps, NPC cards, "People you've met", Check Malus, rules clerk, soundscapes) BUILT 2026-11-18. See table-extras-design.md
-- Video findings: three builds LIVE (2026-11-18). See video-findings-design.md, video-findings-book-facts.md
-- Scene Maker (ready maps, foes, journeys, towns, props, rooms) LIVE, 61 ready maps. See map-maker-design.md
-- Scene Maker Builds 2-5.2 (dungeons, caves, outdoor places, terrain, themes by land and maker) LIVE up to db6f7f9. See dungeon-maker-design.md, terrain-maker-design.md
-- MAP REBUILD LIVE and tested 2026-11-19; DM MAY add tokens while roleplaying, words and map agree. See map-rebuild-design.md
-- DM turns on the PC load no extra plugins or claude.ai connectors (bridge.py DM_ENV); add new user-level plugins to the off list. See dm-folder-plugins.md
-- TEST SANDBOX takes over the tutorial; Build 1 PASSED at abe0604; a build deletes ONLY sandbox-flagged docs (af43db2); Build 2 is #36, three gaps #37. See sandbox-design.md
-- ROADMAP: project-files/roadmap.md; read before proposing work. Dustin's four answers (no freeze, two small fixes, no guide slimming, Miri's bow at session zero): roadmap-answers.md
-- MUSIC THAT FITS: Build 1 PASSED 2026-11-20 at e213756; Build 2 (upkeep) #38, not queued; 25 unsure tracks #43. See music-fit-design.md, music-fit-build.md
-- TOKEN PLACEMENT: brief briefs/token-placement.md READY, NOT built, spec #2; 13 answers "recommended", don't re-ask. See token-placement-design.md
-- NPC STATE AND MOVEMENT (Dustin, 2026-11-20): sixteen answers "recc" (don't re-ask); brief READY, NOT built, spec #24. See npc-state-movement-design.md, npc-movement-facts.md
-- BUILD QUEUE (coordinator, 2026-11-20; every step has an issue since 2026-11-21): #31 (PASSED) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30 -> #51. Started out of order 11-23 on Dustin's word: #50 B1, #51, GM-window self-reload. Not queued: #36-#38, #40-#43. Shared-file rule, PC step order 2026-11-21: build-queue.md
-- PC STEP WAITLIST (Dustin 2026-11-23: "work on effects after haiku"): after #33's PC step passes, tell each waiting thread in turn: #50 B1 fight effects FIRST, then #27 session opening, then GM self-reload (branch claude/project-thread-lvm7vc), then #51. Token art PR 46 also waits for a Foundry test.
-- CAMPAIGN MEMORY (wayfinder, 2026-11-19): GitHub map #3; #8 CLOSED (start-of-session reading, nine answers, don't re-ask: campaign-memory-reading.md); frontier #9, #10, #12 (#13 closed by #31). See campaign-memory-design.md
-- WORLD CLI: LIVE, PC steps PASSED 2026-11-20; only for builds' one-off world changes, builds never delete, they bin (eleven "recommended" answers, don't re-ask); NPCs only from a stat block. See world-cli-design.md, world-cli-build.md
-- GM SCREEN (Dustin, 2026-11-19, don't re-ask): Core screen = DM's quick reference (panels file on the PC, fan screen merged, PASSED eb879fd); players: scene "GM Screen (player side)" plus the screen beside the sidebar (#41 PASSED 3049375). See gm-screen.md, gm-screen-beside-map.md, gm-screen-updated.md
-- PRIVATE WHISPERS (2026-11-20): Private button leaked to all panels; fix c282e08 PASSED in Foundry 2026-11-20. See private-whispers.md
-- DM USAGE: dm-usage.md. #31 PASSED 11-21, live, real-night report owed: fresh-conversations-build.md; design dm-usage-cut-design.md. Fights #32 PASSED 11-23 (ef7981e), live: fights-by-code-build.md. Gatekeeper #35 PASSED 11-23 (0836150), live, ON IN THE CAMPAIGN 11-23 on Dustin's "On now" (1991b8a): gatekeeper-build.md. Fight desk #33 PASSED 11-23 (014f45c, tenth run), closed, sandbox only: fight-desk-build.md. Next cuts offered 11-23 (Dustin: yes to Haiku for rolls, nudges, alerts): dm-usage-next-cuts.md. Small jobs #34 PASSED, live: haiku-small-jobs-design.md
-- DM IN NORMAL CHAT + WHAT PLAYERS SEE (Dustin, 2026-11-20, both rounds "recc", don't re-ask): spec #25, Builds 3, 1, 2; B3 PASSED 11-21 (e804033), live; B1, B2 wait in the queue. See dm-in-chat-design.md, dm-in-chat-build.md
-- SESSION OPENING (Dustin, 2026-11-20, six "recc", don't re-ask): a spoken "Previously..." at the session-start ready check; #27 BUILT 11-22 on a branch, PC step after #33's. See session-opening-design.md, session-opening-build.md
-- HANDOUTS (Dustin, 2026-11-20, both rounds "recc", don't re-ask): built 11-17; improvements in three builds, spec #28, NOT built. See handouts-design.md, handouts-facts.md
-- WORLD TIMELINE (Dustin, 2026-11-20, both rounds "recc", don't re-ask): the world moves by the game calendar, End Times the hidden far doom; spec #30; Build 1 data PUSHED 2026-11-21 (643 events at 3905734; Lexicanum fills gaps, tier 4 below every book, no Storm of Chaos), engine half held; Dustin never reviews the data (spoilers, counts only). See world-timeline-design.md, world-timeline-facts.md, world-timeline-build.md
-- REPO SYNC STUCK CHECKS: fix bff21ab PASSED 2026-11-21; 9 leftovers ended. See repo-sync-stuck-checks.md
-- C: DRIVE (2026-11-21): ten leftover KoboldCpp temp folders deleted on Dustin's OK; 16 GB free.
-- TRAILER: planned 2026-11-22, DROPPED and deleted on Dustin's word 2026-11-23; don't re-propose. See trailer.md
-- EFFECTS YOU CAN SEE (Dustin, 2026-11-23, six answers "recommended", don't re-ask): ready-made JB2A animations by our own code, Automated Animations off; spec #50; Build 1 on main 3e212d4, PC step running 11-23 (Dustin: effects first after the Haiku work). See effects-design.md; the 15 ideas offered 11-21: ideas-offered-2026-11-21.md
-- LIGHTS THAT BURN (Dustin, 2026-11-23, twelve "recc", don't re-ask): brief briefs/lights-burn.md, spec #51; BUILD STARTED 11-23 ("start 51"), written and green, on the thread branch, PC step owed. See lights-burn-design.md, lights-burn-build.md, build-queue.md
-- ADVENTURE LOADER (Dustin, 2026-11-23, both rounds "recc", don't re-ask): "load <adventure>" makes a pack; brief READY, spec #55, NOT built; first load Night of Blood; counts only, never story details. See adventure-loader-design.md, adventure-loader-facts.md
-- ROLLS, NUDGES, WATCHES ON HAIKU (Dustin, 2026-11-23, eight "recc", don't re-ask): brief briefs/haiku-rolls-nudges-alerts.md READY, spec #54, NOT built, not queued; estimate 8-12% of DM usage. See rolls-nudges-alerts-haiku-design.md
-- PURE CODE SURVEY (2026-11-23, six ideas offered): idea 1 (DM's changes as reply lines done by code) DECIDED (six "recc"), brief briefs/do-lines.md READY, spec #56; of six bigger ideas he picked 5, GATHER THE TABLE: six "recc", brief briefs/gather-table.md READY, spec #57. Neither built or queued; don't re-ask. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md, usage-ideas-2026-11-23.md
+- Table extras BUILT 2026-11-18. See table-extras-design.md
+- Video findings: three builds LIVE. See video-findings-design.md
+- Scene Maker LIVE (61 ready maps), Builds 2-5.2 LIVE up to db6f7f9. See map-maker-design.md, dungeon-maker-design.md, terrain-maker-design.md
+- MAP REBUILD LIVE 2026-11-19; DM MAY add tokens while roleplaying. See map-rebuild-design.md
+- DM turns on the PC load no extra plugins or connectors (bridge.py DM_ENV). See dm-folder-plugins.md
+- TEST SANDBOX: Build 1 PASSED abe0604; builds delete ONLY sandbox-flagged docs; Build 2 #36, gaps #37. See sandbox-design.md
+- ROADMAP: project-files/roadmap.md; read before proposing work. See roadmap-answers.md
+- MUSIC THAT FITS: Build 1 PASSED e213756; #38, #43 not queued. See music-fit-design.md
+- TOKEN PLACEMENT: brief READY, NOT built, spec #2; don't re-ask. See token-placement-design.md
+- NPC STATE AND MOVEMENT: sixteen "recc"; brief READY, NOT built, spec #24. See npc-state-movement-design.md
+- BUILD QUEUE: #31 (PASSED) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30 -> #51. Dustin 11-23 "do it": after the PC waitlist, #57 gather table, then #56 do-lines, then #54 Haiku rolls, one at a time (shared files); #57 takes the "busy lines go together" piece from #25 B1. Not queued: #36-#38, #40-#43. See build-queue.md
+- PC STEP WAITLIST (Dustin 2026-11-23 "work on the f5 fix first"): #50 effects running now; then GM self-reload (branch claude/project-thread-lvm7vc), then #27 session opening, then one play-fight.mjs run for 55db0a8 (fight fixes, Haiku cuts thread; an effects play-fight run covers it), then #51. Token art PR 46 also waits.
+- CAMPAIGN MEMORY: GitHub map #3; #8 CLOSED; frontier #9, #10, #12. See campaign-memory-design.md
+- WORLD CLI: LIVE; builds never delete, they bin; NPCs only from a stat block. See world-cli-design.md
+- GM SCREEN (don't re-ask): PASSED eb879fd, #41 PASSED 3049375. See gm-screen.md
+- PRIVATE WHISPERS: fix c282e08 PASSED. See private-whispers.md
+- DM USAGE: dm-usage.md. #31, #32, #34, #35 PASSED and live; gatekeeper ON IN THE CAMPAIGN 11-23 (1991b8a); fight desk #33 PASSED (014f45c), sandbox only until Dustin plays one fight. Open: pistol 'corruption' error from an "> Attack:" line. See fight-desk-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
+- DM IN NORMAL CHAT (don't re-ask): spec #25; B3 live; B1, B2 queued. See dm-in-chat-design.md
+- SESSION OPENING (don't re-ask): #27 BUILT on a branch, PC step waiting. See session-opening-design.md
+- HANDOUTS (don't re-ask): spec #28, NOT built. See handouts-design.md
+- WORLD TIMELINE (don't re-ask): spec #30; data pushed, engine half held; Dustin never reviews the data (spoilers). See world-timeline-design.md
+- REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
+- TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
+- EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 on main 3e212d4, PC step running. See effects-design.md
+- LIGHTS THAT BURN (don't re-ask): spec #51; built on the thread branch, PC step owed. See lights-burn-design.md
+- ADVENTURE LOADER (don't re-ask): spec #55; Build 1 tools half STARTED 11-23 on "do it" (thread "Build the adventure loader"); DM-side half waits in the queue. See adventure-loader-design.md
+- HAIKU ROLLS, NUDGES, ALERTS (don't re-ask): spec #54, queued third. See rolls-nudges-alerts-haiku-design.md
+- PURE CODE SURVEY (don't re-ask): do-lines #56 and gather table #57 READY and queued. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md, usage-ideas-2026-11-23.md
