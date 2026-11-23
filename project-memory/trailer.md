@@ -6,6 +6,11 @@ metadata:
   modified: 2026-11-23T02:11:54.042Z
 ---
 
+**DROPPED (Dustin, 2026-11-23 3:49 AM ET, project chat: "remove the trailer"; don't re-propose a trailer).** Read by
+the coordinator as dropping the work: no sandbox shot checks, off the PC waitlist, no shoot. Asked 2026-11-23 on a
+decision card whether the plan file and the eleven voice clips are deleted too; until he answers they stay. What
+follows is the history.
+
 Thread "Make a trailer for the AI DM" (2026-11-22, design, Fable). Plan in the repo:
 `project-files/trailer/trailer-plan.md` (75-second script, eight narration lines, fourteen shots, OBS capture,
 DaVinci Resolve edit, music).
