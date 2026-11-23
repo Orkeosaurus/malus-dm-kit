@@ -66,4 +66,4 @@
 - C: DRIVE (2026-11-21): ten leftover KoboldCpp temp folders deleted on Dustin's OK; 16 GB free.
 - TRAILER (Dustin, 2026-11-22): plan at project-files/trailer/trailer-plan.md, filmed in the sandbox; "Friends first" chosen (don't re-ask); Dustin said "go" 11-22. COORDINATOR: tell the trailer thread when the #32, #35, #33 and session-opening PC tests are all done, so it can check its 14 shots in the sandbox. See trailer.md
 - EFFECTS YOU CAN SEE (design started 2026-11-23, round 1 asked) + the 15 ideas offered 2026-11-21 (picked: effects, adventure loader, lights that burn down). See effects-design.md, ideas-offered-2026-11-21.md
-- LIGHTS THAT BURN (Dustin, 2026-11-23: "start lights that burn"): design under way, round 1 asked, NOT built; book burn times found. See lights-burn-design.md
+- LIGHTS THAT BURN (Dustin, 2026-11-23): round 1 seven "recc" (don't re-ask), round 2 asked; draft brief briefs/lights-burn.md on a branch, NOT built. See lights-burn-design.md
