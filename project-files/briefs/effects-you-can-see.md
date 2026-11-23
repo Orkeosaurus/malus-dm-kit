@@ -434,11 +434,12 @@ Later PC steps, 2026-11-23 (steps 2 to 4, up to cd3b037):
   shake, Critical, hidden attacker and defender, both switches, no console error, 244 ms with the
   effects on against 269 off), but **the screenshots showed the blood and never the swing or the
   impact.** Sequencer said each one was shown and playing.
-- **The cause (draw-probe.mjs, step 4): the tokens were drawn over the effects.** Foundry 14 draws
-  a token's art at elevation 1 while its document says 0. Sequencer takes the height from the
+- **The cause (draw-probe.mjs, step 4): the tokens were drawn over the effects.** Every token's
+  art was drawn at elevation 1 while its document said 0. Sequencer takes the height from the
   document, so the effects sat at 0, under the tokens, and only the parts beyond a token showed.
   With every token hidden the swing put 16,690 px on the map against 4,494; with `.elevation(1)` it
   put 17,513. `.sortLayer(900)` and `.xray()` changed nothing, and the vision mask hid nothing.
+  After Foundry was restarted (step 5) the art was at 0 again; why it was at 1 is not known.
 - **The fix:** `build()` gives every piece the height the two tokens' art is drawn at
   (`drawnHeight`, the higher of the two meshes), absolute. Sequencer's layer for effects (800) is
   above the tokens' (700) at one height.
@@ -449,3 +450,9 @@ Later PC steps, 2026-11-23 (steps 2 to 4, up to cd3b037):
 - The pistol threw "reading 'corruption'" in the engine's window only while it was unloaded (step
   1); loaded, it never did. The stack did not cross from the engine's window, so where it is
   thrown is still open (the Haiku usage cuts thread has it).
+- **Step 5, 2026-11-23 from 10:30 UTC, at b04882e: PASSED.** test-effects 115 PASS and
+  test-fight 58 PASS, no FAIL. Every piece drew over the tokens: the human pair's dagger 5,587 px
+  of 6,146 with the tokens hidden, the impact 7,308 px (0.70 x the token), the blood 7,219 px
+  (0.85 x); the Ogre's slash 19,099 px, its impact 5,880 px, the Critical's splash 22,551 px (1.35
+  x). Each piece played 1 to 42 ms after the engine's hook; a hit took 355 ms with the effects on
+  and 351 ms off. The engine's window was Dustin's Gamemaster window, reopened after the push.

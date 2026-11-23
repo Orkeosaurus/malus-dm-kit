@@ -121,9 +121,10 @@ const beside = (t, random) => {
 const behind = (def, atk) => ({ x: Math.round(2 * def.center.x - atk.center.x), y: Math.round(2 * def.center.y - atk.center.y) });
 
 // Over the tokens, never under them: every piece sits at the height the two tokens are drawn at, and Sequencer's own
-// layer for effects (800) is above the tokens' (700) at one height. PC step 4 (2026-11-23): Foundry 14 draws a
-// token's art at elevation 1 while its document says 0; Sequencer took the 0 from the document, and the tokens hid the
-// swing and the impact. null when neither token is on the canvas (then Sequencer's own choice stands).
+// layer for effects (800) is above the tokens' (700) at one height. PC step 4 (2026-11-23): every token's art was
+// drawn at elevation 1 while its document said 0 (after a Foundry restart it was 0 again; why is not known); Sequencer
+// takes the height from the document, and the tokens hid the swing and the impact. Taking the art's own height holds
+// either way. null when neither token is on the canvas (then Sequencer's own choice stands).
 export function drawnHeight(tokens = {}) {
   const hs = Object.values(tokens ?? {}).filter(Boolean).map((t) => Number(t.mesh?.elevation ?? t.document?.elevation ?? 0)).filter(Number.isFinite);
   return hs.length ? Math.max(...hs) : null;
