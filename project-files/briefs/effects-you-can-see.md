@@ -1,0 +1,362 @@
+# Brief: effects you can see (hits, misses, blood, spells)
+
+Status: READY TO BUILD. Dustin answered "okay reccomended to all" to the six questions of round 1
+on 2026-11-23, 12:58 AM ET, so every recommended answer under "Decisions" is his decision: do not
+re-ask. Spec issue: #50.
+Thread: "Design effects you can see" (design, Fable, 2026-11-23).
+Asked by Dustin 2026-11-23: "start work on effects you can see", idea 7 of the fifteen offered on
+2026-11-21 ("Hits and spells you can see"). He also asked "are these effects made by claude": no,
+every effect is a ready-made JB2A animation already on his PC; code only picks which one and when.
+Build: an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9). Two builds.
+
+## Goal
+
+A fight on the map looks like a fight. Every attack shows a swing or a shot; a blow that lands
+shows an impact; a blow that takes Wounds shows a little blood; a Critical Wound shows more and
+shakes the screen. A miss looks like a miss. Later (Build 2) a spell shows a circle in the colour
+of its Wind, a prayer a soft light, a miscast something ugly, and the DM can call one of about ten
+named effects outside a fight.
+
+No generated art, no new module, no sound. Generic: nothing in the code or the data knows a
+campaign, a place, a PC, a player or a weapon by its book name. It costs no DM turn and adds no
+wait to a fight.
+
+## What is already there (read from the PC on 2026-11-23, files only, nothing changed)
+
+- **Sequencer 4.3.0** (`sequencer`, verified Foundry 14), switched on. It plays an effect on every
+  screen from one call. By its own typings an effect is hidden by walls unless `.xray()` is called,
+  `.missed()` makes a swing or a projectile miss its target, `.canvasPan().shake()` shakes the
+  view, `.forUsers()` limits who sees it, `Sequencer.Database.entryExists(key)` says whether an
+  animation name exists.
+- **JB2A free** (`JB2A_DnD5e` 0.9.4), switched on. Its database is in
+  `modules/JB2A_DnD5e/scripts/jb2a_sequencer.js`; all 1,710 of its animation names are listed in
+  `project-files/briefs/effects-jb2a-free-keys.txt` (read without running the file). What matters
+  here:
+  - melee swings: `jb2a.sword.melee.01.white`, `shortsword`, `greatsword`, `dagger.melee.02.white`,
+    `rapier`, `scimitar`, `falchion`, `mace`, `club`, `greatclub`, `hammer`, `warhammer`, `maul`,
+    `handaxe`, `greataxe`, `spear`, `halberd`, `glaive`, `quarterstaff`, and under
+    `jb2a.melee_attack.*`: flail, battleaxe, sickle, scythe
+  - natural attacks: `jb2a.bite.*`, `jb2a.claws.*`, `jb2a.melee_generic.creature_attack.{claw,fist,pincer}.*`,
+    `jb2a.unarmed_strike.physical.*`, `jb2a.melee_generic.slash.*`
+  - shots (each in 05, 15, 30, 60 and 90 ft lengths): `jb2a.arrow.physical.*`, `jb2a.bolt.physical.orange`,
+    `jb2a.bullet.01.orange`, `jb2a.dagger.throw.01.white`, `jb2a.boulder.toss.*`,
+    `jb2a.throwable.throw.{bomb,flask}.*`, `jb2a.throwable.launch.cannon_ball.*`
+  - the rest: `jb2a.impact.001` to `012` and more, `jb2a.liquid.splash02.red` and
+    `jb2a.liquid.splash_side02.red` (the blood), `jb2a.muzzle_flash.single.01.yellow`,
+    `jb2a.smoke.puff.*`, `jb2a.explosion.*`, `jb2a.flames.*`, `jb2a.static_electricity.*`,
+    `jb2a.lightning_strike.blue`, `jb2a.falling_rocks.*`, `jb2a.water_splash.*`,
+    `jb2a.healing_generic.*`, `jb2a.bless.*`, `jb2a.sacred_flame.*`, and spell circles
+    `jb2a.magic_signs.circle.02.<school>.{intro,loop,outro,complete}.<colour>` in blue, dark blue,
+    yellow, dark yellow, pink, red, purple and green (each with a dark twin)
+  - it has no javelin, throwing axe, sling stone, whip or net, and no sound
+- **Automated Animations 8.0.6** (`autoanimations`, Foundry 14 only), switched on since the module
+  batch of 2026-11-16, with nothing ever set up: the world's settings hold no entry of its own. Its
+  code plays on the WFRP4e hooks `wfrp4e:rollWeaponTest`, `rollTraitTest`, `rollCastTest`,
+  `rollPrayerTest` and `rollTest`, in the window of whoever rolled, at the roll, so before the
+  opposed result exists. It matches by item name against a list of D&D labels (sword, dagger, bow,
+  crossbow, mace, spear, greataxe, bite, claw, fireball and so on).
+- **Token Magic FX 0.8.4** and **Dice So Nice 6.4.5** are on and are not part of this.
+- **The fight engine** (`malus-narrator/fight.js`, issue #32, live since 2026-11-23) resolves every
+  attack in the table GM's window and knows, when `settle()` finishes: attacker and defender,
+  the weapon or trait, melee or ranged, who won, whether there was a defence and with what, the hit
+  location, the Wounds lost, each Critical Wound, a fumble, and a defender put down. It already
+  calls one hook there, `malusMeleeResolved`, for the NPC movement build.
+- **WFRP4e 10.1.2** has these weapon groups (`game.wfrp4e.config.weaponGroups`): basic, cavalry,
+  fencing, brawling, flail, parry, polearm, twohanded (melee); blackpowder, bow, crossbow,
+  entangling, engineering, explosives, sling, throwing, vehicle (ranged). Its magic lores
+  (`config.magicLores`) start petty, beasts, death, fire, heavens, metal, life, light, shadow,
+  hedgecraft, witchcraft, daemonology. A cast test carries `result.castOutcome`, `result.minormis`
+  and `result.majormis`; a prayer test carries `result.outcome` and `result.wrath`.
+- The system can play its own weapon sounds from a folder (`soundPath` setting). Not used, not
+  touched here.
+- Dead and defeated NPC tokens already turn into a bloodsplat (Monk's Bloodsplats, DM guide
+  "Foundry tools"). That stays as it is.
+
+## Decisions
+
+Dustin's, 2026-11-23 ("okay reccomended to all"; do not re-ask):
+
+1. **What gets an effect: two builds.** Build 1 is fights: a swing or a shot for every attack, an
+   impact when it lands, a small red splash only when Wounds are lost, a bigger one on a Critical
+   Wound. Build 2 is magic: a circle under the caster in the colour of their Wind on a successful
+   cast, a soft light for a prayer, something ugly for a miscast.
+2. **Our own code plays them**, because only the fight engine knows a hit from a miss. It picks by
+   WFRP weapon group and by words in the item's name, so it works for any weapon in any campaign.
+   Automated Animations is switched off and stays installed, so nothing plays twice.
+3. **Screen shake** only on a Critical Wound and on a blackpowder shot. Every player has their own
+   switch for shake and for all effects.
+4. **Hidden things stay hidden.** No effect is ever drawn at a hidden token, and a player sees an
+   effect only where their PC could see it.
+5. **Effects outside a fight: yes, in Build 2.** A short list of about ten the DM calls by name
+   (fire, smoke, an explosion, a flash and the like), used lightly under the guide's existing "one
+   effect per beat" rule.
+6. **No sounds.** Easy to add later if he asks.
+
+Told to him as mine to decide, no objection:
+
+7. Effects never slow a fight: they play alongside and nothing waits for them.
+8. Tokens that die still turn into bloodsplats as now.
+9. Only Ablaze shows as a lasting effect on a token (Build 2).
+
+Mine, made while writing this brief (the build may change one with a reason in "Choices made in the
+build"):
+
+10. **An attack's effect plays once, when the result is final.** One sequence at the end of
+    `settle()`: swing or shot, then impact, then blood. Nothing is shown at the roll, so the screen
+    never shows a hit that a Fortune reroll then turns into a miss. When a PC holds a reroll for
+    15 or 30 seconds, the blow lands on screen when they take it or the time runs out.
+11. **With the fight engine off, attacks show nothing.** The engine is the only source of the
+    truth about a hit.
+12. **The data is a table, not code**: `effects-data.js` maps name words, weapon groups, trait
+    names, lores and effect names to JB2A database names. A new weapon or lore is a line of data.
+13. **The nearest fit, never nothing odd.** A weapon with no match in the free pack uses the
+    nearest plain one (a sling stone flies as the small boulder, a javelin or throwing axe as the
+    thrown dagger, a whip as the plain slash). Entangling and vehicle weapons show only the impact.
+14. **Sequencer's database names, never file paths**, so a JB2A update that moves files breaks
+    nothing, and the probe can ask Sequencer whether each name exists.
+
+## Design
+
+### Build 1: fights
+
+#### 1. One hook in the fight engine (`malus-narrator/fight.js`, a few lines)
+
+At the end of `settle()`, after the Wounds, the Critical Wounds and `atZero` are done and before
+or beside `tellDM`, the engine calls `Hooks.callAll("malusFightSettled", info)` inside a try, as
+`meleeResolved` does. Nothing is awaited. `info`:
+
+```
+{ handlerId, sceneId,
+  attacker: {tokenId, hidden}, defender: {tokenId, hidden},
+  item: {name, type: "weapon" | "trait", group, ranged},      // group: system.weaponGroup.value, "" for a trait
+  winner: "attacker" | "defender",
+  defence: "" | "melee" | "dodge" | "other",                 // what the defender rolled, "" when unopposed
+  wounds: N,                                                 // Wounds the defender lost, 0 when none
+  crits: [{on: "defender" | "attacker", death: bool}],       // Critical Wounds this attack caused
+  fumble: bool, down: bool }                                 // down: the defender ended at 0 Wounds or dead
+```
+
+A `> Damage:` line (`namedDamage`, harm with no attack: a fall, a fire) calls the same hook with
+`item: null`, so the token shows blood when Wounds are lost and nothing else.
+
+The fight's own behaviour does not change: same numbers, same line to the DM, same timing.
+
+#### 2. The effects player (new: `malus-narrator/effects.js`, loaded by `narrator.js` like its neighbours)
+
+Pure parts, exported and tested in the cloud:
+
+- `pickAttack(item, data)`: the animation for a weapon or trait. First the trait's name (bite;
+  claw or talon; fist; pincer; anything else is the plain slash). Then words in the item's name,
+  first match in the table's order (dagger or knife; rapier or foil; great axe; halberd; spear,
+  pike or lance; staff; flail; warhammer; hammer or pick; mace, club or cudgel; axe; great sword or
+  zweihander; sword; shield; longbow, shortbow or bow; crossbow; pistol, handgun, blunderbuss or
+  rifle; sling; javelin, dart, throwing; bomb; and so on). Then the weapon group (basic: sword;
+  cavalry: spear; fencing: rapier; brawling: unarmed strike; flail: flail; parry: dagger; polearm:
+  halberd; twohanded: greatsword; blackpowder and engineering: bullet with muzzle flash and smoke;
+  bow: arrow; crossbow: bolt; explosives: thrown bomb with an explosion; sling: small boulder;
+  throwing: thrown dagger; entangling and vehicle: none). The words are matched whole and lower
+  case. The table lives in `effects-data.js`.
+- `planFor(info, data)`: the pieces to play, in order, from the hook's `info`:
+  - melee, attacker won: swing, impact at the defender; `wounds > 0` adds the red splash, turned
+    away from the attacker (`splash_side02`); a Critical Wound on the defender uses the larger
+    splash and adds the shake.
+  - melee, defender won: the swing with `missed`; when `defence` is "melee" a small spark at the
+    defender (a parry), otherwise nothing more.
+  - ranged: blackpowder and engineering add the muzzle flash, a smoke puff and the shake at the
+    shooter; then the projectile, `missed` when the defender won; on a hit the impact, and blood
+    and Critical as for melee. Explosives end in the explosion where they land.
+  - a Critical Wound on the attacker (the defender's double, Core p. 160): the splash at the
+    attacker.
+  - `item: null`: the splash at the token when `wounds > 0`, nothing otherwise.
+  - a fumble adds nothing. `down` adds nothing (the bloodsplat is Monk's).
+  - **hidden**: every piece that sits at, starts at or ends at a hidden token is dropped. A hidden
+    archer's arrow is not drawn; the impact and the blood on a visible target still are. A hidden
+    defender shows nothing at all.
+- `build(plan, tokens, Sequence)`: turns the plan into one Sequencer sequence. It never calls
+  `.xray()`, `.screenSpace()` or `.aboveLighting()`, so walls and darkness hide an effect as they
+  hide a token. The projectile picks its length by distance, which Sequencer does itself for
+  names that end in a range (`.stretchTo(target)`). Shake is its own section, limited with
+  `.forUsers()` to the users who have not switched shake off.
+
+Running parts:
+
+- On the table GM's client only (the same "engine" test as `fight.js`), `malusFightSettled` runs
+  `planFor`, `build` and `.play()`, in a try, with nothing awaited. One attack, one sequence.
+- The settings: world "Fight effects" (on by default); client "Show effects on my screen" and
+  client "Shake my screen on a Critical Wound and a gunshot" (both on by default, each player's
+  own, like "Mute my options note" in `options.js`). The GM's client cannot read another client's
+  settings, so each window writes its two switches to a flag on its own user
+  (`flags.malus-narrator.effects = {off, noShake}`) at "ready" and when a switch changes, and the
+  player reads `game.users` to build `.forUsers()`. If the probe finds that Sequencer's own
+  per-client effects switch already does the first of the two, use it and keep only the shake
+  switch.
+- At `combatStart` (and when a token joins a fight) it preloads the files that fight's weapons
+  will use with Sequencer's preloader, so the first swing is not late.
+- `globalThis.MalusEffects = { last, play(info), names() }` for the PC test: `last` is the plan of
+  the newest sequence played, with the time it took to start.
+
+Sizes: the build sets each piece's size from the token's size on a gridless map at 2 yards per
+100 px, and the PC step looks at a swing between two human-sized tokens and between a large
+creature and a human.
+
+#### 3. Automated Animations is switched off
+
+A one-off change by a script on the hidden Claude login (a module switch, so World CLI cannot do
+it; the script's header says so): after a world backup, set `autoanimations` to off in the world's
+module list, and reload. The module stays installed. The probe first writes down whether it has
+ever had anything set up and whether any animation plays today for a weapon test, for the record.
+If Dustin later wants it back, it and this build's "Fight effects" switch must not both be on.
+
+#### 4. What the DM is told (`dm-kit/CLAUDE.md`, two short lines; keep the guide no longer than needed)
+
+In "Combat", beside the fights-by-code lines: hits, misses and blood are shown on the map by code;
+never describe an animation, never ask for one for an attack, and the story still tells the blow
+in words.
+
+### Build 2: magic, the DM's named effects, Ablaze
+
+#### 5. Spells and prayers
+
+The table GM's client reads each new chat message that carries a cast test or a prayer test (the
+build's probe confirms the fields on a real cast in the sandbox, as the fights probe did):
+
+- a successful cast: a circle under the caster for about three seconds, below the tokens, in the
+  colour of the spell's lore. The table (in `effects-data.js`, by `spell.system.lore.value`):
+  fire: red; heavens: blue; metal: yellow; beasts: dark yellow; life: green; light: the pale blue
+  circle (the pack has no white); death: purple; shadow: dark purple; petty and hedgecraft: the
+  small plain cast (`jb2a.cast_generic.*`); witchcraft, daemonology, necromancy and any Chaos or
+  unknown lore: dark green. **Check each Wind's colour against Core's magic chapter in the book
+  library before fixing the table**; the colours come from the book, not from memory.
+- a miscast (`minormis` or `majormis`): crackling at the caster (`jb2a.static_electricity.*`), and
+  for a major one the explosion as well. No shake (decision 3).
+- a failed cast with no miscast: nothing.
+- a successful prayer: the soft light at the one praying (`jb2a.bless.*`); Wrath of the Gods
+  (`result.wrath`): the lightning strike at them.
+- a spell or prayer with targets adds a small impact in the lore's colour at each visible target.
+  Damage a spell does is not this build's: when the fight engine settles it as an attack, the
+  blood comes from Build 1.
+- A caster who is a hidden token shows nothing.
+
+#### 6. Effects the DM calls by name
+
+A new action on the "DM Tools" macro (`foundry-macros/dm-tools.js`):
+`{action: "effect", name: "<name>", at: "<token name>" | "x,y", to?: "<token name>" | "x,y"}`. It
+calls `MalusEffects.named(...)` and answers in one line. About ten names, each one JB2A animation
+from the table: fire, smoke, explosion, flash, lightning, sparks, rockfall, splash, blood, glow.
+`names()` lists them, and an unknown name answers with the list.
+
+- `at` a hidden token is refused with one line ("that token is hidden: reveal it first, or give a
+  spot"), and so is a name the table does not have.
+- It never moves, hurts or changes anything: it is a picture. Harm is a `> Damage:` line.
+- One row in the guide's "Foundry tools" table, under the rule already there ("one effect per
+  beat, never as a substitute for narration, and never to speak or act for a PC").
+
+#### 7. Ablaze
+
+While a visible token has the Ablaze Condition, a small looping flame is attached to it
+(`jb2a.flames.*`, `.attachTo(token)`, `.persist()`, named by the token's id). It ends when the
+Condition goes, when the token is hidden or deleted, and when the scene's fight ends with the
+token no longer Ablaze. At "ready" the GM's client ends any such flame whose token is no longer
+Ablaze, so none is left burning after a crash.
+
+## Usage
+
+None in a fight: Build 1 adds no DM turn, no model call and two short lines to the guide. Build 2
+adds one table row to the guide and one cheap macro call when the DM chooses to use an effect.
+
+## Meets other designs
+
+- **Fights by code (#32, live) and the fight desk (#33)**: Build 1 adds one hook call to
+  `fight.js` and changes nothing else in it. The thread "Build the Haiku usage cuts" holds
+  `fight.js`, `combat.js`, `bridge.py` and `panel.js` until its PC steps are done: Build 1 starts
+  after it lets `fight.js` go. Build 1 touches no `bridge.py`, `panel.js` or `combat.js`.
+- **NPC state and movement (#24)** hangs on `malusMeleeResolved`. That hook stays as it is;
+  `malusFightSettled` is a second one beside it.
+- **DM in normal chat (#25), session opening (#27), handouts (#28)**: no shared code. Build 2 and
+  each of them add lines to `dm-kit/CLAUDE.md`: one build at a time in that file.
+- **Lights that burn down** (thread "Design lights that burn down", design started 2026-11-23):
+  torch and lantern light is that design's. Ablaze's flame here adds no light source.
+- **The sandbox**: effects work the same on sandbox and campaign scenes; nothing is written to
+  either. A sandbox reset needs to do nothing for Build 1; for Build 2 it ends any Ablaze flame on
+  a sandbox scene.
+- **The trailer** (`project-files/trailer/trailer-plan.md`, filmed in the sandbox): if Build 1 has
+  passed before the fight shots are filmed, they will show it. It waits for nothing here.
+
+## Out of scope
+
+- Sounds of any kind, the system's own `soundPath` sounds included.
+- Generated art, JB2A's paid pack, any new module.
+- Token Magic FX filters, and lasting effects for any Condition but Ablaze.
+- Effects for skill tests, Fear, Corruption, Fortune or Fate.
+- Spell templates and areas of effect drawn on the map.
+- Changing what a fight does, what the DM is told about it, or how long it takes.
+- Effects placed by room name (that waits for token placement, #2).
+
+## Touches
+
+Build 1:
+- new `dm-kit/voice/foundry-module/malus-narrator/effects.js` and `effects-data.js`
+- `malus-narrator/fight.js` (the hook call in `settle()` and in `namedDamage`), `narrator.js`
+  (one import line and the settings)
+- new `tools/test/effects.test.mjs`
+- new `dm-kit/build-test/effects/` (`probe.mjs`, `test-effects.mjs`, `switch-off-aa.mjs`)
+- `dm-kit/CLAUDE.md` (two lines in "Combat")
+- the world: the module list (Automated Animations off), after a backup
+
+Build 2:
+- `effects.js`, `effects-data.js`, `tools/test/effects.test.mjs`, `dm-kit/build-test/effects/`
+- `foundry-macros/dm-tools.js` and `foundry-macros/macros.json` (the `effect` action; loaded with
+  `tools\deploy.ps1`)
+- `dm-kit/CLAUDE.md` (one row in "Foundry tools")
+
+## How to check it worked
+
+In the cloud, before the push:
+- `node --test tools/test/effects.test.mjs`:
+  - every weapon group the system has gets a pick or a stated "none"; made-up names ("Notched
+    Hand Axe", "Elf Bow", "Hochland Long Rifle", "Dagger", a "Bite" trait, a "Weapon" trait) get
+    the expected one; a name with no word in the table falls back to its group
+  - every database name in `effects-data.js` is in `project-files/briefs/effects-jb2a-free-keys.txt`
+  - `planFor`: a miss has a missed swing and no impact; a parry has the spark; a hit with no
+    Wounds has an impact and no blood; a hit with Wounds has blood; a Critical has the large
+    splash and the shake; blackpowder has flash, smoke and shake; `item: null` with Wounds is
+    blood only
+  - hidden attacker: no swing, no projectile, the visible defender's impact and blood stay;
+    hidden defender: nothing
+  - `build` against a mock Sequence: one sequence per plan; never `xray`, `screenSpace` or
+    `aboveLighting`; the shake section is limited to the users who allow it
+- `node --test tools/test/fight.test.mjs` still passes; `node --check` on each changed script.
+
+On the PC (the PC step, Foundry open, no player in the game, in the sandbox):
+1. Probe (read only): Sequencer's version; `Sequencer.Database.entryExists` is true for every name
+   in `effects-data.js`; the system's weapon groups equal the table's; whether Automated
+   Animations has anything set up and whether Sequencer has its own per-client switch. Write the
+   answers under "What the probe found".
+2. After a backup, Automated Animations is off and the world loads with no new console error.
+3. A quiet test fight with set dice (as `fight-engine/test-fight.mjs`): a melee hit with Wounds,
+   a melee miss, a parry, a bow hit, a bow miss, a blackpowder shot, a Critical Wound.
+   `MalusEffects.last` shows the expected pieces for each, exactly one sequence per attack, and no
+   console error.
+4. A hidden attacker and then a hidden defender: no piece at the hidden token.
+5. Time: from the opposed result to the DM's `[Fight ...]` line is no longer with "Fight effects"
+   on than off (within 100 ms over five attacks), and `play-fight.mjs` still passes with its
+   requests per fight turn unchanged.
+6. "Fight effects" off: nothing plays. The fight engine off: nothing plays.
+7. A screenshot of the map taken by the test in the middle of a swing and of a splash, read by
+   the build thread: the swing reaches from attacker to target and the sizes are sane for a
+   human-sized pair and for a large creature against a human.
+8. Build 2: a successful cast per lore shows its circle; a miscast the crackle; a prayer the
+   light; `effect` plays each of the ten names, refuses a hidden token and an unknown name; an
+   Ablaze token burns and stops when the Condition goes, and none is left after a reload.
+
+Last, and only real play can prove it: Dustin and one player look at a fight at the next sandbox
+night (do the effects fit, are they too much, does a player behind a wall see nothing). That goes
+on a `ready-for-human` issue when Build 1 has passed.
+
+## Choices made in the build
+
+(The build writes these.)
+
+### What the probe found
+
+(The build writes these.)
