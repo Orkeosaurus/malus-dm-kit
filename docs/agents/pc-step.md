@@ -30,6 +30,11 @@ is outside it and puts an approval prompt in front of Dustin.
    Done when it prints `clean`. On a `DRIFT:` line, or when step 2 said `Deploy owed`, run
    `powershell -NoProfile -ExecutionPolicy Bypass -File tools/deploy.ps1` (Foundry running, the
    hidden Claude login up), then the check again.
+   Then `node dm-kit/build-test/reload-gm/reload-gm.mjs --if-stale`: it reloads Dustin's Gamemaster
+   window when that window runs narrator module files older than the ones on disk, and waits until it
+   is back (brief `project-files/briefs/reload-gm-window.md`). Done when it exits 0 with a `PASS` line
+   (or `INFO no Gamemaster window is open`). It refuses while a player is logged in; on `FAIL ... Not now`, Dustin
+   stopped it at the PC: ask him when to go on.
 
 4. **Test for real.** Run every check the build's brief lists under "how to check it worked".
    Back up the world first when a check changes it (Start Malus makes a dated backup).
@@ -38,7 +43,10 @@ is outside it and puts an approval prompt in front of Dustin.
      cloud build to drive the hidden Claude login (`tools/claude-login.mjs`). The PC step runs
      them: `node dm-kit/build-test/<build>/<script>`.
    - A narrator module edit shows after a reload (F5) in Foundry. A test script reloads the hidden
-     Claude login's own page; Dustin's Gamemaster window is his to reload.
+     Claude login's own page; the Gamemaster window is reloaded by
+     `node dm-kit/build-test/reload-gm/reload-gm.mjs` (step 3), never by asking Dustin for F5. When a
+     test says that window runs old code, run it again (without `--if-stale`). After any reload the
+     window's sound waits for one click there: only a check that needs its sound asks Dustin for a click.
    - World change files come with the push, in `world-changes/` (`docs/agents/world-change.md`).
      Run each one the build names, in its order: `node tools/world-change.mjs run <file>`. When
      unsure, `look` or `rehearse` first; both write nothing. The run takes its own world backup.
