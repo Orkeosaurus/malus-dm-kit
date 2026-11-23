@@ -1,5 +1,6 @@
 // Made-up data for the adventure loader's tests (tools/test/adventure-*.test.mjs): a compendium name index, find.py
-// output for three stat blocks, and a whole made-up pack written to a temporary folder. Every name is made up.
+// output for three stat blocks, and a whole made-up pack written to a temporary folder. Every number is made up, and
+// so is every name but the few Core entries the code looks for by name (Human, Weapon, Very Strong and the like).
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,8 +19,8 @@ export const INDEX = {
     ] },
     "wfrp4e-made-up-module.items": { label: "Made-up items", module: "wfrp4e-made-up-module", type: "Item", entries: [{ n: "Dagger", t: "weapon" }] },
     "wfrp4e-core.bestiary": { label: "Bestiary", module: "wfrp4e-core", type: "Actor", entries: [
-      { n: "Human", t: "npc", m: 4, w: 12, ch: { ws: 30, bs: 30, s: 30, t: 30, i: 30, ag: 30, dex: 30, int: 30, wp: 30, fel: 30 },
-        items: [["Weapon", "trait", "+7", 0], ["Melee (Basic)", "skill", "", 5], ["Dodge", "skill", "", 0], ["Charm", "skill", "", 3], ["Hand Weapon", "weapon", "", 0], ["Leather Jack", "armour", "", 0]] },
+      { n: "Human", t: "npc", m: 4, w: 13, ch: { ws: 31, bs: 24, s: 26, t: 23, i: 28, ag: 25, dex: 19, int: 18, wp: 17, fel: 16 },
+        items: [["Weapon", "trait", "+5", 0], ["Melee (Basic)", "skill", "", 4], ["Dodge", "skill", "", 0], ["Charm", "skill", "", 2], ["Hand Weapon", "weapon", "", 0], ["Leather Jack", "armour", "", 0]] },
       { n: "Made-up Wolf", t: "creature", m: 8, w: 10, ch: { ws: 40, bs: 0, s: 30, t: 30, i: 35, ag: 40, dex: 0, int: 10, wp: 20, fel: 0 },
         items: [["Bite", "trait", "+6", 0], ["Night Vision", "trait", "", 0]] },
     ] },
@@ -197,9 +198,10 @@ export const TRIAL_INDEX = { version: 1, made: "2026-11-23T10:00:00.000Z", packs
     { n: "Very Strong", t: "talent", e: 1, mods: { s: 5 } }, { n: "Acute Sense", t: "talent", e: 1, ask: 1 }, { n: "Dagger", t: "weapon" },
     { n: "Hand Weapon", t: "weapon" }, { n: "Leather Jack", t: "armour" }] },
   "wfrp4e-core.bestiary": { label: "Bestiary", module: "wfrp4e-core", type: "Actor", entries: [
-    { n: "Human", t: "npc", m: 4, w: 12, ch: { ws: 30, bs: 30, s: 30, t: 30, i: 30, ag: 30, dex: 30, int: 30, wp: 30, fel: 30 },
-      items: [["Weapon", "trait", "+7", 0], ["Melee (Basic)", "skill", "", 5], ["Dodge", "skill", "", 0], ["Charm", "skill", "", 3], ["Hand Weapon", "weapon", "", 0], ["Leather Jack", "armour", "", 0]] },
+    { n: "Human", t: "npc", m: 4, w: 13, ch: { ws: 21, bs: 24, s: 26, t: 23, i: 22, ag: 25, dex: 19, int: 18, wp: 17, fel: 16 },
+      items: [["Weapon", "trait", "+5", 0], ["Melee (Basic)", "skill", "", 4], ["Dodge", "skill", "", 0], ["Charm", "skill", "", 2], ["Hand Weapon", "weapon", "", 0], ["Leather Jack", "armour", "", 0]] },
     { n: "Made-up Bear", t: "creature", m: 4, w: 30, ch: { ws: 40 }, items: [["Armour", "trait", "2", 0]] }] } } };
 export const TRIAL_PROBE = {
   check: { include: ["prepared"], char: "prepared.system.characteristics.{k}.value", m: "prepared.system.details.move.value", w: "prepared.system.status.wounds.max" },
-  data: { system: "entry.system", effects: "entry.effects" }, woundsSwitch: "flags.autoCalcWounds", windowsBefore: [{ kind: "Sidebar", title: "" }], errors: [] };
+  data: { system: "entry.system", effects: "entry.effects" }, woundsSwitch: "flags.autoCalcWounds", windowsBefore: [{ kind: "Sidebar", title: "" }], errors: [],
+  made: "2026-11-23T10:00:00.000Z" };

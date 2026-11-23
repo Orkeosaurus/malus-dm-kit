@@ -48,7 +48,9 @@ test("not owned: a trait is a gap, a trapping is made plain, coin is skipped, a 
 
 test("unchanged from a bestiary only when every number agrees; otherwise the book's block on that entry", () => {
   const { cast, report } = matched();
-  assert.deepEqual(cast.find((r) => r.name === "Made-up Wolf").actor, { how: "unchanged", from: { pack: "wfrp4e-core.bestiary", name: "Made-up Wolf" } });
+  const wolf = cast.find((r) => r.name === "Made-up Wolf").actor;
+  assert.deepEqual({ how: wolf.how, from: wolf.from }, { how: "unchanged", from: { pack: "wfrp4e-core.bestiary", name: "Made-up Wolf" } });
+  assert.deepEqual(wolf.numbers, FIND.blocks[1].numbers, "an unchanged record keeps the book's printed numbers, for the check");
   const old = cast.find((r) => r.name === "Made-up Old Wolf").actor;
   assert.equal(old.how, "book block");
   assert.match(old.note, /differ from Made-up Wolf's \(ws, t, w\)/);
@@ -124,6 +126,20 @@ test("Wounds the Core sum does not give are set by hand, with automatic Wounds o
   assert.equal(old.params.patch.system.settings.autoCalc.wounds, false);
   const wolf = change.steps.find((s) => s.id === "a-made-up-wolf");
   assert.equal(wolf.params.patch.system, undefined, "an unchanged entry is imported as it is");
+});
+
+test("no bestiary's own numbers go in a change file: a creature with no block in the book is checked by being there", () => {
+  const { cast } = matched();
+  const bare = { name: "Made-up Wolf pack", card: null, count: 2, block: null, actor: { how: "unchanged", from: { pack: "wfrp4e-core.bestiary", name: "Made-up Wolf" } }, folder: `Adventures/${TITLE}` };
+  const { change, problems, file } = buildChange({ pack, cast: [...cast, bare], index: INDEX, methods: METHODS_PASSED, date: "2026-11-23" });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(lint(change, { registry, rules, fileName: file }).errors, []);
+  const c = change.check.find((x) => x.note.startsWith("Made-up Wolf pack"));
+  assert.deepEqual(c.expect, { exists: "actor.system.characteristics.ws.value" });
+  // the index's own numbers for the Human, the base, appear nowhere: only the book's
+  const text = JSON.stringify(change);
+  for (const k of ["ws", "bs", "t", "i", "fel"]) assert.ok(!text.includes(`"initial":${INDEX.packs["wfrp4e-core.bestiary"].entries[0].ch[k]},`), k);
+  assert.ok(!/"\+5"/.test(text), "the Human's own Weapon rating is not written");
 });
 
 test("the data way reads the entry and makes the item from it, then sets its value", () => {

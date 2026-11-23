@@ -101,6 +101,7 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [] 
     const blk = blockAt(find, r.block.lines);
     if (!blk) { report.problems.push(`${r.name}: no stat block found at lines ${r.block.lines.join("-")}`); return r; }
     if (!blk.numbers) { report.problems.push(`${r.name}: the block at line ${blk.line} has no row of twelve numbers`); return r; }
+    if (!Object.keys(blk.lists ?? {}).length) report.problems.push(`${r.name}: find.py read no lists under the block at line ${blk.line} (they may run on in the other column): add its skills, traits, talents and trappings to the record by hand`);
     report.matched++;
     r.actorName ??= title ? `${r.name} (${title})` : r.name;
     const numbers = r.actor.numbers ?? blk.numbers;
@@ -115,7 +116,7 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [] 
       const e = baseHit.entry;
       const theirs = e.ch ? { m: e.m, ...e.ch, w: e.w } : null;
       const same = theirs && KEYS.every((k) => numbers[k] === null || theirs[k] === numbers[k]);
-      if (same) { r.actor = { how: "unchanged", from: base }; report.unchanged++; return r; }
+      if (same) { r.actor = { how: "unchanged", from: base, numbers: Object.fromEntries(KEYS.map((k) => [k, numbers[k] ?? null])) }; report.unchanged++; return r; }
       report.toBook++;
       r.actor = { how: "book block", base, note: theirs ? `the book's numbers differ from ${base.name}'s (${KEYS.filter((k) => theirs[k] !== numbers[k]).join(", ")})` : `${base.name} has no numbers in the index` };
     } else r.actor = { how: "book block", base };

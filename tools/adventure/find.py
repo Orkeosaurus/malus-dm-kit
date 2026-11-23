@@ -238,6 +238,8 @@ def stat_blocks(lines, pages):
                 kind = LIST_KEYS.get(key, key)
                 blk["lists"].setdefault(kind, []).extend(parse_item(kind, x) for x in split_items(text))
             blk["end_line"] = last + 1
+            if blk["numbers"] and not blk["lists"]:
+                blk["problems"].append("no skills, traits, talents or trappings under the numbers: they may run on in the other column or on the next page")
             if blk["name"] is None:
                 blk["problems"].append("no name line above the header")
             out.append(blk)
@@ -300,9 +302,11 @@ def running_heads(pages_pieces):
 
 
 def find(path, line_range=None):
-    with open(path, encoding="utf-8", errors="replace") as f:
-        raw = f.read()
-    sha = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    # the hash is of the file's own bytes, as the PC step hashes dm-kit/books/<file>; lines are counted as grep -n does
+    with open(path, "rb") as f:
+        data = f.read()
+    sha = hashlib.sha256(data).hexdigest()
+    raw = data.decode("utf-8", errors="replace").replace("\r\n", "\n")
     lines = raw.split("\n")
     pages, total_pages = page_of_lines(raw)
     lo, hi = line_range or (1, len(lines))

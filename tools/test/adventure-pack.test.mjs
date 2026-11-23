@@ -71,6 +71,10 @@ const CASES = [
   ["a ready map opened from another map", (w) => json(w, "prepare-maps.json", (j) => { j[0].call.map = "keep"; }), /a ready map is opened from town-street/],
   ["a quiz of 19", (w) => json(w, "quiz.json", (j) => { j.questions.pop(); }), /19 questions, not 20/],
   ["a player character named in a scene", (w) => text(w, S2, (t) => t.replace("- The made-up road east.", "- Orla would like this road.")), /names a player character \("Orla"\)/],
+  ["a player character named in the map calls", (w) => json(w, "prepare-maps.json", (j) => { j[0].why = "for Orla"; }), /prepare-maps\.json: names a player character/],
+  ["a gap that does not say what the DM does instead", (w) => json(w, "gaps.json", (j) => { delete j[0].instead; }), /says what the DM does instead/],
+  ["a scene with no book line", (w) => text(w, S1, (t) => t.replace(/^book: .*\n/m, "")), /head has no book/],
+  ["a loaded card with a feeling filled in", (w) => text(w, BRUTE, (t) => t.replace("## Feels about each PC\n", "## Feels about each PC\n- Someone: wary (-1). Why: made up\n")), /"feels about each pc" is filled in/],
 ];
 
 for (const [what, make, fault] of CASES) {
@@ -91,6 +95,8 @@ test("a file the DM changed in play keeps only the shape rules", () => {
   const after = lint(w);
   assert.deepEqual(after.errors, []);
   assert.ok(after.warnings.some((x) => /changed in play since/.test(x)), after.warnings.join("\n"));
+  json(w, "prepare-maps.json", (j) => { j[0].why = "Orla asked for it"; });      // changed in play: the DM's words now
+  assert.deepEqual(lint(w).errors, []);
   text(w, S1, (t) => t.replace("mood: road\n", ""));                 // a shape rule still bites
   assert.ok(lint(w).errors.some((x) => /head has no mood/.test(x)));
 });

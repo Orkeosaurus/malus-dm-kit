@@ -1,7 +1,14 @@
 // The stat block trial's plan and verdict, as pure code (adventure loader Build 1; brief
 // project-files/briefs/adventure-loader.md, section 3, "First thing the build proves"). The PC step's script,
-// dm-kit/build-test/adventure-loader/trial.mjs, reads the world and runs the files; this module decides what goes in
-// the files and what the read-back means, so node --test can try both without Foundry (tools/test/adventure-trial.test.mjs).
+// dm-kit/build-test/adventure-loader/trial.mjs, reads the world; this module decides what goes in the change files
+// and what the read-back means, so node --test can try both without Foundry (tools/test/adventure-trial.test.mjs).
+//
+//   node tools/adventure/trial.mjs files --probe <probe.json> [--day YYYY-MM-DD] [--write]
+//
+// In the cloud, after the PC step's index step: with compendium-index.json and compendium-details.json staged into
+// tools/adventure/ and probe.json in scratch, it writes the trial's change files into world-changes/ (linted, then
+// committed like every change file; the PC step runs them). They hold made-up numbers and the names of Core entries,
+// never a bestiary's numbers. Without --write it prints what it would write.
 //
 // The trial: four made-up sheets on the Core "Human", flagged as the sandbox's, in the Actor folder
 // "Adventure loader trial" > "Ladder". A: every printed item imported from the compendium. B: every item made from
@@ -10,9 +17,12 @@
 // brief allows ("needs a hand on the sheet"), not a failure. The items come from the index (names read, never
 // guessed): a trait with a rating, a grouped skill, a talent with an effect, a weapon, a plain trapping, and the
 // base's own trait and skill given new values. GENERIC: it knows no adventure.
-import { CHARS, KEYS, LOADER_VERSION, lookup, pick } from "./pack.mjs";
+import { existsSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { ALIASES_FILE, CHARS, DETAILS_FILE, INDEX_FILE, KEYS, LOADER_VERSION, ROOT, cli, loadIndex, lookup, pick, readJson, tryJson } from "./pack.mjs";
 import { matchCast } from "./match.mjs";
-import { buildChange, woundsByFormula } from "./build-change.mjs";
+import { buildChange, finalName, wayFor, woundsByFormula } from "./build-change.mjs";
 
 export const TITLE = "Adventure loader trial", FOLDER = TITLE, SUB = "Ladder";
 export const THREAD = "Build the adventure loader";
@@ -75,11 +85,12 @@ export function pickItems(index) {
   };
 }
 
-// One sheet's made-up block, as find.py would give it: the Human's numbers a little changed, and its lists.
+// The made-up block's numbers: none is the Human's, so the trial's files carry no bestiary's numbers. W is worked out.
+export const NUMBERS = { m: 5, ws: 35, bs: 33, s: 37, t: 34, i: 32, ag: 31, dex: 29, int: 28, wp: 36, fel: 27, w: null };
+
+// One sheet's made-up block, as find.py would give it: the made-up numbers, and its lists.
 export function blockFor(k, pk, index) {
-  const h = pk.human;
-  const shift = { ws: 5, bs: 3, s: 7, t: 4, i: 2, ag: 1, wp: 6, fel: -2 };
-  const numbers = { m: h.m, ...Object.fromEntries(CHARS.map((c) => [c, (h.ch[c] ?? 30) + (shift[c] ?? 0)])), w: null };
+  const numbers = { ...NUMBERS };
   // the order the steps run in: the talent with an effect last, so a hang there keeps no other item from being tried
   const lists = { trappings: [], skills: [], traits: [], talents: [] };
   const skills = Object.values(index.packs).flatMap((p) => (p.type === "Item" ? p.entries : [])).filter((e) => e.t === "skill");
@@ -88,11 +99,11 @@ export function blockFor(k, pk, index) {
   const plus = (spec) => (/^\+/.test(spec) ? "+" : "");
   if (pk.baseTrait) {
     const [n, , spec] = pk.baseTrait;
-    const v = `${plus(spec)}${Number(spec.replace("+", "")) + 1}`;
+    const v = `${plus(spec)}9`;
     lists.traits.push(it(`${n} ${v}`, n, null, v));
   }
   if (k === "a" || k === "b") {
-    if (pk.baseSkill) lists.skills.push(skill(pk.baseSkill[0], pk.baseSkill[3] + 5));
+    if (pk.baseSkill) lists.skills.push(skill(pk.baseSkill[0], 12));
     if (pk.grouped) lists.skills.push(skill(pk.grouped.n, 10));
     if (pk.trait) { const v = `${plus(ratingOf(index, pk.trait.n) ?? "")}2`; lists.traits.push(it(`${pk.trait.n} ${v}`, pk.trait.n, null, v)); }
     if (pk.talent) lists.talents.push(it(pk.talent.n, ...split(pk.talent.n)));
@@ -126,11 +137,13 @@ export function trialChanges({ index, methods, day, aliases = {} }) {
       flags: { sandbox: true, adventureLoaderTrial: true }, folders: [FOLDER, SUB] });
     if (problems.length) throw new Error(`build-change: ${problems.join("; ")}`);
     change.why = WHY[k];
-    change.notes = `Written by dm-kit/build-test/adventure-loader/trial.mjs files from tools/adventure/trial.mjs${gaps.length ? `; not made: ${gaps.map((g) => `${g.item} (${g.kind})`).join(", ")}` : ""}.`;
+    change.notes = `Written by node tools/adventure/trial.mjs files${gaps.length ? `; not made: ${gaps.map((g) => `${g.item} (${g.kind})`).join(", ")}` : ""}.`;
     const name = fileName(day, `${k}-${WHAT[k]}`);
     files.push({ name, change });
-    expected[k] = { sheet: SHEETS[k], file: name, numbers: r.actor.numbers, items: r.actor.items, base: pk.human.items, methods: m.items, gaps };
+    expected[k] = { sheet: SHEETS[k], file: name, numbers: r.actor.numbers, items: r.actor.items, base: pk.human.items, methods: { items: m.items, byKind: m.byKind }, gaps };
   }
+  const tidy = tidyChange(Object.values(expected).map((e) => e.sheet), files[0]?.change.worldCli);
+  files.push({ name: fileName(day, "tidy"), change: tidy });
   const picked = { baseTrait: pk.baseTrait?.[0] ?? null, baseSkill: pk.baseSkill?.[0] ?? null,
     ...Object.fromEntries(["grouped", "talent", "weapon", "trait", "asks"].map((x) => [x, pk[x]?.n ?? null])), plain: PLAIN };
   return { files, expected, picked, notes: pk.notes };
@@ -142,12 +155,9 @@ const HUNG = (e) => /TIMEOUT|EXEC_ENDED|DISCONNECTED|DAEMON_UNAVAILABLE/.test(St
 const ALARM = (e) => e?.code === "INTERNAL_ERROR" && (e.details?.paths || e.details?.fields);
 export const stateOf = (s) => (!s ? "not run" : ["done", "skipped", "read"].includes(s.status) ? "clean" : ALARM(s.error) ? "false alarm?" : HUNG(s.error) ? "hung" : s.status ?? "not run");
 
-const wayOf = (rec, ways) => (rec.skip ? null : rec.onBase ? ways.onBase : rec.from && rec.asks ? ways.asks : rec.from ? ways.found : rec.make ? ways.plain : null);
-const sheetName = (rec) => ((rec.kind === "skill" || rec.kind === "talent") && rec.spec ? `${rec.name} (${rec.spec})` : rec.name);
-
 // What one printed item should look like on the sheet, and whether it does.
 export function itemVerdict(rec, sheet) {
-  const name = sheetName(rec);
+  const name = finalName(rec);
   const got = sheet.items.filter((i) => i.name === name && (rec.make || !rec.type || i.type === rec.type));
   if (got.length !== 1) return { ok: false, why: got.length ? `${got.length} items named "${name}"` : `"${name}" is not on the sheet` };
   const g = got[0];
@@ -179,7 +189,7 @@ export function judge({ expected, readback, runs, probe, methods, day }) {
     const failedNotes = new Set(steps.filter((s) => s.state !== "clean").map((s) => s.id));
     const items = [];
     for (const rec of e.items) {
-      const way = wayOf(rec, e.methods);
+      const way = wayFor(rec, e.methods);
       if (rec.skip) continue;
       if (!way || way === "hand") { items.push({ printed: rec.printed, kind: rec.kind, way: way ?? "gap", ok: null }); continue; }
       const mine = (run.steps ?? []).filter((s) => s.note === rec.printed || s.note?.startsWith(`${rec.printed}: `));
@@ -211,7 +221,12 @@ export function judge({ expected, readback, runs, probe, methods, day }) {
         `${sw ?? "(no switch found)"} is ${JSON.stringify(sheet.autoCalc?.[sw])} on sheet C; W ${sheet.numbers.w}, the block's ${e.numbers.w}`);
     }
   }
-  res("no question left open", newWindows.length ? "FAIL" : "PASS", newWindows.length ? `windows open on the hidden login since the index step: ${newWindows.map((w) => `${w.kind} "${w.title}"`).join(", ")}` : "no new dialog on the hidden login");
+  // A question left open by a step that hung is World CLI's own finding (docs/agents/world-change.md: it does no harm
+  // and goes at the hidden login's next reload). One open with no step hung is a question nothing caught: a fail.
+  const hung = rows.some((r) => (r.steps ?? []).some((s) => s.state === "hung"));
+  const strayQuestion = newWindows.length > 0 && !hung;
+  res("no question left open", !newWindows.length ? "PASS" : hung ? "FINDING" : "FAIL", !newWindows.length ? "no new dialog on the hidden login"
+    : `windows open on the hidden login since the index step: ${newWindows.map((w) => `${w.kind} "${w.title}"`).join(", ")}${hung ? " (left by the step that hung; it goes at the hidden login's next reload)" : ""}`);
 
   // the way that worked for each kind
   const good = (key, way) => kinds[key]?.[way] === true;
@@ -226,18 +241,54 @@ export function judge({ expected, readback, runs, probe, methods, day }) {
   };
   m.byKind = allData ? {} : Object.fromEntries(found.filter((x) => !good(x, "import")).map((x) => [x, good(x, "data") ? "data" : "hand"]));
   const row = (k) => rows.find((r) => r.sheet === k);
-  const passed = !!(row("a") && row("b") && row("c")) && (row("a").ok || row("b").ok) && row("c").ok && !newWindows.length
+  const passed = !!(row("a") && row("b") && row("c")) && (row("a").ok || row("b").ok) && row("c").ok && !strayQuestion
     && results.find((r) => r.what === "wounds switch")?.verdict === "PASS";
   m.trial = passed ? { date: day, note: `stat block trial passed: ${Object.entries(kinds).map(([x, w]) => `${x} by ${Object.entries(w).filter(([, v]) => v).map(([y]) => y).join("/") || "no way"}`).join(", ")}` } : null;
   res("methods", passed ? "PASS" : "FAIL", `found ${m.items.found}, on the base ${m.items.onBase}, may ask ${m.items.asks}, plain ${m.items.plain}${Object.keys(m.byKind).length ? `, by kind ${JSON.stringify(m.byKind)}` : ""}`);
   return { passed, results, rows, kinds, newWindows, methods: m };
 }
 
-// The tidy file: every trial sheet still out of the bin goes in.
-export function tidyChange(readback, pinned) {
-  const out = readback.sheets.filter((s) => !s.binned);
-  if (!out.length) return null;
+// The tidy file, run after the check: every trial sheet goes to the Build bin.
+export function tidyChange(sheets, pinned) {
   return { build: "adventure-loader", thread: THREAD, why: "Stat block trial, tidy: the trial sheets go to the Build bin", worldCli: pinned, pcs: [],
-    steps: out.map((s, i) => ({ id: `bin-${i + 1}`, bin: { actor: s.name, in: s.folder }, tokens: "leave", note: s.name })),
-    check: out.map((s) => ({ read: "actor.list", params: { name: `(bin) ${s.name}` }, expect: { count: 1 }, note: `${s.name} is in the bin` })) };
+    steps: sheets.map((name, i) => ({ id: `bin-${i + 1}`, bin: { actor: name, in: SUB }, tokens: "leave", note: name })),
+    check: sheets.map((name) => ({ read: "actor.list", params: { name: `(bin) ${name}` }, expect: { count: 1 }, note: `${name} is in the bin` })) };
 }
+
+// The plan the cloud wrote, made again from the same index, details and probe (the PC step's check uses it): the
+// files in world-changes/ that differ from it, by name. Empty when the committed files are this plan.
+export function differs(plan, readCommitted) {
+  return plan.files.filter(({ name, change }) => JSON.stringify(readCommitted(name)) !== JSON.stringify(change)).map((f) => f.name);
+}
+
+// ---------- the cloud step: the trial's change files into world-changes/
+
+async function main(argv) {
+  const { opt } = cli(argv.slice(2), ["probe", "day", "index", "details"]);
+  if (argv[2] !== "files" || !opt.probe) {
+    console.log("usage: node tools/adventure/trial.mjs files --probe <probe.json> [--day YYYY-MM-DD] [--write]");
+    process.exit(2);
+  }
+  const { lint } = await import("../world-cli/runner.mjs");
+  const { loadRegistry, makeRules } = await import("../world-cli/rules.mjs");
+  const registry = loadRegistry(), rules = makeRules(registry);
+  const index = loadIndex(opt.index ?? INDEX_FILE, { details: opt.details ?? DETAILS_FILE, needDetails: true });
+  const probe = readJson(opt.probe);
+  if (probe.made !== index.made) throw new Error(`the probe (${probe.made}) is not from the index run of ${index.made}: stage all three from one index step`);
+  const methods = withProbe(readJson(path.join(ROOT, "tools", "adventure", "methods.json")), probe);
+  const day = opt.day ?? new Date().toISOString().slice(0, 10);
+  const plan = trialChanges({ index, methods, day, aliases: tryJson(ALIASES_FILE)?.items ?? {} });
+  for (const n of plan.notes) console.log(`NOTE       ${n}`);
+  let bad = 0;
+  for (const { name, change } of plan.files) {
+    const l = lint(change, { registry, rules, fileName: name });
+    for (const e of l.errors) { bad++; console.log(`FAIL       ${name}: ${e}`); }
+    const f = path.join(ROOT, "world-changes", name);
+    if (opt.write && !l.errors.length) writeFileSync(f, JSON.stringify(change, null, 2) + "\n");
+    console.log(`${opt.write && !l.errors.length ? "wrote" : "would write"}${opt.write ? "     " : ""} world-changes/${name}: ${change.steps.length} steps, ${change.check.length} check${existsSync(f) && !opt.write ? " (there already)" : ""}`);
+  }
+  console.log(`picked     ${Object.entries(plan.picked).map(([k, v]) => `${k} "${v ?? "-"}"`).join(", ")}`);
+  if (bad) process.exit(1);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main(process.argv).catch((e) => { console.log(`STOPPED    ${e.message}`); process.exit(1); });

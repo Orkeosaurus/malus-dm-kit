@@ -1,17 +1,21 @@
 // Adventure loader Build 1 (thread "Build the adventure loader"): the compendium name index and the stat block trial,
 // for the PC step. Brief: project-files/briefs/adventure-loader.md, section 3 ("First thing the build proves") and
-// "How to check it worked", PC check 1. The PC step's order: docs/agents/load-adventure.md, "The stat block trial".
+// "How to check it worked", PC check 1. The order, PC and cloud: docs/agents/load-adventure.md, "The stat block trial".
 //
 //   node dm-kit/build-test/adventure-loader/trial.mjs index   every owned pack read: the name index, its details,
 //                                                            and how World CLI answers (the paths the change files use)
-//   node dm-kit/build-test/adventure-loader/trial.mjs files   the trial's change files, made by tools/adventure/ itself
-//   node dm-kit/build-test/adventure-loader/trial.mjs check   reads the trial sheets back; writes the trial report,
-//                                                            methods-suggested.json and the tidy file
+//   node dm-kit/build-test/adventure-loader/trial.mjs check   after the trial's change files have run: reads the
+//                                                            trial sheets back; writes the trial report and methods-suggested.json
 //
-// Between "files" and "check" the PC step runs each file "files" printed, in order, with
-// node tools/world-change.mjs run <file>; after "check", the tidy file it printed, which bins the trial sheets.
-// What the trial makes and how its read-back is judged is pure code in tools/adventure/trial.mjs (tested in the cloud);
-// this script only reads the world and writes files.
+// Between the two, a cloud thread writes the trial's change files into world-changes/ from what "index" wrote
+// (node tools/adventure/trial.mjs files), and the PC step runs them with node tools/world-change.mjs run, then
+// "check", then the trial's tidy file. What the trial makes and how its read-back is judged is pure code in
+// tools/adventure/trial.mjs (tested in the cloud); "check" makes that plan again from this PC's index and stops if the
+// committed files differ from it.
+// Why the index reads the packs in the hidden login's page and not through World CLI: compendium.index gives an
+// entry's name and id only, and compendium.get one entry a call, while the index needs every entry of every owned pack
+// with its items, effects and creation scripts (thousands of documents, read in one pass). The probe then asks World
+// CLI once each (actor.get, compendium.get), so the change files use the paths World CLI's own answers have.
 // Run from the clone's top folder (C:\Users\daldr\repos\malus-dm-kit): dm-kit is a link, so this file finds tools/
 // through the current folder. Its own files go outside the repo: the index to C:\Users\daldr\FoundryMCP\adventure-loader\,
 // the rest to C:\Users\daldr\FoundryMCP\world-change-runs\adventure-loader-trial\. It writes nothing in the world:
@@ -27,8 +31,7 @@ if (!existsSync(path.join(ROOT, "tools", "world-change.mjs"))) {
 }
 const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 const pc = await imp("tools/world-cli/pc.mjs");
-const R = await imp("tools/world-cli/rules.mjs");
-const { lint, getPath, findList } = await imp("tools/world-cli/runner.mjs");
+const { getPath, findList } = await imp("tools/world-cli/runner.mjs");
 const { findGamePage, evaluate } = await imp("tools/claude-login.mjs");
 const P = await imp("tools/adventure/pack.mjs");
 const T = await imp("tools/adventure/trial.mjs");
@@ -37,10 +40,8 @@ const STEP = process.argv[2];
 const OUT = path.join(pc.MCP, "adventure-loader");
 const INDEX = path.join(OUT, "compendium-index.json"), DETAILS = path.join(OUT, "compendium-details.json");
 const TRIAL = path.join(pc.RUNS, "adventure-loader-trial");
-const FILES = path.join(TRIAL, "files");
-const DAY = new Date().toISOString().slice(0, 10);
-const registry = R.loadRegistry();
-const rules = R.makeRules(registry);
+const PROBE = path.join(OUT, "probe.json");
+const CHANGES = path.join(ROOT, "world-changes");
 const say = (s) => console.log(s);
 class Stop extends Error {}
 const stop = (m) => { throw new Stop(m); };
@@ -211,16 +212,15 @@ async function index() {
   const autoCalc = page.human?.autoCalc ?? [];
   const wounds = autoCalc.find((x) => /wound/i.test(x.path))?.path ?? null;
   const probe = { made, npc: page.npc, humanPack: page.human?.pack ?? null, autoCalc, woundsSwitch: wounds, windowsBefore: page.windows, ...cli };
-  pc.writeJson(path.join(TRIAL, "probe.json"), probe);
+  pc.writeJson(PROBE, probe);
   say(`probe      actor.get: ${cli.check ? `numbers at ${cli.check.char}, Movement ${cli.check.m}, Wounds ${cli.check.w}` : "NOT FOUND"}`);
   say(`           compendium.get: ${cli.data ? `system data at ${cli.data.system}, effects at ${cli.data.effects}` : "NOT FOUND"}`);
   say(`           the sheet's own Wounds sum: ${wounds ?? `NOT FOUND (keys with autoCalc: ${autoCalc.map((x) => x.path).join(", ") || "none"})`}`);
   for (const e of cli.errors) say(`NOTE       ${e}`);
-  say(`wrote      ${path.join(TRIAL, "probe.json")}`);
+  say(`wrote      ${PROBE}`);
   say(`${cli.check && cli.data && wounds ? "PASS" : "FAIL"}       index and probe${cli.check && cli.data && wounds ? "" : ": the files step uses the guesses in tools/adventure/methods.json where the probe found nothing"}`);
+  say(`next       the cloud thread stages these three and writes the trial's change files: ${INDEX}, ${DETAILS}, ${PROBE}`);
 }
-
-// ---------- files: the trial's change files, written by tools/adventure/ itself (tools/adventure/trial.mjs)
 
 function loadIndexHere() {
   if (!existsSync(INDEX) || !existsSync(DETAILS)) stop(`no index at ${INDEX} (run "index" first)`);
@@ -228,28 +228,20 @@ function loadIndexHere() {
 }
 const methodsHere = (probe) => T.withProbe(P.readJson(path.join(ROOT, "tools", "adventure", "methods.json")), probe);
 
-async function files() {
-  nobodyPlays();
+// The plan again, from this PC's index and probe and the day of the committed files; it must be what the cloud wrote.
+function planHere() {
   const index = loadIndexHere();
-  const probe = P.readJson(path.join(TRIAL, "probe.json"));
-  if (!probe) stop(`no probe at ${path.join(TRIAL, "probe.json")} (run "index" first)`);
+  const probe = P.tryJson(PROBE);
+  if (!probe) stop(`no probe at ${PROBE} (run "index" first)`);
+  if (probe.made !== index.made) stop(`${PROBE} is not from the same index run as ${INDEX}: run "index" again, and the cloud files step`);
+  const day = readdirSync(CHANGES).map((n) => /^(\d{4}-\d{2}-\d{2})-adventure-loader-trial-a-import\.json$/.exec(n)?.[1]).filter(Boolean).sort().pop();
+  if (!day) stop("no trial change files in world-changes/: the cloud thread writes them (node tools/adventure/trial.mjs files) and pushes");
   let plan;
-  try { plan = T.trialChanges({ index, methods: methodsHere(probe), day: DAY, aliases: P.tryJson(P.ALIASES_FILE)?.items ?? {} }); }
+  try { plan = T.trialChanges({ index, methods: methodsHere(probe), day, aliases: P.tryJson(P.ALIASES_FILE)?.items ?? {} }); }
   catch (e) { stop(e.message); }
-  for (const n of plan.notes) say(`NOTE       ${n}`);
-  const written = [];
-  for (const { name, change } of plan.files) {
-    const l = lint(change, { registry, rules, fileName: name });
-    if (l.errors.length) stop(`the written file ${name} fails lint: ${l.errors.join("; ")}`);
-    pc.writeJson(path.join(FILES, name), change);
-    written.push(path.join(FILES, name));
-    const gaps = plan.expected[name.match(/trial-([a-d])-/)[1]].gaps;
-    say(`file       ${path.join(FILES, name)}: ${change.steps.length} steps, ${change.check.length} check${gaps.length ? `; not made: ${gaps.map((g) => g.item).join(", ")}` : ""}`);
-  }
-  pc.writeJson(path.join(TRIAL, "expected.json"), { at: new Date().toISOString(), day: DAY, picked: plan.picked, sheets: plan.expected });
-  say(`picked     ${Object.entries(plan.picked).map(([k, v]) => `${k} "${v ?? "-"}"`).join(", ")}`);
-  say("next       run each file in this order, then \"check\":");
-  for (const f of written) say(`           node tools/world-change.mjs run "${f}"`);
+  const off = T.differs(plan, (n) => P.tryJson(path.join(CHANGES, n)));
+  if (off.length) stop(`these files in world-changes/ are not the plan made from this PC's index: ${off.join(", ")} (run "index" again and the cloud files step)`);
+  return { plan, probe, day };
 }
 
 // ---------- check: what is on the sheets, what each step did, and what methods.json should say
@@ -259,7 +251,7 @@ function lastRun(file) {
   if (!existsSync(dir)) return null;
   const d = readdirSync(dir).filter((x) => /^\d{8}-\d{6}-run$/.test(x)).sort().pop();
   const r = d ? P.tryJson(path.join(dir, d, "report.json")) : null;
-  const change = P.tryJson(path.join(FILES, file));
+  const change = P.tryJson(path.join(CHANGES, file));
   // the report names each step by id; the file's own note says which printed item it is
   if (r) r.steps = (r.steps ?? []).map((s) => ({ ...s, note: change?.steps?.find((x) => x.id === s.id)?.note }));
   return r;
@@ -281,28 +273,23 @@ const READBACK = `(() => {
 
 async function check() {
   nobodyPlays();
-  const exp = P.readJson(path.join(TRIAL, "expected.json"));
-  const probe = P.readJson(path.join(TRIAL, "probe.json"));
-  if (!exp || !probe) stop(`no expected.json or probe.json in ${TRIAL} (run "index" and "files" first)`);
+  const { plan, probe, day } = planHere();
   const readback = await inPage(READBACK, 120000);
-  const runs = Object.fromEntries(Object.values(exp.sheets).map((e) => [e.file, lastRun(e.file)]));
-  const v = T.judge({ expected: exp.sheets, readback, runs, probe, methods: methodsHere(probe), day: exp.day });
+  const runs = Object.fromEntries(Object.values(plan.expected).map((e) => [e.file, lastRun(e.file)]));
+  const v = T.judge({ expected: plan.expected, readback, runs, probe, methods: methodsHere(probe), day });
   for (const r of v.results) say(`${r.verdict.padEnd(10)} ${r.what}: ${r.text}`);
   pc.writeJson(path.join(TRIAL, "methods-suggested.json"), v.methods);
   pc.writeJson(path.join(TRIAL, "trial-report.json"), { at: new Date().toISOString(), ...v, readback, probe: { check: probe.check, data: probe.data, woundsSwitch: probe.woundsSwitch, errors: probe.errors } });
   say(`wrote      ${path.join(TRIAL, "methods-suggested.json")}`);
-  const tidy = T.tidyChange(readback, R.PINNED);
-  if (tidy) {
-    const name = T.fileName(DAY, "tidy");
-    const l = lint(tidy, { registry, rules, fileName: name });
-    if (l.errors.length) stop(`the tidy file fails lint: ${l.errors.join("; ")}`);
-    pc.writeJson(path.join(FILES, name), tidy);
-    say(`next       node tools/world-change.mjs run "${path.join(FILES, name)}"`);
-  } else say("tidy       no trial sheet is out of the bin");
+  const out = readback.sheets.filter((s) => !s.binned).map((s) => s.name);
+  const missing = Object.values(plan.expected).map((e) => e.sheet).filter((n) => !out.includes(n));
+  if (!out.length) say("tidy       no trial sheet is out of the bin");
+  else if (missing.length) say(`tidy       not made, so the tidy file would stop on it: ${missing.join(", ")}; the cloud writes a tidy file without it`);
+  else say(`next       node tools/world-change.mjs run world-changes\\${T.fileName(day, "tidy")}`);
   say(`${v.passed ? "PASS" : "FAIL"}       the stat block trial${v.passed ? "" : ": see the lines above"}; report ${path.join(TRIAL, "trial-report.json")}`);
 }
 
-const STEPS = { index, files, check };
+const STEPS = { index, check };
 try {
   if (!STEPS[STEP]) { say(`usage: node dm-kit/build-test/adventure-loader/trial.mjs ${Object.keys(STEPS).join(" | ")}`); process.exit(2); }
   await STEPS[STEP]();

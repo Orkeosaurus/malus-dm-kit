@@ -151,6 +151,32 @@ class FindAdventure(unittest.TestCase):
         self.assertIn("The Bridge", heads)
         self.assertNotIn("Made-up Wolfmen", heads, "a stat block's name is not a heading")
 
+    def test_hash_is_of_the_files_own_bytes(self):
+        import hashlib
+        with open(self.path, "rb") as f:
+            self.assertEqual(self.res["sha256"], hashlib.sha256(f.read()).hexdigest())
+        crlf = os.path.join(self.dir.name, "made_up_crlf.txt")
+        with open(crlf, "wb") as f:
+            f.write(book().replace("\n", "\r\n").encode("utf-8"))
+        res = fa.find(crlf)
+        self.assertNotEqual(res["sha256"], self.res["sha256"], "another file's bytes, another hash")
+        self.assertEqual((res["lines"], len(res["blocks"])), (self.res["lines"], len(self.res["blocks"])), "the same lines, as grep -n counts them")
+
+    def test_block_whose_lists_run_on_elsewhere_is_a_problem(self):
+        text = "\n".join([
+            row("    MADE-UP BOATMAN", "Its lists are at the top of the next column."),
+            row("    " + HEAD, ""),
+            row("    4    33 30 31 32 30 34 29 28 27 26 12", ""),
+            "", "", "", "", "",
+            row("The made-up river runs on.", ""),
+        ]) + "\n\f"
+        f = os.path.join(self.dir.name, "made_up_runon.txt")
+        with open(f, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        b = fa.find(f)["blocks"][0]
+        self.assertEqual(b["lists"], {})
+        self.assertTrue(any("run on" in p for p in b["problems"]), b["problems"])
+
     def test_lines_range(self):
         part = fa.find(self.path, (1, len(page_one())))
         self.assertEqual([b["name"] for b in part["blocks"]], ["Made-up Wolfmen"])

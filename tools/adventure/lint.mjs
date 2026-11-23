@@ -16,11 +16,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { ADVENTURES, KEYS, NPCS, ROOT, SCENE_HEADINGS, SCENE_KEYS, cli, fileHash, packDir, parseBookRef, parseCard, parseHead,
-  pcNames, readPack, sections, tryJson } from "./pack.mjs";
-import { countPack } from "./report.mjs";
+  PACK_JSON, pcNames, readPack, sections, sheetNameOf, tryJson } from "./pack.mjs";
+import { GAP_KINDS as GAP_WORDS, countPack } from "./report.mjs";
 
 export const LIMITS = { outline: 4096, part: 8192, scene: 4096 };
-const GAP_KINDS = ["item", "hand", "book", "map", "handout", "adventure"];
+const GAP_KINDS = Object.keys(GAP_WORDS);                 // the kinds Dustin is told of, one list
 const MAP_CHOICES = ["ready", "make", "build", "book scene", "words"];
 const HANDOUT_HOW = ["text", "image", "poster", "module", "none"];
 const ACTOR_HOWS = ["unchanged", "book block", "stand-in"];
@@ -136,7 +136,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     }
     const a = r.actor;
     if (a) {
-      actorNames.add(r.actorName ?? `${r.name} (${pk.title})`);
+      actorNames.add(sheetNameOf(r, pk.title));
       if (!ACTOR_HOWS.includes(a.how)) c(`actor.how is one of ${ACTOR_HOWS.join(", ")}`);
       const ref = a.how === "unchanged" || a.how === "stand-in" ? a.from : a.base;
       if (!isStr(ref?.pack) || !isStr(ref?.name)) c(`actor.${a.how === "book block" ? "base" : "from"} names a compendium pack and entry (run match.mjs)`);
@@ -176,7 +176,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     for (const k of ["players know", "feels about each pc", "promises, debts and grudges", "what happened"])
       if (sec[k] && sec[k].replace(/^[-\s]*<[^>]*>\s*$/gm, "").trim()) c(`"${k}" is filled in: a load writes nothing there (decision 9)`);
     const r = cast.find((x) => x.card === s);
-    const want = r?.actor ? (r.actorName ?? `${r.name} (${pk.title})`) : "";
+    const want = r?.actor ? sheetNameOf(r, pk.title) : "";
     if ((head.actor ?? "") !== want) c(want ? `actor is "${want}" (its sheet)` : "actor is empty: this person has no sheet");
   }
 
@@ -363,7 +363,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     const rx = new RegExp(`\\b(${pcs.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "i");
     const texts = [["outline.md", p.outline], ...p.parts.map((f) => [f.path, f.text]), ...p.scenes.map((f) => [f.path, f.text]),
       ...Object.entries(p.cards).map(([s, t]) => [`npcs/${s}.md`, t]),
-      ...["cast", "clues", "clocks", "maps", "handouts", "gaps", "quiz", "prepare"].map((k) => [`${k}.json`, JSON.stringify(p[k] ?? null)])];
+      ...Object.entries(PACK_JSON).filter(([k]) => k !== "report").map(([k, f]) => [f, JSON.stringify(p[k] ?? null)])];
     for (const [where, t] of texts) {
       if (!t || changed(where)) continue;
       const m = rx.exec(t);

@@ -17,6 +17,8 @@ export const ALIASES_FILE = path.join(HERE, "aliases.json");
 export const LOADER_VERSION = "1";
 
 // The twelve numbers of a 4e stat block, in the book's order, and the ten characteristics among them.
+// A cast record's sheet name in Foundry: its own actorName, else "<name> (<the pack's title>)".
+export const sheetNameOf = (r, title) => r.actorName ?? `${r.name} (${title})`;
 export const KEYS = ["m", "ws", "bs", "s", "t", "i", "ag", "dex", "int", "wp", "fel", "w"];
 export const CHARS = ["ws", "bs", "s", "t", "i", "ag", "dex", "int", "wp", "fel"];
 // What each printed list holds, as WFRP4e item types (the order an index lookup tries them in).
@@ -97,8 +99,9 @@ export const entryOf = (index, pack, name) => (index.packs?.[pack]?.entries ?? [
 
 // ---------- a pack on disk
 
-export const PACK_FILES = ["pack.json", "outline.md", "cast.json", "clues.json", "clocks.json", "maps.json", "handouts.json",
-  "gaps.json", "quiz.json", "report.json"];
+// A pack's JSON files by the key readPack gives each (pack.json is read on its own).
+export const PACK_JSON = { cast: "cast.json", clues: "clues.json", clocks: "clocks.json", maps: "maps.json", prepare: "prepare-maps.json",
+  handouts: "handouts.json", gaps: "gaps.json", quiz: "quiz.json", report: "report.json" };
 
 export function packDir(arg) {
   if (!arg) throw new Error("name a pack: its folder or its slug");
@@ -120,7 +123,8 @@ export function readPack(dir, { npcs = NPCS } = {}) {
   const pack = j("pack.json");
   const scenes = listFiles(dir, "scenes").map((f) => ({ path: f, text: t(f) }));
   const parts = listFiles(dir, "parts").map((f) => ({ path: f, text: t(f) }));
-  const cast = j("cast.json") ?? [];
+  const json = Object.fromEntries(Object.entries(PACK_JSON).map(([k, f]) => [k, j(f)]));
+  const cast = json.cast ?? [];
   const cards = {};
   for (const c of cast) {
     if (!c?.card) continue;
@@ -128,17 +132,14 @@ export function readPack(dir, { npcs = NPCS } = {}) {
     cards[c.card] = existsSync(f) ? readFileSync(f, "utf8") : null;
   }
   return {
-    dir, pack, outline: t("outline.md"), parts, scenes, cast, cards,
-    clues: j("clues.json"), clocks: j("clocks.json"), maps: j("maps.json"), prepare: j("prepare-maps.json"),
-    handouts: j("handouts.json"), gaps: j("gaps.json"), quiz: j("quiz.json"), report: j("report.json"), ties: t("ties.md"),
+    dir, pack, outline: t("outline.md"), parts, scenes, ...json, cast, cards, ties: t("ties.md"),
   };
 }
 
 // The files a pack's seal hashes (pack.json's "files"): its own files and its cards.
 export function sealList(p) {
   const own = ["outline.md", ...p.parts.map((x) => x.path), ...p.scenes.map((x) => x.path),
-    ...["cast.json", "clues.json", "clocks.json", "maps.json", "prepare-maps.json", "handouts.json", "gaps.json", "quiz.json", "report.json"]
-      .filter((f) => existsSync(path.join(p.dir, f)))];
+    ...Object.values(PACK_JSON).filter((f) => existsSync(path.join(p.dir, f)))];
   return { own, cards: Object.keys(p.cards).filter((s) => p.cards[s] !== null).map((s) => `npcs/${s}.md`) };
 }
 
@@ -175,7 +176,7 @@ export function sections(body) {
   return out.map((s) => ({ heading: s.heading, text: s.lines.join("\n").trim() }));
 }
 
-// "nightofblood.txt, lines 60-107, pages 2-3" -> { file, lines: [60, 107], pages: [2, 3] }
+// "<book>.txt, lines 60-107, pages 2-3" -> { file, lines: [60, 107], pages: [2, 3] }
 export function parseBookRef(s) {
   const m = /^(.+?),\s*lines?\s+(\d+)(?:\s*[-–]\s*(\d+))?,\s*pages?\s+(\d+)(?:\s*[-–]\s*(\d+))?\s*$/.exec(String(s ?? "").trim());
   if (!m) return null;

@@ -1,11 +1,11 @@
 # Adventure packs
 
 One folder per adventure Dustin owns that has been loaded: `adventures/<slug>/`. A load thread
-writes it from the book (`docs/agents/load-adventure.md` in the repo); the DM runs the adventure
+writes it from the book; the DM runs the adventure
 from it. Everything here is the DM's alone: never shown, quoted, read out or put in a journal.
 The book stays the source: a pack is a map of the book, in our own words, with the book's lines
-and pages beside every fact. This README is the format and every rule the pack lint checks
-(`node tools/adventure/lint.mjs <slug>`). It knows no adventure.
+and pages beside every fact. This README is the format and every rule the load's own check holds a
+pack to. It knows no adventure.
 
 ## The folder
 
@@ -47,8 +47,8 @@ and page count.
 - Only 4e books (decision 2). A loaded part's file is in `parts/`.
 - `notUsed` is where a stat block, a named test or a handout the finder found is set aside, with
   why. Everything else the finder found is in the pack (the checklist, with `--find`).
-- `files` is the seal (`report.mjs --write`): each file's hash as loaded. A file whose hash has
-  changed was changed in play by the DM. The lint then keeps only its shape rules, and a reload
+- `files` is the seal: each file's hash as loaded. A file whose hash has changed was changed in
+  play by the DM. The check then keeps only its shape rules, and a reload
   leaves it as it is.
 
 ## outline.md and the parts
@@ -113,7 +113,8 @@ One record per person or creature the adventure names:
     { "name": "...", "card": "<card slug>" | null, "count": 1,
       "block": { "lines": [a, b], "page": p } | null,
       "actor": null
-             | { "how": "unchanged", "from": { "pack": "...", "name": "..." } }
+             | { "how": "unchanged", "from": { "pack": "...", "name": "..." },
+                 "numbers": { the book's printed twelve, when it prints the block } }
              | { "how": "book block", "base": { "pack": "...", "name": "..." },
                  "numbers": { "m", "ws", "bs", "s", "t", "i", "ag", "dex", "int", "wp", "fel", "w" },
                  "items": [ { "kind": "trait" | "skill" | "talent" | "spell" | "trapping",
@@ -124,7 +125,7 @@ One record per person or creature the adventure names:
       "folder": "Adventures/<Title>", "actorName": "<optional; else '<name> (<Title>)'>" }
 
 - Everyone has a card, a sheet, or both. A sheet comes only from a stat block, with the book's
-  numbers unchanged (`match.mjs` fills `numbers` and `items`); a person with no block gets a card
+  numbers unchanged (the load fills `numbers` and `items` from it); a person with no block gets a card
   and no sheet.
 - `"from": null` on an item is a gap: `gaps.json` has one for it (kind `item`, `hand` or `book`),
   unless the item is made as a plain trapping (`make`) or skipped (`skip`, coin).
@@ -205,7 +206,7 @@ that cannot be made, with a `handout` gap.
                     "gapTitles": ["<titles that would fill a gap>"] }
 
 A mark is `right`, `wrong`, `missing` (the pack does not say) or `invented`; the load passes at 18
-right and none invented. `report.json` is written by `report.mjs --write` and equals a fresh
+right and none invented. `report.json` is written last and equals a fresh
 count of the pack; its printout is the one reply Dustin gets: counts and kinds of gap, never a
 name from the story.
 
@@ -220,14 +221,14 @@ speaking part or a stat block, and nobody else (decision 9). On top of the usual
 - `actor:` the sheet's name when `cast.json` gives them one, else empty.
 - Nothing under "Players know", "Feels about each PC", "Promises, debts and grudges" or "What
   happened": the DM fills those in play, as with any card. Once the DM has changed a card, the
-  lint leaves its contents to the DM.
+  check leaves its contents to the DM.
 
 ## Rules for every file
 
 - **Our own words.** No book text: no five words in a row with three content words, and no eight
-  in a row, shared with the book (`lint.mjs --book`). Cite the lines and page instead.
+  in a row, shared with the book. Cite the lines and page instead.
 - **Nothing new.** No new people, facts or fights; only the routes marked `ours`.
-- **No player character's name** anywhere in a pack (the lint reads them from the campaign log).
+- **No player character's name** anywhere in a pack, as the load writes it.
 - **Size.** Outline 4 KB, a part 8 KB, a scene 4 KB.
 - **A reload never overwrites play.** It rewrites only files whose hash still matches the seal,
   adds the next part, and never touches `ties.md`.

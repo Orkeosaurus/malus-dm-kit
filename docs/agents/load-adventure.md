@@ -102,8 +102,18 @@ In this order, nobody playing (`docs/agents/pc-step.md` for the steps before and
    made. Report in words; name no hidden thing.
 4. `node tools/world-change.mjs run world-changes\<date>-load-<slug>-map-folder.json`.
 
-Back in the cloud: `node tools/adventure/report.mjs <slug> --write --numbers matched` (or
-`mismatch`), commit, and send Dustin the new reply.
+Back in the cloud:
+
+1. Stage `prepare-maps-result.json` and the pictures through folder access (session scratch). For
+   each scene, check every room, spot and way in its notes name ("Who is here", "Put them in",
+   "What is here") against the place's `where` answer, and mend the notes where the map names it
+   differently. A need the picture does not show: choose again (step 4 above) and run the map
+   steps again. This is the placement brief's picture check in prep (issue #2, decision 5).
+2. Doors and lights the book sets (a locked cellar, a lamp lit) go in the scene's "What is here"
+   in words, by the names `where` gives them; the DM sets them on arrival. Setting them in prep
+   is not built yet.
+3. `node tools/adventure/report.mjs <slug> --write --numbers matched` (or `mismatch`), lint again,
+   commit, and send Dustin the new reply.
 
 ## The stat block trial
 
@@ -111,35 +121,60 @@ Once, before the first load, and again after a WFRP4e system or World CLI update
 printed stat block goes on a sheet with no question opening on the hidden login, and settles how
 each kind of item is made (`methods.json`). The plan and the verdict are pure code in
 `tools/adventure/trial.mjs` (`tools/test/adventure-trial.test.mjs`); the PC script only reads the
-world and writes files outside the repo. In the PC step, nobody playing, World CLI installed:
+world and writes files outside the repo. Its change files are written in the cloud into
+`world-changes/` like every change file. They hold made-up numbers and Core entries' names, never
+a bestiary's numbers. Two PC steps, nobody playing, World CLI installed:
+
+**PC step 1.**
 
     node dm-kit/build-test/adventure-loader/trial.mjs index
-    node dm-kit/build-test/adventure-loader/trial.mjs files
-    node tools/world-change.mjs run "<each file it printed, in order>"
-    node dm-kit/build-test/adventure-loader/trial.mjs check
-    node tools/world-change.mjs run "<the tidy file it printed>"
 
-`index` reads every owned pack (the name index and its details, in
-`C:\Users\daldr\FoundryMCP\adventure-loader\`) and asks World CLI once each for an actor and a
-compendium entry, to learn where its answers hold the numbers and an entry's data (`probe.json`).
-`files` writes four trial sheets' change files (A import, B data, C Wounds set by hand, D an item
-that may ask a question). A hang on D is the finding the brief allows, not a failure. `check`
-reads the sheets back and writes `trial-report.json` and `methods-suggested.json` in
+It reads every owned pack (the name index and its details) and asks World CLI once each for an
+actor and a compendium entry, to learn where its answers hold the numbers and an entry's data. It
+writes `compendium-index.json`, `compendium-details.json` and `probe.json` in
+`C:\Users\daldr\FoundryMCP\adventure-loader\`.
+
+**In the cloud.** Stage those three through folder access: the index to
+`tools/adventure/compendium-index.json`, the details to `tools/adventure/compendium-details.json`
+(git ignores it), the probe to scratch. Then
+
+    node tools/adventure/trial.mjs files --probe <scratch>/probe.json --write
+
+writes `world-changes/<date>-adventure-loader-trial-{a-import,b-data,c-wounds,d-asks,tidy}.json`:
+four trial sheets (A import, B data, C Wounds set by hand, D an item that may ask a question) and
+the tidy file that bins them. Run `node --test tools/test/*.test.mjs`, commit them with
+`compendium-index.json`, push.
+
+**PC step 2.**
+
+    node tools/world-change.mjs run world-changes\<date>-adventure-loader-trial-a-import.json
+    node tools/world-change.mjs run world-changes\<date>-adventure-loader-trial-b-data.json
+    node tools/world-change.mjs run world-changes\<date>-adventure-loader-trial-c-wounds.json
+    node tools/world-change.mjs run world-changes\<date>-adventure-loader-trial-d-asks.json
+    node dm-kit/build-test/adventure-loader/trial.mjs check
+    node tools/world-change.mjs run world-changes\<date>-adventure-loader-trial-tidy.json
+
+A run that stops is reported and the next one still runs: `check` judges what is there. A hang on
+D (90 seconds, then World CLI gives up) is the finding the brief allows, not a failure; the
+question it leaves open on the hidden login goes at its next reload. `check` first makes the plan
+again from the PC's own index and stops if the committed files differ from it. It writes
+`trial-report.json` and `methods-suggested.json` in
 `C:\Users\daldr\FoundryMCP\world-change-runs\adventure-loader-trial\`.
 
-Back in the cloud, stage those two files and `compendium-index.json` through folder access. Copy
-`methods-suggested.json` over `tools/adventure/methods.json` when `"trial"` is set (keep the
-`note`), commit it with `compendium-index.json`, and tell Dustin in one line what passed and which
-kinds need a hand on the sheet (a gap kind `hand`). When the trial fails, report its lines to the
-coordinator before any pack is loaded.
+**Back in the cloud**, stage those two. Copy `methods-suggested.json` over
+`tools/adventure/methods.json` when `"trial"` is set (keep the `note`), commit, and tell Dustin in
+one line what passed and which kinds need a hand on the sheet (a gap kind `hand`). When the trial
+fails, report its lines to the coordinator before any pack is loaded.
 
 ## The compendium index
 
 `tools/adventure/compendium-index.json` (committed) holds each owned pack's entries by name and
 type, with yes/no flags for how an item behaves when made. `compendium-details.json` (never
 committed) holds each bestiary entry's numbers and items, and what a talent's effect adds. Both come
-from `trial.mjs index`. After Dustin buys a module (`tools/premium-module.mjs` says so in its
-report), run that step again and commit the new name index.
+from `trial.mjs index` (it reads the packs in the hidden login's page: World CLI's
+`compendium.index` gives names and ids only, and `compendium.get` one entry a call). After Dustin
+buys a module (`tools/premium-module.mjs` says so in its report), run that step again and commit
+the new name index.
 
 ## Reloading
 

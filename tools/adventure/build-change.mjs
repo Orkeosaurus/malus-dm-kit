@@ -13,7 +13,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, cli, entryOf, loadIndex, packDir, readJson, slug, tryJson } from "./pack.mjs";
+import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, cli, entryOf, loadIndex, packDir, readJson, sheetNameOf, slug, tryJson } from "./pack.mjs";
 import { lint } from "../world-cli/runner.mjs";
 import { loadRegistry, makeRules, PINNED } from "../world-cli/rules.mjs";
 
@@ -47,7 +47,7 @@ export function ratingStyle(index, traitName) {
   return plus > bare ? "plus" : bare > plus ? "bare" : null;
 }
 
-function wayFor(rec, methods) {
+export function wayFor(rec, methods) {
   if (rec.skip) return null;
   if (rec.onBase) return methods.items.onBase;
   if (rec.from && rec.asks) return methods.items.asks;
@@ -57,7 +57,7 @@ function wayFor(rec, methods) {
 }
 
 // The name the item ends up with on the sheet.
-function finalName(rec) {
+export function finalName(rec) {
   if ((rec.kind === "skill" || rec.kind === "talent") && rec.spec) return `${rec.name} (${rec.spec})`;
   return rec.name;
 }
@@ -115,14 +115,15 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
     let aid = `a-${slug(r.name, 5)}`;
     for (let n = 2; used.has(aid); n++) aid = `a-${slug(r.name, 5)}-${n}`;
     used.add(aid);
-    const name = r.actorName ?? `${r.name} (${title})`;
+    const name = sheetNameOf(r, title);
     const actorRef = { $from: `${aid}.actor.id` };
     const from = r.actor.how === "unchanged" ? r.actor.from : r.actor.base ?? r.actor.from;
     if (!from?.pack || !from?.name) { problems.push(`${r.name}: no compendium entry to import (run match.mjs)`); continue; }
     const entry = entryOf(index, from.pack, from.name);
     const items = r.actor.items ?? [];
-    const numbers = r.actor.numbers ?? (entry?.ch ? { m: entry.m, ...entry.ch, w: entry.w } : null);
-    if (!numbers || KEYS.some((k) => numbers[k] === undefined)) { problems.push(`${r.name}: no twelve numbers`); continue; }
+    // the book's printed numbers (match.mjs keeps them on an unchanged record too); a bestiary's own never go in a file
+    const numbers = r.actor.numbers ?? null;
+    if (r.actor.how !== "unchanged" && (!numbers || KEYS.some((k) => numbers[k] === undefined))) { problems.push(`${r.name}: no twelve numbers`); continue; }
     const patch = { name, folder: { $from: "folder-title.folder.id" }, flags: { world: { ...tag, adventureCast: r.name } } };
     if (r.actor.how !== "unchanged") {
       // the items that will be on the sheet and carry effects: the book's that are made, and none of the base's
@@ -183,14 +184,17 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
         } else problems.push(`${r.name}: "${it.printed}": unknown way "${way}" in methods.json`);
       }
     }
-    // the check: every number on the sheet equals the book's (decision 8)
-    const eq = {};
+    // the check: every number on the sheet equals the book's (decision 8). A creature the book names with no block of
+    // its own is the bestiary's entry unchanged: the check sees that the sheet is there.
     const c = methods.check;
-    for (const k of CHARS) if (numbers[k] !== null) eq[c.char.replace("{k}", k)] = numbers[k];
-    if (numbers.m !== null) eq[c.m] = numbers.m;
-    if (numbers.w !== null) eq[c.w] = numbers.w;
-    check.push({ read: "actor.get", params: { actorId: { $id: { actor: name, in: sub } }, ...(c.include?.length ? { include: c.include } : {}) }, expect: { equals: eq },
-      note: `${r.name}: the book's twelve numbers` });
+    const read = { read: "actor.get", params: { actorId: { $id: { actor: name, in: sub } }, ...(c.include?.length ? { include: c.include } : {}) } };
+    if (numbers) {
+      const eq = {};
+      for (const k of CHARS) if (numbers[k] !== null) eq[c.char.replace("{k}", k)] = numbers[k];
+      if (numbers.m !== null) eq[c.m] = numbers.m;
+      if (numbers.w !== null) eq[c.w] = numbers.w;
+      check.push({ ...read, expect: { equals: eq }, note: `${r.name}: the book's twelve numbers` });
+    } else check.push({ ...read, expect: { exists: c.char.replace("{k}", "ws") }, note: `${r.name}: ${from.name} unchanged, with no block in the book to compare` });
   }
   const change = {
     build: "adventure-loader", thread: thread ?? "Build the adventure loader",

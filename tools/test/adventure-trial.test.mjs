@@ -4,9 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TRIAL_INDEX, TRIAL_PROBE } from "./adventure-fixture.mjs";
-import { judge, tidyChange, trialChanges, withProbe, SHEETS } from "../adventure/trial.mjs";
+import { differs, judge, trialChanges, withProbe, NUMBERS, SHEETS } from "../adventure/trial.mjs";
 import { lint } from "../world-cli/runner.mjs";
-import { loadRegistry, makeRules, PINNED } from "../world-cli/rules.mjs";
+import { loadRegistry, makeRules } from "../world-cli/rules.mjs";
 import { readJson } from "../adventure/pack.mjs";
 
 const registry = loadRegistry();
@@ -20,7 +20,8 @@ function sheetFrom(e, { drop = [] } = {}) {
   const items = [["Dodge", "skill", "", 0]].map(([name, type, spec, adv]) => ({ name, type, spec, adv, qty: 0, effects: 0 }));
   for (const r of e.items) {
     if (r.skip || drop.includes(r.printed)) continue;
-    const way = r.onBase ? e.methods.onBase : r.from && r.asks ? e.methods.asks : r.from ? e.methods.found : r.make ? e.methods.plain : null;
+    const w = e.methods.items;
+    const way = r.onBase ? w.onBase : r.from && r.asks ? w.asks : r.from ? w.found : r.make ? w.plain : null;
     if (!way || way === "hand") continue;
     const name = (r.kind === "skill" || r.kind === "talent") && r.spec ? `${r.name} (${r.spec})` : r.name;
     const adv = r.kind === "skill" && r.total !== undefined ? r.total - e.numbers[r.characteristic] : r.kind === "talent" ? (r.times ?? 0) : 0;
@@ -30,7 +31,7 @@ function sheetFrom(e, { drop = [] } = {}) {
 }
 function world(p, { hang = {}, drop = {}, windows = [] } = {}) {
   const runs = {}, sheets = [];
-  for (const { name, change } of p.files) {
+  for (const { name, change } of p.files.filter((f) => /trial-[a-d]-/.test(f.name))) {
     const k = name.match(/trial-([a-d])-/)[1];
     const e = p.expected[k];
     const hung = hang[k];
@@ -44,12 +45,12 @@ function world(p, { hang = {}, drop = {}, windows = [] } = {}) {
   return { runs, readback: { sheets, windows: [{ kind: "Sidebar", title: "" }, ...windows] } };
 }
 
-test("the trial writes four files that lint clean, from Core entries it read by name", () => {
+test("the trial writes four files and a tidy one that lint clean, from Core entries it read by name", () => {
   const p = plan();
-  assert.deepEqual(p.files.map((f) => f.name), ["a-import", "b-data", "c-wounds", "d-asks"].map((w) => `${DAY}-adventure-loader-trial-${w}.json`));
+  assert.deepEqual(p.files.map((f) => f.name), ["a-import", "b-data", "c-wounds", "d-asks", "tidy"].map((w) => `${DAY}-adventure-loader-trial-${w}.json`));
   for (const { name, change } of p.files) assert.deepEqual(lint(change, { registry, rules, fileName: name }).errors, [], name);
   assert.deepEqual(p.picked, { baseTrait: "Weapon", baseSkill: "Melee (Basic)", grouped: "Lore (Reikland)", talent: "Very Strong", weapon: "Dagger", trait: "Armour", asks: "Acute Sense", plain: "Trial tally stick" });
-  const [a, b, c, d] = p.files.map((f) => f.change);
+  const [a, b, c, d] = p.files.slice(0, 4).map((f) => f.change);
   for (const ch of [a, b, c, d]) {
     assert.equal(ch.steps[0].params.data.name, "Adventure loader trial");
     assert.equal(ch.steps[2].params.patch.flags.world.sandbox, true);
@@ -59,7 +60,7 @@ test("the trial writes four files that lint clean, from Core entries it read by 
   assert.ok(!b.steps.some((s) => s.command === "actor.item.import-from-compendium"));
   const vs = b.steps.find((s) => s.command === "actor.item.create" && s.note === "Very Strong");
   assert.deepEqual(vs.params.data.effects, { $from: `${vs.id}-src.entry.effects` });
-  const lore = b.steps.find((s) => s.command === "actor.item.create" && s.note === "Lore (Reikland) 40");
+  const lore = b.steps.find((s) => s.command === "actor.item.create" && s.note === `Lore (Reikland) ${NUMBERS.int + 10}`);
   assert.equal(lore.params.data.effects, undefined, "an entry with no effects gets none");
   assert.equal(a.steps[2].params.patch.system.characteristics.s.initial, 37 - 5, "Very Strong's +5 comes off the initial");
   assert.equal(c.steps[2].params.patch.flags.autoCalcWounds, false);
@@ -67,6 +68,22 @@ test("the trial writes four files that lint clean, from Core entries it read by 
   assert.equal(p.expected.c.numbers.w, p.expected.a.numbers.w + 3);
   assert.ok(d.steps.some((s) => s.command === "actor.item.create" && s.note === "Acute Sense"));
   assert.equal(a.check[0].expect.equals["prepared.system.characteristics.ws.value"], 35);
+});
+
+test("the trial's files hold made-up numbers, never the base's own, so they go in world-changes/ like any change file", () => {
+  const p = plan();
+  const human = TRIAL_INDEX.packs["wfrp4e-core.bestiary"].entries.find((e) => e.n === "Human");
+  for (const { name, change } of p.files) {
+    const text = JSON.stringify(change);
+    for (const [k, v] of Object.entries(human.ch)) assert.ok(!text.includes(`"initial":${v},`), `${name}: the Human's ${k} ${v}`);
+    assert.ok(!text.includes('"+5"'), `${name}: the Human's own Weapon rating`);
+  }
+  assert.equal(p.expected.a.numbers.ws, NUMBERS.ws);
+  // the PC step's check makes the plan again from the same inputs and finds the committed files the same
+  const committed = Object.fromEntries(plan().files.map((f) => [f.name, f.change]));
+  assert.deepEqual(differs(p, (n) => committed[n]), []);
+  committed[p.files[1].name].steps.pop();
+  assert.deepEqual(differs(p, (n) => committed[n] ?? null), [p.files[1].name]);
 });
 
 test("a read-back that matches every sheet passes, and the methods say import", () => {
@@ -94,6 +111,15 @@ test("a talent that hangs when imported but goes on from data: talents by data, 
   assert.equal(v.methods.items.found, "import");
   assert.equal(v.methods.items.asks, "hand", "the asking talent hung, so it is a gap that needs a hand");
   assert.equal(v.results.find((r) => r.what === "sheet D").verdict, "FINDING");
+});
+
+test("the question a hung step leaves open is World CLI's known finding, not a fail", () => {
+  const p = plan();
+  const w = world(p, { hang: { d: "Acute Sense" }, windows: [{ kind: "DialogV2", title: "Acute Sense" }] });
+  const v = judge({ expected: p.expected, ...w, probe: TRIAL_PROBE, methods, day: DAY });
+  assert.equal(v.passed, true, v.results.map((r) => `${r.verdict} ${r.what}: ${r.text}`).join("\n"));
+  assert.equal(v.results.find((r) => r.what === "no question left open").verdict, "FINDING");
+  assert.equal(v.methods.items.asks, "hand");
 });
 
 test("a question left open, a wrong number or Wounds still summed by the sheet fails the trial", () => {
@@ -128,12 +154,9 @@ test("a base item left on, or an item that came without its effect, is wrong", (
   assert.deepEqual(v.methods.byKind, { talent: "data" }, "A's talent came wrong and B's right: talents go by data");
 });
 
-test("the tidy file bins every trial sheet still out, and lints clean", () => {
-  const p = plan();
-  const { readback } = world(p);
-  readback.sheets[3].binned = true;
-  const tidy = tidyChange(readback, PINNED);
-  assert.deepEqual(tidy.steps.map((s) => s.bin.actor), [SHEETS.a, SHEETS.b, SHEETS.c]);
-  assert.deepEqual(lint(tidy, { registry, rules, fileName: `${DAY}-adventure-loader-trial-tidy.json` }).errors, []);
-  assert.equal(tidyChange({ sheets: readback.sheets.map((s) => ({ ...s, binned: true })) }, PINNED), null);
+test("the tidy file bins every trial sheet, and lints clean", () => {
+  const tidy = plan().files.at(-1);
+  assert.deepEqual(tidy.change.steps.map((s) => s.bin.actor), [SHEETS.a, SHEETS.b, SHEETS.c, SHEETS.d]);
+  assert.ok(tidy.change.steps.every((s) => s.bin.in === "Ladder"));
+  assert.deepEqual(lint(tidy.change, { registry, rules, fileName: tidy.name }).errors, []);
 });
