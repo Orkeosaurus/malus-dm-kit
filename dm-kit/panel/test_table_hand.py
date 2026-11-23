@@ -97,6 +97,15 @@ class Case(unittest.TestCase):
 
 # ---------- the call itself ----------
 class Call(Case):
+    def test_env_drops_a_claude_code_sessions_own_variables(self):
+        # a bridge or a test started from inside a Claude Code session: its Haiku must start as from Start Malus
+        # (on 2026-11-22 the gate took about 3 s a verdict with them, about 1 s without)
+        env = TH.child_env({"CLAUDECODE": "1", "CLAUDE_CODE_ENTRYPOINT": "cli", "claude_code_sse_port": "1", "PATH": "p"})
+        self.assertEqual(env["PATH"], "p")
+        self.assertFalse([k for k in env if k == "CLAUDECODE" or k.upper().startswith("CLAUDE_CODE_")])
+        for k, v in TH.ENV.items():
+            self.assertEqual(env[k], v)
+
     def test_command_has_no_tools_no_mcp_no_session(self):
         cmd = TH.claude_cmd("claude", "SYS", flags=set())
         self.assertEqual(cmd[cmd.index("--model") + 1], "claude-haiku-5-5")
@@ -499,6 +508,61 @@ class ChoreQueue(unittest.TestCase):
         now[0] += 61
         self.assertEqual(q.take(), [])
         self.assertIn("dropped: not done in 60 s", dropped[0])
+
+    def test_take_waits_for_a_chore_when_asked_to(self):
+        # hand.js asks GET /chores?wait=25 and the bridge holds the request until a chore comes: a window the
+        # browser keeps in the background (its timers slowed to once a minute) still gets the chore at once
+        q = TH.Chores()
+        threading.Timer(0.2, lambda: q.add("tutorial", "post", {"text": "Click your token."})).start()
+        t0 = time.time()
+        got = q.take(wait=5)
+        self.assertEqual([c["kind"] for c in got], ["post"])
+        self.assertLess(time.time() - t0, 2, "answered as soon as the chore came, not at the end of the wait")
+        self.assertIsNotNone(q.polled, "the bridge knows when hand.js last asked")
+
+    def test_take_waits_no_longer_than_asked_and_never_for_another_modes_chore(self):
+        q = TH.Chores()
+        threading.Timer(0.1, lambda: q.add("campaign", "score", {"cue": "dread"})).start()
+        t0 = time.time()
+        self.assertEqual(q.take("tutorial", wait=0.6), [])
+        self.assertGreaterEqual(time.time() - t0, 0.5)
+        self.assertEqual(len(q.take("campaign")), 1, "the other mode's chore is still there")
+
+    def test_a_newer_ask_from_another_window_ends_the_older_wait(self):
+        # an F5 or a closed window leaves its ask held at the bridge: it must never take a chore it can't run
+        q = TH.Chores()
+        old = []
+        th = threading.Thread(target=lambda: old.append(q.take(wait=5, who="before-F5")))
+        th.start()
+        time.sleep(0.2)
+        new = []
+        th2 = threading.Thread(target=lambda: new.append(q.take(wait=5, who="after-F5")))
+        th2.start()
+        th.join(2)
+        self.assertEqual(old, [[]], "the older ask stops waiting at once, empty")
+        q.add("tutorial", "post", {"text": "x"})
+        th2.join(2)
+        self.assertEqual([c["kind"] for c in new[0]], ["post"], "the window that asks now gets the chore")
+
+    def test_an_ask_whose_window_has_gone_takes_nothing(self):
+        q = TH.Chores()
+        gone, got = [False], []
+        th = threading.Thread(target=lambda: got.append(q.take(wait=5, who="w", alive=lambda: not gone[0])))
+        th.start()
+        time.sleep(0.2)
+        gone[0] = True
+        q.add("tutorial", "post", {"text": "x"})
+        th.join(3)
+        self.assertEqual(got, [[]])
+        self.assertEqual(q.state(q.items[0]["id"]), "waiting", "still there for the next window that asks")
+
+    def test_take_without_wait_answers_at_once(self):
+        q = TH.Chores()
+        t0 = time.time()
+        self.assertEqual(q.take(), [])
+        self.assertLess(time.time() - t0, 0.1)
+        q.add("tutorial", "post", {"text": "x"})
+        self.assertEqual(len(q.take(wait=10)), 1, "a chore already waiting goes at once")
 
 
 # ---------- the scribe's stand-in ----------

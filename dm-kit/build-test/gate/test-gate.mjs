@@ -18,9 +18,10 @@
 // the bridge (POST /gate {set}), never in hand-config.json, and back at the end. No line is sent as the campaign.
 // Prints PASS / FAIL / WARN / INFO lines; exits 1 if any check failed.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { PANEL, MODE, sleep, pass, fail, info, check, done, get, post, state, preflight } from "../fresh-conversation/lib.mjs";
+import { PANEL, MODE, sleep, pass, fail, info, check, done, get, post, state, preflight, isDMProject } from "../fresh-conversation/lib.mjs";
 
 const argv = process.argv.slice(2);
 const has = (f) => argv.includes(f);
@@ -29,11 +30,46 @@ const want = (n) => (!ONLY || ONLY.has(n)) && !(n === 1 && has("--skip-cases"));
 const warn = (what) => console.log(`WARN ${what}`);
 const GATE_LOG = path.join(PANEL, "logs", "gate.log");
 const HAND_LOG = path.join(PANEL, "logs", "hand.log");
-const PROMPTS = path.join(PANEL, "logs", "prompts.log");
 const T0 = Date.now() / 1000;
 
 const size = (p) => { try { return fs.statSync(p).size; } catch { return 0; } };
 const since = (p, at) => { try { return fs.readFileSync(p, "utf8").slice(at); } catch { return ""; } };
+// The DM's prompts since t (ms), from Claude Code's own transcripts of the DM's folder (as play-fight.mjs reads them):
+// prompts.log is written only with watch-config.json's debug_log_prompts on, and it is off. A prompt the bridge
+// composed starts with its clock line ("[Clock 22:33, real time at the table]").
+function dmPromptsSince(t) {
+  const root = path.join(os.homedir(), ".claude", "projects"), out = [];
+  let dirs = [];
+  try { dirs = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && isDMProject(d.name)); } catch { return out; }
+  for (const d of dirs) {
+    const dir = path.join(root, d.name);
+    let files = [];
+    try { files = fs.readdirSync(dir).filter((x) => x.endsWith(".jsonl")); } catch { continue; }
+    for (const f of files) {
+      const p = path.join(dir, f);
+      try { if (fs.statSync(p).mtimeMs < t) continue; } catch { continue; }
+      let text = "";
+      try { text = fs.readFileSync(p, "utf8"); } catch { continue; }
+      for (const line of text.split(/\r?\n/)) {
+        if (!line.includes('"user"')) continue;
+        let ev;
+        try { ev = JSON.parse(line); } catch { continue; }
+        if (ev?.type !== "user" || !(Date.parse(ev.timestamp ?? "") >= t)) continue;
+        const c = ev.message?.content;
+        const s = typeof c === "string" ? c : Array.isArray(c) ? c.map((b) => (b?.type === "text" ? b.text : "")).join("\n") : "";
+        if (/\[Clock \d\d:\d\d/.test(s)) out.push({ t: Date.parse(ev.timestamp), text: s });
+      }
+    }
+  }
+  return out.sort((x, y) => x.t - y.t);
+}
+let helpTypedAt = null;    // when check 3's lines were typed: the DM's next prompt is its first after that
+// Check 3's last part, after the DM's first turn since then (check 4's, check 2's or its own)
+function checkNextPrompt() {
+  const p = dmPromptsSince(helpTypedAt)[0]?.text ?? "";
+  check(/Table help answered/.test(p), "3. the DM's next prompt carried the digest line (the DM's transcript)",
+    p ? p.slice(0, 600) : "no DM prompt found under ~/.claude/projects/*Malus-DM");
+}
 const gateLines = (at = 0) => since(GATE_LOG, at).split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } })
   .filter((r) => r && r.t >= T0 - 1);
 async function until(fn, test, ms, step = 500) {
@@ -82,16 +118,19 @@ const chatSince = (t, alias) => f.ev(`game.messages.contents.filter((m) => m.spe
 // ---------- 1. the case file ----------
 if (want(1)) {
   let out = "", ok = true;
-  try { out = execFileSync("python", [path.join(PANEL, "tests", "run_gate_cases.py")], { encoding: "utf8", timeout: 20 * 60000 }); }
+  const rows = path.join(PANEL, "logs", "gate-cases-run.json");      // every case's verdict and time, kept for a look
+  try { out = execFileSync("python", [path.join(PANEL, "tests", "run_gate_cases.py"), rows], { encoding: "utf8", timeout: 20 * 60000 }); }
   catch (e) { out = String(e.stdout ?? e); ok = false; }
   const m = /\{[\s\S]*?"pass": (true|false)[\s\S]*?\}/.exec(out);
   console.log(m ? m[0] : out.slice(-2000));
+  info(`1. every case's row: ${rows}`);
   check(ok && m?.[1] === "true", "1. the case file against the real gate: no story line kept from the DM, help to the DM at most one in five, median under 2 s");
 }
 
 // ---------- 3. a how-to line and a rules line, no DM turn ----------
 if (want(3)) {
   const t = Date.now(), before = await dmCount();
+  helpTypedAt = t;
   await say("how do i target", PLAYER);
   const help = await until(() => chatSince(t, "Table help"), (v) => v?.length, 5000);
   check(help.ok, `3. "how do i target" in character is answered by Table help in ${help.s.toFixed(1)} s (under 5)`, help.v);
@@ -124,6 +163,14 @@ if (want(4)) {
   check(!/chore request .*music next/.test(since(HAND_LOG, at)), "4. ... and skips nothing");
 }
 
+// ---------- 3 run without 2 and 5: one story line of its own for the DM's next turn ----------
+if (want(3) && !(want(2) || want(5))) {
+  const before = await dmCount();
+  await say("I look around the room.", OWN);
+  await replies(1, before);
+  checkNextPrompt();
+}
+
 // ---------- 2 and 5. a story line straight through, and a line that names the DM ----------
 if (want(2) || want(5)) {
   let before = await dmCount();
@@ -136,12 +183,11 @@ if (want(2) || want(5)) {
   check(busy.ok, `2. ... and its DM turn starts at once (${((Date.now() - t) / 1000).toFixed(1)} s)`);
   await replies(1, before);
   before = await dmCount();
-  const pat = size(PROMPTS);
+  if (helpTypedAt !== null) checkNextPrompt();   // the DM's first turn after check 3 carries what the helpers did
   await say("DM, how do I target", PLAYER);
   const r5 = await replies(1, before);
   const g5 = gateLines(at).find((x) => x.line === "DM, how do I target");
   check(g5?.why === "names the DM" && r5.ok, "5. \"DM, how do I target\" goes to the DM, and the DM answers", g5);
-  if (want(3)) check(/Table help answered/.test(since(PROMPTS, pat)), "3. the DM's next prompt carried the digest line (prompts.log)");
 }
 
 // ---------- 6. the gate's process ended: the next three lines reach the DM ----------

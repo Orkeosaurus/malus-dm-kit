@@ -113,7 +113,8 @@ one-shot Haiku call with no tools does small chores from public table text only.
 (QUIET: no DM turn; NUDGE or no answer: today's nudge). After each reply it names the score's mood and people the
 party now knows by name; code does those in Foundry through hand.js on the table GM's client. When the local
 model is off it keeps the scribe's notes. Settings: hand-config.json; logs: logs\\hand.log and usage.jsonl.
-  GET  /chores        chores waiting for hand.js (score cues, meet): {chores: [{id, mode, kind, args}]}
+  GET  /chores        chores waiting for hand.js (score cues, meet, Table help): {chores: [{id, mode, kind, args}],
+                      waited}; ?wait=N holds the request until one comes (25 s at most)
   POST /chores-done   {results: [{id, answer}]}  what each chore's macro answered (hand.log)
   POST /hand-state    {mode, scene, tokens: [{id, name}], score: {cue, level, by, hold}}  from hand.js: who is on
                       the players' map by the name they see, and what the score plays
@@ -137,7 +138,7 @@ model's chat screen is not used there.
   POST /hand-state    also {users: [{id, name, pc, owner}], turn}: who plays which PC, the table's own logins, whose
                       turn it is in a fight (the gate's prompt and its music rule)
 """
-import glob, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time
+import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -2054,8 +2055,9 @@ def hand_capped(mode, n):
 
 
 def hand_alive():
-    """hand.js on the table GM's window was heard from lately: someone is there to post "Table help" and run requests."""
-    return time.time() - HAND_SEEN["t"] < HAND_STATE_SECONDS
+    """hand.js on the table GM's window was heard from lately (its state, or its asking for chores): someone is there
+    to post "Table help" and run requests."""
+    return time.time() - max(HAND_SEEN["t"], CHORES.polled or 0) < HAND_STATE_SECONDS
 
 
 def _hand_states():
@@ -2587,6 +2589,16 @@ def scribe_loop():
             time.sleep(30)
 
 
+def peer_gone(sock):
+    """The asker closed its connection (a held GET /chores from a page that was reloaded or closed). While a request
+    waits for its answer the asker sends nothing more, so a socket that reads at all has reached its end."""
+    try:
+        r, _, _ = select.select([sock], [], [], 0)
+        return bool(r) and sock.recv(1, socket.MSG_PEEK) == b""
+    except (OSError, ValueError):
+        return True
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -2632,7 +2644,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/refresh"):
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).refresh_status())
         if self.path.startswith("/chores"):
-            return self._send(200, {"chores": CHORES.take(q.get("mode", [None])[0])})
+            # ?wait=N: held until a chore comes (N s at most): hand.js asks again at once, so a background window,
+            # whose timers the browser slows, still gets a chore the moment it comes
+            try:
+                wait = float(q.get("wait", ["0"])[0])
+            except ValueError:
+                wait = 0
+            got = CHORES.take(q.get("mode", [None])[0], wait=wait, who=q.get("who", [None])[0],
+                              alive=lambda: not peer_gone(self.connection))
+            return self._send(200, {"chores": got, "waited": wait > 0})
         if self.path.startswith("/gate"):
             return self._send(200, gate_status())
         if self.path.startswith("/hand"):

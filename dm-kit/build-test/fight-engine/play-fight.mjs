@@ -20,7 +20,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { F, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart } from "./fight-lib.mjs";
-import { state, post, usageLines, refreshStatus } from "../fresh-conversation/lib.mjs";
+import { state, post, usageLines, refreshStatus, isDMProject } from "../fresh-conversation/lib.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const TURNS = Math.max(1, Number(arg("--turns", 6)));
@@ -157,7 +157,7 @@ function transcripts(from, to) {
   const root = path.join(os.homedir(), ".claude", "projects");
   const out = [];
   let dirs = [];
-  try { dirs = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && /Malus-DM/i.test(d.name)); } catch { return out; }
+  try { dirs = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && isDMProject(d.name)); } catch { return out; }
   for (const d of dirs) {
     const dir = path.join(root, d.name);
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".jsonl"))) {

@@ -461,7 +461,7 @@ def spawn_claude(system, folder=TH.FOLDER, exe=None, run=subprocess.run):
         with open(path, "w", encoding="utf-8") as f:
             f.write(system)
     cmd = warm_cmd(exe, system, flags, system_file=path)
-    return subprocess.Popen(cmd, cwd=folder, env=dict(os.environ, **TH.ENV), stdin=subprocess.PIPE,
+    return subprocess.Popen(cmd, cwd=folder, env=TH.child_env(), stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
                             errors="replace", bufsize=1, creationflags=TH.NOWIN)
 
@@ -489,6 +489,7 @@ class Gate:
         self.off_menu = 0                   # answers off the menu (the line went to the DM)
         self.calls = []                     # when each verdict of the last hour was asked (slot())
         self.capped = False
+        self.api_ms = None                  # the API's part of the last verdict's wait (run_gate_cases.py)
 
     def ready(self):
         w = self.cur
@@ -560,6 +561,7 @@ class Gate:
         finally:
             self.turn.release()
         ms = int((time.time() - t0) * 1000)
+        self.api_ms = int(ev["duration_api_ms"]) if isinstance(ev, dict) and isinstance(ev.get("duration_api_ms"), (int, float)) else None
         if err:
             self.failed += 1
             self.log(f"gate ({mode}) failed: {err}: a fresh process starts")
@@ -579,6 +581,8 @@ class Gate:
         if self.usage_log:
             r = dict(rec or U.TurnMeter().finish(ev if isinstance(ev, dict) else {}))
             r.update(model=MODEL, seconds=round(ms / 1000, 2))
+            if self.api_ms is not None:
+                r["api_ms"] = self.api_ms     # the API's part of the wait; the rest is Claude Code's
             if err:
                 r["failed"] = err
             else:

@@ -54,7 +54,8 @@ class FakeProc:
             u = {"input_tokens": 3, "cache_read_input_tokens": n, "cache_creation_input_tokens": 100, "output_tokens": 4}
             self.out.put(json.dumps({"type": "assistant", "message": {"id": f"m{len(self.asked)}", "model": G.MODEL, "usage": u,
                                                                       "content": [{"type": "text", "text": a}]}}) + "\n")
-            self.out.put(json.dumps({"type": "result", "result": a, "usage": u, "is_error": False}) + "\n")
+            self.out.put(json.dumps({"type": "result", "result": a, "usage": u, "is_error": False,
+                                     "duration_ms": 900, "duration_api_ms": 700}) + "\n")
         threading.Thread(target=go, daemon=True).start()
 
     def flush(self):
@@ -287,6 +288,8 @@ class TestWarm(unittest.TestCase):
                 rec = json.loads(f.readlines()[-1])
             self.assertEqual((rec["kind"], rec["mode"], rec["model"]), ("gate", "tutorial", G.MODEL))
             self.assertEqual(rec["answer"], "HELP: press T")
+            # where a verdict's time went: the API's part, the rest Claude Code's (#35 PC step, 2026-11-22)
+            self.assertEqual(rec["api_ms"], 700)
 
     def test_swap_after_forty_verdicts(self):
         with tempfile.TemporaryDirectory() as tmp:

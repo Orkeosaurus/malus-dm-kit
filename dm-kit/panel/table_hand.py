@@ -137,13 +137,21 @@ def claude_exe():
 ENV = {"MALUS_PANEL": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false"}   # as the DM's (bridge.DM_ENV)
 
 
+def child_env(base=None):
+    """The environment for a Haiku call: ENV, and none of a Claude Code session's own variables (CLAUDECODE,
+    CLAUDE_CODE_*), as restart-bridge.mjs starts the bridge. Inherited from a session (the PC step's), the gate's
+    Haiku took about 3 s a verdict on 2026-11-22 against about 1 s."""
+    base = os.environ if base is None else base
+    return dict({k: v for k, v in base.items() if k != "CLAUDECODE" and not k.upper().startswith("CLAUDE_CODE_")}, **ENV)
+
+
 def run_claude(system, prompt, timeout, exe=None, folder=FOLDER, run=subprocess.run):
     """One call. Returns (answer text, the result event); raises on failure or after timeout seconds."""
     exe = exe or claude_exe()
     os.makedirs(folder, exist_ok=True)
     p = run(claude_cmd(exe, system, cli_flags(exe, run)), input=prompt, cwd=folder, capture_output=True,
             text=True, encoding="utf-8", errors="replace", timeout=timeout, creationflags=NOWIN,
-            env=dict(os.environ, **ENV))
+            env=child_env())
     try:
         ev = json.loads((p.stdout or "").strip().splitlines()[-1])
     except Exception:
@@ -493,11 +501,23 @@ class ReplyRunner:
 CHORE_SECONDS = 60      # a chore not picked up in this long is dropped (late music is worse than none)
 
 
+CHORE_WAIT_MAX = 25     # GET /chores?wait=N holds the request this long at most while no chore waits
+
+
 class Chores:
+    """The bridge's chores for hand.js. hand.js asks with a wait (GET /chores?wait=25&who=<page>): the request is held
+    until a chore comes, so a window the browser keeps in the background, whose timers it slows to once a minute,
+    still gets a chore at once (a network answer is never slowed). A page reloaded or closed leaves its ask held here:
+    a newer ask from another page ends it (holder), and an ask whose connection closed takes nothing (alive), so no
+    chore goes to a page that can't run it. polled: when hand.js last asked."""
+
     def __init__(self, now=time.time, log=None):
         self.now, self.log = now, log or (lambda m: None)
         self.lock = threading.Lock()
+        self.came = threading.Condition(self.lock)      # a chore was added
         self.items, self.n = [], 0
+        self.polled = None
+        self.holder = None                              # the page that asked last (who)
 
     def add(self, mode, kind, args, why=""):
         with self.lock:
@@ -506,6 +526,7 @@ class Chores:
                  "args": dict(args), "why": why, "t": self.now(), "taken": None}
             self.items.append(c)
             del self.items[:-50]
+            self.came.notify_all()
         return c
 
     def _drop_old(self):
@@ -517,16 +538,29 @@ class Chores:
                 keep.append(c)
         self.items = keep
 
-    def take(self, mode=None):
-        """GET /chores: the chores waiting (this mode's, or all), marked taken so a second poll doesn't run them twice."""
+    def take(self, mode=None, wait=0, who=None, alive=None):
+        """GET /chores: the chores waiting (this mode's, or all), marked taken so a second poll doesn't run them twice.
+        With none waiting, waits up to `wait` seconds (CHORE_WAIT_MAX at most) for one to come. who: the asking page;
+        alive(): False once its connection has closed. Either way an ask that is no longer the page's takes nothing."""
+        end = time.monotonic() + max(0.0, min(float(wait or 0), CHORE_WAIT_MAX))
         with self.lock:
-            self._drop_old()
-            out = []
-            for c in self.items:
-                if c["taken"] is None and (mode is None or c["mode"] == mode):
-                    c["taken"] = self.now()
-                    out.append({k: c[k] for k in ("id", "mode", "kind", "args")})
-            return out
+            if who is not None and who != self.holder:
+                self.holder = who
+                self.came.notify_all()                  # an older page's ask stops waiting
+            while True:
+                self.polled = self.now()
+                if (who is not None and who != self.holder) or (alive is not None and not alive()):
+                    return []
+                self._drop_old()
+                out = []
+                for c in self.items:
+                    if c["taken"] is None and (mode is None or c["mode"] == mode):
+                        c["taken"] = self.now()
+                        out.append({k: c[k] for k in ("id", "mode", "kind", "args")})
+                left = end - time.monotonic()
+                if out or left <= 0:
+                    return out
+                self.came.wait(min(left, 1.0))          # a closed connection is noticed within a second
 
     def state(self, cid):
         """"waiting" (not taken yet), "taken" (hand.js is running it) or None (done, dropped, or never known)."""

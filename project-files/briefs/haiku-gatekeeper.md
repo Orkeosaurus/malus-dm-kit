@@ -280,3 +280,28 @@ decisions; tell him if asked):
 PC step: `node dm-kit/build-test/gate/test-gate.mjs` (check 1 runs `tests/run_gate_cases.py`;
 about 80 verdicts, 7 sandbox DM turns, 15 minutes). Then Dustin's sandbox sitting and
 `python panel\gate_report.py`.
+
+### First PC step (2026-11-22, at 80496d2): four checks failed, the fixes
+
+The gate sorted every line right and every routing check passed. What failed came after the verdict, and in the
+test's own run:
+
+- **Table help came 10 s late (check 3), and a GM's "next song" never ran (check 4).** hand.js asked for chores on a
+  2 s timer, and only in the table GM's window, which the browser keeps in the background; a background window's
+  timers may run once a minute. Now hand.js keeps one request waiting at the bridge (`GET /chores?wait=25`), which
+  answers the moment a chore comes, and asks again at once: a network answer is never slowed. A window asking for
+  chores also counts as there for Table help (`hand_alive`), and its state is sent after each answer. A reloaded or
+  closed page leaves its request held: a newer page's ask (`who`) ends it, and one whose connection closed takes no
+  chore (review, 2026-11-23). Still on timers: hand.js's retry after the bridge was down (5 s, so up to a minute in
+  a background window; Table help falls back to the DM meanwhile), and the music library's check that a new track
+  really plays (`soundscape.js`, up to 10 s), which a "music want" or "music fit" request waits for.
+- **"The DM's next prompt carried the digest line" (check 3)** read `prompts.log`, which the bridge writes only with
+  `debug_log_prompts` on (it is off). It now reads the DM's first prompt after check 3's lines in Claude Code's own
+  transcript of the DM's folder. The digest itself was right (the `/digest` check passed).
+- **The case file's median was 3.1 s (check 1)**, but the bridge's own verdicts took 0.8 to 1.05 s at the same size
+  (usage.jsonl). `run_gate_cases.py` was started from the PC step's Claude Code session and its Haiku inherited that
+  session's variables (`CLAUDECODE`, `CLAUDE_CODE_*`), which `restart-bridge.mjs` already strips for the bridge.
+  Every Haiku call (the gate, the table hand) now starts without them (`table_hand.child_env`). Each gate line in
+  usage.jsonl carries `api_ms`, the API's part of the wait; the case file's summary gives `median_api_ms`, and the
+  PC test keeps every case's row in `panel\logs\gate-cases-run.json`. The cause is read from the logs, not proven:
+  the PC step's check 1 proves it or not.

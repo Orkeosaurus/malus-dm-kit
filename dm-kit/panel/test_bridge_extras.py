@@ -138,6 +138,51 @@ class Endpoints(unittest.TestCase):
         for secret in ("HIDDENWANT", "HIDDENSECRET", "smuggles", "Should not show"):
             self.assertNotIn(secret, blob)
 
+    def test_chores_wait_holds_the_request_until_a_chore_comes(self):
+        # hand.js's long poll (GET /chores?wait=N): a background window's timers may run once a minute, a held request
+        # answers the moment the bridge has a chore
+        import table_hand as TH
+        saved = B.CHORES
+        B.CHORES = TH.Chores()
+        try:
+            threading.Timer(0.3, lambda: B.CHORES.add("tutorial", "post", {"text": "Click your token."})).start()
+            t0 = time.time()
+            r = self.get("/chores?wait=4")
+            self.assertEqual([c["kind"] for c in r["chores"]], ["post"])
+            self.assertTrue(r["waited"], "says it held the request, so hand.js asks again at once")
+            self.assertLess(time.time() - t0, 2)
+            seen = B.HAND_SEEN["t"]
+            B.HAND_SEEN["t"] = 0
+            try:
+                self.assertTrue(B.hand_alive(), "a window asking for chores is a window that can post Table help")
+            finally:
+                B.HAND_SEEN["t"] = seen
+            t0 = time.time()
+            self.assertEqual(self.get("/chores")["chores"], [])
+            self.assertLess(time.time() - t0, 1, "no wait asked: no wait")
+        finally:
+            B.CHORES = saved
+
+    def test_a_held_ask_whose_window_closed_takes_no_chore(self):
+        # an F5 closes the page's held GET /chores: a chore that comes then must wait for the reloaded page
+        import socket
+        import table_hand as TH
+        saved = B.CHORES
+        B.CHORES = TH.Chores()
+        try:
+            host, port = self.srv.server_address
+            s = socket.create_connection((host, port), timeout=5)
+            s.sendall(b"GET /chores?wait=6&who=page-1 HTTP/1.1\r\nHost: x\r\n\r\n")
+            time.sleep(0.3)
+            s.close()
+            time.sleep(0.3)
+            B.CHORES.add("tutorial", "post", {"text": "Click your token."})
+            time.sleep(0.5)
+            r = self.get("/chores?wait=2&who=page-2")
+            self.assertEqual([c["kind"] for c in r["chores"]], ["post"], "the reloaded page gets it")
+        finally:
+            B.CHORES = saved
+
     def test_rules_round_trip(self):
         r = self.post("/rules", {"text": "How does Fortune work?", "user_id": "u1", "user": "Player One"})
         self.assertTrue(r["ok"])

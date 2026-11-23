@@ -218,3 +218,16 @@ test("users: who plays which PC, and the table's own logins (GM logins, the play
   assert.deepEqual(list, [{ id: "g", name: "Gamemaster", pc: "Brakka Stonefist", owner: true },
     { id: "uD", name: "Dana", pc: "Brakka Stonefist", owner: true }, { id: "uK", name: "Kim", pc: "Ysolde", owner: false }]);
 });
+
+// ---------- asking the bridge for chores (#35 PC step, 2026-11-22: a background window's timers ran late) ----------
+test("pollDelay: after a held request hand.js asks again at once; an older bridge, a run going or no bridge: later", () => {
+  assert.equal(hand.CHORE_WAIT, 25, "the bridge holds the request up to 25 s (table_hand.CHORE_WAIT_MAX)");
+  assert.equal(hand.pollDelay({ n: 1, waited: true, ms: 300 }), 0, "a chore came: the next one may already wait");
+  assert.equal(hand.pollDelay({ n: 0, waited: true, ms: 25000 }), 0, "the wait ran out: ask again");
+  assert.equal(hand.pollDelay({ n: 0, waited: true, ms: 40 }), 2000, "held nothing and answered at once: never a hot loop");
+  assert.equal(hand.pollDelay({ n: 0, ms: 30 }), 2000, "a bridge that doesn't hold requests: every 2 s, as before");
+  assert.equal(hand.pollDelay({ n: 2, ms: 30 }), 0, "chores from it: ask again at once");
+  assert.equal(hand.pollDelay({ busy: true }), 2000, "a run already going");
+  assert.equal(hand.pollDelay({ error: "TypeError" }), 5000, "the bridge isn't running");
+  assert.equal(hand.pollDelay(null), 5000, "not the table's window");
+});

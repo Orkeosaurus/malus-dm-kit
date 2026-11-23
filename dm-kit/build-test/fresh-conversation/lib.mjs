@@ -85,6 +85,11 @@ export function usageLines(t = 0) {
     .filter((l) => l && typeof l.t === "number" && l.t >= t);
 }
 
+// Claude Code's project folder of the DM's own conversations ("J:\warhammer fantasy roleplay\Malus DM" becomes
+// "J--warhammer-fantasy-roleplay-Malus-DM"), not the clone's ("...-repos-malus-dm-kit", where the PC step's session
+// writes its own).
+export const isDMProject = (name) => /Malus-DM$/i.test(name);
+
 // Claude Code's own transcripts changed since t: message id -> the largest usage seen for it (a request's content
 // blocks each repeat its usage), from every project folder under ~/.claude/projects.
 export function transcriptUsage(t) {

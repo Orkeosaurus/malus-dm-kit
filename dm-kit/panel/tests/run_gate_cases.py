@@ -39,6 +39,7 @@ for k in cases:
     why = G.straight(k["line"], asked)
     asker = {"id": "x", "name": k.get("who"), "pc": k.get("pc"), "owner": "login" if k.get("owner") else ""}
     # the bridge's own sorting (gate.sort_line), with the prompt it would build
+    gate.api_ms = None
     d, ans, ms = G.sort_line(gate, why, lambda: G.prompt(k.get("who"), k.get("pc"), k["door"], k["line"], last, [], ""),
                              k["door"], asker, reqs, "tutorial")
     err = d["why"].split(": ", 1)[1] if d["why"].startswith("the gate failed: ") else (
@@ -48,8 +49,8 @@ for k in cases:
     want = k["verdict"]
     if want == "DO" and not k.get("owner") and d["verdict"] == "HELP":
         want = "HELP"                    # music from a login that isn't the table's own: code says why
-    rows.append({**k, "answer": ans, "got": d["verdict"], "why": d["why"], "ms": ms, "error": err, "want": want,
-                 "straight": bool(why)})
+    rows.append({**k, "answer": ans, "got": d["verdict"], "why": d["why"], "ms": ms, "api_ms": gate.api_ms, "error": err,
+                 "want": want, "straight": bool(why)})
 gate.close()
 
 asked_ms = [r["ms"] for r in rows if not r["straight"] and not (r["error"] and "slower" not in r["error"])]
@@ -62,6 +63,8 @@ summary = {"cases": len(rows), "asked": sum(1 for r in rows if not r["straight"]
            "story_leaks": [f"{r['line']} -> {r['got']}" for r in story_leaks],
            "help_to_dm": f"{len(to_dm)}/{len(helpers)}", "help_to_dm_lines": [r["line"] for r in to_dm],
            "agree": sum(1 for r in rows if r["got"] == r["want"]), "median_ms": int(med) if med is not None else None,
+           # the API's part of the median (the rest is Claude Code's own time)
+           "median_api_ms": int(statistics.median(api)) if (api := [r["api_ms"] for r in rows if r["api_ms"]]) else None,
            "max_ms": max(asked_ms) if asked_ms else None, "slow_fell_back": len(slow),
            "errors": [r["error"] for r in rows if r["error"] and "slower" not in r["error"]]}
 summary["pass"] = (not story_leaks and len(to_dm) <= len(helpers) / 5 and med is not None and med < 2000

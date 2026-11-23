@@ -2,12 +2,16 @@
 // The bridge's table hand (panel\table_hand.py: a fresh Haiku call with no tools, public table text only) names the
 // score's mood after each DM reply and notices when the party is told the name of someone on the map. The bridge
 // cannot run a macro, so on the table GM's client only this file:
-//   - every 2 s takes the chores waiting (GET /chores) and runs each through the same macro entry the DM uses:
+//   - takes the chores waiting (GET /chores?wait=25&who=<this page>: the bridge holds the request until a chore
+//     comes, and hand.js asks again at once, so the table GM's window gets a chore the moment it comes even when the
+//     browser keeps it in the background, where its timers may run once a minute; #35 PC step, 2026-11-22; a
+//     reloaded page's old ask takes nothing) and runs each through the same macro entry the DM uses:
 //     YouTube Music {action: "score", cue | foe | end, by: "hand"} (score.js keeps the helper's rules) and
 //     Scene Maker {action: "meet", who, name} (the token-art engine, looks.js); then posts each answer back
 //     (POST /chores-done). A chore the bridge held for more than a minute never comes: late music is worse than none;
-//   - every 5 s, and soon after a token changes, tells the bridge who is on the players' map by the name the players
-//     can read (no hidden token, no player's token) and what the score plays (POST /hand-state).
+//   - every 5 s (and after each answer to GET /chores, should the browser slow the 5 s timer), and soon after a token
+//     changes, tells the bridge who is on the players' map by the name the players can read (no hidden token, no
+//     player's token) and what the score plays (POST /hand-state).
 // The gatekeeper (2026-11-21, brief project-files/briefs/haiku-gatekeeper.md, #35; panel\gate.py) adds two chores:
 //   - post: an answer from the how-to sheet, posted in the chat for everyone from "Table help" (a small out-of-character
 //     line, flagged world.malusDM with kind "help", so the chat forward never sends it back to the DM);
@@ -21,11 +25,21 @@
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { pcOf, gmPC, playersOf, tutorialCopyOf } from "./party.js";
 const BRIDGE = "http://127.0.0.1:30777";
+const PAGE = Math.random().toString(36).slice(2, 10);   // this page load, for the bridge's held ask (Chores.take who)
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const READABLE = new Set([30, 50]);     // CONST.TOKEN_DISPLAY_MODES HOVER and ALWAYS: players can read the name
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 
 // ---------- pure parts (tools/test/hand.test.mjs) ----------
+export const CHORE_WAIT = 25;          // s the bridge may hold GET /chores (table_hand.CHORE_WAIT_MAX)
+// How long to wait before asking for chores again, after r: {n, waited, ms} (an answer), {busy}, {error}, or null (not
+// the table GM's window). At once after a held request; never a hot loop on a bridge that answers at once.
+export function pollDelay(r) {
+  if (!r || r.error) return 5000;
+  if (r.busy) return 2000;
+  if (r.n > 0) return 0;
+  return r.waited && r.ms >= 1000 ? 0 : 2000;
+}
 // The scene most of the players are looking at, else the active one.
 export function playersScene(users, scenes) {
   const n = {};
@@ -202,14 +216,22 @@ async function sendState() {
   } catch { /* bridge not running: next time */ }
 }
 const stateSoon = () => { if (!stateTimer) stateTimer = setTimeout(sendState, 800); };
+const stateStale = () => Date.now() - stateSent > 5000;
 
 let busy = false;
-async function chores() {
-  if (busy || !game.user.isGM || !tableGM()) return;
+// One ask for chores (held by the bridge up to `wait` s while none waits), and the run of what came.
+// Returns what pollDelay reads.
+async function chores(wait) {
+  if (!game.user.isGM || !tableGM()) return null;
+  if (busy) return { busy: true };
   busy = true;
+  const t0 = Date.now();
+  let out = { n: 0, ms: 0 };
   try {
-    const r = await fetch(BRIDGE + "/chores", { cache: "no-store" });
-    const list = r.ok ? (await r.json()).chores ?? [] : [];
+    const r = await fetch(`${BRIDGE}/chores?wait=${wait}&who=${PAGE}`, { cache: "no-store" });
+    const body = r.ok ? await r.json() : {};
+    const list = body.chores ?? [];
+    out = { n: list.length, waited: !!body.waited, ms: Date.now() - t0 };
     if (list.length) {
       const env = { scene: playersScene(game.users, game.scenes), isPlayerToken, macro: (n) => game.macros.getName(n),
         soundscape: globalThis.MalusSoundscape, post: (m) => ChatMessage.create(m), user: (id) => game.users.get(id),
@@ -228,20 +250,33 @@ async function chores() {
     }
   } catch (e) {
     if (!(e instanceof TypeError)) console.warn("Malus DM | table hand", e);   // TypeError = bridge not running
+    out = { error: String(e?.message ?? e) };
   }
   busy = false;
+  return out;
+}
+// Always one ask waiting at the bridge while this is the table GM's window: no timer between a chore and its run.
+// (Started once, by initHand.)
+async function choreLoop() {
+  for (;;) {
+    let r = null;
+    try { r = await chores(CHORE_WAIT); } catch (e) { r = { error: String(e) }; }
+    if (r && !r.error && stateStale()) sendState();
+    const ms = pollDelay(r);
+    if (ms) await new Promise((res) => setTimeout(res, ms));
+  }
 }
 
 export function initHand() {
   if (globalThis.MalusHand) return;
-  globalThis.MalusHand = { run: () => chores(), state: () => sendState(), runChore, visibleNPCs, playersScene };
+  globalThis.MalusHand = { state: () => sendState(), runChore, visibleNPCs, playersScene };
   const css = document.createElement("style");     // "Table help" lines, on every window
   css.textContent = `.malus-help{font-size:12px;font-style:italic;opacity:.85;border-left:2px solid #7a6440;padding-left:6px}.malus-help .mh-to{font-style:normal;font-weight:bold}`;
   document.head.appendChild(css);
   if (!game.user.isGM) return;
   for (const h of ["createToken", "updateToken", "deleteToken", "canvasReady"]) Hooks.on(h, () => { if (tableGM()) stateSoon(); });
   Hooks.on("updateUser", (u, changes) => { if ("viewedScene" in (changes ?? {}) && tableGM()) stateSoon(); });
-  setInterval(chores, 2000);
-  setInterval(() => { if (Date.now() - stateSent > 5000) sendState(); }, 5000);
+  choreLoop();
+  setInterval(() => { if (stateStale()) sendState(); }, 5000);
   console.log("Malus DM | table hand ready");
 }
