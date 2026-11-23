@@ -66,5 +66,5 @@
 - C: DRIVE (2026-11-21): ten leftover KoboldCpp temp folders deleted on Dustin's OK; 16 GB free.
 - TRAILER (Dustin, 2026-11-22): plan at project-files/trailer/trailer-plan.md, filmed in the sandbox; "Friends first" chosen (don't re-ask); Dustin said "go" 11-22. COORDINATOR: tell the trailer thread when the #32, #35, #33 and session-opening PC tests are all done, so it can check its 14 shots in the sandbox. See trailer.md
 - EFFECTS YOU CAN SEE (Dustin, 2026-11-23, six answers "recommended", don't re-ask): ready-made JB2A animations by our own code, Automated Animations off; brief READY, spec #50, NOT built. See effects-design.md; the 15 ideas offered 11-21: ideas-offered-2026-11-21.md
-- LIGHTS THAT BURN (Dustin, 2026-11-23, twelve "recc", don't re-ask): brief briefs/lights-burn.md READY, spec #51, NOT built, not queued. See lights-burn-design.md
+- LIGHTS THAT BURN (Dustin, 2026-11-23, twelve "recc", don't re-ask): brief briefs/lights-burn.md READY, spec #51, NOT built, queued last after #30 ("queue it"). See lights-burn-design.md, build-queue.md
 - ADVENTURE LOADER (Dustin, 2026-11-23): round 1 eight "recc" (don't re-ask), round 2 asked; draft brief on a branch only, NOT built. See adventure-loader-design.md, adventure-loader-facts.md
