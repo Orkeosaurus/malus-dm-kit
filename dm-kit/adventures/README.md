@@ -1,0 +1,233 @@
+# Adventure packs
+
+One folder per adventure Dustin owns that has been loaded: `adventures/<slug>/`. A load thread
+writes it from the book (`docs/agents/load-adventure.md` in the repo); the DM runs the adventure
+from it. Everything here is the DM's alone: never shown, quoted, read out or put in a journal.
+The book stays the source: a pack is a map of the book, in our own words, with the book's lines
+and pages beside every fact. This README is the format and every rule the pack lint checks
+(`node tools/adventure/lint.mjs <slug>`). It knows no adventure.
+
+## The folder
+
+    adventures/<slug>/
+      pack.json            what this pack is, its parts, and the seal
+      outline.md           the whole adventure on one page (4 KB at most)
+      parts/NN-<slug>.md   the plan of one part (8 KB at most)
+      scenes/NN-<slug>.md  one place or one event (4 KB at most each)
+      cast.json            every person and creature: card, sheet, where its numbers come from
+      clues.json           conclusions, their clues, the routes to each clue
+      clocks.json          the offstage clocks the book gives, not started
+      maps.json            each scene's map: the features it needs and the choice made
+      prepare-maps.json    the Scene Maker calls the PC step makes, all go: false
+      handouts.json        the adventure's handouts and how each is made
+      gaps.json            what the adventure needs that Dustin's books, modules or maps do not give
+      quiz.json            the load's check questions and marks
+      report.json          the counts Dustin is told, and nothing else
+      ties.md              optional: the campaign's own links to this adventure; a load never writes it
+    npcs/<slug>.md         the cards, in their usual home, each with `adventure: <pack slug>`
+
+The sheets go into Foundry by a world change file, `world-changes/<date>-load-<slug>-actors.json`,
+in the folder "Adventures/<Title>"; the prepared maps go into "Places/<Title>" by
+`world-changes/<date>-load-<slug>-map-folder.json`.
+
+Ids (scenes, conclusions, clues, gaps, handouts) are lower-case words with hyphens, each used once
+in the pack. A book reference is `<text file>, lines a-b, pages p-q`, inside the book's own line
+and page count.
+
+## pack.json
+
+    { "version": 1, "slug": "<the folder's name>", "title": "<the book's title>",
+      "edition": "4e", "kind": "book" | "module", "loader": "1",
+      "source": { "file": "<book text file>", "sha256": "<its hash>", "lines": n, "pages": n },
+      "parts": [ { "n": 1, "title": "...", "file": "parts/01-<slug>.md", "loaded": true } ],
+      "notUsed": [ { "kind": "block" | "test" | "handout" | "map", "line": n, "why": "..." } ],
+      "thread": "<the load thread's title>", "loadedAt": "YYYY-MM-DD",
+      "files": { "<path>": "<hash as loaded>" } }
+
+- Only 4e books (decision 2). A loaded part's file is in `parts/`.
+- `notUsed` is where a stat block, a named test or a handout the finder found is set aside, with
+  why. Everything else the finder found is in the pack (the checklist, with `--find`).
+- `files` is the seal (`report.mjs --write`): each file's hash as loaded. A file whose hash has
+  changed was changed in play by the DM. The lint then keeps only its shape rules, and a reload
+  leaves it as it is.
+
+## outline.md and the parts
+
+**`outline.md`**: the premise and the truth behind it, what each side wants, the parts in order
+with one line each and what leads from one to the next, what the book needs (a kind of place, a
+season, a date, a book it leans on), and the rewards it gives. A long book's outline covers the
+parts not loaded yet too, so the DM can foreshadow.
+
+**A part**: the situation as it opens; what happens if the party does nothing, and when; what each
+NPC who matters wants and will do; the scenes in the book's order, one line each with the path of
+its notes (every scene of a loaded part is named in its part); the clocks by name; the conclusions
+the players must reach (ids from `clues.json`); the rewards; the gaps in one line each.
+
+## Scene notes
+
+    ---
+    scene: <id>
+    part: <n>
+    place: <the name its map is prepared under, or none>
+    book: <text file>, lines <a>-<b>, pages <p>-<q>
+    map: ready <catalogue id> | made | built | book scene "<name>" | words only
+    mood: <a mood from foundry/soundscape-moods.json>
+    ---
+    ## What is here
+    ## Who is here at the start
+    ## Put them in
+    ## What happens
+    ## Tests the book names
+    ## What can be found
+    ## Handouts
+    ## Fights
+    ## Ways on
+    ## Gaps here
+
+The ten headings, in that order, always (write "None." under one with nothing).
+
+- **What is here**: the features the scene's events use, each named as the map names it.
+- **Who is here at the start**: one line each, starting with a cast name or card slug in
+  backticks: count, where (a room or spot the map lists), hidden or in view, what they are doing,
+  what they do next and what sets it off. Where the book places someone by a rule ("in the cellar
+  or the bar"), say the rule; the cast call uses the first place.
+- **Put them in**: one ` ```json ` Scene Maker `cast` call for this place, or "None.". Each `name`
+  is a sheet's name from `cast.json`; a `card` is a card in `cast.json`. Anyone placed in view has
+  an `as` or a `label` (a stranger by looks) unless `known: true`. The DM drops whoever the story
+  has moved or killed and calls it once on arrival.
+- **What happens**: the book's events here, in order, each with what sets it off and its page.
+- **Tests the book names**: skill, difficulty, what a pass and a fail give, page.
+- **What can be found**: clue ids in backticks, each with where and how.
+- **Handouts**: handout ids in backticks, when the book gives each and to whom.
+- **Fights**: who and how many, at the book's numbers. Never changed.
+- **Ways on**: where this leads.
+- **Gaps here**: gap ids in backticks, and what to do instead.
+
+A scene with a map has a place name; a ready, made or built map has its entry in `maps.json`
+under that place.
+
+## cast.json
+
+One record per person or creature the adventure names:
+
+    { "name": "...", "card": "<card slug>" | null, "count": 1,
+      "block": { "lines": [a, b], "page": p } | null,
+      "actor": null
+             | { "how": "unchanged", "from": { "pack": "...", "name": "..." } }
+             | { "how": "book block", "base": { "pack": "...", "name": "..." },
+                 "numbers": { "m", "ws", "bs", "s", "t", "i", "ag", "dex", "int", "wp", "fel", "w" },
+                 "items": [ { "kind": "trait" | "skill" | "talent" | "spell" | "trapping",
+                              "printed": "<as the book prints it>", "name": "...",
+                              "from": { "pack": "...", "name": "..." } | null, ... } ] }
+             | { "how": "stand-in", "from": {...}, "for": "<the one scene>",
+                 "word": { "words": "<Dustin's words>", "date": "YYYY-MM-DD" } },
+      "folder": "Adventures/<Title>", "actorName": "<optional; else '<name> (<Title>)'>" }
+
+- Everyone has a card, a sheet, or both. A sheet comes only from a stat block, with the book's
+  numbers unchanged (`match.mjs` fills `numbers` and `items`); a person with no block gets a card
+  and no sheet.
+- `"from": null` on an item is a gap: `gaps.json` has one for it (kind `item`, `hand` or `book`),
+  unless the item is made as a plain trapping (`make`) or skipped (`skip`, coin).
+- A `stand-in` is decision 11's answer: the nearest owned creature for one scene only, with
+  Dustin's words and their date, never reused for another.
+- Names and numbers are data, not book text.
+
+## clues.json
+
+    { "conclusions": [ { "id": "...", "what": "...", "must": true | false, "why": "<optional>",
+        "clues": [ { "id": "...", "where": "...", "shows": "...", "page": p, "lines": [a, b],
+          "routes": [ { "by": "<a skill or an action>", "gives": "<what a pass tells an expert>" },
+                      { "by": "...", "gives": "...", "ours": true, "reaches": "<a book clue's id>" } ] } ] } ] }
+
+- Every clue is the book's, with its page and lines, and has at least one route. Every clue is in
+  some scene's "What can be found".
+- A conclusion the adventure cannot go on without (`must: true`) has three routes in all, or says
+  why not (`why`).
+- A route we added is marked `"ours": true` and names the book clue it reaches, in the same
+  conclusion. It adds a way in, never a fact (decision 7).
+
+## clocks.json
+
+The DM Helper's own `offstage` shape, not started (the DM starts them with the adventure):
+
+    [ { "name": "...", "goal": "...", "source": "<book and page>",
+        "steps": [ { "text": "what they do", "trace": "what the party could find", "inDays": 2 } ] } ]
+
+`inDays` counts from the day the adventure starts. A step has `inDays` or `on` (only where the
+book ties it to the calendar), never both.
+
+## maps.json and prepare-maps.json
+
+    maps.json:          [ { "scene": "<id>", "needs": ["<feature the events use>"],
+                            "choice": "ready" | "make" | "build" | "book scene" | "words",
+                            "catalogue": "<id, for ready>", "place": "<name>", "why": "..." } ]
+    prepare-maps.json:  [ { "scene": "<id>", "place": "<name>",
+                            "call": { "action": "open" | "make" | "build", "place": "<name>", ..., "go": false } } ]
+
+- The order of choice: a module's own scene; a ready map from `foundry/map-catalogue.json` whose
+  own description has every need; a `make` or `build` with the book's rooms; words, where
+  positions never matter.
+- Every prepared map has its call, under the same place name, with `go: false` (prepared
+  quietly). A ready map is opened from its catalogue id; a `make` or `build` is that call.
+- Maps stay empty (decision 6): the calls place nobody. The DM's "Put them in" call does that in
+  play.
+
+## handouts.json
+
+    [ { "id": "...", "lines": [a, b], "page": p, "scene": "<id>",
+        "how": "text" | "image" | "poster" | "module" | "none", "for": "<who gets it in the book>" } ]
+
+`how` is how the handout is made when the DM gives it (`handouts/README.md`); `none` is a handout
+that cannot be made, with a `handout` gap.
+
+## gaps.json
+
+    [ { "id": "...", "kind": "item" | "hand" | "book" | "map" | "handout" | "adventure",
+        "where": ["<scene ids, cast names, handout ids>"], "item": "<as printed, for an item>",
+        "fills": "<the title that would fill it>" | null, "page": p,
+        "instead": "<what the DM does instead>",
+        "status": "can't be run as written", "settled": { "words": "...", "date": "YYYY-MM-DD" } } ]
+
+- `item`: a stat block item not in the owned compendia (the DM applies its rule from the page).
+  `hand`: an item that opens a question when made, so it needs a hand on the sheet. `book`: a
+  creature or rule from a book Dustin does not own. `map`: a scene that needs a map no choice
+  gives. `handout`: a handout that cannot be made. `adventure`: a part that leans on an
+  adventure he does not own.
+- Every gap says what the DM does instead, and where it bites. A missing book or adventure is
+  named by its title. A `book` gap stays "can't be run as written" until Dustin settles it
+  (decision 11), and `settled` carries his words and their date.
+- A gap is said plainly at the table and never filled by invention.
+
+## quiz.json and report.json
+
+    quiz.json:    { "questions": [ { "n", "q", "a", "page" } ] x 20, "marks": [ { "n", "mark" } ] }
+    report.json:  { "counts": {...}, "checks": { "numbers": "not run" | "matched" | "mismatch" },
+                    "gapTitles": ["<titles that would fill a gap>"] }
+
+A mark is `right`, `wrong`, `missing` (the pack does not say) or `invented`; the load passes at 18
+right and none invented. `report.json` is written by `report.mjs --write` and equals a fresh
+count of the pack; its printout is the one reply Dustin gets: counts and kinds of gap, never a
+name from the story.
+
+## Cards made by a load
+
+A load makes a card (`npcs/<slug>.md`, `npcs/README.md` for the format) for everyone with a
+speaking part or a stat block, and nobody else (decision 9). On top of the usual format:
+
+- `adventure: <pack slug>`, and `source:` the book and page.
+- `met: false`, with `seen_as` (how the party would describe them before they know them) and a
+  plain `seen_token`, neither with a question mark.
+- `actor:` the sheet's name when `cast.json` gives them one, else empty.
+- Nothing under "Players know", "Feels about each PC", "Promises, debts and grudges" or "What
+  happened": the DM fills those in play, as with any card. Once the DM has changed a card, the
+  lint leaves its contents to the DM.
+
+## Rules for every file
+
+- **Our own words.** No book text: no five words in a row with three content words, and no eight
+  in a row, shared with the book (`lint.mjs --book`). Cite the lines and page instead.
+- **Nothing new.** No new people, facts or fights; only the routes marked `ours`.
+- **No player character's name** anywhere in a pack (the lint reads them from the campaign log).
+- **Size.** Outline 4 KB, a part 8 KB, a scene 4 KB.
+- **A reload never overwrites play.** It rewrites only files whose hash still matches the seal,
+  adds the next part, and never touches `ties.md`.

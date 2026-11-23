@@ -1,0 +1,139 @@
+// The stat block trial's plan and verdict (tools/adventure/trial.mjs), without Foundry: the files it writes lint
+// clean and hold what the brief asks; a read-back that matches passes; a hang, a dialog or a wrong number is caught;
+// the suggested methods follow what worked. Every name is made up but the Core entries the trial picks by name.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { TRIAL_INDEX, TRIAL_PROBE } from "./adventure-fixture.mjs";
+import { judge, tidyChange, trialChanges, withProbe, SHEETS } from "../adventure/trial.mjs";
+import { lint } from "../world-cli/runner.mjs";
+import { loadRegistry, makeRules, PINNED } from "../world-cli/rules.mjs";
+import { readJson } from "../adventure/pack.mjs";
+
+const registry = loadRegistry();
+const rules = makeRules(registry);
+const DAY = "2026-11-23";
+const methods = withProbe(readJson(new URL("../adventure/methods.json", import.meta.url)), TRIAL_PROBE);
+const plan = () => trialChanges({ index: JSON.parse(JSON.stringify(TRIAL_INDEX)), methods, day: DAY, aliases: { Sword: "Hand Weapon" } });
+
+// the sheet each file would leave, as the page's read-back gives it
+function sheetFrom(e, { drop = [] } = {}) {
+  const items = [["Dodge", "skill", "", 0]].map(([name, type, spec, adv]) => ({ name, type, spec, adv, qty: 0, effects: 0 }));
+  for (const r of e.items) {
+    if (r.skip || drop.includes(r.printed)) continue;
+    const way = r.onBase ? e.methods.onBase : r.from && r.asks ? e.methods.asks : r.from ? e.methods.found : r.make ? e.methods.plain : null;
+    if (!way || way === "hand") continue;
+    const name = (r.kind === "skill" || r.kind === "talent") && r.spec ? `${r.name} (${r.spec})` : r.name;
+    const adv = r.kind === "skill" && r.total !== undefined ? r.total - e.numbers[r.characteristic] : r.kind === "talent" ? (r.times ?? 0) : 0;
+    items.push({ name, type: r.type ?? "trapping", spec: r.kind === "trait" ? String(r.spec ?? "") : "", adv, qty: r.qty ?? 0, effects: r.effects ?? 0 });
+  }
+  return { name: e.sheet, folder: "Ladder", binned: false, numbers: { ...e.numbers }, items, autoCalc: e.sheet === SHEETS.c ? { "flags.autoCalcWounds": false } : {} };
+}
+function world(p, { hang = {}, drop = {}, windows = [] } = {}) {
+  const runs = {}, sheets = [];
+  for (const { name, change } of p.files) {
+    const k = name.match(/trial-([a-d])-/)[1];
+    const e = p.expected[k];
+    const hung = hang[k];
+    const all = change.steps.map((s) => ({ id: s.id, kind: s.command ? "command" : s.remove ? "remove" : "read", note: s.note,
+      status: hung && s.note === hung ? "failed" : "done", ...(hung && s.note === hung ? { error: { code: "DAEMON_UNAVAILABLE", message: "Timed out waiting for daemon response" } } : {}) }));
+    const stopAt = all.findIndex((s) => s.status === "failed");
+    const steps = stopAt < 0 ? all : all.slice(0, stopAt + 1);              // a run stops at its first failed step
+    runs[name] = { ok: !hung, stoppedAt: hung ? steps.find((s) => s.status === "failed").id : null, steps, checks: hung ? [] : [{ n: 1, ok: true }] };
+    sheets.push(sheetFrom(e, { drop: [...(drop[k] ?? []), ...(hung ? [hung] : [])] }));
+  }
+  return { runs, readback: { sheets, windows: [{ kind: "Sidebar", title: "" }, ...windows] } };
+}
+
+test("the trial writes four files that lint clean, from Core entries it read by name", () => {
+  const p = plan();
+  assert.deepEqual(p.files.map((f) => f.name), ["a-import", "b-data", "c-wounds", "d-asks"].map((w) => `${DAY}-adventure-loader-trial-${w}.json`));
+  for (const { name, change } of p.files) assert.deepEqual(lint(change, { registry, rules, fileName: name }).errors, [], name);
+  assert.deepEqual(p.picked, { baseTrait: "Weapon", baseSkill: "Melee (Basic)", grouped: "Lore (Reikland)", talent: "Very Strong", weapon: "Dagger", trait: "Armour", asks: "Acute Sense", plain: "Trial tally stick" });
+  const [a, b, c, d] = p.files.map((f) => f.change);
+  for (const ch of [a, b, c, d]) {
+    assert.equal(ch.steps[0].params.data.name, "Adventure loader trial");
+    assert.equal(ch.steps[2].params.patch.flags.world.sandbox, true);
+    assert.equal(ch.check[0].params.actorId.$id.in, "Ladder");
+  }
+  assert.ok(a.steps.some((s) => s.command === "actor.item.import-from-compendium" && s.note === "Very Strong"));
+  assert.ok(!b.steps.some((s) => s.command === "actor.item.import-from-compendium"));
+  const vs = b.steps.find((s) => s.command === "actor.item.create" && s.note === "Very Strong");
+  assert.deepEqual(vs.params.data.effects, { $from: `${vs.id}-src.entry.effects` });
+  const lore = b.steps.find((s) => s.command === "actor.item.create" && s.note === "Lore (Reikland) 40");
+  assert.equal(lore.params.data.effects, undefined, "an entry with no effects gets none");
+  assert.equal(a.steps[2].params.patch.system.characteristics.s.initial, 37 - 5, "Very Strong's +5 comes off the initial");
+  assert.equal(c.steps[2].params.patch.flags.autoCalcWounds, false);
+  assert.equal(c.steps[2].params.patch.system.status.wounds.max, p.expected.c.numbers.w);
+  assert.equal(p.expected.c.numbers.w, p.expected.a.numbers.w + 3);
+  assert.ok(d.steps.some((s) => s.command === "actor.item.create" && s.note === "Acute Sense"));
+  assert.equal(a.check[0].expect.equals["prepared.system.characteristics.ws.value"], 35);
+});
+
+test("a read-back that matches every sheet passes, and the methods say import", () => {
+  const p = plan();
+  const { runs, readback } = world(p);
+  const v = judge({ expected: p.expected, readback, runs, probe: TRIAL_PROBE, methods, day: DAY });
+  assert.equal(v.passed, true, v.results.map((r) => `${r.verdict} ${r.what}: ${r.text}`).join("\n"));
+  assert.deepEqual(v.methods.items, { onBase: "update", found: "import", asks: "data", plain: "data" });
+  assert.deepEqual(v.methods.byKind, {});
+  assert.equal(v.methods.trial.date, DAY);
+});
+
+test("the talent with an effect runs last, so a hang there keeps no other item from being tried", () => {
+  const p = plan();
+  const a = p.files[0].change.steps.filter((s) => s.command?.startsWith("actor.item.") && s.note);
+  assert.equal(a.at(-1).note, "Very Strong");
+});
+
+test("a talent that hangs when imported but goes on from data: talents by data, and the trial still passes", () => {
+  const p = plan();
+  const { runs, readback } = world(p, { hang: { a: "Very Strong", d: "Acute Sense" } });
+  const v = judge({ expected: p.expected, readback, runs, probe: TRIAL_PROBE, methods, day: DAY });
+  assert.equal(v.passed, true, v.results.map((r) => `${r.verdict} ${r.what}: ${r.text}`).join("\n"));
+  assert.deepEqual(v.methods.byKind, { talent: "data" });
+  assert.equal(v.methods.items.found, "import");
+  assert.equal(v.methods.items.asks, "hand", "the asking talent hung, so it is a gap that needs a hand");
+  assert.equal(v.results.find((r) => r.what === "sheet D").verdict, "FINDING");
+});
+
+test("a question left open, a wrong number or Wounds still summed by the sheet fails the trial", () => {
+  const p = plan();
+  let w = world(p, { windows: [{ kind: "DialogV2", title: "Add Basic Skills?" }] });
+  let v = judge({ expected: p.expected, ...w, probe: TRIAL_PROBE, methods, day: DAY });
+  assert.equal(v.passed, false);
+  assert.equal(v.methods.trial, null);
+  assert.match(v.results.find((r) => r.what === "no question left open").text, /Add Basic Skills/);
+  w = world(p);
+  w.readback.sheets.find((s) => s.name === SHEETS.a).numbers.s = 42;
+  w.readback.sheets.find((s) => s.name === SHEETS.b).numbers.s = 42;
+  v = judge({ expected: p.expected, ...w, probe: TRIAL_PROBE, methods, day: DAY });
+  assert.equal(v.passed, false);
+  assert.match(v.results.find((r) => r.what === "sheet A").text, /S 42 not 37/);
+  w = world(p);
+  w.readback.sheets.find((s) => s.name === SHEETS.c).autoCalc = { "flags.autoCalcWounds": true };
+  v = judge({ expected: p.expected, ...w, probe: TRIAL_PROBE, methods, day: DAY });
+  assert.equal(v.passed, false);
+});
+
+test("a base item left on, or an item that came without its effect, is wrong", () => {
+  const p = plan();
+  const w = world(p);
+  const a = w.readback.sheets.find((s) => s.name === SHEETS.a);
+  a.items.push({ name: "Leather Jack", type: "armour", spec: "", adv: 0, qty: 0, effects: 0 });
+  a.items.find((i) => i.name === "Very Strong").effects = 0;
+  const v = judge({ expected: p.expected, ...w, probe: TRIAL_PROBE, methods, day: DAY });
+  const text = v.results.find((r) => r.what === "sheet A").text;
+  assert.match(text, /left on: Leather Jack/);
+  assert.match(text, /Very Strong" came without its effect/);
+  assert.deepEqual(v.methods.byKind, { talent: "data" }, "A's talent came wrong and B's right: talents go by data");
+});
+
+test("the tidy file bins every trial sheet still out, and lints clean", () => {
+  const p = plan();
+  const { readback } = world(p);
+  readback.sheets[3].binned = true;
+  const tidy = tidyChange(readback, PINNED);
+  assert.deepEqual(tidy.steps.map((s) => s.bin.actor), [SHEETS.a, SHEETS.b, SHEETS.c]);
+  assert.deepEqual(lint(tidy, { registry, rules, fileName: `${DAY}-adventure-loader-trial-tidy.json` }).errors, []);
+  assert.equal(tidyChange({ sheets: readback.sheets.map((s) => ({ ...s, binned: true })) }, PINNED), null);
+});

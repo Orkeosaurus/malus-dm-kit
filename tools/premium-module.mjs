@@ -18,6 +18,7 @@
 //   4. text     with --text <dir>: <dir>/foundry_<module>.txt, every journal page and table in the
 //               module's packs, "######## JOURNAL" / "==== PAGE" headers like the earlier ones.
 //               That folder must be outside git (dm-kit/books is ignored: book text stays off GitHub).
+// The report's "next" says to refresh the adventure loader's compendium index (adventure loader Build 1).
 // Drives the hidden "Claude" Foundry login (tools/claude-login.mjs). Prints a JSON report.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -186,6 +187,9 @@ async function main() {
     }
   }
   report.after = (await run(STATE(ids))).mods;
+  // the adventure loader matches stat blocks against the owned packs by name: a new module makes its index old
+  report.next = "Refresh the adventure loader's compendium index: node dm-kit/build-test/adventure-loader/trial.mjs index, " +
+    "then a cloud thread commits the new compendium-index.json (docs/agents/load-adventure.md, \"The compendium index\")";
   return report;
 }
 

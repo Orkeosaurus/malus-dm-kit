@@ -1,0 +1,9 @@
+{
+ "note": "Printed names that are another name for one Core item (adventure loader, match.mjs). Only where a book rule says they are the same thing: the Core Rulebook's 'Hand Weapons' box (Weapons chapter, PDF page 296 of wfrp_4theditionrulebook.txt) counts swords, axes, hammers and maces as Hand Weapons. A name here is tried after the printed name finds nothing, and the cast record says which name it came from. Add one only with the rule that says so.",
+ "items": {
+  "Sword": "Hand Weapon",
+  "Axe": "Hand Weapon",
+  "Mace": "Hand Weapon",
+  "Hammer": "Hand Weapon"
+ }
+}

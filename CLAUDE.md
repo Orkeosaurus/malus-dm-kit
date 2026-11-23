@@ -41,6 +41,7 @@ once. If the PC cannot be reached, tell Dustin plainly that `main` holds an unte
 Check in the cloud before the push, so the PC step is one pass:
 `python3 -m unittest discover -s dm-kit/panel -p "test_*.py"` (needs no Foundry),
 `python3 -m unittest discover -s tools/timeline -p "test_*.py"` (the world timeline's finder and build),
+`python3 -m unittest discover -s tools/adventure -p "test_*.py"` (the adventure loader's book finder),
 `node --test tools/test/*.test.mjs` (Foundry mocks, e.g. the narrator module's soundscape.js),
 `node --check <file>` on each changed script, and a parse of each changed JSON file (the node tests
 also lint every file in `world-changes/`).
@@ -111,6 +112,7 @@ to write one: `docs/agents/world-change.md`.
 | Macros, the game check, premium imports, build tests | The hidden Claude login (`tools/claude-login.mjs`) |
 | A build's one-off change to actors, items, journals, scenes, folders, ownership | A world change file, through World CLI |
 | A one-off change that needs code (a setting, a macro run, a module switch) | A script on the hidden login, its header saying why World CLI could not |
+| Loading an adventure Dustin owns (its sheets, its prepared maps) | A pack in `dm-kit/adventures/`, its change files and a map script: `docs/agents/load-adventure.md` |
 | Reading the world for a cloud thread | `node tools/world-change.mjs read <command> key=value ...` in the PC step |
 
 ## Never, in the PC clone (through the links each acts on the live game files)

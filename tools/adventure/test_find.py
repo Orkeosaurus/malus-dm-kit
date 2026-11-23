@@ -1,0 +1,167 @@
+"""Tests for find.py on made-up two-column book text (adventure loader Build 1).
+Run: python3 -m unittest discover -s tools/adventure -p "test_*.py"
+Every name, number and line below is made up.
+"""
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("find", os.path.join(HERE, "find.py"))
+fa = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fa)
+
+HEAD = "M WS BS S           T    I   Agi Dex Int WP Fel W"
+
+
+def row(left, right="", at=78):
+    """One layout line: left column text, then right column text starting at column `at`."""
+    return f"{left:<{at}}{right}".rstrip()
+
+
+def page_one():
+    # a block in the RIGHT column beside left-column prose (lines carry text from both columns)
+    return [
+        "                         The Made-up Road",
+        "",
+        row("The rain falls on the made-up road and the coach", "Made-up Wolfmen"),
+        row("rattles on through the mud. Make a Challenging (+0)", ""),
+        row("Perception Test to spot the lantern in the trees.", "  " + HEAD),
+        row("A Hard (-20) Lore (Made-up Law) Test tells the", "  4    41 30 35 45 30 35 25 25 30 25 15"),
+        row("Characters who owns the coach.", ""),
+        row("", "  Traits: Bite +7, Night Vision, Armour (Fur) 1,"),
+        row("Hand out the made-up letter (Handout 1) when the", "  Weapon (Claws) +6"),
+        row("Characters open the box. Each Character earns 50 XP.", "  Optional: Fury, Frenzy"),
+    ]
+
+
+def page_two():
+    # a LEFT block whose name runs over two lines, beside a right-column block's lists (as the books print them);
+    # then a block with no name line; then two blocks in a row in the right column
+    return [
+        row("    MADE-UP HEIDI KRAUS – A", "Skills: Gossip 44, Haggle 51, Lore"),
+        row("    TOLL KEEPER (BRASS 2)", "(Made-up Town) 40"),
+        row("", "Talents: Dealmaker, Etiquette (Guilders) 2"),
+        row("    " + HEAD, ""),
+        row("    4    31 32 30 33 34 35 36 37 38 39 40 12", "The Bridge"),
+        row("", "The bridge is made up of planks and the river is"),
+        row("   Skills: Charm 45, Melee (Basic) 41, Lore (Made-up Town) 52, Percep-", "fast. An Opposed Athletics/Cool Test decides who"),
+        row("   tion 40", "keeps their footing."),
+        row("   Talents: Dealmaker 2, Read/Write", ""),
+        row("   Traits: Weapon (Club) +7", ""),
+        row("   Trappings: Toll box; a made-up key", ""),
+        "",
+        "",
+        row("The guards below have no name in the text.", ""),
+        "",
+        row("    " + HEAD, "Made-up Ratling"),
+        row("    4    35 30 30 30 30 30 30 30 30 30 11", "  " + HEAD),
+        row("", "  4    25 –  20 25 40 30 30 30 20 20 8"),
+        row("   Traits: Weapon +7", "  Traits: Bite +5, Size (Small)"),
+        row("", ""),
+        row("", "Made-up Ratling Chief"),
+        row("", "  " + HEAD),
+        row("", "  4    35 30 30 30 40 30 30 30 30 30 30 13"),
+        row("", "  Traits: Bite +6, Daemonic 8+"),
+    ]
+
+
+def book():
+    return "\n".join(page_one()) + "\n\f" + "\n".join(page_two()) + "\n\f"
+
+
+class FindAdventure(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self.dir.name, "made_up_adventure.txt")
+        with open(self.path, "w", encoding="utf-8") as f:
+            f.write(book())
+        self.res = fa.find(self.path)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def block(self, name):
+        hits = [b for b in self.res["blocks"] if b["name"] == name]
+        self.assertEqual(len(hits), 1, [b["name"] for b in self.res["blocks"]])
+        return hits[0]
+
+    def test_pages_lines_and_hash(self):
+        self.assertEqual(self.res["pages"], 2)
+        self.assertEqual(self.res["lines"], len(page_one()) + len(page_two()) + 1, "the closing form feed is a line, as grep -n counts")
+        self.assertEqual(len(self.res["sha256"]), 64)
+
+    def test_every_block_found(self):
+        self.assertEqual(len(self.res["blocks"]), 5)
+        self.assertEqual(self.res["counts"]["blocks"], 5)
+
+    def test_right_column_block_beside_prose(self):
+        b = self.block("Made-up Wolfmen")
+        self.assertEqual(b["line"], 5)
+        self.assertEqual(b["page"], 1)
+        self.assertEqual(b["numbers"], dict(zip(fa.KEYS, [4, 41, 30, 35, 45, 30, 35, 25, 25, 30, 25, 15])))
+        traits = [(x["name"], x.get("spec"), x.get("value")) for x in b["lists"]["traits"]]
+        self.assertEqual(traits, [("Bite", None, "+7"), ("Night Vision", None, None), ("Armour", "Fur", "1"), ("Weapon", "Claws", "+6")])
+        self.assertEqual([x["name"] for x in b["lists"]["optional"]], ["Fury", "Frenzy"])
+        self.assertEqual(b["problems"], [])
+
+    def test_left_block_with_two_line_name_beside_another_blocks_lists(self):
+        b = self.block("MADE-UP HEIDI KRAUS – A TOLL KEEPER (BRASS 2)")
+        self.assertEqual(b["page"], 2)
+        self.assertEqual(b["name_lines"], [len(page_one()) + 1, len(page_one()) + 2])
+        skills = [(x["name"], x.get("spec"), x.get("value")) for x in b["lists"]["skills"]]
+        self.assertEqual(skills, [("Charm", None, "45"), ("Melee", "Basic", "41"), ("Lore", "Made-up Town", "52"), ("Perception", None, "40")])
+        self.assertEqual([(x["name"], x.get("value")) for x in b["lists"]["talents"]], [("Dealmaker", "2"), ("Read/Write", None)])
+        self.assertEqual([x["printed"] for x in b["lists"]["trappings"]], ["Toll box", "a made-up key"])
+        self.assertNotIn("Gossip", json.dumps(b), "the right column's skills belong to another block")
+
+    def test_block_with_no_name_line(self):
+        nameless = [b for b in self.res["blocks"] if b["name"] is None]
+        self.assertEqual(len(nameless), 1)
+        self.assertIn("no name line above the header", nameless[0]["problems"])
+        self.assertEqual(nameless[0]["numbers"]["w"], 11)
+        self.assertEqual([x["printed"] for x in nameless[0]["lists"]["traits"]], ["Weapon +7"])
+
+    def test_two_blocks_in_a_row(self):
+        a, b = self.block("Made-up Ratling"), self.block("Made-up Ratling Chief")
+        self.assertEqual(a["numbers"]["bs"], None, "a dash is no number")
+        self.assertEqual(a["numbers"]["w"], 8)
+        self.assertEqual([x["name"] for x in a["lists"]["traits"]], ["Bite", "Size"])
+        self.assertEqual([x["printed"] for x in b["lists"]["traits"]], ["Bite +6", "Daemonic 8+"])
+        self.assertEqual(b["lists"]["traits"][1].get("value"), "8+")
+        self.assertLess(a["end_line"], b["line"])
+
+    def test_tests_across_lines_and_columns(self):
+        got = [(t["difficulty"], t["modifier"], t["skill"]) for t in self.res["tests"]]
+        self.assertIn(("Challenging", "+0", "Perception"), got)
+        self.assertIn(("Hard", "-20", "Lore (Made-up Law)"), got)
+        self.assertIn(("Opposed", None, "Athletics/Cool"), got)
+        self.assertEqual(self.res["tests"][0]["line"], 4)
+
+    def test_mentions_rewards_and_headings(self):
+        kinds = [m["kind"] for m in self.res["mentions"]]
+        self.assertIn("handout", kinds)
+        self.assertTrue(any("50 XP" in r["text"] for r in self.res["rewards"]))
+        heads = [h["text"] for h in self.res["headings"]]
+        self.assertIn("The Made-up Road", heads)
+        self.assertIn("The Bridge", heads)
+        self.assertNotIn("Made-up Wolfmen", heads, "a stat block's name is not a heading")
+
+    def test_lines_range(self):
+        part = fa.find(self.path, (1, len(page_one())))
+        self.assertEqual([b["name"] for b in part["blocks"]], ["Made-up Wolfmen"])
+        self.assertEqual(part["range"], [1, len(page_one())])
+
+    def test_counts_on_the_command_line(self):
+        out = subprocess.run([sys.executable, os.path.join(HERE, "find.py"), self.path, "--counts"], capture_output=True, text=True, check=True)
+        c = json.loads(out.stdout)
+        self.assertEqual((c["blocks"], c["pages"]), (5, 2))
+        self.assertNotIn("Wolfmen", out.stdout, "counts only: no book text")
+
+
+if __name__ == "__main__":
+    unittest.main()

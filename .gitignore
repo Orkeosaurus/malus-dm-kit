@@ -9,7 +9,8 @@ elevenlabs.json
 .env
 settings.local.json
 
-# Copyrighted books, novels and premium module text
+# Copyrighted books, novels and premium module text (and the bestiaries' numbers the adventure loader stages)
+compendium-details.json
 dm-kit/books/
 dm-kit/lore/text/
 rules-clerk/books/

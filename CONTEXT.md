@@ -128,3 +128,43 @@ _Avoid_: schedule, forecast
 **News**:
 An event that has happened and whose word has reached where the party is, at 48 miles a day.
 _Avoid_: rumour (a rumour may be false; news is what really happened)
+
+## Adventures
+
+**Adventure**:
+A written scenario Dustin owns, in a book or a module, with scenes that can be played.
+_Avoid_: module (that is how some are sold), campaign (Dustin's own plan around them)
+
+**Load**:
+Reading an adventure and making or adding to its pack, then putting the pack's world half (sheets
+and prepared maps) into Foundry in the PC step.
+_Avoid_: import, convert
+
+**Adventure pack** (a "pack"):
+Everything a load writes for one adventure, in `dm-kit/adventures/<slug>/`: a map of the book in
+our own words, with its lines and pages, for the DM alone. The book stays the source.
+_Avoid_: adventure file, prep
+
+**Part**:
+A piece of an adventure that is prepared in full together: a chapter of a long book, or the whole of
+a short one.
+_Avoid_: act, chapter (a part may be several)
+
+**Outline**:
+One page on the whole adventure, parts not yet loaded included, so the DM can foreshadow.
+_Avoid_: summary, synopsis
+
+**Scene notes**:
+One file for one place or one event the party can be in, under ten fixed headings.
+_Avoid_: scene sheet (a sheet is a Foundry character sheet), scene card (a card is about one thing in
+the campaign)
+
+**Gap**:
+Something an adventure needs that Dustin's books, modules or maps do not give. It is said plainly
+and never filled by invention.
+_Avoid_: missing content, TODO
+
+**Tie**:
+A link between an adventure and Dustin's own campaign plan, kept in the pack's `ties.md` or the
+campaign plan. A load never makes one.
+_Avoid_: hook, adaptation

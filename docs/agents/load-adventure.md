@@ -1,0 +1,148 @@
+# Loading an adventure
+
+Dustin names an adventure he owns and says "load". A cloud thread reads the book and writes an
+**adventure pack** into `dm-kit/adventures/<slug>/`, its cards into `dm-kit/npcs/`, and the world
+change files that put its people and maps into Foundry; the PC step runs them when nobody plays.
+Brief: `project-files/briefs/adventure-loader.md` (Dustin's thirteen decisions, 2026-11-23: do not
+re-ask them). The pack's format and every rule its lint checks: `dm-kit/adventures/README.md`.
+
+## The rules a load keeps
+
+- **Dustin never reads a pack**, and nothing a load writes to him, to project memory or to a commit
+  message names a person, place or event of the adventure: counts, file names and gap kinds only,
+  with the title of a book or module that would fill a gap.
+- **Our own words.** No book text in the repo: a pack cites the book by line and page. `lint.mjs
+  --book` refuses five words in a row with three content words, or eight in a row, shared with it.
+- **Nothing new.** No new people, facts or fights. Where the book gives fewer than three routes to
+  a conclusion the players must reach, a load may add routes to a clue the book already has, each
+  marked `"ours": true` with the clue it reaches.
+- **Only what Dustin owns.** A creature, rule or item from a book he does not own is a gap, never
+  filled by invention. A creature with no printed numbers from a book he lacks gets a decision card
+  (decision 11): he buys it; the nearest owned creature stands in for that one case; or the scene
+  stays "can't be run as written". Until he answers it is the last.
+- **Actors only from a stat block**, the book's numbers unchanged. A person with no block gets a
+  card and no sheet. Cards start `met: false` with nothing under "Players know", "Feels about each
+  PC", "Promises, debts and grudges" or "What happened".
+- **Maps stay empty** (decision 6), prepared quietly (`go: false`): a ready map only when it has
+  every feature the scene's events need, else `make` or `build` to the book's layout, else words.
+- **No player character's name** anywhere in a pack (the lint reads them from the campaign log).
+- **Generic tools.** Nothing under `tools/adventure/` knows an adventure. A fix for one book is a
+  rule for every book.
+
+## Before the load
+
+1. Say the size before spending it: the book's text in KB and how many reads (about three of the
+   book and two of the pack). A long book loads a part at a time (decision 4).
+2. The book's text: `/mnt/project-files/wfrp-library/text/<file>.txt` (the PDF books). A module's
+   journal text is on the PC only (`dm-kit/books/foundry_<module>.txt`); that is Build 2.
+3. The compendium details: stage `C:\Users\daldr\FoundryMCP\adventure-loader\compendium-details.json`
+   through folder access and copy it to `tools/adventure/compendium-details.json` (git ignores it,
+   and the commit check refuses it: it holds the bestiaries' own numbers). It must be from the same
+   index run as the committed `tools/adventure/compendium-index.json`; the tools say when not.
+4. `tools/adventure/methods.json` must carry a passed `"trial"` (below). Until then
+   `build-change.mjs` refuses.
+
+## The steps
+
+Book text and `find.py` output are session scratch: keep them in the scratchpad, never commit them.
+
+1. **Find.** `python3 tools/adventure/find.py <book.txt> --out <scratch>/find.json`
+   (`--counts` prints only the counts; `--lines A-B` reads one part). Every stat block, named test,
+   handout mention, other book's title and reward line, with line and page. It is the checklist:
+   at the end each block, test and handout is in the pack or in `pack.json` `notUsed` with why.
+2. **Write** the pack: read the adventure whole (a long book: the outline pass reads it whole once,
+   then each part from its own pages), then `pack.json`, `outline.md`, the part, the scene notes,
+   `cast.json` (records with `block` lines and `actor.how`/`base` or `from`, no items yet), the
+   cards, `clues.json`, `clocks.json`, `handouts.json`, `gaps.json`, `maps.json`.
+3. **Match.** `node tools/adventure/match.mjs <slug> --find <scratch>/find.json --write` fills each
+   sheet's twelve numbers and items from the block, each item looked up by exact name
+   (`tools/adventure/aliases.json` holds the book words the Core itself equates, such as Sword for
+   Hand Weapon). An item it cannot find is a gap: add it to `gaps.json` (kind `item`), with the page
+   of its rule. A block it calls "differ" is a book block on that bestiary entry.
+4. **Maps.** For each scene where positions matter, list the features its events use
+   (`maps.json` `needs`), then choose: a module's own scene; a ready map from
+   `dm-kit/foundry/map-catalogue.json` whose own description has every need; a `make` or `build`
+   with the book's rooms; or words. Write each call to `prepare-maps.json`, always `go: false`.
+5. **Change files.** `node tools/adventure/build-change.mjs <slug> --thread "<this thread's title>"`
+   writes `world-changes/<date>-load-<slug>-actors.json` (the sheets, and a check that reads every
+   number back) and `world-changes/<date>-load-<slug>-map-folder.json` (the prepared maps into
+   `Places/<Title>`). An item whose way is "hand" is not made: add its gap (kind `hand`).
+6. **Lint.** `node tools/adventure/lint.mjs <slug> --book <book.txt> --find <scratch>/find.json`
+   until it prints no fault. `node --test tools/test/*.test.mjs` lints every pack again without the
+   book, and `node tools/world-change.mjs lint <file>` each change file.
+7. **Recheck.** Start one checker agent with a fresh context (model Sonnet; decision 8 needs no
+   new ask): give it the book's path, the pack's folder and the cards' paths, and nothing else.
+   Ask it to check each scene note, card, clue, clock and gap against the lines it cites, and to
+   list what is wrong, unsupported by the cited lines, or missing from the book's own scenes. Mend
+   the pack and send it back the list of mended files until it finds nothing.
+8. **Quiz.** The checker writes 20 questions from the book (not the pack), across every part
+   loaded: who, where, what happens if, what a test gives, what a clue shows, what a fight holds.
+   Put them in `quiz.json` (`questions: [{ n, q, a, page }]`). A second agent (Sonnet) gets
+   `dm-kit/CLAUDE.md` and the pack and no book, and answers each. The checker marks each `right`,
+   `wrong`, `missing` (the pack does not say) or `invented` (`marks: [{ n, mark }]`). Pass: 18
+   right and none invented. Mend what was missed and ask those again.
+9. **Report.** `node tools/adventure/report.mjs <slug> --write` writes `report.json` and seals the
+   pack (each file's hash in `pack.json` `files`, so a reload can tell a file the DM changed in
+   play). Its printout is the reply to Dustin, word for word; then the pointer in
+   `dm-kit/campaign-arc.md` (three lines: the pack's folder, its outline, the part to read) until
+   the table half of Build 1 is in.
+10. Commit with a message that names the thread and gives counts only, push, and ask for the PC
+    step (below).
+
+## The PC step for a load
+
+In this order, nobody playing (`docs/agents/pc-step.md` for the steps before and the spellings):
+
+1. `node tools/world-change.mjs run world-changes\<date>-load-<slug>-actors.json`: its own check
+   compares every number on every sheet with the book's. Report each failed check line.
+2. `node dm-kit/build-test/adventure-loader/prepare-maps.mjs <slug>` (what it would do), then
+   with `--go`. It writes `C:\Users\daldr\FoundryMCP\world-change-runs\adventure-loader\<slug>\prepare-maps-result.json`.
+3. `node tools/world-change.mjs picture "<place>"` for each place it printed; check each need it
+   listed "for the picture" is there, and that nothing stands on the map but what the Scene Maker
+   made. Report in words; name no hidden thing.
+4. `node tools/world-change.mjs run world-changes\<date>-load-<slug>-map-folder.json`.
+
+Back in the cloud: `node tools/adventure/report.mjs <slug> --write --numbers matched` (or
+`mismatch`), commit, and send Dustin the new reply.
+
+## The stat block trial
+
+Once, before the first load, and again after a WFRP4e system or World CLI update. It proves a
+printed stat block goes on a sheet with no question opening on the hidden login, and settles how
+each kind of item is made (`methods.json`). The plan and the verdict are pure code in
+`tools/adventure/trial.mjs` (`tools/test/adventure-trial.test.mjs`); the PC script only reads the
+world and writes files outside the repo. In the PC step, nobody playing, World CLI installed:
+
+    node dm-kit/build-test/adventure-loader/trial.mjs index
+    node dm-kit/build-test/adventure-loader/trial.mjs files
+    node tools/world-change.mjs run "<each file it printed, in order>"
+    node dm-kit/build-test/adventure-loader/trial.mjs check
+    node tools/world-change.mjs run "<the tidy file it printed>"
+
+`index` reads every owned pack (the name index and its details, in
+`C:\Users\daldr\FoundryMCP\adventure-loader\`) and asks World CLI once each for an actor and a
+compendium entry, to learn where its answers hold the numbers and an entry's data (`probe.json`).
+`files` writes four trial sheets' change files (A import, B data, C Wounds set by hand, D an item
+that may ask a question). A hang on D is the finding the brief allows, not a failure. `check`
+reads the sheets back and writes `trial-report.json` and `methods-suggested.json` in
+`C:\Users\daldr\FoundryMCP\world-change-runs\adventure-loader-trial\`.
+
+Back in the cloud, stage those two files and `compendium-index.json` through folder access. Copy
+`methods-suggested.json` over `tools/adventure/methods.json` when `"trial"` is set (keep the
+`note`), commit it with `compendium-index.json`, and tell Dustin in one line what passed and which
+kinds need a hand on the sheet (a gap kind `hand`). When the trial fails, report its lines to the
+coordinator before any pack is loaded.
+
+## The compendium index
+
+`tools/adventure/compendium-index.json` (committed) holds each owned pack's entries by name and
+type, with yes/no flags for how an item behaves when made. `compendium-details.json` (never
+committed) holds each bestiary entry's numbers and items, and what a talent's effect adds. Both come
+from `trial.mjs index`. After Dustin buys a module (`tools/premium-module.mjs` says so in its
+report), run that step again and commit the new name index.
+
+## Reloading
+
+A reload never overwrites play. `pack.json` `files` holds each file's hash as loaded: a file whose
+hash differs was changed by the DM in play, and the lint keeps only its shape rules. A reload
+rewrites only files whose hash still matches, adds the next part, and never touches `ties.md`.

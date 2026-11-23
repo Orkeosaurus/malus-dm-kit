@@ -1,0 +1,436 @@
+// The adventure pack's lint (adventure loader Build 1; brief project-files/briefs/adventure-loader.md, section 2
+// step 6). Needs no Foundry. Exit 1 on any fault.
+//
+//   node tools/adventure/lint.mjs <pack folder or slug> [--book <book text>] [--find <find.py output>]
+//   node tools/adventure/lint.mjs --all          every pack in dm-kit/adventures/ (node --test runs this too)
+//
+// It checks the pack's shape and size limits; every scene has its book lines; every cast member has a card or a
+// sheet; every clue belongs to a conclusion and every must-reach conclusion has three routes or says why not; a route
+// marked ours reaches a book clue; every gap says what the DM does instead; cards made by a load are not met and say
+// nothing of the players yet; report.json equals a fresh count; nothing in a pack names a player character.
+// --book: the copy check, where the book text is (no five words in a row with three content words, and no eight in a
+// row, shared with the book). --find: every stat block, named test and handout find.py found is in the pack or in
+// pack.json's "notUsed" with why. A file the DM has changed in play since the seal keeps only the shape rules.
+// GENERIC: it knows no adventure. The words in its messages are the pack's own ids and file names.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { ADVENTURES, KEYS, NPCS, ROOT, SCENE_HEADINGS, SCENE_KEYS, cli, fileHash, packDir, parseBookRef, parseCard, parseHead,
+  pcNames, readPack, sections, tryJson } from "./pack.mjs";
+import { countPack } from "./report.mjs";
+
+export const LIMITS = { outline: 4096, part: 8192, scene: 4096 };
+const GAP_KINDS = ["item", "hand", "book", "map", "handout", "adventure"];
+const MAP_CHOICES = ["ready", "make", "build", "book scene", "words"];
+const HANDOUT_HOW = ["text", "image", "poster", "module", "none"];
+const ACTOR_HOWS = ["unchanged", "book block", "stand-in"];
+const ID = /^[a-z0-9][a-z0-9-]*$/;
+const isStr = (s) => typeof s === "string" && s.trim() !== "";
+const isInt = (n, lo = 0) => Number.isInteger(n) && n >= lo;
+const ticks = (text) => [...String(text ?? "").matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+const bytes = (s) => Buffer.byteLength(String(s ?? ""), "utf8");
+
+function moodsKnown() {
+  const m = tryJson(path.join(ROOT, "dm-kit", "foundry", "soundscape-moods.json"));
+  return new Set(Object.keys(m?.moods ?? {}));
+}
+function catalogueIds() {
+  const c = tryJson(path.join(ROOT, "dm-kit", "foundry", "map-catalogue.json"));
+  return new Set((c?.maps ?? []).map((x) => x.id));
+}
+
+// ---------- the copy check (the world timeline's rule, tools/timeline/build-timeline.py shared_runs)
+
+const STOP = new Set(("the a an of and to in on at by for with from as is was were be been his her their its that this " +
+  "he she they it who which into but or not are has had have").split(" "));
+const toks = (s) => String(s ?? "").match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)?/gu) ?? [];
+
+export function bookGrams(bookText, n = 5) {
+  const st = toks(bookText).map((w) => w.toLowerCase());
+  const grams = new Set();
+  for (let i = 0; i + n <= st.length; i++) grams.add(st.slice(i, i + n).join(" "));
+  return grams;
+}
+
+export function sharedRuns(field, grams, n = 5, need = 3) {
+  const w = toks(field), wl = w.map((x) => x.toLowerCase()), out = [];
+  let i = 0;
+  while (i <= wl.length - n) {
+    if (grams.has(wl.slice(i, i + n).join(" "))) {
+      let j = i + n;
+      while (j < wl.length && grams.has(wl.slice(j - n + 1, j + 1).join(" "))) j++;
+      const run = w.slice(i, j);
+      const content = run.filter((x) => x[0] === x[0].toLowerCase() && x[0] !== x[0].toUpperCase() && !STOP.has(x.toLowerCase()));
+      if (content.length >= need || run.length >= 8) out.push(run.join(" "));
+      i = j;
+    } else i++;
+  }
+  return out;
+}
+
+// every string in a JSON value, with where it sits
+function strings(v, at, out = []) {
+  if (typeof v === "string") out.push([at, v]);
+  else if (Array.isArray(v)) v.forEach((x, i) => strings(x, `${at}[${i}]`, out));
+  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) strings(x, `${at}.${k}`, out);
+  return out;
+}
+
+// ---------- the lint
+
+export function lintPack(p, { pcs = [], book = null, find = null, catalogue = catalogueIds(), moods = moodsKnown(), npcs = NPCS } = {}) {
+  const errors = [], warnings = [];
+  const err = (where) => (m) => errors.push(`${where}: ${m}`);
+  const pk = p.pack;
+  if (!pk) return { errors: ["pack.json: missing or not JSON"], warnings };
+  const e = err("pack.json");
+  if (pk.version !== 1) e("version is not 1");
+  if (!isStr(pk.slug) || !ID.test(pk.slug)) e("slug is not lower-case words with hyphens");
+  else if (path.basename(p.dir) !== pk.slug) e(`slug "${pk.slug}" is not the folder's name "${path.basename(p.dir)}"`);
+  if (!isStr(pk.title)) e("no title");
+  if (pk.edition !== "4e") e('edition is not "4e" (the 2e books wait: decision 2)');
+  if (!["book", "module"].includes(pk.kind)) e('kind is "book" or "module"');
+  if (!isStr(pk.loader)) e("no loader version");
+  const src = pk.source ?? {};
+  if (!isStr(src.file)) e("source.file is missing");
+  if (!/^[0-9a-f]{64}$/.test(src.sha256 ?? "")) e("source.sha256 is not a SHA-256");
+  if (!isInt(src.lines, 1) || !isInt(src.pages, 1)) e("source.lines and source.pages are whole numbers");
+  const parts = Array.isArray(pk.parts) ? pk.parts : (e("parts is not a list"), []);
+  const partNos = new Set();
+  parts.forEach((x, i) => {
+    if (!isInt(x?.n, 1) || partNos.has(x.n)) e(`parts[${i}]: n is a new whole number`);
+    partNos.add(x?.n);
+    if (!isStr(x?.title)) e(`parts[${i}]: no title`);
+    if (typeof x?.loaded !== "boolean") e(`parts[${i}]: loaded is true or false`);
+    if (x?.loaded && !p.parts.some((f) => f.path === x.file)) e(`parts[${i}]: its file ${x.file} is not in parts/`);
+  });
+  for (const [i, n] of (pk.notUsed ?? []).entries()) {
+    if (!["block", "test", "handout", "map"].includes(n?.kind) || !isInt(n?.line, 1) || !isStr(n?.why)) e(`notUsed[${i}]: { kind: block|test|handout|map, line, why }`);
+  }
+
+  // changed in play since the seal: shape rules only
+  const sealed = pk.files ?? null;
+  const changed = (rel) => !!sealed && rel in sealed && sealed[rel] !== fileHash(p, rel, { npcs });
+  const inRange = (lines) => Array.isArray(lines) && lines.length === 2 && lines.every((n) => isInt(n, 1) && n <= (src.lines ?? Infinity)) && lines[0] <= lines[1];
+  const pageOk = (n) => isInt(n, 1) && n <= (src.pages ?? Infinity);
+
+  // outline and parts
+  if (p.outline === null) err("outline.md")("missing");
+  else if (bytes(p.outline) > LIMITS.outline && !changed("outline.md")) err("outline.md")(`${bytes(p.outline)} bytes, over ${LIMITS.outline}`);
+  for (const f of p.parts) if (bytes(f.text) > LIMITS.part && !changed(f.path)) err(f.path)(`${bytes(f.text)} bytes, over ${LIMITS.part}`);
+
+  // the cast
+  const cast = Array.isArray(p.cast) ? p.cast : (err("cast.json")("not a list"), []);
+  const castNames = new Set(), actorNames = new Set(), slugs = new Set();
+  cast.forEach((r, i) => {
+    const c = err(`cast.json [${i}]${r?.name ? ` "${r.name}"` : ""}`);
+    if (!isStr(r?.name)) return c("no name");
+    if (castNames.has(r.name)) c("name used twice");
+    castNames.add(r.name);
+    if (!isInt(r.count, 1)) c("count is a whole number, 1 or more");
+    if (r.card !== null && !(isStr(r.card) && ID.test(r.card))) c("card is a card slug or null");
+    if (r.card) { slugs.add(r.card); if (p.cards[r.card] === null) c(`its card npcs/${r.card}.md is not there`); }
+    if (!r.card && !r.actor) c("has neither a card nor a sheet: every cast member has one or the other");
+    if (r.block !== null && r.block !== undefined) {
+      if (!inRange(r.block.lines) || !pageOk(r.block.page)) c("block: { lines: [a, b], page } inside the book");
+    }
+    const a = r.actor;
+    if (a) {
+      actorNames.add(r.actorName ?? `${r.name} (${pk.title})`);
+      if (!ACTOR_HOWS.includes(a.how)) c(`actor.how is one of ${ACTOR_HOWS.join(", ")}`);
+      const ref = a.how === "unchanged" || a.how === "stand-in" ? a.from : a.base;
+      if (!isStr(ref?.pack) || !isStr(ref?.name)) c(`actor.${a.how === "book block" ? "base" : "from"} names a compendium pack and entry (run match.mjs)`);
+      if (r.folder !== `Adventures/${pk.title}`) c(`folder is "Adventures/${pk.title}"`);
+      if (a.how === "book block") {
+        if (!r.block) c("a book block needs the block's lines");
+        if (!a.numbers || KEYS.some((k) => !(k in a.numbers)) || Object.values(a.numbers).some((v) => v !== null && !isInt(v))) c("actor.numbers holds the twelve numbers");
+      }
+      if (a.how === "stand-in") {
+        if (!isStr(a.word?.words) || !/^\d{4}-\d{2}-\d{2}$/.test(a.word?.date ?? "")) c("a stand-in carries Dustin's words and their date (decision 11)");
+        if (!isStr(a.for)) c("a stand-in names the one scene it stands in for");
+      }
+      for (const [j, it] of (a.items ?? []).entries()) {
+        if (!isStr(it?.kind) || !isStr(it?.printed)) { c(`items[${j}]: kind and printed`); continue; }
+        if (it.from !== null && !(isStr(it.from?.pack) && isStr(it.from?.name))) c(`items[${j}] "${it.printed}": from is { pack, name } or null`);
+        if (it.from === null && !it.make && !it.skip) {
+          const g = (p.gaps ?? []).find((x) => ["item", "hand", "book"].includes(x.kind) && x.item === it.printed && (x.where ?? []).includes(r.name));
+          if (!g) c(`items[${j}] "${it.printed}" is in no owned compendium and gaps.json has no gap for it`);
+        }
+      }
+    } else if (r.actorName) c("actorName with no actor");
+  });
+  const castOrCard = new Set([...castNames, ...slugs]);
+
+  // cards made by this load
+  for (const [s, text] of Object.entries(p.cards)) {
+    if (text === null) continue;
+    const c = err(`npcs/${s}.md`);
+    const { head, sections: sec } = parseCard(text);
+    if (head.adventure !== pk.slug) { c(`its adventure line is not "${pk.slug}"`); continue; }
+    if (!isStr(head.name)) c("no name");
+    if (!isStr(head.source)) c("no source (the book and page)");
+    if (changed(`npcs/${s}.md`)) continue;                     // the DM keeps it in play now
+    if (String(head.met).toLowerCase() !== "false") c("a loaded card starts met: false (decision 9)");
+    if (!isStr(head.seen_as)) c("no seen_as: how the party would describe them before they know them");
+    if (/\?/.test(head.seen_token ?? "") || /\?/.test(head.seen_as ?? "")) c("seen_as and seen_token carry no question marks");
+    for (const k of ["players know", "feels about each pc", "promises, debts and grudges", "what happened"])
+      if (sec[k] && sec[k].replace(/^[-\s]*<[^>]*>\s*$/gm, "").trim()) c(`"${k}" is filled in: a load writes nothing there (decision 9)`);
+    const r = cast.find((x) => x.card === s);
+    const want = r?.actor ? (r.actorName ?? `${r.name} (${pk.title})`) : "";
+    if ((head.actor ?? "") !== want) c(want ? `actor is "${want}" (its sheet)` : "actor is empty: this person has no sheet");
+  }
+
+  // clues
+  const clueIds = new Set(), conclusionIds = new Set(), clueConclusion = new Map();
+  const conclusions = p.clues?.conclusions;
+  if (!Array.isArray(conclusions)) err("clues.json")("conclusions is not a list");
+  for (const [i, k] of (conclusions ?? []).entries()) {
+    const c = err(`clues.json conclusion ${k?.id ?? i}`);
+    if (!isStr(k?.id) || !ID.test(k.id) || conclusionIds.has(k.id) || clueIds.has(k.id)) c("id is new, lower-case words with hyphens");
+    conclusionIds.add(k?.id);
+    if (!isStr(k?.what)) c("no what");
+    if (typeof k?.must !== "boolean") c("must is true or false");
+    const clues = Array.isArray(k?.clues) ? k.clues : (c("clues is not a list"), []);
+    let routes = 0;
+    for (const x of clues) {
+      const cc = err(`clues.json clue ${x?.id}`);
+      if (!isStr(x?.id) || !ID.test(x.id) || clueIds.has(x.id) || conclusionIds.has(x.id)) cc("id is new, lower-case words with hyphens");
+      clueIds.add(x?.id); clueConclusion.set(x?.id, k?.id);
+      if (!isStr(x?.where) || !isStr(x?.shows)) cc("where and shows");
+      if (!pageOk(x?.page) || !inRange(x?.lines)) cc("a clue is the book's: its page and lines in the book (a load adds no new facts: decision 7)");
+      for (const [j, rt] of (x?.routes ?? []).entries()) {
+        routes++;
+        if (!isStr(rt?.by)) cc(`route ${j + 1}: no by (a skill or an action)`);
+        if (rt?.ours) {
+          const target = clues.find((y) => y.id === rt.reaches);
+          if (!target) cc(`route ${j + 1} is ours, so it names the book clue it reaches ("reaches"), in this conclusion`);
+        }
+      }
+      if (!(x?.routes ?? []).length) cc("no route to it");
+    }
+    if (k?.must && routes < 3 && !isStr(k.why)) c(`must be reached and has ${routes} route(s): three, or say why not ("why")`);
+  }
+
+  // clocks
+  const clockNames = new Set();
+  if (!Array.isArray(p.clocks)) err("clocks.json")("not a list");
+  for (const [i, k] of (p.clocks ?? []).entries()) {
+    const c = err(`clocks.json [${i}]${k?.name ? ` "${k.name}"` : ""}`);
+    if (!isStr(k?.name) || clockNames.has(k.name)) c("name is new");
+    clockNames.add(k?.name);
+    if (!isStr(k?.goal) || !isStr(k?.source)) c("goal and source (book and page)");
+    if (!Array.isArray(k?.steps) || !k.steps.length) c("no steps");
+    for (const [j, s] of (k?.steps ?? []).entries()) {
+      if (!isStr(s?.text) || !isStr(s?.trace)) c(`step ${j + 1}: text and trace`);
+      if (s?.inDays !== undefined && !isInt(s.inDays)) c(`step ${j + 1}: inDays is a whole number of days from the adventure's start`);
+      if (s?.inDays !== undefined && s?.on !== undefined) c(`step ${j + 1}: inDays or on, not both`);
+    }
+  }
+
+  // gaps and handouts
+  const gapIds = new Set();
+  if (!Array.isArray(p.gaps)) err("gaps.json")("not a list");
+  for (const [i, g] of (p.gaps ?? []).entries()) {
+    const c = err(`gaps.json ${g?.id ?? i}`);
+    if (!isStr(g?.id) || !ID.test(g.id) || gapIds.has(g.id)) c("id is new, lower-case words with hyphens");
+    gapIds.add(g?.id);
+    if (!GAP_KINDS.includes(g?.kind)) c(`kind is one of ${GAP_KINDS.join(", ")}`);
+    if (!isStr(g?.instead)) c("says what the DM does instead (instead)");
+    if (!Array.isArray(g?.where) || !g.where.length) c("where: the scenes and cast it bites on");
+    if ((g?.kind === "book" || g?.kind === "adventure") && !isStr(g?.fills)) c("a missing book or adventure is named by its title (fills)");
+    if (g?.kind === "book" && !g.settled && g.status !== "can't be run as written") c('until Dustin answers, the scene is "can\'t be run as written" (status; decision 11)');
+    if (g?.settled && (!isStr(g.settled.words) || !/^\d{4}-\d{2}-\d{2}$/.test(g.settled.date ?? ""))) c("settled carries Dustin's words and their date");
+  }
+  const handoutIds = new Set();
+  if (!Array.isArray(p.handouts)) err("handouts.json")("not a list");
+  for (const [i, h] of (p.handouts ?? []).entries()) {
+    const c = err(`handouts.json ${h?.id ?? i}`);
+    if (!isStr(h?.id) || !ID.test(h.id) || handoutIds.has(h.id)) c("id is new, lower-case words with hyphens");
+    handoutIds.add(h?.id);
+    if (!inRange(h?.lines) || !pageOk(h?.page)) c("lines and page in the book");
+    if (!HANDOUT_HOW.includes(h?.how)) c(`how is one of ${HANDOUT_HOW.join(", ")}`);
+    if (h?.how === "none" && !(p.gaps ?? []).some((g) => g.kind === "handout" && (g.where ?? []).includes(h.id))) c("not made: gaps.json needs a handout gap for it");
+  }
+
+  // scenes
+  const sceneIds = new Map();
+  const sceneRanges = [];
+  for (const s of p.scenes) {
+    const c = err(s.path);
+    const { head, body } = parseHead(s.text);
+    if (!head) { c("no head (--- scene, part, place, book, map, mood ---)"); continue; }
+    for (const k of SCENE_KEYS) if (!isStr(head[k])) c(`head has no ${k}`);
+    if (head.scene) {
+      if (!ID.test(head.scene)) c("scene id is lower-case words with hyphens");
+      if (sceneIds.has(head.scene)) c(`scene id "${head.scene}" is also ${sceneIds.get(head.scene)}`);
+      sceneIds.set(head.scene, s.path);
+    }
+    const n = Number(head.part);
+    if (!partNos.has(n)) c(`part ${head.part} is not one of pack.json's parts`);
+    else {
+      const pf = parts.find((x) => x.n === n);
+      const ptxt = p.parts.find((f) => f.path === pf?.file)?.text ?? "";
+      if (pf?.loaded && !ptxt.includes(s.path)) c(`its part's file ${pf.file} does not name it (${s.path})`);
+    }
+    const ref = parseBookRef(head.book);
+    if (!ref) c('book is "<text file>, lines a-b, pages p-q"');
+    else {
+      if (ref.file !== src.file) c(`book file ${ref.file} is not the pack's source ${src.file}`);
+      if (!inRange(ref.lines)) c(`book lines ${ref.lines.join("-")} are not inside the book (1-${src.lines})`);
+      if (!pageOk(ref.pages[0]) || !pageOk(ref.pages[1]) || ref.pages[0] > ref.pages[1]) c(`book pages ${ref.pages.join("-")} are not inside the book (1-${src.pages})`);
+      sceneRanges.push(ref.lines);
+    }
+    const map = String(head.map ?? "");
+    if (!/^(ready \S+|made|built|book scene ".+"|words only)$/.test(map)) c('map is ready <catalogue id> | made | built | book scene "<name>" | words only');
+    const rid = /^ready (\S+)$/.exec(map)?.[1];
+    if (rid && !catalogue.has(rid)) c(`map ${rid} is not in map-catalogue.json`);
+    if (!/^words only$/.test(map) && (head.place ?? "none") === "none") c("a scene with a map is prepared under a place name");
+    if (/^(ready|made|built)/.test(map) && !(p.maps ?? []).some((m) => m.scene === head.scene && m.place === head.place)) c(`maps.json has no entry for this scene under "${head.place}"`);
+    if (head.mood && !moods.has(head.mood)) c(`mood "${head.mood}" is not in soundscape-moods.json`);
+    if (changed(s.path)) continue;
+    if (bytes(s.text) > LIMITS.scene) c(`${bytes(s.text)} bytes, over ${LIMITS.scene}`);
+    const secs = sections(body);
+    const heads = secs.map((x) => x.heading);
+    if (heads.join("|") !== SCENE_HEADINGS.join("|")) c(`headings are, in order: ${SCENE_HEADINGS.join("; ")}`);
+    const sec = Object.fromEntries(secs.map((x) => [x.heading, x.text]));
+    for (const line of (sec["Who is here at the start"] ?? "").split("\n").filter((l) => /^\s*-/.test(l))) {
+      const first = /^\s*-\s*`([^`]+)`/.exec(line)?.[1];
+      if (!first || !castOrCard.has(first)) c(`"Who is here" line does not start with a cast name or card slug in backticks: ${line.trim().slice(0, 60)}`);
+    }
+    const put = /```json\s*\n([\s\S]*?)\n```/.exec(sec["Put them in"] ?? "")?.[1];
+    if (!put) { if (!/^none\.?$/i.test((sec["Put them in"] ?? "").trim())) c('"Put them in" holds one ```json cast call, or "None."'); }
+    else {
+      let call = null;
+      try { call = JSON.parse(put); } catch (x) { c(`"Put them in" is not JSON: ${x.message}`); }
+      if (call) {
+        if (call.action !== "cast" || !Array.isArray(call.who)) c('"Put them in" is { "action": "cast", "who": [...] }');
+        for (const w of call.who ?? []) {
+          if (!actorNames.has(w?.name)) c(`"Put them in" names "${w?.name}", which is no sheet in cast.json (actorName)`);
+          if (w?.card && !slugs.has(w.card)) c(`"Put them in" ties card "${w.card}", which is no card in cast.json`);
+          if (w?.hidden === false && !w?.as && !w?.label && !w?.known) c(`"Put them in": "${w?.name}" shows in view under its sheet name: give it as or label (a stranger by looks)`);
+        }
+      }
+    }
+    for (const id of ticks(sec["What can be found"])) if (!clueIds.has(id)) c(`"What can be found" names clue \`${id}\`, which clues.json does not have`);
+    for (const id of ticks(sec["Gaps here"])) if (!gapIds.has(id)) c(`"Gaps here" names gap \`${id}\`, which gaps.json does not have`);
+    for (const id of ticks(sec["Handouts"])) if (!handoutIds.has(id)) c(`"Handouts" names \`${id}\`, which handouts.json does not have`);
+  }
+  // every clue is somewhere the party can find it
+  const found = new Set(p.scenes.flatMap((s) => ticks(sections(parseHead(s.text).body).find((x) => x.heading === "What can be found")?.text)));
+  for (const id of clueIds) if (!found.has(id)) err("clues.json")(`clue ${id} is in no scene's "What can be found"`);
+  for (const [i, h] of (p.handouts ?? []).entries()) if (h?.scene && !sceneIds.has(h.scene)) err(`handouts.json ${h.id ?? i}`)(`scene ${h.scene} is not a scene`);
+  for (const [i, g] of (p.gaps ?? []).entries()) for (const w of g?.where ?? []) {
+    if (!sceneIds.has(w) && !castNames.has(w) && !handoutIds.has(w)) err(`gaps.json ${g.id ?? i}`)(`where "${w}" is no scene, cast name or handout`);
+  }
+
+  // maps
+  for (const [i, m] of (p.maps ?? []).entries()) {
+    const c = err(`maps.json [${i}]${m?.scene ? ` ${m.scene}` : ""}`);
+    if (!sceneIds.has(m?.scene)) c("scene is not a scene");
+    if (!MAP_CHOICES.includes(m?.choice)) c(`choice is one of ${MAP_CHOICES.join(", ")}`);
+    if (!Array.isArray(m?.needs)) c("needs: the features the scene's events use");
+    if (!isStr(m?.why)) c("why: the reason for the choice");
+    if (m?.choice === "ready" && !catalogue.has(m.catalogue)) c(`catalogue ${m.catalogue} is not in map-catalogue.json`);
+    if (["ready", "make", "build"].includes(m?.choice)) {
+      if (!isStr(m.place)) c("a prepared map has a place name");
+      const call = (p.prepare ?? []).find((x) => x.place === m.place)?.call;
+      if (!call) c(`prepare-maps.json has no call for "${m.place}"`);
+      else {
+        if (call.go !== false) c(`prepare-maps.json "${m.place}": go is false (prepared quietly)`);
+        if (call.place !== m.place) c(`prepare-maps.json "${m.place}": the call's place is "${call.place}"`);
+        if (m.choice === "ready" && (call.action !== "open" || call.map !== m.catalogue)) c(`prepare-maps.json "${m.place}": a ready map is opened from ${m.catalogue}`);
+        if (m.choice !== "ready" && call.action !== m.choice) c(`prepare-maps.json "${m.place}": the call is "${m.choice}"`);
+      }
+    }
+  }
+
+  // the quiz and the report
+  if (p.quiz) {
+    const q = p.quiz.questions ?? [];
+    if (q.length !== 20) err("quiz.json")(`${q.length} questions, not 20`);
+    for (const m of p.quiz.marks ?? []) if (!["right", "wrong", "missing", "invented"].includes(m.mark)) err("quiz.json")(`mark "${m.mark}" is right, wrong, missing or invented`);
+  }
+  if (p.report) {
+    const fresh = countPack(p);
+    const played = Object.keys(sealed ?? {}).filter((rel) => rel !== "report.json" && changed(rel));
+    if (JSON.stringify(p.report.counts) === JSON.stringify(fresh)) { /* as loaded */ }
+    else if (played.length) warnings.push(`report.json: its counts are the load's; ${played.length} file(s) changed in play since`);
+    else err("report.json")("its counts are not a fresh count of the pack: run node tools/adventure/report.mjs <pack> --write");
+  } else warnings.push("report.json: not written yet (report.mjs --write)");
+
+  // nothing names a player character
+  if (pcs.length) {
+    const rx = new RegExp(`\\b(${pcs.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "i");
+    const texts = [["outline.md", p.outline], ...p.parts.map((f) => [f.path, f.text]), ...p.scenes.map((f) => [f.path, f.text]),
+      ...Object.entries(p.cards).map(([s, t]) => [`npcs/${s}.md`, t]),
+      ...["cast", "clues", "clocks", "maps", "handouts", "gaps", "quiz", "prepare"].map((k) => [`${k}.json`, JSON.stringify(p[k] ?? null)])];
+    for (const [where, t] of texts) {
+      if (!t || changed(where)) continue;
+      const m = rx.exec(t);
+      if (m) err(where)(`names a player character ("${m[1]}"): a pack is about the adventure, never the party`);
+    }
+  }
+
+  // the copy check, where the book text is
+  if (book !== null) {
+    const grams = bookGrams(book);
+    const texts = [["outline.md", p.outline], ...p.parts.map((f) => [f.path, f.text]), ...p.scenes.map((f) => [f.path, parseHead(f.text).body]),
+      ...Object.entries(p.cards).map(([s, t]) => [`npcs/${s}.md`, t])];
+    for (const [where, t] of texts) for (const run of sharedRuns(t, grams)) err(where)(`shares a run of words with the book: "${run.slice(0, 70)}"`);
+    for (const k of ["cast", "clues", "clocks", "maps", "handouts", "gaps", "quiz"]) {
+      for (const [at, s] of strings(p[k], k)) {
+        if (/\.(printed|name|n)$/.test(at) || /\.from\./.test(at)) continue;      // names of game items and people are data
+        for (const run of sharedRuns(s, grams)) err(`${k}.json`)(`${at} shares a run of words with the book: "${run.slice(0, 70)}"`);
+      }
+    }
+  }
+
+  // the checklist: what find.py found is in the pack or set aside with why
+  if (find) {
+    if (find.sha256 !== src.sha256) err("pack.json")("source.sha256 is not the hash of the text find.py read");
+    const notUsed = (kind, line) => (pk.notUsed ?? []).some((n) => n.kind === kind && n.line === line);
+    const inScenes = (line) => sceneRanges.some(([a, b]) => a <= line && line <= b);
+    for (const b of find.blocks ?? []) {
+      if (!cast.some((r) => r.block && r.block.lines[0] <= b.line && b.line <= r.block.lines[1]) && !notUsed("block", b.line))
+        err("checklist")(`the stat block at line ${b.line} is in no cast record and not in notUsed`);
+    }
+    for (const t of find.tests ?? []) if (!inScenes(t.line) && !notUsed("test", t.line)) err("checklist")(`the test at line ${t.line} is in no scene's book lines and not in notUsed`);
+    for (const m of (find.mentions ?? []).filter((x) => x.kind === "handout")) {
+      const inH = (p.handouts ?? []).some((h) => Array.isArray(h.lines) && h.lines[0] - 3 <= m.line && m.line <= h.lines[1] + 3);
+      if (!inH && !notUsed("handout", m.line)) err("checklist")(`the handout at line ${m.line} is in no handouts.json entry and not in notUsed`);
+    }
+  }
+  return { errors, warnings };
+}
+
+export function lintDir(dir, opts = {}) {
+  return lintPack(readPack(dir, { npcs: opts.npcs ?? NPCS }), opts);
+}
+
+export function allPacks(root = ADVENTURES) {
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(path.join(root, d.name, "pack.json")))
+    .map((d) => path.join(root, d.name));
+}
+
+async function main(argv) {
+  const { pos, opt } = cli(argv.slice(2), ["book", "find"]);
+  const dirs = opt.all ? allPacks() : [packDir(pos[0])];
+  const pcs = pcNames();
+  let bad = 0;
+  for (const dir of dirs) {
+    const book = opt.book ? readFileSync(opt.book, "utf8") : null;
+    const find = opt.find ? JSON.parse(readFileSync(opt.find, "utf8")) : null;
+    const { errors, warnings } = lintDir(dir, { pcs, book, find });
+    for (const w of warnings) console.log(`warning  ${path.basename(dir)}: ${w}`);
+    for (const x of errors) console.log(`FAULT    ${path.basename(dir)}: ${x}`);
+    console.log(`${errors.length ? "FAIL" : "ok  "}     ${path.basename(dir)}: ${errors.length} faults${book ? ", copy check run" : ""}${find ? ", checklist run" : ""}`);
+    if (errors.length) bad++;
+  }
+  if (!dirs.length) console.log("no packs in dm-kit/adventures/");
+  return bad ? 1 : 0;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  main(process.argv).then((c) => process.exit(c), (e) => { console.error(e.message); process.exit(2); });
+}

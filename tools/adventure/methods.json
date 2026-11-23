@@ -1,0 +1,26 @@
+{
+ "note": "How build-change.mjs puts each item of a printed stat block on a sheet through World CLI, and how its check reads the sheet back (adventure loader Build 1, brief project-files/briefs/adventure-loader.md section 3, 'First thing the build proves'). The stat block trial in the sandbox (dm-kit/build-test/adventure-loader/trial.mjs) settles each line; until it has passed, 'trial' is null and build-change.mjs writes no load's change file. Ways: import = actor.item.import-from-compendium with a patch; data = make the item from the compendium entry's own data (a read, then actor.item.create), then patch it; update = the base already carries it, change its value; hand = not made: a gap 'needs a hand on the sheet'. The paths (data, check, wounds.autoCalc) are guesses until the trial's index step reads World CLI's own answers; trial.mjs check writes methods-suggested.json with what it found.",
+ "trial": null,
+ "items": {
+  "onBase": "update",
+  "found": "import",
+  "asks": "hand",
+  "plain": "data"
+ },
+ "byKind": {},
+ "data": {
+  "system": "entry.system",
+  "effects": "entry.effects"
+ },
+ "check": {
+  "include": [
+   "prepared"
+  ],
+  "char": "actor.system.characteristics.{k}.value",
+  "m": "actor.system.details.move.value",
+  "w": "actor.system.status.wounds.max"
+ },
+ "wounds": {
+  "autoCalc": "system.settings.autoCalc.wounds"
+ }
+}

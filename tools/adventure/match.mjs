@@ -1,0 +1,170 @@
+// Match an adventure pack's cast against the owned compendia (adventure loader Build 1; brief
+// project-files/briefs/adventure-loader.md, section 2 "Making a pack", step 3).
+//
+//   node tools/adventure/match.mjs <pack folder or slug> --find <find.py output> [--index <file>] [--write]
+//
+// For each cast record with a stat block, it fills `actor` from the block find.py read: the base entry's pack, the
+// twelve numbers, and each printed trait, skill, talent, spell and trapping looked up by exact name in
+// tools/adventure/compendium-index.json (names, types and pack ids; a PC step writes it) with the bestiaries' own
+// numbers from compendium-details.json (staged from the PC, never committed). A record the load
+// thread marked `"how": "unchanged"` (the book takes the block whole from a bestiary) is checked against that entry's
+// own numbers; if they differ it becomes a book block on that entry. An item not found has `"from": null` and is a
+// gap (a trapping not found is made as a plain trapping instead, as World CLI's trial showed is safe).
+// Without --write it only prints what it would do (counts and names of game items, never book text).
+// GENERIC: it knows no adventure, book or creature.
+import { writeFileSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, cli, fold, loadIndex, lookup, packDir, pick, readJson, tryJson } from "./pack.mjs";
+
+const SKIP_TRAPPING = /^(?:\d+\s*)?(?:gold crowns?|silver shillings?|shillings?|brass pennies|pennies|gc|ss|bp)$/i;
+
+function singular(s) {
+  if (/ies$/i.test(s)) return s.replace(/ies$/i, "y");
+  if (/(?:ss|us)$/i.test(s)) return s;
+  return s.replace(/s$/i, "");
+}
+
+// The names to try for one printed item, best first.
+function candidates(kind, it, aliases) {
+  const out = [];
+  const add = (n) => { if (n && !out.includes(n)) out.push(n); };
+  if (kind === "skill" || kind === "talent") {
+    if (it.spec) add(`${it.name} (${it.spec})`);
+    add(it.name);
+  } else if (kind === "trait") {
+    add(it.name);
+    if (it.spec) add(`${it.name} (${it.spec})`);
+  } else if (kind === "trapping") {
+    add(it.name);
+    if (it.spec) add(`${it.name} (${it.spec})`);
+    add(singular(it.name));
+    const head = it.name.split(/\s+(?:with|and|of)\s+/i)[0];
+    add(head); add(singular(head));
+  } else add(it.name);
+  for (const n of [...out]) if (aliases[n]) add(aliases[n]);
+  return out;
+}
+
+// One printed item -> its record in the cast (`from` null when no owned entry has that name).
+export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
+  const kind = KIND_OF_LIST[list] ?? list;
+  const rec = { kind, printed: it.printed ?? it.name };
+  let name = it.name, qty = null;
+  if (kind === "trapping") {
+    const q = /^(\d+)\s+(.+)$/.exec(it.printed ?? it.name);
+    if (q) { qty = Number(q[1]); name = q[2]; }
+  }
+  const item = { ...it, name };
+  for (const n of candidates(kind, item, aliases)) {
+    const hit = pick(lookup(index, n, { types: LIST_TYPES[list] ?? null }), { prefer });
+    if (hit) {
+      rec.name = hit.name;
+      rec.from = { pack: hit.pack, name: hit.name };
+      rec.type = hit.entry.t;
+      if (n !== item.name && aliases[item.name] === n) rec.alias = `${item.name} is a ${n} (tools/adventure/aliases.json)`;
+      if (hit.note) rec.note = hit.note;
+      if (hit.entry.ask) rec.asks = true;
+      if (hit.entry.e) rec.effects = hit.entry.e;
+      if (hit.entry.mods) rec.mods = hit.entry.mods;
+      if (hit.entry.c) rec.characteristic = hit.entry.c;
+      break;
+    }
+  }
+  if (!rec.from) { rec.name = item.name; rec.from = null; }
+  // what goes on the sheet with it
+  if (kind === "skill") {
+    if (it.value !== undefined) rec.total = Number(it.value);
+    if (rec.from && rec.from.name !== `${it.name}${it.spec ? ` (${it.spec})` : ""}` && it.spec) rec.spec = it.spec;
+  } else if (kind === "talent") {
+    if (it.value !== undefined) rec.times = Number(it.value);
+    if (it.spec && rec.from?.name === it.name) rec.spec = it.spec;
+  } else if (kind === "trait") {
+    const v = it.value ?? it.spec;
+    if (v !== undefined) rec.spec = String(v);
+    if (it.value !== undefined && it.spec) rec.label = it.spec;          // "Weapon (Claws) +8": what it is
+  } else if (kind === "trapping") {
+    if (qty) rec.qty = qty;
+    if (!rec.from) { rec.make = "trapping"; rec.why = "no owned entry by that name: a plain trapping of that name, as printed"; }
+  }
+  return rec;
+}
+
+const blockAt = (find, lines) => (find?.blocks ?? []).find((b) => lines && b.line >= lines[0] && b.line <= lines[1]) ?? null;
+
+// The whole cast: returns { cast, report } and never touches a record that has no block or a stand-in.
+export function matchCast(cast, find, index, { title, aliases = {}, prefer = [] } = {}) {
+  const report = { matched: 0, unchanged: 0, toBook: 0, items: 0, found: 0, plain: 0, gaps: [], problems: [] };
+  const out = cast.map((r0) => {
+    const r = JSON.parse(JSON.stringify(r0));
+    if (!r.block || !r.actor || r.actor.how === "stand-in") return r;
+    const blk = blockAt(find, r.block.lines);
+    if (!blk) { report.problems.push(`${r.name}: no stat block found at lines ${r.block.lines.join("-")}`); return r; }
+    if (!blk.numbers) { report.problems.push(`${r.name}: the block at line ${blk.line} has no row of twelve numbers`); return r; }
+    report.matched++;
+    r.actorName ??= title ? `${r.name} (${title})` : r.name;
+    const numbers = r.actor.numbers ?? blk.numbers;
+    const baseRef = r.actor.how === "unchanged" ? r.actor.from : r.actor.base;
+    const baseHit = baseRef ? pick(lookup(index, baseRef.name, { doc: "Actor" }).filter((h) => !baseRef.pack || h.pack === baseRef.pack), { prefer }) : null;
+    if (!baseHit) {
+      report.problems.push(`${r.name}: no owned actor named "${baseRef?.name}" to build on`);
+      return r;
+    }
+    const base = { pack: baseHit.pack, name: baseHit.name };
+    if (r.actor.how === "unchanged") {
+      const e = baseHit.entry;
+      const theirs = e.ch ? { m: e.m, ...e.ch, w: e.w } : null;
+      const same = theirs && KEYS.every((k) => numbers[k] === null || theirs[k] === numbers[k]);
+      if (same) { r.actor = { how: "unchanged", from: base }; report.unchanged++; return r; }
+      report.toBook++;
+      r.actor = { how: "book block", base, note: theirs ? `the book's numbers differ from ${base.name}'s (${KEYS.filter((k) => theirs[k] !== numbers[k]).join(", ")})` : `${base.name} has no numbers in the index` };
+    } else r.actor = { how: "book block", base };
+    r.actor.numbers = Object.fromEntries(KEYS.map((k) => [k, numbers[k] ?? null]));
+    const use = new Set((r.useOptional ?? []).map(fold));
+    const items = [];
+    for (const [list, its] of Object.entries(blk.lists ?? {})) {
+      for (const it of its) {
+        if (list === "optional" && !use.has(fold(it.name))) continue;
+        if (list === "trappings" && SKIP_TRAPPING.test(it.printed ?? it.name)) {
+          items.push({ kind: "money", printed: it.printed, from: null, skip: "coin is the purse, not an item; the scene notes say what they carry" });
+          continue;
+        }
+        const rec = matchItem(index, list === "optional" ? "traits" : list, it, { aliases, prefer });
+        if (list === "optional") rec.optional = true;
+        const onBase = (baseHit.entry.items ?? []).some(([n, t]) => n === rec.name && (!rec.type || t === rec.type));
+        if (onBase) rec.onBase = true;
+        report.items++;
+        if (rec.from) report.found++;
+        else if (rec.make) report.plain++;
+        else report.gaps.push({ cast: r.name, kind: rec.kind, item: rec.printed });
+        items.push(rec);
+      }
+    }
+    r.actor.items = items;
+    return r;
+  });
+  return { cast: out, report };
+}
+
+async function main(argv) {
+  const { pos, opt } = cli(argv.slice(2), ["find", "index", "details"]);
+  const dir = packDir(pos[0]);
+  const findFile = opt.find;
+  if (!findFile) throw new Error("--find <find.py output> is needed");
+  const index = loadIndex(opt.index ?? INDEX_FILE, { details: opt.details ?? DETAILS_FILE, needDetails: true });
+  const pack = readJson(path.join(dir, "pack.json"));
+  const castFile = path.join(dir, "cast.json");
+  const { cast, report } = matchCast(readJson(castFile), readJson(findFile), index,
+    { title: pack.title, aliases: tryJson(ALIASES_FILE)?.items ?? {}, prefer: pack.module ? [pack.module] : [] });
+  console.log(`matched ${report.matched} stat blocks (${report.unchanged} unchanged from a bestiary, ${report.toBook} differ from theirs); ` +
+    `${report.items} items: ${report.found} found, ${report.plain} plain trappings, ${report.gaps.length} not in the owned compendia`);
+  for (const g of report.gaps) console.log(`  gap: ${g.cast}: ${g.kind} "${g.item}"`);
+  for (const p of report.problems) console.log(`  PROBLEM: ${p}`);
+  if (opt.write) { writeFileSync(castFile, JSON.stringify(cast, null, 1) + "\n"); console.log(`wrote ${castFile}`); }
+  else console.log("(nothing written: --write writes cast.json)");
+  return report.problems.length ? 1 : 0;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  main(process.argv).then((c) => process.exit(c), (e) => { console.error(e.message); process.exit(2); });
+}

@@ -1,0 +1,179 @@
+// Tests for the adventure loader's match.mjs and build-change.mjs (adventure loader Build 1; brief
+// project-files/briefs/adventure-loader.md, section 2 steps 3 and 5). Made-up index, blocks and cast
+// (tools/test/adventure-fixture.mjs). Run anywhere with Node 18+:  node --test tools/test/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { matchCast, matchItem } from "../adventure/match.mjs";
+import { buildChange, woundsByFormula, ratingStyle } from "../adventure/build-change.mjs";
+import { lint } from "../world-cli/runner.mjs";
+import { loadRegistry, makeRules } from "../world-cli/rules.mjs";
+import { CAST_IN, FIND, INDEX, METHODS_PASSED, SLUG, TITLE } from "./adventure-fixture.mjs";
+
+const ALIASES = { Sword: "Hand Weapon" };
+const registry = loadRegistry();
+const rules = makeRules(registry);
+const matched = () => matchCast(CAST_IN, FIND, INDEX, { title: TITLE, aliases: ALIASES });
+const pack = { slug: SLUG, title: TITLE, loader: "1" };
+
+test("an item is found by its exact name, a grouped skill by its base, a sword by the Core's own word", () => {
+  const sk = matchItem(INDEX, "skills", { printed: "Melee (Basic) 51", name: "Melee", spec: "Basic", value: "51" });
+  assert.deepEqual([sk.from, sk.total, sk.characteristic, sk.spec], [{ pack: "wfrp4e-core.items", name: "Melee (Basic)" }, 51, "ws", undefined]);
+  const lore = matchItem(INDEX, "skills", { printed: "Lore (Made-up Town) 37", name: "Lore", spec: "Made-up Town", value: "37" });
+  assert.deepEqual([lore.from.name, lore.spec, lore.characteristic], ["Lore", "Made-up Town", "int"]);
+  const sw = matchItem(INDEX, "trappings", { printed: "Sword", name: "Sword" }, { aliases: ALIASES });
+  assert.equal(sw.from.name, "Hand Weapon");
+  assert.match(sw.alias, /Sword is a Hand Weapon/);
+  const claws = matchItem(INDEX, "traits", { printed: "Weapon (Claws) +8", name: "Weapon", spec: "Claws", value: "+8" });
+  assert.deepEqual([claws.from.name, claws.spec, claws.label], ["Weapon", "+8", "Claws"]);
+});
+
+test("two packs with one name: the Core's is taken, and it says so", () => {
+  const d = matchItem(INDEX, "trappings", { printed: "Dagger", name: "Dagger" });
+  assert.equal(d.from.pack, "wfrp4e-core.items");
+  assert.match(d.note, /2 entries named "Dagger"; took wfrp4e-core's/);
+});
+
+test("not owned: a trait is a gap, a trapping is made plain, coin is skipped, a question-asker is marked", () => {
+  const { cast, report } = matched();
+  const brute = cast.find((r) => r.name === "Made-up Brute");
+  const by = (p) => brute.actor.items.find((x) => x.printed === p);
+  assert.equal(by("Fly 10").from, null);
+  assert.equal(by("Fly 10").make, undefined);
+  assert.equal(by("Toll box").make, "trapping");
+  assert.ok(by("26 Silver Shillings").skip);
+  assert.equal(by("Acute Sense (Sight)").asks, true);
+  assert.equal(by("Weapon +8").onBase, true);
+  assert.deepEqual(report.gaps, [{ cast: "Made-up Brute", kind: "trait", item: "Fly 10" }]);
+});
+
+test("unchanged from a bestiary only when every number agrees; otherwise the book's block on that entry", () => {
+  const { cast, report } = matched();
+  assert.deepEqual(cast.find((r) => r.name === "Made-up Wolf").actor, { how: "unchanged", from: { pack: "wfrp4e-core.bestiary", name: "Made-up Wolf" } });
+  const old = cast.find((r) => r.name === "Made-up Old Wolf").actor;
+  assert.equal(old.how, "book block");
+  assert.match(old.note, /differ from Made-up Wolf's \(ws, t, w\)/);
+  assert.equal(old.numbers.w, 14);
+  assert.equal(report.unchanged, 1);
+  assert.equal(report.toBook, 1);
+  assert.equal(cast.find((r) => r.name === "Made-up Ferry Girl").actor, null, "a person with no block keeps no actor");
+});
+
+test("a block that is not there is a problem, never a guess", () => {
+  const { report } = matchCast([{ ...CAST_IN[0], block: { lines: [90, 95], page: 4 } }], FIND, INDEX, { title: TITLE });
+  assert.match(report.problems[0], /no stat block found at lines 90-95/);
+});
+
+test("wounds by the Core sum, Hardy and Size included", () => {
+  assert.equal(woundsByFormula({ s: 43, t: 38, wp: 36 }), 4 + 6 + 3);
+  assert.equal(woundsByFormula({ s: 43, t: 38, wp: 36 }, [{ kind: "talent", name: "Hardy", times: 1 }]), 16);
+  assert.equal(woundsByFormula({ s: 50, t: 50, wp: 20 }, [{ kind: "trait", name: "Size", spec: "Large" }]), (5 + 10 + 2) * 2);
+});
+
+test("the change file refuses until the stat block trial has passed", () => {
+  const { cast } = matched();
+  assert.throws(() => buildChange({ pack, cast, index: INDEX, methods: { ...METHODS_PASSED, trial: null }, date: "2026-11-23" }), /stat block trial has not passed/);
+});
+
+test("the change file passes the runner's lint and checks every number", () => {
+  const { cast } = matched();
+  const { change, gaps, problems, file } = buildChange({ pack, cast, index: INDEX, methods: METHODS_PASSED, date: "2026-11-23" });
+  assert.deepEqual(problems, []);
+  assert.equal(file, "2026-11-23-load-made-up-toll-actors.json");
+  const r = lint(change, { registry, rules, fileName: file });
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.warnings, []);
+  assert.equal(change.check.length, 3, "one check per sheet: the brute, the wolf, the old wolf");
+  for (const c of change.check) assert.equal(Object.keys(c.expect.equals).length, 12);
+  // a gap for the trait nobody owns, a hand for the talent that asks
+  assert.deepEqual(gaps.map((g) => [g.kind, g.item]), [["item", "Fly 10"], ["hand", "Acute Sense (Sight)"]]);
+});
+
+test("the brute's sheet: the book's numbers less what its talents add, its base's extras taken off", () => {
+  const { cast } = matched();
+  const { change } = buildChange({ pack, cast, index: INDEX, methods: METHODS_PASSED, date: "2026-11-23" });
+  const imp = change.steps.find((s) => s.id === "a-made-up-brute");
+  assert.equal(imp.params.patch.name, `Made-up Brute (${TITLE})`);
+  assert.equal(imp.params.patch.system.characteristics.s.initial, 43 - 5, "Very Strong adds 5 to S");
+  assert.equal(imp.params.patch.system.characteristics.ws.initial, 41);
+  assert.equal(imp.params.patch.system.details.move.value, 4);
+  assert.equal(imp.params.patch.system.status, undefined, "13 is the Core sum for these numbers: automatic Wounds stay on");
+  assert.deepEqual(imp.params.patch.flags.world, { adventure: SLUG, adventureLoader: "1", adventureCast: "Made-up Brute" });
+  const notes = change.steps.filter((s) => s.id.startsWith("a-made-up-brute-")).map((s) => s.note ?? s.command);
+  assert.ok(change.steps.some((s) => s.remove && /Leather Jack/.test(s.note)), "the base's jerkin goes: the book's block has none");
+  assert.ok(!change.steps.some((s) => s.remove && /Hand Weapon/.test(s.note)), "the base's Hand Weapon stays: the book's sword is one");
+  assert.ok(change.steps.some((s) => s.command === "actor.item.update" && s.note === "Charm: the base's, not in the book's block"), "a base skill not in the block goes back to no advances");
+  const melee = change.steps.find((s) => s.note === "Melee (Basic) 51");
+  assert.equal(melee.command, "actor.item.update", "the base already has the skill");
+  assert.equal(melee.params.patch.system.advances.value, 10);
+  const lore = change.steps.find((s) => s.note === "Lore (Made-up Town) 37");
+  assert.equal(lore.command, "actor.item.import-from-compendium");
+  assert.equal(lore.params.patch.name, "Lore (Made-up Town)");
+  assert.equal(lore.params.patch.system.advances.value, 10);
+  const weap = change.steps.find((s) => s.note === "Weapon +8");
+  assert.equal(weap.params.patch.system.specification.value, "+8", "the compendium writes ratings with a plus");
+  assert.equal(change.steps.find((s) => s.note === "Dealmaker 2").params.patch.system.advances.value, 2);
+  assert.match(change.steps.find((s) => /^Toll box/.test(s.note ?? "")).command, /actor\.item\.create/);
+  assert.ok(notes.length > 5);
+});
+
+test("Wounds the Core sum does not give are set by hand, with automatic Wounds off", () => {
+  const { cast } = matched();
+  const { change } = buildChange({ pack, cast, index: INDEX, methods: METHODS_PASSED, date: "2026-11-23" });
+  const old = change.steps.find((s) => s.id === "a-made-up-old-wolf");
+  assert.deepEqual(old.params.patch.system.status, { wounds: { value: 14, max: 14 } });
+  assert.equal(old.params.patch.system.settings.autoCalc.wounds, false);
+  const wolf = change.steps.find((s) => s.id === "a-made-up-wolf");
+  assert.equal(wolf.params.patch.system, undefined, "an unchanged entry is imported as it is");
+});
+
+test("the data way reads the entry and makes the item from it, then sets its value", () => {
+  const { cast } = matched();
+  const methods = { ...METHODS_PASSED, byKind: { skill: "data" } };
+  const { change } = buildChange({ pack, cast, index: INDEX, methods, date: "2026-11-23" });
+  const i = change.steps.findIndex((s) => s.note === "Lore (Made-up Town) 37");
+  assert.equal(change.steps[i - 1].read, "compendium.get");
+  assert.deepEqual(change.steps[i].params.data.system, { $from: `${change.steps[i].id}-src.entry.system` });
+  assert.equal(change.steps[i + 1].params.patch.system.advances.value, 10);
+  assert.deepEqual(lint(change, { registry, rules, fileName: "2026-11-23-load-made-up-toll-actors.json" }).errors, []);
+});
+
+test("rating style is read from the bestiary entries", () => {
+  assert.equal(ratingStyle(INDEX, "Bite"), "plus");
+  assert.equal(ratingStyle(INDEX, "Armour"), null);
+});
+
+test("the committed index holds names only; the details file adds the numbers, and must be from the same run", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { loadIndex } = await import("../adventure/pack.mjs");
+  const d = mkdtempSync(path.join(os.tmpdir(), "adv-index-"));
+  const names = { version: 1, made: "2026-11-23T00:00:00Z", packs: { "x.bestiary": { module: "x", type: "Actor", entries: [{ n: "Made-up Wolf", t: "creature" }] } } };
+  const details = { version: 1, made: names.made, packs: { "x.bestiary": [{ n: "Made-up Wolf", t: "creature", m: 8, w: 10, ch: { ws: 40 } }] } };
+  writeFileSync(path.join(d, "i.json"), JSON.stringify(names));
+  writeFileSync(path.join(d, "d.json"), JSON.stringify(details));
+  assert.deepEqual(loadIndex(path.join(d, "i.json"), { details: path.join(d, "d.json") }).packs["x.bestiary"].entries[0], { n: "Made-up Wolf", t: "creature", m: 8, w: 10, ch: { ws: 40 } });
+  assert.equal(loadIndex(path.join(d, "i.json"), { details: path.join(d, "none.json") }).packs["x.bestiary"].entries[0].ch, undefined);
+  assert.throws(() => loadIndex(path.join(d, "i.json"), { details: path.join(d, "none.json"), needDetails: true }), /stage compendium-details\.json/);
+  writeFileSync(path.join(d, "d.json"), JSON.stringify({ ...details, made: "2026-11-24T00:00:00Z" }));
+  assert.throws(() => loadIndex(path.join(d, "i.json"), { details: path.join(d, "d.json") }), /not from the same run/);
+});
+
+test("the trial names its own folders, and the check looks there", () => {
+  const { cast } = matched();
+  const { change } = buildChange({ pack, cast, index: INDEX, methods: METHODS_PASSED, date: "2026-11-23", folders: ["Adventure loader trial", "Ladder"] });
+  assert.deepEqual(change.steps.slice(0, 2).map((s) => s.params.data.name), ["Adventure loader trial", "Ladder"]);
+  assert.ok(change.check.every((c) => c.params.actorId.$id.in === "Ladder"));
+});
+
+test("the map folder file moves each prepared place into Places/<Title>, and lints clean", async () => {
+  const { mapFolderChange } = await import("../adventure/build-change.mjs");
+  const prepare = [{ scene: "s01", place: "The Made-up Toll", call: { action: "open", place: "The Made-up Toll", map: "town-street", go: false } },
+    { scene: "s03", place: "The Made-up Cellar", call: { action: "make", place: "The Made-up Cellar", kind: "cave", go: false } }];
+  const { change, file } = mapFolderChange({ pack, prepare, date: "2026-11-23" });
+  assert.equal(file, "2026-11-23-load-made-up-toll-map-folder.json");
+  assert.deepEqual(change.steps.filter((s) => s.command === "scene.update").map((s) => s.params.sceneId.$id), [{ scene: "The Made-up Toll", in: "Places" }, { scene: "The Made-up Cellar", in: "Places" }]);
+  assert.equal(change.steps[1].params.data.name, TITLE);
+  assert.deepEqual(lint(change, { registry, rules, fileName: file }).errors, []);
+  assert.equal(mapFolderChange({ pack, prepare: [], date: "2026-11-23" }), null);
+});

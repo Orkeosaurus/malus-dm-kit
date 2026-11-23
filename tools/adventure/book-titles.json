@@ -1,0 +1,18 @@
+{
+ "note": "Warhammer Fantasy Roleplay book and module titles that find.py looks for in an adventure's text, so a load sees where an adventure leans on another book (adventure loader, brief project-files/briefs/adventure-loader.md, section 2 step 1). Titles only, owned or not; whether Dustin owns one is digests/library-index.md's to say. Add a title when a book names one that is missing.",
+ "titles": [
+  "Core Rulebook", "WFRP Core", "Starter Set", "Game Master's Screen", "GM Screen",
+  "Up in Arms", "Winds of Magic", "Archives of the Empire", "Rough Nights & Hard Days", "Rough Nights and Hard Days",
+  "Enemy in Shadows", "Death on the Reik", "Power Behind the Throne", "The Horned Rat", "Empire in Ruins",
+  "Enemy Within", "Middenheim: City of the White Wolf", "City of the White Wolf", "Altdorf: Crown of the Empire",
+  "Altdorf: City of Sigmar", "Salzenmund", "Sea of Claws", "Lustria", "The Imperial Zoo", "Imperial Zoo",
+  "Ubersreik Adventures", "Guide to Ubersreik", "Tribes & Tribulations", "Tribes and Tribulations",
+  "Dwarf Player's Guide", "Dwarf Player’s Guide", "Elf Player's Guide", "High Elf Player's Guide",
+  "Buildings of the Reikland", "Night of Blood", "If Looks Could Kill", "One-Shots of the Reikland",
+  "Old World Bestiary", "Old World Armoury", "Tome of Corruption", "Tome of Salvation", "Realms of Sorcery",
+  "Children of the Horned Rat", "Night's Dark Masters", "Sigmar's Heirs", "Knights of the Grail",
+  "Barony of the Damned", "Renegade Crowns", "Ashes of Middenheim", "Spires of Altdorf", "Plundered Vaults",
+  "Shades of Empire", "Lure of the Liche Lord", "Karak Azgal", "Forges of Nuln", "Terror in Talabheim",
+  "Career Compendium", "Liber Fanatica"
+ ]
+}
