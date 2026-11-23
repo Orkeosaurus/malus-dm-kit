@@ -3,12 +3,13 @@ name: lights-burn-design
 description: Design of "lights that burn down" (carried torches, lanterns, candles run on the game clock), DONE 2026-11-23 - Dustin's twelve answers, the book burn times, the brief and spec issue #51; NOT built, not queued
 metadata:
   type: project
-  modified: 2026-11-23T06:04:20.029Z
+  modified: 2026-11-23T06:07:20.069Z
 ---
 
 Design thread "Design lights that burn down" (2026-11-23, Fable). Dustin: "start lights that burn". Brief READY TO
-BUILD: `project-files/briefs/lights-burn.md` (on main at 8ace545). Spec issue **#51** (ready-for-agent). NOT built,
-NOT in the build queue: Dustin places it (it shares scene-maker.js and dm-kit/CLAUDE.md). The brief holds the book
+BUILD: `project-files/briefs/lights-burn.md` (on main at 8ace545). Spec issue **#51** (ready-for-agent). NOT built.
+QUEUED (Dustin, 2026-11-23 1:07 AM ET: "queue it"; no place named, so last, after #30); it shares scene-maker.js
+and dm-kit/CLAUDE.md. The brief holds the book
 table, the design and eleven PC checks; read it, not the books.
 
 **Dustin's answers (2026-11-23, "recc" to both rounds, 12:59 and 1:02 AM ET; don't re-ask):**
