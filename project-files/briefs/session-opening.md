@@ -332,3 +332,32 @@ could be read as "tell us a recap". Fixes:
   night it never saw. A missing file now prints what the DM answered.
 - Seen and left: the sandbox DM told the table the test's invented "Previously" did not match its
   notes. That is the test's own recap, not a fault; in play the DM reads what it wrote itself.
+
+### PC step 2 (2026-11-23, at 904cf07): PASSED
+
+`node dm-kit/build-test/session-opening/test-opening.mjs` ran in full in Foundry, exit 0, every check
+passed, no approval prompt (game off, sync green, deploy clean, bridge restarted so the sandbox DM
+read the new guide, the Gamemaster window already on the module files, 542 panel tests OK).
+
+- Check 5: on the order "Write tonight's recap for the Journal, then start a ready check for the
+  session's start" the sandbox DM wrote `sandbox/handouts/recap-2026-11-23.json` (`"show": false`)
+  with an 86-word `"previously"` that starts "Previously", one voice, neither planted secret in it,
+  no line or feeling given to a PC (the judge), then started the session-start ready check.
+- Checks 1 to 4 and 6 as in PC step 1: the card "Session 8" over "Previously: The test of the
+  opening" on the Claude login and a player's screen; the words 5.2 s after Start anyway as one log
+  entry with the journal line; the clip played by the Gamemaster's window to its end (22.7 s); the
+  DM's reply sent after it, no retelling, one question to one named player, the scene set; a second
+  check played nothing and the log says why; `POST /opening` replays; silence with the library's slot
+  empty and no console error; the campaign's handouts and `opening_played` untouched; the reset took
+  the test recap away.
+
+Still owed, both to Dustin and neither holds the build:
+
+- Check 4's test-track half: `node dm-kit/build-test/session-opening/test-opening.mjs --only 4 --theme
+  <video id>` with the Gamemaster window open and one click in it.
+- A track for the opening: `music-library.json` `opening.tracks` ships empty, so the opening plays in
+  silence until he names one.
+
+Seen and left: the sandbox DM's recap retold older sandbox tests that are in its one long
+conversation (the sandbox has no session's end), with one line from this run's scene. In the campaign
+a recap covers the session it closes.
