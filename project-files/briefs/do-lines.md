@@ -3,7 +3,7 @@
 Status: READY TO BUILD, not queued (Dustin or the coordinator places it). Dustin answered "recc" to
 all six questions on 2026-11-23, 4:29 AM ET, so every recommended answer under "Decisions" is his
 decision: do not re-ask.
-Spec issue: (opened with this brief; number added below).
+Spec issue: #56 (opened 2026-11-23).
 Thread: "Cut DM usage with changes by code" (design, Fable, 2026-11-23).
 Asked by Dustin 2026-11-23: "are there any features that could be switched to pure code instead of
 ai", then, of the survey's first idea, "ok get started on that".
