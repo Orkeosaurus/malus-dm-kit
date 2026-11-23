@@ -301,3 +301,15 @@ Second and third runs (2026-11-23, at a189b8d and 1505812), stopped early:
 - The sandbox DM showed the hidden copies again ("to keep them in the fight order"), with the
   away players' turns to be skipped. The test order now says they are offstage for the test and
   hidden on purpose; a fight an earlier run left on the hub is reset first.
+
+Fourth run (2026-11-23, at 489d026): checks 1, 3, 5, 6 and 7 passed; the desk's first fight turn
+was 28.2K, and the fight cost 1.6 times less on the desk than on the DM.
+- The desk wrote `> Attack: ... , Knife` for a Core "Human" foe, whose sheet has only the traits
+  `Weapon` and `Ranged (50)`. Code refused it (the first refusal a message late, as in #52), the
+  desk sent it again, and in the end handed the fight back, so it never ended with `> Combat: end`.
+  The head now says to name a weapon as the stat block has it, or leave it out.
+- The desk's status calls said `scene: "sandbox"` (a map name), so status read "Combat: none".
+  The sandbox line now spells the call out with `space: "sandbox"`.
+- The judge of check 4 counted a number twice when it corrected itself, and called a PC's Fortune
+  from the sheet invented. It now counts its last word on each number, and a sheet value the
+  record does not mention is not wrong for that.

@@ -242,10 +242,12 @@ RULE_ZERO = ("RULE ZERO (Dustin's rule): NEVER speak, act, think or decide for a
              "only a fight.")
 SANDBOX = (" SANDBOX MODE: this fight is in the test sandbox. Only ever change sandbox things (the '(Tutorial)' copies "
            "of the PCs, sandbox scenes and sandbox actors), never a real PC or a campaign scene, and give every DM "
-           "Helper, Scene Maker and DM Tools call space: \"sandbox\". A player's out-of-character order about the state "
-           "of the game (a test order: change a sheet, add foes, reset) that comes during your fight is not a fight: hand "
-           "it back. An order in the exchanges your first prompt carries is already done by the DM: if it asked for "
-           "this fight, the fight is what it asked for, so tell it.")
+           "Helper, Scene Maker and DM Tools call space: \"sandbox\" (the status call is execute-macro {macroId: "
+           "\"DM Helper\", args: {action: \"status\", space: \"sandbox\"}}; never scene: \"sandbox\", which names a "
+           "map). A player's out-of-character order about the state of the game (a test order: change a sheet, add "
+           "foes, reset) that comes during your fight is not a fight: hand it back. An order in the exchanges your "
+           "first prompt carries is already done by the DM: if it asked for this fight, the fight is what it asked "
+           "for, so tell it.")
 
 
 FOUNDRY = "mcp__foundry-mcp__"

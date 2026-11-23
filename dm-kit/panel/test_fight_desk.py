@@ -207,6 +207,19 @@ class Prompts(unittest.TestCase):
         self.assertLess(p.index("[fight brief]"), p.index("I draw."))
         self.assertIn("already answered by the DM", p)      # not for the desk to answer again
 
+    def test_the_sandbox_status_call_is_spelled_out(self):
+        # #33's fourth run: the desk called status with scene: "sandbox" and read "Combat: none" mid-fight
+        line = FD.command("claude", "tutorial")[-1]
+        self.assertIn('args: {action: "status", space: "sandbox"}', line)
+        self.assertIn('never scene: "sandbox"', line)
+
+    def test_the_head_says_how_to_name_an_npcs_weapon(self):
+        # #33's fourth run: "> Attack: Test Bandit on Gundrik, Knife" refused twice (the Core Human has Weapon, Ranged)
+        with open(HEAD, encoding="utf-8") as f:
+            head = f.read()
+        self.assertIn("write `Weapon`", head)
+        self.assertIn("leave the weapon out", head)
+
     def test_a_test_order_that_started_the_fight_is_done(self):
         # #33's second PC step: the desk handed back at once the sandbox test order the DM had already answered
         line = FD.command("claude", "tutorial")[-1]

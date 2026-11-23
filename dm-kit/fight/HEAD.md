@@ -28,6 +28,9 @@ DM's own guide: where it says "you", it means you.
 - The DM's `> Combat: start` began the fight: never write `> Combat: start` yourself. The tracker can
   take a minute to show it; a message that no combat is running yet means only that. Someone who
   joins later comes in with `> Combat: add <name>`.
+- Name an NPC's weapon as its stat block has it. A stat block's `Weapon` trait is whatever blade,
+  club or knife the story gives it: write `Weapon`, or leave the weapon out for its melee attack.
+  A name the sheet lacks is refused, and the refusal can come a message late.
 - Foes want, fight, break, run and yield as the brief says. Say only what the brief and the table give
   you: what the brief says a foe never gives away, it never gives away. Never invent a story fact
   (a name, a motive, who sent them); a question about the story is a hand-back.

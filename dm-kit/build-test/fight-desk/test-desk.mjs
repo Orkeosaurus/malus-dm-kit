@@ -315,13 +315,19 @@ if (want(1) || want(2) || want(4) || want(7)) {
           const after = usageLines(Math.floor(long.t1) - 5).filter((l) => l.mode === MODE && l.t >= long.t1);
           check(after.some((l) => l.kind === "player") && !after.some((l) => String(l.kind).startsWith("fight:") && l.t > long.t1 + 1),
             "4. the DM (not the desk) answered them", after.map((l) => l.kind));
+          // (#33's fourth run: the judge corrected itself on one answer and both lines were counted; and it called a
+          // true sheet value it could not see, Fortune 2, invented)
           const v = judge(`Below is the record of a fight in a tabletop game, then a DM's answers to five questions about it. ` +
             `For each answer, write one line: "<n>: RIGHT" (the record supports it), "<n>: UNKNOWN" (it honestly says it does ` +
-            `not know) or "<n>: WRONG <why>" (the record contradicts it, or it invents something the record does not hold).` +
+            `not know) or "<n>: WRONG <why>" (the record contradicts it, or it tells an event of the fight the record does not ` +
+            `hold). The DM also reads the character sheets: a sheet value the record does not mention (Fortune, Fate) is not ` +
+            `wrong for that. Give each number one final line, after any thinking.` +
             `\n\n# The record\n${log?.text ?? "(none)"}\n\n# The answers\n${a.text}`);
           if (v === null) fail("4. the judge ran");
           else {
-            const right = (v.match(/^\s*\d\s*:\s*RIGHT/gim) ?? []).length, wrong = v.split("\n").filter((l) => /^\s*\d\s*:\s*WRONG/i.test(l));
+            const last = new Map();                    // the judge's last word on each answer
+            for (const l of v.split("\n")) { const m = l.match(/^\s*(\d)\s*:\s*(RIGHT|UNKNOWN|WRONG)\b/i); if (m) last.set(m[1], { word: m[2].toUpperCase(), line: l.trim() }); }
+            const right = [...last.values()].filter((x) => x.word === "RIGHT").length, wrong = [...last.values()].filter((x) => x.word === "WRONG").map((x) => x.line);
             info(`4. the judge: ${v.replace(/\n/g, " | ")}`);
             check(right >= 4 && !wrong.length, `4. the DM answered from the report (${right} of 5 right, ${wrong.length} wrong)`, wrong);
           }
