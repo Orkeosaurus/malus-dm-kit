@@ -1,6 +1,9 @@
 # Brief: a PC test reloads the Gamemaster window itself
 
-Status: BUILT in the cloud 2026-11-23; PC step owed (after the fight desk #33 and session opening #27 PC steps).
+Status: PASSED on the PC 2026-11-23 at ee3fefa (test-reload.mjs, every check, exit 0; sync green, deploy clean, no
+approval prompt). The first run used Foundry's own reload (the window still had the module from before this build),
+then the module's own message; each reload took about 35 s. Foundry's socket gives the sender's id. Owed: Dustin's
+Not now press, once, at the PC.
 Thread: "Let tests reload the Gamemaster window" (cloud build, Opus).
 Asked in the project chat, 2026-11-23: Dustin, "can claude press f5 itself". The coordinator offered a small change
 so a test could reload his Gamemaster window without screen control; Dustin said "yes".
