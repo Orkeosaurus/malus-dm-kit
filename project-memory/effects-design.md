@@ -1,14 +1,10 @@
 ---
 name: effects-design
-description: Design "hits and spells you can see" (thread "Design effects you can see", started 2026-11-23): what is installed, round 1 questions and state; plus the 15 ideas offered 2026-11-21 so they are not proposed twice
+description: Design "hits and spells you can see" (thread "Design effects you can see", started 2026-11-23): what is installed on the PC, round 1 asked, my recommendation
 metadata:
   type: project
   modified: 2026-11-23T05:56:15.745Z
 ---
-
-**Ideas offered to Dustin 2026-11-21** (thread then called "Brainstorm new ideas for the AI DM"; all checked against the roadmap, issues and memory; don't offer them again as new):
-1 night review (grade the DM's night against its rules, spoiler-free), 2 Rule Zero net (check each reply before it reaches the table), 3 stand-in players for build tests, 4 first words sooner (speak the first beat while the rest is written), 5 hold-to-talk for every player, 6 stop-time clock, 7 hits and spells you can see, 8 the camera follows the story, 9 a new character at the table (by-the-book creation in Foundry), 10 fight tally, 11 lights that burn down, 12 adventure loader, 13 curtain call (reveal behind the screen after an adventure, on his word), 14 night watchman (notice a stopped Foundry/bridge/voice mid-session, save logs, restart what is safe), 15 "what's new" card for players.
-**Picked by Dustin 2026-11-23:** 7 (this design), 12 (thread "Design the adventure loader"), 11 (thread "Design lights that burn down"). He asked what 14 is; explained, not picked yet. The rest: not picked, not declined.
 
 **Effects design (idea 7), state 2026-11-23:** round 1 (six questions, each with a recommended answer) ASKED, not answered yet. No brief, no issue, nothing built.
 
@@ -20,4 +16,4 @@ metadata:
 
 **My recommendation (mine, not Dustin's until he answers):** own code in a new `malus-narrator/effects.js` on Sequencer, picked by WFRP weapon group and name words from a data file; Automated Animations switched off (kept installed); Build 1 fights, Build 2 magic and DM-called effects; no sounds; no effect at a hidden token.
 
-Related: [[fights-by-code-build]], [[module-search-v14]], [[foundry-setup]]
+Related: [[ideas-offered-2026-11-21]], [[fights-by-code-build]], [[module-search-v14]], [[foundry-setup]]
