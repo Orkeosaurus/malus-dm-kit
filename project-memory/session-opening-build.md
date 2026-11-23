@@ -1,6 +1,6 @@
 ---
 name: session-opening-build
-description: Session opening (#27) BUILT and code-reviewed in the cloud, on branch claude/project-thread-69hdb2 rebased on main 2026-11-23; NOT on main; PC step waits for #33's; the readings I chose
+description: Session opening (#27) BUILT and code-reviewed in the cloud 2026-11-22 on branch claude/project-thread-69hdb2, on top of #35 and #33; NOT on main, PC step owed after #32, #35, #33; the readings I chose
 metadata:
   type: project
   modified: 2026-11-22T00:18:13.703Z
@@ -10,10 +10,10 @@ Thread "start work on all the haiku issues" (coordinator's relay, 2026-11-21: bu
 "Do not merge anything that would go live untested on the PC"). Design [[session-opening-design]] (six answers "recc",
 don't re-ask). Brief `project-files/briefs/session-opening.md`; its "Build notes" list every reading.
 
-**Where it is:** branch `claude/project-thread-69hdb2`, rebased 2026-11-23 onto main 20c5ea2 (#35 PASSED, #33 on main):
-30dc8df (the build), a93ee11 (review fixes), 4c09e43 (a test flake fixed). NOT on main. The thread running #33's
-PC step and said to hold ours until it tells us #33 passed (one PC step at a time). Then: rebase on main, push to main,
-PC step at once. Cloud checks at 4c09e43: 522 Python, 371 node, timeline 9, all pass.
+**Where it is:** branch `claude/project-thread-69hdb2`: 3c0dc9f (the build), 42ac2e5 (review fixes), on top of the
+fight desk's 256b07b (branch `claude/project-thread-q7wob5`: #35 then #33, on top of #32 b5505a1 on main). Order to
+main: #32, #35, #33, #27, each pushed just before its own PC step (shared files bridge.py, panel.js, dm-kit/CLAUDE.md).
+Cloud checks at 42ac2e5: 514 Python, 363 node, timeline 9, all pass.
 
 **What it is:** `dm-kit/panel/opening.py` + bridge: when a ready check whose reason says "session" and "start" closes
 (not a build test's), the newest recap with a usable `"previously"` (60-120 words) that has not played puts
