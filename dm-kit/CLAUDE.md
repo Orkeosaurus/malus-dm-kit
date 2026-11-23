@@ -540,7 +540,8 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   and turn from it, and tell a miss as a miss (turned aside, wide), with nothing it did not give.
 - `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free]`, one per
   attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`), then end your reply: code rolls
-  it, a PC's player defends (Rule Zero), and the result comes back. `charge` +1 Advantage, `free` a
+  it, a PC's player defends (Rule Zero), and the result comes back. That can take a minute or two:
+  never send the same attack again before its result comes. `charge` +1 Advantage, `free` a
   free attack (Core p. 165); other modifiers as for `> Test:`. A PC attacks with `> Test for <PC>:
   Attack on <token>, Challenging[, defend: Dodge]` (`defend:` picks the NPC's defence).
 - `> Damage: <token>, N[, location][, ignores armour | ignores Toughness | ignores both]` for harm

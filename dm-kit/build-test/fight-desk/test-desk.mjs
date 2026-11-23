@@ -134,7 +134,12 @@ async function open(label, { desk = true } = {}) {
   if (!start) return { error: "the DM did not answer the order within six minutes" };
   console.log(`\n----- ${label}: the DM's start -----\n${start.text}\n`);
   if (!/^>\s*\**\s*Combat:\s*start\b/im.test(start.text)) return { error: "the DM's answer has no > Combat: start line", start: start.text };
-  const f = { setup, pl, since: start.count, t, label, replies: [], deskId: null };
+  // the desk's answer to "Combat started" can come before the start is read: it is the fight's first reply, and its
+  // attack is defended (#33's fifth run: it went in with the start, and nobody defended it)
+  const firstDm = start.entries.findIndex((e) => e.role === "dm");
+  const rolled = start.entries.findIndex((e, i) => i > firstDm && e.role === "roll");
+  const deskFirst = rolled >= 0 && start.entries.slice(rolled + 1).some((e) => e.role === "dm");
+  const f = { setup, pl, since: deskFirst ? since0 + rolled + 1 : start.count, t, label, replies: [], deskId: null };
   if (!desk) return f;
   const on = await until(fight, (v) => v?.desk, 4 * 60000, 2000);
   if (!on.ok) return { error: `no fight desk took the fight (GET /fight: ${JSON.stringify(on.v)})` };
@@ -350,7 +355,7 @@ if (want(3)) {
       return f.pl.say(`"Enough! We yield! What do you want?" ${f.pl.PC} lowers the ${f.setup.pc.weaponName}.`);
     } });
     const st = await until(fight, (v) => v && !v.desk && v.last?.desk === f.deskId, 3 * 60000, 2000);
-    const last = st.v?.last ?? {};
+    const last = st.ok ? st.v.last : {};          // not the last fight's record (#33's fifth run read the long fight's)
     check(last.how === "handback", `3. the desk handed the parley back (${last.how}: ${last.why ?? ""})`, last);
     const answered = f.replies.find((r) => !r.onDesk);
     check(asked && answered, "3. the DM answered the parley", f.replies.map((r) => r.onDesk));

@@ -43,7 +43,8 @@ before it:
 
 Nothing of that reply is shown: the DM answers the same message instead of you, and finishes the fight.
 Hand back for:
-- a real parley or surrender (terms offered, "we yield", "what do you want?"), and a foe who yields;
+- a real parley or surrender (terms offered, "we yield", "what do you want?"), and a foe who yields on
+  its feet;
 - questioning a prisoner;
 - someone arriving who is not in the brief;
 - a chase (someone runs and someone follows);
@@ -54,5 +55,8 @@ Never answer a parley, a surrender or a question about the story yourself. When 
 
 ## The end
 When the last foe falls or flees, write `> Combat: end` as the guide says, after the beat that ends it.
-A foe who yields is a hand-back, not an end, though the guide below lists yielding with `> Combat: end`.
+A foe at 0 Wounds has fallen (code marks it defeated), whatever the brief says it does when hurt: when
+it was the last, end the fight, and what becomes of it (a plea, a surrender, a prisoner) is the DM's,
+after your report. A foe who yields on its feet is a hand-back, not an end, though the guide below lists
+yielding with `> Combat: end`.
 The bridge then asks you for a report for the DM: answer it as it asks, and nothing is shown.

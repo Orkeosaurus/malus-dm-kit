@@ -220,6 +220,22 @@ class Prompts(unittest.TestCase):
         self.assertIn("write `Weapon`", head)
         self.assertIn("leave the weapon out", head)
 
+    def test_an_attack_line_is_never_sent_twice(self):
+        # #33's fifth run: a background Gamemaster window ran each "> Attack:" a minute late (#52), and the desk
+        # sent it again while the first still waited for the player's defence
+        with open(GUIDE, encoding="utf-8") as f:
+            text, _ = FD.cut(f.read(), FD.load_config(CONFIG)["sections"])
+        self.assertIn("never send the same attack again before its result comes", text)
+
+    def test_a_foe_at_0_wounds_has_fallen(self):
+        # #33's fifth run: the last foe at 0 Wounds "due to yield (brief)" was handed back, not ended
+        with open(HEAD, encoding="utf-8") as f:
+            head = f.read()
+        end = head[head.index("## The end"):]
+        self.assertIn("A foe at 0 Wounds has fallen", end)
+        self.assertIn("whatever the brief says it does when hurt", end)
+        self.assertIn("A foe who yields on its feet is a hand-back", end)
+
     def test_a_test_order_that_started_the_fight_is_done(self):
         # #33's second PC step: the desk handed back at once the sandbox test order the DM had already answered
         line = FD.command("claude", "tutorial")[-1]

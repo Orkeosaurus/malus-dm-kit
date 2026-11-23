@@ -313,3 +313,18 @@ was 28.2K, and the fight cost 1.6 times less on the desk than on the DM.
 - The judge of check 4 counted a number twice when it corrected itself, and called a PC's Fortune
   from the sheet invented. It now counts its last word on each number, and a sheet value the
   record does not mention is not wrong for that.
+
+Fifth run (2026-11-23, at 07903ee): the desk told a whole fight for the first time (16 replies, 3
+attacks, 3 defences; start 27.6K; 5.7 times cheaper than the DM alone); checks 2, 3, 4 and two waits
+failed.
+- Dustin's Gamemaster window was in the background, so it ran each `> Attack:` up to a minute late
+  (#52), and the test's player waited only 30 s for the attack card. The desk then sent the attack
+  again (at a table that is two attacks). The guide now says an attack can take a minute or two and is
+  never sent again before its result; the test's player waits 150 s.
+- The desk's answer to "Combat started" sometimes came before the test read the DM's start, so the
+  test never defended its attack and waited six minutes. It is now read as the fight's first reply.
+- The last foe at 0 Wounds was handed back "due to yield (brief)". The head now says a foe at 0 Wounds
+  has fallen, whatever the brief says it does when hurt: the desk ends the fight and the DM plays the
+  plea after the report. A foe who yields on its feet is still a hand-back.
+- Check 3 passed on the long fight's record when the parley's desk never closed; it now reads only
+  its own desk's record. Check 4 judged the DM's answers about what happened after the hand-back.

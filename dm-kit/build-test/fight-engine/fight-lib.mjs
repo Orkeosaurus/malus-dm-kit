@@ -212,12 +212,14 @@ export function player(setup, mode = "tutorial") {
       return { aid: t.message?.id ?? t.context?.messageId, roll: t.result?.roll, target: t.result?.target, sl: t.result?.SL };
     }, { pc: setup.pc, o });
   }
-  // the PC's player defends: Dodge from the sheet once the attack card is on them; then takes the hit at once
+  // the PC's player defends: Dodge from the sheet once the attack card is on them; then takes the hit at once. A
+  // Gamemaster window in the background runs the attack line up to a minute late (#52), so it waits 150 s for the
+  // card (#33's fifth run: 30 s missed every first attack, and the DM sent it again)
   async function defend() {
     const d = await inPage(async ({ pc }) => {
       const C = game.actors.get(pc.id);
       let hid = null;
-      for (let i = 0; i < 60; i++) {
+      for (let i = 0; i < 300; i++) {
         hid = C.flags?.oppose?.opposeMessageId;
         const h = hid ? game.messages.get(hid) : null;
         if (h?.type === "handler" && !h.system?.opposedData?.resultMessageId) break;
@@ -228,9 +230,9 @@ export function player(setup, mode = "tutorial") {
       const t = await C.setupSkill("Dodge", { skipDialog: true });
       await t.roll();
       return { hid, roll: t.result?.roll, target: t.result?.target, sl: t.result?.SL };
-    }, { pc: setup.pc }, 60000);
+    }, { pc: setup.pc }, 180000);
     if (d.none) return d;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 90; i++) {
       await sleep(1000);
       const h = await inPage((hid) => { const m = game.messages.get(hid); return { state: m?.getFlag("malus-narrator", "fight")?.state ?? null }; }, d.hid);
       if (h.state === "pending") { await sleep(1500); await ev(`MalusFight.choose(${JSON.stringify(d.hid)}, "take")`); break; }
