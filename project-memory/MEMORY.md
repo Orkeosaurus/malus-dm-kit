@@ -65,7 +65,7 @@
 - WORLD TIMELINE (Dustin, 2026-11-20, both rounds "recc", don't re-ask): the world moves by the game calendar, End Times the hidden far doom; spec #30; Build 1 data PUSHED 2026-11-21 (643 events at 3905734; Lexicanum fills gaps, tier 4 below every book, no Storm of Chaos), engine half held; Dustin never reviews the data (spoilers, counts only). See world-timeline-design.md, world-timeline-facts.md, world-timeline-build.md
 - REPO SYNC STUCK CHECKS: fix bff21ab PASSED 2026-11-21; 9 leftovers ended. See repo-sync-stuck-checks.md
 - C: DRIVE (2026-11-21): ten leftover KoboldCpp temp folders deleted on Dustin's OK; 16 GB free.
-- TRAILER: DROPPED by Dustin 2026-11-23 ("remove the trailer"); don't re-propose; plan file and voice clips kept until he says. See trailer.md
+- TRAILER: planned 2026-11-22, DROPPED and deleted on Dustin's word 2026-11-23; don't re-propose. See trailer.md
 - EFFECTS YOU CAN SEE (Dustin, 2026-11-23, six answers "recommended", don't re-ask): ready-made JB2A animations by our own code, Automated Animations off; brief READY, spec #50, Build 1 STARTED 11-23 ("start 50"). See effects-design.md; the 15 ideas offered 11-21: ideas-offered-2026-11-21.md
 - LIGHTS THAT BURN (Dustin, 2026-11-23, twelve "recc", don't re-ask): brief briefs/lights-burn.md, spec #51; BUILD STARTED 11-23 ("start 51"), written and green, on the thread branch, PC step owed. See lights-burn-design.md, lights-burn-build.md, build-queue.md
 - ADVENTURE LOADER (Dustin, 2026-11-23): round 1 eight "recc" (don't re-ask), round 2 asked; draft brief on a branch only, NOT built. See adventure-loader-design.md, adventure-loader-facts.md
