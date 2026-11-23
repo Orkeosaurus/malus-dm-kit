@@ -6,7 +6,8 @@
 //
 // Needs: Foundry up with the Malus world, the hidden "Claude" login (Edge, debug port 9333), nobody but GMs logged in,
 // the push deployed (tools/deploy.ps1: scene-maker.js, dm-helper.js, sandbox.js; the module's lights.js is live through
-// its link), the DM bridge running (Start Malus: POST /digest), the sandbox built. Back up the world first.
+// its link), the DM bridge running (Start Malus: POST /digest), the sandbox built. Run it from the clone's top folder:
+// before it changes anything it backs the world up with tools/world-cli/pc.mjs backupWorld (World CLI's own copy).
 // The burning runs on the table GM's window (its updateWorldTime and createToken hooks): if Dustin's Gamemaster window
 // is open it needs F5 first, so it runs the new lights.js; else the Claude login is the table GM.
 // A dark throwaway scene stands in for the brief's "dark made place": a token's light is the same on any map.
@@ -16,12 +17,13 @@
 // trapping when no pack has one); the sandbox reset at the end remakes the copies from the real sheets. It moves the
 // active scene for a while and puts it back. The clean-up takes the test's own tokens off its own scenes, then bins the
 // scenes and the actor (Build bin); the real PCs, their tokens and the campaign date are compared with the start.
-// Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. Self-contained: dm-kit is a
-// link to the DM's folder, so this file imports nothing from tools/.
+// Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. dm-kit is a link to the DM's
+// folder, so the one thing it takes from tools/ (the backup) is found from the folder it runs in, not from this file.
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const CDP_PORT = 9333, FOUNDRY = "http://localhost:30000", BRIDGE = "http://127.0.0.1:30777";
 const TMP = path.join(os.tmpdir(), "malus-lights-test"), BEFORE = path.join(TMP, "before.json");
@@ -297,6 +299,13 @@ info("table GM (the burning runs in its window)", env0.tableGM === "Claude" ? "t
 const dep = await inPage(deployed);
 check("deployed: scene-maker.js calls MalusLights, dm-helper.js has litThrough, sandbox.js drops a copy's light, the module's lights.js",
   dep.sceneMaker && dep.dmHelper && dep.sandbox && dep.module, JSON.stringify(dep));
+
+try {
+  const pcm = path.join(process.cwd(), "tools", "world-cli", "pc.mjs");
+  if (!fs.existsSync(pcm)) throw new Error("run this from the clone's top folder (tools/world-cli/pc.mjs not found)");
+  const bk = (await import(pathToFileURL(pcm).href)).backupWorld();
+  check("world backed up before the test changes anything", !!bk?.path, `${bk?.path} (${bk?.files} files${bk?.skipped?.length ? `, ${bk.skipped.length} skipped` : ""})`);
+} catch (e) { console.log(`FAIL  world backup: ${e.message}`); process.exit(1); }
 
 if (CLEANUP_ONLY) {
   const b = fs.existsSync(BEFORE) ? JSON.parse(fs.readFileSync(BEFORE, "utf8")) : null;
