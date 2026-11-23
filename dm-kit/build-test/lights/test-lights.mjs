@@ -420,13 +420,19 @@ check("7. the new token on the other map carries the light (the table GM's windo
     `if it runs old module files, run node dm-kit/build-test/reload-gm/reload-gm.mjs, then this test again` : ""}`);
 check("7. its time unchanged", w7.end === r7.end && w7.tokens.find((t) => t.scene === T1)?.dim === 20, `end ${r7.end} -> ${w7.end}`);
 
-// 8. a hand on the calendar past the light's end: the line is in the next digest
-await inPage(async (s) => { await game.time.advance(s); }, 4 * H + 10 * M);
-let d8 = null, hit = false;
-for (let i = 0; i < 40 && !hit; i++) { await sleep(1000); d8 = await digest("tutorial"); hit = new RegExp(`${A.name}'s lantern ran dry`).test(d8?.digest ?? ""); }
-check("8. the hand-moved clock: the lantern's line is in the sandbox digest", hit, hit ? (d8.digest.split("\n").find((l) => /ran dry/.test(l)) ?? "") : JSON.stringify(d8).slice(0, 400));
-r = await inPage(read, { actor: A.id, scene: P.s1 });
-check("8. and the token is dark", r.tokens.every((t) => t.dim === 0) && r.left === null, JSON.stringify(r.tokens));
+// 8. a hand on the calendar past the light's end: the line is in the next digest. Every run resets the sandbox to the
+// same date and the digest keeps one of each line, so the hand moves a few minutes more each run ("N min before now"
+// is this run's own) and a line held before the test never counts (the PC step, 2026-11-23: an old line matched
+// before the table GM's window had settled).
+const late8 = 10 + 1 + (Math.floor(Date.now() / 60000) % 40);
+await inPage(async (s) => { await game.time.advance(s); }, 4 * H + late8 * M);
+const want8 = new RegExp(`${A.name}'s lantern ran dry at \\d\\d:\\d\\d, ${late8} min before now`), old8 = new Set((heldText.tutorial ?? "").split("\n"));
+let d8 = null, line8 = null;
+for (let i = 0; i < 40 && !line8; i++) { await sleep(1000); d8 = await digest("tutorial"); line8 = (d8?.digest ?? "").split("\n").find((l) => want8.test(l) && !old8.has(l)) ?? null; }
+check("8. the hand-moved clock: the lantern's line is in the sandbox digest", !!line8, line8 ?? JSON.stringify(d8).slice(0, 400));
+for (let i = 0; i < 20; i++) { r = await inPage(read, { actor: A.id, scene: P.s1 }); if (r.tokens.every((t) => t.dim === 0) && r.left === null) break; await sleep(500); }
+check("8. and the token is dark (the table GM's window put it out)", r.tokens.every((t) => t.dim === 0) && r.left === null,
+  r.tokens.filter((t) => t.dim > 0).map((t) => `${t.scene} dim ${t.dim}`).join("; ") || `left ${r.left}`);
 
 // 10. set a lit torch down, walk away, pass 30 min, rebuild, pick it up, pass an hour
 said = await inPage(async (a) => window.__lt.SM(a), { place: T2, who: A.name, source: "torch" });
@@ -441,16 +447,16 @@ await inPage(moveToken, { scene: P.s2, id: tA2, x: 1800, y: 900 });
 said = await inPage(async (a) => window.__lt.DH(a), { action: "pass", minutes: 30 });
 dl = await inPage(downs, { scene: P.s2 });
 let one = dl.find((l) => l.id === downId);
-check("10. pass 30 min: the torch still lights its spot, 30 min left", one && one.dim === 15 && one.left === 30 * M, JSON.stringify(one));
+check("10. pass 30 min: the torch still lights its spot, 30 min left", one && one.dim === 20 && one.left === 30 * M, JSON.stringify(one));
 said = await inPage(async (a) => window.__lt.run("Scene Maker", a), { space: "sandbox", action: "rebuild", scene: T2, why: "lights test: check 10" });
 dl = await inPage(downs, { scene: P.s2 });
 one = dl.find((l) => !l.gone);
-check("10. rebuild the map: the torch is still there", !!one && one.dim === 15 && one.left === 30 * M, `${said.split("\n")[0]} | ${JSON.stringify(dl)}`);
+check("10. rebuild the map: the torch is still there", !!one && one.dim === 20 && one.left === 30 * M, `${said.split("\n")[0]} | ${JSON.stringify(dl)}`);
 await inPage(moveToken, { scene: P.s2, id: tA2, x: (one?.x ?? 1000) - 50, y: (one?.y ?? 900) - 50 });
 said = await inPage(async (a) => window.__lt.SM(a), { place: T2, who: A.name, pick: true });
 r = await inPage(read, { actor: A.id, scene: P.s2 });
 dl = await inPage(downs, { scene: P.s2 });
-check("10. picked up: the token carries it with the time it has left", r.source === "torch" && r.left === 30 * M && yd(r, T2)[0] === 15 && dl.every((l) => l.gone || l.hidden), `${said} | ${r.left} s | ${JSON.stringify(dl)}`);
+check("10. picked up: the token carries it with the time it has left", r.source === "torch" && r.left === 30 * M && yd(r, T2)[0] === 20 && dl.every((l) => l.gone || l.hidden), `${said} | ${r.left} s | ${JSON.stringify(dl)}`);
 said = await inPage(async (a) => window.__lt.DH(a), { action: "pass", hours: 1 });
 r = await inPage(read, { actor: A.id, scene: P.s2 });
 check("10. pass an hour: the first line names the torch lit through it", new RegExp(`Lit through this: ${A.name}'s torch`).test(said.split("\n")[0]), said.split("\n")[0]);
