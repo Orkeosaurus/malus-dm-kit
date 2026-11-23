@@ -1,6 +1,6 @@
 ---
 name: reload-gm-window
-description: A PC step reloads Dustin's Gamemaster window itself (reload-gm.mjs + malus-narrator/reload.js) instead of asking him for F5; built 2026-11-23, PC step owed
+description: A PC step reloads Dustin's Gamemaster window itself (reload-gm.mjs + malus-narrator/reload.js) instead of asking him for F5; PASSED on the PC 2026-11-23 at ee3fefa
 metadata:
   type: project
   modified: 2026-11-23T06:10:28.112Z
@@ -24,9 +24,9 @@ builds; no bridge restart needed).
 **Still true after it:** the window's sound waits for one click there after any reload (browser rule); a check that
 needs its sound still asks Dustin for that click. The hidden Claude login is reloaded by each PC test itself.
 
-**Status:** BUILT 2026-11-23 in the cloud; PC step owed after the fight desk (#33) and session opening (#27) PC
-steps: `node dm-kit/build-test/reload-gm/test-reload.mjs` (five checks, logs "Dustin (Player)" in headless for the
-refusal checks). Owed from Dustin once, at the PC: press Not now on one run. The PC step should record here whether
-Foundry's socket gives the sender's id (the test prints it).
+**Status:** PASSED on the PC 2026-11-23 at ee3fefa: `node dm-kit/build-test/reload-gm/test-reload.mjs`, all five
+checks, exit 0, no approval prompt (sync green, deploy clean). First run used Foundry's own reload (window had the old
+module), then the module's own message; each reload about 35 s. Foundry's socket DOES give the sender's id (the window
+checks it). Owed from Dustin once, at the PC: press Not now on one run (a PC step starts the run when he says he's there).
 
 Related: [[pc-step]], [[foundry-claude-gm-login]], [[tube-window]], [[build-queue]]
