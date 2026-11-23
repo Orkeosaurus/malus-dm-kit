@@ -499,15 +499,18 @@ check("11. the real PCs' sheets, light state and campaign tokens are as they wer
 const env1 = await inPage(setup);
 check("11. the active scene is back", env1.active?.id === env0.active?.id, `${env0.active?.name} -> ${env1.active?.name}`);
 await sleep(5000);
-// a digest that held nothing is cleared; one that held real events keeps them, and the lines the test added are named
-// (the campaign's must be none: the Claude login's own doing is never in it, and the campaign clock never moved)
+// a digest that held nothing is cleared. The campaign's keeps what it held, and the test must have added nothing to it
+// (the Claude login's own doing is never in it, and the campaign clock never moved); the sandbox's is cleared (below).
 for (const mode of ["campaign", "tutorial"]) {
   const name = mode === "tutorial" ? "sandbox" : "campaign";
   if (held[mode] === 0) { try { await post("/digest", { mode, clear: true }); info(`11. the ${name} digest`, "cleared of the test's own lines (it held nothing before)"); } catch (e) { info("11. digest", String(e)); } continue; }
   const d = await digest(mode), before = new Set((heldText[mode] ?? "").split("\n"));
   const added = (d.digest ?? "").split("\n").filter((l) => l.trim() && !before.has(l)), n = (d.events ?? 0) - (held[mode] ?? 0);
-  if (mode === "campaign") check(`11. the test added nothing to the campaign digest (its ${held[mode]} earlier event(s) kept)`, n <= 0 && !added.length, `${n} added: ${added.join(" | ")}`);
-  else info(`11. the sandbox digest`, `held ${held[mode]} event(s) before the test, kept; the test added ${n}${added.length ? `: ${added.join(" | ")}` : ""}`);
+  if (mode === "campaign") { check(`11. the test added nothing to the campaign digest (its ${held[mode]} earlier event(s) kept)`, n <= 0 && !added.length, `${n} added: ${added.join(" | ")}`); continue; }
+  // the sandbox was just reset to its stocked start, so what its digest held describes a sandbox that is gone: cleared,
+  // and named here so nothing goes unseen (the PC step, 2026-11-23: the test's own lines would reach the sandbox DM)
+  try { await post("/digest", { mode, clear: true }); info("11. the sandbox digest", `cleared after the reset; it held: ${(d.digest ?? "").split("\n").filter((l) => l.trim()).join(" | ")}`); }
+  catch (e) { info("11. digest", String(e)); }
 }
 console.log(failed ? `${failed} check(s) FAILED` : "all checks passed");
 process.exit(failed ? 1 : 0);
