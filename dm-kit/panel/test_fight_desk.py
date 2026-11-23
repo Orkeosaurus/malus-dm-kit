@@ -272,6 +272,30 @@ class Prompts(unittest.TestCase):
         self.assertIn("Whether anyone follows is the players'", head)
         self.assertIn("never say that nobody follows", head)
 
+    def test_the_dm_leaves_a_fleeing_foes_chase_to_the_players(self):
+        # #50's first PC step (play-fight.mjs, the DM itself): "It flees the fight, and nobody is following", and
+        # the fight ended with no word to the PC's player; the same slip as #33's ninth run
+        with open(GUIDE, encoding="utf-8") as f:
+            text, _ = FD.cut(f.read(), FD.load_config(CONFIG)["sections"])
+        start = text.index("## Combat: you run Foundry's combat tracker")
+        end = text.find("\n## ", start + 3)
+        combat = " ".join(text[start:end if end > 0 else None].split())
+        self.assertIn("A foe who flees", combat)
+        self.assertIn("Whether anyone follows is the players'", combat)
+        self.assertIn("never say that nobody follows", combat)
+        self.assertIn("procedures/pursuit.md", combat)
+
+    def test_an_oops_is_the_dms_to_play(self):
+        # #50's first PC step: an Oops! of 91 had the Bandit hit itself; the engine only rolls Oops!, so the DM put
+        # Stunned on, toggle-token-condition answered "still missing" though it was on, the turn took 6 requests,
+        # and the table heard "a known quirk I'm noting for the test log"
+        with open(GUIDE, encoding="utf-8") as f:
+            guide = " ".join(f.read().split())
+        self.assertIn("except an Oops!, which you play", guide)
+        self.assertIn("that answer means it is on", guide)
+        self.assertIn("no read, no second try", guide)
+        self.assertIn("say nothing of it at the table", guide)
+
     def test_the_desk_never_talks_about_itself_at_the_table(self):
         # #33's ninth run: the desk's first reply opened "Its turn, so I'll make the attack."
         with open(HEAD, encoding="utf-8") as f:

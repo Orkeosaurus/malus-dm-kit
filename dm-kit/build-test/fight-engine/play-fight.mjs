@@ -12,9 +12,10 @@
 //   --baseline 2026-11-20T07:25:00Z/2026-11-20T07:50:00Z               the 2026-11-20 fight's window in the DM's own
 //                                                                      transcripts (the default), for the comparison
 // It costs about six sandbox DM turns on the DM's model. Checks: the DM made no wfrp4e-update-actor call (or any
-// other actor write) for Wounds in the fight, wrote no "Wounds" sum of its own beside the engine's lines, the bridge
-// got the engine's lines, and the requests per fight turn in usage.jsonl are fewer than a fight turn's on 2026-11-20
-// (counted from that night's Claude Code transcript). The DM's replies are printed whole: read them for Rule Zero.
+// other actor write) for Wounds in the fight (what an Oops! gave is the DM's to put on), wrote no "Wounds" sum of its
+// own beside the engine's lines, the bridge got the engine's lines, and the requests per fight turn in usage.jsonl
+// are fewer than a fight turn's on 2026-11-20 (counted from that night's Claude Code transcript). The DM's replies
+// are printed whole: read them for Rule Zero.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
 import os from "node:os";
@@ -95,20 +96,29 @@ function transcripts(from, to) {
 const mine = transcripts(t0, t1 + 60000);
 const tools = mine.filter((e) => e.type === "assistant").flatMap((e) => (Array.isArray(e.message?.content) ? e.message.content : []).filter((c) => c.type === "tool_use"));
 info(`the DM's tool calls in the fight: ${[...new Set(tools.map((c) => c.name))].join(", ") || "none"} (${tools.length})`);
-const writes = tools.filter((c) => /update[-_]?actor|apply[-_]?damage|set[-_]?wounds|condition/i.test(c.name) || /wounds/i.test(JSON.stringify(c.input ?? {})));
+// the engine's lines (checked in c): an Oops! in them is only rolled ("not applied: play it"), so a Condition it
+// names and the Wounds it costs are the DM's to put on (#50's first PC step: Oops! 91, the Bandit Stunned itself)
+const hist = (await state(MODE, 0)).history.filter((e) => (e.t ?? 0) * 1000 >= t0 - 1000 || Date.parse(e.t ?? "") >= t0 - 1000);
+const got = hist.filter((e) => e.role === "roll" && String(e.text ?? "").includes(F.TAG.slice(0, 30)));
+const oopses = got.flatMap((e) => [...String(e.text ?? "").matchAll(/Oops!, rolled [^:]*:(.*?)\(not applied/gis)].map((m) => m[1]));
+const oopsGave = new Set(oopses.flatMap((t) => t.match(/\b(?:Ablaze|Bleeding|Blinded|Broken|Deafened|Entangled|Fatigued|Poisoned|Prone|Stunned|Surprised|Unconscious)\b/gi) ?? []).map((c) => c.toLowerCase()));
+const played = (c) => /condition/i.test(c.name) && oopsGave.has(String(c.input?.conditionId ?? c.input?.condition ?? "").toLowerCase());
+const writes = tools.filter((c) => (/update[-_]?actor|apply[-_]?damage|set[-_]?wounds|condition/i.test(c.name) || /wounds/i.test(JSON.stringify(c.input ?? {}))) && !played(c));
 check(!writes.length, "5a. the DM set no Wounds or Condition itself (no wfrp4e-update-actor or the like)", writes.map((c) => `${c.name} ${JSON.stringify(c.input).slice(0, 120)}`));
+const oopsCalls = tools.filter(played);
+if (oopsCalls.length) info(`5a. the DM put on what an Oops! gave (${oopsCalls.map((c) => c.input?.conditionId ?? c.input?.condition).join(", ")}): the engine only rolls Oops!, so that is the DM's`);
 if (!mine.length) info("5a. no transcript lines found for these turns under ~/.claude/projects (the check above saw nothing to judge)");
 
-// b. no sums of its own: no "> Damage:" line in an attack-only fight (Wounds it quotes from the engine's line are fine)
+// b. no sums of its own: no "> Damage:" line in an attack-only fight (Wounds it quotes from the engine's line are fine),
+// but one for each Oops! (its Wounds are the DM's line)
 const sums = replies.filter((t) => /^>\s*\**\s*Damage\s*:/im.test(t));
-check(!sums.length, "5b. the DM applied no damage of its own (no > Damage: line in a fight of attacks)", sums.map((t) => t.slice(0, 200)));
+check(sums.length <= oopses.length, `5b. the DM applied no damage of its own (no > Damage: line in a fight of attacks${oopses.length ? `, but up to ${oopses.length} for its Oops!` : ""})`, sums.map((t) => t.slice(0, 200)));
+if (sums.length && oopses.length) info(`5b. ${sums.length} > Damage: line(s) beside ${oopses.length} Oops!: read them against the Oops! text below`);
 const said = replies.filter((t) => /Wounds?\s*\d+\s*(?:->|→|to)\s*\d+/i.test(t));
 if (said.length) info(`5b. ${said.length} reply(ies) give Wounds as numbers: read them against the engine's lines below`);
 check(attacksRolled + defences > 0, `5b. the fight ran through the engine (${attacksRolled} attack(s) rolled from the DM's offers, ${defences} defence(s) against its > Attack: lines)`);
 
 // c. the bridge got the engine's lines
-const hist = (await state(MODE, 0)).history.filter((e) => (e.t ?? 0) * 1000 >= t0 - 1000 || Date.parse(e.t ?? "") >= t0 - 1000);
-const got = hist.filter((e) => e.role === "roll" && String(e.text ?? "").includes(F.TAG.slice(0, 30)));
 check(got.length > 0, `5c. the sandbox conversation got the engine's result lines (${got.length})`, hist.slice(-6).map((e) => `${e.role}: ${String(e.text).slice(0, 80)}`));
 for (const e of got) info(`engine: ${String(e.text).replace(F.TAG, "").trim().slice(0, 240)}`);
 
