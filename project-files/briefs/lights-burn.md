@@ -248,7 +248,8 @@ it; that the darkness modifiers are Core p. 161.
 | `dm-kit/sandbox/test-card.json`, `dm-kit/sandbox/tests.md` | one line for the sandbox night: light a lantern, pass four hours |
 
 `scene-maker.js` and `dm-kit/CLAUDE.md` are shared files: one build at a time on them
-(`project-memory/build-queue.md`). Dustin places this build in the queue.
+(`project-memory/build-queue.md`). Dustin queued this build on 2026-11-23 ("queue it"); he named
+no place, so it is last in the queue, after the world timeline (#30).
 
 ## How to check it worked
 
@@ -294,5 +295,5 @@ In the PC step (Foundry open, no player in the game, a world backup first):
 - Low is 15 minutes left, or a quarter of the light's full time when that is less (a Light spell
   of 30 minutes gutters for its last 7).
 - A fight does not move the clock, so no light burns down in one unless the DM passes time.
-- This build goes in the queue where Dustin places it; it shares `scene-maker.js` and
-  `dm-kit/CLAUDE.md` with queued builds.
+- "queue it" (Dustin, 2026-11-23, 1:07 AM ET) named no place, so the build is last in the queue;
+  it shares `scene-maker.js` and `dm-kit/CLAUDE.md` with queued builds.
