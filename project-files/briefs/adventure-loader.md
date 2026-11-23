@@ -2,10 +2,11 @@
 
 Design thread: "Design the adventure loader", 2026-11-23 (Fable). Build on Opus, in the repo
 (workflow rule 8), then the PC step.
-Status: **DRAFT. Round 1 is decided: Dustin answered "recc" (all recommended) to all eight on
-2026-11-23 at 1:06 AM Eastern, so those are his and are not asked again. Round 2 (five questions,
-at the end) was asked at 1:07 AM and is not answered yet;** the design is written on its
-recommended answers. Do not build from this file until the status says READY.
+Status: **READY TO BUILD.** Dustin answered "recc" (all recommended) to both rounds on 2026-11-23
+(round 1 at 1:06 AM, round 2 at 4:18 AM Eastern), so every decision below is his. Do not re-ask
+them. Three builds; Build 1 has a load half that can start on his word and a table half that
+goes next after the builds now on the PC (decision 12). Spec issue: #55
+(https://github.com/Orkeosaurus/malus-dm-kit/issues/55).
 
 Dustin plays Gundrik, so this brief holds no story details of any adventure: counts and file
 names only. Keep it that way when you edit it.
@@ -114,6 +115,26 @@ Words used in this brief (the build adds them to the repo's `CONTEXT.md`):
 8. **Dustin sees counts and gaps by kind**, with the title of any book or module that would fill
    a gap and never a name from the story. Machines check the pack: code compares every number on
    every actor with the book, and the DM answers a 20-question quiz with only the pack in hand.
+
+### Round 2: DECIDED (Dustin, 2026-11-23 09:18 UTC, "recc" to all five; do not re-ask)
+
+9. **Who gets a card.** Everyone in the adventure with a speaking part or a stat block gets a
+   card at load, marked not met, with nothing under what the players know or how the NPC feels
+   about each PC. Background names stay in the book until the party meets them; the DM makes that
+   card then, as today.
+10. **Any number of adventures can sit loaded.** Each waits until the party takes its hook. Only
+    a started adventure is in the start-of-session reading. Dustin still chooses what is loaded.
+11. **A gap only Dustin can settle gets a decision card each time.** When an adventure takes a
+    creature or a rule from a book he does not own and prints no numbers for it, the card names
+    the missing book and nothing from the story. Three choices: he buys it; the nearest creature
+    he owns stands in for that one case; the scene stays marked "can't be run as written" and
+    the DM says so if the party goes there. Until he answers it is the third.
+12. **Build 1's place in the queue.** The load half touches no shared file and starts when Dustin
+    says. The table half goes next after the builds now on the PC, ahead of the rest of the
+    queue, because session one needs Night of Blood back in the world.
+13. **A finished adventure keeps its maps, sheets and cards.** Its plan leaves the reading.
+    Nothing is cleared out unless Dustin asks, and then people the party never met and maps it
+    never visited go to the Build bin, never deleted.
 
 ### Settled from standing rules (not asked)
 
@@ -275,6 +296,9 @@ in `tools/adventure/`, are pure code and are tested on made-up text.
    not say" is a miss, never a fail of the second kind). Misses are mended and asked again.
 9. **Report** (`report.mjs`): the counts and the gaps by kind, as section 5 has them.
 
+Steps 7 and 8 use two helper agents per load, the checker and the quiz taker. They are decision
+8's machine checks, so a load thread starts them without asking again.
+
 Where the thread reads the book: the cloud copy for a PDF book. `pack.json` records the file's
 SHA-256, and the PC step refuses the pack if `dm-kit/books/<file>` has another hash, since the
 line numbers would be off. A module's journal text is only on the PC: the load thread stages it
@@ -321,11 +345,13 @@ sheet"), and the brief comes back to this thread before Night of Blood is loaded
   Once per conversation unless the file changed. A fresh conversation's first prompt lists the
   started adventures, their current part and the paths of the scenes already visited.
 - **`adventure` in the DM Helper** (state in its journal's flags, with the sandbox twin the space
-  rule gives it): `{op: "list"}` (loaded adventures, each shelved, started or finished, by title);
+  rule gives it): `{op: "list"}` (loaded adventures by title, each waiting, started or finished:
+  decision 10);
   `{op: "start", slug}` (marks it started on today's game date and starts its clocks from
   `clocks.json` in one go, hidden); `{op: "part", slug, n}`; `{op: "scene", slug, id}` (marks a
   scene visited); `{op: "finish", slug}` (stops its clocks that have not ended and takes it out
-  of the reading). `status` gains one line per started adventure: title, part n of m, loaded to
+  of the reading; its maps, sheets and cards stay where they are, decision 13). `status` gains
+  one line per started adventure: title, part n of m, loaded to
   k, day d. The pack's machine files reach the macro from the bridge (a new read-only
   `/adventures`), as the cards reach the looks code.
 - **Arriving.** `open {place}` shows the prepared map. The DM reads the notes, drops from the
@@ -338,7 +364,8 @@ sheet"), and the brief comes back to this thread before Night of Blood is loaded
   fights as written; a clue route marked ours reaches a book fact and adds none; the pack is
   never shown, quoted or put in a journal. The campaign section loses its Night of Blood lines
   that the pack now covers.
-- **Cards made by a load** start `met: false`, with `seen_as` and a plain `seen_token` (no
+- **Cards made by a load** (decision 9: everyone with a speaking part or a stat block, nobody
+  else) start `met: false`, with `seen_as` and a plain `seen_token` (no
   question marks), `source` the book and page, and empty "Players know", "Feels about each PC",
   "Promises" and "What happened". The DM fills those in play, as with any card.
 - **A reload never overwrites play.** A file the DM has changed since the load (a card with
@@ -360,7 +387,11 @@ One reply per load, built from `report.json`:
 creature or rule the book takes from a book Dustin does not own, named by that book's title; a
 scene with no fitting map that could not be built; a handout that could not be made; a part that
 leans on an adventure not owned. A gap only Dustin can settle is put to him on a decision card in
-words that give nothing away (round 2, question 3).
+words that give nothing away (decision 11): the load thread posts the card, carries on with
+everything else, and records the scene in `gaps.json` as "can't be run as written" until he
+answers. "The nearest creature he owns" is then one cast record with `"how": "stand-in"`, his
+words and their date beside it, and the scene notes say whose numbers are on the sheet. It
+stands in for that one case and is never reused for another.
 
 ### 6. Night of Blood, the first load
 
@@ -400,8 +431,9 @@ adventure's current part is the last one loaded and the outline has more.
   The load half touches no shared file and can start at once: `tools/adventure/`, the pack
   format and its lint, `docs/agents/load-adventure.md`, the compendium name index, the stat block
   trial, the Night of Blood pack, its world change file and its maps.
-  The table half takes its turn in the build queue (it edits `bridge.py`, `dm-helper.js` and
-  `dm-kit/CLAUDE.md`): the hand-over of scene notes, `adventure`, the guide section. Until it is
+  The table half goes next after the builds now on the PC (decision 12; it edits `bridge.py`,
+  `dm-helper.js` and `dm-kit/CLAUDE.md`, one build at a time on those): the hand-over of scene
+  notes, `adventure`, the guide section. Until it is
   in, the campaign plan carries a three-line pointer to the pack so the DM can read it by hand.
 - **Build 2: module adventures**, after handouts Build 1 (#28). Proof: the first part of Enemy in
   Shadows loads with no change to the module's own documents.
@@ -444,7 +476,8 @@ the middle of a scene.
 Choosing an adventure or a campaign. Writing ties between an adventure and Dustin's plan.
 Changing a book's fights, people or facts. The 2e books. Adventure seeds and hooks that have no
 scenes (the Middenheim hooks, the Imperial Zoo expeditions). Painted maps. A load run by the DM
-at the table. Dustin reading a pack. Unloading as a routine step (round 2, question 5).
+at the table. Dustin reading a pack. Clearing a finished adventure out of the world as a routine
+step (decision 13: only when he asks, and then into the Build bin by a world change file).
 
 ## Touches
 
@@ -452,11 +485,13 @@ New: `tools/adventure/` (`find.py`, `match.mjs`, `build-change.mjs`, `lint.mjs`,
 `compendium-index.json`) with tests in `tools/adventure/` and
 `tools/test/`; `docs/agents/load-adventure.md`; `dm-kit/adventures/README.md` and
 `dm-kit/adventures/night-of-blood/`; cards in `dm-kit/npcs/`; one file in `world-changes/`;
-`dm-kit/build-test/adventure-loader/` for the PC step (`prepare-maps.mjs`, the stat block trial). Changed: `dm-kit/panel/bridge.py`
+`dm-kit/build-test/adventure-loader/` for the PC step (`prepare-maps.mjs`, the stat block trial).
+Changed: `dm-kit/panel/bridge.py`
 (shared), `dm-kit/foundry/dm-helper.js`, `dm-kit/CLAUDE.md` (shared), `dm-kit/panel/npc_cards.py`
 (the `adventure:` line is read and ignored by recall), `dm-kit/campaign-arc.md` (the pointer),
 `CONTEXT.md`, `CLAUDE.md` (the repo's, one table row for loads), `tools/premium-module.mjs`
-(refreshes the name index), the Check Malus config in Build 3. Not changed: `.claude/settings.json` (the PC step's
+(refreshes the name index), the Check Malus config in Build 3. Not changed:
+`.claude/settings.json` (the PC step's
 scripts sit under `dm-kit/build-test/`, which is already allowed). Perhaps changed:
 `dm-kit/foundry/scene-maker.js` (shared), only if places in a subfolder are not found.
 
@@ -467,7 +502,8 @@ split across columns, a block with no name line, two blocks in a row), `lint.mjs
 and on one pack per rule it refuses, `build-change.mjs` output passing
 `node tools/world-change.mjs lint`, `node --test tools/test/*.test.mjs`, the bridge tests for the
 hand-over (handed once, handed again after a change, never in the sandbox, never to a player's
-panel), `node --check` on each changed script.
+panel, and with two packs loaded only the started one is in a new conversation's list), `node
+--check` on each changed script.
 
 In the PC step, Foundry open and no player in the game:
 
@@ -481,20 +517,3 @@ In the PC step, Foundry open and no player in the game:
 5. The hand-over: with the table on a prepared map, the DM's next prompt carries that scene's
    notes once; a player's panel and the story box never show them.
 6. The quiz score and the counts go to Dustin; nothing else does.
-
-## Round 2: ASKED 2026-11-23 06:07 UTC, not answered. Written here as recommended.
-
-1. **Who gets a card.** Everyone with a speaking part or a stat block. Background names stay in
-   the book until the party meets them. Recommended: yes.
-2. **Several adventures loaded at once.** (a) One at a time. (b) Any number may sit loaded; each
-   waits until its hook is taken, and only a started one is in the reading. Recommended: (b).
-3. **A gap only Dustin can settle** (a creature from a book he does not own, with no numbers
-   printed). A decision card that names the missing book and nothing from the story: buy it, use
-   the nearest creature he owns for that one case, or leave that scene marked as not runnable as
-   written. Recommended: ask each time, and default to "not runnable as written" until he answers.
-4. **Where Build 1 goes in the queue.** The load half any time; the table half (a) next after the
-   builds now on the PC, since session one needs Night of Blood back, or (b) behind everything
-   waiting. Recommended: (a).
-5. **When an adventure is finished.** Its maps, sheets and cards stay; the plan leaves the
-   reading. An "unload" that bins the sheets and maps nobody met runs only on his word.
-   Recommended: yes.
