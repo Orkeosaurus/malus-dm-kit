@@ -3,7 +3,7 @@
 Status: READY TO BUILD, not queued (Dustin or the coordinator places it). Dustin answered "recc" to
 all six questions on 2026-11-23, 4:38 AM ET, so every recommended answer under "Decisions" is his
 decision: do not re-ask.
-Spec issue: (opened with this brief; number added below).
+Spec issue: #57 (opened 2026-11-23).
 Thread: "Cut the DM's usage with code" (design, Fable, 2026-11-23).
 Asked by Dustin 2026-11-23: "work on 5", the fifth of six usage ideas offered after "think outside
 the box": lines the players type close together reach the DM as one turn.
