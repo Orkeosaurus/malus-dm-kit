@@ -66,7 +66,7 @@
 - REPO SYNC STUCK CHECKS: fix bff21ab PASSED 2026-11-21; 9 leftovers ended. See repo-sync-stuck-checks.md
 - C: DRIVE (2026-11-21): ten leftover KoboldCpp temp folders deleted on Dustin's OK; 16 GB free.
 - TRAILER: planned 2026-11-22, DROPPED and deleted on Dustin's word 2026-11-23; don't re-propose. See trailer.md
-- EFFECTS YOU CAN SEE (Dustin, 2026-11-23, six answers "recommended", don't re-ask): ready-made JB2A animations by our own code, Automated Animations off; brief READY, spec #50, Build 1 STARTED 11-23 ("start 50"). See effects-design.md; the 15 ideas offered 11-21: ideas-offered-2026-11-21.md
+- EFFECTS YOU CAN SEE (Dustin, 2026-11-23, six answers "recommended", don't re-ask): ready-made JB2A animations by our own code, Automated Animations off; spec #50; Build 1 on main 3e212d4, PC step running 11-23 (Dustin: effects first after the Haiku work). See effects-design.md; the 15 ideas offered 11-21: ideas-offered-2026-11-21.md
 - LIGHTS THAT BURN (Dustin, 2026-11-23, twelve "recc", don't re-ask): brief briefs/lights-burn.md, spec #51; BUILD STARTED 11-23 ("start 51"), written and green, on the thread branch, PC step owed. See lights-burn-design.md, lights-burn-build.md, build-queue.md
 - ADVENTURE LOADER (Dustin, 2026-11-23): round 1 eight "recc" (don't re-ask), round 2 asked; draft brief on a branch only, NOT built. See adventure-loader-design.md, adventure-loader-facts.md
 - ROLLS, NUDGES, ALERTS ON HAIKU (Dustin, 2026-11-23: "sound good"): design thread, round 1 of eight questions ASKED, not answered; no brief yet. See rolls-nudges-alerts-haiku-design.md
