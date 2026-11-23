@@ -27,6 +27,8 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 
 Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
+**Adventure loader #55 (Dustin, 2026-11-23, his answer 12 in [[adventure-loader-design]]):** Build 1's load half (tools, the Night of Blood pack; no shared file) starts on his word; its table half (bridge.py, dm-helper.js, dm-kit/CLAUDE.md) goes NEXT after the builds now on the PC, ahead of the rest of the queue, because session one needs Night of Blood back. Build 2 waits for handouts Build 1 (#28).
+
 **Designed or owed, NOT queued (Dustin places them):** sandbox Build 2 run-through #36; three sandbox gaps (copies' owners, the inn's daylight, hirelings' trappings) #37; music-fit Build 2 upkeep #38; three things to watch at the next sandbox night #40 (label ready-for-human: no Prone on a fail, the GM screen player side from a player login, the no-token chat line).
 
 **Waiting on Dustin (opened 2026-11-21 on his "put all this problems as open issues"):** #41 always-on GM screen strip (needs-info), #42 plain pictures for uncarded hirelings and lone strangers (needs-info), #43 his look at the 25 "not sure" music tracks (ready-for-human).
