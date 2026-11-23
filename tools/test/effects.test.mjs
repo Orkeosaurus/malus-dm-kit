@@ -299,8 +299,8 @@ test("build: the blood turns away from the attacker, flash and smoke turn to the
 });
 
 test("build: every piece is drawn over the tokens, at the height their art is drawn at (not their document's)", () => {
-  // PC step 4 (2026-11-23): Foundry 14 drew the tokens' art at elevation 1 with 0 in their documents, and the tokens hid
-  // the swing and the impact
+  // PC step 4 (2026-11-23): the tokens' art was drawn at elevation 1 with 0 in their documents, and the tokens hid the
+  // swing and the impact (after a Foundry restart the art was at 0 again)
   const up = (t, mesh, doc = 0) => ({ ...t, mesh: mesh === undefined ? undefined : { elevation: mesh }, document: { elevation: doc } });
   assert.equal(E.drawnHeight({ attacker: up(TOKENS.attacker, 1), defender: up(TOKENS.defender, 1) }), 1, "the mesh's height, not the document's 0");
   assert.equal(E.drawnHeight({ attacker: up(TOKENS.attacker, 1), defender: up(TOKENS.defender, 4, 3) }), 4, "the higher of the two");
