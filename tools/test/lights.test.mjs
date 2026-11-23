@@ -150,7 +150,7 @@ test("a refill tops a lantern up from one Lamp Oil and says what did not fit; a 
   const noOil = E.refill(dry, {}, ctx({ now: T0 + 8 * H, have: { lantern: 1 } }));
   assert.equal(noOil.ok, false);
   assert.match(noOil.text, /sheet holds no Lamp Oil/);
-  const given = E.refill(dry, {}, ctx({ now: T0 + 8 * H, have: { "lamp oil": 3 }, oilFrom: "Miri" }));
+  const given = E.refill(dry, {}, ctx({ now: T0 + 8 * H, have: { lantern: 1, "lamp oil": 3 }, oilFrom: "Miri" }));
   assert.match(given.text, /1 Lamp Oil taken from Miri's sheet, 2 left/);
 });
 
@@ -206,6 +206,23 @@ test("setting a lamp down leaves the carrier's lamp dry, so lighting 'another' t
   const d = E.setDown(lit("lantern", { lantern: 1 }).st, ctx());
   assert.equal(d.st.left.lantern, 0);
   assert.equal(E.light(d.st, { source: "lantern" }, ctx({ have: { lantern: 1 } })).ok, false);
+});
+
+test("a lit light is not picked up by someone holding a used one of the same kind: its time would be lost", () => {
+  const down = E.setDown(lit("torch", { torch: 1 }, { who: "Miri" }).st, ctx({ who: "Miri" })).down;
+  const half = E.out(lit("torch", { torch: 1 }).st, ctx({ now: T0 + 20 * M })).st;            // a torch put out, 40 min in it
+  const p = E.pickUp(half, down, ctx({ now: T0 + 20 * M }));
+  assert.equal(p.ok, false);
+  assert.match(p.text, /already holds a used torch/);
+  assert.equal(E.pickUp(null, down, ctx({ now: T0 + 20 * M })).ok, true, "with empty hands it is picked up");
+});
+
+test("a refill needs the lamp on the sheet, even one lit before", () => {
+  const dry = E.settle(lit("lantern", { lantern: 1 }).st, T0 + 5 * H).st;
+  const r = E.refill(dry, { source: "lantern" }, ctx({ now: T0 + 5 * H, have: { lantern: 0, "lamp oil": 1 } }));
+  assert.equal(r.ok, false);
+  assert.match(r.text, /^Refused: Lambert's sheet holds no lantern/);
+  assert.doesNotMatch(r.text, /decision/, "the DM's answer names no design decision");
 });
 
 // ---------- what the map shows ----------
@@ -438,7 +455,7 @@ test("Foundry: a torch set down burns on, stays where it lies, and is picked up 
   w.cave.tokens.get("tM").x = 5000;                                      // Miri walks away
   game.time.worldTime = T0 + 30 * M;
   await w.M.settle("campaign");
-  assert.match(w.M.statusLine("campaign", w.cave), /torch set down by Miri 30 min/);
+  assert.match(w.M.statusLine(w.cave), /torch set down by Miri 30 min/);
   assert.match(await w.M.light("campaign", w.cave, { who: "Miri", pick: true }), /is \d+ yards from Miri: within 2 yards/);
   const p = await w.M.light("campaign", w.cave, { who: "Lambert", pick: true });
   assert.equal(p, "Lambert picks up the torch Miri set down: 30 min left, still lit.");
@@ -468,4 +485,59 @@ test("Foundry: list and the names lit through a long pass", async () => {
   const list = await w.M.light("campaign", w.cave, { op: "list" });
   assert.match(list, /^Lights on "Drip Cave":\n- Lambert: lantern lit, 4 h left\.\n- Watchman: torch lit, 1 h left\.$/);
   assert.deepEqual(w.M.onScene(w.cave).map((e) => [e.who, e.source]), [["Lambert", "lantern"], ["Watchman", "torch"]]);
+});
+
+test("Foundry: a sandbox light burns on the sandbox's clock, whatever flags its carrier's sheet has", async () => {
+  const w = await world({ sandboxActive: true });
+  const hire = actor({ id: "aH", name: "Sandbox Hireling", type: "npc", flags: { world: { tutorialNPC: true } } });
+  game.actors.push(hire);
+  w.sand.addToken({ id: "tH", name: "Sandbox Hireling", actorId: "aH", actorLink: true });
+  assert.match(await w.M.light("sandbox", w.sand, { who: "Sandbox Hireling", source: "torch" }), /given in the story/);
+  const lines = await w.M.settle("sandbox", T0 + 2 * H);
+  assert.equal(lines.length, 1);
+  assert.match(lines[0].line, /^Sandbox Hireling's torch burnt out at 17:00/);
+  assert.equal(w.sand.tokens.get("tH").light.dim, 0);
+});
+
+test("Foundry: a lamp set down is not on the carrier's sheet to fill and light again", async () => {
+  const w = await world();
+  await w.M.light("campaign", w.cave, { who: "Lambert", source: "lantern" });
+  await w.M.light("campaign", w.cave, { who: "Lambert", down: true });
+  for (const a of [{ refill: true, source: "lantern" }, { source: "lantern" }]) {
+    const r = await w.M.light("campaign", w.cave, { who: "Lambert", ...a });
+    assert.match(r, /^Refused: Lambert's lantern lies set down on "Drip Cave"/, JSON.stringify(a));
+  }
+  assert.equal(qty(w.lambert, "Lamp Oil"), 2, "no oil taken");
+  assert.match(await w.M.light("campaign", w.cave, { who: "Lambert", pick: true }), /^Lambert picks up the lantern/);
+  w.lambert.items.push(item("Lantern", 1));                              // a second lantern on the sheet lights
+  await w.M.light("campaign", w.cave, { who: "Lambert", down: true });
+  assert.match(await w.M.light("campaign", w.cave, { who: "Lambert", source: "lantern" }), /fills and lights a lantern/);
+});
+
+test("Foundry: a token placed while the dates swap wears the light as last said, not one worked out mid-swap", async () => {
+  const w = await world();
+  await w.M.light("campaign", w.cave, { who: "Lambert", source: "lantern" });
+  globalThis.MalusSpace = { jumping: true };
+  game.time.worldTime = T0 + 50 * H;                                      // the other space's date, coming in
+  const fresh = w.road.addToken({ id: "tL4", name: "Lambert", actorId: "aL", actorLink: true });
+  await HOOKS.createToken(fresh);
+  delete globalThis.MalusSpace;
+  assert.equal(fresh.light.dim, 20);
+});
+
+test("Foundry: a settle leaves alone a light another GM window changed while it worked", async () => {
+  const w = await world();
+  await w.M.light("campaign", w.cave, { who: "Lambert", source: "candle" });
+  const old = clone(w.lambert.getFlag("world", "malusLight"));
+  game.time.worldTime = T0 + 3 * H;
+  w.lambert.items.push(item("Candle", 1));
+  assert.match(await w.M.light("campaign", w.cave, { who: "Lambert", source: "candle" }), /lights a candle: 2 h/);   // the other window: out, then a fresh one
+  const now = clone(w.lambert.getFlag("world", "malusLight"));
+  assert.equal(now.lit.at, T0 + 3 * H);
+  w.lambert.flags.world.malusLight = clone(now);
+  let first = true;
+  const get = w.lambert.getFlag.bind(w.lambert);
+  w.lambert.getFlag = (s, k) => { if (first && k === "malusLight") { first = false; return clone(old); } return get(s, k); };
+  assert.deepEqual(await w.M.settle("campaign"), [], "the stale read says nothing");
+  assert.deepEqual(w.lambert.flags.world.malusLight, now, "and writes nothing over the other window's light");
 });

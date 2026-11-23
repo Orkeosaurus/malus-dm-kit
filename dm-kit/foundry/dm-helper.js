@@ -1215,7 +1215,7 @@ switch (act) {
     try { const line = await globalThis.MalusTravel?.statusLine?.(SPACE); if (typeof line === "string") out.push(line); }
     catch (e) { /* travel maps not loaded */ }
     // the carried lights burning on this map and their time left (lights that burn down, 2026-11-23; Malus Narrator lights.js)
-    try { const line = globalThis.MalusLights?.statusLine?.(SPACE, scene); if (line) out.push(line); }
+    try { const line = globalThis.MalusLights?.statusLine?.(scene); if (line) out.push(line); }
     catch (e) { /* lights not loaded */ }
     out.push(clocks.length ? `Offstage clocks: ${run.length} running${run.length ? ` (${run.slice(0, 6).map(c => `${c.id} "${c.name}" ${c.done ?? 0}/${clockTotal(c)}`).join(", ")}${run.length > 6 ? ", ..." : ""})` : ""}` +
       `${clocks.length > run.length ? `, ${clocks.length - run.length} paused or finished` : ""}; ${unfound} trace${unfound === 1 ? "" : "s"} not yet found.` : "Offstage clocks: none.");
@@ -1358,10 +1358,11 @@ switch (act) {
       const k = Math.floor((from - DAYS.off - d6) / DAYS.S) + 1;
       return k * DAYS.S + DAYS.off + d6 <= from + secs;
     })();
-    if (dawn) { const due = dueLines(j, { tutorial: a.tutorial }); if (due.length) lines.push("At dawn, due (apply what the rules say):", ...due); }
+    const due = dawn ? dueLines(j, { tutorial: a.tutorial }) : [];
+    if (due.length) lines.push("At dawn, due (apply what the rules say):", ...due);
     const busy = (j.getFlag("world", "dmHelperClocks") ?? []).length || (j.getFlag("world", "dmHelperLedger") ?? []).length;
     return [`Now ${nowText()} (moved ${span(secs)}).${through ? ` Lit through this: ${through}.` : ""}`, ...note, ...lines,
-      ...(!dayLines.length && !note.length && busy && toDay > last ? ["Offstage clocks and wages: nothing new."] : [])].join("\n");
+      ...(!dayLines.length && !due.length && !note.length && busy && toDay > last ? ["Offstage clocks and wages: nothing new."] : [])].join("\n");
   }
 
   case "tick": {

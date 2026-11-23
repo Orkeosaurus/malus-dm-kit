@@ -52,9 +52,11 @@ export function clock(t, now = game.time.worldTime) {
 
 // ---------- carriers ----------
 // a token's carrier: the actor of a linked token, else the token itself
+const actorCarrier = (actor, token = null) => ({ kind: "actor", doc: actor, actor, token });
+const tokenCarrier = (t) => ({ kind: "token", doc: t, actor: t?.actor ?? null, token: t });
 export function carrierOf(t) {
   const actor = t?.actorLink && t.actorId ? game.actors.get(t.actorId) ?? null : null;
-  return actor ? { kind: "actor", doc: actor, actor, token: t } : { kind: "token", doc: t, actor: t?.actor ?? null, token: t };
+  return actor ? actorCarrier(actor, t) : tokenCarrier(t);
 }
 const stateOf = (c) => c.doc.getFlag?.("world", FLAG) ?? null;
 const nameOf = (c) => noCopy(c.token?.name || c.actor?.name || "Someone");
@@ -111,11 +113,11 @@ const isDown = (l) => !!downState(l)?.down;
 const downLights = (scene) => (scene?.lights ?? []).filter((l) => isDown(l) && !downState(l).gone);
 const perPx = (s) => (Number(s?.grid?.distance) || 2) / (Number(s?.grid?.size) || 100);
 const centre = (t, s) => { const g = Number(s?.grid?.size) || 100; return { x: t.x + (t.width ?? 1) * g / 2, y: t.y + (t.height ?? 1) * g / 2 }; };
+const yardsApart = (s, a, b) => Math.hypot(a.x - b.x, a.y - b.y) * perPx(s);
 const ambient = (cfg) => ({ config: clone(cfg), hidden: !(cfg.dim > 0) });
-async function showDown(l, st, now) {
-  const cfg = E.lightConfig(st, now), want = ambient(cfg);
-  if (E.sameLight(l.config, cfg) && !!l.hidden === want.hidden) return;
-  await l.parent.updateEmbeddedDocuments("AmbientLight", [{ _id: l.id, ...want }]);
+// a set-down light's state and the Foundry light that shows it, in one write
+async function writeDown(l, st, cfg) {
+  await l.parent.updateEmbeddedDocuments("AmbientLight", [{ _id: l.id, [`flags.world.${FLAG}`]: clone(st), ...ambient(cfg) }]);
 }
 async function placeDown(scene, token, st, now) {
   const p = centre(token, scene), cfg = E.lightConfig(st, now);
@@ -138,48 +140,62 @@ function findDown(scene, a) {
   const want = lc(a.who);
   return all.find((l) => lc(downLabel(l)) === want) ?? all.find((l) => lc(downLabel(l)).includes(want)) ?? null;
 }
+// the lamps a carrier set down that still lie on a map of the space ({kind: [light]}): the lamp is there, not on
+// the carrier's sheet to fill and light meanwhile (a candle or a torch already came off the sheet when it was lit)
+function lampsDown(space, who) {
+  const out = {};
+  for (const s of spaceScenes(space)) for (const l of downLights(s)) {
+    const st = E.norm(downState(l));
+    if (st.down?.by !== who) continue;
+    const k = st.lit?.source ?? Object.keys(st.left).find((x) => st.left[x] !== null);
+    if (E.SOURCES[k]?.oil) (out[k] ??= []).push(l);
+  }
+  return out;
+}
 
 // ---------- every light of a space ----------
-// [{c, st, who}] carriers with a state, and [{l, st, who}] set-down lights, on the space's scenes
+// [{c, st, seen, who}] carriers with a state, and [{l, st, seen, who}] set-down lights, on the space's scenes. A light
+// burns on the clock of the space it was lit in (lit.space); a sandbox copy starts with none (sandbox.js).
+// seen: the state as read, so a settle can tell that another GM window wrote it meanwhile.
 function allLights(space, scene = null) {
   const carriers = [], downs = [];
+  const one = (st) => ({ st, seen: JSON.stringify(st) });
   for (const a of game.actors ?? []) {
     const st = a.getFlag?.("world", FLAG);
-    if (!st?.lit || st.lit.space !== space || isSandboxActor(a) !== (space === "sandbox")) continue;   // a copy never burns on the campaign's clock
-    carriers.push({ c: { kind: "actor", doc: a, actor: a, token: null }, st, who: noCopy(a.name) });
+    if (st?.lit && st.lit.space === space) carriers.push({ c: actorCarrier(a), ...one(st), who: noCopy(a.name) });
   }
   for (const s of scene ? [scene] : spaceScenes(space)) {
     for (const t of s.tokens) {
       if (t.actorLink) continue;
       const st = t.getFlag?.("world", FLAG);
-      if (st?.lit && (st.lit.space ?? space) === space) carriers.push({ c: { kind: "token", doc: t, actor: t.actor ?? null, token: t }, st, who: noCopy(t.name) });
+      if (st?.lit && (st.lit.space ?? space) === space) carriers.push({ c: tokenCarrier(t), ...one(st), who: noCopy(t.name) });
     }
-    for (const l of downLights(s)) { const st = downState(l); if (st.lit && (st.lit.space ?? space) === space) downs.push({ l, st, who: st.down?.by ?? "someone" }); }
+    for (const l of downLights(s)) { const st = downState(l); if (st.lit && (st.lit.space ?? space) === space) downs.push({ l, ...one(st), who: st.down?.by ?? "someone" }); }
   }
   return { carriers, downs };
 }
 
 // Settle every lit light of a space at game time `at` (default: now). Writes the states and the lights that changed.
 // Returns [{at, line}] in time order. Nothing is settled for a space whose clock is not running, or while space.js
-// swaps the dates.
-export async function settle(space = activeSpace(), at = null, { now = null } = {}) {
+// swaps the dates. A state another GM window wrote while this one worked is left to that window (it said its line).
+export async function settle(space = activeSpace(), at = null) {
   if (space !== activeSpace() || jumping()) return [];
-  const t = Number.isFinite(at) ? at : game.time.worldTime, told = Number.isFinite(now) ? now : t;
-  const out = [];
+  const t = Number.isFinite(at) ? at : game.time.worldTime;
+  const out = [], line = (ev, who, down) => ({ at: ev.at, line: E.eventLine(ev, t, who, { down, clock: (x) => clock(x, t) }) });
   const { carriers, downs } = allLights(space);
-  for (const { c, st, who } of carriers) {
+  for (const { c, st, seen, who } of carriers) {
     const r = E.settle(st, t);
-    if (!r.changed) continue;
+    if (!r.changed || JSON.stringify(stateOf(c)) !== seen) continue;
     await save(c.doc, r.st);
     await showCarrier(c, r.st, t, space);
-    for (const ev of r.events) out.push({ at: ev.at, line: E.eventLine(ev, told, who, { clock: (x) => clock(x, told) }) });
+    for (const ev of r.events) out.push(line(ev, who, false));
   }
-  for (const { l, st, who } of downs) {
+  for (const { l, st, seen, who } of downs) {
     const r = E.settle(st, t);
-    if (!r.changed) continue;
+    if (!r.changed || JSON.stringify(downState(l)) !== seen) continue;
     const next = r.st.lit || Object.values(r.st.left).some((v) => v !== null) ? r.st : { ...r.st, gone: true };   // a candle burnt away is gone
-    await l.parent.updateEmbeddedDocuments("AmbientLight", [{ _id: l.id, [`flags.world.${FLAG}`]: clone(next), ...ambient(E.lightConfig(next, t)) }]);
-    for (const ev of r.events) out.push({ at: ev.at, line: E.eventLine(ev, told, who, { down: true, clock: (x) => clock(x, told) }) });
+    await writeDown(l, next, E.lightConfig(next, t));
+    for (const ev of r.events) out.push(line(ev, who, true));
   }
   return out.sort((x, y) => x.at - y.at);
 }
@@ -199,11 +215,11 @@ export function onScene(scene) {
   for (const l of downLights(scene)) { const st = downState(l), e = E.entryOf(st, now, st.down?.by ?? "someone", true); if (e && e.left !== 0) out.push(e); }
   return out;
 }
-export function statusLine(space, scene) {
+export function statusLine(scene) {
   const line = E.lightsLine(onScene(scene));
   return line ? `${line}.` : "";
 }
-// "Lambert's lantern, the torch Miri set down": what burns in a space now (a long pass's first line)
+// "<PC>'s lantern, the torch <PC> set down": what burns in a space now (a long pass's first line)
 export function litThrough(space = activeSpace()) {
   const now = spaceNow(space), { carriers, downs } = allLights(space);
   return E.litNames([...carriers.map(({ st, who }) => E.entryOf(st, now, who)), ...downs.map(({ st, who }) => E.entryOf(st, now, who, true))]
@@ -237,10 +253,9 @@ function listText(space, scene) {
     const used = Object.entries(n.left).filter(([, v]) => v !== null).map(([k, v]) => `${E.SOURCES[k].name} ${v > 0 ? `${E.dur(v)} left in it` : "dry"}`);
     out.push(`- ${who}: ${litText(n, now)}${used.length ? `; used, not lit: ${used.join(", ")}` : ""}.`);
   }
-  const k = perPx(scene);
   for (const l of downLights(scene)) {
     const st = E.norm(downState(l));
-    const near = scene.tokens.map((t) => ({ t, d: Math.hypot(centre(t, scene).x - l.x, centre(t, scene).y - l.y) * k })).sort((x, y) => x.d - y.d)[0];
+    const near = scene.tokens.map((t) => ({ t, d: yardsApart(scene, centre(t, scene), l) })).sort((x, y) => x.d - y.d)[0];
     out.push(`- ${downLabel(l)}, set down${near ? ` ${Math.round(near.d)} yd from ${noCopy(near.t.name)}` : ""}: ${st.lit ? litText(st, now) : "out"} [${l.id}].`);
   }
   if (out.length === 1) out.push("- none: no carried or set-down light here.");
@@ -273,23 +288,25 @@ export async function light(space, scene, a = {}) {
     const ds = E.norm(downState(l)), r = E.out(ds, { now, who: ds.down?.by ?? "someone" });
     if (!r.ok) return `${head}${downLabel(l)} (set down) is not lit.`;
     const kept = Object.values(r.st.left).some((v) => v !== null) ? r.st : { ...r.st, gone: true };   // a spell's light leaves nothing
-    await l.parent.updateEmbeddedDocuments("AmbientLight", [{ _id: l.id, [`flags.world.${FLAG}`]: clone(kept), ...ambient(E.DARK) }]);
+    await writeDown(l, kept, E.DARK);
     return head + r.text.replace(" is out", " (set down) is out");
   }
   const c = carrierOf(t), who = nameOf(c), st = E.norm(stateOf(c));
   const actor = c.actor, sheet = sheetOf(actor), strict = strictFor(actor);
-  const base = { now, space, who, have: sheet.have, strict };
+  const down = strict ? lampsDown(space, who) : {}, have = { ...sheet.have };
+  for (const [k, ls] of Object.entries(down)) have[k] = Math.max(0, (have[k] ?? 0) - ls.length);
+  const base = { now, space, who, have, strict };
   let r, from = null, fromSheet = null;
   if (a.pick === true) {
-    const k = perPx(scene), p = centre(t, scene);
-    const near = downLights(scene).map((l) => ({ l, d: Math.hypot(l.x - p.x, l.y - p.y) * k })).sort((x, y) => x.d - y.d);
+    const p = centre(t, scene);
+    const near = downLights(scene).map((l) => ({ l, d: yardsApart(scene, l, p) })).sort((x, y) => x.d - y.d);
     const pickL = a.id ? near.find((x) => x.l.id === a.id) : near[0];
     if (!pickL) return `${head}No set-down light on "${scene.name}" for ${who} to pick up.`;
     if (pickL.d > E.REACH_YD + 0.5) return `${head}The nearest set-down light (${downLabel(pickL.l)}) is ${Math.round(pickL.d)} yards from ${who}: within ${E.REACH_YD} yards to pick it up.`;
     r = E.pickUp(st, downState(pickL.l), base);
     if (!r.ok) return head + r.text;
     await save(c.doc, r.st);
-    await pickL.l.parent.updateEmbeddedDocuments("AmbientLight", [{ _id: pickL.l.id, [`flags.world.${FLAG}`]: clone(r.down), ...ambient(E.DARK) }]);
+    await writeDown(pickL.l, r.down, E.DARK);
     await showCarrier(c, r.st, now, space);
     return head + r.text;
   }
@@ -301,6 +318,9 @@ export async function light(space, scene, a = {}) {
     const id = await placeDown(scene, t, r.down, now);
     return `${head}${r.text}${id ? ` [${id}]` : ""}`;
   }
+  const want = E.sourceOf(src) ?? E.sourceOf(a.refill === true ? a.source : null);
+  if ((a.refill === true || (src && !none)) && down[want]?.length && !(have[want] >= 1) && st.lit?.source !== want)
+    return `${head}Refused: ${who}'s ${E.SOURCES[want].name} lies set down on "${down[want][0].parent.name}": pick it up (pick: true); the sheet holds no other.`;
   if (a.refill === true) {
     if (a.from) {
       const ft = findToken(scene, String(a.from));
@@ -309,7 +329,7 @@ export async function light(space, scene, a = {}) {
       fromSheet = sheetOf(from);
     }
     const os = fromSheet ?? sheet;
-    r = E.refill(st, { source: a.source }, { ...base, have: { ...sheet.have, "lamp oil": os.have["lamp oil"] ?? 0 }, oilFrom: from ? noCopy(from.name) : who });
+    r = E.refill(st, { source: a.source }, { ...base, have: { ...have, "lamp oil": os.have["lamp oil"] ?? 0 }, oilFrom: from ? noCopy(from.name) : who });
     if (!r.ok) return head + r.text;
     if (r.use.oil) await takeOne(os, "lamp oil");
   } else if (none) {
@@ -357,7 +377,7 @@ async function onNewToken(td) {
   if (!tableGM() || !td?.actorLink) return;
   const actor = game.actors.get(td.actorId), st = actor?.getFlag?.("world", FLAG);
   if (!st?.lit || (st.lit.space ?? null) !== sceneSpace(td.parent)) return;
-  const space = sceneSpace(td.parent), now = space === activeSpace() && !jumping() ? game.time.worldTime : spaceNow(space);
+  const space = sceneSpace(td.parent), now = jumping() ? null : spaceNow(space);   // mid-swap: the light as last said
   await showOnTokens([td], E.lightConfig(st, now));
 }
 

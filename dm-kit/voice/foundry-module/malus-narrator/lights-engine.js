@@ -111,8 +111,7 @@ const defaultClock = (t) => { const s = ((t % 86400) + 86400) % 86400; return `$
 const no = (text) => ({ ok: false, text });
 const count = (c, k) => Math.max(0, Number(c.have?.[k] ?? 0));
 const itemName = (k) => ITEM_NAME[k] ?? k;
-const leftWord = (k, n) => `${n} left`;
-const notOnSheet = (c, k) => `Refused: ${c.who}'s sheet holds no ${itemName(k)}. Only what the sheet holds can be lit (decision 4); ` +
+const notOnSheet = (c, k) => `Refused: ${c.who}'s sheet holds no ${itemName(k)}. Only what the sheet holds can be lit; ` +
   `if the story gave them one, it goes on the sheet first.`;
 const reach = (S, l) => {
   let yd = S.magic ? (l.yards ?? S.yards) : l.aimed && S.aimedYards ? S.aimedYards : S.yards;
@@ -123,7 +122,7 @@ const ruleNote = (S) => (S.key === "candle" || S.key === "torch" ? ` (${S.from})
 const modeText = (S, l) => [l.turnedLow && "turned low", l.aimed && "aimed, 90 degrees", l.shut && "shut: no light, still burning"].filter(Boolean).join(", ");
 
 // Light it. req {source, minutes?, as?, low?, aimed?, shut?}; c {now, space, who, have: {kind: count} | null,
-// strict: a PC or a hireling (only what the sheet holds), clock?}. Settle first (lights.js does): a spent light
+// strict: a PC or a hireling (only what the sheet holds)}. Settle first (lights.js does): a spent light
 // is not lit. Returns {ok, st, use: {item, oil}, text (the DM's), chat (the players' line, or null)}.
 export function light(st0, req, c) {
   const st = norm(st0), src = sourceOf(req?.source);
@@ -165,8 +164,8 @@ export function light(st0, req, c) {
   if (!S.magic) st.left[src] = null;
   const t = timeLeft(st.lit, c.now), yd = reach(S, st.lit), mode = modeText(S, st.lit);
   const used = [];
-  if (use.item) used.push(`1 ${itemName(src)} taken off the sheet, ${leftWord(src, count(c, src) - 1)}`);
-  if (use.oil) used.push(`1 Lamp Oil taken off the sheet, ${leftWord("lamp oil", count(c, "lamp oil") - 1)}`);
+  if (use.item) used.push(`1 ${itemName(src)} taken off the sheet, ${count(c, src) - 1} left`);
+  if (use.oil) used.push(`1 Lamp Oil taken off the sheet, ${count(c, "lamp oil") - 1} left`);
   const head = {
     spell: `${who}'s Light spell: ${dur(t)} (no fuel; it ends by itself, Core p. 241).`,
     again: `${who} lights the ${S.name} again: ${dur(t)} left in it.`,
@@ -212,11 +211,11 @@ export function refill(st0, req, c) {
   const S = SOURCES[src];
   if (!S.oil) return no(`A ${S.name} takes no oil: a fresh one is lit instead.`);
   const inHand = st.lit?.source === src;
-  if (!inHand && c.strict && count(c, src) < 1 && st.left[src] === null) return no(notOnSheet(c, src));
+  if (!inHand && c.strict && count(c, src) < 1) return no(notOnSheet(c, src));
   const cur = inHand ? fuelLeft(st.lit, c.now) : st.left[src] ?? S.burn;
   if (cur >= S.burn - 30) return no(`${c.who}'s ${S.name} is already full (${dur(cur)} of oil${st.left[src] === null && !inHand ? ": never lit, it holds its first fill" : ""}).`);
   const oil = count(c, "lamp oil");
-  if (oil < 1 && c.oilStrict !== false && c.strict) return no(`Refused: ${c.oilFrom ?? c.who}'s sheet holds no Lamp Oil.`);
+  if (oil < 1 && c.strict) return no(`Refused: ${c.oilFrom ?? c.who}'s sheet holds no Lamp Oil.`);
   if (inHand) { st.lit.fuel = S.burn; st.lit.at = c.now; st.lit.said = null; }
   else st.left[src] = S.burn;
   const use = { item: 0, oil: oil >= 1 ? 1 : 0 };
@@ -263,13 +262,11 @@ export function pickUp(st0, down0, c) {
   const src = d.lit?.source ?? USED.find((k) => d.left[k] !== null) ?? null;
   if (!src) return no(`Nothing is left of that light to pick up.`);
   const S = SOURCES[src], by = d.down?.by && d.down.by !== c.who ? ` ${d.down.by} set down` : "";
-  if (d.lit) {
-    if (st.lit) return no(`${c.who} already carries a lit ${SOURCES[st.lit.source].name}: put it out or set it down first.`);
-    st.lit = d.lit;
-  } else {
-    if (st.left[src] !== null && st.left[src] > 0) return no(`${c.who} already holds a used ${S.name}: one at a time.`);
-    st.left[src] = d.left[src];
-  }
+  if (d.lit && st.lit) return no(`${c.who} already carries a lit ${SOURCES[st.lit.source].name}: put it out or set it down first.`);
+  // one remembered time per kind: a used one in hand would lose its time to this one when it is put out
+  if (!S.magic && st.left[src] > 0) return no(`${c.who} already holds a used ${S.name}: one at a time.`);
+  if (d.lit) st.lit = d.lit;
+  else st.left[src] = d.left[src];
   const left = d.lit ? `${dur(timeLeft(d.lit, c.now))} left, still lit` : `out, ${dur(d.left[src] ?? 0)} left in it`;
   return { ok: true, st, down: { ...d, lit: null, left: blankLeft(), gone: true }, text: `${c.who} picks up the ${S.name}${by}: ${left}.` };
 }
@@ -299,7 +296,7 @@ export function settle(st0, now) {
   return { st, events, changed: false };
 }
 
-// The DM's line for one event: "Lambert's lantern ran dry at 14:20, 25 min before now; the token is dark."
+// The DM's line for one event: "<PC>'s lantern ran dry at 14:20, 25 min before now; the token is dark."
 export function eventLine(ev, now, who, { down = false, clock = defaultClock } = {}) {
   const S = SOURCES[ev.source];
   const name = down ? `The ${S.name} ${who} set down` : `${who}'s ${S.name}`;
@@ -345,7 +342,7 @@ export function entryOf(st0, now, who, down = false) {
   const known = now !== null && now !== undefined;
   return { who, source: l.source, left: known ? timeLeft(l, now) : null, low: known ? isLow(l, now) : l.said === "low", turnedLow: l.turnedLow, aimed: l.aimed, shut: l.shut, down };
 }
-// "Lights: Lambert lantern 3 h 10 min; Gundrik candle 40 min, low; torch set down by Miri 20 min" ("" for none)
+// "Lights: <PC> lantern 3 h 10 min; <PC> candle 40 min, low; torch set down by <PC> 20 min" ("" for none)
 export function lightsLine(entries) {
   const list = (entries ?? []).filter(Boolean);
   if (!list.length) return "";
@@ -357,7 +354,7 @@ export function lightsLine(entries) {
   };
   return `Lights: ${list.map(one).join("; ")}`;
 }
-// "Lambert's lantern, the torch Miri set down" (a pass's "Lit through this")
+// "<PC>'s lantern, the torch <PC> set down" (a pass's "Lit through this")
 export function litNames(entries) {
   return (entries ?? []).filter(Boolean).map((e) => {
     const S = SOURCES[e.source] ?? { name: e.source };

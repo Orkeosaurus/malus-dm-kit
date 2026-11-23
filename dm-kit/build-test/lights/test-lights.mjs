@@ -9,6 +9,7 @@
 // its link), the DM bridge running (Start Malus: POST /digest), the sandbox built. Back up the world first.
 // The burning runs on the table GM's window (its updateWorldTime and createToken hooks): if Dustin's Gamemaster window
 // is open it needs F5 first, so it runs the new lights.js; else the Claude login is the table GM.
+// A dark throwaway scene stands in for the brief's "dark made place": a token's light is the same on any map.
 // It makes three throwaway scenes, "zz Lights test" and "zz Lights test 2" (sandbox) and "zz Lights test camp"
 // (campaign), and one actor "zz Lights Test Watchman" (the Core "Human", unchanged stat block), all flagged
 // world.lightsTest. It gives the first two "(Tutorial)" copies the lights and oil the checks need (a made "Torch"
@@ -337,7 +338,6 @@ r = await inPage(read, { actor: A.id, scene: P.s1 });
 let chat = await inPage(chatSince, { since });
 check("2. a lantern lit on a copy's sheet: 4 hours of oil, its first fill", /first fill/.test(said) && r.left === 4 * H && r.source === "lantern", said);
 check("2. the first fill takes no Lamp Oil (decision 8): two still on the sheet", r.items["lamp oil"] === 2, JSON.stringify(r.items));
-info("2. the brief's check 2 says one Lamp Oil is gone", "decision 8 (a lantern never lit holds one fill) wins: the Lamp Oil is taken at the refill, check 5");
 check("2. the players' chat line shows, as a machine line", chat.some((c) => c.machine && c.text.includes(A.name) && /lantern/.test(c.text)), JSON.stringify(chat));
 check("2. the token lights 20 yards", yd(r, T1)[0] === 20, JSON.stringify(r.tokens));
 check("2. the DM's Lights line names it", new RegExp(`${A.name} lantern 4 h`).test(r.line ?? ""), r.line);
@@ -443,15 +443,31 @@ r = await inPage(read, { actor: A.id, scene: P.s2 });
 check("10. pass an hour: the first line names the torch lit through it", new RegExp(`Lit through this: ${A.name}'s torch`).test(said.split("\n")[0]), said.split("\n")[0]);
 check("10. and the torch burnt out, the token dark", new RegExp(`${A.name}'s torch burnt out`).test(said) && r.tokens.every((t) => t.dim === 0), said);
 
-// 9, second half: back on the campaign's clock, the NPC's lantern has exactly the time it had
+// 9, second half: the NPC's campaign lantern across the switch, and a sandbox copy's lantern the other way round
+let b0 = null;
+if (B) {
+  said = await inPage(async (a) => window.__lt.SM(a), { place: T1, who: B.name, source: "lantern" });
+  b0 = await inPage(read, { actor: B.id, scene: P.s1 });
+  check("9. a sandbox copy's lantern lit again before the switch: the 3 hours left in it", /lights the lantern again: 3 h left/.test(said) && b0.left === 3 * H, said);
+}
 const npcMid = await inPage(read, { token: P.npc.token, scene: P.sc });
 check("9. while the sandbox clock ran, the campaign light was left alone", JSON.stringify(npcMid.st) === JSON.stringify(npc0.st) && yd(npcMid)[0] === 20, JSON.stringify(npcMid.st?.lit));
 act = await inPage(activate, { id: P.sc });
 const npc1 = await inPage(read, { token: P.npc.token, scene: P.sc });
-check("9. switched to the sandbox and back: its time is unchanged", act.now === "campaign" && !act.parked && npc1.left === npc0.left && npc1.now === npc0.now,
+check("9. switched to the sandbox and back: the campaign lantern's time is unchanged", act.now === "campaign" && !act.parked && npc1.left === npc0.left && npc1.now === npc0.now,
   `${npc0.left} s at ${npc0.now} -> ${npc1.left} s at ${npc1.now}`);
 said = await inPage(async (a) => window.__lt.SMc(a), { place: TC, who: NPC, source: "none" });
 check("9. put out", /is out/.test(said), said);
+if (B) {
+  const bMid = await inPage(read, { actor: B.id, scene: P.s1 });
+  check("9. while the campaign clock runs, the sandbox copy's lantern is left alone", JSON.stringify(bMid.st) === JSON.stringify(b0.st) && yd(bMid, T1)[0] === 20, JSON.stringify(bMid.st?.lit));
+  act = await inPage(activate, { id: P.s1 });
+  const b1 = await inPage(read, { actor: B.id, scene: P.s1 });
+  check("9. back on the sandbox's clock: the copy's lantern has exactly the time it had", act.now === "sandbox" && b1.left === b0.left && b1.now === b0.now,
+    `${b0.left} s at ${b0.now} -> ${b1.left} s at ${b1.now}`);
+  said = await inPage(async (a) => window.__lt.SM(a), { place: T1, who: B.name, source: "none" });
+  check("9. and put out", /is out/.test(said), said);
+} else info("9. a linked carrier across the switch", "skipped: only one (Tutorial) copy");
 
 // 11. clean up, then the campaign compared with the start
 const cl = await inPage(cleanup, { active: env0.active?.id ?? null, by: "lights test" });

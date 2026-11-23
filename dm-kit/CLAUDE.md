@@ -1232,7 +1232,7 @@ When a player asks where a number comes from, say "a table rule" or "a reading" 
 - **Darkness:** close combat in darkness is Hard (-20), shooting Very Hard (-30) (Core p. 161).
   Night Vision (Core p. 141) is yours to say in words: the map gives a light one reach for everyone.
 - **What you are shown:** the "In view" block ends with a `Lights:` line (the lit carried and
-  set-down lights on that map and their time left: "Lights: Lambert lantern 3 h 10 min; Gundrik
+  set-down lights on that map and their time left: "Lights: <PC> lantern 3 h 10 min; <PC>
   candle 40 min, low"), and `status` and `light {op: "list"}` say the same. It is yours alone,
   like the rest of the block. A light follows its carrier to the next map; the campaign and the
   sandbox each burn on their own date.
