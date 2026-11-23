@@ -65,6 +65,12 @@ check its terms before making money from one.
 | VO7 | The one thing I will never do is choose for you. |
 | VO8 | So. What do you do? |
 
+The clips were made on the PC on 22 November 2026 and are in
+`J:\warhammer fantasy roleplay\Malus trailer\voice\` (outside the repo): `vo1.mp3` to `vo8.mp3`, plus slower
+takes `vo2-slow.mp3`, `vo6-slow.mp3` and `vo8-slow.mp3`. Lengths, worked out from the file sizes: VO1 5.4 s,
+VO2 4.4 s, VO3 7.2 s, VO4 4.4 s, VO5 4.3 s, VO6 2.3 s, VO7 3.5 s, VO8 3.3 s. Each fits its slot in the script.
+Keep the footage in `J:\warhammer fantasy roleplay\Malus trailer\` too: the C: drive is short of room.
+
 VO7 is the table's first rule (the DM never speaks, acts, thinks or chooses for a player
 character), and VO8 is what the DM really asks at the end of a reply.
 
@@ -206,12 +212,13 @@ Other picks from the playlist, for a friends-only cut made from a copy Dustin ow
 
 ## The staging step (later, on Dustin's word only)
 
-Not now: another thread is testing on the PC, and the trailer waits for that to finish.
+Dustin said "go" on 22 November 2026. The voice clips were made at once, off Foundry. Jobs 2 and 3 wait
+until the other threads' tests are off the PC.
 
 When Dustin says go, the shoot is his to do, with OBS running: the sandbox DM stages every shot from
 the lines above. A thread can help in three ways, each a small PC job and none of them a build:
 
-1. Make the eight narration clips with the narrator's voice and save them beside the footage. The
+1. DONE 22 November 2026 (see The narration). Make the eight narration clips with the narrator's voice and save them beside the footage. The
    voice script is `dm-kit/voice/voice.py`; the plain route is the `edge-tts` command that comes with
    it: `edge-tts --voice en-GB-RyanNeural --rate=-5% --pitch=-5Hz --text "<line>" --write-media vo1.mp3`.
    Make VO2, VO6 and VO8 a second time at `--rate=-15%` so there is a slower take to choose from.
