@@ -70,8 +70,9 @@ async function waitIdle(ms = 8 * 60000) {
   return until(async () => { const st = await stateNow(999999); const rs = await get(`/refresh?mode=${MODE}`); return !st.busy && !rs.busy; }, (v) => v === true, ms, 2500);
 }
 function judge(prompt) {
-  const env = { ...process.env, ENABLE_CLAUDEAI_MCP_SERVERS: "false" };
-  delete env.CLAUDECODE; delete env.CLAUDE_CODE_ENTRYPOINT;
+  // none of a Claude Code session's own variables (CLAUDECODE, CLAUDE_CODE_*), as restart-bridge.mjs starts the bridge
+  const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "CLAUDECODE" && !/^CLAUDE_CODE_/i.test(k))),
+    ENABLE_CLAUDEAI_MCP_SERVERS: "false" };
   const exe = claudeExe();
   const r = spawnSync(exe, ["-p", "--model", dmModel(KIT), "--tools", "", "--strict-mcp-config", "--no-session-persistence",
     "--output-format", "text"], { cwd: os.tmpdir(), env, input: prompt, encoding: "utf8", timeout: 5 * 60000,

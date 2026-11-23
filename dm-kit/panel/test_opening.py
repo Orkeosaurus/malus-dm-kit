@@ -254,7 +254,7 @@ class Bridge(unittest.TestCase):
         for d in (B.HANDOUT_DIR, B.SANDBOX_HANDOUT_DIR):
             for p in (os.listdir(d) if os.path.isdir(d) else []):
                 os.remove(os.path.join(d, p))
-        self.procs, self.replies, self.played = [], [], []
+        self.procs, self.replies, self.played, self.made = [], [], [], []
 
         def popen(cmd, **kw):
             kw.get("stderr") and kw["stderr"].close()
@@ -268,6 +268,14 @@ class Bridge(unittest.TestCase):
         self.d = self.make(self.MODE)
 
     def tearDown(self):
+        # every prompt this test's DMs still hold goes out now: a late one would start a Claude through the next
+        # test's Popen and land in its prompts
+        for d in self.made:
+            d.opening = None                      # no reply left waiting on an opening
+        for d in self.made:
+            for _ in range(3):                    # idle three looks in a row: inbox.get() comes before busy is set
+                self.until(lambda: not d.busy and d.inbox.empty())
+                time.sleep(0.02)
         for p in self.procs:
             p.end()
         B.DMS.clear()
@@ -283,6 +291,7 @@ class Bridge(unittest.TestCase):
         d._opening_render = lambda run: self.played.append(("render", run.clip, run.text))
         d._opening_voice = lambda run: self.played.append(("voice", run.clip))
         B.DMS[mode] = d
+        self.made.append(d)
         return d
 
     def prompts(self, n=1, d=None, wait=5):
