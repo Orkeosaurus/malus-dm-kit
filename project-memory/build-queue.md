@@ -17,7 +17,7 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 4. token placement Build 1 #2
 5. fights-by-code #32 (PASSED 2026-11-23 at ef7981e, live, closed)
 6. NPC state/movement Build 1 #24
-7. haiku-fights-and-help #33 (fight desk on main; first PC step failed 2026-11-23, fixes a189b8d, PC step 2 running; its part B was built with #35)
+7. haiku-fights-and-help #33 (PASSED 2026-11-23 on the tenth run at 014f45c, closed; its part B was built with #35)
 8. dm-in-chat Builds 1 then 2 #25
 9. haiku-small-jobs #34 (token-art Build 1 PASSED; needs the Gemma fix's PC step #39)
 10. haiku-gatekeeper #35 (PASSED 2026-11-23 at 0836150, live, closed)

@@ -1,6 +1,6 @@
 ---
 name: fight-desk-build
-description: Haiku fight desk (#33) on main; first PC step failed 2026-11-23, fixes at a189b8d, PC step 2 running; the readings I chose
+description: Haiku fight desk (#33) PASSED its PC step on the tenth run 2026-11-23 at 014f45c, issue closed; sandbox only; the readings I chose
 metadata:
   type: project
   modified: 2026-11-23T06:30:00.000Z
@@ -9,7 +9,13 @@ metadata:
 Thread "start work on all the haiku issues" (Dustin, 2026-11-21). Brief `project-files/briefs/haiku-fights-and-help.md`
 (its "Build notes" list every reading), design [[dm-usage-cut-design]] (decisions 8-11, "recc", don't re-ask).
 
-**Where it is:** ON MAIN since 2026-11-23 ~05:58 UTC (b51e621, a52f38e, 255324c, then 20c5ea2), pushed after #35
+**PASSED 2026-11-23 ~09:07 UTC on the tenth run at 014f45c** (test-desk.mjs all checks; start 28,610 tokens; 3.9x
+cheaper than the DM alone; runs 5-9 were 2.5x to 5.7x). #33 CLOSED. Each run's failure and fix is noted in the brief.
+Sandbox switch `haiku`; campaign `sonnet` until Dustin plays a sandbox fight on it and says yes. Open elsewhere: #52
+(late lines from a background GM window), #53 (PC crit test wording). A run cost ~2-3M tokens of his plan: re-run
+only the touched checks (`--only`) after a fix ([[dm-usage-next-cuts]]).
+
+**History:** ON MAIN since 2026-11-23 ~05:58 UTC (b51e621, a52f38e, 255324c, then 20c5ea2), pushed after #35
 passed. First PC step (2026-11-23, 20c5ea2) FAILED 7 checks: all three sandbox copies joined each fight (desk
 rightly handed back), the desk's start was 80K (shown every MCP tool), late `> Combat:` lines from a background GM
 window. Fixes at a189b8d (brief "First PC step" section): desk shown only the foundry-mcp tools its guide names
