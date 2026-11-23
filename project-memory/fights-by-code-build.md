@@ -1,6 +1,6 @@
 ---
 name: fights-by-code-build
-description: Fights by code (#32) build state - ON MAIN at b5505a1 since 2026-11-21 23:30 UTC, untested until its PC step (Remote Control asked); how its tests run
+description: Fights by code (#32) build state - ON MAIN (b5505a1 + PC-step fixes dabd620, 2026-11-23); first PC step: engine right, 3 test/line fixes; second PC step running; how its tests run
 metadata:
   type: project
   modified: 2026-11-21T05:01:46.797Z
@@ -8,7 +8,7 @@ metadata:
 
 Built 2026-11-21 in thread "start work on all the haiku issues" (the Haiku usage builds thread; order #34, #32, #35, #33). Brief `project-files/briefs/fights-by-code.md`, its "Choices made in the build" written; "What the probe found" is filled in the PC step.
 
-**State:** pushed to main 2026-11-21 ~23:30 UTC as b5505a1 (rebased onto 8e27f9c, after #25 Build 3 and the GM screen #41). PC step asked through Remote Control the same minute (PC showed offline): probe, test-fight, play-fight. 2026-11-22 04:40 UTC: steps 1-3 and 374 unit tests passed on the PC; Start Malus ran on Dustin's "start" (backup malus-2026-11-21_233832) but Foundry could not launch: drive G: (Foundry's install) was missing; asked Dustin to plug it in. Start Malus logs "foundry started" even when the launch fails (small bug, not filed yet). Code review done; findings fixed. #32 touches bridge.py only in the SANDBOX_PROMPT constant's last sentence.
+**State:** on main: b5505a1 (2026-11-21) and dabd620 (2026-11-23, PC step fixes). First PC step 2026-11-23 02:10 UTC (after the G: drive, Foundry's install, came back): unit tests, each hit once, double damage gone, sheet Dodge once, play-fight (DM in the loop, 1.29 requests a fight turn vs 1.32) all PASSED; failed: probe looked for resolveUnopposed on the message model (it is on game.wfrp4e.opposedHandler), the line gave Wounds before a Critical's own (the crit item's update lands late: afterCrits now waits), check 3 cut the card text before the note. Second PC step (probe, test-fight) asked right after the push. Brief's "What the probe found" written. Start Malus logs "foundry started" even when the launch fails (small bug, not filed).
 
 **What it is:** `malus-narrator/fight.js` runs on the table GM (falls back to the Claude login via game.users.activeGM). Every attack is the system's own opposed test, applied once with actor.applyDamage. A guard on `wfrp4e:applyDamage` aborts the card's Apply Damage for results the engine owns. The engine rolls crits and Oops!, moves Advantage, sets Prone and defeated at 0 Wounds, and sends the DM one `[Fight, from the DM Helper...]` line. New DM lines: `> Attack: <NPC> on <token>`, `> Damage: <token>, N`, `> Test for <PC>: Attack on <token>`. A PC's defence is the player's: Defend buttons or the sheet (Rule Zero). World setting `malus-narrator.fightEngine`, default on.
 

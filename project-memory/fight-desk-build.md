@@ -9,7 +9,7 @@ metadata:
 Thread "start work on all the haiku issues" (Dustin, 2026-11-21). Brief `project-files/briefs/haiku-fights-and-help.md`
 (its "Build notes" list every reading), design [[dm-usage-cut-design]] (decisions 8-11, "recc", don't re-ask).
 
-**Where it is:** branch `claude/project-thread-q7wob5` (rebased 2026-11-21 23:30 UTC): 2ac6a1c (the desk), 4abc68b (PC test, brief notes), 256b07b (review fixes), on top of #35 (1897133) and #32 (b5505a1, on main). Order to main: #32, #35, #33, each pushed just before its own PC step.
+**Where it is:** branch `claude/project-thread-q7wob5` (rebased 2026-11-23 onto main dabd620): 0d3912e (the desk), 4d0ae37 (PC test, brief notes), 76c1a14 (review fixes), on top of #35 (b313e90). Order to main: #32, #35, #33, each pushed just before its own PC step.
 Tests 485 Python, 344 node.
 
 **What it is:** `dm-kit/panel/fight_desk.py` + bridge: a third Claude Code conversation per mode on the table hand's
