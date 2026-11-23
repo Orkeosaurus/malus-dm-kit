@@ -115,9 +115,9 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   to the DM too, so no line is left unanswered. Music for
   everyone only from your logins (GM logins and the player of the PC played from the GM window; more
   by id in `hand-config.json` `gate.owners`); others are told where their own volume slider is.
-  Switches in `hand-config.json` `"gate"`: sandbox `on`, campaign `watch` (every line labelled in
-  `panel\logs\gate.log`, nothing changed) until you have played with it and read
-  `python panel\gate_report.py`. The request list is `dm-kit\hand\requests.json`, its instructions
+  Switches in `hand-config.json` `"gate"`: sandbox `on`, campaign `on` (Dustin, 2026-11-23, after a ten-line
+  sandbox sitting); `watch` labels every line in `panel\logs\gate.log` and changes nothing.
+  `python panel\gate_report.py` reads what it did. The request list is `dm-kit\hand\requests.json`, its instructions
   `dm-kit\hand\gate.md`. Check Malus says whether it is warm.
 - **Fight desk (since 2026-11-21, brief `project-files/briefs/haiku-fights-and-help.md`, issue #33):** a
   fight the DM opens with `> Combat: start` and a fight brief goes to a Haiku "fight desk" for its blows:

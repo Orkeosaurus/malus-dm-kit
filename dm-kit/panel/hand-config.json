@@ -9,7 +9,7 @@
  "max_calls_per_hour": 150,
  "gate": {
   "tutorial": "on",
-  "campaign": "watch",
+  "campaign": "on",
   "owners": []
  }
 }

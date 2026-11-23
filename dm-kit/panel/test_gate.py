@@ -93,7 +93,8 @@ class TestSettings(unittest.TestCase):
         import table_hand as TH
         self.assertEqual(TH.DEFAULTS["gate"], {"tutorial": "on", "campaign": "watch", "owners": []})
         with open(os.path.join(HERE, "hand-config.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["gate"], {"tutorial": "on", "campaign": "watch", "owners": []})
+            # the campaign's switch went on on Dustin's word (2026-11-23, "On now", after the ten-line sitting)
+            self.assertEqual(json.load(f)["gate"], {"tutorial": "on", "campaign": "on", "owners": []})
 
 
 class TestLine(unittest.TestCase):
