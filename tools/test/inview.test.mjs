@@ -163,3 +163,16 @@ test("a crowded map keeps the block near 900 characters, every part still there"
   assert.match(b, /\n- Hidden from Gundrik \(yours alone\): Very long description of a man in a clo…, 2 yd east \(no line of sight\)/);
   assert.match(b, /\n- Ways out in sight: Very long name of a way out number 1/);
 });
+
+// lights that burn down (issue #51): one line of the lit carried lights on that map, last, for the DM alone
+test("the lit carried lights on the map are one Lights line at the end of the block", () => {
+  const b = V.inViewBlock(view([{ name: "Bandit", dx: -12, dy: 0, seen: false, why: "hidden" }], {
+    lights: [{ who: "Lambert", source: "lantern", left: 190 * 60, low: false }, { who: "Gundrik", source: "candle", left: 40 * 60, low: true },
+      { who: "Miri", source: "torch", left: 20 * 60, down: true }],
+  }));
+  const l = lines(b);
+  assert.equal(l[l.length - 1], "- Lights: Lambert lantern 3 h 10 min; Gundrik candle 40 min, low; torch set down by Miri 20 min.");
+  assert.match(l[0], /^- Hidden from Gundrik/);
+  assert.equal(lines(V.inViewBlock(view([{ name: "Smith", dx: 2, dy: 0, seen: true }], { lights: [] }))).length, 1, "no lights, no line");
+  assert.doesNotMatch(V.lookCard(view([], { lights: [{ who: "Lambert", source: "lantern", left: 600 }] })).lines.join("\n"), /Lights/, "never on the player's own card");
+});

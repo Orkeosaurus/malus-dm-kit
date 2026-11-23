@@ -117,7 +117,9 @@ export function viewOf(sight, cards = null, { forPlayer = false } = {}) {
       at: forPlayer ? null : placeLabel(scene, b, t.elevation), down: DOWN.filter((s) => statuses?.has?.(s)),
       ...(pc ? {} : lookOf(t, cards)) });
   }
-  return { ...base, others, exits: exitsOf(scene, a, k, forPlayer) };
+  let lights = [];
+  if (!forPlayer) { try { lights = globalThis.MalusLights?.onScene?.(scene) ?? []; } catch { /* lights not loaded */ } }   // the DM's "Lights:" line
+  return { ...base, others, exits: exitsOf(scene, a, k, forPlayer), lights };
 }
 
 // ---------- the NPC cards (for real names and who is known) ----------

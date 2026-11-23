@@ -28,7 +28,8 @@
 //   status  {scene?}                                      the whole table in ~20 lines (eyes, 2026-11-17)
 //   watch   {op: add | list | remove | clear, ...}        the DM's own tripwires (see "watch" below)
 //   name-door {door: <wall id or label>, name, scene?}   give a door a label for digests, status and watches
-//   pass    {days?, hours?, minutes?}                     move game time; answers with clock steps and wages due
+//   pass    {days?, hours?, minutes?}                     move game time; answers with clock steps, wages due and the
+//                                                         carried lights that went low or out (lights that burn down, 2026-11-23)
 //   offstage {op: add | list | advance | setback | pause | resume | found | edit | remove | clear, ...}
 //                                                         hidden clocks for factions and NPCs acting offstage
 //   wages   {op: employ | list | request | paid | danger | late | raise | dismiss | left | clear, ...}
@@ -73,6 +74,8 @@ const otherClock = () => `Refused: the world clock is the ${SANDBOX ? "campaign"
 // upkeep.js (malus-narrator) is loaded by narrator.js at startup; until the GM window reloads
 // after an update, load it from here so hand moves of the calendar still reach the digest.
 if (!globalThis.DMHelperUpkeep) { try { (await import("/modules/malus-narrator/upkeep.js")).initUpkeep(); } catch (e) { /* module not installed */ } }
+// carried lights that burn down (2026-11-23, brief briefs/lights-burn.md): malus-narrator's lights.js, the same way
+if (!globalThis.MalusLights) { try { (await import("/modules/malus-narrator/lights.js")).initLights(); } catch (e) { /* module not installed */ } }
 
 const rnd = n => Math.floor(Math.random() * n) + 1;          // 1..n
 const pick = list => {                                        // weighted [[item, weight], ...]
@@ -450,7 +453,8 @@ function findCharacter(name) {
   const cs = game.actors.filter(x => x.type === "character");
   return cs.find(x => lc(x.name) === n) ?? cs.find(x => lc(x.name).startsWith(n)) ?? cs.find(x => lc(x.name).split(/\s+/)[0] === n.split(/\s+/)[0]) ?? null;
 }
-async function runDays(j, from, to, rolls) {
+// tagged: [{d, line}] (the day each line fell on), so pass can put the carried lights' lines among them in date order
+async function runDays(j, from, to, rolls, tagged = false) {
   const clocks = foundry.utils.deepClone(j.getFlag("world", "dmHelperClocks") ?? []);
   const ledger = foundry.utils.deepClone(j.getFlag("world", "dmHelperLedger") ?? []);
   const accounts = foundry.utils.deepClone(accOf(j));
@@ -459,15 +463,17 @@ async function runDays(j, from, to, rolls) {
   const cfg = cfgOf(j);
   const forced = Array.isArray(rolls) ? rolls.map(Number) : null;
   const die = () => (forced?.length ? forced.shift() : rnd(10));    // the rolls are made here and shown nowhere
-  const out = [];
+  const out = [], days = [];
   for (let d = from + 1; d <= to; d++) {
+    const n = out.length;
     for (const c of clocks) out.push(...clockDay(c, d, die));
     for (const h of ledger) out.push(...wageDay(h, d, cfg));
     for (const e of accounts.list) out.push(...accountDay(e, d));
+    for (let i = n; i < out.length; i++) days.push(d);
   }
   await j.update({ "flags.world.dmHelperClocks": clocks, "flags.world.dmHelperLedger": ledger });
   if (dated) await accSave(j, accounts);
-  return out;
+  return tagged ? out.map((line, i) => ({ d: days[i], line })) : out;
 }
 function dangerText(h) {
   const loot = BOOK_NOTES[h.profile] && h.profile === "Seasoned Mercenary" ? ` Core p. 309 table: a Seasoned Mercenary ${BOOK_NOTES[h.profile]}.` : "";
@@ -1208,6 +1214,9 @@ switch (act) {
     // where each PC is in the world, from the travel maps (region travel, 2026-11-20; Malus Narrator travel.js)
     try { const line = await globalThis.MalusTravel?.statusLine?.(SPACE); if (typeof line === "string") out.push(line); }
     catch (e) { /* travel maps not loaded */ }
+    // the carried lights burning on this map and their time left (lights that burn down, 2026-11-23; Malus Narrator lights.js)
+    try { const line = globalThis.MalusLights?.statusLine?.(scene); if (line) out.push(line); }
+    catch (e) { /* lights not loaded */ }
     out.push(clocks.length ? `Offstage clocks: ${run.length} running${run.length ? ` (${run.slice(0, 6).map(c => `${c.id} "${c.name}" ${c.done ?? 0}/${clockTotal(c)}`).join(", ")}${run.length > 6 ? ", ..." : ""})` : ""}` +
       `${clocks.length > run.length ? `, ${clocks.length - run.length} paused or finished` : ""}; ${unfound} trace${unfound === 1 ? "" : "s"} not yet found.` : "Offstage clocks: none.");
     const hired = (hj?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed");
@@ -1330,8 +1339,17 @@ switch (act) {
     const from = game.time.worldTime, toDay = dayOf(from + secs);
     const t = timeOf(j);
     const last = Number.isFinite(t?.lastDay) ? t.lastDay : dayOf(from);
-    const lines = toDay > last ? await runDays(j, last, toDay) : [];
+    const dayLines = toDay > last ? await runDays(j, last, toDay, null, true) : [];
     const note = toDay < last ? [`Time moved back to ${dateText(toDay)}: nothing offstage or in the wage ledger was undone.`] : [];
+    // carried lights (lights that burn down, 2026-11-23): what burns through a stretch of an hour or more is named
+    // first; each light that went low or out is settled before the clock moves (so lights.js on the table GM's
+    // window finds nothing left to say) and its line goes among the day lines in date order
+    const LT = globalThis.MalusLights;
+    let through = "", lit = [];
+    try { if (secs >= DAYS.sph && LT?.litThrough) through = LT.litThrough(SPACE); } catch (e) { /* lights not loaded */ }
+    try { if (LT?.settle) lit = (await LT.settle(SPACE, from + secs)).map(x => ({ d: dayOf(x.at), t: x.at, line: x.line, light: true })); }
+    catch (e) { lit = [{ d: toDay, t: from + secs, line: `Carried lights: not settled (${e.message}); light {op: "list"} shows them.`, light: true }]; }
+    const lines = [...dayLines, ...lit].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
     await setTime(j, toDay);              // before the clock moves, so upkeep.js finds nothing left to report
     await game.time.advance(secs);
     const dawn = (() => {                       // did the move cross 06:00 (or start the day exactly at it)?
@@ -1340,10 +1358,11 @@ switch (act) {
       const k = Math.floor((from - DAYS.off - d6) / DAYS.S) + 1;
       return k * DAYS.S + DAYS.off + d6 <= from + secs;
     })();
-    if (dawn) { const due = dueLines(j, { tutorial: a.tutorial }); if (due.length) lines.push("At dawn, due (apply what the rules say):", ...due); }
+    const due = dawn ? dueLines(j, { tutorial: a.tutorial }) : [];
+    if (due.length) lines.push("At dawn, due (apply what the rules say):", ...due);
     const busy = (j.getFlag("world", "dmHelperClocks") ?? []).length || (j.getFlag("world", "dmHelperLedger") ?? []).length;
-    return [`Now ${nowText()} (moved ${span(secs)}).`, ...note, ...lines,
-      ...(!lines.length && !note.length && busy && toDay > last ? ["Offstage clocks and wages: nothing new."] : [])].join("\n");
+    return [`Now ${nowText()} (moved ${span(secs)}).${through ? ` Lit through this: ${through}.` : ""}`, ...note, ...lines,
+      ...(!dayLines.length && !due.length && !note.length && busy && toDay > last ? ["Offstage clocks and wages: nothing new."] : [])].join("\n");
   }
 
   case "tick": {

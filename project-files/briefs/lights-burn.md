@@ -267,7 +267,9 @@ In the PC step (Foundry open, no player in the game, a world backup first):
 1. Search the Foundry-only modules' journals and item packs for burn times and for a "Torch"
    item, and report what was found. A book number replaces the table rule before going on.
 2. In the sandbox, on a dark made place: light a lantern on a PC copy whose sheet holds a lantern
-   and two Lamp Oil. One Lamp Oil is gone, the chat line shows, the token lights 20 yards.
+   and two Lamp Oil. Both Lamp Oil are still there (decision 8: a lantern never lit holds its first fill;
+   the refill in check 5 takes one. Corrected by the build, 2026-11-23: this line said one was gone), the
+   chat line shows, the token lights 20 yards.
 3. `pass` 3 hours 50 minutes: the answer says the lantern is low; the token's light is the
    guttering one.
 4. `pass` 20 minutes: the answer says when it ran dry; the token is dark; the "In view" block of

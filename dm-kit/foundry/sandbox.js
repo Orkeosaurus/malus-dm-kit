@@ -129,6 +129,7 @@ async function makeCopy(real, keepId = null) {
   d.folder = (await folder("Actor")).id;
   d.prototypeToken = { ...(d.prototypeToken ?? {}), name: d.name, actorLink: true };
   d.flags = { ...(d.flags ?? {}), world: { ...(d.flags?.world ?? {}), tutorialCopy: true, tutorialOf: real.id, sandbox: true } };
+  delete d.flags.world.malusLight;          // the real PC's carried light burns on the campaign's clock: a copy starts with none
   return Actor.create(d, { keepId: true });
 }
 async function matchReal(copy) {

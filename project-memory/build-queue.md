@@ -13,7 +13,7 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 **Queue (coordinator, 2026-11-20), every step has a GitHub issue since 2026-11-21:**
 1. dm-fresh-conversations #31 (PC step PASSED 2026-11-21; live; a real night's report owed)
 2. dm-in-chat Build 3 #25 (what players see; PC step PASSED 2026-11-21 at e804033, live)
-3. session-opening #27 (BUILT in the cloud 2026-11-22 on branch claude/project-thread-69hdb2, on top of #35 and #33; to main and its PC step after theirs: [[session-opening-build]])
+3. session-opening #27 (LIVE: on main, PC step PASSED 2026-11-23 at 904cf07: [[session-opening-build]])
 4. token placement Build 1 #2
 5. fights-by-code #32 (PASSED 2026-11-23 at ef7981e, live, closed)
 6. NPC state/movement Build 1 #24

@@ -39,7 +39,10 @@
 //             Underground kinds: cave, tunnel, dungeon, crypt, sewer, mine. Outdoor kinds: village, farm, camp,
 //             clearing, road, riverbank, ruin, plains, hills, pass, mountainside, wastes (daylight by the hour; the
 //             land and season set ground, roofs and snow; the last five have levels: cliffs as walls, slopes walked)
-//   light     {who, source, aimed?}                       a PC's carried light, at the book's distance
+//   light     {who, source, low?, aimed?, shut?, minutes?, as?} | {who, source: "none"} | {who, refill: true, from?} |
+//             {who, down: true} | {who, pick: true} | {op: "list"}   a carried light that burns down on the game clock
+//             (lights that burn down, 2026-11-23, brief briefs/lights-burn.md): only what the sheet holds is lit for a
+//             PC; the work is the Malus Narrator module's lights.js (globalThis.MalusLights)
 //   theme     {land?}                                     the land new places are made in (kislev, reikland...)
 //   build     {place, kind: room | yard, rooms?, w?, h?, buildings?, ground?, props?}   a piece-built map, made
 //             ahead of time or in a break (refused while players are on unless in_break: true); never mid-play
@@ -1031,27 +1034,15 @@ async function makePlace(a) {
   const text = D.describe(made, made.theme, req) + `\nPicture ${pic.kb} KB${art.length ? ` (${art.length} pre-made art files)` : " (textures made by code)"}.`;
   return { scene, text };
 }
-// a PC's own light, after the player has said what their character carries (Core p. 308 distances)
-const CARRIED = {
-  candle: { dim: 10, color: "#ffc477", anim: "torch" }, lantern: { dim: 20, color: "#ffc477", anim: "torch" },
-  "storm lantern": { dim: 20, aimed: 30, color: "#ffc477", anim: "torch" }, torch: { dim: 20, color: "#ff9a3c", anim: "torch" },
-  "davrich lamp": { dim: 10, color: "#fff0c0", anim: null }
-};
+// a carried light, after the player has said what their character carries and lights (lights that burn down,
+// 2026-11-23): the burn table, the sheet, the token's light and the clock are the Malus Narrator module's lights.js
 async function carriedLight(a) {
+  if (!globalThis.MalusLights) { try { (await import("/modules/malus-narrator/lights.js")).initLights(); } catch (e) { /* module not loaded */ } }
+  const LT = globalThis.MalusLights;
+  if (!LT) return "light needs the Malus Narrator module in this window: reload Foundry (F5) and try again.";
   const scene = sceneFor(a.place);
-  if (!scene) return "light: no scene";
-  const src = lc(a.source ?? a.light ?? "");
-  const want = lc(a.who ?? "");
-  if (!want) return "light needs who: the PC (token) carrying it";
-  const t = scene.tokens.find(t => lc(t.name) === want) ?? scene.tokens.find(t => lc(t.name).startsWith(want)) ?? scene.tokens.find(t => lc(t.actor?.name) === want);
-  if (!t) return `light: no token "${a.who}" on "${scene.name}"`;
-  if (!src || src === "none" || src === "out") { await t.update({ "light.dim": 0, "light.bright": 0 }); return `${t.name}: no light.`; }
-  const c = CARRIED[src];
-  if (!c) return `light sources: ${Object.keys(CARRIED).join(", ")}, none`;
-  const dim = a.aimed && c.aimed ? c.aimed : c.dim;
-  await t.update({ light: { dim, bright: Math.round(dim / 2), angle: a.aimed && c.aimed ? 90 : 360, color: c.color, alpha: 0.4,
-    ...(c.anim ? { animation: { type: c.anim, speed: 2, intensity: 2 } } : {}) } });
-  return `${t.name}: ${src}${a.aimed && c.aimed ? " (aimed, 90 degrees)" : ""}, ${dim} yards.`;
+  if (!scene) return "light: no scene (give place, or open one first)";
+  return await LT.light(SPACE, scene, a);
 }
 
 // ---------- rebuild: put ANY map back as it started (Dustin, 2026-11-18: "he should be able to rebuild ANY map") ----------
@@ -1145,6 +1136,7 @@ function startWithNow(scene, start, a) {
     d[k] = [...(d[k] ?? []).filter(o => !test(o) && !ids.has(o._id)), ...kept];
   };
   keepNow("regions", o => o.flags?.world?.dmHelperWatchRegion);   // the DM Helper's watch areas: its watches find them by id
+  keepNow("lights", o => o.flags?.world?.malusLight?.down);        // a light set down stays where it lies (lights that burn down)
   if (isMapScene(scene)) {   // what the party knows stays: pins and the party marker
     const pin = o => o.flags?.world?.[FLAG]?.pin, marker = o => o.flags?.world?.[FLAG]?.marker;
     keepNow("notes", pin); keepNow("drawings", pin); keepNow("tiles", marker);
@@ -1710,6 +1702,6 @@ switch (act) {
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
       "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin|plains|hills|pass|mountainside|wastes, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
-      "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|none, aimed?} | theme {land?} | " +
+      "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|spell|none, low?, aimed?, shut?, minutes?, as?} | light {who, refill: true, from?} | light {who, down: true} | light {who, pick: true} | light {op: list} | theme {land?} | " +
       "rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list}";
 }

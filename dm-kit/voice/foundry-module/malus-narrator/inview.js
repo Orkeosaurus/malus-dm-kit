@@ -2,9 +2,12 @@
 // project-files/briefs/dm-in-chat.md, "Build 3: the DM says what the players see").
 // Pure: no Foundry call in this file (view.js reads the map). Tested with node: tools/test/inview.test.mjs.
 //
-// A view: {pc, player, source: "screen" | "walls", others: [{name, dx, dy, seen}]}
+// A view: {pc, player, source: "screen" | "walls", others: [{name, dx, dy, seen}], lights?: [entry]}
 //   dx, dy: yards from the PC's token, +x east, +y south (north is the top of the map)
 //   seen:   the sender's own Foundry screen shows that token (or, source "walls", no wall stands between)
+//   lights: the carried lights burning on that map (lights that burn down, issue #51: lights-engine.js entryOf),
+//           one "Lights:" line at the end, so the DM remembers to move the time in a dark place
+import { lightsLine } from "./lights-engine.js";
 
 const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
 const dirOf = (dx, dy) => COMPASS[Math.round(((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360) / 45) % 8];
@@ -64,7 +67,7 @@ export function inViewBlock(view) {
   const others = view.others ?? [];
   const seen = grouped(others.filter((o) => o.seen), (o) => `${same(o)}|${(o.down ?? []).join()}`);
   const hid = grouped(others.filter((o) => !o.seen && dist(o) <= OUT_OF_VIEW_YD), (o) => `${same(o)}|${o.why ?? ""}`);
-  const ways = exitsInSight(view, (d) => d), secrets = secretDoors(view);
+  const ways = exitsInSight(view, (d) => d), secrets = secretDoors(view), lights = lightsLine(view.lights);
   const block = (inView, outOfView) => {
     const out = [head, ...seen.slice(0, inView).map((o) => `- ${who(o)}: ${where(o)}.`)];
     if (seen.length > inView) out.push(`- (${seen.length - inView} more in view, farther off: call status.)`);
@@ -75,6 +78,7 @@ export function inViewBlock(view) {
       if (hid.length > outOfView) items.push(`and ${hid.length - outOfView} more`);
       out.push(`- Hidden from ${view.pc} (yours alone): ${[...items, ...secrets].join("; ")}.`);
     }
+    if (lights) out.push(`- ${lights}.`);
     return out.join("\n");
   };
   // past BLOCK_MAX the farthest go first, in view down to three and out of view down to two
