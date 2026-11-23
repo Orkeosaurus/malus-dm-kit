@@ -13,4 +13,3 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 (none yet)
 
 ## Notes
-- 2026-11-23 (night): Test Bandit fights repeated; a stuck identical Gundrik attack result (17 v 42, 8 dmg) came six times; an unordered Test Ogre attack and bow/pistol attacks by the Bandit arrived; Wounds orders repeatedly set Gundrik to 0 or 3; fight music failed once (no internet). 08:30: new sitting, recap and ready check tested on request; the read-aloud "Previously" did not match the night's notes (no hooded man, no back-door knock). Test Bandit sheet has no "Knife": use "Weapon".
