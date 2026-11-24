@@ -7,6 +7,8 @@
 //   --sound                     check 4 with sound, the music library's own track: needs the Gamemaster window (Foundry
 //                               app) open and one click in it, so it waits for Dustin (--only 4 --sound is the short run)
 //   --theme <video id or link>  the same with a test track (POST /opening tracks, never written to the library)
+//   --only 0 --keep             only the setup: what the table's window is doing (the scene it views, whether its
+//                               timers run, its sound lock); plays nothing, changes nothing
 //   --no-player                 no headless "Dustin (Player)" login for the card on a player's screen
 //   --keep                      no sandbox reset at the end
 // Checks:
@@ -139,6 +141,32 @@ if (!table.active?.sandbox) {
   await sleep(5000);
 }
 check((await page.ev(TABLE)).active?.sandbox === true, "0. the table is on a sandbox scene");
+// The table's window does the card, the theme and the voice. Its panel asks the bridge for the mode of the scene that
+// window VIEWS, on a timer; a window that is minimized or covered for some minutes runs its timers far slower.
+const tableGM = table.gms.find((n) => n !== "Claude") ?? "Claude";
+const views = await (async () => { try { return JSON.parse(String(await page.ev(`(() => JSON.stringify(game.users.filter((u) => u.active && u.isGM).map((u) => { const s = game.scenes.get(u.viewedScene); return { name: u.name, scene: s?.name ?? null, sandbox: s ? !!s.getFlag("world", "tutorial") : null }; })))()`))); } catch { return []; } })();
+const view = views.find((v) => v.name === tableGM);
+if (!view || view.sandbox === null) info(`0. the scene the table's window (${tableGM}) views is not known to the Claude login`);
+else check(view.sandbox, `0. the table's window (${tableGM}) views a sandbox scene ("${view.scene}"), so its panel follows the sandbox`, views);
+const beat = await (async () => {                       // health.js reports every 20 s from the table's window
+  const age = async () => { try { const h = await get("/health"); return { s: h?.health_seconds, by: h?.health?.reportedBy ?? null }; } catch { return { s: null, by: null }; } };
+  const first = await age();
+  let last = typeof first.s === "number" ? first.s : Infinity;
+  for (const t0 = Date.now(); Date.now() - t0 < 45000;) {
+    await sleep(2000);
+    const now = await age();
+    if (typeof now.s === "number" && now.s < last) return { came: true, after: Math.round((Date.now() - t0) / 1000), by: now.by, before: first.s };
+    if (typeof now.s === "number") last = now.s;
+  }
+  return { came: false, before: first.s, by: first.by };
+})();
+check(beat.came, beat.came ? `0. the table's window is awake: its report came after ${beat.after} s (by ${beat.by}; it sends one every 20 s)`
+  : "0. the table's window is awake: a report every 20 s (none came in 45 s: its timers are slowed; is the Foundry app minimized or covered?)", beat);
+if ((SOUND || THEME) && lv0?.locked) {
+  console.log(">>> Dustin: click once anywhere in the Gamemaster window (Foundry app). Waiting up to 3 minutes ...");
+  const l = await until(levels, (x) => x && !x.locked, 180000, 3000);
+  check(!!l && !l.locked, "0. sound is unlocked in the table's window (one click there)");
+} else info(`0. sound in the table's window: ${lv0?.locked ? "locked (it waits for one click there)" : "unlocked"}`);
 const campaignBefore = { files: listing(CAMPAIGN_HANDOUTS), played: played("campaign") };
 const { a: A } = cast(table);
 if (!A) { fail("0. a player login owns a PC (the sandbox's party)"); done(); }
@@ -226,9 +254,13 @@ try {
     const feed = () => fetch(`${FOUNDRY}/malus-narrator/latest.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => r.json());
     const out = await until(feed, (x) => !!entry && String(x?.src ?? "").endsWith(`${entry.clip}.mp3`), 35000, 500);
     check(!!entry && String(out?.src ?? "").endsWith(`${entry.clip}.mp3`), "1. the opening's clip went out to Foundry", out);
-    const hl = await until(() => get("/health"), (h) => !!out?.id && h?.health?.lastClip === out.id, 15000, 1000);
-    check(!!out?.id && hl?.health?.lastClip === out.id, `1. the table's window played it (/health lastClip, reported by ${hl?.health?.reportedBy ?? "?"})`, hl?.health?.lastClip);
     const tOut = Date.now();
+    // a locked window that plays the voice itself (no player login in) holds the clip until a click there
+    if ((await levels())?.locked && !playerPage) info("1. sound is locked in the table's window and no player login is in, so the clip waits there for a click: /health lastClip is not checked");
+    else {
+      const hl = await until(() => get("/health"), (h) => !!out?.id && h?.health?.lastClip === out.id, 15000, 1000);
+      check(!!out?.id && hl?.health?.lastClip === out.id, `1. the table's window played it (/health lastClip, reported by ${hl?.health?.reportedBy ?? "?"})`, hl?.health?.lastClip);
+    }
     let other = null;
     gone = (await until(async () => {
       const [st, fd] = await Promise.all([stateNow(999999), feed()]);
@@ -307,12 +339,7 @@ try {
     if (!THEME && !SOUND) info(`4. the sound half was not run: run with ${own?.length ? "--sound" : "--theme <video id>"} with the Gamemaster window open, and click once in it`);
     else if (!THEME && !own?.length) fail("4. --sound plays the library's own track, and the library names none (use --theme <video id>)");
     else {
-      let l = await levels();
-      if (l?.locked) {
-        console.log(">>> Dustin: click once anywhere in the Gamemaster window (Foundry app). Waiting up to 3 minutes ...");
-        l = await until(levels, (x) => x && !x.locked, 180000, 3000);
-      }
-      if (l?.locked) fail("4. sound was unlocked in the table's window (no click came)");
+      if ((await levels())?.locked) fail("4. sound is unlocked in the table's window (no click came: check 0 asked for it)");
       else {
         await waitIdle();
         const r = await post("/opening", THEME ? { mode: MODE, tell: false, tracks: [THEME] } : { mode: MODE, tell: false });
