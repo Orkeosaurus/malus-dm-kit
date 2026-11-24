@@ -217,6 +217,24 @@
    "note": "trait Spellcaster: the base's, not in the book's block"
   },
   {
+   "id": "a-bull-headed-beastman-base-7",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Armour",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      },
+      "nth": 1
+     }
+    },
+    "of": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Armour (2 of 2): the base's, not in the book's block"
+  },
+  {
    "id": "a-bull-headed-beastman-i2",
    "command": "actor.item.update",
    "params": {
@@ -253,7 +271,8 @@
       "actor.item": "Armour",
       "of": {
        "$from": "a-bull-headed-beastman.actor.id"
-      }
+      },
+      "nth": 0
      }
     },
     "patch": {
@@ -546,14 +565,15 @@
       "actor.item": "Armour",
       "of": {
        "$from": "a-dog-headed-beastman.actor.id"
-      }
+      },
+      "nth": 1
      }
     },
     "of": {
      "$from": "a-dog-headed-beastman.actor.id"
     }
    },
-   "note": "trait Armour: the base's, not in the book's block"
+   "note": "trait Armour (2 of 2): the base's, not in the book's block"
   },
   {
    "id": "a-dog-headed-beastman-base-9",
@@ -563,14 +583,15 @@
       "actor.item": "Armour",
       "of": {
        "$from": "a-dog-headed-beastman.actor.id"
-      }
+      },
+      "nth": 0
      }
     },
     "of": {
      "$from": "a-dog-headed-beastman.actor.id"
     }
    },
-   "note": "trait Armour: the base's, not in the book's block"
+   "note": "trait Armour (1 of 2): the base's, not in the book's block"
   },
   {
    "id": "a-dog-headed-beastman-i2",

@@ -259,3 +259,21 @@ test("a Rating that includes SB (Weapon, Bite, Horns, Tail Attack, # Tentacles) 
   v({ printed: "Weapon +2", name: "Weapon", from: { name: "Weapon" }, spec: "+2" }, 45);
   assert.match(problems[0], /below SB 4/);
 });
+
+test("a base with two items of one name: the book's keeps the first by nth, the rest go from the last; none printed, all go", () => {
+  const index = JSON.parse(JSON.stringify(INDEX));
+  index.packs["wfrp4e-core.bestiary"].entries.push({ n: "Made-up Gor", t: "creature", m: 4, w: 14, ch: { ws: 45, bs: 30, s: 35, t: 45, i: 30, ag: 35, dex: 25, int: 25, wp: 30, fel: 25 },
+    items: [["Armour", "trait", "1", 0], ["Weapon", "trait", "4", 0], ["Armour", "trait", "2", 0], ["Armour", "trait", "3", 0]] });
+  const numbers = { m: 4, ws: 45, bs: 30, s: 35, t: 45, i: 30, ag: 35, dex: 25, int: 25, wp: 30, fel: 25, w: 14 };
+  const rec = (name, items) => ({ name, count: 1, block: { lines: [1, 2], page: 1 }, folder: `Adventures/${TITLE}`,
+    actor: { how: "book block", base: { pack: "wfrp4e-core.bestiary", name: "Made-up Gor" }, numbers, items } });
+  const weapon = { kind: "trait", printed: "Weapon +7", name: "Weapon", from: { pack: "wfrp4e-core.items", name: "Weapon" }, type: "trait", spec: "+7", onBase: true };
+  const armour = { kind: "trait", printed: "Armour 2", name: "Armour", from: { pack: "wfrp4e-core.items", name: "Armour" }, type: "trait", spec: "2", asks: true, onBase: true };
+  const cast = [rec("Made-up Horned One", [weapon, armour]), rec("Made-up Hound", [weapon])];
+  const { change } = buildChange({ pack, cast, index, methods: METHODS_PASSED, date: "2026-11-24" });
+  const on = (aid) => change.steps.filter((s) => s.id.startsWith(`${aid}-`) && (s.remove || s.command === "actor.item.update"))
+    .map((s) => [s.remove ? "remove" : "update", (s.remove?.["actor.item"] ?? s.params.itemId).$id["actor.item"], (s.remove?.["actor.item"] ?? s.params.itemId).$id.nth]);
+  assert.deepEqual(on("a-made-up-horned-one"), [["remove", "Armour", 2], ["remove", "Armour", 1], ["update", "Weapon", undefined], ["update", "Armour", 0]]);
+  assert.deepEqual(on("a-made-up-hound"), [["remove", "Armour", 2], ["remove", "Armour", 1], ["remove", "Armour", 0], ["update", "Weapon", undefined]]);
+  assert.deepEqual(lint(change, { registry, rules, fileName: "2026-11-24-load-made-up-toll-actors.json" }).errors, []);
+});

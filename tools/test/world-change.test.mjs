@@ -463,3 +463,24 @@ test("read mode's list holds no command that changes things or acts on a screen"
   for (const c of ["actor.update", "macro.execute", "setting.set", "system.reload", "scene.pull-users", "journal.show", "image.show", "canvas.pan", "chat.list", "combat.list", "scene.snapshot"]) assert.ok(!rules.reads.has(c), c);
   for (const c of ["actor.list", "actor.get", "scene.wall.list", "compendium.index", "world.references", "setting.get", "user.list"]) assert.ok(rules.reads.has(c), c);
 });
+
+test("nth picks one of several things of one name inside a document (the rehearsal sees them all, so every step on that name uses it); without it two stop the run", async () => {
+  const items = () => [{ id: "iA1", name: "Armour", type: "trait", system: { specification: { value: "1" } } },
+    { id: "iA2", name: "Armour", type: "trait", system: { specification: { value: "2" } } }, { id: "iW", name: "Weapon", type: "trait" }];
+  const ref = (nth) => ({ $id: { "actor.item": "Armour", of: "Trial NPC", ...(nth === undefined ? {} : { nth }) } });
+  const { run, world } = setup({ docs: { actor: [{ id: "aNpc", name: "Trial NPC", type: "npc", _item: items() }] } });
+  const r = await run(base([
+    { id: "extra", remove: { "actor.item": ref(1), of: "Trial NPC" } },
+    { id: "value", command: "actor.item.update", params: { actorId: { $id: { actor: "Trial NPC" } }, itemId: ref(0), patch: { system: { specification: { value: "3" } } } } },
+  ]));
+  assert.equal(r.ok, true, JSON.stringify(r.steps));
+  assert.deepEqual(world.find("actor", "aNpc")._item.map((i) => [i.id, i.system?.specification?.value ?? null]), [["iA1", "3"], ["iW", null]]);
+  const { run: run2 } = setup({ docs: { actor: [{ id: "aNpc", name: "Trial NPC", type: "npc", _item: items() }] } });
+  const two = await run2(base([{ id: "value", command: "actor.item.update", params: { actorId: { $id: { actor: "Trial NPC" } }, itemId: ref(), patch: { system: { specification: { value: "3" } } } } }]));
+  assert.equal(two.ok, false);
+  assert.match(JSON.stringify(two), /2 matches/);
+  const none = await run2(base([{ id: "x", remove: { "actor.item": ref(5), of: "Trial NPC" } }]));
+  assert.match(JSON.stringify(none), /nth 5: 2 of that name/);
+  assert.ok(lint(base([{ id: "x", remove: { "actor.item": { $id: { "actor.item": "Armour", of: "Trial NPC", nth: -1 } }, of: "Trial NPC" } }]), { registry, rules }).errors.some((e) => /"nth" is a whole number/.test(e)));
+  assert.ok(lint(base([{ id: "x", command: "actor.update", params: { actorId: { $id: { actor: "Trial NPC", nth: 0 } }, patch: { name: "X" } } }]), { registry, rules }).errors.some((e) => /"nth" is for things inside/.test(e)));
+});

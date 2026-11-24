@@ -86,6 +86,8 @@ may take (decision 7): `scene.token`, `scene.wall`, `scene.light`, `scene.sound`
 - `{ "$id": { "scene.token": "Marta Holz", "of": "The Old Toll Inn" } }`: a named thing on a
   document (`scene.token`, `scene.level`, `scene.region`, `actor.item`, `actor.effect`,
   `journal.page`, `playlist.sound`, `cards.card`). `of` is a name or another `$id`/`$from`.
+  When a document holds several of one name (a bestiary sheet's two Armour traits), `"nth": 0`
+  takes the first in the order the document keeps them, `1` the second, and so on.
   Walls and lights have no names: take their ids from a `read` with `$from`.
 - `{ "$id": { "compendium": "Rope (10 yards)", "pack": "wfrp4e-core.items" } }`: a compendium
   entry by exact name, in one pack, or `"from": "wfrp4e-core"` (with `"type": "Item"`) across a

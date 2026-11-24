@@ -162,14 +162,38 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
       // the base's own items the book does not print: skills back to no advances, anything else taken off
       // (a printed item keeps a base item by any of its names: as found, as it ends up, or the base's own it updates)
       const printed = new Set(items.filter((it) => !it.skip).flatMap((it) => [it.name, finalName(it), it.baseItem].filter(Boolean)));
+      // A base that holds several items of one name (a bestiary's two Armour traits, one of them a disabled option):
+      // every step on that name picks one by "nth", in the order the sheet keeps them (the rehearsal sees them all).
+      // The book's own keep the first ones; the rest go, from the last, so the kept ones keep their places.
+      const baseItems = entry?.items ?? [];
+      const count = {};
+      for (const [n] of baseItems) count[n] = (count[n] ?? 0) + 1;
+      const onBaseName = (it) => it.baseItem ?? finalName(it);
+      const keptOf = (n) => items.filter((it) => !it.skip && wayFor(it, methods) === methods.items.onBase && onBaseName(it) === n).length;
+      const ref = (n, nth) => ({ $id: { "actor.item": n, of: actorRef, ...(count[n] > 1 ? { nth } : {}) } });
       let k = 0;
-      for (const [n, t, , adv] of entry?.items ?? []) {
+      const done = new Set();
+      for (const [n, t, , adv] of baseItems) {
+        if (count[n] > 1) {
+          if (done.has(n)) continue;
+          done.add(n);
+          const p = Math.min(keptOf(n), count[n]);
+          const advs = baseItems.filter(([m]) => m === n).map(([, , , a]) => Number(a ?? 0));
+          for (let i = count[n] - 1; i >= p; i--) {
+            const sid = `${aid}-base-${++k}`;
+            if (t === "skill") {
+              if (advs[i] > 0) steps.push({ id: sid, command: "actor.item.update", params: { actorId: actorRef, itemId: ref(n, i), patch: { system: { advances: { value: 0 } } } }, note: `${n} (${i + 1} of ${count[n]}): the base's, not in the book's block` });
+            } else steps.push({ id: sid, remove: { "actor.item": ref(n, i), of: actorRef }, note: `${t} ${n} (${i + 1} of ${count[n]}): the base's, not in the book's block` });
+          }
+          continue;
+        }
         if (printed.has(n)) continue;
         const sid = `${aid}-base-${++k}`;
         if (t === "skill") {
-          if (Number(adv ?? 0) > 0) steps.push({ id: sid, command: "actor.item.update", params: { actorId: actorRef, itemId: { $id: { "actor.item": n, of: actorRef } }, patch: { system: { advances: { value: 0 } } } }, note: `${n}: the base's, not in the book's block` });
-        } else steps.push({ id: sid, remove: { "actor.item": { $id: { "actor.item": n, of: actorRef } }, of: actorRef }, note: `${t} ${n}: the base's, not in the book's block` });
+          if (Number(adv ?? 0) > 0) steps.push({ id: sid, command: "actor.item.update", params: { actorId: actorRef, itemId: ref(n, 0), patch: { system: { advances: { value: 0 } } } }, note: `${n}: the base's, not in the book's block` });
+        } else steps.push({ id: sid, remove: { "actor.item": ref(n, 0), of: actorRef }, note: `${t} ${n}: the base's, not in the book's block` });
       }
+      const nthOf = {};
       let i = 0;
       for (const it of items) {
         const way = wayFor(it, methods);
@@ -178,7 +202,9 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
         const sid = `${aid}-i${++i}`;
         const vp = valuePatch(it, numbers, { index, problems: { push: (m) => problems.push(`${r.name}: ${m}`) } });
         if (way === "update") {
-          if (vp) steps.push({ id: sid, command: "actor.item.update", params: { actorId: actorRef, itemId: { $id: { "actor.item": it.baseItem ?? finalName(it), of: actorRef } }, patch: vp }, note: it.printed });
+          const n = onBaseName(it);
+          const nth = nthOf[n] = (nthOf[n] ?? -1) + 1;
+          if (vp) steps.push({ id: sid, command: "actor.item.update", params: { actorId: actorRef, itemId: ref(n, nth), patch: vp }, note: it.printed });
         } else if (way === "import") {
           steps.push({ id: sid, command: "actor.item.import-from-compendium", params: { actorId: actorRef, pack: it.from.pack, entryId: { $id: { compendium: it.from.name, pack: it.from.pack } }, ...(vp ? { patch: vp } : {}) }, note: it.printed });
         } else if (way === "data" && it.from) {

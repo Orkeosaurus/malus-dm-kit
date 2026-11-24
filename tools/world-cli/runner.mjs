@@ -224,7 +224,7 @@ function checkRefs(v, earlier, at, err, ctx) {
     } else {
       const spec = v.$id;
       if (!spec || typeof spec !== "object") return err(`${at}: {"$id"} holds {"<family>": "Exact name"}`);
-      const extra = ["in", "type", "of"];
+      const extra = ["in", "type", "of", "nth"];
       const fams = Object.keys(spec).filter((k) => !extra.includes(k));
       const fam = fams[0];
       if (fams.length !== 1 || !(isTopFamily(fam) || NAMED_EMBEDDED.includes(fam))) return err(`${at}: {"$id"} names one of ${[...TOP, "folder", ...NAMED_EMBEDDED].join(", ")}`);
@@ -234,7 +234,9 @@ function checkRefs(v, earlier, at, err, ctx) {
         if (!("of" in spec)) err(`${at}: {"$id": {"${fam}"}} needs "of", the ${topOf(fam)} it is on`);
         else if (typeof spec.of === "string") { if (!spec.of) err(`${at}: "of" is empty`); } else checkRefs(spec.of, earlier, at, err, ctx);
         if ("in" in spec) err(`${at}: "in" is for whole documents`);
+        if ("nth" in spec && !(Number.isInteger(spec.nth) && spec.nth >= 0)) err(`${at}: "nth" is a whole number from 0`);
       } else if ("of" in spec) err(`${at}: "of" is for things inside other things`);
+      if ("nth" in spec && !NAMED_EMBEDDED.includes(fam)) err(`${at}: "nth" is for things inside other things`);
       if ("in" in spec && spec.in !== null && typeof spec.in !== "string") err(`${at}: "in" is a folder name or null`);
     }
     return;
@@ -289,7 +291,7 @@ async function folderIds(eng, type, name) {
 
 export async function lookup(eng, spec, want = "id") {
   if (spec.compendium !== undefined) return lookupCompendium(eng, spec, want);
-  const fam = Object.keys(spec).find((k) => !["in", "type", "of"].includes(k));
+  const fam = Object.keys(spec).find((k) => !["in", "type", "of", "nth"].includes(k));
   const name = spec[fam];
   let rows;
   let where = "";
@@ -317,6 +319,12 @@ export async function lookup(eng, spec, want = "id") {
     const takesName = !!eng.registry[cmd]?.params?.properties?.name;
     rows = (await eng.listAll(cmd, { [pk]: parentId, ...(takesName ? { name } : {}) })).filter((d) => d.name === name);
     where = ` on ${parentFam} ${parentId}`;
+  }
+  // "nth": one of several things of that exact name inside one document (a bestiary sheet's two Armour traits), in
+  // the order the document keeps them, counted from 0.
+  if (Number.isInteger(spec.nth)) {
+    if (rows.length > spec.nth) return rows[spec.nth].id;
+    throw new StopError(`lookup ${fam} "${name}"${where} nth ${spec.nth}: ${rows.length} of that name, so no such one`);
   }
   if (rows.length === 1) return rows[0].id;
   if (!rows.length && eng.mode !== "run" && eng.willMake.has(`${fam}:${name}`)) throw new Pending(`"${name}" is made by an earlier step`);
