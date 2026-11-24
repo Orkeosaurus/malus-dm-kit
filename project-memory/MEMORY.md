@@ -30,7 +30,7 @@
 - PREMIUM: Sea of Claws and Imperial Zoo bought 2026-11-19; later modules go through tools/premium-module.mjs. See foundry-setup.md
 - Don't ask for screen control on the PC again (he declined once); a PC step's F5 is reload-gm.mjs (PASSED ee3fefa 2026-11-23, reload-gm-window.md). PowerShell deletes were once blocked by permissions. "Start the adventure" means build maps/setup, not narrate.
 - Books: 19 indexed at /mnt/project-files/wfrp-library/; EW vols 2-4 missing; PDFs sorted by Foundry availability 11-24 (undo log in the folder). See wfrp-book-library.md, greenskins-lore-digest.md
-- Night of Blood: DELETED from the world 2026-11-19 on Dustin's word. See night-of-blood.md
+- Night of Blood: old build DELETED 11-19 on Dustin's word; LOADED again 11-24 by the adventure loader (Places/Night of Blood). See night-of-blood.md
 - DM voice: edge-tts, ElevenLabs waiting on his key (Brian Blessed clone declined, don't revisit). See dm-voice.md
 - DM controls doors, lights, hidden tokens through Ninjo's Foundry MCP (2026-11-16). See dm-doors-lights-tokens.md
 - Action log by log.js to Data\malus-log\ (2026-11-16). See malus-action-log.md
@@ -53,7 +53,7 @@
 - TOKEN PLACEMENT: brief READY, NOT built, spec #2; don't re-ask. See token-placement-design.md
 - NPC STATE AND MOVEMENT: sixteen "recc"; brief READY, NOT built, spec #24. See npc-state-movement-design.md
 - BUILD QUEUE: #31 (PASSED) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30 -> #51. Dustin 11-23 "do it": after the PC waitlist, #52 hidden-window fix (PASSED 11-24), then #57 gather table, then #56 do-lines, then #54 Haiku rolls, one at a time (shared files); #57 takes the "busy lines go together" piece from #25 B1. Not queued: #36-#38, #40-#43. See build-queue.md
-- PC STEP WAITLIST (Dustin 2026-11-23 "work on the f5 fix first"): #50 effects PASSED 11-23; GM self-reload PASSED 11-23 (ee3fefa); #27 session opening PASSED 11-23 (904cf07; the play-fight run for 55db0a8 PASSED 1.11 at 5add6aa); #51 lights PASSED 11-23 (6dffe6b); next the reload "Not now" check, then the adventure loader trial. Token art PR 46 also waits.
+- PC STEP WAITLIST (Dustin 2026-11-23 "work on the f5 fix first"): #50 effects PASSED 11-23; GM self-reload PASSED 11-23 (ee3fefa); #27 session opening PASSED 11-23 (904cf07); #51 lights PASSED 11-23 (6dffe6b); loader trial and Night of Blood load PASSED 11-24; next the reload "Not now" check. Token art PR 46 also waits.
 - CAMPAIGN MEMORY: GitHub map #3; #8 CLOSED; frontier #9, #10, #12. See campaign-memory-design.md
 - WORLD CLI: LIVE; builds never delete, they bin; NPCs only from a stat block. See world-cli-design.md
 - GM SCREEN (don't re-ask): PASSED eb879fd, #41 PASSED 3049375. See gm-screen.md
@@ -68,7 +68,7 @@
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
 - EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 PASSED b04882e 11-23 (Sequencer effects need the tokens' mesh height); his look is #59; Build 2 not started. See effects-design.md
 - LIGHTS THAT BURN (don't re-ask): spec #51; PASSED and LIVE 11-23 (6dffe6b); torch 20 yd (Dwarf Bundle book number). See lights-burn-design.md, lights-burn-build.md
-- ADVENTURE LOADER (don't re-ask): spec #55; tools half PUSHED 11-23; stat block trial PASSED 11-24 (round 2, methods adopted 151d42c); next the Night of Blood load (own thread); DM-side half waits in the queue. See adventure-loader-design.md, adventure-loader-build.md
+- ADVENTURE LOADER (don't re-ask): spec #55; tools PUSHED 11-23; stat block trial PASSED 11-24; Night of Blood PASSED 11-24 (83e7079); DM-side half waits in the queue. See adventure-loader-design.md, adventure-loader-build.md
 - HAIKU ROLLS, NUDGES, ALERTS (don't re-ask): spec #54, queued third. See rolls-nudges-alerts-haiku-design.md
 - PURE CODE SURVEY (don't re-ask): do-lines #56 and gather table #57 READY and queued. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md, usage-ideas-2026-11-23.md
 - FOUNDRY AUTOMATION MAP (don't re-ask): Dustin's five "recc" answers 2026-11-24; map #60, research #61-#63, PC task #64, takeover list #65. See foundry-automation-map.md

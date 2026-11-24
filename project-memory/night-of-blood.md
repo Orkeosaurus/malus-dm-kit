@@ -3,10 +3,12 @@ name: night-of-blood
 description: Night of Blood in Malus - actors, the four scenes and how they were built, line of sight, play state, the old solo retune and its 2026-11-17 restore to the book
 metadata:
   type: project
-  modified: 2026-11-17T16:10:00.000Z
+  modified: 2026-11-24T08:45:00.000Z
 ---
 
 Moved here from the MEMORY.md index on 2026-11-17 to keep the index small. Wording unchanged.
+
+**2026-11-24:** everything below is the OLD build (deleted 11-19). The adventure loader loaded it again: pack `dm-kit/adventures/night-of-blood/`, 14 sheets in Actors, 5 maps in Places/Night of Blood; 4 traits still to add by hand. See [[adventure-loader-build]].
 
 - Night of Blood (2026-11-10): 14 actor sheets covering all 18 creatures built in Malus via the MCP bridge from Core bestiary copies (Remote Control session on the PC), all verified against the book. Bridge can read compendiums and create actors but cannot delete tiles; adding traits that need a value (Armour, Corruption) pops a dialog in Foundry that Dustin must answer and can stall the bridge. Sessions on the PC cannot receive image uploads.
 - Night of Blood maps ("Build Night of Blood maps" thread): bridge cannot create scenes, so a macro was written at J:\warhammer fantasy roleplay\Malus DM\foundry\build-night-of-blood.js. Four scenes in Malus (forest road, Hooded Man grounds, upstairs, cellar/shrine) with maps, lights, tokens and a GM notes journal with map pins. Dustin declined screen control on the PC once, so do not ask for it again. "Start the adventure" to Dustin means build maps/setup, not narrate.
