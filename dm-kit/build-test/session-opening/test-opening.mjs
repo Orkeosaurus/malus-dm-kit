@@ -357,7 +357,7 @@ try {
         check(typeof dip?.voice === "number" && dip.voice < 0.75, "4. it dips under the narrator's voice", dip);
         await until(async () => (await stateNow(999999)).opening, (o) => !o, 120000, 1000);
         const after = await until(levels, (x) => x?.score && x.score.cur !== "opening", 15000, 500);
-        check(after?.score?.cur !== "opening" && /ended \(the opening is over\)/.test((after?.score?.trail ?? []).join("\n")), "4. it ended with the opening (a 3 s fade)", after?.score);
+        check(after?.score?.cur !== "opening" && /end the opening's theme \(the opening is over\)$/m.test((after?.score?.trail ?? []).join("\n")), "4. it ended with the opening (a 3 s fade)", after?.score);   // the trail's words (score.js end()); "(not on layer 1)" after them would mean other music had taken the layer
         const tr = after?.score?.trail ?? [];
         const from = tr.findLastIndex((x) => x.includes(`opening ${r?.opening?.id}`));
         const plays = from >= 0 ? tr.slice(from).find((x) => /the opening's theme plays "/.test(x)) : null;
