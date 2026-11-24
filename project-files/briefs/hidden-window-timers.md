@@ -1,6 +1,10 @@
 # Brief: the Gamemaster window keeps time when it is minimized or covered
 
-Status: brief written and built 2026-11-24 in the same thread; cloud checks pass; PC step owed.
+Status: PASSED on the PC 2026-11-24 at c60af6a, first run: `test-hidden.mjs` every check, exit 0, no approval prompt
+(sync green, deploy clean; reload-gm reloaded the stale Gamemaster window in 34 s). Hidden 332 s, then over 3 minutes
+its health reports came at most 20 s apart, its clock's jobs were 0 ms late while a plain page timer there was held
+back 59 s, and it answered a test ready check in 0.8 s, still hidden. Owed: at the next real night or sandbox fight,
+the DM's `> Combat:` and `> Attack:` lines come within a couple of seconds with the Foundry app covered.
 Design review: on Fable (2026-11-24): "the design is sound; build it". Its points are in the decisions and checks below
 (minimized rather than covered, a "not proven" exit of its own, the window's mode from the Claude login, `reportedBy`
 checked, 8 s for the ready check, waiting counted from the first hidden sighting). Its idea of sending a timeout's due
