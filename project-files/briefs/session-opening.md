@@ -398,3 +398,26 @@ chose, and it plays in Foundry Tube. Changing it is one line in that file.
   opening plays; a locked window with no player login in is not asked for `lastClip`.
 - **Still owed:** `node dm-kit/build-test/session-opening/test-opening.mjs --only 4 --sound` with
   Dustin at the PC: the Foundry window open (not minimized) and one click in it.
+
+### The theme with sound (2026-11-24, about 00:15 local): heard and proven; no single clean run
+
+Dustin opened the Foundry window, clicked and said "go"; then "i hear it".
+
+- **Run 1 at aaa8868, `--only 4 --sound`:** every check passed but one, and that one was the test's
+  own wording (it looked for "ended (the opening is over)" in the score's trail; the trail says "end
+  the opening's theme (the opening is over)"). The trail, both times the opening played: the theme
+  asked for with the card, `the opening's theme plays "Barry Lyndon - Sarabande (Main Title)"` a
+  second later, the end asked for 27 s on when the opening left `/state`. It started at a story
+  cue's level and dipped under the narrator. Fixed in 4b76eac.
+- **Run 2 at 4b76eac:** the fixed check and every sound check passed. Two FAILs of the room: "the
+  table's window is awake" (its reports came more than 35 s apart) and so "the card shows on the
+  Claude login's screen". The Foundry window was covered or minimized again within minutes: issue #52.
+- **A third try** ran only the setup (`--only 0 --keep`): the window was still asleep, so the opening
+  was not played again.
+
+So every check of the theme has passed in Foundry on the code that is live, in two runs and not in
+one: the PC test exits 0 only while the Foundry window stays in front.
+
+Seen and left: for the 3 seconds a cue fades out after its end, the score's status note reads "held
+while music Dustin asked for plays" (`askedPlaying()` sees the fading track with no cue set). It
+clears with the fade.
