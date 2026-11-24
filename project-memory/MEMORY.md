@@ -70,4 +70,5 @@
 - ADVENTURE LOADER (don't re-ask): spec #55; tools half PUSHED 11-23; stat block trial PASSED 11-24 (round 2, methods adopted 151d42c); next the Night of Blood load (own thread); DM-side half waits in the queue. See adventure-loader-design.md, adventure-loader-build.md
 - HAIKU ROLLS, NUDGES, ALERTS (don't re-ask): spec #54, queued third. See rolls-nudges-alerts-haiku-design.md
 - PURE CODE SURVEY (don't re-ask): do-lines #56 and gather table #57 READY and queued. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md, usage-ideas-2026-11-23.md
+- FOUNDRY AUTOMATION MAP (don't re-ask): Dustin's five "recc" answers 2026-11-24; map #60, research #61-#63, PC task #64, takeover list #65. See foundry-automation-map.md
 - MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md
