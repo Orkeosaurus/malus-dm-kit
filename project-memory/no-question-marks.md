@@ -15,11 +15,12 @@ sex, at once; names unchanged, tied to no card. A hidden face wears a masked pic
 A hireling's own actor gets the same picture (prototype and portrait); DM Helper `hire` picks one by profile.
 Beasts and monsters are never given a person's picture; PC tokens never touched.
 
-**Build (thread "Replace question-mark NPC tokens", 2026-11-21):** commit 557501d on branch
-claude/project-thread-ehol1w, held off main (main goes live by itself) until its PC step slot: after region
-travel, Gemma, fresh conversations, repo sync, Haiku #34 (coordinator, 2026-11-21; the Haiku thread messages when #34's
-PC step is done). scene-maker.js and dm-helper.js cleared by the coordinator. When this PC step is done, message the
-thread "Show the GM screen beside the map" (cmsg_01KARzM13gEMfH6PzGapfBBV69t4nFCcqztcWr2HxLLNxh): it is next on the PC. Note:
+**Build (thread "Replace question-mark NPC tokens", 2026-11-21):** Dustin said "start" 2026-11-24 04:37 UTC. Rebased onto
+main 2026-11-24 as 1e9ce76 on branch claude/project-thread-ehol1w (PR #46 shows it; Dustin's rule is straight to main),
+all cloud checks pass; held off main (main goes live by itself) until its PC slot: after the session opening sound
+test and the adventure loader's sheet C rerun (coordinator, 2026-11-24; the loader thread was asked to message this
+thread when done). When this PC step is done, message the thread "Show the GM screen beside the map"
+(cmsg_01KARzM13gEMfH6PzGapfBBV69t4nFCcqztcWr2HxLLNxh): it is next on the PC. Note:
 project-files/briefs/no-question-marks.md. Code: looks-engine.js (`isBlank`, `maskedPick`, `personSpecies`,
 `plainLook`, planScene "plain" rows, cards null = bridge down), looks.js (sync dresses plain rows bridge or not, old
 picture in `flags.world.malusPlain`, `plainActor`, `castPlain`, `plainFor`), Scene Maker `cast`, DM Helper `hire`,

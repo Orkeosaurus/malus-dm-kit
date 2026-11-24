@@ -25,7 +25,7 @@ Known for the load, not fixed: a base with several items of one name (a wolf's "
 ambiguous remove steps.
 
 **Next:** PC step for round 2 (sync, deploy check, run the four r2 files, `trial.mjs check`, r2 tidy);
-stage trial-report.json and methods-suggested.json; adopt methods (keep the note); commit; tell Dustin
+then message the token art thread (it has the PC next, coordinator 11-24); stage trial-report.json and methods-suggested.json; adopt methods (keep the note); commit; tell Dustin
 in one line. Then load Night of Blood (a load thread). The table half (bridge.py, dm-helper.js
 `adventure`, dm-kit/CLAUDE.md) waits its turn in the queue (shared-file rule).
 
