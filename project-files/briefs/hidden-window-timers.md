@@ -2,8 +2,10 @@
 
 Status: brief written and built 2026-11-24 in the same thread; cloud checks pass; PC step owed.
 Design review: on Fable (2026-11-24): "the design is sound; build it". Its points are in the decisions and checks below
-(minimized rather than covered, due times for timeouts, a "not proven" exit of its own, the window's mode from the
-Claude login, `reportedBy` checked, 8 s for the ready check, waiting counted from the first hidden sighting).
+(minimized rather than covered, a "not proven" exit of its own, the window's mode from the Claude login, `reportedBy`
+checked, 8 s for the ready check, waiting counted from the first hidden sighting). Its idea of sending a timeout's due
+time to the worker was dropped at the code review: two jobs with one delay could swap places; the worker gets the
+delay, and only the first jobs after a load wait the few milliseconds the worker takes to start.
 Thread: "Keep Foundry working when its window is covered" (cloud, Opus). Issue #52.
 Asked: the coordinator put the fix for #52 first in the build queue (ahead of #57, #56, #54) and Dustin said "ok"
 (2026-11-24, 06:01 UTC). He plays from the "Dustin (Player)" browser login with the Foundry app (the Gamemaster
@@ -46,8 +48,7 @@ front. Nothing changes at the table except that.
    (`malus-narrator/clock-worker.js`, a file in the module folder, so the page's own address rules allow it) on the
    first timer call, not at import. It exports `setTimeout`, `setInterval`, `clearTimeout` and `clearInterval` with
    the browser's own signatures (extra arguments included). The worker keeps the times; on each fire it posts the
-   job's id and the page runs the job. A timeout also carries its due time by the wall clock, so the worker's first
-   moments after it starts add nothing to it.
+   job's id and the page runs the job.
 3. **Every file takes those names from the clock.** Each module file that uses a timer adds one line,
    `import { setTimeout, ... } from "./clock.js";`, naming what it uses, and its calls stay as they are. One rule for
    every file, so a new file can't miss it; a cloud test checks every file (decision 8).
@@ -64,7 +65,7 @@ front. Nothing changes at the table except that.
    minute. The test names it as the one exception.
 7. **The window says how its clock is doing.** The health report (`health.js`, every 20 s) gains `clock`: which clock
    runs (`worker`, or `timers` with the reason), the window's visibility and for how long it has been hidden, the
-   latest lateness of the clock's jobs over the last 3 minutes, and the same for one plain page timer that ticks every
+   worst lateness of the clock's jobs over the last 3 minutes, and the same for one plain page timer that ticks every
    second beside them (how hard the browser is holding the window back). The report also goes out at once when the
    window is minimized or brought back. The PC test reads it; Check Malus does not use it yet (a yellow light for
    `timers`, or for a late clock in a hidden window, is a later step if the table ever needs it).
@@ -81,7 +82,9 @@ front. Nothing changes at the table except that.
 
 ## Out of scope
 
-A browser tab that Chrome itself freezes (Energy Saver, Memory Saver): a frozen page runs nothing, worker included.
+The world macros (`foundry-macros/`: DM Tools, YouTube Music, the sandbox setup) and `dm-kit/foundry/` scripts keep
+the page's own timers: the DM runs them through Foundry MCP in the hidden Claude login, which is headless and never
+hidden. A browser tab that Chrome itself freezes (Energy Saver, Memory Saver): a frozen page runs nothing, worker included.
 That happens to tabs in Chrome, never to the Foundry app's window. Foundry's own timers and other modules' (core, Foundry Tube, Sequencer, Dice So Nice). Drawing: a minimized window
 draws nothing (no animation frames), which nobody sees; an effect that waits for a frame there still waits (none of
 this module's code waits on frames). The sound lock after a reload (only a click in the window lifts it). Making the
@@ -116,12 +119,13 @@ window was not hidden long enough or not held back: run it again; no fix is owed
    7 minutes from then, and says what it is waiting for).
 2. Over 3 minutes hidden, its health reports come at most 25 s apart (it sends one every 20 s; #27's run saw 52 s and
    more).
-3. Over the same minutes its clock's jobs were at most 3 s late, while its plain page timer was held back by at least
+3. Over the same minutes its clock still ran on its worker and its jobs were at most 3 s late, while its plain page timer was held back by at least
    20 s: the browser was holding the window back and the clock kept time. A page timer that was not held back means
    the run proved nothing (sound playing there, or not hidden long enough): "not proven", exit 2, run it again.
 4. A ready check marked "test" (the DM is never told) in the conversation the window's panel follows (the scene that
    Dustin's Gamemaster user views, read through the Claude login): the window tells the bridge who is expected within
-   8 s (by its panel's poll), and the test cancels it. Last, as it may chime. A ready check already open is left alone.
+   8 s (by its panel's poll), and the test cancels it; the window must still be hidden then. Last, as it may chime. A
+   ready check already open is left alone, and a check that can't run (nobody expected) makes the run "not proven".
 
 Then, at the next real night or sandbox fight, the DM's `> Combat:` and `> Attack:` lines come within a couple of
 seconds with the Foundry app covered.

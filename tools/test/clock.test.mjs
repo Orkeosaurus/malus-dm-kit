@@ -52,7 +52,7 @@ test("a timeout goes to the worker and runs once, with its arguments", () => {
   assert.equal(c.report().kind, "worker");
   assert.equal(w().url, "clock-worker.js");
   const m = lastSet(w());
-  assert.deepEqual(m, { op: "set", id: h.id, ms: 50, every: false, at: t.wall + 50 });   // due by the wall clock
+  assert.deepEqual(m, { op: "set", id: h.id, ms: 50, every: false });
   t.now = 50;
   w().fire(h.id);
   w().fire(h.id);                                          // a stray second fire runs nothing
@@ -195,13 +195,13 @@ test("the report: how late the clock's jobs ran, how hard the page's own timer i
   assert.equal(c.report().hiddenSeconds, 0);
 });
 
-test("the module's own clock (Node: no worker) runs real timers and sleep()", async () => {
+test("the module's own clock (Node: no worker) runs real timers", async () => {
   let a = 0;
   await new Promise((res) => clock.setTimeout((x) => { a = x; res(); }, 5, 7));
   assert.equal(a, 7);
   let n = 0;
   const h = clock.setInterval(() => n++, 5);
-  await clock.sleep(30);
+  await new Promise((r) => clock.setTimeout(r, 30));
   clock.clearInterval(h);
   assert.ok(n >= 2, `interval ran ${n} times`);
   assert.equal(clock.clockReport().kind, "timers");
@@ -225,7 +225,6 @@ test("clock-worker.js keeps the times and posts each job's id when it is due", a
   send({ op: "set", id: 1, ms: 5, every: false });
   send({ op: "set", id: 2, ms: 5, every: true });
   send({ op: "set", id: 3, ms: 5, every: false });
-  send({ op: "set", id: 4, ms: 9999, every: false, at: Date.now() + 5 });   // a due time wins over the delay
   send({ op: "clear", id: 3 });
   await new Promise((r) => setTimeout(r, 40));
   send({ op: "clear", id: 2 });
@@ -235,9 +234,18 @@ test("clock-worker.js keeps the times and posts each job's id when it is due", a
   assert.ok(n2 >= 2, `interval posted ${n2} times`);
   assert.equal(posted.filter((x) => x === 2).length, n2, "a cleared interval posts no more");
   assert.equal(posted.includes(3), false);
-  assert.equal(posted.filter((x) => x === 4).length, 1);
   send({ op: "clear", id: 99 });                           // an unknown id is ignored
   send(null);
+});
+
+test("clock-worker.js keeps jobs with one delay in the order they were set", async () => {
+  const posted = [];
+  const ctx = { setTimeout, setInterval, clearTimeout, clearInterval, postMessage: (m) => posted.push(m) };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(DIR, "clock-worker.js"), "utf8"), ctx);
+  for (const id of [10, 11, 12, 13]) ctx.onmessage({ data: { op: "set", id, ms: 5, every: false } });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual(posted, [10, 11, 12, 13]);
 });
 
 // ---------- every file in the module takes its timers from the clock ----------

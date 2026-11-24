@@ -8,15 +8,17 @@
 // worker can run (Node, the cloud tests; a worker the page refuses or that fails to load) the same names are the
 // page's own timers, looked up at each call. The health report carries clockReport() (health.js).
 // This file must never use the bare names inside: here they are its own exports, so the page's are globalThis.*.
+// Tests: tools/test/clock.test.mjs (a fake worker, and a check that every module file imports from here),
+// tools/test/hidden-window.browser.mjs (a real hidden page, cloud only); in Foundry dm-kit/build-test/hidden-window/.
 
 const WINDOW_MS = 180000;                 // the report covers the last 3 minutes
 const KEEP_MS = 10 * 60000;               // samples older than this are dropped
 const SAMPLE_MS = 50;                     // lateness under this is not worth keeping
 
-class Job {
+// What setTimeout and setInterval hand back here: the clock's own object, never a number a page timer could also use.
+class Handle {
   constructor(id) { this.id = id; }
-  unref() { return this; }                // as a Node timer has (score.js, tube-window.js call it for the tests)
-  ref() { return this; }
+  unref() { return this; }                // as a Node timer has (score.js, soundscape.js, fight.js, tube-window.js call it)
 }
 
 // opts are for the tests; the defaults are the real ones.
@@ -26,7 +28,8 @@ export function makeClock({
   reportError = (e) => (typeof globalThis.reportError === "function" ? globalThis.reportError(e) : console.error(e)),
 } = {}) {
   let kind = null, why = null, worker = null, next = 1, canary = false, hiddenAt = null;
-  const jobs = new Map(), late = [], pageLate = [];
+  const jobs = new Map(), late = [], pageLate = [];       // jobs: handle id -> {h, fn, args, ms, every, last, due, page?}
+  const clearOnPage = (id) => { host.clearTimeout(id); host.clearInterval(id); };   // either kind, as the page's own do
 
   const note = (list, ms) => {
     if (!(ms > SAMPLE_MS)) return;
@@ -44,7 +47,7 @@ export function makeClock({
   const run = (j) => { try { j.fn(...j.args); } catch (e) { reportError(e); } };
   const onPage = (j) => (j.every
     ? host.setInterval(() => run(j), j.ms)
-    : host.setTimeout(() => { jobs.delete(j.h.id); run(j); }, Math.max(0, j.due - now())));
+    : host.setTimeout(() => { jobs.delete(j.h.id); run(j); }, Math.max(0, j.due - now())));   // what is left of its time
 
   function fallBack(reason) {
     if (kind !== "worker") return;
@@ -91,33 +94,33 @@ export function makeClock({
   function set(fn, ms, args, every) {
     if (typeof fn !== "function" || !start()) return every ? host.setInterval(fn, ms, ...args) : host.setTimeout(fn, ms, ...args);
     ms = Math.max(0, Number(ms) || 0);
-    const h = new Job(next++), t = now();
+    const h = new Handle(next++), t = now();
     jobs.set(h.id, { h, fn, args, ms, every, last: t, due: t + ms });
-    // a timeout also carries its due time by the wall clock, so the worker's first moments after it starts don't add to it
-    worker.postMessage(every ? { op: "set", id: h.id, ms, every } : { op: "set", id: h.id, ms, every, at: wall() + ms });
+    // the delay, not a due time: the worker sets them in the order they came, so jobs with one delay keep their order
+    worker.postMessage({ op: "set", id: h.id, ms, every });
     return h;
   }
 
   function clear(h) {
-    if (h instanceof Job) {
+    if (h instanceof Handle) {
       const j = jobs.get(h.id);
       if (!j) return;
       jobs.delete(h.id);
-      if (j.page !== undefined) { host.clearTimeout(j.page); host.clearInterval(j.page); }
+      if (j.page !== undefined) clearOnPage(j.page);
       else worker?.postMessage({ op: "clear", id: h.id });
       return;
     }
-    if (h !== undefined && h !== null) { host.clearTimeout(h); host.clearInterval(h); }
+    if (h !== undefined && h !== null) clearOnPage(h);
   }
 
-  function report(windowMs = WINDOW_MS) {
-    const since = now() - windowMs;
+  function report() {
+    const since = now() - WINDOW_MS;
     const most = (list) => Math.round(list.reduce((m, [at, ms]) => (at >= since && ms > m ? ms : m), 0));
     return {
       kind: kind ?? "not started", why, jobs: jobs.size,
       visibility: doc?.visibilityState ?? null,
       hiddenSeconds: hiddenAt === null ? 0 : Math.round((wall() - hiddenAt) / 1000),
-      windowSeconds: Math.round(windowMs / 1000),
+      windowSeconds: WINDOW_MS / 1000,
       lateMs: most(late),                               // the clock's jobs, at their worst in the window
       pageTimersLateMs: canary ? most(pageLate) : null, // a plain page timer beside them
     };
@@ -130,10 +133,9 @@ export function makeClock({
   };
 }
 
-const C = makeClock();
-export const setTimeout = C.setTimeout;
-export const setInterval = C.setInterval;
-export const clearTimeout = C.clearTimeout;
-export const clearInterval = C.clearInterval;
-export const sleep = (ms) => new Promise((r) => C.setTimeout(r, ms));
-export const clockReport = (windowMs) => C.report(windowMs);
+const CLOCK = makeClock();                // this window's one clock
+export const setTimeout = CLOCK.setTimeout;
+export const setInterval = CLOCK.setInterval;
+export const clearTimeout = CLOCK.clearTimeout;
+export const clearInterval = CLOCK.clearInterval;
+export const clockReport = () => CLOCK.report();
