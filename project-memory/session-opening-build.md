@@ -6,8 +6,8 @@ metadata:
   modified: 2026-11-23T13:49:00.423Z
 ---
 
-Thread "start work on all the haiku issues" built #27 from the design [[session-opening-design]] (six answers "recc",
-don't re-ask). Brief `project-files/briefs/session-opening.md`; its "Build notes" list every reading and both PC steps.
+Thread "Build the spoken session opening" built #27 from [[session-opening-design]] (six answers "recc", don't
+re-ask). Brief `project-files/briefs/session-opening.md`; its "Build notes" list every reading and PC step.
 
 **Where it is:** on main. PC step 1 (4b17da0) passed the opening itself and failed check 5 (the sandbox DM told a recap
 in the chat and wrote no file: the guide said "No recap for the tutorial"). Fix 904cf07 (guide: "Sandbox: when asked,
@@ -31,8 +31,7 @@ starting it: on 2026-11-23 he did not answer the click twice (he was at the PC, 
 Gamemaster window's timers run about once a minute: one whole 30-second opening was missed (no card, no theme, no
 clip). The panel's poll, the narrator and health.js all run on timers there. Not fixed in this thread.
 
-**Also owed:** the first real opening plays at the campaign session after the DM's next recap (the campaign had none
-with a `"previously"` on 2026-11-23).
+**Also:** the first real opening plays at the session after the campaign DM's next recap (none yet on 2026-11-23).
 
 **What it is:** `dm-kit/panel/opening.py` + bridge: when a ready check whose reason says "session" and "start" closes
 (not a build test's), the newest recap with a usable `"previously"` (60-120 words) that has not played puts
