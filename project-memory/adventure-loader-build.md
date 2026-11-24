@@ -29,7 +29,15 @@ methods.json adopted at 151d42c (made again in the cloud from the probe and the 
 folder tools were refused here after Remote Control). build-change.mjs now writes load files.
 PC queue after this: token art thread, then the session opening thread (both told).
 
-**Next:** load Night of Blood in its own load thread (docs/agents/load-adventure.md; its PC step runs
+**Night of Blood load (thread "Load Night of Blood with the adventure loader", 11-24): PUSHED 0ffad08,
+PC step running.** Pack: 9 scenes, 5 cards, 14 sheets for 24 creatures, 2 clocks, 5 conclusions,
+quiz 20/20, 4 `hand` gaps (traits that ask a question). Loader fixes found by it: Weapon, Bite, Horns,
+Tail Attack, # Tentacles Ratings go on the sheet LESS SB (Core pp. 338-343; WFRP4e adds SB, every
+bestiary keeps it so; before, SB counted twice; the numbers check can't see it, so the PC step reads a
+Weapon back); "# Tentacles" found and named "2 Tentacles"; stat keys exempt from the copy check;
+match.mjs must run once on the cast as written (a rerun loses the "differ" note).
+
+**Was next:** load Night of Blood in its own load thread (docs/agents/load-adventure.md; its PC step runs
 the actors and map-folder files and prepare-maps.mjs, still untested in Foundry). The table half
 (bridge.py, dm-helper.js `adventure`, dm-kit/CLAUDE.md) waits its turn in the queue (shared-file rule).
 

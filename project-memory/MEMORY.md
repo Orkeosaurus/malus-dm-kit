@@ -28,7 +28,7 @@
 - System: WFRP4e 10.1.2 (stay on 4e), wfrp4e-core 8.0.1, world "Malus"; Group Advantage OFF: foundry-setup.md
 - PREMIUM: Sea of Claws and Imperial Zoo bought 2026-11-19; later modules go through tools/premium-module.mjs. See foundry-setup.md
 - Don't ask for screen control on the PC again (he declined once); a PC step's F5 is reload-gm.mjs (PASSED ee3fefa 2026-11-23, reload-gm-window.md). PowerShell deletes were once blocked by permissions. "Start the adventure" means build maps/setup, not narrate.
-- Books: 19 indexed at /mnt/project-files/wfrp-library/; EW vols 2-4 missing. See wfrp-book-library.md, greenskins-lore-digest.md
+- Books: 19 indexed at /mnt/project-files/wfrp-library/; EW vols 2-4 missing; PDFs sorted by Foundry availability 11-24 (undo log in the folder). See wfrp-book-library.md, greenskins-lore-digest.md
 - Night of Blood: DELETED from the world 2026-11-19 on Dustin's word. See night-of-blood.md
 - DM voice: edge-tts, ElevenLabs waiting on his key (Brian Blessed clone declined, don't revisit). See dm-voice.md
 - DM controls doors, lights, hidden tokens through Ninjo's Foundry MCP (2026-11-16). See dm-doors-lights-tokens.md
