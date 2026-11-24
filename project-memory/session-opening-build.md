@@ -16,8 +16,8 @@ start"). **PC step 2 PASSED at 904cf07 on 2026-11-23**: all six checks, exit 0, 
 
 **The theme (2026-11-23):** asked to name a track, Dustin said "got any ideas", then "pick one" and "dont have to be in
 the playlist". Claude's pick, from his playlist: "Barry Lyndon - Sarabande (Main Title)" (`Intg4dmkZa4`), in
-`music-library.json` `opening.tracks` (main, 2146b67). Offered and not picked: Tristram Village, Shostakovich Waltz
-No. 2, Neil Young's Dead Man theme; outside the playlist the Darkest Dungeon and Vermintide 2 main themes. As the
+`music-library.json` `opening.tracks` (main, 2146b67). Offered, not picked: Tristram Village, Shostakovich Waltz
+No. 2, Dead Man theme; outside it the Darkest Dungeon and Vermintide 2 themes. As the
 opening's theme it plays in no cue and not in the "foundry" shuffle (code keeps it out; its tags stay). Changing it is
 one line.
 
