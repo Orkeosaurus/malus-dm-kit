@@ -34,4 +34,4 @@ silhouette. Each Foundry run needs F5 in Dustin's Gamemaster window (the table G
 
 Build 2 (later): named-people lists for all owned packs; other modules' tokens via `tools/premium-module.mjs`.
 
-**GitHub issue #42 (2026-11-21):** the uncarded-cast follow-up. Answered and built the same day: see [[no-question-marks]]. Build 2 stays on #22.
+**GitHub issue #42 (2026-11-21):** the uncarded-cast follow-up. Answered 2026-11-21, PASSED and live 2026-11-24 at 20e5767 (#42 closed): see [[no-question-marks]]. Build 2 stays on #22.

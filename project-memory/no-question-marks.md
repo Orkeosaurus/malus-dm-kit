@@ -1,6 +1,6 @@
 ---
 name: no-question-marks
-description: Dustin's rule (2026-11-21) that no NPC token ever wears the question-mark silhouette; how it was read and built (#42), and its PC step state
+description: Dustin's rule (2026-11-21) that no NPC token ever wears the question-mark silhouette; how it was read and built (#42), and PASSED and live 2026-11-24 at 20e5767
 metadata:
   type: project
 ---
@@ -15,11 +15,14 @@ sex, at once; names unchanged, tied to no card. A hidden face wears a masked pic
 A hireling's own actor gets the same picture (prototype and portrait); DM Helper `hire` picks one by profile.
 Beasts and monsters are never given a person's picture; PC tokens never touched.
 
-**Build (thread "Replace question-mark NPC tokens", 2026-11-21):** Dustin said "start" 2026-11-24 04:37 UTC. ON MAIN since 04:44 UTC: 722affe (the build, rebased) and
-e9e6535 (test-looks.mjs takes the world backup first; `--backup` alone, run before reload-gm.mjs). PC step started
-04:50 UTC after the loader thread freed the PC. When this PC step is done, message the thread "Show the GM screen beside the map"
-(cmsg_01KARzM13gEMfH6PzGapfBBV69t4nFCcqztcWr2HxLLNxh): it is next on the PC; also tell the thread "Build the spoken session opening"
-(cmsg_01KARzM13gEMfH6PzGapfBBVCcRwejivHWizNeofAqVJpd), which needs one more short PC step. Note:
+**Build (thread "Replace question-mark NPC tokens"): PASSED and LIVE 2026-11-24 at 20e5767** (722affe, e9e6535,
+20e5767 on main; #42 closed; PR #46 closed, the rule is straight to main). PC step 1 at 93e0271 failed 6: carded
+sandbox people (Marta, Udo, Wilma) got strangers' plain pictures; card changes late because the Gamemaster window was
+minimized and silent (the browser runs its 3 s sync timer about once a minute; a socket message still wakes it);
+crowd order in the test. Fix: a card's own person (own actor or name) in a silhouette or a `malusPlain` picture ties
+to the card even before a sweep; `MalusLooks.nudge()` wakes the table GM's sync over the module socket; the test
+nudges after each card write. Fact found: the sandbox's live switch (`malusLooksLive` on "DM Helper (Sandbox)") is
+OFF (campaign ON), so the sandbox ties a carded person in a real picture only after a sweep. Note:
 project-files/briefs/no-question-marks.md. Code: looks-engine.js (`isBlank`, `maskedPick`, `personSpecies`,
 `plainLook`, planScene "plain" rows, cards null = bridge down), looks.js (sync dresses plain rows bridge or not, old
 picture in `flags.world.malusPlain`, `plainActor`, `castPlain`, `plainFor`), Scene Maker `cast`, DM Helper `hire`,
