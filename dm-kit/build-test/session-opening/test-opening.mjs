@@ -150,18 +150,24 @@ if (!view || view.sandbox === null) info(`0. the scene the table's window (${tab
 else check(view.sandbox, `0. the table's window (${tableGM}) views a sandbox scene ("${view.scene}"), so its panel follows the sandbox`, views);
 const beat = await (async () => {                       // health.js reports every 20 s from the table's window
   const age = async () => { try { const h = await get("/health"); return { s: h?.health_seconds, by: h?.health?.reportedBy ?? null }; } catch { return { s: null, by: null }; } };
-  const first = await age();
-  let last = typeof first.s === "number" ? first.s : Infinity;
-  for (const t0 = Date.now(); Date.now() - t0 < 45000;) {
-    await sleep(2000);
-    const now = await age();
-    if (typeof now.s === "number" && now.s < last) return { came: true, after: Math.round((Date.now() - t0) / 1000), by: now.by, before: first.s };
-    if (typeof now.s === "number") last = now.s;
-  }
-  return { came: false, before: first.s, by: first.by };
+  const next = async (ms) => {                          // the next report: when it was sent, and by whom
+    let last = (await age()).s;
+    if (typeof last !== "number") last = Infinity;
+    for (const t0 = Date.now(); Date.now() - t0 < ms;) {
+      await sleep(1000);
+      const now = await age();
+      if (typeof now.s === "number" && now.s < last) return { at: Date.now() - now.s * 1000, by: now.by };
+      if (typeof now.s === "number") last = now.s;
+    }
+    return null;
+  };
+  const one = await next(70000);
+  const two = one ? await next(35000) : null;
+  return { by: one?.by ?? null, gap: one && two ? Math.round((two.at - one.at) / 1000) : null, came: !!one };
 })();
-check(beat.came, beat.came ? `0. the table's window is awake: its report came after ${beat.after} s (by ${beat.by}; it sends one every 20 s)`
-  : "0. the table's window is awake: a report every 20 s (none came in 45 s: its timers are slowed; is the Foundry app minimized or covered?)", beat);
+// two reports more than 30 s apart: a hidden, silent window's timers run about once a minute (issue #52)
+check(beat.gap !== null && beat.gap <= 30, beat.gap !== null && beat.gap <= 30 ? `0. the table's window is awake: its reports come ${beat.gap} s apart (by ${beat.by}; it sends one every 20 s)`
+  : "0. the table's window is awake: a report every 20 s (they come slower: its timers are slowed, issue #52; is the Foundry app minimized or covered?)", beat);
 if ((SOUND || THEME) && lv0?.locked) {
   console.log(">>> Dustin: click once anywhere in the Gamemaster window (Foundry app). Waiting up to 3 minutes ...");
   const l = await until(levels, (x) => x && !x.locked, 180000, 3000);
