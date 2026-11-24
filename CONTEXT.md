@@ -168,3 +168,26 @@ _Avoid_: missing content, TODO
 A link between an adventure and Dustin's own campaign plan, kept in the pack's `ties.md` or the
 campaign plan. A load never makes one.
 _Avoid_: hook, adaptation
+
+## Who does the rules
+
+**The system**:
+The WFRP4e game system for Foundry, together with the scripts that ride on the talents, traits,
+spells and items of the premium modules Dustin owns. What it does by itself, or on one click,
+follows the book and costs no DM usage.
+_Avoid_: Foundry (the table it runs on), the module
+
+**Premium module**:
+A paid Cubicle 7 content module for the system, such as the Core Rules module or Winds of Magic.
+Its text and scripts stay out of the repo.
+_Avoid_: official module, adventure (some premium modules hold one; see Adventure)
+
+**Our code**:
+What this repo adds to Foundry: the narrator module, the DM Helper and the world macros. It does a
+rule only where the system does nothing or gets the book wrong (Dustin, 2026-11-24).
+_Avoid_: the system, scripts, automation (on its own)
+
+**By hand**:
+The DM working a rule out in its own reply: reading the book, rolling, setting a number with a tool.
+Neither the system nor our code does it.
+_Avoid_: manually, narrated
