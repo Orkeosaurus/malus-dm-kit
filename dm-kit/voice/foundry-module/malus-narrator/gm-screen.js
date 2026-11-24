@@ -15,6 +15,7 @@
 // The scene "GM Screen (player side)" stays as it is: the DM still puts it up when no map is on the table.
 // Nothing in the world changes. Loaded from narrator.js's ready hook.
 // Tests: tools/test/gm-screen.test.mjs (mocks); in Foundry: dm-kit/build-test/gm-screen/test-beside-map.mjs.
+import { setInterval, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 const MOD = "malus-narrator";
 const SETTING = "gmScreenBeside";
 const KEY = "malus.gmScreen";                   // this browser: { folded }
@@ -261,7 +262,7 @@ export function state() {
 export async function initGmScreen({
   g = globalThis.game, doc = globalThis.document, hooks = globalThis.Hooks, store = STORE, Popout = null,
   shrink = smallCopy, scene = () => globalThis.canvas?.scene ?? null,
-  every = (fn, ms) => globalThis.setInterval?.(fn, ms), win = globalThis,
+  every = (fn, ms) => setInterval(fn, ms), win = globalThis,
 } = {}) {
   S.g = g; S.store = store; S.Popout = Popout; S.doc = doc;
   g.settings.register(MOD, SETTING, {
@@ -278,7 +279,7 @@ export async function initGmScreen({
   hooks?.on?.("canvasReady", (c) => onScene(c?.scene ?? scene()));
   hooks?.on?.("collapseSidebar", () => keepClear());
   win?.addEventListener?.("resize", () => keepClear());
-  if (S.timer !== null) globalThis.clearInterval?.(S.timer);
+  if (S.timer !== null) clearInterval(S.timer);
   S.timer = every(() => keepClear(), 1000) ?? null;          // a panel can come, move or go at any time
   globalThis.MalusGmScreen = {
     state, fold: () => setFolded(true), unfold: () => setFolded(false), enlarge: () => !!enlarge(), onScene, keepClear: () => keepClear(),

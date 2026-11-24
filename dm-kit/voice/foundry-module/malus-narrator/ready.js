@@ -8,6 +8,7 @@
 // expected: the logged-in players who play a PC, and the GM login when it plays one and that PC's player is away.
 // The bridge's /state carries the check; the panel's poll hands it here (Hooks "malusState").
 // Test: tools/test/ready.test.mjs; in Foundry dm-kit/build-test/ready-check/test-ready-check.mjs.
+import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { api } from "./panel.js";
 import { pcOf, pcNameOf, gmPC, gmPCPlayerOnline } from "./party.js";
 

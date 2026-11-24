@@ -3,6 +3,7 @@
 // when one starts (from the DM's control-playlist tool, the Ambience macro, the sidebar or a
 // scene change), the active GM's client stops the others of the same kind. So the DM can
 // switch ambience with a single "play", and Standoff/Combat replace each other over it.
+import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 const kindOf = (p) => p?.getFlag?.("world", "malusAmbience")?.kind;
 
 Hooks.on("updatePlaylist", async (playlist, changes) => {

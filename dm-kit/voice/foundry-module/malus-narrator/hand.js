@@ -22,6 +22,7 @@
 //     hands the line to the DM. Nothing here moves, speaks, rolls or decides for a character or changes a sheet.
 // /hand-state also says who plays which PC and which logins are the table's own (users), and whose turn it is.
 // Players see only the "Table help" lines. Campaign-neutral: no scene, actor or plot name in this file.
+import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { pcOf, gmPC, playersOf, tutorialCopyOf } from "./party.js";
 const BRIDGE = "http://127.0.0.1:30777";

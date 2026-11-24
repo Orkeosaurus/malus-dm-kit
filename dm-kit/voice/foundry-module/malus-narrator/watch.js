@@ -17,6 +17,7 @@
 // Each post also carries the table's state (tableState: active scene, its mode, when it became active, a fight on
 // it, world time, every PC's "In view" block there): the bridge uses it for alerts and nudges per mode, for when to
 // refresh the DM's conversation, and for when the table must be told what the characters see (scene.py).
+import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { playsNameOf } from "./party.js";
 const BRIDGE = "http://127.0.0.1:30777";
 const YARDS_PER_PX = 2 / 100;            // Malus maps: gridless, 2 yards per 100 px

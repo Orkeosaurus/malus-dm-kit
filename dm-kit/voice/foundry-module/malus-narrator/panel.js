@@ -1,6 +1,7 @@
 // Malus Narrator: "Talk to the DM" panel.
 // Talks to the Malus DM bridge (panel\bridge.py) on this PC, which runs Claude Code as the GM.
 const BRIDGE = "http://127.0.0.1:30777";
+import { setTimeout, setInterval, clearTimeout, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { pcOf, pcNameOf, tutorialCopyOf, gmPCPlayerOnline, isPC } from "./party.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";

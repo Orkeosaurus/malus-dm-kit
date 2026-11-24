@@ -7,6 +7,7 @@
 // On that player's screen only, as /rules works: it views a scene (never activates one), posts nothing and the DM is
 // not told. A travel scene nobody has opened yet is made by the table GM window on request (travel.js); with no GM
 // window on, it says so. The panel's Map button runs /map, and a second press /map back.
+import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as G from "./travel-geo.js";
 import { party, readState, tf, loadChain, spaceOf, mapScenes } from "./travel.js";
 

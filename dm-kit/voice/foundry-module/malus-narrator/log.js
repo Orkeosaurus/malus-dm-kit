@@ -5,6 +5,7 @@
 // Files: Data/malus-log/YYYY-MM-DD_HHMM.md, one per Foundry load (rolls to a new part
 // every 2000 lines). Uploaded through Foundry's own file upload a few seconds after
 // each change, so nothing runs outside Foundry.
+import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 const DIR = "malus-log";
 const MAX_LINES = 2000;
 const FLUSH_MS = 4000;

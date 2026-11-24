@@ -1,11 +1,13 @@
 // Malus Narrator: health report for the pre-session check (2026-11-18).
 // On the table GM's client only, every 20 seconds: what the check (panel\check_malus.py) can't see
 // from outside Foundry. Versions, active modules, macros, whether the DM Helper's script loads,
-// pause and sound lock, who is logged in, the last narrator clip played here and the last scene
-// music failure. Posted to the bridge (POST /health-report); the check reads it at GET /health.
+// pause and sound lock, who is logged in, the last narrator clip played here, the last scene
+// music failure and how this window's clock keeps time while it is covered (clock.js, #52).
+// Posted to the bridge (POST /health-report); the check reads it at GET /health.
 // It reads only; it never changes anything in the world.
 const BRIDGE = "http://127.0.0.1:30777";
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
+import { setTimeout, setInterval, clockReport } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { spaceHealth } from "./space.js";
 
 let scriptOk = null, scriptChecked = 0;
@@ -53,6 +55,7 @@ export async function healthBlock() {
     soundscape: ss ? { failure: ss.failure, playing: ss.layer2?.playing ? ss.layer2.title : null } : null,
     table: tableState(),
     space: (() => { try { return spaceHealth(); } catch { return null; } })(),   // the sandbox's date parking (space.js)
+    clock: (() => { try { return clockReport(); } catch { return null; } })(),   // this window's clock in a covered window (#52)
     reportedBy: game.user.name,
   };
 }
@@ -72,5 +75,7 @@ export function initHealth() {
   let last = null;
   setInterval(() => { const id = globalThis.MalusNarrator?.lastPlayed; if (id && id !== last) { last = id; report(); } }, 1000);
   Hooks.on("pauseGame", () => report());
+  // the window was minimized, covered or brought back: say so at once (the PC test of #52 waits on it)
+  globalThis.document?.addEventListener?.("visibilitychange", () => report());
   console.log("Malus DM | health ready");
 }

@@ -9,6 +9,7 @@
 // its page. It never pops open by itself.
 // The test sandbox (2026-11-19) has its own cards (sandbox\npcs, /people?mode=tutorial) and its own
 // journal, "People you've met (Sandbox)" in the "Sandbox handouts" folder.
+import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { handoutFolder } from "./handouts.js";
 const BRIDGE = "http://127.0.0.1:30777";
 const BOOKS = {

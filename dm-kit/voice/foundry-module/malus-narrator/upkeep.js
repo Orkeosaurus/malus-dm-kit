@@ -11,6 +11,7 @@
 // The test sandbox (2026-11-19) has its own helper journal and its own date (space.js): the world
 // clock belongs to the space of the ACTIVE scene, so the engine runs for that space only, its lines
 // go to that space's conversation, and nothing runs while space.js swaps the two dates.
+import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { activeSpace, helperJournalName, modeOfSpace } from "./space.js";
 const MACRO = "DM Helper";
 const journalName = () => helperJournalName(activeSpace());

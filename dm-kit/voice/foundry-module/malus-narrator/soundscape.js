@@ -15,6 +15,7 @@
 // Night and weather (2026-11-19): a scene's mood turns into its night or weather mood by itself, from the
 // tables in soundscape-moods.json; a mood switched by hand (play) stays until resume or the next scene.
 // The player window (2026-11-20, tube-window.js keeps it as it was left across reloads): op tube reads or sets it.
+import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { createScore, initLevels, onLevels, findIn, themeIds, openingTracks } from "./score.js";
 import { isPC } from "./party.js";
 const LAYER = 1;                 // Foundry Tube tab index 1 = layer 2

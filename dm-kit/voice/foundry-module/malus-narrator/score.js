@@ -15,6 +15,7 @@
 // words with by: "hand". Its rules live here (helperHand): never while Dustin holds the score or asked for music,
 // never within five minutes of the DM naming music itself, its cue ends by itself after six minutes unless named
 // again, and its end ends only its own cue. It never waits for a fight or a theme to end.
+import { setTimeout, setInterval, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 export const LEVEL = { arrival: 1, story: 2, fight: 3 };

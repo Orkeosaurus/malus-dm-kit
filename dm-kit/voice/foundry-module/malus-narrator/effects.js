@@ -12,6 +12,7 @@
 // two switches of their own ("Show effects on my screen", "Shake my screen ..."): each window writes them to a flag on
 // its own user, and the table GM's window reads them for Sequencer's forUsers().
 // Pure parts are exported and tested in tools/test/effects.test.mjs. Campaign-neutral: no campaign, PC or player name.
+import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { DATA, databaseNames } from "./effects-data.js";
 import { itemFacts } from "./fight.js";   // the item as the fight's hook carries it, for the preloader
 

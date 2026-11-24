@@ -22,6 +22,7 @@
 // no Condition without a rule, Up in Arms crits/Bleeding/Shields and stat blocks as the system has them.
 // Pure parts are exported and tested in tools/test/fight.test.mjs. Campaign-neutral: no campaign, PC or
 // player name in this file.
+import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { pcOf, playersOf } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 

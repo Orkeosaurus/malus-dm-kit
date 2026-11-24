@@ -16,6 +16,7 @@
 //     The DM Helper's pass settles before it moves the clock, so this finds nothing left to say.
 // Two spaces (space.js): a light's end time is in its own space's date. Lights are settled only for the space the
 // world clock belongs to, never while space.js swaps the two dates. Campaign-neutral: no scene, actor or plot name.
+import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as E from "./lights-engine.js";
 import { sceneSpace, activeSpace, modeOfSpace, isSandboxActor, CAMPAIGN_JOURNAL, SANDBOX_JOURNAL } from "./space.js";
 import { isPC } from "./party.js";

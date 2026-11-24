@@ -13,6 +13,7 @@
 const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
 const FLAG = "malusWhisper";
+import { setTimeout, setInterval, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { resolve as resolveParty, pcNameOf } from "./party.js";
 // which DM conversation a whisper to the DM goes to: the sandbox's while the writer looks at a sandbox
 // scene (space.js), else the campaign's (2026-11-19: private whispers work in the sandbox too)

@@ -9,6 +9,7 @@
 // From the gatekeeper (2026-11-21, #35; panel\gate.py): a rules or how-to question typed anywhere at the table may be
 // answered here too, and that answer ("public") is posted for everyone, under the asker's name, flagged so the chat
 // forward never sends it back to the DM.
+import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { api } from "./panel.js";
 const BRIDGE = "http://127.0.0.1:30777";
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;

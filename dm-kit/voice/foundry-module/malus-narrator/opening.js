@@ -6,6 +6,7 @@
 // through the score (score.js). When the opening leaves /state it ends the theme, which fades over 3 seconds.
 // Once per id, also across an F5. The words and the clip come the usual way (panel.js, narrator.js).
 // Test: tools/test/opening.test.mjs; in Foundry dm-kit/build-test/session-opening/.
+import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 const SAVE = "malus-opening";
 const GONE_MS = 120e3;          // no state of the opening's mode for this long (the bridge is down): its theme ends
 const KEEP = 20;                // ids remembered

@@ -24,6 +24,7 @@
 // On the hidden "Claude" login that prompt is answered No every time: nobody sees that window, and two prompts were
 // left open there after the second PC step (an open dialog there once hung a sandbox reset).
 // Campaign-neutral: no scene, actor or plot name in this file.
+import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 export const CAMPAIGN_JOURNAL = "DM Helper";
 export const SANDBOX_JOURNAL = "DM Helper (Sandbox)";
 const WEATHER_KEYS = [["simple-weather", "lastWeatherData"], ["simple-weather", "forecasts"],

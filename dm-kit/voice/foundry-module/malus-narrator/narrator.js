@@ -1,6 +1,7 @@
 // Malus Narrator: the active GM's client watches Data/malus-narrator/latest.json
 // (written by voice.py) and plays each new clip for every connected client.
 import "./reload.js";           // a PC test reloads the Gamemaster window itself (first: a later import that throws can't stop it)
+import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { gmPCPlayerOnline, registerPartySettings } from "./party.js";
 import "./worldcli-quiet.js";   // World CLI connects only from the hidden Claude login
 import "./welcome-quiet.js";    // modules' welcome windows (Isometric Perspective) stay shut on load

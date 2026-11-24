@@ -10,6 +10,7 @@
 const BRIDGE = "http://127.0.0.1:30777";
 const FOLDER = "Handouts";
 // who plays which PC comes from Foundry (party.js), never from names in the code
+import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { resolve as resolveParty } from "./party.js";
 const OWN = () => CONST.DOCUMENT_OWNERSHIP_LEVELS;
 

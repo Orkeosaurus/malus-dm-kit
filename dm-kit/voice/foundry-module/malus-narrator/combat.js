@@ -12,6 +12,7 @@
 //    "add") it tells the DM the initiative order, so the DM knows who acts first.
 const BRIDGE = "http://127.0.0.1:30777";
 const VOICE = "malus-combat/";
+import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame } from "./party.js";
 // Turn clips: turn-<first name>.mp3 for each PC (foundry\build-combat-voice.py <first names> makes them);
 // a PC without one gets the card only. Who is a PC comes from Foundry (party.js).

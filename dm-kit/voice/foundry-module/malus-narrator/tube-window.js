@@ -5,6 +5,7 @@
 // left) and puts it back after a load. A window that never touched the player keeps Foundry Tube's default
 // (hidden), so players see no change. Foundry Tube's files and settings are left alone.
 // Loaded from narrator.js's ready hook. The "tube" op in soundscape.js reads and sets it.
+import { setTimeout, setInterval, clearTimeout, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 const KEY = "malus.tubeWindow";
 const MIN_H = 58;                     // Foundry Tube's minimized height
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -21,6 +21,7 @@
 // Until the sweep has run in a space (meet {op: "sweep"}), only tokens that cast or meet tied are dressed; after it,
 // a token of a card's own actor or named as a card ties by itself (helper journal flag malusLooksLive).
 // Players' own tokens are never read or changed. Nothing is deleted.
+import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as E from "./looks-engine.js";
 import { sceneSpace, modeOfSpace, helperJournalName } from "./space.js";
 

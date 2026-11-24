@@ -12,6 +12,7 @@
 // Each viewer's own "Enable Chat Bubbles" setting (Configure Settings > Core) still decides; whispers, rolls,
 // out-of-character lines and NPC lines get nothing extra (NPC bubbles are only cut to length).
 // Test: tools/test/bubbles.test.mjs; in Foundry dm-kit/build-test/bubbles/test-bubbles.mjs.
+import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC } from "./party.js";
 
 export const MAX = 150;
