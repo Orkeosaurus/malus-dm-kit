@@ -1,6 +1,6 @@
 # WFRP 4e — DM Rules Digest (from the Core Rulebook)
 
-Read from Dustin's own copy of the WFRP 4e Core Rulebook (J:\warhammer fantasy roleplay\wfrp_4theditionrulebook.pdf, 352 pp, already includes the Feb errata) on 2026-11-10. Page numbers are book pages (PDF page = book page). Full searchable text: `wfrp-library/text/wfrp_4theditionrulebook.txt`. This replaces the "from memory" section of `wfrp4e-rules-digest.md`.
+Read from Dustin's own copy of the WFRP 4e Core Rulebook (J:\warhammer fantasy roleplay\1 - Already in my Foundry\Core Rulebook\Warhammer_Fantasy_Roleplay_PDF_version4.pdf, the same file as the old wfrp_4theditionrulebook.pdf, 352 pp, already includes the Feb errata) on 2026-11-10. Page numbers are book pages (PDF page = book page). Full searchable text: `wfrp-library/text/wfrp_4theditionrulebook.txt`. This replaces the "from memory" section of `wfrp4e-rules-digest.md`.
 
 The Golden Rule (p149): if a rule hurts the fun, change or ignore it. But failure and risk are part of the fun.
 

@@ -6,6 +6,17 @@ The books are the foundation for Claude acting as DM for Dustin's WFRP 4e game (
 
 Edition matters. **4e** books can be used as written. **2e** books (Black Industries, 2005) use different stats and mechanics: keep the plots, NPCs and locations, but swap 2e stat blocks for 4e equivalents from the Core bestiary (digest §11). In 2e, "Attacks" and "Wounds" differ, and Fate works similarly.
 
+## How the PDF folder is sorted (2026-11-24)
+
+On the PC the PDFs are sorted by whether the book is in Foundry (checked against Cubicle 7's package list on foundryvtt.com). Only the PDFs moved; the searchable text is where it was.
+
+- `1 - Already in my Foundry`: the Core Rulebook folder (rulebook, errata, Reikland map), the GM Screen booklet (its tables are in the Core module), Up in Arms, the Middenheim folder.
+- `2 - Foundry module not owned`: Altdorf: Crown of the Empire zip (`wfrp4e-altdorf`), Starter Set zip (`wfrp4e-starter-set`), Rough Nights & Hard Days (`wfrp4e-rnhd`), Buildings of the Reikland (in Places & Perils, `wfrp4e-owb3`), If Looks Could Kill (in Ubersreik Adventures I, `wfrp4e-ua1`), the Death on the Reik, Power Behind the Throne and Horned Rat companions (each volume's module holds its companion: `wfrp4e-dotr`, `wfrp4e-pbtt`, `wfrp4e-horned-rat`), Empire in Ruins with its endpapers and companion (`wfrp4e-empire-ruins`).
+- `3 - Not in Foundry`: Night of Blood (only a fan conversion exists), One-Shots of the Reikland; in `2nd edition\` the 2e Core, Ashes of Middenheim, Spires of Altdorf and Plundered Vaults.
+- `Duplicates`: byte-identical second copies (`wfrp_4theditionrulebook.pdf`, `rulebook_enemywithin_V2.zip`, the long-named Buildings of the Reikland, `WFRP_Empire_in_Ruins_Companion (1).pdf`) and the `__MACOSX` leftovers.
+- `_book-sort-2026-11-24\`: `moves.csv` lists every move; `undo.ps1` moves them back.
+- Not turned into text yet: Altdorf: Crown of the Empire (book and maps) and the Starter Set (Adventure Book, Guide to Ubersreik, sheets) are only in their zips.
+
 ## Rules
 
 | Book | Ed. | Text file | What it's for |
@@ -67,7 +78,7 @@ Dustin has **Vol 1 Enemy in Shadows in full** (premium Foundry module since 2026
 
 ## Other items in the folder
 
-- Duplicates: `WFRP_Empire_in_Ruins_Companion (1).pdf` and `warhammerfantasyroleplayfourtheditionbuildingsofthereikland.pdf`.
+- Duplicates: in the `Duplicates` folder since 2026-11-24 (see above).
 - `WH40K Final Liberation/`: a video game install, not a book.
 
 ## Foundry premium modules (installed and enabled in Malus, 2026-11-15)
@@ -93,5 +104,5 @@ Group Advantage OFF.
 
 ## Gaps worth knowing
 
-- Not owned: Archives of the Empire, Altdorf: Crown of Corruption, Salzenmund, Lustria, Death on the Reik module, etc.
+- Not owned: Archives of the Empire, Altdorf: Crown of the Empire as a module (the PDF is owned, not yet text), Salzenmund, Lustria, Death on the Reik module, etc.
 - The core books of Enemy Within volumes 1–4 are missing.

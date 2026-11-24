@@ -1002,7 +1002,8 @@ and never changes a stat block.
 - Enemy Within: Vol 1 Enemy in Shadows is complete (Foundry module). The main books for
   volumes 2 to 4 are NOT in the library (only their companions, plus Empire in Ruins), so the
   campaign can be run as written only through Bögenhafen.
-- The original PDFs are in `J:\warhammer fantasy roleplay\` if text is garbled.
+- The original PDFs are in `J:\warhammer fantasy roleplay\` if text is garbled, sorted into
+  `1 - Already in my Foundry`, `2 - Foundry module not owned` and `3 - Not in Foundry`.
 
 ## Lore library: the Warhammer Fantasy novels (search, never load)
 `lore/` holds text extracts of Dustin's ~390 Old World novels and short stories (about 30
