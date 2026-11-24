@@ -33,7 +33,7 @@
 - DM voice: edge-tts, ElevenLabs waiting on his key (Brian Blessed clone declined, don't revisit). See dm-voice.md
 - DM controls doors, lights, hidden tokens through Ninjo's Foundry MCP (2026-11-16). See dm-doors-lights-tokens.md
 - Action log by log.js to Data\malus-log\ (2026-11-16). See malus-action-log.md
-- Module verdicts, never vet twice: module-vetting.md, module-search-v14.md, module-review-links-2026-11-19.md.
+- Module verdicts, never vet twice: module-vetting.md, module-search-v14.md, module-review-links-2026-11-19.md, webgen-wfrp4ed.md (skip).
 - YouTube music: Foundry Tube + macro "YouTube Music" (PASSED 5dbadfd). See youtube-music.md, tube-window.md
 - DM Helper awareness: brief briefs/dm-helper-awareness.md. See dm-alerts-design.md
 - Good-DM research: /mnt/project-files/research/how-to-be-a-good-dm.md. See gm-craft-research.md
