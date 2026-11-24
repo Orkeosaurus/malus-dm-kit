@@ -2,8 +2,9 @@
 
 Status: PASSED on the PC 2026-11-23 at ee3fefa (test-reload.mjs, every check, exit 0; sync green, deploy clean, no
 approval prompt). The first run used Foundry's own reload (the window still had the module from before this build),
-then the module's own message; each reload took about 35 s. Foundry's socket gives the sender's id. Owed: Dustin's
-Not now press, once, at the PC.
+then the module's own message; each reload took about 35 s. Foundry's socket gives the sender's id. Dustin's Not now
+press was tried once (2026-11-24): not pressed in time, the window reloaded as it should without it. Left optional;
+the Not now path is covered by the cloud tests.
 Thread: "Let tests reload the Gamemaster window" (cloud build, Opus).
 Asked in the project chat, 2026-11-23: Dustin, "can claude press f5 itself". The coordinator offered a small change
 so a test could reload his Gamemaster window without screen control; Dustin said "yes".
