@@ -27,6 +27,9 @@ needs its sound still asks Dustin for that click. The hidden Claude login is rel
 **Status:** PASSED on the PC 2026-11-23 at ee3fefa: `node dm-kit/build-test/reload-gm/test-reload.mjs`, all five
 checks, exit 0, no approval prompt (sync green, deploy clean). First run used Foundry's own reload (window had the old
 module), then the module's own message; each reload about 35 s. Foundry's socket DOES give the sender's id (the window
-checks it). Owed from Dustin once, at the PC: press Not now on one run (a PC step starts the run when he says he's there).
+checks it). Not now tried once with Dustin 2026-11-24 (11 PM his time): not pressed in time ("idk" if he saw the
+notice), window reloaded normally. Left optional, don't push him on it; cloud tests cover it. If he says a reload
+surprised him, a longer or louder notice is the follow-up. The hidden Claude login can be down even with Foundry up
+(game-on prints unknown): `node dm-kit/panel/claude-login.mjs` starts it (asks approval once).
 
 Related: [[pc-step]], [[foundry-claude-gm-login]], [[tube-window]], [[build-queue]]
