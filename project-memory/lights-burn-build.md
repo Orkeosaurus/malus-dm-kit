@@ -1,6 +1,6 @@
 ---
 name: lights-burn-build
-description: Build of "lights that burn down" (#51), started 2026-11-23 on Dustin's "start 51"; where the code lives, the readings told to Dustin, the PC step's two scripts and its state
+description: Build of "lights that burn down" (#51), started 2026-11-23 on Dustin's "start 51"; PASSED and live at 6dffe6b (torch 20 yd from the Dwarf Bundle); code, readings, PC scripts
 metadata:
   type: project
   modified: 2026-11-23T06:44:57.410Z
@@ -8,11 +8,12 @@ metadata:
 
 Build thread "start 51" (2026-11-23, Opus). Dustin said "start 51" (out of queue order). Design: [[lights-burn-design]].
 
-**State (2026-11-23):** written and code-reviewed (two reviews; six bugs fixed at e09354d), every cloud check green
-(387 node, 498 panel, 9 timeline tests), on the thread branch (49919c2, e09354d), NOT on main yet, PC step NOT run. The push waits for the coordinator to say the PC is free,
-because a push to main goes live in 15 minutes. Coordinator, 06:44 UTC: PC waitlist after #33's step (till about 07:30 UTC):
-#27, the GM self-reload build, the trailer shot checks, #50, then this; rebase onto main when its turn comes.
-Backup: pushed to origin claude/project-thread-4m26ze.
+**State: PASSED 2026-11-23 at 6dffe6b** (PC step run 3: 52 PASS, 0 FAIL, saved 17:40 ET; LIVE). Run 1 (a2d6e35):
+all but check 9 passed; the book search found the Dwarf Bundle's Torch at 20 yd (Steel and Fire: Lighting; Adventuring
+Underground table), which REPLACED decision 2's 15 yd (torch and Light spell now 20; 1 h burn stays a table rule;
+Dustin told). Run 2 (c3d9bcf): engine right, 4 FAILs in the test itself, fixed at 6dffe6b. The test now backs the world
+up itself, and clears the sandbox digest after its sandbox reset (the reset also puts the sandbox offstage clocks back).
+Not tested: the In view block from a player's own screen (needs a player login; try at the table).
 
 **Where it lives:** `lights-engine.js` (pure: burn table, light/out/refill/setMode/setDown/pickUp/settle, the DM's
 lines) and `lights.js` (Foundry: state on the actor of a linked token, else on the token; token light; sheet items;

@@ -1,6 +1,9 @@
 # Brief: lights that burn down
 
-Status: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions (2026-11-23,
+Status: BUILT, PC step PASSED 2026-11-23 at 6dffe6b (52 checks, thread "start 51"); live. The PC step's book search
+replaced decision 2's 15 yards with the Dwarf Bundle's 20 (see decision 2). Not tested: the In view block from a
+player's own screen (needs a player login).
+Was: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions (2026-11-23,
 12:59 AM ET) and to all five round 2 questions (1:02 AM ET), so every answer under "Decisions" is
 his decision: do not re-ask. Spec issue: #51.
 Thread: "Design lights that burn down" (design, Fable, 2026-11-23).

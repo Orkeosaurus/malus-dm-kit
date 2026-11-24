@@ -23,7 +23,7 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 10. haiku-gatekeeper #35 (PASSED 2026-11-23 at 0836150, live, closed)
 11. handouts Builds 1, 2, 3 #28
 12. world timeline B1 engine, B2, B3 #30 (B1's data half touches no shared file and can run any time)
-13. lights that burn down #51 (Dustin, 2026-11-23: "queue it"; no place named, so put last; brief briefs/lights-burn.md; shares scene-maker.js and dm-kit/CLAUDE.md: [[lights-burn-design]])
+13. lights that burn down #51: PASSED and live 2026-11-23 at 6dffe6b (Dustin, 2026-11-23: "queue it", then "start 51"; brief briefs/lights-burn.md; shares scene-maker.js and dm-kit/CLAUDE.md: [[lights-burn-design]])
 
 Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
