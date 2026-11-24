@@ -127,6 +127,10 @@ One record per person or creature the adventure names:
 - Everyone has a card, a sheet, or both. A sheet comes only from a stat block, with the book's
   numbers unchanged (the load fills `numbers` and `items` from it); a person with no block gets a card
   and no sheet.
+- An item ends up on the sheet named as the owned bestiaries name theirs: a skill's or talent's
+  specialisation and a trait's label in brackets ("Lore (Reikland)", "Weapon (Claws)", "Ranged (50)").
+  A specialisation with no entry of its own comes `from` the blank grouped entry ("Lore ()"); an item
+  the base already carries has `onBase`, and `baseItem` when the base's own goes by another name.
 - `"from": null` on an item is a gap: `gaps.json` has one for it (kind `item`, `hand` or `book`),
   unless the item is made as a plain trapping (`make`) or skipped (`skip`, coin).
 - A `stand-in` is decision 11's answer: the nearest owned creature for one scene only, with

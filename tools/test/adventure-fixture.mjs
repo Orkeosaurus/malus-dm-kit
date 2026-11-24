@@ -11,7 +11,8 @@ export const INDEX = {
     "wfrp4e-core.items": { label: "Items", module: "wfrp4e-core", type: "Item", entries: [
       { n: "Weapon", t: "trait" }, { n: "Armour", t: "trait" }, { n: "Bite", t: "trait" }, { n: "Night Vision", t: "trait" },
       { n: "Corruption", t: "trait" }, { n: "Size", t: "trait" },
-      { n: "Melee (Basic)", t: "skill", c: "ws" }, { n: "Lore", t: "skill", c: "int", g: "isSpec" }, { n: "Perception", t: "skill", c: "i" },
+      { n: "Melee (Basic)", t: "skill", c: "ws" }, { n: "Lore ()", t: "skill", c: "int", g: "isSpec" }, { n: "Perception", t: "skill", c: "i" },
+      { n: "Ranged (Range)", t: "trait" },
       { n: "Charm", t: "skill", c: "fel" }, { n: "Dodge", t: "skill", c: "ag" },
       { n: "Dealmaker", t: "talent" }, { n: "Very Strong", t: "talent", e: 1, mods: { s: 5 } }, { n: "Acute Sense", t: "talent", e: 1, ask: 1 },
       { n: "Hardy", t: "talent", e: 1 },
@@ -194,12 +195,12 @@ export function writePack(over = {}) {
 export const TRIAL_INDEX = { version: 1, made: "2026-11-23T10:00:00.000Z", packs: {
   "wfrp4e-core.items": { label: "Items", module: "wfrp4e-core", type: "Item", entries: [
     { n: "Weapon", t: "trait" }, { n: "Armour", t: "trait" }, { n: "Melee (Basic)", t: "skill", c: "ws" }, { n: "Dodge", t: "skill", c: "ag" },
-    { n: "Charm", t: "skill", c: "fel" }, { n: "Lore (Reikland)", t: "skill", c: "int" }, { n: "Lore", t: "skill", c: "int", g: "isSpec", ask: 1 },
+    { n: "Charm", t: "skill", c: "fel" }, { n: "Lore (Reikland)", t: "skill", c: "int" }, { n: "Lore ()", t: "skill", c: "int", g: "isSpec" },
     { n: "Very Strong", t: "talent", e: 1, mods: { s: 5 } }, { n: "Acute Sense", t: "talent", e: 1, ask: 1 }, { n: "Dagger", t: "weapon" },
-    { n: "Hand Weapon", t: "weapon" }, { n: "Leather Jack", t: "armour" }] },
+    { n: "Hand Weapon", t: "weapon" }, { n: "Leather Jack", t: "armour" }, { n: "Ranged (Range)", t: "trait" }] },
   "wfrp4e-core.bestiary": { label: "Bestiary", module: "wfrp4e-core", type: "Actor", entries: [
     { n: "Human", t: "npc", m: 4, w: 13, ch: { ws: 21, bs: 24, s: 26, t: 23, i: 22, ag: 25, dex: 19, int: 18, wp: 17, fel: 16 },
-      items: [["Weapon", "trait", "+5", 0], ["Melee (Basic)", "skill", "", 4], ["Dodge", "skill", "", 0], ["Charm", "skill", "", 2], ["Hand Weapon", "weapon", "", 0], ["Leather Jack", "armour", "", 0]] },
+      items: [["Ranged (50)", "trait", "+4", 0], ["Weapon", "trait", "+5", 0], ["Melee (Basic)", "skill", "", 4], ["Dodge", "skill", "", 0], ["Charm", "skill", "", 2], ["Hand Weapon", "weapon", "", 0], ["Leather Jack", "armour", "", 0]] },
     { n: "Made-up Bear", t: "creature", m: 4, w: 30, ch: { ws: 40 }, items: [["Armour", "trait", "2", 0]] }] } } };
 export const TRIAL_PROBE = {
   check: { include: ["prepared"], char: "prepared.system.characteristics.{k}.value", m: "prepared.system.details.move.value", w: "prepared.system.status.wounds.max" },

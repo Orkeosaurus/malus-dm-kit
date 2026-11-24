@@ -15,7 +15,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, cli, fold, loadIndex, lookup, packDir, pick, readJson, tryJson } from "./pack.mjs";
+import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, baseName, cli, finalName, fold, loadIndex, lookup, packDir, pick, readJson, tryJson } from "./pack.mjs";
 
 const SKIP_TRAPPING = /^(?:\d+\s*)?(?:gold crowns?|silver shillings?|shillings?|brass pennies|pennies|gc|ss|bp)$/i;
 
@@ -25,12 +25,13 @@ function singular(s) {
   return s.replace(/s$/i, "");
 }
 
-// The names to try for one printed item, best first.
+// The names to try for one printed item, best first. A specialisation the Core has no entry of its own for is made
+// from its blank grouped entry ("Lore (Reikland)" from "Lore ()", as the Core writes it, sometimes "( )").
 function candidates(kind, it, aliases) {
   const out = [];
   const add = (n) => { if (n && !out.includes(n)) out.push(n); };
   if (kind === "skill" || kind === "talent") {
-    if (it.spec) add(`${it.name} (${it.spec})`);
+    if (it.spec) { add(`${it.name} (${it.spec})`); add(`${it.name} ()`); add(`${it.name} ( )`); }
     add(it.name);
   } else if (kind === "trait") {
     add(it.name);
@@ -46,6 +47,17 @@ function candidates(kind, it, aliases) {
   return out;
 }
 
+// A trait the compendia keep under one placeholder name ("Ranged (Range)", "Horns (Feature)"): the only trait entry
+// named "<name> (...)", or null when there are none or several.
+function placeholderOf(index, name, types) {
+  const names = new Set();
+  for (const p of Object.values(index.packs ?? {})) {
+    if (p.type !== "Item") continue;
+    for (const e of p.entries ?? []) if ((!types || types.includes(e.t)) && e.n !== name && baseName(e.n) === name) names.add(e.n);
+  }
+  return names.size === 1 ? [...names][0] : null;
+}
+
 // One printed item -> its record in the cast (`from` null when no owned entry has that name).
 export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
   const kind = KIND_OF_LIST[list] ?? list;
@@ -56,10 +68,14 @@ export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
     if (q) { qty = Number(q[1]); name = q[2]; }
   }
   const item = { ...it, name };
-  for (const n of candidates(kind, item, aliases)) {
-    const hit = pick(lookup(index, n, { types: LIST_TYPES[list] ?? null }), { prefer });
+  const types = LIST_TYPES[list] ?? null;
+  const names = candidates(kind, item, aliases);
+  if (kind === "trait") { const ph = placeholderOf(index, item.name, types); if (ph) names.push(ph); }
+  for (const n of names) {
+    const hit = pick(lookup(index, n, { types }), { prefer });
     if (hit) {
-      rec.name = hit.name;
+      // a blank grouped entry or a trait's placeholder: the item keeps its printed name, the entry is only its source
+      rec.name = /^.+? \(\s*\)$/.test(hit.name) || (kind === "trait" && baseName(hit.name) === item.name && hit.name !== item.name) ? item.name : hit.name;
       rec.from = { pack: hit.pack, name: hit.name };
       rec.type = hit.entry.t;
       if (n !== item.name && aliases[item.name] === n) rec.alias = `${item.name} is a ${n} (tools/adventure/aliases.json)`;
@@ -78,7 +94,7 @@ export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
     if (rec.from && rec.from.name !== `${it.name}${it.spec ? ` (${it.spec})` : ""}` && it.spec) rec.spec = it.spec;
   } else if (kind === "talent") {
     if (it.value !== undefined) rec.times = Number(it.value);
-    if (it.spec && rec.from?.name === it.name) rec.spec = it.spec;
+    if (it.spec && rec.from && rec.from.name !== `${it.name} (${it.spec})`) rec.spec = it.spec;
   } else if (kind === "trait") {
     const v = it.value ?? it.spec;
     if (v !== undefined) rec.spec = String(v);
@@ -123,6 +139,17 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [] 
     r.actor.numbers = Object.fromEntries(KEYS.map((k) => [k, numbers[k] ?? null]));
     const use = new Set((r.useOptional ?? []).map(fold));
     const items = [];
+    const baseItems = baseHit.entry.items ?? [], claimed = new Set();
+    // the base's own item a printed one is: the same name, or for a trait the one of its kind ("Weapon" for
+    // "Weapon (Claws) +8", "Ranged (50)" for "Ranged +8 (50)"), each base item claimed once
+    const onBaseOf = (rec) => {
+      const fin = finalName(rec);
+      const same = baseItems.find(([n, t]) => n === fin && (!rec.type || t === rec.type) && !claimed.has(n));
+      if (same) return same[0];
+      if (rec.kind !== "trait") return null;
+      const kin = baseItems.filter(([n, t]) => t === "trait" && baseName(n) === baseName(rec.name) && !claimed.has(n));
+      return kin.length === 1 ? kin[0][0] : null;
+    };
     for (const [list, its] of Object.entries(blk.lists ?? {})) {
       for (const it of its) {
         if (list === "optional" && !use.has(fold(it.name))) continue;
@@ -132,8 +159,8 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [] 
         }
         const rec = matchItem(index, list === "optional" ? "traits" : list, it, { aliases, prefer });
         if (list === "optional") rec.optional = true;
-        const onBase = (baseHit.entry.items ?? []).some(([n, t]) => n === rec.name && (!rec.type || t === rec.type));
-        if (onBase) rec.onBase = true;
+        const own = onBaseOf(rec);
+        if (own) { rec.onBase = true; claimed.add(own); if (own !== finalName(rec)) rec.baseItem = own; }
         report.items++;
         if (rec.from) report.found++;
         else if (rec.make) report.plain++;

@@ -15,8 +15,9 @@
 // the compendium entry's own data. C: Wounds the Core sum does not give, with the sheet's own sum switched off.
 // D: an item that may ask a question when made (a creation script), made from data: a hang there is the finding the
 // brief allows ("needs a hand on the sheet"), not a failure. The items come from the index (names read, never
-// guessed): a trait with a rating, a grouped skill, a talent with an effect, a weapon, a plain trapping, and the
-// base's own trait and skill given new values. GENERIC: it knows no adventure.
+// guessed): a trait with a rating, a grouped skill, a specialisation made from the Core's blank grouped entry (a
+// made-up one, as "Lore (Reikland)" is made from "Lore ()"), a talent with an effect, a weapon, a plain trapping, and
+// the base's own trait and skill given new values. GENERIC: it knows no adventure.
 import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -29,6 +30,7 @@ export const THREAD = "Build the adventure loader";
 export const SHEETS = { a: "Trial sheet A (import)", b: "Trial sheet B (data)", c: "Trial sheet C (wounds)", d: "Trial sheet D (asks)" };
 const WHAT = { a: "import", b: "data", c: "wounds", d: "asks" };
 export const PLAIN = "Trial tally stick";                  // a trapping no compendium has: made plain
+export const BLANK_SPEC = "Trial Ladder";                  // a specialisation no compendium has: made from the blank entry
 const WHY = {
   a: "Stat block trial A: a made-up block on the Core Human, every printed item imported from the compendium",
   b: "Stat block trial B: the same block, every printed item made from the compendium entry's own data",
@@ -48,6 +50,7 @@ export function withProbe(methods, probe) {
 
 const it = (printed, name, spec, value) => ({ printed, name, ...(spec ? { spec } : {}), ...(value !== undefined ? { value: String(value) } : {}) });
 const split = (n) => { const m = /^(.+?) \((.+)\)$/.exec(n); return m ? [m[1], m[2]] : [n, null]; };
+const blankBase = (n) => n.replace(/\s*\(\s*\)$/, "");
 
 // a trait's rating as some owned bestiary entry writes it ("+7", "2"), or null when none carries one
 export function ratingOf(index, name) {
@@ -73,11 +76,17 @@ export function pickItems(index) {
   const notes = [];
   const pickOr = (what, e) => { if (!e) notes.push(`no ${what} in the Core packs: left out`); return e; };
   if (core.some((e) => e.n === PLAIN || e.n === `${PLAIN}s`)) throw new Error(`"${PLAIN}" is in the Core packs: pick another made-up trapping`);
+  // the base's own: its rated trait (Weapon first, the one every block prints) and a skill no other entry specialises
+  const ratedTraits = human.items.filter(([, t, spec]) => t === "trait" && /^\+?\d+$/.test(spec));
+  const plainSkills = human.items.filter(([n, t]) => t === "skill" && core.some((e) => e.n === n && e.c) && !core.some((e) => e.t === "skill" && e.n.startsWith(`${n} (`)));
+  const blank = pickOr("blank grouped skill", first((e) => e.t === "skill" && free(e) && !e.ask && e.c && /^.+? \(\s*\)$/.test(e.n), ["Lore ()"]));
+  if (blank && core.some((e) => e.n === `${blankBase(blank.n)} (${BLANK_SPEC})`)) throw new Error(`"${blankBase(blank.n)} (${BLANK_SPEC})" is in the Core packs: pick another made-up specialisation`);
   return {
     human, humanPack: humanHit.pack, notes,
-    baseTrait: human.items.find(([, t, spec]) => t === "trait" && /^\+?\d+$/.test(spec)) ?? null,
-    baseSkill: human.items.find(([n, t, , adv]) => t === "skill" && adv > 0 && core.some((e) => e.n === n && e.c)) ?? null,
-    grouped: pickOr("grouped skill", first((e) => e.t === "skill" && free(e) && !e.ask && /\(.+\)/.test(e.n) && e.c, ["Lore (Reikland)"])),
+    baseTrait: ratedTraits.find(([n]) => n === "Weapon") ?? ratedTraits[0] ?? null,
+    baseSkill: plainSkills.find(([, , , adv]) => adv > 0) ?? ["Cool", "Dodge", "Perception"].map((n) => plainSkills.find(([m]) => m === n)).find(Boolean) ?? plainSkills[0] ?? null,
+    grouped: pickOr("grouped skill", first((e) => e.t === "skill" && free(e) && !e.ask && /\(\s*[^\s)][^)]*\)$/.test(e.n) && e.c, ["Lore (Reikland)", "Lore (History)"])),
+    blank,
     talent: pickOr("talent with an effect and no question", first((e) => e.t === "talent" && free(e) && e.e && !e.ask, ["Very Strong", "Hardy"])),
     weapon: pickOr("plain weapon", first((e) => e.t === "weapon" && free(e) && !e.e && !e.ask, ["Dagger"])),
     trait: pickOr("trait with a rating", first((e) => e.t === "trait" && free(e) && !e.ask && !!ratingOf(index, e.n), ["Armour"])),
@@ -105,6 +114,7 @@ export function blockFor(k, pk, index) {
   if (k === "a" || k === "b") {
     if (pk.baseSkill) lists.skills.push(skill(pk.baseSkill[0], 12));
     if (pk.grouped) lists.skills.push(skill(pk.grouped.n, 10));
+    if (pk.blank) { const b = blankBase(pk.blank.n), v = numbers[pk.blank.c] + 8; lists.skills.push(it(`${b} (${BLANK_SPEC}) ${v}`, b, BLANK_SPEC, v)); }
     if (pk.trait) { const v = `${plus(ratingOf(index, pk.trait.n) ?? "")}2`; lists.traits.push(it(`${pk.trait.n} ${v}`, pk.trait.n, null, v)); }
     if (pk.talent) lists.talents.push(it(pk.talent.n, ...split(pk.talent.n)));
     if (pk.weapon) lists.trappings.push(it(pk.weapon.n, pk.weapon.n));
@@ -145,7 +155,8 @@ export function trialChanges({ index, methods, day, aliases = {} }) {
   const tidy = tidyChange(Object.values(expected).map((e) => e.sheet), files[0]?.change.worldCli);
   files.push({ name: fileName(day, "tidy"), change: tidy });
   const picked = { baseTrait: pk.baseTrait?.[0] ?? null, baseSkill: pk.baseSkill?.[0] ?? null,
-    ...Object.fromEntries(["grouped", "talent", "weapon", "trait", "asks"].map((x) => [x, pk[x]?.n ?? null])), plain: PLAIN };
+    ...Object.fromEntries(["grouped", "talent", "weapon", "trait", "asks"].map((x) => [x, pk[x]?.n ?? null])),
+    blank: pk.blank ? `${blankBase(pk.blank.n)} (${BLANK_SPEC}), from "${pk.blank.n}"` : null, plain: PLAIN };
   return { files, expected, picked, notes: pk.notes };
 }
 
@@ -202,7 +213,7 @@ export function judge({ expected, readback, runs, probe, methods, day }) {
       kinds[key] ??= {};
       kinds[key][way] = (kinds[key][way] ?? true) && ok;
     }
-    const printed = new Set(e.items.filter((x) => !x.skip).map((x) => x.name));
+    const printed = new Set(e.items.filter((x) => !x.skip).flatMap((x) => [x.name, finalName(x), x.baseItem].filter(Boolean)));
     const leftovers = e.base.filter(([n, t]) => !printed.has(n) && sheet.items.some((i) => i.name === n && i.type === t && (t !== "skill" || i.adv > 0)));
     const checks = run.checks ?? [];
     const checkOk = checks.length > 0 && checks.every((c) => c.ok);

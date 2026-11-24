@@ -7,7 +7,7 @@ import { TRIAL_INDEX, TRIAL_PROBE } from "./adventure-fixture.mjs";
 import { differs, judge, trialChanges, withProbe, NUMBERS, SHEETS } from "../adventure/trial.mjs";
 import { lint } from "../world-cli/runner.mjs";
 import { loadRegistry, makeRules } from "../world-cli/rules.mjs";
-import { readJson } from "../adventure/pack.mjs";
+import { finalName, readJson } from "../adventure/pack.mjs";
 
 const registry = loadRegistry();
 const rules = makeRules(registry);
@@ -23,7 +23,7 @@ function sheetFrom(e, { drop = [] } = {}) {
     const w = e.methods.items;
     const way = r.onBase ? w.onBase : r.from && r.asks ? w.asks : r.from ? w.found : r.make ? w.plain : null;
     if (!way || way === "hand") continue;
-    const name = (r.kind === "skill" || r.kind === "talent") && r.spec ? `${r.name} (${r.spec})` : r.name;
+    const name = finalName(r);
     const adv = r.kind === "skill" && r.total !== undefined ? r.total - e.numbers[r.characteristic] : r.kind === "talent" ? (r.times ?? 0) : 0;
     items.push({ name, type: r.type ?? "trapping", spec: r.kind === "trait" ? String(r.spec ?? "") : "", adv, qty: r.qty ?? 0, effects: r.effects ?? 0 });
   }
@@ -49,7 +49,8 @@ test("the trial writes four files and a tidy one that lint clean, from Core entr
   const p = plan();
   assert.deepEqual(p.files.map((f) => f.name), ["a-import", "b-data", "c-wounds", "d-asks", "tidy"].map((w) => `${DAY}-adventure-loader-trial-${w}.json`));
   for (const { name, change } of p.files) assert.deepEqual(lint(change, { registry, rules, fileName: name }).errors, [], name);
-  assert.deepEqual(p.picked, { baseTrait: "Weapon", baseSkill: "Melee (Basic)", grouped: "Lore (Reikland)", talent: "Very Strong", weapon: "Dagger", trait: "Armour", asks: "Acute Sense", plain: "Trial tally stick" });
+  assert.deepEqual(p.picked, { baseTrait: "Weapon", baseSkill: "Melee (Basic)", grouped: "Lore (Reikland)", talent: "Very Strong", weapon: "Dagger", trait: "Armour", asks: "Acute Sense",
+    blank: 'Lore (Trial Ladder), from "Lore ()"', plain: "Trial tally stick" });
   const [a, b, c, d] = p.files.slice(0, 4).map((f) => f.change);
   for (const ch of [a, b, c, d]) {
     assert.equal(ch.steps[0].params.data.name, "Adventure loader trial");
@@ -62,6 +63,13 @@ test("the trial writes four files and a tidy one that lint clean, from Core entr
   assert.deepEqual(vs.params.data.effects, { $from: `${vs.id}-src.entry.effects` });
   const lore = b.steps.find((s) => s.command === "actor.item.create" && s.note === `Lore (Reikland) ${NUMBERS.int + 10}`);
   assert.equal(lore.params.data.effects, undefined, "an entry with no effects gets none");
+  // a specialisation with no entry of its own is made from the blank grouped one, under the printed name
+  const blank = a.steps.find((s) => s.note === `Lore (Trial Ladder) ${NUMBERS.int + 8}`);
+  assert.deepEqual([blank.command, blank.params.entryId.$id.compendium, blank.params.patch.name], ["actor.item.import-from-compendium", "Lore ()", "Lore (Trial Ladder)"]);
+  assert.equal(b.steps.find((s) => s.command === "actor.item.create" && s.note === `Lore (Trial Ladder) ${NUMBERS.int + 8}`).params.data.name, "Lore (Trial Ladder)");
+  // the base's own rated trait the block does not print goes; Weapon, printed, is updated, never imported again
+  assert.ok(a.steps.some((s) => s.remove && s.note === "trait Ranged (50): the base's, not in the book's block"));
+  assert.ok(a.steps.some((s) => s.command === "actor.item.update" && s.note === "Weapon +9"));
   assert.equal(a.steps[2].params.patch.system.characteristics.s.initial, 37 - 5, "Very Strong's +5 comes off the initial");
   assert.equal(c.steps[2].params.patch.flags.autoCalcWounds, false);
   assert.equal(c.steps[2].params.patch.system.status.wounds.max, p.expected.c.numbers.w);
@@ -76,7 +84,7 @@ test("the trial's files hold made-up numbers, never the base's own, so they go i
   for (const { name, change } of p.files) {
     const text = JSON.stringify(change);
     for (const [k, v] of Object.entries(human.ch)) assert.ok(!text.includes(`"initial":${v},`), `${name}: the Human's ${k} ${v}`);
-    assert.ok(!text.includes('"+5"'), `${name}: the Human's own Weapon rating`);
+    assert.ok(!text.includes('"+5"') && !text.includes('"+4"'), `${name}: the Human's own trait ratings`);
   }
   assert.equal(p.expected.a.numbers.ws, NUMBERS.ws);
   // the PC step's check makes the plan again from the same inputs and finds the committed files the same

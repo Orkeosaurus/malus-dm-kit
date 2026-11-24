@@ -13,7 +13,8 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, cli, entryOf, loadIndex, packDir, readJson, sheetNameOf, slug, tryJson } from "./pack.mjs";
+import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, baseName, cli, entryOf, finalName, loadIndex, packDir, readJson, sheetNameOf, slug, tryJson } from "./pack.mjs";
+export { finalName };
 import { lint } from "../world-cli/runner.mjs";
 import { loadRegistry, makeRules, PINNED } from "../world-cli/rules.mjs";
 
@@ -34,13 +35,14 @@ export function woundsByFormula(numbers, items = []) {
   return w + hardy * TB;
 }
 
-// How the owned compendia write a trait's rating: "+8" or "8" (read from the bestiary entries that carry that trait).
+// How the owned compendia write a trait's rating: "+8" or "8" (read from the bestiary entries that carry that trait,
+// by its base name: "Ranged (50)" and "Ranged (25)" are both Ranged).
 export function ratingStyle(index, traitName) {
   let plus = 0, bare = 0;
   for (const p of Object.values(index.packs ?? {})) {
     if (p.type !== "Actor") continue;
     for (const e of p.entries ?? []) for (const [n, t, spec] of e.items ?? []) {
-      if (n !== traitName || t !== "trait" || !spec) continue;
+      if ((n !== traitName && baseName(n) !== traitName) || t !== "trait" || !spec) continue;
       if (/^\+\d/.test(spec)) plus++; else if (/^\d/.test(spec)) bare++;
     }
   }
@@ -54,12 +56,6 @@ export function wayFor(rec, methods) {
   if (rec.from) return methods.byKind?.[rec.kind] ?? methods.items.found;
   if (rec.make) return methods.items.plain;
   return null;                                   // not in the owned compendia: a gap, nothing made
-}
-
-// The name the item ends up with on the sheet.
-export function finalName(rec) {
-  if ((rec.kind === "skill" || rec.kind === "talent") && rec.spec) return `${rec.name} (${rec.spec})`;
-  return rec.name;
 }
 
 // What goes on the item: a skill's advances, a talent's times, a trait's rating, a trapping's quantity.
@@ -149,11 +145,11 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
     steps.push({ id: `${aid}-own`, command: "actor.ownership.set", params: { actorId: actorRef, default: 0 } });
     if (r.actor.how !== "unchanged") {
       // the base's own items the book does not print: skills back to no advances, anything else taken off
-      const printed = new Set(items.filter((it) => !it.skip).map((it) => `${finalName(it)}|${it.type ?? ""}`));
-      const printedNames = new Set(items.filter((it) => !it.skip).map((it) => it.name));
+      // (a printed item keeps a base item by any of its names: as found, as it ends up, or the base's own it updates)
+      const printed = new Set(items.filter((it) => !it.skip).flatMap((it) => [it.name, finalName(it), it.baseItem].filter(Boolean)));
       let k = 0;
       for (const [n, t, , adv] of entry?.items ?? []) {
-        if (printed.has(`${n}|${t}`) || printedNames.has(n)) continue;
+        if (printed.has(n)) continue;
         const sid = `${aid}-base-${++k}`;
         if (t === "skill") {
           if (Number(adv ?? 0) > 0) steps.push({ id: sid, command: "actor.item.update", params: { actorId: actorRef, itemId: { $id: { "actor.item": n, of: actorRef } }, patch: { system: { advances: { value: 0 } } } }, note: `${n}: the base's, not in the book's block` });
@@ -167,7 +163,7 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
         const sid = `${aid}-i${++i}`;
         const vp = valuePatch(it, numbers, { index, problems: { push: (m) => problems.push(`${r.name}: ${m}`) } });
         if (way === "update") {
-          if (vp) steps.push({ id: sid, command: "actor.item.update", params: { actorId: actorRef, itemId: { $id: { "actor.item": it.name, of: actorRef } }, patch: vp }, note: it.printed });
+          if (vp) steps.push({ id: sid, command: "actor.item.update", params: { actorId: actorRef, itemId: { $id: { "actor.item": it.baseItem ?? finalName(it), of: actorRef } }, patch: vp }, note: it.printed });
         } else if (way === "import") {
           steps.push({ id: sid, command: "actor.item.import-from-compendium", params: { actorId: actorRef, pack: it.from.pack, entryId: { $id: { compendium: it.from.name, pack: it.from.pack } }, ...(vp ? { patch: vp } : {}) }, note: it.printed });
         } else if (way === "data" && it.from) {

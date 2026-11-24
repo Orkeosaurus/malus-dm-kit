@@ -1,0 +1,87 @@
+{
+  "build": "adventure-loader",
+  "thread": "Build the adventure loader",
+  "why": "Stat block trial, tidy: the trial sheets go to the Build bin",
+  "worldCli": "1.4.0",
+  "pcs": [],
+  "steps": [
+    {
+      "id": "bin-1",
+      "bin": {
+        "actor": "Trial sheet A (import)",
+        "in": "Ladder"
+      },
+      "tokens": "leave",
+      "note": "Trial sheet A (import)"
+    },
+    {
+      "id": "bin-2",
+      "bin": {
+        "actor": "Trial sheet B (data)",
+        "in": "Ladder"
+      },
+      "tokens": "leave",
+      "note": "Trial sheet B (data)"
+    },
+    {
+      "id": "bin-3",
+      "bin": {
+        "actor": "Trial sheet C (wounds)",
+        "in": "Ladder"
+      },
+      "tokens": "leave",
+      "note": "Trial sheet C (wounds)"
+    },
+    {
+      "id": "bin-4",
+      "bin": {
+        "actor": "Trial sheet D (asks)",
+        "in": "Ladder"
+      },
+      "tokens": "leave",
+      "note": "Trial sheet D (asks)"
+    }
+  ],
+  "check": [
+    {
+      "read": "actor.list",
+      "params": {
+        "name": "(bin) Trial sheet A (import)"
+      },
+      "expect": {
+        "count": 1
+      },
+      "note": "Trial sheet A (import) is in the bin"
+    },
+    {
+      "read": "actor.list",
+      "params": {
+        "name": "(bin) Trial sheet B (data)"
+      },
+      "expect": {
+        "count": 1
+      },
+      "note": "Trial sheet B (data) is in the bin"
+    },
+    {
+      "read": "actor.list",
+      "params": {
+        "name": "(bin) Trial sheet C (wounds)"
+      },
+      "expect": {
+        "count": 1
+      },
+      "note": "Trial sheet C (wounds) is in the bin"
+    },
+    {
+      "read": "actor.list",
+      "params": {
+        "name": "(bin) Trial sheet D (asks)"
+      },
+      "expect": {
+        "count": 1
+      },
+      "note": "Trial sheet D (asks) is in the bin"
+    }
+  ]
+}

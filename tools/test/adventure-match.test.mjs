@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { matchCast, matchItem } from "../adventure/match.mjs";
-import { buildChange, woundsByFormula, ratingStyle } from "../adventure/build-change.mjs";
+import { buildChange, finalName, woundsByFormula, ratingStyle } from "../adventure/build-change.mjs";
 import { lint } from "../world-cli/runner.mjs";
 import { loadRegistry, makeRules } from "../world-cli/rules.mjs";
 import { CAST_IN, FIND, INDEX, METHODS_PASSED, SLUG, TITLE } from "./adventure-fixture.mjs";
@@ -19,12 +19,32 @@ test("an item is found by its exact name, a grouped skill by its base, a sword b
   const sk = matchItem(INDEX, "skills", { printed: "Melee (Basic) 51", name: "Melee", spec: "Basic", value: "51" });
   assert.deepEqual([sk.from, sk.total, sk.characteristic, sk.spec], [{ pack: "wfrp4e-core.items", name: "Melee (Basic)" }, 51, "ws", undefined]);
   const lore = matchItem(INDEX, "skills", { printed: "Lore (Made-up Town) 37", name: "Lore", spec: "Made-up Town", value: "37" });
-  assert.deepEqual([lore.from.name, lore.spec, lore.characteristic], ["Lore", "Made-up Town", "int"]);
+  assert.deepEqual([lore.from.name, lore.name, lore.spec, lore.characteristic, finalName(lore)], ["Lore ()", "Lore", "Made-up Town", "int", "Lore (Made-up Town)"],
+    "a specialisation with no entry of its own comes from the Core's blank grouped entry, under its printed name");
   const sw = matchItem(INDEX, "trappings", { printed: "Sword", name: "Sword" }, { aliases: ALIASES });
   assert.equal(sw.from.name, "Hand Weapon");
   assert.match(sw.alias, /Sword is a Hand Weapon/);
   const claws = matchItem(INDEX, "traits", { printed: "Weapon (Claws) +8", name: "Weapon", spec: "Claws", value: "+8" });
-  assert.deepEqual([claws.from.name, claws.spec, claws.label], ["Weapon", "+8", "Claws"]);
+  assert.deepEqual([claws.from.name, claws.spec, claws.label, finalName(claws)], ["Weapon", "+8", "Claws", "Weapon (Claws)"]);
+  const ranged = matchItem(INDEX, "traits", { printed: "Ranged +6 (20)", name: "Ranged", spec: "20", value: "+6" });
+  assert.deepEqual([ranged.from.name, ranged.name, ranged.spec, finalName(ranged)], ["Ranged (Range)", "Ranged", "+6", "Ranged (20)"],
+    "a trait the Core keeps under one placeholder name, named as the bestiaries name theirs");
+});
+
+test("a labelled trait is the base's own of its kind, renamed, and each base item is claimed once", () => {
+  const blk = { ...FIND.blocks[0], line: 200, end_line: 205, lists: { traits: [
+    { printed: "Weapon (Claws) +8", name: "Weapon", spec: "Claws", value: "+8" }, { printed: "Weapon (Tail) +6", name: "Weapon", spec: "Tail", value: "+6" }] } };
+  const rec = { name: "Made-up Clawed", card: null, count: 1, block: { lines: [200, 205], page: 9 }, actor: { how: "book block", base: { name: "Human" } }, folder: `Adventures/${TITLE}` };
+  const { cast } = matchCast([rec], { blocks: [blk] }, INDEX, { title: TITLE });
+  const [claws, tail] = cast[0].actor.items;
+  assert.deepEqual([claws.onBase, claws.baseItem, tail.onBase], [true, "Weapon", undefined]);
+  const { change, problems } = buildChange({ pack, cast, index: INDEX, methods: METHODS_PASSED, date: "2026-11-23" });
+  assert.deepEqual(problems, []);
+  const up = change.steps.find((s) => s.note === "Weapon (Claws) +8");
+  assert.deepEqual([up.command, up.params.itemId.$id["actor.item"], up.params.patch.name], ["actor.item.update", "Weapon", "Weapon (Claws)"]);
+  const imp = change.steps.find((s) => s.note === "Weapon (Tail) +6");
+  assert.deepEqual([imp.command, imp.params.patch.name], ["actor.item.import-from-compendium", "Weapon (Tail)"]);
+  assert.ok(!change.steps.some((s) => s.remove && /^trait Weapon:/.test(s.note)), "the base's Weapon is kept: the claws update it");
 });
 
 test("two packs with one name: the Core's is taken, and it says so", () => {

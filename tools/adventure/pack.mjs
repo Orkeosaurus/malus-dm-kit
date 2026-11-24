@@ -28,6 +28,17 @@ export const LIST_TYPES = {
 };
 export const KIND_OF_LIST = { skills: "skill", traits: "trait", talents: "talent", spells: "spell", mutations: "mutation", trappings: "trapping", optional: "trait" };
 
+// "Ranged (50)" -> "Ranged": a name less its last bracket (a name with none is its own base).
+export const baseName = (n) => String(n ?? "").replace(/\s*\([^()]*\)\s*$/, "");
+// The name a printed item ends up with on the sheet, as the owned bestiaries name theirs: a skill's or a talent's
+// specialisation in brackets ("Lore (Reikland)"), and a trait's label ("Weapon (Claws) +8" -> "Weapon (Claws)",
+// "Ranged +8 (50)" -> "Ranged (50)"), unless the entry's own name already has one.
+export function finalName(rec) {
+  if ((rec.kind === "skill" || rec.kind === "talent") && rec.spec) return `${rec.name} (${rec.spec})`;
+  if (rec.kind === "trait" && rec.label && rec.name === baseName(rec.name)) return `${rec.name} (${rec.label})`;
+  return rec.name;
+}
+
 export const readJson = (f) => JSON.parse(readFileSync(f, "utf8"));
 export const tryJson = (f) => { try { return readJson(f); } catch { return null; } };
 export const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
