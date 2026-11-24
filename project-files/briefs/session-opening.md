@@ -378,3 +378,23 @@ chose, and it plays in Foundry Tube. Changing it is one line in that file.
   the opening taking it, and `--sound` plays the library's own track under the opening (the
   Gamemaster window open, one click): `node dm-kit/build-test/session-opening/test-opening.mjs
   --only 4 --sound`. `--theme <video id>` still plays a test track.
+
+### The theme's PC steps (2026-11-23): passed without sound; the sound half waits for Dustin
+
+- **At 2146b67, `--only 4 --sound`: FAILED.** No click came, and the Gamemaster window did not act on
+  the opening at all: no card, no line in the score's trail, no clip picked up. Three of the five
+  FAILs were the test's own: with `--only 4` no player login is in, so a locked window holds the clip
+  until a click, and the test measured the clip's length from after that wait.
+- **At d34e10b, `--only 0 --keep`, then `--only 4`: every check of the opening passed** with the
+  library's track: the card, the words, the clip out for its 22.7 s, "the score took the library's
+  track for the opening", no console error. One FAIL, of the room and not of the build: "the table's
+  window is awake". The Foundry app was minimized (Chrome in front) and its health report, due every
+  20 s, came more than 52 s apart.
+- **Cause of the first run's miss: issue #52.** A hidden, silent Gamemaster window runs its timers
+  about once a minute, and the panel's poll, the narrator and so the opening's card and theme all run
+  on timers there. Tonight's evidence is on #52. Not fixed here.
+- **The test since then:** check 0 says which scene the table's window views, whether its reports
+  come 20 s apart, and its sound lock; with `--sound` or `--theme` it asks for the click before the
+  opening plays; a locked window with no player login in is not asked for `lastClip`.
+- **Still owed:** `node dm-kit/build-test/session-opening/test-opening.mjs --only 4 --sound` with
+  Dustin at the PC: the Foundry window open (not minimized) and one click in it.
