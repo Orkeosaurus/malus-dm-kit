@@ -49,8 +49,8 @@ mood: cellar or dungeon
    seems quiet he goes down and joins in (p. 8).
 5. Unless the party steps in, the statue becomes the Daemon. Describe it from the book (p. 8) in
    your own words: a Horror of Tzeentch, shapeless and pink and blue, all faces and claws.
-6. Hans never learned the binding, so the Daemon turns on him and the mutants first, means to kill
-   all it sees, and chases anyone who runs once it has torn apart those close (p. 8).
+6. Hans never learned the binding, so the Daemon turns on him and the mutants first, then on
+   everyone it sees, hunting down those who run (p. 8).
 7. It bites and rakes with its claws. In the shrine it ignores its Unstable trait (p. 9).
 8. Split: a Critical Wound, or losing all its Wounds, splits it into two smaller Blue Horrors;
    cast them where it stood (p. 9).
@@ -72,8 +72,7 @@ None.
 
 ## Fights
 
-- The cult and any mutants left alive; the Horror, then two Blue Horrors; all at the book's
-  numbers (pp. 8-9).
+- The cult and any mutants left alive, then the Daemon; all at the book's numbers (pp. 8-9).
 - The Horror (p. 8): WS 50, T 35, W 15; Corruption (Moderate), Daemonic 8+, Fear 2, Split,
   Unstable (ignored in the shrine), claws Weapon +8.
 - Each Blue Horror (p. 9): WS 30, T 30, W 12; Corruption (Moderate), Daemonic 9+, Fear 1,
@@ -85,4 +84,4 @@ None.
 
 ## Gaps here
 
-None.
+- `hans-corruption`, `wilhem-fear`: not on their sheets yet.

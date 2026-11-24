@@ -1,14 +1,52 @@
 [
  {
-  "id": "tentacles-trait",
-  "kind": "item",
+  "id": "furred-armour",
+  "kind": "hand",
   "where": [
-   "Tentacled Mutant",
+   "Furred Mutant",
    "the-hunt"
   ],
-  "item": "2 x Tentacles +6",
+  "item": "thick fur (Armour 1)",
   "fills": null,
   "page": 4,
-  "instead": "The book prints the trait as 2 x Tentacles +6 (p. 4); the DM applies the Core's Tentacles trait to those figures by hand"
+  "instead": "The two furred mutants' Armour 1 asks a question when it is put on a sheet, so it is not on theirs. Until someone adds the Core's Armour trait by hand, the DM takes 1 off every hit's damage on them, any location (p. 4)."
+ },
+ {
+  "id": "hans-corruption",
+  "kind": "hand",
+  "where": [
+   "Hans Jinkerst",
+   "the-bar-room",
+   "the-ceremony"
+  ],
+  "item": "Corruption (Minor)",
+  "fills": null,
+  "page": 5,
+  "instead": "Hans's Corruption (Minor) asks a question when it is put on a sheet, so it is not on his. Until someone adds the Core's Corruption trait by hand, the DM applies it for him from the Core (p. 5)."
+ },
+ {
+  "id": "wilhem-fear",
+  "kind": "hand",
+  "where": [
+   "Wilhem",
+   "cellar-and-shrine",
+   "the-ceremony"
+  ],
+  "item": "Fear 1",
+  "fills": null,
+  "page": 5,
+  "instead": "Wilhem's Fear 1 asks a question when it is put on a sheet, so it is not on his. Until someone adds the Core's Fear trait by hand, the DM calls the Fear test from the Core when a PC faces him (p. 5)."
+ },
+ {
+  "id": "warden-armour",
+  "kind": "hand",
+  "where": [
+   "Road Warden",
+   "the-road-wardens"
+  ],
+  "item": "Armour 1 (Leathers)",
+  "fills": null,
+  "page": 9,
+  "instead": "The road wardens' Armour 1 (leathers) asks a question when it is put on a sheet, so it is not on theirs. Until someone adds the Core's Armour trait by hand, the DM takes 1 off every hit's damage on them, any location (p. 9)."
  }
 ]

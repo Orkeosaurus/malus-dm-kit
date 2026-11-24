@@ -57,4 +57,4 @@ None.
 
 ## Gaps here
 
-None.
+- `warden-armour`: not on their sheets yet.

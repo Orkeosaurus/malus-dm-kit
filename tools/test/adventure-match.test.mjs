@@ -132,7 +132,7 @@ test("the brute's sheet: the book's numbers less what its talents add, its base'
   assert.equal(lore.params.patch.name, "Lore (Made-up Town)");
   assert.equal(lore.params.patch.system.advances.value, 10);
   const weap = change.steps.find((s) => s.note === "Weapon +8");
-  assert.equal(weap.params.patch.system.specification.value, "+8", "the compendium writes ratings with a plus");
+  assert.equal(weap.params.patch.system.specification.value, "+4", "the Rating less SB 4, with a plus as the fixture's compendium writes it");
   assert.equal(change.steps.find((s) => s.note === "Dealmaker 2").params.patch.system.advances.value, 2);
   assert.match(change.steps.find((s) => /^Toll box/.test(s.note ?? "")).command, /actor\.item\.create/);
   assert.ok(notes.length > 5);
@@ -226,4 +226,36 @@ test("extra: the book's words for one creature outside its block join its lists 
   const w = a.items.find((x) => x.printed === "Weapon +7");
   assert.deepEqual([w.from?.name, w.spec, w.outside], ["Weapon", "+7", [40, 42]]);
   assert.ok(a.items.find((x) => x.printed === "Bite +6" && !x.outside), "the block's own items stay");
+});
+
+test("a counted trait (the Core's \"# Tentacles\") is found and named with the printed count, as the bestiaries name theirs", async () => {
+  const { valuePatch } = await import("../adventure/build-change.mjs");
+  const index = { packs: {
+    "wfrp4e-core.items": { module: "wfrp4e-core", type: "Item", entries: [{ n: "# Tentacles", t: "trait", e: 1 }] },
+    "wfrp4e-core.actors": { module: "wfrp4e-core", type: "Actor", entries: [{ n: "Made-up Squid", t: "creature", items: [["2 Tentacles", "trait", "3", 0]] }] },
+  } };
+  const rec = matchItem(index, "traits", { printed: "2 x Tentacles +6", name: "Tentacles", spec: "2", value: "+6" });
+  assert.deepEqual(rec.from, { pack: "wfrp4e-core.items", name: "# Tentacles" });
+  assert.equal(rec.name, "2 Tentacles");
+  assert.equal(rec.count, 2);
+  assert.equal(rec.label, undefined);
+  assert.deepEqual(valuePatch(rec, { s: 30 }, { index, problems: [] }), { name: "2 Tentacles", system: { specification: { value: "3" } } });
+  const plain = matchItem(index, "traits", { printed: "Tentacles", name: "Tentacles" });
+  assert.equal(plain.name, "Tentacles");
+  assert.equal(plain.from.name, "# Tentacles");
+});
+
+test("a Rating that includes SB (Weapon, Bite, Horns, Tail Attack, # Tentacles) goes on the sheet less SB; others as printed", async () => {
+  const { valuePatch } = await import("../adventure/build-change.mjs");
+  const problems = [];
+  const v = (rec, s = 35) => valuePatch({ kind: "trait", ...rec }, { s }, { index: INDEX, problems })?.system?.specification?.value;
+  assert.equal(v({ printed: "Weapon +7", name: "Weapon", from: { name: "Weapon" }, spec: "+7" }, 30), "+4");    // the Core's Hand Weapon: 4 + SB
+  assert.equal(v({ printed: "Horns +6", name: "Horns", from: { name: "Horns (Feature)" }, spec: "+6" }), "3");
+  assert.equal(v({ printed: "Bite +6", name: "Bite", from: { name: "Bite" }, spec: "+6" }), "+3");            // the fixture's bestiaries write Bite with a plus
+  assert.equal(v({ printed: "Weapon +8 (Claws)", name: "Weapon", label: "Claws", from: { name: "Weapon" }, spec: "+8" }, 45), "+4");
+  assert.equal(v({ printed: "Ranged +8 (50)", name: "Ranged", label: "50", from: { name: "Ranged (Range)" }, spec: "+8" }), "+8");
+  assert.equal(v({ printed: "Armour 2", name: "Armour", from: { name: "Armour" }, spec: "2" }), "2");
+  assert.deepEqual(problems, []);
+  v({ printed: "Weapon +2", name: "Weapon", from: { name: "Weapon" }, spec: "+2" }, 45);
+  assert.match(problems[0], /below SB 4/);
 });

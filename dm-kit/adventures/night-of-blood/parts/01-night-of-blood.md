@@ -70,5 +70,6 @@ ferry's bag, the shrine's locked box, Hans's 26 shillings; a hidden potion in th
 
 ## Gaps
 
-- `tentacles-trait`: one road mutant's tentacles are not an item the matcher found.
-- The others, if any, are in `gaps.json` after the match.
+Four traits ask a question when put on a sheet, so they are not on the sheets yet; until someone adds
+them by hand the DM applies them (`gaps.json`): `furred-armour`, `hans-corruption`, `wilhem-fear`,
+`warden-armour`.

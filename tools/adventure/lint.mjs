@@ -43,6 +43,9 @@ function catalogueIds() {
 
 const STOP = new Set(("the a an of and to in on at by for with from as is was were be been his her their its that this " +
   "he she they it who which into but or not are has had have").split(" "));
+// The twelve numbers' short names ("WS BS S T I Ag Dex Int WP Fel W"): a stat block's header is the game's, not the
+// book's words, so a run made only of them (a note listing which numbers differ) is no copy.
+const STAT_KEYS = new Set("m ws bs s t i ag dex int wp fel w".split(" "));
 const toks = (s) => String(s ?? "").match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)?/gu) ?? [];
 
 export function bookGrams(bookText, n = 5) {
@@ -60,6 +63,7 @@ export function sharedRuns(field, grams, n = 5, need = 3) {
       let j = i + n;
       while (j < wl.length && grams.has(wl.slice(j - n + 1, j + 1).join(" "))) j++;
       const run = w.slice(i, j);
+      if (run.every((x) => STAT_KEYS.has(x.toLowerCase()))) { i = j; continue; }
       const content = run.filter((x) => x[0] === x[0].toLowerCase() && x[0] !== x[0].toUpperCase() && !STOP.has(x.toLowerCase()));
       if (content.length >= need || run.length >= 8) out.push(run.join(" "));
       i = j;

@@ -58,6 +58,12 @@ export function wayFor(rec, methods) {
   return null;                                   // not in the owned compendia: a gap, nothing made
 }
 
+// Core pp. 338-343: Bite, Horns, Tail Attack, # Tentacles and Weapon do Damage equal to their Rating, which
+// "includes the creature's Strength Bonus already" (Weapon: "Typically it will be 4 + its Strength Bonus"). WFRP4e keeps
+// the Rating less SB and adds SB itself, as every owned bestiary entry does (a Human's Weapon is 4), so the book's
+// Weapon +7 on S 30 goes on the sheet as 4.
+export const RATING_HAS_SB = new Set(["Weapon", "Bite", "Horns", "Tail Attack", "# Tentacles"]);
+
 // What goes on the item: a skill's advances, a talent's times, a trait's rating, a trapping's quantity.
 export function valuePatch(rec, numbers, { index, problems }) {
   const sys = {};
@@ -77,6 +83,14 @@ export function valuePatch(rec, numbers, { index, problems }) {
   } else if (rec.kind === "trait") {
     if (rec.spec !== undefined) {
       let v = rec.spec;
+      if (/^[+]?\d+$/.test(v) && RATING_HAS_SB.has(baseName(rec.from?.name ?? rec.name))) {
+        if (numbers?.s == null) problems.push(`trait "${rec.printed}": its Rating includes SB, and the block has no S`);
+        else {
+          const r = Number(v) - bonus(numbers.s);
+          if (r < 0) problems.push(`trait "${rec.printed}": its Rating is below SB ${bonus(numbers.s)}`);
+          v = String(Math.max(0, r));
+        }
+      }
       const style = /^[+]?\d+$/.test(v) ? ratingStyle(index, rec.name) : null;
       if (style === "bare") v = v.replace(/^\+/, "");
       if (style === "plus" && /^\d/.test(v)) v = `+${v}`;
@@ -85,6 +99,7 @@ export function valuePatch(rec, numbers, { index, problems }) {
   } else if (rec.qty) sys.quantity = { value: rec.qty };
   if (Object.keys(sys).length) patch.system = sys;
   if (finalName(rec) !== rec.name) patch.name = finalName(rec);
+  if (rec.count && rec.from && rec.from.name !== rec.name) patch.name = finalName(rec);   // "# Tentacles" -> "2 Tentacles"
   return Object.keys(patch).length ? patch : null;
 }
 

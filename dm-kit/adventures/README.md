@@ -131,6 +131,9 @@ One record per person or creature the adventure names:
   specialisation and a trait's label in brackets ("Lore (Reikland)", "Weapon (Claws)", "Ranged (50)").
   A specialisation with no entry of its own comes `from` the blank grouped entry ("Lore ()"); an item
   the base already carries has `onBase`, and `baseItem` when the base's own goes by another name.
+  A counted trait (the Core's "# Tentacles") has `count` and is named with it ("2 Tentacles").
+  A Rating that already includes Strength Bonus (Weapon, Bite, Horns, Tail Attack, # Tentacles) is
+  written as printed here; the change file puts it on the sheet less SB, as WFRP4e keeps it.
 - `"from": null` on an item is a gap: `gaps.json` has one for it (kind `item`, `hand` or `book`),
   unless the item is made as a plain trapping (`make`) or skipped (`skip`, coin).
 - `extra` (`{ "lines": [a, b], "page": p, "lists": { "traits": [...] }, "numbers": { "m": 6 } }`): the

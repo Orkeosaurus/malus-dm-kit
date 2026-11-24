@@ -78,4 +78,4 @@ None.
 
 ## Gaps here
 
-- `tentacles-trait`: the tentacled mutant's tentacles; use the book's printed figure (p. 4).
+- `furred-armour`: the furred mutants' Armour 1 is not on their sheets yet.

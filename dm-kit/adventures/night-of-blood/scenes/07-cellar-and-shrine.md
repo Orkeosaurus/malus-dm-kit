@@ -74,4 +74,4 @@ None.
 
 ## Gaps here
 
-None.
+- `wilhem-fear`: not on his sheet yet.

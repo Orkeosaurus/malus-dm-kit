@@ -111,6 +111,7 @@ test("a report.json that is not a fresh count is a fault", () => {
 test("the copy check finds a run shared with the book, and lets a common phrase be", () => {
   assert.deepEqual(sharedRuns("they walk in the hut in view of all", bookGrams("Lights burn in the hut in view of the road.")), []);
   assert.deepEqual(sharedRuns("Tell: jingles a made-up purse.", bookGrams("He jingles a made-up purse and grins.")), ["jingles a made up purse"]);
+  assert.deepEqual(sharedRuns("differ from theirs (bs, s, t, i, ag, dex, int, wp, fel, w)", bookGrams("M WS BS S T I Ag Dex Int WP Fel W")), []);
   const w = writePack();
   json(w, "gaps.json", (j) => { j[0].instead = "the DM reads the old rule aloud from the made-up page"; });
   const book = "Lights burn in the hut in view of the road. He jingles a made-up purse and grins. Then he reads the old rule aloud from the made-up page.";

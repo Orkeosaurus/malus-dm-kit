@@ -1,0 +1,175 @@
+{
+ "build": "adventure-loader",
+ "thread": "Load Night of Blood with the adventure loader",
+ "why": "Load Night of Blood: its prepared maps into the scene folder Places/Night of Blood (adventure pack dm-kit/adventures/night-of-blood/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "folder-places",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Places",
+     "type": "Scene"
+    }
+   }
+  },
+  {
+   "id": "folder-title",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Night of Blood",
+     "type": "Scene",
+     "folder": {
+      "$from": "folder-places.folder.id"
+     }
+    }
+   }
+  },
+  {
+   "id": "move-1",
+   "command": "scene.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Road in the storm",
+      "in": "Places"
+     }
+    },
+    "patch": {
+     "folder": {
+      "$from": "folder-title.folder.id"
+     }
+    }
+   },
+   "note": "Road in the storm"
+  },
+  {
+   "id": "move-2",
+   "command": "scene.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "The Hooded Man",
+      "in": "Places"
+     }
+    },
+    "patch": {
+     "folder": {
+      "$from": "folder-title.folder.id"
+     }
+    }
+   },
+   "note": "The Hooded Man"
+  },
+  {
+   "id": "move-3",
+   "command": "scene.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "The Hooded Man, ground floor",
+      "in": "Places"
+     }
+    },
+    "patch": {
+     "folder": {
+      "$from": "folder-title.folder.id"
+     }
+    }
+   },
+   "note": "The Hooded Man, ground floor"
+  },
+  {
+   "id": "move-4",
+   "command": "scene.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "The Hooded Man, upstairs",
+      "in": "Places"
+     }
+    },
+    "patch": {
+     "folder": {
+      "$from": "folder-title.folder.id"
+     }
+    }
+   },
+   "note": "The Hooded Man, upstairs"
+  },
+  {
+   "id": "move-5",
+   "command": "scene.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "The Hooded Man, cellar",
+      "in": "Places"
+     }
+    },
+    "patch": {
+     "folder": {
+      "$from": "folder-title.folder.id"
+     }
+    }
+   },
+   "note": "The Hooded Man, cellar"
+  }
+ ],
+ "check": [
+  {
+   "read": "scene.list",
+   "params": {
+    "name": "Road in the storm"
+   },
+   "expect": {
+    "count": 1
+   },
+   "note": "Road in the storm: one scene of that name"
+  },
+  {
+   "read": "scene.list",
+   "params": {
+    "name": "The Hooded Man"
+   },
+   "expect": {
+    "count": 1
+   },
+   "note": "The Hooded Man: one scene of that name"
+  },
+  {
+   "read": "scene.list",
+   "params": {
+    "name": "The Hooded Man, ground floor"
+   },
+   "expect": {
+    "count": 1
+   },
+   "note": "The Hooded Man, ground floor: one scene of that name"
+  },
+  {
+   "read": "scene.list",
+   "params": {
+    "name": "The Hooded Man, upstairs"
+   },
+   "expect": {
+    "count": 1
+   },
+   "note": "The Hooded Man, upstairs: one scene of that name"
+  },
+  {
+   "read": "scene.list",
+   "params": {
+    "name": "The Hooded Man, cellar"
+   },
+   "expect": {
+    "count": 1
+   },
+   "note": "The Hooded Man, cellar: one scene of that name"
+  }
+ ],
+ "notes": "Run after prepare-maps.mjs has prepared the maps (docs/agents/load-adventure.md)."
+}

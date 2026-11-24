@@ -1,0 +1,3334 @@
+{
+ "build": "adventure-loader",
+ "thread": "Load Night of Blood with the adventure loader",
+ "why": "Load Night of Blood: the sheets for its stat blocks, from the owned compendia with the book's numbers (adventure pack dm-kit/adventures/night-of-blood/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "folder-adventures",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Adventures",
+     "type": "Actor"
+    }
+   }
+  },
+  {
+   "id": "folder-title",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Night of Blood",
+     "type": "Actor",
+     "folder": {
+      "$from": "folder-adventures.folder.id"
+     }
+    }
+   }
+  },
+  {
+   "id": "a-bull-headed-beastman",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Gor",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Bull-headed Beastman (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Bull-headed Beastman"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 45,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 35,
+        "advances": 0
+       },
+       "t": {
+        "initial": 45,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 35,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 25,
+        "advances": 0
+       },
+       "int": {
+        "initial": 25,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 30,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 25,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Bull-headed Beastman: the book's block on Gor, book lines 72-77"
+  },
+  {
+   "id": "a-bull-headed-beastman-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-bull-headed-beastman-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-bull-headed-beastman-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-bull-headed-beastman-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Infected",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Infected: the base's, not in the book's block"
+  },
+  {
+   "id": "a-bull-headed-beastman-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Infestation",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Infestation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-bull-headed-beastman-base-5",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Size: the base's, not in the book's block"
+  },
+  {
+   "id": "a-bull-headed-beastman-base-6",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-bull-headed-beastman-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Minor"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Minor)"
+  },
+  {
+   "id": "a-bull-headed-beastman-i5",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Armour",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "2"
+      }
+     }
+    }
+   },
+   "note": "scaly skin (Armour 2)"
+  },
+  {
+   "id": "a-bull-headed-beastman-i6",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Horns",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "3"
+      }
+     }
+    }
+   },
+   "note": "Horns +6"
+  },
+  {
+   "id": "a-bull-headed-beastman-i7",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Frenzy",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Frenzy"
+  },
+  {
+   "id": "a-bull-headed-beastman-i8",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-bull-headed-beastman.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-bull-headed-beastman.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "a sword (Weapon +7)"
+  },
+  {
+   "id": "a-dog-headed-beastman",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Gor",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Dog-headed Beastman (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Dog-headed Beastman"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 45,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 35,
+        "advances": 0
+       },
+       "t": {
+        "initial": 45,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 35,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 25,
+        "advances": 0
+       },
+       "int": {
+        "initial": 25,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 30,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 25,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 6
+       }
+      }
+     }
+    }
+   },
+   "note": "Dog-headed Beastman: the book's block on Gor, book lines 72-77"
+  },
+  {
+   "id": "a-dog-headed-beastman-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-dog-headed-beastman-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-dog-headed-beastman-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Horns",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Horns: the base's, not in the book's block"
+  },
+  {
+   "id": "a-dog-headed-beastman-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-dog-headed-beastman-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Infected",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Infected: the base's, not in the book's block"
+  },
+  {
+   "id": "a-dog-headed-beastman-base-5",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Infestation",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Infestation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-dog-headed-beastman-base-6",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Size: the base's, not in the book's block"
+  },
+  {
+   "id": "a-dog-headed-beastman-base-7",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-dog-headed-beastman-base-8",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Armour",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Armour: the base's, not in the book's block"
+  },
+  {
+   "id": "a-dog-headed-beastman-base-9",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Armour",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    }
+   },
+   "note": "trait Armour: the base's, not in the book's block"
+  },
+  {
+   "id": "a-dog-headed-beastman-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Minor"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Minor)"
+  },
+  {
+   "id": "a-dog-headed-beastman-i5",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-dog-headed-beastman.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "3"
+      }
+     },
+     "name": "Weapon (Claws)"
+    }
+   },
+   "note": "claws (Weapon +6)"
+  },
+  {
+   "id": "a-dog-headed-beastman-i6",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-dog-headed-beastman.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Bite",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "3"
+      }
+     }
+    }
+   },
+   "note": "Bite +6"
+  },
+  {
+   "id": "a-eyestalked-mutant",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Mutant",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Eyestalked Mutant (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Eyestalked Mutant"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 30,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 30,
+        "advances": 0
+       },
+       "t": {
+        "initial": 30,
+        "advances": 0
+       },
+       "i": {
+        "initial": 40,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 30,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 30,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 30,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Eyestalked Mutant: the book's block on Mutant, book lines 118-123"
+  },
+  {
+   "id": "a-eyestalked-mutant-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-eyestalked-mutant.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-eyestalked-mutant-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Any Creature Trait",
+      "of": {
+       "$from": "a-eyestalked-mutant.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-eyestalked-mutant.actor.id"
+    }
+   },
+   "note": "trait Any Creature Trait: the base's, not in the book's block"
+  },
+  {
+   "id": "a-eyestalked-mutant-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-eyestalked-mutant.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-eyestalked-mutant.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-eyestalked-mutant-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-eyestalked-mutant.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-eyestalked-mutant.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Minor"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Minor)"
+  },
+  {
+   "id": "a-eyestalked-mutant-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-eyestalked-mutant.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-eyestalked-mutant.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon +7"
+  },
+  {
+   "id": "a-tentacled-mutant",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Mutant",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Tentacled Mutant (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Tentacled Mutant"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 30,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 30,
+        "advances": 0
+       },
+       "t": {
+        "initial": 30,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 30,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 30,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 30,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Tentacled Mutant: the book's block on Mutant, book lines 118-123"
+  },
+  {
+   "id": "a-tentacled-mutant-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-tentacled-mutant.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-tentacled-mutant-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Any Creature Trait",
+      "of": {
+       "$from": "a-tentacled-mutant.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-tentacled-mutant.actor.id"
+    }
+   },
+   "note": "trait Any Creature Trait: the base's, not in the book's block"
+  },
+  {
+   "id": "a-tentacled-mutant-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-tentacled-mutant.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-tentacled-mutant.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-tentacled-mutant-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-tentacled-mutant.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-tentacled-mutant.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Minor"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Minor)"
+  },
+  {
+   "id": "a-tentacled-mutant-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-tentacled-mutant.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-tentacled-mutant.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon +7"
+  },
+  {
+   "id": "a-tentacled-mutant-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-tentacled-mutant.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "# Tentacles",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "3"
+      }
+     },
+     "name": "2 Tentacles"
+    }
+   },
+   "note": "2 x Tentacles +6"
+  },
+  {
+   "id": "a-furred-mutant",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Mutant",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Furred Mutant (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Furred Mutant"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 30,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 30,
+        "advances": 0
+       },
+       "t": {
+        "initial": 30,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 30,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 30,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 30,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Furred Mutant: the book's block on Mutant, book lines 118-123"
+  },
+  {
+   "id": "a-furred-mutant-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-furred-mutant.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-furred-mutant-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Any Creature Trait",
+      "of": {
+       "$from": "a-furred-mutant.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-furred-mutant.actor.id"
+    }
+   },
+   "note": "trait Any Creature Trait: the base's, not in the book's block"
+  },
+  {
+   "id": "a-furred-mutant-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-furred-mutant.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-furred-mutant.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-furred-mutant-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-furred-mutant.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-furred-mutant.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Minor"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Minor)"
+  },
+  {
+   "id": "a-furred-mutant-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-furred-mutant.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-furred-mutant.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon +7"
+  },
+  {
+   "id": "a-hans-jinkerst",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Hans Jinkerst (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Hans Jinkerst"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 35,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 33,
+        "advances": 0
+       },
+       "t": {
+        "initial": 45,
+        "advances": 0
+       },
+       "i": {
+        "initial": 49,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 37,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 54,
+        "advances": 0
+       },
+       "int": {
+        "initial": 46,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 32,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 51,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Hans Jinkerst: the book's block on Human, book lines 178-185"
+  },
+  {
+   "id": "a-hans-jinkerst-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-jinkerst.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-hans-jinkerst-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-hans-jinkerst.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-jinkerst.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-jinkerst-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-hans-jinkerst.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-jinkerst.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-jinkerst-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-hans-jinkerst.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-jinkerst.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-jinkerst-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-hans-jinkerst.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-jinkerst.actor.id"
+    }
+   },
+   "note": "trait Prejudice: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-jinkerst-base-5",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-hans-jinkerst.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-jinkerst.actor.id"
+    }
+   },
+   "note": "trait Weapon: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-jinkerst-base-31",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-hans-jinkerst.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-jinkerst.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-jinkerst-base-32",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-hans-jinkerst.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-jinkerst.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-jinkerst-base-33",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-hans-jinkerst.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-jinkerst.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-jinkerst-i1",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-jinkerst.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Dagger",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Dagger +2"
+  },
+  {
+   "id": "a-hans-jinkerst-i2",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-jinkerst.actor.id"
+    },
+    "pack": "wfrp4e-up-in-arms.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Sword",
+      "pack": "wfrp4e-up-in-arms.items"
+     }
+    }
+   },
+   "note": "Sword +4"
+  },
+  {
+   "id": "a-hans-jinkerst-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-jinkerst.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Mail Shirt",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Mail Shirt (2 AP on body)"
+  },
+  {
+   "id": "a-hans-jinkerst-i4",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-jinkerst.actor.id"
+    },
+    "data": {
+     "name": "a glass phial containing 18 doses of kurts",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "a glass phial containing 18 doses of kurts: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-grat",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Mutant",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Grat (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Grat"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 30,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 30,
+        "advances": 0
+       },
+       "t": {
+        "initial": 30,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 30,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 30,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 30,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Grat: the book's block on Mutant, book lines 197-202"
+  },
+  {
+   "id": "a-grat-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-grat.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-grat-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Any Creature Trait",
+      "of": {
+       "$from": "a-grat.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-grat.actor.id"
+    }
+   },
+   "note": "trait Any Creature Trait: the base's, not in the book's block"
+  },
+  {
+   "id": "a-grat-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-grat.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-grat.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-grat-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-grat.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-grat.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Minor"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Minor)"
+  },
+  {
+   "id": "a-grat-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-grat.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-grat.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon +7"
+  },
+  {
+   "id": "a-grat-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-grat.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Wallcrawler",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Wallcrawler"
+  },
+  {
+   "id": "a-otto",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Mutant",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Otto (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Otto"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 30,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 30,
+        "advances": 0
+       },
+       "t": {
+        "initial": 30,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 30,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 30,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 30,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Otto: the book's block on Mutant, book lines 197-202"
+  },
+  {
+   "id": "a-otto-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-otto.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-otto-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Any Creature Trait",
+      "of": {
+       "$from": "a-otto.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-otto.actor.id"
+    }
+   },
+   "note": "trait Any Creature Trait: the base's, not in the book's block"
+  },
+  {
+   "id": "a-otto-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-otto.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-otto.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-otto-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-otto.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-otto.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Minor"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Minor)"
+  },
+  {
+   "id": "a-otto-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-otto.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-otto.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon +7"
+  },
+  {
+   "id": "a-fagor",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Mutant",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Fagor (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Fagor"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 30,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 30,
+        "advances": 0
+       },
+       "t": {
+        "initial": 30,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 30,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 30,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 30,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Fagor: the book's block on Mutant, book lines 197-202"
+  },
+  {
+   "id": "a-fagor-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-fagor.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-fagor-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Any Creature Trait",
+      "of": {
+       "$from": "a-fagor.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-fagor.actor.id"
+    }
+   },
+   "note": "trait Any Creature Trait: the base's, not in the book's block"
+  },
+  {
+   "id": "a-fagor-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-fagor.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-fagor.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-fagor-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-fagor.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-fagor.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Minor"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Minor)"
+  },
+  {
+   "id": "a-fagor-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-fagor.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-fagor.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon +7"
+  },
+  {
+   "id": "a-wilhem",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Mutant",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Wilhem (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Wilhem"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 30,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 30,
+        "advances": 0
+       },
+       "t": {
+        "initial": 30,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 30,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 30,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 30,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Wilhem: the book's block on Mutant, book lines 197-202"
+  },
+  {
+   "id": "a-wilhem-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-wilhem.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-wilhem-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Any Creature Trait",
+      "of": {
+       "$from": "a-wilhem.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-wilhem.actor.id"
+    }
+   },
+   "note": "trait Any Creature Trait: the base's, not in the book's block"
+  },
+  {
+   "id": "a-wilhem-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-wilhem.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-wilhem.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-wilhem-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-wilhem.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-wilhem.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Minor"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Minor)"
+  },
+  {
+   "id": "a-wilhem-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-wilhem.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-wilhem.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon +7"
+  },
+  {
+   "id": "a-horse",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Horse",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Horse (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Horse"
+      }
+     }
+    }
+   },
+   "note": "Horse: Horse unchanged"
+  },
+  {
+   "id": "a-horse-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-horse.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-horror",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-eis.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Pink Horror of Tzeentch",
+      "pack": "wfrp4e-eis.actors"
+     }
+    },
+    "patch": {
+     "name": "Horror (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Horror"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 50,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 35,
+        "advances": 0
+       },
+       "s": {
+        "initial": 45,
+        "advances": 0
+       },
+       "t": {
+        "initial": 35,
+        "advances": 0
+       },
+       "i": {
+        "initial": 60,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 50,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 40,
+        "advances": 0
+       },
+       "int": {
+        "initial": 50,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 60,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 15,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      },
+      "status": {
+       "wounds": {
+        "value": 15,
+        "max": 15
+       }
+      },
+      "settings": {
+       "autoCalc": {
+        "wounds": false
+       }
+      }
+     }
+    }
+   },
+   "note": "Horror: the book's block on Pink Horror of Tzeentch, book lines 362-368"
+  },
+  {
+   "id": "a-horror-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-horror.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-horror-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Tzeentch's Fire",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-horror.actor.id"
+    }
+   },
+   "note": "trait Tzeentch's Fire: the base's, not in the book's block"
+  },
+  {
+   "id": "a-horror-base-2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-horror.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Channelling",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "Channelling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-horror-base-3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-horror.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Language (Magick)",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "Language (Magick): the base's, not in the book's block"
+  },
+  {
+   "id": "a-horror-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Distracting",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-horror.actor.id"
+    }
+   },
+   "note": "trait Distracting: the base's, not in the book's block"
+  },
+  {
+   "id": "a-horror-base-5",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-horror.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-horror-base-6",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-horror.actor.id"
+    }
+   },
+   "note": "trait Size: the base's, not in the book's block"
+  },
+  {
+   "id": "a-horror-base-7",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-horror.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-horror-base-8",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Tongue Attack (6 yards)",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-horror.actor.id"
+    }
+   },
+   "note": "trait Tongue Attack (6 yards): the base's, not in the book's block"
+  },
+  {
+   "id": "a-horror-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-horror.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Moderate"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Moderate)"
+  },
+  {
+   "id": "a-horror-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-horror.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Daemonic",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "8+"
+      }
+     }
+    }
+   },
+   "note": "Daemonic 8+"
+  },
+  {
+   "id": "a-horror-i3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-horror.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Fear",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "2"
+      }
+     }
+    }
+   },
+   "note": "Fear 2"
+  },
+  {
+   "id": "a-horror-i6",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-horror.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-horror.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     },
+     "name": "Weapon (Claws)"
+    }
+   },
+   "note": "Weapon +8 (Claws)"
+  },
+  {
+   "id": "a-blue-horror",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-eis.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Blue Horror of Tzeentch",
+      "pack": "wfrp4e-eis.actors"
+     }
+    },
+    "patch": {
+     "name": "Blue Horror (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Blue Horror"
+      }
+     }
+    }
+   },
+   "note": "Blue Horror: Blue Horror of Tzeentch unchanged, book lines 411-418"
+  },
+  {
+   "id": "a-blue-horror-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-blue-horror.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-road-warden",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Road Warden (Night of Blood)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "night-of-blood",
+       "adventureLoader": "1",
+       "adventureCast": "Road Warden"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 40,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 40,
+        "advances": 0
+       },
+       "s": {
+        "initial": 40,
+        "advances": 0
+       },
+       "t": {
+        "initial": 40,
+        "advances": 0
+       },
+       "i": {
+        "initial": 40,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 30,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 40,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 30,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Road Warden: the book's block on Human, book lines 398-405"
+  },
+  {
+   "id": "a-road-warden-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-road-warden.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-road-warden-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-road-warden.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-road-warden.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-road-warden-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-road-warden.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-road-warden.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-road-warden-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-road-warden.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-road-warden.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-road-warden-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-road-warden.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-road-warden.actor.id"
+    }
+   },
+   "note": "trait Prejudice: the base's, not in the book's block"
+  },
+  {
+   "id": "a-road-warden-base-5",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-road-warden.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-road-warden.actor.id"
+    }
+   },
+   "note": "trait Weapon: the base's, not in the book's block"
+  },
+  {
+   "id": "a-road-warden-base-31",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-road-warden.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-road-warden.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-road-warden-base-32",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-road-warden.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-road-warden.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-road-warden-base-33",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-road-warden.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-road-warden.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-road-warden-i1",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-road-warden.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Crossbow",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Crossbow with 10 bolts +9 (60)"
+  },
+  {
+   "id": "a-road-warden-i2",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-road-warden.actor.id"
+    },
+    "data": {
+     "name": "Horse",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "Horse: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-road-warden-i3",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-road-warden.actor.id"
+    },
+    "data": {
+     "name": "Rope",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "Rope (10 yards): no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-road-warden-i4",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-road-warden.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Saddle and Harness",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Saddle and Harness"
+  },
+  {
+   "id": "a-road-warden-i5",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-road-warden.actor.id"
+    },
+    "pack": "wfrp4e-up-in-arms.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Sword",
+      "pack": "wfrp4e-up-in-arms.items"
+     }
+    }
+   },
+   "note": "Sword +4"
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Bull-headed Beastman (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 45,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 35,
+     "actor.prepared.system.characteristics.t.value": 45,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 35,
+     "actor.prepared.system.characteristics.dex.value": 25,
+     "actor.prepared.system.characteristics.int.value": 25,
+     "actor.prepared.system.characteristics.wp.value": 30,
+     "actor.prepared.system.characteristics.fel.value": 25,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 14
+    }
+   },
+   "note": "Bull-headed Beastman: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Dog-headed Beastman (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 45,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 35,
+     "actor.prepared.system.characteristics.t.value": 45,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 35,
+     "actor.prepared.system.characteristics.dex.value": 25,
+     "actor.prepared.system.characteristics.int.value": 25,
+     "actor.prepared.system.characteristics.wp.value": 30,
+     "actor.prepared.system.characteristics.fel.value": 25,
+     "actor.prepared.system.details.move.value": 6,
+     "actor.prepared.system.status.wounds.max": 14
+    }
+   },
+   "note": "Dog-headed Beastman: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Eyestalked Mutant (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 30,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 30,
+     "actor.prepared.system.characteristics.t.value": 30,
+     "actor.prepared.system.characteristics.i.value": 40,
+     "actor.prepared.system.characteristics.ag.value": 30,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 30,
+     "actor.prepared.system.characteristics.fel.value": 30,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 12
+    }
+   },
+   "note": "Eyestalked Mutant: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Tentacled Mutant (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 30,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 30,
+     "actor.prepared.system.characteristics.t.value": 30,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 30,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 30,
+     "actor.prepared.system.characteristics.fel.value": 30,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 12
+    }
+   },
+   "note": "Tentacled Mutant: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Furred Mutant (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 30,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 30,
+     "actor.prepared.system.characteristics.t.value": 30,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 30,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 30,
+     "actor.prepared.system.characteristics.fel.value": 30,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 12
+    }
+   },
+   "note": "Furred Mutant: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Hans Jinkerst (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 35,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 33,
+     "actor.prepared.system.characteristics.t.value": 45,
+     "actor.prepared.system.characteristics.i.value": 49,
+     "actor.prepared.system.characteristics.ag.value": 37,
+     "actor.prepared.system.characteristics.dex.value": 54,
+     "actor.prepared.system.characteristics.int.value": 46,
+     "actor.prepared.system.characteristics.wp.value": 32,
+     "actor.prepared.system.characteristics.fel.value": 51,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 14
+    }
+   },
+   "note": "Hans Jinkerst: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Grat (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 30,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 30,
+     "actor.prepared.system.characteristics.t.value": 30,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 30,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 30,
+     "actor.prepared.system.characteristics.fel.value": 30,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 12
+    }
+   },
+   "note": "Grat: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Otto (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 30,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 30,
+     "actor.prepared.system.characteristics.t.value": 30,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 30,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 30,
+     "actor.prepared.system.characteristics.fel.value": 30,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 12
+    }
+   },
+   "note": "Otto: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Fagor (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 30,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 30,
+     "actor.prepared.system.characteristics.t.value": 30,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 30,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 30,
+     "actor.prepared.system.characteristics.fel.value": 30,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 12
+    }
+   },
+   "note": "Fagor: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Wilhem (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 30,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 30,
+     "actor.prepared.system.characteristics.t.value": 30,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 30,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 30,
+     "actor.prepared.system.characteristics.fel.value": 30,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 12
+    }
+   },
+   "note": "Wilhem: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Horse (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.characteristics.ws.value"
+   },
+   "note": "Horse: Horse unchanged, with no block in the book to compare"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Horror (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 50,
+     "actor.prepared.system.characteristics.bs.value": 35,
+     "actor.prepared.system.characteristics.s.value": 45,
+     "actor.prepared.system.characteristics.t.value": 35,
+     "actor.prepared.system.characteristics.i.value": 60,
+     "actor.prepared.system.characteristics.ag.value": 50,
+     "actor.prepared.system.characteristics.dex.value": 40,
+     "actor.prepared.system.characteristics.int.value": 50,
+     "actor.prepared.system.characteristics.wp.value": 60,
+     "actor.prepared.system.characteristics.fel.value": 15,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 15
+    }
+   },
+   "note": "Horror: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Blue Horror (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 30,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 35,
+     "actor.prepared.system.characteristics.t.value": 30,
+     "actor.prepared.system.characteristics.i.value": 35,
+     "actor.prepared.system.characteristics.ag.value": 30,
+     "actor.prepared.system.characteristics.dex.value": 35,
+     "actor.prepared.system.characteristics.int.value": 25,
+     "actor.prepared.system.characteristics.wp.value": 30,
+     "actor.prepared.system.characteristics.fel.value": 10,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 12
+    }
+   },
+   "note": "Blue Horror: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Road Warden (Night of Blood)",
+      "in": "Night of Blood"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 40,
+     "actor.prepared.system.characteristics.bs.value": 40,
+     "actor.prepared.system.characteristics.s.value": 40,
+     "actor.prepared.system.characteristics.t.value": 40,
+     "actor.prepared.system.characteristics.i.value": 40,
+     "actor.prepared.system.characteristics.ag.value": 30,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 40,
+     "actor.prepared.system.characteristics.fel.value": 30,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 16
+    }
+   },
+   "note": "Road Warden: the book's twelve numbers"
+  }
+ ],
+ "notes": "Written by tools/adventure/build-change.mjs from cast.json; not made (gaps): Furred Mutant: thick fur (Armour 1); Hans Jinkerst: Corruption (Minor); Wilhem: Fear 1; Road Warden: Armour 1 (Leathers)."
+}

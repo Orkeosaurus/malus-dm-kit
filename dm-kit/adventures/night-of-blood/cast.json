@@ -45,9 +45,140 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Gor"
-   }
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 45,
+    "bs": 30,
+    "s": 35,
+    "t": 45,
+    "i": 30,
+    "ag": 35,
+    "dex": 25,
+    "int": 25,
+    "wp": 30,
+    "fel": 25,
+    "w": 14
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Arboreal",
+     "name": "Arboreal",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Arboreal"
+     },
+     "type": "trait",
+     "effects": 1,
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Fury",
+     "name": "Fury",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Fury"
+     },
+     "type": "trait",
+     "effects": 1,
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Night Vision",
+     "name": "Night Vision",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Night Vision"
+     },
+     "type": "trait",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "scaly skin (Armour 2)",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "2",
+     "outside": [
+      100,
+      104
+     ],
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Horns +6",
+     "name": "Horns",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Horns (Feature)"
+     },
+     "type": "trait",
+     "spec": "+6",
+     "outside": [
+      100,
+      104
+     ],
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Frenzy",
+     "name": "Frenzy",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Frenzy"
+     },
+     "type": "trait",
+     "effects": 1,
+     "outside": [
+      100,
+      104
+     ]
+    },
+    {
+     "kind": "trait",
+     "printed": "a sword (Weapon +7)",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "outside": [
+      100,
+      104
+     ],
+     "onBase": true
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Bull-headed Beastman (Night of Blood)"
  },
  {
   "name": "Dog-headed Beastman",
@@ -90,9 +221,109 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Gor"
-   }
+   },
+   "numbers": {
+    "m": 6,
+    "ws": 45,
+    "bs": 30,
+    "s": 35,
+    "t": 45,
+    "i": 30,
+    "ag": 35,
+    "dex": 25,
+    "int": 25,
+    "wp": 30,
+    "fel": 25,
+    "w": 14
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Arboreal",
+     "name": "Arboreal",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Arboreal"
+     },
+     "type": "trait",
+     "effects": 1,
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Fury",
+     "name": "Fury",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Fury"
+     },
+     "type": "trait",
+     "effects": 1,
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Night Vision",
+     "name": "Night Vision",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Night Vision"
+     },
+     "type": "trait",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "claws (Weapon +6)",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+6",
+     "label": "Claws",
+     "outside": [
+      112,
+      115
+     ],
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "trait",
+     "printed": "Bite +6",
+     "name": "Bite",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bite"
+     },
+     "type": "trait",
+     "effects": 1,
+     "spec": "+6",
+     "outside": [
+      112,
+      115
+     ]
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Dog-headed Beastman (Night of Blood)"
  },
  {
   "name": "Eyestalked Mutant",
@@ -120,9 +351,52 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Mutant"
-   }
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 30,
+    "bs": 30,
+    "s": 30,
+    "t": 30,
+    "i": 40,
+    "ag": 30,
+    "dex": 30,
+    "int": 30,
+    "wp": 30,
+    "fel": 30,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "onBase": true
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Eyestalked Mutant (Night of Blood)"
  },
  {
   "name": "Tentacled Mutant",
@@ -157,9 +431,69 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Mutant"
-   }
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 30,
+    "bs": 30,
+    "s": 30,
+    "t": 30,
+    "i": 30,
+    "ag": 30,
+    "dex": 30,
+    "int": 30,
+    "wp": 30,
+    "fel": 30,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "2 x Tentacles +6",
+     "name": "2 Tentacles",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "# Tentacles"
+     },
+     "type": "trait",
+     "count": 2,
+     "effects": 1,
+     "spec": "+6",
+     "outside": [
+      132,
+      133
+     ]
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Tentacled Mutant (Night of Blood)"
  },
  {
   "name": "Furred Mutant",
@@ -193,9 +527,69 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Mutant"
-   }
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 30,
+    "bs": 30,
+    "s": 30,
+    "t": 30,
+    "i": 30,
+    "ag": 30,
+    "dex": 30,
+    "int": 30,
+    "wp": 30,
+    "fel": 30,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "thick fur (Armour 1)",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "1",
+     "outside": [
+      133,
+      134
+     ]
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Furred Mutant (Night of Blood)"
  },
  {
   "name": "Hans Jinkerst",
@@ -213,9 +607,84 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Human"
-   }
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 30,
+    "s": 33,
+    "t": 45,
+    "i": 49,
+    "ag": 37,
+    "dex": 54,
+    "int": 46,
+    "wp": 32,
+    "fel": 51,
+    "w": 14
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Dagger +2",
+     "name": "Dagger",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Dagger"
+     },
+     "type": "weapon",
+     "note": "2 entries named \"Dagger\"; took wfrp4e-core's"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Sword +4",
+     "name": "Sword",
+     "from": {
+      "pack": "wfrp4e-up-in-arms.items",
+      "name": "Sword"
+     },
+     "type": "weapon"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Mail Shirt (2 AP on body)",
+     "name": "Mail Shirt",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Mail Shirt"
+     },
+     "type": "armour"
+    },
+    {
+     "kind": "money",
+     "printed": "26 Silver Shillings",
+     "from": null,
+     "skip": "coin is the purse, not an item; the scene notes say what they carry"
+    },
+    {
+     "kind": "trapping",
+     "printed": "a glass phial containing 18 doses of kurts",
+     "name": "a glass phial containing 18 doses of kurts",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Hans Jinkerst (Night of Blood)"
  },
  {
   "name": "Grat",
@@ -248,9 +717,67 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Mutant"
-   }
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 30,
+    "bs": 30,
+    "s": 30,
+    "t": 30,
+    "i": 30,
+    "ag": 30,
+    "dex": 30,
+    "int": 30,
+    "wp": 30,
+    "fel": 30,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Wallcrawler",
+     "name": "Wallcrawler",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Wallcrawler"
+     },
+     "type": "trait",
+     "effects": 1,
+     "outside": [
+      207,
+      208
+     ]
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Grat (Night of Blood)"
  },
  {
   "name": "Otto",
@@ -268,9 +795,52 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Mutant"
-   }
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 30,
+    "bs": 30,
+    "s": 30,
+    "t": 30,
+    "i": 30,
+    "ag": 30,
+    "dex": 30,
+    "int": 30,
+    "wp": 30,
+    "fel": 30,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "onBase": true
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Otto (Night of Blood)"
  },
  {
   "name": "Fagor",
@@ -288,9 +858,52 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Mutant"
-   }
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 30,
+    "bs": 30,
+    "s": 30,
+    "t": 30,
+    "i": 30,
+    "ag": 30,
+    "dex": 30,
+    "int": 30,
+    "wp": 30,
+    "fel": 30,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "onBase": true
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Fagor (Night of Blood)"
  },
  {
   "name": "Wilhem",
@@ -324,9 +937,69 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Mutant"
-   }
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 30,
+    "bs": 30,
+    "s": 30,
+    "t": 30,
+    "i": 30,
+    "ag": 30,
+    "dex": 30,
+    "int": 30,
+    "wp": 30,
+    "fel": 30,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Fear 1",
+     "name": "Fear",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Fear"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 2,
+     "spec": "1",
+     "outside": [
+      219,
+      221
+     ]
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Wilhem (Night of Blood)"
  },
  {
   "name": "Horse",
@@ -354,13 +1027,109 @@
    "page": 8
   },
   "actor": {
-   "how": "unchanged",
-   "from": {
+   "how": "book block",
+   "base": {
     "pack": "wfrp4e-eis.actors",
     "name": "Pink Horror of Tzeentch"
-   }
+   },
+   "note": "the book's numbers differ from Pink Horror of Tzeentch's (bs, s, t, i, ag, dex, int, wp, fel, w)",
+   "numbers": {
+    "m": 4,
+    "ws": 50,
+    "bs": 35,
+    "s": 45,
+    "t": 35,
+    "i": 60,
+    "ag": 50,
+    "dex": 40,
+    "int": 50,
+    "wp": 60,
+    "fel": 15,
+    "w": 15
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Corruption (Moderate)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Moderate",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Daemonic 8+",
+     "name": "Daemonic",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Daemonic"
+     },
+     "type": "trait",
+     "effects": 1,
+     "spec": "8+",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Fear 2",
+     "name": "Fear",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Fear"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 2,
+     "spec": "2",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Split",
+     "name": "Split",
+     "from": {
+      "pack": "wfrp4e-eis.items",
+      "name": "Split"
+     },
+     "type": "trait",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Unstable",
+     "name": "Unstable",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Unstable"
+     },
+     "type": "trait",
+     "effects": 1,
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon +8 (Claws)",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+8",
+     "label": "Claws",
+     "onBase": true,
+     "baseItem": "Weapon"
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Horror (Night of Blood)"
  },
  {
   "name": "Blue Horror",
@@ -399,9 +1168,24 @@
    "from": {
     "pack": "wfrp4e-eis.actors",
     "name": "Blue Horror of Tzeentch"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 30,
+    "bs": 30,
+    "s": 35,
+    "t": 30,
+    "i": 35,
+    "ag": 30,
+    "dex": 35,
+    "int": 25,
+    "wp": 30,
+    "fel": 10,
+    "w": 12
    }
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Blue Horror (Night of Blood)"
  },
  {
   "name": "Road Warden",
@@ -444,8 +1228,97 @@
    "base": {
     "pack": "wfrp4e-core.actors",
     "name": "Human"
-   }
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 40,
+    "bs": 40,
+    "s": 40,
+    "t": 40,
+    "i": 40,
+    "ag": 30,
+    "dex": 30,
+    "int": 30,
+    "wp": 40,
+    "fel": 30,
+    "w": 16
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Armour 1 (Leathers)",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "1",
+     "label": "Leathers"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Crossbow with 10 bolts +9 (60)",
+     "name": "Crossbow",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Crossbow"
+     },
+     "type": "weapon"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Horse",
+     "name": "Horse",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Rope (10 yards)",
+     "name": "Rope",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed",
+     "outside": [
+      405,
+      405
+     ]
+    },
+    {
+     "kind": "trapping",
+     "printed": "Saddle and Harness",
+     "name": "Saddle and Harness",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Saddle and Harness"
+     },
+     "type": "trapping",
+     "outside": [
+      405,
+      405
+     ]
+    },
+    {
+     "kind": "trapping",
+     "printed": "Sword +4",
+     "name": "Sword",
+     "from": {
+      "pack": "wfrp4e-up-in-arms.items",
+      "name": "Sword"
+     },
+     "type": "weapon",
+     "outside": [
+      405,
+      405
+     ]
+    }
+   ]
   },
-  "folder": "Adventures/Night of Blood"
+  "folder": "Adventures/Night of Blood",
+  "actorName": "Road Warden (Night of Blood)"
  }
 ]

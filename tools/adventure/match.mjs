@@ -87,6 +87,22 @@ export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
       break;
     }
   }
+  // A trait a creature has a number of, which the Core keeps under "# <name>" ("# Tentacles"): on the sheet it is
+  // named with the printed count in front, as the bestiaries name theirs ("2 Tentacles").
+  let count = null;
+  if (!rec.from && kind === "trait") {
+    const hit = pick(lookup(index, `# ${item.name}`, { types }), { prefer });
+    if (hit) {
+      count = /^(\d+)\s*[x×]?\s+/i.exec(it.printed ?? "")?.[1] ?? null;
+      rec.name = count ? `${count} ${item.name}` : item.name;
+      rec.from = { pack: hit.pack, name: hit.name };
+      rec.type = hit.entry.t;
+      if (count) rec.count = Number(count);
+      if (hit.note) rec.note = hit.note;
+      if (hit.entry.ask) rec.asks = true;
+      if (hit.entry.e) rec.effects = hit.entry.e;
+    }
+  }
   if (!rec.from) { rec.name = item.name; rec.from = null; }
   // what goes on the sheet with it
   if (kind === "skill") {
@@ -98,7 +114,7 @@ export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
   } else if (kind === "trait") {
     const v = it.value ?? it.spec;
     if (v !== undefined) rec.spec = String(v);
-    if (it.value !== undefined && it.spec) rec.label = it.spec;          // "Weapon (Claws) +8": what it is
+    if (it.value !== undefined && it.spec && String(it.spec) !== count) rec.label = it.spec;   // "Weapon (Claws) +8": what it is
   } else if (kind === "trapping") {
     if (qty) rec.qty = qty;
     if (!rec.from) { rec.make = "trapping"; rec.why = "no owned entry by that name: a plain trapping of that name, as printed"; }

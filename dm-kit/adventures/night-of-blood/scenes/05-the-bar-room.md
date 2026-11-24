@@ -36,7 +36,7 @@ mood: tavern
    the door (p. 6).
 2. Otto says the inn is full (a coach party went up to bed) and is rude. If they insist, he gives
    in sourly; drinks come in dirty tankards (p. 6).
-3. Fagor mops (above) and is gone in a few minutes unless someone goes to look (p. 6).
+3. Fagor mops (above), gone in a few minutes unless someone looks (p. 6).
 4. Otto goes to the kitchen grumbling about feeding them, really to round up the others while
    Hans keeps the guests busy (p. 6).
 5. Hans quizzes them as a road warden who suspects bandits. The ferry? Bandits hit it and took
@@ -79,7 +79,7 @@ None.
 
 ## Fights
 
-- None set; if one starts, the book's numbers for whoever is here.
+- None set; if one starts, the book's numbers.
 
 ## Ways on
 
@@ -87,4 +87,4 @@ None.
 
 ## Gaps here
 
-None.
+- `hans-corruption`: not on his sheet yet.

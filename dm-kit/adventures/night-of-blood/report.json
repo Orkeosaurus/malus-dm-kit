@@ -1,0 +1,39 @@
+{
+ "counts": {
+  "title": "Night of Blood",
+  "parts": {
+   "loaded": 1,
+   "of": 1
+  },
+  "scenes": 9,
+  "cards": 5,
+  "statBlocks": 7,
+  "sheets": 14,
+  "creatures": 24,
+  "maps": {
+   "ready": 2,
+   "made": 5,
+   "built": 0,
+   "book": 0,
+   "words": 2
+  },
+  "handouts": 0,
+  "clocks": 2,
+  "conclusions": 5,
+  "routes": 23,
+  "routesOurs": 0,
+  "gaps": {
+   "hand": 4
+  },
+  "needsDustin": 0,
+  "quiz": {
+   "right": 20,
+   "of": 20,
+   "invented": 0
+  }
+ },
+ "checks": {
+  "numbers": "not run"
+ },
+ "gapTitles": []
+}

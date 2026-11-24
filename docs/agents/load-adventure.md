@@ -12,7 +12,8 @@ re-ask them). The pack's format and every rule its lint checks: `dm-kit/adventur
   message names a person, place or event of the adventure: counts, file names and gap kinds only,
   with the title of a book or module that would fill a gap.
 - **Our own words.** No book text in the repo: a pack cites the book by line and page. `lint.mjs
-  --book` refuses five words in a row with three content words, or eight in a row, shared with it.
+  --book` refuses five words in a row with three content words, or eight in a row, shared with it
+  (a run made only of the twelve numbers' short names, a stat block's header, is no copy).
 - **Nothing new.** No new people, facts or fights. Where the book gives fewer than three routes to
   a conclusion the players must reach, a load may add routes to a clue the book already has, each
   marked `"ours": true` with the clue it reaches.
@@ -61,6 +62,11 @@ Book text and `find.py` output are session scratch: keep them in the scratchpad,
    of its rule. A block it calls "differ" is a book block on that bestiary entry. Items or numbers
    the book gives one creature outside its block (a list line the finder missed, the prose that
    sets one of a shared block's creatures apart) go in the record's `extra` with their lines.
+   A trait the Core keeps under `# <name>` because a creature has a number of them (`# Tentacles`)
+   is found by its name, and goes on the sheet named with the printed count in front, as the
+   bestiaries name theirs ("2 x Tentacles +6" makes "2 Tentacles"). Run it once, on the
+   cast as written: a second run reads its own output, and a bestiary entry it turned into a book
+   block keeps no note of why.
 4. **Maps.** For each scene where positions matter, list the features its events use
    (`maps.json` `needs`), then choose: a module's own scene; a ready map from
    `dm-kit/foundry/map-catalogue.json` whose own description has every need; a `make` or `build`
@@ -68,7 +74,10 @@ Book text and `find.py` output are session scratch: keep them in the scratchpad,
 5. **Change files.** `node tools/adventure/build-change.mjs <slug> --thread "<this thread's title>"`
    writes `world-changes/<date>-load-<slug>-actors.json` (the sheets, and a check that reads every
    number back) and `world-changes/<date>-load-<slug>-map-folder.json` (the prepared maps into
-   `Places/<Title>`). An item whose way is "hand" is not made: add its gap (kind `hand`).
+   `Places/<Title>`). An item whose way is "hand" is not made: add its gap (kind `hand`). A Rating
+   the Core says already includes Strength Bonus (Weapon, Bite, Horns, Tail Attack, # Tentacles,
+   Core pp. 338-343) goes on the sheet less SB, as the bestiaries keep it (a Human's Weapon is 4):
+   WFRP4e adds SB back. The numbers check does not see Ratings, so the PC step reads one back.
 6. **Lint.** `node tools/adventure/lint.mjs <slug> --book <book.txt> --find <scratch>/find.json`
    until it prints no fault. `node --test tools/test/*.test.mjs` lints every pack again without the
    book, and `node tools/world-change.mjs lint <file>` each change file.
@@ -96,7 +105,10 @@ Book text and `find.py` output are session scratch: keep them in the scratchpad,
 In this order, nobody playing (`docs/agents/pc-step.md` for the steps before and the spellings):
 
 1. `node tools/world-change.mjs run world-changes\<date>-load-<slug>-actors.json`: its own check
-   compares every number on every sheet with the book's. Report each failed check line.
+   compares every number on every sheet with the book's. Report each failed check line. Then read
+   one sheet's Weapon back (`read actor.list name=...`, `read actor.item.list actorId=... name=Weapon`,
+   `read actor.item.get actorId=... itemId=... include=prepared`) and report the damage it shows:
+   it should be the book's printed Rating.
 2. `node dm-kit/build-test/adventure-loader/prepare-maps.mjs <slug>` (what it would do), then
    with `--go`. It writes `C:\Users\daldr\FoundryMCP\world-change-runs\adventure-loader\<slug>\prepare-maps-result.json`.
 3. `node tools/world-change.mjs picture "<place>"` for each place it printed; check each need it
