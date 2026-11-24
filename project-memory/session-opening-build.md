@@ -21,11 +21,11 @@ No. 2, Dead Man theme; outside it the Darkest Dungeon and Vermintide 2 themes. A
 opening's theme it plays in no cue and not in the "foundry" shuffle (code keeps it out; its tags stay). Changing it is
 one line.
 
-**Its PC steps:** at d34e10b every check of the opening passed with the library's track, WITHOUT sound. Still owed:
-`node dm-kit/build-test/session-opening/test-opening.mjs --only 4 --sound` with Dustin at the PC, the Foundry window
-open (not minimized) and one click in it; the test asks for the click first and waits 3 minutes. Ask him before
-starting it: on 2026-11-23 he did not answer the click twice (he was at the PC, in Chrome).
-`--only 0 --keep` prints what the Gamemaster window is doing (scene viewed, reports 20 s apart, sound lock), plays nothing.
+**Its PC steps (2026-11-23/24):** PROVEN WITH SOUND. Dustin said "go" then "i hear it"; every check of the theme passed
+in Foundry at 4b76eac (starts with the card, dips under the narrator, ends with the opening), in two runs, never in
+one clean run: the Foundry window got covered again and ran slow (#52). He has not yet said whether he likes the
+piece or its level (volume 28). Test: `node dm-kit/build-test/session-opening/test-opening.mjs --only 4 --sound`
+(Foundry window in front); `--only 0 --keep` only prints what that window is doing.
 
 **Found on the way (issue #52, open, my comment of 2026-11-23):** with the Foundry app minimized and silent, the
 Gamemaster window's timers run about once a minute: one whole 30-second opening was missed (no card, no theme, no

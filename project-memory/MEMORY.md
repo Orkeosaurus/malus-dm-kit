@@ -59,7 +59,7 @@
 - PRIVATE WHISPERS: fix c282e08 PASSED. See private-whispers.md
 - DM USAGE: dm-usage.md. #31, #32, #34, #35 PASSED and live; gatekeeper ON IN THE CAMPAIGN 11-23 (1991b8a); fight desk #33 PASSED (014f45c), sandbox only until Dustin plays one fight. Fight fixes from #50's PC step PASSED to 6b4b220 (away PCs stay off the tracker, empty pistols reload; NPCs start fights loaded, Dustin 11-23): fights-by-code-build.md. See fight-desk-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
 - DM IN NORMAL CHAT (don't re-ask): spec #25; B3 live; B1, B2 queued. See dm-in-chat-design.md
-- SESSION OPENING (don't re-ask): #27 LIVE, PC step PASSED 904cf07 11-23; theme = Barry Lyndon Sarabande (Dustin 11-23 "pick one", Claude's pick), on main, passed in Foundry without sound; the sound test (--only 4 --sound) waits for Dustin at the PC, one click. See session-opening-design.md, session-opening-build.md
+- SESSION OPENING (don't re-ask): #27 LIVE, PC step PASSED 904cf07 11-23; theme = Barry Lyndon Sarabande (Dustin 11-23 "pick one", Claude's pick), live, proven with sound 11-24 (he heard it; his word on the piece and its level still open). See session-opening-design.md, session-opening-build.md
 - GAMEMASTER WINDOW MINIMIZED or covered and silent = its timers run about once a minute (issue #52, open, not fixed): voice, panel, ready check, opening, fights lag or are missed; PC tests that need that window fail. See session-opening-build.md
 - HANDOUTS (don't re-ask): spec #28, NOT built. See handouts-design.md
 - WORLD TIMELINE (don't re-ask): spec #30; data pushed, engine half held; Dustin never reviews the data (spoilers). See world-timeline-design.md
