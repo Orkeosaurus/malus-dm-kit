@@ -66,6 +66,6 @@
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
 - EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 PASSED b04882e 11-23 (Sequencer effects need the tokens' mesh height); his look is #59; Build 2 not started. See effects-design.md
 - LIGHTS THAT BURN (don't re-ask): spec #51; PASSED and LIVE 11-23 (6dffe6b); torch 20 yd (Dwarf Bundle book number). See lights-burn-design.md, lights-burn-build.md
-- ADVENTURE LOADER (don't re-ask): spec #55; Build 1 tools half PUSHED 11-23 (10aff3f), untested in Foundry: the stat block trial (two PC steps, cloud step between) waits for the PC, then Night of Blood; DM-side half waits in the queue. See adventure-loader-design.md, adventure-loader-build.md
+- ADVENTURE LOADER (don't re-ask): spec #55; tools half PUSHED 11-23; stat block trial round 1 FAILED on Wounds only (A, B passed) 11-24, fix + round 2 PUSHED daada80, its PC step next; then Night of Blood; DM-side half waits in the queue. See adventure-loader-design.md, adventure-loader-build.md
 - HAIKU ROLLS, NUDGES, ALERTS (don't re-ask): spec #54, queued third. See rolls-nudges-alerts-haiku-design.md
 - PURE CODE SURVEY (don't re-ask): do-lines #56 and gather table #57 READY and queued. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md, usage-ideas-2026-11-23.md

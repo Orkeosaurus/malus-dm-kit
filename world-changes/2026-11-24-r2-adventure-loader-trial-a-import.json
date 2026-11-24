@@ -1,0 +1,452 @@
+{
+  "build": "adventure-loader",
+  "thread": "Build the adventure loader",
+  "why": "Stat block trial A: a made-up block on the Core Human, every printed item imported from the compendium",
+  "worldCli": "1.4.0",
+  "pcs": [],
+  "steps": [
+    {
+      "id": "folder-adventures",
+      "command": "folder.create",
+      "params": {
+        "data": {
+          "name": "Adventure loader trial",
+          "type": "Actor"
+        }
+      }
+    },
+    {
+      "id": "folder-title",
+      "command": "folder.create",
+      "params": {
+        "data": {
+          "name": "Ladder",
+          "type": "Actor",
+          "folder": {
+            "$from": "folder-adventures.folder.id"
+          }
+        }
+      }
+    },
+    {
+      "id": "a-trial-sheet-a-r2",
+      "command": "actor.import-from-compendium",
+      "params": {
+        "pack": "wfrp4e-core.actors",
+        "entryId": {
+          "$id": {
+            "compendium": "Human",
+            "pack": "wfrp4e-core.actors"
+          }
+        },
+        "patch": {
+          "name": "Trial sheet A r2 (import)",
+          "folder": {
+            "$from": "folder-title.folder.id"
+          },
+          "flags": {
+            "world": {
+              "adventure": "adventure-loader-trial",
+              "adventureLoader": "1",
+              "sandbox": true,
+              "adventureLoaderTrial": true,
+              "adventureCast": "Trial sheet A r2"
+            }
+          },
+          "system": {
+            "characteristics": {
+              "ws": {
+                "initial": 35,
+                "advances": 0
+              },
+              "bs": {
+                "initial": 33,
+                "advances": 0
+              },
+              "s": {
+                "initial": 32,
+                "advances": 0
+              },
+              "t": {
+                "initial": 34,
+                "advances": 0
+              },
+              "i": {
+                "initial": 32,
+                "advances": 0
+              },
+              "ag": {
+                "initial": 31,
+                "advances": 0
+              },
+              "dex": {
+                "initial": 29,
+                "advances": 0
+              },
+              "int": {
+                "initial": 28,
+                "advances": 0
+              },
+              "wp": {
+                "initial": 36,
+                "advances": 0
+              },
+              "fel": {
+                "initial": 27,
+                "advances": 0
+              }
+            },
+            "details": {
+              "move": {
+                "value": 5
+              }
+            }
+          }
+        }
+      },
+      "note": "Trial sheet A r2: the book's block on Human, book lines 10-20"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-own",
+      "command": "actor.ownership.set",
+      "params": {
+        "actorId": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        },
+        "default": 0
+      }
+    },
+    {
+      "id": "a-trial-sheet-a-r2-base-1",
+      "remove": {
+        "actor.item": {
+          "$id": {
+            "actor.item": "Disease",
+            "of": {
+              "$from": "a-trial-sheet-a-r2.actor.id"
+            }
+          }
+        },
+        "of": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        }
+      },
+      "note": "trait Disease: the base's, not in the book's block"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-base-2",
+      "remove": {
+        "actor.item": {
+          "$id": {
+            "actor.item": "Spellcaster",
+            "of": {
+              "$from": "a-trial-sheet-a-r2.actor.id"
+            }
+          }
+        },
+        "of": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        }
+      },
+      "note": "trait Spellcaster: the base's, not in the book's block"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-base-3",
+      "remove": {
+        "actor.item": {
+          "$id": {
+            "actor.item": "Ranged (50)",
+            "of": {
+              "$from": "a-trial-sheet-a-r2.actor.id"
+            }
+          }
+        },
+        "of": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        }
+      },
+      "note": "trait Ranged (50): the base's, not in the book's block"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-base-4",
+      "remove": {
+        "actor.item": {
+          "$id": {
+            "actor.item": "Prejudice",
+            "of": {
+              "$from": "a-trial-sheet-a-r2.actor.id"
+            }
+          }
+        },
+        "of": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        }
+      },
+      "note": "trait Prejudice: the base's, not in the book's block"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-base-29",
+      "remove": {
+        "actor.item": {
+          "$id": {
+            "actor.item": "Gold Crown",
+            "of": {
+              "$from": "a-trial-sheet-a-r2.actor.id"
+            }
+          }
+        },
+        "of": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        }
+      },
+      "note": "money Gold Crown: the base's, not in the book's block"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-base-30",
+      "remove": {
+        "actor.item": {
+          "$id": {
+            "actor.item": "Silver Shilling",
+            "of": {
+              "$from": "a-trial-sheet-a-r2.actor.id"
+            }
+          }
+        },
+        "of": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        }
+      },
+      "note": "money Silver Shilling: the base's, not in the book's block"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-base-31",
+      "remove": {
+        "actor.item": {
+          "$id": {
+            "actor.item": "Brass Penny",
+            "of": {
+              "$from": "a-trial-sheet-a-r2.actor.id"
+            }
+          }
+        },
+        "of": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        }
+      },
+      "note": "money Brass Penny: the base's, not in the book's block"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-i1",
+      "command": "actor.item.import-from-compendium",
+      "params": {
+        "actorId": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        },
+        "pack": "wfrp4e-core.items",
+        "entryId": {
+          "$id": {
+            "compendium": "Dagger",
+            "pack": "wfrp4e-core.items"
+          }
+        }
+      },
+      "note": "Dagger"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-i2",
+      "command": "actor.item.create",
+      "params": {
+        "actorId": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        },
+        "data": {
+          "name": "Trial tally sticks",
+          "type": "trapping",
+          "system": {
+            "trappingType": {
+              "value": "misc"
+            },
+            "quantity": {
+              "value": 2
+            }
+          }
+        }
+      },
+      "note": "2 Trial tally sticks: no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-i3",
+      "command": "actor.item.update",
+      "params": {
+        "actorId": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        },
+        "itemId": {
+          "$id": {
+            "actor.item": "Cool",
+            "of": {
+              "$from": "a-trial-sheet-a-r2.actor.id"
+            }
+          }
+        },
+        "patch": {
+          "system": {
+            "advances": {
+              "value": 12
+            }
+          }
+        }
+      },
+      "note": "Cool 48"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-i4",
+      "command": "actor.item.import-from-compendium",
+      "params": {
+        "actorId": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        },
+        "pack": "wfrp4e-core.items",
+        "entryId": {
+          "$id": {
+            "compendium": "Lore (History)",
+            "pack": "wfrp4e-core.items"
+          }
+        },
+        "patch": {
+          "system": {
+            "advances": {
+              "value": 10
+            }
+          }
+        }
+      },
+      "note": "Lore (History) 38"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-i5",
+      "command": "actor.item.import-from-compendium",
+      "params": {
+        "actorId": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        },
+        "pack": "wfrp4e-core.items",
+        "entryId": {
+          "$id": {
+            "compendium": "Lore ()",
+            "pack": "wfrp4e-core.items"
+          }
+        },
+        "patch": {
+          "system": {
+            "advances": {
+              "value": 8
+            }
+          },
+          "name": "Lore (Trial Ladder)"
+        }
+      },
+      "note": "Lore (Trial Ladder) 36"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-i6",
+      "command": "actor.item.update",
+      "params": {
+        "actorId": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        },
+        "itemId": {
+          "$id": {
+            "actor.item": "Weapon",
+            "of": {
+              "$from": "a-trial-sheet-a-r2.actor.id"
+            }
+          }
+        },
+        "patch": {
+          "system": {
+            "specification": {
+              "value": "9"
+            }
+          }
+        }
+      },
+      "note": "Weapon 9"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-i7",
+      "command": "actor.item.import-from-compendium",
+      "params": {
+        "actorId": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        },
+        "pack": "wfrp4e-core.items",
+        "entryId": {
+          "$id": {
+            "compendium": "Bite",
+            "pack": "wfrp4e-core.items"
+          }
+        },
+        "patch": {
+          "system": {
+            "specification": {
+              "value": "2"
+            }
+          }
+        }
+      },
+      "note": "Bite 2"
+    },
+    {
+      "id": "a-trial-sheet-a-r2-i8",
+      "command": "actor.item.import-from-compendium",
+      "params": {
+        "actorId": {
+          "$from": "a-trial-sheet-a-r2.actor.id"
+        },
+        "pack": "wfrp4e-core.items",
+        "entryId": {
+          "$id": {
+            "compendium": "Very Strong",
+            "pack": "wfrp4e-core.items"
+          }
+        }
+      },
+      "note": "Very Strong"
+    }
+  ],
+  "check": [
+    {
+      "read": "actor.get",
+      "params": {
+        "actorId": {
+          "$id": {
+            "actor": "Trial sheet A r2 (import)",
+            "in": "Ladder"
+          }
+        },
+        "include": [
+          "prepared"
+        ]
+      },
+      "expect": {
+        "equals": {
+          "actor.prepared.system.characteristics.ws.value": 35,
+          "actor.prepared.system.characteristics.bs.value": 33,
+          "actor.prepared.system.characteristics.s.value": 37,
+          "actor.prepared.system.characteristics.t.value": 34,
+          "actor.prepared.system.characteristics.i.value": 32,
+          "actor.prepared.system.characteristics.ag.value": 31,
+          "actor.prepared.system.characteristics.dex.value": 29,
+          "actor.prepared.system.characteristics.int.value": 28,
+          "actor.prepared.system.characteristics.wp.value": 36,
+          "actor.prepared.system.characteristics.fel.value": 27,
+          "actor.prepared.system.details.move.value": 5,
+          "actor.prepared.system.status.wounds.max": 12
+        }
+      },
+      "note": "Trial sheet A r2: the book's twelve numbers"
+    }
+  ],
+  "notes": "Written by node tools/adventure/trial.mjs files."
+}

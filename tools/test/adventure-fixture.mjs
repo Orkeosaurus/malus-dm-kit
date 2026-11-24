@@ -204,5 +204,7 @@ export const TRIAL_INDEX = { version: 1, made: "2026-11-23T10:00:00.000Z", packs
     { n: "Made-up Bear", t: "creature", m: 4, w: 30, ch: { ws: 40 }, items: [["Armour", "trait", "2", 0]] }] } } };
 export const TRIAL_PROBE = {
   check: { include: ["prepared"], char: "prepared.system.characteristics.{k}.value", m: "prepared.system.details.move.value", w: "prepared.system.status.wounds.max" },
-  data: { system: "entry.system", effects: "entry.effects" }, woundsSwitch: "flags.autoCalcWounds", windowsBefore: [{ kind: "Sidebar", title: "" }], errors: [],
+  data: { system: "entry.system", effects: "entry.effects" }, windowsBefore: [{ kind: "Sidebar", title: "" }], errors: [],
+  // as the real Core Human holds them: a leftover flag at null, and the yes/no WFRP4e 10 reads
+  autoCalc: [{ path: "flags.autoCalcWounds", value: null }, { path: "system.settings.autoCalc.wounds", value: true }], woundsSwitch: "system.settings.autoCalc.wounds",
   made: "2026-11-23T10:00:00.000Z" };
