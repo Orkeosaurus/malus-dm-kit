@@ -421,3 +421,9 @@ one: the PC test exits 0 only while the Foundry window stays in front.
 Seen and left: for the 3 seconds a cue fades out after its end, the score's status note reads "held
 while music Dustin asked for plays" (`askedPlaying()` sees the fading track with no cue set). It
 clears with the fade.
+
+### Dustin's word on the theme (2026-11-24, 1:02 AM local): "yes"
+
+Asked "Is the Sarabande right, and is it loud enough under the voice? If yes, may I close this
+thread?", he answered "yes". The piece and its level (volume 28) stand; the build thread is closed.
+What stays open is issue #27's last check (his read at the second real session) and issue #52.
