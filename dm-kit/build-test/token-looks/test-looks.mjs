@@ -81,6 +81,12 @@ const idsIn = (said) => [...String(said).matchAll(/\[([A-Za-z0-9]{16})\]/g)].map
 function writeCard(slug, lines) {
   fs.writeFileSync(path.join(NPCS, `${slug}.md`), `---\n${Object.entries(lines).map(([k, v]) => `${k}: ${v}`).join("\n")}\n---\n## Players know\nA test card of the token looks build test. Binned by its --cleanup.\n`, "utf8");
 }
+// a card written, then the table GM's sync woken (MalusLooks.nudge): a minimized, silent Gamemaster window runs its
+// 3-second timer up to a minute apart (PC step 2026-11-24), a socket message wakes it at once
+async function cardNow(slug, lines) {
+  writeCard(slug, lines);
+  try { await inPage(() => globalThis.MalusLooks?.nudge?.() ?? false); } catch (e) { /* the wait below still counts */ }
+}
 
 // ---------- in-page helpers (the Claude login's page) ----------
 function setup() {
@@ -95,7 +101,8 @@ function setup() {
   const LK = globalThis.MalusLooks;
   return { ready: game.ready, gm: game.user.isGM, user: game.user.name, players: game.users.filter((u) => u.active && !u.isGM).map((u) => u.name),
     tableGM: (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.name ?? null,
-    looks: !!LK, active: game.scenes.active?.id ?? null, hasMacro: !!game.macros.getName("Scene Maker") };
+    looks: !!LK, nudge: !!LK?.nudge, live: { campaign: !!LK?.isLive?.("campaign"), sandbox: !!LK?.isLive?.("sandbox") },
+    active: game.scenes.active?.id ?? null, hasMacro: !!game.macros.getName("Scene Maker") };
 }
 async function deployed() {
   const sm = await (await fetch(`worlds/${game.world.id}/dm-helper/scene-maker.js?t=${Date.now()}`, { cache: "no-store" })).text();
@@ -266,9 +273,10 @@ let env = await inPage(setup);
   env = { ready: false, looks: false };
   for (let i = 0; i < 40; i++) { await sleep(1000); page = await findGamePage(); if (!page) continue; try { env = await inPage(setup); if (env.ready && env.looks) break; } catch (e) { /* loading */ } }
 }
-check("the Claude login is a GM in the world with the Malus Narrator looks", env.ready && env.gm && env.looks, JSON.stringify(env));
+check("the Claude login is a GM in the world with the Malus Narrator looks (and its nudge)", env.ready && env.gm && env.looks && env.nudge, JSON.stringify(env));
 if (env.players?.length) { console.log(`FAIL  players are logged in (${env.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
-info("table GM (the sync runs in its window)", env.tableGM === "Claude" ? "the Claude login" : `${env.tableGM}: that window needs F5 so it runs the new looks.js`);
+info("table GM (the sync runs in its window)", env.tableGM === "Claude" ? "the Claude login" : `${env.tableGM} (reload-gm.mjs --if-stale keeps it on the new looks.js; the test wakes its sync after each card it writes)`);
+info("spaces whose sync ties a card's people by itself (the sweep's switch)", JSON.stringify(env.live));
 const dep = await inPage(deployed);
 check("deployed: scene-maker.js has meet, token-pictures.json is there, the bridge answers /looks", dep.sm && dep.pictures > 0 && dep.bridge, JSON.stringify(dep));
 
@@ -327,16 +335,16 @@ said = await inPage(cast, { place: T2, who: [{ name: "Human", card: CARD_SMITH, 
 const smith2Id = /\[([A-Za-z0-9]{16})\]/.exec(said)?.[1];
 const kept = await inPage(sm, { action: "rebuild", scene: T1, keep: true, why: "token looks test" });
 info("start kept for the rebuild check", kept.split("\n")[0]);
-writeCard(CARD_SMITH, { name: "Looks Test Smith", met: "true", seen_as: "Smith" });
+await cardNow(CARD_SMITH, { name: "Looks Test Smith", met: "true", seen_as: "Smith" });
 let w = await waitFor("met", get, { scene: T1, id: smithId }, (v) => v?.name === "Looks Test Smith", 8000);
 check("the card flipped to met: true with no meet: the token changes within 5 seconds", w.ok && Number(w.s) <= 5.5, `${w.s} s, now "${w.v?.name}" ${w.v?.img}`);
 const smithEntry = entryOf(w.v?.img);
 check("the known pick is a smith's picture (or a plain one when that was the stranger's) and not the stranger's",
   !!w.v && w.v.img !== smithStrangerImg && !!smithEntry && ((smithEntry.trades ?? []).includes("smith") || !!smithEntry.plain), `${smithEntry?.key} ${w.v?.img}`);
-writeCard(CARD_SMITH, { name: "Looks Test Smith Renamed", met: "true", seen_as: "Smith" });
+await cardNow(CARD_SMITH, { name: "Looks Test Smith Renamed", met: "true", seen_as: "Smith" });
 w = await waitFor("rename", get, { scene: T1, id: smithId }, (v) => v?.name === "Looks Test Smith Renamed", 8000);
 check("the card's name changes: the token follows", w.ok, `${w.s} s, "${w.v?.name}"`);
-const w2 = await inPage(get, { scene: T2, id: smith2Id });
+const w2 = (await waitFor("rename 2", get, { scene: T2, id: smith2Id }, (v) => v?.name === "Looks Test Smith Renamed", 3000)).v;   // same run of the sync
 check("a second map with the same person changes too", w2?.name === "Looks Test Smith Renamed", `"${w2?.name}"`);
 
 // 3. disguise, then meet: stranger, then known again
@@ -360,7 +368,7 @@ const roll = await inPage(rollFrom, { scene: T1, id: rolfId });
 const leak = [/zz Looks Test Rolf/i.test(roll.alias ?? "") && "the speaker's name", /zz Looks Test Rolf/i.test(roll.html) && "the card's text", roll.html.includes(rolf.img) && "the real portrait"].filter(Boolean);
 check("a test rolled from a stranger's token: the chat card shows no real name or real portrait", !leak.length,
   leak.length ? `it shows ${leak.join(", ")}: stop and bring it back to the design thread` : `speaker "${roll.alias}"`);
-writeCard(CARD_ROLF, { name: "zz Looks Test Rolf", met: "true", seen_as: "Hooded man", actor: "zz Looks Test Rolf" });
+await cardNow(CARD_ROLF, { name: "zz Looks Test Rolf", met: "true", seen_as: "Hooded man", actor: "zz Looks Test Rolf" });
 w = await waitFor("rolf met", get, { scene: T1, id: rolfId }, (v) => v?.name === "zz Looks Test Rolf", 8000);
 check("met: their own art and name come back", w.ok && w.v?.img === rolf.proto, `"${w.v?.name}" ${w.v?.img}`);
 
@@ -395,7 +403,9 @@ for (const id of idsIn(said)) crowd.push(await inPage(get, { scene: T2, id }));
 const crowdImgs = crowd.map((c) => c?.img);
 check("(no ?) a crowd of four cast from the Core Human: every one wears a token picture from the list", crowd.length === 4 && crowdImgs.every((x) => !isBlank(x) && !!entryOf(x)), `${said} | ${crowdImgs.join(", ")}`);
 check("(no ?) the crowd wears at least three different pictures", new Set(crowdImgs).size >= 3, crowdImgs.join(", "));
-check("(no ?) the crowd keeps its names and is tied to no card", crowd.every((c, i) => c?.name === `zz Looks crowd ${i + 1}` && !c?.flag), JSON.stringify(crowd.map((c) => [c?.name, !!c?.flag])));
+const crowdNames = crowd.map((c) => c?.name).sort();                 // cast lists them in any order (1, 3, 2, 4)
+check("(no ?) the crowd keeps its names and is tied to no card", crowdNames.join("|") === [1, 2, 3, 4].map((i) => `zz Looks crowd ${i}`).join("|") && crowd.every((c) => !c?.flag),
+  JSON.stringify(crowd.map((c) => [c?.name, !!c?.flag])));
 const hire = await inPage(hirelingToken, { scene: T2 });
 w = await waitFor("hireling", get, { scene: T2, id: hire.id }, (v) => !!v && !isBlank(v.img), 8000);
 check("(no ?) a hireling's own token placed in a silhouette gets a picture within 5 seconds", w.ok && Number(w.s) <= 5.5 && !!entryOf(w.v?.img), `${w.s} s, ${w.v?.img}`);
@@ -408,16 +418,22 @@ check("(no ?) a hireling built by the DM Helper's hire has a real token picture 
 
 // 8. the sandbox hub
 if (has("--sandbox") || has("--reset")) {
-  const hub = await inPage(sandboxHub);
+  // Marta, Udo and Wilma tie to their cards by own actor even before a sweep when they wear a silhouette or a plain
+  // picture (no question marks, PC step 2026-11-24): the sync, woken, gives them their cards' pictures
+  const want = { "Marta Holz": "townsman", "Udo Brenner": "stevedore", "Wilma Rook": "pedlar" };
+  const right = (h) => !!h && Object.keys(want).every((n) => h.tokens.some((t) => t.name === n && entryOf(t.img)?.key === want[n]));
+  await inPage(() => globalThis.MalusLooks?.nudge?.() ?? false);
+  const hw = await waitFor("hub", sandboxHub, null, right, 10000);
+  const hub = hw.v;
   if (!hub) check("the sandbox hub is there", false, "no hub (Sandbox setup build)");
   else {
     info("sandbox hub scene", hub.name);
     const names = hub.tokens.map((t) => t.name), imgs = new Set(hub.tokens.map((t) => t.img));
     check("sandbox hub: Marta, Udo and Wilma wear their names", ["Marta Holz", "Udo Brenner", "Wilma Rook"].every((n) => names.includes(n)), JSON.stringify(hub.tokens));
     check("sandbox hub: three different pictures", hub.tokens.length >= 3 && imgs.size >= 3, JSON.stringify(hub.tokens));
-    const want = { "Marta Holz": "townsman", "Udo Brenner": "stevedore", "Wilma Rook": "pedlar" };
     const wrong = hub.tokens.filter((t) => want[t.name] && entryOf(t.img)?.key !== want[t.name]);
-    check("sandbox hub: each wears the picture on their card (townsman, stevedore, pedlar)", !wrong.length, JSON.stringify(wrong));
+    check("sandbox hub: each wears the picture on their card (townsman, stevedore, pedlar)", !wrong.length, `${hw.s} s ${JSON.stringify(hub.tokens)}`);
+    check("sandbox hub: each is tied to their own card", ["marta-holz", "udo-brenner", "wilma-rook"].every((c) => hub.tokens.some((t) => t.card === c)), JSON.stringify(hub.tokens));
   }
 }
 

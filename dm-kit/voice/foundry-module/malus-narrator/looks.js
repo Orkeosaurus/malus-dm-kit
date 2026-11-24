@@ -97,6 +97,7 @@ export function info(t) {
     protoImg: x?.prototypeToken?.texture?.src ?? null,
     species: sys?.details?.species?.value ?? null, sex: sys?.details?.gender?.value ?? null,
     flag: foundry.utils.deepClone(t.getFlag?.("world", FLAG) ?? t.flags?.world?.[FLAG] ?? null),
+    plain: !!(t.getFlag?.("world", "malusPlain") ?? t.flags?.world?.malusPlain),   // a plain picture this sync gave it
   };
 }
 
@@ -147,9 +148,14 @@ export async function dressScene(scene, { auto = null, aliases = false, dry = fa
 }
 
 // ---------- the sync (table GM only) ----------
-let busy = false, soon = null;
+// It runs every 3 seconds, on a new token and on a map loading. A window the browser throttles (minimized and silent,
+// as the Gamemaster window is overnight) runs that 3-second timer up to a minute apart, but a socket message still
+// wakes it at once: nudge() asks the table GM's sync to run now (the build test does it after each card it writes).
+let busy = false, again = false, soon = null;
+const CHANNEL = "module.malus-narrator";
 export async function tick() {
-  if (busy || !game.user?.isGM || !tableGM()) return;
+  if (!game.user?.isGM || !tableGM()) return;
+  if (busy) { again = true; return; }                     // a nudge during a run: one more run straight after
   busy = true;
   try {
     await loadList();
@@ -182,8 +188,14 @@ export async function tick() {
     console.warn("Malus DM | looks", e);
   }
   busy = false;
+  if (again) { again = false; later(50); }
 }
 function later(ms = 400) { clearTimeout(soon); soon = setTimeout(tick, ms); }
+export function nudge() {
+  try { game.socket.emit(CHANNEL, { malusLooks: { op: "tick" } }); } catch (e) { /* no socket: this window only */ }
+  later(50);
+  return true;
+}
 
 // the tied tokens, for the bridge's safety-net line (sent when it changes, else once a minute)
 async function report(mode, rows) {
@@ -499,7 +511,7 @@ export function initLooks() {
   globalThis.MalusLooks = {
     engine: E, info, isPlayerToken, dressScene, castLook, castPlain, plainFor, meet, disguise, faces, stateOf, sweep, untie, journalPicture,
     isLive, setLive, cards: (mode) => S.cards[mode], list: () => S.list, load: async () => { await loadList(true); await loadCards("campaign", true); await loadCards("tutorial", true); },
-    tick,
+    tick, nudge,
   };
   if (!game.user.isGM) return;
   loadList();
@@ -507,5 +519,6 @@ export function initLooks() {
   setTimeout(tick, 2500);
   Hooks.on("createToken", () => later(400));
   Hooks.on("canvasReady", () => later(200));
+  game.socket?.on?.(CHANNEL, (m) => { if (m?.malusLooks?.op === "tick") later(50); });
   console.log("Malus DM | looks ready");
 }

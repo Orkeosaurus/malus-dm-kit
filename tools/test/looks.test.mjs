@@ -317,6 +317,37 @@ test("a carded stranger and a plain crowd on one map: the crowd keeps off the st
   assert.ok(!plain.includes("t/villager.webp"), plain.join());
 });
 
+test("a card's own person in a silhouette ties to the card even before the sweep, and wears the card's picture (PC step 2026-11-24)", () => {
+  // the sandbox inn: Marta's linked token wore the question mark with no tie; the sync gave her a stranger's plain picture
+  const cards = new Map([["marta-holz", card("marta-holz", { name: "Marta Holz", met: true, token: "innkeeper", actor: "Marta Holz", seen_as: "Innkeeper" })]]);
+  const marta = sil({ id: "m", name: "Marta Holz", actorId: "aMarta", actorName: "Marta Holz", actorLink: true, sex: "Female" });
+  const [row] = E.planScene([marta], cards, L).rows;                     // no auto: the space has not been swept
+  assert.equal(row.slug, "marta-holz");
+  assert.notEqual(row.how, "plain");
+  assert.equal(row.change.img, "t/innkeeper.webp");
+  assert.equal(row.change.flag.card, "marta-holz");
+  // by name too (a token of the Core Human named as the card)
+  const [byName] = E.planScene([sil({ id: "n", name: "Marta Holz" })], cards, L).rows;
+  assert.equal(byName.slug, "marta-holz");
+});
+
+test("a card's own person already given a plain picture (bridge down, or before this fix) ties too; one in a real picture waits for the sweep", () => {
+  const cards = new Map([["marta-holz", card("marta-holz", { name: "Marta Holz", met: true, token: "innkeeper", actor: "Marta Holz" })]]);
+  const base = { id: "m", name: "Marta Holz", actorId: "aMarta", actorName: "Marta Holz", actorLink: true, sex: "Female" };
+  // the bridge was down: she got a plain picture
+  const down = E.planScene([sil(base)], null, L).rows;
+  assert.deepEqual(down.map((r) => r.how), ["plain"]);
+  // the bridge is back: she wears it, flagged as a plain picture of the sync's: tied, the card's picture
+  const plainNow = human({ ...base, img: down[0].change.img, protoImg: SIL, plain: true });
+  const [row] = E.planScene([plainNow], cards, L).rows;
+  assert.equal(row.slug, "marta-holz");
+  assert.equal(row.change.img, "t/innkeeper.webp");
+  // in a real picture nobody gave her: left as it is until the sweep (as before)
+  assert.equal(E.planScene([human({ ...base, img: "t/villager.webp" })], cards, L).rows.length, 0);
+  // an uncarded person in a plain picture of the sync's: nothing to do
+  assert.equal(E.planScene([human({ id: "c", name: "Crowd", img: "t/villager.webp", plain: true })], cards, L).rows.length, 0);
+});
+
 // ---------- the module (looks.js) on a mocked Foundry ----------
 class Coll extends Array {
   get(id) { return this.find((x) => x.id === id); }
@@ -518,6 +549,30 @@ test("the sync with the bridge down: a crowd and a hireling in silhouettes get p
   assert.equal(game.actors.get("aSil").updates ?? 0, 0, "the shared Core Human actor is not changed");
   await M.tick();
   assert.equal(sq.updates, 1, "nothing more to write the second time");
+});
+
+test("the sync before any sweep: a card's own person in the plain picture the bridge-down sync gave her is tied and wears the card's picture", async () => {
+  const marta = { slug: "marta-holz", name: "Marta Holz", aliases: [], met: true, seen_as: "Innkeeper", seen_token: "", token: "innkeeper", actor: "Marta Holz" };
+  const inn = new Scene("s1", "Inn", [{ id: "m1", name: "Marta Holz", img: SIL, actorId: "aMarta", actorLink: true },
+    { id: "c1", name: "Drinker", img: SIL, actorId: "aSil" }]);
+  const M = await setup([inn], [marta], { bridge: false });               // not live: the space has not been swept
+  await M.tick();
+  const t = (id) => inn.tokens.get(id);
+  assert.ok(t("m1").flags.world.malusPlain, "the bridge down: a plain picture, as for anyone");
+  BRIDGE_UP = true;
+  await M.tick();
+  assert.equal(t("m1").texture.src, "t/innkeeper.webp", "the bridge back: her card's picture");
+  assert.equal(t("m1").flags.world.malusLook.card, "marta-holz");
+  assert.equal(t("c1").flags.world.malusLook, undefined, "the uncarded drinker stays nobody's");
+  assert.ok(!E.isBlank(L, t("c1").texture.src));
+});
+
+test("nudge asks the table GM's sync to run now, over the module's socket", async () => {
+  const M = await setup([new Scene("s1", "Inn", [])], []);
+  const sent = [];
+  game.socket = { emit: (ch, m) => sent.push([ch, m]) };
+  assert.equal(M.nudge(), true);
+  assert.deepEqual(sent, [["module.malus-narrator", { malusLooks: { op: "tick" } }]]);
 });
 
 test("castPlain and plainFor: new tokens and new hirelings are made with a picture, never a silhouette", async () => {

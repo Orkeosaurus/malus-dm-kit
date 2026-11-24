@@ -48,6 +48,17 @@ Silhouettes are the list's `blank`: `systems/wfrp4e/tokens/unknown.png`, `module
 - Tests: `tools/test/looks.test.mjs` (44 pass); `dm-kit/build-test/token-looks/test-looks.mjs` gains the "(no ?)"
   checks.
 
+First PC step (2026-11-24, at 93e0271): 6 checks failed, fixed in the cloud:
+- Marta, Udo and Wilma (sandbox inn) wore the question mark, tied to no card (the sandbox's sync did not tie by
+  itself), so the new sync gave them strangers' plain pictures. Now a card's own person (own actor or name) who wears a
+  silhouette, or a plain picture the sync gave them (`flags.world.malusPlain`), is tied to the card even before a
+  sweep and wears the card's picture. One in a real picture still waits for the sweep, as before.
+- A card change reached the map late: Dustin's Gamemaster window (the table GM) was minimized and silent, and the
+  browser ran its 3-second sync timer up to a minute apart. `MalusLooks.nudge()` asks the table GM's sync to run now
+  over the module's socket (a socket message wakes a throttled window); the test nudges after each card it writes.
+  At the table the window plays sound, so it is not throttled that hard.
+- The crowd check compared names by position; cast lists them in any order.
+
 Out of scope: the DM kit's `CLAUDE.md` (nothing in it names the question mark; "crowds keep plain tokens" still
 holds), Build 2 of token art (#22), pictures for beasts.
 

@@ -321,6 +321,8 @@ export function tieFor(tok, cards, { auto = false, aliases = true, actorCount = 
 // already on the map while another fits; their change is the picture only (and the old one, change.plain.was).
 // shun: the players' own pictures from every map, kept off NPCs (those on this map are added)
 // cards null: the cards are not known (the bridge is not running): tied tokens are left as they are, plain rows only.
+// Without auto (before the sweep), a token in a silhouette or a plain picture (tok.plain) still ties to its card by own
+// actor or name: a card's own person never wears a stranger's plain picture.
 export function planScene(tokens, cards, L, { auto = false, aliases = false, shun: also = null } = {}) {
   const noCards = cards == null;
   const byCard = noCards ? new Map() : (cards instanceof Map ? cards : new Map(Object.entries(cards)));
@@ -329,7 +331,11 @@ export function planScene(tokens, cards, L, { auto = false, aliases = false, shu
   const rows = [], ambiguous = [], loose = [];
   for (const t of tokens) {
     if (t.isPC) continue;
-    const tie = tieFor(t, byCard, { auto: auto && !noCards, aliases, actorCount: count.get(t.actorId) ?? 1 });
+    let tie = tieFor(t, byCard, { auto: auto && !noCards, aliases, actorCount: count.get(t.actorId) ?? 1 });
+    // no question marks (PC step 2026-11-24): a card's own person who wears a silhouette, or the plain picture this sync
+    // gave them while the bridge was down or before a sweep, is tied to the card now (own actor or name, as the sweep
+    // would), so they wear the card's picture, never a stranger's plain one
+    if (!tie && !noCards && !auto && (isBlank(L, t.img) || t.plain)) tie = tieFor(t, byCard, { auto: true, aliases, actorCount: count.get(t.actorId) ?? 1 });
     if (!tie) { loose.push(t); continue; }
     if (noCards) continue;
     if (tie.how === "ambiguous") { ambiguous.push({ id: t.id, name: t.name, slugs: tie.slugs }); continue; }
