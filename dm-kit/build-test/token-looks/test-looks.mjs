@@ -12,6 +12,8 @@
 //   node dm-kit/build-test/token-looks/test-looks.mjs --sweep run   the sweep for real (after a world backup): the list for Dustin
 //   node dm-kit/build-test/token-looks/test-looks.mjs --cleanup     bin what THIS test made: its scenes and actor go to the
 //                                                                   Build bin (flag world.looksTest), its cards to out/
+//   node dm-kit/build-test/token-looks/test-looks.mjs --backup      only the world backup (no Foundry needed): the PC step
+//                                                                   runs it before reload-gm.mjs, as the new sync dresses maps
 //
 // Needs: Foundry up with the Malus world, the hidden "Claude" login (Edge, debug port 9333), nobody but GMs logged in,
 // the push deployed (tools/deploy.ps1: scene-maker.js, sandbox.js, token-pictures.json) and the DM bridge restarted
@@ -22,12 +24,13 @@
 // (its test place "zz Looks test town" is forgotten again) and test cards npcs/zz-looks-test*.md (git ignores them).
 // It changes no other scene, actor or card itself, and puts the active scene back. The sync it loads gives every person
 // on every map who wears a silhouette a plain picture (the old one kept in flags.world.malusPlain): back up the world first.
-// Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. Self-contained: dm-kit is a
-// link to the DM's folder, so this file imports nothing from tools/.
+// Every mode first backs the world up with tools/world-cli/pc.mjs backupWorld (World CLI's own copy), so run it from
+// the clone's top folder. Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed.
+// dm-kit is a link to the DM's folder, so the only thing it takes from tools/ is that backup, found from the folder it runs in.
 
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const CDP_PORT = 9333, FOUNDRY = "http://localhost:30000", BRIDGE = "http://127.0.0.1:30777";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -246,6 +249,15 @@ async function waitFor(what, fn, arg, test, ms = 8000) {
 }
 
 // ---------- the run ----------
+// the world backup first, before this page reloads: the new looks.js gives every silhouette on every map a picture on load
+try {
+  const pcm = path.join(process.cwd(), "tools", "world-cli", "pc.mjs");
+  if (!fs.existsSync(pcm)) throw new Error("run this from the clone's top folder (tools/world-cli/pc.mjs not found)");
+  const bk = (await import(pathToFileURL(pcm).href)).backupWorld();
+  check("world backed up before the test changes anything", !!bk?.path, `${bk?.path} (${bk?.files} files${bk?.skipped?.length ? `, ${bk.skipped.length} skipped` : ""})`);
+} catch (e) { console.log(`FAIL  world backup: ${e.message}`); process.exit(1); }
+if (has("--backup")) process.exit(failed ? 1 : 0);
+
 page = await findGamePage();
 if (!page) { console.log("FAIL  the hidden Claude login is not in the world (Edge on port 9333)"); process.exit(1); }
 let env = await inPage(setup);

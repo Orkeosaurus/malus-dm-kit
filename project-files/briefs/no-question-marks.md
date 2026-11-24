@@ -56,13 +56,14 @@ holds), Build 2 of token art (#22), pictures for beasts.
 The narrator module is a link, so the new sync runs as soon as a GM window loads it, and it then gives every
 person on every map of both spaces who wears a silhouette a plain picture. So:
 
-1. Steps 1 to 3 of `docs/agents/pc-step.md` (nobody in the game, take the push in, deploy: `dm-helper.js`,
-   `scene-maker.js`, `token-pictures.json`).
-2. Back up the world (Start Malus makes a dated backup) before any GM window reloads.
+1. Steps 1 and 2 of `docs/agents/pc-step.md` (nobody in the game, take the push in), then the deploy check of step 3
+   (deploy if it drifts: `dm-helper.js`, `scene-maker.js`, `token-pictures.json`).
+2. `node dm-kit/build-test/token-looks/test-looks.mjs --backup`: the world backup (World CLI's copy), before any GM
+   window reloads. Only then `node dm-kit/build-test/reload-gm/reload-gm.mjs --if-stale` (the rest of step 3).
 3. Restart the DM bridge if it is not running (`GET /looks`).
-4. `node dm-kit/build-test/token-looks/test-looks.mjs --sandbox` (Dustin's Gamemaster window needs F5 first if
-   it is open, else the Claude login is the table GM). Every check passes, the "(no ?)" ones included; the last
-   INFO lines list what the sync dressed by map (the list for Dustin) and any beast left in a silhouette.
+4. `node dm-kit/build-test/token-looks/test-looks.mjs --sandbox` (it takes a second backup before its own reload).
+   Every check passes, the "(no ?)" ones included; the last INFO lines list what the sync dressed by map (the list
+   for Dustin) and any beast left in a silhouette.
 5. Look at `node tools/world-change.mjs picture "zz Looks test 2"` (the crowd, the hireling) if a picture is wanted.
 6. `node dm-kit/build-test/token-looks/test-looks.mjs --cleanup` bins the test's scenes and actors (the hireling
    the DM Helper built included) and moves its cards out.
