@@ -87,7 +87,8 @@ export function fakeWorld(registry, seed = {}) {
       const p = packs.find((x) => x.id === params.pack);
       if (!p) return bad("PACK_NOT_FOUND", `pack ${params.pack} not found`);
       const e = p.entries.filter((x) => !params.name || (params.exact ? x.name === params.name : x.name.toLowerCase().includes(params.name.toLowerCase())));
-      return ok({ pack: p.id, entries: e.map((x) => ({ id: x._id, _id: x._id, name: x.name })), total: e.length, hasMore: false });
+      const withType = (params.fields ?? []).includes("type");
+      return ok({ pack: p.id, entries: e.map((x) => ({ id: x._id, _id: x._id, name: x.name, ...(withType ? { type: x.type } : {}) })), total: e.length, hasMore: false });
     }
 
     if (db[fam]) {                                           // a whole document

@@ -277,3 +277,14 @@ test("a base with two items of one name: the book's keeps the first by nth, the 
   assert.deepEqual(on("a-made-up-hound"), [["remove", "Armour", 2], ["remove", "Armour", 1], ["remove", "Armour", 0], ["update", "Weapon", undefined]]);
   assert.deepEqual(lint(change, { registry, rules, fileName: "2026-11-24-load-made-up-toll-actors.json" }).errors, []);
 });
+
+test("a name one pack holds several times, each its own type, is looked up with its type; one the index cannot tell apart is a problem", async () => {
+  const { entryRef } = await import("../adventure/build-change.mjs");
+  const index = { packs: { "wfrp4e-core.items": { entries: [{ n: "Frenzy", t: "psychology" }, { n: "Frenzy", t: "talent" }, { n: "Frenzy", t: "trait" }, { n: "Bite", t: "trait" }, { n: "Twin", t: "trait" }, { n: "Twin", t: "trait" }] } } };
+  const problems = [];
+  assert.deepEqual(entryRef(index, "wfrp4e-core.items", "Frenzy", "trait", problems, "X"), { $id: { compendium: "Frenzy", pack: "wfrp4e-core.items", entryType: "trait" } });
+  assert.deepEqual(entryRef(index, "wfrp4e-core.items", "Bite", "trait", problems, "X"), { $id: { compendium: "Bite", pack: "wfrp4e-core.items" } }, "one of its name: no type, so a done step keeps its text");
+  assert.deepEqual(problems, []);
+  entryRef(index, "wfrp4e-core.items", "Twin", "trait", problems, "X");
+  assert.match(problems[0], /2 entries of type trait/);
+});

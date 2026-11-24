@@ -321,7 +321,8 @@
     "entryId": {
      "$id": {
       "compendium": "Frenzy",
-      "pack": "wfrp4e-core.items"
+      "pack": "wfrp4e-core.items",
+      "entryType": "trait"
      }
     }
    },

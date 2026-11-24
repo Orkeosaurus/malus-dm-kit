@@ -91,7 +91,9 @@ may take (decision 7): `scene.token`, `scene.wall`, `scene.light`, `scene.sound`
   Walls and lights have no names: take their ids from a `read` with `$from`.
 - `{ "$id": { "compendium": "Rope (10 yards)", "pack": "wfrp4e-core.items" } }`: a compendium
   entry by exact name, in one pack, or `"from": "wfrp4e-core"` (with `"type": "Item"`) across a
-  module's packs. Two hits stop: name the pack. `{ "$pack": { ...the same } }` gives the id of the
+  module's packs. Two hits stop: name the pack. One pack can hold several entries of one name,
+  each its own type (Frenzy the trait, the talent and the psychology): `"entryType": "trait"` takes
+  the one of that type. `{ "$pack": { ...the same } }` gives the id of the
   pack that entry is in, for an import's `pack`.
 - `{ "$from": "clone.scene.id" }`: a value from an earlier step's result, by path (`.0.` for a
   list's first element). A make step's result holds the new document under its family's name

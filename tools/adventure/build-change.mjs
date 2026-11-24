@@ -64,6 +64,16 @@ export function wayFor(rec, methods) {
 // Weapon +7 on S 30 goes on the sheet as 4.
 export const RATING_HAS_SB = new Set(["Weapon", "Bite", "Horns", "Tail Attack", "# Tentacles"]);
 
+// A compendium entry by its name in its pack. A pack can hold several entries of one name, each its own type (Frenzy
+// the trait, the talent and the psychology): then the lookup names the type too. Anything the index cannot tell apart
+// is a problem here, before any run.
+export function entryRef(index, pack, name, type, problems, who) {
+  const same = (index.packs?.[pack]?.entries ?? []).filter((e) => e.n === name);
+  const typed = same.length > 1 && type ? same.filter((e) => e.t === type) : same;
+  if (typed.length !== 1) problems.push(`${who}: "${name}" in ${pack}: ${typed.length ? `${typed.length} entries${type ? ` of type ${type}` : ""}` : "no entry"} in the index, so the run could not find it`);
+  return { $id: { compendium: name, pack, ...(same.length > 1 && type ? { entryType: type } : {}) } };
+}
+
 // What goes on the item: a skill's advances, a talent's times, a trait's rating, a trapping's quantity.
 export function valuePatch(rec, numbers, { index, problems }) {
   const sys = {};
@@ -155,7 +165,7 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
         }
       }
     }
-    steps.push({ id: aid, command: "actor.import-from-compendium", params: { pack: from.pack, entryId: { $id: { compendium: from.name, pack: from.pack } }, patch },
+    steps.push({ id: aid, command: "actor.import-from-compendium", params: { pack: from.pack, entryId: entryRef(index, from.pack, from.name, entry?.t, problems, r.name), patch },
       note: `${r.name}: ${r.actor.how === "unchanged" ? `${from.name} unchanged` : `the book's block on ${from.name}`}${r.block ? `, book lines ${r.block.lines.join("-")}` : ""}` });
     steps.push({ id: `${aid}-own`, command: "actor.ownership.set", params: { actorId: actorRef, default: 0 } });
     if (r.actor.how !== "unchanged") {
@@ -206,11 +216,11 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
           const nth = nthOf[n] = (nthOf[n] ?? -1) + 1;
           if (vp) steps.push({ id: sid, command: "actor.item.update", params: { actorId: actorRef, itemId: ref(n, nth), patch: vp }, note: it.printed });
         } else if (way === "import") {
-          steps.push({ id: sid, command: "actor.item.import-from-compendium", params: { actorId: actorRef, pack: it.from.pack, entryId: { $id: { compendium: it.from.name, pack: it.from.pack } }, ...(vp ? { patch: vp } : {}) }, note: it.printed });
+          steps.push({ id: sid, command: "actor.item.import-from-compendium", params: { actorId: actorRef, pack: it.from.pack, entryId: entryRef(index, it.from.pack, it.from.name, it.type, problems, r.name), ...(vp ? { patch: vp } : {}) }, note: it.printed });
         } else if (way === "data" && it.from) {
           // where compendium.get's answer holds the entry's system data and its effects (the trial read it: methods.json "data")
           const at = (p) => ({ $from: `${sid}-src.${p}` });
-          steps.push({ id: `${sid}-src`, read: "compendium.get", params: { pack: it.from.pack, entryId: { $id: { compendium: it.from.name, pack: it.from.pack } }, include: ["effects"] } });
+          steps.push({ id: `${sid}-src`, read: "compendium.get", params: { pack: it.from.pack, entryId: entryRef(index, it.from.pack, it.from.name, it.type, problems, r.name), include: ["effects"] } });
           const data = { name: finalName(it), type: it.type, system: at(methods.data?.system ?? "entry.system") };
           if (it.effects) data.effects = at(methods.data?.effects ?? "entry.effects");          // only an entry that has some
           steps.push({ id: sid, command: "actor.item.create", params: { actorId: actorRef, data }, note: it.printed });

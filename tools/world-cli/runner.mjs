@@ -219,8 +219,9 @@ function checkRefs(v, earlier, at, err, ctx) {
       const keys = Object.keys(spec ?? {});
       if (typeof spec?.compendium !== "string" || !spec.compendium) return err(`${at}: {"${word}": {"compendium": "Exact entry name", ...}}`);
       if (!spec.pack === !spec.from) err(`${at}: a compendium lookup names "pack" (the pack id) or "from" (the module or system id), one of them`);
-      for (const k of keys) if (!["compendium", "pack", "from", "type"].includes(k)) err(`${at}: unknown field "${k}" in a compendium lookup`);
+      for (const k of keys) if (!["compendium", "pack", "from", "type", "entryType"].includes(k)) err(`${at}: unknown field "${k}" in a compendium lookup`);
       if ("type" in spec && typeof spec.type !== "string") err(`${at}: "type" is a document type such as Item or Actor`);
+      if ("entryType" in spec && (typeof spec.entryType !== "string" || !spec.entryType)) err(`${at}: "entryType" is the entry's own type, such as trait, talent or npc`);
     } else {
       const spec = v.$id;
       if (!spec || typeof spec !== "object") return err(`${at}: {"$id"} holds {"<family>": "Exact name"}`);
@@ -337,12 +338,23 @@ async function lookupCompendium(eng, spec, want) {
   const packs = spec.pack ? [spec.pack]
     : (await eng.listAll("compendium.list")).filter((p) => p.packageName === spec.from && (!spec.type || p.type === spec.type)).map((p) => p.id);
   if (!packs.length) throw new StopError(`compendium lookup "${name}": no pack ${spec.pack ?? `from ${spec.from}${spec.type ? ` of type ${spec.type}` : ""}`}`);
-  const hits = [];
+  let hits = [];
   for (const pack of packs) {
-    const rows = await eng.listAll("compendium.index", { pack, name, exact: true });
-    for (const e of rows) if (e.name === name) hits.push({ pack, id: e.id });
+    const rows = await eng.listAll("compendium.index", { pack, name, exact: true, ...(spec.entryType ? { fields: ["type"] } : {}) });
+    for (const e of rows) if (e.name === name) hits.push({ pack, id: e.id, type: e.type ?? null });
   }
-  if (hits.length !== 1) throw new StopError(`compendium lookup "${name}" ${spec.pack ? `in ${spec.pack}` : `in ${spec.from}`}: ${hits.length ? `${hits.length} matches (${hits.map((h) => `${h.pack} ${h.id}`).join(", ")}): name the pack` : "no match"}`);
+  // "entryType": one pack can hold several entries of one name, each its own type (Frenzy the trait, the talent and
+  // the psychology); the entry's type comes from the index, or from the entry itself when the index leaves it out
+  if (spec.entryType) {
+    const typed = [];
+    for (const h of hits) {
+      const t = h.type ?? findDoc(await eng.call("compendium.get", { pack: h.pack, entryId: h.id }))?.type ?? null;
+      if (t === spec.entryType) typed.push(h);
+    }
+    hits = typed;
+  }
+  const more = spec.entryType ? "" : spec.pack ? ": name its entryType" : ": name the pack, or its entryType";
+  if (hits.length !== 1) throw new StopError(`compendium lookup "${name}"${spec.entryType ? ` (${spec.entryType})` : ""} ${spec.pack ? `in ${spec.pack}` : `in ${spec.from}`}: ${hits.length ? `${hits.length} matches (${hits.map((h) => `${h.pack} ${h.id}`).join(", ")})${more}` : "no match"}`);
   return want === "pack" ? hits[0].pack : hits[0].id;
 }
 

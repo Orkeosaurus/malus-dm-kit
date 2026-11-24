@@ -484,3 +484,18 @@ test("nth picks one of several things of one name inside a document (the rehears
   assert.ok(lint(base([{ id: "x", remove: { "actor.item": { $id: { "actor.item": "Armour", of: "Trial NPC", nth: -1 } }, of: "Trial NPC" } }]), { registry, rules }).errors.some((e) => /"nth" is a whole number/.test(e)));
   assert.ok(lint(base([{ id: "x", command: "actor.update", params: { actorId: { $id: { actor: "Trial NPC", nth: 0 } }, patch: { name: "X" } } }]), { registry, rules }).errors.some((e) => /"nth" is for things inside/.test(e)));
 });
+
+test("entryType picks one of several entries of one name in one pack (Frenzy the trait, the talent and the psychology)", async () => {
+  const packs = [{ id: "wfrp4e-core.items", label: "Items", type: "Item", packageName: "wfrp4e-core", entries: [
+    { _id: "cFrP", name: "Frenzy", type: "psychology" }, { _id: "cFrT", name: "Frenzy", type: "talent" }, { _id: "cFrX", name: "Frenzy", type: "trait" }] }];
+  const step = (extra) => ({ id: "import", command: "actor.item.import-from-compendium",
+    params: { actorId: { $id: { actor: "Trial NPC" } }, pack: "wfrp4e-core.items", entryId: { $id: { compendium: "Frenzy", pack: "wfrp4e-core.items", ...extra } } } });
+  const { run, world } = setup({ packs, docs: { actor: [{ id: "aNpc", name: "Trial NPC", type: "npc" }] } });
+  const three = await run(base([step({})]));
+  assert.equal(three.ok, false);
+  assert.match(JSON.stringify(three), /3 matches .*name its entryType/);
+  const r = await run(base([step({ entryType: "trait" })]));
+  assert.equal(r.ok, true, JSON.stringify(r.steps));
+  assert.deepEqual(world.find("actor", "aNpc")._item.map((i) => [i.name, i.type]), [["Frenzy", "trait"]]);
+  assert.ok(lint(base([step({ entryType: "" })]), { registry, rules }).errors.some((e) => /"entryType" is the entry's own type/.test(e)));
+});
