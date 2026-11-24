@@ -27,7 +27,7 @@ function sheetFrom(e, { drop = [] } = {}) {
     const adv = r.kind === "skill" && r.total !== undefined ? r.total - e.numbers[r.characteristic] : r.kind === "talent" ? (r.times ?? 0) : 0;
     items.push({ name, type: r.type ?? "trapping", spec: r.kind === "trait" ? String(r.spec ?? "") : "", adv, qty: r.qty ?? 0, effects: r.effects ?? 0 });
   }
-  return { name: e.sheet, folder: "Ladder", binned: false, numbers: { ...e.numbers }, items, autoCalc: e.sheet === SHEETS.c ? { "flags.autoCalcWounds": false } : {} };
+  return { name: e.sheet, folder: "Ladder", binned: false, numbers: { ...e.numbers }, items, autoCalc: /^Trial sheet C/.test(e.sheet) ? { "system.settings.autoCalc.wounds": false } : {} };
 }
 function world(p, { hang = {}, drop = {}, windows = [] } = {}) {
   const runs = {}, sheets = [];
@@ -71,7 +71,8 @@ test("the trial writes four files and a tidy one that lint clean, from Core entr
   assert.ok(a.steps.some((s) => s.remove && s.note === "trait Ranged (50): the base's, not in the book's block"));
   assert.ok(a.steps.some((s) => s.command === "actor.item.update" && s.note === "Weapon +9"));
   assert.equal(a.steps[2].params.patch.system.characteristics.s.initial, 37 - 5, "Very Strong's +5 comes off the initial");
-  assert.equal(c.steps[2].params.patch.flags.autoCalcWounds, false);
+  assert.equal(c.steps[2].params.patch.system.settings.autoCalc.wounds, false);
+  assert.equal(c.steps[2].params.patch.flags.autoCalcWounds, undefined);
   assert.equal(c.steps[2].params.patch.system.status.wounds.max, p.expected.c.numbers.w);
   assert.equal(p.expected.c.numbers.w, p.expected.a.numbers.w + 3);
   assert.ok(d.steps.some((s) => s.command === "actor.item.create" && s.note === "Acute Sense"));
@@ -144,7 +145,7 @@ test("a question left open, a wrong number or Wounds still summed by the sheet f
   assert.equal(v.passed, false);
   assert.match(v.results.find((r) => r.what === "sheet A").text, /S 42 not 37/);
   w = world(p);
-  w.readback.sheets.find((s) => s.name === SHEETS.c).autoCalc = { "flags.autoCalcWounds": true };
+  w.readback.sheets.find((s) => s.name === SHEETS.c).autoCalc = { "system.settings.autoCalc.wounds": true };
   v = judge({ expected: p.expected, ...w, probe: TRIAL_PROBE, methods, day: DAY });
   assert.equal(v.passed, false);
 });
@@ -167,4 +168,23 @@ test("the tidy file bins every trial sheet, and lints clean", () => {
   assert.deepEqual(tidy.change.steps.map((s) => s.bin.actor), [SHEETS.a, SHEETS.b, SHEETS.c, SHEETS.d]);
   assert.ok(tidy.change.steps.every((s) => s.bin.in === "Ladder"));
   assert.deepEqual(lint(tidy.change, { registry, rules, fileName: tidy.name }).errors, []);
+});
+
+test("a probe's switch is taken only where it saw a yes/no: round 1's leftover flag at null leaves methods.json's", () => {
+  const base = readJson(new URL("../adventure/methods.json", import.meta.url));
+  const round1 = { ...TRIAL_PROBE, woundsSwitch: "flags.autoCalcWounds" };
+  assert.equal(withProbe(base, round1).wounds.autoCalc, "system.settings.autoCalc.wounds");
+  assert.equal(withProbe({ ...base, wounds: { autoCalc: "x.y" } }, TRIAL_PROBE).wounds.autoCalc, "system.settings.autoCalc.wounds");
+});
+
+test("a second round has its own file names and sheet names, so no step is skipped and each tidy finds its own", () => {
+  const p = trialChanges({ index: JSON.parse(JSON.stringify(TRIAL_INDEX)), methods, day: `${DAY}-r2`, aliases: {} });
+  assert.deepEqual(p.files.map((f) => f.name), ["a-import", "b-data", "c-wounds", "d-asks", "tidy"].map((w) => `${DAY}-r2-adventure-loader-trial-${w}.json`));
+  for (const { name, change } of p.files) assert.deepEqual(lint(change, { registry, rules, fileName: name }).errors, [], name);
+  assert.equal(p.expected.a.sheet, "Trial sheet A r2 (import)");
+  assert.deepEqual(p.files.at(-1).change.check.map((c) => c.params.name), Object.values(p.expected).map((e) => `(bin) ${e.sheet}`));
+  const { runs, readback } = world(p);
+  const v = judge({ expected: p.expected, readback, runs, probe: TRIAL_PROBE, methods, day: `${DAY}-r2` });
+  assert.equal(v.passed, true, v.results.map((r) => `${r.verdict} ${r.what}: ${r.text}`).join("\n"));
+  assert.equal(v.methods.trial.date, DAY);
 });

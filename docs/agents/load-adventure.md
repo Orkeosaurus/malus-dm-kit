@@ -161,6 +161,20 @@ again from the PC's own index and stops if the committed files differ from it. I
 `trial-report.json` and `methods-suggested.json` in
 `C:\Users\daldr\FoundryMCP\world-change-runs\adventure-loader-trial\`.
 
+**A round again.** After a fix, the trial runs as a new round: `trial.mjs files ... --round 2
+--write` writes `<date>-r2-adventure-loader-trial-...` files with sheets named "Trial sheet A r2
+(import)" and so on. New names, because World CLI skips a step a file already did (by name and
+content), and round 1's sheets are in the bin by then. `check` judges the newest round.
+
+What round 1 found (2026-11-24, at 0cceefc): every printed kind went on clean both by import and
+from data, including a base skill and trait updated, a grouped skill, a specialisation made from
+the Core's blank grouped entry ("Lore ()", renamed), a trait with a rating, a talent with an effect,
+a weapon and a plain trapping. Acute Sense hangs made from data as well as imported (its Item
+Dialog asks which sense): such items are a `hand` gap. WFRP4e 10 keeps the Wounds switch at
+`system.settings.autoCalc.wounds`; the Core Human also carries a leftover `flags.autoCalcWounds`
+at null, which the first probe took, so sheet C's Wounds stayed at the Core sum. The probe now
+takes only a switch it saw as a yes/no.
+
 **Back in the cloud**, stage those two. Copy `methods-suggested.json` over
 `tools/adventure/methods.json` when `"trial"` is set (keep the `note`), commit, and tell Dustin in
 one line what passed and which kinds need a hand on the sheet (a gap kind `hand`). When the trial
