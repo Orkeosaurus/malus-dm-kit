@@ -32,6 +32,8 @@ the whole design; read it before building. It and the issue hold no story detail
     now on the PC, because session one needs Night of Blood back. COORDINATOR: place it so.
 13. A finished adventure keeps its maps, sheets and cards; clearing out only on his word, into the bin.
 
+Design thread resolved 2026-11-24 on his word ("ok"). The build starts on "start 55".
+
 **Settled, told to him:** he never reviews a load's output (replies and memory give counts only); actors
 only from a stat block; nothing GM-only in a Foundry journal; book text out of the repo.
 

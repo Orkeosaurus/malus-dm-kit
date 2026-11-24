@@ -1,9 +1,9 @@
 ---
 name: session-opening-build
-description: Session opening (#27) is LIVE - PC step PASSED 2026-11-23 at 904cf07; theme = the Barry Lyndon Sarabande (Claude's pick on Dustin's "pick one"), sound test owed with his click; the minimized-window finding (#52); the readings I chose
+description: Session opening (#27) is LIVE - PC step PASSED 2026-11-23 at 904cf07; theme = the Barry Lyndon Sarabande (Claude's pick; Dustin 11-24 "yes" to the piece and its level), proven with sound; the minimized-window finding (#52); the readings I chose
 metadata:
   type: project
-  modified: 2026-11-23T13:49:00.423Z
+  modified: 2026-11-24T06:03:12.857Z
 ---
 
 Thread "Build the spoken session opening" built #27 from [[session-opening-design]] (six answers "recc", don't
@@ -23,8 +23,8 @@ one line.
 
 **Its PC steps (2026-11-23/24):** PROVEN WITH SOUND. Dustin said "go" then "i hear it"; every check of the theme passed
 in Foundry at 4b76eac (starts with the card, dips under the narrator, ends with the opening), in two runs, never in
-one clean run: the Foundry window got covered again and ran slow (#52). He has not yet said whether he likes the
-piece or its level (volume 28). Test: `node dm-kit/build-test/session-opening/test-opening.mjs --only 4 --sound`
+one clean run: the Foundry window got covered again and ran slow (#52). Dustin 11-24: "yes" to the piece and
+its level (volume 28) and to closing the thread; don't re-ask. Test: `node dm-kit/build-test/session-opening/test-opening.mjs --only 4 --sound`
 (Foundry window in front); `--only 0 --keep` only prints what that window is doing.
 
 **Found on the way (issue #52, open, my comment of 2026-11-23):** with the Foundry app minimized and silent, the
