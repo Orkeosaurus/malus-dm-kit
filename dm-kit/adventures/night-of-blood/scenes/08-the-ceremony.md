@@ -8,8 +8,8 @@ mood: cellar or dungeon
 ---
 ## What is here
 
-- The `hidden shrine` with its statue and pattern (see `07-cellar-and-shrine.md`); the slab in
-  the `beer cellar` is up (p. 7).
+- The `hidden shrine`, statue and pattern (`07-cellar-and-shrine.md`); the slab in the
+  `beer cellar` is up (p. 7).
 - Upstairs, the common room's window and door (`06-upstairs.md`).
 
 ## Who is here at the start
@@ -19,8 +19,8 @@ mood: cellar or dungeon
 - `grat`, 1, in the hidden shrine, hidden, chanting, if he is alive (pp. 5, 8).
 - `wilhem`, 1, in the hidden shrine, hidden, in the rite (p. 8).
 - `fagor`, 1, first at the common room door upstairs, listening; then back down to chant, or hiding in the inn (p. 8).
-- `Horror`, 1, not yet here: the statue turns into it if nobody stops the rite (p. 8).
-- `Blue Horror`, 2, not yet here: they appear when the Horror splits (p. 9).
+- `Horror`, 1, not yet here: the statue becomes it unless the rite is stopped (p. 8).
+- `Blue Horror`, 2, not yet here: they come when the Horror splits (p. 9).
 
 ## Put them in
 
@@ -45,12 +45,12 @@ mood: cellar or dungeon
    that time Hans sacrifices two people as the rite demands (p. 8).
 4. As it starts, Fagor creeps up and listens at the party's door. If he thinks they are awake, or
    their door is open, he goes back down and warns the rest; they shut the slab and carry on.
-   Given a chance he lurks in the inn to strike at anyone alone, from behind. If all
+   Given a chance he lurks in the inn to strike anyone alone from behind. If all
    seems quiet he goes down and joins in (p. 8).
 5. Unless the party steps in, the statue becomes the Daemon. Describe it from the book (p. 8) in
    your own words: a Horror of Tzeentch, shapeless and pink and blue, all faces and claws.
 6. Hans never learned the binding, so the Daemon turns on him and the mutants first, means to kill
-   everything it sees, and chases anyone who runs once it has torn apart whoever is close (p. 8).
+   all it sees, and chases anyone who runs once it has torn apart those close (p. 8).
 7. It bites and rakes with its claws. In the shrine it ignores its Unstable trait (p. 9).
 8. Split: a Critical Wound, or losing all its Wounds, splits it into two smaller Blue Horrors;
    cast them where it stood (p. 9).
@@ -72,8 +72,12 @@ None.
 
 ## Fights
 
-- The cult and the mutants left alive; the Horror, then two Blue Horrors; all at the book's
+- The cult and any mutants left alive; the Horror, then two Blue Horrors; all at the book's
   numbers (pp. 8-9).
+- The Horror (p. 8): WS 50, T 35, W 15; Corruption (Moderate), Daemonic 8+, Fear 2, Split,
+  Unstable (ignored in the shrine), claws Weapon +8.
+- Each Blue Horror (p. 9): WS 30, T 30, W 12; Corruption (Moderate), Daemonic 9+, Fear 1,
+  Unstable, claws Weapon +6.
 
 ## Ways on
 

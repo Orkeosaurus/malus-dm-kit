@@ -1,0 +1,206 @@
+{
+ "questions": [
+  {
+   "n": 1,
+   "q": "Which two kinds of creature hunt in the forest at the start, and how many of each?",
+   "a": "Two Beastmen and four Mutants, hunting a stag.",
+   "page": 3
+  },
+  {
+   "n": 2,
+   "q": "What happens if the party stops and waits out the storm on the road?",
+   "a": "Within half an hour or so the baying turns toward them, ends when the stag is pulled down, then the band watches, surrounds them if it can and attacks; more attacks come through the night unless they move on.",
+   "page": 3
+  },
+  {
+   "n": 3,
+   "q": "How can the Mutants of the hunting band be made to flee, and on what test?",
+   "a": "If both Beastmen are killed or subdued, each Mutant flees if it fails a Challenging (+0) Willpower Test.",
+   "page": 3
+  },
+  {
+   "n": 4,
+   "q": "How long before the road or river gets bad, and what then?",
+   "a": "About half an hour of reasonable progress; then it is a crawl and each stretch needs another Challenging (+0) test (Drive, Ride or Sail) to avoid a mishap (lame horses, bogged vehicles, boats driven into the bank).",
+   "page": 4
+  },
+  {
+   "n": 5,
+   "q": "What is wrong at the ferry, and what can a Perception Test show there?",
+   "a": "The raft is on the party's side but its ropes are cut; the building is wrecked and the keeper gone, with 12 shillings and 42 pennies in a bag. A Challenging (+0) Perception Test on the blood by the door shows a body was dragged out.",
+   "page": 4
+  },
+  {
+   "n": 6,
+   "q": "Who is Hans Jinkerst, and who sent him and why?",
+   "a": "A charlatan Chaos cultist posing as a road warden, sent by the Writhers in the Dark to reconsecrate the hidden shrine of Tzeentch under the inn's cellar.",
+   "page": 4
+  },
+  {
+   "n": 7,
+   "q": "What gives Hans away, what test notices it, and what does he say about it?",
+   "a": "A bloodstain low on the back of his stolen uniform; an Average (+20) Perception Test by someone placed to see it. He claims two Bandits attacked him earlier and will let nobody examine the 'wound'.",
+   "page": 4
+  },
+  {
+   "n": 8,
+   "q": "What are the four inn mutants called, and what is notable about each?",
+   "a": "Grat: spider legs with suckers (Wallcrawler), eating a stable boy. Otto: hugely fat, plays the landlord. Fagor: bulging eyes, cleans up blood. Wilhem: a skull for a face, causes Fear 1.",
+   "page": 5
+  },
+  {
+   "n": 9,
+   "q": "What happens when the stable door is opened, and how can it be prevented or survived?",
+   "a": "The six terrified horses bolt. Average (+20) Animal Training (Horse) or Challenging (+0) Charm Animal stops them; others risk trampling, avoided with an Average (+20) Dodge; a trampled character takes 1d10+4 damage to the leg. Getting them back in needs a Hard (-20) Charm Animal Test.",
+   "page": 5
+  },
+  {
+   "n": 10,
+   "q": "Where does Grat go when discovered in the stables, and how does the roof matter?",
+   "a": "Up onto the roof, hiding behind the ridge. Spotting him needs a Challenging (+0) Perception Test; he fights to the death. The roof is slippery: a Challenging (+0) Athletics Test or slip, and another one to catch the trapdoor edge instead of falling 5 yards.",
+   "page": 6
+  },
+  {
+   "n": 11,
+   "q": "How does Otto receive the party, and how do he and Hans behave?",
+   "a": "Otto, nervous and fingering his apron, claims the inn is full and a coach party has retired, but grudgingly lets them stay and serves in unwashed tankards. Hans, by the fire, questions them as a road warden suspecting bandits, and says the ferry was raided by bandits.",
+   "page": 6
+  },
+  {
+   "n": 12,
+   "q": "What is in the stew and how can the party spot it and what does it do?",
+   "a": "Kurts, two doses per bowl. Noticing the taste needs a Very Hard (-30) Perception Test (automatic with Acute Sense (Taste)); naming it needs a Challenging (+0) Lore (Herbs) or Easy (+40) Lore (Poison) Test. One dose gives Fatigued, two Unconscious, taking effect after 2d10+Toughness Bonus minutes and lasting 1d10 hours (cut by Endurance).",
+   "page": 7
+  },
+  {
+   "n": 13,
+   "q": "What can a character overhear at the bar and who holds the drug afterward?",
+   "a": "Hans telling Otto to drug the travellers' food as Tzeentch will welcome their souls; Hans gives Otto the phial, so Otto holds it afterward.",
+   "page": 7
+  },
+  {
+   "n": 14,
+   "q": "What does the party find upstairs, and how hard are the locks?",
+   "a": "A stripped hallway (carpet removed, floor mopped), a dirty common room Otto locks them in (Challenging (+0), SL 2), and four bedrooms locked at SL 3, one with two bloodstained beds and drag marks that stop at the sill.",
+   "page": 7
+  },
+  {
+   "n": 15,
+   "q": "Where is the shrine entrance and how can it be found?",
+   "a": "Under a loose paving slab in the cellar, closed when the party arrives and opened during the ceremony; found by following blood stains or a Challenging (+0) Perception Test.",
+   "page": 7
+  },
+  {
+   "n": 16,
+   "q": "Who is in the shrine besides the statue, and what treasure is there?",
+   "a": "Five living bound captives (the true landlord and his wife, a pair of servants, a coachman) and the heaped bodies of a coachman, three artisans and the Halfling cook. A locked box (Difficult (-10), SL 3) with 10GC 29/15, and a Potion of Strength behind a loose stone found by an Average (+20) Perception Test.",
+   "page": 7
+  },
+  {
+   "n": 17,
+   "q": "What does the statue do, and how can it be destroyed?",
+   "a": "It is a two-foot Tzeentch statue on a shifting floor pattern; watching it needs a Challenging (+0) Cool Test or 1 Corruption point. It has T 5 and W 5; unless it is destroyed within a single Round the guardian Daemon appears. Once the Daemon dies the statue breaks easily.",
+   "page": 8
+  },
+  {
+   "n": 18,
+   "q": "What is the ceremony's timing and what does Fagor do?",
+   "a": "Half an hour after the kurts should have worked, Otto fetches Grat; the rite then lasts half an hour with two human sacrifices. Fagor listens at the guests' door; if suspicious he warns the others, otherwise he joins the chant, and if given the chance he hides and strikes from behind at anyone left alone.",
+   "page": 8
+  },
+  {
+   "n": 19,
+   "q": "What are the Daemon's key traits, and what happens when it is hurt?",
+   "a": "Horror: Fear 2, Daemonic 8+, Split, Unstable (ignored while in the shrine room), Weapon +8 claws. On a Critical Wound or reaching 0 Wounds it splits into two Blue Horrors (Fear 1, Weapon +6 claws). It attacks Hans and the Mutants first, since Hans cannot bind it.",
+   "page": 9
+  },
+  {
+   "n": 20,
+   "q": "Who arrives at dawn, what do they assume, and what experience is awarded?",
+   "a": "Four road wardens, who assume the worst unless shown mutant bodies, captives or other proof, and insist the party go with them to town. Awards: 50-75 for roleplaying, 30 for dealing with the Mutants, 50 for destroying the Statue/Daemon, 25 for dealing with the wardens' suspicions.",
+   "page": 9
+  }
+ ],
+ "marks": [
+  {
+   "n": 1,
+   "mark": "right"
+  },
+  {
+   "n": 2,
+   "mark": "right"
+  },
+  {
+   "n": 3,
+   "mark": "right"
+  },
+  {
+   "n": 4,
+   "mark": "right"
+  },
+  {
+   "n": 5,
+   "mark": "right"
+  },
+  {
+   "n": 6,
+   "mark": "right"
+  },
+  {
+   "n": 7,
+   "mark": "right"
+  },
+  {
+   "n": 8,
+   "mark": "right"
+  },
+  {
+   "n": 9,
+   "mark": "right"
+  },
+  {
+   "n": 10,
+   "mark": "right"
+  },
+  {
+   "n": 11,
+   "mark": "right"
+  },
+  {
+   "n": 12,
+   "mark": "right"
+  },
+  {
+   "n": 13,
+   "mark": "right"
+  },
+  {
+   "n": 14,
+   "mark": "right"
+  },
+  {
+   "n": 15,
+   "mark": "right"
+  },
+  {
+   "n": 16,
+   "mark": "right"
+  },
+  {
+   "n": 17,
+   "mark": "right"
+  },
+  {
+   "n": 18,
+   "mark": "right"
+  },
+  {
+   "n": 19,
+   "mark": "right"
+  },
+  {
+   "n": 20,
+   "mark": "right"
+  }
+ ]
+}

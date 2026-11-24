@@ -13,7 +13,7 @@ inn beside a river ferry.
 The truth: a century and more ago cultists met on the inn's site. They were driven off, but the
 authorities never found their secret shrine to Tzeentch beneath the cellar, and the present
 landlord has no idea it is there. A Tzeentchian cult, the Writhers in the Dark, remembers. They
-sent Hans Jinkerst, a cultist in a dead road warden's uniform, to make the shrine holy again.
+sent Hans Jinkerst, a cultist in a stolen road warden's uniform, to make the shrine holy again.
 Tonight Hans drugged the inn's supper with kurts, let a band of mutants in at the main gate once
 everyone was asleep, and took the inn and the ferry. Some victims are dead; the survivors lie
 bound below, kept for sacrifice. The mutants mean to wake the shrine's guardian with a ceremony.
