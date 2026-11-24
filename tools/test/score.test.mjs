@@ -188,7 +188,7 @@ test("opening tracks: an id, a link, {id, title} or {find}; empty or missing is 
     { id: "DDDDDDDDDDD", title: "Mine" }, { id: "AAAAAAAAAAA", title: "Over the hills" }]);
   assert.deepEqual(sc.openingTracks({ tracks: [] }, live), []);
   assert.deepEqual(sc.openingTracks(undefined, live), []);
-  assert.deepEqual(LIB.opening.tracks, [], "the library ships it empty until Dustin names one");
+  assert.equal(sc.openingTracks(LIB.opening, live).length, 1, "the library names one piece, the same every session");
 });
 
 // ---------- 2. levels ----------
@@ -474,7 +474,7 @@ test("a theme over fight music: the fight's end under the theme means the theme'
 test("asked music holds the score; stop or hold false lets it go again; hold true switches it off", async () => {
   const t = engine();
   const w = await t.score.hand({ want: "sorrow" });
-  assert.match(w, /^layer 1: "sorrow" music, 9 tracks shuffled; now ".*"\. The score is held until it is stopped or \{action: "score", hold: false\}$/);
+  assert.match(w, /^layer 1: "sorrow" music, 8 tracks shuffled; now ".*"\. The score is held until it is stopped or \{action: "score", hold: false\}$/);   // the Sarabande is the opening's
   assert.ok(t.ids().includes("Jz8Y9lXyTNw"), "The End, when asked for");
   const inn = t.scene("s1", "Inn", { mood: "tavern" });
   assert.match(await t.score.arrive(inn), /^held: music Dustin asked for is playing, so arrival music "peace" for "Inn" doesn't start$/);
@@ -787,7 +787,7 @@ test("the PC test's own track plays instead of the library's, even when the libr
 });
 
 test("empty tracks: silence and no error, and nothing to end", async () => {
-  const t = engine();                                        // the library as it ships
+  const t = engine({ lib: withOpening([]) });                // a library that names none
   assert.equal(await opening(t), "the opening has no theme: silence");
   assert.equal(t.L1.playlist.length, 0);
   assert.equal(t.S.failure, null);

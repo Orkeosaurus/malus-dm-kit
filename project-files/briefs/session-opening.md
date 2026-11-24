@@ -361,3 +361,20 @@ Still owed, both to Dustin and neither holds the build:
 Seen and left: the sandbox DM's recap retold older sandbox tests that are in its one long
 conversation (the sandbox has no session's end), with one line from this run's scene. In the campaign
 a recap covers the session it closes.
+
+### The theme (2026-11-23): the Sarabande from Barry Lyndon
+
+Dustin, asked to name a track: "got any ideas", then "pick one" and "dont have to be in the playlist".
+Claude's pick, from his own playlist: "Barry Lyndon - Sarabande (Main Title)" (`Intg4dmkZa4`), now
+in `music-library.json` `opening.tracks`. Why: only the first 30 to 40 seconds are heard, quietly
+under the narrator, so the piece needs a strong first bar and no singing; it is already one he
+chose, and it plays in Foundry Tube. Changing it is one line in that file.
+
+- As the opening's theme it leaves the "court" and "sorrow" cues and the "foundry" shuffle
+  (`score.js` and `soundscape.js` keep the opening's track out of both); its tags stay, so it goes
+  back by itself if another track is named.
+- The node tests no longer count on an empty slot or a fixed number of tracks.
+- The PC test's check 4 reads the library: with a track named it expects the score's trail to show
+  the opening taking it, and `--sound` plays the library's own track under the opening (the
+  Gamemaster window open, one click): `node dm-kit/build-test/session-opening/test-opening.mjs
+  --only 4 --sound`. `--theme <video id>` still plays a test track.

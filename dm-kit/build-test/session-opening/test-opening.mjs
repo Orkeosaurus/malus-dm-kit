@@ -4,8 +4,9 @@
 //   node dm-kit/build-test/session-opening/test-opening.mjs                 the six checks (about six sandbox DM turns
 //                                                                           and two judge calls: about 15 minutes)
 //   node dm-kit/build-test/session-opening/test-opening.mjs --only 1,2,3,6  some of them (0, the setup, always runs)
-//   --theme <video id or link>  check 4 with a test track (POST /opening tracks, never written to the library): needs
-//                               the Gamemaster window (Foundry app) open and one click in it, so it waits for Dustin
+//   --sound                     check 4 with sound, the music library's own track: needs the Gamemaster window (Foundry
+//                               app) open and one click in it, so it waits for Dustin (--only 4 --sound is the short run)
+//   --theme <video id or link>  the same with a test track (POST /opening tracks, never written to the library)
 //   --no-player                 no headless "Dustin (Player)" login for the card on a player's screen
 //   --keep                      no sandbox reset at the end
 // Checks:
@@ -16,9 +17,9 @@
 // 2. the DM carries on: bridge.log shows the block in its prompt, its reply came after the clip, and a judge reads it:
 //    no retelling, one named player asked one question, the scene set;
 // 3. once: a second session-start check plays nothing; POST /opening plays it again;
-// 4. the theme: with the library's slot empty, silence, the score's trail says so and no error in the table window's
-//    console (the Claude login's, read from check 0 on); with --theme, the track starts under the card, dips under the
-//    voice and ends with the opening;
+// 4. the theme: the score's trail shows the library's track taken for the opening (with the library's slot empty:
+//    silence, and the trail says so) and no error in the table window's console (the Claude login's, read from check 0
+//    on); with --sound or --theme, the track starts under the card, dips under the voice and ends with the opening;
 // 5. the DM writes one: after a short scene with a whisper and a hidden roll planted, the test card's order "Write
 //    tonight's recap for the Journal, then start a ready check for the session's start" gives a recap file whose
 //    "previously" is 60 to 90 words, starts "Previously", holds neither planted secret, and gives no PC a line, a
@@ -47,6 +48,9 @@ const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.a
 const ONLY = arg("--only") ? new Set(arg("--only").split(",").map((x) => x.trim())) : null;
 const on = (n) => !ONLY || ONLY.has(String(n));
 const THEME = arg("--theme");
+const SOUND = process.argv.includes("--sound");
+// the music library's own tracks for the opening, as the file on disk names them (null: the file can't be read)
+const libraryTheme = () => { try { return JSON.parse(fs.readFileSync(path.join(KIT, "foundry", "music-library.json"), "utf8").replace(/^\uFEFF/, "")).opening?.tracks ?? []; } catch { return null; } };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const TEST_ID = `recap-${today()}-opening-test`;
 const TEST_FILE = path.join(SB_HANDOUTS, `${TEST_ID}.json`);
@@ -284,14 +288,24 @@ try {
 
   // ---------- 4. the theme ----------
   if (on(4)) {
+    if (runId) await until(async () => (await stateNow(999999)).opening, (o) => !o, 120000, 1000);   // check 1's opening is over
     const lv = await levels();
     const trail = (lv?.score?.trail ?? []).join("\n");
-    check(/opening op-\d+: no theme, silence/.test(trail), "4. with the library's slot empty: silence, and the score's trail says so", trail.split("\n").slice(-6));
+    const own = libraryTheme();
+    const named = (own ?? []).map((x) => (typeof x === "string" ? x : x?.title || x?.id || x?.find || "?"));
+    if (own === null) fail("4. dm-kit/foundry/music-library.json reads");
+    else if (!own.length) check(/opening op-\d+: no theme, silence/.test(trail), "4. with the library's slot empty: silence, and the score's trail says so", trail.split("\n").slice(-6));
+    else {
+      info(`4. the library names the opening's theme: ${named.join(", ")}`);
+      const last = trail.split("\n").filter((l) => /opening op-\d+/.test(l)).pop() ?? "";
+      check(/opening op-\d+$/.test(last), "4. the score took the library's track for the opening (its trail says so)", trail.split("\n").slice(-8));
+    }
     const gm = table.gms.some((n) => n !== "Claude");
     if (gm) info("4. the Gamemaster login is in, so its window is the table's: the console read is the Claude login's");
     const errs = await page.ev("globalThis.__openingTest ?? null");
     check(Array.isArray(errs) && !errs.length, `4. no error from the opening or the score in the ${gm ? "Claude login's" : "table window's"} console`, errs);
-    if (!THEME) info("4. the test track half was not run: run with --theme <video id> with the Gamemaster window open, and click once in it");
+    if (!THEME && !SOUND) info(`4. the sound half was not run: run with ${own?.length ? "--sound" : "--theme <video id>"} with the Gamemaster window open, and click once in it`);
+    else if (!THEME && !own?.length) fail("4. --sound plays the library's own track, and the library names none (use --theme <video id>)");
     else {
       let l = await levels();
       if (l?.locked) {
@@ -301,8 +315,9 @@ try {
       if (l?.locked) fail("4. sound was unlocked in the table's window (no click came)");
       else {
         await waitIdle();
-        const r = await post("/opening", { mode: MODE, tell: false, tracks: [THEME] });
-        check(r?.ok && r.opening?.tracks?.length === 1, "4. POST /opening with the test track", r);
+        const r = await post("/opening", THEME ? { mode: MODE, tell: false, tracks: [THEME] } : { mode: MODE, tell: false });
+        if (THEME) check(r?.ok && r.opening?.tracks?.length === 1, "4. POST /opening with the test track", r);
+        else check(r?.ok && !r.opening?.tracks, "4. POST /opening plays it again, with the library's track", r);
         const under = await until(levels, (x) => x?.score?.cur === "opening", 15000, 500);
         check(under?.score?.cur === "opening" && under.score.level === "story", "4. the track starts under the card, at a story cue's level", under?.score);
         const dip = await until(levels, (x) => typeof x?.voice === "number" && x.voice < 0.75, 30000, 300);
@@ -310,6 +325,10 @@ try {
         await until(async () => (await stateNow(999999)).opening, (o) => !o, 120000, 1000);
         const after = await until(levels, (x) => x?.score && x.score.cur !== "opening", 15000, 500);
         check(after?.score?.cur !== "opening" && /ended \(the opening is over\)/.test((after?.score?.trail ?? []).join("\n")), "4. it ended with the opening (a 3 s fade)", after?.score);
+        const tr = after?.score?.trail ?? [];
+        const from = tr.findLastIndex((x) => x.includes(`opening ${r?.opening?.id}`));
+        const plays = from >= 0 ? tr.slice(from).find((x) => /the opening's theme plays "/.test(x)) : null;
+        check(!!plays, `4. YouTube played it${plays ? `: ${plays.replace(/^\S+\s/, "")}` : ""}`, tr.slice(-8));
       }
     }
   }

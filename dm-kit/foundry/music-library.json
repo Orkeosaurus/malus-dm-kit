@@ -167,8 +167,10 @@
   "title": "",
   "when": "under the title card and the spoken opening",
   "volume": 28,
-  "note": "The session opening's theme (issue #27): one piece of Dustin's own music, the same every session; a video id, a YouTube link, {id, title} or {find}. Empty tracks: silence. It never plays in a cue or a named music shuffle.",
-  "tracks": []
+  "note": "The session opening's theme (issue #27): one piece of Dustin's own music, the same every session; a video id, a YouTube link, {id, title} or {find}. Empty tracks: silence. It never plays in a cue or a named music shuffle. Dustin, 2026-11-23: 'pick one'; Claude picked the Sarabande.",
+  "tracks": [
+   {"id": "Intg4dmkZa4", "title": "Barry Lyndon - Sarabande (Main Title)"}
+  ]
  },
  "score": {
   "note": "The score (brief project-files/briefs/music-fit.md): the game plays the track that fits a moment on layer 1 by itself. cues: the kinds of moment (says = when; kind foe | fight | place | story; volume 0-100; heavy fight | always = when heavy tracks may play; minutes = how long a story cue lasts (default 10; an arrival 4); tracks = how many tracks it plays; then = the cue a fight carries on with; flavours = cue:flavour tags it knows; fight.place = a fight in a place made by (by), held by (now) or in a land (land) of these takes this cue, fight.side any = one combatant of its kind on either side is enough, fight.instead = it stands in for that cue there). foes and places: what the game reads to choose a cue. otherFights: the cue of a fight no foe word fits. fallback.fight: the built-in playlist a fight gets when the score cannot play. tags: one line per YouTube video id, or per track of the live playlist found by title (find) until its id is pinned here: cues it may start for on its own, asked = what it fits only when Dustin asks, voice none | choir | words | harsh, weight soft | mid | heavy, check = nobody has confirmed what it is (then only when asked), picked = Dustin chose it for that cue (the voice and theme rules do not hold it back), wrong = cues it was taken off. Tagged from title and artist by Claude on 2026-11-19: nobody listened to them for this.",
@@ -267,7 +269,7 @@
    "fHRLoVmPeLU": {"title": "Masked Ball (1999 Extended Mix)", "cues": ["rite"], "voice": "choir", "weight": "mid", "note": "backwards chanting: a cult at its rite", "by": "claude"},
    "CmMRD5Ysd2g": {"title": "Brahms - Begräbnisgesang, Op.13", "cues": ["undead", "sorrow"], "voice": "choir", "weight": "mid", "note": "funeral song", "by": "claude"},
    "jzJSd-vJ4y0": {"title": "Requiem, K. 626. Confutatis", "cues": ["undead"], "voice": "choir", "weight": "mid", "note": "Mozart Requiem", "by": "claude"},
-   "Intg4dmkZa4": {"title": "Barry Lyndon - Sarabande (Main Title)", "cues": ["court", "sorrow"], "voice": "none", "weight": "mid", "note": "the duel and the funeral march", "by": "claude"},
+   "Intg4dmkZa4": {"title": "Barry Lyndon - Sarabande (Main Title)", "cues": ["court", "sorrow"], "voice": "none", "weight": "mid", "note": "the duel and the funeral march; the session opening's theme, so in no cue while it is", "by": "claude"},
    "CegVJo1xk6g": {"title": "Barry Lyndon Original Soundtrack", "cues": ["court"], "voice": "none", "weight": "mid", "note": "Barry Lyndon; which piece it is can't be told from the title", "by": "claude"},
    "s6qAuamcfFs": {"title": "Barry Lyndon Original soundtrack", "cues": ["court"], "voice": "none", "weight": "mid", "note": "Barry Lyndon; which piece it is can't be told from the title", "by": "claude"},
    "TPNWrIJzD04": {"title": "Barry Lyndon Original Soundtrack", "cues": ["court"], "voice": "none", "weight": "mid", "note": "Barry Lyndon; which piece it is can't be told from the title", "by": "claude"},

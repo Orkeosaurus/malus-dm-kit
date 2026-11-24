@@ -15,6 +15,9 @@ const SOUNDSCAPE = pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/ma
 const LIB = JSON.parse(readFileSync(path.join(ROOT, "dm-kit/foundry/music-library.json"), "utf8"));
 const THEME = LIB.themes["gundrik's deal"].tracks.map((t) => t.id);
 const ALL = LIB.music.foundry.tracks.map((t) => t.id);
+const PLAIN = ALL.filter((id) => !THEME.includes(id));                       // the shuffle leaves the character theme out
+const OPENING = (LIB.opening?.tracks ?? []).map((t) => t?.id ?? t);          // and the session opening's theme (issue #27)
+const N = PLAIN.filter((id) => !OPENING.includes(id)).length;               // so "foundry" plays this many
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class Player {
@@ -127,8 +130,8 @@ test("library lists the foundry music and Gundrik's theme, with when to use them
 test("music foundry: YouTube unreadable, so the saved list, minus the theme, shuffled, at 30 on layer 1 only", async () => {
   const t = await setup();
   const r = await t.run({ op: "music", name: "Foundry" });
-  assert.match(r, /^layer 1: music "foundry" playing, 112 tracks shuffled \(YouTube couldn't be read, so the library's saved track list\); now "/);
-  assert.equal(t.L1().playlist.length, 112);
+  assert.match(r, new RegExp(`^layer 1: music "foundry" playing, ${N} tracks shuffled \\(YouTube couldn't be read, so the library's saved track list\\); now "`));
+  assert.equal(t.L1().playlist.length, N);
   assert.ok(t.L1().playlist.every((x) => !THEME.includes(x.id)), "no theme track in the music queue");
   assert.notDeepEqual(t.L1().playlist.map((x) => x.id), ALL.filter((id) => !THEME.includes(id)), "shuffled");
   assert.equal(t.L1().isShuffling, false, "Foundry Tube's own shuffle stays off");
@@ -154,7 +157,7 @@ test("music foundry leaves out the session opening's track as it does a theme's 
   lib.opening.tracks = [`https://youtu.be/${OPEN}`];
   let t = await setup({ lib });
   await t.run({ op: "music", name: "foundry" });
-  assert.equal(t.L1().playlist.length, 111);
+  assert.equal(t.L1().playlist.length, PLAIN.length - 1);
   assert.ok(t.L1().playlist.every((x) => x.id !== OPEN && !THEME.includes(x.id)));
   const live = () => watchPage([[OPEN, "The opening's own"], ["DFDKipw8O30", "Death Rides a Horse"]]);
   lib.opening.tracks = [{ find: "The opening's own" }];
@@ -228,7 +231,7 @@ test("music asked for during a theme ends the theme and says so", async () => {
   const t = await setup();
   await t.run({ op: "theme", name: "gundrik's deal" });
   const r = await t.run({ op: "music", name: "foundry" });
-  assert.match(r, /^layer 1: music "foundry" playing, 112 tracks shuffled.*; theme "gundrik's deal" ended$/);
+  assert.match(r, new RegExp(`^layer 1: music "foundry" playing, ${N} tracks shuffled.*; theme "gundrik's deal" ended$`));
   assert.doesNotMatch(t.mod.statusLine(), /Theme/);
   assert.equal(t.app.tabVolumes[0], 30);
   assert.equal(await t.run({ op: "theme", end: true }), "no theme is playing");
@@ -249,7 +252,7 @@ test("locked sound: music waits for the first click in the Gamemaster window, th
   assert.match(t.mod.statusLine(), /waiting for a click/);
   t.unlock();
   await sleep(2000);
-  assert.equal(t.L1().playlist.length, 112);
+  assert.equal(t.L1().playlist.length, N);
   assert.equal(t.players[0].state, 1);
 });
 
@@ -344,7 +347,7 @@ test("a track asked for while sound is locked is cancelled by theme end, and goe
   await t.run({ op: "theme", name: "gundrik's deal" });
   assert.match(await t.run({ op: "music", name: "foundry" }), /^waiting/, "a newer request replaces the older one");
   t.unlock(); await sleep(2000);
-  assert.equal(t.L1().playlist.length, 112, "the newer one (music) starts on the click");
+  assert.equal(t.L1().playlist.length, N, "the newer one (music) starts on the click");
 });
 
 test("the PC test's in-page half (dm-kit/build-test/gundrik-theme/page.mjs) runs its steps", async () => {
@@ -359,9 +362,9 @@ test("the PC test's in-page half (dm-kit/build-test/gundrik-theme/page.mjs) runs
   t.settings["foundry-tube.tabVolumes"] = { 0: 55, 1: 30 };
   const before = await inPage("snapshot");
   assert.deepEqual({ n: before.playlist.length, index: before.index, volume: before.volume }, { n: 2, index: 1, volume: 55 });
-  assert.match(await inPage("yt", { action: "music", name: "foundry" }), /^layer 1: music "foundry" playing, 112 tracks shuffled/);
+  assert.match(await inPage("yt", { action: "music", name: "foundry" }), new RegExp(`^layer 1: music "foundry" playing, ${N} tracks shuffled`));
   let l1 = await inPage("layer", 0);
-  assert.equal(l1.n, 112); assert.equal(l1.volume, 30); assert.equal(l1.videoId, l1.here);
+  assert.equal(l1.n, N); assert.equal(l1.volume, 30); assert.equal(l1.videoId, l1.here);
   assert.match(await inPage("yt", { action: "theme", name: "Gundrik's deal" }), /\("The Ballad Of Howie Bling"\)/);
   l1 = await inPage("layer", 0);
   assert.deepEqual(l1.ids, THEME); assert.equal(l1.volume, 40);
