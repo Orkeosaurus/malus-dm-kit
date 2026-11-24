@@ -104,6 +104,10 @@ may take (decision 7): `scene.token`, `scene.wall`, `scene.light`, `scene.sound`
 `check` is a list of reads run after the steps: `{ "read", "params", "expect", "note" }`, where
 `expect` holds one or more of `"count": N` (rows in a list), `"exists": "<path>"` and
 `"equals": { "<path>": <value> }`. A file with no check passes `lint` with a warning: give it one.
+A list's `name` filter matches part of a name, so a `count` on it also counts "The Hooded Man,
+cellar" when it asks for "The Hooded Man": check one named document with a `get` and an `$id`
+lookup instead (the lookup must hit exactly one). A step whose own write moves its document out
+of the folder its lookup names (`"in"`) cannot be found again on a rerun: look it up by name alone.
 
 ## Reading the world from a cloud thread
 

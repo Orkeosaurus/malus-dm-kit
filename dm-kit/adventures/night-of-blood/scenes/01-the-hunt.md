@@ -9,7 +9,8 @@ mood: rain and storm
 ## What is here
 
 - A road through the forest, the storm lashing it (p. 3). On the river instead: play it in words,
-  or `find` a river map.
+  or `find` a river map. The made map has no storm of its own: DM Tools `fx` thunderstorm on it
+  when it opens.
 - The trees along it, where the band moves unseen until it attacks (p. 3).
 
 ## Who is here at the start

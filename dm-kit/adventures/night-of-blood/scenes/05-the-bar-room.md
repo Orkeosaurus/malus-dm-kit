@@ -9,10 +9,9 @@ mood: tavern
 ## What is here
 
 - The `taproom` is the bar room: fire in the hearth, bar at the back (p. 6).
-- The kitchen beside it: very low worktops (for the halfling cook), the bucket of bloody water, an
-  unlocked door to the yard (p. 7).
-- The front door: bolted, curtains drawn (p. 6). The map's stable block: play the yard on The
-  Hooded Man.
+- The kitchen beside it (no spot: the map's north-west room): very low worktops (for the
+  halfling cook), the bucket of bloody water, an unlocked door to the yard (p. 7).
+- The front door: bolted, curtains drawn (p. 6). Its stable block: the yard map.
 
 ## Who is here at the start
 
@@ -42,7 +41,7 @@ mood: tavern
 5. Hans quizzes them as a road warden who suspects bandits. The ferry? Bandits hit it and took
    the ferryman, hence the barred inn. He hints they are in league, then accepts any sensible
    story (pp. 6-7).
-6. Told of the stables mutant, Hans is truly surprised (he thought them all indoors) and fakes
+6. Told of the stables mutant, Hans is surprised (he thought them all indoors) and fakes
    horror at the body: the landlord said the boy ran off (p. 7). Told of the body or Grat, Otto
    looks badly shaken, changes the subject, looks to Hans (p. 7).
 7. Sure they are nobody official, Hans goes to the kitchen. From the bar one can hear him and
@@ -79,7 +78,7 @@ None.
 
 ## Fights
 
-- None set; if one starts, the book's numbers.
+- None set; any fight, the book's numbers.
 
 ## Ways on
 

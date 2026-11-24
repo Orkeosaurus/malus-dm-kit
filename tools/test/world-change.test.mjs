@@ -499,3 +499,23 @@ test("entryType picks one of several entries of one name in one pack (Frenzy the
   assert.deepEqual(world.find("actor", "aNpc")._item.map((i) => [i.name, i.type]), [["Frenzy", "trait"]]);
   assert.ok(lint(base([step({ entryType: "" })]), { registry, rules }).errors.some((e) => /"entryType" is the entry's own type/.test(e)));
 });
+
+test("the map folder file: a place whose name begins another's passes its check, and a rerun after the move skips", async () => {
+  const { mapFolderChange } = await import("../adventure/build-change.mjs");
+  const places = ["The Made-up Toll", "The Made-up Toll, cellar"];
+  const s = setup({ docs: {
+    folder: [{ id: "fPlaces", name: "Places", type: "Scene", folder: null }],
+    scene: places.map((name, i) => ({ id: `s${i}`, name, folder: "fPlaces" })),
+  } });
+  const prepare = places.map((place) => ({ scene: place, place, call: { action: "make", place, kind: "cave", go: false } }));
+  const { change, file } = mapFolderChange({ pack: { slug: "made-up-toll", title: "The Made-up Toll Adventure" }, prepare, date: "2026-11-24" });
+  let r = await s.run(change, "run", file);
+  assert.equal(r.ok, true, JSON.stringify([r.steps, r.checks]));
+  assert.deepEqual(r.checks.map((c) => c.ok), [true, true]);
+  const title = s.world.byName("folder", "The Made-up Toll Adventure")[0];
+  assert.equal(title.folder, "fPlaces");
+  assert.ok(places.every((n) => s.world.byName("scene", n)[0].folder === title.id));
+  r = await s.run(change, "run", file);
+  assert.equal(r.ok, true, JSON.stringify([r.steps, r.checks]));
+  assert.deepEqual(r.steps.map((x) => x.status), ["skipped", "skipped", "skipped", "skipped"]);
+});

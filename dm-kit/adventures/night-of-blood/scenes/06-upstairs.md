@@ -14,6 +14,8 @@ mood: quiet interior
   (Challenging (+0), SL 2) and it has a window on the yard (pp. 7-8).
 - Four bedrooms, every door locked (Challenging (+0), SL 3): the landlord's and two others empty
   and ordinary; in the fourth, two bloodstained beds (p. 7).
+- The map: its `where` gives the ground floor's ways in and spots (taproom, stable yard), none
+  of them on this floor; the stairs and rooms have none. Cast Otto `at: {near: "<a PC's token>"}`.
 
 ## Who is here at the start
 

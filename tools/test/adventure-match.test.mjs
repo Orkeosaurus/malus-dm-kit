@@ -208,7 +208,9 @@ test("the map folder file moves each prepared place into Places/<Title>, and lin
     { scene: "s03", place: "The Made-up Cellar", call: { action: "make", place: "The Made-up Cellar", kind: "cave", go: false } }];
   const { change, file } = mapFolderChange({ pack, prepare, date: "2026-11-23" });
   assert.equal(file, "2026-11-23-load-made-up-toll-map-folder.json");
-  assert.deepEqual(change.steps.filter((s) => s.command === "scene.update").map((s) => s.params.sceneId.$id), [{ scene: "The Made-up Toll", in: "Places" }, { scene: "The Made-up Cellar", in: "Places" }]);
+  assert.deepEqual(change.steps.filter((s) => s.command === "scene.update").map((s) => s.params.sceneId.$id), [{ scene: "The Made-up Toll" }, { scene: "The Made-up Cellar" }]);
+  assert.deepEqual(change.check.map((c) => [c.read, c.params.sceneId.$id, c.expect.equals["scene.name"]]),
+    [["scene.get", { scene: "The Made-up Toll", in: TITLE }, "The Made-up Toll"], ["scene.get", { scene: "The Made-up Cellar", in: TITLE }, "The Made-up Cellar"]]);
   assert.equal(change.steps[1].params.data.name, TITLE);
   assert.deepEqual(lint(change, { registry, rules, fileName: file }).errors, []);
   assert.equal(mapFolderChange({ pack, prepare: [], date: "2026-11-23" }), null);

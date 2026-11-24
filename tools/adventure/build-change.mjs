@@ -255,6 +255,9 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
 // The second load file: the pack's prepared maps into a folder of their own, "Places/<Title>" (brief section 3, Maps).
 // Run after dm-kit/build-test/adventure-loader/prepare-maps.mjs has made them; the Scene Maker finds a place by its
 // name and flag wherever it is filed. Null when the pack prepares no map.
+// A move finds its scene by exact name alone (not "in Places"), so a rerun after the move still finds it and skips.
+// Each check finds the one scene of that exact name in the title folder: a list's name filter matches part of a
+// name, so "The Hooded Man" would also count "The Hooded Man, cellar" (the Night of Blood load, 2026-11-24).
 export function mapFolderChange({ pack, prepare, date, thread }) {
   const places = [...new Set((prepare ?? []).map((x) => x.call?.place ?? x.place).filter(Boolean))];
   if (!places.length) return null;
@@ -262,9 +265,10 @@ export function mapFolderChange({ pack, prepare, date, thread }) {
     { id: "folder-places", command: "folder.create", params: { data: { name: "Places", type: "Scene" } } },
     { id: "folder-title", command: "folder.create", params: { data: { name: pack.title, type: "Scene", folder: { $from: "folder-places.folder.id" } } } },
     ...places.map((place, i) => ({ id: `move-${i + 1}`, command: "scene.update",
-      params: { sceneId: { $id: { scene: place, in: "Places" } }, patch: { folder: { $from: "folder-title.folder.id" } } }, note: place })),
+      params: { sceneId: { $id: { scene: place } }, patch: { folder: { $from: "folder-title.folder.id" } } }, note: place })),
   ];
-  const check = places.map((place) => ({ read: "scene.list", params: { name: place }, expect: { count: 1 }, note: `${place}: one scene of that name` }));
+  const check = places.map((place) => ({ read: "scene.get", params: { sceneId: { $id: { scene: place, in: pack.title } } },
+    expect: { equals: { "scene.name": place } }, note: `${place}: the one scene of that exact name, in Places/${pack.title}` }));
   return {
     change: { build: "adventure-loader", thread: thread ?? "Build the adventure loader",
       why: `Load ${pack.title}: its prepared maps into the scene folder Places/${pack.title} (adventure pack dm-kit/adventures/${pack.slug}/)`,

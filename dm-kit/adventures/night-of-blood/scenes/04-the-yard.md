@@ -12,7 +12,8 @@ mood: rain and storm
   the inside; the smaller gate toward the ferry stands open (p. 5). On the made map the fence round
   the yard is that wall and the gaps where paths cross it are its gates: say which is which, and
   keep the main gate shut.
-- `the inn`: its main door is bolted, curtains drawn (p. 6; the inside is the next maps).
+- `the inn`: its main door is bolted, curtains drawn (p. 6; the inside is the next maps). The made
+  map draws it small, as the north-west building, and has no storm: DM Tools `fx` thunderstorm.
 - `stables`: restless horses inside; a hayloft above; in the hayloft a ladder up to a trapdoor
   onto the roof (pp. 5-6).
 - `coach house`: its door locked (Challenging (+0), SL 2 to open); inside, a coach of the Cartak

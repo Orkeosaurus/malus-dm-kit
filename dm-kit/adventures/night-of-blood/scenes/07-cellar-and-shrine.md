@@ -10,7 +10,8 @@ mood: cellar or dungeon
 
 - `beer cellar`: barrels of beer, bottles of wine and spirits; a trail of blood across the floor to a
   loose flagstone. Under it, steps down to the shrine. The slab is down when the party first
-  comes, and up during the ceremony (p. 7). On the made map the shrine's secret door is that slab.
+  comes, and up during the ceremony (p. 7). On the made map that slab is the secret door, and the shrine
+  lies north of the cellar on the same level: the steps down are words.
 - `hidden shrine`: in the centre, a two-foot magical image of Tzeentch carved from greenish
   stone; to anyone looking, the stone itself won't hold still. Lines on the floor round it
   never settle, the god's sign one moment, an eight-sided figure the next (p. 8). A locked wooden box by the wall; behind a

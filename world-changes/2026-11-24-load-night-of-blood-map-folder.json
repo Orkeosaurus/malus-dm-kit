@@ -34,8 +34,7 @@
    "params": {
     "sceneId": {
      "$id": {
-      "scene": "Road in the storm",
-      "in": "Places"
+      "scene": "Road in the storm"
      }
     },
     "patch": {
@@ -52,8 +51,7 @@
    "params": {
     "sceneId": {
      "$id": {
-      "scene": "The Hooded Man",
-      "in": "Places"
+      "scene": "The Hooded Man"
      }
     },
     "patch": {
@@ -70,8 +68,7 @@
    "params": {
     "sceneId": {
      "$id": {
-      "scene": "The Hooded Man, ground floor",
-      "in": "Places"
+      "scene": "The Hooded Man, ground floor"
      }
     },
     "patch": {
@@ -88,8 +85,7 @@
    "params": {
     "sceneId": {
      "$id": {
-      "scene": "The Hooded Man, upstairs",
-      "in": "Places"
+      "scene": "The Hooded Man, upstairs"
      }
     },
     "patch": {
@@ -106,8 +102,7 @@
    "params": {
     "sceneId": {
      "$id": {
-      "scene": "The Hooded Man, cellar",
-      "in": "Places"
+      "scene": "The Hooded Man, cellar"
      }
     },
     "patch": {
@@ -121,54 +116,89 @@
  ],
  "check": [
   {
-   "read": "scene.list",
+   "read": "scene.get",
    "params": {
-    "name": "Road in the storm"
+    "sceneId": {
+     "$id": {
+      "scene": "Road in the storm",
+      "in": "Night of Blood"
+     }
+    }
    },
    "expect": {
-    "count": 1
+    "equals": {
+     "scene.name": "Road in the storm"
+    }
    },
-   "note": "Road in the storm: one scene of that name"
+   "note": "Road in the storm: the one scene of that exact name, in Places/Night of Blood"
   },
   {
-   "read": "scene.list",
+   "read": "scene.get",
    "params": {
-    "name": "The Hooded Man"
+    "sceneId": {
+     "$id": {
+      "scene": "The Hooded Man",
+      "in": "Night of Blood"
+     }
+    }
    },
    "expect": {
-    "count": 1
+    "equals": {
+     "scene.name": "The Hooded Man"
+    }
    },
-   "note": "The Hooded Man: one scene of that name"
+   "note": "The Hooded Man: the one scene of that exact name, in Places/Night of Blood"
   },
   {
-   "read": "scene.list",
+   "read": "scene.get",
    "params": {
-    "name": "The Hooded Man, ground floor"
+    "sceneId": {
+     "$id": {
+      "scene": "The Hooded Man, ground floor",
+      "in": "Night of Blood"
+     }
+    }
    },
    "expect": {
-    "count": 1
+    "equals": {
+     "scene.name": "The Hooded Man, ground floor"
+    }
    },
-   "note": "The Hooded Man, ground floor: one scene of that name"
+   "note": "The Hooded Man, ground floor: the one scene of that exact name, in Places/Night of Blood"
   },
   {
-   "read": "scene.list",
+   "read": "scene.get",
    "params": {
-    "name": "The Hooded Man, upstairs"
+    "sceneId": {
+     "$id": {
+      "scene": "The Hooded Man, upstairs",
+      "in": "Night of Blood"
+     }
+    }
    },
    "expect": {
-    "count": 1
+    "equals": {
+     "scene.name": "The Hooded Man, upstairs"
+    }
    },
-   "note": "The Hooded Man, upstairs: one scene of that name"
+   "note": "The Hooded Man, upstairs: the one scene of that exact name, in Places/Night of Blood"
   },
   {
-   "read": "scene.list",
+   "read": "scene.get",
    "params": {
-    "name": "The Hooded Man, cellar"
+    "sceneId": {
+     "$id": {
+      "scene": "The Hooded Man, cellar",
+      "in": "Night of Blood"
+     }
+    }
    },
    "expect": {
-    "count": 1
+    "equals": {
+     "scene.name": "The Hooded Man, cellar"
+    }
    },
-   "note": "The Hooded Man, cellar: one scene of that name"
+   "note": "The Hooded Man, cellar: the one scene of that exact name, in Places/Night of Blood"
   }
  ],
  "notes": "Run after prepare-maps.mjs has prepared the maps (docs/agents/load-adventure.md)."
