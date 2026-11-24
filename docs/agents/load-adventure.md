@@ -173,7 +173,10 @@ a weapon and a plain trapping. Acute Sense hangs made from data as well as impor
 Dialog asks which sense): such items are a `hand` gap. WFRP4e 10 keeps the Wounds switch at
 `system.settings.autoCalc.wounds`; the Core Human also carries a leftover `flags.autoCalcWounds`
 at null, which the first probe took, so sheet C's Wounds stayed at the Core sum. The probe now
-takes only a switch it saw as a yes/no.
+takes only a switch it saw as a yes/no. Round 2 (2026-11-24, at daada80) PASSED: sheets A, B and C
+and the Wounds switch (W 15 by hand), D hung as before. `methods.json` holds its methods: found
+items by import, the base's own by update, an item that may ask is a `hand` gap, a plain trapping
+from data.
 
 **Back in the cloud**, stage those two. Copy `methods-suggested.json` over
 `tools/adventure/methods.json` when `"trial"` is set (keep the `note`), commit, and tell Dustin in
