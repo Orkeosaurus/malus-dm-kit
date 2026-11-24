@@ -22,10 +22,9 @@ run (the window got covered, #52). Test:
 `node dm-kit/build-test/session-opening/test-opening.mjs --only 4 --sound` (Foundry window in front);
 `--only 0 --keep` only prints what that window is doing.
 
-**Issue #52 (open, not fixed here):** with the Foundry app minimized or covered and silent, the Gamemaster
-window's timers run about once a minute; one whole 30-second opening was missed (no card, theme or clip). The
-panel's poll, the narrator and health.js run on timers there. Told Dustin: keep the app visible on session night;
-recommended fixing #52 before the first real session.
+**Issue #52 (FIXED 2026-11-24 in another thread, [[hidden-window-clock]]):** with the Foundry app minimized and
+silent, the Gamemaster window's timers ran about once a minute; one whole 30-second opening was missed (no card, theme
+or clip). Now every timer there runs on a worker clock; the app no longer needs to stay visible.
 
 **What it is:** `dm-kit/panel/opening.py` + bridge: when a ready check whose reason says "session" and "start"
 closes, the newest recap with a usable `"previously"` (60-120 words) that has not played goes in /state as

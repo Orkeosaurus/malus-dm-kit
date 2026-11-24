@@ -12,7 +12,7 @@ Thread "start work on all the haiku issues" (Dustin, 2026-11-21). Brief `project
 **PASSED 2026-11-23 ~09:07 UTC on the tenth run at 014f45c** (test-desk.mjs all checks; start 28,610 tokens; 3.9x
 cheaper than the DM alone; runs 5-9 were 2.5x to 5.7x). #33 CLOSED. Each run's failure and fix is noted in the brief.
 Sandbox switch `haiku`; campaign `sonnet` until Dustin plays a sandbox fight on it and says yes. Open elsewhere: #52
-(late lines from a background GM window), #53 (PC crit test wording). A run cost ~2-3M tokens of his plan: re-run
+(late lines from a background GM window; FIXED 2026-11-24, [[hidden-window-clock]]), #53 (PC crit test wording). A run cost ~2-3M tokens of his plan: re-run
 only the touched checks (`--only`) after a fix ([[dm-usage-next-cuts]]).
 
 **History:** ON MAIN since 2026-11-23 ~05:58 UTC (b51e621, a52f38e, 255324c, then 20c5ea2), pushed after #35

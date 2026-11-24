@@ -51,7 +51,7 @@
 - MUSIC THAT FITS: Build 1 PASSED e213756; #38, #43 not queued. See music-fit-design.md
 - TOKEN PLACEMENT: brief READY, NOT built, spec #2; don't re-ask. See token-placement-design.md
 - NPC STATE AND MOVEMENT: sixteen "recc"; brief READY, NOT built, spec #24. See npc-state-movement-design.md
-- BUILD QUEUE: #31 (PASSED) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30 -> #51. Dustin 11-23 "do it": after the PC waitlist, #57 gather table, then #56 do-lines, then #54 Haiku rolls, one at a time (shared files); #57 takes the "busy lines go together" piece from #25 B1. Not queued: #36-#38, #40-#43. See build-queue.md
+- BUILD QUEUE: #31 (PASSED) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30 -> #51. Dustin 11-23 "do it": after the PC waitlist, #52 hidden-window fix (PASSED 11-24), then #57 gather table, then #56 do-lines, then #54 Haiku rolls, one at a time (shared files); #57 takes the "busy lines go together" piece from #25 B1. Not queued: #36-#38, #40-#43. See build-queue.md
 - PC STEP WAITLIST (Dustin 2026-11-23 "work on the f5 fix first"): #50 effects PASSED 11-23; GM self-reload PASSED 11-23 (ee3fefa); #27 session opening PASSED 11-23 (904cf07; the play-fight run for 55db0a8 PASSED 1.11 at 5add6aa); #51 lights PASSED 11-23 (6dffe6b); next the reload "Not now" check, then the adventure loader trial. Token art PR 46 also waits.
 - CAMPAIGN MEMORY: GitHub map #3; #8 CLOSED; frontier #9, #10, #12. See campaign-memory-design.md
 - WORLD CLI: LIVE; builds never delete, they bin; NPCs only from a stat block. See world-cli-design.md
@@ -60,7 +60,7 @@
 - DM USAGE: dm-usage.md. #31, #32, #34, #35 PASSED and live; gatekeeper ON IN THE CAMPAIGN 11-23 (1991b8a); fight desk #33 PASSED (014f45c), sandbox only until Dustin plays one fight. Fight fixes from #50's PC step PASSED to 6b4b220 (away PCs stay off the tracker, empty pistols reload; NPCs start fights loaded, Dustin 11-23): fights-by-code-build.md. See fight-desk-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
 - DM IN NORMAL CHAT (don't re-ask): spec #25; B3 live; B1, B2 queued. See dm-in-chat-design.md
 - SESSION OPENING (don't re-ask): #27 LIVE, PC step PASSED 904cf07 11-23; theme = Barry Lyndon Sarabande (Dustin 11-23 "pick one", Claude's pick), live, proven with sound 11-24; Dustin 11-24 "yes" to the piece and its level, thread closed on his word. See session-opening-design.md, session-opening-build.md
-- GAMEMASTER WINDOW MINIMIZED or covered and silent = its timers run about once a minute (issue #52, open, not fixed): voice, panel, ready check, opening, fights lag or are missed; PC tests that need that window fail. See session-opening-build.md
+- MINIMIZED GAMEMASTER WINDOW (#52) FIXED 11-24: the narrator module's timers run on a worker clock (clock.js; new files import timers from it); PASSED c60af6a; real-fight check owed. See hidden-window-clock.md
 - HANDOUTS (don't re-ask): spec #28, NOT built. See handouts-design.md
 - WORLD TIMELINE (don't re-ask): spec #30; data pushed, engine half held; Dustin never reviews the data (spoilers). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
