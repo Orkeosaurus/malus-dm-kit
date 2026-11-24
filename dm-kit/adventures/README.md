@@ -133,6 +133,11 @@ One record per person or creature the adventure names:
   the base already carries has `onBase`, and `baseItem` when the base's own goes by another name.
 - `"from": null` on an item is a gap: `gaps.json` has one for it (kind `item`, `hand` or `book`),
   unless the item is made as a plain trapping (`make`) or skipped (`skip`, coin).
+- `extra` (`{ "lines": [a, b], "page": p, "lists": { "traits": [...] }, "numbers": { "m": 6 } }`): the
+  book's own words for this one creature outside its block, as find.py would write them: a list line
+  the other column ran into, or the prose that sets one of several creatures sharing a block apart
+  (one record each). Its items join the block's lists and its numbers stand over the block's, so the
+  sheet still holds only what the book prints for it.
 - A `stand-in` is decision 11's answer: the nearest owned creature for one scene only, with
   Dustin's words and their date, never reused for another.
 - Names and numbers are data, not book text.

@@ -58,7 +58,9 @@ Book text and `find.py` output are session scratch: keep them in the scratchpad,
    sheet's twelve numbers and items from the block, each item looked up by exact name
    (`tools/adventure/aliases.json` holds the book words the Core itself equates, such as Sword for
    Hand Weapon). An item it cannot find is a gap: add it to `gaps.json` (kind `item`), with the page
-   of its rule. A block it calls "differ" is a book block on that bestiary entry.
+   of its rule. A block it calls "differ" is a book block on that bestiary entry. Items or numbers
+   the book gives one creature outside its block (a list line the finder missed, the prose that
+   sets one of a shared block's creatures apart) go in the record's `extra` with their lines.
 4. **Maps.** For each scene where positions matter, list the features its events use
    (`maps.json` `needs`), then choose: a module's own scene; a ready map from
    `dm-kit/foundry/map-catalogue.json` whose own description has every need; a `make` or `build`

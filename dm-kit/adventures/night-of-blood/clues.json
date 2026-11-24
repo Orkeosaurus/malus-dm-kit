@@ -1,0 +1,299 @@
+{
+ "conclusions": [
+  {
+   "id": "inn-taken",
+   "what": "The inn has been seized and the people running it are not who they say",
+   "must": true,
+   "clues": [
+    {
+     "id": "ferry-struggle",
+     "where": "the ferry building by the river",
+     "shows": "a fight there, the keeper gone, the winch ropes cut and a body dragged out",
+     "page": 4,
+     "lines": [
+      112,
+      123
+     ],
+     "routes": [
+      {
+       "by": "search the ferry building",
+       "gives": "overturned furniture, no keeper, a bag of coin left behind"
+      },
+      {
+       "by": "Perception, Challenging (+0), on the blood by the door",
+       "gives": "a body was hauled out through that door"
+      },
+      {
+       "by": "try to winch the raft across",
+       "gives": "the ropes have been cut"
+      }
+     ]
+    },
+    {
+     "id": "stable-boy",
+     "where": "the stables' hayloft",
+     "shows": "a stable boy cut down with a sword and gnawed, and a mutant hiding on the roof",
+     "page": 6,
+     "lines": [
+      230,
+      249
+     ],
+     "routes": [
+      {
+       "by": "climb into the hayloft",
+       "gives": "the body, the bloody ladder and the dripping trapdoor"
+      },
+      {
+       "by": "Perception, Challenging (+0), on the roof",
+       "gives": "the mutant behind the ridge"
+      }
+     ]
+    },
+    {
+     "id": "hans-bloodstain",
+     "where": "the back of the road warden's coat",
+     "shows": "the coat belonged to someone stabbed in the back",
+     "page": 4,
+     "lines": [
+      158,
+      168
+     ],
+     "routes": [
+      {
+       "by": "Perception, Average (+20), from where the stain can be seen",
+       "gives": "a bloodstain low on his back"
+      },
+      {
+       "by": "Perception, Average (+20), watching him go to the kitchen (p. 7, lines 291-293)",
+       "gives": "the stain and the 'wound' under it"
+      }
+     ]
+    },
+    {
+     "id": "fagor-mopping",
+     "where": "behind the bar, then the kitchen",
+     "shows": "someone is scrubbing away blood",
+     "page": 6,
+     "lines": [
+      236,
+      242
+     ],
+     "routes": [
+      {
+       "by": "go and see what he is mopping",
+       "gives": "blood on the floor and a bloody mop"
+      },
+      {
+       "by": "look in the kitchen (p. 7, lines 301-305)",
+       "gives": "a bucket still full of bloody water"
+      }
+     ]
+    },
+    {
+     "id": "kitchen-talk",
+     "where": "at the bar, within earshot of the kitchen",
+     "shows": "the two plan to drug the guests and give them to Tzeentch",
+     "page": 7,
+     "lines": [
+      294,
+      301
+     ],
+     "routes": [
+      {
+       "by": "stand at the bar while the two talk in the kitchen",
+       "gives": "the plan, the drug and the god's name"
+      }
+     ]
+    },
+    {
+     "id": "hallway-carpet",
+     "where": "the upstairs hallway",
+     "shows": "a carpet was taken up and the floor mopped to hide blood",
+     "page": 7,
+     "lines": [
+      276,
+      279
+     ],
+     "routes": [
+      {
+       "by": "look closely at the hallway floor",
+       "gives": "threads on the tacks, a scrubbed floor"
+      }
+     ]
+    },
+    {
+     "id": "bloody-bedroom",
+     "where": "one of the four locked bedrooms",
+     "shows": "two sleepers were stabbed in bed and dragged out",
+     "page": 7,
+     "lines": [
+      290,
+      297
+     ],
+     "routes": [
+      {
+       "by": "open the locked bedrooms (Challenging (+0), SL 3)",
+       "gives": "two bloodstained beds and drag marks to the door"
+      }
+     ]
+    },
+    {
+     "id": "grat-fetched",
+     "where": "the yard, seen from the common room window",
+     "shows": "the landlord fetching a mutant from the stables",
+     "page": 8,
+     "lines": [
+      359,
+      364
+     ],
+     "routes": [
+      {
+       "by": "watch the yard from the common room window at the right time",
+       "gives": "Otto going to the stables and coming back with a mutant"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "food-drugged",
+   "what": "The stew is drugged",
+   "must": false,
+   "clues": [
+    {
+     "id": "stew-taste",
+     "where": "the bowls of stew",
+     "shows": "a sleeping drug in the food",
+     "page": 7,
+     "lines": [
+      308,
+      314
+     ],
+     "routes": [
+      {
+       "by": "Perception, Very Hard (-30)",
+       "gives": "an odd taste"
+      },
+      {
+       "by": "Acute Sense (Taste)",
+       "gives": "the odd taste, with no roll"
+      },
+      {
+       "by": "Lore (Herbs), Challenging (+0), or Lore (Poison), Easy (+40), once tasted",
+       "gives": "the drug is kurts"
+      }
+     ]
+    },
+    {
+     "id": "kurts-phial",
+     "where": "on Hans, then on Otto after the kitchen talk",
+     "shows": "a glass phial of kurts, 18 doses",
+     "page": 5,
+     "lines": [
+      183,
+      185
+     ],
+     "routes": [
+      {
+       "by": "search Hans, or Otto once Hans has passed it to him (p. 7, lines 299-301)",
+       "gives": "the phial"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shrine-below",
+   "what": "Something is hidden under the cellar, and the night's purpose is there",
+   "must": true,
+   "clues": [
+    {
+     "id": "cellar-trail",
+     "where": "the cellar floor",
+     "shows": "blood leading to a loose slab over a way down",
+     "page": 7,
+     "lines": [
+      307,
+      318
+     ],
+     "routes": [
+      {
+       "by": "follow the bloodstains",
+       "gives": "the slab"
+      },
+      {
+       "by": "Perception, Challenging (+0)",
+       "gives": "the closed slab, even with no trail"
+      }
+     ]
+    },
+    {
+     "id": "chanting",
+     "where": "anywhere in the inn during the rite",
+     "shows": "a rite is going on somewhere below",
+     "page": 8,
+     "lines": [
+      366,
+      370
+     ],
+     "routes": [
+      {
+       "by": "listen once the rite has begun",
+       "gives": "faint jarring chanting through the inn"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "statue-source",
+   "what": "The statue is the heart of the summoning",
+   "must": false,
+   "clues": [
+    {
+     "id": "the-statue",
+     "where": "the hidden shrine",
+     "shows": "a moving statue of Tzeentch on a shifting pattern; smashing it fast stops the Daemon",
+     "page": 8,
+     "lines": [
+      335,
+      345
+     ],
+     "routes": [
+      {
+       "by": "look at the statue and its pattern (Cool, Challenging (+0), or 1 Corruption point)",
+       "gives": "its unnatural, flowing stone and the shifting floor"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "innocence-shown",
+   "what": "The patrol is shown what really happened",
+   "must": false,
+   "clues": [
+    {
+     "id": "proof-for-wardens",
+     "where": "the inn at dawn",
+     "shows": "evidence that mutants did this",
+     "page": 9,
+     "lines": [
+      379,
+      388
+     ],
+     "routes": [
+      {
+       "by": "show the patrol dead mutants",
+       "gives": "proof the book names"
+      },
+      {
+       "by": "hand over a captured mutant",
+       "gives": "proof the book names"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

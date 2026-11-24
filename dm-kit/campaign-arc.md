@@ -131,6 +131,9 @@ a bottle, a dagger. Good Int, Research, Classical, Lore; Pure Soul (resists Corr
 - If Lambert isn't played tonight, he reaches Frohnbach on his own and meets the others there.
 
 ## Tonight: Night of Blood as act one (12th Brauzeit 2512)
+- **The adventure pack** (loaded 2026-11-24): `adventures/night-of-blood/`. Before the session read
+  its `outline.md` and `parts/01-night-of-blood.md`; on arriving somewhere read that scene's notes in
+  `scenes/`. The pack is a map of the book, never shown; the book stays the source.
 - **Why the PCs are on the Reikwald road.** They're heading for Frohnbach to clear Miri's name
   (or find out who wants her blamed). Gundrik's mule cart carries a crate of "salvaged" goods,
   his cover as a travelling trader, with room under the oilcloth for someone who'd rather not

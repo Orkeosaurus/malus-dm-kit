@@ -106,6 +106,13 @@ export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
   return rec;
 }
 
+// The block's lists with a record's extra items after them (each marked, so the sheet's record says where it came from).
+export function mergeLists(block = {}, extra = {}) {
+  const out = Object.fromEntries(Object.entries(block ?? {}).map(([k, v]) => [k, [...v]]));
+  for (const [k, v] of Object.entries(extra ?? {})) out[k] = [...(out[k] ?? []), ...v.map((it) => ({ ...it, outside: true }))];
+  return out;
+}
+
 const blockAt = (find, lines) => (find?.blocks ?? []).find((b) => lines && b.line >= lines[0] && b.line <= lines[1]) ?? null;
 
 // The whole cast: returns { cast, report } and never touches a record that has no block or a stand-in.
@@ -117,10 +124,15 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [] 
     const blk = blockAt(find, r.block.lines);
     if (!blk) { report.problems.push(`${r.name}: no stat block found at lines ${r.block.lines.join("-")}`); return r; }
     if (!blk.numbers) { report.problems.push(`${r.name}: the block at line ${blk.line} has no row of twelve numbers`); return r; }
-    if (!Object.keys(blk.lists ?? {}).length) report.problems.push(`${r.name}: find.py read no lists under the block at line ${blk.line} (they may run on in the other column): add its skills, traits, talents and trappings to the record by hand`);
+    // the book's own words for this one creature outside its block: a list line the finder could not read (the other
+    // column ran into it), or the prose that sets one of several creatures sharing a block apart ("this one has
+    // Movement 6 and a Bite +6"). Its items join the block's lists and its numbers stand over the block's.
+    const extra = r.extra ?? null;
+    const lists = mergeLists(blk.lists, extra?.lists);
+    if (!Object.keys(lists).length) report.problems.push(`${r.name}: find.py read no lists under the block at line ${blk.line} (they may run on in the other column): add its skills, traits, talents and trappings to the record's "extra" with the lines they are on`);
     report.matched++;
     r.actorName ??= title ? `${r.name} (${title})` : r.name;
-    const numbers = r.actor.numbers ?? blk.numbers;
+    const numbers = { ...(r.actor.numbers ?? blk.numbers), ...(extra?.numbers ?? {}) };
     const baseRef = r.actor.how === "unchanged" ? r.actor.from : r.actor.base;
     const baseHit = baseRef ? pick(lookup(index, baseRef.name, { doc: "Actor" }).filter((h) => !baseRef.pack || h.pack === baseRef.pack), { prefer }) : null;
     if (!baseHit) {
@@ -150,7 +162,7 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [] 
       const kin = baseItems.filter(([n, t]) => t === "trait" && baseName(n) === baseName(rec.name) && !claimed.has(n));
       return kin.length === 1 ? kin[0][0] : null;
     };
-    for (const [list, its] of Object.entries(blk.lists ?? {})) {
+    for (const [list, its] of Object.entries(lists)) {
       for (const it of its) {
         if (list === "optional" && !use.has(fold(it.name))) continue;
         if (list === "trappings" && SKIP_TRAPPING.test(it.printed ?? it.name)) {
@@ -159,6 +171,7 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [] 
         }
         const rec = matchItem(index, list === "optional" ? "traits" : list, it, { aliases, prefer });
         if (list === "optional") rec.optional = true;
+        if (it.outside) rec.outside = extra.lines;
         const own = onBaseOf(rec);
         if (own) { rec.onBase = true; claimed.add(own); if (own !== finalName(rec)) rec.baseItem = own; }
         report.items++;

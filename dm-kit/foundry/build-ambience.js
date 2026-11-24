@@ -1,4 +1,4 @@
-// Build the Malus ambient-sound playlists (Night of Blood), bind them to the scenes, and
+// Build the Malus ambient-sound playlists, bind any that name a scene to it, and
 // create the "Ambience" switcher macro. Safe to run again: it replaces only the playlists
 // and macro it made (flag world.malusAmbience). Sounds live in Data/assets/malus-ambient
 // (all CC0, see CREDITS.md there).
@@ -15,19 +15,19 @@ const env = (name, path, volume) => ({ name, path: A + path, volume, repeat: tru
 const mus = (name, path, volume) => ({ name, path: A + path, volume, repeat: true, fade: FADE, channel: "music" });
 
 const PLAYLISTS = [
-  { key: "road", name: "Ambience: Storm on the road", scene: "Night of Blood 1: Reikwald road", kind: "ambience",
+  { key: "road", name: "Ambience: Storm on the road", kind: "ambience",
     description: "Heavy rain, rolling thunder and wind in the trees, under a bleak drone.",
     sounds: [env("Rain and thunder", "storm/rain-thunder.ogg", 0.55), env("Wind", "storm/wind.ogg", 0.11),
              mus("Dirty rain (music)", "music/dirty-rain.flac", 0.28)] },
-  { key: "taproom", name: "Ambience: Hooded Man taproom", scene: "Night of Blood 2: The Hooded Man", kind: "ambience",
+  { key: "taproom", name: "Ambience: Hooded Man taproom", kind: "ambience",
     description: "Fire in the hearth, the storm muffled outside, a brooding guitar.",
     sounds: [env("Fireplace", "inn/fireplace.wav", 0.5), env("Storm outside", "storm/rain-thunder.ogg", 0.17),
              mus("Dark forest (music)", "music/dark-forest.mp3", 0.20)] },
-  { key: "upstairs", name: "Ambience: Upstairs", scene: "Night of Blood 3: Upstairs", kind: "ambience",
+  { key: "upstairs", name: "Ambience: Upstairs", kind: "ambience",
     description: "Rain on the roof, wind at the shutters, something wrong in the dark.",
     sounds: [env("Rain on the roof", "storm/rain-thunder.ogg", 0.28), env("Wind at the shutters", "storm/wind.ogg", 0.056),
              mus("Echoes of the past (music)", "music/echoes-of-the-past.wav", 0.18)] },
-  { key: "cellar", name: "Ambience: Cellar and shrine", scene: "Night of Blood 4: Cellar and shrine", kind: "ambience",
+  { key: "cellar", name: "Ambience: Cellar and shrine", kind: "ambience",
     description: "Dripping stone, a deep drone and an industrial horror pulse.",
     sounds: [env("Dripping water", "cellar/basement-drips.wav", 1.0), env("Deep drone", "cellar/ancient-caverns.ogg", 0.10),
              mus("Omen (music)", "music/omen.mp3", 0.08)] },

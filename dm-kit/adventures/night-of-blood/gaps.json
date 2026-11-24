@@ -1,0 +1,14 @@
+[
+ {
+  "id": "tentacles-trait",
+  "kind": "item",
+  "where": [
+   "Tentacled Mutant",
+   "the-hunt"
+  ],
+  "item": "2 x Tentacles +6",
+  "fills": null,
+  "page": 4,
+  "instead": "The book prints the trait as 2 x Tentacles +6 (p. 4); the DM applies the Core's Tentacles trait to those figures by hand"
+ }
+]

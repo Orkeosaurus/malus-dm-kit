@@ -1,0 +1,451 @@
+[
+ {
+  "name": "Bull-headed Beastman",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    72,
+    77
+   ],
+   "page": 3
+  },
+  "extra": {
+   "lines": [
+    100,
+    104
+   ],
+   "page": 3,
+   "lists": {
+    "traits": [
+     {
+      "printed": "scaly skin (Armour 2)",
+      "name": "Armour",
+      "value": "2"
+     },
+     {
+      "printed": "Horns +6",
+      "name": "Horns",
+      "value": "+6"
+     },
+     {
+      "printed": "Frenzy",
+      "name": "Frenzy"
+     },
+     {
+      "printed": "a sword (Weapon +7)",
+      "name": "Weapon",
+      "value": "+7"
+     }
+    ]
+   }
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Gor"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Dog-headed Beastman",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    72,
+    77
+   ],
+   "page": 3
+  },
+  "extra": {
+   "lines": [
+    112,
+    115
+   ],
+   "page": 4,
+   "numbers": {
+    "m": 6
+   },
+   "lists": {
+    "traits": [
+     {
+      "printed": "claws (Weapon +6)",
+      "name": "Weapon",
+      "spec": "Claws",
+      "value": "+6"
+     },
+     {
+      "printed": "Bite +6",
+      "name": "Bite",
+      "value": "+6"
+     }
+    ]
+   }
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Gor"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Eyestalked Mutant",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    118,
+    123
+   ],
+   "page": 4
+  },
+  "extra": {
+   "lines": [
+    130,
+    132
+   ],
+   "page": 4,
+   "numbers": {
+    "i": 40
+   }
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Mutant"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Tentacled Mutant",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    118,
+    123
+   ],
+   "page": 4
+  },
+  "extra": {
+   "lines": [
+    132,
+    133
+   ],
+   "page": 4,
+   "lists": {
+    "traits": [
+     {
+      "printed": "2 x Tentacles +6",
+      "name": "Tentacles",
+      "spec": "2",
+      "value": "+6"
+     }
+    ]
+   }
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Mutant"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Furred Mutant",
+  "card": null,
+  "count": 2,
+  "block": {
+   "lines": [
+    118,
+    123
+   ],
+   "page": 4
+  },
+  "extra": {
+   "lines": [
+    133,
+    134
+   ],
+   "page": 4,
+   "lists": {
+    "traits": [
+     {
+      "printed": "thick fur (Armour 1)",
+      "name": "Armour",
+      "value": "1"
+     }
+    ]
+   }
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Mutant"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Hans Jinkerst",
+  "card": "hans-jinkerst",
+  "count": 1,
+  "block": {
+   "lines": [
+    178,
+    185
+   ],
+   "page": 5
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Grat",
+  "card": "grat",
+  "count": 1,
+  "block": {
+   "lines": [
+    197,
+    202
+   ],
+   "page": 5
+  },
+  "extra": {
+   "lines": [
+    207,
+    208
+   ],
+   "page": 5,
+   "lists": {
+    "traits": [
+     {
+      "printed": "Wallcrawler",
+      "name": "Wallcrawler"
+     }
+    ]
+   }
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Mutant"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Otto",
+  "card": "otto",
+  "count": 1,
+  "block": {
+   "lines": [
+    197,
+    202
+   ],
+   "page": 5
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Mutant"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Fagor",
+  "card": "fagor",
+  "count": 1,
+  "block": {
+   "lines": [
+    197,
+    202
+   ],
+   "page": 5
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Mutant"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Wilhem",
+  "card": "wilhem",
+  "count": 1,
+  "block": {
+   "lines": [
+    197,
+    202
+   ],
+   "page": 5
+  },
+  "extra": {
+   "lines": [
+    219,
+    221
+   ],
+   "page": 5,
+   "lists": {
+    "traits": [
+     {
+      "printed": "Fear 1",
+      "name": "Fear",
+      "value": "1"
+     }
+    ]
+   }
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Mutant"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Horse",
+  "card": null,
+  "count": 6,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Horse"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Horror",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    362,
+    368
+   ],
+   "page": 8
+  },
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Pink Horror of Tzeentch"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Blue Horror",
+  "card": null,
+  "count": 2,
+  "block": {
+   "lines": [
+    411,
+    418
+   ],
+   "page": 9
+  },
+  "extra": {
+   "lines": [
+    418,
+    418
+   ],
+   "page": 9,
+   "lists": {
+    "traits": [
+     {
+      "printed": "Unstable",
+      "name": "Unstable"
+     },
+     {
+      "printed": "Weapon +6 (Claws)",
+      "name": "Weapon",
+      "spec": "Claws",
+      "value": "+6"
+     }
+    ]
+   }
+  },
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Blue Horror of Tzeentch"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ },
+ {
+  "name": "Road Warden",
+  "card": null,
+  "count": 4,
+  "block": {
+   "lines": [
+    398,
+    405
+   ],
+   "page": 9
+  },
+  "extra": {
+   "lines": [
+    405,
+    405
+   ],
+   "page": 9,
+   "lists": {
+    "trappings": [
+     {
+      "printed": "Rope (10 yards)",
+      "name": "Rope",
+      "spec": "10 yards"
+     },
+     {
+      "printed": "Saddle and Harness",
+      "name": "Saddle and Harness"
+     },
+     {
+      "printed": "Sword +4",
+      "name": "Sword",
+      "value": "+4"
+     }
+    ]
+   }
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   }
+  },
+  "folder": "Adventures/Night of Blood"
+ }
+]

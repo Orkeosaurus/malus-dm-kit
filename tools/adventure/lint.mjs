@@ -15,7 +15,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ADVENTURES, KEYS, NPCS, ROOT, SCENE_HEADINGS, SCENE_KEYS, cli, fileHash, packDir, parseBookRef, parseCard, parseHead,
+import { ADVENTURES, KEYS, LIST_TYPES, NPCS, ROOT, SCENE_HEADINGS, SCENE_KEYS, cli, fileHash, packDir, parseBookRef, parseCard, parseHead,
   PACK_JSON, pcNames, readPack, sections, sheetNameOf, tryJson } from "./pack.mjs";
 import { GAP_KINDS as GAP_WORDS, countPack } from "./report.mjs";
 
@@ -133,6 +133,17 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     if (!r.card && !r.actor) c("has neither a card nor a sheet: every cast member has one or the other");
     if (r.block !== null && r.block !== undefined) {
       if (!inRange(r.block.lines) || !pageOk(r.block.page)) c("block: { lines: [a, b], page } inside the book");
+    }
+    if (r.extra !== undefined && r.extra !== null) {
+      const x = r.extra;
+      if (!r.block) c("extra is only for a record with a block: that creature's own items or numbers printed outside it");
+      if (!inRange(x.lines) || !pageOk(x.page)) c("extra: { lines: [a, b], page } inside the book, where its words are");
+      if (!x.lists && !x.numbers) c("extra holds lists, numbers or both");
+      for (const [k, v] of Object.entries(x.numbers ?? {})) if (!KEYS.includes(k) || !isInt(v)) c(`extra.numbers.${k}: one of the twelve, a whole number`);
+      for (const [k, v] of Object.entries(x.lists ?? {})) {
+        if (!LIST_TYPES[k]) c(`extra.lists.${k} is not one of ${Object.keys(LIST_TYPES).join(", ")}`);
+        if (!Array.isArray(v) || v.some((it) => !isStr(it?.printed) || !isStr(it?.name))) c(`extra.lists.${k}: items as find.py writes them ({ printed, name, spec?, value? })`);
+      }
     }
     const a = r.actor;
     if (a) {

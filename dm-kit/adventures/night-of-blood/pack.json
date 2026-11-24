@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "slug": "night-of-blood",
+ "title": "Night of Blood",
+ "edition": "4e",
+ "kind": "book",
+ "loader": "1",
+ "source": {
+  "file": "nightofblood_cubicle7.txt",
+  "sha256": "09321f01b0e17cb4493b8a28ec4d0508d0bac6121b3d4014ac7c9df6a198ebbd",
+  "lines": 434,
+  "pages": 11
+ },
+ "parts": [
+  {
+   "n": 1,
+   "title": "Night of Blood",
+   "file": "parts/01-night-of-blood.md",
+   "loaded": true
+  }
+ ],
+ "notUsed": [
+  {
+   "kind": "map",
+   "line": 128,
+   "why": "the book's own plan of the inn is a picture on a page with no text; the prepared maps follow the buildings and rooms the text names"
+  }
+ ],
+ "thread": "Load Night of Blood with the adventure loader",
+ "loadedAt": "2026-11-24",
+ "files": {}
+}

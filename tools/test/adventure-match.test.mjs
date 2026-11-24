@@ -213,3 +213,17 @@ test("the map folder file moves each prepared place into Places/<Title>, and lin
   assert.deepEqual(lint(change, { registry, rules, fileName: file }).errors, []);
   assert.equal(mapFolderChange({ pack, prepare: [], date: "2026-11-23" }), null);
 });
+
+test("extra: the book's words for one creature outside its block join its lists and stand over its numbers", () => {
+  const rec = { name: "Made-up Long-legged Wolf", card: null, count: 1, block: { lines: [30, 33], page: 2 },
+    extra: { lines: [40, 42], page: 2, numbers: { m: 10 }, lists: { traits: [{ printed: "Weapon +7", name: "Weapon", value: "+7" }] } },
+    actor: { how: "book block", base: { name: "Made-up Wolf" } }, folder: `Adventures/${TITLE}` };
+  const { cast, report } = matchCast([rec], FIND, INDEX, { title: TITLE });
+  const a = cast[0].actor;
+  assert.deepEqual(report.problems, []);
+  assert.equal(a.numbers.m, 10, "the prose's Movement stands over the block's");
+  assert.equal(a.numbers.ws, 40, "the rest are the block's");
+  const w = a.items.find((x) => x.printed === "Weapon +7");
+  assert.deepEqual([w.from?.name, w.spec, w.outside], ["Weapon", "+7", [40, 42]]);
+  assert.ok(a.items.find((x) => x.printed === "Bite +6" && !x.outside), "the block's own items stay");
+});

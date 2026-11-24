@@ -1,0 +1,76 @@
+[
+ {
+  "scene": "the-hunt",
+  "needs": [
+   "road",
+   "trees"
+  ],
+  "choice": "make",
+  "place": "Road in the storm",
+  "why": "The ready forest roads carry wreckage, bodies and a wagon the book does not have, and one belongs to Enemy in Shadows' own ambush: a made road through thick woods has only the road and the trees the book's events use."
+ },
+ {
+  "scene": "the-yard",
+  "needs": [
+   "inn",
+   "stables",
+   "coach house",
+   "wall",
+   "gate"
+  ],
+  "choice": "make",
+  "place": "The Hooded Man",
+  "why": "No ready map has the walled yard with its two gates, the stables and the coach house; a made farmstead with only the book's three buildings is fenced round, the nearest the Scene Maker comes to the wall."
+ },
+ {
+  "scene": "the-road-wardens",
+  "needs": [
+   "inn",
+   "gate"
+  ],
+  "choice": "make",
+  "place": "The Hooded Man",
+  "why": "The same yard as the-yard."
+ },
+ {
+  "scene": "the-bar-room",
+  "needs": [
+   "taproom",
+   "kitchen"
+  ],
+  "choice": "ready",
+  "catalogue": "coaching-inn",
+  "place": "The Hooded Man, ground floor",
+  "why": "The ready coaching inn's own description has a taproom and a kitchen in the main house; a built two-room map would draw the kitchen as a storeroom."
+ },
+ {
+  "scene": "upstairs",
+  "needs": [
+   "guest rooms"
+  ],
+  "choice": "ready",
+  "catalogue": "coaching-inn",
+  "place": "The Hooded Man, upstairs",
+  "why": "The same coaching inn's upper floor holds the guest rooms: the common room and the four bedrooms."
+ },
+ {
+  "scene": "cellar-and-shrine",
+  "needs": [
+   "beer cellar",
+   "hidden shrine",
+   "secret door"
+  ],
+  "choice": "make",
+  "place": "The Hooded Man, cellar",
+  "why": "No ready map has a beer cellar with a hidden shrine reached through its floor; a made cellar with the book's two rooms and a secret way between them does."
+ },
+ {
+  "scene": "the-ceremony",
+  "needs": [
+   "hidden shrine"
+  ],
+  "choice": "make",
+  "place": "The Hooded Man, cellar",
+  "why": "The same cellar as cellar-and-shrine."
+ }
+]

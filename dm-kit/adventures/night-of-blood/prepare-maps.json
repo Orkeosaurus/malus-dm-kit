@@ -1,0 +1,96 @@
+[
+ {
+  "scene": "the-hunt",
+  "place": "Road in the storm",
+  "call": {
+   "action": "make",
+   "place": "Road in the storm",
+   "kind": "road",
+   "land": "forest",
+   "by": "human",
+   "go": false
+  }
+ },
+ {
+  "scene": "the-yard",
+  "place": "The Hooded Man",
+  "call": {
+   "action": "make",
+   "place": "The Hooded Man",
+   "kind": "farm",
+   "by": "human",
+   "size": "small",
+   "only": true,
+   "rooms": [
+    {
+     "name": "the inn",
+     "use": "the inn: a coaching inn"
+    },
+    {
+     "name": "stables",
+     "use": "stables with a hayloft"
+    },
+    {
+     "name": "coach house",
+     "use": "a coach house",
+     "locked": true
+    }
+   ],
+   "go": false
+  }
+ },
+ {
+  "scene": "the-bar-room",
+  "place": "The Hooded Man, ground floor",
+  "call": {
+   "action": "open",
+   "place": "The Hooded Man, ground floor",
+   "map": "coaching-inn",
+   "floor": "ground",
+   "go": false
+  }
+ },
+ {
+  "scene": "upstairs",
+  "place": "The Hooded Man, upstairs",
+  "call": {
+   "action": "open",
+   "place": "The Hooded Man, upstairs",
+   "map": "coaching-inn",
+   "floor": "upper",
+   "go": false
+  }
+ },
+ {
+  "scene": "cellar-and-shrine",
+  "place": "The Hooded Man, cellar",
+  "call": {
+   "action": "make",
+   "place": "The Hooded Man, cellar",
+   "kind": "dungeon",
+   "by": "human",
+   "purpose": "cellars",
+   "only": true,
+   "rooms": [
+    {
+     "name": "cellar stairs",
+     "use": "the steps up into the inn"
+    },
+    {
+     "name": "beer cellar",
+     "use": "barrels of beer, wine and spirits"
+    },
+    {
+     "name": "hidden shrine",
+     "use": "an old shrine under the cellar, reached through a slab in its floor",
+     "off": "beer cellar",
+     "secret": true
+    }
+   ],
+   "features": [
+    "no collapse"
+   ],
+   "go": false
+  }
+ }
+]

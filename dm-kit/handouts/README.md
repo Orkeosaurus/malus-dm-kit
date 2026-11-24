@@ -21,7 +21,7 @@ journal in Foundry (ask Dustin before deleting journals). Files starting with `_
 |---|---|
 | `title` | Journal name, shown to players. Required. |
 | `for` | Who gets it: PC names (`"Miri"`, `"Gundrik"`, `"Lambert"`), player names (`"Sable"`), or `["all"]`. Required. |
-| `image` | A picture: a file under `handouts/` (e.g. `"art/letter.webp"`), or a Foundry path such as `"worlds/malus/maps/night-of-blood/hooded-man-grounds.webp"`. |
+| `image` | A picture: a file under `handouts/` (e.g. `"art/letter.webp"`), or a Foundry path such as `"worlds/malus/maps/<adventure>/<map>.webp"`. |
 | `poster` | Instead of `image`: draw a woodcut bill (see below). |
 | `caption` | Line under the image. |
 | `text` | Written text: a letter, a note. Blank line = new paragraph; `*italic*`, `**bold**`. Shown on parchment. |

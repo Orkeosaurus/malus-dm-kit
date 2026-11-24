@@ -1,0 +1,41 @@
+[
+ {
+  "name": "The summoning at the Hooded Man",
+  "goal": "Call up the shrine's guardian Daemon with a rite and two sacrifices",
+  "source": "Night of Blood, pp. 4-8",
+  "steps": [
+   {
+    "text": "Newcomers get a stew with two doses of kurts each, then are locked in upstairs",
+    "trace": "an odd taste in the stew; the key turning in the lock",
+    "inDays": 0
+   },
+   {
+    "text": "Once the drug has had half an hour more than it needs, Otto brings Grat in from the stables",
+    "trace": "seen from the common room window",
+    "inDays": 0
+   },
+   {
+    "text": "The rite in the hidden shrine: half an hour of chanting, two prisoners sacrificed; Fagor checks the guests' door",
+    "trace": "chanting through the inn; footsteps at the door; the cellar slab up",
+    "inDays": 0
+   },
+   {
+    "text": "The statue becomes the Daemon, kills Hans and the mutants, then hunts everyone else",
+    "trace": "screams below; the Daemon loose in the inn",
+    "inDays": 0
+   }
+  ]
+ },
+ {
+  "name": "The road warden patrol",
+  "goal": "Patrol the road and settle what happened at the inn",
+  "source": "Night of Blood, p. 9",
+  "steps": [
+   {
+    "text": "Four road wardens ride up to the Hooded Man at first light",
+    "trace": "riders on the road at dawn",
+    "inDays": 1
+   }
+  ]
+ }
+]
