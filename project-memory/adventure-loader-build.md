@@ -1,9 +1,9 @@
 ---
 name: adventure-loader-build
-description: Adventure loader Build 1 (#55), thread "Build the adventure loader": tools half pushed 11-23; stat block trial round 1 failed on Wounds 11-24, round 2 pushed (daada80) and waits for the PC; then Night of Blood
+description: Adventure loader Build 1 (#55), thread "Build the adventure loader": tools half pushed 11-23; stat block trial PASSED round 2 11-24 (methods adopted 151d42c); next the Night of Blood load thread
 metadata:
   type: project
-  modified: 2026-11-24T04:33:33.853Z
+  modified: 2026-11-24T05:20:00.000Z
 ---
 
 Thread "Build the adventure loader" (Opus), on Dustin's "do it" 2026-11-23 09:42 UTC. Design and the
@@ -24,10 +24,14 @@ opening thread's PC step, which messages this thread when done.
 Known for the load, not fixed: a base with several items of one name (a wolf's "Trained") makes
 ambiguous remove steps.
 
-**Next:** PC step for round 2 (sync, deploy check, run the four r2 files, `trial.mjs check`, r2 tidy);
-then message the token art thread (it has the PC next, coordinator 11-24); stage trial-report.json and methods-suggested.json; adopt methods (keep the note); commit; tell Dustin
-in one line. Then load Night of Blood (a load thread). The table half (bridge.py, dm-helper.js
-`adventure`, dm-kit/CLAUDE.md) waits its turn in the queue (shared-file rule).
+**Round 2 PASSED 11-24 (PC at daada80):** A, B, C and the Wounds switch passed; D hung as allowed.
+methods.json adopted at 151d42c (made again in the cloud from the probe and the check's printed lines:
+folder tools were refused here after Remote Control). build-change.mjs now writes load files.
+PC queue after this: token art thread, then the session opening thread (both told).
+
+**Next:** load Night of Blood in its own load thread (docs/agents/load-adventure.md; its PC step runs
+the actors and map-folder files and prepare-maps.mjs, still untested in Foundry). The table half
+(bridge.py, dm-helper.js `adventure`, dm-kit/CLAUDE.md) waits its turn in the queue (shared-file rule).
 
 **Choices made in the build (not Dustin's; change only with reason):**
 - Index split: `compendium-index.json` (names, types, flags) committed; `compendium-details.json`
