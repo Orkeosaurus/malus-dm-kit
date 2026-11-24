@@ -257,7 +257,7 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
 // name and flag wherever it is filed. Null when the pack prepares no map.
 // A move finds its scene by exact name alone (not "in Places"), so a rerun after the move still finds it and skips.
 // Each check finds the one scene of that exact name in the title folder: a list's name filter matches part of a
-// name, so "The Hooded Man" would also count "The Hooded Man, cellar" (the Night of Blood load, 2026-11-24).
+// name, so "The Old Mill" would also count "The Old Mill, cellar" (the first real load, 2026-11-24).
 export function mapFolderChange({ pack, prepare, date, thread }) {
   const places = [...new Set((prepare ?? []).map((x) => x.call?.place ?? x.place).filter(Boolean))];
   if (!places.length) return null;
