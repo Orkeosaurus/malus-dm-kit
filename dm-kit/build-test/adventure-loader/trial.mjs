@@ -116,7 +116,7 @@ const INDEX_PAGE = `(async () => {
 // What the page knows that World CLI's answers are compared with: an NPC already in the world (its numbers, for
 // finding them in actor.get's answer), the Core Human's own keys for automatic sums, and the windows open now.
 const PROBE_PAGE = `(async () => {
-  const keys = (o, at = "", out = []) => { if (o && typeof o === "object" && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) { const p = at ? at + "." + k : k; if (/autocalc/i.test(k)) out.push({ path: p, value: typeof v === "object" ? null : v }); keys(v, p, out); } return out; };
+  const keys = (o, at = "", out = [], under = false) => { if (o && typeof o === "object" && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) { const p = at ? at + "." + k : k; const hit = under || /autocalc/i.test(k); if (hit && (v === null || typeof v !== "object")) out.push({ path: p, value: v }); keys(v, p, out, hit); } return out; };
   const npc = game.actors.find((a) => a.type === "npc" && !a.hasPlayerOwner && !a.folder?.getFlag?.("world", "buildBin") && a.items.size);
   let human = null, humanPack = null;
   for (const p of game.packs.filter((x) => x.metadata.packageName === "wfrp4e-core" && x.documentName === "Actor")) {
@@ -210,12 +210,13 @@ async function index() {
   const page = await inPage(PROBE_PAGE, 120000);
   const cli = await probeCli(page, P.mergeDetails(JSON.parse(JSON.stringify(idx)), det));
   const autoCalc = page.human?.autoCalc ?? [];
-  const wounds = autoCalc.find((x) => /wound/i.test(x.path))?.path ?? null;
+  // the switch is a yes/no the Human holds (system.settings.autoCalc.wounds in WFRP4e 10); a leftover flag at null is not it
+  const wounds = autoCalc.find((x) => /wound/i.test(x.path) && typeof x.value === "boolean")?.path ?? null;
   const probe = { made, npc: page.npc, humanPack: page.human?.pack ?? null, autoCalc, woundsSwitch: wounds, windowsBefore: page.windows, ...cli };
   pc.writeJson(PROBE, probe);
   say(`probe      actor.get: ${cli.check ? `numbers at ${cli.check.char}, Movement ${cli.check.m}, Wounds ${cli.check.w}` : "NOT FOUND"}`);
   say(`           compendium.get: ${cli.data ? `system data at ${cli.data.system}, effects at ${cli.data.effects}` : "NOT FOUND"}`);
-  say(`           the sheet's own Wounds sum: ${wounds ?? `NOT FOUND (keys with autoCalc: ${autoCalc.map((x) => x.path).join(", ") || "none"})`}`);
+  say(`           the sheet's own Wounds sum: ${wounds ?? `NOT FOUND (keys with autoCalc: ${autoCalc.map((x) => `${x.path}=${JSON.stringify(x.value)}`).join(", ") || "none"})`}`);
   for (const e of cli.errors) say(`NOTE       ${e}`);
   say(`wrote      ${PROBE}`);
   say(`${cli.check && cli.data && wounds ? "PASS" : "FAIL"}       index and probe${cli.check && cli.data && wounds ? "" : ": the files step uses the guesses in tools/adventure/methods.json where the probe found nothing"}`);
@@ -234,7 +235,9 @@ function planHere() {
   const probe = P.tryJson(PROBE);
   if (!probe) stop(`no probe at ${PROBE} (run "index" first)`);
   if (probe.made !== index.made) stop(`${PROBE} is not from the same index run as ${INDEX}: run "index" again, and the cloud files step`);
-  const day = readdirSync(CHANGES).map((n) => /^(\d{4}-\d{2}-\d{2})-adventure-loader-trial-a-import\.json$/.exec(n)?.[1]).filter(Boolean).sort().pop();
+  // the newest round: "2026-11-24", then "2026-11-24-r2" and so on (a round's files are new names, so no step is skipped)
+  const day = readdirSync(CHANGES).map((n) => /^(\d{4}-\d{2}-\d{2}(?:-r\d+)?)-adventure-loader-trial-a-import\.json$/.exec(n)?.[1]).filter(Boolean)
+    .sort((a, b) => a.slice(0, 10).localeCompare(b.slice(0, 10)) || Number(a.slice(12) || 1) - Number(b.slice(12) || 1)).pop();
   if (!day) stop("no trial change files in world-changes/: the cloud thread writes them (node tools/adventure/trial.mjs files) and pushes");
   let plan;
   try { plan = T.trialChanges({ index, methods: methodsHere(probe), day, aliases: P.tryJson(P.ALIASES_FILE)?.items ?? {} }); }
@@ -259,7 +262,7 @@ function lastRun(file) {
 
 const READBACK = `(() => {
   const CH = ["ws", "bs", "s", "t", "i", "ag", "dex", "int", "wp", "fel"];
-  const keys = (o, at = "", out = {}) => { if (o && typeof o === "object" && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) { const p = at ? at + "." + k : k; if (/autocalc/i.test(k) && typeof v !== "object") out[p] = v; keys(v, p, out); } return out; };
+  const keys = (o, at = "", out = {}, under = false) => { if (o && typeof o === "object" && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) { const p = at ? at + "." + k : k; const hit = under || /autocalc/i.test(k); if (hit && typeof v !== "object") out[p] = v; keys(v, p, out, hit); } return out; };
   const sheets = game.actors.filter((a) => a.getFlag("world", "adventureLoaderTrial")).map((a) => ({
     name: a.name, folder: a.folder?.name ?? null, binned: !!a.folder?.getFlag?.("world", "buildBin"),
     numbers: { m: a.system.details.move.value, ...Object.fromEntries(CH.map((k) => [k, a.system.characteristics[k].value])), w: a.system.status.wounds.max },

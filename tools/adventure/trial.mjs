@@ -3,12 +3,14 @@
 // dm-kit/build-test/adventure-loader/trial.mjs, reads the world; this module decides what goes in the change files
 // and what the read-back means, so node --test can try both without Foundry (tools/test/adventure-trial.test.mjs).
 //
-//   node tools/adventure/trial.mjs files --probe <probe.json> [--day YYYY-MM-DD] [--write]
+//   node tools/adventure/trial.mjs files --probe <probe.json> [--day YYYY-MM-DD] [--round N] [--write]
 //
 // In the cloud, after the PC step's index step: with compendium-index.json and compendium-details.json staged into
 // tools/adventure/ and probe.json in scratch, it writes the trial's change files into world-changes/ (linted, then
 // committed like every change file; the PC step runs them). They hold made-up numbers and the names of Core entries,
-// never a bestiary's numbers. Without --write it prints what it would write.
+// never a bestiary's numbers. Without --write it prints what it would write. A trial run again after a fix is a new
+// round, `--round 2`: its files are new names ("<day>-r2-adventure-loader-trial-..."), so World CLI skips no step a
+// round before already did on a sheet that has since gone to the bin.
 //
 // The trial: four made-up sheets on the Core "Human", flagged as the sandbox's, in the Actor folder
 // "Adventure loader trial" > "Ladder". A: every printed item imported from the compendium. B: every item made from
@@ -28,6 +30,8 @@ import { buildChange, finalName, wayFor, woundsByFormula } from "./build-change.
 export const TITLE = "Adventure loader trial", FOLDER = TITLE, SUB = "Ladder";
 export const THREAD = "Build the adventure loader";
 export const SHEETS = { a: "Trial sheet A (import)", b: "Trial sheet B (data)", c: "Trial sheet C (wounds)", d: "Trial sheet D (asks)" };
+// A later round's sheets carry its number ("Trial sheet A r2 (import)"), so each round's tidy finds its own in the bin.
+export const sheetsFor = (day) => { const r = /-r(\d+)$/.exec(day)?.[1]; return r ? Object.fromEntries(Object.entries(SHEETS).map(([k, n]) => [k, n.replace(/ \(/, ` r${r} (`)])) : SHEETS; };
 const WHAT = { a: "import", b: "data", c: "wounds", d: "asks" };
 export const PLAIN = "Trial tally stick";                  // a trapping no compendium has: made plain
 export const BLANK_SPEC = "Trial Ladder";                  // a specialisation no compendium has: made from the blank entry
@@ -44,7 +48,9 @@ export function withProbe(methods, probe) {
   const m = JSON.parse(JSON.stringify(methods));
   if (probe?.check) m.check = probe.check;
   if (probe?.data) m.data = { system: probe.data.system, effects: probe.data.effects };
-  if (probe?.woundsSwitch) m.wounds = { autoCalc: probe.woundsSwitch };
+  // the probe's switch only where it saw a yes/no there (round 1 took a leftover flag at null, and Wounds stayed summed)
+  const seen = (probe?.autoCalc ?? []).find((x) => x.path === probe?.woundsSwitch);
+  if (probe?.woundsSwitch && typeof seen?.value === "boolean") m.wounds = { autoCalc: probe.woundsSwitch };
   return m;
 }
 
@@ -98,7 +104,7 @@ export function pickItems(index) {
 export const NUMBERS = { m: 5, ws: 35, bs: 33, s: 37, t: 34, i: 32, ag: 31, dex: 29, int: 28, wp: 36, fel: 27, w: null };
 
 // One sheet's made-up block, as find.py would give it: the made-up numbers, and its lists.
-export function blockFor(k, pk, index) {
+export function blockFor(k, pk, index, sheets = SHEETS) {
   const numbers = { ...NUMBERS };
   // the order the steps run in: the talent with an effect last, so a hang there keeps no other item from being tried
   const lists = { trappings: [], skills: [], traits: [], talents: [] };
@@ -122,24 +128,24 @@ export function blockFor(k, pk, index) {
   }
   if (k === "d" && pk.asks) lists.talents.push(it(pk.asks.n, ...split(pk.asks.n)));
   const line = { a: 10, b: 30, c: 50, d: 70 }[k];
-  return { line, page: 1, name: SHEETS[k], numbers, lists, end_line: line + 10, problems: [] };
+  return { line, page: 1, name: sheets[k], numbers, lists, end_line: line + 10, problems: [] };
 }
 
 // The trial's change files: [{ name, change }], and what each sheet should look like after.
 export function trialChanges({ index, methods, day, aliases = {} }) {
-  const pk = pickItems(index);
+  const pk = pickItems(index), S = sheetsFor(day);
   const pack = { slug: "adventure-loader-trial", title: TITLE, loader: LOADER_VERSION };
   const ways = { a: { ...methods.items, found: "import" }, b: { ...methods.items, found: "data" }, c: { ...methods.items }, d: { ...methods.items, asks: "data" } };
   const files = [], expected = {};
   for (const k of ["a", "b", "c", "d"]) {
     if (k === "d" && !pk.asks) continue;
-    const blk = blockFor(k, pk, index);
-    const rec = { name: SHEETS[k].replace(/ \(.*\)$/, ""), actorName: SHEETS[k], card: null, count: 1, block: { lines: [blk.line, blk.end_line], page: 1 },
+    const blk = blockFor(k, pk, index, S);
+    const rec = { name: S[k].replace(/ \(.*\)$/, ""), actorName: S[k], card: null, count: 1, block: { lines: [blk.line, blk.end_line], page: 1 },
       actor: { how: "book block", base: { pack: pk.humanPack, name: "Human" } }, folder: `${FOLDER}/${SUB}` };
     const { cast, report } = matchCast([rec], { blocks: [blk] }, index, { aliases });
     if (report.problems.length) throw new Error(`match: ${report.problems.join("; ")}`);
     const r = cast[0];
-    const m = { ...methods, trial: { date: day, note: "trial run" }, items: ways[k], byKind: {} };
+    const m = { ...methods, trial: { date: day.slice(0, 10), note: "trial run" }, items: ways[k], byKind: {} };
     const made = (r.actor.items ?? []).filter((x) => !x.skip && (x.from || x.make) && !(x.asks && m.items.asks === "hand"));
     const sum = woundsByFormula(blk.numbers, made);
     r.actor.numbers = { ...r.actor.numbers, w: k === "c" ? sum + 3 : sum };
@@ -150,7 +156,7 @@ export function trialChanges({ index, methods, day, aliases = {} }) {
     change.notes = `Written by node tools/adventure/trial.mjs files${gaps.length ? `; not made: ${gaps.map((g) => `${g.item} (${g.kind})`).join(", ")}` : ""}.`;
     const name = fileName(day, `${k}-${WHAT[k]}`);
     files.push({ name, change });
-    expected[k] = { sheet: SHEETS[k], file: name, numbers: r.actor.numbers, items: r.actor.items, base: pk.human.items, methods: { items: m.items, byKind: m.byKind }, gaps };
+    expected[k] = { sheet: S[k], file: name, numbers: r.actor.numbers, items: r.actor.items, base: pk.human.items, methods: { items: m.items, byKind: m.byKind }, gaps };
   }
   const tidy = tidyChange(Object.values(expected).map((e) => e.sheet), files[0]?.change.worldCli);
   files.push({ name: fileName(day, "tidy"), change: tidy });
@@ -227,7 +233,7 @@ export function judge({ expected, readback, runs, probe, methods, day }) {
       `its own check: ${checkOk ? "passed" : checks.map((c) => (c.ok ? "ok" : c.why)).join("; ") || "none run"}`,
     ].join(". "));
     if (k === "c") {
-      const sw = probe?.woundsSwitch;
+      const sw = methods.wounds?.autoCalc;                // the switch the plan set (methods.json, or the probe's where it saw one)
       res("wounds switch", sw && sheet.autoCalc?.[sw] === false && sheet.numbers.w === e.numbers.w ? "PASS" : "FAIL",
         `${sw ?? "(no switch found)"} is ${JSON.stringify(sheet.autoCalc?.[sw])} on sheet C; W ${sheet.numbers.w}, the block's ${e.numbers.w}`);
     }
@@ -254,7 +260,7 @@ export function judge({ expected, readback, runs, probe, methods, day }) {
   const row = (k) => rows.find((r) => r.sheet === k);
   const passed = !!(row("a") && row("b") && row("c")) && (row("a").ok || row("b").ok) && row("c").ok && !strayQuestion
     && results.find((r) => r.what === "wounds switch")?.verdict === "PASS";
-  m.trial = passed ? { date: day, note: `stat block trial passed: ${Object.entries(kinds).map(([x, w]) => `${x} by ${Object.entries(w).filter(([, v]) => v).map(([y]) => y).join("/") || "no way"}`).join(", ")}` } : null;
+  m.trial = passed ? { date: day.slice(0, 10), note: `stat block trial passed: ${Object.entries(kinds).map(([x, w]) => `${x} by ${Object.entries(w).filter(([, v]) => v).map(([y]) => y).join("/") || "no way"}`).join(", ")}` } : null;
   res("methods", passed ? "PASS" : "FAIL", `found ${m.items.found}, on the base ${m.items.onBase}, may ask ${m.items.asks}, plain ${m.items.plain}${Object.keys(m.byKind).length ? `, by kind ${JSON.stringify(m.byKind)}` : ""}`);
   return { passed, results, rows, kinds, newWindows, methods: m };
 }
@@ -275,9 +281,9 @@ export function differs(plan, readCommitted) {
 // ---------- the cloud step: the trial's change files into world-changes/
 
 async function main(argv) {
-  const { opt } = cli(argv.slice(2), ["probe", "day", "index", "details"]);
+  const { opt } = cli(argv.slice(2), ["probe", "day", "round", "index", "details"]);
   if (argv[2] !== "files" || !opt.probe) {
-    console.log("usage: node tools/adventure/trial.mjs files --probe <probe.json> [--day YYYY-MM-DD] [--write]");
+    console.log("usage: node tools/adventure/trial.mjs files --probe <probe.json> [--day YYYY-MM-DD] [--round N] [--write]");
     process.exit(2);
   }
   const { lint } = await import("../world-cli/runner.mjs");
@@ -287,7 +293,8 @@ async function main(argv) {
   const probe = readJson(opt.probe);
   if (probe.made !== index.made) throw new Error(`the probe (${probe.made}) is not from the index run of ${index.made}: stage all three from one index step`);
   const methods = withProbe(readJson(path.join(ROOT, "tools", "adventure", "methods.json")), probe);
-  const day = opt.day ?? new Date().toISOString().slice(0, 10);
+  if (opt.round !== undefined && !/^[2-9]$/.test(String(opt.round))) throw new Error("--round is 2 to 9 (round 1 has no label)");
+  const day = `${opt.day ?? new Date().toISOString().slice(0, 10)}${opt.round ? `-r${opt.round}` : ""}`;
   const plan = trialChanges({ index, methods, day, aliases: tryJson(ALIASES_FILE)?.items ?? {} });
   for (const n of plan.notes) console.log(`NOTE       ${n}`);
   let bad = 0;
