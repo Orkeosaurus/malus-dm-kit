@@ -1,3 +1,4 @@
+- GUNDRIK (Dustin, 2026-11-24): uses Grudges instead of Ambitions for his dwarf, and will "probably reroll" the dwarf (not done yet).
 - LATER IDEAS (Dustin, 2026-11-20, filed, not started): running the game as a player without two Foundry instances open (ties to Gemma's graphics-card room).
 - SHORTHAND (Dustin, 2026-11-20): "recc" means "recommended".
 - INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line.

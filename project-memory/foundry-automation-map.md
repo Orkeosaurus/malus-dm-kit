@@ -24,7 +24,17 @@ The open question is everything outside an attack.
 **On GitHub:** map #60 (label wayfinder:map). Tickets: #61 research, the system outside attacks; #62 research, what
 the DM and our code do by hand today; #63 research, installed helper modules; #64 task, a read-only PC step for the
 world's wfrp4e settings and counts of scripted effects in the owned modules; #65 research, the takeover list
-(blocked by #61-#64), which graduates the per-part grilling tickets. Labels wayfinder:research/task/grilling don't
+(blocked by #61-#64), which graduates the per-part grilling tickets; #66 grilling, whether tense moments outside a
+fight run in rounds on Foundry's tracker (Dustin 2026-11-24 08:19 UTC: "shouldnt there be a out of combat round
+system", "doesnt foundry already track that"; blocked by #61, #63). #62 CLOSED (be2dc2c): outside an attack the DM
+does almost every rule by hand; round-end Conditions have no owner even in fights. #63 CLOSED (1a51f2c): GM Toolkit 9.2.0's
+Advantage hooks (on by default) overlap fight.js and would double Advantage; its six settings were added to #64
+for the PC step (fight tests passed, so probably off or idle). Reset Fortune and the system's awardExp fit the DM.
+#61 CLOSED (c274ce6): the system applies little by itself (cards and links wait for a click; Stunned/Fear open test
+windows in the owner's = a GM's window for NPCs); every round-end rule needs a started tracker moved forward, no
+hostile check, nothing counts rounds without it; 15 bugs read (bug 9 = Blood Rot #49). Graduated: #67 task (sandbox
+trial of round-end rules and four bugs, same PC step as #64), #68 grilling (who answers the system's cards and test
+windows for NPCs; blocked by #64, #67). #65 now blocked by #64, #67. #66 is on the frontier. Labels wayfinder:research/task/grilling don't
 exist (cloud tools can't make them): tickets carry a `Type:` line, as on map #3.
 
 **Findings:** `project-files/research/foundry-automation/<slug>.md` on main. Glossary: CONTEXT.md "Who does the

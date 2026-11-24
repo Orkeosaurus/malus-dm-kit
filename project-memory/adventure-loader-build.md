@@ -21,16 +21,17 @@ Sense from data too (a hand gap); C FAILED: the probe took the leftover flags.au
 the real switch is system.settings.autoCalc.wounds. Coordinator told. Fix and round 2 (files
 "<day>-r2-...", sheets "Trial sheet A r2 (import)") PUSHED daada80; its PC step waits for the session
 opening thread's PC step, which messages this thread when done.
-Known for the load, not fixed: a base with several items of one name (a wolf's "Trained") makes
-ambiguous remove steps.
+A base with several items of one name: fixed 51ef260 (`nth`).
 
 **Round 2 PASSED 11-24 (PC at daada80):** A, B, C and the Wounds switch passed; D hung as allowed.
 methods.json adopted at 151d42c (made again in the cloud from the probe and the check's printed lines:
 folder tools were refused here after Remote Control). build-change.mjs now writes load files.
 PC queue after this: token art thread, then the session opening thread (both told).
 
-**Night of Blood load (thread "Load Night of Blood with the adventure loader", 11-24): PUSHED 0ffad08,
-PC step running.** Pack: 9 scenes, 5 cards, 14 sheets for 24 creatures, 2 clocks, 5 conclusions,
+**Night of Blood load (thread "Load Night of Blood with the adventure loader", 11-24): PUSHED 0ffad08;
+PC step 1 stopped at sheet 1 (Gor base has two Armour traits, one disabled); fixed 51ef260 (World CLI
+`$id` inside a document takes `nth`; build-change uses it for duplicated base names, book's keep the
+first); rerun of the same file (done steps skip) running.** Pack: 9 scenes, 5 cards, 14 sheets for 24 creatures, 2 clocks, 5 conclusions,
 quiz 20/20, 4 `hand` gaps (traits that ask a question). Loader fixes found by it: Weapon, Bite, Horns,
 Tail Attack, # Tentacles Ratings go on the sheet LESS SB (Core pp. 338-343; WFRP4e adds SB, every
 bestiary keeps it so; before, SB counted twice; the numbers check can't see it, so the PC step reads a
