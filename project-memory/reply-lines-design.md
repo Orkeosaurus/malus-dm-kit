@@ -1,6 +1,6 @@
 ---
 name: reply-lines-design
-description: Do lines (2026-11-23) - the DM's small Foundry changes written as lines in its reply and carried out by code; Dustin's six answers ("recc", DECIDED); brief briefs/do-lines.md READY, spec #56, not built, not queued
+description: Do lines (2026-11-23) - the DM's small Foundry changes written as lines in its reply and carried out by code; Dustin's six answers ("recc", DECIDED); brief briefs/do-lines.md, spec #56; Build 1 built and pushed 2026-11-25 (18ccb31), see do-lines-build
 metadata:
   type: project
   modified: 2026-11-23T09:37:27.460Z
@@ -8,7 +8,7 @@ metadata:
 
 Thread "Cut DM usage with changes by code" (Fable design, 2026-11-23). Dustin after [[pure-code-survey]]:
 "ok get started on that". Brief `project-files/briefs/do-lines.md` (main 68354ae), spec issue #56.
-READY TO BUILD, NOT built, NOT queued (he or the coordinator places it).
+Build 1 BUILT and PUSHED 2026-11-25 at 18ccb31 on Dustin's "okay fine build it" ([[do-lines-build]]).
 
 **DECIDED: "recc" to all six on 2026-11-23, 4:29 AM ET. Don't re-ask:**
 1. What moves to code first: Conditions, hide/show a token already on the map, doors, lights,
