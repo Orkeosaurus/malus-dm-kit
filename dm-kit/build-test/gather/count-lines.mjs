@@ -65,7 +65,10 @@ function files() {
   return out.filter((p) => fs.existsSync(p));
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// run as a script (not imported): through real paths, because on the PC dm-kit\ is a junction and node loads the
+// script from where the junction points (the 2026-11-25 PC step found the plain spelling printed nothing)
+const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   const per = { sandbox: { convs: 0, multi: 0, lines: [] }, campaign: { convs: 0, multi: 0, lines: [] } };
   for (const p of files()) {
     let st;
