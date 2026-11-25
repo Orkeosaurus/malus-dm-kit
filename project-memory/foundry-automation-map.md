@@ -34,7 +34,9 @@ for the PC step (fight tests passed, so probably off or idle). Reset Fortune and
 windows in the owner's = a GM's window for NPCs); every round-end rule needs a started tracker moved forward, no
 hostile check, nothing counts rounds without it; 15 bugs read (bug 9 = Blood Rot #49). Graduated: #67 task (sandbox
 trial of round-end rules and four bugs, same PC step as #64), #68 grilling (who answers the system's cards and test
-windows for NPCs; blocked by #64, #67). #65 now blocked by #64, #67. #66 is on the frontier. Labels wayfinder:research/task/grilling don't
+windows for NPCs; blocked by #64, #67). #65 now blocked by #64, #67. #66 claimed by this thread; its round 1 (Dustin 2026-11-25 02:58 UTC, card): "Whenever a rule counts rounds"
+(ticking Conditions, Fear/Terror, round-timed spells, bleeding out, tests against the clock; a tense talk with nothing
+ticking stays plain story). Round 2 asked the same night. Labels wayfinder:research/task/grilling don't
 exist (cloud tools can't make them): tickets carry a `Type:` line, as on map #3.
 
 **Findings:** `project-files/research/foundry-automation/<slug>.md` on main. Glossary: CONTEXT.md "Who does the
