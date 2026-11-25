@@ -1,6 +1,6 @@
 ---
 name: rolls-nudges-alerts-haiku-design
-description: Roll results, quiet nudges and tripped watches move from the Sonnet DM to Haiku; Dustin's eight decisions (2026-11-23, "recc"); brief READY, spec #54, not built, not queued
+description: Roll results, quiet nudges and tripped watches move from the Sonnet DM to Haiku; Dustin's eight decisions (2026-11-23, "recc"); spec #54; Build 1 PASSED 2026-11-25 (bdf7602), sandbox only; count: ~1.5% saved
 metadata:
   type: project
   modified: 2026-11-23T09:17:52.889Z
@@ -8,7 +8,7 @@ metadata:
 
 Thread "Design moving rolls, nudges and alerts to Haiku" (Fable design, 2026-11-23). Dustin: "roll results
 quiet nud[g]es and alerts on haiku sound good". Brief `project-files/briefs/haiku-rolls-nudges-alerts.md`
-(main 3a3ef37), spec issue #54. READY TO BUILD, NOT built, NOT queued (he or the coordinator places it).
+(main 3a3ef37), spec issue #54. Build 1 (rolls) PASSED 2026-11-25 at bdf7602, sandbox only: [[roll-desk-build]]. Build 2 not started.
 
 **DECIDED: Dustin answered "recc" to all eight on 2026-11-23, 4:12 AM ET. Don't re-ask:**
 1. Haiku tells a roll's result from a short hidden note the DM leaves when it asks for the test; it never
@@ -27,7 +27,7 @@ quiet nud[g]es and alerts on haiku sound good". Brief `project-files/briefs/haik
 
 **Estimate told to him (asked "what percent usage will this save"):** 8 to 12% of the DM's usage, 17% at
 most (rolls are 14% today, a ceiling from a week of mostly sandbox tests; nudges ~3%, alerts ~1%). The
-count in Build 1's PC step replaces it; tell him the real figure then.
+count in Build 1's PC step replaces it: about 1.2 to 1.7% for the roll desk (told 2026-11-25).
 
 **Readings I chose (mine; tell him if asked):** code picks the brief's lines from SL, Haiku only words them
 (a failure never sees a pass's secret); the desk has no tools; an unasked roll still reaches the DM when

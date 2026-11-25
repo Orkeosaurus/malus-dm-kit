@@ -30,7 +30,13 @@ Each line is the recommendation put to him:
 **Decided by the design without asking (mine):** the work runs in whichever window is Foundry's active GM (the
 hidden Claude login), since the system's cards land there; NPC dice are open (table rule).
 
-**Next:** on his answers, a round 2 only if an answer opens one; then the brief `project-files/briefs/round-end.md`,
-a spec issue, #68 closed with the answer, CONTEXT.md terms, the build in its own Opus thread.
+**Draft brief** `project-files/briefs/round-end.md` is on branch `claude/project-thread-mju0vo` only (b0e6ae4),
+written on the recommendations; it goes to main once he answers. **Round 2, held for after his answers:** (a)
+amend #66: a round-timed effect alone does not open the counter, since #67 found it expires by the game clock;
+(b) a PC's Poisoned test offered by our code, Broken's test stays the DM's (Difficulty, Engaged).
+
+**Next:** his answers, round 2, the brief to main, a spec issue, #68 closed with the answer, CONTEXT.md terms
+("round-end pass", "table GM / active GM"), then the build in its own Opus thread (shares fight.js, combat.js,
+bridge.py, dm-kit/CLAUDE.md with #56 B2 and #54: one at a time).
 
 Related: [[fights-by-code-build]], [[foundry-claude-gm-login]], [[build-queue]]
