@@ -15,7 +15,7 @@ import { sightOf, attachView } from "./view.js";
 // rolls the engine reports itself (those don't go to the DM a second time)
 import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers } from "./fight.js";
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
-import { startTyping } from "./typing.js";
+import { startTyping, waitingLine } from "./typing.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -360,7 +360,7 @@ async function poll() {
     tableChip(st.table?.state);
     Hooks.callAll("malusState", st);   // the ready check (ready.js) reads its part of the state
     // lines held for another player still typing (gather.py, #57): "The DM is waiting for Riki to finish typing…"
-    const waiting = !st.busy && st.waiting ? (st.waiting.line ?? "thinking") : null;
+    const waiting = !st.busy && st.waiting ? (waitingLine(st.waiting, game.user.id) ?? "thinking") : null;
     setStatus(st.busy ? `The DM is ${st.status}…` : waiting ? `The DM is ${waiting}…` : "Your move.", st.busy || waiting ? "busy" : "");
   } catch {
     if (online !== false) setStatus(game.user.isGM ? "Can't reach the DM. Start it with the Start Malus shortcut."

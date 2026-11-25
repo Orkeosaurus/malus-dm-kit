@@ -203,6 +203,30 @@ class TestHold(Hold, unittest.TestCase):
         self.g.typing.who["uB"]["seen"] = T0 - GA.SEEN_SECONDS - 1
         self.assertEqual(self.send(A, "Again.", T0 + 2, facts(table=None)), "alone")
 
+    def test_a_line_in_the_gate_counts_as_typing_past_the_fresh_time(self):
+        self.g.pend("uB", "g1", "Riki", "Lambert", T0 - 1)
+        self.assertEqual(self.send(A, "I look around.", T0), "held")
+        self.g.check(facts(), T0 + 10)
+        self.assertEqual(self.put, [])                     # B's line is still being sorted
+        self.assertEqual(self.g.waiting(T0 + 10, 6)["typing"], [{"id": "uB", "name": "Riki"}])
+        self.g.check(facts(), T0 + 14.9)
+        self.assertEqual(self.put, [])
+        self.g.check(facts(), T0 + 15)
+        self.assertEqual(self.recs[-1]["why"], "waited 15 s")
+        self.g.pend("uB", "g2", "Riki", "Lambert", T0 + 20)
+        self.assertEqual(len(self.g.typing.now(T0 + 20 + GA.PENDING_SECONDS, 6)), 0)   # a lost one stops counting
+
+    def test_the_senders_own_trip_through_the_gate_is_not_waiting_for_them(self):
+        self.typing(B, T0 - 1)
+        self.g.pend("uA", "gA", "Sable", "Miri", T0)       # A's line in the gate
+        item, meta = line(A, "I look around.", T0)
+        self.assertEqual(self.g.line(item, meta, facts(), T0 + 1), "held")
+        w = self.g.waiting(T0 + 1, 6)
+        self.assertEqual([x["id"] for x in w["typing"]], ["uB"])
+        self.g.unpend("uA", "gA")
+        self.typing(B, T0 + 2, on=False)
+        self.assertEqual(self.recs[-1]["waited_for"], ["Riki"])
+
     def test_counts_and_view(self):
         self.typing(B, T0 - 1)
         self.send(A, "I look around.", T0)
@@ -241,6 +265,21 @@ class TestText(unittest.TestCase):
                 json.dump({"wait_seconds": 0, "max_lines": 99, "merge_busy": "no", "grace_seconds": 1.5}, f)
             c = GA.load_config(p)
             self.assertEqual((c["wait_seconds"], c["max_lines"], c["merge_busy"], c["grace_seconds"]), (0, 8, True, 1.5))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_config_is_read_again_when_the_file_changes(self):
+        d = tempfile.mkdtemp()
+        try:
+            p = os.path.join(d, "gather-config.json")
+            with open(p, "w") as f:
+                json.dump({"wait_seconds": 10}, f)
+            self.assertEqual(GA.load_config(p)["wait_seconds"], 10)
+            GA.load_config(p)["wait_seconds"] = 99                     # a copy: the cache is not changed
+            self.assertEqual(GA.load_config(p)["wait_seconds"], 10)
+            with open(p, "w") as f:
+                json.dump({"wait_seconds": 0, "max_lines": 4}, f)
+            self.assertEqual(GA.load_config(p)["wait_seconds"], 0)
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
@@ -548,15 +587,31 @@ class Bridge(unittest.TestCase):
         self.dm._dm_turn("player", "p", None, {}, lines=3, held_ms=900)
         self.assertEqual(self.dm.turns, [(3, 900), (3, 900)])
 
-    def test_a_gated_line_counts_as_typing_until_it_is_sorted(self):
-        meta = {"t": time.time(), "key": "uA", "name": "Sable", "pc": "Miri"}
-        f = self.dm._gather_facts()
-        self.dm.gather.signal("uB", "Riki", "Lambert", True, f, time.time())   # what say() does for a gated line
-        self.dm.gather.line(("player", "[As Miri, played by Sable] x"), meta, f, time.time())
+    def test_a_gated_line_counts_as_typing_until_it_is_out_of_the_gate(self):
+        now = time.time()
+        meta = {"t": now, "key": "uA", "name": "Sable", "pc": "Miri"}
+        self.dm.gather.pend("uB", "g1", "Riki", "Lambert", now)              # what say() does for a gated line
+        self.dm.gather.line(("player", "[As Miri, played by Sable] x"), meta, self.dm._gather_facts(), now)
+        self.dm._gather_check(now + 9)                                          # longer than a typing signal lasts
         self.assertTrue(self.dm.gather.open())
-        self.dm.gather.sent("uB", time.time())                                 # sorted (_gate_line)
-        self.dm._gather_check(time.time() + 1)
+        self.assertEqual(self.dm.snapshot()["waiting"]["line"], "waiting for Riki to finish typing")
+        self.dm._gate_unpend({"asker": {"id": "uB", "name": "Riki"}, "gid": "g1"})   # routed elsewhere (a helper)
+        self.dm._gather_check(now + 1)                                         # the next tick, past the grace
         self.assertEqual(self.queued()[0][0], "batch")
+
+    def test_a_gate_error_still_unpends(self):
+        self.dm.gather.pend("uB", "g2", "Riki", "Lambert", time.time())
+        passed = []
+        self.dm._gate_pass = lambda it, why: passed.append(why)
+        self.dm._gate_lost({"gate": "on", "straight": None, "asker": {"id": "uB", "name": "Riki"}, "gid": "g2"},
+                           RuntimeError("x"))
+        self.assertEqual(len(passed), 1)
+        self.assertEqual(self.dm.gather.typing.now(time.time(), 6), [])
+
+    def test_a_gm_login_counts_at_the_table_only_once_it_types(self):
+        bridge.HAND_STATE["tutorial"]["users"].append({"id": "uG", "name": "Gamemaster", "pc": "Gundrik Gimlisnev",
+                                                       "owner": True, "active": True, "gm": True})
+        self.assertEqual(self.dm._table_pcs(time.time()), {"miri", "lambert"})
 
     def test_the_table_from_hand_js(self):
         self.assertEqual(self.dm._table_pcs(time.time()), {"miri", "lambert"})     # Dustin is not logged in

@@ -19,11 +19,12 @@ goes and what one turn's prompt says:
 Generic: nothing here knows a campaign, a PC or a player. Settings: panel\\gather-config.json, read on each use, changed
 on Dustin's word only (no panel button). Log: panel\\logs\\gather.log, one JSON line per hold.
 """
-import json, re, threading, time
+import json, os, re, threading, time
 
 DEFAULTS = {"wait_seconds": 15, "grace_seconds": 0.8, "typing_fresh_seconds": 6, "merge_busy": True, "max_lines": 8}
 LIMITS = {"wait_seconds": (0, 60), "grace_seconds": (0, 5), "typing_fresh_seconds": (1, 30), "max_lines": (1, 20)}
-SEEN_SECONDS = 600          # someone who sent a typing signal this lately is at the table (when hand.js can't say)
+SEEN_SECONDS = 600          # someone who sent a typing signal this lately is at the table (as well as hand.js's players)
+PENDING_SECONDS = 30        # a line on its way through the gatekeeper counts as typing at most this long
 HEAD = "[These came in together, in this order. Nobody waited for an answer in between. Answer them in one reply.]"
 ROLL_HEAD = "[Roll made in Foundry] "            # the head a roll result has on its own (bridge._compose)
 NOTE_LINE = re.compile(r"^\[[^\[\]\n]*\]$")      # a whole-line note on top of a player's line (back from a huddle, ...)
@@ -31,9 +32,26 @@ VIEW_PC = re.compile(r"^\s*\[In view of (.+?), from")
 FIGHT_STARTED = re.compile(r"^\s*Combat started\b")   # combat.js's word to the DM (scene.FIGHT_STARTED)
 
 
+_CACHE = {}                 # path -> ((mtime, size), settings): read again only when the file changes
+
+
 def load_config(path):
     """gather-config.json with the defaults for anything missing or out of range. A missing or broken file is the
     defaults (never written here: the file is in the repo and changes on Dustin's word)."""
+    try:
+        st = os.stat(path)
+        stamp = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return dict(DEFAULTS)
+    hit = _CACHE.get(path)
+    if hit and hit[0] == stamp:
+        return dict(hit[1])
+    c = _read_config(path)
+    _CACHE[path] = (stamp, c)
+    return dict(c)
+
+
+def _read_config(path):
     c = dict(DEFAULTS)
     try:
         with open(path, encoding="utf-8-sig") as f:
@@ -161,17 +179,30 @@ def merged(items):
 # ---------- who is typing ----------
 class Typing:
     """Per mode: who is typing a line for the table. key (the login's id) -> {name, pc, t: their last "on" (0: not
-    typing), seen: their last signal of any kind}. Nothing of what they type is ever sent, only that they are."""
+    typing), seen: their last signal of any kind, pending: {line id: when} for their lines still on their way through
+    the gatekeeper, which count as typing}. Nothing of what they type is ever sent, only that they are."""
 
     def __init__(self):
         self.who = {}
 
-    def signal(self, key, name, pc, on, now):
-        e = self.who.setdefault(key, {"name": None, "pc": None, "t": 0.0, "seen": now})
+    def _entry(self, key, name, pc, now):
+        e = self.who.setdefault(key, {"name": None, "pc": None, "t": 0.0, "seen": now, "pending": {}})
         e["name"] = name or e["name"]
         e["pc"] = pc or e["pc"]
         e["seen"] = now
-        e["t"] = now if on else 0.0
+        return e
+
+    def signal(self, key, name, pc, on, now):
+        self._entry(key, name, pc, now)["t"] = now if on else 0.0
+
+    def pend(self, key, gid, name, pc, now):
+        """A line of theirs went into the gatekeeper: until it comes out they count as typing."""
+        self._entry(key, name, pc, now)["pending"][gid] = now
+
+    def unpend(self, key, gid):
+        e = self.who.get(key)
+        if e is not None:
+            e["pending"].pop(gid, None)
 
     def sent(self, key, now):
         """A line from them came: they are not typing any more."""
@@ -180,8 +211,15 @@ class Typing:
             e["t"], e["seen"] = 0.0, now
 
     def now(self, now, fresh):
-        """[(key, entry)] of those typing now: an "on" fresher than `fresh` seconds."""
-        return [(k, e) for k, e in self.who.items() if e["t"] and now - e["t"] < fresh]
+        """[(key, entry)] of those typing now: an "on" fresher than `fresh` seconds, or a line still in the gatekeeper."""
+        out = []
+        for k, e in self.who.items():
+            p = e["pending"]
+            for gid in [g for g, t in p.items() if now - t >= PENDING_SECONDS]:
+                del p[gid]                       # never answered by the gatekeeper's road: it counts no longer
+            if (e["t"] and now - e["t"] < fresh) or p:
+                out.append((k, e))
+        return out
 
     def table(self, now):
         """The PCs of those who sent a typing signal lately: they are at the table."""
@@ -266,6 +304,16 @@ class Gather:
             self.typing.signal(key, name, pc, on, now)
             self._check(f, now)
 
+    def pend(self, key, gid, name, pc, now):
+        """A typed line went into the gatekeeper: its sender counts as typing until unpend (or PENDING_SECONDS)."""
+        with self.lock:
+            self.typing.pend(key, gid, name, pc, now)
+
+    def unpend(self, key, gid):
+        """It came out (to the DM, a helper or the digest). The bridge checks the hold after."""
+        with self.lock:
+            self.typing.unpend(key, gid)
+
     def sent(self, key, now):
         with self.lock:
             self.typing.sent(key, now)
@@ -291,8 +339,10 @@ class Gather:
         with self.lock:
             if not self.lines:
                 return None
-            names = [e["name"] or e["pc"] or k for k, e in self.typing.now(now, fresh)]
-            return {"for": list(dict.fromkeys(names)), "since": self.lines[0]["t"], "line": waiting_line(names)}
+            who = [(k, e["name"] or e["pc"] or k) for k, e in self.typing.now(now, fresh) if not self._own(k, e)]
+            names = [n for _, n in who]
+            return {"for": list(dict.fromkeys(names)), "typing": [{"id": k, "name": n} for k, n in who],
+                    "since": self.lines[0]["t"], "line": waiting_line(names)}
 
     def view(self, now, fresh):
         """GET /gather: who is typing, the hold now, the counts, the last hold."""
@@ -313,15 +363,20 @@ class Gather:
         return set(f.get("table") or ()) | self.typing.table(now)
 
     def _others(self, meta, f, now):
-        """Anyone else at the table: the PCs logged in (hand.js) and anyone who typed lately, less the sender."""
-        if self.typing.now(now, f["fresh"]):
+        """Anyone else at the table: someone else typing, the players logged in (hand.js) and anyone who typed lately,
+        less the sender."""
+        if any(k != meta.get("key") for k, _ in self.typing.now(now, f["fresh"])):
             return True
         return bool(self._table(f, now) - {self._sender(meta)})
 
+    def _own(self, k, e):
+        """Their line is in the hold and only its own trip through the gatekeeper makes them count as typing."""
+        return not e["t"] and any(l.get("key") == k for l in self.lines)
+
     def _note_waited(self, f, now):
-        for _, e in self.typing.now(now, f["fresh"]):
+        for k, e in self.typing.now(now, f["fresh"]):
             n = e["name"] or e["pc"]
-            if n and n not in self.waited:
+            if n and n not in self.waited and not self._own(k, e):
                 self.waited.append(n)
 
     def _due(self, f, now):

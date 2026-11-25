@@ -150,3 +150,16 @@ test("chatBox finds Foundry's chat box and nothing else", () => {
   assert.equal(T.chatBox(null), null);
   assert.equal(T.chatBox({}), null);
 });
+
+test("the waiting line as each login sees it: the one typing sees you, never their own name", () => {
+  const w = { line: "waiting for Riki to finish typing", typing: [{ id: "uR", name: "Riki" }] };
+  assert.equal(T.waitingLine(w, "uS"), "waiting for Riki to finish typing");
+  assert.equal(T.waitingLine(w, "uR"), "waiting for you to finish typing");
+  const two = { typing: [{ id: "uR", name: "Riki" }, { id: "uD", name: "Dustin" }] };
+  assert.equal(T.waitingLine(two, "uS"), "waiting for Riki and Dustin to finish typing");
+  assert.equal(T.waitingLine(two, "uR"), "waiting for you and Dustin to finish typing");
+  assert.equal(T.waitingLine({ typing: [...two.typing, { id: "uS", name: "Sable" }] }, "uG"), "waiting for the others to finish typing");
+  assert.equal(T.waitingLine({ typing: [] }, "uS"), null, "the grace: nobody named");
+  assert.equal(T.waitingLine({ line: "waiting for Riki to finish typing" }, "uR"), "waiting for Riki to finish typing", "an older bridge");
+  assert.equal(T.waitingLine(null, "uS"), null);
+});

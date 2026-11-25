@@ -179,6 +179,20 @@ The gatekeeper has already had the line, and the line is already in the panel's 
   working when #25 Build 1 moves play into the chat.
 - The numbers 0.8, 4 and 6 seconds and 8 lines; the names `gather.py`, `typing.js`, "hold".
 
+### Readings the build chose (2026-11-25, not Dustin's decisions; tell him if asked)
+
+- A line on its way through the gatekeeper counts as typing until it comes out (30 s at most), so a hold
+  waits for it however long Haiku takes.
+- A GM login counts at the table only once it has typed in the last 10 minutes: the table's window is open
+  all night. Player logins count while logged in (hand.js says who is).
+- The busy merge steps over a whisper only; anything else that may not ride (an alert, a nudge, a handover,
+  a ready check's word, "Combat started") ends it. A ready check's word lets the held lines go first.
+- The one typing sees "waiting for you to finish typing" in their own window; the others see their name.
+- In Foundry's chat box plain lines and /ic, /ooc, /emote, /me count as typing; every other slash command
+  does not. A sent line sends no "off": the line itself tells the bridge, so an "off" racing it over the relay
+  can never let a hold go a moment early.
+- `POST /gather {set: {fight: true}}` is the PC test's stand-in for a fight (check 5).
+
 ## Meets other builds
 
 - Shared files (`bridge.py`, `panel.js`, `dm-kit/CLAUDE.md`): one build at a time

@@ -111,9 +111,9 @@ export const VOLUME_MAX = 60, VOLUME_MIN = 10, VOLUME_STEP = 10;   // the narrat
 // from the GM window (gmPlayers).
 export function userList(users, pcFor, gmPlayers) {
   const own = new Set((gmPlayers ?? []).map((u) => u.id));
-  // active: logged in now (gather.py: whose line the DM may wait for; issue #57)
+  // active: logged in now; gm: a GM login (gather.py: the players' lines the DM may wait for; issue #57)
   return [...(users ?? [])].map((u) => ({ id: u.id, name: u.name, pc: pcFor(u)?.name ?? null, owner: !!u.isGM || own.has(u.id),
-    active: !!u.active }));
+    active: !!u.active, gm: !!u.isGM }));
 }
 
 const nowPlaying = (r) => /now "([^"]+)"/.exec(r)?.[1] ?? /^layer 1: (.+)$/.exec(r)?.[1] ?? null;

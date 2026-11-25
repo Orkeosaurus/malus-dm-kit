@@ -216,9 +216,9 @@ test("users: who plays which PC, and the table's own logins (GM logins, the play
     { id: "uK", name: "Kim", isGM: false, active: true }];
   const pcs = { g: gmPCActor, uD: gmPCActor, uK: { id: "aY", name: "Ysolde" } };
   const list = hand.userList(users, (u) => pcs[u.id] ?? null, [users[1]]);
-  assert.deepEqual(list, [{ id: "g", name: "Gamemaster", pc: "Brakka Stonefist", owner: true, active: true },
-    { id: "uD", name: "Dana", pc: "Brakka Stonefist", owner: true, active: false },
-    { id: "uK", name: "Kim", pc: "Ysolde", owner: false, active: true }]);
+  assert.deepEqual(list, [{ id: "g", name: "Gamemaster", pc: "Brakka Stonefist", owner: true, active: true, gm: true },
+    { id: "uD", name: "Dana", pc: "Brakka Stonefist", owner: true, active: false, gm: false },
+    { id: "uK", name: "Kim", pc: "Ysolde", owner: false, active: true, gm: false }]);
 });
 
 // ---------- asking the bridge for chores (#35 PC step, 2026-11-22: a background window's timers ran late) ----------

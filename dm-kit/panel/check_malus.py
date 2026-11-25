@@ -508,12 +508,16 @@ def check_gather(c, st, config=None, logfile=None):
                 + ("." if g["merge_busy"] else "; lines that queue while it is busy go one at a time (merge_busy off)."))
     last = None
     try:
-        with open(logfile or os.path.join(HERE, "logs", "gather.log"), encoding="utf-8") as f:
-            for l in f.readlines()[-20:]:
-                try:
-                    last = json.loads(l)
-                except ValueError:
-                    pass
+        with open(logfile or os.path.join(HERE, "logs", "gather.log"), "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - 8192))                     # the tail only: the log grows a line per hold
+            tail = f.read().decode("utf-8", "replace").splitlines()
+        for l in tail[1:] if size > 8192 else tail:         # the first line of a cut tail may be half a line
+            try:
+                last = json.loads(l)
+            except ValueError:
+                pass
     except OSError:
         pass
     if isinstance(last, dict) and last.get("t"):

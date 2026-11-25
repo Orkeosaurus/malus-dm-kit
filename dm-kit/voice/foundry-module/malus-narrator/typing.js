@@ -10,7 +10,7 @@
 //   Boxes: the panel's typing box and Foundry's chat box. Not counted: the panel's Private, Rules and Bug modes,
 //   a chat command other than /ic, /ooc, /emote and /me (whispers, rolls, /rules, /bug, /map, /look, /ready, ...),
 //   the Claude login and a login with no PC in this mode (panel.js decides, through may()).
-// Pure parts (forTable, Typer) and the listeners (startTyping, given its world by panel.js); tests:
+// Pure parts (forTable, Typer, waitingLine) and the listeners (startTyping, given its world by panel.js); tests:
 // tools/test/typing.test.mjs. Campaign-neutral.
 import { setInterval } from "./clock.js";   // a covered window keeps time (#52)
 
@@ -70,6 +70,20 @@ export class Typer {
     this.at = t;
     this.send(true);
   }
+}
+
+// The status line while the DM waits (GET /state "waiting"), as this login sees it: the one typing sees "you", never
+// their own name. "waiting for Riki to finish typing", "waiting for you and Sable ...", three or more: "the others".
+// null when nobody is named (the hold's short grace: panel.js shows "thinking").
+export function waitingLine(waiting, me) {
+  if (!waiting) return null;
+  if (!Array.isArray(waiting.typing)) return waiting.line ?? null;          // an older bridge
+  const mine = waiting.typing.some((w) => w.id === me);
+  const others = [...new Set(waiting.typing.filter((w) => w.id !== me).map((w) => w.name).filter(Boolean))];
+  const names = (mine ? ["you"] : []).concat(others);
+  if (!names.length) return null;
+  const who = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1]}` : "the others";
+  return `waiting for ${who} to finish typing`;
 }
 
 // Foundry's chat box, whichever element an event came from (v12 to v14: textarea#chat-message in the chat form).

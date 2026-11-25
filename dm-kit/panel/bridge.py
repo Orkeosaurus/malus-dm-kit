@@ -2314,8 +2314,7 @@ class DM:
                         self.add("player", text)           # the asker's line stays in the log as typed, at once
                     if not it["straight"]:                 # on its way through the gate: it counts as typing, so a
                         a = it["asker"]                    # hold waits for it (gather.py)
-                        self.gather.signal(self._gather_key(a["id"], a["name"]), a["name"], a["pc"], True,
-                                           self._gather_facts(), time.time())
+                        self.gather.pend(self._gather_key(a["id"], a["name"]), it["gid"], a["name"], a["pc"], time.time())
                     self._gate_put(it)
                     self._gather_check()
                     return
@@ -2428,6 +2427,8 @@ class DM:
         """The sorter's job raised on this line: with the gate on it goes to the DM, so it is never lost."""
         if it.get("gate") == "on":
             self._gate_pass(it, f"the gate's error: {e!r}"[:160])
+            if not it.get("straight"):
+                self._gate_unpend(it)
 
     def _gate_prompt(self, it):
         hist = it["hist"]
@@ -2451,16 +2452,17 @@ class DM:
             did = "held for the digest (the question-mark rule)"
         else:
             did = self._gate_route(it, d)
-        # sorted and routed: the asker no longer counts as typing (gather.py; a line that went to the DM did so already,
-        # as it reached the hold, so the hold never lets go between the two)
-        if it["gate"] == "on" and not it["straight"]:
-            self.gather.sent(self._gather_key(it["asker"]["id"], it["asker"]["name"]), time.time())
+        if it["gate"] == "on" and not it["straight"]:      # sorted and routed (to the hold, a helper or the digest): the
+            self._gate_unpend(it)                          # asker no longer counts as typing (gather.py)
         self._gate_log({"gid": it["gid"], "mode": self.mode, "gate": it["gate"], "who": it["asker"]["name"],
                         "door": it["door"], "line": it["line"][:80], "verdict": d["verdict"], "why": d["why"],
                         "did": did, "ms": ms, **({"answer": ans[:80]} if ans else {})})
-        if it["gate"] == "on" and not it["straight"]:
-            self._gather_check()                   # a line kept from the DM: a hold waiting for it may go now
         return d
+
+    def _gate_unpend(self, it):
+        """The line is out of the gatekeeper: its sender stops counting as typing, and a hold waiting for it may go."""
+        self.gather.unpend(self._gather_key(it["asker"]["id"], it["asker"]["name"]), it["gid"])
+        self._gather_check()
 
     def _gate_route(self, it, d):
         """Send the line where its verdict says (gate on). Returns what was done, in words."""
@@ -2624,7 +2626,7 @@ class DM:
         return str(user_id) if user_id else f"name:{str(name or '?').strip()}"
 
     def _table_pcs(self, now):
-        """The PCs of the players logged in on this mode's map, as hand.js last said; None when it can't say (it is
+        """The PCs of the player logins logged in on this mode's map, as hand.js last said; None when it can't say (it is
         stale, or an older hand.js that doesn't say who is logged in)."""
         st = HAND_STATE.get(self.mode) or {}
         if not st or now - float(st.get("t") or 0) >= HAND_STATE_SECONDS:
@@ -2632,7 +2634,8 @@ class DM:
         users = [u for u in st.get("users") or [] if isinstance(u, dict)]
         if not any("active" in u for u in users):
             return None
-        return {GA.pc_key(u["pc"]) for u in users if u.get("active") and u.get("pc")} - {""}
+        # a GM login is the table's own window, open all night: it counts once it types (gather.Typing.table)
+        return {GA.pc_key(u["pc"]) for u in users if u.get("active") and u.get("pc") and not u.get("gm")} - {""}
 
     def _gather_facts(self, now=None):
         """What the hold needs to know now (gather.Gather's facts)."""
@@ -3563,7 +3566,8 @@ class Handler(BaseHTTPRequestHandler):
             # the PC played from the GM window)
             users = [{"id": str(u.get("id") or ""), "name": str(u.get("name") or "")[:60],
                       "pc": (str(u.get("pc") or "")[:60] or None), "owner": u.get("owner") is True,
-                      **({"active": u["active"] is True} if "active" in u else {})}    # logged in (gather.py's table)
+                      **({"active": u["active"] is True} if "active" in u else {}),    # logged in (gather.py's table)
+                      **({"gm": True} if u.get("gm") is True else {})}
                      for u in (data.get("users") if isinstance(data.get("users"), list) else [])[:30] if isinstance(u, dict)]
             HAND_STATE[m] = {"t": time.time(), "scene": str(data.get("scene") or "")[:120], "tokens": toks,
                              "score": data.get("score") if isinstance(data.get("score"), dict) else {},
