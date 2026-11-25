@@ -24,7 +24,6 @@ export const finish = (label = "run") => {
 export const j = (x) => { try { return JSON.stringify(x); } catch { return String(x); } };
 
 let found = await findGamePage();
-if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
 export const ev = (expr, ms = 60000) => evaluate(found.page, expr, ms);
 // run fn(arg) in the hidden login's page; fn must be self-contained (it is sent as source text)
 export const inPage = (fn, arg = null, ms = 120000) => ev(`(${fn.toString()})(${JSON.stringify(arg)})`, ms);
@@ -43,14 +42,45 @@ export async function table() {
   return s;
 }
 
-// reload the hidden login's page and wait for the world in it (and its canvas on `sceneId`, when given)
+// The hidden login's page when it is out of the world (on /join): PC step 2 (2026-11-25) left it there after a reload,
+// with game-on answering "unknown" until it was started again. This joins as Claude the way dm-kit/panel/claude-login.mjs
+// does (the passwordless Claude user only, picked from the join form).
+const FOUNDRY = "http://localhost:30000", CDP = "http://127.0.0.1:9333";
+const JOIN = `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < 30 && !document.querySelector("select[name=userid], select"); i++) await sleep(500);
+  const s = document.querySelector("select[name=userid]") ?? document.querySelector("select");
+  if (!s) return "no join form at " + location.pathname;
+  const o = [...s.options].find((o) => o.textContent.trim() === "Claude");
+  if (!o) return "no Claude user";
+  if (o.disabled) return "Claude already logged in";
+  s.value = o.value; s.dispatchEvent(new Event("change", { bubbles: true }));
+  await sleep(300);
+  document.querySelector("button[name=join]").click();
+  return "joining";
+})()`;
+export async function joinIfOut() {
+  let pages;
+  try { pages = await (await fetch(`${CDP}/json`, { signal: AbortSignal.timeout(4000) })).json(); } catch { return "the hidden login's browser does not answer"; }
+  const p = pages.find((x) => x.type === "page" && x.url.startsWith(FOUNDRY) && !x.url.startsWith(`${FOUNDRY}/game`));
+  if (!p) return null;
+  try { return `${new URL(p.url).pathname}: ${await evaluate(p, JOIN, 30000)}`; } catch (e) { return `${p.url}: ${e.message}`; }
+}
+
+// reload the hidden login's page and wait for the world in it (and its canvas on `sceneId`, when given); a page left
+// on the join page is joined again
 export async function reloadClaude(sceneId = null) {
   let was = null;
   try { was = await ev("performance.timeOrigin", 5000); } catch {}
   try { await ev("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
-  const end = Date.now() + 120000;
+  const end = Date.now() + 150000;
+  let lastJoin = 0;
   while (Date.now() < end) {
     await sleep(1500);
+    if (Date.now() - lastJoin > 15000) {
+      const jn = await joinIfOut();
+      if (jn) { lastJoin = Date.now(); info(`the hidden login was out of the world: ${jn}`); }
+    }
     const p = await findGamePage();
     if (!p.page) continue;
     try {
@@ -64,4 +94,15 @@ export async function reloadClaude(sceneId = null) {
     } catch {}
   }
   return false;
+}
+
+// at the start: a hidden login left on the join page is joined again (up to a minute), else the run stops
+if (!found.page) {
+  const jn = await joinIfOut();
+  if (jn) {
+    info(`the hidden login was out of the world: ${jn}`);
+    for (let i = 0; i < 40 && !found.page; i++) { await sleep(1500); const p = await findGamePage(); if (p.page) found = p; }
+    for (let i = 0; i < 40; i++) { try { if (await ev("!!globalThis.game?.ready", 5000)) break; } catch {} await sleep(1500); }
+  }
+  if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
 }

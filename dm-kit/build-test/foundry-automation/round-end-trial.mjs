@@ -21,7 +21,10 @@
 // test dialog leaves the script that opened it waiting for good, so the run says when that window wants a reload.
 //   node dm-kit/build-test/foundry-automation/round-end-trial.mjs          (from the clone's top folder)
 //   --keep          leave the sandbox as the trial left it (no reset)
-//   --no-reload     skip D's reload of this login
+//   --only A,D      run only these parts (0, A, B, C, D); the cleanup always runs
+//   --reload        D reloads this login for real (by default the card is read fresh from its saved data, as a reload
+//                   would load it: a real reload once left this login on the join page, PC step 2, 2026-11-25)
+//   --cleanup       no trial: the sandbox reset alone (after a run that stopped before its own)
 // Prints FACT / INFO lines, then the facts as one JSON line; exits 1 when a step could not run.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -31,7 +34,10 @@ import { fact, info, fail, finish, inPage, ev, table, reloadClaude, sleep, j } f
 // ("Trial Fear" after "Trial Fear reminder" came out "Trial Fear 2" in the first PC step, 2026-11-25).
 const N = { deaf: "Trial Deafened", cards: "Trial Conditions", remind: "Trial Reminder", fear: "Trial Fear", ct: "Trial createToken" };
 const argv = process.argv.slice(2);
-const KEEP = argv.includes("--keep"), NORELOAD = argv.includes("--no-reload");
+const KEEP = argv.includes("--keep"), RELOAD = argv.includes("--reload"), CLEANUP = argv.includes("--cleanup");
+const onlyArg = argv.find((a) => a.startsWith("--only="))?.slice(7) ?? argv[argv.indexOf("--only") + 1];
+const ONLY = argv.includes("--only") || argv.some((a) => a.startsWith("--only=")) ? new Set(String(onlyArg ?? "").toUpperCase().split(",").filter(Boolean)) : null;
+const want = (p) => !ONLY || ONLY.has(p);
 const WAIT = 7000;
 const F = {};   // every fact, for the JSON line
 
@@ -62,6 +68,17 @@ function install() {
     try { live = JSON.parse(JSON.stringify(e.duration)); } catch { live = String(e.duration); }
     return { gone: false, source: e.toObject().duration, live, temporary: !!e.isTemporary };
   };
+  // make an encounter the one this login views (the Apply button looks its combatant up in game.combat)
+  rt.view = async (c) => {
+    const how = [];
+    try { await c.activate(); how.push("activate"); } catch (e) { how.push(`activate threw: ${String(e?.message ?? e).slice(0, 60)}`); }
+    for (let i = 0; i < 8 && game.combat?.id !== c.id; i++) await rt.sleep(250);
+    if (game.combat?.id !== c.id) { try { ui.combat.viewed = c; how.push("ui.combat.viewed"); } catch {} }
+    if (game.combat?.id !== c.id) { try { await ui.combat?.initialize?.({ combat: c }); how.push("ui.combat.initialize"); } catch {} }
+    return { viewed: game.combat?.id === c.id, how: how.join(", ") };
+  };
+  rt.encounter = (c) => (c ? { id: c.id, name: c.name || null, scene: c.scene?.name ?? null, started: !!c.started, combatants: c.combatants.size,
+    active: !!c.active, sandbox: !!(c.getFlag?.("world", "sandbox") ?? c.getFlag?.("world", "tutorialCopy")), trial: c.getFlag?.("world", "roundTrial") ?? null } : null);
   rt.ownerOf = (doc) => {
     const lib = globalThis.warhammer?.utility?.getActiveDocumentOwner;
     if (typeof lib === "function") { try { return lib(doc)?.name ?? null; } catch {} }
@@ -124,15 +141,17 @@ async function setup(N) {
 // 0. durations outside any encounter
 async function phase0(N) {
   const rt = window.__rt, a = rt.tok(N.deaf).actor;
-  const noFight = !game.combat;
-  const [r1, s6] = await a.createEmbeddedDocuments("ActiveEffect", [
+  const noFight = !game.combat, shown = rt.encounter(game.combat);
+  const made = await a.createEmbeddedDocuments("ActiveEffect", [
     { name: "Trial: 1 round (no fight)", img: "icons/svg/clockwork.svg", duration: rt.dur(1, "rounds") },
     { name: "Trial: 6 seconds (no fight)", img: "icons/svg/clockwork.svg", duration: rt.dur(6, "seconds") }]);
+  // the answer does not keep the order asked for (PC step 2): find each by its name
+  const r1 = made.find((e) => e.name.includes("1 round")), s6 = made.find((e) => e.name.includes("6 seconds"));
   const before = { round: rt.look(N.deaf, r1.id), seconds: rt.look(N.deaf, s6.id) };
   const t0 = game.time.worldTime, m0 = Date.now();
   await game.time.advance(60);
   await rt.sleep(5000);
-  return { noFight, roundTime: CONFIG.time?.roundTime ?? null, moved: game.time.worldTime - t0, before,
+  return { noFight, shown, roundTime: CONFIG.time?.roundTime ?? null, moved: game.time.worldTime - t0, before,
     after: { round: rt.look(N.deaf, r1.id), seconds: rt.look(N.deaf, s6.id) }, msgs: rt.since(m0), errors: rt.errSince(m0) };
 }
 
@@ -140,10 +159,16 @@ async function phase0(N) {
 async function phaseA(N) {
   const rt = window.__rt, hub = rt.hub();
   const T1 = rt.tok(N.deaf), T2 = rt.tok(N.cards), T3 = rt.tok(N.remind);
-  const noFight = !game.combat;   // an idle encounter shown on every scene would count as one here
-  await T1.actor.addCondition("deafened");
+  // bug 8 is Deafened given while no encounter exists. The sandbox keeps an idle encounter that this login views (PC
+  // step 2), so for this one call game.combat answers null here, as on a scene with none; then it is put back.
+  const shown = rt.encounter(game.combat), own = Object.getOwnPropertyDescriptor(game, "combat");
+  let hidden = false;
+  try { Object.defineProperty(game, "combat", { value: null, configurable: true }); hidden = game.combat === null; } catch {}
+  try { await T1.actor.addCondition("deafened"); }
+  finally { try { if (own) Object.defineProperty(game, "combat", own); else delete game.combat; } catch {} }
   const d = T1.actor.hasCondition("deafened");
-  const deaf = { noFightWhenGiven: noFight, flagsWfrp4e: d?.flags?.wfrp4e !== undefined, roundReceived: d?.flags?.wfrp4e?.roundReceived ?? null };
+  const deaf = { shownBefore: shown, noFightWhenGiven: hidden, restored: rt.encounter(game.combat)?.id === shown?.id,
+    flagsWfrp4e: d?.flags?.wfrp4e !== undefined, roundReceived: d?.flags?.wfrp4e?.roundReceived ?? null };
   for (const c of ["bleeding", "poisoned", "ablaze"]) await T2.actor.addCondition(c);
   await T3.actor.createEmbeddedDocuments("ActiveEffect", [{ name: "Fear (trial status, no scripts)", img: "systems/wfrp4e/icons/conditions/fear.png",
     statuses: ["fear"], flags: { wfrp4e: { fearName: "Trial source" } } }]);
@@ -151,13 +176,14 @@ async function phaseA(N) {
   const combat = await Combat.create({ scene: hub.id, active: true, flags: { world: { roundTrial: "A" } } });
   const made = await combat.createEmbeddedDocuments("Combatant", [T1, T2, T3].map((t) => ({ tokenId: t.id, sceneId: hub.id, actorId: t.actorId })));
   for (const [i, c] of made.entries()) await combat.setInitiative(c.id, [30, 20, 10][i]);
+  const view = await rt.view(combat);
   await combat.startCombat();
   await rt.sleep(2500);
   await T3.actor.addCondition("blinded");
   const b = T3.actor.hasCondition("blinded");
   const [r1] = await T3.actor.createEmbeddedDocuments("ActiveEffect", [{ name: "Trial: 1 round (in a fight)", img: "icons/svg/clockwork.svg", duration: rt.dur(1, "rounds") }]);
   return { deaf, blinded: { roundReceived: b?.flags?.wfrp4e?.roundReceived ?? null }, combat: combat.id, round: combat.round,
-    turns: combat.turns.map((t) => t.name), viewed: game.combat?.id === combat.id, r1: r1.id, r1now: rt.look(N.remind, r1.id),
+    turns: combat.turns.map((t) => t.name), viewed: game.combat?.id === combat.id, view, r1: r1.id, r1now: rt.look(N.remind, r1.id),
     msgs: rt.since(m0), errors: rt.errSince(m0), snaps: [N.deaf, N.cards, N.remind].map(rt.snap) };
 }
 
@@ -178,13 +204,13 @@ async function pressCards({ ids, name }) {
     const m = game.messages.get(id);
     const html = String(m?.content ?? "");
     const comb = /data-combatant-id="([^"]+)"/.exec(html)?.[1], cond = /data-cond-id="([^"]+)"/.exec(html)?.[1];
-    const before = rt.snap(name)?.wounds;
+    const before = rt.snap(name)?.wounds, viewed = rt.encounter(game.combat);
     const m0 = Date.now();
     let threw = null;
     try { m.onChatAction(new MouseEvent("click"), { dataset: { action: "conditionScript", combatantId: comb, condId: cond } }); }
     catch (e) { threw = String(e?.message ?? e); }
     await rt.sleep(3500);
-    out.push({ cond, before, after: rt.snap(name)?.wounds, threw, card: rt.strip(game.messages.get(id)?.content).slice(0, 120),
+    out.push({ cond, before, viewed: viewed?.trial ?? viewed?.id ?? null, after: rt.snap(name)?.wounds, threw, card: rt.strip(game.messages.get(id)?.content).slice(0, 120),
       buttonLeft: /data-action="conditionScript"/.test(game.messages.get(id)?.content ?? ""), errors: rt.errSince(m0), dialogs: rt.dialogs().length });
   }
   return out;
@@ -215,9 +241,10 @@ async function phaseB(N) {
   const combat = await Combat.create({ scene: hub.id, active: true, flags: { world: { roundTrial: "B" } } });
   const made = await combat.createEmbeddedDocuments("Combatant", [T2, T4].map((t) => ({ tokenId: t.id, sceneId: hub.id, actorId: t.actorId })));
   for (const [i, c] of made.entries()) await combat.setInitiative(c.id, [20, 10][i]);
+  const view = await rt.view(combat);
   await combat.startCombat();
   await rt.sleep(2500);
-  return { combat: combat.id, turns: combat.turns.map((t) => t.name), realFear, msgs: rt.since(m0), errors: rt.errSince(m0), dialogs: rt.dialogs(),
+  return { combat: combat.id, turns: combat.turns.map((t) => t.name), view, realFear, msgs: rt.since(m0), errors: rt.errSince(m0), dialogs: rt.dialogs(),
     snaps: [N.cards, N.fear].map(rt.snap) };
 }
 
@@ -280,9 +307,12 @@ async function xpCard() {
   return { copy: C.name, actor: C.id, token: ct.id, msg: m.id, xp: Number(C.system.details.experience.total) };
 }
 
-async function receive({ msg, token, actor }) {
+async function receive({ msg, token, actor, fresh }) {
   const rt = window.__rt, m = game.messages.get(msg), A = game.actors.get(actor);
   if (!m || !A) return { error: "the XP card or the copy is gone" };
+  // fresh: the card as a reload would load it, from its saved data (this page's own list of who took it is dropped)
+  let freshNote = null;
+  if (fresh) { try { m.reset(); freshNote = `read fresh: receivedBy ${(m.system?.receivedBy ?? []).length}`; } catch (e) { freshNote = `reset threw: ${String(e?.message ?? e).slice(0, 60)}`; } }
   for (let i = 0; i < 40 && !(canvas.ready && canvas.tokens?.get(token)); i++) await rt.sleep(250);
   const t = canvas.tokens?.get(token);
   let how = "targeted on the canvas";
@@ -302,7 +332,7 @@ async function receive({ msg, token, actor }) {
   await rt.sleep(4000);
   if (!targeted && old) { try { util.targetsWithFallback = old; } catch {} }
   try { canvas.tokens.setTargets([], { mode: "replace" }); } catch {}
-  return { how, before, after: Number(game.actors.get(actor).system.details.experience.total), localReceivedBy: (m.system?.receivedBy ?? []).length,
+  return { how, freshNote, before, after: Number(game.actors.get(actor).system.details.experience.total), localReceivedBy: (m.system?.receivedBy ?? []).length,
     savedReceivedBy: (game.messages.get(msg)?._source?.system?.receivedBy ?? []).length, threw, errors: rt.errSince(m0), lines: rt.since(m0).map((x) => x.text).slice(0, 3) };
 }
 
@@ -311,6 +341,11 @@ async function sweep({ prev }) {
   for (const c of game.combats.filter((c) => c.getFlag("world", "roundTrial"))) { try { await c.delete(); } catch {} }
   const left = rt.hub()?.tokens.filter((t) => /^Trial /.test(t.name)).map((t) => t.name) ?? [];
   return { left, combats: game.combats.filter((c) => c.getFlag("world", "roundTrial")).length, active: game.scenes.active?.name ?? null, prev };
+}
+
+async function leftovers() {
+  const hub = window.__rt.hub();
+  return { tokens: hub?.tokens.filter((t) => /^Trial /.test(t.name)).map((t) => t.name) ?? [], combats: game.combats.filter((c) => c.getFlag("world", "roundTrial")).length };
 }
 
 async function resetSandbox() { return String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })); }
@@ -368,6 +403,17 @@ info(`the fight engine's test call answers from the window of ${engine?.user ?? 
 
 let S = null, A = {}, B = {}, uuids = [];
 try {
+  // what an earlier run left (a run that stopped before its own reset): the sandbox's own reset first
+  const lo = await inPage(leftovers);
+  if (lo.tokens.length || lo.combats) {
+    info(`an earlier run left ${lo.tokens.join(", ") || "no tokens"} and ${lo.combats} trial encounter(s): the sandbox reset runs first`);
+    const rs = await inPage(resetSandbox, null, 240000);
+    info(`sandbox reset: ${rs.split("\n").slice(0, 5).join(" | ")}`);
+    const lo2 = await inPage(leftovers);
+    if (lo2.tokens.length || lo2.combats) { fail("the reset left trial tokens or encounters", lo2); throw new Error("setup"); }
+  }
+  if (CLEANUP) { info("--cleanup: no trial, only the cleanup below"); throw new Error("setup"); }
+  if (ONLY) info(`--only: parts ${[...ONLY].join(", ")}`);
   S = await inPage(setup, N, 120000);
   if (S.error) { fail("setup", S.error); throw new Error("setup"); }
   F.setup = S;
@@ -375,105 +421,126 @@ try {
   info(`on ${S.hub.name}: ${S.tokens.map((t) => `${t.name} (${t.linked ? "linked" : "unlinked"}, owner-only scripts run in ${t.owner})`).join("; ")}; effect duration fields: ${S.durKeys.join(", ")}`);
 
   // 0
-  const P0 = await inPage(phase0, N, 60000);
-  F.phase0 = P0;
-  fact("0.d", `no encounter: ${P0.noFight}; game time moved ${P0.moved} s (a round is ${P0.roundTime} s)`);
-  fact("0.d", `1-round effect before: ${j(P0.before.round)}; after: ${j(P0.after.round)}`);
-  fact("0.d", `6-second effect before: ${j(P0.before.seconds)}; after: ${j(P0.after.seconds)}`);
-  if (P0.errors.length) fact("0.d", `errors: ${P0.errors.slice(0, 3).join(" || ")}`);
+  if (want("0")) {
+    const P0 = await inPage(phase0, N, 60000);
+    F.phase0 = P0;
+    fact("0.d", `no encounter: ${P0.noFight}${P0.shown ? ` (this login views ${j(P0.shown)})` : ""}; game time moved ${P0.moved} s (a round is ${P0.roundTime} s)`);
+    fact("0.d", `1-round effect before: ${j(P0.before.round)}; after: ${j(P0.after.round)}`);
+    fact("0.d", `6-second effect before: ${j(P0.before.seconds)}; after: ${j(P0.after.seconds)}`);
+    if (P0.errors.length) fact("0.d", `errors: ${P0.errors.slice(0, 3).join(" || ")}`);
+  }
 
   // A
-  A.start = await inPage(phaseA, N, 60000);
-  F.A = A;
-  fact("A.0", `Deafened given with no encounter: ${A.start.deaf.noFightWhenGiven}; its flags.wfrp4e exists: ${A.start.deaf.flagsWfrp4e}; roundReceived: ${A.start.deaf.roundReceived}`);
-  fact("A.0", `encounter A: order ${A.start.turns.join(", ")}; round ${A.start.round}; this login views it: ${A.start.viewed}; Blinded given in round 1, roundReceived ${A.start.blinded.roundReceived}`);
-  say("A.0", A.start, W.fear);
-  const namesA = [N.deaf, N.cards, N.remind];
-  const look = { name: N.remind, id: A.start.r1 };
-  let pressed = false;
-  for (let r = 2; r <= 4; r++) {
-    const R = await inPage(nextRound, { combatId: A.start.combat, names: namesA, look, wait: WAIT }, 60000);
-    A[`r${r}`] = R;
-    const k = say(`A.r${R.round}`, R, W.fear);
-    fact(`A.r${R.round}`, `1-round effect given in round 1: ${j(R.look)}`);
-    const cards = (R.msgs ?? []).filter((m) => m.card);
-    if (!pressed && cards.length) {
-      const P = await inPage(pressCards, { ids: cards.map((m) => m.id), name: N.cards }, 60000);
-      A.pressed = P;
-      pressed = true;
-      for (const p of P) fact(`A.r${R.round}`, `Apply by macro, ${p.cond}: Wounds ${p.before} -> ${p.after}; threw: ${p.threw ?? "no"}; the card now reads "${p.card}"${p.buttonLeft ? " (button still there)" : ""}; dialogs opened here: ${p.dialogs}${p.errors.length ? `; errors: ${p.errors.slice(0, 2).join(" || ")}` : ""}`);
-      // the next round's set is left unpressed
-    } else if (pressed) {
-      const w0 = R.snaps.find((x) => x?.name === N.cards)?.wounds;
-      await sleep(5000);
-      const again = await inPage((n) => window.__rt.snap(n), N.cards);
-      A.unpressed = { cards: cards.length, before: w0, after: again?.wounds };
-      fact(`A.r${R.round}`, `${cards.length} cards left unpressed: Wounds ${w0} -> ${again?.wounds} after 5 more seconds`);
-      break;
-    } else if (!cards.length && R.snaps.find((x) => x?.name === N.deaf)?.conds.some((c) => c.startsWith("deafened"))) {
-      const D = await inPage(drop, { name: N.deaf, cond: "deafened" });
-      A.deafDropped = D;
-      fact(`A.r${R.round}`, `no cards: Deafened taken off ${N.deaf} by hand for the next round (${j(D?.conds)})`);
+  if (want("A")) {
+    A.start = await inPage(phaseA, N, 60000);
+    F.A = A;
+    const dz = A.start.deaf;
+    fact("A.0", `Deafened given while game.combat answered null: ${dz.noFightWhenGiven} (this login viewed ${j(dz.shownBefore)} before, and again after: ${dz.restored}); its flags.wfrp4e exists: ${dz.flagsWfrp4e}; roundReceived: ${dz.roundReceived}`);
+    fact("A.0", `encounter A: order ${A.start.turns.join(", ")}; round ${A.start.round}; this login views it: ${A.start.viewed} (${A.start.view?.how}); Blinded given in round 1, roundReceived ${A.start.blinded.roundReceived}`);
+    say("A.0", A.start, W.fear);
+    const namesA = [N.deaf, N.cards, N.remind];
+    const look = { name: N.remind, id: A.start.r1 };
+    let pressed = false;
+    for (let r = 2; r <= 5; r++) {
+      const R = await inPage(nextRound, { combatId: A.start.combat, names: namesA, look, wait: WAIT }, 60000);
+      A[`r${r}`] = R;
+      say(`A.r${R.round}`, R, W.fear);
+      fact(`A.r${R.round}`, `1-round effect given in round 1: ${j(R.look)}`);
+      const cards = (R.msgs ?? []).filter((m) => m.card);
+      if (!pressed && cards.length) {
+        const P = await inPage(pressCards, { ids: cards.map((m) => m.id), name: N.cards }, 60000);
+        A.pressed = P;
+        pressed = true;
+        for (const p of P) fact(`A.r${R.round}`, `Apply by macro, ${p.cond} (this login views encounter ${p.viewed}): Wounds ${p.before} -> ${p.after}; threw: ${p.threw ?? "no"}; the card now reads "${p.card}"${p.buttonLeft ? " (button still there)" : ""}; dialogs opened here: ${p.dialogs}${p.errors.length ? `; errors: ${p.errors.slice(0, 2).join(" || ")}` : ""}`);
+        // the next round's set is left unpressed
+      } else if (pressed) {
+        const w0 = R.snaps.find((x) => x?.name === N.cards)?.wounds;
+        await sleep(5000);
+        const again = await inPage((n) => window.__rt.snap(n), N.cards);
+        A.unpressed = { cards: cards.length, before: w0, after: again?.wounds };
+        fact(`A.r${R.round}`, `${cards.length} cards left unpressed: Wounds ${w0} -> ${again?.wounds} after 5 more seconds`);
+        break;
+      } else if (!cards.length && R.snaps.find((x) => x?.name === N.deaf)?.conds.some((c) => c.startsWith("deafened"))) {
+        const D = await inPage(drop, { name: N.deaf, cond: "deafened" });
+        A.deafDropped = D;
+        fact(`A.r${R.round}`, `no cards: Deafened taken off ${N.deaf} by hand for the next round (${j(D?.conds)})`);
+      }
     }
+    A.end = await inPage(endCombat, { combatId: A.start.combat, names: namesA }, 30000);
+    say("A.end", A.end, W.fear);
   }
-  A.end = await inPage(endCombat, { combatId: A.start.combat, names: namesA }, 30000);
-  say("A.end", A.end, W.fear);
 
   // B
-  B.start = await inPage(phaseB, N, 60000);
-  F.B = B;
-  fact("B.0", `real Fear on ${N.fear}: item ${j(B.start.realFear.item)}; counts as the "fear" condition on the actor: ${B.start.realFear.asCondition}; applied fear effects: ${B.start.realFear.applied}`);
-  fact("B.0", `encounter B: order ${B.start.turns.join(", ")}`);
-  say("B.0", B.start, W.fear);
-  const namesB = [N.cards, N.fear];
-  for (let r = 2; r <= 3; r++) {
-    const R = await inPage(nextRound, { combatId: B.start.combat, names: namesB, look: null, wait: WAIT }, 60000);
-    B[`r${r}`] = R;
-    say(`B.r${R.round}`, R, W.fear);
+  if (want("B")) {
+    B.start = await inPage(phaseB, N, 60000);
+    F.B = B;
+    fact("B.0", `real Fear on ${N.fear}: item ${j(B.start.realFear.item)}; counts as the "fear" condition on the actor: ${B.start.realFear.asCondition}; applied fear effects: ${B.start.realFear.applied}`);
+    fact("B.0", `encounter B: order ${B.start.turns.join(", ")}; this login views it: ${B.start.view?.viewed} (${B.start.view?.how})`);
+    say("B.0", B.start, W.fear);
+    const namesB = [N.cards, N.fear];
+    for (let r = 2; r <= 3; r++) {
+      const R = await inPage(nextRound, { combatId: B.start.combat, names: namesB, look: null, wait: WAIT }, 60000);
+      B[`r${r}`] = R;
+      say(`B.r${R.round}`, R, W.fear);
+    }
+    if ((B.r3?.dialogs ?? []).length) {
+      B.answered = await inPage(answerOne, { names: namesB, wait: WAIT }, 60000);
+      fact("B.ans", `answered this login's oldest dialog (${B.answered.was?.who}: ${B.answered.was?.title}) by ${B.answered.how}; after it:`);
+      say("B.ans", B.answered, W.fear);
+    } else fact("B.ans", "no dialog in this login to answer");
+    B.end = await inPage(endCombat, { combatId: B.start.combat, names: namesB }, 30000);
+    say("B.end", B.end, W.fear);
+    B.closedHere = await inPage(closeHere);
+    B.closedThere = {};
+    for (const t of S.tokens) B.closedThere[t.name] = await closeThere(t.uuid);
+    fact("B.end", `after the encounter ended: closed ${B.closedHere} trial dialog(s) still open in this login; through the engine's window (${F.engineWindow}): ${j(B.closedThere)}`);
+    F.gmWindowHeld = Object.values(B.closedThere).reduce((n, x) => n + (Number(x) || 0), 0);
   }
-  if ((B.r3?.dialogs ?? []).length) {
-    B.answered = await inPage(answerOne, { names: namesB, wait: WAIT }, 60000);
-    fact("B.ans", `answered this login's oldest dialog (${B.answered.was?.who}: ${B.answered.was?.title}) by ${B.answered.how}; after it:`);
-    say("B.ans", B.answered, W.fear);
-  } else fact("B.ans", "no dialog in this login to answer");
-  B.end = await inPage(endCombat, { combatId: B.start.combat, names: namesB }, 30000);
-  say("B.end", B.end, W.fear);
-  B.closedHere = await inPage(closeHere);
-  B.closedThere = {};
-  for (const t of S.tokens) B.closedThere[t.name] = await closeThere(t.uuid);
-  fact("B.end", `after the encounter ended: closed ${B.closedHere} trial dialog(s) still open in this login; through the engine's window (${F.engineWindow}): ${j(B.closedThere)}`);
-  F.gmWindowHeld = Object.values(B.closedThere).reduce((n, x) => n + (Number(x) || 0), 0);
 
   // C
-  const C = await inPage(phaseC, N, 30000);
-  F.C = C;
-  fact("C", `createToken script ran ${C.ran} time(s) for one token placed by this login (the effect is on the token's actor: ${C.effectThere}, ${C.scripts} script)${C.errors.length ? `; errors: ${C.errors.slice(0, 2).join(" || ")}` : ""}`);
+  if (want("C")) {
+    const C = await inPage(phaseC, N, 30000);
+    F.C = C;
+    fact("C", `createToken script ran ${C.ran} time(s) for one token placed by this login (the effect is on the token's actor: ${C.effectThere}, ${C.scripts} script)${C.errors.length ? `; errors: ${C.errors.slice(0, 2).join(" || ")}` : ""}`);
+  }
 
   // D
-  const X = await inPage(xpCard, null, 30000);
-  F.D = { card: X };
-  if (X.error) fail("D. the XP card", X.error);
-  else {
-    const r1 = await inPage(receive, X, 30000);
-    const r2 = await inPage(receive, X, 30000);
-    F.D.first = r1; F.D.second = r2;
-    fact("D.1", `${X.copy}: Receive (${r1.how}): XP ${r1.before} -> ${r1.after}; receivedBy here ${r1.localReceivedBy}, saved ${r1.savedReceivedBy}${r1.errors.length ? `; errors here: ${r1.errors.slice(0, 2).join(" || ")}` : ""}`);
-    fact("D.2", `Receive again, same page: XP ${r2.before} -> ${r2.after}; ${r2.lines.join(" | ") || "no chat line"}`);
-    if (!NORELOAD) {
-      if (!(await reloadClaude(S.hub.id))) fail("D.3 the hidden login did not come back after a reload");
-      else {
-        await inPage(install);
-        const r3 = await inPage(receive, X, 30000);
-        F.D.afterReload = r3;
-        fact("D.3", `after reloading this login, Receive again: XP ${r3.before} -> ${r3.after}; receivedBy saved on the card: ${r3.savedReceivedBy}`);
+  if (want("D")) {
+    const X = await inPage(xpCard, null, 30000);
+    F.D = { card: X };
+    if (X.error) fail("D. the XP card", X.error);
+    else {
+      const r1 = await inPage(receive, X, 30000);
+      const r2 = await inPage(receive, X, 30000);
+      F.D.first = r1; F.D.second = r2;
+      fact("D.1", `${X.copy}: Receive (${r1.how}): XP ${r1.before} -> ${r1.after}; receivedBy here ${r1.localReceivedBy}, saved ${r1.savedReceivedBy}${r1.errors.length ? `; errors here: ${r1.errors.slice(0, 2).join(" || ")}` : ""}`);
+      fact("D.2", `Receive again, same page: XP ${r2.before} -> ${r2.after}; ${r2.lines.join(" | ") || "no chat line"}`);
+      if (RELOAD) {
+        if (!(await reloadClaude(S.hub.id))) fail("D.3 the hidden login did not come back after a reload");
+        else {
+          await inPage(install);
+          const r3 = await inPage(receive, X, 30000);
+          F.D.afterReload = r3;
+          fact("D.3", `after reloading this login, Receive again: XP ${r3.before} -> ${r3.after}; receivedBy saved on the card: ${r3.savedReceivedBy}`);
+        }
+      } else {
+        const r3 = await inPage(receive, { ...X, fresh: true }, 30000);
+        F.D.fresh = r3;
+        fact("D.3", `the card read fresh from its saved data, as a reload loads it (${r3.freshNote}), Receive again: XP ${r3.before} -> ${r3.after}; ${r3.lines.join(" | ") || "no chat line"}${r3.errors.length ? `; errors here: ${r3.errors.slice(0, 1).join(" || ")}` : ""}`);
       }
     }
   }
 } catch (e) {
   if (e.message !== "setup") fail("the trial stopped", e.message);
 } finally {
-  // the cleanup always runs
+  // the cleanup always runs, in a page that is in the world (a reload can leave it on the join page: lib.mjs joins again)
   try {
+    let up = false;
+    try { up = await ev("!!(globalThis.game?.ready && game.combats)", 5000); } catch {}
+    if (!up) {
+      info("this login is not in the world before the cleanup: it is reloaded and joined again first");
+      if (!(await reloadClaude())) throw new Error("the hidden login is not in the world, so the sandbox was not reset: once it is back, run this again with --cleanup");
+    }
     await inPage(install);
     const left = await inPage(closeHere);
     if (left) info(`closed ${left} trial dialog(s) left in this login`);

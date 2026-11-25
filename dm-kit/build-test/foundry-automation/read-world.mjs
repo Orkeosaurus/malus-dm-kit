@@ -11,9 +11,9 @@
 //      (casting in armour, lore attributes, Hatred, Animosity, Prejudice, Frenzy, poisons, Critical Wound Conditions);
 //   6. every disease item's incubation and duration: is it a dice formula the system can roll (#61 bug 9, #49)?
 //   7. the same script counts for the world's own actors (the PCs, the sandbox copies, the hirelings, the rest).
-// It changes nothing, posts nothing and opens nothing. Compendium entries are read from the raw index, or built as
-// documents when the index leaves their effects out or gives them as ids (as opening the compendium would: only their
-// data-preparation scripts run, nothing that rolls or asks). Names and counts only: no script code.
+// It changes nothing, posts nothing and opens nothing. Compendium entries are built as documents, as opening the
+// compendium would (only their data-preparation scripts run, nothing that rolls or asks). Names and counts only: no
+// script code.
 //   node dm-kit/build-test/foundry-automation/read-world.mjs            (from the clone's top folder)
 //   add --part settings | --part packs | --part world   to run one part; --json to add the raw facts as one line
 // Prints FACT / INFO lines; exits 1 when a part could not be read.
@@ -179,14 +179,19 @@ function readPacks({ MODS }) {
       for (const p of packs) {
         M.packs++;
         const fields = p.documentName === "Item" ? ["type", "effects", "system.incubation", "system.duration", "system.trappingType"] : ["type", "items", "effects"];
-        let rows = [], mode = "index";
-        try { rows = [...(await p.getIndex({ fields }))]; } catch (e) { rows = []; }
-        const key = p.documentName === "Item" ? "effects" : "items";
-        // the raw index gives embedded effects and items as ids only (seen in the PC step, 2026-11-25): build documents then
-        if (rows.length && rows.some((r) => r[key] === undefined || (Array.isArray(r[key]) && r[key].some((x) => typeof x !== "object")))) {
-          mode = "documents";
-          try { rows = (await p.getDocuments()).map((d) => d.toObject()); } catch (e) { rows = []; mode = `documents failed: ${String(e?.message ?? e).slice(0, 80)}`; }
-        }
+        // Built as documents, every time: the raw index of these packs gave effects with no scripts at all (PC steps 1
+        // and 2, 2026-11-25), while the same actors imported into the world carry hundreds, so the stored data is in a
+        // shape the system only turns into scripts when it builds the document. The raw shape is noted once per pack.
+        let rows = [], mode = "documents", raw = null;
+        try {
+          const idx = [...(await p.getIndex({ fields: p.documentName === "Item" ? ["effects"] : ["items", "effects"] }))];
+          const e = idx.flatMap((r) => [...(Array.isArray(r.effects) ? r.effects : []), ...(Array.isArray(r.items) ? r.items.flatMap((i) => (typeof i === "object" && Array.isArray(i?.effects)) ? i.effects : []) : [])]).find((x) => x && typeof x === "object");
+          if (e) raw = { effect: Object.keys(e).sort(), flagsWfrp4e: Object.keys(e.flags?.wfrp4e ?? {}).sort(), system: Object.keys(e.system ?? {}).sort() };
+          else raw = { effect: "none in the index" };
+        } catch (err) { raw = { error: String(err?.message ?? err).slice(0, 80) }; }
+        try { rows = (await p.getDocuments()).map((d) => d.toObject()); } catch (e) { rows = []; mode = `documents failed: ${String(e?.message ?? e).slice(0, 80)}`; }
+        out.raw ??= {};
+        out.raw[p.collection] = raw;
         out.modes.push(`${p.collection}: ${rows.length} ${p.documentName.toLowerCase()}s by ${mode}`);
         if (p.documentName === "Item") for (const it of rows) await seeItem(it, mod, M, "item");
         else for (const a of rows) {
@@ -280,6 +285,7 @@ if (want("settings")) {
 if (want("packs")) {
   try {
     const r = await inPage(readPacks, { MODS }, 900000);
+    for (const [k, v] of Object.entries(r.raw ?? {})) info(`raw index of ${k}: an effect's keys ${j(v)}`);
     facts.packs = r;
     for (const m of r.modes) info(`read ${m}`);
     for (const [mod, M] of Object.entries(r.mods)) {
