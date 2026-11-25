@@ -27,7 +27,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { fact, info, fail, finish, inPage, ev, table, reloadClaude, sleep, j } from "./lib.mjs";
 
-const N = { deaf: "Trial Deafened", cards: "Trial Conditions", remind: "Trial Fear reminder", fear: "Trial Fear", ct: "Trial createToken" };
+// No name may start with another: the Scene Maker numbers a new token when a name on the scene starts with it
+// ("Trial Fear" after "Trial Fear reminder" came out "Trial Fear 2" in the first PC step, 2026-11-25).
+const N = { deaf: "Trial Deafened", cards: "Trial Conditions", remind: "Trial Reminder", fear: "Trial Fear", ct: "Trial createToken" };
 const argv = process.argv.slice(2);
 const KEEP = argv.includes("--keep"), NORELOAD = argv.includes("--no-reload");
 const WAIT = 7000;
@@ -238,7 +240,7 @@ async function answerOne({ names, wait }) {
 async function closeHere() {
   let n = 0;
   for (const app of [...(foundry.applications.instances?.values?.() ?? [])]) {
-    if (typeof app?.bypass === "function" && /^Trial /.test(app.actor?.token?.name ?? "")) { try { await app.close(); n++; } catch {} }
+    if (typeof app?.bypass === "function" && /^Trial /.test(app.actor?.token?.name ?? app.actor?.name ?? "")) { try { await app.close(); n++; } catch {} }
   }
   return n;
 }
@@ -475,6 +477,12 @@ try {
     await inPage(install);
     const left = await inPage(closeHere);
     if (left) info(`closed ${left} trial dialog(s) left in this login`);
+    // a closed dialog leaves its script waiting in this page: reload it unless D already did after B
+    if ((left || Number(B.closedHere) > 0) && !F.D?.afterReload) {
+      const back = await reloadClaude();
+      info(back ? "reloaded this login, so no trial script is left waiting in it" : "this login did not come back after a reload: the next PC test reloads it");
+      if (back) await inPage(install);
+    }
     if (B.closedThere === undefined && uuids.length) {
       const there = {};
       for (const u of uuids) there[u] = await closeThere(u);

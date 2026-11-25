@@ -11,8 +11,9 @@
 //      (casting in armour, lore attributes, Hatred, Animosity, Prejudice, Frenzy, poisons, Critical Wound Conditions);
 //   6. every disease item's incubation and duration: is it a dice formula the system can roll (#61 bug 9, #49)?
 //   7. the same script counts for the world's own actors (the PCs, the sandbox copies, the hirelings, the rest).
-// It changes nothing, posts nothing and opens nothing: compendium entries are read as raw data (their scripts never
-// run); a document is only built when the raw index leaves its effects out. Names and counts only: no script code.
+// It changes nothing, posts nothing and opens nothing. Compendium entries are read from the raw index, or built as
+// documents when the index leaves their effects out or gives them as ids (as opening the compendium would: only their
+// data-preparation scripts run, nothing that rolls or asks). Names and counts only: no script code.
 //   node dm-kit/build-test/foundry-automation/read-world.mjs            (from the clone's top folder)
 //   add --part settings | --part packs | --part world   to run one part; --json to add the raw facts as one line
 // Prints FACT / INFO lines; exits 1 when a part could not be read.
@@ -181,7 +182,8 @@ function readPacks({ MODS }) {
         let rows = [], mode = "index";
         try { rows = [...(await p.getIndex({ fields }))]; } catch (e) { rows = []; }
         const key = p.documentName === "Item" ? "effects" : "items";
-        if (rows.length && rows.every((r) => r[key] === undefined)) {
+        // the raw index gives embedded effects and items as ids only (seen in the PC step, 2026-11-25): build documents then
+        if (rows.length && rows.some((r) => r[key] === undefined || (Array.isArray(r[key]) && r[key].some((x) => typeof x !== "object")))) {
           mode = "documents";
           try { rows = (await p.getDocuments()).map((d) => d.toObject()); } catch (e) { rows = []; mode = `documents failed: ${String(e?.message ?? e).slice(0, 80)}`; }
         }
