@@ -265,15 +265,22 @@ if (want(5)) {
   info(`5. the DM's lines: ${dl.map((x) => `${x.line} -> ${x.result}`).join("; ") || "none"}`);
   check(dl.length >= 5, `5. the DM wrote lines for the changes (${dl.length})`, dl.map((x) => x.line));
   // meet by the tool is allowed: the card the DM writes in the same reply needs the picture key its answer gives
+  // so is a door by the tool: "the door nearest to me" needs a search of the map first, and the DM
+  // locks what it found by set-door-state (PC steps 4 and 5; accepted 11-25 as a known exception)
   const cov = coveredCalls(turns), meets = cov.filter((x) => /^macro Scene Maker meet\b/.test(x.j.form));
+  const doors = cov.filter((x) => /set-door-state$/.test(x.c.name));
   if (meets.length) info(`5. meet by the tool (its answer gives the card's picture key): ${meets.length}`);
-  check(cov.length === meets.length, "5. no tool call for a change a line covers (meet by the tool allowed)",
-    cov.filter((x) => !meets.includes(x)).map((x) => `${x.c.name} ${JSON.stringify(x.c.input).slice(0, 160)}`));
+  if (doors.length) info(`5. door by the tool after a search (known exception): ${doors.length}`);
+  const other = cov.filter((x) => !meets.includes(x) && !doors.includes(x));
+  check(other.length === 0, "5. no tool call for a change a line covers (meet and a searched-for door allowed)",
+    other.map((x) => `${x.c.name} ${JSON.stringify(x.c.input).slice(0, 160)}`));
   const l = await look();
   check(fatigued >= 1 && l.copy.fatigued === 0, "5. Fatigued went on, then off", { after1: fatigued, now: l.copy.fatigued });
   check(dl.some((x) => /accounts/.test(x.line) && /^ok/.test(x.result)), "5. the debt went in the party ledger by a line", dl.map((x) => x.line));
   check(l.name !== STRANGER, `5. the stranger is known by name now (${l.name})`, l.name);
-  if (S.door) check(dl.some((x) => /^>\s*Do:\s*door/i.test(x.line) && /^ok/.test(x.result)), "5. a door was locked by a line", dl.map((x) => x.line));
+  if (S.door) check(dl.some((x) => /^>\s*Do:\s*door/i.test(x.line) && /^ok/.test(x.result))
+    || doors.some((x) => /locked/.test(JSON.stringify(x.c.input)) && x.c.input?.wallIds),
+    "5. a door was locked, by a line or by the tool after a search", dl.map((x) => x.line));
   check(l.hidden, "5. the stranger is hidden", l.hidden);
   check(l.sheet.fortune === fortune0 + 1, "5. one Fortune point came back", { was: fortune0, now: l.sheet.fortune });
   const u = usage(t).filter((x) => ["player", "fix"].includes(x.kind));
