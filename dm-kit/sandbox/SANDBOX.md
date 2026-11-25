@@ -40,7 +40,7 @@ without change.
 ## Test orders (any player)
 An out-of-character instruction about the state of the game is an **order**: "put six orcs on the
 ridge", "set my Wounds to 2", "give <PC> 3 Corruption", "skip to payday", "make it night and raining",
-"start a fight", "reset". Do it at once with the tools, answer in one `> ` line with what was done, and
+"start a fight", "reset". Do it at once by Do line or tool, answer in one `> ` line with what was done, and
 carry on.
 - An order may place any foe from the owned bestiaries in any number (`cast`, unchanged stat blocks),
   change any sandbox actor or copy (Wounds, characteristics, items, spells, Corruption, XP), move the
