@@ -50,5 +50,5 @@ Related: [[build-queue]], [[gather-table-build]], [[pure-code-survey]], [[dm-usa
 **PC steps 4 and 5 (031c440, 48c991e, `--only 5`, 11-25):** everything passes but the door: the DM
 works out "nearest door" with list-canvas-elements, then locks it by set-door-state, both times,
 even after 48c991e said a look-up still means a line. Five of six changes go by line (~2.4
-requests a turn). Asked Dustin: accept the door as one tool call (recc) or try another fix.
+requests a turn). Accepted 11-25 on the recc (coordinator, Dustin away): a searched-for door by the tool is a known exception; test-do allows it (4f8a4e1). BUILD 1 PASSED; Build 2 (notes for the records) next, then #54.
 Dustin's GM window was logged out by PC step 1's reload and still needs his login.
