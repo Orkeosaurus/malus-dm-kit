@@ -268,4 +268,21 @@ A build is finished when its PC step has passed (workflow rule 5).
 
 ## What the count found
 
-(The PC step writes it here.)
+PC step, 2026-11-25 (commit c3f5aef), 25 saved conversations in `panel\` and `panel\logs\`. A line's time is
+when the bridge took it in; "with gathering" is an upper bound (the real hold waits only while the other player
+is typing).
+
+Sandbox: 16 conversations with players' lines, 8 of them with two or more players.
+
+| Within | Players' lines | Within that of another player's line | DM turns now | With gathering (at most) | Turns saved |
+| --- | --- | --- | --- | --- | --- |
+| 5 s | 444 | 20 | 444 | 426 | 18 |
+| 10 s | 444 | 44 | 444 | 405 | 39 |
+| 15 s | 444 | 68 | 444 | 386 | 58 |
+
+Campaign: 6 conversations with players' lines, 2 with two or more players; no line came within 15 s of another
+player's (101 lines, 0 turns saved).
+
+So far about one turn in eight at most (58 of 444) in the sandbox, where two or three players were at the table;
+most nights so far were one player. The real figure comes from a night with Sable or Riki: `gather.log` and
+"lines per DM turn" in `usage_report.py`.
