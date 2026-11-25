@@ -439,7 +439,9 @@ def unasked_help(pc):
 
 
 # ---------- a telling: its prompt, its answer, what the DM is told ----------
-HANDBACK = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*Desk[ \t]*:[ \t]*\**[ \t]*to[ \t]+the[ \t]+DM\b[ \t:,-]*(.*)$", re.I | re.M)
+# a hand-back with its "> " or without (PC step 2, 2026-11-25: Haiku left the "> " off, and code told the table it)
+HANDBACK = re.compile(r"^[ \t]*(?:>[ \t]*)?\**[ \t]*Desk[ \t]*:[ \t]*\**[ \t]*to[ \t]+the[ \t]+DM\b[ \t:,-]*(.*)$", re.I | re.M)
+SELF = re.compile(r"\bDesk[ \t]*:|\bthe[ \t]+DM\b|\broll[ \t]+desk\b", re.I)      # the desk speaking of itself
 MACHINE = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*(Test\b|Roll[ \t]+for\b|Combat\b|Attack\b|Damage\b|Table\b|Do\b|Fight[ \t]*:)",
                      re.I | re.M)
 ANY_BRIEF = re.compile(r"\[\s*/?\s*(?:roll|fight)\s+brief\s*\]|\[\s*/?\s*if\s+quiet\s*\]", re.I)
@@ -471,9 +473,16 @@ def exchanges_text(history, n=KEEP_EXCHANGES, cut=1500):
     return "\n".join(TH.line_of(e, cut) for g in groups[-n:] for e in g)
 
 
-def tell_prompt(test_line, rolls, exchanges="", digest="", views=(), reroll=False):
+def and_list(xs):
+    """["Gundrik", "Miri", "Lambert"] -> "Gundrik, Miri and Lambert"."""
+    xs = list(xs)
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1] if xs else ""
+
+
+def tell_prompt(test_line, rolls, exchanges="", digest="", views=(), reroll=False, silent=(), before=()):
     """One telling's prompt. rolls: [{"name": the roller as the line says, "text": the result line, "lines": [(label,
-    text)] code picked}]. Nothing else of the brief, the DM's records or cards goes in."""
+    text)] code picked}]; silent: the PCs the test named who did not roll; before: those whose result was told before
+    (a reroll, a late roller). Nothing else of the brief, the DM's records or cards goes in."""
     private = any(lab == "Private" for r in rolls for lab, _ in r["lines"])
     names = [r["name"] for r in rolls]
     parts = ["[Roll desk. Nobody typed this. Tell the table these results now, in the DM's voice, from the DM's own "
@@ -494,19 +503,30 @@ def tell_prompt(test_line, rolls, exchanges="", digest="", views=(), reroll=Fals
         v = desk_view(v)
         if v:
             parts.append(v)
-    who = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    who = and_list(names)
+    tail = []
     if private:
-        tail = ("Private: tell each result wholly inside its roller's own [whisper <PC>] ... [/whisper] block, and "
-                "nothing outside it: the rest of the table hears none of it.")
+        tail.append("Private: tell each result wholly inside its roller's own [whisper <PC>] ... [/whisper] block, and "
+                    "nothing outside it: the rest of the table hears none of it.")
     else:
-        tail = "Not private: tell it in the open for the whole table, with no whisper block."
+        tail.append("Not private: tell it in the open for the whole table, with no whisper block.")
     if len(rolls) > 1:
-        tail += (" Several results: give each roller's result its own beat, in the order given, opening with their "
-                 "name. Say nothing in common that only one result gives: a failure is what that PC doesn't notice or "
-                 "get, never a fact that contradicts another's pass.")
-    parts.append(tail + "\n" + f"Answer with the telling only: one to three short beats, about 80 words, "
-                 f"ending on the Then line or on one question to {who} by name. If you can't tell it from these lines "
-                 "alone, answer only: > Desk: to the DM <why>")
+        tail.append("Several results, each complete as given: give each roller their own beat, in the order given, "
+                    "opening with their name. A failure beside a pass is told as what that PC doesn't notice or get, or "
+                    "how things look to them (\"To Miri the road looks empty\"), never as the world being other than "
+                    "the pass shows.")
+    silent, before = [str(n) for n in silent or () if n], [str(n) for n in before or () if n]
+    if silent:
+        tail.append(f"{and_list(silent)} did not roll: tell {who}'s result alone, and nothing of {and_list(silent)}'s. "
+                    "Nothing is missing.")
+    if before:
+        tail.append(f"{and_list(before)}'s result was told before: tell {who}'s alone now.")
+    tail.append("Only what the world shows: never what a PC does, even in passing (\"when you lift it\", \"as you "
+                "lean closer\"), thinks or feels.")
+    end = names[0] if len(names) == 1 else f"one of them ({' or '.join(names)})"
+    parts.append(" ".join(tail) + "\n" + "Answer with the telling only: one to three short beats, about 80 words, "
+                 f"ending on the Then line if the DM wrote one, else on one question to {end} by name. If you can't "
+                 "tell it from these lines alone, answer only this line: > Desk: to the DM <why>")
     return "\n\n".join(parts)
 
 
@@ -541,6 +561,9 @@ def check_telling(text, rollers, private=False, pcs=()):
     m = MACHINE.search(t)
     if m:
         return f'a machine line ("> {m.group(1).strip()}")'
+    m = SELF.search(t)
+    if m:
+        return f'the desk speaking of itself ("{m.group(0).strip()}")'
     n = words(t)
     if n > MAX_WORDS:
         return f"{n} words, over {MAX_WORDS}"

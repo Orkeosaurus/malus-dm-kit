@@ -179,6 +179,16 @@ class TestTelling(unittest.TestCase):
     def test_the_hand_back_is_never_told(self):
         self.assertEqual(RD.read_answer("> Desk: to the DM the player asked a question", ["Miri"]),
                          ("back", "the player asked a question"))
+        # PC step 2 (2026-11-25): Haiku left the "> " off, and code told the table its reason
+        for t in ("Desk: to the DM Miri's result and her line are missing", "**Desk: to the DM** Miri's line is missing",
+                  "  desk: to the dm Miri's line is missing"):
+            self.assertEqual(RD.read_answer(t, ["Gundrik", "Miri"])[0], "back", t)
+
+    def test_a_telling_that_speaks_of_the_desk_or_the_dm_is_refused(self):
+        for t in ("Gundrik sees the cart. Desk: Miri's line is missing.", "The DM's lines say nothing of Miri.",
+                  "Gundrik sees the cart; the roll desk has no more."):
+            self.assertEqual(RD.read_answer(t, ["Gundrik"])[0], "bad", t)
+        self.assertEqual(RD.read_answer("The clerk's desk is bare. What now, Gundrik?", ["Gundrik"])[0], "tell")
 
     def test_code_refuses_what_must_not_reach_the_table(self):
         for t in ("It opens.\n> Test for Miri: Climb, Hard", "It opens.\n> Combat: start Bandit", "> Do: door cellar, open",
@@ -224,6 +234,24 @@ class TestTelling(unittest.TestCase):
         self.assertEqual(RD.read_answer("Lambertine boots.\n\nMiri?", ["Miri", "Lambert"])[0], "bad")   # a whole name
         self.assertEqual(RD.read_answer("Boots on the stair. What now, Miri?", ["Miri"])[0], "tell")  # one roller: no rule
 
+    def test_the_prompt_says_who_did_not_roll_and_whose_result_was_told(self):
+        one = [{"name": "Gundrik", "text": "Gundrik rolled Perception: 12 against 45, +3 SL, Success.",
+                "lines": [("Pass", "a shape at the top of the stairs")]}]
+        p = RD.tell_prompt("> Test for Gundrik and Miri: Perception", one, silent=["Miri"])
+        self.assertIn("Miri did not roll: tell Gundrik's result alone, and nothing of Miri's. Nothing is missing.", p)
+        p = RD.tell_prompt("> Test for Gundrik and Miri: Perception", one, before=["Miri"])
+        self.assertIn("Miri's result was told before: tell Gundrik's alone now.", p)
+        p = RD.tell_prompt("> Test for Gundrik: Perception", one)
+        self.assertNotIn("did not roll", p)
+        self.assertIn('"when you lift it"', p)
+        self.assertIn("ending on the Then line if the DM wrote one, else on one question to Gundrik by name", p)
+        two = one + [{"name": "Miri", "text": "Miri rolled Perception: 67 against 45, -2 SL, Failure.",
+                      "lines": [("Fail", "only the old stairs settling")]}]
+        p = RD.tell_prompt("> Test for Gundrik and Miri: Perception", two)
+        self.assertIn("one question to one of them (Gundrik or Miri) by name", p)
+        self.assertIn("each complete as given", p)
+        self.assertIn("how things look to them", p)
+
     def test_the_prompt_says_open_or_private_and_several(self):
         one = [{"name": "Miri", "text": "Miri rolled Perception: 20 against 45, +2 SL, Success.", "lines": [("Pass", "boots")]}]
         two = one + [{"name": "Lambert", "text": "Lambert rolled Perception: 80 against 35, -4 SL, Failure.",
@@ -233,7 +261,7 @@ class TestTelling(unittest.TestCase):
         self.assertNotIn("Several results", p)
         p = RD.tell_prompt("> Test for Miri and Lambert: Perception", two)
         self.assertIn("opening with their name", p)
-        self.assertIn("never a fact that contradicts another's pass", p)
+        self.assertIn("never as the world being other than the pass shows", p)
         p = RD.tell_prompt("> Test for Miri: Perception", [dict(one[0], lines=[("Pass", "boots"), ("Private", "yes")])])
         self.assertIn("and nothing outside it", p)
         self.assertNotIn("in the open", p)
@@ -637,6 +665,10 @@ class Bridge(unittest.TestCase):
         got = self.queued()
         self.assertEqual([g[0] for g in got], ["rolldesk"])
         self.assertEqual(len(got[0][1]["rolls"]), 1)
+        self.dm._work(got[0])
+        self.assertIn("did not roll: tell Miri's result alone", self.desk.asked[-1])     # PC step 2: "her line is missing"
+        self.assertIn("Lambert", self.desk.asked[-1].split("did not roll")[0])
+        self.assertIn("Tell the table these results now", self.log_lines()[-1]["prompt"])
 
     def test_a_typed_line_ends_the_wait_and_the_results_go_first(self):
         self.reply("> Test for Miri and Lambert: Perception\n\n[roll brief]\nPass: boots\nFail: rain\n[/roll brief]")
@@ -720,6 +752,7 @@ class Bridge(unittest.TestCase):
     # -- failures are the DM's --
     def test_a_hand_back_a_refusal_an_error_and_the_cap_reach_the_dm(self):
         for setup in (lambda: setattr(self.desk, "answer", "> Desk: to the DM the player asked a question"),
+                      lambda: setattr(self.desk, "answer", "Desk: to the DM the player asked a question"),
                       lambda: setattr(self.desk, "answer", "It opens.\n> Test for Miri: Climb"),
                       lambda: setattr(self.desk, "err", "slower than 12 s"),
                       lambda: setattr(self.desk, "cap", True)):

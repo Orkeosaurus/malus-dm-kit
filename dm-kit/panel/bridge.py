@@ -3283,6 +3283,9 @@ class DM:
                 return                              # already dealt with (the wait's tick and a typed line raced)
             pcs = [pc for pc in t["order"] if pc in t["results"] and (only is None or pc in only)]
             rolls = [t["results"][pc] for pc in pcs]
+            # whom the telling leaves out, so the desk never takes a PC who didn't roll for a line that is missing
+            silent = [] if only is not None or not rolls else [n.title() for n in self._roll_left(t, rolls[-1][1])]
+            before = [] if only is None else [pc.title() for pc in t["order"] if pc not in pcs]
             t["first"] = None
             got = [RD.picks(t["brief"], self._roll_result(f)) for _, f in rolls]
             dm = next((w for v, w in got if v == "dm"), None)
@@ -3303,7 +3306,7 @@ class DM:
         p = {"test": t["id"], "line": t["line"], "private": bool(t["brief"] and t["brief"].get("private")),
              "rolls": [{"item": it, "name": self._roll_name(f), "lines": got[i][1], "t": f["t"]}
                        for i, (it, f) in enumerate(rolls)],
-             "reroll": reroll, "why": why}
+             "reroll": reroll, "why": why, "silent": silent, "before": before}
         log(f"roll desk ({self.mode}): {len(items)} result(s) of \"{t['line'][:80]}\" to the desk ({why})")
         self.inbox.put(("rolldesk", p))
 
@@ -3425,7 +3428,8 @@ class DM:
             digest = ""
         views = SC.table_views(TABLE.get("views"), self.mode, TABLE.get("mode"), names)
         prompt = RD.tell_prompt(p["line"], [{"name": r["name"], "text": str(r["item"][1]), "lines": r["lines"]}
-                                            for r in rolls], RD.exchanges_text(hist), digest, views, reroll=p.get("reroll"))
+                                            for r in rolls], RD.exchanges_text(hist), digest, views, reroll=p.get("reroll"),
+                                silent=p.get("silent") or (), before=p.get("before") or ())
         self._begin_turn("rolldesk", None)
         how, out, ms, rec, ans = "bad", "no answer", 0, {}, None
         try:
@@ -3454,7 +3458,8 @@ class DM:
         RD.log_line(ROLL_LOG, {"mode": self.mode, "test": p["line"], "rolls": [str(r["item"][1])[:200] for r in rolls],
                                "sent": [[lab for lab, _ in r["lines"]] for r in rolls], "answer": str(ans or "")[:1500],
                                "did": "told" if how == "tell" else f"to the DM ({how}: {out})", "ms": ms,
-                               "since_roll": since, "tokens": (rec or {}).get("ctx"), "reroll": bool(p.get("reroll"))})
+                               "since_roll": since, "tokens": (rec or {}).get("ctx"), "reroll": bool(p.get("reroll")),
+                               "prompt": prompt[:8000]})
         self._roll_count("told" if how == "tell" else "back")
         if how != "tell":
             self._roll_mark(p, "dm")                # a roll parked during the telling then goes to the DM too

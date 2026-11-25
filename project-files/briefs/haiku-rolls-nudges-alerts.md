@@ -1,7 +1,8 @@
 # Brief: Haiku tells roll results, quiet nudges and tripped watches
 
-Status: Build 1 BUILT in the cloud 2026-11-25 (Opus build thread), waiting for its PC
-step; Build 2 not started. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
+Status: Build 1 BUILT in the cloud 2026-11-25 (Opus build thread); its PC step found faults
+twice and the fixes are pushed, PASSED not yet. The count (below, "What the count found") puts
+the desk's saving at about 1% of the DM's usage. Build 2 not started. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
 every recommended answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #54 (opened 2026-11-23).
 Thread: "Design moving rolls, nudges and alerts to Haiku" (design, Fable, 2026-11-23).
@@ -343,6 +344,12 @@ or which push was used.
   "Charm Animal".
 - `GET /rolldesk` and `POST /rolldesk {mode, set: "sonnet", wait, timeout, seconds}` or `{kill: true}`
   are the PC test's view and switches, never written to `roll-config.json`.
+- **From the second PC step (2026-11-25):** a hand-back is read with or without its `> ` (Haiku
+  left it off and code told the table "Desk: to the DM ..."), and a telling that speaks of the desk
+  or the DM is refused. The prompt names a PC the test named who did not roll, and one whose result
+  was told before, so Haiku never takes them for a missing line. A failure beside a pass is told
+  as how things look to that PC, never as the world being other than the pass shows. The roll
+  desk's log keeps each telling's prompt.
 - **From the first PC step's findings (2026-11-25):** a `Private: yes` telling reaches the table as
   its whisper blocks alone; any bare line outside them is dropped (Haiku had both said the secret in
   the open and written "Miri goes still", a PC's move). A telling of a test that is not private may
@@ -431,4 +438,23 @@ until he says so.
 
 ## What the count found
 
-(Filled in by Build 1's PC step.)
+Counted by Build 1's PC step on 2026-11-25 (`count-rolls.mjs`, the panel histories and
+`usage.jsonl` since 2026-11-16; dollars are API-equivalent, a yardstick only):
+
+| Conversation | Asked test | Unasked test | Reroll | World roll | Combat tracker | Fight line | Other | All | Asked share |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| campaign | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0% |
+| sandbox | 26 | 10 | 1 | 0 | 40 | 99 | 6 | 182 | 15% |
+
+- Two test lines were rolled by several PCs (4 rolls in them).
+- The DM's roll turns matched in `usage.jsonl`: asked 5 of 26 ($0.06, 96K tokens each), reroll 1
+  of 1 ($0.01), combat tracker 19 of 40 ($0.64), fight lines 67 of 99 ($1.42), other 3 of 6
+  ($0.06). The rest rode in a player's turn or came before the usage log.
+- The DM's whole sandbox usage since 11-16: $24.96 (Haiku's own: $0.36). The campaign was not
+  played in that time.
+- **What the roll desk could save:** the 27 asked tests and rerolls at the median asked turn
+  ($0.01) is about $0.30, **1.2% of the DM's usage**, against the 8 to 10% estimated for rolls.
+  All roll turns together come to about 9%, close to the estimate, but most of them are fight
+  lines and combat tracker messages, which stay the DM's (or the fight desk's). The count is of
+  sandbox build-test play, heavy on fights; a played campaign night may ask for more tests.
+- A told roll cost $0.0005 in the PC step's test, against $0.0111 for a DM roll turn.

@@ -79,6 +79,8 @@ const idle = async () => { const s = await state(MODE, 999999); return !s.busy &
 const deskEntries = (entries) => entries.filter((e) => e.role === "dm" && e.desk === "roll");
 const dmEntries = (entries) => entries.filter((e) => e.role === "dm" && !e.desk);
 const paragraphs = (text) => String(text ?? "").split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+// the story's beats: a "> " line (the result as Foundry gave it, which the desk may add) is not a beat
+const beatsOf = (text) => paragraphs(text).filter((p) => !/^>/.test(p)).length;
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
 const whispersSince = (t) => {
   try { return (JSON.parse(fs.readFileSync(WHISPERS, "utf8")).whispers ?? []).filter((w) => w.t >= t - 0.5 && w.mode === MODE); }
@@ -151,14 +153,15 @@ async function roll(u, t, skill, d, opt) {
   return { at, c, text: body.text };
 }
 // After a roll: the table idle again with something said since (a telling, or the DM's turn). {ok, entries, s: seconds
-// to the first thing said in the open (a DM turn's first streamed beat, a telling whole), whole: to the last of it}
+// to the first thing said in the open (a DM turn's first streamed beat, a telling whole), whole: to the DM turn's end}
 async function answered(r, ms = 4 * 60000) {
   const w = await until(async () => ({ i: await idle(), h: await since(r.c) }),
     (v) => v && v.i && v.h.some((e) => ["dm", "note", "error"].includes(e.role)), ms, 1000);
   await sleep(2500);
   const entries = await since(r.c);
   const dms = entries.filter((e) => e.role === "dm");
-  return { ok: w.ok, entries, s: dms.length ? dms[0].t - r.at : null, whole: dms.length ? dms.at(-1).t - r.at : null };
+  const turn = usage(r.at).find((l) => typeof l.lines === "number");      // a DM turn's line is written when it ends
+  return { ok: w.ok, entries, s: dms.length ? dms[0].t - r.at : null, whole: turn ? turn.t - r.at : null };
 }
 
 const told = [];       // every telling of the run, for the judge: {check, scene, rolls, text, never, wanted}
@@ -252,8 +255,8 @@ if (want(1) || want(2) || want(5)) {
       const sent = (tl?.sent ?? []).flat();
       check(sent.includes("Pass") && sent.includes("Pass +2") && !sent.some((l) => /^Fail/.test(l)),
         "2. the desk was sent Pass and Pass +2 for SL +3, and no Fail line (roll-desk.log)", tl?.sent);
-      const beats = ds[0] ? paragraphs(ds[0].text).length : 0;
-      check(beats >= 1 && beats <= 3, `2. one to three beats (${beats})`, ds[0]?.text);
+      const beats = ds[0] ? beatsOf(ds[0].text) : 0;
+      check(beats >= 1 && beats <= 3, `2. one to three beats (${beats}; a "> " result line is not one)`, ds[0]?.text);
       if (ds[0]) { deskTimes.push(a.s); told.push({ check: 2, scene: o.reply, rolls: [r.text], text: ds[0].text, never: "who left the note",
         wanted: "a pass at SL +3: the folded note behind the board, sealed with green wax" }); }
       info(`2. the telling:\n${ds[0]?.text ?? "(none)"}`);
@@ -515,8 +518,8 @@ if (want(11)) {
   const ds11 = deskTimes.filter((x) => x !== null), dt = median(ds11), mt = median(dmTimes), mw = median(dmWhole);
   const sec = (x) => (x === null || x === undefined ? "?" : x.toFixed(1));
   info(`11. roll to telling: the desk's median ${sec(dt)} s over ${ds11.length} (bridge since_roll median ` +
-    `${sec(median(tells.map((x) => x.since_roll)))} s, slowest ${sec(Math.max(...ds11))} s); the DM on sonnet: ${sec(mt)} s to ` +
-    `its first beat, ${sec(mw)} s to its last, over ${dmTimes.length}`);
+    `${sec(median(tells.map((x) => x.since_roll)))} s from the test's first roll, a wait for the others included; slowest ` +
+    `${sec(Math.max(...ds11))} s); the DM: ${sec(mt)} s to its first beat, ${sec(mw)} s to its turn's end, over ${dmTimes.length}`);
   const price = (lines) => {
     const code = "import json,sys; sys.path.insert(0, sys.argv[1]); import usage_report as U; " +
       "print(json.dumps([U.cost(l)[0] or 0 for l in json.load(sys.stdin)]))";
@@ -570,6 +573,12 @@ if (told.length || qa) {
 }
 
 // ---------- the end ----------
+// PC step 2: a hand-back without its "> " was told to the table ("Desk: to the DM ..."): nothing of the desk may show
+const selfTalk = /\bDesk\s*:|\bto the DM\b|\broll desk\b/i;
+const shown = deskEntries(await since(0)).filter((e) => e.t >= T0 && selfTalk.test(String(e.text ?? "")));
+const shownW = whispersSince(T0).filter((w) => selfTalk.test(String(w.text ?? "")));
+check(!shown.length && !shownW.length, "the desk's own words (a hand-back, \"Desk:\") reached no telling and no whisper",
+  { entries: shown.map((e) => ({ role: e.role, text: String(e.text).slice(0, 200) })), whispers: shownW.map((w) => w.text) });
 await hold({ seconds: 0 }).catch(() => {});
 const end = await desk().catch(() => null);
 info(`the desk this bridge run: ${JSON.stringify(end?.desk ?? null)}; the sandbox's counts: ${JSON.stringify(end?.modes?.[MODE]?.counts ?? null)}`);

@@ -175,7 +175,7 @@ if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.
   for (const l of every) {
     const mode = l.mode === "tutorial" ? "sandbox" : l.mode === "campaign" ? "campaign" : null;
     const m = mode && per[mode];
-    if (!m) continue;
+    if (!m || !tok(l)) continue;                    // a refresh's or a fight's close line carries no tokens
     if (haiku(l)) m.haiku += cost(l);
     else { m.total += cost(l); m.lines++; }
   }
@@ -226,7 +226,7 @@ if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.
         + `${Math.round(m.tokens[k] / 1000)}K tokens (${Math.round(m.tokens[k] / m.turns[k] / 1000)}K each), ${usd(m.dollars[k])}`
         + (m.total ? ` (${(100 * m.dollars[k] / m.total).toFixed(1)}% of the DM's)` : ""));
       console.log(`${mode}: the DM's roll turns matched in usage.jsonl: ${parts.join("; ") || "none"}`);
-      console.log(`${mode}: the DM's whole usage since then: ${usd(m.total)} over ${m.lines} line(s) (Haiku's own: ${usd(m.haiku)})`);
+      console.log(`${mode}: the DM's whole usage since then: ${usd(m.total)} over ${m.lines} line(s) with tokens (Haiku's own: ${usd(m.haiku)})`);
       if (m.desk_share !== null) {
         console.log(`${mode}: the desk could save ${m.counts.asked + m.counts.reroll} asked test(s) and reroll(s) at the median `
           + `${m.median_of === "asked" ? "asked test's turn" : "roll turn of any kind"}, ${usd(m.median_roll_turn)}: `
@@ -236,6 +236,7 @@ if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.
     console.log(tr ? `The DM's transcripts since then hold ${tr.rolls} "[Roll made in Foundry]" line(s) in ${tr.files} file(s)`
       + " (a cross-check: a merged turn holds several)." : "No DM transcripts found under ~/.claude/projects.");
     console.log("The roll desk could take the asked tests and their rerolls (those with a roll brief); the rest stay the DM's"
-      + " (world rolls, fights) or make no turn (unasked).");
+      + " (world rolls, fights) or make no turn (unasked). A roll's turn not matched in usage.jsonl rode in a player's turn"
+      + " (lines that came in together) or came before the usage log.");
   }
 }
