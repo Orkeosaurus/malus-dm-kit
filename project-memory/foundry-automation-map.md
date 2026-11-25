@@ -37,7 +37,7 @@ when something starts ticking, the DM by a line otherwise; closes itself when no
 only the DM moves rounds, by a line; moving the clock while something ticks is refused (like lights); quiet "Round N"
 banner; no initiative, turn order, Advantage or fight engine; a fight takes the same counter over; PCs in the game on
 the scene plus NPCs with something ticking. Its brief waits on #68 (who presses the cards).
-NEXT on the map: the PC step for #64 + #67 (Foundry open, nobody playing), then #68 and #65. Labels wayfinder:<type> don't exist: tickets carry a `Type:` line.
+NEXT: PC step #64 + #67 (Dustin 11-25 03:35 UTC "run the PC step now", new thread; charting thread resolved). Labels wayfinder:<type> don't exist: tickets carry a `Type:` line.
 
 **Findings:** `project-files/research/foundry-automation/<slug>.md` on main. Glossary: CONTEXT.md "Who does the
 rules" (the system, premium module, our code, by hand), 509e55a.
