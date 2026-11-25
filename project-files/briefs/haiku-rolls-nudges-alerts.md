@@ -1,8 +1,11 @@
 # Brief: Haiku tells roll results, quiet nudges and tripped watches
 
-Status: Build 1 BUILT in the cloud 2026-11-25 (Opus build thread); its PC step found faults
-twice and the fixes are pushed, PASSED not yet. The count (below, "What the count found") puts
-the desk's saving at about 1% of the DM's usage. Build 2 not started. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
+Status: Build 1 PASSED on the PC 2026-11-25 at bdf7602 (Opus build thread), after four PC steps:
+checks 0, 1, 4, 7, 8, 9 and 11 at f599a4a, 2, 3, 5 and 10 at 434c5c0, 6 at bdf7602 (the later
+fixes touch only tellings and their refusals). Live in the sandbox; the campaign stays on `sonnet`
+until Dustin plays it (decision 7). The count (below, "What the count found") puts the desk's
+saving at about 1.2 to 1.7% of the DM's usage, not the 8 to 10% estimated; Dustin was asked on
+2026-11-25 whether to keep it. Build 2 not started. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
 every recommended answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #54 (opened 2026-11-23).
 Thread: "Design moving rolls, nudges and alerts to Haiku" (design, Fable, 2026-11-23).
@@ -461,4 +464,7 @@ Counted by Build 1's PC step on 2026-11-25 (`count-rolls.mjs`, the panel histori
   All roll turns together come to about 9%, close to the estimate, but most of them are fight
   lines and combat tracker messages, which stay the DM's (or the fight desk's). The count is of
   sandbox build-test play, heavy on fights; a played campaign night may ask for more tests.
-- A told roll cost $0.0005 in the PC step's test, against $0.0111 for a DM roll turn.
+- A told roll cost $0.0005 in the PC step's test, against $0.0111 for a DM roll turn, and took
+  about 1 second from the roll to the whole telling (the DM: about 2 seconds to its first beat).
+- The PC step's own test rolls, counted again after it (39 asked tests and rerolls of 195 rolls),
+  put the saving at 1.7%.
