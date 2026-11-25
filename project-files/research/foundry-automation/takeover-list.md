@@ -197,12 +197,11 @@ sit on nothing the table has met yet. **(mine)**
 | Part | Ticket | Rows it decides |
 | --- | --- | --- |
 | Round end | #68 (open), then one brief with the round counter (#66) | Ranks 1 to 4, bugs 7, 8 and the viewed encounter |
-| Psychology | new grilling ticket | Ranks 6, 7, 13 (Fear and Terror lists), 19; bug 5 |
-| Corruption and mutation | new grilling ticket | Ranks 5, 10, 13 (Corruption list) |
-| Magic and prayers | new grilling ticket | Ranks 8, 9, 12; Sin; bug 12 |
-| Disease, poison, injuries and healing | new grilling ticket, takes #49 in | Ranks 14, 15, 16; bugs 9, 15 |
-| Tests the DM runs by hand | fold into #54's build or a new ticket after it | Ranks 11, 17 |
-| Session start and money | one small grilling ticket, last | Ranks 18, 20, 21 |
+| Psychology | #69 | Ranks 6, 7, 13 (Fear and Terror lists), 19; bug 5 |
+| Corruption and mutation | #70 | Ranks 5, 10, 13 (Corruption list) |
+| Magic and prayers | #71 | Ranks 8, 9, 12; Sin; bug 12 |
+| Disease, poison, injuries and healing | #72, takes #49 in | Ranks 14, 15, 16; bugs 9, 15 |
+| Tests by hand, session start and money | #73, its test rows decided together with #54 | Ranks 11, 17, 18, 20, 21 |
 
 No ticket: XP (the Do line took it), character creation and Endeavour pages (nothing at the table
 differs).
