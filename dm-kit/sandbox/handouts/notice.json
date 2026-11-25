@@ -1,7 +1,7 @@
 {
   "title": "Notice on the inn board",
   "for": ["all"],
-  "show": false,
+  "show": true,
   "style": "letter",
   "text": "**WANTED**\n\nStrong backs to clear the lower road of fallen rock before the wagons come. Ask at the Old Toll Inn.\n\n*Pay: 2 shillings a day and board.*\n\nAlso: a grey mare lost near the Drip Cave. Reward for her return.\n\n*The river is rising. Cross at the ford by daylight only.*"
 }
