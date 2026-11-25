@@ -1,6 +1,6 @@
 ---
 name: gather-table-design
-description: Gather the table (2026-11-23) - players' lines typed close together reach the DM as one turn; Dustin's six answers ("recc", DECIDED); brief briefs/gather-table.md READY, spec #57, not built, not queued
+description: Gather the table (2026-11-23) - players' lines typed close together reach the DM as one turn; Dustin's six answers ("recc", DECIDED); spec #57 PASSED and LIVE 2026-11-25 (gather-table-build)
 metadata:
   type: project
   modified: 2026-11-23T09:39:38.026Z
@@ -29,4 +29,4 @@ table GM's window (`panel.js` `api()` over the module socket), so a typing signa
 How many turns it saves needs the line times in `panel\logs\tutorial-*.json` / `state*.json` on the PC:
 step 0 of the PC step. No estimate was given to him beyond "three lines are often three turns".
 
-Related: [[reply-lines-design]], [[dm-in-chat-design]], [[gatekeeper-build]], [[rolls-nudges-alerts-haiku-design]], [[build-queue]]
+Build: [[gather-table-build]]. Related: [[reply-lines-design]], [[dm-in-chat-design]], [[gatekeeper-build]], [[rolls-nudges-alerts-haiku-design]], [[build-queue]]

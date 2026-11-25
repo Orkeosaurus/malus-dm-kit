@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in (coordinator, 2026-11-20), their GitHub issue numbers, what is designed but not queued, and the PC step order for 2026-11-21
 metadata:
   type: project
-  modified: 2026-11-23T06:07:16.278Z
+  modified: 2026-11-25T03:20:00.000Z
 ---
 
 Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the queued builds") to keep the index small.
@@ -35,7 +35,7 @@ Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
 **Usage builds (coordinator, 2026-11-21, 03:55 UTC):** Dustin said "start 32"; the thread "Build the Haiku usage cuts" holds bridge.py, panel.js and combat.js and builds them in the order #34, #32, #35, #33. No other thread writes for them.
 
-**#52 hidden-window fix (coordinator, Dustin "ok" 2026-11-24):** put first, ahead of #57, #56, #54; PASSED on the PC 2026-11-24 at c60af6a ([[hidden-window-clock]]). #57 is next.
+**#52 hidden-window fix (coordinator, Dustin "ok" 2026-11-24):** put first, ahead of #57, #56, #54; PASSED on the PC 2026-11-24 at c60af6a ([[hidden-window-clock]]). #57 gather table PASSED on the PC 2026-11-25 at c3f5aef, live ([[gather-table-build]]); #56 do-lines is next, then #54.
 
 **PC step order, 2026-11-21:** region travel B2 (needs Foundry open) -> Gemma temp folder on J: #39 -> fresh conversations #31 -> repo sync stuck checks (PASSED bff21ab) -> "Build the DM in normal chat" Build 3 (coordinator, 06:59 UTC) -> the GM screen thread.
 
