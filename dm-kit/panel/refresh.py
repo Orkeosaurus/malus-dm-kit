@@ -380,6 +380,12 @@ READING = {
     "tutorial": ("read `sandbox/SANDBOX.md` and `sandbox/sandbox-log.md` in full, and call the DM Helper's "
                  "`status` with `space: \"sandbox\"`"),
 }
+# With the table's state handed over (do-lines Build 1, decision 5), the start-up prompt does not ask for status
+READING_WITH_STATE = {
+    "campaign": "read `campaign-log.md` and `campaign-arc.md` in full (the DM Helper's `status` is below: do not call it)",
+    "tutorial": ("read `sandbox/SANDBOX.md` and `sandbox/sandbox-log.md` in full (the DM Helper's `status` is below: "
+                 "do not call it)"),
+}
 
 
 def handover_prompt(mode, clock=""):
@@ -398,9 +404,11 @@ def handover_prompt(mode, clock=""):
         "thought, feeling or plan.") if x)
 
 
-def startup_prompt(mode, note, groups, whispers, why="refresh", clock="", extras=()):
+def startup_prompt(mode, note, groups, whispers, why="refresh", clock="", extras=(), state=""):
     """The fresh conversation's first prompt. why: "refresh" (the bridge's own handover) or "lost"
-    (the last conversation could not be resumed)."""
+    (the last conversation could not be resumed). state: the table's state block (do_lines.state_block), or "" when
+    the status did not come in time (then the prompt asks the DM to call it, as before)."""
+    reading = (READING_WITH_STATE if state else READING)
     if why == "lost":
         head = ("[Fresh conversation, same night: the last one could not be resumed. Nobody typed this, and "
                 "nobody at the table sees your answer.]")
@@ -410,7 +418,7 @@ def startup_prompt(mode, note, groups, whispers, why="refresh", clock="", extras
                 "below a minute ago.")
     body = [clock, head,
             "The night is carrying on: this is NOT a new session. Before the next message, "
-            f"{READING.get(mode, READING['campaign'])}.",
+            f"{reading.get(mode, reading['campaign'])}.",
             "Do NOT give a recap, reset Fortune, run session zero, open the recap handout, describe the scene again "
             "or mention any of this to the table. Your next reply carries on from the last exchange below as if "
             "nothing had happened.",
@@ -429,6 +437,8 @@ def startup_prompt(mode, note, groups, whispers, why="refresh", clock="", extras
     if wh:
         body.append(wh)
     body += [x for x in extras if x]
+    if state:
+        body.append(state)
     return "\n\n".join(x for x in body if x)
 
 

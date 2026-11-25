@@ -21,6 +21,11 @@ The fight desk (2026-11-21, brief project-files/briefs/haiku-fights-and-help.md,
 its turns (kind "fight:<kind>", "fight:report" for the report) and one "fight" line per fight it told (how it
 ended: ended, handback, failed). They give the fights, the desk's turns by kind, each fight's starting size, the
 peak, the failures and the dollars; none of it counts as a DM turn.
+
+Changes by code (2026-11-25, brief project-files/briefs/do-lines.md, issue #56): the DM's "> Do:" lines, read from
+logs/do.log beside usage.jsonl (one line per line run, one per fix turn, one per table state block): lines run,
+ok, failed and refused by form, the fix turns (kind "fix" in usage.jsonl) and their cost, the state blocks handed
+over, and the requests per player turn, so a night before and a night after read off one report.
 """
 import datetime as dt
 import json
@@ -36,7 +41,8 @@ PRICES = {
 HAND = "hand:"            # the table hand's kinds (table_hand.py)
 FIGHT = "fight:"          # the fight desk's turns (fight_desk.py); its close line is kind "fight"
 FIGHT_HOW = (("ended", "ended"), ("handback", "handed back"), ("failed", "failed"))
-TURN_KINDS = ("player", "roll", "raw", "alert", "quiet", "handover", "startup")
+TURN_KINDS = ("player", "roll", "raw", "alert", "quiet", "handover", "startup", "fix")
+PLAYER_KINDS = ("player", "roll", "raw")   # a turn that answers someone at the table
 NIGHT_STARTS = 6          # a night runs from 06:00 to 06:00, so a game past midnight is one night
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, "logs", "usage.jsonl")
@@ -123,6 +129,7 @@ def summarize(lines):
         k = s["kinds"].setdefault(kind, [0, 0])
         k[0] += 1
         k[1] += n
+        s.setdefault("kind_dollars", {})
         for f in s["tokens"]:
             s["tokens"][f] += int(rec.get(f) or 0)
         src = rec.get("source") or "?"
@@ -136,6 +143,7 @@ def summarize(lines):
             s["unpriced"][rec.get("model") or "?"] = s["unpriced"].get(rec.get("model") or "?", 0) + 1
         else:
             s["dollars"] += total
+            s["kind_dollars"][kind] = s["kind_dollars"].get(kind, 0.0) + total
             for p, v in parts.items():
                 s["parts"][p] = s["parts"].get(p, 0.0) + v
         for name, c in (rec.get("tools") or {}).items():
@@ -150,6 +158,31 @@ def summarize(lines):
                 g["together"] += rec["lines"] > 1
             if isinstance(rec.get("held_ms"), (int, float)) and rec["held_ms"] > 0:
                 g["waits"].append(rec["held_ms"] / 1000)
+    return out
+
+
+def do_summary(lines):
+    """Per mode, from do.log's lines: the Do lines run and how they ended, the fix turns, the state blocks."""
+    out = {}
+    for rec in lines:
+        if rec.get("turn") == "test" or str(rec.get("state") or "").startswith("asked by"):
+            continue                                    # the PC test's own lines (POST /do) are not the night's
+        d = out.setdefault(rec.get("mode") or "?", {"run": 0, "ok": 0, "failed": 0, "refused": 0, "forms": {},
+                                                     "fix": {}, "state": 0, "state_missed": 0, "by": {}})
+        if "fix_turn" in rec:
+            how = str(rec.get("fix_turn") or "?")
+            d["fix"][how] = d["fix"].get(how, 0) + 1
+        elif "state" in rec:
+            d["state" if rec.get("ok") else "state_missed"] += 1
+        elif "line" in rec:
+            d["run"] += 1
+            r = str(rec.get("result") or "").lower()
+            o = "refused" if r.startswith("refused") else "ok" if r == "ok" or r.startswith("ok:") else "failed"
+            d[o] += 1
+            form = rec.get("form") or "unread"          # a line the reader refused has no form
+            d["forms"][form] = d["forms"].get(form, 0) + 1
+            by = rec.get("by") or "dm"
+            d["by"][by] = d["by"].get(by, 0) + 1
     return out
 
 
@@ -214,13 +247,17 @@ def _hm(t):
     return dt.datetime.fromtimestamp(t).strftime("%H:%M")
 
 
-def render(summary, title):
+def render(summary, title, do=None):
     lines = [title]
-    if not summary:
+    do = do or {}
+    if not summary and not do:
         return title + "\n(no lines: nothing was logged for this night)"
     grand = 0.0
-    for mode in sorted(summary, key=lambda m: (m != "campaign", m)):
-        s = summary[mode]
+    for mode in sorted(set(summary) | set(do), key=lambda m: (m != "campaign", m)):
+        s = summary.get(mode) or {"turns": 0, "requests": 0, "kinds": {}, "tokens": {"input": 0, "cache_read": 0,
+                                  "cache_write": 0, "output": 0}, "sizes": [], "refreshes": [], "squeezes": [],
+                                  "dollars": 0.0, "parts": {}, "unpriced": {}, "tools": {}, "macros": {}, "hours": {},
+                                  "first": 0, "last": 0, "sources": {}}
         lines.append("")
         lines.append(f"{MODE_NAMES.get(mode, mode)}: {s['turns']} turns, {s['requests']} requests, "
                      f"{_hm(s['first'])} to {_hm(s['last'])}")
@@ -253,6 +290,25 @@ def render(summary, title):
         if s["macros"]:
             top = sorted(s["macros"].items(), key=lambda x: -x[1])
             lines.append("  macros: " + ", ".join(f"{n} {c}" for n, c in top))
+        pt = [v for k, v in s["kinds"].items() if k in PLAYER_KINDS]
+        if pt:
+            n_t, n_r = sum(v[0] for v in pt), sum(v[1] for v in pt)
+            lines.append(f"  requests per player turn: {n_r / n_t:.2f} ({n_r} in {n_t})")
+        d = do.get(mode)
+        fixes = s["kinds"].get("fix")
+        if d or fixes:
+            d = d or {"run": 0, "ok": 0, "failed": 0, "refused": 0, "forms": {}, "fix": {}, "state": 0, "state_missed": 0, "by": {}}
+            forms = ", ".join(f"{k} {v}" for k, v in sorted(d["forms"].items(), key=lambda x: -x[1]))
+            desk = d["by"].get("desk")
+            lines.append(f"  changes by code: {d['run']} Do line(s), {d['ok']} ok, {d['failed']} failed, "
+                         f"{d['refused']} refused" + (f" ({forms})" if forms else "")
+                         + (f", {desk} from the fight desk" if desk else ""))
+            fd = s.get("kind_dollars", {}).get("fix", 0.0)
+            hows = ", ".join(f"{k} {v}" for k, v in sorted(d["fix"].items()))
+            lines.append(f"    fix turns: {fixes[0] if fixes else 0} ({fixes[1] if fixes else 0} req, ${fd:.2f})"
+                         + (f": {hows}" if hows else ""))
+            lines.append(f"    table state handed over: {d['state']} time(s)"
+                         + (f", {d['state_missed']} not in time" if d["state_missed"] else ""))
         g = s.get("gather")
         if g:
             lines.append(f"  lines per DM turn: {g['lines']} line(s) and roll(s) in {g['turns']} turn(s), "
@@ -318,7 +374,10 @@ def main(argv):
         date, chosen = night_lines(lines, date)
         title = (f"Night of {date} ({NIGHT_STARTS:02d}:00 to {NIGHT_STARTS:02d}:00), {path}" if date
                  else f"{path}: no lines yet")
-    print(render(summarize(chosen), title))
+    do = load(os.path.join(os.path.dirname(os.path.abspath(path)), "do.log"))
+    if "--all" not in argv:
+        do = [r for r in do if date is not None and night_of(r["t"]) == date]
+    print(render(summarize(chosen), title, do_summary(do)))
     return 0
 
 

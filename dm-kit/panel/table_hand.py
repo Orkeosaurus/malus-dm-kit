@@ -502,6 +502,10 @@ CHORE_SECONDS = 60      # a chore not picked up in this long is dropped (late mu
 
 
 CHORE_WAIT_MAX = 25     # GET /chores?wait=N holds the request this long at most while no chore waits
+CHORE_LIFE = {"do": 300, "state": 30}   # a change lives 5 minutes (do-lines brief, section 2); the status only while
+                                        # a prompt can still use it
+KEPT_ANSWER = ("do", "state")           # their whole answer is kept for the one waiting on it (wait_answer)
+ANSWER_MAX = 20000                      # characters of a kept answer (others are cut to 500)
 
 
 class Chores:
@@ -518,6 +522,7 @@ class Chores:
         self.items, self.n = [], 0
         self.polled = None
         self.holder = None                              # the page that asked last (who)
+        self.answers = {}                               # id -> the kept answer of a "do" or "state" chore
 
     def add(self, mode, kind, args, why=""):
         with self.lock:
@@ -532,8 +537,9 @@ class Chores:
     def _drop_old(self):
         now, keep = self.now(), []
         for c in self.items:
-            if now - c["t"] > CHORE_SECONDS:
-                self.log(f"chore {c['id']} ({c['mode']} {c['kind']} {json.dumps(c['args'])}) dropped: not done in {CHORE_SECONDS} s")
+            life = CHORE_LIFE.get(c["kind"], CHORE_SECONDS)
+            if now - c["t"] > life:
+                self.log(f"chore {c['id']} ({c['mode']} {c['kind']} {json.dumps(c['args'])[:300]}) dropped: not done in {life} s")
             else:
                 keep.append(c)
         self.items = keep
@@ -578,18 +584,59 @@ class Chores:
         return False
 
     def done(self, results):
-        """POST /chores-done: [{id, answer}] -> [(chore, answer)] for the ones it knew."""
+        """POST /chores-done: [{id, answer}] -> [(chore, answer)] for the ones it knew. A "do" or "state" chore's whole
+        answer is kept for wait_answer; the others are cut to 500 characters."""
         got = []
         with self.lock:
             by = {str(r.get("id")): r for r in results or [] if isinstance(r, dict)}
             keep = []
             for c in self.items:
                 if c["id"] in by:
-                    got.append((c, str(by[c["id"]].get("answer") or "")[:500]))
+                    full = c["kind"] in KEPT_ANSWER
+                    answer = str(by[c["id"]].get("answer") or "")[:ANSWER_MAX if full else 500]
+                    got.append((c, answer))
+                    if full:
+                        self.answers[c["id"]] = answer
+                        while len(self.answers) > 50:          # one nobody waited for never piles up
+                            self.answers.pop(next(iter(self.answers)))
                 else:
                     keep.append(c)
             self.items = keep
+            if got:
+                self.came.notify_all()                         # wait_answer
         return got
+
+    def wait_answer(self, cid, wait_seconds, alive=None, total=None):
+        """Wait for a "do" or "state" chore's answer: (answer, None), or (None, why) with why "no answer" (hand.js took
+        it and did not answer within wait_seconds of taking it) or "not taken" (hand.js never took it in the chore's
+        life, or alive() went False meanwhile: no window asks for chores). total: seconds from the chore's adding at
+        most, taken or not (the table's state: a prompt waits for it only so long). A chore given up on is taken back,
+        so a late answer is dropped."""
+        with self.lock:
+            while True:
+                if cid in self.answers:
+                    return self.answers.pop(cid), None
+                c = next((c for c in self.items if c["id"] == cid), None)
+                if c is None:
+                    return None, "not taken"                    # dropped untaken (_drop_old), or never known
+                now = self.now()
+                if total is not None and now - c["t"] >= float(total):
+                    self.items.remove(c)
+                    return None, ("no answer" if c["taken"] is not None else "not taken")
+                if c["taken"] is None:
+                    life = CHORE_LIFE.get(c["kind"], CHORE_SECONDS)
+                    if now - c["t"] > life or (alive is not None and not alive()):
+                        self.items.remove(c)
+                        return None, "not taken"
+                    left = 1.0
+                else:
+                    left = c["taken"] + float(wait_seconds) - now
+                    if left <= 0:
+                        self.items.remove(c)
+                        return None, "no answer"
+                if total is not None:
+                    left = min(left, c["t"] + float(total) - now)
+                self.came.wait(min(max(left, 0.02), 1.0))
 
 
 # ---------- the scribe's stand-in ----------

@@ -237,6 +237,35 @@ class Gather(unittest.TestCase):
         self.assertIn("gather", cm.ORDER)
 
 
+class DoLines(unittest.TestCase):
+    """The Do lines' line (2026-11-25, issue #56): the switches and the last line that did not happen, from the files."""
+    def test_the_switches_and_the_last_failure(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "do.log")
+            r = cm.check_do(C, {}, logfile=log)                         # the repo's own config
+            self.assertEqual(r["state"], "ok")
+            self.assertIn("run by code; the table's state goes with", r["detail"])
+            self.assertIn("None has failed yet.", r["detail"])
+            with open(log, "w", encoding="utf-8") as f:
+                for rec in ({"t": 1_764_000_000, "mode": "tutorial", "line": "> Do: door cellar hatch, open",
+                             "result": "failed: no door \"cellar hatch\" on this map"},
+                            {"t": 1_764_000_100, "mode": "tutorial", "line": "> Do: hide Bandit 2", "result": "ok"},
+                            {"t": 1_764_000_200, "mode": "tutorial", "state": "new conversation", "ok": False}):
+                    f.write(json.dumps(rec) + "\n")
+                f.write("not json\n")
+            r = cm.check_do(C, {}, logfile=log)
+            self.assertIn("(sandbox), > Do: door cellar hatch, open: failed: no door", r["detail"])
+            cfg = os.path.join(d, "do-config.json")
+            with open(cfg, "w", encoding="utf-8") as f:
+                json.dump({"lines": "off", "state": "off"}, f)
+            r = cm.check_do(C, {}, config=cfg, logfile=log)
+            self.assertEqual(r["state"], "info")
+            self.assertIn("Do lines are off", r["detail"])
+            self.assertIn("(state off)", r["detail"])
+            self.assertIsNone(cm.check_do(C, {}, config=os.path.join(d, "none.json")))
+        self.assertIn("do", cm.ORDER)
+
+
 class Fight(unittest.TestCase):
     """The fight desk's line (2026-11-21, issue #33): its sections are all in the guide, and where fights go."""
     def test_the_real_files_and_a_missing_heading(self):

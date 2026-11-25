@@ -1,0 +1,625 @@
+"""Tests for Do lines (do_lines.py and its place in bridge.py and table_hand.py; brief project-files/briefs/do-lines.md,
+Build 1, issue #56). No Claude, no Foundry. Run from dm-kit/panel: python3 -m unittest test_do_lines"""
+import json, os, queue, shutil, sys, tempfile, threading, time, types, unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import do_lines as DL  # noqa: E402
+import table_hand as TH  # noqa: E402
+import refresh as RF  # noqa: E402
+import watch as W  # noqa: E402
+import scene as SC  # noqa: E402
+import bridge  # noqa: E402
+
+REG = DL.load_registry()
+
+
+class TestTake(unittest.TestCase):
+    def test_cuts_each_line_in_order_and_keeps_the_rest(self):
+        text = ("The hooded man slips into the crowd.\n\n> Do: hide Hooded man\n\nWhat do you do?\n"
+                "> Do: door cellar hatch, locked")
+        rest, lines = DL.take(text)
+        self.assertEqual(rest, "The hooded man slips into the crowd.\n\nWhat do you do?")
+        self.assertEqual(lines, ["> Do: hide Hooded man", "> Do: door cellar hatch, locked"])
+
+    def test_bold_backticks_and_odd_spacing(self):
+        for raw in ("**> Do: hide Bandit 2**", "> **Do:** hide Bandit 2", "`> Do: hide Bandit 2`", ">Do:hide Bandit 2",
+                    "  >   do :   hide Bandit 2  ", "> *Do*: hide Bandit 2", "_> Do: hide Bandit 2_"):
+            rest, lines = DL.take(f"Steps.\n{raw}\nMore.")
+            self.assertEqual(lines, ["> Do: hide Bandit 2"], raw)
+            self.assertEqual(rest, "Steps.\nMore.", raw)
+            self.assertEqual(DL.parse(lines[0], REG), {"form": "hide", "args": {"token": "Bandit 2"}}, raw)
+
+    def test_not_a_do_line(self):
+        for raw in ("> Door: the cellar", "> Done: nothing", "> Combat: start Bandit", "I do: hide", "> (quiet)",
+                    "> Test for Miri: Perception, Hard (-20)"):
+            self.assertEqual(DL.take(raw), (raw, []), raw)
+
+    def test_a_line_inside_a_whisper_block_is_cut_from_the_whisper(self):
+        text = "Boots creak.\n\n[whisper Miri]\nYou see him palm the key.\n> Do: hide Hooded man\n[/whisper]\n\nWhat now?"
+        rest, lines = DL.take(text)
+        self.assertEqual(lines, ["> Do: hide Hooded man"])
+        self.assertNotIn("Do:", rest)
+        self.assertIn("[whisper Miri]\nYou see him palm the key.\n[/whisper]", rest)
+
+    def test_a_reply_of_only_lines_and_quiet(self):
+        rest, lines = DL.take("> Do: hide Bandit 2\n> (quiet)")
+        self.assertEqual(rest, "> (quiet)")
+        self.assertTrue(W.is_quiet_reply(rest))
+        self.assertEqual(DL.take("> Do: hide Bandit 2\n\n> Do: show Bandit 3")[0], "")
+
+
+class TestParseShort(unittest.TestCase):
+    def p(self, body):
+        return DL.parse(f"> Do: {body}", REG, mode="tutorial")
+
+    def test_condition(self):
+        self.assertEqual(self.p("condition Bandit 2, Bleeding 2"), {"form": "condition", "args": {
+            "token": "Bandit 2", "condition": "Bleeding", "value": 2, "off": False}})
+        self.assertEqual(self.p("condition the **Innkeeper**, Prone")["args"],
+                         {"token": "Innkeeper", "condition": "Prone", "value": 1, "off": False})
+        self.assertEqual(self.p("condition Bandit 2, Stunned, off")["args"]["off"], True)
+        self.assertEqual(self.p("condition Bandit 2, Stunned off")["args"]["off"], True)
+        self.assertIn("error", self.p("condition Bandit 2"))
+        self.assertIn("error", self.p("condition Bandit 2, Stunned 2, off"))
+        self.assertIn("error", self.p("condition Bandit 2, Stunned 40"))
+        self.assertTrue(self.p("condition Bandit 2, Wounds 3")["refused"])
+
+    def test_hide_show_door_light(self):
+        self.assertEqual(self.p('hide "Bandit 2".'), {"form": "hide", "args": {"token": "Bandit 2"}})
+        self.assertEqual(self.p("show Hooded man")["form"], "show")
+        self.assertEqual(self.p("door cellar hatch, locked"), {"form": "door", "args": {"door": "cellar hatch", "state": "locked"}})
+        self.assertEqual(self.p("door aB3x9, shut")["args"]["state"], "closed")
+        self.assertIn("error", self.p("door cellar hatch, ajar"))
+        self.assertEqual(self.p("light Lx81, off"), {"form": "light", "args": {"light": "Lx81", "on": False}})
+        self.assertEqual(self.p("light Lx81, on")["args"]["on"], True)
+        self.assertIn("error", self.p("hide"))
+
+    def test_sheet(self):
+        self.assertEqual(self.p("sheet Miri, corruption +1")["args"], {"actor": "Miri", "field": "corruption", "by": 1})
+        self.assertEqual(self.p("sheet Gundrik, fortune 3")["args"], {"actor": "Gundrik", "field": "fortune", "value": 3})
+        self.assertEqual(self.p("sheet Gundrik, Fortune to 3")["args"]["value"], 3)
+        self.assertEqual(self.p("sheet Gundrik, resolve -1")["args"]["by"], -1)
+        r = self.p("sheet Gundrik, wounds 5")
+        self.assertTrue(r["refused"])
+        self.assertIn("> Damage:", r["error"])
+        r = self.p("sheet Gundrik, weapon skill 45")
+        self.assertTrue(r["refused"])
+        self.assertIn("characteristic", r["error"])
+        self.assertIn("error", self.p("sheet Gundrik, fortune"))
+
+    def test_xp(self):
+        self.assertEqual(self.p("xp Gundrik, +100, the session, a good one")["args"],
+                         {"actor": "Gundrik", "amount": 100, "reason": "the session, a good one"})
+        self.assertEqual(self.p("xp Gundrik, 50 XP, fine roleplaying")["args"]["amount"], 50)
+        self.assertTrue(self.p("xp Gundrik, -50, oops")["refused"])
+        self.assertIn("error", self.p("xp Gundrik, +100"))
+        self.assertIn("error", self.p("xp Gundrik, +0, nothing"))
+
+    def test_not_a_form(self):
+        r = self.p("teleport Bandit 2, the roof")
+        self.assertIn("not a Do line", r["error"])
+        self.assertFalse(r["refused"])
+        self.assertIn("error", DL.parse("> Do:", REG))
+
+
+class TestParseMacro(unittest.TestCase):
+    def p(self, body, mode="campaign"):
+        return DL.parse(f"> Do: {body}", REG, mode=mode)
+
+    def test_the_brief_examples(self):
+        r = self.p('DM Helper accounts {"op": "add", "kind": "debt", "text": "12 shillings owed to Otto", "who": "Otto", '
+                   '"amount": "12 SS"}')
+        self.assertEqual((r["form"], r["macro"], r["action"], r["args"]["op"]), ("macro", "DM Helper", "accounts", "add"))
+        self.assertEqual(self.p('Scene Maker meet {"who": "Hooded man", "name": "Rolf Brandt"}')["action"], "meet")
+        self.assertEqual(self.p('Scene Maker meet {"who": "Rolf Brandt", "known": false}')["args"]["known"], False)
+        self.assertEqual(self.p('YouTube Music score {"cue": "dread"}')["args"], {"cue": "dread"})
+        self.assertEqual(self.p('DM Tools card {"title": "The Hooded Man", "text": "Night, 12 Brauzeit"}')["macro"], "DM Tools")
+        self.assertEqual(self.p('dm tools  card {"title": "x"}')["macro"], "DM Tools")          # case and spacing
+
+    def test_every_registry_pair_parses(self):
+        for macro, actions in REG["macros"].items():
+            for action, entry in actions.items():
+                args = {"op": entry["ops"][0]} if entry.get("ops") else {}
+                if entry.get("one_of"):
+                    args[entry["one_of"][0]] = True
+                r = self.p(f"{macro} {action} {json.dumps(args)}")
+                self.assertEqual(r.get("form"), "macro", (macro, action, r))
+
+    def test_unknown_pairs_and_forbidden_ops_are_refused(self):
+        for body in ('DM Helper hire {"place": "Inn", "who": 1}', 'Scene Maker open {"place": "The Red Moon"}',
+                     'Scene Maker cast {"who": [{"name": "Human"}]}', 'Scene Maker make {"place": "Cave"}',
+                     'Scene Maker build {"place": "x"}', 'Scene Maker town {"place": "Altdorf"}',
+                     'DM Helper pass {"hours": 8}', 'DM Helper status {}', 'Scene Maker where {}',
+                     'Scene Maker find {"want": "inn"}', 'Scene Maker faces {}', 'DM Helper who-has {"skill": "Track"}',
+                     'DM Helper due {}', 'DM Helper accounts {"op": "list"}', 'DM Helper accounts {"op": "due"}',
+                     'DM Helper accounts {"op": "remove", "id": "a1"}', 'DM Helper accounts {"op": "clear"}',
+                     'DM Helper watch {"op": "remove", "id": "w1"}', 'DM Helper forget {"all": true}',
+                     'Scene Maker rebuild {"scene": "Inn"}', 'Scene Maker journey {"op": "show"}',
+                     'Scene Maker journey {"op": "set", "who": "Miri", "at": "Altdorf", "why": "x"}',
+                     'Scene Maker journey {"op": "halt", "at": 0.5}', 'Scene Maker dress {"props": [{"kind": "cart"}]}',
+                     'Scene Maker meet {"op": "sweep"}', 'Scene Maker light {"op": "list"}', 'DM Tools clock {"op": "remove", "name": "x"}',
+                     'DM Tools clock {"op": "list"}', 'YouTube Music play {"url": "x"}', 'YouTube Music score {"want": "skaven"}',
+                     'YouTube Music score {"hold": true}', 'DM Helper soundscape {"op": "clear"}', 'DM Helper travel {"days": 3}',
+                     'DM Helper wages {"op": "clear"}', 'DM Helper offstage {"op": "remove", "id": "o1"}'):
+            r = self.p(body)
+            self.assertTrue(r.get("refused"), (body, r))
+
+    def test_needs_an_op_or_an_argument(self):
+        r = self.p("DM Helper accounts")
+        self.assertIn("takes op add | close | edit | give", r["error"])
+        self.assertFalse(r["refused"])
+        self.assertIn("needs one of", self.p("YouTube Music score {}")["error"])
+
+    def test_bad_json_and_two_actions(self):
+        self.assertIn("not JSON", self.p("DM Helper accounts {op: add}")["error"])
+        self.assertIn("one JSON object", self.p('DM Tools card ["x"]')["error"])
+        self.assertIn("two actions", self.p('DM Tools card {"action": "show"}')["error"])
+        self.assertEqual(self.p('DM Tools card {"action": "card", "title": "x"}')["args"], {"title": "x"})
+
+    def test_the_other_space(self):
+        self.assertTrue(self.p('DM Tools card {"title": "x", "space": "campaign"}', mode="tutorial")["refused"])
+        self.assertTrue(self.p('Scene Maker reveal {"who": "x", "space": "sandbox"}', mode="campaign")["refused"])
+        self.assertEqual(self.p('Scene Maker reveal {"who": "x", "space": "sandbox"}', mode="tutorial")["form"], "macro")
+
+    def test_no_registry_only_short_forms(self):
+        self.assertTrue(DL.parse('> Do: DM Tools card {"title": "x"}', {})["refused"])
+        self.assertEqual(DL.parse("> Do: hide x", {})["form"], "hide")
+
+
+class TestResults(unittest.TestCase):
+    def test_outcome(self):
+        self.assertEqual([DL.outcome(r) for r in ("ok", "ok: a7", "failed: no token", "refused: a PC", "", None, "maybe")],
+                         ["ok", "fact", "failed", "refused", "failed", "failed", "failed"])
+
+    def test_fail_block(self):
+        lines = [DL.fail_line({"text": "> Do: hide Bandti 2", "result": 'failed: no token "Bandti 2" on "Old Toll Inn" '
+                                                                          "(NPC tokens: Bandit 1, Bandit 2)"})]
+        b = DL.fail_block(lines, fix=True)
+        self.assertEqual(b.splitlines()[0], "[DM Helper: a change you asked for did not happen. Nobody typed this, and "
+                                            "nobody at the table saw the line.]")
+        self.assertIn('- "> Do: hide Bandti 2": no token "Bandti 2" on "Old Toll Inn" (NPC tokens: Bandit 1, Bandit 2)', b)
+        self.assertTrue(b.endswith('otherwise answer only "> (quiet)".'))
+        two = DL.fail_block(lines + [DL.fail_line({"text": "> Do: hide Miri", "result": "refused: a player's token"})])
+        self.assertIn("2 changes you asked for", two)
+        self.assertIn('"> Do: hide Miri": refused: a player\'s token', two)
+        self.assertIn("answer the message below as usual", two)
+        self.assertEqual(DL.fail_block([]), "")
+
+    def test_fact_line_and_fixable(self):
+        self.assertEqual(DL.fact_line({"text": '> Do: DM Helper accounts {"op": "add"}', "result": "ok: id a7"}),
+                         '- Your line "> Do: DM Helper accounts {"op": "add"}": id a7.')
+        self.assertTrue(DL.fixable([{"why": "elsewhere"}, {"why": None}]))
+        self.assertFalse(DL.fixable([{"why": "elsewhere"}, {"why": "unreachable"}]))
+
+    def test_state_text(self):
+        self.assertIsNone(DL.state_text("GM only"))
+        self.assertIsNone(DL.state_text("DM Helper error: boom"))
+        self.assertIsNone(DL.state_text(""))
+        self.assertEqual(DL.state_text(" 12 Brauzeit 2512 IC, 08:00\nMiri ... "), "12 Brauzeit 2512 IC, 08:00\nMiri ...")
+        self.assertTrue(DL.state_block("x").startswith(DL.STATE_HEAD + "\n"))
+
+
+class TestChores(unittest.TestCase):
+    def test_a_do_chore_lives_five_minutes_and_keeps_its_whole_answer(self):
+        now = [1000.0]
+        q = TH.Chores(now=lambda: now[0])
+        c = q.add("tutorial", "do", {"lines": []})
+        s = q.add("tutorial", "score", {"cue": "dread"})
+        now[0] += 120                                     # past the one-minute rule
+        got = q.take("tutorial")
+        self.assertEqual([x["kind"] for x in got], ["do"])  # the score cue was dropped, the change was not
+        long = "x" * 3000
+        self.assertEqual(q.done([{"id": c["id"], "answer": long}])[0][1], long)
+        self.assertEqual(q.wait_answer(c["id"], 20), (long, None))
+        now[0] += 400
+        self.assertIsNone(q.state(s["id"]))
+
+    def test_never_taken_and_taken_never_answered(self):
+        q = TH.Chores()
+        c = q.add("campaign", "do", {"lines": []})
+        t0 = time.time()
+        self.assertEqual(q.wait_answer(c["id"], 20, alive=lambda: False), (None, "not taken"))
+        self.assertLess(time.time() - t0, 1)
+        self.assertEqual(q.take("campaign"), [])          # taken back: nothing runs late
+        c = q.add("campaign", "do", {"lines": []})
+        q.take("campaign")
+        self.assertEqual(q.wait_answer(c["id"], 0.2, alive=lambda: True), (None, "no answer"))
+        self.assertEqual(q.done([{"id": c["id"], "answer": "[]"}]), [])   # a late answer is dropped
+
+    def test_an_answer_wakes_the_waiter(self):
+        q = TH.Chores()
+        c = q.add("campaign", "state", {})
+        q.take("campaign")
+        threading.Timer(0.1, lambda: q.done([{"id": c["id"], "answer": "12 Brauzeit"}])).start()
+        t0 = time.time()
+        self.assertEqual(q.wait_answer(c["id"], 5), ("12 Brauzeit", None))
+        self.assertLess(time.time() - t0, 1)
+
+    def test_a_total_wait(self):
+        q = TH.Chores()
+        c = q.add("campaign", "state", {})
+        t0 = time.time()
+        self.assertEqual(q.wait_answer(c["id"], 4, alive=lambda: True, total=0.2), (None, "not taken"))
+        self.assertLess(time.time() - t0, 1)
+        self.assertIsNone(q.state(c["id"]))
+
+    def test_results_of(self):
+        self.assertEqual(DL.results_of('["ok", "failed: x"]', 3), ["ok", "failed: x", "failed: no result came back for this line"])
+        self.assertIsNone(DL.results_of("error: boom", 1))
+        self.assertIsNone(DL.results_of('{"ok": 1}', 1))
+
+    def test_other_kinds_still_cut_to_500(self):
+        q = TH.Chores()
+        c = q.add("campaign", "meet", {})
+        self.assertEqual(len(q.done([{"id": c["id"], "answer": "y" * 900}])[0][1]), 500)
+        self.assertEqual(q.answers, {})
+
+
+# ---------- in the bridge ----------
+class FakeProc:
+    def __init__(self, events):
+        self.stdout = [json.dumps(e) + "\n" for e in events]
+
+    def wait(self):
+        return 0
+
+
+def assistant(*content):
+    return {"type": "assistant", "message": {"content": list(content)}}
+
+
+TXT = lambda t: {"type": "text", "text": t}
+TOOL = {"type": "tool_use", "name": "mcp__foundry-mcp__execute-macro", "id": "x1", "input": {}}
+RESULT = {"type": "result", "result": "", "is_error": False}
+
+
+class FakeHand(threading.Thread):
+    """hand.js on the table GM's window: takes the chores and answers them with answer(chore) (None: never answers)."""
+
+    def __init__(self, answer):
+        super().__init__(daemon=True)
+        self.answer, self.got, self.stopped = answer, [], False
+
+    def run(self):
+        while not self.stopped:
+            for ch in bridge.CHORES.take(wait=0.1):
+                self.got.append(ch)
+                a = self.answer(ch)
+                if a is not None:
+                    bridge.CHORES.done([{"id": ch["id"], "answer": a}])
+
+    def stop(self):
+        self.stopped = True
+        self.join(2)
+
+
+def until(cond, seconds=3.0):
+    end = time.time() + seconds
+    while time.time() < end:
+        if cond():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def ok_all(ch):
+    return json.dumps(["ok"] * len(ch["args"]["lines"])) if ch["kind"] == "do" else "12 Brauzeit 2512 IC, 08:00\nMiri: Wounds 12/12"
+
+
+class BridgeBase(unittest.TestCase):
+    KEYS = ("LOG", "ALERT_LOG", "PROMPT_LOG", "SCREEN_LOG", "USAGE_LOG", "HAND_LOG", "WHISPER_FILE", "STATE_FILES",
+            "DO_LOG", "DO_CONFIG", "CHORES", "HAND_STATE", "HAND_SEEN", "TABLE", "HAND", "cfg")
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.saved = {k: getattr(bridge, k) for k in self.KEYS}
+        self.saved_worker = bridge.DM._worker
+        for k in ("LOG", "ALERT_LOG", "PROMPT_LOG", "SCREEN_LOG", "HAND_LOG", "DO_LOG"):
+            setattr(bridge, k, os.path.join(self.tmp, k.lower() + ".log"))
+        bridge.USAGE_LOG = os.path.join(self.tmp, "usage.jsonl")
+        bridge.WHISPER_FILE = os.path.join(self.tmp, "whispers.json")
+        bridge.STATE_FILES = {"campaign": os.path.join(self.tmp, "state.json"), "tutorial": os.path.join(self.tmp, "st.json")}
+        bridge.DO_CONFIG = os.path.join(self.tmp, "do-config.json")
+        self.set_config()
+        bridge.CHORES = TH.Chores()
+        bridge.HAND = None
+        bridge.HAND_STATE = {"tutorial": {"t": time.time(), "tokens": [], "users": [], "score": {}}}
+        bridge.HAND_SEEN = {"t": time.time()}
+        bridge.TABLE = {"seen": time.time(), "paused": False, "scene": "Inn", "mode": "tutorial", "combat": False}
+        self.cfg = dict(W.DEFAULTS)
+        bridge.cfg = lambda: self.cfg
+        bridge.DM._worker = lambda dm: None              # no turn is ever sent to Claude
+        bridge.DO_HOLD.clear()
+        bridge.DO_STATS.clear()
+        self.dm = bridge.DM("tutorial")
+        self.dm.state["session_id"] = "s1"
+        self.spoken = []
+        self.dm._render_beats = lambda clip, beats: None
+        self.dm.play_beat = lambda i, b: self.spoken.append(i)
+        self.dm.play_whole = lambda i: self.spoken.append(i)
+        self.dm.feed = lambda *a, **k: None
+        self.hand = None
+
+    def tearDown(self):
+        if self.hand:
+            self.hand.stop()
+        for k, v in self.saved.items():
+            setattr(bridge, k, v)
+        bridge.DM._worker = self.saved_worker
+        bridge.DO_HOLD.clear()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def set_config(self, **kw):
+        with open(bridge.DO_CONFIG, "w") as f:
+            json.dump(dict(DL.DEFAULTS, wait_seconds=0.3, state_wait_seconds=0.5, **kw), f)
+
+    def start_hand(self, answer=ok_all):
+        self.hand = FakeHand(answer)
+        self.hand.start()
+        return self.hand
+
+    def run_turn(self, kind, events, whisper=None):
+        d = self.dm
+        d.turn_kind, d.turn_whisper, d.turn_text, d.delivered, d.early_sent = kind, whisper, [], 0, False
+        d.turn_public = []
+        d._reader(FakeProc(events))
+        d.turn_kind = d.turn_whisper = None
+
+    def table_text(self):
+        return "\n".join(e["text"] for e in self.dm.state["history"] if e["role"] == "dm")
+
+    def queued(self):
+        out = []
+        while not self.dm.inbox.empty():
+            out.append(self.dm.inbox.get_nowait())
+        return out
+
+    def log_lines(self):
+        try:
+            with open(bridge.DO_LOG) as f:
+                return [json.loads(l) for l in f]
+        except FileNotFoundError:
+            return []
+
+
+class TestBridgeCut(BridgeBase):
+    def test_nothing_of_a_line_reaches_the_table_and_the_lines_go_as_one_chore(self):
+        h = self.start_hand()
+        self.run_turn("player", [assistant(TXT("The hooded man slips away.\n> Do: hide Hooded man\n\n> Do: door cellar hatch, "
+                                               "locked\n\nWhat do you do?")), RESULT])
+        self.assertEqual(self.table_text(), "The hooded man slips away.\n\nWhat do you do?")
+        self.assertTrue(until(lambda: len(self.log_lines()) == 2))
+        self.assertEqual(len(h.got), 1)
+        ch = h.got[0]
+        self.assertEqual((ch["kind"], ch["mode"], ch["args"]["by"]), ("do", "tutorial", "dm"))
+        self.assertEqual([(l["n"], l["form"], l["text"]) for l in ch["args"]["lines"]],
+                         [(1, "hide", "> Do: hide Hooded man"), (2, "door", "> Do: door cellar hatch, locked")])
+        self.assertEqual(ch["args"]["lines"][1]["args"], {"door": "cellar hatch", "state": "locked"})
+        self.assertEqual([r["result"] for r in self.log_lines()], ["ok", "ok"])
+        self.assertEqual(self.queued(), [])                       # nothing failed: no fix turn
+
+    def test_the_early_beat_and_a_whisper_are_cut_too(self):
+        self.start_hand()
+        self.run_turn("player", [assistant(TXT("Boots on the stair.\n> Do: show Bandit 2"), TOOL),
+                                 assistant(TXT("[whisper Miri]\nYou see him palm the key.\n> Do: hide Hooded man\n[/whisper]\n\n"
+                                               "What now?")), RESULT])
+        dms = [e["text"] for e in self.dm.state["history"] if e["role"] == "dm"]
+        self.assertEqual(dms, ["Boots on the stair.", "What now?"])   # the early beat, then the rest
+        ws = bridge._load_whispers()
+        self.assertEqual([w["text"] for w in ws], ["You see him palm the key."])
+        self.assertTrue(until(lambda: len(self.log_lines()) == 2))
+        self.assertEqual([r["line"] for r in self.log_lines()], ["> Do: show Bandit 2", "> Do: hide Hooded man"])
+
+    def test_a_reply_of_only_lines_and_quiet_shows_nothing(self):
+        self.start_hand()
+        self.run_turn("alert", [assistant(TXT("> Do: hide Bandit 2\n> (quiet)")), RESULT])
+        self.assertEqual(self.table_text(), "")
+        self.assertEqual(self.spoken, [])
+        self.assertTrue(until(lambda: len(self.log_lines()) == 1))
+
+    def test_a_handover_turns_lines_never_run(self):
+        h = self.start_hand()
+        self.dm.turn_kind = "handover"
+        self.assertEqual(self.dm._take_do("x\n> Do: hide Bandit 2"), "x")
+        time.sleep(0.3)
+        self.assertEqual(h.got, [])
+
+
+class TestBridgeFailures(BridgeBase):
+    def test_a_failed_line_gets_one_fix_turn_when_the_dm_is_idle(self):
+        self.start_hand(lambda ch: json.dumps(["failed: no token \"Bandti 2\" on \"Inn\" (NPC tokens: Bandit 1, Bandit 2)",
+                                               "ok: accounts added as a7"]))
+        self.run_turn("player", [assistant(TXT('Done.\n> Do: hide Bandti 2\n> Do: DM Helper accounts {"op": "add", '
+                                               '"kind": "debt", "text": "x"}')), RESULT])
+        self.assertTrue(until(lambda: not self.dm.inbox.empty()))
+        self.assertEqual(self.queued(), [("fix", "")])
+        p = self.dm._compose("fix", "", self.cfg)
+        self.assertIn(DL.FAIL_HEAD.format(what="a change"), p)
+        self.assertIn('- "> Do: hide Bandti 2": no token "Bandti 2" on "Inn" (NPC tokens: Bandit 1, Bandit 2)', p)
+        self.assertIn('- Your line "> Do: DM Helper accounts {"op": "add", "kind": "debt", "text": "x"}": accounts added as a7.', p)
+        self.assertTrue(p.rstrip().endswith('otherwise answer only "> (quiet)".'))
+        self.assertIsNone(self.dm._compose("fix", "", self.cfg))   # used up: a second fix turn has nothing to say
+
+    def test_while_a_message_waits_the_failure_rides_on_it(self):
+        self.start_hand(lambda ch: json.dumps(["failed: no door \"front\""]))
+        self.dm.inbox.put(("player", "[As Miri] I wait."))
+        self.run_turn("player", [assistant(TXT("Done.\n> Do: door front, open")), RESULT])
+        self.assertTrue(until(lambda: bool(self.dm.do_fails)))
+        self.assertEqual(self.queued(), [("player", "[As Miri] I wait.")])          # no fix turn
+        p = self.dm._compose("player", "[As Miri] I wait.", self.cfg)
+        self.assertIn('- "> Do: door front, open": no door "front"', p)
+        self.assertIn("answer the message below as usual", p)
+        self.assertLess(p.index("did not happen"), p.index("[As Miri] I wait."))
+        self.assertNotIn("did not happen", self.dm._compose("player", "again", self.cfg))
+
+    def test_results_that_come_while_their_turn_still_runs_wait_for_its_end(self):
+        self.start_hand(lambda ch: json.dumps(["failed: no token"]))
+        d = self.dm
+        d._begin_turn("player", None)
+        d._take_do("> Do: hide Nobody")
+        self.assertTrue(until(lambda: bool(d.do_pending)))
+        self.assertTrue(d.inbox.empty())
+        d._end_turn("player", self.cfg)
+        self.assertEqual(self.queued(), [("fix", "")])
+
+    def test_no_loops_a_fix_turns_own_failure_rides_and_the_gm_is_told(self):
+        self.start_hand(lambda ch: json.dumps(["failed: no token"]))
+        self.run_turn("fix", [assistant(TXT("> Do: hide Nobody\n> (quiet)")), RESULT])
+        self.assertTrue(until(lambda: bool(self.dm.do_fails)))
+        time.sleep(0.1)
+        self.assertEqual(self.queued(), [])
+        notes = [e for e in self.dm.state["history"] if e["role"] == "note"]
+        self.assertEqual(len(notes), 1)
+        self.assertTrue(notes[0]["secret"])
+        self.assertIn("A change the DM asked for did not happen: hide Nobody (no token)", notes[0]["text"])
+
+    def test_never_taken_and_taken_never_answered(self):
+        bridge.HAND_STATE, bridge.HAND_SEEN = {}, {"t": 0}       # no window asks for chores
+        res = self.dm.run_lines(["> Do: hide Bandit 2"], kind="test", wait=True)
+        self.assertIn("no Gamemaster window is taking changes", res[0]["result"])
+        self.assertEqual(bridge.CHORES.items, [])
+        bridge.HAND_STATE = {"tutorial": {"t": time.time()}}
+        bridge.HAND_SEEN = {"t": time.time()}
+        self.start_hand(lambda ch: None)                          # takes it, never answers
+        res = self.dm.run_lines(["> Do: hide Bandit 2", "> Do: show Bandit 3"], kind="test", wait=True)
+        self.assertEqual(len(res), 2)
+        for r in res:
+            self.assertTrue(r["result"].startswith("failed: the table's window took the change and did not answer"), r)
+        self.assertEqual(self.dm.do_fails, [])                    # a test's results go back to the caller only
+
+    def test_an_unreachable_table_rides_instead_of_a_fix_turn(self):
+        bridge.TABLE["mode"] = "campaign"                          # the players are on the campaign's scene
+        self.dm.run_lines(["> Do: hide Bandit 2"], kind="player", wait=True)
+        self.assertEqual(self.queued(), [])
+        self.assertEqual(len(self.dm.do_fails), 1)
+        self.assertIn("the other space's scene", self.dm.do_fails[0]["result"])
+
+    def test_refusals_need_no_foundry(self):
+        h = self.start_hand()
+        res = self.dm.run_lines(['> Do: DM Helper accounts {"op": "remove", "id": "a1"}', "> Do: sheet Miri, wounds 3",
+                                 "> Do: hide Bandit 2"], kind="test", wait=True)
+        self.assertTrue(res[0]["result"].startswith("refused: "))
+        self.assertTrue(res[1]["result"].startswith("refused: "))
+        self.assertEqual(res[2]["result"], "ok")
+        self.assertEqual([len(c["args"]["lines"]) for c in h.got], [1])   # only the good line went to Foundry
+
+    def test_lines_off_nothing_runs_and_the_dm_is_told(self):
+        self.set_config(lines="off")
+        h = self.start_hand()
+        self.run_turn("player", [assistant(TXT("Done.\n> Do: hide Bandit 2")), RESULT])
+        self.assertTrue(until(lambda: not self.dm.inbox.empty()))
+        self.assertEqual(h.got, [])
+        self.assertEqual(self.queued(), [("fix", "")])                # the fix turn is where it uses the tool
+        self.assertIn(DL.OFF, self.dm._compose("fix", "", self.cfg))
+        self.dm.state["session_id"] = None
+        self.assertIn(DL.OFF_LINE, self.dm._compose("player", "hello", self.cfg))   # a conversation's first prompt
+        self.dm.state["session_id"] = "s2"
+        self.assertNotIn(DL.OFF_LINE, self.dm._compose("player", "hello", self.cfg))
+        self.assertEqual(bridge.do_hold("tutorial", {"lines": "on"}, 60)["set"]["lines"], "on")   # the test's switch
+        self.assertEqual(bridge.do_cfg("tutorial")["lines"], "on")
+        bridge.do_hold("tutorial", {"lines": "on"}, 0)
+        self.assertEqual(bridge.do_cfg("tutorial")["lines"], "off")
+        self.assertFalse(bridge.do_hold("tutorial", {"wounds": "on"}, 60)["ok"])
+
+    def test_the_desk_has_no_fix_turn_its_failures_ride_on_its_next_prompt(self):
+        self.start_hand(lambda ch: json.dumps(["failed: no token"]))
+        self.dm.turn_desk = types.SimpleNamespace(cards=None)
+        self.dm._take_do("> Do: condition Bandti, Prone")
+        self.dm.turn_desk = None
+        self.assertTrue(until(lambda: bool(self.dm.do_fails)))
+        self.assertEqual(self.queued(), [])
+        p = self.dm._compose("player", "[As Miri] I strike.", self.cfg, desk=types.SimpleNamespace(cards=None))
+        self.assertIn('"> Do: condition Bandti, Prone": no token', p)
+
+    def test_a_fact_survives_a_refresh(self):
+        self.dm.do_facts.append('- Your line "> Do: DM Helper watch {"op": "add"}": watch added as w3.')
+        self.dm._quiet_turn = lambda kind, prompt, timeout, desk=None: (setattr(self.dm, "startup", prompt), "done")[1]
+        self.dm._record = lambda rec: None
+        self.dm._fresh_start(RF.load_config(bridge.REFRESH_CONFIG), self.dm.state, "refresh", "test", "the note")
+        self.assertNotIn("watch added as w3", self.dm.startup)
+        self.assertIn("watch added as w3", self.dm._compose("player", "[As Miri] Hello.", self.cfg))
+
+
+class TestTableState(BridgeBase):
+    def test_the_three_moments_only(self):
+        h = self.start_hand()
+        d = self.dm
+        d.state["session_id"] = None                               # a new conversation: the session's first prompt
+        p = d._compose("player", "[As Miri] Hello.", self.cfg)
+        self.assertIn(DL.STATE_HEAD + "\n12 Brauzeit 2512 IC, 08:00", p)
+        self.assertEqual(h.got[-1]["kind"], "state")
+        self.assertEqual(h.got[-1]["args"], {"space": "sandbox"})
+        d.state["session_id"] = "s1"
+        d.state["last_turn_end"] = time.time() - 60
+        self.assertNotIn(DL.STATE_HEAD, d._compose("player", "[As Miri] Again.", self.cfg))    # not on other prompts
+        d.mark_scene(SC.NEW_MAP.format(scene="Cellar"), "Cellar")   # the players' map changed
+        p = d._compose("player", "[As Miri] Down we go.", self.cfg)
+        self.assertIn(DL.STATE_HEAD, p)
+        self.assertLess(p.index(DL.STATE_HEAD), p.index("[As Miri] Down we go."))
+        self.assertNotIn(DL.STATE_HEAD, d._compose("player", "[As Miri] And?", self.cfg))
+        d.state["last_turn_end"] = time.time() - 5 * 3600         # no turn for longer than session_gap_hours
+        self.assertIn(DL.STATE_HEAD, d._compose("roll", "Miri rolled Perception: 23 against 30", self.cfg))
+        n = len(h.got)
+        d._compose("player", "[As Miri] x", self.cfg, desk=types.SimpleNamespace(cards=None))   # the desk never asks
+        self.assertEqual(len(h.got), n)
+
+    def test_no_answer_in_time_leaves_todays_prompt(self):
+        self.start_hand(lambda ch: None)
+        self.dm.state["session_id"] = None
+        t0 = time.time()
+        p = self.dm._compose("player", "[As Miri] Hello.", self.cfg)
+        self.assertLess(time.time() - t0, 2)
+        self.assertNotIn(DL.STATE_HEAD, p)
+
+    def test_state_off(self):
+        self.set_config(state="off")
+        h = self.start_hand()
+        self.dm.state["session_id"] = None
+        self.assertNotIn(DL.STATE_HEAD, self.dm._compose("player", "[As Miri] Hello.", self.cfg))
+        self.assertEqual(h.got, [])
+
+    def test_the_start_up_prompt(self):
+        self.start_hand()
+        self.dm._quiet_turn = lambda kind, prompt, timeout, desk=None: (setattr(self.dm, "startup", prompt), "done")[1]
+        self.dm._record = lambda rec: None
+        self.dm._fresh_start(RF.load_config(bridge.REFRESH_CONFIG), self.dm.state, "refresh", "test", "the note")
+        self.assertIn(DL.STATE_HEAD, self.dm.startup)
+        self.assertIn(RF.READING_WITH_STATE["tutorial"], self.dm.startup)
+        self.assertNotIn("and call the DM Helper's", self.dm.startup)
+        plain = RF.startup_prompt("tutorial", "n", [], [], "refresh", "")
+        self.assertIn(RF.READING["tutorial"], plain)               # with no block: today's wording
+
+
+class TestConfig(unittest.TestCase):
+    def test_defaults_bad_values_and_the_repo_file(self):
+        d = tempfile.mkdtemp()
+        try:
+            p = os.path.join(d, "do-config.json")
+            self.assertEqual(DL.load_config(p), DL.DEFAULTS)
+            self.assertTrue(os.path.exists(p))                      # written with the defaults
+            with open(p, "w") as f:
+                json.dump({"lines": "OFF", "state": False, "wait_seconds": "x", "state_wait_seconds": 2}, f)
+            c = DL.load_config(p)
+            self.assertEqual((c["lines"], c["state"], c["wait_seconds"], c["state_wait_seconds"]), ("off", "off", 20, 2))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        repo = DL.load_config(DL.CONFIG_PATH)
+        self.assertEqual({k: repo[k] for k in DL.DEFAULTS}, DL.DEFAULTS)           # the brief's settings
+
+    def test_the_registry_has_dustins_list(self):
+        m = REG["macros"]
+        self.assertEqual(m["DM Helper"]["accounts"]["ops"], ["add", "close", "edit", "give"])
+        self.assertEqual(m["DM Helper"]["watch"]["ops"], ["add"])
+        for name in ("meet", "reveal", "light"):
+            self.assertIn(name, m["Scene Maker"])
+        self.assertIn("score", m["YouTube Music"])
+        self.assertIn("card", m["DM Tools"])
+        for macro, actions in m.items():                       # nothing in it that code refuses anyway
+            for action, entry in actions.items():
+                self.assertNotIn(action, DL.NEVER_OPS + DL.PLACING + DL.LOOKUPS + ("pass",), (macro, action))
+                for op in entry.get("ops") or []:
+                    self.assertNotIn(op, DL.NEVER_OPS + DL.LOOKUP_OPS, (macro, action, op))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -452,7 +452,8 @@ When one of these happens, open the file in `procedures\` before you answer, the
    confirm Foundry is connected.
    If the tools fail, tell Dustin: open Foundry, log into Malus as Gamemaster, press F5.
    A PC played from the Gamemaster window is still its player playing (see "The party").
-3. Call the DM Helper's `status` (`execute-macro {macroId: "DM Helper", args: {action: "status"}}`):
+3. Call the DM Helper's `status` (`execute-macro {macroId: "DM Helper", args: {action: "status"}}`),
+   unless the prompt carries a `[Table state ...]` block, which is it (see "Changes by a line"):
    who is logged in, where each PC stands, Wounds, Fortune, conditions, doors, combat, your
    watches, the offstage clocks, and the hirelings with their pay and payday, in one
    call. Use `get-character` only for what it doesn't show (gear, skills). Note how many
@@ -475,10 +476,11 @@ When the players say they're stopping, close at the table first, in this order:
 1. End on purpose: a resolution, a reveal or a cliffhanger (Core p. 264).
 2. XP (Core p. 264): a session 75 / 100 / 125 (poor / good / exceptional), an adventure's end
    100 / 150 / 200, a campaign's 150 / 200 / 250, plus 25 to 50 for fine roleplaying or teamwork;
-   a published adventure's own awards win. Say why each PC got it, and add it on the sheet:
-   read `details.experience` first, then set `details.experience.total` and
-   `details.experience.log` (the old log plus `{amount, reason, spent, total, type: "total"}`) in
-   one update. The total on its own opens a reason box in the Gamemaster's browser and hangs.
+   a published adventure's own awards win. Say why each PC got it, and add it on the sheet with
+   `> Do: xp <PC>, +<N>, <why>`. By the tool: read `details.experience` first, then set
+   `details.experience.total` and `details.experience.log` (the old log plus `{amount, reason,
+   spent, total, type: "total"}`) in one update. The total on its own opens a reason box in the
+   Gamemaster's browser and hangs.
 3. Motivation Check-In (GM Screen booklet p. 11): each player names their PC's Motivation, the
    table says whether it showed "not at all", "a bit" or "a lot"; the player and you settle it,
    and the PC regains 0, 1 or 2 Resolve (up to Resilience).
@@ -507,7 +509,8 @@ the table, and nothing in those replies is shown or spoken.
   facts only, then answer only `> (handover written)`.
 - **A start-up prompt** (`[Fresh conversation, same night ...]`) is NOT a new session: no recap, no
   Fortune reset, no session zero, no opening, no fresh description of the scene. Read what it
-  says, call `status`, answer only `> (ready)`; your next reply carries on from its last exchange.
+  says, call `status` (not when it carries a `[Table state ...]` block: that is it), answer only
+  `> (ready)`; your next reply carries on from its last exchange.
 - After a refresh, trust the note, the records and the exchanges over a guess. When a player asks
   about something in none of them, say "I don't have that in my notes" on a `> ` line rather than
   invent it. A prompt that says your conversation was just squeezed: do what it says first.
@@ -543,7 +546,7 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   damage, 4 after armour and Toughness. <PC> Wounds 12 -> 8. Advantage: Bandit 2 has 1, <PC> 0.
   Round 2. Next: <PC>'s turn.` Tell that, no more: never set or apply what it gave, take the round
   and turn from it, and tell a miss as a miss (turned aside, wide), with nothing it did not give,
-  except an Oops!, which you play: a Condition it gives with `toggle-token-condition`, Wounds it
+  except an Oops!, which you play: a Condition it gives as a `> Do: condition` line, Wounds it
   costs as a `> Damage:` line.
 - `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free]`, one per
   attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`), then end your reply: code rolls
@@ -611,16 +614,13 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   `roll: 7` (`travel`, `downtime`) or `rolls`. Rotate, favouring whoever has rolled least. Never
   for a PC's own test and never for a hidden roll.
 - A Condition set on a token already carries its penalty into every roll: never add it again by
-  hand. `toggle-token-condition` answers "still missing ... after setting it" for a WFRP4e
-  Condition that did go on (a known quirk), and it refuses `level`: that answer means it is on.
-  Carry on: no read, no second try, and say nothing of it at the table (in the sandbox too: it is
-  not a failure).
+  hand.
 - Track state in Foundry, not just in narration; never ask a player to change a sheet. A Condition
-  a rule gave that no fight line did: `toggle-token-condition` (Bleeding, Stunned, Fatigued,
-  Prone, etc.). Fortune, Fate, Resolve, Resilience, Corruption and XP live on the sheet too: set
-  them with `manage-actors {action: "update", updates: [{id: "<actor name>", system:
-  {"status.fortune.value": N}}]}` (also `status.fate.value`, `status.resolve.value`,
-  `status.resilience.value`, `status.corruption.value`; XP as in "After each session").
+  a rule gave that no fight line did: `> Do: condition <token>, Bleeding` (Bleeding, Stunned,
+  Fatigued, Prone, etc.). Fortune, Fate, Resolve, Resilience, Corruption and XP live on the sheet
+  too: `> Do: sheet <PC>, fortune 3` (also `fate`, `resolve`, `resilience`, `corruption`; `+1` or
+  `-1` for a change; XP as in "After each session"). By the tool: `manage-actors {action: "update",
+  updates: [{id: "<actor name>", system: {"status.fortune.value": N}}]}`.
 - After each fight and at each dawn (`pass` prints it), read the DM Helper's due lines (`due`):
   conditions, wounds, injuries, timed effects, Corruption against its limit, reminders, tainted
   things carried. It only lists; you apply what the rules say.
@@ -785,6 +785,46 @@ cards only follow these lines, so these lines are the way to run combat:
     ```
 - Prefer investigation, social and survival challenges; WFRP shines there, at any party size.
 
+## Changes by a line (code makes them, 2026-11-25)
+A small change in Foundry whose answer you don't need is a line in your reply, not a tool call: `> Do:
+<change>` on a line of its own, anywhere (inside a whisper block too), in the reply that tells it. The
+bridge cuts it before anything is shown or spoken, and code makes the change in the table's
+Gamemaster window. One change per line.
+| Line | What code does |
+|---|---|
+| `> Do: condition <token>, <Condition>[ <N>]` | gives the Condition, N levels (default 1); `, off` at the end takes it off |
+| `> Do: hide <token>`, `> Do: show <token>` | hides or shows an NPC's token already on the map (never a PC's) |
+| `> Do: door <label or wall id>, open \| closed \| locked` | sets the door |
+| `> Do: light <light id>, off \| on` | a light that is part of the map (one someone carries is the Scene Maker's `light`) |
+| `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption> <N>` | sets the value; `+N` or `-N` changes it |
+| `> Do: xp <actor>, +<N>, <reason>` | adds XP: the total and the log entry in one update |
+| `> Do: <macro> <action> {<its args as JSON>}` | the same args you would give `execute-macro`, for the actions below |
+
+Macro actions a line runs (`hand/do.json`): DM Helper `accounts` (add, close, edit, give), `watch` (add),
+`name-door`, `soundscape` (set, play, resume, stop), `geo` (add), `wages` (employ, paid, late, left,
+raise), `offstage` (found, advance, setback, pause, resume); Scene Maker `meet`, `reveal`, `light`,
+`disguise`, `journey` (pin, arrive), `dress` (douse, light); YouTube Music `score` (cue, foe, end, next,
+flavour), `theme`; DM Tools `card`, `narrate`, `fx`, `clock` (add, tick, set), `show`, `say`.
+
+- A token by the name `status` or `where` shows ("Bandit 2"), one token on the players' map; an actor
+  by its name. No line takes Wounds (`> Damage:`) or changes a characteristic, skill, talent or item.
+- A tool call still, when the next sentence needs its answer, and for what no line does: placing,
+  moving or making anything (`open`, `make`, `cast`, `journey show`), `pass`, every look-up (`status`,
+  `where`, `due`, `list`), and anything that removes or clears.
+- A line that worked says nothing, unless it gives an id or a fact: that comes on your next prompt.
+- **A change that did not happen** comes back as `[DM Helper: a change you asked for did not happen.
+  ...]`, each line with why: a turn of its own when you are idle (answer only `> (quiet)` unless your
+  last reply told the table something that is not so), else on top of your next prompt. Put it right
+  with a corrected line, or with the tool its own section names (a macro line: `execute-macro` with
+  the same args). `toggle-token-condition` answers "still missing ... after setting it" for a WFRP4e
+  Condition that did go on (a known quirk), and refuses `level`: that answer means it is on. Carry on:
+  no read, no second try, and say nothing of it at the table. `[Do lines are switched off tonight ...]`:
+  use the tools.
+- Never mention a line, a failed change or its fix to the table.
+- **The table's state.** A session's first prompt, a fresh conversation's start-up prompt and the
+  first prompt after the players' map changed may carry `[Table state, from the DM Helper's status,
+  read just now ...]`: that is `status`, so don't call it then. Without it, call `status` as before.
+
 ## Using Foundry
 - **Building or changing a map:** follow `foundry/MAP-CONVENTIONS.md` (real art as tiles,
   gridless, furnished interiors, and labels/pins placed from building footprints with
@@ -827,23 +867,23 @@ All tested on the Malus world; they apply at once for everyone, no confirmation 
 Always pass `sceneIdentifier` for the scene the players are on (scene ids are in
 `foundry/doors-and-lights.md`), and say nothing about the mechanics in narration.
 - **Doors:** look the door up in `foundry/doors-and-lights.md` (or
-  `list-canvas-elements {sceneIdentifier, doorsOnly: true}`), then
-  `set-door-state {sceneIdentifier, wallIds: [id], state: "open"|"closed"|"locked"}`.
+  `list-canvas-elements {sceneIdentifier, doorsOnly: true}`), then `> Do: door <label or wall
+  id>, open | closed | locked` (the tool: `set-door-state {sceneIdentifier, wallIds: [id], state}`).
   Players see it at once and vision/lighting update. Players can't open a locked door; set it
   to "closed" when they pick the lock, break it or get the key. Secret doors (none on the maps
   yet) stay invisible to players until opened. Open, slam or lock doors when the story does
   it (an NPC bursting in, the wind, a barred cellar), not as a reward for nothing; a player
   opening an ordinary unlocked door does it themselves.
-- **Lights:** `update-canvas-elements {sceneIdentifier, elementType: "light", updates: [{id,
-  changes: {hidden: true}}]}` puts a light out (snuffed candle, doused hearth); `hidden: false`
-  relights it. `"config.dim"` / `"config.bright"` (in grid squares) dim or flare it,
+- **Lights:** `> Do: light <id>, off` puts a light out (snuffed candle, doused hearth), `, on`
+  relights it (the tool: `update-canvas-elements {sceneIdentifier, elementType: "light", updates:
+  [{id, changes: {hidden: true}}]}`). With the tool, `"config.dim"` / `"config.bright"` (in grid squares) dim or flare it,
   `"config.color"` changes its colour. A new fixed light (a fire started, a lamp on a wall):
   `create-canvas-elements` with a light at x,y. A light someone carries (a candle, a torch, a
   lantern) is never one of these: it is the Scene Maker's `light` (see "Lights that burn down").
   Darkness changes what the players can see, so put lights out on purpose.
-- **Hiding and revealing tokens:** `update-token {sceneIdentifier, tokenId, updates: {hidden:
-  true|false}}` keeps an NPC or monster hidden until it steps out, or vanishes one that slips
-  away. Token ids: `get-current-scene {includeHidden: true}` (active scene) or
+- **Hiding and revealing tokens:** `> Do: hide <token>` keeps an NPC or monster hidden until it
+  steps out (`> Do: show <token>`), or vanishes one that slips away (the tool: `update-token
+  {sceneIdentifier, tokenId, updates: {hidden: true|false}}`). Token ids: `get-current-scene {includeHidden: true}` (active scene) or
   `list-documents {documentType: "Token", parentUuid: "Scene.<id>"}`. Placing new ones: `manage-actors`
   (place) / `create-actor-from-compendium`, as before.
 
@@ -1114,8 +1154,8 @@ what they know and will say, their secrets, how they feel about each PC, promise
   (see "Strangers by what the eye can tell" under "Scenes").
   - **The moment:** the party gets a name to call them by, or has real dealings with them (a deal,
     a hire, fighting beside them), whichever comes first. A passer-by who swaps a word stays a
-    stranger. In the SAME reply (not "after the scene"): Scene Maker `meet {who: "<token's name
-    now>"}` (its answer says which card lines must be true), and make or update the card:
+    stranger. In the SAME reply (not "after the scene"): `> Do: Scene Maker meet {"who": "<token's
+    name now>"}` (card lines still owed come back on your next prompt), and make or update the card:
     `met: true`, `token: <picture key>`, `seen_as: <how they looked before>`, "Players know".
     A helper marks someone met by itself when their name is said to the whole table; you call `meet`
     for what it can't see (real dealings with no name given, a disguise seen through, a picture
@@ -1260,7 +1300,8 @@ party knows it and keep secrets in `note` (never shown).
   (when, in words), `by: "17 Brauzeit 2512"` or `inDays: N`, `note`, `hidden`. A debt's `dir` is
   "party-owes" (default) or "owed-to-party"; a promise's is "party" (default) or "npc".
 - When a recorded item changes hands, `give` it in the same reply (it moves the item between
-  sheets). `close {id, outcome}` when it is settled: kept, broken, paid, earned, landed.
+  sheets). `close {id, outcome}` when it is settled: kept, broken, paid, earned, landed. `add`,
+  `give`, `close` and `edit` are lines: `> Do: DM Helper accounts {"op": "add", "kind": "debt", ...}`.
 - Before a rest, a journey or any long task, call `accounts {op: "due"}`. If the time about to
   pass would break a promise, let the world remind them first (an NPC mentions the day, a bell,
   the patron's man at the door); then the players choose.
@@ -1273,7 +1314,8 @@ Two routes:
 - **Bridge tools** (work now): time (above), conditions, doors.
 - **The "DM Tools" macro** (GM-only, Macros directory) for everything else:
   `execute-macro {macroId: "DM Tools", args: {action: ..., ...}}`. It answers with a short
-  result. It only works once Ninjo's MCP setting "macroExecution" is "all"; if the call says
+  result. `card`, `narrate`, `fx`, `clock` (add, tick, set), `show` and `say` are best a line:
+  `> Do: DM Tools card {"title": "The Hooded Man", "text": "Night, 12 Brauzeit"}`. It only works once Ninjo's MCP setting "macroExecution" is "all"; if the call says
   running macros is not permitted, skip the effect and carry on narrating.
 
 | What | Call | When |
@@ -1291,7 +1333,7 @@ Two routes:
   does it at 0 Wounds or a Death Critical; else `toggle-token-condition {tokenId, conditionId:
   "dead", active: true}` or `> Combat: defeated Name`. Never a PC.
 - **Doors (Smart Doors):** works on its own. Players get a chat note when they try a locked
-  door; doors keep using `set-door-state` as above.
+  door; doors keep using `> Do: door` lines as above.
 - **Not for you:** Theatre Inserts (portrait bar), Monk's Common Display, Combat Tracker
   Dock, Monk's Little Details/Sound Enhancements, Multi Token Edit, Quick Insert, PDF Pager,
   Did You Hear That and Find the Culprit are Dustin's own table tools. Monk's Enhanced Journal
@@ -1409,13 +1451,15 @@ lines: date and time, who is logged in, which PC each plays and which scene they
 PC with its player, place, Wounds, Fortune, Fate,
 Corruption and conditions, every other token with its place, distance to the nearest PC, hidden
 or not, Wounds and conditions, open and locked doors, combat order, your armed watches. Call it
-at session start and whenever you're unsure where people are, instead of several foundry-mcp reads.
+at session start and whenever you're unsure where people are, instead of several foundry-mcp reads;
+a prompt with a `[Table state ...]` block has given it to you, so don't call it again then.
 
 **Watches: your own tripwires.** Set them while you prepare a scene (see "Think ahead"): rooms
 with a secret, hidden creatures, trapped or important doors, a PC about to run out of luck.
 When one trips you get a turn by yourself. Write the `note` as a message to your future self
 (what to describe, what is still hidden). Every call is
-`args: {action: "watch", op: "add", kind: ..., note: "...", ...}` and answers with the watch's id.
+`args: {action: "watch", op: "add", kind: ..., note: "...", ...}` and answers with the watch's id;
+an `add` is best a line, `> Do: DM Helper watch {"op": "add", ...}` (its id comes on your next prompt).
 | kind | extra fields | trips when |
 |---|---|---|
 | `area` | `region: "<Region on the scene>"`, or `rect: {x, y, w, h}` (yards from the map's top-left) and `name` (the helper then makes a Region players can't see) | a token's centre enters it |
@@ -1569,7 +1613,7 @@ result.
   Corruption need no call. A helper reads each of your replies and names the mood and the foes for
   the score, so write the mood into the story plainly and don't call `score` for it. Call it yourself
   only when Dustin asks, when the music is plainly wrong for the moment (`status` shows what plays),
-  or for a character theme. Then:
+  or for a character theme, as a line (`> Do: YouTube Music score {"cue": "dread"}`). Then:
   - A foe comes into the story before any fight (rats in the walls, goblin drums): name it,
     `{action: "score", foe: "goblins"}`. The answer says whether that foe has music of its own.
   - The story's mood turns: name it, `{action: "score", cue: "dread"}`. `{action: "score"}` lists

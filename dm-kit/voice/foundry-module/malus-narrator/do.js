@@ -1,0 +1,250 @@
+// Malus Narrator: Do lines, the DM's small changes made by code (2026-11-25, brief project-files/briefs/do-lines.md,
+// Build 1, issue #56). The DM writes "> Do: <form> ..." in a reply; the bridge cuts the line out before anything is
+// shown, spoken or kept (panel\do_lines.py checks its shape and the registry dm-kit\hand\do.json), and sends the
+// lines of one piece of the reply as one chore of kind "do". hand.js runs it here, on the table GM's window (else the
+// Claude login), line by line in order, and answers one result per line:
+//   "ok", "ok: <an id or a fact the DM needs>", "failed: <why>" or "refused: <why>".
+// The forms:
+//   condition {token, condition, value, off}   the WFRP4e system's own addCondition / removeCondition on the actor
+//   hide | show {token}                          the Scene Maker's reveal (numbering and token looks stay there)
+//   door {door, state}                           the wall's door state, by the DM Helper's door label or the wall id
+//   light {light, on}                            a map light's hidden (a light someone carries is the Scene Maker's)
+//   sheet {actor, field, value | by}             one update of system.status.<field>.value
+//   xp {actor, amount, reason}                   the total and the log entry in one update (never the total alone: a
+//                                                reason box would open in the Gamemaster's window and hang)
+//   macro {macro, action, args}                  the same macro entry the DM's execute-macro uses, with space added
+// Refused here, where Foundry must be asked (the bridge refuses the rest before a line comes): a player's token (and
+// its sandbox copy) is never hidden or shown by a line (a Condition a rule gives a PC is fine); a line touches only its own space (a
+// sandbox line the sandbox's scenes and copies, a campaign line never them); nothing while the players' map is in the
+// other space. No form moves a token, deletes anything or touches Wounds, a characteristic, a skill, an item or a
+// stat block. Campaign-neutral: no scene, actor or plot name in this file.
+import { sceneSpace, isSandboxActor } from "./space.js";
+
+// ---------- pure parts (tools/test/do.test.mjs) ----------
+export const DOOR_STATES = { closed: 0, open: 1, locked: 2 };   // CONST.WALL_DOOR_STATES (the probe checks them)
+export const SHEET_FIELDS = ["fortune", "fate", "resolve", "resilience", "corruption"];
+const CHARACTER_ONLY = new Set(["fortune", "fate", "resolve", "resilience"]);
+const lc = (s) => String(s ?? "").trim().toLowerCase();
+// A name as code compares it: case, bold, quotes, a leading "the" and stray marks ignored.
+export const normName = (s) => lc(s).replace(/[*_`"“”']/g, "").replace(/^the\s+/, "").replace(/[^\p{L}\p{N} ]/gu, " ")
+  .replace(/\s+/g, " ").trim();
+const list = (names, n = 12) => {
+  const all = [...new Set(names.filter(Boolean))];
+  return all.length ? all.slice(0, n).join(", ") + (all.length > n ? `, and ${all.length - n} more` : "") : "none";
+};
+
+// The one thing a name means among `things` ({id, name}): its id, an exact name, else the one name that starts with
+// it. {hit} or {error} that lists the candidates.
+export function pick(things, name, what, where) {
+  const all = [...(things ?? [])].filter(Boolean);
+  const byId = all.find((t) => t.id === String(name ?? "").trim());
+  if (byId) return { hit: byId };
+  const n = normName(name);
+  if (!n) return { error: `the line names no ${what}` };
+  const exact = all.filter((t) => normName(t.name) === n);
+  const hits = exact.length ? exact : all.filter((t) => normName(t.name).startsWith(n));
+  if (hits.length === 1) return { hit: hits[0] };
+  if (hits.length > 1) {
+    return { error: `${hits.length} ${what}s answer to "${name}"${where}: ${list(hits.map((t) => `${t.name} (${t.id})`))}; ` +
+      "name one of them exactly, or give its id" };
+  }
+  return { error: `no ${what} "${name}"${where}` };
+}
+
+// A macro's answer in words -> a result. A failure is an answer that starts as the kit's macros' failures do (read
+// from dm-helper.js, scene-maker.js, looks.js, lights.js, dm-tools.js, youtube-music.js and score.js on 2026-11-25);
+// the first and the last line are read (a carried light's answer may carry lines before its own).
+export const FAILS = [
+  /^GM only\b/i, /^FAILED\b/i, /^error\b/i, /^Refused\b/i, /^DM (?:Helper|Tools)(?: macro missing|:| error| file missing)/i,
+  /^(?:[\w-]+:\s*)?no\s/i,                       // "no account a9", "No tokens matching", "meet: no NPC token", "reveal: no scene"
+  /^[\w-]+:\s*\d+ tokens answer to\b/i,         // "meet: 2 tokens answer to ..."
+  /^[^.\n]{0,60}?\bneeds\b/i,                   // "accounts add needs text", "name-door needs name", "light needs the module"
+  /^can(?:'|no)t\b/i, /\bmust be (?:one of|a)\b/i, /^[\w-]+ (?:ops|kinds?): /i, /^actions: /i,
+  /\b(?:is not|isn't) (?:active|installed|available)\b/i, /\bis still loading\b/i, /^A fight is running on\b/i,
+  /\bis already on wages\b/i, /\bhas no (?:profile|Status)\b/i, /\bcould not be (?:made|loaded)\b/i,
+  /^the clock is switching\b/i, /^layer \d+ is empty\b/i,
+  /\bis a player's token\b/i, /\bnothing changed\b/i,      // "meet: "Miri" is a player's token", "... nothing changed."
+];
+export function macroResult(answer, action, op) {
+  const text = String(answer ?? "").trim();
+  if (!text) return "ok";
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const told = (l) => /^No card yet\b/.test(l);             // meet's card line is advice, not a failure
+  const bad = [lines[0], lines[lines.length - 1]].find((l) => !told(l) && FAILS.some((re) => re.test(l)));
+  if (bad) return `failed: ${one(bad)}`;
+  if (op === "add" || op === "employ") {                    // the id the DM may need later (a watch, an entry, a hireling)
+    const id = /\b([awch]\d+)\b/.exec(lines[0])?.[1];
+    if (id) return `ok: ${action} ${op}ed as ${id}`;
+  }
+  if (action === "meet") {                                  // what the card must still say (the picture key the token got)
+    const card = lines.find((l) => /^(?:Card .* must say:|No card yet\b)/.test(l));
+    if (card && !/\(it does\)\.?$/.test(card)) return `ok: ${one(card, 400)}`;
+  }
+  return "ok";
+}
+const one = (s, n = 240) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+
+// A WFRP4e Condition by the name the DM wrote: the system's own list (game.wfrp4e.config.statusEffects).
+export function conditionFor(effects, name) {
+  const n = normName(name);
+  const all = [...(effects ?? [])].filter((e) => e?.id);
+  const named = (e) => normName(typeof e.name === "string" && e.name.includes(".") && globalThis.game?.i18n ? game.i18n.localize(e.name) : e.name);
+  return all.find((e) => lc(e.id) === n) ?? all.find((e) => named(e) === n) ?? all.find((e) => lc(e.id) === n.replace(/\s+/g, "")) ?? null;
+}
+
+// The XP update: the total and a log entry, one update (as the system's own awardExp does).
+export function xpUpdate(experience, amount, reason) {
+  const e = experience ?? {};
+  const total = Number(e.total ?? 0) + Number(amount);
+  const spent = Number(e.spent ?? 0);
+  const log = [...(Array.isArray(e.log) ? e.log : []), { amount: Number(amount), reason: String(reason), spent, total, type: "total" }];
+  return { "system.details.experience.total": total, "system.details.experience.log": log };
+}
+
+// ---------- running the lines ----------
+// env: {scene: the players' scene, mode: "campaign" | "tutorial", macro(name) -> {execute}, isPlayerToken(token),
+//       actors: the world's actors, effects(): the system's Condition list, doorLabel?(wall), scenes?}
+export async function runLines(lines, env) {
+  const out = [];
+  for (const line of lines ?? []) {
+    let r;
+    try { r = await runLine(line, env); } catch (e) { r = `failed: ${one(e?.message ?? e)}`; }
+    out.push(String(r));
+  }
+  return out;
+}
+
+export async function runLine(line, env) {
+  const space = env.mode === "tutorial" ? "sandbox" : "campaign";
+  const a = line?.args ?? {};
+  const form = line?.form;
+  const scene = env.scene ?? null;
+  if (scene && sceneSpace(scene) !== space) {
+    return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
+  }
+  if (["condition", "hide", "show", "door", "light"].includes(form) && !scene) return "failed: no map is up for the players";
+  const where = scene ? ` on "${scene.name}"` : "";
+  const tokens = () => [...(scene?.tokens ?? [])];
+  const tokenNamed = (name, npcOnly) => {
+    const f = pick(tokens(), name, "token", where);
+    if (f.error) {
+      if (/^no token/.test(f.error)) {
+        const npcs = tokens().filter((t) => !env.isPlayerToken?.(t)).map((t) => t.name);
+        return { error: `${f.error} (NPC tokens: ${list(npcs)})` };
+      }
+      return f;
+    }
+    if (npcOnly && env.isPlayerToken?.(f.hit)) return { refused: `"${f.hit.name}" is a player's token: their player moves and hides it (Rule Zero)` };
+    return f;
+  };
+  const actorIn = (name) => {
+    const pool = [...(env.actors ?? [])].filter((x) => (space === "sandbox") === !!isSandboxActor(x));
+    const f = pick(pool, name, "actor", ` in the ${space}`);
+    if (f.error && /^no actor/.test(f.error)) {
+      const other = [...(env.actors ?? [])].find((x) => normName(x.name) === normName(name));
+      if (other) return { refused: `"${other.name}" is ${space === "sandbox" ? "not a sandbox copy" : "a sandbox copy"}: a ${space} line never touches the ${space === "sandbox" ? "campaign's" : "sandbox's"} actors` };
+    }
+    return f;
+  };
+
+  if (form === "condition") {                               // a PC's token too: a rule may give a PC a Condition
+    const f = tokenNamed(a.token, false);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    const actor = f.hit.actor;
+    if (!actor?.addCondition) return `failed: "${f.hit.name}" has no actor to hold a Condition`;
+    const eff = conditionFor(env.effects?.(), a.condition);
+    if (!eff) return `failed: "${a.condition}" is not a Condition of the system (${list([...(env.effects?.() ?? [])].map((e) => e.id))})`;
+    const has = actor.hasCondition?.(eff.id);
+    if (a.off) {
+      if (!has) return `ok: ${f.hit.name} did not have ${eff.id}`;
+      await actor.removeCondition(eff.id, has.isNumberedCondition ? Number(has.conditionValue ?? 1) || 1 : 1);
+      return "ok";
+    }
+    if (has && !has.isNumberedCondition) return "ok";
+    const r = await actor.addCondition(eff.id, Math.max(1, Number(a.value ?? 1)));
+    if (typeof r === "string") return `failed: ${r}`;          // "No Effect Found", as the system answers
+    return "ok";
+  }
+
+  if (form === "hide" || form === "show") {
+    const f = tokenNamed(a.token, true);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    const hidden = form === "hide";
+    if (!!f.hit.hidden === hidden) return "ok";
+    const m = env.macro?.("Scene Maker");
+    if (!m) return "failed: no Scene Maker macro";
+    const args = { action: "reveal", who: [f.hit.id], hidden, place: scene.id, space };
+    return macroResult(await m.execute({ args, ...args }), "reveal");
+  }
+
+  if (form === "door") {
+    const doors = [...(scene.walls ?? [])].filter((w) => w.door);
+    const named = doors.map((w) => ({ id: w.id, name: env.doorLabel?.(w) ?? w.getFlag?.("world", "dmHelperName") ?? w.id, w }));
+    const f = pick(named, a.door, "door", where);
+    if (f.error) return `failed: ${f.error}${/^no door/.test(f.error) ? ` (doors: ${list(named.map((d) => `${d.name} (${d.id})`), 15)})` : ""}`;
+    const ds = DOOR_STATES[a.state];
+    if (ds === undefined) return `failed: "${a.state}" is not open, closed or locked`;
+    if (Number(f.hit.w.ds) === ds) return "ok";
+    await f.hit.w.update({ ds });
+    return "ok";
+  }
+
+  if (form === "light") {
+    const l = [...(scene.lights ?? [])].find((x) => x.id === String(a.light ?? "").trim());
+    if (!l) {
+      const ids = [...(scene.lights ?? [])].map((x) => x.id);
+      return `failed: no light "${a.light}"${where} (light ids: ${list(ids, 15)}; a light someone carries is the Scene Maker's light)`;
+    }
+    const hidden = !a.on;
+    if (!!l.hidden === hidden) return "ok";
+    await l.update({ hidden });
+    return "ok";
+  }
+
+  if (form === "sheet") {
+    const f = actorIn(a.actor);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    const x = f.hit;
+    const field = lc(a.field);
+    if (!SHEET_FIELDS.includes(field)) return `refused: a line changes only ${SHEET_FIELDS.join(", ")}`;
+    const cur = x.system?.status?.[field];
+    if (!cur || (CHARACTER_ONLY.has(field) && x.type !== "character")) return `failed: ${x.name} has no ${field} on the sheet (only a character has Fortune, Fate, Resolve and Resilience)`;
+    const before = Number(cur.value ?? 0);
+    const value = Math.max(0, a.by !== undefined ? before + Number(a.by) : Number(a.value));
+    if (!Number.isFinite(value)) return "failed: no number";
+    if (value === before) return "ok";
+    // skipCorruption: the system would roll the mutation test in this window (a dialog nobody sees); the DM calls it
+    await x.update({ [`system.status.${field}.value`]: value }, field === "corruption" ? { skipCorruption: true } : {});
+    if (field === "corruption") {
+      const max = Number(x.system?.status?.corruption?.max ?? 0);
+      if (max && value > max) return `ok: ${x.name}'s Corruption is ${value}, over the limit of ${max}: a Challenging (+0) Endurance test for mutation now (Core p. 183)`;
+    }
+    return "ok";
+  }
+
+  if (form === "xp") {
+    const f = actorIn(a.actor);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    const x = f.hit;
+    if (x.type !== "character" || !x.system?.details?.experience) return `failed: ${x.name} has no experience on the sheet (only a character earns XP)`;
+    const up = xpUpdate(x.system.details.experience, a.amount, a.reason);
+    await x.update(up);
+    return "ok";
+  }
+
+  if (form === "macro") {
+    const m = env.macro?.(line.macro);
+    if (!m) return `failed: no "${line.macro}" macro in this world`;
+    const args = { ...a, action: line.action, space: a.space ?? space };
+    if (line.macro === "DM Tools" && args.scene && env.scenes) {
+      const s = env.scenes.get?.(args.scene) ?? [...env.scenes].find((x) => lc(x.name) === lc(args.scene));
+      if (s && sceneSpace(s) !== space) return `refused: "${s.name}" is a ${sceneSpace(s)} scene: a ${space} line never touches it`;
+    }
+    return macroResult(await m.execute({ args, ...args }), line.action, lc(a.op) || null);
+  }
+  return `failed: no such form "${form}"`;
+}

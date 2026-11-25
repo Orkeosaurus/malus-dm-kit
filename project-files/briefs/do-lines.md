@@ -329,6 +329,30 @@ Cut from the reply first, like Do lines, and never shown, spoken or kept in the 
   `do.json`, `do.js`, `do_lines.py`.
 - Build 2's notes are appended, never merged by code: code does not rewrite what the DM wrote.
 
+## Readings the build chose (Build 1, 2026-11-25; not Dustin's decisions, tell him if asked)
+
+- **A macro line's result** is read from the macro's own answer (`do.js` `macroResult`): a known failure on its
+  first or last line is "failed: ...", else "ok". `add` and `employ` give back the id (`ok: accounts added as a7`),
+  and `meet` gives back the card lines still owed (`ok: Card ... must say: met: true, token: ...`), because a line
+  hides the Scene Maker's answer that told the DM which picture key the token got. Build 2 writes those lines itself.
+- **The state block says not to call `status`** (its head ends "it is `status`, so don't call it in this turn"):
+  `sandbox/SANDBOX.md` says "at the start of a sitting ... call `status`" and is at its 8 KB cap, so the prompt says
+  it instead of that file.
+- **Lines switched off are fixable**: the fix turn is where the DM makes the change with the tool. Only "the players
+  are on the other space's scene" and "no window is taking changes" ride on the next prompt with no fix turn.
+- **The fight desk gets four pieces of the new section** (what a line is with its table, names, a change that did
+  not happen, never mention it), not the whole section: its start was 28,610 tokens at its pass (014f45c) against the
+  30K target, and the desk is shown only the tools its guide names, so the section's fallback line names no tool the
+  desk did not already have ("the tool its own section names").
+- **The dead mark stays a tool call** in "Dead NPCs" (`toggle-token-condition` "dead"): the probe shows whether
+  "dead" is in the system's Condition list before a line is promised for it.
+- **The count reads Claude Code's own transcripts** of the DM's folder, not `usage.jsonl`: the usage log starts on
+  2026-11-20 and keeps no call arguments, so it cannot tell a Condition from the dead mark or a hidden token from a
+  move. A call counts as covered as `do-lib.mjs` `classify` judges it (tested in `tools/test/do-count.test.mjs`).
+- **`usage_report.py` leaves out the PC test's own lines** (`POST /do`, turn "test") and its state asks.
+- **Check 9 reads the desk's guide and do.log** and runs `desk-start.mjs`; it does not force a desk fight with an
+  Oops! (test-desk.mjs costs 2 to 3 million tokens). A plain PC name in a sandbox line finds its "(Tutorial)" copy.
+
 ## Meets other builds
 
 - Shared files (`bridge.py`, `hand.js`, `dm-kit/CLAUDE.md`, `fight-config.json`): one build at a
@@ -380,7 +404,9 @@ runs and the DM is told; the state block appears at the three moments only and i
 today's wording. `do.test.mjs` with Foundry mocks: each form's update, name matching (one, none,
 several), a PC's token refused, the other space refused, the XP update in one call.
 
-PC step, Build 1 (sandbox, no player in the game; `docs/agents/pc-step.md`; a world backup first):
+PC step, Build 1 (sandbox, no player in the game; `docs/agents/pc-step.md`; a world backup first). The scripts:
+`dm-kit/build-test/do-lines/count-calls.mjs` (0), `probe.mjs` (1), `test-do.mjs` (2 to 9, `--only N`), and
+`dm-kit/build-test/fight-engine/play-fight.mjs` for check 5a's Condition lines:
 
 0. **The count.** `dm-kit/build-test/do-lines/count-calls.mjs` reads `usage.jsonl` since
    2026-11-16: tool calls by name and macro action; how many the registry covers; how many turns

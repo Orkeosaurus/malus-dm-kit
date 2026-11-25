@@ -12,7 +12,8 @@
 //   --baseline 2026-11-20T07:25:00Z/2026-11-20T07:50:00Z               the 2026-11-20 fight's window in the DM's own
 //                                                                      transcripts (the default), for the comparison
 // It costs about six sandbox DM turns on the DM's model. Checks: the DM made no wfrp4e-update-actor call (or any
-// other actor write) for Wounds in the fight (what an Oops! gave is the DM's to put on), wrote no "Wounds" sum of its
+// other actor write) for Wounds in the fight and no Condition tool call (issue #56: a "> Do: condition" line, read
+// from do.log, puts on only what an Oops! or the engine's lines gave), wrote no "Wounds" sum of its
 // own beside the engine's lines, the bridge got the engine's lines, and the requests per fight turn in usage.jsonl
 // are fewer than a fight turn's on 2026-11-20 (counted from that night's Claude Code transcript). The DM's replies
 // are printed whole: read them for Rule Zero.
@@ -21,7 +22,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { F, sleep, fail, info, check, finish, inPage, ready, campaign, setupFight, backToStart, player } from "./fight-lib.mjs";
-import { state, usageLines, refreshStatus, isDMProject } from "../fresh-conversation/lib.mjs";
+import { state, usageLines, refreshStatus, isDMProject, PANEL } from "../fresh-conversation/lib.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const TURNS = Math.max(1, Number(arg("--turns", 6)));
@@ -102,11 +103,25 @@ const hist = (await state(MODE, 0)).history.filter((e) => (e.t ?? 0) * 1000 >= t
 const got = hist.filter((e) => e.role === "roll" && String(e.text ?? "").includes(F.TAG.slice(0, 30)));
 const oopses = got.flatMap((e) => [...String(e.text ?? "").matchAll(/Oops!, rolled [^:]*:(.*?)\(not applied/gis)].map((m) => m[1]));
 const oopsGave = new Set(oopses.flatMap((t) => t.match(/\b(?:Ablaze|Bleeding|Blinded|Broken|Deafened|Entangled|Fatigued|Poisoned|Prone|Stunned|Surprised|Unconscious)\b/gi) ?? []).map((c) => c.toLowerCase()));
-const played = (c) => /condition/i.test(c.name) && oopsGave.has(String(c.input?.conditionId ?? c.input?.condition ?? "").toLowerCase());
-const writes = tools.filter((c) => (/update[-_]?actor|apply[-_]?damage|set[-_]?wounds|condition/i.test(c.name) || /wounds/i.test(JSON.stringify(c.input ?? {}))) && !played(c));
-check(!writes.length, "5a. the DM set no Wounds or Condition itself (no wfrp4e-update-actor or the like)", writes.map((c) => `${c.name} ${JSON.stringify(c.input).slice(0, 120)}`));
-const oopsCalls = tools.filter(played);
-if (oopsCalls.length) info(`5a. the DM put on what an Oops! gave (${oopsCalls.map((c) => c.input?.conditionId ?? c.input?.condition).join(", ")}): the engine only rolls Oops!, so that is the DM's`);
+// Do lines (issue #56): a Condition goes on by a "> Do: condition" line now, never by a tool call. The lines are cut
+// before the panel's history, so they are read from panel\logs\do.log; one is allowed only for what an Oops! (or
+// another of the engine's lines) gave, and taking one off is the DM's call.
+const ruled = new Set([...oopsGave, ...got.flatMap((e) => String(e.text ?? "").match(/\b(?:Ablaze|Bleeding|Blinded|Broken|Deafened|Entangled|Fatigued|Poisoned|Prone|Stunned|Surprised|Unconscious)\b/gi) ?? []).map((c) => c.toLowerCase())]);
+let doLines = [];
+try {
+  doLines = fs.readFileSync(path.join(PANEL, "logs", "do.log"), "utf8").split(/\r?\n/).filter(Boolean)
+    .map((l) => { try { return JSON.parse(l); } catch { return null; } })
+    .filter((l) => l?.line && l.mode === MODE && l.turn !== "test" && l.t * 1000 >= t0 - 1000 && l.t * 1000 <= t1 + 60000);
+} catch { /* no log yet: no lines */ }
+const condOf = (line) => /^\W*>\W*Do\W*:\s*condition\s+[^,]+,\s*(.+?)\s*$/i.exec(line ?? "")?.[1] ?? null;
+const conds = doLines.map((l) => ({ ...l, cond: condOf(l.line) })).filter((l) => l.cond);
+const putOn = conds.filter((l) => !/(?:,\s*|\s)(?:off|removed)$/i.test(l.cond));
+const unruled = putOn.filter((l) => !ruled.has(l.cond.replace(/\s*[x×]?\s*\d+$/, "").trim().toLowerCase()));
+const writes = tools.filter((c) => /update[-_]?actor|apply[-_]?damage|set[-_]?wounds|condition/i.test(c.name) || /wounds/i.test(JSON.stringify(c.input ?? {})));
+check(!writes.length, "5a. the DM made no Wounds or Condition tool call (no toggle-token-condition, wfrp4e-update-actor or the like: a Condition is a > Do: line)", writes.map((c) => `${c.name} ${JSON.stringify(c.input).slice(0, 120)}`));
+check(!unruled.length, `5a. every "> Do: condition" line in the fight put on only what an Oops! or the engine's lines gave (${putOn.length} line(s))`, unruled.map((l) => `${l.line} -> ${l.result}`));
+if (putOn.length) info(`5a. the DM's Condition lines: ${putOn.map((l) => `${l.line} -> ${l.result}`).join("; ")}`);
+if (doLines.length > conds.length) info(`5a. other Do lines in the fight: ${doLines.filter((l) => !condOf(l.line)).map((l) => `${l.line} -> ${l.result}`).join("; ")}`);
 if (!mine.length) info("5a. no transcript lines found for these turns under ~/.claude/projects (the check above saw nothing to judge)");
 
 // b. no sums of its own: no "> Damage:" line in an attack-only fight (Wounds it quotes from the engine's line are fine),

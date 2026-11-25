@@ -1,0 +1,393 @@
+"""Do lines (2026-11-25, brief project-files/briefs/do-lines.md, Build 1, issue #56).
+
+The story DM writes a small Foundry change as one line in its reply instead of calling a tool for it:
+
+    > Do: condition Bandit 2, Bleeding 2          > Do: hide Hooded man          > Do: door cellar hatch, locked
+    > Do: sheet Miri, corruption +1               > Do: xp Gundrik, +100, the session
+    > Do: DM Helper accounts {"op": "add", "kind": "debt", "text": "12 shillings owed to Otto", "who": "Otto"}
+
+The bridge cuts every such line from the reply before anything is shown, spoken or kept (take), checks each against
+the forms and the registry dm-kit\\hand\\do.json (parse), and sends the lines of one piece of text to hand.js on the
+table GM's window as one chore of kind "do"; malus-narrator/do.js makes the changes and answers a result per line:
+"ok", "ok: <an id or fact the DM needs>", "failed: <why>" or "refused: <why>". A line that failed or was refused comes
+back to the DM in one block (fail_block): a turn of its own (kind "fix") when it is idle, else on top of its next
+prompt. The DM still decides every change; code only does the doing.
+
+The table's state (Build 1, decision 5): at a session's first prompt, a fresh conversation's start-up prompt and the
+first prompt after the players' map changed, the bridge asks hand.js for the DM Helper's status (a chore of kind
+"state") and hands it over in one block (state_block), so the DM need not call it.
+
+Refused here, whatever the registry says (decision 3, the parts that need no Foundry): an op that deletes or clears,
+anything that places, moves or makes, pass, every look-up, Wounds, and any characteristic, skill, talent or item. do.js
+refuses what Foundry must be asked about (a player's token, the other space's things).
+
+Settings: panel\\do-config.json, read on each use, changed on Dustin's word only (no panel button). Log: one JSON line per
+line run in panel\\logs\\do.log. Pure: no Foundry, no Claude; test_do_lines.py.
+"""
+import json
+import os
+import re
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DM_DIR = os.path.dirname(HERE)
+REGISTRY_PATH = os.path.join(DM_DIR, "hand", "do.json")
+CONFIG_PATH = os.path.join(HERE, "do-config.json")
+DEFAULTS = {"lines": "on", "state": "on", "wait_seconds": 20, "state_wait_seconds": 4, "session_gap_hours": 4}
+SWITCHES = ("lines", "state")
+
+# "> Do: ..." on a line of its own; bold, italics and backticks around it or its word are tolerated
+LINE = re.compile(r"^[ \t]*[*_`]*[ \t]*>[ \t]*[*_`]*[ \t]*Do[ \t]*[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*(.*?)[ \t]*[*_`]*[ \t]*$",
+                  re.I | re.M)
+MACROS = {"dm helper": "DM Helper", "scene maker": "Scene Maker", "youtube music": "YouTube Music", "dm tools": "DM Tools"}
+MACRO_LINE = re.compile(r"^(DM\s+Helper|Scene\s+Maker|YouTube\s+Music|DM\s+Tools)\s+([A-Za-z][\w-]*)\s*(.*)$", re.I | re.S)
+SHEET_FIELDS = ("fortune", "fate", "resolve", "resilience", "corruption")
+
+# what no line ever does, whatever do.json says (the brief's section 1, "Never a line")
+NEVER_OPS = ("remove", "clear", "forget", "reset", "delete", "rebuild")
+PLACING = ("open", "make", "cast", "build", "town", "place", "hire", "bring", "move")
+PLACING_OPS = ("show", "set", "halt", "bring", "route", "place", "move")
+LOOKUPS = ("status", "where", "find", "faces", "who-has", "due", "travel", "spark", "sheet-check", "places", "library",
+           "date", "weather", "config", "list", "downtime", "pages")
+LOOKUP_OPS = ("list", "due", "where", "maps", "trail", "moods")
+OFF = "Do lines are switched off: use the tool"
+OFF_LINE = ("[Do lines are switched off tonight (panel\\do-config.json): make every change with its tool. Nobody typed "
+            "this.]")
+STATE_HEAD = ("[Table state, from the DM Helper's status, read just now: it is `status`, so don't call it in this turn. Facts, "
+              "not typed by anyone. Yours alone.]")
+FAIL_HEAD = "[DM Helper: {what} you asked for did not happen. Nobody typed this, and nobody at the table saw the line.]"
+FIX_TAIL = ("Put it right now with a corrected line, or with the tool if you need its answer. Say something to the table "
+            "only if your last reply told them something that is not so; otherwise answer only \"> (quiet)\".")
+RIDE_TAIL = ("Put it right in this reply, with a corrected line or with the tool if you need its answer, and answer the "
+             "message below as usual. Never mention a line or a failed change to the table.")
+GM_NOTE = "A change the DM asked for did not happen: {lines}"
+# why a whole chore failed in a way no corrected line or tool call can mend now (the table is on the other space's
+# scene, or no window asks for chores): those ride on the next prompt, no "fix" turn. Lines switched off are fixable:
+# the fix turn is where the DM uses the tool instead.
+UNFIXABLE = ("elsewhere", "unreachable")
+
+
+# ---------- settings ----------
+def load_config(path=CONFIG_PATH):
+    """do-config.json, made with the defaults if it is missing. A broken or wrong-typed value keeps its default."""
+    c = dict(DEFAULTS)
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            raw = json.load(f)
+        for k, v in (raw.items() if isinstance(raw, dict) else []):
+            if k in SWITCHES:
+                if str(v).lower() in ("on", "off"):
+                    c[k] = str(v).lower()
+                elif isinstance(v, bool):
+                    c[k] = "on" if v else "off"
+            elif k in DEFAULTS and isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0:
+                c[k] = v
+    except FileNotFoundError:
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(DEFAULTS, f, indent=1)
+        except OSError:
+            pass
+    except Exception:
+        pass
+    return c
+
+
+_REG = {"path": None, "mtime": None, "data": {}}
+
+
+def load_registry(path=REGISTRY_PATH):
+    """do.json, read again when it changes. {} when it is missing or broken: then only the short forms run."""
+    try:
+        m = os.path.getmtime(path)
+    except OSError:
+        return {}
+    if _REG["path"] != path or _REG["mtime"] != m:
+        try:
+            with open(path, encoding="utf-8-sig") as f:
+                data = json.load(f)
+        except Exception:
+            data = {}
+        _REG.update(path=path, mtime=m, data=data if isinstance(data, dict) else {})
+    return _REG["data"]
+
+
+# ---------- cutting the lines out ----------
+def take(text):
+    """(the text without its Do lines, [each line as "> Do: <body>"]), in order. A line inside a whisper block or a
+    fight brief is cut too. Blank lines left behind fold to one."""
+    text = str(text or "")
+    found = [m.group(1).strip() for m in LINE.finditer(text)]
+    if not found:
+        return text, []
+    rest = "".join(ln for ln in text.splitlines(keepends=True) if not LINE.match(ln.rstrip("\r\n")))
+    rest = re.sub(r"[ \t]+\n", "\n", rest)
+    rest = re.sub(r"\n{3,}", "\n\n", rest).strip()
+    return rest, [f"> Do: {b}" for b in found]
+
+
+def body_of(line):
+    m = LINE.match(str(line or "").strip())
+    return (m.group(1) if m else str(line or "")).strip()
+
+
+def line_text(line):
+    """The line as the DM wrote it, on one line: "> Do: hide Bandit 2"."""
+    return "> Do: " + re.sub(r"\s+", " ", body_of(line))
+
+
+def clean_name(s):
+    """A name as the DM wrote it, without bold, quotes or a leading "the"; its case kept (do.js matches without it)."""
+    s = re.sub(r"[*_`\"“”]", "", str(s or "")).strip().strip("'").strip()
+    s = re.sub(r"^the\s+", "", s, flags=re.I)
+    return re.sub(r"\s+", " ", s).rstrip(".").strip()
+
+
+# ---------- reading one line ----------
+def _err(why, refused=False):
+    return {"error": why, "refused": refused}
+
+
+def parse(line, registry=None, mode=None):
+    """One line -> {"form", "args"} (form "macro" also has "macro" and "action"), or {"error", "refused"}. mode: the
+    line's conversation ("tutorial" is the sandbox): a macro line that names the other space is refused."""
+    body = body_of(line)
+    if not body:
+        return _err("the line names no change")
+    m = MACRO_LINE.match(body)
+    if m:
+        return _macro(MACROS[re.sub(r"\s+", " ", m.group(1)).lower()], m.group(2).lower(), m.group(3).strip(),
+                      registry if registry is not None else load_registry(), mode)
+    word, _, rest = body.partition(" ")
+    form = word.lower().rstrip(":")
+    if form in SHORT:
+        return SHORT[form](rest.strip())
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, and a macro '
+                'action ("DM Helper accounts {...}")')
+
+
+def _macro(macro, action, rest, registry, mode):
+    if rest:
+        try:
+            args = json.loads(rest)
+        except ValueError:
+            return _err('its arguments are not JSON: write them as {"op": "add", ...}, as for execute-macro')
+        if not isinstance(args, dict):
+            return _err("its arguments must be one JSON object {...}")
+    else:
+        args = {}
+    if "action" in args:
+        if str(args["action"]).lower() != action:
+            return _err(f'it names two actions ("{action}" and "{args["action"]}")')
+        args = {k: v for k, v in args.items() if k != "action"}
+    op = str(args.get("op") or "").strip().lower() or None
+    name = f"{macro} {action}"
+    if action == "pass":
+        return _err('"pass" moves time: it stays a tool call (you need its clock, wage and due lines)', True)
+    if action in NEVER_OPS or op in NEVER_OPS:
+        return _err(f'"{op or action}" deletes or clears: never a line (ask before deleting anything in Foundry)', True)
+    if action in PLACING or (op in PLACING_OPS and action in ("journey", "town")) or (action == "dress" and "props" in args):
+        return _err(f'"{name}{" " + op if op else ""}" places, moves or makes: it stays a tool call', True)
+    if action in LOOKUPS or op in LOOKUP_OPS:
+        return _err(f'"{name}{" " + op if op else ""}" is a look-up: it stays a tool call (you need its answer)', True)
+    space = str(args.get("space") or "").lower()
+    if space and mode and space != ("sandbox" if mode == "tutorial" else "campaign"):
+        return _err(f'a {"sandbox" if mode == "tutorial" else "campaign"} line never touches the {space}\'s things', True)
+    entry = ((registry or {}).get("macros") or {}).get(macro, {}).get(action)
+    if not isinstance(entry, dict):
+        return _err(f'"{name}" is not on the list of changes a line can make: use the tool', True)
+    ops = entry.get("ops")
+    if isinstance(ops, list):
+        if op not in ops:
+            return _err(f'"{name}" by a line takes op {" | ".join(ops)}' + (f': "{op}" stays a tool call' if op else ""),
+                        bool(op))
+    elif op:
+        return _err(f'"{name}" by a line takes no op: "{op}" stays a tool call', True)
+    keys = entry.get("keys")
+    if isinstance(keys, list):
+        extra = [k for k in args if k not in keys and k != "space"]
+        if extra:
+            return _err(f'"{name}" by a line takes only {", ".join(keys)}: "{extra[0]}" stays a tool call', True)
+    one = entry.get("one_of")
+    if isinstance(one, list) and not any(k in args for k in one):
+        return _err(f'"{name}" needs one of {", ".join(one)}')
+    return {"form": "macro", "macro": macro, "action": action, "args": args}
+
+
+def _condition(rest):
+    parts = [p.strip() for p in rest.split(",")]
+    if len(parts) < 2 or not parts[0] or not parts[1]:
+        return _err('write it as "condition <token>, <Condition>[ <N>]" or "condition <token>, <Condition>, off"')
+    if len(parts) > 3:
+        return _err("one token and one Condition per line")
+    cond, off = parts[1], False
+    if len(parts) == 3:
+        if parts[2].lower() not in ("off", "removed"):
+            return _err(f'"{parts[2]}": the third part can only be "off"')
+        off = True
+    m = re.match(r"^(.*?)\s+off$", cond, re.I)
+    if m:
+        cond, off = m.group(1), True
+    m = re.match(r"^(.*?)(?:\s+[x×]?\s*(\d+))?$", cond.strip(), re.I)
+    name, n = clean_name(m.group(1)), m.group(2)
+    if not name:
+        return _err("the line names no Condition")
+    if re.match(r"^wounds?$", name, re.I):
+        return _err('Wounds go down only by the fight rules: a "> Damage:" line, never a Do line', True)
+    if off and n:
+        return _err('"off" takes the Condition off: give no number with it')
+    value = int(n) if n else 1
+    if not 1 <= value <= 10:
+        return _err("a Condition's level is 1 to 10")
+    return {"form": "condition", "args": {"token": clean_name(parts[0]), "condition": name, "value": value, "off": off}}
+
+
+def _token(form):
+    def f(rest):
+        name = clean_name(rest)
+        if not name:
+            return _err(f'write it as "{form} <token name>"')
+        return {"form": form, "args": {"token": name}}
+    return f
+
+
+DOOR_STATES = {"open": "open", "opened": "open", "closed": "closed", "close": "closed", "shut": "closed",
+               "unlocked": "closed", "locked": "locked", "lock": "locked"}
+LIGHT_STATES = {"off": "off", "out": "off", "dark": "off", "on": "on", "lit": "on"}
+
+
+def _door(rest):
+    door, _, st = rest.rpartition(",")
+    st = DOOR_STATES.get(clean_name(st).lower())
+    if not door.strip() or not st:
+        return _err('write it as "door <label or wall id>, open | closed | locked"')
+    return {"form": "door", "args": {"door": clean_name(door), "state": st}}
+
+
+def _light(rest):
+    light, _, st = rest.rpartition(",")
+    st = LIGHT_STATES.get(clean_name(st).lower())
+    if not light.strip() or not st:
+        return _err('write it as "light <light id>, off | on" (a light someone carries is the Scene Maker\'s light)')
+    return {"form": "light", "args": {"light": clean_name(light), "on": st == "on"}}
+
+
+def _sheet(rest):
+    actor, _, what = rest.rpartition(",")
+    m = re.match(r"^([A-Za-z][A-Za-z ]*?)\s*(?:to\s+|=\s*|:\s*)?([+-]?\s*\d+)$", what.strip(), re.I)
+    if not actor.strip() or not m:
+        return _err('write it as "sheet <actor>, <fortune | fate | resolve | resilience | corruption> <N>" (+N or -N '
+                    'for a change)')
+    field, num = m.group(1).strip().lower(), m.group(2).replace(" ", "")
+    if re.match(r"^wounds?$", field):
+        return _err('Wounds go down only by the fight rules: a "> Damage:" line, never a Do line', True)
+    if field not in SHEET_FIELDS:
+        return _err(f'"{field}": a line never changes a characteristic, skill, talent, item or stat block (only '
+                    f'{", ".join(SHEET_FIELDS)})', True)
+    args = {"actor": clean_name(actor), "field": field}
+    if num[0] in "+-":
+        args["by"] = int(num)
+        if not args["by"] or abs(args["by"]) > 20:
+            return _err("a change of 1 to 20")
+    else:
+        args["value"] = int(num)
+        if args["value"] > 200:
+            return _err("a value of 0 to 200")
+    return {"form": "sheet", "args": args}
+
+
+def _xp(rest):
+    parts = rest.split(",", 2)
+    if len(parts) < 3 or not parts[0].strip() or not parts[2].strip():
+        return _err('write it as "xp <actor>, +<N>, <reason>"')
+    amt = parts[1].strip()
+    if amt.startswith("-"):
+        return _err("a line only adds XP: spending it is the player's, on the sheet", True)
+    m = re.match(r"^\+?\s*(\d+)\s*(?:xp)?$", amt, re.I)
+    if not m or not 1 <= int(m.group(1)) <= 1000:
+        return _err('the amount is +1 to +1000, as "+100"')
+    return {"form": "xp", "args": {"actor": clean_name(parts[0]), "amount": int(m.group(1)),
+                                   "reason": re.sub(r"\s+", " ", parts[2]).strip()}}
+
+
+SHORT = {"condition": _condition, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
+         "sheet": _sheet, "xp": _xp}
+
+
+# ---------- what came back ----------
+def outcome(result):
+    """"ok", "fact" (ok with something the DM needs), "failed" or "refused". Anything that is not a known answer
+    counts as failed."""
+    r = str(result or "").strip().lower()
+    if r.startswith("refused"):
+        return "refused"
+    if r.startswith("ok:"):
+        return "fact"
+    if r == "ok":
+        return "ok"
+    return "failed"
+
+
+def results_of(answer, n):
+    """hand.js's answer to a "do" chore (a JSON list, one result per line, in order) -> n results, or None when the
+    answer is no such list (an older module, an error)."""
+    try:
+        got = json.loads(answer)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(got, list):
+        return None
+    out = [re.sub(r"\s+", " ", str(r)).strip()[:600] for r in got[:n]]
+    return out + ["failed: no result came back for this line"] * (n - len(out))
+
+
+def why_of(result):
+    """A result without its "failed:" word (a refusal keeps "refused:")."""
+    r = re.sub(r"\s+", " ", str(result or "")).strip()
+    return re.sub(r"^failed\s*:\s*", "", r, flags=re.I) or "no answer"
+
+
+def fail_line(item):
+    return f'- "{item["text"]}": {why_of(item.get("result"))}'
+
+
+def fact_line(item):
+    fact = re.sub(r"^ok\s*:\s*", "", re.sub(r"\s+", " ", str(item.get("result") or "")).strip(), flags=re.I)
+    return f'- Your line "{item["text"]}": {fact.rstrip(".")}.'
+
+
+def fail_block(lines, fix=False):
+    """The block for the DM: its failed lines ("- ..." from fail_line), as a "fix" turn's whole prompt or riding on top
+    of the next one."""
+    if not lines:
+        return ""
+    head = FAIL_HEAD.format(what="a change" if len(lines) == 1 else f"{len(lines)} changes")
+    return "\n".join([head, *lines, FIX_TAIL if fix else RIDE_TAIL])
+
+
+def fixable(items):
+    """A "fix" turn can mend these failures: at least one is not a whole chore failing where no line can reach."""
+    return any(i.get("why") not in UNFIXABLE for i in items)
+
+
+def state_text(answer):
+    """The DM Helper's status as hand.js answered it, or None when that is no status (a failure, an empty answer)."""
+    a = str(answer or "").strip()
+    if not a or re.match(r"^(GM only|DM Helper (error|file missing)|failed|error|skipped|no such chore)\b", a, re.I):
+        return None
+    return a
+
+
+def state_block(text):
+    return f"{STATE_HEAD}\n{str(text).strip()}"
+
+
+def log_line(path, rec):
+    """One JSON line in do.log (with the time). Never raises."""
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        line = {"t": round(time.time(), 2), "at": time.strftime("%Y-%m-%d %H:%M:%S"), **rec}
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(line) + "\n")
+    except Exception:
+        pass

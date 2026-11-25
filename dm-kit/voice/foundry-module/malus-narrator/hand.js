@@ -21,10 +21,15 @@
 //     a sheet read only for the asker's own character. An answer that starts "failed:" posts nothing: the bridge
 //     hands the line to the DM. Nothing here moves, speaks, rolls or decides for a character or changes a sheet.
 // /hand-state also says who plays which PC and which logins are the table's own (users), and whose turn it is.
+// Do lines (2026-11-25, brief project-files/briefs/do-lines.md, #56; panel\do_lines.py) add two chores:
+//   - do: the DM's "> Do:" lines of one piece of a reply, run in order by do.js; the answer is their results as a JSON
+//     list ("ok", "ok: <fact>", "failed: <why>", "refused: <why>"). A do chore lives 5 minutes at the bridge;
+//   - state: the DM Helper's status (space: "sandbox" for the sandbox), handed to the DM at set moments.
 // Players see only the "Table help" lines. Campaign-neutral: no scene, actor or plot name in this file.
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { pcOf, gmPC, playersOf, tutorialCopyOf } from "./party.js";
+import { runLines } from "./do.js";
 const BRIDGE = "http://127.0.0.1:30777";
 const PAGE = Math.random().toString(36).slice(2, 10);   // this page load, for the bridge's held ask (Chores.take who)
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
@@ -96,6 +101,13 @@ export async function runChore(ch, env) {
     return "posted";
   }
   if (ch?.kind === "request") return runRequest(ch, env);
+  if (ch?.kind === "do") return JSON.stringify(await runLines(Array.isArray(a.lines) ? a.lines : [], { ...env, mode: ch.mode }));
+  if (ch?.kind === "state") {
+    const m = env.macro("DM Helper");
+    if (!m) return "failed: no DM Helper macro";
+    const args = { action: "status", ...(space === "sandbox" ? { space } : {}) };
+    return String((await m.execute({ args, ...args })) ?? "");
+  }
   return `skipped: no such chore "${ch?.kind}"`;
 }
 
@@ -240,7 +252,10 @@ async function chores(wait) {
         soundscape: globalThis.MalusSoundscape, post: (m) => ChatMessage.create(m), user: (id) => game.users.get(id),
         owner: (u) => u.isGM || playersOf(gmPC()).some((p) => p.id === u.id),
         volume: () => globalThis.tubeApp?.tabVolumes?.[0] ?? 30,
-        actorFor: (id, mode) => { const p = pcOf(game.users.get(id)); return mode === "tutorial" ? tutorialCopyOf(p) : p; } };
+        actorFor: (id, mode) => { const p = pcOf(game.users.get(id)); return mode === "tutorial" ? tutorialCopyOf(p) : p; },
+        // do lines (do.js)
+        actors: game.actors, scenes: game.scenes, effects: () => game.wfrp4e?.config?.statusEffects ?? [],
+        doorLabel: globalThis.DMHelperWatch?.doorLabel };
       const results = [];
       for (const ch of list) {
         let answer;

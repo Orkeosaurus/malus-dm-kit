@@ -1,0 +1,34 @@
+{
+ "note": "The changes the DM may write as '> Do:' lines in a reply, which code then makes in Foundry (panel\\do_lines.py reads this list; malus-narrator/do.js runs the lines on the table GM's window). Brief project-files/briefs/do-lines.md, issue #56. Each macro action listed here may run from a line; ops: the values of its op that may (the op must be one of them); no ops: the action takes no op; keys: the only argument names a line may give; one_of: one of these arguments must be there. Whatever this list says, code never runs a line whose op deletes or clears (remove, clear, forget, reset, delete, rebuild), anything that places, moves or makes (open, make, cast, build, town, place, hire, journey show/set/halt/bring/route, dress props), pass, or any look-up (status, where, find, faces, who-has, due, list...). Those stay tool calls. Dustin's list first (2026-11-23); the design thread added captions, weather effects, clocks, show, say, the scene's sound, places known, the wage ledger, offstage clocks, disguise and the travel pins (drop any he does not want).",
+ "macros": {
+  "DM Helper": {
+   "accounts": {"ops": ["add", "close", "edit", "give"]},
+   "watch": {"ops": ["add"]},
+   "name-door": {},
+   "soundscape": {"ops": ["set", "play", "resume", "stop"]},
+   "geo": {"ops": ["add"]},
+   "wages": {"ops": ["employ", "paid", "late", "left", "raise"]},
+   "offstage": {"ops": ["found", "advance", "setback", "pause", "resume"]}
+  },
+  "Scene Maker": {
+   "meet": {},
+   "reveal": {},
+   "light": {},
+   "disguise": {},
+   "journey": {"ops": ["pin", "arrive"]},
+   "dress": {"ops": ["douse", "light"]}
+  },
+  "YouTube Music": {
+   "score": {"keys": ["cue", "foe", "end", "next", "flavour"], "one_of": ["cue", "foe", "end", "next"]},
+   "theme": {}
+  },
+  "DM Tools": {
+   "card": {},
+   "narrate": {},
+   "fx": {},
+   "clock": {"ops": ["add", "tick", "set"]},
+   "show": {},
+   "say": {}
+  }
+ }
+}

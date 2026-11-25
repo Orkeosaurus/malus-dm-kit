@@ -175,6 +175,18 @@ whisper or a roll; a whisper is never merged. Settings: gather-config.json (Dust
   POST /gather        {mode, set: {wait_seconds?, fight?}, seconds}  the PC test's own switch for a while (never written
                       to a file); fight: true holds nothing, as in a fight
   GET  /state         also "waiting": {for: [names], since, line} while a hold is open
+
+Do lines (2026-11-25, brief project-files/briefs/do-lines.md, issue #56; do_lines.py): a "> Do: <change>" line in a DM
+reply is cut before anything else, never shown or spoken, and run by code in the table's Gamemaster window
+(malus-narrator/do.js, as a "do" chore of the table hand): a Condition, hide or show a token, a door, a light, a sheet
+value, XP, or a macro action do.json allows. A line that did not happen goes back to the DM as a short fix turn (kind
+"fix", silent like an alert) or on its next prompt. The DM Helper's status goes on a session's first prompt, a fresh
+conversation's and the first after a new map (a "state" chore). Settings: do-config.json (Dustin's word only);
+logs\\do.log, a line per Do line, fix turn and state block.
+  GET  /do            the switches per mode, the PC test's own, the macro actions do.json allows, counts, last results
+  POST /do            {mode, lines: ["> Do: ..."], route?}  run them now and answer the results (route: the DM hears
+                      them as if it had written them); {mode, set: {lines?, state?}, seconds} the PC test's own switch
+                      for a while; {mode, state: true} the table's state block as a prompt would get it
 """
 import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -201,6 +213,7 @@ import gate as G  # noqa: E402
 import fight_desk as FD  # noqa: E402
 import opening as OP  # noqa: E402
 import gather as GA  # noqa: E402
+import do_lines as DL  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -308,6 +321,17 @@ GATHER_CONFIG = os.path.join(HERE, "gather-config.json")
 GATHER_LOG = os.path.join(LOGDIR, "gather.log")
 GATHER_HOLD = {}                # mode -> {"set": {wait_seconds?, fight?}, "until": t}: the PC test's own switch (POST
                                 # /gather {mode, set, seconds}), never written to gather-config.json, gone at a restart
+# Do lines (do_lines.py): their settings and log, the PC test's own switch, the counts and last results for GET /do
+DO_CONFIG = DL.CONFIG_PATH
+DO_LOG = os.path.join(LOGDIR, "do.log")
+DO_HOLD = {}                    # mode -> ({lines?, state?}, until): the PC test's own switch (POST /do {mode, set,
+                                # seconds}), never written to do-config.json, gone at a restart
+DO_STATS = {}                   # mode -> {counts..., "last": [recent results], "last_failure": {...}}
+# why every line of a chore failed (do_lines.UNFIXABLE: no fix turn for the first two)
+DO_WHY = {"elsewhere": "the players are on the other space's scene now: nothing was changed",
+          "unreachable": "no Gamemaster window is taking changes now (the table's window is closed, or not on this "
+                         "space's map): nothing was changed",
+          "no answer": "the table's window took the change and did not answer in {s} s: check it before you make it again"}
 
 
 HANDOVER_DIR = os.path.join(HERE, "handover")    # the campaign's note; the sandbox's lives in SANDBOX_DIR
@@ -487,6 +511,14 @@ class DM:
         "turn_lines": int,
         "turn_held_ms": lambda: None,
         "recover_lines": lambda: (0, None),
+        # Do lines (do_lines.py): failed lines waiting for the next prompt (or a fix turn), the "ok: ..." facts for it,
+        # failures that came while the turn that wrote them still ran, why the next prompt gets the table's state,
+        # and a count of turns (a line's results know which turn wrote it)
+        "do_fails": list,
+        "do_facts": list,
+        "do_pending": list,
+        "do_state_due": lambda: None,
+        "turn_seq": int,
     }
 
     def __getattr__(self, name):
@@ -557,6 +589,7 @@ class DM:
             self._archive(self.state)
             self.seams, self.roll_pending, self.prefix, self.squeezed, self.fight_said = {}, False, [], False, None
             self.refresh_asked, self.refresh_keep = False, None
+            self.do_fails, self.do_facts, self.do_pending = [], [], []      # an earlier night's lines are gone
             self.state = {"session_id": None, "last_used": now, "history": [], **self._carried(self.state)}
             self._save()
         log(f"{self.mode}: {hours:.1f} h since the DM was last used (over {RESUME_HOURS} h): "
@@ -592,7 +625,7 @@ class DM:
             h = self.state["history"]
             # an unprompted turn (alert, quiet, handover, start-up) isn't shown as the DM thinking: watches and
             # refreshes are invisible. A player who writes during a refresh sees "the DM is checking its notes".
-            silent = self.turn_kind in ("alert", "quiet") + RF.KINDS and self.inbox.empty()
+            silent = self.turn_kind in ("alert", "quiet", "fix") + RF.KINDS and self.inbox.empty()
             busy = (self.busy and not silent) or not self.inbox.empty()
             status = "checking its notes" if self.turn_kind in RF.KINDS else self.status
             waiting = self.gather.waiting(time.time(), self.gather_cfg()["typing_fresh_seconds"])   # gather.py
@@ -781,6 +814,8 @@ class DM:
         story in it, to a prompt that asked, goes out (_deliver). A newer reason replaces an older one. place: the
         new map it is for (a map the DM opens in the middle of a reply is told by the rest of that reply)."""
         self.scene_due, self.scene_since, self.scene_place = why, time.time(), place
+        if place:
+            self.do_state_due = "a new map"             # the next prompt gets the table's state (do_lines.py)
         if why in SC.OPENINGS:
             self.arrivals.opening()
         log(f"scene due ({self.mode}): {why}")
@@ -951,6 +986,8 @@ class DM:
                 text = "\n\n".join(self.turn_text[self.delivered:]).strip()
                 if not text and not self.early_sent:
                     text = (ev.get("result") or "").strip()
+                if text and not ev.get("is_error"):
+                    text = self._take_do(text)         # Do lines first: cut, and run by code (do_lines.py)
                 if desk is not None and not ev.get("is_error"):
                     if desk.back is None:
                         desk.back = FD.take_handback(raw or text)[1]
@@ -1186,7 +1223,7 @@ class DM:
         question) now, so the table reads it while the tools run. Players' turns only, with the
         dialogue box on (its queue keeps the order), never inside an open whisper block."""
         try:
-            if (self.early_sent or self.turn_kind in ("alert", "quiet") + RF.KINDS or self.turn_whisper or not self.story_box
+            if (self.early_sent or self.turn_kind in ("alert", "quiet", "fix") + RF.KINDS or self.turn_whisper or not self.story_box
                     or not cfg().get("early_beat", True)):   # a whisper's answer waits: it may all be private
                 return
             if self.opening is not None and self.opening.holding(time.time()):
@@ -1201,8 +1238,8 @@ class DM:
             if FD.open_brief(raw):
                 return                               # a fight brief still being written: never shown in part
             self.delivered = len(self.turn_text)
-            text = self._take_table(self._take_whispers(raw))
-            if text:
+            text = self._take_table(self._take_whispers(self._take_do(raw)))
+            if text and not W.is_quiet_reply(text):
                 self.early_sent = True
                 log(f"early beat ({self.mode}): {len(text)} chars before the tools")
                 self._deliver(text)
@@ -1229,6 +1266,202 @@ class DM:
             else:
                 log(f"ready check ({self.mode}) from the DM ignored: {no}")
         return text
+
+    # ---------- Do lines (do_lines.py, brief project-files/briefs/do-lines.md, issue #56) ----------
+    def _take_do(self, text):
+        """Cut the "> Do:" lines out of a piece of the reply (first, before whispers and the rest) and send them to run
+        as one chore. A handover or start-up turn's lines never run: nothing in those turns touches the table."""
+        try:
+            rest, lines = DL.take(text)
+        except Exception as e:
+            log(f"do lines ({self.mode}): not read: {e!r}")
+            return text
+        if not lines:
+            return text
+        if self.turn_kind in RF.KINDS:
+            log(f"do lines ({self.mode}): {len(lines)} line(s) in a {self.turn_kind} turn, cut and not run")
+            return rest
+        try:
+            self.run_lines(lines, by="desk" if self.turn_desk is not None else "dm", kind=self.turn_kind)
+        except Exception as e:
+            log(f"do lines ({self.mode}): not run: {e!r}")
+        return rest
+
+    def run_lines(self, lines, by="dm", kind=None, wait=False):
+        """Run the Do lines of one piece of text, in order, as one "do" chore. kind: the turn that wrote them ("test":
+        POST /do, whose results go back to the caller only). wait: run here and return the results [{n, text,
+        result}], else on a thread of its own (it may wait for hand.js) and return None."""
+        dc = do_cfg(self.mode)
+        reg = DL.load_registry()
+        items = []
+        for n, line in enumerate(lines, 1):
+            it = {"n": n, "text": DL.line_text(line), "why": None}
+            if dc["lines"] == "off":
+                it.update(result="failed: " + DL.OFF, why="off")
+            else:
+                p = DL.parse(line, reg, mode=self.mode)
+                if "error" in p:
+                    it["result"] = ("refused: " if p.get("refused") else "failed: ") + p["error"]
+                else:
+                    it["line"] = p
+            items.append(it)
+        with self.lock:
+            seq = self.turn_seq
+        job = {"items": items, "by": by, "kind": kind, "seq": seq, "wait": dc["wait_seconds"]}
+        if wait:
+            return self._do_job(job)
+        threading.Thread(target=self._do_job, args=(job,), daemon=True).start()
+        return None
+
+    def _do_blocked(self):
+        """Why no change can reach the table for this mode now ("elsewhere", "unreachable"), or None."""
+        if TABLE.get("mode") and TABLE["mode"] != self.mode:
+            return "elsewhere"
+        st = HAND_STATE.get(self.mode) or {}
+        if time.time() - float(st.get("t") or 0) < HAND_STATE_SECONDS:
+            return None                              # hand.js reported this mode's map lately: it runs the chores
+        return "elsewhere" if hand_alive() else "unreachable"
+
+    def _do_job(self, job):
+        """The chore for a job's lines and its results, the log, then where the failures go (_do_route)."""
+        items, t0 = job["items"], time.time()
+        todo = [it for it in items if "line" in it]
+        if todo:
+            why = self._do_blocked()
+            if why is None:
+                lines = [dict(it["line"], n=it["n"], text=it["text"]) for it in todo]
+                ch = CHORES.add(self.mode, "do", {"lines": lines, "by": job["by"]}, why=f"{len(lines)} Do line(s)")
+                ans, miss = CHORES.wait_answer(ch["id"], job["wait"], alive=hand_alive)
+                res = DL.results_of(ans, len(todo)) if ans is not None else None
+                if res is not None:
+                    for it, r in zip(todo, res):
+                        it["result"] = r
+                elif ans is not None:
+                    for it in todo:
+                        it["result"] = "failed: the table's window answered something else (" + " ".join(ans.split())[:160] + ")"
+                else:
+                    why = "unreachable" if miss == "not taken" else "no answer"
+            if why is not None:
+                for it in todo:
+                    it.update(result="failed: " + DO_WHY[why].format(s=int(job["wait"])),
+                              why=why if why in DL.UNFIXABLE else None)
+        ms = int((time.time() - t0) * 1000)
+        for it in items:
+            DL.log_line(DO_LOG, {"mode": self.mode, "by": job["by"], "turn": job["kind"], "line": it["text"],
+                                 "form": (it.get("line") or {}).get("form"), "result": it["result"], "ms": ms})
+        do_record(self.mode, items)
+        if job["kind"] != "test":
+            self._do_route(job)
+        return [{k: it[k] for k in ("n", "text", "result")} for it in items]
+
+    def _do_idle(self):
+        """Nothing waits for the DM and no fight desk has the fight: a failed line may have a turn of its own."""
+        return self.inbox.empty() and not self.gather.open() and self.desk is None and self.desk_pending is None
+
+    def _do_route(self, job):
+        """A job's results: an "ok: ..." fact for the next prompt; failures to a fix turn of their own when the DM is
+        idle, else on top of the next prompt (the fight desk's, while it has the fight). Lines written in a fix turn
+        that fail again get no second one (no loops): they ride, and the GM logins get one line."""
+        items = job["items"]
+        facts = [DL.fact_line(i) for i in items if DL.outcome(i["result"]) == "fact"]
+        failed = [i for i in items if DL.outcome(i["result"]) in ("failed", "refused")]
+        how = None
+        with self.lock:
+            self.do_facts.extend(facts)
+            if failed:
+                if (job["by"] == "desk" or self.desk is not None or self.desk_pending is not None or job["kind"] == "fix"
+                        or not DL.fixable(failed)):
+                    self.do_fails.extend(failed)
+                    how = "ride"
+                elif self.busy and self.turn_seq == job["seq"]:
+                    self.do_pending.extend(failed)    # the turn that wrote them is still running: _end_turn decides
+                    how = "after the turn"
+                elif self.busy or not self._do_idle():
+                    self.do_fails.extend(failed)
+                    how = "ride"
+                else:
+                    self.do_fails.extend(failed)
+                    how = "fix"
+        if not failed:
+            return
+        log(f"do lines ({self.mode}): {len(failed)} of {len(items)} failed ("
+            + {"ride": "they ride on the next prompt", "after the turn": "held for the end of the turn",
+               "fix": "a fix turn"}[how] + "): " + " | ".join(f"{i['text']} -> {i['result']}" for i in failed)[:600])
+        if job["kind"] == "fix":
+            self.add("note", DL.GM_NOTE.format(lines="; ".join(f"{i['text'][6:]} ({DL.why_of(i['result'])})"
+                                                                for i in failed))[:600], secret=True)
+        if how == "fix":
+            self.inbox.put(("fix", ""))
+
+    def _do_take(self):
+        """The facts and the failures waiting for the next prompt, used up."""
+        with self.lock:
+            facts, self.do_facts = self.do_facts, []
+            fails, self.do_fails = self.do_fails, []
+        return facts, fails
+
+    def _fix_prompt(self):
+        """A fix turn's whole prompt: the failed lines (and any fact waiting), nothing else. None when a prompt has
+        already carried them."""
+        facts, fails = self._do_take()
+        if not fails:
+            with self.lock:
+                self.do_facts = facts + self.do_facts
+            return None
+        self.turn_alerts = []
+        parts = [W.HEADER + "\n" + "\n".join(facts)] if facts else []
+        parts.append(DL.fail_block([DL.fail_line(i) for i in fails], fix=True))
+        log(f"fix turn ({self.mode}): {len(fails)} failed line(s)")     # (the blocks waiting in prefix wait for a
+        return time.strftime(CLOCK_LINE) + "\n" + "\n\n".join(parts)   # prompt with a message to answer)
+
+    def _state_due(self, now=None):
+        """Why this prompt gets the table's state (decision 5): a session's first prompt (a new conversation, or no turn
+        for session_gap_hours), or the first after the players' map changed. None otherwise, or with state off."""
+        now = time.time() if now is None else now
+        dc = do_cfg(self.mode)
+        if dc["state"] == "off":
+            return None
+        with self.lock:
+            if not self.state.get("session_id"):
+                return "a session's first prompt"
+            last = self.state.get("last_turn_end")
+        if last and now - float(last) > float(dc["session_gap_hours"]) * 3600:
+            return "a session's first prompt"
+        return self.do_state_due
+
+    def _state_block(self, kind):
+        """The table's state block for this DM prompt, or "" (not one of the three moments, or no answer in time)."""
+        if kind not in ("player", "raw", "roll", "alert", "quiet"):
+            return ""
+        why = self._state_due()
+        if not why:
+            return ""
+        self.do_state_due = None
+        return self._fetch_state(why)
+
+    def _fetch_state(self, why):
+        """Ask hand.js for the DM Helper's status and wait up to state_wait_seconds: the block, or ""."""
+        dc = do_cfg(self.mode)
+        if dc["state"] == "off":
+            return ""
+        blocked = self._do_blocked()
+        if blocked:
+            log(f"table state ({self.mode}, {why}): not asked ({blocked})")
+            DL.log_line(DO_LOG, {"mode": self.mode, "state": why, "ok": False, "miss": blocked})
+            return ""
+        args = {"space": "sandbox"} if self.mode == "tutorial" else {}
+        ch = CHORES.add(self.mode, "state", args, why=f"the table's state ({why})")
+        wait = float(dc["state_wait_seconds"])
+        ans, miss = CHORES.wait_answer(ch["id"], wait, alive=hand_alive, total=wait)
+        text = DL.state_text(ans) if ans is not None else None
+        if text is None:
+            log(f"table state ({self.mode}, {why}): none in {wait:g} s ({miss or ' '.join(str(ans).split())[:80]})")
+            DL.log_line(DO_LOG, {"mode": self.mode, "state": why, "ok": False, "miss": miss or "unreadable"})
+            return ""
+        do_count(self.mode, "state_blocks")
+        DL.log_line(DO_LOG, {"mode": self.mode, "state": why, "ok": True, "chars": len(text)})
+        log(f"table state ({self.mode}, {why}): {len(text)} chars on this prompt")
+        return DL.state_block(text)
 
     # ---------- the ready check (ready.py) ----------
     def ready_op(self, data):
@@ -1555,11 +1788,18 @@ class DM:
         self.scene_asked = None                    # set again by _table_lines when this prompt asks for the scene
         if kind == "alert" and not self.sched.pending:
             return None
+        if kind == "fix":
+            return self._fix_prompt()
         alerts, digest = self._context(c, alerts=desk is None)
         looks = self._looks_lines()
         if looks:                       # the token-looks safety net rides in the DM Helper's block
             body = "\n".join(f"- {l}" for l in looks)
             digest = f"{digest}\n{body}" if digest else f"{W.HEADER}\n{body}"
+        facts, fails = self._do_take()  # Do lines: an "ok: ..." fact rides in that block, failures on top (do_lines.py)
+        if facts:
+            body = "\n".join(facts)
+            digest = f"{digest}\n{body}" if digest else f"{W.HEADER}\n{body}"
+        state = self._state_block(kind) if desk is None else ""
         self.turn_alerts = alerts
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL
@@ -1576,7 +1816,7 @@ class DM:
             views = "\n\n".join((extra or {}).get("views") or [])   # what the sender's PC can see (scene.py)
             if views:
                 log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
-            prompt = "\n\n".join(x for x in (block, npc, views, self._table_lines(), base) if x)
+            prompt = "\n\n".join(x for x in (block, state, npc, views, self._table_lines(), base) if x)
         if kind in ("alert", "quiet"):
             npc = self._npc_block([digest] + list(alerts), c)
             if npc:
@@ -1584,6 +1824,8 @@ class DM:
             lines = self._table_lines()
             if lines:
                 prompt = lines + "\n\n" + prompt
+            if state:
+                prompt = state + "\n\n" + prompt
         if desk is None and not self.state.get("session_id") and self.scribed():
             # a new conversation: the scribe's story-so-far goes first (prompt only, not the panel history)
             try:
@@ -1596,6 +1838,10 @@ class DM:
                     notes = notes.replace("campaign-log.md", "sandbox/sandbox-log.md")
                 prompt = notes + "\n\n" + prompt
                 log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
+        if fails:                                    # a change the DM (or the desk) asked for did not happen
+            prompt = DL.fail_block([DL.fail_line(i) for i in fails]) + "\n\n" + prompt
+        if desk is None and not self.state.get("session_id") and do_cfg(self.mode)["lines"] == "off":
+            prompt = DL.OFF_LINE + "\n\n" + prompt  # a conversation's first prompt says Do lines are off
         pre = "" if desk else self._take_prefix()   # after a squeeze or a refresh that did not happen (refresh.py)
         if pre:
             prompt = pre + "\n\n" + prompt
@@ -1718,7 +1964,7 @@ class DM:
         extra = item[3] if len(item) > 3 else {}            # what rides with it (_extra: the "In view" block)
         c = cfg()
         if self.desk is not None or self.desk_pending is not None:
-            if kind in ("alert", "quiet", "handover"):
+            if kind in ("alert", "quiet", "handover", "fix"):
                 log(f"{kind} turn held ({self.mode}): the fight desk has the fight")
                 return                          # alerts stay held for the DM's next prompt; a nudge waits
             if kind in FD.KINDS and self._desk_item(kind, text, whisper_pc, extra, c):
@@ -1735,7 +1981,7 @@ class DM:
         except Exception as e:                  # never lose a player's message to the helper
             log(f"compose error: {e!r}")
             self.turn_alerts = []
-            prompt = None if kind in ("alert", "quiet") else (
+            prompt = None if kind in ("alert", "quiet", "fix") else (
                 text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}")
         if prompt is None:
             return
@@ -1759,6 +2005,7 @@ class DM:
         """A turn the table may see begins (the DM's or the fight desk's)."""
         with self.lock:
             self.turn_kind, self.turn_whisper = kind, whisper_pc
+            self.turn_seq += 1
         self.busy, self.status, self.turn_text = True, "thinking", []
         self.turn_began = time.time()
         self.delivered, self.early_sent = 0, False
@@ -1779,12 +2026,26 @@ class DM:
             what = " | ".join(self.turn_alerts) if self.turn_alerts else "(no alerts)"
             how = {"alert": "alert turn", "quiet": "quiet-table nudge"}.get(kind, f"rode on a {kind} prompt")
             _append(ALERT_LOG, f"{self.mode}: {how}: {what} -> {self.turn_outcome or 'no answer'}")
+        if kind == "fix":
+            DL.log_line(DO_LOG, {"mode": self.mode, "fix_turn": self.turn_outcome or "no answer"})
+            do_count(self.mode, "fix_turns")
         self.sched.turn_ended(end, c)
         with self.lock:
             self.turn_kind = self.turn_whisper = None
             self.turn_desk = None
-        self.turn_lines, self.turn_held_ms = 0, None
-        self.busy, self.status = False, "ready"
+            self.turn_lines, self.turn_held_ms = 0, None
+            if isinstance(getattr(self, "state", None), dict):
+                self.state["last_turn_end"] = end       # a session's first prompt: no turn for session_gap_hours
+            pend, self.do_pending = self.do_pending, []
+            fix = bool(pend) and self._do_idle()
+            if pend:
+                self.do_fails.extend(pend)
+            self.busy, self.status = False, "ready"     # (under the lock: a line's result decides by it, _do_route)
+        if pend:
+            log(f"do lines ({self.mode}): {len(pend)} failed line(s) of the turn that just ended "
+                + ("get a fix turn" if fix else "ride on the next prompt"))
+        if fix:
+            self.inbox.put(("fix", ""))
 
     def _turn(self, kind, prompt, whisper_pc, c):
         """One turn the table may see: send the prompt, wait for the reply."""
@@ -1949,8 +2210,10 @@ class DM:
             whispers = list(st.get("whispers") or [])
         texts = [note_text or ""] + [str(e.get("text") or "") for g in groups for e in g]
         npc = self._npc_block(texts, cfg())       # a first prompt: the card memory starts over, the names are listed
+        off = DL.OFF_LINE if do_cfg(self.mode)["lines"] == "off" else ""
+        state = self._fetch_state("a fresh conversation")   # the table's state, so the DM need not call status
         prompt = RF.startup_prompt(self.mode, note_text, groups, whispers, why, time.strftime(CLOCK_LINE),
-                                   extras=(npc, self._scribe_block()))
+                                   extras=(npc, self._scribe_block(), off), state=state)
         t0 = time.time()
         res = self._quiet_turn("startup", prompt, float(rc["handover_timeout_seconds"]))
         if res == "timeout":
@@ -2755,6 +3018,7 @@ class DM:
         self.ready.cancel(time.time())
         self.seams, self.roll_pending, self.prefix, self.squeezed, self.refresh_asked = {}, False, [], False, False
         self.fight_said = None
+        self.do_fails, self.do_facts, self.do_pending = [], [], []
         self._desk_drop("a new session")
         self.mark_scene(SC.NEW_SESSION)
         if SCRIBE is not None:
@@ -2882,6 +3146,62 @@ def gate_status():
             "off_menu": GATE.off_menu if GATE else 0, "this_hour": len(GATE.calls) if GATE else 0,
             "capped": bool(GATE and GATE.capped),
             "users": next((st.get("users") for st in _hand_states() if st.get("users")), [])}
+
+
+def do_cfg(mode):
+    """do-config.json for this mode, with the PC test's own switch (POST /do {set}) while it lasts."""
+    c = DL.load_config(DO_CONFIG)
+    h = DO_HOLD.get("tutorial" if mode == "tutorial" else "campaign")
+    if h and time.time() < h[1]:
+        c.update(h[0])
+    return c
+
+
+def do_count(mode, what, n=1):
+    st = DO_STATS.setdefault(mode, {"lines": 0, "ok": 0, "fact": 0, "failed": 0, "refused": 0, "fix_turns": 0,
+                                    "state_blocks": 0, "last": [], "last_failure": None})
+    st[what] = st.get(what, 0) + n
+    return st
+
+
+def do_record(mode, items):
+    """GET /do's counts and last results."""
+    st = do_count(mode, "lines", len(items))
+    for it in items:
+        o = DL.outcome(it["result"])
+        st[o] = st.get(o, 0) + 1
+        rec = {"at": time.strftime("%H:%M:%S"), "line": it["text"], "result": it["result"]}
+        st["last"] = (st["last"] + [rec])[-10:]
+        if o in ("failed", "refused"):
+            st["last_failure"] = rec
+
+
+def do_hold(mode, setting, seconds):
+    """POST /do {mode, set: {lines?, state?: on | off}, seconds} (the PC test): those switches for that long, whatever
+    do-config.json says; seconds 0 lets go. Never written to a file."""
+    m = "tutorial" if mode == "tutorial" else "campaign"
+    if not isinstance(setting, dict) or not setting or any(k not in DL.SWITCHES or str(v).lower() not in ("on", "off")
+                                                            for k, v in setting.items()):
+        return {"ok": False, "why": 'set is {"lines": "on" | "off", "state": "on" | "off"}'}
+    try:
+        n = max(0.0, min(3600.0, float(seconds)))
+    except (TypeError, ValueError):
+        return {"ok": False, "why": "seconds is a number"}
+    if n:
+        DO_HOLD[m] = ({k: str(v).lower() for k, v in setting.items()}, time.time() + n)
+    else:
+        DO_HOLD.pop(m, None)
+    log(f"do lines ({m}): {json.dumps(setting)} for {round(n)} s (PC test)" if n else f"do lines ({m}): the test's switch is lifted")
+    return {"ok": True, "mode": m, "set": do_cfg(m), "seconds": round(n)}
+
+
+def do_status(mode=None):
+    """GET /do: the switches per mode (with the test's own), the counts and the last results since the bridge started."""
+    now = time.time()
+    return {"switches": {m: do_cfg(m) for m in ("campaign", "tutorial")},
+            "held": {m: {"set": h[0], "seconds": round(h[1] - now)} for m, h in DO_HOLD.items() if now < h[1]},
+            "registry": sorted(f"{mac} {act}" for mac, acts in (DL.load_registry().get("macros") or {}).items() for act in acts),
+            "stats": DO_STATS, "log": DO_LOG}
 
 
 def gate_hold(mode, setting, seconds):
@@ -3506,6 +3826,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).gather_status())
         if self.path.startswith("/hand"):
             return self._send(200, hand_status())
+        if self.path.startswith("/do"):
+            return self._send(200, do_status())
         self._send(404)
 
     def do_POST(self):
@@ -3580,6 +3902,19 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("set") is not None:
                 return self._send(200, gate_hold(data.get("mode"), str(data.get("set")), data.get("seconds", 300)))
             return self._send(200, gate_kill() if data.get("kill") else gate_status())
+        if self.path == "/do":
+            d = dm_for(data.get("mode", "campaign"))
+            if data.get("set") is not None:
+                return self._send(200, do_hold(d.mode, data.get("set"), data.get("seconds", 300)))
+            if data.get("state"):                   # the table's state now, as a prompt would get it (the PC test)
+                return self._send(200, {"ok": True, "block": d._fetch_state("asked by POST /do")})
+            lines = [str(x) for x in (data.get("lines") if isinstance(data.get("lines"), list) else [])][:20]
+            if not lines:
+                return self._send(400, {"ok": False, "why": "lines is a list of \"> Do: ...\" lines"})
+            lines = [x if DL.LINE.match(x.strip()) else "> Do: " + x for x in lines]
+            # route: the results go to the DM as if it had written the lines (the PC test's fix turn); else back here
+            kind = "player" if data.get("route") else "test"
+            return self._send(200, {"ok": True, "results": d.run_lines(lines, by="dm", kind=kind, wait=True)})
         if self.path == "/hand-test":
             try:
                 hold = None if data.get("hold_local") is None else float(data["hold_local"])

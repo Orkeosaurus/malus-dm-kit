@@ -1,0 +1,249 @@
+// Tests for Do lines' Foundry side (2026-11-25, brief project-files/briefs/do-lines.md, Build 1, issue #56):
+// malus-narrator/do.js (the DM's small changes, made by code) and hand.js's "do" and "state" chores. Run anywhere with
+// Node 18+:  node --test tools/test/
+// Foundry is a mock with only what these files touch; the real check is dm-kit/build-test/do-lines/ in the PC step.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
+const D = await import(MOD("do.js"));
+const hand = await import(MOD("hand.js"));
+
+// ---------- a small Foundry ----------
+const EFFECTS = ["bleeding", "stunned", "prone", "fatigued", "surprised", "unconscious", "blinded", "dead"]
+  .map((id) => ({ id, name: id[0].toUpperCase() + id.slice(1) }));
+const NUMBERED = new Set(["bleeding", "stunned", "fatigued", "blinded"]);
+function actor(name, { type = "npc", sandbox = false, status = {}, experience = null } = {}) {
+  const a = {
+    id: `A-${name}`, name, type, conditions: {}, updates: [],
+    system: { status: { corruption: { value: 0, max: 6 }, ...status }, details: experience ? { experience } : {} },
+    getFlag: (s, k) => (s === "world" && (k === "tutorialCopy" || k === "sandbox") ? sandbox : undefined),
+    hasCondition(id) {
+      const v = this.conditions[id];
+      return v ? { isNumberedCondition: NUMBERED.has(id), conditionValue: v } : undefined;
+    },
+    async addCondition(id, value = 1) { this.conditions[id] = NUMBERED.has(id) ? (this.conditions[id] ?? 0) + value : 1; },
+    async removeCondition(id, value = 1) {
+      const left = (this.conditions[id] ?? 0) - value;
+      if (left > 0 && NUMBERED.has(id)) this.conditions[id] = left; else delete this.conditions[id];
+    },
+    async update(data, options = {}) {
+      this.updates.push({ data, options });
+      for (const [k, v] of Object.entries(data)) {
+        const parts = k.split(".").slice(1);           // "system.status.fortune.value" -> into this.system
+        let o = this.system;
+        for (const p of parts.slice(0, -1)) o = o[p] ??= {};
+        o[parts.at(-1)] = v;
+      }
+    },
+  };
+  return a;
+}
+const token = (id, name, act, { hidden = false } = {}) => ({ id, name, actor: act, hidden });
+function wall(id, label, ds = 0) {
+  return { id, door: 1, ds, updates: [], getFlag: (s, k) => (s === "world" && k === "dmHelperName" ? label : undefined),
+    async update(d) { this.updates.push(d); Object.assign(this, d); } };
+}
+function light(id, hidden = false) { return { id, hidden, updates: [], async update(d) { this.updates.push(d); Object.assign(this, d); } }; }
+function world({ sandbox = true } = {}) {
+  const miri = actor("Miri Starling (Tutorial)", { type: "character", sandbox: true, status: { fortune: { value: 2 }, fate: { value: 3 },
+    resolve: { value: 1 }, resilience: { value: 2 }, corruption: { value: 5, max: 6 } }, experience: { total: 100, spent: 40, log: [{ amount: 100 }] } });
+  const realMiri = actor("Miri Starling", { type: "character", status: { fortune: { value: 2 } }, experience: { total: 0, spent: 0, log: [] } });
+  const bandit1 = actor("Bandit", { sandbox }), bandit2 = actor("Bandit", { sandbox }), keeper = actor("Innkeeper", { sandbox });
+  const otto = actor("Otto", { sandbox: !sandbox });       // the other space's NPC
+  const tokens = [token("t1", "Bandit 1", bandit1), token("t2", "Bandit 2", bandit2), token("t3", "Innkeeper", keeper),
+    token("t9", "Miri Starling (Tutorial)", miri)];
+  const scene = { id: "S1", name: "Old Toll Inn", tokens, walls: [wall("w1", "cellar hatch"), wall("w2", null, 1), { id: "w3", door: 0 }],
+    lights: [light("L1"), light("L2", true)], getFlag: (s, k) => (s === "world" && k === "tutorial" ? sandbox : undefined) };
+  const camp = { id: "S2", name: "Altdorf docks", tokens: [], walls: [], lights: [], getFlag: () => undefined };
+  const calls = [];
+  const macros = {};
+  for (const name of ["Scene Maker", "DM Helper", "DM Tools", "YouTube Music"]) {
+    macros[name] = { async execute({ args }) { calls.push({ macro: name, args }); return macros[name].answer?.(args) ?? "done"; } };
+  }
+  macros["Scene Maker"].answer = (a) => (a.action === "reveal" ? `${a.hidden ? "Hidden" : "Revealed"} on "Old Toll Inn": Bandit 2` : "done");
+  const scenes = [scene, camp];
+  scenes.get = (id) => scenes.find((s) => s.id === id);
+  const env = { scene, mode: sandbox ? "tutorial" : "campaign", macro: (n) => macros[n], isPlayerToken: (t) => t.actor?.type === "character",
+    actors: [miri, realMiri, bandit1, bandit2, keeper, otto], effects: () => EFFECTS, scenes };
+  return { env, scene, camp, calls, macros, miri, realMiri, bandit2, keeper };
+}
+const run = (w, form, args, extra = {}) => D.runLine({ form, args, ...extra }, w.env);
+
+// ---------- pure parts ----------
+test("normName and pick: case, the, bold and quotes ignored; one, none and several", () => {
+  assert.equal(D.normName('the **"Bandit 2"**'), "bandit 2");
+  const things = [{ id: "t1", name: "Bandit 1" }, { id: "t2", name: "Bandit 2" }, { id: "t3", name: "Hooded man" }];
+  assert.equal(D.pick(things, "bandit 2", "token", "").hit.id, "t2");
+  assert.equal(D.pick(things, "t1", "token", "").hit.id, "t1", "by id");
+  assert.equal(D.pick(things, "Hooded", "token", "").hit.id, "t3", "the one name that starts with it");
+  assert.match(D.pick(things, "Bandit", "token", ' on "Inn"').error, /^2 tokens answer to "Bandit" on "Inn": Bandit 1 \(t1\), Bandit 2 \(t2\)/);
+  assert.match(D.pick(things, "Bandti 2", "token", "").error, /^no token "Bandti 2"/);
+});
+
+test("macroResult: the macros' failures, plain answers, and the id an add gives", () => {
+  for (const bad of ["GM only", "FAILED: the cue", "no account a9", "No tokens matching x on \"Inn\".", "meet: no NPC token \"x\"",
+    "meet: 2 tokens answer to \"Bandit\"", "accounts add needs text (written as the party knows it)", "name-door needs name",
+    "kind must be one of debt, promise", "watch ops: add | list", "actions: narrate, date", "Foundry Tube module is not active",
+    "DM Helper error: boom", "reveal: no scene", "Hiding x\nRefused: the world clock is the campaign's right now"]) {
+    assert.match(D.macroResult(bad, "x", null), /^failed: /, bad);
+  }
+  assert.equal(D.macroResult("title card shown", "card", null), "ok");
+  assert.equal(D.macroResult("", "card", null), "ok");
+  assert.equal(D.macroResult("Added a7 12 shillings owed to Otto; Otto; 12 SS. Shown on the \"Party ledger\" page.", "accounts", "add"),
+    "ok: accounts added as a7");
+  assert.equal(D.macroResult('added w3 "cellar" [armed, once]: door "cellar hatch" opens\nPlayers can\'t see it.', "watch", "add"),
+    "ok: watch added as w3");
+  assert.equal(D.macroResult("Closed a7 ...", "accounts", "close"), "ok");
+  assert.equal(D.macroResult("held: the score is switched off, so the helper names no music", "score", null), "ok", "a hold is not a failure");
+  for (const bad of ['meet: "Miri Starling" is a player\'s token; those are never changed.',
+    'meet: no picture "x" in the list, nothing changed. faces {want: "<trade>"} lists them']) {
+    assert.match(D.macroResult(bad, "meet", null), /^failed: /, bad);
+  }
+  const met = 'Known now on "Inn": "Hooded man" -> "Rolf Brandt" (picture townsman-3).';
+  assert.equal(D.macroResult(met + "\nCard npcs/rolf-brandt.md must say: met: true, token: townsman-3, seen_as: Hooded man (not yet: met, token).",
+    "meet", null), "ok: Card npcs/rolf-brandt.md must say: met: true, token: townsman-3, seen_as: Hooded man (not yet: met, token).");
+  assert.equal(D.macroResult(met + "\nCard npcs/rolf-brandt.md must say: met: true, token: townsman-3 (it does).", "meet", null), "ok",
+    "a card that already says it needs no word");
+  assert.match(D.macroResult(met + "\nNo card yet: make npcs/rolf-brandt.md with name: Rolf Brandt, met: true, token: townsman-3.", "meet", null),
+    /^ok: No card yet: make npcs\/rolf-brandt\.md/);
+});
+
+test("conditionFor and xpUpdate", () => {
+  assert.equal(D.conditionFor(EFFECTS, "Bleeding").id, "bleeding");
+  assert.equal(D.conditionFor(EFFECTS, "STUNNED").id, "stunned");
+  assert.equal(D.conditionFor(EFFECTS, "Bleed"), null);
+  const up = D.xpUpdate({ total: 100, spent: 40, log: [{ amount: 100 }] }, 50, "the session");
+  assert.deepEqual(Object.keys(up).sort(), ["system.details.experience.log", "system.details.experience.total"]);
+  assert.equal(up["system.details.experience.total"], 150);
+  assert.deepEqual(up["system.details.experience.log"].at(-1), { amount: 50, reason: "the session", spent: 40, total: 150, type: "total" });
+  assert.equal(up["system.details.experience.log"].length, 2);
+});
+
+// ---------- each form ----------
+test("condition: on with levels, stacking, off; a PC may be given one; a bad name lists the tokens", async () => {
+  const w = world();
+  assert.equal(await run(w, "condition", { token: "Bandit 2", condition: "Bleeding", value: 2, off: false }), "ok");
+  assert.equal(w.bandit2.conditions.bleeding, 2);
+  assert.equal(await run(w, "condition", { token: "the bandit 2", condition: "bleeding", value: 1, off: false }), "ok");
+  assert.equal(w.bandit2.conditions.bleeding, 3, "Conditions stack, as the system adds them");
+  assert.equal(await run(w, "condition", { token: "Bandit 2", condition: "Bleeding", value: 1, off: true }), "ok");
+  assert.equal(w.bandit2.conditions.bleeding, undefined, "off takes every level");
+  assert.match(await run(w, "condition", { token: "Bandit 2", condition: "Prone", value: 1, off: true }), /^ok: Bandit 2 did not have prone/);
+  assert.equal(await run(w, "condition", { token: "Miri Starling (Tutorial)", condition: "Fatigued", value: 1, off: false }), "ok");
+  assert.equal(w.miri.conditions.fatigued, 1, "a rule may give a PC a Condition");
+  const r = await run(w, "condition", { token: "Bandti 2", condition: "Prone", value: 1, off: false });
+  assert.match(r, /^failed: no token "Bandti 2" on "Old Toll Inn" \(NPC tokens: Bandit 1, Bandit 2, Innkeeper\)$/);
+  assert.match(await run(w, "condition", { token: "Bandit", condition: "Prone", value: 1, off: false }), /^failed: 2 tokens answer to "Bandit"/);
+  assert.match(await run(w, "condition", { token: "Bandit 2", condition: "Grumpy", value: 1, off: false }), /^failed: "Grumpy" is not a Condition/);
+});
+
+test("hide and show go through the Scene Maker's reveal; a player's token is refused", async () => {
+  const w = world();
+  assert.equal(await run(w, "hide", { token: "Bandit 2" }), "ok");
+  assert.deepEqual(w.calls.at(-1), { macro: "Scene Maker", args: { action: "reveal", who: ["t2"], hidden: true, place: "S1", space: "sandbox" } });
+  w.scene.tokens[1].hidden = true;
+  const n = w.calls.length;
+  assert.equal(await run(w, "hide", { token: "Bandit 2" }), "ok", "already hidden: nothing to do");
+  assert.equal(w.calls.length, n);
+  assert.equal(await run(w, "show", { token: "Bandit 2" }), "ok");
+  assert.equal(w.calls.at(-1).args.hidden, false);
+  assert.match(await run(w, "hide", { token: "Miri Starling (Tutorial)" }), /^refused: "Miri Starling \(Tutorial\)" is a player's token/);
+  assert.equal(w.calls.length, n + 1, "nothing called for the PC");
+});
+
+test("door by label or wall id; light on and off; unknown ones list what is there", async () => {
+  const w = world();
+  assert.equal(await run(w, "door", { door: "Cellar Hatch", state: "locked" }), "ok");
+  assert.deepEqual(w.scene.walls[0].updates, [{ ds: 2 }]);
+  assert.equal(await run(w, "door", { door: "w2", state: "open" }), "ok");
+  assert.deepEqual(w.scene.walls[1].updates, [], "already open");
+  assert.match(await run(w, "door", { door: "front", state: "open" }), /^failed: no door "front" on "Old Toll Inn" \(doors: cellar hatch \(w1\), w2 \(w2\)\)/);
+  assert.equal(await run(w, "light", { light: "L1", on: false }), "ok");
+  assert.deepEqual(w.scene.lights[0].updates, [{ hidden: true }]);
+  assert.equal(await run(w, "light", { light: "L2", on: true }), "ok");
+  assert.deepEqual(w.scene.lights[1].updates, [{ hidden: false }]);
+  assert.match(await run(w, "light", { light: "L9", on: true }), /^failed: no light "L9".*light ids: L1, L2/);
+});
+
+test("sheet: a value, a change, Corruption without the system's roll and with the limit told; an NPC has no Fortune", async () => {
+  const w = world();
+  assert.equal(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "fortune", value: 3 }), "ok");
+  assert.equal(w.miri.system.status.fortune.value, 3);
+  assert.equal(await run(w, "sheet", { actor: "miri starling (tutorial)", field: "resolve", by: -1 }), "ok");
+  assert.equal(w.miri.system.status.resolve.value, 0);
+  assert.equal(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "resolve", by: -1 }), "ok", "never below 0");
+  assert.equal(w.miri.system.status.resolve.value, 0);
+  const r = await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "corruption", by: 2 });
+  assert.match(r, /^ok: Miri Starling \(Tutorial\)'s Corruption is 7, over the limit of 6: a Challenging \(\+0\) Endurance test/);
+  assert.deepEqual(w.miri.updates.at(-1).options, { skipCorruption: true });
+  assert.match(await run(w, "sheet", { actor: "Innkeeper", field: "fortune", value: 1 }), /^failed: Innkeeper has no fortune/);
+  assert.match(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "wounds", value: 1 }), /^refused: /);
+});
+
+test("xp: one update with the total and the log entry", async () => {
+  const w = world();
+  assert.equal(await run(w, "xp", { actor: "Miri Starling (Tutorial)", amount: 50, reason: "the session" }), "ok");
+  assert.equal(w.miri.updates.length, 1);
+  const d = w.miri.updates[0].data;
+  assert.equal(d["system.details.experience.total"], 150);
+  assert.equal(d["system.details.experience.log"].at(-1).reason, "the session");
+  assert.match(await run(w, "xp", { actor: "Innkeeper", amount: 50, reason: "x" }), /^failed: Innkeeper has no experience/);
+});
+
+test("the space: a line touches only its own space's scene and actors", async () => {
+  const w = world();
+  assert.equal(await run(w, "sheet", { actor: "Miri Starling", field: "fortune", value: 1 }), "ok", "the PC's plain name is its copy here");
+  assert.equal(w.realMiri.updates.length, 0, "never the real PC");
+  assert.equal(w.miri.system.status.fortune.value, 1);
+  assert.match(await run(w, "sheet", { actor: "Otto", field: "corruption", value: 1 }), /^refused: "Otto" is not a sandbox copy/);
+  const c = world({ sandbox: false });                     // a campaign line, the players on a campaign scene
+  assert.equal(await run(c, "xp", { actor: "Miri Starling", amount: 10, reason: "x" }), "ok");
+  assert.match(await run(c, "xp", { actor: "Miri Starling (Tutorial)", amount: 10, reason: "x" }), /^refused: .*is a sandbox copy/);
+  const away = world();                                    // a sandbox line while the players are on a campaign scene
+  away.env.scene = away.camp;
+  assert.match(await run(away, "hide", { token: "Bandit 2" }), /^failed: the players are on "Altdorf docks", a campaign scene, and this line is the sandbox's/);
+  assert.match(await D.runLine({ form: "macro", macro: "DM Helper", action: "accounts", args: { op: "add", text: "x" } }, away.env), /^failed: the players are on/);
+  const fx = world();
+  assert.match(await D.runLine({ form: "macro", macro: "DM Tools", action: "fx", args: { scene: "Altdorf docks", preset: "rain" } }, fx.env),
+    /^refused: "Altdorf docks" is a campaign scene/);
+});
+
+test("the macro form: the DM's own arguments, with the space added, and the answer read", async () => {
+  const w = world();
+  w.macros["DM Helper"].answer = () => "Added a7 12 shillings owed to Otto; Otto; 12 SS.";
+  const r = await D.runLine({ form: "macro", macro: "DM Helper", action: "accounts", args: { op: "add", kind: "debt", text: "12 shillings owed to Otto" } }, w.env);
+  assert.equal(r, "ok: accounts added as a7");
+  assert.deepEqual(w.calls.at(-1), { macro: "DM Helper", args: { op: "add", kind: "debt", text: "12 shillings owed to Otto", action: "accounts", space: "sandbox" } });
+  w.macros["DM Tools"].answer = () => "no such journal";
+  assert.equal(await D.runLine({ form: "macro", macro: "DM Tools", action: "show", args: { journal: "x" } }, w.env), "failed: no such journal");
+  w.macros["YouTube Music"].answer = () => { throw new Error("tube gone"); };
+  assert.deepEqual(await D.runLines([{ form: "macro", macro: "YouTube Music", action: "score", args: { cue: "dread" } },
+    { form: "light", args: { light: "L1", on: false } }], w.env), ["failed: tube gone", "ok"], "one line's error never stops the next");
+  assert.match(await D.runLine({ form: "macro", macro: "Nope", action: "x", args: {} }, w.env), /^failed: no "Nope" macro/);
+});
+
+// ---------- hand.js ----------
+test("hand.js runs a do chore through do.js and answers the results as a JSON list", async () => {
+  const w = world();
+  const ans = await hand.runChore({ kind: "do", mode: "tutorial", args: { lines: [
+    { n: 1, form: "hide", args: { token: "Bandit 2" }, text: "> Do: hide Bandit 2" },
+    { n: 2, form: "hide", args: { token: "Miri Starling (Tutorial)" }, text: "> Do: hide Miri" }], by: "dm" } }, w.env);
+  const res = JSON.parse(ans);
+  assert.equal(res.length, 2);
+  assert.equal(res[0], "ok");
+  assert.match(res[1], /^refused: /);
+});
+
+test("hand.js's state chore runs the DM Helper's status in the chore's space", async () => {
+  const w = world();
+  w.macros["DM Helper"].answer = (a) => `status of the ${a.space ?? "campaign"}`;
+  assert.equal(await hand.runChore({ kind: "state", mode: "tutorial", args: {} }, w.env), "status of the sandbox");
+  assert.deepEqual(w.calls.at(-1).args, { action: "status", space: "sandbox" });
+  assert.equal(await hand.runChore({ kind: "state", mode: "campaign", args: {} }, w.env), "status of the campaign");
+  assert.deepEqual(w.calls.at(-1).args, { action: "status" });
+  assert.equal(await hand.runChore({ kind: "state", mode: "campaign", args: {} }, { ...w.env, macro: () => null }), "failed: no DM Helper macro");
+});

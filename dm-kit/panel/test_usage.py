@@ -185,6 +185,36 @@ class Report(unittest.TestCase):
             self.assertIn(want, out)
         self.assertAlmostEqual(float(out.rsplit("$", 1)[1]), round(4 * one + (5 * 2.00 + 50_000 * 0.10 + 200 * 10.00) / 1e6, 2))
 
+    def test_changes_by_code(self):
+        """The Do lines (issue #56): do.log's lines, the fix turns and the state blocks, and requests per player turn."""
+        t0 = time.mktime((2026, 11, 25, 20, 0, 0, 0, 0, -1))
+        mk = lambda dt, **kw: {"t": t0 + dt, "mode": "campaign", "model": "claude-sonnet-5-5", **kw}
+        usage = [mk(0, kind="player", requests=2, input=5, output=100), mk(60, kind="roll", requests=1, input=5, output=50),
+                 mk(90, kind="alert", requests=4, input=5, output=50),
+                 mk(120, kind="fix", requests=3, input=1_000_000, output=0)]
+        do = [mk(1, line="> Do: condition Bandit 2, Prone", form="condition", result="ok", by="dm"),
+              mk(2, line="> Do: door cellar hatch, open", form="door", result="failed: no door \"cellar hatch\"", by="dm"),
+              mk(3, line="> Do: pass 2 hours", form=None, result="refused: time moves with pass", by="desk"),
+              mk(4, line="> Do: xp Miri, 25, a good night", form="xp", result="ok: Miri XP 120 -> 145", by="dm"),
+              mk(121, fix_turn="ok"),
+              mk(5, state="new conversation", ok=True, chars=900), mk(6, state="scene change", ok=False, miss="no answer"),
+              mk(7, line="> Do: hide Bandit 3", form="hide", result="ok", by="dm", turn="test"),
+              mk(8, state="asked by POST /do", ok=True)]
+        ds = UR.do_summary(do)["campaign"]
+        self.assertEqual((ds["run"], ds["ok"], ds["failed"], ds["refused"]), (4, 2, 1, 1))
+        self.assertEqual(ds["forms"], {"condition": 1, "door": 1, "unread": 1, "xp": 1})
+        self.assertEqual((ds["fix"], ds["state"], ds["state_missed"], ds["by"]), ({"ok": 1}, 1, 1, {"dm": 3, "desk": 1}))
+        s = UR.summarize(usage)
+        self.assertEqual(s["campaign"]["turns"], 4, "a fix turn is a DM turn")
+        out = UR.render(s, "Night", UR.do_summary(do))
+        for want in ("requests per player turn: 1.50 (3 in 2)",
+                     "changes by code: 4 Do line(s), 2 ok, 1 failed, 1 refused (", ", 1 from the fight desk",
+                     "fix turns: 1 (3 req, $2.00): ok 1", "table state handed over: 1 time(s), 1 not in time"):
+            self.assertIn(want, out)
+        self.assertNotIn("changes by code", UR.render(UR.summarize(usage[:2]), "Night", {}))   # a night with none says nothing
+        only = UR.render({}, "Night", UR.do_summary(do[:1]))          # do.log alone still reports
+        self.assertIn("changes by code: 1 Do line(s), 1 ok", only)
+
     def test_empty(self):
         self.assertIn("no lines", UR.render({}, "Night"))
 

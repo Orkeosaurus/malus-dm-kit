@@ -529,6 +529,45 @@ def check_gather(c, st, config=None, logfile=None):
     return result("gather", name, "ok" if g["wait_seconds"] > 0 else "info", text)
 
 
+def check_do(c, st, config=None, logfile=None):
+    """Do lines (2026-11-25, brief do-lines.md, issue #56): the two switches and the last line that did not happen, read
+    from the files (panel\\do-config.json, logs\\do.log), so it shows with the bridge down too. Never red: with the
+    lines off the DM is told to use the tool."""
+    import do_lines as DL
+    name = "Do lines (changes by code)"
+    config = config or os.path.join(HERE, "do-config.json")
+    if not os.path.exists(config):
+        return None
+    g = DL.load_config(config)
+    text = ("The DM's > Do: lines are run by code" if g["lines"] == "on"
+            else "Do lines are off in panel\\do-config.json: the DM is told to use the tool instead")
+    text += ("; the table's state goes with a session start, a fresh conversation and a new map."
+             if g["state"] == "on" else "; the table's state is not handed over (state off).")
+    last = None
+    try:
+        with open(logfile or os.path.join(HERE, "logs", "do.log"), "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - 16384))                    # the tail only: the log grows a line per Do line
+            tail = f.read().decode("utf-8", "replace").splitlines()
+        for l in tail[1:] if size > 16384 else tail:        # the first line of a cut tail may be half a line
+            try:
+                rec = json.loads(l)
+            except ValueError:
+                continue
+            if isinstance(rec, dict) and rec.get("line") and not str(rec.get("result") or "").lower().startswith("ok"):
+                last = rec
+    except OSError:
+        pass
+    if isinstance(last, dict) and last.get("t"):
+        mode = {"tutorial": "sandbox", "campaign": "campaign"}.get(last.get("mode"), last.get("mode") or "?")
+        text += (f" Last one that did not happen: {time.strftime('%a %H:%M', time.localtime(last['t']))} ({mode}), "
+                 f"{str(last.get('line'))[:80]}: {str(last.get('result'))[:120]}")
+    else:
+        text += " None has failed yet."
+    return result("do", name, "ok" if g["lines"] == "on" else "info", text)
+
+
 def check_players(c, st):
     h = fresh_health(c, st)
     if not h:
@@ -581,7 +620,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
-         "local", "hand", "gate", "fight", "gather", "space", "players", "versions"]
+         "local", "hand", "gate", "fight", "gather", "do", "space", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -590,7 +629,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "hand": check_hand,
-        "gate": check_gate, "fight": check_fight, "gather": check_gather,
+        "gate": check_gate, "fight": check_fight, "gather": check_gather, "do": check_do,
         "space": check_space,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
