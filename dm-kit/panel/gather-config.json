@@ -1,0 +1,7 @@
+{
+ "wait_seconds": 15,
+ "grace_seconds": 0.8,
+ "typing_fresh_seconds": 6,
+ "merge_busy": true,
+ "max_lines": 8
+}

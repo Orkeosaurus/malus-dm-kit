@@ -14,6 +14,8 @@ import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
 import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers } from "./fight.js";
+// Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
+import { startTyping } from "./typing.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -119,7 +121,7 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
     }
     if (q && q.to === game.user.id) {
       // only the bridge's own calls, only from a logged-in user of this world
-      if (!/^\/(state|say|new|replay|stop-voice|play-beat|rules|bug|ready)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
+      if (!/^\/(state|say|new|replay|stop-voice|play-beat|rules|bug|ready|typing)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
       // a rules question, a bug report or a ready check answer: the sender is whoever sent it over the socket, never what the body says
       if (/^\/(rules|bug|ready)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
       // from a player's computer a ready check can only be answered (ready.js); the GM windows start and close it
@@ -127,6 +129,11 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
       // a private message to the DM is kept for its sender alone: the bridge records who sent it. The "In view"
       // block is made here from the sender's sight (direct), never taken ready-made from another window.
       if (/^\/say(?![\w-])/.test(q.path)) { const { view, ...body } = q.body ?? {}; q.body = { ...body, user_id: q.from }; }
+      // who is typing (typing.js): the socket's sender too; a player's name is their login's (a GM login names its PC)
+      if (/^\/typing(?![\w-])/.test(q.path)) {
+        const u = game.users.get(q.from);
+        q.body = { ...(q.body ?? {}), user_id: q.from, ...(u.isGM ? {} : { user: u.name }) };
+      }
       let reply;
       try { reply = { result: await direct(q.path, q.body) }; } catch (e) { reply = { error: String(e?.message ?? e) }; }
       // the conversation as the asking player may see it: never another player's private message to the DM
@@ -352,7 +359,9 @@ async function poll() {
     el.querySelector(".mdm-begin").hidden = count > 0;
     tableChip(st.table?.state);
     Hooks.callAll("malusState", st);   // the ready check (ready.js) reads its part of the state
-    setStatus(st.busy ? `The DM is ${st.status}…` : "Your move.", st.busy ? "busy" : "");
+    // lines held for another player still typing (gather.py, #57): "The DM is waiting for Riki to finish typing…"
+    const waiting = !st.busy && st.waiting ? (st.waiting.line ?? "thinking") : null;
+    setStatus(st.busy ? `The DM is ${st.status}…` : waiting ? `The DM is ${waiting}…` : "Your move.", st.busy || waiting ? "busy" : "");
   } catch {
     if (online !== false) setStatus(game.user.isGM ? "Can't reach the DM. Start it with the Start Malus shortcut."
       : "Can't reach the DM. It runs on the GM's PC: the GM needs Foundry open with the DM started.", "err");
@@ -839,7 +848,9 @@ function build() {
   const ta = el.querySelector("textarea");
   const priv = el.querySelector(".mdm-private");
   const placeholder = ta.placeholder;
+  let typer = null;                            // typing.js, started below
   const setPrivate = (on) => {
+    if (on) typer?.stop();                     // a whisper is not a line for the table
     privateOn = on;
     priv.classList.toggle("mdm-private-on", on);
     ta.classList.toggle("mdm-private-ta", on);
@@ -848,6 +859,7 @@ function build() {
   const rulesBtn = el.querySelector(".mdm-rulesbtn");
   let rulesOn = false;
   const setRules = (on) => {
+    if (on) typer?.stop();
     rulesOn = on;
     rulesBtn.classList.toggle("mdm-rulesbtn-on", on);
     ta.classList.toggle("mdm-rulesq-ta", on);
@@ -858,6 +870,7 @@ function build() {
   const bugBtn = el.querySelector(".mdm-bugbtn");
   let bugOn = false;
   const setBug = (on) => {
+    if (on) typer?.stop();
     bugOn = on;
     bugBtn.classList.toggle("mdm-bugbtn-on", on);
     ta.classList.toggle("mdm-bug-ta", on);
@@ -869,8 +882,17 @@ function build() {
   bugBtn.onclick = () => { if (privateOn) setPrivate(false); if (rulesOn) setRules(false); setBug(!bugOn); ta.focus(); };
   // Map (2026-11-20, region travel): /map on this screen only; a second press is /map back (map-command.js)
   el.querySelector(".mdm-mapbtn").onclick = () => { globalThis.MalusMap?.toggle?.()?.catch?.(() => {}); };
+  // who is typing (typing.js, #57): this login's PC, never what it types; the Claude login and a login with no PC in
+  // this mode send nothing. Over the relay the table GM's window puts the socket's sender in user_id.
+  const typingName = () => (pc()?.name ?? "").replace(/\s*\(Tutorial\)$/, "");
+  typer = startTyping({
+    send: (on) => api("/typing", { on, pc: typingName(), user: game.user.isGM ? typingName().split(/\s+/)[0] : game.user.name,
+      user_id: game.user.id }).catch(() => {}),
+    panelBox: ta, quiet: () => privateOn || rulesOn || bugOn, may: () => game.user.name !== "Claude" && !!pc(),
+  });
   const go = () => {
     const t = ta.value; ta.value = "";
+    typer.sent();
     if (bugOn) { if (t.trim()) { globalThis.MalusBug?.report(t); setBug(false); } return; }
     if (rulesOn) { if (t.trim()) { globalThis.MalusRules?.ask(t); setRules(false); } return; }
     if (privateOn) { send(t, "whisper"); setPrivate(false); } else send(t);     // private whispers work in the sandbox too

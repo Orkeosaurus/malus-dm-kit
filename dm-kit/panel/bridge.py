@@ -163,6 +163,18 @@ opening-config.json. state*.json keeps "opening_played" (the recap's id) across 
   POST /opening       {mode, id?, tell?, tracks?}  play it now, played before or not (the newest recap, or recap id);
                       tell (default true) puts the block on the DM's next prompt; tracks: the PC test's own theme
                       track(s) instead of the music library's. For the PC test and Dustin; no button.
+
+Gather the table (2026-11-25, brief project-files/briefs/gather-table.md, issue #57; gather.py): a typed line for the DM
+(after the gatekeeper) waits only while another player at the table is typing (malus-narrator/typing.js), wait_seconds at
+most from when it was typed; lines that come meanwhile join it, and it lets go of them as one turn. Lines, rolls and fight
+lines that queue while the DM is busy go to it together, in one turn. Never a hold in a fight, with the fight desk, for a
+whisper or a roll; a whisper is never merged. Settings: gather-config.json (Dustin's word only); logs\\gather.log.
+  POST /typing        {mode, on, pc, user_id, user}  someone is typing a line for the table (on), or stopped; over the
+                      relay the table GM's window puts the socket's sender in user_id and user
+  GET  /gather        ?mode=  its settings, who is typing, the hold now, its counts and the last hold
+  POST /gather        {mode, set: {wait_seconds?, fight?}, seconds}  the PC test's own switch for a while (never written
+                      to a file); fight: true holds nothing, as in a fight
+  GET  /state         also "waiting": {for: [names], since, line} while a hold is open
 """
 import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -188,6 +200,7 @@ import table_hand as TH  # noqa: E402
 import gate as G  # noqa: E402
 import fight_desk as FD  # noqa: E402
 import opening as OP  # noqa: E402
+import gather as GA  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -290,6 +303,11 @@ PENDING_SECONDS = 600           # a brief whose fight never sent a message in th
 OPENING_CONFIG = os.path.join(HERE, "opening-config.json")
 OPENING_RENDER_SECONDS = 30
 LOST = re.compile(r"no conversation found|could not (?:find|resume)|session[^\n]{0,40}not found", re.I)
+# Gather the table (gather.py): its settings, its log, the PC test's own switch
+GATHER_CONFIG = os.path.join(HERE, "gather-config.json")
+GATHER_LOG = os.path.join(LOGDIR, "gather.log")
+GATHER_HOLD = {}                # mode -> {"set": {wait_seconds?, fight?}, "until": t}: the PC test's own switch (POST
+                                # /gather {mode, set, seconds}), never written to gather-config.json, gone at a restart
 
 
 HANDOVER_DIR = os.path.join(HERE, "handover")    # the campaign's note; the sandbox's lives in SANDBOX_DIR
@@ -392,7 +410,8 @@ class DM:
         self.state_file = STATE_FILES[mode]
         self.lock = threading.RLock()
         self.inbox = queue.Queue()
-        self.proc = None
+        self.gather = self._make_gather()   # the hold and the typing signal (gather.py): every put to the inbox for a
+        self.proc = None                    # typed line goes through it
         self.busy = False
         self.status = "ready"
         self.turn_text = []
@@ -464,15 +483,27 @@ class DM:
         "desk_last": lambda: None,
         # the session opening (opening.py): the one playing now (an OP.Run), or None
         "opening": lambda: None,
+        # gather the table (gather.py): how many typed lines and rolls this turn answers, how long the first waited
+        "turn_lines": int,
+        "turn_held_ms": lambda: None,
+        "recover_lines": lambda: (0, None),
     }
 
     def __getattr__(self, name):
+        if name == "gather":                  # a DM built without __init__ (the unit tests) gets one too
+            value = self._make_gather()
+            object.__setattr__(self, name, value)
+            return value
         make = DM._FRESH.get(name)
         if make is None:
             raise AttributeError(name)
         value = make()
         object.__setattr__(self, name, value)
         return value
+
+    def _make_gather(self):
+        return GA.Gather(lambda item: self.inbox.put(item), log=lambda m: log(f"gather ({self.mode}): {m}"),
+                         write=lambda rec: GA.log_line(GATHER_LOG, dict(rec, mode=self.mode)))
 
     def _fresh_init(self):
         for name, make in self._FRESH.items():
@@ -517,7 +548,7 @@ class DM:
         still holding the old one is ended. Never during a turn. Returns True when it started fresh."""
         now = time.time() if now is None else now
         with self.lock:
-            if self.busy or not self.inbox.empty():
+            if self.busy or not self.inbox.empty() or self.gather.open():
                 return False
             if not (self.state.get("session_id") or self.state.get("history")) or not self._stale(self.state, now):
                 return False
@@ -564,7 +595,8 @@ class DM:
             silent = self.turn_kind in ("alert", "quiet") + RF.KINDS and self.inbox.empty()
             busy = (self.busy and not silent) or not self.inbox.empty()
             status = "checking its notes" if self.turn_kind in RF.KINDS else self.status
-            return {"busy": busy, "status": status if busy else "ready",
+            waiting = self.gather.waiting(time.time(), self.gather_cfg()["typing_fresh_seconds"])   # gather.py
+            return {"busy": busy, "status": status if busy else "ready", "waiting": waiting,
                     "count": len(h), "history": h[since:], "session": self.state.get("session_id"),
                     "alerts_on": cfg()["alerts_on"], "scribe_on": lcfg()["enabled"],
                     "local": ENGINE.status() if ENGINE else {"state": "off", "reason": ""},
@@ -596,7 +628,7 @@ class DM:
             del self.events[:-500]                          # a long quiet stretch never grows without end
         lines = W.alert_lines(kept, zero_wounds=c["zero_wounds_alert"])
         if lines:
-            self.sched.add(lines, now, busy=self.busy or not self.inbox.empty())
+            self.sched.add(lines, now, busy=self.busy or not self.inbox.empty() or self.gather.open())
             log(f"alert ({self.mode}): " + " | ".join(lines))
         for e in kept:
             if e.get("kind") == "presence":           # a player joining while a session runs (scene.py)
@@ -610,9 +642,12 @@ class DM:
     def tick(self, now, c, rc=None):
         """Called twice a second: queue a refresh, an alert or a quiet-table turn when one is due. None while the fight
         desk has a fight: the DM's refresh, alerts and nudges wait until it is back."""
+        self._gather_check(now)
         self._ready_events(self.ready.tick(now))
         self._opening_tick(now)
         self._gate_overdue(now)
+        if self.gather.open():
+            return       # lines are held (gather.py): no refresh, alert or quiet-table turn starts meanwhile
         p = self.desk_pending
         if p is not None and self.desk is None and now - p["t"] > PENDING_SECONDS and self.inbox.empty() and not self.busy:
             self.desk_pending = None
@@ -654,7 +689,7 @@ class DM:
             verdict = TH.parse_quiet(ans)
             if ans is not None and verdict is None:
                 HAND.off_menu += 1
-            woke = self.sched.last_activity > t0 or self.busy or not self.inbox.empty()
+            woke = self.sched.last_activity > t0 or self.busy or not self.inbox.empty() or self.gather.open()
             if verdict == "QUIET":
                 self.sched.last_turn = prev_turn      # no turn was sent: alerts aren't held back by one
                 did = "no turn"
@@ -667,7 +702,7 @@ class DM:
             HAND.write_log(self.mode, "quiet", ans, did, secs)
         except Exception as e:
             log(f"quiet check error ({self.mode}): {e!r}")
-            if not (self.busy or not self.inbox.empty()):
+            if not (self.busy or not self.inbox.empty() or self.gather.open()):
                 self.inbox.put(("quiet", ""))        # never lose today's nudge to the helper
         finally:
             self.quiet_checking = False
@@ -694,6 +729,7 @@ class DM:
                     "failures": st.get("refresh_failures", 0), "last_fail_t": st.get("refresh_fail_t"),
                     "has_conversation": bool(st.get("session_id")),
                     "stale": self._stale(st, now),
+                    "held": self.gather.open(),     # lines are held (gather.py): refresh.blocks "lines held"
                     "elsewhere": bool(TABLE.get("mode")) and TABLE["mode"] != self.mode}
 
     def refresh_due(self, now, rc):
@@ -1088,7 +1124,10 @@ class DM:
                 return
             kind = self.turn_kind or "?"
             with self.lock:
-                rec = {"mode": self.mode, "kind": kind, "session": self.state.get("session_id"), **rec}
+                rec = {"mode": self.mode, "kind": kind, "session": self.state.get("session_id"), **rec,
+                       "lines": self.turn_lines}             # gather.py: typed lines and rolls this turn answered
+                if self.turn_held_ms is not None:
+                    rec["held_ms"] = self.turn_held_ms        # how long the first of them waited in the hold
                 ctx = rec.get("ctx")
                 if ctx:
                     self.state["ctx"] = ctx
@@ -1231,7 +1270,7 @@ class DM:
                 if run is not None:
                     prompt = prompt + "\n" + OP.dm_block(run.text)
                     log(f"opening ({self.mode}) {run.id}: the DM's prompt carries {OP.dm_block(run.text)}")
-            self.inbox.put(("raw", prompt))
+            self.gather.then(("raw", prompt), "a ready check's word", time.time())   # the held lines go first
 
     # ---------- the session opening (opening.py, issue #27) ----------
     def _opening_dir(self):
@@ -1626,40 +1665,91 @@ class DM:
 
     def _worker(self):
         while True:
-            item = self.inbox.get()
-            kind, text = item[0], item[1]
-            whisper_pc = item[2] if len(item) > 2 else None     # a player's private whisper: their PC
-            extra = item[3] if len(item) > 3 else {}            # what rides with it (_extra: the "In view" block)
-            c = cfg()
-            if self.desk is not None or self.desk_pending is not None:
-                if kind in ("alert", "quiet", "handover"):
-                    log(f"{kind} turn held ({self.mode}): the fight desk has the fight")
-                    continue                        # alerts stay held for the DM's next prompt; a nudge waits
-                if kind in FD.KINDS and self._desk_item(kind, text, whisper_pc, extra, c):
-                    continue
-            if kind == "handover":                  # a refresh (refresh.py): never costs the conversation
-                try:
-                    self._refresh(text)
-                except Exception as e:
-                    log(f"refresh error ({self.mode}): {e!r}")
-                    self._end_quiet_turn()
-                continue
-            try:
-                prompt = self._compose(kind, text, c, extra)
-            except Exception as e:                  # never lose a player's message to the helper
-                log(f"compose error: {e!r}")
-                self.turn_alerts = []
-                prompt = None if kind in ("alert", "quiet") else (
-                    text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}")
-            if prompt is None:
-                continue
-            self._dm_turn(kind, prompt, whisper_pc, c)
+            self._work(self.inbox.get())
 
-    def _dm_turn(self, kind, prompt, whisper_pc, c):
-        """The DM's turn, and a fresh conversation when its own could not be resumed (the same prompt goes again)."""
+    def _work(self, item):
+        """One item from the inbox: its turn, with every line waiting behind it that may ride along (gather.py)."""
+        try:
+            group = self._take_group(item)
+        except Exception as e:                      # never lose a line to the merge
+            log(f"gather: the busy merge failed ({self.mode}): {e!r}")
+            group = GA.expand(item)
+        held = GA.held_of(item)
+        if len(group) > 1 and self.desk is None and self.desk_pending is None:
+            self._together_turn(group, held)
+            return
+        for i, it in enumerate(group):              # one at a time (the fight desk's fight: as today)
+            self._one(it, held if i == 0 else None)
+
+    def _take_group(self, item):
+        """The worker took `item`: with it, every line already waiting in the inbox that may ride along (gather.py),
+        taken out of the inbox; a whisper and what must keep its place stay there. While the fight desk has a fight,
+        or with merge_busy off (tests only), nothing more is taken."""
+        gc = self.gather_cfg()
+        if self.desk is not None or self.desk_pending is not None or not gc["merge_busy"] or GA.rides(item) != "ride":
+            return GA.expand(item)
+        with self.inbox.mutex:
+            waiting = list(self.inbox.queue)
+            group, left = GA.riders(item, waiting, gc["max_lines"])
+            if len(left) != len(waiting):
+                self.inbox.queue.clear()
+                self.inbox.queue.extend(left)
+        return group
+
+    def _together_turn(self, group, held):
+        """Several typed lines and rolls, in one turn (gather.py): the digest, alerts, cards, the scene mark once."""
+        c = cfg()
+        kind, text, extra = GA.merged(group)
+        self.gather.together(len(group))
+        log(f"together ({self.mode}): {len(group)} lines in one turn"
+            + (f", the first held {held} ms" if held else ""))
+        try:
+            prompt = self._compose("player", text, c, extra)
+        except Exception as e:                      # never lose a player's message to the helper
+            log(f"compose error: {e!r}")
+            self.turn_alerts = []
+            prompt = text
+        self._dm_turn(kind, prompt, None, c, lines=len(group), held_ms=held or 0)
+
+    def _one(self, item, held=None):
+        """One inbox item's turn, as before this build (a line alone: today's prompt, unchanged)."""
+        kind, text = item[0], item[1]
+        whisper_pc = item[2] if len(item) > 2 else None     # a player's private whisper: their PC
+        extra = item[3] if len(item) > 3 else {}            # what rides with it (_extra: the "In view" block)
+        c = cfg()
+        if self.desk is not None or self.desk_pending is not None:
+            if kind in ("alert", "quiet", "handover"):
+                log(f"{kind} turn held ({self.mode}): the fight desk has the fight")
+                return                          # alerts stay held for the DM's next prompt; a nudge waits
+            if kind in FD.KINDS and self._desk_item(kind, text, whisper_pc, extra, c):
+                return
+        if kind == "handover":                  # a refresh (refresh.py): never costs the conversation
+            try:
+                self._refresh(text)
+            except Exception as e:
+                log(f"refresh error ({self.mode}): {e!r}")
+                self._end_quiet_turn()
+            return
+        try:
+            prompt = self._compose(kind, text, c, extra)
+        except Exception as e:                  # never lose a player's message to the helper
+            log(f"compose error: {e!r}")
+            self.turn_alerts = []
+            prompt = None if kind in ("alert", "quiet") else (
+                text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}")
+        if prompt is None:
+            return
+        n = GA.lines_in(item)
+        self._dm_turn(kind, prompt, whisper_pc, c, lines=n, held_ms=(held or 0) if n else None)
+
+    def _dm_turn(self, kind, prompt, whisper_pc, c, lines=0, held_ms=None):
+        """The DM's turn, and a fresh conversation when its own could not be resumed (the same prompt goes again).
+        lines, held_ms: how many typed lines and rolls it answers and how long the first waited (usage.jsonl)."""
+        self.turn_lines, self.turn_held_ms = lines, held_ms
         self._turn(kind, prompt, whisper_pc, c)
         if self.lost:
             try:
+                self.recover_lines = (lines, held_ms)    # the prompt goes again: its lines with it
                 self._recover(kind, prompt, whisper_pc, c)
             except Exception as e:
                 log(f"recovery error ({self.mode}): {e!r}")
@@ -1693,6 +1783,7 @@ class DM:
         with self.lock:
             self.turn_kind = self.turn_whisper = None
             self.turn_desk = None
+        self.turn_lines, self.turn_held_ms = 0, None
         self.busy, self.status = False, "ready"
 
     def _turn(self, kind, prompt, whisper_pc, c):
@@ -1728,6 +1819,7 @@ class DM:
         with self.lock:
             self.turn_kind, self.turn_whisper = kind, None
             self.turn_desk = desk
+        self.turn_lines, self.turn_held_ms = 0, None
         self.busy, self.status, self.turn_text = True, "checking its notes", []
         self.delivered, self.early_sent, self.turn_outcome, self.turn_reply = 0, False, None, ""
         if desk is None:
@@ -1952,6 +2044,7 @@ class DM:
                 self.add("error", "The DM's conversation could not be picked up again and a fresh one did not start. "
                                   "Try again; details are in panel\\logs.")
                 return
+        self.turn_lines, self.turn_held_ms = self.recover_lines
         self._turn(kind, prompt, whisper_pc, c)
 
     # ---------- the fight desk (fight_desk.py, brief haiku-fights-and-help.md part A) ----------
@@ -2207,6 +2300,8 @@ class DM:
         self.fresh_if_stale()                    # a new night gets a new conversation (the 8-hour rule)
         self.sched.activity(time.time())         # someone typed or rolled: the quiet-table timer starts over
         wake_local()
+        if kind in ("player", "chat", "whisper"):
+            self.gather.sent(self._gather_key(user_id, author or who), time.time())   # they sent: no longer typing
         gid = None
         if kind in ("player", "chat"):
             # the gatekeeper (gate.py): every typed line is sorted, whichever door it came through. Not in a huddle
@@ -2217,7 +2312,12 @@ class DM:
                 if gmode == "on":
                     if kind == "player":
                         self.add("player", text)           # the asker's line stays in the log as typed, at once
+                    if not it["straight"]:                 # on its way through the gate: it counts as typing, so a
+                        a = it["asker"]                    # hold waits for it (gather.py)
+                        self.gather.signal(self._gather_key(a["id"], a["name"]), a["name"], a["pc"], True,
+                                           self._gather_facts(), time.time())
                     self._gate_put(it)
+                    self._gather_check()
                     return
                 gid = it["gid"]
                 self._gate_put(it)
@@ -2243,7 +2343,7 @@ class DM:
                 return
             if gid:
                 self._gate_watching(gid)
-            self._chat_to_dm(text, line, author)
+            self._chat_to_dm(text, line, author, user_id=user_id)
             return
         if kind == "whisper":
             # a private message to the DM. Only one sent from the panel itself goes in the panel log, with
@@ -2256,7 +2356,9 @@ class DM:
             log(f"whisper to the DM from {who}")
             self.note_whisper(dir="in", who=who, pc=pc, text=text)
             self.feed("whisper_in", who=who, pc=pc, text=text)
-            self._queue("raw", self.back_to_play(WHISPER_PROMPT.format(who=who, pc=pc, text=text)), pc, self._extra(view))
+            # never held, never merged: to the DM at once, alone; a hold carries on (gather.py)
+            self.gather.put_now(self._item("raw", self.back_to_play(WHISPER_PROMPT.format(who=who, pc=pc, text=text)),
+                                           pc, self._extra(view)))
             return
         extra = self._extra(view if kind == "player" else None)
         if kind == "roll":
@@ -2268,7 +2370,12 @@ class DM:
             self._gate_watching(gid)
         self.add("player" if kind == "player" else "roll", text)
         self.feed("player" if kind == "player" else "roll", text=text)
-        self._queue(kind, self.back_to_play(text) if kind == "player" else text, None, extra)
+        if kind == "player":
+            self._to_dm(self._item(kind, self.back_to_play(text), None, extra), user_id=user_id, text=text)
+        elif kind == "roll":
+            self._roll_to_dm(self._item(kind, text, None, extra))
+        else:
+            self._queue(kind, text, None, extra)
 
     # ---------- the gatekeeper (gate.py, brief haiku-gatekeeper.md) ----------
     def gate_mode(self):
@@ -2344,9 +2451,15 @@ class DM:
             did = "held for the digest (the question-mark rule)"
         else:
             did = self._gate_route(it, d)
+        # sorted and routed: the asker no longer counts as typing (gather.py; a line that went to the DM did so already,
+        # as it reached the hold, so the hold never lets go between the two)
+        if it["gate"] == "on" and not it["straight"]:
+            self.gather.sent(self._gather_key(it["asker"]["id"], it["asker"]["name"]), time.time())
         self._gate_log({"gid": it["gid"], "mode": self.mode, "gate": it["gate"], "who": it["asker"]["name"],
                         "door": it["door"], "line": it["line"][:80], "verdict": d["verdict"], "why": d["why"],
                         "did": did, "ms": ms, **({"answer": ans[:80]} if ans else {})})
+        if it["gate"] == "on" and not it["straight"]:
+            self._gather_check()                   # a line kept from the DM: a hold waiting for it may go now
         return d
 
     def _gate_route(self, it, d):
@@ -2402,23 +2515,27 @@ class DM:
     def _gate_to_dm(self, it, why=""):
         """The line goes to the DM as it would have without the gate. An out-of-character one is marked so, as
         today's [OOC chat] lines are: a panel line wholly in (brackets) too."""
+        a = it["asker"]
+        who = {"t": it["t"], "user_id": a["id"], "name": a["name"], "pc": a["pc"]}   # its own clock and sender
         if it["kind"] == "player" and it["door"] == "ooc":
-            a = it["asker"]
             self.feed("player", text=it["text"])
-            self._queue("player", self.back_to_play(f"[OOC chat] {a['name']}{(' as ' + a['pc']) if a['pc'] else ''}: "
-                                                    f"{it['line']}"), None, it["extra"])
+            self._to_dm(self._item("player", self.back_to_play(f"[OOC chat] {a['name']}{(' as ' + a['pc']) if a['pc'] else ''}: "
+                                                               f"{it['line']}"), None, it["extra"]), **who)
         elif it["kind"] == "player":
             self.feed("player", text=it["text"])
-            self._queue("player", self.back_to_play(it["text"]), None, it["extra"])
+            self._to_dm(self._item("player", self.back_to_play(it["text"]), None, it["extra"]), **who)
         else:
-            self._chat_to_dm(it["text"], it["line"], it["author"])
+            self._chat_to_dm(it["text"], it["line"], it["author"], **who)
         return "to the DM" + (f" ({why})" if why else "")
 
-    def _chat_to_dm(self, text, line, author):
-        """A table-chat line ([OOC chat] ...) goes to the DM now."""
+    def _chat_to_dm(self, text, line, author, t=None, user_id=None, name=None, pc=None):
+        """A table-chat line ([OOC chat] ...) goes to the DM: at once, or held with the others' (gather.py)."""
         self.feed("ooc", who=author or "someone", text=line)
         self.add("player", text)
-        self.inbox.put(("player", self.back_to_play(text)))
+        if name is None and pc is None:
+            m = re.match(r"^(.*?) as (.+)$", str(author or ""))
+            name, pc = (m.group(1).strip(), m.group(2).strip()) if m else ((author or "").strip() or None, None)
+        self._to_dm(("player", self.back_to_play(text)), t=t, user_id=user_id, name=name, pc=pc)
 
     def _hold_chat(self, author, line, screened=False):
         """A table-chat line held for the DM's next digest ("Table chat: <author>: <line>"), costing no turn."""
@@ -2483,9 +2600,111 @@ class DM:
         v = SC.clean_view(view)
         return {"views": [v]} if v else {}
 
+    @staticmethod
+    def _item(kind, text, pc=None, extra=None):
+        """An inbox item: (kind, text[, whisper pc[, extra]]), as short as what rides with it."""
+        return (kind, text) + ((pc,) if pc is not None or extra else ()) + ((extra,) if extra else ())
+
     def _queue(self, kind, text, pc=None, extra=None):
-        """Queue a line for the worker: (kind, text[, whisper pc[, extra]]), as short as what rides with it."""
-        self.inbox.put((kind, text) + ((pc,) if pc is not None or extra else ()) + ((extra,) if extra else ()))
+        """Queue a line for the worker."""
+        self.inbox.put(self._item(kind, text, pc, extra))
+
+    # ---------- gather the table (gather.py, brief gather-table.md) ----------
+    def gather_cfg(self):
+        """gather-config.json, with the PC test's own switch over it while it lasts."""
+        c = GA.load_config(GATHER_CONFIG)
+        held = GATHER_HOLD.get(self.mode)
+        if held and time.time() < held["until"] and "wait_seconds" in held["set"]:
+            c = dict(c, wait_seconds=held["set"]["wait_seconds"])
+        return c
+
+    @staticmethod
+    def _gather_key(user_id, name=None):
+        """Whose line or typing this is: the login's id (over the relay, the socket's sender), else its name."""
+        return str(user_id) if user_id else f"name:{str(name or '?').strip()}"
+
+    def _table_pcs(self, now):
+        """The PCs of the players logged in on this mode's map, as hand.js last said; None when it can't say (it is
+        stale, or an older hand.js that doesn't say who is logged in)."""
+        st = HAND_STATE.get(self.mode) or {}
+        if not st or now - float(st.get("t") or 0) >= HAND_STATE_SECONDS:
+            return None
+        users = [u for u in st.get("users") or [] if isinstance(u, dict)]
+        if not any("active" in u for u in users):
+            return None
+        return {GA.pc_key(u["pc"]) for u in users if u.get("active") and u.get("pc")} - {""}
+
+    def _gather_facts(self, now=None):
+        """What the hold needs to know now (gather.Gather's facts)."""
+        now = time.time() if now is None else now
+        gc = self.gather_cfg()
+        held = GATHER_HOLD.get(self.mode)
+        as_fight = bool(held and now < held["until"] and held["set"].get("fight"))
+        return {"wait": float(gc["wait_seconds"]), "grace": float(gc["grace_seconds"]),
+                "fresh": float(gc["typing_fresh_seconds"]), "max": int(gc["max_lines"]),
+                "fight": as_fight or self.desk is not None or self.desk_pending is not None or self._fight_on(),
+                "busy": self.busy or not self.inbox.empty(), "table": self._table_pcs(now)}
+
+    def _gather_check(self, now=None):
+        """Twice a second (tick), and on every /typing and /say: the hold lets go when it is due."""
+        if not self.gather.open():
+            return
+        now = time.time() if now is None else now
+        try:
+            self.gather.check(self._gather_facts(now), now)
+        except Exception as e:
+            log(f"gather check error ({self.mode}): {e!r}")
+
+    def _to_dm(self, item, t=None, user_id=None, name=None, pc=None, text=None):
+        """A typed line for the DM (the gatekeeper has had it): it waits in the hold, or goes to the inbox now."""
+        now = time.time()
+        if text is not None and not pc:
+            _, pc0, user0 = G.bare(text)
+            pc, name = pc or pc0, name or user0
+        u = hand_user(user_id) if user_id else {}
+        pc = pc or u.get("pc")
+        name = name or u.get("name") or pc
+        meta = {"t": float(t or now), "key": self._gather_key(user_id, name), "name": name, "pc": pc}
+        try:
+            f = self._gather_facts(now)
+        except Exception as e:                    # never lose a line to the hold
+            log(f"gather facts error ({self.mode}): {e!r}")
+            self.inbox.put(item)
+            return
+        how = self.gather.line(item, meta, f, now)
+        if how in ("held", "joined"):
+            log(f"gather ({self.mode}): {name or 'a line'}'s line {how} the hold")
+
+    def _roll_to_dm(self, item):
+        """A roll result goes to the DM with any held lines, in one turn; "Combat started" never rides: the held lines
+        go first, then it (it carries every PC's view and sets the scene mark)."""
+        now = time.time()
+        if SC.FIGHT_STARTED.match(str(item[1] or "")):
+            self.gather.then(item, "a fight started", now)
+        else:
+            self.gather.roll(item, now)
+
+    def typing_signal(self, data):
+        """POST /typing {on, pc, user_id, user}: someone is typing a line for the table, or stopped."""
+        now = time.time()
+        uid = data.get("user_id")
+        name = str(data.get("user") or "").strip()[:60] or hand_user(uid).get("name") or None
+        pc = str(data.get("pc") or "").strip()[:60] or None
+        self.gather.signal(self._gather_key(uid, name), name, pc, data.get("on") is True, self._gather_facts(now), now)
+        return {"ok": True}
+
+    def gather_status(self):
+        """GET /gather: the settings, the PC test's switch, who is typing, the hold now, the counts, the last hold."""
+        now = time.time()
+        gc = self.gather_cfg()
+        held = GATHER_HOLD.get(self.mode)
+        table = self._table_pcs(now)
+        users = (HAND_STATE.get(self.mode) or {}).get("users") or []
+        return {"mode": self.mode, "settings": gc,
+                "switch": dict(held["set"], seconds=round(held["until"] - now)) if held and now < held["until"] else None,
+                "table": sorted(table) if table is not None else None,
+                "pcs": sorted({str(u.get("pc")) for u in users if isinstance(u, dict) and u.get("pc")}),
+                **self.gather.view(now, gc["typing_fresh_seconds"])}
 
     def replay(self, index=None):
         """Replay a DM reply: the saved clip if it's still there, otherwise voice it again."""
@@ -2724,6 +2943,37 @@ def fight_hold(mode, setting, seconds):
     FIGHT_HOLD[mode] = (setting, time.time() + min(seconds, 4 * 3600))
     log(f"fight desk switch for {mode} held at {setting} for {int(seconds)} s (the PC test)")
     return {"ok": True, "mode": mode, "setting": setting, "held": True}
+
+
+def gather_hold(mode, setting, seconds):
+    """POST /gather {mode, set: {wait_seconds?, fight?}, seconds}: the PC test's own switch for a while, never written
+    to gather-config.json, gone when the bridge restarts. fight: true holds nothing, as in a fight. seconds 0 ends it."""
+    if mode not in ("tutorial", "campaign"):
+        return {"ok": False, "error": "mode is tutorial or campaign"}
+    try:
+        seconds = float(seconds)
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "seconds is a number"}
+    if seconds <= 0:
+        GATHER_HOLD.pop(mode, None)
+        log(f"gather ({mode}): the test's switch ended")
+        return {"ok": True, "mode": mode, "set": None}
+    if not isinstance(setting, dict) or not setting or set(setting) - {"wait_seconds", "fight"}:
+        return {"ok": False, "error": "set is {wait_seconds?, fight?}"}
+    out = {}
+    if "wait_seconds" in setting:
+        v = setting["wait_seconds"]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 60:
+            return {"ok": False, "error": "wait_seconds is 0 to 60"}
+        out["wait_seconds"] = v
+    if "fight" in setting:
+        if not isinstance(setting["fight"], bool):
+            return {"ok": False, "error": "fight is true or false"}
+        out["fight"] = setting["fight"]
+    seconds = min(seconds, 3600.0)
+    GATHER_HOLD[mode] = {"set": out, "until": time.time() + seconds}
+    log(f"gather ({mode}): the test's switch {json.dumps(out)} for {seconds:g} s")
+    return {"ok": True, "mode": mode, "set": out, "seconds": seconds}
 
 
 def scribe_model(messages, **k):
@@ -3249,6 +3499,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, gate_status())
         if self.path.startswith("/fight"):
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).desk_status())
+        if self.path.startswith("/gather"):
+            return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).gather_status())
         if self.path.startswith("/hand"):
             return self._send(200, hand_status())
         self._send(404)
@@ -3310,7 +3562,8 @@ class Handler(BaseHTTPRequestHandler):
             # the logins (gate.py): who plays which PC, and which are the table's own (GM logins and the players of
             # the PC played from the GM window)
             users = [{"id": str(u.get("id") or ""), "name": str(u.get("name") or "")[:60],
-                      "pc": (str(u.get("pc") or "")[:60] or None), "owner": u.get("owner") is True}
+                      "pc": (str(u.get("pc") or "")[:60] or None), "owner": u.get("owner") is True,
+                      **({"active": u["active"] is True} if "active" in u else {})}    # logged in (gather.py's table)
                      for u in (data.get("users") if isinstance(data.get("users"), list) else [])[:30] if isinstance(u, dict)]
             HAND_STATE[m] = {"t": time.time(), "scene": str(data.get("scene") or "")[:120], "tokens": toks,
                              "score": data.get("score") if isinstance(data.get("score"), dict) else {},
@@ -3348,6 +3601,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, dmi.opening_op(data))
         if self.path == "/refresh":
             return self._send(200, dmi.ask_refresh(data.get("keep")))
+        if self.path == "/typing":
+            return self._send(200, dmi.typing_signal(data))
+        if self.path == "/gather":
+            if data.get("set") is not None:
+                return self._send(200, gather_hold(data.get("mode"), data.get("set"), data.get("seconds", 600)))
+            return self._send(200, dmi.gather_status())
         if self.path == "/fight":
             if data.get("set") is not None:
                 return self._send(200, fight_hold(data.get("mode"), str(data.get("set")), data.get("seconds", 600)))

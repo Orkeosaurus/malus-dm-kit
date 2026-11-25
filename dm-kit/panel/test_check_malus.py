@@ -213,6 +213,30 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.check({"health": None}, on)["state"], "info")
 
 
+class Gather(unittest.TestCase):
+    """The gather line (2026-11-25, issue #57): the wait setting and the last hold, from the files."""
+    def test_the_setting_and_the_last_hold(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "gather.log")
+            r = cm.check_gather(C, {}, logfile=log)                     # the repo's own config
+            self.assertEqual(r["state"], "ok")
+            self.assertIn("waits up to 15 s for a player still typing", r["detail"])
+            self.assertIn("No hold yet.", r["detail"])
+            with open(log, "w", encoding="utf-8") as f:
+                f.write(json.dumps({"t": 1_764_000_000, "mode": "tutorial", "lines": 2, "why": "everyone has a line in",
+                                    "ms": 3200}) + "\nnot json\n")
+            r = cm.check_gather(C, {}, logfile=log)
+            self.assertIn("(sandbox), 2 line(s), let go after 3.2 s (everyone has a line in).", r["detail"])
+            cfg = os.path.join(d, "gather-config.json")
+            with open(cfg, "w", encoding="utf-8") as f:
+                json.dump({"wait_seconds": 0}, f)
+            r = cm.check_gather(C, {}, config=cfg, logfile=log)
+            self.assertEqual(r["state"], "info")
+            self.assertIn("The wait is off", r["detail"])
+            self.assertIsNone(cm.check_gather(C, {}, config=os.path.join(d, "none.json")))
+        self.assertIn("gather", cm.ORDER)
+
+
 class Fight(unittest.TestCase):
     """The fight desk's line (2026-11-21, issue #33): its sections are all in the guide, and where fights go."""
     def test_the_real_files_and_a_missing_heading(self):

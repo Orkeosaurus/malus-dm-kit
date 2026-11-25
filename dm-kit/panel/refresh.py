@@ -124,6 +124,8 @@ def blocks(f, now):
         out.append("a ready check is open")
     if f.get("roll_pending"):
         out.append("a roll was asked for and has not come back")
+    if f.get("held"):                          # gather.py: players' lines wait for another player to finish typing
+        out.append("lines held")
     w = f.get("last_whisper_t")
     if w and now - w < WHISPER_SECONDS:
         out.append("a private whisper exchange is under way")

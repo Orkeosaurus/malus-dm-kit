@@ -138,6 +138,19 @@ class Report(unittest.TestCase):
                      "table hand: 3 call(s) (quiet 2, reply 1), 1 failed, average 8.7 s",
                      "quiet table: 1 of 2 nudge(s) answered QUIET"):
             self.assertIn(want, out)
+        self.assertNotIn("lines per DM turn", out)              # lines from before gather.py say nothing
+
+    def test_lines_per_dm_turn(self):
+        t0 = time.mktime((2026, 11, 25, 20, 0, 0, 0, 0, -1))
+        mk = lambda dt, **kw: {"t": t0 + dt, "mode": "tutorial", "kind": "player", "requests": 1, **kw}
+        recs = [mk(0, lines=1, held_ms=0), mk(60, lines=3, held_ms=4200), mk(120, lines=2, held_ms=800),
+                mk(180, kind="alert", lines=0), mk(240, kind="roll", lines=1, held_ms=0), mk(300, kind="player")]
+        g = UR.summarize(recs)["tutorial"]["gather"]
+        self.assertEqual((g["lines"], g["turns"], g["together"], g["waits"]), (7, 4, 2, [4.2, 0.8]))
+        out = UR.render(UR.summarize(recs), "Night")
+        self.assertIn("lines per DM turn: 7 line(s) and roll(s) in 4 turn(s), 3 turn(s) saved (2 answered several "
+                      "together)", out)
+        self.assertIn("held: 2 turn(s), longest wait 4.2 s, median 2.5 s", out)
 
     def test_fight_desk(self):
         """The fight desk's turns and closes (issue #33) are their own section, never DM turns."""

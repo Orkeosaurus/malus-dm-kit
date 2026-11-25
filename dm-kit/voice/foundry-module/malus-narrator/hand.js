@@ -111,7 +111,9 @@ export const VOLUME_MAX = 60, VOLUME_MIN = 10, VOLUME_STEP = 10;   // the narrat
 // from the GM window (gmPlayers).
 export function userList(users, pcFor, gmPlayers) {
   const own = new Set((gmPlayers ?? []).map((u) => u.id));
-  return [...(users ?? [])].map((u) => ({ id: u.id, name: u.name, pc: pcFor(u)?.name ?? null, owner: !!u.isGM || own.has(u.id) }));
+  // active: logged in now (gather.py: whose line the DM may wait for; issue #57)
+  return [...(users ?? [])].map((u) => ({ id: u.id, name: u.name, pc: pcFor(u)?.name ?? null, owner: !!u.isGM || own.has(u.id),
+    active: !!u.active }));
 }
 
 const nowPlaying = (r) => /now "([^"]+)"/.exec(r)?.[1] ?? /^layer 1: (.+)$/.exec(r)?.[1] ?? null;
@@ -277,6 +279,7 @@ export function initHand() {
   if (!game.user.isGM) return;
   for (const h of ["createToken", "updateToken", "deleteToken", "canvasReady"]) Hooks.on(h, () => { if (tableGM()) stateSoon(); });
   Hooks.on("updateUser", (u, changes) => { if ("viewedScene" in (changes ?? {}) && tableGM()) stateSoon(); });
+  Hooks.on("userConnected", () => { if (tableGM()) stateSoon(); });   // who is logged in (gather.py's table)
   choreLoop();
   setInterval(() => { if (stateStale()) sendState(); }, 5000);
   console.log("Malus DM | table hand ready");

@@ -490,6 +490,41 @@ def check_fight(c, st, guide=None, config=None, head=None, get=get_json):
                   f"{where['campaign']}.")
 
 
+def check_gather(c, st, config=None, logfile=None):
+    """Gathering the table (2026-11-25, brief gather-table.md, issue #57): the wait setting and the last hold, read from
+    the files (panel\\gather-config.json, logs\\gather.log), so it shows with the bridge down too. Never red: lines
+    always reach the DM."""
+    import gather as GA
+    name = "Gather (lines that come together)"
+    config = config or os.path.join(HERE, "gather-config.json")
+    if not os.path.exists(config):
+        return None
+    g = GA.load_config(config)
+    if g["wait_seconds"] <= 0:
+        text = ("The wait is off in panel\\gather-config.json: nothing waits for a player still typing; lines that queue "
+                "while the DM is busy still go together.")
+    else:
+        text = (f"The DM waits up to {g['wait_seconds']:g} s for a player still typing, then answers the lines together"
+                + ("." if g["merge_busy"] else "; lines that queue while it is busy go one at a time (merge_busy off)."))
+    last = None
+    try:
+        with open(logfile or os.path.join(HERE, "logs", "gather.log"), encoding="utf-8") as f:
+            for l in f.readlines()[-20:]:
+                try:
+                    last = json.loads(l)
+                except ValueError:
+                    pass
+    except OSError:
+        pass
+    if isinstance(last, dict) and last.get("t"):
+        mode = {"tutorial": "sandbox", "campaign": "campaign"}.get(last.get("mode"), last.get("mode") or "?")
+        text += (f" Last hold: {time.strftime('%a %H:%M', time.localtime(last['t']))} ({mode}), {last.get('lines')} "
+                 f"line(s), let go after {(last.get('ms') or 0) / 1000:.1f} s ({last.get('why')}).")
+    else:
+        text += " No hold yet."
+    return result("gather", name, "ok" if g["wait_seconds"] > 0 else "info", text)
+
+
 def check_players(c, st):
     h = fresh_health(c, st)
     if not h:
@@ -542,7 +577,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
-         "local", "hand", "gate", "fight", "space", "players", "versions"]
+         "local", "hand", "gate", "fight", "gather", "space", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -551,7 +586,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "hand": check_hand,
-        "gate": check_gate, "fight": check_fight,
+        "gate": check_gate, "fight": check_fight, "gather": check_gather,
         "space": check_space,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }

@@ -64,3 +64,14 @@ test("a call from someone who isn't a user of the world goes nowhere", async () 
   assert.equal(r, undefined);
   assert.equal(calls.length, 0);
 });
+
+test("a relayed /typing carries the socket's sender and their login's name (gather the table, #57)", async () => {
+  calls.length = 0;
+  await ask("uSable", "/typing", { on: true, pc: "Miri Starling", user: "Riki", user_id: "uRiki" });
+  const t = calls.find((c) => c.url.endsWith("/typing"));
+  assert.deepEqual([t.body.user_id, t.body.user, t.body.on, t.body.pc], ["uSable", "Sable", true, "Miri Starling"]);
+  calls.length = 0;
+  await ask("uGM", "/typing", { on: false, pc: "Gundrik Gimlisnev", user: "Gundrik" });
+  const g = calls.find((c) => c.url.endsWith("/typing"));
+  assert.deepEqual([g.body.user_id, g.body.user], ["uGM", "Gundrik"], "a GM login names the PC it plays");
+});

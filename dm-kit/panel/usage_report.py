@@ -142,6 +142,14 @@ def summarize(lines):
             s["tools"][name] = s["tools"].get(name, 0) + c
         for name, c in (rec.get("macros") or {}).items():
             s["macros"][name] = s["macros"].get(name, 0) + c
+        if isinstance(rec.get("lines"), int):           # gather the table (gather.py, #57): bridges from 2026-11-25
+            g = s.setdefault("gather", {"lines": 0, "turns": 0, "together": 0, "waits": []})
+            if rec["lines"] > 0:
+                g["lines"] += rec["lines"]
+                g["turns"] += 1
+                g["together"] += rec["lines"] > 1
+            if isinstance(rec.get("held_ms"), (int, float)) and rec["held_ms"] > 0:
+                g["waits"].append(rec["held_ms"] / 1000)
     return out
 
 
@@ -197,6 +205,11 @@ def _k(n):
     return f"{n / 1e6:.2f}M" if n >= 1e6 else f"{round(n / 1000)}K"
 
 
+def _median(xs):
+    n = len(xs)
+    return (xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2) if n else 0.0
+
+
 def _hm(t):
     return dt.datetime.fromtimestamp(t).strftime("%H:%M")
 
@@ -240,6 +253,13 @@ def render(summary, title):
         if s["macros"]:
             top = sorted(s["macros"].items(), key=lambda x: -x[1])
             lines.append("  macros: " + ", ".join(f"{n} {c}" for n, c in top))
+        g = s.get("gather")
+        if g:
+            lines.append(f"  lines per DM turn: {g['lines']} line(s) and roll(s) in {g['turns']} turn(s), "
+                         f"{g['lines'] - g['turns']} turn(s) saved ({g['together']} answered several together)")
+            w = sorted(g["waits"])
+            lines.append(f"    held: {len(w)} turn(s)" + (f", longest wait {w[-1]:.1f} s, median {_median(w):.1f} s"
+                                                         if w else ""))
         p = s["parts"]
         lines.append(f"  API-equivalent: ${s['dollars']:.2f} (cache read ${p.get('cache read', 0):.2f}, cache write "
                      f"${p.get('cache write', 0):.2f}, input ${p.get('input', 0):.2f}, output ${p.get('output', 0):.2f})")

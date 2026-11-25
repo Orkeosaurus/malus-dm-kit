@@ -212,11 +212,13 @@ test("sheet requests read the asker's own character: purse, Wounds, Fortune and 
 
 test("users: who plays which PC, and the table's own logins (GM logins, the players of the PC played from the GM window)", () => {
   const gmPCActor = { id: "aB", name: "Brakka Stonefist" };
-  const users = [{ id: "g", name: "Gamemaster", isGM: true }, { id: "uD", name: "Dana", isGM: false }, { id: "uK", name: "Kim", isGM: false }];
+  const users = [{ id: "g", name: "Gamemaster", isGM: true, active: true }, { id: "uD", name: "Dana", isGM: false },
+    { id: "uK", name: "Kim", isGM: false, active: true }];
   const pcs = { g: gmPCActor, uD: gmPCActor, uK: { id: "aY", name: "Ysolde" } };
   const list = hand.userList(users, (u) => pcs[u.id] ?? null, [users[1]]);
-  assert.deepEqual(list, [{ id: "g", name: "Gamemaster", pc: "Brakka Stonefist", owner: true },
-    { id: "uD", name: "Dana", pc: "Brakka Stonefist", owner: true }, { id: "uK", name: "Kim", pc: "Ysolde", owner: false }]);
+  assert.deepEqual(list, [{ id: "g", name: "Gamemaster", pc: "Brakka Stonefist", owner: true, active: true },
+    { id: "uD", name: "Dana", pc: "Brakka Stonefist", owner: true, active: false },
+    { id: "uK", name: "Kim", pc: "Ysolde", owner: false, active: true }]);
 });
 
 // ---------- asking the bridge for chores (#35 PC step, 2026-11-22: a background window's timers ran late) ----------
