@@ -98,6 +98,8 @@ test("macroResult: the macros' failures, plain answers, and the id an add gives"
   assert.equal(D.macroResult('added w3 "cellar" [armed, once]: door "cellar hatch" opens\nPlayers can\'t see it.', "watch", "add"),
     "ok: watch added as w3");
   assert.equal(D.macroResult("Closed a7 ...", "accounts", "close"), "ok");
+  assert.equal(D.macroResult("no score music is playing", "score", null, { end: true }), "ok", "ending a score that is not playing");
+  assert.match(D.macroResult("no score music is playing", "score", null, { next: true }), /^failed: /);
   assert.equal(D.macroResult("held: the score is switched off, so the helper names no music", "score", null), "ok", "a hold is not a failure");
   for (const bad of ['meet: "Miri Starling" is a player\'s token; those are never changed.',
     'meet: no picture "x" in the list, nothing changed. faces {want: "<trade>"} lists them']) {

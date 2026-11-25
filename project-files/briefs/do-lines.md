@@ -352,6 +352,13 @@ Cut from the reply first, like Do lines, and never shown, spoken or kept in the 
 - **`usage_report.py` leaves out the PC test's own lines** (`POST /do`, turn "test") and its state asks.
 - **Check 9 reads the desk's guide and do.log** and runs `desk-start.mjs`; it does not force a desk fight with an
   Oops! (test-desk.mjs costs 2 to 3 million tokens). A plain PC name in a sandbox line finds its "(Tutorial)" copy.
+- **The fight desk's guide was trimmed to make room (after the first PC step, 24,684 tokens against 24K).** It gets
+  the Do intro and only the `condition` and `hide` rows of the table (a blank line now stands between the intro and
+  the table in the DM's guide, so the two cut apart); no "token by the name" bullet; no "PC against PC" (the desk's
+  HEAD.md hands a PC attacking a PC back to the DM, so the desk never runs one); and of "Narrator voice" only the
+  bullets for spoken prose, `> ` lines, tables and the voice tags (not the opening paragraph, `cast.json` or
+  ElevenLabs, which are about files the desk never writes). About 3,900 characters fewer than at 18ccb31.
+- **`score {"end": true}` with no score music playing is ok**: what the line wanted already holds.
 
 ## Meets other builds
 
@@ -447,4 +454,95 @@ A build is finished when its PC step has passed (workflow rule 5). Then one real
 
 ## What the count found
 
-(Build 1's PC step writes it here.)
+Build 1's PC step, 2026-11-25, `count-calls.mjs` on the PC (read only, from the DM's Claude Code transcripts).
+In plain words: a Do line covers about one in ten of the DM's tool calls, and over nine days it would have saved
+about 11 requests (1.63 requests a turn becomes at most 1.62). The saving is small; the biggest single call it
+leaves is the DM Helper's `status` (93), which the table-state block now hands over at set moments.
+
+### The count (2026-11-17 to 2026-11-25, the DM's transcripts)
+
+- DM turns: 710, requests: 1159 (1.63 a turn)
+- tool calls: 591; a Do line covers 60 (10%)
+- turns with tool calls: 245; with only covered calls: 12 (23 requests, so 11 extra request(s) a line saves); with some covered: 32 more
+- the extra requests' tokens: 1.79M (input 22, cache read 1.78M, cache write 5K, output 2K), about 163K each
+- requests a turn with lines: at most 1.62 (from 1.63); covered calls in turns with other calls save the call, and sometimes a request too
+
+| Call | Count | A line covers it |
+|---|---|---|
+| macro DM Helper status | 93 |  |
+| Read | 81 |  |
+| Edit | 43 |  |
+| ToolSearch | 24 |  |
+| Grep | 23 |  |
+| macro Scene Maker where | 23 |  |
+| get-character | 20 |  |
+| macro YouTube Music score | 18 | yes |
+| Bash | 14 |  |
+| Write | 13 |  |
+| toggle-token-condition (as > Do: condition) | 12 | yes |
+| update-document | 11 |  |
+| macro YouTube Music next | 10 |  |
+| Glob | 9 |  |
+| get-current-scene | 9 |  |
+| wfrp4e-update-actor | 9 |  |
+| get-document | 9 |  |
+| macro Scene Maker cast | 9 |  |
+| move-token | 9 |  |
+| macro DM Helper travel | 8 |  |
+| macro YouTube Music volume | 8 |  |
+| macro Sandbox setup status | 8 |  |
+| macro DM Helper accounts add | 7 | yes |
+| update-token (as > Do: hide) | 7 | yes |
+| macro YouTube Music search | 6 |  |
+| list-scenes | 5 |  |
+| update-token (as > Do: show) | 5 | yes |
+| macro DM Helper pass | 5 |  |
+| macro YouTube Music play | 5 |  |
+| macro Scene Maker meet | 5 | yes |
+| roll-dice | 4 |  |
+| macro YouTube Music status | 4 |  |
+| PowerShell | 4 |  |
+| manage-actors (as > Do: xp) | 3 | yes |
+| macro DM Helper accounts list | 3 |  |
+| get-token-details | 3 |  |
+| manage-effects | 3 |  |
+| macro YouTube Music resume | 3 |  |
+| search-character-items | 3 |  |
+| macro | 3 |  |
+| get-world-info | 2 |  |
+| manage-actors (as > Do: sheet) | 2 | yes |
+| list-documents | 2 |  |
+| list-combats | 2 |  |
+| macro DM Helper place | 2 |  |
+| macro DM Helper accounts due | 2 |  |
+| macro DM Helper accounts close | 2 | yes |
+| ping-canvas | 2 |  |
+| macro YouTube Music stop | 2 |  |
+| switch-scene | 2 |  |
+| assign-actor-ownership | 2 |  |
+| list-canvas-elements | 2 |  |
+| macro Scene Maker reveal | 2 | yes |
+| macro DM Tools narrate | 1 | yes |
+| update-token hidden+name | 1 |  |
+| macro DM Helper who-has | 1 |  |
+| macro DM Helper pages write | 1 |  |
+| get-world-time | 1 |  |
+| list-characters | 1 |  |
+| list-chat-messages | 1 |  |
+| get-canvas-view | 1 |  |
+| macro DM Helper soundscape | 1 |  |
+| macro DM Helper soundscape play | 1 | yes |
+| macro YouTube Music loop | 1 |  |
+| macro YouTube Music pause | 1 |  |
+| list-users | 1 |  |
+| list-actor-ownership | 1 |  |
+| update-token sight | 1 |  |
+| macro DM Helper wages left | 1 | yes |
+| delete-tokens | 1 |  |
+| macro Sandbox setup reset | 1 |  |
+| macro DM Tools fx | 1 | yes |
+| macro DM Helper accounts give | 1 | yes |
+| set-door-state (as > Do: door) | 1 | yes |
+| update-token x+y | 1 |  |
+| change-combat-turn | 1 |  |
+| get-scene-image | 1 |  |

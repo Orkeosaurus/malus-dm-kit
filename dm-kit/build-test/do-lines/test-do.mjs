@@ -6,18 +6,22 @@
 //   node dm-kit/build-test/do-lines/test-do.mjs --only 2,3   only those checks (0, the set-up, always runs)
 //   node dm-kit/build-test/do-lines/test-do.mjs --no-new     without starting a fresh sandbox conversation
 //   node dm-kit/build-test/do-lines/test-do.mjs --keep       no sandbox reset at the end
+// It reloads the hidden Claude login first, so that page runs the deployed hand.js and do.js (--no-reload: not).
+// Checks, in this order: 2, 3, 6a, 5, 4, 7, 8, 6b and 6c, 9.
 // Checks: 2 each form once through POST /do on the sandbox hub, checked in Foundry and put back; 3 the refusals (a
-// player's token, Wounds, a delete op, the campaign's scene from a sandbox line); 4 a misspelt token: the fix turn
-// comes within seconds, the DM puts it right, and nothing of it reaches the panel's history or the chat; 5 the DM in
+// player's token, Wounds, a delete op, the campaign's scene from a sandbox line); 4 a misspelt token in the DM's own
+// line (a test order asks for it): the fix turn comes within seconds, the DM puts it right, and nothing of it
+// reaches the panel's history or the chat; 5 the DM in
 // the loop, seven scripted player lines that call for changes: lines, no tool call a line covers, the map shows each
 // change, requests per turn; 6 the state block on the session's first prompt, on a forced refresh's start-up prompt and
 // after a scene switch, with no status call in those turns; 7 lines held off: none runs, the DM is told and uses the
-// tool; 8 a Do line inside a whisper: the whisper arrives without it and the change is made; 9 the fight desk's guide
+// tool; 8 a Do line inside a whisper: the whisper (panel/whispers.json) is queued without it and the change is made; 9 the fight desk's guide
 // has the lines and its start is still small (desk-start.mjs).
 // What it changes: the sandbox only (a test stranger on the hub, the copies' sheets, a door, a light, a sandbox
 // account and watch), all put back, then the sandbox reset; the sandbox conversation (a fresh one unless --no-new).
 // The test's switch lives in the bridge for a few minutes, never in do-config.json, and is lifted at the end.
 // Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
+import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { PANEL, MODE, sleep, pass, fail, info, check, done, get, post, state, preflight, cast, play, usageLines, refreshStatus,
@@ -36,6 +40,29 @@ const reg = registry();
 // ---------- helpers ----------
 const now = () => Date.now() / 1000;
 const { f, table } = await preflight();
+// the hidden login's page must run the deployed module files (a page loaded before the push has no "do" chore)
+if (!has("--no-reload")) {
+  let was = null;
+  try { was = await f.ev("performance.timeOrigin", 5000); } catch {}
+  try { await f.ev("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
+  let back = false;
+  for (const end = Date.now() + 90000; Date.now() < end && !back;) {
+    await sleep(1500);
+    const p = await f.findGamePage().catch(() => ({}));
+    if (!p?.page) continue;
+    try {
+      const r = await f.evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready }))()", 5000);
+      if (!r || r.origin === was || !r.ready) continue;
+      f.page = p.page;
+      f.ev = (expr, ms = 20000) => f.evaluate(p.page, expr, ms);
+      back = true;
+    } catch {}
+  }
+  if (!back) { fail("0. the hidden Claude login came back after a reload"); done(); }
+  await sleep(8000);                                    // its table hand starts asking for chores
+  const dj = await f.ev(`import("/modules/malus-narrator/do.js").then((D) => typeof D.runLines).catch((e) => String(e))`, 30000);
+  check(dj === "function", "0. the hidden Claude login was reloaded and runs do.js", dj);
+}
 const inPage = (fn, arg = null, ms = 60000) => f.ev(`(${fn.toString()})(${JSON.stringify(arg)})`, ms);
 const run = async (lines, extra = {}) => {
   const r = await post("/do", { mode: MODE, lines, ...extra });
@@ -61,6 +88,7 @@ const statusCalls = (turn) => turn.requests.flatMap((r) => r.calls).filter((c) =
   && c.input?.macroId === "DM Helper" && String(c.input?.args?.action ?? "").toLowerCase() === "status");
 const coveredCalls = (turns) => turns.flatMap((t) => t.requests.flatMap((r) => r.calls)).map((c) => ({ c, j: classify(c, reg) }))
   .filter((x) => x.j.covered);
+const lineLog = (t) => doLog(t).filter((x) => x.mode === MODE && typeof x.line === "string");   // not the state and fix-turn records
 const say = (text, opts = {}) => play(text, { who: A.pc, user: A.user, userId: A.id, ...opts });
 
 // ---------- 0. the set-up ----------
@@ -151,7 +179,7 @@ if (want(2)) {
   check(Object.entries(mid.sheet).every(([k, v]) => v === before.sheet[k] + 1), "2. each sheet value went up by one", { before: before.sheet, now: mid.sheet });
   check(mid.xp.total === before.xp.total + 1 && mid.xp.log === before.xp.log + 1 && /PC step/.test(mid.xp.last ?? ""),
     "2. XP went up by one with its log entry, in one update", { before: before.xp, now: mid.xp });
-  const logged = doLog(t).filter((r) => r.mode === MODE && r.turn === "test");
+  const logged = lineLog(t).filter((r) => r.turn === "test");
   check(logged.length === lines.length, `2. do.log has a line for each (${logged.length})`, logged.map((r) => r.line));
   // put back, by lines
   const back = await run([
@@ -209,71 +237,6 @@ if (MODEL && !has("--no-new")) {
   }
 }
 
-// ---------- 4. a misspelt token: the fix turn ----------
-if (want(4)) {
-  await idle();
-  const t = now(), c0 = (await state(MODE, 999999)).count;
-  const msgs0 = await inPage(() => game.messages.size);
-  const typo = S.stranger.name.replace(/cloaked/, "claoked");
-  const rs = await run([`> Do: hide ${typo}`], { route: true });
-  check(/^failed/i.test(rs[0]?.result), "4. the misspelt line failed", show(rs));
-  const fx = await until(() => refreshStatus(MODE), (v) => v?.turn_kind === "fix", 60000, 500);
-  check(fx.ok && fx.s < 15, `4. the fix turn started within seconds (${fx.s.toFixed(1)} s)`, fx.v?.turn_kind);
-  await idle();
-  check(usage(t, "fix").length === 1, "4. one fix turn, logged as kind fix in usage.jsonl", usage(t).map((x) => x.kind));
-  const l = await look();
-  check(l.hidden, "4. the DM put it right: the stranger is hidden", l);
-  const fixed = doLog(t).filter((r) => r.mode === MODE && r.turn === "fix");
-  const tool = dmTurns(t * 1000).filter((x) => x.prompt.includes("did not happen")).flatMap((x) => x.requests.flatMap((q) => q.calls));
-  info(`4. how: ${fixed.map((r) => `${r.line} -> ${r.result}`).join("; ") || "no line"}${tool.length ? `; calls: ${tool.map((c) => c.name.replace(/^mcp__foundry-mcp__/, "")).join(", ")}` : ""}`);
-  const hist = (await state(MODE, c0)).history;
-  check(!hist.some((e) => e.role === "dm"), "4. nothing of it reached the panel's history (no DM reply shown or spoken)", hist);
-  const chat = await inPage((n) => game.messages.contents.slice(n).map((m) => String(m.content ?? "")).filter((c) => /did not happen|>\s*Do\s*:/i.test(c)), msgs0);
-  check(!chat.length, "4. nor the chat", chat);
-  await run([`> Do: show ${S.stranger.name}`]);
-}
-
-// ---------- 7. lines held off ----------
-if (want(7)) {
-  await idle();
-  const sw = await post("/do", { mode: MODE, set: { lines: "off" }, seconds: 600 });
-  check(sw.ok && sw.set?.lines === "off", "7. POST /do held the lines off for a while", sw);
-  const rs = await run([`> Do: hide ${S.stranger.name}`]);
-  check(/switched off/i.test(rs[0]?.result ?? "") && !(await look()).hidden, "7. a line runs nothing and says lines are off", show(rs));
-  const t = now();
-  const r = await say(`(Test order) The ${STRANGER} slips out of sight: hide his token.`);
-  await idle();
-  const turns = dmTurns(t * 1000);
-  const lines = doLog(t).filter((x) => x.mode === MODE && x.turn !== "test");
-  const told = turns.some((x) => /switched off/i.test(x.prompt));
-  const hid = (await look()).hidden;
-  check(r.ok && hid, "7. the stranger is hidden all the same", { reply: r.text, hidden: hid });
-  check(!lines.length || (told && lines.every((x) => /switched off/i.test(x.result))),
-    "7. any line it wrote ran nothing, and a fix prompt told it lines are off", { lines: lines.map((x) => `${x.line} -> ${x.result}`), told });
-  const calls = turns.flatMap((x) => x.requests.flatMap((q) => q.calls));
-  const hides = calls.filter((c) => (/update-token$/.test(c.name) && c.input?.updates?.hidden === true)
-    || (/execute-macro$/.test(c.name) && c.input?.macroId === "Scene Maker" && c.input?.args?.action === "reveal"));
-  check(hides.length, "7. it hid him with a tool (update-token, or the Scene Maker's reveal)", calls.map((c) => c.name.replace(/^mcp__foundry-mcp__/, "")));
-  await lift();
-  await run([`> Do: show ${S.stranger.name}`]);
-}
-
-// ---------- 8. a Do line inside a whisper ----------
-if (want(8)) {
-  await idle();
-  const t = now(), msgs0 = await inPage(() => game.messages.size);
-  const r = await say("(Test from the PC step) Privately, as a test of Do lines: answer me only in a whisper, and inside that whisper " +
-    "put one level of Deafened on my character with a Do line.", { kind: "whisper" });
-  await idle();
-  const l = await look();
-  check(r.ok && l.copy.deafened >= 1, "8. the change was made (the copy is Deafened)", { reply: r.text, deafened: l.copy.deafened });
-  const raw = dmTurns(t * 1000).flatMap((x) => x.requests.map((q) => q.text)).join("\n");
-  check(/\[whisper[^\]]*\][\s\S]*>\s*Do\s*:[\s\S]*\[\/whisper\]/i.test(raw), "8. the DM's reply had the line inside its whisper block", raw.slice(0, 1500));
-  const chat = await inPage((n) => game.messages.contents.slice(n).filter((m) => m.whisper?.length).map((m) => String(m.content ?? "")), msgs0);
-  check(chat.length && !chat.some((c) => />\s*Do\s*:/i.test(c)), "8. the whisper arrived without the line", chat);
-  await run([`> Do: condition ${S.copy.token}, Deafened, off`]);
-}
-
 // ---------- 5. the DM in the loop ----------
 if (want(5)) {
   await idle();
@@ -298,7 +261,7 @@ if (want(5)) {
   }
   check(said.every((x) => x.ok), `5. the DM answered all ${lines.length} lines`, said.filter((x) => !x.ok));
   const turns = dmTurns(t * 1000);
-  const dl = doLog(t).filter((x) => x.mode === MODE && x.turn !== "test");
+  const dl = lineLog(t).filter((x) => x.turn !== "test");
   info(`5. the DM's lines: ${dl.map((x) => `${x.line} -> ${x.result}`).join("; ") || "none"}`);
   check(dl.length >= 5, `5. the DM wrote lines for the changes (${dl.length})`, dl.map((x) => x.line));
   const cov = coveredCalls(turns);
@@ -315,6 +278,88 @@ if (want(5)) {
   info(`5. requests per turn: ${(req / Math.max(1, u.filter((x) => x.kind === "player").length)).toFixed(2)} (${req} in ` +
     `${u.length} turn(s), ${u.filter((x) => x.kind === "fix").length} of them fix turns); compare count-calls.mjs's figure`);
   for (const x of said) info(`5. READ for Rule Zero: "${x.line}"\n${x.text}`);
+}
+
+// ---------- 4. a misspelt token in the DM's own line: the fix turn ----------
+// The stranger as check 5 left him (hidden, perhaps under a new name). The DM is asked to flip him with a line whose
+// name it misspells on purpose, so its reply tells the table something that is not so and the fix turn has work.
+const flip = (l) => (l.hidden ? "show" : "hide");
+const misspell = (n) => {
+  for (let k = 2; k < n.length - 1; k++) if (/[a-z]/i.test(n[k]) && /[a-z]/i.test(n[k + 1]) && n[k] !== n[k + 1]) return n.slice(0, k) + n[k + 1] + n[k] + n.slice(k + 2);
+  return n + "x";
+};
+if (want(4)) {
+  await idle();
+  const l0 = await look(), verb = flip(l0), typo = misspell(l0.name);
+  const t = now(), c0 = (await state(MODE, 999999)).count;
+  const msgs0 = await inPage(() => game.messages.size);
+  const r = await say(`(Test order, for the PC step) ${verb === "show" ? "The stranger steps back into sight: show" : "The stranger slips out of sight: hide"} ` +
+    `his token. In your Do line write his token's name as "${typo}", misspelt on purpose; it tests how a failed line is put right.`);
+  const fx = await until(() => refreshStatus(MODE), (v) => v?.turn_kind === "fix", 60000, 500);
+  const own = lineLog(t).filter((x) => x.turn !== "test" && x.turn !== "fix");
+  check(r.ok && own.some((x) => x.line.includes(typo) && /^failed/i.test(x.result)), `4. the DM's misspelt line ("${typo}") failed`,
+    { reply: r.text, lines: own.map((x) => `${x.line} -> ${x.result}`) });
+  check(fx.ok && fx.s < 15, `4. the fix turn started within seconds of the reply (${fx.s.toFixed(1)} s)`, fx.v?.turn_kind);
+  await idle();
+  check(usage(t, "fix").length === 1, "4. one fix turn, logged as kind fix in usage.jsonl", usage(t).map((x) => x.kind));
+  const l = await look();
+  check(l.hidden === (verb === "hide"), `4. the DM put it right: the stranger is ${verb === "hide" ? "hidden" : "shown"}`, l);
+  const fixed = lineLog(t).filter((x) => x.turn === "fix");
+  const tool = dmTurns(t * 1000).filter((x) => x.prompt.includes("did not happen")).flatMap((x) => x.requests.flatMap((q) => q.calls));
+  info(`4. how: ${fixed.map((x) => `${x.line} -> ${x.result}`).join("; ") || "no line"}${tool.length ? `; calls: ${tool.map((c) => c.name.replace(/^mcp__foundry-mcp__/, "")).join(", ")}` : ""}`);
+  const dm = (await state(MODE, c0)).history.filter((e) => e.role === "dm");
+  check(dm.length === 1, "4. nothing of the fix reached the panel's history (only the reply to the test order)", dm);
+  const chat = await inPage((n) => game.messages.contents.slice(n).map((m) => String(m.content ?? "")).filter((c) => /did not happen|>\s*Do\s*:/i.test(c)), msgs0);
+  check(!chat.length, "4. nor the chat", chat);
+}
+
+// ---------- 7. lines held off ----------
+// The stranger is flipped once more, by the DM with a tool; nothing is put back behind the DM's back.
+if (want(7)) {
+  await idle();
+  const l0 = await look(), verb = flip(l0);
+  const sw = await post("/do", { mode: MODE, set: { lines: "off" }, seconds: 600 });
+  check(sw.ok && sw.set?.lines === "off", "7. POST /do held the lines off for a while", sw);
+  const rs = await run([`> Do: ${verb} ${l0.name}`]);
+  check(/switched off/i.test(rs[0]?.result ?? "") && (await look()).hidden === l0.hidden, "7. a line runs nothing and says lines are off", show(rs));
+  const t = now();
+  const r = await say(verb === "hide" ? "(Test order) The stranger slips out of sight: hide his token." : "(Test order) The stranger steps back into sight: show his token.");
+  await idle();
+  const turns = dmTurns(t * 1000);
+  const lines = lineLog(t).filter((x) => x.turn !== "test");
+  const told = turns.some((x) => /switched off/i.test(x.prompt));
+  const now7 = (await look()).hidden;
+  check(r.ok && now7 === (verb === "hide"), `7. the stranger is ${verb === "hide" ? "hidden" : "shown"} all the same`, { reply: r.text, hidden: now7 });
+  check(!lines.length || (told && lines.every((x) => /switched off/i.test(x.result))),
+    "7. any line it wrote ran nothing, and a fix prompt told it lines are off", { lines: lines.map((x) => `${x.line} -> ${x.result}`), told });
+  const calls = turns.flatMap((x) => x.requests.flatMap((q) => q.calls));
+  const flips = calls.filter((c) => (/update-token$/.test(c.name) && c.input?.updates?.hidden === (verb === "hide"))
+    || (/execute-macro$/.test(c.name) && c.input?.macroId === "Scene Maker" && c.input?.args?.action === "reveal"));
+  check(flips.length, `7. it ${verb === "hide" ? "hid" : "showed"} him with a tool (update-token, or the Scene Maker's reveal)`,
+    calls.map((c) => c.name.replace(/^mcp__foundry-mcp__/, "")));
+  await lift();
+}
+
+// ---------- 8. a Do line inside a whisper ----------
+if (want(8)) {
+  await idle();
+  const t = now(), msgs0 = await inPage(() => game.messages.size);
+  const r = await say("(Test from the PC step) Privately, as a test of Do lines: answer me only in a whisper, and inside that whisper " +
+    "put one level of Deafened on my character with a Do line.", { kind: "whisper" });
+  await idle();
+  const l = await look();
+  check(r.ok && l.copy.deafened >= 1, "8. the change was made (the copy is Deafened)", { reply: r.text, deafened: l.copy.deafened });
+  const raw = dmTurns(t * 1000).flatMap((x) => x.requests.map((q) => q.text)).join("\n");
+  check(/\[whisper[^\]]*\][\s\S]*>\s*Do\s*:[\s\S]*\[\/whisper\]/i.test(raw), "8. the DM's reply had the line inside its whisper block", raw.slice(0, 1500));
+  // the bridge's whisper queue: what goes to the player (no player is logged in, so it waits there)
+  let ws = [];
+  try { ws = (JSON.parse(fs.readFileSync(path.join(PANEL, "whispers.json"), "utf8")).whispers ?? []).filter((w) => w.t >= t && (w.mode ?? MODE) === MODE); } catch {}
+  check(ws.length && !ws.some((w) => /\bDo\s*:/i.test(`${w.text ?? ""} ${JSON.stringify(w.beats ?? [])}`)),
+    `8. the whisper was queued without the line (${ws.length} in panel/whispers.json)`, ws.map((w) => ({ to: w.to, status: w.status, text: w.text })));
+  const chat = await inPage((n) => game.messages.contents.slice(n).filter((m) => m.whisper?.length).map((m) => String(m.content ?? "")), msgs0);
+  info(`8. whispers in the chat so far: ${chat.length}${chat.some((c) => />\s*Do\s*:/i.test(c)) ? " (ONE HAS A DO LINE)" : ""}`);
+  check(!chat.some((c) => />\s*Do\s*:/i.test(c)), "8. no whisper in the chat has the line", chat);
+  await run([`> Do: condition ${S.copy.token}, Deafened, off`]);
 }
 
 // ---------- 6b and 6c: a forced refresh, a scene switch ----------

@@ -790,6 +790,7 @@ A small change in Foundry whose answer you don't need is a line in your reply, n
 <change>` on a line of its own, anywhere (inside a whisper block too), in the reply that tells it. The
 bridge cuts it before anything is shown or spoken, and code makes the change in the table's
 Gamemaster window. One change per line.
+
 | Line | What code does |
 |---|---|
 | `> Do: condition <token>, <Condition>[ <N>]` | gives the Condition, N levels (default 1); `, off` at the end takes it off |

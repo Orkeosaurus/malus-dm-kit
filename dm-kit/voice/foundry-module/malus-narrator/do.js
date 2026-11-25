@@ -65,9 +65,11 @@ export const FAILS = [
   /^the clock is switching\b/i, /^layer \d+ is empty\b/i,
   /\bis a player's token\b/i, /\bnothing changed\b/i,      // "meet: "Miri" is a player's token", "... nothing changed."
 ];
-export function macroResult(answer, action, op) {
+export function macroResult(answer, action, op, args = {}) {
   const text = String(answer ?? "").trim();
   if (!text) return "ok";
+  // ending the score when none plays: what the line wanted already holds
+  if (action === "score" && args?.end && /^no score music is playing\b/i.test(text)) return "ok";
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
   const told = (l) => /^No card yet\b/.test(l);             // meet's card line is advice, not a failure
   const bad = [lines[0], lines[lines.length - 1]].find((l) => !told(l) && FAILS.some((re) => re.test(l)));
@@ -244,7 +246,7 @@ export async function runLine(line, env) {
       const s = env.scenes.get?.(args.scene) ?? [...env.scenes].find((x) => lc(x.name) === lc(args.scene));
       if (s && sceneSpace(s) !== space) return `refused: "${s.name}" is a ${sceneSpace(s)} scene: a ${space} line never touches it`;
     }
-    return macroResult(await m.execute({ args, ...args }), line.action, lc(a.op) || null);
+    return macroResult(await m.execute({ args, ...args }), line.action, lc(a.op) || null, args);
   }
   return `failed: no such form "${form}"`;
 }

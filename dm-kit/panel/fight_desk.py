@@ -38,7 +38,7 @@ KINDS = ("player", "raw", "roll")     # what the desk takes during its fight (a 
 # The first list (the brief, "Its own process and its own rules"), by the start of a line in dm-kit\CLAUDE.md
 SECTIONS = [
     "## RULE ZERO", "## Your voice", "- **Strangers by what the eye can tell", "**Danger, fairly",
-    "**PC against PC", "**Fortune, Resolve and Resilience", "**Psychology", "## Rules: how we resolve things",
+    "**Fortune, Resolve and Resilience", "**Psychology", "## Rules: how we resolve things",
     "## Combat: you run Foundry's combat tracker", "## Private whispers", "## Narrator voice",
     "- **No debuffs.**", "- Open a fight by saying", "- Once blades are out",
     "- **An NPC that moves must really get there**", "- **Dead NPCs", "**Status.**", "| `where", "| `cast",
