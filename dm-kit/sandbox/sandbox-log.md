@@ -10,6 +10,6 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
   two offstage clocks, the visible threat clock "Sandbox: The river rises".
 
 ## Tests tried
-(none yet)
+(none yet on the card)
 
 ## Notes
