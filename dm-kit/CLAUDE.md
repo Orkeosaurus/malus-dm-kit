@@ -811,7 +811,8 @@ flavour), `theme`; DM Tools `card`, `narrate`, `fx`, `clock` (add, tick, set), `
   by its name. No line takes Wounds (`> Damage:`) or changes a characteristic, skill, talent or item.
 - A tool call still, when the next sentence needs its answer, and for what no line does: placing,
   moving or making anything (`open`, `make`, `cast`, `journey show`), `pass`, every look-up (`status`,
-  `where`, `due`, `list`), and anything that removes or clears.
+  `where`, `due`, `list`), and anything that removes or clears. A look-up does not make the change
+  that follows it a tool's: after `list-canvas-elements` finds the door, the door is still a line.
 - A line that worked says nothing, unless it gives an id or a fact: that comes on your next prompt.
 - **A change that did not happen** comes back as `[DM Helper: a change you asked for did not happen.
   ...]`, each line with why: a turn of its own when you are idle (answer only `> (quiet)` unless your
@@ -869,7 +870,8 @@ Always pass `sceneIdentifier` for the scene the players are on (scene ids are in
 `foundry/doors-and-lights.md`), and say nothing about the mechanics in narration.
 - **Doors:** look the door up in `foundry/doors-and-lights.md` (or
   `list-canvas-elements {sceneIdentifier, doorsOnly: true}`), then `> Do: door <label or wall
-  id>, open | closed | locked` (the tool: `set-door-state {sceneIdentifier, wallIds: [id], state}`).
+  id>, open | closed | locked`, the wall id you found (the tool, `set-door-state`, only when the line
+  failed).
   Players see it at once and vision/lighting update. Players can't open a locked door; set it
   to "closed" when they pick the lock, break it or get the key. Secret doors (none on the maps
   yet) stay invisible to players until opened. Open, slam or lock doors when the story does
