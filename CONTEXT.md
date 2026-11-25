@@ -191,3 +191,9 @@ _Avoid_: the system, scripts, automation (on its own)
 The DM working a rule out in its own reply: reading the book, rolling, setting a number with a tool.
 Neither the system nor our code does it.
 _Avoid_: manually, narrated
+
+**Round counter**:
+Foundry's combat tracker running outside a fight, so the system's round-end rules fire by themselves.
+It has no initiative, no turn order and no Advantage; only the DM moves it on. If a fight breaks out,
+the same counter becomes the fight (Dustin, 2026-11-25).
+_Avoid_: combat, encounter (Foundry's word for any tracker), structured time
