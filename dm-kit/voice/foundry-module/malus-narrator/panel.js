@@ -6,7 +6,7 @@ import { pcOf, pcNameOf, tutorialCopyOf, gmPCPlayerOnline, isPC } from "./party.
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
-import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName } from "./offers.js";
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
 // What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
@@ -376,12 +376,12 @@ async function replay(index) {
 }
 
 let privateOn = false;   // the Private button: the next message goes to the DM only
-async function send(text, kind = "player") {
+async function send(text, kind = "player", more = {}) {   // more: a roll's fields for the roll desk (offers.js rollFields)
   text = text.trim();
   if (!text) return;
   if (vn && kind === "player") vnClose();   // answering mid-reply: show the rest in the log
   const extra = kind === "whisper" ? { from: `${game.user.name} (${pcNameOf(game.user)})`, pc: pcNameOf(game.user), in_log: true,
-    user_id: game.user.id } : kind === "player" ? { user_id: game.user.id } : {};   // user_id: only its sender's panel
+    user_id: game.user.id } : kind === "player" || kind === "roll" ? { user_id: game.user.id } : {};   // user_id: only its sender's panel
   // shows a whisper (private.js); a typed line's sender is who the gatekeeper answers (gate.py). Over the relay the
   // table GM's window puts the socket's sender here, never what the body says.
   // say who is acting (sandbox and campaign alike, 2026-11-20): the DM gets one stream from every login
@@ -390,7 +390,7 @@ async function send(text, kind = "player") {
     text = `[As ${who}${game.user.isGM ? "" : `, played by ${game.user.name}`}] ${text}`;
   }
   const sight = kind === "player" || kind === "whisper" ? sightOf(pc()) : null;   // what this PC can see (view.js)
-  try { await api("/say", { text, kind, story_box: vnOn(), ...extra, ...(sight ? { sight } : {}) }); poll(); }
+  try { await api("/say", { ...more, text, kind, story_box: vnOn(), ...extra, ...(sight ? { sight } : {}) }); poll(); }
   catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
 }
 
@@ -417,6 +417,17 @@ async function quickRoll(q) {
   } catch (err) {
     if (err) console.warn("Malus DM | roll cancelled or failed", err);
   }
+}
+
+// the skill or characteristic a test rolled, by its name on the sheet ("Perception", "Melee (Basic)", "Toughness")
+function skillOf(test) {
+  const pd = test.preData ?? test.data?.preData ?? {};
+  if (pd.skillName) return pd.skillName;
+  if (test.item?.type === "skill") return test.item.name;
+  const ch = pd.characteristic ?? test.characteristicKey;
+  const label = ch && game.wfrp4e?.config?.characteristics?.[ch];
+  if (label) return game.i18n?.localize?.(label) ?? label;
+  return String(test.context?.title ?? test.item?.name ?? "").replace(/\s+-\s+.*$/, "").replace(/\s+test$/i, "").trim();
 }
 
 function describe(test) {
@@ -463,7 +474,8 @@ function parseTests(text) {
     const m = line.trim().match(/^>\s*\**\s*Test(?:\s+for\s+([^:*]+?))?\s*\**\s*:\s*\**\s*(.+)$/i);
     if (!m) continue;
     const parts = m[2].replace(/\*+/g, "").split(/\s*[,;]\s*(?![^()]*\))/);
-    const t = { who: m[1]?.trim() ?? "", name: parts.shift().trim(), difficulty: "challenging", modifier: 0, slBonus: 0, notes: [] };
+    const t = { who: m[1]?.trim() ?? "", name: parts.shift().trim(), difficulty: "challenging", modifier: 0, slBonus: 0, notes: [],
+      line: line.trim() };   // the line as the DM wrote it: the roll desk finds its test by it (offers.js rollFields)
     const at = attackTarget(t.name);   // "Attack on Bandit 2": fights by code resolves it against that token
     if (at.on && isAttackName(at.name)) { t.name = at.name; t.on = at.on; }
     for (let p of parts) {
@@ -642,7 +654,7 @@ async function rollWorld(w) {
   try {
     const r = await new Roll(w.formula).evaluate();
     await r.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `For the DM: ${w.label}` });
-    send(`${actor.name} rolled ${w.formula} for ${w.label}: ${r.total}`, "roll");
+    send(`${actor.name} rolled ${w.formula} for ${w.label}: ${r.total}`, "roll", { src: "world" });   // the DM's, never the roll desk's
   } catch (err) { console.warn("Malus DM | world roll failed", err); }
 }
 
@@ -680,6 +692,7 @@ function drawPending() {
 
 // keep the pending list in step with the conversation: a DM reply sets it, rolling one clears it
 function trackPending(e) {
+  if (e.role === "dm" && e.desk === "roll") return;   // the roll desk's telling asks for nothing: other PCs keep their buttons
   if (e.role === "dm") {   // the rest of a reply after its early beat adds to the buttons instead of replacing them
     const t = parseTests(e.text), w = parseWorldRolls(e.text);
     pending = e.follows ? [...pending, ...t] : t;
@@ -1039,12 +1052,20 @@ export function initPanel() {
         drawPending();
         return;
       }
-      send(describe(test), "roll");
+      const text = describe(test);
+      let fields = {};
+      try {   // what the dice gave, for the roll desk (roll_desk.py); without them the roll goes to the DM as before
+        fields = rollFields({ actor: test.actor.name, skill: skillOf(test), result: test.result, offer: offerOf(pending, text),
+          reroll: !!(test.context?.fortuneUsedReroll || test.context?.fortuneUsedAddSL || test.context?.reroll) });
+      } catch (e) { console.warn("Malus DM | roll fields", e); }
+      send(text, "roll", fields);
     } catch (e) { console.warn("Malus DM | couldn't send roll", e); }
   });
   // for the PC step's test (dm-kit/build-test/roll-offers): feed made-up entries to the offer tracking, read the buttons
   globalThis.MalusOffers = {
     build: "roll-offers 2026-11-20",
+    rollDesk: "roll-desk 2026-11-25",   // the roll desk's fields (issue #54): what a roll of this text would send
+    fields: (actor, skill, result, text) => rollFields({ actor, skill, result, offer: offerOf(pending, text) }),
     pc: () => pc()?.name ?? null,
     feed: (e) => { trackPending(e); return globalThis.MalusOffers.buttons(); },
     buttons: () => [...(el?.querySelectorAll(".mdm-preset button") ?? [])].map((b) => b.textContent.trim()),

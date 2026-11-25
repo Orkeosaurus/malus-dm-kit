@@ -278,7 +278,8 @@ class Gather:
             return "held" if self.lines else "went"
 
     def roll(self, item, now):
-        """A roll result (never "Combat started") is about to start a turn: the held lines go with it, in one turn."""
+        """A roll result (never "Combat started"), or a batch of one test's results, is about to start a turn: the held
+        lines go with it, in one turn."""
         with self.lock:
             if self.lines:
                 self._let_go("a roll came", now, extra=item)
@@ -406,9 +407,10 @@ class Gather:
 
     def _let_go(self, why, now, extra=None):
         lines, self.lines = self.lines, []
-        items = [l["item"] for l in lines] + ([extra] if extra is not None else [])
+        rolls = expand(extra) if extra is not None else []     # one roll, or one test's rolls together (roll desk)
+        items = [l["item"] for l in lines] + rolls
         ms = int(round(max(0.0, now - lines[0]["t"]) * 1000))
-        rec = {"t": round(now, 3), "lines": len(lines), "rolls": 1 if extra is not None else 0,
+        rec = {"t": round(now, 3), "lines": len(lines), "rolls": len(rolls),
                "who": [l.get("name") or l.get("pc") or l.get("key") for l in lines], "waited_for": list(self.waited),
                "why": why, "ms": ms}
         self.last = rec

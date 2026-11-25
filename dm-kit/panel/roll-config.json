@@ -1,0 +1,18 @@
+{
+ "rolls": {"tutorial": "haiku", "campaign": "sonnet"},
+ "nudges": {"tutorial": "sonnet", "campaign": "sonnet"},
+ "watches": {"tutorial": "sonnet", "campaign": "sonnet"},
+ "wait_seconds": 90,
+ "tell_timeout_seconds": 12,
+ "per_hour": 120,
+ "sections": [
+  "## RULE ZERO",
+  "## Your voice",
+  "- **Strangers by what the eye can tell",
+  "- Be truthful with the players",
+  "**When to roll",
+  "**Fortune, Resolve and Resilience",
+  "## Private whispers",
+  "## Narrator voice"
+ ]
+}

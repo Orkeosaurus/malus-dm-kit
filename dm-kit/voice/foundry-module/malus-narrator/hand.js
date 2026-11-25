@@ -97,7 +97,7 @@ export async function runChore(ch, env) {
   if (ch?.kind === "post") {
     const text = String(a.text ?? "").trim();
     if (!text) return "failed: nothing to post";
-    await env.post(helpMessage(text, a.to));
+    await env.post(helpMessage(text, a.to, a.whisper));   // whisper: user ids (the roll desk's unasked roll: that player)
     return "posted";
   }
   if (ch?.kind === "request") return runRequest(ch, env);
@@ -115,8 +115,9 @@ export async function runChore(ch, env) {
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const helpCard = (text, to) => `<div class="malus-help">${to ? `<span class="mh-to">${esc(to)}:</span> ` : ""}${esc(text)}</div>`;
 const OOC = 1;                       // CONST.CHAT_MESSAGE_STYLES.OOC in Foundry 12 to 14
-const helpMessage = (text, to) => ({ speaker: { alias: "Table help" }, content: helpCard(text, to), style: OOC,
-  flags: { world: { malusDM: true, kind: "help" } } });
+export const helpMessage = (text, to, whisper) => ({ speaker: { alias: "Table help" }, content: helpCard(text, to), style: OOC,
+  flags: { world: { malusDM: true, kind: "help" } },
+  ...(Array.isArray(whisper) && whisper.filter(Boolean).length ? { whisper: whisper.filter(Boolean).map(String) } : {}) });
 export const VOLUME_MAX = 60, VOLUME_MIN = 10, VOLUME_STEP = 10;   // the narrator must stay clear of the music
 
 // The logins hand.js tells the bridge about: {id, name, pc, owner}. owner: a GM login, or a player of the PC played

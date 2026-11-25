@@ -490,6 +490,41 @@ def check_fight(c, st, guide=None, config=None, head=None, get=get_json):
                   f"{where['campaign']}.")
 
 
+def check_rolls(c, st, guide=None, config=None, head=None, get=get_json):
+    """The roll desk (2026-11-25, brief haiku-rolls-nudges-alerts.md, issue #54): every section its instructions are cut
+    from is still in the DM's guide and its head file is there, read from the files (so it shows with the bridge down
+    too); the bridge's own cut when it runs; and where its switch sends rolls. Never red: every roll can go to the DM."""
+    import roll_desk as RD
+    name = "Roll desk (Haiku tells rolls)"
+    config = config or os.path.join(HERE, "roll-config.json")
+    if not os.path.exists(config):
+        return None
+    rc = RD.load_config(config)
+    off = "Nothing to do before play: every roll goes to the DM tonight. Tell Claude."
+    try:
+        _, missing = RD.system_text(guide or os.path.join(DM_DIR, "CLAUDE.md"),
+                                    head or os.path.join(DM_DIR, "roll", "HEAD.md"), rc["sections"])
+    except OSError as e:
+        return result("rolls", name, "warn", f"The roll desk's files could not be read ({e.__class__.__name__}: the guide "
+                      "or roll\\HEAD.md), so every roll goes to the DM tonight.", off)
+    if missing:
+        return result("rolls", name, "warn", "The DM's guide no longer has " + "; ".join(f'"{m}"' for m in missing)
+                      + ", so every roll goes to the DM tonight.",
+                      "Nothing to do before play. Tell Claude: the list in panel\\roll-config.json must match the guide.")
+    if st.get("health") is not None:
+        try:
+            r = get(c["bridge_url"] + "/rolldesk") or {}
+            err = (r.get("check") or {}).get("error") or "; ".join((r.get("check") or {}).get("missing") or [])
+        except Exception:
+            err = None                    # the bridge's own line says when it doesn't answer
+        if err:
+            return result("rolls", name, "warn", f"The bridge could not cut the roll desk's instructions ({err}), so every "
+                          "roll goes to the DM tonight.", off)
+    where = {m: "the roll desk" if RD.switch(rc, m) == "haiku" else "the DM" for m in ("tutorial", "campaign")}
+    return result("rolls", name, "ok", f"Ready: sandbox rolls go to {where['tutorial']}, campaign rolls to "
+                  f"{where['campaign']} (a test with no roll brief always goes to the DM).")
+
+
 def check_gather(c, st, config=None, logfile=None):
     """Gathering the table (2026-11-25, brief gather-table.md, issue #57): the wait setting and the last hold, read from
     the files (panel\\gather-config.json, logs\\gather.log), so it shows with the bridge down too. Never red: lines
@@ -620,7 +655,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
-         "local", "hand", "gate", "fight", "gather", "do", "space", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "gather", "do", "space", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -629,7 +664,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "hand": check_hand,
-        "gate": check_gate, "fight": check_fight, "gather": check_gather, "do": check_do,
+        "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
         "space": check_space,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }

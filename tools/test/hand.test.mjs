@@ -142,6 +142,15 @@ test("a post chore posts the answer from Table help, flagged so nothing forwards
   assert.equal((await hand.runChore({ kind: "post", args: { text: "" } }, { post: async () => {} })).startsWith("failed"), true);
 });
 
+test("a post chore with whisper ids goes to those logins alone (the roll desk's unasked roll, issue #54)", async () => {
+  const posted = [];
+  await hand.runChore({ kind: "post", mode: "tutorial", args: { text: "The DM didn't ask for that roll.", to: "Sable", whisper: ["uA"] } },
+    { post: async (m) => posted.push(m) });
+  assert.deepEqual(posted[0].whisper, ["uA"]);
+  await hand.runChore({ kind: "post", mode: "tutorial", args: { text: "Press T.", to: "Dana" } }, { post: async (m) => posted.push(m) });
+  assert.equal("whisper" in posted[1], false, "a post with no ids is for the whole table, as before");
+});
+
 test("music requests: next falls back to the plain skip, volume stays between 10 and 60, want, fit and stop", async () => {
   const posted = [];
   const run = async (request, arg = "", vol = 30) => {

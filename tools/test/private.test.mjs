@@ -111,3 +111,18 @@ test("the fight desk's lines are never shown, whoever looks (issue #33)", () => 
   assert.equal(forViewer([plain], SABLE)[0], plain);            // anything else is left as it is
 });
 
+
+test("the roll desk's brief and hand-back are never shown either (issue #54)", () => {
+  const e = { role: "dm", t: 11, text: "The door.\n\n> Test for Miri: Pick Lock\n\n[roll brief]\nPass: it opens\nFail: it holds\n[/roll brief]",
+    beats: [{ text: "The door.", say: "The door." }, { text: "", say: "", rules: "Test for Miri: Pick Lock" },
+      { text: "[roll brief]\nPass: it opens\nFail: it holds", say: "" }, { text: "[/roll brief]", say: "" }] };
+  const back = { role: "dm", t: 12, text: "> Desk: to the DM a question", beats: [{ text: "", say: "", rules: "Desk: to the DM a question" }] };
+  for (const viewer of [SABLE, GM, null]) {
+    const [a, b] = forViewer([e, back], viewer);
+    assert.equal(a.text, "The door.\n\n> Test for Miri: Pick Lock");
+    assert.deepEqual(a.beats.map((x) => x.text || x.rules), ["The door.", "Test for Miri: Pick Lock"]);
+    assert.equal(b.text, "");
+  }
+  assert.equal(hideDesk("A.\n[roll brief]\nPass: never closed"), "A.");
+  assert.equal(hideDesk("A.\n[roll brief]\nPass: x\n[/fight brief]\nB."), "A.", "a brief closes only on its own tag");
+});

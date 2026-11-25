@@ -120,3 +120,34 @@ test("namesIn splits the for part", () => {
 test("no PC played here gets nothing", () => {
   assert.ok(!O.offerFor(offers("> Test: Cool, Challenging")[0], undefined));
 });
+
+// ---------- the roll desk's fields (issue #54) ----------
+test("a roll's fields: what the dice gave and the offer it answers (issue #54)", () => {
+  const t = offers("> Test for Miri and Lambert: Perception, Hard (-20)");
+  t[0].line = "> Test for Miri and Lambert: Perception, Hard (-20)";
+  const text = "Miri rolled Perception Test: 23 against 30, +1 SL, Success.";
+  const offer = O.offerOf(t, text);
+  assert.equal(offer, t[0]);
+  const f = O.rollFields({ actor: MIRI, skill: "Perception", result: { roll: 23, target: 30, SL: "+1", outcome: "success" }, offer });
+  assert.deepEqual(f, { src: "test", actor: MIRI, skill: "Perception", sl: 1, success: true, critical: false, fumble: false,
+    reroll: false, roll: 23, target: 30,
+    offer: { asked: true, line: "> Test for Miri and Lambert: Perception, Hard (-20)", names: ["miri", "lambert"], everyone: false,
+      left: ["lambert"] } });
+  const fail = O.rollFields({ actor: LAMBERT, skill: "Perception", result: { roll: 88, target: 30, SL: "-6", outcome: "failure",
+    fumble: "Fumble" }, offer: null });
+  assert.equal(fail.success, false);
+  assert.equal(fail.sl, -6);
+  assert.equal(fail.fumble, true);
+  assert.deepEqual(fail.offer, { asked: false });
+});
+
+test("no offer for a roll the PC was not asked for, has already made, or of an attack", () => {
+  const t = offers("> Test for Lambert: Perception\n> Test for Miri: Attack on Bandit 2");
+  t[1].on = "Bandit 2";
+  assert.equal(O.offerOf(t, "Miri rolled Perception: 23 against 30, +1 SL, Success."), null);
+  assert.equal(O.offerOf(t, "Miri rolled Attack: 23 against 30, +1 SL, Success."), null);
+  O.markRolled(t, "Lambert rolled Perception: 23 against 30, +1 SL, Success.");
+  assert.equal(O.offerOf(t, "Lambert rolled Perception: 41 against 30, -1 SL, Failure."), null);   // a reroll: the bridge knows it
+  const all = offers("Everyone listens.\n> Test for everyone: Perception");
+  assert.deepEqual(O.leftOf(all[0], MIRI), []);                                                     // the bridge knows who is here
+});

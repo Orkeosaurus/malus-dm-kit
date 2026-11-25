@@ -1,8 +1,8 @@
 # Brief: Haiku tells roll results, quiet nudges and tripped watches
 
-Status: READY TO BUILD, not queued (Dustin or the coordinator places it). Dustin answered "recc" to
-all eight questions on 2026-11-23, 4:12 AM ET, so every recommended answer under "Decisions" is his
-decision: do not re-ask.
+Status: Build 1 BUILT in the cloud 2026-11-25 (Opus build thread), waiting for its PC
+step; Build 2 not started. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
+every recommended answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #54 (opened 2026-11-23).
 Thread: "Design moving rolls, nudges and alerts to Haiku" (design, Fable, 2026-11-23).
 Asked by Dustin 2026-11-23: "roll results quiet nud[g]es and alerts on haiku sound good", after the
@@ -300,6 +300,49 @@ or which push was used.
   says yes (decision 7).
 - A telling is checked by code and delivered whole; the hand-back shows nothing.
 - The names: "the roll desk", `[roll brief]`, `[if quiet]`, `> Desk: to the DM`.
+
+### Readings Build 1 chose (2026-11-25, not Dustin's decisions; tell him if asked)
+
+- **`combat.js` and `fight.js` are not touched.** Their rolls send no `src`, and a roll with no `src`
+  goes to the DM as today, so nothing changes for them. The round-end and NPC card design (#68) was
+  being drafted in another thread on those files ("keep clear of it").
+- **The bridge keeps its own list of open tests**, read from the DM's raw reply (`> Test` lines and
+  their briefs). A reply with story or a test line replaces the list; an out-of-character answer
+  with neither keeps it. A roll of a test from the reply before goes to the DM ("a late roll").
+- **A roll that comes while a turn runs waits for the turn's end**, when its reply has said which
+  tests are open; then it is routed.
+- **A reroll is found by the bridge**: the same PC rolling a test already told is told again as the
+  result that stands (the panel's offer is gone by then, so the panel's flag is only a hint).
+- **A test for everyone waits for the PC of every login on that map**, a PC played from a GM window
+  too, and for those the panel says have still to roll; when `hand.js` has gone quiet, for every PC it
+  last named. A PC who rolls after the telling is told alone ("a late roller").
+- **Only a line on its way to the DM ends the wait** (a typed line, a whisper, chat the screen sends
+  on). Table chat held for the digest and lines Table help answers don't, so "rolling now" in chat
+  never splits a test.
+- **A reply that is only a private whisper keeps the open tests**, like an out-of-character answer.
+- **The desk hears only what the players could see**: its digest leaves out hidden tokens, doors only
+  the GM touched, offstage clocks and wages, NPCs' Wounds, conditions and kit, and posts nobody typed.
+  The DM's own digest keeps them all.
+- **A test is dealt with once**: the wait running out, a typed line and the last roller can come at the
+  same moment, and only the first lets it go. When a telling fails, a roll that came during it goes to
+  the DM too, never to a telling of its own.
+- **The desk's prompt leaves out** the "Hidden from" line of what the roller can see and a
+  stranger's real name, so Haiku can't give either away. Code also refuses a telling with a PC's
+  voice tag (any PC the bridge knows of, a PC whose player has no login too), a `> Do` or `> Fight:`
+  line, a whisper to someone who didn't roll, or over 150 words.
+- **The roll desk's on-line goes once per conversation** (`roll_said_for` in the state file), so a
+  fresh conversation is told again and a long one is not reminded every turn.
+- **An unasked roll's Table help** is whispered to that player's own login, at most once in ten
+  minutes per player.
+- **The guide's part is its own heading**, "## The roll brief", just before "## Combat", so the fight
+  desk's cut of "## Rules" never carries it. It came to about 30 lines, the key list being one key a line.
+- **A critical or a fumble with no line for it goes to the DM**, as a result the brief doesn't cover.
+- **A key that lost its colon** ("Pass +2 the door", or `Fail` alone on its line) makes the brief
+  unreadable, so the test goes to the DM, rather than being read as part of the line above.
+- **A skill matches only itself or its speciality**: "Melee" is "Melee (Basic)", "Charm" is not
+  "Charm Animal".
+- `GET /rolldesk` and `POST /rolldesk {mode, set: "sonnet", wait, timeout, seconds}` or `{kill: true}`
+  are the PC test's view and switches, never written to `roll-config.json`.
 
 ## Meets other builds
 

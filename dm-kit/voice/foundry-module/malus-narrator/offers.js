@@ -105,3 +105,39 @@ export function markRolled(offers, text) {
   }
   return offers.filter((t) => t.everyone || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
 }
+
+// ---------- the roll desk's fields (issue #54, brief project-files/briefs/haiku-rolls-nudges-alerts.md, Build 1) ----------
+// A roll goes to the bridge with what the dice gave as fields, so code (never a model) picks the DM's lines for it.
+
+// The offer a roll answers, read before markRolled clears it: the roller's own open share of an offer of that test.
+export function offerOf(offers, text) {
+  const r = rollOf(text);
+  if (!r) return null;
+  return (offers ?? []).find((t) => !t.on && norm(r.what).includes(norm(t.name)) && offerFor(t, r.who)) ?? null;
+}
+
+// The PCs (first names) a named offer still waits for besides the roller; an offer for everyone names none (the
+// bridge knows who is logged in).
+export function leftOf(offer, actorName) {
+  if (!offer || offer.everyone) return [];
+  const me = firstName(actorName);
+  return (offer.names ?? []).map(firstName).filter((n) => n && n !== me && !(offer.done ?? []).includes(n));
+}
+
+const num = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+
+// The fields of one rolled test: {src: "test", actor, skill, sl, success, critical, fumble, reroll, roll, target,
+// offer: {asked, line?, names?, everyone?, left?}}. result is the system's test.result; skill the skill or characteristic
+// rolled.
+export function rollFields({ actor, skill, result, reroll, offer }) {
+  const r = result ?? {};
+  const outcome = String(r.outcome ?? "").toLowerCase();
+  return {
+    src: "test", actor: String(actor ?? ""), skill: String(skill ?? ""),
+    sl: num(String(r.SL ?? "").replace(/^\+/, "")),
+    success: outcome === "success" ? true : outcome === "failure" ? false : null,
+    critical: !!r.critical, fumble: !!r.fumble, reroll: !!reroll, roll: num(r.roll), target: num(r.target),
+    offer: offer ? { asked: true, line: String(offer.line ?? ""), names: [...(offer.names ?? [])], everyone: !!offer.everyone,
+      left: leftOf(offer, actor) } : { asked: false },
+  };
+}

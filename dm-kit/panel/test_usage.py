@@ -185,6 +185,25 @@ class Report(unittest.TestCase):
             self.assertIn(want, out)
         self.assertAlmostEqual(float(out.rsplit("$", 1)[1]), round(4 * one + (5 * 2.00 + 50_000 * 0.10 + 200 * 10.00) / 1e6, 2))
 
+    def test_roll_desk(self):
+        """The roll desk's tellings (issue #54) are their own lines, never DM turns."""
+        t0 = time.mktime((2026, 11, 25, 21, 0, 0, 0, 0, -1))
+        mk = lambda dt, **kw: {"t": t0 + dt, "mode": "tutorial", **kw}
+        haiku = {"model": "claude-haiku-5-5", "requests": 1, "input": 10, "cache_read": 5_000, "cache_write": 0, "output": 120,
+                 "ctx": 5_200}
+        lines = [mk(0, kind="roll:tell", rolls=1, since_roll=3.2, **haiku),
+                 mk(10, kind="roll:tell", rolls=2, since_roll=5.0, **haiku),
+                 mk(20, kind="roll:back", rolls=1, since_roll=12.4, failed="slower than 12 s", **haiku),
+                 mk(21, kind="roll", model="claude-sonnet-5-5", requests=1, input=5, cache_read=50_000, output=200)]
+        s = UR.summarize(lines)["tutorial"]
+        self.assertEqual((s["turns"], s["kinds"]), (1, {"roll": [1, 1]}), "a telling is not a DM turn")
+        r = s["rolls"]
+        self.assertEqual((r["tell"], r["back"], r["rolls"], r["since"]), (2, 1, 4, [3.2, 5.0]))
+        out = UR.render(UR.summarize(lines), "Night")
+        for want in ("roll desk: 2 told (4 result(s) in all), 1 back to the DM; roll to telling median 4.1 s, longest "
+                     "5.0 s", "back: 21:00 slower than 12 s"):
+            self.assertIn(want, out)
+
     def test_changes_by_code(self):
         """The Do lines (issue #56): do.log's lines, the fix turns and the state blocks, and requests per player turn."""
         t0 = time.mktime((2026, 11, 25, 20, 0, 0, 0, 0, -1))

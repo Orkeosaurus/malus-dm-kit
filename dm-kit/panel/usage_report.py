@@ -26,6 +26,11 @@ Changes by code (2026-11-25, brief project-files/briefs/do-lines.md, issue #56):
 logs/do.log beside usage.jsonl (one line per line run, one per fix turn, one per table state block): lines run,
 ok, failed and refused by form, the fix turns (kind "fix" in usage.jsonl) and their cost, the state blocks handed
 over, and the requests per player turn, so a night before and a night after read off one report.
+
+The roll desk (2026-11-25, brief project-files/briefs/haiku-rolls-nudges-alerts.md, issue #54): one line per telling,
+kind "roll:tell" (told to the table) or "roll:back" (handed back or refused: the DM answered it, and that turn is a
+"roll" turn as before). They give the tellings, the hand-backs with why, the seconds from roll to telling, the
+tokens and the dollars; none of it counts as a DM turn.
 """
 import datetime as dt
 import json
@@ -41,6 +46,7 @@ PRICES = {
 HAND = "hand:"            # the table hand's kinds (table_hand.py)
 FIGHT = "fight:"          # the fight desk's turns (fight_desk.py); its close line is kind "fight"
 FIGHT_HOW = (("ended", "ended"), ("handback", "handed back"), ("failed", "failed"))
+ROLL = "roll:"            # the roll desk's tellings (roll_desk.py): roll:tell, roll:back
 TURN_KINDS = ("player", "roll", "raw", "alert", "quiet", "handover", "startup", "fix")
 PLAYER_KINDS = ("player", "roll", "raw")   # a turn that answers someone at the table
 NIGHT_STARTS = 6          # a night runs from 06:00 to 06:00, so a game past midnight is one night
@@ -116,6 +122,9 @@ def summarize(lines):
             continue
         if kind.startswith(FIGHT) or kind == "fight":
             _fight(s, rec, kind)
+            continue
+        if kind.startswith(ROLL):
+            _roll(s, rec, kind[len(ROLL):])
             continue
         if kind == "refresh":
             s["refreshes"].append(rec)
@@ -234,6 +243,27 @@ def _fight(s, rec, kind):
         f["dollars"] += total
 
 
+def _roll(s, rec, how):
+    """One roll desk telling into its mode's summary: told ("tell") or the DM's after all ("back")."""
+    r = s.setdefault("rolls", {"tell": 0, "back": 0, "rolls": 0, "since": [], "whys": [], "dollars": 0.0, "unpriced": 0,
+                               "tokens": {"input": 0, "cache_read": 0, "cache_write": 0, "output": 0}, "peak": 0})
+    r[how] = r.get(how, 0) + 1
+    r["rolls"] += int(rec.get("rolls") or 0)
+    if how == "tell" and isinstance(rec.get("since_roll"), (int, float)):
+        r["since"].append(rec["since_roll"])
+    if how != "tell":
+        r["whys"].append(f"{_hm(rec['t'])} {rec.get('failed') or '?'}")
+    for t in r["tokens"]:
+        r["tokens"][t] += int(rec.get(t) or 0)
+    if isinstance(rec.get("ctx"), (int, float)):
+        r["peak"] = max(r["peak"], rec["ctx"])
+    total, _ = cost(rec)
+    if total is None:
+        r["unpriced"] += 1
+    else:
+        r["dollars"] += total
+
+
 def _k(n):
     return f"{n / 1e6:.2f}M" if n >= 1e6 else f"{round(n / 1000)}K"
 
@@ -349,6 +379,19 @@ def render(summary, title, do=None):
             for why in f["whys"]:
                 lines.append(f"    failed: {why}")
             grand += f["dollars"]
+        r = s.get("rolls")
+        if r:
+            t = r["tokens"]
+            since = sorted(r["since"])
+            lines.append(f"  roll desk: {r['tell']} told ({r['rolls']} result(s) in all), {r['back']} back to the DM"
+                         + (f"; roll to telling median {_median(since):.1f} s, longest {since[-1]:.1f} s" if since else ""))
+            lines.append(f"    tokens: cache read {_k(t['cache_read'])}, cache written {_k(t['cache_write'])}, "
+                         f"input {_k(t['input'])}, output {_k(t['output'])}; peak {_k(r['peak'])}; "
+                         f"API-equivalent ${r['dollars']:.2f}"
+                         + (f" ({r['unpriced']} unpriced)" if r["unpriced"] else ""))
+            for why in r["whys"][:10]:
+                lines.append(f"    back: {why}")
+            grand += r["dollars"]
     lines.append("")
     lines.append(f"Night total, API-equivalent: ${grand:.2f}")
     return "\n".join(lines)

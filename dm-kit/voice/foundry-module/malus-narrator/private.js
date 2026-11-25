@@ -15,13 +15,14 @@ export const FIGHT_LINE = /^\[Fight, from the DM Helper\./;
 
 const placeholder = (e) => ({ role: "hidden", text: "", t: e?.t });
 
-// The fight desk's own lines (issue #33, dm-kit/panel/fight_desk.py): the bridge cuts the DM's [fight brief] block and
-// the desk's "> Fight: to the DM <reason>" line before anything is shown; this is every panel's own net, so neither is
-// ever drawn, put on a gold button or shown in a beat of the dialogue box.
-const BRIEF = /\[\s*fight\s+brief\s*\][\s\S]*?(?:\[\s*\/\s*fight\s+brief\s*\]|$)/gi;
-// (">" optional: a beat's rules lines come without it; no narration line starts "Fight: to the DM")
-const BACK = /^[ \t]*>?[ \t]*\**[ \t]*Fight[ \t]*:[ \t]*\**[ \t]*to[ \t]+the[ \t]+DM\b.*$/gim;
-const DESK = /fight\s+brief|Fight\s*:\s*\**\s*to\s+the\s+DM/i;
+// The desks' own lines: the bridge cuts the DM's [fight brief] block (issue #33, dm-kit/panel/fight_desk.py) and its
+// [roll brief] block (issue #54, roll_desk.py), and the desks' "> Fight: to the DM <reason>" and "> Desk: to the DM
+// <reason>" lines, before anything is shown; this is every panel's own net, so none is ever drawn, put on a gold
+// button or shown in a beat of the dialogue box.
+const BRIEF = /\[\s*(fight|roll)\s+brief\s*\][\s\S]*?(?:\[\s*\/\s*\1\s+brief\s*\]|$)/gi;
+// (">" optional: a beat's rules lines come without it; no narration line starts "Fight: to the DM" or "Desk: to the DM")
+const BACK = /^[ \t]*>?[ \t]*\**[ \t]*(?:Fight|Desk)[ \t]*:[ \t]*\**[ \t]*to[ \t]+the[ \t]+DM\b.*$/gim;
+const DESK = /(?:fight|roll)\s+brief|(?:Fight|Desk)\s*:\s*\**\s*to\s+the\s+DM/i;
 export const hideDesk = (t) => String(t ?? "").replace(BRIEF, "").replace(BACK, "").replace(/\n{3,}/g, "\n\n").trim();
 
 export function deskClean(e) {
@@ -29,9 +30,9 @@ export function deskClean(e) {
   let inBrief = false;
   const beats = Array.isArray(e.beats) ? e.beats.filter((b) => {
     const t = String(b?.text ?? "");
-    if (/\[\s*fight\s+brief\s*\]/i.test(t)) inBrief = true;
+    if (/\[\s*(?:fight|roll)\s+brief\s*\]/i.test(t)) inBrief = true;
     const drop = inBrief || (DESK.test(String(b?.rules ?? "")) && !t.trim() && !hideDesk(b.rules));
-    if (/\[\s*\/\s*fight\s+brief\s*\]/i.test(t)) inBrief = false;
+    if (/\[\s*\/\s*(?:fight|roll)\s+brief\s*\]/i.test(t)) inBrief = false;
     return !drop;
   }).map((b) => (b?.rules ? { ...b, rules: hideDesk(b.rules) } : b)) : e.beats;
   return { ...e, text: hideDesk(e.text), beats };

@@ -295,5 +295,34 @@ class Fight(unittest.TestCase):
         self.assertEqual(cm.check_fight(c, st, get=lambda url: good)["state"], "ok")
         self.assertEqual(cm.check_fight(c, st, get=lambda url: 1 / 0)["state"], "ok")     # no answer: the files say
 
+
+class Rolls(unittest.TestCase):
+    """The roll desk's line (2026-11-25, issue #54): its sections are all in the guide, its head is there, where rolls go."""
+    def test_the_real_files_a_missing_heading_and_a_missing_head(self):
+        r = cm.check_rolls(C, {})
+        self.assertEqual(r["state"], "ok")
+        self.assertIn("sandbox rolls go to the roll desk, campaign rolls to the DM", r["detail"])
+        self.assertIn("rolls", cm.ORDER)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "roll-config.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"rolls": {"tutorial": "haiku"}, "sections": ["## RULE ZERO", "## Gone Rules"]}, f)
+            r = cm.check_rolls(C, {}, config=p)
+            self.assertEqual(r["state"], "warn")
+            self.assertIn('"## Gone Rules"', r["detail"])
+            self.assertIn("every roll goes to the DM", r["detail"])
+            self.assertIsNone(cm.check_rolls(C, {}, config=os.path.join(d, "none.json")))
+            r = cm.check_rolls(C, {}, head=os.path.join(d, "HEAD.md"))
+            self.assertEqual((r["state"], "HEAD.md" in r["detail"]), ("warn", True))
+
+    def test_the_bridge_could_not_cut_it(self):
+        c, st = dict(C, bridge_url="http://b"), {"health": {}}
+        bad = {"check": {"t": 1, "missing": ["## Narrator voice"], "error": None}}
+        r = cm.check_rolls(c, st, get=lambda url: bad)
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("## Narrator voice", r["detail"])
+        self.assertEqual(cm.check_rolls(c, st, get=lambda url: {"check": {"missing": [], "error": None}})["state"], "ok")
+        self.assertEqual(cm.check_rolls(c, st, get=lambda url: 1 / 0)["state"], "ok")
+
 if __name__ == "__main__":
     unittest.main()
