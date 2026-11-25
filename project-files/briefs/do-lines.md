@@ -364,6 +364,9 @@ Cut from the reply first, like Do lines, and never shown, spoken or kept in the 
   on; in that run the DM went on using the tools after the test's hold was lifted.
 - **`meet` by the tool is not a miss.** The test allows it: the card the DM writes in the same reply needs the
   picture key the answer gives ("a tool call still, when the next sentence needs its answer").
+- **SANDBOX.md's test orders say "by Do line or tool"** (they said "with the tools", and in the third PC step's
+  fresh sandbox conversation the DM used a tool for every change but one). The file is at 8,191 of its 8,192 bytes.
+  In that run the tool's own "Fatigued off" stacked a second level, the slip a line avoids.
 - **A fix turn may speak** when the DM's last reply told the table something untrue; the test checks only that
   no line and no failure block reach the panel's history.
 
