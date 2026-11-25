@@ -359,6 +359,13 @@ Cut from the reply first, like Do lines, and never shown, spoken or kept in the 
   bullets for spoken prose, `> ` lines, tables and the voice tags (not the opening paragraph, `cast.json` or
   ElevenLabs, which are about files the desk never writes). About 3,900 characters fewer than at 18ccb31.
 - **`score {"end": true}` with no score music playing is ok**: what the line wanted already holds.
+- **Lines back on are said once (after the second PC step).** A DM told that lines are off (a conversation's first
+  prompt, or a line refused as switched off) gets `[Do lines are on again ...]` on its first prompt after they are
+  on; in that run the DM went on using the tools after the test's hold was lifted.
+- **`meet` by the tool is not a miss.** The test allows it: the card the DM writes in the same reply needs the
+  picture key the answer gives ("a tool call still, when the next sentence needs its answer").
+- **A fix turn may speak** when the DM's last reply told the table something untrue; the test checks only that
+  no line and no failure block reach the panel's history.
 
 ## Meets other builds
 

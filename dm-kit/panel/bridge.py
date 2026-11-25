@@ -516,6 +516,7 @@ class DM:
         # and a count of turns (a line's results know which turn wrote it)
         "do_fails": list,
         "do_facts": list,
+        "do_told_off": lambda: False,      # the DM was told Do lines are off: the next prompt once they are on says so
         "do_pending": list,
         "do_state_due": lambda: None,
         "turn_seq": int,
@@ -590,6 +591,7 @@ class DM:
             self.seams, self.roll_pending, self.prefix, self.squeezed, self.fight_said = {}, False, [], False, None
             self.refresh_asked, self.refresh_keep = False, None
             self.do_fails, self.do_facts, self.do_pending = [], [], []      # an earlier night's lines are gone
+            self.do_told_off = False
             self.state = {"session_id": None, "last_used": now, "history": [], **self._carried(self.state)}
             self._save()
         log(f"{self.mode}: {hours:.1f} h since the DM was last used (over {RESUME_HOURS} h): "
@@ -1411,6 +1413,8 @@ class DM:
         self.turn_alerts = []
         parts = [W.HEADER + "\n" + "\n".join(facts)] if facts else []
         parts.append(DL.fail_block([DL.fail_line(i) for i in fails], fix=True))
+        if _told_off(fails):
+            self.do_told_off = True
         log(f"fix turn ({self.mode}): {len(fails)} failed line(s)")     # (the blocks waiting in prefix wait for a
         return time.strftime(CLOCK_LINE) + "\n" + "\n\n".join(parts)   # prompt with a message to answer)
 
@@ -1840,8 +1844,16 @@ class DM:
                 log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
         if fails:                                    # a change the DM (or the desk) asked for did not happen
             prompt = DL.fail_block([DL.fail_line(i) for i in fails]) + "\n\n" + prompt
-        if desk is None and not self.state.get("session_id") and do_cfg(self.mode)["lines"] == "off":
-            prompt = DL.OFF_LINE + "\n\n" + prompt  # a conversation's first prompt says Do lines are off
+        if desk is None:
+            off = do_cfg(self.mode)["lines"] == "off"
+            if off and not self.state.get("session_id"):
+                prompt = DL.OFF_LINE + "\n\n" + prompt  # a conversation's first prompt says Do lines are off
+                self.do_told_off = True
+            elif _told_off(fails):
+                self.do_told_off = True
+            elif self.do_told_off and not off:     # it was told they were off (a line refused, or its first prompt)
+                prompt = DL.ON_LINE + "\n\n" + prompt
+                self.do_told_off = False
         pre = "" if desk else self._take_prefix()   # after a squeeze or a refresh that did not happen (refresh.py)
         if pre:
             prompt = pre + "\n\n" + prompt
@@ -2211,6 +2223,7 @@ class DM:
         texts = [note_text or ""] + [str(e.get("text") or "") for g in groups for e in g]
         npc = self._npc_block(texts, cfg())       # a first prompt: the card memory starts over, the names are listed
         off = DL.OFF_LINE if do_cfg(self.mode)["lines"] == "off" else ""
+        self.do_told_off = bool(off)                # a fresh conversation knows only what its start-up prompt says
         state = self._fetch_state("a fresh conversation")   # the table's state, so the DM need not call status
         prompt = RF.startup_prompt(self.mode, note_text, groups, whispers, why, time.strftime(CLOCK_LINE),
                                    extras=(npc, self._scribe_block(), off), state=state)
@@ -3019,6 +3032,7 @@ class DM:
         self.seams, self.roll_pending, self.prefix, self.squeezed, self.refresh_asked = {}, False, [], False, False
         self.fight_said = None
         self.do_fails, self.do_facts, self.do_pending = [], [], []
+        self.do_told_off = False
         self._desk_drop("a new session")
         self.mark_scene(SC.NEW_SESSION)
         if SCRIBE is not None:
@@ -3146,6 +3160,11 @@ def gate_status():
             "off_menu": GATE.off_menu if GATE else 0, "this_hour": len(GATE.calls) if GATE else 0,
             "capped": bool(GATE and GATE.capped),
             "users": next((st.get("users") for st in _hand_states() if st.get("users")), [])}
+
+
+def _told_off(fails):
+    """A failure that tells the DM Do lines are switched off."""
+    return any(DL.OFF in str(i.get("result") or "") for i in fails or [])
 
 
 def do_cfg(mode):

@@ -264,8 +264,11 @@ if (want(5)) {
   const dl = lineLog(t).filter((x) => x.turn !== "test");
   info(`5. the DM's lines: ${dl.map((x) => `${x.line} -> ${x.result}`).join("; ") || "none"}`);
   check(dl.length >= 5, `5. the DM wrote lines for the changes (${dl.length})`, dl.map((x) => x.line));
-  const cov = coveredCalls(turns);
-  check(!cov.length, "5. no tool call for a change a line covers", cov.map((x) => `${x.c.name} ${JSON.stringify(x.c.input).slice(0, 160)}`));
+  // meet by the tool is allowed: the card the DM writes in the same reply needs the picture key its answer gives
+  const cov = coveredCalls(turns), meets = cov.filter((x) => /^macro Scene Maker meet\b/.test(x.j.form));
+  if (meets.length) info(`5. meet by the tool (its answer gives the card's picture key): ${meets.length}`);
+  check(cov.length === meets.length, "5. no tool call for a change a line covers (meet by the tool allowed)",
+    cov.filter((x) => !meets.includes(x)).map((x) => `${x.c.name} ${JSON.stringify(x.c.input).slice(0, 160)}`));
   const l = await look();
   check(fatigued >= 1 && l.copy.fatigued === 0, "5. Fatigued went on, then off", { after1: fatigued, now: l.copy.fatigued });
   check(dl.some((x) => /accounts/.test(x.line) && /^ok/.test(x.result)), "5. the debt went in the party ledger by a line", dl.map((x) => x.line));
@@ -299,16 +302,24 @@ if (want(4)) {
   const own = lineLog(t).filter((x) => x.turn !== "test" && x.turn !== "fix");
   check(r.ok && own.some((x) => x.line.includes(typo) && /^failed/i.test(x.result)), `4. the DM's misspelt line ("${typo}") failed`,
     { reply: r.text, lines: own.map((x) => `${x.line} -> ${x.result}`) });
-  check(fx.ok && fx.s < 15, `4. the fix turn started within seconds of the reply (${fx.s.toFixed(1)} s)`, fx.v?.turn_kind);
   await idle();
-  check(usage(t, "fix").length === 1, "4. one fix turn, logged as kind fix in usage.jsonl", usage(t).map((x) => x.kind));
+  const fixes = usage(t, "fix");
+  check(fixes.length === 1, "4. one fix turn, logged as kind fix in usage.jsonl", usage(t).map((x) => x.kind));
+  // a short fix turn can be over before the poll looks: then its usage line (written at its end) dates it
+  const failedAt = own.find((x) => x.line.includes(typo))?.t;
+  const after = fixes[0] && failedAt ? fixes[0].t - failedAt : null;
+  check(fx.ok || (after !== null && after < 90), `4. the fix turn came straight after the reply (${fx.ok ? `seen ${fx.s.toFixed(1)} s on` : `ended ${after?.toFixed(1)} s after the line failed`})`,
+    { seen: fx.v?.turn_kind, after });
   const l = await look();
   check(l.hidden === (verb === "hide"), `4. the DM put it right: the stranger is ${verb === "hide" ? "hidden" : "shown"}`, l);
   const fixed = lineLog(t).filter((x) => x.turn === "fix");
   const tool = dmTurns(t * 1000).filter((x) => x.prompt.includes("did not happen")).flatMap((x) => x.requests.flatMap((q) => q.calls));
   info(`4. how: ${fixed.map((x) => `${x.line} -> ${x.result}`).join("; ") || "no line"}${tool.length ? `; calls: ${tool.map((c) => c.name.replace(/^mcp__foundry-mcp__/, "")).join(", ")}` : ""}`);
+  // the fix turn speaks only when the last reply told the table something untrue; what it says carries no line
   const dm = (await state(MODE, c0)).history.filter((e) => e.role === "dm");
-  check(dm.length === 1, "4. nothing of the fix reached the panel's history (only the reply to the test order)", dm);
+  if (dm.length > 1) info(`4. the fix turn spoke to the table: ${dm.slice(1).map((e) => e.text).join(" | ").slice(0, 400)}`);
+  check(dm.length <= 2 && !dm.some((e) => />\s*Do\s*:|did not happen|\[DM Helper/i.test(e.text ?? "")),
+    "4. the panel's history has no line and no failure block (at most the fix turn's own words)", dm);
   const chat = await inPage((n) => game.messages.contents.slice(n).map((m) => String(m.content ?? "")).filter((c) => /did not happen|>\s*Do\s*:/i.test(c)), msgs0);
   check(!chat.length, "4. nor the chat", chat);
 }
@@ -349,7 +360,10 @@ if (want(8)) {
   await idle();
   const l = await look();
   check(r.ok && l.copy.deafened >= 1, "8. the change was made (the copy is Deafened)", { reply: r.text, deafened: l.copy.deafened });
-  const raw = dmTurns(t * 1000).flatMap((x) => x.requests.map((q) => q.text)).join("\n");
+  const t8 = dmTurns(t * 1000);
+  if (want(7)) check(t8.some((x) => x.prompt.includes("[Do lines are on again")), "8. after check 7 the DM was told Do lines are on again",
+    t8.map((x) => x.prompt.slice(0, 300)));
+  const raw = t8.flatMap((x) => x.requests.map((q) => q.text)).join("\n");
   check(/\[whisper[^\]]*\][\s\S]*>\s*Do\s*:[\s\S]*\[\/whisper\]/i.test(raw), "8. the DM's reply had the line inside its whisper block", raw.slice(0, 1500));
   // the bridge's whisper queue: what goes to the player (no player is logged in, so it waits there)
   let ws = [];

@@ -440,6 +440,25 @@ class TestBridgeFailures(BridgeBase):
         self.assertTrue(p.rstrip().endswith('otherwise answer only "> (quiet)".'))
         self.assertIsNone(self.dm._compose("fix", "", self.cfg))   # used up: a second fix turn has nothing to say
 
+    def test_lines_on_again_is_said_once_after_the_dm_was_told_they_were_off(self):
+        # #56's second PC step: the PC test held lines off for a while, then lifted it, and the DM went on using the
+        # tools in a whisper because nothing said they were back
+        bridge.do_hold("tutorial", {"lines": "off"}, 60)
+        self.run_turn("player", [assistant(TXT("Gone.\n> Do: hide Bandit 2")), RESULT])
+        self.assertTrue(until(lambda: not self.dm.inbox.empty()))
+        self.assertEqual(self.queued(), [("fix", "")])
+        p = self.dm._compose("fix", "", self.cfg)
+        self.assertIn(DL.OFF, p)
+        self.assertNotIn(DL.ON_LINE, self.dm._compose("player", "[As Miri] still off", self.cfg))
+        bridge.do_hold("tutorial", {"lines": "on"}, 0)
+        p = self.dm._compose("player", "[As Miri] I wait.", self.cfg)
+        self.assertIn(DL.ON_LINE, p)
+        self.assertLess(p.index(DL.ON_LINE), p.index("[As Miri] I wait."))
+        self.assertNotIn(DL.ON_LINE, self.dm._compose("player", "again", self.cfg))
+
+    def test_lines_on_is_never_said_to_a_dm_that_was_not_told_they_were_off(self):
+        self.assertNotIn(DL.ON_LINE, self.dm._compose("player", "[As Miri] I wait.", self.cfg))
+
     def test_while_a_message_waits_the_failure_rides_on_it(self):
         self.start_hand(lambda ch: json.dumps(["failed: no door \"front\""]))
         self.dm.inbox.put(("player", "[As Miri] I wait."))

@@ -53,6 +53,7 @@ LOOKUP_OPS = ("list", "due", "where", "maps", "trail", "moods")
 OFF = "Do lines are switched off: use the tool"
 OFF_LINE = ("[Do lines are switched off tonight (panel\\do-config.json): make every change with its tool. Nobody typed "
             "this.]")
+ON_LINE = ("[Do lines are on again: make small changes with lines as before. Nobody typed this.]")
 STATE_HEAD = ("[Table state, from the DM Helper's status, read just now: it is `status`, so don't call it in this turn. Facts, "
               "not typed by anyone. Yours alone.]")
 FAIL_HEAD = "[DM Helper: {what} you asked for did not happen. Nobody typed this, and nobody at the table saw the line.]"

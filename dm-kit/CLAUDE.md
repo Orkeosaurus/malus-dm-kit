@@ -820,7 +820,7 @@ flavour), `theme`; DM Tools `card`, `narrate`, `fx`, `clock` (add, tick, set), `
   the same args). `toggle-token-condition` answers "still missing ... after setting it" for a WFRP4e
   Condition that did go on (a known quirk), and refuses `level`: that answer means it is on. Carry on:
   no read, no second try, and say nothing of it at the table. `[Do lines are switched off tonight ...]`:
-  use the tools.
+  use the tools, until `[Do lines are on again ...]`.
 - Never mention a line, a failed change or its fix to the table.
 - **The table's state.** A session's first prompt, a fresh conversation's start-up prompt and the
   first prompt after the players' map changed may carry `[Table state, from the DM Helper's status,
