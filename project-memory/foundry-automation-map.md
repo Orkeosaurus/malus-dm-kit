@@ -1,47 +1,41 @@
 ---
 name: foundry-automation-map
-description: Wayfinder map #60 "let the system do every rule it can" (2026-11-24): Dustin's five "recc" answers on using WFRP4e/Foundry's own automation, its tickets and where findings go
+description: Wayfinder map #60 "let the system do every rule it can" (2026-11-24): Dustin's five "recc" answers, its tickets, what the #64/#67 PC step found (2026-11-25), where findings go
 metadata:
   type: project
-  modified: 2026-11-24T06:54:52.540Z
+  modified: 2026-11-25T04:47:53.934Z
 ---
 
-Thread "Use more of Foundry's built-in automation" (2026-11-24). Dustin ran `/wayfinder` on a post "buy the Core
-Rules module, it automates most of gameplay": owned since before 11-10; fights already use the system ([[fights-by-code-build]]).
+Thread "Use more of Foundry's built-in automation" (2026-11-24), from a post "buy the Core Rules module, it
+automates most of gameplay": owned since before 11-10; fights already use the system ([[fights-by-code-build]]).
 
-**Dustin's five answers (2026-11-24 06:50 UTC, "recc" to all; don't re-ask):**
-1. The map ends in a list (what the system and modules can do, what we use, a recommendation each) plus a build
-   brief for each yes; settings changes are builds too, through a PC step.
-2. "Foundry's tools" = WFRP4e system 10.1.2, the nine owned premium modules and the modules already installed.
-   New installs and purchases are out ([[premium-module-shopping]], [[module-search-v14]]).
-3. The system wins when it follows the book; our code only where the system does nothing or gets the book wrong;
-   passed builds stay unless the system's way is clearly better (no rip-outs for tidiness).
-4. Priority: fewer wrong rulings, then less DM usage, then fewer clicks.
-5. Every part of play is in; magic and Psychology first, money and XP last.
+**Dustin's five answers (2026-11-24, "recc" to all; don't re-ask):** 1. ends in a list (what the system and modules
+can do, what we use, a recommendation each) plus a build brief per yes; settings changes are builds, through a PC
+step. 2. "Foundry's tools" = WFRP4e 10.1.2, the nine owned premium modules, the installed modules; no new installs
+or purchases ([[premium-module-shopping]], [[module-search-v14]]). 3. The system wins when it follows the book; our
+code only where it does nothing or gets the book wrong; passed builds stay. 4. Fewer wrong rulings, then less DM
+usage, then fewer clicks. 5. Every part of play; magic and Psychology first, money and XP last.
 
-**On GitHub:** map #60 (label wayfinder:map). Tickets: #61 research, the system outside attacks; #62 research, what
-the DM and our code do by hand today; #63 research, installed helper modules; #64 task, a read-only PC step for the
-world's wfrp4e settings and counts of scripted effects in the owned modules; #65 research, the takeover list
-(blocked by #61-#64), which graduates the per-part grilling tickets; #66 grilling, whether tense moments outside a
-fight run in rounds on Foundry's tracker (Dustin 2026-11-24 08:19 UTC: "shouldnt there be a out of combat round
-system", "doesnt foundry already track that"; blocked by #61, #63). #62 CLOSED (be2dc2c): outside an attack the DM
-does almost every rule by hand; round-end Conditions have no owner even in fights. #63 CLOSED (1a51f2c): GM Toolkit 9.2.0's
-Advantage hooks (on by default) overlap fight.js and would double Advantage; its six settings were added to #64
-for the PC step (fight tests passed, so probably off or idle). Reset Fortune and the system's awardExp fit the DM.
-#61 CLOSED (c274ce6): the system applies little by itself (cards wait for a click; Stunned/Fear open test windows,
-a GM's for NPCs); round-end rules need a started tracker; 15 bugs read (bug 9 = Blood Rot #49). Graduated: #67 task (sandbox
-trial of round-end rules and four bugs, same PC step as #64), #68 grilling (who answers the system's cards and test
-windows for NPCs; blocked by #64, #67). #65 now blocked by #64, #67. #66 CLOSED 2026-11-25 (Dustin: round 1 by card "Whenever a rule counts rounds", round 2 "all rec"; don't re-ask):
-a ROUND COUNTER (CONTEXT.md term, f21174d) = the tracker outside a fight whenever a rule counts rounds; code opens it
-when something starts ticking, the DM by a line otherwise; closes itself when nothing ticks unless the DM opened it;
-only the DM moves rounds, by a line; moving the clock while something ticks is refused (like lights); quiet "Round N"
-banner; no initiative, turn order, Advantage or fight engine; a fight takes the same counter over; PCs in the game on
-the scene plus NPCs with something ticking. Its brief waits on #68 (who presses the cards).
-NEXT: PC step #64 + #67 (Dustin 11-25 03:35 UTC "run the PC step now", new thread; charting thread resolved). Labels wayfinder:<type> don't exist: tickets carry a `Type:` line.
+**Tickets (GitHub, map #60):** CLOSED: #61 (system outside attacks: little applied by itself, cards wait for a
+click, 15 bugs read, bug 9 = Blood Rot #49), #62 (DM does almost every rule by hand), #63 (GM Toolkit's Advantage
+hooks overlap fight.js), #66 (ROUND COUNTER, Dustin 11-25 "all rec": the tracker outside a fight whenever a rule
+counts rounds; only the DM moves rounds; brief waits on #68), #64 and #67 (2026-11-25, below). OPEN and now
+unblocked: #65 research, the takeover list (graduates the per-part grilling tickets); #68 grilling, who answers the
+system's cards and test windows for NPCs (HITL with Dustin). Tickets carry a `Type:` line (no wayfinder:<type> labels).
 
-**Findings:** `project-files/research/foundry-automation/<slug>.md` on main. Glossary: CONTEXT.md "Who does the
-rules" (the system, premium module, our code, by hand), 509e55a.
+**#64/#67 PC step, 2026-11-25 (findings 8894680; probes in dm-kit/build-test/foundry-automation/):**
+- extendedTests off, no house rule, all 13 tableSettings keys good; GM Toolkit v9.2.0 on with all six Advantage
+  settings ON (Advantage moves twice with fight.js: #65's to decide).
+- The hidden Claude login is game.users.activeGM and first in the user list: every round-end card and NPC
+  Stunned/Fear dialog lands there, none in Dustin's window ([[foundry-claude-gm-login]]).
+- Unpressed cards do nothing; a macro can press Apply only while the encounter is the viewed one. Stunned dialogs
+  pile up each round and block that window's round end; nothing closes them. Bugs 1, 7, 8, 10 real. Round and
+  second durations DO expire outside a fight (#61 read the opposite). A real /fear gets no Fear reminder.
+- 4 diseases never start: Blood Rot, Pneumonia, Scurvy, Sea Sickness. Modules: 1,867 scripts on 1,316 of 2,903
+  items; few on the round (endRound 15, startTurn 13, createToken 6); Prejudice and casting in armour unscripted.
+- Count compendium scripts from built documents (getDocuments), never the raw index (it holds no scripts).
 
-Thread on Opus (told Dustin he can say "switch to Fable"); research subagents on Fable.
+**Findings:** `project-files/research/foundry-automation/<slug>.md` on main (world-settings-and-scripts.md,
+round-end-trial.md). Glossary: CONTEXT.md "Who does the rules".
 
-Related: [[foundry-setup]], [[dm-usage-next-cuts]], [[failed-tests-no-prone]], [[workflow-rules-and-skills]]
+Related: [[foundry-setup]], [[dm-usage-next-cuts]], [[failed-tests-no-prone]], [[workflow-rules-and-skills]], [[sandbox-design]]

@@ -3,6 +3,7 @@ name: foundry-claude-gm-login
 description: How Claude makes changes inside Foundry (Malus) without Dustin pasting macros - log in as the "Claude" GM user in the built-in browser
 metadata:
   type: reference
+  modified: 2026-11-25T04:47:57.169Z
 ---
 
 Dustin's rule (2026-11-12): never give him macros to paste; do Foundry changes yourself.
@@ -15,6 +16,13 @@ Working route (verified 2026-11-12): Dustin made a Foundry user **"Claude"** (Ga
 Works while Dustin is also logged in as his own Gamemaster user (his user is greyed out on the join page, which is why the separate Claude user exists). Foundry must be running.
 
 Gotchas: never type a password (hard rule; Dustin once posted his GM password in chat; not stored, he was advised to change it). His browser autofilled a password into the Claude user once; he had to clear it. After a token texture update, the client may show the old value until a page reload; check `_source` or reload.
+
+**The hidden login (2026-11-25, #64/#67 PC step):** Start Malus runs this user as a headless Edge with CDP on port
+9333 (`dm-kit/panel/claude-login.mjs`; PC-step scripts reach it through `tools/claude-login.mjs`). While in, it is
+Foundry's active GM and first in the user list, so the system's round-end cards and NPC test dialogs open there,
+unseen. A real page reload of it leaves it on /join: `game-on.mjs` then prints "unknown" and the sync won't merge;
+`node dm-kit/panel/claude-login.mjs` brings it back (not allow-listed; it asks). The world holds an empty, active,
+scene-less encounter that this login views unless a script views another.
 
 The MCP bridge can only set actor img/name/system, not token art, prototype tokens or macros. See [[player-character-gundrik]], [[dm-play-setup]].
 
