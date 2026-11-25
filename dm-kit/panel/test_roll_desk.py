@@ -188,11 +188,55 @@ class TestTelling(unittest.TestCase):
         self.assertEqual(RD.read_answer('{Otto} "Not today."', ["Miri"], pcs=["Miri Starling"])[0], "tell")
 
     def test_a_private_result_goes_wholly_in_its_rollers_whisper(self):
-        ok = "Miri goes still for a moment.\n\n[whisper Miri]\nA glint at the window.\n[/whisper]"
-        self.assertEqual(RD.read_answer(ok, ["Miri"], private=True)[0], "tell")
+        ok = "[whisper Miri]\nA glint at the window.\n[/whisper]"
+        self.assertEqual(RD.read_answer(ok, ["Miri"], private=True), ("tell", ok))
         self.assertEqual(RD.read_answer("A glint at the window.", ["Miri"], private=True)[0], "bad")
-        self.assertEqual(RD.read_answer("One.\nTwo.\n[whisper Miri]x[/whisper]", ["Miri"], private=True)[0], "bad")
         self.assertEqual(RD.read_answer("[whisper Miri, Lambert]x[/whisper]", ["Miri", "Lambert"], private=True)[0], "bad")
+        self.assertEqual(RD.read_answer("[whisper Miri][/whisper]", ["Miri"], private=True)[0], "bad")
+        self.assertEqual(RD.read_answer("[whisper Miri]A glint.[/whisper][whisper Lambert][/whisper]", ["Miri", "Lambert"],
+                                        private=True)[0], "bad")
+        two = "[whisper Miri]A glint.[/whisper]\n\n[whisper Lambert]Nothing.[/whisper]"
+        self.assertEqual(RD.read_answer(two, ["Miri", "Lambert"], private=True), ("tell", two))
+        self.assertEqual(RD.read_answer("[whisper Miri]A glint.[/whisper]", ["Miri", "Lambert"], private=True)[0], "bad")
+
+    def test_nothing_outside_a_private_whisper_reaches_the_table(self):
+        # PC step 1 (2026-11-25): a bare line spoke for the PC ("Miri goes still") or said the secret in the open
+        for bare in ("Miri goes still for a moment.", "Miri, the barman's gaze keeps drifting to the stairs.",
+                     "> Perception: 20 against 45, +2 SL"):
+            how, told = RD.read_answer(f"{bare}\n\n[whisper Miri]\nHis gaze keeps drifting to the stairs.\n[/whisper]",
+                                       ["Miri"], private=True)
+            self.assertEqual(how, "tell", bare)
+            self.assertEqual(told, "[whisper Miri]\nHis gaze keeps drifting to the stairs.\n[/whisper]")
+            self.assertNotIn(bare, told)
+            self.assertEqual(RD.told_entry(["x"], told)["public"], "")
+
+    def test_a_result_that_is_not_private_is_told_in_the_open(self):
+        # PC step 1: two results put in whispers, the table told nothing
+        t = "[whisper Miri]Boots on the stair.[/whisper]\n\n[whisper Lambert]Only the rain.[/whisper]"
+        self.assertEqual(RD.read_answer(t, ["Miri", "Lambert"]), ("bad", "a whisper in a test that is not private"))
+        self.assertEqual(RD.read_answer("It opens.\n[whisper Miri]a key[/whisper]", ["Miri"])[0], "bad")
+
+    def test_several_rollers_are_each_named(self):
+        ok = "Miri hears boots on the stair, two men at least.\n\nLambert hears only the rain.\n\nWhat do you do, Miri?"
+        self.assertEqual(RD.read_answer(ok, ["Miri Starling", "Lambert"]), ("tell", ok))
+        self.assertEqual(RD.read_answer("Boots on the stair.\n\nWhat do you do, Miri?", ["Miri", "Lambert"]),
+                         ("bad", "Lambert not named in a telling for several rollers"))
+        self.assertEqual(RD.read_answer("Lambertine boots.\n\nMiri?", ["Miri", "Lambert"])[0], "bad")   # a whole name
+        self.assertEqual(RD.read_answer("Boots on the stair. What now, Miri?", ["Miri"])[0], "tell")  # one roller: no rule
+
+    def test_the_prompt_says_open_or_private_and_several(self):
+        one = [{"name": "Miri", "text": "Miri rolled Perception: 20 against 45, +2 SL, Success.", "lines": [("Pass", "boots")]}]
+        two = one + [{"name": "Lambert", "text": "Lambert rolled Perception: 80 against 35, -4 SL, Failure.",
+                      "lines": [("Fail", "rain")]}]
+        p = RD.tell_prompt("> Test for Miri: Perception", one)
+        self.assertIn("in the open for the whole table, with no whisper block", p)
+        self.assertNotIn("Several results", p)
+        p = RD.tell_prompt("> Test for Miri and Lambert: Perception", two)
+        self.assertIn("opening with their name", p)
+        self.assertIn("never a fact that contradicts another's pass", p)
+        p = RD.tell_prompt("> Test for Miri: Perception", [dict(one[0], lines=[("Pass", "boots"), ("Private", "yes")])])
+        self.assertIn("and nothing outside it", p)
+        self.assertNotIn("in the open", p)
 
     def test_the_prompt_carries_only_the_lines_picked(self):
         b = RD.parse_brief(RD.take_briefs(REPLY)[1][0])
@@ -542,11 +586,15 @@ class Bridge(unittest.TestCase):
         self.roll(MIRI, "Perception", 20, 45, 2, True, line="> Test for Miri: Perception")
         self.work()
         self.assertEqual(self.whispers, [(["Miri"], "A glint at the window.")])
-        self.assertEqual(self.told()[0]["text"], "Miri goes still for a moment.")
+        self.assertEqual(self.told(), [])                                   # the bare line never reaches the table
+        self.assertNotIn("goes still", json.dumps(self.dm.state["history"]))
         self.assertIn("Private: yes", self.desk.asked[0])
+        self.assertEqual(self.dm.roll_told[0]["whispers"], [(["miri"], "A glint at the window.")])
+        self.assertEqual(self.dm.roll_told[0]["public"], "")
 
     # -- several PCs --
     def test_a_test_for_two_waits_for_both_and_is_told_once(self):
+        self.desk.answer = "Miri hears boots on the stair.\n\nLambert hears only the rain.\n\nWhat do you do, Miri?"
         self.reply("Footsteps.\n> Test for Miri and Lambert: Perception\n\n[roll brief]\nPass: boots on the stair\n"
                    "Fail: only the rain\n[/roll brief]")
         line = "> Test for Miri and Lambert: Perception"
@@ -563,6 +611,21 @@ class Bridge(unittest.TestCase):
         self.assertIn("boots on the stair", self.desk.asked[0])
         self.assertIn("only the rain", self.desk.asked[0])
         self.assertIsNone(self.dm.snapshot()["waiting"])
+        self.assertEqual(len(self.told()), 1)
+        self.assertEqual(self.dm.turns, [])                                 # no DM turn
+
+    def test_a_telling_for_two_that_names_one_goes_to_the_dm(self):
+        self.desk.answer = "Boots on the stair.\n\nWhat do you do, Miri?"
+        self.reply("Footsteps.\n> Test for Miri and Lambert: Perception\n\n[roll brief]\nPass: boots on the stair\n"
+                   "Fail: only the rain\n[/roll brief]")
+        line = "> Test for Miri and Lambert: Perception"
+        self.roll(MIRI, "Perception", 20, 45, 2, True, line=line, left=["lambert"])
+        self.roll(LAMBERT, "Perception", 80, 35, -4, False, line=line)
+        self.work()
+        self.work()
+        self.assertEqual(self.told(), [])
+        self.assertEqual([t["kind"] for t in self.dm.turns], ["roll"])
+        self.assertIn("Lambert not named", self.log_lines()[-1]["did"])
 
     def test_one_silent_pc_ends_the_wait_after_wait_seconds(self):
         self.reply("> Test for everyone: Perception\n\n[roll brief]\nPass: boots\nFail: rain\n[/roll brief]")

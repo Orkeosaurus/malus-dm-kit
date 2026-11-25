@@ -343,6 +343,13 @@ or which push was used.
   "Charm Animal".
 - `GET /rolldesk` and `POST /rolldesk {mode, set: "sonnet", wait, timeout, seconds}` or `{kill: true}`
   are the PC test's view and switches, never written to `roll-config.json`.
+- **From the first PC step's findings (2026-11-25):** a `Private: yes` telling reaches the table as
+  its whisper blocks alone; any bare line outside them is dropped (Haiku had both said the secret in
+  the open and written "Miri goes still", a PC's move). A telling of a test that is not private may
+  hold no whisper (Haiku had whispered both results of a two-PC test, telling the table nothing),
+  and one for several rollers must name each of them, or code refuses it and the DM answers. The
+  prompt and the desk's head say so, and that a failure is only what that PC misses, never a fact
+  that contradicts another's pass.
 
 ## Meets other builds
 

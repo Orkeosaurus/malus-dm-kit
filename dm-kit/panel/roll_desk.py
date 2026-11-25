@@ -496,11 +496,15 @@ def tell_prompt(test_line, rolls, exchanges="", digest="", views=(), reroll=Fals
             parts.append(v)
     who = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
     if private:
-        tail = (f"Private: tell each result wholly inside its roller's own [whisper <PC>] ... [/whisper] block, with at "
-                "most one bare line outside saying only that something happened.")
+        tail = ("Private: tell each result wholly inside its roller's own [whisper <PC>] ... [/whisper] block, and "
+                "nothing outside it: the rest of the table hears none of it.")
     else:
-        tail = "Several results: tell each, in order, in one reply." if len(rolls) > 1 else ""
-    parts.append((tail + "\n" if tail else "") + f"Answer with the telling only: one to three short beats, about 80 words, "
+        tail = "Not private: tell it in the open for the whole table, with no whisper block."
+    if len(rolls) > 1:
+        tail += (" Several results: give each roller's result its own beat, in the order given, opening with their "
+                 "name. Say nothing in common that only one result gives: a failure is what that PC doesn't notice or "
+                 "get, never a fact that contradicts another's pass.")
+    parts.append(tail + "\n" + f"Answer with the telling only: one to three short beats, about 80 words, "
                  f"ending on the Then line or on one question to {who} by name. If you can't tell it from these lines "
                  "alone, answer only: > Desk: to the DM <why>")
     return "\n\n".join(parts)
@@ -529,7 +533,8 @@ def words(text):
 def check_telling(text, rollers, private=False, pcs=()):
     """Why code won't deliver a telling (a reason in words), or None: a machine line or a brief block in it, over
     MAX_WORDS words, a PC's voice tag, a whisper to someone who didn't roll; with Private: yes, every result in its
-    roller's own whisper and at most one bare line outside."""
+    roller's own whisper (read_answer drops what is outside them); without it, no whisper at all and, for several
+    rollers, each named in the open."""
     t = str(text or "")
     if ANY_BRIEF.search(t):
         return "a brief block in the telling"
@@ -553,10 +558,22 @@ def check_telling(text, rollers, private=False, pcs=()):
             return "a private result told in the open"
         if any(len(names) != 1 for names, _ in ws) or who - {names[0] for names, _ in ws}:
             return "a private result not in its roller's own whisper"
-        public = [l for l in WHISPER.sub("", t).splitlines() if l.strip()]
-        if len(public) > 1:
-            return "more than one bare line outside a private whisper"
+        if any(not body for _, body in ws):
+            return "an empty whisper"
+        return None
+    if ws:
+        return "a whisper in a test that is not private"
+    if len(who) > 1:
+        unnamed = [r for r in rollers if first_name(r) and not re.search(rf"\b{re.escape(first_name(r))}\b", t, re.I)]
+        if unnamed:
+            return f"{', '.join(first_name(r).title() for r in unnamed)} not named in a telling for several rollers"
     return None
+
+
+def private_part(text):
+    """A private telling as delivered: its whisper blocks alone. A bare line outside them (a "> " result line, a
+    "<PC> goes still") would tell the rest of the table something, or speak for the PC."""
+    return "\n\n".join(m.group(0).strip() for m in WHISPER.finditer(text or ""))
 
 
 def read_answer(ans, rollers, private=False, pcs=()):
@@ -568,7 +585,9 @@ def read_answer(ans, rollers, private=False, pcs=()):
     if reason:
         return "back", reason
     why = check_telling(text, rollers, private, pcs)
-    return ("bad", why) if why else ("tell", _tidy(text))
+    if why:
+        return "bad", why
+    return "tell", _tidy(private_part(text) if private else text)
 
 
 def told_entry(results, telling):
@@ -764,7 +783,8 @@ class Desk:
         w = self.cur
         return {"ready": self.ready(), "starting": self.starting, "started": self.started, "failed": self.failed,
                 "told": self.told, "this_hour": len(self.calls), "capped": self.capped,
-                "tellings": w.verdicts if w else 0, "ctx": w.ctx if w else 0}
+                "tellings": w.verdicts if w else 0, "ctx": w.ctx if w else 0,
+                "pid": getattr(w.proc, "pid", None) if w else None}
 
 
 # ---------- the log ----------

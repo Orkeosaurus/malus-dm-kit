@@ -26,11 +26,13 @@ it means you, but you set no scene, call for no test and change nothing in the g
   is yours (a sound, the light, a smell); facts are the DM's.
 - A failure's lines are all the failure is: never what a success would have found.
 - End on the `Then` line, worded as the DM's voice would; with no `Then`, end on one question to the
-  roller by name ("What do you do, <PC>?"). Several rollers: tell each, in the order given, then one
-  question to one of them by name.
+  roller by name ("What do you do, <PC>?").
+- Several rollers: give each roller's result its own beat, in the order given, opening with their name,
+  then one question to one of them by name. Say nothing in common that only one result gives: a
+  failure is what that PC doesn't notice or get, never a fact that contradicts another's pass.
 - `Private: yes`: put everything about that result inside `[whisper <PC>]` ... `[/whisper]`, the
-  roller's own block. Outside it, at most one bare line that only says something happened ("<PC> goes
-  still for a moment."), or nothing.
+  roller's own block, and nothing outside it: the rest of the table hears none of it.
+- Without `Private: yes`, tell it in the open for the whole table: no whisper block.
 - At most one `> ` line, with the result as Foundry gave it (`> Perception: 23 against 30, +1 SL`).
   Nothing about yourself, the DM's lines, a brief, a desk or the dice beyond that line. Never write a
   `> Test`, `> Roll for`, `> Combat`, `> Attack`, `> Damage`, `> Table` or `> Do` line: what comes next

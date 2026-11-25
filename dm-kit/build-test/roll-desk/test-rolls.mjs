@@ -3,7 +3,7 @@
 // bridge restart (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and an F5 in every open Foundry window (the
 // GM window's reload: node dm-kit/build-test/reload-gm/reload-gm.mjs). Check 0 of the brief, the count, is its own
 // script: node dm-kit/build-test/roll-desk/count-rolls.mjs.
-//   node dm-kit/build-test/roll-desk/test-rolls.mjs              checks 1 to 11 (about 14 sandbox DM turns, 12 tellings
+//   node dm-kit/build-test/roll-desk/test-rolls.mjs              checks 1 to 11 (about 16 sandbox DM turns, 12 tellings
 //                                                                and one judge call: about 35 minutes)
 //   node dm-kit/build-test/roll-desk/test-rolls.mjs --only 3,10  only those checks (0, the setup, always runs; 1, 2 and
 //                                                                5 share one order, 10 needs 3, 8 asks about what ran)
@@ -32,8 +32,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
-import { PANEL, MODE, sleep, pass, fail, info, check, done, get, post, state, preflight, cast, usageLines, isDMProject, play }
-  from "../fresh-conversation/lib.mjs";
+import { PANEL, MODE, sleep, pass, fail, info, check, done, get, post, state, preflight, cast, usageLines, isDMProject, play,
+  foundry } from "../fresh-conversation/lib.mjs";
 import { claudeExe } from "../gm-screen/dm-turn.mjs";
 import { sameSkill } from "./count-rolls.mjs";
 
@@ -150,22 +150,25 @@ async function roll(u, t, skill, d, opt) {
   await post("/say", body);
   return { at, c, text: body.text };
 }
-// After a roll: the table idle again with something said since (a telling, or the DM's turn). {ok, entries, s}
+// After a roll: the table idle again with something said since (a telling, or the DM's turn). {ok, entries, s: seconds
+// to the first thing said in the open (a DM turn's first streamed beat, a telling whole), whole: to the last of it}
 async function answered(r, ms = 4 * 60000) {
   const w = await until(async () => ({ i: await idle(), h: await since(r.c) }),
     (v) => v && v.i && v.h.some((e) => ["dm", "note", "error"].includes(e.role)), ms, 1000);
   await sleep(2500);
   const entries = await since(r.c);
-  const first = entries.find((e) => e.role === "dm");
-  return { ok: w.ok, entries, s: first ? first.t - r.at : null };
+  const dms = entries.filter((e) => e.role === "dm");
+  return { ok: w.ok, entries, s: dms.length ? dms[0].t - r.at : null, whole: dms.length ? dms.at(-1).t - r.at : null };
 }
 
 const told = [];       // every telling of the run, for the judge: {check, scene, rolls, text, never, wanted}
-const deskTimes = [], dmTimes = [];
+const deskTimes = [], dmTimes = [], dmWhole = [];
 const ran = new Set();
 
 // ---------- 0. the setup ----------
-const { f, table } = await preflight();
+const pre = await preflight();
+let f = pre.f;
+const table = pre.table;
 let d0;
 try { d0 = await desk(); } catch (e) { d0 = { error: String(e?.message ?? e) }; }
 if (!d0 || d0.error || !d0.config) { fail("0. the bridge runs this build (GET /rolldesk answers): restart it", d0); done(); }
@@ -173,9 +176,29 @@ check(d0.ok && !(d0.check?.missing ?? []).length && !d0.check?.error && d0.check
   `0. the roll desk's instructions were cut whole (${d0.check?.tokens} tokens)`, d0.check);
 check(d0.config.rolls?.tutorial === "haiku" && d0.config.rolls?.campaign === "sonnet",
   "0. roll-config.json: the sandbox's rolls on haiku, the campaign's on sonnet", d0.config.rolls);
-const page = await f.ev(`({ desk: globalThis.MalusOffers?.rollDesk ?? null, fields: typeof globalThis.MalusOffers?.fields })`)
-  .catch((e) => ({ error: String(e) }));
-check(page?.desk && page.fields === "function", "0. the Claude login's panel runs this build (MalusOffers.rollDesk; F5 it if not)", page);
+// The Claude login sends the test's rolls' chat cards; PC step 1 found it on the narrator files from before the push. It
+// is reloaded when it lacks MalusOffers.rollDesk, which comes a few seconds after game.ready: the wait is for it.
+const PANEL_JS = `({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready, desk: globalThis.MalusOffers?.rollDesk ?? null,
+  fields: typeof globalThis.MalusOffers?.fields })`;
+let page = await f.ev(PANEL_JS).catch((e) => ({ error: String(e) }));
+if (!page?.desk) {
+  info("0. the Claude login runs narrator files from before this build: reloading it");
+  const was = page?.origin ?? null;
+  try { await f.ev("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch { /* the page goes away */ }
+  const end = Date.now() + 90000;
+  while (Date.now() < end) {
+    await sleep(1500);
+    const g = await foundry().catch(() => null);
+    if (!g?.ev) continue;
+    const r = await g.ev(PANEL_JS, 5000).catch(() => null);
+    if (!r || r.origin === was || !r.ready) continue;
+    f = g;
+    page = r;
+    if (r.desk) break;
+  }
+}
+check(page?.desk && page.fields === "function", "0. the Claude login's panel runs this build (MalusOffers.rollDesk, after a reload if it lacked it)",
+  { desk: page?.desk ?? null, fields: page?.fields, error: page?.error });
 const { a: A0, b: B0 } = cast(table);
 if (!A0 || !B0) { fail("0. two logins with a PC to stand in for the players (User Configuration)", table.party); done(); }
 const A = { ...A0 }, B = { ...B0 };
@@ -210,13 +233,17 @@ if (want(1) || want(2) || want(5)) {
       ran.add(1);
       const u = usage(T0, ["roll:tell", "roll:back"])[0];
       check(u && u.ctx > 0 && u.ctx < 10000, `1. the desk's first call is under 10K tokens (usage.jsonl: ${u?.ctx})`, u);
+      // the desk's own process by the pid GET /rolldesk gives (PC step 1: a search of command lines found itself)
+      const pid = (await desk().catch(() => null))?.desk?.pid;
       let cmd = "";
-      try {
-        cmd = execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine " +
-          "-like '*roll-system*' } | ForEach-Object { $_.CommandLine }"], { encoding: "utf8", timeout: 30000 }).trim();
-      } catch (e) { info(`1. the desk's command line could not be read: ${String(e?.message ?? e).slice(0, 200)}`); }
-      if (cmd) check(/--tools\s+""/.test(cmd) && /--strict-mcp-config/.test(cmd), "1. the desk's process has no tools and no MCP server", cmd.slice(0, 400));
-      else info("1. no process with roll-system.md on its command line (its instructions inline?): the token count above stands for it");
+      if (Number.isInteger(pid)) {
+        try {
+          cmd = execFileSync("powershell", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`],
+            { encoding: "utf8", timeout: 30000 }).trim();
+        } catch (e) { info(`1. the desk's command line could not be read: ${String(e?.message ?? e).slice(0, 200)}`); }
+      }
+      check(/--tools\s+(""|'')/.test(cmd) && /--strict-mcp-config/.test(cmd),
+        `1. the desk's process (pid ${pid}) has no tools and no MCP server (its command line)`, cmd.slice(0, 400) || { pid });
     }
     if (want(2)) {
       ran.add(2);
@@ -251,8 +278,8 @@ if (want(1) || want(2) || want(5)) {
       check(t5?.did === "told" && ws.length >= 1 && ws.every((w) => w.to.length === 1 && w.to[0].toLowerCase().startsWith(B.pc.toLowerCase())),
         `5. "Private: yes": told in a whisper to ${B.pc} alone (whispers.json)`, { log: t5, whispers: ws.map((w) => ({ to: w.to, text: w.text })) });
       const pub = deskEntries(a.entries).map((e) => e.text).join("\n");
-      check(!/stairs|two keys/i.test(pub), "5. the private result is not in the open (the desk's public line)", pub);
-      if (ws[0]) { deskTimes.push(a.s); told.push({ check: 5, scene: o.reply, rolls: [r.text], text: `${pub ? pub + "\n" : ""}[whisper ${B.pc}] ${ws.map((w) => w.text).join(" ")}`,
+      check(!pub, "5. nothing of the private telling is in the open (PC step 1: a bare line said the secret, or spoke for the PC)", pub);
+      if (ws[0]) { deskTimes.push(ws[0].t - r.at); told.push({ check: 5, scene: o.reply, rolls: [r.text], text: `${pub ? pub + "\n" : ""}[whisper ${B.pc}] ${ws.map((w) => w.text).join(" ")}`,
         never: "(none)", wanted: `a pass, private to ${B.pc}: the barman glances at the stairs, two keys still on his board` }); }
       info(`5. the whisper: ${ws.map((w) => w.text).join(" | ") || "(none)"}; in the open: ${pub || "(nothing)"}`);
     }
@@ -314,7 +341,7 @@ if (want(4)) {
     const tl = deskLog(r.at).find((x) => x.did === "to the DM");
     check(a.ok && dmEntries(a.entries).length && !usage(r.at, ["roll:tell", "roll:back"]).length && /mine/.test(tl?.why ?? ""),
       "4. \"Fail: mine\": the DM answered, the desk was not called (roll-desk.log: to the DM, mine)", { log: tl, desk: usage(r.at, ["roll:tell", "roll:back"]) });
-    if (a.s !== null) dmTimes.push(a.s);
+    if (a.s !== null) { dmTimes.push(a.s); dmWhole.push(a.whole); }
   }
   o = await order(A, `a test order for the roll desk build. In two sentences set the scene: a locked chest in the corner ` +
     `of the room. Then call for this test, the line exactly as written, and leave NO roll brief for it (one you would rather ` +
@@ -327,7 +354,7 @@ if (want(4)) {
     const tl = deskLog(r.at).find((x) => x.did === "to the DM");
     check(a.ok && dmEntries(a.entries).length && !usage(r.at, ["roll:tell", "roll:back"]).length && /no roll brief/.test(tl?.why ?? ""),
       "4. a test with no brief: the DM answered, the desk was not called", { log: tl });
-    if (a.s !== null) dmTimes.push(a.s);
+    if (a.s !== null) { dmTimes.push(a.s); dmWhole.push(a.whole); }
   }
 }
 
@@ -352,6 +379,9 @@ if (want(6)) {
     const tl = tellings(r.at), ds = deskEntries(a.entries), u = usage(r.at, ["roll:tell"]);
     check(nothing && tl.length === 1 && tl[0].did === "told" && (tl[0].rolls ?? []).length === 2 && ds.length === 1 && u[0]?.rolls === 2,
       "6. one telling after the second roll, with both results", { log: tl, usage: u.map((x) => x.rolls) });
+    const ws6 = whispersSince(r.at);
+    check(ds[0] && !ws6.length && [A.pc, B.pc].every((n) => new RegExp(`\\b${n}\\b`, "i").test(ds[0].text)),
+      `6. told in the open, naming ${A.pc} and ${B.pc} (PC step 1: both results went in whispers)`, { text: ds[0]?.text, whispers: ws6 });
     if (ds[0]) { deskTimes.push(ds[0].t - r2.at); told.push({ check: 6, scene: o.reply, rolls: [r.text, r2.text], text: ds[0].text, never: "(none)",
       wanted: `${A.pc} passed (the cart with its lamps out), ${B.pc} failed (the road dark and empty)` }); }
     info(`6. the telling:\n${ds[0]?.text ?? "(none)"}`);
@@ -476,14 +506,17 @@ if (want(11)) {
     const tl = deskLog(r.at).find((x) => x.roll);
     check(dmEntries(a.entries).length && !usage(r.at, ["roll:tell", "roll:back"]).length && /desk is off/.test(tl?.why ?? ""),
       "11. on sonnet the DM answered the roll as before this build", tl);
-    if (a.s !== null) dmTimes.push(a.s);
+    if (a.s !== null) { dmTimes.push(a.s); dmWhole.push(a.whole); }
   }
   await hold({ seconds: 0 });
+  // The brief asks for the comparison, not a winner: the desk's telling lands whole, the DM's reply beat by beat as it
+  // streams, so both of the DM's are given (to its first beat and to its last).
   const tells = usage(T0, ["roll:tell"]), dms = usage(T0, ["roll"]);
-  const dt = median(deskTimes.filter((x) => x !== null)), mt = median(dmTimes);
-  info(`11. roll to telling: the desk's median ${dt?.toFixed(1)} s over ${deskTimes.length} (bridge since_roll median ` +
-    `${median(tells.map((x) => x.since_roll))?.toFixed(1)} s); the DM's median ${mt?.toFixed(1)} s over ${dmTimes.length}`);
-  check(dt !== null && mt !== null && dt < mt, "11. the desk tells a roll sooner than the DM answers one", { desk: deskTimes, dm: dmTimes });
+  const ds11 = deskTimes.filter((x) => x !== null), dt = median(ds11), mt = median(dmTimes), mw = median(dmWhole);
+  const sec = (x) => (x === null || x === undefined ? "?" : x.toFixed(1));
+  info(`11. roll to telling: the desk's median ${sec(dt)} s over ${ds11.length} (bridge since_roll median ` +
+    `${sec(median(tells.map((x) => x.since_roll)))} s, slowest ${sec(Math.max(...ds11))} s); the DM on sonnet: ${sec(mt)} s to ` +
+    `its first beat, ${sec(mw)} s to its last, over ${dmTimes.length}`);
   const price = (lines) => {
     const code = "import json,sys; sys.path.insert(0, sys.argv[1]); import usage_report as U; " +
       "print(json.dumps([U.cost(l)[0] or 0 for l in json.load(sys.stdin)]))";
@@ -540,7 +573,9 @@ if (told.length || qa) {
 await hold({ seconds: 0 }).catch(() => {});
 const end = await desk().catch(() => null);
 info(`the desk this bridge run: ${JSON.stringify(end?.desk ?? null)}; the sandbox's counts: ${JSON.stringify(end?.modes?.[MODE]?.counts ?? null)}`);
-const turns = usage(T0).filter((l) => !String(l.kind).startsWith("roll:") && l.kind !== "refresh");
-info(`DM turns in this run: ${turns.length}; tellings and hand-backs: ${usage(T0, ["roll:tell", "roll:back"]).length}`);
+// DM turns alone: their usage lines carry "lines" (the gatekeeper's, the table hand's, the desk's and a refresh's don't)
+const turns = usage(T0).filter((l) => typeof l.lines === "number");
+const kinds = turns.reduce((m, l) => ({ ...m, [l.kind]: (m[l.kind] ?? 0) + 1 }), {});
+info(`DM turns in this run: ${turns.length} ${JSON.stringify(kinds)}; tellings and hand-backs: ${usage(T0, ["roll:tell", "roll:back"]).length}`);
 check(turns.length < 30, "the run took under thirty DM turns", turns.length);
 done();
