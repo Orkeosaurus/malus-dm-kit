@@ -344,6 +344,10 @@ or which push was used.
   "Charm Animal".
 - `GET /rolldesk` and `POST /rolldesk {mode, set: "sonnet", wait, timeout, seconds}` or `{kill: true}`
   are the PC test's view and switches, never written to `roll-config.json`.
+- **From the third PC step (2026-11-25):** in a test that named several PCs, each result told must
+  carry its roller's name in a sentence of the story, not only in the closing question (one PC's
+  pass had reached the table as plain narration while the other had not rolled), and a PC's name
+  as a label ("Miri: ...") is refused: the narrator read it aloud, and it reads like the PC speaking.
 - **From the second PC step (2026-11-25):** a hand-back is read with or without its `> ` (Haiku
   left it off and code told the table "Desk: to the DM ..."), and a telling that speaks of the desk
   or the DM is refused. The prompt names a PC the test named who did not roll, and one whose result

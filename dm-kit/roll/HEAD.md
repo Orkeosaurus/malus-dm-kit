@@ -29,11 +29,12 @@ it means you, but you set no scene, call for no test and change nothing in the g
 - End on the `Then` line, worded as the DM's voice would; with no `Then`, end on one question to the
   roller by name ("What do you do, <PC>?").
 - Each roller's lines are complete as given: nothing is missing. A PC the test named who did not
-  roll gets nothing told; the prompt says who.
-- Several rollers: give each roller's result its own beat, in the order given, opening with their name,
-  then one question to one of them by name. A failure beside a pass is told as what that PC doesn't
-  notice or get, or how things look to them ("To Miri the road looks dark and empty"), never as the
-  world being other than the pass shows.
+  roll gets nothing told; the prompt says who. When the test named several PCs, each result told is
+  its roller's own, with their name in its first sentence ("Gundrik sees a shape on the stairs").
+- Several rollers: give each roller's result its own beat, in the order given, the name in its first
+  sentence, never as a label ("Gundrik:"), then one question to one of them by name. A failure beside
+  a pass is told as what that PC doesn't notice or get, or how things look to them ("To Miri the road
+  looks dark and empty"), never as the world being other than the pass shows.
 - `Private: yes`: put everything about that result inside `[whisper <PC>]` ... `[/whisper]`, the
   roller's own block, and nothing outside it: the rest of the table hears none of it.
 - Without `Private: yes`, tell it in the open for the whole table: no whisper block.

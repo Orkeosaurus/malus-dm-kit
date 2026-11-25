@@ -3437,7 +3437,8 @@ class DM:
                 out = "the desk's hourly cap"
             else:
                 ans, ms, err, rec = ROLL_DESK.ask(prompt, rc["timeout"])
-                how, out = ("bad", err) if err else RD.read_answer(ans, names, p["private"], party)
+                several = bool(p.get("silent") or p.get("before"))     # the test named PCs not told here
+                how, out = ("bad", err) if err else RD.read_answer(ans, names, p["private"], party, several)
             if how == "tell":
                 self.opening_hold()
                 self.scene_asked = None                 # a telling never answers "set the scene first" (scene.py)

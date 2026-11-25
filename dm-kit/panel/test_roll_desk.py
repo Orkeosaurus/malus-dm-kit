@@ -230,17 +230,31 @@ class TestTelling(unittest.TestCase):
         ok = "Miri hears boots on the stair, two men at least.\n\nLambert hears only the rain.\n\nWhat do you do, Miri?"
         self.assertEqual(RD.read_answer(ok, ["Miri Starling", "Lambert"]), ("tell", ok))
         self.assertEqual(RD.read_answer("Boots on the stair.\n\nWhat do you do, Miri?", ["Miri", "Lambert"]),
-                         ("bad", "Lambert not named in a telling for several rollers"))
+                         ("bad", "Miri, Lambert not named in a telling for several PCs"))     # Miri only asked
         self.assertEqual(RD.read_answer("Lambertine boots.\n\nMiri?", ["Miri", "Lambert"])[0], "bad")   # a whole name
         self.assertEqual(RD.read_answer("Boots on the stair. What now, Miri?", ["Miri"])[0], "tell")  # one roller: no rule
+        # PC step 3: a test for two, one silent: the roller's result told as plain narration for everyone
+        plain = "Someone stands at the top of the stairs, a shape against the lamp.\n\nWhat do you do, Gundrik?"
+        self.assertEqual(RD.read_answer(plain, ["Gundrik"], several=True),
+                         ("bad", "Gundrik not named in a telling for several PCs"))
+        own = "Gundrik sees someone at the top of the stairs, a shape against the lamp.\n\nWhat do you do, Gundrik?"
+        self.assertEqual(RD.read_answer(own, ["Gundrik"], several=True), ("tell", own))
+
+    def test_a_pcs_name_as_a_label_is_refused(self):
+        # PC step 3: "Miri: To Miri the road ..." is read aloud with its label, and looks like the PC speaking
+        t = "Gundrik: A cart is coming up the road.\n\nMiri: To Miri the road looks empty.\n\nWhat do you do, Gundrik?"
+        self.assertEqual(RD.read_answer(t, ["Gundrik", "Miri"]), ("bad", 'a PC\'s name as a label ("Gundrik:")'))
+        self.assertEqual(RD.read_answer("**Miri:** the road looks empty. Miri?", ["Miri"])[0], "bad")
+        self.assertEqual(RD.read_answer("> Perception: 12 against 45, +3 SL\n\nA cart. What now, Miri?", ["Miri"])[0], "tell")
 
     def test_the_prompt_says_who_did_not_roll_and_whose_result_was_told(self):
         one = [{"name": "Gundrik", "text": "Gundrik rolled Perception: 12 against 45, +3 SL, Success.",
                 "lines": [("Pass", "a shape at the top of the stairs")]}]
         p = RD.tell_prompt("> Test for Gundrik and Miri: Perception", one, silent=["Miri"])
-        self.assertIn("Miri did not roll: tell Gundrik's result alone, and nothing of Miri's. Nothing is missing.", p)
+        self.assertIn("Miri did not roll: tell Gundrik's result alone as Gundrik's own, with Gundrik's name in its first "
+                      "sentence (\"Gundrik sees ...\"), never as a label, and nothing of Miri's. Nothing is missing.", p)
         p = RD.tell_prompt("> Test for Gundrik and Miri: Perception", one, before=["Miri"])
-        self.assertIn("Miri's result was told before: tell Gundrik's alone now.", p)
+        self.assertIn("Miri's result was told before: tell Gundrik's alone now as Gundrik's own", p)
         p = RD.tell_prompt("> Test for Gundrik: Perception", one)
         self.assertNotIn("did not roll", p)
         self.assertIn('"when you lift it"', p)
@@ -249,6 +263,7 @@ class TestTelling(unittest.TestCase):
                       "lines": [("Fail", "only the old stairs settling")]}]
         p = RD.tell_prompt("> Test for Gundrik and Miri: Perception", two)
         self.assertIn("one question to one of them (Gundrik or Miri) by name", p)
+        self.assertIn('never as a label ("Gundrik:")', p)
         self.assertIn("each complete as given", p)
         self.assertIn("how things look to them", p)
 
@@ -260,7 +275,7 @@ class TestTelling(unittest.TestCase):
         self.assertIn("in the open for the whole table, with no whisper block", p)
         self.assertNotIn("Several results", p)
         p = RD.tell_prompt("> Test for Miri and Lambert: Perception", two)
-        self.assertIn("opening with their name", p)
+        self.assertIn("with their name in its first sentence", p)
         self.assertIn("never as the world being other than the pass shows", p)
         p = RD.tell_prompt("> Test for Miri: Perception", [dict(one[0], lines=[("Pass", "boots"), ("Private", "yes")])])
         self.assertIn("and nothing outside it", p)
@@ -669,6 +684,8 @@ class Bridge(unittest.TestCase):
         self.assertIn("did not roll: tell Miri's result alone", self.desk.asked[-1])     # PC step 2: "her line is missing"
         self.assertIn("Lambert", self.desk.asked[-1].split("did not roll")[0])
         self.assertIn("Tell the table these results now", self.log_lines()[-1]["prompt"])
+        # the fake desk's answer names Miri only in its question: in a test for several, that goes to the DM
+        self.assertIn("Miri not named in a telling for several PCs", self.log_lines()[-1]["did"])
 
     def test_a_typed_line_ends_the_wait_and_the_results_go_first(self):
         self.reply("> Test for Miri and Lambert: Perception\n\n[roll brief]\nPass: boots\nFail: rain\n[/roll brief]")

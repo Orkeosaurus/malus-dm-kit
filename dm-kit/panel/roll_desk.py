@@ -512,15 +512,17 @@ def tell_prompt(test_line, rolls, exchanges="", digest="", views=(), reroll=Fals
         tail.append("Not private: tell it in the open for the whole table, with no whisper block.")
     if len(rolls) > 1:
         tail.append("Several results, each complete as given: give each roller their own beat, in the order given, "
-                    "opening with their name. A failure beside a pass is told as what that PC doesn't notice or get, or "
-                    "how things look to them (\"To Miri the road looks empty\"), never as the world being other than "
-                    "the pass shows.")
+                    "with their name in its first sentence (\"Gundrik sees ...\"), never as a label (\"Gundrik:\"). A "
+                    "failure beside a pass is told as what that PC doesn't notice or get, or how things look to them "
+                    "(\"To Miri the road looks empty\"), never as the world being other than the pass shows.")
     silent, before = [str(n) for n in silent or () if n], [str(n) for n in before or () if n]
+    own = (f" as {who}'s own, with {who}'s name in its first sentence (\"{names[0]} sees ...\"), never as a label"
+           if len(names) == 1 else "")
     if silent:
-        tail.append(f"{and_list(silent)} did not roll: tell {who}'s result alone, and nothing of {and_list(silent)}'s. "
-                    "Nothing is missing.")
+        tail.append(f"{and_list(silent)} did not roll: tell {who}'s result alone{own}, and nothing of "
+                    f"{and_list(silent)}'s. Nothing is missing.")
     if before:
-        tail.append(f"{and_list(before)}'s result was told before: tell {who}'s alone now.")
+        tail.append(f"{and_list(before)}'s result was told before: tell {who}'s alone now{own if not silent else ''}.")
     tail.append("Only what the world shows: never what a PC does, even in passing (\"when you lift it\", \"as you "
                 "lean closer\"), thinks or feels.")
     end = names[0] if len(names) == 1 else f"one of them ({' or '.join(names)})"
@@ -550,11 +552,17 @@ def words(text):
     return len(re.findall(r"\S+", WHISPER.sub(lambda m: m.group(2), str(text or ""))))
 
 
-def check_telling(text, rollers, private=False, pcs=()):
+def named_in_story(text, name):
+    """The name in a sentence that is not a question: "Gundrik sees a cart", not only "What do you do, Gundrik?"."""
+    return any(re.search(rf"\b{re.escape(name)}\b", s, re.I) and not s.strip().endswith("?")
+               for s in re.findall(r"[^.!?\n]+[.!?]*", str(text or "")))
+
+
+def check_telling(text, rollers, private=False, pcs=(), several=False):
     """Why code won't deliver a telling (a reason in words), or None: a machine line or a brief block in it, over
-    MAX_WORDS words, a PC's voice tag, a whisper to someone who didn't roll; with Private: yes, every result in its
-    roller's own whisper (read_answer drops what is outside them); without it, no whisper at all and, for several
-    rollers, each named in the open."""
+    MAX_WORDS words, a PC's voice tag or a PC's name as a label ("Miri: ..."), a whisper to someone who didn't roll;
+    with Private: yes, every result in its roller's own whisper (read_answer drops what is outside them); without it,
+    no whisper at all and, in a test for several PCs (several), each roller named in the story, not only asked."""
     t = str(text or "")
     if ANY_BRIEF.search(t):
         return "a brief block in the telling"
@@ -572,6 +580,9 @@ def check_telling(text, rollers, private=False, pcs=()):
     for tag in TAG.findall(t):
         if first_name(tag) in pc_names:
             return f"a voice tag for a PC ({{{tag}}})"
+    for m in re.finditer(r"^[ \t]*\**[ \t]*([^\W\d_][\w'-]*)[ \t]*\**[ \t]*:", t, re.M):
+        if first_name(m.group(1)) in pc_names:           # PC step 3: "Miri: To Miri the road ...", read aloud as a label
+            return f'a PC\'s name as a label ("{m.group(1)}:")'
     ws = whispers_in(t)
     for names, _ in ws:
         if not names or any(nm not in who for nm in names):
@@ -586,10 +597,10 @@ def check_telling(text, rollers, private=False, pcs=()):
         return None
     if ws:
         return "a whisper in a test that is not private"
-    if len(who) > 1:
-        unnamed = [r for r in rollers if first_name(r) and not re.search(rf"\b{re.escape(first_name(r))}\b", t, re.I)]
+    if several or len(who) > 1:
+        unnamed = [r for r in rollers if first_name(r) and not named_in_story(t, first_name(r))]
         if unnamed:
-            return f"{', '.join(first_name(r).title() for r in unnamed)} not named in a telling for several rollers"
+            return f"{', '.join(first_name(r).title() for r in unnamed)} not named in a telling for several PCs"
     return None
 
 
@@ -599,15 +610,16 @@ def private_part(text):
     return "\n\n".join(m.group(0).strip() for m in WHISPER.finditer(text or ""))
 
 
-def read_answer(ans, rollers, private=False, pcs=()):
-    """("tell", the telling) | ("back", the desk's reason) | ("bad", why code refused it)."""
+def read_answer(ans, rollers, private=False, pcs=(), several=False):
+    """("tell", the telling) | ("back", the desk's reason) | ("bad", why code refused it). several: the test named
+    more PCs than these rollers (one did not roll, or was told before)."""
     text = str(ans or "").strip()
     if not text:
         return "bad", "an empty answer"
     _, reason = take_handback(text)
     if reason:
         return "back", reason
-    why = check_telling(text, rollers, private, pcs)
+    why = check_telling(text, rollers, private, pcs, several)
     if why:
         return "bad", why
     return "tell", _tidy(private_part(text) if private else text)
