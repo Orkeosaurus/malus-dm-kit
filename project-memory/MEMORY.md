@@ -70,6 +70,6 @@
 - LIGHTS THAT BURN (don't re-ask): spec #51; PASSED and LIVE 11-23 (6dffe6b); torch 20 yd (Dwarf Bundle book number). See lights-burn-design.md, lights-burn-build.md
 - ADVENTURE LOADER (don't re-ask): spec #55; tools PUSHED 11-23; stat block trial PASSED 11-24; Night of Blood PASSED 11-24 (83e7079); DM-side half waits in the queue. See adventure-loader-design.md, adventure-loader-build.md
 - HAIKU ROLLS, NUDGES, ALERTS (don't re-ask): spec #54, queued third. See rolls-nudges-alerts-haiku-design.md
-- PURE CODE SURVEY (don't re-ask): do-lines #56 READY, queued next. GATHER TABLE #57 PASSED and LIVE 11-25 (c3f5aef): gather-table-build.md. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
+- PURE CODE SURVEY (don't re-ask): DO LINES #56 B1 PASSED 11-25 (4f8a4e1; searched-for door by tool is a known exception), B2 next: do-lines-build.md. GATHER TABLE #57 LIVE 11-25 (c3f5aef): gather-table-build.md. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
 - FOUNDRY AUTOMATION MAP (don't re-ask): Dustin's five "recc" answers 2026-11-24; map #60; #61-#64, #66, #67 CLOSED (PC step 11-25: hidden login gets every round-end card and NPC dialog); #65, #68 open. See foundry-automation-map.md
 - MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md

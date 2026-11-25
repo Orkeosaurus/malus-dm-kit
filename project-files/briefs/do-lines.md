@@ -364,6 +364,10 @@ Cut from the reply first, like Do lines, and never shown, spoken or kept in the 
   on; in that run the DM went on using the tools after the test's hold was lifted.
 - **`meet` by the tool is not a miss.** The test allows it: the card the DM writes in the same reply needs the
   picture key the answer gives ("a tool call still, when the next sentence needs its answer").
+- **A door the DM had to search for goes by the tool, a known exception** (11-25, taken on the recc while
+  Dustin was away). On "lock the door nearest to me" the DM finds the door with `list-canvas-elements` and locks it
+  by `set-door-state`, in PC steps 4 and 5 alike, even after 48c991e told it a look-up still means a line. The
+  test allows it; a door named by its label still should go by line.
 - **SANDBOX.md's test orders say "by Do line or tool"** (they said "with the tools", and in the third PC step's
   fresh sandbox conversation the DM used a tool for every change but one). The file is at 8,191 of its 8,192 bytes.
   In that run the tool's own "Fatigued off" stacked a second level, the slip a line avoids.
