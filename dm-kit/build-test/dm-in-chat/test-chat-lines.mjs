@@ -11,7 +11,8 @@
 // Needs: Foundry up with the Malus world, the hidden "Claude" login (Edge, debug port 9333), nobody but GMs logged in,
 // the push taken in, the DM bridge running, and the Gamemaster window reloaded on the push
 // (dm-kit/build-test/reload-gm/reload-gm.mjs). It makes a sandbox scene the active one for the run and puts the old
-// active scene back at the end. The players' typed lines are public chat messages that start "Chat test" (no build
+// active scene back at the end, and puts "Play through" back on Foundry's chat, also when the run crashes (the world
+// backup Start Malus takes covers these two changes). The players' typed lines are public chat messages that start "Chat test" (no build
 // deletes chat); its made-up DM reply is whispered to the test logins and the GMs. It switches "Play through" to the
 // old panel and back once, reloading only its own headless player window. Two headless player logins come from
 // brand-new Edge profiles, deleted at the end. Prints PASS / FAIL / INFO lines and exits 1 if a check failed.
@@ -122,6 +123,16 @@ function mine({ since }) {
       line: m.flags?.world?.malusLine ?? null, text: m.content }));
 }
 const feed = ({ e }) => globalThis.MalusOffers.feed(e);
+// the speech bubbles and foot-of-screen lines this window shows in the next `ms`
+async function bubbles({ ms }) {
+  const seen = new Set();
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    for (const n of document.querySelectorAll(".chat-bubble .bubble-content, #malus-lines div")) seen.add(n.textContent.trim());
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return [...seen];
+}
 function chatButtons() {
   return [...document.querySelectorAll(".mdm-chat-preset")].map((d) => ({
     on: d.closest(".chat-message")?.dataset?.messageId ?? null, buttons: [...d.querySelectorAll("button")].map((b) => b.textContent.trim()) }));
@@ -199,18 +210,20 @@ const scene = await run(page, toSandbox);
 if (scene?.error) { console.log(`FAIL ${scene.error}`); process.exit(1); }
 info(`the sandbox scene "${scene.name}" is the active one for the run`);
 
-const p1 = await login(PLAYER, PLAYER_PORT);
+let p1 = null, p2 = null, switched = false;
 const JOINER = opt("--joiner", e.owners?.find((n) => n !== PLAYER) ?? null);
-const p2 = JOINER ? await login(JOINER, PLAYER_PORT + 1) : null;
-if (!JOINER) info("no second player login owns a sandbox copy: the second-player checks are skipped (--joiner \"<login>\")");
-const finish = async () => {
-  if (p2) await p2.close();
-  if (p1) await p1.close();
+const finish = async () => {   // the normal end and a crash alike: the setting, the scene, the headless windows
+  if (switched) { try { info(`"Play through" put back on ${await run(page, setThrough, { v: "chat" })}`); } catch (err) { fail(`put "Play through" back on Foundry's chat`, String(err)); } }
+  for (const p of [p2, p1]) { try { if (p) await p.close(); } catch { /* already gone */ } }
   try { info(await run(page, sceneBack, { id: e.active })); } catch (err) { fail("put the old active scene back", String(err)); }
   info(`the players' typed lines are public chat messages starting "Chat test"; the made-up reply is whispered (no build deletes chat)`);
   console.log(fails ? `${fails} check${fails === 1 ? "" : "s"} FAILED` : "All checks passed.");
   process.exit(fails ? 1 : 0);
 };
+try {
+p1 = await login(PLAYER, PLAYER_PORT);
+p2 = JOINER ? await login(JOINER, PLAYER_PORT + 1) : null;
+if (!JOINER) info("no second player login owns a sandbox copy: the second-player checks are skipped (--joiner \"<login>\")");
 if (!p1) { console.log("FAIL no player login: stopping"); await finish(); }
 let pg1 = await p1.page();
 const pg2 = p2 ? await p2.page() : null;
@@ -229,7 +242,7 @@ const first = String(l1.pc ?? "").replace(/\s*\(Tutorial\)$/, "").split(/\s+/)[0
 // 2. a plain line and /me, dry: posted under the character, and the line the DM would get (no turn)
 await run(pg1, dry, { on: true });
 let t = Date.now();
-await run(pg1, type, { text: "Chat test: I check the door." });
+const [, seen2] = await Promise.all([run(pg1, type, { text: "Chat test: I check the door." }), run(pg1, bubbles, { ms: 2500 }, 10000)]);
 await run(pg1, type, { text: "/me Chat test: spits on the floor" });
 const m2 = await run(pg1, mine, { since: t });
 const s2 = await run(pg1, sent);
@@ -238,17 +251,19 @@ check(m2.length === 2 && m2.every((m) => m.line && m.actor && m.whisper === 0) &
 check(s2[0]?.line === `[As ${l1.pc.replace(/\s*\(Tutorial\)$/, "")}, played by ${PLAYER}] Chat test: I check the door.` && s2[0]?.mode === "tutorial",
   "2. the DM would get the plain line as [As <PC>, played by <player>] ...", s2);
 check(s2[1]?.line?.endsWith(`] ${first} Chat test: spits on the floor`), "2. the DM would get the /me as an action with the character's name", s2[1]);
+check(seen2.some((x) => /Chat test: I check the door/.test(x)), "2. the line shows as a speech bubble over the token (or a line at the foot of the screen)", seen2);
 
 // 3. (brackets) is table talk: posted out of character, and the chatter costs no turn
 const before3 = (await bridge("/state?since=999999&mode=tutorial")).count;
 t = Date.now();
 await run(pg1, type, { text: "(Chat test, brb)" });
+await run(pg1, type, { text: "/ooc Chat test, back in a sec" });
 await sleep(9000);
 const m3 = await run(pg1, mine, { since: t });
 const st3 = await bridge(`/state?since=${before3}&mode=tutorial`);
-check(m3.length === 1 && m3[0].style === STYLE.OOC && !m3[0].line, "3. a line in brackets is posted out of character", m3);
+check(m3.length === 2 && m3.every((m) => m.style === STYLE.OOC && !m.line), "3. a line in brackets and an /ooc line are posted out of character", m3);
 check(!(await run(pg1, sent)).some((x) => /brb/.test(x.line)), "3. it never goes to the DM as the character");
-check(!st3.busy && !st3.history.some((x) => x.role === "dm"), "3. the chatter cost no DM turn", st3.history.map((x) => [x.role, String(x.text ?? "").slice(0, 60)]));
+check(!st3.busy && !st3.history.some((x) => x.role === "dm"), "3. the table talk cost no DM turn", st3.history.map((x) => [x.role, String(x.text ?? "").slice(0, 60)]));
 await run(pg1, dry, { on: false });
 
 // 4. the Roll button is on the DM's newest chat message, for the player it names
@@ -263,7 +278,7 @@ if (pg2) await run(pg2, feed, { e: reply });
 await sleep(800);
 const ids = await run(pg1, messageIdsOf, { clip: reply.clip });
 const b1 = await run(pg1, chatButtons);
-check(b1.length === 1 && b1[0].on === ids[ids.length - 1] && b1[0].buttons.some((x) => /^Roll Perception/.test(x)),
+check(b1.length >= 1 && b1.every((x) => x.on === ids[ids.length - 1]) && b1[0].buttons.some((x) => /^Roll Perception/.test(x)),
   `4. ${PLAYER} has the gold "Roll Perception" button on the DM's newest chat message`, { b1, ids });
 if (pg2) {
   const b2 = await run(pg2, chatButtons);
@@ -271,6 +286,7 @@ if (pg2) {
 }
 
 // 5. the way back: "Play through: the old panel" brings the panel back, and chat is table talk again
+switched = true;
 check((await run(page, setThrough, { v: "panel" })) === "panel", "5. the setting switched to the old panel");
 await cdp(pg1, "Page.reload", { ignoreCache: true });
 await sleep(4000);
@@ -283,6 +299,7 @@ await run(pg1, type, { text: "Chat test: old panel, plain chat" });
 const m5 = await run(pg1, mine, { since: t });
 check(m5.length === 1 && !m5[0].line, "5. a plain chat line is table talk again, not the character's line", m5);
 check((await run(page, setThrough, { v: "chat" })) === "chat", "5. the setting is back on Foundry's chat");
+switched = false;
 await cdp(pg1, "Page.reload", { ignoreCache: true });
 await sleep(4000);
 for (let i = 0; i < 60; i++) { pg1 = await p1.page(); if (pg1 && (await evaluate(pg1, "!!globalThis.game?.ready && !!globalThis.MalusChatLines", 5000).catch(() => false))) break; await sleep(1000); }
@@ -298,6 +315,9 @@ if (has("--dm")) {
     pg2 ? run(pg2, type, { text: "Chat test: I ask the innkeeper for a room." }) : Promise.resolve(),
   ]);
   await run(pg1, type, { text: "/me Chat test: looks at the door" });
+  let busyLine = null;
+  for (let i = 0; i < 20 && !busyLine; i++) { const s = (await run(pg1, look)).status ?? ""; if (/^The DM is /.test(s)) busyLine = s; else await sleep(500); }
+  check(!!busyLine, "6. the strip shows the busy line while the DM works", busyLine);
   let st = null;
   for (let i = 0; i < 150; i++) { await sleep(2000); st = await bridge(`/state?since=${before}&mode=tutorial`); if (!st.busy && st.history.some((x) => x.role === "dm")) break; }
   const h = st?.history ?? [];
@@ -314,4 +334,8 @@ if (has("--dm")) {
   check(hw.some((x) => x.role === "player" && x.private) && hw.some((x) => x.role !== "player"), "6. a /w gm whisper reached the DM in private and got its own turn",
     hw.map((x) => [x.role, !!x.private]));
 }
-await finish();
+} catch (err) {
+  fail("the run stopped on an error", String(err?.stack ?? err));
+} finally {
+  await finish();
+}

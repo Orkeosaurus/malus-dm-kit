@@ -288,6 +288,8 @@ async function send(text, kind = "player", { act = false, language = "", ...more
     text = asLine({ who: pc()?.name ?? game.user.name, player: game.user.name, gm: game.user.isGM, text, act, language });
   }
   const sight = kind === "player" || kind === "whisper" ? sightOf(pc()) : null;   // what this PC can see (view.js)
+  const dry = globalThis.MalusChatLines;   // the PC test's dry run (chat-lines.js): the line as it would go, no DM turn
+  if (dry?.dryRun && kind === "player") { dry.sent.push({ line: text, mode: mode(), sight: !!sight }); return; }
   try { await api("/say", { ...more, text, kind, ...extra, ...(sight ? { sight } : {}) }); poll(); }
   catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
 }
@@ -577,17 +579,17 @@ function drawPending() {
       const b = document.createElement("button");
       b.innerHTML = `<i class="fas ${it.icon}"></i> ${esc(it.label)}`;
       b.title = it.title;
-      b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); it.run(); };
+      b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); Promise.resolve(it.run()).catch((e) => console.warn("Malus DM | button", e)); };
       box.appendChild(b);
     }
   };
   const box = el?.querySelector(".mdm-preset");
-  if (box && !asStrip) { box.hidden = !items.length; paint(box); }
-  if (!asStrip) return;
   document.querySelectorAll(".mdm-chat-preset").forEach((n) => n.remove());
-  const id = items.length && game.user.name !== "Claude" ? newestStory(game.messages, mode()) : null;
-  if (!id) return;
-  for (const host of document.querySelectorAll(`.chat-message[data-message-id="${id}"] .message-content`)) {
+  const id = asStrip && items.length && game.user.name !== "Claude" ? newestStory(game.messages, mode()) : null;
+  const hosts = id ? [...document.querySelectorAll(`.chat-message[data-message-id="${id}"] .message-content`)] : [];
+  // the old panel, or no DM message in this chat to hold them (a cleared chat, a fight before any story): the panel
+  if (box) { box.hidden = !items.length || hosts.length > 0; if (!box.hidden) paint(box); }
+  for (const host of hosts) {
     const d = document.createElement("div");
     d.className = "mdm-chat-preset";
     paint(d);
@@ -690,6 +692,8 @@ function build() {
   #malus-dm .mdm-status{padding:2px 8px;font-size:12px;color:#b8a98a}
   #malus-dm .mdm-status.busy{color:#f1d79a}#malus-dm .mdm-status.err{color:#ff9a8a}
   #malus-dm .mdm-preset{display:flex;flex-direction:column;gap:3px;padding:4px 8px 0}
+  .mdm-chat-preset{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+  .mdm-chat-preset button{background:#6b4a12;color:#ffe9b0;border:1px solid #c9a24a;font-weight:bold;line-height:24px;font-size:13px;text-align:left}
   #malus-dm .mdm-preset[hidden]{display:none}
   #malus-dm .mdm-preset button{background:#6b4a12;color:#ffe9b0;border:1px solid #c9a24a;font-weight:bold;line-height:24px;font-size:13px;text-align:left}
   #malus-dm .mdm-rolls{display:flex;flex-wrap:wrap;gap:3px;padding:4px 8px}
@@ -701,7 +705,8 @@ function build() {
   #malus-dm textarea{flex:1;height:58px;resize:none;background:#f4ecd8;color:#191813;font-size:14px}
   #malus-dm .mdm-input button{flex:0 0 64px}
   #malus-dm.mdm-asstrip{height:auto;width:auto;min-width:300px;max-width:560px;resize:none}
-  #malus-dm.mdm-asstrip .mdm-log,#malus-dm.mdm-asstrip .mdm-rolls,#malus-dm.mdm-asstrip .mdm-input,#malus-dm.mdm-asstrip .mdm-preset{display:none}
+  #malus-dm.mdm-asstrip .mdm-log,#malus-dm.mdm-asstrip .mdm-rolls,#malus-dm.mdm-asstrip .mdm-input{display:none}
+  #malus-dm.mdm-asstrip .mdm-preset{padding:0 8px 6px}
   #malus-dm .mdm-stripbar{display:flex;align-items:center;gap:4px;padding:0 8px 6px}
   #malus-dm .mdm-stripbar select{flex:1 1 140px;height:22px;font-size:12px;background:#24331f;color:#d8efc8;border-color:#5a8a4a}
   #malus-dm .mdm-stripbar select[hidden]{display:none}
@@ -739,17 +744,12 @@ function build() {
       </div>
     </div>`;
   document.body.appendChild(el);
-  if (asStrip) {   // Build 2: the busy line, Begin, and on the GM login who has sound and Hush for everyone
+  if (asStrip) {   // Build 2: the busy line, Begin, and on the GM login who has sound (Hush for everyone: the voice bar)
     el.classList.add("mdm-asstrip");
     const bar = document.createElement("div");
     bar.className = "mdm-stripbar";
     bar.appendChild(el.querySelector(".mdm-begin"));
     if (game.user.isGM && game.user.name !== "Claude") {
-      const all = document.createElement("button");
-      all.textContent = "Hush for everyone";
-      all.title = "Stop the DM's voice on every computer";
-      all.onclick = () => globalThis.MalusVoice?.hushAll?.();
-      bar.appendChild(all);
       const sound = document.createElement("div");
       sound.className = "mdm-sound";
       sound.hidden = true;

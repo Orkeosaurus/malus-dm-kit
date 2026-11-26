@@ -3,7 +3,8 @@
 // chatMessage hook), never from the message's style: Foundry sends a line out of character whenever the PC has no
 // token on the scene.
 //   a plain line      the character speaking or acting: it goes to the DM at once, under the character
-//   /me, /emote       an action, the same way ("Gundrik knocks on the door")
+//   /ic               a plain line (Foundry's in-character command)
+//   /me, /emote, /em  an action, the same way ("Gundrik knocks on the door")
 //   (a line wholly in brackets)   table talk, as /ooc: posted out of character, the table GM's forwarder screens it
 //   /begin, /new      the panel's Begin and New session buttons
 //   anything else     Foundry's and the other commands' (/ooc, /w gm, /roll, /rules, /look, /map, /bug, /ready)
@@ -33,7 +34,8 @@ export function route(raw, { pc } = {}) {
     const name = cmd[1].toLowerCase(), rest = (cmd[2] ?? "").trim();
     if (name === "begin" && !rest) return { kind: "begin" };
     if (name === "new" && !rest) return { kind: "new" };
-    if ((name === "me" || name === "emote") && rest && pc) return { kind: "act", text: rest };
+    if (["me", "emote", "em"].includes(name) && rest && pc) return { kind: "act", text: rest };
+    if (name === "ic" && rest && pc) return { kind: "say", text: rest };
     return null;
   }
   if (s.startsWith("/")) return null;

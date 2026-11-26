@@ -8,13 +8,14 @@
 //   - a line wholly in (brackets) is posted out of character, so the forwarder screens it as table talk (/ooc);
 //   - /begin and /new press the panel's Begin and New session.
 // The Malus Narrator setting "Play through" (chat, or the old panel) switches all of this off, back to Build 1: the
-// panel's log and typing box, and the chat as the out-of-character channel. Until a real session has run on chat.
-// The routing itself is pure and tested (tools/test/chat-route.test.mjs); this file is the Foundry glue.
-import { route, asLine } from "./chat-route.js";
+// panel's log and typing box, and the chat as the out-of-character channel. It stays until a real session has run on chat.
+// The routing itself is pure and tested (tools/test/chat-route.test.mjs); this file is the Foundry glue, proved in the
+// PC step by dm-kit/build-test/dm-in-chat/test-chat-lines.mjs.
+import { route } from "./chat-route.js";
 import { commonTongue } from "./common-tongue.js";
 
 const MOD = "malus-narrator";
-export const THROUGH = "playThrough";
+const THROUGH = "playThrough";
 
 export function registerChatSettings() {
   game.settings.register(MOD, THROUGH, {
@@ -45,8 +46,8 @@ function languageOf(msg) {
 
 // panel: {pc(): the actor this login plays here, send(text, kind, more), begin(), newSession(), mode()}
 export function initChatLines(panel) {
-  // for the PC step's test (dm-kit/build-test/dm-in-chat/test-chat-lines.mjs): which way this window plays, and a dry
-  // run that records the line the DM would get instead of sending it (no DM turn)
+  // for the PC step's test: which way this window plays, and a dry run in which the panel's send() records the line the
+  // DM would get instead of sending it (no DM turn)
   const T = globalThis.MalusChatLines = { build: "dm-in-chat B2 2026-11-26", through: playsThroughChat() ? "chat" : "panel",
     dryRun: false, sent: [], dry(on = true) { T.dryRun = !!on; T.sent = []; return T.dryRun; } };
   if (!playsThroughChat() || game.user.name === "Claude") return;
@@ -55,11 +56,9 @@ export function initChatLines(panel) {
     const speaker = ChatMessage.getSpeaker({ actor });
     const content = r.kind === "act" ? `${esc(speaker.alias ?? actor.name)} ${esc(r.text)}` : esc(r.text).replace(/\n/g, "<br>");
     const msg = await ChatMessage.create({ speaker, style: STYLE(r.kind === "act" ? "EMOTE" : "IC"), content,
-      flags: { world: { malusLine: { pc: actor.name, kind: r.kind, mode: panel.mode() } } } });
-    const more = { act: r.kind === "act", language: languageOf(msg) };
-    if (T.dryRun) { T.sent.push({ line: asLine({ who: actor.name, player: game.user.name, gm: game.user.isGM, text: r.text, ...more }),
-      mode: panel.mode(), message: msg?.id ?? null }); return; }
-    await panel.send(r.text, "player", more);
+      flags: { world: { malusLine: { pc: actor.name, kind: r.kind, mode: panel.mode() } } } },
+      { chatBubble: !!speaker.token });   // a token here: Foundry's own bubble; none: bubbles.js shows the line
+    await panel.send(r.text, "player", { act: r.kind === "act", language: languageOf(msg) });   // a dry run stops in send()
   }
 
   async function aside(r) {   // (brackets): out of character, as /ooc would post it; the forwarder screens it
@@ -76,9 +75,5 @@ export function initChatLines(panel) {
     Promise.resolve(run).catch((e) => { console.warn("Malus DM | chat line", e); ui.notifications?.warn("That line didn't reach the DM. Try again."); });
     return false;
   });
-  const css = document.createElement("style");
-  css.textContent = `.mdm-chat-preset{display:flex;flex-direction:column;gap:3px;margin-top:4px}
-    .mdm-chat-preset button{background:#6b4a12;color:#ffe9b0;border:1px solid #c9a24a;font-weight:bold;line-height:24px;font-size:13px;text-align:left}`;
-  document.head.appendChild(css);
   console.log("Malus DM | chat lines ready (players type to the DM in the chat)");
 }

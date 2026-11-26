@@ -20,6 +20,8 @@ test("a plain line from a login that plays a character is that character speakin
 test("/me and /emote are an action, told with the character's first name", () => {
   assert.deepEqual(R.route("/me knocks on the door", PC), { kind: "act", text: "knocks on the door" });
   assert.deepEqual(R.route("/emote spits", PC), { kind: "act", text: "spits" });
+  assert.deepEqual(R.route("/em shrugs", PC), { kind: "act", text: "shrugs" });
+  assert.deepEqual(R.route("/ic \"Stand aside.\"", PC), { kind: "say", text: "\"Stand aside.\"" });
   assert.equal(R.route("/me", PC), null);
   assert.equal(R.route("/meow", PC), null);                     // another command, not /me
 });
