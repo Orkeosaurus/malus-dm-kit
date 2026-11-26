@@ -464,3 +464,13 @@ read just after, names both). Check 1 now waits for them, as check 8 does. Check
 death each round"), asked, and moved the rounds in its second; the clock moved 18 s for three rounds. World backups
 `malus-20261126-230619` and `malus-20261126-231026`. No module file changed after it, so step 4 runs check 1 to 3 only
 (`--only 1`).
+
+## Build 2 PASSED (2026-11-26, at d01da33)
+
+PC step 5 passed checks 0 to 3 at d01da33 (23 PASS, after step 4's turn-card count in check 1, the test's own, was made
+to count from the check's start). Checks 4 to 8 and `test-round-end.mjs` passed in step 3 at d588348, which runs the
+same module files (1be2d06): after it only the test script changed. Check 8's DM gave the cost first ("Bleeding costs 1
+Wound each round ... 2 of 14 left ... a 10% chance of death each round"), asked, and moved three rounds in its next
+reply; the clock moved 18 s. World backups `malus-20261126-230619`, `-231026`, `-231552` and `-231824`.
+Watch list for the next sandbox night (#40), as Build 1's: a PC's Bleeding card at 0 Wounds on the counter is left open
+for its player ("Not pressed: ... it is still open in Gamemaster's window"), as the round end leaves a PC's own test.
