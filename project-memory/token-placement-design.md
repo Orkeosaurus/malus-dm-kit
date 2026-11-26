@@ -48,6 +48,6 @@ proof sheet, Claude looks again. Build 1 = engine + hub map; Build 2 = other map
 Painted figures count as taken (Dustin's picture, 2026-11-19 09:43: the inn's pen has horses painted in most
 stalls and the two horse tokens stood outside its wall): marks make them solids, only an empty stall is a spot,
 else the open ground inside the pen. Mine, not Dustin's: tokens are not turned to face (portraits). Night of Blood is left out (being deleted).
-BUILD 1 BUILT 2026-11-26 (cloud, branch claude/project-thread-ewb5oa), PC step owed: [[token-placement-build]].
+BUILD 1 PASSED and LIVE 2026-11-26 at b3bee11 (four PC steps): [[token-placement-build]].
 
 Related: [[map-maker-design]], [[map-rebuild-design]], [[sandbox-design]], [[dungeon-maker-design]]

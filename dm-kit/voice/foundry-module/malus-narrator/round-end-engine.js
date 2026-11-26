@@ -181,10 +181,12 @@ function body(people, labels, { mayTest = true } = {}) {
 }
 
 // The DM's line for one round's end, or null when nothing happened. round: the round that ended.
-export function factsLine({ round, people, labels = {} }) {
+// counter: the round counter's round, outside a fight (Build 2).
+export function factsLine({ round, people, labels = {}, counter = false }) {
   const said = body(people, labels);
   if (!said.length) return null;
-  return `[Round end, from the DM Helper: round ${round} over. ${said.join(" ")} Already done by code: don't apply any of it again.]`;
+  return `[Round end, from the DM Helper: round ${round}${counter ? " on the round counter (no fight)" : ""} over. ${said.join(" ")} ` +
+    "Already done by code: don't apply any of it again.]";
 }
 
 // A round-end test rolled after the round's line went (a player took their time): its own fact on the next prompt.

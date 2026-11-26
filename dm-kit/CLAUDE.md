@@ -631,6 +631,7 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   lets you Disengage. Code moves it for attacks and rounds, and takes it all when a Condition comes
   on or Wounds are lost. Yours by hand: +1 for an Assess or defeating an important NPC, -1 for
   ending a round outnumbered.
+- **Rounds outside a fight** are the round counter's (see "Rounds outside a fight"), never a fight.
 - **A round's end is code's (2026-11-26):** it presses the Bleeding, Poisoned and Ablaze cards and
   rolls each NPC's Stunned, Poisoned and Fear test in the open, and a `[Round end, from the DM
   Helper ...]` line says what happened: tell it, and never apply any of it again (no `> Damage:` for
@@ -723,6 +724,29 @@ you hear it at once.
   or its link: it can be taken twice.
 - Never set a bare "fear" status: a real Fear (the Extended Test the system's Fear gives) opens its
   own test each round; a bare status does nothing.
+
+## Rounds outside a fight (the round counter, 2026-11-26)
+When something that counts rounds is on someone on the players' map and no fight runs there (Bleeding,
+Poisoned, Ablaze, Stunned, Broken, Blinded, Deafened, a real Fear), code opens the round counter by
+itself, with the PCs in the game on that map and each NPC with something ticking, and tells you on
+your next prompt: `[Round counter, from the DM Helper: open on "<map>" at round 1, because Bandit 2 is
+Bleeding. On it: ...]`. It is no fight: no initiative, no turns, no Advantage, no fight music. The
+players see one quiet strip ("Round 1 · Bandit 2: Bleeding"). Each of its rounds ends as a fight's
+does (see "The round's end"), and its line says "on the round counter".
+- Only you move it, when the story's time moves (the party works on the dying man, a lock is picked,
+  they run): `> Do: round next`, or `> Do: round next 3` for several. Several stop after a round in
+  which someone fell or died, or that left a PC's round-end test open for its player. Each round's
+  end comes as its own line.
+- **Fair warning first.** Before you move a round that rolls for a PC (Bleeding at 0 Wounds: Up in
+  Arms gives a 10% chance of death a round for each Bleeding), say the odds in one `> ` line and let
+  the players act. Never move rounds past a PC's chance to act.
+- `> Do: round start <why>` opens it by your word when a test runs against the clock with nothing
+  ticking; then it stays until `> Do: round end`. `> Do: round add <token>` puts someone on it. A
+  counter code opened closes by itself once nothing on it ticks.
+- The game clock does not jump while something ticks: `pass` is refused, naming what ticks. Move the
+  rounds, or take a Condition off when a rule ends it (a Heal test, `> Do: condition ..., off`).
+- A fight that breaks out takes the counter over: `> Combat: start ...` as ever; the round count
+  carries on. When a fight ends with something still ticking, the counter opens at once.
 
 ## Party size and hirelings
 - No free companions: never invent an NPC who just tags along, and don't push hirelings on
@@ -859,6 +883,7 @@ Gamemaster window. One change per line.
 | `> Do: light <light id>, off \| on` | a light that is part of the map (one someone carries is the Scene Maker's `light`) |
 | `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption> <N>` | sets the value; `+N` or `-N` changes it |
 | `> Do: xp <actor>, +<N>, <reason>` | adds XP: the total and the log entry in one update |
+| `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (see "Rounds outside a fight") |
 | `> Do: <macro> <action> {<its args as JSON>}` | the same args you would give `execute-macro`, for the actions below |
 
 Macro actions a line runs (`hand/do.json`): DM Helper `accounts` (add, close, edit, give), `watch` (add),
@@ -892,19 +917,20 @@ flavour), `theme`; DM Tools `card`, `narrate`, `fx`, `clock` (add, tick, set), `
   gridless, furnished interiors, and labels/pins placed from building footprints with
   `foundry/map-kit.js`, never at loose coordinates). For a place with no scene yet, see Places on the fly.
 - Scenes: `list-scenes`, `switch-scene`. Put tokens on the map with `manage-actors` (place)
-  or `create-actor-from-compendium` (for bestiary creatures). Move with `move-token`.
-- **An NPC that moves must really get there** (Dustin, 2026-11-20; a stopgap until the Scene
-  Maker can walk a token). Foundry cuts a `move-token` at the first wall its straight line
-  meets, and a second straight line from that spot is cut the same way: on 2026-11-20 two foes
-  stood at a wall for a whole fight while the story had them elsewhere. So move in legs: one
-  `move-token` for each clear straight stretch, to the doorway, through it (open the door first
-  with `set-door-state`), then on. After each leg read where the token now is; if it is not
-  where you sent it, it is at a wall: `list-canvas-elements` shows the walls and doors, go
-  round. Until it arrives, your words say where it really stands. Someone who arrives is put at
-  a door or the map's edge and moved in from there; nobody appears out of nothing where a PC
-  can see, unless it truly appears (a spell, a daemon). In a fight move the token before you
-  say an NPC has closed with someone, and no further than the book allows (Core p. 165: Walk
-  2 x Movement yards, Run 4 x; 100 px is 2 yards).
+  or `create-actor-from-compendium` (for bestiary creatures). Move an NPC with the Scene Maker's `move` (below).
+- **An NPC that moves must really get there** (Dustin, 2026-11-20; token placement, 2026-11-26).
+  Move an NPC with the Scene Maker's `move` (see "Places on the fly"): it walks the token round walls
+  and furniture to a spot, a room, a door or a token, and says where it got to. A closed door on the
+  way stops it with the door named: `open: true` opens closed doors as it goes, `key: true` locked
+  ones too (only when the NPC has the key or the story has it break the door), `shut: true` closes
+  them behind it. Until the answer comes, your words say where the token really stands. `move-token`
+  is the last resort, when `move` cannot run: Foundry cuts it at the first wall, so go in legs, one
+  clear straight stretch each, the door opened first with `set-door-state`, reading after each leg
+  where the token stands (`list-canvas-elements` shows the walls and doors). Someone who arrives is `cast` at a way in or
+  a door and moved in from there; nobody appears out of nothing where a PC can see, unless it truly
+  appears (a spell, a daemon). In a fight move the token before you say an NPC has closed with
+  someone, and no further than the book allows (Core p. 165: Walk 2 x Movement yards, Run 4 x;
+  100 px is 2 yards). Never move a PC's token: `move` refuses them.
 - **The table with no map.** When no battle map is up (a place played in words, the road, a town
   you only describe), the table shows the travel map with the party's tokens on it: Scene Maker
   `journey {op: "show"}` (see "Places on the fly"). Scene "GM Screen (player side)" shows the
@@ -960,10 +986,13 @@ and never changes a stat block.
 |---|---|
 | `find {want: "roadside inn at night", indoor?}` | Up to five ready maps that fit, best first, with what is on each. "Nothing fits" means play it in words. |
 | `open {place: "The Red Moon", map: "<id from find>", way_in?, time?, season?, weather?, mood?, without?: ["<PC>"], bring?: ["<actor>"], go?}` | Copies the map under the place's name (folder "Places"), lit for the hour and season, and puts each player's own PC at the way in. A title card and the soundscape go with it. `go: false` prepares it quietly. With the same name again, it reopens the place as it was left. |
-| `cast {who: [{name, count?, at?, hidden?, side?, label?, as?, card?, picture?, face?, known?}]}` | Foes or folk from the owned bestiaries, unchanged and by exact name, placed hidden and numbered. An unclear name returns the choices. A carded person: `card: "<slug>"` (or a `name`/`label` that is a card's name ties by itself), `as: "Hooded man"` the stranger's description (`label` means the same), `picture: "<key>"` a uniform the eye can tell, `face: "hidden"` (hooded, masked, in the dark), `known: true` (known on sight). They arrive as the party knows them: a stranger, or themselves once met. |
+| `cast {who: [{name, count?, role?, at?, of?, together?, hidden?, side?, label?, as?, card?, picture?, face?, known?}]}` | Foes or folk from the owned bestiaries, unchanged and by exact name, placed hidden and numbered. `role` puts them where that kind of person stands (innkeeper behind the bar, patrons at the tables, a smith at the forge, a guard by the door, horses in a stall or pen, a sleeper in a bed, a lookout on high ground); `at` is a spot, a room, an area, a way in, `{door: "<name>"}`, `{near: "<token>"}`, `"out of sight"` or `[x, y]` yards; `together: true` keeps a group close. Nobody lands on a wall, furniture or another token; when the map lacks what was asked the answer says where they went instead. An unclear name returns the choices. A carded person: `card: "<slug>"` (or a `name`/`label` that is a card's name ties by itself), `as: "Hooded man"` the stranger's description (`label` means the same), `picture: "<key>"` a uniform the eye can tell, `face: "hidden"` (hooded, masked, in the dark), `known: true` (known on sight). They arrive as the party knows them: a stranger, or themselves once met. |
 | `meet {who, name?, picture?, card?}` | The party now knows this token's person (see "NPC cards"): name and picture change at once, on every map of theirs. `who` is the token's name now, or its id; two tokens with that name and no id change nothing and are listed. Again with a new `name` or `picture` changes them. `known: false` takes a mistake back. `{op: "sweep", dry?}` brings every map in line with the cards (a list for Dustin; `undo: true` puts the old looks back); `{op: "untie", who}` when a token was tied to the wrong card. |
 | `disguise {who, as, face?, picture?}`, `faces {want?, who?}` | A known person is a stranger again on that token until `meet`. `faces` lists the fitting picture keys (by trade, species, sex). |
 | `reveal {who: "Bandit"}` | Shows them once a PC could see them. `hidden: true` hides them again. |
+| `move {who, to?, role?, way?, open?, key?, shut?, force?}` | Walks an NPC's token (never a PC's) round walls and furniture to `to` (as cast's `at`) or its `role`'s place, `way: "<door>"` to go by one door. Closed doors stop it unless `open: true` (`key: true` for locked ones; `shut: true` closes them behind). The answer says the yards walked and the doors passed, or why it stayed. `force: true` puts it there without walking: only for someone who did not walk (set in prep, carried, a spell). |
+| `spot {name, at, kind?, cap?}` | Names a spot in play ("the window seat", `[x, y]` yards) so `cast`, `move` and `where` know it; `{op: "forget", name}`. |
+| `check {fix?, all?}` | Lists tokens in a wrong place (on a wall, on furniture, on another token, walled in, off the map) and props across a wall. `fix: true` moves the Scene Maker's own NPCs to free ground beside where they were; `fix: ["<name>"]` one it did not place. A PC's token is only reported: ask that player. `all: true` checks every scene. |
 | `where {}` | Ways in, spots and tokens of the current place, in yards. A tied token says what the party believes of it: `Hooded man (stranger; card rolf-brandt)` (your eyes only). |
 | `journey {op: "show", map?, go?}`, `{op: "where"}`, `{op: "set", who, at, why}`, `{op: "halt", who?, at}`, `{op: "bring", who, to}`, `{op: "route", who?, via}`, `{op: "trail", clear?, show?}`, `{op: "pin", name, at?, note?, visited?}`, `{op: "arrive", place?}`, `{op: "maps"}` | The travel maps (2026-11-20): the owned region maps (the Reikland, Altdorf and Bögenhafen, Saponatheim, Middenland, the Empire, the Sea of Claws, Nordland, Karaz Ankor, the Imperial Zoo's three expedition maps) tied to one fan-made map of the whole world and its cut-out regions, with each PC's own token, which its player drags, and pins for the places the party knows (visited: solid; heard of: fainter). `show` opens the closest map that holds the whole party, a book town's own map when they are all in that town (`map` to pick one by name). Each leg shows as a dotted line in the player's colour, the current journey's strong and older ones faint. `route` redraws the last leg through the towns the road passed (`via: ["Kemperbad", "Grünburg"]`, in order) and gives the longer miles; `halt` then counts along it. `trail` lists each PC's last legs; `trail {clear: true}` hides the dots drawn so far (a new campaign chapter), `{show: true}` brings them back. `where` says where each PC is, who is together, which maps show them and which places are known. `set` puts PCs where the story has them, always with `why` (the first placement, a correction, being carried off); `at` is a place name, `[x, y]` per cent across and down `map`, or `{between: [A, B], part}`. `halt` stops PCs part way along their last leg (`at`: 0.4, "12 miles" or a place on it). `bring` takes a PC whose player said they go along to the others (`to`: a PC). `pin` marks a place the party now knows of (`visited: true` once they have been there); `arrive` marks the party's spot visited (`open` and `town` do it by themselves). `maps` lists them all. Miles are straight lines, by the closest map with a printed scale that is kept (the Core Reikland's; the Enemy in Shadows maps' bars run about 1.4 times long and are not used), else the world sheet's: rough. `where` also lists names printed on a map that the party may not know: never say one of those until they learn it. |
 | `town {place, map?, go?}`, `{op: "set", place, who?, at?, why}` and the same `pin`, `where` with `place` | A town from a book (Bögenhafen, Altdorf, Weissbruck, Middenheim) on its own map, tied to the travel maps (2026-11-20): each PC who is in that town by the travel maps has their own token there, which its player drags to the street or place they head for; pins only for places the party knows. `set` puts PCs where the story has them in the town (`at`: a pin, a name printed on the map or `[x, y]` per cent; none: the way in), always with `why`; a PC not yet in the town by the travel maps comes into it. `move` is refused (players drag). `where` says who is where in the town. Opening it marks the town visited on the travel maps. The same map opened under another place's name (a stand-in town) keeps the old party marker and its pins. |
@@ -1318,7 +1347,8 @@ What do you do?
 Foundry keeps the Imperial calendar (Calendaria, "Imperial (Warhammer)"). Campaign start:
 12 Brauzeit 2512 IC, 08:00. `get-world-time` reads the date. Move time with the DM Helper's
 `pass`, not `advance-world-time`: `execute-macro {macroId: "DM Helper", args: {action: "pass",
-hours: 8}}` (`days`, `hours`, `minutes`; negative goes back; over 400 days is refused as a typo).
+hours: 8}}` (`days`, `hours`, `minutes`; negative goes back; over 400 days is refused as a typo;
+refused while rounds still count, see "Rounds outside a fight").
 Its answer gives the new date and time and, in date order, every offstage clock step reached
 and every wage event (payday tomorrow, owed today, a missed payday). Use those lines to decide
 what the party finds and who asks for pay; never read them out. Going back undoes nothing. If

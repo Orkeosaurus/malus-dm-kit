@@ -16,6 +16,7 @@
 // never within five minutes of the DM naming music itself, its cue ends by itself after six minutes unless named
 // again, and its end ends only its own cue. It never waits for a fight or a theme to end.
 import { setTimeout, setInterval, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { isFight } from "./rounds-engine.js";   // the round counter outside a fight (#75 Build 2) brings no fight music
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 export const LEVEL = { arrival: 1, story: 2, fight: 3 };
@@ -512,7 +513,7 @@ export function createScore(api) {
     return { cue, who: [...counts].map(([k, v]) => (v > 1 ? `${v} ${k}` : k)).join(", ") || "nobody" };
   }
   async function fightStarted(combat) {
-    if (!combat?.started || S.seen.includes(combat.id)) return null;
+    if (!isFight(combat) || S.seen.includes(combat.id)) return null;
     S.seen = [...S.seen.slice(-20), combat.id];
     const { score } = await data();
     const { cue, who } = fightOf(combat, score);
@@ -535,7 +536,7 @@ export function createScore(api) {
   }
   // a fight's music whose fight is gone (its end never reached here: a reload, a lost message; or the end is
   // still queued behind this check, when ending it here is the same thing), checked every 2 s
-  const fightGone = (id) => !!id && !game.combats?.get?.(id)?.started;
+  const fightGone = (id) => !!id && !isFight(game.combats?.get?.(id));
   async function arrive(scene) {
     if (!scene) return null;
     // a story cue or an arrival ends with the scene; a fight and the opening's theme carry on
@@ -797,13 +798,14 @@ export function createScore(api) {
 
   function init() {
     load();
-    const live = (game.combats ?? []).filter((c) => c.started);
+    const live = (game.combats ?? []).filter((c) => isFight(c));
     if (S.fight && !live.some((c) => c.id === S.fight.combatId)) S.fight = null;
     for (const c of live) if (!S.seen.includes(c.id)) S.seen.push(c.id);   // a fight from before the reload isn't started again
     save();
     note(`window loaded: ${S.cur ? S.cur.label : "nothing playing"}${S.fight ? `, fight ${S.fight.combatId} on` : ""}`);
     Hooks.on("updateCombat", (combat, changes) => {
-      if (!api.tableGM() || !("round" in (changes ?? {})) || !combat.started) return;
+      // a round moving, or the round counter becoming a fight (its flag coming off: "> Combat: start" on it)
+      if (!api.tableGM() || !(("round" in (changes ?? {})) || ("flags" in (changes ?? {}))) || !isFight(combat)) return;
       api.serial(() => fightStarted(combat));
     });
     Hooks.on("deleteCombat", (combat) => { if (api.tableGM()) api.serial(() => fightEnded(combat)); });

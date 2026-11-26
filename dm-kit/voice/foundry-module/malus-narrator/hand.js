@@ -30,6 +30,7 @@ import { setTimeout, setInterval } from "./clock.js";   // timers that keep time
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { pcOf, gmPC, playersOf, tutorialCopyOf } from "./party.js";
 import { runLines } from "./do.js";
+import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 const BRIDGE = "http://127.0.0.1:30777";
 const PAGE = Math.random().toString(36).slice(2, 10);   // this page load, for the bridge's held ask (Chores.take who)
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
@@ -229,7 +230,7 @@ async function sendState() {
   const scene = playersScene(game.users, game.scenes);
   if (!scene) return;
   try {
-    const c = game.combat?.started ? game.combat.combatant : null;
+    const c = isFight(game.combat) ? game.combat.combatant : null;
     await post("/hand-state", { mode: modeOfSpace(sceneSpace(scene)), scene: scene.name,
       tokens: visibleNPCs(scene, isPlayerToken), score: await scoreNow(),
       users: userList(game.users, (u) => pcOf(u), playersOf(gmPC())), turn: c && !c.hidden ? first(c.name) : null });

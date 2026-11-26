@@ -50,7 +50,7 @@
 - TEST SANDBOX: Build 1 PASSED abe0604; builds delete ONLY sandbox-flagged docs; Build 2 #36, gaps #37. See sandbox-design.md
 - ROADMAP: project-files/roadmap.md; read before proposing work. See roadmap-answers.md
 - MUSIC THAT FITS: Build 1 PASSED e213756; #38, #43 not queued. See music-fit-design.md
-- TOKEN PLACEMENT: brief READY, NOT built, spec #2; don't re-ask. See token-placement-design.md
+- TOKEN PLACEMENT (#2): B1 PASSED, LIVE 11-26 (b3bee11); NPCs move by Scene Maker move. See token-placement-build.md
 - NPC STATE AND MOVEMENT: sixteen "recc"; spec #24; Build 1 IN PROGRESS 11-26 (cloud parts pushed, not live; walk waits on token placement's PC step). See npc-state-movement-design.md, npc-build-state.md
 - BUILD QUEUE: #31 (PASSED) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30 -> #51. Dustin 11-23 "do it": after the PC waitlist, #52 hidden-window fix (PASSED 11-24), #57 gather table (PASSED 11-25), then #56 do-lines, then #54 Haiku rolls, one at a time (shared files); #57 takes the "busy lines go together" piece from #25 B1. 11-26: #75 round end B1 NEXT, then B2, before #54 B2, #56 B2. Not queued: #36-#38, #40-#43. See build-queue.md
 - PC STEP WAITLIST (Dustin 2026-11-23 "work on the f5 fix first"): #50 effects PASSED 11-23; GM self-reload PASSED 11-23 (ee3fefa); #27 session opening PASSED 11-23 (904cf07); #51 lights PASSED 11-23 (6dffe6b); loader trial and Night of Blood load PASSED 11-24; next the reload "Not now" check. Token art PR 46 also waits.
@@ -71,5 +71,5 @@
 - ADVENTURE LOADER (don't re-ask): spec #55; tools PUSHED 11-23; stat block trial PASSED 11-24; Night of Blood PASSED 11-24 (83e7079); DM-side half waits in the queue. See adventure-loader-design.md, adventure-loader-build.md
 - HAIKU ROLLS #54 (don't re-ask): B1 roll desk PASSED bdf7602 11-25; saves ~1.5%; Dustin 11-26 keep it, sandbox only; B2 later. See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md
 - PURE CODE SURVEY (don't re-ask): DO LINES #56 B1 PASSED 11-25 (4f8a4e1; searched-for door by tool is a known exception), B2 next: do-lines-build.md. GATHER TABLE #57 LIVE 11-25 (c3f5aef): gather-table-build.md. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
-- FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: Build 1 PASSED and LIVE 11-26 (cd654c4), Build 2 next (round-end-design.md, round-end-build.md); #69-#73 open. See foundry-automation-map.md
+- FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: B1 LIVE (cd654c4); B2 round counter PUSHED f5134b6, PC step owed (round-end-build.md, round-counter-build.md); #69-#73 open. See foundry-automation-map.md
 - MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md

@@ -27,6 +27,7 @@ import { pcOf, playersOf } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { take as takeWindow } from "./taken.js";            // one mark per test window, shared with round-end.js (#75)
 import { condsOf, raised, loseAllAdvantage } from "./round-end-engine.js";
+import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
@@ -421,7 +422,7 @@ function takeWanted(attackerActor, attackerToken, targetToken) {
 }
 
 function fightOn(scene) {
-  return G().combats?.find((c) => c.started && c.scene?.id === scene?.id) ?? null;
+  return G().combats?.find((c) => isFight(c) && c.scene?.id === scene?.id) ?? null;
 }
 function roundAndNext(scene, attackerTokenId) {
   const c = fightOn(scene);
@@ -993,9 +994,9 @@ const fightSeen = new Map();  // actor uuid -> {wounds, conds} as last seen whil
 const condsNow = (a) => condsOf([...(a?.effects ?? [])].filter((e) => e.isCondition && e.conditionId)
   .map((e) => ({ id: e.conditionId, value: e.conditionValue, numbered: !!e.isNumberedCondition })));
 const sameActor = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.uuid));
-const inFight = (a) => !!a && !!G().combats?.some?.((c) => c.started && c.combatants.some((cb) => sameActor(cb.actor, a)));
+const inFight = (a) => !!a && !!G().combats?.some?.((c) => isFight(c) && c.combatants.some((cb) => sameActor(cb.actor, a)));
 function seeFighter(a) { if (a?.uuid) fightSeen.set(a.uuid, { wounds: wounds(a), conds: condsNow(a) }); }
-export function primeFight(c) { if (c?.started) for (const cb of c.combatants ?? []) if (cb.actor && !fightSeen.has(cb.actor.uuid)) seeFighter(cb.actor); }
+export function primeFight(c) { if (isFight(c)) for (const cb of c.combatants ?? []) if (cb.actor && !fightSeen.has(cb.actor.uuid)) seeFighter(cb.actor); }
 export async function advantageLoss(a) {
   if (!a?.uuid) return;
   if (!inFight(a)) { fightSeen.delete(a.uuid); return; }

@@ -7,7 +7,15 @@ metadata:
 
 Thread "Build token placement" (Opus, 2026-11-26, Dustin "work on 2 and 24"). Brief project-files/briefs/token-placement.md.
 
-**Built (cloud, all tests pass; PC step OWED, held until the round-end build's PC step finished):**
+**PASSED and LIVE 2026-11-26 at b3bee11** (four PC steps; guide lines in dm-kit/CLAUDE.md pushed after). What the PC
+steps found and fixed: in v14.370 a plain token update({x, y}) is cut at walls like move(), so the Scene Maker puts
+tokens with move() + constrainOptions.ignoreWalls (putToken); a spot just outside a wall must start on its own side;
+a way in's door: stand on the way in's side; tokens overlap as squares, no overlap allowed; Foundry may return
+created tokens in another order (cast pairs by name); the sandbox build deletes every sandbox scene, so the PC test
+builds the sandbox first. Test scenes "zz Placement test/dungeon/village" kept on the PC for Dustin's look;
+`test-placement.mjs --cleanup` bins them.
+
+**Built:**
 - `dm-kit/foundry/placement.js`: pure engine (free points, rooms by flood fill, routes round walls/doors/furniture
   scaled by token size, out of sight, wall snap, findings + fix, place by role/at, stand spots from furniture with
   `spot`). `placement-roles.json` roles. Tests: tools/test/placement.test.mjs, scene-maker-place.test.mjs (mock Foundry).
@@ -27,5 +35,7 @@ Thread "Build token placement" (Opus, 2026-11-26, Dustin "work on 2 and 24"). Br
 Catalogue `shift: [64, 4]` moves walls and lights when open copies it; the sandbox hub gets it when rebuilt. Build 2
 should check the other EiS pack maps for the same.
 
-**Owed:** PC step; dm-kit/CLAUDE.md guide lines (Using Foundry: cast/move, raw tools last resort, check); Build 2
-(other 69 maps marked, check {all} report). Related: [[token-placement-design]], [[sandbox-design]], [[build-queue]]
+**Open (not bugs):** a patron may sit at the smith's bench in the smithy while taproom seats are free (Dustin's
+call); "a sleeper by a bed" untested (made maps have no beds); sandbox PC copies still use the old start spots and
+can overlap a little. **Build 2:** the other ready maps marked (check the EiS pack walls for the same shift),
+check {all} report. Related: [[token-placement-design]], [[sandbox-design]], [[build-queue]]

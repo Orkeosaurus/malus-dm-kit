@@ -15,6 +15,8 @@
 //   macro {macro, action, args}                  the same macro entry the DM's execute-macro uses, with space added
 //   npc | move {text}                            the DM's "> NPC:" and "> Move:" lines (issue #24): npc.js's runLine
 //                                                (MalusNPC) reads and does them; a move walks by the Scene Maker's move
+//   round {op: start | add | next | end, why?, token?, n?}   the round counter outside a fight (issue #75 Build 2):
+//                                                rounds.js (MalusRounds) runs it in the active GM's window
 // Refused here, where Foundry must be asked (the bridge refuses the rest before a line comes): a player's token (and
 // its sandbox copy) is never hidden or shown by a line (a Condition a rule gives a PC is fine); a line touches only its own space (a
 // sandbox line the sandbox's scenes and copies, a campaign line never them); nothing while the players' map is in the
@@ -126,7 +128,7 @@ export async function runLine(line, env) {
   if (scene && sceneSpace(scene) !== space) {
     return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
   }
-  if (["condition", "hide", "show", "door", "light", "npc", "move"].includes(form) && !scene) return "failed: no map is up for the players";
+  if (["condition", "hide", "show", "door", "light", "npc", "move", "round"].includes(form) && !scene) return "failed: no map is up for the players";
   const where = scene ? ` on "${scene.name}"` : "";
   const tokens = () => [...(scene?.tokens ?? [])];
   const tokenNamed = (name, npcOnly) => {
@@ -244,6 +246,18 @@ export async function runLine(line, env) {
     const npc = env.npc === undefined ? globalThis.MalusNPC : env.npc;
     if (!npc?.runLine) return "failed: the NPC state is not loaded in the table's window (press F5 there)";
     return String((await npc.runLine(form, a, { scene, macro: env.macro })) ?? "failed: no answer");
+  }
+
+  if (form === "round") {                                   // a PC's token too: the counter holds the PCs in the game
+    let tokenId = null;
+    if (a.op === "add") {
+      const f = tokenNamed(a.token, false);
+      if (f.error) return `failed: ${f.error}`;
+      tokenId = f.hit.id;
+    }
+    const rounds = env.rounds === undefined ? globalThis.MalusRounds : env.rounds;
+    if (!rounds?.line) return "failed: the round counter is not loaded in the table's window (press F5 there)";
+    return String((await rounds.line({ op: a.op, why: a.why ?? null, n: a.n ?? null, tokenId, sceneId: scene.id })) ?? "failed: no answer");
   }
 
   if (form === "macro") {

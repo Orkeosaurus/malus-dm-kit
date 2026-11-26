@@ -3,7 +3,7 @@ name: round-end-build
 description: Round end in fights, #75 Build 1 (thread "Build the fight round end", 2026-11-26): what was built, its commits, its PC step state, what later builds must know
 metadata:
   type: project
-  modified: 2026-11-26T21:40:00.000Z
+  modified: 2026-11-26T22:05:00.000Z
 ---
 
 Spec #75, brief `project-files/briefs/round-end.md`; design in [[round-end-design]]. Built on Opus in thread
@@ -38,11 +38,6 @@ The DM in play-fight never wrote `> Combat: next` in 9 turns, so no round ended 
 **Proved by node tests only (watch list #40):** a card pressed in a player's own window, a Poisoned PC's
 Endurance window, a player's old window closed at the next round end, the pass with the hidden login out.
 
-**Next:** Build 2, the round counter (#66 decided). It touches combat.js, do.js, do_lines.py, do.json,
-dm-helper.js. #24 ("Build NPC state and movement") said 2026-11-26 21:27 UTC it is done with all five (09cd997,
-4d8a086): keep its npc/move forms in do.js and do_lines.py (STATE_LINE, _state_line), the doSeq wait on MalusNPC.ran
-in combat.js pollDM, sheetText on the start message, stateWords on dm-helper.js's Others lines, tokenId/owner on watch
-add. #24 still changes scene-maker.js, narrator.js (initNPC), dm-kit/CLAUDE.md (an "NPCs: state and turns" section,
-Move/NPC Do lines). PC order after this build: token placement's step 2, then DM in chat.
+**Build 2, the round counter:** pushed 2026-11-26 at f5134b6, PC step owed; see [[round-counter-build]].
 
-Related: [[fights-by-code-build]], [[build-queue]], [[foundry-automation-map]]
+Related: [[fights-by-code-build]], [[build-queue]], [[foundry-automation-map]], [[round-counter-build]]

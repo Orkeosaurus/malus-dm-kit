@@ -24,6 +24,7 @@
 // the DM Helper, map-command.js and the build test. GENERIC: no campaign, place or PC name lives here.
 import * as G from "./travel-geo.js";
 import { gmPC } from "./party.js";
+import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 
 const CH = "module.malus-narrator";
 const FLAG = "sceneMaker";
@@ -933,7 +934,7 @@ async function townDragged(scene, td, actor, user, space) {
     at: word([c.x, c.y], true).words, from: was ? word([was.x, was.y], was.own).words.replace(/^at /, "") : null,
     miles: null, dir: was ? G.compass([was.x, was.y], [c.x, c.y]) : null,
     fromW: was && sc.ypp ? [Math.round(was.x), Math.round(was.y)] : null, toW: [Math.round(c.x), Math.round(c.y)], mpp: sc.ypp ? sc.ypp / 1760 : null,
-    still, apart, table: active && active.id !== scene.id ? active.name : null, fight: !!game.combats?.find?.((x) => x.started), offMap: false };
+    still, apart, table: active && active.id !== scene.id ? active.name : null, fight: !!game.combats?.find?.((x) => isFight(x)), offMap: false };
   globalThis.DMHelperWatch?.travel?.(ev);
   return ev;
 }
@@ -996,7 +997,7 @@ function dragEvent({ scene, actor, user, st, w, old, sc, space }) {
     miles: miles != null ? Math.round(miles * 10) / 10 : null, dir: old ? G.compass(old, w) : null,
     fromW: old, toW: w, mpp: old && miles != null && G.dist(old, w) > 0 ? miles / G.dist(old, w) : sc.mpp, mppSheet: sc.mpp,
     still, apart, table: active && active.id !== scene.id ? active.name : null,
-    fight: !!game.combats?.find?.((c) => c.started), offMap: !worldToScene(scene, w)?.inside };
+    fight: !!game.combats?.find?.((c) => isFight(c)), offMap: !worldToScene(scene, w)?.inside };
 }
 
 // A pin the GM drags on a travel map moves the place in the world (R2-4: a campaign's own place, set by eye).
