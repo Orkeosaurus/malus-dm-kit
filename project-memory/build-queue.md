@@ -37,6 +37,6 @@ Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
 **#52 hidden-window fix (coordinator, Dustin "ok" 2026-11-24):** put first, ahead of #57, #56, #54; PASSED on the PC 2026-11-24 at c60af6a ([[hidden-window-clock]]). #57 gather table PASSED on the PC 2026-11-25 at c3f5aef, live ([[gather-table-build]]); #56 do-lines Build 1 PASSED 2026-11-25 ([[do-lines-build]]); #54 Build 1 (rolls) PASSED 2026-11-25 at bdf7602, sandbox only ([[roll-desk-build]]); its count says ~1.5% saved; Dustin 2026-11-26 "Finish it, sandbox only" (kept); #54 Build 2 next unless he says otherwise.
 
-**Round end #75 (Dustin, 2026-11-26 "recc"):** Build 1 (the round end in fights) goes NEXT, ahead of #54 Build 2 and #56 Build 2; Build 2 (the round counter) right after it. Brief briefs/round-end.md; shares fight.js, combat.js, bridge.py, panel.js, do.js, dm-helper.js, dm-kit/CLAUDE.md ([[round-end-design]]).
+**Round end #75 (Dustin, 2026-11-26 "recc"):** Build 1 (the round end in fights) goes NEXT, ahead of #54 Build 2 and #56 Build 2; Build 2 (the round counter) right after it. Build 1 pushed 11-26 (2d3086c), PC step running ([[round-end-build]]). Brief briefs/round-end.md; shares fight.js, combat.js, bridge.py, panel.js, do.js, dm-helper.js, dm-kit/CLAUDE.md ([[round-end-design]]).
 
 Related: [[session-opening-build]], [[dm-usage-cut-design]], [[haiku-small-jobs-design]], [[sandbox-design]], [[music-fit-build]], [[local-model-vram]], [[repo-sync-stuck-checks]]

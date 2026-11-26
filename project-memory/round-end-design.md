@@ -1,14 +1,14 @@
 ---
 name: round-end-design
-description: Round end by code (#68 closed, spec #75, brief round-end.md READY, NOT built): Dustin's eleven answers 2026-11-26 ("ok", "recc"), two builds, queued next
+description: Round end by code (#68 closed, spec #75, brief round-end.md; Build 1 pushed 11-26, PC step running): Dustin's eleven answers 2026-11-26 ("ok", "recc"), two builds, queued next
 metadata:
   type: project
-  modified: 2026-11-26T09:30:00.000Z
+  modified: 2026-11-26T10:20:00.000Z
 ---
 
 Thread "Fix round-end and NPC card handling" (design, Fable), 2026-11-25/26, on Dustin's "1" (fix what the
 automation trial found). Map #60 ([[foundry-automation-map]]). Brief `project-files/briefs/round-end.md`, spec #75
-(ready-for-agent). **READY TO BUILD, NOT built.** The build is its own Opus thread (rules 1, 9).
+(ready-for-agent). **Build 1 pushed 2026-11-26 (2d3086c, 8692691) in thread "Build the fight round end" (Opus); PC step running: [[round-end-build]].**
 
 **Dustin's answers (round 1 "ok" 2026-11-26 09:05 UTC, read as yes to all eight and told so; round 2 "recc"
 09:06 UTC). Don't re-ask:**

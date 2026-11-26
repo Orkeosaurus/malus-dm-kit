@@ -1,9 +1,9 @@
 ---
 name: dm-in-chat-build
-description: Build state of issue #25 (DM in normal chat + what players see) - Build 3 PASSED its PC step 2026-11-21 (e804033, five runs), live; Builds 1 and 2 not started, they wait their turn in the build queue
+description: Build state of issue #25 (DM in normal chat + what players see) - Build 3 PASSED 2026-11-21 (e804033), live; Build 1 being built from 2026-11-26 (Dustin "work on 25"), first half on the thread branch, bridge/panel half waits for the round-end build
 metadata:
   type: project
-  modified: 2026-11-21T20:25:05.997Z
+  modified: 2026-11-26T09:30:00.000Z
 ---
 
 Thread "start issue 25" (Dustin, 2026-11-21). Design and answers: [[dm-in-chat-design]] (don't re-ask). Rule: builds follow the mattpocock implement skill's steps ([[workflow-rules-and-skills]]).
@@ -20,4 +20,4 @@ Thread "start issue 25" (Dustin, 2026-11-21). Design and answers: [[dm-in-chat-d
 
 **PC notes:** the bridge and the hidden Claude login stopped by themselves once on 2026-11-21 (no log line). After the Gamemaster window's reload the Foundry MCP connects through it (DM changes show as [Gamemaster]; known, see [[dm-alerts-design]]).
 
-**Next:** Builds 1 (story in Foundry chat, voice per listener) and 2 (typing in chat, strip) wait their turn in [[build-queue]] (after #27, #2, #32, #24, #33), each with its own PC step. The GM screen thread was told the PC is free (20:37 UTC).
+**Build 1 (2026-11-26, Dustin "work on 25", Opus):** branch claude/project-thread-dsqwt8, NOT on main yet. Done: `story.js` (reply beats -> chat messages; `beats.py` now gives each beat `para`), `voice-queue.js` (per-login queue), `chat-story.js` (GM window posts via SSE `/events` + /state fallback; every login plays; Hush/Skip/voice bar, play button, click banner, sound state -> health `sounds` -> Check Malus), whispers.js box removed (voice via `hearWhisper`), `events.py` hub. Owed: bridge.py (`/events` route, `_deliver` stops server-side voice, story_box/play-beat/follows go, `voiced` list), panel.js (dialogue box out, replay local), dm-kit/CLAUDE.md guide lines, PC test script. The round-end thread (#75) holds bridge.py, panel.js, fight.js, roll_desk.py, dm-kit/CLAUDE.md and messages when its push and PC step are done; it also edits health.js, check_malus.py, narrator.js (pull first). Build 2 after Build 1's PC step.
