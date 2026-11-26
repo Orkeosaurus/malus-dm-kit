@@ -176,9 +176,10 @@ function nearNow(w) {
   for (const t of targetsOf(w, scene)) for (const o of whoTokens(w, scene)) if (within(w, scene, o, t)) s.add(o.id);
   return s;
 }
-function trip(ev, w, what) {
+export function trip(ev, w, what) {
   pending.set(w.id, Date.now());
-  (ev.alerts ??= []).push({ id: w.id, name: w.label || w.id, note: w.note ?? "", what });
+  // mine: the DM's own to tell, never the roll desk's (issue #54 Build 2, dm-kit/panel/roll_desk.py)
+  (ev.alerts ??= []).push({ id: w.id, name: w.label || w.id, note: w.note ?? "", what, ...(w.mine ? { mine: true } : {}) });
 }
 
 function checkMove(ev, td, actor, from, to) {

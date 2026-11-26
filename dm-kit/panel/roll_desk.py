@@ -36,17 +36,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DM_DIR = os.path.dirname(HERE)
 CONFIG = os.path.join(HERE, "roll-config.json")
 HEAD = os.path.join(DM_DIR, "roll", "HEAD.md")
+NUDGE_HEAD = os.path.join(DM_DIR, "roll", "nudge.md")      # Build 2: the quiet table's job
+WATCH_HEAD = os.path.join(DM_DIR, "roll", "watch.md")      # Build 2: a tripped watch's job
 GUIDE = os.path.join(DM_DIR, "CLAUDE.md")
 LOG = os.path.join(HERE, "logs", "roll-desk.log")
 MODEL = TH.MODEL
 MODES = ("tutorial", "campaign")
 # what the panel sends with a roll besides its text (malus-narrator/offers.js rollFields; brief section 2)
 FIELDS = ("src", "actor", "skill", "sl", "success", "critical", "fumble", "reroll", "roll", "target", "offer")
-SWITCHES = ("rolls", "nudges", "watches")   # Build 2 uses the last two; Build 1 reads only "rolls"
+SWITCHES = ("rolls", "nudges", "watches")   # one switch per job and mode (decision 7); Build 2 adds the last two
 
 # The first list (brief section 4), by the start of a line in dm-kit\CLAUDE.md
 SECTIONS = ["## RULE ZERO", "## Your voice", "- **Strangers by what the eye can tell", "- Be truthful with the players",
-            "**When to roll", "**Fortune, Resolve and Resilience", "## Private whispers", "## Narrator voice"]
+            "**When to roll", "**Fortune, Resolve and Resilience", "## Private whispers", "## Narrator voice",
+            "- **Quiet scenes get a push.**", "**Alerts.**"]
 DEFAULTS = {"wait_seconds": 90, "tell_timeout_seconds": 12, "per_hour": 120}
 LIMITS = {"wait_seconds": (0, 600), "tell_timeout_seconds": (1, 60), "per_hour": (0, 1000)}
 SWAP_TELLINGS = 12          # a fresh process takes over after this many tellings ...
@@ -95,17 +98,35 @@ def switch(c, mode, what="rolls"):
 
 
 ON_LINE = '[Roll desk: on. Leave a roll brief with each test (guide: "The roll brief").]'
+JOB_WORDS = {"rolls": ("rolls", "a roll brief with each test"),
+             "nudges": ("quiet nudges", "an [if quiet] list when you set a scene"),
+             "watches": ("watches", "mine: true on a watch that is yours to tell")}
+
+
+def on_line(jobs):
+    """The line that tells a conversation which of the desk's jobs are on ("" for none). Rolls alone: Build 1's line."""
+    jobs = [j for j in SWITCHES if j in (jobs or ())]
+    if not jobs:
+        return ""
+    if jobs == ["rolls"]:
+        return ON_LINE
+    what = and_list([JOB_WORDS[j][0] for j in jobs])
+    leave = and_list([JOB_WORDS[j][1] for j in jobs])
+    return f'[Roll desk: on for {what}. Leave {leave} (guide: "The roll brief").]'
 
 
 # ---------- the system text ----------
-def system_text(guide_path=GUIDE, head_path=HEAD, sections=SECTIONS):
-    """(the desk's instructions, the sections the guide no longer has). Raises when a file cannot be read."""
+def system_text(guide_path=GUIDE, head_path=HEAD, sections=SECTIONS, jobs=(NUDGE_HEAD, WATCH_HEAD)):
+    """(the desk's instructions, the sections the guide no longer has): the head, each other job's own head (Build 2:
+    the quiet table, a tripped watch), then the cut. Raises when a file cannot be read."""
     with open(guide_path, encoding="utf-8") as f:
         guide = f.read()
-    with open(head_path, encoding="utf-8") as f:
-        head = f.read()
+    heads = []
+    for path in (head_path,) + tuple(jobs or ()):
+        with open(path, encoding="utf-8") as f:
+            heads.append(f.read().strip())
     cut, missing = FD.cut(guide, sections)
-    return head.rstrip() + "\n\n" + cut, missing
+    return "\n\n".join(heads) + "\n\n" + cut, missing
 
 
 # ---------- the [roll brief] block ----------
@@ -635,13 +656,19 @@ def told_entry(results, telling):
 TOLD_HEAD = ("[Told to the table by the roll desk since your last reply, in your voice, from your roll brief. Nobody "
              "typed this. Carry on from it; never tell it again.]")
 NOTHING_TOLD = "[The roll desk told nothing of the roll result(s) below: answer them as usual.]"
+NOTHING_TOLD_ALERT = "[The roll desk told nothing of the alert(s) below: answer them as usual.]"
+
+
+TOLD_HEAD_ALL = ("[Told to the table by the roll desk since your last reply, in your voice, from your own notes (a roll "
+                 "brief, your [if quiet] list, a watch's note). Nobody typed this. Carry on from it; never tell it again.]")
 
 
 def told_block(entries):
-    """The block on top of the DM's next prompt, "" with nothing told."""
+    """The block on top of the DM's next prompt, "" with nothing told. Rolls alone keep Build 1's head; a nudge or a
+    watch the desk told (Build 2) names the notes it came from."""
     if not entries:
         return ""
-    lines = [TOLD_HEAD]
+    lines = [TOLD_HEAD if all(e.get("job", "roll") == "roll" for e in entries) else TOLD_HEAD_ALL]
     for e in entries:
         for r in e["results"]:
             lines.append(f"- {r}")
@@ -649,7 +676,248 @@ def told_block(entries):
             lines.append(f'  Told: "{e["public"]}"')
         for names, body in e["whispers"]:
             lines.append(f'  Whispered to {" and ".join(n.title() for n in names)}: "{body}"')
+        if not e["public"] and not e["whispers"]:
+            lines.append("  Told: nothing (the desk judged it not worth a word).")
     return "\n".join(lines)
+
+
+# ---------- Build 2: the [if quiet] list (brief section 8) ----------
+QUIET_BLOCK = re.compile(r"\[\s*if\s+quiet\s*\](.*?)(?:\[\s*/\s*if\s+quiet\s*\]|\Z)", re.I | re.S)
+QUIET_OPEN = re.compile(r"\[\s*if\s+quiet\s*\]", re.I)
+QUIET_CLOSE = re.compile(r"\[\s*/\s*if\s+quiet\s*\]", re.I)
+MAX_PUSHES = 5              # the guide asks for two or three; more are dropped
+PUSH_CHARS = 400
+
+
+def take_quiet(text):
+    """(the reply without its [if quiet] blocks, the pushes of the last block or None when there was none). Each push is
+    a "- " line; a line with no dash goes on the push before it. An unclosed block runs to the end: never shown."""
+    found = [m.group(1) for m in QUIET_BLOCK.finditer(text or "")]
+    if not found:
+        return text, None
+    pushes = []
+    for raw in found[-1].splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m = re.match(r"^(?:[-*•]|\d+[.)])\s*(.*)$", line)
+        if m:
+            pushes.append(m.group(1).strip())
+        elif pushes:
+            pushes[-1] = f"{pushes[-1]} {line}"
+        else:
+            pushes.append(line)
+    pushes = [p[:PUSH_CHARS].strip() for p in pushes if p.strip()][:MAX_PUSHES]
+    return _tidy(QUIET_BLOCK.sub("", text)), pushes
+
+
+def open_quiet(text):
+    t = text or ""
+    return len(QUIET_OPEN.findall(t)) > len(QUIET_CLOSE.findall(t))
+
+
+COMBAT_START = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*Combat[ \t]*:[ \t]*\**[ \t]*start\b", re.I | re.M)
+
+
+# ---------- Build 2: the nudge (brief section 9) ----------
+NUDGE_WORDS = 30            # an ASK question
+PUSH_WORDS = 100            # a PUSH told in one or two beats
+SPOTLIGHT_LINES = 12        # the player lines counted for who has had least to do
+NUDGE_EXCHANGES = 8
+ASK_PREFIX = re.compile(r"^\s*\[As ([^,\]]+?)(?:,\s*played by [^\]]+?)?\]", re.I)     # panel.js send() (gate.PREFIX)
+
+
+def spotlight(history, pcs, n=SPOTLIGHT_LINES):
+    """[(first name, how many of the last n player lines and rolls were that PC's)] for each PC at the table, in the
+    table's order. A line a GM typed with no PC counts for nobody."""
+    names = list(dict.fromkeys(first_name(p) for p in pcs or () if first_name(p)))
+    count = dict.fromkeys(names, 0)
+    lines = [e for e in TH.public_entries(history) if e["role"] in ("player", "roll")][-n:]
+    for e in lines:
+        t = str(e.get("text") or "")
+        m = ASK_PREFIX.match(t) if e["role"] == "player" else None
+        pc = first_name(m.group(1)) if m else result_of(t)["pc"] if e["role"] == "roll" else ""
+        if pc in count:
+            count[pc] += 1
+    return [(nm, count[nm]) for nm in names]
+
+
+def least(counts):
+    """The first names with the fewest lines (several when they tie)."""
+    if not counts:
+        return []
+    low = min(c for _, c in counts)
+    return [nm for nm, c in counts if c == low]
+
+
+def nudge_prompt(minutes, exchanges="", held=(), counts=(), asked=None, pushes=(), used=()):
+    """The quiet table's prompt: the last exchanges, held chat, who is at the table and how many of the last lines each
+    PC had, the DM's hanging question, the unused pushes (numbered as the DM wrote them). The menu ends it."""
+    parts = [f"[Roll desk: a quiet table. Nobody typed this. Nobody at the table has typed or moved for {minutes:g} "
+             "minutes. Answer with one line from the menu at the end, and nothing else.]"]
+    if exchanges:
+        parts.append("The last exchanges at the table, word for word:\n" + exchanges)
+    if held:
+        parts.append("Table chat the players typed to each other meanwhile:\n" +
+                     "\n".join(f"- {str(a)[:40]}: {' '.join(str(t).split())[:200]}" for a, t in list(held)[-6:]))
+    if counts:
+        low = least(counts)
+        parts.append(f"At the table now, with how many of the last {SPOTLIGHT_LINES} player lines each PC had: " +
+                     ", ".join(f"{nm.title()} {c}" for nm, c in counts) +
+                     f". Least to do: {and_list([n.title() for n in low])}.")
+    else:
+        parts.append("Nobody is known to be at the table: do not ASK.")
+    parts.append(f"The DM's last reply ended by asking: {asked}" if asked
+                 else "The DM's last reply did not end on a question.")
+    free = [(i + 1, p) for i, p in enumerate(pushes or ()) if i + 1 not in set(used or ())]
+    if free:
+        parts.append("The DM's pushes, left ready for a quiet moment (facts; each used once):\n" +
+                     "\n".join(f"{i}. {p}" for i, p in free))
+    else:
+        parts.append("The DM left no push ready: do not PUSH.")
+    parts.append("The menu (one line, nothing else):\n"
+                 "QUIET   (a push would not help now: the players are talking it over, or the scene is waiting on them)\n"
+                 f"ASK <PC>: <one question to that PC, with their name in it, {NUDGE_WORDS} words or fewer, ending with ?>\n"
+                 "PUSH <n>: <push n told in one or two short beats, ending on a question to a named PC>\n"
+                 "DM      (none of these fits: the DM decides)")
+    return "\n\n".join(parts)
+
+
+NUDGE_LINE = re.compile(r"^\W*(QUIET|DM)\W*$|^[ \t*`]*(ASK|PUSH)[ \t]+#?([^:\n]+?)[ \t]*\**[ \t]*:[ \t]*(.+)$",
+                        re.I | re.S)
+
+
+def parse_nudge(ans):
+    """{"do": "quiet" | "dm"} | {"do": "ask", "pc", "text"} | {"do": "push", "n", "text"} | None (no answer, off the
+    menu)."""
+    t = str(ans or "").strip().strip("`").strip()
+    if not t:
+        return None
+    m = NUDGE_LINE.match(t)
+    if not m:
+        return None
+    if m.group(1):
+        return {"do": m.group(1).lower()}
+    do, arg, text = m.group(2).lower(), m.group(3).strip().strip("*").strip(), m.group(4).strip()
+    if do == "ask":
+        return {"do": "ask", "pc": arg, "text": " ".join(text.split())}
+    try:
+        n = int(arg)
+    except ValueError:
+        return None
+    return {"do": "push", "n": n, "text": _tidy(text)}
+
+
+def _checks(text, pcs):
+    """What any of the desk's words to the table must never hold (the telling's own checks, with nobody rolling)."""
+    return check_telling(text, (), False, pcs)
+
+
+def check_nudge(v, present, pushes=(), used=(), pcs=()):
+    """(why code won't deliver it, or None, the text for the table, who it turns to). present: the PCs at the table."""
+    here = {first_name(p): p for p in present or () if first_name(p)}
+    if v["do"] == "ask":
+        pc = first_name(v["pc"])
+        if pc not in here:
+            return f"{v['pc']} is not at the table", None, None
+        q = v["text"]
+        if not q.endswith("?"):
+            return "the question does not end with a question mark", None, None
+        if len(q.split()) > NUDGE_WORDS:
+            return f"{len(q.split())} words, over {NUDGE_WORDS}", None, None
+        if not re.search(rf"(?<![^\W\d_]){re.escape(pc)}(?![^\W\d_])", q, re.I):
+            return f"the question does not name {pc.title()}", None, None
+        why = _checks(q, list(pcs) + list(here.values()))
+        return (why, None, None) if why else (None, q, pc.title())
+    n = v["n"]
+    if not 1 <= n <= len(pushes or ()):
+        return f"no push {n}", None, None
+    if n in set(used or ()):
+        return f"push {n} was used before", None, None
+    text = v["text"]
+    if words(text) > PUSH_WORDS:
+        return f"{words(text)} words, over {PUSH_WORDS}", None, None
+    why = _checks(text, list(pcs) + list(here.values()))
+    if why:
+        return why, None, None
+    last = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()][-1]
+    q = (re.findall(r"[^.!?\n]*\?", last) or [""])[-1]
+    to = [nm for nm in here if re.search(rf"(?<![^\W\d_]){re.escape(nm)}(?![^\W\d_])", q, re.I)]
+    if not last.rstrip().endswith("?") or not to:
+        return "the push does not end on a question to a PC at the table", None, None
+    return None, text, to[0].title()
+
+
+# ---------- Build 2: a tripped watch (brief section 10) ----------
+HINT = re.compile(r"\b(?:tripped|tripwire|trigger(?:ed|s)?|alert(?:ed|s)?|DM[ \t]+Helper)\b", re.I)
+THIN_WORDS = 4              # a note shorter than this is too thin to tell from
+
+
+def watch_route(items):
+    """Why a bundle of alerts goes to the DM as today (a reason in words), or None for the desk: a PC at 0 Wounds, a watch
+    marked mine, an alert with no watch behind it, a note too thin to tell from."""
+    if not items:
+        return "no alerts"
+    for it in items:
+        if not isinstance(it, dict):
+            return "an alert with no watch"
+        if it.get("kind") == "zero":
+            return "a PC at 0 Wounds"
+        if it.get("mine"):
+            return f'watch "{it.get("name")}" is the DM\'s own (mine)'
+        if len(str(it.get("note") or "").split()) < THIN_WORDS:
+            return f'watch "{it.get("name")}" has too thin a note'
+    return None
+
+
+def watch_prompt(items, exchanges="", digest="", views=()):
+    """A tripped watch's prompt: what happened and the DM's note for each, the last exchanges, the digest, the "In view"
+    block of the PC who tripped it."""
+    parts = ["[Roll desk: a moment at the table. Nobody typed this. Something the DM prepared has just happened. Tell "
+             "the moment now in the DM's voice, from the DM's own note below and nothing else.]"]
+    for it in items:
+        who = f" ({it['pc']})" if it.get("pc") else ""
+        parts.append(f"What happened{who}: {str(it.get('what') or 'it happened').rstrip('.')}.\n"
+                     f"The DM's note (what the table perceives, what stays hidden): {it.get('note')}")
+    if exchanges:
+        parts.append("The last exchanges at the table, word for word:\n" + exchanges)
+    if digest:
+        parts.append(digest)
+    for v in views or ():
+        v = desk_view(v)
+        if v:
+            parts.append(v)
+    pcs = [it["pc"] for it in items if it.get("pc")]
+    end = f"one question to {pcs[0]} by name" if pcs else "one question to a PC by name"
+    parts.append("Tell only what the note says the table perceives; what it calls hidden stays hidden. Never say or "
+                 "hint that anything was prepared, set or set off. Only what the world shows: never what a PC does, "
+                 "thinks or feels. Answer with the moment only: one to three short beats, about 80 words, ending on "
+                 f"{end}. If nothing is worth saying, answer only: > (quiet). If the note means a fight starts, "
+                 "something must change in Foundry (a door, a token, a light, a Condition), or it is too thin to tell "
+                 "from, answer only this line: > Desk: to the DM <why>")
+    return "\n\n".join(parts)
+
+
+QUIET_ANSWER = re.compile(r"^\s*(?:>\s*)?\(\s*quiet\s*\)\s*\.?\s*$", re.I)    # watch.is_quiet_reply
+
+
+def read_watch(ans, pcs=()):
+    """("tell", the moment) | ("quiet", "") | ("back", the desk's reason) | ("bad", why code refused it)."""
+    text = str(ans or "").strip()
+    if not text:
+        return "bad", "an empty answer"
+    if QUIET_ANSWER.match(text):
+        return "quiet", ""
+    _, reason = take_handback(text)
+    if reason:
+        return "back", reason
+    why = _checks(text, pcs)
+    if why:
+        return "bad", why
+    m = HINT.search(text)
+    if m:
+        return "bad", f'a hint that something was set ("{m.group(0)}")'
+    return "tell", _tidy(text)
 
 
 # ---------- the warm process ----------

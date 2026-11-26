@@ -431,12 +431,15 @@ def render_digest(events, max_lines=12):
 
 
 # ---------- alerts ----------
-def alert_lines(events, zero_wounds=True):
-    """Alert lines for these (already kept) events: watches they tripped, and PCs dropping to 0 Wounds."""
+def alert_items(events, zero_wounds=True):
+    """One record per alert in these (already kept) events: {line, kind: "watch" | "zero", name, what, note, mine, pc}.
+    pc: the PC whose doing tripped it, when the event says (a PC's token moved, a PC's sheet changed). The roll desk
+    (Build 2) reads them; the DM gets the lines."""
     out = []
     for e in events:
         if not isinstance(e, dict):
             continue
+        pc = (e.get("token") or e.get("actor")) if e.get("pc") else None
         tags = e.get("alerts") or ([e["alert"]] if isinstance(e.get("alert"), dict) else [])
         for a in tags:
             if not isinstance(a, dict):
@@ -445,12 +448,19 @@ def alert_lines(events, zero_wounds=True):
             line = f"Watch \"{name}\" tripped: {str(a.get('what') or 'it happened').rstrip('.')}."
             if a.get("note"):
                 line += f" Your note: {a['note']}"
-            out.append(line)
+            out.append({"line": line, "kind": "watch", "id": a.get("id"), "name": name, "what": a.get("what") or "",
+                        "note": a.get("note") or "", "mine": a.get("mine") is True, "pc": pc})
         if (zero_wounds and e.get("kind") == "vital" and e.get("field") == "wounds" and e.get("pc")
                 and isinstance(e.get("old"), (int, float)) and isinstance(e.get("new"), (int, float))
                 and e["old"] > 0 >= e["new"]):
-            out.append(f"{e.get('actor') or 'A PC'} is down to 0 Wounds (was {e['old']}).")
+            out.append({"line": f"{e.get('actor') or 'A PC'} is down to 0 Wounds (was {e['old']}).", "kind": "zero",
+                        "pc": pc})
     return out
+
+
+def alert_lines(events, zero_wounds=True):
+    """Alert lines for these (already kept) events: watches they tripped, and PCs dropping to 0 Wounds."""
+    return [a["line"] for a in alert_items(events, zero_wounds)]
 
 
 def compose_alert_prompt(alerts, digest, riding=False):
@@ -476,6 +486,7 @@ class AlertScheduler:
 
     def __init__(self):
         self.pending = []           # [(t, line)] not yet given to the DM
+        self.meta = {}              # line -> its alert_items record (the roll desk's watches, Build 2)
         self.first_at = None
         self.last_turn = -1e18      # when the last alert/quiet turn was sent
         self.hold_until = 0.0       # alerts that arrived while busy wait for a prompt until then
@@ -485,9 +496,12 @@ class AlertScheduler:
         self.last_reply_end = 0.0
 
     # --- inputs ---
-    def add(self, lines, now, busy=False):
+    def add(self, lines, now, busy=False, items=None):
         if not lines:
             return
+        for it in items or ():
+            if isinstance(it, dict) and it.get("line"):
+                self.meta[it["line"]] = it
         if not self.pending:
             self.first_at = now
         self.pending += [(now, l) for l in lines]
@@ -509,7 +523,12 @@ class AlertScheduler:
         """Hand every pending alert to the prompt being sent now."""
         lines = [l for _, l in self.pending]
         self.pending, self.first_at, self.arrived_busy, self.hold_until = [], None, False, 0.0
+        self.meta = {}
         return lines
+
+    def peek(self):
+        """[(line, its record or None)] of the pending alerts, left pending."""
+        return [(l, self.meta.get(l)) for _, l in self.pending]
 
     # --- decision ---
     def decide(self, now, cfg, idle, live, paused, table_alive, table_state="play"):

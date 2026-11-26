@@ -211,8 +211,17 @@ fight, a huddle, a break or a ready check: the DM, as today. Logs: logs\\roll-de
   GET  /rolldesk      ?mode=  the switch, the PC test's own, the open tests, the desk's process and counts, its check
   POST /rolldesk      {mode, set: "sonnet", seconds} the mode's rolls held with the DM for a while; {mode, wait: N,
                       seconds} a shorter wait; {mode, timeout: N, seconds} a shorter telling timeout; {kill: true} end
-                      the desk's process now (the PC test's check 9). Memory only, and none of them switches a mode on
+                      the desk's process now (the PC test's check 9); {mode, nudge: true} the quiet timer fires now
+                      (Build 2's PC test). Memory only, and none of them switches a mode on
   GET  /state         "waiting": {for: [PCs], line: "waiting for Miri to roll"} while a test waits for its rollers
+Build 2 (2026-11-26): quiet nudges and tripped watches, each with its own switch ("nudges", "watches"). The DM's
+[if quiet] list (a reply that sets a scene) is cut like a brief and kept per mode until a new scene or a fight; when the
+quiet timer fires the desk answers QUIET (no turn), ASK <PC>: <question> or PUSH <n>: <words> (checked by code, told
+through the worker, history desk "nudge"; a push is used once), or DM (today's nudge prompt); anything else goes today's
+way (the table hand's check, then the DM). An alert turn whose alerts are all watches with a note, none "mine" and no
+PC at 0 Wounds, is told by the desk from the notes (desk "watch"), or "> (quiet)"; a hand-back or a refusal is today's
+alert turn. Both reach the DM's next prompt in the "Told" block. usage.jsonl roll:nudge, roll:watch. POST /rolldesk's
+set: "sonnet" holds every job of the mode.
 """
 import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -370,6 +379,7 @@ ROLL_CONFIG = RD.CONFIG
 ROLL_LOG = os.path.join(LOGDIR, "roll-desk.log")
 ROLL_DESK = None                # RD.Desk, made in main(): one warm Haiku for both modes, one telling at a time
 ROLL_CHECK = {"t": None, "missing": [], "tokens": None, "error": None}   # the last cut of the desk's instructions
+DESK_KINDS = ("nudgedesk", "watchdesk")   # Build 2's desk turns: unprompted, not shown as the DM thinking
 ROLL_HOLD = {}                  # mode -> {set?, wait?, timeout?, until}: the PC test's own switch (POST /rolldesk),
                                 # memory only; it can hold a mode with the DM, never switch one on
 
@@ -575,6 +585,8 @@ class DM:
         "roll_said_pending": lambda: False,
         "roll_n": int,
         "roll_counts": dict,
+        # Build 2: the DM's [if quiet] list for this mode ({pushes, used, t}; dropped on a new scene or a fight)
+        "quiet_list": lambda: None,
     }
 
     def __getattr__(self, name):
@@ -686,7 +698,7 @@ class DM:
             h = self.state["history"]
             # an unprompted turn (alert, quiet, handover, start-up) isn't shown as the DM thinking: watches and
             # refreshes are invisible. A player who writes during a refresh sees "the DM is checking its notes".
-            silent = self.turn_kind in ("alert", "quiet", "fix") + RF.KINDS and self.inbox.empty()
+            silent = self.turn_kind in ("alert", "quiet", "fix") + DESK_KINDS + RF.KINDS and self.inbox.empty()
             busy = (self.busy and not silent) or not self.inbox.empty()
             status = "checking its notes" if self.turn_kind in RF.KINDS else self.status
             waiting = (self.gather.waiting(time.time(), self.gather_cfg()["typing_fresh_seconds"])   # gather.py
@@ -721,9 +733,10 @@ class DM:
         with self.ev_lock:
             self.events.extend(kept)
             del self.events[:-500]                          # a long quiet stretch never grows without end
-        lines = W.alert_lines(kept, zero_wounds=c["zero_wounds_alert"])
+        items = W.alert_items(kept, zero_wounds=c["zero_wounds_alert"])
+        lines = [a["line"] for a in items]
         if lines:
-            self.sched.add(lines, now, busy=self.busy or not self.inbox.empty() or self._held())
+            self.sched.add(lines, now, busy=self.busy or not self.inbox.empty() or self._held(), items=items)
             log(f"alert ({self.mode}): " + " | ".join(lines))
         for e in kept:
             if e.get("kind") == "presence":           # a player joining while a session runs (scene.py)
@@ -760,6 +773,13 @@ class DM:
                                  table_state=self.state.get("table_state", "play"))
         if kind == "quiet" and self.quiet_checking:
             return                                  # a check for this lull is still out
+        if kind == "quiet" and self.nudge_desk_on():
+            prev = self.sched.last_turn             # the roll desk writes the nudge itself (Build 2, decision 5)
+            self.sched.fired(kind, now)
+            self.inbox.put(("nudgedesk", {"t": now, "prev": prev, "minutes": c["quiet_minutes"]}))
+            return
+        if kind == "alert" and self._watch_take(now):
+            return                                  # the roll desk tells the watch (Build 2, decision 6)
         if kind == "quiet" and HAND is not None and HAND.wants("quiet"):
             # the table hand decides first whether a push would help (only then does the DM get a turn)
             prev = self.sched.last_turn
@@ -877,6 +897,7 @@ class DM:
         story in it, to a prompt that asked, goes out (_deliver). A newer reason replaces an older one. place: the
         new map it is for (a map the DM opens in the middle of a reply is told by the rest of that reply)."""
         self.scene_due, self.scene_since, self.scene_place = why, time.time(), place
+        self._quiet_drop("the scene changed")
         if place:
             self.do_state_due = "a new map"             # the next prompt gets the table's state (do_lines.py)
         if why in SC.OPENINGS:
@@ -1300,7 +1321,7 @@ class DM:
             desk = self.turn_desk
             if desk is not None and (desk.back or FD.take_handback(raw)[1]):
                 return                               # a hand-back reply is never shown (the reader sets desk.back)
-            if FD.open_brief(raw) or RD.open_brief(raw) or NT.open_block(raw):
+            if FD.open_brief(raw) or RD.open_brief(raw) or RD.open_quiet(raw) or NT.open_block(raw):
                 return                               # a fight or roll brief, or a note, still being written: never shown in part
             self.delivered = len(self.turn_text)
             text = self._take_table(self._take_whispers(self._take_roll_briefs(self._take_do(self._take_notes(raw)))))
@@ -1957,8 +1978,9 @@ class DM:
             elif self.do_told_off and not off:     # it was told they were off (a line refused, or its first prompt)
                 prompt = DL.ON_LINE + "\n\n" + prompt
                 self.do_told_off = False
-        if desk is None and self._roll_tell_dm():
-            prompt = RD.ON_LINE + "\n\n" + prompt      # this conversation learns the roll desk is on (roll_desk.py)
+        on = self._roll_tell_dm() if desk is None else ""
+        if on:
+            prompt = on + "\n\n" + prompt              # this conversation learns the roll desk is on (roll_desk.py)
         pre = "" if desk else self._take_prefix()   # after a squeeze or a refresh that did not happen (refresh.py)
         if pre:
             prompt = pre + "\n\n" + prompt
@@ -2086,6 +2108,12 @@ class DM:
         c = cfg()
         if kind == "rolldesk":                  # a telling by the roll desk (or, failing, the DM's turn for it)
             self._roll_tell(text)
+            return
+        if kind == "nudgedesk":                 # Build 2: the quiet table's nudge by the desk (or today's way)
+            self._nudge_tell(text)
+            return
+        if kind == "watchdesk":                 # Build 2: a tripped watch told by the desk (or the DM's alert turn)
+            self._watch_tell(text)
             return
         if self.desk is not None or self.desk_pending is not None:
             if kind in ("alert", "quiet", "handover", "fix"):
@@ -2342,8 +2370,9 @@ class DM:
         npc = self._npc_block(texts, cfg())       # a first prompt: the card memory starts over, the names are listed
         off = DL.OFF_LINE if do_cfg(self.mode)["lines"] == "off" else ""
         self.do_told_off = bool(off)                # a fresh conversation knows only what its start-up prompt says
-        rolls = RD.ON_LINE if self.roll_desk_on() else ""
-        self.roll_said_pending = bool(rolls)        # (recorded for the new conversation when the turn ends)
+        jobs = self.desk_jobs()
+        rolls = RD.on_line(jobs)
+        self.roll_said_pending = list(jobs) if rolls else False   # (recorded for the new conversation at the turn's end)
         state = self._fetch_state("a fresh conversation")   # the table's state, so the DM need not call status
         prompt = RF.startup_prompt(self.mode, note_text, groups, whispers, why, time.strftime(CLOCK_LINE),
                                    extras=(npc, self._scribe_block(), off, rolls), state=state)
@@ -3114,12 +3143,13 @@ class DM:
     def roll_cfg(self):
         """This mode's roll desk settings: roll-config.json, the PC test's own switch over it while it lasts."""
         c = RD.load_config(ROLL_CONFIG)
-        out = {"switch": RD.switch(c, self.mode), "wait": float(c["wait_seconds"]),
+        out = {"switch": RD.switch(c, self.mode), "nudges": RD.switch(c, self.mode, "nudges"),
+               "watches": RD.switch(c, self.mode, "watches"), "wait": float(c["wait_seconds"]),
                "timeout": float(c["tell_timeout_seconds"]), "per_hour": c["per_hour"], "held": None}
         h = ROLL_HOLD.get(self.mode)
         if h and time.time() < h["until"]:
-            if h.get("set") == "sonnet":
-                out["switch"] = "sonnet"
+            if h.get("set") == "sonnet":            # every job of the mode with the DM (Build 2: nudges, watches too)
+                out["switch"] = out["nudges"] = out["watches"] = "sonnet"
             for k in ("wait", "timeout"):
                 if k in h:
                     out[k] = float(h[k])
@@ -3130,24 +3160,43 @@ class DM:
         """The desk tells this mode's rolls: its switch on "haiku", its process made, its instructions cut whole."""
         return ROLL_DESK is not None and roll_ok() and self.roll_cfg()["switch"] == "haiku"
 
+    def nudge_desk_on(self):
+        """Build 2: the desk writes this mode's quiet nudge (its "nudges" switch on "haiku")."""
+        return ROLL_DESK is not None and roll_ok() and self.roll_cfg()["nudges"] == "haiku"
+
+    def watch_desk_on(self):
+        """Build 2: the desk tells this mode's tripped watches (its "watches" switch on "haiku")."""
+        return ROLL_DESK is not None and roll_ok() and self.roll_cfg()["watches"] == "haiku"
+
+    def desk_jobs(self):
+        """The desk's jobs on in this mode, in the switches' order: ["rolls", "nudges", "watches"] or fewer."""
+        if ROLL_DESK is None or not roll_ok():
+            return []
+        rc = self.roll_cfg()
+        return [j for j in RD.SWITCHES if rc["switch" if j == "rolls" else j] == "haiku"]
+
     def _roll_count(self, what):
         self.roll_counts[what] = self.roll_counts.get(what, 0) + 1
 
     def _roll_tell_dm(self):
-        """The prompt being written is this conversation's first while the desk is on: it says so, once each."""
-        if not self.roll_desk_on():
-            return False
+        """The line for the prompt being written ("" for none): this conversation's first while any of the desk's jobs
+        is on, once each, and again when the jobs that are on have changed."""
+        jobs = self.desk_jobs()
+        if not jobs:
+            return ""
         sid = self.state.get("session_id")
-        if sid and self.state.get("roll_said_for") == sid:
-            return False
-        self.roll_said_pending = True
-        return True
+        if sid and self.state.get("roll_said_for") == sid and (self.state.get("roll_said_jobs") or ["rolls"]) == jobs:
+            return ""
+        self.roll_said_pending = list(jobs)
+        return RD.on_line(jobs)
 
     def _roll_said(self):
         """A turn ended (under self.lock): the conversation its prompt told the desk is on is known by its id now."""
         st = getattr(self, "state", None)
         if self.roll_said_pending and isinstance(st, dict) and st.get("session_id"):
             st["roll_said_for"] = st["session_id"]
+            st["roll_said_jobs"] = (list(self.roll_said_pending) if isinstance(self.roll_said_pending, list)
+                                    else ["rolls"])
             self.roll_said_pending = False
             try:
                 self._save()
@@ -3168,6 +3217,7 @@ class DM:
         _read_reply (_roll_reply); one the fight desk wrote is only dropped."""
         try:
             rest, found = RD.take_briefs(text)
+            rest, _ = RD.take_quiet(rest)               # and [if quiet] lists (Build 2), kept from the raw reply
         except Exception as e:
             log(f"roll desk ({self.mode}): roll briefs not read: {e!r}")
             return text
@@ -3179,6 +3229,7 @@ class DM:
         """The DM's reply is in (_read_reply): its test lines and roll briefs are the open tests now. A reply with story
         or a test line replaces them (a test still waiting goes on first); one with neither (an out-of-character answer)
         keeps them. A reply with a brief wakes the desk: the player takes seconds to roll."""
+        self._quiet_reply(raw)
         try:
             shown, briefs = RD.take_briefs(raw)
             tests = RD.test_lines(raw, self._pc_names())
@@ -3458,9 +3509,11 @@ class DM:
                       "waiting": round(time.time() - t["first"], 1) if t["first"] is not None else None}
                      for t in self.roll_tests]
             told, parked = len(self.roll_told), len(self.roll_parked)
-            telling = bool(self.busy and self.turn_kind == "rolldesk")
+            telling = bool(self.busy and self.turn_kind in ("rolldesk",) + DESK_KINDS)
+            ql = self.quiet_list
+            quiet = {"pushes": len(ql["pushes"]), "used": list(ql["used"])} if ql else None
         return {"cfg": self.roll_cfg(), "on": self.roll_desk_on(), "tests": tests, "told_waiting": told,
-                "parked": parked, "telling": telling, "counts": dict(self.roll_counts),
+                "parked": parked, "telling": telling, "counts": dict(self.roll_counts), "quiet_list": quiet,
                 "said_for": self.state.get("roll_said_for") if isinstance(getattr(self, "state", None), dict) else None}
 
     def _roll_tell(self, p):
@@ -3549,6 +3602,215 @@ class DM:
             self._one(items[0])
         else:
             self._together_turn(items, None)
+
+    # ---------- the roll desk, Build 2: quiet nudges and tripped watches (brief sections 8 to 10) ----------
+    def _quiet_reply(self, raw):
+        """The DM's reply is in: its [if quiet] list replaces the one kept (a new block, a new list); a fight it starts
+        drops it."""
+        try:
+            _, pushes = RD.take_quiet(raw)
+            if RD.COMBAT_START.search(raw or ""):
+                self._quiet_drop("a fight started")
+            elif pushes:
+                with self.lock:
+                    self.quiet_list = {"pushes": pushes, "used": [], "t": time.time()}
+                log(f"roll desk ({self.mode}): an [if quiet] list of {len(pushes)} push(es) kept")
+        except Exception as e:
+            log(f"roll desk ({self.mode}): the [if quiet] list not read: {e!r}")
+
+    def _quiet_drop(self, why):
+        with self.lock:
+            had, self.quiet_list = self.quiet_list, None
+        if had:
+            log(f"roll desk ({self.mode}): the [if quiet] list dropped ({why})")
+
+    def _desk_text(self, out, job):
+        """A nudge's or a watch's words reach the table as a telling does: the same _deliver, history and voice."""
+        self.opening_hold()
+        self.scene_asked = None
+        public = self._take_whispers(out)
+        if public:
+            self._deliver(public, mark={"desk": job})
+        self.turn_outcome = "spoke"
+        self._after_reply()
+
+    def _nudge_tell(self, p):
+        """The quiet table's nudge on the worker (decision 5): one desk call in place of the table hand's check and the
+        DM's turn. QUIET: no turn. ASK or PUSH, checked by code: told to the table. DM: today's nudge prompt to the DM.
+        Anything else, no answer, the desk off: today's path (the table hand's check, then the DM)."""
+        c = cfg()
+        if self.sched.last_activity > p["t"] or not self.inbox.empty():
+            _append(ALERT_LOG, f"{self.mode}: quiet-table nudge (desk): no turn: the table woke meanwhile")
+            return
+        if not self.nudge_desk_on() or self.desk is not None or self.desk_pending is not None or self._fight_on():
+            return self._nudge_today(p, "the desk is off now, or a fight is on")
+        rc = self.roll_cfg()
+        with self.lock:
+            hist = list(self.state["history"])
+            ql = self.quiet_list
+            pushes, used = (list(ql["pushes"]), list(ql["used"])) if ql else ([], [])
+        with self.ev_lock:
+            held = [(W.who_name(e.get("author")), e.get("text") or "") for e in self.events
+                    if e.get("kind") == "chat" and not e.get("machine")]
+        present = self._pc_names()
+        counts = RD.spotlight(hist, present)
+        pub = TH.public_entries(hist)
+        asked = TH.last_question(pub[-1]["text"]) if pub and pub[-1]["role"] == "dm" else None
+        free = [i + 1 for i in range(len(pushes)) if i + 1 not in used]
+        if not counts and not free:
+            return self._nudge_today(p, "nobody to ask and no push left", direct=True)
+        prompt = RD.nudge_prompt(p.get("minutes") or c["quiet_minutes"], RD.exchanges_text(hist, RD.NUDGE_EXCHANGES),
+                                 held, counts, asked, pushes, used)
+        self._begin_turn("nudgedesk", None)
+        how, out, ms, rec, ans, v, to = "bad", "no answer", 0, {}, None, None, None
+        try:
+            if not ROLL_DESK.slot():
+                out = "the desk's hourly cap"
+            else:
+                ans, ms, err, rec = ROLL_DESK.ask(prompt, rc["timeout"])
+                v = None if err else RD.parse_nudge(ans)
+                if err:
+                    out = err
+                elif v is None:
+                    out = "off the menu"
+                elif v["do"] in ("quiet", "dm"):
+                    how, out = v["do"], v["do"].upper()
+                else:
+                    why, text, to = RD.check_nudge(v, present, pushes, used, self._roll_pcs())
+                    if why:
+                        out = why
+                    elif self.sched.last_activity > p["t"] or not self.inbox.empty():
+                        how, out = "woke", "the table woke meanwhile"
+                    else:
+                        how, out = "tell", text
+            if how == "tell":
+                self._desk_text(out, "nudge")
+                if v["do"] == "push":
+                    with self.lock:
+                        if self.quiet_list is not None and self.quiet_list.get("pushes") == pushes:
+                            self.quiet_list["used"].append(v["n"])
+                    what = f"used your quiet push {v['n']} ({pushes[v['n'] - 1]})"
+                else:
+                    what = f"asked {to} a question"
+                entry = dict(RD.told_entry([f"The table had gone quiet for {p.get('minutes') or c['quiet_minutes']:g} "
+                                            f"minutes: the desk {what}."], out), job="nudge")
+                with self.lock:
+                    self.roll_told.append(entry)
+        except Exception as e:
+            how, out = "bad", f"error: {e!r}"[:200]
+            log(f"roll desk ({self.mode}) nudge error: {e!r}")
+        U.log_line(USAGE_LOG, {"mode": self.mode, "kind": "roll:nudge", **(rec or {}), "did": how,
+                               **({} if how in ("tell", "quiet") else {"failed": out})})
+        RD.log_line(ROLL_LOG, {"mode": self.mode, "job": "nudge", "answer": str(ans or "")[:1500], "did": how,
+                               "why": out if how != "tell" else None, "to": to, "ms": ms,
+                               "tokens": (rec or {}).get("ctx"), "prompt": prompt[:8000]})
+        self._roll_count(f"nudge_{how}")
+        if how == "quiet":
+            self.sched.last_turn = p["prev"]            # no turn was sent: alerts aren't held back by one
+        self._end_turn("nudgedesk", c)
+        _append(ALERT_LOG, f"{self.mode}: quiet-table nudge (desk): {how} ({str(out)[:120]})")
+        if how == "dm":
+            self.inbox.put(("quiet", ""))               # the DM gets today's nudge prompt and decides
+        elif how == "bad":
+            self._nudge_today(p, out)
+
+    def nudge_now(self):
+        """The PC test's quiet timer (POST /rolldesk {mode, nudge: true}): the lull's nudge goes now, the way tick sends
+        it: "desk" (the roll desk), "hand" (the table hand's check) or "dm"."""
+        now, c = time.time(), cfg()
+        prev = self.sched.last_turn
+        self.sched.fired("quiet", now)
+        p = {"t": now, "prev": prev, "minutes": c["quiet_minutes"]}
+        if self.nudge_desk_on():
+            self.inbox.put(("nudgedesk", p))
+            return "desk"
+        self._nudge_today(p, "the PC test's nudge, the desk off")
+        return "hand" if self.quiet_checking else "dm"
+
+    def _nudge_today(self, p, why, direct=False):
+        """Today's path for a lull the desk did not take: the table hand's quiet check, else (or direct) the DM."""
+        log(f"roll desk ({self.mode}): the nudge goes today's way ({why})")
+        if self.sched.last_activity > p["t"] or not self.inbox.empty() or self._held():
+            return
+        if not direct and HAND is not None and HAND.wants("quiet") and not self.quiet_checking:
+            self.quiet_checking = True
+            threading.Thread(target=self.quiet_check, args=(p["t"], cfg(), p["prev"]), daemon=True).start()
+        else:
+            self.inbox.put(("quiet", ""))
+
+    def _watch_take(self, now):
+        """An alert turn is due (tick): when the desk may tell every alert pending (decision 6), they are taken off the
+        list and the desk tells them on the worker; True then. A PC at 0 Wounds, a "mine" watch, a thin note, an alert
+        with no watch behind it: False, and the whole bundle is the DM's alert turn as today."""
+        if not self.watch_desk_on():
+            return False
+        pend = self.sched.peek()
+        why = RD.watch_route([it for _, it in pend])
+        if why:
+            log(f"roll desk ({self.mode}): the alert goes to the DM ({why})")
+            RD.log_line(ROLL_LOG, {"mode": self.mode, "job": "watch", "alerts": [l for l, _ in pend],
+                                   "did": "to the DM", "why": why})
+            self._roll_count("watch_dm")
+            return False
+        self.sched.fired("alert", now)
+        lines = self.sched.take()
+        self.inbox.put(("watchdesk", {"t": now, "lines": lines, "items": [it for _, it in pend]}))
+        return True
+
+    def _watch_tell(self, p):
+        """The desk tells a tripped watch from its note, on the worker: the moment, or nothing ("> (quiet)"). A hand-back,
+        a telling code refuses, no answer, the cap: the alerts go back to the DM as today's alert turn, with one line
+        saying nothing was told."""
+        c = cfg()
+        items = p["items"]
+        how, out, ms, rec, ans, prompt = "bad", "no answer", 0, {}, None, ""
+        if not self.watch_desk_on() or self.desk is not None or self.desk_pending is not None:
+            out = "the desk is off now, or a fight started"
+        else:
+            rc = self.roll_cfg()
+            with self.lock:
+                hist = list(self.state["history"])
+            with self.ev_lock:
+                evs = list(self.events)
+            party = self._roll_pcs()
+            try:
+                seen = RD.desk_events(evs, party)
+                digest = W.render_digest(seen, c["digest_max_lines"]) if seen else ""
+            except Exception:
+                digest = ""
+            who = list(dict.fromkeys(str(it["pc"]) for it in items if it.get("pc")))
+            views = SC.table_views(TABLE.get("views"), self.mode, TABLE.get("mode"), who) if who else []
+            prompt = RD.watch_prompt(items, RD.exchanges_text(hist), digest, views)
+            self._begin_turn("watchdesk", None)
+            try:
+                if not ROLL_DESK.slot():
+                    out = "the desk's hourly cap"
+                else:
+                    ans, ms, err, rec = ROLL_DESK.ask(prompt, rc["timeout"])
+                    how, out = ("bad", err) if err else RD.read_watch(ans, party)
+                if how in ("tell", "quiet"):
+                    if how == "tell":
+                        self._desk_text(out, "watch")
+                    entry = dict(RD.told_entry(p["lines"], out if how == "tell" else ""), job="watch")
+                    with self.lock:
+                        self.roll_told.append(entry)
+            except Exception as e:
+                how, out = "bad", f"error: {e!r}"[:200]
+                log(f"roll desk ({self.mode}) watch error: {e!r}")
+            self._end_turn("watchdesk", c)
+        U.log_line(USAGE_LOG, {"mode": self.mode, "kind": "roll:watch", **(rec or {}), "did": how,
+                               **({} if how in ("tell", "quiet") else {"failed": out})})
+        RD.log_line(ROLL_LOG, {"mode": self.mode, "job": "watch", "alerts": p["lines"], "answer": str(ans or "")[:1500],
+                               "did": "told" if how == "tell" else how if how == "quiet" else f"to the DM ({how}: {out})",
+                               "ms": ms, "tokens": (rec or {}).get("ctx"), "prompt": prompt[:8000]})
+        self._roll_count(f"watch_{how}")
+        _append(ALERT_LOG, f"{self.mode}: alert (desk): {' | '.join(p['lines'])} -> {how}")
+        if how not in ("tell", "quiet"):
+            log(f"roll desk ({self.mode}): the watch goes to the DM ({how}: {out})")
+            self.sched.add(p["lines"], time.time(), items=items)
+            if self.desk is None and self.desk_pending is None:
+                self.prefix.append(RD.NOTHING_TOLD_ALERT)
+                self._one(("alert", ""))            # today's alert turn, now (the fight desk's: held for the DM)
 
     def kill(self):
         p, self.proc = self.proc, None
@@ -3919,6 +4181,11 @@ def roll_hold(data):
     m = data.get("mode")
     if m not in RD.MODES:
         return {"ok": False, "why": "mode is campaign or tutorial"}
+    if data.get("nudge"):                          # Build 2's PC test: the quiet timer fires now, nothing else changes
+        d = DMS.get(m)
+        if d is None:
+            return {"ok": False, "why": f"no {m} DM"}
+        return {"ok": True, "mode": m, "nudge": d.nudge_now()}
     try:
         n = max(0.0, min(3600.0, float(data.get("seconds", 600))))
     except (TypeError, ValueError):

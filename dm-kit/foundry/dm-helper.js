@@ -553,7 +553,7 @@ function watchText(w) {
   const state = w.once !== false ? (w.spent ? `spent ${new Date(w.spentAt ?? 0).toLocaleTimeString()}` : "armed, once")
     : `armed, repeats (cooldown ${w.cooldown ?? 5} min${w.fired ? `, fired ${w.fired}x` : ""})`;
   const who = ["area", "near"].includes(w.kind) ? `, who: ${w.who ?? "pcs"}` : "";
-  return `${w.id} "${w.label}" [${state}]: ${what}${who}. Note: ${w.note || "(none)"}`;
+  return `${w.id} "${w.label}" [${state}]: ${what}${who}${w.mine ? ", yours to tell (mine)" : ""}. Note: ${w.note || "(none)"}`;
 }
 
 const brief = (h, i) => `${i + 1}. ${h.name} (${h.gender === "male" ? "m" : "f"}), ${h.profile}, ${askText(h)}` +
@@ -1300,6 +1300,7 @@ switch (act) {
     const w = { id: `w${n}`, kind, note: String(a.note ?? ""), scene: scene?.id ?? null, sceneName: scene?.name ?? null,
       once: a.once !== false, cooldown: Number(a.cooldown ?? 5), spent: false, created: Date.now() };
     if (["area", "near"].includes(kind)) w.who = a.who ?? "pcs";
+    if (a.mine === true || lc(a.mine) === "true") w.mine = true;   // the DM's own to tell (the roll desk, issue #54 Build 2)
     const whose = a.who ?? a.actor ?? "pcs";                   // vital/condition/item: whose ("actor" can't pass through foundry-mcp)
     if (kind === "area") {
       let r = null;

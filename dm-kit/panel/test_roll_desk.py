@@ -343,14 +343,17 @@ class TestConfig(unittest.TestCase):
     def test_the_shipped_config_puts_only_the_sandbox_on_the_desk(self):
         c = RD.load_config(RD.CONFIG)
         self.assertEqual({m: RD.switch(c, m) for m in RD.MODES}, {"tutorial": "haiku", "campaign": "sonnet"})
-        self.assertEqual({m: RD.switch(c, m, "nudges") for m in RD.MODES}, {"tutorial": "sonnet", "campaign": "sonnet"})
-        self.assertEqual({m: RD.switch(c, m, "watches") for m in RD.MODES}, {"tutorial": "sonnet", "campaign": "sonnet"})
+        # Build 2 (2026-11-26) turns the sandbox's nudges and watches on; the campaign stays the DM's (decision 7)
+        self.assertEqual({m: RD.switch(c, m, "nudges") for m in RD.MODES}, {"tutorial": "haiku", "campaign": "sonnet"})
+        self.assertEqual({m: RD.switch(c, m, "watches") for m in RD.MODES}, {"tutorial": "haiku", "campaign": "sonnet"})
 
     def test_the_instructions_are_cut_whole_from_the_guide(self):
         text, missing = RD.system_text(sections=RD.load_config(RD.CONFIG)["sections"])
         self.assertEqual(missing, [])
         self.assertTrue(text.startswith("# You are the roll desk"))
-        for want in ("RULE ZERO", "Private whispers", "Narrator voice", "Strangers by what the eye can tell"):
+        for want in ("RULE ZERO", "Private whispers", "Narrator voice", "Strangers by what the eye can tell",
+                     "Your second job: the quiet table", "Your third job: a tripped watch", "Quiet scenes get a push",
+                     "**Alerts.**"):
             self.assertIn(want, text)
         self.assertNotIn("## The roll brief", text)          # the DM's own instructions for briefs are not the desk's
         self.assertLess(len(text) // 4, 10_000)                # the brief's check 1: under 10K tokens
