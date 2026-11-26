@@ -374,6 +374,30 @@ Cut from the reply first, like Do lines, and never shown, spoken or kept in the 
 - **A fix turn may speak** when the DM's last reply told the table something untrue; the test checks only that
   no line and no failure block reach the panel's history.
 
+## Readings the build chose (Build 2, 2026-11-26; not Dustin's decisions, tell him if asked)
+
+- **Its own module, `panel/notes.py`**, not more of `do_lines.py` (the round end's Build 2 was changing that file):
+  the blocks are cut and filed by the bridge on this PC, no Foundry chore. A failure is routed as a failed Do line
+  is (`_do_route`: a fix turn when the DM is idle, else on the next prompt), logged in `do.log` with forms `note`,
+  `card`, `handout`.
+- **Blocks are cut before Do lines**, so a `> Do:` line written inside a note is filed, never run. A block left open
+  at the reply's end is cut to the end (half a note is never shown), and the early beat waits while one is open.
+- **The game date** comes from `watch.js`'s state post (`date`, Calendaria's own wording plus "IC"); without it a
+  note carries the real clock only. A note is one bullet: `- <YYYY-MM-DD HH:MM>, <game date>: <first line>`, later
+  lines under it.
+- **A note names its card by slug, name or alias**; two cards with one alias is a failure that asks for the slug.
+- **The sandbox has no "Rulings" section**, so a sandbox ruling goes under "Notes" marked "Ruling:".
+- **A handout block** must parse and have `title` and `for` (the README's required fields); an existing handout is
+  replaced, since the guide already edits "for" to add a reader. A `[card]` must read as a card (`npc_cards.parse`).
+- **meet sets only the lines its answer names as "not yet"** (looks.js says which); "No card yet" is left to the DM,
+  who now makes the card with a `[card]` block. The helper's own meet (a name said at the table) does it too, and
+  the DM's next prompt says what code set. A meet chore's answer is no longer cut to 500 characters.
+- **"Players know" stays the DM's Edit**: it is what the players' journal shows, and a note only reaches it at the
+  tidy-up. So do "Next up" and the recap.
+- **The switch** is `"notes"` in `panel/do-config.json` (on unless "off"), read by `notes.py`, so `do_lines.py` is
+  untouched; off, blocks are still cut and the fix turn says to use the file tools.
+- **The summary** carries the two newest unfiled notes ("Noted in play, to file: ...") within its 600 characters.
+
 ## Meets other builds
 
 - Shared files (`bridge.py`, `hand.js`, `dm-kit/CLAUDE.md`, `fight-config.json`): one build at a

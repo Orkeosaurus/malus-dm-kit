@@ -107,6 +107,23 @@ class Take(unittest.TestCase):
         self.assertEqual(found[0]["kind"], "card")
         self.assertFalse(NT.open_block(text + "\n[/card]"))
 
+    def test_blocks_inside_lines_of_prose(self):
+        rest, found = NT.take("[note otto]\nPromised beds. [/note]\nThe innkeeper nods. What do you do?")
+        self.assertEqual(rest, "The innkeeper nods. What do you do?")
+        self.assertEqual(found[0]["body"], "Promised beds.")
+        rest, found = NT.take("The innkeeper nods. [note log] Ford flooded. [/note] What do you do?")
+        self.assertEqual(rest, "The innkeeper nods. What do you do?")
+        self.assertEqual((found[0]["target"], found[0]["body"], found[0]["open"]), ("log", "Ford flooded.", False))
+        rest, found = NT.take('[handout letter-in-coat] {"title": "x", "for": ["all"]} [/handout]')
+        self.assertEqual((rest, found[0]["body"]), ("", '{"title": "x", "for": ["all"]}'))
+
+    def test_an_unclosed_block_is_cut_and_not_filed(self):
+        rest, found = NT.take("Story.\n[note otto]\nPromised beds.\nWhat do you do?")
+        self.assertEqual(rest, "Story.")
+        self.assertTrue(found[0]["open"])
+        r = NT.file_block(found[0], NT.Paths("/nonexistent", "/nonexistent", "/nonexistent"))
+        self.assertTrue(r.startswith("failed: no [/note] closed it"), r)
+
     def test_no_block_leaves_text_alone(self):
         t = "A [note] in brackets mid line [card x] stays.\n\n\n"
         self.assertEqual(NT.take(t), (t, []))
@@ -210,7 +227,9 @@ class Cards(Base):
 
     def test_bad_slug_and_bad_card(self):
         self.assertIn("no card slug", self.file(f"[card Rolf Brandt]\n{self.NEW}[/card]")[1][0])
-        self.assertIn("does not read as a card", self.file("[card rolf]\njust words\n[/card]")[1][0])
+        self.assertIn("has no sections", self.file("[card rolf]\njust words\n[/card]")[1][0])
+        self.assertIn("has no sections", self.file("[card rolf]\n---\nname: Rolf\n---\n[/card]")[1][0])
+        self.assertIn("does not read as a card", self.file("[card rolf]\n## Wants\n- x\n[/card]")[1][0])
         self.assertFalse(os.path.exists(os.path.join(self.cards, "rolf.md")))
 
     def test_sandbox_path_in_the_refusal(self):
@@ -245,14 +264,14 @@ class Meet(Base):
            'Card npcs\\otto.md must say: met: true, token: innkeeper, seen_as: Innkeeper (not yet: met, token).')
 
     def test_card_lines(self):
-        self.assertEqual(NT.card_lines(self.ANS), ("otto", {"met": "true", "token": "innkeeper"}))
+        self.assertEqual(NT.card_lines(self.ANS), ("otto", {"met": "true", "token": "innkeeper"}, False))
         self.assertIsNone(NT.card_lines(self.ANS.replace("(not yet: met, token)", "(it does)")))
         self.assertIsNone(NT.card_lines("No card yet: make npcs\\x.md with name: X, met: true"))
         own = "Card sandbox\\npcs\\otto.md must say: met: true, token: (leave it blank: their own art), seen_as: Innkeeper (not yet: met, token)."
-        self.assertEqual(NT.card_lines(own), ("otto", {"met": "true", "token": ""}))
+        self.assertEqual(NT.card_lines(own), ("otto", {"met": "true", "token": ""}, True))
 
     def test_set_card_lines(self):
-        said = NT.set_card_lines(self.ANS, self.cards, "npcs\\otto.md")
+        said = NT.set_card_lines(self.ANS, self.paths)
         self.assertIn("code set npcs\\otto.md: met: true, token: innkeeper", said)
         card = self.read("npcs", "otto.md")
         self.assertIn("met: true               # true once the party has met them in play", card)
@@ -265,11 +284,13 @@ class Meet(Base):
     def test_missing_line_added_and_no_card(self):
         with open(os.path.join(self.cards, "bare.md"), "w", encoding="utf-8") as f:
             f.write("---\nname: Bare\n---\n## Wants\n- x\n")
-        NT.set_card_lines("Card npcs\\bare.md must say: met: true, seen_as: Pedlar (not yet: met, seen_as).", self.cards)
+        NT.set_card_lines("Card npcs\\bare.md must say: met: true, seen_as: Pedlar (not yet: met, seen_as).", self.paths)
         c = N.load(self.cards)["bare"]
         self.assertTrue(c["met"])
         self.assertEqual(c["seen_as"], "Pedlar")
-        self.assertIsNone(NT.set_card_lines("Card npcs\\nobody.md must say: met: true (not yet: met).", self.cards))
+        self.assertIsNone(NT.set_card_lines("Card npcs\\nobody.md must say: met: true (not yet: met).", self.paths))
+        sand = NT.Paths(self.cards, self.log, self.hand, sandbox=True)
+        self.assertIsNone(NT.set_card_lines(self.ANS, sand))      # the campaign's answer never sets the sandbox's card
 
 
 class Summary(Base):

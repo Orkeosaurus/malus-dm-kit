@@ -938,7 +938,8 @@ Promised the party beds for two nights. Why: Miri paid in advance.
 - `meet` (line or helper) sets `met: true`, `token:` and `seen_as:` on the card by itself: your next
   prompt says what code set. A note that names no card, an existing card for `[card]` or JSON that does
   not parse comes back as a change that did not happen: put it right as that section says (a corrected
-  block, or the Edit or Write tool). `[Notes are switched off tonight ...]`: use the file tools.
+  block, or the Edit or Write tool). A block left unclosed is cut to the end of the reply and filed
+  nowhere. "Notes are switched off tonight" in that answer: use the file tools.
 
 ## Using Foundry
 - **Building or changing a map:** follow `foundry/MAP-CONVENTIONS.md` (real art as tiles,

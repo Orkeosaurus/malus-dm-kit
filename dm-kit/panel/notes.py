@@ -39,10 +39,12 @@ import time
 
 import npc_cards as N
 
-KINDS = ("note", "card", "handout")
-OPEN = re.compile(r"^[ \t]*[*_`]*\[(note|card|handout)[ \t]+([^\]\n]*?)[ \t]*\][*_`]*[ \t]*$", re.I | re.M)
-CLOSE = r"^[ \t]*[*_`]*\[/{kind}\][*_`]*[ \t]*$"
-CARD_HEAD = "Notes from play (to file)"
+# A tag may stand on a line of its own (bold or backticks round it are cut too) or inside a line of prose; a block
+# opened inside a line counts only once it is closed ("[note] in brackets" mid-sentence is no block)
+OPEN = re.compile(r"(?:^[ \t]*)?[*_`]*\[(note|card|handout)[ \t]+([^\]\n]*?)[ \t]*\][*_`]*(?:[ \t]*$\n?)?", re.I | re.M)
+CLOSE = r"[ \t]*[*_`]*\[/{kind}\][*_`]*(?:[ \t]*$\n?)?"
+OWN_LINE = re.compile(r"^[ \t]*[*_`]*\[(?:note|card|handout)[ \t]+[^\]\n]*\][*_`]*[ \t]*$", re.I)
+CARD_HEAD = "Notes from play (to file)"            # npc_cards.NOTES_SECTION reads it back
 LOG_HEAD = "To file (notes from play)"
 RULING_HEAD = "Rulings and improvised facts"
 SANDBOX_HEAD = "Notes"
@@ -74,8 +76,9 @@ def switched_on(config_path):
 
 # ---------- cutting the blocks out ----------
 def take(text):
-    """(the text without its blocks, [{"kind", "target", "body", "text"}]) in order. A block left open runs to the end
-    of the text (it is cut all the same: half a note is never shown). Blank lines left behind fold to one."""
+    """(the text without its blocks, [{"kind", "target", "body", "text", "open"}]) in order. A block opened on a line of
+    its own and never closed runs to the end of the text: it is cut all the same (half a note is never shown) and
+    marked open, so it is not filed and the DM hears of it. Blank lines left behind fold to one."""
     text = str(text or "")
     found, keep, pos = [], [], 0
     while True:
@@ -84,28 +87,29 @@ def take(text):
             keep.append(text[pos:])
             break
         kind, target = m.group(1).lower(), m.group(2).strip()
-        keep.append(text[pos:m.start()])
         c = re.compile(CLOSE.format(kind=kind), re.I | re.M).search(text, m.end())
+        line = text[text.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0]
+        if not c and not OWN_LINE.match(line):
+            keep.append(text[pos:m.end()])            # "[card x]" inside a sentence and never closed: no block
+            pos = m.end()
+            continue
+        keep.append(text[pos:m.start()])
         body = text[m.end():c.start()] if c else text[m.end():]
-        found.append({"kind": kind, "target": target, "body": body.strip("\r\n"), "text": f"[{kind} {target}]"})
-        pos = c.end() + (1 if c and text[c.end():c.end() + 1] == "\n" else 0) if c else len(text)
+        found.append({"kind": kind, "target": target, "body": body.strip(), "text": f"[{kind} {target}]", "open": not c})
+        pos = c.end() if c else len(text)
         if not c:
-            keep.append("")
             break
     if not found:
         return text, []
     rest = re.sub(r"[ \t]+\n", "\n", "".join(keep))
+    rest = re.sub(r"(?<=\S)[ \t]{2,}(?=\S)", " ", rest)          # where a block was cut from inside a line
     rest = re.sub(r"\n{3,}", "\n\n", rest).strip()
     return rest, found
 
 
 def open_block(text):
     """A block still being written (opened, not closed): the early beat waits rather than show half of it."""
-    text = str(text or "")
-    for m in OPEN.finditer(text):
-        if not re.compile(CLOSE.format(kind=m.group(1).lower()), re.I | re.M).search(text, m.end()):
-            return True
-    return False
+    return any(b.get("open") for b in take(text)[1])
 
 
 # ---------- files ----------
@@ -216,6 +220,8 @@ def _card(block, paths):
     if os.path.exists(path):
         return f"failed: {paths.card_rel(slug)} exists already: use a [note {slug}] block"
     body = block["body"].strip() + "\n"
+    if not re.search(r"^##\s", body, re.M):
+        return "failed: the card has no sections: copy the template's form, from --- to \"## Players know\""
     try:
         N.parse(body, path)
     except Exception as e:
@@ -244,6 +250,9 @@ def _handout(block, paths):
 
 def file_block(block, paths, game_date=None, now=None, on=True):
     """File one block. "ok" or "failed: <why>". Never raises."""
+    if block.get("open"):
+        return (f"failed: no [/{block['kind']}] closed it, so nothing was filed and everything after it in your reply "
+                "was cut too (never shown): write the block again, closed, and say again what the table missed")
     if not on:
         return "failed: " + OFF
     if len(block.get("body") or "") > MAX_BODY:
@@ -261,32 +270,34 @@ def file_block(block, paths, game_date=None, now=None, on=True):
 
 
 # ---------- meet: the card lines code sets ----------
-CARD_LINE = re.compile(r"Card (?:sandbox\\npcs\\|npcs\\)?([a-z0-9][a-z0-9-]*)\.md must say: (.+?)(?: \((not yet: [^)]*|it does)\))?\.?\s*$",
+CARD_LINE = re.compile(r"Card (sandbox\\npcs\\|npcs\\)?([a-z0-9][a-z0-9-]*)\.md must say: (.+?)(?: \((not yet: [^)]*|it does)\))?\.?\s*$",
                        re.I | re.M)
 
 
 def card_lines(answer):
-    """(slug, {key: value}) for what meet's answer says the card must still say, or None. Only the lines it names as
+    """(slug, {key: value}, sandbox?) for what meet's answer says the card must still say, or None. Only the lines it names as
     not yet there ("(not yet: met, token)"); "(it does)" or no such line is None. A token "(leave it blank ...)" is ""."""
     m = CARD_LINE.search(str(answer or ""))
-    if not m or not m.group(3) or not m.group(3).lower().startswith("not yet"):
+    if not m or not m.group(4) or not m.group(4).lower().startswith("not yet"):
         return None
-    todo = {k.strip().lower() for k in m.group(3)[len("not yet:"):].split(",") if k.strip()}
+    todo = {k.strip().lower() for k in m.group(4)[len("not yet:"):].split(",") if k.strip()}
     vals = {}
-    for part in re.split(r",\s*(?=(?:met|token|seen_as):)", m.group(2)):
+    for part in re.split(r",\s*(?=(?:met|token|seen_as):)", m.group(3)):
         k, _, v = part.partition(":")
         k, v = k.strip().lower(), v.strip()
         if k == "token" and v.startswith("("):
             v = ""
         if k in todo:
             vals[k] = v
-    return (m.group(1).lower(), vals) if vals else None
+    if not vals:
+        return None
+    return (m.group(2).lower(), vals, (m.group(1) or "").lower().startswith("sandbox"))
 
 
 def set_meta(text, values):
     """The card with these frontmatter lines set (a "# comment" after a value is kept); a missing one goes in before
     the closing ---. Nothing else changes. None when the card has no frontmatter."""
-    m = re.match(r"(﻿?\s*---\s*\n)(.*?)(\n---\s*(?:\n|$))", text, re.S)
+    m = re.match(r"(\s*---\s*\n)(.*?)(\n---\s*(?:\n|$))", text, re.S)
     if not m:
         return None
     head = m.group(2).split("\n")
@@ -304,14 +315,16 @@ def set_meta(text, values):
     return text[:m.start(2)] + "\n".join(head) + text[m.end(2):]
 
 
-def set_card_lines(answer, folder, rel=None):
-    """Set the card lines meet's answer names as not yet there. A short line for the DM ("set ... by code"), or None
-    when there was nothing to set (or no such card). Never raises."""
+def set_card_lines(answer, paths):
+    """Set the card lines meet's answer names as not yet there, on paths' own cards (an answer naming the other
+    space's folder sets nothing). A short line for the DM ("code set ..."), or None when there was nothing to set (or
+    no such card). Never raises."""
     got = card_lines(answer)
-    if not got:
+    if not got or got[2] != bool(paths.sandbox):
         return None
-    slug, vals = got
-    path = os.path.join(folder, slug + ".md")
+    slug, vals, _ = got
+    rel = paths.card_rel(slug)
+    path = os.path.join(paths.cards, slug + ".md")
     try:
         new = set_meta(_read(path), vals)
         if new is None:
@@ -320,4 +333,4 @@ def set_card_lines(answer, folder, rel=None):
     except Exception:
         return None
     shown = ", ".join(f"{k}: {v}" if v else f"{k}: (blank)" for k, v in vals.items())
-    return f"code set {rel or slug + '.md'}: {shown}; its \"Players know\" is still yours to write"
+    return f"code set {rel}: {shown}; its \"Players know\" is still yours to write"

@@ -88,6 +88,12 @@ class TestNotesInTheBridge(NotesBase):
         self.assertEqual(self.queued(), [("fix", "")])
         self.assertIn("Notes are switched off", self.dm._fix_prompt())
 
+    def test_a_handover_turns_blocks_are_cut_and_not_filed(self):
+        self.dm.turn_kind = "handover"
+        self.assertEqual(self.dm._take_notes("x\n[note otto]\ny\n[/note]"), "x")
+        self.assertNotIn("Notes from play", self.card())
+        self.assertEqual(self.queued(), [])
+
     def test_post_do_text_runs_blocks_for_the_test(self):
         rs = self.dm.run_notes(bridge.NT.take("[note log]\nx\n[/note]\n[card otto]\n" + CARD + "[/card]")[1], kind="test")
         self.assertEqual([r["result"][:6] for r in rs], ["ok", "failed"])

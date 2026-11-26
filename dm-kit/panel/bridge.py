@@ -1445,9 +1445,7 @@ class DM:
 
     def _meet_card(self, answer):
         """The card lines a meet's answer names as not yet there, set by code: the line for the DM, or None."""
-        p = self._note_paths()
-        got = NT.card_lines(answer)
-        said = NT.set_card_lines(answer, p.cards, p.card_rel(got[0])) if got else None
+        said = NT.set_card_lines(answer, self._note_paths())
         if said:
             log(f"meet ({self.mode}): {said}")
         return said
@@ -1460,7 +1458,9 @@ class DM:
         except Exception as e:
             log(f"notes ({self.mode}): not read: {e!r}")
             return text
-        if blocks:
+        if blocks and self.turn_kind in RF.KINDS:
+            log(f"notes ({self.mode}): {len(blocks)} block(s) in a {self.turn_kind} turn, cut and not filed")
+        elif blocks:
             try:
                 self.run_notes(blocks, by="desk" if self.turn_desk is not None else "dm", kind=self.turn_kind)
             except Exception as e:
