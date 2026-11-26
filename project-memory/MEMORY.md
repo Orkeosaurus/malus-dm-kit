@@ -71,5 +71,5 @@
 - ADVENTURE LOADER (don't re-ask): spec #55; tools PUSHED 11-23; stat block trial PASSED 11-24; Night of Blood PASSED 11-24 (83e7079); DM-side half waits in the queue. See adventure-loader-design.md, adventure-loader-build.md
 - HAIKU ROLLS #54 (don't re-ask): B1 roll desk PASSED bdf7602 11-25; saves ~1.5%; Dustin 11-26 keep it, sandbox only; B2 later. See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md
 - PURE CODE SURVEY (don't re-ask): DO LINES #56 B1 PASSED 11-25 (4f8a4e1; searched-for door by tool is a known exception), B2 next: do-lines-build.md. GATHER TABLE #57 LIVE 11-25 (c3f5aef): gather-table-build.md. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
-- FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: Build 1 pushed 11-26 (2d3086c), PC step running (round-end-design.md, round-end-build.md); #69-#73 open. See foundry-automation-map.md
+- FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: Build 1 PASSED and LIVE 11-26 (cd654c4), Build 2 next (round-end-design.md, round-end-build.md); #69-#73 open. See foundry-automation-map.md
 - MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md
