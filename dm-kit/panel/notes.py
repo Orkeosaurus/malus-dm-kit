@@ -169,6 +169,45 @@ def entry(body, when, mark=""):
     return [head] + [f"  {l}" for l in lines[1:]]
 
 
+def _bullets(text, heading):
+    """How many "- " notes stand under a "## <heading>" of a markdown text (0 when it is missing or empty)."""
+    m = re.search(rf"^##[ \t]+{re.escape(heading)}[ \t]*$", text or "", re.M | re.I)
+    if not m:
+        return 0
+    body = re.split(r"^#{1,2}[ \t]", text[m.end():], maxsplit=1, flags=re.M)[0]
+    return sum(1 for line in body.splitlines() if re.match(r"^\s*[-*]\s+", line))
+
+
+def waiting(paths):
+    """What the handover must fold, by name: each card with notes under "Notes from play (to file)", and (the
+    campaign) the log's "To file" lines, e.g. ["npcs\\otto.md (2)", 'campaign-log.md "To file ..." (1)'].
+    Code files notes the DM never saw written, so the handover prompt names them (PC step, 2026-11-26)."""
+    out = []
+    try:
+        names = sorted(os.listdir(paths.cards))
+    except OSError:
+        names = []
+    for name in names:
+        if not name.endswith(".md") or name.startswith("_") or name.lower() == "readme.md":
+            continue
+        try:
+            with open(os.path.join(paths.cards, name), encoding="utf-8-sig") as f:
+                n = _bullets(f.read(), CARD_HEAD)
+        except OSError:
+            continue
+        if n:
+            out.append(f"{paths.card_rel(name[:-3])} ({n})")
+    if not paths.sandbox:
+        try:
+            with open(paths.log, encoding="utf-8-sig") as f:
+                n = _bullets(f.read(), LOG_HEAD)
+        except OSError:
+            n = 0
+        if n:
+            out.append(f'{os.path.basename(paths.log)} "{LOG_HEAD}" ({n})')
+    return out
+
+
 def find_card(target, folder):
     """(slug, None) for the card a note names (its slug, or its name or an alias as a whole), else (None, why)."""
     t = re.sub(r"\s+", " ", str(target or "")).strip().strip("\"'").strip()

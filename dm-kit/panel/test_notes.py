@@ -311,5 +311,17 @@ class Summary(Base):
         self.assertNotIn("Noted", N.summary(N.load(self.cards)["otto"]))
 
 
+class Waiting(Base):
+    def test_cards_and_log_with_notes_to_fold(self):
+        self.assertEqual(NT.waiting(self.paths), [])
+        self.file("[note otto]\nFirst.\n[/note]\n[note otto]\nSecond.\n[/note]\n[note log]\nBridge out.\n[/note]")
+        self.assertEqual(NT.waiting(self.paths), ["npcs\\otto.md (2)", "campaign-log.md \"To file (notes from play)\" (1)"])
+
+    def test_sandbox_names_cards_only(self):
+        sand = NT.Paths(self.cards, self.log, self.hand, sandbox=True)
+        self.file("[note otto]\nFirst.\n[/note]")
+        self.assertEqual(NT.waiting(sand), ["sandbox\\npcs\\otto.md (1)"])
+
+
 if __name__ == "__main__":
     unittest.main()

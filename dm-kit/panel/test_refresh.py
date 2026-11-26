@@ -248,6 +248,9 @@ class Prompts(unittest.TestCase):
         self.assertIn("sandbox/handover.md", t)
         self.assertIn("sandbox/sandbox-log.md", t)
         self.assertNotIn("campaign-log.md", t)
+        self.assertNotIn("notes to fold", t)
+        w = RF.handover_prompt("tutorial", waiting=["sandbox\\npcs\\marta-holz.md (1)"])
+        self.assertIn("These have notes to fold now: sandbox\\npcs\\marta-holz.md (1)", w)
 
 
 # ---------------------------------------------------------------- the bridge, with a faked Claude Code

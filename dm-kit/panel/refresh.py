@@ -396,13 +396,16 @@ READING_WITH_STATE = {
 }
 
 
-def handover_prompt(mode, clock=""):
+def handover_prompt(mode, clock="", waiting=()):
+    """waiting: what code filed and the DM must fold (notes.waiting), named so no card is missed."""
     note = note_rel(mode)
+    fold = (f"   These have notes to fold now: {'; '.join(waiting)}." if waiting else "")
     return "\n".join(x for x in (clock,
         "[Handover. Nobody typed this, and nobody at the table sees your answer.]",
         "This conversation is about to be refreshed to save usage: in a minute a fresh conversation takes over "
         "and the same night carries on. Nothing is said to the table, now or then.",
         f"1. First bring the records up to date, as in the hourly update: {RECORDS.get(mode, RECORDS['campaign'])}.",
+        fold,
         f"2. Then write the handover note for the fresh you with the Write tool to `{note}` (replace what is there). "
         "It is GM only, at most about 6 KB, facts in plain lines under these headings:",
         NOTE_HEADINGS,

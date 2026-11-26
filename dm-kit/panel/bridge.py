@@ -2288,7 +2288,7 @@ class DM:
             f"{RF.k(RF.growth(before, base))} grown since its start: handover")
         timeout = float(rc["handover_timeout_seconds"])
         t0 = time.time()
-        res = self._quiet_turn("handover", RF.handover_prompt(self.mode, time.strftime(CLOCK_LINE)), timeout)
+        res = self._quiet_turn("handover", RF.handover_prompt(self.mode, time.strftime(CLOCK_LINE), NT.waiting(self._note_paths())), timeout)
         if res == "timeout":                       # let the turn end before anything else goes to this process
             if not self.turn_done.wait(max(60.0, 15 * 60 - timeout)):
                 self.kill()
