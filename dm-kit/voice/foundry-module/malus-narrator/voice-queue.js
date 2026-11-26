@@ -1,7 +1,7 @@
 // Malus Narrator: one login's own queue of the DM's voice (issue #25, Build 1, brief project-files/briefs/dm-in-chat.md,
 // "Voice per listener"). Each DM chat message names its clips (story.js); every login plays them here, on this
 // computer only: replies in order, each to its end, and nothing is cut off by a newer reply. A clip not rendered yet is
-// waited for (up to 30 s), then skipped. Hush stops and drops the whole queue; Skip drops it up to the newest reply;
+// waited for (up to 30 s), then skipped. Hush stops and drops the whole queue; Skip drops it up to the newest reply (and does nothing while the newest is the one being read);
 // when the next reply to be read was posted more than 30 s ago and a newer one waits, the queue jumps to the newest by
 // itself, after the clip that is playing. While the browser's sound waits for a click the queue is held, and on the
 // click what is more than 20 s old is dropped, not played late.
@@ -65,7 +65,11 @@ export function voiceQueue({ play, ready, now = Date.now, sleep, waitMs = 30000,
       run();
     },
     hush() { queue = []; cut(); },
-    skip() { const to = newest(); queue = queue.filter((m) => m.reply === to); cut(); run(); },
+    skip() {                      // nothing newer than the reply being read: nothing to skip to, so nothing is cut
+      const to = newest();
+      if (!to || to === lastReply) return;
+      queue = queue.filter((m) => m.reply === to); cut(); run();
+    },
     again(m) { if (!m?.clips?.length) return; queue.unshift(m); lastReply = m.reply; cut(); run(); },
     hold(on, dropOlderMs = 20000) {
       held = !!on;

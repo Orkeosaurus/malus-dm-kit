@@ -18,7 +18,8 @@ import { isRoundEndTest } from "./round-end.js";
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, waitingLine } from "./typing.js";
 // the DM's voice plays on each login from its own queue (issue #25 Build 1): the panel's play buttons use it
-import { hearAgain, entryClips } from "./chat-story.js";
+import { hearAgain } from "./chat-story.js";
+import { entryClips } from "./story.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -152,7 +153,7 @@ function syncMode() {
   el.classList.toggle("mdm-tutorial", shownMode === "tutorial");
   el.querySelector("header h3").textContent = shownMode === "tutorial" ? "Talk to the DM: Sandbox" : "Talk to the DM";
   el.querySelector(".mdm-log").innerHTML = "";
-  count = 0;
+  count = 0; lastReply = null;                // Replay belongs to the conversation shown
   pending = []; drawPending();
   const other = el.querySelector(".mdm-rolls select.mdm-other");
   if (other) while (other.options.length > 1) other.remove(1);   // re-list skills for the right sheet
@@ -236,7 +237,7 @@ async function poll() {
     const st = await api(`/state?since=${count}&mode=${asked}`);
     if (asked !== mode()) { polling = false; return; }   // scene changed mid-request
     if (online === false || st.count < count) {   // reconnected or new session: redraw everything
-      el.querySelector(".mdm-log").innerHTML = ""; count = 0; online = true; polling = false; return poll();
+      el.querySelector(".mdm-log").innerHTML = ""; count = 0; lastReply = null; online = true; polling = false; return poll();
     }
     online = true;
     forViewer(st.history, game.user).forEach((e, i) => {
@@ -810,7 +811,8 @@ function build() {
     catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
   };
   scribeLabel();
-  // Hush: this computer's DM voice, and what plays through latest.json here (the opening, the test line)
+  // Hush: this computer's DM voice, and what plays through latest.json (the opening, the test line: one sound for the
+  // whole table, so it stops for everyone, as it always has)
   el.querySelector(".mdm-stopvoice").onclick = () => { globalThis.MalusVoice?.hush?.(); api("/stop-voice", {}).catch(() => {}); };
   el.querySelector(".mdm-new").onclick = async () => {
     const ok = await foundry.applications.api.DialogV2.confirm({
@@ -819,7 +821,7 @@ function build() {
         ? "<p>Start the sandbox conversation over? The sandbox's maps and state stay as they are (ask the DM to reset for that).</p>"
         : "<p>End this DM session and start a fresh one? Ask the DM to update the campaign log first if you haven't.</p>",
     });
-    if (ok) { await api("/new", {}).catch(() => {}); el.querySelector(".mdm-log").innerHTML = ""; count = 0; poll(); }
+    if (ok) { await api("/new", {}).catch(() => {}); el.querySelector(".mdm-log").innerHTML = ""; count = 0; lastReply = null; poll(); }
   };
 
   // drag by the header

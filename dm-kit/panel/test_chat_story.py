@@ -49,6 +49,21 @@ class Delivery(Base):
         self.assertEqual(e["voiced"], [0, 1])           # the table line has no words to say
         self.assertEqual([b["para"] for b in e["beats"]], [0, 1])
 
+    def test_two_messages_in_one_second_get_their_own_clips(self):
+        orig = B.time.strftime
+        B.time.strftime = lambda fmt, *a: "dm-20261126-101500"
+        try:
+            self.dm._deliver("One.")
+            self.dm._deliver("Two.")
+            other = B.DM("campaign")
+            other._render_beats = lambda clip, beats: None
+            other.feed = lambda *a, **k: None
+            other._deliver("Three.")
+        finally:
+            B.time.strftime = orig
+        clips = [e["clip"] for e in self.dm.state["history"]] + [other.state["history"][-1]["clip"]]
+        self.assertEqual(len(set(clips)), 3, clips)
+
     def test_with_the_voice_off_no_beat_has_a_clip(self):
         B.voice.config = lambda: {"enabled": False}
         self.dm._deliver("The gate creaks.")

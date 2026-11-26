@@ -94,7 +94,8 @@ function initPoster() {
 // ---------- every login: its own voice ----------
 const Helper = () => foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
 const voiceOn = () => { try { return localStorage.getItem(VOICE_KEY) !== "0"; } catch { return true; } };
-const quiet = () => game.user.name === "Claude" || (game.user.isGM && gmPCPlayerOnline());
+// no voice on this login: the hidden Claude login, or a GM window while the player of its PC is on their own login
+const silentHere = () => game.user.name === "Claude" || (game.user.isGM && gmPCPlayerOnline());
 
 function play(src) {
   let stopNow = null, stopped = false;
@@ -120,13 +121,13 @@ const clipsOf = (f) => (f?.clips ?? []).map((c) => VOICE + c + ".mp3");
 
 function hear(msg) {
   const f = msg.flags?.world?.malusDM;
-  if (f?.kind !== "story" || !f.clips?.length || quiet() || !voiceOn()) return;
+  if (f?.kind !== "story" || !f.clips?.length || silentHere() || !voiceOn()) return;
   Q.add({ id: msg.id, reply: `${f.mode}:${f.clip}`, t: msg.timestamp ?? Date.now(), clips: clipsOf(f) });
 }
 
 // a whisper's clips, for this login alone (whispers.js): w = {id, clips: [src], t}
 export function hearWhisper(w) {
-  if (!w?.clips?.length || quiet() || !voiceOn()) return;
+  if (!w?.clips?.length || silentHere() || !voiceOn()) return;
   Q.add({ id: `wh:${w.id}`, reply: `wh:${w.id}`, t: w.t ?? Date.now(), clips: w.clips });
 }
 
@@ -136,17 +137,9 @@ export function hearAgain(clips) {
   Q.again({ id: `again:${Date.now()}:${Math.random()}`, reply: `again:${Date.now()}`, t: Date.now(), clips });
 }
 
-// the clips of a /state history entry: a DM reply's voiced beats, an opening's one clip
-export function entryClips(e) {
-  if (!e?.clip) return [];
-  if (!Array.isArray(e.beats)) return [VOICE + e.clip + ".mp3"];
-  const idx = Array.isArray(e.voiced) ? e.voiced : e.beats.map((b, i) => (String(b?.say ?? "").trim() ? i : -1)).filter((i) => i >= 0);
-  return idx.map((i) => `${VOICE}${e.clip}-b${i}.mp3`);
-}
-
 // ---------- the sound lock, and each login's sound state for the Gamemaster window ----------
 const sounds = new Map();         // on the GM windows: user id -> {name, locked, on, t}
-const myState = () => ({ id: game.user.id, name: game.user.name, locked: !!game.audio?.locked, on: voiceOn(), quiet: quiet(),
+const myState = () => ({ id: game.user.id, name: game.user.name, locked: !!game.audio?.locked, on: voiceOn(), quiet: silentHere(),
   playing: Q.status().playing });
 const tell = () => { try { game.socket.emit(CHANNEL, { voiceState: myState() }); } catch {} if (game.user.isGM) sounds.set(game.user.id, { ...myState(), t: Date.now() }); };
 
@@ -170,7 +163,12 @@ function watchLock() {
 }
 
 // ---------- controls ----------
-function hushAll() { try { game.socket.emit(CHANNEL, { voiceHush: true }); } catch {} Q.hush(); }
+// every login's DM voice, and what plays through latest.json (the opening, the test line), which is the table's one sound
+function hushAll() {
+  try { game.socket.emit(CHANNEL, { voiceHush: true }); } catch {}
+  Q.hush();
+  fetch(`${BRIDGE}/stop-voice`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => {});
+}
 
 function buildBar() {
   const bar = document.createElement("div");
@@ -230,7 +228,7 @@ export function initChatStory() {
   if (game.user.name !== "Claude") { buildBar(); watchLock(); }
   tell();
   if (game.user.isGM) try { game.socket.emit(CHANNEL, { voiceAsk: true }); } catch {}
-  for (const h of ["userConnected"]) Hooks.on(h, () => setTimeout(() => { try { game.socket.emit(CHANNEL, { voiceAsk: true }); } catch {} }, 2000));
+  Hooks.on("userConnected", () => setTimeout(() => { try { game.socket.emit(CHANNEL, { voiceAsk: true }); } catch {} }, 2000));   // a login that joins tells its sound
   globalThis.MalusVoice = {
     build: "dm-in-chat B1 2026-11-26",
     status: () => Q.status(),

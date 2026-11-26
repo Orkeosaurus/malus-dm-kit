@@ -142,3 +142,13 @@ test("status says what is playing and how many messages wait", async () => {
   await new Promise((res) => setImmediate(res));
   assert.deepEqual(r.q.status(), { playing: "a0", waiting: 1, held: false });
 });
+
+test("Skip with nothing newer waiting cuts nothing", async () => {
+  const r = rig();
+  r.q.add(msg("r1", 0, r.now(), "a0", "a1"));
+  await new Promise((res) => setImmediate(res));
+  r.q.skip();
+  await r.drain();
+  assert.deepEqual(r.played, ["a0", "a1"]);
+  assert.deepEqual(r.stopped, []);
+});

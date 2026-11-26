@@ -1260,7 +1260,7 @@ class DM:
         follows an early beat of the same turn is marked "follows" (its tests join the early beat's). "voiced" lists
         the beats with a clip, so no login waits for one that is never made. mark: more fields on its history entry
         (the roll desk's telling: desk "roll")."""
-        clip = time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else "")
+        clip = unique_clip(time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else ""))
         text, beats = shown_beats(text, self.mode)
         seq = self.turn_do_seq if self.turn_do_seq is not None and self.turn_do_seq == self.turn_seq else None
         voiced = voiced_beats(beats)
@@ -4094,6 +4094,20 @@ def _save_whispers(ws):
 
 
 HUB = EV.Hub()             # news for the Gamemaster window, GET /events (issue #25 Build 1)
+CLIPS_LOCK = threading.Lock()
+CLIPS_USED = []            # the last DM messages' clip names, both modes: each message gets its own (chat-story.js posts by it)
+
+
+def unique_clip(base):
+    """A DM message's clip name, never one a message in the last while already has (two in one second)."""
+    with CLIPS_LOCK:
+        clip, n = base, 2
+        while clip in CLIPS_USED:
+            n += 1
+            clip = f"{base}-{n}"
+        CLIPS_USED.append(clip)
+        del CLIPS_USED[:-50]
+        return clip
 
 
 def voiced_beats(beats):

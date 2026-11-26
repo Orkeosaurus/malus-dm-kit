@@ -65,6 +65,14 @@ class Stream(unittest.TestCase):
         EV.stream(hub, buf.write, after=None, heartbeat=0.01, alive=lambda: next(rounds))
         self.assertEqual(frames(buf.getvalue()), [])
 
+    def test_a_browser_reconnecting_after_a_bridge_restart_gets_the_new_events(self):
+        hub = EV.Hub()                                      # the restarted bridge counts from 1 again
+        hub.publish("reply", mode="campaign", count=1)
+        buf = io.BytesIO()
+        rounds = iter([True, False])
+        EV.stream(hub, buf.write, after=37, heartbeat=0.01, alive=lambda: next(rounds))   # Last-Event-ID from before
+        self.assertEqual([f[0] for f in frames(buf.getvalue())], [1])
+
     def test_a_reader_that_went_away_ends_the_stream(self):
         hub = EV.Hub()
 

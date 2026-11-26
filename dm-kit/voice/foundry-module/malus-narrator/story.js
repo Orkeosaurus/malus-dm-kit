@@ -21,18 +21,31 @@ const tagName = (say) => /^\s*\{([^{}\/]{1,60})/.exec(String(say ?? ""))?.[1]?.t
 
 export const dmName = (mode) => (mode === "tutorial" ? "The DM (Sandbox)" : "The DM");
 
+// does beat i of this entry have a clip? entry.voiced, when the bridge gives it, lists them; else every beat with words
+const voicedTest = (entry) => {
+  const voiced = Array.isArray(entry.voiced) ? new Set(entry.voiced) : null;
+  return (b, i) => (voiced ? voiced.has(i) : !!String(b?.say ?? "").trim());
+};
+
+// the clip files of a /state history entry, in Data (malus-narrator/...): a DM reply's voiced beats, an opening's one clip
+export function entryClips(e) {
+  if (!e?.clip) return [];
+  if (!Array.isArray(e.beats)) return [`malus-narrator/${e.clip}.mp3`];
+  const has = voicedTest(e);
+  return e.beats.flatMap((b, i) => (has(b, i) ? [`malus-narrator/${e.clip}-b${i}.mp3`] : []));
+}
+
 // [{part, speaker: null | {name, real}, html, clips}] for a DM history entry; nothing for any other entry, nor for the
-// gatekeeper's help answers (kind "help"), which are no story. entry.voiced, when the bridge gives it, lists the beats
-// that have a clip; else every beat with words to say has one.
+// gatekeeper's help answers (kind "help"), which are no story.
 export function storyMessages(entry) {
   if (!entry || entry.role !== "dm" || entry.kind === "help" || !Array.isArray(entry.beats)) return [];
-  const voiced = Array.isArray(entry.voiced) ? new Set(entry.voiced) : null;
+  const has = voicedTest(entry);
   const out = [];
   let cur = null;
   entry.beats.forEach((b, i) => {
     const text = String(b?.text ?? "").trim();
     const rules = shownRules(b?.rules);
-    const clip = (voiced ? voiced.has(i) : !!String(b?.say ?? "").trim()) ? `${entry.clip}-b${i}` : null;
+    const clip = has(b, i) ? `${entry.clip}-b${i}` : null;
     const npc = !!b?.speaker;
     const joins = cur && !npc && !cur.npc && !cur.closed && b.para !== undefined && b.para === cur.para;
     if (!text) {                                   // rules lines alone: under the message before them

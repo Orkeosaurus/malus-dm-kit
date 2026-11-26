@@ -1,7 +1,7 @@
 // Malus Narrator: the active GM's client watches Data/malus-narrator/latest.json
 // (written by voice.py) and plays each new clip for every connected client. Since issue #25 Build 1 that is only
-// what is not a DM reply (the pre-session check's test line, voice.py run by hand, the Stop hook of a DM run in a
-// terminal): a reply's clips are played by each login from its own queue (chat-story.js).
+// what is not a DM reply (the session opening's "Previously..." clip, the pre-session check's test line, voice.py run
+// by hand, the Stop hook of a DM run in a terminal): a reply's clips are played by each login from its own queue (chat-story.js).
 import "./reload.js";           // a PC test reloads the Gamemaster window itself (first: a later import that throws can't stop it)
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { gmPCPlayerOnline, registerPartySettings } from "./party.js";

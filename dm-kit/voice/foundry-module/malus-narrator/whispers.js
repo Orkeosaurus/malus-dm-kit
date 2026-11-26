@@ -182,7 +182,7 @@ Hooks.once("ready", () => {
     const a = document.createElement("a");
     a.innerHTML = ' <i class="fas fa-reply" title="Whisper back to the DM"></i>';
     a.onclick = () => {
-      const box = document.querySelector("#chat-message, #chat-form textarea");
+      const box = document.querySelector("#chat-message, textarea[name='chat-message'], .chat-form textarea, #chat-form textarea");
       if (box) { box.value = "/w gm "; box.focus(); }
     };
     h.appendChild(a);

@@ -126,3 +126,11 @@ test("new DM replies are posted once; on a reload only the last two minutes' unp
   assert.deepEqual(S.toPost(h.slice(3), 3, new Set(), 99999, { fresh: false }).map((x) => x.index), [3]);
   assert.deepEqual(S.toPost([{ role: "hidden", t: 999 }, { role: "dm", t: 999, beats: [] }], 0, new Set(), 1000), [], "no clip, no post");
 });
+
+// ---------- a history entry's clips (the panel's play buttons and Replay) ----------
+test("an entry's clips: its voiced beats, or every beat with words; an opening's one clip", () => {
+  assert.deepEqual(S.entryClips({ ...REPLY, voiced: [0, 2] }), ["malus-narrator/dm-20261126-101500-b0.mp3", "malus-narrator/dm-20261126-101500-b2.mp3"]);
+  assert.equal(S.entryClips(REPLY).length, 5);
+  assert.deepEqual(S.entryClips({ role: "opening", clip: "opening-1" }), ["malus-narrator/opening-1.mp3"]);
+  assert.deepEqual(S.entryClips(null), []);
+});

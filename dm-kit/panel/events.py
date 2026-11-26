@@ -1,9 +1,9 @@
 """The bridge's news for the Gamemaster window, as server-sent events (issue #25 Build 1, brief
 project-files/briefs/dm-in-chat.md: "No timer in the Gamemaster window may stand between the DM and the table").
 
-The window holds one open connection, GET /events, and the bridge publishes to it: "reply" when a DM reply is in the
-history (the window then reads /state and posts the reply in chat, chat-story.js), "busy" when the DM starts or stops
-thinking. A browser delivers a server-sent event to a covered or minimised window at once, where its timers may wait.
+The window holds one open connection, GET /events, and the bridge publishes "reply" to it when a DM reply is in the
+history (the window then reads /state and posts the reply in chat, chat-story.js). Every login finds a clip ready by
+asking Foundry for the file, and the busy line still comes with /state. A browser delivers a server-sent event to a covered or minimised window at once, where its timers may wait.
 Tested in test_events.py.
 """
 import collections
@@ -53,6 +53,8 @@ def stream(hub, write, after=None, heartbeat=15, alive=lambda: True):
     browser sends Last-Event-ID, which the bridge passes as `after`). A ping comment every `heartbeat` seconds of quiet
     finds a reader that left."""
     seen = hub.last() if after is None else after
+    if seen > hub.last():          # an id from before the bridge restarted (its count began again): from its start
+        seen = 0
     try:
         write(f"retry: {RETRY_MS}\n\n".encode("utf-8"))
         while alive():
