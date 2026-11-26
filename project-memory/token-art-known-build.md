@@ -32,6 +32,6 @@ silhouette. Each Foundry run needs F5 in Dustin's Gamemaster window (the table G
   other picture fits (engine `shun`).
 - Sandbox cards: Marta `townsman`, Udo `stevedore` (set `met: true`: the party has his name and letter), Wilma `pedlar`.
 
-Build 2 (later): named-people lists for all owned packs; other modules' tokens via `tools/premium-module.mjs`.
+Build 2 BUILT 2026-11-26 in the cloud (thread "more"), pushed to main, PC step owed: `test-looks.mjs --sandbox` (section 4b casts Core Kastor Erichson, expects "Stranger") then `--cleanup`. 195 generic pictures, 235 `named` entries in 9 modules; named = Stranger or book label (`seen_as`), creatures by kind (`like`); readings in the brief. Packs were read in the cloud with npm `classic-level` on staged LevelDB copies (never committed).
 
 **GitHub issue #42 (2026-11-21):** the uncarded-cast follow-up. Answered 2026-11-21, PASSED and live 2026-11-24 at 20e5767 (#42 closed): see [[no-question-marks]]. Build 2 stays on #22.
