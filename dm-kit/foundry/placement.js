@@ -197,6 +197,7 @@ function prepare(map) {
   }
   regions.forEach(r => { r.cx = r.sx / r.count; r.cy = r.sy / r.count; r.area = r.count * cs * cs; });
   // a point on a wall line belongs to the nearest room cell
+  const crossesFeet = (p, q) => walls.some(w => feet(w) && segCross(p, q, ...wallPts(w.c)));
   function regionAt(p) {
     const k = cell(p.x, p.y);
     if (k < 0) return -1;
@@ -206,7 +207,8 @@ function prepare(map) {
     for (let j = j0 - 2; j <= j0 + 2; j++) for (let i = i0 - 2; i <= i0 + 2; i++) {
       if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
       const q = j * nx + i; if (region[q] < 0) continue;
-      const d = dist(centre(q), p); if (d < bd) { bd = d; best = region[q]; }
+      const c = centre(q), d = dist(c, p) + (crossesFeet(p, c) ? 1e6 : 0);      // its own side of a wall first
+      if (d < bd) { bd = d; best = region[q]; }
     }
     return best;
   }
@@ -314,7 +316,10 @@ function prepare(map) {
     for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) {
       if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
       const q = j * nx + i; if (stepBlocked(q)) continue;
-      const d = dist(centre(q), p); if (d < bd) { bd = d; best = q; }
+      // never across a wall: a spot drawn just outside a wall starts on its own side (PC step 2026-11-26: a
+      // pedlar sent outside the inn door started in the store room behind it)
+      const c = centre(q), d = dist(c, p) + (crossesFeet(p, c) ? 1e6 : 0);
+      if (d < bd) { bd = d; best = q; }
     }
     return best;
   }

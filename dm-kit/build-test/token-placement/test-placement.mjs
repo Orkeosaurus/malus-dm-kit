@@ -8,10 +8,11 @@
 // the push deployed (tools/deploy.ps1: scene-maker.js, placement.js, placement-roles.json, prop-library.json,
 // map-catalogue.json, scene-maker-dungeon.js, sandbox.js). Run it from the clone's top folder: before it changes
 // anything it backs the world up with tools/world-cli/pc.mjs backupWorld.
-// It works in the sandbox only: "zz Placement test" opened from seven-rays-inn, "zz Placement dungeon" and
+// It works in the sandbox only. First it builds the sandbox fresh (Sandbox setup build: the hub's people, horses, rat,
+// hirelings and notice board placed by the new code) and checks the hub: first, because the build deletes every
+// sandbox scene (PC step 2026-11-26). Then "zz Placement test" opened from seven-rays-inn, "zz Placement dungeon" and
 // "zz Placement village" made, all flagged world.placementTest; their people are cast from the Core bestiary into the
-// Sandbox cast folder. Then it builds the sandbox fresh (Sandbox setup build: the hub's people, horses, rat, hirelings
-// and notice board placed by the new code) and checks the hub. It never touches a campaign scene or a real PC.
+// Sandbox cast folder. It never touches a campaign scene or a real PC.
 // After the run, look at the pictures (the last lines name the commands). Prints PASS / FAIL / INFO; exits 1 on a FAIL.
 
 import fs from "node:fs";
@@ -100,10 +101,18 @@ async function innTest(a) {
   for (const w of casts) out.cast.push(await P.SM({ action: "cast", place: a.T, who: [w] }));
   const six = await P.timed(() => P.SM({ action: "cast", place: a.T, who: [{ name: "Human", label: "zz Patron", role: "patron", count: 6, hidden: false, side: "neutral" }] }));
   out.cast.push(six.r); out.sixMs = six.ms;
-  out.board = await P.SM({ action: "dress", place: a.T, props: [{ kind: "notice-board", at: [56.8, 29.5] }] });
+  // the notice board where the hub has it (start.json hub.noticeBoard, scene pixels: by the inn's east wall, yard side)
+  const g = d.size / (s.grid.distance || 2);
+  out.board = await P.SM({ action: "dress", place: a.T, props: [{ kind: "notice-board", at: [Math.round((4440 - d.sceneX) / g * 10) / 10, Math.round((2375 - d.sceneY) / g * 10) / 10] }] });
   out.where = await P.SM({ action: "where", place: a.T });
   out.walk = await P.SM({ action: "move", place: a.T, who: "zz Innkeeper", to: "yard by the inn door", open: true });
+  // the store room has three doors (to the taproom side, the kitchen and the yard): lock every door on the map, so
+  // no way round is left, then put them back as they were
+  const doors = s.walls.filter((w) => w.door).map((w) => ({ _id: w.id, ds: w.ds }));
+  await s.updateEmbeddedDocuments("Wall", doors.map((w) => ({ _id: w._id, ds: CONST.WALL_DOOR_STATES.LOCKED })));
   out.locked = await P.SM({ action: "move", place: a.T, who: "zz Innkeeper", to: "store room", open: true });
+  out.keyed = await P.SM({ action: "move", place: a.T, who: "zz Innkeeper", to: "store room", key: true, line: true });
+  await s.updateEmbeddedDocuments("Wall", doors);
   out.clean = await P.SM({ action: "check", place: a.T });
   // planted offenders: one NPC on a wall, one stacked on another, a sandbox PC copy on the bar
   const gs = d.size, t = (n) => s.tokens.find((x) => x.name === n);
@@ -190,7 +199,20 @@ if (CLEANUP_ONLY) {
   process.exit(failed ? 1 : 0);
 }
 
-// 1. the sandbox inn
+// 1. the sandbox hub, built fresh by the new code. First: the build deletes every sandbox scene, the test ones too
+const Hb = await inPage(hubTest);
+if (Hb.error) check("sandbox build", false, `${Hb.error}: ${Hb.build}`);
+else {
+  info("sandbox build", Hb.build);
+  const hw = (name) => (Hb.where.match(new RegExp(`${name}[^:]*: ([^\\[]*)\\[`)) ?? [])[1] ?? "";
+  check("hub: Marta behind the bar", /behind the bar/.test(hw("Marta Holz")) || /behind the bar/.test(Hb.build), hw("Marta Holz"));
+  check("hub: both horses in the pen", (Hb.build.match(/Horse[^.;]*pen/g) ?? []).length >= 2 || (Hb.where.match(/Horse[^:]*: [^\[]*pen/g) ?? []).length >= 2, Hb.build);
+  check("hub: the notice board flat on a wall", /flat on the wall/.test(Hb.build), Hb.build.split("\n").find((l) => /Notice board/.test(l)));
+  check("hub: check is clean", /nothing in a wrong place/.test(Hb.check), Hb.check);
+  check("hub: check under two seconds", Hb.checkMs < 2000, `${Hb.checkMs} ms`);
+  info("where on the hub", Hb.where);
+}
+// 2. the sandbox inn
 const I = await inPage(innTest, { T });
 if (I.error) { console.log(`FAIL  ${I.error}`); process.exit(1); }
 info("cast", I.cast.join("\n"));
@@ -204,14 +226,15 @@ check("where: patrons at the tables", (I.where.match(/zz Patron \d[^:]*: at [^;]
 check("a cast of six stays under a second", I.sixMs < 1000, `${I.sixMs} ms (the macro, the import and the tokens included)`);
 check("the notice board hangs flat on a wall", /notice-board at flat on the wall/.test(I.board), I.board);
 check("move walks the innkeeper to the yard door", /zz Innkeeper (walked|moved)[^\n]* yards to/.test(I.walk), I.walk);
-check("move refuses the locked store room", /stays where it is: the store room door is locked/.test(I.locked), I.locked);
+check("move refuses the locked store room (every door locked)", /stays where it is: .*locked/.test(I.locked), I.locked);
+check("move with key goes through the locked doors", /^ok: /.test(I.keyed ?? ""), I.keyed);
 check("check is clean after the casts", /nothing in a wrong place/.test(I.clean), I.clean);
 check("check finds the planted offenders", /zz Smith: on a wall/.test(I.found) && /zz Patron [12]: on zz Patron/.test(I.found) && (!I.pcAt || /a player's token/.test(I.found)), I.found);
 check("fix moves the NPCs and leaves the PC copy exactly where it was", /Moved: .*zz Smith/.test(I.fixed) && (!I.pcAt || (I.pcStayed && /ask the player/.test(I.fixed))), I.fixed);
 check("after the fix only the PC copy is in a wrong place", !/zz (Smith|Patron)/.test(I.after.split("\n").slice(1).join(" ")), I.after);
 info("where on the test inn", I.where);
 
-// 2. made places
+// 3. made places
 const M = await inPage(madeTest, { TD, TV });
 for (const [kind, r] of Object.entries(M)) {
   if (r.error) { check(`made ${kind}`, false, r.error); continue; }
@@ -221,19 +244,6 @@ for (const [kind, r] of Object.entries(M)) {
   check(`made ${kind}: nobody on furniture or a wall`, /nothing in a wrong place/.test(r.check), r.check);
 }
 
-// 3. the sandbox hub, built fresh by the new code
-const Hb = await inPage(hubTest);
-if (Hb.error) check("sandbox build", false, `${Hb.error}: ${Hb.build}`);
-else {
-  info("sandbox build", Hb.build);
-  const hw = (name) => (Hb.where.match(new RegExp(`${name}[^:]*: ([^\\[]*)\\[`)) ?? [])[1] ?? "";
-  check("hub: Marta behind the bar", /behind the bar/.test(hw("Marta Holz")) || /behind the bar/.test(Hb.build), hw("Marta Holz"));
-  check("hub: both horses in the pen", (Hb.build.match(/Horse[^.;]*pen/g) ?? []).length >= 2 || (Hb.where.match(/Horse[^:]*: [^\[]*pen/g) ?? []).length >= 2, Hb.build);
-  check("hub: the notice board flat on a wall", /flat on the wall/.test(Hb.build), Hb.build.split("\n").find((l) => /Notice board/.test(l)));
-  check("hub: check is clean", /nothing in a wrong place/.test(Hb.check), Hb.check);
-  check("hub: check under two seconds", Hb.checkMs < 2000, `${Hb.checkMs} ms`);
-  info("where on the hub", Hb.where);
-}
 console.log(`INFO  now look at the pictures: node tools/world-change.mjs picture "${T}"  and  node tools/world-change.mjs picture "${Hb.hub ?? "The Old Toll Inn"}"` +
   `  (both horses inside the pen wall and on no painted horse, Marta behind the bar, the notice board flat on a wall, nobody on a wall)`);
 console.log(`INFO  the test scenes stay for that look; after Dustin's OK: node dm-kit/build-test/token-placement/test-placement.mjs --cleanup`);

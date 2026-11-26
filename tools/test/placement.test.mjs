@@ -382,3 +382,15 @@ test("review fixes: out of sight of a spot or a door, a gate that is a spot, plu
   assert.equal(e2.route(P(500, 600), P(650, 1150), 1).ok, true);
   assert.equal(e2.route(P(500, 600), P(650, 1150), 2).ok, false);
 });
+
+test("a spot drawn just outside a wall places on its own side, never through the wall (PC step 2026-11-26)", () => {
+  const map = inn();
+  map.spots.push({ name: "outside the east door", at: P(1305, 600), kind: "door-out", cap: 2 });
+  const eng = E.prepare(map);
+  const res = eng.place({ at: "outside the east door", n: 2 }, ROLES);
+  assert.equal(res.points.length, 2, JSON.stringify(res));
+  for (const q of res.points) {
+    assert.ok(q.x > O + 1300, `east of the inn's east wall: ${JSON.stringify(q)}`);
+    assert.deepEqual(wrongs(map, q, 1, []), []);
+  }
+});
