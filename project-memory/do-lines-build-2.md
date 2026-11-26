@@ -1,6 +1,6 @@
 ---
 name: do-lines-build-2
-description: Do lines #56 Build 2 (notes for the records), thread "Build do-lines Build 2", 2026-11-26: built on branch claude/project-thread-nmp51z, not on main yet, PC step owed
+description: Do lines #56 Build 2 (notes for the records), thread "Build do-lines Build 2", 2026-11-26: PUSHED to main 0e9992b, PC step running
 metadata:
   type: project
   modified: 2026-11-26T22:03:47.624Z
@@ -10,8 +10,7 @@ Started 2026-11-26 on Dustin's "work on more" (coordinator picked it). Brief `pr
 sections 9, 10 and "Readings the build chose (Build 2)"; Build 1: [[do-lines-build]].
 
 **State 2026-11-26 ~22:10 UTC:** built and cloud-tested on branch `claude/project-thread-nmp51z` (f784e1a, f4c9877,
-8ed9f29, rebased on main f5134b6). NOT pushed to main: waiting for the round end Build 2 PC step ([[round-end-build]])
-and a PC turn. Cloud: 790+ panel tests, 760 node tests pass.
+8ed9f29, rebased on main f5134b6). PUSHED to main 2026-11-26 (06c23c3..0e9992b) after the round end rerun; PC step started then. Cloud: 790+ panel tests, 760 node tests pass.
 
 What it is: the DM writes `[note <card>]`, `[note log]`, `[note ruling]`, `[card <slug>]`, `[handout <id>]` blocks;
 `panel/notes.py` cuts them first (before Do lines; inline in prose too; an unclosed one is cut to the end and not
