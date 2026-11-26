@@ -1,6 +1,6 @@
 ---
 name: roll-desk-build
-description: Haiku roll desk #54 Build 1 PASSED on the PC 2026-11-25 at bdf7602, live in the sandbox only; saves ~1.2-1.7% of DM usage; keep-or-off card to Dustin open
+description: Haiku roll desk #54 Build 1 PASSED on the PC 2026-11-25 at bdf7602; Dustin 2026-11-26 "Finish it, sandbox only": on in the sandbox, campaign on sonnet; saves ~1.2-1.7%
 metadata:
   type: project
   modified: 2026-11-25T10:20:30.707Z
@@ -16,8 +16,8 @@ told in whispers (non-private: no whisper); a hand-back without "> " told to the
 DM" refused); two-PC tests handed back as "her line is missing" (prompt names who did not roll); a lone roller's pass
 told unnamed and "Gundrik:" labels (roller named in a story sentence; label refused). Remote Control stopped.
 **Count (in the brief):** sandbox 182 rolls since 11-16, asked 26 + reroll 1; DM sandbox usage $24.96; desk could save
-~$0.30 = 1.2% (all rolls ~9%, mostly fight/combat lines). Told Dustin; decision card "keep the roll desk?" (recc:
-finish, sandbox only / or switch off) posted 2026-11-25, no answer yet. Switch off = rolls.tutorial sonnet in roll-config.json. Fight desk's HANDBACK also needs "> " (same
+~$0.30 = 1.2% (all rolls ~9%, mostly fight/combat lines). Told Dustin; decision card "keep the roll desk?": **Dustin chose
+"Finish it, sandbox only" (2026-11-26), don't re-ask**; campaign stays on sonnet until he plays it (decision 7). Switch off = rolls.tutorial sonnet in roll-config.json. Fight desk's HANDBACK also needs "> " (same
 latent fault, fight_desk.py, not this build's). Build 2 not started.
 
 **How it works:** the DM writes a hidden `[roll brief]` block after each `> Test` line (guide section "## The roll brief",
