@@ -197,3 +197,16 @@ Foundry's combat tracker running outside a fight, so the system's round-end rule
 It has no initiative, no turn order and no Advantage; only the DM moves it on. If a fight breaks out,
 the same counter becomes the fight (Dustin, 2026-11-25).
 _Avoid_: combat, encounter (Foundry's word for any tracker), structured time
+
+**Round-end pass**:
+Everything our code does when a round ends, in a fight or on the round counter: it presses the
+system's Bleeding, Poisoned and Ablaze cards, rolls an NPC's round-end tests in the open, and hands
+the DM one line of what happened. A player character's tests stay the player's (Dustin, 2026-11-26).
+_Avoid_: round-end automation, upkeep (that is wages and lights)
+
+**Table GM** and **active GM**:
+Two different windows when both GM logins are in. The table GM is the first GM login that is not
+the hidden Claude login: our code's table work runs there. The active GM is the one Foundry itself
+picks (`game.users.activeGM`), and the system posts its round-end cards there: the hidden Claude
+login whenever Malus runs.
+_Avoid_: the GM (on its own), the GM window
