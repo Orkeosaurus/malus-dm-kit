@@ -238,6 +238,7 @@ import fight_desk as FD  # noqa: E402
 import opening as OP  # noqa: E402
 import gather as GA  # noqa: E402
 import do_lines as DL  # noqa: E402
+import notes as NT  # noqa: E402
 import roster as RO  # noqa: E402
 import roll_desk as RD  # noqa: E402
 import handouts as HO  # noqa: E402
@@ -295,6 +296,7 @@ SANDBOX_NPC_DIR = os.path.join(SANDBOX_DIR, "npcs")
 SANDBOX_HANDOUT_DIR = os.path.join(SANDBOX_DIR, "handouts")
 SANDBOX_START = os.path.join(SANDBOX_DIR, "start")
 SANDBOX_LOG = os.path.join(SANDBOX_DIR, "sandbox-log.md")
+CAMPAIGN_LOG = os.path.join(DM_DIR, "campaign-log.md")
 FINDINGS_DIR = os.path.join(SANDBOX_DIR, "findings")
 NPCS_SANDBOX = None    # the sandbox conversation's card recall, made in main()
 FINDINGS_LOCK = threading.Lock()
@@ -1046,7 +1048,8 @@ class DM:
                 if not text and not self.early_sent:
                     text = (ev.get("result") or "").strip()
                 if text and not ev.get("is_error"):
-                    text = self._take_do(text)         # Do lines first: cut, and run by code (do_lines.py)
+                    text = self._take_notes(text)      # notes for the records first: cut, and filed (notes.py)
+                    text = self._take_do(text)         # then Do lines: cut, and run by code (do_lines.py)
                     text = self._take_roll_briefs(text)   # then roll briefs, never shown (roll_desk.py)
                 if desk is not None and not ev.get("is_error"):
                     if desk.back is None:
@@ -1079,7 +1082,7 @@ class DM:
                 elif text:
                     self._deliver(text, follows=self.early_sent)
                 if not ev.get("is_error") and self.turn_outcome != "handback":
-                    self._read_reply(raw, desk)
+                    self._read_reply(NT.take(raw)[0], desk)   # (a note block is no story)
                     self._after_reply()
                     if self.turn_kind in ("player", "raw", "roll"):
                         self._gate_watched()
@@ -1295,10 +1298,10 @@ class DM:
             desk = self.turn_desk
             if desk is not None and (desk.back or FD.take_handback(raw)[1]):
                 return                               # a hand-back reply is never shown (the reader sets desk.back)
-            if FD.open_brief(raw) or RD.open_brief(raw):
-                return                               # a fight or roll brief still being written: never shown in part
+            if FD.open_brief(raw) or RD.open_brief(raw) or NT.open_block(raw):
+                return                               # a fight or roll brief, or a note, still being written: never shown in part
             self.delivered = len(self.turn_text)
-            text = self._take_table(self._take_whispers(self._take_roll_briefs(self._take_do(raw))))
+            text = self._take_table(self._take_whispers(self._take_roll_briefs(self._take_do(self._take_notes(raw)))))
             if text and not W.is_quiet_reply(text):
                 self.early_sent = True
                 log(f"early beat ({self.mode}): {len(text)} chars before the tools")
@@ -1419,6 +1422,12 @@ class DM:
                 for it in todo:
                     it.update(result="failed: " + DO_WHY[why].format(s=int(job["wait"])),
                               why=why if why in DL.UNFIXABLE else None)
+        for it in todo:                              # meet: code sets the card lines its answer names (notes.py)
+            ln = it.get("line") or {}
+            if ln.get("action") == "meet" and ln.get("macro") == "Scene Maker" and DL.outcome(it["result"]) == "fact":
+                said = self._meet_card(it["result"])
+                if said:
+                    it["result"] = "ok: " + said
         ms = int((time.time() - t0) * 1000)
         for it in items:
             DL.log_line(DO_LOG, {"mode": self.mode, "by": job["by"], "turn": job["kind"], "line": it["text"],
@@ -1426,6 +1435,55 @@ class DM:
         do_record(self.mode, items)
         if job["kind"] != "test":
             self._do_route(job)
+        return [{k: it[k] for k in ("n", "text", "result")} for it in items]
+
+    # ---------- notes for the records (notes.py, do-lines Build 2) ----------
+    def _note_paths(self):
+        if self.mode == "tutorial":
+            return NT.Paths(SANDBOX_NPC_DIR, SANDBOX_LOG, SANDBOX_HANDOUT_DIR, sandbox=True)
+        return NT.Paths(NPC_DIR, CAMPAIGN_LOG, HANDOUT_DIR)
+
+    def _meet_card(self, answer):
+        """The card lines a meet's answer names as not yet there, set by code: the line for the DM, or None."""
+        p = self._note_paths()
+        got = NT.card_lines(answer)
+        said = NT.set_card_lines(answer, p.cards, p.card_rel(got[0])) if got else None
+        if said:
+            log(f"meet ({self.mode}): {said}")
+        return said
+
+    def _take_notes(self, text):
+        """Cut the [note], [card] and [handout] blocks out of a piece of the reply (first of all, so a Do line written
+        in one never runs) and file them at once. A failure goes the way of a failed Do line (_do_route)."""
+        try:
+            rest, blocks = NT.take(text)
+        except Exception as e:
+            log(f"notes ({self.mode}): not read: {e!r}")
+            return text
+        if blocks:
+            try:
+                self.run_notes(blocks, by="desk" if self.turn_desk is not None else "dm", kind=self.turn_kind)
+            except Exception as e:
+                log(f"notes ({self.mode}): not filed: {e!r}")
+        return rest
+
+    def run_notes(self, blocks, by="dm", kind=None):
+        """File blocks (notes.take's) in order: [{n, text, result}]. kind "test" (POST /do): the results go back to
+        the caller only."""
+        paths, on = self._note_paths(), NT.switched_on(DO_CONFIG)
+        game_date = (TABLE.get("dates") or {}).get(self.mode)
+        items = []
+        for n, b in enumerate(blocks, 1):
+            r = NT.file_block(b, paths, game_date=game_date, on=on)
+            items.append({"n": n, "text": b["text"], "result": r, "why": None if on else "notes off"})
+            DL.log_line(DO_LOG, {"mode": self.mode, "by": by, "turn": kind, "line": b["text"], "form": b["kind"],
+                                 "result": r, "ms": 0})
+        log(f"notes ({self.mode}): " + " | ".join(f"{i['text']} -> {i['result']}" for i in items)[:600])
+        do_record(self.mode, items)
+        if kind != "test":
+            with self.lock:
+                seq = self.turn_seq
+            self._do_route({"items": items, "by": by, "kind": kind, "seq": seq})
         return [{k: it[k] for k in ("n", "text", "result")} for it in items]
 
     def _do_idle(self):
@@ -4368,6 +4426,8 @@ def observe(data):
         TABLE["mode"] = m                            # whose nudges and alerts may fire (DM.tick)
     if "combat" in st:
         TABLE["combat"] = bool(st["combat"])
+    if st.get("date") and m:
+        TABLE.setdefault("dates", {})[m] = str(st["date"])[:60]   # the game date, for notes (notes.py)
     if "views" in st:
         TABLE["views"] = st["views"]                 # each PC's "In view" block on the active scene (scene.py)
     try:
@@ -4630,6 +4690,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/chores-done":
             for chore, answer in CHORES.done(data.get("results") if isinstance(data.get("results"), list) else []):
                 _append(HAND_LOG, f"{chore['mode']} chore {chore['kind']} {json.dumps(chore['args'])}: {' '.join(answer.split())[:300]}")
+                if chore["kind"] == "meet" and answer:   # a name said at the table: code sets the card lines (notes.py)
+                    d = dm_for(chore["mode"])
+                    said = d._meet_card(answer)
+                    if said:
+                        with d.lock:
+                            d.do_facts.append(f'- The helper made "{(chore.get("args") or {}).get("who")}" known: {said}.')
                 if (chore.get("args") or {}).get("gid"):  # the gatekeeper's post or request (gate.py): tell the DM, or pass it on
                     dm_for(chore["mode"]).gate_done(chore, answer)
             return self._send(200, {"ok": True})
@@ -4666,6 +4732,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, do_hold(d.mode, data.get("set"), data.get("seconds", 300)))
             if data.get("state"):                   # the table's state now, as a prompt would get it (the PC test)
                 return self._send(200, {"ok": True, "block": d._fetch_state("asked by POST /do")})
+            if isinstance(data.get("text"), str):    # notes for the records: a piece of reply with its blocks (notes.py)
+                blocks = NT.take(data["text"])[1]
+                if not blocks:
+                    return self._send(400, {"ok": False, "why": "text has no [note], [card] or [handout] block"})
+                kind = "player" if data.get("route") else "test"
+                return self._send(200, {"ok": True, "results": d.run_notes(blocks, by="dm", kind=kind)})
             lines = [str(x) for x in (data.get("lines") if isinstance(data.get("lines"), list) else [])][:20]
             if not lines:
                 return self._send(400, {"ok": False, "why": "lines is a list of \"> Do: ...\" lines"})

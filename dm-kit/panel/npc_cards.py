@@ -176,9 +176,24 @@ def _clip(s, n):
     return s if len(s) <= n else s[: n - 3].rstrip() + "..."
 
 
+NOTES_SECTION = "notes from play (to file)"    # notes.py appends the DM's [note <card>] blocks there (do-lines Build 2)
+
+
+def _newest_notes(body, n):
+    """The newest n notes of a "Notes from play (to file)" section, newest first: each a "- " bullet with the lines
+    under it joined."""
+    notes = []
+    for line in (body or "").splitlines():
+        if re.match(r"^\s*[-*]\s+", line):
+            notes.append(re.sub(r"^\s*[-*]\s+", "", line).strip())
+        elif line.strip() and notes:
+            notes[-1] += " " + line.strip()
+    return list(reversed(notes[-n:]))
+
+
 def summary(card, limit=SUMMARY_CHARS):
     """About 600 characters: who they are, what they want and know, how they feel about each PC,
-    the two newest things that happened, and where the card is."""
+    the two newest things that happened, the two newest notes from play not yet filed, and where the card is."""
     s = card["sections"]
     head = card["name"]
     bits = [x for x in (card["role"], card["place"], card["status"] if card["status"] != "alive" else "") if x]
@@ -191,8 +206,10 @@ def summary(card, limit=SUMMARY_CHARS):
     want = "; ".join(l.lstrip("- ").strip() for l in _lines(s.get("wants"), 2))
     know = "; ".join(l.lstrip("- ").strip() for l in _lines(s.get("knows"), 2))
     news = "; ".join(l.lstrip("- ").strip() for l in _lines(s.get("what happened"), 2))
+    noted = "; ".join(_newest_notes(s.get(NOTES_SECTION), 2))
     tail = f"Card: npcs\\{card['slug']}.md"
-    fixed = [f"Feels: {' | '.join(feels)}" if feels else "", f"Lately: {news}" if news else "", tail]
+    fixed = [f"Feels: {' | '.join(feels)}" if feels else "", f"Lately: {news}" if news else "",
+             _clip(f"Noted in play, to file: {noted}", 240) if noted else "", tail]
     fixed = [x for x in fixed if x]
     room = limit - len(head) - sum(len(x) + 3 for x in fixed) - 6
     for label, val in (("Wants", want), ("Knows", know)):

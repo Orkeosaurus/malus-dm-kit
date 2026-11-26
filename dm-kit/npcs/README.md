@@ -1,7 +1,10 @@
 # NPC cards
 
 One file per NPC the party deals with: `npcs\<slug>.md` (slug = the name in lower case with
-hyphens, for example `greta-holm.md`). Written and edited by the DM with its normal file tools.
+hyphens, for example `greta-holm.md`). Written and edited by the DM with its normal file tools, and in play by blocks in its
+reply that the bridge files (`panel\notes.py`, 2026-11-26): `[card <slug>]` writes a new card, `[note <card>]`
+appends under "## Notes from play (to file)" (folded into the card at the hourly update), and `meet` sets
+`met`, `token` and `seen_as`.
 Files starting with `_` (like `_template.md`) and this README are ignored by the code.
 The test sandbox keeps its own cards, same format, in `sandbox\npcs\` (journal "People you've met
 (Sandbox)"); a reset puts them back to `sandbox\start\npcs\`. Never mix the two folders.

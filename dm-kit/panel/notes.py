@@ -1,0 +1,323 @@
+"""Notes for the records (2026-11-26, brief project-files/briefs/do-lines.md, Build 2, issue #56).
+
+The story DM writes what changed in its records as a short block in its reply instead of an Edit or Write call:
+
+    [note otto]                                   [note log]                      [note ruling]
+    Promised the party beds for two nights.       The bridge at Grünburg is out.   Climbing a wet wall: Hard (-20), provisional.
+    Why: Miri paid in advance.                    [/note]                          [/note]
+    [/note]
+
+    [card hooded-man] ... a whole card in the template's form ... [/card]
+    [handout letter-in-coat] {"title": ..., "for": [...], "text": ...} [/handout]
+
+The bridge cuts every block from the reply first, with the Do lines (take), before anything is shown, spoken or kept,
+and files it here at once (file_block), in the conversation's own records (Paths: the campaign's or the sandbox's):
+
+- [note <card slug or name>]: the lines go at the end of that card, under "## Notes from play (to file)", with the real
+  clock and the game date. npc_cards.summary hands the newest of them over with the card.
+- [note log]: under "## To file (notes from play)" at the end of campaign-log.md (the sandbox: "## Notes" in
+  sandbox-log.md). [note ruling]: under "## Rulings and improvised facts" (the sandbox: "## Notes", marked a ruling).
+- [card <slug>]: a new card, written only when no card of that slug exists ("use a note" otherwise).
+- [handout <id>]: the handout's JSON, written to handouts\\<id>.json once it parses (handouts/README.md owns the fields).
+
+Code only appends: it never rewrites what the DM wrote. The DM folds the notes into the card's proper sections at its
+hourly update (refresh.RECORDS). A block that cannot be filed comes back to the DM as a failed Do line does
+(do_lines.fail_block): the result is "ok" or "failed: <why>".
+
+meet (card_lines, set_card_lines): when the Scene Maker's meet answers "Card npcs\\<slug>.md must say: met: true,
+token: <key>, seen_as: <words> (not yet: met, token)", code sets the lines it names as not yet there.
+
+Files are written whole to a temporary file and moved into place. Switch: "notes" in panel\\do-config.json ("on" by
+default; off: blocks are still cut, never filed, and the DM is told to use its file tools). Pure apart from the
+files it writes: no Foundry, no Claude; test_notes.py.
+"""
+import json
+import os
+import re
+import tempfile
+import time
+
+import npc_cards as N
+
+KINDS = ("note", "card", "handout")
+OPEN = re.compile(r"^[ \t]*[*_`]*\[(note|card|handout)[ \t]+([^\]\n]*?)[ \t]*\][*_`]*[ \t]*$", re.I | re.M)
+CLOSE = r"^[ \t]*[*_`]*\[/{kind}\][*_`]*[ \t]*$"
+CARD_HEAD = "Notes from play (to file)"
+LOG_HEAD = "To file (notes from play)"
+RULING_HEAD = "Rulings and improvised facts"
+SANDBOX_HEAD = "Notes"
+SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
+HANDOUT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
+OFF = "Notes are switched off tonight: make this change with your file tools (Edit or Write)"
+MAX_BODY = 20000
+
+
+class Paths:
+    """Where one conversation's records live: the campaign's, or the sandbox's (sandbox=True)."""
+
+    def __init__(self, cards, log, handouts, sandbox=False):
+        self.cards, self.log, self.handouts, self.sandbox = cards, log, handouts, sandbox
+
+    def card_rel(self, slug):
+        return ("sandbox\\npcs\\" if self.sandbox else "npcs\\") + f"{slug}.md"
+
+
+def switched_on(config_path):
+    """The "notes" switch in do-config.json: on unless it says off (or false)."""
+    try:
+        with open(config_path, encoding="utf-8-sig") as f:
+            v = (json.load(f) or {}).get("notes", "on")
+    except Exception:
+        return True
+    return not (v is False or str(v).strip().lower() == "off")
+
+
+# ---------- cutting the blocks out ----------
+def take(text):
+    """(the text without its blocks, [{"kind", "target", "body", "text"}]) in order. A block left open runs to the end
+    of the text (it is cut all the same: half a note is never shown). Blank lines left behind fold to one."""
+    text = str(text or "")
+    found, keep, pos = [], [], 0
+    while True:
+        m = OPEN.search(text, pos)
+        if not m:
+            keep.append(text[pos:])
+            break
+        kind, target = m.group(1).lower(), m.group(2).strip()
+        keep.append(text[pos:m.start()])
+        c = re.compile(CLOSE.format(kind=kind), re.I | re.M).search(text, m.end())
+        body = text[m.end():c.start()] if c else text[m.end():]
+        found.append({"kind": kind, "target": target, "body": body.strip("\r\n"), "text": f"[{kind} {target}]"})
+        pos = c.end() + (1 if c and text[c.end():c.end() + 1] == "\n" else 0) if c else len(text)
+        if not c:
+            keep.append("")
+            break
+    if not found:
+        return text, []
+    rest = re.sub(r"[ \t]+\n", "\n", "".join(keep))
+    rest = re.sub(r"\n{3,}", "\n\n", rest).strip()
+    return rest, found
+
+
+def open_block(text):
+    """A block still being written (opened, not closed): the early beat waits rather than show half of it."""
+    text = str(text or "")
+    for m in OPEN.finditer(text):
+        if not re.compile(CLOSE.format(kind=m.group(1).lower()), re.I | re.M).search(text, m.end()):
+            return True
+    return False
+
+
+# ---------- files ----------
+def write_whole(path, text):
+    """Write the file whole to a temporary file beside it, then move it into place."""
+    folder = os.path.dirname(path) or "."
+    os.makedirs(folder, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=os.path.splitext(path)[1], dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _read(path):
+    with open(path, encoding="utf-8-sig") as f:
+        return f.read().replace("\r\n", "\n")
+
+
+def append_under(text, heading, lines):
+    """The text with lines added at the end of the "## <heading>" section (before its trailing blank lines); a new
+    section at the end of the text when there is none. Nothing else changes."""
+    src = text.split("\n")
+    want = heading.strip().lower()
+    at = next((i for i, l in enumerate(src) if re.match(r"^##\s+(.+?)\s*$", l)
+               and re.match(r"^##\s+(.+?)\s*$", l).group(1).strip().lower() == want), None)
+    if at is None:
+        body = text.rstrip("\n")
+        return (body + "\n\n" if body else "") + f"## {heading}\n" + "\n".join(lines) + "\n"
+    end = next((i for i in range(at + 1, len(src)) if re.match(r"^#{1,2}\s", src[i])), len(src))
+    ins = end
+    while ins > at + 1 and not src[ins - 1].strip():
+        ins -= 1
+    out = src[:ins] + lines + src[ins:]
+    joined = "\n".join(out)
+    return joined if joined.endswith("\n") else joined + "\n"
+
+
+def stamp(game_date=None, now=None):
+    """"2026-11-26 21:40, 13 Brauzeit 2512 IC": the real clock, and the game date when the table has told it."""
+    t = time.strftime("%Y-%m-%d %H:%M", time.localtime(time.time() if now is None else now))
+    gd = re.sub(r"\s+", " ", str(game_date or "")).strip()
+    return f"{t}, {gd}" if gd else t
+
+
+def entry(body, when, mark=""):
+    """The note as one bullet: "- <when>: <first line>", later lines under it."""
+    lines = [l.strip() for l in str(body or "").splitlines() if l.strip()]
+    lines = [re.sub(r"^[-*]\s+", "", l) for l in lines]
+    head = f"- {when}: {mark}{lines[0]}"
+    return [head] + [f"  {l}" for l in lines[1:]]
+
+
+def find_card(target, folder):
+    """(slug, None) for the card a note names (its slug, or its name or an alias as a whole), else (None, why)."""
+    t = re.sub(r"\s+", " ", str(target or "")).strip().strip("\"'").strip()
+    if not t:
+        return None, "the block names no card"
+    slug = re.sub(r"\.md$", "", t.lower().replace("\\", "/").split("/")[-1])
+    if SLUG.match(slug) and os.path.isfile(os.path.join(folder, slug + ".md")) and not slug.startswith("_"):
+        return slug, None
+    cards = N.load(folder)
+    low = t.lower()
+    hits = [c["slug"] for c in cards.values() if low == c["name"].lower() or low in (a.lower() for a in c["aliases"])]
+    if len(hits) == 1:
+        return hits[0], None
+    if hits:
+        return None, f'"{t}" is on {len(hits)} cards ({", ".join(sorted(hits))}): name the card by its slug'
+    return None, f'no card "{t}": make one with a [card <slug>] block, or name the card by its slug'
+
+
+def _note(block, paths, when):
+    target = block["target"].lower()
+    if not block["body"].strip():
+        return "failed: the note is empty"
+    if target in ("log", "ruling"):
+        path = paths.log
+        if paths.sandbox:
+            heading, mark = SANDBOX_HEAD, ("Ruling: " if target == "ruling" else "")
+        else:
+            heading, mark = (RULING_HEAD if target == "ruling" else LOG_HEAD), ""
+        try:
+            text = _read(path)
+        except FileNotFoundError:
+            return f"failed: there is no {os.path.basename(path)} to note in"
+        write_whole(path, append_under(text, heading, entry(block["body"], when, mark)))
+        return "ok"
+    slug, why = find_card(block["target"], paths.cards)
+    if not slug:
+        return f"failed: {why}"
+    path = os.path.join(paths.cards, slug + ".md")
+    write_whole(path, append_under(_read(path), CARD_HEAD, entry(block["body"], when)))
+    return "ok"
+
+
+def _card(block, paths):
+    slug = block["target"].strip().lower()
+    slug = re.sub(r"\.md$", "", slug)
+    if not SLUG.match(slug):
+        return f'failed: "{block["target"]}" is no card slug (lower case letters, digits and hyphens: "rolf-brandt")'
+    path = os.path.join(paths.cards, slug + ".md")
+    if os.path.exists(path):
+        return f"failed: {paths.card_rel(slug)} exists already: use a [note {slug}] block"
+    body = block["body"].strip() + "\n"
+    try:
+        N.parse(body, path)
+    except Exception as e:
+        return f"failed: the card does not read as a card ({e}): copy the template's form, from --- to \"## Players know\""
+    write_whole(path, body)
+    return "ok"
+
+
+def _handout(block, paths):
+    hid = re.sub(r"\.json$", "", block["target"].strip(), flags=re.I)
+    if not HANDOUT_ID.match(hid) or hid.startswith("_"):
+        return f'failed: "{block["target"]}" is no handout id (letters, digits, - and _)'
+    raw = block["body"].strip()
+    raw = re.sub(r"^```[a-z]*\s*\n?|\n?```\s*$", "", raw, flags=re.I).strip()
+    try:
+        data = json.loads(raw)
+    except ValueError as e:
+        return f"failed: the handout's JSON does not parse ({e})"
+    if not isinstance(data, dict):
+        return "failed: a handout is one JSON object ({...})"
+    if not (data.get("title") or data.get("book")):
+        return "failed: the handout has no title (or book) (handouts/README.md)"
+    write_whole(os.path.join(paths.handouts, hid + ".json"), json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    return "ok"
+
+
+def file_block(block, paths, game_date=None, now=None, on=True):
+    """File one block. "ok" or "failed: <why>". Never raises."""
+    if not on:
+        return "failed: " + OFF
+    if len(block.get("body") or "") > MAX_BODY:
+        return f"failed: the block is over {MAX_BODY} characters"
+    try:
+        if block["kind"] == "note":
+            return _note(block, paths, stamp(game_date, now))
+        if block["kind"] == "card":
+            return _card(block, paths)
+        if block["kind"] == "handout":
+            return _handout(block, paths)
+        return f'failed: "{block["kind"]}" is no block'
+    except Exception as e:
+        return f"failed: could not write it ({e.__class__.__name__}: {e})"
+
+
+# ---------- meet: the card lines code sets ----------
+CARD_LINE = re.compile(r"Card (?:sandbox\\npcs\\|npcs\\)?([a-z0-9][a-z0-9-]*)\.md must say: (.+?)(?: \((not yet: [^)]*|it does)\))?\.?\s*$",
+                       re.I | re.M)
+
+
+def card_lines(answer):
+    """(slug, {key: value}) for what meet's answer says the card must still say, or None. Only the lines it names as
+    not yet there ("(not yet: met, token)"); "(it does)" or no such line is None. A token "(leave it blank ...)" is ""."""
+    m = CARD_LINE.search(str(answer or ""))
+    if not m or not m.group(3) or not m.group(3).lower().startswith("not yet"):
+        return None
+    todo = {k.strip().lower() for k in m.group(3)[len("not yet:"):].split(",") if k.strip()}
+    vals = {}
+    for part in re.split(r",\s*(?=(?:met|token|seen_as):)", m.group(2)):
+        k, _, v = part.partition(":")
+        k, v = k.strip().lower(), v.strip()
+        if k == "token" and v.startswith("("):
+            v = ""
+        if k in todo:
+            vals[k] = v
+    return (m.group(1).lower(), vals) if vals else None
+
+
+def set_meta(text, values):
+    """The card with these frontmatter lines set (a "# comment" after a value is kept); a missing one goes in before
+    the closing ---. Nothing else changes. None when the card has no frontmatter."""
+    m = re.match(r"(﻿?\s*---\s*\n)(.*?)(\n---\s*(?:\n|$))", text, re.S)
+    if not m:
+        return None
+    head = m.group(2).split("\n")
+    for k, v in values.items():
+        rx = re.compile(rf"^({re.escape(k)}\s*:)([^#\n]*?)(\s+#.*)?$", re.I)
+        for i, line in enumerate(head):
+            mm = rx.match(line)
+            if mm:
+                val = f" {v}" if v else ""
+                pad = mm.group(3) or ""
+                head[i] = f"{mm.group(1)}{val}{pad}"
+                break
+        else:
+            head.append(f"{k}: {v}".rstrip())
+    return text[:m.start(2)] + "\n".join(head) + text[m.end(2):]
+
+
+def set_card_lines(answer, folder, rel=None):
+    """Set the card lines meet's answer names as not yet there. A short line for the DM ("set ... by code"), or None
+    when there was nothing to set (or no such card). Never raises."""
+    got = card_lines(answer)
+    if not got:
+        return None
+    slug, vals = got
+    path = os.path.join(folder, slug + ".md")
+    try:
+        new = set_meta(_read(path), vals)
+        if new is None:
+            return None
+        write_whole(path, new)
+    except Exception:
+        return None
+    shown = ", ".join(f"{k}: {v}" if v else f"{k}: (blank)" for k, v in vals.items())
+    return f"code set {rel or slug + '.md'}: {shown}; its \"Players know\" is still yours to write"

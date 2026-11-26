@@ -310,7 +310,7 @@ class TestChores(unittest.TestCase):
 
     def test_other_kinds_still_cut_to_500(self):
         q = TH.Chores()
-        c = q.add("campaign", "meet", {})
+        c = q.add("campaign", "score", {})
         self.assertEqual(len(q.done([{"id": c["id"], "answer": "y" * 900}])[0][1]), 500)
         self.assertEqual(q.answers, {})
 

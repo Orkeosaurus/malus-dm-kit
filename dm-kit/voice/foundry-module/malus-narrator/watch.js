@@ -254,7 +254,12 @@ function tableState() {
   let views = {};
   try { views = globalThis.MalusView?.tableViews?.() ?? {}; } catch (e) { console.warn("DM Helper watch | in view", e); }
   return { paused: game.paused, test: isTest(), scene: active?.name ?? null, sceneAt, mode: sceneMode(active),
-    space: sceneMode(active) === "tutorial" ? "sandbox" : "campaign", combat, worldTime: game.time?.worldTime ?? null, views };
+    space: sceneMode(active) === "tutorial" ? "sandbox" : "campaign", combat, worldTime: game.time?.worldTime ?? null, views,
+    date: gameDate() };
+}
+// The game date as the calendar writes it ("13 Brauzeit 2512 IC"), for the DM's notes (notes.py); null without Calendaria
+function gameDate() {
+  try { const C = globalThis.CALENDARIA?.api; return C ? `${C.formatDate(C.getCurrentDateTime())} IC` : null; } catch { return null; }
 }
 function push(ev) {
   queue.push(ev);

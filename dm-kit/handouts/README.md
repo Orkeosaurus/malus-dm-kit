@@ -40,7 +40,8 @@ sandbox reset), same format, served as `sandbox-<id>` into the folders "Sandbox 
 recaps" (`sandbox/SANDBOX.md`). Never put a sandbox handout here, and a sandbox paper named in the
 campaign (or the other way round) is refused.
 
-Change the file and the journal is rebuilt and shown again to the old way's readers. Deleting the file
+Change the file and the journal is rebuilt and shown again to the old way's readers. In play the DM writes a new paper as a
+`[handout <id>]` block in its reply; the bridge writes the file once its JSON parses (`panel\notes.py`, 2026-11-26). Deleting the file
 leaves the journal in Foundry (ask Dustin before deleting journals). Files starting with `_` are ignored,
 and so are `papers.json` and `book-handouts.json`.
 

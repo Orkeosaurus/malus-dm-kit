@@ -369,11 +369,19 @@ The complication you had ready, watches armed, a clock about to move.
 ## Unfinished
 Any tool work begun and not done."""
 
+# The tidy-up of the notes code filed from the DM's [note] blocks (do-lines Build 2, notes.py): rough until folded here
+FOLD = {
+    "campaign": ("; fold each card's \"Notes from play (to file)\" into its proper sections and empty it, and file "
+                 "the lines under \"To file (notes from play)\" at the end of `campaign-log.md` where they belong, then "
+                 "empty that section too"),
+    "tutorial": ("; fold each sandbox card's \"Notes from play (to file)\" into its proper sections and empty it, and "
+                 "tidy the notes code filed under \"Notes\" in `sandbox/sandbox-log.md`"),
+}
 RECORDS = {
     "campaign": ("`campaign-log.md` (Current Situation, open plot threads, \"Rulings and improvised facts\"), "
-                 "the NPC cards that changed tonight (`npcs/`) and the open accounts (DM Helper `accounts`)"),
+                 "the NPC cards that changed tonight (`npcs/`) and the open accounts (DM Helper `accounts`)" + FOLD["campaign"]),
     "tutorial": ("`sandbox/sandbox-log.md` (\"Now\" and \"Notes\"), the sandbox NPC cards that changed tonight "
-                 "(`sandbox/npcs/`) and the open accounts (DM Helper `accounts` with `space: \"sandbox\"`)"),
+                 "(`sandbox/npcs/`) and the open accounts (DM Helper `accounts` with `space: \"sandbox\"`)" + FOLD["tutorial"]),
 }
 READING = {
     "campaign": "read `campaign-log.md` and `campaign-arc.md` in full, and call the DM Helper's `status`",

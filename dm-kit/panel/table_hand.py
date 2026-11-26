@@ -585,7 +585,7 @@ class Chores:
 
     def done(self, results):
         """POST /chores-done: [{id, answer}] -> [(chore, answer)] for the ones it knew. A "do" or "state" chore's whole
-        answer is kept for wait_answer; the others are cut to 500 characters."""
+        answer is kept for wait_answer; the others are cut to 500 characters (meet's is not cut)."""
         got = []
         with self.lock:
             by = {str(r.get("id")): r for r in results or [] if isinstance(r, dict)}
@@ -593,7 +593,8 @@ class Chores:
             for c in self.items:
                 if c["id"] in by:
                     full = c["kind"] in KEPT_ANSWER
-                    answer = str(by[c["id"]].get("answer") or "")[:ANSWER_MAX if full else 500]
+                    # meet's whole answer too: its card line, which code reads to set the card (notes.py), comes second
+                    answer = str(by[c["id"]].get("answer") or "")[:ANSWER_MAX if full or c["kind"] == "meet" else 500]
                     got.append((c, answer))
                     if full:
                         self.answers[c["id"]] = answer
