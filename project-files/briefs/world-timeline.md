@@ -372,6 +372,8 @@ one line: the timeline loaded and how many events it holds.
 - **Build 2: the chain.** The section pass over the End Times volumes; pillars, `needs`, `ends`,
   `state`, `end`; the plan with gone, avert, delay and restore; region states; figures and `who`;
   the end; `newparty` and `reset`.
+- **After Build 2: the branching timeline** (#45, `project-files/briefs/branching-timeline.md`,
+  Dustin 2026-11-26): softer links between events, with a chance to carry, on top of the chain.
 - **Build 3: the long tail.** The 386 novels (dated passages only, tier 3, found by running
   `find-dates.py` on the PC or on staged copies), and newssheet handouts once the handouts
   builds are in.
