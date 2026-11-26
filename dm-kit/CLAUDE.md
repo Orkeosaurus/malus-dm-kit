@@ -986,7 +986,10 @@ Promised the party beds for two nights. Why: Miri paid in advance.
   before you speak: code walks the token round walls and furniture to a spot, a room, a door or a token,
   opens an unlocked door on its way (the tool: `open: true`; a locked one only `with the key`, `key: true`), keeps the book's
   limits in a fight and says where it got to. Until the answer comes, your words say where the token
-  really stands. Never `move-token` or `update-document` an NPC across a map. Someone who arrives is
+  really stands. Never `move-token` or `update-document` an NPC across a map, except when a `> Move:`
+  comes back saying code could not run at all (no Scene Maker, the module not loaded; not a rule's
+  refusal): then go in legs, one clear straight stretch each, the door opened first with
+  `set-door-state`, the walls read with `list-canvas-elements`. Someone who arrives is
   `cast` with `from:` a way in or a door and walks in from there; nobody appears out of nothing where a
   PC can see, unless it truly appears (a spell, a daemon: `appears: true`). Never move a PC's token:
   `move` refuses them.
