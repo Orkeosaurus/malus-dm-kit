@@ -16,9 +16,13 @@
 //   --keep        no sandbox reset at the end
 //   --only 1,6    run only these encounters' checks (E1 = 1, E2 = 6, E3 = 7, E4 = 9); the cleanup always runs
 // Prints PASS / FAIL / INFO / FACT lines; exits 1 when a check failed.
+import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
-import { fact, info, fail, finish, inPage, ev, table, sleep, j } from "../foundry-automation/lib.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { fact, info, fail, finish, inPage, ev, table, sleep, j, reloadClaude } from "../foundry-automation/lib.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const BUILD = /export const BUILD = "([^"]+)"/.exec(fs.readFileSync(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "round-end.js"), "utf8"))?.[1] ?? null;
 
 const pass = (what) => console.log(`PASS ${what}`);
 const check = (ok, what, got) => (ok ? pass(what) : fail(what, got));
@@ -286,7 +290,14 @@ try {
   info(`world backup ${b.path} (${b.files} files, a live copy)`);
 } catch (e) { console.log(`FAIL no world backup, so the test does not start (${e.message})`); process.exit(1); }
 await inPage(install);
-const W = await inPage(who);
+let W = await inPage(who);
+if (W.build !== BUILD) {   // the push came after this login's page loaded: it still runs the old module
+  info(`this login runs round end ${W.build ?? "none"}: reloading it`);
+  if (!(await reloadClaude())) { console.log("FAIL the hidden login did not come back after a reload"); process.exit(1); }
+  await inPage(install);
+  W = await inPage(who);
+}
+if (W.build !== BUILD) { console.log(`FAIL this login runs round end ${W.build ?? "none"}, not ${BUILD}`); process.exit(1); }
 info(`round end ${W.build} here; game.users.activeGM = ${W.activeGM}; first GM in = ${W.firstGM}; GMs in: ${W.gmsIn.join(", ")}`);
 if (W.activeGM !== W.self) { console.log(`FAIL Foundry's active GM is ${W.activeGM}, not this login: the pass runs there, so this script cannot read it`); process.exit(1); }
 if (W.gmsIn.length < 2) info("only the hidden login is in: checks 2 and 8 speak for this window alone");

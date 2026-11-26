@@ -3,13 +3,13 @@
 // WFRP4e 10.1.2: which window is Foundry's active GM (the pass runs there), the build of round-end.js in every window
 // that is in (each answers a ping) and of fights by code in the engine's window, the system's card action and its Fear
 // reminder's words, the Up in Arms Bleeding setting, GM Toolkit's six Advantage settings and the encounters. It changes
-// nothing, rolls nothing and posts nothing.
+// nothing, rolls nothing and posts nothing; it reloads the hidden login's page when that page runs an older round-end.js.
 //   node dm-kit/build-test/round-end/probe.mjs            (from the clone's top folder)
 // Prints PASS / FAIL / INFO lines, then the facts as JSON; exits 1 when something round-end.js needs is missing.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { info, fail, finish, inPage, ev, table, j } from "../foundry-automation/lib.mjs";
+import { info, fail, finish, inPage, ev, table, j, reloadClaude } from "../foundry-automation/lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MODDIR = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator");
@@ -20,6 +20,11 @@ const check = (ok, what, got) => (ok ? pass(what) : fail(what, got));
 
 const s = await table();
 info(`world ${s.world}; this login ${s.self}; GMs in: ${s.gms.join(", ")}; players in: none`);
+const here = await ev("globalThis.MalusRoundEnd?.build ?? null", 10000).catch(() => null);
+if (here !== BUILD) {   // the push came after this login's page loaded (a reload is no world change)
+  info(`this login runs round end ${here ?? "none"}: reloading it`);
+  if (!(await reloadClaude())) { console.log("FAIL the hidden login did not come back after a reload"); process.exit(1); }
+}
 const P = await inPage(async () => {
   const out = {};
   const S = (ns, k) => { try { return game.settings.get(ns, k); } catch (e) { return "(no such setting)"; } };
