@@ -1,7 +1,8 @@
 # Brief: the round end, done by code
 
-**DRAFT, 2026-11-25. Written on the recommended answers to round 1 while Dustin's answers were still
-out. Not for building until this line is gone.**
+**NOT READY TO BUILD, 2026-11-26. Round 1 is answered (Dustin, "ok" to all eight as recommended). Round
+2 is with him: whether a timed effect alone opens the counter, who offers a PC's Poisoned test, and
+where the two builds go in the queue. Not for building until this line is gone.**
 
 Design thread "Fix round-end and NPC card handling" (2026-11-25), tickets #68 and #66 on map #60
 ("let the system do every rule it can"). Two builds, in order. Build 1 makes the round end work in a
@@ -70,7 +71,7 @@ Core Rulebook, printed pages (the long form is the first comment on #66).
 
 ## Decisions
 
-### Dustin's answers, round 1 (2026-11-25)
+### Dustin's answers, round 1 (asked 2026-11-25; "ok" to all eight as recommended, 2026-11-26)
 
 1. **NPC cards.** Our code presses an NPC's Bleeding, Poisoned and Ablaze card by itself, the moment
    it appears. The card stays in chat and shows what was lost.
