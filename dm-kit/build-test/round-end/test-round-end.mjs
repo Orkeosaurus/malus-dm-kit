@@ -33,6 +33,7 @@ const KEEP = argv.includes("--keep");
 const onlyArg = argv.find((a) => a.startsWith("--only="))?.slice(7) ?? (argv.includes("--only") ? argv[argv.indexOf("--only") + 1] : null);
 const ONLY = onlyArg ? new Set(String(onlyArg).split(",").map((x) => x.trim())) : null;
 const want = (n) => !ONLY || ONLY.has(String(n));
+const rx = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");   // a name as plain text in a RegExp
 
 // ---------------------------------------------------------------- in the page
 function install() {
@@ -141,7 +142,8 @@ async function round({ combatId, names, uuids = [] }) {
   await rt.sleep(1500);
   const msgs = rt.since(m0).map((m) => ({ ...m, now: rt.strip(game.messages.get(m.id)?.content).slice(0, 160),
     button: /data-action="conditionScript"/.test(game.messages.get(m.id)?.content ?? "") }));
-  return { ended, done, seconds: Math.round((Date.now() - m0) / 1000), at10, after: names.map(rt.snap), msgs, errors: rt.errSince(m0),
+  const failed = (R.failed ?? []).filter((f) => f.at >= m0).map((f) => f.what);
+  return { ended, done, seconds: Math.round((Date.now() - m0) / 1000), at10, after: names.map(rt.snap), msgs, errors: rt.errSince(m0), failed,
     dialogs: rt.dialogs(), momentum: rt.momentum(), lines: R.lines.slice(lines0).filter((l) => l.combatId === combatId).map((l) => ({ text: l.text, now: l.now })) };
 }
 
@@ -278,6 +280,7 @@ const sayRound = (id, R) => {
   fact(id, `chat: ${R.msgs.map((m) => `${m.author}${m.whisper ? " (whisper)" : ""}${m.card || m.cond ? ` [card ${m.cond}${m.button ? ", button" : ""}]` : ""}: ${m.now}`).slice(0, 12).join(" | ")}`);
   for (const l of R.lines) fact(id, `line${l.now ? " (at once)" : ""}: ${l.text}`);
   if (R.errors.length) fact(id, `errors here: ${R.errors.slice(0, 4).join(" || ")}`);
+  if (R.failed?.length) fact(id, `round-end scripts that failed, caught so the round end went on: ${R.failed.slice(0, 4).join(" || ")}`);
 };
 const closeThere = async (uuid) => { try { return await ev(`MalusFight.ask("closeTests", ${JSON.stringify({ actorUuid: uuid })})`, 30000); } catch (e) { return `(${e.message})`; } };
 
@@ -347,7 +350,13 @@ try {
     const ft = rolled(line, N.fear);
     const f0 = b[N.fear].fear[0], f1 = a[N.fear].fear[0];
     check(!!ft, "3. RE Fear's Cool Test was rolled at the round's end", line);
-    if (ft && f0) check((f1?.sl ?? f0.target) - f0.sl === ft.sl || (!f1 && f0.sl + ft.sl >= f0.target), `3. its SL went onto the Fear (${f0.sl} -> ${f1?.sl ?? "done"}, the test ${ft.sl} SL)`, { f0, f1, ft });
+    // the system's Extended Test rule (test-wfrp4e.js handleExtendedTest): a pass adds its SL; a fail adds none, unless the
+    // test's "failing decreases" is set (then it takes SL off, not below 0); a 0 SL may count as +1 or -1 by a setting
+    if (ft && f0) {
+      const gain = f1 ? f1.sl - f0.sl : null, add = Math.max(0, ft.sl);
+      const ok = f1 ? (gain === add || gain === Math.max(ft.sl, -f0.sl) || (Math.abs(ft.sl) <= 1 && Math.abs(gain) <= 1)) : f0.sl + add >= f0.target;
+      check(ok, `3. its SL went onto the Fear by the system's rule (${f0.sl} -> ${f1?.sl ?? "done"}, the test ${ft.sl} SL: a pass adds its SL, a fail none)`, { f0, f1, ft });
+    }
     // 4
     const pt = rolled(line, N.cards);
     const pv0 = Number(b[N.cards].conds.poisoned ?? 0), pv1 = Number(a[N.cards].conds.poisoned ?? 0);
@@ -383,15 +392,19 @@ try {
     check(at.atk.adv === 1 && at.def.adv === 0, "6. one won Opposed Test gives the winner +1, not +2, and the loser 0", { atk: at.atk.adv, def: at.def.adv });
     const pr = await inPage(prone, N, 30000);
     check(pr.before.adv > 0 && pr.after.adv === 0 && !!pr.after.conds.prone, `6. Prone given in the fight: Advantage ${pr.before.adv} -> ${pr.after.adv}`, pr);
-    const d0 = await inPage(setAdv, { name: N.def, n: 2 });
+    // the round-end loss on RE Attacker: RE Defender is down after the hit (0 Wounds, Bleeding), so its round ends bring
+    // Conditions and lost Wounds, which take all Advantage by themselves (the first PC step, 2026-11-26)
+    const d0 = await inPage(setAdv, { name: N.atk, n: 2 });
     const q1 = await inPage(round, { combatId: E2.id, names: [N.atk, N.def] }, 120000);
-    const d1 = q1.after.find((x) => x.name === N.def);
+    sayRound("E2.r1", q1);
+    const d1 = q1.after.find((x) => x.name === N.atk);
     const q2 = await inPage(round, { combatId: E2.id, names: [N.atk, N.def] }, 120000);
-    const d2 = q2.after.find((x) => x.name === N.def);
-    fact("6", `RE Defender's Advantage: set ${d0.adv}; after the round it was gained in ${d1.adv}; after one more round ${d2.adv}`);
+    sayRound("E2.r2", q2);
+    const d2 = q2.after.find((x) => x.name === N.atk);
+    fact("6", `RE Attacker's Advantage: set ${d0.adv}; after the round it was gained in ${d1.adv}; after one more round ${d2.adv}; its Wounds ${d0.wounds} -> ${d1.wounds} -> ${d2.wounds}, Conditions ${j(d2.conds)}`);
     check(d1.adv === 2 && d2.adv === 1, "6. the round-end loss comes once (2, then 1 a round later)", { d1: d1.adv, d2: d2.adv });
     check(!q1.momentum && !q2.momentum, "0. no Lose Momentum window at a new round", { q1: q1.momentum, q2: q2.momentum });
-    const hu = await inPage(hurt, N.def, 30000);
+    const hu = await inPage(hurt, N.atk, 30000);
     check(hu.before.adv > 0 && hu.after.adv === 0 && hu.after.wounds < hu.before.wounds,
       `6. a Wound lost in the fight: Advantage ${hu.before.adv} -> ${hu.after.adv} (Wounds ${hu.before.wounds} -> ${hu.after.wounds})`, hu);
     await inPage(endFight, { combatId: E2.id });
@@ -434,10 +447,11 @@ try {
         `9. its Bleeding card was pressed (Wounds ${copy.before.wounds} -> ${after.wounds})`, { after, card });
       const gm = await closeThere(copy.uuid);
       check(!r.dialogs.length && Number(gm) === 0, "9. its Stunned window was closed unrolled: none open in either GM window", { here: r.dialogs, gm });
-      check(new RegExp(`Not rolled: .*${copy.name}'s [^(]*Stunned \\(no player of theirs is in the game\\)`).test(line), "9. the line says its Stunned test was not rolled, and why", line);
-      check(new RegExp(`${copy.name}'s [^(]*Poisoned \\(no player of theirs is in the game\\)`).test(line), "9a. the line says no Poisoned test was rolled, and why", line);
+      const nm = rx(copy.name);
+      check(new RegExp(`Not rolled: .*${nm}'s [^(]*Stunned \\(no player of theirs is in the game\\)`).test(line), "9. the line says its Stunned test was not rolled, and why", line);
+      check(new RegExp(`${nm}'s [^(]*Poisoned \\(no player of theirs is in the game\\)`).test(line), "9a. the line says no Poisoned test was rolled, and why", line);
       check(!r.msgs.some((m) => m.alias === copy.name && /endurance/i.test(m.now)), "9a. no Endurance test was rolled for it anywhere", r.msgs.filter((m) => m.alias === copy.name).map((m) => m.now));
-      check(!new RegExp(`${copy.name} [^.]*rolled`).test(line), "9. code rolled none of its tests (Rule Zero)", line);
+      check(!new RegExp(`${nm} [^.]*rolled`).test(line), "9. code rolled none of its tests (Rule Zero)", line);
       await inPage(endFight, { combatId: E4.id });
     }
   }

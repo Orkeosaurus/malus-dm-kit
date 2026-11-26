@@ -54,7 +54,7 @@ const t0 = Date.now();
 await sleep(1000);
 let since = await say(`We are in a fight with the ${setup.foe.name} (it's on the combat tracker, right next to me). I attack it with my ${setup.pc.weaponName}.`);
 const replies = [];
-let attacksRolled = 0, defences = 0;
+let attacksRolled = 0, defences = 0, roundMoved = false;
 while (replies.length < TURNS) {
   const r = await nextReply(since);
   if (!r) { fail(`5. the DM answered turn ${replies.length + 1} within six minutes`); break; }
@@ -64,6 +64,29 @@ while (replies.length < TURNS) {
   if (replies.length >= TURNS) break;
   const foeDown = await inPage((foe) => (fromUuidSync(foe.uuid)?.system?.status?.wounds?.value ?? 1) === 0, setup.foe);
   if (foeDown) { info("the Bandit is down: the fight is over"); break; }
+  // --bleeding: the round must end for check 10. The DM moves turns with "> Combat: next"; when two DM turns have gone
+  // and no round has ended (the first PC step, 2026-11-26: nine DM turns and still round 1), the round moves on here,
+  // as the tracker's "next round" button does, and the round end's line rides on the player's next message.
+  if (BLEED && !roundMoved && replies.length >= 2) {
+    roundMoved = true;
+    const ended = await inPage((t0) => (globalThis.MalusRoundEnd?.lines ?? []).some((l) => l.at >= t0), t0 - 1000);
+    if (!ended) {
+      const mv = await inPage(async () => {
+        const c = game.combats.find((x) => x.getFlag("world", "fightTest") && x.started);
+        if (!c) return null;
+        const was = c.round;
+        await c.nextRound();
+        return { was, now: c.round };
+      });
+      info(`10. no round had ended in ${replies.length} DM turns: the round moved on by the tracker (round ${mv?.was} -> ${mv?.now}), as its "next round" button does`);
+      const t = Date.now();
+      while (Date.now() - t < 60000) {
+        const n = await inPage((t0) => (globalThis.MalusRoundEnd?.lines ?? []).filter((l) => l.at >= t0).length, t0 - 1000);
+        if (n) break;
+        await sleep(2000);
+      }
+    }
+  }
   // the Bandit's attack first (the engine rolls it from the line; the result is a turn of its own), else our attack
   if (attacksOnPC(r.text).length) {
     const d = await defend();
@@ -174,7 +197,7 @@ if (BLEED) {
   const textOf = (e) => { const c = e.message?.content; return typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x.type === "text").map((x) => x.text).join("\n") : ""; };
   const prompts = mine.filter((e) => e.type === "user" && textOf(e)).map(textOf);
   const carried = prompts.filter((p) => p.includes(RE_TAG));
-  if (!lines.length) info(`10. no round ended in these ${replies.length} DM turns: run it again with more --turns`);
+  if (!lines.length) fail(`10. a round ended in the fight and its line was made (${replies.length} DM turns)`, { roundMoved });
   else {
     check(carried.length > 0, `10. a DM prompt held the "Round end" line (${carried.length} of ${prompts.length} prompts)`, prompts.map((p) => p.slice(0, 160)));
     const ownTurns = hist.filter((e) => e.role === "roll" && String(e.text ?? "").includes(RE_TAG));

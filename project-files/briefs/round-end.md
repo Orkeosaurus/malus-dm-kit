@@ -371,3 +371,19 @@ with the hidden login out (the PC step's own tools need that login).
 - A PC's card is pressed in its player's own window when the player is in, so a test it opens is
   theirs.
 - Moving several rounds at once stops at the round someone drops, so the table hears it.
+
+## What Build 1's first PC step found (2026-11-26, at 2ef8665)
+
+- **One failed round-end script stops the round's cards for everyone.** The library awaits each
+  combatant's endRound scripts in turn and posts the Bleeding, Poisoned and Ablaze cards (and counts
+  Blinded and Deafened down) only after the last; a script that throws ends that loop. WFRP4e
+  10.1.2's own Fear script always throws (`setupExtendedTest` rolls the test but returns nothing,
+  and the script calls `.roll()` on it), and so does any round-end script whose test window is
+  closed unrolled. So with a real Fear in a fight, no card came that round. round-end.js now
+  catches a failed endRound script in every window (`patchSystem`, noted in `MalusRoundEnd.failed`)
+  and gives a script whose window it closed unrolled a test that rolled nothing, neither passed
+  nor failed.
+- A failed Fear test adds no SL to the Fear (the system's Extended Test rule: only a pass adds,
+  unless the test's "failing decreases" is set). Check 3 reads it so.
+- The DM's fights in `play-fight.mjs` never ended a round in nine DM turns (no `> Combat: next`),
+  so check 10 now moves the round on by the tracker after two DM turns when none has ended.

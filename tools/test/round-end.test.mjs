@@ -545,3 +545,49 @@ test("ping: every window answers with the build of round-end.js it runs, and whe
   w.socket({ kind: "ping", id: "z", from: "gm" });
   assert.deepEqual(w.sent.find((x) => x.kind === "pong"), { kind: "pong", id: "z", to: "gm", user: "Claude", build: RE.BUILD, activeGM: true });
 });
+
+test("patchSystem: a round-end script that throws no longer stops the round end; a window closed unrolled gives its script a test that rolled nothing", async () => {
+  setWorld({ me: "claude", users: [CLAUDE(), GM()], actors: [], combat: null });
+  init();
+  // the library's actor, as far as these two methods go
+  class Actor { constructor(uuid, name) { this.uuid = uuid; this.name = name; this.scripts = {}; this.next = undefined; }
+    runScripts(trigger) { return (this.scripts[trigger] ?? []).map((f) => f()); }
+    async _setupTest() { return this.next; } }
+  assert.equal(RE.patchSystem(Actor.prototype), true);
+  const run = Actor.prototype.runScripts;
+  assert.equal(RE.patchSystem(Actor.prototype), true);
+  assert.equal(Actor.prototype.runScripts, run, "patched once only");
+  const a = new Actor("Actor.z1", "Frightened Bandit");
+  // WFRP4e 10.1.2's Fear script: setupExtendedTest gives back nothing, and the script calls .roll() on it
+  a.scripts.endRound = [async () => { const test = undefined; await test.roll(); }, async () => "rolled"];
+  a.scripts.startTurn = [async () => { throw new Error("not ours"); }];
+  assert.deepEqual(await Promise.all(a.runScripts("endRound")), [undefined, "rolled"], "the round end goes on to the cards");
+  assert.ok(globalThis.MalusRoundEnd.failed.some((f) => /^Frightened Bandit: .*roll/.test(f.what)), "noted");
+  await assert.rejects(Promise.all(a.runScripts("startTurn")), /not ours/, "other triggers are left as they are");
+  assert.equal(await a._setupTest(), undefined, "a window someone else closed: nothing, as the system has it");
+  await RE.closeUnrolled(dialog(a, "Endurance Test - Stunned"));
+  const t = await a._setupTest();
+  assert.equal(t.notRolled, true);
+  assert.deepEqual([t.succeeded, t.failed, t.result.SL], [false, false, 0], "neither passed nor failed: Stunned stays, nobody is knocked out");
+  assert.equal(await t.roll(), t, "its roll rolls nothing");
+  assert.equal(await a._setupTest(), undefined, "the mark is used once");
+  a.next = { real: true };
+  assert.deepEqual(await a._setupTest(), { real: true }, "a real test goes through untouched");
+});
+
+test("the player's own close of a round-end window gives its script a test that rolled nothing too", async () => {
+  const pc = actor("p14", "Miri", { type: "character", owners: ["p1"], conds: [effect("stunned", 1)] });
+  const c = encounter("c14", [["cb14", pc]]);
+  setWorld({ me: "p1", users: [CLAUDE(), GM(), user("p1", "Sable")], actors: [pc], combat: c });
+  init();
+  class Actor { async _setupTest() { return undefined; } }
+  RE.patchSystem(Actor.prototype);
+  const proxy = Object.assign(new Actor(), { uuid: pc.uuid });
+  nextRound(c);
+  const d = dialog(pc, "Endurance Test - Stunned");
+  fire("renderApplicationV2", d);
+  await tick(20);
+  assert.equal(d.options.resolveClose, true, "left to the player");
+  d.resolve(undefined);   // the player closed it
+  assert.equal((await proxy._setupTest()).notRolled, true);
+});

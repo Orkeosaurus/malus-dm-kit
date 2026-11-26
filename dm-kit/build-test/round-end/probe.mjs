@@ -32,7 +32,8 @@ const P = await inPage(async () => {
   out.gms = game.users.contents.filter((u) => u.isGM).map((u) => ({ name: u.name, active: u.active }));
   out.activeGM = game.users.activeGM?.name ?? null;
   out.firstGM = game.users.contents.find((u) => u.active && u.isGM)?.name ?? null;
-  out.here = globalThis.MalusRoundEnd ? { build: MalusRoundEnd.build, quiet: MalusRoundEnd.quiet, activeGM: MalusRoundEnd.activeGM() } : null;
+  out.here = globalThis.MalusRoundEnd ? { build: MalusRoundEnd.build, quiet: MalusRoundEnd.quiet, activeGM: MalusRoundEnd.activeGM(),
+    patched: MalusRoundEnd.patched === true } : null;
   out.windows = globalThis.MalusRoundEnd?.ping ? await MalusRoundEnd.ping(2500) : [];
   const M = CONFIG.ChatMessage.documentClass;
   out.cardAction = typeof M?.actions?.conditionScript === "function" ? "actions.conditionScript"
@@ -55,6 +56,7 @@ info(`${P.system}; GM users ${P.gms.map((g) => `${g.name}${g.active ? " (in)" : 
 check(P.system === "wfrp4e 10.1.2", "WFRP4e is 10.1.2 (the version round-end.js was read from)", P.system);
 check(!!P.here, "round-end.js is loaded in this login", P.here);
 check(P.here?.build === BUILD, `this login runs ${BUILD}`, P.here?.build);
+check(P.here?.patched === true, "the system is patched here: a failed round-end script no longer stops the round's cards", P.here);
 for (const w of P.windows) info(`window ${w.user}: round end ${w.build}${w.activeGM ? " (the active GM: the pass runs here)" : ""}`);
 const stale = P.windows.filter((w) => w.build !== BUILD);
 check(!stale.length, "every window that is in runs this build of round-end.js (an old one needs F5)", stale);

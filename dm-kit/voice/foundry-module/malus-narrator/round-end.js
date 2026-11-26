@@ -6,7 +6,8 @@
 // round change the library awaits every combatant's endRound scripts in the window of that actor's owner (an NPC's, and
 // a PC's whose player is out, in the first GM in the user list): Stunned's Endurance Test, a real Fear's Extended Test and
 // a creature's own scripts open their test windows there, and the rest of that window's round end waits on them. A
-// window closed without its library flag leaves the script waiting for good. Then, in the active GM's window, the
+// window closed without its library flag leaves the script waiting for good, and one closed with it gives the script no
+// test, so it throws. Only after every combatant's scripts, in the active GM's window, the
 // system posts one card per Bleeding, Poisoned and Ablaze combatant, which does nothing until pressed, and counts
 // Blinded and Deafened down by a round mark; and every window posts a Fear reminder. A card's button reads the encounter
 // the pressing window views (game.combat), and its Up in Arms Bleeding test opens in the pressing window.
@@ -14,7 +15,7 @@
 // What runs where (no login is named: the pass follows Foundry's active GM, as the system's own steps do):
 //   - Every window, for a little while after a round change and after each card it presses: a test window that opens
 //     for a combatant of that encounter is handled at once. In a GM window an NPC's is rolled as it stands, in the open;
-//     a PC's whose player is not in the game is closed unrolled (its script then logs an error and stops, #61 bug 6:
+//     a PC's whose player is not in the game is closed unrolled (its script gets a test that rolled nothing, and ends:
 //     the "did not try"); a PC's that this window plays is left to its player; a PC's that another window plays is
 //     closed here and opened there again when code can (Stunned, a real Fear), else closed unrolled. In a player's
 //     window its own PC's windows are its player's; one still open when the next round ends is closed as "did not try".
@@ -24,6 +25,9 @@
 //     the right round mark; and when the round's work is done, one line goes to the DM: on its next prompt, or at once
 //     when someone fell Unconscious or died.
 //   - Every window: the system's Fear reminder is dropped before it is made (a real Fear opens its own test each round).
+//   - Every window: two holes in the system are patched (patchSystem, below): a round-end script that throws no longer
+//     stops the round end for everyone, and a round-end test window closed unrolled gives its script a test that rolled
+//     nothing instead of none.
 // The rules themselves are the system's: code presses and answers, it does not redo them. The two it adds are Poisoned's
 // Endurance Test (the system never asks for it) and opening a relayed Stunned or Fear test in the PC's own window.
 // Rule Zero: no PC's test is ever rolled by code. Dice are open. Campaign-neutral: no scene, actor or plot name here.
@@ -34,7 +38,7 @@ import { inGame, playersOf, gmPC, isTutorialCopy } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import * as E from "./round-end-engine.js";
 
-export const BUILD = "round-end 2026-11-26";
+export const BUILD = "round-end 2026-11-26, script guard";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // the times the pass keeps (the node tests shorten them): quiet, ask, press from the engine; cap: a pass ends by then
@@ -53,7 +57,7 @@ const sameActor = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.
 const nameOf = (cb, a) => cb?.name ?? a?.token?.name ?? a?.prototypeToken?.name ?? a?.name ?? "someone";
 // read and set by the PC step (globalThis.MalusRoundEnd): quiet keeps the lines here; forced sets the d100 of the next
 // NPC Poisoned tests ([{roll}], as fight.js's own forced dice); both empty in play
-const R = { build: BUILD, lines: [], quiet: false, log: [], forced: [] };
+const R = { build: BUILD, lines: [], quiet: false, log: [], forced: [], patched: false, failed: [] };
 const say = (what) => { R.log = [...R.log, { at: Date.now(), what }].slice(-60); };
 async function until(fn, ms, step = 100) {
   const end = Date.now() + ms;
@@ -112,6 +116,56 @@ export async function view(c) {
   return g.combat?.id === c.id;
 }
 
+// ---------------------------------------------------------------- two holes in the system, patched in every window
+// 1. The library awaits each combatant's endRound scripts in turn and only then posts the round's cards
+//    (checkEndRoundConditions) and counts Blinded and Deafened down: one script that throws ends that loop, and that round
+//    nobody gets a card. WFRP4e 10.1.2's own Fear script always throws (setupExtendedTest rolls the test but returns
+//    nothing, and the script then calls .roll() on that), and so did every script whose test window was closed unrolled.
+//    PC step 2026-11-26: with a real Fear in the fight, no Bleeding, Poisoned or Ablaze card came at all. So a failed
+//    round-end script is caught here and noted (MalusRoundEnd.failed), and the round end goes on.
+// 2. A round-end test window this code closes unrolled (a PC nobody in the game plays, one opened again in the
+//    player's window, a player's "no") gives its script a test that rolls nothing and neither passed nor failed, so the
+//    script ends as if no test was taken (Stunned stays on; Up in Arms Bleeding at 0 Wounds does not knock them out)
+//    instead of throwing half-way, which in a card's script would leave its card unfinished.
+const unrolled = new Map();      // actor uuid -> until: its next test that comes back empty was closed unrolled by us
+function markUnrolled(actor, ms = 5000) { if (actor?.uuid) unrolled.set(actor.uuid, Date.now() + ms); }
+export function notRolledTest(actor) {
+  const t = { notRolled: true, actor, succeeded: false, failed: false, result: { SL: 0, roll: null, target: null, outcome: null },
+    data: {}, options: {}, context: {}, preData: {} };
+  t.roll = async () => t;
+  return t;
+}
+export function patchSystem(proto) {
+  if (!proto || proto.__malusRoundEnd) return !!proto;
+  Object.defineProperty(proto, "__malusRoundEnd", { value: true });
+  const run = proto.runScripts;
+  if (typeof run === "function") {
+    proto.runScripts = function (trigger, ...rest) {
+      const out = run.call(this, trigger, ...rest);
+      if (trigger !== "endRound" || !Array.isArray(out)) return out;
+      return out.map((x) => Promise.resolve(x).catch((e) => {
+        const what = `${this?.name ?? "someone"}: ${String(e?.message ?? e).slice(0, 160)}`;
+        R.failed = [...R.failed, { at: Date.now(), what }].slice(-20);
+        say(`a round-end script failed, the round end goes on (${what})`);
+        console.warn("Malus round end | a round-end script failed; the round end goes on", e);
+        return undefined;
+      }));
+    };
+  }
+  const setup = proto._setupTest;
+  if (typeof setup === "function") {
+    proto._setupTest = async function (...args) {
+      const t = await setup.apply(this, args);
+      if (t) return t;
+      const until = unrolled.get(this?.uuid);
+      if (until == null) return t;
+      unrolled.delete(this.uuid);
+      return Date.now() <= until ? notRolledTest(this) : t;
+    };
+  }
+  return true;
+}
+
 // ---------------------------------------------------------------- test windows (every window)
 const armed = new Map();        // combat id -> {until, round}: this window handles test windows for that encounter
 const mine = [];                // round-end windows this window leaves to its player: {app, round, combatId, title, actorUuid}
@@ -154,10 +208,12 @@ function submit(app) {
     }
   }, 0);
 }
-// a test window closed unrolled: its script is answered with nothing (the library's resolveClose), so it ends, and the
-// rest of the round end in that window goes on (a plain close leaves the script waiting for good, #67)
+// a test window closed unrolled: the library's resolveClose answers it, and patchSystem turns the empty answer into a
+// test that rolled nothing, so its script ends and the rest of the round end goes on (a plain close leaves the script
+// waiting for good, #67; an empty answer alone made it throw, the PC step of 2026-11-26)
 export async function closeUnrolled(app) {
   app.__malusClosing = true;
+  markUnrolled(app.actor);
   try { if (app.options) app.options.resolveClose = true; } catch {}
   try { await app.close(); } catch (e) { console.warn("Malus round end | close", e); }
   try { app.resolve?.(undefined); } catch {}
@@ -175,7 +231,10 @@ function track(app, where) {
       if (!once) {
         once = true;
         if (d) noteNext(app.actor, where);
-        else if (!app.__malusClosing) report({ kind: "notRolled", ...where, what: where.title || "test", why: "its player closed it" });
+        else {
+          markUnrolled(app.actor);
+          if (!app.__malusClosing) report({ kind: "notRolled", ...where, what: where.title || "test", why: "its player closed it" });
+        }
       }
       return r.call(app, d);
     };
@@ -573,6 +632,8 @@ export function initRoundEnd() {
   H.on("createActiveEffect", onEffect);
   H.on("createCombatant", (cb) => { try { if (isActiveGM() && cb.combat?.started) markAll(cb.combat, [cb]); } catch {} });
   G().socket.on(CHANNEL, onSocket);
+  try { R.patched = patchSystem(globalThis.CONFIG?.Actor?.documentClass?.prototype); }
+  catch (e) { console.error("Malus round end | the system patch failed", e); }
   globalThis.MalusRoundEnd = Object.assign(R, {
     passes: () => [...passes.values()].map((p) => ({ combatId: p.combat.id, round: p.round, done: p.done, queue: p.queue.length, pressing: p.pressing })),
     armed: () => [...armed].map(([id, a]) => ({ id, ...a })),
