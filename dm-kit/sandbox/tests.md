@@ -280,6 +280,10 @@ second PC with `> Handout shown to <PC>: <id>`, and end with `> Handout gone: <i
 takes it. Check: nothing in the Journal before the line; then only the readers' players can open it, in
 "Sandbox handouts", it opens on their screens with a "You receive" line, the open paper says where it is,
 and `sandbox/handouts/status.md` names the holder and readers.
+Build 2 (2026-11-26): give a paper a `"language"` one PC cannot read (`Khazalid`, say) and a `"notes"` entry
+for one PC; your next prompt says who cannot read it, and only that PC's player sees "What <PC> noticed". The
+holder's player presses "Show to..." or "Give to..."; your next prompt says so, and you take no turn for it.
+`/papers` lists each player's papers on their own screen.
 
 ## recap
 Set up: only when asked, and then the real thing: Write the file `sandbox/handouts/recap-<date>.json`

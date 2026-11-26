@@ -1240,6 +1240,9 @@ switch (act) {
     // the carried lights burning on this map and their time left (lights that burn down, 2026-11-23; Malus Narrator lights.js)
     try { const line = globalThis.MalusLights?.statusLine?.(scene); if (line) out.push(line); }
     catch (e) { /* lights not loaded */ }
+    // who holds which papers on this table (handouts, issue #28 Build 2; Malus Narrator handouts.js)
+    try { const line = globalThis.MalusPapers?.statusLine?.(SANDBOX); if (line) out.push(line); }
+    catch (e) { /* handouts not loaded */ }
     out.push(clocks.length ? `Offstage clocks: ${run.length} running${run.length ? ` (${run.slice(0, 6).map(c => `${c.id} "${c.name}" ${c.done ?? 0}/${clockTotal(c)}`).join(", ")}${run.length > 6 ? ", ..." : ""})` : ""}` +
       `${clocks.length > run.length ? `, ${clocks.length - run.length} paused or finished` : ""}; ${unfound} trace${unfound === 1 ? "" : "s"} not yet found.` : "Offstage clocks: none.");
     const hired = (hj?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed");
@@ -1800,6 +1803,14 @@ switch (act) {
     if (!pcs.length) return a.tutorial ? "no tutorial copies of PCs found" : "no PCs found (a PC is a character owned by a player login)";
     const out = [];
     for (const want of wants) {
+      // a talent asked by name (Read/Write, before a paper that matters: issue #28 Build 2): who has it
+      const talentOf = x => itemsOf(x, "talent").find(t => lc(t.name) === lc(want) || lc(t.name).replace(/\W/g, "") === lc(want).replace(/\W/g, ""));
+      if (!pcs.some(x => itemsOf(x, "skill").some(sk => lc(sk.name) === lc(want) || lc(sk.name).startsWith(`${lc(want)} (`)))
+        && (pcs.some(talentOf) || /^read\s*\/?\s*write$/i.test(want))) {
+        out.push(`${want} (a talent):`);
+        for (const x of pcs) out.push(`- ${x.name} (${isHere(x) ? "here" : "away"}): ${talentOf(x) ? `has ${talentOf(x).name}` : `no ${want}`}.`);
+        continue;
+      }
       out.push(`${want}:`);
       const reps = pcs.map(x => ({ x, here: isHere(x), r: skillReport(x, want) }));
       for (const { x, here, r } of reps) out.push(`- ${x.name} (${here ? "here" : "away"}): ${r.text}.`);

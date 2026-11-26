@@ -32,6 +32,36 @@ how it went, its readers with how each came to read it, and when (real time, in-
 `status.md` is the DM's readable copy, one line per paper. A line that cannot be carried out (no such
 paper, a file with an error, a name that is no PC) changes nothing, and the DM's next prompt says why.
 
+## Reading, notes, Show and Give, /papers (Build 2, 2026-11-26)
+
+- **Reading by the book** (Core p. 142, `table-rules.md`): a paper's `text` is written in its `"language"`
+  (default the common tongue, Polyglot's default language; `"plain"` for none; recaps are plain unless
+  they name one). Each line goes into a Polyglot journal span, so a player whose PC lacks the Read/Write
+  talent or that language sees script; Polyglot decides from the sheet, so a PC who learns to read later
+  reads old papers at once. The Gamemaster window reads everything. A picture with `"written": true` (a
+  book's letter: `book-handouts.json` says which) is blurred for such a player, with "You can't read
+  this. Someone who reads <language> could." A `poster` is never blurred. `"seen"` (what anyone holding
+  it sees without reading: the seal, the paper, the hand) and `caption` are always plain. The DM's next
+  prompt says once per paper and PC who cannot read it.
+- **Notes:** `"notes": {"Miri": "The seal is a forgery: the wax is too bright."}` becomes a page "What Miri
+  noticed" inside the paper that only Miri's player login sees, opened on their screen when it is added
+  or changed. Changing notes never shows the paper itself again, and notes do not go with the paper when
+  it is shown or given. On a Gamemaster login another PC's note is folded, with a Show link.
+- **Show to... and Give to...:** the holder's player has both on the open paper, each listing the other
+  PCs. Show makes them readers (it opens on their screens, "Miri shows you: <title>"); Give does the same
+  and moves the holder, after "Give it to <PC>? You will no longer hold it." The player's window asks the
+  table's GM window, which asks the bridge (`POST /handout-move`); with no Gamemaster window open the
+  button says it can't. The DM is told on its next prompt and takes no turn for it.
+- **`/papers`** in the chat: on that player's screen only, "In your hands" and "Read before", each a link
+  that opens the paper. It posts nothing. The DM Helper's `status` has a line `Papers: Miri holds 2: ...`.
+
+```json
+{ "title": "A letter sealed with black wax", "language": "Khazalid",
+  "seen": "Heavy paper, sealed with black wax pressed with a hammer and anvil.",
+  "text": "To the bearer: the debt is called in.\n\nKazad Grung remembers.",
+  "notes": { "Gundrik": "The hand is old-fashioned: a clan scribe's, not a merchant's." } }
+```
+
 **A file with `"for"` works as it always has:** its names are readers (shown once, as before), and it has a
 holder only if it says `"holder"`. Recaps (`"for": ["all"]`) are for everyone.
 
@@ -74,6 +104,10 @@ module's name for it unless the file gives one.
 | `poster` | Instead of `image`: draw a woodcut bill (see below). |
 | `caption` | Line under the image. |
 | `text` | Written text: a letter, a note. Blank line = new paragraph; `*italic*`, `**bold**`. Shown on parchment. |
+| `language` | The language it is written in (Polyglot's name: `"Reikspiel"`, `"Khazalid"`, `"Classical"`, ...). Default the common tongue; `"plain"` for no reading rule. |
+| `seen` | What anyone holding it sees without reading (the seal, the paper, the hand). Always plain, above the writing. |
+| `written` | A picture that is nothing but writing: `true` blurs it for a PC who cannot read its `language`. A `book` paper takes it from `book-handouts.json`. |
+| `notes` | `{"<PC>": "what they notice"}`: a page in the paper only that PC's player sees. |
 | `show` | Old way only: `true` (default) pops it open for the `for` names; `false` only shares it quietly. |
 | `folder` | Journal folder. Default `"Handouts"`; session recaps use `"Recaps"`. |
 | `style` | `"letter"` (default: parchment), `"chronicle"` (a traveller's chronicle page: centred title, dateline, drop cap) or `"broadsheet"` (a news-sheet: masthead, rule, dateline, headline, two columns). |

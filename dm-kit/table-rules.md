@@ -36,3 +36,9 @@ automatically.
   the employer rolls Leadership, one step harder for each further missed payday. Pass: the
   hireling stays and grumbles. Fail: they leave. Fail by -4 SL or worse (or they are a thief or
   con artist): they leave and take valuables with them.
+- Reading (Dustin's design answers of 2026-11-20, built 2026-11-26): a character reads a written
+  paper only with the Read/Write talent, and only in a language they speak (Core p. 142: "You are
+  one of the rare literate individuals in the Old World. You are assumed to be able to read and
+  write (if appropriate) all of the Languages you can speak."). Every character speaks the common
+  tongue (Reikspiel) and their native tongue (Core p. 124). Someone who cannot read a paper may
+  have it read to them by someone who can.

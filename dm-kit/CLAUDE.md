@@ -1267,6 +1267,23 @@ becomes a Foundry journal that only its readers' players can open. Fields, looks
 - `handouts/status.md` is the list: one line per paper, who holds it or how it went, who has read it,
   and who it still waits for (a player not logged in, or with no Foundry user yet, gets it when they log
   in). A PC played from the GM window gets it on the GM screen; there another PC's paper stays covered.
+- **Reading follows the book** (Core p. 142; in `table-rules.md`): a PC reads a paper only with the
+  Read/Write talent and its language. A paper's `"language"` is the common tongue unless the file names
+  another (`"Khazalid"`, `"Classical"`); `"plain"` (a drawing, a tally) has no rule. A PC who cannot read it
+  sees script in its place; a book's letter that is nothing but writing is blurred for them. Write in
+  `"seen"` what anyone holding it sees without reading (the seal, the paper, the hand). Before handing over
+  a paper that matters, `who-has {skill: "Read/Write"}` says who has the talent. A paper nobody present
+  can read is handed over all the same: say in one `> ` line that someone who reads could read it to them
+  (another PC, a hired scribe, an NPC who may or may not read it out truly). Your next prompt says once per
+  paper and PC who could not read it: `- "A letter" (Khazalid): Miri cannot read it.`
+- **What one PC notices about a paper** (a forged seal spotted, a hand recognised) goes in the paper's
+  `"notes": {"<PC>": "what they notice"}` in the same reply as the whisper (one Edit): it becomes a page
+  only that PC's player sees, kept with the paper. Changing notes shows the paper to nobody again.
+- **Players pass papers themselves.** The holder's player has "Show to..." and "Give to..." on the open
+  paper; no turn is yours for it, and your next prompt says so: `- Miri (Sable) showed "A letter" to
+  Gundrik (no turn was taken for it).` If the story cannot have it (they are streets apart), say so in one
+  `> ` line. Giving a paper to an NPC is said in words: answer with `> Handout gone`. Players find their
+  papers with `/papers`; `status` lists who holds which papers.
 - An old file with `"for"` still works as it did: its names are readers. Recaps and "People you've
   met" are not papers and change nothing here.
 
