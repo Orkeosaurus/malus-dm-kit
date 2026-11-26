@@ -13,14 +13,19 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   left running since the last game.
 - **Roll buttons** roll Gundrik's common tests; "Other test" lists every skill. Any test you
   roll for Gundrik, from the panel or his sheet, is sent to the DM automatically.
-- **Story box:** each new DM reply appears a page at a time in a dialogue box over the map,
-  voiced page by page. Click the box (or press Space/Enter) to continue; the first click finishes
-  the line, the next turns the page. Skip shows the rest in the log. "Story box: on/off" in the
-  panel's title bar switches it off (the whole reply is then read in one go).
-- **Replay** plays the DM's last reply again; the small play button on any DM message replays
-  that one. The last 60 clips are kept, so older replies are voiced again from their text.
-- **Hush** stops the narrator mid-sentence. "–" hides the panel; the "Talk to the DM" button
-  brings it back. Drag the title bar to move it, drag the corner to resize.
+- **The DM speaks in Foundry's chat (issue #25, Build 1):** each reply is posted at once by the
+  Gamemaster window: narration from "The DM" ("The DM (Sandbox)"), each NPC line by that NPC's
+  token on the players' scene (its portrait and speech bubble), else under its name, and dice and
+  rules lines small under their paragraph (`chat-story.js`, `story.js`). The bridge tells the
+  window of a reply over `GET /events`, so a covered or minimised window posts it within 2 s.
+- **The voice plays on each computer by itself**, from its own queue (`voice-queue.js`): replies in
+  order, each to its end. The bar beside the chat has Hush (stop and drop my queue), Skip (jump to
+  the newest reply) and "DM voice: on/off"; the Gamemaster login also has "Hush for everyone". The
+  small play button on any DM message plays it again on that computer only. A window whose sound
+  waits for a click says "Click anywhere to hear the DM"; Check Malus names any login still waiting.
+  The last 1000 clips are kept (`voice.py` `FOUNDRY_KEEP`).
+- "–" hides the panel; the "Talk to the DM" button brings it back. Drag the title bar to move
+  it, drag the corner to resize.
 - **Handouts (papers, issue #28):** when the DM hands over a letter, poster or map with a `> Handout ...`
   line, it appears in the Journal tab's Handouts folder and pops open for the players it's for, with a
   private "You receive" line in their chat. A paper the DM has only prepared is nowhere in Foundry yet.

@@ -52,6 +52,7 @@ export async function healthBlock() {
     users: game.users.filter((u) => u.name !== "Claude").map((u) => ({ name: u.name, gm: u.isGM, active: u.active, pc: pcOf(u) })),
     pcsNoPlayer: game.actors.filter((a) => a.type === "character" && !a.getFlag?.("world", "tutorialCopy") && !owners(a).length).map((a) => a.name),
     lastClip: globalThis.MalusNarrator?.lastPlayed ?? null,
+    sounds: (() => { try { return globalThis.MalusVoice?.sounds?.() ?? null; } catch { return null; } })(),   // each login's sound (chat-story.js)
     soundscape: ss ? { failure: ss.failure, playing: ss.layer2?.playing ? ss.layer2.title : null } : null,
     table: tableState(),
     space: (() => { try { return spaceHealth(); } catch { return null; } })(),   // the sandbox's date parking (space.js)

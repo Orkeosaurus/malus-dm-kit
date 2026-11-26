@@ -2,7 +2,8 @@
 
 Each paragraph is a beat; long narration is split at sentence ends; every tagged NPC
 line ({Name} "words") becomes its own beat with a speaker name. Lines starting with ">"
-(dice and rules) ride along on the beat before them, shown but not spoken.
+(dice and rules) ride along on the beat before them, shown but not spoken. Each beat carries "para", the
+paragraph it came from (issue #25 Build 1: a paragraph is one chat message, an NPC line its own).
 """
 import re
 
@@ -25,9 +26,9 @@ def _chunks(text, limit=BEAT_CHARS):
 
 
 def split_beats(text):
-    """Return [{"speaker", "text", "say", "rules"?}]; "say" is what the voice reads."""
+    """Return [{"speaker", "text", "say", "para", "rules"?}]; "say" is what the voice reads."""
     beats = []
-    for para in re.split(r"\n\s*\n", text.strip()):
+    for n, para in enumerate(re.split(r"\n\s*\n", text.strip())):
         lines = [l.strip() for l in para.split("\n") if l.strip()]
         rules = [l.lstrip(">").strip() for l in lines if l.startswith(">")]
         body = " ".join(re.sub(r"^#+\s*", "", l) for l in lines
@@ -49,4 +50,6 @@ def split_beats(text):
                 beats[-1]["rules"] = "\n".join(rules)
             else:
                 beats.append({"speaker": None, "text": "", "say": "", "rules": "\n".join(rules)})
+        for b in beats[first:]:
+            b["para"] = n
     return beats
