@@ -570,8 +570,6 @@ class DeskCase(unittest.TestCase):
         B.subprocess.Popen, B.subprocess.run = popen, run
         self.d = B.DM(self.MODE)
         self.d._render_beats = lambda clip, beats: None
-        self.d.play_beat = lambda i, b: None
-        self.d.play_whole = lambda i: None
         self.d.state.update(session_id="dm-sess", last_used=time.time() - 60,
                             history=[{"role": "player", "text": "[As Miri (Tutorial), played by Sable] I ask Udo for my coin.",
                                       "t": time.time() - 120},
@@ -927,7 +925,6 @@ class Review(DeskCase):
         self.assertEqual(kinds[kinds.index("fight") + 1:], ["player"])     # the DM's own line, nothing of the desk's
 
     def test_a_beat_shown_before_a_failure_is_not_told_twice(self):
-        self.d.story_box = True
         self.desk_answers = ["The thug swings.", lambda proc, prompt: [said(proc, "The thug lunges at Miri."), tool(proc), "die"]]
         self.open_fight()
         self.say("[As Miri (Tutorial), played by Sable] I stab him.")
@@ -937,7 +934,6 @@ class Review(DeskCase):
         self.assertIn("The thug lunges at Miri.", prompt)
 
     def test_a_beat_shown_before_a_hand_back_is_not_told_twice(self):
-        self.d.story_box = True
         self.desk_answers = [lambda proc, prompt: [said(proc, "The thug drops his blade."), tool(proc),
                                                    said(proc, "> Fight: to the DM he yields"), result(proc)]]
         self.open_fight()

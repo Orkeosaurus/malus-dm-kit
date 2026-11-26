@@ -10,8 +10,11 @@ Source line for an answer from here: `Source: table how-to`.
 - Private: the panel's Private button sends a line to the DM alone; the others don't see or hear it, and the
   DM answers you privately. `/w gm <text>` in the chat does the same.
 - Saying "DM" in a line always reaches the DM, so ask "DM, ..." when you want the DM's own answer.
-- Panel buttons: Story box (show new replies a page at a time), Map, Replay (hear the last reply again), Hush
-  (stop the voice), Rules, Bug.
+- The DM's replies appear in Foundry's chat, an NPC's lines under that NPC's name, and are read aloud on your
+  computer. The small bar beside the chat: Hush (stop the voice), Skip (jump to the newest reply), "DM voice:
+  on/off". The play button on a DM message plays it again for you alone. "Click anywhere to hear the DM" at the
+  top of the screen means your browser is holding the sound back: click once.
+- Panel buttons: Map, Rules, Bug.
 
 ## Rolling
 - The DM asks for a test with a gold "Roll ..." button in the panel: click it. Only your own buttons show.

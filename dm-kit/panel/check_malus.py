@@ -254,6 +254,13 @@ def check_inside(c, st):
     if h.get("audioLocked"):
         warn.append("sound is blocked until someone clicks")
         fixes.append("click once anywhere in the Foundry window")
+    for snd in h.get("sounds") or []:        # each login plays the DM's voice itself (issue #25, chat-story.js)
+        if snd.get("locked") and not (h.get("audioLocked") and snd.get("name") == h.get("reportedBy")):   # said above
+            warn.append(f"{snd.get('name')}: sound is waiting for a click")
+            fixes.append(f"{snd.get('name')} clicks once anywhere in their Foundry window")
+        elif snd.get("on") is False:
+            warn.append(f"{snd.get('name')} has the DM voice off")
+            fixes.append(f"{snd.get('name')} presses \"DM voice: off\" beside the chat to hear the DM")
     ssf = (h.get("soundscape") or {}).get("failure")
     if ssf and time.time() * 1000 - float(ssf.get("t") or 0) < 6 * 3600 * 1000:
         warn.append(f"the scene music last failed ({ssf.get('why', 'unknown reason')})")

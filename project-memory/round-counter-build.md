@@ -8,7 +8,9 @@ metadata:
 
 Spec #75, brief `project-files/briefs/round-end.md` ("Build 2"), decided in #66. Pushed to main **f5134b6**
 (2026-11-26 ~22:00 UTC). **NOT PROVED: its PC step is owed**, queued after Handouts and DM in chat. Main holds it
-untested; the sync makes it live when no player is in.
+untested; the sync makes it live when no player is in. When its PC step ends, message the Token art Build 2
+thread (cmsg_01KARzM13gEMfH6PzGapfBBV5DNdLK352KfTqk1eXetFtw) that the PC is free: it goes next (coordinator, 11-26). Also tell Do-lines Build 2
+(cmsg_01KARzM13gEMfH6PzGapfBBVKzZVZTN5uYaTSrUhNEey76): it holds its push (bridge.py, dm-kit/CLAUDE.md, watch.js...) until this passes.
 
 **What it is:** `rounds-engine.js` (pure) + `rounds.js` (Foundry), loaded by round-end.js's init. A counter is an
 encounter flagged `flags["malus-narrator"].counter = {by: "code"|"dm", why, at}`, created already started (no

@@ -44,6 +44,18 @@ class Inside(unittest.TestCase):
         self.assertEqual(r["state"], "warn")
         self.assertIn("Click once", r["fix"])
 
+    def test_a_login_whose_sound_waits_for_a_click_is_named(self):
+        # issue #25 Build 1: each login plays the DM's voice itself, and tells the Gamemaster window (chat-story.js)
+        h = dict(GOOD, sounds=[{"name": "Gamemaster", "locked": False, "on": True}, {"name": "Sable", "locked": True, "on": True},
+                               {"name": "Riki", "locked": False, "on": False}, {"name": "Late", "locked": None, "on": None}])
+        r = cm.check_inside(C, st_with(h))
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("Sable: sound is waiting for a click", r["detail"])
+        self.assertIn("Riki has the DM voice off", r["detail"])
+        self.assertNotIn("Gamemaster:", r["detail"])
+        self.assertNotIn("Late", r["detail"])
+        self.assertIn("Sable", r["fix"])
+
     def test_recent_music_failure_warns(self):
         h = dict(GOOD, soundscape={"failure": {"t": time.time() * 1000 - 60000, "why": "no internet"}})
         r = cm.check_inside(C, st_with(h))

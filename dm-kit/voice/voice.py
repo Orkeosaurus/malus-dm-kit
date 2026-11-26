@@ -37,7 +37,7 @@ os.makedirs(TMP, exist_ok=True)
 DEFAULTS = {"enabled": True, "voice": "en-GB-RyanNeural", "rate": "-5%", "pitch": "-5Hz", "volume": "+0%",
             "output": "speakers",  # "speakers", "foundry" or "both"
             "foundry_data": os.path.join(os.environ.get("LOCALAPPDATA", ""), "FoundryVTT", "Data")}
-FOUNDRY_KEEP = 300  # clips left in Data\malus-narrator (kept for Replay; a reply is several beat clips)
+FOUNDRY_KEEP = 1000  # clips left in Data\malus-narrator: each DM chat message has a play button (issue #25), a reply is several beat clips
 
 
 def log(msg):
@@ -270,7 +270,7 @@ def synth(parts, mp3):
 
 def render_beats(job_path):
     """Render each beat of a DM reply to its own Foundry clip, in order, without playing them.
-    The bridge plays them one at a time as the player clicks through the dialogue box."""
+    Each login plays them from its own queue as the DM's chat messages arrive (chat-story.js, issue #25)."""
     cfg = config()
     with open(job_path, encoding="utf-8") as f:
         job = json.load(f)

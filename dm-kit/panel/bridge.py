@@ -9,9 +9,9 @@ The panel talks to http://127.0.0.1:30777:
   GET  /state        history, busy flag, status line
   POST /say          {"text": "...", "kind": "player" | "roll"}
   POST /new          start a fresh DM session
-  POST /replay       {"index": n} replay DM reply n (no index: the latest one)
-  POST /play-beat    {"index": n, "beat": b} voice one page of DM reply n (the dialogue box)
-  POST /stop-voice   stop the narrator mid-sentence
+  GET  /events       server-sent events for the Gamemaster window: "reply" as each DM reply is in the history
+                     (events.py; issue #25 Build 1: it posts the reply in Foundry's chat, chat-story.js)
+  POST /stop-voice   stop what the narrator plays through latest.json (the opening, the pre-session test line)
   POST /ready        {"op": "start"|"answer"|"expect"|"anyway"|"cancel", ...} the ready check (ready.py);
                      "> Table: ready check[: why]" in a DM reply starts one too
   GET  /handouts     the DM's player handouts (handouts/*.json), images copied into the world
@@ -24,9 +24,9 @@ The panel talks to http://127.0.0.1:30777:
 Private whispers: the DM puts  [whisper <PC>] ... [/whisper]  blocks in a reply. The bridge
 cuts them out (they are never shown in the panel log or read aloud to the table), voices them
 as clips of their own, and the GM's Foundry client delivers each one to that player only:
-a chat whisper, a private story box on their screen and the voice on their client alone.
-Players whisper back with "kind": "whisper" (the panel's Private button, the private box's
-Reply, or a Foundry chat whisper to the GM that the GM's client forwards here).
+a chat whisper, and the voice on their client alone (whispers.js, chat-story.js).
+Players whisper back with "kind": "whisper" (the panel's Private button, or a Foundry chat
+whisper to the GM that the GM's client forwards here).
 Keeping them private (thread "Keep private messages to the DM private", 2026-11-20): a whisper sent
 from the panel goes in the panel log with the sender's user id ("by"); the panels show it to that
 sender alone (GM logins see it folded away; malus-narrator/private.js), and the line "The DM sent
@@ -241,6 +241,7 @@ import do_lines as DL  # noqa: E402
 import roster as RO  # noqa: E402
 import roll_desk as RD  # noqa: E402
 import handouts as HO  # noqa: E402
+import events as EV  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -474,7 +475,6 @@ class DM:
         self.status = "ready"
         self.turn_text = []
         self.turn_done = threading.Event()
-        self.story_box = True     # the panel says with each message whether its dialogue box is on
         # DM Helper eyes (watch.py): table events since the DM last spoke, its turns, alert timing
         self.ev_lock = threading.Lock()
         self.events = []
@@ -672,7 +672,10 @@ class DM:
             self.state["history"].append(entry)
             self.state["last_used"] = time.time()
             self._save()
-            return entry
+            count = len(self.state["history"])
+        if role == "dm":     # the Gamemaster window posts it in Foundry's chat at once (GET /events, chat-story.js)
+            HUB.publish("reply", mode=self.mode, count=count)
+        return entry
 
     def snapshot(self, since=0):
         with self.lock:
@@ -1252,13 +1255,16 @@ class DM:
         self.rebase = True
 
     def _deliver(self, text, follows=False, mark=None):
-        """One DM message to the table: the panel log, the scribe, the voice. A message that follows
-        an early beat of the same turn isn't voiced here: the panel's dialogue box asks for it when
-        the player reaches it. mark: more fields on its history entry (the roll desk's telling: desk "roll")."""
-        clip = time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else "")
+        """One DM message to the table: the history (the Gamemaster window posts it in Foundry's chat, and every
+        login plays its clips itself: issue #25 Build 1, chat-story.js), the scribe, the voice clips. A message that
+        follows an early beat of the same turn is marked "follows" (its tests join the early beat's). "voiced" lists
+        the beats with a clip, so no login waits for one that is never made. mark: more fields on its history entry
+        (the roll desk's telling: desk "roll")."""
+        clip = unique_clip(time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else ""))
         text, beats = shown_beats(text, self.mode)
         seq = self.turn_do_seq if self.turn_do_seq is not None and self.turn_do_seq == self.turn_seq else None
-        self.add("dm", text, clip=clip, beats=beats, **({"follows": True} if follows else {}),
+        voiced = voiced_beats(beats)
+        self.add("dm", text, clip=clip, beats=beats, voiced=voiced, **({"follows": True} if follows else {}),
                  **({"doSeq": seq} if seq is not None else {}), **(mark or {}))
         if SC.has_story(text):
             self.story_at = time.time()
@@ -1271,19 +1277,13 @@ class DM:
         self.turn_public.append((clip, text))     # what the table read this turn (the table hand's after-reply job)
         self.feed("dm", text=text)
         self._render_beats(clip, beats)
-        if follows:
-            return
-        if self.story_box:      # dialogue box: voice page 1, the panel asks for the rest
-            self.play_beat(len(self.state["history"]) - 1, 0)
-        else:                   # plain log: voice the whole reply once it's rendered
-            self.play_whole(len(self.state["history"]) - 1)
 
     def _early_beat(self):
         """A tool call is starting: show the text the turn already has (the story beat and the
-        question) now, so the table reads it while the tools run. Players' turns only, with the
-        dialogue box on (its queue keeps the order), never inside an open whisper block."""
+        question) now, so the table reads it while the tools run. Players' turns only (the chat
+        keeps the order), never inside an open whisper block."""
         try:
-            if (self.early_sent or self.turn_kind in ("alert", "quiet", "fix") + RF.KINDS or self.turn_whisper or not self.story_box
+            if (self.early_sent or self.turn_kind in ("alert", "quiet", "fix") + RF.KINDS or self.turn_whisper
                     or not cfg().get("early_beat", True)):   # a whisper's answer waits: it may all be private
                 return
             if self.opening is not None and self.opening.holding(time.time()):
@@ -1809,15 +1809,6 @@ class DM:
             ws.append({"t": time.time(), **w})
             del ws[:-200]                         # saved with the next history entry or turn end
 
-    def _speak(self, text, clip=None):
-        try:
-            if voice.config().get("enabled", True):
-                spoken = voice.clean(text)
-                if spoken:
-                    voice.launch(spoken, clip)
-        except Exception as e:
-            log(f"voice error: {e!r}")
-
     def _render_beats(self, clip, beats):
         """Voice every beat in the background, first beat first, into Data\\malus-narrator."""
         try:
@@ -1831,56 +1822,6 @@ class DM:
                              creationflags=0x08000000, close_fds=True)
         except Exception as e:
             log(f"beat render error: {e!r}")
-
-    def play_beat(self, index, beat):
-        """Play one beat's clip, waiting for it to finish rendering if needed.
-        A newer request (the player clicked on) cancels an older one that is still waiting."""
-        with self.lock:
-            h = self.state["history"]
-            if not (0 <= index < len(h)) or h[index]["role"] != "dm" or not h[index].get("beats"):
-                return False
-            e = h[index]
-            if not (0 <= beat < len(e["beats"])):
-                return False
-            PLAY_TOKEN[0] += 1
-            token = PLAY_TOKEN[0]
-            name = f"{e['clip']}-b{beat}"
-            silent = not voice.clean(e["beats"][beat].get("say", ""))
-
-        def run():
-            if silent:
-                voice.stop_speaking()
-                return
-            path = os.path.join(voice.foundry_dir(voice.config()), name + ".mp3")
-            for _ in range(240):                     # up to a minute for the clip to be ready
-                if PLAY_TOKEN[0] != token:
-                    return
-                if os.path.exists(path):
-                    voice.replay(name)
-                    return
-                time.sleep(0.25)
-            log(f"beat clip never appeared: {name}")
-        threading.Thread(target=run, daemon=True).start()
-        return True
-
-    def play_whole(self, index):
-        """Wait for every beat clip of reply `index`, then play the reply as one clip."""
-        with self.lock:
-            PLAY_TOKEN[0] += 1
-            token = PLAY_TOKEN[0]
-            e = self.state["history"][index]
-            spoken = [i for i, b in enumerate(e.get("beats", [])) if voice.clean(b.get("say", ""))]
-        d = voice.foundry_dir(voice.config())
-
-        def run():
-            for _ in range(480):                     # up to two minutes
-                if PLAY_TOKEN[0] != token:
-                    return
-                if all(os.path.exists(os.path.join(d, f"{e['clip']}-b{i}.mp3")) for i in spoken):
-                    self.replay(index)
-                    return
-                time.sleep(0.25)
-        threading.Thread(target=run, daemon=True).start()
 
     def _compose(self, kind, text, c, extra=None, desk=None):
         """The prompt for this turn, with the DM Helper's alerts and table digest on top.
@@ -3549,33 +3490,6 @@ class DM:
         else:
             self._together_turn(items, None)
 
-    def replay(self, index=None):
-        """Replay a DM reply: the saved clip if it's still there, otherwise voice it again."""
-        with self.lock:
-            h = self.state["history"]
-            if index is None:
-                index = max((i for i, e in enumerate(h) if e["role"] == "dm"), default=None)
-            if index is None or not (0 <= index < len(h)) or h[index]["role"] not in ("dm", "opening"):
-                return False
-            e = h[index]
-            if not e.get("clip"):
-                e["clip"] = f"dm-replay-{index}-{int(e['t'])}"
-                self._save()
-        d = voice.foundry_dir(voice.config())
-        if e.get("beats") and not os.path.exists(os.path.join(d, e["clip"] + ".mp3")):
-            # stitch the beat clips into one clip for a whole-reply replay
-            spoken = [i for i, b in enumerate(e["beats"]) if voice.clean(b.get("say", ""))]
-            parts = [os.path.join(d, f"{e['clip']}-b{i}.mp3") for i in spoken]
-            if parts and all(os.path.exists(p) for p in parts):
-                with open(os.path.join(d, e["clip"] + ".mp3"), "wb") as out:
-                    for p in parts:
-                        with open(p, "rb") as f:
-                            out.write(f.read())
-        PLAY_TOKEN[0] += 1
-        if not voice.replay(e["clip"]):
-            self._speak(e["text"], e["clip"])
-        return True
-
     def kill(self):
         p, self.proc = self.proc, None
         if p and p.poll() is None:
@@ -4179,6 +4093,34 @@ def _save_whispers(ws):
     os.replace(tmp, WHISPER_FILE)
 
 
+HUB = EV.Hub()             # news for the Gamemaster window, GET /events (issue #25 Build 1)
+CLIPS_LOCK = threading.Lock()
+CLIPS_USED = []            # the last DM messages' clip names, both modes: each message gets its own (chat-story.js posts by it)
+
+
+def unique_clip(base):
+    """A DM message's clip name, never one a message in the last while already has (two in one second)."""
+    with CLIPS_LOCK:
+        clip, n = base, 2
+        while clip in CLIPS_USED:
+            n += 1
+            clip = f"{base}-{n}"
+        CLIPS_USED.append(clip)
+        del CLIPS_USED[:-50]
+        return clip
+
+
+def voiced_beats(beats):
+    """The beats of a message that get a voice clip (<clip>-b<n>.mp3): those with words to say, while the voice is on.
+    Each login waits for these clips only (malus-narrator/story.js)."""
+    try:
+        if not voice.config().get("enabled", True):
+            return []
+    except Exception:
+        return []
+    return [i for i, b in enumerate(beats) if voice.clean(b.get("say", ""))]
+
+
 def shown_beats(text, mode):
     """A DM message and its beats as the table reads them: a stranger's voice tag shows their looks, not
     their name (npc_cards.shown)."""
@@ -4372,7 +4314,6 @@ def sandbox_reset():
 
 
 DMS = {}
-PLAY_TOKEN = [0]           # shared by both modes: only the newest play request wins
 
 
 def dm_for(mode):
@@ -4566,10 +4507,32 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _events(self):
+        """GET /events: one open connection per Gamemaster window, server-sent events (events.py). A browser
+        delivers them to a covered or minimised window at once."""
+        try:
+            after = int(self.headers.get("Last-Event-ID") or "")
+        except ValueError:
+            after = None
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.end_headers()
+        self.close_connection = True
+
+        def write(b):
+            self.wfile.write(b)
+            self.wfile.flush()
+        EV.stream(HUB, write, after=after)
+
     def do_OPTIONS(self):
         self._send(204)
 
     def do_GET(self):
+        if self.path.startswith("/events"):
+            return self._events()
         if self.path.startswith("/state"):
             q = parse_qs(urlparse(self.path).query)
             try:
@@ -4761,8 +4724,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True, "killed": desk.id})
             return self._send(200, dmi.desk_status())
         if self.path == "/say":
-            if "story_box" in data:       # a forwarded player whisper doesn't know Dustin's setting
-                dmi.story_box = bool(data["story_box"])
             dmi.say(data.get("text", ""), data.get("kind", "player"), who=data.get("from"),
                     pc=data.get("pc"), in_log=bool(data.get("in_log")),
                     chat=data.get("chat"), author=data.get("author"), user_id=data.get("user_id"),
@@ -4772,15 +4733,9 @@ class Handler(BaseHTTPRequestHandler):
             write_whisper_status(data.get("status") or {}, set(data.get("done") or []))
         elif self.path == "/new":
             dmi.new_session()
-        elif self.path == "/replay":
-            i = data.get("index")
-            dmi.replay(int(i) if i is not None else None)
-        elif self.path == "/play-beat":
-            dmi.play_beat(int(data.get("index", -1)), int(data.get("beat", 0)))
         elif self.path == "/handout-status":
             write_handout_status(data.get("status") or {}, data.get("where") if isinstance(data.get("where"), dict) else None)
         elif self.path == "/stop-voice":
-            PLAY_TOKEN[0] += 1
             voice.stop_speaking()
             for d in list(DMS.values()):
                 d.opening_hush()                    # Hush stops the opening's clip too: its theme fades
