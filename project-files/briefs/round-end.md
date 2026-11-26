@@ -357,6 +357,15 @@ with the hidden login out (the PC step's own tools need that login).
 | 7 | `> Combat: end` with a Bleeding token left | A counter is open at once; a Blinded given one round before the end comes off after one more round |
 | 8 | The DM in the loop: a PC copy left Bleeding after a fight | The DM moves rounds by line, says the odds first, and never jumps the clock |
 
+The script is `node dm-kit/build-test/round-end/test-counter.mjs` (checks 1 to 8; `--no-dm` leaves out check 8's DM
+turn), after a bridge restart and `node dm-kit/build-test/reload-gm/reload-gm.mjs --if-stale`. It works on two cast
+tokens on the sandbox hub, "RC Bleeder" and "RC Blind", and for check 8 on the sandbox copy that is in the game (played
+from the Gamemaster window). Its Do lines go through the bridge (`POST /do`) as the DM's would; `> Combat: start` and
+`end` run through `combat.js`'s `combatLine`. Check 2 records how far Foundry's clock moves for one round. The fight
+tests (`fight-engine/fight-lib.mjs`'s set-up, used by test-fight, play-fight, the fight desk and the effects tests, and
+`round-end/test-round-end.mjs`) set `MalusRounds.hold` while they run, so no counter opens under them on the hub by
+itself; their cleanup lets it go.
+
 ## Readings told to Dustin, not asked
 
 - The pass runs in whichever window is Foundry's active GM, because the system posts its cards
@@ -371,6 +380,18 @@ with the hidden login out (the PC step's own tools need that login).
 - A PC's card is pressed in its player's own window when the player is in, so a test it opens is
   theirs.
 - Moving several rounds at once stops at the round someone drops, so the table hears it.
+- Build 2: the counter opens, moves and closes in Foundry's active GM window (the hidden login whenever Malus runs),
+  where the round end's pass runs, not in the table GM's. The table GM's window hands the DM's `round` lines on to it.
+- Build 2: `> Do: round next` answers at once ("ok: round 3 is ending"); what each round's end did comes in the round
+  end's own line on the DM's next prompt, as in a fight, so moving three rounds costs the DM no extra turn.
+- Build 2: moving several rounds also stops when a PC's round-end test is still open for their player, because the
+  next round's end would close it as "did not try".
+- Build 2: closing the counter ends an encounter, so the system's end-of-encounter lists (Advantage cleared, Corruption,
+  Infection, Diseases) run as they do after a fight, and post only when something is due.
+- Build 2: a map rebuild is refused while the counter is open, as in a fight (the Scene Maker sees an encounter on the
+  scene); `> Do: round end` first. The Combat Tracker Dock may show the counter as an encounter.
+- Build 2: each round moved moves Foundry's game clock by its round time, as the tracker's next-round button does
+  (check 2 of the PC step records the seconds).
 
 ## What Build 1's first PC step found (2026-11-26, at 2ef8665)
 

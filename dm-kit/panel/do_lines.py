@@ -6,6 +6,11 @@ The story DM writes a small Foundry change as one line in its reply instead of c
     > Do: sheet Miri, corruption +1               > Do: xp Gundrik, +100, the session
     > Do: DM Helper accounts {"op": "add", "kind": "debt", "text": "12 shillings owed to Otto", "who": "Otto"}
 
+    > Do: round next 3                            > Do: round start picking the lock
+
+"> Do: round ..." is the round counter outside a fight (issue #75 Build 2, brief project-files/briefs/round-end.md):
+start <why>, add <token>, next [N], end; malus-narrator/rounds.js runs it.
+
 "> NPC: <who>, doing ...; next ...; when ..." and "> Move: <who> to <place>, ..." (issue #24) are cut and sent the same way, in
 the order written, as forms "npc" and "move" that npc.js runs; only their shape is checked here.
 
@@ -204,8 +209,8 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, and a macro '
-                'action ("DM Helper accounts {...}")')
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, and a '
+                'macro action ("DM Helper accounts {...}")')
 
 
 def _macro(macro, action, rest, registry, mode):
@@ -352,8 +357,39 @@ def _xp(rest):
                                    "reason": re.sub(r"\s+", " ", parts[2]).strip()}}
 
 
+ROUND_MAX = 10                       # rounds one line moves at most (rounds-engine.js MAX_ROUNDS)
+ROUND_FORM = ('write it as "round start <why>", "round add <token>", "round next" (or "round next 3") or "round end"')
+
+
+def _round(rest):
+    """The round counter outside a fight: start <why>, add <token>, next [N], end."""
+    word, _, more = rest.strip().partition(" ")
+    op, more = word.lower().rstrip(":,"), more.strip()
+    if op in ("start", "open", "begin"):
+        why = re.sub(r"\s+", " ", more).strip(" ,.:") or None
+        return {"form": "round", "args": {"op": "start", "why": why}}
+    if op in ("add", "join"):
+        name = clean_name(more)
+        if not name:
+            return _err('write it as "round add <token name>"')
+        return {"form": "round", "args": {"op": "add", "token": name}}
+    if op in ("next", "on", "move"):
+        m = re.match(r"^(\d+)?\s*(?:rounds?)?$", more, re.I)
+        if not m:
+            return _err('write it as "round next" or "round next 3"')
+        n = int(m.group(1) or 1)
+        if not 1 <= n <= ROUND_MAX:
+            return _err(f"one line moves 1 to {ROUND_MAX} rounds")
+        return {"form": "round", "args": {"op": "next", "n": n}}
+    if op in ("end", "stop", "close", "over"):
+        if more:
+            return _err('"round end" takes nothing after it')
+        return {"form": "round", "args": {"op": "end"}}
+    return _err(ROUND_FORM)
+
+
 SHORT = {"condition": _condition, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp}
+         "sheet": _sheet, "xp": _xp, "round": _round}
 
 
 # ---------- what came back ----------

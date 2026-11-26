@@ -22,6 +22,7 @@
 // refresh the DM's conversation, and for when the table must be told what the characters see (scene.py).
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { playsNameOf } from "./party.js";
+import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 const BRIDGE = "http://127.0.0.1:30777";
 const YARDS_PER_PX = 2 / 100;            // Malus maps: gridless, 2 yards per 100 px
 const NOTE_RANGE_YD = 10;
@@ -248,7 +249,7 @@ function stateChanged() { stateDirty = true; soon(); }
 // ("tutorial" = the sandbox), whether a started fight is on it, and the world time in seconds.
 function tableState() {
   const active = game.scenes.active;
-  const combat = !!game.combats?.find?.((c) => c.started && (!c.scene || c.scene.id === active?.id));
+  const combat = !!game.combats?.find?.((c) => isFight(c) && (!c.scene || c.scene.id === active?.id));
   // each PC's "In view" block there, walls only (view.js): the turn a fight starts on carries everyone's
   let views = {};
   try { views = globalThis.MalusView?.tableViews?.() ?? {}; } catch (e) { console.warn("DM Helper watch | in view", e); }

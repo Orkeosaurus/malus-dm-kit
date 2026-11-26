@@ -200,9 +200,10 @@ export async function initLog() {
   Hooks.on("createWall", (w, o, userId) => { remember(w); write(`[${who(userId)}] created ${w.door ? "door" : "wall"} ${w.id} on ${sceneOf(w)}`); });
   Hooks.on("updateWall", wallUpdate);
   Hooks.on("deleteWall", (w, o, userId) => write(`[${who(userId)}] deleted wall ${w.id} on ${sceneOf(w)}`));
-  Hooks.on("createCombat", (c, o, userId) => { remember(c); write(`[${who(userId)}] combat started on ${c.scene?.name ?? "?"}`); });
+  const counter = (c) => !!c?.flags?.["malus-narrator"]?.counter;   // the round counter outside a fight (#75 Build 2)
+  Hooks.on("createCombat", (c, o, userId) => { remember(c); write(`[${who(userId)}] ${counter(c) ? "round counter opened" : "combat started"} on ${c.scene?.name ?? "?"}`); });
   Hooks.on("updateCombat", combatUpdate);
-  Hooks.on("deleteCombat", (c, o, userId) => write(`[${who(userId)}] combat ended after round ${c.round}`));
+  Hooks.on("deleteCombat", (c, o, userId) => write(`[${who(userId)}] ${counter(c) ? "round counter closed" : "combat ended"} after round ${c.round}`));
   for (const t of GENERIC) generic(t);
 
   Hooks.on("userConnected", (u, on) => write(`${u.name} ${on ? "logged in" : "logged out"}`));

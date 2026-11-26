@@ -1219,10 +1219,13 @@ switch (act) {
     }
     const doors = scene.walls.filter(w => w.door && w.ds !== 0);
     out.push("Doors open or locked: " + (doors.map(w => `"${doorName(w)}" ${w.ds === 1 ? "open" : "locked"}`).join("; ") || "none (all closed)") + ".");
-    const combat = game.combats.find(c => c.started && c.scene?.id === scene.id);
+    // the round counter outside a fight (Malus Narrator rounds.js, issue #75 Build 2) is an encounter but no fight
+    const counter = (() => { try { return globalThis.MalusRounds?.statusLine?.(scene) ?? null; } catch (e) { return null; } })();
+    const combat = game.combats.find(c => c.started && c.scene?.id === scene.id && !c.flags?.["malus-narrator"]?.counter);
     if (combat) out.push(`Combat: round ${combat.round}, turn: ${combat.combatant?.name ?? "?"}. Order: ` +
       combat.turns.map(c => `${c.name} ${c.initiative ?? "-"}${c.defeated ? " (defeated)" : ""}`).join(", ") + ".");
     else out.push("Combat: none.");
+    if (counter) out.push(counter);
     const ws = (game.journal.getName(JOURNAL)?.getFlag("world", "dmHelperWatches") ?? []).filter(w => !w.spent && (!w.scene || w.scene === scene.id));
     out.push("Armed watches here: " + (ws.map(w => `${w.id} "${w.label}"`).join(", ") || "none") + ".");
     const hj = game.journal.getName(JOURNAL);
@@ -1359,12 +1362,23 @@ switch (act) {
     if (!Number.isFinite(secs) || secs === 0) return "pass needs days, hours or minutes (negative numbers go back)";
     if (Math.abs(secs) > 400 * DAYS.S) return `Refused: that is more than 400 days (${Math.round(secs / DAYS.S)}). Check the number; a real jump that long goes in parts.`;
     if (!clockIsMine()) return otherClock();
+    // rounds still count (issue #75 Build 2, #66 answer 4): Bleeding, Poisoned, Ablaze, Stunned, Broken, Blinded, Deafened or a
+    // real Fear on the players' map, in a fight or out of one. The clock does not jump over them; an open round counter
+    // with nothing ticking closes as the time passes.
+    const RD = globalThis.MalusRounds;
+    let ticks = "";
+    try { if (secs > 0 && RD?.ticking) ticks = RD.ticking(SPACE); } catch (e) { /* the round counter not loaded */ }
+    if (ticks) return `Refused: rounds still count on the players' map: ${ticks}. Outside a fight, move them with "> Do: round next" ` +
+      `(or "next 3"); in a fight, with its "> Combat:" lines; or take a Condition off when a rule ends it. Then pass.`;
+    let closed = null;
+    try { if (secs > 0 && RD?.closeIdle) closed = await RD.closeIdle(SPACE); } catch (e) { /* nothing to close */ }
     const j = await journal();
     const from = game.time.worldTime, toDay = dayOf(from + secs);
     const t = timeOf(j);
     const last = Number.isFinite(t?.lastDay) ? t.lastDay : dayOf(from);
     const dayLines = toDay > last ? await runDays(j, last, toDay, null, true) : [];
     const note = toDay < last ? [`Time moved back to ${dateText(toDay)}: nothing offstage or in the wage ledger was undone.`] : [];
+    if (closed != null) note.push(`The round counter closed after round ${closed}: nothing on it ticked.`);
     // carried lights (lights that burn down, 2026-11-23): what burns through a stretch of an hour or more is named
     // first; each light that went low or out is settled before the clock moves (so lights.js on the table GM's
     // window finds nothing left to say) and its line goes among the day lines in date order

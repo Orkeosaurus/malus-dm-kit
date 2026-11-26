@@ -631,6 +631,7 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   lets you Disengage. Code moves it for attacks and rounds, and takes it all when a Condition comes
   on or Wounds are lost. Yours by hand: +1 for an Assess or defeating an important NPC, -1 for
   ending a round outnumbered.
+- **Rounds outside a fight** are the round counter's (see "Rounds outside a fight"), never a fight.
 - **A round's end is code's (2026-11-26):** it presses the Bleeding, Poisoned and Ablaze cards and
   rolls each NPC's Stunned, Poisoned and Fear test in the open, and a `[Round end, from the DM
   Helper ...]` line says what happened: tell it, and never apply any of it again (no `> Damage:` for
@@ -723,6 +724,29 @@ you hear it at once.
   or its link: it can be taken twice.
 - Never set a bare "fear" status: a real Fear (the Extended Test the system's Fear gives) opens its
   own test each round; a bare status does nothing.
+
+## Rounds outside a fight (the round counter, 2026-11-26)
+When something that counts rounds is on someone on the players' map and no fight runs there (Bleeding,
+Poisoned, Ablaze, Stunned, Broken, Blinded, Deafened, a real Fear), code opens the round counter by
+itself, with the PCs in the game on that map and each NPC with something ticking, and tells you on
+your next prompt: `[Round counter, from the DM Helper: open on "<map>" at round 1, because Bandit 2 is
+Bleeding. On it: ...]`. It is no fight: no initiative, no turns, no Advantage, no fight music. The
+players see one quiet strip ("Round 1 · Bandit 2: Bleeding"). Each of its rounds ends as a fight's
+does (see "The round's end"), and its line says "on the round counter".
+- Only you move it, when the story's time moves (the party works on the dying man, a lock is picked,
+  they run): `> Do: round next`, or `> Do: round next 3` for several. Several stop after a round in
+  which someone fell or died, or that left a PC's round-end test open for its player. Each round's
+  end comes as its own line.
+- **Fair warning first.** Before you move a round that rolls for a PC (Bleeding at 0 Wounds: Up in
+  Arms gives a 10% chance of death a round for each Bleeding), say the odds in one `> ` line and let
+  the players act. Never move rounds past a PC's chance to act.
+- `> Do: round start <why>` opens it by your word when a test runs against the clock with nothing
+  ticking; then it stays until `> Do: round end`. `> Do: round add <token>` puts someone on it. A
+  counter code opened closes by itself once nothing on it ticks.
+- The game clock does not jump while something ticks: `pass` is refused, naming what ticks. Move the
+  rounds, or take a Condition off when a rule ends it (a Heal test, `> Do: condition ..., off`).
+- A fight that breaks out takes the counter over: `> Combat: start ...` as ever; the round count
+  carries on. When a fight ends with something still ticking, the counter opens at once.
 
 ## Party size and hirelings
 - No free companions: never invent an NPC who just tags along, and don't push hirelings on
@@ -859,6 +883,7 @@ Gamemaster window. One change per line.
 | `> Do: light <light id>, off \| on` | a light that is part of the map (one someone carries is the Scene Maker's `light`) |
 | `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption> <N>` | sets the value; `+N` or `-N` changes it |
 | `> Do: xp <actor>, +<N>, <reason>` | adds XP: the total and the log entry in one update |
+| `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (see "Rounds outside a fight") |
 | `> Do: <macro> <action> {<its args as JSON>}` | the same args you would give `execute-macro`, for the actions below |
 
 Macro actions a line runs (`hand/do.json`): DM Helper `accounts` (add, close, edit, give), `watch` (add),
@@ -1322,7 +1347,8 @@ What do you do?
 Foundry keeps the Imperial calendar (Calendaria, "Imperial (Warhammer)"). Campaign start:
 12 Brauzeit 2512 IC, 08:00. `get-world-time` reads the date. Move time with the DM Helper's
 `pass`, not `advance-world-time`: `execute-macro {macroId: "DM Helper", args: {action: "pass",
-hours: 8}}` (`days`, `hours`, `minutes`; negative goes back; over 400 days is refused as a typo).
+hours: 8}}` (`days`, `hours`, `minutes`; negative goes back; over 400 days is refused as a typo;
+refused while rounds still count, see "Rounds outside a fight").
 Its answer gives the new date and time and, in date order, every offstage clock step reached
 and every wage event (payday tomorrow, owed today, a missed payday). Use those lines to decide
 what the party finds and who asks for pay; never read them out. Going back undoes nothing. If

@@ -30,6 +30,8 @@
 //     nothing instead of none.
 // The rules themselves are the system's: code presses and answers, it does not redo them. The two it adds are Poisoned's
 // Endurance Test (the system never asks for it) and opening a relayed Stunned or Fear test in the PC's own window.
+// The round counter outside a fight (Build 2, rounds.js) is an encounter like any other to this file: its rounds end here
+// the same way, the DM's line says "on the round counter", and the hook "malusRoundEnd" tells rounds.js each pass is done.
 // Rule Zero: no PC's test is ever rolled by code. Dice are open. Campaign-neutral: no scene, actor or plot name here.
 // Pure parts: round-end-engine.js (tools/test/round-end.test.mjs). PC step: dm-kit/build-test/round-end/.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
@@ -37,8 +39,10 @@ import { take } from "./taken.js";
 import { inGame, playersOf, gmPC, isTutorialCopy } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import * as E from "./round-end-engine.js";
+import { isCounter } from "./rounds-engine.js";
+import { initRounds } from "./rounds.js";
 
-export const BUILD = "round-end 2026-11-26, script guard";
+export const BUILD = "round-end 2026-11-26, round counter";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // the times the pass keeps (the node tests shorten them): quiet, ask, press from the engine; cap: a pass ends by then
@@ -525,8 +529,13 @@ async function finish(p) {
     const x = p.people.get(id) ?? {};
     people.push({ ...x, name: b.name, before: b, after: after.get(id) ?? b });
   }
-  const line = E.factsLine({ round: p.round, people, labels: labels() });
+  const line = E.factsLine({ round: p.round, people, labels: labels(), counter: isCounter(p.combat) });
   say(`finished round ${p.round}: ${line ?? "no line"}`);
+  // the round counter (rounds.js) waits on this to move its next round, and to close once nothing ticks
+  const fellList = people.map((x) => ({ name: x.name, how: E.fell(x) })).filter((x) => x.how);
+  const openList = people.filter((x) => (x.open ?? []).length).map((x) => x.name);
+  try { globalThis.Hooks?.callAll?.("malusRoundEnd", { combatId: p.combat.id, round: p.round, fell: fellList, open: openList, line }); }
+  catch (e) { console.warn("Malus round end | hook", e); }
   if (line) await tell(p, line, E.urgent(people));
 }
 async function late(p, cb, m) {
@@ -634,6 +643,7 @@ export function initRoundEnd() {
   G().socket.on(CHANNEL, onSocket);
   try { R.patched = patchSystem(globalThis.CONFIG?.Actor?.documentClass?.prototype); }
   catch (e) { console.error("Malus round end | the system patch failed", e); }
+  try { initRounds(); } catch (e) { console.error("Malus round end | the round counter failed to load", e); }
   globalThis.MalusRoundEnd = Object.assign(R, {
     passes: () => [...passes.values()].map((p) => ({ combatId: p.combat.id, round: p.round, done: p.done, queue: p.queue.length, pressing: p.pressing })),
     armed: () => [...armed].map(([id, a]) => ({ id, ...a })),

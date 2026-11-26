@@ -21,6 +21,7 @@
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC, playsNameOf, playersOf } from "./party.js";
 import * as R from "./npc-rules.js";
+import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 
 export const BUILD = "npc-state 2026-11-26";
 const BRIDGE = "http://127.0.0.1:30777";
@@ -88,7 +89,7 @@ export const allowanceOf = (actor) => { const f = actorFacts(actor); return R.al
 
 // ---------------------------------------------------------------- the fight's state
 export function fightOn(scene) {
-  return G()?.combats?.find?.((c) => c.started && (c.scene?.id ?? c.sceneId) === scene?.id) ?? null;
+  return G()?.combats?.find?.((c) => isFight(c) && (c.scene?.id ?? c.sceneId) === scene?.id) ?? null;
 }
 const nowOf = (c) => (c ? { combat: c.id, round: num(c.round), turn: num(c.turn) } : null);
 export function engagedRecord(combat) { return combat?.getFlag?.("world", ENGAGED) ?? combat?.flags?.world?.[ENGAGED] ?? {}; }

@@ -10,10 +10,15 @@
 //    and runs them on Foundry's combat tracker: adds the tokens (the PCs on the scene who are in the game join),
 //    rolls initiative by the WFRP4e system rule, starts it, moves turns. After "start" (and
 //    "add") it tells the DM the initiative order, so the DM knows who acts first.
+// The round counter outside a fight (rounds.js, issue #75 Build 2) is an encounter too, but no fight: no banner, no turn
+// card, no voice for it. "> Combat: start" on a scene whose counter is open takes that encounter over: the flag comes off,
+// the named tokens join, initiative is rolled for everyone on it, the round count carries on. The other "> Combat:" lines
+// do nothing on a counter: "> Do: round" lines move it.
 const BRIDGE = "http://127.0.0.1:30777";
 const VOICE = "malus-combat/";
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame } from "./party.js";
+import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
 // Turn clips: turn-<first name>.mp3 for each PC (foundry\build-combat-voice.py <first names> makes them);
 // a PC without one gets the card only. Who is a PC comes from Foundry (party.js).
 const LINE = /^\s*>\s*Combat\s*:\s*(.*)$/gim;
@@ -27,7 +32,7 @@ const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmP
 
 // ---------------------------------------------------------------- what everyone sees
 function current() {
-  const c = game.combats?.find((x) => x.active && x.started) ?? game.combats?.find((x) => x.started && x.scene?.id === canvas?.scene?.id);
+  const c = game.combats?.find((x) => x.active && isFight(x)) ?? game.combats?.find((x) => isFight(x) && x.scene?.id === canvas?.scene?.id);
   return c ?? null;
 }
 
@@ -128,7 +133,7 @@ function announce() {
   if (!now) return;
   const mine = isMine(now);
   const who = nameOf(now);
-  flash(mine ? "Your turn" : `${who}'s turn`, fresh ? "The fight begins · Round 1" : newRound ? `Round ${c.round}` : (mine ? who : ""), mine);
+  flash(mine ? "Your turn" : `${who}'s turn`, fresh ? `The fight begins · Round ${c.round || 1}` : newRound ? `Round ${c.round}` : (mine ? who : ""), mine);
   const first = who.split(/\s+/)[0].toLowerCase();
   const turnClip = shown(now) && isPartyPC(now.actor) ? `turn-${first.replace(/[^a-z0-9-]/g, "")}` : "turn-enemy";
   say(fresh ? "start" : null, newRound && c.round <= 12 ? `round-${c.round}` : null, turnClip);
@@ -261,6 +266,9 @@ export function sheetText(c, npc = globalThis.MalusNPC) {
   return sheets.length ? `\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${sheets.join("\n")}` : "";
 }
 
+// one "> Combat:" line run here, its note returned and not sent (the round counter's PC step, build-test/round-end/
+// test-counter.mjs, runs "start" and "end" in the hidden login this way)
+export const combatLine = (cmd) => run(cmd);
 async function run(cmd) {
   const [verb, ...rest] = cmd.split(/\s+/);
   const arg = rest.join(" ").replace(/^[:\-]\s*/, "");
@@ -270,19 +278,30 @@ async function run(cmd) {
   let c = combatOn(scene);
 
   if (v === "start" || v === "begin") {
-    const fresh = !c;
+    const fresh = !c, counter = isCounter(c);
     if (!c) c = await Combat.implementation.create({ scene: scene.id, active: true });
+    // the round counter becomes the fight: the flag off first, so the banner, the engine and the music take it as one
+    if (counter) await c.update({ [`flags.${SCOPE}.counter`]: null });
     const all = !arg || /^(all|everyone|everybody)$/i.test(arg);
     const { made, missing, away } = await addTokens(c, scene, all ? [] : words(arg), all);
-    await readyArms(actorsOf(made));
+    await readyArms(actorsOf(counter ? [...c.combatants] : made));   // the counter's NPCs come into the fight loaded too
     await rollFor(c, c.combatants.filter((cb) => cb.initiative == null).map((cb) => cb.id));
     if (!c.started) { await c.update({ turn: 0 }); await c.startCombat(); }
-    else if (!c.active) await c.activate();
+    else {
+      if (counter) await c.update({ turn: 0 });   // the first in the order acts; the round number carries on
+      if (!c.active) await c.activate();
+    }
     if (!c.combatants.size) return "Combat could not start: no tokens on the scene matched.";
     const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")} (place it first, then use "> Combat: add Name").` : "";
-    return `${fresh ? "Combat started" : `Combat was already running; ${made.length} joined`}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${awayText(away)}${sheetText(c)}`;
+    const head = fresh ? "Combat started" : counter ? `Combat started on the round counter's encounter (${made.length} joined; its round count carries on)`
+      : `Combat was already running; ${made.length} joined`;
+    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${awayText(away)}${sheetText(c)}`;
   }
   if (!c) return `"> Combat: ${cmd}" did nothing: no combat is running on ${scene.name}. Use "> Combat: start ..." first.`;
+  if (isCounter(c)) {
+    return `"> Combat: ${cmd}" did nothing: no fight runs on ${scene.name}, only the round counter ("> Do: round next" moves it, ` +
+      `"> Do: round end" ends it; "> Combat: start ..." makes it a fight).`;
+  }
 
   switch (v) {
     case "next": {

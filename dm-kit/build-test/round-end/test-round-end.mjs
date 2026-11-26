@@ -246,6 +246,7 @@ async function sweep() {
   for (const c of game.combats.filter((c) => c.getFlag("world", "roundEndTest"))) { try { await c.delete(); } catch {} }
   MalusRoundEnd.quiet = false;
   MalusRoundEnd.forced = [];
+  if (globalThis.MalusRounds) MalusRounds.hold = false;
   try { await MalusFight.ask("quiet", false); } catch {}
   return { combats: game.combats.filter((c) => c.getFlag("world", "roundEndTest")).length };
 }
@@ -304,7 +305,9 @@ if (W.build !== BUILD) { console.log(`FAIL this login runs round end ${W.build ?
 info(`round end ${W.build} here; game.users.activeGM = ${W.activeGM}; first GM in = ${W.firstGM}; GMs in: ${W.gmsIn.join(", ")}`);
 if (W.activeGM !== W.self) { console.log(`FAIL Foundry's active GM is ${W.activeGM}, not this login: the pass runs there, so this script cannot read it`); process.exit(1); }
 if (W.gmsIn.length < 2) info("only the hidden login is in: checks 2 and 8 speak for this window alone");
-await ev("(MalusRoundEnd.quiet = true, MalusRoundEnd.lines = [], true)");
+// the round counter (#75 Build 2) opens nothing by itself here while this runs: setUp hangs Conditions before it makes
+// its encounters, and a counter it opened on the hub would stop the set-up. sweep() lets it go.
+await ev("(MalusRoundEnd.quiet = true, MalusRoundEnd.lines = [], globalThis.MalusRounds && (MalusRounds.hold = true), true)");
 try { await ev(`MalusFight.ask("quiet", true)`, 20000); } catch (e) { info(`the engine's window did not answer (${e.message}): check 6 will fail`); }
 
 let S = null, copy = null;

@@ -221,7 +221,7 @@ function actor(id, name, { type = "npc", wounds = 10, owners = [], conds = [], t
   for (const c of conds) a.effects.push({ ...c, parent: a });
   return a;
 }
-let onSocket = null;   // the module's socket listener (set once, at init)
+const onSockets = [];  // the module's socket listeners (set once, at init; Foundry keeps every one, as here)
 function setWorld({ me, users, actors, combat }) {
   const sent = [];
   const us = coll(users);
@@ -232,9 +232,9 @@ function setWorld({ me, users, actors, combat }) {
     settings: { get: () => "" }, i18n: { localize: (k) => L10N[k] ?? k },
     wfrp4e: { config: { conditions: { bleeding: "Bleeding", poisoned: "Poisoned", stunned: "Stunned", ablaze: "Ablaze", prone: "Prone",
       unconscious: "Unconscious", fatigued: "Fatigued", blinded: "Blinded" } } },
-    socket: { emit: (ch, m) => sent.push(m.roundEnd), on: (ch, f) => { onSocket = f; } },
+    socket: { emit: (ch, m) => { if (m.roundEnd) sent.push(m.roundEnd); }, on: (ch, f) => { onSockets.push(f); } },
   };
-  return { sent, socket: (m) => onSocket?.({ roundEnd: m }) };
+  return { sent, socket: (m) => onSockets.forEach((f) => f({ roundEnd: m })) };
 }
 const posted = [];
 globalThis.fetch = async (url, o) => { posted.push({ url, body: JSON.parse(o.body) }); return { json: async () => ({}) }; };

@@ -121,6 +121,9 @@ export const campaign = () => inPage(() => game.actors.filter((a) => a.type === 
 export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, tracker }) => {
   const ft = window.__ft, hub = ft.hub();
   if (!hub) return { error: "no sandbox hub (the Sandbox setup build makes it)" };
+  // the round counter (#75 Build 2) opens nothing by itself in this window while the test runs: a Bleeding Bandit left
+  // when its fight ends would open one on the hub, and the next run would find it there. backToStart lets it go.
+  if (globalThis.MalusRounds) MalusRounds.hold = true;
   if (game.scenes.active?.id !== hub.id) {
     await hub.activate();
     for (let i = 0; i < 60 && !game.journal.getName("DM Helper")?.getFlag("world", "dmHelperParked"); i++) await ft.sleep(250);
@@ -164,6 +167,7 @@ export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, trac
   // the DM's "> Combat: start" takes it; #33's second PC step found one)
   const others = game.combats.filter((c) => c.scene?.id === hub.id && !c.getFlag("world", "fightTest") && (c.started || c.combatants.size));
   const idle = game.combats.filter((c) => c.scene?.id === hub.id && !c.started && !c.combatants.size).map((c) => c.id);
+  if (others.some((c) => c.getFlag("malus-narrator", "counter"))) return { error: `the round counter is open on ${hub.name}: "> Do: round end" there first, then run this again` };
   if (others.length) return { error: `a fight is already on the tracker on ${hub.name}: end it there first, then run this again` };
   for (const c of game.combats.filter((c) => c.scene?.id === hub.id && c.getFlag("world", "fightTest"))) await c.delete();
   if (tracker) {
@@ -294,4 +298,5 @@ export async function backToStart(prevScene, { keep = false } = {}) {
     await inPage(async (id) => { await game.scenes.get(id)?.activate(); for (let i = 0; i < 60 && game.journal.getName("DM Helper")?.getFlag("world", "dmHelperParked"); i++) await window.__ft.sleep(250); }, prevScene.id);
     info(`the table is back on ${prevScene.name}`);
   }
+  await inPage(() => { if (globalThis.MalusRounds) MalusRounds.hold = false; return true; });
 }

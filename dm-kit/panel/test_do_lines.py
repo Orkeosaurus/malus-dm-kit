@@ -142,6 +142,19 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("error", self.p("xp Gundrik, +100"))
         self.assertIn("error", self.p("xp Gundrik, +0, nothing"))
 
+    def test_round(self):
+        # the round counter outside a fight (issue #75 Build 2): start <why>, add <token>, next [N], end
+        self.assertEqual(self.p("round start picking the lock"), {"form": "round", "args": {"op": "start", "why": "picking the lock"}})
+        self.assertEqual(self.p("round start")["args"], {"op": "start", "why": None})
+        self.assertEqual(self.p("round add **Bandit 2**")["args"], {"op": "add", "token": "Bandit 2"})
+        self.assertEqual(self.p("round next")["args"], {"op": "next", "n": 1})
+        self.assertEqual(self.p("round next 3")["args"], {"op": "next", "n": 3})
+        self.assertEqual(self.p("round next 3 rounds")["args"], {"op": "next", "n": 3})
+        self.assertEqual(self.p("round end")["args"], {"op": "end"})
+        for bad in ("round", "round next 11", "round next 0", "round next soon", "round add", "round end now", "round sideways"):
+            self.assertIn("error", self.p(bad), bad)
+            self.assertFalse(self.p(bad)["refused"], bad)
+
     def test_not_a_form(self):
         r = self.p("teleport Bandit 2, the roof")
         self.assertIn("not a Do line", r["error"])
