@@ -14,7 +14,7 @@ Moved here from the MEMORY.md index on 2026-11-21 (thread "Open issues for the q
 1. dm-fresh-conversations #31 (PC step PASSED 2026-11-21; live; a real night's report owed)
 2. dm-in-chat Build 3 #25 (what players see; PC step PASSED 2026-11-21 at e804033, live)
 3. session-opening #27 (LIVE: on main, PC step PASSED 2026-11-23 at 904cf07: [[session-opening-build]])
-4. token placement Build 1 #2
+4. token placement Build 1 #2 (PASSED 2026-11-26 at b3bee11, live: [[token-placement-build]])
 5. fights-by-code #32 (PASSED 2026-11-23 at ef7981e, live, closed)
 6. NPC state/movement Build 1 #24
 7. haiku-fights-and-help #33 (PASSED 2026-11-23 on the tenth run at 014f45c, closed; its part B was built with #35)
