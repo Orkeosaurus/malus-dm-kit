@@ -1,9 +1,9 @@
 ---
 name: foundry-automation-map
-description: Wayfinder map #60 "let the system do every rule it can" (2026-11-24): Dustin's five "recc" answers, its tickets (#65 closed, #68 to #73 open), what the #64/#67 PC step found (2026-11-25), where findings go
+description: Wayfinder map #60 "let the system do every rule it can" (2026-11-24): Dustin's five "recc" answers, its tickets (#61 to #68 closed, #69 to #73 open, spec #75), what the #64/#67 PC step found (2026-11-25), where findings go
 metadata:
   type: project
-  modified: 2026-11-25T08:30:00.000Z
+  modified: 2026-11-26T09:30:00.000Z
 ---
 
 Thread "Use more of Foundry's built-in automation" (2026-11-24), from a post "buy the Core Rules module, it
@@ -19,11 +19,11 @@ usage, then fewer clicks. 5. Every part of play; magic and Psychology first, mon
 **Tickets (GitHub, map #60):** CLOSED: #61 (system outside attacks: little applied by itself, cards wait for a
 click, 15 bugs read, bug 9 = Blood Rot #49), #62 (DM does almost every rule by hand), #63 (GM Toolkit's Advantage
 hooks overlap fight.js), #66 (ROUND COUNTER, Dustin 11-25 "all rec": the tracker outside a fight whenever a rule
-counts rounds; only the DM moves rounds), #64 and #67 (below), #65 (11-25: the takeover list,
-`takeover-list.md`, 21 ranked rows; graduated the per-part grilling tickets). OPEN: #68 who answers the system's
-cards and NPC test windows, with Dustin in thread "Fix round-end and NPC card handling" ([[round-end-design]]);
-then, each blocked by #68: #69 Psychology, #70 Corruption and mutation, #71 magic and prayers, #72 disease,
-poison, injuries, healing (takes #49 in); #73 tests by hand, session start, money (with #54). No ticket for XP,
+counts rounds, not for a timed spell alone; only the DM moves rounds), #64 and #67 (below), #65 (11-25: the takeover list,
+`takeover-list.md`, 21 ranked rows; graduated the per-part grilling tickets). #68 (11-26: our code presses and rolls for NPCs, a PC's tests stay the
+player's; brief round-end.md, spec #75, [[round-end-design]]). OPEN, unblocked: #69 Psychology, #70 Corruption
+and mutation, #71 magic and prayers, #72 disease, poison, injuries, healing (takes #49 in), #73 tests by hand,
+session start, money (with #54). No ticket for XP,
 character creation, Endeavours. Tickets carry a `Type:` line (no wayfinder:<type> labels).
 
 **#64/#67 PC step, 2026-11-25 (findings 8894680; probes in dm-kit/build-test/foundry-automation/):**
