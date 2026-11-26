@@ -1,0 +1,174 @@
+// Tests for the Scene Maker's placement actions (dm-kit/foundry/scene-maker.js: cast, move, spot, check, where, dress),
+// token placement Build 1, spec #2, brief project-files/briefs/token-placement.md. The macro runs on a small mock of
+// Foundry: one scene (a taproom with a bar, a table and a locked store room), the files it fetches read from the repo.
+// The engine itself is proved in placement.test.mjs; the real check is dm-kit/build-test/token-placement/ in the PC step.
+// Run anywhere with Node 18+:  node --test tools/test/*.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const SRC = readFileSync(path.join(ROOT, "dm-kit/foundry/scene-maker.js"), "utf8");
+const FILES = { "placement.js": "dm-kit/foundry/placement.js", "placement-roles.json": "dm-kit/foundry/placement-roles.json",
+  "prop-library.json": "dm-kit/foundry/prop-library.json" };
+
+// ---------- a little Foundry ----------
+const setPath = (o, key, v) => { const ks = key.split("."); let c = o; for (const k of ks.slice(0, -1)) c = (c[k] ??= {}); c[ks.at(-1)] = v; };
+const getPath = (o, key) => key.split(".").reduce((c, k) => c?.[k], o);
+function coll(list) {
+  const a = [...list];
+  a.get = id => a.find(x => x.id === id);
+  Object.defineProperty(a, "size", { get: () => a.length });
+  return a;
+}
+let nid = 0;
+function doc(data, parent) {
+  const d = { id: data.id ?? `d${nid++}`, flags: {}, parent, ...data };
+  d.getFlag = (s, k) => getPath(d.flags?.[s] ?? {}, k);
+  d.update = async (u) => { for (const [k, v] of Object.entries(u)) setPath(d, k, v); return d; };
+  return d;
+}
+function makeScene() {
+  const O = 250, S = 100;
+  const scene = doc({ id: "sc1", name: "The Bell", flags: { world: { tutorial: true, sceneMaker: { place: "The Bell", map: "test-inn" } } }, grid: { size: S, distance: 2, units: "yd" },
+    dimensions: { size: S, sceneX: O, sceneY: O, sceneWidth: 1400, sceneHeight: 1100 } });
+  const W = (c, more = {}) => doc({ c: c.map((v, i) => v + O), move: 20, sight: 20, door: 0, ds: 0, ...more }, scene);
+  scene.walls = coll([W([100, 100, 1300, 100]), W([100, 100, 100, 900]), W([1300, 100, 1300, 900]),
+    W([100, 900, 600, 900]), W([600, 900, 700, 900], { id: "front", door: 1, ds: 1, flags: { world: { dmHelperName: "the front door" } } }), W([700, 900, 1300, 900]),
+    W([1000, 100, 1000, 400]), W([1000, 400, 1100, 400]), W([1100, 400, 1200, 400], { id: "store", door: 1, ds: 2, flags: { world: { dmHelperName: "the store room door" } } }), W([1200, 400, 1300, 400])]);
+  scene.tiles = coll([]);
+  scene.tokens = coll([]);
+  scene.lights = coll([]);
+  scene.environment = {};
+  scene.createEmbeddedDocuments = async (type, list) => {
+    const made = list.map(x => doc({ ...x }, scene));
+    if (type === "Token") { made.forEach(t => { t.width ??= 1; t.height ??= 1; }); scene.tokens.push(...made); }
+    if (type === "Tile") scene.tiles.push(...made);
+    if (type === "Wall") scene.walls.push(...made);
+    if (type === "AmbientLight") scene.lights.push(...made);
+    return made;
+  };
+  scene.updateEmbeddedDocuments = async (type, list) => {
+    const c = { Token: scene.tokens, AmbientLight: scene.lights, Wall: scene.walls, Tile: scene.tiles }[type];
+    for (const u of list) { const d = c.get(u._id); for (const [k, v] of Object.entries(u)) if (k !== "_id") setPath(d, k, v); }
+  };
+  return scene;
+}
+const CATALOGUE = { maps: [{ id: "test-inn", title: "Test inn", kind: "battle", indoor: true, says: "a test inn",
+  ways_in: [{ name: "outside the front door", at: [650, 1000] }],
+  marks: { rooms: [{ name: "taproom", at: [500, 600] }, { name: "store room", at: [1150, 250] }],
+    solid: [{ box: [450, 360, 500, 60, 0], name: "the bar" }, [320, 610, 160, 80]],
+    areas: [{ name: "yard", poly: [[0, 900], [1400, 900], [1400, 1100], [0, 1100]] }],
+    spots: [{ name: "behind the bar", at: [450, 220], kind: "bar-back", cap: 2 },
+      { name: "west table", at: [400, 650], kind: "seat", seats: [[340, 560], [460, 560], [340, 740], [460, 740]] }] } }] };
+
+function world(scene) {
+  const actors = coll([
+    doc({ id: "pcA", name: "Miri", type: "character", hasPlayerOwner: true, prototypeToken: { width: 1 } }),
+    doc({ id: "npcA", name: "Innkeeper", type: "npc", hasPlayerOwner: false, prototypeToken: { width: 1, name: "Innkeeper" }, folder: { id: "castF" },
+      getTokenDocument: async () => ({ toObject: () => ({ name: "Innkeeper", width: 1, height: 1, actorId: "npcA", flags: {} }) }) })
+  ]);
+  const scenes = coll([scene]);
+  scenes.getName = n => scenes.find(s => s.name === n);
+  globalThis.game = { world: { id: "malus" }, user: { isGM: true, can: () => true }, users: coll([]), scenes, actors, packs: new Map(), macros: { getName: () => null },
+    journal: coll([]), folders: coll([doc({ id: "castF", name: "Sandbox cast", type: "Actor", flags: { world: { tutorial: true } } })]), time: { worldTime: 0 } };
+  game.scenes.active = scene;
+  globalThis.CONST = { WALL_MOVEMENT_TYPES: { NONE: 0, NORMAL: 20 }, WALL_SENSE_TYPES: { NONE: 0, NORMAL: 20 }, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 },
+    WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 }, TOKEN_DISPLAY_MODES: { HOVER: 30 }, GRID_TYPES: { GRIDLESS: 0 } };
+  globalThis.foundry = { utils: { mergeObject: (a, b) => ({ ...(a ?? {}), ...(b ?? {}) }) } };
+  globalThis.fetch = async (url) => {
+    const f = String(url).split("?")[0].split("/").pop();
+    if (f === "map-catalogue.json") return { ok: true, json: async () => CATALOGUE };
+    if (!FILES[f]) return { ok: false, status: 404 };
+    const text = readFileSync(path.join(ROOT, FILES[f]), "utf8");
+    return { ok: true, text: async () => text, json: async () => JSON.parse(text) };
+  };
+  delete globalThis.MalusPlacement;
+}
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+const SM = (args) => new AsyncFunction("args", "scope", SRC)({ space: "sandbox", ...args }, {});
+const O = 250;
+const at = (scene, name) => { const t = scene.tokens.find(x => x.name === name); return { x: t.x + 50, y: t.y + 50 }; };
+async function tok(scene, name, x, y, more = {}) {
+  const [t] = await scene.createEmbeddedDocuments("Token", [{ name, x: O + x - 50, y: O + y - 50, width: 1, height: 1, actorId: more.actorId ?? "npcA", flags: more.flags ?? {} }]);
+  return t;
+}
+
+test("cast by role puts the innkeeper behind the bar and says so", async () => {
+  const scene = makeScene(); world(scene);
+  const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", role: "innkeeper", hidden: false }] });
+  assert.match(r, /Innkeeper \[.+\] behind the bar, taproom/, r);
+  const p = at(scene, "Innkeeper");
+  assert.ok(p.y < O + 330 && p.x > O + 150 && p.x < O + 1000, JSON.stringify(p));
+  const bad = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", at: "the cellar" }] });
+  assert.match(bad, /no spot, room or way in called "the cellar".*Nothing placed/);
+});
+
+test("move walks an NPC round the bar and out of the open door; a locked door stops it; a PC is never moved", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 450, 220, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  await tok(scene, "Miri", 500, 600, { actorId: "pcA" });
+  const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "yard" });
+  assert.match(r, /Barkeep moved [\d.]+ yards to .*yard.*through the front door/, r);
+  assert.ok(npc.y + 50 > O + 900, "outside");
+  const shut = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "store room" });
+  assert.match(shut, /stays where it is: the store room door is locked/, shut);
+  const before = { x: npc.x, y: npc.y };
+  const forced = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "store room", force: true });
+  assert.match(forced, /put at .*store room \(force/, forced);
+  assert.notDeepEqual({ x: npc.x, y: npc.y }, before);
+  const pc = await SM({ action: "move", place: "The Bell", who: "Miri", to: "yard" });
+  assert.match(pc, /players move their own tokens/);
+  const role = await SM({ action: "move", place: "The Bell", who: "Barkeep", role: "innkeeper", force: true });
+  assert.match(role, /behind the bar/, role);
+});
+
+test("check finds and fixes the Scene Maker's own, lists the rest; where says each token's place", async () => {
+  const scene = makeScene(); world(scene);
+  await tok(scene, "On the bar", 450, 360, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  await tok(scene, "Dragged", 100, 600);
+  await tok(scene, "Miri", 600, 360, { actorId: "pcA" });
+  const c = await SM({ action: "check", place: "The Bell" });
+  assert.match(c, /3 in a wrong place/);
+  assert.match(c, /On the bar: on furniture \(the bar\)/);
+  assert.match(c, /Miri \(a player's token\)/);
+  const f = await SM({ action: "check", place: "The Bell", fix: true });
+  assert.match(f, /Moved: On the bar .* to .*taproom/, f);
+  assert.match(f, /Miri .*ask the player/);
+  assert.match(f, /Dragged .*name it to move it/);
+  assert.deepEqual(at(scene, "Miri"), { x: O + 600, y: O + 360 });
+  const g = await SM({ action: "check", place: "The Bell", fix: ["Dragged"] });
+  assert.match(g, /Moved: Dragged/);
+  const w = await SM({ action: "where", place: "The Bell" });
+  assert.match(w, /Rooms: .*taproom/);
+  assert.match(w, /behind the bar .*bar-back; 1 of 2 free/);
+  assert.match(w, /Dragged: taproom/, "fixed into its own room, not out through the wall");
+  assert.match(w, /Named doors: the front door \(open\), the store room door \(locked\)/);
+  assert.match(w, /In a wrong place.*Miri/);
+});
+
+test("spot names a place in play; cast takes it; forget takes it back", async () => {
+  const scene = makeScene(); world(scene);
+  const r = await SM({ action: "spot", place: "The Bell", name: "the dark corner", at: [3, 15] });
+  assert.match(r, /Spot "the dark corner" named .* 3, 15 yards/);
+  const c = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", at: "the dark corner", hidden: false }] });
+  assert.match(c, /at the dark corner|the dark corner/, c);
+  const p = at(scene, "Innkeeper");
+  assert.ok(Math.hypot(p.x - (O + 150), p.y - (O + 750)) < 120, JSON.stringify(p));
+  assert.match(await SM({ action: "spot", place: "The Bell", op: "forget", name: "the dark corner" }), /Forgot/);
+});
+
+test("dress hangs a notice board flat on a wall, and refuses one with no wall near", async () => {
+  const scene = makeScene(); world(scene);
+  const r = await SM({ action: "dress", place: "The Bell", props: [{ kind: "notice-board", at: [2.6, 12] }] });
+  assert.match(r, /notice-board at flat on the wall/, r);
+  const t = scene.tiles.at(-1);
+  assert.equal(t.rotation % 180, 90);
+  assert.ok(Math.abs(Math.abs(t.x - (O + 100)) - 52) <= 1, `${t.x}`);
+  const no = await SM({ action: "dress", place: "The Bell", props: [{ kind: "notice-board", at: [14, 10] }] });
+  assert.match(no, /not put up: no wall within 3 yards/, no);
+  const crates = await SM({ action: "dress", place: "The Bell", props: [{ kind: "crates", at: [11.5, 4] }] });
+  assert.doesNotMatch(crates, /no room/, crates);
+});

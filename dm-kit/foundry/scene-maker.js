@@ -15,8 +15,12 @@
 //   find      {want, indoor?, kind?, limit?}              best catalogue maps for a description
 //   open      {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, darkness?,
 //              without?, bring?, party?, go?, card?}     make (or reuse) a place and put the party there
-//   cast      {place?, who: [{name, pack?, count?, at?, hidden?, side?, label?, as?, card?, picture?, face?, known?}]}
-//             foes or folk from the bestiaries. A carded person (card: "<slug>", or a name or label that is a
+//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?}]}
+//             foes or folk from the bestiaries, each token placed by the placement engine (placement.js, token placement
+//             2026-11-26): role (placement-roles.json: innkeeper behind the bar, horse in a stall or the pen, guard by the
+//             door...) or at (a spot, a room, an area, {near: "<token>"}, {door: "<door or way in>"}, "out of sight" with
+//             of: "<room>", or [x, y] yards); at wins over role. Never on a wall, furniture, another token or off the map;
+//             the answer says where in words and when that is not what was asked. Neutral and friendly groups spread. A carded person (card: "<slug>", or a name or label that is a
 //             card's name or alias) is made in the look the party believes: the stranger's description (as;
 //             label means the same) and plain picture, or their own name and picture once met (token art for
 //             known characters, 2026-11-20; the look engine is the Malus Narrator module's looks-engine.js)
@@ -27,13 +31,22 @@
 //   reveal    {place?, who, hidden?}                      show or hide tokens by name prefix or id
 //   places    {older?}                                    places made so far (a tidy-up list; deletes nothing)
 //   catalogue {op: show | scan | list, id?}               the map catalogue
-//   where     {place?}                                    ways in and spots of a place, by name
+//   where     {place?}                                    ways in, rooms, areas and spots with what is free; each token's
+//                                                         place in words; what stands in a wrong place
+//   move      {place?, who, to?, role?, force?}           NPC tokens only (never a player's): walks the route round walls,
+//                                                         closed doors and furniture to to (anything cast's at takes) or a
+//                                                         role's place; no route: moves nothing and says why; force: puts it there
+//   spot      {place?, name, at, kind?, cap?} | {op: "forget", name}   names a spot in play for later at
+//   check     {place?, fix?, all?}                        tokens on walls, furniture, each other, off the map; props across
+//                                                         walls or under tokens. fix: true moves the Scene Maker's own NPCs,
+//                                                         fix: ["<name>"] one it did not place; a player's token is only listed
 //   journey   {op: show | where | set | halt | bring | pin | arrive | maps, map?, who?, at?, to?, why?, name?, note?, visited?, go?}
 //             the travel maps (region travel, 2026-11-20): every owned region map tied to one world sheet, each PC's
 //             own token that its player drags, places the party knows as pins. The work is done by the Malus Narrator
 //             module's travel.js (globalThis.MalusTravel); a stand-alone region map (no fit) opens as before.
 //   town      {place, map?, op?: open | move | pin | where, at?, to?, name?, note?, go?}   a town map, the same way
-//   dress     {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add | douse | light}  props on any place
+//   dress     {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add | douse | light}  props on any place; never across a
+//             wall or under a token (moved to free ground, said so); a wall piece (notice board, sign) hangs flat on a wall
 //   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, now?, features?, land?, season?, lit?, go?}   a place
 //             drawn from scratch by scene-maker-dungeon.js with the looks in scene-maker-themes.json; allowed in play.
 //             Underground kinds: cave, tunnel, dungeon, crypt, sewer, mine. Outdoor kinds: village, farm, camp,
@@ -269,6 +282,71 @@ async function placeTokens(scene, actor, points, extra = {}) {
   }
   return made.length ? await scene.createEmbeddedDocuments("Token", made) : [];
 }
+
+// ---------- placement: the engine that says where a token or a prop may go (token placement Build 1, 2026-11-26;
+// brief briefs/token-placement.md, spec #2) ----------
+// placement.js beside this file is pure (no Foundry): it is handed the scene as plain data (walls with their door
+// names, prop tiles, tokens, the map's marks) and answers with points and words. Its roles are placement-roles.json.
+async function placementEngine() {
+  if (globalThis.MalusPlacement?.loadedAt && Date.now() - globalThis.MalusPlacement.loadedAt < 60e3) return globalThis.MalusPlacement;
+  const r = await fetch(`${BASE}/placement.js?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`placement.js not found in ${BASE}`);
+  new Function(await r.text())();          // sets globalThis.MalusPlacement
+  globalThis.MalusPlacement.loadedAt = Date.now();
+  return globalThis.MalusPlacement;
+}
+async function placementRoles() {
+  const r = await fetch(`${BASE}/placement-roles.json?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`placement-roles.json not found in ${BASE}`);
+  return await r.json();
+}
+const tokenMid = (scene, t) => { const gs = dims(scene).size; return { x: t.x + t.width * gs / 2, y: t.y + t.height * gs / 2 }; };
+// the marks of a place: a ready map's in the catalogue, a made place's in its record, a built place's in its flag
+const marksOf = (scene, rec) => rec?.marks ?? scene.getFlag("world", FLAG)?.marks ?? null;
+// the scene as the engine's plain data
+function placementMap(scene, rec, lib, P) {
+  const d = dims(scene), gs = d.size;
+  const NOMOVE = CONST.WALL_MOVEMENT_TYPES?.NONE ?? 0, NOSIGHT = CONST.WALL_SENSE_TYPES?.NONE ?? 0;
+  const walls = scene.walls.map(w => ({ id: w.id, c: [...w.c], move: w.move !== NOMOVE, sight: w.sight !== NOSIGHT, door: w.door ? 1 : 0, ds: w.ds ?? 0,
+    name: w.flags?.world?.dmHelperName ?? null, group: w.flags?.world?.[FLAG]?.group ?? null }));
+  const props = [];
+  for (const t of scene.tiles) {
+    const f = t.flags?.world?.[FLAG]; if (!f?.prop) continue;
+    const pc = lib?.pieces?.[f.prop] ?? {};
+    const cx = TILE_XY_IS_CENTRE ? t.x : t.x + t.width / 2, cy = TILE_XY_IS_CENTRE ? t.y : t.y + t.height / 2;
+    props.push({ id: t.id, kind: f.prop, name: f.prop.replace(/-/g, " "), poly: P.boxPoly(cx, cy, t.width, t.height, t.rotation ?? 0),
+      walk: !!pc.walk, spot: pc.spot ?? null, mount: pc.mount ?? null, group: f.group ?? null });
+  }
+  const tokens = scene.tokens.map(t => ({ id: t.id, name: t.name, ...tokenMid(scene, t), w: t.width * gs, h: t.height * gs,
+    pc: isPlayerToken(t), mine: !!t.flags?.world?.[FLAG]?.placed, hidden: !!t.hidden }));
+  const marks = marksOf(scene, rec);
+  const mk = marks ? P.fromMarks(marks, { x: d.sceneX, y: d.sceneY }, 1) : { rooms: [], areas: [], solids: [], spots: [] };
+  const named = new Set(mk.spots.map(x => lc(x.name)));
+  const spots = [...mk.spots, ...(rec?.spots ?? []).filter(x => !named.has(lc(x.name))).map(x => ({ name: x.name, at: fromImage(scene, x.at), kind: x.kind ?? null }))];
+  return { bounds: { x: d.sceneX, y: d.sceneY, w: d.sceneWidth, h: d.sceneHeight }, size: gs, yards: scene.grid.distance || 2,
+    walls, props, tokens, rooms: mk.rooms, areas: mk.areas, solids: mk.solids, spots,
+    ways: (rec?.ways_in ?? []).map(w => ({ name: w.name, at: fromImage(scene, w.at) })), marked: !!marks };
+}
+// spots named in play (spot {name, at}): kept on the scene in yards from the map's top-left
+const playedSpots = scene => scene.getFlag("world", FLAG)?.named ?? [];
+async function placer(scene, rec) {
+  const P = await placementEngine(), lib = await propLibrary().catch(() => null);
+  const eng = P.prepare(placementMap(scene, rec, lib, P));
+  eng.setPlayed(playedSpots(scene).map(x => ({ ...x, at: fromYards(scene, x.at) })));
+  return eng;
+}
+// a token walks a route (TokenDocument#move, Foundry v13+); a move Foundry stops short is finished plainly
+async function walkToken(scene, t, path) {
+  const gs = dims(scene).size, w = t.width * gs, h = t.height * gs;
+  const wps = path.slice(1).map(p => ({ x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2) }));
+  const end = wps[wps.length - 1];
+  let walked = false;
+  if (typeof t.move === "function") { try { await t.move(wps, { method: "api", autoRotate: false, showRuler: false }); walked = true; } catch (e) { walked = false; } }
+  const now = scene.tokens.get(t.id);
+  if (now && Math.hypot(now.x - end.x, now.y - end.y) > 2) { await now.update({ x: end.x, y: end.y }, { animate: walked }); return walked ? "walked (finished by a plain move)" : "moved"; }
+  return walked ? "walked" : "moved";
+}
+const findingLine = (eng, f) => `${f.name}${f.pc ? " (a player's token)" : f.prop ? " (prop)" : ""}: ${f.why.join(", ")} (${eng.describe(f.at)})`;
 
 // ---------- helpers that other macros own ----------
 async function dmTools(args) {
@@ -672,7 +750,27 @@ const DRESS_KINDS = ["camp", "campfire", "bonfire", "brazier", "bedrolls", "cart
   "notice-board", "stall", "tables", "barricade", "fence", "rubble", "trough", "lantern", "candles", "table", "bench", "rug", "weapon-rack", "cell", "stairs"];
 const MANY = new Set(["crates", "barrels", "sacks", "supplies", "rubble"]);
 // put dress items on a scene; returns lines for the answer
-async function dressScene(scene, rec, lib, items, partySize) {
+// eng (the placement engine, token placement 2026-11-26): no prop across a wall or under a token, the group moved to the
+// nearest free ground and the answer says so; a wall piece (mount: "wall") hangs flat on the nearest wall or is refused
+async function dressScene(scene, rec, lib, items, partySize, eng = null) {
+  const P = eng ? globalThis.MalusPlacement : null, gs0 = dims(scene).size;
+  const NOMOVE = CONST.WALL_MOVEMENT_TYPES?.NONE ?? 0, OPENED = CONST.WALL_DOOR_STATES?.OPEN ?? 1;
+  const feetWalls = scene.walls.filter(w => w.move !== NOMOVE && !(w.door && w.ds === OPENED)).map(w => w.c);
+  const people = scene.tokens.map(t => ({ ...tokenMid(scene, t), r: t.width * gs0 / 2 }));
+  const fits = (list, p, rot) => list.every(([key, dx, dy, turn]) => {
+    const pc = lib.pieces[key]; if (!pc) return true;
+    const [rx, ry] = rotate(dx * gs0, dy * gs0, rot), q = { x: p.x + rx, y: p.y + ry };
+    const poly = P.boxPoly(q.x, q.y, pc.w * gs0 * 0.9, pc.h * gs0 * 0.9, rot + (turn ?? 0));
+    if (feetWalls.some(c => P.polyHitsSeg(poly, c))) return false;
+    return pc.walk || !people.some(t => P.polyDist(t, poly) < t.r * 0.5);
+  });
+  const atOf = it => {
+    if (!eng) return namedPoint(scene, rec, it.at ?? "centre");
+    const r = eng.resolve(it.at ?? "centre");
+    if (!r || r.error) return namedPoint(scene, rec, it.at ?? "centre");
+    const p = r.spot?.at ?? r.p ?? (r.door ? { x: (r.door.c[0] + r.door.c[2]) / 2, y: (r.door.c[1] + r.door.c[3]) / 2 } : null);
+    return p ? { name: r.name, p } : null;
+  };
   const tiles = [], lights = [], walls = [], out = [];
   let g = 0, sort = Math.max(0, ...scene.tiles.map(t => Number(t.sort) || 0)) + 1;   // above any floor tiles
   for (const it0 of items) {
@@ -681,9 +779,20 @@ async function dressScene(scene, rec, lib, items, partySize) {
     const n = Math.max(1, Math.min(20, Number(it.count ?? (kind === "barricade" ? 4 : MANY.has(kind) ? 3 : 1)) || 1));
     const list = layout(kind, kind === "camp" ? Number(it.count ?? 0) : n, lib, partySize);
     if (!list) { out.push(`"${kind}": not in the prop library (${DRESS_KINDS.join(", ")}).`); continue; }
-    const at = namedPoint(scene, rec, it.at ?? "centre");
-    if (!at) { out.push(`"${kind}": no spot called "${typeof it.at === "string" ? it.at : JSON.stringify(it.at)}".`); continue; }
-    const rot = Number(it.rot ?? it.turn ?? 0), lit = it.lit !== false, tag = { group: `${kind}-${Date.now()}-${g++}`, kind };
+    const at0 = atOf(it);
+    if (!at0) { out.push(`"${kind}": no spot called "${typeof it.at === "string" ? it.at : JSON.stringify(it.at)}".`); continue; }
+    let at = at0, rot = Number(it.rot ?? it.turn ?? 0);
+    const one = list.length === 1 ? lib.pieces[list[0][0]] : null;
+    if (eng && one?.mount === "wall") {
+      const snap = eng.wallSnap(at0.p, one.w * gs0, one.h * gs0);
+      if (snap.error) { out.push(`${kind}: not put up: ${snap.error} (it hangs flat on a wall: give at by a wall)`); continue; }
+      at = { name: `flat on the wall, ${eng.describe(snap)}`, p: { x: snap.x, y: snap.y } }; rot = snap.rot;
+    } else if (eng && !fits(list, at0.p, rot)) {
+      const near = eng.nearestFree(at0.p, 80, 1, { maxSq: 10 }).find(q => fits(list, q, rot));
+      if (!near) { out.push(`${kind}: no room for it by ${at0.name} (walls or people in the way); nothing put down`); continue; }
+      at = { name: `${eng.describe(near)} (moved ${Math.round(Math.hypot(near.x - at0.p.x, near.y - at0.p.y) / gs0 * (scene.grid.distance || 2))} yards from ${at0.name}: a wall or someone was in the way)`, p: near };
+    }
+    const lit = it.lit !== false, tag = { group: `${kind}-${Date.now()}-${g++}`, kind };
     let nl = 0;
     for (const [key, dx, dy, turn] of list) {
       const pc = pieceAt(scene, lib, key, at.p, dx, dy, rot, tag, turn);
@@ -818,7 +927,7 @@ async function buildPlace(a) {
       const L0 = rooms[0].rect[0], R0 = rooms.at(-1).rect[2], fd = (rooms[0].rect[0] + rooms[0].rect[2]) / 2;
       for (const r of rooms) for (const [k, px, py, t] of r.items) {
         const pc = lib.pieces[k]; if (!pc) continue;
-        tile(pc.src, px, py, pc.w * gs, pc.h * gs, { rotation: t, ...(/\.webm$/i.test(pc.src) ? { video: { loop: true, autoplay: true, volume: 0 } } : {}) });
+        tile(pc.src, px, py, pc.w * gs, pc.h * gs, { rotation: t, flags: { world: { [FLAG]: { prop: k } } }, ...(/\.webm$/i.test(pc.src) ? { video: { loop: true, autoplay: true, volume: 0 } } : {}) });
         if (pc.light) { const l = lib.lights[pc.light]; lights.push({ x: Math.round(px), y: Math.round(py), walls: true, config: { bright: l.bright, dim: l.dim, color: l.color, alpha: 0.45, animation: { type: l.animation, speed: 3, intensity: 3 } } }); }
       }
       // outer walls with the front door in the middle of the first room's south wall; a door between rooms
@@ -828,6 +937,7 @@ async function buildPlace(a) {
       wallLine(R0, y0, R0, y1);
       for (let i = 1; i < rooms.length; i++) { const xm = rooms[i].rect[0], ym = (y0 + y1) / 2; wallLine(xm, y0, xm, y1, [[ym - 50, ym + 50]]); }
       if (a.labels !== false) rooms.forEach((r, i) => drawings.push(nameplate(r.rect, i === 0 ? "s" : "w", r.name)));
+      built.marks = { rooms: rooms.map(r => ({ name: lc(r.name), at: [Math.round((r.rect[0] + r.rect[2]) / 2), Math.round((r.rect[1] + r.rect[3]) / 2)] })), solid: [], areas: [], spots: [] };
       // a roof over the building that fades when a token is inside (MAP-CONVENTIONS)
       const rk = roofKey(`roof-${lc(a.roof ?? "tile")}`);
       if (a.roof !== false) fill(T[rk], L0, y0, R0, y1, 400,
@@ -871,6 +981,7 @@ async function buildPlace(a) {
     flags: { world: { [FLAG]: { place: name, map: `built:${kind}`, built, indoor, made: Date.now() } } } }));
   if (!scene) return "build: the scene could not be made";
   layoutFn();
+  if (built.marks) await scene.update({ [`flags.world.${FLAG}.marks`]: built.marks });   // its rooms by name, for the placement engine
   const d = dims(scene);
   const tag = o => L(scene, { ...o, flags: foundry.utils.mergeObject(o.flags ?? {}, { world: { [FLAG]: { built: kind } } }) });
   const off = o => tag({ ...o, x: o.x + d.sceneX, y: o.y + d.sceneY });
@@ -880,7 +991,11 @@ async function buildPlace(a) {
   if (lights.length) await scene.createEmbeddedDocuments("AmbientLight", lights.map(off));
   if (drawings.length) await scene.createEmbeddedDocuments("Drawing", drawings.map(off));
   let extra = "";
-  if (a.props) { const r = await dressScene(scene, null, lib, [].concat(a.props), party().length); extra = `\nProps: ${r.out.join("; ")}`; }
+  if (a.props) {
+    let eng = null;
+    try { eng = await placer(scene, null); } catch (e) { eng = null; }
+    const r = await dressScene(scene, null, lib, [].concat(a.props), party().length, eng); extra = `\nProps: ${r.out.join("; ")}`;
+  }
   await keepQuiet(scene, "made by build");
   return `Built "${name}" (scene ${scene.id}, not shown): ${info.join("")}. ${tiles.length} pieces, ${walls.length} walls (${walls.filter(w => w.door).length} doors), ${lights.length} lights.` + extra +
     `\nLook at it with get-scene-image before play, then open {place: "${name}"} when the party gets there.`;
@@ -975,6 +1090,25 @@ async function setBackground(scene, src) {
   if (lv) { await lv.update({ "background.src": src }); return; }
   await scene.update({ "background.src": src });
 }
+// a made place's marks for the placement engine: written by make; a place made before them gets them when next
+// opened, made again from its seed and kept only when the walls come out the same (token placement, 2026-11-26)
+function madeMarks(D, made) {
+  const k = made.k ?? 1, m = D.marksOf(made);
+  return { rooms: m.rooms.map(r => ({ ...r, at: r.at.map(v => Math.round(v * k)) })),
+    solid: m.solid.map(x => ({ ...x, box: [Math.round(x.box[0] * k), Math.round(x.box[1] * k), Math.round(x.box[2] * k), Math.round(x.box[3] * k), x.box[4]] })), areas: [], spots: [] };
+}
+async function marksForMade(scene) {
+  const f = scene?.getFlag("world", FLAG);
+  if (!f?.make || !f.rec || f.rec.marks || f.marksTried) return;
+  try {
+    const D = await dungeonEngine(), themes = await themesFile();
+    const made = D.make(themes, { place: f.place ?? scene.name, kind: f.make.kind, by: f.make.by, land: f.make.land, season: f.make.season, state: f.make.state,
+      purpose: f.make.purpose, now: f.make.now, seed: f.make.seed });
+    const mine = scene.walls.filter(w => w.flags?.world?.[FLAG]?.made).length;
+    if (made.error || made.walls.length + made.doors.length !== mine) { await scene.update({ [`flags.world.${FLAG}.marksTried`]: Date.now() }); return; }
+    await scene.update({ [`flags.world.${FLAG}.rec.marks`]: madeMarks(D, made) });
+  } catch (e) { console.warn("Scene Maker | marks for a made place", e); }
+}
 async function makePlace(a) {
   const name = String(a.place ?? "").trim();
   if (!game.user.can?.("FILES_UPLOAD")) return "make: this Foundry login may not upload files. Press F5 in the Gamemaster window and log in again (logins last 24 hours), then make it again.";
@@ -995,7 +1129,7 @@ async function makePlace(a) {
   const k = made.k ?? 1, sc = ([x, y]) => [Math.round(x * k), Math.round(y * k)];
   const out = !!made.outdoor;   // villages, farms, camps...: daylight by the hour, not dark underground
   const rec = { id: `made:${made.theme.kind}`, says: made.theme.looks, indoor: !out, underground: !out,
-    ways_in: [{ name: made.way.name, at: sc(made.way.at) }], spots: made.spots.map(s => ({ name: s.name, at: sc(s.at) })) };
+    ways_in: [{ name: made.way.name, at: sc(made.way.at) }], spots: made.spots.map(s => ({ name: s.name, at: sc(s.at) })), marks: madeMarks(D, made) };
   const scene = await Scene.create(marked({
     name, folder: (await placesFolder()).id, width: Math.round(made.W * k), height: Math.round(made.H * k), padding: 0, backgroundColor: "#000000",
     background: { src: pic.path }, navigation: true, active: false, tokenVision: true, fog: { exploration: true },
@@ -1315,6 +1449,14 @@ switch (act) {
       if (data.fog) data.fog.exploration = true;
       data.notes = [];            // no pins carried over from a published map (no spoilers)
       data.tokens = [];
+      // a pack scene whose walls were drawn for another grid sits off its picture by a few pixels: the catalogue's
+      // shift [x, y] puts its walls and lights back on the art (seven-rays-inn: 64 px, found by token placement 2026-11-26)
+      if (Array.isArray(rec.shift) && (rec.shift[0] || rec.shift[1])) {
+        const [hx, hy] = rec.shift.map(Number);
+        for (const w of data.walls ?? []) w.c = [w.c[0] + hx, w.c[1] + hy, w.c[2] + hx, w.c[3] + hy];
+        for (const l of data.lights ?? []) { l.x += hx; l.y += hy; }
+        notes.push(`walls moved ${hx}, ${hy} px onto the picture`);
+      }
       const pkg = doc.pack ? game.packs.get(doc.pack)?.metadata?.packageName : null;
       if (TOP_LEFT_TILE_PACKAGES.has(pkg)) for (const t of data.tiles ?? []) {
         t.x = Math.round(Number(t.x) + Number(t.width ?? 0) / 2);
@@ -1360,7 +1502,11 @@ switch (act) {
     if (!way && a.way_in) way = namedPoint(scene, rec, a.way_in);
     if (!way && rec?.ways_in?.length) way = { name: rec.ways_in[0].name, p: fromImage(scene, rec.ways_in[0].at) };
     if (!way) way = autoWayIn(scene, a.way_in);
-    const pts = spots(scene, way.p, arriving.length);
+    // the party lands on free ground at the way in, never on furniture (token placement, 2026-11-26)
+    await marksForMade(scene);
+    let pts;
+    try { pts = (await placer(scene, recOf(cat, scene))).nearestFree(way.p, arriving.length, 1, { maxSq: 12, loose: true }); }
+    catch (e) { pts = spots(scene, way.p, arriving.length); }
     const placed = [], missed = [];
     for (let i = 0; i < arriving.length; i++) {
       if (!pts[i]) { missed.push(arriving[i].name); continue; }
@@ -1398,12 +1544,19 @@ switch (act) {
     if (!scene) return "cast: no scene (give place, or open one first)";
     const cat = await catalogue(), rec = recOf(cat, scene);
     const list = [].concat(a.who ?? []).map(w => typeof w === "string" ? { name: w } : w);
-    if (!list.length) return "cast needs who: [{name, count?, at?, hidden?, side?}]";
+    if (!list.length) return "cast needs who: [{name, count?, role?, at?, of?, hidden?, side?, together?}]";
     const castFolder = await folder(CAST, "Actor");
     const out = [], taken = [];
     let tiedHere = 0, dressed = "";
+    // every token is placed by the placement engine (token placement, 2026-11-26); without it, the old free-spot search
+    let eng = null, roles = null;
+    try { eng = await placer(scene, rec); roles = await placementRoles(); } catch (e) { eng = null; dressed = `placement engine not loaded (${e.message}): placed by the old free-spot search`; }
     for (const w of list) {
       const count = Math.max(1, Math.min(30, Number(w.count ?? 1)));
+      if (eng && w.at != null) {                 // a place that does not exist: nothing is imported or placed
+        const r0 = eng.resolve(w.at, w);
+        if (r0?.error) { out.push(`"${w.name}": ${r0.error}. Nothing placed.`); continue; }
+      }
       // 1. already imported, 2. any other world NPC/creature not owned by a player, 3. the bestiaries
       let actor = game.actors.find(x => x.folder?.id === castFolder.id && lc(x.name) === lc(w.name));
       // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
@@ -1426,10 +1579,18 @@ switch (act) {
         actor = await Actor.create(data, { skipSpecialisationChoice: true });
         if (!actor) { out.push(`"${w.name}": import failed.`); continue; }
       }
-      const pt = namedPoint(scene, rec, w.at ?? null) ?? namedPoint(scene, rec, "centre");
       const size = Math.max(1, Number(actor.prototypeToken?.width ?? 1));
-      const pts = spots(scene, pt.p, count, size, taken);
-      taken.push(...pts);
+      let pts, pt = null, placedAt = null;
+      if (eng) {
+        const r = eng.place({ at: w.at ?? null, role: w.role ?? null, n: count, size, side: w.side ?? "hostile", together: w.together, of: w.of ?? null,
+          pcs: eng.tokens().filter(t => t.pc) }, roles);
+        if (r.error) { out.push(`"${w.name}": ${r.error}. Nothing placed.`); continue; }
+        pts = r.points; placedAt = r;
+      } else {
+        pt = namedPoint(scene, rec, w.at ?? null) ?? namedPoint(scene, rec, "centre");
+        pts = spots(scene, pt.p, count, size, taken);
+        taken.push(...pts);
+      }
       // a carded person is made in the look the party believes, so no player glimpses a real name (looks.js)
       let look = null;
       try { look = await globalThis.MalusLooks?.castLook?.(SPACE, w, actor) ?? null; } catch (e) { look = null; }
@@ -1455,8 +1616,11 @@ switch (act) {
         }
       });
       if (look) tiedHere++;
-      out.push(`${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` +
-        made.map(t => `${t.name} [${t.id}]`).join(", ") + (made.length < count ? ` (only room for ${made.length})` : "") +
+      if (eng) made.forEach((t, i) => eng.addToken({ id: t.id, name: t.name, x: pts[i].x, y: pts[i].y, w: t.width * dims(scene).size, h: t.height * dims(scene).size, mine: true }));
+      out.push((eng ? `${made.length}× ${actor.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map((t, i) => `${t.name} [${t.id}] ${pts[i]?.words ?? ""}`).join("; ") +
+          (placedAt?.note ? ` (${placedAt.note})` : "")
+        : `${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map(t => `${t.name} [${t.id}]`).join(", ")) +
+        (made.length < count ? ` (only room for ${made.length})` : "") +
         (look ? ` (${look.state}${look.slug ? `; card ${look.slug}` : ""}${look.noBridge ? "; bridge not running: from the arguments only" : ""}${look.bad?.length ? `; no picture "${look.bad.join('", "')}"` : ""})` : "") +
         (plain?.length ? ` (picture${plain.length > 1 ? "s" : ""}: ${[...new Set(plain.slice(0, made.length).map(p => p.key ?? p.img))].join(", ")})` : ""));
     }
@@ -1478,6 +1642,103 @@ switch (act) {
     return `${hidden ? "Hidden" : "Revealed"} on "${scene.name}": ${hits.map(t => t.name).join(", ")}`;
   }
 
+  case "move": {
+    // NPC tokens only, to anything cast's at takes; the token walks the route round walls, closed doors and furniture
+    // (token placement, 2026-11-26). How far a foe may move in a Round is the NPC movement build's (#24).
+    const scene = sceneFor(a.place);
+    if (!scene) return "move: no scene";
+    const want = [].concat(a.who ?? []).map(String);
+    if (!want.length || (a.to == null && !a.role)) return "move needs who (a token's name or id, or several) and to (a spot, a room, an area, {near}, {door}, \"out of sight\" or [x, y] yards); force: true puts it there without walking";
+    let hits = scene.tokens.filter(t => want.includes(t.id) || want.some(n => lc(t.name) === lc(n)));
+    if (!hits.length) hits = scene.tokens.filter(t => want.some(n => lc(t.name).startsWith(lc(n))));
+    if (!hits.length) return `No token called ${want.join(", ")} on "${scene.name}".`;
+    const cat = await catalogue(), rec = recOf(cat, scene);
+    const eng = await placer(scene, rec), roles = await placementRoles().catch(() => ({}));
+    const pcs = eng.tokens().filter(t => t.pc), lines = [];
+    for (const t of hits) {
+      if (isPlayerToken(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
+      const r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: t.width, ignore: new Set([t.id]), pcs, of: a.of ?? null }, roles);
+      if (r.error || !r.points.length) { lines.push(`${t.name}: ${r.error ?? "no free ground there"}. Not moved.`); continue; }
+      const to = r.points[0], from = tokenMid(scene, t), gs = dims(scene).size;
+      if (a.force === true) {
+        await t.update({ x: Math.round(to.x - t.width * gs / 2), y: Math.round(to.y - t.height * gs / 2) }, { animate: false });
+        eng.moveToken(t.id, to);
+        lines.push(`${t.name} put at ${to.words} (force: no walking).${r.note ? ` ${r.note}.` : ""}`);
+        continue;
+      }
+      const rt = eng.route(from, to, t.width, {});
+      if (!rt.ok) {
+        lines.push(`${t.name} stays where it is: ${rt.why}.` + (rt.door ? ` Open it first (dm-helper door), or move with force: true.` : ` force: true puts it there anyway.`));
+        continue;
+      }
+      const how = await walkToken(scene, t, rt.path);
+      eng.moveToken(t.id, to);
+      lines.push(`${t.name} ${how} ${rt.yards} yards to ${to.words}${rt.doors.length ? `, through ${rt.doors.map(x => x.name).join(", ")}` : ""}.${r.note ? ` ${r.note}.` : ""}`);
+    }
+    return `On "${scene.name}":\n${lines.join("\n")}`;
+  }
+
+  case "spot": {
+    // a spot named in play, for later at (R2-4): kept on the scene in yards
+    const scene = sceneFor(a.place);
+    if (!scene) return "spot: no scene";
+    const name = String(a.name ?? "").trim();
+    const list = playedSpots(scene).slice();
+    if (lc(a.op) === "forget") {
+      const keep = list.filter(x => lc(x.name) !== lc(name));
+      if (keep.length === list.length) return `No spot called "${name}" was named on "${scene.name}".`;
+      await scene.update({ [`flags.world.${FLAG}.named`]: keep });
+      return `Forgot the spot "${name}" on "${scene.name}".`;
+    }
+    if (!name || a.at == null) return "spot needs name and at ({near: \"<token>\"}, another spot, [x, y] yards, or {spot, offset: [x, y] yards}); op: \"forget\" with name takes one back";
+    const cat = await catalogue(), rec = recOf(cat, scene), eng = await placer(scene, rec);
+    const target = a.at?.spot != null ? eng.resolve(a.at.spot) : eng.resolve(a.at);
+    if (!target || target.error) return `spot: ${target?.error ?? "at not understood"}`;
+    let p = target.spot?.at ?? target.p ?? (target.door ? { x: (target.door.c[0] + target.door.c[2]) / 2, y: (target.door.c[1] + target.door.c[3]) / 2 } : null);
+    if (!p) return `spot: "${JSON.stringify(a.at)}" is not one point`;
+    const d = dims(scene), per = (scene.grid.distance || 2) / d.size;
+    const off = Array.isArray(a.at?.offset) ? a.at.offset.map(Number) : [0, 0];
+    const yards = [Math.round(((p.x - d.sceneX) * per + off[0]) * 10) / 10, Math.round(((p.y - d.sceneY) * per + off[1]) * 10) / 10];
+    const entry = { name, at: yards, ...(a.kind ? { kind: lc(a.kind) } : {}), ...(a.cap ? { cap: Number(a.cap) } : {}) };
+    await scene.update({ [`flags.world.${FLAG}.named`]: [...list.filter(x => lc(x.name) !== lc(name)), entry] });
+    eng.setPlayed([...list.filter(x => lc(x.name) !== lc(name)), entry].map(x => ({ ...x, at: fromYards(scene, x.at) })));
+    return `Spot "${name}" named on "${scene.name}" at ${yards.join(", ")} yards (${eng.describe(fromYards(scene, yards))}). cast and move take it as at.`;
+  }
+
+  case "check": {
+    // every token on a wall, on furniture, on another token, off the map or walled in, and every prop across a wall
+    // or under a token (token placement, 2026-11-26). fix moves only NPC tokens; a player's token is only listed.
+    const cat = await catalogue();
+    if (a.all === true) {
+      const lines = [];
+      for (const sc of game.scenes.filter(x => inSpace(x) && x.tokens.size && !isMapScene(x))) {
+        try {
+          const e = await placer(sc, recOf(cat, sc)), f = e.findings();
+          lines.push(`${sc.name}: ${f.length ? f.map(x => findingLine(e, x)).join("; ") : "clean"}${e.marked ? "" : " (not marked)"}`);
+        } catch (err) { lines.push(`${sc.name}: not checked (${err.message})`); }
+      }
+      return `Every ${SPACE} scene with tokens (nothing moved):\n${lines.join("\n") || "none"}`;
+    }
+    const scene = sceneFor(a.place);
+    if (!scene) return "check: no scene";
+    const eng = await placer(scene, recOf(cat, scene));
+    const found = eng.findings();
+    const head = `"${scene.name}"${eng.marked ? "" : " (this map is not marked: furniture is not known)"}`;
+    if (!found.length) return `${head}: nothing in a wrong place.`;
+    const lines = found.map(f => findingLine(eng, f));
+    if (!a.fix) return `${head}: ${found.length} in a wrong place:\n${lines.join("\n")}\ncheck {fix: true} moves the Scene Maker's own NPC tokens; fix: ["<name>"] moves one it did not place.`;
+    const res = eng.fix({ names: Array.isArray(a.fix) ? a.fix.map(String) : (typeof a.fix === "string" ? [a.fix] : undefined) });
+    const gs = dims(scene).size;
+    const upd = res.moved.map(m => { const t = scene.tokens.get(m.id); return { _id: m.id, x: Math.round(m.to.x - t.width * gs / 2), y: Math.round(m.to.y - t.height * gs / 2) }; });
+    if (upd.length) await scene.updateEmbeddedDocuments("Token", upd, { animate: false });
+    const props = found.filter(f => f.prop);
+    return `${head}:\n` + [
+      res.moved.length ? `Moved: ${res.moved.map(m => `${m.name} (${m.why.join(", ")}) to ${m.words}`).join("; ")}.` : "Nothing moved.",
+      res.left.length ? `Left as they are: ${res.left.map(x => `${x.name} (${x.why.join(", ")}): ${x.reason}`).join("; ")}.` : "",
+      props.length ? `Props: ${props.map(f => findingLine(eng, f)).join("; ")} (dress puts a new one right; an old one is moved by hand or rebuild).` : ""
+    ].filter(Boolean).join("\n");
+  }
+
   case "where": {
     const scene = sceneFor(a.place);
     if (!scene) return "where: no scene";
@@ -1491,11 +1752,23 @@ switch (act) {
     const pcs = typeof eyes?.isPC === "function" && typeof eyes?.clearSight === "function"
       ? scene.tokens.filter(t => eyes.isPC(t.actor)).map(mid) : [];
     const unseen = t => !t.hidden && pcs.length > 0 && !eyes.isPC(t.actor) && !pcs.some(p => eyes.clearSight(scene, p, mid(t)));
-    const toks = scene.tokens.map(t => `${t.name}${look(t)}${t.hidden ? " (hidden)" : unseen(t) ? " (out of every PC's sight)" : ""} ${yd(mid(t))}`);
+    // where each token stands in words, what each spot has free, and what is in a wrong place (token placement, 2026-11-26)
+    let eng = null;
+    try { eng = await placer(scene, rec); } catch (e) { eng = null; }
+    const toks = scene.tokens.map(t => `${t.name}${look(t)}${t.hidden ? " (hidden)" : unseen(t) ? " (out of every PC's sight)" : ""}: ${eng ? `${eng.describe(mid(t))} ` : ""}${yd(mid(t))}`);
+    const spotList = eng ? eng.spots().map(sp => `${sp.name} ${yd(sp.at)}${sp.kind ? ` (${sp.kind}; ${Math.max(0, eng.capacity(sp) - eng.occupants(sp))} of ${eng.capacity(sp)} free)` : ""}`)
+      : (rec?.spots ?? []).map(w => `${w.name} ${yd(fromImage(scene, w.at))}`);
+    const rooms = eng ? eng.rooms().filter(r => r.named).map(r => r.name) : [];
+    const areas = (marksOf(scene, rec)?.areas ?? []).map(x => x.name).filter((x, i, l) => l.indexOf(x) === i);
+    const found = eng ? eng.findings() : [];
     return `"${scene.name}": ${Math.round(d.sceneWidth * per)} × ${Math.round(d.sceneHeight * per)} yards` + (rec ? ` (${rec.id}: ${rec.says})` : "") +
       `\nWays in: ${(rec?.ways_in ?? []).map(w => `${w.name} ${yd(fromImage(scene, w.at))}`).join(", ") || "edges (north, south, east, west)"}` +
-      `\nSpots: ${(rec?.spots ?? []).map(w => `${w.name} ${yd(fromImage(scene, w.at))}`).join(", ") || "-"}` +
-      `\nTokens (yards from top-left): ${toks.join("; ") || "none"}`;
+      (rooms.length ? `\nRooms: ${rooms.join(", ")}` : "") + (areas.length ? `\nAreas: ${areas.join(", ")}` : "") +
+      `\nSpots: ${spotList.join(", ") || "-"}` +
+      (eng?.doors().some(x => x.named) ? `\nNamed doors: ${eng.doors().filter(x => x.named).map(x => `${x.name} (${["closed", "open", "locked"][x.ds] ?? "?"})`).join(", ")}` : "") +
+      `\nTokens (yards from top-left): ${toks.join("; ") || "none"}` +
+      (eng && !eng.marked ? "\nThis map is not marked: furniture is not known." : "") +
+      (found.length ? `\nIn a wrong place (check {fix: true} moves the Scene Maker's own): ${found.map(f => findingLine(eng, f)).join("; ")}` : "");
   }
 
   case "places": {
@@ -1641,7 +1914,9 @@ switch (act) {
     const items = [].concat(a.props ?? (a.kind ? [{ kind: a.kind, at: a.at, count: a.count, rot: a.rot, lit: a.lit }] : []));
     if (!items.length) return `dress needs props: [{kind, at?, count?, rot?, lit?}]. Kinds: ${DRESS_KINDS.join(", ")}.`;
     const cat = await catalogue(), lib = await propLibrary();
-    const r = await dressScene(scene, recOf(cat, scene), lib, items, party().length);
+    let eng = null;
+    try { eng = await placer(scene, recOf(cat, scene)); } catch (e) { eng = null; }
+    const r = await dressScene(scene, recOf(cat, scene), lib, items, party().length, eng);
     return `On "${scene.name}": ${r.out.join("; ")}. ${r.tiles} pieces, ${r.lights} lights, ${r.walls ? `${r.walls} movement walls` : "no walls"}.`;
   }
 
@@ -1704,7 +1979,8 @@ switch (act) {
 
   default:
     return "actions: find {want, indoor?} | open {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, without?, bring?, go?, camp?} | " +
-      "cast {place?, who: [{name, count?, at?, hidden?, side?, pack?, label?, as?, card?, picture?, face?: hidden, known?}]} | reveal {who, hidden?, place?} | where {place?} | " +
+      "cast {place?, who: [{name, count?, role?, at?, of?, hidden?, side?, together?, pack?, label?, as?, card?, picture?, face?: hidden, known?}]} | reveal {who, hidden?, place?} | where {place?} | " +
+      "move {place?, who, to?, role?, force?} (NPCs only) | spot {place?, name, at, kind?, cap?} | spot {op: forget, name} | check {place?, fix?: true | [names], all?} | " +
       "meet {who, name?, picture?, card?, place?, known?} | meet {op: sweep, dry?, undo?} | meet {op: untie, who} | disguise {who, as, face?, picture?} | faces {want?, who?} | " +
       "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|where|set|halt|bring|pin|arrive|maps, map?, who?, at?, to?, why?, name?, note?, visited?} | " +
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +

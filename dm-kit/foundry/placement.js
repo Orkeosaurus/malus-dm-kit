@@ -77,6 +77,7 @@ function polyHitsSeg(poly, c) {
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if (segCross(poly[j], poly[i], a, b)) return true;
   return false;
 }
+const polyCentre = poly => ({ x: poly.reduce((s, p) => s + p.x, 0) / poly.length, y: poly.reduce((s, p) => s + p.y, 0) / poly.length });
 function shrinkPoly(poly, k) {
   const cx = poly.reduce((s, p) => s + p.x, 0) / poly.length, cy = poly.reduce((s, p) => s + p.y, 0) / poly.length;
   return poly.map(p => ({ x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k }));
@@ -120,7 +121,7 @@ function prepare(map) {
     door: Number(w.door) || 0, ds: Number(w.ds) || 0, name: w.name ?? null, group: w.group ?? null }));
   const feet = w => w.move && !(w.door && w.ds === OPEN);
   const props = (map.props ?? []).map(p => ({ ...p, poly: p.poly.map(q => ({ x: q.x, y: q.y })) }));
-  const solids = [...(map.solids ?? []).map(s => ({ name: s.name ?? null, poly: s.poly })), ...props.filter(p => !p.walk).map(p => ({ name: p.name ?? p.kind, poly: p.poly, prop: p.id }))];
+  const solids = [...(map.solids ?? []).filter(s => !s.walk).map(s => ({ name: s.name ?? null, poly: s.poly })), ...props.filter(p => !p.walk).map(p => ({ name: p.name ?? p.kind, poly: p.poly, prop: p.id }))];
   solids.forEach(s => { s.box = s.poly.reduce((b, q) => ({ x0: Math.min(b.x0, q.x), y0: Math.min(b.y0, q.y), x1: Math.max(b.x1, q.x), y1: Math.max(b.y1, q.y) }), { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }); });
   let tokens = (map.tokens ?? []).map(t => ({ ...t, r: Math.max(Number(t.w) || S, Number(t.h) || S) / 2 }));
   const rooms = map.rooms ?? [], areas = map.areas ?? [], ways = map.ways ?? [];
@@ -217,6 +218,45 @@ function prepare(map) {
     return Math.hypot(c.x - mid.x, c.y - mid.y) < Math.min(B.w, B.h) / 6 ? "the middle room" : `the ${compass(mid, c)} room`;
   }
   const areaAt = p => areas.find(a => inPoly(p, a.poly)) ?? null;
+
+  // ---- stand spots from furniture that says what it is for (a made or built map's pieces: spot: seat, bed, bar...) ----
+  // the piece's polygon gives its middle and its two axes; seats go round a table, "behind the bar" on the bar's side
+  // nearer a wall, a bed or a hearth is a spot of its own
+  const SPOT_NAMES = { seat: "the table", bed: "a bed", "bar-back": "behind the bar", "counter-back": "behind the counter", hearth: "the hearth",
+    forge: "the forge", altar: "the altar", trough: "the trough", stove: "the kitchen fire", stall: "the stall" };
+  const feetWallNear = (q, d) => walls.some(w => feet(w) && segDist(q, w.c) < d);
+  for (const f of [...(map.solids ?? []), ...props].filter(x => x.spot && x.poly?.length >= 4)) {
+    const kind = lc(f.spot === "bar" ? "bar-back" : f.spot === "counter" ? "counter-back" : f.spot);
+    const [p0, p1, , p3] = f.poly, c = polyCentre(f.poly);
+    const uL = dist(p0, p1) || 1, vL = dist(p0, p3) || 1;
+    const u = { x: (p1.x - p0.x) / uL, y: (p1.y - p0.y) / uL }, v = { x: (p3.x - p0.x) / vL, y: (p3.y - p0.y) / vL };
+    const at = (a2, b2) => ({ x: c.x + u.x * a2 + v.x * b2, y: c.y + u.y * a2 + v.y * b2 });
+    const ok = q => q.x > B.x + S * 0.4 && q.y > B.y + S * 0.4 && q.x < B.x + B.w - S * 0.4 && q.y < B.y + B.h - S * 0.4 && !feetWallNear(q, S * 0.4);
+    const sp = { name: null, at: c, kind, cap: 1, size: null, seats: null, made: true };
+    if (kind === "seat") {
+      const out = S * 0.45, seats = [];
+      const along = (len, off, axis) => { const n = Math.max(1, Math.floor(len / S)); for (let i = 0; i < n; i++) { const t = (i - (n - 1) / 2) * (len / n); seats.push(axis === "u" ? at(t, off) : at(off, t)); } };
+      if (uL >= vL * 1.6) { along(uL, vL / 2 + out, "u"); along(uL, -(vL / 2 + out), "u"); }
+      else if (vL >= uL * 1.6) { along(vL, uL / 2 + out, "v"); along(vL, -(uL / 2 + out), "v"); }
+      else seats.push(at(0, -(vL / 2 + out)), at(uL / 2 + out, 0), at(0, vL / 2 + out), at(-(uL / 2 + out), 0));
+      sp.seats = seats.filter(ok);
+      if (!sp.seats.length) continue;
+    } else if (kind === "bar-back" || kind === "counter-back") {
+      const long = uL >= vL, half = (long ? vL : uL) / 2 + S * 0.55;
+      const sides = [1, -1].map(sg => long ? at(0, sg * half) : at(sg * half, 0)).filter(ok);
+      if (!sides.length) continue;
+      const wallD = q => Math.min(Infinity, ...walls.filter(feet).map(w => segDist(q, w.c)));
+      sp.at = sides.sort((m, n) => wallD(m) - wallD(n))[0];
+      sp.cap = Math.max(1, Math.min(3, Math.floor(Math.max(uL, vL) / (S * 1.6))));
+    } else if (kind === "bed" || kind === "stall") sp.cap = 1;
+    else sp.cap = 2;
+    const room = regionAt(sp.at) >= 0 && regions[regionAt(sp.at)].name ? regions[regionAt(sp.at)].name : null;
+    const base = SPOT_NAMES[kind] ?? `the ${kind}`;
+    let nm = room ? `${base} in the ${room.replace(/^the /, "")}` : base, i = 2;
+    while (spots.some(x => lc(x.name) === lc(nm))) nm = `${room ? `${base} in the ${room.replace(/^the /, "")}` : base} ${i++}`;
+    sp.name = nm;
+    spots.push(sp);
+  }
 
   // ---- doors ----
   const doors = walls.filter(w => w.door);
@@ -598,7 +638,10 @@ function prepare(map) {
       if (t.pc) { left.push({ id: t.id, name: t.name, why: f.why, reason: "a player's token: ask the player" }); continue; }
       if (named && !asked) continue;
       if (!t.mine && !asked) { left.push({ id: t.id, name: t.name, why: f.why, reason: "not placed by the Scene Maker: name it to move it" }); continue; }
-      const size = (2 * t.r) / S, id = regionAt(t), ignore = new Set([t.id]);
+      const size = (2 * t.r) / S, ignore = new Set([t.id]);
+      // a token on a wall belongs to the room on either side of it: indoors before outdoors
+      const near = [regionAt(t), ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => regionAt({ x: t.x + Math.cos(k * Math.PI / 4) * t.r, y: t.y + Math.sin(k * Math.PI / 4) * t.r }))].filter(x => x >= 0);
+      const id = near.find(x => !outside(x)) ?? near[0] ?? -1;
       const inRoom = id >= 0 && !outside(id) ? nearestFree(t, 1, size, { region: id, ignore, maxSq: 40 }) : [];
       const to = inRoom[0] ?? nearestFree(t, 1, size, { ignore, maxSq: 60, loose: true })[0];
       if (!to) { left.push({ id: t.id, name: t.name, why: f.why, reason: "no free ground near it" }); continue; }
@@ -680,7 +723,6 @@ function prepare(map) {
     if (edges[e]) return { type: "point", p: edges[e], name: /^cent/.test(e) ? "the centre" : `the ${e} edge` };
     return { error: `no spot, room or way in called "${at}" here` };
   }
-  const polyCentre = poly => ({ x: poly.reduce((s, p) => s + p.x, 0) / poly.length, y: poly.reduce((s, p) => s + p.y, 0) / poly.length });
   function resolveDoor(name, req) {
     let d = doors.find(x => x.id === name) ?? doors.find(x => x.name && lc(x.name) === lc(name)) ?? doors.find(x => x.name && lc(x.name).includes(lc(name).replace(/^the /, "")));
     let wayName = null;
@@ -873,8 +915,8 @@ function fromMarks(marks, off = { x: 0, y: 0 }, k = 1) {
   const P2 = ([x, y]) => ({ x: off.x + Number(x) * k, y: off.y + Number(y) * k });
   const solid = (marks?.solid ?? []).map(s => Array.isArray(s)
     ? { poly: [P2([s[0], s[1]]), P2([s[0] + s[2], s[1]]), P2([s[0] + s[2], s[1] + s[3]]), P2([s[0], s[1] + s[3]])] }
-    : s.box ? { poly: (c => boxPoly(c.x, c.y, s.box[2] * k, s.box[3] * k, s.box[4] ?? 0))(P2([s.box[0], s.box[1]])), name: s.name ?? null }
-    : { poly: s.poly.map(P2), name: s.name ?? null });
+    : { poly: s.box ? (c => boxPoly(c.x, c.y, s.box[2] * k, s.box[3] * k, s.box[4] ?? 0))(P2([s.box[0], s.box[1]])) : s.poly.map(P2),
+      name: s.name ?? null, ...(s.spot ? { spot: s.spot } : {}), ...(s.walk ? { walk: true } : {}) });
   return {
     rooms: (marks?.rooms ?? []).map(r => ({ name: r.name, at: P2(r.at) })),
     areas: (marks?.areas ?? []).map(a => ({ name: a.name, poly: a.poly.map(P2) })),
@@ -883,7 +925,7 @@ function fromMarks(marks, off = { x: 0, y: 0 }, k = 1) {
   };
 }
 
-const api = { prepare, fromMarks, boxPoly, segDist, segCross, inPoly, polyDist, compass, OPEN, LOCKED, version: 1 };
+const api = { prepare, fromMarks, boxPoly, segDist, segCross, inPoly, polyDist, polyHitsSeg, compass, OPEN, LOCKED, version: 1 };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 root.MalusPlacement = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

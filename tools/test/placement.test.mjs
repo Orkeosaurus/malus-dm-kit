@@ -339,3 +339,24 @@ test("a cast of six on the inn stays well under a second", () => {
   eng.place({ role: "patron", n: 6, side: "neutral" }, ROLES);
   assert.ok(performance.now() - t0 < 1000);
 });
+
+test("furniture that says what it is for makes its own stand spots (made and built maps)", () => {
+  // one room 10 x 7 squares, its door in the south wall; a bar along the north wall, a round table, a bed, a hearth
+  const walls = [W(0, 0, 1000, 0), W(0, 0, 0, 700), W(1000, 0, 1000, 700), W(0, 700, 450, 700), W(450, 700, 550, 700, { door: 1, ds: 0 }), W(550, 700, 1000, 700)];
+  const eng = E.prepare({ bounds: { x: O, y: O, w: 1000, h: 700 }, size: S, walls, rooms: [{ name: "taproom", at: P(500, 400) }], marked: true,
+    props: [{ id: "bar", kind: "bar", spot: "bar", poly: E.boxPoly(O + 500, O + 210, 500, 100, 0) },
+      { id: "tbl", kind: "table-round", spot: "seat", poly: E.boxPoly(O + 300, O + 480, 200, 200, 0) },
+      { id: "rug", kind: "rug", walk: true, poly: E.boxPoly(O + 750, O + 500, 300, 300, 0) }],
+    solids: [{ name: "bed", spot: "bed", poly: E.boxPoly(O + 900, O + 500, 110, 200, 0) }] });
+  const sp = eng.spots();
+  const bar = sp.find(x => x.kind === "bar-back");
+  assert.equal(bar.name, "behind the bar in the taproom");
+  assert.ok(bar.at.y < O + 160, "on the wall side of the bar");
+  assert.equal(sp.find(x => x.kind === "seat").seats.length, 4);
+  const k = eng.place({ role: "barkeep" }, ROLES);
+  assert.match(k.points[0].words, /behind the bar/);
+  assert.equal(k.note, "");
+  const s = eng.place({ role: "sleeper" }, ROLES);
+  assert.deepEqual([s.points[0].x, s.points[0].y], [O + 900, O + 500]);
+  assert.equal(eng.findings().length, 0);
+});

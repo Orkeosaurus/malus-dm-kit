@@ -2912,7 +2912,28 @@ function textureSource(themes, name) {
   }).filter(Boolean);
 }
 
-const api = { textureNames, artNames, PX, CELL, MAX_W, MAX_H, MAX_ROOMS, MAX_WALLS, SIZE, PIECES, hash, rng, noise2, themeOf, typeOf, planOf, layout, layoutWithRetry, make, describe, paint, codeTexture, textureSource, makeCanvas };
+// ---------- marks for the placement engine (token placement, 2026-11-26, brief briefs/token-placement.md) ----------
+// What a made place holds, for scene-maker.js to keep in the scene's record: every piece that is not flat as a solid
+// (nobody stands on it), every room or building named at its middle, and what people do at a piece (a table's seats,
+// a bed, a hearth, a forge, an altar) so the engine makes stand spots there. In picture pixels before the scale k.
+const SPOT_OF = { bed: "bed", bunk: "bed", pallet: "bed", bedroll: "bed", heap: "bed", longtable: "seat", table: "seat", hearth: "hearth",
+  firepit: "hearth", forge: "forge", altar: "altar", cauldron: "stove", desk: "seat" };
+function marksOf(made) {
+  const round = v => Math.round(v);
+  const solid = [];
+  for (const t of made.things ?? []) {
+    const P = PIECES[t.t]; if (!P || P.flat) continue;
+    const s = { box: [round(t.x * PX), round(t.y * PX), round(t.w * PX), round(t.h * PX), round((t.th ?? 0) * 180 / Math.PI)], name: P.label };
+    if (SPOT_OF[t.t] && !t.broken) s.spot = SPOT_OF[t.t];
+    solid.push(s);
+  }
+  for (const t of made.trees ?? []) if (t.r) solid.push({ box: [round(t.x), round(t.y), round(t.r * 0.6), round(t.r * 0.6), 0], name: "a tree" });
+  const rooms = (made.rooms?.length ? made.rooms : (made.buildings ?? []).filter(o => !o.open))
+    .filter(o => o.name && o.cx != null).map(o => ({ name: o.name, at: [round(o.cx), round(o.cy)] }));
+  return { rooms, solid, areas: [], spots: [] };
+}
+
+const api = { marksOf, textureNames, artNames, PX, CELL, MAX_W, MAX_H, MAX_ROOMS, MAX_WALLS, SIZE, PIECES, hash, rng, noise2, themeOf, typeOf, planOf, layout, layoutWithRetry, make, describe, paint, codeTexture, textureSource, makeCanvas };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.SceneMakerDungeon = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -627,12 +627,21 @@ case "build": {
   // 5. the hub: its standing people, horses, the dark store room, a locked door, the notice board
   const hub = made.hub, H = S.hub ?? {};
   const startActors = [];
+  // token placement (2026-11-26, brief briefs/token-placement.md): each token is made at its img or scene point, then
+  // the Scene Maker's placement engine puts it by its role or at (behind the bar, the pen, the store room): never on a
+  // wall, furniture or another token. The answer's words go in the build's lines.
+  const stand = async (t, def) => {
+    if (!t || !(def?.role || def?.at)) return;
+    const r = await SM({ action: "move", place: hub.name, who: t.id, role: def.role ?? undefined, to: def.at ?? undefined, force: true });
+    say(`Placed: ${String(r).split("\n").slice(1).join(" ") || r}`);
+  };
   for (const p of H.people ?? []) {
     const x = await person(p);
     if (!x) { say(`WARNING: no Core entry "${p.base}" for ${p.name}`); continue; }
     startActors.push(x.id);
     // tied to its card, so the token wears what the party knows of them (token art for known characters, 2026-11-20)
     const t = await token(hub, x, p.img, { rotation: p.rotation ?? 0, ...(p.card ? { flags: { world: { malusLook: { v: 1, card: p.card } } } } : {}) });
+    await stand(t, p);
     if (p.merchant) {
       const stock = (await Promise.all((p.stock ?? []).map(async ([n, q]) => { const i = await coreItem(n); if (i) i.system.quantity = { value: q }; return i; }))).filter(Boolean);
       if (stock.length) await x.createEmbeddedDocuments("Item", stock);
@@ -646,7 +655,7 @@ case "build": {
     let x = game.actors.find(y => y.getFlag("world", "sandbox") && y.name === h.name);
     if (!x) { delete src._id; src.folder = (await folder("Actor")).id; src.name = h.name; src.flags = { ...(src.flags ?? {}), world: { sandbox: true } };
       src.prototypeToken = { ...(src.prototypeToken ?? {}), actorLink: false, name: h.name }; x = await Actor.create(src); }
-    await token(hub, x, spotOf(hub, h), { hidden: !!h.hidden, actorLink: false });
+    await stand(await token(hub, x, spotOf(hub, h), { hidden: !!h.hidden, actorLink: false }), h);
   }
   say(`Hub people: ${(H.people ?? []).map(p => `${p.name} (${p.role})`).join(", ")}; ${(H.horses ?? []).length} horses; ${(H.hidden ?? []).length} hidden creature(s).`);
   const doorOf = d => (d?.wallId && hub.walls.get(d.wallId)?.door ? hub.walls.get(d.wallId) : null) ?? (d?.wall ? wallNear(hub, d.wall) : null);
@@ -689,8 +698,8 @@ case "build": {
     for (const k of [1, 2]) await DH({ action: "hire", place: hub.name, who: String(k) });
     const after = helper().pages.find(p => lc(p.name) === lc(hub.name))?.getFlag("world", "dmHelper")?.hirelings ?? [];
     const [emp, free] = after.map(h => game.actors.get(h.actorId));
-    if (emp) { startActors.push(emp.id); await token(hub, emp, H.employed?.img ?? [3100, 1350]); }
-    if (free) { startActors.push(free.id); await token(hub, free, H.forHire?.img ?? [1997, 1805]); }
+    if (emp) { startActors.push(emp.id); await stand(await token(hub, emp, H.employed?.img ?? [3100, 1350]), H.employed); }
+    if (free) { startActors.push(free.id); await stand(await token(hub, free, H.forHire?.img ?? [1997, 1805]), H.forHire); }
     const w = await DH({ action: "wages", op: "employ", who: after[0].name, place: hub.name, employer: copies[0].name, job: HL.job ?? "porter", per: HL.per ?? "week" });
     say(`Hireling: ${w.split("\n")[0]}`);
     say(`For hire on the hub: ${after[1].name} (${after[1].profile}).`);

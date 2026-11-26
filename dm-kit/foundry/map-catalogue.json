@@ -1,5 +1,5 @@
 {
- "note": "Scene Maker map catalogue. Generic: describes maps, never plots. Written 2026-11-18 by looking at every map. 'source' is a compendium scene; 'variants' pick night/winter art; 'floors' link levels of one place; 'belongs_to' marks a published location (use the book's own scene when the party is really there).",
+ "note": "Scene Maker map catalogue. Generic: describes maps, never plots. Written 2026-11-18 by looking at every map. 'source' is a compendium scene; 'variants' pick night/winter art; 'floors' link levels of one place; 'belongs_to' marks a published location (use the book's own scene when the party is really there). 'marks' (token placement, 2026-11-26, brief briefs/token-placement.md) tell the placement engine what the picture holds, in picture pixels: rooms (a point in each), solid (furniture nobody stands on, [x, y, w, h] or {poly}), areas (named open ground), spots (with a kind: bar-back, seat with seats, bed, stall, hearth, trough...). A person or animal painted on the map is a solid, and a stall painted occupied gets no spot. 'shift' [x, y] moves a pack scene's walls and lights onto its picture when open copies it (walls drawn for another grid).",
  "maps": [
   {
    "id": "town-street",
@@ -166,7 +166,942 @@
       2752
      ]
     }
-   ]
+   ],
+   "shift": [
+    64,
+    4
+   ],
+   "marks": {
+    "rooms": [
+     {
+      "name": "taproom",
+      "at": [
+       2000,
+       1950
+      ]
+     },
+     {
+      "name": "kitchen",
+      "at": [
+       850,
+       1050
+      ]
+     },
+     {
+      "name": "west bedroom",
+      "at": [
+       1350,
+       1150
+      ]
+     },
+     {
+      "name": "east bedroom",
+      "at": [
+       2045,
+       1150
+      ]
+     },
+     {
+      "name": "store room",
+      "at": [
+       2550,
+       950
+      ]
+     },
+     {
+      "name": "pen",
+      "at": [
+       4480,
+       1330
+      ]
+     },
+     {
+      "name": "smithy",
+      "at": [
+       5300,
+       2600
+      ]
+     },
+     {
+      "name": "yard",
+      "at": [
+       3800,
+       2000
+      ]
+     }
+    ],
+    "areas": [
+     {
+      "name": "behind the bar",
+      "poly": [
+       [
+        745,
+        1300
+       ],
+       [
+        1555,
+        1300
+       ],
+       [
+        1555,
+        1560
+       ],
+       [
+        745,
+        1560
+       ]
+      ]
+     },
+     {
+      "name": "back passage",
+      "poly": [
+       [
+        1285,
+        645
+       ],
+       [
+        2300,
+        645
+       ],
+       [
+        2300,
+        892
+       ],
+       [
+        1285,
+        892
+       ]
+      ]
+     },
+     {
+      "name": "front hall",
+      "poly": [
+       [
+        640,
+        2300
+       ],
+       [
+        1278,
+        2300
+       ],
+       [
+        1278,
+        2800
+       ],
+       [
+        640,
+        2800
+       ]
+      ]
+     },
+     {
+      "name": "gate",
+      "poly": [
+       [
+        3330,
+        3060
+       ],
+       [
+        4600,
+        3060
+       ],
+       [
+        4600,
+        3250
+       ],
+       [
+        3330,
+        3250
+       ]
+      ]
+     },
+     {
+      "name": "road outside the gate",
+      "poly": [
+       [
+        3200,
+        3250
+       ],
+       [
+        4700,
+        3250
+       ],
+       [
+        4700,
+        3456
+       ],
+       [
+        3200,
+        3456
+       ]
+      ]
+     },
+     {
+      "name": "stable yard",
+      "poly": [
+       [
+        2830,
+        260
+       ],
+       [
+        5880,
+        260
+       ],
+       [
+        5880,
+        2300
+       ],
+       [
+        4990,
+        2300
+       ],
+       [
+        4990,
+        3200
+       ],
+       [
+        2830,
+        3200
+       ]
+      ]
+     },
+     {
+      "name": "south yard",
+      "poly": [
+       [
+        640,
+        2810
+       ],
+       [
+        1290,
+        2810
+       ],
+       [
+        1290,
+        2305
+       ],
+       [
+        2830,
+        2305
+       ],
+       [
+        2830,
+        3200
+       ],
+       [
+        640,
+        3200
+       ]
+      ]
+     },
+     {
+      "name": "behind the inn",
+      "poly": [
+       [
+        256,
+        256
+       ],
+       [
+        2830,
+        256
+       ],
+       [
+        2830,
+        640
+       ],
+       [
+        640,
+        640
+       ],
+       [
+        640,
+        3200
+       ],
+       [
+        256,
+        3200
+       ]
+      ]
+     },
+     {
+      "name": "outside the walls",
+      "poly": [
+       [
+        0,
+        0
+       ],
+       [
+        6144,
+        0
+       ],
+       [
+        6144,
+        250
+       ],
+       [
+        0,
+        250
+       ]
+      ]
+     },
+     {
+      "name": "outside the walls",
+      "poly": [
+       [
+        0,
+        250
+       ],
+       [
+        250,
+        250
+       ],
+       [
+        250,
+        3456
+       ],
+       [
+        0,
+        3456
+       ]
+      ]
+     },
+     {
+      "name": "outside the walls",
+      "poly": [
+       [
+        5890,
+        250
+       ],
+       [
+        6144,
+        250
+       ],
+       [
+        6144,
+        3456
+       ],
+       [
+        5890,
+        3456
+       ]
+      ]
+     },
+     {
+      "name": "outside the walls",
+      "poly": [
+       [
+        250,
+        3205
+       ],
+       [
+        3200,
+        3205
+       ],
+       [
+        3200,
+        3456
+       ],
+       [
+        250,
+        3456
+       ]
+      ]
+     },
+     {
+      "name": "outside the walls",
+      "poly": [
+       [
+        4700,
+        3205
+       ],
+       [
+        5890,
+        3205
+       ],
+       [
+        5890,
+        3456
+       ],
+       [
+        4700,
+        3456
+       ]
+      ]
+     }
+    ],
+    "solid": [
+     [
+      659,
+      1560,
+      991,
+      160
+     ],
+     [
+      659,
+      1290,
+      85,
+      280
+     ],
+     [
+      1555,
+      1395,
+      95,
+      170
+     ],
+     [
+      745,
+      1292,
+      190,
+      48
+     ],
+     [
+      1186,
+      1292,
+      230,
+      68
+     ],
+     [
+      880,
+      1907,
+      158,
+      158
+     ],
+     [
+      1907,
+      1653,
+      158,
+      158
+     ],
+     [
+      1650,
+      2035,
+      158,
+      158
+     ],
+     [
+      2290,
+      2027,
+      158,
+      158
+     ],
+     [
+      2545,
+      1390,
+      158,
+      158
+     ],
+     [
+      2600,
+      1865,
+      215,
+      245
+     ],
+     [
+      625,
+      2045,
+      110,
+      250
+     ],
+     [
+      1285,
+      2200,
+      240,
+      70
+     ],
+     [
+      2715,
+      1790,
+      70,
+      70
+     ],
+     [
+      650,
+      2455,
+      110,
+      205
+     ],
+     [
+      665,
+      915,
+      85,
+      85
+     ],
+     [
+      645,
+      1000,
+      135,
+      175
+     ],
+     [
+      770,
+      1030,
+      85,
+      105
+     ],
+     [
+      800,
+      1175,
+      75,
+      60
+     ],
+     [
+      665,
+      1180,
+      70,
+      70
+     ],
+     [
+      925,
+      840,
+      195,
+      120
+     ],
+     [
+      1400,
+      950,
+      250,
+      285
+     ],
+     [
+      1297,
+      1025,
+      45,
+      75
+     ],
+     [
+      1733,
+      905,
+      50,
+      195
+     ],
+     [
+      1833,
+      975,
+      167,
+      275
+     ],
+     [
+      2092,
+      1008,
+      158,
+      242
+     ],
+     [
+      2050,
+      892,
+      192,
+      58
+     ],
+     [
+      2342,
+      675,
+      83,
+      75
+     ],
+     [
+      2458,
+      658,
+      209,
+      75
+     ],
+     [
+      2717,
+      675,
+      50,
+      60
+     ],
+     [
+      2317,
+      892,
+      75,
+      208
+     ],
+     [
+      2467,
+      1158,
+      208,
+      75
+     ],
+     [
+      2692,
+      1025,
+      58,
+      242
+     ],
+     [
+      3810,
+      640,
+      1810,
+      365
+     ],
+     [
+      3540,
+      700,
+      250,
+      200
+     ],
+     [
+      3330,
+      1110,
+      380,
+      555
+     ],
+     [
+      5255,
+      1015,
+      380,
+      650
+     ],
+     [
+      3395,
+      1730,
+      250,
+      125
+     ],
+     [
+      5395,
+      1730,
+      230,
+      125
+     ],
+     [
+      2870,
+      2050,
+      170,
+      230
+     ],
+     [
+      3110,
+      2930,
+      120,
+      150
+     ],
+     [
+      4745,
+      2440,
+      240,
+      235
+     ],
+     [
+      4750,
+      3115,
+      160,
+      55
+     ],
+     [
+      5820,
+      2565,
+      70,
+      250
+     ],
+     [
+      5406,
+      2700,
+      194,
+      100
+     ],
+     [
+      5056,
+      2335,
+      125,
+      53
+     ],
+     [
+      5250,
+      2319,
+      144,
+      118
+     ],
+     [
+      5394,
+      2319,
+      100,
+      69
+     ],
+     [
+      5537,
+      2338,
+      194,
+      50
+     ],
+     [
+      5769,
+      2344,
+      106,
+      193
+     ],
+     [
+      5044,
+      3000,
+      281,
+      138
+     ],
+     [
+      1210,
+      900,
+      50,
+      360
+     ],
+     [
+      3245,
+      435,
+      125,
+      160
+     ],
+     [
+      5655,
+      1760,
+      80,
+      70
+     ]
+    ],
+    "spots": [
+     {
+      "name": "behind the bar",
+      "at": [
+       1150,
+       1440
+      ],
+      "kind": "bar-back",
+      "cap": 2
+     },
+     {
+      "name": "by the hearth",
+      "at": [
+       2510,
+       1990
+      ],
+      "kind": "hearth",
+      "cap": 3
+     },
+     {
+      "name": "by the fireplace",
+      "at": [
+       800,
+       2170
+      ],
+      "kind": "hearth",
+      "cap": 2
+     },
+     {
+      "name": "by the kitchen fire",
+      "at": [
+       900,
+       1090
+      ],
+      "kind": "stove",
+      "cap": 1
+     },
+     {
+      "name": "the west table",
+      "at": [
+       959,
+       1986
+      ],
+      "kind": "seat",
+      "seats": [
+       [
+        959,
+        1850
+       ],
+       [
+        823,
+        1986
+       ],
+       [
+        1086,
+        1986
+       ],
+       [
+        959,
+        2104
+       ]
+      ]
+     },
+     {
+      "name": "the table by the bar",
+      "at": [
+       1986,
+       1732
+      ],
+      "kind": "seat",
+      "seats": [
+       [
+        1986,
+        1595
+       ],
+       [
+        1859,
+        1732
+       ],
+       [
+        2105,
+        1732
+       ],
+       [
+        1986,
+        1850
+       ]
+      ]
+     },
+     {
+      "name": "the middle table",
+      "at": [
+       1728,
+       2114
+      ],
+      "kind": "seat",
+      "seats": [
+       [
+        1728,
+        1977
+       ],
+       [
+        1601,
+        2105
+       ],
+       [
+        1850,
+        2105
+       ],
+       [
+        1728,
+        2232
+       ]
+      ]
+     },
+     {
+      "name": "the table by the hearth",
+      "at": [
+       2368,
+       2105
+      ],
+      "kind": "seat",
+      "seats": [
+       [
+        2368,
+        1974
+       ],
+       [
+        2241,
+        2105
+       ],
+       [
+        2492,
+        2105
+       ],
+       [
+        2368,
+        2232
+       ]
+      ]
+     },
+     {
+      "name": "the corner table",
+      "at": [
+       2623,
+       1468
+      ],
+      "kind": "seat",
+      "seats": [
+       [
+        2623,
+        1332
+       ],
+       [
+        2504,
+        1468
+       ],
+       [
+        2741,
+        1586
+       ]
+      ]
+     },
+     {
+      "name": "bed",
+      "at": [
+       1525,
+       1092
+      ],
+      "kind": "bed"
+     },
+     {
+      "name": "bed by the door",
+      "at": [
+       1916,
+       1112
+      ],
+      "kind": "bed"
+     },
+     {
+      "name": "bed by the wall",
+      "at": [
+       2171,
+       1129
+      ],
+      "kind": "bed"
+     },
+     {
+      "name": "by the trough",
+      "at": [
+       3520,
+       1905
+      ],
+      "kind": "trough",
+      "cap": 2
+     },
+     {
+      "name": "by the east trough",
+      "at": [
+       5510,
+       1905
+      ],
+      "kind": "trough",
+      "cap": 2
+     },
+     {
+      "name": "at the forge",
+      "at": [
+       5745,
+       2690
+      ],
+      "kind": "forge",
+      "cap": 1
+     },
+     {
+      "name": "the smith's bench",
+      "at": [
+       5503,
+       2750
+      ],
+      "kind": "seat",
+      "seats": [
+       [
+        5512,
+        2655
+       ],
+       [
+        5369,
+        2756
+       ],
+       [
+        5637,
+        2750
+       ]
+      ]
+     },
+     {
+      "name": "outside the inn door",
+      "at": [
+       2920,
+       960
+      ],
+      "kind": "door-out",
+      "cap": 2
+     }
+    ]
+   }
   },
   {
    "id": "coaching-inn",

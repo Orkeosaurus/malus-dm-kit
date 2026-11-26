@@ -16,6 +16,7 @@
       "says": "The Reikland travel map with the sandbox's own tokens of the copies (region travel Build 2): at the start they stand at the hub inn, on the canal road between Altdorf and Weissbruck (at: per cent of the Reikland map), and the inn is pinned as visited." }
   ],
   "hub": {
+    "placeWhy": "Token placement (2026-11-26, brief briefs/token-placement.md): each person, horse and creature is placed by the Scene Maker's placement engine, by its role (placement-roles.json) or at (a spot, room or area in the map's marks); img and scene are only where the token is made first. The engine keeps everyone off walls, furniture and each other.",
     "peopleWhy": "card: the person's NPC card (sandbox/npcs/<slug>.md); the token is tied to it, so it wears the look the party knows them by (token art for known characters, 2026-11-20: name and picture from the card's met, token and seen_as lines).",
     "people": [
       { "name": "Marta Holz", "card": "marta-holz", "base": "Human", "role": "innkeeper", "img": [1300, 1470], "rotation": 0,
@@ -27,14 +28,14 @@
                   ["Healing Draught", 2], ["Chalk", 5], ["Crowbar", 1], ["Arrow", 24], ["Shield", 1], ["Dagger", 2]],
         "note": "A travelling pedlar with a squeaking handcart, stopping at the inn. Her token is an Item Piles shop." }
     ],
-    "horses": [ { "name": "Horse", "base": "Horse", "scene": [5650, 2250], "why": "Scene pixels: on the open ground in the middle of the stable pen, clear of the stalls and their painted horses (Dustin, 2026-11-19: \"the horses are still outside of the pen\"; measured from his picture: pen walls about x 4825-7147, y 1544-2577, the old tokens at its bottom corners outside the gates). The build warns if a horse stands across a wall." }, { "name": "Horse", "base": "Horse", "scene": [6450, 2250] } ],
-    "hidden": [ { "name": "Giant Rat", "base": "Giant Rat", "img": [2611, 883], "why": "Something living in the dark store room." } ],
-    "forHire": { "img": [1997, 1805] },
-    "employed": { "img": [3100, 1350] },
+    "horses": [ { "name": "Horse", "base": "Horse", "role": "horse", "scene": [5650, 2250], "why": "Scene pixels: on the open ground in the middle of the stable pen, clear of the stalls and their painted horses (Dustin, 2026-11-19: \"the horses are still outside of the pen\"; measured from his picture: pen walls about x 4825-7147, y 1544-2577, the old tokens at its bottom corners outside the gates). The build warns if a horse stands across a wall." }, { "name": "Horse", "base": "Horse", "role": "horse", "scene": [6450, 2250] } ],
+    "hidden": [ { "name": "Giant Rat", "base": "Giant Rat", "img": [2611, 883], "at": "store room", "why": "Something living in the dark store room." } ],
+    "forHire": { "img": [1997, 1805], "at": "taproom" },
+    "employed": { "img": [3100, 1350], "at": "yard by the inn door" },
     "darkRoom": { "name": "the store room", "img": [2550, 950], "radius": 6 },
-    "lockedDoor": { "name": "store room door", "wall": [2304, 1280, 2432, 1280] },
-    "otherDoor": { "name": "store room back door", "wallId": "MiFph5Vh84DFph4g", "wall": [2304, 896, 2304, 768], "locked": true, "why": "Locked too, so the locked door cannot be walked round (PC step 2026-11-19). wallId is the door on the hub; wall is the fallback." },
-    "noticeBoard": { "scene": [4440, 2375], "rot": 90, "prop": "notice-board", "handout": "notice", "why": "Scene pixels: along the inn's east wall, on the yard side (PC step 2026-11-19: the first spot, img [3240, 1150], straddled the stable's west wall)." }
+    "lockedDoor": { "name": "store room door", "wall": [2368, 1284, 2496, 1284], "why": "wall is where the door is on the picture: the hub's walls are moved 64, 4 px onto it when it is opened (the catalogue's shift)." },
+    "otherDoor": { "name": "store room back door", "wallId": "MiFph5Vh84DFph4g", "wall": [2368, 900, 2368, 772], "locked": true, "why": "Locked too, so the locked door cannot be walked round (PC step 2026-11-19). wallId is the door on the hub; wall is the fallback." },
+    "noticeBoard": { "scene": [4440, 2375], "rot": 90, "prop": "notice-board", "handout": "notice", "why": "Scene pixels: by the inn's east wall, on the yard side (PC step 2026-11-19: the first spot, img [3240, 1150], straddled the stable's west wall). dress hangs it flat on the nearest wall (token placement, 2026-11-26), so rot is only a fallback." }
   },
   "hireling": { "size": "village", "job": "porter and guide", "per": "week" },
   "clocks": [
