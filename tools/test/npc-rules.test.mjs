@@ -1,0 +1,288 @@
+// Tests for the NPC rules engine (issue #24, brief project-files/briefs/npc-state-movement.md, sections 5, 6, 8):
+// malus-narrator/npc-rules.js, pure: plain facts in, plain answers out. Run anywhere with Node 18+:
+//   node --test tools/test/
+// The real check in Foundry is dm-kit/build-test/npc-movement/ in the PC step.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const R = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/npc-rules.js")).href);
+
+// ---------- allowance (Core p. 165 Movement Table, pp. 167-169 Conditions, p. 342 Stride, p. 339 Flight)
+test("allowance: Walk is 2 x Movement and Run 4 x, for Movement 0 to 10", () => {
+  const table = [[0, 0, 0], [1, 2, 4], [3, 6, 12], [4, 8, 16], [5, 10, 20], [10, 20, 40]];
+  for (const [m, walk, run] of table) {
+    const a = R.allowance({ movement: m });
+    assert.equal(a.walk, walk, `walk for M ${m}`);
+    assert.equal(a.run, run, `run for M ${m}`);
+    assert.equal(a.move, "normal");
+    assert.equal(a.action, true);
+  }
+});
+
+test("allowance: Stride makes Run 1.5 times; Flight N flies N yards", () => {
+  assert.equal(R.allowance({ movement: 4, stride: true }).run, 24);
+  assert.equal(R.allowance({ movement: 4, stride: true }).walk, 8);
+  assert.equal(R.allowance({ movement: 4, flight: 60 }).fly, 60);
+  assert.equal(R.allowance({ movement: 4 }).fly, 0);
+});
+
+test("allowance: what each Condition stops (Core pp. 167-169)", () => {
+  const prone = R.allowance({ movement: 4, conditions: { prone: 1 } });
+  assert.equal(prone.move, "stand"); assert.equal(prone.walk, 2); assert.equal(prone.run, 2); assert.equal(prone.action, true);
+  const zero = R.allowance({ movement: 4, wounds: { value: 0, max: 12 }, conditions: ["prone"] });
+  assert.equal(zero.move, "stand"); assert.equal(zero.walk, 2);
+  assert.match(zero.notes.join(" "), /only crawl/);
+  const stunned = R.allowance({ movement: 4, conditions: { stunned: 2 } });
+  assert.equal(stunned.move, "half"); assert.equal(stunned.walk, 4); assert.equal(stunned.run, 8); assert.equal(stunned.action, false);
+  for (const c of ["entangled", "surprised"]) {
+    const a = R.allowance({ movement: 4, conditions: [c] });
+    assert.equal(a.move, "none", c); assert.equal(a.walk, 0, c); assert.equal(a.run, 0, c);
+  }
+  assert.equal(R.allowance({ movement: 4, conditions: ["surprised"] }).action, false);
+  assert.equal(R.allowance({ movement: 4, conditions: ["entangled"] }).action, true);
+  const out = R.allowance({ movement: 4, conditions: ["unconscious"] });
+  assert.equal(out.move, "none"); assert.equal(out.action, false);
+  const broken = R.allowance({ movement: 4, conditions: ["broken"] });
+  assert.equal(broken.move, "flee"); assert.equal(broken.run, 16);
+  assert.match(broken.notes[0], /run away and hide/);
+  assert.equal(R.allowance({ movement: 4, conditions: { prone: 0 } }).move, "normal", "a Condition at 0 is not there");
+});
+
+// ---------- what a move counts as, and the Turn's tally (section 5)
+test("measureMove: Movement 4, moves of 6, 12 and 22 yards are a walk, a run, and stopped at 16 with 6 yd short", () => {
+  const a = R.allowance({ movement: 4 });
+  assert.deepEqual(R.measureMove({ yards: 6, allowance: a }), { as: "walk", allowed: 6, short: 0, limit: 8, total: 6 });
+  assert.deepEqual(R.measureMove({ yards: 12, allowance: a }), { as: "run", allowed: 12, short: 0, limit: 16, total: 12 });
+  assert.deepEqual(R.measureMove({ yards: 22, allowance: a }), { as: "run", allowed: 16, short: 6, limit: 16, total: 16 });
+});
+
+test("measureMove: two moves in one Turn share the allowance", () => {
+  const a = R.allowance({ movement: 4 });
+  const first = R.measureMove({ yards: 6, allowance: a });
+  const second = R.measureMove({ yards: 12, allowance: a, used: first.total });
+  assert.equal(second.as, "run"); assert.equal(second.allowed, 10); assert.equal(second.short, 2); assert.equal(second.total, 16);
+  assert.equal(R.measureMove({ yards: 1, allowance: a, used: 16 }).allowed, 0);
+});
+
+test("measureMove: a named walk stops at Walk; a fly uses Flight; no Move moves nothing; Prone only crawls", () => {
+  const a = R.allowance({ movement: 4, flight: 30 });
+  assert.equal(R.measureMove({ yards: 12, allowance: a, how: "walk" }).allowed, 8);
+  assert.equal(R.measureMove({ yards: 40, allowance: a, how: "fly" }).allowed, 30);
+  assert.equal(R.measureMove({ yards: 40, allowance: a, how: "fly" }).as, "fly");
+  assert.equal(R.measureMove({ yards: 5, allowance: R.allowance({ movement: 4, conditions: ["entangled"] }) }).allowed, 0);
+  const p = R.measureMove({ yards: 10, allowance: R.allowance({ movement: 4, conditions: ["prone"] }), how: "run" });
+  assert.equal(p.allowed, 2); assert.equal(p.as, "crawl");
+});
+
+// ---------- in reach and Engaged (Core p. 159)
+const tok = (id, x, y, more = {}) => ({ id, x, y, w: 100, h: 100, ...more });   // 100 px = 2 yd: one square
+test("inReach: edges one square (2 yd) apart or less, and no wall between", () => {
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 100, 0)), true, "side by side");
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 200, 0)), true, "a square between");
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 260, 0)), false, "more than a square between");
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 100, 0), { wallBetween: true }), false);
+});
+
+test("engagedWith: a melee attack this Round or last, still in reach; standing beside a foe is not Engaged", () => {
+  let rec = {};
+  rec = R.noteMelee(rec, "bandit", "pc1", 2);
+  assert.deepEqual(R.engagedWith(rec, "bandit", 2, ["pc1", "pc2"]), ["pc1"], "pc2 only stands beside it");
+  assert.deepEqual(R.engagedWith(rec, "pc1", 2, ["bandit"]), ["bandit"], "both ways");
+  assert.deepEqual(R.engagedWith(rec, "bandit", 3, ["pc1"]), ["pc1"], "the last Round still counts");
+  assert.deepEqual(R.engagedWith(rec, "bandit", 4, ["pc1"]), [], "a full Round with no attack ends it");
+  assert.deepEqual(R.engagedWith(rec, "bandit", 2, []), [], "out of reach");
+  rec = R.noteMelee(rec, "pc1", "bandit", 4);
+  assert.deepEqual(R.engagedWith(rec, "bandit", 4, ["pc1"]), ["pc1"], "a new attack renews it");
+});
+
+// ---------- Charge (Core p. 165)
+test("chargeCheck: +1 Advantage only when the target began at least Movement yards away and within Run; refused when Engaged", () => {
+  const a = R.allowance({ movement: 4 });
+  assert.deepEqual(R.chargeCheck({ yards: 6, movement: 4, allowance: a, engaged: [] }), { ok: true, advantage: true, reaches: true });
+  assert.deepEqual(R.chargeCheck({ yards: 3, movement: 4, allowance: a, engaged: [] }), { ok: true, advantage: false, reaches: true });
+  assert.deepEqual(R.chargeCheck({ yards: 16, movement: 4, allowance: a, engaged: [] }), { ok: true, advantage: true, reaches: true });
+  assert.deepEqual(R.chargeCheck({ yards: 20, movement: 4, allowance: a, engaged: [] }), { ok: true, advantage: false, reaches: false });
+  const no = R.chargeCheck({ yards: 6, movement: 4, allowance: a, engaged: ["Gundrik"] });
+  assert.equal(no.ok, false); assert.match(no.why, /Engaged with Gundrik/);
+});
+
+test("chargedThisTurn: true after a charge in this Turn, false on the next", () => {
+  const turn = { combat: "c1", round: 2, turn: 3, moved: 6, how: "charge" };
+  assert.equal(R.chargedThisTurn(turn, { combat: "c1", round: 2, turn: 3 }), true);
+  assert.equal(R.chargedThisTurn(turn, { combat: "c1", round: 2, turn: 4 }), false);
+  assert.equal(R.chargedThisTurn(turn, { combat: "c1", round: 3, turn: 3 }), false);
+  assert.equal(R.chargedThisTurn({ ...turn, how: "run" }, { combat: "c1", round: 2, turn: 3 }), false);
+  assert.equal(R.chargedThisTurn(null, { combat: "c1", round: 2, turn: 3 }), false);
+});
+
+// ---------- leaving while Engaged (Core p. 165, Relentless p. 142, Size p. 341, Swarm p. 342)
+const pc = (name, advantage = 0, more = {}) => ({ id: name, name, advantage, pc: true, size: "avg", ...more });
+test("leaveCheck: refused with no how, naming the ways", () => {
+  const r = R.leaveCheck({ mover: { name: "Bandit 2", advantage: 1 }, foes: [pc("Gundrik", 0)], how: {} });
+  assert.equal(r.ok, false);
+  assert.match(r.why, /Engaged with Gundrik/); assert.match(r.why, /disengage/); assert.match(r.why, /flee/);
+});
+
+test("leaveCheck: disengage needs more Advantage than every foe, and drops it to 0", () => {
+  const ok = R.leaveCheck({ mover: { name: "Bandit 2", advantage: 2 }, foes: [pc("Gundrik", 1), pc("Miri", 0)], how: { disengage: true } });
+  assert.equal(ok.ok, true); assert.equal(ok.kind, "disengage"); assert.equal(ok.setAdvantage, 0);
+  const tie = R.leaveCheck({ mover: { name: "Bandit 2", advantage: 1 }, foes: [pc("Gundrik", 1)], how: { disengage: true } });
+  assert.equal(tie.ok, false); assert.match(tie.why, /Opposed Dodge\/Melee/); assert.match(tie.why, /has 1, Gundrik 1/);
+});
+
+test("leaveCheck: Relentless 2 keeps 2 Advantage and may Disengage with less than its foes", () => {
+  const r = R.leaveCheck({ mover: { name: "Bandit 2", advantage: 3, relentless: 2 }, foes: [pc("Gundrik", 4)], how: { disengage: true } });
+  assert.equal(r.ok, true); assert.equal(r.setAdvantage, 2);
+  const low = R.leaveCheck({ mover: { name: "Bandit 2", advantage: 1, relentless: 2 }, foes: [pc("Gundrik", 4)], how: { disengage: true } });
+  assert.equal(low.ok, true); assert.equal(low.setAdvantage, 1);
+  const none = R.leaveCheck({ mover: { name: "Bandit 2", advantage: 0, relentless: 2 }, foes: [pc("Gundrik", 4)], how: { disengage: true } });
+  assert.equal(none.ok, false);
+});
+
+test("leaveCheck: disengage, won leaves Advantage alone; disengage, charge counts as a charge", () => {
+  const won = R.leaveCheck({ mover: { name: "Bandit 2", advantage: 0 }, foes: [pc("Gundrik", 3)], how: { disengage: true, won: true } });
+  assert.equal(won.ok, true); assert.equal(won.kind, "won"); assert.equal(won.setAdvantage, undefined);
+  const ch = R.leaveCheck({ mover: { name: "Bandit 2", advantage: 2 }, foes: [pc("Gundrik", 0)], how: { disengage: true, charge: true } });
+  assert.equal(ch.ok, true); assert.equal(ch.pace, "charge"); assert.equal(ch.setAdvantage, 0);
+});
+
+test("leaveCheck: flee waits for every Engaged foe's free attack, or 'no free attack' gives that foe its +1 Advantage", () => {
+  const foes = [pc("Gundrik", 0, { free: true }), { id: "wolf", name: "Wolf", advantage: 0, free: false, size: "avg" }];
+  const wait = R.leaveCheck({ mover: { name: "Bandit 2", advantage: 0 }, foes, how: { flee: true } });
+  assert.equal(wait.ok, false); assert.match(wait.why, /Wolf/); assert.match(wait.why, /> Attack: Wolf on Bandit 2, free/);
+  assert.doesNotMatch(wait.why, /Attack: Gundrik|Test for Gundrik/, "Gundrik's free attack is on record");
+  const pcWait = R.leaveCheck({ mover: { name: "Bandit 2" }, foes: [pc("Miri", 0)], how: { flee: true } });
+  assert.match(pcWait.why, /> Test for Miri: Attack on Bandit 2, free/);
+  const go = R.leaveCheck({ mover: { name: "Bandit 2", advantage: 0 }, foes, how: { flee: true, noFree: true } });
+  assert.equal(go.ok, true); assert.equal(go.kind, "flee"); assert.deepEqual(go.foesGain, ["wolf"]);
+  const all = R.leaveCheck({ mover: { name: "Bandit 2" }, foes: [pc("Gundrik", 0, { free: true })], how: { flee: true } });
+  assert.equal(all.ok, true); assert.deepEqual(all.foesGain, []);
+});
+
+test("leaveCheck: a larger creature and a Swarm leave freely; nobody Engaged leaves freely", () => {
+  assert.equal(R.leaveCheck({ mover: { name: "Troll", size: "lrg" }, foes: [pc("Gundrik")], how: {} }).kind, "size");
+  assert.equal(R.leaveCheck({ mover: { name: "Troll", size: "lrg" }, foes: [pc("Gundrik"), { id: "o", name: "Ogre", size: "lrg" }], how: {} }).ok, false);
+  assert.equal(R.leaveCheck({ mover: { name: "Rats", swarm: true }, foes: [pc("Gundrik")], how: {} }).kind, "swarm");
+  assert.equal(R.leaveCheck({ mover: { name: "Bandit" }, foes: [], how: {} }).kind, "free");
+});
+
+// ---------- the turn sheet (section 6)
+const banditFacts = () => ({
+  name: "Bandit 2", wounds: { value: 9, max: 12 }, advantage: 1, movement: 4, allowance: R.allowance({ movement: 4 }),
+  engaged: [], reach: [{ name: "Gundrik", yards: 6 }, { name: "Miri", yards: 14 }, { name: "Lambert", yards: 22 }],
+  traits: [], next: "goes for the smallest; gives up when alone" });
+test("turnSheet: a fixture foe's sheet has every part and stays under 320 characters", () => {
+  const s = R.turnSheet(banditFacts());
+  assert.ok(s.length < 320, `${s.length} chars: ${s}`);
+  for (const part of ["Bandit 2:", "Wounds 9/12", "Adv 1", "Walk 8, Run 16 yd", "Engaged with: nobody", "Gundrik 6 yd (walk, or charge for +1 Adv)",
+    "Miri 14 (run, or charge for +1 Adv)", "Lambert 22 (not this Turn)", "Plan: goes for the smallest; gives up when alone"]) {
+    assert.ok(s.includes(part), `missing "${part}" in: ${s}`);
+  }
+  assert.doesNotMatch(s, /PAST HALF/);
+});
+
+test("turnSheet: a Bestial wolf past half Wounds says so; Prone and Engaged show what they stop and how to leave", () => {
+  const s = R.turnSheet({ name: "Wolf", wounds: { value: 4, max: 10 }, advantage: 0, movement: 9,
+    allowance: R.allowance({ movement: 9, conditions: ["prone"] }), engaged: [{ name: "Lambert", advantage: 1 }],
+    reach: [{ name: "Lambert", yards: 0 }], traits: ["Bestial", "Night Vision"], next: "" });
+  assert.match(s, /Wounds 4\/10, PAST HALF/);
+  assert.match(s, /Bestial: flees below half Wounds/);
+  assert.match(s, /Prone: its Move only stands it up/);
+  assert.match(s, /Engaged with: Lambert/);
+  assert.match(s, /To leave Lambert: Disengage needs more Advantage \(has 0, Lambert 1\)/);
+  assert.match(s, /Night Vision/, "a trait not in the table is named only");
+  assert.match(s, /Plan: none set/);
+});
+
+test("turnSheet: a foe with no traits prints none; Flight and a larger size are shown when they bind", () => {
+  assert.doesNotMatch(R.turnSheet(banditFacts()), /Traits/);
+  const s = R.turnSheet({ ...banditFacts(), name: "Harpy", traits: ["Flight (60)"], allowance: R.allowance({ movement: 4, flight: 60 }) });
+  assert.match(s, /Fly 60/); assert.match(s, /Flight/);
+  const t = R.turnSheet({ ...banditFacts(), name: "Troll", traits: ["Size (Large)"], engaged: [{ name: "Gundrik", advantage: 0 }], larger: true });
+  assert.match(t, /larger than Gundrik/);
+  assert.doesNotMatch(t, /To leave Gundrik/);
+});
+
+// ---------- "when": a next's trigger -> a DM Helper watch, or words (section 8)
+test("parseWhen: each row of the table maps onto a watch kind", () => {
+  assert.deepEqual(R.parseWhen("when a PC comes within 5 yards"), { kind: "near", within: 5, who: "pcs", los: false });
+  assert.deepEqual(R.parseWhen("a PC comes within 8 yards of Marta Holz"), { kind: "near", within: 8, who: "pcs", los: false, target: "Marta Holz" });
+  assert.deepEqual(R.parseWhen("when a PC sees her"), { kind: "near", within: 40, who: "pcs", los: true });
+  assert.deepEqual(R.parseWhen("when someone comes within 3 yards and sees him"), { kind: "near", within: 3, who: "anyone", los: true });
+  assert.deepEqual(R.parseWhen("when someone enters the cellar"), { kind: "area", place: "cellar", who: "anyone" });
+  assert.deepEqual(R.parseWhen("when a PC enters the stable yard"), { kind: "area", place: "stable yard", who: "pcs" });
+  assert.deepEqual(R.parseWhen("when the cellar door opens"), { kind: "door", door: "cellar door", on: "open" });
+  assert.deepEqual(R.parseWhen("when the yard gate opens"), { kind: "door", door: "yard gate", on: "open" });
+  assert.deepEqual(R.parseWhen("when someone opens the yard gate"), { kind: "door", door: "yard gate", on: "open" });
+  assert.deepEqual(R.parseWhen("when hurt"), { kind: "vital", field: "wounds", below: "hurt" });
+  assert.deepEqual(R.parseWhen("when below half Wounds"), { kind: "vital", field: "wounds", below: "half" });
+  assert.deepEqual(R.parseWhen("when at 0 Wounds"), { kind: "vital", field: "wounds", atOrBelow: 0 });
+  assert.deepEqual(R.parseWhen("when Broken"), { kind: "condition", name: "broken" });
+  assert.deepEqual(R.parseWhen("when it is knocked Prone"), { kind: "condition", name: "prone" });
+});
+
+test("parseWhen: anything else is kept as words, not watched", () => {
+  assert.deepEqual(R.parseWhen("when the moon rises"), { kind: "words", words: "the moon rises" });
+  assert.deepEqual(R.parseWhen("if a blade is drawn"), { kind: "words", words: "a blade is drawn" });
+  assert.equal(R.parseWhen(""), null);
+});
+
+// ---------- the DM's lines (sections 2 and 4)
+test("parseNpcLine: who, doing, next and when; 'next -' clears; doing alone keeps the old next", () => {
+  assert.deepEqual(R.parseNpcLine("> NPC: Marta Holz, doing counting the takings; next goes up to bed at midnight"),
+    { who: "Marta Holz", doing: "counting the takings", next: "goes up to bed at midnight" });
+  assert.deepEqual(R.parseNpcLine("> NPC: Bandit, doing lying in wait behind the wall; next rush whoever opens the gate; when the yard gate opens"),
+    { who: "Bandit", doing: "lying in wait behind the wall", next: "rush whoever opens the gate", when: "the yard gate opens" });
+  assert.deepEqual(R.parseNpcLine("> NPC: Marta Holz, doing wiping the bar"), { who: "Marta Holz", doing: "wiping the bar" });
+  assert.deepEqual(R.parseNpcLine("> NPC: Marta Holz, next -"), { who: "Marta Holz", next: null });
+  assert.deepEqual(R.parseNpcLine("**> NPC: Old Jakob, doing dozing by the fire**"), { who: "Old Jakob", doing: "dozing by the fire" });
+  assert.equal(R.parseNpcLine("> NPC: Marta Holz"), null, "a line with nothing to set is no line");
+  assert.equal(R.parseNpcLine("> Move: Marta to the bar"), null);
+});
+
+test("parseMoveLine: who, where, the pace words, the key, shut, and then", () => {
+  assert.deepEqual(R.parseMoveLine("> Move: Wilma Rook to the stable door"),
+    { who: "Wilma Rook", to: "the stable door", how: {}, key: false, shut: false, then: null });
+  assert.deepEqual(R.parseMoveLine("> Move: Bandit 2 to Gundrik, charge"),
+    { who: "Bandit 2", to: "Gundrik", how: { charge: true }, key: false, shut: false, then: null });
+  assert.deepEqual(R.parseMoveLine("> Move: Bandit 2 to Miri, disengage, charge").how, { disengage: true, charge: true });
+  assert.deepEqual(R.parseMoveLine("> Move: Bandit 2 to the yard gate, disengage, won").how, { disengage: true, won: true });
+  assert.deepEqual(R.parseMoveLine("> Move: Wolf to the trees, flee, no free attack").how, { flee: true, noFree: true });
+  assert.deepEqual(R.parseMoveLine("> Move: Bandit 1 to the bar, run, not engaged").how, { run: true, notEngaged: true });
+  const k = R.parseMoveLine("> Move: Marta Holz to the store room, with the key, shut, then counting sacks, slowly");
+  assert.equal(k.key, true); assert.equal(k.shut, true); assert.equal(k.then, "counting sacks, slowly");
+  assert.deepEqual(R.parseMoveLine("> Move: Harpy to the roof, fly").how, { fly: true });
+  assert.deepEqual(R.parseMoveLine("> Move: Wilma Rook out"), { who: "Wilma Rook", to: "out", by: null, how: {}, key: false, shut: false, then: null });
+  assert.equal(R.parseMoveLine("> Move: Wilma Rook out by the yard gate").by, "the yard gate");
+  assert.equal(R.parseMoveLine("> Move: Wilma Rook to out by the yard gate").by, "the yard gate");
+  assert.equal(R.parseMoveLine("> NPC: Marta, doing x"), null);
+  assert.equal(R.parseMoveLine("> Move: nobody"), null);
+});
+
+// ---------- the "Who is here" lines (section 3)
+test("rosterLine: place, the nearest PC, doing, next and whether it is watched, in plain words under 160 characters", () => {
+  const l = R.rosterLine({ name: "Marta Holz", place: "behind the bar, taproom", nearest: { name: "Gundrik", yards: 6 },
+    doing: "serving", next: "bars the door if a blade is drawn", watched: true });
+  assert.equal(l, "Marta Holz: behind the bar, taproom, 6 yd from Gundrik. Doing: serving. Next: bars the door if a blade is drawn (watched).");
+  assert.equal(R.rosterLine({ name: "Bandit 1 to 3", hidden: true, place: "behind the yard wall", nearest: { name: "Miri", yards: 14.4 },
+    doing: "lying in wait", next: "rush whoever opens the gate", watched: false }),
+  "Bandit 1 to 3 (hidden): behind the yard wall, 14 yd from Miri. Doing: lying in wait. Next: rush whoever opens the gate.");
+  assert.equal(R.rosterLine({ name: "Wilma Rook", place: "stable yard", doing: "", next: "" }), "Wilma Rook: stable yard. No state yet.");
+  const long = R.rosterLine({ name: "Marta Holz", place: "behind the bar, taproom", nearest: { name: "Gundrik", yards: 6 },
+    doing: "x".repeat(120), next: "y".repeat(120) });
+  assert.ok(long.length <= 200, long.length);
+});
+
+test("foldRoster: members of one group with the same doing and next share a line; one that differs gets its own; nearest first", () => {
+  const e = (name, yards, more = {}) => ({ id: name, name, group: "Bandit", place: "yard", nearest: { name: "Miri", yards }, doing: "waiting", next: "rush", ...more });
+  const out = R.foldRoster([e("Bandit 3", 9), e("Bandit 1", 12), e("Bandit 2", 10), e("Bandit 4", 3, { doing: "climbing the wall" }),
+    { id: "m", name: "Marta Holz", place: "bar", nearest: { name: "Gundrik", yards: 5 }, doing: "serving", next: "" }]);
+  assert.deepEqual(out.map((x) => x.name), ["Bandit 4", "Marta Holz", "Bandit 1 to 3"]);
+  assert.deepEqual(out[2].ids.sort(), ["Bandit 1", "Bandit 2", "Bandit 3"]);
+  assert.equal(out[2].nearest.yards, 9);
+  const gap = R.foldRoster([e("Bandit 1", 4), e("Bandit 3", 5), e("Bandit 4", 6)]);
+  assert.equal(gap[0].name, "Bandit 1, 3 and 4");
+});

@@ -1,0 +1,374 @@
+// Malus NPC rules (2026-11-26, issue #24, brief project-files/briefs/npc-state-movement.md, sections 5, 6 and 8).
+// Pure: plain facts in, plain answers out. It reads nothing from Foundry itself; npc.js (the table GM's client) and the
+// Scene Maker's move hand it the live numbers (Movement, Wounds, Advantage, Conditions, traits, talents, route lengths)
+// each time, so nothing here is ever a stale copy of a sheet. It never chooses what an NPC does (Q2): it says what the
+// book allows, and the DM picks.
+//
+// What it answers:
+//   allowance(facts)        how far a fighter may Walk, Run or Fly this Turn, and what its Conditions stop (Core p. 165,
+//                           pp. 167-169, Stride p. 342, Flight p. 339)
+//   measureMove(...)        what a move of so many yards counts as, and where it must stop (the Turn's tally shared)
+//   engagedWith(...)        who a fighter is Engaged with, as the book has it (Core p. 159): a melee attack this Round or
+//                           the last between two fighters still in reach, never just standing close
+//   chargeCheck(...)        a Charge: allowed (not Engaged), and whether it earns +1 Advantage (Core p. 165)
+//   leaveCheck(...)         leaving a foe's reach while Engaged: Disengage or Flee as the DM names it (Core p. 165,
+//                           Relentless p. 142, Size p. 341, Swarm p. 342)
+//   turnSheet(facts)        the few lines the DM reads before an NPC's turn in a fight (section 6)
+//   parseWhen(words)        a "next" trigger in words -> a DM Helper watch, or kept as words (section 8)
+//   parseNpcLine(line), parseMoveLine(line)   the DM's "> NPC:" and "> Move:" lines (sections 2 and 4)
+//   rosterLine(entry)       one line of the DM's "Who is here" block (section 3)
+// Campaign-neutral: no campaign, map, PC or player name in this file. Tests: tools/test/npc-rules.test.mjs.
+
+const lc = (s) => String(s ?? "").trim().toLowerCase();
+const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const half = (n) => Math.floor(num(n) / 2);
+
+// ---------------------------------------------------------------- allowance
+// facts: { movement, wounds?: {value, max}, conditions?: {prone: 1, ...} | ["prone", ...], stride?, flight?: N }
+// -> { walk, run, fly, move: "normal" | "half" | "stand" | "none" | "flee", action, notes: [what the Conditions stop] }
+//   "stand": Prone, the Move only stands it up or crawls (crawl yards in walk/run); at 0 Wounds it can only crawl
+//   "flee": Broken, its Move and Action must take it away to hide
+export function conditionSet(c) {
+  if (!c) return new Set();
+  if (c instanceof Set) return new Set([...c].map(lc));
+  if (Array.isArray(c)) return new Set(c.map(lc));
+  return new Set(Object.entries(c).filter(([, v]) => v && num(v, 1) > 0).map(([k]) => lc(k)));
+}
+
+export function allowance(f = {}) {
+  const m = Math.max(0, num(f.movement));
+  const cond = conditionSet(f.conditions);
+  const zero = f.wounds && num(f.wounds.value, 1) <= 0;
+  let walk = 2 * m, run = 4 * m;
+  if (f.stride) run = Math.floor(run * 1.5);
+  let fly = num(f.flight) > 0 ? num(f.flight) : 0;
+  let move = "normal", action = true;
+  const notes = [];
+  if (cond.has("unconscious")) {
+    return { walk: 0, run: 0, fly: 0, move: "none", action: false, crawl: 0, notes: ["Unconscious: it can do nothing this Turn (p. 169)"] };
+  }
+  if (cond.has("surprised")) {
+    move = "none"; action = false; walk = run = fly = 0;
+    notes.push("Surprised: no Move and no Action this Turn (p. 169)");
+  }
+  if (cond.has("entangled")) {
+    move = "none"; walk = run = fly = 0;
+    notes.push("Entangled: it may not Move; its Action may try to break free, an Opposed Strength Test (p. 168)");
+  }
+  if (cond.has("stunned")) {
+    action = false;
+    if (move === "normal") { move = "half"; walk = half(walk); run = half(run); fly = half(fly); }
+    notes.push("Stunned: no Action, half its movement (p. 169)");
+  }
+  const crawl = half(m);
+  if (cond.has("prone") || zero) {
+    if (move !== "none") { move = "stand"; walk = run = crawl; fly = 0; }
+    notes.push(zero ? "at 0 Wounds: it can only crawl, half its Movement in yards (p. 169)"
+      : "Prone: its Move only stands it up, or crawls half its Movement in yards (p. 169)");
+  }
+  if (cond.has("broken")) {
+    if (move === "normal" || move === "half") move = "flee";
+    notes.push("Broken: its Move and Action must be used to run away and hide (p. 168)");
+  }
+  return { walk, run, fly, move, action, crawl, notes };
+}
+
+// ---------------------------------------------------------------- what a move counts as (section 5)
+// yards: the walked route's length; used: yards this token has already moved this Turn (its tally); how: the DM's word
+// (walk | run | charge | flee | fly, or none: the length decides). -> { as, allowed, short, limit, total }
+//   as: walk | run | charge | flee | fly | crawl | none; allowed: yards it may go now; short: yards it stops short by;
+//   total: the tally after it
+export const PACES = ["walk", "run", "charge", "flee", "fly"];
+export function measureMove({ yards, allowance: a, used = 0, how = null }) {
+  const y = Math.max(0, num(yards)), u = Math.max(0, num(used));
+  const h = PACES.includes(lc(how)) ? lc(how) : null;
+  let limit, as;
+  if (!a || a.move === "none") { limit = 0; as = "none"; }
+  else if (a.move === "stand") { limit = a.walk; as = "crawl"; }
+  else if (h === "fly" && a.fly > 0) { limit = a.fly; as = "fly"; }
+  else if (h === "walk") { limit = a.walk; as = "walk"; }
+  else if (h && h !== "fly") { limit = a.run; as = h; }
+  else { limit = u + y <= a.walk ? a.walk : a.run; as = u + y <= a.walk ? "walk" : "run"; }
+  const allowed = Math.max(0, Math.min(y, limit - u));
+  return { as, allowed: round1(allowed), short: round1(y - allowed), limit, total: round1(u + allowed) };
+}
+const round1 = (n) => Math.round(n * 10) / 10;
+
+// ---------------------------------------------------------------- in reach, Engaged (Core p. 159)
+export const PX_PER_YARD = 50;                 // the table's maps: 2 yards per 100 px, gridless
+export const REACH_YARDS = 2;                  // one square
+// a, b: {x, y, w, h} in px (top-left, size). The gap between their edges in yards.
+export function gapYards(a, b, pxPerYard = PX_PER_YARD) {
+  const dx = Math.max(0, Math.abs((a.x + a.w / 2) - (b.x + b.w / 2)) - (a.w + b.w) / 2);
+  const dy = Math.max(0, Math.abs((a.y + a.h / 2) - (b.y + b.h / 2)) - (a.h + b.h) / 2);
+  return Math.hypot(dx, dy) / pxPerYard;
+}
+export const inReach = (a, b, { wallBetween = false, pxPerYard = PX_PER_YARD } = {}) =>
+  !wallBetween && gapYards(a, b, pxPerYard) <= REACH_YARDS + 0.05;
+
+// The Combat's record (flag world.malusEngaged): { "<id>|<id>": the Round of the last melee attack between them }.
+export const pairKey = (a, b) => [String(a), String(b)].sort().join("|");
+export function noteMelee(record, a, b, round) {
+  if (!a || !b || a === b) return { ...(record ?? {}) };
+  return { ...(record ?? {}), [pairKey(a, b)]: num(round) };
+}
+// The ids `id` is Engaged with in Round `round`: the record is from this Round or the last, and they are in reach.
+export function engagedWith(record, id, round, inReachIds) {
+  const near = new Set([...(inReachIds ?? [])].map(String));
+  const out = [];
+  for (const [k, r] of Object.entries(record ?? {})) {
+    const [x, y] = k.split("|");
+    const other = x === String(id) ? y : y === String(id) ? x : null;
+    if (other && near.has(other) && num(r) >= num(round) - 1 && num(r) <= num(round)) out.push(other);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- Charge (Core p. 165)
+// yards: the route to reach the target from where the charger stands; engaged: names it is Engaged with.
+export function chargeCheck({ yards, movement, allowance: a, engaged = [] }) {
+  if (engaged.length) return { ok: false, why: `it is Engaged with ${engaged.join(", ")}: no Charge (Core p. 165). Disengage first, or attack where it stands` };
+  if (a && (a.move === "none" || a.move === "stand")) return { ok: false, why: `it cannot Charge: ${a.notes.join("; ")}` };
+  const y = num(yards), run = a ? a.run : 4 * num(movement);
+  const reaches = y <= run + 0.05;
+  return { ok: true, advantage: reaches && y >= num(movement) - 0.05, reaches };
+}
+// turn: a token's malusState.turn ({combat, round, turn, moved, how}); now: the combat's {combat, round, turn}.
+export const sameTurn = (t, now) => !!t && !!now && t.combat === now.combat && num(t.round) === num(now.round) && num(t.turn) === num(now.turn);
+export const chargedThisTurn = (t, now) => sameTurn(t, now) && t.how === "charge";
+
+// ---------------------------------------------------------------- leaving while Engaged (Core p. 165)
+// The system's size keys, smallest first (game.wfrp4e.config.actorSizes; the probe confirms them).
+export const SIZES = ["tiny", "ltl", "sml", "avg", "lrg", "enor", "mnst"];
+export const sizeStep = (s) => { const i = SIZES.indexOf(lc(s)); return i < 0 ? 3 : i; };
+const names = (xs) => xs.map((x) => x.name).join(", ");
+// mover: {name, advantage, relentless?: level, size?, swarm?}; foes: the fighters it is Engaged with whose reach the
+// move leaves ({id, name, advantage, size, pc?, free?: a free attack on record this Turn});
+// how: {disengage?, won?, flee?, noFree?, charge?, run?}
+// -> { ok, kind: free | size | swarm | disengage | won | flee, setAdvantage?, foesGain: [ids], pace?, why? }
+export function leaveCheck({ mover = {}, foes = [], how = {} }) {
+  const pace = how.charge ? "charge" : how.flee ? "flee" : how.run ? "run" : null;
+  if (!foes.length) return { ok: true, kind: "free", foesGain: [], pace };
+  if (mover.swarm) return { ok: true, kind: "swarm", foesGain: [], pace, note: "a Swarm ignores the Engaged rules when it moves (p. 342)" };
+  if (foes.every((f) => sizeStep(mover.size) > sizeStep(f.size))) {
+    return { ok: true, kind: "size", foesGain: [], pace, note: `larger than ${names(foes)}: it brushes them aside and needs no Disengage (p. 341)` };
+  }
+  const adv = num(mover.advantage), best = Math.max(...foes.map((f) => num(f.advantage)));
+  if (how.flee) {
+    const owed = foes.filter((f) => !f.free && !how.noFree);
+    if (owed.length) {
+      const asks = owed.map((f) => (f.pc ? `"> Test for ${f.name}: Attack on ${mover.name}, free" (the player's roll)` : `"> Attack: ${f.name} on ${mover.name}, free"`));
+      return { ok: false, kind: "flee", foesGain: [], why: `fleeing ${names(foes)}: ${names(owed)} first gets +1 Advantage and a free attack at +20 (Core p. 165). Ask for it with ${asks.join(" and ")}, then the Move line again; or write "no free attack" when they waive it` };
+    }
+    return { ok: true, kind: "flee", foesGain: how.noFree ? foes.filter((f) => !f.free).map((f) => f.id) : [], pace: "flee" };
+  }
+  if (how.disengage && how.won) return { ok: true, kind: "won", foesGain: [], pace };
+  if (how.disengage) {
+    const rel = num(mover.relentless);
+    if (adv > best) return { ok: true, kind: "disengage", setAdvantage: rel > 0 ? Math.min(adv, rel) : 0, foesGain: [], pace };
+    if (rel > 0 && adv >= 1) return { ok: true, kind: "disengage", setAdvantage: Math.min(adv, rel), foesGain: [], pace, note: `Relentless ${rel} (p. 142)` };
+    const theirs = foes.map((f) => `${f.name} ${num(f.advantage)}`).join(", ");
+    return { ok: false, kind: "disengage", foesGain: [], why: `Disengage needs more Advantage than ${names(foes)} (has ${adv}, ${theirs}); else its Action goes on an Opposed Dodge/Melee Test, and once it has won, "disengage, won" (Core p. 165)` };
+  }
+  return { ok: false, kind: "none", foesGain: [], why: `it is Engaged with ${names(foes)} (a melee attack this Round or last, Core p. 159). To leave, name one: "disengage" (more Advantage, or "disengage, won" after an Opposed Dodge/Melee Test), or "flee" (each gets +1 Advantage and a free attack at +20 first); or "not engaged" if you rule they are not` };
+}
+
+// ---------------------------------------------------------------- the turn sheet (section 6)
+// What a trait binds, in our own words, with its Core page. A trait not here is named only.
+export const TRAITS = {
+  afraid: "Fear 0 of its target (p. 338)",
+  animosity: "goes at its target with jibes or fists (p. 338)",
+  belligerent: "immune to Psychology while it has more Advantage than its foe (p. 338)",
+  bestial: "flees below half Wounds unless cornered, guarding young or Territorial (then Frenzy); defends only with Dodge; shies from fire (p. 338)",
+  ethereal: "passes through solid things; only magic harms it (p. 339)",
+  fear: "causes Fear (p. 339)",
+  flight: "flies as its Move over obstacles and people, and may Charge so (p. 339)",
+  frenzy: "can Frenzy: then runs at the nearest foe and never flees (p. 339)",
+  hatred: "must destroy its target by the fastest means (p. 340)",
+  hungry: "after a kill, Average (+20) Willpower Test or it feasts, losing its next Move and Action (p. 340)",
+  skittish: "magic or a loud noise gives it +3 Broken (p. 342)",
+  stride: "Run x 1.5, counted above (p. 342)",
+  stupid: "with no ally free of Stupid near, Easy (+40) Intelligence Test each round or it loses Move and Action (p. 342)",
+  swarm: "ignores Engaged when it moves (p. 342)",
+  territorial: "fights to the death for its ground; will not normally chase past it (p. 342)",
+  terror: "causes Terror (p. 342)",
+  trained: "trained (p. 342)",
+};
+const traitKey = (t) => lc(t).replace(/\s*\(.*$/, "").replace(/[^a-z ]/g, "").trim();
+export function traitLines(traits = [], { larger = false, engagedNames = "" } = {}) {
+  const out = [], plain = [];
+  for (const t of traits) {
+    const k = traitKey(t);
+    if (k === "size") { if (larger && engagedNames) out.push(`${t}: larger than ${engagedNames}, it leaves without Disengaging (p. 341)`); continue; }
+    if (TRAITS[k]) out.push(`${t}: ${TRAITS[k]}`);
+    else if (String(t ?? "").trim()) plain.push(String(t).trim());
+  }
+  if (plain.length) out.push(`also ${plain.join(", ")}`);
+  return out;
+}
+function reachWord(y, a, movement, engaged) {
+  if (y <= 0.05) return "in reach";
+  const plus = y >= num(movement) - 0.05 ? " for +1 Adv" : "";
+  if (a.move === "none") return "no Move";
+  if (a.move === "stand") return y <= a.walk ? "a crawl" : "not this Turn";
+  if (y <= a.walk) return engaged ? "walk" : `walk, or charge${plus}`;
+  if (y <= a.run) return engaged ? "run" : `run, or charge${plus}`;
+  return "not this Turn";
+}
+// f: { name, wounds: {value, max}, advantage, movement, allowance, engaged: [{name, advantage}], reach: [{name, yards}]
+//      (route lengths to reach each PC), traits: [names], next, larger?: larger than every foe it is Engaged with }
+export function turnSheet(f) {
+  const a = f.allowance ?? allowance({ movement: f.movement });
+  const w = f.wounds ?? {};
+  const past = num(w.max) > 0 && num(w.value) < num(w.max) / 2;
+  const parts = [];
+  parts.push(`${f.name}: Wounds ${num(w.value)}/${num(w.max)}${past ? ", PAST HALF" : ""}, Adv ${num(f.advantage)}.`);
+  const fly = a.fly > 0 ? `, Fly ${a.fly}` : "";
+  parts.push(a.move === "none" ? "No Move." : a.move === "stand" ? `Crawl ${a.walk} yd.` : `Walk ${a.walk}, Run ${a.run}${fly} yd.`);
+  for (const n of a.notes ?? []) parts.push(n[0].toUpperCase() + n.slice(1) + ".");
+  const eng = f.engaged ?? [];
+  const engNames = eng.map((e) => e.name).join(", ");
+  parts.push(`Engaged with: ${engNames || "nobody"}.`);
+  if ((f.reach ?? []).length) {
+    const words = (f.reach ?? []).map((r, i) => `${r.name} ${Math.round(num(r.yards))}${i === 0 ? " yd" : ""} (${reachWord(num(r.yards), a, f.movement, eng.length > 0)})`);
+    parts.push(`Reaches: ${words.join(", ")}.`);
+  }
+  for (const t of traitLines(f.traits, { larger: !!f.larger, engagedNames: engNames })) parts.push(t[0].toUpperCase() + t.slice(1) + ".");
+  if (eng.length && !f.larger && !(f.traits ?? []).some((t) => traitKey(t) === "swarm")) {
+    const theirs = eng.map((e) => `${e.name} ${num(e.advantage)}`).join(", ");
+    parts.push(`To leave ${engNames}: Disengage needs more Advantage (has ${num(f.advantage)}, ${theirs}) or its Action; Fleeing gives ${eng.length > 1 ? "each" : engNames} +1 Advantage and a free attack at +20 first.`);
+  }
+  parts.push(`Plan: ${String(f.next ?? "").trim() || "none set"}.`.replace(/\.\.$/, "."));
+  return parts.join(" ");
+}
+
+// ---------------------------------------------------------------- "when": the trigger of a next (section 8)
+// -> a watch spec for the DM Helper's `watch` (near | area | door | vital | condition; the caller adds the token, scene,
+// note and owner), { kind: "words", words } when code cannot see it, or null for nothing.
+export const CONDITIONS = ["ablaze", "bleeding", "blinded", "broken", "deafened", "entangled", "fatigued", "poisoned", "prone",
+  "stunned", "surprised", "unconscious"];
+export function parseWhen(text) {
+  let w = String(text ?? "").replace(/[*_`]/g, "").trim().replace(/[.;]+$/, "");
+  if (!w) return null;
+  w = w.replace(/^(?:when|if|once|as soon as)\s+/i, "").trim();
+  const l = lc(w);
+  const who = /^(?:a\s+pc|the\s+pcs|any\s+pc|one\s+of\s+the\s+pcs|the\s+party|a\s+player)\b/.test(l) ? "pcs"
+    : /^(?:someone|anyone|anybody|somebody)\b/.test(l) ? "anyone" : null;
+  let m;
+  if (who && (m = l.match(/\bwithin\s+(\d+(?:\.\d+)?)\s*(?:yards?|yd)\b(?:\s+of\s+(.+?))?(?:\s+and\s+sees?\b.*)?$/))) {
+    const spec = { kind: "near", within: Number(m[1]), who, los: /\bsees?\b/.test(l) };
+    if (m[2] && !/^(?:him|her|it|them|me)$/.test(m[2])) spec.target = w.slice(l.indexOf(m[2]), l.indexOf(m[2]) + m[2].length);
+    return spec;
+  }
+  if (who && /\bsees?\b/.test(l)) return { kind: "near", within: 40, who, los: true };
+  if (who && (m = w.match(/\b(?:enters?|comes?\s+into|walks?\s+into|goes\s+into|steps?\s+into)\s+(?:the\s+)?(.+)$/i))) {
+    return { kind: "area", place: m[1].trim(), who };
+  }
+  if (who && (m = w.match(/\bopens?\s+(?:the\s+)?(.+)$/i))) return { kind: "door", door: m[1].trim(), on: "open" };
+  if ((m = w.match(/^(?:the\s+)?(.+?)\s+(?:opens|is\s+opened|swings\s+open|is\s+opened\s+by\s+.+)$/i))) {
+    return { kind: "door", door: m[1].trim(), on: "open" };
+  }
+  if (/^(?:(?:it|he|she|they)\s+(?:is|are|gets?|get)\s+)?(?:hurt|wounded|hit|injured|harmed)$/.test(l)) return { kind: "vital", field: "wounds", below: "hurt" };
+  if (/\b(?:below|under|past)\s+half(?:\s+(?:its|his|her|their))?\s+wounds\b/.test(l)) return { kind: "vital", field: "wounds", below: "half" };
+  if (/\b(?:at\s+)?0\s+wounds\b|\bout\s+of\s+wounds\b/.test(l)) return { kind: "vital", field: "wounds", atOrBelow: 0 };
+  const c = CONDITIONS.find((k) => new RegExp(`^(?:(?:it|he|she|they)\\s+(?:is|are|gets?|becomes?|goes)\\s+)?(?:knocked\\s+|made\\s+|left\\s+)?${k}$`).test(l));
+  if (c) return { kind: "condition", name: c };
+  return { kind: "words", words: w };
+}
+
+// ---------------------------------------------------------------- the DM's lines (sections 2 and 4)
+const clean = (line) => String(line ?? "").replace(/[*_`]/g, "").trim();
+// "> NPC: <token name, name prefix or group>, doing <words>[; next <words>][; when <trigger>]" -> {who, doing?, next?, when?}
+// "next -" clears the next (next: null); doing alone keeps the old one. null: not such a line, or nothing to set.
+export const NPC_LINE = /^>\s*NPC\s*:\s*(.+)$/i;
+export function parseNpcLine(line) {
+  const m = clean(line).match(NPC_LINE);
+  if (!m) return null;
+  const body = m[1].trim();
+  const at = body.search(/,\s*(?:doing|next|when)\b/i);
+  if (at < 0) return null;
+  const who = body.slice(0, at).trim();
+  const out = { who };
+  for (const part of body.slice(at + 1).split(";")) {
+    const p = part.trim().match(/^(doing|next|when)\b\s*(.*)$/i);
+    if (!p) continue;
+    const k = lc(p[1]), v = p[2].trim().replace(/[.]+$/, "");
+    if (k === "next" && /^[-–—]$|^none$|^nothing$/i.test(v)) out.next = null;
+    else if (v) out[k] = v;
+  }
+  return who && Object.keys(out).length > 1 ? out : null;
+}
+
+// "> Move: <who> to <place>[, walk | run | charge | disengage | flee | fly][, won][, no free attack][, not engaged]
+//   [, with the key][, shut][, then <doing words>]"; leaving: "> Move: <who> out[ by <way in>]" (or "to out ...")
+// -> {who, to, by?, how: {walk?, run?, charge?, disengage?, flee?, fly?, won?, noFree?, notEngaged?}, key, shut, then}
+export const MOVE_LINE = /^>\s*Move\s*:\s*(.+)$/i;
+const HOW_WORDS = [[/^walk(?:s|ing)?$/, "walk"], [/^run(?:s|ning)?$/, "run"], [/^charg(?:e|es|ing)$/, "charge"],
+  [/^disengag(?:e|es|ing)$/, "disengage"], [/^flee(?:s|ing)?$/, "flee"], [/^fl(?:y|ies|ying)$/, "fly"], [/^(?:it\s+)?won(?:\s+the\s+test)?$/, "won"],
+  [/^no\s+free\s+attacks?$/, "noFree"], [/^not\s+engaged$/, "notEngaged"]];
+export function parseMoveLine(line) {
+  const m = clean(line).match(MOVE_LINE);
+  if (!m) return null;
+  let body = m[1].trim(), then = null;
+  const t = body.search(/,\s*then\b/i);
+  if (t >= 0) { then = body.slice(t).replace(/^,\s*then\s*/i, "").trim().replace(/[.]+$/, "") || null; body = body.slice(0, t); }
+  const [head, ...opts] = body.split(/\s*,\s*/);
+  let who, to, by = null, mm;
+  if ((mm = head.match(/^(.+?)\s+(?:to\s+)?out(?:\s+by\s+(.+))?$/i)) && !/\s+to\s+(?!out\b)/i.test(head)) {
+    who = mm[1].trim(); to = "out"; by = mm[2]?.trim() || null;
+  } else if ((mm = head.match(/^(.+?)\s+to\s+(.+)$/i))) {
+    who = mm[1].trim(); to = mm[2].trim();
+  } else return null;
+  const how = {};
+  let key = false, shut = false;
+  for (const o of opts) {
+    const w = lc(o);
+    if (!w) continue;
+    if (/^with\s+(?:the|a|its|his|her|their)?\s*key$/.test(w) || w === "key") { key = true; continue; }
+    if (/^(?:shut|close)s?(?:\s+(?:it|the\s+door))?(?:\s+behind(?:\s+(?:it|him|her|them))?)?$/.test(w)) { shut = true; continue; }
+    const hw = HOW_WORDS.find(([re]) => re.test(w));
+    if (hw) how[hw[1]] = true;
+  }
+  const out = { who, to, how, key, shut, then };
+  if (to === "out") return { who, to, by, how, key, shut, then };
+  return who && to ? out : null;
+}
+
+// ---------------------------------------------------------------- the "Who is here" lines (section 3)
+const cut = (s, n) => { const t = String(s ?? "").trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t; };
+// e: {name, hidden?, place, nearest?: {name, yards}, doing, next, watched?}
+export function rosterLine(e) {
+  const where = [e.place, e.nearest?.name ? `${Math.round(num(e.nearest.yards))} yd from ${e.nearest.name}` : ""].filter(Boolean).join(", ");
+  const head = `${e.name}${e.hidden ? " (hidden)" : ""}: ${where || "on the map"}.`;
+  if (!String(e.doing ?? "").trim() && !String(e.next ?? "").trim()) return `${head} No state yet.`;
+  const doing = String(e.doing ?? "").trim() ? ` Doing: ${cut(e.doing, 50)}.` : "";
+  const next = String(e.next ?? "").trim() ? ` Next: ${cut(e.next, 60)}${e.watched ? " (watched)" : ""}.` : "";
+  return (head + doing + next).replace(/\.\./g, ".");
+}
+// "Bandit 1 to 3", "Bandit 1, 3 and 4", or the names as they are.
+export function groupName(names) {
+  const nums = names.map((n) => String(n).match(/^(.*?)\s+(\d+)$/));
+  const base = nums[0]?.[1];
+  if (!nums.every((m) => m && m[1] === base)) return names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join(" and ");
+  const ns = nums.map((m) => Number(m[2])).sort((a, b) => a - b);
+  if (ns.every((n, i) => i === 0 || n === ns[i - 1] + 1)) return `${base} ${ns[0]} to ${ns.at(-1)}`;
+  return `${base} ${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`;
+}
+// entries: [{id, name, group?, hidden, place, nearest, doing, next, watched, by?}] -> lines' entries, nearest first:
+// members of one group with the same doing, next and hidden fold into one ({ids, name: "Bandit 1 to 3", ...nearest's})
+export function foldRoster(entries) {
+  const out = [], groups = new Map();
+  for (const e of entries ?? []) {
+    if (!e.group || (!e.doing && !e.next)) { out.push({ ...e, ids: [e.id] }); continue; }
+    const k = [e.group, lc(e.doing), lc(e.next), !!e.hidden].join("\u0001");
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(e);
+  }
+  for (const members of groups.values()) {
+    if (members.length === 1) { out.push({ ...members[0], ids: [members[0].id] }); continue; }
+    const near = [...members].sort((a, b) => num(a.nearest?.yards, 1e9) - num(b.nearest?.yards, 1e9))[0];
+    out.push({ ...near, ids: members.map((m) => m.id), name: groupName(members.map((m) => m.name)),
+      watched: members.some((m) => m.watched), by: members.find((m) => m.by && m.by !== "dm")?.by ?? near.by });
+  }
+  return out.sort((a, b) => num(a.nearest?.yards, 1e9) - num(b.nearest?.yards, 1e9));
+}
