@@ -486,3 +486,24 @@ the sandbox's own clean-up removes.
 **What Dustin sees:** in the sandbox, the DM hands one player a letter in the middle of a
 scene. It opens on that player's screen as the DM tells it, that player shows it to another with
 the button, and the DM carries on without being asked.
+
+## Build 1: choices made in the build (Opus thread "Build handouts", 2026-11-26)
+
+- The lines are cut in `_take_whispers` (inside a block with that block's names, then what is left), so every
+  route that delivers a reply (the early beat, the result, a whisper's answer with no block) carries them out as
+  it is delivered. A handover or start-up reply carries none out and says so.
+- A bare `Handout for <PC>: <id>` with no `> ` is read too (never shown), and a full stop after the id is fine.
+- The digest facts ride with the Do lines' facts (`do_facts`) on the next prompt; no change to `watch.py`.
+- Which PCs exist comes from what the table's window last posted (`/hand-state` users); when it has posted
+  nothing, a name is taken as written and the module resolves it as before.
+- An old file's `for` names are readers with `t` 0: they are shown the old way (`shownTo`, `show`). A line's
+  readers carry the time it went up to them (`t`); the module opens it and posts "You receive" when that changes,
+  so a sandbox reset that reuses an id starts clean.
+- A file with `holder` and no `for` is not prepared: its holder is a reader.
+- The cover hides every part of the paper (not only the first screen) until Show.
+- `POST /handout-line {mode, text, whisper?}` carries lines out as a reply's are (the PC test's route).
+- `book-handouts.json` was first filled from the cloud (16 pictures looked at once through folder access);
+  `tools/book-handouts.mjs` adds the module's page names and where the adventure gives each, and keeps the
+  looked-at fields (also for a module switched off at the time).
+- PC test: `dm-kit/build-test/handouts/test-handouts.mjs` (checks 1 to 9 above; `--no-dm-turn` leaves out the
+  real DM turn).

@@ -242,8 +242,12 @@ Set up: DH `accounts {op: "list"}`; add, give or close an entry. Check: "Party l
 to players; secrets stay in `note`.
 
 ## handout
-Set up: the notice board's pin opens its handout; write `sandbox/handouts/<id>.json` with `"for"` one
-copy's player, and one for `["all"]`. Check: the right players only, in "Sandbox handouts".
+Set up: the notice board's pin opens its handout. Write `sandbox/handouts/<id>.json` with NO `"for"` (a
+prepared paper), then in a later reply hand it over in the story with `> Handout for <PC>: <id>`; show it to a
+second PC with `> Handout shown to <PC>: <id>`, and end with `> Handout gone: <id>, <how>` when the story
+takes it. Check: nothing in the Journal before the line; then only the readers' players can open it, in
+"Sandbox handouts", it opens on their screens with a "You receive" line, the open paper says where it is,
+and `sandbox/handouts/status.md` names the holder and readers.
 
 ## recap
 Set up: only when asked, and then the real thing: Write the file `sandbox/handouts/recap-<date>.json`

@@ -1,0 +1,300 @@
+"""Tests for handouts.py: the hand-over lines, holder and readers, old files, the status text (issue #28 Build 1)."""
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import handouts as HO  # noqa: E402
+
+PCS = ["Miri Starling", "Gundrik Gimlisnev", "Lambert Georgroch"]
+
+
+def files(**kw):
+    base = {"letter": {"id": "letter", "title": "A letter sealed with black wax", "text": "Come at once."},
+            "poster": {"id": "poster", "title": "Wanted", "for": ["Miri", "Gundrik"], "src": "worlds/x.webp"},
+            "recap": {"id": "recap", "title": "Session 1", "for": ["all"], "text": "..."},
+            "broken": {"id": "broken", "error": "Expecting value"}}
+    base.update(kw)
+    st = {"papers": {}}
+    return {k: HO.serve(v, st) for k, v in base.items()}
+
+
+class Lines(unittest.TestCase):
+    def test_three_lines_cut(self):
+        text = ("The courier presses a letter into your hand.\n> Handout for Miri: letter\n\nWhat do you do?\n"
+                "> Handout shown to Miri and Lambert: poster\n> Handout gone: poster, burned in the grate")
+        out, lines = HO.take_lines(text)
+        self.assertEqual(out, "The courier presses a letter into your hand.\n\nWhat do you do?")
+        self.assertEqual([(x["op"], x["who"], x["id"]) for x in lines],
+                         [("for", ["Miri"], "letter"), ("shown", ["Miri", "Lambert"], "poster"), ("gone", [], "poster")])
+        self.assertEqual(lines[2]["how"], "burned in the grate")
+
+    def test_odd_forms(self):
+        _, lines = HO.take_lines("> **Handout shown to everyone:** `letter`\n>Handout for Miri, Lambert: letter.json\n"
+                                 "> Handout for Miri letter")
+        self.assertEqual(lines[0]["who"], "everyone")
+        self.assertEqual(lines[0]["id"], "letter")
+        self.assertEqual((lines[1]["who"], lines[1]["id"]), (["Miri", "Lambert"], "letter"))
+        self.assertIn("bad", lines[2])
+
+    def test_a_full_stop_and_no_marker(self):
+        out, lines = HO.take_lines("Here.\nHandout for Miri: miri-wanted-poster.\n> Handout gone: letter.json, burned.")
+        self.assertEqual(out, "Here.")
+        self.assertEqual([x["id"] for x in lines], ["miri-wanted-poster", "letter"])
+        self.assertNotIn("bad", lines[0])
+        self.assertEqual(lines[1]["how"], "burned")
+
+    def test_nothing_else_touched(self):
+        text = "> Test for Miri: Perception, Hard (-20)\nNo handout here."
+        self.assertEqual(HO.take_lines(text), (text, []))
+
+
+class CarryOut(unittest.TestCase):
+    def setUp(self):
+        self.st = {"papers": {}}
+        self.files = files()
+
+    def run_line(self, s, **kw):
+        _, (line,) = HO.take_lines(s)
+        kw.setdefault("pcs", PCS)
+        return HO.carry_out(self.st, line, self.files, **kw)
+
+    def test_prepared_until_handed(self):
+        self.assertTrue(self.files["letter"]["prepared"])
+        self.assertFalse(self.files["poster"]["prepared"])
+        self.assertFalse(self.files["recap"]["prepared"])
+        ok, facts = self.run_line("> Handout for Miri: letter", where={"date": "13 Brauzeit 2512", "scene": "Inn"})
+        self.assertTrue(ok)
+        self.assertEqual(facts, [])
+        p = self.st["papers"]["letter"]
+        self.assertEqual(p["holder"], "Miri")
+        self.assertEqual(p["readers"]["Miri"]["n"], 1)
+        self.assertEqual(p["readers"]["Miri"]["scene"], "Inn")
+        served = HO.serve(self.files["letter"], self.st)
+        self.assertFalse(served["prepared"])
+        self.assertEqual([(r["pc"], r["n"], r["how"]) for r in served["readers"]], [("Miri", 1, "handed by the DM")])
+        self.assertGreater(served["readers"][0]["t"], 0)
+
+    def test_several_names_first_holds(self):
+        ok, facts = self.run_line("> Handout for Lambert and Miri: letter")
+        self.assertTrue(ok)
+        p = self.st["papers"]["letter"]
+        self.assertEqual(p["holder"], "Lambert")
+        self.assertEqual(p["readers"]["Miri"]["how"], "shown by the DM")
+        self.assertIn("Lambert holds it", facts[0])
+
+    def test_everyone_is_those_present_and_no_holder(self):
+        ok, facts = self.run_line("> Handout for everyone: letter", present=["Miri Starling", "Gundrik"])
+        self.assertTrue(ok)
+        p = self.st["papers"]["letter"]
+        self.assertIsNone(p["holder"])
+        self.assertEqual(sorted(p["readers"]), ["Gundrik", "Miri"])
+        self.assertIn("nobody holds it", facts[0])
+        ok, facts = HO.carry_out({"papers": {}}, HO.take_lines("> Handout shown to everyone: letter")[1][0],
+                                 self.files, pcs=PCS, present=[])
+        self.assertFalse(ok)
+
+    def test_shown_keeps_holder_and_gone_clears_it(self):
+        self.run_line("> Handout for Miri: letter")
+        self.run_line("> Handout shown to Lambert: letter")
+        p = self.st["papers"]["letter"]
+        self.assertEqual(p["holder"], "Miri")
+        self.assertIn("Lambert", p["readers"])
+        ok, _ = self.run_line("> Handout gone: letter, taken by the watch")
+        self.assertTrue(ok)
+        served = HO.serve(self.files["letter"], self.st)
+        self.assertIsNone(served["holder"])
+        self.assertEqual(served["gone"], "taken by the watch")
+        self.assertTrue(served["held"])
+        self.assertEqual({r["pc"] for r in served["readers"]}, {"Miri", "Lambert"}, "readers keep it")
+
+    def test_moving_says_so(self):
+        self.run_line("> Handout for Miri: letter")
+        ok, facts = self.run_line("> Handout for Gundrik: letter")
+        self.assertTrue(ok)
+        self.assertIn("was in Miri's hands", facts[0])
+        self.assertEqual(self.st["papers"]["letter"]["readers"]["Miri"]["n"], 1)
+
+    def test_handing_again_counts_up(self):
+        self.run_line("> Handout for Miri: letter")
+        self.run_line("> Handout shown to Miri: letter")
+        self.assertEqual(self.st["papers"]["letter"]["readers"]["Miri"]["n"], 2)
+
+    def test_wrong_lines_change_nothing(self):
+        for s, want in [("> Handout for Miri: lettre", 'no paper "lettre" (prepared: letter)'),
+                        ("> Handout for Otto: letter", '"Otto" is no PC'),
+                        ("> Handout for Miri: broken", "has a problem"),
+                        ("> Handout gone: letter, burned", "still prepared"),
+                        ("> Handout for Miri letter", "no \": <id>\"")]:
+            ok, facts = self.run_line(s)
+            self.assertFalse(ok, s)
+            self.assertIn(want, facts[0], s)
+            self.assertTrue(facts[0].startswith("- Handout line not carried out:"))
+        self.assertEqual(self.st["papers"], {})
+
+    def test_other_tables_paper(self):
+        ok, facts = self.run_line("> Handout for Miri: notice", other_ids={"notice"})
+        self.assertFalse(ok)
+        self.assertIn("other table", facts[0])
+
+    def test_inside_a_whisper(self):
+        ok, facts = self.run_line("> Handout for Miri: letter", allowed=["Miri"])
+        self.assertTrue(ok)
+        ok, facts = self.run_line("> Handout shown to Lambert: letter", allowed=["Sable", "Miri"])
+        self.assertFalse(ok)
+        self.assertIn("not in its whisper", facts[0])
+        self.assertNotIn("Lambert", self.st["papers"]["letter"]["readers"])
+
+    def test_gone_inside_a_whisper_only_from_its_own(self):
+        self.run_line("> Handout for Lambert: letter")
+        ok, facts = self.run_line("> Handout gone: letter, burned", allowed=["Miri"])
+        self.assertFalse(ok)
+        self.assertIn("not with anyone its whisper is for", facts[0])
+        ok, _ = self.run_line("> Handout gone: letter, burned", allowed=["Lambert"])
+        self.assertTrue(ok)
+
+    def test_a_files_holder_is_not_prepared(self):
+        served = HO.serve({"id": "deed", "title": "A deed", "text": "x", "holder": "Lambert"}, {"papers": {}})
+        self.assertFalse(served["prepared"])
+        self.assertEqual((served["holder"], served["readers"][0]["pc"]), ("Lambert", "Lambert"))
+
+    def test_old_file_for_names_are_readers(self):
+        served = self.files["poster"]
+        self.assertEqual([(r["pc"], r["n"]) for r in served["readers"]], [("Miri", 0), ("Gundrik", 0)])
+        self.assertIsNone(served["holder"])
+        self.assertFalse(served["held"])
+        self.run_line("> Handout shown to Lambert: poster")
+        served = HO.serve(self.files["poster"], self.st)
+        self.assertEqual([(r["pc"], r["n"]) for r in served["readers"]], [("Lambert", 1), ("Miri", 0), ("Gundrik", 0)])
+
+    def test_unknown_party_takes_names_as_written(self):
+        ok, _ = self.run_line("> Handout for miri: letter", pcs=[])
+        self.assertTrue(ok)
+        self.assertEqual(self.st["papers"]["letter"]["holder"], "Miri")
+
+
+class StateFile(unittest.TestCase):
+    def test_round_trip_and_bad_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(HO.load(d), {"papers": {}})
+            HO.save(d, {"papers": {"a": {"holder": "Miri"}}})
+            self.assertEqual(HO.load(d)["papers"]["a"]["holder"], "Miri")
+            with open(os.path.join(d, HO.STATE_FILE), "w") as f:
+                f.write("{oops")
+            self.assertEqual(HO.load(d), {"papers": {}})
+
+
+class Status(unittest.TestCase):
+    def test_one_line_per_paper(self):
+        st = {"papers": {}}
+        fs = files()
+        _, (line,) = HO.take_lines("> Handout for Miri: letter")
+        HO.carry_out(st, line, fs, pcs=PCS)
+        served = [HO.serve(dict(v), st) for v in fs.values()]
+        text = HO.status_text(served, {"letter": "journal \"A letter\"; shown to Sable."}, updated="2026-11-26 21:00")
+        self.assertIn("- **letter** \"A letter sealed with black wax\": in Miri's hands; read by Miri (handed by the DM); "
+                      "journal \"A letter\"; shown to Sable.", text)
+        self.assertIn("- **broken**: the file has a problem", text)
+        self.assertIn("- **recap** \"Session 1\": for everyone.", text)
+        fs2 = files(extra={"id": "extra", "title": "A bill", "text": "x"})
+        self.assertIn("- **extra** \"A bill\": prepared; nobody has it yet",
+                      HO.status_text([HO.serve(v, {"papers": {}}) for v in fs2.values()]))
+
+
+class Bridge(unittest.TestCase):
+    """The lines in a reply, through bridge.py's whisper cut (it imports bridge.py but starts no DM)."""
+
+    def setUp(self):
+        import json
+        import threading
+        import time
+        import bridge as B
+        self.B, self.tmp = B, tempfile.TemporaryDirectory()
+        self.saved = {k: getattr(B, k) for k in ("HANDOUT_DIR", "SANDBOX_HANDOUT_DIR", "HAND_STATE", "add_whisper")}
+        B.HANDOUT_DIR = os.path.join(self.tmp.name, "camp")
+        B.SANDBOX_HANDOUT_DIR = os.path.join(self.tmp.name, "sand")
+        for d in (B.HANDOUT_DIR, B.SANDBOX_HANDOUT_DIR):
+            os.makedirs(d)
+        with open(os.path.join(B.SANDBOX_HANDOUT_DIR, "letter.json"), "w") as f:
+            json.dump({"title": "A letter", "text": "Come at once."}, f)
+        with open(os.path.join(B.HANDOUT_DIR, "poster.json"), "w") as f:
+            json.dump({"title": "Wanted", "for": ["Miri"], "text": "x"}, f)
+        B.HAND_STATE = {"tutorial": {"t": time.time(), "tokens": [], "score": {}, "users": [
+            {"id": "u1", "name": "Sable", "pc": "Miri Starling", "active": True},
+            {"id": "u2", "name": "Riki", "pc": "Lambert Georgroch", "active": True},
+            {"id": "g", "name": "Gamemaster", "pc": "Gundrik Gimlisnev", "active": True, "gm": True}]}}
+        self.whispers = []
+        B.add_whisper = lambda names, body, mode: self.whispers.append((names, body)) or {"clip": "c", "beats": []}
+        d = B.DM.__new__(B.DM)
+        d.mode, d.lock, d.turn_kind = "tutorial", threading.RLock(), "player"
+        d.do_facts = []
+        for k in ("note_whisper", "feed", "_render_beats", "add"):
+            setattr(d, k, lambda *a, **kw: None)
+        self.d = d
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            setattr(self.B, k, v)
+        self.tmp.cleanup()
+
+    def state(self):
+        return HO.load(self.B.SANDBOX_HANDOUT_DIR)["papers"]
+
+    def test_prepared_is_served_without_a_journal_until_the_line(self):
+        (h,) = self.B.list_handouts("tutorial")
+        self.assertEqual((h["id"], h["prepared"]), ("sandbox-letter", True))
+        out = self.d._take_whispers("A courier hands you a letter.\n> Handout for Miri: letter\n\nWhat do you do?")
+        self.assertEqual(out, "A courier hands you a letter.\n\nWhat do you do?")
+        (h,) = self.B.list_handouts("tutorial")
+        self.assertEqual((h["prepared"], h["holder"]), (False, "Miri"))
+        self.assertEqual(self.d.do_facts, [])
+        self.assertFalse(os.path.exists(os.path.join(self.B.HANDOUT_DIR, HO.STATE_FILE)), "the campaign's is untouched")
+
+    def test_inside_a_whisper_and_its_names(self):
+        out = self.d._take_whispers("The room is quiet.\n\n[whisper Sable]\nA note is pressed into your palm.\n"
+                                    "> Handout for Miri: letter\n> Handout shown to Lambert: letter\n[/whisper]")
+        self.assertEqual(out, "The room is quiet.")
+        self.assertEqual(self.whispers, [(["Sable"], "A note is pressed into your palm.")])
+        self.assertEqual(list(self.state()["letter"]["readers"]), ["Miri"])
+        self.assertIn("not in its whisper", self.d.do_facts[0])
+
+    def test_wrong_and_other_tables_ids(self):
+        self.d._take_whispers("> Handout for Miri: nope\n> Handout for Miri: poster")
+        self.assertIn('no paper "nope" (prepared: letter)', self.d.do_facts[0])
+        self.assertIn("other table", self.d.do_facts[1])
+        self.assertEqual(self.state(), {})
+
+    def test_a_handover_turn_carries_nothing_out_and_says_so(self):
+        self.d.turn_kind = "handover"
+        out = self.d._take_whispers("> (handover written)\n> Handout for Miri: letter")
+        self.assertEqual(out, "> (handover written)")
+        self.assertEqual(self.state(), {})
+        self.assertIn("handover or start-up", self.d.do_facts[0])
+
+    def test_the_pc_tests_route(self):
+        had, saved = "tutorial" in self.B.DMS, self.B.DMS.get("tutorial")
+        self.B.DMS["tutorial"] = self.d
+        try:
+            code, body = self.B.handout_line({"mode": "tutorial", "text": "> Handout for Miri: nope"})
+            self.assertEqual(code, 200)
+            self.assertIn("not carried out", body["facts"][0])
+            self.assertEqual(self.d.do_facts, body["facts"], "it rides on the next prompt too")
+        finally:
+            if had:
+                self.B.DMS["tutorial"] = saved
+            else:
+                self.B.DMS.pop("tutorial", None)
+
+    def test_status_names_holder_and_waits(self):
+        self.d._take_whispers("> Handout for Miri: letter")
+        self.B.write_handout_status({"sandbox-letter": "journal \"A letter\"; shown to Sable."},
+                                    {"tutorial": {"date": "13 Brauzeit", "scene": "Inn"}})
+        with open(os.path.join(self.B.SANDBOX_HANDOUT_DIR, "status.md")) as f:
+            text = f.read()
+        self.assertIn("**letter** \"A letter\": in Miri's hands; read by Miri (handed by the DM); journal", text)
+        self.assertEqual(self.B.PAPER_WHERE["tutorial"], {"date": "13 Brauzeit", "scene": "Inn"})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -15,7 +15,9 @@ The panel talks to http://127.0.0.1:30777:
   POST /ready        {"op": "start"|"answer"|"expect"|"anyway"|"cancel", ...} the ready check (ready.py);
                      "> Table: ready check[: why]" in a DM reply starts one too
   GET  /handouts     the DM's player handouts (handouts/*.json), images copied into the world
-  POST /handout-status  {"status": {id: "who it was shared with / shown to"}} -> handouts/status.md
+  POST /handout-line    {mode, text, whisper?} the PC test (issue #28): handout lines carried out as a DM reply's are
+  POST /handout-status  {"status": {id: "who it was shared with / shown to"}, "where": {mode: {date, scene}}}
+                     -> handouts/status.md (one line per paper, with its holder and readers: handouts.py, issue #28)
   GET  /whispers     the DM's private notes to single players that haven't fully arrived yet
   POST /whisper-status  {"status": {id: "where it got to"}, "done": [ids]} -> whispers.json
 
@@ -238,6 +240,7 @@ import gather as GA  # noqa: E402
 import do_lines as DL  # noqa: E402
 import roster as RO  # noqa: E402
 import roll_desk as RD  # noqa: E402
+import handouts as HO  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -1754,10 +1757,10 @@ class DM:
         player(s), and return what is left for the whole table."""
         found = list(WHISPER_BLOCK.finditer(text))
         if not found:
-            return text
+            return self._take_handouts(text)
         for m in found:
             names = [n.strip() for n in re.split(r",|&|\band\b", m.group(1)) if n.strip()]
-            body = m.group(2).strip()
+            body = self._take_handouts(m.group(2).strip(), names or ["?"])   # a note slipped into a hand
             if not body:
                 continue
             if not names:
@@ -1770,7 +1773,33 @@ class DM:
                 self.feed("whisper_out", to=names, text=body)
                 self._render_beats(w["clip"], w["beats"])
                 self.add("note", f"The DM sent {' and '.join(names)} a private note.", secret=True)   # GM logins only
-        return re.sub(r"\n{3,}", "\n\n", WHISPER_BLOCK.sub("", text)).strip()
+        return self._take_handouts(re.sub(r"\n{3,}", "\n\n", WHISPER_BLOCK.sub("", text)).strip())
+
+    # ---------- papers (handouts.py, brief project-files/briefs/handouts.md, issue #28) ----------
+    def _take_handouts(self, text, whisper=None):
+        """Cut the "> Handout ..." lines out of a piece of the reply and carry them out now, as it is delivered: the
+        paper's holder and readers change in papers.json, and the table's GM window opens it on their screens within
+        seconds. Inside a whisper (whisper: its names) a line may name only them. A line that cannot be carried out
+        changes nothing at the table; the DM hears why on its next prompt."""
+        text, lines = HO.take_lines(text)
+        if not lines:
+            return text
+        if self.turn_kind in RF.KINDS:                # a handover or start-up turn touches nothing at the table
+            with self.lock:
+                self.do_facts.extend(f"- Handout line not carried out (a handover or start-up reply touches nothing at "
+                                     f"the table): \"{x.get('text', '')}\". Give it again when the story reaches it." for x in lines)
+            return text
+        allowed = None
+        if whisper is not None:
+            allowed = list(whisper)
+            for u in (HAND_STATE.get(self.mode) or {}).get("users") or []:   # a whisper may name the player
+                if isinstance(u, dict) and u.get("pc") and str(u.get("name", "")).lower() in {w.lower() for w in whisper}:
+                    allowed.append(str(u["pc"]))
+        facts = carry_handouts(self.mode, lines, self._pc_names(), self._roll_party(time.time()), allowed)
+        if facts:
+            with self.lock:
+                self.do_facts.extend(facts)
+        return text
 
     def note_whisper(self, **w):
         """Tonight's whispers, both ways, word for word (a fresh conversation is handed them). In state*.json,
@@ -3971,14 +4000,65 @@ def sandbox_folder(name):
     return name if name.lower().startswith("sandbox") else "Sandbox " + name[0].lower() + name[1:]
 
 
+LIST_LOCK = threading.Lock()     # one reading of the papers at a time: it copies images and may redraw a poster
+
+
+def _papers(mode):
+    """One mode's papers as served (local ids), with their holder and readers (handouts.py)."""
+    with LIST_LOCK:
+        return _papers_unlocked(mode)
+
+
+def _papers_unlocked(mode):
+    if mode == "tutorial":
+        files = _list_handouts(SANDBOX_HANDOUT_DIR, os.path.join(WORLD_HANDOUTS, "sandbox"), WORLD_HANDOUTS_URL + "sandbox/")
+        folder = SANDBOX_HANDOUT_DIR
+    else:
+        files = _list_handouts(HANDOUT_DIR, WORLD_HANDOUTS, WORLD_HANDOUTS_URL)
+        folder = HANDOUT_DIR
+    with HO.LOCK:
+        state = HO.load(folder)
+    return [HO.serve(h, state) for h in files]
+
+
+PAPER_WHERE = {}   # mode -> {date, scene} the table's GM window last reported (POST /handout-status)
+
+
+def carry_handouts(mode, lines, pcs, present, allowed=None):
+    """Carry the DM's handout lines out on the mode's papers.json. Returns the facts for its next prompt."""
+    mode = "tutorial" if mode == "tutorial" else "campaign"
+    folder = SANDBOX_HANDOUT_DIR if mode == "tutorial" else HANDOUT_DIR
+    try:
+        files = {h["id"]: h for h in _papers(mode)}
+        other = {h["id"] for h in _papers("campaign" if mode == "tutorial" else "tutorial")}
+    except Exception as e:
+        log(f"handouts ({mode}): could not read the papers: {e!r}")
+        return [f"- Handout line not carried out: the papers could not be read ({e})."]
+    facts = []
+    with HO.LOCK:
+        state = HO.load(folder)
+        changed = False
+        for line in lines:
+            ok, f = HO.carry_out(state, line, files, pcs=pcs, present=present, where=PAPER_WHERE.get(mode),
+                                 allowed=allowed, other_ids=other)
+            changed |= ok
+            facts += f
+            log(f"handouts ({mode}): {line.get('text')} -> {'done' if ok else 'not carried out'}"
+                + (f": {' '.join(f)}" if f else ""))
+        if changed:
+            HO.save(folder, state)
+    return facts
+
+
 def list_handouts(mode=None):
     """All handouts for the panel: the campaign's (handouts/*.json) and the sandbox's
-    (sandbox/handouts/*.json, ids "sandbox-<id>", folders "Sandbox ..."). mode picks one of them."""
+    (sandbox/handouts/*.json, ids "sandbox-<id>", folders "Sandbox ..."). mode picks one of them. Each carries its
+    paper state (handouts.py): prepared (no journal yet), holder, held, gone, readers."""
     out = []
     if mode in (None, "campaign"):
-        out += _list_handouts(HANDOUT_DIR, WORLD_HANDOUTS, WORLD_HANDOUTS_URL)
+        out += _papers("campaign")
     if mode in (None, "tutorial"):
-        for h in _list_handouts(SANDBOX_HANDOUT_DIR, os.path.join(WORLD_HANDOUTS, "sandbox"), WORLD_HANDOUTS_URL + "sandbox/"):
+        for h in _papers("tutorial"):
             h["id"] = SANDBOX_PREFIX + h["id"]
             h["folder"] = sandbox_folder(h.get("folder"))
             h["mode"] = "tutorial"
@@ -3991,14 +4071,18 @@ def _list_handouts(src_dir, world_dir, world_url):
     out = []
     for path in sorted(glob.glob(os.path.join(src_dir, "*.json"))):
         hid = os.path.splitext(os.path.basename(path))[0]
-        if hid.startswith("_"):
-            continue                      # _example.json etc. are templates, not handouts
+        if hid.startswith("_") or hid in HO.NOT_PAPERS:
+            continue                      # _example.json etc. are templates; papers.json is the state, not a paper
         try:
             with open(path, encoding="utf-8-sig") as f:
                 raw = f.read()
             h = json.loads(raw)
             rev = hashlib.sha1(raw.encode("utf-8"))
             h["id"] = hid
+            if h.get("book"):             # a book's own handout, used where it lies, unchanged (book-handouts.json)
+                b = book_handout(h["book"])
+                h["image"] = b["path"]
+                h.setdefault("title", b.get("name") or h["book"])
             if h.get("poster"):           # a woodcut bill drawn by foundry/draw-wanted-poster.py
                 art = os.path.join(src_dir, "art", hid + ".webp")
                 if not os.path.exists(art) or os.path.getmtime(art) < os.path.getmtime(path):
@@ -4030,18 +4114,43 @@ def _list_handouts(src_dir, world_dir, world_url):
     return out
 
 
-def write_handout_status(status):
-    """status.md beside each mode's handouts tells its DM which handouts reached whom."""
+BOOK_HANDOUTS = os.path.join(HANDOUT_DIR, "book-handouts.json")
+
+
+def book_handout(bid):
+    """One entry of handouts/book-handouts.json (tools/book-handouts.mjs): a module's own handout picture."""
+    try:
+        with open(BOOK_HANDOUTS, encoding="utf-8-sig") as f:
+            cat = json.load(f).get("handouts") or []
+    except (OSError, ValueError) as e:
+        raise FileNotFoundError(f"book-handouts.json could not be read ({e})")
+    for b in cat:
+        if b.get("id") == bid:
+            return b
+    raise FileNotFoundError(f"no book handout \"{bid}\" in book-handouts.json")
+
+
+def write_handout_status(status, where=None):
+    """status.md beside each mode's handouts tells its DM, one line per paper, who holds it, who has read it and what
+    the GM window says of its journal. where: {mode: {date, scene}} the GM window reports, kept for the next line."""
+    for m, w in (where or {}).items():
+        if m in ("campaign", "tutorial") and isinstance(w, dict):
+            PAPER_WHERE[m] = {k: str(w[k])[:80] for k in ("date", "scene") if w.get(k)}
     camp = {k: v for k, v in status.items() if not k.startswith(SANDBOX_PREFIX)}
     sand = {k[len(SANDBOX_PREFIX):]: v for k, v in status.items() if k.startswith(SANDBOX_PREFIX)}
     if camp:
-        _write_handout_status(camp, HANDOUT_DIR)
+        _write_handout_status(camp, HANDOUT_DIR, "campaign")
     if sand and os.path.isdir(SANDBOX_HANDOUT_DIR):
-        _write_handout_status(sand, SANDBOX_HANDOUT_DIR)
+        _write_handout_status(sand, SANDBOX_HANDOUT_DIR, "tutorial")
 
 
-def _write_handout_status(status, folder):
-    body = "".join(f"- **{k}**: {v}\n" for k, v in sorted(status.items()))
+def _write_handout_status(status, folder, mode="campaign"):
+    try:
+        text = HO.status_text(_papers(mode), status)
+    except Exception as e:
+        log(f"handouts ({mode}): status not written: {e!r}")
+        return
+    body = text.split("\n\n", 1)[1] if "\n\n" in text else ""
     path = os.path.join(folder, "status.md")
     try:
         with open(path, encoding="utf-8") as f:
@@ -4285,6 +4394,23 @@ def round_end_line(data):
         d.do_facts.append(text)
     log(f"round end ({d.mode}): rides on the next prompt: {text[:400]}")
     return 200, {"ok": True, "rides": True}
+
+
+def handout_line(data):
+    """POST /handout-line {mode, text, whisper?: [names]} (the PC test, issue #28): a piece of a DM reply with handout
+    lines, carried out as the reply's own would be (inside a whisper when whisper names it). Answers what was left to
+    show and the facts it made, which also ride on the DM's next prompt as a real reply's do. (status, body)"""
+    text = str(data.get("text") or "")
+    if "Handout" not in text:
+        return 400, {"ok": False, "why": "text holds the \"> Handout ...\" lines"}
+    d = dm_for(data.get("mode", "campaign"))
+    with d.lock:
+        n = len(d.do_facts)
+    w = data.get("whisper")
+    left = d._take_handouts(text, [str(x) for x in w] if isinstance(w, list) and w else None)
+    with d.lock:
+        facts = list(d.do_facts[n:])
+    return 200, {"ok": True, "left": left, "facts": facts}
 
 
 def observe(data):
@@ -4586,6 +4712,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "results": d.run_lines(lines, by="dm", kind=kind, wait=True)})
         if self.path == "/round-end":
             return self._send(*round_end_line(data))
+        if self.path == "/handout-line":
+            return self._send(*handout_line(data))
         if self.path == "/hand-test":
             try:
                 hold = None if data.get("hold_local") is None else float(data["hold_local"])
@@ -4650,7 +4778,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/play-beat":
             dmi.play_beat(int(data.get("index", -1)), int(data.get("beat", 0)))
         elif self.path == "/handout-status":
-            write_handout_status(data.get("status") or {})
+            write_handout_status(data.get("status") or {}, data.get("where") if isinstance(data.get("where"), dict) else None)
         elif self.path == "/stop-voice":
             PLAY_TOKEN[0] += 1
             voice.stop_speaking()

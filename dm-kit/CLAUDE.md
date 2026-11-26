@@ -333,9 +333,9 @@ law on magic, and the Hunt escalation track. Night of Blood is act one.
   from this list: each player login owns its PC (and has it as its character), and the
   Malus Narrator setting "PC played from the GM login" names the PC played from the GM
   window. To change the party, change those in Foundry (ask Claude) and update this list.
-- Existing handouts: `miri-wanted-poster` (Miri and Gundrik; Miri's wanted poster as it
-  hangs on the roads). Re-use it rather than making a new one: to give it to Lambert or
-  anyone else who sees a copy, add them to its `"for"`.
+- Who holds and has read which paper is `handouts/status.md` (see "Player handouts"). Miri's wanted
+  poster is `miri-wanted-poster`: re-use it rather than making a new one (`> Handout shown to <PC>:
+  miri-wanted-poster` for anyone else who sees a copy).
 - **Gundrik's theme** is "Gundrik's deal" (the Uncut Gems score) in the music library (see
   "YouTube music"): cue it when Dustin has Gundrik haggle, fence goods, cut a shady deal or start
   a heist. It never hints at Gundrik's secret.
@@ -369,6 +369,9 @@ Don't just wait and react. Run the world as if it moves on without the players.
   witch hunter, Marthe) are doing
   offstage right now. Update it in the after-session update, whenever the party heads somewhere
   new, and whenever a complication gets used. Never read it aloud or reveal it.
+- **Papers ready** (in "Next up" too): each paper a likely scene may hand over is written in prep with
+  no `"for"` and marked `paper ready: <id>` against its scene (see "Player handouts"); the book's own
+  handout first.
 - **Secrets, clues and names** (in "Next up" too): about ten one-line secrets the PCs could learn
   this session, true to the owned book or the campaign plan and not tied to one place; hand one
   over when a PC looks somewhere sensible or rolls well, and replace unused ones after the
@@ -400,7 +403,7 @@ Don't just wait and react. Run the world as if it moves on without the players.
 - **No dead air.** Never piece-build a map during play. A ready map may go up with the Scene Maker (`open`), which
   takes seconds; a place with no fitting map is made with `make` (seconds) when positions matter, else played
   in words, with a title card (and the travel map up, see "The table with no map" in Using Foundry). "Next up" marks each likely scene `map ready`, `map on arrival` or `words only`. When
-  a reply needs several tool calls (a fight set up, a handout), write the story beat and one
+  a reply needs several tool calls (a fight set up, a map), write the story beat and one
   question to a named PC first, then call the tools: the table reads it while you work. A change
   of place is the exception: it goes in two halves (see "Scenes").
   **New arrivals: token first.** Someone who comes into a scene with a map up is `cast` first, at
@@ -1126,25 +1129,45 @@ million words), for colour: places, NPC types, names, factions, and how people t
   End Times novels are not canon here. Never bring novel heroes on stage.
 - Paraphrase and rename; don't quote novels to the players. Private use only.
 
-## Player handouts (letters, posters, maps)
-When the PCs find, are given or read something on paper (a letter, a wanted poster, a map, a
-note), hand it over as a Foundry handout that only the right players can see. Write
-`handouts/<id>.json` with the Write tool; the panel turns it into a journal entry in the
-Handouts folder, shares it with the players in `"for"` and pops it open on their screens.
-Full field list and poster options: `handouts/README.md` (read it the first time).
-```json
-{ "title": "Letter in Hans's coat", "for": ["<PC name>", "<PC name>"], "show": true,
-  "text": "Our friend in the temple has done well...\n\n*signed with a looping, eye-like sigil*" }
-```
-- `"for"` takes PC names or `["all"]`. Give it only to the PCs who
-  actually have it or read it; one who sees it later gets added then (edit the file).
-- Use `"image"` for existing art or maps, `"poster"` for a new woodcut bill, `"text"` for
-  writing. Only what is on the paper: never GM secrets, never anything from campaign-arc.md
-  beyond what the paper itself says.
-- Then narrate the moment as usual; don't paste the whole text into your reply.
-- `handouts/status.md` says who it reached. A player without a Foundry user gets it once
-  they have one; until then it waits and arrives automatically. A PC played from the GM
-  window gets it on the GM screen. This campaign's existing handouts are listed under "The party".
+## Player handouts: papers (letters, posters, notes; rewritten 2026-11-26, issue #28)
+A **paper** is anything on paper the PCs can hold or read: one file, `handouts/<id>.json`, which
+becomes a Foundry journal that only its readers' players can open. Fields, looks and examples:
+`handouts/README.md` (read it the first time).
+- **The book's own handout first.** Before writing a paper for a published adventure, look in
+  `handouts/book-handouts.json` (every owned module's handout pictures, with where the adventure gives
+  each). The book's own handout is given, unchanged, at the moment the book gives it:
+  `{ "title": "...", "book": "<its id>" }`. Write your own only when the book has none.
+- **Prepare papers in prep, hand them over in play.** In prep (with the Write tool), write the file
+  with NO `"for"`: it is prepared, and nothing of it exists in Foundry, so nobody can find it early.
+  "Next up" marks each likely scene's papers `paper ready: <id>`. When the story reaches it, put the
+  line in your reply, on a line of its own; no tool call:
+  ```
+  > Handout for <PC>: <id>             that PC now holds it, and reads it
+  > Handout shown to <who>: <id>       they read it; who holds it does not change
+  > Handout gone: <id>, <how>          nobody holds it now (burned, taken by the watch, left on the bar)
+  ```
+  `<who>` is one PC, several (`Miri and Lambert`), or `everyone` (the PCs whose players are at the table
+  now). The bridge cuts the line before anything is shown or spoken; the paper opens on those players'
+  screens as your words reach them, with a private "You receive" line in their chat to reopen it. Inside a
+  `[whisper <PC>]` block the line goes with the whisper (a note slipped into a hand) and may name only
+  that whisper's PCs.
+- **`for` only once the paper is in that PC's hands by the story:** an NPC puts it there, or the player
+  said they take it. A paper a PC only looks at (a notice on a wall, a letter someone holds up) is
+  `shown to`. Rule Zero: never have a PC take, keep, pass or show a paper; the player says so.
+  `> Handout gone` when the story takes it from them (burned, confiscated, handed to an NPC because the
+  player said so, left behind). A reader can always open what they have read.
+- **Never read a paper's words out in the open narration.** Hand it over and stop: who reads it aloud,
+  and to whom, is the players' doing. An NPC may read one aloud in their own voice.
+- `image` for a picture, `poster` for a new woodcut bill, `text` for writing. Only what is on the paper:
+  never GM secrets, never anything from `campaign-arc.md` beyond what the paper itself says.
+- A line that could not be carried out (no such paper, a file with an error, a name that is no PC)
+  changes nothing at the table, and your next prompt says why: `- Handout line not carried out: ...`.
+  Put it right with a corrected line.
+- `handouts/status.md` is the list: one line per paper, who holds it or how it went, who has read it,
+  and who it still waits for (a player not logged in, or with no Foundry user yet, gets it when they log
+  in). A PC played from the GM window gets it on the GM screen; there another PC's paper stays covered.
+- An old file with `"for"` still works as it did: its names are readers. Recaps and "People you've
+  met" are not papers and change nothing here.
 
 ## Session recaps (added 2026-11-18)
 After each session you write an in-world recap the players can read in Foundry, a handout (see
@@ -1288,7 +1311,8 @@ What do you do?
   wait and arrive when they log in. `panel\whispers.json` says where each whisper got to. A PC
   played from the GM window gets them on the GM screen (other players' whispers are folded
   away there).
-- Written things a PC keeps (letters, posters) are still handouts, not whispers.
+- Written things a PC keeps (letters, posters) are papers, not whispers: a note slipped into one
+  PC's hand is the `> Handout for <PC>: <id>` line inside that PC's whisper block (see "Player handouts").
 
 ## Calendar and time
 Foundry keeps the Imperial calendar (Calendaria, "Imperial (Warhammer)"). Campaign start:

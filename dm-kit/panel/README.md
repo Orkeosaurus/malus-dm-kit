@@ -21,8 +21,10 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   that one. The last 60 clips are kept, so older replies are voiced again from their text.
 - **Hush** stops the narrator mid-sentence. "–" hides the panel; the "Talk to the DM" button
   brings it back. Drag the title bar to move it, drag the corner to resize.
-- **Handouts:** when the DM hands over a letter, poster or map, it appears in the Journal tab's
-  Handouts folder and pops open for the players it's for. See `handouts\README.md`.
+- **Handouts (papers, issue #28):** when the DM hands over a letter, poster or map with a `> Handout ...`
+  line, it appears in the Journal tab's Handouts folder and pops open for the players it's for, with a
+  private "You receive" line in their chat. A paper the DM has only prepared is nowhere in Foundry yet.
+  `handouts.py` keeps who holds and has read each one (`handouts\papers.json`). See `handouts\README.md`.
 - **The session opening (issue #27):** when the ready check for the session's start closes, a
   title card ("Session 4", "Previously: ...") goes up for everyone and the narrator reads last
   session's "Previously..." in one clip, the words in the log with a line to the recap in the

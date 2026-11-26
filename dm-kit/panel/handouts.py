@@ -1,0 +1,279 @@
+"""Papers: handouts the DM hands over, and who holds and has read each (issue #28, Build 1;
+brief project-files/briefs/handouts.md, parts A to D).
+
+A paper is one handout file, handouts/<id>.json (the sandbox's in sandbox/handouts/). The DM hands
+it over with a line in its reply, never shown or spoken:
+    > Handout for <PC>: <id>                that PC now holds the paper and reads it
+    > Handout shown to <who>: <id>          they read it; the holder does not change
+    > Handout gone: <id>, <how>             nobody holds it now (burned, taken by the watch, ...)
+<who> is one PC, several ("Miri and Lambert", "Miri, Lambert"), or "everyone" (the PCs whose players are at
+the table now). "for" with several names: the first holds it, the rest are shown it; "for everyone" is
+"shown to everyone".
+
+A file with no "for" (or an empty one) is PREPARED: nobody has it, and Foundry gets no journal for it until
+a line hands it over. A file with "for" works as before: its names are readers, and it has a holder only
+when the file says "holder".
+
+Who holds and has read what lives in papers.json beside the files (written here, never by the DM): for each
+paper its holder, "held" (it has had a holder), "gone" (how it left the party's hands) and its readers,
+each with how they came to read it, a count "n" (the module opens the paper and posts the "You receive"
+line again each time it goes up) and when (real time, in-world date, scene).
+
+Pure apart from the file: bridge.py calls take_lines on each piece of a reply, carry_out for each line,
+serve to add the state to what GET /handouts gives the module, and status_text for handouts/status.md.
+Test: test_handouts.py."""
+import json
+import os
+import re
+import threading
+import time
+
+STATE_FILE = "papers.json"
+NOT_PAPERS = {"papers", "book-handouts"}          # json files beside the papers that are not papers
+LINE = re.compile(r"^[ \t]*>?[ \t]*\**[ \t]*Handout[ \t]+(for|shown[ \t]+to|gone)\b[ \t]*\**[ \t]*(.*?)[ \t]*\**[ \t]*$\n?",
+                  re.I | re.M)
+EVERYONE = re.compile(r"^(?:everyone|everybody|all|the party|the table|all of them)$", re.I)
+ALL_FOR = re.compile(r"^(?:all|everyone|party)$", re.I)
+LOCK = threading.Lock()
+
+
+def first(name):
+    """ "Miri" of "Miri Starling" or "Miri Starling (Tutorial)"."""
+    n = re.sub(r"\s*\(Tutorial\)\s*$", "", str(name or ""), flags=re.I).strip()
+    return (n.split() or [""])[0]
+
+
+def split_names(who):
+    return [n.strip(" .`'\"*") for n in re.split(r",|&|\band\b", str(who or ""), flags=re.I) if n.strip(" .`'\"*")]
+
+
+def clean_id(s):
+    return str(s or "").strip().strip("`'\"* .,;:").removesuffix(".json").strip("`'\"* .,;:")
+
+
+def take_lines(text):
+    """Cut the handout lines out of a piece of a reply: (text left, [line]). A line is
+    {op: "for" | "shown" | "gone", who: [names] | "everyone", id, how, text}; one it cannot read
+    has "bad" (why), and is cut all the same (it is never shown)."""
+    found = []
+
+    def cut(m):
+        op = re.sub(r"\s+", " ", m.group(1).lower())
+        op = "shown" if op.startswith("shown") else op
+        rest = m.group(2).strip()
+        line = {"op": op, "text": m.group(0).strip(), "who": [], "id": "", "how": ""}
+        if op == "gone":
+            body = rest.lstrip(":").strip()
+            hid, _, how = body.partition(",")
+            line["id"], line["how"] = clean_id(hid), how.strip(" .")
+        else:
+            who, sep, hid = rest.rpartition(":")
+            if not sep:
+                line["bad"] = "it has no \": <id>\""
+            else:
+                line["id"] = clean_id(hid)
+                names = split_names(who)
+                line["who"] = "everyone" if len(names) == 1 and EVERYONE.match(names[0]) else names
+                if not names:
+                    line["bad"] = "it names nobody"
+        if not line.get("bad") and not re.fullmatch(r"[\w-]+", line["id"] or ""):
+            line["bad"] = "it names no paper"
+        found.append(line)
+        return ""
+
+    out = LINE.sub(cut, text or "")
+    if found:
+        out = re.sub(r"\n{3,}", "\n\n", out).strip()
+    return out, found
+
+
+# ---------- the state file ----------
+def load(folder):
+    try:
+        with open(os.path.join(folder, STATE_FILE), encoding="utf-8-sig") as f:
+            data = json.load(f)
+        return data if isinstance(data.get("papers"), dict) else {"papers": {}}
+    except (OSError, ValueError, AttributeError):
+        return {"papers": {}}
+
+
+def save(folder, state):
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, STATE_FILE)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def for_names(h):
+    """An old file's "for" names (not "all")."""
+    return [str(n) for n in (h.get("for") or []) if str(n).strip() and not ALL_FOR.match(str(n).strip())]
+
+
+def is_all(h):
+    return any(ALL_FOR.match(str(n).strip()) for n in (h.get("for") or []))
+
+
+def title_of(h, hid):
+    return str((h or {}).get("title") or hid)
+
+
+# ---------- carrying a line out ----------
+def carry_out(state, line, files, pcs=None, present=None, where=None, allowed=None, other_ids=None, now=None):
+    """Carry one line out on state (changed in place). files: {id: served file} of this mode's papers;
+    pcs: the party's PC names (first names; None or empty: not known, names are taken as written);
+    present: the PCs whose players are at the table now (for "everyone"); where: {date, scene} the GM
+    window last reported; allowed: inside a whisper, the names the whisper is for; other_ids: the other
+    mode's paper ids. Returns (ok, facts): facts are lines for the DM's next digest."""
+    hid = line.get("id") or ""
+    shown = f"\"{line.get('text', '')}\""
+    if line.get("bad"):
+        return False, [f"- Handout line not carried out: {shown}: {line['bad']}."]
+    h = files.get(hid)
+    if h is None:
+        if hid in (other_ids or ()):
+            return False, [f"- Handout line not carried out: \"{hid}\" is a paper of the other table (the sandbox "
+                           f"and the campaign keep their own)."]
+        prepared = sorted(k for k, f in files.items() if f.get("prepared"))
+        return False, [f"- Handout line not carried out: no paper \"{hid}\""
+                       + (f" (prepared: {', '.join(prepared)})." if prepared else " (no paper is prepared).")]
+    if h.get("error"):
+        return False, [f"- Handout line not carried out: the file \"{hid}\" has a problem: {h['error']}"]
+    if line["op"] != "gone" and not (h.get("text") or h.get("src") or h.get("image")):
+        return False, [f"- Handout line not carried out: \"{hid}\" has no \"text\" or picture yet."]
+
+    known = {first(p).lower(): first(p) for p in (pcs or []) if first(p)}
+
+    def pc(n):
+        f = first(n)
+        if not known:
+            return f[:1].upper() + f[1:] if f else None
+        return known.get(f.lower())
+
+    title = title_of(h, hid)
+    stamp = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now or time.time()))}
+    for k in ("date", "scene"):
+        if (where or {}).get(k):
+            stamp[k] = str(where[k])
+    facts = []
+
+    if line["op"] == "gone":
+        p = state["papers"].get(hid) or {}
+        if not p.get("readers") and not for_names(h) and not h.get("holder") and not is_all(h):
+            return False, [f"- Handout line not carried out: nobody has \"{title}\" yet (it is still prepared)."]
+        if allowed is not None:                      # a whisper takes a paper only from someone it is for
+            ok = {first(a).lower() for a in allowed} | {a.lower() for a in allowed}
+            who = [first(x) for x in ([p.get("holder") or h.get("holder")] + list(p.get("readers") or {}) + for_names(h)) if x]
+            if not any(w.lower() in ok for w in who):
+                return False, [f"- Handout line not carried out: {shown}: \"{title}\" is not with anyone its whisper is for."]
+        p = state["papers"].setdefault(hid, {"holder": h.get("holder"), "held": False, "gone": None, "readers": {}})
+        was = p.get("holder")
+        p["holder"], p["held"], p["gone"] = None, True, line.get("how") or "gone"
+        p.setdefault("log", []).append({**stamp, "what": f"gone: {p['gone']}" + (f" (was in {was}'s hands)" if was else "")})
+        del p["log"][:-30]
+        return True, facts
+
+    if line["who"] == "everyone":
+        names = sorted({first(n) for n in (present or []) if first(n)})
+        if not names:
+            return False, [f"- Handout line not carried out: {shown}: no player is at the table now."]
+        op, holder = "shown", None
+        if line["op"] == "for":
+            facts.append(f"- \"{title}\" was shown to everyone ({', '.join(names)}); nobody holds it.")
+    else:
+        names, wrong = [], []
+        for n in line["who"]:
+            (names.append(pc(n)) if pc(n) else wrong.append(n))
+        if wrong:
+            return False, [f"- Handout line not carried out: {shown}: " + " and ".join(f"\"{w}\"" for w in wrong)
+                           + (" is" if len(wrong) == 1 else " are") + " no PC of this party"
+                           + (f" ({', '.join(sorted(known.values()))})." if known else ".")]
+        names = list(dict.fromkeys(names))
+        op = line["op"]
+        holder = names[0] if op == "for" else None
+        if op == "for" and len(names) > 1:
+            facts.append(f"- \"{title}\": {names[0]} holds it; {', '.join(names[1:])} "
+                         f"{'was' if len(names) == 2 else 'were'} shown it.")
+    if allowed is not None:
+        ok = {first(a).lower() for a in allowed} | {a.lower() for a in allowed}
+        outside = [n for n in names if n.lower() not in ok]
+        if outside:
+            return False, [f"- Handout line not carried out: {shown} names {', '.join(outside)}, who "
+                           f"{'is' if len(outside) == 1 else 'are'} not in its whisper."]
+
+    p = state["papers"].setdefault(hid, {"holder": h.get("holder"), "held": bool(h.get("holder")), "gone": None,
+                                          "readers": {}})
+    if holder:
+        was = p.get("holder")
+        if was and was != holder:
+            facts.append(f"- \"{title}\" was in {was}'s hands; now {holder} holds it.")
+        p["holder"], p["held"], p["gone"] = holder, True, None
+    for n in names:
+        r = p["readers"].setdefault(n, {"n": 0})
+        r["n"] = int(r.get("n") or 0) + 1
+        r["t"] = round(now or time.time(), 3)        # the module opens it again when this changes
+        r["how"] = "handed by the DM" if n == holder else "shown by the DM"
+        r.update(stamp)
+    p.setdefault("log", []).append({**stamp, "what": (f"in {holder}'s hands" if holder else "shown")
+                                    + (f"; read by {', '.join(names)}")})
+    del p["log"][:-30]
+    return True, facts
+
+
+# ---------- what the module is served ----------
+def serve(h, state):
+    """One served file with its paper state: prepared, holder, held, gone, readers [{pc, n, t, how}]
+    (t: when it last went up to them; 0 for an old file's "for").
+    An old file's "for" names are readers with n 0 (the module shows them as it always has)."""
+    if h.get("error"):
+        return h
+    p = (state.get("papers") or {}).get(h.get("id")) or {}
+    readers = [{"pc": k, "n": int(v.get("n") or 0), "t": v.get("t") or 0, "how": v.get("how", "")}
+               for k, v in (p.get("readers") or {}).items()]
+    have = {first(r["pc"]).lower() for r in readers}
+    for n in for_names(h) + ([str(h["holder"])] if h.get("holder") and not p else []):
+        if first(n).lower() not in have:
+            readers.append({"pc": n, "n": 0, "t": 0, "how": "the file's \"for\""})
+            have.add(first(n).lower())
+    out = dict(h)
+    holder = p.get("holder") if p else (str(h["holder"]) if h.get("holder") else None)
+    out.update(readers=readers, holder=holder, held=bool(p.get("held") or holder), gone=p.get("gone"),
+               prepared=not readers and not is_all(h))
+    return out
+
+
+# ---------- handouts/status.md ----------
+def status_text(files, journal=None, updated=None):
+    """The DM's readable copy: one line per paper. files: served papers (serve's output, local ids);
+    journal: {id: what the GM window said of its journal}."""
+    lines = []
+    for h in sorted(files, key=lambda x: x.get("id", "")):
+        hid = h.get("id", "")
+        if h.get("error"):
+            lines.append(f"- **{hid}**: the file has a problem: {h['error']}")
+            continue
+        t = f"- **{hid}** \"{title_of(h, hid)}\": "
+        if h.get("prepared"):
+            lines.append(t + "prepared; nobody has it yet (hand it over with a line).")
+            continue
+        parts = []
+        if is_all(h):
+            parts.append("for everyone")
+        if h.get("holder"):
+            parts.append(f"in {h['holder']}'s hands")
+        elif h.get("gone"):
+            parts.append(f"no longer in the party's hands: {h['gone']}")
+        if h.get("readers"):
+            parts.append("read by " + ", ".join(f"{r['pc']} ({r['how']})" for r in h["readers"]))
+        j = (journal or {}).get(hid)
+        if j:
+            parts.append(str(j).rstrip("."))
+        lines.append(t + "; ".join(parts) + ".")
+    have = {h.get("id") for h in files}
+    for hid, j in sorted((journal or {}).items()):     # a journal whose file is gone: what the GM window says of it
+        if hid not in have:
+            lines.append(f"- **{hid}**: {j}")
+    return ("# Handout status (written by the panel; don't edit)\n\n"
+            + (f"Updated {updated}\n\n" if updated else "") + "\n".join(lines) + ("\n" if lines else ""))

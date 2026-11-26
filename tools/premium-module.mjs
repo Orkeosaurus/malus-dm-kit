@@ -18,11 +18,13 @@
 //   4. text     with --text <dir>: <dir>/foundry_<module>.txt, every journal page and table in the
 //               module's packs, "######## JOURNAL" / "==== PAGE" headers like the earlier ones.
 //               That folder must be outside git (dm-kit/books is ignored: book text stays off GitHub).
+// 5. handouts  refreshes dm-kit/handouts/book-handouts.json (tools/book-handouts.mjs; issue #28).
 // The report's "next" says to refresh the adventure loader's compendium index (adventure loader Build 1).
 // Drives the hidden "Claude" Foundry login (tools/claude-login.mjs). Prints a JSON report.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { findGamePage, evaluate } from "./claude-login.mjs";
+import { refresh as bookHandouts } from "./book-handouts.mjs";
 
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
@@ -187,6 +189,9 @@ async function main() {
     }
   }
   report.after = (await run(STATE(ids))).mods;
+  // the books' own handouts (issue #28): a new module's pictures join dm-kit/handouts/book-handouts.json, their
+  // kind, written and language still to be filled by a look at each (the report's toLookAt)
+  try { report.steps.push({ bookHandouts: await bookHandouts() }); } catch (e) { report.steps.push({ bookHandouts: { error: e.message } }); }
   // the adventure loader matches stat blocks against the owned packs by name: a new module makes its index old
   report.next = "Refresh the adventure loader's compendium index: node dm-kit/build-test/adventure-loader/trial.mjs index, " +
     "then a cloud thread commits the new compendium-index.json (docs/agents/load-adventure.md, \"The compendium index\")";

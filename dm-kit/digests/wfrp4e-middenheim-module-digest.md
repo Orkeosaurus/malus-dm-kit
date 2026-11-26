@@ -6,7 +6,8 @@ playable pieces; journal text is in `books/foundry_wfrp4e-middenheim.txt`.
 
 In Foundry (GM-only): journal folder "Middenheim: City of the White Wolf", three maps
 (**Middenheim**, **Grand Duchy of Middenheim**, **Middenball** pitch), 40 statted NPCs and
-creatures, and tables.
+creatures, and tables. Handouts as papers (`handouts/book-handouts.json`, give them with `"book"`):
+middenheim-gotthards-note, middenheim-guild-license, middenheim-nikse-letter, middenheim-rudolf-wanted.
 
 - **Journals:** Middenheim (history, timeline, rulers, every district and its shops, inns and
   sites: Altmarkt, Altquartier, Brotkopfs, Freiburg, Geldmund, Grafplatz, Grafsmund, the Great

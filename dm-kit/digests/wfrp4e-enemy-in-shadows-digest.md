@@ -19,6 +19,8 @@ Where it links out to modules Dustin doesn't own (`wfrp4e-altdorf` Altdorf: City
   Mounts And Vehicles; Mutants In The Empire; All Roads Lead To Bögenhafen; On The Road;
   The Pandemonium Carnival; The Affair of the Hidden Jewel; Appendices (NPCs, Doors and Locks,
   Imperial Calendar, Handouts 1–11).
+- Handouts as papers (`handouts/book-handouts.json`, give them with `"book"`): eis-handout-1 to eis-handout-11
+  (Handout 1 to 11) and eis-purple-hand.
 - Actors in folders by chapter, plus Road Riffraff, Town Troublemakers, Road Wardens, Pregens,
   Daemons, Mounts and Vehicles. Use `search-compendium` / the world actors, never invent stats.
 - Scenes (official): folders "Enemy In Shadows", "Bögenhafen", "Companion" (Altdorf map,
