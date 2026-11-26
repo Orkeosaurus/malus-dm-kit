@@ -1,5 +1,5 @@
 # Handout status (written by the panel; don't edit)
 
-Updated 2026-11-24 23:07
+Updated 2026-11-26 17:00
 
-- **notice**: journal "Notice on the inn board"; shared with everyone; not popped up (show is false).
+- **notice** "Notice on the inn board": for everyone; journal "Notice on the inn board"; shared with everyone; not popped up (show is false).
