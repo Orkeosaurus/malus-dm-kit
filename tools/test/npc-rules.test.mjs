@@ -286,3 +286,31 @@ test("foldRoster: members of one group with the same doing and next share a line
   const gap = R.foldRoster([e("Bandit 1", 4), e("Bandit 3", 5), e("Bandit 4", 6)]);
   assert.equal(gap[0].name, "Bandit 1, 3 and 4");
 });
+
+// ---------- the state record (section 1) and who a line names (sections 1, 2)
+test("mergeState: doing sets since; doing alone keeps next; a changed next drops its watch and its when", () => {
+  const a = R.mergeState(null, { doing: "serving", next: "bars the door", when: "a blade is drawn" }, { now: 100, by: "dm" });
+  assert.deepEqual(a.state, { doing: "serving", next: "bars the door", when: "a blade is drawn", since: 100, by: "dm" });
+  assert.equal(a.nextChanged, true);
+  const withWatch = { ...a.state, watch: "w12" };
+  const b = R.mergeState(withWatch, { doing: "wiping the bar" }, { now: 200, by: "dm" });
+  assert.equal(b.state.next, "bars the door"); assert.equal(b.state.watch, "w12"); assert.equal(b.state.since, 200);
+  assert.equal(b.nextChanged, false); assert.equal(b.dropWatch, null);
+  const c = R.mergeState(withWatch, { next: null }, { now: 300, by: "gm" });
+  assert.equal(c.state.next, undefined); assert.equal(c.state.when, undefined); assert.equal(c.state.watch, undefined);
+  assert.equal(c.dropWatch, "w12"); assert.equal(c.state.by, "gm"); assert.equal(c.state.since, 100, "doing not changed");
+});
+
+test("pickTokens: a group name sets every member that still carries it; an exact name one token (and clears its group); a prefix several", () => {
+  const ts = [{ id: "1", name: "Bandit 1", state: { group: "Bandit" } }, { id: "2", name: "Bandit 2", state: { group: "Bandit" } },
+    { id: "3", name: "Bandit 3", state: {} }, { id: "m", name: "Marta Holz", state: {} }];
+  assert.deepEqual(R.pickTokens(ts, "Bandit").map((t) => t.id), ["1", "2"]);
+  assert.deepEqual(R.pickTokens(ts, "bandit 2").map((t) => t.id), ["2"]);
+  assert.equal(R.pickTokens(ts, "bandit 2")[0].ownName, true);
+  assert.deepEqual(R.pickTokens(ts, "Marta").map((t) => t.id), ["m"]);
+  assert.deepEqual(R.pickTokens(ts, "Bandi").map((t) => t.id), ["1", "2", "3"]);
+  assert.deepEqual(R.pickTokens(ts, "Nobody"), []);
+  const gs = [{ id: "g1", name: "Guard 1", state: { group: "the gate guards" } }, { id: "g2", name: "Guard 2", state: { group: "Gate guards" } }];
+  assert.deepEqual(R.pickTokens(gs, "the gate guards").map((t) => t.id), ["g1", "g2"], "'the' is no part of a group's name");
+  assert.deepEqual(R.pickTokens(gs, "gate guards").map((t) => t.id), ["g1", "g2"]);
+});

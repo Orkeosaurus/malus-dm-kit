@@ -372,3 +372,44 @@ export function foldRoster(entries) {
   }
   return out.sort((a, b) => num(a.nearest?.yards, 1e9) - num(b.nearest?.yards, 1e9));
 }
+
+// ---------------------------------------------------------------- the state record (section 1)
+// On the token, flag world.malusState: {doing, next, when, watch, group, since, by, turn, gone}. Wounds, Conditions,
+// Advantage, Movement and traits are never copied in: they are read live each time.
+// patch: {doing?, next? (null clears it), when?, group? (null clears it)}; -> {state, nextChanged, dropWatch}
+export function mergeState(old, patch = {}, { now = 0, by = "dm" } = {}) {
+  const s = { ...(old ?? {}) };
+  let nextChanged = false, dropWatch = null;
+  if (patch.doing !== undefined && String(patch.doing ?? "").trim()) { s.doing = String(patch.doing).trim(); s.since = now; }
+  if (patch.next !== undefined) {
+    const n = patch.next === null ? null : String(patch.next).trim();
+    if ((n || null) !== (s.next || null)) {
+      nextChanged = true;
+      if (s.watch) dropWatch = s.watch;
+      delete s.watch; delete s.when;
+      if (n) s.next = n; else delete s.next;
+    }
+  }
+  if (patch.when !== undefined && s.next) {
+    const w = String(patch.when ?? "").trim();
+    if (w !== (s.when ?? "")) { if (s.watch && !dropWatch) dropWatch = s.watch; delete s.watch; nextChanged = true; }
+    if (w) s.when = w; else delete s.when;
+  }
+  if (patch.group === null) delete s.group;
+  else if (patch.group) s.group = String(patch.group);
+  s.by = by;
+  return { state: s, nextChanged, dropWatch };
+}
+// tokens: [{id, name, state}]; who: a group, a token's name, or a name prefix -> the tokens it names (ownName: true
+// when it named one token by its own name, which takes it out of its group, section 1)
+export function pickTokens(tokens, who) {
+  const bare = (s) => lc(s).replace(/^the\s+/, "");
+  const w = bare(who);
+  if (!w) return [];
+  const all = tokens ?? [];
+  const grp = all.filter((t) => t.state?.group && bare(t.state.group) === w);
+  if (grp.length) return grp;
+  const exact = all.filter((t) => lc(t.name) === w);
+  if (exact.length) return exact.map((t) => ({ ...t, ownName: true }));
+  return all.filter((t) => lc(t.name).startsWith(w));
+}
