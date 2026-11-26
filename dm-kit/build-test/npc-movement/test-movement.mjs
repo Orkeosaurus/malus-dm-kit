@@ -249,10 +249,17 @@ async function tripwire(a) {
   const w = P.tok(a.T, "zz Wilma");
   out.watch = N.stateOf(w)?.watch ?? null;
   out.listBefore = await P.run("DM Helper", { action: "watch", op: "list" });
+  // the watch ignores what the Claude login moves (other builds work through it) unless the test switch is on: on for
+  // this one plant, so the PC copy's step counts as a player's
+  const J = game.journal.getName("DM Helper (Sandbox)") ?? game.journal.getName("DM Helper");
+  await J?.setFlag("world", "dmHelperWatchTest", Date.now() + 30000);
+  await P.sleep(1500);
   const pc = s.tokens.get(a.copies[0].id), was = { x: pc.x, y: pc.y };
-  await P.plant(pc, w.x + s.dimensions.size * 1.5, w.y);
-  await P.sleep(4000);
-  out.listAfter = await P.run("DM Helper", { action: "watch", op: "list" });
+  try {
+    await P.plant(pc, w.x + s.dimensions.size * 1.5, w.y);
+    await P.sleep(5000);
+    out.listAfter = await P.run("DM Helper", { action: "watch", op: "list" });
+  } finally { await J?.setFlag("world", "dmHelperWatchTest", 0); }
   await P.plant(s.tokens.get(pc.id), was.x, was.y);
   out.roster = N.rosterOf(s).entries.map((e) => e.line);
   return out;
@@ -362,7 +369,8 @@ try {
     check("after one melee attack between them they are Engaged", F.engaged.length === 1, F.engaged.join(", "));
     check("the same step away is refused: Engaged", /stays where it is: it is Engaged with/.test(F.held), F.held);
     check("a flee is refused until the free attack is on record", /stays where it is: fleeing .*free attack/.test(F.fleeFirst), F.fleeFirst);
-    check("with the free attack on record the flee runs, out of the PC copy's reach", /^ok/.test(F.flee) && F.fled, `${F.flee} (to ${JSON.stringify(F.step)} yd)`);
+    // the flee may be cut at its Run (the way round to the point can be long): it ran, and left the PC copy's reach
+    check("with the free attack on record the flee runs, out of the PC copy's reach", /walked [\d.]+ yards/.test(F.flee) && !/stays where it is/.test(F.flee) && F.fled, `${F.flee} (to ${JSON.stringify(F.step)} yd)`);
     check("out in a fight: hidden, gone, off the tracker, not deleted", F.foe1.exists && F.foe1.hidden && F.foe1.gone && !F.foe1.onTracker, `${JSON.stringify(F.foe1)}; ${F.out.join(" | ")}`);
     check("the planted PC copies are exactly where they were", F.pcsStayed);
     if (F.combatLeft) info("the test Combat", `not deleted: ${F.combatLeft}`);
