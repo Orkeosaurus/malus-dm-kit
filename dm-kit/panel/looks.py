@@ -6,7 +6,9 @@ This catches a missed half. The Malus Narrator module's looks.js reports the tie
 just before each DM prompt the bridge asks lines() for what does not agree, and the lines ride in the DM Helper's
 block:
   - a token shown as known whose card is missing, or whose card says met: false;
-  - a card that turned met: true since the last prompt with no token tied to it.
+  - a card that turned met: true since the last prompt with no token tied to it;
+  - (Build 2, 2026-11-26) named people of a book on a map with no card, shown as strangers by the sync: one line a map
+    with the real names (the DM's eyes only), so the DM can meet {known: true} anyone the party already knows.
 Each line is said once, and again only if it still stands REPEAT_TURNS prompts later.
 
 Pure: no Foundry, no Claude, no files. Unit tests: test_looks.py.
@@ -48,6 +50,16 @@ class Checker:
         out = []
         if fresh:
             d = card_dir(self.mode)
+            named = {}
+            for t in self.tokens:
+                if t.get("how") == "named" and not t.get("known") and t.get("named"):
+                    named.setdefault(t.get("scene") or "?", []).append(t)
+            for scene in sorted(named):
+                ts = sorted(named[scene], key=lambda t: str(t.get("id")))
+                who = "; ".join(f"\"{t.get('token') or 'Stranger'}\" [{t.get('id')}] is {t.get('named')}" for t in ts)
+                out.append((f"named:{scene}:" + ",".join(str(t.get("id")) for t in ts),
+                            f"On \"{scene}\", named people of the book with no NPC card show as strangers: {who}. "
+                            f"If the party already knows one: meet {{who: \"<id>\", known: true}}; card each when the party meets them."))
             for t in self.tokens:
                 if not t.get("known"):
                     continue

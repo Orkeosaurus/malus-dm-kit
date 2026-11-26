@@ -1287,6 +1287,12 @@ what they know and will say, their secrets, how they feel about each PC, promise
     name becomes a known person like anyone else. Players' own tokens are never changed.
   - When map and card disagree, the DM Helper's block says so in one line (a token shown as known
     with no card or `met: false`; a card newly met with no token): put it right in that reply.
+  - **Named book people with no card** (a module's own named NPC cast or found on a map) show as
+    "Stranger", or what the eye can tell ("Guard", "Orc"), with a stranger's picture, by
+    themselves; the DM Helper's block names them once a map, real names included (your eyes
+    only). One the party already knows: `meet {who: "<id>", known: true}` and card them; the rest
+    stay strangers until the moment above. Your own label at `cast` (`as`) is kept when it does
+    not give them away.
 - **"Feels about each PC"** is the NPC's feeling (hostile -3, unfriendly -2, wary -1, neutral 0,
   warm +1, friendly +2, devoted +3) and drives how the NPC acts. It never says what the PC
   feels or will do.

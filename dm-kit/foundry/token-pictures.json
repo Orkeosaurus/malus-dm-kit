@@ -1,5 +1,5 @@
 {
- "about": "The token pictures known NPCs can wear (brief project-files/briefs/token-art-known.md). File paths and our own tags only, never art: the pictures stay in the Foundry modules. Made 2026-11-20 by looking at contact sheets of wfrp4e-core/tokens (staged from the PC, never committed). key: what the DM and the cards use (token: pedlar). token: the picture on the map; portrait: the bigger one for the journal. trades: words in seen_as or faces{want} it fits. species and sex: what the picture shows (no sex: the picture doesn't show it). plain: says nothing about who someone is (a stranger's picture; for dwarfs, elves and halflings the least telling one). A picture of a book's named person is never here (notGeneric lists them). masked: the face is hidden (hood, mask, hat pulled low): what a hidden face wears (face: \"hidden\", seen_token: unknown). No question marks (Dustin, 2026-11-21: \"dont do question marks. just use token images\"): blank lists the silhouettes (the WFRP4e and Core question-mark pictures, Foundry's mystery man); no NPC token ever wears one, so none is in pictures. unknown is the word that means a hidden face. Masked pictures and the trades added 2026-11-21 (advisor: lawyer; lawyer: scribe; cavalryman: mercenary) were chosen by looking at the pictures staged from the PC.",
+ "about": "The token pictures known NPCs can wear (brief project-files/briefs/token-art-known.md). File paths and our own tags only, never art: the pictures stay in the Foundry modules. Made 2026-11-20 by looking at contact sheets of wfrp4e-core/tokens (staged from the PC, never committed). key: what the DM and the cards use (token: pedlar). token: the picture on the map; portrait: the bigger one for the journal. trades: words in seen_as or faces{want} it fits. species and sex: what the picture shows (no sex: the picture doesn't show it). plain: says nothing about who someone is (a stranger's picture; for dwarfs, elves and halflings the least telling one). A picture of a book's named person is never here (notGeneric lists them). masked: the face is hidden (hood, mask, hat pulled low): what a hidden face wears (face: \"hidden\", seen_token: unknown). No question marks (Dustin, 2026-11-21: \"dont do question marks. just use token images\"): blank lists the silhouettes (the WFRP4e and Core question-mark pictures, Foundry's mystery man); no NPC token ever wears one, so none is in pictures. unknown is the word that means a hidden face. Masked pictures and the trades added 2026-11-21 (advisor: lawyer; lawyer: scribe; cavalryman: mercenary) were chosen by looking at the pictures staged from the PC. Build 2 (2026-11-26): pictures of the other owned modules added (Enemy in Shadows, Middenheim, Sea of Claws, Dwarf Bundle, Up in Arms, Winds of Magic), chosen by looking at contact sheets staged from the PC. named: every named individual of an owned module's actor packs (actor, module, token: the picture their actor wears, matched with the actor's name), read from the packs 2026-11-26. A named person on a map tied to no card wears a stranger's look: seen_as (what the eye can tell; none: \"Stranger\") and a plain picture (people), or like (a picture of their kind; none: their own picture is kept, a beast). tagged: the modules whose pictures and actors are in this file; tools/premium-module.mjs lists the actors of a module that is not.",
  "unknown": "unknown",
  "generic": [
   "^icons/",
@@ -1046,6 +1046,1455 @@
    ],
    "species": "human",
    "sex": "male"
+  },
+  {
+   "key": "thug",
+   "token": "modules/wfrp4e-eis/assets/tokens/adolphus-thugs1.webp",
+   "trades": [
+    "thug",
+    "ruffian",
+    "bruiser",
+    "heavy",
+    "enforcer",
+    "tough"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "thug-woman",
+   "token": "modules/wfrp4e-eis/assets/tokens/adolphus-thugs2.webp",
+   "trades": [
+    "thug",
+    "ruffian",
+    "tough",
+    "footpad",
+    "brawler"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "thug-hat",
+   "token": "modules/wfrp4e-eis/assets/tokens/adolphus-thugs3.webp",
+   "trades": [
+    "thug",
+    "ruffian",
+    "labourer",
+    "heavy",
+    "tough"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "thug-boss",
+   "token": "modules/wfrp4e-eis/assets/tokens/thug-boss.webp",
+   "trades": [
+    "thug boss",
+    "gang boss",
+    "gang leader",
+    "crime boss",
+    "ringleader"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "hooded-archer",
+   "token": "modules/wfrp4e-eis/assets/tokens/black-arrows1.webp",
+   "trades": [
+    "archer",
+    "outlaw",
+    "poacher",
+    "bowman",
+    "brigand"
+   ],
+   "species": "human",
+   "masked": true
+  },
+  {
+   "key": "hooded-archer-dark",
+   "token": "modules/wfrp4e-eis/assets/tokens/black-arrows2.webp",
+   "trades": [
+    "archer",
+    "outlaw",
+    "poacher",
+    "bowman"
+   ],
+   "species": "human",
+   "masked": true
+  },
+  {
+   "key": "hooded-archer-young",
+   "token": "modules/wfrp4e-eis/assets/tokens/black-arrows3.webp",
+   "trades": [
+    "archer",
+    "outlaw",
+    "poacher",
+    "bowman",
+    "highwayman"
+   ],
+   "species": "human",
+   "masked": true
+  },
+  {
+   "key": "sellsword",
+   "token": "modules/wfrp4e-eis/assets/tokens/bodyguards-aplenty1.webp",
+   "trades": [
+    "bodyguard",
+    "sellsword",
+    "mercenary",
+    "hired sword",
+    "guard"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "sellsword-woman",
+   "token": "modules/wfrp4e-eis/assets/tokens/bodyguards-aplenty2.webp",
+   "trades": [
+    "bodyguard",
+    "sellsword",
+    "mercenary",
+    "hired sword",
+    "guard"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "gambler",
+   "token": "modules/wfrp4e-eis/assets/tokens/dockland-drinkers 2.webp",
+   "trades": [
+    "gambler",
+    "card player",
+    "dockhand",
+    "drinker",
+    "docker"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "dockside-woman",
+   "token": "modules/wfrp4e-eis/assets/tokens/dockland-drinkers 3.webp",
+   "trades": [
+    "barmaid",
+    "drinker",
+    "dockhand",
+    "tavern"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "drinker",
+   "token": "modules/wfrp4e-eis/assets/tokens/dockland-drinkers 4.webp",
+   "trades": [
+    "drinker",
+    "sailor",
+    "boatman",
+    "dockhand",
+    "regular"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "dockhand",
+   "token": "modules/wfrp4e-eis/assets/tokens/dockland-drinkers1.webp",
+   "trades": [
+    "dockhand",
+    "docker",
+    "bargeman",
+    "boatman",
+    "labourer"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "burgher",
+   "token": "modules/wfrp4e-eis/assets/tokens/fairgoers1.webp",
+   "trades": [
+    "burgher",
+    "tradesman",
+    "fairgoer",
+    "townsman",
+    "craftsman"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "hooded-rogue",
+   "token": "modules/wfrp4e-eis/assets/tokens/fairgoers2.webp",
+   "trades": [
+    "rogue",
+    "pickpocket",
+    "cutpurse",
+    "thief",
+    "beggar"
+   ],
+   "species": "human",
+   "sex": "male",
+   "masked": true
+  },
+  {
+   "key": "old-woman",
+   "token": "modules/wfrp4e-eis/assets/tokens/fairgoers3.webp",
+   "trades": [
+    "old woman",
+    "crone",
+    "peasant",
+    "granny",
+    "goodwife",
+    "beggar"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "swordsman",
+   "token": "modules/wfrp4e-eis/assets/tokens/fairgoers4.webp",
+   "trades": [
+    "swordsman",
+    "duellist",
+    "bravo",
+    "warrior",
+    "mercenary"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "watch-recruit",
+   "token": "modules/wfrp4e-eis/assets/tokens/the-watch-recruit.webp",
+   "trades": [
+    "watch recruit",
+    "recruit",
+    "militia",
+    "watchman"
+   ],
+   "species": "human",
+   "masked": true
+  },
+  {
+   "key": "watch-sergeant",
+   "token": "modules/wfrp4e-eis/assets/tokens/the-watch-sergeant.webp",
+   "trades": [
+    "watch sergeant",
+    "sergeant",
+    "watch captain",
+    "constable"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "watchman-halberd",
+   "token": "modules/wfrp4e-eis/assets/tokens/the-watch-watchman.webp",
+   "trades": [
+    "watchman",
+    "watch",
+    "halberdier",
+    "town guard",
+    "guard"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "athlete",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/middenball-athlete.webp",
+   "trades": [
+    "athlete",
+    "sportsman",
+    "player",
+    "runner"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "brute",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/middenball-brute.webp",
+   "trades": [
+    "brute",
+    "bruiser",
+    "brawler",
+    "athlete"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "woodsman",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/hunter.webp",
+   "trades": [
+    "hunter",
+    "trapper",
+    "woodsman",
+    "huntsman",
+    "bowman"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "knight-white-wolf",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/knight-white-wolf.webp",
+   "trades": [
+    "knight",
+    "templar",
+    "knight of the white wolf",
+    "ulrican"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "knight-panther",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/knights-panther.webp",
+   "trades": [
+    "knight",
+    "templar",
+    "knight panther"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "wildman",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/wolf-kin.webp",
+   "trades": [
+    "wildman",
+    "berserker",
+    "ulrican",
+    "woodsman",
+    "hunter"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "beachcomber",
+   "token": "modules/wfrp4e-soc/assets/tokens/beachcomber.webp",
+   "trades": [
+    "beachcomber",
+    "scavenger",
+    "wrecker",
+    "fisherman"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "chantyman",
+   "token": "modules/wfrp4e-soc/assets/tokens/chantyman.webp",
+   "trades": [
+    "chantyman",
+    "sailor",
+    "seaman",
+    "singer",
+    "deckhand"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "ship-officer",
+   "token": "modules/wfrp4e-soc/assets/tokens/officer.webp",
+   "trades": [
+    "officer",
+    "ship officer",
+    "captain",
+    "mate",
+    "naval officer"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "priest-of-manann",
+   "token": "modules/wfrp4e-soc/assets/tokens/priest-of-manann.webp",
+   "trades": [
+    "priest of manann",
+    "priest",
+    "sea priest"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "sea-reaver",
+   "token": "modules/wfrp4e-soc/assets/tokens/reaver.webp",
+   "trades": [
+    "reaver",
+    "raider",
+    "corsair",
+    "pirate"
+   ],
+   "species": "elf",
+   "sex": "male"
+  },
+  {
+   "key": "ships-gunner",
+   "token": "modules/wfrp4e-soc/assets/tokens/ships-gunner.webp",
+   "trades": [
+    "gunner",
+    "ship gunner",
+    "cannoneer",
+    "artillerist"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "stout-sailor",
+   "token": "modules/wfrp4e-soc/assets/tokens/stromfels-priest.webp",
+   "trades": [
+    "pirate",
+    "wrecker",
+    "sailor",
+    "cutthroat"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-brewer",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/career-brewer.webp",
+   "trades": [
+    "brewer",
+    "innkeeper",
+    "tavern keeper",
+    "barkeep",
+    "publican"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-engineer-red",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/career-engineer.webp",
+   "trades": [
+    "engineer",
+    "tinker",
+    "mechanic",
+    "inventor"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-loremaster",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/career-loremaster.webp",
+   "trades": [
+    "loremaster",
+    "scholar",
+    "scribe",
+    "archivist",
+    "librarian"
+   ],
+   "species": "dwarf",
+   "sex": "female"
+  },
+  {
+   "key": "dwarf-priest",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/career-priest.webp",
+   "trades": [
+    "priest",
+    "cleric"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "runesmith",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/career-runesmith.webp",
+   "trades": [
+    "runesmith",
+    "smith",
+    "rune priest"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-thane",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/career-thane.webp",
+   "trades": [
+    "thane",
+    "noble",
+    "lord",
+    "clan chief",
+    "chieftain"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "daemon-slayer",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/daemon-slayer.webp",
+   "trades": [
+    "slayer",
+    "troll slayer"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-engineer-grey",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/dwarf-engineers.webp",
+   "trades": [
+    "engineer",
+    "artisan",
+    "mechanic"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-ironbreaker",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/dwarf-ironbreaker.webp",
+   "trades": [
+    "ironbreaker",
+    "warrior",
+    "guard",
+    "tunnel fighter"
+   ],
+   "species": "dwarf",
+   "sex": "male",
+   "masked": true
+  },
+  {
+   "key": "dwarf-veteran",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/dwarf-longbeards.webp",
+   "trades": [
+    "veteran",
+    "warrior",
+    "longbeard"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-warrior",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/dwarf-warrior.webp",
+   "trades": [
+    "warrior",
+    "guard",
+    "soldier",
+    "veteran",
+    "mercenary"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-warrior-2",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/dwarf-warriors1.webp",
+   "trades": [
+    "warrior",
+    "guard",
+    "soldier"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-warrior-3",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/dwarf-warriors2.webp",
+   "trades": [
+    "warrior",
+    "guard",
+    "soldier",
+    "mercenary"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-warrior-4",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/dwarf-warriors3.webp",
+   "trades": [
+    "warrior",
+    "guard",
+    "soldier"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-engineer-old",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/engineer.webp",
+   "trades": [
+    "engineer",
+    "artisan",
+    "smith"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "hammerer",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/hammerer.webp",
+   "trades": [
+    "hammerer",
+    "bodyguard",
+    "guard",
+    "warrior"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "hammerer-2",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/hammerers.webp",
+   "trades": [
+    "hammerer",
+    "bodyguard",
+    "guard"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "ironbreaker",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/ironbreaker.webp",
+   "trades": [
+    "ironbreaker",
+    "warrior",
+    "guard"
+   ],
+   "species": "dwarf",
+   "sex": "male",
+   "masked": true
+  },
+  {
+   "key": "irondrake",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/irondrakes.webp",
+   "trades": [
+    "irondrake",
+    "gunner",
+    "soldier"
+   ],
+   "species": "dwarf",
+   "sex": "male",
+   "masked": true
+  },
+  {
+   "key": "dwarf-ranger",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/karak-ranger.webp",
+   "trades": [
+    "ranger",
+    "scout",
+    "hunter",
+    "guide"
+   ],
+   "species": "dwarf",
+   "sex": "female"
+  },
+  {
+   "key": "longbeard",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/longbeards1.webp",
+   "trades": [
+    "longbeard",
+    "elder",
+    "veteran",
+    "warrior"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "longbeard-2",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/longbeards2.webp",
+   "trades": [
+    "longbeard",
+    "elder",
+    "veteran"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-miner",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/miners1.webp",
+   "trades": [
+    "miner",
+    "prospector",
+    "digger"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-miner-2",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/miners2.webp",
+   "trades": [
+    "miner",
+    "prospector",
+    "digger",
+    "labourer"
+   ],
+   "species": "dwarf",
+   "sex": "male",
+   "plain": true
+  },
+  {
+   "key": "dwarf-miner-3",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/miners3.webp",
+   "trades": [
+    "miner",
+    "smith",
+    "artisan"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "quarreller",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/quarreller.webp",
+   "trades": [
+    "quarreller",
+    "crossbowman",
+    "guard",
+    "soldier"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-slayer-tattoos",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/slayer-tattoos.webp",
+   "trades": [
+    "slayer",
+    "troll slayer"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-slayer-2",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/slayer.webp",
+   "trades": [
+    "slayer",
+    "troll slayer"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-slayer-3",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/typical-slayer.webp",
+   "trades": [
+    "slayer",
+    "troll slayer",
+    "giant slayer"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "clan-warrior",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/snow-patrol1.webp",
+   "trades": [
+    "clan warrior",
+    "warrior",
+    "soldier",
+    "patrol"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "clan-warrior-2",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/snow-patrol2.webp",
+   "trades": [
+    "clan warrior",
+    "warrior",
+    "soldier",
+    "patrol"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "clan-warrior-3",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/snow-patrol3.webp",
+   "trades": [
+    "clan warrior",
+    "warrior",
+    "soldier",
+    "patrol"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "clan-warrior-4",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/snow-patrol4.webp",
+   "trades": [
+    "clan warrior",
+    "warrior",
+    "soldier",
+    "patrol"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-counsellor",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/thane-counsel.webp",
+   "trades": [
+    "counsellor",
+    "advisor",
+    "noble",
+    "official"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-counsellor-2",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/thane-counsel1.webp",
+   "trades": [
+    "counsellor",
+    "advisor",
+    "steward",
+    "official"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-counsellor-3",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/thane-counsel2.webp",
+   "trades": [
+    "counsellor",
+    "advisor",
+    "elder",
+    "official"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-noblewoman",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/thane-counsel3.webp",
+   "trades": [
+    "noble",
+    "lady",
+    "counsellor",
+    "advisor",
+    "official"
+   ],
+   "species": "dwarf",
+   "sex": "female"
+  },
+  {
+   "key": "dwarf-counsellor-4",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/thane-counsel4.webp",
+   "trades": [
+    "counsellor",
+    "advisor",
+    "merchant",
+    "official"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-lord",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/thane.webp",
+   "trades": [
+    "thane",
+    "noble",
+    "lord",
+    "clan chief"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "thunderer",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/thunderer.webp",
+   "trades": [
+    "thunderer",
+    "handgunner",
+    "gunner",
+    "soldier"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-mercenary",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/warrior.webp",
+   "trades": [
+    "warrior",
+    "mercenary",
+    "sellsword",
+    "adventurer"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-ranger-2",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/bugmans-raiders1.webp",
+   "trades": [
+    "ranger",
+    "warrior",
+    "traveller",
+    "brewer"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "dwarf-ranger-3",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/bugmans-raiders2.webp",
+   "trades": [
+    "ranger",
+    "warrior",
+    "traveller"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "archer",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/archer.webp",
+   "trades": [
+    "archer",
+    "bowman",
+    "soldier",
+    "hunter"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "artillerist",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/artillerist.webp",
+   "trades": [
+    "artillerist",
+    "gunner",
+    "mercenary",
+    "captain"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "retainer",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/baron-retinue.webp",
+   "trades": [
+    "retainer",
+    "noble",
+    "courtier",
+    "knight"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "camp-follower",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/camp-follower.webp",
+   "trades": [
+    "camp follower",
+    "sutler",
+    "pedlar",
+    "scavenger"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "greatsword-veteran",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/carroburg-greatsword1.webp",
+   "trades": [
+    "greatsword",
+    "soldier",
+    "veteran",
+    "guard"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "greatsword-2",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/carroburg-greatsword2.webp",
+   "trades": [
+    "greatsword",
+    "soldier",
+    "veteran"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "greatsword-3",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/carroburg-greatsword3.webp",
+   "trades": [
+    "greatsword",
+    "soldier"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "cartographer",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/cartographer.webp",
+   "trades": [
+    "cartographer",
+    "mapmaker",
+    "scholar",
+    "explorer",
+    "surveyor"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "dwarf-engineer-gun",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/engineer.webp",
+   "trades": [
+    "engineer",
+    "gunsmith",
+    "inventor"
+   ],
+   "species": "dwarf",
+   "sex": "male"
+  },
+  {
+   "key": "freelance-knight",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/freelance.webp",
+   "trades": [
+    "freelance",
+    "knight",
+    "mercenary knight"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "greatsword-sergeant",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/greatsword.webp",
+   "trades": [
+    "greatsword",
+    "sergeant",
+    "soldier",
+    "officer"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "greatsword-4",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/greatsword1.webp",
+   "trades": [
+    "greatsword",
+    "soldier"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "greatsword-5",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/greatsword2.webp",
+   "trades": [
+    "greatsword",
+    "soldier"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "halfling-pedlar",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/halfling-pedlar.webp",
+   "trades": [
+    "pedlar",
+    "peddler",
+    "merchant",
+    "trader",
+    "hawker"
+   ],
+   "species": "halfling",
+   "sex": "male"
+  },
+  {
+   "key": "handgunner",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/handgunner.webp",
+   "trades": [
+    "handgunner",
+    "gunner",
+    "soldier",
+    "mercenary"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "knight-blazing-sun",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/knight-blazing-sun2.webp",
+   "trades": [
+    "knight",
+    "templar",
+    "knight of the blazing sun"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "knight-blazing-sun-helm",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/knight-of-the-blazing-sun.webp",
+   "trades": [
+    "knight",
+    "templar"
+   ],
+   "species": "human",
+   "sex": "male",
+   "masked": true
+  },
+  {
+   "key": "knight-red-beard",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/knight-of-the-white-wolf.webp",
+   "trades": [
+    "knight",
+    "templar",
+    "ulrican"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "knight-heraldry",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/knight-panther.webp",
+   "trades": [
+    "knight",
+    "templar",
+    "noble"
+   ],
+   "species": "human",
+   "sex": "male",
+   "masked": true
+  },
+  {
+   "key": "outrider",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/light-cavalry.webp",
+   "trades": [
+    "outrider",
+    "rider",
+    "scout",
+    "horseman"
+   ],
+   "species": "human",
+   "sex": "male",
+   "masked": true
+  },
+  {
+   "key": "soldier-woman-helm",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/myrmidian.webp",
+   "trades": [
+    "soldier",
+    "myrmidian",
+    "guard"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "pikeman",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/pikeman.webp",
+   "trades": [
+    "pikeman",
+    "soldier",
+    "spearman"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "priestess-of-myrmidia",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/priest-of-myrmidia.webp",
+   "trades": [
+    "priestess",
+    "priest of myrmidia",
+    "warrior priest"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "siege-engineer",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/siege-specialist.webp",
+   "trades": [
+    "siege engineer",
+    "sapper",
+    "engineer",
+    "artillerist"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "old-soldier",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/soldiers1.webp",
+   "trades": [
+    "soldier",
+    "veteran",
+    "sergeant"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "old-soldier-2",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/soldiers2.webp",
+   "trades": [
+    "soldier",
+    "veteran"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "young-soldier",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/soldiers3.webp",
+   "trades": [
+    "soldier",
+    "recruit"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "shield-fighter",
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/sparring.webp",
+   "trades": [
+    "soldier",
+    "fighter",
+    "sparring"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "amber-wizard-wild",
+   "token": "modules/wfrp4e-wom/assets/tokens/amber-wizard.webp",
+   "trades": [
+    "amber wizard",
+    "wizard",
+    "magister",
+    "shaman"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "amethyst-wizard-bald",
+   "token": "modules/wfrp4e-wom/assets/tokens/amethyst-wizard1.webp",
+   "trades": [
+    "amethyst wizard",
+    "wizard",
+    "magister"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "amethyst-wizard-hood",
+   "token": "modules/wfrp4e-wom/assets/tokens/amethyst-wizard2.webp",
+   "trades": [
+    "amethyst wizard",
+    "wizard",
+    "magister"
+   ],
+   "species": "human",
+   "sex": "male",
+   "masked": true
+  },
+  {
+   "key": "beadle",
+   "token": "modules/wfrp4e-wom/assets/tokens/beadle.webp",
+   "trades": [
+    "beadle",
+    "official",
+    "bailiff",
+    "clerk"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "bright-wizard-flame",
+   "token": "modules/wfrp4e-wom/assets/tokens/bright-wizard.webp",
+   "trades": [
+    "bright wizard",
+    "wizard",
+    "magister"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "celestial-wizard-2",
+   "token": "modules/wfrp4e-wom/assets/tokens/celestial-wizard2.webp",
+   "trades": [
+    "celestial wizard",
+    "wizard",
+    "magister",
+    "astrologer"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "celestial-wizard-woman",
+   "token": "modules/wfrp4e-wom/assets/tokens/celestial-wizard3.webp",
+   "trades": [
+    "celestial wizard",
+    "wizard",
+    "magister",
+    "astrologer"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "celestial-wizard-old",
+   "token": "modules/wfrp4e-wom/assets/tokens/celestial-wizard5.webp",
+   "trades": [
+    "celestial wizard",
+    "wizard",
+    "magister",
+    "astrologer"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "grey-wizard",
+   "token": "modules/wfrp4e-wom/assets/tokens/grey-wizard.webp",
+   "trades": [
+    "grey wizard",
+    "wizard",
+    "magister"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "jade-apprentice",
+   "token": "modules/wfrp4e-wom/assets/tokens/jade-apprentice.webp",
+   "trades": [
+    "apprentice",
+    "jade wizard",
+    "wizard",
+    "herbalist"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "jade-wizard-woman",
+   "token": "modules/wfrp4e-wom/assets/tokens/jade-wizard1.webp",
+   "trades": [
+    "jade wizard",
+    "wizard",
+    "magister",
+    "herbalist",
+    "druid"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "jade-wizard-old",
+   "token": "modules/wfrp4e-wom/assets/tokens/jade-wizard2.webp",
+   "trades": [
+    "jade wizard",
+    "wizard",
+    "magister",
+    "druid"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "light-wizard-old",
+   "token": "modules/wfrp4e-wom/assets/tokens/light-wizard.webp",
+   "trades": [
+    "light wizard",
+    "wizard",
+    "magister"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "magister-vigilant",
+   "token": "modules/wfrp4e-wom/assets/tokens/magister-vigilant.webp",
+   "trades": [
+    "magister vigilant",
+    "wizard",
+    "magister",
+    "hunter"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "alchemist",
+   "token": "modules/wfrp4e-wom/assets/tokens/mundane-alchemist.webp",
+   "trades": [
+    "alchemist",
+    "apothecary",
+    "poisoner"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "seer",
+   "token": "modules/wfrp4e-wom/assets/tokens/scryer.webp",
+   "trades": [
+    "seer",
+    "scryer",
+    "fortune teller",
+    "mystic",
+    "soothsayer"
+   ],
+   "species": "human",
+   "sex": "female"
+  },
+  {
+   "key": "militiaman",
+   "token": "modules/wfrp4e-wom/assets/tokens/soldier1.webp",
+   "trades": [
+    "soldier",
+    "militia",
+    "guard"
+   ],
+   "species": "human",
+   "sex": "male"
+  },
+  {
+   "key": "militiaman-2",
+   "token": "modules/wfrp4e-wom/assets/tokens/soldier2.webp",
+   "trades": [
+    "soldier",
+    "militia",
+    "guard"
+   ],
+   "species": "human",
+   "sex": "male"
   }
  ],
  "notGeneric": [
@@ -1084,6 +2533,1370 @@
   {
    "token": "modules/wfrp4e-core/tokens/sergeant.webp",
    "why": "the same picture as cavalryman (that key carries sergeant)"
+  },
+  {
+   "token": "modules/wfrp4e-up-in-arms/assets/tokens/duke-feuerberg.webp",
+   "why": "a named noble of Up in Arms"
+  },
+  {
+   "token": "modules/wfrp4e-soc/assets/tokens/aislinn.webp",
+   "why": "a named person of Sea of Claws"
+  },
+  {
+   "token": "modules/wfrp4e-soc/assets/tokens/aranessa.webp",
+   "why": "a named person of Sea of Claws"
+  },
+  {
+   "token": "modules/wfrp4e-soc/assets/tokens/tuula.webp",
+   "why": "a named person of Sea of Claws"
+  },
+  {
+   "token": "modules/wfrp4e-soc/assets/tokens/vangheist.webp",
+   "why": "a named person of Sea of Claws"
+  },
+  {
+   "token": "modules/wfrp4e-soc/assets/tokens/battles.webp",
+   "why": "looks like a named person of Sea of Claws (no actor wears it)"
+  },
+  {
+   "token": "modules/wfrp4e-wom/assets/tokens/magnus.webp",
+   "why": "a named person of Winds of Magic"
+  },
+  {
+   "token": "modules/wfrp4e-wom/assets/tokens/teclis.webp",
+   "why": "a named person of Winds of Magic"
+  },
+  {
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/queen.webp",
+   "why": "looks like a named queen of the Dwarf Bundle (no actor wears it)"
+  },
+  {
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/thorgrim.webp",
+   "why": "Thorgrim Grudgebearer"
+  },
+  {
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/thorek-ironbrow.webp",
+   "why": "a named person of the Dwarf Bundle"
+  },
+  {
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/gotrek-starbreaker.webp",
+   "why": "Gotrek"
+  },
+  {
+   "token": "modules/wfrp4e-eis/assets/tokens/cult-magus.webp",
+   "why": "a cult sorcerer: never a stranger's picture"
+  },
+  {
+   "token": "modules/wfrp4e-wom/assets/tokens/dark-emmissary.webp",
+   "why": "a cult figure: never a stranger's picture"
   }
+ ],
+ "named": [
+  {
+   "actor": "Black Bella",
+   "module": "wfrp4e-core",
+   "token": "modules/wfrp4e-core/tokens/popout/black-bella.webp"
+  },
+  {
+   "actor": "Dieter Käsegeier",
+   "module": "wfrp4e-core",
+   "token": "modules/wfrp4e-core/tokens/dieter-kasegeier.webp"
+  },
+  {
+   "actor": "Fr'hough Mournbreath",
+   "module": "wfrp4e-core",
+   "token": "modules/wfrp4e-core/tokens/mournbreath.webp",
+   "seen_as": "Daemon prince"
+  },
+  {
+   "actor": "Kastor Erichson",
+   "module": "wfrp4e-core",
+   "token": "modules/wfrp4e-core/tokens/kastor-erichson.webp"
+  },
+  {
+   "actor": "Pol Dankels",
+   "module": "wfrp4e-core",
+   "token": "modules/wfrp4e-core/tokens/popout/pol-dankels.webp"
+  },
+  {
+   "actor": "Slenderthigh Whiptongue",
+   "module": "wfrp4e-core",
+   "token": "modules/wfrp4e-core/tokens/popout/daemon-prince.webp",
+   "seen_as": "Daemon prince"
+  },
+  {
+   "actor": "Stellemar",
+   "module": "wfrp4e-core",
+   "token": "modules/wfrp4e-core/tokens/stellemar.webp"
+  },
+  {
+   "actor": "Baragor Guttrisson",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/popout/baragor-guttrisson.webp"
+  },
+  {
+   "actor": "Bradni Bronzebeard",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/popout/bradni-moreksson.webp"
+  },
+  {
+   "actor": "Felix Jaeger",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/popout/felix.webp"
+  },
+  {
+   "actor": "Gotrek Gurnisson",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/gotrek.webp"
+  },
+  {
+   "actor": "Hagdar, Scourge Of The Dark Lands",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/magma-dragon1.webp",
+   "seen_as": "Dragon",
+   "like": "modules/wfrp4e-dwarfs/assets/tokens/magma-dragon2.webp"
+  },
+  {
+   "actor": "Helga Vikramsdottir",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/helga-vikramssdottir.webp"
+  },
+  {
+   "actor": "Hesh The Contaminator",
+   "module": "wfrp4e-dwarfs",
+   "seen_as": "Skaven",
+   "like": "modules/wfrp4e-core/tokens/popout/clanrat.webp"
+  },
+  {
+   "actor": "Katrin Thormsdottir",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/katrin-nonesdottir.webp"
+  },
+  {
+   "actor": "Kazador Thunderhorn",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/popout/kazador.webp"
+  },
+  {
+   "actor": "Kazgar Rognisson",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/kazgar-rognisson.webp"
+  },
+  {
+   "actor": "King Brokk Ironpick",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/popout/brokk-ironpick.webp"
+  },
+  {
+   "actor": "Nanna Logansdottir",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/nanna-logansdottir.webp"
+  },
+  {
+   "actor": "Queen Thurma",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/popout/queen-thurma.webp"
+  },
+  {
+   "actor": "Thorgrim Grudgebearer",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/popout/thorgrim-grudgebearer.webp"
+  },
+  {
+   "actor": "Ungrim Ironfist",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/popout/ungrim-ironfist.webp"
+  },
+  {
+   "actor": "Warlord Blistrox Blyte",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/popout/blistrox-blyte.webp",
+   "seen_as": "Skaven",
+   "like": "modules/wfrp4e-core/tokens/popout/clanrat.webp"
+  },
+  {
+   "actor": "Zylra Kraggsdottir",
+   "module": "wfrp4e-dwarfs",
+   "token": "modules/wfrp4e-dwarfs/assets/tokens/popout/zylra-kraggsdottir.webp"
+  },
+  {
+   "actor": "'Crusher' Braugen",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/crusher-braugen.webp"
+  },
+  {
+   "actor": "'Granny' Haller",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/granny-haller.webp"
+  },
+  {
+   "actor": "Adolphus Kuftsos",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/adolphus-kuftsos.webp"
+  },
+  {
+   "actor": "Albert Pförtner",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/albert-pfortner.webp"
+  },
+  {
+   "actor": "Aleanora ‘Al’ Shortbottom",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/aleanora-al-shortbottom.webp"
+  },
+  {
+   "actor": "Alette Zimmermann",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/alette-zimmermann.webp"
+  },
+  {
+   "actor": "Amadeus von Drakensberg",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/amadeus-von-drakensberg.webp"
+  },
+  {
+   "actor": "Anida Pflaster",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/anida-pflaster.webp"
+  },
+  {
+   "actor": "Anke Dorflinger",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/anke-dorflinger.webp"
+  },
+  {
+   "actor": "Annalisa Kessler",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/annalisa-kessler.webp"
+  },
+  {
+   "actor": "Arwin (Guard)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/bodyguards3.webp",
+   "seen_as": "Guard"
+  },
+  {
+   "actor": "Baldwin (Road Warden)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/road-wardens4.webp",
+   "seen_as": "Road warden"
+  },
+  {
+   "actor": "Benbow",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/benbow.webp"
+  },
+  {
+   "actor": "Bengt",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/adolphus-thugs1.webp",
+   "seen_as": "Thug"
+  },
+  {
+   "actor": "Bertoldo",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/bertoldo.webp"
+  },
+  {
+   "actor": "Big Anders",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/big-anders.webp"
+  },
+  {
+   "actor": "Blackie",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/blackie.webp",
+   "seen_as": "Crow"
+  },
+  {
+   "actor": "Brokur Zindrisson",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/brokur-zindrisson.webp"
+  },
+  {
+   "actor": "Bruno",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/bruno.webp"
+  },
+  {
+   "actor": "Charlotte-Samantha Maiers",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/charlotte-samantha-maiers.webp"
+  },
+  {
+   "actor": "Delberz Trötte",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/delberz-trotte.webp"
+  },
+  {
+   "actor": "Eberhart von Durbheim",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/eberhart-von-durbheim.webp"
+  },
+  {
+   "actor": "Elvyra Kleinestun",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/elvyra-kleinestun.webp"
+  },
+  {
+   "actor": "Emmaretta",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/emmaretta.webp"
+  },
+  {
+   "actor": "Erik (Mutant Brigand)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/mutant-animal-legs.webp",
+   "seen_as": "Brigand"
+  },
+  {
+   "actor": "Ernst Heidlemann",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/ernst-heidlemann.webp"
+  },
+  {
+   "actor": "Fang",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/fang.webp",
+   "seen_as": "Dog"
+  },
+  {
+   "actor": "Fhluger'dagh",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/fhlugerdagh.webp",
+   "seen_as": "Daemon"
+  },
+  {
+   "actor": "Frank (Guard)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/bodyguards4.webp",
+   "seen_as": "Guard"
+  },
+  {
+   "actor": "Franz Baumann",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/franz-baumann.webp"
+  },
+  {
+   "actor": "Franz Steinhäger",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/franz-steinhager.webp"
+  },
+  {
+   "actor": "Friedrich Magirius",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/friedrich-magirius.webp"
+  },
+  {
+   "actor": "Georg Handelsson",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/georg-handelsson.webp"
+  },
+  {
+   "actor": "Georg von Ostbrun",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/georg-von-ostbrun.webp"
+  },
+  {
+   "actor": "Gerhard Schutz",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/gerhard-schutz.webp"
+  },
+  {
+   "actor": "Gorrof (Guard)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/bodyguards2.webp",
+   "seen_as": "Guard"
+  },
+  {
+   "actor": "Gottri Gurnisson",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/gottri-gurnisson.webp"
+  },
+  {
+   "actor": "Grunni",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/grunni.webp"
+  },
+  {
+   "actor": "Gunnar",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/gunnar.webp"
+  },
+  {
+   "actor": "Gurt",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/adolphus-thugs3.webp",
+   "seen_as": "Thug"
+  },
+  {
+   "actor": "Gustav Fondleburger",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/gustav-fondleburger.webp"
+  },
+  {
+   "actor": "Hans Pfliefer",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/hans-pfliefer.webp"
+  },
+  {
+   "actor": "Harbull Furfoot",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/popout/harbull-furfoot.webp"
+  },
+  {
+   "actor": "Heinrich Marken",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/heinrich-marken.webp"
+  },
+  {
+   "actor": "Heinrich Steele",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/heinrich-steele.webp"
+  },
+  {
+   "actor": "Heinz Richter",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/heinz-richter.webp"
+  },
+  {
+   "actor": "Helga Langstrasse",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/helga-langstrasse.webp"
+  },
+  {
+   "actor": "Herpin Stiggerwurt",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/herpin-stiggerwurt.webp"
+  },
+  {
+   "actor": "Hultz",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/hultz.webp"
+  },
+  {
+   "actor": "Isolde von Strudeldorf",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/isolde-von-strudeldorf.webp"
+  },
+  {
+   "actor": "Ivan",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/ivan.webp"
+  },
+  {
+   "actor": "Jacob von Katzenreik",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/jacob-von-katzenreik.webp"
+  },
+  {
+   "actor": "Janna Elleiner",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/janna-elleiner.webp"
+  },
+  {
+   "actor": "Johann 'Rowlocks' Dassbüt",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/popout/johann-dassbut.webp"
+  },
+  {
+   "actor": "Johann (Mutant Brigand)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/mutant-pointed-head.webp",
+   "seen_as": "Brigand"
+  },
+  {
+   "actor": "Johann Hindersson",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/johann-hindersson.webp"
+  },
+  {
+   "actor": "Johann The Ghost",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/johann-the-ghost.webp",
+   "seen_as": "Ghost"
+  },
+  {
+   "actor": "Johannes Teugen",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/johannes-teugen.webp"
+  },
+  {
+   "actor": "Josef Quartjin",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/josef-quartjin.webp"
+  },
+  {
+   "actor": "Kaden",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/kaden.webp",
+   "seen_as": "Dog"
+  },
+  {
+   "actor": "Kasper Lauengram",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/kasper-lauengram.webp"
+  },
+  {
+   "actor": "Keiti Ouala",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/keiti-ouala.webp"
+  },
+  {
+   "actor": "Kirsten Krank",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/popout/kristen-krank.webp"
+  },
+  {
+   "actor": "Klaus Schattiger",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/klaus-schattiger.webp"
+  },
+  {
+   "actor": "Knud Cratinx",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/knud-cratinx.webp"
+  },
+  {
+   "actor": "Konrad Brecht",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/konrad-brecht.webp"
+  },
+  {
+   "actor": "Leopold (Road Warden)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/road-wardens3.webp",
+   "seen_as": "Road warden"
+  },
+  {
+   "actor": "Little Anders",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/little-anders.webp"
+  },
+  {
+   "actor": "Magda",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/magda.webp"
+  },
+  {
+   "actor": "Magnus Bugman",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/magnus-bugman.webp"
+  },
+  {
+   "actor": "Magnus Pflaster",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/magnus-pflaster.webp"
+  },
+  {
+   "actor": "Malmir Giluviel",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/popout/malmir-giluviel.webp"
+  },
+  {
+   "actor": "Maria Braund",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/maria-braund.webp"
+  },
+  {
+   "actor": "Marie Schutz",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/marie-schutz.webp"
+  },
+  {
+   "actor": "Max Ernst",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/max-ernst.webp"
+  },
+  {
+   "actor": "Megret See",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/megret-see.webp"
+  },
+  {
+   "actor": "Mikael (Mutant Brigand)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/mutant-dog-head.webp",
+   "seen_as": "Brigand"
+  },
+  {
+   "actor": "Mikhail",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/mikhail.webp"
+  },
+  {
+   "actor": "Miltrud (Guard)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/bodyguards1.webp",
+   "seen_as": "Guard"
+  },
+  {
+   "actor": "Pandora Lostpocket",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/pandora-lostpocket.webp"
+  },
+  {
+   "actor": "Phillipe Descartes",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/phillipe-descartes.webp"
+  },
+  {
+   "actor": "Pompai Ricolma",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/pompai-ricolma.webp"
+  },
+  {
+   "actor": "Rassarak",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/rassarak.webp",
+   "seen_as": "Skaven",
+   "like": "modules/wfrp4e-core/tokens/popout/clanrat.webp"
+  },
+  {
+   "actor": "Reiner Goertrin",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/reiner-goertrin.webp"
+  },
+  {
+   "actor": "Reinhardt",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/reinhardt.webp"
+  },
+  {
+   "actor": "Reinholdt",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/reinholdt.webp"
+  },
+  {
+   "actor": "Rembrandt Haube",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/rembrandt-haube.webp"
+  },
+  {
+   "actor": "Reynald Verstand",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/reynald-verstand.webp"
+  },
+  {
+   "actor": "Rolf Hurtsis",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/rolf-hurtsis.webp"
+  },
+  {
+   "actor": "Sheru-tar Gee'taru",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/tzeentch-demon.webp",
+   "seen_as": "Daemon"
+  },
+  {
+   "actor": "Sleeves",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/sleeves.webp"
+  },
+  {
+   "actor": "Sonny Rags",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/sonny-rags.webp"
+  },
+  {
+   "actor": "Sunna (Road Warden)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/road-wardens1.webp",
+   "seen_as": "Road warden"
+  },
+  {
+   "actor": "Terenz (Mutant Brigand)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/mutants-pin-head.webp",
+   "seen_as": "Brigand"
+  },
+  {
+   "actor": "The Imperial Beast",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/the-imperial-beast.webp",
+   "seen_as": "Beast"
+  },
+  {
+   "actor": "Ulthar the Unstable",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/ulthar-the-unstable.webp"
+  },
+  {
+   "actor": "Una Mühlmauer",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/una-muhlmauer.webp"
+  },
+  {
+   "actor": "Urzo",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/urzo.webp",
+   "seen_as": "Beastman",
+   "like": "modules/wfrp4e-core/tokens/popout/gor.webp"
+  },
+  {
+   "actor": "Volker Drauchen",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/volker-drauchen.webp"
+  },
+  {
+   "actor": "Wanda Weltschmertz",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/popout/wanda-weltschmertz.webp"
+  },
+  {
+   "actor": "Werner Murrmann",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/popout/werner-murrmann.webp"
+  },
+  {
+   "actor": "Wilhelm Kind",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/wilhelm-kind.webp"
+  },
+  {
+   "actor": "Willie",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/adolphus-thugs2.webp",
+   "seen_as": "Thug"
+  },
+  {
+   "actor": "Willirun (Road Warden)",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/road-wardens2.webp",
+   "seen_as": "Road warden"
+  },
+  {
+   "actor": "Wolfgang Hollseher",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/wolfgang-hollseher.webp"
+  },
+  {
+   "actor": "Wolfgang Kellermann",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/wolfgang-kellermann.webp"
+  },
+  {
+   "actor": "Wolmar Rotte",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/wolmar-rotte.webp"
+  },
+  {
+   "actor": "Wrench",
+   "module": "wfrp4e-eis",
+   "token": "modules/wfrp4e-eis/assets/tokens/wrench.webp",
+   "seen_as": "Dog"
+  },
+  {
+   "actor": "Agna Lottrisdottir",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/agna-lottrisdottir.webp"
+  },
+  {
+   "actor": "Alfric ‘Half-Nose’ Anvilbreaker",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/alfric-anvilbreaker.webp"
+  },
+  {
+   "actor": "Andrea Bruhn",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/andrea-bruhn.webp"
+  },
+  {
+   "actor": "Arch-Prelate Kanker Flett",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/kanker-flett.webp",
+   "seen_as": "Skaven",
+   "like": "modules/wfrp4e-core/tokens/popout/clanrat.webp"
+  },
+  {
+   "actor": "Beate Moser",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/beate-moser.webp"
+  },
+  {
+   "actor": "Bridgitte Schleigel",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/bridgitte-schleigel.webp"
+  },
+  {
+   "actor": "Brother Bengt",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/brother-bengt.webp"
+  },
+  {
+   "actor": "Castellan-Warlord Gnawretch Skrray",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/gnawretch-skrray.webp",
+   "seen_as": "Skaven",
+   "like": "modules/wfrp4e-core/tokens/popout/clanrat.webp"
+  },
+  {
+   "actor": "Emmille Münzstätter",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/emmille-munztatter.webp"
+  },
+  {
+   "actor": "Gerdon Salzwed",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/popout/gerdon-salzwed.webp"
+  },
+  {
+   "actor": "Grand Vizier Bhar",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/vizier-bhar.webp"
+  },
+  {
+   "actor": "Hasso Schroeter",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/popout/hasso-schroeter.webp"
+  },
+  {
+   "actor": "Helmut Beckenbauer",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/helmut-beckenbauer.webp"
+  },
+  {
+   "actor": "Hugo Greendale",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/hugo-greendale.webp"
+  },
+  {
+   "actor": "Jacopo Schmidt",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/jacopo-schmidt.webp"
+  },
+  {
+   "actor": "Johen",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/johen.webp"
+  },
+  {
+   "actor": "Kat Sperber",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/popout/kat-sperber.webp"
+  },
+  {
+   "actor": "Marta Gerbenshreiber",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/marta-gerbenshreiber.webp"
+  },
+  {
+   "actor": "Master-Moulder Skree",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/master-moulder-skree.webp",
+   "seen_as": "Skaven",
+   "like": "modules/wfrp4e-core/tokens/popout/clanrat.webp"
+  },
+  {
+   "actor": "Moritz Valgeir",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/moritz-valgeir.webp"
+  },
+  {
+   "actor": "Mote Yarrow The Fetchling",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/mote-yarrow.webp",
+   "seen_as": "Fetchling"
+  },
+  {
+   "actor": "Old Otto",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/old-otto.webp"
+  },
+  {
+   "actor": "Pestilential Liche-thing Babrakkos",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/babrakkos.webp",
+   "seen_as": "Undead"
+  },
+  {
+   "actor": "Ritta",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/ritta.webp"
+  },
+  {
+   "actor": "Stefan Hochen",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/stefan-hochen.webp"
+  },
+  {
+   "actor": "The Bloody Hidesman",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/popout/bloody-hidesman.webp",
+   "seen_as": "Elemental"
+  },
+  {
+   "actor": "Theresia Kleist",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/popout/theresia-kleist.webp"
+  },
+  {
+   "actor": "Traudl Bauer",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/traudl-bauer.webp"
+  },
+  {
+   "actor": "Waldtraud Blass",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/waldtraud-blass.webp"
+  },
+  {
+   "actor": "Walpurga Wurklich",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/walpurga-wurklich.webp"
+  },
+  {
+   "actor": "Wereburga Krotpreffer",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/wereburga-krotpreffer.webp"
+  },
+  {
+   "actor": "Wolfgard Hohmann",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/wolfgard-hohmann.webp"
+  },
+  {
+   "actor": "Wulfric Tore",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/wulfric-tore.webp"
+  },
+  {
+   "actor": "Wulfrum Viert",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/wulfrum-viert.webp"
+  },
+  {
+   "actor": "Yanni Weber",
+   "module": "wfrp4e-middenheim",
+   "token": "modules/wfrp4e-middenheim/assets/tokens/yanni-weber.webp"
+  },
+  {
+   "actor": "Jaego Roth",
+   "module": "wfrp4e-soc",
+   "token": "modules/wfrp4e-soc/assets/tokens/jago.webp"
+  },
+  {
+   "actor": "Long Drong Slayer",
+   "module": "wfrp4e-soc",
+   "token": "modules/wfrp4e-soc/assets/tokens/long-drong.webp"
+  },
+  {
+   "actor": "Ludolf Köhler",
+   "module": "wfrp4e-soc",
+   "token": "modules/wfrp4e-soc/assets/tokens/sea-lord.webp"
+  },
+  {
+   "actor": "Olg Blóðsalt",
+   "module": "wfrp4e-soc",
+   "token": "modules/wfrp4e-soc/assets/tokens/skaeling-chief.webp"
+  },
+  {
+   "actor": "Skaldor ‘Reaver’ Lotharksson",
+   "module": "wfrp4e-soc",
+   "token": "modules/wfrp4e-soc/assets/tokens/norse-dwarf.webp"
+  },
+  {
+   "actor": "Throgg",
+   "module": "wfrp4e-soc",
+   "token": "modules/wfrp4e-soc/assets/tokens/throgg.webp",
+   "seen_as": "Troll",
+   "like": "modules/wfrp4e-tribes/assets/tokens/common-troll.webp"
+  },
+  {
+   "actor": "Vrisk Ironscratch",
+   "module": "wfrp4e-soc",
+   "token": "modules/wfrp4e-soc/assets/tokens/vrisk.webp",
+   "seen_as": "Skaven",
+   "like": "modules/wfrp4e-core/tokens/popout/clanrat.webp"
+  },
+  {
+   "actor": "Wulfrik",
+   "module": "wfrp4e-soc",
+   "token": "modules/wfrp4e-soc/assets/tokens/wulfrik.webp"
+  },
+  {
+   "actor": "Blackhearted Nurd",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/nurd.webp",
+   "seen_as": "Goblin",
+   "like": "modules/wfrp4e-core/tokens/goblin.webp"
+  },
+  {
+   "actor": "Boggrub Legbiter",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/bogrubb.webp",
+   "seen_as": "Goblin",
+   "like": "modules/wfrp4e-core/tokens/goblin.webp"
+  },
+  {
+   "actor": "Bograt the Blasted",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/bograt.webp",
+   "seen_as": "Goblin",
+   "like": "modules/wfrp4e-core/tokens/goblin.webp"
+  },
+  {
+   "actor": "Bruug",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/bruug.webp",
+   "seen_as": "Orc",
+   "like": "modules/wfrp4e-core/tokens/orc.webp"
+  },
+  {
+   "actor": "Bugshot",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/bugshot.webp",
+   "seen_as": "Goblin",
+   "like": "modules/wfrp4e-core/tokens/goblin.webp"
+  },
+  {
+   "actor": "Cragtooth",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/WFRP_SoC_0035_stone%20troll.webp",
+   "seen_as": "Troll",
+   "like": "modules/wfrp4e-tribes/assets/tokens/common-troll.webp"
+  },
+  {
+   "actor": "Gaglah Ghran",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/gaglah-ghran.webp",
+   "seen_as": "Hobgoblin",
+   "like": "modules/wfrp4e-tribes/assets/tokens/hobgoblin.webp"
+  },
+  {
+   "actor": "Garn",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/garn.webp",
+   "seen_as": "Orc",
+   "like": "modules/wfrp4e-core/tokens/orc.webp"
+  },
+  {
+   "actor": "Gobbla, Bloated Cave Squig",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/gobbla.webp",
+   "seen_as": "Squig"
+  },
+  {
+   "actor": "Gorfang, Chief Of The Red Fangs",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/gorfang.webp",
+   "seen_as": "Orc",
+   "like": "modules/wfrp4e-core/tokens/orc.webp"
+  },
+  {
+   "actor": "Grua Gribbleback",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/troll-hag.webp",
+   "seen_as": "Troll",
+   "like": "modules/wfrp4e-tribes/assets/tokens/common-troll.webp"
+  },
+  {
+   "actor": "Gutbug",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/gutbug.webp",
+   "seen_as": "Goblin",
+   "like": "modules/wfrp4e-core/tokens/goblin.webp"
+  },
+  {
+   "actor": "Hagblad",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/hagblad.webp",
+   "seen_as": "Orc",
+   "like": "modules/wfrp4e-core/tokens/orc.webp"
+  },
+  {
+   "actor": "Harboth Skullrenda",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/harboth.webp",
+   "seen_as": "Orc",
+   "like": "modules/wfrp4e-core/tokens/orc.webp"
+  },
+  {
+   "actor": "Hhrag Wolf-Wispra",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/hhragg.webp",
+   "seen_as": "Hobgoblin",
+   "like": "modules/wfrp4e-tribes/assets/tokens/hobgoblin.webp"
+  },
+  {
+   "actor": "Hizsss Snakeskin",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/hizsss-snakeskin.webp",
+   "seen_as": "Orc",
+   "like": "modules/wfrp4e-core/tokens/orc.webp"
+  },
+  {
+   "actor": "Holg Stuntysticker",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/holg-shuntysticker.webp",
+   "seen_as": "Orc",
+   "like": "modules/wfrp4e-core/tokens/orc.webp"
+  },
+  {
+   "actor": "Kargun Grimbarden",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/kargun-grimbarden.webp"
+  },
+  {
+   "actor": "Matthogg",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/matthogg.webp",
+   "seen_as": "Ogre",
+   "like": "modules/wfrp4e-core/tokens/ogre.webp"
+  },
+  {
+   "actor": "Oglah Khan",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/oglah-khan.webp",
+   "seen_as": "Hobgoblin",
+   "like": "modules/wfrp4e-tribes/assets/tokens/hobgoblin.webp"
+  },
+  {
+   "actor": "Ratlicker",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/ratgob-ratlick.webp",
+   "seen_as": "Goblin",
+   "like": "modules/wfrp4e-core/tokens/goblin.webp"
+  },
+  {
+   "actor": "Rulg Deathcheater",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/rulg-deathcheater.webp",
+   "seen_as": "Ogre",
+   "like": "modules/wfrp4e-core/tokens/ogre.webp"
+  },
+  {
+   "actor": "Skarsnik, Warlord Of Eight Peaks",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/skarsnik.webp",
+   "seen_as": "Goblin",
+   "like": "modules/wfrp4e-core/tokens/goblin.webp"
+  },
+  {
+   "actor": "Skel Longstrider",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/skel-longstrider.webp",
+   "seen_as": "Ogre",
+   "like": "modules/wfrp4e-core/tokens/ogre.webp"
+  },
+  {
+   "actor": "Slith Snake-Wrangla",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/slith-snake-wrangler.webp",
+   "seen_as": "Orc",
+   "like": "modules/wfrp4e-core/tokens/orc.webp"
+  },
+  {
+   "actor": "Sog’kog",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/woc-troll.webp",
+   "seen_as": "Troll",
+   "like": "modules/wfrp4e-tribes/assets/tokens/common-troll.webp"
+  },
+  {
+   "actor": "Vish Venombarb",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/vish.webp",
+   "seen_as": "Goblin",
+   "like": "modules/wfrp4e-core/tokens/goblin.webp"
+  },
+  {
+   "actor": "Yaskin Forit",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/yaskin.webp",
+   "seen_as": "Orc",
+   "like": "modules/wfrp4e-core/tokens/orc.webp"
+  },
+  {
+   "actor": "Yrg Beastkiller",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/yrg-beastkiller.webp",
+   "seen_as": "Ogre",
+   "like": "modules/wfrp4e-core/tokens/ogre.webp"
+  },
+  {
+   "actor": "“Zschokke” Glahh",
+   "module": "wfrp4e-tribes",
+   "token": "modules/wfrp4e-tribes/assets/tokens/zschokke-glahh.webp",
+   "seen_as": "Hobgoblin",
+   "like": "modules/wfrp4e-tribes/assets/tokens/hobgoblin.webp"
+  },
+  {
+   "actor": "Ashamira Dib",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/popout/ashamira.webp"
+  },
+  {
+   "actor": "Balthasar Gelt",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/popout/balthazar-gelt.webp"
+  },
+  {
+   "actor": "Egrimm van Horstmann",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/egrimm-van-horstmann.webp"
+  },
+  {
+   "actor": "Elspeth von Draken",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/popout/elspeth-von-draken.webp"
+  },
+  {
+   "actor": "Gregor Martak",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/gregor-martak.webp"
+  },
+  {
+   "actor": "Immanuel-Ferrand Holswig-Schliestein",
+   "module": "wfrp4e-wom",
+   "token": "/modules/wfrp4e-wom/assets/tokens/popout/immanuel-ferrand-holswig-schliestein.webp"
+  },
+  {
+   "actor": "Mòna Mimn",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/popout/mona-mimn.webp",
+   "seen_as": "Fimir",
+   "like": "modules/wfrp4e-core/tokens/popout/fimir.webp"
+  },
+  {
+   "actor": "P’tarix – The One Who Writes",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/ptarix.webp",
+   "seen_as": "Daemon"
+  },
+  {
+   "actor": "Raphael Julevno",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/popout/raphael-julevno.webp"
+  },
+  {
+   "actor": "Sergov Pfeiffer",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/sergov-pfeiffer.webp"
+  },
+  {
+   "actor": "Tochter Grunfeld",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/popout/tochter-grunfeld.webp"
+  },
+  {
+   "actor": "Xirat’p – The One Who Reads",
+   "module": "wfrp4e-wom",
+   "token": "modules/wfrp4e-wom/assets/tokens/xiratp.webp",
+   "seen_as": "Daemon"
+  },
+  {
+   "actor": "Caledair, The Scythe Of Fire",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/caledair.webp",
+   "seen_as": "Dragon"
+  },
+  {
+   "actor": "Erich Massenbach",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/erich-massenbach.webp"
+  },
+  {
+   "actor": "Halagrundsor The ‘Horrible’",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/giant.webp",
+   "seen_as": "Giant",
+   "like": "modules/wfrp4e-core/tokens/popout/giant.webp"
+  },
+  {
+   "actor": "Heomreth",
+   "module": "wfrp4e-zoo",
+   "seen_as": "Raptor"
+  },
+  {
+   "actor": "Il Potente Granchio",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/leviathan.webp",
+   "seen_as": "Leviathan"
+  },
+  {
+   "actor": "Jetsam The Clever Jelly",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/amoeba.webp",
+   "seen_as": "Amoeba"
+  },
+  {
+   "actor": "Jorunn Gromsdottir",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/jorunn-gromsdottir.webp"
+  },
+  {
+   "actor": "Kistiane Brockdorf",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/kistiane-brockdorf.webp"
+  },
+  {
+   "actor": "Krag-Breaker",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/rhinox.webp",
+   "seen_as": "Rhinox"
+  },
+  {
+   "actor": "Lynathryn Nightsong",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/lynathryn-nightsong.webp"
+  },
+  {
+   "actor": "Ol’ Gribbleback",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/razorgor-alt.webp",
+   "seen_as": "Razorgor"
+  },
+  {
+   "actor": "Raukos",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/great-wolf.webp",
+   "seen_as": "Wolf"
+  },
+  {
+   "actor": "The Corpse Render",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/hydra.webp",
+   "seen_as": "Hydra"
+  },
+  {
+   "actor": "The Fantasma",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/shard-dragon.webp",
+   "seen_as": "Dragon"
+  },
+  {
+   "actor": "The Oblast Beast",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/chimera.webp",
+   "seen_as": "Chimera"
+  },
+  {
+   "actor": "The River’s Shadow",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/great-stag.webp",
+   "seen_as": "Great stag"
+  },
+  {
+   "actor": "Theodosius Schreiber",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/theodosius-schreiber.webp"
+  },
+  {
+   "actor": "Vasya Ghorshkov",
+   "module": "wfrp4e-zoo",
+   "token": "modules/wfrp4e-zoo/assets/tokens/popout/vasya-ghorshkov.webp"
+  }
+ ],
+ "tagged": [
+  "wfrp4e-core",
+  "wfrp4e-dwarfs",
+  "wfrp4e-eis",
+  "wfrp4e-middenheim",
+  "wfrp4e-soc",
+  "wfrp4e-tribes",
+  "wfrp4e-up-in-arms",
+  "wfrp4e-wom",
+  "wfrp4e-zoo"
  ]
 }

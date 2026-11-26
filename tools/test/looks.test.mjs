@@ -32,6 +32,13 @@ const LIST = {
     { key: "hood", token: "t/hood.webp", trades: ["outlaw", "bandit"], species: "human", masked: true },
     { key: "mask-man", token: "t/mask-man.webp", trades: ["thief"], species: "human", sex: "male", masked: true },
   ],
+  // named book people (Build 2): matched by the actor's name and the picture it wears
+  named: [
+    { actor: "Josef Quartjin", module: "m-eis", token: "m/eis/josef.webp" },
+    { actor: "Arwin (Guard)", module: "m-eis", token: "m/eis/guards3.webp", seen_as: "Guard" },
+    { actor: "Gorfang, Chief Of The Red Fangs", module: "m-tribes", token: "m/tribes/gorfang.webp", seen_as: "Orc", like: "t/orc.webp" },
+    { actor: "The Oblast Beast", module: "m-zoo", token: "m/zoo/chimera.webp", seen_as: "Chimera" },
+  ],
 };
 const SIL = "systems/wfrp4e/tokens/unknown.png";
 const masked = (img) => L.byPath.get(img)?.masked === true;
@@ -348,6 +355,74 @@ test("a card's own person already given a plain picture (bridge down, or before 
   assert.equal(E.planScene([human({ id: "c", name: "Crowd", img: "t/villager.webp", plain: true })], cards, L).rows.length, 0);
 });
 
+// ---------- named book people (Build 2) ----------
+const josef = (o = {}) => ({ id: o.id ?? "j1", name: "Josef Quartjin", img: "m/eis/josef.webp", displayName: 0, isPC: false, actorId: "aJosef",
+  actorName: "Josef Quartjin", actorLink: false, protoImg: "m/eis/josef.webp", species: "Human", sex: "Male", actorType: "npc", flag: null, ...o });
+
+test("namedOf: a named book person by the actor's name and the picture it wears; a lookalike world actor or a PC is not", () => {
+  assert.equal(E.namedOf(L, josef())?.actor, "Josef Quartjin");
+  assert.equal(E.namedOf(L, josef({ protoImg: "t/human.webp" })), null, "same name, another picture: someone the DM made");
+  assert.equal(E.namedOf(L, josef({ isPC: true })), null);
+  assert.equal(E.namedOf(L, human()), null);
+  assert.equal(E.namedName({ actor: "Arwin (Guard)" }), "Arwin");
+  assert.ok(E.givesAway({ actor: "Josef Quartjin" }, "Josef"));
+  assert.ok(E.givesAway({ actor: "Josef Quartjin" }, "Old Quartjin 2"));
+  assert.ok(!E.givesAway({ actor: "Josef Quartjin" }, "Boatman"));
+  assert.ok(!E.givesAway({ actor: "Gorfang, Chief Of The Red Fangs" }, "Orc chief"), "the book's title words alone do not");
+});
+
+test("a named book person with no card wears a stranger's name and plain picture; the DM's own label stays", () => {
+  const rows = E.planScene([josef(), josef({ id: "j2", name: "Boatman" })], new Map(), L).rows;
+  const [a, b] = rows;
+  assert.deepEqual([a.how, a.change.name, a.look.named], ["named", "Stranger", "Josef Quartjin"]);
+  assert.ok(L.byPath.get(a.change.img)?.plain, `a plain picture, not his own: ${a.change.img}`);
+  assert.equal(a.change.displayName, E.HOVER);
+  assert.deepEqual(a.change.plain, { was: { img: "m/eis/josef.webp", name: "Josef Quartjin", displayName: 0 }, named: "Josef Quartjin" });
+  assert.equal(b.change.name, undefined, "the DM's label does not give him away: kept");
+  assert.notEqual(a.change.img, b.change.img, "two strangers on one map keep off each other's picture while another fits");
+});
+
+test("a named person's book label is what the eye can tell; a creature gets its kind or keeps its picture", () => {
+  const arwin = josef({ id: "a1", name: "Arwin (Guard)", actorName: "Arwin (Guard)", img: "m/eis/guards3.webp", protoImg: "m/eis/guards3.webp" });
+  const gorfang = josef({ id: "g1", name: "Gorfang, Chief Of The Red Fangs", actorName: "Gorfang, Chief Of The Red Fangs", img: "m/tribes/gorfang.webp",
+    protoImg: "m/tribes/gorfang.webp", species: "Orc", actorType: "creature" });
+  const beast = josef({ id: "b1", name: "The Oblast Beast", actorName: "The Oblast Beast", img: "m/zoo/chimera.webp", protoImg: "m/zoo/chimera.webp",
+    species: "Chimera", actorType: "creature" });
+  const by = Object.fromEntries(E.planScene([arwin, gorfang, beast], new Map(), L).rows.map((r) => [r.id, r.change]));
+  assert.deepEqual([by.a1.name, by.a1.img], ["Guard", "t/watchman.webp"]);
+  assert.deepEqual([by.g1.name, by.g1.img], ["Orc", "t/orc.webp"]);
+  assert.equal(by.b1.name, "Chimera");
+  assert.equal(by.b1.img, undefined, "a beast keeps its own picture");
+});
+
+test("a named person the sync dressed already is left alone, and the row still stands for the DM's line", () => {
+  const done = josef({ name: "Stranger", img: "t/villager.webp", plain: true, plainNamed: "Josef Quartjin", plainWas: { img: "m/eis/josef.webp", name: "Josef Quartjin" } });
+  const [row] = E.planScene([done], new Map(), L).rows;
+  assert.deepEqual([row.how, row.change, row.look.named], ["named", null, "Josef Quartjin"]);
+  // an older plain row (no plainNamed: a silhouette the no-question-mark sync dressed) is dressed as a named person now
+  const [old] = E.planScene([josef({ plain: true })], new Map(), L).rows;
+  assert.equal(old.change.name, "Stranger");
+});
+
+test("a named person with a card ties to it before any sweep: the card's stranger look, then the known look with their own art", () => {
+  const unmet = new Map([["josef", card("josef", { name: "Josef Quartjin", actor: "Josef Quartjin", seen_as: "Boatman" })]]);
+  const [row] = E.planScene([josef()], unmet, L).rows;
+  assert.deepEqual([row.slug, row.look.state, row.change.name], ["josef", "stranger", "Boatman"]);
+  assert.notEqual(row.change.img, "m/eis/josef.webp");
+  const done = josef({ name: "Stranger", img: "t/villager.webp", plain: true, plainNamed: "Josef Quartjin", plainWas: { img: "m/eis/josef.webp", name: "Josef Quartjin", displayName: 0 } });
+  const met = new Map([["josef", card("josef", { name: "Josef Quartjin", actor: "Josef Quartjin", met: true })]]);
+  const [k] = E.planScene([done], met, L).rows;
+  assert.deepEqual([k.look.state, k.change.name, k.change.img], ["known", "Josef Quartjin", "m/eis/josef.webp"]);
+  assert.deepEqual(k.change.flag.was, { name: "Josef Quartjin", img: "m/eis/josef.webp", displayName: 0 }, "the old look is the book's, not the stranger's");
+});
+
+test("a named person met with no card and no name given shows their own name and art (not \"Stranger\")", () => {
+  const l = E.tokenLook(josef({ name: "Stranger", flag: { known: true, as: "Stranger" } }), null, L);
+  assert.deepEqual([l.state, l.name, l.img], ["known", "Josef Quartjin", "m/eis/josef.webp"]);
+  const a = E.tokenLook(josef({ name: "Guard", actorName: "Arwin (Guard)", protoImg: "m/eis/guards3.webp", flag: { known: true } }), null, L);
+  assert.equal(a.name, "Arwin");
+});
+
 // ---------- the module (looks.js) on a mocked Foundry ----------
 class Coll extends Array {
   get(id) { return this.find((x) => x.id === id); }
@@ -375,6 +450,7 @@ class Scene {
   }
 }
 let CARDS = [], BRIDGE_UP = true;
+const POSTS = [];
 const actorUpdate = function (up) { this.updates = (this.updates ?? 0) + 1; for (const [k, v] of Object.entries(up)) setPath(this, k, v); return this; };
 async function setup(scenes, cards, { live = false, bridge = true } = {}) {
   BRIDGE_UP = bridge;
@@ -398,10 +474,13 @@ async function setup(scenes, cards, { live = false, bridge = true } = {}) {
       { id: "aPC", name: "Gundrik", type: "character", hasPlayerOwner: true, prototypeToken: { texture: { src: "pc.webp" } }, system: { details: {} }, getFlag() {} },
       { id: "aSil", name: "Human", type: "npc", hasPlayerOwner: false, img: SIL, prototypeToken: { texture: { src: SIL } }, system: { details: { species: { value: "Human" }, gender: { value: "Varies" } } }, getFlag() {}, update: actorUpdate },
       { id: "aErm", name: "Ermenrich Vanweiss", type: "npc", hasPlayerOwner: false, img: SIL, prototypeToken: { actorLink: true, texture: { src: SIL } }, system: { details: { species: { value: "Human" }, gender: { value: "Male" } } }, getFlag() {}, update: actorUpdate },
+      { id: "aJosef", name: "Josef Quartjin", type: "npc", hasPlayerOwner: false, img: "m/eis/josef-big.webp", prototypeToken: { texture: { src: "m/eis/josef.webp" } }, system: { details: { species: { value: "Human" }, gender: { value: "Male" } } }, getFlag() {}, update: actorUpdate },
       { id: "aWolf", name: "Wolf", type: "creature", hasPlayerOwner: false, img: SIL, prototypeToken: { texture: { src: SIL } }, system: { details: { species: { value: "Wolf" } } }, getFlag() {}, update: actorUpdate },
     ]),
   };
-  globalThis.fetch = async (url) => {
+  POSTS.length = 0;
+  globalThis.fetch = async (url, opt) => {
+    if (opt?.method === "POST") POSTS.push({ url: String(url), body: JSON.parse(opt.body ?? "{}") });
     if (String(url).includes("token-pictures.json")) return { ok: true, json: async () => LIST };
     if (String(url).includes("/looks?")) { if (!BRIDGE_UP) throw new TypeError("fetch failed"); return { ok: true, json: async () => ({ rev: "r", cards: CARDS }) }; }
     return { ok: true, json: async () => ({}) };
@@ -602,6 +681,45 @@ test("the sweep counts the silhouettes it would dress and changes nothing on a d
   assert.doesNotMatch(dry, /Tied \(1\)/);
 });
 
+test("the sync: a named book person with no card becomes a stranger and the DM is told; meet {known: true} shows him, the book's look kept", async () => {
+  const dock = new Scene("s1", "Dock", [{ id: "j1", name: "Josef Quartjin", img: "m/eis/josef.webp", actorId: "aJosef" }, { id: "pc1", name: "Gundrik", img: "pc.webp", actorId: "aPC" }]);
+  const M = await setup([dock], []);
+  await M.tick();
+  const t = dock.tokens.get("j1");
+  assert.equal(t.name, "Stranger");
+  assert.ok(L.byPath.get(t.texture.src)?.plain, t.texture.src);
+  assert.equal(t.flags.world.malusPlain.named, "Josef Quartjin");
+  const rep = POSTS.find((p) => p.url.endsWith("/looks-report"));
+  assert.deepEqual(rep?.body.tokens.map((r) => [r.id, r.how, r.named, r.known]), [["j1", "named", "Josef Quartjin", false]]);
+  await M.tick();
+  assert.equal(dock.updates, 1, "dressed once");
+  const said = await M.meet("campaign", dock, { who: "j1", known: true });
+  assert.deepEqual([t.name, t.texture.src], ["Josef Quartjin", "m/eis/josef.webp"]);
+  assert.match(said, /Known now on "Dock": "Stranger" -> "Josef Quartjin" \(picture their own art\)/);
+  assert.match(said, /make npcs\\josef-quartjin\.md/);
+  assert.equal(t.flags.world.malusLook.was.name, "Josef Quartjin", "the book's look is the one kept");
+  assert.deepEqual([dock.tokens.get("pc1").name, dock.tokens.get("pc1").texture.src], ["Gundrik", "pc.webp"]);
+  assert.equal(game.actors.get("aJosef").updates ?? 0, 0, "his actor is left as the book made it");
+});
+
+test("castPlain: a named book person is made with a stranger's name and picture; a label of the DM's stays", async () => {
+  const dock = new Scene("s1", "Dock", []);
+  const M = await setup([dock], []);
+  const [p] = await M.castPlain(dock, game.actors.get("aJosef"), ["Josef Quartjin"]);
+  assert.deepEqual([p.name, p.named, p.was], ["Stranger", "Josef Quartjin", { img: "m/eis/josef.webp", name: "Josef Quartjin" }]);
+  assert.ok(L.byPath.get(p.img)?.plain, p.img);
+  const [q] = await M.castPlain(dock, game.actors.get("aJosef"), ["Boatman"]);
+  assert.equal(q.name, "Boatman");
+});
+
+test("the sweep names the book people it shows as strangers", async () => {
+  const dock = new Scene("s1", "Dock", [{ id: "j1", name: "Josef Quartjin", img: "m/eis/josef.webp", actorId: "aJosef" }]);
+  const M = await setup([dock], []);
+  const dry = await M.sweep("campaign", { dry: true });
+  assert.match(dry, /Named book people with no card, shown as strangers \(1\): "Stranger" \[j1\] on "Dock" is Josef Quartjin/);
+  assert.equal(dock.tokens.get("j1").name, "Josef Quartjin", "a dry run changes nothing");
+});
+
 // ---------- the real picture list ----------
 test("token-pictures.json: unique keys, a path and tags on every entry, no named person of a book", () => {
   const file = path.join(ROOT, "dm-kit/foundry/token-pictures.json");
@@ -628,4 +746,19 @@ test("token-pictures.json: unique keys, a path and tags on every entry, no named
   const Lr = E.index(list);
   assert.ok(Lr.pictures.filter((e) => e.plain && e.species.includes("human")).length >= 2, "plain human pictures to pick from");
   for (const sp of ["dwarf", "elf", "halfling"]) assert.ok(Lr.pictures.some((e) => e.species.includes(sp)), `a picture for ${sp}`);
+  // Build 2: the named people of the owned packs
+  assert.ok((list.named?.length ?? 0) > 100, "the named people of the owned modules");
+  const seen = new Set();
+  for (const e of list.named) {
+    assert.ok(e.actor && e.module, JSON.stringify(e));
+    assert.ok(!seen.has(`${e.module}|${e.actor}`), `${e.actor} listed once`);
+    seen.add(`${e.module}|${e.actor}`);
+    if (e.token) assert.ok(!blank.some((r) => r.test(e.token)), `${e.actor}: no silhouette as a token to match`);
+    if (e.like) assert.match(e.like, /^modules\/[^/]+\/.+\.webp$/);
+  }
+  const shared = new Set(["modules/wfrp4e-eis/assets/tokens/adolphus-thugs1.webp", "modules/wfrp4e-eis/assets/tokens/adolphus-thugs2.webp", "modules/wfrp4e-eis/assets/tokens/adolphus-thugs3.webp"]);
+  const faces = new Set(list.named.map((e) => e.token).filter((t) => t && !shared.has(t)));
+  for (const e of list.pictures) assert.ok(!faces.has(e.token), `${e.key} is a named person's own picture`);
+  assert.ok(Lr.named.get("josef quartjin"), "a known name from the Enemy in Shadows pack");
+  assert.ok(list.tagged?.includes("wfrp4e-core"));
 });

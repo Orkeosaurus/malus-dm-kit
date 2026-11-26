@@ -17,12 +17,21 @@
 //
 // What the engine is given:
 //   a token: {id, name, img, displayName, isPC, actorId, actorName, actorLink, actorType, protoImg, species, sex, flag}
+//     plain: the sync gave it a plain or named look (flags.world.malusPlain): plainWas, what it wore before; plainNamed,
+//     the named person it was dressed as a stranger for (Build 2)
 //     flag = flags.world.malusLook on the token (the tie), see FLAG below; protoImg = the actor's own token picture
 //   a card (from the bridge's /looks): {slug, name, aliases, met, seen_as, seen_token, token, actor}
 //   the picture list (dm-kit/foundry/token-pictures.json): {unknown, generic: [regex], blank: [regex], pictures:
 //     [{key, token, portrait?, trades, species, sex?, plain?, masked?}]}; blank: pictures of nobody (a silhouette),
 //     which no NPC token ever wears; unknown: the word ("unknown") that means a hidden face; masked: the face is hidden
-//     (hooded, masked, hat pulled low)
+//     (hooded, masked, hat pulled low); named (Build 2): [{actor, module, token?, seen_as?, like?}], every named individual of
+//     an owned module's actor packs (token: the picture their actor wears; seen_as: what the eye can tell, else
+//     "Stranger"; like: a picture of their kind for a creature, else theirs is kept)
+//
+// Named book people (Build 2, 2026-11-26): a token of a named individual of an owned module (namedOf: the actor's name
+// and the picture it wears match the list's named) that is tied to no card wears a stranger's look by the same sync
+// (planScene's "named" rows, the old name and picture kept in flags.world.malusPlain), and the DM is told (looks.js
+// reports the row; the bridge says it once). meet {known: true} shows them as themselves; a card ties them as usual.
 //
 // The tie (flags.world.malusLook on a token):
 //   card      the card's slug this token stands for ("" or missing: none)
@@ -69,7 +78,16 @@ export function index(list) {
     if (e.portrait) byPath.set(e.portrait, e);
   }
   const generic = (list.generic ?? []).map((g) => { try { return new RegExp(g, "i"); } catch { return null; } }).filter(Boolean);
-  const L = { pictures, byKey, byPath, generic, blank, unknown: lc(list.unknown ?? "unknown"), raw: list };
+  // named individuals by folded actor name; token: a glob ("thugs*.webp") made a regex
+  const named = new Map();
+  for (const e of list.named ?? []) {
+    if (!e?.actor) continue;
+    const k = fold(e.actor);
+    const re = e.token ? new RegExp(`^${String(e.token).split("*").map(reEsc).join(".*")}$`, "i") : null;
+    if (!named.has(k)) named.set(k, []);
+    named.get(k).push({ ...e, re });
+  }
+  const L = { pictures, byKey, byPath, generic, blank, named, unknown: lc(list.unknown ?? "unknown"), raw: list };
   compiled.set(list, L);
   return L;
 }
@@ -221,6 +239,49 @@ export function plainLook(tok, L, { worn = null, shun = null } = {}) {
   return { state: "plain", name: tok.name, img: e.token, key: e.key, linked };
 }
 
+// ---------- named book people (Build 2) ----------
+// The list's named entry for this token's actor: its name matches and it wears that person's picture (a world actor
+// the DM made with the same name and another picture is not them). null: not a named individual, or a PC.
+export function namedOf(L, tok) {
+  if (!tok || tok.isPC || !tok.actorName || !L?.named?.size) return null;
+  const hits = L.named.get(fold(tok.actorName));
+  if (!hits) return null;
+  const img = String(tok.protoImg ?? "");
+  return hits.find((e) => (e.re ? e.re.test(img) : (!img || isBlank(L, img)))) ?? null;
+}
+// the name a named person is known by: the actor's name without the book's label ("Arwin (Guard)": "Arwin")
+export function namedName(e) {
+  return String(e?.actor ?? "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+}
+// does this token name give the person away? (their name, or one of its words of three letters or more)
+export function givesAway(e, name) {
+  const t = fold(name);
+  if (!t) return true;
+  const words = fold(namedName(e)).replace(/[^a-z0-9' -]/g, " ").split(/[\s-]+/).map((w) => w.replace(/^'+|'+$/g, "")).filter((w) => w.length >= 3);
+  const stop = new Set(["the", "of", "von", "van", "der", "and", "chief", "king", "queen", "lord", "warlord", "brother", "old", "big", "little"]);
+  return words.filter((w) => !stop.has(w)).some((w) => new RegExp(`(^|[^a-z])${reEsc(w)}($|[^a-z])`).test(t));
+}
+// A named person tied to no card: a stranger's look. The name: the DM's own label when it does not give them away,
+// else what the eye can tell (seen_as) or "Stranger". The picture: a person gets one from the list for seen_as (a guard
+// in uniform), else a plain one for their species and sex, never their own art; a creature gets a picture of its kind
+// (like) or keeps its own (a dragon looks like a dragon). worn/shun as plainLook.
+export function namedLook(tok, L, { worn = null, shun = null, entry = null } = {}) {
+  const e = entry ?? namedOf(L, tok);
+  if (!e) return null;
+  const name = givesAway(e, tok.name) ? (e.seen_as || "Stranger") : String(tok.name).trim();
+  const sp = personSpecies(tok) ?? (/^(human|dwarf|halfling|elf)$/.test(normSpecies(tok.species) ?? "") ? normSpecies(tok.species) : null);
+  let img = tok.img ?? null, key = null;
+  if (sp && !e.like) {
+    const linked = !!tok.actorLink && !!tok.actorId;
+    const text = e.seen_as || "";
+    const p = pick(L, { text, species: sp, sex: normSex(tok.sex) ?? sexOfWords(text), seed: linked ? tok.actorId : (tok.id || e.actor), avoid: linked ? null : worn, shun, plainOnly: !text });
+    if (p) { img = p.token; key = p.key; }
+  } else if (e.like) {
+    img = e.like; key = L.byPath.get(e.like)?.key ?? null;
+  }
+  return { state: "stranger", name, img, key, named: e.actor, displayName: HOVER };
+}
+
 // ---------- the look ----------
 function base(tok) { return tok?.flag ?? {}; }
 
@@ -260,7 +321,9 @@ export function tokenLook(tok, card, L, ctx = {}) {
   const stranger = strangerLook(tok, card, L, seed, ctx.shun ?? null);
   if (!known) return { state: "stranger", name: stranger.name, img: stranger.img, key: stranger.key, bad: stranger.bad, displayName: HOVER };
   const flagName = f.name && (!card || (f.seen && lc(card.name) === lc(f.seen.name)));
-  const name = String((flagName ? f.name : (card?.name || f.name || tok.name)) ?? "").trim();
+  // a named book person met with no card and no name given: their own name, not the "Stranger" the sync gave them
+  const nm = !card && !f.name ? namedOf(L, tok) : null;
+  const name = String((flagName ? f.name : (card?.name || f.name || (nm ? namedName(nm) : tok.name))) ?? "").trim();
   const cardFresh = !!card?.token && (!f.seen || lc(card.token) !== lc(f.seen.token ?? ""));
   const order = cardFresh ? [card.token, f.shown] : [f.shown, card?.token];
   let r = null, how = null;
@@ -335,7 +398,7 @@ export function planScene(tokens, cards, L, { auto = false, aliases = false, shu
     // no question marks (PC step 2026-11-24): a card's own person who wears a silhouette, or the plain picture this sync
     // gave them while the bridge was down or before a sweep, is tied to the card now (own actor or name, as the sweep
     // would), so they wear the card's picture, never a stranger's plain one
-    if (!tie && !noCards && !auto && (isBlank(L, t.img) || t.plain)) tie = tieFor(t, byCard, { auto: true, aliases, actorCount: count.get(t.actorId) ?? 1 });
+    if (!tie && !noCards && !auto && (isBlank(L, t.img) || t.plain || namedOf(L, t))) tie = tieFor(t, byCard, { auto: true, aliases, actorCount: count.get(t.actorId) ?? 1 });
     if (!tie) { loose.push(t); continue; }
     if (noCards) continue;
     if (tie.how === "ambiguous") { ambiguous.push({ id: t.id, name: t.name, slugs: tie.slugs }); continue; }
@@ -363,7 +426,9 @@ export function planScene(tokens, cards, L, { auto = false, aliases = false, shu
     if (Number(t.displayName) !== HOVER) change.displayName = HOVER;
     const flag = {};
     if (r.tie.how !== "flag" && r.tie.slug && f.card !== r.tie.slug) { flag.card = r.tie.slug; flag.auto = true; }
-    if ((change.name || change.img || change.displayName != null) && !f.was) flag.was = { name: t.name, img: t.img ?? null, displayName: t.displayName ?? null };
+    // the token before any change: what the sync's plain or named look replaced, when it gave one (tok.plainWas)
+    const pw = t.plain ? t.plainWas ?? null : null;
+    if ((change.name || change.img || change.displayName != null) && !f.was) flag.was = { name: pw?.name ?? t.name, img: pw?.img ?? t.img ?? null, displayName: pw?.displayName ?? t.displayName ?? null };
     if (Object.keys(flag).length) change.flag = flag;
     return { id: t.id, slug: r.tie.slug, how: r.tie.how, look, change: Object.keys(change).length ? change : null };
   });
@@ -372,6 +437,20 @@ export function planScene(tokens, cards, L, { auto = false, aliases = false, shu
   for (const x of first) if (x.look?.img) onMap.add(x.look.img);
   for (const t of tokens) if (!t.isPC && t.img && !isBlank(L, t.img)) onMap.add(t.img);
   for (const t of [...loose].sort((p, q) => String(p.id).localeCompare(String(q.id)))) {
+    // a named book person tied to no card (Build 2): a stranger's look, once; the row stands while they are untied, so
+    // the DM is told (looks.js reports it). Dressed already (tok.plain): left as it is.
+    const nm = namedOf(L, t);
+    if (nm) {
+      if (t.plain && t.plainNamed) { out.push({ id: t.id, slug: null, how: "named", look: { state: "stranger", name: t.name, img: t.img, key: null, named: nm.actor }, change: null }); continue; }
+      const look = namedLook(t, L, { worn: onMap, shun, entry: nm });
+      if (look.img) onMap.add(look.img);
+      const change = { plain: { was: { img: t.img ?? null, name: t.name, displayName: t.displayName ?? null }, named: nm.actor } };
+      if (look.name !== t.name) change.name = look.name;
+      if (look.img && look.img !== t.img) change.img = look.img;
+      if (Number(t.displayName) !== HOVER) change.displayName = HOVER;
+      out.push({ id: t.id, slug: null, how: "named", look, actorId: t.actorId ?? null, change });
+      continue;
+    }
     const look = plainLook(t, L, { worn: onMap, shun });
     if (!look) continue;
     onMap.add(look.img);

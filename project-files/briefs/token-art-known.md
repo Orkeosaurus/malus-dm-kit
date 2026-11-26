@@ -4,7 +4,7 @@ Design thread: "Update token art when strangers become known", 2026-11-20 (Fable
 Build on Opus, in the repo (workflow rule 8), then the PC step.
 Status: **BUILD 1 DONE: PC step PASSED in Foundry 2026-11-20 at c518a1f (every check of
 `dm-kit/build-test/token-looks/test-looks.mjs --sandbox`; the sweep ran in both spaces; test scenes binned).
-Build 2 (named-people lists for all owned packs, other modules' tokens) not started.** Thread "Update token art
+Build 2 BUILT 2026-11-26 in the cloud (thread "more", token art Build 2), pushed to main, PC step owed (`test-looks.mjs --sandbox`, section 4b).** Thread "Update token art
 when strangers become known". Not changed by Build 1: a token cast with no card (a crowd, a hireling with no card,
 a lone `as` stranger) still wears its actor's picture, the Core Human's silhouette included. **Answered 2026-11-21 (#42):
 "dont do question marks. just use token images": no NPC token wears a question mark any more, a hidden face included
@@ -259,6 +259,20 @@ the DM's instructions; the safety net; the sweep run in the PC step with its lis
 **Build 2:** the `named` list for every owned bestiary pack and the pictures of the other
 modules, so a named book person cast or found on a map with no card is still shown as "Stranger"
 and the DM is told; the hook in `tools/premium-module.mjs`.
+
+Build 2 as built (2026-11-26), the builder's readings:
+- `token-pictures.json` has 195 generic pictures (from Core, Enemy in Shadows, Middenheim, Sea of Claws,
+  Dwarf Bundle, Up in Arms, Winds of Magic) and a `named` list of 235 book people across the nine tagged modules.
+- A named person with no card shows as "Stranger", or the book's label for them (Guard, Road warden, Thug,
+  Brigand) as `seen_as`, with a plain picture; the DM's own cast label stays unless it holds a word of the real name.
+- Named greenskins, skaven, ogres, trolls, beastmen, fimir show their kind with a picture of that kind (`like`);
+  named beasts and daemons keep their own picture and change only their name.
+- A named person who has a card ties to it first. The actor is never changed; the token's book look is kept in
+  `malusPlain.was`, and `meet {known: true}` gives it back.
+- The DM is told in the cast answer and, once a map, by the safety net (`looks.py`); the sweep lists them.
+- `premium-module.mjs` step 5 lists a new module's people and pictures to tag (also on `--dry-run`).
+- Left out of the generic pictures as giveaways or wrong colours: cult magus, Tzeentch mage, the mutants,
+  dark emissary, blue scribes, truthsayer, Aqshy soldier, chanter, ancestral, queen, battles, Duke Feuerberg.
 
 ## What it touches
 

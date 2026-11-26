@@ -1627,6 +1627,8 @@ switch (act) {
           const n = nameOf(i);
           if (look) return { name: n, flags: { world: { malusLook: { ...look.flag, ...(look.state === "stranger" ? { as: n } : {}) } } } };
           const p = plain?.[i];
+          // a named book person with no card (token art Build 2): made with a stranger's name too, the real one kept in the flag
+          if (p?.named) return { name: p.name ?? n, texture: { src: p.img }, displayName: HOVER, flags: { world: { malusPlain: { was: p.was, named: p.named, at: Date.now() } } } };
           return p ? { name: n, texture: { src: p.img }, flags: { world: { malusPlain: { was: { img: actor.prototypeToken?.texture?.src ?? null }, at: Date.now() } } } } : { name: n };
         }
       });
@@ -1642,7 +1644,8 @@ switch (act) {
         : `${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map(t => `${t.name} [${t.id}]`).join(", ")) +
         (made.length < count ? ` (only room for ${made.length})` : "") +
         (look ? ` (${look.state}${look.slug ? `; card ${look.slug}` : ""}${look.noBridge ? "; bridge not running: from the arguments only" : ""}${look.bad?.length ? `; no picture "${look.bad.join('", "')}"` : ""})` : "") +
-        (plain?.length ? ` (picture${plain.length > 1 ? "s" : ""}: ${[...new Set(plain.slice(0, made.length).map(p => p.key ?? p.img))].join(", ")})` : ""));
+        (plain?.[0]?.named ? ` (${plain[0].named} is a named person of a book with no NPC card: shown as "${plain[0].name}" with a stranger's picture. If the party knows them: meet {who: "<id>", known: true}; card them when they meet)`
+          : plain?.length ? ` (picture${plain.length > 1 ? "s" : ""}: ${[...new Set(plain.slice(0, made.length).map(p => p.key ?? p.img))].join(", ")})` : ""));
     }
     // then the engine dresses the map once: a known person's pick avoids what the others on it wear
     if (tiedHere && globalThis.MalusLooks) { try { await globalThis.MalusLooks.dressScene(scene, {}); } catch (e) { dressed = `looks not applied: ${e.message}`; } }

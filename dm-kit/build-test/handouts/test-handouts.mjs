@@ -174,7 +174,7 @@ const MINE = (id) => `(() => {
   // a line counts when this login may see it (Foundry keeps a whisper for others in game.messages, never shown)
   const all = game.messages.filter((m) => m.getFlag("world", "paperLine")?.id === ${JSON.stringify("sandbox-" + id)});
   const lines = all.filter((m) => m.visible).length;
-  const drawn = [...document.querySelectorAll(".chat-message .mdm-paper-line")].length;
+  const drawn = [...document.querySelectorAll(".chat-message")].filter((li) => li.querySelector(".mdm-paper-line") && all.some((m) => m.id === li.dataset.messageId)).length;
   return { visible: !!j?.visible, canOpen: !!j?.testUserPermission(game.user, "OBSERVER"), open, lines, kept: all.length, drawn };
 })()`;
 

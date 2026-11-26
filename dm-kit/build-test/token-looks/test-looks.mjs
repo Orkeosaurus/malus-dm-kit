@@ -150,6 +150,36 @@ async function rolfActor() {
   }
   return { id: x.id, img: x.img, proto: x.prototypeToken.texture.src };
 }
+// token art Build 2: a named person of a book, the Core rulebook's own Kastor Erichson (his pack actor, flagged as the
+// test's so --cleanup bins it), and his tokens: a second one is put straight on the map, as a book map has them
+async function namedActor() {
+  let x = game.actors.find((a) => a.getFlag("world", "looksTest") && a.name === "Kastor Erichson");
+  if (!x) {
+    const pack = game.packs.get("wfrp4e-core.actors");
+    const e = (await pack.getIndex()).find((i) => i.name === "Kastor Erichson");
+    if (!e) return { error: "no Kastor Erichson in wfrp4e-core.actors" };
+    const data = game.actors.fromCompendium(await pack.getDocument(e._id));
+    data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), looksTest: true } };
+    x = await Actor.create(data, { skipSpecialisationChoice: true });
+  }
+  const other = game.actors.filter((a) => a.name === "Kastor Erichson" && a.id !== x.id).map((a) => a.id);
+  return { id: x.id, name: x.name, proto: x.prototypeToken.texture.src, others: other };
+}
+async function placeActor({ scene, actorId, x = 1400, y = 300 }) {
+  const a = game.actors.get(actorId), s = window.__looksTest.byName(scene);
+  const td = await a.getTokenDocument({ x, y, hidden: false }, { parent: s });
+  const [t] = await s.createEmbeddedDocuments("Token", [td.toObject()]);
+  return { id: t.id, name: t.name, img: t.texture.src };
+}
+// the named book people every map of both spaces shows as strangers now (the list for Dustin)
+function namedOnMaps() {
+  const out = [];
+  for (const s of game.scenes) for (const t of s.tokens) {
+    const p = t.getFlag("world", "malusPlain");
+    if (p?.named) out.push(`"${t.name}" on "${s.name}" is ${p.named}`);
+  }
+  return out;
+}
 // a hireling-like person: its own linked actor wearing the WFRP4e silhouette, placed the way manage-actors places it
 async function hirelingToken({ scene }) {
   const SIL = "systems/wfrp4e/tokens/unknown.png";
@@ -372,6 +402,28 @@ await cardNow(CARD_ROLF, { name: "zz Looks Test Rolf", met: "true", seen_as: "Ho
 w = await waitFor("rolf met", get, { scene: T1, id: rolfId }, (v) => v?.name === "zz Looks Test Rolf", 8000);
 check("met: their own art and name come back", w.ok && w.v?.img === rolf.proto, `"${w.v?.name}" ${w.v?.img}`);
 
+// 4b. token art Build 2: a named person of a book with no card shows as a stranger, cast or found on a map; the DM is told
+const kas = await inPage(namedActor);
+if (kas.error) check("(named) the Core rulebook's Kastor Erichson to test with", false, kas.error);
+else {
+  if (kas.others.length) info("(named) other world actors called Kastor Erichson (cast may take one of those; it is the same book person)", kas.others.join(", "));
+  said = await inPage(cast, { place: T1, who: [{ name: "Kastor Erichson", at: "north edge", hidden: false, side: "neutral" }] });
+  const kId = /\[([A-Za-z0-9]{16})\]/.exec(said)?.[1];
+  let k1 = await inPage(get, { scene: T1, id: kId });
+  check("(named) a book's named person cast with no card arrives as \"Stranger\" in a picture from the list, not his own art",
+    k1?.name === "Stranger" && !!entryOf(k1?.img) && k1?.img !== kas.proto, `${said} | "${k1?.name}" ${k1?.img}`);
+  check("(named) cast tells the DM who it is", /Kastor Erichson is a named person of a book with no NPC card/.test(said), said);
+  const placed = await inPage(placeActor, { scene: T1, actorId: kas.id });
+  w = await waitFor("named found", get, { scene: T1, id: placed.id }, (v) => v?.name === "Stranger", 8000);
+  check("(named) one put straight on the map (as a book map has them) shows as a stranger within 5 seconds", w.ok && Number(w.s) <= 5.5 && w.v?.img !== kas.proto,
+    `${w.s} s, "${w.v?.name}" ${w.v?.img}`);
+  said = await inPage(sm, { action: "meet", who: kId, known: true });
+  k1 = await inPage(get, { scene: T1, id: kId });
+  check("(named) meet {known: true}: his own name and art", k1?.name === "Kastor Erichson" && k1?.img === kas.proto, `${said} | "${k1?.name}" ${k1?.img}`);
+  const r = await inPage(rollFrom, { scene: T1, id: placed.id });
+  check("(named) a test rolled from the stranger's token shows no real name", !/Kastor|Erichson/i.test(`${r.alias ?? ""} ${r.html}`), `speaker "${r.alias}"`);
+}
+
 // 5. rebuild the test scene: the looks are back within 5 seconds
 said = await inPage(sm, { action: "rebuild", scene: T1 });
 w = await waitFor("rebuilt", find, { scene: T1, name: "Looks Test Smith Renamed" }, (v) => !!v, 8000);
@@ -444,6 +496,7 @@ const people = sil.left.filter((x) => x.person);
 check("(no ?) no person on any map wears a question mark", !people.length, JSON.stringify(people.slice(0, 20)));
 info("beasts or monsters still in a silhouette (never given a person's picture)", JSON.stringify(sil.left.filter((x) => !x.person).slice(0, 20)) || "none");
 info("tokens given a plain picture by the sync, by map (the list for Dustin)", JSON.stringify(sil.dressed));
+info("(named) book people shown as strangers on the maps (the list for Dustin)", JSON.stringify(await inPage(namedOnMaps)) || "none");
 
 info("pictures to look at", `node tools/world-change.mjs picture "${T1}"   and   "${T2}"   and   node tools/world-change.mjs picture "<the sandbox hub>"`);
 console.log(failed ? `${failed} check(s) FAILED` : "all checks passed");
