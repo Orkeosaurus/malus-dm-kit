@@ -97,3 +97,15 @@ export function toPost(history, since, posted, nowSec, { fresh = true } = {}) {
   return (history ?? []).map((entry, i) => ({ entry, index: since + i }))
     .filter(({ entry: e }) => e?.role === "dm" && e.clip && !posted.has(e.clip) && (!fresh || nowSec - (e.t ?? 0) <= FRESH_S));
 }
+
+// The message the Roll buttons go on (Build 2): the newest DM story message of this conversation (mode), by its time.
+// messages: any iterable of chat messages ({id, timestamp, flags}). The id, or null.
+export function newestStory(messages, mode) {
+  let best = null;
+  for (const m of messages ?? []) {
+    const f = m?.flags?.world?.malusDM;
+    if (f?.kind !== "story" || f.mode !== mode) continue;
+    if (!best || (m.timestamp ?? 0) >= (best.timestamp ?? 0)) best = m;
+  }
+  return best?.id ?? null;
+}

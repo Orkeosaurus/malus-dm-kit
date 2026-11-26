@@ -142,10 +142,12 @@ function pressPlay({ clip }) {
   a.click();
   return "pressed";
 }
-async function sayFromPanel({ text }) {
+async function sayFromPanel({ text }) {   // the old panel's box, else Foundry's chat (Build 2 plays through chat)
   const ta = document.querySelector("#malus-dm .mdm-input textarea"), go = document.querySelector("#malus-dm .mdm-send");
-  if (!ta || !go) return "no Talk to the DM panel";
-  ta.value = text; go.click(); return "sent";
+  if (ta && go && ta.offsetParent) { ta.value = text; go.click(); return "sent"; }
+  if (!ui.chat?.processMessage) return "no Talk to the DM panel and no chat";
+  await ui.chat.processMessage(text);
+  return "sent";
 }
 
 async function freshPlayer(name, port) {
@@ -299,7 +301,7 @@ if (p2) {
 // 9. --dm: one real sandbox turn, typed in the player's panel; the reply reaches the chat within 2 s of the history
 if (has("--dm")) {
   const before = (await bridge("/state?since=999999&mode=tutorial")).count;
-  check((await run(pg1, sayFromPanel, { text: "I look around the room. What do I see?" })) === "sent", "9. a line sent from the player's panel");
+  check((await run(pg1, sayFromPanel, { text: "I look around the room. What do I see?" })) === "sent", "9. a line sent from the player's panel or chat");
   let st = null;
   for (let i = 0; i < 150; i++) { await sleep(2000); st = await bridge(`/state?since=${before}&mode=tutorial`); if (!st.busy && st.history.some((x) => x.role === "dm")) break; }
   const reply = st?.history.find((x) => x.role === "dm");

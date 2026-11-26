@@ -1,7 +1,7 @@
 # Talk to the DM panel
 
-Play Malus from inside Foundry: type (or press Win+H and speak) in the "Talk to the DM"
-panel, and the DM answers in the panel and out loud through the narrator voice.
+Play Malus from inside Foundry: type (or press Win+H and speak) in Foundry's chat, and the DM
+answers in the chat and out loud through the narrator voice (issue #25, Builds 1 and 2).
 
 - **Start:** double-click "Start Malus" on the desktop. It saves a dated copy of the world to
   `%LOCALAPPDATA%\FoundryVTT\Backups\malus-world` (keeps the last 10), starts the DM in the
@@ -11,8 +11,20 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   Reopening within 8 hours carries on the same conversation. After a longer gap the next
   message starts a fresh one (the old one is archived to `panel\logs`), even when the DM was
   left running since the last game.
-- **Roll buttons** roll Gundrik's common tests; "Other test" lists every skill. Any test you
-  roll for Gundrik, from the panel or his sheet, is sent to the DM automatically.
+- **Typing in the chat (Build 2, `chat-lines.js`, `chat-route.js`):** a plain line is your
+  character speaking or acting, posted under the character and sent to the DM at once as
+  `[As <PC>, played by <player>] ...` (with "in <tongue>" for a Polyglot language other than
+  Reikspiel); `/me` is an action; `/ooc` or a line wholly in (brackets) is table talk, screened
+  by the table GM's window as before; `/w gm` is private; `/begin` and `/new` are the buttons.
+  A login with no character in play keeps the chat as table talk.
+- **The strip:** played through chat, the panel is a strip with the busy line, Begin, New
+  session, Hush, Replay, Map and ("Playing as", in the sandbox) the picker; the Gamemaster login
+  adds Alerts, Scribe, Ready?, Hush for everyone and who has sound. The DM's gold Roll buttons
+  and the fight's Defend and Hit buttons sit on its newest chat message, for the player they name.
+  Any test rolled from a sheet is sent to the DM automatically.
+- **The old panel:** the Malus Narrator setting "Play through: the old panel" brings back the
+  log, the typing box (Send, Private, Rules, Bug) and the roll row, with the chat as table talk,
+  until a real session has run on chat.
 - **The DM speaks in Foundry's chat (issue #25, Build 1):** each reply is posted at once by the
   Gamemaster window: narration from "The DM" ("The DM (Sandbox)"), each NPC line by that NPC's
   token on the players' scene (its portrait and speech bubble), else under its name, and dice and

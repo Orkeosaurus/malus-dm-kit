@@ -19,7 +19,11 @@ import { isRoundEndTest } from "./round-end.js";
 import { startTyping, waitingLine } from "./typing.js";
 // the DM's voice plays on each login from its own queue (issue #25 Build 1): the panel's play buttons use it
 import { hearAgain } from "./chat-story.js";
-import { entryClips } from "./story.js";
+import { entryClips, newestStory } from "./story.js";
+// Build 2 (#25): players type to the DM in Foundry's chat, and the panel is a strip (chat-lines.js; the setting
+// "Play through" brings the old panel back)
+import { initChatLines, playsThroughChat } from "./chat-lines.js";
+import { asLine } from "./chat-route.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -252,6 +256,7 @@ async function poll() {
       scribeOn = st.scribe_on; localState = st.local ?? localState; scribeLabel();
     }
     el.querySelector(".mdm-begin").hidden = count > 0;
+    drawSound();
     tableChip(st.table?.state);
     Hooks.callAll("malusState", st);   // the ready check (ready.js) reads its part of the state
     // lines held for another player still typing (gather.py, #57): "The DM is waiting for Riki to finish typing…"
@@ -270,7 +275,8 @@ let lastReply = null;
 const replayLast = () => hearAgain(entryClips(lastReply));
 
 let privateOn = false;   // the Private button: the next message goes to the DM only
-async function send(text, kind = "player", more = {}) {   // more: a roll's fields for the roll desk (offers.js rollFields)
+// more: a roll's fields for the roll desk (offers.js rollFields); a chat line's act (a /me) and language (chat-lines.js)
+async function send(text, kind = "player", { act = false, language = "", ...more } = {}) {
   text = text.trim();
   if (!text) return;
   const extra = kind === "whisper" ? { from: `${game.user.name} (${pcNameOf(game.user)})`, pc: pcNameOf(game.user), in_log: true,
@@ -279,8 +285,7 @@ async function send(text, kind = "player", more = {}) {   // more: a roll's fiel
   // table GM's window puts the socket's sender here, never what the body says.
   // say who is acting (sandbox and campaign alike, 2026-11-20): the DM gets one stream from every login
   if (kind === "player" && !/^Let's begin/.test(text) && (tutorial() || pc())) {
-    const who = (pc()?.name ?? game.user.name).replace(/\s*\(Tutorial\)$/, "");
-    text = `[As ${who}${game.user.isGM ? "" : `, played by ${game.user.name}`}] ${text}`;
+    text = asLine({ who: pc()?.name ?? game.user.name, player: game.user.name, gm: game.user.isGM, text, act, language });
   }
   const sight = kind === "player" || kind === "whisper" ? sightOf(pc()) : null;   // what this PC can see (view.js)
   try { await api("/say", { ...more, text, kind, ...extra, ...(sight ? { sight } : {}) }); poll(); }
@@ -551,35 +556,42 @@ async function rollWorld(w) {
   } catch (err) { console.warn("Malus DM | world roll failed", err); }
 }
 
+// The DM's offers for this login: the fight's Defend and Hit choices, world rolls, the tests it set. In the old
+// panel they are buttons in the panel; played through chat (Build 2), they sit on the DM's newest chat message.
 function drawPending() {
-  const box = el?.querySelector(".mdm-preset");
-  if (!box) return;
-  box.innerHTML = "";
   const mine = pending.filter(forMe);
   const rolls = worldRolls.filter((w) => { const a = pc(); return !!a && nameMatches(w.who, a.name); });
   let fights = [];
   try { fights = fightOffers(); } catch (e) { console.warn("Malus DM | fight buttons", e); }
-  box.hidden = !mine.length && !rolls.length && !fights.length;
-  for (const f of fights) {   // fights by code: Defend with ..., Hit: take it now, Deflect it
-    const b = document.createElement("button");
-    b.innerHTML = `<i class="fas fa-shield-alt"></i> ${esc(f.label)}`;
-    b.title = f.title;
-    b.onclick = async () => { try { await f.run(); } catch (e) { console.warn("Malus DM | fight button", e); } drawPending(); };
-    box.appendChild(b);
-  }
-  for (const w of rolls) {
-    const b = document.createElement("button");
-    b.innerHTML = `<i class="fas fa-dice"></i> Roll ${esc(w.formula)} for ${esc(w.label)}`;
-    b.title = "The DM asked you to roll this for the world. The die is shown to everyone.";
-    b.onclick = () => rollWorld(w);
-    box.appendChild(b);
-  }
-  for (const t of mine) {
-    const b = document.createElement("button");
-    b.innerHTML = `<i class="fas fa-dice-d20"></i> Roll ${esc(presetLabel(t))}`;
-    b.title = "The DM set this test" + (t.notes.length ? ` (${t.notes.join("; ")})` : "") + ". Click to roll it.";
-    b.onclick = () => rollPreset(t);
-    box.appendChild(b);
+  const items = [
+    ...fights.map((f) => ({ icon: "fa-shield-alt", label: f.label, title: f.title,
+      run: async () => { try { await f.run(); } catch (e) { console.warn("Malus DM | fight button", e); } drawPending(); } })),
+    ...rolls.map((w) => ({ icon: "fa-dice", label: `Roll ${w.formula} for ${w.label}`,
+      title: "The DM asked you to roll this for the world. The die is shown to everyone.", run: () => rollWorld(w) })),
+    ...mine.map((t) => ({ icon: "fa-dice-d20", label: `Roll ${presetLabel(t)}`,
+      title: "The DM set this test" + (t.notes.length ? ` (${t.notes.join("; ")})` : "") + ". Click to roll it.", run: () => rollPreset(t) })),
+  ];
+  const paint = (box) => {
+    box.innerHTML = "";
+    for (const it of items) {
+      const b = document.createElement("button");
+      b.innerHTML = `<i class="fas ${it.icon}"></i> ${esc(it.label)}`;
+      b.title = it.title;
+      b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); it.run(); };
+      box.appendChild(b);
+    }
+  };
+  const box = el?.querySelector(".mdm-preset");
+  if (box && !asStrip) { box.hidden = !items.length; paint(box); }
+  if (!asStrip) return;
+  document.querySelectorAll(".mdm-chat-preset").forEach((n) => n.remove());
+  const id = items.length && game.user.name !== "Claude" ? newestStory(game.messages, mode()) : null;
+  if (!id) return;
+  for (const host of document.querySelectorAll(`.chat-message[data-message-id="${id}"] .message-content`)) {
+    const d = document.createElement("div");
+    d.className = "mdm-chat-preset";
+    paint(d);
+    host.appendChild(d);
   }
 }
 
@@ -612,6 +624,37 @@ function tableChip(state) {
   c.hidden = !label;
   c.textContent = label ?? "";
   c.title = label ? "The DM is waiting for the table. Type to the DM when you're ready." : "";
+}
+
+// Played through chat (Build 2): the panel is a strip, the busy line and the buttons, with no log, typing box or roll row
+const asStrip = playsThroughChat();
+
+// who has sound, on the Gamemaster login's strip: "Sound: Dustin (Player) on · Sable: click to hear"
+function drawSound() {
+  const box = el?.querySelector(".mdm-sound");
+  if (!box) return;
+  let list = [];
+  try { list = globalThis.MalusVoice?.sounds?.() ?? []; } catch {}
+  const word = (x) => (x.quiet ? null : x.locked ? `${x.name}: waits for a click` : x.on === false ? `${x.name}: voice off`
+    : x.on ? `${x.name}: on` : `${x.name}: ?`);
+  const parts = list.map(word).filter(Boolean);
+  box.textContent = parts.length ? `Sound: ${parts.join(" · ")}` : "";
+  box.hidden = !parts.length;
+}
+
+function begin() {
+  if (game.paused && game.user.isGM) game.togglePause(false, { broadcast: true });   // Begin unpauses the table
+  return send(tutorial() ? "Let's begin the sandbox." : "Let's begin the session.");
+}
+
+async function newSession() {
+  const ok = await foundry.applications.api.DialogV2.confirm({
+    window: { title: "New session" },
+    content: tutorial()
+      ? "<p>Start the sandbox conversation over? The sandbox's maps and state stay as they are (ask the DM to reset for that).</p>"
+      : "<p>End this DM session and start a fresh one? Ask the DM to update the campaign log first if you haven't.</p>",
+  });
+  if (ok) { await api("/new", {}).catch(() => {}); el.querySelector(".mdm-log").innerHTML = ""; count = 0; lastReply = null; poll(); }
 }
 
 function build() {
@@ -657,6 +700,14 @@ function build() {
   #malus-dm .mdm-input{display:flex;gap:4px;padding:6px 8px 8px}
   #malus-dm textarea{flex:1;height:58px;resize:none;background:#f4ecd8;color:#191813;font-size:14px}
   #malus-dm .mdm-input button{flex:0 0 64px}
+  #malus-dm.mdm-asstrip{height:auto;width:auto;min-width:300px;max-width:560px;resize:none}
+  #malus-dm.mdm-asstrip .mdm-log,#malus-dm.mdm-asstrip .mdm-rolls,#malus-dm.mdm-asstrip .mdm-input,#malus-dm.mdm-asstrip .mdm-preset{display:none}
+  #malus-dm .mdm-stripbar{display:flex;align-items:center;gap:4px;padding:0 8px 6px}
+  #malus-dm .mdm-stripbar select{flex:1 1 140px;height:22px;font-size:12px;background:#24331f;color:#d8efc8;border-color:#5a8a4a}
+  #malus-dm .mdm-stripbar select[hidden]{display:none}
+  #malus-dm .mdm-stripbar button{width:auto;flex:0 0 auto;padding:0 8px;line-height:22px;font-size:12px}
+  #malus-dm .mdm-sound{padding:0 8px 6px;font-size:11px;color:#b8a98a}
+  #malus-dm .mdm-sound[hidden]{display:none}
   #malus-dm-toggle{position:fixed;right:320px;bottom:12px;z-index:69;width:auto;padding:4px 10px;background:#2c241a;color:#f1d79a;border:1px solid #7a6440}
   `;
   document.head.appendChild(css);
@@ -688,6 +739,23 @@ function build() {
       </div>
     </div>`;
   document.body.appendChild(el);
+  if (asStrip) {   // Build 2: the busy line, Begin, and on the GM login who has sound and Hush for everyone
+    el.classList.add("mdm-asstrip");
+    const bar = document.createElement("div");
+    bar.className = "mdm-stripbar";
+    bar.appendChild(el.querySelector(".mdm-begin"));
+    if (game.user.isGM && game.user.name !== "Claude") {
+      const all = document.createElement("button");
+      all.textContent = "Hush for everyone";
+      all.title = "Stop the DM's voice on every computer";
+      all.onclick = () => globalThis.MalusVoice?.hushAll?.();
+      bar.appendChild(all);
+      const sound = document.createElement("div");
+      sound.className = "mdm-sound";
+      sound.hidden = true;
+      el.querySelector(".mdm-status").after(bar, sound);
+    } else el.querySelector(".mdm-status").after(bar);
+  }
 
   const toggle = document.createElement("button");
   toggle.id = "malus-dm-toggle";
@@ -732,6 +800,7 @@ function build() {
   };
   other.onchange = () => { if (other.value) quickRoll({ skill: other.value }); other.value = ""; };
   rolls.appendChild(other);
+  if (asStrip) el.querySelector(".mdm-stripbar")?.prepend(as);   // the sandbox's "Playing as" stays on the strip
 
   // typing
   const ta = el.querySelector("textarea");
@@ -791,10 +860,7 @@ function build() {
     ev.stopPropagation();                      // keep Foundry's keyboard shortcuts out of the text box
     if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); go(); }
   });
-  el.querySelector(".mdm-begin").onclick = () => {
-    if (game.paused && game.user.isGM) game.togglePause(false, { broadcast: true });   // Begin unpauses the table
-    send(tutorial() ? "Let's begin the sandbox." : "Let's begin the session.");
-  };
+  el.querySelector(".mdm-begin").onclick = () => begin();
   el.querySelector(".mdm-replaylast").onclick = () => replayLast();
   // Alerts (DM Helper, GM login only): the switch lives in the bridge (watch-config.json)
   const readyBtn = el.querySelector(".mdm-readybtn");
@@ -814,15 +880,7 @@ function build() {
   // Hush: this computer's DM voice, and what plays through latest.json (the opening, the test line: one sound for the
   // whole table, so it stops for everyone, as it always has)
   el.querySelector(".mdm-stopvoice").onclick = () => { globalThis.MalusVoice?.hush?.(); api("/stop-voice", {}).catch(() => {}); };
-  el.querySelector(".mdm-new").onclick = async () => {
-    const ok = await foundry.applications.api.DialogV2.confirm({
-      window: { title: "New session" },
-      content: tutorial()
-        ? "<p>Start the sandbox conversation over? The sandbox's maps and state stay as they are (ask the DM to reset for that).</p>"
-        : "<p>End this DM session and start a fresh one? Ask the DM to update the campaign log first if you haven't.</p>",
-    });
-    if (ok) { await api("/new", {}).catch(() => {}); el.querySelector(".mdm-log").innerHTML = ""; count = 0; lastReply = null; poll(); }
-  };
+  el.querySelector(".mdm-new").onclick = () => newSession();
 
   // drag by the header
   const head = el.querySelector("header");
@@ -849,7 +907,7 @@ function initChatBridge() {
     try {
       if (!tableGM()) return;
       const f = msg.flags?.world ?? {};
-      if (f.malusDM || f.malusWhisper) return;                     // the DM's own posts, private notes
+      if (f.malusDM || f.malusWhisper || f.malusLine) return;      // the DM's own posts, private notes, a character's line (chat-lines.js)
       if (msg.whisper?.length || msg.blind) return;                 // whispers go through whispers.js
       if (msg.isRoll || msg.rolls?.length || msg.flags?.testData || msg.system?.testData) return;  // roll cards
       const author = msg.author ?? game.users.get(msg.user);
@@ -903,6 +961,11 @@ export function initPanel() {
   initRelay();
   initChatBridge();
   build();
+  // after build(): typing.js's chatMessage hook (in build) runs before the chat lines' one, which stops the message
+  initChatLines({ pc, send, begin, newSession, mode });
+  if (asStrip) Hooks.on("renderChatMessageHTML", (msg) => {   // the Roll buttons go on the DM's newest message
+    if (msg?.flags?.world?.malusDM?.kind === "story") setTimeout(drawPending, 0);
+  });
   patchSetup();
   poll();
   setInterval(poll, 1500);

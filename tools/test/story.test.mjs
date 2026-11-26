@@ -134,3 +134,15 @@ test("an entry's clips: its voiced beats, or every beat with words; an opening's
   assert.deepEqual(S.entryClips({ role: "opening", clip: "opening-1" }), ["malus-narrator/opening-1.mp3"]);
   assert.deepEqual(S.entryClips(null), []);
 });
+
+// ---------- where the Roll buttons go (Build 2) ----------
+test("the Roll buttons go on the newest DM story message of the conversation shown", () => {
+  const m = (id, timestamp, flags) => ({ id, timestamp, flags });
+  const story = (mode, part) => ({ world: { malusDM: { kind: "story", mode, part } } });
+  const msgs = [m("a", 100, story("campaign", 0)), m("b", 300, story("campaign", 1)), m("c", 400, story("tutorial", 0)),
+    m("d", 500, {}), m("e", 600, { world: { malusDM: { kind: "help", mode: "campaign" } } }), m("f", 50, story("campaign", 2))];
+  assert.equal(S.newestStory(msgs, "campaign"), "b");
+  assert.equal(S.newestStory(msgs, "tutorial"), "c");
+  assert.equal(S.newestStory([], "campaign"), null);
+  assert.equal(S.newestStory(new Map([["x", m("x", 1, story("campaign", 0))]]).values(), "campaign"), "x");
+});
