@@ -3,18 +3,24 @@ name: round-counter-build
 description: Round counter outside a fight, #75 Build 2 (thread "Build the fight round end", 2026-11-26): what it is, its commit, its PC step state
 metadata:
   type: project
-  modified: 2026-11-26T22:05:00.000Z
+  modified: 2026-11-26T23:30:00.000Z
 ---
 
 Spec #75, brief `project-files/briefs/round-end.md` ("Build 2"), decided in #66. Pushed to main **f5134b6**
 (2026-11-26 ~22:00 UTC). **NOT PROVED: its PC step is owed**, queued after Handouts and DM in chat. Main holds it
 untested; the sync makes it live when no player is in. When its PC step ends, message the Token art Build 2
 thread (cmsg_01KARzM13gEMfH6PzGapfBBV5DNdLK352KfTqk1eXetFtw) that the PC is free: it goes next (coordinator, 11-26). Also tell Do-lines Build 2
-(cmsg_01KARzM13gEMfH6PzGapfBBVKzZVZTN5uYaTSrUhNEey76): it holds its push (bridge.py, dm-kit/CLAUDE.md, watch.js...) until this passes.
+(cmsg_01KARzM13gEMfH6PzGapfBBVKzZVZTN5uYaTSrUhNEey76): it holds its push (bridge.py, dm-kit/CLAUDE.md, watch.js...) until this passes. And NPC movement #24
+(cmsg_01KARzM13gEMfH6PzGapfBBVRs2mHfMyQq5Bhj7zt8jo6Y) holds its push until told the PC step is over.
+PC step 1 (22:24 UTC 11-26, at a652f14): counter 51 PASS / 5 FAIL, round-end check 5 FAIL, test-fight all 58 PASS.
+Found: Foundry's Combat._onCreate throws for an encounter made started, a PC on the counter twice, the DM warned and
+asked first (fair warning, so check 8 now sends a second player line), a Bleeding death roll on doubles clots.
+Fixes PUSHED **7718048** (main and branch). Rerun owed after Token art Build 2 messages that the PC is free; Token art
+was told I need it again for ~10 min. NPC movement #24 still holds its push until told the rerun is done.
 
 **What it is:** `rounds-engine.js` (pure) + `rounds.js` (Foundry), loaded by round-end.js's init. A counter is an
-encounter flagged `flags["malus-narrator"].counter = {by: "code"|"dm", why, at}`, created already started (no
-combatStart lists). It runs in Foundry's active GM window (the hidden login). It opens when something ticks (Bleeding,
+encounter flagged `flags["malus-narrator"].counter = {by: "code"|"dm", why, at}`, created unstarted then moved to its round with
+turnEvents off (no combatStart lists, no _onCreate throw). It runs in Foundry's active GM window (the hidden login). It opens when something ticks (Bleeding,
 Poisoned, Ablaze, Stunned, Broken, Blinded, Deafened, a real Fear) on a token of the players' scene that goes on it (an
 NPC, or a PC in the game) and no fight runs there; it opens at the fight's round when a fight ends with something
 ticking (Blinded/Deafened keep their parity count). A code counter closes once nothing on it ticks; the DM's stays.
