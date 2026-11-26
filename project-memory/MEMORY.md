@@ -62,7 +62,7 @@
 - DM IN NORMAL CHAT (don't re-ask): spec #25; B3 live; B1, B2 queued. See dm-in-chat-design.md
 - SESSION OPENING (don't re-ask): #27 LIVE, PC step PASSED 904cf07 11-23; theme = Barry Lyndon Sarabande (Dustin 11-23 "pick one", Claude's pick), live, proven with sound 11-24; Dustin 11-24 "yes" to the piece and its level, thread closed on his word. See session-opening-design.md, session-opening-build.md
 - MINIMIZED GAMEMASTER WINDOW (#52) FIXED 11-24: the narrator module's timers run on a worker clock (clock.js; new files import timers from it); PASSED c60af6a; real-fight check owed. See hidden-window-clock.md
-- HANDOUTS (don't re-ask): spec #28, NOT built. See handouts-design.md
+- HANDOUTS (don't re-ask): spec #28; Build 1 BUILT 11-26 on branch claude/project-thread-2grtsq (7841f1e), not on main, PC step owed; B2, B3 not started. See handouts-design.md, handouts-build.md
 - WORLD TIMELINE (don't re-ask): spec #30; data pushed, engine half held; Dustin never reviews the data (spoilers). Branching #45: Fable design, round 1 sent 11-26 (branching-timeline-design.md). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
