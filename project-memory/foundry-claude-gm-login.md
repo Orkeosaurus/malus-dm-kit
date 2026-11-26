@@ -21,7 +21,7 @@ Gotchas: never type a password (hard rule; Dustin once posted his GM password in
 9333 (`dm-kit/panel/claude-login.mjs`; PC-step scripts reach it through `tools/claude-login.mjs`). While in, it is
 Foundry's active GM and first in the user list, so the system's round-end cards and NPC test dialogs open there,
 unseen. A real page reload of it leaves it on /join: `game-on.mjs` then prints "unknown" and the sync won't merge;
-`node dm-kit/panel/claude-login.mjs` brings it back (not allow-listed; it asks). The world holds an empty, active,
+`node dm-kit/panel/claude-login.mjs` brings it back (allow-listed in the repo .claude/settings.json on Dustin's word 2026-11-26, 3185201: PC steps run it without asking, only when no player is in). The world holds an empty, active,
 scene-less encounter that this login views unless a script views another.
 
 The MCP bridge can only set actor img/name/system, not token art, prototype tokens or macros. See [[player-character-gundrik]], [[dm-play-setup]].
