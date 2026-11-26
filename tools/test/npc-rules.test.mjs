@@ -314,3 +314,22 @@ test("pickTokens: a group name sets every member that still carries it; an exact
   assert.deepEqual(R.pickTokens(gs, "the gate guards").map((t) => t.id), ["g1", "g2"], "'the' is no part of a group's name");
   assert.deepEqual(R.pickTokens(gs, "gate guards").map((t) => t.id), ["g1", "g2"]);
 });
+
+// ---------- the walk: a route cut at the allowance, the doors before the cut, the pace (Build 1 walk, 2026-11-26)
+test("cutPath stops a route part way along a leg; alongPath says how far along a point lies", () => {
+  const path = [{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 400 }];
+  const c = R.cutPath(path, 500);
+  assert.deepEqual(c.path, [{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 200 }]);
+  assert.equal(c.len, 500);
+  assert.deepEqual(R.cutPath(path, 900).path, path, "no cut when the route is shorter");
+  assert.equal(R.alongPath(path, { x: 310, y: 100 }), 400);
+  assert.equal(R.alongPath(path, { x: 150, y: -20 }), 150);
+});
+test("paceSpeed: walk 4 squares a second, run, charge and flee 8; a walk over six seconds is sped up to six", () => {
+  assert.equal(R.paceSpeed("walk", 8), 4);
+  assert.equal(R.paceSpeed("run", 16), 8);
+  assert.equal(R.paceSpeed("charge", 10), 8);
+  assert.equal(R.paceSpeed(null, 4), 4);
+  assert.equal(R.paceSpeed("walk", 60), 5, "30 squares at 4 a second is 7.5 s: 5 a second takes 6");
+  assert.equal(R.paceSpeed("walk", 60, 1), 10, "1 yard squares");
+});

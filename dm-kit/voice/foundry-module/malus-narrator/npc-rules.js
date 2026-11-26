@@ -94,6 +94,40 @@ export function measureMove({ yards, allowance: a, used = 0, how = null }) {
 }
 const round1 = (n) => Math.round(n * 10) / 10;
 
+// The walk (Build 1, 2026-11-26): a route (waypoints in px, centres) cut at `px` along it; how far along it a point lies
+// (to decide which doors come before a cut); the pace in squares a second (Foundry's animation.movementSpeed, grid sizes
+// a second, the probe): walk 4, run, charge and flee 8, and a walk that would take over six seconds is sped up to six.
+const seg = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+export function cutPath(path, px) {
+  const out = [path[0]];
+  let left = Math.max(0, num(px)), len = 0;
+  for (let i = 1; i < path.length; i++) {
+    const d = seg(path[i - 1], path[i]);
+    if (d <= left + 1e-6) { out.push(path[i]); left -= d; len += d; continue; }
+    const k = left / d, a = path[i - 1], b = path[i];
+    if (left > 0) out.push({ x: Math.round(a.x + (b.x - a.x) * k), y: Math.round(a.y + (b.y - a.y) * k) });
+    len += left;
+    return { path: out, len: Math.round(len * 10) / 10 };
+  }
+  return { path: out, len: Math.round(len * 10) / 10 };
+}
+export function alongPath(path, p) {
+  let best = Infinity, at = 0, run = 0;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i], d = seg(a, b);
+    const t = d ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (d * d))) : 0;
+    const q = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, off = seg(p, q);
+    if (off < best - 1e-6) { best = off; at = run + d * t; }
+    run += d;
+  }
+  return Math.round(at * 10) / 10;
+}
+export const FAST_PACES = ["run", "charge", "flee", "fly"];
+export function paceSpeed(as, yards, yardsPerSquare = 2) {
+  const base = FAST_PACES.includes(lc(as)) ? 8 : 4, squares = Math.max(0, num(yards)) / (num(yardsPerSquare) || 2);
+  return squares / base > 6 ? Math.round((squares / 6) * 100) / 100 : base;
+}
+
 // ---------------------------------------------------------------- in reach, Engaged (Core p. 159)
 export const PX_PER_YARD = 50;                 // the table's maps: 2 yards per 100 px, gridless
 export const REACH_YARDS = 2;                  // one square
