@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const { toTell, whereLine, coverText, receiveText, first } = await import(
+const { toTell, whereLine, coverText, receiveText, first, languageKey, canRead, unreadText, writing, noteName, noteFolded,
+  canPass, passTargets, giveAsk, papersOf, statusLine } = await import(
   pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/papers-view.js")).href);
 
 const PARTY = ["Miri Starling", "Gundrik Gimlisnev", "Lambert Georgroch"];
@@ -42,4 +43,69 @@ test("the private line and first names", () => {
   assert.equal(receiveText("handed by the DM", "A letter"), "You receive: A letter");
   assert.equal(receiveText("shown by the DM", "A letter"), "You are shown: A letter");
   assert.equal(first("Miri Starling (Tutorial)"), "Miri");
+});
+
+// ---------- Build 2 ----------
+const LANGS = { reikspiel: { label: "Reikspiel" }, khazalid: { label: "Khazalid" }, "elthárin": { label: "Elthárin" } };
+
+test("a paper's language: the common tongue by default, plain for recaps and 'plain', by key or label", () => {
+  assert.deepEqual(languageKey(undefined, { languages: LANGS, common: "reikspiel" }), { key: "reikspiel", label: "Reikspiel" });
+  assert.deepEqual(languageKey("Khazalid", { languages: LANGS, common: "reikspiel" }), { key: "khazalid", label: "Khazalid" });
+  assert.equal(languageKey("eltharin", { languages: LANGS }).key, "elthárin", "accents do not matter");
+  assert.equal(languageKey("plain", { languages: LANGS, common: "reikspiel" }), null);
+  assert.equal(languageKey(undefined, { languages: LANGS, common: "reikspiel", recap: true }), null, "a recap is plain");
+  assert.equal(languageKey("Khazalid", { languages: LANGS, recap: true }).key, "khazalid", "unless it names one");
+  assert.deepEqual(languageKey("Fan-Eltharin", { languages: LANGS }), { key: "fan-eltharin", label: "Fan-Eltharin", unknown: true });
+  assert.equal(languageKey(undefined, { languages: {}, common: "" }), null, "no Polyglot: no rule");
+  assert.equal(languageKey(undefined, { languages: {}, common: "reikspiel" }).key, "reikspiel", "the same key before Polyglot's list is read");
+});
+
+test("who can read it (Core p. 142): GMs always; a player when their PC is literate in it", () => {
+  assert.equal(canRead({ gm: true, key: "khazalid", literate: new Set() }), true);
+  assert.equal(canRead({ gm: false, key: "khazalid", literate: new Set(["reikspiel"]) }), false, "no Khazalid");
+  assert.equal(canRead({ gm: false, key: "reikspiel", literate: new Set() }), false, "no Read/Write: an empty literate set");
+  assert.equal(canRead({ gm: false, key: "reikspiel", literate: new Set(["reikspiel"]) }), true);
+  assert.equal(canRead({ gm: false, key: null, literate: null }), true, "plain");
+  assert.equal(unreadText("Khazalid"), "You can't read this. Someone who reads Khazalid could.");
+});
+
+test("the writing goes into Polyglot's spans, one per line, never round a paragraph", () => {
+  const h = writing("Come at **once**.\nAlone.\n\n*Unsigned.*", "khazalid");
+  assert.equal(h, '<p><span class="polyglot-journal" data-language="khazalid">Come at <b>once</b>.</span><br>' +
+    '<span class="polyglot-journal" data-language="khazalid">Alone.</span></p>' +
+    '<p><span class="polyglot-journal" data-language="khazalid"><i>Unsigned.</i></span></p>');
+  assert.equal(writing("a <b>", ""), "<p>a &lt;b&gt;</p>", "plain: no span, and escaped");
+});
+
+test("notes: a page per PC, folded on a GM window unless it is the PC played there", () => {
+  assert.equal(noteName("Miri Starling"), "What Miri noticed");
+  assert.equal(noteFolded({ gm: true, claude: false, gmPC: "Gundrik", notePC: "Miri" }), true);
+  assert.equal(noteFolded({ gm: true, claude: false, gmPC: "Gundrik Gimlisnev", notePC: "Gundrik" }), false);
+  assert.equal(noteFolded({ gm: true, claude: true, gmPC: null, notePC: "Miri" }), false, "the hidden Claude login");
+  assert.equal(noteFolded({ gm: false, claude: false, gmPC: null, notePC: "Miri" }), false, "a player sees only their own page anyway");
+});
+
+test("Show and Give: only for the holder's player, to the other PCs", () => {
+  assert.equal(canPass({ claude: false, viewerPC: "Miri Starling", holder: "Miri", gone: null }), true);
+  assert.equal(canPass({ claude: false, viewerPC: "Gundrik", holder: "Miri", gone: null }), false);
+  assert.equal(canPass({ claude: false, viewerPC: "Miri", holder: null, gone: "burned" }), false);
+  assert.equal(canPass({ claude: true, viewerPC: "Miri", holder: "Miri", gone: null }), false);
+  assert.deepEqual(passTargets(PARTY, "Miri"), ["Gundrik", "Lambert"]);
+  assert.equal(giveAsk("Lambert Georgroch"), "Give it to Lambert? You will no longer hold it.");
+  assert.equal(receiveText("given by Miri", "A letter"), "Miri gives you: A letter");
+  assert.equal(receiveText("shown by Miri", "A letter"), "Miri shows you: A letter");
+  assert.equal(receiveText("shown by the DM", "A letter"), "You are shown: A letter");
+});
+
+test("/papers and the status line", () => {
+  const ps = [{ title: "A", holder: "Miri", readers: ["Miri", "Gundrik"] }, { title: "B", holder: "Gundrik", readers: ["Gundrik"] },
+    { title: "C", holder: null, gone: "burned", readers: ["Miri"] }, { title: "D", holder: "Miri", readers: ["Miri"], sandbox: true },
+    { title: "E", holder: "Miri", gone: null, readers: ["Miri"] }];
+  const m = papersOf(ps, "Miri Starling");
+  assert.deepEqual(m.held.map((p) => p.title), ["A", "E"]);
+  assert.deepEqual(m.read.map((p) => p.title), ["C"]);
+  assert.deepEqual(papersOf(ps, "Gundrik").read.map((p) => p.title), ["A"]);
+  assert.deepEqual(papersOf(ps, "Miri", true).held.map((p) => p.title), ["D"], "the sandbox's own");
+  assert.equal(statusLine(ps), 'Papers: Miri holds 2: "A", "E"; Gundrik holds 1: "B".');
+  assert.equal(statusLine([{ title: "C", holder: null, readers: ["Miri"] }]), null);
 });

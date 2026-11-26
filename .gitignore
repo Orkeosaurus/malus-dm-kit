@@ -71,5 +71,6 @@ dm-kit/build-test/dm-in-chat/out/
 # Session opening build test (dm-kit/build-test/session-opening): its throwaway sandbox recap
 dm-kit/sandbox/handouts/recap-*-opening-test.json
 dm-kit/sandbox/handouts/test-paper-*.json
+dm-kit/sandbox/handouts/test-read-*.json
 dm-kit/handouts/papers.json.tmp
 dm-kit/sandbox/handouts/papers.json.tmp

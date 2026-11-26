@@ -16,7 +16,9 @@ The panel talks to http://127.0.0.1:30777:
                      "> Table: ready check[: why]" in a DM reply starts one too
   GET  /handouts     the DM's player handouts (handouts/*.json), images copied into the world
   POST /handout-line    {mode, text, whisper?} the PC test (issue #28): handout lines carried out as a DM reply's are
-  POST /handout-status  {"status": {id: "who it was shared with / shown to"}, "where": {mode: {date, scene}}}
+  POST /handout-move    {id, op: show|give, by, to, player, party} a player's Show to... / Give to... (issue #28 Build 2)
+  POST /handout-status  {"status": {id: "who it was shared with / shown to"}, "where": {mode: {date, scene}},
+                         "unreadable": {id: {pcs, title, language}}} (readers who cannot read it: told to the DM once)
                      -> handouts/status.md (one line per paper, with its holder and readers: handouts.py, issue #28)
   GET  /whispers     the DM's private notes to single players that haven't fully arrived yet
   POST /whisper-status  {"status": {id: "where it got to"}, "done": [ids]} -> whispers.json
@@ -4055,6 +4057,9 @@ def _list_handouts(src_dir, world_dir, world_url):
                 b = book_handout(h["book"])
                 h["image"] = b["path"]
                 h.setdefault("title", b.get("name") or h["book"])
+                for k in ("written", "language"):  # read by the book (issue #28 Build 2): a letter is blurred for those who cannot
+                    if b.get(k) not in (None, "") and k not in h:
+                        h[k] = b[k]
             if h.get("poster"):           # a woodcut bill drawn by foundry/draw-wanted-poster.py
                 art = os.path.join(src_dir, "art", hid + ".webp")
                 if not os.path.exists(art) or os.path.getmtime(art) < os.path.getmtime(path):
@@ -4100,6 +4105,57 @@ def book_handout(bid):
         if b.get("id") == bid:
             return b
     raise FileNotFoundError(f"no book handout \"{bid}\" in book-handouts.json")
+
+
+def handout_move(data):
+    """POST /handout-move {id, op: "show" | "give", by, to, player, party?} (issue #28 Build 2): the table's GM window
+    carries out a player's Show to... or Give to... on a paper their PC holds. id is the served id ("sandbox-..." for the
+    sandbox's). The DM is told on its next prompt and takes no turn for it. (status, body)"""
+    hid = str(data.get("id") or "")
+    mode = "campaign"
+    if hid.startswith(SANDBOX_PREFIX):
+        mode, hid = "tutorial", hid[len(SANDBOX_PREFIX):]
+    folder = SANDBOX_HANDOUT_DIR if mode == "tutorial" else HANDOUT_DIR
+    try:
+        files = {h["id"]: h for h in _papers(mode)}
+    except Exception as e:
+        return 200, {"ok": False, "why": f"the papers could not be read ({e})"}
+    party = [str(x) for x in data.get("party") or [] if str(x).strip()]
+    with HO.LOCK:
+        state = HO.load(folder)
+        ok, out = HO.move(state, hid, str(data.get("op") or ""), str(data.get("by") or ""), data.get("to"), files,
+                          pcs=party or None, player=str(data.get("player") or "") or None, where=PAPER_WHERE.get(mode))
+        if ok:
+            HO.save(folder, state)
+    log(f"handouts ({mode}): {data.get('by')} {data.get('op')} {hid} to {data.get('to')} -> {'done' if ok else out}")
+    if not ok:
+        return 200, {"ok": False, "why": out}
+    d = dm_for(mode)
+    with d.lock:
+        d.do_facts.extend(out)
+    return 200, {"ok": True, "facts": out}
+
+
+def note_unreadable(unread):
+    """{served id: {pcs, title, language}} from POST /handout-status: readers whose PCs cannot read a paper (issue #28
+    Build 2). Each is told to that table's DM once per paper and PC."""
+    for sid, u in (unread or {}).items():
+        if not isinstance(u, dict):
+            continue
+        mode, hid = ("tutorial", sid[len(SANDBOX_PREFIX):]) if sid.startswith(SANDBOX_PREFIX) else ("campaign", sid)
+        folder = SANDBOX_HANDOUT_DIR if mode == "tutorial" else HANDOUT_DIR
+        if not os.path.exists(os.path.join(folder, hid + ".json")):
+            continue
+        with HO.LOCK:
+            state = HO.load(folder)
+            facts = HO.note_unreadable(state, hid, [str(x) for x in u.get("pcs") or []], str(u.get("title") or hid),
+                                       str(u.get("language") or ""))
+            if facts:
+                HO.save(folder, state)
+        if facts:
+            d = dm_for(mode)
+            with d.lock:
+                d.do_facts.extend(facts)
 
 
 def write_handout_status(status, where=None):
@@ -4749,6 +4805,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*round_end_line(data))
         if self.path == "/handout-line":
             return self._send(*handout_line(data))
+        if self.path == "/handout-move":
+            return self._send(*handout_move(data))
         if self.path == "/hand-test":
             try:
                 hold = None if data.get("hold_local") is None else float(data["hold_local"])
@@ -4806,6 +4864,8 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/new":
             dmi.new_session()
         elif self.path == "/handout-status":
+            if isinstance(data.get("unreadable"), dict):
+                note_unreadable(data["unreadable"])
             write_handout_status(data.get("status") or {}, data.get("where") if isinstance(data.get("where"), dict) else None)
         elif self.path == "/stop-voice":
             voice.stop_speaking()

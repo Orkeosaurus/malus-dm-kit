@@ -19,6 +19,11 @@ paper its holder, "held" (it has had a holder), "gone" (how it left the party's 
 each with how they came to read it, a count "n" (the module opens the paper and posts the "You receive"
 line again each time it goes up) and when (real time, in-world date, scene).
 
+Build 2 (parts G to J): a player who holds a paper shows or gives it from its open journal (Show to..., Give
+to...); the table's GM window carries it out with move() through POST /handout-move, and the DM hears of it in its
+next digest with no turn of its own. The GM window also reports which readers' PCs cannot read a paper (Core
+p. 142: the Read/Write talent and the paper's language), and note_unreadable() tells the DM once per paper and PC.
+
 Pure apart from the file: bridge.py calls take_lines on each piece of a reply, carry_out for each line,
 serve to add the state to what GET /handouts gives the module, and status_text for handouts/status.md.
 Test: test_handouts.py."""
@@ -222,6 +227,78 @@ def carry_out(state, line, files, pcs=None, present=None, where=None, allowed=No
     return True, facts
 
 
+# ---------- players show and give (Build 2, part I) ----------
+def move(state, hid, op, by, to, files, pcs=None, player=None, where=None, now=None):
+    """A player's Show to... or Give to... on a paper their PC holds, carried out on state (changed in place).
+    op: "show" | "give"; by: the PC who holds it; to: the PC (or PCs) shown or given it; files: {id: served file};
+    pcs: the party's PC names (None or empty: taken as written); player: the login that pressed it, for the DM's
+    line. Returns (ok, why_or_facts): when ok, the facts for the DM's next digest; when not, the reason for the
+    player's window."""
+    if op not in ("show", "give"):
+        return False, f"no such move \"{op}\""
+    h = files.get(hid)
+    if h is None or h.get("error"):
+        return False, "that paper is not there any more"
+    title = title_of(h, hid)
+    p = state["papers"].get(hid)
+    holder = (p or {}).get("holder") if p else h.get("holder")
+    if not holder or first(holder).lower() != first(by).lower():
+        return False, f"{first(by) or 'that character'} does not hold \"{title}\" now"
+    known = {first(n).lower(): first(n) for n in (pcs or []) if first(n)}
+    names = []
+    for n in ([to] if isinstance(to, str) else list(to or [])):
+        f = first(n)
+        name = known.get(f.lower()) if known else (f[:1].upper() + f[1:] if f else None)
+        if not name:
+            return False, f"\"{n}\" is no PC of this party"
+        if name.lower() == first(holder).lower():
+            return False, "they hold it already"
+        names.append(name)
+    names = list(dict.fromkeys(names))
+    if not names:
+        return False, "it names nobody"
+    if op == "give" and len(names) > 1:
+        return False, "a paper is given to one PC"
+    if p is None:
+        p = state["papers"].setdefault(hid, {"holder": holder, "held": True, "gone": None, "readers": {}})
+    stamp = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now or time.time()))}
+    for k in ("date", "scene"):
+        if (where or {}).get(k):
+            stamp[k] = str(where[k])
+    by_name = first(holder)
+    how = ("given by " if op == "give" else "shown by ") + by_name
+    for n in names:
+        r = p["readers"].setdefault(n, {"n": 0})
+        r["n"] = int(r.get("n") or 0) + 1
+        r["t"] = round(now or time.time(), 3)
+        r["how"] = how
+        r.update(stamp)
+    p["readers"].setdefault(by_name, {"n": 0, "t": 0, "how": "held it"})
+    who = f"{by_name} ({player})" if player else by_name
+    if op == "give":
+        p["holder"], p["held"], p["gone"] = names[0], True, None
+        fact = f"- {who} gave \"{title}\" to {names[0]}, who holds it now (no turn was taken for it)."
+    else:
+        fact = f"- {who} showed \"{title}\" to {', '.join(names)} (no turn was taken for it)."
+    p.setdefault("log", []).append({**stamp, "what": f"{how} to {', '.join(names)}"})
+    del p["log"][:-30]
+    return True, [fact]
+
+
+def note_unreadable(state, hid, pcs, title, language):
+    """The GM window found readers whose PCs cannot read a paper (Build 2, part G): the DM is told once per paper
+    and PC. pcs: their names. Returns the facts (empty when all were told before). Changes state in place."""
+    p = state["papers"].setdefault(hid, {"holder": None, "held": False, "gone": None, "readers": {}})
+    told = p.setdefault("cannotRead", [])
+    new = [first(n) for n in pcs if first(n) and first(n) not in told]
+    new = list(dict.fromkeys(new))
+    if not new:
+        return []
+    told.extend(new)
+    lang = f" ({language})" if language else ""
+    return [f"- \"{title}\"{lang}: {' and '.join(new)} cannot read it."]
+
+
 # ---------- what the module is served ----------
 def serve(h, state):
     """One served file with its paper state: prepared, holder, held, gone, readers [{pc, n, t, how}]
@@ -240,7 +317,7 @@ def serve(h, state):
     out = dict(h)
     holder = p.get("holder") if p else (str(h["holder"]) if h.get("holder") else None)
     out.update(readers=readers, holder=holder, held=bool(p.get("held") or holder), gone=p.get("gone"),
-               prepared=not readers and not is_all(h))
+               prepared=not readers and not is_all(h), cannotRead=list(p.get("cannotRead") or []))
     return out
 
 
@@ -267,6 +344,10 @@ def status_text(files, journal=None, updated=None):
             parts.append(f"no longer in the party's hands: {h['gone']}")
         if h.get("readers"):
             parts.append("read by " + ", ".join(f"{r['pc']} ({r['how']})" for r in h["readers"]))
+        if h.get("cannotRead"):
+            parts.append("cannot read it: " + ", ".join(h["cannotRead"]))
+        if isinstance(h.get("notes"), dict) and h["notes"]:
+            parts.append("a note for " + ", ".join(str(k) for k in h["notes"]))
         j = (journal or {}).get(hid)
         if j:
             parts.append(str(j).rstrip("."))

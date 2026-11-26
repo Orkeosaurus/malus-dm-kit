@@ -2,7 +2,7 @@
 
 Design thread: "Give players handouts from the DM", 2026-11-20 (Fable, high effort).
 Build on Opus, in the repo (workflow rule 8), then the PC step.
-Status: **Build 1 PASSED and LIVE 2026-11-26 (92000ba); Builds 2 and 3 not started.** Both rounds are answered by Dustin, 2026-11-20 ("recc" to all six at
+Status: **Build 1 PASSED and LIVE 2026-11-26 (92000ba); Build 2 BUILT 2026-11-26, PC step owed; Build 3 not started.** Both rounds are answered by Dustin, 2026-11-20 ("recc" to all six at
 10:33:00 UTC and to all seven at 10:33:36 UTC). Three builds, each with its own PC step, in this
 order: **Build 1** (book handouts, prepared papers, the hand-over line, holder and readers, the
 Gamemaster window cover), **Build 2** (reading by the book, private notes, Show and Give,
@@ -507,3 +507,33 @@ the button, and the DM carries on without being asked.
   looked-at fields (also for a module switched off at the time).
 - PC test: `dm-kit/build-test/handouts/test-handouts.mjs` (checks 1 to 9 above; `--no-dm-turn` leaves out the
   real DM turn).
+
+## Build 2: choices made in the build (Opus thread "Build handouts Build 2", 2026-11-26)
+
+- Reading is Polyglot's own: each line of the writing (and a dateline, masthead, headline or chronicle title) is a
+  `span.polyglot-journal` in the paper's language, so Polyglot 2.10.4 scrambles it on a player login whose PC lacks
+  Read/Write or the language (`renderDocumentSheetV2`, `provider.conditions` = `literateLanguages`). The language is
+  resolved against Polyglot's list by key or label, accents aside; a name it does not list is kept as written (only
+  GMs read it). Recaps are any folder named "Recaps" (the sandbox's "Sandbox recaps" too). A `poster` has no rule.
+- The table's window waits up to a minute after load for Polyglot's WFRP4e languages before its first sync, so a
+  paper's language key is settled before its pages are made.
+- A paper's pages carry a hash (`body` in the flag): a file change that leaves the pages as they were (its `notes`
+  alone) rebuilds nothing and shows nothing again; a Build 1 journal is rebuilt once into the new page format
+  without being shown again. Note pages are never deleted by a rebuild.
+- "Cannot read it" is worked out on the table's window from each reader's sheet (`provider.getUserLanguages`, the
+  common tongue's wrap included) and posted with `/handout-status` (`unreadable`); the bridge tells the DM once per
+  paper and PC (`cannotRead` in `papers.json`) and `status.md` lists it.
+- A `written` picture is blurred by a class on the open sheet (so a page drawn after the render hook is caught),
+  with the line above it. `book` papers take `written` and `language` from `book-handouts.json` unless the file sets them.
+- A paper with `seen` and no `text` gets a page "What you see".
+- Show and Give: the buttons sit on the "where it is" line for the viewer whose PC holds it (`pcOf`, so the PC
+  played from the Gamemaster window too). The table's window checks the asker's PC holds it, then `POST
+  /handout-move {id, op, by, to, player, party}`; `handouts.move` refuses a non-holder, a non-PC, the holder
+  themself and a give to several. The new reader's line reads "Miri shows you: ..." / "Miri gives you: ...".
+  "No Gamemaster window" is said when no GM login at all is active; the hidden Claude login counts as one (it runs
+  the table when Dustin's window is off).
+- `/papers` opens a small window on that screen (no chat message) and lists the papers of the table the viewer's
+  scene belongs to (sandbox or campaign). The DM Helper's `status` line comes from the journals' flags
+  (`MalusPapers.statusLine`).
+- `who-has {skill: "Read/Write"}` answers for a talent asked by name ("has Read/Write" or "no Read/Write").
+- PC test: `dm-kit/build-test/handouts/test-reading.mjs` (checks 10 to 16; needs both player logins).

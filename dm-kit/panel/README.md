@@ -30,6 +30,8 @@ panel, and the DM answers in the panel and out loud through the narrator voice.
   line, it appears in the Journal tab's Handouts folder and pops open for the players it's for, with a
   private "You receive" line in their chat. A paper the DM has only prepared is nowhere in Foundry yet.
   `handouts.py` keeps who holds and has read each one (`handouts\papers.json`). See `handouts\README.md`.
+  Reading follows the book (Read/Write and the paper's language, through Polyglot); the holder's player can
+  "Show to..." or "Give to..." another PC (`POST /handout-move`), and `/papers` lists a player's papers.
 - **The session opening (issue #27):** when the ready check for the session's start closes, a
   title card ("Session 4", "Previously: ...") goes up for everyone and the narrator reads last
   session's "Previously..." in one clip, the words in the log with a line to the recap in the

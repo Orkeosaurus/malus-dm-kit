@@ -295,6 +295,115 @@ class Bridge(unittest.TestCase):
         self.assertIn("**letter** \"A letter\": in Miri's hands; read by Miri (handed by the DM); journal", text)
         self.assertEqual(self.B.PAPER_WHERE["tutorial"], {"date": "13 Brauzeit", "scene": "Inn"})
 
+    def test_a_players_show_and_give_route(self):
+        had, saved = "tutorial" in self.B.DMS, self.B.DMS.get("tutorial")
+        self.B.DMS["tutorial"] = self.d
+        try:
+            self.d._take_whispers("> Handout for Miri: letter")
+            code, body = self.B.handout_move({"id": "sandbox-letter", "op": "show", "by": "Miri", "to": "Gundrik",
+                                              "player": "Sable", "party": PCS})
+            self.assertEqual((code, body["ok"]), (200, True))
+            self.assertIn('Miri (Sable) showed "A letter" to Gundrik', self.d.do_facts[-1])
+            self.assertEqual(self.state()["letter"]["readers"]["Gundrik"]["how"], "shown by Miri")
+            code, body = self.B.handout_move({"id": "sandbox-letter", "op": "give", "by": "Gundrik", "to": "Miri",
+                                              "party": PCS})
+            self.assertFalse(body["ok"])
+            self.assertIn("does not hold", body["why"])
+            code, body = self.B.handout_move({"id": "sandbox-letter", "op": "give", "by": "Miri", "to": "Gundrik",
+                                              "party": PCS})
+            self.assertTrue(body["ok"])
+            self.assertEqual(self.state()["letter"]["holder"], "Gundrik")
+        finally:
+            if had:
+                self.B.DMS["tutorial"] = saved
+            else:
+                self.B.DMS.pop("tutorial", None)
+
+    def test_who_cannot_read_is_told_once(self):
+        had, saved = "tutorial" in self.B.DMS, self.B.DMS.get("tutorial")
+        self.B.DMS["tutorial"] = self.d
+        try:
+            self.d._take_whispers("> Handout for Miri: letter")
+            n = len(self.d.do_facts)
+            u = {"sandbox-letter": {"pcs": ["Miri"], "title": "A letter", "language": "Khazalid"}}
+            self.B.note_unreadable(u)
+            self.B.note_unreadable(u)
+            self.assertEqual(self.d.do_facts[n:], ['- "A letter" (Khazalid): Miri cannot read it.'])
+            self.B.note_unreadable({"sandbox-no-such": {"pcs": ["Miri"]}})
+            self.assertEqual(len(self.d.do_facts), n + 1)
+        finally:
+            if had:
+                self.B.DMS["tutorial"] = saved
+            else:
+                self.B.DMS.pop("tutorial", None)
+
+
+class Moves(unittest.TestCase):
+    """Build 2, part I: a player shows or gives a paper their PC holds."""
+
+    def setUp(self):
+        self.st = {"papers": {}}
+        self.files = files()
+        _, (line,) = HO.take_lines("> Handout for Miri: letter")
+        HO.carry_out(self.st, line, self.files, pcs=PCS)
+
+    def test_show_makes_a_reader_and_keeps_the_holder(self):
+        ok, facts = HO.move(self.st, "letter", "show", "Miri Starling", "Gundrik", self.files, pcs=PCS, player="Sable")
+        self.assertTrue(ok)
+        self.assertEqual(facts, ['- Miri (Sable) showed "A letter sealed with black wax" to Gundrik (no turn was taken for it).'])
+        p = self.st["papers"]["letter"]
+        self.assertEqual(p["holder"], "Miri")
+        self.assertEqual((p["readers"]["Gundrik"]["how"], p["readers"]["Gundrik"]["n"]), ("shown by Miri", 1))
+        self.assertGreater(p["readers"]["Gundrik"]["t"], 0, "the module opens it for Gundrik")
+
+    def test_give_moves_the_holder(self):
+        ok, facts = HO.move(self.st, "letter", "give", "Miri", "Lambert", self.files, pcs=PCS)
+        self.assertTrue(ok)
+        self.assertIn("gave", facts[0])
+        self.assertIn("Lambert, who holds it now", facts[0])
+        served = HO.serve(self.files["letter"], self.st)
+        self.assertEqual(served["holder"], "Lambert")
+        self.assertEqual({r["pc"]: r["how"] for r in served["readers"]}["Lambert"], "given by Miri")
+
+    def test_only_the_holder_and_only_to_a_pc(self):
+        for args, want in [(("show", "Gundrik", "Lambert"), "does not hold"),
+                           (("show", "Miri", "Otto"), "no PC"),
+                           (("show", "Miri", "Miri"), "hold it already"),
+                           (("give", "Miri", ["Gundrik", "Lambert"]), "one PC"),
+                           (("burn", "Miri", "Gundrik"), "no such move")]:
+            ok, why = HO.move(self.st, "letter", *args, self.files, pcs=PCS)
+            self.assertFalse(ok, args)
+            self.assertIn(want, why, args)
+        ok, why = HO.move(self.st, "poster", "show", "Miri", "Lambert", self.files, pcs=PCS)
+        self.assertFalse(ok, "an old file's paper with no holder")
+
+    def test_gone_cannot_be_shown(self):
+        HO.carry_out(self.st, HO.take_lines("> Handout gone: letter, burned")[1][0], self.files, pcs=PCS)
+        ok, why = HO.move(self.st, "letter", "show", "Miri", "Gundrik", self.files, pcs=PCS)
+        self.assertFalse(ok)
+
+    def test_a_files_holder_shows_it(self):
+        files_ = {"deed": HO.serve({"id": "deed", "title": "A deed", "text": "x", "holder": "Lambert"}, {"papers": {}})}
+        st = {"papers": {}}
+        ok, _ = HO.move(st, "deed", "show", "Lambert", "Miri", files_, pcs=PCS)
+        self.assertTrue(ok)
+        self.assertEqual(set(st["papers"]["deed"]["readers"]), {"Miri", "Lambert"})
+
+
+class Unreadable(unittest.TestCase):
+    def test_once_per_paper_and_pc(self):
+        st = {"papers": {}}
+        files_ = {"letter": HO.serve({"id": "letter", "title": "A letter", "text": "x"}, st)}
+        HO.carry_out(st, HO.take_lines("> Handout for Miri: letter")[1][0], files_, pcs=PCS)
+        self.assertEqual(HO.note_unreadable(st, "letter", ["Miri Starling"], "A letter", "Khazalid"),
+                         ['- "A letter" (Khazalid): Miri cannot read it.'])
+        self.assertEqual(HO.note_unreadable(st, "letter", ["Miri"], "A letter", "Khazalid"), [])
+        self.assertEqual(HO.note_unreadable(st, "letter", ["Miri", "Lambert"], "A letter", ""),
+                         ['- "A letter": Lambert cannot read it.'])
+        served = HO.serve({"id": "letter", "title": "A letter", "text": "x"}, st)
+        self.assertEqual(served["cannotRead"], ["Miri", "Lambert"])
+        self.assertIn("cannot read it: Miri, Lambert", HO.status_text([served]))
+
 
 if __name__ == "__main__":
     unittest.main()
