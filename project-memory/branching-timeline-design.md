@@ -1,29 +1,37 @@
 ---
 name: branching-timeline-design
-description: Branching timeline (#45) design in progress on Fable since 2026-11-26; round 1 of six questions sent to Dustin, awaiting his answers; no brief yet.
+description: Branching timeline (#45): Dustin's six "recc" answers of 2026-11-26, the design in short, brief READY, not built, blocked by #30 Build 2.
 metadata:
   type: project
-  modified: 2026-11-26T20:33:33.822Z
+  modified: 2026-11-26T23:30:59.917Z
 ---
 
-Branching timeline, issue #45 (sub-issue of #30, blocked by #30 Build 2). Dustin 2026-11-21: "if we intervene in an
-event that might create a butterfly effect depending on how connected it is". 2026-11-26 he said "work on 45" and chose
-"Switch this thread to Fable" (thread "Build the living world timeline", now Fable at high effort for the design).
+Branching timeline, issue #45 (sub-issue of #30, label ready-for-agent, Blocked by #30 Build 2). Designed on Fable in the
+thread "Build the living world timeline" (Dustin 2026-11-26: "work on 45", chose "Switch this thread to Fable").
+**Brief READY: `project-files/briefs/branching-timeline.md` (pushed d5fd7db). NOT built.**
 
-**Round 1 sent 2026-11-26 (awaiting answers; "recc" = take all):**
-1. Connected = links written in timeline.json once, with a strength (strong/medium/loose), each checked against a source;
-   code never guesses links in play from shared names or places.
-2. Chance: strong always carries, medium 2 in 3, loose 1 in 3, rolled once by code from the world's hidden seed.
-3. A ripple can only cancel, delay or shrink an event (smaller size: less reach, shorter region state). Nothing invented.
-4. Strict needs run the whole chain (Build 2); softer links stop after two steps, the second weaker.
-5. The DM may mark an event "weakened" (one size smaller) when the party really hurt it; talk marks nothing.
-6. Book-stated alternative outcomes may be held and used, only where a book states them (an exception to "nothing
-   replaces a cancelled event": needs his word).
-Left out for now: the party making an event bigger by helping it.
+Dustin's idea (2026-11-21): "if we intervene in an event that might create a butterfly effect depending on how connected
+it is".
 
-Facts for the design: timeline.json has 643 events, 58 from 2512 on, no pillars or links until Build 2; among those 58,
-21 names and 8 places are shared by two or more events. Decided rules it must keep: no model makes or words an event in
-play, no made-up events, hidden from players, only what PCs really did counts.
+**Decided ("recc" to all six, 2026-11-26 6:27 PM ET; don't re-ask):**
+1. Connected = links ("leans") written in timeline.json once, with a strength (strong/medium/loose), each checked
+   against a source; code never guesses links in play from shared names or places.
+2. A ripple is a chance: strong always, medium 2 in 3, loose 1 in 3, rolled once by code from the world's hidden seed.
+3. A ripple can only stop, delay or shrink an event (one size down: less reach, shorter region state). Nothing invented.
+4. Strict needs run the whole chain (Build 2 of #30); leans stop after two steps, the second weaker.
+5. A `weaken` mark: an event the party really hurt happens one size smaller; talk marks nothing.
+6. Alternatives only where a book itself states what happens instead (never the fan wiki); the one exception to
+   "nothing replaces a cancelled event".
+Left out: the party making an event bigger; a "what if" look ahead for the DM.
 
-**Next:** on his answers, write project-files/briefs/branching-timeline.md, update #45 (label ready-for-agent), index line.
-See [[world-timeline-design]], [[world-timeline-build]].
+**Worked out in the design (ours; told to Dustin with the brief, change on his word):** strength criteria (source says it
+follows / same named figure or thing / same force and region within five years); a lean's effect is written on it
+(`smaller` usual); a weakened target rolls one strength lower; a move in time alone fires no lean; later = the lean's days
+or 100; at most one size down; the same seed always gives the same roll; done, pre-start, adventure events never change;
+Opus writes and rechecks the leans; counts only to Dustin.
+
+**Builds:** 1 = engine + marks on made-up chains (shares world-engine.js, world.js, dm-helper.js, dm-kit/CLAUDE.md;
+changes nothing in play until leans exist); 2 = the leans and alternatives on the real data + PC step. Both after #30's
+Build 2; not yet placed in the build queue (the coordinator and Dustin place it).
+
+See [[world-timeline-design]], [[world-timeline-build]], [[build-queue]].
