@@ -387,3 +387,11 @@ with the hidden login out (the PC step's own tools need that login).
   unless the test's "failing decreases" is set). Check 3 reads it so.
 - The DM's fights in `play-fight.mjs` never ended a round in nine DM turns (no `> Combat: next`),
   so check 10 now moves the round on by the tracker after two DM turns when none has ended.
+
+## Build 1 PASSED (2026-11-26, at cd654c4)
+
+PC step 3 passed checks 0 to 9a at cd654c4; checks 10 and 11 passed at cd278af, which has the same round-end.js and
+play-fight.mjs; the world setup passed at 2ef8665. Step 2's three FAILs were the test's own: Poisoned 2 takes 2 Wounds a
+round (Core p167, Multiple Conditions; the system's script takes `effect.conditionValue`), and RE Down's round-2 card is
+found by its speaker alias. The line still says "lost 0 Wounds to Bleeding (0 left, Unconscious)" for someone already at
+0 Wounds: it names the cause, and the engine test keeps it. World backup `malus-20261126-212323`.
