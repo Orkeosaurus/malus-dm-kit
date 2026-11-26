@@ -40,6 +40,22 @@ const found = await findGamePage();
 if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
 const page = found.page;
 const inPage = (fn, arg = null, ms = 120000) => evaluate(page, `(${fn.toString()})(${JSON.stringify(arg)})`, ms);
+// Part B's answer holds what Foundry's hooks hand over, which can be a Document or a cyclic object: Chrome then fails to
+// return it by value and evaluate() resolves undefined, with no word why (the first PC run, 2026-11-26). So it goes back
+// as JSON made in the page (cycles cut, functions named), and a throw comes back as {error} with its stack.
+const inPageJSON = async (fn, arg = null, ms = 120000) => {
+  const txt = await evaluate(page, `(async () => {
+    const safe = (v) => { const seen = new WeakSet(); return JSON.stringify(v, (k, x) => {
+      if (typeof x === "function") return "fn";
+      if (x && typeof x === "object") { if (seen.has(x)) return "[cycle]"; seen.add(x);
+        if (x.documentName && x.id) return \`[\${x.documentName} \${x.id}]\`; }
+      return x; }); };
+    try { return safe(await (${fn.toString()})(${JSON.stringify(arg)})); }
+    catch (e) { return JSON.stringify({ error: "threw: " + String(e?.stack ?? e).slice(0, 1500) }); }
+  })()`, ms);
+  if (typeof txt !== "string") return { error: `the page gave back ${txt === undefined ? "nothing" : typeof txt} (the browser's own error was not passed on)` };
+  try { return JSON.parse(txt); } catch (e) { return { error: "not JSON: " + txt.slice(0, 300) }; }
+};
 
 // ---------------------------------------------------------------- the clean-up (also after a broken run)
 async function cleanup({ SCENE, WALKER }) {
@@ -177,7 +193,7 @@ try {
   pass(`B. world backed up: ${bk.path} (${bk.files} files)`);
 } catch (e) { fail("B. world backup", String(e?.message ?? e)); finish({ A }); }
 
-const B = await inPage(async ({ SCENE, WALKER }) => {
+const B = await inPageJSON(async ({ SCENE, WALKER }) => {
   const out = { steps: [] };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   window.__npcProbeBack = canvas?.scene?.id ?? game.scenes.active?.id ?? null;
