@@ -355,3 +355,21 @@ test("put-away tokens: a cast of two brings one back and makes one; reveal leave
     assert.deepEqual(calls.away.map((x) => x.t), ["Barkeep 2"]);
   } finally { delete globalThis.MalusNPC; }
 });
+
+test("a walk whose token gets there only as it plays is waited for, not finished by a jump (PC step 2026-11-26)", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 500, 600, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  let jumped = false;
+  npc.move = async (wps, o) => {
+    if (o.constrainOptions?.ignoreWalls) { jumped = true; const w = wps.at(-1); npc.x = w.x; npc.y = w.y; return true; }
+    const w = wps.at(-1); setTimeout(() => { npc.x = w.x; npc.y = w.y; }, 400); return true;
+  };
+  stubNPC();
+  try {
+    const t0 = Date.now();
+    const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "yard", open: true, line: true, by: "dm" });
+    assert.match(r, /^ok: Barkeep walked [\d.]+ yards/, r);
+    assert.equal(jumped, false, "no plain move after a walk that got there");
+    assert.ok(Date.now() - t0 >= 350, "the answer came after the walk");
+  } finally { delete globalThis.MalusNPC; }
+});

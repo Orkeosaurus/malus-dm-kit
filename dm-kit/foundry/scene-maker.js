@@ -354,20 +354,22 @@ async function walkToken(scene, t, path, opt = {}) {
   const wps = path.slice(1).map(p => ({ x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2) }));
   const end = wps[wps.length - 1];
   let walked = false;
-  const { waits, ...mopt } = opt;
-  if (typeof t.move === "function") { try { walked = (await t.move(wps, { method: "api", autoRotate: false, showRuler: false, ...mopt })) !== false; } catch (e) { walked = false; } }
-  // move() answers at once and the walk plays after (probe 2026-11-26): at a pace given (NPC movement, #24), the
-  // answer waits for the walk, so the next line (an attack, a door shut behind) comes when the token is there
-  const sp = Number(opt.animation?.movementSpeed);
-  if (walked && sp > 0) {
+  if (typeof t.move === "function") { try { walked = (await t.move(wps, { method: "api", autoRotate: false, showRuler: false, ...opt })) !== false; } catch (e) { walked = false; } }
+  // move() answers at once and the token's document gets to the end only as the walk plays (the PC step,
+  // 2026-11-26: read at once, every walk looked stopped and was finished by a jump). So the walk is waited for, at
+  // its pace when one is given (NPC movement, #24): the position is read until it is there, for the walk's time and
+  // 2.5 s more at most
+  const at = () => { const n = scene.tokens.get(t.id); return n && Math.hypot(n.x - end.x, n.y - end.y) <= 2; };
+  if (walked) {
+    const sp = Number(opt.animation?.movementSpeed);
     let px = 0;
     for (let i = 1; i < path.length; i++) px += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
-    const ms = Math.min(8000, px / gs / sp * 1000), cap = new Promise(r => setTimeout(r, ms + 1500));
-    const w = Promise.race([t.object?.movementAnimationPromise ?? new Promise(r => setTimeout(r, ms)), cap]).catch(() => {});
-    if (Array.isArray(opt.waits)) opt.waits.push(w); else await w;    // a group's walks: waited for together
+    const ms = sp > 0 ? Math.min(8000, px / gs / sp * 1000) : 0;
+    const until = Date.now() + ms + 2500;
+    while (!at() && Date.now() < until) await new Promise(r => setTimeout(r, 100));
   }
   const now = scene.tokens.get(t.id);
-  if (now && Math.hypot(now.x - end.x, now.y - end.y) > 2) { await putToken(scene, now, end.x, end.y, mopt); return walked ? "walked (finished by a plain move)" : "moved"; }
+  if (now && !at()) { await putToken(scene, now, end.x, end.y, opt); return walked ? "walked (finished by a plain move)" : "moved"; }
   return walked ? "walked" : "moved";
 }
 // The way a token leaves by or comes in by (NPC movement, #24, 2026-11-26): the way named, else the nearest by route
@@ -1839,27 +1841,29 @@ switch (act) {
       const OPEN = CONST.WALL_DOOR_STATES?.OPEN ?? 1, SHUT = CONST.WALL_DOOR_STATES?.CLOSED ?? 0;
       const opened = doors.filter(x => x.ds !== OPEN).map(x => scene.walls.get(x.id)).filter(Boolean);
       if (opened.length) await scene.updateEmbeddedDocuments("Wall", opened.map(w => ({ _id: w.id, ds: OPEN })), opt);
-      // a door shut behind and a token put away at the end wait for this walk; otherwise a group's walks run together
-      // and are waited for at the end
-      const how = await walkToken(scene, t, path, plan?.speed ? { ...opt, animation: { movementSpeed: plan.speed }, ...(a.shut === true || out ? {} : { waits }) } : opt);
-      if (opened.length && a.shut === true) await scene.updateEmbeddedDocuments("Wall", opened.map(w => ({ _id: w.id, ds: SHUT })), opt);
+      // each token's walk and what follows it run together with the others' (a group walks at once); the answer
+      // waits for them all. The engine takes the end now, so the next token's route sees it there.
       eng.moveToken(t.id, end);
-      let after = "";
-      if (plan) { try { after = await NPC.afterMove(t, plan, a); } catch (e) { after = `(the fight's tally was not kept: ${e.message})`; } }
-      const thru = `${doors.length ? `, through ${doors.map(x => x.name).join(", ")}` : ""}` +
-        `${opened.length ? ` (opened ${opened.length === 1 ? "it" : "them"}${a.shut === true ? " and shut them behind" : ""})` : ""}`;
-      const tail = `${after ? ` ${after}` : ""}${plan?.notes?.length && !short ? ` (${plan.notes.join("; ")})` : ""}`;
-      if (short > 0) {
-        lines.push(`${t.name} ${how} ${yards} yards toward ${to.words}${thru} and stopped ${short} yards short, ${eng.describe(end)}: ${plan.notes.join("; ")}.` +
-          (out ? " It is still on the map." : "") + tail);
-        continue;
-      }
-      if (out) {
-        const why = typeof NPC?.putAway !== "function" ? "the Malus Narrator module is not loaded in this window" : null;
-        try { if (why) throw new Error(why); await NPC.putAway(t, { by: a.by ?? "dm" }); }
-        catch (e) { lines.push(`${t.name} walked ${yards} yards to ${to.words} but was not put away (${e.message}).`); continue; }
-      }
-      done.push(`${t.name} ${how} ${yards} yards to ${to.words}${thru}${out ? ", and went out (hidden, off the tracker)" : ""}.${r.note ? ` ${r.note}.` : ""}${tail}`);
+      waits.push((async () => {
+        const how = await walkToken(scene, t, path, plan?.speed ? { ...opt, animation: { movementSpeed: plan.speed } } : opt);
+        if (opened.length && a.shut === true) await scene.updateEmbeddedDocuments("Wall", opened.map(w => ({ _id: w.id, ds: SHUT })), opt);
+        let after = "";
+        if (plan) { try { after = await NPC.afterMove(t, plan, a); } catch (e) { after = `(the fight's tally was not kept: ${e.message})`; } }
+        const thru = `${doors.length ? `, through ${doors.map(x => x.name).join(", ")}` : ""}` +
+          `${opened.length ? ` (opened ${opened.length === 1 ? "it" : "them"}${a.shut === true ? " and shut them behind" : ""})` : ""}`;
+        const tail = `${after ? ` ${after}` : ""}${plan?.notes?.length && !short ? ` (${plan.notes.join("; ")})` : ""}`;
+        if (short > 0) {
+          lines.push(`${t.name} ${how} ${yards} yards toward ${to.words}${thru} and stopped ${short} yards short, ${eng.describe(end)}: ${plan.notes.join("; ")}.` +
+            (out ? " It is still on the map." : "") + tail);
+          return;
+        }
+        if (out) {
+          const why = typeof NPC?.putAway !== "function" ? "the Malus Narrator module is not loaded in this window" : null;
+          try { if (why) throw new Error(why); await NPC.putAway(t, { by: a.by ?? "dm" }); }
+          catch (e) { lines.push(`${t.name} walked ${yards} yards to ${to.words} but was not put away (${e.message}).`); return; }
+        }
+        done.push(`${t.name} ${how} ${yards} yards to ${to.words}${thru}${out ? ", and went out (hidden, off the tracker)" : ""}.${r.note ? ` ${r.note}.` : ""}${tail}`);
+      })());
     }
     await Promise.all(waits);
     if (a.line) return lines.length ? lines.join(" ") + (done.length ? ` (moved: ${done.join(" ")})` : "") : `ok: ${done.join(" ")}`;

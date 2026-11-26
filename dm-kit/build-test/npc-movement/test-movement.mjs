@@ -191,11 +191,16 @@ async function fight(a) {
     out.close = await P.line(a.T, `> Move: zz Foe 2 to ${target}`);
     await N.noteMelee(P.tok(a.T, "zz Foe 2"), s.tokens.get(pcs[0].id), c.round, c);
     out.engaged = N.engagedWith(P.tok(a.T, "zz Foe 2")).map((t) => t.name);
-    const step = yd(P.tok(a.T, "zz Foe 2"), 5);
+    // 8 yards straight away from the PC copy (a nearer point can snap to a seat still in its reach, PC step 2026-11-26)
+    const fz = P.tok(a.T, "zz Foe 2"), pz = s.tokens.get(pcs[0].id);
+    const vx = fz.x - pz.x, vy = fz.y - pz.y, vl = Math.hypot(vx, vy) || 1;
+    const step = [Math.round(((fz.x + d.size / 2 + vx / vl * 8 / per) - d.sceneX) * per), Math.round(((fz.y + d.size / 2 + vy / vl * 8 / per) - d.sceneY) * per)];
+    out.step = step;
     out.held = await P.SM({ action: "move", place: a.T, who: "zz Foe 2", to: step, open: true, line: true, by: "dm" });
     out.fleeFirst = await P.SM({ action: "move", place: a.T, who: "zz Foe 2", to: step, flee: true, open: true, line: true, by: "dm" });
     await N.noteFree(s.tokens.get(pcs[0].id), P.tok(a.T, "zz Foe 2"), c);
     out.flee = await P.SM({ action: "move", place: a.T, who: "zz Foe 2", to: step, flee: true, open: true, line: true, by: "dm" });
+    out.fled = !N.inReach(P.tok(a.T, "zz Foe 2"), s.tokens.get(pcs[0].id));
     // a foe that leaves the map in a fight: out, Round after Round until it is through
     out.out = [];
     for (let k = 0; k < 6; k++) {
@@ -232,7 +237,10 @@ async function outAndBack(a) {
 
 async function tripwire(a) {
   const P = window.__mt, N = globalThis.MalusNPC, out = {}, s = P.byName(a.T);
+  // first away from the PC copies (a watch trips when one COMES within: one already near does not, PC step 2026-11-26)
+  out.away = await P.line(a.T, "> Move: zz Wilma to behind the bar");
   out.line = await P.line(a.T, "> NPC: zz Wilma, doing waiting by the bar; next shouts for the watch; when a PC comes within 5 yards");
+  await P.sleep(1500);
   const w = P.tok(a.T, "zz Wilma");
   out.watch = N.stateOf(w)?.watch ?? null;
   out.listBefore = await P.run("DM Helper", { action: "watch", op: "list" });
@@ -320,6 +328,7 @@ try {
   // 2. doors
   const D = await inPage(doors, { T }, 120000);
   check("a > Move: line walks zz Wilma to the yard door through closed doors (ok)", /^ok/.test(D.walk) && D.moved > 200, `${D.walk} (moved ${Math.round(D.moved)} px)`);
+  check("the walk was walked, not finished by a jump", !/finished by a plain move/.test(D.walk), D.walk);
   check("each door it went through is open afterwards", D.doorsNamed.length > 0 && D.doorsOpened >= D.doorsNamed.length, `${D.doorsNamed.join(", ")}: ${D.doorsOpened} opened`);
   check("the line waited for the walk (1.5 to 9 s)", D.walkMs >= 1500 && D.walkMs <= 9000, `${D.walkMs} ms`);
   check("every door locked: nothing moves, the answer says why", /^failed: \[Move\] zz Wilma stays where it is: .*locked/.test(D.locked) && D.lockedStayed, D.locked);
@@ -348,7 +357,7 @@ try {
     check("after one melee attack between them they are Engaged", F.engaged.length === 1, F.engaged.join(", "));
     check("the same step away is refused: Engaged", /stays where it is: it is Engaged with/.test(F.held), F.held);
     check("a flee is refused until the free attack is on record", /stays where it is: fleeing .*free attack/.test(F.fleeFirst), F.fleeFirst);
-    check("with the free attack on record the flee runs", /^ok/.test(F.flee), F.flee);
+    check("with the free attack on record the flee runs, out of the PC copy's reach", /^ok/.test(F.flee) && F.fled, `${F.flee} (to ${JSON.stringify(F.step)} yd)`);
     check("out in a fight: hidden, gone, off the tracker, not deleted", F.foe1.exists && F.foe1.hidden && F.foe1.gone && !F.foe1.onTracker, `${JSON.stringify(F.foe1)}; ${F.out.join(" | ")}`);
     check("the planted PC copies are exactly where they were", F.pcsStayed);
     if (F.combatLeft) info("the test Combat", `not deleted: ${F.combatLeft}`);
@@ -363,8 +372,9 @@ try {
   // 6. a tripwire and the roster
   const W = await inPage(tripwire, { T, copies: S.copies }, 120000);
   check("> NPC: with a when arms one watch owned by the token", W.line === "ok" && /^w\d+$/.test(W.watch ?? ""), `${W.line}; watch ${W.watch}`);
-  info("DM Helper watches before the PC copy came near", W.listBefore);
-  info("DM Helper watches after (the watch should have fired once)", W.listAfter);
+  const armedLine = (list) => (String(list).split("\n").find((l) => l.includes(`${W.watch} `)) ?? "");
+  check("the watch was armed, and fired once when a PC copy came within 5 yards", /\[armed/.test(armedLine(W.listBefore)) && !/\[armed/.test(armedLine(W.listAfter)),
+    `before: ${armedLine(W.listBefore)} | after: ${armedLine(W.listAfter) || "(gone from the list)"} | ${W.away}`);
   info("Who is here (the roster's lines)", W.roster.join("\n"));
 } finally {
   info("players' scene", await inPage(putBack, { T, was }));
