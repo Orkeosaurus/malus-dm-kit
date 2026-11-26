@@ -15,8 +15,9 @@ thread (cmsg_01KARzM13gEMfH6PzGapfBBV5DNdLK352KfTqk1eXetFtw) that the PC is free
 PC step 1 (22:24 UTC 11-26, at a652f14): counter 51 PASS / 5 FAIL, round-end check 5 FAIL, test-fight all 58 PASS.
 Found: Foundry's Combat._onCreate throws for an encounter made started, a PC on the counter twice, the DM warned and
 asked first (fair warning, so check 8 now sends a second player line), a Bleeding death roll on doubles clots.
-Fixes PUSHED **7718048** (main and branch). Rerun owed after Token art Build 2 messages that the PC is free; Token art
-was told I need it again for ~10 min. NPC movement #24 still holds its push until told the rerun is done.
+Fixes PUSHED **7718048** (main and branch). Token art B2 freed the PC 22:39 UTC; rerun sent ~23:35 UTC to the same RC session. When it ends, tell
+Do-lines B2 (next on the PC, coordinator 11-26), NPC movement #24 (holds its push) and DM in chat B2
+(cmsg_01KARzM13gEMfH6PzGapfBBV9gfjGoaj24SM9DLJ3Easac, also waiting for a PC step) that the PC is free.
 
 **What it is:** `rounds-engine.js` (pure) + `rounds.js` (Foundry), loaded by round-end.js's init. A counter is an
 encounter flagged `flags["malus-narrator"].counter = {by: "code"|"dm", why, at}`, created unstarted then moved to its round with
