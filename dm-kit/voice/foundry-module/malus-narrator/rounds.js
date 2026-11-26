@@ -27,7 +27,7 @@ import { inGame, isPC } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import * as K from "./rounds-engine.js";
 
-export const BUILD = "rounds 2026-11-26, the round counter, made unstarted";
+export const BUILD = "rounds 2026-11-26, the round counter, moved by its round alone";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // soon: a look at a scene this long after the last change; pass: a round's end not finished by then stops a "next N";
@@ -107,9 +107,12 @@ async function open(scene, { by, why, round = 1 }) {
   // startCombat scripts (not a fight); no direction, so no round end runs on it. (Made already started, Foundry's own
   // Combat#_onCreate threw in the active GM's window: its turn events read a previous state a new encounter lacks; the
   // PC step, 2026-11-26.) Foundry's turn events are left out of the move too: nothing on it has started a turn.
+  // The move sends the round alone (turn 0 is set at the making): warhammer-lib's own updateCombat hook takes {round: 1,
+  // turn: 0} with no direction for a fight starting, runs startCombat scripts and then fails on an encounter with nobody
+  // on it yet ("setting 'startRound'"; the PC step, 2026-11-26).
   const r = Math.max(1, Number(round) || 1);
-  const c = await C.create({ scene: scene.id, active: true, flags: { [K.SCOPE]: { counter: { by, why: why ?? null, at: Date.now() } } } });
-  await c.update({ round: r, turn: 0 }, { turnEvents: false });
+  const c = await C.create({ scene: scene.id, active: true, turn: 0, flags: { [K.SCOPE]: { counter: { by, why: why ?? null, at: Date.now() } } } });
+  await c.update({ round: r }, { turnEvents: false });
   const pcs = [...scene.tokens].filter((t) => t.actor && !t.hidden && isPC(t.actor) && goesOn(t));
   const add = addList(c, scene, [...pcs, ...tickers(scene)]);
   if (add.length) await c.createEmbeddedDocuments("Combatant", add);
@@ -151,7 +154,10 @@ export async function look(scene, opts = {}) {
   if (act === "open") {
     const why = K.whyWords(tick.map((t) => ({ name: nameOf(t), ticks: ticksOf(t.actor) })), labels());
     const n = await open(scene, { by: "code", why, round: opts.round ?? 1 });
-    await tell(scene, K.openedLine({ scene: scene.name, round: n.round, on: onCounter(n).map((cb) => cb.name), why, carried: !!opts.round }));
+    const pcs = onCounter(n).filter((cb) => isPC(cb.actor)).map((cb) => ({ name: cb.name ?? nameOf(cb.token), ticks: ticksOf(cb.actor),
+      wounds: cb.actor.system?.status?.wounds?.value, max: cb.actor.system?.status?.wounds?.max }));
+    await tell(scene, K.openedLine({ scene: scene.name, round: n.round, on: onCounter(n).map((cb) => cb.name), why, carried: !!opts.round,
+      pcs, labels: labels() }));
   } else if (act === "add") {
     const add = addList(c, scene, tick);
     await c.createEmbeddedDocuments("Combatant", add);

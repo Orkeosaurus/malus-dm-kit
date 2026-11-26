@@ -435,3 +435,22 @@ found by its speaker alias. The line still says "lost 0 Wounds to Bleeding (0 le
   Bleeding (the system's card: "blood clots a little and loses 1 Bleeding Condition"). `test-round-end.mjs` check 5 expected a death or a roll line only; it now takes the
   clot too.
 - Foundry's game clock moves 6 seconds for each round moved (round time 6, turn time 0), as the tracker's button does.
+
+## What Build 2's second PC step found (2026-11-26, at e1e2b26)
+
+`test-counter.mjs` passed 50 checks and failed 7; `test-round-end.mjs` failed check 5 only. World backups
+`malus-20261126-224121` and `malus-20261126-224505`.
+
+- **warhammer-lib takes the counter's first move for a fight starting.** Its own `updateCombat` hook (3.5.1,
+  `src/hooks/combat.js`) runs its start of a fight on any update of `{round: 1, turn: 0}` with no direction, and on an
+  encounter with nobody on it yet that fails ("Cannot set properties of undefined (setting 'startRound')"), once for
+  every counter opened at round 1: the five "no error in this login" FAILs. The counter is now made with turn 0 and
+  moved by its round alone, which that hook leaves be; the node test holds every update to the library's rule.
+- **The DM moved three rounds on a PC at 2 of 14 Wounds without a word of the cost.** The guide's rule asked for the odds
+  only before a round that rolls for a PC. It now asks before any round that costs a PC something, and the counter's
+  opening line names each PC who ticks with their Wounds and asks for the warning in one `> ` line.
+- The test's own: check 8 looked at the counter before its people were on it, and read the DM's reply from the bridge's
+  history, where the Do lines are cut; it now waits for the PC on it, reads the reply as written from the DM's own
+  transcript (and sees a move on the counter), and waits for the rounds to end before it sweeps (the sweep had taken the
+  Bleeding off mid-round, so that round's line said "Bleeding 1 -> 0"). In `test-round-end.mjs`, RE Down's death roll
+  clotted its only Bleeding in round 1 (Rolled99), so no card came in round 2; check 5 now reads the round 1 card then.

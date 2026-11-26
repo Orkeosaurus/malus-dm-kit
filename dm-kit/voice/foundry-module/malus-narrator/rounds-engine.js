@@ -91,9 +91,17 @@ export function stopWhy(res, { gone = false } = {}) {
 
 // The DM's lines (they ride on the next prompt, as the round end's line does: bridge POST /round-end).
 const HEAD = "[Round counter, from the DM Helper";
-export function openedLine({ scene, round, on, why, carried = false }) {
+// pcs: the PCs on it who tick, [{name, wounds, max, ticks}]: the DM is told what each round costs them, so the fair
+// warning comes before the line that moves a round (the PC step, 2026-11-26: a DM moved three rounds on a PC at 2 Wounds
+// with no word of the cost)
+export function openedLine({ scene, round, on, why, carried = false, pcs = [], labels = {} }) {
+  const at = (pcs ?? []).filter((p) => (p.ticks ?? []).length).map((p) =>
+    `${p.name}, ${Number.isFinite(Number(p.wounds)) && Number(p.max) > 0 ? `${num(p.wounds)} of ${num(p.max)} Wounds, ` : ""}` +
+    join(p.ticks.map((t) => (t.id === "fear" ? "a Fear" : tickText(t, labels)))));
+  const warn = at.length ? ` A PC ticks: ${at.join("; ")}. Fair warning first: before a line moves a round, say in one "> " ` +
+    "line what each round costs them, and let the players act." : "";
   return `${HEAD}: open on "${scene}" at round ${round}${carried ? ", carrying on from the fight's count" : ""}, because ${why}. ` +
-    `On it: ${join(on) || "nobody"}. Only your line moves it: "> Do: round next" (or "next 3"); "> Do: round add <token>" puts ` +
+    `On it: ${join(on) || "nobody"}.${warn} Only your line moves it: "> Do: round next" (or "next 3"); "> Do: round add <token>" puts ` +
     "someone on it. The game clock does not jump while something ticks.]";
 }
 export const closedLine = ({ round, why }) => `${HEAD}: closed after round ${round}: ${why}.]`;

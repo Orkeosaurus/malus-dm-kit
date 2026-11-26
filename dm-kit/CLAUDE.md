@@ -740,9 +740,10 @@ does (see "The round's end"), and its line says "on the round counter".
   they run): `> Do: round next`, or `> Do: round next 3` for several. Several stop after a round in
   which someone fell or died, or that left a PC's round-end test open for its player. Each round's
   end comes as its own line.
-- **Fair warning first.** Before you move a round that rolls for a PC (Bleeding at 0 Wounds: Up in
-  Arms gives a 10% chance of death a round for each Bleeding), say the odds in one `> ` line and let
-  the players act. Never move rounds past a PC's chance to act.
+- **Fair warning first.** Before you move a round that costs a PC something (a Wound to Bleeding, Poisoned
+  or Ablaze) or rolls for them (Bleeding at 0 Wounds: Up in Arms gives a 10% chance of death a round for
+  each Bleeding), say what each round costs in one `> ` line and let the players act; the counter's line
+  names each PC who ticks, with their Wounds. Never move rounds past a PC's chance to act.
 - `> Do: round start <why>` opens it by your word when a test runs against the clock with nothing
   ticking; then it stays until `> Do: round end`. `> Do: round add <token>` puts someone on it. A
   counter code opened closes by itself once nothing on it ticks.

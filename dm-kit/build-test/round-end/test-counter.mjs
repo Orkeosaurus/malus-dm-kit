@@ -22,6 +22,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { fact, info, fail, finish, inPage, ev, table, sleep, j, reloadClaude } from "../foundry-automation/lib.mjs";
 import { play } from "../fresh-conversation/lib.mjs";
+import { dmTurns } from "../do-lines/do-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MOD = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator");
@@ -499,30 +500,39 @@ try {
       try { await ev(`MalusFight.ask("quiet", false)`, 20000); } catch {}
       const t = await t0();
       const b0 = await inPage(copyDo, { token: copy.token, wounds: 2, bleed: 1 });
-      const c = await inPage(waitCounter, { ...isOpen, ms: 8000 });
+      // the encounter is made first and its people put on it a moment later: wait for the PC on it (the rerun, 2026-11-26)
+      const c = await inPage(waitCounter, { ...isOpen, has: copy.name, ms: 8000 });
       fact("8", `${copy.name}: Wounds ${b0?.wounds}, ${j(b0?.conds)}; counter ${j(c)}`);
       check(!!c && c.on.some((x) => x.name === copy.name), `8. the counter opened with ${copy.name} on it`, c);
       const world0 = (await lookSince(t)).world;
       const pc = copy.name.replace(/\s*\(Tutorial\)$/i, "").split(/\s+/)[0];
       // the player's choice is theirs (Rule Zero): a DM giving fair warning first may ask again before it moves a round
-      // (the first PC step, 2026-11-26: it named the odds and asked); then the player says the PC waits all the same
+      // (the first PC step, 2026-11-26: it named the odds and asked); then the player says the PC waits all the same.
+      // The bridge's history holds the reply with its Do lines cut (the rerun, 2026-11-26), so the reply as the DM wrote it
+      // comes from its own transcript, and a move is also seen on the counter itself.
       const ROUND = /^\s*>\s*Do:\s*round\s+(next|on|move)\b/im;
-      const said = [];
+      const since = Date.now() - 5000, said = [];
+      const asWritten = (line) => dmTurns(since).filter((x) => x.prompt.includes(line))
+        .map((x) => x.requests.map((q) => q.text).join("\n")).join("\n\n").trim();
+      let movedIn = 0;
       for (const line of ["I leave the cut be for now. We wait here a few minutes for the others to catch up.",
         "I understand the risk. I still wait here and let it bleed for now."]) {
         const r = await play(line, { who: pc, user: copy.player });
-        console.log(`\n----- the DM's reply ${said.length + 1} -----\n${r.text || r.why}\n`);
+        const text = asWritten(line) || String(r.text ?? "");
+        console.log(`\n----- the DM's reply ${said.length + 1}, as written -----\n${text || r.why}\n`);
         check(r.ok, `8. the DM answered (turn ${said.length + 1})`, r.why);
-        said.push(String(r.text ?? ""));
-        if (!r.ok || ROUND.test(r.text ?? "")) break;
+        said.push(text);
+        // the reply's Do lines run after it is in: give them a moment to start moving the rounds
+        if (r.ok && (ROUND.test(text) || await inPage(moved, { round: c?.round ?? 1, ms: 20000 }, 30000))) movedIn = said.length;
+        if (!r.ok || movedIn) break;
         info("8. the DM warned and asked before moving the rounds: the player answers that the PC waits anyway");
       }
       const all = said.join("\n\n"), at = all.search(ROUND);
-      // the reply's Do lines run after it is in: wait for them to start moving the rounds, then for the rounds to end
-      if (at >= 0 && await inPage(moved, { round: c?.round ?? 1, ms: 30000 }, 40000)) await inPage(settled, { ms: 10 * 150000 }, 10 * 160000);
+      // then wait for the rounds it moved to end, before anything is swept away
+      if (movedIn && await inPage(moved, { round: c?.round ?? 1, ms: 30000 }, 40000)) await inPage(settled, { ms: 10 * 150000 }, 10 * 160000);
       const L = await lookSince(t);
       sayLook("8", L);
-      check(at >= 0, `8. the DM moved the rounds by a "> Do: round next" line (in reply ${said.findIndex((x) => ROUND.test(x)) + 1 || "none"})`, all.slice(0, 600));
+      check(movedIn > 0, `8. the DM moved the rounds by a "> Do: round next" line (in reply ${movedIn || "none"}${at < 0 && movedIn ? ", seen on the counter" : ""})`, all.slice(0, 600));
       const before = at >= 0 ? all.slice(0, at) : all;
       check(/bleed/i.test(before) && /(\d+\s*(%|per ?cent)|\bin \d+\b|chance|odds|wounds?|unconscious|round)/i.test(before),
         "8. it gave fair warning (the Bleeding and what it costs) before the line that moves the rounds", before.slice(-600));

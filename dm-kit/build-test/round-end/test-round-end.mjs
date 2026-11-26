@@ -380,7 +380,13 @@ try {
     const line2 = lineOf(r2), ft2 = rolled(line2, N.fear);
     check(!!ft2 || !a[N.fear].fear.length, "3. the Fear's test came again in round 2 (or the Fear was over)", line2);
     check(!r2.dialogs.length && Number(await closeThere(b[N.fear].uuid)) === 0, "3. no Fear window left in either GM window");
-    if (down.unconscious) {
+    // a death roll that clots its only Bleeding in round 1 leaves nothing to bleed in round 2 (the Build 2 PC step's
+    // rerun, 2026-11-26: "blood clots a little and loses 1 Bleeding Condition (Rolled99)" on the round 1 card)
+    const clot1 = (r1.msgs ?? []).find((m) => m.cond === "bleeding" && m.alias === N.down && /clots/i.test(m.now ?? ""));
+    if (down.unconscious && !(Number(down.bleeding) > 0) && clot1) {
+      check(!clot1.button, "5. RE Down's round 1 card was pressed, its death roll on it (a double: the blood clotted and its only Bleeding went, so no card in round 2)", clot1);
+      fact("5", `RE Down's round 1 card: ${clot1.now}`);
+    } else if (down.unconscious) {
       // the card speaks as the token (its speaker alias), and Up in Arms writes the death roll on it as "Bleeding Roll: N";
       // a double clots instead ("blood clots a little and loses 1 Bleeding Condition (Rolled66)", the Build 2 PC step)
       const dc = r2.msgs.find((m) => m.cond === "bleeding" && m.alias === N.down);

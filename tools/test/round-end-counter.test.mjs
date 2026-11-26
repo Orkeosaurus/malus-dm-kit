@@ -75,6 +75,11 @@ test("the round line's pure parts: how many rounds, why moving stops, the DM's l
   const o = K.openedLine({ scene: "The Inn", round: 4, on: ["Miri", "Bandit"], why: "Bandit is Bleeding", carried: true });
   assert.match(o, /^\[Round counter, from the DM Helper: open on "The Inn" at round 4, carrying on from the fight's count, because Bandit is Bleeding\. On it: Miri and Bandit\./);
   assert.match(o, /> Do: round next/);
+  assert.doesNotMatch(o, /Fair warning/, "no PC ticks: no warning asked");
+  const w = K.openedLine({ scene: "The Inn", round: 1, on: ["Miri"], why: "Miri is Bleeding", pcs: [{ name: "Miri", wounds: 3, max: 11,
+    ticks: [{ id: "bleeding", n: 2 }, { id: "fear", n: null }] }, { name: "Lambert", wounds: 9, max: 12, ticks: [] }] });
+  assert.match(w, /On it: Miri\. A PC ticks: Miri, 3 of 11 Wounds, Bleeding 2 and a Fear\. Fair warning first: /);
+  assert.doesNotMatch(w, /Lambert/, "a PC with nothing ticking is not named");
   assert.equal(K.closedLine({ round: 3, why: "nothing on it ticks any more" }), "[Round counter, from the DM Helper: closed after round 3: nothing on it ticks any more.]");
   assert.match(K.stoppedLine({ moved: 2, asked: 5, round: 3, why: "Bandit died" }), /moved 2 of the 5 rounds you asked for and stopped at round 3: Bandit died/);
   assert.equal(K.startAnswer({ round: 1, on: ["Miri", "Gundrik"] }), "ok: Round 1. On it: Miri and Gundrik.");
@@ -98,16 +103,21 @@ globalThis.fetch = async (url, o) => { posted.push({ url, body: JSON.parse(o.bod
 
 let n = 0;
 function effect(id, value = 1) { return { conditionId: id, conditionValue: value, isCondition: true, isNumberedCondition: typeof value === "number", name: id, _source: {} }; }
-function actor(name, { type = "npc", owners = [], conds = [] } = {}) {
+function actor(name, { type = "npc", owners = [], conds = [], wounds = 12, max = 12 } = {}) {
   return { id: `a${++n}`, name, type, documentName: "Actor", effects: conds.map(([c, v]) => effect(c, v)), items: [],
+    system: { status: { wounds: { value: wounds, max } } },
     hasPlayerOwner: owners.length > 0, testUserPermission: (u) => owners.includes(u.id), getFlag: () => undefined, isToken: false };
 }
 const token = (a, extra = {}) => ({ id: `t${++n}`, name: a.name, actor: a, actorId: a.id, actorLink: true, hidden: false, ...extra });
 const made = [];   // what each encounter was created with (Foundry's _onCreate throws for one made already started)
+// every encounter update with its options; warhammer-lib 3.5.1 (src/hooks/combat.js) runs its start of a fight on an update
+// of {round: 1, turn: 0} with no direction, and fails when nobody is on the encounter yet
+const updates = [];
+const libStartsFight = (d, o) => d.round == 1 && d.turn == 0 && !o?.direction;
 class Combat {
   static async create(d) { made.push(d); const c = new Combat(d); globalThis.game.combats.push(c); fire("createCombat", c); return c; }
   constructor(d) {
-    Object.assign(this, { id: `C${++n}`, round: d.round ?? 0, turn: d.turn ?? 0, flags: d.flags ?? {}, sceneId: d.scene, active: !!d.active,
+    Object.assign(this, { id: `C${++n}`, round: d.round ?? 0, turn: d.turn ?? null, flags: d.flags ?? {}, sceneId: d.scene, active: !!d.active,
       combatants: coll([]), steps: 0 });
   }
   get started() { return this.round > 0; }
@@ -123,19 +133,20 @@ class Combat {
     fire("createCombatant", made[0]);
     return made;
   }
-  async update(d) {
+  async update(d, o = {}) {
+    updates.push({ id: this.id, d, o, people: this.combatants.length });
     for (const [k, v] of Object.entries(d)) {
       if (k.startsWith("flags.")) {
         const [, s, f] = k.split(".");
         (this.flags[s] ??= {})[f] = v;
       } else this[k] = v;
     }
-    fire("updateCombat", this, d);
+    fire("updateCombat", this, d, o);
   }
   async nextTurn() {
     this.steps++;
-    if (this.turn + 1 >= this.turns.length) { this.previous = { round: this.round }; this.round += 1; this.turn = 0; fire("updateCombat", this, { round: this.round, turn: 0 }); }
-    else { this.turn += 1; fire("updateCombat", this, { turn: this.turn }); }
+    if ((this.turn ?? -1) + 1 >= this.turns.length) { this.previous = { round: this.round }; this.round += 1; this.turn = 0; fire("updateCombat", this, { round: this.round, turn: 0 }); }
+    else { this.turn = (this.turn ?? -1) + 1; fire("updateCombat", this, { turn: this.turn }); }
   }
   async delete() { const cs = globalThis.game.combats; cs.splice(cs.indexOf(this), 1); fire("deleteCombat", this); }
 }
@@ -189,15 +200,21 @@ test("something ticks on an NPC outside a fight: the counter opens at round 1 wi
 });
 
 test("the counter is made unstarted and then moved to its round; a PC in the game who ticks is on it once", async () => {
-  const gundrik = actor("Gundrik", { type: "character", owners: ["sable"], conds: [["bleeding", 1]] });
+  const gundrik = actor("Gundrik", { type: "character", owners: ["sable"], conds: [["bleeding", 1]], wounds: 2, max: 14 });
   setWorld({ tokens: [token(gundrik)] });
   init();
   made.length = 0;
+  updates.length = 0;
   fire("createActiveEffect", { ...gundrik.effects[0], parent: gundrik });
-  assert.ok(await until(() => counter()));
+  assert.ok(await until(() => counter() && counter().combatants.length));
   assert.ok(!(made[0].round > 0), "created with no round: Foundry's _onCreate reads a previous state a new encounter lacks");
   assert.equal(counter().round, 1);
+  assert.equal(counter().turn, 0);
+  const mine = updates.filter((u) => u.id === counter().id);
+  assert.ok(mine.length && !mine.some((u) => libStartsFight(u.d, u.o)), `no update the library takes for a fight starting: ${JSON.stringify(mine)}`);
   assert.deepEqual(counter().combatants.map((cb) => cb.name), ["Gundrik"], "in the PCs and in those who tick, on it once");
+  assert.ok(await until(() => roundLines().length));
+  assert.match(roundLines()[0], /A PC ticks: Gundrik, 2 of 14 Wounds, Bleeding\. Fair warning first: before a line moves a round, say in one "> " line what each round costs them/);
   assert.ok(await until(() => globalThis.MalusRounds.strip() === "Round 1 · Gundrik: Bleeding"), globalThis.MalusRounds.strip());
   gundrik.effects = [];
   fire("deleteActiveEffect", { conditionId: "bleeding", parent: gundrik });
