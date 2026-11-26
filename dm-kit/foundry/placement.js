@@ -1,0 +1,880 @@
+// Token and prop placement (token placement Build 1, 2026-11-26; brief project-files/briefs/token-placement.md,
+// spec issue #2). Tokens and props land where the story and the picture say they are, on any map: the innkeeper
+// behind the bar, horses in the pen, a guard beside the door, a notice board flat on a wall. Nothing stands on a
+// wall, on furniture, on another token or off the map.
+//
+// A PURE engine: plain data in, plain data out, no Foundry. scene-maker.js loads it the way it loads
+// scene-maker-dungeon.js (fetch, then new Function) and hands it a scene as data; tools/test/placement.test.mjs
+// proves it in node. GENERIC: it knows no campaign, adventure or map. What a map holds comes from its marks
+// (map-catalogue.json, or written by make and build) and from the scene's own walls, doors, tokens and props.
+//
+// Units: scene pixels. A point is a token's CENTRE. `size` is a token's width in squares.
+//
+//   const P = MalusPlacement.prepare(map)       map: see prepare() below
+//   P.free(p, size)            -> [] when a token of that size can stand there, else the reasons
+//   P.room(p)                  -> the room's name (marks name rooms; others get words from their neighbours)
+//   P.describe(p)              -> "behind the bar, taproom"
+//   P.nearestFree(anchor, n, size, opts)  -> n points, nearest first (spread: through the area instead)
+//   P.unseen(from[], opts)     -> points no `from` point can see
+//   P.route(a, b, size, opts)  -> { ok, path, yards, doors } | { ok: false, why, doors? }
+//   P.wallSnap(p, w, depth)    -> { x, y, rot, wall } flat against the nearest wall | { error }
+//   P.findings()               -> every token (and prop) in a wrong place, with why
+//   P.place(req, roles)        -> the points for a cast or a move: { points: [{x, y, words}], note, error }
+
+(function (root) {
+"use strict";
+
+const OPEN = 1, LOCKED = 2;                  // Foundry's door states: 0 closed, 1 open, 2 locked
+const lc = s => String(s ?? "").trim().toLowerCase();
+const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+const PREP = /^(by|behind|at|in|on|outside|inside|near|beside|under|before|against|round|around|next to)\b/;
+
+// ---------- geometry ----------
+function segDist(p, c) {
+  const [x1, y1, x2, y2] = c, dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+  let t = L ? ((p.x - x1) * dx + (p.y - y1) * dy) / L : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p.x - (x1 + t * dx), p.y - (y1 + t * dy));
+}
+// do segments p-q and a-b cross (touching counts)?
+function segCross(p, q, a, b) {
+  const o = (u, v, w) => { const s = (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x); return Math.abs(s) < 1e-9 ? 0 : Math.sign(s); };
+  const on = (u, v, w) => Math.min(u.x, v.x) - 1e-9 <= w.x && w.x <= Math.max(u.x, v.x) + 1e-9 && Math.min(u.y, v.y) - 1e-9 <= w.y && w.y <= Math.max(u.y, v.y) + 1e-9;
+  const o1 = o(p, q, a), o2 = o(p, q, b), o3 = o(a, b, p), o4 = o(a, b, q);
+  if (o1 !== o2 && o3 !== o4) return true;
+  return (o1 === 0 && on(p, q, a)) || (o2 === 0 && on(p, q, b)) || (o3 === 0 && on(a, b, p)) || (o4 === 0 && on(a, b, q));
+}
+// do p-q and a-b cross properly (not just touch at an end)?
+function segCrossStrict(p, q, a, b) {
+  const s = (u, v, w) => (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x);
+  const d1 = s(a, b, p), d2 = s(a, b, q), d3 = s(p, q, a), d4 = s(p, q, b);
+  return ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9));
+}
+const wallPts = c => [{ x: c[0], y: c[1] }, { x: c[2], y: c[3] }];
+function inPoly(p, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+// 0 inside the polygon, else the distance to its edge
+function polyDist(p, poly) {
+  if (inPoly(p, poly)) return 0;
+  let d = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) d = Math.min(d, segDist(p, [poly[j].x, poly[j].y, poly[i].x, poly[i].y]));
+  return d;
+}
+// a rectangle w x h centred on (x, y), turned by rot degrees, as four corners
+function boxPoly(x, y, w, h, rot = 0) {
+  const r = rot * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  return [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([u, v]) => ({ x: x + u * c - v * s, y: y + u * s + v * c }));
+}
+function polyHitsSeg(poly, c) {
+  const [a, b] = wallPts(c);
+  if (inPoly(a, poly) || inPoly(b, poly)) return true;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if (segCross(poly[j], poly[i], a, b)) return true;
+  return false;
+}
+function shrinkPoly(poly, k) {
+  const cx = poly.reduce((s, p) => s + p.x, 0) / poly.length, cy = poly.reduce((s, p) => s + p.y, 0) / poly.length;
+  return poly.map(p => ({ x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k }));
+}
+function compass(from, to) {     // y grows southward
+  const a = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
+  return ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][((Math.round(a / 45) % 8) + 8) % 8];
+}
+// a seeded shuffle, so a spread is the same every time for the same request
+function shuffled(list, seed) {
+  let s = (seed >>> 0) || 1;
+  const r = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+// ---------- the map ----------
+// map = {
+//   bounds: {x, y, w, h}            the scene's picture in scene pixels (sceneX, sceneY, sceneWidth, sceneHeight)
+//   size: 100, yards: 2             pixels and yards a square
+//   walls:  [{id, c: [x1, y1, x2, y2], move, sight, door, ds, name?, group?}]   move/sight: true when they block
+//   solids: [{poly: [{x, y}], name?}]   furniture nobody stands on (marks, a made map's things, prop tiles)
+//   props:  [{id, kind, poly, walk?, mount?, group?, name?}]   prop tiles, for findings (and solids unless walk)
+//   tokens: [{id, name, x, y, w, h, pc?, mine?, hidden?}]       x, y the centre; w, h in pixels
+//   rooms:  [{name, at: {x, y}}]    one point inside each enclosed room worth naming
+//   areas:  [{name, poly}]          named open ground (first match wins)
+//   spots:  [{name, at, kind?, cap?, size?, seats?: [{x, y}]}]
+//   ways:   [{name, at}]            ways in
+//   marked: true when the map's furniture is known
+// }
+function prepare(map) {
+  const B = map.bounds, S = Number(map.size) || 100, YD = Number(map.yards) || 2;
+  const cs = S / 4, nx = Math.max(1, Math.ceil(B.w / cs)), ny = Math.max(1, Math.ceil(B.h / cs)), N = nx * ny;
+  const cell = (x, y) => { const i = Math.floor((x - B.x) / cs), j = Math.floor((y - B.y) / cs); return (i < 0 || j < 0 || i >= nx || j >= ny) ? -1 : j * nx + i; };
+  const centre = k => ({ x: B.x + ((k % nx) + 0.5) * cs, y: B.y + (Math.floor(k / nx) + 0.5) * cs });
+  const P = { bounds: B, size: S, yards: YD, marked: !!map.marked };
+
+  const walls = (map.walls ?? []).map((w, idx) => ({ idx, id: w.id ?? `w${idx}`, c: w.c.map(Number), move: w.move !== false, sight: w.sight !== false,
+    door: Number(w.door) || 0, ds: Number(w.ds) || 0, name: w.name ?? null, group: w.group ?? null }));
+  const feet = w => w.move && !(w.door && w.ds === OPEN);
+  const props = (map.props ?? []).map(p => ({ ...p, poly: p.poly.map(q => ({ x: q.x, y: q.y })) }));
+  const solids = [...(map.solids ?? []).map(s => ({ name: s.name ?? null, poly: s.poly })), ...props.filter(p => !p.walk).map(p => ({ name: p.name ?? p.kind, poly: p.poly, prop: p.id }))];
+  solids.forEach(s => { s.box = s.poly.reduce((b, q) => ({ x0: Math.min(b.x0, q.x), y0: Math.min(b.y0, q.y), x1: Math.max(b.x1, q.x), y1: Math.max(b.y1, q.y) }), { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }); });
+  let tokens = (map.tokens ?? []).map(t => ({ ...t, r: Math.max(Number(t.w) || S, Number(t.h) || S) / 2 }));
+  const rooms = map.rooms ?? [], areas = map.areas ?? [], ways = map.ways ?? [];
+  const spots = (map.spots ?? []).map(s => ({ ...s, kind: s.kind ? lc(s.kind) : null, seats: s.seats ?? null }));
+
+  // ---- walls laid on the grid ----
+  // roomWall: every cell a wall that stops feet passes through, doors included whatever their state: rooms are
+  // bounded by walls and doors, so a room keeps its name when its door opens. stepWall: the same with open doors left
+  // out (where feet can go now). nearWall/nearDoor: cells whose centre is within a person's half-width of a wall, for
+  // routes. A diagonal run of touched cells still stops a 4-way flood.
+  const roomWall = new Uint8Array(N), stepWall = new Uint8Array(N), nearWall = new Uint8Array(N);
+  const doorAt = new Map(), nearDoor = new Map();
+  const add = (m, k, v) => { const l = m.get(k); if (l) { if (!l.includes(v)) l.push(v); } else m.set(k, [v]); };
+  const RCLEAR = S * 0.3;
+  for (const w of walls) {
+    if (!w.move) continue;
+    const [x1, y1, x2, y2] = w.c, L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(L / (cs / 4)));
+    for (let s = 0; s <= n; s++) {
+      const k = cell(x1 + (x2 - x1) * s / n, y1 + (y2 - y1) * s / n);
+      if (k < 0) continue;
+      roomWall[k] = 1;
+      if (w.door) add(doorAt, k, w.idx); else stepWall[k] = 1;
+    }
+    const i0 = Math.max(0, Math.floor((Math.min(x1, x2) - RCLEAR - B.x) / cs)), i1 = Math.min(nx - 1, Math.floor((Math.max(x1, x2) + RCLEAR - B.x) / cs));
+    const j0 = Math.max(0, Math.floor((Math.min(y1, y2) - RCLEAR - B.y) / cs)), j1 = Math.min(ny - 1, Math.floor((Math.max(y1, y2) + RCLEAR - B.y) / cs));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * nx + i;
+      if (segDist(centre(k), w.c) >= RCLEAR) continue;
+      if (w.door) add(nearDoor, k, w.idx); else nearWall[k] = 1;
+    }
+  }
+  const stepBlocked = k => stepWall[k] === 1 || (doorAt.get(k) ?? []).some(i => walls[i].ds !== OPEN);
+  // furniture for routes: a cell whose centre is on a solid or close to it
+  const nearSolid = new Uint8Array(N), SCLEAR = S * 0.2;
+  for (const s of solids) {
+    const i0 = Math.max(0, Math.floor((s.box.x0 - SCLEAR - B.x) / cs)), i1 = Math.min(nx - 1, Math.floor((s.box.x1 + SCLEAR - B.x) / cs));
+    const j0 = Math.max(0, Math.floor((s.box.y0 - SCLEAR - B.y) / cs)), j1 = Math.min(ny - 1, Math.floor((s.box.y1 + SCLEAR - B.y) / cs));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * nx + i; if (polyDist(centre(k), s.poly) < SCLEAR) nearSolid[k] = 1; }
+  }
+
+  // ---- rooms: a 4-way flood over the cells no wall or door passes through ----
+  const region = new Int32Array(N).fill(-1), regions = [];
+  for (let k0 = 0; k0 < N; k0++) {
+    if (roomWall[k0] || region[k0] >= 0) continue;
+    const id = regions.length, info = { id, count: 0, edge: false, sx: 0, sy: 0, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, name: null };
+    regions.push(info);
+    const stack = [k0]; region[k0] = id;
+    while (stack.length) {
+      const k = stack.pop(), i = k % nx, j = (k / nx) | 0, c = centre(k);
+      info.count++; info.sx += c.x; info.sy += c.y;
+      info.x0 = Math.min(info.x0, c.x); info.x1 = Math.max(info.x1, c.x); info.y0 = Math.min(info.y0, c.y); info.y1 = Math.max(info.y1, c.y);
+      if (i === 0 || j === 0 || i === nx - 1 || j === ny - 1) info.edge = true;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const a = i + di, b = j + dj;
+        if (a < 0 || b < 0 || a >= nx || b >= ny) continue;
+        const q = b * nx + a;
+        if (!roomWall[q] && region[q] < 0) { region[q] = id; stack.push(q); }
+      }
+    }
+  }
+  regions.forEach(r => { r.cx = r.sx / r.count; r.cy = r.sy / r.count; r.area = r.count * cs * cs; });
+  // a point on a wall line belongs to the nearest room cell
+  function regionAt(p) {
+    const k = cell(p.x, p.y);
+    if (k < 0) return -1;
+    if (region[k] >= 0) return region[k];
+    const i0 = k % nx, j0 = (k / nx) | 0;
+    let best = -1, bd = Infinity;
+    for (let j = j0 - 2; j <= j0 + 2; j++) for (let i = i0 - 2; i <= i0 + 2; i++) {
+      if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
+      const q = j * nx + i; if (region[q] < 0) continue;
+      const d = dist(centre(q), p); if (d < bd) { bd = d; best = region[q]; }
+    }
+    return best;
+  }
+  for (const r of rooms) { const id = regionAt(r.at); if (id >= 0 && !regions[id].name) regions[id].name = r.name; }
+  const named = regions.filter(r => r.name);
+  const outside = id => id >= 0 && regions[id].edge;
+  // the biggest room indoors (a room that does not reach the map's edge), else the biggest of all
+  const tiny = r => r.area < S * S * 2;
+  const biggest = () => {
+    const inside = regions.filter(r => !r.edge && !tiny(r)).sort((a, b) => b.count - a.count);
+    return (inside[0] ?? [...regions].sort((a, b) => b.count - a.count)[0])?.id ?? -1;
+  };
+  function roomName(id) {
+    if (id < 0) return "off the map";
+    const r = regions[id];
+    if (r.name) return r.name;
+    if (r.edge && !named.some(x => x.edge)) return "outside";
+    const c = { x: r.cx, y: r.cy };
+    const near = named.map(x => ({ x, d: Math.hypot(x.cx - c.x, x.cy - c.y) })).sort((a, b) => a.d - b.d)[0];
+    if (near) return `the ${r.edge ? "ground" : "room"} ${compass({ x: near.x.cx, y: near.x.cy }, c)} of the ${near.x.name}`;
+    const mid = { x: B.x + B.w / 2, y: B.y + B.h / 2 };
+    return Math.hypot(c.x - mid.x, c.y - mid.y) < Math.min(B.w, B.h) / 6 ? "the middle room" : `the ${compass(mid, c)} room`;
+  }
+  const areaAt = p => areas.find(a => inPoly(p, a.poly)) ?? null;
+
+  // ---- doors ----
+  const doors = walls.filter(w => w.door);
+  function doorGeo(d) {
+    const [x1, y1, x2, y2] = d.c, L = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const t = { x: (x2 - x1) / L, y: (y2 - y1) / L };
+    return { mid: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 }, t, n: { x: -t.y, y: t.x }, L };
+  }
+  const doorName = d => d.name ?? `the door ${compass({ x: B.x + B.w / 2, y: B.y + B.h / 2 }, doorGeo(d).mid)} on the map`;
+
+  // ---- tokens ----
+  function free(p, size = 1, o = {}) {
+    const r = size * S / 2, why = [];
+    if (p.x - r * 0.9 < B.x || p.y - r * 0.9 < B.y || p.x + r * 0.9 > B.x + B.w || p.y + r * 0.9 > B.y + B.h) why.push("off the map");
+    for (const w of walls) if (feet(w) && segDist(p, w.c) < r * 0.8) { why.push(w.door ? `in the ${w.ds === LOCKED ? "locked " : ""}doorway${w.name ? ` (${w.name})` : ""}` : "on a wall"); break; }
+    if (!o.onFurniture) for (const s of solids) {
+      if (p.x < s.box.x0 - r || p.x > s.box.x1 + r || p.y < s.box.y0 - r || p.y > s.box.y1 + r) continue;
+      if (polyDist(p, s.poly) < r * 0.7) { why.push(`on furniture${s.name ? ` (${s.name})` : ""}`); break; }
+    }
+    for (const t of tokens) {
+      if (o.ignore?.has?.(t.id)) continue;
+      if (dist(p, t) < (r + t.r) * 0.85) { why.push(`on ${t.name ?? "another token"}`); break; }
+    }
+    for (const t of o.taken ?? []) if (dist(p, t) < (r + (t.r ?? S / 2)) * 0.85) { why.push("on another one placed now"); break; }
+    return why;
+  }
+  // the nearest cell feet can stand in, from p (a point on a wall line has none of its own)
+  function startCell(p) {
+    const k = cell(Math.min(B.x + B.w - 1, Math.max(B.x, p.x)), Math.min(B.y + B.h - 1, Math.max(B.y, p.y)));
+    if (k >= 0 && !stepBlocked(k)) return k;
+    const i0 = k % nx, j0 = (k / nx) | 0;
+    let best = -1, bd = Infinity;
+    for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) {
+      if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
+      const q = j * nx + i; if (stepBlocked(q)) continue;
+      const d = dist(centre(q), p); if (d < bd) { bd = d; best = q; }
+    }
+    return best;
+  }
+  // every cell feet can reach from k, by steps, with how many steps (8-way, no corner cutting)
+  function reach(k0, maxSteps) {
+    const D = new Int32Array(N).fill(-1), order = [];
+    if (k0 < 0) return { D, order };
+    D[k0] = 0; order.push(k0);
+    for (let h = 0; h < order.length; h++) {
+      const k = order[h], i = k % nx, j = (k / nx) | 0, d = D[k];
+      if (d >= maxSteps) continue;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const a = i + di, b = j + dj;
+        if (a < 0 || b < 0 || a >= nx || b >= ny) continue;
+        const q = b * nx + a;
+        if (D[q] >= 0 || stepBlocked(q)) continue;
+        if (di && dj && (stepBlocked(j * nx + a) || stepBlocked(b * nx + i))) continue;
+        D[q] = d + 1; order.push(q);
+      }
+    }
+    return { D, order };
+  }
+  // n free points near an anchor, nearest first and in the anchor's room first; spread: through the area, with a
+  // square and a half between people. o: {region, poly, spread, gap (squares), taken, ignore, maxSq, seed, loose}
+  function nearestFree(anchor, n = 1, size = 1, o = {}) {
+    const k0 = startCell(anchor), home = regionAt(anchor);
+    const { D, order } = reach(k0, Math.round((o.maxSq ?? 24) * 4));
+    let cand = [];
+    const lat = size % 2 === 1 ? 2 : 2;                  // a half square lattice
+    if (!o.spread && !free(anchor, size, o).length && (o.region == null || regionAt(anchor) === o.region) && (!o.poly || inPoly(anchor, o.poly))) cand.push({ x: anchor.x, y: anchor.y, k: k0 });
+    for (const k of order) {
+      const i = k % nx, j = (k / nx) | 0;
+      if (i % lat || j % lat) continue;
+      const c = centre(k);
+      if (o.region != null && region[k] !== o.region && regionAt(c) !== o.region) continue;
+      if (o.poly && !inPoly(c, o.poly)) continue;
+      cand.push({ x: c.x, y: c.y, k });
+    }
+    if (o.spread) cand = shuffled(cand, o.seed ?? hash(`${anchor.x},${anchor.y},${n}`));
+    else cand.sort((a, b) => ((o.roomFirst !== false && regionAt(a) !== home) - (o.roomFirst !== false && regionAt(b) !== home)) || dist(a, anchor) - dist(b, anchor));
+    const gap = (o.gap ?? (o.spread ? 1.5 : 0)) * S, picks = [], taken = [...(o.taken ?? [])];
+    for (const c of cand) {
+      if (picks.length >= n) break;
+      if (free(c, size, { ...o, taken }).length) continue;
+      if (gap && [...picks, ...(o.avoid ?? [])].some(q => dist(q, c) < gap)) continue;
+      const pt = { x: c.x, y: c.y, r: size * S / 2 };
+      picks.push(pt); taken.push(pt);
+    }
+    if (picks.length < n && o.loose) {           // nowhere reachable: rings round the anchor, as a last resort
+      for (let ring = 1; ring <= 12 && picks.length < n; ring++) {
+        const k = Math.max(8, Math.round(2 * Math.PI * ring));
+        for (let s = 0; s < k && picks.length < n; s++) {
+          const a = s / k * 2 * Math.PI, c = { x: anchor.x + Math.cos(a) * ring * S * 0.75, y: anchor.y + Math.sin(a) * ring * S * 0.75 };
+          if (!free(c, size, { ...o, taken }).length) { const pt = { ...c, r: size * S / 2 }; picks.push(pt); taken.push(pt); }
+        }
+      }
+    }
+    return picks.map(({ x, y, r }) => ({ x, y, r }));
+  }
+  // can a straight line from p to q be seen along (sight-blocking walls and closed doors stop it)?
+  function clearSight(p, q) {
+    for (const w of walls) {
+      if (!w.sight || (w.door && w.ds === OPEN)) continue;
+      const [a, b] = wallPts(w.c);
+      if (segCross(p, q, a, b)) return false;
+    }
+    return true;
+  }
+  // free points that no `from` point can see (the token's middle and four points round it), nearest the anchor first
+  function unseen(from, o = {}) {
+    const size = o.size ?? 1, r = size * S * 0.35, n = o.n ?? 1;
+    const anchor = o.anchor ?? (from.length ? { x: from.reduce((s, p) => s + p.x, 0) / from.length, y: from.reduce((s, p) => s + p.y, 0) / from.length } : { x: B.x + B.w / 2, y: B.y + B.h / 2 });
+    const hidden = c => from.every(f => [c, { x: c.x - r, y: c.y - r }, { x: c.x + r, y: c.y - r }, { x: c.x + r, y: c.y + r }, { x: c.x - r, y: c.y + r }].every(q => !clearSight(f, q)));
+    const k0 = startCell(anchor), { D, order } = reach(k0, 400);
+    const picks = [], taken = [...(o.taken ?? [])];
+    let pool = order.filter(k => (k % nx) % 2 === 0 && ((k / nx) | 0) % 2 === 0).map(k => ({ ...centre(k), k }));
+    if (o.region != null) pool = pool.filter(c => region[c.k] === o.region);
+    pool = pool.filter(c => from.every(f => dist(f, c) > S * 2));
+    pool.sort((a, b) => dist(a, anchor) - dist(b, anchor));
+    for (const c of pool) {
+      if (picks.length >= n) break;
+      if (free(c, size, { ...o, taken }).length || !hidden(c)) continue;
+      const pt = { x: c.x, y: c.y, r: size * S / 2 }; picks.push(pt); taken.push(pt);
+    }
+    return picks.map(({ x, y, r }) => ({ x, y, r }));
+  }
+
+  // ---- routes: A* on the quarter-square grid, round walls, closed doors and furniture ----
+  // o: {throughClosed (a closed, unlocked door is passable: the walker opens it), key (a locked one too, with
+  // throughClosed), blockers: [token ids that block the way], ignore: [token ids], ignoreSolids}
+  function route(a, b, size = 1, o = {}) {
+    const blockerCells = new Set();
+    for (const id of o.blockers ?? []) {
+      const t = tokens.find(x => x.id === id); if (!t) continue;
+      const rr = t.r + S * 0.25;
+      for (let j = Math.floor((t.y - rr - B.y) / cs); j <= Math.floor((t.y + rr - B.y) / cs); j++)
+        for (let i = Math.floor((t.x - rr - B.x) / cs); i <= Math.floor((t.x + rr - B.x) / cs); i++) {
+          if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
+          const k = j * nx + i; if (dist(centre(k), t) < rr) blockerCells.add(k);
+        }
+    }
+    const doorOk = i => { const w = walls[i]; return w.ds === OPEN || (o.throughClosed && (w.ds !== LOCKED || o.key)); };
+    const blocked = k => nearWall[k] === 1 || (!o.ignoreSolids && nearSolid[k] === 1) || blockerCells.has(k) || (nearDoor.get(k) ?? []).some(i => !doorOk(i));
+    const nearestOpen = (p, R) => {
+      const k = cell(p.x, p.y);
+      if (k >= 0 && !blocked(k)) return k;
+      const i0 = Math.floor((p.x - B.x) / cs), j0 = Math.floor((p.y - B.y) / cs);
+      let best = -1, bd = Infinity;
+      for (let j = j0 - R; j <= j0 + R; j++) for (let i = i0 - R; i <= i0 + R; i++) {
+        if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
+        const q = j * nx + i; if (blocked(q)) continue;
+        // the step from p to that cell must not cross a wall that stops feet
+        const c = centre(q);
+        if (walls.some(w => feet(w) && segCross(p, c, ...wallPts(w.c)))) continue;
+        const d = dist(c, p); if (d < bd) { bd = d; best = q; }
+      }
+      return best;
+    };
+    const s = nearestOpen(a, 6), g = nearestOpen(b, 6);
+    if (s < 0) return { ok: false, why: "it is hemmed in where it stands" };
+    if (g < 0) return { ok: false, why: "nobody can stand there" };
+    // A* (octile), no corner cutting
+    const G = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+    const heap = [];
+    const push = (k, f) => { heap.push([f, k]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    const gi = g % nx, gj = (g / nx) | 0;
+    const h = k => { const dx = Math.abs(k % nx - gi), dy = Math.abs(((k / nx) | 0) - gj); return (dx + dy) + (Math.SQRT2 - 2) * Math.min(dx, dy); };
+    G[s] = 0; push(s, h(s));
+    let found = false;
+    while (heap.length) {
+      const [, k] = pop();
+      if (closed[k]) continue;
+      closed[k] = 1;
+      if (k === g) { found = true; break; }
+      const i = k % nx, j = (k / nx) | 0;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const x = i + di, y = j + dj;
+        if (x < 0 || y < 0 || x >= nx || y >= ny) continue;
+        const q = y * nx + x;
+        if (closed[q] || blocked(q)) continue;
+        if (di && dj && (blocked(j * nx + x) || blocked(y * nx + i))) continue;
+        const ng = G[k] + (di && dj ? Math.SQRT2 : 1);
+        if (ng < G[q]) { G[q] = ng; from[q] = k; push(q, ng + h(q)); }
+      }
+    }
+    if (!found) {
+      // why not: a door in the way (closed or locked), a token in the way, or walled off
+      if (!o.throughClosed || !o.key) {
+        const alt = route(a, b, size, { ...o, throughClosed: true, key: true });
+        if (alt.ok) {
+          const shut = alt.doors.filter(d => d.ds !== OPEN);
+          const locked = shut.find(d => d.ds === LOCKED);
+          const first = (o.throughClosed ? locked : shut[0]) ?? shut[0];
+          if (first) return { ok: false, why: `${first.name ?? "a door"} is ${first.ds === LOCKED ? "locked" : "closed"}`, door: first, doors: shut };
+        }
+      }
+      if ((o.blockers ?? []).length) {
+        const alt = route(a, b, size, { ...o, blockers: [] });
+        if (alt.ok) return { ok: false, why: "someone stands in the only way through" };
+      }
+      return { ok: false, why: "it is walled off from there" };
+    }
+    const raw = [];
+    for (let k = g; k >= 0; k = from[k]) raw.push(k);
+    raw.reverse();
+    // pull the string: keep a corner only where the straight line would leave the open cells
+    const lineOk = (p, q) => {
+      const L = dist(p, q), n = Math.max(1, Math.ceil(L / (cs / 2)));
+      for (let s2 = 1; s2 < n; s2++) { const k = cell(p.x + (q.x - p.x) * s2 / n, p.y + (q.y - p.y) * s2 / n); if (k < 0 || blocked(k)) return false; }
+      return true;
+    };
+    const pts = [{ x: a.x, y: a.y }, ...raw.map(centre), { x: b.x, y: b.y }];
+    const path = [pts[0]];
+    let i = 0;
+    while (i < pts.length - 1) {
+      let j = pts.length - 1;
+      while (j > i + 1 && !lineOk(pts[i], pts[j])) j--;
+      path.push(pts[j]); i = j;
+    }
+    const doorsOn = [];
+    for (let q = 1; q < path.length; q++) {
+      const hits = doors.map(d => {
+        const [u, v] = wallPts(d.c);
+        if (!segCross(path[q - 1], path[q], u, v)) return null;
+        const L = dist(path[q - 1], path[q]) || 1;
+        return { d, t: segDist(path[q - 1], [u.x, u.y, v.x, v.y]) / L };
+      }).filter(Boolean).sort((x, y) => x.t - y.t);
+      for (const { d } of hits) if (!doorsOn.some(x => x.id === d.id)) doorsOn.push({ id: d.id, name: d.name, ds: d.ds, c: d.c });
+    }
+    let len = 0; for (let q = 1; q < path.length; q++) len += dist(path[q - 1], path[q]);
+    return { ok: true, path, yards: Math.round(len / S * YD * 10) / 10, doors: doorsOn };
+  }
+
+  // ---- props flat against a wall ----
+  // walls that stand in one straight line and touch are one run (Foundry cuts long walls into pieces)
+  const runs = (() => {
+    const list = walls.filter(w => !w.door && (w.move || w.sight) && Math.hypot(w.c[2] - w.c[0], w.c[3] - w.c[1]) > 1);
+    const up = list.map((_, i) => i), root2 = i => (up[i] === i ? i : (up[i] = root2(up[i])));
+    const dir = w => { const L = Math.hypot(w.c[2] - w.c[0], w.c[3] - w.c[1]); return { x: (w.c[2] - w.c[0]) / L, y: (w.c[3] - w.c[1]) / L }; };
+    const offLine = (w, p) => { const d = dir(w); return Math.abs((p.x - w.c[0]) * d.y - (p.y - w.c[1]) * d.x); };
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j], da = dir(a), db = dir(b);
+      if (Math.abs(da.x * db.y - da.y * db.x) > 0.02) continue;
+      const [b1, b2] = wallPts(b.c);
+      if (offLine(a, b1) > 2 || offLine(a, b2) > 2) continue;
+      const ta = [0, Math.hypot(a.c[2] - a.c[0], a.c[3] - a.c[1])];
+      const tb = [b1, b2].map(p => (p.x - a.c[0]) * da.x + (p.y - a.c[1]) * da.y).sort((x, y) => x - y);
+      if (tb[0] > ta[1] + 3 || tb[1] < ta[0] - 3) continue;
+      up[root2(i)] = root2(j);
+    }
+    const groups = new Map();
+    list.forEach((w, i) => { const r = root2(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(w); });
+    return [...groups.values()].map(ws => {
+      const a = ws[0], d = dir(a), o = { x: a.c[0], y: a.c[1] };
+      const ts = ws.flatMap(w => wallPts(w.c).map(p => (p.x - o.x) * d.x + (p.y - o.y) * d.y));
+      const t0 = Math.min(...ts), t1 = Math.max(...ts);
+      return { walls: ws, ids: ws.map(w => w.id), o: { x: o.x + d.x * t0, y: o.y + d.y * t0 }, d, len: t1 - t0 };
+    });
+  })();
+  // a prop w x depth px flat against the nearest wall within maxD (3 yards), on p's side, its long edge along the
+  // wall, not past the run's end (a corner), not over a door, another wall or a token
+  function wallSnap(p, w, depth, o = {}) {
+    const maxD = o.maxD ?? 1.5 * S;
+    const cands = runs.map(rn => {
+      const t = (p.x - rn.o.x) * rn.d.x + (p.y - rn.o.y) * rn.d.y;
+      const tc = Math.max(0, Math.min(rn.len, t));
+      const q = { x: rn.o.x + rn.d.x * tc, y: rn.o.y + rn.d.y * tc };
+      return { rn, t, dd: dist(p, q) };
+    }).filter(c => c.dd <= maxD && c.rn.len >= w).sort((a, b) => a.dd - b.dd);
+    for (const { rn, t } of cands) {
+      let n = { x: -rn.d.y, y: rn.d.x };
+      const side = (p.x - rn.o.x) * n.x + (p.y - rn.o.y) * n.y;
+      if (side < 0) n = { x: -n.x, y: -n.y };
+      if (Math.abs(side) < 1) {                // on the line itself: the side with more room
+        const test = q => regionAt(q);
+        const a = { x: p.x + n.x * S, y: p.y + n.y * S }, b2 = { x: p.x - n.x * S, y: p.y - n.y * S };
+        if (test(b2) >= 0 && (test(a) < 0 || regions[test(b2)].count > regions[test(a)].count)) n = { x: -n.x, y: -n.y };
+      }
+      const lo = w / 2, hi = rn.len - w / 2, t0 = Math.max(lo, Math.min(hi, t)), step = S / 4;
+      const tries = [t0];
+      for (let k = 1; k <= Math.ceil(rn.len / step); k++) { if (t0 + k * step <= hi) tries.push(t0 + k * step); if (t0 - k * step >= lo) tries.push(t0 - k * step); }
+      const rot = Math.atan2(rn.d.y, rn.d.x) * 180 / Math.PI;
+      for (const tt of tries.sort((a, b) => Math.abs(a - t) - Math.abs(b - t))) {
+        const base = { x: rn.o.x + rn.d.x * tt, y: rn.o.y + rn.d.y * tt };
+        const c = { x: base.x + n.x * (depth / 2 + 2), y: base.y + n.y * (depth / 2 + 2) };
+        // the board's own footprint, and a strip reaching back over the wall line to catch doors in it
+        const body = boxPoly(c.x, c.y, w - 4, depth - 4, rot);
+        const back = boxPoly(base.x + n.x * (depth / 4 - 3), base.y + n.y * (depth / 4 - 3), w - 2, depth / 2 + 8, rot);
+        if (walls.some(x => !rn.ids.includes(x.id) && (x.move || x.sight || x.door) && (polyHitsSeg(body, x.c) || (x.door && polyHitsSeg(back, x.c))))) continue;
+        if (tokens.some(tk => polyDist(tk, body) < tk.r * 0.6)) continue;
+        if (c.x < B.x || c.y < B.y || c.x > B.x + B.w || c.y > B.y + B.h) continue;
+        return { x: Math.round(c.x), y: Math.round(c.y), rot: Math.round(((rot % 360) + 360) % 360), wall: rn.ids[0], along: Math.round(dist(base, p)) };
+      }
+    }
+    return { error: `no wall within ${Math.round(maxD / S * YD)} yards with room for it` };
+  }
+
+  // ---- words ----
+  const spotWords = sp => {
+    const nm = sp.name;
+    if (sp.kind === "seat") return PREP.test(lc(nm)) ? nm : `at ${nm}`;
+    if (sp.kind === "bed" || sp.kind === "stall") return PREP.test(lc(nm)) ? nm : `in ${nm}`;
+    return PREP.test(lc(nm)) ? nm : `at ${nm}`;
+  };
+  // the spot a point is at (its own point, or one of its seats), within maxD
+  // (a seat or a bed or a stall counts only close to; a spot that is a place to stand, within maxD)
+  function spotAt(p, maxD = S, o = {}) {
+    let best = null, bd = Infinity;
+    for (const sp of allSpots()) {
+      const tight = sp.seats?.length || ["bed", "stall"].includes(sp.kind);
+      const lim = tight ? Math.min(maxD, S * 0.5) : maxD;
+      for (const q of sp.seats?.length ? sp.seats : [sp.at]) { const d = dist(p, q); if (d <= lim && d < bd) { bd = d; best = sp; } }
+    }
+    if (o.withDistance) return best ? { spot: best, d: bd } : null;
+    return best;
+  }
+  function describe(p) {
+    const id = regionAt(p);
+    if (id < 0) return "off the map";
+    const room = roomName(id), area = areaAt(p), hit = spotAt(p, S * 1.6, { withDistance: true }), sp = hit?.spot ?? null;
+    const parts = [];
+    if (sp) parts.push(spotWords(sp));
+    if (area && !(sp && lc(spotWords(sp)).includes(lc(area.name)))) parts.push(area.name);
+    const roomInWords = parts.some(x => lc(x).includes(lc(room)));
+    if (!roomInWords && !(area && outside(id))) parts.push(room);
+    const d = doors.filter(w => w.name).map(w => ({ w, d: segDist(p, w.c) })).filter(x => x.d < S * 1.5).sort((x, y) => x.d - y.d)[0];
+    if (d && (!sp || d.d < hit.d)) parts.push(`by the ${d.w.name.replace(/^the /i, "")}`);
+    return parts.join(", ");
+  }
+
+  // ---- what is wrong where ----
+  function findings(o = {}) {
+    const out = [];
+    for (const t of tokens) {
+      if (o.only && !o.only.includes(t.id)) continue;
+      const why = [], r = t.r;
+      if (t.x < B.x || t.y < B.y || t.x > B.x + B.w || t.y > B.y + B.h) why.push("off the map");
+      else if (t.x - r * 0.5 < B.x || t.y - r * 0.5 < B.y || t.x + r * 0.5 > B.x + B.w || t.y + r * 0.5 > B.y + B.h) why.push("half off the map");
+      const wl = walls.find(w => feet(w) && segDist(t, w.c) < r * 0.6);
+      if (wl) why.push(wl.door ? `in a closed doorway${wl.name ? ` (${wl.name})` : ""}` : "on a wall");
+      const sp = spotAt(t, S * 0.5);
+      const onSpot = sp && ["seat", "bed", "stall"].includes(sp.kind);
+      const so = onSpot ? null : solids.find(s => polyDist(t, s.poly) < r * 0.45);
+      if (so) why.push(`on furniture${so.name ? ` (${so.name})` : ""}`);
+      const other = tokens.find(x => x !== t && dist(x, t) < (r + x.r) * 0.6);
+      if (other) why.push(`on ${other.name ?? "another token"}`);
+      if (!why.includes("off the map")) {
+        const k = startCell(t);
+        const { order } = reach(k, Math.ceil(r * 2 / cs) + 2);
+        if (k < 0 || order.length * cs * cs < Math.PI * r * r * 0.5) why.push("walled in");
+      }
+      if (why.length) out.push({ id: t.id, name: t.name, pc: !!t.pc, mine: !!t.mine, why, at: { x: t.x, y: t.y } });
+    }
+    for (const pr of props) {
+      if (o.only && !o.only.includes(pr.id)) continue;
+      const why = [], shrunk = shrinkPoly(pr.poly, 0.9);
+      if (walls.some(w => w.move && !(w.door && w.ds === OPEN) && (!pr.group || w.group !== pr.group) && polyHitsSeg(shrunk, w.c))) why.push("across a wall");
+      if (!pr.walk) { const tk = tokens.find(tk => polyDist(tk, shrunk) < tk.r * 0.3); if (tk) why.push(`under ${tk.name ?? "a token"}`); }
+      if (why.length) out.push({ id: pr.id, name: pr.name ?? pr.kind, prop: true, why, at: pr.poly[0] });
+    }
+    return out;
+  }
+
+  // moves tokens in a wrong place to the nearest free point in the same room. A player's token is never moved (it is
+  // listed: "ask the player"); a token the Scene Maker did not place moves only when `names` names it.
+  // o: {names: [token names or ids] | true}. Returns {moved: [{id, name, from, to, words, why}], left: [{id, name, why, reason}]}
+  function fix(o = {}) {
+    const named = Array.isArray(o.names) ? o.names.map(lc) : null;
+    const moved = [], left = [];
+    for (const f of findings().filter(x => !x.prop)) {
+      const t = tokens.find(x => x.id === f.id);
+      const asked = named ? (named.includes(lc(t.id)) || named.includes(lc(t.name))) : false;
+      if (t.pc) { left.push({ id: t.id, name: t.name, why: f.why, reason: "a player's token: ask the player" }); continue; }
+      if (named && !asked) continue;
+      if (!t.mine && !asked) { left.push({ id: t.id, name: t.name, why: f.why, reason: "not placed by the Scene Maker: name it to move it" }); continue; }
+      const size = (2 * t.r) / S, id = regionAt(t), ignore = new Set([t.id]);
+      const inRoom = id >= 0 && !outside(id) ? nearestFree(t, 1, size, { region: id, ignore, maxSq: 40 }) : [];
+      const to = inRoom[0] ?? nearestFree(t, 1, size, { ignore, maxSq: 60, loose: true })[0];
+      if (!to) { left.push({ id: t.id, name: t.name, why: f.why, reason: "no free ground near it" }); continue; }
+      const from = { x: t.x, y: t.y };
+      t.x = Math.round(to.x); t.y = Math.round(to.y);
+      moved.push({ id: t.id, name: t.name, from, to: { x: t.x, y: t.y }, words: describe(t), why: f.why });
+    }
+    return { moved, left };
+  }
+
+  // ---- spots, roles and the place request ----
+  let played = [];                                 // spots named in play, set by the caller
+  const allSpots = () => [...spots, ...played];
+  const findName = (list, s, key = "name") => {
+    const w = lc(s).replace(/^the /, "");
+    return list.find(x => lc(x[key]) === lc(s)) ?? list.find(x => lc(x[key]).replace(/^the /, "") === w)
+      ?? list.find(x => lc(x[key]).includes(w)) ?? null;
+  };
+  function occupants(sp, ignore) {
+    const near = (q, R) => tokens.filter(t => !ignore?.has?.(t.id) && dist(t, q) < R).length;
+    if (sp.seats?.length) return sp.seats.filter(q => near(q, S * 0.5) > 0).length;
+    return near(sp.at, S * 1.2);
+  }
+  const capOf = sp => sp.seats?.length ?? Number(sp.cap ?? 1);
+  // up to k points at a spot: its free seats, the spot itself for a bed or a stall, else free ground round it
+  function spotPoints(sp, k, size, o) {
+    const room = Math.max(0, capOf(sp) - occupants(sp, o.ignore));
+    k = Math.min(k, room);
+    if (k <= 0) return [];
+    if (size > Number(sp.size ?? (sp.seats?.length || ["bed", "stall"].includes(sp.kind) ? 1 : Infinity))) return [];
+    if (sp.seats?.length) {
+      const out = [];
+      const gap = o.gap ? o.gap * S : 0;
+      for (const q of sp.seats) {
+        if (out.length >= k) break;
+        if (gap && [...out, ...(o.avoid ?? [])].some(a => dist(a, q) < gap)) continue;
+        if (!free(q, size, { ...o, onFurniture: true, taken: [...(o.taken ?? []), ...out] }).length) out.push({ x: q.x, y: q.y, r: size * S / 2 });
+      }
+      return out;
+    }
+    if (["bed", "stall"].includes(sp.kind)) return free(sp.at, size, { ...o, onFurniture: true }).length ? [] : [{ ...sp.at, r: size * S / 2 }];
+    return nearestFree(sp.at, k, size, { ...o, region: regionAt(sp.at), maxSq: 2.5 }).map(p => ({ ...p, r: size * S / 2 }));
+  }
+  // what `at` names: a spot, a room, an area, a way in, a door, a token, out of sight, an edge, the centre or yards
+  function resolve(at, req) {
+    if (at == null) return null;
+    if (Array.isArray(at)) return { type: "point", p: { x: B.x + Number(at[0]) * S / YD, y: B.y + Number(at[1]) * S / YD }, name: `${at[0]}, ${at[1]} yards` };
+    if (typeof at === "object") {
+      if (at.x != null && at.y != null) return { type: "point", p: { x: Number(at.x), y: Number(at.y) }, name: at.name ?? "there" };
+      if (at.near) {
+        const t = tokens.find(x => lc(x.name) === lc(at.near)) ?? tokens.find(x => lc(x.name).startsWith(lc(at.near)));
+        if (t) return { type: "point", p: { x: t.x, y: t.y }, name: `near ${t.name}`, around: t.id };
+        return { error: `no token called "${at.near}" on this map` };
+      }
+      if (at.door) return resolveDoor(at.door, req);
+      if (at.spot) return resolve(at.spot, req);
+      return { error: `"at" not understood: ${JSON.stringify(at)}` };
+    }
+    const s = lc(at);
+    if (/^out of sight$|^unseen$|^hidden$/.test(s)) return { type: "unseen", name: "out of sight" };
+    const sp = findName(allSpots(), s);
+    if (sp && lc(sp.name) === s.replace(/^the /, "") || sp && lc(sp.name) === s) return { type: "spot", spot: sp, name: sp.name };
+    const rm = rooms.find(r => lc(r.name) === s || lc(r.name) === s.replace(/^the /, ""));
+    if (rm) { const id = regionAt(rm.at); return { type: "room", region: id, p: rm.at, name: rm.name }; }
+    const ar = areas.find(r => lc(r.name) === s || lc(r.name) === s.replace(/^the /, ""));
+    if (ar) return { type: "area", poly: ar.poly, p: polyCentre(ar.poly), name: ar.name };
+    const wy = findName(ways, s);
+    if (wy) return { type: "point", p: wy.at, name: wy.name, way: true };
+    if (sp) return { type: "spot", spot: sp, name: sp.name };
+    const rm2 = findName(rooms, s); if (rm2) return { type: "room", region: regionAt(rm2.at), p: rm2.at, name: rm2.name };
+    const ar2 = findName(areas, s); if (ar2) return { type: "area", poly: ar2.poly, p: polyCentre(ar2.poly), name: ar2.name };
+    const dr = doors.find(d => d.name && (lc(d.name) === s || lc(d.name).replace(/^the /, "") === s.replace(/^the /, "")));
+    if (dr) return resolveDoor(dr.name, req);
+    const tk = tokens.find(x => lc(x.name) === s);
+    if (tk) return { type: "point", p: { x: tk.x, y: tk.y }, name: `near ${tk.name}`, around: tk.id };
+    const cx = B.x + B.w / 2, cy = B.y + B.h / 2, m = S * 1.5;
+    const edges = { north: { x: cx, y: B.y + m }, south: { x: cx, y: B.y + B.h - m }, west: { x: B.x + m, y: cy }, east: { x: B.x + B.w - m, y: cy }, centre: { x: cx, y: cy }, center: { x: cx, y: cy } };
+    const e = s.replace(/ edge$/, "").replace(/^the /, "");
+    if (edges[e]) return { type: "point", p: edges[e], name: /^cent/.test(e) ? "the centre" : `the ${e} edge` };
+    return { error: `no spot, room or way in called "${at}" here` };
+  }
+  const polyCentre = poly => ({ x: poly.reduce((s, p) => s + p.x, 0) / poly.length, y: poly.reduce((s, p) => s + p.y, 0) / poly.length });
+  function resolveDoor(name, req) {
+    let d = doors.find(x => x.id === name) ?? doors.find(x => x.name && lc(x.name) === lc(name)) ?? doors.find(x => x.name && lc(x.name).includes(lc(name).replace(/^the /, "")));
+    let wayName = null;
+    if (!d) {
+      const wy = findName(ways, name) ?? (lc(name) === "way in" ? ways[0] : null);
+      if (wy) {
+        wayName = wy.name;
+        d = doors.map(x => ({ x, dd: segDist(wy.at, x.c) })).filter(x => x.dd < S * 3).sort((a, b) => a.dd - b.dd)[0]?.x ?? null;
+        if (!d) return { type: "point", p: wy.at, name: `beside ${wy.name}`, way: true };
+      }
+    }
+    if (!d) return { error: `no door called "${name}" here${doors.some(x => x.name) ? ` (named doors: ${doors.filter(x => x.name).map(x => x.name).join(", ")})` : ""}` };
+    return { type: "door", door: d, name: d.name ? `beside ${d.name}` : wayName ? `beside the door at ${wayName}` : `beside ${doorName(d)}` };
+  }
+  // points beside a door, not in it: a square out from it, past its jambs, inside first
+  function doorPoints(d, n, size, o) {
+    const { mid, t, n: nn, L } = doorGeo(d), r = size * S / 2;
+    const inner = o.insideRegion;
+    const sides = [1, -1].map(sg => ({ sg, id: regionAt({ x: mid.x + nn.x * sg * S, y: mid.y + nn.y * sg * S }) }));
+    sides.sort((a, b) => (inner != null ? (b.id === inner) - (a.id === inner) : (outside(a.id) - outside(b.id))));
+    const cand = [];
+    for (const { sg } of sides) for (const u of [1, -1]) cand.push({ x: mid.x + nn.x * sg * (r + S * 0.3) + t.x * u * (L / 2 + r + S * 0.1), y: mid.y + nn.y * sg * (r + S * 0.3) + t.y * u * (L / 2 + r + S * 0.1) });
+    for (const { sg } of sides) cand.push({ x: mid.x + nn.x * sg * (r + S * 0.9), y: mid.y + nn.y * sg * (r + S * 0.9) });
+    const out = [], taken = [...(o.taken ?? [])];
+    for (const c of cand) {
+      if (out.length >= n) break;
+      if (free(c, size, { ...o, taken }).length) continue;
+      const pt = { ...c, r }; out.push(pt); taken.push(pt);
+    }
+    if (out.length < n) for (const p of nearestFree(mid, n - out.length, size, { ...o, taken, region: sides[0].id })) out.push({ ...p, r });
+    return out;
+  }
+  // a role's wish, in words for the note
+  const wantWords = w => {
+    const [k, v] = String(w).includes(":") ? String(w).split(":") : [null, w];
+    if (k === "room" || k === "area") return `the ${v}`;
+    if (k === "near") return `beside a ${v}`;
+    return { "bar-back": "behind the bar", "counter-back": "behind a counter", hearth: "a hearth", seat: "a seat at a table", stall: "an empty stall",
+      bed: "a bed", forge: "the forge", altar: "an altar", door: "the door", "way-in": "the way in", gate: "the gate", window: "a window",
+      "high-ground": "high ground", "stall-front": "a market stall", stove: "the kitchen fire", corner: "a corner", biggest: "the biggest room",
+      trough: "a trough", centre: "the centre" }[w] ?? w;
+  };
+  // points for one want, given what is placed so far; null when the map has no such thing at all
+  function wantPoints(w, k, size, o) {
+    const [kind, word] = String(w).includes(":") ? String(w).split(":") : [null, String(w)];
+    const inArea = p => (o.within == null || (o.within.region != null ? regionAt(p) === o.within.region : inPoly(p, o.within.poly)));
+    if (kind === "room" || kind === "area") {
+      const r = rooms.filter(x => lc(x.name).includes(lc(word))).map(x => ({ region: regionAt(x.at), p: x.at, name: x.name }))
+        .concat(areas.filter(x => lc(x.name).includes(lc(word))).map(x => ({ poly: x.poly, p: polyCentre(x.poly), name: x.name })));
+      if (!r.length) return null;
+      const t = r[0];
+      return nearestFree(t.p, k, size, { ...o, region: t.region, poly: t.poly, spread: o.spread, maxSq: 60 });
+    }
+    if (kind === "near") {
+      const t = tokens.find(x => lc(x.name).includes(lc(word)));
+      if (!t) return null;
+      return nearestFree(t, k, size, { ...o, maxSq: 6 });
+    }
+    if (word === "door" || word === "way-in" || word === "gate" || word === "window") {
+      if (word === "window") return null;
+      if (word === "gate") {
+        const g = resolve("gate", o.req);
+        if (!g || g.error) return null;
+        if (g.type === "door") return doorPoints(g.door, k, size, o);
+        return nearestFree(g.p ?? polyCentre(g.poly), k, size, { ...o, poly: g.poly });
+      }
+      const target = word === "door" && o.req?.of ? resolveDoor(o.req.of, o.req) : (ways[0] ? resolveDoor(ways[0].name, o.req) : null);
+      if (!target || target.error) return ways[0] ? nearestFree(ways[0].at, k, size, o) : null;
+      if (target.type === "door") return doorPoints(target.door, k, size, o);
+      return nearestFree(target.p, k, size, o);
+    }
+    if (word === "biggest") { const id = biggest(); if (id < 0) return null; const r = regions[id]; return nearestFree({ x: r.cx, y: r.cy }, k, size, { ...o, region: id, spread: o.spread, maxSq: 60 }); }
+    if (word === "centre") return nearestFree({ x: B.x + B.w / 2, y: B.y + B.h / 2 }, k, size, o);
+    if (word === "corner") {
+      const id = o.within?.region ?? biggest(); if (id < 0) return null;
+      const cand = nearestFree({ x: regions[id].cx, y: regions[id].cy }, 400, size, { ...o, region: id, maxSq: 60 });
+      const wallBy = (p, dx, dy) => { for (let s = 1; s <= 6; s++) { const k2 = cell(p.x + dx * s * cs, p.y + dy * s * cs); if (k2 < 0 || stepWall[k2]) return true; } return false; };
+      return cand.filter(p => (wallBy(p, 1, 0) || wallBy(p, -1, 0)) && (wallBy(p, 0, 1) || wallBy(p, 0, -1))).slice(0, k);
+    }
+    // a spot kind: every spot of that kind (in the named area, when there is one), seats shared round the tables
+    const list = allSpots().filter(sp => sp.kind === lc(word) && inArea(sp.at));
+    if (!list.length) return null;
+    const out = [];
+    if (o.spread && list.length > 1) {
+      // one at each spot in turn, so patrons sit at different tables
+      for (let round = 0; out.length < k && round < 8; round++) {
+        let any = false;
+        for (const sp of list) {
+          if (out.length >= k) break;
+          const got = spotPoints(sp, 1, size, { ...o, gap: 1.5, avoid: [...(o.avoid ?? []), ...out], taken: [...(o.taken ?? []), ...out] });
+          if (got.length) { out.push(got[0]); any = true; }
+        }
+        if (!any) break;
+      }
+    } else {
+      const order = o.near ? [...list].sort((a, b) => dist(a.at, o.near) - dist(b.at, o.near)) : list;
+      for (const sp of order) { if (out.length >= k) break; out.push(...spotPoints(sp, k - out.length, size, { ...o, taken: [...(o.taken ?? []), ...out] })); }
+    }
+    return out;
+  }
+  const roleOf = (roles, name) => {
+    const n = lc(name), sing = n.replace(/(?<!s)s$/, "").replace(/ies$/, "y");
+    for (const [key, r] of Object.entries(roles ?? {})) {
+      if (key.startsWith("_")) continue;
+      const names = [key, ...(r.aliases ?? [])].map(lc);
+      if (names.includes(n) || names.includes(sing)) return { key, ...r };
+    }
+    return null;
+  };
+  // req: {at?, role?, n, size, side, together?, of?, pcs?: [{x, y}], ignore?: Set, taken?, seed?}
+  function place(req, roles) {
+    const n = Math.max(1, Number(req.n ?? 1)), size = Math.max(0.5, Number(req.size ?? 1));
+    const side = lc(req.side ?? "hostile");
+    const role = req.role ? roleOf(roles, req.role) : null;
+    const spread = req.together === false || (req.together == null && n > 1 && (side === "neutral" || side === "friendly" || !!role?.spread));
+    const base = { ignore: req.ignore, taken: [...(req.taken ?? [])], seed: req.seed, req };
+    const notes = [];
+    let pts = [];
+    if (req.role && !role) notes.push(`no role "${req.role}" in placement-roles.json`);
+    const target = req.at != null ? resolve(req.at, req) : null;
+    if (target?.error) return { error: target.error, points: [] };
+    const within = target && (target.type === "room" || target.type === "area") ? { region: target.region, poly: target.poly } : null;
+    const fromWants = (list, first) => {
+      let missing = null;
+      for (const w of list ?? []) {
+        if (pts.length >= n) break;
+        const got = wantPoints(w, n - pts.length, size, { ...base, taken: [...base.taken, ...pts], avoid: spread ? pts : [], spread, within, near: target?.p });
+        if (first && !missing && (!got || got.length < n - pts.length)) missing = { w, none: !got };
+        if (got?.length) pts.push(...got.slice(0, n - pts.length).map(p => ({ ...p, how: w })));
+      }
+      return missing;
+    };
+    if (target && (target.type === "spot")) {
+      pts = spotPoints(target.spot, n, size, base);
+      if (pts.length < n) {
+        if (pts.length || capOf(target.spot) > 0) notes.push(`${target.spot.name}: room for ${pts.length} more`);
+        pts.push(...nearestFree(target.spot.at, n - pts.length, size, { ...base, taken: [...base.taken, ...pts], region: regionAt(target.spot.at), spread: false, maxSq: 10 }));
+      }
+    } else if (target && (target.type === "room" || target.type === "area")) {
+      if (role) {
+        const miss = fromWants(role.wants, true);
+        if (miss && pts.length < n) notes.push(`asked for ${wantWords(miss.w)} in ${target.name}: ${miss.none ? "there is none" : "all taken"}`);
+      }
+      if (pts.length < n) pts.push(...nearestFree(target.p, n - pts.length, size, { ...base, taken: [...base.taken, ...pts], avoid: spread ? pts : [], region: target.region, poly: target.poly, spread, maxSq: 80 }));
+    } else if (target && target.type === "door") {
+      pts = doorPoints(target.door, n, size, base);
+    } else if (target && target.type === "unseen") {
+      const ofT = req.of ? resolve(req.of, req) : null;
+      const region2 = ofT && !ofT.error ? (ofT.region ?? regionAt(ofT.p)) : null;
+      pts = unseen(req.pcs ?? [], { ...base, n, size, region: region2, anchor: ofT && !ofT.error ? ofT.p : undefined });
+      if (!pts.length) return { error: `nowhere${ofT && !ofT.error ? ` in ${ofT.name}` : " here"} is out of every PC's sight`, points: [] };
+    } else if (target) {
+      pts = nearestFree(target.p, n, size, { ...base, spread: false, ignore: new Set([...(req.ignore ?? []), ...(target.around ? [] : [])]) });
+    } else if (role) {
+      const miss = fromWants(role.wants, true);
+      if (pts.length < n) fromWants(role.else, false);
+      if (miss) notes.push(`asked for ${wantWords(miss.w)}: ${miss.none ? `this map has no ${wantWords(miss.w).replace(/^(a|an|the|behind the|behind a) /, "")}` : "all taken"}`);
+    }
+    if (pts.length < n && !(target && target.type === "unseen")) {
+      // the last resort: open floor nearest the centre of the biggest room, or the centre
+      const id = biggest(), anchor = id >= 0 ? { x: regions[id].cx, y: regions[id].cy } : { x: B.x + B.w / 2, y: B.y + B.h / 2 };
+      pts.push(...nearestFree(target?.p ?? anchor, n - pts.length, size, { ...base, taken: [...base.taken, ...pts], avoid: spread ? pts : [], spread, maxSq: 80, loose: true }));
+    }
+    const points = pts.slice(0, n).map(p => ({ x: Math.round(p.x), y: Math.round(p.y), words: describe(p) }));
+    if (points.length < n) notes.push(`room for only ${points.length} of ${n}`);
+    if (!P.marked) notes.push("this map is not marked: furniture is not known");
+    return { points, note: notes.join("; "), name: target?.name ?? (role ? role.key : null) };
+  }
+
+  Object.assign(P, {
+    free, nearestFree, unseen, route, wallSnap, findings, fix, describe, place, resolve, clearSight,
+    room: p => roomName(regionAt(p)), regionAt, roomName, areaAt, spotAt, outside, biggest,
+    rooms: () => regions.map(r => ({ id: r.id, name: roomName(r.id), named: !!r.name, edge: r.edge, area: r.area, centre: { x: r.cx, y: r.cy } })),
+    spots: allSpots, occupants, capacity: capOf,
+    setPlayed: list => { played = (list ?? []).map(s => ({ ...s, kind: s.kind ? lc(s.kind) : null })); },
+    tokens: () => tokens,
+    addToken: t => { tokens.push({ ...t, r: Math.max(Number(t.w) || S, Number(t.h) || S) / 2 }); },
+    moveToken: (id, p) => { const t = tokens.find(x => x.id === id); if (t) { t.x = p.x; t.y = p.y; } },
+    removeToken: id => { tokens = tokens.filter(x => x.id !== id); },
+    doors: () => doors.map(d => ({ id: d.id, name: d.name, ds: d.ds, c: d.c })),
+    stats: () => ({ cells: N, walls: walls.length, solids: solids.length, rooms: regions.length, runs: runs.length })
+  });
+  return P;
+}
+
+// ---------- marks: map-image pixels to scene pixels ----------
+// marks = {rooms: [{name, at: [x, y]}], solid: [[x, y, w, h] | {poly: [[x, y], ...], name?}], areas: [{name, poly}],
+// spots: [{name, at, kind?, cap?, size?, seats?}]}: in the picture's pixels, like a catalogue entry's ways_in and spots.
+function fromMarks(marks, off = { x: 0, y: 0 }, k = 1) {
+  const P2 = ([x, y]) => ({ x: off.x + Number(x) * k, y: off.y + Number(y) * k });
+  const solid = (marks?.solid ?? []).map(s => Array.isArray(s)
+    ? { poly: [P2([s[0], s[1]]), P2([s[0] + s[2], s[1]]), P2([s[0] + s[2], s[1] + s[3]]), P2([s[0], s[1] + s[3]])] }
+    : s.box ? { poly: (c => boxPoly(c.x, c.y, s.box[2] * k, s.box[3] * k, s.box[4] ?? 0))(P2([s.box[0], s.box[1]])), name: s.name ?? null }
+    : { poly: s.poly.map(P2), name: s.name ?? null });
+  return {
+    rooms: (marks?.rooms ?? []).map(r => ({ name: r.name, at: P2(r.at) })),
+    areas: (marks?.areas ?? []).map(a => ({ name: a.name, poly: a.poly.map(P2) })),
+    solids: solid,
+    spots: (marks?.spots ?? []).map(s => ({ ...s, at: P2(s.at), seats: s.seats ? s.seats.map(P2) : null }))
+  };
+}
+
+const api = { prepare, fromMarks, boxPoly, segDist, segCross, inPoly, polyDist, compass, OPEN, LOCKED, version: 1 };
+if (typeof module !== "undefined" && module.exports) module.exports = api;
+root.MalusPlacement = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);

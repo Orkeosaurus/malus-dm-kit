@@ -1,0 +1,15 @@
+{
+  "_about": "Roles for the Scene Maker's cast (token placement Build 1, brief project-files/briefs/token-placement.md). Each role: the spot kinds it wants, in order, and where it goes when the map has none (else). A want is a spot kind (bar-back, counter-back, hearth, seat, stall, bed, forge, altar, stove, trough, high-ground, stall-front), room:<word> or area:<word> (a marked room or area whose name holds the word), near:<word> (beside a token whose name holds it), door, way-in, gate, window, biggest (the biggest room indoors), centre, corner. spread: true spreads a group through the place. GENERIC: add roles by editing this file; keys starting with _ are notes.",
+  "barkeep": { "aliases": ["innkeeper", "barman", "barmaid", "landlord", "landlady", "tavern keeper", "tapster", "publican"], "wants": ["bar-back", "counter-back", "hearth"], "else": ["room:taproom", "biggest"] },
+  "patron": { "aliases": ["drinker", "customer", "guest", "regular", "traveller", "traveler"], "wants": ["seat", "hearth"], "else": ["room:taproom", "biggest"], "spread": true },
+  "guard": { "aliases": ["sentry", "doorman", "watchman", "bouncer", "gatekeeper", "warden"], "wants": ["door", "gate"], "else": ["way-in"] },
+  "horse": { "aliases": ["mule", "ox", "mount", "pony", "donkey", "warhorse", "draught horse", "cart horse"], "wants": ["stall", "area:pen", "room:stable", "area:stable", "area:yard"], "else": ["way-in"] },
+  "stablehand": { "aliases": ["groom", "ostler", "stable boy", "stable lad", "stable girl"], "wants": ["room:stable", "area:stable", "area:yard"], "else": ["near:horse"] },
+  "merchant": { "aliases": ["pedlar", "peddler", "trader", "shopkeeper", "hawker", "stallholder"], "wants": ["counter-back", "stall-front", "area:market"], "else": ["way-in"] },
+  "smith": { "aliases": ["blacksmith", "farrier", "smithy"], "wants": ["forge", "room:smithy", "area:smithy"], "else": ["area:yard"] },
+  "cook": { "aliases": ["kitchen hand", "scullion"], "wants": ["room:kitchen", "stove", "hearth"], "else": ["biggest"] },
+  "priest": { "aliases": ["priestess", "cleric", "initiate", "acolyte"], "wants": ["altar", "room:shrine", "room:temple", "room:chapel"], "else": ["biggest"] },
+  "sleeper": { "aliases": ["sleeping guest", "lodger"], "wants": ["bed"], "else": ["corner"] },
+  "prisoner": { "aliases": ["captive", "inmate"], "wants": ["room:cell"], "else": ["corner"] },
+  "lookout": { "aliases": ["watcher", "scout"], "wants": ["high-ground", "gate", "window"], "else": ["way-in"] }
+}
