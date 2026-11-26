@@ -3,10 +3,14 @@ import json
 import os
 import shutil
 import tempfile
+import time
 import unittest
 
 import notes as NT
 import npc_cards as N
+
+# notes.stamp() writes the PC's local clock; now=0 is 1970-01-01 00:00 only on a UTC machine.
+T0 = time.strftime("%Y-%m-%d %H:%M", time.localtime(0))
 
 CARD = """---
 name: Otto Brenner
@@ -139,7 +143,7 @@ class Notes(Base):
         self.assertEqual(res, ["ok"])
         card = self.read("npcs", "otto.md")
         self.assertTrue(card.startswith(CARD.rstrip("\n")))          # nothing the DM wrote changed
-        self.assertTrue(card.endswith("## Notes from play (to file)\n- 1970-01-01 00:00, 13 Brauzeit 2512 IC: Promised the "
+        self.assertTrue(card.endswith(f"## Notes from play (to file)\n- {T0}, 13 Brauzeit 2512 IC: Promised the "
                                       "party beds for two nights.\n  Why: Miri paid in advance.\n")
                         or "13 Brauzeit 2512 IC: Promised the party beds" in card)
         self.assertEqual(card.count("## Notes from play (to file)"), 1)
@@ -173,14 +177,14 @@ class Notes(Base):
             f.write("\n## Notes from play (to file)\n- old\n\n## Afterword\nkeep\n")
         self.file("[note otto]\nnew\n[/note]")
         card = self.read("npcs", "otto.md")
-        self.assertIn("- old\n- 1970", card.replace("\r", ""))
+        self.assertIn(f"- old\n- {T0[:4]}", card.replace("\r", ""))
         self.assertTrue(card.rstrip().endswith("## Afterword\nkeep"))
 
     def test_log_and_ruling(self):
         self.assertEqual(self.file("[note log]\nThe bridge is out.\n[/note]\n[note ruling]\nWet wall: Hard.\n[/note]")[1], ["ok", "ok"])
         log = self.read("campaign-log.md")
-        self.assertIn("- Old ruling.\n- 1970-01-01 00:00, 13 Brauzeit 2512 IC: Wet wall: Hard.\n\n## Stars", log)
-        self.assertTrue(log.endswith("## To file (notes from play)\n- 1970-01-01 00:00, 13 Brauzeit 2512 IC: The bridge is out.\n"))
+        self.assertIn(f"- Old ruling.\n- {T0}, 13 Brauzeit 2512 IC: Wet wall: Hard.\n\n## Stars", log)
+        self.assertTrue(log.endswith(f"## To file (notes from play)\n- {T0}, 13 Brauzeit 2512 IC: The bridge is out.\n"))
 
     def test_sandbox_log(self):
         sl = os.path.join(self.dir, "sandbox-log.md")
@@ -189,14 +193,14 @@ class Notes(Base):
         self.paths = NT.Paths(self.cards, sl, self.hand, sandbox=True)
         self.assertEqual(self.file("[note log]\nA\n[/note]\n[note ruling]\nB\n[/note]")[1], ["ok", "ok"])
         log = self.read("sandbox-log.md")
-        self.assertTrue(log.endswith("- an old note\n- 1970-01-01 00:00, 13 Brauzeit 2512 IC: A\n"
-                                     "- 1970-01-01 00:00, 13 Brauzeit 2512 IC: Ruling: B\n"), log)
+        self.assertTrue(log.endswith(f"- an old note\n- {T0}, 13 Brauzeit 2512 IC: A\n"
+                                     f"- {T0}, 13 Brauzeit 2512 IC: Ruling: B\n"), log)
         self.assertIn("## Tests tried\n- one\n", log)
 
     def test_no_game_date(self):
         _, blocks = NT.take("[note log]\nx\n[/note]")
         NT.file_block(blocks[0], self.paths, game_date=None, now=0)
-        self.assertIn("- 1970-01-01 00:00: x", self.read("campaign-log.md"))
+        self.assertIn(f"- {T0}: x", self.read("campaign-log.md"))
 
     def test_switched_off(self):
         r = self.file("[note log]\nx\n[/note]", on=False)[1][0]
@@ -297,7 +301,7 @@ class Summary(Base):
     def test_summary_carries_the_newest_notes(self):
         self.file("[note otto]\nFirst.\n[/note]\n[note otto]\nSecond.\nWhy: paid.\n[/note]\n[note otto]\nThird.\n[/note]")
         s = N.summary(N.load(self.cards)["otto"])
-        self.assertIn("Noted in play, to file: 1970-01-01 00:00, 13 Brauzeit 2512 IC: Third.; 1970-01-01 00:00, 13 Brauzeit "
+        self.assertIn(f"Noted in play, to file: {T0}, 13 Brauzeit 2512 IC: Third.; {T0}, 13 Brauzeit "
                       "2512 IC: Second. Why: paid.", s)
         self.assertNotIn("First.", s)
         self.assertTrue(s.endswith("Card: npcs\\otto.md"))

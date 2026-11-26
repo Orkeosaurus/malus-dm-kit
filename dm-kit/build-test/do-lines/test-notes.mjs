@@ -1,11 +1,12 @@
 // Notes for the records (2026-11-26, brief project-files/briefs/do-lines.md "PC step, Build 2", issue #56): the real
 // test, for the PC step. Run from the clone's top folder with no player in the game, after the deploy, a bridge restart
-// (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and an F5 in every open Foundry window (watch.js posts the
-// game date now):
+// (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and the Gamemaster window's reload
+// (node dm-kit/build-test/reload-gm/reload-gm.mjs --if-stale; watch.js posts the game date now):
 //   node dm-kit/build-test/do-lines/test-notes.mjs              checks 1 to 5 (about 9 sandbox DM turns, 15 minutes)
 //   node dm-kit/build-test/do-lines/test-notes.mjs --only 1,3   only those checks (0, the set-up, always runs)
 //   node dm-kit/build-test/do-lines/test-notes.mjs --no-new     without starting a fresh sandbox conversation
 //   node dm-kit/build-test/do-lines/test-notes.mjs --keep       no sandbox reset at the end
+// It reloads the hidden Claude login first, so that page runs the deployed watch.js and do.js (--no-reload: not).
 // Checks: 1 each block once through POST /do {text} (a note on a card, a log note, a ruling, a new card, a card that
 // exists refused, a handout that parses and one that does not), read back from the sandbox's files; 2 the card's
 // summary on the next prompt that names the NPC carries the note; 3 meet (a line) sets the card's met, token and
@@ -17,7 +18,7 @@
 // Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
 import fs from "node:fs";
 import path from "node:path";
-import { KIT, MODE, sleep, pass, fail, info, check, done, get, post, state, preflight, cast, play, usageLines, refreshStatus,
+import { BRIDGE, KIT, MODE, sleep, pass, fail, info, check, done, get, post, state, preflight, cast, play, usageLines, refreshStatus,
   nextRefresh } from "../fresh-conversation/lib.mjs";
 import { dmTurns, doLog } from "./do-lib.mjs";
 
@@ -62,8 +63,34 @@ const blockLog = (t) => doLog(t).filter((x) => x.mode === MODE && ["note", "card
 
 // ---------- 0. the set-up ----------
 const { f, table } = await preflight();
+// the hidden login's page must run the deployed module files (watch.js posts the game date, do.js runs meet)
+if (!has("--no-reload")) {
+  let was = null;
+  try { was = await f.ev("performance.timeOrigin", 5000); } catch {}
+  try { await f.ev("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
+  let back = false;
+  for (const end = Date.now() + 90000; Date.now() < end && !back;) {
+    await sleep(1500);
+    const p = await f.findGamePage().catch(() => ({}));
+    if (!p?.page) continue;
+    try {
+      const r = await f.evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready }))()", 5000);
+      if (!r || r.origin === was || !r.ready) continue;
+      f.page = p.page;
+      f.ev = (expr, ms = 20000) => f.evaluate(p.page, expr, ms);
+      back = true;
+    } catch {}
+  }
+  if (!back) { fail("0. the hidden Claude login came back after a reload"); done(); }
+  await sleep(8000);                                    // its table hand starts asking for chores
+  const dj = await f.ev(`import("/modules/malus-narrator/do.js").then((D) => typeof D.runLines).catch((e) => String(e))`, 30000);
+  check(dj === "function", "0. the hidden Claude login was reloaded and runs do.js", dj);
+}
 const inPage = (fn, arg = null, ms = 60000) => f.ev(`(${fn.toString()})(${JSON.stringify(arg)})`, ms);
-const probe = await post("/do", { mode: MODE, text: "no block here" }).catch((e) => ({ why: String(e?.message ?? e) }));
+// a text with no block is refused with HTTP 400 and a why; post() throws on a 400 before it reads the body
+const probe = await fetch(BRIDGE + "/do", { method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ mode: MODE, text: "no block here" }), signal: AbortSignal.timeout(8000) })
+  .then((r) => r.json()).catch((e) => ({ why: String(e?.message ?? e) }));
 if (!/no \[note\]/.test(String(probe?.why ?? ""))) { fail("0. the bridge runs this build (POST /do takes text): restart it", probe); done(); }
 pass("0. the bridge files notes (POST /do takes text)");
 const { a: A } = cast(table);
