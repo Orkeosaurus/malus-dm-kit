@@ -546,3 +546,58 @@ test("reloadLine: no shot, the Action spent on reloading, how far it got, the ro
   assert.match(bad, /play it by the book/);
   for (const l of [done, part, bad]) assert.ok(l.startsWith(F.TAG));
 });
+
+// ---------- all Advantage lost on a Condition gained or Wounds lost in a fight (Core p. 164; #75, GM Toolkit's is off) ----------
+test("advantageLoss: a Condition gained or Wounds lost in a started fight loses all Advantage, once, by any route", async () => {
+  const set = [];
+  const a = { uuid: "Actor.adv1", type: "npc", effects: [], system: { status: { wounds: { value: 10 }, advantage: { value: 2 } } },
+    async setAdvantage(n) { set.push(n); a.system.status.advantage.value = n; } };
+  const cond = (conditionId, value) => ({ conditionId, conditionValue: value, isCondition: true, isNumberedCondition: typeof value === "number" });
+  const c = { started: true, combatants: [{ actor: a }] };
+  globalThis.game = { combats: [c] };
+  F.primeFight(c);
+  a.effects.push(cond("prone", true));
+  await F.advantageLoss(a);
+  assert.deepEqual(set, [0], "Prone came on: all of it gone");
+  a.system.status.advantage.value = 2;
+  a.system.status.wounds.value = 7;
+  await F.advantageLoss(a);
+  assert.deepEqual(set, [0, 0], "Wounds lost (a card, a > Damage: line)");
+  a.system.status.advantage.value = 1;
+  a.system.status.wounds.value = 9;
+  a.effects.length = 0;
+  await F.advantageLoss(a);
+  assert.deepEqual(set, [0, 0], "healed, a Condition off: nothing lost");
+  a.effects.push(cond("bleeding", 1));
+  await F.advantageLoss(a);
+  a.system.status.advantage.value = 1;
+  a.effects[0].conditionValue = 2;
+  await F.advantageLoss(a);
+  assert.deepEqual(set, [0, 0, 0, 0], "a Condition that goes up is suffered again");
+  a.system.status.advantage.value = 0;
+  a.effects.push(cond("stunned", 1));
+  await F.advantageLoss(a);
+  assert.equal(set.length, 4, "nothing to lose: no update");
+  a.system.status.advantage.value = 3;
+  c.started = false;
+  a.effects.push(cond("fatigued", 1));
+  await F.advantageLoss(a);
+  assert.equal(set.length, 4, "not in a fight: no Advantage rule");
+});
+
+test("putCrit: a test window the round end already took is not submitted again (one shared mark, #75)", async () => {
+  const TK = await import(MOD("taken.js"));
+  const { hooks } = crits();
+  let submitted = 0;
+  const a = npc(() => new Promise((res) => {
+    setTimeout(() => {
+      const d = { actor: a, bypass() {}, element: { requestSubmit: () => { submitted++; } } };
+      TK.take(d);   // round-end.js saw it first and rolls it
+      hooks.get("renderApplicationV2")?.(d);
+      res([]);
+    }, 5);
+  }));
+  assert.deepEqual(await F.putCrit(a, {}, { wait: 500 }), { landed: true, autoRolled: true });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(submitted, 0, "fight.js leaves it to the one that took it");
+});

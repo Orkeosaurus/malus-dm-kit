@@ -56,6 +56,8 @@ export async function healthBlock() {
     table: tableState(),
     space: (() => { try { return spaceHealth(); } catch { return null; } })(),   // the sandbox's date parking (space.js)
     clock: (() => { try { return clockReport(); } catch { return null; } })(),   // this window's clock in a covered window (#52)
+    // encounters on no scene (#75): Check Malus names them; our own code always makes one on a scene
+    encounters: (() => { try { return { sceneless: game.combats.filter((c) => !c.scene).map((c) => ({ id: c.id, combatants: c.combatants.size, started: !!c.started })) }; } catch { return null; } })(),
     reportedBy: game.user.name,
   };
 }

@@ -1,0 +1,583 @@
+// Malus Narrator: the round end in a fight, done by code (2026-11-26, issue #75 Build 1, brief
+// project-files/briefs/round-end.md). At the end of every round each rule the book hangs on a round's end happens once
+// and by the book, with nobody pressing anything for an NPC, and the DM gets one line that says what happened.
+//
+// How WFRP4e 10.1.2 does its round end (read at the 10.1.2 tag and warhammer-lib 3.5.1, tried in #67): on a forward
+// round change the library awaits every combatant's endRound scripts in the window of that actor's owner (an NPC's, and
+// a PC's whose player is out, in the first GM in the user list): Stunned's Endurance Test, a real Fear's Extended Test and
+// a creature's own scripts open their test windows there, and the rest of that window's round end waits on them. A
+// window closed without its library flag leaves the script waiting for good. Then, in the active GM's window, the
+// system posts one card per Bleeding, Poisoned and Ablaze combatant, which does nothing until pressed, and counts
+// Blinded and Deafened down by a round mark; and every window posts a Fear reminder. A card's button reads the encounter
+// the pressing window views (game.combat), and its Up in Arms Bleeding test opens in the pressing window.
+//
+// What runs where (no login is named: the pass follows Foundry's active GM, as the system's own steps do):
+//   - Every window, for a little while after a round change and after each card it presses: a test window that opens
+//     for a combatant of that encounter is handled at once. In a GM window an NPC's is rolled as it stands, in the open;
+//     a PC's whose player is not in the game is closed unrolled (its script then logs an error and stops, #61 bug 6:
+//     the "did not try"); a PC's that this window plays is left to its player; a PC's that another window plays is
+//     closed here and opened there again when code can (Stunned, a real Fear), else closed unrolled. In a player's
+//     window its own PC's windows are its player's; one still open when the next round ends is closed as "did not try".
+//   - The active GM's window: each card the system posts for the round is pressed in turn, an NPC's here and a PC's in
+//     the window that plays them (no answer in 3 s: here); an NPC still Poisoned rolls its Endurance Test here, in the
+//     open; a PC still Poisoned gets the roll opened in their window (closing it is their "no"); Blinded and Deafened get
+//     the right round mark; and when the round's work is done, one line goes to the DM: on its next prompt, or at once
+//     when someone fell Unconscious or died.
+//   - Every window: the system's Fear reminder is dropped before it is made (a real Fear opens its own test each round).
+// The rules themselves are the system's: code presses and answers, it does not redo them. The two it adds are Poisoned's
+// Endurance Test (the system never asks for it) and opening a relayed Stunned or Fear test in the PC's own window.
+// Rule Zero: no PC's test is ever rolled by code. Dice are open. Campaign-neutral: no scene, actor or plot name here.
+// Pure parts: round-end-engine.js (tools/test/round-end.test.mjs). PC step: dm-kit/build-test/round-end/.
+import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { take } from "./taken.js";
+import { inGame, playersOf, gmPC, isTutorialCopy } from "./party.js";
+import { sceneSpace, modeOfSpace } from "./space.js";
+import * as E from "./round-end-engine.js";
+
+export const BUILD = "round-end 2026-11-26";
+const CHANNEL = "module.malus-narrator";
+const BRIDGE = "http://127.0.0.1:30777";
+// the times the pass keeps (the node tests shorten them): quiet, ask, press from the engine; cap: a pass ends by then
+// whatever it still waits on; settle: a test rolled a moment ago may still be taking its Condition off; late: a late
+// test's own changes land this long after its roll
+export const T = { quiet: E.QUIET_MS, ask: E.ASK_MS, press: E.PRESS_MS, cap: 90000, settle: 500, late: 1500 };
+const NEXT_MS = 20000;           // a round-end window's test is rolled within this after it is submitted
+const G = () => globalThis.game;
+const lc = (s) => String(s ?? "").trim().toLowerCase();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rid = () => Math.random().toString(36).slice(2, 10);
+const isActiveGM = () => !!G()?.users?.activeGM?.isSelf;
+const isPCActor = (a) => !!a && a.type === "character";   // Rule Zero covers every character, one with no player yet too
+const wounds = (a) => Number(a?.system?.status?.wounds?.value ?? 0);
+const sameActor = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.uuid));
+const nameOf = (cb, a) => cb?.name ?? a?.token?.name ?? a?.prototypeToken?.name ?? a?.name ?? "someone";
+// read and set by the PC step (globalThis.MalusRoundEnd): quiet keeps the lines here; forced sets the d100 of the next
+// NPC Poisoned tests ([{roll}], as fight.js's own forced dice); both empty in play
+const R = { build: BUILD, lines: [], quiet: false, log: [], forced: [] };
+const say = (what) => { R.log = [...R.log, { at: Date.now(), what }].slice(-60); };
+async function until(fn, ms, step = 100) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { try { if (fn()) return true; } catch {} await sleep(step); }
+  try { return !!fn(); } catch { return false; }
+}
+function emit(m) { try { G().socket.emit(CHANNEL, { roundEnd: m }); } catch (e) { console.warn("Malus round end | socket", e); } }
+
+// The window that plays a PC: a player of theirs who is in (their assigned character first), else the Gamemaster
+// window when it plays them (party.js "PC played from the GM login"); null when nobody in the game plays them.
+export function windowOf(actor) {
+  const g = G();
+  if (!isPCActor(actor)) return null;
+  const base = isTutorialCopy(actor) ? g.actors.get(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
+  const ps = [...new Set([...playersOf(actor), ...playersOf(base)])].filter((u) => u.active);
+  const p = ps.find((u) => u.character?.id === actor.id || u.character?.id === base.id) ?? ps[0];
+  if (p) return p;
+  if (base.id === gmPC()?.id) return g.users.find((u) => u.isGM && u.name !== "Claude" && u.active) ?? null;
+  return null;
+}
+
+const startedWith = (actor) => G().combats?.find((c) => c.started && c.combatants.some((cb) => sameActor(cb.actor, actor))) ?? null;
+const combatantOf = (c, actor) => c?.combatants?.find?.((cb) => sameActor(cb.actor, actor)) ?? null;
+function labels() {
+  const conds = G().wfrp4e?.config?.conditions ?? {};
+  const out = {};
+  for (const [k, v] of Object.entries(conds)) { try { out[k] = G().i18n.localize(v); } catch { out[k] = v; } }
+  return out;
+}
+const condList = (a) => [...(a?.effects ?? [])].filter((e) => e.isCondition && e.conditionId)
+  .map((e) => ({ id: e.conditionId, value: e.conditionValue, numbered: !!e.isNumberedCondition }));
+const snapOne = (cb) => ({ name: nameOf(cb, cb.actor), pc: isPCActor(cb.actor), wounds: wounds(cb.actor), conds: E.condsOf(condList(cb.actor)) });
+function snapAll(c) {
+  const m = new Map();
+  for (const cb of c?.combatants ?? []) if (cb.actor) m.set(cb.id, snapOne(cb));
+  return m;
+}
+// the effects a test window's title may name: the actor's own (a Condition's id as its kind) and those on its Extended
+// Test items (a real Fear: its effect sits on the item)
+function effectsOf(a) {
+  const own = [...(a?.effects ?? [])].map((e) => ({ name: e.name, kind: e.conditionId ?? null }));
+  const ext = [...(a?.items ?? [])].filter((i) => i.type === "extendedTest")
+    .flatMap((i) => [...(i.effects ?? [])].map((e) => ({ name: e.name, kind: "fear", itemId: i.id })));
+  return [...own, ...ext];
+}
+
+// ---------------------------------------------------------------- the viewed encounter
+// The card's button and the system's round mark read the encounter this window views. Make it this one: the tracker's
+// viewed encounter (activating an encounter does not move the view, #67); activate it only when nothing else did.
+export async function view(c) {
+  const g = G();
+  if (!c || g.combat?.id === c.id) return !!c;
+  try { if (globalThis.ui?.combat) globalThis.ui.combat.viewed = c; } catch {}
+  if (g.combat?.id !== c.id) { try { await globalThis.ui?.combat?.initialize?.({ combat: c }); } catch {} }
+  if (g.combat?.id !== c.id) { try { await c.activate?.(); await until(() => g.combat?.id === c.id, 2000); } catch {} }
+  return g.combat?.id === c.id;
+}
+
+// ---------------------------------------------------------------- test windows (every window)
+const armed = new Map();        // combat id -> {until, round}: this window handles test windows for that encounter
+const mine = [];                // round-end windows this window leaves to its player: {app, round, combatId, title, actorUuid}
+const nextTest = new Map();     // actor uuid -> {until, combatId, round, name, title}: its next test here is a round end's
+const ours = new Map();         // actor uuid -> until: the next test window for that actor is one our own code opens here
+function expect(actor, ms = T.press) { if (actor?.uuid) ours.set(actor.uuid, Date.now() + ms); }
+const roundTests = new WeakSet();
+export function arm(c, round, ms = T.quiet) {
+  if (c?.id) armed.set(c.id, { until: Date.now() + ms, round: Number(round) || c.round || 0 });
+}
+function armedFor(actor) {
+  for (const [id, a] of [...armed]) {
+    if (Date.now() > a.until) { armed.delete(id); continue; }
+    const c = G().combats?.get(id);
+    if (!c) { armed.delete(id); continue; }
+    const cb = combatantOf(c, actor);
+    if (cb) return { c, cb, round: a.round };
+  }
+  return null;
+}
+function noteNext(actor, where) { if (actor?.uuid) nextTest.set(actor.uuid, { ...where, until: Date.now() + NEXT_MS }); }
+// panel.js: a PC's round-end test result is the round's own, never a roll turn for the DM or an "unasked roll"
+export function isRoundEndTest(test) {
+  if (!test) return false;
+  if (roundTests.has(test)) return true;
+  const n = nextTest.get(test.actor?.uuid);
+  return !!n && Date.now() <= n.until;
+}
+// a test window answered as it stands (the dice in the open), the way its Roll button does
+function submit(app) {
+  try { if (app.fields) app.fields.rollMode = "publicroll"; if (app.userEntry) app.userEntry.rollMode = "publicroll"; } catch {}
+  setTimeout(() => {
+    try {
+      const f = app.form ?? app.element;
+      if (typeof f?.requestSubmit === "function") f.requestSubmit();
+      else app.constructor?.submit?.call(app, null);
+    } catch (e) {
+      console.warn("Malus round end | submit", e);
+      try { app.constructor?.submit?.call(app, null); } catch {}
+    }
+  }, 0);
+}
+// a test window closed unrolled: its script is answered with nothing (the library's resolveClose), so it ends, and the
+// rest of the round end in that window goes on (a plain close leaves the script waiting for good, #67)
+export async function closeUnrolled(app) {
+  app.__malusClosing = true;
+  try { if (app.options) app.options.resolveClose = true; } catch {}
+  try { await app.close(); } catch (e) { console.warn("Malus round end | close", e); }
+  try { app.resolve?.(undefined); } catch {}
+}
+// a window left to its player: the test it rolls, if they roll it, is the round end's; closing it is their "no", and
+// the rest of that window's round end goes on (a plain close would leave its script waiting for good, #67)
+function track(app, where) {
+  mine.push({ app, round: where.round, combatId: where.combatId, title: where.title, actorUuid: where.actorUuid, name: where.name });
+  try { if (app.options) app.options.resolveClose = true; } catch {}
+  const r = app.resolve;
+  if (typeof r === "function" && !app.__malusRoundEnd) {
+    app.__malusRoundEnd = true;
+    let once = false;
+    app.resolve = (d) => {
+      if (!once) {
+        once = true;
+        if (d) noteNext(app.actor, where);
+        else if (!app.__malusClosing) report({ kind: "notRolled", ...where, what: where.title || "test", why: "its player closed it" });
+      }
+      return r.call(app, d);
+    };
+  }
+}
+function onRender(app) {
+  try {
+    if (typeof app?.bypass !== "function" || !app.actor) return;
+    const a = app.actor;
+    const mark = ours.get(a.uuid), opened = !!mark && Date.now() <= mark;
+    const hit = armedFor(a);
+    if (!hit) return;
+    const g = G(), pc = isPCActor(a);
+    const title = String(app.title ?? app.options?.window?.title ?? "");
+    const fx = effectsOf(a);
+    // a card's press or a test opened again by this code, or a round end's script (its title names the effect); a test
+    // someone opens from a sheet in the same seconds is theirs, and left alone
+    if (!opened && !E.namesEffect(title, fx)) return;
+    if (opened) ours.delete(a.uuid);
+    const w = pc ? windowOf(a) : null;
+    const kind = E.testKind(title, fx);
+    const act = E.windowAction({ gm: !!g.user.isGM, pc, inGame: pc && inGame(a), theirs: !!w && w.id === g.user.id, owner: !!a.isOwner, kind });
+    if (!act || !take(app)) return;    // not this window's, or fight.js has it (a Critical Wound's own test)
+    arm(hit.c, hit.round);             // more may follow: the watcher stays up
+    const where = { combatId: hit.c.id, round: hit.round, actorUuid: a.uuid, name: nameOf(hit.cb, a), title };
+    say(`${act.act} ${where.name}: ${title}`);
+    report({ kind: "seen", ...where });
+    if (act.act === "submit") { noteNext(a, where); submit(app); }
+    else if (act.act === "leave") track(app, where);
+    else if (act.act === "close") {
+      closeUnrolled(app);
+      report({ kind: "notRolled", ...where, what: title || "test", why: act.why });
+    } else if (act.act === "relay") {
+      closeUnrolled(app);
+      const fear = kind === "fear" ? fx.find((e) => e.kind === "fear" && lc(title).endsWith(lc(e.name))) : null;
+      relay(w, a, kind, fear?.itemId ?? null, where).catch((e) => console.warn("Malus round end | relay", e));
+    }
+  } catch (e) { console.warn("Malus round end | window", e); }
+}
+// a player's round-end windows still open when a later round of that encounter ends: closed as "did not try"
+async function closeStale(c, round) {
+  const old = mine.filter((m) => m.combatId === c.id);
+  const ids = new Set(E.staleWindows(old.map((m, i) => ({ id: i, round: m.round })), round));
+  for (const [i, m] of old.entries()) {
+    if (!ids.has(i)) continue;
+    mine.splice(mine.indexOf(m), 1);
+    if (!m.app.rendered) continue;
+    say(`closed ${m.name}'s old window: ${m.title}`);
+    await closeUnrolled(m.app);
+    report({ kind: "notRolled", combatId: c.id, round: round, actorUuid: m.actorUuid, name: m.name, what: m.title || "test",
+      why: "its window was still open when the next round ended: closed as did not try" });
+  }
+  for (let i = mine.length - 1; i >= 0; i--) if (!mine[i].app.rendered) mine.splice(i, 1);
+}
+
+// every window: a round end's test, rolled here, goes to the pass in the active GM's window
+function onRollTest(test) {
+  try {
+    const a = test?.actor;
+    const n = a?.uuid ? nextTest.get(a.uuid) : null;
+    if (!n || Date.now() > n.until) return;
+    nextTest.delete(a.uuid);
+    roundTests.add(test);
+    const r = test.result ?? {};
+    report({ kind: "test", combatId: n.combatId, round: n.round, actorUuid: a.uuid, name: n.name,
+      test: { title: test.context?.title ?? n.title, roll: r.roll, target: r.target, sl: r.SL, ok: !!test.succeeded } });
+  } catch (e) { console.warn("Malus round end | test", e); }
+}
+
+// ---------------------------------------------------------------- the PC's own window: a test opened again, or Poisoned's
+// kind "stunned" or "poisoned": the Endurance Test (Challenging), passed: 1 + SL come off. "fear": the Fear's own Extended
+// Test. Closed: nothing happens (the player's "no"). The window is armed, so it is tracked as a round-end window.
+async function openTest(a, kind, itemId, where) {
+  const g = G();
+  if (kind === "fear") {
+    const item = a.items.get(itemId);
+    if (!item) return;
+    const eff = [...(item.effects ?? [])][0];
+    expect(a);
+    let t;
+    try { t = await a.setupExtendedTest(item, { fields: { difficulty: "challenging" }, skipTargets: true, appendTitle: ` - ${eff?.name ?? item.name}` }); }
+    finally { ours.delete(a.uuid); }
+    await t?.roll?.();
+    return;
+  }
+  const eff = a.hasCondition?.(kind);
+  if (!eff) return;
+  expect(a);
+  let t;
+  try { t = await a.setupSkill(g.i18n.localize("NAME.Endurance"), { fields: { difficulty: "challenging" }, skipTargets: true, appendTitle: ` - ${eff.name}` }); }
+  finally { ours.delete(a.uuid); }   // its window has come and gone: the player's next one is their own
+  if (!t) return;
+  await t.roll();
+  const n = E.shakeOff({ succeeded: t.succeeded, sl: t.result?.SL });
+  if (n && a.hasCondition?.(kind)) await a.removeCondition(kind, n);
+}
+const asks = new Map();           // ask id -> what to do with its replies
+function ask(to, q, takeMs = T.ask, done = T.press) {
+  const id = rid();
+  return new Promise((resolve) => {
+    let got = false;
+    const end = (v) => { asks.delete(id); clearTimeout(t1); clearTimeout(t2); resolve(v); };
+    const t1 = setTimeout(() => { if (!got) end("none"); }, takeMs);
+    const t2 = setTimeout(() => end("waiting"), done);
+    asks.set(id, (m) => { if (m.taken) { got = true; if (q.kind === "test") end("taken"); } if (m.done) end(m.error ? `failed: ${m.error}` : "done"); });
+    emit({ ...q, id, to: to.id, from: G().user.id });
+  });
+}
+// a test opened again (or for the first time, Poisoned's) in the window that plays the PC
+async function relay(w, a, kind, itemId, where) {
+  const g = G();
+  if (w?.id === g.user.id) { arm(g.combats.get(where.combatId), where.round); openTest(a, kind, itemId, where).catch((e) => console.warn("Malus round end | test", e)); return "taken"; }
+  if (!w) {
+    report({ kind: "notRolled", ...where, what: where.title, why: "no player of theirs is in the game" });
+    return "none";
+  }
+  const got = await ask(w, { kind: "test", test: kind, itemId, actorUuid: a.uuid, where });
+  if (got !== "taken") report({ kind: "notRolled", ...where, what: where.title, why: `${w.name}'s window did not answer (not reloaded since the push?)` });
+  else report({ kind: "open", ...where, what: where.title });
+  return got;
+}
+
+// ---------------------------------------------------------------- pressing a card
+async function pressHere(msg, card, c) {
+  const viewed = await view(c);
+  if (!viewed) throw new Error("this window could not view the encounter");
+  const target = { dataset: { action: "conditionScript", combatantId: card.combatantId, condId: card.condId } };
+  const ev = new globalThis.MouseEvent("click");
+  const fn = msg.constructor?.actions?.conditionScript;
+  const a = c.combatants?.get?.(card.combatantId)?.actor;
+  expect(a);   // a test the press opens (Up in Arms Bleeding at 0 Wounds) is the round end's
+  try {
+    if (typeof fn === "function") await fn.call(msg, ev, target);
+    else await msg.onChatAction(ev, target);
+  } finally { if (a?.uuid) ours.delete(a.uuid); }
+}
+const limited = (p, ms) => Promise.race([p.then(() => "done"), sleep(ms).then(() => "timeout")]);
+async function onPressAsk(q) {
+  const g = G();
+  if (q.to !== g.user.id) return;
+  const reply = (x) => emit({ kind: "reply", id: q.id, to: q.from, ...x });
+  const msg = g.messages.get(q.msgId), c = g.combats.get(q.combatId);
+  const a = c?.combatants?.get(q.card?.combatantId)?.actor;
+  if (!msg || !c || !a?.isOwner) return;   // no word: the active GM presses it itself
+  reply({ taken: true });
+  arm(c, q.round);
+  try {
+    const r = await limited(pressHere(msg, q.card, c), T.press);
+    reply(r === "done" ? { done: true } : { done: true, error: "it did not finish in 15 seconds" });
+  } catch (e) { reply({ done: true, error: String(e?.message ?? e).slice(0, 120) }); }
+}
+async function onTestAsk(q) {
+  const g = G();
+  if (q.to !== g.user.id) return;
+  const a = globalThis.fromUuidSync?.(q.actorUuid);
+  if (!a?.isOwner) return;
+  emit({ kind: "reply", id: q.id, to: q.from, taken: true });
+  const c = g.combats.get(q.where?.combatId);
+  if (c) arm(c, q.where.round);
+  openTest(a, q.test, q.itemId, q.where).catch((e) => console.warn("Malus round end | test", e));
+}
+
+// ---------------------------------------------------------------- the pass (the active GM's window)
+const passes = new Map();         // combat id -> the pass for its latest round end
+function person(p, cbId) {
+  if (!p.people.has(cbId)) p.people.set(cbId, { losses: [], tests: [], open: [], notRolled: [], notPressed: [] });
+  return p.people.get(cbId);
+}
+function bump(p) { if (p.done) return; clearTimeout(p.timer); p.timer = setTimeout(() => settle(p), T.quiet); }
+function settle(p) {
+  if (p.done) return;
+  if ((p.pressing || p.queue.length) && Date.now() - p.started < T.cap) { bump(p); return; }
+  finish(p).catch((e) => console.error("Malus round end | finish", e));
+}
+function startPass(c, ended) {
+  const old = passes.get(c.id);
+  if (old && !old.done) finish(old).catch(() => {});
+  const p = { id: rid(), combat: c, round: ended, started: Date.now(), before: snapAll(c), queue: [], pressing: false,
+    people: new Map(), done: false, timer: null, after: null };
+  passes.set(c.id, p);
+  say(`pass for ${c.id}, round ${ended}`);
+  bump(p);
+  return p;
+}
+function onCard(m) {
+  try {
+    if (!isActiveGM()) return;
+    const card = E.parseCard(m.content);
+    if (!card || !E.CARD_CONDITIONS.includes(card.condId)) return;
+    const p = [...passes.values()].find((x) => !x.done && x.combat.combatants?.get?.(card.combatantId));
+    if (!p) return;
+    p.queue.push({ msg: m, card });
+    bump(p);
+    pump(p).catch((e) => console.error("Malus round end | cards", e));
+  } catch (e) { console.warn("Malus round end | card", e); }
+}
+async function pump(p) {
+  if (p.pressing) return;
+  p.pressing = true;
+  try { while (p.queue.length) await pressOne(p, p.queue.shift()); }
+  finally { p.pressing = false; bump(p); }
+}
+async function pressOne(p, { msg, card }) {
+  const g = G(), c = p.combat;
+  const cb = c.combatants.get(card.combatantId), a = cb?.actor;
+  if (!a) return;
+  const me = person(p, cb.id);
+  const before = wounds(a);
+  const pc = isPCActor(a), w = pc ? windowOf(a) : null;
+  let where = E.pressWhere({ pc, window: w?.id ?? null, self: g.user.id });
+  let pressed = false, why = null;
+  if (where === "there") {
+    const got = await ask(w, { kind: "press", msgId: msg.id, card, combatId: c.id, round: p.round });
+    if (got === "none") where = "here";
+    else if (got === "done") pressed = true;
+    else why = got === "waiting" ? `it is still open in ${w.name}'s window` : `${w.name}'s window: ${got.replace(/^failed: /, "")}`;
+  }
+  if (where === "here") {
+    arm(c, p.round);
+    try {
+      const r = await limited(pressHere(msg, card, c), T.press);
+      if (r === "done") pressed = true; else why = "it did not finish in 15 seconds";
+    } catch (e) { why = `pressing it failed (${String(e?.message ?? e).slice(0, 100)})`; }
+  }
+  bump(p);
+  // the loss lands here a moment later when another window pressed it
+  await until(() => wounds(a) !== before, where === "there" ? 2000 : 300);
+  me.losses.push({ cond: card.condId, n: Math.max(0, before - wounds(a)) });
+  if (!pressed) me.notPressed.push({ cond: card.condId, why: why ?? "nobody pressed it" });
+  say(`${pressed ? "pressed" : "not pressed"} ${nameOf(cb, a)}'s ${card.condId} ${where}: Wounds ${before} -> ${wounds(a)}`);
+  if (card.condId === "poisoned" && a.hasCondition?.("poisoned")) await poisoned(p, cb, a, w, me);
+}
+// Poisoned (Core p. 169): an Endurance Test may take 1 + SL off; the system never asks for it. An NPC's is rolled here,
+// in the open; a PC's opens in their window, theirs to roll or close.
+async function poisoned(p, cb, a, w, me) {
+  const g = G();
+  const eff = a.hasCondition("poisoned");
+  const title = `${g.i18n.localize("NAME.Endurance")} - ${eff?.name ?? "Poisoned"}`;
+  if (!isPCActor(a)) {
+    try {
+      const t = await a.setupSkill(g.i18n.localize("NAME.Endurance"), { fields: { difficulty: "challenging", rollMode: "publicroll" },
+        skipTargets: true, skipDialog: true, appendTitle: ` - ${eff?.name ?? "Poisoned"}` });
+      if (!t) return;
+      const f = R.forced?.length ? R.forced.shift() : null;
+      if (f?.roll != null && t.preData) t.preData.roll = Number(f.roll);
+      await t.roll();
+      const r = t.result ?? {};
+      me.tests.push({ title: t.context?.title ?? title, roll: r.roll, target: r.target, sl: r.SL, ok: !!t.succeeded });
+      const n = E.shakeOff({ succeeded: t.succeeded, sl: r.SL });
+      if (n && a.hasCondition("poisoned")) await a.removeCondition("poisoned", n);
+    } catch (e) { me.notRolled.push({ what: title, why: `rolling it failed (${String(e?.message ?? e).slice(0, 100)})` }); }
+    return;
+  }
+  const where = { combatId: p.combat.id, round: p.round, actorUuid: a.uuid, name: nameOf(cb, a), title };
+  if (!w) { me.notRolled.push({ what: title, why: "no player of theirs is in the game" }); return; }
+  const got = await relay(w, a, "poisoned", null, where);
+  if (got === "taken" && w.id === g.user.id) me.open.push(`an ${title} roll`);
+}
+// what the other windows said: a window they handled, a test rolled there, one not rolled
+function onReport(m) {
+  const p = passes.get(m.combatId);
+  if (!p) return;
+  const c = p.combat, cb = c.combatants?.find?.((x) => x.actor?.uuid === m.actorUuid);
+  if (!cb) return;
+  if (p.done) {
+    if (m.kind === "test" || m.kind === "notRolled") late(p, cb, m).catch((e) => console.warn("Malus round end | late", e));
+    return;
+  }
+  const me = person(p, cb.id);
+  if (m.kind === "test") me.tests.push(m.test);
+  else if (m.kind === "notRolled") me.notRolled.push({ what: m.what, why: m.why });
+  else if (m.kind === "open") me.open.push(`an ${m.what} roll`);
+  bump(p);
+}
+function report(m) {
+  if (isActiveGM()) onReport(m);
+  else emit({ ...m, report: true });
+}
+async function finish(p) {
+  if (p.done) return;
+  p.done = true;
+  clearTimeout(p.timer);
+  await sleep(T.settle);
+  const after = snapAll(p.combat);
+  p.after = after;
+  const people = [];
+  for (const [id, b] of p.before) {
+    const x = p.people.get(id) ?? {};
+    people.push({ ...x, name: b.name, before: b, after: after.get(id) ?? b });
+  }
+  const line = E.factsLine({ round: p.round, people, labels: labels() });
+  say(`finished round ${p.round}: ${line ?? "no line"}`);
+  if (line) await tell(p, line, E.urgent(people));
+}
+async function late(p, cb, m) {
+  await sleep(T.late);
+  const before = p.after?.get(cb.id) ?? snapOne(cb), now = snapOne(cb);
+  p.after?.set(cb.id, now);
+  const who = { name: before.name, before, after: now, tests: m.kind === "test" ? [m.test] : [],
+    notRolled: m.kind === "notRolled" ? [{ what: m.what, why: m.why }] : [] };
+  const line = E.lateLine({ round: p.round, people: [who], labels: labels() });
+  if (line) await tell(p, line, E.urgent([who]));
+}
+// to the DM (bridge POST /round-end): on its next prompt, or at once when someone fell Unconscious or died (now)
+async function tell(p, text, now) {
+  let mode = "campaign";
+  try { mode = modeOfSpace(sceneSpace(p.combat.scene ?? G().scenes.active)); } catch {}
+  R.lines = [...R.lines, { at: Date.now(), round: p.round, combatId: p.combat.id, mode, now, text }].slice(-30);
+  if (R.quiet) return;   // the PC step's scripted rounds: kept here for its checks, nothing to the DM
+  try {
+    await fetch(BRIDGE + "/round-end", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, mode, now: !!now }) });
+  } catch (e) { console.warn("Malus round end | couldn't reach the DM", e); }
+}
+
+// ---------------------------------------------------------------- the round mark on Blinded and Deafened (bug 8)
+// The active GM's window: given to a combatant of a started encounter, the mark is that encounter's round; at a start and
+// a join a missing mark is filled in, so the system's countdown never meets one missing.
+async function mark(effect, c, given) {
+  const id = effect?.conditionId ?? [...(effect?.statuses ?? [])][0];
+  const r = E.markFix({ conditionId: id, flag: effect?.flags?.wfrp4e?.roundReceived, round: c?.round, given });
+  if (r === null) return;
+  try { await effect.update({ "flags.wfrp4e.roundReceived": r }); say(`round mark ${r} on ${id}`); }
+  catch (e) { console.warn("Malus round end | round mark", e); }
+}
+function markAll(c, cbs = c?.combatants ?? []) {
+  for (const cb of cbs) for (const e of [...(cb.actor?.effects ?? [])]) if (e.isCondition) mark(e, c, false);
+}
+function onEffect(e) {
+  try {
+    if (!isActiveGM() || e?.parent?.documentName !== "Actor") return;
+    const c = startedWith(e.parent);
+    if (c) mark(e, c, true);
+  } catch (e2) { console.warn("Malus round end | effect", e2); }
+}
+
+// ---------------------------------------------------------------- the Fear reminder (bug 7)
+function dropFearReminder(doc, data) {
+  try {
+    const i18n = G().i18n;
+    const content = doc?.content ?? data?.content, alias = doc?.speaker?.alias ?? data?.speaker?.alias;
+    if (E.isFearReminder({ content, alias }, { fearAlias: i18n.localize("CHAT.Fear"), reminderText: i18n.localize("CHAT.FearReminder") })) {
+      say("dropped the system's Fear reminder");
+      return false;
+    }
+  } catch (e) { console.warn("Malus round end | fear reminder", e); }
+}
+
+// ---------------------------------------------------------------- wiring
+const lastRound = new Map();
+function onCombat(c, changed) {
+  try {
+    if (!("round" in (changed ?? {}))) return;
+    const was = c.previous?.round ?? lastRound.get(c.id);
+    lastRound.set(c.id, c.round);
+    if (!c.started) return;
+    if (!(was >= 1) || !(c.round > was)) {
+      if (c.round === 1 && isActiveGM()) markAll(c);   // the encounter just started
+      return;
+    }
+    closeStale(c, was).catch((e) => console.warn("Malus round end | old windows", e));
+    arm(c, was);
+    if (isActiveGM()) { startPass(c, was); markAll(c); }
+  } catch (e) { console.warn("Malus round end | round", e); }
+}
+// the PC step: which windows run which build of this file (every window answers, players' too)
+const pongs = new Map();
+function ping(ms = 2000) {
+  const id = rid(), got = [{ user: G().user.name, build: BUILD, activeGM: isActiveGM() }];
+  pongs.set(id, got);
+  emit({ kind: "ping", id, from: G().user.id });
+  return sleep(ms).then(() => { pongs.delete(id); return got; });
+}
+function onSocket(msg) {
+  const m = msg?.roundEnd;
+  if (!m) return;
+  try {
+    const g = G();
+    if (m.kind === "ping") { emit({ kind: "pong", id: m.id, to: m.from, user: g.user.name, build: BUILD, activeGM: isActiveGM() }); return; }
+    if (m.kind === "pong") { if (m.to === g.user.id) pongs.get(m.id)?.push({ user: m.user, build: m.build, activeGM: m.activeGM }); return; }
+    if (m.kind === "reply") { if (m.to === g.user.id) asks.get(m.id)?.(m); return; }
+    if (m.report) { if (isActiveGM()) onReport(m); return; }
+    if (m.kind === "press") onPressAsk(m).catch((e) => console.warn("Malus round end | press", e));
+    else if (m.kind === "test") onTestAsk(m).catch((e) => console.warn("Malus round end | ask", e));
+  } catch (e) { console.warn("Malus round end | socket", e); }
+}
+export function initRoundEnd() {
+  const H = globalThis.Hooks;
+  H.on("renderApplicationV2", onRender);
+  H.on("wfrp4e:rollTest", onRollTest);
+  H.on("updateCombat", onCombat);
+  H.on("deleteCombat", (c) => { armed.delete(c.id); const p = passes.get(c.id); if (p && !p.done) finish(p).catch(() => {}); });
+  H.on("createChatMessage", onCard);
+  H.on("preCreateChatMessage", dropFearReminder);
+  H.on("createActiveEffect", onEffect);
+  H.on("createCombatant", (cb) => { try { if (isActiveGM() && cb.combat?.started) markAll(cb.combat, [cb]); } catch {} });
+  G().socket.on(CHANNEL, onSocket);
+  globalThis.MalusRoundEnd = Object.assign(R, {
+    passes: () => [...passes.values()].map((p) => ({ combatId: p.combat.id, round: p.round, done: p.done, queue: p.queue.length, pressing: p.pressing })),
+    armed: () => [...armed].map(([id, a]) => ({ id, ...a })),
+    mine: () => mine.map((m) => ({ round: m.round, combatId: m.combatId, title: m.title, open: !!m.app.rendered })),
+    view, windowOf: (a) => windowOf(a)?.name ?? null, activeGM: isActiveGM, ping,
+  });
+  console.log("Malus round end | ready");
+}

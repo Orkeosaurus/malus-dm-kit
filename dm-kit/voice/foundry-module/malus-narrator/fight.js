@@ -25,11 +25,13 @@
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { pcOf, playersOf } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
+import { take as takeWindow } from "./taken.js";            // one mark per test window, shared with round-end.js (#75)
+import { condsOf, raised, loseAllAdvantage } from "./round-end-engine.js";
 
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-23, effects hook, away PCs, reloads";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-11-26, effects hook, away PCs, reloads, Advantage on Conditions";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -497,6 +499,7 @@ export async function putCrit(actor, data, { wait = CRIT_WAIT_MS, take = CRIT_TA
     const H = globalThis.Hooks;
     const seen = (app) => {
       if (!(app?.actor?.uuid === actor.uuid || app?.actor?.id === actor.id) || typeof app?.bypass !== "function") return;
+      if (!takeWindow(app)) { autoRolled = true; return; }   // round-end.js has it: in a GM window it rolls an NPC's as it stands too
       setTimeout(() => { try { (app.form ?? app.element)?.requestSubmit?.(); autoRolled = true; } catch (e) { console.warn("Malus fight | crit test", e); } }, 0);
     };
     H?.on?.("renderApplicationV2", seen);
@@ -971,9 +974,31 @@ async function onCombatUpdate(c, changed) {
   gained.clear();
   for (const x of list) if (x.actor) advSeen.set(x.id, advOf(x.actor));
 }
+// -------- all Advantage lost on a Condition gained or Wounds lost in a fight (Core p. 164: "If you lose an Opposed Test
+// during combat, suffer any Conditions or lose any Wounds, you lose all Advantage"). GM Toolkit's own automation is off
+// (#75), so code does it once, by any route: an attack, a > Damage: line, a round-end card, a > Do: condition line.
+const fightSeen = new Map();  // actor uuid -> {wounds, conds} as last seen while in a started encounter
+const condsNow = (a) => condsOf([...(a?.effects ?? [])].filter((e) => e.isCondition && e.conditionId)
+  .map((e) => ({ id: e.conditionId, value: e.conditionValue, numbered: !!e.isNumberedCondition })));
+const sameActor = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.uuid));
+const inFight = (a) => !!a && !!G().combats?.some?.((c) => c.started && c.combatants.some((cb) => sameActor(cb.actor, a)));
+function seeFighter(a) { if (a?.uuid) fightSeen.set(a.uuid, { wounds: wounds(a), conds: condsNow(a) }); }
+export function primeFight(c) { if (c?.started) for (const cb of c.combatants ?? []) if (cb.actor && !fightSeen.has(cb.actor.uuid)) seeFighter(cb.actor); }
+export async function advantageLoss(a) {
+  if (!a?.uuid) return;
+  if (!inFight(a)) { fightSeen.delete(a.uuid); return; }
+  const was = fightSeen.get(a.uuid);
+  seeFighter(a);
+  if (!was) return;   // first look at this one: nothing to compare with
+  const now = fightSeen.get(a.uuid);
+  if (!loseAllAdvantage({ adv: advOf(a), gained: raised(was.conds, now.conds), woundsBefore: was.wounds, woundsAfter: now.wounds })) return;
+  try { await a.setAdvantage(0); } catch (e) { console.warn("Malus fight | Advantage", e); }
+}
+const effectActor = (e) => (e?.parent?.documentName === "Actor" ? e.parent : null);
 async function onCombatEnd(c) {
   for (const cb of c.combatants ?? []) { try { await clearStaleOppose(cb.actor); } catch {} }
   lastRound.delete(c.id);
+  for (const cb of c.combatants ?? []) if (cb.actor?.uuid) fightSeen.delete(cb.actor.uuid);
 }
 
 // ---------------------------------------------------------------- the guard (every client)
@@ -1148,7 +1173,12 @@ export function initFight() {
     } catch (e) { console.error("Malus fight |", e); }
   });
   H.on("updateChatMessage", (m) => { if (m.type === "handler") seeHandler(m); });
-  H.on("updateActor", (a) => { if (isTableGM()) noteAdvantage(a); });
+  H.on("updateActor", (a) => { if (isTableGM()) noteAdvantage(a); if (isTableGM() && engineOn()) advantageLoss(a).catch(() => {}); });
+  for (const ev of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
+    H.on(ev, (e) => { if (isTableGM() && engineOn() && effectActor(e)) advantageLoss(effectActor(e)).catch(() => {}); });
+  }
+  H.on("updateCombat", (c, ch) => { if (isTableGM() && engineOn()) primeFight(c); });
+  H.on("createCombatant", (cb) => { if (isTableGM() && engineOn()) primeFight(cb.combat); });
   H.on("updateCombat", (c, ch) => { if (isTableGM() && engineOn()) onCombatUpdate(c, ch).catch((e) => console.error("Malus fight | round", e)); });
   H.on("deleteCombat", (c) => { if (isTableGM()) onCombatEnd(c).catch(() => {}); });
   G().socket.on(CHANNEL, (msg) => {
@@ -1159,6 +1189,7 @@ export function initFight() {
     if (msg?.fightTest) onTestAsk(msg.fightTest);
     if (msg?.fightTestReply?.to === G().user.id) asked.get(msg.fightTestReply.id)?.(msg.fightTestReply);
   });
+  try { for (const c of G().combats ?? []) primeFight(c); } catch {}   // a reload in the middle of a fight
   setInterval(() => pollDM().catch((e) => console.error("Malus fight | poll", e)), 2000);
   // for the PC step's test (dm-kit/build-test/fight-engine): read what the engine did, drive its parts
   globalThis.MalusFight = Object.assign(F, {

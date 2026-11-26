@@ -638,6 +638,25 @@ def check_space(c, st):
     return result("space", "Campaign date", "ok", "The calendar shows the campaign's own date.")
 
 
+def check_encounters(c, st):
+    """An encounter on no scene (issue #75): our code always makes one on a scene, so one with none came from somewhere
+    else, and the system's round end reads whichever encounter the window views. Named, never deleted. None when there
+    is none (or the module is older than the line)."""
+    h = fresh_health(c, st)
+    enc = (h or {}).get("encounters")
+    if not isinstance(enc, dict) or not enc.get("sceneless"):
+        return None
+    said = []
+    for e in enc["sceneless"][:6]:
+        n = int(e.get("combatants") or 0)
+        said.append(f"{e.get('id')} ({n} combatant{'' if n == 1 else 's'}, {'started' if e.get('started') else 'not started'})")
+    more = len(enc["sceneless"]) - len(said)
+    return result("encounters", "Encounters", "warn",
+                  f"An encounter on no scene is in the world: {', '.join(said)}{f' and {more} more' if more > 0 else ''}. "
+                  "Nothing in our code makes one; the round end of a fight reads the encounter the tracker shows.",
+                  "Tell Claude: a build removes it after a world backup. Don't delete it by hand during a game.")
+
+
 def check_versions(c, st, last):
     h = fresh_health(c, st)
     if not h:
@@ -655,7 +674,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
-         "local", "hand", "gate", "fight", "rolls", "gather", "do", "space", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "gather", "do", "space", "encounters", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -665,7 +684,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
-        "space": check_space,
+        "space": check_space, "encounters": check_encounters,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}

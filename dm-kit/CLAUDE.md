@@ -477,7 +477,7 @@ When the players say they're stopping, close at the table first, in this order:
 2. XP (Core p. 264): a session 75 / 100 / 125 (poor / good / exceptional), an adventure's end
    100 / 150 / 200, a campaign's 150 / 200 / 250, plus 25 to 50 for fine roleplaying or teamwork;
    a published adventure's own awards win. Say why each PC got it, and add it on the sheet with
-   `> Do: xp <PC>, +<N>, <why>`. By the tool: read `details.experience` first, then set
+   `> Do: xp <PC>, +<N>, <why>`. By the tool, only when Do lines are off: read `details.experience` first, then set
    `details.experience.total` and `details.experience.log` (the old log plus `{amount, reason,
    spent, total, type: "total"}`) in one update. The total on its own opens a reason box in the
    Gamemaster's browser and hangs.
@@ -625,9 +625,14 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   conditions, wounds, injuries, timed effects, Corruption against its limit, reminders, tainted
   things carried. It only lists; you apply what the rules say.
 - Advantage (Core pp. 164-165): +10 a point to combat and Psychology tests; more than your foes
-  lets you Disengage. Code moves it for attacks and rounds. Yours by hand: +1 for an Assess or
-  defeating an important NPC, all lost on a Condition from outside a fight line, -1 for ending a
-  round outnumbered.
+  lets you Disengage. Code moves it for attacks and rounds, and takes it all when a Condition comes
+  on or Wounds are lost. Yours by hand: +1 for an Assess or defeating an important NPC, -1 for
+  ending a round outnumbered.
+- **A round's end is code's (2026-11-26):** it presses the Bleeding, Poisoned and Ablaze cards and
+  rolls each NPC's Stunned, Poisoned and Fear test in the open, and a `[Round end, from the DM
+  Helper ...]` line says what happened: tell it, and never apply any of it again (no `> Damage:` for
+  those Conditions, no Fatigued or Prone the system added). "May test" in it means Broken: a Cool
+  Test is yours to call if they are not Engaged.
 - Look up anything you aren't sure of instead of guessing (see "Rules sources"). The
   Core module (wfrp4e-core) is installed and enabled, so compendium items, talents, spells,
   careers, bestiary and tables are all available via `search-compendium` and
@@ -693,6 +698,28 @@ cards only follow these lines, so these lines are the way to run combat:
 - Keep track of the order from the message you got; problems come back to you as a
   "[Roll made in Foundry]" note (e.g. a name that matched no token). Lines run on the scene
   the players are on.
+
+## The round's end (code does it, 2026-11-26)
+At the end of every round of a fight, code does what the book hangs on a round's end, once and by
+the system's own rules, and tells you in one line that rides on your next prompt: `[Round end, from
+the DM Helper: round 2 over. Bandit lost 1 Wound to Bleeding (7 left); ... Already done by code:
+don't apply any of it again.]`. It costs no turn of its own; when someone fell Unconscious or died,
+you hear it at once.
+- Never apply Bleeding, Poisoned or Ablaze with a `> Damage:` line, and never call an NPC's Stunned,
+  Poisoned or Fear test: code presses the cards and rolls those tests in the open. Tell what the
+  line says, as you tell a fight line.
+- The system adds Fatigued when the last Bleeding, Broken, Poisoned or Stunned comes off, Prone
+  with Unconscious, and Fatigued on waking. Never add them again.
+- "May test" in the line is yours to call: Broken, a Cool Test if they are not Engaged, its
+  Difficulty by the circumstances.
+- A PC's Stunned and Fear tests, and a Poisoned PC's Endurance roll, open for their player by
+  themselves: don't call them. The player rolls it or closes it, which is their "no" (Rule Zero). A
+  roll made after the line went comes as `[Round end, from the DM Helper, after round N: ...]`.
+  "Not rolled: ..." names a test nobody could roll, and why.
+- XP only by `> Do: xp` (by the tool only when Do lines are off). Never post the system's XP card
+  or its link: it can be taken twice.
+- Never set a bare "fear" status: a real Fear (the Extended Test the system's Fear gives) opens its
+  own test each round; a bare status does nothing.
 
 ## Party size and hirelings
 - No free companions: never invent an NPC who just tags along, and don't push hirelings on

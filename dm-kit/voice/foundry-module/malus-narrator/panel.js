@@ -14,6 +14,7 @@ import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
 import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers } from "./fight.js";
+import { isRoundEndTest } from "./round-end.js";
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, waitingLine } from "./typing.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
@@ -1045,6 +1046,7 @@ export function initPanel() {
     try {
       if (test.actor?.type !== "character" || game.user.name === "Claude") return;   // only the player's own rolls
       if (isTutorialCopy(test.actor) !== tutorial()) return;   // sandbox copies' rolls go to the sandbox DM, real ones to the campaign
+      if (isRoundEndTest(test)) return;   // a round end's own test (#75): the round's line tells the DM, no roll turn
       if (engineTakes(test)) {   // fights by code: the engine sends the whole result, so the roll alone doesn't go
         const me = firstName(test.actor.name);
         for (const t of pending) if (t.on && offerFor(t, test.actor.name)) t.done = [...(t.done ?? []), me];

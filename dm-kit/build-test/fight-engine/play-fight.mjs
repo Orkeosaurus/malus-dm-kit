@@ -11,6 +11,8 @@
 //   node dm-kit/build-test/fight-engine/play-fight.mjs --keep          no reset at the end
 //   --baseline 2026-11-20T07:25:00Z/2026-11-20T07:50:00Z               the 2026-11-20 fight's window in the DM's own
 //                                                                      transcripts (the default), for the comparison
+//   node dm-kit/build-test/fight-engine/play-fight.mjs --bleeding      the Bandit starts Bleeding 2: the round end
+//                                                                      (issue #75 Build 1, check 10) with the DM in the loop
 // It costs about six sandbox DM turns on the DM's model. Checks: the DM made no wfrp4e-update-actor call (or any
 // other actor write) for Wounds in the fight and no Condition tool call (issue #56: a "> Do: condition" line, read
 // from do.log, puts on only what an Oops! or the engine's lines gave), wrote no "Wounds" sum of its
@@ -27,6 +29,7 @@ import { state, usageLines, refreshStatus, isDMProject, PANEL } from "../fresh-c
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const TURNS = Math.max(1, Number(arg("--turns", 6)));
 const KEEP = process.argv.includes("--keep");
+const BLEED = process.argv.includes("--bleeding");
 const [B0, B1] = arg("--baseline", "2026-11-20T07:25:00Z/2026-11-20T07:50:00Z").split("/").map((x) => Date.parse(x));
 const MODE = "tutorial";
 
@@ -39,6 +42,12 @@ const setup = await setupFight();
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
 const { PC, pcAttackOffer, attacksOnPC, rollAttack, defend, nextReply, say } = player(setup, MODE);
 info(`the fight: ${PC} (${setup.pc.weaponName}, played by ${setup.pc.player ?? "?"}) against ${setup.foe.name}, on ${setup.hub}; ${TURNS} DM turns`);
+if (BLEED) {
+  const b = await inPage(async (uuid) => { const a = fromUuidSync(uuid); await a.addCondition("bleeding", 2); return { bleeding: a.hasCondition("bleeding")?.conditionValue ?? 0,
+    roundEnd: globalThis.MalusRoundEnd?.build ?? null, activeGM: game.users.activeGM?.name ?? null, quiet: globalThis.MalusRoundEnd?.quiet ?? null }; }, setup.foe.uuid);
+  info(`--bleeding: the ${setup.foe.name} is Bleeding ${b.bleeding}; round end ${b.roundEnd} (quiet ${b.quiet}), the pass runs in ${b.activeGM}'s window`);
+  if (b.quiet) await inPage(() => { MalusRoundEnd.quiet = false; return true; });
+}
 
 // ---------- the fight ----------
 const t0 = Date.now();
@@ -156,6 +165,27 @@ info(`2026-11-20 (${new Date(B0).toISOString()} to ${new Date(B1).toISOString()}
 if (per === null) fail("5d. usage.jsonl has the fight's turns (the fresh-conversations build writes it)");
 else if (base === null) info("5d. no transcript of the 2026-11-20 fight found: compare by hand with the number above");
 else check(per < base, `5d. fewer requests per fight turn than on 2026-11-20 (${per.toFixed(2)} against ${base.toFixed(2)})`);
+
+// ---------- 10. the round end with the DM in the loop (issue #75 Build 1, --bleeding) ----------
+if (BLEED) {
+  const RE_TAG = "[Round end, from the DM Helper";
+  const lines = await inPage((t0) => (globalThis.MalusRoundEnd?.lines ?? []).filter((l) => l.at >= t0).map((l) => ({ text: l.text, now: l.now, mode: l.mode })), t0 - 1000);
+  for (const l of lines) info(`10. round-end line (${l.mode}${l.now ? ", at once" : ""}): ${l.text}`);
+  const textOf = (e) => { const c = e.message?.content; return typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x.type === "text").map((x) => x.text).join("\n") : ""; };
+  const prompts = mine.filter((e) => e.type === "user" && textOf(e)).map(textOf);
+  const carried = prompts.filter((p) => p.includes(RE_TAG));
+  if (!lines.length) info(`10. no round ended in these ${replies.length} DM turns: run it again with more --turns`);
+  else {
+    check(carried.length > 0, `10. a DM prompt held the "Round end" line (${carried.length} of ${prompts.length} prompts)`, prompts.map((p) => p.slice(0, 160)));
+    const ownTurns = hist.filter((e) => e.role === "roll" && String(e.text ?? "").includes(RE_TAG));
+    const fell = (t) => /Unconscious|\bdead\b|\bdied\b/.test(t);
+    check(ownTurns.every((e) => fell(String(e.text))), "10. the round end cost no DM turn of its own (only someone falling is a turn at once)", ownTurns.map((e) => String(e.text).slice(0, 160)));
+    const foe = setup.foe.name.toLowerCase();
+    const again = doLines.filter((l) => condOf(l.line) && l.line.toLowerCase().includes(foe) && /bleeding|fatigued|prone/i.test(condOf(l.line)) && !/off|removed/i.test(condOf(l.line)));
+    const dmg = replies.filter((t) => new RegExp(`^>\\s*\\**\\s*Damage\\s*:\\s*${setup.foe.name}`, "im").test(t) && /bleed/i.test(t));
+    check(!again.length && !dmg.length, "10. the DM applied nothing of the round end again (no Bleeding damage line, no Bleeding, Fatigued or Prone put on)", { again: again.map((l) => l.line), dmg: dmg.map((t) => t.slice(0, 160)) });
+  }
+}
 
 // ---------- 6. back to the start ----------
 await backToStart(prevScene, { keep: KEEP });

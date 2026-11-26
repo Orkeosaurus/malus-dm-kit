@@ -65,6 +65,17 @@ class PlayersAndVersions(unittest.TestCase):
         self.assertNotIn("Player Two", d)
         self.assertIn("Corvin", d)
 
+    def test_encounters_on_no_scene_are_named_never_deleted(self):
+        self.assertIsNone(cm.check_encounters(C, st_with(GOOD)), "an older module says nothing: no line")
+        self.assertIsNone(cm.check_encounters(C, st_with(dict(GOOD, encounters={"sceneless": []}))), "none: no line")
+        r = cm.check_encounters(C, st_with(dict(GOOD, encounters={"sceneless": [
+            {"id": "CQNrPg92hiP4t6fl", "combatants": 0, "started": False}, {"id": "abc", "combatants": 1, "started": True}]})))
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("CQNrPg92hiP4t6fl (0 combatants, not started)", r["detail"])
+        self.assertIn("abc (1 combatant, started)", r["detail"])
+        self.assertIn("backup", r["fix"])
+        self.assertIn("encounters", cm.ORDER)
+
     def test_versions_changed(self):
         st = st_with(GOOD)
         r = cm.check_versions(C, st, {"versions": {"Foundry": "14.360", "foundry-tube": "1.5.0"}})

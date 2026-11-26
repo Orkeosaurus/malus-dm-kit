@@ -57,6 +57,9 @@ DM Helper eyes (2026-11-17, see watch.py):
   POST /digest       {"mode": "campaign", "clear": bool}  what the next prompt's digest would say
                      right now, without using it up (for tests; "clear" drops the held events)
   POST /say kind "chat"  table chat; held for the digest unless it's for the DM (the chat screen)
+  POST /round-end    {mode, text, now?}  the round end's line from round-end.js (issue #75): it rides on the DM's
+                     next prompt with the Do lines' facts and costs no turn; now (someone fell Unconscious or died): a
+                     turn at once, as a fight line
 Settings: watch-config.json. Alert turns are logged in logs\\alerts.log.
 
 DM Helper local model (2026-11-17, see local_model.py and scribe.py):
@@ -4243,6 +4246,23 @@ def dm_for(mode):
     return DMS.get(mode) or DMS["campaign"]
 
 
+def round_end_line(data):
+    """POST /round-end (round-end.js, issue #75): one round's end as code did it. It rides on the next prompt in the
+    digest block, as a Do line's fact does, so it costs no turn; with now (someone fell) it is a turn at once, as a
+    fight line is. (status, body)"""
+    text = re.sub(r"\s+", " ", str(data.get("text") or "")).strip()[:2000]
+    if not text:
+        return 400, {"ok": False, "why": "text is the round's line"}
+    d = dm_for(data.get("mode", "campaign"))
+    if data.get("now"):
+        d.say(text, "roll")
+        return 200, {"ok": True, "turn": True}
+    with d.lock:
+        d.do_facts.append(text)
+    log(f"round end ({d.mode}): rides on the next prompt: {text[:400]}")
+    return 200, {"ok": True, "rides": True}
+
+
 def observe(data):
     """POST /observe from watch.js: note the table's state, hand each event to its mode's DM."""
     now = time.time()
@@ -4535,6 +4555,8 @@ class Handler(BaseHTTPRequestHandler):
             # route: the results go to the DM as if it had written the lines (the PC test's fix turn); else back here
             kind = "player" if data.get("route") else "test"
             return self._send(200, {"ok": True, "results": d.run_lines(lines, by="dm", kind=kind, wait=True)})
+        if self.path == "/round-end":
+            return self._send(*round_end_line(data))
         if self.path == "/hand-test":
             try:
                 hold = None if data.get("hold_local") is None else float(data["hold_local"])
