@@ -394,3 +394,14 @@ test("a spot drawn just outside a wall places on its own side, never through the
     assert.deepEqual(wrongs(map, q, 1, []), []);
   }
 });
+
+test("the way in's fallback stands on the way in's side of its door; big tokens never overlap (PC step 2026-11-26)", () => {
+  const map = inn(), eng = E.prepare(map);
+  const res = eng.place({ role: "pedlar", n: 2 }, ROLES);
+  assert.equal(res.points.length, 2, JSON.stringify(res));
+  for (const q of res.points) assert.ok(q.y > O + 900, `outside, by the way in: ${JSON.stringify(q)}`);
+  const horses = eng.place({ at: "pen", n: 2, size: 2 }, ROLES).points;
+  assert.equal(horses.length, 2);
+  assert.ok(Math.hypot(horses[0].x - horses[1].x, horses[0].y - horses[1].y) >= 2 * S * 0.98, JSON.stringify(horses));
+  for (const q of horses) for (const w of map.walls) assert.ok(segDist(q, w.c) >= S * 0.95, `clear of the pen fence: ${JSON.stringify(q)}`);
+});

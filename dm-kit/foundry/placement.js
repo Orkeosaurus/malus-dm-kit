@@ -295,16 +295,17 @@ function prepare(map) {
   function free(p, size = 1, o = {}) {
     const r = size * S / 2, why = [];
     if (p.x - r * 0.9 < B.x || p.y - r * 0.9 < B.y || p.x + r * 0.9 > B.x + B.w || p.y + r * 0.9 > B.y + B.h) why.push("off the map");
-    for (const w of walls) if (feet(w) && segDist(p, w.c) < r * 0.8) { why.push(w.door ? `in the ${w.ds === LOCKED ? "locked " : ""}doorway${w.name ? ` (${w.name})` : ""}` : "on a wall"); break; }
+    // clear of walls by nearly the token's half width (a big horse's square overhung the pen fence at 0.8, PC step 2026-11-26)
+    for (const w of walls) if (feet(w) && segDist(p, w.c) < Math.max(r * 0.8, r - S * 0.05)) { why.push(w.door ? `in the ${w.ds === LOCKED ? "locked " : ""}doorway${w.name ? ` (${w.name})` : ""}` : "on a wall"); break; }
     if (!o.onFurniture) for (const s of solids) {
       if (p.x < s.box.x0 - r || p.x > s.box.x1 + r || p.y < s.box.y0 - r || p.y > s.box.y1 + r) continue;
       if (polyDist(p, s.poly) < r * 0.7) { why.push(`on furniture${s.name ? ` (${s.name})` : ""}`); break; }
     }
     for (const t of tokens) {
       if (o.ignore?.has?.(t.id)) continue;
-      if (dist(p, t) < (r + t.r) * 0.85) { why.push(`on ${t.name ?? "another token"}`); break; }
+      if (dist(p, t) < (r + t.r) * 0.98) { why.push(`on ${t.name ?? "another token"}`); break; }      // no overlap (0.85 let two horses overlap)
     }
-    for (const t of o.taken ?? []) if (dist(p, t) < (r + (t.r ?? S / 2)) * 0.85) { why.push("on another one placed now"); break; }
+    for (const t of o.taken ?? []) if (dist(p, t) < (r + (t.r ?? S / 2)) * 0.98) { why.push("on another one placed now"); break; }
     return why;
   }
   // the nearest cell feet can stand in, from p (a point on a wall line has none of its own)
@@ -747,17 +748,17 @@ function prepare(map) {
   }
   function resolveDoor(name, req) {
     let d = doors.find(x => x.id === name) ?? doors.find(x => x.name && lc(x.name) === lc(name)) ?? doors.find(x => x.name && lc(x.name).includes(lc(name).replace(/^the /, "")));
-    let wayName = null;
+    let wayName = null, wayAt = null;
     if (!d) {
       const wy = findName(ways, name) ?? (lc(name) === "way in" ? ways[0] : null);
       if (wy) {
-        wayName = wy.name;
+        wayName = wy.name; wayAt = wy.at;
         d = doors.map(x => ({ x, dd: segDist(wy.at, x.c) })).filter(x => x.dd < S * 3).sort((a, b) => a.dd - b.dd)[0]?.x ?? null;
         if (!d) return { type: "point", p: wy.at, name: `beside ${wy.name}`, way: true };
       }
     }
     if (!d) return { error: `no door called "${name}" here${doors.some(x => x.name) ? ` (named doors: ${doors.filter(x => x.name).map(x => x.name).join(", ")})` : ""}` };
-    return { type: "door", door: d, name: d.name ? `beside ${d.name}` : wayName ? `beside the door at ${wayName}` : `beside ${doorName(d)}` };
+    return { type: "door", door: d, from: wayAt, name: d.name ? `beside ${d.name}` : wayName ? `beside the door at ${wayName}` : `beside ${doorName(d)}` };
   }
   // points beside a door, not in it: a square out from it, past its jambs, inside first
   function doorPoints(d, n, size, o) {
@@ -814,7 +815,8 @@ function prepare(map) {
       }
       const target = word === "door" && o.req?.of ? resolveDoor(o.req.of, o.req) : (ways[0] ? resolveDoor(ways[0].name, o.req) : null);
       if (!target || target.error) return ways[0] ? nearestFree(ways[0].at, k, size, o) : null;
-      if (target.type === "door") return doorPoints(target.door, k, size, o);
+      // a way in's door: stand on the way in's side of it (the sandbox pedlar stood in the store room behind the yard door)
+      if (target.type === "door") return doorPoints(target.door, k, size, target.from ? { ...o, insideRegion: o.insideRegion ?? regionAt(target.from) } : o);
       return nearestFree(target.p, k, size, o);
     }
     if (word === "biggest") { const id = biggest(); if (id < 0) return null; const r = regions[id]; return nearestFree({ x: r.cx, y: r.cy }, k, size, { ...o, region: id, spread: o.spread, maxSq: 60 }); }
