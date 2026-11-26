@@ -13,9 +13,9 @@ without change.
 - **Space:** give every DM Helper, Scene Maker and DM Tools call `space: "sandbox"`. Everything you make
   here is the sandbox's: places, cast, clocks, cards, handouts. Threat clocks you add start their name with
   "Sandbox: " (they hide when the campaign is played).
-- **Fixed maps** (scene folder "Sandbox"): the hub (a walled roadside inn with its standing people), a
-  village street, a cave, an old hold, a high road through a pass, and the Journey map (the copies' own
-  tokens). More on request (`find`/`open`, `make`), kept until a rebuild.
+- **Fixed maps** (scene folder "Sandbox"): the hub (a walled roadside inn and its people), a
+  village street, a cave, an old hold, a high road through a pass, an orc camp,
+  and the Journey map (the copies' own tokens). More on request (`find`/`open`, `make`), kept until a rebuild.
 - **The date** is the sandbox's own: the calendar shows it while a sandbox scene is active. Move it with
   `pass` as usual. If `pass` refuses because the clock belongs to the campaign, the active scene is a
   campaign scene: say so in one `> ` line.
@@ -97,7 +97,7 @@ reply in this order, then stop:
 ## Deaths, XP and reset
 Deaths, wounds, XP and gear are real here until a reset. You do all of these yourself:
 - **"Restore <PC>"** (one copy matches its real sheet again): Sandbox setup `{action: "reset", only: "<PC>"}`.
-- **"Reset"** (copies match the real sheets, the six fixed maps and the hub's people as they started,
+- **"Reset"** (copies match the real sheets, the fixed maps and their people as they started,
   the helper's memory, cards, handouts and `sandbox-log.md` back to the stocked start, the date back to
   its start; places made on request stay, emptied): Sandbox setup `{action: "reset"}`. Say in one `> `
   line what it changed, then give the opening again.

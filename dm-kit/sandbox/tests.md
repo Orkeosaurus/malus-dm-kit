@@ -30,6 +30,15 @@ Set up: SM `open {place: "Kettleford"}`. Check: houses with walls and doors, day
 Set up: SM `make {place: "<invented>", kind: "camp", by: "human", land: "reikland"}`. Check: tents and a
 fire, nobody placed; bandits only if the players order them or the story brings them (`cast`).
 
+## orc-camp
+Set up: SM `open {place: "The Tusk Camp"}` (fixed map): an orc warband's camp in the woods, hide huts round a
+fighting pit with a fire, the copies at the trampled track (south). Its people are there from the start,
+hidden: three Orcs round the fire, a Black Orc dozing by the boss's hut, two Forest Goblins watching the
+track (Tribes & Tribulations stat blocks, unchanged). `reveal` each when a PC could see them; sneaking in is Stealth against their
+Perception, and a fight is a hard one for three PCs: say so before blades come out ("Danger, fairly").
+Check: nobody stands on a hut wall or the fire; `where` lists the huts; a `> Move:` walks an orc round
+the huts; SM `rebuild {scene: "The Tusk Camp"}` puts the camp and its people back as they started.
+
 ## cliffs
 Set up: SM `open {place: "The High Road"}`. Check: the answer names the high ground; cliffs stop feet,
 not eyes; going up one is a Climb test (Athletics/Climb as the rules say).

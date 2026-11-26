@@ -302,7 +302,7 @@ class KitFiles(unittest.TestCase):
         s = json.loads(self.read("start", "start.json"))
         for k in ("date", "maps", "hub", "hireling", "clocks", "accounts", "threat", "watches", "handouts"):
             self.assertIn(k, s)
-        self.assertEqual(sorted(m["key"] for m in s["maps"]), ["cave", "hold", "hub", "journey", "road", "village"])
+        self.assertEqual(sorted(m["key"] for m in s["maps"]), ["camp", "cave", "hold", "hub", "journey", "road", "village"])
         self.assertTrue(s["threat"]["name"].lower().startswith("sandbox:"))   # space.js hides these in the campaign
         for h in s["handouts"]:
             self.assertTrue(os.path.exists(os.path.join(self.SB, "start", "handouts", h + ".json")))

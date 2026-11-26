@@ -8,6 +8,7 @@
       { "id": "made-cave", "try": "A made cave", "say": "We go into the Drip Cave", "expect": "A dark cave; the DM asks who carries what light." },
       { "id": "made-village", "try": "A made village", "say": "We walk to Kettleford", "expect": "A village street with houses and a way in." },
       { "id": "made-camp", "try": "A made camp", "say": "Make a bandit camp in the woods and take us there", "expect": "A camp with tents and a fire; nobody placed unless the story put them there." },
+      { "id": "orc-camp", "try": "Raid the orc camp", "say": "Take us to the Tusk Camp; we creep in from the track", "expect": "The orc camp opens with your tokens at the track; orcs, a black orc and forest goblins are there but hidden until you could see them."},
       { "id": "cliffs", "try": "Ground with cliffs", "say": "We go up the High Road", "expect": "Cliffs block feet, not eyes; climbing one is a test." },
       { "id": "props", "try": "Props", "say": "Put a cart and some barrels by the gate", "expect": "Props appear; a cart blocks movement." },
       { "id": "doors", "try": "Doors: open, locked, forced", "say": "I try the store room door / I force it", "expect": "Locked doors refuse you; forcing it is a test; the DM unlocks it when you get through." },

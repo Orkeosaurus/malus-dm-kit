@@ -15,7 +15,10 @@
 //
 // actions
 //   build  {also?: ["<PC>"], force?, dry?}   rebuild: delete everything flagged as the sandbox's and make it fresh: the
-//                                      copies, six fixed maps, the hub's people, the stocked start, the test card.
+//                                      copies, the fixed maps, the hub's people, the stocked start, the test card.
+//   add    {key}                       makes one fixed map from start.json that this sandbox lacks (a map added after it
+//                                      was built, e.g. "camp"), with its people, its reset start and its rebuild start;
+//                                      touches nothing else. Refused while a player is logged in, like build.
 //                                      For a build or the main Claude, never in play (refused while a player is on).
 //                                      With dry, nothing changes: it lists what a build would delete.
 //   reset  {only?: "<PC>"}             back to the stocked start (any player may order it; the DM runs it). With only,
@@ -333,7 +336,7 @@ async function dressLooks(scenes) {
 }
 
 // ---------- the start snapshot: what reset puts back ----------
-const FIXED = "sandboxFixed";        // scene flag: one of the six fixed maps (its key)
+const FIXED = "sandboxFixed";        // scene flag: one of the fixed maps (its key)
 async function snapScene(scene) {
   const pc = t => isCopy(t.actor);
   await scene.setFlag("world", "sandboxStart", {
@@ -499,6 +502,23 @@ async function travelStart(S) {
   return `Travel maps: ${set}${pin ? ` ${pin}` : ""}`;
 }
 
+// ---------- a made fixed map and the people its premise puts there ----------
+// A made map in start.json ("how": "make") may carry "cast": the Scene Maker's own cast list (bestiary names,
+// unchanged; hidden unless it says hidden: false), placed by the placement engine when the map is made. The orc camp
+// (2026-11-26, Dustin: "try an orc encampment") is the first. Its tokens are kept in the map's start for reset.
+async function makeFixed(m) {
+  const r = await SM({ action: "make", place: m.name, kind: m.kind, by: m.by, now: m.now, land: m.land, season: m.season, go: false, party: false });
+  const scene = game.scenes.find(s => isSandboxScene(s) && s.name === m.name);
+  say(`${m.name}: ${scene ? r.split("\n")[0] : "NOT MADE: " + r.slice(0, 200)}`);
+  if (!scene || !Array.isArray(m.cast) || !m.cast.length) return scene ?? null;
+  const c = await SM({ action: "cast", place: m.name, go: false, who: m.cast.map(w => ({ hidden: true, ...w })) });
+  const lines = String(c).split("\n").slice(1);
+  say(`${m.name} people: ${lines.join(" ") || c}`);
+  const want = m.cast.reduce((n, w) => n + Math.max(1, Number(w.count ?? 1)), 0), have = scene.tokens.filter(t => !isCopy(t.actor)).length;
+  if (have < want) say(`WARNING: ${m.name} has ${have} of its ${want} people (cast answer above)`);
+  return scene;
+}
+
 // ---------- the test card ----------
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function cardPage(g, marks, first) {
@@ -595,7 +615,7 @@ case "build": {
   say(`Copies: ${reals.map(r => `${firstWord(r.name)} (Tutorial)`).join(", ") || "NONE (no PC found)"}.`);
   const copies = reals.map(copyOf).filter(Boolean);
 
-  // 4. the six fixed maps (in the scene folder "Sandbox")
+  // 4. the fixed maps (in the scene folder "Sandbox"): the hub, the made ones (start.json), the Journey map
   const sceneFolder = await folder("Scene");
   const made = {};
   const hubDef = S.maps.find(m => m.key === "hub");
@@ -610,11 +630,7 @@ case "build": {
   say("Party on the hub: " + (opened.split("\n")[1] ?? opened));
   const offHub = copies.filter(c => !made.hub.tokens.some(t => t.actorId === c.id));
   if (offHub.length) say(`WARNING: not on the hub: ${offHub.map(c => c.name).join(", ")}`);
-  for (const m of S.maps.filter(m => m.how === "make")) {
-    const r = await SM({ action: "make", place: m.name, kind: m.kind, by: m.by, now: m.now, land: m.land, season: m.season, go: false, party: false });
-    made[m.key] = game.scenes.find(s => isSandboxScene(s) && s.name === m.name);
-    say(`${m.name}: ${made[m.key] ? r.split("\n")[0] : "NOT MADE: " + r.slice(0, 200)}`);
-  }
+  for (const m of S.maps.filter(m => m.how === "make")) made[m.key] = await makeFixed(m);
   const jd = S.maps.find(m => m.how === "journey");
   if (jd) {
     const r = await SM({ action: "journey", op: "show", map: jd.map, go: false });
@@ -790,6 +806,30 @@ case "reset": {
   return ["Sandbox reset to the stocked start:", ...out].join("\n");
 }
 
+case "add": {
+  if (game.users.some(u => u.active && !u.isGM) && !a.force) return "Refused: a player is logged in. A fixed map is added only with nobody playing.";
+  if (!helper()) return "There is no sandbox yet: a build (the Sandbox setup macro, build) makes it, with every fixed map.";
+  const S = await json("start.json");
+  const key = lc(a.key ?? a.map);
+  const m = (S.maps ?? []).find(x => lc(x.key) === key || lc(x.name) === key);
+  const makes = (S.maps ?? []).filter(x => x.how === "make").map(x => x.key);
+  if (!m || m.how !== "make") return `add: no made map "${a.key ?? ""}" in start.json. Made maps: ${makes.join(", ")}.`;
+  const had = game.scenes.find(s => isSandboxScene(s) && s.getFlag("world", FIXED) === m.key);
+  if (had) return `add: the sandbox already has "${had.name}" (${m.key}). A reset or the Scene Maker's rebuild puts it back as it started.`;
+  if (game.scenes.find(s => isSandboxScene(s) && s.name === m.name)) return `add: a sandbox place called "${m.name}" exists but is not a fixed map; nothing changed. Rename or bin it first.`;
+  const scene = await makeFixed(m);
+  if (!scene) return ["add: STOPPED, the map was not made:", ...out].join("\n");
+  await scene.update({ folder: (await folder("Scene")).id, [`flags.world.${FIXED}`]: m.key, navigation: true });
+  say(await dressLooks([scene]));
+  await snapScene(scene);
+  const r = await SM({ action: "rebuild", keep: true, scene: scene.name, why: "Sandbox setup add" });
+  say(/^Start kept/.test(r) ? `Rebuild start kept for ${scene.name}.` : `WARNING: rebuild start not kept for ${scene.name}: ${r.split("\n")[0]}`);
+  const { j: card } = await testCard(false);
+  say(`Test card: "${card.name}" redrawn from test-card.json (${card.pages.size} pages).`);
+  say(`Added the fixed map "${scene.name}" (${m.key}) in the scene folder "${FOLDER}"; its start is saved for reset. Nothing else changed.`);
+  return out.join("\n");
+}
+
 case "mark": {
   const T = await json("test-card.json");
   const ids = T.groups.flatMap(g => g.lines.map(l => l.id));
@@ -830,5 +870,5 @@ case "status": {
 }
 
 default:
-  return "Sandbox setup actions: build {also?} | reset {only?} | mark {test, as: tried|bug|clear, note?} | status";
+  return "Sandbox setup actions: build {also?} | add {key} | reset {only?} | mark {test, as: tried|bug|clear, note?} | status";
 }

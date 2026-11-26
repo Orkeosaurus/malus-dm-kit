@@ -245,7 +245,7 @@ async function stepCheck() {
     };
   });
   const keys = st.fixed.map((f) => f.key).sort().join(",");
-  check("six fixed maps, all in the scene folder Sandbox", keys === "cave,hold,hub,journey,road,village" && st.fixed.every((f) => f.folder === "Sandbox"), st.fixed.map((f) => `${f.key}=${f.name} [${f.folder}]`).join("; "));
+  check("seven fixed maps, all in the scene folder Sandbox", keys === "camp,cave,hold,hub,journey,road,village" && st.fixed.every((f) => f.folder === "Sandbox"), st.fixed.map((f) => `${f.key}=${f.name} [${f.folder}]`).join("; "));
   check("each fixed map has its reset start", st.fixed.every((f) => f.start));
   check("each fixed map has a rebuild start (scene-starts)", st.starts.length === st.fixed.length, `${st.starts.length} of ${st.fixed.length}`);
   check("a copy of every PC, each pointing at its real sheet", st.copies.length >= 1 && st.reals.every(Boolean), st.copies.join(", "));

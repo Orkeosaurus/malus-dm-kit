@@ -12,6 +12,14 @@
       "says": "An old dwarf hold with goblin traces only (nobody placed): doors, rooms, searching." },
     { "key": "road", "name": "The High Road", "how": "make", "kind": "pass", "season": "spring",
       "says": "A road through a pass: cliffs, boulders, long grass. Ambushes, climbing, bows at range." },
+    { "key": "camp", "name": "The Tusk Camp", "how": "make", "kind": "camp", "by": "orc", "land": "forest", "season": "spring",
+      "says": "An orc warband's camp in the woods (Dustin, 2026-11-26: \"try an orc encampment\"): hide huts round a fighting pit with a lit fire, the boss's hut, goblin hovels, a track in from the south and out to the north. A second place for fights, sneaking, token placement and NPC movement, so tests are not always at the inn.",
+      "castWhy": "The camp's people, placed hidden by the Scene Maker's cast when the sandbox is built (at names the made camp's own spots: the fighting pit with its fire, and the spot in front of the boss's hut; lookout finds the way in, the camp having no high ground) (the premise of the map puts them here, as the store room's rat): Tribes & Tribulations stat blocks, unchanged (pack wfrp4e-tribes.actors, Dustin owns it; 2026-11-26: \"you know i have tribes and tribulations right\"). Three orcs, a black orc and two forest goblins is a hard fight for three PCs by the DM kit's rule of thumb; the DM reveals them when a PC could see them, and a test order changes them as any other. doing sets each one's state for NPC movement (#24).",
+      "cast": [
+        { "name": "Orc", "count": 3, "pack": "wfrp4e-tribes.actors", "at": "the fighting pit", "together": true, "doing": "squatting round the fire in the fighting pit, arguing over a spitted pig" },
+        { "name": "Black Orc", "count": 1, "pack": "wfrp4e-tribes.actors", "at": "boss", "doing": "dozing in front of the boss's hut, snoring" },
+        { "name": "Forest Goblin", "count": 2, "pack": "wfrp4e-tribes.actors", "role": "lookout", "doing": "keeping a bored watch on the track" }
+      ] },
     { "key": "journey", "name": "Journey", "how": "journey", "map": "reikland", "at": [55.0, 22.0], "pin": "The Old Toll Inn",
       "says": "The Reikland travel map with the sandbox's own tokens of the copies (region travel Build 2): at the start they stand at the hub inn, on the canal road between Altdorf and Weissbruck (at: per cent of the Reikland map), and the inn is pinned as visited." }
   ],
