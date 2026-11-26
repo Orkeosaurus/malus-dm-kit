@@ -518,7 +518,7 @@ export function initNPC() {
   globalThis.MalusNPC = {
     BUILD, rules: R, stateOf, setState, noteMelee, engagedWith, chargedThisTurn, tally, addMoved, turnSheet, sheetsFor,
     sheetFacts, actorFacts, allowanceOf, runLine, ran, markRan, rosterOf, rosterSoon, noteBy, isPCToken, npcTokens, foes,
-    inReach, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone,
+    inReach, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn,
   };
   const H = globalThis.Hooks;
   if (!H || !G()?.user?.isGM) return;

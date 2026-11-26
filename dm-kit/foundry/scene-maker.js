@@ -354,6 +354,15 @@ async function walkToken(scene, t, path, opt = {}) {
   const end = wps[wps.length - 1];
   let walked = false;
   if (typeof t.move === "function") { try { walked = (await t.move(wps, { method: "api", autoRotate: false, showRuler: false, ...opt })) !== false; } catch (e) { walked = false; } }
+  // move() answers at once and the walk plays after (probe 2026-11-26): at a pace given (NPC movement, #24), the
+  // answer waits for the walk, so the next line (an attack, a door shut behind) comes when the token is there
+  const sp = Number(opt.animation?.movementSpeed);
+  if (walked && sp > 0) {
+    let px = 0;
+    for (let i = 1; i < path.length; i++) px += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+    const ms = Math.min(8000, px / gs / sp * 1000), cap = new Promise(r => setTimeout(r, ms + 1500));
+    await Promise.race([t.object?.movementAnimationPromise ?? new Promise(r => setTimeout(r, ms)), cap]).catch(() => {});
+  }
   const now = scene.tokens.get(t.id);
   if (now && Math.hypot(now.x - end.x, now.y - end.y) > 2) { await putToken(scene, now, end.x, end.y, opt); return walked ? "walked (finished by a plain move)" : "moved"; }
   return walked ? "walked" : "moved";
@@ -386,8 +395,8 @@ async function walkInto(scene, eng, t, spot, opt = {}) {
   const OPEN = CONST.WALL_DOOR_STATES?.OPEN ?? 1;
   const shut = rt.doors.filter(x => x.ds !== OPEN).map(x => scene.walls.get(x.id)).filter(Boolean);
   if (shut.length) await scene.updateEmbeddedDocuments("Wall", shut.map(w => ({ _id: w.id, ds: OPEN })), opt);
-  const speed = globalThis.MalusNPC?.rules?.paceSpeed?.("walk", rt.yards, scene.grid?.distance || 2) ?? 4;
-  await walkToken(scene, t, rt.path, { ...opt, animation: { movementSpeed: speed } });
+  const speed = globalThis.MalusNPC?.rules?.paceSpeed?.("walk", rt.yards, scene.grid?.distance || 2);
+  await walkToken(scene, t, rt.path, speed ? { ...opt, animation: { movementSpeed: speed } } : opt);
   eng.moveToken(t.id, spot);
   return null;
 }
