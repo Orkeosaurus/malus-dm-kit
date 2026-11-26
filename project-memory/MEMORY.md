@@ -73,3 +73,4 @@
 - PURE CODE SURVEY (don't re-ask): DO LINES #56 B1 PASSED 11-25 (4f8a4e1; searched-for door by tool is a known exception), B2 next: do-lines-build.md. GATHER TABLE #57 LIVE 11-25 (c3f5aef): gather-table-build.md. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
 - FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: Build 1 pushed 11-26 (2d3086c), PC step running (round-end-design.md, round-end-build.md); #69-#73 open. See foundry-automation-map.md
 - MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md
+- BRANCHING TIMELINE #45 (Dustin, 2026-11-26 "work on 45"): design on Fable, round 1 (six questions) sent, awaiting answers. See branching-timeline-design.md
