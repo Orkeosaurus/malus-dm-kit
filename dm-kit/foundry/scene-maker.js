@@ -335,15 +335,27 @@ async function placer(scene, rec) {
   eng.setPlayed(playedSpots(scene).map(x => ({ ...x, at: fromYards(scene, x.at) })));
   return eng;
 }
-// a token walks a route (TokenDocument#move, Foundry v13+); a move Foundry stops short is finished plainly
+// Puts a token at x, y (its top-left) without walking. In v14.370 a plain update({x, y}) is cut at
+// the first wall like move() (NPC movement's probe, 2026-11-26), so it goes by move() with walls
+// ignored, and by a plain update only where move() is missing or did not get there.
+async function putToken(scene, t, x, y, opt = {}) {
+  if (typeof t.move === "function") {
+    try { await t.move([{ x, y }], { method: "api", autoRotate: false, showRuler: false, constrainOptions: { ignoreWalls: true, ignoreCost: true }, animate: false, ...opt }); } catch (e) {}
+    const now = scene.tokens.get(t.id);
+    if (now && Math.hypot(now.x - x, now.y - y) <= 2) return;
+  }
+  const now = scene.tokens.get(t.id) ?? t;
+  await now.update({ x, y }, { animate: false, ...opt });
+}
+// a token walks a route (TokenDocument#move, Foundry v13+); a move Foundry stops short is finished by putToken
 async function walkToken(scene, t, path, opt = {}) {
   const gs = dims(scene).size, w = t.width * gs, h = t.height * gs;
   const wps = path.slice(1).map(p => ({ x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2) }));
   const end = wps[wps.length - 1];
   let walked = false;
-  if (typeof t.move === "function") { try { await t.move(wps, { method: "api", autoRotate: false, showRuler: false, ...opt }); walked = true; } catch (e) { walked = false; } }
+  if (typeof t.move === "function") { try { walked = (await t.move(wps, { method: "api", autoRotate: false, showRuler: false, ...opt })) !== false; } catch (e) { walked = false; } }
   const now = scene.tokens.get(t.id);
-  if (now && Math.hypot(now.x - end.x, now.y - end.y) > 2) { await now.update({ x: end.x, y: end.y }, { animate: walked, ...opt }); return walked ? "walked (finished by a plain move)" : "moved"; }
+  if (now && Math.hypot(now.x - end.x, now.y - end.y) > 2) { await putToken(scene, now, end.x, end.y, opt); return walked ? "walked (finished by a plain move)" : "moved"; }
   return walked ? "walked" : "moved";
 }
 const findingLine = (eng, f) => `${f.name}${f.pc ? " (a player's token)" : f.prop ? " (prop)" : ""}: ${f.why.join(", ")} (${eng.describe(f.at)})`;
@@ -1670,7 +1682,7 @@ switch (act) {
       if (r.error || !r.points.length) { lines.push(`${t.name}: ${r.error ?? "no free ground there"}. Not moved.`); continue; }
       const to = r.points[0], from = tokenMid(scene, t), gs = dims(scene).size;
       if (a.force === true) {
-        await t.update({ x: Math.round(to.x - t.width * gs / 2), y: Math.round(to.y - t.height * gs / 2) }, { animate: false, ...opt });
+        await putToken(scene, t, Math.round(to.x - t.width * gs / 2), Math.round(to.y - t.height * gs / 2), opt);
         eng.moveToken(t.id, to);
         done.push(`${t.name} put at ${to.words} (force: no walking).${r.note ? ` ${r.note}.` : ""}`);
         continue;
@@ -1755,8 +1767,7 @@ switch (act) {
     if (!a.fix) return `${head}: ${found.length} in a wrong place:\n${lines.join("\n")}\ncheck {fix: true} moves the Scene Maker's own NPC tokens; fix: ["<name>"] moves one it did not place.`;
     const res = eng.fix({ names: Array.isArray(a.fix) ? a.fix.map(String) : (typeof a.fix === "string" ? [a.fix] : undefined) });
     const gs = dims(scene).size;
-    const upd = res.moved.map(m => { const t = scene.tokens.get(m.id); return { _id: m.id, x: Math.round(m.to.x - t.width * gs / 2), y: Math.round(m.to.y - t.height * gs / 2) }; });
-    if (upd.length) await scene.updateEmbeddedDocuments("Token", upd, { animate: false });
+    for (const m of res.moved) { const t = scene.tokens.get(m.id); if (t) await putToken(scene, t, Math.round(m.to.x - t.width * gs / 2), Math.round(m.to.y - t.height * gs / 2)); }
     const props = found.filter(f => f.prop);
     return `${head}:\n` + [
       res.moved.length ? `Moved: ${res.moved.map(m => `${m.name} (${m.why.join(", ")}) to ${m.words}`).join("; ")}.` : "Nothing moved.",

@@ -194,3 +194,22 @@ test("move with open opens the closed doors on the way, key a locked one, shut c
   assert.match(r, /^ok: .*through the store room door \(opened it and shut them behind\)/, r);
   assert.equal(scene.walls.get("store").ds, 0);
 });
+
+test("force and check fix put a token by move() with walls ignored (v14 cuts a plain update at a wall); a stopped move is finished by update", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 500, 600, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  const calls = [];
+  npc.move = async (wps, o) => { calls.push(o); const w = wps.at(-1); if (o.constrainOptions?.ignoreWalls) { npc.x = w.x; npc.y = w.y; return true; } return false; };
+  const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "store room", force: true, by: "dm" });
+  assert.match(r, /put at .*force: no walking/, r);
+  assert.equal(calls.at(-1)?.constrainOptions?.ignoreWalls, true);
+  assert.equal(calls.at(-1)?.malusNpc, "dm");
+  const p = at(scene, "Barkeep");
+  assert.ok(p.y < O + 400 && p.x > O + 1000, JSON.stringify(p));
+  // a move() that ignores the option and stops: the plain update finishes it
+  npc.move = async () => false;
+  const r2 = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "taproom", force: true });
+  assert.match(r2, /put at/, r2);
+  const q = at(scene, "Barkeep");
+  assert.ok(q.y > O + 400, JSON.stringify(q));
+});
