@@ -224,6 +224,8 @@ export function initChatStory() {
       return { name: u.name, locked: s ? !!s.locked : null, on: s ? !!s.on : null };
     }),
     postNow: () => MODES.forEach(queuePull),
+    // for the PC step (dm-kit/build-test/dm-in-chat/): post a made-up reply as the table GM's window would
+    postEntry: (entry, index, mode = "tutorial") => postReply(entry, index, mode),
   };
   console.log("Malus DM | chat story ready");
 }
