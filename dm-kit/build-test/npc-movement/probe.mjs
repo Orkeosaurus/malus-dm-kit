@@ -296,6 +296,22 @@ const B = await inPage(async ({ SCENE, WALKER }) => {
       closedDoor: !!backend.testCollision({ x: 1000, y: 1000 }, { x: 2000, y: 1000 }, { type: "move", mode: "any" }),
       clear: !!backend.testCollision({ x: 200, y: 500 }, { x: 1200, y: 500 }, { type: "move", mode: "any" }) } : "no backend";
   } catch (e) { out.collides = "threw " + e.message; }
+  // 12. an unlinked token's own actor: do updateActor and createActiveEffect fire for it, and with which name and token?
+  try {
+    const got = [];
+    const h1 = Hooks.on("updateActor", (a, ch) => { if (a.token?.id === td.id || a.id === tok().actor?.id) got.push({ hook: "updateActor", name: a.name, token: a.token?.id ?? null, synthetic: !!a.isToken, wounds: a.system?.status?.wounds?.value }); });
+    const h2 = Hooks.on("createActiveEffect", (e) => { const a = e.parent; if (a?.token?.id === td.id) got.push({ hook: "createActiveEffect", name: a.name, token: a.token?.id ?? null, effect: e.name, statuses: [...(e.statuses ?? [])] }); });
+    const a = tok().actor;
+    const w0 = a.system?.status?.wounds?.value ?? 0;
+    await a.update({ "system.status.wounds.value": Math.max(0, w0 - 1) });
+    await sleep(400);
+    try { await a.addCondition?.("prone"); await sleep(400); out.hasProne = !!a.hasCondition?.("prone"); await a.removeCondition?.("prone"); } catch (e) { out.condError = e.message; }
+    await a.update({ "system.status.wounds.value": w0 });
+    await sleep(300);
+    Hooks.off("updateActor", h1); Hooks.off("createActiveEffect", h2);
+    out.synthetic = { actorName: a.name, tokenName: tok().name, isToken: !!a.isToken, events: got.slice(0, 6),
+      advantage: a.system?.status?.advantage ?? null, move: a.system?.details?.move ?? null, size: a.system?.details?.size ?? null };
+  } catch (e) { out.synthetic = "threw " + e.message; }
   Hooks.off("moveToken", hid);
   Hooks.off("updateToken", uid);
   out.updateHook = upd.slice(0, 3);
@@ -322,6 +338,7 @@ else {
   check(s[9] && near(s[9].x, 950), "B9. a hidden token walks", s[9]);
   info(`B10. measure: ${JSON.stringify(B.measure)}; B11. path finder ${B.findPath}, collision ${JSON.stringify(B.collides)}`);
   info(`B. moveToken hook fired ${B.hookCount} times; first: ${JSON.stringify(B.hook?.[0])?.slice(0, 1500)}`);
+  info(`B12. an unlinked token's own actor: ${JSON.stringify(B.synthetic)?.slice(0, 1500)}; Prone on it: ${B.hasProne} ${B.condError ?? ""}`);
   info(`B. updateToken hook options (does a custom malusNpc option reach it?): ${JSON.stringify(B.updateHook)?.slice(0, 1500)}`);
 }
 
