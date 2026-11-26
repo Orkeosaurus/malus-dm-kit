@@ -3,7 +3,7 @@ name: round-counter-build
 description: Round counter outside a fight, #75 Build 2 (thread "Build the fight round end", 2026-11-26): what it is, its commit, its PC step state
 metadata:
   type: project
-  modified: 2026-11-26T23:30:00.000Z
+  modified: 2026-11-26T23:59:00.000Z
 ---
 
 Spec #75, brief `project-files/briefs/round-end.md` ("Build 2"), decided in #66. Pushed to main **f5134b6**
@@ -12,15 +12,17 @@ untested; the sync makes it live when no player is in. When its PC step ends, me
 thread (cmsg_01KARzM13gEMfH6PzGapfBBV5DNdLK352KfTqk1eXetFtw) that the PC is free: it goes next (coordinator, 11-26). Also tell Do-lines Build 2
 (cmsg_01KARzM13gEMfH6PzGapfBBVKzZVZTN5uYaTSrUhNEey76): it holds its push (bridge.py, dm-kit/CLAUDE.md, watch.js...) until this passes. And NPC movement #24
 (cmsg_01KARzM13gEMfH6PzGapfBBVRs2mHfMyQq5Bhj7zt8jo6Y) holds its push until told the PC step is over.
-PC step 1 (22:24 UTC 11-26, at a652f14): counter 51 PASS / 5 FAIL, round-end check 5 FAIL, test-fight all 58 PASS.
-Found: Foundry's Combat._onCreate throws for an encounter made started, a PC on the counter twice, the DM warned and
-asked first (fair warning, so check 8 now sends a second player line), a Bleeding death roll on doubles clots.
-Fixes PUSHED **7718048** (main and branch). Token art B2 freed the PC 22:39 UTC; rerun sent ~23:35 UTC to the same RC session. When it ends, tell
-Do-lines B2 (next on the PC, coordinator 11-26), NPC movement #24 (holds its push) and DM in chat B2
-(cmsg_01KARzM13gEMfH6PzGapfBBV9gfjGoaj24SM9DLJ3Easac, also waiting for a PC step) that the PC is free.
+PC step 1 (22:24 UTC 11-26, at a652f14): Foundry's _onCreate threw for an encounter made started, a PC on twice, a
+Bleeding clot; fixes 7718048. PC step 2 (22:41 UTC, at e1e2b26): 50 PASS / 7 FAIL; warhammer-lib's own updateCombat
+hook takes {round: 1, turn: 0} with no direction as a fight starting and threw on an empty encounter; the DM moved 3
+rounds on a PC at 2 Wounds with no warning; the rest the test's own. Fixes PUSHED **1be2d06** (main and branch):
+made with turn 0, moved by round alone; the opened line names each ticking PC with Wounds and asks for the warning;
+dm-kit/CLAUDE.md's rule broadened. PC step 3 owed AFTER Do-lines B2 (on the PC from ~22:50 UTC) messages it is off.
+When step 3 ends, tell Do-lines B2, NPC movement #24 and DM in chat B2
+(cmsg_01KARzM13gEMfH6PzGapfBBV9gfjGoaj24SM9DLJ3Easac).
 
 **What it is:** `rounds-engine.js` (pure) + `rounds.js` (Foundry), loaded by round-end.js's init. A counter is an
-encounter flagged `flags["malus-narrator"].counter = {by: "code"|"dm", why, at}`, created unstarted then moved to its round with
+encounter flagged `flags["malus-narrator"].counter = {by: "code"|"dm", why, at}`, created unstarted with turn 0, then moved by its round alone with
 turnEvents off (no combatStart lists, no _onCreate throw). It runs in Foundry's active GM window (the hidden login). It opens when something ticks (Bleeding,
 Poisoned, Ablaze, Stunned, Broken, Blinded, Deafened, a real Fear) on a token of the players' scene that goes on it (an
 NPC, or a PC in the game) and no fight runs there; it opens at the fight's round when a fight ends with something
