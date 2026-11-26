@@ -1,6 +1,6 @@
 ---
 name: do-lines-build-2
-description: Do lines #56 Build 2 (notes for the records), thread "Build do-lines Build 2", 2026-11-26: PUSHED to main 0e9992b, PC step running
+description: Do lines #56 Build 2 (notes for the records), thread "Build do-lines Build 2", 2026-11-26: PC step PASSED 2026-11-26 at 409d1a7, LIVE; waiting on Dustin to resolve
 metadata:
   type: project
   modified: 2026-11-26T22:03:47.624Z
@@ -9,7 +9,9 @@ metadata:
 Started 2026-11-26 on Dustin's "work on more" (coordinator picked it). Brief `project-files/briefs/do-lines.md`
 sections 9, 10 and "Readings the build chose (Build 2)"; Build 1: [[do-lines-build]].
 
-**State 2026-11-26 ~22:10 UTC:** built and cloud-tested on branch `claude/project-thread-nmp51z` (f784e1a, f4c9877,
+**PASSED 2026-11-26 ~23:40 UTC at 409d1a7** (3 PC runs: test fixes 4eb97bc; handover now names cards with notes to fold, notes.waiting). Follow-up: check 4 only proves the section emptied; the DM dropped the "PC step:" note instead of folding it; a truer check uses a play-like note. Run check 4 as --only 2,4.
+
+**Earlier state:** built and cloud-tested on branch `claude/project-thread-nmp51z` (f784e1a, f4c9877,
 8ed9f29, rebased on main f5134b6). PUSHED to main 2026-11-26 (06c23c3..0e9992b) after the round end rerun; PC step started then. Cloud: 790+ panel tests, 760 node tests pass.
 
 What it is: the DM writes `[note <card>]`, `[note log]`, `[note ruling]`, `[card <slug>]`, `[handout <id>]` blocks;
