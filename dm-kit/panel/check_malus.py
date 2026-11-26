@@ -657,6 +657,42 @@ def check_encounters(c, st):
                   "Tell Claude: a build removes it after a world backup. Don't delete it by hand during a game.")
 
 
+def check_marks(c, st, starts=None, catalogue=None):
+    """Maps opened as places that are not marked (token placement, 2026-11-26, brief briefs/token-placement.md): the
+    placement engine knows their walls but not their furniture, so a token can land on a table. Read from the kept
+    starts of the Scene Maker's places (Data/worlds/malus/scene-starts) and the map catalogue."""
+    starts = starts or os.path.join(c["foundry_data"], "worlds", "malus", "scene-starts")
+    catalogue = catalogue or os.path.join(DM_DIR, "foundry", "map-catalogue.json")
+    if not os.path.isdir(starts) or not os.path.exists(catalogue):
+        return None
+    with open(catalogue, encoding="utf-8-sig") as f:
+        marked = {m.get("id"): bool(m.get("marks")) for m in json.load(f).get("maps", [])}
+    unmarked = {}
+    for path in glob.glob(os.path.join(starts, "*.json")):
+        if path.endswith(".before.json"):
+            continue
+        try:
+            with open(path, encoding="utf-8-sig") as f:
+                sc = (json.load(f) or {}).get("scene") or {}
+        except Exception:
+            continue
+        flag = ((sc.get("flags") or {}).get("world") or {}).get("sceneMaker") or {}
+        mid = flag.get("map")
+        if not flag.get("place") or not mid or mid.startswith("built:"):
+            continue
+        if mid.startswith("made:"):
+            if not (flag.get("rec") or {}).get("marks"):
+                unmarked.setdefault("made before marks (marked when next opened)", []).append(sc.get("name") or "?")
+        elif mid in marked and not marked[mid]:
+            unmarked.setdefault(mid, []).append(sc.get("name") or "?")
+    name = "Map marks"
+    if not unmarked:
+        return result("marks", name, "ok", "Every map opened as a place is marked: tokens and props keep off its furniture.")
+    parts = [f"{k} ({', '.join(sorted(set(v)))})" for k, v in sorted(unmarked.items())]
+    return result("marks", name, "info", "Opened as places but not marked (walls known, furniture not): " + "; ".join(parts) + ".",
+                  "Nothing to do before play: ask Claude to mark them (token placement Build 2).")
+
+
 def check_versions(c, st, last):
     h = fresh_health(c, st)
     if not h:
@@ -674,7 +710,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
-         "local", "hand", "gate", "fight", "rolls", "gather", "do", "space", "encounters", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "encounters", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -684,7 +720,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
-        "space": check_space, "encounters": check_encounters,
+        "marks": check_marks, "space": check_space, "encounters": check_encounters,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}

@@ -52,8 +52,8 @@ carry on.
   then does is still theirs to say (Rule Zero).
 - Without an order, people and creatures still come in as the story brings them, as in the campaign.
   **Words and map agree:** when your words put people where the players could point at them (a crowd
-  round the well, a guard at the gate), `cast` them in the same reply at that spot, visible, with a
-  `label`. Before you say where someone stands, read `where` and describe the spot their token is on.
+  round the well, a guard at the gate), `cast` them in the same reply, visible, with a `label` and a
+  `role` or `at`. Say where they are as the `cast`, `move` or `where` answer says; `move` only NPCs.
   Never say people are "only in the description": add the tokens or change the words.
 - **Strangers and known people** work as in the campaign (CLAUDE.md, "NPC cards"): a token shows what
   the party believes, and the moment someone stops being a stranger you call `meet` and update their card

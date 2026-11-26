@@ -33,7 +33,7 @@
 //   catalogue {op: show | scan | list, id?}               the map catalogue
 //   where     {place?}                                    ways in, rooms, areas and spots with what is free; each token's
 //                                                         place in words; what stands in a wrong place
-//   move      {place?, who, to?, role?, force?}           NPC tokens only (never a player's): walks the route round walls,
+//   move      {place?, who, to?, role?, way?, open?, key?, force?, line?, by?}   NPC tokens only (never a player's): walks the route round walls,
 //                                                         closed doors and furniture to to (anything cast's at takes) or a
 //                                                         role's place; no route: moves nothing and says why; force: puts it there
 //   spot      {place?, name, at, kind?, cap?} | {op: "forget", name}   names a spot in play for later at
@@ -336,14 +336,14 @@ async function placer(scene, rec) {
   return eng;
 }
 // a token walks a route (TokenDocument#move, Foundry v13+); a move Foundry stops short is finished plainly
-async function walkToken(scene, t, path) {
+async function walkToken(scene, t, path, opt = {}) {
   const gs = dims(scene).size, w = t.width * gs, h = t.height * gs;
   const wps = path.slice(1).map(p => ({ x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2) }));
   const end = wps[wps.length - 1];
   let walked = false;
-  if (typeof t.move === "function") { try { await t.move(wps, { method: "api", autoRotate: false, showRuler: false }); walked = true; } catch (e) { walked = false; } }
+  if (typeof t.move === "function") { try { await t.move(wps, { method: "api", autoRotate: false, showRuler: false, ...opt }); walked = true; } catch (e) { walked = false; } }
   const now = scene.tokens.get(t.id);
-  if (now && Math.hypot(now.x - end.x, now.y - end.y) > 2) { await now.update({ x: end.x, y: end.y }, { animate: walked }); return walked ? "walked (finished by a plain move)" : "moved"; }
+  if (now && Math.hypot(now.x - end.x, now.y - end.y) > 2) { await now.update({ x: end.x, y: end.y }, { animate: walked, ...opt }); return walked ? "walked (finished by a plain move)" : "moved"; }
   return walked ? "walked" : "moved";
 }
 const findingLine = (eng, f) => `${f.name}${f.pc ? " (a player's token)" : f.prop ? " (prop)" : ""}: ${f.why.join(", ")} (${eng.describe(f.at)})`;
@@ -1644,7 +1644,10 @@ switch (act) {
 
   case "move": {
     // NPC tokens only, to anything cast's at takes; the token walks the route round walls, closed doors and furniture
-    // (token placement, 2026-11-26). How far a foe may move in a Round is the NPC movement build's (#24).
+    // (token placement, 2026-11-26). How far a foe may move in a Round, the pace and the doors on the way are the NPC
+    // movement build's (#24, npc.js), which calls this with line: true (the answer starts "ok" when it moved; anything
+    // else is why not), by (who moved it: the moves carry the option malusNpc: by), way (a door or spot to go by),
+    // open: true (closed doors on the way may be passed: the walker opens them) and key (locked ones too).
     const scene = sceneFor(a.place);
     if (!scene) return "move: no scene";
     const want = [].concat(a.who ?? []).map(String);
@@ -1654,28 +1657,40 @@ switch (act) {
     if (!hits.length) return `No token called ${want.join(", ")} on "${scene.name}".`;
     const cat = await catalogue(), rec = recOf(cat, scene);
     const eng = await placer(scene, rec), roles = await placementRoles().catch(() => ({}));
-    const pcs = eng.tokens().filter(t => t.pc), lines = [];
+    const pcs = eng.tokens().filter(t => t.pc), lines = [], done = [];
+    const opt = a.by ? { malusNpc: String(a.by) } : {};
+    const ropt = { throughClosed: a.open === true || !!a.key, key: !!a.key };
     for (const t of hits) {
       if (isPlayerToken(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
       const r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: t.width, ignore: new Set([t.id]), pcs, of: a.of ?? null }, roles);
       if (r.error || !r.points.length) { lines.push(`${t.name}: ${r.error ?? "no free ground there"}. Not moved.`); continue; }
       const to = r.points[0], from = tokenMid(scene, t), gs = dims(scene).size;
       if (a.force === true) {
-        await t.update({ x: Math.round(to.x - t.width * gs / 2), y: Math.round(to.y - t.height * gs / 2) }, { animate: false });
+        await t.update({ x: Math.round(to.x - t.width * gs / 2), y: Math.round(to.y - t.height * gs / 2) }, { animate: false, ...opt });
         eng.moveToken(t.id, to);
-        lines.push(`${t.name} put at ${to.words} (force: no walking).${r.note ? ` ${r.note}.` : ""}`);
+        done.push(`${t.name} put at ${to.words} (force: no walking).${r.note ? ` ${r.note}.` : ""}`);
         continue;
       }
-      const rt = eng.route(from, to, t.width, {});
+      // by a way: to the door or spot first, then on
+      let rt;
+      if (a.way != null) {
+        const wv = eng.resolve(a.way);
+        const wp = wv?.door ? { x: (wv.door.c[0] + wv.door.c[2]) / 2, y: (wv.door.c[1] + wv.door.c[3]) / 2 } : (wv?.spot?.at ?? wv?.p ?? null);
+        if (!wp) { lines.push(`${t.name} stays where it is: ${wv?.error ?? `no way called "${a.way}"`}.`); continue; }
+        const r1 = eng.route(from, wp, t.width, ropt), r2 = r1.ok ? eng.route(wp, to, t.width, ropt) : r1;
+        rt = r1.ok && r2.ok ? { ok: true, path: [...r1.path, ...r2.path.slice(1)], yards: Math.round((r1.yards + r2.yards) * 10) / 10,
+          doors: [...r1.doors, ...r2.doors.filter(d => !r1.doors.some(x => x.id === d.id))] } : (r1.ok ? r2 : r1);
+      } else rt = eng.route(from, to, t.width, ropt);
       if (!rt.ok) {
-        lines.push(`${t.name} stays where it is: ${rt.why}.` + (rt.door ? ` Open it first (dm-helper door), or move with force: true.` : ` force: true puts it there anyway.`));
+        lines.push(`${t.name} stays where it is: ${rt.why}.` + (a.line ? "" : rt.door ? ` Open it first (dm-helper door), or move with force: true.` : ` force: true puts it there anyway.`));
         continue;
       }
-      const how = await walkToken(scene, t, rt.path);
+      const how = await walkToken(scene, t, rt.path, opt);
       eng.moveToken(t.id, to);
-      lines.push(`${t.name} ${how} ${rt.yards} yards to ${to.words}${rt.doors.length ? `, through ${rt.doors.map(x => x.name).join(", ")}` : ""}.${r.note ? ` ${r.note}.` : ""}`);
+      done.push(`${t.name} ${how} ${rt.yards} yards to ${to.words}${rt.doors.length ? `, through ${rt.doors.map(x => x.name).join(", ")}` : ""}.${r.note ? ` ${r.note}.` : ""}`);
     }
-    return `On "${scene.name}":\n${lines.join("\n")}`;
+    if (a.line) return lines.length ? lines.join(" ") + (done.length ? ` (moved: ${done.join(" ")})` : "") : `ok: ${done.join(" ")}`;
+    return `On "${scene.name}":\n${[...done, ...lines].join("\n")}`;
   }
 
   case "spot": {

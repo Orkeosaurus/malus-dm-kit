@@ -172,3 +172,17 @@ test("dress hangs a notice board flat on a wall, and refuses one with no wall ne
   const crates = await SM({ action: "dress", place: "The Bell", props: [{ kind: "crates", at: [11.5, 4] }] });
   assert.doesNotMatch(crates, /no room/, crates);
 });
+
+test("move as the NPC movement build calls it: line answers start ok, by rides on the update, way goes by a door", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 450, 220, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  const seen = [];
+  const upd = npc.update; npc.update = async (u, o) => { seen.push(o); return upd(u, o); };
+  const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "yard", way: "the front door", line: true, by: "dm" });
+  assert.match(r, /^ok: Barkeep moved .* through the front door/, r);
+  assert.equal(seen.at(-1)?.malusNpc, "dm");
+  const no = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "store room", line: true, by: "dm" });
+  assert.match(no, /^Barkeep stays where it is: the store room door is locked\.$/, no);
+  const key = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "store room", key: true, line: true, by: "dm" });
+  assert.match(key, /^ok: .*through .*the store room door/, key);
+});

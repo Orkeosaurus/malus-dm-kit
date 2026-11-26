@@ -277,6 +277,35 @@ class DoLines(unittest.TestCase):
         self.assertIn("do", cm.ORDER)
 
 
+class Marks(unittest.TestCase):
+    """Maps opened as places with no marks (token placement, 2026-11-26)."""
+    def test_unmarked_places_are_listed(self):
+        with tempfile.TemporaryDirectory() as d:
+            cat = os.path.join(d, "map-catalogue.json")
+            with open(cat, "w", encoding="utf-8") as f:
+                json.dump({"maps": [{"id": "inn", "marks": {"rooms": []}}, {"id": "mill"}]}, f)
+            starts = os.path.join(d, "starts")
+            os.mkdir(starts)
+            def keep(name, flag):
+                with open(os.path.join(starts, name + ".json"), "w", encoding="utf-8") as f:
+                    json.dump({"scene": {"name": name, "flags": {"world": {"sceneMaker": flag}}}}, f)
+            keep("The Bell", {"place": "The Bell", "map": "inn"})
+            r = cm.check_marks(C, {}, starts=starts, catalogue=cat)
+            self.assertEqual(r["state"], "ok")
+            keep("Old Mill", {"place": "Old Mill", "map": "mill"})
+            keep("The Burrow", {"place": "The Burrow", "map": "made:cave", "rec": {}})
+            keep("Built", {"place": "Built", "map": "built:room"})
+            with open(os.path.join(starts, "Old Mill.before.json"), "w", encoding="utf-8") as f:
+                f.write("{}")
+            r = cm.check_marks(C, {}, starts=starts, catalogue=cat)
+            self.assertEqual(r["state"], "info")
+            self.assertIn("mill (Old Mill)", r["detail"])
+            self.assertIn("made before marks (marked when next opened) (The Burrow)", r["detail"])
+            self.assertNotIn("Built", r["detail"])
+            self.assertIsNone(cm.check_marks(C, {}, starts=os.path.join(d, "none"), catalogue=cat))
+        self.assertIn("marks", cm.ORDER)
+
+
 class Fight(unittest.TestCase):
     """The fight desk's line (2026-11-21, issue #33): its sections are all in the guide, and where fights go."""
     def test_the_real_files_and_a_missing_heading(self):
