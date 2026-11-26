@@ -12,7 +12,7 @@ started; warhammer-lib 3.5.1's own updateCombat hook treats {round: 1, turn: 0} 
 (throws on an empty encounter); a DM moved rounds on a PC at 2 Wounds with no warning (now the counter's opened line
 names each ticking PC with Wounds and asks for the fair warning; dm-kit/CLAUDE.md rule broadened); the rest the
 test's own. Watch list (#40): a PC's 0-Wounds Bleeding card on the counter waits for its player. Thread told Do-lines
-B2, NPC movement #24 and DM in chat B2 the PC was free (23:20 UTC). Thread close waits on Dustin's word.
+B2, NPC movement #24 and DM in chat B2 the PC was free (23:20 UTC). Thread closed on Dustin's "ok" (2026-11-26, 6:28 PM his time).
 
 **What it is:** `rounds-engine.js` (pure) + `rounds.js` (Foundry), loaded by round-end.js's init. A counter is an
 encounter flagged `flags["malus-narrator"].counter = {by: "code"|"dm", why, at}`, created unstarted with turn 0, then moved by its round alone with
