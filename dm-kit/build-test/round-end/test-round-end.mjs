@@ -333,9 +333,12 @@ try {
     const cardsC = k.cards.filter((m) => ["bleeding", "poisoned", "ablaze"].includes(m.cond));
     const ablaze = lossOf(line, N.cards, "Ablaze"), bled = lossOf(line, N.cards, "Bleeding"), pois = lossOf(line, N.cards, "Poisoned");
     const lostC = b[N.cards].wounds - a10[N.cards].wounds;
-    check(bled === 1 && pois === 1 && ablaze >= 1,
-      "1. RE Cards lost 1 to Bleeding, 1 to Poisoned and Ablaze's own roll, nobody pressing anything", { bled, pois, ablaze, line });
-    check(lostC === 2 + ablaze, `1. those losses were on the sheet within 10 seconds (${b[N.cards].wounds} -> ${a10[N.cards].wounds})`, { lostC, ablaze });
+    // a Condition's loss stacks with its level (Core p167, "Multiple Conditions": three Bleeding is 3 Wounds a round; the
+    // system's Bleeding and Poisoned scripts take effect.conditionValue): RE Cards has Bleeding 1 and Poisoned 2
+    const wb = Number(b[N.cards].conds.bleeding ?? 0), wp = Number(b[N.cards].conds.poisoned ?? 0);
+    check(bled === wb && pois === wp && ablaze >= 1,
+      `1. RE Cards lost ${wb} to Bleeding ${wb}, ${wp} to Poisoned ${wp} and Ablaze's own roll, nobody pressing anything`, { bled, pois, ablaze, line });
+    check(lostC === wb + wp + ablaze, `1. those losses were on the sheet within 10 seconds (${b[N.cards].wounds} -> ${a10[N.cards].wounds})`, { lostC, ablaze });
     check(cardsC.length >= 3 && cardsC.every((m) => !m.button), `1. RE Cards' cards show the loss and have no button (${cardsC.length})`, cardsC.map((m) => m.now));
     // 2
     const st = rolled(line, N.stun);
@@ -375,8 +378,9 @@ try {
     check(!!ft2 || !a[N.fear].fear.length, "3. the Fear's test came again in round 2 (or the Fear was over)", line2);
     check(!r2.dialogs.length && Number(await closeThere(b[N.fear].uuid)) === 0, "3. no Fear window left in either GM window");
     if (down.unconscious) {
-      const dc = r2.msgs.find((m) => m.cond === "bleeding" && m.cb && /RE Down/.test(m.now)) ?? r2.msgs.find((m) => m.cond === "bleeding" && !m.button && /down|dead|death|unconscious/i.test(m.now));
-      check(!!dc && !dc.button, "5. RE Down's next card was pressed, its death roll on it", dc ?? r2.msgs.map((m) => m.now));
+      // the card speaks as the token (its speaker alias), and Up in Arms writes the death roll on it as "Bleeding Roll: N"
+      const dc = r2.msgs.find((m) => m.cond === "bleeding" && m.alias === N.down);
+      check(!!dc && !dc.button && /Bleeding Roll|dies|dead/i.test(dc.now), "5. RE Down's next card was pressed, its death roll on it", dc ?? r2.msgs.map((m) => `${m.alias}: ${m.now}`));
       if (dc) fact("5", `RE Down's round 2 card: ${dc.now}`);
     }
     check(!r1.errors.length && !r2.errors.length, "1-5. no error in this login at either round end", [...r1.errors, ...r2.errors]);
