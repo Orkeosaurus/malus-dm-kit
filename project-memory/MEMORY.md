@@ -1,5 +1,5 @@
 - GUNDRIK (Dustin, 2026-11-24): uses Grudges instead of Ambitions for his dwarf, and will "probably reroll" the dwarf (not done yet).
-- LATER IDEAS (Dustin, 2026-11-20, filed, not started): running the game as a player without two Foundry instances open (ties to Gemma's graphics-card room).
+- LATER IDEA (Dustin, 2026-11-20, filed): play as a player without two Foundry instances.
 - SHORTHAND (Dustin, 2026-11-20): "recc" means "recommended".
 - INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line.
 - WORKFLOW RULE (Dustin, 2026-11-17): design with Fable, build with Opus; his 13 rules are IN the project instructions (rule 8: the GitHub repo); tickets are GitHub issues, briefs stay files; Pocock skills already on the PC. See workflow-rules-and-skills.md
@@ -73,4 +73,4 @@
 - PURE CODE SURVEY (don't re-ask): DO LINES #56 B1 PASSED 11-25 (4f8a4e1; searched-for door by tool is a known exception), B2 next: do-lines-build.md. GATHER TABLE #57 LIVE 11-25 (c3f5aef): gather-table-build.md. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
 - FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: Build 1 pushed 11-26 (2d3086c), PC step running (round-end-design.md, round-end-build.md); #69-#73 open. See foundry-automation-map.md
 - MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md
-- BRANCHING TIMELINE #45 (Dustin, 2026-11-26 "work on 45"): design on Fable, round 1 (six questions) sent, awaiting answers. See branching-timeline-design.md
+- BRANCHING TIMELINE #45: Fable design, round 1 sent 2026-11-26: branching-timeline-design.md
