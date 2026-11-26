@@ -80,6 +80,10 @@ it there.
 - The sixth, `node tools/world-change.mjs *` (both shells), came with the World CLI build on
   Dustin's word (2026-11-19, decision 5). `node tools/world-cli/install.mjs` is left off on purpose:
   installing, pairing and taking World CLI out ask Dustin each time.
+- The seventh, `node dm-kit/panel/claude-login.mjs` (both shells, exactly that, no arguments), on
+  Dustin's word 2026-11-26 (thread "Build NPC state and movement", "Allow that command for good"):
+  it brings the hidden Claude login back when `game-on.mjs` prints `unknown` because the login is
+  on /join or Foundry's "Critical Failure!" page. Run it only when no player is in the game.
 - A thread cannot write Claude settings on the PC directly: the device tools refuse
   ("Writing to .claude is not permitted via remote tools", tried 2026-11-19). The repo file is
   the way in. Keep these rules out of the user-level `C:\Users\daldr\.claude\settings.json`:
