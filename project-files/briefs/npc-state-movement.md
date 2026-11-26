@@ -600,3 +600,34 @@ run it (`dm-kit/build-test/npc-movement/probe.mjs`).
 - **`> Move:` arguments to the Scene Maker's `move`:** `{who, to, way?, walk | run | charge | disengage | flee | fly |
   won | noFree: true, key, shut, engaged?: false, doing?, line: true, by: "dm"}`; `way` is the route a line named
   ("out by the back door"). An answer that starts with "ok" is done; anything else goes back to the DM.
+
+### What the probe found on the PC (2026-11-26, runs at 3185201 and a0ea6f6, Foundry 14.370, wfrp4e 10.1.2)
+
+- **`TokenDocument#move(waypoints, options)` walks a gridless scene.** Waypoints are the token's top-left in px.
+  It returns `true` when the walk completed and `false` when it was stopped; `movement.finished` resolves the same
+  way; `movement.state` is "completed" or "stopped"; `movement.constrained` is true when a wall cut it. Three
+  waypoints round a wall were all walked (52 yd).
+- **Walls stop a token by its centre point:** a 1-square token sent across the wall at x 1500 stopped with its
+  top-left at 1449 (centre 1499). A move whose end puts the centre on the wall line is "constrained" by 1 px. So a
+  route's end points must sit clear of walls by more than a pixel.
+- **A closed door stops `move()`, an open door lets it through.** `constrainOptions: {ignoreWalls: true}` goes
+  through a solid wall.
+- **A plain `update({x, y})` is cut at the first wall too** (v14 runs it as a movement): the 2026-11-20 failure
+  replayed. So `force: true` ("put there without walking") and a "finish by a plain move" fallback do NOT cross
+  walls with a plain update; they need `move(..., {constrainOptions: {ignoreWalls: true}})`.
+- **Pace: `animation.movementSpeed` is grid sizes a second.** 20 yd (10 squares) took 2.5 s at 4 and 1.25 s at 8;
+  the call itself returns in about 20 ms, the walk is awaited by `movement.finished` or the token object's
+  `movementAnimationPromise`.
+- **A custom option rides through:** `malusNpc` given to `move()` arrives in the `updateToken` hook's options and
+  the `moveToken` hook's operation. `measureMovementPath` measures gridless paths in yards (1000 px = 20).
+  `CONFIG.Canvas.polygonBackends.move.testCollision` sees the solid wall and the closed door.
+- **An unlinked token's own actor:** `updateActor` and `createActiveEffect` fire with `actor.token.id` the token's
+  id and `isToken` true; `addCondition("prone")` and `hasCondition` work on it.
+- **WFRP4e on an actor:** `system.details.move` holds `{value, walk, run}` with Stride already in (a Boar: 4, 8,
+  24); `system.status.advantage.value` (max 10); `system.details.size.value` is a code (tiny, ltl, sml, avg, lrg,
+  enor, mnst); traits are items with `system.disabled` (a disabled trait does nothing: the Snake's Swarm, the
+  Ghoul's Bestial) and their rating in the specification (Flight 80, Size "Large"); Relentless is a talent with
+  `advances.value`. Condition ids: bleeding, poisoned, ablaze, deafened, stunned, entangled, fatigued, blinded,
+  broken, prone, surprised, unconscious, grappling, engaged, dead.
+- Not yet seen: a hidden token's walk (the first run's step started on the wrong side of a wall; fixed in the probe,
+  checked again in the PC test).

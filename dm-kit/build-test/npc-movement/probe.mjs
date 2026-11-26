@@ -292,10 +292,10 @@ const B = await inPageJSON(async ({ SCENE, WALKER }) => {
   // 8. ignoreWalls through the solid wall
   await place(1000, 450);
   await timed("8. move() with constrainOptions.ignoreWalls", () => tok().move([{ x: 2000, y: 450 }], opts(8, { constrainOptions: { ignoreWalls: true } })));
-  // 9. a hidden token walks
-  await place(450, 450);
+  // 9. a hidden token walks, on the side of the wall step 8 left it (a plain update back across the wall is cut by the
+  // wall too, as step 4 shows: the first PC run, 2026-11-26)
   await tok().update({ hidden: true });
-  await timed("9. a hidden token's 10 yd walk", () => tok().move([{ x: 950, y: 450 }], opts(8)));
+  await timed("9. a hidden token's 10 yd walk", () => tok().move([{ x: 2500, y: 450 }], opts(8)));
   await tok().update({ hidden: false });
   // 10. a gridless measure of a path, if the API has one
   try {
@@ -351,7 +351,7 @@ else {
   info(`B6. move() through the closed door ends at x = ${s[6]?.x}; returned ${s[6]?.returned}`);
   check(s[7] && near(s[7].x, 2000), "B7. move() through an open door gets through", s[7]);
   info(`B8. ignoreWalls ends at x = ${s[8]?.x}`);
-  check(s[9] && near(s[9].x, 950), "B9. a hidden token walks", s[9]);
+  check(s[9] && near(s[9].x, 2500), "B9. a hidden token walks", s[9]);
   info(`B10. measure: ${JSON.stringify(B.measure)}; B11. path finder ${B.findPath}, collision ${JSON.stringify(B.collides)}`);
   info(`B. moveToken hook fired ${B.hookCount} times; first: ${JSON.stringify(B.hook?.[0])?.slice(0, 1500)}`);
   info(`B12. an unlinked token's own actor: ${JSON.stringify(B.synthetic)?.slice(0, 1500)}; Prone on it: ${B.hasProne} ${B.condError ?? ""}`);
