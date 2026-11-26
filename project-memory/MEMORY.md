@@ -14,7 +14,7 @@
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm". See map-maker-design.md
 - REGION TRAVEL (Dustin, 2026-11-20): Builds 1, 2 LIVE (PASSED e56a443, 2e27370); spec #20. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
-- TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 BUILT 11-26, PC step owed (spec #22). NO QUESTION MARKS (#42, Dustin 11-21): PASSED and LIVE 20e5767 (11-24), #42 closed. See token-art-known-design.md, token-art-known-build.md, no-question-marks.md
+- TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 later (spec #22). NO QUESTION MARKS (#42, Dustin 11-21): PASSED and LIVE 20e5767 (11-24), #42 closed. See token-art-known-design.md, token-art-known-build.md, no-question-marks.md
 - Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
 - 2026-11-17: hirelings allowed per Up in Arms; DM has "Think ahead and keep it lively" (incidental improv OK, book rule wins). See dm-helper-clocks-and-wages.md
