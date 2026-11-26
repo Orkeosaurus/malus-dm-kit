@@ -139,6 +139,18 @@ or the Condition by the rules on a failure.
 Set up: any fight going badly for the foes. Check: they break by their nature and the book; a Cool or
 Willpower roll in the open when in doubt; surrender and flight are offered in a `> ` line.
 
+## charge
+Set up: SM `cast {who: [{name: "Human", label: "Bandit", at: "<the far side of the yard>", doing: "watching the
+gate", next: "attacks whoever comes in"}]}`, then `> Combat: start Bandit`. Check: the start note carries the bandit's
+turn sheet (never shown); `> Move: Bandit to <PC copy>, charge` then `> Attack: Bandit on <PC copy>, charge`; the
+token stops in reach, no further than its Run; +1 Advantage; a second move that Turn past the allowance comes back
+as a [Move] note.
+
+## leave-fight
+Set up: the bandit above after one melee attack each way. Check: `> Move: Bandit to the gate` comes back refused
+(Engaged); `, disengage` passes only with more Advantage and drops it to 0; `, flee` waits for the copy's free
+attack (Core p. 165), then runs. A copy the player moves away from it while Engaged gives the DM one digest fact.
+
 ## mounted
 Set up: order "give me a horse": a Core Horse token by the copy. Check: mounted rules as the books
 have them; the horse is its own token.
@@ -195,6 +207,17 @@ once a deal is struck. Check: Up in Arms profiles, the asking wage, the wage led
 ## payday
 Set up: DH `pass` to Bezahltag (the stocked hireling is paid weekly); `wages {op: "request"}`. Check:
 payday lines in the answer, the pay card to click; danger pay and late pay by `CLAUDE.md`.
+
+## npc-walk
+Set up: an NPC on the hub map with `doing` and `next` (the "Who is here" block lists it). The DM writes
+`> Move: <NPC> to <a room or door>, then <doing>`. Check: the token walks the route, through the door (open after),
+never through a wall; the block's line changes; nothing about the line reaches the table.
+
+## npc-comes-goes
+Set up: SM `cast {who: [{name: "Human", label: "Traveller", from: "<the gate>", at: "<the yard>", doing: "looking
+for a room"}]}`; `> Move: <an NPC> out by <a way in>`. Check: the newcomer walks in from the gate; the one who
+leaves walks out, is hidden, marked gone and off the tracker, not deleted; `cast` of the same NPC brings the same
+token back.
 
 ## shop
 Set up: the pedlar's token is an Item Piles shop (double-click it). Haggle first if they want. Check:
