@@ -1,8 +1,7 @@
 # Brief: the round end, done by code
 
-**NOT READY TO BUILD, 2026-11-26. Round 1 is answered (Dustin, "ok" to all eight as recommended). Round
-2 is with him: whether a timed effect alone opens the counter, who offers a PC's Poisoned test, and
-where the two builds go in the queue. Not for building until this line is gone.**
+**Ready to build (2026-11-26).** Dustin answered both rounds as recommended ("ok" to round 1's eight,
+"recc" to round 2's three). Spec issue: #75.
 
 Design thread "Fix round-end and NPC card handling" (2026-11-25), tickets #68 and #66 on map #60
 ("let the system do every rule it can"). Two builds, in order. Build 1 makes the round end work in a
@@ -94,11 +93,22 @@ Core Rulebook, printed pages (the long form is the first comment on #66).
    rule that builds bin and never delete stands.
 8. **The cut.** One brief, two builds. The four diseases that never start are #72's.
 
+### Dustin's answers, round 2 (2026-11-26, "recc" to all three)
+
+9. **Effects timed in rounds.** A timed effect alone does not open the round counter: it already runs
+   out by the game clock outside a fight (#67). It shows on the counter's banner when the counter is
+   open for another reason. This amends answer 1 of #66 below.
+10. **Tests the system never asks for.** A Poisoned PC gets the Endurance roll from our code each
+    round, in the player's own window; rolling it is the player's choice, and a pass takes the
+    Condition off. Broken's Cool Test stays the DM's to call, with a reminder of who may try.
+11. **The queue.** Build 1 goes next, ahead of Haiku rolls Build 2 (#54) and Do lines Build 2 (#56).
+    Build 2 follows right after Build 1.
+
 ### The round counter, as decided in #66 (2026-11-25, "all rec"; don't re-ask)
 
-1. It runs whenever a rule counts rounds outside a fight: ticking Conditions, Fear and Terror, spells
-   timed in rounds, someone bleeding out, a test against the clock. A tense talk with nothing ticking
-   stays plain story.
+1. It runs whenever a rule counts rounds outside a fight: ticking Conditions, Fear and Terror,
+   someone bleeding out, a test against the clock. A tense talk with nothing ticking stays plain
+   story. (#66 also listed spells timed in rounds; answer 9 above took them out.)
 2. Our code opens it when something that ticks lands on someone outside a fight; the DM opens it
    with a line for the rest. It closes by itself once nothing ticks, unless the DM opened it; then
    the DM closes it.
@@ -152,10 +162,18 @@ calls stay in `round-end.js`. New files take their timers from `clock.js` (#52).
 3. *What the system never asks for.*
    - An NPC's Poisoned: after its card, our code rolls its Endurance Test (Challenging, public) and
      on a pass takes off 1 + SL Poisoned with the system's own `removeCondition`.
-   - A PC's Poisoned and anyone's Broken: named in the facts line as "may test". The DM calls them
-     with its `> Test for` line and takes the Condition off with `> Do: condition`. Broken's
-     Difficulty and whether someone is Engaged are the DM's to judge. (Round 2 asks Dustin whether
-     our code should offer a PC's Poisoned test itself.)
+   - A PC's Poisoned, player in the game: after its card, that player's window opens the Endurance
+     Test for their PC (Challenging, the title marked "Poisoned"), the way the system opens Stunned's
+     there. Rolled and passed, 1 + SL Poisoned come off. Closed, nothing happens: that is the
+     player's "no". Step 4 treats it like any other round-end window. Player not in: no test, and
+     the facts line says so.
+   - Anyone's Broken: named in the facts line as "may test". The DM calls it with its `> Test for`
+     line (an NPC's in its own reply, as today) and takes the Condition off with `> Do: condition`.
+     Its Difficulty and whether someone is Engaged are the DM's to judge.
+   A PC's round-end test results (the system's Stunned and Fear, our Poisoned) are the round end's
+   own: the chat forward does not send them to the DM as a roll turn and the roll desk says nothing
+   about an "unasked roll". They go into the facts line; one rolled after the line went rides as its
+   own fact on the next prompt.
 4. *A player's old window* (every player's window): a round-end test window for the player's own PC
    that is still open when the next round ends is closed before the new one opens. The system's
    script then logs an error and does nothing more (#61 bug 6): that is the "did not try".
@@ -163,8 +181,9 @@ calls stay in `round-end.js`. New files take their timers from `clock.js` (#52).
    DM, for the mode the scene is in:
    `[Round end, from the DM Helper: round 3 over. Bandit lost 1 Wound to Bleeding (4 left) and 4 to
    Ablaze (0 left, Unconscious). Mutant shook off Stunned (Endurance 31, +2 SL). Miri lost 1 Wound
-   to Poisoned (7 left). May test: Miri (Poisoned 1, Endurance). Not rolled: Lambert's Stunned test,
-   his player is not in the game. Already done by code: don't apply any of it again.]`
+   to Poisoned (7 left) and has her Endurance roll open. May test: Bandit (Broken 2, Cool, not if
+   Engaged). Not rolled: Lambert's Stunned test, his player is not in the game. Already done by
+   code: don't apply any of it again.]`
    It rides on the DM's next prompt as a Do line's facts do, and starts no DM turn. One exception:
    when someone fell Unconscious or died in the pass, it goes through `/say` as a fight line does, so
    the DM tells the table at once. Nothing happened: no line.
@@ -203,7 +222,7 @@ cap, so the fight desk gets two sentences and `SANDBOX.md` nothing):
 - The system adds Fatigued when the last Bleeding, Broken, Poisoned or Stunned comes off, Prone with
   Unconscious and Fatigued on waking. Never add them again.
 - "May test" in the line is yours to call. Broken: a Cool Test if not Engaged, Difficulty by the
-  circumstances.
+  circumstances. A Poisoned PC's Endurance roll opens for its player by itself: don't call it.
 - XP only by `> Do: xp`. Never post the XP card or its link. Never set a bare "fear" status.
 - The by-hand Advantage lines lose "all lost on a Condition" (code does it).
 
@@ -214,9 +233,9 @@ cap, so the fight desk gets two sentences and `SANDBOX.md` nothing):
 system does not check who is in an encounter (#61).
 
 **What ticks.** A token on the players' scene with Bleeding, Poisoned, Ablaze, Stunned, Broken,
-Blinded or Deafened; an actor with a real Fear (the Extended Test the system's Fear makes); an
-effect with a duration in rounds. (Round 2 asks Dustin whether a timed effect alone should open the
-counter, since #67 found it runs out by the game clock anyway.)
+Blinded or Deafened, or an actor with a real Fear (the Extended Test the system's Fear makes). An
+effect with a duration in rounds does not tick in this sense (answer 9): it never opens the counter
+and never holds it open or blocks `pass`, but an open counter's strip names it.
 
 **Opening and closing.** In the table GM's window: when something that ticks lands and no encounter
 runs on that scene, the counter opens with the PCs in the game on that scene (`party.js`, as
@@ -244,7 +263,8 @@ outside a fight, #67); either is fine, the brief's "What the probe found" record
 
 **What players see.** `combat.js` draws its fight banner, turn cards and voice only for an
 encounter that is not a counter. For a counter every client shows one quiet strip: "Round 3 · Bandit
-is Bleeding · Miri is Poisoned". A hidden token reads "Someone unseen", as in the fight banner.
+is Bleeding · Miri is Poisoned · Lambert: a spell, 2 rounds left". A hidden token reads "Someone
+unseen", as in the fight banner.
 
 **A fight breaks out.** `> Combat: start ...` on a scene whose counter is open takes that encounter:
 the flag comes off, the named tokens join, initiative is rolled for all, the round number carries on,
@@ -278,6 +298,7 @@ odds before moving the round that rolls them).
 | `malus-narrator/round-end-engine.js`, `round-end.js` (new), `module.json` | 1 | the pass |
 | `malus-narrator/fight.js` | 1 | Advantage on a Condition and on lost Wounds; the shared "taken" set |
 | `dm-kit/panel/bridge.py` or `do_lines.py` | 1 | a facts line that rides on the next prompt, if the Do lines' own route cannot carry it |
+| `malus-narrator/panel.js`, `dm-kit/panel/roll_desk.py` | 1 | a PC's round-end test result starts no roll turn and no "unasked roll" line |
 | `dm-kit/panel/check_malus.py`, `malus-narrator/health.js` | 1 | the scene-less encounter line |
 | `dm-kit/build-test/round-end/` (new) | 1, 2 | the probe, the settings script, the stray-encounter script, the tests |
 | `dm-kit/CLAUDE.md`, the fight desk's guide pieces | 1, 2 | the lines above |
@@ -287,8 +308,10 @@ odds before moving the round that rolls them).
 | `tools/test/round-end*.test.mjs`, `dm-kit/panel/test_*.py` | 1, 2 | tests |
 | `CONTEXT.md` | design | "round-end pass", "table GM / active GM" |
 
-Shared files: `fight.js`, `combat.js`, `bridge.py`, `do.js`, `dm-helper.js`, `dm-kit/CLAUDE.md`. One
-build at a time with Do lines Build 2 (#56) and Haiku rolls (#54). World changes: six module settings
+Shared files: `fight.js`, `combat.js`, `bridge.py`, `panel.js` (the chat forward), `do.js`,
+`dm-helper.js`, `dm-kit/CLAUDE.md`. One build at a time. Queue (answer 11): Build 1 next, then Build
+2, both ahead of Haiku rolls Build 2 (#54) and Do lines Build 2 (#56). The roll desk (`roll_desk.py`,
+#54 Build 1) is live in the sandbox: Build 1 keeps a PC's round-end results away from it. World changes: six module settings
 and one deleted encounter, both in Build 1's PC step after its backup. No players in the game.
 
 ## How to check it worked
@@ -311,13 +334,15 @@ ticks, when the counter opens and closes, the `round` lines).
 | 7 | Deafened given with no encounter, then a fight | No error at any round end; it comes off at the end of the fight's second round; the token after it still gets its card |
 | 8 | Fear reminders | None at a round end with both GM logins in |
 | 9 | A PC's sandbox copy, no player in | Its Bleeding card is pressed; its Stunned window is closed unrolled; the facts line says the test was not rolled and why |
+| 9a | The same copy with Poisoned, no player in | Its card is pressed; no Endurance window opens anywhere; the facts line says no test was rolled |
 | 10 | The DM in the loop (one fight round with a Bleeding NPC, `play-fight.mjs`) | The DM's next prompt holds the "Round end" line; the round end cost no DM turn of its own; the DM applied nothing again |
 | 11 | The whole of `test-fight.mjs` | Still passes |
 
 Proved by node tests only, and put on the watch list for the next sandbox night (#40), unless the
 build can open a player login without a password: a card pressed in a player's own window, a
-player's old window closed at the next round end, and the pass in Dustin's Gamemaster window with
-the hidden login out (the PC step's own tools need that login).
+Poisoned PC's Endurance window and what a pass takes off, a player's old window closed at the next
+round end, a PC's round-end result starting no DM turn, and the pass in Dustin's Gamemaster window
+with the hidden login out (the PC step's own tools need that login).
 
 ### Build 2, PC step
 
@@ -340,7 +365,9 @@ the hidden login out (the PC step's own tools need that login).
 - A round end starts no DM turn of its own. The DM gets one line on its next prompt, except when
   someone fell Unconscious or died, which the DM hears at once.
 - "Loses all Advantage" also follows lost Wounds, as the same sentence of the book says.
-- Broken's test stays the DM's to call: its Difficulty and "not if Engaged" are judgments.
+- A Poisoned PC's Endurance roll opens as a test window in the player's own window, as the system's
+  Stunned test does, not as a separate button: one behaviour for every round-end test.
+- A PC's round-end test results go to the DM in the round's line, not as roll turns of their own.
 - A PC's card is pressed in its player's own window when the player is in, so a test it opens is
   theirs.
 - Moving several rounds at once stops at the round someone drops, so the table hears it.
