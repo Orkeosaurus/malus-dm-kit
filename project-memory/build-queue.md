@@ -39,8 +39,4 @@ Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
 **Round end #75 (Dustin, 2026-11-26 "recc"):** Build 1 (the round end in fights) goes NEXT, ahead of #54 Build 2 and #56 Build 2; Build 2 (the round counter) right after it. Brief briefs/round-end.md; shares fight.js, combat.js, bridge.py, panel.js, do.js, dm-helper.js, dm-kit/CLAUDE.md ([[round-end-design]]).
 
-**PC step order, 2026-11-21:** region travel B2 (needs Foundry open) -> Gemma temp folder on J: #39 -> fresh conversations #31 -> repo sync stuck checks (PASSED bff21ab) -> "Build the DM in normal chat" Build 3 (coordinator, 06:59 UTC) -> the GM screen thread.
-
-Usage limit hit 2026-11-20 about 5 AM ET; start queued builds after it resets.
-
 Related: [[session-opening-build]], [[dm-usage-cut-design]], [[haiku-small-jobs-design]], [[sandbox-design]], [[music-fit-build]], [[local-model-vram]], [[repo-sync-stuck-checks]]
