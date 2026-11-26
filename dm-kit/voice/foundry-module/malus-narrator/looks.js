@@ -18,6 +18,9 @@
 // picture from the list by the same sync, bridge or not (the engine's "plain" rows; the old picture is kept in
 // flags.world.malusPlain). A linked actor (a hireling) gets it on its own prototype token too, so it looks the same on
 // every map. cast and the DM Helper's hire give the picture at once (castPlain, plainFor).
+// Named book people (Build 2, 2026-11-26): a token of a named individual of an owned module (token-pictures.json named)
+// tied to no card wears a stranger's name and picture, by the same sync and at cast (castPlain), and the safety net tells
+// the DM once; meet {who, known: true} shows them as themselves, and a card ties them as usual.
 // Until the sweep has run in a space (meet {op: "sweep"}), only tokens that cast or meet tied are dressed; after it,
 // a token of a card's own actor or named as a card ties by itself (helper journal flag malusLooksLive).
 // Players' own tokens are never read or changed. Nothing is deleted.
@@ -99,6 +102,8 @@ export function info(t) {
     species: sys?.details?.species?.value ?? null, sex: sys?.details?.gender?.value ?? null,
     flag: foundry.utils.deepClone(t.getFlag?.("world", FLAG) ?? t.flags?.world?.[FLAG] ?? null),
     plain: !!(t.getFlag?.("world", "malusPlain") ?? t.flags?.world?.malusPlain),   // a plain picture this sync gave it
+    plainWas: (t.getFlag?.("world", "malusPlain") ?? t.flags?.world?.malusPlain)?.was ?? null,
+    plainNamed: (t.getFlag?.("world", "malusPlain") ?? t.flags?.world?.malusPlain)?.named ?? null,   // a named book person shown as a stranger (Build 2)
   };
 }
 
@@ -145,7 +150,8 @@ export async function dressScene(scene, { auto = null, aliases = false, dry = fa
   if (extra) for (const u of ups) Object.assign(u, extra(u));
   if (!dry && ups.length) { await scene.updateEmbeddedDocuments("Token", ups, { animate: false, malusLooks: true }); await plainActors(plan); }
   const plain = plan.rows.filter((r) => r.how === "plain" && r.change).length;
-  return { ...plan, changed: dry ? 0 : ups.length, planned: ups.length, plain, ...(cards ? {} : { noBridge: true }) };
+  const named = plan.rows.filter((r) => r.how === "named" && r.change).length;
+  return { ...plan, changed: dry ? 0 : ups.length, planned: ups.length, plain, named, ...(cards ? {} : { noBridge: true }) };
 }
 
 // ---------- the sync (table GM only) ----------
@@ -174,6 +180,10 @@ export async function tick() {
         }
         for (const r of plan.rows) {
           if (r.how === "plain") continue;                 // nobody's card: not for the safety net
+          if (r.how === "named") {                         // a named book person with no card (Build 2): the DM is told
+            rows.push({ scene: scene.name, scene_id: scene.id, token: r.look.name, id: r.id, slug: null, known: false, meet: false, how: "named", named: r.look.named });
+            continue;
+          }
           const t = scene.tokens.get(r.id), f = t?.getFlag("world", FLAG) ?? {};
           rows.push({ scene: scene.name, scene_id: scene.id, token: r.look.name, id: r.id, slug: r.slug ?? null,
             known: r.look.state === "known", meet: f.known === true, how: r.how });
@@ -200,7 +210,7 @@ export function nudge() {
 
 // the tied tokens, for the bridge's safety-net line (sent when it changes, else once a minute)
 async function report(mode, rows) {
-  const key = JSON.stringify(rows.map((r) => [r.id, r.slug, r.known, r.meet, r.token]));
+  const key = JSON.stringify(rows.map((r) => [r.id, r.slug, r.known, r.meet, r.token, r.named ?? null]));
   if (S.reported[mode] === key && Date.now() - (S.reportedAt[mode] ?? 0) < 60e3) return;
   try {
     await fetch(`${BRIDGE}/looks-report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, tokens: rows }) });
@@ -264,10 +274,24 @@ export async function castLook(space, w, actor) {
 export async function castPlain(scene, actor, names, { linked = false } = {}) {
   await loadList();
   const ai = actorInfo(actor);
-  if (!actor || ai.isPC || !E.isBlank(L(), ai.protoImg) || !names?.length) return null;
+  if (!actor || ai.isPC || !names?.length) return null;
   const pcs = pcPictures();
   const worn = new Set((scene?.tokens ?? []).filter((t) => !isPlayerToken(t)).map((t) => t.texture?.src).filter((x) => x && !E.isBlank(L(), x)));
   const out = [];
+  // a named book person tied to no card (Build 2): made with a stranger's name and picture, so a player never glimpses
+  // the real one; [{img, key, name, named, was}]. Their actor is left as the book made it.
+  const nm = E.namedOf(L(), { actorName: ai.actorName, protoImg: ai.protoImg, isPC: false });
+  if (nm) {
+    for (const n of names) {
+      const tok = { id: `${scene?.id ?? ""}:${n}`, name: n, img: ai.protoImg, isPC: false, actorId: actor.id, actorName: ai.actorName,
+        actorLink: !!linked, actorType: actor.type ?? null, species: ai.species, sex: ai.sex };
+      const look = E.namedLook(tok, L(), { worn, shun: pcs, entry: nm });
+      if (look.img) worn.add(look.img);
+      out.push({ img: look.img, key: look.key, name: look.name, named: nm.actor, was: { img: ai.protoImg, name: n } });
+    }
+    return out;
+  }
+  if (!E.isBlank(L(), ai.protoImg)) return null;
   for (const n of names) {
     const tok = { id: `${scene?.id ?? ""}:${n}`, name: n, img: ai.protoImg, isPC: false, actorId: actor.id, actorName: ai.actorName,
       actorLink: !!linked, actorType: actor.type ?? null, species: ai.species, sex: ai.sex };
@@ -352,7 +376,8 @@ export async function meet(space, scene, a = {}) {
   if (a.name) flag.name = String(a.name).trim();
   if (a.picture) flag.shown = String(a.picture).trim();
   if (card) flag.seen = { name: card.name, token: card.token ?? "" };
-  if (!f.was) flag.was = { name: t.name, img: t.texture?.src ?? null, displayName: t.displayName ?? null };
+  const pw = t.getFlag("world", "malusPlain")?.was ?? null;   // what the sync's plain or named look replaced
+  if (!f.was) flag.was = { name: pw?.name ?? t.name, img: pw?.img ?? t.texture?.src ?? null, displayName: pw?.displayName ?? t.displayName ?? null };
   await writeFlag(t, flag);
   // the same person on the other maps of the space
   const others = knownNow ? samePerson(space, t, slug) : [];
@@ -466,11 +491,13 @@ export async function sweep(space, a = {}) {
   const dry = a.dry === true;
   const tied = [], changed = [], undecided = [], seen = new Set();
   let plainN = 0;
+  const namedRows = [];
   for (const s of scenes) {
     if (!s.tokens.size) continue;
     const r = await dressScene(s, { auto: true, aliases: true, dry, extra: (u) => (u[`flags.world.${FLAG}.auto`] ? { [`flags.world.${FLAG}.sweep`]: true } : {}) });
     for (const row of r.rows) {
       if (row.how === "plain") { if (row.change) plainN++; continue; }
+      if (row.how === "named") { namedRows.push(`"${row.look.name}" [${row.id}] on "${s.name}" is ${row.look.named}`); continue; }
       const t = s.tokens.get(row.id);
       if (row.slug) seen.add(row.slug);
       if (row.how !== "flag") tied.push(`${row.look.name} on "${s.name}" -> card ${row.slug} (${row.how === "actor" ? "its own actor" : `named "${t?.name}"`})`);
@@ -490,6 +517,7 @@ export async function sweep(space, a = {}) {
     `${dry ? "Would change" : "Changed"} (${changed.length}): ${changed.join("; ") || "none"}.`,
     `Could not decide (${undecided.length}): ${undecided.join("; ") || "none"}.`,
     plainN ? `${dry ? "Would give" : "Gave"} ${plainN} uncarded person(s) a plain picture instead of the question mark (names unchanged).` : "",
+    namedRows.length ? `Named book people with no card, shown as strangers (${namedRows.length}): ${namedRows.join("; ")}. If the party knows one: meet {who: "<id>", known: true}, and card them.` : "",
     lonely.length ? `Met cards with no token on any map (nothing to change): ${lonely.join(", ")}.` : "",
     dry ? "" : `Old looks are kept on each token: meet {op: "sweep", undo: true} puts them back.`].filter(Boolean).join("\n");
 }

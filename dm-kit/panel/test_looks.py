@@ -73,6 +73,20 @@ class CardLines(unittest.TestCase):
 
 
 class SafetyNet(unittest.TestCase):
+    def test_named_book_people_are_said_once_a_map(self):
+        chk = LK.Checker("campaign")
+        rows = [{"scene": "Dock", "token": "Stranger", "id": "b2", "slug": None, "known": False, "meet": False, "how": "named", "named": "Josef Quartjin"},
+                {"scene": "Dock", "token": "Guard", "id": "a1", "slug": None, "known": False, "meet": False, "how": "named", "named": "Arwin (Guard)"}]
+        chk.report(rows)
+        first = chk.lines({})
+        self.assertEqual(len(first), 1)
+        self.assertIn('"Guard" [a1] is Arwin (Guard); "Stranger" [b2] is Josef Quartjin', first[0])
+        self.assertIn("known: true", first[0])
+        chk.report(rows)
+        self.assertEqual(chk.lines({}), [])          # said once
+        chk.report(rows[:1])                          # one of them met or carded: the line changes, said again
+        self.assertEqual(len(chk.lines({})), 1)
+
     def test_known_token_with_unmet_card_is_said_once(self):
         chk = LK.Checker("campaign")
         cs = cards(card("rolf", "Rolf", met=False))

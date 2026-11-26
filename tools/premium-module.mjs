@@ -18,11 +18,17 @@
 //   4. text     with --text <dir>: <dir>/foundry_<module>.txt, every journal page and table in the
 //               module's packs, "######## JOURNAL" / "==== PAGE" headers like the earlier ones.
 //               That folder must be outside git (dm-kit/books is ignored: book text stays off GitHub).
-// 5. handouts  refreshes dm-kit/handouts/book-handouts.json (tools/book-handouts.mjs; issue #28).
-// The report's "next" says to refresh the adventure loader's compendium index (adventure loader Build 1).
+//   5. handouts refreshes dm-kit/handouts/book-handouts.json (tools/book-handouts.mjs; issue #28).
+//   6. looks    (token art Build 2) for a module not yet in dm-kit/foundry/token-pictures.json's tagged list: its pack
+//               actors (name, type, species, gender, the token picture each wears), so a cloud thread can add its
+//               named people (named) and its generic pictures (pictures, looked at on contact sheets staged with the
+//               folder tools) and the module to tagged. Runs on --dry-run too (it only reads the packs).
+// The report's "next" says to refresh the adventure loader's compendium index (adventure loader Build 1) and, for a
+// module listed by step 6, to tag its token pictures.
 // Drives the hidden "Claude" Foundry login (tools/claude-login.mjs). Prints a JSON report.
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { findGamePage, evaluate } from "./claude-login.mjs";
 import { refresh as bookHandouts } from "./book-handouts.mjs";
 
@@ -128,6 +134,39 @@ const TEXT = (id) => `(async () => {
   return out;
 })()`;
 
+// The actors of a module's Actor packs, for the token picture list (token art Build 2): read only.
+const ACTORS = (id) => `(async () => {
+  const out = [];
+  for (const p of game.packs.filter((p) => p.metadata.packageName === ${JSON.stringify(id)} && p.documentName === "Actor")) {
+    const idx = await p.getIndex({ fields: ["img", "type", "prototypeToken.texture.src", "system.details.species.value", "system.details.gender.value"] });
+    for (const a of idx) out.push({ pack: p.collection, name: a.name, type: a.type, token: a.prototypeToken?.texture?.src ?? null,
+      species: a.system?.details?.species?.value ?? null, gender: a.system?.details?.gender?.value ?? null });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+})()`;
+
+// the modules whose pictures and named people token-pictures.json already has
+function tagged() {
+  try {
+    const file = join(dirname(fileURLToPath(import.meta.url)), "..", "dm-kit", "foundry", "token-pictures.json");
+    return new Set(JSON.parse(readFileSync(file, "utf8")).tagged ?? []);
+  } catch { return new Set(); }
+}
+
+// token art Build 2: the actors of each listed module the picture list has not tagged yet
+async function looksStep(mods) {
+  const done = tagged(), out = {};
+  for (const m of mods) {
+    if (done.has(m.id) || !m.active) continue;
+    const actors = await run(ACTORS(m.id), 300000);
+    if (actors.length) out[m.id] = actors.filter((a) => a.type !== "vehicle");
+  }
+  return out;
+}
+const LOOKS_NEXT = "Tag the token pictures of the modules under looks (token art Build 2): a cloud thread adds their named people to " +
+  "dm-kit/foundry/token-pictures.json named (actor, module, token; seen_as/like for a creature), their generic pictures to pictures " +
+  "(looked at on contact sheets staged with the folder tools, never committed) and the module to tagged; brief project-files/briefs/token-art-known.md";
+
 function strip(html) {
   return String(html ?? "")
     .replace(/<\s*br\s*\/?>/gi, "\n")
@@ -161,7 +200,12 @@ async function main() {
   const missing = state.mods.filter((m) => !m.installed).map((m) => m.id);
   if (missing.length) throw new Error(`not installed: ${missing.join(", ")} (Dustin installs bought modules from Setup)`);
   report.before = state.mods;
-  if (dryRun) { report.dryRun = true; return report; }
+  if (dryRun) {
+    report.dryRun = true;
+    const looks = await looksStep(state.mods);
+    if (Object.keys(looks).length) { report.looks = looks; report.next = LOOKS_NEXT; }
+    return report;
+  }
 
   const off = state.mods.filter((m) => !m.active).map((m) => m.id);
   if (off.length) {
@@ -195,6 +239,8 @@ async function main() {
   // the adventure loader matches stat blocks against the owned packs by name: a new module makes its index old
   report.next = "Refresh the adventure loader's compendium index: node dm-kit/build-test/adventure-loader/trial.mjs index, " +
     "then a cloud thread commits the new compendium-index.json (docs/agents/load-adventure.md, \"The compendium index\")";
+  const looks = await looksStep(report.after);
+  if (Object.keys(looks).length) { report.looks = looks; report.next += `. ${LOOKS_NEXT}`; }
   return report;
 }
 
