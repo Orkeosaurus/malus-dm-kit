@@ -103,8 +103,9 @@ function actor(name, { type = "npc", owners = [], conds = [] } = {}) {
     hasPlayerOwner: owners.length > 0, testUserPermission: (u) => owners.includes(u.id), getFlag: () => undefined, isToken: false };
 }
 const token = (a, extra = {}) => ({ id: `t${++n}`, name: a.name, actor: a, actorId: a.id, actorLink: true, hidden: false, ...extra });
+const made = [];   // what each encounter was created with (Foundry's _onCreate throws for one made already started)
 class Combat {
-  static async create(d) { const c = new Combat(d); globalThis.game.combats.push(c); fire("createCombat", c); return c; }
+  static async create(d) { made.push(d); const c = new Combat(d); globalThis.game.combats.push(c); fire("createCombat", c); return c; }
   constructor(d) {
     Object.assign(this, { id: `C${++n}`, round: d.round ?? 0, turn: d.turn ?? 0, flags: d.flags ?? {}, sceneId: d.scene, active: !!d.active,
       combatants: coll([]), steps: 0 });
@@ -185,6 +186,22 @@ test("something ticks on an NPC outside a fight: the counter opens at round 1 wi
   assert.ok(await until(() => roundLines().length));
   assert.match(roundLines()[0], /open on "The Old Inn" at round 1, because Bandit is Bleeding\. On it: /);
   assert.ok(await until(() => globalThis.MalusRounds.strip() === "Round 1 · Bandit: Bleeding"), globalThis.MalusRounds.strip());
+});
+
+test("the counter is made unstarted and then moved to its round; a PC in the game who ticks is on it once", async () => {
+  const gundrik = actor("Gundrik", { type: "character", owners: ["sable"], conds: [["bleeding", 1]] });
+  setWorld({ tokens: [token(gundrik)] });
+  init();
+  made.length = 0;
+  fire("createActiveEffect", { ...gundrik.effects[0], parent: gundrik });
+  assert.ok(await until(() => counter()));
+  assert.ok(!(made[0].round > 0), "created with no round: Foundry's _onCreate reads a previous state a new encounter lacks");
+  assert.equal(counter().round, 1);
+  assert.deepEqual(counter().combatants.map((cb) => cb.name), ["Gundrik"], "in the PCs and in those who tick, on it once");
+  assert.ok(await until(() => globalThis.MalusRounds.strip() === "Round 1 · Gundrik: Bleeding"), globalThis.MalusRounds.strip());
+  gundrik.effects = [];
+  fire("deleteActiveEffect", { conditionId: "bleeding", parent: gundrik });
+  assert.ok(await until(() => !counter()));
 });
 
 test("no counter while a fight runs there; one opens at once, at the fight's round, when the fight ends with something ticking", async () => {

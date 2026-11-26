@@ -416,3 +416,22 @@ play-fight.mjs; the world setup passed at 2ef8665. Step 2's three FAILs were the
 round (Core p167, Multiple Conditions; the system's script takes `effect.conditionValue`), and RE Down's round-2 card is
 found by its speaker alias. The line still says "lost 0 Wounds to Bleeding (0 left, Unconscious)" for someone already at
 0 Wounds: it names the cause, and the engine test keeps it. World backup `malus-20261126-212323`.
+
+## What Build 2's first PC step found (2026-11-26, at a652f14)
+
+`test-counter.mjs` passed 51 checks and failed 5; `test-round-end.mjs` failed check 5 only; `test-fight.mjs` passed all
+58. World backups `malus-20261126-222514` and `malus-20261126-222840`.
+
+- **Foundry throws when an encounter is made already started.** `Combat._onCreate` runs the turn events, and a new
+  encounter has no previous round to compare with ("reading 'round'"), once for every counter opened. rounds.js now
+  makes the counter unstarted and then moves it to its round with `turnEvents: false`, so nothing runs for that first
+  move; the node test checks it is never made with a round.
+- **A PC could be on the counter twice.** A PC in the game and that PC's own ticking token were both added. The list
+  now takes each token once.
+- **The DM asked first, as it should.** In check 8 the DM told the player the odds (2 of 14 Wounds, 10% a round per
+  Bleeding) and asked whether they still meant to wait, rather than moving the rounds. That is the fair warning the
+  check wants, so the check now gives a second player line ("I understand the risk...") and reads both replies.
+- **A death roll on doubles clots.** By the Bleeding rule, a death roll at 0 Wounds that rolls a double takes off one
+  Bleeding (the system's card: "blood clots a little and loses 1 Bleeding Condition"). `test-round-end.mjs` check 5 expected a death or a roll line only; it now takes the
+  clot too.
+- Foundry's game clock moves 6 seconds for each round moved (round time 6, turn time 0), as the tracker's button does.

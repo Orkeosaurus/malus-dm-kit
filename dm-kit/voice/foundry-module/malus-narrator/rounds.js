@@ -27,7 +27,7 @@ import { inGame, isPC } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import * as K from "./rounds-engine.js";
 
-export const BUILD = "rounds 2026-11-26, the round counter";
+export const BUILD = "rounds 2026-11-26, the round counter, made unstarted";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // soon: a look at a scene this long after the last change; pass: a round's end not finished by then stops a "next N";
@@ -94,16 +94,22 @@ export function ticking(space) {
 }
 
 // ---------------------------------------------------------------- open, add, close (the active GM's window)
+// the combatants to make for these tokens: each token once (a PC in the game who also ticks is in both lists; the PC
+// step, 2026-11-26, found one on the counter twice), none already on it
 function addList(c, scene, tokens) {
   const have = new Set(onCounter(c).map((cb) => cb.tokenId));
-  return tokens.filter((t) => !have.has(t.id)).map((t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId, hidden: t.hidden }));
+  return tokens.filter((t) => !have.has(t.id) && have.add(t.id))
+    .map((t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId, hidden: t.hidden }));
 }
 async function open(scene, { by, why, round = 1 }) {
   const C = globalThis.Combat?.implementation ?? globalThis.CONFIG?.Combat?.documentClass;
-  // created already started at its round: no combatStart, so no fight-start lists and no startCombat scripts (not a fight)
+  // made unstarted, then moved to its round without startCombat: no combatStart, so no fight-start lists and no
+  // startCombat scripts (not a fight); no direction, so no round end runs on it. (Made already started, Foundry's own
+  // Combat#_onCreate threw in the active GM's window: its turn events read a previous state a new encounter lacks; the
+  // PC step, 2026-11-26.) Foundry's turn events are left out of the move too: nothing on it has started a turn.
   const r = Math.max(1, Number(round) || 1);
-  const c = await C.create({ scene: scene.id, active: true, round: r, turn: 0, flags: { [K.SCOPE]: { counter: { by, why: why ?? null, at: Date.now() } } } });
-  if (!c.started) await c.update({ round: r, turn: 0 });   // no direction: no round end runs on it
+  const c = await C.create({ scene: scene.id, active: true, flags: { [K.SCOPE]: { counter: { by, why: why ?? null, at: Date.now() } } } });
+  await c.update({ round: r, turn: 0 }, { turnEvents: false });
   const pcs = [...scene.tokens].filter((t) => t.actor && !t.hidden && isPC(t.actor) && goesOn(t));
   const add = addList(c, scene, [...pcs, ...tickers(scene)]);
   if (add.length) await c.createEmbeddedDocuments("Combatant", add);

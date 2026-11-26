@@ -381,9 +381,10 @@ try {
     check(!!ft2 || !a[N.fear].fear.length, "3. the Fear's test came again in round 2 (or the Fear was over)", line2);
     check(!r2.dialogs.length && Number(await closeThere(b[N.fear].uuid)) === 0, "3. no Fear window left in either GM window");
     if (down.unconscious) {
-      // the card speaks as the token (its speaker alias), and Up in Arms writes the death roll on it as "Bleeding Roll: N"
+      // the card speaks as the token (its speaker alias), and Up in Arms writes the death roll on it as "Bleeding Roll: N";
+      // a double clots instead ("blood clots a little and loses 1 Bleeding Condition (Rolled66)", the Build 2 PC step)
       const dc = r2.msgs.find((m) => m.cond === "bleeding" && m.alias === N.down);
-      check(!!dc && !dc.button && /Bleeding Roll|dies|dead/i.test(dc.now), "5. RE Down's next card was pressed, its death roll on it", dc ?? r2.msgs.map((m) => `${m.alias}: ${m.now}`));
+      check(!!dc && !dc.button && /Bleeding Roll|Rolled\s*\d+|clots|dies|dead/i.test(dc.now), "5. RE Down's next card was pressed, its death roll on it", dc ?? r2.msgs.map((m) => `${m.alias}: ${m.now}`));
       if (dc) fact("5", `RE Down's round 2 card: ${dc.now}`);
     }
     check(!r1.errors.length && !r2.errors.length, "1-5. no error in this login at either round end", [...r1.errors, ...r2.errors]);
