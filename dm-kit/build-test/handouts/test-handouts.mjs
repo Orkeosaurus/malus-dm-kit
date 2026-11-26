@@ -80,8 +80,20 @@ const t0 = await claude(`(() => ({ world: game.world?.id, build: globalThis.Malu
 if (t0.world !== "malus") { console.log("FAIL the Malus world is not running"); process.exit(1); }
 const players = t0.users.filter((u) => !u.gm && u.active);
 if (players.length) { console.log(`FAIL players are in the game (${players.map((u) => u.name).join(", ")}): run it when nobody plays`); process.exit(1); }
+// the hidden Claude login keeps the module it loaded until it reloads: reload it (no player is in the game)
+if (t0.build < BUILD) {
+  info("0. the hidden Claude login runs an older handouts.js: reloading it");
+  const was = await claude("performance.timeOrigin").catch(() => null);
+  await claude("setTimeout(() => location.reload(), 100), 'reloading'", 5000).catch(() => {});
+  for (let i = 0; i < 60; i++) {
+    await sleep(1500);
+    const p = await findGamePage();
+    if (!p.page) continue;
+    const r = await evaluate(p.page, "(() => ({ o: performance.timeOrigin, ready: !!globalThis.game?.ready, b: globalThis.MalusPapers?.build ?? 0 }))()", 5000).catch(() => null);
+    if (r && r.o !== was && r.ready) { found.page = p.page; t0.build = r.b; await sleep(5000); break; }
+  }
+}
 check(t0.build >= BUILD, `0. the hidden Claude login runs this build of handouts.js (${BUILD})`, t0.build);
-if (t0.build < BUILD) info("0. reload it: node dm-kit/panel/claude-login.mjs, or any test that reloads it");
 const gmOn = t0.users.find((u) => u.gm && u.active && u.name !== "Claude");
 let table = null;
 try { table = await claude(`globalThis.MalusPapers.ask("build", {})`, 20000); } catch (e) { table = { error: String(e.message ?? e) }; }
@@ -159,8 +171,11 @@ async function closeAll() {
 const MINE = (id) => `(() => {
   const j = game.journal.find((x) => x.getFlag("world", "handout")?.id === ${JSON.stringify("sandbox-" + id)});
   const open = [...(foundry.applications.instances?.values?.() ?? [])].some((a) => a.document?.id === j?.id && a.rendered);
-  const lines = game.messages.filter((m) => m.getFlag("world", "paperLine")?.id === ${JSON.stringify("sandbox-" + id)}).length;
-  return { visible: !!j?.visible, canOpen: !!j?.testUserPermission(game.user, "OBSERVER"), open, lines };
+  // a line counts when this login may see it (Foundry keeps a whisper for others in game.messages, never shown)
+  const all = game.messages.filter((m) => m.getFlag("world", "paperLine")?.id === ${JSON.stringify("sandbox-" + id)});
+  const lines = all.filter((m) => m.visible).length;
+  const drawn = [...document.querySelectorAll(".chat-message .mdm-paper-line")].length;
+  return { visible: !!j?.visible, canOpen: !!j?.testUserPermission(game.user, "OBSERVER"), open, lines, kept: all.length, drawn };
 })()`;
 
 try {
@@ -191,7 +206,7 @@ try {
     `2. the only "You receive" line is whispered to ${A}, with Open`, j2?.lines);
   if (b.page) {
     const m = await evaluate(b.page, MINE(ID("a")));
-    check(!m.canOpen && !m.open && !m.lines, `2. ${B} cannot open it, and has no line`, m);
+    check(!m.canOpen && !m.open && !m.lines && !m.drawn, `2. ${B} cannot open it, and has no line in its chat`, m);
   }
   const s2 = await served(ID("a"));
   check(s2?.holder === "Gundrik" && s2.readers.some((r) => r.pc === "Gundrik"), "2. /handouts names Gundrik as holder and reader", s2);
