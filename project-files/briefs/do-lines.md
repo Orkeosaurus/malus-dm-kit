@@ -387,8 +387,9 @@ Cut from the reply first, like Do lines, and never shown, spoken or kept in the 
   lines under it.
 - **A note names its card by slug, name or alias**; two cards with one alias is a failure that asks for the slug.
 - **The sandbox has no "Rulings" section**, so a sandbox ruling goes under "Notes" marked "Ruling:".
-- **A handout block** must parse and have `title` and `for` (the README's required fields); an existing handout is
-  replaced, since the guide already edits "for" to add a reader. A `[card]` must read as a card (`npc_cards.parse`).
+- **A handout block** must parse and have a `title` (or a `book`); with handouts Build 1 (#28) a paper written in
+  play has no `"for"` and is handed over by its `> Handout for` line in the same reply, which runs after the block is
+  filed. An existing handout is replaced. A `[card]` must read as a card (`npc_cards.parse`).
 - **meet sets only the lines its answer names as "not yet"** (looks.js says which); "No card yet" is left to the DM,
   who now makes the card with a `[card]` block. The helper's own meet (a name said at the table) does it too, and
   the DM's next prompt says what code set. A meet chore's answer is no longer cut to 500 characters.
