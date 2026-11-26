@@ -1,7 +1,7 @@
 // Tests for the sandbox/campaign date switch in malus-narrator/space.js (thread "Finish the test sandbox in the
 // repo", 2026-11-19): each space keeps its own date and weather (Simple Weather's world settings), and while a
-// jump lasts the weather module's "Overwrite existing forecasts?" prompt is answered No and its weather cards are
-// held. Run anywhere with Node 18+:  node --test tools/test/
+// jump lasts the weather module's weather cards are held. Its "Overwrite existing forecasts?" prompt is answered No on
+// every GM window at any time (thread "Stop the overwrite weather prompt", 2026-11-26). Run anywhere with Node 18+:  node --test tools/test/
 // Foundry is a mock with only what space.js touches; the real check is the PC step (test-sandbox.mjs check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -101,7 +101,7 @@ test("another GM client's jump counts here too (the flag's jumpUntil)", async ()
   assert.equal(globalThis.MalusSpace.jumping, false);
 });
 
-test("the forecast prompt is answered No during a jump, and left alone otherwise", async () => {
+test("the forecast prompt is answered No on the table GM's window at any time, and only that prompt", async () => {
   const t = await setup();
   const dialog = (title) => {
     const clicked = [];
@@ -112,7 +112,7 @@ test("the forecast prompt is answered No during a jump, and left alone otherwise
   const a = dialog("Overwrite existing forecasts?");
   Hooks.call("renderDialogV2", a.app, a.el);
   await sleep(80);
-  assert.deepEqual(a.clicked, [], "no jump: the GM answers it");
+  assert.deepEqual(a.clicked, ["no"], "no jump (a pass of several days): still answered No, as a one-day step would");
   t.mod.markJump(2000);
   const b = dialog("Overwrite existing forecasts?");
   Hooks.call("renderDialogV2", b.app, b.el);

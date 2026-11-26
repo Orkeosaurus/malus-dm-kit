@@ -19,10 +19,14 @@
 // The sandbox's threat clocks (named "Sandbox: ...") are hidden from players while a campaign scene is active.
 // The weather module (Simple Weather) keeps its weather and forecasts in world settings: each space keeps its own,
 // saved and put back with its date. A jump is marked for 30 s on every GM client (jumpUntil in the flag written just
-// before the time changes), and while it lasts the weather module's "Overwrite existing forecasts?" prompt is
-// answered No and its "Today's Weather" cards are held: a jump is not days passing (PC step, 2026-11-19).
-// On the hidden "Claude" login that prompt is answered No every time: nobody sees that window, and two prompts were
-// left open there after the second PC step (an open dialog there once hung a sandbox reset).
+// before the time changes), and while it lasts the weather module's "Today's Weather" cards are held: a jump is not
+// days passing (PC step, 2026-11-19).
+// The weather module's "Overwrite existing forecasts?" prompt is answered No on every GM window, at any time
+// (Dustin, 2026-11-26: "why does it always ask me overwrite weather"). Simple Weather 2.3.0 asks it on each GM client
+// whenever the clock moves forward more than one day while forecasts exist (a pass of days, a date jump, a test);
+// a one-day step never asks and keeps the forecasts. No does the same as that step: the days already forecast keep
+// their weather and only the missing days are rolled, so no weather is lost. On the hidden "Claude" login an open
+// dialog once hung a sandbox reset.
 // Campaign-neutral: no scene, actor or plot name in this file.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 export const CAMPAIGN_JOURNAL = "DM Helper";
@@ -30,7 +34,6 @@ export const SANDBOX_JOURNAL = "DM Helper (Sandbox)";
 const WEATHER_KEYS = [["simple-weather", "lastWeatherData"], ["simple-weather", "forecasts"],
   ["calendaria", "currentWeather"], ["calendaria", "weatherState"], ["calendaria", "weather"]];
 const JUMP_MS = 30000;
-const HIDDEN_LOGIN = "Claude";   // the GM login the bridge and the tools run in; no one looks at its window
 
 export const isSandboxScene = (scene) => !!scene?.getFlag?.("world", "tutorial");
 export const sceneSpace = (scene) => (isSandboxScene(scene) ? "sandbox" : "campaign");
@@ -62,8 +65,7 @@ async function putWeather(w) {
     try { await game.settings.set(one.ns, one.key, one.value); } catch (e) { console.warn("Malus space | weather not restored", e); }
   }
 }
-// while a jump lasts: the weather module's forecast prompt answered No, its weather cards held (GM clients only);
-// on the hidden login the prompt is answered No at any time
+// while a jump lasts: the weather module's weather cards held; its forecast prompt answered No at any time
 function holdWeatherDuringJumps() {
   Hooks.on("preCreateChatMessage", (msg) => {
     if (!isJumping()) return;
@@ -76,8 +78,7 @@ function holdWeatherDuringJumps() {
   });
   const answered = new WeakSet();
   const answerNo = (app, el) => {
-    const hidden = game.user?.name === HIDDEN_LOGIN;
-    if (!app || answered.has(app) || (!hidden && !isJumping())) return;
+    if (!app || answered.has(app)) return;
     const root = el?.[0] ?? el ?? app?.element;
     const text = `${app?.title ?? app?.options?.window?.title ?? ""} ${root?.textContent ?? ""}`;
     if (!/forecast/i.test(text) || !/overwrite|replace/i.test(text)) return;
@@ -85,7 +86,7 @@ function holdWeatherDuringJumps() {
     setTimeout(() => {
       const no = root?.querySelector?.('[data-action="no"], [data-button="no"], button.no, .dialog-button.no');
       if (no) no.click(); else app?.close?.();
-      console.log(`Malus space | the weather module's forecast prompt answered No (${hidden ? "the hidden login" : "during the date switch"})`);
+      console.log(`Malus space | the weather module's forecast prompt answered No (${isJumping() ? "during the date switch" : "kept the forecasts"})`);
     }, 50);
   };
   // every dialog kind the weather module might use: DialogV2, any other ApplicationV2, the old Dialog
