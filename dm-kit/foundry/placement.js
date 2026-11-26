@@ -225,7 +225,16 @@ function prepare(map) {
     const t = { x: (x2 - x1) / L, y: (y2 - y1) / L };
     return { mid: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 }, t, n: { x: -t.y, y: t.x }, L };
   }
-  const doorName = d => d.name ?? `the door ${compass({ x: B.x + B.w / 2, y: B.y + B.h / 2 }, doorGeo(d).mid)} on the map`;
+  // a door in words: its name, else the rooms either side of it ("the door between the taproom and the kitchen")
+  function doorName(d) {
+    if (d.name) return d.name;
+    const { mid, n } = doorGeo(d);
+    const a = regionAt({ x: mid.x + n.x * S * 0.6, y: mid.y + n.y * S * 0.6 }), b = regionAt({ x: mid.x - n.x * S * 0.6, y: mid.y - n.y * S * 0.6 });
+    const ra = a >= 0 ? roomName(a) : null, rb = b >= 0 ? roomName(b) : null;
+    if (ra && rb && ra !== rb) return `the door between the ${ra.replace(/^the /, "")} and the ${rb.replace(/^the /, "")}`;
+    if (ra || rb) return `a door of the ${(ra ?? rb).replace(/^the /, "")}`;
+    return `the door ${compass({ x: B.x + B.w / 2, y: B.y + B.h / 2 }, mid)} on the map`;
+  }
 
   // ---- tokens ----
   function free(p, size = 1, o = {}) {
@@ -407,7 +416,7 @@ function prepare(map) {
           const shut = alt.doors.filter(d => d.ds !== OPEN);
           const locked = shut.find(d => d.ds === LOCKED);
           const first = (o.throughClosed ? locked : shut[0]) ?? shut[0];
-          if (first) return { ok: false, why: `${first.name ?? "a door"} is ${first.ds === LOCKED ? "locked" : "closed"}`, door: first, doors: shut };
+          if (first) return { ok: false, why: `${first.name} is ${first.ds === LOCKED ? "locked" : "closed"}`, door: first, doors: shut };
         }
       }
       if ((o.blockers ?? []).length) {
@@ -441,7 +450,7 @@ function prepare(map) {
         const L = dist(path[q - 1], path[q]) || 1;
         return { d, t: segDist(path[q - 1], [u.x, u.y, v.x, v.y]) / L };
       }).filter(Boolean).sort((x, y) => x.t - y.t);
-      for (const { d } of hits) if (!doorsOn.some(x => x.id === d.id)) doorsOn.push({ id: d.id, name: d.name, ds: d.ds, c: d.c });
+      for (const { d } of hits) if (!doorsOn.some(x => x.id === d.id)) doorsOn.push({ id: d.id, name: doorName(d), named: !!d.name, ds: d.ds, c: d.c });
     }
     let len = 0; for (let q = 1; q < path.length; q++) len += dist(path[q - 1], path[q]);
     return { ok: true, path, yards: Math.round(len / S * YD * 10) / 10, doors: doorsOn };
@@ -851,7 +860,7 @@ function prepare(map) {
     addToken: t => { tokens.push({ ...t, r: Math.max(Number(t.w) || S, Number(t.h) || S) / 2 }); },
     moveToken: (id, p) => { const t = tokens.find(x => x.id === id); if (t) { t.x = p.x; t.y = p.y; } },
     removeToken: id => { tokens = tokens.filter(x => x.id !== id); },
-    doors: () => doors.map(d => ({ id: d.id, name: d.name, ds: d.ds, c: d.c })),
+    doors: () => doors.map(d => ({ id: d.id, name: doorName(d), named: !!d.name, ds: d.ds, c: d.c })), doorName,
     stats: () => ({ cells: N, walls: walls.length, solids: solids.length, rooms: regions.length, runs: runs.length })
   });
   return P;
