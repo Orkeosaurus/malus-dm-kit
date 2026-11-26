@@ -227,3 +227,131 @@ test("cast names each token's own spot even when Foundry hands the tokens back i
   }
   assert.match(r, /Patron 1 \[.*Patron 2 \[.*Patron 3 \[/s, r);
 });
+
+// ---------- the NPC movement build's hands on move (#24, npc.js as MalusNPC; its rules are npc-roster.test.mjs's) ----------
+function stubNPC(over = {}) {
+  const calls = { plan: [], after: [], away: [] };
+  globalThis.MalusNPC = {
+    isGone: (t) => !!t.flags?.world?.malusState?.gone,
+    planMove: (t, rt, a) => { calls.plan.push({ t: t.name, rt, a }); return { ok: true, path: rt.path, yards: rt.yards, doors: rt.doors, short: 0, as: "walk", speed: 4, notes: [] }; },
+    afterMove: async (t, plan, a) => { calls.after.push({ t: t.name, plan, a }); return ""; },
+    putAway: async (t, o) => { calls.away.push({ t: t.name, o }); t.hidden = true; },
+    ...over,
+  };
+  return calls;
+}
+const walker = (npc) => { const seen = []; npc.move = async (wps, o) => { seen.push(o); const w = wps.at(-1); npc.x = w.x; npc.y = w.y; return true; }; return seen; };
+
+test("move asks the NPC build first: a refusal moves nothing and says why, in the line's words", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 500, 600, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  stubNPC({ planMove: () => ({ ok: false, why: "it is Engaged with Miri (a melee attack this Round or last, Core p. 159)" }) });
+  try {
+    const before = { x: npc.x, y: npc.y };
+    const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "yard", open: true, line: true, by: "dm" });
+    assert.equal(r, "Barkeep stays where it is: it is Engaged with Miri (a melee attack this Round or last, Core p. 159).");
+    assert.deepEqual({ x: npc.x, y: npc.y }, before);
+  } finally { delete globalThis.MalusNPC; }
+});
+
+test("a move the NPC build cuts short walks only that far, at its pace, and the answer is not ok", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 500, 600, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  const seen = walker(npc);
+  const calls = stubNPC({ planMove: (t, rt, a) => (calls.plan.push({ a }), { ok: true, path: [rt.path[0], { x: rt.path[0].x + 100, y: rt.path[0].y }], yards: 2, doors: [], short: 5, as: "run", speed: 8,
+    notes: ["its Run is 2 yd (Core p. 165)"] }) });
+  calls.plan = [];
+  try {
+    const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "yard", open: true, run: true, line: true, by: "dm" });
+    assert.match(r, /^Barkeep walked 2 yards toward .*yard.* and stopped 5 yards short, .*: its Run is 2 yd \(Core p\. 165\)\.$/, r);
+    assert.equal(seen.at(-1).animation.movementSpeed, 8);
+    assert.equal(seen.at(-1).malusNpc, "dm");
+    assert.deepEqual(at(scene, "Barkeep"), { x: O + 600, y: O + 600 });
+    assert.equal(scene.walls.get("front").ds, 1);
+    assert.equal(calls.after.length, 1, "the tally counts what it walked");
+    assert.equal(calls.plan[0].a.run, true);
+  } finally { delete globalThis.MalusNPC; }
+});
+
+test("move out walks to the nearest way in, then the token is put away; a put-away token is not moved again", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 650, 700, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  walker(npc);
+  const calls = stubNPC({ afterMove: async () => "Charge: +1 Advantage on its attack this Turn (Core p. 165)." });
+  try {
+    const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "out", open: true, line: true, by: "dm" });
+    assert.match(r, /^ok: Barkeep walked [\d.]+ yards to outside the front door, through the front door, and went out \(hidden, off the tracker\)\. Charge: \+1/, r);
+    assert.deepEqual(calls.away.map((x) => x.t), ["Barkeep"]);
+    assert.ok(at(scene, "Barkeep").y > O + 900, "it walked out first");
+    npc.flags.world.malusState = { gone: true };
+    const again = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "taproom", line: true, by: "dm" });
+    assert.match(again, /^Barkeep has gone out: cast it to bring it back\. Not moved\.$/);
+    const named = await SM({ action: "move", place: "The Bell", who: "Miri", to: "out", line: true });
+    assert.match(named, /No token called Miri/);
+  } finally { delete globalThis.MalusNPC; }
+});
+
+test("cast where a PC can see the spot walks the newcomer in from the nearest way in; appears: true puts it there", async () => {
+  const scene = makeScene(); world(scene);
+  scene.active = true;
+  await tok(scene, "Miri", 500, 600, { actorId: "pcA" });
+  const walks = [];
+  const make = scene.createEmbeddedDocuments;
+  scene.createEmbeddedDocuments = async (type, list) => {
+    const m = await make(type, list);
+    for (const t of m) t.move = async (wps, o) => { walks.push({ name: t.name, from: { x: t.x, y: t.y }, o }); const w = wps.at(-1); t.x = w.x; t.y = w.y; return true; };
+    return m;
+  };
+  const calls = stubNPC({ freshScene: () => false, setState: async (sc, who, patch, o) => { calls.state = { who, patch, n: o.tokens.length }; return { ok: true }; } });
+  try {
+    const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", role: "innkeeper", hidden: false, doing: "polishing a tankard" }] });
+    assert.match(r, /Innkeeper \[.+\] behind the bar.*\(came in by .+ and walked to the spot\)/, r);
+    assert.equal(walks.length, 1);
+    assert.ok(walks[0].from.y + 50 > O + 800, `made at a way in first: ${JSON.stringify(walks[0].from)}`);
+    assert.equal(walks[0].o.malusNpc, "dm");
+    assert.deepEqual(calls.state, { who: "Innkeeper", patch: { doing: "polishing a tankard", next: undefined, when: undefined }, n: 1 });
+    const poof = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", as: "Daemon", at: "taproom", hidden: false, appears: true }] });
+    assert.doesNotMatch(poof, /came in by/, poof);
+    assert.equal(walks.length, 1);
+    const fresh = stubNPC({ freshScene: () => true });
+    const early = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", as: "Pot boy", at: "taproom", hidden: false }] });
+    assert.doesNotMatch(early, /came in by/, "the players' map came up under a minute ago");
+    void fresh;
+  } finally { delete globalThis.MalusNPC; }
+});
+
+test("cast of a name that went out brings the same token back, by the way it left", async () => {
+  const scene = makeScene(); world(scene);
+  scene.active = true;
+  await tok(scene, "Miri", 500, 600, { actorId: "pcA" });
+  const npc = await tok(scene, "Barkeep", 650, 1000, { flags: { world: { sceneMaker: { placed: 1 }, malusState: { gone: true } } } });
+  npc.hidden = true;
+  walker(npc);
+  const back = [];
+  stubNPC({ freshScene: () => false, bringBack: async (t, o) => { back.push(o); delete t.flags.world.malusState.gone; t.hidden = o.hidden; } });
+  try {
+    const n = scene.tokens.length;
+    const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Barkeep", at: "taproom", hidden: false }] });
+    assert.match(r, /Barkeep \[.+\] came back in by the way it left and walked to .*taproom.* \(the same token\)/, r);
+    assert.equal(scene.tokens.length, n, "no new token");
+    assert.deepEqual(back, [{ by: "dm", hidden: false }]);
+    assert.ok(at(scene, "Barkeep").y < O + 900, "inside again");
+  } finally { delete globalThis.MalusNPC; }
+});
+
+test("put-away tokens: a cast of two brings one back and makes one; reveal leaves it hidden; force out puts it away", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 650, 1000, { flags: { world: { sceneMaker: { placed: 1 }, malusState: { gone: true } } } });
+  npc.hidden = true;
+  const calls = stubNPC({ freshScene: () => false, bringBack: async (t, o) => { t.flags.world.malusState = {}; t.hidden = o.hidden; } });
+  try {
+    const rv = await SM({ action: "reveal", place: "The Bell", who: "Bark" });
+    assert.match(rv, /No tokens matching Bark/, "the one that went out is not revealed");
+    const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", label: "Barkeep", count: 2, at: "taproom", hidden: true }] });
+    assert.match(r, /Barkeep \[.+\] came back, at .*hidden \(the same token\)/, r);
+    assert.match(r, /1× Innkeeper, hidden: Barkeep 2 \[/, r);
+    const f = await SM({ action: "move", place: "The Bell", who: "Barkeep 2", to: "out", force: true, line: true, by: "dm" });
+    assert.match(f, /^ok: Barkeep 2 put at outside the front door \(force: no walking\), and went out/, f);
+    assert.deepEqual(calls.away.map((x) => x.t), ["Barkeep 2"]);
+  } finally { delete globalThis.MalusNPC; }
+});

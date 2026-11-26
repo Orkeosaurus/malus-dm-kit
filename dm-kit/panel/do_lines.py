@@ -406,6 +406,16 @@ def outcome(result):
     return "failed"
 
 
+WALK_SECONDS = 10      # each "> Move:" walks at a pace and its line waits for the walk (NPC movement, #24)
+
+
+def job_wait(base, items):
+    """How long the bridge waits for a chore's answer: the config's wait_seconds, and 10 s more for each Move line
+    (40 s more at most), so a reply with several walks is not reported as unanswered while its tokens still walk."""
+    walks = sum(1 for it in items if (it.get("line") or {}).get("form") == "move")
+    return float(base) + min(40, WALK_SECONDS * walks)
+
+
 def results_of(answer, n):
     """hand.js's answer to a "do" chore (a JSON list, one result per line, in order) -> n results, or None when the
     answer is no such list (an older module, an error)."""

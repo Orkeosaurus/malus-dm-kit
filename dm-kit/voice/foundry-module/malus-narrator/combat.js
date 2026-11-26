@@ -169,7 +169,7 @@ async function pollDM() {
       if (entry.role !== "dm") continue;
       const cmds = [...String(entry.text).matchAll(LINE)].map((m) => m[1].trim()).filter(Boolean);
       // the same reply's "> Move:" and "> NPC:" lines run first (npc.js, issue #24): the bridge marks such a reply doSeq
-      if (cmds.length && entry.doSeq != null) { try { await globalThis.MalusNPC?.ran?.(entry.doSeq, 30000); } catch {} }
+      if (cmds.length && entry.doSeq != null) { try { await globalThis.MalusNPC?.ran?.(entry.doSeq, 60000); } catch {} }
       if (cmds.length) await runAll(mode, cmds);
     }
   }

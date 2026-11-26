@@ -10,7 +10,8 @@
 // Checks: 1 each block once through POST /do {text} (a note on a card, a log note, a ruling, a new card, a card that
 // exists refused, a handout that parses and one that does not), read back from the sandbox's files; 2 the card's
 // summary on the next prompt that names the NPC carries the note; 3 meet (a line) sets the card's met, token and
-// seen_as; 4 a forced refresh: the handover folds the card's notes (its "Notes from play (to file)" is emptied);
+// seen_as; 4 a forced refresh: the handover names the card and folds a play-like note into its sections (and empties
+// "Notes from play (to file)");
 // 5 the DM in the loop, five scripted player lines that change the records: blocks, no Edit or Write call on a card,
 // a handout or the sandbox log, and each block filed.
 // What it changes: the sandbox only (its cards, handouts and log, a test stranger on the hub), then the sandbox reset
@@ -211,8 +212,24 @@ if (want(5)) {
 }
 
 // ---------- 4. a forced refresh folds the notes ----------
+// A note that reads like play (the DM dropped an obvious "PC step: ..." note instead of folding it, 2026-11-26), and the
+// fold must carry its gist into the card's own sections, not only empty "Notes from play (to file)".
+const FOLD_NOTE = "Promised to keep two barrels of pickled herring in her cellar for Gundrik until the next market day. " +
+  "Why: he paid three shillings in advance and said he would come back for them.";
+const outsideNotes = (text) => {
+  const i = (text ?? "").indexOf(NOTES_HEAD);
+  if (i < 0) return text ?? "";
+  const rest = text.slice(i + NOTES_HEAD.length), m = /\n(?=#{1,2}\s)/.exec(rest);
+  return text.slice(0, i) + (m ? rest.slice(m.index) : "");
+};
 if (want(4)) {
-  if (!notesOf(card(NPC.slug)).length) await blocks(`[note ${NPC.slug}]\nPC step: a note to fold.\n[/note]`);
+  if (!want(2)) {                                      // a refresh needs a conversation: play one turn first
+    await idle();
+    await say(`I look for ${NPC.name}.`);
+  }
+  check(!/herring/i.test(outsideNotes(card(NPC.slug))), `4. ${NPC.slug}.md says nothing of herring before the note`, card(NPC.slug));
+  const fr = await blocks(`[note ${NPC.slug}]\n${FOLD_NOTE}\n[/note]`);
+  check(fr?.results?.[0]?.result === "ok", "4. the play-like note was filed", show(fr));
   await idle();
   const before = notesOf(card(NPC.slug)).length;
   const t = Date.now();
@@ -222,8 +239,11 @@ if (want(4)) {
   check(rec?.ok, "4. the refresh went through", rec);
   const ho = dmTurns(t).find((x) => /\[Handover\. Nobody typed this/.test(x.prompt));
   check(ho && /Notes from play \(to file\)/.test(ho.prompt), "4. the handover prompt asks for the notes to be folded", ho?.prompt?.slice(0, 1500));
-  const after = notesOf(card(NPC.slug));
-  check(before > 0 && after.length === 0, `4. ${NPC.slug}.md's notes were folded (${before} -> ${after.length})`, card(NPC.slug));
+  check(ho && new RegExp(`notes to fold now: [^\\n]*${NPC.slug}\\.md`).test(ho.prompt),
+    `4. the handover prompt names ${NPC.slug}.md as having notes to fold`, ho?.prompt?.slice(0, 1500));
+  const now4 = card(NPC.slug), after = notesOf(now4);
+  check(before > 0 && after.length === 0, `4. ${NPC.slug}.md's notes were emptied (${before} -> ${after.length})`, now4);
+  check(/herring/i.test(outsideNotes(now4)), `4. the herring promise was folded into ${NPC.slug}.md's own sections`, now4);
 }
 
 // ---------- the end ----------

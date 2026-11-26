@@ -774,7 +774,7 @@ async function settle(hid) {
     f.advantage = { [f.attacker]: advOf(atk), [f.defender]: advOf(def) };
     Object.assign(f, roundAndNext(scene, A.context?.speaker?.token));
     if (!r.applied) await setFlag(G().messages.get(hid), { state: f.winner === "attacker" ? "applied" : "miss", at: Date.now() });
-    if (!isRanged(A.item)) meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, handlerId: hid, scene });
+    if (!isRanged(A.item)) meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, free: !!r.free, handlerId: hid, scene });
     fightSettled(() => settledInfo({ handlerId: hid, sceneId: scene?.id ?? null, item: A.item, winner: f.winner,
       attacker: tokenFacts(scene, A.context?.speaker?.token), defender: tokenFacts(scene, targetTokenId(hid) ?? D.context?.speaker?.token),
       defence: f.def ? defenceKind(D) : "", wounds: Number.isFinite(f.hit?.before) ? f.hit.before - wounds(def) : 0,
@@ -954,7 +954,7 @@ async function pollDM() {
           const a = parseAttackLine(line), d = a ? null : parseDamageLine(line);
           if ((a || d) && !on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
           if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
-          if (a && !moved) { moved = true; try { await globalThis.MalusNPC?.ran?.(e.doSeq, 30000); } catch {} }
+          if (a && !moved) { moved = true; try { await globalThis.MalusNPC?.ran?.(e.doSeq, 60000); } catch {} }
           if (a) { await npcAttack(a, mode); continue; }
           if (d) { await namedDamage(d, mode); continue; }
           if (on) noteTestLine(line);

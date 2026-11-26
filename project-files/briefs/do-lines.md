@@ -399,6 +399,13 @@ Cut from the reply first, like Do lines, and never shown, spoken or kept in the 
   untouched; off, blocks are still cut and the fix turn says to use the file tools.
 - **The summary** carries the two newest unfiled notes ("Noted in play, to file: ...") within its 600 characters.
 
+- PC step, Build 2: PASSED 2026-11-26 at 409d1a7 (checks 1 to 5; run 1 found two test faults, fixed in 4eb97bc;
+  run 2 found the handover never named the cards code had noted, so the DM folded none: the handover prompt now
+  lists each card with notes to fold, `notes.waiting`). Follow-up: check 4 passes on an emptied section; the DM
+  dropped the test note ("PC step: ...") rather than folding it into another section. A truer check 4 uses a
+  note that reads like play and looks for its gist elsewhere on the card: BUILT 2026-11-26 (Dustin "stronger
+  check"), check 4 files a herring promise and wants "herring" outside the notes section; PC run owed.
+
 ## Meets other builds
 
 - Shared files (`bridge.py`, `hand.js`, `dm-kit/CLAUDE.md`, `fight-config.json`): one build at a

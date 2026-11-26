@@ -41,8 +41,8 @@ SECTIONS = [
     "**Fortune, Resolve and Resilience", "**Psychology", "## Rules: how we resolve things",
     "## Combat: you run Foundry's combat tracker", "## Private whispers", "## Narrator voice",
     "- **No debuffs.**", "- Open a fight by saying", "- Once blades are out",
-    "- **An NPC that moves must really get there**", "- **Dead NPCs", "**Status.**", "| `where", "| `cast",
-    "| `reveal",
+    "- **An NPC that moves walks there**", "- **Dead NPCs", "**Status.**", "| `where", "| `cast",
+    "| `reveal", "## NPCs: state and turns", "| `> Move:", "| `> NPC:",
 ]
 
 

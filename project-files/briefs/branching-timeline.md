@@ -72,8 +72,9 @@ Answered "recc" by Dustin, 2026-11-26:
 Left out for now, said to Dustin with the questions: the party making an event bigger by helping
 it.
 
-Worked out in the design from those answers. They are ours in the way `size` and `reach` are, and
-Dustin was told them with the brief (2026-11-26); change any on his word:
+Worked out in the design from those answers. They are ours in the way `size` and `reach` are.
+Dustin was told them with the brief and answered "ok" (2026-11-26, 6:43 PM Eastern), so they
+stand; do not re-ask them:
 
 7. **What sets a lean's strength**, judged once when the data is made:
    - strong: the source says the later event follows from, or was shaped by, the earlier one, yet

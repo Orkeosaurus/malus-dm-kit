@@ -25,11 +25,14 @@
   "- **No debuffs.**",
   "- Open a fight by saying",
   "- Once blades are out",
-  "- **An NPC that moves must really get there**",
+  "- **An NPC that moves walks there**",
   "- **Dead NPCs",
   "**Status.**",
   "| `where",
   "| `cast",
-  "| `reveal"
+  "| `reveal",
+  "## NPCs: state and turns",
+  "| `> Move:",
+  "| `> NPC:"
  ]
 }

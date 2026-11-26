@@ -317,7 +317,8 @@ function placementMap(scene, rec, lib, P) {
     props.push({ id: t.id, kind: f.prop, name: f.prop.replace(/-/g, " "), poly: P.boxPoly(cx, cy, t.width, t.height, t.rotation ?? 0),
       walk: !!pc.walk, spot: pc.spot ?? null, mount: pc.mount ?? null, group: f.group ?? null });
   }
-  const tokens = scene.tokens.map(t => ({ id: t.id, name: t.name, ...tokenMid(scene, t), w: t.width * gs, h: t.height * gs,
+  // a token that went out (NPC movement, #24: hidden at the way it left by, flag malusState.gone) stands nowhere
+  const tokens = scene.tokens.filter(t => !t.flags?.world?.malusState?.gone).map(t => ({ id: t.id, name: t.name, ...tokenMid(scene, t), w: t.width * gs, h: t.height * gs,
     pc: isPlayerToken(t), mine: !!t.flags?.world?.[FLAG]?.placed, hidden: !!t.hidden }));
   const marks = marksOf(scene, rec);
   const mk = marks ? P.fromMarks(marks, { x: d.sceneX, y: d.sceneY }, 1) : { rooms: [], areas: [], solids: [], spots: [] };
@@ -353,10 +354,54 @@ async function walkToken(scene, t, path, opt = {}) {
   const wps = path.slice(1).map(p => ({ x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2) }));
   const end = wps[wps.length - 1];
   let walked = false;
-  if (typeof t.move === "function") { try { walked = (await t.move(wps, { method: "api", autoRotate: false, showRuler: false, ...opt })) !== false; } catch (e) { walked = false; } }
+  const { waits, ...mopt } = opt;
+  if (typeof t.move === "function") { try { walked = (await t.move(wps, { method: "api", autoRotate: false, showRuler: false, ...mopt })) !== false; } catch (e) { walked = false; } }
+  // move() answers at once and the walk plays after (probe 2026-11-26): at a pace given (NPC movement, #24), the
+  // answer waits for the walk, so the next line (an attack, a door shut behind) comes when the token is there
+  const sp = Number(opt.animation?.movementSpeed);
+  if (walked && sp > 0) {
+    let px = 0;
+    for (let i = 1; i < path.length; i++) px += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+    const ms = Math.min(8000, px / gs / sp * 1000), cap = new Promise(r => setTimeout(r, ms + 1500));
+    const w = Promise.race([t.object?.movementAnimationPromise ?? new Promise(r => setTimeout(r, ms)), cap]).catch(() => {});
+    if (Array.isArray(opt.waits)) opt.waits.push(w); else await w;    // a group's walks: waited for together
+  }
   const now = scene.tokens.get(t.id);
-  if (now && Math.hypot(now.x - end.x, now.y - end.y) > 2) { await putToken(scene, now, end.x, end.y, opt); return walked ? "walked (finished by a plain move)" : "moved"; }
+  if (now && Math.hypot(now.x - end.x, now.y - end.y) > 2) { await putToken(scene, now, end.x, end.y, mopt); return walked ? "walked (finished by a plain move)" : "moved"; }
   return walked ? "walked" : "moved";
+}
+// The way a token leaves by or comes in by (NPC movement, #24, 2026-11-26): the way named, else the nearest by route
+// of the map's ways in, else of its four edges (as where lists them: an indoor map's edge can be inside a room).
+// -> {at: {x, y, words}, rt, name} | {error}
+function wayFor(eng, rec, from, size, { way = null, ignore, pcs, opt = {} } = {}, roles = {}) {
+  const ways = (rec?.ways_in ?? []).map(w => w.name);
+  const names = way != null ? [way] : ways.length ? ways : ["the north edge", "the south edge", "the east edge", "the west edge"];
+  let best = null, why = null;
+  for (const n of names) {
+    const r = eng.place({ at: n, n: 1, size, ignore, pcs }, roles);
+    if (r.error || !r.points.length) { why = why ?? r.error ?? `no free ground by ${n}`; continue; }
+    const rt = eng.route(from, r.points[0], size, opt);
+    if (!rt.ok) { why = why ?? rt.why; continue; }
+    if (!best || rt.yards < best.rt.yards) best = { at: r.points[0], rt, name: String(n) };
+  }
+  return best ?? { error: why ?? "no way out" };
+}
+// A token at `from` (a way in) walks to `spot` at a walk, opening the unlocked doors on its way. -> null, or why it
+// was put on its spot instead
+async function walkInto(scene, eng, t, spot, opt = {}) {
+  const gs = dims(scene).size, rt = eng.route(tokenMid(scene, t), spot, t.width, { throughClosed: true });
+  if (!rt.ok) {
+    await putToken(scene, t, Math.round(spot.x - t.width * gs / 2), Math.round(spot.y - t.height * gs / 2), opt);
+    eng.moveToken(t.id, spot);
+    return `put on its spot: no way in (${rt.why})`;
+  }
+  const OPEN = CONST.WALL_DOOR_STATES?.OPEN ?? 1;
+  const shut = rt.doors.filter(x => x.ds !== OPEN).map(x => scene.walls.get(x.id)).filter(Boolean);
+  if (shut.length) await scene.updateEmbeddedDocuments("Wall", shut.map(w => ({ _id: w.id, ds: OPEN })), opt);
+  const speed = globalThis.MalusNPC?.rules?.paceSpeed?.("walk", rt.yards, scene.grid?.distance || 2);
+  await walkToken(scene, t, rt.path, speed ? { ...opt, animation: { movementSpeed: speed } } : opt);
+  eng.moveToken(t.id, spot);
+  return null;
 }
 const findingLine = (eng, f) => `${f.name}${f.pc ? " (a player's token)" : f.prop ? " (prop)" : ""}: ${f.why.join(", ")} (${eng.describe(f.at)})`;
 
@@ -1566,12 +1611,52 @@ switch (act) {
     // every token is placed by the placement engine (token placement, 2026-11-26); without it, the old free-spot search
     let eng = null, roles = null;
     try { eng = await placer(scene, rec); roles = await placementRoles(); } catch (e) { eng = null; dressed = `placement engine not loaded (${e.message}): placed by the old free-spot search`; }
+    // arriving and coming back (NPC movement, #24, section 7): a token the players would see appear walks in from a
+    // way in; it goes straight on its spot when the players' map is fresh (under a minute) or not theirs, when no PC
+    // could see the spot, when it is cast hidden, or with appears: true (a spell, a daemon)
+    const NPC = globalThis.MalusNPC, dmOpt = { malusNpc: "dm" };
+    const pcEyes = eng ? eng.tokens().filter(t => t.pc && !t.hidden) : [];
+    const seen = p => pcEyes.some(pc => eng.clearSight(pc, p));
+    const walksIn = (w, ps) => !!eng && w.hidden === false && w.appears !== true && a.go !== false && playersScene()?.id === scene.id &&
+      !NPC?.freshScene?.(scene) && ps.some(seen);
     for (const w of list) {
-      const count = Math.max(1, Math.min(30, Number(w.count ?? 1)));
+      let count = Math.max(1, Math.min(30, Number(w.count ?? 1)));
       if (eng && w.at != null) {                 // a place that does not exist: nothing is imported or placed
         const r0 = eng.resolve(w.at, w);
         if (r0?.error) { out.push(`"${w.name}": ${r0.error}. Nothing placed.`); continue; }
       }
+      // a name that went out on this map comes back as the same token (Wounds, Conditions and look kept): its label or
+      // as when given, else its name, numbered ones too ("Bandit" brings back "Bandit 2"); count new ones for the rest
+      const keys = [w.label, w.as].filter(Boolean).length ? [w.label, w.as].filter(Boolean) : [w.name];
+      const named = t => keys.some(n => lc(t.name) === lc(n) || new RegExp(`^${lc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\d+$`).test(lc(t.name)));
+      const goneList = eng && NPC?.isGone ? scene.tokens.filter(t => NPC.isGone(t) && named(t)).slice(0, count) : [];
+      for (const gone of goneList) {
+        const r = eng.place({ at: w.at ?? null, role: w.role ?? null, n: 1, size: gone.width, ignore: new Set([gone.id]), pcs: eng.tokens().filter(t => t.pc), of: w.of ?? null }, roles);
+        if (r.error || !r.points.length) { out.push(`${gone.name}: ${r.error ?? "no free ground there"}. Not brought back.`); continue; }
+        const spot = r.points[0], gs = dims(scene).size, box = { w: gone.width * gs, h: gone.height * gs };
+        let how;
+        if (walksIn(w, [spot])) {
+          let by = "the way it left", miss = "";
+          if (w.from != null) {
+            const way = wayFor(eng, rec, tokenMid(scene, gone), gone.width, { way: w.from, ignore: new Set([gone.id]), pcs: [], opt: { throughClosed: true } }, roles);
+            if (way.error) miss = ` (not by ${w.from}: ${way.error})`;
+            else { await putToken(scene, gone, Math.round(way.at.x - box.w / 2), Math.round(way.at.y - box.h / 2), dmOpt); by = String(w.from); }
+          }
+          eng.addToken({ id: gone.id, name: gone.name, ...tokenMid(scene, scene.tokens.get(gone.id) ?? gone), ...box, mine: true });
+          await NPC.bringBack(gone, { by: "dm", hidden: false });
+          const why = await walkInto(scene, eng, scene.tokens.get(gone.id) ?? gone, spot, dmOpt);
+          how = why ? `came back: ${why}` : `came back in by ${by} and walked to ${spot.words}${miss}`;
+        } else {
+          await putToken(scene, gone, Math.round(spot.x - box.w / 2), Math.round(spot.y - box.h / 2), dmOpt);
+          eng.addToken({ id: gone.id, name: gone.name, x: spot.x, y: spot.y, ...box, mine: true });
+          await NPC.bringBack(gone, { by: "dm", hidden: w.hidden !== false });
+          how = `came back, at ${spot.words}${w.hidden !== false ? ", hidden" : ""}`;
+        }
+        if (w.doing || w.next || w.when) { try { await NPC.setState(scene, gone.name, { doing: w.doing, next: w.next, when: w.when }, { by: "dm", tokens: [gone] }); } catch (e) {} }
+        out.push(`${gone.name} [${gone.id}] ${how} (the same token).`);
+      }
+      count -= goneList.length;
+      if (count <= 0) continue;
       // 1. already imported, 2. any other world NPC/creature not owned by a player, 3. the bestiaries
       let actor = game.actors.find(x => x.folder?.id === castFolder.id && lc(x.name) === lc(w.name));
       // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
@@ -1620,7 +1705,15 @@ switch (act) {
       // lone stranger, a crowd, a nameless foe) is made with a plain token picture for its label, one each (looks.js)
       let plain = null;
       if (!look) { try { plain = await globalThis.MalusLooks?.castPlain?.(scene, actor, pts.map((p, i) => nameOf(i)), { linked }) ?? null; } catch (e) { plain = null; } }
-      const made = await placeTokens(scene, actor, pts, {
+      // walking in: made at the way in (one point each), walked to their places after
+      let inWay = null, at0 = pts;
+      if (eng && walksIn(w, pts)) {
+        const way = wayFor(eng, rec, pts[0], size, { way: w.from ?? null, ignore: new Set(), pcs: [], opt: { throughClosed: true } }, roles);
+        const ein = way.error ? null : eng.place({ at: way.name, n: pts.length, size, pcs: [] }, roles);
+        if (ein && !ein.error && ein.points.length === pts.length) { inWay = way.name; at0 = ein.points; }
+        else dressed = [dressed, `${w.name}: no way in to walk from (${way.error ?? ein?.error ?? "no room there"}), put on the spot`].filter(Boolean).join("; ");
+      }
+      const made = await placeTokens(scene, actor, at0, {
         all: { hidden: w.hidden !== false, disposition: disp, actorLink: linked, displayName: HOVER,   // everyone sees an NPC's name on pointing (2026-11-20)
           ...(look?.img ? { texture: { src: look.img } } : {}) },
         each: i => {
@@ -1638,9 +1731,18 @@ switch (act) {
       const names = pts.map((p, i) => nameOf(i));
       const ptOf = (t, i) => pts[names.indexOf(t.name)] ?? pts[i];
       made.sort((x, y) => (names.indexOf(x.name) - names.indexOf(y.name)));
-      if (eng) made.forEach((t, i) => { const q = ptOf(t, i); eng.addToken({ id: t.id, name: t.name, x: q.x, y: q.y, w: t.width * dims(scene).size, h: t.height * dims(scene).size, mine: true }); });
+      const startOf = (t, i) => at0[names.indexOf(t.name)] ?? at0[i];
+      if (eng) made.forEach((t, i) => { const q = startOf(t, i); eng.addToken({ id: t.id, name: t.name, x: q.x, y: q.y, w: t.width * dims(scene).size, h: t.height * dims(scene).size, mine: true }); });
+      let walked = "";
+      if (inWay) {
+        const whys = (await Promise.all(made.map((t, i) => walkInto(scene, eng, scene.tokens.get(t.id) ?? t, ptOf(t, i), dmOpt)))).filter(Boolean);
+        walked = ` (came in by ${inWay} and walked to ${made.length > 1 ? "their places" : "the spot"}${whys.length ? `; ${whys[0]}` : ""})`;
+      }
+      if (NPC?.setState && (w.doing || w.next || w.when) && made.length) {
+        try { await NPC.setState(scene, made.length > 1 ? base : made[0].name, { doing: w.doing, next: w.next, when: w.when }, { by: "dm", tokens: made.map(t => scene.tokens.get(t.id) ?? t) }); } catch (e) {}
+      }
       out.push((eng ? `${made.length}× ${actor.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map((t, i) => `${t.name} [${t.id}] ${ptOf(t, i)?.words ?? ""}`).join("; ") +
-          (placedAt?.note ? ` (${placedAt.note})` : "")
+          (placedAt?.note ? ` (${placedAt.note})` : "") + walked
         : `${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map(t => `${t.name} [${t.id}]`).join(", ")) +
         (made.length < count ? ` (only room for ${made.length})` : "") +
         (look ? ` (${look.state}${look.slug ? `; card ${look.slug}` : ""}${look.noBridge ? "; bridge not running: from the arguments only" : ""}${look.bad?.length ? `; no picture "${look.bad.join('", "')}"` : ""})` : "") +
@@ -1658,7 +1760,7 @@ switch (act) {
     const ids = [].concat(a.who ?? []).map(String);
     if (!ids.length) return "reveal needs who: a token name prefix (\"Bandit\") or ids";
     const hits = scene.tokens.filter(t => ids.includes(t.id) || ids.some(n => lc(t.name).startsWith(lc(n))))
-      .filter(t => !t.actor?.hasPlayerOwner);
+      .filter(t => !t.actor?.hasPlayerOwner && !t.flags?.world?.malusState?.gone);   // one that went out comes back by cast
     if (!hits.length) return `No tokens matching ${ids.join(", ")} on "${scene.name}".`;
     const hidden = a.hidden === true;
     await scene.updateEmbeddedDocuments("Token", hits.map(t => ({ _id: t.id, hidden })));
@@ -1684,20 +1786,35 @@ switch (act) {
     const pcs = eng.tokens().filter(t => t.pc), lines = [], done = [];
     const opt = a.by ? { malusNpc: String(a.by) } : {};
     const ropt = { throughClosed: a.open === true || !!a.key, key: !!a.key };
+    // the NPC movement build (#24, npc.js) holds a fight's limits, the pace, a charge and leaving a foe; "out" puts
+    // the token away at the end. Without the module loaded the whole route is walked, as before.
+    const NPC = globalThis.MalusNPC, out = lc(a.to) === "out", waits = [];
     for (const t of hits) {
       if (isPlayerToken(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
-      const r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: t.width, ignore: new Set([t.id]), pcs, of: a.of ?? null }, roles);
+      if (NPC?.isGone?.(t)) { lines.push(`${t.name} has gone out: cast it to bring it back. Not moved.`); continue; }
+      const from = tokenMid(scene, t), gs = dims(scene).size, ignore = new Set([t.id]);
+      let r, rtOut = null;
+      if (out) {
+        const w = wayFor(eng, rec, from, t.width, { way: a.way ?? null, ignore, pcs, opt: ropt }, roles);
+        if (w.error) { lines.push(`${t.name} stays where it is: ${w.error}.`); continue; }
+        r = { points: [{ ...w.at, words: w.name }] }; rtOut = w.rt;
+      } else r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: t.width, ignore, pcs, of: a.of ?? null }, roles);
       if (r.error || !r.points.length) { lines.push(`${t.name}: ${r.error ?? "no free ground there"}. Not moved.`); continue; }
-      const to = r.points[0], from = tokenMid(scene, t), gs = dims(scene).size;
+      const to = r.points[0];
       if (a.force === true) {
         await putToken(scene, t, Math.round(to.x - t.width * gs / 2), Math.round(to.y - t.height * gs / 2), opt);
         eng.moveToken(t.id, to);
-        done.push(`${t.name} put at ${to.words} (force: no walking).${r.note ? ` ${r.note}.` : ""}`);
+        if (out) {
+          try { if (typeof NPC?.putAway !== "function") throw new Error("the Malus Narrator module is not loaded in this window"); await NPC.putAway(t, { by: a.by ?? "dm" }); }
+          catch (e) { lines.push(`${t.name} put at ${to.words} (force) but not put away (${e.message}).`); continue; }
+        }
+        done.push(`${t.name} put at ${to.words} (force: no walking)${out ? ", and went out (hidden, off the tracker)" : ""}.${r.note ? ` ${r.note}.` : ""}`);
         continue;
       }
       // by a way: to the door or spot first, then on
       let rt;
-      if (a.way != null) {
+      if (rtOut) rt = rtOut;
+      else if (a.way != null) {
         const wv = eng.resolve(a.way);
         const wp = wv?.door ? { x: (wv.door.c[0] + wv.door.c[2]) / 2, y: (wv.door.c[1] + wv.door.c[3]) / 2 } : (wv?.spot?.at ?? wv?.p ?? null);
         if (!wp) { lines.push(`${t.name} stays where it is: ${wv?.error ?? `no way called "${a.way}"`}.`); continue; }
@@ -1709,17 +1826,42 @@ switch (act) {
         lines.push(`${t.name} stays where it is: ${rt.why}.` + (a.line ? "" : rt.door ? ` Open it first (dm-helper door), or move with force: true.` : ` force: true puts it there anyway.`));
         continue;
       }
+      // a fight's limits (Core p. 165): refused moves stay put, a move past Run is cut there with only its doors
+      let plan = null;
+      if (typeof NPC?.planMove === "function") {
+        try { plan = NPC.planMove(t, rt, a); } catch (e) { plan = null; console.warn("Malus Scene Maker | planMove", e); }
+        if (plan && !plan.ok) { lines.push(`${t.name} stays where it is: ${plan.why}.`); continue; }
+      }
+      const path = plan?.path ?? rt.path, doors = plan?.doors ?? rt.doors, yards = plan?.yards ?? rt.yards, short = Number(plan?.short) || 0;
+      const end = path[path.length - 1];
       // with open or key, the closed doors on the way are opened first (a locked one only with key), in path order;
       // shut: true closes them again behind the walker
       const OPEN = CONST.WALL_DOOR_STATES?.OPEN ?? 1, SHUT = CONST.WALL_DOOR_STATES?.CLOSED ?? 0;
-      const opened = rt.doors.filter(x => x.ds !== OPEN).map(x => scene.walls.get(x.id)).filter(Boolean);
+      const opened = doors.filter(x => x.ds !== OPEN).map(x => scene.walls.get(x.id)).filter(Boolean);
       if (opened.length) await scene.updateEmbeddedDocuments("Wall", opened.map(w => ({ _id: w.id, ds: OPEN })), opt);
-      const how = await walkToken(scene, t, rt.path, opt);
+      // a door shut behind and a token put away at the end wait for this walk; otherwise a group's walks run together
+      // and are waited for at the end
+      const how = await walkToken(scene, t, path, plan?.speed ? { ...opt, animation: { movementSpeed: plan.speed }, ...(a.shut === true || out ? {} : { waits }) } : opt);
       if (opened.length && a.shut === true) await scene.updateEmbeddedDocuments("Wall", opened.map(w => ({ _id: w.id, ds: SHUT })), opt);
-      eng.moveToken(t.id, to);
-      done.push(`${t.name} ${how} ${rt.yards} yards to ${to.words}${rt.doors.length ? `, through ${rt.doors.map(x => x.name).join(", ")}` : ""}` +
-        `${opened.length ? ` (opened ${opened.length === 1 ? "it" : "them"}${a.shut === true ? " and shut them behind" : ""})` : ""}.${r.note ? ` ${r.note}.` : ""}`);
+      eng.moveToken(t.id, end);
+      let after = "";
+      if (plan) { try { after = await NPC.afterMove(t, plan, a); } catch (e) { after = `(the fight's tally was not kept: ${e.message})`; } }
+      const thru = `${doors.length ? `, through ${doors.map(x => x.name).join(", ")}` : ""}` +
+        `${opened.length ? ` (opened ${opened.length === 1 ? "it" : "them"}${a.shut === true ? " and shut them behind" : ""})` : ""}`;
+      const tail = `${after ? ` ${after}` : ""}${plan?.notes?.length && !short ? ` (${plan.notes.join("; ")})` : ""}`;
+      if (short > 0) {
+        lines.push(`${t.name} ${how} ${yards} yards toward ${to.words}${thru} and stopped ${short} yards short, ${eng.describe(end)}: ${plan.notes.join("; ")}.` +
+          (out ? " It is still on the map." : "") + tail);
+        continue;
+      }
+      if (out) {
+        const why = typeof NPC?.putAway !== "function" ? "the Malus Narrator module is not loaded in this window" : null;
+        try { if (why) throw new Error(why); await NPC.putAway(t, { by: a.by ?? "dm" }); }
+        catch (e) { lines.push(`${t.name} walked ${yards} yards to ${to.words} but was not put away (${e.message}).`); continue; }
+      }
+      done.push(`${t.name} ${how} ${yards} yards to ${to.words}${thru}${out ? ", and went out (hidden, off the tracker)" : ""}.${r.note ? ` ${r.note}.` : ""}${tail}`);
     }
+    await Promise.all(waits);
     if (a.line) return lines.length ? lines.join(" ") + (done.length ? ` (moved: ${done.join(" ")})` : "") : `ok: ${done.join(" ")}`;
     return `On "${scene.name}":\n${[...done, ...lines].join("\n")}`;
   }
@@ -1800,7 +1942,9 @@ switch (act) {
     // where each token stands in words, what each spot has free, and what is in a wrong place (token placement, 2026-11-26)
     let eng = null;
     try { eng = await placer(scene, rec); } catch (e) { eng = null; }
-    const toks = scene.tokens.map(t => `${t.name}${look(t)}${t.hidden ? " (hidden)" : unseen(t) ? " (out of every PC's sight)" : ""}: ${eng ? `${eng.describe(mid(t))} ` : ""}${yd(mid(t))}`);
+    // tokens that went out (NPC movement, #24) are left out and counted in one line
+    const isGone = t => !!t.flags?.world?.malusState?.gone, goneOnes = scene.tokens.filter(isGone);
+    const toks = scene.tokens.filter(t => !isGone(t)).map(t => `${t.name}${look(t)}${t.hidden ? " (hidden)" : unseen(t) ? " (out of every PC's sight)" : ""}: ${eng ? `${eng.describe(mid(t))} ` : ""}${yd(mid(t))}`);
     const spotList = eng ? eng.spots().map(sp => `${sp.name} ${yd(sp.at)}${sp.kind ? ` (${sp.kind}; ${Math.max(0, eng.capacity(sp) - eng.occupants(sp))} of ${eng.capacity(sp)} free)` : ""}`)
       : (rec?.spots ?? []).map(w => `${w.name} ${yd(fromImage(scene, w.at))}`);
     const rooms = eng ? eng.rooms().filter(r => r.named).map(r => r.name) : [];
@@ -1812,6 +1956,7 @@ switch (act) {
       `\nSpots: ${spotList.join(", ") || "-"}` +
       (eng?.doors().some(x => x.named) ? `\nNamed doors: ${eng.doors().filter(x => x.named).map(x => `${x.name} (${["closed", "open", "locked"][x.ds] ?? "?"})`).join(", ")}` : "") +
       `\nTokens (yards from top-left): ${toks.join("; ") || "none"}` +
+      (goneOnes.length ? `\nGone out (hidden, kept; cast brings one back): ${goneOnes.length} (${goneOnes.map(t => t.name).join(", ")})` : "") +
       (eng && !eng.marked ? "\nThis map is not marked: furniture is not known." : "") +
       (found.length ? `\nIn a wrong place (check {fix: true} moves the Scene Maker's own): ${found.map(f => findingLine(eng, f)).join("; ")}` : "");
   }
