@@ -110,3 +110,29 @@ class Posts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------- in the bridge: POST /roster's store and the block's place in the prompt ----------
+from test_do_lines import BridgeBase  # noqa: E402
+
+
+class TestRosterInPrompt(BridgeBase):
+    def test_the_block_rides_after_the_digest_and_once_until_something_changes(self):
+        d = self.dm
+        d.roster.post("s1", "Old Toll Inn", [{"key": "k1", "line": "Marta: by the bar, 3 yd from Miri. Doing: wiping.",
+                                              "by": "dm", "yards": 3}], [])
+        p = d._compose("player", "[As Miri] I order an ale.", self.cfg)
+        self.assertIn(RO.HEADER, p)
+        self.assertLess(p.index(RO.HEADER), p.index("[As Miri] I order an ale."))
+        self.assertIn("- Marta: by the bar", p)
+        p2 = d._compose("player", "[As Miri] And another.", self.cfg)
+        self.assertNotIn(RO.HEADER, p2)                                 # nothing changed
+        d.roster.post("s1", "Old Toll Inn", [{"key": "k2", "line": "Marta: at the stair. Doing: going up.",
+                                              "by": "gm", "yards": 6}], [])
+        p3 = d._compose("player", "[As Miri] I follow her.", self.cfg)
+        self.assertIn("- Marta: at the stair", p3)
+
+    def test_a_desk_prompt_has_none_and_a_bad_post_is_refused(self):
+        d = self.dm
+        self.assertFalse(d.roster.post("s1", "Inn", "not a list"))
+        self.assertEqual(d._roster_block(), "")

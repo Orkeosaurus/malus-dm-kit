@@ -161,6 +161,7 @@ test("a > Move: line goes to the Scene Maker's move with the DM as mover and the
   assert.equal(got.by, "dm");
   assert.equal(got.way, "the back door");
   assert.equal(got.doing, "gone for the watch");
+  assert.equal(got.open, true, "an NPC opens an unlocked door on its way (brief Q5); a locked one needs a key");
   const no = () => ({ execute: async () => "Bandit 1 is Engaged with Ada Brandt: a Disengage or a Flee" });
   assert.equal(await N.runLine("move", { text: "> Move: Bandit 1 to the door, walk" }, { scene: sc, macro: no }),
     "failed: [Move] Bandit 1 is Engaged with Ada Brandt: a Disengage or a Flee");

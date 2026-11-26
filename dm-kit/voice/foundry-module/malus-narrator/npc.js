@@ -256,7 +256,7 @@ export async function runLine(form, args, env = {}) {
     const m = env.macro?.("Scene Maker") ?? G()?.macros?.getName?.("Scene Maker");
     if (!m) return "failed: no Scene Maker macro";
     // "by": who moved it (the DM); "way": the route the line named ("by the back stairs")
-    const a = { action: "move", who: p.who, to: p.to, ...(p.by ? { way: p.by } : {}), ...p.how, key: p.key, shut: p.shut,
+    const a = { action: "move", who: p.who, to: p.to, ...(p.by ? { way: p.by } : {}), ...p.how, open: true, key: p.key, shut: p.shut,
       ...(p.how.notEngaged ? { engaged: false } : {}), ...(p.then ? { doing: p.then } : {}), line: true, by: "dm" };
     const said = String((await m.execute({ args: a, ...a })) ?? "");
     // the move answers "ok" first when it did what the line said; anything else goes back as a [Move] note

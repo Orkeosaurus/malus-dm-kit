@@ -445,6 +445,27 @@ class TestBridgeCut(BridgeBase):
         self.assertEqual([r["result"] for r in self.log_lines()], ["ok", "ok"])
         self.assertEqual(self.queued(), [])                       # nothing failed: no fix turn
 
+    def test_npc_and_move_lines_go_in_the_chore_with_its_seq_and_mark_the_reply(self):
+        h = self.start_hand()
+        self.dm.turn_seq = 7
+        self.run_turn("player", [assistant(TXT("The bandit lunges.\n> Move: Bandit 2 to Miri, charge\n"
+                                               "> NPC: Bandit 3, doing hanging back\n> Attack: Bandit 2 on Miri, charge")), RESULT])
+        self.assertEqual(self.table_text(), "The bandit lunges.\n> Attack: Bandit 2 on Miri, charge")
+        self.assertTrue(until(lambda: len(h.got) == 1))
+        ch = h.got[0]
+        self.assertEqual(ch["args"]["seq"], 7)
+        self.assertEqual([(l["form"], l["args"]["text"]) for l in ch["args"]["lines"]],
+                         [("move", "> Move: Bandit 2 to Miri, charge"), ("npc", "> NPC: Bandit 3, doing hanging back")])
+        dm = [e for e in self.dm.state["history"] if e["role"] == "dm"]
+        self.assertEqual(dm[-1].get("doSeq"), 7)              # combat.js and fight.js wait for these lines first
+
+    def test_a_reply_with_only_do_lines_has_no_doseq(self):
+        self.start_hand()
+        self.dm.turn_seq = 8
+        self.run_turn("player", [assistant(TXT("Quiet.\n> Do: hide Hooded man")), RESULT])
+        dm = [e for e in self.dm.state["history"] if e["role"] == "dm"]
+        self.assertNotIn("doSeq", dm[-1])
+
     def test_the_early_beat_and_a_whisper_are_cut_too(self):
         self.start_hand()
         self.run_turn("player", [assistant(TXT("Boots on the stair.\n> Do: show Bandit 2"), TOOL),

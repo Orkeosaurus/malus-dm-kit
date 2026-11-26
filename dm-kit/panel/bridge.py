@@ -236,6 +236,7 @@ import fight_desk as FD  # noqa: E402
 import opening as OP  # noqa: E402
 import gather as GA  # noqa: E402
 import do_lines as DL  # noqa: E402
+import roster as RO  # noqa: E402
 import roll_desk as RD  # noqa: E402
 
 PORT = 30777
@@ -550,6 +551,10 @@ class DM:
         "do_pending": list,
         "do_state_due": lambda: None,
         "turn_seq": int,
+        # NPC state (roster.py, issue #24): the "Who is here" list npc.js posts, and the turn whose reply had "> NPC:" or
+        # "> Move:" lines (its history entries carry doSeq, so combat.js and fight.js wait for those lines to run first)
+        "roster": RO.Roster,
+        "turn_do_seq": lambda: None,
         # the roll desk (roll_desk.py): the open tests of the DM's last reply that asked for any, the ones it closed (a
         # late roll of one goes to the DM, never "unasked"), that reply's raw text (the unasked roll's guard), rolls that
         # came while a turn ran (routed when it ends), what the desk told since the DM's last prompt (the Told block),
@@ -1249,7 +1254,9 @@ class DM:
         the player reaches it. mark: more fields on its history entry (the roll desk's telling: desk "roll")."""
         clip = time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else "")
         text, beats = shown_beats(text, self.mode)
-        self.add("dm", text, clip=clip, beats=beats, **({"follows": True} if follows else {}), **(mark or {}))
+        seq = self.turn_do_seq if self.turn_do_seq is not None and self.turn_do_seq == self.turn_seq else None
+        self.add("dm", text, clip=clip, beats=beats, **({"follows": True} if follows else {}),
+                 **({"doSeq": seq} if seq is not None else {}), **(mark or {}))
         if SC.has_story(text):
             self.story_at = time.time()
             if TABLE.get("mode") in (None, self.mode) and SC.new_place(TABLE.get("scene")):
@@ -1318,6 +1325,15 @@ class DM:
                 log(f"ready check ({self.mode}) from the DM ignored: {no}")
         return text
 
+    # ---------- "Who is here" (roster.py, issue #24) ----------
+    def _roster_block(self):
+        """The NPCs on the players' map, as the DM's memory of the room: whole on a conversation's first prompt."""
+        try:
+            return self.roster.block(first=not self.state.get("session_id"))
+        except Exception as e:
+            log(f"roster ({self.mode}): {e!r}")
+            return ""
+
     # ---------- Do lines (do_lines.py, brief project-files/briefs/do-lines.md, issue #56) ----------
     def _take_do(self, text):
         """Cut the "> Do:" lines out of a piece of the reply (first, before whispers and the rest) and send them to run
@@ -1332,6 +1348,9 @@ class DM:
         if self.turn_kind in RF.KINDS:
             log(f"do lines ({self.mode}): {len(lines)} line(s) in a {self.turn_kind} turn, cut and not run")
             return rest
+        if any(DL.STATE_LINE.match(x) for x in lines):
+            with self.lock:
+                self.turn_do_seq = self.turn_seq       # this reply's > Combat: and > Attack: lines wait for these (#24)
         try:
             self.run_lines(lines, by="desk" if self.turn_desk is not None else "dm", kind=self.turn_kind)
         except Exception as e:
@@ -1381,7 +1400,8 @@ class DM:
             why = self._do_blocked()
             if why is None:
                 lines = [dict(it["line"], n=it["n"], text=it["text"]) for it in todo]
-                ch = CHORES.add(self.mode, "do", {"lines": lines, "by": job["by"]}, why=f"{len(lines)} Do line(s)")
+                ch = CHORES.add(self.mode, "do", {"lines": lines, "by": job["by"], "seq": job["seq"]},
+                                why=f"{len(lines)} Do line(s)")
                 ans, miss = CHORES.wait_answer(ch["id"], job["wait"], alive=hand_alive)
                 res = DL.results_of(ans, len(todo)) if ans is not None else None
                 if res is not None:
@@ -1869,8 +1889,12 @@ class DM:
             views = "\n\n".join((extra or {}).get("views") or [])   # what the sender's PC can see (scene.py)
             if views:
                 log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
-            prompt = "\n\n".join(x for x in (block, state, npc, views, self._table_lines(), base) if x)
+            who = self._roster_block() if desk is None else ""
+            prompt = "\n\n".join(x for x in (block, state, who, npc, views, self._table_lines(), base) if x)
         if kind in ("alert", "quiet"):
+            who = self._roster_block()
+            if who:
+                prompt = who + "\n\n" + prompt
             npc = self._npc_block([digest] + list(alerts), c)
             if npc:
                 prompt = npc + "\n\n" + prompt
@@ -4542,6 +4566,11 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("set") is not None:
                 return self._send(200, gate_hold(data.get("mode"), str(data.get("set")), data.get("seconds", 300)))
             return self._send(200, gate_kill() if data.get("kill") else gate_status())
+        if self.path == "/roster":                 # npc.js on the table GM's window (issue #24, roster.py)
+            d = dm_for(data.get("mode", "campaign"))
+            ok = d.roster.post(data.get("scene"), data.get("sceneName"), data.get("entries"), data.get("stateless"),
+                               bool(data.get("full")))
+            return self._send(200 if ok else 400, {"ok": ok})
         if self.path == "/do":
             d = dm_for(data.get("mode", "campaign"))
             if data.get("set") is not None:
@@ -4551,7 +4580,7 @@ class Handler(BaseHTTPRequestHandler):
             lines = [str(x) for x in (data.get("lines") if isinstance(data.get("lines"), list) else [])][:20]
             if not lines:
                 return self._send(400, {"ok": False, "why": "lines is a list of \"> Do: ...\" lines"})
-            lines = [x if DL.LINE.match(x.strip()) else "> Do: " + x for x in lines]
+            lines = [x if DL.LINE.match(x.strip()) or DL.STATE_LINE.match(x.strip()) else "> Do: " + x for x in lines]
             # route: the results go to the DM as if it had written the lines (the PC test's fix turn); else back here
             kind = "player" if data.get("route") else "test"
             return self._send(200, {"ok": True, "results": d.run_lines(lines, by="dm", kind=kind, wait=True)})

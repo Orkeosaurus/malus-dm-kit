@@ -174,11 +174,15 @@ export function decayAtRoundEnd(list, gained) {
 // Who acts next: the combatant after the current one when the attack was the current one's (its turn is not
 // over yet), else the current one (the tracker has moved on). turns: [{tokenId, name, defeated}]
 export function nextUp(turns, current, attackerTokenId) {
+  const k = nextIndex(turns, current, attackerTokenId);
+  return k === null ? null : turns[k].name;
+}
+export function nextIndex(turns, current, attackerTokenId) {
   const n = turns?.length ?? 0;
   if (!n) return null;
   const i = Math.min(Math.max(Number(current) || 0, 0), n - 1);
-  if (turns[i].tokenId !== attackerTokenId && !turns[i].defeated) return turns[i].name;
-  for (let s = 1; s <= n; s++) { const t = turns[(i + s) % n]; if (!t.defeated) return t.name; }
+  if (turns[i].tokenId !== attackerTokenId && !turns[i].defeated) return i;
+  for (let s = 1; s <= n; s++) { const k = (i + s) % n; if (!turns[k].defeated) return k; }
   return null;
 }
 
@@ -423,8 +427,14 @@ function roundAndNext(scene, attackerTokenId) {
   const c = fightOn(scene);
   if (!c) return {};
   const turns = (c.turns ?? []).map((t) => ({ tokenId: t.tokenId, name: t.name, defeated: t.isDefeated ?? t.defeated }));
-  return { round: c.round || 1, next: nextUp(turns, c.turn, attackerTokenId) };
+  const k = nextIndex(turns, c.turn, attackerTokenId);
+  // the foes' turn sheets up to the next PC's turn (npc.js, issue #24): last, under a head private.js cuts for every login
+  let sheets = [];
+  try { if (k !== null) sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: k }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
+  return { round: c.round || 1, next: k === null ? null : turns[k].name, sheets };
 }
+const withSheets = (line, f) => (f?.sheets?.length
+  ? `${line}\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${f.sheets.join("\n")}` : line);
 
 async function moveAdvantage(r, moves, atk, def) {
   for (const m of moves) {
@@ -770,7 +780,7 @@ async function settle(hid) {
       crits: f.crits.map((c, i) => ({ ...c, side: i < nDef ? "defender" : "attacker" })), fumble: !!A.result?.fumble, down: wounds(def) <= 0 }));
     const line = resultLine(f);
     r.line = line;
-    await tellDM(r.mode, line);
+    await tellDM(r.mode, withSheets(line, f));
   } catch (e) {
     console.error("Malus fight | settle", e);
     await failed(r.mode, e, r.applied);
@@ -840,7 +850,7 @@ async function onFailedShot(msg) {
     Object.assign(f, roundAndNext(td.parent, A.context?.speaker?.token));
     fightSettled(() => settledInfo({ messageId: aid, sceneId: td.parent?.id ?? null, item: A.item, winner: "defender", fumble: !!A.result?.fumble,
       attacker: tokenFacts(td.parent, A.context?.speaker?.token), defender: tokenFacts(td.parent, td.id) }));
-    await tellDM(modeOf(td.parent), resultLine(f));
+    await tellDM(modeOf(td.parent), withSheets(resultLine(f), f));
   }
 }
 
@@ -937,11 +947,13 @@ async function pollDM() {
       if (e.role !== "dm") continue;
       // "> Combat: start" before an attack in the same reply: combat.js starts the fight first, so the round counts
       let starting = /^\s*>\s*Combat:\s*start\b/im.test(String(e.text ?? ""));
+      let moved = e.doSeq == null;     // the same reply's "> Move:" and "> NPC:" lines run first (npc.js ran, issue #24)
       for (const line of String(e.text ?? "").split("\n")) {
         try {
           const a = parseAttackLine(line), d = a ? null : parseDamageLine(line);
           if ((a || d) && !on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
           if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
+          if (a && !moved) { moved = true; try { await globalThis.MalusNPC?.ran?.(e.doSeq, 30000); } catch {} }
           if (a) { await npcAttack(a, mode); continue; }
           if (d) { await namedDamage(d, mode); continue; }
           if (on) noteTestLine(line);

@@ -52,8 +52,9 @@ export const isSecret = (e) => !!e && typeof e === "object"
 // The history as `viewer` (a Foundry User, or {id, isGM}) may see it. No viewer: nothing secret is shown.
 export function forViewer(history, viewer) {
   const id = viewer?.id ?? null, gm = !!viewer?.isGM;
-  return (Array.isArray(history) ? history : []).map((e) => {
-    if (!isSecret(e)) return deskClean(noSheets(e));
+  return (Array.isArray(history) ? history : []).map((x) => {
+    const e = noSheets(x);
+    if (!isSecret(e)) return deskClean(e);
     if (e.private) {
       if (id && e.by === id) return e;               // the sender's own message
       return gm ? { ...e, folded: true } : placeholder(e);
