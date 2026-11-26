@@ -1631,8 +1631,13 @@ switch (act) {
         }
       });
       if (look) tiedHere++;
-      if (eng) made.forEach((t, i) => eng.addToken({ id: t.id, name: t.name, x: pts[i].x, y: pts[i].y, w: t.width * dims(scene).size, h: t.height * dims(scene).size, mine: true }));
-      out.push((eng ? `${made.length}× ${actor.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map((t, i) => `${t.name} [${t.id}] ${pts[i]?.words ?? ""}`).join("; ") +
+      // Foundry may hand the new tokens back in another order (PC step 2026-11-26: the answer named the wrong seat
+      // for some patrons): each token goes with the point made under its own name
+      const names = pts.map((p, i) => nameOf(i));
+      const ptOf = (t, i) => pts[names.indexOf(t.name)] ?? pts[i];
+      made.sort((x, y) => (names.indexOf(x.name) - names.indexOf(y.name)));
+      if (eng) made.forEach((t, i) => { const q = ptOf(t, i); eng.addToken({ id: t.id, name: t.name, x: q.x, y: q.y, w: t.width * dims(scene).size, h: t.height * dims(scene).size, mine: true }); });
+      out.push((eng ? `${made.length}× ${actor.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map((t, i) => `${t.name} [${t.id}] ${ptOf(t, i)?.words ?? ""}`).join("; ") +
           (placedAt?.note ? ` (${placedAt.note})` : "")
         : `${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map(t => `${t.name} [${t.id}]`).join(", ")) +
         (made.length < count ? ` (only room for ${made.length})` : "") +

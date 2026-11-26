@@ -405,3 +405,15 @@ test("the way in's fallback stands on the way in's side of its door; big tokens 
   assert.ok(Math.hypot(horses[0].x - horses[1].x, horses[0].y - horses[1].y) >= 2 * S * 0.98, JSON.stringify(horses));
   for (const q of horses) for (const w of map.walls) assert.ok(segDist(q, w.c) >= S * 0.95, `clear of the pen fence: ${JSON.stringify(q)}`);
 });
+
+test("tokens are squares: two big ones placed one at a time never overlap as boxes (PC step 2026-11-26)", () => {
+  const map = inn(), eng = E.prepare(map);
+  const a = eng.place({ at: "pen", n: 1, size: 2 }, ROLES).points[0];
+  eng.addToken({ id: "h1", name: "Horse", x: a.x, y: a.y, w: 2 * S, h: 2 * S, mine: true });
+  for (let i = 2; i <= 3; i++) {
+    const b = eng.place({ at: "pen", n: 1, size: 2 }, ROLES).points[0];
+    assert.ok(b, "placed");
+    for (const t of eng.tokens()) assert.ok(Math.abs(b.x - t.x) >= 2 * S * 0.98 || Math.abs(b.y - t.y) >= 2 * S * 0.98, `box overlap with ${t.name}: ${JSON.stringify([b, t])}`);
+    eng.addToken({ id: `h${i}`, name: "Horse", x: b.x, y: b.y, w: 2 * S, h: 2 * S, mine: true });
+  }
+});

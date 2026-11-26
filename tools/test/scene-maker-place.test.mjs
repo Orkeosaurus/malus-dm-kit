@@ -213,3 +213,17 @@ test("force and check fix put a token by move() with walls ignored (v14 cuts a p
   const q = at(scene, "Barkeep");
   assert.ok(q.y > O + 400, JSON.stringify(q));
 });
+
+test("cast names each token's own spot even when Foundry hands the tokens back in another order (PC step 2026-11-26)", async () => {
+  const scene = makeScene(); world(scene);
+  const make = scene.createEmbeddedDocuments;
+  scene.createEmbeddedDocuments = async (type, list) => { const m = await make(type, list); return type === "Token" ? [...m].reverse() : m; };
+  const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", label: "Patron", role: "patron", count: 3, hidden: false, side: "neutral" }] });
+  for (const part of r.split("\n").join(" ").matchAll(/(Patron \d) \[([^\]]+)\] ([^;(]*)/g)) {
+    const t = scene.tokens.get(part[2]);
+    assert.equal(t.name, part[1]);
+    const words = part[3].trim(), p = { x: t.x + 50, y: t.y + 50 };
+    if (/west table/.test(words)) assert.ok(Math.abs(p.x - (O + 400)) < 150, `${part[1]} said ${words} at ${JSON.stringify(p)}`);
+  }
+  assert.match(r, /Patron 1 \[.*Patron 2 \[.*Patron 3 \[/s, r);
+});

@@ -292,6 +292,8 @@ function prepare(map) {
   }
 
   // ---- tokens ----
+  // tokens are squares: two overlap when their boxes do, on both axes (circles let two horses overlap, PC step 2026-11-26)
+  const overlaps = (p, r, q, rq) => Math.abs(p.x - q.x) < (r + rq) * 0.98 && Math.abs(p.y - q.y) < (r + rq) * 0.98;
   function free(p, size = 1, o = {}) {
     const r = size * S / 2, why = [];
     if (p.x - r * 0.9 < B.x || p.y - r * 0.9 < B.y || p.x + r * 0.9 > B.x + B.w || p.y + r * 0.9 > B.y + B.h) why.push("off the map");
@@ -303,9 +305,9 @@ function prepare(map) {
     }
     for (const t of tokens) {
       if (o.ignore?.has?.(t.id)) continue;
-      if (dist(p, t) < (r + t.r) * 0.98) { why.push(`on ${t.name ?? "another token"}`); break; }      // no overlap (0.85 let two horses overlap)
+      if (overlaps(p, r, t, t.r)) { why.push(`on ${t.name ?? "another token"}`); break; }
     }
-    for (const t of o.taken ?? []) if (dist(p, t) < (r + (t.r ?? S / 2)) * 0.98) { why.push("on another one placed now"); break; }
+    for (const t of o.taken ?? []) if (overlaps(p, r, t, t.r ?? S / 2)) { why.push("on another one placed now"); break; }
     return why;
   }
   // the nearest cell feet can stand in, from p (a point on a wall line has none of its own)
