@@ -38,6 +38,3 @@ group: The Old Toll Inn
 ## Players know
 A broad, brisk woman who keeps the Old Toll Inn. She counts the candles on every table and wants
 her twelve shillings for the week's board.
-
-## Notes from play (to file)
-- 2026-11-26 18:21, 1 Pflugzeit, 2512 IC: PC step: a note to fold.
