@@ -718,5 +718,15 @@ class TestConfig(unittest.TestCase):
                     self.assertNotIn(op, DL.NEVER_OPS + DL.LOOKUP_OPS, (macro, action, op))
 
 
+
+class Waits(unittest.TestCase):
+    def test_a_chore_with_walks_waits_longer_for_them(self):
+        mv = {"line": {"form": "move"}}
+        self.assertEqual(DL.job_wait(20, [{"line": {"form": "hide"}}]), 20)
+        self.assertEqual(DL.job_wait(20, [mv, {"line": {"form": "npc"}}, mv]), 40)
+        self.assertEqual(DL.job_wait(20, [mv] * 9), 60)                 # 40 s more at most
+        self.assertEqual(DL.job_wait(20, [{"text": "x", "result": "failed: off"}]), 20)
+
+
 if __name__ == "__main__":
     unittest.main()

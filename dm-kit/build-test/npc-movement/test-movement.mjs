@@ -104,7 +104,11 @@ async function sceneSetup(a) {
     }
     out.copies.push({ id: td.id, name: td.name });
   }
-  if (!s.active) { await s.activate(); out.activatedAt = Date.now(); }
+  // made the players' scene now, so the minute of a fresh map starts with this run (on a rerun too)
+  const back = a.was ? game.scenes.get(a.was) : null;
+  if (s.active && back) { await back.activate(); await window.__mt.sleep(1500); }
+  if (!s.active) await s.activate();
+  out.activatedAt = Date.now();
   out.active = s.active;
   return out;
 }

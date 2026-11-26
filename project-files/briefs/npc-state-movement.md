@@ -586,7 +586,7 @@ run it (`dm-kit/build-test/npc-movement/probe.mjs`).
   they are cut from shown and spoken text by the same code that cuts Do lines, and a failed one comes back to the DM
   the same way (a `[Move]` note in the fail block). Order across the two readers: the bridge marks a reply whose
   chore holds `npc` or `move` lines with `doSeq`; `combat.js` (`> Combat:`) and the fight engine (`> Attack:`) wait
-  on `MalusNPC.ran(doSeq)` (30 s at most) before they run that reply's lines.
+  on `MalusNPC.ran(doSeq)` (60 s at most) before they run that reply's lines.
 - **The turn sheets reach the DM on the fight's start note and the fight engine's "Next:" line**, under their own
   head `[Turn sheets, from the DM Helper. Yours alone: ...]`, put last. Those notes sit in the panel's history, so
   `private.js` cuts everything from that head on for every login, GM logins too (whoever plays from the Gamemaster
@@ -600,6 +600,32 @@ run it (`dm-kit/build-test/npc-movement/probe.mjs`).
 - **`> Move:` arguments to the Scene Maker's `move`:** `{who, to, way?, walk | run | charge | disengage | flee | fly |
   won | noFree: true, key, shut, engaged?: false, doing?, line: true, by: "dm"}`; `way` is the route a line named
   ("out by the back door"). An answer that starts with "ok" is done; anything else goes back to the DM.
+
+- **The walk** (Build 1's second half, on token placement's `move`): the Scene Maker's `move` hands each route to
+  `MalusNPC.planMove` before anything moves, so a refusal ("stays where it is: ...") still means no token moved; a
+  route past Run comes back cut there, with only the doors before the cut (`alongPath`); the pace goes in as
+  `animation.movementSpeed` (`paceSpeed`) and the answer waits for the walk (at most six seconds of walking, `move()`
+  itself answers at once). A group's walks run together; a `shut` or an `out` waits for its own walk first. A
+  cut-short move is not "ok", so it comes back as a `[Move]` note. `afterMove` keeps the tally, sets Advantage after a
+  Disengage, gives a waived free attack's +1 and sets `then`.
+- **Fight limits hold for a token on the tracker only.** Anyone else in the room (the innkeeper during a brawl)
+  walks as out of a fight.
+- **Free attacks on record:** the fight engine's melee hook carries `free`; npc.js keeps `world.malusFree` on the
+  Combat ({"attacker>target": the Turn}), and a flee checks it for the fleer's Turn.
+- **Going out** walks to the way named, else the nearest of the map's ways in by route, else of its edges (an indoor
+  map's edge can be inside a room, so edges come only when the map lists no way in). `force: true` with `out` puts it
+  there and away. Put-away tokens are left out of the placement engine's tokens, `where`, `reveal` and the roster.
+- **Walking in:** `cast` walks a visible newcomer in when the scene is the players' (`playersScene()`, not only the
+  active one), the map has been theirs for a minute (`freshScene`: an activation or a player's view changing to it),
+  a PC could see the spot (`clearSight`) and the call has no `appears: true` or `go: false`. A cast of a name that
+  went out brings back up to `count` of those tokens (by `label` or `as` when given, numbered ones too), and makes
+  new ones for the rest.
+- **A state write clears what it drops:** Foundry merges a flag's object into the stored one, so `writeState` writes
+  each dropped key as null.
+- **The bridge waits longer for walks:** a do chore waits its `wait_seconds` plus 10 s for each `> Move:` line (40 s
+  more at most, `do_lines.job_wait`); `combat.js` and the fight engine wait up to 60 s on `ran(doSeq)`.
+- **Not in Build 1:** a flyer's straight route over fences and an Ethereal creature's route through walls (the route
+  has no `fly` yet: the DM uses `force: true` and says so); `fly` sets only the pace and the Flight allowance.
 
 ### What the probe found on the PC (2026-11-26, runs at 3185201 and a0ea6f6, Foundry 14.370, wfrp4e 10.1.2)
 

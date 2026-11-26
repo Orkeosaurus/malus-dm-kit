@@ -338,3 +338,20 @@ test("cast of a name that went out brings the same token back, by the way it lef
     assert.ok(at(scene, "Barkeep").y < O + 900, "inside again");
   } finally { delete globalThis.MalusNPC; }
 });
+
+test("put-away tokens: a cast of two brings one back and makes one; reveal leaves it hidden; force out puts it away", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 650, 1000, { flags: { world: { sceneMaker: { placed: 1 }, malusState: { gone: true } } } });
+  npc.hidden = true;
+  const calls = stubNPC({ freshScene: () => false, bringBack: async (t, o) => { t.flags.world.malusState = {}; t.hidden = o.hidden; } });
+  try {
+    const rv = await SM({ action: "reveal", place: "The Bell", who: "Bark" });
+    assert.match(rv, /No tokens matching Bark/, "the one that went out is not revealed");
+    const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", label: "Barkeep", count: 2, at: "taproom", hidden: true }] });
+    assert.match(r, /Barkeep \[.+\] came back, at .*hidden \(the same token\)/, r);
+    assert.match(r, /1× Innkeeper, hidden: Barkeep 2 \[/, r);
+    const f = await SM({ action: "move", place: "The Bell", who: "Barkeep 2", to: "out", force: true, line: true, by: "dm" });
+    assert.match(f, /^ok: Barkeep 2 put at outside the front door \(force: no walking\), and went out/, f);
+    assert.deepEqual(calls.away.map((x) => x.t), ["Barkeep 2"]);
+  } finally { delete globalThis.MalusNPC; }
+});

@@ -93,7 +93,7 @@ test("one member named by its own name leaves the group and gets its own line", 
   const { sc } = world();
   for (const id of ["t1", "t2", "t3"]) await T(sc, id).setFlag("world", N.FLAG, { group: "the bandits", doing: "dicing" });
   await N.setState(sc, "Bandit 3", { doing: "keeping watch at the door" });
-  assert.equal(N.stateOf(T(sc, "t3")).group, undefined);
+  assert.equal(N.stateOf(T(sc, "t3")).group ?? undefined, undefined);
   const lines = N.rosterOf(sc).entries.map((e) => e.line);
   assert.equal(lines.length, 2);
   assert.ok(lines.some((l) => /^Bandit 1 to 2: .*Doing: dicing\.$/.test(l)));
@@ -116,8 +116,8 @@ test("a 'when' the DM Helper can watch arms one watch, owned by the tokens; a ne
   assert.match(N.rosterOf(sc).entries[0].line, /Next: shouts for the others \(watched\)\.$/);
   await N.runLine("npc", { text: "> NPC: Bandit 1, next -" }, { scene: sc });
   assert.deepEqual(macroCalls.at(-1), { action: "watch", op: "remove", id });
-  assert.equal(N.stateOf(T(sc, "t1")).next, undefined);
-  assert.equal(N.stateOf(T(sc, "t1")).watch, undefined);
+  assert.equal(N.stateOf(T(sc, "t1")).next ?? undefined, undefined);
+  assert.equal(N.stateOf(T(sc, "t1")).watch ?? undefined, undefined);
 });
 
 test("a 'when' in words is kept as the DM's to notice, and a refused watch says so in the answer", async () => {
@@ -176,7 +176,8 @@ test("a > Move: line goes to the Scene Maker's move with the DM as mover and the
 
 function fight(sc, { round = 2, turn = 0, turns } = {}) {
   const c = flagged({ id: "c1", started: true, scene: sc, sceneId: sc.id, round, turn, turns: turns ?? [] });
-  c.combatants = list((turns ?? []).map((t, i) => ({ id: `cb${i}`, tokenId: t.token?.id, token: t.token })));
+  // on the tracker: the turns given, else every token on the map
+  c.combatants = list((turns ?? [...sc.tokens].map((t) => ({ token: t }))).map((t, i) => ({ id: `cb${i}`, tokenId: t.token?.id, token: t.token })));
   c.deleteEmbeddedDocuments = async (type, ids) => { c.deleted = [...(c.deleted ?? []), ...ids]; };
   game.combats = list([c]);
   return c;
@@ -380,7 +381,7 @@ test("after a move: a Disengage sets the mover's Advantage, a waived free attack
   const { sc } = world();
   fight(sc);
   T(sc, "t1").actor.system.status.advantage.value = 3;
-  const said = await N.afterMove(T(sc, "t1"), { ok: true, yards: 6, as: "walk", leave: { kind: "disengage", setAdvantage: 0, foesGain: ["tp"] } }, { doing: "guarding the door", by: "dm" });
+  const said = await N.afterMove(T(sc, "t1"), { ok: true, fight: true, yards: 6, as: "walk", leave: { kind: "disengage", setAdvantage: 0, foesGain: ["tp"] } }, { doing: "guarding the door", by: "dm" });
   assert.equal(T(sc, "t1").actor.system.status.advantage.value, 0);
   assert.equal(T(sc, "tp").actor.system.status.advantage.value, 1);
   assert.equal(N.stateOf(T(sc, "t1")).doing, "guarding the door");
@@ -396,11 +397,37 @@ test("going out: the token is hidden, marked gone, taken off the tracker and its
   await N.putAway(T(sc, "t1"), { by: "dm" });
   assert.equal(T(sc, "t1").hidden, true);
   assert.equal(N.stateOf(T(sc, "t1")).gone, true);
-  assert.equal(N.stateOf(T(sc, "t1")).watch, undefined);
+  assert.equal(N.stateOf(T(sc, "t1")).watch, null, "written as null: Foundry would keep a key left out");
   assert.deepEqual(c.deleted, ["cb1"]);
   assert.deepEqual(macroCalls.at(-1), { action: "watch", op: "remove", id: "w7" });
   assert.equal(T(sc, "t1").updates.at(-1)[1].malusNpc, "dm");
   await N.bringBack(T(sc, "t1"), { by: "dm" });
   assert.equal(T(sc, "t1").hidden, false);
-  assert.equal(N.stateOf(T(sc, "t1")).gone, undefined);
+  assert.equal(N.stateOf(T(sc, "t1")).gone, null);
+});
+
+test("in a fight a token not on the tracker walks as out of one", () => {
+  const { sc } = world();
+  const cb = (id) => ({ token: T(sc, id) });
+  fight(sc, { turns: [cb("tp"), cb("t1")] });
+  const p = N.planMove(T(sc, "tk"), route([[50, 450], [50, 1550]]), {});
+  assert.equal(p.yards, 22);
+  assert.equal(p.short, 0);
+  assert.equal(N.planMove(T(sc, "t1"), route([[550, 50], [550, 1150]]), {}).short, 6);
+});
+
+test("a state write clears what it drops, as Foundry's merging flag update would keep it", async () => {
+  const { sc } = world();
+  const td = T(sc, "t1");
+  td.setFlag = async (s, k, v) => { td.flags[s] = { ...(td.flags[s] ?? {}), [k]: { ...(td.flags[s]?.[k] ?? {}), ...structuredClone(v) } }; return td; };
+  await N.setState(sc, "Bandit 1", { doing: "dozing", next: "shouts", when: "a PC comes within 6 yards" });
+  assert.match(N.stateOf(td).watch, /^w\d+$/);
+  await N.setState(sc, "Bandit 1", { next: null });
+  assert.equal(N.stateOf(td).next ?? null, null);
+  assert.equal(N.stateOf(td).watch ?? null, null);
+  assert.equal(N.stateOf(td).when ?? null, null);
+  await N.putAway(td);
+  await N.bringBack(td);
+  assert.equal(N.isGone(td), false);
+  assert.equal(N.stateOf(td).doing, "dozing");
 });

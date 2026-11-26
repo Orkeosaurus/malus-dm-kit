@@ -1383,7 +1383,7 @@ class DM:
             items.append(it)
         with self.lock:
             seq = self.turn_seq
-        job = {"items": items, "by": by, "kind": kind, "seq": seq, "wait": dc["wait_seconds"]}
+        job = {"items": items, "by": by, "kind": kind, "seq": seq, "wait": DL.job_wait(dc["wait_seconds"], items)}
         if wait:
             return self._do_job(job)
         threading.Thread(target=self._do_job, args=(job,), daemon=True).start()

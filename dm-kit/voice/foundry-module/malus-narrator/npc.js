@@ -37,6 +37,13 @@ const yardsPerPx = (scene) => num(scene?.grid?.distance, 2) / num(scene?.grid?.s
 
 // ---------------------------------------------------------------- reading a token
 export const stateOf = (td) => td?.getFlag?.("world", FLAG) ?? td?.flags?.world?.[FLAG] ?? null;
+// Foundry merges a flag's object into the one stored, so a key left out stays: each key the new state drops is
+// written as null (every reader takes null as unset)
+export function writeState(td, next) {
+  const out = { ...next };
+  for (const k of Object.keys(stateOf(td) ?? {})) if (out[k] === undefined) out[k] = null;
+  return td.setFlag("world", FLAG, out);
+}
 export const isGone = (td) => !!stateOf(td)?.gone;
 export const isPCToken = (td) => !!td?.actor && isPC(td.actor);
 export const npcTokens = (scene) => [...(scene?.tokens ?? [])].filter((t) => t.actor && !isPCToken(t) && !isGone(t));
@@ -146,7 +153,9 @@ const hadFree = (c, attacker, target) => R.sameTurn(freeRecord(c)[`${attacker.id
 const dirWord = (a) => ["charge", "flee", "fly", "run", "walk"].find((k) => a?.[k]) ?? null;
 export function planMove(td, rt, a = {}) {
   const scene = td?.parent, per = yardsPerPx(scene), sq = num(scene?.grid?.distance, 2);
-  const pace = dirWord(a), c = fightOn(scene), notes = [];
+  const pace = dirWord(a), notes = [];
+  // the book's limits hold for a fighter on the tracker; anyone else in the room walks as out of a fight
+  const c0 = fightOn(scene), c = c0 && [...(c0.combatants ?? [])].some((x) => (x.tokenId ?? x.token?.id) === td.id) ? c0 : null;
   if (!c) {
     const as = pace && pace !== "walk" ? pace : "walk";
     return { ok: true, path: rt.path, yards: num(rt.yards), doors: rt.doors ?? [], short: 0, as, speed: R.paceSpeed(as, rt.yards, sq), notes };
@@ -190,7 +199,7 @@ export function planMove(td, rt, a = {}) {
     chargeAdv = ch.advantage;
   }
   const as = m.as === "none" ? "walk" : m.as;
-  return { ok: true, path, yards: m.allowed, doors, short: m.short, as, speed: R.paceSpeed(as, m.allowed, sq), notes,
+  return { ok: true, fight: true, path, yards: m.allowed, doors, short: m.short, as, speed: R.paceSpeed(as, m.allowed, sq), notes,
     ...(a.charge ? { chargeAdv } : {}), ...(left.length ? { leave } : {}) };
 }
 function targetOf(td, to) {
@@ -203,7 +212,7 @@ function targetOf(td, to) {
 // -> words for the move's answer ("" when there is nothing to tell)
 export async function afterMove(td, plan, a = {}) {
   const said = [];
-  if (fightOn(td?.parent)) await addMoved(td, plan.yards, plan.as === "charge" ? "charge" : plan.as);
+  if (plan.fight) await addMoved(td, plan.yards, plan.as === "charge" ? "charge" : plan.as);
   const lv = plan.leave;
   if (lv && Number.isFinite(lv.setAdvantage) && num(td.actor?.system?.status?.advantage?.value) !== lv.setAdvantage) {
     try { await td.actor.setAdvantage(lv.setAdvantage); said.push(`${td.name}'s Advantage is now ${lv.setAdvantage} (Disengage, Core p. 165).`); }
@@ -229,7 +238,7 @@ export async function putAway(td, { by = "dm" } = {}) {
   await td.update({ hidden: true }, { malusNpc: by, animate: false });
   if (st.watch) { try { await helperRun({ action: "watch", op: "remove", id: st.watch }); } catch (e) { console.warn("Malus NPC | drop watch", e); } }
   const { watch, ...rest } = st;
-  await td.setFlag("world", FLAG, { ...rest, gone: true });
+  await writeState(td, { ...rest, gone: true });
   for (const c of G()?.combats ?? []) {
     const ids = [...(c.combatants ?? [])].filter((x) => (x.tokenId ?? x.token?.id) === td.id).map((x) => x.id);
     if (ids.length) { try { await c.deleteEmbeddedDocuments("Combatant", ids); } catch (e) { console.warn("Malus NPC | tracker", e); } }
@@ -240,9 +249,7 @@ export async function putAway(td, { by = "dm" } = {}) {
 // Coming back (section 7): the same token, its Wounds, Conditions and look kept.
 export async function bringBack(td, { by = "dm", hidden = false } = {}) {
   const { gone, ...rest } = stateOf(td) ?? {};
-  await td.unsetFlag?.("world", `${FLAG}.gone`);
-  await td.setFlag("world", FLAG, rest);
-  if (td.flags?.world?.[FLAG]) delete td.flags.world[FLAG].gone;
+  await writeState(td, rest);
   await td.update({ hidden: !!hidden }, { malusNpc: by, animate: false });
   noteBy(td.id, by);
   rosterSoon();
@@ -324,7 +331,7 @@ export async function setState(scene, who, patch = {}, { by = "dm", tokens: give
     const m = R.mergeState(p.state, { ...patch, ...(p.ownName && p.state?.group ? { group: null } : {}) }, { now, by });
     if (m.dropWatch) dropped.add(m.dropWatch);
     merged = merged ?? m;
-    await p.td.setFlag("world", FLAG, m.state);
+    await writeState(p.td, m.state);
   }
   for (const id of dropped) { try { await helperRun({ action: "watch", op: "remove", id }); } catch (e) { console.warn("Malus NPC | drop watch", e); } }
   const st = stateOf(tds[0]) ?? merged.state;
@@ -529,7 +536,11 @@ export function initNPC() {
   H.on("malusMeleeResolved", onMelee);
   H.on("canvasReady", () => { if (tableGM()) rosterSoon(true); });
   H.on("updateScene", (s, ch) => { if (ch?.active) shownAt.set(s.id, Date.now()); if (ch?.active && tableGM()) rosterSoon(true); });
-  H.on("updateUser", (u, ch) => { if ("viewedScene" in (ch ?? {}) && !u.isGM && tableGM()) rosterSoon(true); });
+  H.on("updateUser", (u, ch) => {
+    if (!("viewedScene" in (ch ?? {})) || u.isGM) return;
+    if (ch.viewedScene) shownAt.set(ch.viewedScene, Date.now());      // a map the players were pulled to is fresh too
+    if (tableGM()) rosterSoon(true);
+  });
   for (const s of G()?.scenes ?? []) for (const t of s.tokens ?? []) prevPos.set(t.id, { x: num(t.x), y: num(t.y) });
   if (tableGM()) rosterSoon(true);
   console.log(`Malus NPC | ready (${BUILD})`);

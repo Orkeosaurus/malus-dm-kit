@@ -954,7 +954,7 @@ async function pollDM() {
           const a = parseAttackLine(line), d = a ? null : parseDamageLine(line);
           if ((a || d) && !on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
           if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
-          if (a && !moved) { moved = true; try { await globalThis.MalusNPC?.ran?.(e.doSeq, 30000); } catch {} }
+          if (a && !moved) { moved = true; try { await globalThis.MalusNPC?.ran?.(e.doSeq, 60000); } catch {} }
           if (a) { await npcAttack(a, mode); continue; }
           if (d) { await namedDamage(d, mode); continue; }
           if (on) noteTestLine(line);
