@@ -300,7 +300,7 @@ class Marks(unittest.TestCase):
             r = cm.check_marks(C, {}, starts=starts, catalogue=cat)
             self.assertEqual(r["state"], "info")
             self.assertIn("mill (Old Mill)", r["detail"])
-            self.assertIn("made before marks (marked when next opened) (The Burrow)", r["detail"])
+            self.assertNotIn("The Burrow", r["detail"])
             self.assertNotIn("Built", r["detail"])
             self.assertIsNone(cm.check_marks(C, {}, starts=os.path.join(d, "none"), catalogue=cat))
         self.assertIn("marks", cm.ORDER)

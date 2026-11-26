@@ -186,3 +186,11 @@ test("move as the NPC movement build calls it: line answers start ok, by rides o
   const key = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "store room", key: true, line: true, by: "dm" });
   assert.match(key, /^ok: .*through .*the store room door/, key);
 });
+
+test("move with open opens the closed doors on the way, key a locked one, shut closes them behind", async () => {
+  const scene = makeScene(); world(scene);
+  await tok(scene, "Barkeep", 500, 600, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "store room", key: true, shut: true, line: true, by: "dm" });
+  assert.match(r, /^ok: .*through the store room door \(opened it and shut them behind\)/, r);
+  assert.equal(scene.walls.get("store").ds, 0);
+});

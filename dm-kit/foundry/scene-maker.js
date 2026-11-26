@@ -325,7 +325,7 @@ function placementMap(scene, rec, lib, P) {
   const spots = [...mk.spots, ...(rec?.spots ?? []).filter(x => !named.has(lc(x.name))).map(x => ({ name: x.name, at: fromImage(scene, x.at), kind: x.kind ?? null }))];
   return { bounds: { x: d.sceneX, y: d.sceneY, w: d.sceneWidth, h: d.sceneHeight }, size: gs, yards: scene.grid.distance || 2,
     walls, props, tokens, rooms: mk.rooms, areas: mk.areas, solids: mk.solids, spots,
-    ways: (rec?.ways_in ?? []).map(w => ({ name: w.name, at: fromImage(scene, w.at) })), marked: !!marks };
+    ways: (rec?.ways_in ?? []).map(w => ({ name: w.name, at: fromImage(scene, w.at) })), marked: !!marks && marks.furniture !== false };
 }
 // spots named in play (spot {name, at}): kept on the scene in yards from the map's top-left
 const playedSpots = scene => scene.getFlag("world", FLAG)?.named ?? [];
@@ -1090,8 +1090,10 @@ async function setBackground(scene, src) {
   if (lv) { await lv.update({ "background.src": src }); return; }
   await scene.update({ "background.src": src });
 }
-// a made place's marks for the placement engine: written by make; a place made before them gets them when next
-// opened, made again from its seed and kept only when the walls come out the same (token placement, 2026-11-26)
+// a made place's marks for the placement engine: written by make. A place made before them gets its rooms when next
+// opened, made again from its seed and kept only when the walls come out the same. Its furniture is not taken from the
+// remake (the first make's folk, rooms or size are not kept, and they change the furniture, not the walls), so it stays
+// "not marked: furniture is not known" (token placement, 2026-11-26).
 function madeMarks(D, made) {
   const k = made.k ?? 1, m = D.marksOf(made);
   return { rooms: m.rooms.map(r => ({ ...r, at: r.at.map(v => Math.round(v * k)) })),
@@ -1106,7 +1108,8 @@ async function marksForMade(scene) {
       purpose: f.make.purpose, now: f.make.now, seed: f.make.seed });
     const mine = scene.walls.filter(w => w.flags?.world?.[FLAG]?.made).length;
     if (made.error || made.walls.length + made.doors.length !== mine) { await scene.update({ [`flags.world.${FLAG}.marksTried`]: Date.now() }); return; }
-    await scene.update({ [`flags.world.${FLAG}.rec.marks`]: madeMarks(D, made) });
+    const m = madeMarks(D, made);
+    await scene.update({ [`flags.world.${FLAG}.rec.marks`]: { rooms: m.rooms, solid: [], areas: [], spots: [], furniture: false } });
   } catch (e) { console.warn("Scene Maker | marks for a made place", e); }
 }
 async function makePlace(a) {
@@ -1646,8 +1649,9 @@ switch (act) {
     // NPC tokens only, to anything cast's at takes; the token walks the route round walls, closed doors and furniture
     // (token placement, 2026-11-26). How far a foe may move in a Round, the pace and the doors on the way are the NPC
     // movement build's (#24, npc.js), which calls this with line: true (the answer starts "ok" when it moved; anything
-    // else is why not), by (who moved it: the moves carry the option malusNpc: by), way (a door or spot to go by),
-    // open: true (closed doors on the way may be passed: the walker opens them) and key (locked ones too).
+    // else is why not), by (who moved it: the moves and door changes carry the option malusNpc: by), way (a door or spot
+    // to go by), open: true (closed doors on the way are opened, in path order), key (locked ones too: unlocked and
+    // opened) and shut: true (closed again behind the walker).
     const scene = sceneFor(a.place);
     if (!scene) return "move: no scene";
     const want = [].concat(a.who ?? []).map(String);
@@ -1685,9 +1689,16 @@ switch (act) {
         lines.push(`${t.name} stays where it is: ${rt.why}.` + (a.line ? "" : rt.door ? ` Open it first (dm-helper door), or move with force: true.` : ` force: true puts it there anyway.`));
         continue;
       }
+      // with open or key, the closed doors on the way are opened first (a locked one only with key), in path order;
+      // shut: true closes them again behind the walker
+      const OPEN = CONST.WALL_DOOR_STATES?.OPEN ?? 1, SHUT = CONST.WALL_DOOR_STATES?.CLOSED ?? 0;
+      const opened = rt.doors.filter(x => x.ds !== OPEN).map(x => scene.walls.get(x.id)).filter(Boolean);
+      if (opened.length) await scene.updateEmbeddedDocuments("Wall", opened.map(w => ({ _id: w.id, ds: OPEN })), opt);
       const how = await walkToken(scene, t, rt.path, opt);
+      if (opened.length && a.shut === true) await scene.updateEmbeddedDocuments("Wall", opened.map(w => ({ _id: w.id, ds: SHUT })), opt);
       eng.moveToken(t.id, to);
-      done.push(`${t.name} ${how} ${rt.yards} yards to ${to.words}${rt.doors.length ? `, through ${rt.doors.map(x => x.name).join(", ")}` : ""}.${r.note ? ` ${r.note}.` : ""}`);
+      done.push(`${t.name} ${how} ${rt.yards} yards to ${to.words}${rt.doors.length ? `, through ${rt.doors.map(x => x.name).join(", ")}` : ""}` +
+        `${opened.length ? ` (opened ${opened.length === 1 ? "it" : "them"}${a.shut === true ? " and shut them behind" : ""})` : ""}.${r.note ? ` ${r.note}.` : ""}`);
     }
     if (a.line) return lines.length ? lines.join(" ") + (done.length ? ` (moved: ${done.join(" ")})` : "") : `ok: ${done.join(" ")}`;
     return `On "${scene.name}":\n${[...done, ...lines].join("\n")}`;

@@ -130,12 +130,10 @@ function prepare(map) {
   // ---- walls laid on the grid ----
   // roomWall: every cell a wall that stops feet passes through, doors included whatever their state: rooms are
   // bounded by walls and doors, so a room keeps its name when its door opens. stepWall: the same with open doors left
-  // out (where feet can go now). nearWall/nearDoor: cells whose centre is within a person's half-width of a wall, for
-  // routes. A diagonal run of touched cells still stops a 4-way flood.
-  const roomWall = new Uint8Array(N), stepWall = new Uint8Array(N), nearWall = new Uint8Array(N);
-  const doorAt = new Map(), nearDoor = new Map();
+  // out (where feet can go now). A diagonal run of touched cells still stops a 4-way flood.
+  const roomWall = new Uint8Array(N), stepWall = new Uint8Array(N);
+  const doorAt = new Map();
   const add = (m, k, v) => { const l = m.get(k); if (l) { if (!l.includes(v)) l.push(v); } else m.set(k, [v]); };
-  const RCLEAR = S * 0.3;
   for (const w of walls) {
     if (!w.move) continue;
     const [x1, y1, x2, y2] = w.c, L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(L / (cs / 4)));
@@ -145,21 +143,36 @@ function prepare(map) {
       roomWall[k] = 1;
       if (w.door) add(doorAt, k, w.idx); else stepWall[k] = 1;
     }
-    const i0 = Math.max(0, Math.floor((Math.min(x1, x2) - RCLEAR - B.x) / cs)), i1 = Math.min(nx - 1, Math.floor((Math.max(x1, x2) + RCLEAR - B.x) / cs));
-    const j0 = Math.max(0, Math.floor((Math.min(y1, y2) - RCLEAR - B.y) / cs)), j1 = Math.min(ny - 1, Math.floor((Math.max(y1, y2) + RCLEAR - B.y) / cs));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const k = j * nx + i;
-      if (segDist(centre(k), w.c) >= RCLEAR) continue;
-      if (w.door) add(nearDoor, k, w.idx); else nearWall[k] = 1;
-    }
   }
   const stepBlocked = k => stepWall[k] === 1 || (doorAt.get(k) ?? []).some(i => walls[i].ds !== OPEN);
-  // furniture for routes: a cell whose centre is on a solid or close to it
-  const nearSolid = new Uint8Array(N), SCLEAR = S * 0.2;
-  for (const s of solids) {
-    const i0 = Math.max(0, Math.floor((s.box.x0 - SCLEAR - B.x) / cs)), i1 = Math.min(nx - 1, Math.floor((s.box.x1 + SCLEAR - B.x) / cs));
-    const j0 = Math.max(0, Math.floor((s.box.y0 - SCLEAR - B.y) / cs)), j1 = Math.min(ny - 1, Math.floor((s.box.y1 + SCLEAR - B.y) / cs));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * nx + i; if (polyDist(centre(k), s.poly) < SCLEAR) nearSolid[k] = 1; }
+  // for routes, by the walker's size: nearWall/nearDoor, cells whose centre is too close to a wall or a door's frame for
+  // it (a person 0.3 of a square, a 2-square horse 0.6: it needs a doorway over a square wide), and nearSolid, cells
+  // on furniture or too close to it
+  const clearMemo = new Map();
+  function clearFor(size) {
+    const key = Math.max(1, Math.round(Number(size) * 2) / 2);
+    if (clearMemo.has(key)) return clearMemo.get(key);
+    const RCLEAR = S * 0.3 * key, SCLEAR = S * 0.2 * key;
+    const nearWall = new Uint8Array(N), nearDoor = new Map(), nearSolid = new Uint8Array(N);
+    for (const w of walls) {
+      if (!w.move) continue;
+      const [x1, y1, x2, y2] = w.c;
+      const i0 = Math.max(0, Math.floor((Math.min(x1, x2) - RCLEAR - B.x) / cs)), i1 = Math.min(nx - 1, Math.floor((Math.max(x1, x2) + RCLEAR - B.x) / cs));
+      const j0 = Math.max(0, Math.floor((Math.min(y1, y2) - RCLEAR - B.y) / cs)), j1 = Math.min(ny - 1, Math.floor((Math.max(y1, y2) + RCLEAR - B.y) / cs));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const k = j * nx + i;
+        if (segDist(centre(k), w.c) >= RCLEAR) continue;
+        if (w.door) add(nearDoor, k, w.idx); else nearWall[k] = 1;
+      }
+    }
+    for (const s of solids) {
+      const i0 = Math.max(0, Math.floor((s.box.x0 - SCLEAR - B.x) / cs)), i1 = Math.min(nx - 1, Math.floor((s.box.x1 + SCLEAR - B.x) / cs));
+      const j0 = Math.max(0, Math.floor((s.box.y0 - SCLEAR - B.y) / cs)), j1 = Math.min(ny - 1, Math.floor((s.box.y1 + SCLEAR - B.y) / cs));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * nx + i; if (polyDist(centre(k), s.poly) < SCLEAR) nearSolid[k] = 1; }
+    }
+    const out = { nearWall, nearDoor, nearSolid };
+    clearMemo.set(key, out);
+    return out;
   }
 
   // ---- rooms: a 4-way flood over the cells no wall or door passes through ----
@@ -330,7 +343,7 @@ function prepare(map) {
     const k0 = startCell(anchor), home = regionAt(anchor);
     const { D, order } = reach(k0, Math.round((o.maxSq ?? 24) * 4));
     let cand = [];
-    const lat = size % 2 === 1 ? 2 : 2;                  // a half square lattice
+    const lat = 2;                                       // candidates on a half-square lattice
     if (!o.spread && !free(anchor, size, o).length && (o.region == null || regionAt(anchor) === o.region) && (!o.poly || inPoly(anchor, o.poly))) cand.push({ x: anchor.x, y: anchor.y, k: k0 });
     for (const k of order) {
       const i = k % nx, j = (k / nx) | 0;
@@ -404,6 +417,7 @@ function prepare(map) {
         }
     }
     const doorOk = i => { const w = walls[i]; return w.ds === OPEN || (o.throughClosed && (w.ds !== LOCKED || o.key)); };
+    const { nearWall, nearDoor, nearSolid } = clearFor(size);
     const blocked = k => nearWall[k] === 1 || (!o.ignoreSolids && nearSolid[k] === 1) || blockerCells.has(k) || (nearDoor.get(k) ?? []).some(i => !doorOk(i));
     const nearestOpen = (p, R) => {
       const k = cell(p.x, p.y);
@@ -665,7 +679,8 @@ function prepare(map) {
     if (sp.seats?.length) return sp.seats.filter(q => near(q, S * 0.5) > 0).length;
     return near(sp.at, S * 1.2);
   }
-  const capOf = sp => sp.seats?.length ?? Number(sp.cap ?? 1);
+  // a spot with no kind (a catalogue's named point) holds any number round it; one with a kind holds its cap, else 1
+  const capOf = sp => sp.seats?.length ?? (sp.cap != null ? Number(sp.cap) : sp.kind ? 1 : Infinity);
   // up to k points at a spot: its free seats, the spot itself for a bed or a stall, else free ground round it
   function spotPoints(sp, k, size, o) {
     const room = Math.max(0, capOf(sp) - occupants(sp, o.ignore));
@@ -685,6 +700,8 @@ function prepare(map) {
     if (["bed", "stall"].includes(sp.kind)) return free(sp.at, size, { ...o, onFurniture: true }).length ? [] : [{ ...sp.at, r: size * S / 2 }];
     return nearestFree(sp.at, k, size, { ...o, region: regionAt(sp.at), maxSq: 2.5 }).map(p => ({ ...p, r: size * S / 2 }));
   }
+  // one point for anything resolve() gives: a spot's own point, a door's middle, an area's centre
+  const pointOf = t => (!t || t.error) ? null : t.p ?? t.spot?.at ?? (t.door ? doorGeo(t.door).mid : null) ?? (t.poly ? polyCentre(t.poly) : null);
   // what `at` names: a spot, a room, an area, a way in, a door, a token, out of sight, an edge, the centre or yards
   function resolve(at, req) {
     if (at == null) return null;
@@ -787,7 +804,8 @@ function prepare(map) {
         const g = resolve("gate", o.req);
         if (!g || g.error) return null;
         if (g.type === "door") return doorPoints(g.door, k, size, o);
-        return nearestFree(g.p ?? polyCentre(g.poly), k, size, { ...o, poly: g.poly });
+        if (g.type === "spot") return spotPoints(g.spot, k, size, o);
+        return nearestFree(pointOf(g), k, size, { ...o, poly: g.poly });
       }
       const target = word === "door" && o.req?.of ? resolveDoor(o.req.of, o.req) : (ways[0] ? resolveDoor(ways[0].name, o.req) : null);
       if (!target || target.error) return ways[0] ? nearestFree(ways[0].at, k, size, o) : null;
@@ -824,7 +842,7 @@ function prepare(map) {
     return out;
   }
   const roleOf = (roles, name) => {
-    const n = lc(name), sing = n.replace(/(?<!s)s$/, "").replace(/ies$/, "y");
+    const n = lc(name), sing = /ies$/.test(n) ? n.replace(/ies$/, "y") : n.replace(/(?<!s)s$/, "");
     for (const [key, r] of Object.entries(roles ?? {})) {
       if (key.startsWith("_")) continue;
       const names = [key, ...(r.aliases ?? [])].map(lc);
@@ -858,7 +876,7 @@ function prepare(map) {
     if (target && (target.type === "spot")) {
       pts = spotPoints(target.spot, n, size, base);
       if (pts.length < n) {
-        if (pts.length || capOf(target.spot) > 0) notes.push(`${target.spot.name}: room for ${pts.length} more`);
+        if (Number.isFinite(capOf(target.spot))) notes.push(`${target.spot.name}: room for ${pts.length} more`);
         pts.push(...nearestFree(target.spot.at, n - pts.length, size, { ...base, taken: [...base.taken, ...pts], region: regionAt(target.spot.at), spread: false, maxSq: 10 }));
       }
     } else if (target && (target.type === "room" || target.type === "area")) {
@@ -871,11 +889,13 @@ function prepare(map) {
       pts = doorPoints(target.door, n, size, base);
     } else if (target && target.type === "unseen") {
       const ofT = req.of ? resolve(req.of, req) : null;
-      const region2 = ofT && !ofT.error ? (ofT.region ?? regionAt(ofT.p)) : null;
-      pts = unseen(req.pcs ?? [], { ...base, n, size, region: region2, anchor: ofT && !ofT.error ? ofT.p : undefined });
+      if (ofT?.error) return { error: ofT.error, points: [] };
+      const ofP = pointOf(ofT);
+      const region2 = ofT ? (ofT.region ?? (ofP ? regionAt(ofP) : null)) : null;
+      pts = unseen(req.pcs ?? [], { ...base, n, size, region: region2, anchor: ofP ?? undefined });
       if (!pts.length) return { error: `nowhere${ofT && !ofT.error ? ` in ${ofT.name}` : " here"} is out of every PC's sight`, points: [] };
     } else if (target) {
-      pts = nearestFree(target.p, n, size, { ...base, spread: false, ignore: new Set([...(req.ignore ?? []), ...(target.around ? [] : [])]) });
+      pts = nearestFree(target.p, n, size, { ...base, spread: false });
     } else if (role) {
       const miss = fromWants(role.wants, true);
       if (pts.length < n) fromWants(role.else, false);

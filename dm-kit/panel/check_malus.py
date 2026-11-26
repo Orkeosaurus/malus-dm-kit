@@ -678,12 +678,9 @@ def check_marks(c, st, starts=None, catalogue=None):
             continue
         flag = ((sc.get("flags") or {}).get("world") or {}).get("sceneMaker") or {}
         mid = flag.get("map")
-        if not flag.get("place") or not mid or mid.startswith("built:"):
-            continue
-        if mid.startswith("made:"):
-            if not (flag.get("rec") or {}).get("marks"):
-                unmarked.setdefault("made before marks (marked when next opened)", []).append(sc.get("name") or "?")
-        elif mid in marked and not marked[mid]:
+        if not flag.get("place") or not mid or mid.startswith(("built:", "made:")):
+            continue                     # built and made places carry their own marks
+        if mid in marked and not marked[mid]:
             unmarked.setdefault(mid, []).append(sc.get("name") or "?")
     name = "Map marks"
     if not unmarked:

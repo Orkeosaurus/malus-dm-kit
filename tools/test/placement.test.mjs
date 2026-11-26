@@ -360,3 +360,25 @@ test("furniture that says what it is for makes its own stand spots (made and bui
   assert.deepEqual([s.points[0].x, s.points[0].y], [O + 900, O + 500]);
   assert.equal(eng.findings().length, 0);
 });
+
+test("review fixes: out of sight of a spot or a door, a gate that is a spot, plural -ies roles, open spots, big walkers", () => {
+  const eng = E.prepare(inn());
+  const a = eng.place({ at: "out of sight", of: "behind the bar", pcs: PCS }, ROLES);
+  assert.ok(!a.error || /out of every PC's sight/.test(a.error));
+  const b = eng.place({ at: "out of sight", of: "the store room door", pcs: PCS }, ROLES);
+  assert.ok(!b.error || /out of every PC's sight/.test(b.error));
+  const m = inn(); m.ways = []; m.spots.push({ name: "the gatepost", at: P(1850, 900) });
+  const g = E.prepare(m).place({ role: "guard" }, ROLES);
+  assert.equal(g.points.length, 1);
+  const p = E.prepare(inn()).place({ role: "ponies", n: 2, size: 2, side: "neutral" }, ROLES);
+  assert.doesNotMatch(p.note, /no role/);
+  assert.ok(p.points.every(q => inside(q, rect(1610, 310, 580, 480))), "ponies in the pen");
+  const m2 = inn(); m2.spots.push({ name: "the yard middle", at: P(1200, 1300) });
+  const y = E.prepare(m2).place({ at: "the yard middle", n: 4 }, ROLES);
+  assert.equal(y.points.length, 4);
+  assert.doesNotMatch(y.note, /room for/);
+  // a two-square horse cannot walk through a one-square door; a person can
+  const e2 = E.prepare(inn());
+  assert.equal(e2.route(P(500, 600), P(650, 1150), 1).ok, true);
+  assert.equal(e2.route(P(500, 600), P(650, 1150), 2).ok, false);
+});
