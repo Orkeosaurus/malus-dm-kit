@@ -454,3 +454,13 @@ found by its speaker alias. The line still says "lost 0 Wounds to Bleeding (0 le
   transcript (and sees a move on the counter), and waits for the rounds to end before it sweeps (the sweep had taken the
   Bleeding off mid-round, so that round's line said "Bleeding 1 -> 0"). In `test-round-end.mjs`, RE Down's death roll
   clotted its only Bleeding in round 1 (Rolled99), so no card came in round 2; check 5 now reads the round 1 card then.
+
+## What Build 2's third PC step found (2026-11-26, at d588348)
+
+`test-round-end.mjs` passed every check. `test-counter.mjs` passed 55 and failed 2, both check 1's "on it" reads: the test
+looked at the counter the moment it was made, before its people were put on it a moment later (the counter's line,
+read just after, names both). Check 1 now waits for them, as check 8 does. Check 8 passed: the DM gave the cost in a
+`> ` line in its first reply ("Bleeding costs 1 Wound each round ... Gundrik has 2 of 14 left ... a 10% chance of
+death each round"), asked, and moved the rounds in its second; the clock moved 18 s for three rounds. World backups
+`malus-20261126-230619` and `malus-20261126-231026`. No module file changed after it, so step 4 runs check 1 to 3 only
+(`--only 1`).

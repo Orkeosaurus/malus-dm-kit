@@ -315,7 +315,8 @@ try {
     const t = await t0();
     const r1 = await res(`> Do: condition ${N.bleed}, Bleeding`);
     check(ok(r1), `1. "> Do: condition ${N.bleed}, Bleeding" ran`, r1);
-    const c1 = await inPage(waitCounter, { ...isOpen, ms: 8000 });
+    // the encounter is made first and its people put on it a moment later (PC step 3, 2026-11-26): wait for them
+    const c1 = await inPage(waitCounter, { ...isOpen, has: N.bleed, ms: 8000 });
     const L1 = await lookSince(t);
     sayLook("1", L1);
     check(!!c1 && c1.started && c1.round === 1 && c1.counter?.by === "code", "1. a counter opened by itself on the players' scene, at round 1", c1);
