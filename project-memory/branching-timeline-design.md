@@ -24,7 +24,7 @@ it is".
    "nothing replaces a cancelled event".
 Left out: the party making an event bigger; a "what if" look ahead for the DM.
 
-**Worked out in the design (ours; told to Dustin with the brief, he answered "ok" 2026-11-26 6:43 PM ET, so they stand, don't re-ask):** strength criteria (source says it
+**Worked out in the design (ours; told to Dustin with the brief, change on his word):** strength criteria (source says it
 follows / same named figure or thing / same force and region within five years); a lean's effect is written on it
 (`smaller` usual); a weakened target rolls one strength lower; a move in time alone fires no lean; later = the lean's days
 or 100; at most one size down; the same seed always gives the same roll; done, pre-start, adventure events never change;
