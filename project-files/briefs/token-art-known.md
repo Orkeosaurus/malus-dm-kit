@@ -4,7 +4,7 @@ Design thread: "Update token art when strangers become known", 2026-11-20 (Fable
 Build on Opus, in the repo (workflow rule 8), then the PC step.
 Status: **BUILD 1 DONE: PC step PASSED in Foundry 2026-11-20 at c518a1f (every check of
 `dm-kit/build-test/token-looks/test-looks.mjs --sandbox`; the sweep ran in both spaces; test scenes binned).
-Build 2 BUILT 2026-11-26 in the cloud (thread "more", token art Build 2), pushed to main, PC step owed (`test-looks.mjs --sandbox`, section 4b).** Thread "Update token art
+Build 2 DONE: PC step PASSED 2026-11-26 at dac7aff (contains f5ceaba; `test-looks.mjs --sandbox` 41 PASS 0 FAIL, section 4b included; `--cleanup` binned the test docs; `--sweep dry` 0 to change in both spaces, no named strangers on any map).** Thread "Update token art
 when strangers become known". Not changed by Build 1: a token cast with no card (a crowd, a hireling with no card,
 a lone `as` stranger) still wears its actor's picture, the Core Human's silhouette included. **Answered 2026-11-21 (#42):
 "dont do question marks. just use token images": no NPC token wears a question mark any more, a hidden face included
