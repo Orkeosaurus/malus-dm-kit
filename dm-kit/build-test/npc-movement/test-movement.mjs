@@ -84,6 +84,11 @@ async function sceneSetup(a) {
   let s = P.byName(a.T);
   if (!s) { out.open = await P.SM({ action: "open", place: a.T, map: "seven-rays-inn", time: "day", season: "spring", go: false, card: false, mood: null }); s = P.byName(a.T); }
   if (!s) return { error: `the test scene was not made: ${out.open}` };
+  // a rerun starts clean: the last run's own tokens (zz ..., on this test scene only) are taken off, so names and
+  // counts are as the checks expect
+  const old = s.tokens.filter((t) => /^zz /.test(t.name)).map((t) => t.id);
+  if (old.length) await s.deleteEmbeddedDocuments("Token", old);
+  out.cleared = old.length;
   const was = s.getFlag("world", "movementTest")?.was ?? a.was ?? null;
   await s.update({ "flags.world.movementTest": { was }, navigation: false });
   const d = s.dimensions, gs = d.size;
