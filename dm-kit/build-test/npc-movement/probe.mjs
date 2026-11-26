@@ -243,7 +243,13 @@ const B = await inPage(async ({ SCENE, WALKER }) => {
       callMs: Math.round(t1 - t0), totalMs: Math.round(t2 - t0) });
   };
   const place = async (x, y) => { await tok().update({ x, y }, { animate: false }); await sleep(300); };
-  const opts = (speed, extra = {}) => ({ method: "api", showRuler: false, autoRotate: false, animation: { movementSpeed: speed }, ...extra });
+  // malusNpc: does a custom option reach the update operation (and so the hooks), to tell the DM's own moves apart?
+  const opts = (speed, extra = {}) => ({ method: "api", showRuler: false, autoRotate: false, animation: { movementSpeed: speed }, malusNpc: "probe", ...extra });
+  const upd = [];
+  const uid = Hooks.on("updateToken", (doc, changes, options, userId) => {
+    if (doc.id === td.id && ("x" in changes || "y" in changes)) upd.push({ malusNpc: options?.malusNpc ?? null, keys: Object.keys(options ?? {}).slice(0, 30),
+      movementKeys: Object.keys(options?.movement?.[doc.id] ?? {}).slice(0, 30), userId });
+  });
 
   // 1. a clear 20-yard walk (1000 px) at 4 grid sizes a second: expect about 2.5 s
   await timed("1. clear 20 yd walk at speed 4", () => tok().move([{ x: 1450, y: 450 }], opts(4)));
@@ -291,6 +297,8 @@ const B = await inPage(async ({ SCENE, WALKER }) => {
       clear: !!backend.testCollision({ x: 200, y: 500 }, { x: 1200, y: 500 }, { type: "move", mode: "any" }) } : "no backend";
   } catch (e) { out.collides = "threw " + e.message; }
   Hooks.off("moveToken", hid);
+  Hooks.off("updateToken", uid);
+  out.updateHook = upd.slice(0, 3);
   out.hook = seen.slice(0, 4);
   out.hookCount = seen.length;
   out.self = game.user.id;
@@ -314,6 +322,7 @@ else {
   check(s[9] && near(s[9].x, 950), "B9. a hidden token walks", s[9]);
   info(`B10. measure: ${JSON.stringify(B.measure)}; B11. path finder ${B.findPath}, collision ${JSON.stringify(B.collides)}`);
   info(`B. moveToken hook fired ${B.hookCount} times; first: ${JSON.stringify(B.hook?.[0])?.slice(0, 1500)}`);
+  info(`B. updateToken hook options (does a custom malusNpc option reach it?): ${JSON.stringify(B.updateHook)?.slice(0, 1500)}`);
 }
 
 const C = await inPage(cleanup, { SCENE, WALKER });
