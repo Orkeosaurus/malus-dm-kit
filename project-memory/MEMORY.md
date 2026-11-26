@@ -14,7 +14,7 @@
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm". See map-maker-design.md
 - REGION TRAVEL (Dustin, 2026-11-20): Builds 1, 2 LIVE (PASSED e56a443, 2e27370); spec #20. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
-- TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 BUILT 11-26, PC step owed (spec #22). NO QUESTION MARKS (#42, Dustin 11-21): PASSED and LIVE 20e5767 (11-24), #42 closed. See token-art-known-design.md, token-art-known-build.md, no-question-marks.md
+- TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 later (spec #22). NO QUESTION MARKS (#42, Dustin 11-21): PASSED and LIVE 20e5767 (11-24), #42 closed. See token-art-known-design.md, token-art-known-build.md, no-question-marks.md
 - Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
 - 2026-11-17: hirelings allowed per Up in Arms; DM has "Think ahead and keep it lively" (incidental improv OK, book rule wins). See dm-helper-clocks-and-wages.md
@@ -62,7 +62,7 @@
 - DM IN NORMAL CHAT (don't re-ask): spec #25; B3 live; B1, B2 queued. See dm-in-chat-design.md
 - SESSION OPENING (don't re-ask): #27 LIVE, PC step PASSED 904cf07 11-23; theme = Barry Lyndon Sarabande (Dustin 11-23 "pick one", Claude's pick), live, proven with sound 11-24; Dustin 11-24 "yes" to the piece and its level, thread closed on his word. See session-opening-design.md, session-opening-build.md
 - MINIMIZED GAMEMASTER WINDOW (#52) FIXED 11-24: the narrator module's timers run on a worker clock (clock.js; new files import timers from it); PASSED c60af6a; real-fight check owed. See hidden-window-clock.md
-- HANDOUTS (don't re-ask): spec #28; Build 1 BUILT 11-26 on branch claude/project-thread-2grtsq (7841f1e), not on main, PC step owed; B2, B3 not started. See handouts-design.md, handouts-build.md
+- HANDOUTS (don't re-ask): spec #28; Build 1 PASSED and LIVE 11-26 (92000ba, PC at 91519ad); B2, B3 not started. See handouts-design.md, handouts-build.md
 - WORLD TIMELINE (don't re-ask): spec #30; data pushed, engine half held; Dustin never reviews the data (spoilers). Branching #45: Fable design, round 1 sent 11-26 (branching-timeline-design.md). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
