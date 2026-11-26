@@ -4,6 +4,7 @@
 // (node dm-kit/build-test/reload-gm/reload-gm.mjs --if-stale; watch.js posts the game date now):
 //   node dm-kit/build-test/do-lines/test-notes.mjs              checks 1 to 5 (about 9 sandbox DM turns, 15 minutes)
 //   node dm-kit/build-test/do-lines/test-notes.mjs --only 1,3   only those checks (0, the set-up, always runs)
+//   (check 4 needs a turn before it: run it as --only 2,4, never --only 4 alone)
 //   node dm-kit/build-test/do-lines/test-notes.mjs --no-new     without starting a fresh sandbox conversation
 //   node dm-kit/build-test/do-lines/test-notes.mjs --keep       no sandbox reset at the end
 // It reloads the hidden Claude login first, so that page runs the deployed watch.js and do.js (--no-reload: not).
