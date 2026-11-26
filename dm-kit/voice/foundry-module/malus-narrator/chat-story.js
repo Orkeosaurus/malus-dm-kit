@@ -41,7 +41,7 @@ function playerScenes(mode) {
     .map((s) => ({ id: s.id, tokens: s.tokens.filter((t) => !t.hidden).map((t) => ({ id: t.id, name: t.name, actorName: t.actor?.name })) }));
 }
 
-async function postReply(entry, index, mode) {
+async function postReply(entry, index, mode, { whisper } = {}) {
   posted.add(entry.clip);
   const scenes = playerScenes(mode);
   for (const m of storyMessages(entry)) {
@@ -54,7 +54,7 @@ async function postReply(entry, index, mode) {
     }
     try {
       await ChatMessage.create({ speaker, style: IC(), content: `<div class="malus-dm-story">${m.html}</div>`,
-        flags: { world: storyFlags(entry, m, { mode, index }) } }, opts);
+        ...(whisper ? { whisper } : {}), flags: { world: storyFlags(entry, m, { mode, index }) } }, opts);
     } catch (e) { console.warn("Malus DM | story message", e); }
   }
 }
@@ -78,9 +78,11 @@ const queuePull = (mode) => {
   chains[mode] = (chains[mode] ?? Promise.resolve()).then(() => pull(mode)).catch(() => {});   // bridge down: next time
 };
 
+// every GM window (the hidden Claude login too, when nobody else is GM) is ready to post; only the table GM does
 function initPoster() {
-  if (!game.user.isGM || game.user.name === "Claude") return;
+  if (!game.user.isGM) return;
   for (const m of game.messages) { const c = m.flags?.world?.malusDM?.clip; if (c) posted.add(c); }
+  Hooks.on("createChatMessage", (m) => { const c = m.flags?.world?.malusDM?.clip; if (c) posted.add(c); });   // another GM's posts
   if (typeof EventSource !== "undefined") {
     const es = new EventSource(`${BRIDGE}/events`);      // reconnects by itself when the bridge restarts
     es.addEventListener("reply", (ev) => { try { queuePull(JSON.parse(ev.data).mode); } catch {} });
@@ -128,9 +130,24 @@ export function hearWhisper(w) {
   Q.add({ id: `wh:${w.id}`, reply: `wh:${w.id}`, t: w.t ?? Date.now(), clips: w.clips });
 }
 
+// play these clips again now, on this computer only (the panel's play buttons and Replay): [src]
+export function hearAgain(clips) {
+  if (!clips?.length || game.user.name === "Claude") return;
+  Q.again({ id: `again:${Date.now()}:${Math.random()}`, reply: `again:${Date.now()}`, t: Date.now(), clips });
+}
+
+// the clips of a /state history entry: a DM reply's voiced beats, an opening's one clip
+export function entryClips(e) {
+  if (!e?.clip) return [];
+  if (!Array.isArray(e.beats)) return [VOICE + e.clip + ".mp3"];
+  const idx = Array.isArray(e.voiced) ? e.voiced : e.beats.map((b, i) => (String(b?.say ?? "").trim() ? i : -1)).filter((i) => i >= 0);
+  return idx.map((i) => `${VOICE}${e.clip}-b${i}.mp3`);
+}
+
 // ---------- the sound lock, and each login's sound state for the Gamemaster window ----------
 const sounds = new Map();         // on the GM windows: user id -> {name, locked, on, t}
-const myState = () => ({ id: game.user.id, name: game.user.name, locked: !!game.audio?.locked, on: voiceOn() });
+const myState = () => ({ id: game.user.id, name: game.user.name, locked: !!game.audio?.locked, on: voiceOn(), quiet: quiet(),
+  playing: Q.status().playing });
 const tell = () => { try { game.socket.emit(CHANNEL, { voiceState: myState() }); } catch {} if (game.user.isGM) sounds.set(game.user.id, { ...myState(), t: Date.now() }); };
 
 let banner = null;
@@ -184,7 +201,7 @@ function addPlayButton(msg, el) {
   a.className = "mdm-hear";
   a.title = "Hear this again (only you)";
   a.innerHTML = '<i class="fas fa-play"></i>';
-  a.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); Q.again({ id: `again:${msg.id}:${Date.now()}`, reply: `again:${msg.id}`, t: Date.now(), clips: clipsOf(f) }); };
+  a.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); hearAgain(clipsOf(f)); };
   head.appendChild(a);
 }
 
@@ -192,7 +209,7 @@ const CSS = `
   .malus-dm-story p{margin:0 0 4px}
   .malus-dm-story .mdm-chat-rules{display:block;font-family:monospace;font-size:11px;opacity:.75}
   .chat-message .mdm-hear{margin-left:6px;opacity:.6;cursor:pointer}.chat-message .mdm-hear:hover{opacity:1}
-  #malus-voicebar{position:fixed;bottom:6px;right:calc(var(--sidebar-width, 300px) + 24px);z-index:70;display:flex;gap:4px;align-items:center;
+  #malus-voicebar{position:fixed;bottom:44px;right:calc(var(--sidebar-width, 300px) + 24px);z-index:70;display:flex;gap:4px;align-items:center;
     background:#1d1a16e0;color:#eadfc8;border:1px solid #7a6440;border-radius:8px;padding:2px 6px;font-size:12px}
   #malus-voicebar button{width:auto;flex:0 0 auto;line-height:18px;padding:0 6px;font-size:12px}
   #malus-sound-banner{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:100;background:#7a1e12;color:#fff;
@@ -218,14 +235,17 @@ export function initChatStory() {
     build: "dm-in-chat B1 2026-11-26",
     status: () => Q.status(),
     hush: () => Q.hush(), skip: () => Q.skip(), hushAll,
-    // each active login's sound, for Check Malus (health.js) and the PC step: [{name, locked, on}]
+    // each active login's sound, for Check Malus (health.js) and the PC step: [{name, locked, on, quiet, playing}]
+    // (as each login last told it: ask() first for a fresh answer)
+    ask: () => { try { game.socket.emit(CHANNEL, { voiceAsk: true }); } catch {} tell(); },
     sounds: () => game.users.filter((u) => u.active && u.name !== "Claude").map((u) => {
       const s = sounds.get(u.id);
-      return { name: u.name, locked: s ? !!s.locked : null, on: s ? !!s.on : null };
+      return { name: u.name, locked: s ? !!s.locked : null, on: s ? !!s.on : null, quiet: s ? !!s.quiet : null, playing: s?.playing ?? null };
     }),
     postNow: () => MODES.forEach(queuePull),
-    // for the PC step (dm-kit/build-test/dm-in-chat/): post a made-up reply as the table GM's window would
-    postEntry: (entry, index, mode = "tutorial") => postReply(entry, index, mode),
+    // for the PC step (dm-kit/build-test/dm-in-chat/): post a made-up reply as the table GM's window would, whispered to
+    // the test's own logins (whisper: [user ids]) so nobody else's chat holds it
+    postEntry: (entry, index, mode = "tutorial", whisper) => postReply(entry, index, mode, { whisper }),
   };
   console.log("Malus DM | chat story ready");
 }

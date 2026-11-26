@@ -450,7 +450,6 @@ class FakeDM(bridge.DM):
         self.busy, self.status = False, "ready"
         self.turn_kind = self.turn_whisper = None
         self.turn_done = threading.Event()
-        self.story_box = False
         self.ready = types.SimpleNamespace(tick=lambda now: [], cur=None, player_note=lambda: "", view=lambda now: None,
                                            is_open=lambda: False)
         self.turns, self.composed, self.fed = [], [], []

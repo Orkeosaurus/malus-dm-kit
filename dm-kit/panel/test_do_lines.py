@@ -393,10 +393,7 @@ class BridgeBase(unittest.TestCase):
         bridge.DO_STATS.clear()
         self.dm = bridge.DM("tutorial")
         self.dm.state["session_id"] = "s1"
-        self.spoken = []
         self.dm._render_beats = lambda clip, beats: None
-        self.dm.play_beat = lambda i, b: self.spoken.append(i)
-        self.dm.play_whole = lambda i: self.spoken.append(i)
         self.dm.feed = lambda *a, **k: None
         self.hand = None
 
@@ -495,7 +492,7 @@ class TestBridgeCut(BridgeBase):
         self.start_hand()
         self.run_turn("alert", [assistant(TXT("> Do: hide Bandit 2\n> (quiet)")), RESULT])
         self.assertEqual(self.table_text(), "")
-        self.assertEqual(self.spoken, [])
+        self.assertFalse([e for e in self.dm.state["history"] if e["role"] == "dm"])   # nothing goes to the chat
         self.assertTrue(until(lambda: len(self.log_lines()) == 1))
 
     def test_a_handover_turns_lines_never_run(self):

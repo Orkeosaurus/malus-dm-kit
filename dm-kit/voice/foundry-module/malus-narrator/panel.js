@@ -1,8 +1,8 @@
 // Malus Narrator: "Talk to the DM" panel.
 // Talks to the Malus DM bridge (panel\bridge.py) on this PC, which runs Claude Code as the GM.
 const BRIDGE = "http://127.0.0.1:30777";
-import { setTimeout, setInterval, clearTimeout, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { pcOf, pcNameOf, tutorialCopyOf, gmPCPlayerOnline, isPC } from "./party.js";
+import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { pcOf, pcNameOf, tutorialCopyOf, isPC } from "./party.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
@@ -17,12 +17,11 @@ import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes
 import { isRoundEndTest } from "./round-end.js";
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, waitingLine } from "./typing.js";
+// the DM's voice plays on each login from its own queue (issue #25 Build 1): the panel's play buttons use it
+import { hearAgain, entryClips } from "./chat-story.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
-// The player of the PC played from the GM window is on their own player login on this PC while
-// the GM login stays open: the GM window keeps running the table but stays quiet, so the voice is heard once.
-const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
 // One-click tests. Skills are looked up on the sheet by name when clicked.
 const QUICK = [
   { label: "Attack", weapon: "Hand Weapon" },
@@ -122,7 +121,7 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
     }
     if (q && q.to === game.user.id) {
       // only the bridge's own calls, only from a logged-in user of this world
-      if (!/^\/(state|say|new|replay|stop-voice|play-beat|rules|bug|ready|typing)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
+      if (!/^\/(state|say|new|stop-voice|rules|bug|ready|typing)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
       // a rules question, a bug report or a ready check answer: the sender is whoever sent it over the socket, never what the body says
       if (/^\/(rules|bug|ready)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
       // from a player's computer a ready check can only be answered (ready.js); the GM windows start and close it
@@ -154,8 +153,6 @@ function syncMode() {
   el.querySelector("header h3").textContent = shownMode === "tutorial" ? "Talk to the DM: Sandbox" : "Talk to the DM";
   el.querySelector(".mdm-log").innerHTML = "";
   count = 0;
-  primed = false;
-  vnClose();
   pending = []; drawPending();
   const other = el.querySelector(".mdm-rolls select.mdm-other");
   if (other) while (other.options.length > 1) other.remove(1);   // re-list skills for the right sheet
@@ -177,18 +174,13 @@ function render(text) {
   }).join("");
 }
 
-// markdown for the first n beats of a DM reply (the log only shows what the dialogue box has reached)
-const beatsText = (beats, n) => beats.slice(0, n).map((b) =>
-  (b.speaker ? `{${b.speaker}} ${b.text}` : b.text) + (b.rules ? "\n" + b.rules.split("\n").map((r) => "> " + r).join("\n") : "")
-).join("\n\n");
-
-function fillEntry(div, e, upto) {
-  div.innerHTML = render(upto === undefined || !e.beats ? e.text : beatsText(e.beats, upto));
+function fillEntry(div, e) {
+  div.innerHTML = render(e.text);
   const b = document.createElement("button");
   b.className = "mdm-replay";
-  b.title = "Replay this";
+  b.title = "Hear this again (only you)";
   b.innerHTML = '<i class="fas fa-play"></i>';
-  b.onclick = () => replay(Number(div.dataset.index));
+  b.onclick = () => hearAgain(entryClips(e));
   div.prepend(b);
 }
 
@@ -197,7 +189,7 @@ function addEntry(e, index) {
   const div = document.createElement("div");
   div.className = `mdm-entry mdm-${e.role}`;
   div.dataset.index = index;
-  if (e.role === "dm" || e.role === "opening") fillEntry(div, e);   // the session opening (bridge.py, opening.py): in the log, never the dialogue box
+  if (e.role === "dm" || e.role === "opening") fillEntry(div, e);   // the session opening (bridge.py, opening.py) too
   else if (e.private && e.folded) {   // a GM login: another player's private message, folded away (private.js)
     div.classList.add("mdm-private");
     div.innerHTML = `<p class="mdm-w-folded"><i class="fas fa-eye-slash"></i> ${esc(e.who ? `${e.who}'s` : "A player's")} private message to the DM, hidden here so it stays a secret. <a>Show</a></p>`;
@@ -209,103 +201,6 @@ function addEntry(e, index) {
   log.appendChild(div);
   log.scrollTop = log.scrollHeight;
   return div;
-}
-
-// ---------- the visual-novel dialogue box ----------
-// A new DM reply is shown one beat (page) at a time; click the box to go on.
-let vn = null, vnBox = null, typing = null, primed = false;
-const vnOn = () => { try { return localStorage.getItem("malus-dm-vn") !== "0"; } catch { return true; } };
-const drivesVoice = () => game.user.name !== "Claude" && !gmWindowQuiet();   // only the player's screen asks for audio
-
-function vnShow() {
-  const b = vn.e.beats[vn.i];
-  vnBox.classList.remove("mdm-vn-hidden");
-  vnBox.classList.toggle("mdm-vn-speech", !!b.speaker);
-  vnBox.querySelector(".mdm-vn-name").textContent = b.speaker ?? "";
-  vnBox.querySelector(".mdm-vn-rules").textContent = b.rules ?? "";
-  vnBox.querySelector(".mdm-vn-count").textContent = `${vn.i + 1} / ${vn.e.beats.length}`;
-  vnBox.querySelector(".mdm-vn-more").textContent = vn.i + 1 < vn.e.beats.length ? "▼" : "■";
-  fillEntry(vn.div, vn.e, vn.i + 1);
-  el.querySelector(".mdm-log").scrollTop = 1e9;
-  // typewriter: click once to finish the line, again to go on
-  const t = vnBox.querySelector(".mdm-vn-text");
-  const full = b.text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|\W)\*(.+?)\*(?=\W|$)/g, "$1$2");
-  clearInterval(typing);
-  let n = 0;
-  t.textContent = "";
-  typing = setInterval(() => {
-    n += 2;
-    t.textContent = full.slice(0, n);
-    if (n >= full.length) { clearInterval(typing); typing = null; }
-  }, 30);
-  vn.full = full;
-}
-
-function vnStart(e, index, div, voiceFirst = false) {
-  if (!e.beats?.length) return;
-  vn = { e, index, div, i: 0 };
-  vnShow();   // the bridge already started beat 1's voice, except for a reply that follows an early beat
-  if (voiceFirst && drivesVoice()) api("/play-beat", { index, beat: 0 }).catch(() => {});
-}
-// The rest of a reply whose story beat came first (bridge.py, "early beat") waits for the box.
-let vnQueue = [];
-function vnArrive(e, index, div) {
-  if (e.follows && vn) return vnQueue.push({ e, index, div });
-  vnStart(e, index, div, !!e.follows);
-}
-
-function vnNext() {
-  if (!vn) return;
-  if (typing) {   // finish the line first
-    clearInterval(typing); typing = null;
-    vnBox.querySelector(".mdm-vn-text").textContent = vn.full;
-    return;
-  }
-  if (vn.i + 1 >= vn.e.beats.length) {
-    vnClose();
-    const q = vnQueue.shift();
-    if (q) vnStart(q.e, q.index, q.div, true);
-    return;
-  }
-  vn.i += 1;
-  vnShow();
-  if (drivesVoice()) api("/play-beat", { index: vn.index, beat: vn.i }).catch(() => {});
-}
-
-function vnClose(stopVoice = false) {
-  clearInterval(typing); typing = null;
-  if (stopVoice) vnQueue = [];   // Skip: the rest is in the log
-  if (vn) fillEntry(vn.div, vn.e);
-  vn = null;
-  vnBox?.classList.add("mdm-vn-hidden");
-  if (stopVoice) api("/stop-voice", {}).catch(() => {});
-}
-
-function buildVN() {
-  vnBox = document.createElement("section");
-  vnBox.id = "malus-vn";
-  vnBox.className = "mdm-vn-hidden";
-  vnBox.innerHTML = `
-    <div class="mdm-vn-name"></div>
-    <div class="mdm-vn-text"></div>
-    <div class="mdm-vn-rules"></div>
-    <footer><span class="mdm-vn-count"></span>
-      <button class="mdm-vn-again" title="Say this page again"><i class="fas fa-rotate-left"></i></button>
-      <button class="mdm-vn-skip" title="Show the whole reply in the log and close the box">Skip</button>
-      <span class="mdm-vn-more">▼</span></footer>`;
-  document.body.appendChild(vnBox);
-  vnBox.addEventListener("click", (ev) => { if (!ev.target.closest("button")) vnNext(); });
-  vnBox.querySelector(".mdm-vn-skip").onclick = () => vnClose(true);
-  vnBox.querySelector(".mdm-vn-again").onclick = () => {
-    if (vn) api("/play-beat", { index: vn.index, beat: vn.i }).catch(() => {});
-  };
-  // Enter or Space continues while you aren't typing somewhere
-  document.addEventListener("keydown", (ev) => {
-    if (!vn || ev.repeat || !(ev.key === " " || ev.key === "Enter")) return;
-    if (ev.target.closest?.("input, textarea, select, [contenteditable]")) return;
-    ev.preventDefault(); ev.stopPropagation();
-    vnNext();
-  }, true);
 }
 
 let alertsOn = true;
@@ -341,18 +236,16 @@ async function poll() {
     const st = await api(`/state?since=${count}&mode=${asked}`);
     if (asked !== mode()) { polling = false; return; }   // scene changed mid-request
     if (online === false || st.count < count) {   // reconnected or new session: redraw everything
-      el.querySelector(".mdm-log").innerHTML = ""; count = 0; online = true; primed = false; polling = false; return poll();
+      el.querySelector(".mdm-log").innerHTML = ""; count = 0; online = true; polling = false; return poll();
     }
     online = true;
     forViewer(st.history, game.user).forEach((e, i) => {
       if (e.role === "hidden") return;            // another player's private message (private.js): not here
-      const div = addEntry(e, count + i);
+      addEntry(e, count + i);
+      if (e.role === "dm" && e.kind !== "help") lastReply = e;
       trackPending(e);
-      // a reply arriving now (not one loaded when the page opened) goes through the dialogue box
-      if (primed && e.role === "dm" && vnOn()) vnArrive(e, count + i, div);
     });
     count = st.count;
-    primed = true;
     if (typeof st.alerts_on === "boolean" && st.alerts_on !== alertsOn) { alertsOn = st.alerts_on; alertsLabel(); }
     if (typeof st.scribe_on === "boolean" && (st.scribe_on !== scribeOn || st.local?.state !== localState.state || st.local?.reason !== localState.reason)) {
       scribeOn = st.scribe_on; localState = st.local ?? localState; scribeLabel();
@@ -371,16 +264,14 @@ async function poll() {
   polling = false;
 }
 
-async function replay(index) {
-  try { await api("/replay", index === undefined ? {} : { index }); }
-  catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
-}
+// Replay: the DM's last reply again, on this computer only (its clips, chat-story.js)
+let lastReply = null;
+const replayLast = () => hearAgain(entryClips(lastReply));
 
 let privateOn = false;   // the Private button: the next message goes to the DM only
 async function send(text, kind = "player", more = {}) {   // more: a roll's fields for the roll desk (offers.js rollFields)
   text = text.trim();
   if (!text) return;
-  if (vn && kind === "player") vnClose();   // answering mid-reply: show the rest in the log
   const extra = kind === "whisper" ? { from: `${game.user.name} (${pcNameOf(game.user)})`, pc: pcNameOf(game.user), in_log: true,
     user_id: game.user.id } : kind === "player" || kind === "roll" ? { user_id: game.user.id } : {};   // user_id: only its sender's panel
   // shows a whisper (private.js); a typed line's sender is who the gatekeeper answers (gate.py). Over the relay the
@@ -391,7 +282,7 @@ async function send(text, kind = "player", more = {}) {   // more: a roll's fiel
     text = `[As ${who}${game.user.isGM ? "" : `, played by ${game.user.name}`}] ${text}`;
   }
   const sight = kind === "player" || kind === "whisper" ? sightOf(pc()) : null;   // what this PC can see (view.js)
-  try { await api("/say", { ...more, text, kind, story_box: vnOn(), ...extra, ...(sight ? { sight } : {}) }); poll(); }
+  try { await api("/say", { ...more, text, kind, ...extra, ...(sight ? { sight } : {}) }); poll(); }
   catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
 }
 
@@ -765,22 +656,6 @@ function build() {
   #malus-dm .mdm-input{display:flex;gap:4px;padding:6px 8px 8px}
   #malus-dm textarea{flex:1;height:58px;resize:none;background:#f4ecd8;color:#191813;font-size:14px}
   #malus-dm .mdm-input button{flex:0 0 64px}
-  #malus-vn{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(780px,calc(100vw - 680px));min-width:420px;
-    z-index:75;background:linear-gradient(#1d1a16f5,#14110ef5);color:#f2e8d0;border:2px solid #a8864e;border-radius:10px;
-    box-shadow:0 6px 28px #000c;padding:18px 22px 10px;cursor:pointer;font-family:var(--font-body, serif);user-select:none}
-  #malus-vn.mdm-vn-hidden{display:none}
-  #malus-vn .mdm-vn-name{position:absolute;top:-15px;left:18px;padding:2px 14px;background:#4a3a22;border:2px solid #a8864e;
-    border-radius:6px;color:#f1d79a;font-weight:bold;font-size:15px;display:none}
-  #malus-vn.mdm-vn-speech .mdm-vn-name{display:block}
-  #malus-vn .mdm-vn-text{font-size:19px;line-height:1.45;min-height:56px;white-space:pre-wrap}
-  #malus-vn.mdm-vn-speech .mdm-vn-text{color:#fff4d6}
-  #malus-vn .mdm-vn-rules{font-family:monospace;font-size:12px;color:#b8a98a;white-space:pre-wrap;margin-top:6px}
-  #malus-vn .mdm-vn-rules:empty{display:none}
-  #malus-vn footer{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#b8a98a}
-  #malus-vn footer .mdm-vn-count{flex:1}
-  #malus-vn footer button{flex:0 0 auto;width:auto;padding:0 8px;line-height:20px;font-size:12px}
-  #malus-vn .mdm-vn-more{color:#f1d79a;font-size:14px;animation:mdmBob 1s infinite}
-  @keyframes mdmBob{50%{transform:translateY(3px)}}
   #malus-dm-toggle{position:fixed;right:320px;bottom:12px;z-index:69;width:auto;padding:4px 10px;background:#2c241a;color:#f1d79a;border:1px solid #7a6440}
   `;
   document.head.appendChild(css);
@@ -789,13 +664,12 @@ function build() {
   el.id = "malus-dm";
   el.innerHTML = `
     <header><h3>Talk to the DM</h3>
-      <button class="mdm-vntoggle" title="Show new replies a page at a time in a dialogue box">Story box</button>
       ${game.user.isGM ? `<button class="mdm-alerts" title="Let the DM speak up by itself when something it was waiting for happens at the table, or a PC drops to 0 Wounds. Off: it still learns what happened, but only when someone types.">Alerts</button>` : ""}
       ${game.user.isGM ? `<button class="mdm-scribe">Scribe</button>` : ""}
       ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-readybtn" title="Ask everyone at the table whether they're ready (a popup with a soft chime; /ready <why> in the chat does the same)">Ready?</button>` : ""}
       <button class="mdm-mapbtn" title="Look at the map with the party on it: only on your screen, nothing is posted (/map in the chat does the same). Press again to go back.">Map</button>
-      <button class="mdm-replaylast" title="Replay the DM's last reply">Replay</button>
-      <button class="mdm-stopvoice" title="Stop the narrator voice">Hush</button>
+      <button class="mdm-replaylast" title="Hear the DM's last reply again (only you)">Replay</button>
+      <button class="mdm-stopvoice" title="Stop the DM's voice on this computer">Hush</button>
       <button class="mdm-new" title="End this session and start a fresh one">New session</button>
       <button class="mdm-close" title="Hide (click Talk to the DM to bring it back)">–</button></header>
     <div class="mdm-log"></div>
@@ -920,15 +794,7 @@ function build() {
     if (game.paused && game.user.isGM) game.togglePause(false, { broadcast: true });   // Begin unpauses the table
     send(tutorial() ? "Let's begin the sandbox." : "Let's begin the session.");
   };
-  el.querySelector(".mdm-replaylast").onclick = () => replay();
-  const vnBtn = el.querySelector(".mdm-vntoggle");
-  const vnLabel = () => { vnBtn.textContent = vnOn() ? "Story box: on" : "Story box: off"; };
-  vnBtn.onclick = () => {
-    try { localStorage.setItem("malus-dm-vn", vnOn() ? "0" : "1"); } catch {}
-    if (!vnOn()) vnClose();
-    vnLabel();
-  };
-  vnLabel();
+  el.querySelector(".mdm-replaylast").onclick = () => replayLast();
   // Alerts (DM Helper, GM login only): the switch lives in the bridge (watch-config.json)
   const readyBtn = el.querySelector(".mdm-readybtn");
   if (readyBtn) readyBtn.onclick = async () => { try { (await import("./ready.js")).startReady(""); } catch (e) { console.warn("Malus DM | ready check", e); } };
@@ -944,8 +810,8 @@ function build() {
     catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
   };
   scribeLabel();
-  buildVN();
-  el.querySelector(".mdm-stopvoice").onclick = () => api("/stop-voice", {}).catch(() => {});
+  // Hush: this computer's DM voice, and what plays through latest.json here (the opening, the test line)
+  el.querySelector(".mdm-stopvoice").onclick = () => { globalThis.MalusVoice?.hush?.(); api("/stop-voice", {}).catch(() => {}); };
   el.querySelector(".mdm-new").onclick = async () => {
     const ok = await foundry.applications.api.DialogV2.confirm({
       window: { title: "New session" },
@@ -995,7 +861,7 @@ function initChatBridge() {
       const machine = machinePost(msg, author) ? { machine: true, speaker: msg.speaker?.alias || author.name } : {};
       // kind "chat": the bridge sends questions and lines that name the DM on at once, and holds
       // the rest of the table talk for the DM Helper's next digest (bridge.py, watch.py)
-      direct("/say", { mode: m, kind: "chat", story_box: true, chat: text, author: `${author.name}${as}`, user_id: author.id, ...machine,
+      direct("/say", { mode: m, kind: "chat", chat: text, author: `${author.name}${as}`, user_id: author.id, ...machine,
         text: `[OOC chat] ${author.name}${as}: ${text}` }).catch((e) => console.warn("Malus DM | chat forward", e));
     } catch (e) { console.warn("Malus DM | chat forward", e); }
   });

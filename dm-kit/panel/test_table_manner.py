@@ -94,10 +94,7 @@ class DMTests(unittest.TestCase):
         self._cfg, B.cfg = B.cfg, (lambda: self.cfg)
         self._worker, B.DM._worker = B.DM._worker, (lambda dm: None)   # no turn is ever sent to Claude
         self.dm = B.DM("campaign")
-        self.played = []
         self.dm._render_beats = lambda clip, beats: None
-        self.dm.play_beat = lambda i, b: self.played.append(("beat", i, b))
-        self.dm.play_whole = lambda i: self.played.append(("whole", i))
         self.dm.feed = lambda *a, **k: None
 
     def tearDown(self):
@@ -115,7 +112,6 @@ class DMTests(unittest.TestCase):
         self.assertEqual([e["text"] for e in dms], ["Steel rings. Gundrik, what do you do?", "> Combat: started"])
         self.assertTrue(dms[1].get("follows"))
         self.assertNotIn("follows", dms[0])
-        self.assertEqual(self.played, [("beat", 0, 0)])        # the rest waits for the dialogue box
         self.assertEqual(self.dm.turn_outcome, "spoke")
 
     def test_early_beat_only_once_and_nothing_left(self):
@@ -138,10 +134,6 @@ class DMTests(unittest.TestCase):
         dms = self.run_turn("player", [assistant(TXT("One."), TOOL()), assistant(TXT("Two.")), RESULT])
         self.assertEqual(len(dms), 1)
         self.cfg["early_beat"] = True
-        self.dm.story_box = False
-        self.dm.state["history"].clear()
-        dms = self.run_turn("player", [assistant(TXT("One."), TOOL()), assistant(TXT("Two.")), RESULT])
-        self.assertEqual(len(dms), 1)
 
     def test_machine_lines_stay_in_order(self):
         dms = self.run_turn("player", [assistant(TXT("Make a test.\n> Test: Perception, Hard"), TOOL()),
