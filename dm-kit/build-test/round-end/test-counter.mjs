@@ -313,6 +313,8 @@ try {
   // ---------------- checks 1 to 3: opened by a Condition, moved, closed by itself
   if (want(1, 2, 3)) {
     const t = await t0();
+    // turn cards are counted for the page's life, earlier runs on it too (PC step 4, 2026-11-26): count from here
+    const fl0 = (await lookSince(t)).flashes;
     const r1 = await res(`> Do: condition ${N.bleed}, Bleeding`);
     check(ok(r1), `1. "> Do: condition ${N.bleed}, Bleeding" ran`, r1);
     // the encounter is made first and its people put on it a moment later (PC step 3, 2026-11-26): wait for them
@@ -325,7 +327,7 @@ try {
       check(names.includes(N.bleed) && !names.includes(N.blind), `1. on it: ${N.bleed}, and not ${N.blind}, which has nothing ticking`, names);
       check(S.pcs.every((p) => names.includes(p)), `1. on it: the PCs in the game on the scene (${S.pcs.join(", ") || "none"})`, names);
       check(c1.on.every((x) => x.init == null), "1. no initiative was rolled", c1.on);
-      check(!L1.banner && L1.flashes === 0, "1. no fight banner and no turn card in this window", { banner: L1.banner, flashes: L1.flashes });
+      check(!L1.banner && L1.flashes === fl0, "1. no fight banner and no turn card in this window", { banner: L1.banner, flashes: L1.flashes - fl0 });
       check(new RegExp(`^Round 1 · .*${rx(N.bleed)}: Bleeding`).test(L1.strip), `1. the strip names what ticks ("${L1.strip}")`);
       check(L1.rc.some((l) => /open on ".*" at round 1, because .*Bleeding/.test(l)), "1. the DM's line says why the counter opened", L1.rc);
     }
