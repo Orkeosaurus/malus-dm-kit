@@ -92,7 +92,7 @@ Token looks (2026-11-20, brief token-art-known.md; looks.py, the module's looks.
   GET  /looks?mode=campaign|tutorial  {rev, cards: [{slug, name, aliases, met, seen_as, seen_token,
                         token, actor}]} for EVERY card, met or not: what decides a token's look. Read
                         only by the GM windows on this PC (it has unmet cards' real names).
-  POST /looks-report    {mode, tokens: [{scene, token, id, slug, known, meet, how}]}  the tied tokens,
+  POST /looks-report    {mode, tokens: [{scene, token, id, slug, known, meet, how, named?}]}  the tied tokens,
                         from the table GM's client. Before each prompt a token shown as known with no
                         card or a met: false card, and a card newly met with no token, ride as lines
                         in the DM Helper's block (each once, again after 20 prompts if it still stands).
