@@ -571,3 +571,32 @@ checked, and project memory (`npc-state-movement-design.md`) says it is live.
   `combat.js` reads `> Combat:` lines from the bridge's `/state` history on the table GM's
   client and answers through `/say` with `kind: "roll"` (one DM turn each); `watch.js` posts
   events to `/observe`; the bridge builds the prompt in `DM._compose` (digest, NPC cards).
+
+## Choices made in the build (Build 1, 2026-11-26, thread "Build NPC state and movement")
+
+Where the build went another way than the design above, and why. The probe's facts go here too once the PC step has
+run it (`dm-kit/build-test/npc-movement/probe.mjs`).
+
+- **The rules live in `dm-kit/voice/foundry-module/malus-narrator/npc-rules.js`**, not `dm-kit/foundry/`: npc.js,
+  combat.js and the fight engine import it as a module file, and the Scene Maker reaches it through
+  `globalThis.MalusNPC.rules`. Same pure code, one copy.
+- **No `lines.js` reader.** Since this brief was written, Do lines (#56) gave the bridge a way to cut lines from a
+  reply and run them in order on the table GM's window as one chore. `> NPC:` and `> Move:` ride on it
+  (`do_lines.py` cuts them with the `> Do:` lines, forms `npc` and `move` in `do.js`, done by `npc.js` `runLine`), so
+  they are cut from shown and spoken text by the same code that cuts Do lines, and a failed one comes back to the DM
+  the same way (a `[Move]` note in the fail block). Order across the two readers: the bridge marks a reply whose
+  chore holds `npc` or `move` lines with `doSeq`; `combat.js` (`> Combat:`) and the fight engine (`> Attack:`) wait
+  on `MalusNPC.ran(doSeq)` (30 s at most) before they run that reply's lines.
+- **The turn sheets reach the DM on the fight's start note and the fight engine's "Next:" line**, under their own
+  head `[Turn sheets, from the DM Helper. Yours alone: ...]`, put last. Those notes sit in the panel's history, so
+  `private.js` cuts everything from that head on for every login, GM logins too (whoever plays from the Gamemaster
+  window is a player). Allied and neutral NPCs get none.
+- **A token-owned tripwire** is a DM Helper watch with `owner: [token ids]` and, for `vital` and `condition`,
+  `tokenId`: `watch.js` then matches only that token's own actor (an unlinked token's synthetic actor, or a linked
+  token's actor), never every token sharing a stat block by name.
+- **The DM's own walks** carry the update option `malusNpc: "dm"`: `watch.js` gives them to the bridge as the DM's own
+  doing (left out of the digest, its watches stay armed, as a tool call's), and `npc.js` notes who moved each token
+  for the roster's changed-lines rule.
+- **`> Move:` arguments to the Scene Maker's `move`:** `{who, to, way?, walk | run | charge | disengage | flee | fly |
+  won | noFree: true, key, shut, engaged?: false, doing?, line: true, by: "dm"}`; `way` is the route a line named
+  ("out by the back door"). An answer that starts with "ok" is done; anything else goes back to the DM.
