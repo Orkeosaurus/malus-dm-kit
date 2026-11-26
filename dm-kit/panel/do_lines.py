@@ -6,6 +6,9 @@ The story DM writes a small Foundry change as one line in its reply instead of c
     > Do: sheet Miri, corruption +1               > Do: xp Gundrik, +100, the session
     > Do: DM Helper accounts {"op": "add", "kind": "debt", "text": "12 shillings owed to Otto", "who": "Otto"}
 
+"> NPC: <who>, doing ...; next ...; when ..." and "> Move: <who> to <place>, ..." (issue #24) are cut and sent the same way, in
+the order written, as forms "npc" and "move" that npc.js runs; only their shape is checked here.
+
 The bridge cuts every such line from the reply before anything is shown, spoken or kept (take), checks each against
 the forms and the registry dm-kit\\hand\\do.json (parse), and sends the lines of one piece of text to hand.js on the
 table GM's window as one chore of kind "do"; malus-narrator/do.js makes the changes and answers a result per line:
@@ -39,6 +42,12 @@ SWITCHES = ("lines", "state")
 # "> Do: ..." on a line of its own; bold, italics and backticks around it or its word are tolerated
 LINE = re.compile(r"^[ \t]*[*_`]*[ \t]*>[ \t]*[*_`]*[ \t]*Do[ \t]*[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*(.*?)[ \t]*[*_`]*[ \t]*$",
                   re.I | re.M)
+# "> NPC: ..." and "> Move: ..." (issue #24, brief project-files/briefs/npc-state-movement.md sections 2 and 4): the DM's
+# notes on what an NPC is doing and its walks. They hold secrets, so they are cut like Do lines and run in the same
+# chore, in the order written; npc.js (MalusNPC.runLine) does them on the table GM's window.
+STATE_LINE = re.compile(r"^[ \t]*[*_`]*[ \t]*>[ \t]*[*_`]*[ \t]*(NPC|Move)[ \t]*[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*(.*?)[ \t]*[*_`]*[ \t]*$",
+                        re.I | re.M)
+STATE_KINDS = {"npc": "NPC", "move": "Move"}
 MACROS = {"dm helper": "DM Helper", "scene maker": "Scene Maker", "youtube music": "YouTube Music", "dm tools": "DM Tools"}
 MACRO_LINE = re.compile(r"^(DM\s+Helper|Scene\s+Maker|YouTube\s+Music|DM\s+Tools)\s+([A-Za-z][\w-]*)\s*(.*)$", re.I | re.S)
 SHEET_FIELDS = ("fortune", "fate", "resolve", "resilience", "corruption")
@@ -114,27 +123,56 @@ def load_registry(path=REGISTRY_PATH):
 
 
 # ---------- cutting the lines out ----------
+def _kind(line):
+    """("Do" | "NPC" | "Move", its body) for a line that is one, else None."""
+    ln = str(line or "").rstrip("\r\n")
+    m = LINE.match(ln)
+    if m:
+        return "Do", m.group(1).strip()
+    m = STATE_LINE.match(ln)
+    if m:
+        return STATE_KINDS[m.group(1).lower()], m.group(2).strip()
+    return None
+
+
 def take(text):
-    """(the text without its Do lines, [each line as "> Do: <body>"]), in order. A line inside a whisper block or a
-    fight brief is cut too. Blank lines left behind fold to one."""
+    """(the text without its Do, NPC and Move lines, [each line as "> Do: <body>", "> NPC: <body>" or "> Move: <body>"]),
+    in order. A line inside a whisper block or a fight brief is cut too. Blank lines left behind fold to one."""
     text = str(text or "")
-    found = [m.group(1).strip() for m in LINE.finditer(text)]
+    found, keep = [], []
+    for ln in text.splitlines(keepends=True):
+        k = _kind(ln)
+        if k:
+            found.append(f"> {k[0]}: {k[1]}")
+        else:
+            keep.append(ln)
     if not found:
         return text, []
-    rest = "".join(ln for ln in text.splitlines(keepends=True) if not LINE.match(ln.rstrip("\r\n")))
-    rest = re.sub(r"[ \t]+\n", "\n", rest)
+    rest = re.sub(r"[ \t]+\n", "\n", "".join(keep))
     rest = re.sub(r"\n{3,}", "\n\n", rest).strip()
-    return rest, [f"> Do: {b}" for b in found]
+    return rest, found
 
 
 def body_of(line):
-    m = LINE.match(str(line or "").strip())
-    return (m.group(1) if m else str(line or "")).strip()
+    k = _kind(str(line or "").strip())
+    return (k[1] if k else str(line or "")).strip()
 
 
 def line_text(line):
-    """The line as the DM wrote it, on one line: "> Do: hide Bandit 2"."""
-    return "> Do: " + re.sub(r"\s+", " ", body_of(line))
+    """The line as the DM wrote it, on one line: "> Do: hide Bandit 2", "> Move: Bandit 2 to Miri"."""
+    k = _kind(str(line or "").strip())
+    return f"> {k[0] if k else 'Do'}: " + re.sub(r"\s+", " ", body_of(line))
+
+
+def _state_line(kind, body):
+    """An NPC or Move line, checked for its shape only; npc.js reads it (npc-rules.js parseNpcLine, parseMoveLine)."""
+    text = f"> {kind}: " + re.sub(r"\s+", " ", body)
+    if kind == "NPC" and not re.search(r",\s*(?:doing|next|when)\b", body, re.I):
+        return _err('write it as "> NPC: <who>, doing <words>[; next <words>][; when <trigger>]"')
+    if kind == "Move" and not re.search(r"\s(?:to\s|out\b)", " " + body, re.I):
+        return _err('write it as "> Move: <who> to <place>[, walk | run | charge | disengage | flee | fly][, then <doing>]" '
+                    'or "> Move: <who> out[ by <way in>]"')
+    return {"form": kind.lower(), "args": {"text": text}}
 
 
 def clean_name(s):
@@ -152,6 +190,9 @@ def _err(why, refused=False):
 def parse(line, registry=None, mode=None):
     """One line -> {"form", "args"} (form "macro" also has "macro" and "action"), or {"error", "refused"}. mode: the
     line's conversation ("tutorial" is the sandbox): a macro line that names the other space is refused."""
+    k = _kind(str(line or "").strip())
+    if k and k[0] != "Do":
+        return _state_line(*k)
     body = body_of(line)
     if not body:
         return _err("the line names no change")

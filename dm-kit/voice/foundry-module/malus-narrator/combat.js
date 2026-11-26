@@ -163,6 +163,8 @@ async function pollDM() {
     for (const entry of st.history ?? []) {
       if (entry.role !== "dm") continue;
       const cmds = [...String(entry.text).matchAll(LINE)].map((m) => m[1].trim()).filter(Boolean);
+      // the same reply's "> Move:" and "> NPC:" lines run first (npc.js, issue #24): the bridge marks such a reply doSeq
+      if (cmds.length && entry.doSeq != null) { try { await globalThis.MalusNPC?.ran?.(entry.doSeq, 30000); } catch {} }
       if (cmds.length) await runAll(mode, cmds);
     }
   }
@@ -174,7 +176,11 @@ async function runAll(mode, cmds) {
     try { const n = await run(cmd); if (n) notes.push(n); }
     catch (e) { console.error("Malus combat |", cmd, e); notes.push(`"> Combat: ${cmd}" failed in Foundry (${e?.message ?? e}).`); }
   }
-  if (notes.length) tellDM(mode, notes.join(" "));
+  // turn sheets go last, below everything the table may read (private.js cuts from their head on)
+  const SHEETS = "\n[Turn sheets, from the DM Helper.";
+  const plain = notes.map((n) => (n.includes(SHEETS) ? n.slice(0, n.indexOf(SHEETS)) : n));
+  const sheets = notes.filter((n) => n.includes(SHEETS)).map((n) => n.slice(n.indexOf(SHEETS)));
+  if (notes.length) tellDM(mode, plain.join(" ") + (sheets.length ? sheets.at(-1) : ""));
 }
 
 // the scene the players are looking at
@@ -248,6 +254,13 @@ async function rollFor(c, ids) {
   await c.rollInitiative(ids, { updateTurn: false, messageOptions: { rollMode: CONST.DICE_ROLL_MODES?.PRIVATE ?? "gmroll" } });
 }
 
+// The turn sheets (npc.js, issue #24 section 6) for the foes' turns before the next PC's: yours alone, never read out
+export function sheetText(c, npc = globalThis.MalusNPC) {
+  let sheets = [];
+  try { sheets = npc?.sheetsFor?.(c) ?? []; } catch (e) { console.warn("Malus combat | turn sheets", e); }
+  return sheets.length ? `\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${sheets.join("\n")}` : "";
+}
+
 async function run(cmd) {
   const [verb, ...rest] = cmd.split(/\s+/);
   const arg = rest.join(" ").replace(/^[:\-]\s*/, "");
@@ -267,7 +280,7 @@ async function run(cmd) {
     else if (!c.active) await c.activate();
     if (!c.combatants.size) return "Combat could not start: no tokens on the scene matched.";
     const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")} (place it first, then use "> Combat: add Name").` : "";
-    return `${fresh ? "Combat started" : `Combat was already running; ${made.length} joined`}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${awayText(away)}`;
+    return `${fresh ? "Combat started" : `Combat was already running; ${made.length} joined`}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${awayText(away)}${sheetText(c)}`;
   }
   if (!c) return `"> Combat: ${cmd}" did nothing: no combat is running on ${scene.name}. Use "> Combat: start ..." first.`;
 

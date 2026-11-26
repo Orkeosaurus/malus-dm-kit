@@ -215,3 +215,37 @@ test("ran waits for markRan, and answers at once for a reply already run or one 
   assert.equal(await N.ran(41), true);
   assert.equal(await N.ran(42, 20), false);
 });
+
+// ---------- watch.js: a watch owned by one token, and the DM's own walks (section 8) ----------
+const W = await import(MOD("watch.js"));
+test("a vital or condition watch with a tokenId matches only that token's own actor, linked or not", () => {
+  world();
+  const base = { id: "A1", name: "Human" };
+  const syn = (tid) => ({ id: "A1", name: "Human", isToken: true, token: { id: tid, name: `Bandit ${tid}` } });
+  const tokens = [{ id: "t1", actorLink: false, actorId: "A1" }, { id: "t2", actorLink: false, actorId: "A1" }, { id: "tk", actorLink: true, actorId: "K" }];
+  const w = { kind: "vital", actor: "Human", tokenId: "t2" };
+  assert.equal(W.actorMatches(w, syn("t2"), tokens), true);
+  assert.equal(W.actorMatches(w, syn("t1"), tokens), false, "another Bandit sharing the stat block");
+  assert.equal(W.actorMatches(w, base, tokens), false, "the stat block itself");
+  assert.equal(W.actorMatches({ kind: "vital", actor: "Innkeeper", tokenId: "tk" }, { id: "K", name: "Innkeeper" }, tokens), true, "a linked token: its actor");
+  assert.equal(W.actorMatches({ kind: "vital", actor: "Human" }, syn("t1"), tokens), true, "no tokenId: by name as before");
+  assert.equal(W.actorMatches({ kind: "vital", actor: "Human", tokenId: "gone" }, syn("t1"), tokens), false);
+});
+
+test("a move made by the DM's own line is the DM's doing", () => {
+  assert.equal(W.dmOwn({ malusNpc: "dm" }), true);
+  assert.equal(W.dmOwn({ malusNpc: "trigger" }), false);
+  assert.equal(W.dmOwn(undefined), false);
+});
+
+// ---------- combat.js: the start note carries the sheets, under a head private.js cuts ----------
+const C = await import(MOD("combat.js"));
+const PV = await import(MOD("private.js"));
+test("a fight's start note gets the foes' turn sheets under their own head; none when no foe is up before a PC", () => {
+  const t = C.sheetText({}, { sheetsFor: () => ["Bandit 1: Wounds 10/12.", "Bandit 2: Wounds 10/12."] });
+  assert.ok(t.startsWith(PV.SHEETS));
+  assert.match(t, /Yours alone: never read out or shown\.\]\nBandit 1: Wounds 10\/12\.\nBandit 2: Wounds 10\/12\.$/);
+  assert.equal(C.sheetText({}, { sheetsFor: () => [] }), "");
+  assert.equal(C.sheetText({}, null), "");
+  assert.equal(C.sheetText({}, { sheetsFor: () => { throw new Error("x"); } }), "");
+});

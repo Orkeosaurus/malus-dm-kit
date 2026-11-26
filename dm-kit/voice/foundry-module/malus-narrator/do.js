@@ -13,6 +13,8 @@
 //   xp {actor, amount, reason}                   the total and the log entry in one update (never the total alone: a
 //                                                reason box would open in the Gamemaster's window and hang)
 //   macro {macro, action, args}                  the same macro entry the DM's execute-macro uses, with space added
+//   npc | move {text}                            the DM's "> NPC:" and "> Move:" lines (issue #24): npc.js's runLine
+//                                                (MalusNPC) reads and does them; a move walks by the Scene Maker's move
 // Refused here, where Foundry must be asked (the bridge refuses the rest before a line comes): a player's token (and
 // its sandbox copy) is never hidden or shown by a line (a Condition a rule gives a PC is fine); a line touches only its own space (a
 // sandbox line the sandbox's scenes and copies, a campaign line never them); nothing while the players' map is in the
@@ -124,7 +126,7 @@ export async function runLine(line, env) {
   if (scene && sceneSpace(scene) !== space) {
     return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
   }
-  if (["condition", "hide", "show", "door", "light"].includes(form) && !scene) return "failed: no map is up for the players";
+  if (["condition", "hide", "show", "door", "light", "npc", "move"].includes(form) && !scene) return "failed: no map is up for the players";
   const where = scene ? ` on "${scene.name}"` : "";
   const tokens = () => [...(scene?.tokens ?? [])];
   const tokenNamed = (name, npcOnly) => {
@@ -236,6 +238,12 @@ export async function runLine(line, env) {
     const up = xpUpdate(x.system.details.experience, a.amount, a.reason);
     await x.update(up);
     return "ok";
+  }
+
+  if (form === "npc" || form === "move") {
+    const npc = env.npc === undefined ? globalThis.MalusNPC : env.npc;
+    if (!npc?.runLine) return "failed: the NPC state is not loaded in the table's window (press F5 there)";
+    return String((await npc.runLine(form, a, { scene, macro: env.macro })) ?? "failed: no answer");
   }
 
   if (form === "macro") {

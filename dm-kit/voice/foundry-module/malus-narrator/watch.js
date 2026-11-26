@@ -14,6 +14,9 @@
 // world.dmHelperWatchTest = <time in ms until which it is on>, set from any GM client.
 // Leave log.js alone: it is the record; this is the DM's live view.
 // upkeep.js hands its ready-made lines (offstage clocks, wages) to DMHelperWatch.say().
+// NPC state (issue #24, npc.js): a vital or condition watch with a tokenId is that one token's (unlinked tokens share
+// an actor, so a name would match every Bandit); a token move or door change made with the option malusNpc: "dm" is the
+// DM's own "> Move:" line run on the table GM's window, so it counts as the DM's own doing, like a tool call.
 // Each post also carries the table's state (tableState: active scene, its mode, when it became active, a fight on
 // it, world time, every PC's "In view" block there): the bridge uses it for alerts and nudges per mode, for when to
 // refresh the DM's conversation, and for when the table must be told what the characters see (scene.py).
@@ -49,12 +52,17 @@ function ignored(userId) {
   const u = game.users.get(userId);
   return u?.name === "Claude" && !isTest();
 }
-function stamp(kind, userId, extra) {
+function stamp(kind, userId, extra, opts = null) {
   const u = game.users.get(userId);
   const claude = u?.name === "Claude";
+  if (dmOwn(opts)) return { kind, t: Date.now() / 1000, by: "Claude", gm: false, ...extra };   // the bridge leaves it out
   return { kind, t: Date.now() / 1000, by: claude ? "Claude (test)" : (u?.name ?? "system"),
     gm: claude ? false : !!u?.isGM, ...extra };
 }
+// an unlinked token's own actor goes by its token's name ("Bandit 2", not the stat block's "Human")
+const actorName = (actor) => (actor?.isToken && actor.token?.name) || actor?.name;
+// a change made by the DM's own "> Move:" line (npc.js, scene-maker.js move)
+export const dmOwn = (opts) => opts?.malusNpc === "dm";
 const sceneMode = (scene) => (scene?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign");
 function actorMode(actor) {
   if (actor?.getFlag?.("world", "tutorialCopy")) return "tutorial";
@@ -145,7 +153,13 @@ function whoMatches(w, td, actor) {
   if (who === "pcs") return isPC(actor);
   return named(td?.name, who) || named(actor?.name, who);
 }
-function actorMatches(w, actor) {
+// tokens: the watch's scene's tokens (for a watch owned by one token, w.tokenId)
+export function actorMatches(w, actor, tokens = null) {
+  if (w.tokenId) {
+    const td = [...(tokens ?? game.scenes?.get?.(w.scene)?.tokens ?? [])].find((t) => t.id === w.tokenId);
+    if (!td || !actor) return false;
+    return td.actorLink ? td.actorId === actor.id : (actor.token?.id ?? actor.parent?.id) === w.tokenId;
+  }
   const a = lc(w.actor ?? "pcs");
   return a === "pcs" ? isPC(actor) : a === "anyone" || named(actor?.name, a);
 }
@@ -206,7 +220,7 @@ function checkVital(ev, actor) {
     const lo = w.atOrBelow, hi = w.atOrAbove;
     const hit = (lo !== undefined && lo !== null && ev.old > lo && ev.new <= lo) ||
       (hi !== undefined && hi !== null && ev.old < hi && ev.new >= hi);
-    if (hit) trip(ev, w, `${actor.name}'s ${ev.field} went ${ev.old} -> ${ev.new}`);
+    if (hit) trip(ev, w, `${actorName(actor)}'s ${ev.field} went ${ev.old} -> ${ev.new}`);
   }
 }
 function checkGain(ev, actor, kind, gained) {
@@ -215,7 +229,7 @@ function checkGain(ev, actor, kind, gained) {
     if (!w.match || !lc(ev.name).includes(lc(w.match))) continue;
     const wantLost = kind === "item" && !!w.lost;
     if (gained === wantLost) continue;
-    trip(ev, w, `${actor.name} ${gained ? "gained" : "lost"} ${ev.name}`);
+    trip(ev, w, `${actorName(actor)} ${gained ? "gained" : "lost"} ${ev.name}`);
   }
 }
 
@@ -305,7 +319,7 @@ function onToken(td, changes, opts, userId) {
     mode: sceneMode(scene), scene: scene?.name, token: td.name, tokenId: td.id, actor: actor?.name,
     actorId: actor?.id, pc: isPC(actor), hidden: !!td.hidden, from: [yd(a.x), yd(a.y)], to: [yd(b.x), yd(b.y)],
     dist: Math.round(distYd(a, b) * 10) / 10, fromLabel: placeOf(scene, a, td.elevation ?? 0), toLabel: placeOf(scene, b, td.elevation ?? 0),
-  });
+  }, opts);
   checkMove(ev, td, actor, from, to);
   push(ev);
 }
@@ -315,11 +329,11 @@ function onWall(wall, changes, opts, userId) {
   doorState.set(wall.uuid, changes.ds);
   if (!tableGM() || ignored(userId) || prev === changes.ds) return;
   const ev = stamp("door", userId, { mode: sceneMode(wall.parent), scene: wall.parent?.name, door: doorLabel(wall),
-    wallId: wall.id, state: DOOR[changes.ds] ?? String(changes.ds), prev: DOOR[prev] ?? String(prev) });
+    wallId: wall.id, state: DOOR[changes.ds] ?? String(changes.ds), prev: DOOR[prev] ?? String(prev) }, opts);
   checkDoor(ev, wall);
   push(ev);
 }
-const watchedActor = (actor, kind) => watches.some((w) => w.kind === kind && lc(w.actor) !== "pcs" && named(actor?.name, w.actor));
+const watchedActor = (actor, kind) => watches.some((w) => w.kind === kind && lc(w.actor) !== "pcs" && (w.tokenId ? actorMatches(w, actor) : named(actor?.name, w.actor)));
 function snapVitals(actor) {
   const s = {};
   for (const f of VITALS) s[f] = actor.system?.status?.[f]?.value;
@@ -334,7 +348,7 @@ function onActor(actor, changes, opts, userId) {
   for (const f of VITALS) {
     if (!foundry.utils.hasProperty(changes, `system.status.${f}`)) continue;
     if (old[f] === undefined || old[f] === now[f]) continue;
-    const ev = stamp("vital", userId, { mode: actorMode(actor), actor: actor.name, actorId: actor.id, pc: isPC(actor),
+    const ev = stamp("vital", userId, { mode: actorMode(actor), actor: actorName(actor), actorId: actor.id, pc: isPC(actor),
       field: f, old: old[f], new: now[f] });
     checkVital(ev, actor);
     push(ev);
@@ -345,7 +359,7 @@ function onEffect(effect, userId, added) {
   if (actor?.documentName !== "Actor") return;
   if (actor.type !== "character" && !watchedActor(actor, "condition")) return;
   if (!tableGM() || ignored(userId)) return;
-  const ev = stamp("condition", userId, { mode: actorMode(actor), actor: actor.name, actorId: actor.id, pc: isPC(actor),
+  const ev = stamp("condition", userId, { mode: actorMode(actor), actor: actorName(actor), actorId: actor.id, pc: isPC(actor),
     name: effect.name, added });
   if (added) checkGain(ev, actor, "condition", true);
   push(ev);

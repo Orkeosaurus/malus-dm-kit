@@ -535,6 +535,11 @@ function findDoor(scene, d) {
 const doorList = scene => scene.walls.filter(w => w.door).slice(0, 15).map(w => `${w.id} "${doorName(w)}"`).join("; ") || "none";
 const WATCH_KINDS = ["area", "door", "near", "vital", "condition", "item"];
 const VITAL_FIELDS = ["wounds", "fortune", "fate", "resolve", "resilience", "corruption"];
+// an NPC's state as status gives it (npc.js, issue #24): " Doing: ... Next: ... (watched)." or ""
+function stateWords(st) {
+  if (!st || (!st.doing && !st.next)) return "";
+  return `${st.doing ? ` Doing: ${st.doing}.` : ""}${st.next ? ` Next: ${st.next}${st.when ? `, when ${st.when}` : ""}${st.watch ? ` (${st.watch})` : ""}.` : ""}`;
+}
 function watchText(w) {
   const sc = w.sceneName ? ` on "${w.sceneName}"` : "";
   const what = {
@@ -1196,7 +1201,9 @@ switch (act) {
     const elsewhere = partyActors().filter(x => !pcs.some(t => t.actor?.id === x.id) && isHere(x));
     if (elsewhere.length) out.push("PCs of logged-in players not on this scene: " + elsewhere.map(x => x.name).join(", ") + ".");
     const pcPts = pcs.map(t => ({ t, p: centreOf(t) }));
-    const others = scene.tokens.filter(t => !isPC(t.actor)).map(t => {
+    // an NPC put away by "> Move: ... out" (npc.js, issue #24) is off the map for the story: left out
+    const npcState = t => t.getFlag?.("world", "malusState") ?? t.flags?.world?.malusState ?? null;
+    const others = scene.tokens.filter(t => !isPC(t.actor) && !npcState(t)?.gone).map(t => {
       const p = centreOf(t);
       const near = pcPts.map(x => ({ n: x.t.name, d: Math.hypot(x.p.x - p.x, x.p.y - p.y) * YD })).sort((x, y) => x.d - y.d)[0];
       return { t, near };
@@ -1207,7 +1214,8 @@ switch (act) {
     if (others.length) out.push(`Others (${others.length}${others.length > 15 ? ", nearest 15" : ""}):`);
     for (const { t, near } of others.slice(0, 15)) {
       out.push(`- ${t.name}${t.hidden ? " [hidden]" : unseen(t) ? " [out of every PC's sight]" : ""}: ${whereIs(t)}${near ? `, ${Math.round(near.d)} yd from ${near.n}` : ""}` +
-        `${wounds(t.actor) ? `, ${wounds(t.actor)}` : ""}${t.actor?.effects?.size ? `; ${fx(t.actor)}` : ""}.`);
+        `${wounds(t.actor) ? `, ${wounds(t.actor)}` : ""}${t.actor?.effects?.size ? `; ${fx(t.actor)}` : ""}.` +
+        stateWords(npcState(t)));
     }
     const doors = scene.walls.filter(w => w.door && w.ds !== 0);
     out.push("Doors open or locked: " + (doors.map(w => `"${doorName(w)}" ${w.ds === 1 ? "open" : "locked"}`).join("; ") || "none (all closed)") + ".");
@@ -1316,6 +1324,7 @@ switch (act) {
       Object.assign(w, { token: t.name, within: Number(a.within ?? 5), los: !!a.los, label: a.label ?? `near ${t.name}` });
     } else if (kind === "vital") {
       const field = lc(a.field ?? "wounds");
+      if (a.tokenId) w.tokenId = String(a.tokenId);           // one token's own actor (unlinked tokens share one)
       if (!VITAL_FIELDS.includes(field)) return `field must be one of ${VITAL_FIELDS.join(", ")}`;
       if (a.atOrBelow === undefined && a.atOrAbove === undefined) return "vital needs atOrBelow or atOrAbove";
       Object.assign(w, { actor: whose, field, label: a.label ?? `${whose} ${field}` });
@@ -1325,7 +1334,10 @@ switch (act) {
       if (!a.name) return `${kind} needs name (the ${kind} to look for) and who (a character's name, or "pcs")`;
       Object.assign(w, { actor: whose, match: String(a.name), label: a.label ?? `${whose} ${a.name}` });
       if (kind === "item") w.lost = !!a.lost;
+      if (kind === "condition" && a.tokenId) w.tokenId = String(a.tokenId);
     }
+    // an NPC's "when" (npc.js, issue #24): owned by its tokens, removed when their next changes or they are put away
+    if (Array.isArray(a.owner) && a.owner.length) w.owner = a.owner.map(String);
     list.push(w);
     await save(list);
     return `added ${watchText(w)}\nPlayers can't see it. When it trips you get a DM Helper alert.`;

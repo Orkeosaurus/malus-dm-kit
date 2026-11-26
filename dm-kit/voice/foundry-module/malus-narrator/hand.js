@@ -101,7 +101,12 @@ export async function runChore(ch, env) {
     return "posted";
   }
   if (ch?.kind === "request") return runRequest(ch, env);
-  if (ch?.kind === "do") return JSON.stringify(await runLines(Array.isArray(a.lines) ? a.lines : [], { ...env, mode: ch.mode }));
+  if (ch?.kind === "do") {
+    const res = JSON.stringify(await runLines(Array.isArray(a.lines) ? a.lines : [], { ...env, mode: ch.mode }));
+    // the reply's moves and NPC states are done: an "> Attack:" or "> Combat:" of the same reply may go (npc.js ran, #24)
+    if (a.seq !== undefined && a.seq !== null) { try { globalThis.MalusNPC?.markRan?.(a.seq); } catch {} }
+    return res;
+  }
   if (ch?.kind === "state") {
     const m = env.macro("DM Helper");
     if (!m) return "failed: no DM Helper macro";

@@ -48,6 +48,53 @@ class TestTake(unittest.TestCase):
         self.assertEqual(DL.take("> Do: hide Bandit 2\n\n> Do: show Bandit 3")[0], "")
 
 
+class TestNpcAndMoveLines(unittest.TestCase):
+    """"> NPC:" and "> Move:" lines (issue #24, brief npc-state-movement.md sections 2 and 4) hold secrets (a hidden foe's
+    plan): cut like Do lines, run in the same chore in the order written, by npc.js on the table GM's window."""
+
+    def test_cut_in_order_with_the_do_lines(self):
+        text = ("Bandit 2 vaults the table.\n> Move: Bandit 2 to Miri, charge\n> NPC: Bandit 3, doing hanging back; "
+                "next runs for the door; when hurt\n> Do: condition Miri, Prone\nWhat do you do?")
+        rest, lines = DL.take(text)
+        self.assertEqual(rest, "Bandit 2 vaults the table.\nWhat do you do?")
+        self.assertEqual(lines, ["> Move: Bandit 2 to Miri, charge",
+                                 "> NPC: Bandit 3, doing hanging back; next runs for the door; when hurt",
+                                 "> Do: condition Miri, Prone"])
+
+    def test_bold_and_spacing_and_inside_a_whisper(self):
+        for raw in ("**> NPC: Marta, doing sweeping**", "> **NPC:** Marta, doing sweeping", ">npc:Marta, doing sweeping"):
+            rest, lines = DL.take(f"A.\n{raw}\nB.")
+            self.assertEqual(lines, ["> NPC: Marta, doing sweeping"], raw)
+            self.assertEqual(rest, "A.\nB.", raw)
+        rest, lines = DL.take("[whisper Miri]\nHe sees you.\n> Move: Hooded man out by the back door\n[/whisper]")
+        self.assertEqual(lines, ["> Move: Hooded man out by the back door"])
+        self.assertNotIn("Move", rest)
+
+    def test_not_such_a_line(self):
+        for raw in ("> Movement: 4", "> NPCs: three", "> Moves on", "> Note: npc"):
+            self.assertEqual(DL.take(raw), (raw, []), raw)
+
+    def test_parse_and_line_text(self):
+        self.assertEqual(DL.parse("> NPC: Marta Holz, doing counting the takings; next goes up to bed", REG),
+                         {"form": "npc", "args": {"text": "> NPC: Marta Holz, doing counting the takings; next goes up to bed"}})
+        self.assertEqual(DL.parse("> Move: Bandit 2 to the kitchen door, run", REG),
+                         {"form": "move", "args": {"text": "> Move: Bandit 2 to the kitchen door, run"}})
+        self.assertEqual(DL.line_text("> Move:   Bandit 2  to Miri"), "> Move: Bandit 2 to Miri")
+        self.assertEqual(DL.line_text("> Do: hide  Bandit 2"), "> Do: hide Bandit 2")
+
+    def test_a_line_with_no_shape_fails_here(self):
+        p = DL.parse("> NPC: Marta Holz", REG)
+        self.assertIn("error", p)
+        self.assertIn("doing", p["error"])
+        p = DL.parse("> Move: Bandit 2", REG)
+        self.assertIn("error", p)
+        self.assertIn(" to ", p["error"])
+
+    def test_a_do_line_still_never_moves(self):
+        p = DL.parse('> Do: Scene Maker move {"who": "Bandit 2", "to": "Miri"}', REG)
+        self.assertTrue(p["refused"])
+
+
 class TestParseShort(unittest.TestCase):
     def p(self, body):
         return DL.parse(f"> Do: {body}", REG, mode="tutorial")

@@ -14,6 +14,13 @@ export const SECRET_NOTE = /^The DM sent .+ a private note\.$/;
 export const FIGHT_LINE = /^\[Fight, from the DM Helper\./;
 
 const placeholder = (e) => ({ role: "hidden", text: "", t: e?.t });
+// The NPC turn sheets combat.js puts under a fight's start note (issue #24, npc.js): the foes' plans, the DM's alone,
+// cut for every login, GM ones too (whoever plays from the Gamemaster window is a player); the bridge's prompt keeps them.
+export const SHEETS = "\n[Turn sheets, from the DM Helper.";
+const noSheets = (e) => {
+  const t = String(e?.text ?? ""), i = e?.role === "roll" ? t.indexOf(SHEETS) : -1;
+  return i < 0 ? e : { ...e, text: t.slice(0, i).trimEnd() };
+};
 
 // The desks' own lines: the bridge cuts the DM's [fight brief] block (issue #33, dm-kit/panel/fight_desk.py) and its
 // [roll brief] block (issue #54, roll_desk.py), and the desks' "> Fight: to the DM <reason>" and "> Desk: to the DM
@@ -46,7 +53,7 @@ export const isSecret = (e) => !!e && typeof e === "object"
 export function forViewer(history, viewer) {
   const id = viewer?.id ?? null, gm = !!viewer?.isGM;
   return (Array.isArray(history) ? history : []).map((e) => {
-    if (!isSecret(e)) return deskClean(e);
+    if (!isSecret(e)) return deskClean(noSheets(e));
     if (e.private) {
       if (id && e.by === id) return e;               // the sender's own message
       return gm ? { ...e, folded: true } : placeholder(e);

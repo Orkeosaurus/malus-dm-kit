@@ -126,3 +126,16 @@ test("the roll desk's brief and hand-back are never shown either (issue #54)", (
   assert.equal(hideDesk("A.\n[roll brief]\nPass: never closed"), "A.");
   assert.equal(hideDesk("A.\n[roll brief]\nPass: x\n[/fight brief]\nB."), "A.", "a brief closes only on its own tag");
 });
+
+test("the turn sheets on a fight's start note are never shown, whoever looks (issue #24)", () => {
+  const text = "[Roll made in Foundry] Combat started, round 1. Initiative order: Bandit 2 (14), Miri (9). It is Bandit 2's turn."
+    + "\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\nBandit 2: Wounds 9/12. Plan: goes for the smallest.";
+  const h = [{ role: "roll", text, t: 1 }];
+  for (const viewer of [SABLE, GM, null]) {
+    const got = forViewer(h, viewer)[0];
+    assert.equal(got.role, "roll");
+    assert.equal(got.text, "[Roll made in Foundry] Combat started, round 1. Initiative order: Bandit 2 (14), Miri (9). It is Bandit 2's turn.");
+    assert.doesNotMatch(JSON.stringify(got), /Plan|Turn sheets/);
+  }
+  assert.equal(forViewer([{ role: "roll", text: "Miri rolled 34.", t: 2 }], SABLE)[0].text, "Miri rolled 34.");
+});

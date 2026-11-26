@@ -249,3 +249,36 @@ test("hand.js's state chore runs the DM Helper's status in the chore's space", a
   assert.deepEqual(w.calls.at(-1).args, { action: "status" });
   assert.equal(await hand.runChore({ kind: "state", mode: "campaign", args: {} }, { ...w.env, macro: () => null }), "failed: no DM Helper macro");
 });
+
+// ---------- the DM's "> NPC:" and "> Move:" lines (issue #24, brief npc-state-movement.md sections 2 and 4) ----------
+test("npc and move lines go to MalusNPC.runLine with the players' scene, in the line's own space only", async () => {
+  const w = world();
+  const got = [];
+  w.env.npc = { runLine: async (form, args, env) => { got.push({ form, args, scene: env.scene?.name }); return form === "move" ? "failed: [Move] no way" : "ok"; } };
+  assert.deepEqual(await D.runLines([{ form: "npc", args: { text: "> NPC: Bandit 2, doing dicing" } },
+    { form: "move", args: { text: "> Move: Bandit 2 to the door" } }], w.env), ["ok", "failed: [Move] no way"]);
+  assert.deepEqual(got.map((g) => [g.form, g.args.text, g.scene]),
+    [["npc", "> NPC: Bandit 2, doing dicing", "Old Toll Inn"], ["move", "> Move: Bandit 2 to the door", "Old Toll Inn"]]);
+  const away = world();
+  away.env.npc = w.env.npc;
+  away.env.scene = away.camp;
+  assert.match(await D.runLine({ form: "npc", args: { text: "> NPC: Bandit 2, doing x" } }, away.env), /^failed: the players are on "Altdorf docks"/);
+  const none = world();
+  none.env.scene = null;
+  none.env.npc = w.env.npc;
+  assert.equal(await D.runLine({ form: "move", args: { text: "> Move: Bandit 2 to the door" } }, none.env), "failed: no map is up for the players");
+  const old = world();                                     // the NPC module not loaded in this window
+  assert.match(await D.runLine({ form: "npc", args: { text: "> NPC: Bandit 2, doing x" } }, { ...old.env, npc: null }), /^failed: the NPC state is not loaded/);
+});
+
+test("a do chore's seq is marked as run once its lines are done, so a later line of the same reply can wait on it", async () => {
+  const w = world();
+  const marked = [];
+  globalThis.MalusNPC = { markRan: (s) => marked.push(s), runLine: async () => "ok" };
+  try {
+    await hand.runChore({ kind: "do", mode: "tutorial", args: { seq: 17, lines: [{ n: 1, form: "npc", args: { text: "> NPC: Bandit 2, doing x" } }] } }, w.env);
+    assert.deepEqual(marked, [17]);
+    await hand.runChore({ kind: "do", mode: "tutorial", args: { lines: [] } }, w.env);
+    assert.deepEqual(marked, [17], "no seq, nothing marked");
+  } finally { delete globalThis.MalusNPC; }
+});
