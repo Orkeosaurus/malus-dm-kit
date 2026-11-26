@@ -4,8 +4,9 @@ Status: Build 1 PASSED on the PC 2026-11-25 at bdf7602 (Opus build thread), afte
 checks 0, 1, 4, 7, 8, 9 and 11 at f599a4a, 2, 3, 5 and 10 at 434c5c0, 6 at bdf7602 (the later
 fixes touch only tellings and their refusals). Live in the sandbox; the campaign stays on `sonnet`
 until Dustin plays it (decision 7). The count (below, "What the count found") puts the desk's
-saving at about 1.2 to 1.7% of the DM's usage, not the 8 to 10% estimated; Dustin was asked on
-2026-11-25 whether to keep it. Build 2 not started. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
+saving at about 1.2 to 1.7% of the DM's usage, not the 8 to 10% estimated. Asked whether to keep
+it, Dustin chose "Finish it, sandbox only" (2026-11-26): it stays on in the sandbox, and the
+campaign stays with the DM until he plays it there and says yes. Build 2 not started. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
 every recommended answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #54 (opened 2026-11-23).
 Thread: "Design moving rolls, nudges and alerts to Haiku" (design, Fable, 2026-11-23).
