@@ -86,6 +86,8 @@ if (t0.build < BUILD) {
     const r = await evaluate(p.page, "(() => ({ o: performance.timeOrigin, ready: !!globalThis.game?.ready, b: globalThis.MalusPapers?.build ?? 0 }))()", 5000).catch(() => null);
     if (r && r.o !== was && r.ready) { found.page = p.page; t0.build = r.b; await sleep(5000); break; }
   }
+  // the module sets MalusPapers a moment after "ready" (PC step 2026-11-27 read 0 straight after the reload)
+  t0.build = (await claude("globalThis.MalusPapers?.build ?? 0").catch(() => 0)) || t0.build;
 }
 check(t0.build >= BUILD, `0. the hidden Claude login runs this build of handouts.js (${BUILD})`, t0.build);
 check(t0.langs.length > 0, "0. Polyglot's languages are read", t0.langs);
@@ -171,7 +173,18 @@ const write = (k, src) => {
   fs.writeFileSync(to, JSON.stringify(src, null, 2) + "\n");
   if (!copied.includes(to)) copied.push(to);
 };
-const cleanup = () => { for (const f of copied) try { fs.unlinkSync(f); } catch { /* gone */ } };
+// the bridge keeps who holds what in papers.json: every run's test papers come out of it too, and an empty file goes
+// (an empty state is the same as none; PC step 2026-11-27: it was left behind holding only test papers)
+const STATE = path.join(SAND, "papers.json");
+const cleanup = () => {
+  for (const f of copied) try { fs.unlinkSync(f); } catch { /* gone */ }
+  try {
+    const st = JSON.parse(fs.readFileSync(STATE, "utf8"));
+    for (const k of Object.keys(st.papers ?? {})) if (k.startsWith("test-read-")) delete st.papers[k];
+    if (!Object.keys(st.papers ?? {}).length) fs.unlinkSync(STATE);
+    else { fs.writeFileSync(STATE + ".tmp", JSON.stringify(st, null, 1) + "\n"); fs.renameSync(STATE + ".tmp", STATE); }
+  } catch { /* no state file */ }
+};
 process.on("exit", cleanup);
 
 try {
