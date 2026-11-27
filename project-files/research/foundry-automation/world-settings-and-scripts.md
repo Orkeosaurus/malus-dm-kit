@@ -200,6 +200,7 @@ its Festering Wound or Blood Rot with incubation 0 and already active (`disease.
 the duration is rolled on the first click. Blood Rot from a Critical Wound (Up in Arms' Internal
 Bleeding) does fail. The narrator module's `disease-start.js` now starts an Instant disease at once,
 its duration rolled by the system (Sea Sickness: marked active, not rolled, a note to the GMs).
+PC step PASSED at 6ae1608 (2026-11-27): the real Internal Bleeding, Pneumonia, Scurvy, Sea Sickness.
 
 ## 7. Scripted effects in the owned modules
 

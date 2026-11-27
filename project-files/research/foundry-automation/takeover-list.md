@@ -138,7 +138,7 @@ No PC casts or prays yet. The guide has no section for either.
 
 | Rule | Kind | The system | Today |
 | --- | --- | --- | --- |
-| A disease starting: incubation rolled, symptoms while active | b, d | By itself when the item is added; 4 of 17 never start (bug 9, #49) | Our code lists it |
+| A disease starting: incubation rolled, symptoms while active | b, d | By itself when the item is added; the 4 of 17 that never started (bug 9) start since #49 (`disease-start.js`, PASSED 6ae1608) | Our code lists it |
 | The days counting down; duration; the Lingering test | b, c | One click per day on the sheet; time does not move it | Nobody counts |
 | An injury's days | b | The same click | Our code lists it |
 | Catching a disease (contraction) | e | Nothing | By hand |
@@ -183,7 +183,7 @@ These overlap the Haiku rolls build (#54): decide them together. **(mine)**
 | 7 | Fear reminder once per user, never for a real Fear | #67 | Round-end brief |
 | 8 | Deafened or Blinded given outside a fight breaks every round end after it | #67 | Round-end brief |
 | new | The round mark and the card's button read the *viewed* encounter; an empty, scene-less encounter is active in the world | #67 | Round-end brief |
-| 9 | Blood Rot, Pneumonia, Scurvy, Sea Sickness never start | #64 | Disease ticket (#49) |
+| 9 | Blood Rot, Pneumonia, Scurvy, Sea Sickness never start | #64 | FIXED by #49 (PASSED 6ae1608, 2026-11-27) |
 | 10 | A token-placed script runs twice | #67 | No world actor has one; noted |
 | 12 | Sin drops twice on a reroll | read | Magic and prayers ticket |
 | 15 | No infection reminder for a critical a player adds | read | Disease ticket |
