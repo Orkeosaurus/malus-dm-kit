@@ -39,4 +39,6 @@ Region travel Build 2 (#20) runs in its own thread; it is on main, PC step owed.
 
 **Round end #75 (Dustin, 2026-11-26 "recc"):** Build 1 (the round end in fights) goes NEXT, ahead of #54 Build 2 and #56 Build 2; Build 2 (the round counter) right after it. Build 1 PASSED 2026-11-26 at cd654c4, live ([[round-end-build]]); Build 2 PASSED 2026-11-26 at d01da33, live ([[round-counter-build]]); #24 freed combat.js, do.js, do_lines.py, do.json, dm-helper.js for Build 2 (2026-11-26). Brief briefs/round-end.md; shares fight.js, combat.js, bridge.py, panel.js, do.js, dm-helper.js, dm-kit/CLAUDE.md ([[round-end-design]]).
 
+**Player tastes #77 (Dustin, 2026-11-26 7:32 PM ET, "yes" to adding it to the queue):** queued at the END, after what is already queued (he named no place; the coordinator was told). One build; brief briefs/player-tastes.md; shares bridge.py, panel.js, table_hand.py and dm-kit/CLAUDE.md ([[player-tastes-design]]).
+
 Related: [[session-opening-build]], [[dm-usage-cut-design]], [[haiku-small-jobs-design]], [[sandbox-design]], [[music-fit-build]], [[local-model-vram]], [[repo-sync-stuck-checks]]

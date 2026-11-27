@@ -1,12 +1,12 @@
 ---
 name: player-tastes-design
-description: "What each player enjoys" (spec #77, brief player-tastes.md): session zero quiz plus a nightly Haiku read, one private note per player; all ten answers "recc" 2026-11-26; brief READY, not built, not queued
+description: "What each player enjoys" (spec #77, brief player-tastes.md): session zero quiz plus a nightly Haiku read, one private note per player; all ten answers "recc" 2026-11-26; brief READY, queued at the end 11-26, not built
 metadata:
   type: project
 ---
 
 Thread "Design learning what each player enjoys" (Fable design, 2026-11-26 ET). Brief
-`project-files/briefs/player-tastes.md` (pushed f1d594a), spec issue #77 (ready-for-agent).
+`project-files/briefs/player-tastes.md` (pushed f1d594a), spec issue #77 (ready-for-agent). Dustin 7:32 PM ET "yes": add it to the build queue (end of [[build-queue]]) and resolve the design thread.
 
 **Dustin's words (2026-11-26 ET):** does the DM get to know each player, "like what they enjoy"; "maybe haiku could
 help with that"; "session 0 could give each player a quiz on what they like and dont like".
