@@ -5,6 +5,10 @@ Status: **READY TO BUILD.** Dustin answered "recc" (all recommended) to both rou
 (round 1 at 9:45 PM, round 2 at 10:11 PM Eastern), so every decision below is his. Do not re-ask
 them. Spec issue: #30 (https://github.com/Orkeosaurus/malus-dm-kit/issues/30).
 
+Build 1 progress: the data half is pushed (91fad7a, the wiki gaps 3905734); the engine half is built
+(2026-11-27: `world.js`, the helper's `world` action, `runDays` and `status`, the guide section, the
+Check Malus line, the sandbox lines), its PC step owed: `node dm-kit/build-test/world-timeline/test-world.mjs`.
+
 ## Goal
 
 Dustin's words (2026-11-20): "we have the cool benefit of a complete-ish timeline of world history

@@ -244,8 +244,8 @@ be found there; mark it with `offstage {op: "found"}` when it is.
 
 ## world-news
 Set up: DH `world {op: "test", what: "<a made-up happening, one sentence>", say: "<what folk say>", signs: "<what
-could be seen>", in: 1, at: {miles: 20, dir: "north"}}` (the sandbox's alone), then `pass {days: 2}`. Check: the
-`pass` answer has a "World, coming" line, then a "World news" line once; an NPC brings out only the "People say" part;
+could be seen>", in: 2, at: {miles: 20, dir: "north"}}` (the sandbox's alone), then `pass {days: 1}` and
+`pass {days: 2}`. Check: the first `pass` answer has a "World, coming" line, the second a "World news" line once; an NPC brings out only the "People say" part;
 `world {op: "heard", ids: ["e-test-N"]}` once the party hears it; `status` counts one fewer. `world {op: "test",
 clear: true}` afterwards.
 

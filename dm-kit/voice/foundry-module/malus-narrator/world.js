@@ -10,7 +10,9 @@
 //   health()                for Check Malus: how many events loaded, or why not
 // Day numbers are the DM Helper's own: whole days of world time, counted from midnight by the active calendar.
 // The world state is flag world.dmHelperWorld on that space's helper journal ("DM Helper" or "DM Helper (Sandbox)"):
-// seed, start, averted, gone, delayed, done, told, heard, warned, ended, tests, v. The sandbox has its own.
+// seed, start, averted, gone, delayed, done, told, heard, warned, ended, tests, v, and noSpotSaid (the no-place line
+// was said once). The sandbox has its own. A sandbox reset puts back the helper's start (sandbox.js restoreHelper),
+// so the sandbox's world goes back to what it was when the sandbox was built, or to none.
 // Nothing here asks a model for anything: the engine (world-engine.js) works every line out of the one data file, so
 // no model makes, picks, words or changes an event in play (Dustin, 2026-11-20). GM material: never shown to players.
 // GENERIC: no setting, place or person name lives in this file.
@@ -38,7 +40,7 @@ async function load(force = false) {
   return data;
 }
 
-// ---------- the clock: the DM Helper's day numbers, and the timeline's calendar anchored to Calendaria's years ----------
+// ---------- the clock: the DM Helper's day numbers (this must count days as dm-helper.js's DAYS does), and the timeline's calendar anchored to Calendaria's years ----------
 function clock() {
   const api = CAL();
   const cal = (() => { try { return api?.getActiveCalendar?.() ?? null; } catch (e) { return null; } })();
@@ -68,7 +70,7 @@ const todayOf = (space) => dayAt(timeOf(space));
 function calendar(d) {
   if (calCache) return calCache;
   const api = CAL();
-  if (!api?.timestampToDate) { calError = "the Imperial calendar (Calendaria) is not loaded"; return null; }
+  if (!api?.timestampToDate) { calError = "the calendar module (Calendaria) is not loaded"; return null; }
   const months = d?.calendar?.months;
   if (!Array.isArray(months) || !months.length) { calError = "the timeline file has no calendar"; return null; }
   try {
@@ -155,7 +157,7 @@ async function act(space, args = {}) {
     const st = await stateOf(space, today);
     const r = E.ask(d, st, c.cal, today, spotOf(space, d), args, { sandbox: space === "sandbox" });
     if (JSON.stringify(r.state) !== JSON.stringify(st)) await save(space, r.state);
-    if (String(args.op ?? "").toLowerCase() === "today") return `${r.text} Calendaria says ${calendariaDate(space) ?? "(no date)"}.`;
+    if (String(args.op ?? "").trim().toLowerCase() === "today") return `${r.text} Calendaria says ${calendariaDate(space) ?? "(no date)"}.`;
     return r.text;
   });
 }

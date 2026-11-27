@@ -98,6 +98,24 @@ test("ask history: by place, by year, by a word; each line with its source; how 
   assert.match(W.ask(data, st, cal, D0, ALT, { op: "history", year: 900 }).text, /^Nothing in the timeline in 900\.$/);
 });
 
+test("ask history and about: what happened since this world began is the past only once its news reached the party", () => {
+  const data = base([ev("e-old", { y: 2400 }, { name: "Aldorf" }), ev("e-new", { y: 2512, m: 9, d: 14 }, { name: "Aldorf" })]);
+  const st = W.newWorld({ seed: "x", start: D0 });
+  const h = W.ask(data, st, cal, D0 + 5, ALT, { op: "history", place: "Aldorf" }).text;
+  assert.match(h, /^The past at Aldorf \(1\):\n2400 \(e-old\)/);
+  assert.match(W.ask(data, st, cal, D0 + 5, ALT, { op: "about", id: "e-new" }).text, /\nHas happened, but its news has not reached the party; its day stays hidden\./);
+  const told = { ...st, told: ["e-new"] };
+  assert.match(W.ask(data, told, cal, D0 + 5, ALT, { op: "history", place: "Aldorf" }).text, /^The past at Aldorf \(2\):\n2512 \(e-new\)/);
+  assert.match(W.ask(data, told, cal, D0 + 5, ALT, { op: "about", id: "e-new" }).text, /\nHas happened, on 14 Brauzeit 2512\./);
+});
+
+test("ask: a max below one reads as one; a test event must fall within 400 days", () => {
+  const data = base([ev("e-a", { y: 1100 }, { name: "Aldorf" }), ev("e-b", { y: 1200 }, { name: "Aldorf" })]);
+  const st = W.newWorld({ seed: "x", start: D0 });
+  assert.match(W.ask(data, st, cal, D0, ALT, { op: "history", place: "Aldorf", max: -3 }).text, /^The past at Aldorf \(2\):\n1200 \(e-b\)[^\n]*\n1 more:/);
+  assert.match(W.ask(data, st, cal, D0, ALT, { op: "test", in: 401 }, { sandbox: true }).text, /^world test needs in: 1 to 400 days ahead/);
+});
+
 test("ask about: one record in full for the DM; a future event's day stays hidden", () => {
   const data = base([
     ev("e-past", { y: 2400, season: "spring" }, { name: "Aldorf" }, { tags: ["battle"], signs: "crows." }),
@@ -106,7 +124,7 @@ test("ask about: one record in full for the DM; a future event's day stays hidde
   ]);
   const st = W.newWorld({ seed: "x", start: D0 });
   const past = W.ask(data, st, cal, D0, ALT, { op: "about", id: "e-past" }).text;
-  assert.match(past, /^e-past: spring 2400, at Aldorf, size 2 \(province\), tags battle\./);
+  assert.match(past, /^e-past: spring 2400, at Aldorf, size 2 \(its news goes about 150 miles\), tags battle\./);
   assert.match(past, /\nGM truth: made-up e-past happened\.\nPeople say: "they say e-past\."\nSigns: crows\./);
   assert.match(past, /\nHas happened \(before this world began, by the book\)\./);
   assert.match(past, /\nSources: Made-up Book p\. 1 \(tier 1\)\.$/);
@@ -145,7 +163,7 @@ test("ask test: a made-up event in the sandbox only, a day ahead and some miles 
   const c = W.ask(data, r2.state, cal, D0, ALT, { op: "test", clear: true }, { sandbox: true });
   assert.equal(c.state.tests.length, 0);
   assert.match(c.text, /^Removed 2 test events\.$/);
-  assert.match(W.ask(data, st, cal, D0, ALT, { op: "test", what: "x", in: 0 }, { sandbox: true }).text, /in: 1 or more days/);
+  assert.match(W.ask(data, st, cal, D0, ALT, { op: "test", what: "x", in: 0 }, { sandbox: true }).text, /in: 1 to 400 days/);
 });
 
 test("ask: the chain's ops come with Build 2, and an unknown op lists the ops", () => {

@@ -4,7 +4,8 @@
 // It is given:
 //   data  the world timeline (dm-kit/foundry/timeline.json): events, pillars, places, regions, far lands, reach
 //   state the world state of one game world (world.js keeps it in a flag): {seed, start, averted, gone, delayed,
-//         done, told, heard, warned, ended, tests, v} (newWorld makes one; tests are the sandbox's made-up events)
+//         done, told, heard, warned, ended, tests, v, noSpotSaid} (newWorld makes one; tests are the sandbox's made-up
+//         events; noSpotSaid is world.js's, set once it has said the party has no place on the travel maps)
 //   cal   a small calendar adapter: day(y, m, d) -> day number; monthDays(y, m); fest(y, name) -> day number;
 //         start(y) -> the first day of year y; ymd(n) -> {y, m?, d?, fest?}; monthName(m), festName(f) for words
 //         (plainCalendar, and anchoredCalendar for the game's own day numbers)
@@ -226,7 +227,7 @@ export function arrival(e, d, data, party) {
   const sp = spotOf(e.where, data);
   const size = Number(e.size ?? 1);
   if (sp.sky) return d;
-  if (sp.far && size < 4) return null;               // far lands reach the Empire only at the two biggest sizes
+  if (sp.far && size < 4) return null;               // far lands reach the timeline's own lands only at the two biggest sizes
   const reach = data.reach?.[String(size)];
   const m = milesTo(data, sp, party);
   if (!Number.isFinite(m)) return null;
@@ -394,8 +395,10 @@ export function unheard(data, state, cal, today, spot) {
 export function history(data, state, cal, today, q = {}) {
   const P = plan(data, state, cal);
   const ev = byId(data);
-  const max = Math.min(Number(q.max ?? 8) || 8, 20);
-  const past = P.order.filter((id) => P.happens.has(id) && P.days[id] <= today);
+  const max = Math.min(Math.max(1, Math.floor(Number(q.max ?? 8)) || 8), 20);
+  // what happened since this world began is in the past only once its news reached the party (decision 12)
+  const start = Number.isFinite(state?.start) ? state.start : -Infinity, told = new Set(state?.told ?? []);
+  const past = P.order.filter((id) => P.happens.has(id) && P.days[id] <= today && (P.days[id] <= start || told.has(id)));
   let pool = past.map((id) => ev.get(id));
   let note = "";
   if (q.year !== undefined || q.y2 !== undefined) {
@@ -438,7 +441,7 @@ export function about(data, state, cal, id) {
 
 // ---------- a calendar adapter from a plain description, for tests and for world.js ----------
 // spec: {months: [{name, days, fest?: true}], yearZero?: 0}: months in year order, festival days as 1-day months.
-// m in day(y, m, d) counts the ordinary months only (1 to 12 on the Imperial calendar), as `when.m` does in the data.
+// m in day(y, m, d) counts the ordinary months only (1 to 12 on the data's calendar), as `when.m` does in the data.
 export function plainCalendar(spec) {
   const list = spec.months;
   const len = list.reduce((s, m) => s + m.days, 0);
@@ -506,7 +509,11 @@ export function partySpot(points, mppValue = 0.1965, gapMiles = 5) {
   const best = [...sets.values()].sort((a, b) => b.length - a.length)[0];
   return [best.reduce((s, p) => s + p[0], 0) / best.length, best.reduce((s, p) => s + p[1], 0) / best.length];
 }
-export const SIZE_NAMES = { 1: "local", 2: "province", 3: "the Empire", 4: "the Old World", 5: "everyone" };
+// a size in words, from the data's own reach table (no setting names in code)
+export function sizeWords(data, size) {
+  const r = data?.reach?.[size];
+  return r === null ? "its news goes everywhere" : Number.isFinite(Number(r)) && r !== undefined ? `its news goes about ${r} miles` : "?";
+}
 const s_ = (n) => (n === 1 ? "" : "s");
 const idList = (v) => (Array.isArray(v) ? v : String(v ?? "").split(/[\s,]+/)).map((x) => String(x).trim()).filter(Boolean);
 // a place the DM names: a place of the timeline (or one of its other names), a region, or a world point [x, y]
@@ -554,7 +561,7 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
     const all = newsAt(data, state, cal, today, spot, { max: 1e9 });
     const where = at === "here" ? "here" : at;
     if (!all.length) return say(`No world news has reached ${where} from the last ${NEWS_DAYS} days.`);
-    const max = Math.min(Number(args.max ?? 8) || 8, 20);
+    const max = Math.min(Math.max(1, Math.floor(Number(args.max ?? 8)) || 8), 20);
     const not = all.filter((n) => !n.heard).length;
     const out = [`World news known ${at === "here" ? "here" : `at ${at}`} from the last ${NEWS_DAYS} days: ${all.length} (${not} not yet heard).`,
       ...all.slice(0, max).map((n) => n.line)];
@@ -587,7 +594,7 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
     const a = about(data, state, cal, id);
     if (!a) return say(`No event ${id || "(none given)"} in the timeline. Ids are in the news and history lines.`);
     const { e } = a, size = Number(e.size ?? 1);
-    const out = [`${e.id}: ${yearText(e.when)}, ${whereWords(e.where)}, size ${size} (${SIZE_NAMES[size] ?? "?"})${e.tags?.length ? `, tags ${e.tags.join(", ")}` : ""}.`,
+    const out = [`${e.id}: ${yearText(e.when)}, ${whereWords(e.where)}, size ${size} (${sizeWords(data, size)})${e.tags?.length ? `, tags ${e.tags.join(", ")}` : ""}.`,
       `GM truth: ${e.what ?? ""}`];
     if (e.say) out.push(`People say: "${e.say}"`);
     if (e.signs) out.push(`Signs: ${e.signs}`);
@@ -599,7 +606,9 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
     else if (a.day === null) out.push("Not in the plan (its date did not read).");
     else if (a.happens && a.day <= today) {
       const start = Number.isFinite(state.start) ? state.start : -Infinity;
-      out.push(a.day < start ? "Has happened (before this world began, by the book)." : `Has happened, on ${dateName(cal, a.day)}.`);
+      out.push(a.day <= start ? "Has happened (before this world began, by the book)."
+        : (state.told ?? []).includes(e.id) ? `Has happened, on ${dateName(cal, a.day)}.`
+        : "Has happened, but its news has not reached the party; its day stays hidden.");
     } else if (a.happens) out.push("Still to come: in the plan; its day stays hidden.");
     else out.push(`${a.day <= today ? "Did not happen" : "Will not happen as things stand"}: ${a.why}.`);
     if (e.also?.length) out.push(`Other dates: ${e.also.map((x) => `${yearText(x.when ?? {})} (${x.book} ${x.ref}, tier ${x.tier})`).join("; ")}.`);
@@ -620,8 +629,9 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
       return say(`Removed ${n} test event${s_(n)}.`);
     }
     const k = Number(args.in ?? 1);
-    if (!Number.isInteger(k) || k < 1) return say("world test needs in: 1 or more days ahead (the day it happens).");
+    if (!Number.isInteger(k) || k < 1 || k > 400) return say("world test needs in: 1 to 400 days ahead (the day it happens).");
     const d = today + k, ymd = cal.ymd(d);
+    if (!ymd || !Number.isFinite(Number(ymd.y))) return say(`world test: day ${d} is outside the timeline's calendar.`);
     const when = ymd.fest ? { y: ymd.y, fest: ymd.fest } : { y: ymd.y, m: ymd.m, d: ymd.d };
     let where, words;
     const at = args.at;
@@ -648,7 +658,7 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
       what: String(args.what ?? "a made-up test event."), say: String(args.say ?? "word of a made-up test event."),
       ...(args.signs ? { signs: String(args.signs) } : {}), src: [{ book: "Made-up test event", ref: "sandbox", tier: 1 }] };
     state.tests.push(e);
-    return say(`Added test event ${e.id} on ${dateName(cal, d)}${words}, size ${size} (${SIZE_NAMES[size]}). It is the sandbox's alone; ` +
+    return say(`Added test event ${e.id} on ${dateName(cal, d)}${words}, size ${size} (${sizeWords(data, size)}). It is the sandbox's alone; ` +
       'world {op: "test", clear: true} removes every test event.');
   }
   return say(OPS);

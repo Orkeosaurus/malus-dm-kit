@@ -1298,9 +1298,9 @@ million words), for colour: places, NPC types, names, factions, and how people t
 - Never read a novel whole. Grep, then read 30 to 60 lines around a hit:
   `grep -n -i "bogenhafen" lore/text/*.txt`. Search `lore/text/*.txt` only, not
   `lore/text/omnibus/` (duplicates).
-- Rules and 4e setting books in `books/` override the novels. The campaign began in 2512 IC. What
-  happens in the world, the End Times included, and when, is the world timeline's (see "The world
-  moves on"), never the novels' or your own memory's. Never bring novel heroes on stage.
+- Rules and 4e setting books in `books/` override the novels. The campaign began in 2512 IC.
+  The world timeline says what happens in the world and when, the End Times too (see "The world
+  moves on"). The novels and your memory don't. Never bring novel heroes on stage.
 - Paraphrase and rename; don't quote novels to the players. Private use only.
 
 ## Player handouts: papers (letters, posters, notes; rewritten 2026-11-26, issue #28)
@@ -1557,9 +1557,10 @@ event: every line is the file's own.
   what people around here are now saying. Bring out the "People say" part when a PC Gossips or asks
   for news, when an NPC would naturally talk of it, or when anyone could see it. Never aim it at a
   PC, never suggest they act on it, and never say the GM truth unless they find it out in play.
-  Then `> Do: DM Helper world {"op": "heard", "ids": ["<id>"]}` and note it in the log as you do for
-  anything the party learns. More than three in a day wait, held: `world {op: "news"}` lists what
-  is known here (`at: "<place>"` for another place), marking what they have heard.
+- **Once the party has heard it:** `> Do: DM Helper world {"op": "heard", "ids": ["<id>"]}`, and
+  note it in the log as you do for anything the party learns.
+- **More than three news items in a day** wait, held. `world {op: "news"}` lists what is known
+  here and marks what the party has heard (`at: "<place>"` for another place).
 - **Coming.** `World, coming in 2 days, 12 miles north-east at <place> (...): ... Signs: ...` is
   for showing the book's signs in the scene, nothing more: never the event before it happens.
   `World, today, here (...)` is the event happening where the party stands: play it as the world
@@ -1567,7 +1568,8 @@ event: every line is the file's own.
 - **On this day in <year>: ...** is an old anniversary: colour for a toast, a sermon or a grumble,
   when it fits.
 - **The past.** On arriving somewhere new, `world {op: "history", place: "<place>"}` gives what
-  happened there (also `year`, `y2`, `about: "<word>"`, `max`). What a PC knows of it is a Lore test
+  happened there (also `year`, `y2`, `about: "<word>"`, `max`). What happened since the campaign
+  began is in it only once its news has reached the party. What a PC knows of it is a Lore test
   of their player's choosing, as the rules already say. `world {op: "about", id: "<id>"}` gives one
   record in full, for your eyes only; a future event's day stays hidden even from you.
 - `status` gives one World line: how many news items here the party has not heard. "News reaches
