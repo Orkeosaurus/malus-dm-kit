@@ -116,6 +116,7 @@ function look() {
 const dry = ({ on }) => globalThis.MalusChatLines.dry(on);
 const sent = () => globalThis.MalusChatLines.sent;
 async function type({ text }) { await ui.chat.processMessage(text); await new Promise((r) => setTimeout(r, 800)); return true; }
+async function typeMany({ texts }) { for (const t of texts) await ui.chat.processMessage(t); await new Promise((r) => setTimeout(r, 800)); return true; }
 // this login's own chat messages since t (ms)
 function mine({ since }) {
   return game.messages.filter((m) => m.timestamp >= since && (m.author?.id ?? m.user?.id) === game.user.id)
@@ -310,11 +311,12 @@ check((await run(pg1, look)).strip, `5. ${PLAYER} is back on the strip`);
 if (has("--dm")) {
   await click(pg1);
   const before = (await bridge("/state?since=999999&mode=tutorial")).count;
+  // the two players at once, the first with a line and a /me back to back: the hold lets go as soon as everyone has a
+  // line in (gather.py), so the /me must not lag behind
   await Promise.all([
-    run(pg1, type, { text: "Chat test: I warm my hands at the fire." }),
+    run(pg1, typeMany, { texts: ["Chat test: I warm my hands at the fire.", "/me Chat test: looks at the door"] }),
     pg2 ? run(pg2, type, { text: "Chat test: I ask the innkeeper for a room." }) : Promise.resolve(),
   ]);
-  await run(pg1, type, { text: "/me Chat test: looks at the door" });
   let busyLine = null;
   for (let i = 0; i < 20 && !busyLine; i++) { const s = (await run(pg1, look)).status ?? ""; if (/^The DM is /.test(s)) busyLine = s; else await sleep(500); }
   check(!!busyLine, "6. the strip shows the busy line while the DM works", busyLine);
@@ -324,15 +326,26 @@ if (has("--dm")) {
   const firstDm = h.findIndex((x) => x.role === "dm");
   const lines = h.slice(0, firstDm < 0 ? h.length : firstDm).filter((x) => x.role === "player" && /\[As [^\]]+\] .*Chat test/.test(x.text ?? ""));
   check(lines.length === (pg2 ? 3 : 2), `6. the typed lines reached the sandbox DM as [As <PC>, played by <player>] ...`, h.map((x) => [x.role, String(x.text ?? "").slice(0, 90)]));
-  check(firstDm >= 0 && h.filter((x) => x.role === "dm").length === 1, "6. they made one DM turn, answered in one reply", h.map((x) => x.role));
-  try { const log = fs.readFileSync(LOG, "utf8").slice(-20000); info(`bridge.log, last lines: ${log.split("\n").slice(-12).join(" | ").slice(0, 1500)}`); } catch { info("no bridge.log to read"); }
+  // a reply that calls a tool goes out in two parts, the early beat and the rest ("follows"): one turn all the same
+  check(firstDm >= 0 && h.filter((x) => x.role === "dm" && !x.follows).length === 1, "6. they made one DM turn, answered in one reply",
+    h.map((x) => x.role + (x.follows ? " (follows)" : "")));
+  try { const log = fs.readFileSync(LOG, "utf8").slice(-20000); info(`bridge.log, the turn's lines: ${log.split("\n").filter((l) => /gather|together|player turn|early beat|starting/.test(l)).slice(-10).map((l) => l.slice(0, 160)).join(" | ")}`); } catch { info("no bridge.log to read"); }
+  // a whisper typed in Foundry's chat is a Foundry whisper to the GMs (whispers.js forwards it); it stays out of the
+  // conversation's history, and the DM's answer is a private note back: bridge.log and that note are the evidence
   const before6 = (await bridge("/state?since=999999&mode=tutorial")).count;
+  const logAt = (() => { try { return fs.statSync(LOG).size; } catch { return 0; } })();
   await run(pg1, type, { text: "/w gm Chat test: a private word. Is the innkeeper armed?" });
+  const private6 = (x) => x.role === "dm" || (x.role === "note" && /private note/.test(x.text ?? ""));
   let sw = null;
-  for (let i = 0; i < 150; i++) { await sleep(2000); sw = await bridge(`/state?since=${before6}&mode=tutorial`); if (!sw.busy && sw.history.some((x) => x.role !== "player")) break; }
+  for (let i = 0; i < 150; i++) { await sleep(2000); sw = await bridge(`/state?since=${before6}&mode=tutorial`); if (!sw.busy && sw.history.some(private6)) break; }
   const hw = sw?.history ?? [];
-  check(hw.some((x) => x.role === "player" && x.private) && hw.some((x) => x.role !== "player"), "6. a /w gm whisper reached the DM in private and got its own turn",
+  let logW = "";
+  try { const b = fs.readFileSync(LOG); logW = b.subarray(Math.min(logAt, b.length)).toString("utf8"); } catch { /* no log */ }
+  check(new RegExp(`whisper to the DM from ${PLAYER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(logW),
+    "6. the /w gm whisper reached the DM as a private whisper", logW.split("\n").filter((l) => /whisper/.test(l)).slice(-4));
+  check(!hw.some((x) => x.role === "player" && !x.private && /a private word/.test(x.text ?? "")), "6. it never went to the table's conversation in the open",
     hw.map((x) => [x.role, !!x.private]));
+  check(hw.some(private6), "6. the DM answered it with a turn of its own", hw.map((x) => [x.role, String(x.text ?? "").slice(0, 60)]));
 }
 } catch (err) {
   fail("the run stopped on an error", String(err?.stack ?? err));
