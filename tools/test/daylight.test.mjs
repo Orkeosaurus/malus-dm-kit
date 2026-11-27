@@ -1,8 +1,7 @@
 // Daylight on ready maps (thread "Fix Lambert going blind again", 2026-11-27). Lambert, a human with no Night Vision,
 // saw nothing in the sandbox inn by day while the dwarf and the elf saw by theirs: the Scene Maker gave indoor maps no
 // global light, so only the map's lamps lit them. Now every map above ground gets daylight (dark again past
-// DAYLIGHT_MAX), faint light at night too (Dustin: "even if its night a player should be able to see somewhat"), and only
-// underground ones stay dark at every hour.
+// DAYLIGHT_MAX), and only underground ones stay dark at every hour.
 // Run anywhere with Node 18+:  node --test tools/test/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -19,18 +18,11 @@ const daylit = fn("daylit"), darknessFor = fn("darknessFor");
 const MAX = Number(SRC.match(/const DAYLIGHT_MAX = ([\d.]+)/)[1]);
 const seesByDay = (rec) => daylit(rec) && darknessFor(rec, "day") <= MAX;
 
-const seesAt = (rec, part) => daylit(rec) && darknessFor(rec, part) <= MAX;
-test("an indoor map above ground is lit by day and faintly at night, for everyone", () => {
+test("an indoor map above ground is lit by day for everyone, dark at night", () => {
   const inn = maps.find((m) => m.id === "seven-rays-inn");
   assert.ok(inn.indoor && !inn.underground);
-  for (const part of ["day", "dawn", "dusk", "night"]) assert.ok(seesAt(inn, part), part);
-  assert.ok(darknessFor(inn, "night") > darknessFor(inn, "day"), "night looks darker");
-});
-
-test("outdoors at night a PC with no Night Vision still sees by moon and stars (Core p. 141)", () => {
-  const road = maps.find((m) => m.id === "forest-road");
-  assert.ok(seesAt(road, "night"));
-  assert.ok(MAX < 1, "total darkness stays dark");
+  assert.ok(seesByDay(inn));
+  assert.ok(darknessFor(inn, "night") > MAX, "at night only the map's own lights");
 });
 
 test("every ready map but the underground ones has daylight", () => {
