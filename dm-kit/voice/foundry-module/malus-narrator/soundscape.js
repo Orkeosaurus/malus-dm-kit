@@ -348,6 +348,7 @@ async function keepTag(key, line) {
   if (!j) throw new Error('the "DM Helper" journal is missing (run the DM Helper once)');
   const cfg = foundry.utils.deepClone(j.getFlag("world", "dmHelperConfig") ?? {});
   cfg.score = { ...(cfg.score ?? {}), tags: { ...(cfg.score?.tags ?? {}), [key]: line } };
+  // unset, then set, as saveMood: setFlag alone deep-merges, and a field the new line drops (wrong, asked) would stay
   await j.unsetFlag("world", "dmHelperConfig");
   await j.setFlag("world", "dmHelperConfig", cfg);
 }
