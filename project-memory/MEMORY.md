@@ -62,7 +62,7 @@
 - DM IN NORMAL CHAT (don't re-ask): spec #25; B3 live; B1 PASSED and LIVE 11-26 (0d75bd5, replies in Foundry chat, voice per login); B2 building. See dm-in-chat-design.md, dm-in-chat-build.md
 - SESSION OPENING (don't re-ask): #27 LIVE, PC step PASSED 904cf07 11-23; theme = Barry Lyndon Sarabande (Dustin 11-23 "pick one", Claude's pick), live, proven with sound 11-24; Dustin 11-24 "yes" to the piece and its level, thread closed on his word. See session-opening-design.md, session-opening-build.md
 - MINIMIZED GAMEMASTER WINDOW (#52) FIXED 11-24: the narrator module's timers run on a worker clock (clock.js; new files import timers from it); PASSED c60af6a; real-fight check owed. See hidden-window-clock.md
-- HANDOUTS (don't re-ask): spec #28; Build 1 PASSED and LIVE 11-26 (92000ba); B2 PASSED and LIVE 11-27 (c1ac18a); B3 not started. See handouts-design.md, handouts-build.md
+- HANDOUTS (don't re-ask): spec #28; Build 1 PASSED and LIVE 11-26 (92000ba, PC at 91519ad); B2, B3 not started. See handouts-design.md, handouts-build.md
 - WORLD TIMELINE (don't re-ask): spec #30; data pushed, engine half held; Dustin never reviews the data (spoilers). Branching #45: six answers "recc" 11-26, brief READY, not built (branching-timeline-design.md). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
@@ -77,3 +77,4 @@
 - DM MAP PING (Dustin 11-26, four "recc"): `> Do: ping <thing>[, pull]`; built 88a8d8b on a branch, PC step owed. See dm-ping.md
 - PLAYER TASTES (don't re-ask): quiz in session zero + nightly Haiku read, one private note per player; ten answers "recc" 11-26; spec #77, brief READY, QUEUED at the end (his "yes" 11-26), not built; design thread resolved on his word. See player-tastes-design.md
 - FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37, #38 B2, #76 built in the cloud, one PC step after map ping; trappings is a probe. See small-roadmap-fixes.md
+- LAMBERT BLIND / NIGHT SIGHT (11-27): cause = no daylight on indoor ready maps, fixed in code; house ruling on night sight; #78 moonlit openings pushed 5f28a6f; PC step owed (after four small fixes, before the adventure loader DM half). See sandbox-design.md
