@@ -2,8 +2,8 @@
 
 Status: READY TO BUILD, not queued (Dustin or the coordinator places it). Dustin answered "recc" to
 all seven questions of round 1 on 2026-11-26, 7:27 PM ET, so every recommended answer under
-"Decisions" 1 to 7 is his decision: do not re-ask. Round 2 (decisions 8 to 10) was asked at
-7:29 PM ET; until he answers, they are written here on the recommended picks and marked so.
+"Decisions" 1 to 7 is his decision: do not re-ask. He answered "recc" to the three of round 2
+(decisions 8 to 10) at 7:31 PM ET: the same holds for them.
 Spec issue: #77 (opened 2026-11-26 ET).
 Thread: "Design learning what each player enjoys" (design, Fable, 2026-11-26 ET).
 Asked by Dustin 2026-11-26: does the DM get to know each player, "like what they enjoy";
@@ -63,7 +63,7 @@ Round 1 (Dustin, 2026-11-26, "recc" to all seven):
    kind of scene. It never decides what a character does and never tells a player what they like.
 7. **Switching on.** Quiz and notes on in the sandbox and the campaign from the start.
 
-Round 2 (asked 2026-11-26, 7:29 PM ET; ANSWER PENDING, written on the recommended picks):
+Round 2 (Dustin, 2026-11-26, 7:31 PM ET, "recc" to all three):
 
 8. **What Haiku may write.** Only kinds of play and what the reading rests on ("spoke to every
    NPC at the inn", "asked for a fight twice"). Never a guess at someone's mood, personality or
@@ -74,9 +74,8 @@ Round 2 (asked 2026-11-26, 7:29 PM ET; ANSWER PENDING, written on the recommende
    DM whispers each player their note"; section 5 does it with the player's own window, which is
    as private and costs no DM turns. A reading I chose: tell him.)
 10. **Where the notes live.** In the DM kit beside the NPC cards (`dm-kit/players/`), backed up
-    to the private GitHub repo by the sync job like the campaign log. If Dustin answers "PC
-    only": add `dm-kit/players/*.md` (not `README.md`, `_template.md`) to `.gitignore` and to
-    `tools/check-commit.sh`, and nothing else changes.
+    to the private GitHub repo by the sync job like the campaign log. Build threads can read
+    them. (Refused: on the PC only, with no backup.)
 
 Kept, whatever else: Rule Zero (the DM never speaks, acts, thinks or chooses for a player
 character; a note is about a person's taste in play and is never a reason for what a PC does);
