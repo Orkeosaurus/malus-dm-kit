@@ -20,5 +20,7 @@ Source file /mnt/project-files/roadmap/malus-roadmap.html. It does not update it
 and publish with the Artifact tool passing this URL as `url` (never make a second one). No timeline event data or
 adventure plot on it. project-files/roadmap.md is OUT OF DATE (written 2026-11-19); Dustin was told, it was left as
 is, not rewritten: ask him before rewriting it.
+Refreshed 2026-11-27 05:30 UTC (state at 12:30 AM ET) after 20 builds went live in two days; refresh it the same way
+whenever Dustin asks about the roadmap and the page date is old.
 
 Related: [[sandbox-design]], [[video-findings-design]], [[party-characters-and-art]].

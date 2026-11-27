@@ -1,6 +1,6 @@
 ---
 name: handouts-build
-description: Handouts (papers) #28: B1 PASSED 92000ba, B2 PASSED c1ac18a, B3 built 11-27 on a branch, PC step owed; what each holds
+description: Handouts (papers) #28: B1 PASSED 92000ba, B2 PASSED c1ac18a, B3 PASSED and LIVE 11-27 (91e74d6); what each holds
 metadata:
   type: project
 ---
@@ -23,10 +23,10 @@ section "Build 1: choices made in the build" at its end).
   its `actor` (party.js resolve's pc); the test re-reads MalusPapers after reloading the hidden login and takes its
   test-read-* entries out of the sandbox papers.json. Known: the sync job can commit the sandbox papers.json mid-test
   (it holds test entries until the next sync commits the deletion); harmless. What it is: brief's "Build 2: choices made".
-- Build 3 (thread "Build handouts Build 3", 2026-11-27): BUILT on branch claude/project-thread-aolip7 (b1bbaca, review
-  fixes 3199013, brief 349339b), NOT on main; pushed to main only at its PC turn (queue: after the adventure loader DM
-  half, which messages this thread; after it, message the "Stop player lines waiting on the note-taker" thread
-  cmsg_01KARzM13gEMfH6PzGapfBBV9raUJL8TRMkf5LusYdMX51). PC test: node dm-kit/build-test/handouts/test-looks.mjs
-  (checks 17-20, both player logins). What it is: brief's "Build 3: choices made in the build" (fonts Pinyon Script +
+- Build 3 (thread "Build handouts Build 3", 2026-11-27): PASSED and LIVE 11-27 at 91e74d6 after four PC runs (fixes
+  c351e42 map picture without a scene + notes-switch check; f8a2af4 a real CDP click lifts the headless sound lock,
+  BUILD 5; 91e74d6 Stop before the second press). PC test: node dm-kit/build-test/handouts/test-looks.mjs (checks
+  17-20, both player logins); bump handouts.js BUILD when it changes or the hidden login keeps the old page. Owed: one
+  look by eye at a map piece's ink X. What it is: brief's "Build 3: choices made in the build" (fonts Pinyon Script +
   Caveat Brush OFL in malus-narrator/fonts/, pins shown past notesDisplayToggle by the module, map pieces under
   worlds/<world>/handouts/maps/, POST /handout-read, POST /handout-voice).

@@ -1,6 +1,6 @@
 ---
 name: roll-desk-build-2
-description: Haiku roll desk #54 Build 2 (quiet nudges + tripped watches): PASSED on the PC 2026-11-26 at 3f6d0cb after four PC steps, sandbox only
+description: Haiku roll desk #54 Build 2 (quiet nudges + tripped watches): PASSED 3f6d0cb 11-26, nudge follow-up PASSED 4d78f5b 11-27, sandbox only
 metadata:
   type: project
 ---
@@ -18,7 +18,8 @@ part leaked as "nobody says who sent the cart" (code now refuses 3 words of it: 
 desk handed back after an OOC line and pulled NPCs in from the exchanges (now: note only); an ASK named a second PC
 (code refuses); QUIET whenever a question hung on one PC (now QUIET only when players talk it over in table chat).
 
-Still open, offered to Dustin as a follow-up: the ASK tells another PC a question/offer the DM put to someone else
-("the barman is still waiting on you"); it re-asks the same unanswered PC; the desk never chose a PUSH.
+Follow-up on Dustin's word (11-27 "Fix it now"): the DM's question stays with its PC, an unanswered PC is not asked
+again (`unanswered`, code refuses), a push when the question went unanswered. PASSED 4d78f5b 2026-11-27 (fifth PC step;
+first PUSH seen). Minor, not failed: a push may end on the PC with most to do; desk drifts slightly from exact wording.
 Separate bug found (not #54), sent to the coordinator 11-26: scribe.py note_pass holds Scribe.lock through its local
 model call, so bridge.feed's Scribe.append (a player's /say) can wait minutes.
