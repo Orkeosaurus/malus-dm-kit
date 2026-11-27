@@ -48,7 +48,7 @@
 - MAP REBUILD LIVE 2026-11-19; DM MAY add tokens while roleplaying. See map-rebuild-design.md
 - DM turns on the PC load no extra plugins or connectors (bridge.py DM_ENV). See dm-folder-plugins.md
 - TEST SANDBOX: Build 1 PASSED abe0604; builds delete ONLY sandbox-flagged docs; Build 2 #36, gaps #37. ORC CAMP 7th map (Tribes stat blocks, 11-26, pushed a46b747, PC step owed): sandbox-orc-camp.md. See sandbox-design.md
-- ROADMAP: project-files/roadmap.md; read before proposing work. See roadmap-answers.md
+- ROADMAP: page artifact "Malus Roadmap" (11-26; update it, never a second); roadmap.md is out of date. See roadmap-answers.md
 - MUSIC THAT FITS: Build 1 PASSED e213756; #38, #43 not queued. See music-fit-design.md
 - TOKEN PLACEMENT (#2): B1 PASSED, LIVE 11-26 (b3bee11); NPCs move by Scene Maker move. See token-placement-build.md
 - NPC STATE AND MOVEMENT: sixteen "recc"; spec #24; Build 1 PASSED and LIVE 11-27 (d7d5cf2); test scene "zz Movement test" kept until Dustin's OK; B2 not started. See npc-state-movement-design.md, npc-build-state.md
