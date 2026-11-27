@@ -31,11 +31,9 @@ builds the sandbox first. Test scenes "zz Placement test/dungeon/village" kept o
 - Check Malus: "Map marks" line lists ready maps opened as places with no marks.
 - PC test: dm-kit/build-test/token-placement/test-placement.mjs (--cleanup bins zz Placement scenes).
 
-**Found:** seven-rays-inn's pack walls sit 64 px left and 4 px up of its art (drawn for grid 128, scene grid 100).
-Catalogue `shift: [64, 4]` moves walls and lights when open copies it; the sandbox hub gets it when rebuilt. Build 2
-should check the other EiS pack maps for the same.
+**Found (corrected by Build 2):** the `shift: [64, 4]` for seven-rays-inn was a mistake (reckoned with grid 100);
+pack walls sit on the art in v14, and Build 2 took the shift out: [[token-placement-build-2]].
 
 **Open (not bugs):** a patron may sit at the smith's bench in the smithy while taproom seats are free (Dustin's
 call); "a sleeper by a bed" untested (made maps have no beds); sandbox PC copies still use the old start spots and
-can overlap a little. **Build 2:** the other ready maps marked (check the EiS pack walls for the same shift),
-check {all} report. Related: [[token-placement-design]], [[sandbox-design]], [[build-queue]]
+can overlap a little. **Build 2:** see [[token-placement-build-2]]. Related: [[token-placement-design]], [[sandbox-design]], [[build-queue]]
