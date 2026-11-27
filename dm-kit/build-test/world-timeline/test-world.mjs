@@ -19,6 +19,8 @@
 import { sleep, pass, fail, info, check, done, post, play, preflight, cast, activate, foundry } from "../fresh-conversation/lib.mjs";
 
 const NO_DM = process.argv.includes("--no-dm");
+// the test events' GM truth carries this run's stamp (the DM never says it aloud), so a digest line left from an earlier run never counts (PC step 3)
+const RUN = `run ${Date.now().toString(36)}`;
 const MODE = "tutorial";
 let { f, table } = await preflight();
 // The hidden login's page may have loaded before this push's module files reached the PC, and a module the DM Helper
@@ -82,22 +84,22 @@ try {
   // ---------- check 2: a test event a day ahead (once a day has passed) and 20 miles away ----------
   // two days ahead, so that after one day's pass it is one day ahead: a day's warning comes as that day is done
   await call({ action: "world", op: "test", clear: true });
-  const add = await call({ action: "world", op: "test", what: "Made-up test: a barn burns at the crossroads.", say: "Folk say a barn burned at the crossroads.",
+  const add = await call({ action: "world", op: "test", what: `Made-up test (${RUN}): a barn burns at the crossroads.`, say: "Folk say a barn burned at the crossroads.",
     signs: "Smoke rises to the north.", in: 2, at: { miles: 20, dir: "north" } });
   check(/^Added test event e-test-1 on .+, 20 miles north of the party/.test(add), "2a. the test event is added two days ahead, 20 miles north", add);
   const p1 = await call({ action: "pass", days: 1 });
   check(p1.split("\n").some((l) => /^World, coming in 1 day, 20 miles north \(e-test-1\):.*Signs: Smoke rises to the north\./.test(l)), "2b. pass gives the coming line, with the signs", p1);
   const p2 = await call({ action: "pass", days: 2 });
   const news2 = p2.split("\n").filter((l) => l.startsWith("World news (e-test-1"));
-  check(news2.length === 1 && /People say: "Folk say a barn burned at the crossroads\."/.test(news2[0]), "2c. after the day passes the news line comes once", p2);
+  check(news2.length === 1 && news2[0].includes('People say: "Folk say a barn burned at the crossroads."') && news2[0].includes(RUN), "2c. after the day passes the news line comes once", p2);
   const p3 = await call({ action: "pass", days: 2 });
   check(!p3.includes("e-test-1"), "2d. not again", p3);
   await sleep(4000);
   const dg = await digest();
-  check((dg.match(/World news \(e-test-1/g) ?? []).length <= 1, "2e. not twice in the digest", dg);
+  check(dg.split("\n").filter((l) => l.includes("World news (e-test-1") && l.includes(RUN)).length <= 1, "2e. not twice in the digest", dg);
 
   // ---------- check 3: 200 miles off, the news takes five days ----------
-  const add2 = await call({ action: "world", op: "test", what: "Made-up test: a bridge falls far to the east.", say: "Word is a great bridge fell in the east.",
+  const add2 = await call({ action: "world", op: "test", what: `Made-up test (${RUN}): a bridge falls far to the east.`, say: "Word is a great bridge fell in the east.",
     size: 3, in: 1, at: { miles: 200, dir: "east" } });
   check(/^Added test event e-test-2/.test(add2), "3a. a second test event, 200 miles east, size 3", add2);
   let got = null;
@@ -105,15 +107,15 @@ try {
   check(got === 6, `3. its news arrives five days after it happens (day ${got} of the passes; it happens on day 1)`);
 
   // ---------- check 4: the calendar moved by hand ----------
-  const add3 = await call({ action: "world", op: "test", what: "Made-up test: a bell rings in the square.", say: "They say the bell rang at noon.", in: 1 });
+  const add3 = await call({ action: "world", op: "test", what: `Made-up test (${RUN}): a bell rings in the square.`, say: "They say the bell rang at noon.", in: 1 });
   check(/^Added test event e-test-3 .* where the party is/.test(add3), "4a. a third test event where the party is", add3);
   const old = new Set((await digest()).split("\n"));
   await ev(`(async () => { await game.time.advance(2 * 86400); return true; })()`);
   let line4 = null;
-  for (let i = 0; i < 40 && !line4; i++) { await sleep(1000); line4 = (await digest()).split("\n").find((l) => /e-test-3/.test(l) && !old.has(l)) ?? null; }
+  for (let i = 0; i < 40 && !line4; i++) { await sleep(1000); line4 = (await digest()).split("\n").find((l) => l.includes("e-test-3") && l.includes(RUN) && !old.has(l)) ?? null; }
   check(!!line4, "4. a hand move of the calendar brings the line to the digest", line4);
   await sleep(5000);
-  check(((await digest()).match(/e-test-3/g) ?? []).length === 1, "4b. once");
+  check((await digest()).split("\n").filter((l) => l.includes("e-test-3") && l.includes(RUN)).length === 1, "4b. once");
 
   // ---------- check 5: status, and heard ----------
   const s1 = await call({ action: "status" });
