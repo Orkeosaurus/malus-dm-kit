@@ -144,7 +144,10 @@ if (PARTS.includes("daylight")) {
     ${RUN}
     const cat = await (await fetch("worlds/" + game.world.id + "/dm-helper/map-catalogue.json?t=" + Date.now(), { cache: "no-store" })).json();
     const entry = (cat.maps ?? cat.entries ?? (Array.isArray(cat) ? cat : Object.values(cat).find(Array.isArray)) ?? []).find((m) => m.id === "seven-rays-inn");
-    const hub = game.scenes.find((s) => s.getFlag("world", "tutorial") && s.getFlag("world", "sceneMaker")?.map === "seven-rays-inn");
+    // The sandbox's own hub, never a binned copy of a test scene that came from the same map.
+    const live = game.scenes.filter((s) => !s.getFlag("world", "buildBin"));
+    const hub = live.find((s) => s.getFlag("world", "sandboxFixed") === "hub")
+      ?? live.find((s) => s.getFlag("world", "tutorial") && s.getFlag("world", "sceneMaker")?.map === "seven-rays-inn");
     if (!hub) return { entry, error: "no sandbox scene from seven-rays-inn" };
     const was = { enabled: hub.environment.globalLight.enabled, max: hub.environment.globalLight.darkness.max, dark: hub.environment.darknessLevel };
     await hub.update({ "environment.globalLight.enabled": false });
@@ -159,6 +162,7 @@ if (PARTS.includes("daylight")) {
   else {
     check(r.underground === false, "#37 the deployed catalogue does not mark seven-rays-inn underground (so it gets daylight)", r);
     info(`#37 ${r.hub} before the check`, r.was);
+    info("#37 what the Scene Maker said", r.said);
     check(r.off === false && r.now.enabled === true && r.now.max === 0.9, "#37 reopening the hub gives it daylight again (darkness max 0.9, Dustin's night sight ruling)", r);
   }
 }
@@ -178,7 +182,7 @@ if (PARTS.includes("trappings")) {
     const describe = (it) => {
       const sys = it.toObject().system ?? {};
       const lists = Object.fromEntries(Object.entries(sys).filter(([, v]) => v && typeof v === "object").map(([k, v]) => [k, JSON.stringify(v).slice(0, 400)]));
-      const scripts = (it.effects ?? []).flatMap((e) => (e.system?.scriptData ?? []).map((s) => ({ effect: e.name, trigger: s.trigger, label: s.label })));
+      const scripts = Array.from(it.effects ?? []).flatMap((e) => Array.from(e.system?.scriptData ?? []).map((s) => ({ effect: e.name, trigger: s.trigger, label: s.label })));
       return { name: it.name, type: it.type, keys: Object.keys(sys), lists, scripts };
     };
     const obj = (await pack.getDocument(prof._id)).toObject();
