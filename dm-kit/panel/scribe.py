@@ -126,7 +126,9 @@ class Scribe:
     def __init__(self, root, call, log=None, now=time.time):
         self.root, self.call, self.now = root, call, now
         self.log = log or (lambda m: None)
-        self.lock = threading.RLock()
+        self.lock = threading.RLock()       # the files; held only for quick reads and writes, never a model call
+        self.pass_lock = threading.Lock()   # one notes pass at a time (the model call runs under this one only)
+        self.gen = {}                       # mode -> count of forgets, so a pass that outlived one is dropped
         self.force = set()          # modes with "New" pressed: note everything pending
         os.makedirs(os.path.join(root, "notes"), exist_ok=True)
 
@@ -216,32 +218,39 @@ class Scribe:
 
     def note_pass(self, mode):
         """Note the next chunk of the feed. Returns True if the pointer moved, False if nothing
-        was pending or the model did not answer (the chunk waits for next time)."""
-        with self.lock:
-            items, dates, p = self.pending(mode)
-            if p >= len(items):
-                return False
-            end, size, date = p, 0, None
-            while end < len(items):
-                it = items[end]
-                if it is not None:
-                    if date is None:
-                        date = dates[end]
-                    elif dates[end] != date:
-                        break
-                    n = len(render(it)) if it.get("kind") in TRANSCRIPT_KINDS else 0
-                    if size and size + n > MAX_PASS_CHARS:
-                        break
-                    size += n
-                end += 1
-            chunk = [it for it in items[p:end] if it]
-            if not chunk:
-                self._move(mode, end)
-                return True
-            transcript = "\n".join(render(it) for it in chunk if it.get("kind") in TRANSCRIPT_KINDS).strip()
+        was pending, the model did not answer (the chunk waits for next time) or the mode's notes
+        were forgotten meanwhile.
+        The model call runs without self.lock, so append() (the bridge's feed, on every player line)
+        never waits for it: the chunk is read under the lock, the model asked unlocked, and the
+        notes written and the pointer moved under the lock again. Lines appended meanwhile sit after
+        the chunk's end and wait for the next pass (2026-11-26)."""
+        with self.pass_lock:
+            with self.lock:
+                items, dates, p = self.pending(mode)
+                if p >= len(items):
+                    return False
+                gen = self.gen.get(mode, 0)
+                end, size, date = p, 0, None
+                while end < len(items):
+                    it = items[end]
+                    if it is not None:
+                        if date is None:
+                            date = dates[end]
+                        elif dates[end] != date:
+                            break
+                        n = len(render(it)) if it.get("kind") in TRANSCRIPT_KINDS else 0
+                        if size and size + n > MAX_PASS_CHARS:
+                            break
+                        size += n
+                    end += 1
+                chunk = [it for it in items[p:end] if it]
+                if not chunk:
+                    self._move(mode, end)
+                    return True
+                transcript = "\n".join(render(it) for it in chunk if it.get("kind") in TRANSCRIPT_KINDS).strip()
+                msgs = notes_messages(self.prior_bullets(mode, date), transcript) if transcript else None
             bullets = []
-            if transcript:
-                msgs = notes_messages(self.prior_bullets(mode, date), transcript)
+            if msgs:
                 answered = False
                 for _ in range(2):
                     ans = self.call(msgs, max_tokens=500, temperature=0.2, timeout=180)
@@ -254,17 +263,21 @@ class Scribe:
                 if not answered:
                     return False
                 bullets = bullets or ["- (not summarised; see the feed)"]
-            facts = [f"- [table] {l}" for it in chunk if it.get("kind") == "facts" for l in it.get("lines") or []]
-            private = [private_line(it) for it in chunk if it.get("kind") in ("whisper_in", "whisper_out")]
-            t0, t1 = float(chunk[0].get("t") or 0), float(chunk[-1].get("t") or 0)
-            head = f"### {time.strftime('%H:%M', time.localtime(t0))} to {time.strftime('%H:%M', time.localtime(t1))}"
-            path = self.notes_path(mode, date)
-            new = not os.path.exists(path)
-            with open(path, "a", encoding="utf-8") as f:
-                if new:
-                    f.write(f"# Scribe's notes, {date} (the DM Helper's scribe; GM only, not canon)\n\n")
-                f.write(head + "\n" + "\n".join(bullets + facts + private) + "\n\n")
-            self._move(mode, end)
+            with self.lock:
+                if self.gen.get(mode, 0) != gen or self.pending(mode)[2] != p:
+                    self.log(f"scribe ({mode}): a notes pass was dropped (the notes were reset while it ran)")
+                    return False
+                facts = [f"- [table] {l}" for it in chunk if it.get("kind") == "facts" for l in it.get("lines") or []]
+                private = [private_line(it) for it in chunk if it.get("kind") in ("whisper_in", "whisper_out")]
+                t0, t1 = float(chunk[0].get("t") or 0), float(chunk[-1].get("t") or 0)
+                head = f"### {time.strftime('%H:%M', time.localtime(t0))} to {time.strftime('%H:%M', time.localtime(t1))}"
+                path = self.notes_path(mode, date)
+                new = not os.path.exists(path)
+                with open(path, "a", encoding="utf-8") as f:
+                    if new:
+                        f.write(f"# Scribe's notes, {date} (the DM Helper's scribe; GM only, not canon)\n\n")
+                    f.write(head + "\n" + "\n".join(bullets + facts + private) + "\n\n")
+                self._move(mode, end)
             self.log(f"scribe ({mode}): noted {len(chunk)} item(s) into {os.path.basename(path)}")
             return True
 
@@ -416,6 +429,7 @@ class Scribe:
         if mode == "campaign":
             raise ValueError("the campaign's notes are never forgotten")
         with self.lock:
+            self.gen[mode] = self.gen.get(mode, 0) + 1     # a notes pass running now is dropped when it comes back
             paths = [self.feed_path(mode), self.story_path(mode), self.archive_path(mode),
                      *glob.glob(os.path.join(self.root, "notes", f"{mode}-*.md"))]
             moved = []

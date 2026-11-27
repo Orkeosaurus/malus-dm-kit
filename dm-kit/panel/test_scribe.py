@@ -1,7 +1,7 @@
 """Unit tests for the DM Helper local model: chat screen, scribe and process guard (2026-11-17).
 The model is replaced by a fake; nothing is started, nothing on this PC is changed.
   python -m unittest test_scribe      (from the panel folder)"""
-import json, os, queue, shutil, sys, tempfile, threading, time, types, unittest
+import glob, json, os, queue, shutil, sys, tempfile, threading, time, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -328,6 +328,73 @@ class Notes(ScribeCase):
         self.assertTrue(self.sc.work("campaign", 3000, 10))
         self.assertFalse(self.sc.due("campaign", 3000, 10))
         self.assertNotIn("campaign", self.sc.force)
+
+
+class Unlocked(ScribeCase):
+    """The model call runs without the scribe's lock, so the bridge's feed never waits on a notes pass
+    (found 2026-11-26: a player's /say waited 10 s while the scribe summarised)."""
+    def slow_scribe(self):
+        self.entered, self.release = threading.Event(), threading.Event()
+        def call(messages, **k):
+            self.prompts.append(messages)
+            self.entered.set()
+            self.release.wait(10)
+            return "- Something happened."
+        return S.Scribe(self.tmp, call=call, now=lambda: self.t)
+
+    def start_pass(self, sc, mode="campaign"):
+        out = {}
+        th = threading.Thread(target=lambda: out.setdefault("r", sc.note_pass(mode)), daemon=True)
+        th.start()
+        self.assertTrue(self.entered.wait(5), "the model was never called")
+        return th, out
+
+    def append_within(self, sc, seconds, mode="campaign", **f):
+        th = threading.Thread(target=lambda: sc.append(mode, "player", **f), daemon=True)
+        th.start()
+        th.join(seconds)
+        return not th.is_alive()
+
+    def test_append_does_not_wait_for_the_model(self):
+        sc = self.slow_scribe()
+        sc.append("campaign", "player", text="one")
+        th, out = self.start_pass(sc)
+        try:
+            self.assertTrue(self.append_within(sc, 1, text="two"), "append waited on the notes pass")
+        finally:
+            self.release.set()
+            th.join(5)
+        self.assertTrue(out["r"])
+        self.assertEqual(sc._state()["pointers"]["campaign"], 1)    # the line that came meanwhile still waits
+        self.assertEqual(len(sc.read_feed("campaign")), 2)
+        self.assertTrue(sc.note_pass("campaign"))
+        self.assertIn("Player: two", self.prompts[-1][1]["content"].split("New transcript:")[1])
+        self.assertEqual(sc._state()["pointers"]["campaign"], 2)
+
+    def test_forget_during_the_call_drops_the_pass(self):
+        sc = self.slow_scribe()
+        sc.append("tutorial", "player", text="old line")
+        th, out = self.start_pass(sc, "tutorial")
+        sc.forget("tutorial", os.path.join(self.tmp, "aside"))
+        self.release.set()
+        th.join(5)
+        self.assertFalse(out["r"])
+        self.assertNotIn("tutorial", sc._state()["pointers"])
+        self.assertEqual(glob.glob(os.path.join(self.tmp, "notes", "tutorial-*.md")), [])
+
+    def test_two_passes_never_note_the_same_lines(self):
+        sc = self.slow_scribe()
+        sc.append("campaign", "player", text="one")
+        th, out = self.start_pass(sc)
+        th2 = threading.Thread(target=lambda: out.setdefault("r2", sc.note_pass("campaign")), daemon=True)
+        th2.start()
+        time.sleep(0.2)
+        self.release.set()
+        th.join(5)
+        th2.join(5)
+        self.assertEqual(len(self.prompts), 1)
+        self.assertEqual(self.notes().count("Something happened"), 1)
+        self.assertEqual(sc._state()["pointers"]["campaign"], 1)
 
 
 class Dates(unittest.TestCase):
