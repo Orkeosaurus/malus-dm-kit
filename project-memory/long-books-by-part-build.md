@@ -1,6 +1,6 @@
 ---
 name: long-books-by-part-build
-description: Adventure loader Build 3 (#55, long books by part): PUSHED to main 2026-11-27 at 574dd8c, untested on main; PC step asked of the coordinator; choices made in the build.
+description: Adventure loader Build 3 (#55, long books by part): PASSED and LIVE 2026-11-27 at 574dd8c (table.mjs 28/28); choices made in the build.
 metadata:
   type: project
   modified: 2026-11-27T08:28:28.290Z
@@ -11,11 +11,9 @@ Thread "Build adventure loader Build 3" (Opus), on Dustin's "work on the open on
 
 **PUSHED to main 2026-11-27 at 574dd8c (three commits, code review by two reviewers, fixes in the last).**
 Cloud checks green: panel 951, node 934, timeline and loader suites, lint --all (Night of Blood 0 faults, unchanged).
-**NOT yet proven on the PC.** PC step: coordinator 11-27 08:28 UTC "you're next after" the Blood Rot fix (#49), and
-messages this thread when the PC is free. Its steps: game check off,
-sync -Commit -Push, deploy -Check then deploy (dm-helper.js), restart the bridge (adventures.py, check_malus.py),
-reload-gm.mjs --if-stale, `python -m unittest test_adventures test_check_malus` in dm-kit/panel, then
-`node dm-kit/build-test/adventure-loader/table.mjs night-of-blood` (puts everything back).
+**PC step PASSED 2026-11-27** (tested at 5d85615, holding 574dd8c; started on the coordinator's "PC is free"): sync green,
+deploy clean, bridge restarted, 951 panel tests OK (first run: a Windows file-lock error in test_scene_view's
+tearDownModule, not this build's, rerun OK), `table.mjs night-of-blood` 28 PASS 0 FAIL, journal and world put back.
 
 What it adds: pack.json parts with their own book lines/pages, `loadedAt`/`thread`; `tools/adventure/next-part.mjs`
 (printout, `--begin`, `--play`; its printout holds story names: thread only, never to Dustin, memory or commits);
