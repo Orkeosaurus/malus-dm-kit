@@ -47,7 +47,7 @@
 - Scene Maker LIVE (61 ready maps), Builds 2-5.2 LIVE up to db6f7f9. See map-maker-design.md, dungeon-maker-design.md, terrain-maker-design.md
 - MAP REBUILD LIVE 2026-11-19; DM MAY add tokens while roleplaying. See map-rebuild-design.md
 - DM turns on the PC load no extra plugins or connectors (bridge.py DM_ENV). See dm-folder-plugins.md
-- TEST SANDBOX: Build 1 PASSED abe0604; builds delete ONLY sandbox-flagged docs; Build 2 #36, gaps #37. ORC CAMP 7th map (Tribes stat blocks) PASSED and LIVE 11-27 (a46b747): sandbox-orc-camp.md. See sandbox-design.md
+- TEST SANDBOX: Build 1 PASSED abe0604; builds delete ONLY sandbox-flagged docs; Build 2 #36 (Sandbox check macro) PUSHED 5264684 11-27, PC step owed: sandbox-check-build.md; gaps #37. ORC CAMP 7th map (Tribes stat blocks) PASSED and LIVE 11-27 (a46b747): sandbox-orc-camp.md. See sandbox-design.md
 - ROADMAP: page artifact "Malus Roadmap" (11-26; update it, never a second); roadmap.md is out of date. See roadmap-answers.md
 - MUSIC THAT FITS: Build 1 PASSED e213756; #38, #43 not queued. See music-fit-design.md
 - TOKEN PLACEMENT (#2): B1 PASSED, LIVE 11-26 (b3bee11); NPCs move by Scene Maker move. See token-placement-build.md
@@ -63,12 +63,12 @@
 - SESSION OPENING (don't re-ask): #27 LIVE, PC step PASSED 904cf07 11-23; theme = Barry Lyndon Sarabande (Dustin 11-23 "pick one", Claude's pick), live, proven with sound 11-24; Dustin 11-24 "yes" to the piece and its level, thread closed on his word. See session-opening-design.md, session-opening-build.md
 - MINIMIZED GAMEMASTER WINDOW (#52) FIXED 11-24: the narrator module's timers run on a worker clock (clock.js; new files import timers from it); PASSED c60af6a; real-fight check owed. See hidden-window-clock.md
 - HANDOUTS (don't re-ask): spec #28; Build 1 PASSED and LIVE 11-26 (92000ba); B2 PASSED and LIVE 11-27 (c1ac18a); B3 PASSED and LIVE 11-27 (91e74d6; map piece X still to be looked at once). See handouts-design.md, handouts-build.md
-- WORLD TIMELINE (don't re-ask): spec #30; Build 1 (data + engine) PASSED and LIVE 11-27 (901b69d), Build 2 next; Dustin never reviews the data (spoilers). Branching #45: six answers "recc" 11-26, brief READY, not built (branching-timeline-design.md). See world-timeline-design.md
+- WORLD TIMELINE (don't re-ask): spec #30; data pushed, engine half held; Dustin never reviews the data (spoilers). Branching #45: six answers "recc" 11-26, brief READY, not built (branching-timeline-design.md). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
 - EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 PASSED b04882e 11-23 (Sequencer effects need the tokens' mesh height); his look is #59; Build 2 not started. See effects-design.md
 - LIGHTS THAT BURN (don't re-ask): spec #51; PASSED and LIVE 11-23 (6dffe6b); torch 20 yd (Dwarf Bundle book number). See lights-burn-design.md, lights-burn-build.md
-- ADVENTURE LOADER (don't re-ask): spec #55; tools PUSHED 11-23; Night of Blood PASSED 11-24 (83e7079); DM-side half PASSED and LIVE 11-27 (6258d46); Build 3 long books PUSHED 11-27 (574dd8c), untested, PC step after #49; Build 2 (modules) after handouts. See adventure-loader-design.md, adventure-loader-build.md, long-books-by-part-build.md
+- ADVENTURE LOADER (don't re-ask): spec #55; tools PUSHED 11-23; Night of Blood PASSED 11-24 (83e7079); DM-side half PASSED and LIVE 11-27 (6258d46); Build 2 (modules) after handouts. See adventure-loader-design.md, adventure-loader-build.md
 - HAIKU ROLLS #54 (don't re-ask): B1 roll desk PASSED bdf7602 11-25; saves ~1.5%; Dustin 11-26 keep it, sandbox only; B2 nudges + watches PASSED 3f6d0cb 11-26, follow-up PASSED 4d78f5b 11-27, sandbox only. See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md, roll-desk-build-2.md
 - PURE CODE SURVEY (don't re-ask): DO LINES #56 B1 PASSED 11-25 (4f8a4e1; searched-for door by tool is a known exception), B2 PASSED and LIVE 11-26 (409d1a7): do-lines-build-2.md. GATHER TABLE #57 LIVE 11-25 (c3f5aef): gather-table-build.md. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
 - FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: B1 LIVE (cd654c4); B2 round counter PASSED and LIVE d01da33 11-26 (round-counter-build.md); #69-#73 open. See foundry-automation-map.md
@@ -78,4 +78,3 @@
 - PLAYER TASTES (don't re-ask): quiz in session zero + nightly Haiku read, one private note per player; ten answers "recc" 11-26; spec #77, brief READY, QUEUED at the end (his "yes" 11-26), not built; design thread resolved on his word. See player-tastes-design.md
 - FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37 (owners, daylight, hireling trappings), #38 B2, #76 all PASSED and LIVE 11-27 (35f98f7); thread closed on his word 11-27. See small-roadmap-fixes.md
 - SCRIBE LOCK FIX (11-27): notes pass no longer blocks player lines; PASSED and LIVE dbf2974; test-log leak fix PASSED and LIVE 2274d57. See scribe-lock-fix.md
-- BLOOD ROT #49 (11-27): Instant incubation rolled as dice = the error; fix disease-start.js PASSED and LIVE 6ae1608, #49 closed. See blood-rot-instant-diseases.md
