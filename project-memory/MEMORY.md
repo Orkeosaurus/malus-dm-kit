@@ -81,3 +81,4 @@
 - BLOOD ROT #49 (11-27): Instant incubation rolled as dice = the error; fix disease-start.js PASSED and LIVE 6ae1608, #49 closed, thread closed on his word. See blood-rot-instant-diseases.md
 - FUTURE FIGHT TEST #79 (Dustin 11-27 "file it as future test"): misfires, off-hand, scatter, Surprise, Deathblow, shooting into melee; NOT queued. See future-fight-rules-test.md
 - WEAPON RANGES ON THE MAP (Dustin 11-27 "could ranges be shown"): design thread, round 1 asked, brief not written; best module Range Finder 1.0.3 (v14, no WFRP4e built in, needs our own piece); Long range is -10. See weapon-ranges-design.md, weapon-ranges-modules.md
+- ENGAGED STATUS (Dustin 11-27 "yes" to design): the Engaged record is already live (#24 B1); design adds the visible status, ranged rules, outnumbering; round 1 asked, no brief yet. See engaged-status-design.md
