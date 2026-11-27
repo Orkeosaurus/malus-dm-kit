@@ -417,3 +417,396 @@ test("filesFor: the files a fight's weapons in hand and attack traits will play,
     assert.ok(files.includes(f), f);
   assert.ok(!files.includes(D.ANIMS.spear.file), "a weapon not in hand");
 });
+
+// ====================================================================== Build 2: magic, Ablaze, the DM's named effects
+// (2026-11-27, brief "Build 2"). The colours are the books': Core pp. 230-232 and Winds of Magic's pages on each Wind.
+
+// ---------- a cast or prayer card, as WFRP4e 10.1.2 posts it (type "test", system.testData) ----------
+const card = ({ id = "m1", cls = "CastTest", result = {}, lore = "fire", speaker = { scene: "s1", token: "C", actor: "a1" },
+  targets = [], item, whisper = [], blind = false } = {}) => ({
+  id, type: "test", whisper, blind, rolls: [],
+  system: { testData: {
+    preData: { rollClass: cls, item: "i1", ...(cls === "PrayerTest" ? {} : { itemData: item ?? { _id: "i1", type: "spell", system: { lore: { value: lore } } } }) },
+    result, context: { speaker, targets: [], _targets: targets } } },
+});
+
+test("magicFacts: a cast, a channelling, a prayer, read from the card's own data; anything else is not magic", () => {
+  const f = E.magicFacts(card({ result: { castOutcome: "success" }, targets: [{ scene: "s1", token: "T1" }, { scene: "s1", token: "T2" }] }));
+  assert.deepEqual([f.kind, f.cast, f.miscast, f.lore, f.sceneId, f.caster.tokenId, f.actorId], ["cast", true, "", "fire", "s1", "C", "a1"]);
+  assert.deepEqual(f.targets.map((t) => t.tokenId), ["T1", "T2"], "the cast's targets (the system keeps them aside, in _targets)");
+  assert.equal(E.magicFacts(card({ cls: "WomCastTest", result: { castOutcome: "success" } })).kind, "cast", "Winds of Magic's casting rules");
+  assert.equal(E.magicFacts(card({ result: { castOutcome: "failure" } })).cast, false);
+  assert.equal(E.magicFacts(card({ result: { castOutcome: "failure", minormis: "Minor Miscast" } })).miscast, "minor");
+  assert.equal(E.magicFacts(card({ result: { castOutcome: "failure", majormis: "Major Miscast" } })).miscast, "major");
+  assert.equal(E.magicFacts(card({ result: { castOutcome: "failure", catastrophicmis: "Catastrophic Miscast" } })).miscast, "catastrophic");
+  assert.equal(E.magicFacts(card({ result: { castOutcome: "success", nullminormis: "Minor Miscast" } })).miscast, "", "an ingredient took the miscast: none");
+  assert.equal(E.magicFacts(card({ result: { castOutcome: "success", nullmajormis: "Major Miscast", minormis: "Minor Miscast" } })).miscast, "minor",
+    "an ingredient takes one step off a major");
+  const ch = E.magicFacts(card({ cls: "ChannelTest", result: { minormis: "Minor Miscast" } }));
+  assert.deepEqual([ch.kind, ch.cast, ch.miscast], ["channel", false, "minor"]);
+  const p = E.magicFacts(card({ cls: "PrayerTest", result: { outcome: "success", wrath: "Wrath of the Gods" } }));
+  assert.deepEqual([p.kind, p.prayed, p.wrath, p.miscast, p.lore], ["prayer", true, true, "", null]);
+  assert.equal(E.magicFacts(card({ cls: "PrayerTest", result: { outcome: "failure" } })).prayed, false);
+  for (const cls of ["WeaponTest", "SkillTest", "CharacteristicTest", "TraitTest", ""]) assert.equal(E.magicFacts(card({ cls })), null, cls || "no class");
+  assert.equal(E.magicFacts({ id: "x", type: "base", system: {} }), null, "a plain chat line");
+  assert.equal(E.magicFacts(null), null);
+  const noTok = E.magicFacts(card({ speaker: { actor: "a1" }, result: { castOutcome: "success" } }));
+  assert.deepEqual([noTok.caster.tokenId, noTok.sceneId, noTok.actorId], [null, null, "a1"], "rolled from the sheet with no token: the actor");
+  const bare = card({ result: { castOutcome: "success" } });
+  delete bare.system.testData.preData.itemData;
+  assert.deepEqual([E.magicFacts(bare).lore, E.magicFacts(bare).itemId], [null, "i1"], "no spell data on the card: the lore is not known there");
+});
+
+test("loreKey and arcaneLore: the system's lore keys; Chaos and any lore not in the table are Dhar; an Arcane spell takes its caster's lore", () => {
+  for (const k of ["fire", "heavens", "metal", "beasts", "life", "light", "death", "shadow", "petty", "hedgecraft"]) assert.equal(E.loreKey(k), k);
+  for (const k of ["witchcraft", "daemonology", "necromancy", "undivided", "nurgle", "slaanesh", "tzeentch", "some new lore"]) assert.equal(E.loreKey(k), "dark", k);
+  assert.equal(E.loreKey("Shadows"), "shadow", "a plural, any case");
+  assert.equal(E.loreKey(""), D.ARCANE_DEFAULT, "no lore known at all: the plain cast, never Dhar");
+  const talent = (name, spec = "") => ({ name, type: "talent", system: { specification: { value: spec } } });
+  assert.equal(E.arcaneLore([talent("Arcane Magic", "Fire")]), "fire");
+  assert.equal(E.arcaneLore([talent("Petty Magic"), talent("Arcane Magic (Shadows)")]), "shadow", "the lore in the talent's name");
+  assert.equal(E.arcaneLore([talent("Petty Magic")]), "", "no Arcane Magic talent");
+  assert.equal(E.arcaneLore([talent("Arcane Magic", "Witchcraft")]), "witchcraft");
+  assert.equal(E.arcaneLore(null), "");
+});
+
+test("the Winds' colours are the books' (Core pp. 230-232, Winds of Magic): every lore in the system has a look", () => {
+  const circleOf = (k) => D.LORES[k].circle ?? "";
+  assert.match(circleOf("fire"), /\.red$/, "Aqshy, the red wind");
+  assert.match(circleOf("heavens"), /\.blue$/, "Azyr, the blue wind");
+  assert.match(circleOf("metal"), /\.yellow$/, "Chamon, the gold wind");
+  assert.match(circleOf("beasts"), /\.dark_yellow$/, "Ghur, the amber wind (WoM: yellow where it blows harshly, deep brown where entrenched)");
+  assert.match(circleOf("life"), /\.green$/, "Ghyran, the jade wind");
+  assert.match(circleOf("death"), /\.purple$/, "Shyish, the purple wind");
+  assert.equal(D.LORES.light.filter, "white", "Hysh, the white wind: the pack has no white circle, so a colourless, brighter one");
+  assert.equal(D.LORES.shadow.filter, "grey", "Ulgu, the grey wind: the pack has no grey circle, so a colourless one");
+  assert.match(circleOf("dark"), /\.dark_green$/, "Dhar: a stagnant mire, warpstone's queasy green glow (Core p. 232)");
+  assert.ok(D.LORES.petty.cast && !D.LORES.petty.circle, "petty magic: the small plain cast, no circle");
+  assert.ok(D.LORES.hedgecraft.cast && !D.LORES.hedgecraft.circle, "hedgecraft: the small plain cast");
+  for (const [k, L] of Object.entries(D.LORES)) assert.ok(L.hit, `${k} has a mark for each target`);
+  for (const f of Object.values(D.FILTERS)) assert.equal(f.saturate, -1, "the filters take the colour out");
+});
+
+test("every database name Build 2 uses is in the free JB2A pack's list", () => {
+  const keys = new Set(fs.readFileSync(path.join(ROOT, "project-files/briefs/effects-jb2a-free-keys.txt"), "utf8").split(/\r?\n/).filter(Boolean));
+  const files = [...Object.values(D.LORES).flatMap((L) => [L.circle, L.cast, L.hit]), ...Object.values(D.PRAYER), ...Object.values(D.MISCAST),
+    D.ABLAZE.file, ...Object.values(D.NAMED).flatMap((n) => [n.file, n.line])].filter(Boolean);
+  for (const f of files) assert.ok(keys.has(f), f);
+  const names = D.databaseNames();
+  for (const f of files) assert.ok(names.includes(f), `the probe asks Sequencer about ${f}`);
+});
+
+// ---------- what a spell or prayer plays ----------
+const facts = (o = {}) => ({ key: "m1", kind: "cast", sceneId: "s1", caster: { tokenId: "C", hidden: false }, actorId: "a1", lore: "fire",
+  cast: true, miscast: "", prayed: false, wrath: false, targets: [], ...o });
+
+test("planMagic: a cast spell is a circle under the caster in its Wind's colour, and a mark at each target it was cast on", () => {
+  const p = E.planMagic(facts({ targets: [{ tokenId: "T1" }, { tokenId: "T2" }] }));
+  assert.deepEqual(parts(p), ["circle", "hit", "hit"]);
+  const [c, h1, h2] = p;
+  assert.deepEqual([c.file, c.at, c.below, c.ms], [D.LORES.fire.circle, "caster", true, D.TIMING.circleMs], "below the tokens, about three seconds");
+  assert.equal(c.wait, D.TIMING.circle, "the marks land a little after the circle is drawn");
+  assert.deepEqual([h1.at, h2.at, h1.file], ["target:0", "target:1", D.LORES.fire.hit]);
+  assert.deepEqual(E.planMagic(facts({ lore: "shadow" }))[0].filter, D.FILTERS.grey, "Ulgu's circle loses its colour");
+  assert.deepEqual(E.planMagic(facts({ lore: "light" }))[0].filter, D.FILTERS.white);
+  assert.equal(E.planMagic(facts({ lore: "fire" }))[0].filter, undefined, "a colour of the pack's own needs no filter");
+  assert.equal(E.planMagic(facts({ lore: "tzeentch" }))[0].file, D.LORES.dark.circle);
+  const petty = E.planMagic(facts({ lore: "petty", targets: [{ tokenId: "T1" }] }));
+  assert.deepEqual(parts(petty), ["cast", "hit"], "a cantrip: the small plain cast");
+  assert.equal(petty[0].file, D.LORES.petty.cast);
+});
+
+test("planMagic: a failed cast shows nothing; a miscast crackles at the caster, a major one blows up too; never a shake", () => {
+  assert.deepEqual(E.planMagic(facts({ cast: false })), []);
+  assert.deepEqual(parts(E.planMagic(facts({ cast: false, miscast: "minor" }))), ["crackle"]);
+  assert.deepEqual(parts(E.planMagic(facts({ cast: false, miscast: "major" }))), ["crackle", "blast"]);
+  assert.deepEqual(parts(E.planMagic(facts({ cast: false, miscast: "catastrophic" }))), ["crackle", "blast"]);
+  assert.deepEqual(parts(E.planMagic(facts({ cast: true, miscast: "minor", targets: [{ tokenId: "T1" }] }))), ["circle", "hit", "crackle"],
+    "a Critical Cast or Total Power: cast, and a miscast with it");
+  assert.deepEqual(parts(E.planMagic(facts({ kind: "channel", cast: false, miscast: "minor" }))), ["crackle"], "a channelling miscast");
+  assert.deepEqual(E.planMagic(facts({ kind: "channel", cast: false })), [], "channelling that goes well shows nothing");
+  for (const m of ["minor", "major"]) assert.equal(E.planMagic(facts({ cast: false, miscast: m })).filter((x) => x.part === "shake").length, 0);
+  const crackle = E.planMagic(facts({ cast: false, miscast: "major" }));
+  assert.deepEqual([crackle[0].file, crackle[1].file, crackle[1].at], [D.MISCAST.crackle, D.MISCAST.blast, "caster"]);
+});
+
+test("planMagic: a prayer heard is a soft light at the one praying and a mark at each target; the Wrath of the Gods a lightning strike", () => {
+  const p = E.planMagic(facts({ kind: "prayer", lore: null, cast: false, prayed: true, targets: [{ tokenId: "T1" }] }));
+  assert.deepEqual(parts(p), ["light", "hit"]);
+  assert.deepEqual([p[0].file, p[0].at, p[1].file, p[1].at], [D.PRAYER.light, "caster", D.PRAYER.hit, "target:0"]);
+  assert.deepEqual(parts(E.planMagic(facts({ kind: "prayer", lore: null, cast: false, prayed: true, wrath: true }))), ["light", "wrath"]);
+  assert.deepEqual(parts(E.planMagic(facts({ kind: "prayer", lore: null, cast: false, prayed: false, wrath: true }))), ["wrath"]);
+  assert.deepEqual(E.planMagic(facts({ kind: "prayer", lore: null, cast: false, prayed: false })), [], "a prayer unheard: nothing");
+  assert.equal(E.planMagic(facts({ kind: "prayer", lore: null, cast: false, prayed: true, wrath: true })).at(-1).file, D.PRAYER.wrath);
+});
+
+test("planMagic: a hidden caster shows nothing at all; a hidden target loses only its own mark", () => {
+  assert.deepEqual(E.planMagic(facts({ caster: { tokenId: "C", hidden: true }, targets: [{ tokenId: "T1" }] })), []);
+  assert.deepEqual(E.planMagic(facts({ caster: { tokenId: null }, targets: [{ tokenId: "T1" }] })), [], "no caster's token: nothing");
+  assert.deepEqual(E.planMagic(facts({ kind: "prayer", cast: false, prayed: true, wrath: true, caster: { tokenId: "C", hidden: true } })), []);
+  const p = E.planMagic(facts({ targets: [{ tokenId: "T1", hidden: true }, { tokenId: "T2" }] }));
+  assert.deepEqual(p.map((x) => x.at), ["caster", "target:1"]);
+  assert.deepEqual(E.planMagic(null), []);
+});
+
+test("viewers: a whispered or blind card's effect goes only to those who may read it", () => {
+  const users = [{ id: "gm", isGM: true }, { id: "claude", isGM: true }, { id: "p1", isGM: false }, { id: "p2", isGM: false }];
+  assert.equal(E.viewers({ whisper: [] }, users), null, "a public card: everyone");
+  assert.deepEqual(E.viewers({ blind: true, whisper: ["gm"] }, users).sort(), ["claude", "gm"], "a blind roll: the GMs only");
+  assert.deepEqual(E.viewers({ whisper: ["p1"] }, users).sort(), ["claude", "gm", "p1"], "a self or private roll: who it is whispered to, and the GMs");
+  assert.deepEqual(E.viewers({ whisper: [{ id: "p2" }] }, users).sort(), ["claude", "gm", "p2"], "users given as documents");
+});
+
+// ---------- Ablaze ----------
+test("ablazeChanges: a flame on every visible token that is Ablaze, none on a hidden one, none left on one no longer burning", () => {
+  const n = (id) => E.flameName(id);
+  assert.equal(n("abc"), `${D.ABLAZE.prefix}abc`);
+  const toks = [{ id: "a", burning: true, hidden: false }, { id: "b", burning: true, hidden: true }, { id: "c", burning: false, hidden: false },
+    { id: "d", burning: true, hidden: false }];
+  assert.deepEqual(E.ablazeChanges(toks, [n("d"), n("c"), n("b"), n("gone"), "somebody else's effect"]),
+    { start: ["a"], end: [n("c"), n("b"), n("gone")] }, "start a; end the hidden, the put out and the deleted; leave others' effects alone");
+  assert.deepEqual(E.ablazeChanges(toks, [n("a"), n("d")]), { start: [], end: [] }, "nothing to do");
+  assert.deepEqual(E.ablazeChanges(toks, [n("a")], { on: false }), { start: [], end: [n("a")] }, "effects switched off: every flame ends");
+  assert.deepEqual(E.ablazeChanges([], []), { start: [], end: [] });
+});
+
+// ---------- the DM's named effects ----------
+test("the named effects: about ten, the brief's list, each one ready-made animation", () => {
+  assert.deepEqual(Object.keys(D.NAMED).sort(), ["blood", "explosion", "fire", "flash", "glow", "lightning", "rockfall", "smoke", "sparks", "splash"]);
+  for (const [k, v] of Object.entries(D.NAMED)) assert.ok(v.file && v.scale > 0, k);
+});
+
+test("planNamed: a name and a token or spot; an unknown name answers with the list; lightning from one to another", () => {
+  const p = E.planNamed({ name: "Smoke", at: "Test Bandit" });
+  assert.equal(p.name, "smoke");
+  assert.deepEqual(p.plan, [{ part: "named", file: D.NAMED.smoke.file, at: "at", scale: D.NAMED.smoke.scale }]);
+  const u = E.planNamed({ name: "fireworks", at: "x" });
+  assert.equal(u.error, "unknown");
+  assert.deepEqual(u.list, Object.keys(D.NAMED));
+  assert.equal(E.planNamed({ name: "fire" }).error, "where", "no at: where is it");
+  const bolt = E.planNamed({ name: "lightning", at: "A", to: "B" });
+  assert.deepEqual(bolt.plan, [{ part: "named", file: D.NAMED.lightning.line, from: "at", to: "to" }], "a bolt from at to to");
+  assert.deepEqual(E.planNamed({ name: "lightning", at: "A" }).plan[0].file, D.NAMED.lightning.file, "no to: the strike from above");
+  const turned = E.planNamed({ name: "splash", at: "A", to: "B" }).plan[0];
+  assert.deepEqual([turned.at, turned.towards], ["at", "to"], "no line of its own: turned towards to");
+});
+
+test("spotOf: a spot given in yards from the map's top-left, as the DM Helper's cast takes it; a name is not a spot", () => {
+  assert.deepEqual(E.spotOf("12, 7.5"), { x: 12, y: 7.5 });
+  assert.deepEqual(E.spotOf([3, 4]), { x: 3, y: 4 });
+  assert.deepEqual(E.spotOf({ x: 1, y: 2 }), { x: 1, y: 2 });
+  for (const s of ["Test Bandit", "", null, undefined, "1,", [1], "1,2,3"]) assert.equal(E.spotOf(s), null, JSON.stringify(s));
+  assert.deepEqual(E.yardsToCanvas({ x: 3, y: 4 }, { sceneX: 200, sceneY: 100, size: 100, distance: 2 }), { x: 350, y: 300 }, "2 yards per 100 px");
+});
+
+// ---------- the sequence for magic, a flame, a named effect ----------
+test("build: a circle under the tokens for its time, with its filter; a persistent flame on the token by name; a spot sized by the grid", () => {
+  const T2 = { caster: TOKENS.attacker, "target:0": TOKENS.defender };
+  const { seq } = made(E.planMagic(facts({ lore: "shadow", targets: [{ tokenId: "T1" }] })), { tokens: T2 });
+  const [circle, hit] = seq.sections;
+  assert.equal(calls(circle, "belowTokens").length, 1, "under the tokens");
+  assert.deepEqual(calls(circle, "duration"), [[D.TIMING.circleMs]]);
+  assert.deepEqual(calls(circle, "fadeOut"), [[D.TIMING.circleFade]]);
+  assert.deepEqual(calls(circle, "filter"), [["ColorMatrix", D.FILTERS.grey]]);
+  assert.deepEqual(calls(circle, "scaleToObject"), [[D.PIECES.circle.scale]]);
+  assert.deepEqual(calls(hit, "atLocation"), [[TOKENS.defender]]);
+  assert.equal(calls(hit, "belowTokens").length + calls(hit, "filter").length, 0);
+  for (const s of seq.sections) for (const bad of ["xray", "screenSpace", "aboveLighting", "aboveInterface"]) assert.equal(calls(s, bad).length, 0, bad);
+  const flame = made([{ part: "flame", file: D.ABLAZE.file, at: "token", persist: true, name: E.flameName("B") }], { tokens: { token: TOKENS.defender } }).seq.sections[0];
+  assert.deepEqual(calls(flame, "attachTo"), [[TOKENS.defender]], "it follows the token");
+  assert.equal(calls(flame, "atLocation").length, 0);
+  assert.equal(calls(flame, "persist").length, 1);
+  assert.deepEqual(calls(flame, "name"), [[E.flameName("B")]]);
+  assert.deepEqual(calls(flame, "forUsers"), [[["gm", "p1"]]]);
+  const spot = { x: 450, y: 320 };
+  const n = made(E.planNamed({ name: "explosion", at: "x" }).plan, { tokens: { at: spot } }).seq.sections[0];
+  assert.deepEqual(calls(n, "atLocation"), [[spot]]);
+  assert.deepEqual(calls(n, "size"), [[Math.round(100 * D.NAMED.explosion.scale)]], "a spot has no token to scale to: the grid's size");
+  assert.equal(calls(n, "scaleToObject").length, 0);
+  const bolt = made(E.planNamed({ name: "lightning", at: "A", to: "B" }).plan, { tokens: { at: TOKENS.attacker, to: spot } }).seq.sections[0];
+  assert.deepEqual([calls(bolt, "atLocation"), calls(bolt, "stretchTo")], [[[TOKENS.attacker]], [[spot]]]);
+});
+
+// ---------- the running parts ----------
+function fakeMagic({ tokens = {}, users, active = "s1", on = true } = {}) {
+  const f = fakeFoundry({ on, tokens, users });
+  const docs = Object.entries(tokens).map(([id, d]) => ({ name: d.name ?? id, actorId: d.actorId ?? null, ...d, id }));   // keyed as given
+  Object.assign(globalThis.canvas.scene, { name: "Hub", tokens: Object.assign(new Map(docs.map((d) => [d.id, d])), { contents: docs, get: (id) => docs.find((d) => d.id === id) }),
+    dimensions: { sceneX: 0, sceneY: 0, size: 100, distance: 2 }, grid: { size: 100, distance: 2 } });
+  globalThis.game.scenes = { active: active ? { id: active, name: "Hub" } : null };
+  const ended = [];
+  globalThis.Sequencer = { EffectManager: { running: [], getEffects() { return this.running.map((name) => ({ data: { name } })); },
+    async endEffects({ name }) { ended.push(name); this.running = this.running.filter((n) => n !== name); } } };
+  return { ...f, ended };
+}
+const tokDoc = (t, o = {}) => ({ id: t.id, name: o.name ?? t.id, hidden: !!o.hidden, actorId: o.actorId ?? null, actor: o.actor ?? null, object: t });
+
+test("playMagic: one sequence for a card, at the caster's token now; on another scene or with effects off nothing", () => {
+  fakeMagic({ tokens: { C: tokDoc(TOKENS.attacker), T1: tokDoc(TOKENS.defender) } });
+  MockSequence.made = [];
+  const m = card({ result: { castOutcome: "success" }, targets: [{ scene: "s1", token: "T1" }] });
+  const r = E.playMagic(m, E.magicFacts(m), { t0: 0 });
+  assert.deepEqual(r.plan.map((x) => x.part), ["circle", "hit"]);
+  assert.equal(MockSequence.made.length, 1);
+  assert.deepEqual(calls(MockSequence.made[0].sections[0], "atLocation"), [[TOKENS.attacker]]);
+  const other = card({ speaker: { scene: "elsewhere", token: "C" }, result: { castOutcome: "success" } });
+  assert.match(E.playMagic(other, E.magicFacts(other)).skipped, /another scene/);
+  fakeMagic({ on: false, tokens: { C: tokDoc(TOKENS.attacker) } });
+  assert.match(E.playMagic(m, E.magicFacts(m)).skipped, /off/);
+});
+
+test("playMagic: a sheet roll with no token finds the caster's token on the map; an Arcane spell takes the caster's lore", () => {
+  const talents = [{ name: "Arcane Magic", type: "talent", system: { specification: { value: "Heavens" } } }];
+  fakeMagic({ tokens: { C: tokDoc(TOKENS.attacker, { actorId: "a1", actor: { itemTypes: { talent: talents } } }) } });
+  const m = card({ speaker: { actor: "a1" }, lore: "", result: { castOutcome: "success" } });
+  const r = E.playMagic(m, E.magicFacts(m));
+  assert.deepEqual(r.plan.map((x) => x.part), ["circle"]);
+  assert.equal(r.plan[0].file, D.LORES.heavens.circle);
+});
+
+test("playMagic: a card with no spell data on it reads the caster's own spell; a card changed to a success plays then, once", async () => {
+  const actor = { items: { get: (id) => (id === "i1" ? { system: { lore: { value: "metal" } } } : null) }, itemTypes: { talent: [] } };
+  const f = fakeMagic({ tokens: { C: tokDoc(TOKENS.attacker, { actorId: "a1", actor }) } });
+  const m = card({ result: { castOutcome: "success" } });
+  delete m.system.testData.preData.itemData;
+  assert.equal(E.playMagic(m, E.magicFacts(m)).plan[0].file, D.LORES.metal.circle);
+  E.initEffects();
+  MockSequence.made = [];
+  const c = card({ id: "m-fortune", result: { castOutcome: "failure" } });
+  globalThis.Hooks.callAll("createChatMessage", c);
+  await sleep(5);
+  assert.equal(MockSequence.made.length, 0, "a failed cast: nothing");
+  c.system.testData.result = { castOutcome: "success" };   // a Fortune point's +1 SL, on the same card
+  globalThis.Hooks.callAll("updateChatMessage", c, {});
+  await sleep(5);
+  assert.equal(MockSequence.made.length, 1, "the success plays when the card changes");
+  globalThis.Hooks.callAll("updateChatMessage", c, {});
+  await sleep(5);
+  assert.equal(MockSequence.made.length, 1, "and only once");
+  assert.ok(f.hooks.updateUser?.length, "a player's switch reaches the flames");
+});
+
+test("playMagic: a caster hidden now shows nothing; a blind card plays for the GMs only", () => {
+  fakeMagic({ tokens: { C: tokDoc(TOKENS.attacker, { hidden: true }) } });
+  const m = card({ result: { castOutcome: "success" } });
+  assert.match(E.playMagic(m, E.magicFacts(m)).skipped, /nothing to show/);
+  const users = [{ id: "gm", name: "Dustin", isGM: true, active: true, isSelf: true, flags: {} }, { id: "p1", isGM: false, active: true, flags: {} }];
+  fakeMagic({ users, tokens: { C: tokDoc(TOKENS.attacker) } });
+  MockSequence.made = [];
+  const b = card({ blind: true, whisper: ["gm"], result: { castOutcome: "failure", minormis: "Minor Miscast" } });
+  E.playMagic(b, E.magicFacts(b));
+  assert.deepEqual(calls(MockSequence.made[0].sections[0], "forUsers"), [[["gm"]]]);
+});
+
+test("named: plays at a token or a spot and answers in one line; refuses a hidden token, an unknown name, a token not there", async () => {
+  fakeMagic({ tokens: { B: tokDoc(TOKENS.defender, { name: "Test Bandit" }), H: tokDoc(TOKENS.attacker, { name: "Lurker", hidden: true }) } });
+  MockSequence.made = [];
+  assert.match(await E.namedHere({ name: "smoke", at: "Test Bandit" }), /^smoke at Test Bandit/);
+  assert.equal(MockSequence.made.length, 1);
+  assert.deepEqual(calls(MockSequence.made[0].sections[0], "atLocation"), [[TOKENS.defender]]);
+  assert.match(await E.namedHere({ name: "explosion", at: "4,6" }), /^explosion at 4, 6 yards/);
+  assert.deepEqual(calls(MockSequence.made[1].sections[0], "atLocation"), [[{ x: 200, y: 300 }]]);
+  assert.match(await E.namedHere({ name: "fire", at: "Lurker" }), /^Refused: "Lurker" is hidden: reveal it first, or give a spot/);
+  assert.match(await E.namedHere({ name: "lightning", at: "Test Bandit", to: "Lurker" }), /^Refused: "Lurker" is hidden/);
+  assert.match(await E.namedHere({ name: "fireworks", at: "Test Bandit" }), /^no effect called "fireworks"\. Effects: fire, smoke/);
+  assert.match(await E.namedHere({ name: "fire", at: "Nobody" }), /^no token "Nobody" on Hub/);
+  assert.match(await E.namedHere({ name: "fire" }), /needs at/);
+  assert.equal(MockSequence.made.length, 2, "nothing played for a refusal");
+  globalThis.game.scenes.active = { id: "s2", name: "The players' scene" };
+  assert.match(await E.namedHere({ name: "smoke", at: "Test Bandit" }), /^Refused: this window shows Hub, the players are on The players' scene/);
+});
+
+test("named: two tokens of one name are not one token: the answer says so, and nothing plays", async () => {
+  fakeMagic({ tokens: { A: tokDoc(TOKENS.attacker, { name: "Bandit" }), B: tokDoc(TOKENS.defender, { name: "Bandit" }) } });
+  MockSequence.made = [];
+  assert.match(await E.namedHere({ name: "smoke", at: "Bandit" }), /^no single token "Bandit" on Hub: 2 have that name/);
+  assert.equal(MockSequence.made.length, 0);
+});
+
+// Sequencer shows a kept flame a moment after its play() starts, by the name it was given; "never" plays that never
+// settle (a kept effect's play may settle only when it ends). Each Ablaze test has tokens of its own: the effects
+// remember what they started for a while, as on the PC.
+const BURNING = { hasCondition: (c) => (c === "ablaze" ? { id: "e" } : null) };
+async function withSequencer(fn, { never = false } = {}) {
+  const EM = Sequencer.EffectManager, old = MockSequence.prototype.play;
+  MockSequence.prototype.play = function () {
+    this.played++;
+    const names = this.sections.flatMap((x) => calls(x, "name").map(([n]) => n));
+    setTimeout(() => { EM.running = [...EM.running, ...names]; }, 5);
+    return never ? new Promise(() => {}) : sleep(5);
+  };
+  try { return await fn(EM); } finally { MockSequence.prototype.play = old; }
+}
+
+test("syncAblaze: starts a named, persistent flame on a burning visible token and ends what should not burn", async () => {
+  const f = fakeMagic({ tokens: { S1: tokDoc(TOKENS.attacker, { actor: BURNING }), S2: tokDoc(TOKENS.defender) } });
+  Sequencer.EffectManager.running = [E.flameName("S2"), "malus-other"];
+  MockSequence.made = [];
+  const r = await withSequencer(() => E.syncAblaze());
+  assert.deepEqual(r, { start: ["S1"], end: [E.flameName("S2")] });
+  assert.deepEqual(f.ended, [E.flameName("S2")]);
+  assert.equal(MockSequence.made.length, 1);
+  assert.deepEqual(calls(MockSequence.made[0].sections[0], "name"), [[E.flameName("S1")]]);
+  assert.equal(calls(MockSequence.made[0].sections[0], "persist").length, 1);
+});
+
+test("syncAblaze: a change while a sync waits on Sequencer runs it once more after; two never start the same flame", async () => {
+  fakeMagic({ tokens: { S3: tokDoc(TOKENS.attacker, { actor: BURNING }) } });
+  MockSequence.made = [];
+  await withSequencer(async () => {
+    const [a, b, c] = [E.syncAblaze(), E.syncAblaze(), E.syncAblaze()];
+    assert.equal(a, b, "a sync asked for while one runs waits for that one");
+    await Promise.all([a, b, c]);
+    assert.equal(MockSequence.made.length, 1, "one flame, not three");
+    assert.deepEqual(await E.syncAblaze(), { start: [], end: [] }, "and the sync after it finds nothing to do");
+  });
+});
+
+test("syncAblaze: a flame's play() that never settles holds nothing up; the next change still ends it", async () => {
+  fakeMagic({ tokens: { S4: tokDoc(TOKENS.attacker, { actor: BURNING }) } });
+  await withSequencer(async () => {
+    assert.deepEqual(await E.syncAblaze(), { start: ["S4"], end: [] });
+    globalThis.canvas.scene.tokens.get("S4").hidden = true;
+    const f2 = await Promise.race([E.syncAblaze(), sleep(1000).then(() => "stuck")]);
+    assert.deepEqual(f2, { start: [], end: [E.flameName("S4")] }, "hidden: the flame ends");
+  }, { never: true });
+});
+
+test("keptFlames and syncAblaze: a flame Sequencer keeps in a token's flags but has not put back yet (a load) is not lit twice", async () => {
+  const kept = { sequencer: { effects: [["id1", { name: E.flameName("S5") }], ["id2", { name: "someone else's" }]] } };
+  assert.deepEqual(E.keptFlames([{ flags: kept }, { flags: {} }, null]), [E.flameName("S5")]);
+  assert.deepEqual(E.keptFlames([{ flags: { sequencer: { effects: { id1: { name: E.flameName("S5") } } } } }]), [E.flameName("S5")], "kept as an object too");
+  fakeMagic({ tokens: { S5: { ...tokDoc(TOKENS.attacker, { actor: BURNING }), flags: kept } } });
+  MockSequence.made = [];
+  assert.deepEqual(await withSequencer(() => E.syncAblaze()), { start: [], end: [] });
+  assert.equal(MockSequence.made.length, 0);
+});
+
+test("syncAblaze: when a user's own switch changes, every flame starts again for those who show effects now", async () => {
+  const f = fakeMagic({ tokens: { S6: tokDoc(TOKENS.attacker, { actor: BURNING }) } });
+  await withSequencer(async () => {
+    await E.syncAblaze();   // the flames as they are for these users
+    MockSequence.made = [];
+    assert.deepEqual(await E.syncAblaze(), { start: [], end: [] }, "nothing changed: nothing to do");
+    globalThis.game.users[1].flags["malus-narrator"].effects.off = true;   // the player switches effects off
+    const r = await E.syncAblaze();
+    assert.deepEqual(r, { start: ["S6"], end: [E.flameName("S6")] });
+    assert.deepEqual(f.ended.at(-1), E.flameName("S6"));
+    assert.deepEqual(calls(MockSequence.made.at(-1).sections[0], "forUsers"), [[["gm"]]], "the new flame is for the GM alone");
+  });
+});
+
+test("the DM Tools macro's effect action asks the effects and gives their line back", async () => {
+  const SRC = fs.readFileSync(path.join(ROOT, "foundry-macros/dm-tools.js"), "utf8");
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const run = (args) => new AsyncFunction("args", "scope", SRC)(args, {});
+  globalThis.game = { user: { isGM: true } };
+  const asked = [];
+  globalThis.MalusEffects = { named: async (a) => { asked.push(a); return `${a.name} at ${a.at}`; } };
+  assert.equal(await run({ action: "effect", name: "smoke", at: "Test Bandit" }), "smoke at Test Bandit");
+  assert.deepEqual(asked, [{ name: "smoke", at: "Test Bandit", to: undefined }]);
+  assert.match(await run({ action: "nothing" }), /\beffect\b/, "the list of actions names it");
+  delete globalThis.MalusEffects;
+  assert.match(await run({ action: "effect", name: "smoke", at: "x" }), /^FAILED: the Malus Narrator effects are not loaded/);
+  for (const k of ["game", "canvas", "Sequence", "Sequencer", "Hooks"]) delete globalThis[k];
+});

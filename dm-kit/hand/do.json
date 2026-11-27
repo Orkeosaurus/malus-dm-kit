@@ -29,7 +29,8 @@
    "fx": {},
    "clock": {"ops": ["add", "tick", "set"]},
    "show": {},
-   "say": {}
+   "say": {},
+   "effect": {"keys": ["name", "at", "to"], "one_of": ["name"]}
   }
  }
 }

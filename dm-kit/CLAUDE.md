@@ -1005,7 +1005,7 @@ Macro actions a line runs (`hand/do.json`): DM Helper `accounts` (add, close, ed
 `name-door`, `soundscape` (set, play, resume, stop), `geo` (add), `wages` (employ, paid, late, left,
 raise), `offstage` (found, advance, setback, pause, resume), `adventure` (scene), `world` (heard); Scene Maker `meet`, `reveal`, `light`,
 `disguise`, `journey` (pin, arrive), `dress` (douse, light); YouTube Music `score` (cue, foe, end, next,
-flavour), `theme`; DM Tools `card`, `narrate`, `fx`, `clock` (add, tick, set), `show`, `say`.
+flavour), `theme`; DM Tools `card`, `narrate`, `fx`, `clock` (add, tick, set), `show`, `say`, `effect`.
 
 - A token by the name `status` or `where` shows ("Bandit 2"), one token on the players' map; an actor
   by its name. No line takes Wounds (`> Damage:`) or changes a characteristic, skill, talent or item.
@@ -1670,7 +1670,7 @@ Two routes:
 - **Bridge tools** (work now): time (above), conditions, doors.
 - **The "DM Tools" macro** (GM-only, Macros directory) for everything else:
   `execute-macro {macroId: "DM Tools", args: {action: ..., ...}}`. It answers with a short
-  result. `card`, `narrate`, `fx`, `clock` (add, tick, set), `show` and `say` are best a line:
+  result. `card`, `narrate`, `fx`, `clock` (add, tick, set), `show`, `say` and `effect` are best a line:
   `> Do: DM Tools card {"title": "The Hooded Man", "text": "Night, 12 Brauzeit"}`. It only works once Ninjo's MCP setting "macroExecution" is "all"; if the call says
   running macros is not permitted, skip the effect and carry on narrating.
 
@@ -1684,6 +1684,7 @@ Two routes:
 | Title card (Scene Transitions) | `args: {action: "card", title: "The Hooded Man", text: "Night, 12 Brauzeit", seconds: 4}` | When the party reaches a new place, just before `switch-scene`. It doesn't change the scene. |
 | Show a picture or journal (core share) | `args: {action: "show", image: "path/to/art.webp", title: "..."}` or `{action: "show", journal: "name"}` | Something everyone sees at once. Paper the PCs keep is still a handout (see Player handouts). |
 | NPC line in a language (Polyglot) | `args: {action: "say", speaker: "<NPC token name>", language: "khazalid", text: "..."}` | A line some PCs shouldn't understand; only PCs with that Language skill can read it. Every PC speaks Reikspiel and their species' own tongue (a Dwarf Khazalid, an Elf Elthárin, a Halfling Mootish) without the skill (Core p. 124), so a Reikspiel line reaches them all. Languages: reikspiel, khazalid, eltharin (`"elthárin"`), tilean, bretonnian, estalian, kislevite (`gospodarinyi`), classical, magick, thieves tongue, battle tongue, queekish, mootish, norse, albion, wastelander, grumbarth. Narrate what the others hear (guttural Dwarfish, etc.). |
+| Effect on the map (Sequencer, JB2A) | `args: {action: "effect", name: "smoke", at: "<token name>"}`; `at` may be `"x,y"` yards from the map's top-left; `to: "<token or spot>"` turns it that way (lightning goes from `at` to `to`) | A picture for one beat outside a fight: fire, smoke, explosion, flash, lightning, sparks, rockfall, splash, blood, glow. It changes nothing (harm is a `> Damage:` line). Attacks, spells, prayers, miscasts and Ablaze show by themselves: never call one for them, and never describe an animation. A hidden token is refused. |
 
 - **Dead NPCs (Monk's Bloodsplats):** a defeated or dead NPC's token turns into a bloodsplat. Code
   does it at 0 Wounds or a Death Critical; else `toggle-token-condition {tokenId, conditionId:

@@ -11,14 +11,23 @@
 // lighting); nothing is drawn at a hidden token, and nothing at all when the one attacked is hidden. Each player has
 // two switches of their own ("Show effects on my screen", "Shake my screen ..."): each window writes them to a flag on
 // its own user, and the table GM's window reads them for Sequencer's forUsers().
+//
+// Build 2 (2026-11-27): magic, Ablaze and the DM's named effects. A spell cast shows a circle under the caster in the
+// colour of its Wind for about three seconds and a mark at each target; a prayer heard a soft light, the Wrath of the
+// Gods a lightning strike; a miscast crackles at the caster, a major one blows up too. They play when the cast or
+// prayer card is posted (once its dice have landed), on the table GM's client, read from the card's own data; a card
+// whispered or rolled blind shows only to those who may read it. A token with the Ablaze Condition carries a small
+// flame for as long as it burns (one persistent, named Sequencer effect per token: never on a hidden token, ended
+// when the Condition goes, when the token is hidden or gone, and at load for any left behind). The DM calls about ten
+// more by name (DM Tools {action: "effect", name, at, to?}): pictures only, never at a hidden token.
 // Pure parts are exported and tested in tools/test/effects.test.mjs. Campaign-neutral: no campaign, PC or player name.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { DATA, databaseNames } from "./effects-data.js";
-import { itemFacts } from "./fight.js";   // the item as the fight's hook carries it, for the preloader
+import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
-export const BUILD = "effects 2026-11-23, over the tokens";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "effects 2026-11-27, magic, Ablaze, named effects";   // the probe prints it: a window not reloaded since the push shows the old one
 
 // ====================================================================== pure parts
 // "Notched Hand-Axe" -> "notched hand axe"; marks off letters (Zweihänder -> zweihander)
@@ -127,18 +136,22 @@ const behind = (def, atk) => ({ x: Math.round(2 * def.center.x - atk.center.x), 
 // takes the height from the document, and the tokens hid the swing and the impact. Taking the art's own height holds
 // either way. null when neither token is on the canvas (then Sequencer's own choice stands).
 export function drawnHeight(tokens = {}) {
-  const hs = Object.values(tokens ?? {}).filter(Boolean).map((t) => Number(t.mesh?.elevation ?? t.document?.elevation ?? 0)).filter(Number.isFinite);
+  const hs = Object.values(tokens ?? {}).filter((t) => t && (t.mesh || t.document)).map((t) => Number(t.mesh?.elevation ?? t.document?.elevation ?? 0)).filter(Number.isFinite);
   return hs.length ? Math.max(...hs) : null;
 }
 
-// The plan as one Sequencer sequence. deps: { Sequence, tokens: {attacker, defender} (canvas Tokens), users (ids that
-// show effects), shakeUsers (ids that allow the shake), data, random }. Each piece at the tokens' drawn height (above).
+// The plan as one Sequencer sequence. deps: { Sequence, tokens: {<role>: a canvas Token or a spot {x, y}} (attacker
+// and defender; caster and "target:<n>"; at and to), users (ids that show effects), shakeUsers (ids that allow the
+// shake), data, random, grid (px a spot's effect is sized by) }. Each piece at the tokens' drawn height (above).
 // Never xray, screen space or above the lighting: walls and darkness hide an effect as they hide a token. A piece whose
-// token is not on the canvas is left out.
-export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = [], data = DATA, random = Math.random } = {}) {
+// token is not on the canvas is left out. Build 2's pieces may carry: below (under the tokens), ms (how long), fadeOut,
+// filter (Sequencer's ColorMatrix), persist with name (stays on the token it is attached to until ended by name),
+// scale (in place of the table's), spin (any way round).
+export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = [], data = DATA, random = Math.random, grid = 100 } = {}) {
   const seq = new Sequence({ moduleName: MOD, softFail: true });
   const spots = {};
   const lift = drawnHeight(tokens);
+  const isToken = (o) => !!o?.center;
   const where = (ref) => {
     if (typeof ref === "string") return tokens[ref] ?? null;
     if (ref?.near) return tokens[ref.near] ? (spots[ref.near] ??= beside(tokens[ref.near], random)) : null;
@@ -157,19 +170,158 @@ export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = []
       e.atLocation(where(p.from)).stretchTo(where(p.to));
     } else {
       const at = where(p.at);
-      e.atLocation(at);
-      const scale = (data.PIECES[p.part] ?? data.PIECES.impact).scale ?? 1;
-      if (typeof p.at === "string") e.scaleToObject(scale);
-      else e.size(Math.round(Number(sizeOf(p.at)?.w ?? 100) * scale));
+      if (p.persist) e.attachTo(at).persist().name(p.name);
+      else e.atLocation(at);
+      const scale = p.scale ?? (data.PIECES[p.part] ?? data.PIECES.impact).scale ?? 1;
+      const ref = sizeOf(p.at);
+      if (typeof p.at === "string" && isToken(at)) e.scaleToObject(scale);
+      else e.size(Math.round(Number(isToken(ref) ? (ref.w ?? ref.width ?? grid) : grid) * scale));
     }
+    if (p.below) e.belowTokens();
+    if (p.ms) e.duration(p.ms);
+    if (p.fadeOut) e.fadeOut(p.fadeOut);
+    if (p.filter) e.filter("ColorMatrix", p.filter);
     if (p.missed) e.missed();
     if (p.towards) e.rotateTowards(where(p.towards));
     else if (p.part === "blood" && p.away && tokens[p.away]) e.rotateTowards(behind(where(p.at), tokens[p.away]));
-    else if (["blood", "crit", "impact", "spark"].includes(p.part)) e.randomRotation();
+    else if (p.spin || ["blood", "crit", "impact", "spark"].includes(p.part)) e.randomRotation();
     if (p.wait) e.waitUntilFinished(p.wait);
   }
   return seq;
 }
+
+// ====================================================================== Build 2: pure parts
+// The magic on a WFRP4e 10.1.2 test card (chat message type "test", its data in system.testData), as plain facts, or
+// null when the card is not a cast, a channelling or a prayer:
+//   { key, kind: "cast" | "channel" | "prayer", sceneId, caster: {tokenId}, actorId, itemId, lore (a cast's
+//     spell.system.lore.value, "" for an Arcane spell; null for a prayer, or a card with no spell data on it, when
+//     playMagic reads the caster's own item), cast (the spell took effect), miscast:
+//     "" | "minor" | "major" | "catastrophic" (one an ingredient took is none), prayed (the prayer was heard), wrath,
+//     targets: [{tokenId, sceneId}] }
+// A cast or prayer test sets its targets aside (context._targets) so that no opposed test starts; they are read there.
+// A speaker with no token (a roll from the sheet of a linked actor) carries the actor, found on the map by playMagic.
+const KINDS = { CastTest: "cast", WomCastTest: "cast", ChannelTest: "channel", PrayerTest: "prayer" };
+export function magicFacts(m) {
+  if (m?.type !== "test") return null;
+  const d = m.system?.testData;
+  const kind = KINDS[String(d?.preData?.rollClass ?? "")];
+  if (!kind) return null;
+  const r = d.result ?? {}, c = d.context ?? {}, sp = c.speaker ?? {};
+  const item = d.preData?.itemData ?? (typeof d.preData?.item === "object" ? d.preData.item : null);
+  const miscast = kind === "prayer" ? "" : r.catastrophicmis ? "catastrophic" : r.majormis ? "major" : r.minormis ? "minor" : "";
+  return {
+    key: m.id ?? null, kind, sceneId: sp.scene ?? null, caster: { tokenId: sp.token ?? null }, actorId: sp.actor ?? null,
+    itemId: typeof d.preData?.item === "string" ? d.preData.item : item?._id ?? null,
+    lore: kind === "prayer" || !item ? null : String(item.system?.lore?.value ?? ""),
+    cast: kind === "cast" && r.castOutcome === "success", miscast,
+    prayed: kind === "prayer" && r.outcome === "success", wrath: kind === "prayer" && !!r.wrath,
+    targets: [...(c._targets ?? c.targets ?? [])].filter((t) => t?.token).map((t) => ({ tokenId: t.token, sceneId: t.scene ?? null })),
+  };
+}
+
+// A lore as the system names it (or a talent's words) -> a key of the table: one of its own, "dark" for any other
+// lore (Dhar), the plain cast when there is none at all
+export function loreKey(value, data = DATA) {
+  const w = words(value);
+  if (!w) return data.ARCANE_DEFAULT;
+  const bare = (k) => k.replace(/s$/, "");
+  const hit = Object.keys(data.LORES).find((k) => k !== data.LORE_DEFAULT && (k === w || bare(k) === bare(w)));
+  return hit ?? data.LORE_DEFAULT;
+}
+// An Arcane spell has no lore of its own: the caster's "Arcane Magic" talent says which (its specification, or the
+// words in brackets in its name); "" when there is none
+export function arcaneLore(talents) {
+  for (const t of talents ?? []) {
+    const name = String(t?.name ?? "");
+    if (!/^\s*arcane magic\b/i.test(name)) continue;
+    const spec = String(t.system?.specification?.value ?? "").trim() || (/\(([^)]+)\)/.exec(name)?.[1] ?? "");
+    if (spec) return words(spec) === "shadows" ? "shadow" : words(spec);
+  }
+  return "";
+}
+
+// The pieces a spell, a channelling or a prayer plays, from magicFacts (with hidden added, as the canvas has it now).
+// Roles: "caster" and "target:<n>". A hidden caster (or none on the map) shows nothing at all; a hidden target loses
+// only its own mark. Nothing here shakes the screen (Dustin, 2026-11-23: only a Critical Wound and a gunshot).
+//   { part: "circle", file, at: "caster", below, ms, fadeOut, filter?, wait }   a spell cast, under the caster
+//   { part: "cast", file, at: "caster", wait }                                  a cantrip's or hedge magic's plain cast
+//   { part: "hit", file, at: "target:<n>" }                                     a mark on each target
+//   { part: "crackle" | "blast", file, at: "caster" }                           a miscast; a major one blows up too
+//   { part: "light" | "wrath", file, at: "caster" }                             a prayer heard; the Wrath of the Gods
+export function planMagic(f, data = DATA) {
+  const who = (role) => (role === "caster" ? f?.caster : String(role).startsWith("target:") ? f?.targets?.[Number(role.slice(7))] : null);
+  const seen = (role) => !!who(role)?.tokenId && !who(role).hidden;
+  if (!f || !seen("caster")) return [];
+  const T = data.TIMING, out = [];
+  const marks = (file) => { if (file) (f.targets ?? []).forEach((_, i) => out.push({ part: "hit", file, at: `target:${i}` })); };
+  if (f.kind === "cast" && f.cast) {
+    const L = data.LORES[loreKey(f.lore, data)];
+    if (L.circle) out.push({ part: "circle", file: L.circle, at: "caster", below: true, ms: T.circleMs, fadeOut: T.circleFade,
+      ...(L.filter ? { filter: data.FILTERS[L.filter] } : {}), wait: T.circle });
+    else if (L.cast) out.push({ part: "cast", file: L.cast, at: "caster", wait: T.cast });
+    marks(L.hit);
+  }
+  if ((f.kind === "cast" || f.kind === "channel") && f.miscast) {
+    out.push({ part: "crackle", file: data.MISCAST.crackle, at: "caster", ...(f.miscast !== "minor" ? { wait: T.crackle } : {}) });
+    if (f.miscast !== "minor") out.push({ part: "blast", file: data.MISCAST.blast, at: "caster" });
+  }
+  if (f.kind === "prayer") {
+    if (f.prayed) { out.push({ part: "light", file: data.PRAYER.light, at: "caster", wait: T.light }); marks(data.PRAYER.hit); }
+    if (f.wrath) out.push({ part: "wrath", file: data.PRAYER.wrath, at: "caster" });
+  }
+  return visible(out, seen);
+}
+
+// Who may see a card's effect: null for everyone (a public card); a blind roll's only the GMs; a whispered one's (a
+// private or self roll) those it is whispered to and the GMs
+export function viewers(m, users) {
+  const all = [...(users ?? [])].filter(Boolean);
+  const gms = all.filter((u) => u.isGM).map((u) => u.id);
+  if (m?.blind) return gms;
+  const w = [...(m?.whisper ?? [])].map((x) => x?.id ?? x).filter(Boolean);
+  return w.length ? [...new Set([...gms, ...w])] : null;
+}
+
+// Ablaze: the flame on a token is the Sequencer effect named for it; what to start and what to end, from the scene's
+// tokens ({id, hidden, burning}) and the names of the effects running there (others' effects are left alone)
+export const flameName = (tokenId, data = DATA) => `${data.ABLAZE.prefix}${tokenId}`;
+export function ablazeChanges(tokens, running, { on = true, data = DATA } = {}) {
+  const pre = data.ABLAZE.prefix;
+  const want = new Set(on ? (tokens ?? []).filter((t) => t?.id && t.burning && !t.hidden).map((t) => flameName(t.id, data)) : []);
+  const have = new Set((running ?? []).map(String).filter((n) => n.startsWith(pre)));
+  return { start: [...want].filter((n) => !have.has(n)).map((n) => n.slice(pre.length)), end: [...have].filter((n) => !want.has(n)) };
+}
+
+// A named effect the DM calls: { name, entry, plan } or { error: "unknown", list } or { error: "where" }. Roles: "at"
+// and "to" (a token or a spot). With to, an effect with a line of its own plays from at to to (lightning: a bolt);
+// any other is turned towards to.
+export function planNamed({ name, at, to } = {}, data = DATA) {
+  const key = words(name);
+  const entry = data.NAMED[key];
+  if (!entry) return { error: "unknown", list: Object.keys(data.NAMED) };
+  if (at == null || at === "") return { error: "where" };
+  const aimed = to != null && to !== "";
+  const piece = aimed && entry.line ? { part: "named", file: entry.line, from: "at", to: "to" }
+    : { part: "named", file: entry.file, at: "at", scale: entry.scale, ...(aimed ? { towards: "to" } : {}), ...(entry.spin ? { spin: true } : {}) };
+  return { name: key, entry, plan: [piece] };
+}
+// A spot the DM gives, in yards from the map's top-left as the DM Helper's cast takes it: [x, y], "x,y" or {x, y};
+// null for anything else (a token's name)
+export function spotOf(at) {
+  let v = null;
+  if (Array.isArray(at)) v = at;
+  else if (at && typeof at === "object") v = [at.x, at.y];
+  else if (typeof at === "string" && /^\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*$/.test(at)) v = at.split(",");
+  if (!v || v.length !== 2) return null;
+  const [x, y] = v.map((n) => (n === "" || n == null ? NaN : Number(n)));
+  return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+}
+// yards from the map's top-left -> canvas px (the scene's dimensions: sceneX, sceneY, size per grid square, distance
+// in yards per square; Malus maps are 2 yards per 100 px)
+export const yardsToCanvas = (yd, d) => {
+  const per = Number(d?.size ?? 100) / Number(d?.distance || 2);
+  return { x: Math.round(Number(d?.sceneX ?? 0) + yd.x * per), y: Math.round(Number(d?.sceneY ?? 0) + yd.y * per) };
+};
 
 // ====================================================================== Foundry glue
 const G = () => globalThis.game;
@@ -179,17 +331,18 @@ const isTableGM = () => tableGM()?.isSelf ?? false;
 const setting = (k, d) => { try { return G().settings.get(MOD, k); } catch { return d; } };
 export const effectsOn = () => setting("fightEffects", true) !== false;
 const clock = () => globalThis.performance?.now?.() ?? Date.now();
+const noSequencer = (Seq) => typeof Seq !== "function" || G()?.modules?.get?.("sequencer")?.active === false;
 
 export function registerEffectSettings() {
   const settings = G().settings;
-  settings.register(MOD, "fightEffects", {
-    name: "Fight effects",
-    hint: "Swings, shots, hits and blood shown on the map when code settles an attack (Sequencer and the free JB2A pack). Off: attacks show nothing. Keep Automated Animations off while this is on, or an attack can show twice.",
-    scope: "world", config: true, type: Boolean, default: true,
+  settings.register(MOD, "fightEffects", {   // the key Build 1 gave it; since Build 2 it is every effect's switch
+    name: "Effects on the map",
+    hint: "Swings, shots, hits and blood when code settles an attack; spells, prayers and miscasts; a flame on a token that is Ablaze; the DM's named effects (Sequencer and the free JB2A pack). Off: none of them play. Keep Automated Animations off while this is on, or an attack can show twice.",
+    scope: "world", config: true, type: Boolean, default: true, onChange: () => ablazeSoon(),
   });
   settings.register(MOD, "effectsMine", {
     name: "Show effects on my screen",
-    hint: "Fight effects on this login. Off: you see none (the others still do).",
+    hint: "Effects on the map on this login. Off: you see none (the others still do).",
     scope: "client", config: true, type: Boolean, default: true, onChange: () => writeSwitches(),
   });
   settings.register(MOD, "effectsShake", {
@@ -217,9 +370,9 @@ const record = (r) => { S.plays = [...S.plays, r].slice(-40); if (r.plan?.length
 // for MalusEffects.plays: { at, key, plan, users, shakeUsers, startMs, error? } or { skipped: why }.
 export function play(info, { t0 = clock() } = {}) {
   const base = { at: Date.now(), key: info?.handlerId ?? info?.messageId ?? null, sceneId: info?.sceneId ?? null };
-  if (!effectsOn()) return record({ ...base, skipped: "Fight effects is off" });
+  if (!effectsOn()) return record({ ...base, skipped: "Effects on the map is off" });
   const Seq = globalThis.Sequence;
-  if (typeof Seq !== "function" || G()?.modules?.get?.("sequencer")?.active === false) return record({ ...base, skipped: "Sequencer is not active" });
+  if (noSequencer(Seq)) return record({ ...base, skipped: "Sequencer is not active" });
   const scene = globalThis.canvas?.scene;
   if (!scene || scene.id !== info?.sceneId) return record({ ...base, skipped: "this window shows another scene" });
   // as the canvas has them now: a token hidden since, or gone, counts as hidden
@@ -239,6 +392,207 @@ export function play(info, { t0 = clock() } = {}) {
     Promise.resolve(going).catch(broke);   // a file that will not load, found out later: kept on the record
   } catch (e) { broke(e); }
   return r;
+}
+
+// ---------------------------------------------------------------- Build 2: spells and prayers (table GM)
+// The caster's token on this scene: the card's own, else (a roll from the sheet) the actor's token, a seen one first
+export function casterOn(f, scene) {
+  if (!scene || (f?.sceneId && f.sceneId !== scene.id)) return null;
+  const all = scene.tokens?.contents ?? [...(scene.tokens?.values?.() ?? [])];
+  if (f?.caster?.tokenId) return scene.tokens?.get?.(f.caster.tokenId) ?? null;
+  if (!f?.actorId) return null;
+  const mine = all.filter((t) => t?.actorId === f.actorId);
+  return mine.find((t) => !t.hidden) ?? mine[0] ?? null;
+}
+// Play one magic card's effects in this window, for everyone allowed to see the card. Answers what it did, for
+// MalusEffects.plays (as play() does for an attack).
+export function playMagic(m, f, { t0 = clock() } = {}) {
+  const base = { at: Date.now(), key: m?.id ?? f?.key ?? null, kind: "magic", magic: f?.kind ?? null, sceneId: f?.sceneId ?? null };
+  if (!f) return record({ ...base, skipped: "not a spell or a prayer" });
+  if (!effectsOn()) return record({ ...base, skipped: "Effects on the map is off" });
+  const Seq = globalThis.Sequence;
+  if (noSequencer(Seq)) return record({ ...base, skipped: "Sequencer is not active" });
+  const scene = globalThis.canvas?.scene;
+  const c = casterOn(f, scene);
+  if (!scene || (f.sceneId && scene.id !== f.sceneId) || (!f.sceneId && !c)) return record({ ...base, skipped: "this window shows another scene" });
+  const tdoc = (t) => ((!t.sceneId || t.sceneId === scene.id) ? scene.tokens?.get?.(t.tokenId) ?? null : null);
+  const targets = (f.targets ?? []).map((t) => ({ t, d: tdoc(t) }));
+  let lore = f.lore;
+  if (f.kind === "cast" && lore === null) lore = String(c?.actor?.items?.get?.(f.itemId)?.system?.lore?.value ?? "");   // no spell data on the card
+  if (f.kind === "cast" && !lore) lore = arcaneLore(c?.actor?.itemTypes?.talent ?? []);   // an Arcane spell: the caster's lore
+  const now = { ...f, lore, caster: { tokenId: c ? c.id : null, hidden: !!c?.hidden },
+    targets: targets.map(({ t, d }) => ({ tokenId: d ? t.tokenId : null, hidden: !!d?.hidden })) };
+  const plan = planMagic(now);
+  if (!plan.length) return record({ ...base, lore: f.kind === "cast" ? loreKey(lore) : null, plan, skipped: "nothing to show" });
+  const may = viewers(m, G().users);
+  const who = audience(G().users).effects.filter((id) => !may || may.includes(id));
+  if (!who.length) return record({ ...base, plan, skipped: "nobody who may see it shows effects" });
+  const r = record({ ...base, lore: f.kind === "cast" ? loreKey(lore) : null, plan, users: who.length, secret: !!may });
+  const broke = (e) => { r.error = String(e?.message ?? e); console.warn("Malus effects | magic", e); };
+  try {
+    const tokens = { caster: c?.object ?? null };
+    targets.forEach(({ d }, i) => { tokens[`target:${i}`] = d?.object ?? null; });
+    const going = build(plan, { Sequence: Seq, tokens, users: who }).play();
+    r.startMs = Math.round(clock() - t0);
+    Promise.resolve(going).catch(broke);
+  } catch (e) { broke(e); }
+  return r;
+}
+// When the card's dice have landed (Dice So Nice shows them first; the circle must not tell the result before the
+// dice do): at once with no dice or no Dice So Nice, else at its "diceSoNiceRollComplete" for the card, or after max ms
+function diceLanded(m, max = 4000) {
+  const H = globalThis.Hooks;
+  if (!m?.rolls?.length || !G()?.modules?.get?.("dice-so-nice")?.active || !H?.on) return Promise.resolve("now");
+  return new Promise((resolve) => {
+    let id = null;
+    const t = setTimeout(() => { if (id !== null) H.off?.("diceSoNiceRollComplete", id); resolve("timeout"); }, max);
+    id = H.on("diceSoNiceRollComplete", (mid) => { if (mid !== m.id) return; clearTimeout(t); H.off?.("diceSoNiceRollComplete", id); resolve("landed"); });
+  });
+}
+// Once per card: when it is posted, or when it is changed in place and only then shows something (a Fortune point's
+// +1 SL makes a failed cast a success on the same card; a reroll is a new card). A change has no dice to wait for.
+const magicSeen = new Set();
+function onMagicCard(m, { changed = false } = {}) {
+  if (!isTableGM() || m?.type !== "test" || magicSeen.has(m.id)) return;
+  const f = magicFacts(m);
+  if (!f || (!f.cast && !f.miscast && !f.prayed && !f.wrath)) return;   // a failed cast or an unheard prayer: nothing
+  magicSeen.add(m.id);
+  const t0 = clock();
+  (changed ? Promise.resolve() : diceLanded(m)).then(() => playMagic(m, f, { t0 })).catch((e) => console.warn("Malus effects | magic", e));
+}
+
+// ---------------------------------------------------------------- Build 2: Ablaze (table GM)
+const burning = (actor) => { try { return !!(actor?.hasCondition?.("ablaze") || actor?.statuses?.has?.("ablaze")); } catch { return false; } };
+const flamesOn = (scene) => {
+  try { return (globalThis.Sequencer?.EffectManager?.getEffects?.({ sceneId: scene.id }) ?? []).map((e) => String(e?.data?.name ?? e?.name ?? "")).filter((n) => n.startsWith(DATA.ABLAZE.prefix)); }
+  catch { return []; }
+};
+// Sequencer keeps a kept effect in its document's flags (flags.sequencer.effects, [id, data] pairs) and puts it back on
+// the canvas a while after a load: a flame not back yet still burns, so a load never lights a second one
+export function keptFlames(docs, data = DATA) {
+  const out = [];
+  for (const doc of docs ?? []) {
+    const f = doc?.flags?.sequencer?.effects;
+    const list = Array.isArray(f) ? f : f && typeof f === "object" ? Object.values(f) : [];
+    for (const e of list) { const n = String((Array.isArray(e) ? e[1] : e)?.name ?? ""); if (n.startsWith(data.ABLAZE.prefix)) out.push(n); }
+  }
+  return out;
+}
+const starting = new Map();   // flame name -> when this window started it (Sequencer shows it a moment later)
+let flameWho = null;          // the users the burning flames were started for
+let lateTries = 0;
+const START_WAIT = 4000, STARTING_MS = 15000;
+async function shownSoon(scene, name) {
+  const end = clock() + START_WAIT;
+  while (clock() < end) {
+    if (flamesOn(scene).includes(name)) return true;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return false;
+}
+// Make the flames on this window's scene what its tokens say: one on each visible token that is Ablaze, none on
+// any other, each for the users who show effects. Answers { start: [token ids], end: [effect names] } (or
+// { skipped }). One sync at a time: a change while one runs runs it once more after, so two never read the same
+// flames and both start one. A flame's play() is never awaited (a kept effect's may settle only when it ends); the
+// sync waits until Sequencer shows it, 4 seconds at most, and looks again a little later when it has not.
+let syncing = null, syncAgain = false;
+export function syncAblaze() {
+  if (syncing) { syncAgain = true; return syncing; }
+  syncing = (async () => {
+    const out = { start: [], end: [] };
+    try {
+      do {
+        syncAgain = false;
+        const ch = await syncOnce();
+        if (ch.skipped) return ch;
+        for (const k of ["start", "end"]) out[k] = [...new Set([...out[k], ...ch[k]])];
+      } while (syncAgain);
+      return out;
+    } finally { syncing = null; }
+  })();
+  return syncing;
+}
+async function syncOnce() {
+  const scene = globalThis.canvas?.scene, EM = globalThis.Sequencer?.EffectManager, Seq = globalThis.Sequence;
+  if (!scene || !EM || typeof Seq !== "function") return { skipped: "no scene or no Sequencer" };
+  const all = scene.tokens?.contents ?? [];
+  const toks = all.map((t) => ({ id: t.id, hidden: !!t.hidden, burning: burning(t.actor) }));
+  const who = audience(G().users).effects, key = who.join(",");
+  const live = flamesOn(scene);
+  for (const [n, t] of starting) if (live.includes(n) || Date.now() - t > STARTING_MS) starting.delete(n);
+  const burningNow = [...new Set([...live, ...keptFlames([scene, ...all]), ...starting.keys()])];
+  // a user's own switch changed since the flames were started: each one again, for those who show effects now
+  const restart = flameWho !== null && flameWho !== key && burningNow.length > 0;
+  const ch = ablazeChanges(toks, restart ? [] : burningNow, { on: effectsOn() });
+  if (restart) ch.end = burningNow;
+  let late = false;
+  for (const name of ch.end) {
+    starting.delete(name);
+    if (!live.includes(name)) late = true;   // not on the canvas yet: ended once it is
+    try { await EM.endEffects({ name, sceneId: scene.id }); } catch (e) { console.warn("Malus effects | Ablaze end", e); }
+  }
+  for (const id of ch.start) {
+    const obj = scene.tokens.get(id)?.object;
+    if (!obj || !who.length) continue;
+    const name = flameName(id);
+    try {
+      const going = build([{ part: "flame", file: DATA.ABLAZE.file, at: "token", persist: true, name }], { Sequence: Seq, tokens: { token: obj }, users: who }).play();
+      Promise.resolve(going).catch((e) => console.warn("Malus effects | Ablaze", e));
+      starting.set(name, Date.now());
+      if (!(await shownSoon(scene, name))) late = true;
+    } catch (e) { console.warn("Malus effects | Ablaze", e); }
+  }
+  flameWho = key;
+  lateTries = late ? lateTries + 1 : 0;
+  if (late && lateTries <= 5) ablazeSoon(3000);
+  S.ablaze = { at: Date.now(), scene: scene.id, ...ch, ...(restart ? { restart: true } : {}), ...(late ? { late: true } : {}) };
+  return ch;
+}
+let ablazeTimer = null;
+function ablazeSoon(ms = 150) {
+  if (!isTableGM()) return;
+  clearTimeout(ablazeTimer);
+  ablazeTimer = setTimeout(() => { syncAblaze().catch((e) => console.warn("Malus effects | Ablaze", e)); }, ms);
+}
+const ablazeEffect = (e) => { try { return !!(e?.statuses?.has?.("ablaze") || /\bablaze\b/i.test(String(e?.name ?? ""))); } catch { return false; } };
+
+// ---------------------------------------------------------------- Build 2: the DM's named effects (table GM)
+// One line back: what played where, or why nothing did (the Do lines read "Refused", "no ..." and "FAILED" as failures)
+export async function namedHere({ name, at, to } = {}) {
+  const got = planNamed({ name, at, to });
+  if (got.error === "unknown") return `no effect called "${name ?? ""}". Effects: ${got.list.join(", ")}`;
+  if (got.error === "where") return `effect needs at: a token's name, or "x,y" in yards from the map's top-left`;
+  if (!effectsOn()) return `Refused: effects on the map are switched off in this world (Malus Narrator setting "Effects on the map")`;
+  const Seq = globalThis.Sequence;
+  if (noSequencer(Seq)) return "FAILED: Sequencer is not active";
+  const scene = globalThis.canvas?.scene, active = G()?.scenes?.active;
+  if (!scene) return "FAILED: the table's window shows no scene";
+  if (active && active.id !== scene.id) return `Refused: this window shows ${scene.name}, the players are on ${active.name}: nothing played`;
+  const place = (ref) => {
+    const yd = spotOf(ref);
+    if (yd) return { obj: yardsToCanvas(yd, { ...scene.dimensions, distance: scene.grid?.distance ?? scene.dimensions?.distance }), label: `${yd.x}, ${yd.y} yards` };
+    const all = scene.tokens?.contents ?? [];
+    const t = tokenNamed(all, String(ref));
+    const same = all.filter((x) => normName(x.name) === normName(ref)).length;
+    if (!t && same > 1) return { why: `no single token "${ref}" on ${scene.name}: ${same} have that name (give the token's own name, or a spot)` };
+    if (!t) return { why: `no token "${ref}" on ${scene.name} (a spot is "x,y" in yards from the map's top-left)` };
+    if (t.hidden) return { why: `Refused: "${t.name}" is hidden: reveal it first, or give a spot` };
+    if (!t.object) return { why: `FAILED: "${t.name}" is not drawn in the table's window` };
+    return { obj: t.object, label: t.name };
+  };
+  const A = place(at);
+  if (A.why) return A.why;
+  const B = to != null && to !== "" ? place(to) : null;
+  if (B?.why) return B.why;
+  const who = audience(G().users).effects;
+  const base = { at: Date.now(), key: `named:${got.name}`, kind: "named", sceneId: scene.id, plan: got.plan, users: who.length };
+  if (!who.length) { record({ ...base, skipped: "every user has effects off" }); return `${got.name}: every user has effects off, nothing played`; }
+  const r = record(base);
+  try {
+    const going = build(got.plan, { Sequence: Seq, tokens: { at: A.obj, ...(B ? { to: B.obj } : {}) }, users: who, grid: Number(scene.grid?.size ?? scene.dimensions?.size ?? 100) }).play();
+    Promise.resolve(going).catch((e) => { r.error = String(e?.message ?? e); });
+  } catch (e) { r.error = String(e?.message ?? e); return `FAILED: ${got.name} did not play (${r.error})`; }
+  return `${got.name} ${got.plan[0].from ? "from" : "at"} ${A.label}${B ? `${got.plan[0].from ? " to" : ", turned to"} ${B.label}` : ""}: shown to ${who.length} user${who.length === 1 ? "" : "s"}`;
 }
 
 // What a fighter's weapons in hand and attack traits will play, for the preloader
@@ -271,9 +625,12 @@ function preload(actors) {
 const RUNS = {
   state: () => ({ build: BUILD, user: G().user.name, on: effectsOn(), sequencer: typeof globalThis.Sequence === "function",
     automatedAnimations: !!G().modules?.get?.("autoanimations")?.active, scene: globalThis.canvas?.scene?.id ?? null,
-    audience: audience(G().users), plays: S.plays, last: S.last }),
+    audience: audience(G().users), plays: S.plays, last: S.last,
+    flames: globalThis.canvas?.scene ? flamesOn(globalThis.canvas.scene) : [], ablaze: S.ablaze ?? null }),
   reset: () => { S.plays = []; S.last = null; return true; },
   play: (info) => play(info),
+  named: (args) => namedHere(args ?? {}),
+  ablaze: () => syncAblaze(),     // what the load does, for the PC test (a flame left behind ends)
 };
 const asked = new Map();
 async function ask(run, args) {
@@ -309,10 +666,23 @@ export function initEffects() {
     if (msg?.effectsTest) onAsk(msg.effectsTest);
     if (msg?.effectsTestReply?.to === G().user.id) asked.get(msg.effectsTestReply.id)?.(msg.effectsTestReply);
   });
+  // Build 2: a spell or prayer card, once its dice have landed; a flame on every token that is Ablaze
+  H.on("createChatMessage", (m) => { try { onMagicCard(m); } catch (e) { console.warn("Malus effects | magic", e); } });
+  H.on("updateChatMessage", (m) => { try { onMagicCard(m, { changed: true }); } catch (e) { console.warn("Malus effects | magic", e); } });
+  for (const ev of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) H.on(ev, (e) => { if (ablazeEffect(e)) ablazeSoon(); });
+  H.on("updateToken", (t, ch) => { if (ch && ("hidden" in ch || "actorId" in ch)) ablazeSoon(); });
+  H.on("updateUser", (u, ch) => { if (ch?.flags?.[MOD]?.effects !== undefined) ablazeSoon(); });   // a player's own switch
+  for (const ev of ["createToken", "deleteToken", "deleteCombat"]) H.on(ev, () => ablazeSoon());
+  H.on("canvasReady", () => ablazeSoon(1500));   // Sequencer puts its kept effects back on the scene as it loads
+  H.on("sequencerEffectManagerReady", () => ablazeSoon(500));   // and says when it has
+  ablazeSoon(2500);                              // so none is left burning after a crash or a reload
   if (isTableGM() && effectsOn() && G().modules?.get?.("autoanimations")?.active)
-    console.warn("Malus effects | Automated Animations is on as well as Fight effects: an attack can show twice. Switch one off.");
-  // for the PC step's test: what played, and the parts
+    console.warn("Malus effects | Automated Animations is on as well as Effects on the map: an attack can show twice. Switch one off.");
+  // for the PC step's test: what played, and the parts; named() is the DM Tools macro's "effect" (any GM's window:
+  // it plays from the table GM's, which shows the players' scene)
   globalThis.MalusEffects = Object.assign(S, { play: (i) => play(i), names: () => databaseNames(), plan: planFor, pick: pickAttack,
-    files: filesFor, audience: () => audience(G().users), ask, tableGM: isTableGM, on: effectsOn });
+    files: filesFor, audience: () => audience(G().users), ask, tableGM: isTableGM, on: effectsOn,
+    magic: planMagic, facts: magicFacts, effects: () => Object.keys(DATA.NAMED),
+    named: (args) => ask("named", args ?? {}).catch((e) => `FAILED: ${e?.message ?? e}`) });
   console.log("Malus effects | ready");
 }

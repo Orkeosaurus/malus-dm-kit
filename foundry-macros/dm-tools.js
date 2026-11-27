@@ -1,5 +1,5 @@
 // DM Tools (Malus, 2026-11-16). Run by the DM through foundry-mcp execute-macro with args.
-// args.action: narrate | date | time | weather | fx | clock | card | show | say
+// args.action: narrate | date | time | weather | fx | clock | card | show | say | effect
 // Returns a short text result. GM only.
 const a = (typeof args === "object" && args) ? args : (scope ?? {});
 const act = String(a.action ?? "").toLowerCase();
@@ -86,6 +86,14 @@ switch (act) {
       flags: { polyglot: { language: String(a.language ?? "reikspiel").toLowerCase() } } });
     return `said in ${m.getFlag("polyglot", "language")}`;
   }
+  case "effect": {
+    // A picture on the map for one beat (2026-11-27, effects Build 2, issue #50): name (fire, smoke, explosion, flash,
+    // lightning, sparks, rockfall, splash, blood, glow), at (a token's name, or "x,y" in yards from the map's top-left),
+    // to (optional: lightning goes from at to to, anything else is turned to it). It changes nothing. The Malus
+    // Narrator's effects play it from the table GM's window; a hidden token is refused.
+    if (!globalThis.MalusEffects?.named) return "FAILED: the Malus Narrator effects are not loaded in this window (press F5)";
+    return String(await MalusEffects.named({ name: a.name, at: a.at, to: a.to }));
+  }
   default:
-    return "actions: narrate, date, time, weather, fx, clock, card, show, say";
+    return "actions: narrate, date, time, weather, fx, clock, card, show, say, effect";
 }
