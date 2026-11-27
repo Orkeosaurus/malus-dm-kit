@@ -231,7 +231,7 @@ PC at 0 Wounds, is told by the desk from the notes (desk "watch"), or "> (quiet)
 alert turn. Both reach the DM's next prompt in the "Told" block. usage.jsonl roll:nudge, roll:watch. POST /rolldesk's
 set: "sonnet" holds every job of the mode.
 """
-import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, sys, threading, time
+import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, sys, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -285,7 +285,18 @@ CAMPAIGN_PROMPT = ("RULE ZERO (Dustin's rule): NEVER speak, act, think or decide
                    "character (any character a player controls): no dialogue, actions, expressions or "
                    "reactions for them. Describe only the world, the NPCs and the results of "
                    "what the players said, then ask what they do.")
-LOGDIR = os.path.join(HERE, "logs")
+
+
+def live_logdir(name):
+    """The logs folder: logs\\ when the bridge runs (`python bridge.py`: Start Malus, restart-bridge.mjs), a fresh
+    folder of its own when it is only imported (the panel's unit tests), so a test run never writes fake lines
+    into the live bridge.log, do.log or usage.jsonl (found on the PC 2026-11-27)."""
+    if name == "__main__":
+        return os.path.join(HERE, "logs")
+    return tempfile.mkdtemp(prefix="malus-bridge-test-logs-")
+
+
+LOGDIR = live_logdir(__name__)
 LOG = os.path.join(LOGDIR, "bridge.log")
 DM_MODEL = "claude-sonnet-5-5"   # the DM's model (Dustin chose Sonnet on 2026-11-14 to save usage)
 # The sandbox DM runs on DM_MODEL too (brief test-sandbox.md): a test shows what the campaign would do.
