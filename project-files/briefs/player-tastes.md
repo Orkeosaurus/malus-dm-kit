@@ -4,6 +4,7 @@ Status: READY TO BUILD, not queued (Dustin or the coordinator places it). Dustin
 all seven questions of round 1 on 2026-11-26, 7:27 PM ET, so every recommended answer under
 "Decisions" 1 to 7 is his decision: do not re-ask. Round 2 (decisions 8 to 10) was asked at
 7:29 PM ET; until he answers, they are written here on the recommended picks and marked so.
+Spec issue: #77 (opened 2026-11-26 ET).
 Thread: "Design learning what each player enjoys" (design, Fable, 2026-11-26 ET).
 Asked by Dustin 2026-11-26: does the DM get to know each player, "like what they enjoy";
 "maybe haiku could help with that"; "session 0 could give each player a quiz on what they like and
