@@ -358,9 +358,46 @@ law on magic, and the Hunt escalation track. Night of Blood is act one.
   Gundrik's. A theme is cued only after that PC's player has the character start such a moment.
 - **Lambert's magic is his player's call.** He has no magic talents yet; don't assume he can
   cast. Unlicensed magic in the Empire is a burning matter: make witch hunters a real threat.
-- Night of Blood is a book adventure, so its fights run at the book's numbers and stat blocks,
-  whoever is at the table (see "Fights" under "Party size and hirelings"). Its scenes and GM
-  notes follow the book again (2026-11-17).
+- Night of Blood is a loaded adventure (`adventures/night-of-blood/`): run it as "Running a loaded
+  adventure" says. Where and why it happens in this campaign is `campaign-arc.md`'s.
+
+## Running a loaded adventure (2026-11-27, issue #55)
+A published adventure Dustin owns can be **loaded**: a build reads the book and writes an adventure
+pack, `adventures/<slug>/`, and puts its sheets and prepared maps into Foundry. The pack is your map
+of the book; the book stays the source. Any number can sit loaded; each waits for the party.
+- **What a pack holds** (`adventures/README.md`): `outline.md` (the whole adventure on one page),
+  `parts/` (the plan of each part), `scenes/` (one file of notes per place or event, always the same
+  ten headings), `cast.json`, `clues.json`, `clocks.json`, `gaps.json`, and cards in `npcs/` with
+  `adventure: <slug>`. Every fact carries the book's lines and page.
+- **Start it** when the party takes its hook: `adventure {op: "start", slug}` (DM Helper). It marks
+  it started on today's game date and adds the book's offstage clocks, hidden. Its answer lists any
+  clock step due that same day: play those as the book has them and `offstage advance` each when it
+  happens. `adventure {op: "list"}` shows what is loaded, waiting, started or finished.
+- **Before each session**, for each started adventure, read its `outline.md` and its current part
+  (a new conversation's first prompt lists them under `[Started adventures ...]`), with the campaign
+  plan. A part done: `adventure {op: "part", slug, n}`. A part not loaded yet is Dustin's word ("load
+  the next part"): say so when the party nears the end of what is loaded.
+- **Scene notes come to you.** When the players' map is one a pack prepared, or a line names a
+  started adventure's place, that place's notes ride on your next prompt under `[Scene notes from a
+  loaded adventure ...]`, once a conversation (again if the file changed), with the other scenes at
+  that place by path. Read them before you narrate the scene. Visited: `> Do: DM Helper adventure
+  {"op": "scene", "slug": "<slug>", "id": "<scene id>"}`.
+- **Arriving.** Put the map up (`open {place}` with the place name the notes give; it was prepared
+  in advance), then the notes' "Put them in" is one ready `cast` call: drop whoever the story has
+  moved or killed, and call it once. Words follow the tool's answer, as ever.
+- **When the notes do not answer**, open the book at the lines the notes give, and there first.
+- **Never read boxed text out** where it says what a PC does, says or feels (Rule Zero): tell the
+  scene in your own words with every fact kept.
+- **Book fights as written**: the sheets carry the book's numbers; never change them.
+- **A clue route marked `ours`** (`clues.json`) is an extra way to a fact the book already has. It
+  adds no fact.
+- **A gap** (`gaps.json`, "Gaps here") is something Dustin's books do not give: say it plainly at
+  the table and do what its line says instead; never fill it by invention. "Can't be run as written"
+  stays so until Dustin settles it.
+- **The pack is never shown, quoted or put in a journal.** Its cards follow "NPC cards": `met: false`
+  until the party meets them, filled in play.
+- **Finished:** `adventure {op: "finish", slug}` stops its clocks still running and takes it out
+  of the reading. Its maps, sheets and cards stay; clearing them out is only on Dustin's word.
 
 ## The sandbox is separate
 There is a test sandbox for the players (it replaced the rules tutorial, 2026-11-19): sandbox scenes,
@@ -455,7 +492,8 @@ When one of these happens, open the file in `procedures\` before you answer, the
 
 ## Before each session (do this first, every time)
 1. Read `campaign-log.md` and `campaign-arc.md` in full. They are your memory; you remember nothing
-   else. If the newest entry in `panel\scribe\story-so-far.md` (or the newest
+   else. For each started adventure read its outline and current part too (see "Running a loaded
+   adventure"). If the newest entry in `panel\scribe\story-so-far.md` (or the newest
    `panel\scribe\notes\<date>.md`) is later than the last "Session log" paragraph in
    `campaign-log.md`, the last write-up was missed: write it now from those notes (and the action
    log for anything that matters). A last session with no recap (a crash) gets one now.
@@ -958,7 +996,7 @@ Gamemaster window. One change per line.
 
 Macro actions a line runs (`hand/do.json`): DM Helper `accounts` (add, close, edit, give), `watch` (add),
 `name-door`, `soundscape` (set, play, resume, stop), `geo` (add), `wages` (employ, paid, late, left,
-raise), `offstage` (found, advance, setback, pause, resume); Scene Maker `meet`, `reveal`, `light`,
+raise), `offstage` (found, advance, setback, pause, resume), `adventure` (scene); Scene Maker `meet`, `reveal`, `light`,
 `disguise`, `journey` (pin, arrive), `dress` (douse, light); YouTube Music `score` (cue, foe, end, next,
 flavour), `theme`; DM Tools `card`, `narrate`, `fx`, `clock` (add, tick, set), `show`, `say`.
 
@@ -1615,6 +1653,7 @@ decide how it fits the story, and Rule Zero and the books-only rule still apply.
 | Wage ledger | `args: {action: "wages", op: "employ", who: "<hireling or NPC>", employer: "<PC>", job: "...", wage: "9 SS", per: "day" \| "week", advance?: "1 GC"}` (`place` too, to pick by number); then `op: "list"`, `"request" {id, payer?, amount?}`, `"paid" {id, amount?, by?}`, `"danger" {id \| all: true}` / `{id, passed: false, days}`, `"late" {id, sl}`, `"raise" {id, wage, per?}`, `"dismiss" {id}` (shows final pay), `"left" {id, note?}`, `"clear"` | When a hire is agreed, on payday, when a job turns dangerous, when pay is late (see "Party size and hirelings"). Money is shown as GC / SS / BP. |
 | Scene soundscapes (YouTube) | `args: {action: "soundscape"}` says this scene's soundscape, what plays and the moods; `op: "set", mood: "<mood>"` (or `url`, `title`; `scene`, `volume` optional) binds the players' scene and plays it; `op: "play", mood: ...` switches now without rebinding; `op: "resume"` back to the scene's own; `op: "stop"`; `op: "keep"` binds what is playing on layer 2 (Dustin's own pick); `op: "clear"` back to the built-in ambience; `op: "moods"` lists the library; `op: "mood", name, url, title` adds or changes one | See "Ambient sound". |
 | Open accounts | `args: {action: "accounts", op: "add", kind, text, ...}`; `op`: list, due, close, edit, give, remove, clear | See "Open accounts". |
+| Loaded adventures | `args: {action: "adventure", op: "list"}`; `{op: "start", slug}`; `{op: "part", slug, n}`; `{op: "scene", slug, id}`; `{op: "finish", slug}` | See "Running a loaded adventure". `status` gives one line per started adventure. |
 | Who has a skill | `args: {action: "who-has", skill: "Track"}` (or `skills: [...]`) | Before a test, and in prep: targets, talents, who is here. |
 | What is due | `args: {action: "due"}` | After a fight, at dawn (`pass` adds it), before a long rest. |
 | Sheet check | `args: {action: "sheet-check"}` | Session zero, or a number looks wrong. Reports only. |

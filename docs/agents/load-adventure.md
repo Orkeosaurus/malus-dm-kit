@@ -94,9 +94,9 @@ Book text and `find.py` output are session scratch: keep them in the scratchpad,
    right and none invented. Mend what was missed and ask those again.
 9. **Report.** `node tools/adventure/report.mjs <slug> --write` writes `report.json` and seals the
    pack (each file's hash in `pack.json` `files`, so a reload can tell a file the DM changed in
-   play). Its printout is the reply to Dustin, word for word; then the pointer in
-   `dm-kit/campaign-arc.md` (three lines: the pack's folder, its outline, the part to read) until
-   the table half of Build 1 is in.
+   play). Its printout is the reply to Dustin, word for word. The DM finds the pack by itself (the
+   DM Helper's `adventure` action and the bridge's scene notes, the guide's "Running a loaded
+   adventure"); a load writes no pointer in `dm-kit/campaign-arc.md`.
 10. Commit with a message that names the thread and gives counts only, push, and ask for the PC
     step (below).
 
@@ -115,6 +115,9 @@ In this order, nobody playing (`docs/agents/pc-step.md` for the steps before and
    listed "for the picture" is there, and that nothing stands on the map but what the Scene Maker
    made. Report in words; name no hidden thing.
 4. `node tools/world-change.mjs run world-changes\<date>-load-<slug>-map-folder.json`.
+5. `node dm-kit/build-test/adventure-loader/table.mjs <slug>` (the bridge up): the DM Helper's
+   `adventure` start and finish on the pack, put back after, and the scene notes the DM would get on
+   each prepared map. Report each FAIL line.
 
 Back in the cloud:
 

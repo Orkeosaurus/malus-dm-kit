@@ -20,6 +20,12 @@ The panel talks to http://127.0.0.1:30777:
   POST /handout-status  {"status": {id: "who it was shared with / shown to"}, "where": {mode: {date, scene}},
                          "unreadable": {id: {pcs, title, language}}} (readers who cannot read it: told to the DM once)
                      -> handouts/status.md (one line per paper, with its holder and readers: handouts.py, issue #28)
+  GET  /adventures   ?mode=&scene=  the loaded adventure packs' machine data (adventures\\<slug>\\, never the notes'
+                     text) and the started state, for the DM Helper's `adventure` action (issue #55; none in the sandbox);
+                     scene: also the scene notes the DM's next prompt would get on that map (a PC test, nothing used up)
+  POST /adventures   {mode, state}  the DM Helper's copy of which adventures are waiting, started or finished
+                     (state-adventures.json). In the campaign the DM's prompt carries a map's scene notes when the table
+                     is on a pack's prepared map, or a line names a started adventure's place (adventures.py)
   GET  /whispers     the DM's private notes to single players that haven't fully arrived yet
   POST /whisper-status  {"status": {id: "where it got to"}, "done": [ids]} -> whispers.json
 
@@ -254,6 +260,7 @@ import roster as RO  # noqa: E402
 import roll_desk as RD  # noqa: E402
 import handouts as HO  # noqa: E402
 import events as EV  # noqa: E402
+import adventures as AD  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -301,6 +308,12 @@ ENGINE = None    # the local model process (local_model.Engine), made in main()
 SCRIBE = None    # the scribe (scribe.Scribe), made in main()
 NPC_DIR = os.path.join(DM_DIR, "npcs")
 NPCS = None      # the campaign conversation's card recall (npc_cards.Recall), made in main()
+# Loaded adventures (issue #55, the table half; adventures.py): the packs, and the DM Helper's copy of which are
+# waiting, started or finished (POST /adventures), kept on disk so a restarted bridge knows. Campaign only.
+ADVENTURE_DIR = os.path.join(DM_DIR, "adventures")
+ADVENTURE_STATE_FILE = os.path.join(HERE, "state-adventures.json")
+ADVENTURE_STATE = {}   # mode -> {slug: {state, part, visited, startedOn}}
+ADVENTURE_LOCK = threading.Lock()
 # The test sandbox's own files (never the campaign's): cards, handouts, its log, the stocked start, findings
 SANDBOX_DIR = os.path.join(DM_DIR, "sandbox")
 SANDBOX_NPC_DIR = os.path.join(SANDBOX_DIR, "npcs")
@@ -571,6 +584,8 @@ class DM:
         # NPC state (roster.py, issue #24): the "Who is here" list npc.js posts, and the turn whose reply had "> NPC:" or
         # "> Move:" lines (its history entries carry doSeq, so combat.js and fight.js wait for those lines to run first)
         "roster": RO.Roster,
+        # loaded adventures (adventures.py, issue #55): the scene notes this conversation has been handed
+        "adventures": lambda: AD.Handover(ADVENTURE_DIR, log=log),
         "turn_do_seq": lambda: None,
         # the roll desk (roll_desk.py): the open tests of the DM's last reply that asked for any, the ones it closed (a
         # late roll of one goes to the DM, never "unasked"), that reply's raw text (the unasked roll's guard), rolls that
@@ -1280,6 +1295,7 @@ class DM:
         rec = NPCS if self.mode == "campaign" else NPCS_SANDBOX
         if rec is not None:
             rec.reset()
+        self.adventures.reset()                    # the scene notes go again too
         self.squeezed = True
         self.rebase = True
 
@@ -1304,6 +1320,8 @@ class DM:
                 self.scene_due = self.scene_place = None    # the table has been told what the characters see
                 log(f"scene set ({self.mode})")
         self.turn_public.append((clip, text))     # what the table read this turn (the table hand's after-reply job)
+        if self.mode == "campaign":
+            self.adventures.heard(text)           # a place it names hands that scene's notes on the next prompt
         self.feed("dm", text=text)
         self._render_beats(clip, beats)
 
@@ -1941,6 +1959,8 @@ class DM:
             base = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
             block = W.compose_alert_prompt(alerts, digest, riding=True)
             npc = self._npc_block([text, digest] + list(alerts), c, desk.cards if desk else None)
+            if desk is None:
+                npc = "\n\n".join(x for x in (npc, self._adventure_block([text, digest] + list(alerts), c)) if x)
             views = "\n\n".join((extra or {}).get("views") or [])   # what the sender's PC can see (scene.py)
             if views:
                 log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
@@ -1951,6 +1971,7 @@ class DM:
             if who:
                 prompt = who + "\n\n" + prompt
             npc = self._npc_block([digest] + list(alerts), c)
+            npc = "\n\n".join(x for x in (npc, self._adventure_block([digest] + list(alerts), c)) if x)
             if npc:
                 prompt = npc + "\n\n" + prompt
             lines = self._table_lines()
@@ -2036,6 +2057,27 @@ class DM:
             parts.append(RF.squeeze_block(self.mode, os.path.isfile(note_path(self.mode)), groups))
             log(f"{self.mode}: the squeeze block rides on this prompt ({len(groups)} exchanges)")
         return "\n\n".join(parts)
+
+    def _adventure_block(self, texts, c, peek=False, scene=None):
+        """Scene notes from a loaded adventure for this prompt, and on a conversation's first prompt the started
+        adventures (adventures.py, issue #55). Campaign only: packs are never loaded into the sandbox. Prompt only,
+        never the history, the chat or a player's panel. "adventure_notes" in watch-config.json switches it off."""
+        if self.mode != "campaign" or not c.get("adventure_notes", True):
+            return ""
+        if scene is None:
+            scene = TABLE.get("scene") if TABLE.get("mode") in (None, self.mode) else None
+        with ADVENTURE_LOCK:
+            state = dict(ADVENTURE_STATE.get(self.mode) or {})
+        try:
+            block = self.adventures.block(scene, [t for t in texts if t], state,
+                                          first=not peek and not self.state.get("session_id"), peek=peek)
+        except Exception as e:
+            log(f"adventure block error: {e!r}")
+            return ""
+        if block and not peek:
+            log(f"adventures: {sum(1 for l in block.splitlines() if l.startswith('scene: '))} scene note(s) "
+                f"handed to the DM ({len(block)} chars)")
+        return block
 
     def _npc_block(self, texts, c, rec=None):
         """The NPC card block for this prompt ("" when there is nothing to hand over). Each mode has its
@@ -2372,6 +2414,8 @@ class DM:
             whispers = list(st.get("whispers") or [])
         texts = [note_text or ""] + [str(e.get("text") or "") for g in groups for e in g]
         npc = self._npc_block(texts, cfg())       # a first prompt: the card memory starts over, the names are listed
+        adv = self._adventure_block(texts, cfg())  # and the started adventures, with the notes of the map it is on
+        npc = "\n\n".join(x for x in (npc, adv) if x)
         off = DL.OFF_LINE if do_cfg(self.mode)["lines"] == "off" else ""
         self.do_told_off = bool(off)                # a fresh conversation knows only what its start-up prompt says
         jobs = self.desk_jobs()
@@ -4739,6 +4783,55 @@ def handout_line(data):
     return 200, {"ok": True, "left": left, "facts": facts}
 
 
+# ---------- loaded adventures (adventure loader Build 1's table half, issue #55; adventures.py) ----------
+def adventures_load_state():
+    """The DM Helper's last copy of each mode's adventure state, from state-adventures.json."""
+    try:
+        with open(ADVENTURE_STATE_FILE, encoding="utf-8") as f:
+            raw = json.load(f)
+    except (OSError, ValueError):
+        raw = {}
+    with ADVENTURE_LOCK:
+        ADVENTURE_STATE.clear()
+        for m in ("campaign", "tutorial"):
+            ADVENTURE_STATE[m] = AD.clean_state((raw or {}).get(m) if isinstance(raw, dict) else None)
+
+
+def adventures_get(mode, scene=None):
+    """GET /adventures?mode=: the loaded packs' machine data for the DM Helper (never the notes' text), and the
+    state the bridge holds. The sandbox has no packs (they are never loaded there). ?scene=<map name>: also the
+    scene-notes block the campaign DM's next prompt would carry on that map, using nothing up (the PC test)."""
+    mode = "tutorial" if mode == "tutorial" else "campaign"
+    with ADVENTURE_LOCK:
+        state = dict(ADVENTURE_STATE.get(mode) or {})
+    if mode == "tutorial":
+        return {"packs": [], "state": state, "note": "packs are never loaded into the sandbox"}
+    out = {"packs": AD.served(AD.load(ADVENTURE_DIR, log)), "state": state}
+    if scene is not None and "campaign" in DMS:
+        out["notes"] = DMS["campaign"]._adventure_block([], cfg(), peek=True, scene=scene)
+    return out
+
+
+def adventures_post(data):
+    """POST /adventures {mode, state}: the DM Helper's copy of its adventure state, after each change."""
+    mode = "tutorial" if data.get("mode") == "tutorial" else "campaign"
+    if not isinstance(data.get("state"), dict):
+        return 400, {"ok": False, "why": "state is {slug: {state, part, visited, startedOn}}"}
+    st = AD.clean_state(data["state"])
+    with ADVENTURE_LOCK:
+        ADVENTURE_STATE[mode] = st
+        snap = {m: dict(v) for m, v in ADVENTURE_STATE.items()}
+    try:
+        tmp = ADVENTURE_STATE_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(snap, f, indent=1)
+        os.replace(tmp, ADVENTURE_STATE_FILE)
+    except OSError as e:
+        log(f"adventure state not saved: {e!r}")
+    log(f"adventures ({mode}): " + (", ".join(f"{k} {v['state']} part {v['part']}" for k, v in st.items()) or "none"))
+    return 200, {"ok": True, "started": AD.started(st)}
+
+
 def observe(data):
     """POST /observe from watch.js: note the table's state, hand each event to its mode's DM."""
     now = time.time()
@@ -4928,6 +5021,8 @@ class Handler(BaseHTTPRequestHandler):
                 since = 0
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).snapshot(since))
         q = parse_qs(urlparse(self.path).query)
+        if self.path.startswith("/adventures"):
+            return self._send(200, adventures_get(q.get("mode", ["campaign"])[0], q.get("scene", [None])[0]))
         if self.path.startswith("/handouts"):
             return self._send(200, {"handouts": list_handouts(q.get("mode", [None])[0])})
         if self.path.startswith("/whispers"):
@@ -5048,6 +5143,9 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("set") is not None:
                 return self._send(200, gate_hold(data.get("mode"), str(data.get("set")), data.get("seconds", 300)))
             return self._send(200, gate_kill() if data.get("kill") else gate_status())
+        if self.path == "/adventures":             # the DM Helper's adventure action (adventures.py, issue #55)
+            code, body = adventures_post(data)
+            return self._send(code, body)
         if self.path == "/roster":                 # npc.js on the table GM's window (issue #24, roster.py)
             d = dm_for(data.get("mode", "campaign"))
             ok = d.roster.post(data.get("scene"), data.get("sceneName"), data.get("entries"), data.get("stateless"),
@@ -5163,6 +5261,7 @@ def main():
     SCRIBE = S.Scribe(SCRIBE_DIR, call=scribe_model, log=log)   # the local model, or the table hand standing in
     NPCS = N.Recall(NPC_DIR, log=log)
     NPCS_SANDBOX = N.Recall(SANDBOX_NPC_DIR, log=log)
+    adventures_load_state()                       # which adventures are started, as the DM Helper last said
     CLERK = R.Clerk(RULES_STORE, log=lambda m: _append(RULES_LOG, m), table_rules_src=TABLE_RULES)
     ROLL_DESK = RD.Desk(system=roll_system, log=lambda m: (log(m), RD.log_line(ROLL_LOG, {"note": m})),
                         per_hour=lambda: RD.load_config(ROLL_CONFIG)["per_hour"])

@@ -32,6 +32,9 @@
 //                                                         carried lights that went low or out (lights that burn down, 2026-11-23)
 //   offstage {op: add | list | advance | setback | pause | resume | found | edit | remove | clear, ...}
 //                                                         hidden clocks for factions and NPCs acting offstage
+//   adventure {op: list | start | part | scene | finish, slug?, n?, id?}
+//                                                         loaded adventures (issue #55): which pack is waiting, started or finished,
+//                                                         its part and visited scenes; start adds its clocks hidden, finish stops them
 //   wages   {op: employ | list | request | paid | danger | late | raise | dismiss | left | clear, ...}
 //                                                         the hireling wage ledger (Core p.309, Up in Arms p.111)
 //   tick    {}                                            the day engine alone (upkeep.js calls it after a hand move)
@@ -117,6 +120,36 @@ async function journal() {
 }
 const pageFor = (j, name) => j.pages.find(p => p.name.toLowerCase() === String(name).toLowerCase());
 const cfgOf = j => j?.getFlag("world", "dmHelperConfig") ?? {};
+
+// ---------- loaded adventures (adventure loader Build 1's table half, issue #55; brief briefs/adventure-loader.md, section 4) ----------
+// The packs are files in the DM kit (adventures/<slug>/), served read-only by the bridge at GET /adventures (machine data
+// only: parts, scene ids and places, clocks). Which adventure is waiting, started or finished lives on this journal (flag
+// world.dmHelperAdventures); after each change a copy goes to the bridge (POST /adventures), which hands the DM a map's
+// scene notes and lists the started adventures on a new conversation's first prompt. Nothing of it is ever shown to a player.
+const BRIDGE = "http://127.0.0.1:30777";
+async function bridgeJSON(path, body) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+  try {
+    const r = await fetch(BRIDGE + path, body === undefined ? { signal: ctl.signal }
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+    if (!r.ok) return { error: `the bridge answered ${r.status}` };
+    return await r.json();
+  } catch (e) { return { error: `the bridge did not answer (${e?.name === "AbortError" ? "no answer in 5 s" : e?.message ?? e})` }; }
+  finally { clearTimeout(t); }
+}
+const advOf = j => foundry.utils.deepClone(j?.getFlag("world", "dmHelperAdventures") ?? {});
+// the bridge's copy: {slug: {state, part, visited, startedOn}} for this space; "" or why it did not take it
+async function tellBridge(state) {
+  const copy = Object.fromEntries(Object.entries(state).map(([k, v]) => [k, { state: v.state, part: v.part, visited: v.visited ?? [], startedOn: v.startedOn ?? "" }]));
+  const r = await bridgeJSON("/adventures", { mode: SANDBOX ? "tutorial" : "campaign", state: copy });
+  return r?.ok ? "" : `\nThe bridge did not take the change (${r?.error ?? r?.why ?? "no answer"}), so scene notes may not reach you: call adventure {op: "list"} again once it is up.`;
+}
+function adventureLines(j) {
+  const now = today();
+  return Object.entries(advOf(j)).filter(([, v]) => v.state === "started").map(([slug, v]) =>
+    `Adventure "${v.title ?? slug}" (${slug}): part ${v.part} of ${v.parts ?? "?"}${v.loaded && v.parts && v.loaded < v.parts ? `, loaded to part ${v.loaded}` : ""}, ` +
+    `day ${Number.isFinite(v.startedDay) ? now - v.startedDay + 1 : "?"} (started ${v.startedOn ?? "?"}); ${(v.visited ?? []).length} of ${v.scenes ?? "?"} scenes visited.`);
+}
 
 // ---------- Up in Arms hirelings ----------
 // Profiles = the Up in Arms "Hireling Profiles" actors (book p.113). Their Status is their pay grade.
@@ -341,6 +374,25 @@ function parseSteps(list, startDay) {
     steps.push(st);
   }
   return { steps };
+}
+// One offstage clock from {name, goal, source, steps | size, pace?, speed?, every?}, not yet in `list` (whose ids it
+// counts on from): {clock} or {error}. offstage add makes one; adventure start makes one per clock its pack gives.
+function newClock(list, a, start = today()) {
+  if (!a.name || !a.goal) return { error: "offstage add needs name (the faction or NPC), goal, source and steps (or size for a bare countdown)" };
+  if (!a.source) return { error: 'offstage add needs source: the owned book and page, or "campaign plan". Steps come only from those.' };
+  const parsed = parseSteps(a.steps, start);
+  if (parsed.error) return { error: parsed.error };
+  const size = Number(a.size ?? 0);
+  if (!parsed.steps.length && !(size > 0)) return { error: "give steps [{text, trace, on? | inDays?}, ...] or size: N for a bare countdown" };
+  const dated = parsed.steps.length && parsed.steps.every(s => s.day != null);
+  const pace = ["dice", "dates", "every", "manual"].includes(lc(a.pace)) ? lc(a.pace) : dated ? "dates" : "dice";
+  if (pace === "dates" && !parsed.steps.some(s => s.day != null)) return { error: 'pace "dates" needs steps with on: "<date>" or inDays: N' };
+  if (pace === "every" && !(Number(a.every) > 0)) return { error: 'pace "every" needs every: <days>' };
+  const speed = SPEED[lc(a.speed)] ? lc(a.speed) : "steady";
+  const n = Math.max(0, ...list.map(c => Number(String(c.id).replace(/^c/, "")) || 0)) + 1;
+  return { clock: { id: `c${n}`, name: String(a.name), goal: String(a.goal), source: String(a.source), pace, speed,
+    every: pace === "every" ? Number(a.every) : null, steps: parsed.steps, size: parsed.steps.length ? null : size,
+    done: 0, start, paused: false, finished: false, hold: null, created: Date.now() } };
 }
 function clockText(c) {
   const n = clockTotal(c), done = c.done ?? 0;
@@ -1262,6 +1314,7 @@ switch (act) {
     // who holds which papers on this table (handouts, issue #28 Build 2; Malus Narrator handouts.js)
     try { const line = globalThis.MalusPapers?.statusLine?.(SANDBOX); if (line) out.push(line); }
     catch (e) { /* handouts not loaded */ }
+    if (hj) out.push(...adventureLines(hj));
     out.push(clocks.length ? `Offstage clocks: ${run.length} running${run.length ? ` (${run.slice(0, 6).map(c => `${c.id} "${c.name}" ${c.done ?? 0}/${clockTotal(c)}`).join(", ")}${run.length > 6 ? ", ..." : ""})` : ""}` +
       `${clocks.length > run.length ? `, ${clocks.length - run.length} paused or finished` : ""}; ${unfound} trace${unfound === 1 ? "" : "s"} not yet found.` : "Offstage clocks: none.");
     const hired = (hj?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed");
@@ -1461,22 +1514,9 @@ switch (act) {
     if (op === "list") return clockList(list, a.all === true);
     if (op === "clear") { await save([]); return `cleared ${list.length} offstage clock(s)`; }
     if (op === "add") {
-      if (!a.name || !a.goal) return "offstage add needs name (the faction or NPC), goal, source and steps (or size for a bare countdown)";
-      if (!a.source) return 'offstage add needs source: the owned book and page, or "campaign plan". Steps come only from those.';
-      const start = today();
-      const parsed = parseSteps(a.steps, start);
-      if (parsed.error) return parsed.error;
-      const size = Number(a.size ?? 0);
-      if (!parsed.steps.length && !(size > 0)) return "give steps [{text, trace, on? | inDays?}, ...] or size: N for a bare countdown";
-      const dated = parsed.steps.length && parsed.steps.every(s => s.day != null);
-      const pace = ["dice", "dates", "every", "manual"].includes(lc(a.pace)) ? lc(a.pace) : dated ? "dates" : "dice";
-      if (pace === "dates" && !parsed.steps.some(s => s.day != null)) return 'pace "dates" needs steps with on: "<date>" or inDays: N';
-      if (pace === "every" && !(Number(a.every) > 0)) return 'pace "every" needs every: <days>';
-      const speed = SPEED[lc(a.speed)] ? lc(a.speed) : "steady";
-      const n = Math.max(0, ...list.map(c => Number(String(c.id).replace(/^c/, "")) || 0)) + 1;
-      const c = { id: `c${n}`, name: String(a.name), goal: String(a.goal), source: String(a.source), pace, speed,
-        every: pace === "every" ? Number(a.every) : null, steps: parsed.steps, size: parsed.steps.length ? null : size,
-        done: 0, start, paused: false, finished: false, hold: null, created: Date.now() };
+      const made = newClock(list, a);
+      if (made.error) return made.error;
+      const c = made.clock;
       list.push(c);
       await ensureTime(j);
       await save(list);
@@ -1531,6 +1571,86 @@ switch (act) {
     }
     if (op === "remove") { await save(list.filter(x => x !== c)); return `removed ${c.id} "${c.name}"`; }
     return "offstage ops: add {name, goal, source, steps | size, pace?, speed?, every?} | list {all?} | advance {id, by?} | setback {id, by? | days?} | pause {id} | resume {id} | found {id, step} | edit {id, steps} | remove {id} | clear";
+  }
+
+  case "adventure": {
+    // Loaded adventures (issue #55): list | start {slug} | part {slug, n} | scene {slug, id} | finish {slug}.
+    // A pack does nothing until its adventure is started (decision 10); finishing keeps its maps, sheets and cards (13).
+    const op = lc(a.op ?? "list");
+    const j = await journal();
+    const st = advOf(j);
+    const got = await bridgeJSON(`/adventures?mode=${SANDBOX ? "tutorial" : "campaign"}`);
+    if (got?.error) return `adventure: ${got.error}. The packs are read through the bridge: is it running (Start Malus)?`;
+    const packs = got.packs ?? [];
+    if (!packs.length) return SANDBOX ? "No adventure is loaded in the sandbox: packs are never loaded there."
+      : "No adventure is loaded (adventures\\ in the DM kit is empty). A load is Dustin's word: \"load <adventure>\".";
+    const loadedTo = p => Math.max(0, ...p.parts.filter(x => x.loaded).map(x => x.n));
+    const line = p => {
+      const v = st[p.slug];
+      const state = v?.state === "started" ? `STARTED ${v.startedOn ?? ""}, part ${v.part} of ${p.parts.length}` : v?.state === "finished" ? `finished ${v.finishedOn ?? ""}` : "waiting";
+      return `- ${p.slug} "${p.title}": ${state}; ${p.parts.length} part(s), loaded to part ${loadedTo(p)}; ${p.scenes.length} scenes; ${(p.clocks ?? []).length} clock(s) in the pack.`;
+    };
+    if (op === "list") return `Loaded adventures (${packs.length}):\n${packs.map(line).join("\n")}` + await tellBridge(st);
+    const want = lc(a.slug ?? a.title ?? a.name);
+    const p = packs.find(x => lc(x.slug) === want) ?? packs.find(x => lc(x.title) === want);
+    if (!p) return `no loaded adventure "${a.slug ?? a.title ?? ""}"; loaded: ${packs.map(x => `${x.slug} "${x.title}"`).join(", ")}`;
+    const v = st[p.slug];
+    const save = async () => { await j.update({ [`flags.world.dmHelperAdventures.${p.slug}`]: st[p.slug] }); return tellBridge(st); };
+    if (op === "start") {
+      if (v?.state === "started") return `${p.title} is already started (${v.startedOn}), at part ${v.part}.`;
+      if (v?.state === "finished") return `${p.title} was finished on ${v.finishedOn}. It does not start again by itself: ask Dustin.`;
+      const first = p.parts.find(x => x.loaded);
+      if (!first) return `${p.title} has no loaded part yet: Dustin says "load the next part".`;
+      const start = today();
+      const clocks = foundry.utils.deepClone(j.getFlag("world", "dmHelperClocks") ?? []);
+      const made = [];
+      for (const spec of p.clocks ?? []) {
+        const r = newClock(clocks, spec, start);
+        if (r.error) return `${p.title} not started: its clock "${spec?.name ?? "?"}" is not right (${r.error}). Nothing changed; tell Dustin.`;
+        r.clock.adventure = p.slug;
+        clocks.push(r.clock);
+        made.push(r.clock);
+      }
+      st[p.slug] = { state: "started", title: p.title, part: first.n, parts: p.parts.length, loaded: loadedTo(p), scenes: p.scenes.length,
+        startedDay: start, startedOn: dateText(start), visited: [], clocks: made.map(c => c.id) };
+      await ensureTime(j);
+      if (made.length) await j.update({ "flags.world.dmHelperClocks": clocks });
+      const told = await save();
+      const dueNow = made.flatMap(c => c.steps.filter(x => x.day === start).map(x => `${c.id}: ${x.text}`));
+      return `Started "${p.title}" on ${dateText(start)} (day 1), part ${first.n} of ${p.parts.length}. Read adventures\\${p.slug}\\outline.md and ${first.file.replace(/\//g, "\\")} now if you have not.\n` +
+        (made.length ? `Offstage clocks added, hidden from every player: ${made.map(c => `${c.id} "${c.name}"`).join(", ")}.` : "The pack gives no offstage clocks.") +
+        (dueNow.length ? `\nDue today, the day it starts (a clock moves only as days pass, so play these as the book has them and offstage advance each when it happens): ${dueNow.join("; ")}.` : "") + told;
+    }
+    if (!v || v.state === "waiting") return `${p.title} is not started: adventure {op: "start", slug: "${p.slug}"} once the party takes its hook.`;
+    if (op === "part") {
+      if (v.state !== "started") return `${p.title} is finished.`;
+      const n = Number(a.n), part = p.parts.find(x => x.n === n);
+      if (!part) return `${p.title} has parts ${p.parts.map(x => x.n).join(", ")}; no part ${a.n ?? ""}.`;
+      if (!part.loaded) return `Part ${n} of ${p.title} is not loaded yet: tell Dustin, who says "load the next part".`;
+      Object.assign(v, { part: n, parts: p.parts.length, loaded: loadedTo(p) });
+      const told = await save();
+      return `${p.title} is at part ${n} of ${p.parts.length}: read ${part.file.replace(/\//g, "\\")} (adventures\\${p.slug}\\).` + told;
+    }
+    if (op === "scene") {
+      const sc = p.scenes.find(x => lc(x.id) === lc(a.id));
+      if (!sc) return `${p.title} has no scene "${a.id ?? ""}"; scenes: ${p.scenes.map(x => x.id).join(", ")}`;
+      v.visited = [...new Set([...(v.visited ?? []), sc.id])];
+      v.scenes = p.scenes.length;
+      const told = await save();
+      return `${p.title}: scene ${sc.id} marked visited (${v.visited.length} of ${p.scenes.length}).` + told;
+    }
+    if (op === "finish") {
+      if (v.state === "finished") return `${p.title} was already finished on ${v.finishedOn}.`;
+      const clocks = foundry.utils.deepClone(j.getFlag("world", "dmHelperClocks") ?? []);
+      const stopped = clocks.filter(c => c.adventure === p.slug && !c.finished);
+      for (const c of stopped) { c.finished = true; c.stopped = true; }
+      if (stopped.length) await j.update({ "flags.world.dmHelperClocks": clocks });
+      Object.assign(v, { state: "finished", finishedOn: dateText(today()) });
+      const told = await save();
+      return `${p.title} finished on ${v.finishedOn}: out of the start-of-session reading. ${stopped.length ? `Clocks stopped: ${stopped.map(c => `${c.id} "${c.name}"`).join(", ")}.` : "No clock of it was still running."} ` +
+        "Its maps, sheets and cards stay where they are; clearing them out is only on Dustin's word." + told;
+    }
+    return 'adventure ops: list | start {slug} | part {slug, n} | scene {slug, id} | finish {slug}';
   }
 
   case "wages": {
@@ -1965,7 +2085,7 @@ switch (act) {
     return "actions: place {name, size, extra?, more?, reroll?, kind?} | hire {place, who} | places | forget {name | all} | " +
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
-      "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
+      "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
       "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | who-has {skill} | due | sheet-check | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...}";
 }
