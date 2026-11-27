@@ -11,7 +11,7 @@
 // first copy) gets the real Up in Arms "Internal Bleeding" Critical Wound by the fight engine's putCrit (as in the
 // #32 PC step that found the bug), then Pneumonia, Scurvy, Sea Sickness and Minor Infection straight from their packs;
 // at the end "Sandbox setup" reset makes the copy match its real sheet again. The duration rolls and one note are
-// whispered to the GMs in the chat log. Back up the world first.
+// whispered to the GMs in the chat log. It backs the world up first (tools/world-cli/pc.mjs backupWorld).
 // Prints PASS / FAIL / INFO lines; exit 0 when nothing failed, else 1.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -46,6 +46,11 @@ async function reloadClaude() {
 
 const players = await ev("game.users.filter((u) => u.active && !u.isGM).map((u) => u.name)", 5000);
 if (players?.length) { console.log(`FAIL a player is logged in (${players.join(", ")}): run it again once they leave`); process.exit(1); }
+try {   // the world backup World CLI's runs take (a live copy), before anything changes
+  const bk = (await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href)).backupWorld();
+  check(!!bk?.path, "0. world backed up before the test changes anything", bk);
+  if (bk?.path) info("backup", `${bk.path} (${bk.files} files)`);
+} catch (e) { console.log(`FAIL 0. world backup: ${e.message}`); process.exit(1); }
 check(await reloadClaude(), "0. the hidden Claude login's page reloaded and is back in the world");
 
 const r = await ev(`(async () => {
@@ -71,7 +76,7 @@ const r = await ev(`(async () => {
   out.copy = copy.name;
   out.diseasesBefore = copy.items.filter((i) => i.type === "disease").map((i) => i.name);
   // every disease in the world that is stuck: not active, its incubation a word (made before this fix)
-  out.stuckInWorld = game.actors.flatMap((a) => a.items.filter((i) => i.type === "disease" && !i.system?.duration?.active && DS?.isInstant?.(i.system?.incubation?.value)).map((i) => a.name + ": " + i.name));
+  out.stuckInWorld = game.actors.contents.flatMap((a) => a.items.filter((i) => i.type === "disease" && !i.system?.duration?.active && DS?.isInstant?.(i.system?.incubation?.value)).map((i) => a.name + ": " + i.name));
   const find = async (type, re, prefer) => {
     const packs = game.packs.filter((p) => p.documentName === "Item" && /^wfrp4e/.test(p.collection))
       .sort((a, b) => (b.collection.includes(prefer) ? 1 : 0) - (a.collection.includes(prefer) ? 1 : 0));
