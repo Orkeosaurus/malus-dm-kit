@@ -76,5 +76,5 @@
 - OVERWRITE FORECASTS PROMPT (Dustin 11-26): Simple Weather asks on multi-day jumps; answered No on every GM window, PASSED and LIVE 11-27 (a43d607, test e965778). See overwrite-forecasts-prompt.md
 - DM MAP PING (Dustin 11-26, four "recc"): `> Do: ping <thing>[, pull]`; PASSED and LIVE 11-27 (3f072a7). See dm-ping.md
 - PLAYER TASTES (don't re-ask): quiz in session zero + nightly Haiku read, one private note per player; ten answers "recc" 11-26; spec #77, brief READY, QUEUED at the end (his "yes" 11-26), not built; design thread resolved on his word. See player-tastes-design.md
-- FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37 (owners, daylight, hireling trappings), #38 B2, #76 all PASSED and LIVE 11-27 (35f98f7); thread waits on Dustin to resolve. See small-roadmap-fixes.md
+- FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37 (owners, daylight, hireling trappings), #38 B2, #76 all PASSED and LIVE 11-27 (35f98f7); thread closed on his word 11-27. See small-roadmap-fixes.md
 - SCRIBE LOCK FIX (11-27): notes pass no longer blocks player lines; 0ca53a9 on a branch, PC step after Handouts B3. See scribe-lock-fix.md
