@@ -25,7 +25,5 @@ Related: [[local-model-design]], [[build-queue]], [[pc-step]]
 (restart-bridge.mjs), Check Malus unchanged, scribe ready. Side find, not fixed: the panel unit-test run writes test
 lines into the live dm-kit/panel/logs/bridge.log (some test does not swap the log path).
 
-**Log leak fix (Dustin 11-27 "do the fix"):** 8d168a1 on the branch: `bridge.live_logdir(__name__)`: logs\ only
-when run as `python bridge.py`, a temp folder when imported (tests). test_log_isolation.py. Waits for the PC
-after the Haiku rolls B2 follow-up (asked it to message this thread). PC check: sync, deploy -Check, panel tests,
-then confirm logs\bridge.log got no test lines during the run, bridge restart, Check Malus.
+**Log leak fix (Dustin 11-27 "do the fix"): PASSED and LIVE 2026-11-27 at 2274d57** (943 tests on the PC, live logs unchanged by the run, bridge restarted, Check Malus same): `bridge.live_logdir(__name__)`: logs\ only
+when run as `python bridge.py`, a temp folder when imported (tests). test_log_isolation.py. 
