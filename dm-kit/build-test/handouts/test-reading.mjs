@@ -37,7 +37,7 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
 const PORTS = { [A]: 9343, [B]: 9344 };
 const HERE = path.resolve("dm-kit/build-test/handouts");
 const SAND = path.resolve("dm-kit/sandbox/handouts");
-const BUILD = 2;
+const BUILD = 3;
 const RUN = new Date().toISOString().slice(5, 16).replace(/[-T:]/g, "");
 const ID = (k) => `test-read-${RUN}-${k}`;
 const SID = (k) => "sandbox-" + ID(k);
@@ -227,8 +227,14 @@ try {
       `10. ${who}: the common tongue paper is ${reads ? "plain (their PC has Read/Write)" : "script (their PC lacks Read/Write)"}`, v);
   }
   await sleep(5000);
-  check(/cannot read it: .*Gundrik/.test(statusLine(ID("foreign"))) && /Miri/.test(statusLine(ID("foreign"))),
-    "10. status.md says Gundrik and Miri cannot read the foreign paper (the DM's fact line, once each)", statusLine(ID("foreign")));
+  let cantLine = statusLine(ID("foreign"));
+  for (let i = 0; i < 4 && !/cannot read it: /.test(cantLine); i++) { await sleep(5000); cantLine = statusLine(ID("foreign")); }
+  const cantOk = /cannot read it: .*Gundrik/.test(cantLine) && /Miri/.test(cantLine);
+  check(cantOk, "10. status.md says Gundrik and Miri cannot read the foreign paper (the DM's fact line, once each)", cantLine);
+  if (!cantOk) {
+    const probe = await claude(`globalThis.MalusPapers.ask("literacy", { names: ["Gundrik", "Miri"] })`, 20000).catch((e) => ({ error: e.message }));
+    info(`10. the table window's literacy probe: ${JSON.stringify(probe)}`);
+  }
   check(jf?.pages?.some((p) => p.html.includes("mh-seen") && !/mh-seen"><span class="polyglot/.test(p.html)), "10. \"seen\" is plain, above the writing", jf?.pages?.map((p) => p.html.slice(0, 160)));
 
   // ---------- 11. a recap is plain ----------

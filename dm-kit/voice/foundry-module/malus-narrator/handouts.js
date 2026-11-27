@@ -161,6 +161,7 @@ async function tell(user, entry, h, r) {
     flags: { world: { [LINE_FLAG]: { id: h.id, to: user.id, pc: r.pc } } } });
 }
 
+let lastUnreadable = null;   // what the last sync found (the PC test's literacy probe reads it)
 async function sync(handouts) {
   const status = {}, unreadable = {};
   for (const h of handouts) {
@@ -259,6 +260,7 @@ async function sync(handouts) {
     if (old.length || all) parts.push(!wantShow ? "not popped up (show is false)" : shownNames.length ? `shown to ${shownNames.join(", ")}` : "not shown yet (nobody it's for is logged in)");
     status[h.id] = parts.join("; ") + ".";
   }
+  lastUnreadable = unreadable;
   fetch(BRIDGE + "/handout-status", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status, where: where(), unreadable }) }).catch(() => {});
 }
@@ -439,7 +441,7 @@ export const papersStatusLine = (sandbox = false) => statusLine(journalPapers(),
 
 // ---------- the PC step's test (dm-kit/build-test/handouts/test-handouts.mjs): what a window shows of a paper ----------
 const CHANNEL = "module.malus-narrator";
-export const BUILD = 2;                    // the test checks it runs this build
+export const BUILD = 3;                    // the test checks it runs this build
 const opened = new Set();                  // journal ids this window opened by itself (sync), for the test
 const tableWindow = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const RUNS = {
@@ -484,6 +486,15 @@ const RUNS = {
   move: async ({ uuid, op, to }) => { const e = await fromUuid(uuid); return e ? movePaper(e, op, to) : { ok: false, text: "no such journal" }; },
   papers: ({ sandbox }) => papersCommand({ quiet: true, sandbox }),
   // what Polyglot says this window's user can read
+  // why a reader is or is not told as unable to read (PC step 2026-11-27: the line never came)
+  literacy: ({ names = [] } = {}) => ({ user: game.user.name, last: lastUnreadable, polyglot: !!game.polyglot?.provider,
+    readers: names.map((n) => {
+      const r = resolve(n), a = actorOf(r.pc);
+      let lit = null, err = null;
+      try { const out = a ? game.polyglot?.provider?.getUserLanguages?.(a) : null; lit = out?.[1] instanceof Set ? [...out[1]] : (out ? String(out) : null); }
+      catch (e) { err = String(e?.message ?? e); }
+      return { name: n, pc: r.pc ?? null, actor: a?.name ?? null, literate: lit, error: err };
+    }) }),
   reads: () => ({ user: game.user.name, literate: [...(game.polyglot?.literateLanguages ?? [])], known: [...(game.polyglot?.knownLanguages ?? [])] }),
 };
 const asked = new Map();
