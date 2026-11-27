@@ -747,7 +747,7 @@ export const papersStatusLine = (sandbox = false) => statusLine(journalPapers(),
 
 // ---------- the PC step's test (dm-kit/build-test/handouts/test-handouts.mjs): what a window shows of a paper ----------
 const CHANNEL = "module.malus-narrator";
-export const BUILD = 4;                    // the test checks it runs this build (4: Build 3's looks, maps, pins, voice)
+export const BUILD = 5;                    // the test checks it runs this build (4: Build 3; 5: its PC-step fixes, map picture without a scene, lastHeard)
 const opened = new Set();                  // journal ids this window opened by itself (sync), for the test
 const tableWindow = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const RUNS = {
