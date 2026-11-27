@@ -14,7 +14,6 @@ Cloud checks green: panel 951, node 934, timeline and loader suites, lint --all 
 **PC step PASSED 2026-11-27** (tested at 5d85615, holding 574dd8c; started on the coordinator's "PC is free"): sync green,
 deploy clean, bridge restarted, 951 panel tests OK (first run: a Windows file-lock error in test_scene_view's
 tearDownModule, not this build's, rerun OK), `table.mjs night-of-blood` 28 PASS 0 FAIL, journal and world put back.
-Thread closed on Dustin's "yes" 2026-11-27 09:52 UTC.
 
 What it adds: pack.json parts with their own book lines/pages, `loadedAt`/`thread`; `tools/adventure/next-part.mjs`
 (printout, `--begin`, `--play`; its printout holds story names: thread only, never to Dustin, memory or commits);

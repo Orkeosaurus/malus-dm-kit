@@ -26,7 +26,7 @@ sandbox copy, then Pneumonia, Scurvy, Sea Sickness, Minor Infection control, San
 flatMap, use game.actors.contents; tests back the world up with tools/world-cli/pc.mjs backupWorld). All checks
 pass: Internal Bleeding (wfrp4e-core.items) gives active Blood Rot, 1d10 rolled to GMs, 3 symptom effects apply;
 Pneumonia 3d10, Scurvy 1d10 rolled; Sea Sickness held + GM note; Minor Infection unchanged; no error. #49 CLOSED.
-No world disease was stuck. Thread not resolved: ask Dustin ([[thread-resolve-rule]]).
+No world disease was stuck. Thread closed on his word ("ok", 2026-11-27).
 #72 (disease grilling ticket) still owns counting days, healing, poisons; this fix answers only its "four
 diseases that never start" part, by the book.
 
