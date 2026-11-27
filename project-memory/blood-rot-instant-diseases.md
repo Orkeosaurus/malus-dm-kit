@@ -1,6 +1,6 @@
 ---
 name: blood-rot-instant-diseases
-description: Issue #49 Blood Rot roll error: cause (incubation "Instant" rolled as dice), the fix disease-start.js, its state and PC step
+description: Issue #49 Blood Rot roll error (CLOSED): cause (incubation "Instant" rolled as dice), fix disease-start.js PASSED and LIVE 6ae1608 2026-11-27
 metadata:
   type: project
   modified: 2026-11-27T05:47:47.120Z
@@ -22,8 +22,11 @@ whisper). Core p. 186: Blood Rot Incubation Instant, Duration 1d10 days. Node te
 PC test `node dm-kit/build-test/disease-start/test-disease-start.mjs` (real Internal Bleeding by putCrit on a
 sandbox copy, then Pneumonia, Scurvy, Sea Sickness, Minor Infection control, Sandbox setup reset after).
 
-**State 2026-11-27:** commit a290721 held on branch claude/project-thread-3vv9zh, NOT on main, waiting for its
-turn on the shared PC (note-taker fix and Haiku nudge fix ahead). Then: rebase, push to main, PC step.
+**State 2026-11-27: PASSED and LIVE at 6ae1608** (module 6c21db7; test fix 6ae1608: Collection has no
+flatMap, use game.actors.contents; tests back the world up with tools/world-cli/pc.mjs backupWorld). All checks
+pass: Internal Bleeding (wfrp4e-core.items) gives active Blood Rot, 1d10 rolled to GMs, 3 symptom effects apply;
+Pneumonia 3d10, Scurvy 1d10 rolled; Sea Sickness held + GM note; Minor Infection unchanged; no error. #49 CLOSED.
+No world disease was stuck. Thread not resolved: ask Dustin ([[thread-resolve-rule]]).
 #72 (disease grilling ticket) still owns counting days, healing, poisons; this fix answers only its "four
 diseases that never start" part, by the book.
 
