@@ -47,7 +47,7 @@
 - Scene Maker LIVE (61 ready maps), Builds 2-5.2 LIVE up to db6f7f9. See map-maker-design.md, dungeon-maker-design.md, terrain-maker-design.md
 - MAP REBUILD LIVE 2026-11-19; DM MAY add tokens while roleplaying. See map-rebuild-design.md
 - DM turns on the PC load no extra plugins or connectors (bridge.py DM_ENV). See dm-folder-plugins.md
-- TEST SANDBOX: Build 1 PASSED abe0604; builds delete ONLY sandbox-flagged docs; Build 2 #36 (Sandbox check macro) PASSED and LIVE 11-27 (ce5278e), thread closed on his word: sandbox-check-build.md; gaps #37. ORC CAMP 7th map (Tribes stat blocks) PASSED and LIVE 11-27 (a46b747): sandbox-orc-camp.md. See sandbox-design.md
+- TEST SANDBOX: Build 1 PASSED abe0604; builds delete ONLY sandbox-flagged docs; Build 2 #36 (Sandbox check macro) PASSED and LIVE 11-27 (ce5278e): sandbox-check-build.md; gaps #37. ORC CAMP 7th map (Tribes stat blocks) PASSED and LIVE 11-27 (a46b747): sandbox-orc-camp.md. See sandbox-design.md
 - ROADMAP: page artifact "Malus Roadmap" (11-26; update it, never a second); roadmap.md is out of date. See roadmap-answers.md
 - MUSIC THAT FITS: Build 1 PASSED e213756; #38, #43 not queued. See music-fit-design.md
 - TOKEN PLACEMENT (#2): B1 PASSED, LIVE 11-26 (b3bee11); NPCs move by Scene Maker move. See token-placement-build.md
