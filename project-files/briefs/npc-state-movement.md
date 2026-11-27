@@ -657,3 +657,19 @@ run it (`dm-kit/build-test/npc-movement/probe.mjs`).
   broken, prone, surprised, unconscious, grappling, engaged, dead.
 - Not yet seen: a hidden token's walk (the first run's step started on the wrong side of a wall; fixed in the probe,
   checked again in the PC test).
+
+### The PC step (Build 1, 2026-11-26/27): PASSED at d7d5cf2
+
+`node dm-kit/build-test/npc-movement/test-movement.mjs`, run 4 at d7d5cf2: every check passed (exit 0, no FAIL),
+and the picture shows nobody on a wall. It checked arrivals walking in by a way in, doors opened on the way (and a
+locked one held without the key), a `> Move:` line through the bridge's POST /do, the fight limits (Walk, Run, a
+charge's Advantage, Disengage, a flee cut at its Run with the free attack on record), going out and coming back by
+`cast`, and a token-owned tripwire. Runs 1 to 3 found and fixed: walks read before they had finished (the Scene
+Maker now waits on the token's position), leftover test tokens (setup clears them), and the watch ignoring the
+Claude login's plant (the test sets `world.dmHelperWatchTest` for it). The test scene "zz Movement test" is kept
+until Dustin says to bin it (`--cleanup`). World backups: `Backups\malus-world-change`.
+
+- **Open, not blocking:** the bridge's `> Move:` line, run on Dustin's Gamemaster window, answered "moved 60.3 yards"
+  in runs 3 and 4, by the long way round through the yard door. "moved" means `move()` came back stopped and the
+  walk was finished by a plain move. The token ended where it should; why the walk stopped, and the long route, are
+  worth a look in Build 2.
