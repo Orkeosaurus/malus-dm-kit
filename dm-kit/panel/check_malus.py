@@ -670,6 +670,31 @@ def check_space(c, st):
     return result("space", "Campaign date", "ok", "The calendar shows the campaign's own date.")
 
 
+SANDBOX_LAST = os.path.join(HERE, "logs", "sandbox-check-last.json")
+
+
+def check_sandbox(c, st, path=None):
+    """The last Sandbox check (test sandbox Build 2, #36): the macro fires every tool once on the sandbox and writes
+    logs\\sandbox-check-last.json. None when it has never run. Red only when the campaign was not left as it was;
+    a red tool line is yellow here (its finding is in the sandbox's findings)."""
+    try:
+        with open(path or SANDBOX_LAST, encoding="utf-8") as f:
+            last = json.load(f)
+    except Exception:
+        return None
+    when = last.get("when") or "?"
+    green, red = int(last.get("green") or 0), int(last.get("red") or 0)
+    if last.get("campaign_ok") is False:
+        return result("sandbox", "Sandbox check", "fail",
+                      f"The Sandbox check of {when} found the campaign changed after its run: "
+                      f"{(last.get('campaign') or {}).get('detail') or 'see its page'}.",
+                      "Open http://127.0.0.1:30777/sandbox-check-page and tell Claude.")
+    if red:
+        return result("sandbox", "Sandbox check", "warn", f"The Sandbox check of {when}: {red} of {green + red} lines red.",
+                      "Open http://127.0.0.1:30777/sandbox-check-page; each red line is in the sandbox's findings for Claude.")
+    return result("sandbox", "Sandbox check", "ok", f"The Sandbox check of {when}: all {green} lines green, the campaign untouched.")
+
+
 def check_world(c, st):
     """The world timeline (world timeline Build 1, #30): loaded in the Gamemaster window, and how many events it holds.
     None when the module is older than the line. Never red: play goes on without it, the news only waits."""
@@ -800,7 +825,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "world", "encounters", "adventures", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "sandbox", "world", "encounters", "adventures", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -810,7 +835,8 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
-        "marks": check_marks, "space": check_space, "world": check_world, "encounters": check_encounters, "adventures": check_adventures,
+        "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "encounters": check_encounters,
+        "adventures": check_adventures,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}
@@ -843,11 +869,13 @@ def summary_line(results, final):
     return "Ready to play", "ok"
 
 
-def render(results, final, when=None):
+def render(results, final, when=None, page="Check Malus", headline=None):
+    """The green and red page. page names it (the tab's title); headline is (text, state) in place of the summary line
+    (the Sandbox check's page, sandbox_check.py)."""
     when = when or time.strftime("%H:%M:%S")
     if final:
         results = [dict(r, state="fail") if r["state"] == "wait" else r for r in results]
-    title, cls = summary_line(results, final)
+    title, cls = headline or summary_line(results, final)
     rows = []
     for r in results:
         mark, mc = MARK[r["state"]]
@@ -856,7 +884,7 @@ def render(results, final, when=None):
                     f'<div class="detail">{html.escape(r["detail"])}</div>{fix}</div></div>')
     refresh = "" if final else '<meta http-equiv="refresh" content="3">'
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">{refresh}
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Check Malus</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(page)}</title>
 <style>
 :root{{--bg:#16130f;--card:#221d17;--line:#3a3127;--text:#efe6d6;--dim:#b3a58f;--ok:#6fbf73;--warn:#e0b04a;--fail:#e0604f;--wait:#8a8f99;--info:#7ea6d8}}
 body{{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif}}

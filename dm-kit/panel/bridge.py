@@ -263,6 +263,7 @@ import roll_desk as RD  # noqa: E402
 import handouts as HO  # noqa: E402
 import events as EV  # noqa: E402
 import adventures as AD  # noqa: E402
+import sandbox_check as SCK  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -4858,6 +4859,36 @@ def sandbox_reset():
     return {"ok": True, "done": out}
 
 
+def sandbox_check_op(data):
+    """POST /sandbox-check: the Sandbox check macro's bridge part (sandbox_check.py, issue #36). Touches only the
+    sandbox's folders, its findings and the bridge's logs."""
+    op = data.get("op")
+    if op == "files":
+        return SCK.write_files(SANDBOX_NPC_DIR, SANDBOX_HANDOUT_DIR, data.get("hub"), data.get("at"))
+    if op == "files-clear":
+        return SCK.remove_files(SANDBOX_NPC_DIR, SANDBOX_HANDOUT_DIR)
+    if op == "whisper":
+        to = [str(x) for x in data.get("to") or [] if str(x).strip()][:2]
+        if not to:
+            return {"ok": False, "error": "to names who the test whisper is for"}
+        return {"ok": True, "id": add_whisper(to, SCK.WHISPER_TEXT, mode="tutorial")["id"]}
+    if op == "whisper-state":
+        with WHISPER_LOCK:
+            w = next((w for w in _load_whispers() if w.get("id") == data.get("id")), None)
+        return {"ok": True, "found": w is not None, "status": (w or {}).get("status"), "done": bool((w or {}).get("done"))}
+    if op == "whisper-clear":
+        write_whisper_status({}, {str(data.get("id") or "")})
+        return {"ok": True}
+    if op == "finding-clear":
+        with FINDINGS_LOCK:
+            return {"ok": True, **SCK.clear_finding(FINDINGS_DIR, data.get("n"))}
+    if op == "report":
+        out = SCK.report(data, LOGDIR, add_finding, scene=TABLE.get("scene"))
+        log(f"sandbox check: {out.get('green')} green, {out.get('red')} red, findings {out.get('findings')}")
+        return out
+    return {"ok": False, "error": "op is files, files-clear, whisper, whisper-state, whisper-clear, finding-clear or report"}
+
+
 DMS = {}
 
 
@@ -5103,6 +5134,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _send_html(self, text):
+        body = text.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _events(self):
         """GET /events: one open connection per Gamemaster window, server-sent events (events.py). A browser
         delivers them to a covered or minimised window at once."""
@@ -5137,6 +5177,12 @@ class Handler(BaseHTTPRequestHandler):
                 since = 0
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).snapshot(since))
         q = parse_qs(urlparse(self.path).query)
+        if self.path.startswith("/sandbox-check-page"):
+            return self._send_html(SCK.page(LOGDIR))
+        if self.path.startswith("/sandbox-check"):
+            with dm_for("campaign").lock:
+                history = list(dm_for("campaign").state["history"][-200:])
+            return self._send(200, SCK.status(history, LOGDIR))
         if self.path.startswith("/adventures"):
             return self._send(200, adventures_get(q.get("mode", ["campaign"])[0], q.get("scene", [None])[0]))
         if self.path.startswith("/handouts"):
@@ -5225,6 +5271,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "n": n})
         if self.path == "/sandbox-reset":
             return self._send(200, sandbox_reset())
+        if self.path == "/sandbox-check":
+            return self._send(200, sandbox_check_op(data))
         if self.path == "/chores-done":
             for chore, answer in CHORES.done(data.get("results") if isinstance(data.get("results"), list) else []):
                 _append(HAND_LOG, f"{chore['mode']} chore {chore['kind']} {json.dumps(chore['args'])}: {' '.join(answer.split())[:300]}")
