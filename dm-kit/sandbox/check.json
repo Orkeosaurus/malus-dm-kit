@@ -88,6 +88,8 @@
     { "id": "dh-geo-add", "group": "DM Helper", "name": "geo add (Places you know)", "macro": "DM Helper", "args": { "action": "geo", "op": "add", "place": "{tag} place", "note": "a test" }, "expect": "\"{tag} place\" is on the players' " },
     { "id": "dh-geo-list", "group": "DM Helper", "name": "geo list", "macro": "DM Helper", "args": { "action": "geo", "op": "list" }, "expect": "{tag} place" },
     { "id": "dh-geo-remove", "group": "DM Helper", "name": "geo remove", "macro": "DM Helper", "args": { "action": "geo", "op": "remove", "place": "{tag} place" }, "expect": "^Removed \"{tag} place\"" },
+    { "id": "dh-people-list", "group": "DM Helper", "name": "people list (named people who left a map)", "macro": "DM Helper", "args": { "action": "people", "op": "list" }, "expect": "^(Away \\(\\d+, newest first\\):|Nobody named has left a map\\.)" },
+    { "id": "dh-people-forget", "group": "DM Helper", "name": "people forget (nobody of that name)", "macro": "DM Helper", "args": { "action": "people", "op": "forget", "name": "{tag} person" }, "expect": "^Nobody called \"{tag} person\" is on the Away list\\.$" },
 
     { "id": "sm-find", "group": "Scene Maker", "name": "find a ready map", "macro": "Scene Maker", "args": { "action": "find", "want": "roadside inn" }, "expect": "^1\\. [\\w-]+: ", "save": { "readyMap": "^1\\. ([\\w-]+): " } },
     { "id": "sm-catalogue", "group": "Scene Maker", "name": "catalogue list", "macro": "Scene Maker", "args": { "action": "catalogue", "op": "list" }, "expect": "^Battle maps \\(\\d+\\)" },
