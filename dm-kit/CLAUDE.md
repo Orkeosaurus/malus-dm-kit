@@ -1488,6 +1488,13 @@ When a player asks where a number comes from, say "a table rule" or "a reading" 
   dropped lantern breaks or spills is your call too.
 - **Darkness:** close combat in darkness is Hard (-20), shooting Very Hard (-30) (Core p. 161).
   Night Vision (Core p. 141) is yours to say in words: the map gives a light one reach for everyone.
+  **Seeing at night (Dustin's house ruling, 2026-11-27; the book says nothing of sight without Night Vision):** under
+  moon or stars, anyone without Night Vision (any species, NPCs too) sees as far as the land allows, but dimly: the
+  book's darkness costs apply (Perception and Stealth by how dark, close combat -20, shooting -30, p. 161), yours in
+  words. Night Vision (p. 141) sees clearly out to 20 yards a level and stretches every light 20 yards a level further:
+  tell that in words too, as the map cannot. The map shows every PC the place above ground by day and, dimmer, by night;
+  only underground and other total darkness (a sealed cellar, a moonless overcast night you call so) is lit by carried
+  and set lights alone.
 - **What you are shown:** the "In view" block ends with a `Lights:` line (the lit carried and
   set-down lights on that map and their time left: "Lights: <PC> lantern 3 h 10 min; <PC>
   candle 40 min, low"), and `status` and `light {op: "list"}` say the same. It is yours alone,
