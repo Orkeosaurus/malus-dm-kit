@@ -33,7 +33,7 @@ campaign changed, yellow for red tool lines).
   the PC test `dm-kit/build-test/sandbox/test-check.mjs`.
 
 ## Status
-Built and checked in the cloud 2026-11-27. PC step owed.
+PASSED on the PC 2026-11-27 (main ce5278e, which holds 82481d3): every check in test-check.mjs passed. The run took about 25 s: all 143 lines green; with "YouTube Music" renamed only yt-status went red; the campaign the same before and after, from inside and outside. The first PC step (5264684) had one red line, dh-adventure-list, whose expectation was wrong (finding #66, fixed in 82481d3).
 
 ## PC step (docs/agents/pc-step.md steps 1-3, then)
 The bridge must run the new `bridge.py` to serve the new endpoints: `node dm-kit/build-test/resume-rule/restart-bridge.mjs`
