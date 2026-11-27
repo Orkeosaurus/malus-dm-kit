@@ -21,6 +21,9 @@ bigger ones). Reset and the Scene Maker's rebuild put the camp and its people ba
 - Tests: `tools/test/sandbox-camp.test.mjs` (the camp made and its people placed in node);
   `dm-kit/build-test/sandbox/test-camp.mjs` (the PC test).
 
+## Status
+PASSED on the PC 2026-11-27 (main 2553fd0, which contains a46b747): every check in test-camp.mjs passed.
+
 ## PC step (docs/agents/pc-step.md steps 1-3, then)
 1. `node dm-kit/build-test/sandbox/test-camp.mjs` (adds the camp, then checks it: fixed map in folder Sandbox,
    reset and rebuild starts, 4 orcs and 2 goblins hidden from wfrp4e-tribes, Scene Maker check clean, an orc
