@@ -196,6 +196,25 @@ function prepare(map) {
     }
   }
   regions.forEach(r => { r.cx = r.sx / r.count; r.cy = r.sy / r.count; r.area = r.count * cs * cs; });
+  // a room reached by a door, or open to the map's edge; one with neither is shut: the inside of a rock, a roof or a
+  // trunk walled round on an outdoor map, which nobody is put into unless asked for by name (token placement Build 2)
+  for (const k of doorAt.keys()) {
+    const i = k % nx, j = (k / nx) | 0;
+    for (let b = j - 1; b <= j + 1; b++) for (let a = i - 1; a <= i + 1; a++) {
+      if (a < 0 || b < 0 || a >= nx || b >= ny) continue;
+      const id = region[b * nx + a]; if (id >= 0) regions[id].door = true;
+    }
+  }
+  regions.forEach(r => { r.shut = !r.edge && !r.door; });
+  // a point inside a room to start from: its middle, or the room's own cell nearest its middle when the middle lies
+  // in another room (the open ground round a rock has its middle on the rock)
+  const middleOf = id => {
+    const r = regions[id], c = { x: r.cx, y: r.cy }, k = cell(c.x, c.y);
+    if (k >= 0 && region[k] === id) return c;
+    let best = null, bd = Infinity;
+    for (let q = 0; q < N; q++) if (region[q] === id) { const d = dist(centre(q), c); if (d < bd) { bd = d; best = centre(q); } }
+    return best ?? c;
+  };
   // a point on a wall line belongs to the nearest room cell
   const crossesFeet = (p, q) => walls.some(w => feet(w) && segCross(p, q, ...wallPts(w.c)));
   function regionAt(p) {
@@ -217,10 +236,15 @@ function prepare(map) {
   const outside = id => id >= 0 && regions[id].edge;
   // the biggest room indoors (a room that does not reach the map's edge), else the biggest of all
   const tiny = r => r.area < S * S * 2;
-  const biggest = () => {
-    const inside = regions.filter(r => !r.edge && !tiny(r)).sort((a, b) => b.count - a.count);
-    return (inside[0] ?? [...regions].sort((a, b) => b.count - a.count)[0])?.id ?? -1;
+  // rooms in the order "the biggest room" tries them: indoors, then any open one, then the rest; a room with no free
+  // floor (all of it marked solid: the yard below an upper floor) gives way to the next (Build 2)
+  const bigOrder = () => {
+    const by = (a, b) => b.count - a.count;
+    const inside = regions.filter(r => !r.edge && !r.shut && !tiny(r)).sort(by);
+    const open = regions.filter(r => !r.shut && !inside.includes(r)).sort(by);
+    return [...inside, ...open, ...regions.filter(r => r.shut).sort(by)].map(r => r.id);
   };
+  const biggest = () => bigOrder()[0] ?? -1;
   function roomName(id) {
     if (id < 0) return "off the map";
     const r = regions[id];
@@ -228,7 +252,7 @@ function prepare(map) {
     if (r.edge && !named.some(x => x.edge)) return "outside";
     const c = { x: r.cx, y: r.cy };
     const near = named.map(x => ({ x, d: Math.hypot(x.cx - c.x, x.cy - c.y) })).sort((a, b) => a.d - b.d)[0];
-    if (near) return `the ${r.edge ? "ground" : "room"} ${compass({ x: near.x.cx, y: near.x.cy }, c)} of the ${near.x.name}`;
+    if (near) return `the ${r.edge ? "ground" : "room"} ${compass({ x: near.x.cx, y: near.x.cy }, c)} of the ${near.x.name.replace(/^the /i, "")}`;
     const mid = { x: B.x + B.w / 2, y: B.y + B.h / 2 };
     return Math.hypot(c.x - mid.x, c.y - mid.y) < Math.min(B.w, B.h) / 6 ? "the middle room" : `the ${compass(mid, c)} room`;
   }
@@ -689,12 +713,20 @@ function prepare(map) {
   }
   // a spot with no kind (a catalogue's named point) holds any number round it; one with a kind holds its cap, else 1
   const capOf = sp => sp.seats?.length ?? (sp.cap != null ? Number(sp.cap) : sp.kind ? 1 : Infinity);
+  // the biggest token a spot takes: a seat, a bed or a stall one square unless marked bigger, other spots any
+  const sizeOf = sp => Number(sp.size ?? (sp.seats?.length || ["bed", "stall"].includes(sp.kind) ? 1 : Infinity));
+  // why a want of a spot kind found too few: none left, or none big enough (a horse two squares across and the keep's
+  // one-square stalls, token placement Build 2, 2026-11-27: "all taken" told the DM the stalls were full)
+  const shortWords = (w, size) => {
+    const free = allSpots().filter(sp => sp.kind === lc(w) && capOf(sp) > occupants(sp));
+    return free.length && free.every(sp => size > sizeOf(sp)) ? `none big enough for a token ${size} squares across` : "all taken";
+  };
   // up to k points at a spot: its free seats, the spot itself for a bed or a stall, else free ground round it
   function spotPoints(sp, k, size, o) {
     const room = Math.max(0, capOf(sp) - occupants(sp, o.ignore));
     k = Math.min(k, room);
     if (k <= 0) return [];
-    if (size > Number(sp.size ?? (sp.seats?.length || ["bed", "stall"].includes(sp.kind) ? 1 : Infinity))) return [];
+    if (size > sizeOf(sp)) return [];
     if (sp.seats?.length) {
       const out = [];
       const gap = o.gap ? o.gap * S : 0;
@@ -807,8 +839,7 @@ function prepare(map) {
       if (!t) return null;
       return nearestFree(t, k, size, { ...o, maxSq: 6 });
     }
-    if (word === "door" || word === "way-in" || word === "gate" || word === "window") {
-      if (word === "window") return null;
+    if (word === "door" || word === "way-in" || word === "gate") {
       if (word === "gate") {
         const g = resolve("gate", o.req);
         if (!g || g.error) return null;
@@ -822,11 +853,14 @@ function prepare(map) {
       if (target.type === "door") return doorPoints(target.door, k, size, target.from ? { ...o, insideRegion: o.insideRegion ?? regionAt(target.from) } : o);
       return nearestFree(target.p, k, size, o);
     }
-    if (word === "biggest") { const id = biggest(); if (id < 0) return null; const r = regions[id]; return nearestFree({ x: r.cx, y: r.cy }, k, size, { ...o, region: id, spread: o.spread, maxSq: 60 }); }
+    if (word === "biggest") {
+      for (const id of bigOrder()) { const got = nearestFree(middleOf(id), k, size, { ...o, region: id, spread: o.spread, maxSq: 60 }); if (got.length) return got; }
+      return null;
+    }
     if (word === "centre") return nearestFree({ x: B.x + B.w / 2, y: B.y + B.h / 2 }, k, size, o);
     if (word === "corner") {
       const id = o.within?.region ?? biggest(); if (id < 0) return null;
-      const cand = nearestFree({ x: regions[id].cx, y: regions[id].cy }, 400, size, { ...o, region: id, maxSq: 60 });
+      const cand = nearestFree(middleOf(id), 400, size, { ...o, region: id, maxSq: 60 });
       const wallBy = (p, dx, dy) => { for (let s = 1; s <= 6; s++) { const k2 = cell(p.x + dx * s * cs, p.y + dy * s * cs); if (k2 < 0 || stepWall[k2]) return true; } return false; };
       return cand.filter(p => (wallBy(p, 1, 0) || wallBy(p, -1, 0)) && (wallBy(p, 0, 1) || wallBy(p, 0, -1))).slice(0, k);
     }
@@ -892,7 +926,7 @@ function prepare(map) {
     } else if (target && (target.type === "room" || target.type === "area")) {
       if (role) {
         const miss = fromWants(role.wants, true);
-        if (miss && pts.length < n) notes.push(`asked for ${wantWords(miss.w)} in ${target.name}: ${miss.none ? "there is none" : "all taken"}`);
+        if (miss && pts.length < n) notes.push(`asked for ${wantWords(miss.w)} in ${target.name}: ${miss.none ? "there is none" : shortWords(miss.w, size)}`);
       }
       if (pts.length < n) pts.push(...nearestFree(target.p, n - pts.length, size, { ...base, taken: [...base.taken, ...pts], avoid: spread ? pts : [], region: target.region, poly: target.poly, spread, maxSq: 80 }));
     } else if (target && target.type === "door") {
@@ -909,12 +943,14 @@ function prepare(map) {
     } else if (role) {
       const miss = fromWants(role.wants, true);
       if (pts.length < n) fromWants(role.else, false);
-      if (miss) notes.push(`asked for ${wantWords(miss.w)}: ${miss.none ? `this map has no ${wantWords(miss.w).replace(/^(a|an|the|behind the|behind a) /, "")}` : "all taken"}`);
+      if (miss) notes.push(`asked for ${wantWords(miss.w)}: ${miss.none ? `this map has no ${wantWords(miss.w).replace(/^(a|an|the|behind the|behind a) /, "")}` : shortWords(miss.w, size)}`);
     }
     if (pts.length < n && !(target && target.type === "unseen")) {
       // the last resort: open floor nearest the centre of the biggest room, or the centre
-      const id = biggest(), anchor = id >= 0 ? { x: regions[id].cx, y: regions[id].cy } : { x: B.x + B.w / 2, y: B.y + B.h / 2 };
-      pts.push(...nearestFree(target?.p ?? anchor, n - pts.length, size, { ...base, taken: [...base.taken, ...pts], avoid: spread ? pts : [], spread, maxSq: 80, loose: true }));
+      // (with no target, the biggest room with free floor: a room all marked solid gives way to the next)
+      const more = (anchor, loose) => nearestFree(anchor, n - pts.length, size, { ...base, taken: [...base.taken, ...pts], avoid: spread ? pts : [], spread, maxSq: 80, loose });
+      if (!target?.p) for (const id of bigOrder()) { if (pts.length >= n) break; pts.push(...more(middleOf(id), false)); }
+      if (pts.length < n) { const id = biggest(); pts.push(...more(target?.p ?? (id >= 0 ? middleOf(id) : { x: B.x + B.w / 2, y: B.y + B.h / 2 }), true)); }
     }
     const points = pts.slice(0, n).map(p => ({ x: Math.round(p.x), y: Math.round(p.y), words: describe(p) }));
     if (points.length < n) notes.push(`room for only ${points.length} of ${n}`);

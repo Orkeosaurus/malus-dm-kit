@@ -739,7 +739,14 @@ def check_marks(c, st, starts=None, catalogue=None):
     if not os.path.isdir(starts) or not os.path.exists(catalogue):
         return None
     with open(catalogue, encoding="utf-8-sig") as f:
-        marked = {m.get("id"): bool(m.get("marks")) for m in json.load(f).get("maps", [])}
+        maps = {m.get("id"): m for m in json.load(f).get("maps", [])}
+
+    def is_marked(m, floor):
+        """A floor of a ready map that is another picture carries marks of its own (Build 2, 2026-11-27)."""
+        fl = next((x for x in m.get("floors") or [] if str(x.get("name", "")).lower() == str(floor or "").lower()), None)
+        if fl and fl.get("source") and fl.get("source") != m.get("source"):
+            return bool(fl.get("marks"))
+        return bool(m.get("marks"))
     unmarked = {}
     for path in glob.glob(os.path.join(starts, "*.json")):
         if path.endswith(".before.json"):
@@ -753,8 +760,9 @@ def check_marks(c, st, starts=None, catalogue=None):
         mid = flag.get("map")
         if not flag.get("place") or not mid or mid.startswith(("built:", "made:")):
             continue                     # built and made places carry their own marks
-        if mid in marked and not marked[mid]:
-            unmarked.setdefault(mid, []).append(sc.get("name") or "?")
+        if mid in maps and not is_marked(maps[mid], flag.get("floor")):
+            key = f"{mid}, {flag['floor']}" if flag.get("floor") and maps[mid].get("floors") else mid
+            unmarked.setdefault(key, []).append(sc.get("name") or "?")
     name = "Map marks"
     if not unmarked:
         return result("marks", name, "ok", "Every map opened as a place is marked: tokens and props keep off its furniture.")

@@ -135,6 +135,17 @@ test("a map with no bar says so and gives a free point in the taproom", () => {
   assert.equal(eng.room(res.points[0]), "taproom");
 });
 
+test("a horse too big for the stalls goes to the pen, and the note says the stalls are too small, not taken", () => {
+  const map = inn();
+  for (const sp of map.spots) if (sp.kind === "stall") delete sp.size;       // one-square stalls, as the keep has
+  const eng = E.prepare(map);
+  const res = eng.place({ role: "horse", n: 1, size: 2, side: "neutral" }, ROLES);
+  assert.equal(res.points.length, 1);
+  assert.ok(inside(res.points[0], map.areas[0].poly), "in the pen");
+  assert.match(res.note, /asked for an empty stall: none big enough for a token 2 squares across/);
+  assert.doesNotMatch(res.note, /all taken/);
+});
+
 test("three horses: two in the empty stalls, the third on the pen's open ground, said so", () => {
   const map = inn(), eng = E.prepare(map);
   const res = eng.place({ role: "horse", n: 3, size: 2, side: "neutral" }, ROLES);
@@ -416,4 +427,42 @@ test("tokens are squares: two big ones placed one at a time never overlap as box
     for (const t of eng.tokens()) assert.ok(Math.abs(b.x - t.x) >= 2 * S * 0.98 || Math.abs(b.y - t.y) >= 2 * S * 0.98, `box overlap with ${t.name}: ${JSON.stringify([b, t])}`);
     eng.addToken({ id: `h${i}`, name: "Horse", x: b.x, y: b.y, w: 2 * S, h: 2 * S, mine: true });
   }
+});
+
+test("a walled-round shape with no door (a rock, a roof, a tree's trunk) is never the place to put people (Build 2)", () => {
+  // open ground with a big rock outlined by walls and no door in it, as the Racooze and town maps have them
+  const rock = [W(800, 400, 1600, 400), W(1600, 400, 1600, 1100), W(1600, 1100, 800, 1100), W(800, 1100, 800, 400)];
+  const map = { bounds: { x: O, y: O, w: 2400, h: 1600 }, size: S, yards: 2, walls: rock, tokens: [], marked: true };
+  const eng = E.prepare(map);
+  const r = eng.place({ role: "patron", n: 3, side: "neutral", seed: 7 }, ROLES);
+  assert.equal(r.points.length, 3);
+  for (const p of r.points) assert.ok(!(p.x > O + 800 && p.x < O + 1600 && p.y > O + 400 && p.y < O + 1100), `${p.x},${p.y} is inside the rock`);
+  // a room with a door is still the biggest room indoors
+  const hut = [W(200, 200, 600, 200), W(600, 200, 600, 600), W(600, 600, 450, 600), W(450, 600, 350, 600, { door: 1, ds: 0 }), W(350, 600, 200, 600), W(200, 600, 200, 200)];
+  const eng2 = E.prepare({ ...map, walls: [...rock, ...hut] });
+  const p2 = eng2.place({ role: "patron", n: 1, side: "neutral", seed: 7 }, ROLES).points[0];
+  assert.ok(p2.x > O + 200 && p2.x < O + 600 && p2.y > O + 200 && p2.y < O + 600, `${p2.x},${p2.y} is not in the hut`);
+});
+
+test("the biggest room that is all furniture (the yard below an upper floor) gives way to the next room (Build 2)", () => {
+  // a big fenced yard with a gate, all of it marked solid (it is the ground below), and a small room with a door
+  const yard = [W(1000, 100, 2300, 100), W(2300, 100, 2300, 1500), W(2300, 1500, 1700, 1500), W(1700, 1500, 1600, 1500, { door: 1, ds: 0 }),
+    W(1600, 1500, 1000, 1500), W(1000, 1500, 1000, 100)];
+  const room = [W(200, 200, 600, 200), W(600, 200, 600, 600), W(600, 600, 450, 600), W(450, 600, 350, 600, { door: 1, ds: 0 }), W(350, 600, 200, 600), W(200, 600, 200, 200)];
+  const map = { bounds: { x: O, y: O, w: 2400, h: 1600 }, size: S, yards: 2, walls: [...yard, ...room], tokens: [], marked: true,
+    solids: [{ name: "the ground below", poly: rect(1000, 100, 1300, 1400) }] };
+  const eng = E.prepare(map);
+  const r = eng.place({ role: "barkeep", n: 1, side: "neutral", seed: 7 }, ROLES);
+  assert.equal(r.points.length, 1, r.note);
+  const p = r.points[0];
+  assert.ok(p.x > O + 200 && p.x < O + 600 && p.y > O + 200 && p.y < O + 600, `${p.x},${p.y} is not in the room`);
+});
+
+test("a lookout with no high ground stands at a marked window (Build 2: windows are marked as spots)", () => {
+  const map = inn(), eng0 = E.prepare(map);
+  assert.ok(!eng0.place({ role: "lookout", n: 1, side: "neutral", seed: 7 }, ROLES).points[0]?.words?.includes("window"));
+  const eng = E.prepare({ ...map, spots: [...map.spots, { name: "the east window", at: P(1350, 650), kind: "window" }] });
+  const r = eng.place({ role: "lookout", n: 1, side: "neutral", seed: 7 }, ROLES);
+  assert.equal(r.points.length, 1, r.note);
+  assert.ok(Math.hypot(r.points[0].x - (O + 1350), r.points[0].y - (O + 650)) < S * 1.5, `${JSON.stringify(r.points[0])} is not at the window`);
 });

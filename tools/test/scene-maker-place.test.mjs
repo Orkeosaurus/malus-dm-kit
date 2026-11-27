@@ -373,3 +373,55 @@ test("a walk whose token gets there only as it plays is waited for, not finished
     assert.ok(Date.now() - t0 >= 350, "the answer came after the walk");
   } finally { delete globalThis.MalusNPC; }
 });
+
+// Build 2 (2026-11-27): a ready map's other floors are other pictures, so each floor carries its own marks, ways in,
+// spots and shift; the floor that is the map's own picture uses the map's. A floor with none is "not marked".
+test("a floor of a ready map is placed by that floor's own marks, never the ground floor's", async () => {
+  const entry = CATALOGUE.maps[0], keep = { ...entry };
+  Object.assign(entry, { source: { pack: "p.maps", id: "ground1" },
+    floors: [{ name: "ground", source: { pack: "p.maps", id: "ground1" } },
+      { name: "upper", source: { pack: "p.maps", id: "upper1" }, ways_in: [{ name: "top of the stair", at: [200, 200] }],
+        marks: { rooms: [{ name: "landing", at: [300, 300] }, { name: "guest room", at: [1150, 250] }], solid: [],
+          areas: [], spots: [{ name: "the guest bed", at: [1150, 250], kind: "bed" }] } },
+      { name: "cellar", source: { pack: "p.maps", id: "cellar1" } }] });
+  try {
+    const scene = makeScene(); world(scene);
+    scene.flags.world.sceneMaker.floor = "upper";
+    const w = await SM({ action: "where", place: "The Bell" });
+    assert.match(w, /Rooms: .*landing/, w);
+    assert.doesNotMatch(w, /taproom|behind the bar/, w);
+    assert.match(w, /Ways in: top of the stair/, w);
+    const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", role: "sleeper", hidden: false }] });
+    assert.match(r, /the guest bed/, r);
+
+    const g = makeScene(); world(g);
+    g.flags.world.sceneMaker.floor = "ground";
+    assert.match(await SM({ action: "where", place: "The Bell" }), /Rooms: .*taproom/);
+
+    const c = makeScene(); world(c);
+    c.flags.world.sceneMaker.floor = "cellar";
+    const cw = await SM({ action: "where", place: "The Bell" });
+    assert.match(cw, /This map is not marked/, cw);
+    assert.doesNotMatch(cw, /taproom/, cw);
+  } finally { for (const k of Object.keys(entry)) delete entry[k]; Object.assign(entry, keep); }
+});
+
+test("a night or winter picture that is another picture is placed by its own marks; one that is the same picture by the map's", async () => {
+  const entry = CATALOGUE.maps[0], keep = { ...entry };
+  Object.assign(entry, { source: { pack: "p.maps", id: "day1" },
+    variants: { time: { night: { pack: "p.maps", id: "night1", ways_in: [{ name: "the gangplank", at: [200, 200] }],
+      marks: { rooms: [{ name: "deck", at: [300, 300] }], solid: [], areas: [], spots: [] } } },
+      season: { winter: { pack: "p.maps", id: "snow1" } } } });
+  try {
+    const n = makeScene(); world(n);
+    n.flags.world.sceneMaker.source = "Compendium.p.maps.Scene.night1";
+    const w = await SM({ action: "where", place: "The Bell" });
+    assert.match(w, /Rooms: .*deck/, w);
+    assert.doesNotMatch(w, /taproom/, w);
+    assert.match(w, /Ways in: the gangplank/, w);
+
+    const s = makeScene(); world(s);
+    s.flags.world.sceneMaker.source = "Compendium.p.maps.Scene.snow1";
+    assert.match(await SM({ action: "where", place: "The Bell" }), /Rooms: .*taproom/);
+  } finally { for (const k of Object.keys(entry)) delete entry[k]; Object.assign(entry, keep); }
+});

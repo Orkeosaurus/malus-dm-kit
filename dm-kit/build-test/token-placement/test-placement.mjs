@@ -85,9 +85,9 @@ async function innTest(a) {
   }
   if (!s) return { error: `the test scene was not made: ${out.open}` };
   await s.update({ "flags.world.placementTest": true, navigation: false });
-  out.shifted = /walls moved 64, 4 px/.test(out.open ?? "");
+  out.shifted = /walls moved/.test(out.open ?? "");      // no longer: the pack's walls sit on the art (Build 2, 2026-11-27)
   // the store room door: the door nearest its place on the picture (start.json lockedDoor), locked and named
-  const d = s.dimensions, mid = { x: d.sceneX + 2432, y: d.sceneY + 1284 };
+  const d = s.dimensions, mid = { x: d.sceneX + 2368, y: d.sceneY + 1280 };
   const door = s.walls.filter((w) => w.door).map((w) => ({ w, dd: Math.hypot((w.c[0] + w.c[2]) / 2 - mid.x, (w.c[1] + w.c[3]) / 2 - mid.y) })).sort((p, q) => p.dd - q.dd)[0];
   if (door && door.dd < 120) await door.w.update({ ds: CONST.WALL_DOOR_STATES.LOCKED, "flags.world.dmHelperName": "the store room door" });
   out.door = door ? Math.round(door.dd) : null;
@@ -216,7 +216,7 @@ else {
 const I = await inPage(innTest, { T });
 if (I.error) { console.log(`FAIL  ${I.error}`); process.exit(1); }
 info("cast", I.cast.join("\n"));
-check("open moved seven-rays-inn's walls onto its picture (64, 4 px)", I.shifted || !I.open, I.open ? I.open.split("\n").slice(-1)[0] : "the test scene was already there");
+check("open keeps seven-rays-inn's walls where the pack has them (they sit on its picture)", !I.shifted, I.open ? I.open.split("\n").slice(-1)[0] : "the test scene was already there");
 check("the store room door found and locked", I.door != null && I.door < 120, `${I.door} px from where start.json says`);
 const words = (name) => (I.where.match(new RegExp(`${name}[^:]*: ([^\\[]*)\\[`)) ?? [])[1] ?? "";
 check("where: the innkeeper behind the bar", /behind the bar/.test(words("zz Innkeeper")), words("zz Innkeeper"));

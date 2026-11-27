@@ -458,7 +458,27 @@ function sceneFor(name) {
   const s = placeScene(name) ?? game.scenes.find(s => lc(s.name) === lc(name) && inSpace(s)) ?? game.scenes.get(name) ?? null;
   return inSpace(s) ? s : null;               // the other space's scenes are never touched from here
 }
-const recOf = (cat, scene) => entryById(cat, scene?.getFlag("world", FLAG)?.map ?? "") ?? scene?.getFlag("world", FLAG)?.rec ?? null;
+// A floor of a ready map (floors[]) is another picture, so it is its own record for placing (token placement Build 2,
+// 2026-11-27): its own marks, ways in, spots and shift. The floor whose source is the map's own picture is the map;
+// another floor has only what it carries itself: the ground floor's furniture, ways in and spots are not on it.
+function floorView(rec, floor) {
+  const f = floor && Array.isArray(rec?.floors) ? rec.floors.find(x => lc(x.name) === lc(floor)) : null;
+  if (!f || (f.source && rec.source && f.source.pack === rec.source.pack && f.source.id === rec.source.id)) return rec;
+  return { ...rec, floor: f.name, marks: f.marks ?? null, shift: f.shift ?? null, ways_in: f.ways_in ?? [], spots: f.spots ?? [] };
+}
+// A night, winter or other picture (variants) that is not the map's own picture carries its own marks and ways in, the
+// same way; one with no marks is the same picture in other light and is placed by the map's.
+function pictureView(rec, src) {
+  if (!rec?.variants || !src) return rec;
+  const id = typeof src === "string" ? src.split(".").pop() : src.id;
+  const v = Object.values(rec.variants).flatMap(o => Object.values(o ?? {})).find(x => x?.marks && x.id === id &&
+    (typeof src === "string" ? src.includes(x.pack) : x.pack === src.pack));
+  return v ? { ...rec, marks: v.marks, shift: v.shift ?? null, ways_in: v.ways_in ?? [], spots: v.spots ?? [] } : rec;
+}
+const recOf = (cat, scene) => {
+  const f = scene?.getFlag("world", FLAG), e = entryById(cat, f?.map ?? "");
+  return e ? pictureView(floorView(e, f?.floor), f?.source) : (f?.rec ?? null);
+};
 
 // Daylight and faint light (Foundry's global light up to DAYLIGHT_MAX darkness) on every ready map but an underground
 // one: by day a building is lit by its windows, by night moon, stars and cracks in the shutters still show the room,
@@ -1521,6 +1541,7 @@ switch (act) {
         const f = rec.floors.find(f => lc(f.name) === lc(a.floor));
         if (!f) return `${rec.id} has floors: ${rec.floors.map(f => f.name).join(", ")}`;
         src = f.source;
+        rec = floorView(rec, f.name);          // that floor's ways in, marks and shift (token placement Build 2)
       }
       if (a.camp && rec.camp) {
         const n = String(Math.max(1, Math.min(6, Number(a.camp) || party().length || 1)));
@@ -1530,6 +1551,7 @@ switch (act) {
         else if (rec.variants?.season?.summer) src = rec.variants.season.summer;
         if (part === "night" && rec.variants?.time?.night) { src = rec.variants.time.night; notes.push("night art"); }
       }
+      rec = pictureView(rec, src);           // a night picture that is another picture has its own ways in and marks
       const doc = await sourceScene(src);
       if (!doc) return `The map ${rec.id} could not be loaded (pack ${src.pack} missing?).`;
       const data = doc.toObject();
@@ -1545,8 +1567,9 @@ switch (act) {
       if (data.fog) data.fog.exploration = true;
       data.notes = [];            // no pins carried over from a published map (no spoilers)
       data.tokens = [];
-      // a pack scene whose walls were drawn for another grid sits off its picture by a few pixels: the catalogue's
-      // shift [x, y] puts its walls and lights back on the art (seven-rays-inn: 64 px, found by token placement 2026-11-26)
+      // a pack scene whose walls sit off its picture: the catalogue's shift [x, y] puts its walls and lights on the art.
+      // No ready map needs one: v14 draws the picture at the scene rect of the scene's own grid, which this copy keeps
+      // (token placement Build 2, 2026-11-27, took seven-rays-inn's 64 px back out: it came from reckoning with grid 100)
       if (Array.isArray(rec.shift) && (rec.shift[0] || rec.shift[1])) {
         const [hx, hy] = rec.shift.map(Number);
         for (const w of data.walls ?? []) w.c = [w.c[0] + hx, w.c[1] + hy, w.c[2] + hx, w.c[3] + hy];

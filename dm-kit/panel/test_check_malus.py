@@ -330,6 +330,29 @@ class Marks(unittest.TestCase):
             self.assertIsNone(cm.check_marks(C, {}, starts=os.path.join(d, "none"), catalogue=cat))
         self.assertIn("marks", cm.ORDER)
 
+    def test_a_floor_is_marked_by_its_own_marks(self):
+        """Build 2 (2026-11-27): another floor of a ready map is another picture with marks of its own."""
+        with tempfile.TemporaryDirectory() as d:
+            cat = os.path.join(d, "map-catalogue.json")
+            src = {"pack": "p", "id": "g"}
+            with open(cat, "w", encoding="utf-8") as f:
+                json.dump({"maps": [{"id": "inn", "source": src, "marks": {"rooms": []}, "floors": [
+                    {"name": "ground", "source": src}, {"name": "upper", "source": {"pack": "p", "id": "u"}, "marks": {"rooms": []}},
+                    {"name": "cellar", "source": {"pack": "p", "id": "c"}}]}]}, f)
+            starts = os.path.join(d, "starts")
+            os.mkdir(starts)
+            def keep(name, flag):
+                with open(os.path.join(starts, name + ".json"), "w", encoding="utf-8") as f:
+                    json.dump({"scene": {"name": name, "flags": {"world": {"sceneMaker": flag}}}}, f)
+            keep("The Bell", {"place": "The Bell", "map": "inn", "floor": "ground"})
+            keep("The Bell upstairs", {"place": "The Bell upstairs", "map": "inn", "floor": "upper"})
+            self.assertEqual(cm.check_marks(C, {}, starts=starts, catalogue=cat)["state"], "ok")
+            keep("The Bell cellar", {"place": "The Bell cellar", "map": "inn", "floor": "cellar"})
+            r = cm.check_marks(C, {}, starts=starts, catalogue=cat)
+            self.assertEqual(r["state"], "info")
+            self.assertIn("inn, cellar (The Bell cellar)", r["detail"])
+            self.assertNotIn("upstairs", r["detail"])
+
 
 class Adventures(unittest.TestCase):
     """Long books loaded by part (adventure loader Build 3, issue #55): yellow when a started adventure is in its last

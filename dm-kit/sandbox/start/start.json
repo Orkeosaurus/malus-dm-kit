@@ -41,8 +41,8 @@
     "forHire": { "img": [1997, 1805], "at": "taproom" },
     "employed": { "img": [3100, 1350], "at": "yard by the inn door" },
     "darkRoom": { "name": "the store room", "img": [2550, 950], "radius": 6 },
-    "lockedDoor": { "name": "store room door", "wall": [2368, 1284, 2496, 1284], "why": "wall is where the door is on the picture: the hub's walls are moved 64, 4 px onto it when it is opened (the catalogue's shift)." },
-    "otherDoor": { "name": "store room back door", "wallId": "MiFph5Vh84DFph4g", "wall": [2368, 900, 2368, 772], "locked": true, "why": "Locked too, so the locked door cannot be walked round (PC step 2026-11-19). wallId is the door on the hub; wall is the fallback." },
+    "lockedDoor": { "name": "store room door", "wall": [2304, 1280, 2432, 1280], "why": "wall is the door in picture pixels, where the pack has it (it sits on the picture; the old 64, 4 px shift was taken out 2026-11-27)." },
+    "otherDoor": { "name": "store room back door", "wallId": "MiFph5Vh84DFph4g", "wall": [2304, 896, 2304, 768], "locked": true, "why": "Locked too, so the locked door cannot be walked round (PC step 2026-11-19). wallId is the door on the hub; wall is the fallback." },
     "noticeBoard": { "scene": [4440, 2375], "rot": 90, "prop": "notice-board", "handout": "notice", "why": "Scene pixels: by the inn's east wall, on the yard side (PC step 2026-11-19: the first spot, img [3240, 1150], straddled the stable's west wall). dress hangs it flat on the nearest wall (token placement, 2026-11-26), so rot is only a fallback." }
   },
   "hireling": { "size": "village", "job": "porter and guide", "per": "week" },
