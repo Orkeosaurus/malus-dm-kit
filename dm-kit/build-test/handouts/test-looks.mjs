@@ -303,6 +303,11 @@ try {
     // the clip file's write time tells the presses apart ("made" is false whenever a poll finds the file there)
     const clip = DATA ? path.join(DATA, h1.heard.src.split("?")[0]) : null;
     const t1 = clip && fs.existsSync(clip) ? fs.statSync(clip).mtimeMs : null;
+    // the letter still plays, so its button says Stop: press Stop first, or the second press only stops it (PC step run 3)
+    const stopped = await evaluate(a.page, `(() => { const b = document.querySelector('.mdm-paper-hear button[data-state="playing"]');
+      if (b) b.click(); return !!b; })()`, 10000).catch(() => false);
+    if (!stopped) info(`20. no Stop button showed on ${A}'s window before the second press`);
+    await sleep(1000);
     const h2 = await run(a.page, "hear", { uuid: jl?.uuid, stop: true }, 170000);
     const t2 = clip && fs.existsSync(clip) ? fs.statSync(clip).mtimeMs : null;
     check(h2?.heard?.src === h1.heard.src && h2.heard.made === false && (t1 === null || t1 === t2),
