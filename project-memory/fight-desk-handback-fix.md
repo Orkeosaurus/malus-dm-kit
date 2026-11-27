@@ -1,0 +1,20 @@
+---
+name: fight-desk-handback-fix
+description: #74 fight desk hand-back fix (2026-11-27): built at cb9cd01 on claude/project-thread-wjrgyz, not on main; PC step waits behind the orc camp
+metadata:
+  type: project
+---
+
+Thread "Fix the fight desk fault" (coordinator pick on Dustin's "work on something", 2026-11-27). Issue #74.
+
+**Built 2026-11-27, cb9cd01 on branch claude/project-thread-wjrgyz, NOT on main yet.** `fight_desk.HANDBACK` takes the
+line without "> " (and `**Fight**:`); new `SELF`/`self_talk()` ("Fight:" label, "fight desk", "the DM"): in a desk
+telling (turn kind in FD.KINDS, never the report turn) it is a hand-back with reason `its telling spoke of itself
+("...")`; `_early_beat` never shows a reply that matches it. Streaming was already safe: `cut` tells the DM when an
+early beat went out. Tests: 4 new in test_fight_desk.py (red without the fix); panel 832 OK, node 816 OK.
+
+**PC step (owed):** after the orc camp thread's PC step (it was asked to message this thread): pull --rebase, push to
+main, deploy, bridge restart, `node dm-kit/build-test/fight-desk/test-desk.mjs --only 3` (the parley hand-back). The
+no-"> " case itself is proven by the unit tests (Haiku can't be made to drop it). Then close #74.
+
+Related: [[fight-desk-build]], [[roll-desk-build]], [[build-queue]]
