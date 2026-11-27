@@ -305,7 +305,7 @@ function reach(c, d) {
     s.reached = d;
     line = `Offstage "${c.name}" (${c.id}): step ${c.done} of ${n} on ${dateText(d)}: ${s.text}${s.trace ? `${/[.!?]$/.test(s.text) ? "" : "."} Trace: ${s.trace}` : ""}`;
   } else line = `Offstage "${c.name}" (${c.id}): segment ${c.done} of ${n} on ${dateText(d)}.`;
-  if (c.done >= n) { c.finished = true; line += `${/[.!?]$/.test(line) ? "" : "."} This was its last step: the clock is finished.`; }
+  if (c.done >= n) { c.finished = true; c.finishedOn = d; line += `${/[.!?]$/.test(line) ? "" : "."} This was its last step: the clock is finished.`; }
   return line;
 }
 function clockDay(c, d, die) {
@@ -356,6 +356,25 @@ function clockText(c) {
     if (unfound.length) lines.push(`  Traces not yet found: ${unfound.map(x => `step ${x.i + 1}: ${x.s.trace}`).join("; ")}`);
   }
   return lines.join("\n");
+}
+// The offstage list (record-keeping gaps, issue #76 "finished clocks never clear", 2026-11-27): a finished clock is
+// no longer printed in full. One whose traces were all found, or that left none, is settled: a count at the end. One
+// with traces the party never found is still live material: one short line with those traces. all: true prints every
+// clock in full, as before.
+const unfoundOf = c => (c.steps ?? []).slice(0, c.done ?? 0).map((s, i) => ({ s, i })).filter(x => !x.s.found && x.s.trace);
+const finishedDay = c => c.finishedOn ?? c.steps?.[(c.done ?? 0) - 1]?.reached ?? c.lastStepDay ?? null;
+function clockList(list, all = false) {
+  if (!list.length) return "no offstage clocks";
+  if (all) return list.map(clockText).join("\n");
+  const live = list.filter(c => !c.finished), done = list.filter(c => c.finished);
+  const loose = done.filter(c => unfoundOf(c).length), settled = done.filter(c => !unfoundOf(c).length);
+  const out = live.map(clockText);
+  for (const c of loose) {
+    const d = finishedDay(c);
+    out.push(`${c.id} "${c.name}" [FINISHED${d != null ? ` ${dateText(d)}` : ""}]. Traces not yet found: ${unfoundOf(c).map(x => `step ${x.i + 1}: ${x.s.trace}`).join("; ")}`);
+  }
+  if (settled.length) out.push(`Finished and settled (every trace found, or none left): ${settled.length} (${settled.slice(-6).map(c => `${c.id} "${c.name}"`).join(", ")}${settled.length > 6 ? ", ..." : ""}); {op: "list", all: true} prints them in full.`);
+  return out.join("\n") || "no offstage clocks";
 }
 
 // ---------- wage ledger (flag world.dmHelperLedger): who is employed by whom, paid up to when ----------
@@ -1439,7 +1458,7 @@ switch (act) {
     const list = foundry.utils.deepClone(j.getFlag("world", "dmHelperClocks") ?? []);
     const save = l => j.update({ "flags.world.dmHelperClocks": l });
     const find = id => list.find(c => c.id === id || lc(c.name) === lc(id)) ?? list.find(c => lc(c.name).includes(lc(id)));
-    if (op === "list") return list.length ? list.map(clockText).join("\n") : "no offstage clocks";
+    if (op === "list") return clockList(list, a.all === true);
     if (op === "clear") { await save([]); return `cleared ${list.length} offstage clock(s)`; }
     if (op === "add") {
       if (!a.name || !a.goal) return "offstage add needs name (the faction or NPC), goal, source and steps (or size for a bare countdown)";
@@ -1511,7 +1530,7 @@ switch (act) {
       return `edited: ${clockText(c)}`;
     }
     if (op === "remove") { await save(list.filter(x => x !== c)); return `removed ${c.id} "${c.name}"`; }
-    return "offstage ops: add {name, goal, source, steps | size, pace?, speed?, every?} | list | advance {id, by?} | setback {id, by? | days?} | pause {id} | resume {id} | found {id, step} | edit {id, steps} | remove {id} | clear";
+    return "offstage ops: add {name, goal, source, steps | size, pace?, speed?, every?} | list {all?} | advance {id, by?} | setback {id, by? | days?} | pause {id} | resume {id} | found {id, step} | edit {id, steps} | remove {id} | clear";
   }
 
   case "wages": {
@@ -1723,8 +1742,20 @@ switch (act) {
     if (op === "list") {
       const kinds = a.kind ? [lc(a.kind)] : ACC_KINDS;
       const cut = now - 30;
-      const rows = store.list.filter(e => kinds.includes(e.kind) && (isOpen(e) || (a.all && (e.closed ?? now) >= cut)));
-      if (!rows.length) return a.kind ? `no open ${a.kind} entries` : "no open accounts";
+      // closed: true lists every closed entry ever, newest first (record-keeping gaps, issue #76, 2026-11-27: "did we ever
+      // pay the smith?" at session 60); search: words that must all be in the entry (text, who, PC, item, place, notes,
+      // outcome), on open entries too
+      const words = String(a.search ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+      const hay = e => lc([e.text, e.who, e.pc, e.item, e.where, e.note, e.result, e.outcome, e.lands, e.kind].filter(Boolean).join(" "));
+      const hits = e => words.every(w => hay(e).includes(w));
+      if (a.closed === true) {
+        const rows = store.list.filter(e => kinds.includes(e.kind) && !isOpen(e) && hits(e)).sort((x, y) => (y.closed ?? 0) - (x.closed ?? 0));
+        if (!rows.length) return `no closed ${a.kind ? `${a.kind} ` : ""}entries${words.length ? ` with "${words.join(" ")}"` : ""}`;
+        return [`Closed entries${words.length ? ` with "${words.join(" ")}"` : ""}, newest first (${rows.length}):`,
+          ...rows.map(e => `- ${ACC_TITLE[e.kind] ?? e.kind}: ${accLine(e, now)}.`)].join("\n");
+      }
+      const rows = store.list.filter(e => kinds.includes(e.kind) && (isOpen(e) || ((a.all || words.length) && (e.closed ?? now) >= cut)) && hits(e));
+      if (!rows.length) return words.length ? `no open ${a.kind ? `${a.kind} ` : ""}entries with "${words.join(" ")}" (closed ones: closed: true)` : a.kind ? `no open ${a.kind} entries` : "no open accounts";
       const out = [];
       for (const k of kinds) {
         const r = rows.filter(e => e.kind === k);
@@ -1793,7 +1824,7 @@ switch (act) {
       return `Removed ${e.id} (${e.kind}: ${e.text}).`;
     }
     return 'accounts ops: add {kind, text, who?, pc?, amount?, item?, where?, result?, lands?, by? | inDays?, dir?, taint?, hidden?, note?} | ' +
-      "list {kind?, all?} | due {days?} | close {id, outcome} | reopen {id} | edit {id, ...} | give {id, to} | remove {id} | clear";
+      "list {kind?, all?, closed?, search?} | due {days?} | close {id, outcome} | reopen {id} | edit {id, ...} | give {id, to} | remove {id} | clear";
   }
 
   case "who-has": {
