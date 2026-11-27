@@ -122,12 +122,15 @@ async function broken() {
   const red = reds(t);
   check("it goes red on that line only (yt-status)", red.length === 1 && red[0] === "yt-status", red.join(", ") || "no red line");
   check("the campaign comparison still passes", !red.includes("campaign"));
-  const n = nums(t);
-  check("the red line was written as a finding", n.length === 1, n.join(", "));
-  for (const x of n) {
+  // the findings come in the order of the red lines: only the broken-on-purpose line's is taken out, any other stays
+  const n = nums(t), x = n[red.indexOf("yt-status")];
+  check("each red line was written as a finding", n.length === red.length && x !== undefined, `${red.join(", ")}: ${n.map((k) => `#${k}`).join(", ")}`);
+  if (x !== undefined) {
     const c = await bridge("/sandbox-check", { op: "finding-clear", n: x });
     check(`finding #${x} (the broken-on-purpose line) taken out again`, c.removed === true, JSON.stringify(c));
   }
+  const others = n.filter((k) => k !== x);
+  if (others.length) info("the other findings it wrote (left for the cloud thread)", others.map((k) => `#${k}`).join(", "));
 }
 
 page = await findGamePage();
