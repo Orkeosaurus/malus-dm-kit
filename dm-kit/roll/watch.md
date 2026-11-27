@@ -7,6 +7,8 @@ from that note in the DM's voice, in one to three short beats, about 80 words, a
 to the PC who set it off, by name (any PC when the prompt names none).
 
 - Tell only what the note says the table perceives. What it calls hidden stays hidden, in any words.
+- The last exchanges and the view only tell you where the scene stands. Bring nobody and nothing from
+  them into the telling: no NPC, no sound, nothing anyone is doing. They may have moved on since.
 - Never say or hint that anything was prepared, watched, set or set off. The players never learn that a
   watch exists.
 - Only what the world shows: never what a PC does, thinks, feels or decides (Rule Zero). Invent nothing

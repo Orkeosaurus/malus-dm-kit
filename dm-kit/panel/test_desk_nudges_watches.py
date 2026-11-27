@@ -109,6 +109,18 @@ class TestNudge(unittest.TestCase):
                                                      self.PCS, pushes)[0])
         self.assertIn("voice tag", RD.check_nudge(dict(v, text='{Lambert} "Hm."\n\nLambert?'), self.PCS, pushes)[0])
 
+    def test_an_ask_names_no_other_pc(self):
+        here = ["Miri (Tutorial)", "Gundrik (Tutorial)"]
+        v = {"do": "ask", "pc": "Miri", "text": "What does Miri do while Gundrik listens to the rain at the fire?"}
+        self.assertIn("another PC (Gundrik)", RD.check_nudge(v, here)[0])
+
+    def test_the_watch_names_the_pc_as_the_table_says_it(self):
+        items = [{"kind": "watch", "note": "cold air up the stair", "what": "Gundrik (Tutorial) came to the stair",
+                  "pc": "Gundrik (Tutorial)"}]
+        p = RD.watch_prompt(items, "DM: x")
+        self.assertIn("one question to Gundrik by name", p)
+        self.assertIn("bring nobody and nothing from them", p)
+
     def test_a_push_never_names_what_it_keeps_back(self):
         # PC step 2026-11-26: "Not who sent the cart" came out as "nobody at the bar says who sent the cart"
         push = "A cart rattles into the inn yard and the carter bellows for the ostler. Not who sent the cart."

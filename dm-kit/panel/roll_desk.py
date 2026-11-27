@@ -778,7 +778,8 @@ def nudge_prompt(minutes, exchanges="", held=(), counts=(), asked=None, pushes=(
     parts.append("The menu (one line, nothing else):\n"
                  "QUIET   (a push would not help now: the players are talking it over, or the scene is waiting on them)\n"
                  f"ASK <PC>: <one question to that PC, with their name in it, {NUDGE_WORDS} words or fewer, ending with ?; "
-                 "pointing only at what the exchanges already name, adding nothing (no new thing, look or fact)>\n"
+                 "pointing only at what the exchanges already name, adding nothing (no new thing, look or fact), never saying "
+                 "where any PC is or what any PC is doing, not even what a player already said>\n"
                  "PUSH <n>: <push n told in one or two short beats, ending on a question to a named PC; what it says "
                  "to keep back is never mentioned, not even as unknown>\n"
                  "DM      (none of these fits: the DM decides)")
@@ -854,6 +855,9 @@ def check_nudge(v, present, pushes=(), used=(), pcs=()):
             return f"{len(q.split())} words, over {NUDGE_WORDS}", None, None
         if not re.search(rf"(?<![^\W\d_]){re.escape(pc)}(?![^\W\d_])", q, re.I):
             return f"the question does not name {pc.title()}", None, None
+        other = [nm for nm in here if nm != pc and re.search(rf"(?<![^\W\d_]){re.escape(nm)}(?![^\W\d_])", q, re.I)]
+        if other:          # PC step 2026-11-26: "What does Miri do while Gundrik listens to the rain?"
+            return f"the question names another PC ({other[0].title()})", None, None
         why = _checks(q, list(pcs) + list(here.values()))
         return (why, None, None) if why else (None, q, pc.title())
     n = v["n"]
@@ -899,13 +903,18 @@ def watch_route(items):
     return None
 
 
+def spoken(name):
+    """A PC's name as the table says it: "Gundrik (Tutorial)" -> "Gundrik" (the narrator reads it aloud)."""
+    return re.sub(r"\s*\(Tutorial\)\s*$", "", str(name or "")).strip() or str(name or "")
+
+
 def watch_prompt(items, exchanges="", digest="", views=()):
     """A tripped watch's prompt: what happened and the DM's note for each, the last exchanges, the digest, the "In view"
     block of the PC who tripped it."""
     parts = ["[Roll desk: a moment at the table. Nobody typed this. Something the DM prepared has just happened. Tell "
              "the moment now in the DM's voice, from the DM's own note below and nothing else.]"]
     for it in items:
-        who = f" ({it['pc']})" if it.get("pc") else ""
+        who = f" ({spoken(it['pc'])})" if it.get("pc") else ""
         parts.append(f"What happened{who}: {str(it.get('what') or 'it happened').rstrip('.')}.\n"
                      f"The DM's note (what the table perceives, what stays hidden): {it.get('note')}")
     if exchanges:
@@ -916,9 +925,11 @@ def watch_prompt(items, exchanges="", digest="", views=()):
         v = desk_view(v)
         if v:
             parts.append(v)
-    pcs = [it["pc"] for it in items if it.get("pc")]
+    pcs = [spoken(it["pc"]) for it in items if it.get("pc")]
     end = f"one question to {pcs[0]} by name" if pcs else "one question to a PC by name"
-    parts.append("Tell only what the note says the table perceives; what it calls hidden stays hidden. Never say or "
+    parts.append("Tell only what the note says the table perceives; what it calls hidden stays hidden. The exchanges "
+                 "and the view only say where the scene stands: bring nobody and nothing from them into the telling "
+                 "(no NPC, no sound, nothing anyone is doing), only the note's own words. Never say or "
                  "hint that anything was prepared, set or set off. Only what the world shows: never what a PC does, "
                  "thinks or feels. Answer with the moment only: one to three short beats, about 80 words, ending on "
                  f"{end}. It has just happened: what the last exchanges were about (table talk, a question out of "

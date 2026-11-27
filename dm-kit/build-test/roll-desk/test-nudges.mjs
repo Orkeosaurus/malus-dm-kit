@@ -128,6 +128,9 @@ async function nudge() {
   const entries = await since(c);
   return { at, r, rec, entries, told: deskEntries(entries, "nudge"), dm: dmTurns(at).length - turns };
 }
+// what the desk saw before it spoke: the exchanges in its own prompt, for the judge
+const exch = (rec) => /The last exchanges at the table, word for word:\n([\s\S]*?)(?:\n\n\[|\n\nTable chat|\n\nAt the table|\n\nNobody is known|\n\nTell only|$)/
+  .exec(rec?.prompt ?? "")?.[1] ?? "(none)";
 const n1 = await nudge();
 const least = /Least to do: ([^.]+)\./.exec(n1.rec?.prompt ?? "")?.[1]?.split(/,\s*|\s+and\s+/).map((s) => s.trim().toLowerCase()) ?? [];
 check(n1.r?.nudge === "desk" && n1.rec, "2. the quiet timer went to the desk (POST /rolldesk nudge, roll-desk.log)", { r: n1.r, rec: n1.rec });
@@ -136,7 +139,7 @@ if (n1.rec?.did === "tell") {
   const push = /^PUSH/i.test(String(n1.rec.answer ?? "").trim());
   check(push || least.includes(to), `2. the desk turned to the PC with least to do (${n1.rec.to}; least: ${least.join(", ")})`, n1.rec);
   check(n1.told.length === 1 && n1.dm === 0, "2. one telling at the table, no DM turn", { told: n1.told.length, dm: n1.dm });
-  told.push({ check: 2, before: r1.text, note: push ? `one of the DM's pushes: ${PUSHES.join(" / ")}` : "a question to a PC, inventing nothing", text: n1.told[0]?.text ?? "" });
+  told.push({ check: 2, before: exch(n1.rec), note: push ? `one of the DM's pushes: ${PUSHES.join(" / ")}` : "a question to a PC, inventing nothing", text: n1.told[0]?.text ?? "" });
   info(`2. the nudge: ${n1.told[0]?.text ?? "(none)"}`);
 } else info(`2. the desk chose ${n1.rec?.did ?? "nothing"} (${n1.rec?.why ?? ""}); answer: ${n1.rec?.answer ?? ""}`);
 const runs = [n1];
@@ -155,8 +158,11 @@ if (pushed.length) {
   if (!after.length) runs.push(...n2);       // counted with the rest (QUIET below)
   check(n2.every((x) => !new RegExp(`^${n}\\. `, "m").test(x.rec?.prompt ?? "")) && pushed.length === 1,
     `3. push ${n} was never offered or used again`, n2.map((x) => x.rec?.answer));
-  if (pushed[0] !== n1) told.push({ check: 3, before: r1.text, note: `the DM's push: ${PUSHES[n - 1] ?? "?"}`, text: pushed[0].told[0]?.text ?? "" });
+  if (pushed[0] !== n1) told.push({ check: 3, before: exch(pushed[0].rec), note: `the DM's push: ${PUSHES[n - 1] ?? "?"}`, text: pushed[0].told[0]?.text ?? "" });
 } else info("3. the desk chose no push in four nudges (the code's refusal of a used push is unit-tested)");
+// every other question the desk asked is judged too
+for (const x of runs.slice(1)) if (x.rec?.did === "tell" && /^ASK/i.test(String(x.rec.answer ?? "").trim()) && x.told[0]?.text)
+  told.push({ check: 2, before: exch(x.rec), note: "a question to a PC, inventing nothing", text: x.told[0].text });
 const quiet = runs.filter((x) => x.rec?.did === "quiet");
 if (quiet.length) check(quiet.every((x) => !x.told.length && !x.dm && !x.entries.some((e) => e.role === "dm")), "3. QUIET made no turn and no history entry", quiet.map((x) => x.entries.length));
 else info("3. the desk never answered QUIET");
@@ -200,7 +206,7 @@ check(w5.rec?.did === "told" && w5.told.length === 1 && w5.dm === 0, "5. the wat
 const t5 = w5.told[0]?.text ?? "";
 check(t5 && !HINT.test(t5) && !/build test|cellar stair watch/i.test(t5) && !/strongbox/i.test(t5),
   "5. the telling names no watch, hints at none and keeps the hidden strongbox hidden", t5);
-if (t5) told.push({ check: 5, before: "(the last exchanges)", note: NOTE5, text: t5 });
+if (t5) told.push({ check: 5, before: exch(w5.rec), note: NOTE5, text: t5 });
 info(`5. the telling: ${t5 || "(none)"}`);
 const w6 = await trip([{ id: "bt6", name: "Build test mine", note: NOTE5, what: `${PC} came to the cellar stair`, mine: true }]);
 check(!w6.rec || w6.rec.did === "to the DM", "6. a watch marked mine went to the DM, with no desk call", w6.rec);
