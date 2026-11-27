@@ -7,10 +7,12 @@
 // trappings in one go. A hireling made by the DM Helper on the hidden Claude login has nobody to answer those dialogs,
 // so the PC step's probe (2026-11-27) found the actor got the template item alone: no skills, no trappings.
 //
-// applyTemplate() makes the template item with ItemDialog.create answered by code for as long as the apply runs: each
-// choice is a random pick of as many as the dialog asks for (a table rule, not a book rule: the book leaves the pick
+// applyTemplate() makes the template item with warhammer-lib's two choice windows answered by code for as long as the
+// apply runs: ItemDialog.create (a skill or talent of a group) and ChoiceDecision.awaitSubmit (the trappings' and/or
+// tree, its "filter" options going on to ItemDialog). Both are reached as warhammer.apps.<name>: the library is a plain
+// script, so they are no globalThis property (PC step 2026-11-27). Each choice is a random pick of as many as asked (a table rule, not a book rule: the book leaves the pick
 // to the GM, and these are NPCs, never a player's character). It waits for the items the template makes and says
-// what it picked. Pure helpers (pickFrom, autoAnswer) are exported for tests (tools/test/template-auto.test.mjs).
+// what it picked. Pure helpers (pickFrom, chooseTree, autoAnswer, autoChoose) are exported for tests (tools/test/template-auto.test.mjs).
 
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
@@ -26,37 +28,71 @@ export function pickFrom(list, count, rnd = Math.random) {
 
 const nameOf = (x) => String(x?.name ?? x?.label ?? x?.text ?? x ?? "?");
 
-// Replace host[key] (an ItemDialog-like class's create) with an auto answer while held; nested holds share one patch.
-export function autoAnswer(host, picks, rnd = Math.random) {
-  if (!host || typeof host.create !== "function") return () => {};
-  if (!host.__malusAuto) {
-    const original = host.create;
-    host.__malusAuto = { original, holds: 0, logs: new Set() };
-    host.create = async function (items, count, opts = {}) {
-      const chosen = pickFrom(items, count, rnd);
-      const say = `${opts?.title ? opts.title + ": " : ""}${opts?.text ? opts.text + ": " : ""}${chosen.map(nameOf).join(", ") || "nothing"}`;
-      for (const log of host.__malusAuto.logs) log.push(say);
-      return chosen;
-    };
+// Hold host[key] with an answer by code while held; nested holds share one patch, and the last release gives the
+// original back. impl(log, ...args) answers, log(line) says what it picked to every holder.
+function hold(host, key, impl, picks) {
+  if (!host || typeof host[key] !== "function") return () => {};
+  const mark = "__malusAuto_" + key;
+  if (!host[mark]) {
+    const original = host[key];
+    const st = { original, holds: 0, logs: new Set() };
+    host[mark] = st;
+    host[key] = async function (...args) { return impl((line) => { for (const l of st.logs) l.push(line); }, ...args); };
   }
-  const st = host.__malusAuto;
+  const st = host[mark];
   st.holds += 1;
   st.logs.add(picks);
   return () => {
     st.logs.delete(picks);
     st.holds -= 1;
-    if (st.holds <= 0) { host.create = st.original; delete host.__malusAuto; }
+    if (st.holds <= 0) { host[key] = st.original; delete host[mark]; }
   };
 }
+
+// ItemDialog.create(items, count, opts): one skill of a group, a specialisation, a lore's spells.
+export function autoAnswer(host, picks, rnd = Math.random) {
+  return hold(host, "create", (log, items, count, opts = {}) => {
+    const chosen = pickFrom(items, count, rnd);
+    log(`${opts?.title ? opts.title + ": " : ""}${opts?.text ? opts.text + ": " : ""}${chosen.map(nameOf).join(", ") || "nothing"}`);
+    return chosen;
+  }, picks);
+}
+
+// The choice tree of a template's trappings (warhammer-lib ChoiceModel.compileTree(): structure nodes "and", "or",
+// "option"): every branch of an "and", one branch of an "or" by dice. Returns the chosen option ids.
+export function chooseTree(node, rnd = Math.random, picked = [], out = new Set()) {
+  if (!node) return out;
+  if (node.type === "option") out.add(node.id);
+  else if (node.type === "or") { const [one] = pickFrom(node.options ?? [], 1, rnd); if (one) { picked.push(one); chooseTree(one, rnd, picked, out); } }
+  else for (const o of node.options ?? []) chooseTree(o, rnd, picked, out);
+  return out;
+}
+
+// ChoiceDecision.awaitSubmit(choices, options): the trappings form. Answers as its Submit does: the tree's options
+// that are chosen (warhammer-lib src/apps/choice-decision.js).
+export function autoChoose(host, picks, rnd = Math.random) {
+  return hold(host, "awaitSubmit", (log, choices) => {
+    if (!choices?.options?.length) return [];
+    const tree = choices.compileTree();
+    const picked = [];
+    const ids = tree.options.length === 1 ? new Set([tree.options[0].id]) : chooseTree(tree.structure, rnd, picked);
+    const chosen = tree.options.filter((o) => ids.has(o.id));
+    const label = (n) => n.type === "option" ? nameOf(tree.options.find((o) => o.id === n.id) ?? n) : (n.options ?? []).map(label).join(" and ");
+    if (picked.length) log(`trappings: ${picked.map(label).join("; ")}`);
+    return chosen;
+  }, picks);
+}
+
+const libApp = (name) => globalThis.warhammer?.apps?.[name] ?? globalThis[name];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Make the template on the actor and wait for what it makes. Returns { made, picks, waiting } where made is the names
 // of the items the template made, picks what code chose, and waiting true when nothing came in WAIT_MS (a choice this
 // code does not answer).
-export async function applyTemplate(actor, itemData, { dialog = globalThis.ItemDialog, wait = WAIT_MS, rnd = Math.random, pause = sleep } = {}) {
+export async function applyTemplate(actor, itemData, { dialog = libApp("ItemDialog"), decision = libApp("ChoiceDecision"), wait = WAIT_MS, rnd = Math.random, pause = sleep } = {}) {
   const picks = [];
-  const release = autoAnswer(dialog, picks, rnd);
+  const releases = [autoAnswer(dialog, picks, rnd), autoChoose(decision, picks, rnd)];
   try {
     const [tpl] = await actor.createEmbeddedDocuments("Item", [itemData]);
     const id = tpl?.id;
@@ -66,7 +102,7 @@ export async function applyTemplate(actor, itemData, { dialog = globalThis.ItemD
     const made = mine().map((i) => i.name);
     return { made, picks, waiting: !made.length, name: tpl?.name ?? itemData?.name };
   } finally {
-    release();
+    releases.forEach((r) => r());
   }
 }
 
@@ -78,4 +114,4 @@ export function templateNote(r) {
   return `, template "${r.name}" applied (${r.made.length} items: ${r.made.join(", ")}${picked})`;
 }
 
-globalThis.MalusTemplates = { applyTemplate, templateNote, pickFrom, autoAnswer };
+globalThis.MalusTemplates = { applyTemplate, templateNote, pickFrom, autoAnswer, autoChoose, chooseTree };

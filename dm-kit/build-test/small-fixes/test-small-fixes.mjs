@@ -198,17 +198,18 @@ if (PARTS.includes("trappings")) {
     const tpl = tpls[0];
     const MT = globalThis.MalusTemplates;
     if (!MT?.applyTemplate) { await actor.delete(); return { error: "no MalusTemplates on this login (the narrator module on disk is older?)" }; }
-    const originalCreate = globalThis.ItemDialog?.create;
+    const IDlg = warhammer?.apps?.ItemDialog, CDec = warhammer?.apps?.ChoiceDecision;
+    const originals = [IDlg?.create, CDec?.awaitSubmit];
     let res = null;
     if (tpl) res = await MT.applyTemplate(actor, tpl.toObject());
     await sleep(1500);
     Hooks.off("renderApplicationV2", seen); Hooks.off("renderDialog", seen);
     const after = actor.items.map((i) => ({ name: i.name, type: i.type, fromTemplate: i.getFlag("wfrp4e", "fromTemplate") ?? null }));
-    const restored = globalThis.ItemDialog?.create === originalCreate;
+    const restored = !!IDlg && !!CDec && IDlg.create === originals[0] && CDec.awaitSubmit === originals[1];
     // a choice the code does not answer: what the system's trappings decision calls, for the cloud thread
     let decision = null;
     if (res?.waiting) { const t = actor.items.find((i) => i.type === "template"); decision = String(t?.system?.trappings?.promptDecision ?? "").slice(0, 1500); }
-    const openDialogs = [...(foundry.applications?.instances?.values?.() ?? [])].filter((a) => /dialog/i.test(a?.constructor?.name ?? "")).map((a) => a.constructor.name + ": " + (a.title ?? ""));
+    const openDialogs = [...(foundry.applications?.instances?.values?.() ?? [])].filter((a) => /dialog|choice/i.test(a?.constructor?.name ?? "") && !/Foundry MCP/i.test(String(a?.title ?? ""))).map((a) => a.constructor.name + ": " + (a.title ?? ""));
     for (const app of foundry.applications?.instances?.values?.() ?? []) if (app?.actor?.id === actor.id || /choice|item ?dialog/i.test(String(app?.title ?? app?.constructor?.name ?? ""))) { try { await app.close(); } catch {} }
     const gone = actor.getFlag("world", "sandbox") && actor.name === "zz Trappings probe" ? (await actor.delete(), true) : false;
     return { profile: prof.name, template: tpl ? describe(tpl) : null, templates: tpls.map((t) => t.name), res, note: MT.templateNote(res), dialogs, before, after,
@@ -224,7 +225,7 @@ if (PARTS.includes("trappings")) {
     const gear = made.filter((i) => !["skill", "talent", "trait", "template"].includes(i.type));
     check(r.res && !r.res.waiting && made.length > 0, "#37 the template applies in full by code: its skills and talents come", r.res);
     check(gear.length > 0, "#37 the template's trappings come with it", { gear, picks: r.res?.picks });
-    check(r.restored, "#37 ItemDialog is given back after the apply", r.restored);
+    check(r.restored, "#37 ItemDialog and ChoiceDecision are given back after the apply", r.restored);
     check(!r.openDialogs.length, "#37 no dialog is left open on the login", r.openDialogs);
     if (r.decision) info("#37 trappings: the system's promptDecision, for the cloud thread", r.decision);
     check(r.gone, "#37 the probe actor is deleted after", r.gone);
