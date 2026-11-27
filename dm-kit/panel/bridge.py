@@ -1077,6 +1077,9 @@ class DM:
                 if desk is not None and not ev.get("is_error"):
                     if desk.back is None:
                         desk.back = FD.take_handback(raw or text)[1]
+                    if desk.back is None and self.turn_kind in FD.KINDS:   # a telling, not its report (#74)
+                        said = FD.self_talk(text)
+                        desk.back = f'its telling spoke of itself ("{said}")' if said else None
                     if desk.back:                          # nothing of a hand-back reply is shown: the DM answers
                         log(f"fight desk ({self.mode}) hands the fight back: {desk.back}")
                         text = ""
@@ -1319,8 +1322,9 @@ class DM:
             if not raw or W.open_whisper(raw) or W.is_quiet_reply(raw):
                 return
             desk = self.turn_desk
-            if desk is not None and (desk.back or FD.take_handback(raw)[1]):
-                return                               # a hand-back reply is never shown (the reader sets desk.back)
+            if desk is not None and (desk.back or FD.take_handback(raw)[1] or FD.self_talk(raw)):
+                return                               # a hand-back reply is never shown (the reader sets desk.back), nor the
+                                                     # desk speaking of itself: the reader hands that back too (#74)
             if FD.open_brief(raw) or RD.open_brief(raw) or RD.open_quiet(raw) or NT.open_block(raw):
                 return                               # a fight or roll brief, or a note, still being written: never shown in part
             self.delivered = len(self.turn_text)

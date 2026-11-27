@@ -158,7 +158,10 @@ def build(folder, guide_path, head_path, entries, dm_dir, settings_src=None):
 
 # ---------- the lines in a reply ----------
 BRIEF = re.compile(r"\[\s*fight\s+brief\s*\](.*?)(?:\[\s*/\s*fight\s+brief\s*\]|\Z)", re.I | re.S)
-HANDBACK = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*Fight[ \t]*:[ \t]*\**[ \t]*to[ \t]+the[ \t]+DM\b[ \t:,-]*(.*)$", re.I | re.M)
+HANDBACK = re.compile(r"^[ \t]*(?:>[ \t]*)?\**[ \t]*Fight[ \t]*\**[ \t]*:[ \t]*\**[ \t]*to[ \t]+the[ \t]+DM\b[ \t:,-]*(.*)$", re.I | re.M)
+# The desk speaking of itself in a telling (#74, as the roll desk's SELF, 434c5c0): a "Fight:" label, "fight desk",
+# "the DM". The table must never read it, so a telling that still has one goes back to the DM like a hand-back.
+SELF = re.compile(r"^[ \t]*(?:>[ \t]*)?\**[ \t]*Fight[ \t]*\**[ \t]*:|\bfight[ \t]+desk\b|\bthe[ \t]+DM\b", re.I | re.M)
 START = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*Combat[ \t]*:[ \t]*\**[ \t]*start\b(.*)$", re.I | re.M)
 ORDER = re.compile(r"Initiative order(?: now)?:\s*(.*?)\.(?:\s+It is\b|\s*$)", re.I | re.S)
 PC_FIGHT = re.compile(r"\b(?:PC|player)s?\s+(?:against|vs\.?|versus|on)\s+(?:PC|player|each other)|\bbetween\s+(?:the\s+)?"
@@ -190,6 +193,12 @@ def take_handback(text):
         return text, None
     reason = " ".join(m.group(1).replace("*", " ").split()) or "no reason given"
     return _tidy(HANDBACK.sub("", text)), reason
+
+
+def self_talk(text):
+    """The words where a telling speaks of the desk or the DM ("Fight:", "fight desk", "the DM"), or None."""
+    m = SELF.search(text or "")
+    return " ".join(m.group(0).replace("*", " ").replace(">", " ").split()) if m else None
 
 
 def _names(s):

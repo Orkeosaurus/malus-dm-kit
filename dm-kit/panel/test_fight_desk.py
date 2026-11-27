@@ -177,6 +177,21 @@ class Lines(unittest.TestCase):
                          ("The thug drops his club.", "parley"))
         self.assertEqual(FD.take_handback("> Fight: to the DM"), ("", "no reason given"))
         self.assertEqual(FD.take_handback("> Combat: next\nThe fight goes on."), ("> Combat: next\nThe fight goes on.", None))
+        # without the "> " (#74: the roll desk's Haiku left it off, 2026-11-25), with and without the bold
+        self.assertEqual(FD.take_handback("Fight: to the DM they offer to yield"), ("", "they offer to yield"))
+        self.assertEqual(FD.take_handback("The thug drops his club.\n**Fight:** to the DM parley"),
+                         ("The thug drops his club.", "parley"))
+        self.assertEqual(FD.take_handback("**Fight**: to the DM a stranger arrives"), ("", "a stranger arrives"))
+        self.assertEqual(FD.take_handback("The fight: to the death."), ("The fight: to the death.", None))
+
+    def test_the_desk_speaking_of_itself(self):
+        self.assertEqual(FD.self_talk("Fight: handing this back"), "Fight:")
+        self.assertEqual(FD.self_talk("> **Fight:** over"), "Fight:")
+        self.assertEqual(FD.self_talk("The thug yields. I'll pass this to the DM."), "the DM")
+        self.assertEqual(FD.self_talk("As the fight desk I stop here."), "fight desk")
+        for fine in ("The thug swings at Miri. What do you do?", "The fight: to the death, he snarls.",
+                     "> Combat: next", "A dmg roll", "The dmitri blade"):
+            self.assertIsNone(FD.self_talk(fine), fine)
 
     def test_names(self):
         self.assertEqual(FD.start_names("x\n> Combat: start Thug, Bandit 2 and Mutant"), ["Thug", "Bandit 2", "Mutant"])
@@ -812,6 +827,29 @@ class Desk(DeskCase):
         self.open_fight()
         self.assertNotIn("stranger arrives", json.dumps([e for e in self.d.state["history"] if e["role"] != "note"]))
         self.assertTrue(self.dm_texts()[-1].startswith("The DM answers:"))
+
+    def test_a_hand_back_without_its_marker_shows_nothing(self):
+        self.desk_answers = ["The thug swings.\n> Attack: Thug 1 on Miri (Tutorial)",
+                             "Fight: to the DM they offer to yield"]          # no "> " (#74)
+        self.open_fight()
+        before = len(self.dm_texts())
+        self.say("[As Miri (Tutorial), played by Sable] We yield, what do you want?")
+        texts = self.dm_texts()
+        self.assertEqual(len(texts), before + 1)
+        self.assertTrue(texts[-1].startswith("The DM answers:"))
+        self.assertNotIn("to the DM", json.dumps(self.d.state["history"]))
+        self.assertIn("handed the fight back to you: they offer to yield", self.dms()[0].prompts[-1])
+
+    def test_a_telling_that_speaks_of_the_dm_goes_back(self):
+        self.desk_answers = ["The thug swings.\n> Attack: Thug 1 on Miri (Tutorial)",
+                             lambda proc, prompt: [said(proc, "He lowers his club. I'll leave this one to the DM."),
+                                                   tool(proc), result(proc)]]
+        self.open_fight()
+        self.say("[As Miri (Tutorial), played by Sable] What do you want?")
+        self.assertNotIn("leave this one", json.dumps([e for e in self.d.state["history"] if e["role"] != "note"]))
+        self.assertTrue(self.dm_texts()[-1].startswith("The DM answers:"))
+        self.assertIn('its telling spoke of itself ("the DM")', self.dms()[0].prompts[-1])
+        self.assertIsNone(self.d.desk)
 
     def test_an_error_hands_back_with_the_fight_so_far(self):
         self.desk_answers = ["The thug swings.", lambda proc, prompt: [result(proc, error=True, text="overloaded")]]
