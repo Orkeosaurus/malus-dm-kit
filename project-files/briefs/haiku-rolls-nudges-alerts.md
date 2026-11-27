@@ -8,7 +8,7 @@ saving at about 1.2 to 1.7% of the DM's usage, not the 8 to 10% estimated. Asked
 it, Dustin chose "Finish it, sandbox only" (2026-11-26): it stays on in the sandbox, and the
 campaign stays with the DM until he plays it there and says yes. Build 2 (quiet nudges and tripped
 watches) BUILT in the cloud 2026-11-26 (Opus build thread "Build Haiku rolls Build 2", branch
-`claude/project-thread-8pw9fk`), waiting for its PC turn: `node dm-kit/build-test/roll-desk/test-nudges.mjs`. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
+`claude/project-thread-8pw9fk`), pushed to main at 01c2014. First PC step 2026-11-26 at bb0f56d: 7 FAIL. Fixes in the cloud: GET /rolldesk shows the nudges and watches switches; the ASK may point only at what the exchanges already name (nudge.md's own example had invented a satchel); what a push keeps back ("Not who sent the cart") is never mentioned, and code refuses a telling that repeats three words of it; a watch is told whatever the last lines were about, handed back only when the note itself says a fight or a change in Foundry; the test waits for the DM's alert turn after a hand-back, counts every nudge and gives the judge the PCs at the table. PC step again: `node dm-kit/build-test/roll-desk/test-nudges.mjs`. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
 every recommended answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #54 (opened 2026-11-23).
 Thread: "Design moving rolls, nudges and alerts to Haiku" (design, Fable, 2026-11-23).

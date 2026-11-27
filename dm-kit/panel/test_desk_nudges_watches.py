@@ -109,6 +109,23 @@ class TestNudge(unittest.TestCase):
                                                      self.PCS, pushes)[0])
         self.assertIn("voice tag", RD.check_nudge(dict(v, text='{Lambert} "Hm."\n\nLambert?'), self.PCS, pushes)[0])
 
+    def test_a_push_never_names_what_it_keeps_back(self):
+        # PC step 2026-11-26: "Not who sent the cart" came out as "nobody at the bar says who sent the cart"
+        push = "A cart rattles into the inn yard and the carter bellows for the ostler. Not who sent the cart."
+        self.assertEqual(RD.kept_back(push), "who sent the cart")
+        self.assertEqual(RD.kept_back("Rain finds the leak; the barman curses the roof."), "")
+        self.assertEqual(RD.kept_back("A dog barks, then stops. Nothing about the thief in the hay."), "the thief in the hay")
+        v = {"do": "push", "n": 1, "text": "A cart rattles into the yard, but nobody says who sent the cart.\n\nMiri, what "
+                                           "do you do?"}
+        self.assertIn("keeps back", RD.check_nudge(v, self.PCS, [push])[0])
+        ok = dict(v, text="A cart rattles into the yard and the carter bellows for the ostler.\n\nMiri, what do you do?")
+        self.assertIsNone(RD.check_nudge(ok, self.PCS, [push])[0])
+
+    def test_the_menu_says_add_nothing_and_keep_back(self):
+        p = RD.nudge_prompt(5, "DM: x", (), [("miri", 0)], None, ["a cart. Not who sent it."], ())
+        self.assertIn("adding nothing", p)
+        self.assertIn("never mentioned, not even as unknown", p)
+
 
 class TestWatch(unittest.TestCase):
     def test_alert_items_carry_mine_and_who(self):
@@ -147,6 +164,9 @@ class TestWatch(unittest.TestCase):
         self.assertIn("one question to Miri", p)
         self.assertIn("Hooded man", p)
         self.assertNotIn("Bandit", p)
+        # PC step 2026-11-26: the desk handed a plain note back because the last line was out of character
+        self.assertIn("changes nothing", p)
+        self.assertIn("Only if the note itself says", p)
 
 
 class TestToldAndOn(unittest.TestCase):
@@ -332,6 +352,13 @@ class Bridge(unittest.TestCase):
         self.config(nudges=ON, watches={"tutorial": "sonnet"})
         self.trip()
         self.assertFalse(self.dm._watch_take(time.time()))
+
+    def test_get_rolldesk_shows_the_nudges_and_watches_switches(self):
+        # PC step 2026-11-26: GET /rolldesk's config left them out
+        self.config(nudges=ON, watches=ON)
+        c = bridge.roll_status()["config"]
+        self.assertEqual(c["nudges"]["tutorial"], "haiku")
+        self.assertEqual(c["watches"]["campaign"], "sonnet")
 
     def test_the_on_line_names_the_jobs_once_per_conversation(self):
         line = self.dm._roll_tell_dm()

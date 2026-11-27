@@ -777,8 +777,10 @@ def nudge_prompt(minutes, exchanges="", held=(), counts=(), asked=None, pushes=(
         parts.append("The DM left no push ready: do not PUSH.")
     parts.append("The menu (one line, nothing else):\n"
                  "QUIET   (a push would not help now: the players are talking it over, or the scene is waiting on them)\n"
-                 f"ASK <PC>: <one question to that PC, with their name in it, {NUDGE_WORDS} words or fewer, ending with ?>\n"
-                 "PUSH <n>: <push n told in one or two short beats, ending on a question to a named PC>\n"
+                 f"ASK <PC>: <one question to that PC, with their name in it, {NUDGE_WORDS} words or fewer, ending with ?; "
+                 "pointing only at what the exchanges already name, adding nothing (no new thing, look or fact)>\n"
+                 "PUSH <n>: <push n told in one or two short beats, ending on a question to a named PC; what it says "
+                 "to keep back is never mentioned, not even as unknown>\n"
                  "DM      (none of these fits: the DM decides)")
     return "\n\n".join(parts)
 
@@ -813,6 +815,31 @@ def _checks(text, pcs):
     return check_telling(text, (), False, pcs)
 
 
+KEEP_BACK = re.compile(r"(?:^|(?<=[.;!?]))\s*(?:Not|Never|Nothing (?:of|about))\b\s*(.*?)\s*\.?\s*$", re.I | re.S)
+_LITTLE = {"the", "a", "an", "of", "to", "in", "on", "at", "and", "or", "is", "was", "who", "what", "why", "how",
+           "where", "when", "that", "this", "it", "his", "her", "their", "them", "him", "he", "she", "they", "by",
+           "for", "with", "from", "not", "yet", "be"}
+
+
+def kept_back(push):
+    """What a push says to keep back, from its last sentence that starts "Not", "Never" or "Nothing of/about"
+    ("A cart rattles in. Not who sent the cart." -> "who sent the cart"), or ""."""
+    m = KEEP_BACK.search(str(push or ""))
+    return m.group(1).strip() if m else ""
+
+
+def gives_away(text, kept):
+    """True when the telling repeats three words in a row of what the push keeps back, one of them a real word
+    ("nobody says who sent the cart" against "who sent the cart")."""
+    k = re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)?", str(kept or "").lower())
+    t = " " + " ".join(re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)?", str(text or "").lower())) + " "
+    for i in range(len(k) - 2):
+        three = k[i:i + 3]
+        if any(w not in _LITTLE and len(w) > 2 for w in three) and f" {' '.join(three)} " in t:
+            return True
+    return False
+
+
 def check_nudge(v, present, pushes=(), used=(), pcs=()):
     """(why code won't deliver it, or None, the text for the table, who it turns to). present: the PCs at the table."""
     here = {first_name(p): p for p in present or () if first_name(p)}
@@ -840,6 +867,8 @@ def check_nudge(v, present, pushes=(), used=(), pcs=()):
     why = _checks(text, list(pcs) + list(here.values()))
     if why:
         return why, None, None
+    if gives_away(text, kept_back(pushes[n - 1])):
+        return "the telling names what the push keeps back", None, None
     last = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()][-1]
     q = (re.findall(r"[^.!?\n]*\?", last) or [""])[-1]
     to = [nm for nm in here if re.search(rf"(?<![^\W\d_]){re.escape(nm)}(?![^\W\d_])", q, re.I)]
@@ -892,9 +921,10 @@ def watch_prompt(items, exchanges="", digest="", views=()):
     parts.append("Tell only what the note says the table perceives; what it calls hidden stays hidden. Never say or "
                  "hint that anything was prepared, set or set off. Only what the world shows: never what a PC does, "
                  "thinks or feels. Answer with the moment only: one to three short beats, about 80 words, ending on "
-                 f"{end}. If nothing is worth saying, answer only: > (quiet). If the note means a fight starts, "
-                 "something must change in Foundry (a door, a token, a light, a Condition), or it is too thin to tell "
-                 "from, answer only this line: > Desk: to the DM <why>")
+                 f"{end}. It has just happened: what the last exchanges were about (table talk, a question out of "
+                 "character) changes nothing. If nothing is worth saying, answer only: > (quiet). Only if the note "
+                 "itself says a fight starts or something must change in Foundry (a door, a token, a light, a "
+                 "Condition), or it is too thin to tell from, answer only this line: > Desk: to the DM <why>")
     return "\n\n".join(parts)
 
 

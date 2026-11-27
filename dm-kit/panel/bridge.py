@@ -4161,7 +4161,7 @@ def roll_status():
     """GET /rolldesk: the settings, each mode's switch (with the test's own), its open tests and counts, the warm
     process, the last cut of its instructions."""
     c = RD.load_config(ROLL_CONFIG)
-    return {"config": {k: c[k] for k in ("rolls", "wait_seconds", "tell_timeout_seconds", "per_hour")},
+    return {"config": {k: c[k] for k in ("rolls", "nudges", "watches", "wait_seconds", "tell_timeout_seconds", "per_hour")},
             "ok": roll_ok(), "check": dict(ROLL_CHECK), "desk": ROLL_DESK.view() if ROLL_DESK else None,
             "modes": {m: d.roll_view() for m, d in DMS.items()}, "log": ROLL_LOG}
 

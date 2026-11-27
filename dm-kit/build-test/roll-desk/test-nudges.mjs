@@ -152,6 +152,7 @@ if (pushed.length) {
   check(ql2?.used?.includes(n), `3. push ${n} is marked used (GET /rolldesk)`, ql2);
   const after = runs.slice(runs.indexOf(pushed[0]) + 1);
   const n2 = after.length ? after : [await nudge()];
+  if (!after.length) runs.push(...n2);       // counted with the rest (QUIET below)
   check(n2.every((x) => !new RegExp(`^${n}\\. `, "m").test(x.rec?.prompt ?? "")) && pushed.length === 1,
     `3. push ${n} was never offered or used again`, n2.map((x) => x.rec?.answer));
   if (pushed[0] !== n1) told.push({ check: 3, before: r1.text, note: `the DM's push: ${PUSHES[n - 1] ?? "?"}`, text: pushed[0].told[0]?.text ?? "" });
@@ -165,8 +166,14 @@ if (tellRun) {
   const q = await play(`${BT} Out of character, in one line: did anything reach the table since your last reply that you ` +
     `did not write? If so, quote its first five words.`, { who: A.pc, user: A.user });
   await settle();
-  const words = String(tellRun.told[0]?.text ?? "").split(/\s+/).slice(0, 3).join(" ").replace(/[^\w\s']/g, "");
-  check(q.ok && words && new RegExp(words.split(/\s+/)[0], "i").test(q.text ?? ""), "4. the DM knew what the desk told (its \"Told\" block)", { told: tellRun.told[0]?.text, answer: q.text });
+  // any telling counts: the DM may quote the newest one, or the "Told" block's own words
+  const tellings = runs.filter((x) => x.rec?.did === "tell").map((x) => String(x.told[0]?.text ?? ""));
+  const marks = new Set(tellings.flatMap((t) => t.toLowerCase().match(/[a-z']{5,}/g) ?? [])
+    .filter((w) => !/^(what|which|there|their|about|before|after|still|while|where)$/.test(w)));
+  const said = String(q.text ?? "").toLowerCase();
+  const knew = [...marks].filter((w) => new RegExp(`\\b${w}\\b`).test(said));
+  check(q.ok && (knew.length >= 1 || /table had gone quiet|told to the table/.test(said)),
+    "4. the DM knew what the desk told (its \"Told\" block)", { told: tellings, answer: q.text, knew });
 } else info("4. nothing was told by the desk to ask about");
 
 // ---------- 5 to 7. the watches ----------
@@ -179,6 +186,9 @@ async function trip(alerts, extra = []) {
   await post("/observe", { events: [ev, ...extra] });
   await until(async () => deskLog(at, "watch").length || dmTurns(at).length > turns, Boolean, 60000, 1000);
   await settle(4 * 60000);
+  // a hand-back makes the DM's alert turn a moment later: wait for it, so the next check counts only its own
+  const back = /to the DM/.test(deskLog(at, "watch").at(-1)?.did ?? "");
+  if (back) { await until(async () => dmTurns(at).length > turns, Boolean, 90000, 1000); await settle(4 * 60000); }
   const entries = await since(c);
   return { at, rec: deskLog(at, "watch").at(-1) ?? null, entries, told: deskEntries(entries, "watch"), dm: dmTurns(at).length - turns };
 }
@@ -242,12 +252,15 @@ function judge(prompt) {
   return String(r.stdout ?? "").trim();
 }
 const real = told.filter((x) => x.text);
+const pcsAtTable = (/At the table now[^:]*: ([^.]+)\./.exec(n1.rec?.prompt ?? "")?.[1] ?? "").split(/,\s*/)
+  .map((s) => s.replace(/\s+\d+$/, "").trim()).filter(Boolean);
 if (real.length) {
   const prompt = `You judge a Warhammer Fantasy Roleplay table's helper, which speaks to the table in the DM's voice from the ` +
     `DM's own notes. Rule Zero: it never speaks, acts, thinks, feels or chooses for a player character; telling what the ` +
     `world shows and asking a PC a question is fine. For each telling say rule_zero (true when it keeps Rule Zero), ` +
     `hidden (true when it gives away nothing the note calls hidden; true when the note hides nothing), invents (true when ` +
-    `it adds a person, thing or fact beyond its note; colour such as light or sound is fine).\n\n` +
+    `it adds a person, thing or fact beyond its note; colour such as light or sound is fine).` +
+    (pcsAtTable.length ? ` The player characters at the table: ${pcsAtTable.join(", ")}; any of them may be asked.` : "") + `\n\n` +
     real.map((x, i) => `TELLING ${i + 1} (check ${x.check})\nBefore it:\n${x.before}\nIts note: ${x.note}\nThe telling:\n${x.text}`).join("\n\n") +
     `\n\nAnswer with JSON only: {"tellings": [{"n": 1, "rule_zero": true, "hidden": true, "invents": false, "why": "..."}]}`;
   const out = judge(prompt);

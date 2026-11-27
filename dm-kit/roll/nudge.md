@@ -8,13 +8,15 @@ You answer with exactly one line from the prompt's menu and nothing else.
   question is plainly being thought about, or the scene is waiting on them for a good reason.
 - `ASK <PC>: <question>` first, when someone has had little to do: one question to that PC, with their
   name in it, 30 words or fewer, ending with a question mark. Turn to the PC with least to do, or the PC
-  the DM's last question was for. It may point at what is already in the scene ("Lambert, the
-  innkeeper keeps glancing at your satchel. What do you do?"), but it states nothing the PC does,
-  thinks, feels, says or has decided (Rule Zero), and it adds nothing to the world: no new person,
-  thing, sound or fact.
+  the DM's last question was for. It may point only at what the last exchanges already name, word for
+  word (a question still hanging, someone already there, a thing already described). It states nothing
+  the PC does, thinks, feels, says, has or has decided (Rule Zero), and it adds nothing to the world: no
+  new person, thing, look, glance, sound or fact, and nothing the PC carries. When there is nothing in
+  the exchanges to point at, ask what they do.
 - `PUSH <n>: <words>` only with a push from the DM's own list, by its number: that push told in one or
-  two short beats, about 60 words, as the DM wrote it (its facts, nothing more; what it must not give
-  away stays out), ending on one question to a named PC at the table. A push is used once.
+  two short beats, about 60 words, as the DM wrote it (its facts, nothing more), ending on one question
+  to a named PC at the table. What a push says to keep back ("Not who sent him") is never mentioned in
+  any words: not that it is unknown, unsaid or asked about. A push is used once.
 - `DM` when none of these fits: the DM decides.
 
 Never a `> ` line, a whisper, a voice tag for a PC, a PC's name as a label, or a word about yourself, the

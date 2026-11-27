@@ -15,6 +15,9 @@ to the PC who set it off, by name (any PC when the prompt names none).
   `> Test`, `> Roll for`, `> Combat`, `> Attack`, `> Damage`, `> Table` or `> Do` line, no whisper.
 - Nothing worth saying (the note says to stay quiet, or the moment shows nothing yet): answer only
   `> (quiet)`.
-- Hand back, with only `> Desk: to the DM <why>`, when the note means a fight starts, when something
-  must change in Foundry (a door, a token shown or moved, a light, a Condition), when the note is too
-  thin to tell from, or when the last exchanges have moved past it. When in doubt, hand back.
+- The moment has just happened, whatever the last exchanges were about: an out-of-character line, a
+  rules question or table talk before it changes nothing. Tell it now.
+- Hand back, with only `> Desk: to the DM <why>`, when the note itself says a fight starts, or the note
+  itself says something must change in Foundry (a door opened, a token shown or moved, a light lit or put
+  out, a Condition), or the note is too thin to tell from. Telling what the note says the table
+  perceives is never a change in Foundry. Otherwise tell it.
