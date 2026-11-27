@@ -10,7 +10,8 @@ Dustin 2026-11-27 asked "are we using misfires", "are we using the offhand weapo
 "scatter mechanic for thrown weapons should be tested as well", "yes" to adding Surprise, and each time said "file it as future test".
 All are in ONE issue, #79 (https://github.com/Orkeosaurus/malus-dm-kit/issues/79). The Deathblow thread
 ("Turn on the Deathblow rule") adds its Deathblow and Shooting into Melee checks to the same issue.
-**Not queued, nothing built**: don't put it in the build queue unless Dustin says so.
+**Not queued, nothing built**: don't put it in the build queue unless Dustin says so. The filing thread was
+closed on his word ("yes", 2026-11-27).
 
 The rules, Core Rulebook (so nobody re-reads them):
 - **Misfire, p. 160:** only Blackpowder, Engineering or Explosive weapons, on a Fumble that is also an even
