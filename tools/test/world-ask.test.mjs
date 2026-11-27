@@ -98,6 +98,17 @@ test("ask history: by place, by year, by a word; each line with its source; how 
   assert.match(W.ask(data, st, cal, D0, ALT, { op: "history", year: 900 }).text, /^Nothing in the timeline in 900\.$/);
 });
 
+test("a long line is cut in its words, never in its source: it still ends with the book and page", () => {
+  const long = { book: "A Made-up Book With A Very Long Title Indeed, Volume the Second, Being the Companion", ref: "pp. 120-121, sidebar" };
+  const e = ev("e-long", { y: 1100 }, { name: "Aldorf" }, { what: "word ".repeat(80), say: "say ".repeat(60), src: [{ ...long, tier: 1 }] });
+  const data = base([e]);
+  const st = W.newWorld({ seed: "x", start: D0 });
+  const h = W.ask(data, st, cal, D0, ALT, { op: "history", place: "Aldorf" }).text.split("\n")[1];
+  assert.ok(h.length <= 240 && h.endsWith("pp. 120-121, sidebar]"), h);
+  const n = W.newsLine(e, D0, D0 + 2, data, ALT);
+  assert.ok(n.length <= 240 && n.endsWith("pp. 120-121, sidebar]"), n);
+});
+
 test("ask history and about: what happened since this world began is the past only once its news reached the party", () => {
   const data = base([ev("e-old", { y: 2400 }, { name: "Aldorf" }), ev("e-new", { y: 2512, m: 9, d: 14 }, { name: "Aldorf" })]);
   const st = W.newWorld({ seed: "x", start: D0 });

@@ -16,11 +16,30 @@
 // Timeline content stays out of the output (Dustin reviews none of it: spoilers): lines are matched and counted, and
 // only test events' words or ids are ever printed.
 // Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed.
-import { sleep, pass, fail, info, check, done, post, play, preflight, cast, activate } from "../fresh-conversation/lib.mjs";
+import { sleep, pass, fail, info, check, done, post, play, preflight, cast, activate, foundry } from "../fresh-conversation/lib.mjs";
 
 const NO_DM = process.argv.includes("--no-dm");
 const MODE = "tutorial";
-const { f, table } = await preflight();
+let { f, table } = await preflight();
+// The hidden login's page may have loaded before this push's module files reached the PC (the first PC step, 2026-11-27):
+// reload it once when the world timeline is not in it, and wait for the world and globalThis.MalusWorld.
+if (!(await f.ev("!!globalThis.MalusWorld?.build"))) {
+  info("the hidden login runs narrator module files from before the world timeline: reloading it");
+  const was = await f.ev("performance.timeOrigin").catch(() => null);
+  await f.ev("setTimeout(() => location.reload(), 100), 'reloading'").catch(() => {});
+  let up = false;
+  for (const end = Date.now() + 120000; Date.now() < end && !up; ) {
+    await sleep(2000);
+    const g = await foundry().catch(() => ({}));
+    if (!g.ev) continue;
+    try {
+      const r = await g.ev("({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready, world: !!globalThis.MalusWorld?.build })", 5000);
+      if (r.origin !== was && r.ready && r.world) { f = g; up = true; }
+    } catch { /* still loading */ }
+  }
+  if (!up) { fail("0. the hidden login reloaded with the world timeline in it"); done(); }
+  await sleep(4000);
+}
 const ev = (expr, ms) => f.ev(expr, ms);
 const call = async (args) => ev(`(async () => { const m = game.macros.getName("DM Helper"); if (!m) return "(no DM Helper macro)";
   try { return String(await m.execute({ args: ${JSON.stringify({ space: "sandbox", ...args })} }) ?? ""); } catch (e) { return "(threw: " + e.message + ")"; } })()`, 120000);
@@ -38,7 +57,7 @@ const loaded = await ev(`(async () => {
     health: globalThis.MalusWorld ? await globalThis.MalusWorld.health() : null };
 })()`);
 check(loaded.helper && loaded.events > 0 && loaded.module, `1a. deployed: the DM Helper asks the world, timeline.json holds ${loaded.events} events, world.js ${loaded.module}`, loaded);
-check(!loaded.health?.error, "1b. the world timeline runs in this window (the calendar anchored)", loaded.health);
+check(!!loaded.health && !loaded.health.error, "1b. the world timeline runs in this window (the calendar anchored)", loaded.health);
 const before = await campFlags();
 const was = table.active;
 if (!table.hub) { fail("0. the world has a sandbox scene"); done(); }
@@ -49,7 +68,7 @@ try {
   const today = await call({ action: "world", op: "today" });
   info(today);
   const m = today.match(/^World timeline: (.+?) by its calendar;.*Calendaria says (.+)\.$/);
-  check(m && m[2].includes(m[1]), "1c. the timeline's calendar and Calendaria give the same date", today);
+  check(m && m[2].replace(/,/g, "").includes(m[1].replace(/,/g, "")), "1c. the timeline's calendar and Calendaria give the same date", today);
 
   // ---------- check 1: the past of Altdorf names Core p. 272 ----------
   const h = await call({ action: "world", op: "history", place: "Altdorf", year: -500, y2: 100, max: 20 });

@@ -243,17 +243,22 @@ function cut(s, n) {
   return `${t.slice(0, t.lastIndexOf(" ") > n * 0.6 ? t.lastIndexOf(" ") : t.length)}…`;
 }
 const src = (e) => { const s = (e.src ?? [])[0]; return s ? `[${s.book} ${s.ref}]` : ""; };
+const WHOLE = Infinity;   // a part never cut: the source, so that every line ends with its book and page
 function fit(head, parts, max = LINE_MAX) {
-  // parts: [[text, minimum]] cut from the longest first until the line fits
-  let line = head + parts.map((p) => p[0]).join("");
-  if (line.length <= max) return line;
+  // parts: [[text, minimum]] cut from the most room first until the line fits; if the minimums leave it too long,
+  // every part but a WHOLE one may go below its minimum
+  const len = (ps) => (head + ps.map((p) => p[0]).join("")).length;
+  if (len(parts) <= max) return head + parts.map((p) => p[0]).join("");
   const ps = parts.map((p) => [...p]);
-  for (let guard = 0; guard < 8 && (head + ps.map((p) => p[0]).join("")).length > max; guard++) {
-    const over = (head + ps.map((p) => p[0]).join("")).length - max;
-    let k = -1, best = 0;
-    ps.forEach((p, i) => { const room = p[0].length - p[1]; if (room > best) { best = room; k = i; } });
-    if (k < 0) break;
-    ps[k][0] = cut(ps[k][0], Math.max(ps[k][1], ps[k][0].length - over));
+  for (const floor of [false, true]) {
+    if (floor) ps.forEach((p) => { if (p[1] !== WHOLE) p[1] = 0; });
+    for (let guard = 0; guard < 8 && len(ps) > max; guard++) {
+      const over = len(ps) - max;
+      let k = -1, best = 0;
+      ps.forEach((p, i) => { const room = p[0].length - p[1]; if (room > best) { best = room; k = i; } });
+      if (k < 0) break;
+      ps[k][0] = cut(ps[k][0], Math.max(ps[k][1], ps[k][0].length - over));
+    }
   }
   return (head + ps.map((p) => p[0]).join("")).slice(0, max);
 }
@@ -265,17 +270,17 @@ export function newsLine(e, d, today, data, party) {
   const from = sp.sky ? "in the sky" : sp.far ? `from ${sp.name ?? sp.far}, far away`
     : m < 1 ? "from here" : `from ${Math.round(m)} miles ${compass(party, sp.at)}`;
   return fit(`World news (${e.id}, ${age} day${age === 1 ? "" : "s"} old, ${from}): `,
-    [[`People say: "${e.say ?? ""}" `, 30], [`GM truth: ${e.what ?? ""} `, 60], [src(e), 0]]);
+    [[`People say: "${e.say ?? ""}" `, 30], [`GM truth: ${e.what ?? ""} `, 60], [src(e), WHOLE]]);
 }
 export function comingLine(e, d, today, data, party) {
   const sp = spotOf(e.where, data);
   const m = milesTo(data, sp, party), k = d - today;
   const at = m < 1 ? `here${placeText(sp)}` : `${Math.round(m)} miles ${compass(party, sp.at)}${placeText(sp)}`;
   return fit(`World, coming in ${k} day${k === 1 ? "" : "s"}, ${at} (${e.id}): `,
-    [[`${e.what ?? ""}`, 60], [e.signs ? ` Signs: ${e.signs}` : "", 0], [` ${src(e)}`, 0]]);
+    [[`${e.what ?? ""}`, 60], [e.signs ? ` Signs: ${e.signs}` : "", 0], [` ${src(e)}`, WHOLE]]);
 }
-export const hereLine = (e, data) => fit(`World, today, here (${e.id}): `, [[`${e.what ?? ""} `, 60], [src(e), 0]]);
-export const anniversaryLine = (e) => fit(`On this day in ${e.when.y}: `, [[`${e.what ?? ""} `, 60], [src(e), 0]]);
+export const hereLine = (e, data) => fit(`World, today, here (${e.id}): `, [[`${e.what ?? ""} `, 60], [src(e), WHOLE]]);
+export const anniversaryLine = (e) => fit(`On this day in ${e.when.y}: `, [[`${e.what ?? ""} `, 60], [src(e), WHOLE]]);
 
 // ---------- one stretch of days: what reaches the party (decisions 4, 5, 12, 14) ----------
 // -> {lines: [string], state: the new state (a copy), held: n}
@@ -348,7 +353,7 @@ export function days(data, state0, cal, from, to, party) {
     const e = ev.get(id);
     if (e.end && P.happens.has(id) && P.days[id] > from && P.days[id] <= to && !state.ended) {
       state.ended = P.days[id];
-      out.push({ t: P.days[id], s: fit(`World: the world has ended (${e.id}). `, [[`${e.what ?? ""} `, 60], [src(e), 0]]), big: 100 });
+      out.push({ t: P.days[id], s: fit(`World: the world has ended (${e.id}). `, [[`${e.what ?? ""} `, 60], [src(e), WHOLE]]), big: 100 });
     }
   }
   let lines = out.map((o) => o.s), held = queue.filter((id) => !told.has(id)).length;
@@ -424,7 +429,7 @@ export function history(data, state, cal, today, q = {}) {
     if (!at && !byName.length) note = ` (no place called ${q.place} in the timeline)`;
   }
   pool.sort((a, b) => P.days[b.id] - P.days[a.id]);
-  const lines = pool.slice(0, max).map((e) => fit(`${yearText(e.when)} (${e.id}): `, [[`${e.what ?? ""} `, 60], [src(e), 0]]));
+  const lines = pool.slice(0, max).map((e) => fit(`${yearText(e.when)} (${e.id}): `, [[`${e.what ?? ""} `, 60], [src(e), WHOLE]]));
   return { lines, more: Math.max(0, pool.length - max), note };
 }
 export function yearText(w) {
