@@ -549,3 +549,62 @@ test("the players' scene: the one most players view, else the active one (hand.j
   finally { delete globalThis.MalusHand; }
   assert.equal(N.playersSceneNow(), sc);
 });
+
+// Review fixes (Build 2): Foundry merges a flag update, so a mock that merges as Foundry does, "-=" keys included
+function foundryMerge(td) {
+  const merge = (into, ch) => {
+    for (const [k, v] of Object.entries(ch)) {
+      if (k.startsWith("-=")) { delete into[k.slice(2)]; continue; }
+      if (v && typeof v === "object" && !Array.isArray(v) && into[k] && typeof into[k] === "object" && !Array.isArray(into[k])) merge(into[k], v);
+      else into[k] = structuredClone(v);
+    }
+    return into;
+  };
+  td.setFlag = async (s, k, v) => { td.flags[s] ??= {}; merge(td.flags[s], { [k]: v }); return td; };
+  return td;
+}
+
+test("a new routine keeps nothing of the old one's, as Foundry's merging flag update would", async () => {
+  const { sc } = world();
+  const td = foundryMerge(T(sc, "tk"));
+  game.time.worldTime = 10 * 3600;
+  await N.runLine("npc", { text: "> NPC: Innkeeper, at 11:30 to the cellar, then counting barrels" }, { scene: sc });
+  assert.equal(N.stateOf(td).routine.then, "counting barrels");
+  await N.runLine("npc", { text: "> NPC: Innkeeper, at 12:00 to the kitchen" }, { scene: sc });
+  assert.equal(N.stateOf(td).routine.to, "the kitchen");
+  assert.equal(N.stateOf(td).routine.then, undefined, "no 'then' left from the old step");
+  await N.runLine("npc", { text: "> NPC: Innkeeper, follows Ada" }, { scene: sc });
+  assert.deepEqual(Object.keys(N.stateOf(td).routine).sort(), ["kind", "name", "set", "who"]);
+});
+
+test("a hireling with a routine of its own, told to follow its employer, drops it and follows again", async () => {
+  const { sc } = world();
+  helperJournal([{ id: "h1", name: "Innkeeper", status: "employed", employer: "Ada Brandt", actorId: "k" }]);
+  T(sc, "tk").actorLink = true;
+  await N.runLine("npc", { text: "> NPC: Innkeeper, beat the gate, the well" }, { scene: sc });
+  assert.equal(N.routineOf(T(sc, "tk")).kind, "beat");
+  const said = await N.setState(sc, "Innkeeper", { routine: { kind: "follow", who: "Ada" } });
+  assert.equal(N.stateOf(T(sc, "tk")).routine ?? null, null);
+  assert.deepEqual(N.routineOf(T(sc, "tk")), { kind: "follow", who: "tp", name: "Ada Brandt", hire: true });
+  assert.match(said.text, /follows Ada Brandt \(hireling\)/);
+});
+
+test("follows The Ferryman: a token whose name starts with 'The' is found", async () => {
+  const { sc } = world();
+  T(sc, "t3").name = "The Ferryman";
+  assert.equal(await N.runLine("npc", { text: "> NPC: Innkeeper, follows The Ferryman" }, { scene: sc }), "ok");
+  assert.equal(N.stateOf(T(sc, "tk")).routine.who, "t3");
+});
+
+test("a hireling the DM moves to its employer goes on following it; one that waited follows again", async () => {
+  const { sc } = world();
+  helperJournal([{ id: "h1", name: "Innkeeper", status: "employed", employer: "Ada Brandt", actorId: "k" }]);
+  T(sc, "tk").actorLink = true;
+  await N.afterMove(T(sc, "tk"), {}, { by: "dm", to: { near: "tp" } });
+  assert.equal(N.stateOf(T(sc, "tk"))?.stay ?? null, null);
+  await N.afterMove(T(sc, "tk"), {}, { by: "dm", to: "the bar" });
+  assert.equal(N.stateOf(T(sc, "tk")).stay, true);
+  await N.afterMove(T(sc, "tk"), {}, { by: "dm", to: "Ada" });
+  assert.equal(N.stateOf(T(sc, "tk")).stay ?? null, null, "moved to Ada: it follows her again");
+  assert.equal(N.routineOf(T(sc, "tk")).hire, true);
+});

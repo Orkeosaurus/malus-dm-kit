@@ -233,6 +233,8 @@ async function timed(a) {
   m %= 24 * 60;
   const hh = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   out.hh = hh;
+  // a step set over another keeps nothing of the first (Foundry merges a flag update; npc.js writes "-=" keys)
+  out.first = await P.line(a.T, `> NPC: zz Walker, at ${hh} out by the inn door`);
   out.line = await P.line(a.T, `> NPC: zz Walker, at ${hh} to yard by the inn door, then sweeping the step`);
   out.routine = N.stateOf(wk())?.routine ?? null;
   out.pass = await P.DH({ action: "pass", minutes: 5 });
@@ -363,6 +365,8 @@ try {
   if (M.error) check("the timed step", false, M.error);
   else {
     check(`> NPC: zz Walker, at ${M.hh} to the yard sets a timed step`, M.line === "ok" && M.routine?.kind === "at" && Number.isFinite(M.routine?.due), `${M.line}; ${JSON.stringify(M.routine)}`);
+    check("a step set over another keeps nothing of the first (no \"by\" left)", M.first === "ok" && M.routine?.to !== "out" && !("by" in (M.routine ?? {})),
+      `${M.first}; ${JSON.stringify(M.routine)}`);
     check("the clock passing the hour walks it there, sets its doing and spends the step", M.done.ok && M.done.yards != null && M.done.yards <= 4,
       `${JSON.stringify(M.done)}; pass: ${String(M.pass).split("\n")[0]}`);
     const dg = await bridge("/digest", { mode: "tutorial", clear: true });

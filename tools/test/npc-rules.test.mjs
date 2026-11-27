@@ -423,3 +423,18 @@ test("rosterLine: the routine, a fight's stop and the age of a state", () => {
   assert.equal(R.rosterLine({ ...base, doing: "leaning on his spear", next: "", stopped: "walks a beat: the gate, the well", age: "2 days ago" }),
     "Watchman: the yard, 9 yd from Miri. Doing: leaning on his spear. Routine stopped by the fight (was: walks a beat: the gate, the well). Set 2 days ago.");
 });
+
+test("a name with ', at 3' in it is not a timed step; a timed step is 'at <time> to|out'", () => {
+  assert.equal(R.parseNpcLine("> NPC: Bandit, at 2 o'clock of the cart, doing waiting").who, "Bandit, at 2 o'clock of the cart");
+  assert.equal(R.parseNpcLine("> NPC: Guard, at 3 yards from the gate"), null);
+  assert.equal(R.parseNpcLine("> NPC: Marta, at 23:00 to the cellar").routine.kind, "at");
+  assert.equal(R.parseNpcLine("> NPC: Marta, at 7 am, to the kitchen").routine.hour, 7);
+  assert.equal(R.parseNpcLine("> NPC: Marta, at midnight out by the back door").routine.by, "the back door");
+});
+
+test("the age words round up into the next unit, never '60 minutes' or '24 hours'", () => {
+  assert.equal(R.spanWords(3570), "1 hour");
+  assert.equal(R.spanWords(86000), "1 day");
+  assert.equal(R.spanWords(3 * 3600 + 100), "3 hours");
+  assert.equal(R.spanWords(90), "2 minutes");
+});

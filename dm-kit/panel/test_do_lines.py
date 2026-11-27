@@ -89,6 +89,10 @@ class TestNpcAndMoveLines(unittest.TestCase):
             self.assertEqual(DL.parse(f"> NPC: {body}", REG), {"form": "npc", "args": {"text": f"> NPC: {body}"}}, body)
         p = DL.parse("> NPC: Marta Holz, later", REG)
         self.assertIn("follows", p["error"])
+        # a timed step is "at <time> to|out": a name with ", at 3 yards" in it is not one (review fix)
+        p = DL.parse("> NPC: Guard, at 3 yards from the gate", REG)
+        self.assertIn("at 23:00 to", p["error"])
+        self.assertEqual(DL.parse("> NPC: Marta Holz, at 23:00, to the cellar", REG)["form"], "npc")
 
     def test_a_line_with_no_shape_fails_here(self):
         p = DL.parse("> NPC: Marta Holz", REG)

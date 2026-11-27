@@ -322,7 +322,8 @@ const clean = (line) => String(line ?? "").replace(/[*_`]/g, "").trim();
 // "at 23:00 to <place>[, then <doing>]" (or "at 23:00 out[ by <way in>]") | "stop" (routine: null). A routine part that
 // cannot be read is {kind: "bad", words, why}: npc.js answers why and sets nothing.
 export const NPC_LINE = /^>\s*NPC\s*:\s*(.+)$/i;
-const NPC_PART = /,\s*(?:(?:doing|next|when|follows?|following|beat|stops?)\b|at\s+(?:\d|midnight\b|noon\b))/i;
+// a timed step is "at <time> to|out": ", at 3 yards from the gate" in a name is not one
+const NPC_PART = /,\s*(?:(?:doing|next|when|follows?|following|beat|stops?)\b|at\s+(?:\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?|midnight|noon|midday)\s*,?\s*(?:(?:goes|walks)\s+)?(?:to|out)\b)/i;
 export function parseNpcLine(line) {
   const m = clean(line).match(NPC_LINE);
   if (!m) return null;
@@ -402,9 +403,12 @@ export function spanWords(secs, day = 86400) {
   const s = Math.max(0, num(secs));
   const n = (v, w) => `${v} ${w}${v === 1 ? "" : "s"}`;
   if (s < 60) return "moments";
-  if (s < 3600) return n(Math.round(s / 60), "minute");
-  if (s < day) return n(Math.round(s / 3600), "hour");
-  return n(Math.round(s / day), "day");
+  // rounded first, so 59 min 40 s reads "1 hour", not "60 minutes"
+  const mins = Math.round(s / 60);
+  if (mins < 60) return n(mins, "minute");
+  const hours = Math.round(s / 3600);
+  if (hours < Math.round(day / 3600)) return n(hours, "hour");
+  return n(Math.max(1, Math.round(s / day)), "day");
 }
 export const agoWords = (secs, day) => (num(secs) < 60 ? "just now" : `${spanWords(secs, day)} ago`);
 export const AGE_SHOWN = 3600;              // a state older than an hour of game time shows its age in the roster

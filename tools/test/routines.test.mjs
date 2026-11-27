@@ -129,7 +129,7 @@ test("follow and beat wait while the game is paused, and walk on the players' ma
   assert.equal(calls.length, 0, "nobody is on that map");
 });
 
-test("beat: spot to spot in order with a pause at each; a spot it cannot reach stops the beat and tells the DM once", async () => {
+test("beat: spot to spot in order with a pause at each; a spot it cannot reach is tried again, and after three tries the beat stops and tells the DM once", async () => {
   RT.reset();
   const { sc } = world();
   await routine(T(sc, "tw"), { kind: "beat", spots: ["the gate", "the well"] });
@@ -143,7 +143,17 @@ test("beat: spot to spot in order with a pause at each; a spot it cannot reach s
   await settle(await RT.tick(t0 + 2 * RT.PAUSE_MS + 200));
   assert.equal(calls.at(-1).to, "the gate", "and round again");
   answer = () => "Watchman stays where it is: the cellar door is locked.";
-  await settle(await RT.tick(t0 + 3 * RT.PAUSE_MS + 300));
+  const t1 = t0 + 3 * RT.PAUSE_MS + 300;
+  await settle(await RT.tick(t1));
+  assert.equal(calls.at(-1).to, "the well");
+  assert.equal(N.stateOf(T(sc, "tw")).routine.kind, "beat", "a door shut for a moment does not end the beat");
+  assert.equal(said.length, 0);
+  await settle(await RT.tick(t1 + 1000));
+  assert.equal(calls.filter((c) => c.to === "the well").length, 2, "not again before RETRY_MS");
+  await settle(await RT.tick(t1 + RT.RETRY_MS + 100));
+  assert.equal(N.stateOf(T(sc, "tw")).routine.kind, "beat");
+  await settle(await RT.tick(t1 + 2 * RT.RETRY_MS + 200));
+  assert.equal(calls.filter((c) => c.to === "the well").length, 1 + RT.TRIES);
   assert.equal(N.stateOf(T(sc, "tw")).routine ?? null, null);
   assert.equal(said.length, 1);
   assert.match(said[0][0], /^Watchman's beat stopped: it could not walk to the well \(Watchman stays where it is: the cellar door is locked\)\. It stands where it is\.$/);
@@ -242,4 +252,47 @@ test("the DM changing a beat walker's state starts its beat afresh", async () =>
   const jobs = RT.beatJobs(sc, t0 + 1000);
   assert.equal(jobs.length, 1);
   assert.equal(jobs[0].spot, "the well");
+});
+
+test("a timed step that cannot go is tried again RETRY_MS later and spent after three tries, with one line", async () => {
+  RT.reset();
+  const { sc } = world();
+  game.time.worldTime = 23 * 3600 + 60;
+  await routine(T(sc, "tk"), { kind: "at", hour: 23, minute: 0, to: "the cellar", due: 23 * 3600 });
+  answer = () => "no Scene Maker macro";
+  const t0 = 1e6;
+  await settle(await RT.tick(t0));
+  assert.equal(N.stateOf(T(sc, "tk")).routine.kind, "at", "not spent on a failure that may pass");
+  assert.equal(said.length, 0);
+  await settle(await RT.tick(t0 + 1000));
+  assert.equal(calls.length, 2, "one walk and its forced try; not again before RETRY_MS");
+  answer = null;
+  await settle(await RT.tick(t0 + RT.RETRY_MS + 100));
+  assert.equal(N.stateOf(T(sc, "tk")).routine, null, "it went the second time");
+  assert.deepEqual(said, [["Timed step (23:00): Innkeeper went to the cellar.", "campaign"]]);
+  RT.reset(); said = []; calls = [];
+  await routine(T(sc, "tw"), { kind: "at", hour: 23, minute: 0, to: "the cellar", due: 23 * 3600 });
+  answer = () => "no Scene Maker macro";
+  for (let i = 0; i < RT.TRIES; i++) await settle(await RT.tick(t0 + i * (RT.RETRY_MS + 100)));
+  assert.equal(N.stateOf(T(sc, "tw")).routine, null, "spent after three tries");
+  assert.deepEqual(said, [["Timed step (23:00): Watchman could not go (no Scene Maker macro). It stays where it was; the step is spent.", "campaign"]]);
+});
+
+test("a follow walk that failed is tried again RETRY_MS later while the followed token stands still", async () => {
+  RT.reset();
+  const { sc } = world();
+  await routine(T(sc, "tw"), { kind: "follow", who: "tp" });
+  const t0 = 1e6;
+  RT.followJobs(sc, t0);
+  answer = () => "Watchman stays where it is: the cellar door is locked.";
+  await settle(await RT.tick(t0 + 1100));
+  assert.equal(calls.length, 1);
+  await settle(await RT.tick(t0 + 3000));
+  assert.equal(calls.length, 1, "not again at once");
+  answer = null;
+  await settle(await RT.tick(t0 + 1100 + RT.RETRY_MS + 100));
+  assert.equal(calls.length, 2, "again, though the PC has not moved");
+  assert.equal(T(sc, "tw").x, 100);
+  await settle(await RT.tick(t0 + 2 * RT.RETRY_MS + 3000));
+  assert.equal(calls.length, 2, "beside it now: no more walks");
 });

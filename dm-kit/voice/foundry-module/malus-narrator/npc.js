@@ -34,6 +34,7 @@ export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
 const POST_MS = 2000;
 const lc = (s) => String(s ?? "").trim().toLowerCase();
+const bare = (s) => lc(s).replace(/^the\s+/, "");   // "The Ferryman" and "Ferryman" name the same token
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const G = () => globalThis.game;
 const tableGM = () => (G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM)?.isSelf;
@@ -44,9 +45,18 @@ const yardsPerPx = (scene) => num(scene?.grid?.distance, 2) / num(scene?.grid?.s
 export const stateOf = (td) => td?.getFlag?.("world", FLAG) ?? td?.flags?.world?.[FLAG] ?? null;
 // Foundry merges a flag's object into the one stored, so a key left out stays: each key the new state drops is
 // written as null (every reader takes null as unset)
+// Foundry merges a flag update into what is there, so a key the new state drops is written null, and a nested object
+// (a routine) loses the keys the old one had and the new one lacks by Foundry's "-=" deletion keys.
+const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 export function writeState(td, next) {
-  const out = { ...next };
-  for (const k of Object.keys(stateOf(td) ?? {})) if (out[k] === undefined) out[k] = null;
+  const old = stateOf(td) ?? {}, out = { ...next };
+  for (const k of Object.keys(old)) {
+    if (out[k] === undefined) out[k] = null;
+    else if (plain(old[k]) && plain(out[k])) {
+      const gone = Object.keys(old[k]).filter((j) => !j.startsWith("-=") && out[k][j] === undefined);
+      if (gone.length) out[k] = { ...out[k], ...Object.fromEntries(gone.map((j) => [`-=${j}`, null])) };
+    }
+  }
   return td.setFlag("world", FLAG, out);
 }
 export const isGone = (td) => !!stateOf(td)?.gone;
@@ -119,6 +129,15 @@ export function hirelingOf(td) {
   const list = (helperJournal(td.parent)?.getFlag?.("world", "dmHelperLedger") ?? []).filter((h) => h?.status === "employed");
   return list.find((h) => td.actorLink && h.actorId && h.actorId === td.actorId)
     ?? list.find((h) => !td.actorLink && lc(h.name) && lc(td.name) === lc(h.name)) ?? null;
+}
+// A move's to names the hireling's employer: {near: its token's id or name}, or its name (a PC by its first name too)
+function movedToEmployer(td, h, to) {
+  const emp = employerToken(td, h);
+  if (!emp || to == null) return false;
+  const words = typeof to === "object" ? String(to.near ?? "") : String(to).replace(/^(?:beside|next\s+to|near|by)\s+/i, "");
+  if (words === emp.id) return true;
+  const w = bare(words);
+  return !!w && [emp.name, emp.actor?.name, pcName(emp)].some((n) => bare(n) === w || bare(n).startsWith(`${w} `));
 }
 // The employer's token on the hireling's map (a PC's token by the employer's name), or null
 export function employerToken(td, h = hirelingOf(td)) {
@@ -272,14 +291,16 @@ export async function afterMove(td, plan, a = {}) {
     const r = await setState(td.parent, td.name, { doing: a.doing }, { by, tokens: [td] });
     if (!r.ok) said.push(r.text);
   } else if (by !== "routine") {
-    // the DM moved it (Build 2): a follow or a beat ends; a hireling waits there until "follows" again (R2-5). A move
-    // in a fight is the fight's, and leaves a hireling to follow again after it.
+    // the DM moved it (Build 2): a follow or a beat ends; a hireling waits there until "follows" again (R2-5), unless
+    // it was moved to its employer, which has it follow again. A move in a fight is the fight's, and leaves a hireling
+    // to follow again after it.
     const st = stateOf(td) ?? {};
     const ends = st.routine && ["follow", "beat"].includes(st.routine.kind);
-    const stay = !plan.fight && !fightOn(td.parent) && !st.stay && !!hirelingOf(td);
-    if (ends || stay) {
-      const { routine, stopped, ...rest } = st;
-      await writeState(td, { ...rest, ...(ends ? {} : routine ? { routine } : {}), ...(stay ? { stay: true } : {}) });
+    const h = !plan.fight && !fightOn(td.parent) ? hirelingOf(td) : null, toEmp = !!h && movedToEmployer(td, h, a.to);
+    const stay = !!h && !toEmp && !st.stay, unstay = toEmp && !!st.stay;
+    if (ends || stay || unstay) {
+      const { routine, stopped, stay: was, ...rest } = st;
+      await writeState(td, { ...rest, ...(ends ? {} : routine ? { routine } : {}), ...(stay || (was && !unstay) ? { stay: true } : {}) });
     }
   }
   noteBy(td.id, by);
@@ -436,9 +457,9 @@ export async function setState(scene, who, patch = {}, { by = "dm", tokens: give
   let routine = patch.routine, target = null;
   if (routine?.kind === "bad") return { ok: false, text: routine.why };
   if (routine?.kind === "follow") {
-    const want = lc(routine.who), others = [...(scene?.tokens ?? [])].filter((t) => !isGone(t) && !tds.some((x) => x.id === t.id));
-    target = others.find((t) => lc(t.name) === want) ?? others.find((t) => lc(pcName(t)) === want)
-      ?? others.find((t) => lc(t.name).startsWith(want)) ?? null;
+    const want = bare(routine.who), others = [...(scene?.tokens ?? [])].filter((t) => !isGone(t) && !tds.some((x) => x.id === t.id));
+    target = others.find((t) => bare(t.name) === want) ?? others.find((t) => bare(pcName(t)) === want)
+      ?? others.find((t) => bare(t.name).startsWith(want)) ?? null;
     if (!target) return { ok: false, text: `no token "${routine.who}" on "${scene?.name ?? "the map"}" to follow` };
     routine = { kind: "follow", who: target.id, name: isPCToken(target) ? pcName(target) : target.name };
   }
@@ -451,7 +472,8 @@ export async function setState(scene, who, patch = {}, { by = "dm", tokens: give
     // outside a fight, and it waits where it is
     const h = by === "dm" ? hirelingOf(p.td) : null;
     if (h) {
-      if (routine?.kind === "follow" && employerToken(p.td, h)?.id === routine.who) { delete own.routine; own.stay = false; }
+      // (any routine of its own is dropped: its following is the computed one, routineOf)
+      if (routine?.kind === "follow" && employerToken(p.td, h)?.id === routine.who) { own.routine = null; own.stay = false; }
       else if (routine === null || (routine === undefined && !fight && String(patch.doing ?? "").trim())) own.stay = true;
       else if (routine) own.stay = false;
     }

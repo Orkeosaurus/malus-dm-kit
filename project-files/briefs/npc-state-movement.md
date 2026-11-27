@@ -688,15 +688,22 @@ until Dustin says to bin it (`--cleanup`). World backups: `Backups\malus-world-c
   nobody looks at has nobody to follow) and **follow waits while paused** as a beat does. A follower walks once its
   target has stood still a second and is more than two yards off, to the Scene Maker's `{near: <id>}` (placement now
   takes a token's id there), and not again until the target moves. One walk at a time per token.
-- **A timed step is once**, spent before it walks (so a slow walk never runs it twice): a walk with players on the
-  map, else `force: true`; a walk that fails is put there with why. Its one digest line goes by `DMHelperWatch.say`:
+- **A timed step is once**: a walk with players on the map, else `force: true`; a walk that fails is put there with
+  why. It is spent once it went. Its one digest line goes by `DMHelperWatch.say`:
   `Timed step (23:00): <name> went to <place>; doing <then>.`
+- **A failed routine walk is tried again** (review fix): a follow, a beat's spot or a timed step that the Scene
+  Maker refuses (a door shut for a moment, no Scene Maker macro yet after F5) goes again 15 s later. A beat's spot
+  or a timed step that fails three times running is given up, and the DM's digest says so once.
+- **A new routine keeps nothing of the old one's** (review fix): Foundry merges a flag update, so `writeState`
+  removes the old routine's extra keys with `-=` keys. A hireling told to follow its employer drops any routine of
+  its own; a `> Move:` to its employer leaves it following. `follows The Ferryman` finds "The Ferryman". A timed
+  step part is `at <time> to|out` (a name with ", at 3 yards" in it is not one).
 - **Routine walks are the Scene Maker's `move` with `by: "routine"`**: `watch.js` stamps them by the DM Helper with
   `routine: true` and posts one only when it trips a watch; `watch.py` leaves them out of the digest's lines;
   `roster.py` counts "routine" like "dm" (no news) and "fight" as news.
 - **A hireling's following is computed, never stored** (`npc.js` `routineOf`): an employed hireling (the wage ledger,
   by its linked actor, else by name) on a map with its employer's token follows it, unless `stay`. `stay` is set by a
-  `> Move:` or a `doing` of the DM's outside a fight, and by `stop`; `follows <employer>` clears it. In a fight it only
+  `> Move:` (not one to its employer) or a `doing` of the DM's outside a fight, and by `stop`; `follows <employer>` clears it. In a fight it only
   waits (no stop note): it follows again after. `wages employ` says so in its answer.
 - **`> Move:` lines answer quietly**: the Scene Maker's `move` with `quiet` answers "ok", or "ok: " with only the facts
   the DM must know (Advantage moved, a spot the map lacked), never the walk itself (Build 1 sent every walk's words to

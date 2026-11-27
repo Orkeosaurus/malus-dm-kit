@@ -864,10 +864,12 @@ Code keeps what each NPC on the map is doing and walks them, so the story and th
   players are there, else put there; your digest gets one line), `stop`. `> NPC: Watchman, beat the gate,
   the well`. Follow and beat walk on the players' map only, never onto another. A routine's walks are no news
   to you; the roster says `Routine: ...`. Your own `doing` or `> Move:` for that NPC ends a follow or a beat.
+  A beat spot or a timed step it cannot reach is tried again; after three tries your digest says it stopped.
 - **A fight stops every routine on its map**: the roster says `Routine stopped by the fight (was: ...)`.
   Afterwards, set again only what still makes sense.
 - **A hireling follows its employer by itself** on a map they share, outside a fight. A `> Move:` or a
-  `doing` of yours makes it wait there; `> NPC: <hireling>, follows <employer>` starts it again.
+  `doing` of yours makes it wait there (a `> Move:` to its employer does not); `> NPC: <hireling>, follows
+  <employer>` starts it again.
 - **People who left.** A named person (a card, or a hireling) whom `> Move: ... out` takes off a map is
   remembered: `status` lists them under "Away" with how long ago, and a later `cast` of them anywhere
   answers `Last known: ...`. `people {op: "list"}` lists them all; `{op: "forget", name}` drops one.
