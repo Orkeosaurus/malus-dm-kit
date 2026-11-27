@@ -104,7 +104,7 @@ async function login(name) {
   if (!id) return { error: `no user "${name}" in the world` };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "malus-looks-test-"));
   const port = PORTS[name];
-  const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--mute-audio",
+  const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--mute-audio", "--autoplay-policy=no-user-gesture-required",
     "--window-size=1280,800", "--no-first-run", "--no-default-browser-check", `${FOUNDRY}/join`], { stdio: "ignore", detached: false });
   browsers.push({ child, dir, port });
   const pageAt = async (prefix) => {
@@ -162,7 +162,7 @@ const CLOSE = (id) => `(async () => { for (const a of [...(foundry.applications.
   if (a.document?.getFlag?.("world", "handout")?.id === ${JSON.stringify("sandbox-" + id)}) await a.close(); return true; })()`;
 const view = (page, uuid, show = false) => evaluate(page, `globalThis.MalusPapers.run("view", { uuid: ${JSON.stringify(uuid)}, show: ${show} })`, 20000)
   .catch((e) => ({ error: e.message }));
-const run = (page, r, args) => evaluate(page, `globalThis.MalusPapers.run(${JSON.stringify(r)}, ${JSON.stringify(args ?? {})})`, 30000)
+const run = (page, r, args, ms = 30000) => evaluate(page, `globalThis.MalusPapers.run(${JSON.stringify(r)}, ${JSON.stringify(args ?? {})})`, ms)
   .catch((e) => ({ error: e.message }));
 const messages = (page) => evaluate(page, "game.messages.size", 5000).catch(() => null);
 
@@ -205,7 +205,7 @@ try {
   const where = hub ? String(await claude(`(async () => { const m = game.macros.getName("Scene Maker"); const a = { action: "where", place: ${JSON.stringify(hub.name)} }; return String(await m.execute({ args: a, ...a })); })()`, 30000)) : "";
   const way = (/^Ways in:\s*([^\[,]+?)\s*\[/m.exec(where) ?? [])[1] ?? null;
   info(`0. the hub is "${hub?.name}"; its first way in is ${way ? `"${way}"` : "none named (the pin goes at yards)"}`);
-  const tmap = await claude(`(async () => { const ch = await globalThis.MalusTravel.loadChain(); const m = ch.maps.find((x) => Array.isArray(x.m)); return m ? m.title : null; })()`, 30000);
+  const tmap = await claude(`(async () => { const ch = await globalThis.MalusTravel.loadChain(); const m = ch.maps.find((x) => Array.isArray(x.m) && x.kind === "region") ?? ch.maps.find((x) => Array.isArray(x.m)); return m ? m.title : null; })()`, 30000);
   info(`0. the map piece is cut from "${tmap}"; the foreign tongue is ${foreign[1]}`);
   const load = (k) => { const src = JSON.parse(fs.readFileSync(path.join(HERE, "papers3", `${k}.json`), "utf8")); src.title = `${src.title} (test ${RUN})`; return src; };
   for (const k of ["note", "ledger", "page", "letter"]) write(k, load(k));
@@ -248,9 +248,14 @@ try {
   check(!!jb && jb.lines.length === 0, "19. its journal is made and it popped up for nobody (no chat line)", jb?.lines);
   const onHub = await claude(`(() => { const s = game.scenes.get(${JSON.stringify(hub?.id)}); return s ? s.notes.filter((n) => n.getFlag("world", "paperPin")?.id === ${JSON.stringify(SID("bill"))}).map((n) => ({ x: n.x, y: n.y, entry: n.entryId, gone: !!n.getFlag("world", "paperPin").gone, global: n.global })) : null; })()`);
   check(onHub?.length === 1 && !onHub[0].gone && onHub[0].entry, "19. its marker is on the hub", onHub);
+  // the check is for a login whose notes switch is off (Foundry's default); this test login's may be on (PC step
+  // 2026-11-27: it read true, kept per user), so it is set off for the check and put back after
+  const wasToggled = await evaluate(a.page, `game.settings.get("core", "notesDisplayToggle")`, 5000).catch(() => null);
+  if (wasToggled) { info(`19. ${A}'s notes switch was on: set off for this check, put back after`); await evaluate(a.page, `game.settings.set("core", "notesDisplayToggle", false).then(() => true)`, 10000).catch(() => null); await sleep(1500); }
   const pa = await run(a.page, "pins", { scene: hub?.name, open: SID("bill") });
+  if (wasToggled) await evaluate(a.page, `game.settings.set("core", "notesDisplayToggle", true).then(() => true)`, 10000).catch(() => null);
   const mine = (pa?.pins ?? []).find((p) => p.paper === SID("bill"));
-  check(pa?.toggled === false, `19. ${A}'s notes switch is untouched (off)`, pa?.toggled);
+  check(pa?.toggled === false, `19. ${A}'s notes switch is off, as Foundry has it by default`, pa?.toggled);
   check(pa?.scene === hub?.name && mine?.visible && pa.layerShown && pa.clickable, `19. ${A} sees the marker and can click it`, pa);
   check(pa?.opened === true, `19. a double-click on it opens the paper on ${A}'s screen`, pa?.opened);
   check((pa?.others ?? []).every((n) => !n.visible), `19. the hub's other notes stay hidden on ${A}'s screen, as the switch has them`, pa?.others);
@@ -269,15 +274,16 @@ try {
 
   // ---------- 20. Read it to me ----------
   const jl = await claude(JOURNAL(ID("letter")));
-  const h1 = await run(a.page, "hear", { uuid: jl?.uuid });
+  const h1 = await run(a.page, "hear", { uuid: jl?.uuid }, 170000);
   if (h1?.heard?.error && /voice is switched off|not set up/.test(h1.heard.error)) {
     info(`20. the voice is off on this PC: the button says "${h1.heard.error}" and nothing else happens`);
     check(!h1.playing, "20. with the voice off nothing plays", h1);
   } else {
     check(h1?.button && h1.heard?.src && h1.playing === h1.heard.src, `20. ${A}: Read it to me plays the letter in that window`, h1);
+    if (!h1?.heard?.src) throw new Error("no clip came back, so the rest of check 20 cannot run");
     const pb = await run(b.page, "playing"), pg = await claude(`globalThis.MalusPapers.ask("playing", {})`, 20000).catch((e) => ({ error: e.message }));
     check(!pb?.playing && !(pb?.sounds ?? []).length && !pg?.playing && !(pg?.sounds ?? []).length, "20. it plays on no other window", { pb, pg });
-    const h2 = await run(a.page, "hear", { uuid: jl?.uuid, stop: true });
+    const h2 = await run(a.page, "hear", { uuid: jl?.uuid, stop: true }, 170000);
     check(h2?.heard?.src === h1.heard.src && h2.heard.made === false, "20. a second press makes no new clip", h2);
   }
   await run(a.page, "playing");

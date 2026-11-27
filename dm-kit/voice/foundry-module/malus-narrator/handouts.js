@@ -437,9 +437,11 @@ async function hear(b, why, f) {
   }
   if (!r?.ok || !r.src) { resetHear(b); why.textContent = `No voice: ${r?.why ?? r?.text ?? "it did not come in time"}.`; lastHeard = { id: f.id, error: why.textContent }; return; }
   const Helper = foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
-  const sound = await Helper.play({ src: r.src, volume: 0.9, autoplay: true, loop: false }, false);   // this window only
-  hearing = { sound, id: f.id, src: r.src };
   lastHeard = { id: f.id, src: r.src, made: !!r.made };
+  // this window only. Foundry holds sound until the window has had a click or key (game.audio.locked); a press of the
+  // button is one, so in play it starts at once
+  const sound = await Helper.play({ src: r.src, volume: 0.9, autoplay: true, loop: false }, false);
+  hearing = { sound, id: f.id, src: r.src };
   b.disabled = false; b.dataset.state = "playing"; b.innerHTML = '<i class="fas fa-stop"></i> Stop';
   try { sound?.addEventListener?.("end", () => { if (hearing?.sound === sound) stopHearing(); }); } catch { /* an older Sound */ }
 }
@@ -481,6 +483,25 @@ async function answerTable(q) {
 const MAP_OUT = 1024;                        // the piece's size in pixels
 const PARCHMENT = "#e4d3a8", INK = "#2a1a0e";
 const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(`the map's picture would not load (${src})`)); i.src = src; });
+// The travel map's own picture, found as travel.js finds it when it makes the map's scene, without making one: the
+// scene's picture when it has one; else the catalogue's art, the module scene's picture or the module's own picture;
+// else the cut of the world sheet (PC step 2026-11-27: a map nobody had shown yet had no scene).
+const bgOf = (s) => { try { const lv = s?.initialLevel ?? s?.levels?.contents?.[0] ?? null; return lv?.background?.src ?? s?.background?.src ?? null; } catch { return s?.background?.src ?? null; } };
+async function mapSource(T, ch, map, space) {
+  const scene = await T.sceneForMap(map.id, space);
+  if (bgOf(scene)) return bgOf(scene);
+  const e = (ch.cat ?? []).find((x) => x.id === map.id);
+  if (e?.art) return e.art;
+  if (e?.source?.pack) {
+    const doc = await game.packs.get(e.source.pack)?.getDocument(e.source.id).catch(() => null);
+    const b = (doc?.levels?.contents?.[0] ?? doc?.levels?.[0])?.background?.src ?? doc?.background?.src ?? doc?.img ?? null;
+    if (b) return b;
+  }
+  if (e?.source?.img) return e.source.img;
+  const sh = ch.sheets ?? {};
+  if (map.kind === "overview" || (sh.cuts ?? []).some((c) => c.id === map.id)) return `${sh.dir ?? "assets/malus-maps/old-world"}/${map.id}.webp`;
+  return null;
+}
 async function mapPicture(h) {
   const T = globalThis.MalusTravel, G = T?.geo;
   if (!T || !G) throw new Error("the travel maps are not loaded in this window");
@@ -490,10 +511,8 @@ async function mapPicture(h) {
   if (!hit.map) throw new Error(hit.error ?? `"${m.of}" could be: ${(hit.choices ?? []).join(", ")}`);
   const map = hit.map;
   if (!Array.isArray(map.m)) throw new Error(`"${map.title}" is a town map; a map handout is cut from a travel map`);
-  const scene = await T.sceneForMap(map.id, space);
-  const lv = (() => { try { return scene?.initialLevel ?? scene?.levels?.contents?.[0] ?? null; } catch { return null; } })();
-  const src = lv?.background?.src ?? scene?.background?.src ?? (ch.cat ?? []).find((x) => x.id === map.id)?.art ?? null;
-  if (!src) throw new Error(`no picture for "${map.title}" yet (show it once with journey show)`);
+  const src = await mapSource(T, ch, map, space);
+  if (!src) throw new Error(`no picture found for "${map.title}"`);
   if (!ch.mpp) throw new Error("the travel maps have no scale");
   const point = async (at) => {
     const r = await T.resolvePoint(space, at ?? "party", { map: map.id });
@@ -823,7 +842,8 @@ const RUNS = {
     lastHeard = null;
     b.click();
     for (let i = 0; i < 70 && !lastHeard; i++) await new Promise((r) => setTimeout(r, 2000));
-    const out = { user: game.user.name, button: true, heard: lastHeard, playing: hearing?.src ?? null };
+    for (let i = 0; i < 20 && lastHeard?.src && hearing?.src !== lastHeard.src; i++) await new Promise((r) => setTimeout(r, 500));
+    const out = { user: game.user.name, button: true, heard: lastHeard, playing: hearing?.src ?? null, locked: !!game.audio?.locked };
     if (stop) stopHearing();
     return out;
   },
