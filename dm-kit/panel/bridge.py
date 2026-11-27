@@ -3709,8 +3709,9 @@ class DM:
         free = [i + 1 for i in range(len(pushes)) if i + 1 not in used]
         if not counts and not free:
             return self._nudge_today(p, "nobody to ask and no push left", direct=True)
+        waiting = RD.unanswered(hist, getattr(self, "nudge_last", None))
         prompt = RD.nudge_prompt(p.get("minutes") or c["quiet_minutes"], RD.exchanges_text(hist, RD.NUDGE_EXCHANGES),
-                                 held, counts, asked, pushes, used)
+                                 held, counts, asked, pushes, used, waiting)
         self._begin_turn("nudgedesk", None)
         how, out, ms, rec, ans, v, to = "bad", "no answer", 0, {}, None, None, None
         try:
@@ -3726,7 +3727,7 @@ class DM:
                 elif v["do"] in ("quiet", "dm"):
                     how, out = v["do"], v["do"].upper()
                 else:
-                    why, text, to = RD.check_nudge(v, present, pushes, used, self._roll_pcs())
+                    why, text, to = RD.check_nudge(v, present, pushes, used, self._roll_pcs(), waiting)
                     if why:
                         out = why
                     elif self.sched.last_activity > p["t"] or not self.inbox.empty():
@@ -3742,6 +3743,7 @@ class DM:
                     what = f"used your quiet push {v['n']} ({pushes[v['n'] - 1]})"
                 else:
                     what = f"asked {to} a question"
+                self.nudge_last = {"pc": to, "t": time.time()}  # not asked again until they answer
                 entry = dict(RD.told_entry([f"The table had gone quiet for {p.get('minutes') or c['quiet_minutes']:g} "
                                             f"minutes: the desk {what}."], out), job="nudge")
                 with self.lock:

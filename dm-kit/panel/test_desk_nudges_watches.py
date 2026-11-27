@@ -109,6 +109,21 @@ class TestNudge(unittest.TestCase):
                                                      self.PCS, pushes)[0])
         self.assertIn("voice tag", RD.check_nudge(dict(v, text='{Lambert} "Hm."\n\nLambert?'), self.PCS, pushes)[0])
 
+    def test_an_unanswered_pc_is_not_asked_again(self):
+        # PC step 2026-11-26: Lambert was asked nearly the same thing three times running
+        t0 = time.time() - 100
+        h = [{"role": "dm", "text": "Lambert, what do you do?", "t": t0 + 1},
+             {"role": "player", "text": "[As Gundrik, played by Dustin] I sip my ale.", "t": t0 + 2}]
+        self.assertEqual(RD.unanswered(h, {"pc": "Lambert", "t": t0}), "lambert")
+        h.append({"role": "player", "text": "[As Lambert (Tutorial)] I look up.", "t": t0 + 3})
+        self.assertIsNone(RD.unanswered(h, {"pc": "Lambert", "t": t0}))
+        self.assertIsNone(RD.unanswered(h, None))
+        v = {"do": "ask", "pc": "Lambert", "text": "Lambert, what do you do?"}
+        self.assertIn("has not answered", RD.check_nudge(v, ["Lambert (Tutorial)"], waiting="lambert")[0])
+        p = RD.nudge_prompt(5, "DM: x", (), [("lambert", 0)], "Ale or stew?", ["a cart"], (), "lambert")
+        self.assertIn("do not ASK Lambert again", p)
+        self.assertIn("stays with the PC it was put to", p)
+
     def test_an_ask_names_no_other_pc(self):
         here = ["Miri (Tutorial)", "Gundrik (Tutorial)"]
         v = {"do": "ask", "pc": "Miri", "text": "What does Miri do while Gundrik listens to the rain at the fire?"}
@@ -264,6 +279,14 @@ class Bridge(unittest.TestCase):
         self.assertIn("the desk asked Lambert a question", pre)
         self.assertEqual(self.usage()[-1]["kind"], "roll:nudge")
         self.assertEqual(self.log_lines()[-1]["did"], "tell")
+
+    def test_the_same_pc_is_not_asked_twice_without_an_answer(self):
+        self.nudge("ASK Lambert: Lambert, what do you do?")
+        self.assertEqual(len(self.told("nudge")), 1)
+        self.nudge("ASK Lambert: Lambert, do you hold back?")
+        self.assertIn("do not ASK Lambert again", self.desk.asked[-1])
+        self.assertEqual(len(self.told("nudge")), 1)                  # refused: asked last time, no answer
+        self.assertIn("has not answered", self.log_lines()[-1]["why"])
 
     def test_a_push_is_used_once(self):
         self.dm._roll_reply(SCENE)

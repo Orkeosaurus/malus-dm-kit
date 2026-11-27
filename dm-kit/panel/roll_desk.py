@@ -750,7 +750,23 @@ def least(counts):
     return [nm for nm, c in counts if c == low]
 
 
-def nudge_prompt(minutes, exchanges="", held=(), counts=(), asked=None, pushes=(), used=()):
+def unanswered(history, last):
+    """The first name the desk asked at its last nudge ({"pc", "t"}) when that PC has typed or rolled nothing since,
+    else None: that PC is not asked again (PC step 2026-11-26: the same question three times running)."""
+    if not last or not last.get("pc"):
+        return None
+    pc, t = first_name(last["pc"]), float(last.get("t") or 0)
+    for e in TH.public_entries(history):
+        if e["role"] not in ("player", "roll") or float(e.get("t") or 0) <= t:
+            continue
+        txt = str(e.get("text") or "")
+        m = ASK_PREFIX.match(txt) if e["role"] == "player" else None
+        if (first_name(m.group(1)) if m else result_of(txt)["pc"] if e["role"] == "roll" else "") == pc:
+            return None
+    return pc
+
+
+def nudge_prompt(minutes, exchanges="", held=(), counts=(), asked=None, pushes=(), used=(), waiting=None):
     """The quiet table's prompt: the last exchanges, held chat, who is at the table and how many of the last lines each
     PC had, the DM's hanging question, the unused pushes (numbered as the DM wrote them). The menu ends it."""
     parts = [f"[Roll desk: a quiet table. Nobody typed this. Nobody at the table has typed or moved for {minutes:g} "
@@ -767,8 +783,11 @@ def nudge_prompt(minutes, exchanges="", held=(), counts=(), asked=None, pushes=(
                      f". Least to do: {and_list([n.title() for n in low])}.")
     else:
         parts.append("Nobody is known to be at the table: do not ASK.")
-    parts.append(f"The DM's last reply ended by asking: {asked}" if asked
-                 else "The DM's last reply did not end on a question.")
+    parts.append(f"The DM's last reply ended by asking: {asked} (that question stays with the PC it was put to: "
+                 "never tell another PC it is theirs)" if asked else "The DM's last reply did not end on a question.")
+    if waiting:
+        parts.append(f"You asked {waiting.title()} at the last quiet spell and {waiting.title()} has not answered: do "
+                     f"not ASK {waiting.title()} again. Ask someone else, or PUSH.")
     free = [(i + 1, p) for i, p in enumerate(pushes or ()) if i + 1 not in set(used or ())]
     if free:
         parts.append("The DM's pushes, left ready for a quiet moment (facts; each used once):\n" +
@@ -842,13 +861,16 @@ def gives_away(text, kept):
     return False
 
 
-def check_nudge(v, present, pushes=(), used=(), pcs=()):
-    """(why code won't deliver it, or None, the text for the table, who it turns to). present: the PCs at the table."""
+def check_nudge(v, present, pushes=(), used=(), pcs=(), waiting=None):
+    """(why code won't deliver it, or None, the text for the table, who it turns to). present: the PCs at the table;
+    waiting: the PC the desk asked last time who has not answered."""
     here = {first_name(p): p for p in present or () if first_name(p)}
     if v["do"] == "ask":
         pc = first_name(v["pc"])
         if pc not in here:
             return f"{v['pc']} is not at the table", None, None
+        if waiting and pc == first_name(waiting):
+            return f"{pc.title()} was asked last time and has not answered", None, None
         q = v["text"]
         if not q.endswith("?"):
             return "the question does not end with a question mark", None, None
