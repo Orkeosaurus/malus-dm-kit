@@ -857,6 +857,22 @@ Code keeps what each NPC on the map is doing and walks them, so the story and th
   Engaged with. Never read them out; play the turn from them.
 - A PC's own moves are the player's: a digest line that a PC moved past their Run, or out of a foe's
   reach while Engaged, is a fact for you to settle by the rules in words, never by moving them back.
+- **Routines (2026-11-27).** A part of an `> NPC:` line sets what an NPC keeps doing by itself, until you
+  change it: `follows <token or PC>` (walks to beside them once they stop), `beat <spot>, <spot>[, ...]`
+  (spot to spot with a pause at each, while players are on that map and the game runs), `at 23:00 to
+  <place>[, then <doing>]` or `at 23:00 out[ by <way in>]` (once, when game time passes the hour: a walk if
+  players are there, else put there; your digest gets one line), `stop`. `> NPC: Watchman, beat the gate,
+  the well`. Follow and beat walk on the players' map only, never onto another. A routine's walks are no news
+  to you; the roster says `Routine: ...`. Your own `doing` or `> Move:` for that NPC ends a follow or a beat.
+- **A fight stops every routine on its map**: the roster says `Routine stopped by the fight (was: ...)`.
+  Afterwards, set again only what still makes sense.
+- **A hireling follows its employer by itself** on a map they share, outside a fight. A `> Move:` or a
+  `doing` of yours makes it wait there; `> NPC: <hireling>, follows <employer>` starts it again.
+- **People who left.** A named person (a card, or a hireling) whom `> Move: ... out` takes off a map is
+  remembered: `status` lists them under "Away" with how long ago, and a later `cast` of them anywhere
+  answers `Last known: ...`. `people {op: "list"}` lists them all; `{op: "forget", name}` drops one.
+- A roster line that ends `Set 2 days ago.` is a state set over an hour of game time ago: set it for the
+  hour before you narrate them.
 
 ## Party size and hirelings
 - No free companions: never invent an NPC who just tags along, and don't push hirelings on
@@ -999,7 +1015,7 @@ Gamemaster window. One change per line.
 | `> Do: ping <token, door label or light id>[, pull]` | Foundry's map ping on it, seen by everyone on that map; `pull` also slides their view there (see below) |
 | `> Do: <macro> <action> {<its args as JSON>}` | the same args you would give `execute-macro`, for the actions below |
 | `> Move: <who> to <place>[, ...]` | walks an NPC there (see "NPCs: state and turns") |
-| `> NPC: <who>, doing <words>[; next ...][; when ...]` | sets what an NPC is doing (same section) |
+| `> NPC: <who>, doing <words>[; next ...][; when ...]` | sets what an NPC is doing, or a routine (`follows`, `beat`, `at 23:00 to`, `stop`; same section) |
 
 Macro actions a line runs (`hand/do.json`): DM Helper `accounts` (add, close, edit, give), `watch` (add),
 `name-door`, `soundscape` (set, play, resume, stop), `geo` (add), `wages` (employ, paid, late, left,
@@ -1717,6 +1733,7 @@ decide how it fits the story, and Rule Zero and the books-only rule still apply.
 | Open accounts | `args: {action: "accounts", op: "add", kind, text, ...}`; `op`: list, due, close, edit, give, remove, clear | See "Open accounts". |
 | The world timeline | `args: {action: "world", op: "news", at?}`; `{op: "heard", ids}`; `{op: "history", place?, year?, y2?, about?, max?}`; `{op: "about", id}`; `{op: "today"}` | See "The world moves on". `pass` brings its news; `status` gives its line. |
 | Loaded adventures | `args: {action: "adventure", op: "list"}`; `{op: "start", slug}`; `{op: "part", slug, n}`; `{op: "scene", slug, id}`; `{op: "finish", slug}` | See "Running a loaded adventure". `status` gives one line per started adventure. |
+| People who left a map | `args: {action: "people", op: "list"}`; `{op: "forget", name}`; `{op: "clear"}` | See "NPCs: state and turns". `status` lists the newest under "Away". |
 | Who has a skill | `args: {action: "who-has", skill: "Track"}` (or `skills: [...]`) | Before a test, and in prep: targets, talents, who is here. |
 | What is due | `args: {action: "due"}` | After a fight, at dawn (`pass` adds it), before a long rest. |
 | Sheet check | `args: {action: "sheet-check"}` | Session zero, or a number looks wrong. Reports only. |
@@ -1731,7 +1748,7 @@ decide how it fits the story, and Rule Zero and the books-only rule still apply.
   "Companions and hirelings"; job, wage, paid-up-to date and what is owed live in the helper's
   wage ledger (`wages`), and `status` shows them.
 - New campaign: `config {reset: true}`, `forget {all: true}`, `watch {op: "clear"}`,
-  `offstage {op: "clear"}`, `wages {op: "clear"}`, `accounts {op: "clear"}` and `geo {op: "clear"}`, then set
+  `offstage {op: "clear"}`, `wages {op: "clear"}`, `accounts {op: "clear"}`, `geo {op: "clear"}` and `people {op: "clear"}`, then set
   that campaign's regions and pressure. Nothing else needs changing. The world timeline carries over
   with its date and all it holds: leave it.
 - Code: `foundry/dm-helper.js` (the copy that runs is

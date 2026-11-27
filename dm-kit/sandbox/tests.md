@@ -228,6 +228,16 @@ for a room"}]}`; `> Move: <an NPC> out by <a way in>`. Check: the newcomer walks
 leaves walks out, is hidden, marked gone and off the tracker, not deleted; `cast` of the same NPC brings the same
 token back.
 
+## npc-routine
+Set up: `> NPC: <an NPC>, beat <a spot>, <a spot>` (two spots `where` lists), or `> NPC: <an NPC>, follows <PC>`.
+Check: the beat walks spot to spot with a pause at each while the game runs, and stops when paused; the follower
+walks to beside the PC once its player stops; the block says `Routine: ...`; a `> Combat: start` there stops both
+("Routine stopped by the fight").
+
+## npc-away
+Set up: a carded NPC (or the hireling) `> Move: <them> out by <a way in>`, then later `cast` them again. Check:
+DH `status` lists them under "Away" with how long ago; the cast's answer gives the last known line.
+
 ## shop
 Set up: the pedlar's token is an Item Piles shop (double-click it). Haggle first if they want. Check:
 the shop opens, coin leaves the copy, the item arrives.

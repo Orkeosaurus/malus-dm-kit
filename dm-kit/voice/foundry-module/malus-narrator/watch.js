@@ -16,7 +16,8 @@
 // upkeep.js hands its ready-made lines (offstage clocks, wages) to DMHelperWatch.say().
 // NPC state (issue #24, npc.js): a vital or condition watch with a tokenId is that one token's (unlinked tokens share
 // an actor, so a name would match every Bandit); a token move or door change made with the option malusNpc: "dm" is the
-// DM's own "> Move:" line run on the table GM's window, so it counts as the DM's own doing, like a tool call.
+// DM's own "> Move:" line run on the table GM's window, so it counts as the DM's own doing, like a tool call. One made
+// with malusNpc: "routine" is an NPC's routine walking (routines.js, Build 2): posted only when it trips a watch.
 // Each post also carries the table's state (tableState: active scene, its mode, when it became active, a fight on
 // it, world time, every PC's "In view" block there): the bridge uses it for alerts and nudges per mode, for when to
 // refresh the DM's conversation, and for when the table must be told what the characters see (scene.py).
@@ -57,6 +58,8 @@ function stamp(kind, userId, extra, opts = null) {
   const u = game.users.get(userId);
   const claude = u?.name === "Claude";
   if (dmOwn(opts)) return { kind, t: Date.now() / 1000, by: "Claude", gm: false, ...extra };   // the bridge leaves it out
+  // an NPC's routine walking (routines.js, #24 Build 2): no news, but a watch it trips still reaches the DM
+  if (routineOwn(opts)) return { kind, t: Date.now() / 1000, by: "DM Helper", gm: false, routine: true, ...extra };
   return { kind, t: Date.now() / 1000, by: claude ? "Claude (test)" : (u?.name ?? "system"),
     gm: claude ? false : !!u?.isGM, ...extra };
 }
@@ -64,6 +67,8 @@ function stamp(kind, userId, extra, opts = null) {
 const actorName = (actor) => (actor?.isToken && actor.token?.name) || actor?.name;
 // a change made by the DM's own "> Move:" line (npc.js, scene-maker.js move)
 export const dmOwn = (opts) => opts?.malusNpc === "dm";
+// a move or door change made by an NPC's routine (routines.js: the Scene Maker's move with by: "routine")
+export const routineOwn = (opts) => opts?.malusNpc === "routine";
 const sceneMode = (scene) => (scene?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign");
 function actorMode(actor) {
   if (actor?.getFlag?.("world", "tutorialCopy")) return "tutorial";
@@ -328,6 +333,7 @@ function onToken(td, changes, opts, userId) {
     dist: Math.round(distYd(a, b) * 10) / 10, fromLabel: placeOf(scene, a, td.elevation ?? 0), toLabel: placeOf(scene, b, td.elevation ?? 0),
   }, opts);
   checkMove(ev, td, actor, from, to);
+  if (ev.routine && !ev.alerts?.length) return;   // a routine's walk is not news (Build 2)
   push(ev);
 }
 function onWall(wall, changes, opts, userId) {
@@ -338,6 +344,7 @@ function onWall(wall, changes, opts, userId) {
   const ev = stamp("door", userId, { mode: sceneMode(wall.parent), scene: wall.parent?.name, door: doorLabel(wall),
     wallId: wall.id, state: DOOR[changes.ds] ?? String(changes.ds), prev: DOOR[prev] ?? String(prev) }, opts);
   checkDoor(ev, wall);
+  if (ev.routine && !ev.alerts?.length) return;
   push(ev);
 }
 const watchedActor = (actor, kind) => watches.some((w) => w.kind === kind && lc(w.actor) !== "pcs" && (w.tokenId ? actorMatches(w, actor) : named(actor?.name, w.actor)));

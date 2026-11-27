@@ -17,6 +17,9 @@
 //   parseWhen(words)        a "next" trigger in words -> a DM Helper watch, or kept as words (section 8)
 //   parseNpcLine(line), parseMoveLine(line)   the DM's "> NPC:" and "> Move:" lines (sections 2 and 4)
 //   rosterLine(entry)       one line of the DM's "Who is here" block (section 3)
+//   parseRoutine(part), routineWords(r), parseTime(words), dueAt(...)   Build 2: a routine part of the "> NPC:" line
+//                           (follows, beat, at <time> to, stop), in words, and when a timed step falls due
+//   agoWords(secs, day)     game time ago in words ("2 days ago"), for the roster's age and the "Away" list (Build 2)
 // Campaign-neutral: no campaign, map, PC or player name in this file. Tests: tools/test/npc-rules.test.mjs.
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -312,19 +315,27 @@ export function parseWhen(text) {
 
 // ---------------------------------------------------------------- the DM's lines (sections 2 and 4)
 const clean = (line) => String(line ?? "").replace(/[*_`]/g, "").trim();
-// "> NPC: <token name, name prefix or group>, doing <words>[; next <words>][; when <trigger>]" -> {who, doing?, next?, when?}
+// "> NPC: <token name, name prefix or group>, doing <words>[; next <words>][; when <trigger>][; <routine>]"
+//   -> {who, doing?, next?, when?, routine?}
 // "next -" clears the next (next: null); doing alone keeps the old one. null: not such a line, or nothing to set.
+// A routine (Build 2, Q7; set only by the DM): "follows <token>" | "beat <spot>, <spot>[, ...]" |
+// "at 23:00 to <place>[, then <doing>]" (or "at 23:00 out[ by <way in>]") | "stop" (routine: null). A routine part that
+// cannot be read is {kind: "bad", words, why}: npc.js answers why and sets nothing.
 export const NPC_LINE = /^>\s*NPC\s*:\s*(.+)$/i;
+const NPC_PART = /,\s*(?:(?:doing|next|when|follows?|following|beat|stops?)\b|at\s+(?:\d|midnight\b|noon\b))/i;
 export function parseNpcLine(line) {
   const m = clean(line).match(NPC_LINE);
   if (!m) return null;
   const body = m[1].trim();
-  const at = body.search(/,\s*(?:doing|next|when)\b/i);
+  const at = body.search(NPC_PART);
   if (at < 0) return null;
   const who = body.slice(0, at).trim();
   const out = { who };
   for (const part of body.slice(at + 1).split(";")) {
-    const p = part.trim().match(/^(doing|next|when)\b\s*(.*)$/i);
+    const t = part.trim();
+    const r = parseRoutine(t);
+    if (r !== undefined) { out.routine = r; continue; }
+    const p = t.match(/^(doing|next|when)\b\s*(.*)$/i);
     if (!p) continue;
     const k = lc(p[1]), v = p[2].trim().replace(/[.]+$/, "");
     if (k === "next" && /^[-–—]$|^none$|^nothing$/i.test(v)) out.next = null;
@@ -332,6 +343,71 @@ export function parseNpcLine(line) {
   }
   return who && Object.keys(out).length > 1 ? out : null;
 }
+
+// ---------------------------------------------------------------- routines (Build 2, Q7)
+// A time of day in words: "23:00", "7:30 am", "11 pm", "midnight", "noon" -> {hour, minute} | null
+export function parseTime(words) {
+  const w = lc(words).replace(/\./g, "");
+  if (w === "midnight") return { hour: 0, minute: 0 };
+  if (w === "noon" || w === "midday") return { hour: 12, minute: 0 };
+  const m = w.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/);
+  if (!m) return null;
+  let hour = Number(m[1]);
+  const minute = Number(m[2] ?? 0);
+  if (m[3]) { if (hour < 1 || hour > 12) return null; hour = (hour % 12) + (m[3] === "pm" ? 12 : 0); }
+  if (hour > 23 || minute > 59) return null;
+  return { hour, minute };
+}
+const hhmm = (h, m) => `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+const bareName = (s) => String(s ?? "").trim().replace(/^the\s+/i, "").replace(/[.]+$/, "").trim();
+// One part of an NPC line -> a routine, null ("stop"), or undefined (not a routine part)
+export function parseRoutine(part) {
+  const t = String(part ?? "").trim().replace(/[.]+$/, "");
+  let m;
+  if (/^(?:stops?|no\s+routine|stop\s+(?:the\s+)?routine)$/i.test(t)) return null;
+  if ((m = t.match(/^(?:follows?|following)\s+(.+)$/i))) return { kind: "follow", who: bareName(m[1]) };
+  if ((m = t.match(/^beat\s+(.+)$/i))) {
+    const spots = m[1].split(/\s*,\s*|\s+and\s+/).map((s) => s.trim()).filter(Boolean);
+    return spots.length >= 2 ? { kind: "beat", spots } : { kind: "bad", words: t, why: "a beat needs two spots or more (\"beat the gate, the well\")" };
+  }
+  if ((m = t.match(/^at\s+(.+?)\s*(?:,\s*)?(?:(?:goes\s+|walks\s+)?to\s+(.+?)|(?:goes\s+|walks\s+)?out(?:\s+by\s+(.+?))?)(?:\s*,\s*then\s+(.+))?$/i))) {
+    const time = parseTime(m[1]);
+    if (!time) return { kind: "bad", words: t, why: `"${m[1]}" is not a time of day ("at 23:00", "at 7 am", "at midnight")` };
+    const r = { kind: "at", ...time, to: m[2] ? m[2].trim() : "out" };
+    if (!m[2] && m[3]) r.by = m[3].trim();
+    if (m[4]) r.then = m[4].trim();
+    return r;
+  }
+  if (/^at\s+(?:\d|midnight|noon)/i.test(t)) return { kind: "bad", words: t, why: "write a timed step as \"at 23:00 to <place>[, then <doing>]\" or \"at 23:00 out[ by <way in>]\"" };
+  return undefined;
+}
+// A routine in a few words, for the roster, status and answers
+export function routineWords(r) {
+  if (!r) return "";
+  if (r.kind === "follow") return `follows ${r.name ?? r.who}${r.hire ? " (hireling)" : ""}`;
+  if (r.kind === "beat") return `walks a beat: ${(r.spots ?? []).join(", ")}`;
+  if (r.kind === "at") return `at ${hhmm(r.hour, r.minute)} ${r.to === "out" ? `goes out${r.by ? ` by ${r.by}` : ""}` : `goes to ${r.to}`}${r.then ? `, then ${r.then}` : ""}`;
+  return "";
+}
+// The world time of the next HH:MM strictly after now. nowSecs: the world time; intoDay: seconds since midnight now;
+// day: seconds in a day (86400 on a 24-hour calendar).
+export function dueAt(nowSecs, intoDay, hour, minute, day = 86400) {
+  const want = (num(hour) * 3600 + num(minute) * 60) % day;
+  let d = (want - (num(intoDay) % day) + day) % day;
+  if (d === 0) d = day;
+  return num(nowSecs) + d;
+}
+// Game time in words: 90 -> "1 minute", 7200 -> "2 hours", 3 * 86400 -> "3 days"
+export function spanWords(secs, day = 86400) {
+  const s = Math.max(0, num(secs));
+  const n = (v, w) => `${v} ${w}${v === 1 ? "" : "s"}`;
+  if (s < 60) return "moments";
+  if (s < 3600) return n(Math.round(s / 60), "minute");
+  if (s < day) return n(Math.round(s / 3600), "hour");
+  return n(Math.round(s / day), "day");
+}
+export const agoWords = (secs, day) => (num(secs) < 60 ? "just now" : `${spanWords(secs, day)} ago`);
+export const AGE_SHOWN = 3600;              // a state older than an hour of game time shows its age in the roster
 
 // "> Move: <who> to <place>[, walk | run | charge | disengage | flee | fly][, won][, no free attack][, not engaged]
 //   [, with the key][, shut][, then <doing words>]"; leaving: "> Move: <who> out[ by <way in>]" (or "to out ...")
@@ -370,14 +446,18 @@ export function parseMoveLine(line) {
 
 // ---------------------------------------------------------------- the "Who is here" lines (section 3)
 const cut = (s, n) => { const t = String(s ?? "").trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t; };
-// e: {name, hidden?, place, nearest?: {name, yards}, doing, next, watched?}
+// e: {name, hidden?, place, nearest?: {name, yards}, doing, next, watched?, routine?: words, stopped?: words,
+//     age?: words ("2 days ago", Build 2: a state set over an hour of game time ago)}
 export function rosterLine(e) {
   const where = [e.place, e.nearest?.name ? `${Math.round(num(e.nearest.yards))} yd from ${e.nearest.name}` : ""].filter(Boolean).join(", ");
   const head = `${e.name}${e.hidden ? " (hidden)" : ""}: ${where || "on the map"}.`;
-  if (!String(e.doing ?? "").trim() && !String(e.next ?? "").trim()) return `${head} No state yet.`;
+  const routine = String(e.routine ?? "").trim() ? ` Routine: ${cut(e.routine, 50)}.` : "";
+  const stopped = String(e.stopped ?? "").trim() ? ` Routine stopped by the fight (was: ${cut(e.stopped, 40)}).` : "";
+  if (!String(e.doing ?? "").trim() && !String(e.next ?? "").trim()) return `${head}${routine}${stopped} No state yet.`.replace(/\.\./g, ".");
   const doing = String(e.doing ?? "").trim() ? ` Doing: ${cut(e.doing, 50)}.` : "";
   const next = String(e.next ?? "").trim() ? ` Next: ${cut(e.next, 60)}${e.watched ? " (watched)" : ""}.` : "";
-  return (head + doing + next).replace(/\.\./g, ".");
+  const age = String(e.age ?? "").trim() ? ` Set ${e.age}.` : "";
+  return (head + doing + next + routine + stopped + age).replace(/\.\./g, ".");
 }
 // "Bandit 1 to 3", "Bandit 1, 3 and 4", or the names as they are.
 export function groupName(names) {
@@ -410,10 +490,24 @@ export function foldRoster(entries) {
 // ---------------------------------------------------------------- the state record (section 1)
 // On the token, flag world.malusState: {doing, next, when, watch, group, since, by, turn, gone}. Wounds, Conditions,
 // Advantage, Movement and traits are never copied in: they are read live each time.
-// patch: {doing?, next? (null clears it), when?, group? (null clears it)}; -> {state, nextChanged, dropWatch}
+// patch: {doing?, next? (null clears it), when?, group? (null clears it), routine? (null stops it), stay?: true | false}
+// -> {state, nextChanged, dropWatch, routineEnded?}
+// Routines (Build 2): a routine in the patch replaces the old one (null stops it) and clears a fight's stop note; the
+// DM's own doing with no routine in the same line ends a follow or a beat (the DM has taken the NPC in hand: "wait
+// here"), never a timed step (an appointment). stay: a hireling told to wait (true) or to follow again (false).
 export function mergeState(old, patch = {}, { now = 0, by = "dm" } = {}) {
   const s = { ...(old ?? {}) };
-  let nextChanged = false, dropWatch = null;
+  let nextChanged = false, dropWatch = null, routineEnded = null;
+  if (patch.routine !== undefined) {
+    if (patch.routine === null) { if (s.routine) routineEnded = s.routine; delete s.routine; }
+    else s.routine = { ...patch.routine, set: now };
+    delete s.stopped;
+  } else if (by === "dm" && patch.doing !== undefined && String(patch.doing ?? "").trim()) {
+    if (s.routine && ["follow", "beat"].includes(s.routine.kind)) { routineEnded = s.routine; delete s.routine; }
+    delete s.stopped;
+  }
+  if (patch.stay === true) s.stay = true;
+  else if (patch.stay === false) delete s.stay;
   if (patch.doing !== undefined && String(patch.doing ?? "").trim()) { s.doing = String(patch.doing).trim(); s.since = now; }
   if (patch.next !== undefined) {
     const n = patch.next === null ? null : String(patch.next).trim();
@@ -432,7 +526,7 @@ export function mergeState(old, patch = {}, { now = 0, by = "dm" } = {}) {
   if (patch.group === null) delete s.group;
   else if (patch.group) s.group = String(patch.group);
   s.by = by;
-  return { state: s, nextChanged, dropWatch };
+  return { state: s, nextChanged, dropWatch, ...(routineEnded ? { routineEnded } : {}) };
 }
 // tokens: [{id, name, state}]; who: a group, a token's name, or a name prefix -> the tokens it names (ownName: true
 // when it named one token by its own name, which takes it out of its group, section 1)

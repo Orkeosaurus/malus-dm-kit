@@ -45,6 +45,8 @@
 //                                                         open accounts: promises, debts, rewards, carried things, stashes,
 //                                                         banked results, held scenes, reminders (2026-11-18); feeds the
 //                                                         player-visible "Party ledger" journal
+//   people  {op: list | forget | clear, name?}            named people who left a map (NPC movement Build 2, #24): where they
+//                                                         went and what they were doing; status lists them under "Away"
 //   who-has {skill | skills, tutorial?, actors?}          which PCs can roll it, at what, and who is here
 //   due     {tutorial?, actors?}                          what is pending on each PC and hireling
 //   sheet-check {tutorial?, actors?}                      Wounds/size/Move/encumbrance/XP/Fortune sanity check, reports only
@@ -630,10 +632,23 @@ function findDoor(scene, d) {
 const doorList = scene => scene.walls.filter(w => w.door).slice(0, 15).map(w => `${w.id} "${doorName(w)}"`).join("; ") || "none";
 const WATCH_KINDS = ["area", "door", "near", "vital", "condition", "item"];
 const VITAL_FIELDS = ["wounds", "fortune", "fate", "resolve", "resilience", "corruption"];
-// an NPC's state as status gives it (npc.js, issue #24): " Doing: ... Next: ... (watched)." or ""
-function stateWords(st) {
-  if (!st || (!st.doing && !st.next)) return "";
-  return `${st.doing ? ` Doing: ${st.doing}.` : ""}${st.next ? ` Next: ${st.next}${st.when ? `, when ${st.when}` : ""}${st.watch ? ` (${st.watch})` : ""}.` : ""}`;
+// an NPC's state as status gives it (npc.js, issue #24): " Doing: ... Next: ... (watched)." or "". Build 2: the routine it
+// walks (a hireling's following of its employer too), a fight's stop and a hireling's "waits here"
+function stateWords(st, t = null) {
+  const NPC = globalThis.MalusNPC;
+  let rt = st?.routine ?? null;
+  try { if (t && typeof NPC?.routineOf === "function") rt = NPC.routineOf(t); } catch (e) { /* the module's routine as stored */ }
+  const rw = rt ? (NPC?.rules?.routineWords?.(rt) || rt.kind) : "";
+  if (!st && !rw) return "";
+  return `${st?.doing ? ` Doing: ${st.doing}.` : ""}${st?.next ? ` Next: ${st.next}${st.when ? `, when ${st.when}` : ""}${st.watch ? ` (${st.watch})` : ""}.` : ""}` +
+    `${rw ? ` Routine: ${rw}.` : ""}${st?.stopped ? ` Routine stopped by the fight (was: ${st.stopped}).` : ""}` +
+    `${st?.stay ? ` Waits here (a hireling: "follows <employer>" to follow again).` : ""}`;
+}
+// named people who left a map (NPC movement Build 2, #24; npc.js rememberLeaving): their last known line
+const PEOPLE = "dmHelperPeople";
+function personText(p) {
+  try { const f = globalThis.MalusNPC?.personLine; if (typeof f === "function") return f(p); } catch (e) { /* below */ }
+  return `${p.name}: left "${p.scene}"${p.way ? ` by ${p.way}` : ""}${p.doing ? `; doing ${p.doing}` : ""}${p.next ? `; next ${p.next}` : ""}`;
 }
 function watchText(w) {
   const sc = w.sceneName ? ` on "${w.sceneName}"` : "";
@@ -1314,8 +1329,11 @@ switch (act) {
     for (const { t, near } of others.slice(0, 15)) {
       out.push(`- ${t.name}${t.hidden ? " [hidden]" : unseen(t) ? " [out of every PC's sight]" : ""}: ${whereIs(t)}${near ? `, ${Math.round(near.d)} yd from ${near.n}` : ""}` +
         `${wounds(t.actor) ? `, ${wounds(t.actor)}` : ""}${t.actor?.effects?.size ? `; ${fx(t.actor)}` : ""}.` +
-        stateWords(npcState(t)));
+        stateWords(npcState(t), t));
     }
+    // named people who went out of a map, newest first (NPC movement Build 2): how long ago and what they were doing
+    const away = game.journal.getName(JOURNAL)?.getFlag("world", PEOPLE) ?? [];
+    if (away.length) out.push(`Away (${away.length}${away.length > 8 ? ", newest 8; people {op: \"list\"} for all" : ""}): ` + away.slice(0, 8).map(personText).join("; ") + ".");
     const doors = scene.walls.filter(w => w.door && w.ds !== 0);
     out.push("Doors open or locked: " + (doors.map(w => `"${doorName(w)}" ${w.ds === 1 ? "open" : "locked"}`).join("; ") || "none (all closed)") + ".");
     // the round counter outside a fight (Malus Narrator rounds.js, issue #75 Build 2) is an encounter but no fight
@@ -1798,6 +1816,7 @@ switch (act) {
       if (BOOK_NOTES[h.profile]) notes.push(`Core p. 309: a ${h.profile} ${BOOK_NOTES[h.profile]}`);
       if (notes.length) out.push(`For you only (Up in Arms p. 116 unless marked): ${notes.join("; ")}.`);
       out.push(`If the job turns unexpectedly dangerous: wages {op: "danger", id: "${h.id}"}. On payday they ask for their pay in character; let the player pay with wages {op: "request", id: "${h.id}"}.`);
+      out.push(`On a map with ${emp.name}, ${name} follows ${emp.name} by itself (outside a fight); a > Move: line or a doing of yours makes it wait there, and "> NPC: ${name}, follows ${emp.name}" starts it again.`);
       return out.join("\n");
     }
     const h = list.find(x => x.id === a.id || lc(x.name) === lc(a.id)) ?? list.find(x => lc(x.name).includes(lc(a.id ?? "\u0000")));
@@ -2023,6 +2042,29 @@ switch (act) {
       "list {kind?, all?, closed?, search?} | due {days?} | close {id, outcome} | reopen {id} | edit {id, ...} | give {id, to} | remove {id} | clear";
   }
 
+  case "people": {
+    // Named people who left a map (NPC movement Build 2, #24): npc.js writes them when a "> Move: ... out" puts a token
+    // away, and takes one off when a cast brings them back. A new campaign clears them.
+    const op = lc(a.op ?? "list");
+    const j = await journal();
+    const list = j.getFlag("world", PEOPLE) ?? [];
+    if (op === "list") return list.length ? `Away (${list.length}, newest first):\n` + list.slice(0, 40).map(p => `- ${personText(p)}`).join("\n") +
+      (list.length > 40 ? `\n(+${list.length - 40} older)` : "") : "Nobody named has left a map.";
+    if (op === "forget") {
+      const want = lc(a.name ?? a.who);
+      if (!want) return 'forget needs name: the person as status lists them under "Away"';
+      const keep = list.filter(p => lc(p.name) !== want && lc(p.card) !== want && lc(p.key) !== want);
+      if (keep.length === list.length) return `Nobody called "${a.name ?? a.who}" is on the Away list.`;
+      await j.setFlag("world", PEOPLE, keep);
+      return `Forgot ${list.length - keep.length} on the Away list: ${list.filter(p => !keep.includes(p)).map(p => p.name).join(", ")}.`;
+    }
+    if (op === "clear") {
+      await j.setFlag("world", PEOPLE, []);
+      return `Cleared the Away list (${list.length} ${list.length === 1 ? "person" : "people"}).`;
+    }
+    return "people ops: list | forget {name} | clear";
+  }
+
   case "who-has": {
     // Which present PCs can roll a skill, at what, with which talents. Hand the moment to that PC.
     const wants = [].concat(a.skills ?? a.skill ?? []).map(s => String(s).trim()).filter(Boolean);
@@ -2162,6 +2204,6 @@ switch (act) {
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
-      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | who-has {skill} | due | sheet-check | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
+      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...}";
 }

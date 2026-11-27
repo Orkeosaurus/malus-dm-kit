@@ -73,6 +73,21 @@ class ChangedLines(unittest.TestCase):
         self.r.post("s1", "Inn", own, WILMA)
         self.assertEqual(self.r.block(), "")
 
+    def test_a_routine_walking_gives_nothing_and_a_fight_stopping_it_gives_its_line(self):
+        # NPC movement Build 2: a follow or a beat moved the token (the DM's own plan); a fight took the routine off
+        walked = [e("marta|yard|counting", "Marta Holz: the yard. Doing: counting the takings. Routine: follows Miri.", by="routine"), INN[1]]
+        self.r.post("s1", "Inn", walked, WILMA)
+        self.assertEqual(self.r.block(), "")
+        stopped = [e("marta|yard|counting|stopped", "Marta Holz: the yard. Routine stopped by the fight (was: follows Miri).", by="fight"), INN[1]]
+        self.r.post("s1", "Inn", stopped, WILMA)
+        self.assertIn("- Marta Holz: the yard. Routine stopped by the fight (was: follows Miri).", self.r.block())
+
+    def test_peek_shows_the_last_post_and_hands_nothing(self):
+        self.r.post("s1", "Inn", INN, WILMA)
+        p = self.r.peek()
+        self.assertEqual((p["scene"], p["sceneName"], len(p["lines"])), ("s1", "Inn", len(INN)))
+        self.assertIn("- ", self.r.block(first=True), "peeking used nothing up")
+
     def test_a_trigger_or_someone_else_adding_a_token(self):
         more = INN + [e("guard", "Guard: by the door. Doing: watching.", by="trigger")]
         self.r.post("s1", "Inn", more, WILMA)

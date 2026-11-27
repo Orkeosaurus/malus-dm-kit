@@ -354,12 +354,23 @@ async function putToken(scene, t, x, y, opt = {}) {
   await now.update({ x, y }, { animate: false, ...opt });
 }
 // a token walks a route (TokenDocument#move, Foundry v13+); a move Foundry stops short is finished by putToken
+// NPC movement Build 2 (#24): a walk of this token still playing on this window is waited for first (3 s at most; a
+// covered window plays it slowly), and each walk is noted (MalusNPC.noteWalk, posted in the health report) with what
+// move() answered and the state of the token's movement, so a walk that was finished by a plain move says why.
 async function walkToken(scene, t, path, opt = {}) {
   const gs = dims(scene).size, w = t.width * gs, h = t.height * gs;
   const wps = path.slice(1).map(p => ({ x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2) }));
   const end = wps[wps.length - 1];
-  let walked = false;
-  if (typeof t.move === "function") { try { walked = (await t.move(wps, { method: "api", autoRotate: false, showRuler: false, ...opt })) !== false; } catch (e) { walked = false; } }
+  let walked = false, said = null, err = null, waited = 0;
+  try {
+    const prev = t.object?.movementAnimationPromise;
+    if (prev) { const t0 = Date.now(); await Promise.race([prev, new Promise(r => setTimeout(r, 3000))]); waited = Date.now() - t0; }
+  } catch (e) {}
+  if (typeof t.move === "function") {
+    try { said = await t.move(wps, { method: "api", autoRotate: false, showRuler: false, ...opt }); walked = said !== false; }
+    catch (e) { walked = false; err = e.message; }
+  }
+  const mv = (() => { try { const m = scene.tokens.get(t.id)?.movement; return m ? { state: m.state ?? null, constrained: m.constrained ?? null } : null; } catch (e) { return null; } })();
   // move() answers at once and the token's document gets to the end only as the walk plays (the PC step,
   // 2026-11-26: read at once, every walk looked stopped and was finished by a jump). So the walk is waited for, at
   // its pace when one is given (NPC movement, #24): the position is read until it is there, for the walk's time and
@@ -373,8 +384,14 @@ async function walkToken(scene, t, path, opt = {}) {
     const until = Date.now() + ms + 2500;
     while (!at() && Date.now() < until) await new Promise(r => setTimeout(r, 100));
   }
-  const now = scene.tokens.get(t.id);
-  if (now && !at()) { await putToken(scene, now, end.x, end.y, opt); return walked ? "walked (finished by a plain move)" : "moved"; }
+  const now = scene.tokens.get(t.id), there = at();
+  const pxLen = path.reduce((n, p, i) => i ? n + Math.hypot(p.x - path[i - 1].x, p.y - path[i - 1].y) : 0, 0);
+  try {
+    globalThis.MalusNPC?.noteWalk?.({ token: t.name, scene: scene.name, by: opt.malusNpc ?? null, yards: Math.round(pxLen / gs * (scene.grid?.distance || 2) * 10) / 10,
+      moveSaid: said === false ? false : said === true ? true : said == null ? null : typeof said, error: err, movement: mv, waited,
+      drawn: !!t.object, there, finished: now && !there ? "plain move" : null });
+  } catch (e) {}
+  if (now && !there) { await putToken(scene, now, end.x, end.y, opt); return walked ? "walked (finished by a plain move)" : "moved"; }
   return walked ? "walked" : "moved";
 }
 // The way a token leaves by or comes in by (NPC movement, #24, 2026-11-26): the way named, else the nearest by route
@@ -1634,6 +1651,12 @@ switch (act) {
     // way in; it goes straight on its spot when the players' map is fresh (under a minute) or not theirs, when no PC
     // could see the spot, when it is cast hidden, or with appears: true (a spell, a daemon)
     const NPC = globalThis.MalusNPC, dmOpt = { malusNpc: "dm" };
+    // a named person who left a map comes back (NPC movement Build 2, Q8): where they were last, and off the "Away" list
+    const lastKnown = async (tokens, card) => {
+      if (typeof NPC?.cameBack !== "function") return "";
+      for (const t of tokens) { try { const k = await NPC.cameBack(t, { card: card ?? null }); if (k) return ` ${k}`; } catch (e) {} }
+      return "";
+    };
     const pcEyes = eng ? eng.tokens().filter(t => t.pc && !t.hidden) : [];
     const seen = p => pcEyes.some(pc => eng.clearSight(pc, p));
     const walksIn = (w, ps) => !!eng && w.hidden === false && w.appears !== true && a.go !== false && playersScene()?.id === scene.id &&
@@ -1672,7 +1695,7 @@ switch (act) {
           how = `came back, at ${spot.words}${w.hidden !== false ? ", hidden" : ""}`;
         }
         if (w.doing || w.next || w.when) { try { await NPC.setState(scene, gone.name, { doing: w.doing, next: w.next, when: w.when }, { by: "dm", tokens: [gone] }); } catch (e) {} }
-        out.push(`${gone.name} [${gone.id}] ${how} (the same token).`);
+        out.push(`${gone.name} [${gone.id}] ${how} (the same token).${await lastKnown([scene.tokens.get(gone.id) ?? gone], w.card)}`);
       }
       count -= goneList.length;
       if (count <= 0) continue;
@@ -1760,13 +1783,14 @@ switch (act) {
       if (NPC?.setState && (w.doing || w.next || w.when) && made.length) {
         try { await NPC.setState(scene, made.length > 1 ? base : made[0].name, { doing: w.doing, next: w.next, when: w.when }, { by: "dm", tokens: made.map(t => scene.tokens.get(t.id) ?? t) }); } catch (e) {}
       }
+      const known = await lastKnown(made.map(t => scene.tokens.get(t.id) ?? t), look?.slug ?? w.card);
       out.push((eng ? `${made.length}× ${actor.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map((t, i) => `${t.name} [${t.id}] ${ptOf(t, i)?.words ?? ""}`).join("; ") +
           (placedAt?.note ? ` (${placedAt.note})` : "") + walked
         : `${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map(t => `${t.name} [${t.id}]`).join(", ")) +
         (made.length < count ? ` (only room for ${made.length})` : "") +
         (look ? ` (${look.state}${look.slug ? `; card ${look.slug}` : ""}${look.noBridge ? "; bridge not running: from the arguments only" : ""}${look.bad?.length ? `; no picture "${look.bad.join('", "')}"` : ""})` : "") +
         (plain?.[0]?.named ? ` (${plain[0].named} is a named person of a book with no NPC card: shown as "${plain[0].name}" with a stranger's picture. If the party knows them: meet {who: "<id>", known: true}; card them when they meet)`
-          : plain?.length ? ` (picture${plain.length > 1 ? "s" : ""}: ${[...new Set(plain.slice(0, made.length).map(p => p.key ?? p.img))].join(", ")})` : ""));
+          : plain?.length ? ` (picture${plain.length > 1 ? "s" : ""}: ${[...new Set(plain.slice(0, made.length).map(p => p.key ?? p.img))].join(", ")})` : "") + known);
     }
     // then the engine dresses the map once: a known person's pick avoids what the others on it wear
     if (tiedHere && globalThis.MalusLooks) { try { await globalThis.MalusLooks.dressScene(scene, {}); } catch (e) { dressed = `looks not applied: ${e.message}`; } }
@@ -1807,7 +1831,9 @@ switch (act) {
     const ropt = { throughClosed: a.open === true || !!a.key, key: !!a.key };
     // the NPC movement build (#24, npc.js) holds a fight's limits, the pace, a charge and leaving a foe; "out" puts
     // the token away at the end. Without the module loaded the whole route is walked, as before.
-    const NPC = globalThis.MalusNPC, out = lc(a.to) === "out", waits = [];
+    // quiet (NPC movement Build 2, a "> Move:" line): a move that did what it said answers "ok" with only the facts the
+    // DM must know (a rule's change such as Advantage, a spot the map lacked), never the walk itself
+    const NPC = globalThis.MalusNPC, out = lc(a.to) === "out", waits = [], facts = [];
     for (const t of hits) {
       if (isPlayerToken(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
       if (NPC?.isGone?.(t)) { lines.push(`${t.name} has gone out: cast it to bring it back. Not moved.`); continue; }
@@ -1824,10 +1850,14 @@ switch (act) {
         await putToken(scene, t, Math.round(to.x - t.width * gs / 2), Math.round(to.y - t.height * gs / 2), opt);
         eng.moveToken(t.id, to);
         if (out) {
-          try { if (typeof NPC?.putAway !== "function") throw new Error("the Malus Narrator module is not loaded in this window"); await NPC.putAway(t, { by: a.by ?? "dm" }); }
+          try { if (typeof NPC?.putAway !== "function") throw new Error("the Malus Narrator module is not loaded in this window"); await NPC.putAway(t, { by: a.by ?? "dm", way: to.words }); }
           catch (e) { lines.push(`${t.name} put at ${to.words} (force) but not put away (${e.message}).`); continue; }
         }
-        done.push(`${t.name} put at ${to.words} (force: no walking)${out ? ", and went out (hidden, off the tracker)" : ""}.${r.note ? ` ${r.note}.` : ""}`);
+        // the state the line set (then <doing>), and a hireling the DM put somewhere waits there (Build 2)
+        let after = "";
+        if (!out && typeof NPC?.afterMove === "function") { try { after = await NPC.afterMove(t, {}, a); } catch (e) { after = `(its state was not set: ${e.message})`; } }
+        done.push(`${t.name} put at ${to.words} (force: no walking)${out ? ", and went out (hidden, off the tracker)" : ""}.${r.note ? ` ${r.note}.` : ""}${after ? ` ${after}` : ""}`);
+        facts.push(...[r.note ? `${t.name}: ${r.note}` : "", after].filter(Boolean));
         continue;
       }
       // by a way: to the door or spot first, then on
@@ -1876,13 +1906,15 @@ switch (act) {
         }
         if (out) {
           const why = typeof NPC?.putAway !== "function" ? "the Malus Narrator module is not loaded in this window" : null;
-          try { if (why) throw new Error(why); await NPC.putAway(t, { by: a.by ?? "dm" }); }
+          try { if (why) throw new Error(why); await NPC.putAway(t, { by: a.by ?? "dm", way: to.words }); }
           catch (e) { lines.push(`${t.name} walked ${yards} yards to ${to.words} but was not put away (${e.message}).`); return; }
         }
         done.push(`${t.name} ${how} ${yards} yards to ${to.words}${thru}${out ? ", and went out (hidden, off the tracker)" : ""}.${r.note ? ` ${r.note}.` : ""}${tail}`);
+        facts.push(...[r.note ? `${t.name}: ${r.note}` : "", after].filter(Boolean));
       })());
     }
     await Promise.all(waits);
+    if (a.line && a.quiet && !lines.length) return facts.length ? `ok: ${facts.map(f => String(f).trim().replace(/([^.])$/, "$1.")).join(" ")}` : "ok";
     if (a.line) return lines.length ? lines.join(" ") + (done.length ? ` (moved: ${done.join(" ")})` : "") : `ok: ${done.join(" ")}`;
     return `On "${scene.name}":\n${[...done, ...lines].join("\n")}`;
   }

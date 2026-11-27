@@ -60,7 +60,9 @@
       { "id": "payday", "try": "Payday, danger pay, late pay", "say": "Skip to payday", "expect": "Wages fall due; a pay card to click; late pay has a cost." },
       { "id": "shop", "try": "Shopping and haggling", "say": "I open Wilma's cart", "expect": "An Item Piles shop window; haggling is an opposed test." },
       { "id": "npc-walk", "try": "An NPC walks somewhere", "say": "Marta goes to fetch the cellar key", "expect": "Her token walks round the furniture and through the door, which is open after; she ends where the DM says." },
-      { "id": "npc-comes-goes", "try": "Someone arrives and someone leaves", "say": "Does anyone come in by the gate? The smith heads home.", "expect": "The newcomer's token walks in from the gate; the one who leaves walks out and is gone from the map." }
+      { "id": "npc-comes-goes", "try": "Someone arrives and someone leaves", "say": "Does anyone come in by the gate? The smith heads home.", "expect": "The newcomer's token walks in from the gate; the one who leaves walks out and is gone from the map." },
+      { "id": "npc-routine", "try": "Someone who keeps doing something", "say": "(OOC) can the watchman walk his rounds while we talk?", "expect": "His token walks between a few spots and pauses at each, while you are on the map; a fight there stops it." },
+      { "id": "npc-away", "try": "Someone who left comes back", "say": "Is the smith back from home yet?", "expect": "If the DM brings him back, his token walks in, and the DM knows what he was last doing." }
     ] },
     { "page": "Time and travel", "lines": [
       { "id": "pass-time", "try": "Passing time", "say": "We sleep till morning", "expect": "The date moves; clocks and wages report." },

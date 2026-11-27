@@ -175,8 +175,10 @@ def line_text(line):
 def _state_line(kind, body):
     """An NPC or Move line, checked for its shape only; npc.js reads it (npc-rules.js parseNpcLine, parseMoveLine)."""
     text = f"> {kind}: " + re.sub(r"\s+", " ", body)
-    if kind == "NPC" and not re.search(r",\s*(?:doing|next|when)\b", body, re.I):
-        return _err('write it as "> NPC: <who>, doing <words>[; next <words>][; when <trigger>]"')
+    # Build 2: a routine part ("follows <token>", "beat <spot>, <spot>", "at 23:00 to <place>", "stop") is an NPC line too
+    if kind == "NPC" and not re.search(r",\s*(?:(?:doing|next|when|follows?|following|beat|stops?)\b|at\s+(?:\d|midnight\b|noon\b))", body, re.I):
+        return _err('write it as "> NPC: <who>, doing <words>[; next <words>][; when <trigger>]", or a routine: '
+                    '"> NPC: <who>, follows <token>" | "beat <spot>, <spot>" | "at 23:00 to <place>[, then <doing>]" | "stop"')
     if kind == "Move" and not re.search(r"\s(?:to\s|out\b)", " " + body, re.I):
         return _err('write it as "> Move: <who> to <place>[, walk | run | charge | disengage | flee | fly][, then <doing>]" '
                     'or "> Move: <who> out[ by <way in>]"')

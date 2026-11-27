@@ -673,3 +673,49 @@ until Dustin says to bin it (`--cleanup`). World backups: `Backups\malus-world-c
   in runs 3 and 4, by the long way round through the yard door. "moved" means `move()` came back stopped and the
   walk was finished by a plain move. The token ended where it should; why the walk stopped, and the long route, are
   worth a look in Build 2.
+
+## Choices made in the build (Build 2, 2026-11-27, thread "NPC state and movement Build 2")
+
+- **Routines live on the state as `routine`**, set only by the DM's `> NPC:` line (`npc-rules.js` `parseRoutine`):
+  `follows <token>` (stored as the token's id, a PC found by its first name), `beat <spot>, <spot>[, ...]`,
+  `at HH:MM to <place>[, then <doing>]` or `at HH:MM out[ by <way in>]` (stored with `due`, the world time of the
+  next such hour), `stop`. A part that cannot be read (one spot, "at dusk") fails the line with why and sets nothing.
+  The DM's own `doing` (no routine in the same line) or `> Move:` ends a follow or a beat, never a timed step.
+- **`routines.js` on the table GM's window**, a look every half second (clock.js timers): a fight stops every routine
+  on its map first (the routine goes, `stopped` keeps its words for the roster, by "fight"); timed steps due on maps
+  of the space whose date is up (never mid-swap), also on `updateWorldTime`; then, on the players' map only, with no
+  fight there and the game not paused, follows and beats. **Follow and beat walk on the players' map only** (a map
+  nobody looks at has nobody to follow) and **follow waits while paused** as a beat does. A follower walks once its
+  target has stood still a second and is more than two yards off, to the Scene Maker's `{near: <id>}` (placement now
+  takes a token's id there), and not again until the target moves. One walk at a time per token.
+- **A timed step is once**, spent before it walks (so a slow walk never runs it twice): a walk with players on the
+  map, else `force: true`; a walk that fails is put there with why. Its one digest line goes by `DMHelperWatch.say`:
+  `Timed step (23:00): <name> went to <place>; doing <then>.`
+- **Routine walks are the Scene Maker's `move` with `by: "routine"`**: `watch.js` stamps them by the DM Helper with
+  `routine: true` and posts one only when it trips a watch; `watch.py` leaves them out of the digest's lines;
+  `roster.py` counts "routine" like "dm" (no news) and "fight" as news.
+- **A hireling's following is computed, never stored** (`npc.js` `routineOf`): an employed hireling (the wage ledger,
+  by its linked actor, else by name) on a map with its employer's token follows it, unless `stay`. `stay` is set by a
+  `> Move:` or a `doing` of the DM's outside a fight, and by `stop`; `follows <employer>` clears it. In a fight it only
+  waits (no stop note): it follows again after. `wages employ` says so in its answer.
+- **`> Move:` lines answer quietly**: the Scene Maker's `move` with `quiet` answers "ok", or "ok: " with only the facts
+  the DM must know (Advantage moved, a spot the map lacked), never the walk itself (Build 1 sent every walk's words to
+  the DM's next prompt). A PC test asks for the words with `verbose`.
+- **People who left** (`flags.world.dmHelperPeople` on the space's helper journal, newest first, 100 at most): a token
+  tied to a card (`malusLook.card`) or linked to its own actor; `{key, name, card?, actorId?, scene, place, way,
+  doing, next, at}`. `cast` answers `Last known: ...` for the same token or a new one of that card and takes the
+  record off. `status` prints "Away" (newest 8); DM Helper `people {op: list | forget {name} | clear}`.
+- **Age:** a roster line whose state was set over an hour of game time ago ends `Set 2 days ago.` (`since`).
+- **The open note of Build 1:** `walkToken` now waits up to 3 s for a walk of that token still playing on that window
+  before `move()`, and notes every walk (`MalusNPC.noteWalk`: what `move()` answered, the movement's state and
+  `constrained`, the wait, whether the token is drawn there, whether a plain move finished it). The table window's
+  health report carries the last eight (`npcWalks`, GET /health), so the PC test prints why a walk stopped. A likely
+  cause of the long way round: the inn map's walls sat 64 px off the picture (token placement Build 1's `shift`), so
+  furniture marks and walls disagreed; token placement Build 2 drops that shift.
+- **Found and fixed:** Build 1's roster post called `MalusHand.playersScene()` with no arguments, which threw, so no
+  "Who is here" block ever reached the bridge live (the PC test read `rosterOf` directly). `npc.js`
+  `playersSceneNow()` passes the users and scenes; the bridge has GET /roster to peek at the last post.
+- **The PC test** is `dm-kit/build-test/npc-movement/test-routines.mjs`, run after `test-movement.mjs` on the same
+  test scene: follow, a beat and a pause, a hireling following and waiting, a fight's stop, a timed step through a
+  5-minute pass, out and the last known line, a `> Move:` through the bridge, the walk notes and the roster at the
+  bridge.

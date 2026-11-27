@@ -2,7 +2,8 @@
 // On the table GM's client only, every 20 seconds: what the check (panel\check_malus.py) can't see
 // from outside Foundry. Versions, active modules, macros, whether the DM Helper's script loads,
 // pause and sound lock, who is logged in, the last narrator clip played here, the last scene
-// music failure, how this window's clock keeps time while it is covered (clock.js, #52) and the world timeline (#30).
+// music failure, how this window's clock keeps time while it is covered (clock.js, #52), the world timeline (#30)
+// and its last NPC walks (#24).
 // Posted to the bridge (POST /health-report); the check reads it at GET /health.
 // It reads only; it never changes anything in the world.
 const BRIDGE = "http://127.0.0.1:30777";
@@ -60,6 +61,8 @@ export async function healthBlock() {
     clock: (() => { try { return clockReport(); } catch { return null; } })(),   // this window's clock in a covered window (#52)
     // encounters on no scene (#75): Check Malus names them; our own code always makes one on a scene
     encounters: (() => { try { return { sceneless: game.combats.filter((c) => !c.scene).map((c) => ({ id: c.id, combatants: c.combatants.size, started: !!c.started })) }; } catch { return null; } })(),
+    // the last NPC walks on this window (#24 Build 2): whether Foundry's move() walked each one, and why not (npc.js)
+    npcWalks: (() => { try { return globalThis.MalusNPC?.walks?.() ?? null; } catch { return null; } })(),
     reportedBy: game.user.name,
   };
 }

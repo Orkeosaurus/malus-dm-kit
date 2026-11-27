@@ -178,6 +178,8 @@ def coalesce(events):
     """Net the events out into digest lines: [(priority, first_t, line)]. Lower priority = more
     important, kept first when there are too many."""
     events = [e for e in events if isinstance(e, dict) and e.get("kind")]
+    # an NPC's routine walking (routines.js, NPC movement Build 2) is no news: a watch it trips still alerts
+    events = [e for e in events if not (e.get("routine") and e["kind"] in ("move", "door"))]
     scenes = {e.get("scene") for e in events if e.get("kind") in ("move", "door") and e.get("scene")}
     many_scenes = len(scenes) > 1
     on = lambda e: f" on \"{e['scene']}\"" if many_scenes and e.get("scene") else ""

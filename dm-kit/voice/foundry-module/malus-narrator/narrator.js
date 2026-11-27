@@ -87,6 +87,8 @@ Hooks.once("ready", async () => {
   try { (await import("./look.js")).initLook(); } catch (e) { console.error("Malus DM | /look failed to load", e); }
   try { (await import("./gm-screen.js")).initGmScreen(); } catch (e) { console.error("Malus DM | GM screen beside the map failed to load", e); }
   try { (await import("./npc.js")).initNPC(); } catch (e) { console.error("Malus DM | NPC state and movement failed to load", e); }
+  // NPC routines (#24 Build 2): follow, a beat, a timed step, walked on the table GM's window
+  try { (await import("./routines.js")).initRoutines(); } catch (e) { console.error("Malus DM | NPC routines failed to load", e); }
   try { (await import("./fight.js")).initFight(); } catch (e) { console.error("Malus DM | fights by code failed to load", e); }
   try { (await import("./round-end.js")).initRoundEnd(); } catch (e) { console.error("Malus DM | the round end failed to load", e); }
   try { (await import("./effects.js")).initEffects(); } catch (e) { console.error("Malus DM | fight effects failed to load", e); }

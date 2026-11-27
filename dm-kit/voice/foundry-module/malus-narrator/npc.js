@@ -16,14 +16,19 @@
 //   - "Who is here": the players' scene's NPCs posted to the bridge (POST /roster) when the list changes, at most once
 //     every two seconds (panel\roster.py builds the DM's block from it).
 // A state is the DM's own note: on the token's flag only, never in a name, a tooltip or anything a player's client draws.
+// Build 2 (2026-11-27): a routine on the state (follow, a beat, a timed step; set only by the DM's "> NPC:" line, walked
+// by routines.js on the table GM's window), a hireling's "wait here" (stay), and named people who leave a map
+// remembered on the DM Helper journal (flag world.dmHelperPeople; the sandbox's on its own twin): putAway writes them,
+// cameBack (the Scene Maker's cast) answers with the last known line and takes them off the list.
 // Campaign-neutral: no campaign, map, PC or player name in this file. Tests: tools/test/npc-rules.test.mjs (the rules),
-// tools/test/npc-roster.test.mjs (this file with a small Foundry).
+// tools/test/npc-roster.test.mjs (this file with a small Foundry), tools/test/routines.test.mjs (the routines).
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC, playsNameOf, playersOf } from "./party.js";
 import * as R from "./npc-rules.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
+import { sceneSpace, helperJournalName } from "./space.js";
 
-export const BUILD = "npc-state 2026-11-26";
+export const BUILD = "npc-state 2026-11-27 b2";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -93,6 +98,43 @@ export function actorFacts(actor) {
   };
 }
 export const allowanceOf = (actor) => { const f = actorFacts(actor); return R.allowance(f); };
+
+// ---------------------------------------------------------------- the clock, the helper's journal, hirelings (Build 2)
+// The world time, the seconds since midnight and the seconds in a day, from the calendar (Calendaria, else Foundry's own)
+export function clockNow() {
+  const now = num(G()?.time?.worldTime);
+  let day = 86400, into = null;
+  try { const d = G()?.time?.calendar?.days; if (num(d?.hoursPerDay) > 0) day = d.hoursPerDay * num(d.minutesPerHour, 60) * num(d.secondsPerMinute, 60); } catch {}
+  try { const c = globalThis.CALENDARIA?.api?.getCurrentDateTime?.(); if (c && Number.isFinite(Number(c.hour))) into = num(c.hour) * 3600 + num(c.minute) * 60 + num(c.second); } catch {}
+  if (into === null) { try { const c = G()?.time?.components; if (c && Number.isFinite(Number(c.hour))) into = num(c.hour) * 3600 + num(c.minute) * 60 + num(c.second); } catch {} }
+  if (into === null) into = ((now % day) + day) % day;
+  return { now, into, day };
+}
+// The DM Helper journal of the scene's space (the campaign's, or the sandbox's twin)
+export const helperJournal = (scene) => G()?.journal?.getName?.(helperJournalName(sceneSpace(scene))) ?? null;
+// An employed hireling's ledger entry for this token (wages employ), or null. Hirelings' tokens are linked to their
+// actor (hire makes them so): matched by the actor; an unlinked token by its name.
+export function hirelingOf(td) {
+  if (!td?.actor || isPCToken(td)) return null;
+  const list = (helperJournal(td.parent)?.getFlag?.("world", "dmHelperLedger") ?? []).filter((h) => h?.status === "employed");
+  return list.find((h) => td.actorLink && h.actorId && h.actorId === td.actorId)
+    ?? list.find((h) => !td.actorLink && lc(h.name) && lc(td.name) === lc(h.name)) ?? null;
+}
+// The employer's token on the hireling's map (a PC's token by the employer's name), or null
+export function employerToken(td, h = hirelingOf(td)) {
+  if (!h?.employer) return null;
+  const want = lc(h.employer);
+  return pcTokens(td.parent).find((p) => lc(p.actor?.name) === want || lc(p.name) === want) ?? null;
+}
+// The routine a token walks now: its own (set by the DM), else a hireling's following of its employer (R2-5) while the
+// employer is on the map and nobody told it to wait. -> the routine or null
+export function routineOf(td) {
+  const st = stateOf(td) ?? {};
+  if (st.routine) return st.routine;
+  if (st.stay || st.gone) return null;
+  const h = hirelingOf(td), emp = h ? employerToken(td, h) : null;
+  return emp ? { kind: "follow", who: emp.id, name: pcName(emp), hire: true } : null;
+}
 
 // ---------------------------------------------------------------- the fight's state
 export function fightOn(scene) {
@@ -225,19 +267,32 @@ export async function afterMove(td, plan, a = {}) {
     catch (e) { said.push(`${o.name}'s +1 Advantage could not be given (${e.message}).`); }
   }
   if (plan.chargeAdv) said.push(`Charge: +1 Advantage on its attack this Turn (Core p. 165).`);
+  const by = a.by ?? "dm";
   if (a.doing) {
-    const r = await setState(td.parent, td.name, { doing: a.doing }, { by: a.by ?? "dm", tokens: [td] });
+    const r = await setState(td.parent, td.name, { doing: a.doing }, { by, tokens: [td] });
     if (!r.ok) said.push(r.text);
+  } else if (by !== "routine") {
+    // the DM moved it (Build 2): a follow or a beat ends; a hireling waits there until "follows" again (R2-5). A move
+    // in a fight is the fight's, and leaves a hireling to follow again after it.
+    const st = stateOf(td) ?? {};
+    const ends = st.routine && ["follow", "beat"].includes(st.routine.kind);
+    const stay = !plan.fight && !fightOn(td.parent) && !st.stay && !!hirelingOf(td);
+    if (ends || stay) {
+      const { routine, stopped, ...rest } = st;
+      await writeState(td, { ...rest, ...(ends ? {} : routine ? { routine } : {}), ...(stay ? { stay: true } : {}) });
+    }
   }
-  noteBy(td.id, a.by ?? "dm");
+  noteBy(td.id, by);
   return said.join(" ");
 }
-// Going out (section 7): hidden, malusState.gone, off the tracker, its watch dropped. Never deleted.
-export async function putAway(td, { by = "dm" } = {}) {
+// Going out (section 7): hidden, malusState.gone, off the tracker, its watch and routine dropped. Never deleted.
+// A named person (Build 2, Q8) is remembered on the helper's journal: where they went, what they were doing.
+export async function putAway(td, { by = "dm", way = null } = {}) {
   const st = stateOf(td) ?? {};
+  try { await rememberLeaving(td, { way }); } catch (e) { console.warn("Malus NPC | people", e); }
   await td.update({ hidden: true }, { malusNpc: by, animate: false });
   if (st.watch) { try { await helperRun({ action: "watch", op: "remove", id: st.watch }); } catch (e) { console.warn("Malus NPC | drop watch", e); } }
-  const { watch, ...rest } = st;
+  const { watch, routine, stopped, ...rest } = st;
   await writeState(td, { ...rest, gone: true });
   for (const c of G()?.combats ?? []) {
     const ids = [...(c.combatants ?? [])].filter((x) => (x.tokenId ?? x.token?.id) === td.id).map((x) => x.id);
@@ -254,6 +309,56 @@ export async function bringBack(td, { by = "dm", hidden = false } = {}) {
   noteBy(td.id, by);
   rosterSoon();
 }
+// ---------------------------------------------------------------- people who left the map (Build 2, Q8)
+// Anyone with a name keeps where they went and what they were doing; crowds and nameless foes are forgotten. A name:
+// a token tied to an NPC card (flags.world.malusLook.card) or a token linked to its own actor (a hireling, a carded
+// person's own actor). The record, on the scene's helper journal (flag world.dmHelperPeople), newest first:
+//   {key, name, card?, actorId?, actor, scene, sceneId, place, way?, doing?, next?, at: world time, real: ms}
+export const PEOPLE = "dmHelperPeople";
+const cardOf = (td) => String(td?.getFlag?.("world", "malusLook")?.card ?? td?.flags?.world?.malusLook?.card ?? "").trim();
+export function personKey(td) {
+  const card = cardOf(td);
+  if (card) return `card:${card}`;
+  return td?.actorLink && td.actorId ? `actor:${td.actorId}` : null;
+}
+export async function rememberLeaving(td, { way = null } = {}) {
+  const key = personKey(td), j = helperJournal(td?.parent);
+  if (!key || !j) return null;
+  const st = stateOf(td) ?? {}, card = cardOf(td);
+  const rec = { key, name: td.name, ...(card ? { card } : {}), ...(td.actorLink ? { actorId: td.actorId } : {}), actor: td.actor?.name ?? "",
+    scene: td.parent?.name ?? "", sceneId: td.parent?.id ?? "", place: placeWords(td), ...(way ? { way: String(way) } : {}),
+    ...(st.doing ? { doing: st.doing } : {}), ...(st.next ? { next: st.next } : {}), at: clockNow().now, real: Date.now() };
+  const list = (j.getFlag?.("world", PEOPLE) ?? []).filter((x) => x?.key !== key);
+  await j.setFlag("world", PEOPLE, [rec, ...list].slice(0, 100));
+  return rec;
+}
+// The last known line of a person, in words: 'Wilma Rook, 2 days ago: left "The Red Moon" by the yard gate; doing ...'
+export function personLine(p, now = clockNow()) {
+  const ago = R.agoWords(now.now - num(p.at), now.day);
+  const where = `left "${p.scene}"${p.way ? ` by ${p.way}` : p.place ? ` from ${p.place}` : ""}`;
+  return `${p.name}, ${ago}: ${where}${p.doing ? `; doing ${p.doing}` : ""}${p.next ? `; next ${p.next}` : ""}`;
+}
+// A cast brought a named person onto a map (the same token back, or a new one of the same card or actor): their last
+// known line, and they are off the "Away" list. -> words or ""
+export async function cameBack(td, { card = null } = {}) {
+  const j = helperJournal(td?.parent);
+  if (!j) return "";
+  const keys = new Set([personKey(td), card ? `card:${card}` : null].filter(Boolean));
+  if (!keys.size) return "";
+  const list = j.getFlag?.("world", PEOPLE) ?? [];
+  const hit = list.find((x) => keys.has(x?.key));
+  if (!hit) return "";
+  await j.setFlag("world", PEOPLE, list.filter((x) => x !== hit));
+  return `Last known: ${personLine(hit)}.`;
+}
+
+// ---------------------------------------------------------------- the walks' own notes (Build 2: the open note of Build 1)
+// The Scene Maker's walkToken notes each walk here: whether Foundry's move() walked it, how far, and why it stopped when it
+// did not. The table GM's window posts the last few in its health report (health.js), so a PC test can read them.
+const walkLog = [];
+export function noteWalk(w) { walkLog.push({ at: Date.now(), ...w }); if (walkLog.length > 8) walkLog.shift(); }
+export const walks = () => walkLog.slice();
+
 // A scene the players were moved to less than a minute ago (cast may put tokens straight on their spots)
 const shownAt = new Map();
 export const freshScene = (scene, now = Date.now()) => now - num(shownAt.get(scene?.id), -Infinity) < 60e3;
@@ -326,9 +431,31 @@ export async function setState(scene, who, patch = {}, { by = "dm", tokens: give
   }
   const now = G()?.time?.worldTime ?? 0;
   const tds = picked.map((p) => p.td);
+  // a routine (Build 2): read on this map before anything is written. follows: a token on this map (a PC by its first
+  // name too), never itself; at: the world time it falls due
+  let routine = patch.routine, target = null;
+  if (routine?.kind === "bad") return { ok: false, text: routine.why };
+  if (routine?.kind === "follow") {
+    const want = lc(routine.who), others = [...(scene?.tokens ?? [])].filter((t) => !isGone(t) && !tds.some((x) => x.id === t.id));
+    target = others.find((t) => lc(t.name) === want) ?? others.find((t) => lc(pcName(t)) === want)
+      ?? others.find((t) => lc(t.name).startsWith(want)) ?? null;
+    if (!target) return { ok: false, text: `no token "${routine.who}" on "${scene?.name ?? "the map"}" to follow` };
+    routine = { kind: "follow", who: target.id, name: isPCToken(target) ? pcName(target) : target.name };
+  }
+  if (routine?.kind === "at") { const c = clockNow(); routine = { ...routine, due: R.dueAt(c.now, c.into, routine.hour, routine.minute, c.day) }; }
+  const fight = !!fightOn(scene);
   let dropped = new Set(), merged = null;
   for (const p of picked) {
-    const m = R.mergeState(p.state, { ...patch, ...(p.ownName && p.state?.group ? { group: null } : {}) }, { now, by });
+    const own = { ...patch, ...(routine !== undefined ? { routine } : {}), ...(p.ownName && p.state?.group ? { group: null } : {}) };
+    // a hireling (R2-5): told to follow its own employer, it follows by itself again; "stop", or a doing of the DM's
+    // outside a fight, and it waits where it is
+    const h = by === "dm" ? hirelingOf(p.td) : null;
+    if (h) {
+      if (routine?.kind === "follow" && employerToken(p.td, h)?.id === routine.who) { delete own.routine; own.stay = false; }
+      else if (routine === null || (routine === undefined && !fight && String(patch.doing ?? "").trim())) own.stay = true;
+      else if (routine) own.stay = false;
+    }
+    const m = R.mergeState(p.state, own, { now, by });
     if (m.dropWatch) dropped.add(m.dropWatch);
     merged = merged ?? m;
     await writeState(p.td, m.state);
@@ -350,8 +477,12 @@ export async function setState(scene, who, patch = {}, { by = "dm", tokens: give
     } else watched = " (not watched, yours to notice)";
   }
   const name = picked.length > 1 ? R.groupName(picked.map((p) => p.name)) : picked[0].name;
-  const words = [st.doing ? `doing ${st.doing}` : "", st.next ? `next ${st.next}${st.when ? `, when ${st.when}` : ""}${watched}` : ""].filter(Boolean).join("; ");
+  const rt = routineOf(tds[0]);
+  const words = [st.doing ? `doing ${st.doing}` : "", st.next ? `next ${st.next}${st.when ? `, when ${st.when}` : ""}${watched}` : "",
+    rt ? R.routineWords(rt) : merged?.routineEnded ? `no routine now (it was: ${R.routineWords(merged.routineEnded)})` : "",
+    st.stay ? "waits here (a hireling: \"follows <employer>\" to follow again)" : ""].filter(Boolean).join("; ");
   rosterSoon();
+  try { globalThis.MalusRoutines?.changed?.(tds); } catch (e) { console.warn("Malus NPC | routines", e); }
   return { ok: true, text: `${name}: ${words || "no state"}` };
 }
 
@@ -380,8 +511,8 @@ export async function runLine(form, args, env = {}) {
   if (!scene) return "failed: no map is up for the players";
   if (form === "npc") {
     const p = R.parseNpcLine(args?.text);
-    if (!p) return `failed: not an NPC line ("> NPC: <who>, doing <words>[; next <words>][; when <trigger>]")`;
-    const r = await setState(scene, p.who, { doing: p.doing, next: p.next, when: p.when }, { by: "dm" });
+    if (!p) return `failed: not an NPC line ("> NPC: <who>, doing <words>[; next <words>][; when <trigger>]", or a routine: "follows <token>", "beat <spot>, <spot>", "at 23:00 to <place>", "stop")`;
+    const r = await setState(scene, p.who, { doing: p.doing, next: p.next, when: p.when, ...(p.routine !== undefined ? { routine: p.routine } : {}) }, { by: "dm" });
     if (!r.ok) return `failed: ${r.text}`;
     return /\(not watched\b/.test(r.text) ? `ok: ${r.text}` : "ok";   // the DM hears only what code could not do
   }
@@ -391,11 +522,13 @@ export async function runLine(form, args, env = {}) {
     const m = env.macro?.("Scene Maker") ?? G()?.macros?.getName?.("Scene Maker");
     if (!m) return "failed: no Scene Maker macro";
     // "by": who moved it (the DM); "way": the route the line named ("by the back stairs")
+    // quiet (Build 2): a walk that did what the line said answers "ok" alone, so it sends nothing back (brief section 4);
+    // only the rules' facts it changed (Advantage) come on the DM's next prompt. env.verbose (a PC test): the walk words.
     const a = { action: "move", who: p.who, to: p.to, ...(p.by ? { way: p.by } : {}), ...p.how, open: true, key: p.key, shut: p.shut,
-      ...(p.how.notEngaged ? { engaged: false } : {}), ...(p.then ? { doing: p.then } : {}), line: true, by: "dm" };
+      ...(p.how.notEngaged ? { engaged: false } : {}), ...(p.then ? { doing: p.then } : {}), line: true, by: "dm", ...(env.verbose ? {} : { quiet: true }) };
     const said = String((await m.execute({ args: a, ...a })) ?? "");
     // the move answers "ok" first when it did what the line said; anything else goes back as a [Move] note
-    if (/^ok\b/i.test(said)) return said.length > 3 ? `ok: ${said.replace(/^ok\b[:\s]*/i, "")}` : "ok";
+    if (/^ok\b/i.test(said)) return said.replace(/^ok\b[:\s]*/i, "").trim() ? `ok: ${said.replace(/^ok\b[:\s]*/i, "")}` : "ok";
     return `failed: [Move] ${said || "the Scene Maker gave no answer"}`;
   }
   return `failed: unknown form "${form}"`;
@@ -412,21 +545,31 @@ function placeWords(td) {
   try { return String(globalThis.DMHelperWatch?.where?.(td) ?? "").replace(/^in\s+/, "").replace(/"/g, ""); } catch { return ""; }
 }
 // The players' scene's NPCs as the bridge's roster wants them: {entries: [{key, line, by, yards}], stateless: [...]}
+// Build 2: each line says the routine it walks (a hireling's following too) or that a fight stopped it, and a state set
+// over an hour of game time ago says how old it is ("Set 2 days ago"), so the DM sets it for the hour.
 export function rosterOf(scene) {
-  const pcs = pcTokens(scene);
+  const pcs = pcTokens(scene), clock = clockNow();
   const raw = [];
   for (const td of npcTokens(scene)) {
     const st = stateOf(td) ?? {};
     let near = null;
     for (const p of pcs) { const d = distYards(td, p); if (!near || d < near.yards) near = { name: pcName(p), yards: d }; }
+    const rt = routineOf(td), old = Number.isFinite(Number(st.since)) && st.since !== null ? clock.now - num(st.since) : 0;
     raw.push({ id: td.id, name: td.name, group: st.group ?? null, hidden: !!td.hidden, place: placeWords(td), nearest: near,
-      doing: st.doing ?? "", next: st.next ?? "", watched: !!st.watch, by: lastBy.get(td.id) ?? st.by ?? "other" });
+      doing: st.doing ?? "", next: st.next ?? "", watched: !!st.watch, by: lastBy.get(td.id) ?? st.by ?? "other",
+      routine: rt ? R.routineWords(rt) : "", stopped: st.stopped ?? "", age: old >= R.AGE_SHOWN ? R.agoWords(old, clock.day) : "" });
   }
-  const stateless = raw.filter((e) => !e.doing && !e.next);
-  const entries = R.foldRoster(raw.filter((e) => e.doing || e.next)).map((e) => ({
-    key: [e.ids.slice().sort().join(","), e.place, lc(e.doing), lc(e.next), e.hidden, e.watched].join("|"),
+  const stateless = raw.filter((e) => !e.doing && !e.next && !e.routine && !e.stopped);
+  const entries = R.foldRoster(raw.filter((e) => e.doing || e.next || e.routine || e.stopped)).map((e) => ({
+    key: [e.ids.slice().sort().join(","), e.place, lc(e.doing), lc(e.next), e.hidden, e.watched, lc(e.routine), lc(e.stopped)].join("|"),
     line: R.rosterLine(e), by: e.by ?? "other", yards: e.nearest?.yards ?? null }));
   return { entries, stateless: stateless.map((e) => ({ key: e.id, name: e.name, place: e.place })) };
+}
+// The map the players are on (hand.js: the one most of them view, else the active one). Build 2: hand.js's playersScene
+// takes the users and the scenes; Build 1 called it with neither, which threw, so no roster ever reached the bridge.
+export function playersSceneNow() {
+  try { const s = globalThis.MalusHand?.playersScene?.(G()?.users ?? [], G()?.scenes); if (s) return s; } catch {}
+  return G()?.scenes?.active ?? null;
 }
 let rosterTimer = null, rosterLast = "", rosterAt = 0, fullDue = false;
 export function rosterSoon(full = false) {
@@ -436,7 +579,7 @@ export function rosterSoon(full = false) {
   rosterTimer = setTimeout(() => { rosterTimer = null; postRoster().catch((e) => console.warn("Malus NPC | roster", e)); }, wait);
 }
 async function postRoster() {
-  const scene = globalThis.MalusHand?.playersScene?.() ?? G()?.scenes?.active;
+  const scene = playersSceneNow();
   if (!scene) return;
   const r = rosterOf(scene);
   const body = { mode: sceneMode(scene), scene: scene.id, sceneName: scene.name, ...r, full: fullDue };
@@ -526,6 +669,9 @@ export function initNPC() {
     BUILD, rules: R, stateOf, setState, noteMelee, engagedWith, chargedThisTurn, tally, addMoved, turnSheet, sheetsFor,
     sheetFacts, actorFacts, allowanceOf, runLine, ran, markRan, rosterOf, rosterSoon, noteBy, isPCToken, npcTokens, foes,
     inReach, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn,
+    // Build 2: routines, hirelings, people who left, the walks' notes
+    writeState, clockNow, helperJournal, hirelingOf, employerToken, routineOf, rememberLeaving, cameBack, personLine, personKey,
+    noteWalk, walks, pcTokens, distYards, playersSceneNow,
   };
   const H = globalThis.Hooks;
   if (!H || !G()?.user?.isGM) return;

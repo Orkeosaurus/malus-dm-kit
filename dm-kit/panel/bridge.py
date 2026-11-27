@@ -97,6 +97,7 @@ Table extras (2026-11-18):
   POST /health-report   {health: {...}}  from health.js on the table GM's client (every 20 s)
   GET  /health          {table_seen_seconds, health, health_seconds, dm: {busy, last_reply_seconds}}
                         for the pre-session check (check_malus.py). No turn, no model.
+  GET  /roster          ?mode=  the last "Who is here" post from npc.js, nothing handed (NPC movement, the PC test)
 
 Token looks (2026-11-20, brief token-art-known.md; looks.py, the module's looks.js):
   GET  /looks?mode=campaign|tutorial  {rev, cards: [{slug, name, aliases, met, seen_as, seen_token,
@@ -5197,6 +5198,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, N.looks(N.load_cached(folder, log)))
         if self.path.startswith("/rules-out"):
             return self._send(200, {"answers": CLERK.pending() if CLERK else []})
+        if self.path.startswith("/roster"):        # what npc.js last posted, nothing handed (the PC step's test, #24)
+            return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).roster.peek())
         if self.path.startswith("/health"):
             return self._send(200, health())
         if self.path.startswith("/refresh"):

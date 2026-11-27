@@ -86,6 +86,18 @@ class Coalescing(unittest.TestCase):
         d = W.render_digest([move("Bruno", (0, 0), (10, 0), by="Gamemaster", gm=True, pc=False)])
         self.assertIn("The GM (Gamemaster) moved Bruno 10 yd: A -> B.", d)
 
+    def test_a_routine_walk_is_no_news_but_its_watch_still_alerts(self):
+        # NPC movement Build 2: routines.js walks with malusNpc "routine"; watch.js stamps it by the DM Helper
+        ev = move("Watchman", (0, 0), (12, 0), by="DM Helper", gm=False, pc=False)
+        ev["routine"] = True
+        door = {"kind": "door", "door": "yard gate", "wallId": "w9", "prev": "closed", "state": "open", "by": "DM Helper",
+                "routine": True, "t": 2}
+        self.assertEqual(W.render_digest([ev, door]), "")
+        tripped = dict(ev, alerts=[{"id": "w3", "name": "Watchman's next", "what": "the Watchman came within 5 yards"}])
+        self.assertEqual(W.render_digest([tripped]), "")
+        self.assertEqual(len(W.alert_lines([tripped])), 1)
+        self.assertTrue(W.keep_event(tripped, [(0.0, None)], now=3.0))   # not the GM's hand: kept in a DM turn too
+
     def test_open_then_close_nets_out(self):
         evs = [{"kind": "door", "door": "front", "wallId": "w1", "prev": "closed", "state": "open", "by": "Sable", "t": 1},
                {"kind": "door", "door": "front", "wallId": "w1", "prev": "open", "state": "closed", "by": "Sable", "t": 2}]

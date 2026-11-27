@@ -333,3 +333,93 @@ test("paceSpeed: walk 4 squares a second, run, charge and flee 8; a walk over si
   assert.equal(R.paceSpeed("walk", 60), 5, "30 squares at 4 a second is 7.5 s: 5 a second takes 6");
   assert.equal(R.paceSpeed("walk", 60, 1), 10, "1 yard squares");
 });
+
+// ---------- Build 2: routines, the hireling's "wait here", ages (brief "Build 2")
+test("parseTime: 24-hour, am and pm, midnight and noon; nonsense is null", () => {
+  assert.deepEqual(R.parseTime("23:00"), { hour: 23, minute: 0 });
+  assert.deepEqual(R.parseTime("7:30 am"), { hour: 7, minute: 30 });
+  assert.deepEqual(R.parseTime("11 pm"), { hour: 23, minute: 0 });
+  assert.deepEqual(R.parseTime("12 am"), { hour: 0, minute: 0 });
+  assert.deepEqual(R.parseTime("midnight"), { hour: 0, minute: 0 });
+  assert.deepEqual(R.parseTime("noon"), { hour: 12, minute: 0 });
+  for (const bad of ["25:00", "13 pm", "dusk", "7:75", ""]) assert.equal(R.parseTime(bad), null, bad);
+});
+
+test("parseRoutine: follows, a beat of two spots or more, a timed step to a place or out, stop; other parts are no routine", () => {
+  assert.deepEqual(R.parseRoutine("follows the Hooded man"), { kind: "follow", who: "Hooded man" });
+  assert.deepEqual(R.parseRoutine("following Gundrik."), { kind: "follow", who: "Gundrik" });
+  assert.deepEqual(R.parseRoutine("beat the gate, the well and the stables"), { kind: "beat", spots: ["the gate", "the well", "the stables"] });
+  assert.equal(R.parseRoutine("beat the gate").kind, "bad");
+  assert.deepEqual(R.parseRoutine("at 23:00 to the bedroom, then sleeping"), { kind: "at", hour: 23, minute: 0, to: "the bedroom", then: "sleeping" });
+  assert.deepEqual(R.parseRoutine("at 6 am goes to the kitchen"), { kind: "at", hour: 6, minute: 0, to: "the kitchen" });
+  assert.deepEqual(R.parseRoutine("at midnight out by the back door"), { kind: "at", hour: 0, minute: 0, to: "out", by: "the back door" });
+  assert.deepEqual(R.parseRoutine("at 20:15 out"), { kind: "at", hour: 20, minute: 15, to: "out" });
+  assert.match(R.parseRoutine("at dusk to the bar").why, /"dusk" is not a time of day/, "the DM is told, nothing is set");
+  assert.equal(R.parseRoutine("at 25:00 to the bar").kind, "bad");
+  assert.equal(R.parseRoutine("at 23:00 sleeps").kind, "bad");
+  assert.equal(R.parseRoutine("stop"), null);
+  assert.equal(R.parseRoutine("stops."), null);
+  assert.equal(R.parseRoutine("doing sweeping"), undefined);
+});
+
+test("parseNpcLine: a routine part alone or beside doing and next", () => {
+  assert.deepEqual(R.parseNpcLine("> NPC: Watchman, beat the gate, the well"), { who: "Watchman", routine: { kind: "beat", spots: ["the gate", "the well"] } });
+  assert.deepEqual(R.parseNpcLine("> NPC: Marta Holz, at 23:00 to the bedroom, then sleeping"),
+    { who: "Marta Holz", routine: { kind: "at", hour: 23, minute: 0, to: "the bedroom", then: "sleeping" } });
+  assert.deepEqual(R.parseNpcLine("> NPC: Hired sword, doing keeping watch; follows Gundrik"),
+    { who: "Hired sword", doing: "keeping watch", routine: { kind: "follow", who: "Gundrik" } });
+  assert.deepEqual(R.parseNpcLine("> NPC: Watchman, stop"), { who: "Watchman", routine: null });
+  assert.equal(R.parseNpcLine("> NPC: Watchman, later"), null);
+});
+
+test("routineWords: each kind in a few words", () => {
+  assert.equal(R.routineWords({ kind: "follow", who: "t1", name: "Miri" }), "follows Miri");
+  assert.equal(R.routineWords({ kind: "follow", who: "t1", name: "Gundrik", hire: true }), "follows Gundrik (hireling)");
+  assert.equal(R.routineWords({ kind: "beat", spots: ["the gate", "the well"] }), "walks a beat: the gate, the well");
+  assert.equal(R.routineWords({ kind: "at", hour: 7, minute: 5, to: "the kitchen", then: "baking" }), "at 07:05 goes to the kitchen, then baking");
+  assert.equal(R.routineWords({ kind: "at", hour: 0, minute: 0, to: "out", by: "the gate" }), "at 00:00 goes out by the gate");
+  assert.equal(R.routineWords(null), "");
+});
+
+test("dueAt: the next such hour strictly after now, on any length of day", () => {
+  const H = 3600;
+  assert.equal(R.dueAt(1000, 22 * H, 23, 0), 1000 + H, "22:00 now: in an hour");
+  assert.equal(R.dueAt(1000, 23 * H + 60, 23, 0), 1000 + 24 * H - 60, "just past: tomorrow");
+  assert.equal(R.dueAt(1000, 23 * H, 23, 0), 1000 + 24 * H, "now exactly: tomorrow, never at once");
+  assert.equal(R.dueAt(0, 10 * H, 2, 0, 20 * H), 12 * H, "a 20-hour day");
+});
+
+test("agoWords and spanWords: just now, minutes, hours, days", () => {
+  assert.equal(R.agoWords(30), "just now");
+  assert.equal(R.agoWords(60), "1 minute ago");
+  assert.equal(R.agoWords(2 * 3600), "2 hours ago");
+  assert.equal(R.agoWords(3 * 86400 + 100), "3 days ago");
+  assert.equal(R.spanWords(90 * 60), "2 hours");
+});
+
+test("mergeState: a routine replaces the old, null stops it; the DM's own doing ends a follow or a beat, never a timed step", () => {
+  let m = R.mergeState({}, { routine: { kind: "beat", spots: ["a", "b"] } }, { now: 50 });
+  assert.deepEqual(m.state.routine, { kind: "beat", spots: ["a", "b"], set: 50 });
+  m = R.mergeState(m.state, { doing: "arguing with the smith" }, { now: 60 });
+  assert.equal(m.state.routine, undefined);
+  assert.deepEqual(m.routineEnded.spots, ["a", "b"]);
+  m = R.mergeState({ routine: { kind: "at", hour: 23, minute: 0, to: "bed" } }, { doing: "counting coin" }, { now: 70 });
+  assert.equal(m.state.routine.kind, "at", "an appointment stays");
+  m = R.mergeState({ routine: { kind: "follow", who: "t1" } }, { doing: "following on" }, { now: 80, by: "routine" });
+  assert.equal(m.state.routine.kind, "follow", "a routine's own doing ends nothing");
+  m = R.mergeState({ stopped: "follows Miri", doing: "x" }, { routine: { kind: "follow", who: "t1" } }, { now: 90 });
+  assert.equal(m.state.stopped, undefined, "a new routine clears the fight's stop note");
+  m = R.mergeState({ routine: { kind: "follow", who: "t1" } }, { routine: null });
+  assert.equal(m.state.routine, undefined);
+  assert.equal(m.routineEnded.kind, "follow");
+  assert.equal(R.mergeState({}, { stay: true }).state.stay, true);
+  assert.equal(R.mergeState({ stay: true }, { stay: false }).state.stay, undefined);
+});
+
+test("rosterLine: the routine, a fight's stop and the age of a state", () => {
+  const base = { name: "Watchman", place: "the yard", nearest: { name: "Miri", yards: 9 } };
+  assert.equal(R.rosterLine({ ...base, doing: "", next: "", routine: "walks a beat: the gate, the well" }),
+    "Watchman: the yard, 9 yd from Miri. Routine: walks a beat: the gate, the well. No state yet.");
+  assert.equal(R.rosterLine({ ...base, doing: "leaning on his spear", next: "", stopped: "walks a beat: the gate, the well", age: "2 days ago" }),
+    "Watchman: the yard, 9 yd from Miri. Doing: leaning on his spear. Routine stopped by the fight (was: walks a beat: the gate, the well). Set 2 days ago.");
+});

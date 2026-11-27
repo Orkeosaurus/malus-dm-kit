@@ -431,3 +431,121 @@ test("a state write clears what it drops, as Foundry's merging flag update would
   assert.equal(N.isGone(td), false);
   assert.equal(N.stateOf(td).doing, "dozing");
 });
+
+// ---------- Build 2: routines, hirelings, people who left (brief "Build 2")
+// The helper's journal for the scene's space ("DM Helper"; a sandbox scene's would be the twin), with a wage ledger
+function helperJournal(ledger = []) {
+  const j = flagged({ id: "j1", name: "DM Helper" }, { world: { dmHelperLedger: ledger } });
+  game.journal = list([j]);
+  return j;
+}
+
+test("> NPC: follows a PC by first name: the routine names the token by id; follows itself or nobody fails", async () => {
+  const { sc } = world();
+  assert.equal(await N.runLine("npc", { text: "> NPC: Innkeeper, follows Ada" }, { scene: sc }), "ok");
+  assert.deepEqual(N.stateOf(T(sc, "tk")).routine, { kind: "follow", who: "tp", name: "Ada Brandt", set: 1000 });
+  assert.match(N.rosterOf(sc).entries[0].line, /^Innkeeper: .*Routine: follows Ada Brandt\.( No state yet\.)?$/);
+  assert.match(await N.runLine("npc", { text: "> NPC: Bandit 1, follows Bandit 1" }, { scene: sc }), /^failed: no token "Bandit 1" .* to follow$/);
+  assert.match(await N.runLine("npc", { text: "> NPC: Bandit 1, beat the gate" }, { scene: sc }), /^failed: a beat needs two spots/);
+  assert.equal(N.stateOf(T(sc, "t1"))?.routine ?? null, null, "a refused line sets nothing");
+});
+
+test("a timed step gets the world time it falls due; stop takes any routine off and says what it was", async () => {
+  const { sc } = world();
+  game.time.worldTime = 10 * 3600;                      // 10:00 on a 24-hour day with no calendar
+  await N.runLine("npc", { text: "> NPC: Innkeeper, at 11:30 to the cellar, then counting barrels" }, { scene: sc });
+  const r = N.stateOf(T(sc, "tk")).routine;
+  assert.equal(r.kind, "at");
+  assert.equal(r.due, 10 * 3600 + 5400);
+  const r2 = await N.setState(sc, "Innkeeper", { routine: null });
+  assert.equal(r2.text, "Innkeeper: no routine now (it was: at 11:30 goes to the cellar, then counting barrels)");
+  assert.equal(N.stateOf(T(sc, "tk")).routine, null);
+});
+
+test("a hireling follows its employer by itself; the DM's doing makes it wait; 'follows <employer>' starts it again", async () => {
+  const { sc } = world();
+  helperJournal([{ id: "h1", name: "Innkeeper", status: "employed", employer: "Ada Brandt", actorId: "k" }]);
+  T(sc, "tk").actorLink = true;
+  assert.deepEqual(N.routineOf(T(sc, "tk")), { kind: "follow", who: "tp", name: "Ada Brandt", hire: true });
+  assert.match(N.rosterOf(sc).entries[0].line, /Routine: follows Ada Brandt \(hireling\)\./);
+  const said = await N.setState(sc, "Innkeeper", { doing: "guarding the cart" });
+  assert.match(said.text, /waits here/);
+  assert.equal(N.routineOf(T(sc, "tk")), null);
+  await N.runLine("npc", { text: "> NPC: Innkeeper, follows Ada" }, { scene: sc });
+  assert.equal(N.stateOf(T(sc, "tk")).stay ?? null, null);
+  assert.equal(N.stateOf(T(sc, "tk")).routine ?? null, null, "its own following is computed, never stored");
+  assert.equal(N.routineOf(T(sc, "tk")).hire, true);
+  fight(sc);
+  await N.setState(sc, "Innkeeper", { doing: "swinging a club" });
+  assert.equal(N.stateOf(T(sc, "tk")).stay ?? null, null, "a doing in a fight is the fight's: it follows again after");
+});
+
+test("a hireling the DM moves waits where it was put; one moved by a routine or in a fight does not", async () => {
+  const { sc } = world();
+  helperJournal([{ id: "h1", name: "Innkeeper", status: "employed", employer: "Ada Brandt", actorId: "k" }]);
+  T(sc, "tk").actorLink = true;
+  await N.afterMove(T(sc, "tk"), {}, { by: "routine" });
+  assert.equal(N.stateOf(T(sc, "tk"))?.stay ?? null, null);
+  await N.afterMove(T(sc, "tk"), {}, { by: "dm" });
+  assert.equal(N.stateOf(T(sc, "tk")).stay, true);
+});
+
+test("the DM's move of a follower or a beat walker ends its routine; a timed step stays", async () => {
+  const { sc } = world();
+  await T(sc, "t1").setFlag("world", N.FLAG, { routine: { kind: "beat", spots: ["a", "b"] } });
+  await T(sc, "t2").setFlag("world", N.FLAG, { routine: { kind: "at", hour: 23, minute: 0, to: "bed", due: 9e9 } });
+  await N.afterMove(T(sc, "t1"), {}, { by: "dm" });
+  await N.afterMove(T(sc, "t2"), {}, { by: "dm" });
+  assert.equal(N.stateOf(T(sc, "t1")).routine, null);
+  assert.equal(N.stateOf(T(sc, "t2")).routine.kind, "at");
+});
+
+test("a named person who goes out is remembered with the way and what they were doing; a cast brings back the last known line", async () => {
+  const { sc } = world();
+  const j = helperJournal();
+  const td = T(sc, "tk");
+  td.flags.world = { ...(td.flags.world ?? {}), malusLook: { card: "marta-holz" } };
+  await td.setFlag("world", N.FLAG, { doing: "carrying the takings", next: "hides them in the cellar" });
+  game.time.worldTime = 5000;
+  await N.putAway(td, { way: "the back door" });
+  const rec = j.getFlag("world", N.PEOPLE);
+  assert.equal(rec.length, 1);
+  assert.deepEqual({ key: rec[0].key, name: rec[0].name, scene: rec[0].scene, way: rec[0].way, doing: rec[0].doing, at: rec[0].at },
+    { key: "card:marta-holz", name: "Innkeeper", scene: "The Old Toll Inn", way: "the back door", doing: "carrying the takings", at: 5000 });
+  await N.putAway(T(sc, "t1"));                           // a nameless foe is forgotten
+  assert.equal(j.getFlag("world", N.PEOPLE).length, 1);
+  game.time.worldTime = 5000 + 2 * 86400;
+  const line = await N.cameBack({ parent: sc, flags: { world: {} }, getFlag: () => null }, { card: "marta-holz" });
+  assert.equal(line, 'Last known: Innkeeper, 2 days ago: left "The Old Toll Inn" by the back door; doing carrying the takings; next hides them in the cellar.');
+  assert.equal(j.getFlag("world", N.PEOPLE).length, 0, "off the Away list");
+  assert.equal(await N.cameBack(td), "", "only once");
+});
+
+test("a state set over an hour of game time ago shows its age in the roster", async () => {
+  const { sc } = world();
+  game.time.worldTime = 1000;
+  await N.setState(sc, "Innkeeper", { doing: "wiping the bar" });
+  assert.doesNotMatch(N.rosterOf(sc).entries[0].line, /Set /);
+  game.time.worldTime = 1000 + 3 * 3600;
+  assert.match(N.rosterOf(sc).entries[0].line, /Doing: wiping the bar\. Set 3 hours ago\.$/);
+});
+
+test("a > Move: line asks the Scene Maker for a quiet answer; a PC test's verbose run gets the walk words", async () => {
+  const { sc } = world();
+  let got = null;
+  const macro = () => ({ execute: async ({ args }) => { got = args; return args.quiet ? "ok" : "ok: Innkeeper walked 6 yards to the bar."; } });
+  assert.equal(await N.runLine("move", { text: "> Move: Innkeeper to the bar" }, { scene: sc, macro }), "ok");
+  assert.equal(got.quiet, true);
+  assert.equal(await N.runLine("move", { text: "> Move: Innkeeper to the bar" }, { scene: sc, macro, verbose: true }), "ok: Innkeeper walked 6 yards to the bar.");
+});
+
+test("the players' scene: the one most players view, else the active one (hand.js, given the users and scenes)", () => {
+  const { sc } = world();
+  const other = { id: "s2", name: "Elsewhere" };
+  game.scenes = list([sc, other]); game.scenes.active = sc;
+  game.users.find((u) => u.id === "p1").viewedScene = "s2";
+  globalThis.MalusHand = { playersScene: (users, scenes) => { const u = [...users].find((x) => x.viewedScene); return scenes.get(u?.viewedScene) ?? scenes.active; } };
+  try { assert.equal(N.playersSceneNow(), other); }
+  finally { delete globalThis.MalusHand; }
+  assert.equal(N.playersSceneNow(), sc);
+});

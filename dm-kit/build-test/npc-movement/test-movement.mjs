@@ -61,7 +61,8 @@ async function setup() {
   window.__mt = {
     run, byName, sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     SM: (a) => run("Scene Maker", { space: "sandbox", ...a }),
-    line: (sceneName, text) => globalThis.MalusNPC.runLine(/^>\s*NPC\s*:/i.test(text) ? "npc" : "move", { text }, { scene: byName(sceneName) }),
+    // verbose: the walk's own words (since Build 2 a "> Move:" line that worked answers "ok" alone)
+    line: (sceneName, text) => globalThis.MalusNPC.runLine(/^>\s*NPC\s*:/i.test(text) ? "npc" : "move", { text }, { scene: byName(sceneName), verbose: true }),
     tok: (sceneName, name) => byName(sceneName)?.tokens.find((t) => t.name === name) ?? null,
     timed: async (f) => { const t0 = performance.now(); const r = await f(); return { r, ms: Math.round(performance.now() - t0) }; },
     // a token's place in words, read back by where: "zz Wilma: behind the bar, taproom [23, 28]"

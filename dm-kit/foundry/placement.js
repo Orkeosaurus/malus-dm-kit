@@ -717,7 +717,8 @@ function prepare(map) {
     if (typeof at === "object") {
       if (at.x != null && at.y != null) return { type: "point", p: { x: Number(at.x), y: Number(at.y) }, name: at.name ?? "there" };
       if (at.near) {
-        const t = tokens.find(x => lc(x.name) === lc(at.near)) ?? tokens.find(x => lc(x.name).startsWith(lc(at.near)));
+        // by its id too (a routine's follow names its target by id, NPC movement Build 2)
+        const t = tokens.find(x => x.id === at.near) ?? tokens.find(x => lc(x.name) === lc(at.near)) ?? tokens.find(x => lc(x.name).startsWith(lc(at.near)));
         if (t) return { type: "point", p: { x: t.x, y: t.y }, name: `near ${t.name}`, around: t.id };
         return { error: `no token called "${at.near}" on this map` };
       }

@@ -82,6 +82,14 @@ class TestNpcAndMoveLines(unittest.TestCase):
         self.assertEqual(DL.line_text("> Move:   Bandit 2  to Miri"), "> Move: Bandit 2 to Miri")
         self.assertEqual(DL.line_text("> Do: hide  Bandit 2"), "> Do: hide Bandit 2")
 
+    def test_routine_lines_are_npc_lines(self):
+        # NPC movement Build 2: follow, a beat, a timed step and stop
+        for body in ("Hired sword, follows Gundrik", "Watchman, beat the gate, the well", "Marta Holz, at 23:00 to the bedroom, then sleeping",
+                     "Marta Holz, at midnight out by the back door", "Watchman, stop", "Marta Holz, doing sweeping; at 7 am to the kitchen"):
+            self.assertEqual(DL.parse(f"> NPC: {body}", REG), {"form": "npc", "args": {"text": f"> NPC: {body}"}}, body)
+        p = DL.parse("> NPC: Marta Holz, later", REG)
+        self.assertIn("follows", p["error"])
+
     def test_a_line_with_no_shape_fails_here(self):
         p = DL.parse("> NPC: Marta Holz", REG)
         self.assertIn("error", p)

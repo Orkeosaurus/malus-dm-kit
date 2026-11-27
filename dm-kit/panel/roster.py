@@ -6,12 +6,14 @@ shares one line) and sorted nearest to the PCs first, each with
     key    what makes it the same line: who, the room, doing, next, hidden, watched (not the yards, which change
            every time a PC takes a step)
     line   the words, built by npc-rules.js rosterLine
-    by     who changed it last: "dm" (the DM's own line or tool), "gm" (the GM's hand), "trigger", "routine", "other"
+    by     who changed it last: "dm" (the DM's own line or tool), "gm" (the GM's hand), "trigger", "routine" (an NPC's
+           routine walking, Build 2), "fight" (a fight stopped its routine, Build 2), "other"
 and the tokens with no state yet ({key, name, place}).
 
 The bridge puts the block in the DM's prompt, after the digest and before the NPC cards:
   - the whole list on a conversation's first prompt, when the players' scene changed, and after a rebuild (full);
-  - else only the lines changed by anything other than the DM's own hand since the last block;
+  - else only the lines changed by anything other than the DM's own hand or a routine the DM set (Build 2: a timed
+    step tells itself in the digest, a follow or a beat is the DM's own plan) since the last block;
   - never more than twelve lines (nearest first), then "(+N more: call status)";
   - the tokens with no state named once per visit to a scene, in one line, so the DM sets them;
   - nothing when nothing changed.
@@ -24,6 +26,7 @@ HEADER = "[Who is here, from the DM Helper. Yours alone: never read out or shown
 MAX_LINES = 12
 MAX_LINE = 200
 SET_THEM = "set doing and next for them with a > NPC: line"
+QUIET_BY = ("dm", "routine")      # changes that are no news to the DM
 
 
 def _clean(s, n=MAX_LINE):
@@ -62,6 +65,12 @@ class Roster:
             self.full_due = self.full_due or bool(full)
         return True
 
+    def peek(self):
+        """What the last post holds, without handing anything (GET /roster, for the PC step's test)."""
+        with self.lock:
+            return {"scene": self.scene, "sceneName": self.scene_name, "lines": [x["line"] for x in self.entries],
+                    "by": [x["by"] for x in self.entries], "stateless": [s["name"] for s in self.stateless]}
+
     def block(self, first=False):
         """The block for this prompt ("" when there is nothing to hand). Marks what it handed."""
         with self.lock:
@@ -74,7 +83,7 @@ class Roster:
             if whole:
                 lines = [x["line"] for x in self.entries]
             else:
-                lines = [x["line"] for x in self.entries if x["key"] not in self.handed and x["by"] != "dm"]
+                lines = [x["line"] for x in self.entries if x["key"] not in self.handed and x["by"] not in QUIET_BY]
             fresh = [s for s in self.stateless if whole or s["key"] not in self.named]
             if whole:
                 self.named = set()

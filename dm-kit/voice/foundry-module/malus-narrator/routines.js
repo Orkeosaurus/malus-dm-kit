@@ -1,0 +1,214 @@
+// Malus routines (2026-11-27, issue #24 Build 2, brief project-files/briefs/npc-state-movement.md "Build 2").
+// An NPC's routine is on its state (flags.world.malusState.routine), set only by the DM's "> NPC:" line (npc-rules.js
+// parseRoutine, npc.js setState). This file walks them, on the table GM's window only (the active GM login that isn't
+// "Claude", else the Claude login), through the Scene Maker's move with by: "routine" (watch.js and the bridge keep
+// those walks out of the DM's digest; the roster does not count them as news):
+//   - follow: once the followed token has stood still for a second, walk to beside it by the route (the Scene Maker's
+//     {near}); never onto another map. A hireling with no routine of its own follows its employer (npc.js routineOf).
+//   - beat: spot to spot, a pause at each, only while players are on that map and the game is not paused.
+//   - a timed step ("at 23:00 to the cellar[, then sleeping]"): when the world time passes the hour (a pass, or the
+//     calendar moved by hand), a walk there when players are on the map and no fight is, else put there; once, and the
+//     DM's digest gets one line. Only on maps of the space whose date is up (space.js), never mid-swap.
+//   - a fight on a map stops every routine there: the routine is taken off and the roster says "Routine stopped by the
+//     fight (was: ...)" until the DM sets something. A hireling's own following only waits out the fight.
+// Follow and beat walk on the players' map only: a map nobody is looking at has nobody to follow (Build 2 choice).
+// Campaign-neutral: no campaign, map, PC or player name in this file. Tests: tools/test/routines.test.mjs.
+import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import * as R from "./npc-rules.js";
+import { isFight } from "./rounds-engine.js";
+import { sceneSpace, activeSpace } from "./space.js";
+import { stateOf, writeState, npcTokens, pcTokens, gap, routineOf, fightOn, noteBy, rosterSoon, playersSceneNow } from "./npc.js";
+
+export const TICK_MS = 500;          // how often the routines look
+export const STILL_MS = 1000;        // a followed token stood still this long: the follower walks (the brief: a second)
+export const FOLLOW_YARDS = 2;       // within two yards of it (edge to edge) is beside it
+export const PAUSE_MS = 20000;       // a beat's pause at each spot
+const G = () => globalThis.game;
+const lc = (s) => String(s ?? "").trim().toLowerCase();
+const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const tableGM = () => (G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM)?.isSelf;
+const sceneMode = (scene) => (scene?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign");
+const jumping = () => !!globalThis.MalusSpace?.jumping;
+const hhmm = (r) => `${String(num(r.hour)).padStart(2, "0")}:${String(num(r.minute)).padStart(2, "0")}`;
+
+// ---------------------------------------------------------------- memory (this window only; rebuilt from the flags)
+const seen = new Map();       // a followed token's id -> {at: "x,y", since}: where it stands and since when
+const followed = new Map();   // a follower's id -> "x,y" of its target when it last walked to it (no second walk until it moves)
+const beats = new Map();      // a beat walker's id -> {key, i, nextAt}
+const busy = new Set();       // token ids with a walk of ours under way
+let ticking = false;
+
+// The DM changed these tokens' state (npc.js setState): their beat and follow start afresh
+export function changed(tds = []) {
+  for (const t of tds) { if (!t?.id) continue; beats.delete(t.id); followed.delete(t.id); }
+}
+export function reset() { seen.clear(); followed.clear(); beats.clear(); busy.clear(); ticking = false; }
+
+// ---------------------------------------------------------------- the Scene Maker's move, as a routine
+async function sceneMaker(args) {
+  const m = G()?.macros?.getName?.("Scene Maker");
+  if (!m) return "no Scene Maker macro";
+  try { return String((await m.execute({ args, ...args })) ?? ""); } catch (e) { return `the Scene Maker failed: ${e.message}`; }
+}
+const moveArgs = (scene, who, to, more = {}) => ({ action: "move", space: sceneSpace(scene), place: scene.id, who: [].concat(who),
+  to, open: true, by: "routine", line: true, quiet: true, ...more });
+const okSaid = (s) => /^ok\b/i.test(String(s ?? ""));
+async function walking(ids, job) {
+  ids.forEach((id) => busy.add(id));
+  try { return await job(); } finally { ids.forEach((id) => busy.delete(id)); }
+}
+
+// ---------------------------------------------------------------- a fight stops every routine on its map
+export async function stopForFights() {
+  let n = 0;
+  for (const c of G()?.combats ?? []) {
+    if (!isFight(c)) continue;
+    const scene = c.scene ?? G()?.scenes?.get?.(c.sceneId);
+    if (!scene) continue;
+    for (const td of npcTokens(scene)) {
+      const st = stateOf(td);
+      if (!st?.routine) continue;
+      const { routine, ...rest } = st;
+      await writeState(td, { ...rest, stopped: R.routineWords(routine) });
+      noteBy(td.id, "fight");
+      beats.delete(td.id); followed.delete(td.id);
+      n++;
+    }
+  }
+  if (n) rosterSoon();
+  return n;
+}
+
+// ---------------------------------------------------------------- follow
+// -> [{target, followers: [td]}]: who walks now. A target stood still STILL_MS; a follower more than FOLLOW_YARDS from
+// it and not already sent to where it stands.
+export function followJobs(scene, now = Date.now()) {
+  const out = new Map();
+  for (const td of npcTokens(scene)) {
+    if (busy.has(td.id)) continue;
+    const r = routineOf(td);
+    if (r?.kind !== "follow") continue;
+    const target = scene.tokens?.get?.(r.who) ?? [...(scene.tokens ?? [])].find((t) => t.id === r.who);
+    if (!target || stateOf(target)?.gone || busy.has(target.id)) continue;
+    const s = seen.get(target.id), here = `${num(target.x)},${num(target.y)}`;
+    if (!s || s.at !== here) { seen.set(target.id, { at: here, since: now }); continue; }
+    if (now - s.since < STILL_MS) continue;
+    if (followed.get(td.id) === here) continue;
+    if (gap(td, target) <= FOLLOW_YARDS) { followed.set(td.id, here); continue; }
+    const job = out.get(target.id) ?? { target, followers: [] };
+    job.followers.push(td);
+    out.set(target.id, job);
+  }
+  return [...out.values()];
+}
+async function follow(scene, job) {
+  const here = `${num(job.target.x)},${num(job.target.y)}`, ids = job.followers.map((t) => t.id);
+  const said = await walking(ids, () => sceneMaker(moveArgs(scene, ids, { near: job.target.id })));
+  for (const id of ids) followed.set(id, here);   // walked or not: again only once the target moves
+  if (!okSaid(said)) console.warn(`Malus routines | follow ${job.followers.map((t) => t.name).join(", ")}: ${said}`);
+  return said;
+}
+
+// ---------------------------------------------------------------- beat
+export function beatJobs(scene, now = Date.now()) {
+  const out = [];
+  for (const td of npcTokens(scene)) {
+    if (busy.has(td.id)) continue;
+    const r = stateOf(td)?.routine;
+    if (r?.kind !== "beat" || !(r.spots?.length >= 2)) continue;
+    const key = r.spots.map(lc).join("|");
+    let b = beats.get(td.id);
+    if (!b || b.key !== key) { b = { key, i: 0, nextAt: 0 }; beats.set(td.id, b); }
+    if (now < b.nextAt) continue;
+    out.push({ td, spot: r.spots[b.i % r.spots.length], beat: b, now });
+  }
+  return out;
+}
+async function beat(scene, job) {
+  const { td, spot, beat: b } = job;
+  const said = await walking([td.id], () => sceneMaker(moveArgs(scene, td.id, spot)));
+  // the pause counts from its arrival
+  if (okSaid(said)) { b.i = (b.i + 1) % Math.max(1, num(stateOf(td)?.routine?.spots?.length, 1)); b.nextAt = Math.max(Date.now(), num(job.now)) + PAUSE_MS; return said; }
+  // a spot it cannot reach: the beat stops, and the DM hears it once
+  const st = stateOf(td) ?? {};
+  if (st.routine?.kind === "beat") {
+    const { routine, ...rest } = st;
+    await writeState(td, rest);
+    beats.delete(td.id);
+    say(scene, `${td.name}'s beat stopped: it could not walk to ${spot} (${String(said).replace(/^\s*\[?move\]?\s*/i, "").replace(/\.$/, "")}). It stands where it is.`);
+    rosterSoon();
+  }
+  return said;
+}
+
+// ---------------------------------------------------------------- the timed step
+export function timedJobs(now = num(G()?.time?.worldTime)) {
+  if (jumping()) return [];
+  const space = activeSpace(), out = [];
+  for (const scene of G()?.scenes ?? []) {
+    if (sceneSpace(scene) !== space) continue;
+    for (const td of npcTokens(scene)) {
+      const r = stateOf(td)?.routine;
+      if (r?.kind === "at" && Number.isFinite(Number(r.due)) && num(r.due) <= now && !busy.has(td.id)) out.push({ scene, td, r });
+    }
+  }
+  return out;
+}
+async function timed(job, players) {
+  const { td } = job;
+  busy.add(td.id);   // at once: the step is spent before the walk, so no later look runs it twice
+  try { return await timedStep(job, players); } finally { busy.delete(td.id); }
+}
+async function timedStep(job, players) {
+  const { scene, td, r } = job;
+  const st = stateOf(td) ?? {};
+  const { routine, ...rest } = st;
+  await writeState(td, rest);
+  const walk = !!players && players.id === scene.id && !fightOn(scene) && !G()?.paused;
+  const out = r.to === "out";
+  const args = moveArgs(scene, td.id, out ? "out" : r.to, { ...(out && r.by ? { way: r.by } : {}), ...(r.then && !out ? { doing: r.then } : {}),
+    ...(walk ? {} : { force: true }) });
+  let said = await sceneMaker(args), how = "";
+  if (walk && !okSaid(said)) {
+    const again = await sceneMaker({ ...args, force: true });
+    if (okSaid(again)) { how = ` (it could not walk there: ${clip(said)}; put there)`; said = again; }
+  }
+  const where = out ? `went out${r.by ? ` by ${r.by}` : ""}` : `went to ${r.to}`;
+  if (okSaid(said)) say(scene, `Timed step (${hhmm(r)}): ${td.name} ${where}${walk ? "" : ", put there with nobody watching"}${how}${r.then && !out ? `; doing ${r.then}` : ""}.`);
+  else say(scene, `Timed step (${hhmm(r)}): ${td.name} could not go (${clip(said)}). It stays where it was; the step is spent.`);
+  rosterSoon();
+  return said;
+}
+const clip = (s) => { const t = String(s ?? "").replace(/^\s*\[?move\]?\s*/i, "").trim().replace(/\.$/, ""); return t.length > 140 ? `${t.slice(0, 139)}…` : t; };
+function say(scene, line) {
+  try { globalThis.DMHelperWatch?.say?.(line, sceneMode(scene)); } catch (e) { console.warn("Malus routines | digest", e); }
+}
+
+// ---------------------------------------------------------------- the tick
+// One look: fights stop routines, timed steps fall due, and on the players' map (no fight there) follows and beats walk.
+// Each walk runs on its own; a token already walking for us is left alone until it is done. -> the walks started
+export async function tick(now = Date.now()) {
+  if (ticking) return [];
+  ticking = true;
+  const started = [];
+  try {
+    await stopForFights();
+    const players = playersSceneNow();
+    for (const j of timedJobs()) started.push(timed(j, players));
+    if (players && !fightOn(players) && !G()?.paused) {
+      for (const j of followJobs(players, now)) started.push(follow(players, j));
+      for (const j of beatJobs(players, now)) started.push(beat(players, j));
+    }
+  } catch (e) { console.warn("Malus routines | tick", e); }
+  finally { ticking = false; }
+  return started;
+}
+
+export function initRoutines() {
+  globalThis.MalusRoutines = { changed, tick, followJobs, beatJobs, timedJobs, stopForFights, reset, TICK_MS, STILL_MS, PAUSE_MS };
+  if (!G()?.user?.isGM) return;
+  setInterval(() => { if (tableGM()) tick().catch((e) => console.warn("Malus routines | tick", e)); }, TICK_MS);
+  // the calendar moved (a pass, or by hand): the timed steps at once rather than on the next look
+  globalThis.Hooks?.on?.("updateWorldTime", () => { if (tableGM()) tick().catch((e) => console.warn("Malus routines | tick", e)); });
+  console.log("Malus routines | ready");
+}
