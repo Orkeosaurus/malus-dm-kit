@@ -21,10 +21,11 @@ import { sleep, pass, fail, info, check, done, post, play, preflight, cast, acti
 const NO_DM = process.argv.includes("--no-dm");
 const MODE = "tutorial";
 let { f, table } = await preflight();
-// The hidden login's page may have loaded before this push's module files reached the PC (the first PC step, 2026-11-27):
-// reload it once when the world timeline is not in it, and wait for the world and globalThis.MalusWorld.
-if (!(await f.ev("!!globalThis.MalusWorld?.build"))) {
-  info("the hidden login runs narrator module files from before the world timeline: reloading it");
+// The hidden login's page may have loaded before this push's module files reached the PC, and a module the DM Helper
+// imported stays the old one until the page reloads (both seen in the PC steps of 2026-11-27): reload it every run, and
+// wait for the world and globalThis.MalusWorld.
+{
+  info("reloading the hidden login, so it runs the narrator module files on disk");
   const was = await f.ev("performance.timeOrigin").catch(() => null);
   await f.ev("setTimeout(() => location.reload(), 100), 'reloading'").catch(() => {});
   let up = false;
