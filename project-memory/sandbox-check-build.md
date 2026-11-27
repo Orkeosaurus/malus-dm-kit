@@ -9,7 +9,7 @@ metadata:
 Thread "Build the sandbox check" (2026-11-27, from Dustin's "work on the open ones"). **PASSED and LIVE 2026-11-27**
 at ce5278e (holds 82481d3): 143 of 143 lines green in about 25 s; "YouTube Music" renamed went red on yt-status only;
 campaign the same before and after. First PC step (5264684) had one wrong expectation (finding #66, fixed 82481d3).
-Handoff: project-files/briefs/handoff-sandbox-check.md. Thread left open: Dustin resolves it.
+Handoff: project-files/briefs/handoff-sandbox-check.md. Thread closed on Dustin's word ("yes", 2026-11-27).
 
 - GM macro "Sandbox check" (Macros > Sandbox, id jYXwF2hwGZ46Fvc3; code dm-kit/foundry/sandbox-check.js): with nobody
   playing it resets the sandbox, fires every tool once with space "sandbox" (data: dm-kit/sandbox/check.json, 115 lines
