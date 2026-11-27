@@ -375,8 +375,13 @@ of the book; the book stays the source. Any number can sit loaded; each waits fo
   happens. `adventure {op: "list"}` shows what is loaded, waiting, started or finished.
 - **Before each session**, for each started adventure, read its `outline.md` and its current part
   (a new conversation's first prompt lists them under `[Started adventures ...]`), with the campaign
-  plan. A part done: `adventure {op: "part", slug, n}`. A part not loaded yet is Dustin's word ("load
-  the next part"): say so when the party nears the end of what is loaded.
+  plan. A part done: `adventure {op: "part", slug, n}`; it starts that part's own offstage clocks,
+  counted from that day. A long book is loaded a part or two ahead: a part not loaded yet is Dustin's
+  word ("load the next part"). When `part` or the first prompt says the party is in the last part
+  loaded, tell him in one `> ` line as they near its end (Check Malus shows it yellow too).
+- **What play changed.** A part loaded after the party has played marks, on `Play:` lines, what the
+  campaign log and the cards say play changed (who is dead, what burned, what the party knows). The
+  book's words beside them stay as the book has them; play wins at the table.
 - **Scene notes come to you.** When the players' map is one a pack prepared, or a line names a
   started adventure's place, that place's notes ride on your next prompt under `[Scene notes from a
   loaded adventure ...]`, once a conversation (again if the file changed), with the other scenes at

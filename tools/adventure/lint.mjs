@@ -11,6 +11,9 @@
 // --book: the copy check, where the book text is (no five words in a row with three content words, and no eight in a
 // row, shared with the book). --find: every stat block, named test and handout find.py found is in the pack or in
 // pack.json's "notUsed" with why. A file the DM has changed in play since the seal keeps only the shape rules.
+// A long book (Build 3): every part has its book lines and pages, the loaded parts are the first ones in order, a scene
+// sits in a loaded part's lines, a record's "part" is a loaded part, the outline names every part, a later part says
+// what play has changed; "play" files and a card the DM made in play ("cardInPlay") keep only the shape rules.
 // GENERIC: it knows no adventure. The words in its messages are the pack's own ids and file names.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

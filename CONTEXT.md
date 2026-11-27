@@ -169,6 +169,12 @@ One file for one place or one event the party can be in, under ten fixed heading
 _Avoid_: scene sheet (a sheet is a Foundry character sheet), scene card (a card is about one thing in
 the campaign)
 
+**Play mark**:
+A `Play:` line in a part loaded after the party has played, beside the book's own words: what the
+campaign log and the cards say play changed (who is dead, what burned, what the party knows). The
+book's words stay; play wins at the table.
+_Avoid_: errata, override, rewrite
+
 **Gap**:
 Something an adventure needs that Dustin's books, modules or maps do not give. It is said plainly
 and never filled by invention.

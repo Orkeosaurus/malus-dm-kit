@@ -437,7 +437,14 @@ adventure's current part is the last one loaded and the outline has more.
   in, the campaign plan carries a three-line pointer to the pack so the DM can read it by hand.
 - **Build 2: module adventures**, after handouts Build 1 (#28). Proof: the first part of Enemy in
   Shadows loads with no change to the module's own documents.
-- **Build 3: long books by part**, with the Check Malus line.
+- **Build 3: long books by part**, with the Check Malus line. BUILT 2026-11-27 (thread "Build
+  adventure loader Build 3"), PC step owed. Choices made in the build (not Dustin's): each part in
+  `pack.json` carries its own book lines and pages; a record a later part adds carries `"part": n`;
+  a part's clocks start the day `adventure part` reaches it; a later part's file has "What play has
+  changed" and its notes mark differences on `Play:` lines; `next-part.mjs --begin` records the
+  files play changed (`pack.json` `play`) before a load edits anything, and the seal keeps them the
+  DM's; a card the DM made in play is linked with `cardInPlay`. No Check Malus config was needed:
+  the check reads the packs and the bridge's state file.
 - **Later, not planned here:** the 2e books; cutting a PDF book's handout pictures on the PC.
 
 ## Usage

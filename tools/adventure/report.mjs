@@ -8,7 +8,10 @@
 // SHA-256 as loaded, so a reload can tell a file nobody has touched from one the DM changed in play (section 4,
 // "A reload never overwrites play"), and lint skips its content rules for a file changed in play.
 // --numbers records the PC step's result for the sheets ("matched": every number on every sheet equals the book's;
-// "mismatch"; "not run"). GENERIC: it never names a person, place or event of the adventure.
+// "mismatch"; "not run"). A long book (Build 3) also counts each loaded part (counts.byPart), and a later part's reply
+// says what that part added before the pack's totals. The seal keeps the hash of every file pack.json "play" lists, and
+// of any card that shows play, so the DM's work is never taken as a load's (next-part.mjs --begin records "play").
+// GENERIC: it never names a person, place or event of the adventure.
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
