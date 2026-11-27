@@ -75,4 +75,4 @@
 - MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md
 - OVERWRITE FORECASTS PROMPT (Dustin 11-26): Simple Weather asks on multi-day jumps; answered No on every GM window, PASSED and LIVE 11-27 (a43d607, test e965778). See overwrite-forecasts-prompt.md
 - DM MAP PING (Dustin 11-26, four "recc"): `> Do: ping <thing>[, pull]`; built 88a8d8b on a branch, PC step owed. See dm-ping.md
-- PLAYER TASTES (Dustin 11-26: Haiku could help; "session 0 could give each player a quiz"): design, round 1 asked, not answered. See player-tastes-design.md
+- PLAYER TASTES (don't re-ask): quiz in session zero + nightly Haiku read, one private note per player; round 1 seven "recc" 11-26, round 2 asked; spec #77, brief READY, not built. See player-tastes-design.md
