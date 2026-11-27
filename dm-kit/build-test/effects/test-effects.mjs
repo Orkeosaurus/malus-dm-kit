@@ -55,6 +55,11 @@ const fx = (run, args) => ev(`MalusEffects.ask(${JSON.stringify(run)}${args !== 
   pass(`0. the engine's window (${st.user}) runs effects ${E.BUILD}, Sequencer ${st.sequencer ? "there" : "MISSING"}, Automated Animations ${st.automatedAnimations ? "ON" : "off"}`);
   check(st.on === true, "0. Effects on the map is on", st.on);
   check(!st.automatedAnimations, "0. Automated Animations is off (switch-off-aa.mjs), so nothing plays twice", st.automatedAnimations);
+  // each screen plays its own copy, and a window that is not seen plays nothing: this login must be seen to count
+  try { await cdp((await findGamePage()).page, "Page.bringToFront"); } catch (e) { info(`0. could not bring this login to the front (${e.message})`); }
+  const seen = await ev("document.visibilityState", 5000).catch((e) => e.message);
+  check(seen === "visible", "0. this hidden login's page is seen (a window that is not seen plays nothing)", seen);
+  info(`0. the engine's window is ${JSON.stringify(st.page ?? null)} (seen or not, every other screen keeps its own time)`);
 }
 const setup = await setupFight();
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
@@ -124,7 +129,7 @@ async function playsFor(key, ms = 12000) {
   return got;
 }
 const partsOf = (p) => (p?.plan ?? []).map((x) => x.part);
-function expectPlay(label, list, { has = [], not = [], missed = null, skipped = null } = {}) {
+async function expectPlay(label, list, { has = [], not = [], missed = null, skipped = null } = {}) {
   check(list.length === 1, `${label}: exactly one sequence for the attack`, list.map((p) => ({ parts: partsOf(p), skipped: p.skipped })));
   const p = list[0];
   if (!p) return;
@@ -138,7 +143,10 @@ function expectPlay(label, list, { has = [], not = [], missed = null, skipped = 
     const swing = p.plan.find((x) => x.part === "swing" || x.part === "shot" || x.part === "onTarget");
     check(!!swing && swing.missed === missed, `${label}: the ${swing?.part ?? "swing"} ${missed ? "misses" : "lands"}`, swing);
   }
-  info(`${label}: ${parts.join(", ")} (${p.startMs} ms from the engine's hook to Sequencer, ${p.users} user(s), shake for ${p.shakeUsers})`);
+  // since 2026-11-27 each screen plays its own copy, in its own time (a covered Gamemaster window held every piece back)
+  const mine = await ev(`(globalThis.MalusEffects?.shown ?? []).filter((x) => x.key === ${JSON.stringify(p.key)})`, 5000).catch((e) => e.message);
+  check(Array.isArray(mine) && mine.length === 1 && mine[0].played && !mine[0].error, `${label}: this hidden login played its own copy, once`, mine);
+  info(`${label}: ${parts.join(", ")} (${p.startMs} ms from the engine's hook to sending it, ${p.users} user(s), shake for ${p.shakeUsers}; the engine's window: ${p.here ?? "?"}${p.pushed ? `, ${p.pushed} sent the old way` : ""})`);
 }
 
 // the copy's blow on the Bandit (the Bandit's defence set to `defRoll`, its choice of defence `defend`)
@@ -256,19 +264,19 @@ async function fight() {
     if (hit.error) return fail("3a. the copy's blow was rolled", hit);
     const lost = /Wounds (\d+) -> (\d+)/.exec(textOf(hit));
     check(hit.r.h?.winner === "attacker" && lost && Number(lost[2]) < Number(lost[1]), "3a. the set dice gave a hit that took Wounds", textOf(hit) || hit.r?.h);
-    expectPlay("3a. a melee hit with Wounds", await playsFor(keyOf(hit)), { has: ["swing", "impact", "blood"], not: ["crit", "shake", "spark"], missed: false });
+    await expectPlay("3a. a melee hit with Wounds", await playsFor(keyOf(hit)), { has: ["swing", "impact", "blood"], not: ["crit", "shake", "spark"], missed: false });
   });
   await step("3b", async () => {
     const miss = await pcAttack(missRoll(T.pcAttack), hitRoll(T.foeDodge), { defend: "Dodge" });
     if (miss.error) return fail("3b. the copy's miss was rolled", miss);
-    expectPlay("3b. a dodged miss", await playsFor(keyOf(miss)), { has: ["swing"], not: ["impact", "blood", "spark"], missed: true });
+    await expectPlay("3b. a dodged miss", await playsFor(keyOf(miss)), { has: ["swing"], not: ["impact", "blood", "spark"], missed: true });
   });
   await step("3c", async () => {
     T = await targets();
     const parry = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}${melee(T)}`, plain(T.foeAttack - 3), { how: "button", roll: bigRoll(T.pcMelee) });
     if (parry.error) return fail("3c. the Bandit's blow was rolled", parry);
     check(parry.r?.h?.winner === "defender", "3c. the set dice gave a parry", textOf(parry) || parry.r?.h);
-    expectPlay("3c. a parry", await playsFor(keyOf(parry)), { has: ["swing", "spark"], not: ["impact", "blood"], missed: true });
+    await expectPlay("3c. a parry", await playsFor(keyOf(parry)), { has: ["swing", "spark"], not: ["impact", "blood"], missed: true });
   });
   for (const [label, weapon, has] of [["3d. a bow hit", "Bow", ["shot", "impact"]], ["3f. a pistol shot", "Pistol", ["flash", "smoke", "shake", "shot", "impact"]]]) {
     await step(label.slice(0, 2), async () => {
@@ -280,7 +288,7 @@ async function fight() {
       catch (e) { s = { error: String(e?.message ?? e).split("\n")[0] }; }
       if (s.error) { fail(`${label}: the shot was fired`, s); await diagnose(label, weapon); return; }
       check(!s.failedShot && s.r?.h?.winner === "attacker", `${label}: the set dice gave a hit`, s.failedShot ? "the shot failed (a modifier the test did not know)" : (textOf(s) || s.r?.h));
-      expectPlay(label, await playsFor(keyOf(s)), { has, not: ["spark"], missed: false });
+      await expectPlay(label, await playsFor(keyOf(s)), { has, not: ["spark"], missed: false });
     });
   }
   await step("3e", async () => {
@@ -290,14 +298,14 @@ async function fight() {
     const s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, Bow`, 96, { roll: missRoll(50) }, { shot: true });
     if (s.error) return fail("3e. the missed shot was fired", s);
     check(s.failedShot || s.r?.h?.winner === "defender", "3e. the set dice gave a miss", textOf(s) || s.r?.h || s);
-    expectPlay(`3e. a bow miss (${s.failedShot ? "the shot failed" : "a shield or the dice"})`, await playsFor(keyOf(s)), { has: ["shot"], not: ["impact", "blood"], missed: true });
+    await expectPlay(`3e. a bow miss (${s.failedShot ? "the shot failed" : "a shield or the dice"})`, await playsFor(keyOf(s)), { has: ["shot"], not: ["impact", "blood"], missed: true });
   });
   await step("3g", async () => {
     T = await targets();
     const crit = await pcAttack(lowDouble(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
     if (crit.error) return fail("3g. the copy's Critical was rolled", crit);
     check(crit.a.critical && /Critical Wound/.test(textOf(crit)), "3g. the set dice gave a Critical Wound", textOf(crit) || crit.a);
-    expectPlay("3g. a Critical Wound", await playsFor(keyOf(crit)), { has: ["swing", "impact", "crit", "shake"], not: ["blood"], missed: false });
+    await expectPlay("3g. a Critical Wound", await playsFor(keyOf(crit)), { has: ["swing", "impact", "crit", "shake"], not: ["blood"], missed: false });
   });
   // ---------- 4. hidden ----------
   await step("4", async () => {
@@ -309,13 +317,13 @@ async function fight() {
       else {
         const list = await playsFor(keyOf(ha));
         check(ha.r?.h?.winner === "attacker", "4a. the set dice gave the hidden Bandit a hit", textOf(ha) || ha.r?.h);
-        expectPlay("4a. a hidden attacker's blow", list, { has: ["impact"], not: ["swing", "shot"] });
+        await expectPlay("4a. a hidden attacker's blow", list, { has: ["impact"], not: ["swing", "shot"] });
         const b = list[0]?.plan?.find((x) => x.part === "blood");
         check(!b?.away, "4a. and its blood does not point back at it", b);
       }
       const hd = await pcAttack(hitRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
       if (hd.error) fail("4b. the copy's blow on the hidden Bandit was rolled", hd);
-      else expectPlay("4b. a blow on a hidden defender", await playsFor(keyOf(hd)), { skipped: "nothing to show" });
+      else await expectPlay("4b. a blow on a hidden defender", await playsFor(keyOf(hd)), { skipped: "nothing to show" });
     } finally { await unhide(); }
   });
   // ---------- 5. the time it adds: hits with Wounds, the fullest plan short of a Critical ----------
@@ -346,7 +354,7 @@ async function fight() {
     try { T = await targets(); off = await pcAttack(hitRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" }); }
     finally { await ev(`game.settings.set("malus-narrator", "fightEffects", true)`, 15000); }
     if (off.error) return fail("6a. the blow with Effects on the map off was rolled", off);
-    expectPlay("6a. Effects on the map off", await playsFor(keyOf(off)), { skipped: "off" });
+    await expectPlay("6a. Effects on the map off", await playsFor(keyOf(off)), { skipped: "off" });
   });
   await step("6b", async () => {
     const n0 = (await fx("state")).plays.length;
@@ -396,7 +404,7 @@ async function burst(label, ids, fire) {
   let counted = null, r;
   try {
     // the count runs in the page from the first effect made there; the screenshots are taken beside it
-    const count = inPage((o) => window.__fxm.sample(o), { ms: 2600, every: 110, deep: true, ids, wait: 30000 }, 60000);
+    const count = inPage((o) => window.__fxm.sample(o), { ms: 3000, every: 110, deep: true, ids, wait: 30000 }, 60000);
     const go = fire();
     const end = Date.now() + 30000;
     let seen = [];
@@ -418,6 +426,8 @@ async function burst(label, ids, fire) {
   } finally { await inPage(screenFor, { on: false }).catch(() => {}); }
   const seen = counted?.seen ?? [];
   check(seen.length > 0, `7. ${label}: the effects reached another screen (this hidden login): ${seen.join(", ") || "none"}`, counted?.error ?? seen);
+  const eng = await fx("state").catch(() => null);
+  info(`7. ${label}: made on this screen at (ms after the first): ${(counted?.made ?? []).map((x) => `${x.file.split(".").slice(-3).join(".")} ${x.at}`).join(", ") || "none"}; the engine's window ${JSON.stringify(eng?.page ?? null)}`);
   if (files.length) info(`7. ${label}: screenshots for a person: ${files.join(" ; ")}`);
   if (!counted?.files) return r;
   const [aBox, dBox] = ids.map((id) => counted.tokens?.[id]);

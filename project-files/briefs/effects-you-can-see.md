@@ -1,8 +1,10 @@
 # Brief: effects you can see (hits, misses, blood, spells)
 
 Status: Build 1 PASSED and LIVE (b04882e, 2026-11-23). Build 2 BUILT in the cloud 2026-11-27 (thread
-"Build effects Build 2", Dustin's "work on the open ones" and "go"); its PC step (check 8 below,
-`test-magic.mjs`) is owed. Dustin answered "okay reccomended to all" to the six questions of round 1
+"Build effects Build 2", Dustin's "work on the open ones" and "go"), pushed at b305267. Its first PC
+run (2026-11-27) passed most of check 8 and found four things, fixed in the second push (see "Build 2,
+after the first PC run" below); its PC step (check 8 below, `test-magic.mjs`, and `test-effects.mjs`
+again) is owed. Dustin answered "okay reccomended to all" to the six questions of round 1
 on 2026-11-23, 12:58 AM ET, so every recommended answer under "Decisions" is his decision: do not
 re-ask. Spec issue: #50.
 Thread: "Design effects you can see" (design, Fable, 2026-11-23).
@@ -484,8 +486,9 @@ Later PC steps, 2026-11-23 (steps 2 to 4, up to cd3b037):
   `effects-data.js`: white brightened, grey kept dark). Each Wind's own mark at a target is in the
   table too; each entry names its Wind (`wind`), for the reader.
 - **Lores with no Wind of their own.** Petty magic and hedgecraft show the small plain cast. An
-  Arcane spell (no lore on the spell) takes the Wind of the caster's "Arcane Magic" talent (its
-  specification, or the words in brackets in its name); with none it is the plain cast.
+  Arcane spell (no lore on the spell) takes the Wind of the caster's "Arcane Magic" talent (the
+  words in brackets in its name: a lore, "Lore of" a lore, or a Wind's own name such as "Aqshy");
+  with none, or only "Any" or "Arcane Lore", it is the plain cast.
   Witchcraft, daemonology, necromancy, the Chaos lores and any lore a later book adds are Dhar's
   dark green.
 - **Miscasts on a channelling too**, not only on a cast. A catastrophic one shows as a major one
@@ -539,3 +542,49 @@ Later PC steps, 2026-11-23 (steps 2 to 4, up to cd3b037):
   guide's row; the code review found the line missing, and the guide's two lists of line actions name it.
 - **The ten names** come from `MalusEffects.effects()`; `names()` stays Build 1's list of every database
   name the effects use, which the probe checks.
+
+### Build 2, after the first PC run (2026-11-27, same thread)
+
+The first PC run at b305267 passed 380 of test-magic's checks and found six failures, with four causes:
+
+- **Every piece after the first came late, on every screen.** Sequencer times a sequence's pieces
+  with the page's own timers, in the window that plays it, and sends each piece to the other screens
+  as it starts (it also waits 3 ms between pieces). The engine's window is Dustin's Gamemaster window,
+  covered or minimized at the table, and a covered, silent window runs chained timers about once a
+  minute (#52, `hidden-window-timers.md`). So a spell's mark, a blow's impact and blood came seconds
+  late or not within the test's count (test-effects check 7, which passed on 2026-11-23 with that
+  window in view; test-magic 8i's fire mark, seen later in the next screenshot). Sequencer's own
+  `play({ remote: true })` would have each screen time it, but it does not reach other players in
+  4.3.0 (its 4.3.1 changelog fixes that). **So the effects do it themselves: the engine decides
+  what plays, where and for whom, and sends it to every window over the module's socket; each
+  window plays its own copy, for its own user alone (`forUsers` with that one user, so Sequencer
+  sends nothing on), in its own time.** A window that is not seen plays nothing (its timers are held
+  back too, and the pieces would all come at once when it is looked at again). The tokens go by id
+  and each screen finds its own; one seed puts a missed bomb's spot in the same place everywhere. A
+  user Sequencer does not let play an effect (`permissions-effect-create`, 0 by default, so every
+  player may) gets it the old way from the engine's window. The Ablaze flames stay the engine's:
+  one kept effect each, which Sequencer itself keeps and puts back.
+- **The Arcane Magic talent's lore is in its name.** WFRP4e 10.1.2's talents have no specification
+  field (`TalentModel`); the specification is the words in brackets ("Arcane Magic (Fire)"). The
+  test had set a field that does not exist, and the code read it first. Now only the name is read,
+  and a Wind's own name counts too.
+- **A GM's own switch.** Sequencer shows a GM a faded, grey copy of any effect played for other
+  users. A GM whose own "Show effects on my screen" is off is left out of a flame's users and still
+  saw that copy; the effects now hide it on that screen (`hideNotMine`). Everything else is played
+  by each screen for itself, so no other copy reaches a GM.
+- **Where Sequencer keeps a kept flame.** Not on the token (the probe read `null` there): Sequencer
+  keeps them in its own database, a journal entry named `sequencerDatabase` (flags keyed by the
+  token's uuid). `keptFlames` reads both, and only until Sequencer says it has put them back
+  (`sequencerEffectManagerReady`), or 15 seconds after a load: after that the canvas is the truth.
+- **From the code review of that fix.** A screen plays an effect only from a GM's window (the
+  message says who sent it, as the PC test's own channel does). A screen whose tokens are not on
+  its map plays nothing and says so. The engine's own copy failing never stops the old-way copy
+  for a user Sequencer does not let play one. A talent's placeholder in other words ("Any Arcane
+  Lore") is no lore. Known limit: the module's socket goes to every window, so the plan of a
+  whispered or blind card reaches every player's window too (only those it is for play it);
+  nothing on the screen or in the chat shows it.
+- **The tests**: 8b names the talent "Arcane Magic (Fire)"; 8g judges what this screen shows; 8j
+  expects the Bandit's flame once on the hidden login's map, not none; every play also checks that
+  the hidden login played its own copy, once; check 7 and 8i print when each piece was made there
+  and whether the engine's window was seen; the probe reloads the hidden login when it runs an older
+  build, and checks `permissions-effect-create`.

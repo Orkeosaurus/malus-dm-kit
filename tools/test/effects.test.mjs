@@ -325,31 +325,101 @@ test("build: a piece whose token is missing on the canvas is left out, never dra
 
 // ---------- the running part, on a mock of the few Foundry globals it reads ----------
 function fakeFoundry({ on = true, sceneId = "s1", tokens = {}, users } = {}) {
-  const hooks = {};
+  const hooks = {}, sent = [], heard = {};
   const settings = { fightEffects: on, effectsMine: true, effectsShake: true };
   const me = { id: "gm", name: "Dustin", isGM: true, active: true, isSelf: true, flags: {}, async setFlag(m, k, v) { (this.flags[m] ??= {})[k] = v; this.sets = (this.sets ?? 0) + 1; } };
   const all = users ?? [me, { id: "p1", name: "Player", isGM: false, active: true, flags: { "malus-narrator": { effects: { off: false, noShake: true } } } }];
   const userList = Object.assign([...all], { get: (id) => all.find((u) => u.id === id), activeGM: me });
   const docs = new Map(Object.entries(tokens));
   globalThis.game = { user: me, users: userList, modules: new Map([["sequencer", { active: true }]]),
-    settings: { get: (m, k) => settings[k], register: () => {} }, socket: { on: () => {}, emit: () => {} } };
+    settings: { get: (m, k) => settings[k], register: () => {} }, socket: { on: (ch, f) => (heard[ch] ??= []).push(f), emit: (ch, m) => sent.push(m) } };
   globalThis.canvas = { scene: { id: sceneId, tokens: { get: (id) => docs.get(id) } } };
   globalThis.Sequence = MockSequence;
   globalThis.Hooks = { on: (n, f) => ((hooks[n] ??= []).push(f)), callAll: (n, ...a) => (hooks[n] ?? []).forEach((f) => f(...a)) };
-  return { settings, me, hooks };
+  return { settings, me, hooks, sent, heard };
 }
 const docOf = (t, hidden = false) => ({ id: t.id, hidden, object: t });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test("play: one sequence to the users who show effects, the shake to those who allow it; what it played is kept", () => {
-  fakeFoundry({ tokens: { A: docOf(TOKENS.attacker), B: docOf(TOKENS.defender) } });
+test("play: sent to every screen for the users who show effects, the shake for those who allow it; this screen plays its own copy", () => {
+  const f = fakeFoundry({ tokens: { A: docOf(TOKENS.attacker), B: docOf(TOKENS.defender) } });
   MockSequence.made = [];
-  E.play({ ...info({ wounds: 3, crits: [{ on: "defender" }] }) }, { t0: 0 });
-  assert.equal(MockSequence.made.length, 1);
+  const r = E.play({ ...info({ wounds: 3, crits: [{ on: "defender" }] }) }, { t0: 0 });
+  assert.equal(f.sent.length, 1, "one message to the other screens");
+  const msg = f.sent[0].effectsShow;
+  assert.deepEqual([msg.users, msg.shake, msg.sceneId, msg.key], [["gm", "p1"], ["gm"], "s1", "h1"], "p1 switched the shake off");
+  assert.deepEqual(msg.refs, { attacker: { token: "A" }, defender: { token: "B" } }, "tokens by id: each screen finds its own");
+  assert.deepEqual(msg.plan, r.plan);
+  assert.ok(Number.isInteger(msg.seed));
+  assert.equal(MockSequence.made.length, 1, "and this screen's own copy");
   const seq = MockSequence.made[0];
   assert.equal(seq.played, 1);
-  assert.deepEqual(calls(seq.sections[0], "forUsers"), [[["gm", "p1"]]]);
-  assert.deepEqual(calls(seq.sections.find((s) => s.kind === "canvasPan"), "forUsers"), [[["gm"]]], "p1 switched the shake off");
+  assert.deepEqual(calls(seq.sections[0], "forUsers"), [[["gm"]]], "for this screen's user alone: Sequencer sends nothing on");
+  assert.deepEqual(calls(seq.sections[0], "atLocation"), [[TOKENS.attacker]]);
+  assert.deepEqual(calls(seq.sections.find((s) => s.kind === "canvasPan"), "forUsers"), [[["gm"]]]);
+  assert.equal(r.here, "played");
+});
+
+test("showHere: a screen plays an effect sent to it for its own user, on its own map, in its own time", () => {
+  const f = fakeFoundry({ tokens: { A: docOf(TOKENS.attacker), B: docOf(TOKENS.defender) } });
+  const plan = E.planFor(info({ wounds: 3, crits: [{ on: "defender" }] }));
+  const msg = { key: "k1", sceneId: "s1", plan, refs: { attacker: { token: "A" }, defender: { token: "B" } }, users: ["p1", "gm"], shake: ["p1"], seed: 7 };
+  MockSequence.made = [];
+  assert.ok(E.showHere(msg).going, "played");
+  const seq = MockSequence.made[0];
+  assert.deepEqual(calls(seq.sections[0], "stretchTo"), [[TOKENS.defender]], "the tokens on this screen's canvas");
+  assert.equal(seq.sections.filter((s) => s.kind === "canvasPan").length, 0, "this user does not have the shake");
+  assert.match(E.showHere({ ...msg, users: ["p1"] }).skipped, /not for this user/);
+  assert.match(E.showHere({ ...msg, sceneId: "s2" }).skipped, /another scene/);
+  f.settings.effectsMine = false;
+  assert.match(E.showHere(msg).skipped, /own switch/, "this screen's switch, before its flag has gone round");
+  f.settings.effectsMine = true;
+  globalThis.document = { visibilityState: "hidden" };
+  try { assert.match(E.showHere(msg).skipped, /not seen/, "a covered window would show the pieces late, all at once"); }
+  finally { delete globalThis.document; }
+  MockSequence.made = [];
+  E.showHere({ ...msg, shake: ["gm"] });
+  assert.equal(MockSequence.made[0].sections.filter((s) => s.kind === "canvasPan").length, 1, "the shake when this user allows it");
+  f.settings.effectsShake = false;
+  MockSequence.made = [];
+  E.showHere({ ...msg, shake: ["gm"] });
+  assert.equal(MockSequence.made[0].sections.filter((s) => s.kind === "canvasPan").length, 0, "and not once this screen's shake is off");
+  MockSequence.made = [];
+  assert.match(E.showHere({ ...msg, refs: { attacker: { token: "A" }, defender: { token: "gone" } } }).skipped, /none of its tokens/,
+    "a token not on this screen's canvas: nothing drawn at it, and nothing played");
+  assert.equal(MockSequence.made[0].played, 0);
+});
+
+test("play: a player Sequencer does not let play an effect gets it from the table's window, the old way", () => {
+  const f = fakeFoundry({ tokens: { A: docOf(TOKENS.attacker), B: docOf(TOKENS.defender) } });
+  f.me.role = 4;
+  globalThis.game.users[1].role = 1;
+  f.settings["permissions-effect-create"] = 1;   // Sequencer: only roles above Player may
+  assert.equal(E.canPlay({ role: 1 }, 1), false);
+  assert.equal(E.canPlay({ role: 2 }, 1), true);
+  assert.equal(E.canPlay({ role: 1 }, 0), true, "Sequencer's default: every player");
+  MockSequence.made = [];
+  const r = E.play(info({ wounds: 3 }), { t0: 0 });
+  assert.equal(r.pushed, 1);
+  assert.equal(MockSequence.made.length, 2, "this screen's own copy, and one sent by Sequencer for the player");
+  assert.deepEqual(calls(MockSequence.made[1].sections[0], "forUsers"), [[["p1"]]]);
+  assert.deepEqual(calls(MockSequence.made[1].sections[0], "atLocation"), [[TOKENS.attacker]], "at this window's tokens");
+  globalThis.game.user = globalThis.game.users[1];   // on the player's own screen
+  assert.match(E.showHere(f.sent.at(-1).effectsShow).skipped, /does not let this user/, "and the player's screen does not try");
+});
+
+test("showHere: a missed bomb lands on the same spot on every screen (one seed), and a spot is a spot", () => {
+  fakeFoundry({ tokens: { A: docOf(TOKENS.attacker), B: docOf(TOKENS.defender) } });
+  const plan = E.planFor(info({ item: weapon("Bomb", "explosives", true), winner: "defender", defence: "" }));
+  const spotFor = (seed) => { MockSequence.made = []; E.showHere({ sceneId: "s1", plan, refs: { attacker: { token: "A" }, defender: { token: "B" } }, users: ["gm"], seed }); return calls(MockSequence.made[0].sections[0], "stretchTo")[0][0]; };
+  assert.deepEqual(spotFor(42), spotFor(42));
+  assert.notDeepEqual(spotFor(42), spotFor(43));
+  const a = E.seeded(5), b = E.seeded(5);
+  assert.deepEqual([a(), a(), a()], [b(), b(), b()]);
+  MockSequence.made = [];
+  E.showHere({ sceneId: "s1", plan: E.planNamed({ name: "explosion", at: "x" }).plan, refs: { at: { x: 450, y: 320 } }, users: ["gm"], grid: 50, seed: 1 });
+  assert.deepEqual(calls(MockSequence.made[0].sections[0], "atLocation"), [[{ x: 450, y: 320 }]]);
+  assert.deepEqual(calls(MockSequence.made[0].sections[0], "size"), [[Math.round(50 * D.NAMED.explosion.scale)]], "sized by the grid it was sent with");
 });
 
 test("play: nothing with Fight effects off, on another scene, or at a token hidden since the hook was called", () => {
@@ -396,6 +466,18 @@ test("initEffects: the hook plays after the engine moves on (nothing waits), onc
   assert.equal(MockSequence.made.length, 0, "not inside the engine's own call");
   await sleep(5);
   assert.equal(MockSequence.made.length, 1, "one sequence, just after");
+  assert.equal(f.sent.filter((m) => m.effectsShow).length, 1, "and one message to the other screens");
+  MockSequence.made = [];
+  const msg = { ...f.sent.at(-1).effectsShow, users: ["gm"] };
+  for (const h of f.heard["module.malus-narrator"] ?? []) h({ effectsShow: msg });
+  assert.equal(MockSequence.made.length, 1, "an effect sent from another window plays here");
+  for (const h of f.heard["module.malus-narrator"] ?? []) h({ effectsShow: { ...msg, users: ["p1"] } });
+  assert.equal(MockSequence.made.length, 1, "one for another user does not");
+  assert.equal(msg.from, "gm", "a message says who sent it");
+  for (const h of f.heard["module.malus-narrator"] ?? []) h({ effectsShow: { ...msg, from: "p1" } });
+  assert.equal(MockSequence.made.length, 1, "and one a player sent is not played");
+  const shown = globalThis.MalusEffects.shown.filter((x) => x.played).at(-1);
+  assert.deepEqual(shown, { at: shown.at, key: "h1", played: true, pieces: 3 }, "what this screen played, for the PC test");
   const M = globalThis.MalusEffects;
   assert.equal(M.last.key, "h1");
   assert.deepEqual(M.last.plan.map((p) => p.part), ["swing", "impact", "blood"]);
@@ -462,11 +544,22 @@ test("loreKey and arcaneLore: the system's lore keys; Chaos and any lore not in 
   for (const k of ["witchcraft", "daemonology", "necromancy", "undivided", "nurgle", "slaanesh", "tzeentch", "some new lore"]) assert.equal(E.loreKey(k), "dark", k);
   assert.equal(E.loreKey("Shadows"), "shadow", "a plural, any case");
   assert.equal(E.loreKey(""), D.ARCANE_DEFAULT, "no lore known at all: the plain cast, never Dhar");
-  const talent = (name, spec = "") => ({ name, type: "talent", system: { specification: { value: spec } } });
-  assert.equal(E.arcaneLore([talent("Arcane Magic", "Fire")]), "fire");
-  assert.equal(E.arcaneLore([talent("Petty Magic"), talent("Arcane Magic (Shadows)")]), "shadow", "the lore in the talent's name");
+  // WFRP4e keeps a talent's specification in its name; its talents have no field for it (PC step, 2026-11-27: a
+  // specification field set on the talent was dropped, and the Fire caster's Arcane spell showed the plain cast)
+  const talent = (name) => ({ name, type: "talent", system: {} });
+  assert.equal(E.arcaneLore([talent("Arcane Magic (Fire)")]), "fire");
+  assert.equal(E.arcaneLore([talent("Petty Magic"), talent("Arcane Magic (Shadows)")]), "shadow", "a plural");
+  assert.equal(E.arcaneLore([talent("Arcane Magic (Lore of the Heavens)")]), "heavens", "\"Lore of\" the lore");
+  for (const [wind, lore] of [["Aqshy", "fire"], ["Azyr", "heavens"], ["Chamon", "metal"], ["Ghur", "beasts"], ["Ghyran", "life"], ["Hysh", "light"], ["Shyish", "death"], ["Ulgu", "shadow"]])
+    assert.equal(E.arcaneLore([talent(`Arcane Magic (${wind})`)]), lore, `the Wind's own name: ${wind}`);
+  assert.equal(E.arcaneLore([talent("Arcane Magic (Witchcraft)")]), "witchcraft", "a lore the table has not: its words (Dhar later)");
+  assert.equal(E.loreKey(E.arcaneLore([talent("Arcane Magic (Necromancy)")])), "dark");
+  assert.equal(E.arcaneLore([talent("Arcane Magic (Any)")]), "", "the talent's placeholder: no lore");
+  assert.equal(E.arcaneLore([talent("Arcane Magic (Any Arcane Lore)")]), "", "a career's placeholder, in other words");
+  assert.equal(E.arcaneLore([talent("Arcane Magic (Arcane Lore)")]), "", "the Core pack's own placeholder");
+  assert.equal(E.arcaneLore([talent("Arcane Magic")]), "", "no brackets");
+  assert.equal(E.arcaneLore([{ name: "Arcane Magic", system: { specification: { value: "Fire" } } }]), "", "a field the talent does not have is not read");
   assert.equal(E.arcaneLore([talent("Petty Magic")]), "", "no Arcane Magic talent");
-  assert.equal(E.arcaneLore([talent("Arcane Magic", "Witchcraft")]), "witchcraft");
   assert.equal(E.arcaneLore(null), "");
 });
 
@@ -656,7 +749,7 @@ test("playMagic: one sequence for a card, at the caster's token now; on another 
 });
 
 test("playMagic: a sheet roll with no token finds the caster's token on the map; an Arcane spell takes the caster's lore", () => {
-  const talents = [{ name: "Arcane Magic", type: "talent", system: { specification: { value: "Heavens" } } }];
+  const talents = [{ name: "Arcane Magic (Heavens)", type: "talent", system: {} }];
   fakeMagic({ tokens: { C: tokDoc(TOKENS.attacker, { actorId: "a1", actor: { itemTypes: { talent: talents } } }) } });
   const m = card({ speaker: { actor: "a1" }, lore: "", result: { castOutcome: "success" } });
   const r = E.playMagic(m, E.magicFacts(m));
@@ -694,7 +787,10 @@ test("playMagic: a caster hidden now shows nothing; a blind card plays for the G
   fakeMagic({ users, tokens: { C: tokDoc(TOKENS.attacker) } });
   MockSequence.made = [];
   const b = card({ blind: true, whisper: ["gm"], result: { castOutcome: "failure", minormis: "Minor Miscast" } });
+  const f = { sent: [] };
+  globalThis.game.socket.emit = (ch, m) => f.sent.push(m);
   E.playMagic(b, E.magicFacts(b));
+  assert.deepEqual(f.sent[0].effectsShow.users, ["gm"], "sent for the GMs alone");
   assert.deepEqual(calls(MockSequence.made[0].sections[0], "forUsers"), [[["gm"]]]);
 });
 
@@ -772,14 +868,22 @@ test("syncAblaze: a flame's play() that never settles holds nothing up; the next
   }, { never: true });
 });
 
-test("keptFlames and syncAblaze: a flame Sequencer keeps in a token's flags but has not put back yet (a load) is not lit twice", async () => {
+test("keptFlames and syncAblaze: a flame Sequencer keeps but has not put back yet (a load) is not lit twice", async () => {
   const kept = { sequencer: { effects: [["id1", { name: E.flameName("S5") }], ["id2", { name: "someone else's" }]] } };
   assert.deepEqual(E.keptFlames([{ flags: kept }, { flags: {} }, null]), [E.flameName("S5")]);
   assert.deepEqual(E.keptFlames([{ flags: { sequencer: { effects: { id1: { name: E.flameName("S5") } } } } }]), [E.flameName("S5")], "kept as an object too");
+  // Sequencer's own database (a journal entry): keyed by the token's uuid with "-" for ".", every scene's in one place
+  const db = { "Scene-s1-Token-S7": [["id3", { name: E.flameName("S7") }]], "Scene-s9-Token-S8": [["id4", { name: E.flameName("S8") }]] };
+  assert.deepEqual(E.keptFlames([{ uuid: "Scene.s1.Token.S7", flags: {} }], { db }), [E.flameName("S7")], "this scene's tokens only");
+  assert.deepEqual(E.keptFlames([{ uuid: "Scene.s1.Token.S7", flags: kept }], { db }).sort(), [E.flameName("S5"), E.flameName("S7")].sort());
   fakeMagic({ tokens: { S5: { ...tokDoc(TOKENS.attacker, { actor: BURNING }), flags: kept } } });
+  E.initEffects();   // a load, on this table: the kept flames count until Sequencer says it has put them back
   MockSequence.made = [];
   assert.deepEqual(await withSequencer(() => E.syncAblaze()), { start: [], end: [] });
   assert.equal(MockSequence.made.length, 0);
+  globalThis.Hooks.callAll("sequencerEffectManagerReady");
+  assert.deepEqual(await withSequencer(() => E.syncAblaze()), { start: ["S5"], end: [] },
+    "once Sequencer says it has put back what it kept, the canvas is the truth: a flame kept but not back is lit");
 });
 
 test("syncAblaze: when a user's own switch changes, every flame starts again for those who show effects now", async () => {
@@ -794,6 +898,19 @@ test("syncAblaze: when a user's own switch changes, every flame starts again for
     assert.deepEqual(f.ended.at(-1), E.flameName("S6"));
     assert.deepEqual(calls(MockSequence.made.at(-1).sections[0], "forUsers"), [[["gm"]]], "the new flame is for the GM alone");
   });
+});
+
+test("hideNotMine: a GM's screen hides Sequencer's faded copy of a flame played for others (that GM's own switch is off)", () => {
+  const gm = { id: "gm", isGM: true }, player = { id: "p1", isGM: false };
+  const fx = (users, moduleName = "malus-narrator") => ({ visible: true, data: { moduleName, users } });
+  const e1 = fx(["p1"]);
+  assert.equal(E.hideNotMine(e1, gm), true);
+  assert.equal(e1.visible, false);
+  for (const [e, me, why] of [[fx(["gm", "p1"]), gm, "the GM is one of its users"], [fx([]), gm, "for everyone"], [fx(false), gm, "for everyone (Sequencer's false)"],
+    [fx(["p1"], "someone-else"), gm, "another module's"], [fx(["gm"]), player, "a player's screen: Sequencer never shows it there"]]) {
+    assert.equal(E.hideNotMine(e, me), false, why);
+    assert.equal(e.visible, true, why);
+  }
 });
 
 test("the DM Tools macro's effect action asks the effects and gives their line back", async () => {

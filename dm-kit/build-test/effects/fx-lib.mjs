@@ -148,7 +148,9 @@ export function installMeasure() {
       }
       await new Promise((res) => setTimeout(res, every));
     }
-    return { screen: m.screen(), visibility: document.visibilityState, seen: m.seen(), tokens: Object.fromEntries(ids.map((id) => [id, m.tokenBox(id)])), files: Object.values(per) };
+    // when each effect was made here (ms after the first): one made after the window is not counted above
+    const made = m.made.map((x) => ({ file: String(x.e?.data?.file ?? "?"), at: Math.round(x.at - start) }));
+    return { screen: m.screen(), visibility: document.visibilityState, seen: m.seen(), made, tokens: Object.fromEntries(ids.map((id) => [id, m.tokenBox(id)])), files: Object.values(per) };
   };
   return true;
 }

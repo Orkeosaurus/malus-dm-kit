@@ -9,6 +9,10 @@
 // fadeOut, filter, attachTo, persist, name) and Sequencer's EffectManager; the system's magic lores against the table
 // (which ones fall to Dhar's dark green); the four test classes the effects read (CastTest, WomCastTest, ChannelTest,
 // PrayerTest); Dice So Nice; and the facts of the newest cast, channelling and prayer cards in the chat, if any.
+// Since each screen plays its own copy (2026-11-27, second PC run): whether Sequencer lets every player play an effect
+// ("permissions-effect-create"), where Sequencer keeps the kept flames (its database journal entry or the tokens), and
+// whether the engine's window is seen. When this login runs an older effects build it reloads this login's page first
+// (as the tests do; nothing in the world changes).
 //   node dm-kit/build-test/effects/probe.mjs            (from the clone's top folder)
 // Prints PASS / FAIL / INFO lines, then the facts as JSON for the brief's "What the probe found"; exits 1 on a FAIL.
 import path from "node:path";
@@ -27,8 +31,18 @@ const fail = (what, got) => { fails++; console.log(`FAIL ${what}${got !== undefi
 const info = (what) => console.log(`INFO ${what}`);
 const check = (ok, what, got) => (ok ? pass(what) : fail(what, got));
 
-const found = await findGamePage();
+let found = await findGamePage();
 if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
+{
+  const here0 = await evaluate(found.page, "globalThis.MalusEffects?.build ?? null", 5000).catch(() => null);
+  if (here0 !== E.BUILD) {
+    info(`this login runs effects ${here0 ?? "none"}: reloading it`);
+    const { reloadClaude } = await import(pathToFileURL(path.join(HERE, "..", "fight-engine", "fight-lib.mjs")).href);
+    if (!(await reloadClaude())) { fail("this login came back after its reload"); process.exit(1); }
+    found = await findGamePage();
+    if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
+  }
+}
 
 const PROBE = (names) => `(async () => {
   const out = {};
@@ -58,6 +72,14 @@ const PROBE = (names) => `(async () => {
     const m = game.messages.contents.findLast((x) => x.type === "test" && x.system?.testData?.preData?.rollClass === cls);
     return m ? { cls, id: m.id, facts: ME0.facts(m), result: Object.fromEntries(Object.entries(m.system.testData.result ?? {}).filter(([k]) => /castOutcome|outcome|mis$|wrath|^SL$/.test(k))) } : { cls, none: true };
   }) : null;
+  // each screen plays its own copy: Sequencer must let each user play one (a role above "permissions-effect-create")
+  try { out.createLevel = game.settings.get("sequencer", "permissions-effect-create"); } catch { out.createLevel = null; }
+  out.userRoles = game.users.map((u) => ({ user: u.name, role: u.role, gm: u.isGM }));
+  // where Sequencer keeps a kept effect: its database journal entry, or the token's own flags (Sequencer before it)
+  const db = game.journal.getName("sequencerDatabase");
+  const dbFx = db?.flags?.sequencer?.effects ?? null;
+  out.keptIn = { database: !!db, keys: dbFx ? Object.keys(dbFx).length : 0, sample: dbFx ? Object.entries(dbFx).slice(0, 2).map(([k, v]) => ({ key: k, entries: Array.isArray(v) ? v.length : typeof v, first: Array.isArray(v?.[0]) ? Object.keys(v[0][1] ?? {}).filter((x) => ["name", "file", "sceneId", "users"].includes(x)) : null })) : [],
+    onTokens: (canvas?.scene?.tokens?.contents ?? []).filter((t) => t.flags?.sequencer?.effects).length };
   // Sequencer's own per-client switch (the brief: use it if it already does the first of the two switches)
   out.sequencerSettings = [...game.settings.settings.values()].filter((s) => s.namespace === "sequencer")
     .map((s) => ({ key: s.key, scope: s.scope, name: game.i18n.localize(s.name ?? ""), value: (() => { try { return game.settings.get("sequencer", s.key); } catch { return null; } })() }))
@@ -121,6 +143,11 @@ const groups = Object.keys(D.GROUPS).sort(), live = [...p.weaponGroups].sort();
 check(JSON.stringify(groups) === JSON.stringify(live), "WFRP4e's weapon groups are the table's", { table: groups, system: live });
 check(!!p.here && p.here.build === E.BUILD, `this login runs effects ${E.BUILD} (reload it after the push)`, p.here);
 check(p.engine?.build === E.BUILD, `the engine's window (${p.engine?.user ?? "?"}) runs effects ${E.BUILD} (F5 the Gamemaster window after the push)`, p.engine);
+const lvl = Number(p.createLevel);
+const cannot = p.userRoles.filter((u) => Number.isFinite(lvl) && u.role <= lvl).map((u) => u.user);
+check(!cannot.length, `Sequencer lets every user play an effect on their own screen ("permissions-effect-create" ${p.createLevel})`, { cannot, roles: p.userRoles });
+info(`the engine's window is ${JSON.stringify(p.engine?.page ?? null)} (each screen plays its own copy; a covered one plays nothing)`);
+info(`Sequencer keeps kept effects in: ${JSON.stringify(p.keptIn)}`);
 info(`Automated Animations: ${JSON.stringify(p.modules.autoanimations)}; world settings stored for it: ${p.aaStored.join(", ") || "none (never set up)"}; auto-recognition labels: ${p.aaLabels.length}; world items with their own: ${p.aaItemsSetUp.join(", ") || "none"}; it would play for: ${p.aaWouldPlay.join(", ") || "none of the sandbox copies' or a Core Human's weapons"}`);
 info(`Sequencer's own switches: ${JSON.stringify(p.sequencerSettings)}`);
 info(`Malus settings: ${JSON.stringify(p.settings)}; users' switches: ${JSON.stringify(p.userSwitches)}`);

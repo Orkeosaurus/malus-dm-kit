@@ -32,6 +32,8 @@
 //   8j. a flame with no burning token under it (as a crash leaves one) is gone after the engine's window reloads, and
 //       the burning Bandit has one flame after it, not two
 //   8k. no console error or warning from the effects on the hidden login, which draws them as another screen
+// Every cast, prayer and named effect that plays is also checked on the hidden login: it played its own copy, once
+// (since 2026-11-27 each screen plays its own, so a covered Gamemaster window cannot hold the pieces back).
 // Last the sandbox reset (it takes the Bandit away) and a look at the campaign's PCs: untouched.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
@@ -68,6 +70,11 @@ let engineUser = null;
   engineUser = st.user;
   pass(`0. the engine's window (${st.user}) runs effects ${E.BUILD}, Sequencer ${st.sequencer ? "there" : "MISSING"}, Automated Animations ${st.automatedAnimations ? "ON" : "off"}`);
   check(st.on === true, "0. Effects on the map is on", st.on);
+  // each screen plays its own copy, and a window that is not seen plays nothing: this login must be seen to count
+  try { await cdp((await findGamePage()).page, "Page.bringToFront"); } catch (e) { info(`0. could not bring this login to the front (${e.message})`); }
+  const seen = await ev("document.visibilityState", 5000).catch((e) => e.message);
+  check(seen === "visible", "0. this hidden login's page is seen (a window that is not seen plays nothing)", seen);
+  info(`0. the engine's window is ${JSON.stringify(st.page ?? null)} (seen or not, every other screen keeps its own time)`);
   const dsn = await ev(`!!game.modules.get("dice-so-nice")?.active`, 5000);
   info(`0. Dice So Nice is ${dsn ? "on: a card with real dice waits for them to land (this test sets every die, so none are thrown)" : "off"}`);
 }
@@ -98,7 +105,10 @@ function installMagic() {
       blind: !!m?.blind, whisper: (m?.whisper ?? []).length };
   };
   mt.hide = async (id, hidden) => { await hub().tokens.get(id)?.update({ hidden }); await window.__ft.sleep(400); return !!hub().tokens.get(id)?.hidden; };
-  mt.flamesHere = (prefix) => (Sequencer.EffectManager.getEffects({ sceneId: hub().id }) ?? []).map((e) => String(e?.data?.name ?? "")).filter((n) => n.startsWith(prefix));
+  // the flames this screen shows (a GM's screen keeps a hidden copy of one played for others: see hideNotMine)
+  const ours = (prefix) => (Sequencer.EffectManager.getEffects({ sceneId: hub().id }) ?? []).filter((e) => String(e?.data?.name ?? "").startsWith(prefix));
+  mt.flamesHere = (prefix) => ours(prefix).filter((e) => e.visible !== false).map((e) => String(e.data.name));
+  mt.flamesHereAll = (prefix) => ours(prefix).map((e) => ({ name: String(e.data.name), users: e.data.users ?? null, visible: e.visible, alpha: Math.round(100 * Number(e.alpha ?? 1)) / 100 }));
   return true;
 }
 await inPage(installMagic);
@@ -190,7 +200,9 @@ async function expectMagic(label, r, { parts = [], not = [], files = {}, skipped
   }
   const seen = await reached(p.plan.filter((y) => y.file).map((y) => y.file));
   for (const x of p.plan.filter((y) => y.file)) check(madeHere(seen, x.file), `${label}: the ${x.part} reached another screen (this hidden login)`, seen);
-  info(`${label}: ${got.join(", ")} (${p.startMs} ms from the card to Sequencer, ${p.users} user(s)${p.secret ? ", for those who may read the card" : ""})`);
+  const mine = await ev(`(globalThis.MalusEffects?.shown ?? []).filter((x) => x.key === ${JSON.stringify(p.key)})`, 5000).catch((e) => e.message);
+  check(Array.isArray(mine) && mine.length === 1 && mine[0].played && !mine[0].error, `${label}: this hidden login played its own copy, once (each screen keeps its own time)`, mine);
+  info(`${label}: ${got.join(", ")} (${p.startMs} ms from the card to sending it, ${p.users} user(s)${p.secret ? ", for those who may read the card" : ""}; the engine's window: ${p.here ?? "?"}${p.pushed ? `, ${p.pushed} sent the old way` : ""})`);
   return p;
 }
 // one case of the test: a throw ends that case alone
@@ -228,14 +240,17 @@ async function lores() {
     if (plain.outcome !== "success") return fail(`8b. the set dice gave a successful cast of ${sp.name}`, plain);
     await expectMagic(`8b. ${sp.name} (Arcane, no Arcane Magic talent)`, plain, { parts: ["cast", "hit"], not: ["circle"], files: { cast: DATA.LORES[DATA.ARCANE_DEFAULT].cast } });
     if (!armed.talent) return fail("8b. the Core pack has the Arcane Magic talent", armed.talent);
+    // WFRP4e keeps a talent's specification in its name (the talent has no field for it): "Arcane Magic (Fire)"
     const tal = await inPage(async ({ foe, t }) => {
       const B = fromUuidSync(foe.uuid), d = (await game.packs.get(t.pack).getDocument(t.id)).toObject();
       delete d._id;
-      d.system = { ...(d.system ?? {}), specification: { ...(d.system?.specification ?? {}), value: "Fire" } };
+      const was = d.name;
+      d.name = "Arcane Magic (Fire)";
       const [m] = await B.createEmbeddedDocuments("Item", [d]);
-      return { name: m.name, spec: m.system?.specification?.value ?? null };
+      return { name: m.name, was };
     }, { foe: setup.foe, t: armed.talent });
-    info(`8b. the Bandit now has ${tal.name} (${tal.spec})`);
+    info(`8b. the Bandit now has ${tal.name} (the Core pack's talent, named ${tal.was} there)`);
+    check(tal.name === "Arcane Magic (Fire)", "8b. the talent keeps the lore in its name", tal);
     await watch();
     const fire = await cast({ item: sp.id, roll: 5 });
     await expectMagic(`8b. ${sp.name} (Arcane, by a caster of the Lore of Fire)`, fire, { parts: ["circle", "hit"], files: { circle: DATA.LORES.fire.circle, hit: DATA.LORES.fire.hit } });
@@ -341,6 +356,8 @@ async function namedEffects() {
       await sleep(800);
       const rec = (await fx("state")).plays.filter((p) => p.key === `named:${name}`).at(-1);
       check(rec && !rec.error && !rec.skipped, `8f. ${name}: Sequencer played it with no error`, rec);
+      const mine = await ev(`(globalThis.MalusEffects?.shown ?? []).filter((x) => x.key === "named:${name}").at(-1) ?? null`, 5000).catch((e) => e.message);
+      check(mine?.played === true && !mine.error, `8f. ${name}: this hidden login played its own copy, with no error`, mine);
     });
   }
   await step("8f spot", async () => {
@@ -415,6 +432,7 @@ async function ablazeChecks() {
     try {
       const gone = await until(async () => !(await here()).includes(FLAME), 10000);
       check(gone, "8g. this login's own switch off: the burning flame leaves its screen", await here());
+      info(`8g. the flames on this login's map, switch off: ${JSON.stringify(await inPage((p) => window.__mt.flamesHereAll(p), DATA.ABLAZE.prefix))}; the engine's last sync ${JSON.stringify((await fx("state")).ablaze)}`);
       check((await flames()).filter((n) => n === FLAME).length === 1, "8g. and burns on for the others, once", await flames());
     } finally { await ev(`game.settings.set("malus-narrator", "effectsMine", true)`, 15000); }
     check(await until(async () => (await here()).includes(FLAME), 10000), "8g. its switch on again: the flame is back on its screen", await here());
@@ -453,7 +471,7 @@ async function drawn(label, ids, fire, files) {
   await watch();
   let counted = null, r;
   try {
-    const count = inPage((o) => window.__fxm.sample(o), { ms: 2400, every: 110, deep: true, ids, wait: 20000 }, 60000);
+    const count = inPage((o) => window.__fxm.sample(o), { ms: 3000, every: 110, deep: true, ids, wait: 20000 }, 60000);
     r = await fire();
     await sleep(900);
     try {
@@ -464,6 +482,8 @@ async function drawn(label, ids, fire, files) {
     } catch (e) { info(`8i. ${label}: no screenshot (${e.message})`); }
     counted = await count.catch((e) => ({ error: e.message }));
   } finally { await inPage(screenFor, { on: false }).catch(() => {}); }
+  const eng = await fx("state").catch(() => null);
+  info(`8i. ${label}: made on this screen at (ms after the first): ${(counted?.made ?? []).map((x) => `${x.file.split(".").slice(-3).join(".")} ${x.at}`).join(", ") || "none"}; this page ${counted?.visibility ?? "?"}; the engine's window ${JSON.stringify(eng?.page ?? null)}`);
   for (const file of files) {
     const f = (counted?.files ?? []).filter((x) => x.file === file || x.file.startsWith(`${file}.`)).sort((a, b) => b.best - a.best)[0];
     const n = f?.best ?? 0;
@@ -512,7 +532,8 @@ async function leftBehind() {
   check(gone, "8j. after the reload no flame is left on a token that is not Ablaze", await flames().catch((e) => e.message));
   await sleep(4000);   // the load's syncs, and Sequencer putting its kept effects back
   check((await flames()).filter((n) => n === FLAME).length === 1, "8j. the burning Bandit has one flame after the reload, not two", await flames());
-  check(!(await inPage((p) => window.__mt.flamesHere(p), DATA.ABLAZE.prefix)).length, "8j. and none on this hidden login's map", await inPage((p) => window.__mt.flamesHere(p), DATA.ABLAZE.prefix));
+  const mapHere = await inPage((p) => window.__mt.flamesHere(p), DATA.ABLAZE.prefix);
+  check(!mapHere.includes(orphan) && mapHere.filter((n) => n === FLAME).length === 1, "8j. and on this hidden login's map: no flame left behind, the Bandit's once", mapHere);
 }
 
 let consoleWatch = null;
