@@ -479,3 +479,25 @@ class Build3(unittest.TestCase):
     def test_status_says_pinned(self):
         h = HO.serve({"id": "bill", "title": "Notice", "text": "x", "pin": PIN}, {"papers": {}})
         self.assertIn('pinned on "Old Toll Inn"', HO.status_text([h]))
+
+
+class Build3Review(unittest.TestCase):
+    def test_a_ledger_of_rows_alone_can_be_handed_over(self):
+        h = {"id": "book", "title": "Carter's book", "style": "ledger", "rows": [["cloth", "4 GC"]]}
+        st = {"papers": {}}
+        _, lines = HO.take_lines("> Handout for Miri: book")
+        ok, facts = HO.carry_out(st, lines[0], {"book": HO.serve(h, st)}, pcs=PCS)
+        self.assertTrue(ok, facts)
+
+    def test_a_pin_gone_before_anyone_read_it_is_not_prepared_again(self):
+        h = {"id": "bill", "title": "Notice", "text": "x", "pin": PIN}
+        st = {"papers": {}}
+        _, lines = HO.take_lines("> Handout gone: bill, torn down")
+        HO.carry_out(st, lines[0], {"bill": HO.serve(h, st)}, pcs=PCS)
+        served = HO.serve(h, st)
+        self.assertFalse(served["pinned"])
+        self.assertFalse(served["prepared"])
+        self.assertEqual(served["gone"], "torn down")
+
+    def test_seal_paths_any_case(self):
+        self.assertIsNone(HO.file_problem({"seal": "icons/svg/Skull.SVG"}))

@@ -89,5 +89,17 @@ class B3Bridge(unittest.TestCase):
         self.assertFalse(b["ok"])
 
 
+
+class B3Ledger(B3Bridge):  # (runs B3Bridge's checks again too; cheap)
+    def test_a_ledger_of_rows_is_read_out(self):
+        self.write("rows", {"title": "Book", "style": "ledger", "rows": [["cloth", "4 GC"]]})
+        cfg = {"enabled": True}
+        with mock.patch.object(bridge.voice, "config", return_value=cfg), \
+                mock.patch.object(bridge.voice, "foundry_dir", return_value=self.voice_dir), \
+                mock.patch.object(bridge.voice, "TMP", self.tmp), mock.patch.object(bridge.subprocess, "Popen"):
+            _, a = bridge.handout_voice({"id": "sandbox-rows"})
+        self.assertTrue(a["ok"], a)
+
+
 if __name__ == "__main__":
     unittest.main()

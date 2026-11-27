@@ -28,7 +28,7 @@
 const BRIDGE = "http://127.0.0.1:30777";
 const FOLDER = "Handouts";
 // who plays which PC comes from Foundry (party.js), never from names in the code
-import { resolve as resolveParty, pcOf, gmPC, isPC, isTutorialCopy } from "./party.js";
+import { resolve as resolveParty, pcOf, gmPC, isPC, isTutorialCopy, gmPCPlayerOnline } from "./party.js";
 import { modeOfSpace, sceneSpace } from "./space.js";
 import { toTell, whereLine, coverText, receiveText, first, languageKey, canRead, unreadText, writing, spanned, noteName,
   noteFolded, canPass, passTargets, giveAsk, papersOf, statusLine, handOf, sealOf, mapBox, markAt, mapFile, spotsOf, pinPoint,
@@ -79,7 +79,7 @@ export async function handoutFolder(name = FOLDER) {
 // the text page in the handout's style; its writing in the paper's language (key: Polyglot's, or "" for plain).
 // "seen" (what anyone holding it sees without reading) is always plain, above the writing.
 function styled(h, key = "") {
-  const style = String(h.style ?? "letter").toLowerCase();
+  const style = String(h.style ?? "letter").trim().toLowerCase();
   const w = (t) => spanned(t, key);
   const date = h.dateline ? `<div class="mh-dateline">${w(h.dateline)}</div>` : "";
   const seen = h.seen ? `<div class="mh-seen">${esc(h.seen)}</div>` : "";
@@ -111,19 +111,19 @@ function styled(h, key = "") {
     return `<div class="malus-handout malus-ledger">${seen}${date}${body ? `<div class="mh-body">${body}</div>` : ""}${table}${signed}${seal}</div>`;
   }
   if (style === "page") {
-    return `<div class="malus-handout malus-page">${seen}<div class="mh-body">${body}</div>` +
+    return `<div class="malus-handout malus-page">${seen}${date}<div class="mh-body">${body}</div>${signed}${seal}` +
       `${h.number != null && h.number !== "" ? `<div class="mh-pageno">${esc(String(h.number))}</div>` : ""}</div>`;
   }
   return `<div class="malus-handout${hc}">${seen}${date}${body}${signed}${seal}</div>`;
 }
 // a paper with writing on it: its text, or a ledger's rows
-const hasWriting = (h) => !!h.text || (String(h.style ?? "").toLowerCase() === "ledger" && Array.isArray(h.rows) && h.rows.length > 0);
+const hasWriting = (h) => !!h.text || (String(h.style ?? "").trim().toLowerCase() === "ledger" && Array.isArray(h.rows) && h.rows.length > 0);
 
 // the paper's own pages (never its notes, which keep their place when the paper is rebuilt)
 function pagesFor(h, lang = null) {
   const pages = [];
   if (h.src) pages.push({ name: h.title, type: "image", src: h.src, image: { caption: h.caption ?? "" }, sort: 100 });
-  const ownTitle = ["chronicle", "broadsheet"].includes(String(h.style ?? "").toLowerCase());   // they print their own title
+  const ownTitle = ["chronicle", "broadsheet"].includes(String(h.style ?? "").trim().toLowerCase());   // they print their own title
   if (hasWriting(h)) pages.push({ name: h.src ? "Text" : h.title, type: "text", sort: 200, ...(ownTitle ? { title: { show: false, level: 1 } } : {}),
     text: { content: styled(h, lang?.key ?? ""), format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML } });
   else if (h.seen) pages.push({ name: "What you see", type: "text", sort: 150,
@@ -192,9 +192,9 @@ let lastUnreadable = null;   // what the last sync found (the PC test's literacy
 async function sync(handouts) {
   const status = {}, unreadable = {};
   for (const h of handouts) {
-    if (h.error) { status[h.id] = `NOT SHARED, the file has a problem: ${h.error}`; continue; }
+    if (h.error) { status[h.id] = `NOT SHARED, the file has a problem: ${h.error}`; await unpin(h.id); continue; }
     const forAll = isAll([].concat(h.for ?? []).map(String));
-    if (h.prepared) { status[h.id] = "prepared: no journal until a line hands it over."; continue; }
+    if (h.prepared) { status[h.id] = "prepared: no journal until a line hands it over."; await unpin(h.id); continue; }
     // a map handout (Build 3, part L): its picture is cut once per rev on this window, the first time it is handed over
     if (h.map && !h.src) {
       const was = game.journal.find((j) => j.getFlag("world", "handout")?.id === h.id)?.getFlag("world", "handout");
@@ -208,6 +208,9 @@ async function sync(handouts) {
     const readers = Array.isArray(h.readers) ? h.readers : [].concat(h.for ?? []).filter((n) => !isAll([String(n)])).map((pc) => ({ pc: String(pc), t: 0 }));
     const names = readers.map((r) => String(r.pc));
     const pinned = !!h.pinned;                       // out on a map for anyone to find (Build 3, part M)
+    if (!forAll && !names.length && !pinned && h.pin) {      // it went from its pin before anyone read it
+      status[h.id] = `gone before anyone read it${h.gone ? `: ${h.gone}` : ""}; its pin is taken down.`; await unpin(h.id); continue;
+    }
     if (!h.title || (!forAll && !names.length && !pinned) || !(h.src || hasWriting(h))) {
       status[h.id] = 'NOT SHARED: needs "title", "for" (or a line handing it over) and an "image", "map" or "text".'; continue;
     }
@@ -328,10 +331,12 @@ function onRender(app, el) {
   const claude = game.user.name === "Claude";
   const line = whereLine(f, viewerPC) ?? pinnedLine(f);
   // a player who opens a pinned paper is that PC reading it (Build 3, part M): the table's window tells the bridge
-  if (f.pinned && !game.user.isGM && viewerPC && !(f.readers ?? []).some((r) => first(r).toLowerCase() === first(viewerPC).toLowerCase())
-    && !reported.has(`${f.id}:${first(viewerPC)}`)) {
-    reported.add(`${f.id}:${first(viewerPC)}`);
-    askTable("read", { id: f.id }).catch(() => reported.delete(`${f.id}:${first(viewerPC)}`));
+  // (on a Gamemaster login, the PC played from it, unless its player is on their own login: then that login reads)
+  const reader = claude ? null : game.user.isGM ? (gmPCPlayerOnline() ? null : gmPC()?.name ?? null) : viewerPC;
+  const rk = `${f.id}:${first(reader)}`;
+  if (f.pinned && reader && !(f.readers ?? []).some((r) => first(r).toLowerCase() === first(reader).toLowerCase()) && !reported.has(rk)) {
+    reported.add(rk);
+    askTable("read", { id: f.id }).then((r) => { if (!r?.ok) reported.delete(rk); }, () => reported.delete(rk));   // tried again next time
   }
   const pass = canPass({ claude, viewerPC, holder: f.holder, gone: f.gone });
   if (line || pass) {
@@ -462,8 +467,8 @@ async function answerTable(q) {
     } catch { return { ok: false, why: "the DM isn't running (the bridge did not answer)" }; }
   };
   if (q.kind === "read") {
-    const pc = pcOf(user)?.name ?? null;
-    if (!pc || user.isGM) return { ok: false, text: "that login plays no character" };
+    const pc = user.isGM ? (user.name === "Claude" || gmPCPlayerOnline() ? null : gmPC()?.name ?? null) : pcOf(user)?.name ?? null;
+    if (!pc) return { ok: false, text: "that login plays no character" };
     const r = await call("/handout-read", { id: q.id, pc: first(pc), player: user.name });
     if (r?.facts?.length) { again = true; tick(); }
     return r;
@@ -559,6 +564,18 @@ async function pinXY(scene, at) {
   const args = { action: "where", place: scene.name };
   return pinPoint(at, dims, spotsOf(String((await m.execute({ args, ...args })) ?? "")));
 }
+// a paper that is no longer out on a map (gone before anyone read it, its pin taken out of the file, a broken file):
+// its pins come down and its journal is no longer open to every player (its readers keep theirs)
+async function unpin(id) {
+  const notes = game.scenes.contents.flatMap((s) => s.notes.filter((n) => n.getFlag("world", PIN_FLAG)?.id === id && isPin(n)));
+  for (const n of notes) await n.update({ entryId: null, text: `${n.text ?? ""} (taken)`, "texture.tint": "#777777", [`flags.world.${PIN_FLAG}.gone`]: true });
+  const entry = game.journal.find((j) => j.getFlag("world", "handout")?.id === id);
+  const f = entry?.getFlag("world", "handout");
+  if (f?.pinned) {
+    await entry.update({ "ownership.default": OWN().NONE });
+    await entry.setFlag("world", "handout", { ...f, pinned: false });
+  }
+}
 async function syncPin(entry, h) {
   const mine = game.scenes.contents.flatMap((s) => s.notes.filter((n) => n.getFlag("world", PIN_FLAG)?.id === h.id && isPin(n)));
   const takeDown = async (n) => n.update({ entryId: null, text: `${n.text ?? ""} (taken)`, "texture.tint": "#777777",
@@ -571,12 +588,12 @@ async function syncPin(entry, h) {
   const scene = game.scenes.find((s) => s.name === want.scene) ?? game.scenes.find((s) => s.name.toLowerCase() === String(want.scene).toLowerCase());
   if (!scene) return `NOT PINNED: no scene called "${want.scene}"`;
   for (const n of mine.filter((n) => n.parent !== scene)) await takeDown(n);
-  const key = JSON.stringify([want.at, want.label ?? null]);
+  const label = String(want.label ?? h.title);
+  const key = JSON.stringify([want.at, label]);
   const have = mine.find((n) => n.parent === scene);
   if (have && have.getFlag("world", PIN_FLAG)?.key === key && have.entryId === entry.id) return `pinned on "${scene.name}"`;
   const pt = await pinXY(scene, want.at);
   if (pt.error) return `NOT PINNED: ${pt.error}`;
-  const label = String(want.label ?? h.title);
   const data = { x: pt.x, y: pt.y, entryId: entry.id, text: label, fontSize: 24, iconSize: 40, textAnchor: 1, global: true,
     texture: { src: "icons/svg/book.svg", tint: "#e8d9b0" }, flags: { world: { [PIN_FLAG]: { id: h.id, key } } } };
   const lv = levelOf(scene);

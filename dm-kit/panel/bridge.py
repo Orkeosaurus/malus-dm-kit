@@ -4488,11 +4488,12 @@ def handout_read(data):
 
 VOICE_RENDERS = {}   # clip name -> when its render started (POST /handout-voice)
 VOICE_WAIT = 120     # seconds a render may take before the button says it failed
+VOICE_LOCK = threading.Lock()
 
 
 def paper_voice_text(h):
-    """What "Read it to me" says of a paper (issue #28 Build 3, part N): its writing only (the title, dateline,
-    headline and text; never its "seen" line or notes), in the writer's voice ("voice": a name in voice/cast.json) or
+    """What "Read it to me" says of a paper (issue #28 Build 3, part N): its writing only (the headline, dateline,
+    text, a ledger's rows and the signature; never its title, "seen" line or notes), in the writer's voice ("voice": a name in voice/cast.json) or
     the narrator's. A voice name becomes one {Name} "..." tag for voice.py, so no quote in the text may end it."""
     parts = [str(h.get(k) or "").strip() for k in ("headline", "dateline")]
     text = str(h.get("text") or "").strip()
@@ -4519,7 +4520,7 @@ def handout_voice(data):
     if not h or h.get("error"):
         return 200, {"ok": False, "why": "that paper is not there any more"}
     words = paper_voice_text(h)
-    if not h.get("text") or not words:
+    if not words:
         return 200, {"ok": False, "why": "this paper has no writing to read out"}
     try:
         vc = voice.config()
@@ -4532,12 +4533,14 @@ def handout_voice(data):
     if os.path.exists(path):
         VOICE_RENDERS.pop(clip, None)
         return 200, {"ok": True, "src": f"malus-narrator/{clip}.mp3", "made": False}
-    started = VOICE_RENDERS.get(clip)
-    if started and time.time() - started < VOICE_WAIT:
-        return 200, {"ok": True, "pending": True}
-    if started:                                   # it never came: say so, and the next press tries again
-        VOICE_RENDERS.pop(clip, None)
-        return 200, {"ok": False, "why": "the voice could not read it (see the voice log)"}
+    with VOICE_LOCK:                              # two presses at once start one render
+        started = VOICE_RENDERS.get(clip)
+        if started and time.time() - started < VOICE_WAIT:
+            return 200, {"ok": True, "pending": True}
+        if started:                               # it never came: say so, and the next press tries again
+            VOICE_RENDERS.pop(clip, None)
+            return 200, {"ok": False, "why": "the voice could not read it (see the voice log)"}
+        VOICE_RENDERS[clip] = time.time()
     try:
         os.makedirs(voice.TMP, exist_ok=True)
         job = os.path.join(voice.TMP, f"{clip}-beats.json")
@@ -4545,8 +4548,8 @@ def handout_voice(data):
             json.dump([{"clip": clip, "say": words}], f)
         subprocess.Popen([sys.executable, voice.__file__, "--render-beats", job], creationflags=0x08000000, close_fds=True)
     except Exception as e:
+        VOICE_RENDERS.pop(clip, None)
         return 200, {"ok": False, "why": f"the voice could not start ({e!r})"}
-    VOICE_RENDERS[clip] = time.time()
     log(f"handouts ({mode}): reading {hid} aloud for a player ({clip})")
     return 200, {"ok": True, "pending": True, "made": True}
 

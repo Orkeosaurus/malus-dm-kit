@@ -146,7 +146,7 @@ def carry_out(state, line, files, pcs=None, present=None, where=None, allowed=No
                        + (f" (prepared: {', '.join(prepared)})." if prepared else " (no paper is prepared).")]
     if h.get("error"):
         return False, [f"- Handout line not carried out: the file \"{hid}\" has a problem: {h['error']}"]
-    if line["op"] != "gone" and not (h.get("text") or h.get("src") or h.get("image") or h.get("map")):
+    if line["op"] != "gone" and not (h.get("text") or h.get("src") or h.get("image") or h.get("map") or ledger_rows(h)):
         return False, [f"- Handout line not carried out: \"{hid}\" has no \"text\", picture or \"map\" yet."]
 
     known = {first(p).lower(): first(p) for p in (pcs or []) if first(p)}
@@ -335,6 +335,12 @@ def _place(x):
                                                   and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in x))
 
 
+def ledger_rows(h):
+    """A ledger's rows, when it is a ledger with any (a ledger may have rows and no text)."""
+    rows = h.get("rows")
+    return rows if str(h.get("style") or "").strip().lower() == "ledger" and isinstance(rows, list) and rows else []
+
+
 def file_problem(h):
     """What is wrong with a paper file's style, hand, seal, rows, map or pin, in a few words, or None."""
     style = str(h.get("style") or "letter").strip().lower()
@@ -343,7 +349,7 @@ def file_problem(h):
     if h.get("hand") is not None and str(h["hand"]).strip().lower() not in HANDS:
         return "\"hand\" must be \"neat\" or \"rough\""
     seal = h.get("seal")
-    if seal is not None and not (str(seal).strip().lower() in SEALS or re.match(r"^(icons|systems|modules|worlds)/\S+\.(svg|webp|png)$", str(seal).strip())):
+    if seal is not None and not (str(seal).strip().lower() in SEALS or re.match(r"^(icons|systems|modules|worlds)/\S+\.(svg|webp|png)$", str(seal).strip(), re.I)):
         return "\"seal\" must be red, black, green or a Foundry icon path (icons/svg/skull.svg)"
     rows = h.get("rows")
     if rows is not None and not (isinstance(rows, list) and all(isinstance(r, list) and r for r in rows)):
@@ -389,8 +395,9 @@ def serve(h, state):
     holder = p.get("holder") if p else (str(h["holder"]) if h.get("holder") else None)
     held = bool(p.get("held") or holder)
     pinned = isinstance(h.get("pin"), dict) and not held     # out in the world until someone holds it (Build 3, part M)
+    # a pinned paper that went before anyone read it is not prepared again: it was out (the module takes its pin down)
     out.update(readers=readers, holder=holder, held=held, gone=p.get("gone"), pinned=pinned,
-               prepared=not readers and not is_all(h) and not pinned, cannotRead=list(p.get("cannotRead") or []))
+               prepared=not readers and not is_all(h) and not isinstance(h.get("pin"), dict), cannotRead=list(p.get("cannotRead") or []))
     return out
 
 
