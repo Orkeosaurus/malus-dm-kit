@@ -45,10 +45,6 @@ function literateOf(actor) {
   try { return game.polyglot?.provider?.getUserLanguages?.(actor)?.[1] ?? null; } catch { return null; }
 }
 
-// a PC's actor from its name (resolveParty gives the name): the party's own, not a tutorial copy
-const actorOf = (pcName) => !pcName ? null : game.actors.find((a) => a.name === pcName && a.type === "character" && !isTutorialCopy(a))
-  ?? game.actors.getName(pcName) ?? null;
-
 const isAll = (names) => names.some((n) => /^(all|everyone|party)$/i.test(n));
 
 // who a recipient name (a PC's name or first name, or a player's login) means. The player login
@@ -56,7 +52,7 @@ const isAll = (names) => names.some((n) => /^(all|everyone|party)$/i.test(n));
 // off (GMs see every handout anyway).
 function resolve(name) {
   const r = resolveParty(name);
-  return { name, label: r.label, user: r.player, viaGM: r.viaGM, gm: r.user, pc: r.pcName };
+  return { name, label: r.label, user: r.player, viaGM: r.viaGM, gm: r.user, pc: r.pcName, actor: r.pc ?? null };
 }
 const LINE_FLAG = "paperLine";   // the "You receive" chat line: {id, to: user id, pc}
 
@@ -239,7 +235,7 @@ async function sync(handouts) {
     for (const n of notes.waiting) waiting.push(n);
     // who cannot read it (Build 2, part G): told to the DM once per paper and PC, by the bridge
     if (paper.lang && !all) {
-      const cannot = names.filter((n) => { const a = actorOf(resolve(n).pc); const lit = a ? literateOf(a) : null; return lit && !lit.has(paper.lang.key); });
+      const cannot = names.filter((n) => { const a = resolve(n).actor; const lit = a ? literateOf(a) : null; return lit && !lit.has(paper.lang.key); });
       if (cannot.length) unreadable[h.id] = { pcs: cannot.map(first), title: h.title, language: paper.lang.label };
     }
     const before = entry.getFlag("world", "handout") ?? {};
@@ -489,7 +485,7 @@ const RUNS = {
   // why a reader is or is not told as unable to read (PC step 2026-11-27: the line never came)
   literacy: ({ names = [] } = {}) => ({ user: game.user.name, last: lastUnreadable, polyglot: !!game.polyglot?.provider,
     readers: names.map((n) => {
-      const r = resolve(n), a = actorOf(r.pc);
+      const r = resolve(n), a = r.actor;
       let lit = null, err = null;
       try { const out = a ? game.polyglot?.provider?.getUserLanguages?.(a) : null; lit = out?.[1] instanceof Set ? [...out[1]] : (out ? String(out) : null); }
       catch (e) { err = String(e?.message ?? e); }
