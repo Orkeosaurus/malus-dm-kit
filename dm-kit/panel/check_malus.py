@@ -391,6 +391,27 @@ def check_internet(c, st):
                       "Check the internet. Scene music falls back to the built-in ambience.")
 
 
+def check_music(c, st):
+    """The score's tags (issue #38): tracks in the live playlist with no tags, and tags nobody has confirmed. Both play
+    only when asked, so this is a yellow line at most, never red. Nothing to show until the Gamemaster window has read
+    the playlist."""
+    h = fresh_health(c, st)
+    tags = ((h or {}).get("soundscape") or {}).get("tags")
+    if not tags:
+        return None
+    un, unc = int(tags.get("untagged") or 0), int(tags.get("unconfirmed") or 0)
+    pl = tags.get("playlist") or "the music playlist"
+    if not un and not unc:
+        return result("music", "Music tags", "ok", f'Every track in "{pl}" has tags.')
+    bits = []
+    if un:
+        bits.append(f'{un} track{"s" if un != 1 else ""} in "{pl}" ha{"ve" if un != 1 else "s"} no tags')
+    if unc:
+        bits.append(f'{unc} tagged track{"s" if unc != 1 else ""} {"are" if unc != 1 else "is"} not confirmed')
+    return result("music", "Music tags", "warn", cap(" and ".join(bits)) + ": they play only when asked.",
+                  "Nothing to do before play. The DM tags the ones it knows; tell Claude which tracks fit what.")
+
+
 def check_rules(c, st):
     d = c["rules_dir"]
     if not os.path.isdir(d):
@@ -717,7 +738,7 @@ def check_versions(c, st, last):
     return result("versions", "Versions", "info", f"Foundry {now['Foundry']}, game system {now['game system']}; nothing updated since the last check.")
 
 
-ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "rules",
+ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
          "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "encounters", "players", "versions"]
 
 
@@ -726,7 +747,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "foundry": check_foundry, "backup": check_backup, "repo": check_repo, "disk": check_disks, "bridge": check_bridge,
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
-        "notes": check_notes, "net": check_internet, "rules": check_rules, "local": check_local, "hand": check_hand,
+        "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "encounters": check_encounters,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),

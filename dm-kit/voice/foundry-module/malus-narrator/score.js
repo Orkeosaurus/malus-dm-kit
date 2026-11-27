@@ -178,6 +178,58 @@ export function pool(cue, opts = {}, score, themeSet = new Set(), live = null) {
   return want(lc(cue));
 }
 
+// ---- upkeep (Build 2, issue #38): new tracks, a wrong pick, the tags kept in play ----
+// Tags made in play live in the DM Helper config's "score" ({tags: {<key>: line}}), laid over the file's lines line by
+// line: the config's fields win. export prints them, so a cloud thread folds them into music-library.json.
+export function overlay(score = {}, kept = {}) {
+  const extra = entries(kept?.tags);
+  if (!extra.length) return score;
+  const tags = { ...(score.tags ?? {}) };
+  for (const [k, t] of extra) tags[k] = { ...(tags[k] ?? {}), ...t };
+  return { ...score, tags };
+}
+// The tag line's key for a video id: the line that already names it (by key, id or find), else the id itself.
+export function keyFor(score, id, live) {
+  return entries(score?.tags).find(([k, t]) => tagId(k, t, live) === id)?.[0] ?? id;
+}
+// Live tracks no tag line names (theme and opening tracks are left out: they are never in a cue), and the lines
+// nobody has confirmed (check), as [{id, title, author?}].
+export function untaggedOf(score, live, themes = new Set()) {
+  if (!Array.isArray(live)) return [];
+  const known = new Set(entries(score?.tags).map(([k, t]) => tagId(k, t, live)).filter(Boolean));
+  const seen = new Set();
+  return live.filter((x) => x?.id && !known.has(x.id) && !themes.has(x.id) && !seen.has(x.id) && seen.add(x.id));
+}
+export function unconfirmedOf(score, live) {
+  return entries(score?.tags).filter(([, t]) => t.check).map(([k, t]) => ({ id: tagId(k, t, live) ?? k, title: t.title ?? k }));
+}
+const VOICES = ["none", "choir", "words", "harsh"], WEIGHTS = ["soft", "mid", "heavy"];
+// The line {action: "score", tag: <id>, cues, voice, weight} makes: the DM's tag confirms the track (check off); a
+// track with words or harsh vocals plays its cues only when asked; a cue named again comes off its wrong list.
+// Returns {line} or {error}.
+export function tagLine(a = {}, old = {}, { title = null, cues: known = [], by = "dm", on = null } = {}) {
+  const cues = [...new Set((Array.isArray(a.cues) ? a.cues : a.cues ? [a.cues] : []).map(lc).filter(Boolean))];
+  const bad = cues.filter((c) => !known.includes(c.split(":")[0]));
+  if (bad.length) return { error: `no cue ${bad.map((c) => `"${c}"`).join(", ")} (cues: ${known.join(", ")})` };
+  const voice = lc(a.voice ?? old.voice ?? "none"), weight = lc(a.weight ?? old.weight ?? "mid");
+  if (!VOICES.includes(voice)) return { error: `voice is one of ${VOICES.join(", ")}` };
+  if (!WEIGHTS.includes(weight)) return { error: `weight is one of ${WEIGHTS.join(", ")}` };
+  const asks = ["words", "harsh"].includes(voice) && !old.picked;
+  const line = { ...old, title: old.title && !/^\(read on the PC\)$/.test(old.title) ? old.title : (title ?? old.title ?? null),
+    cues: asks ? [] : cues, asked: asks ? [...new Set([...(old.asked ?? []), ...cues])] : old.asked ?? [], voice, weight, check: false, by,
+    ...(on ? { tagged: on } : {}) };
+  const wrong = (old.wrong ?? []).filter((c) => !cues.includes(lc(c)));
+  if (wrong.length) line.wrong = wrong; else delete line.wrong;
+  if (!line.asked.length) delete line.asked;
+  if (line.title == null) delete line.title;
+  return { line };
+}
+// {action: "score", wrong: true}: the playing track's line with the cue taken off for good.
+export function wrongLine(old = {}, cue) {
+  const c = lc(cue);
+  return { ...old, cues: (old.cues ?? []).filter((x) => lc(x) !== c), wrong: [...new Set([...(old.wrong ?? []).map(lc), c])] };
+}
+
 // What a moment that wants layer 1 does now. want: {level, cue, flavour?}; now: {hold, asked (music Dustin
 // asked for is playing), theme (a character theme is on layer 1), cur: the score's own cue {level, cue,
 // flavour} on layer 1, or null}. play | keep (the same cue already plays: it carries on as this moment, nothing
@@ -323,12 +375,17 @@ export function createScore(api) {
   // the last 80 things the score saw and did, with this PC's time, for the PC test (soundscape op "levels")
   const trail = [];
   const note = (what) => { trail.push(`${new Date().toTimeString().slice(0, 8)} ${what}`); if (trail.length > 80) trail.shift(); };
-  async function data() {
+  // the tags kept in play (the DM Helper config's "score") lie over the file's: api.library() already lays them on
+  let counts = null;             // {untagged, unconfirmed, playlist}: for the status line and Check Malus (#38)
+  async function data(liveOpts) {
     const lib = await api.library();
-    const live = await api.live();
+    const live = await api.live(liveOpts);
     const themes = themeIds(lib.themes, live);
     for (const x of openingTracks(lib.opening, live)) themes.add(x.id);   // the opening's track never plays in a cue
-    return { lib, score: lib.score ?? {}, live, themes };
+    const score = lib.score ?? {};
+    const playlist = Object.keys(lib.music ?? {}).find((k) => /[?&]list=/.test(lib.music[k]?.url ?? "")) ?? null;
+    counts = { untagged: untaggedOf(score, live, themes).length, unconfirmed: unconfirmedOf(score, live).length, playlist };
+    return { lib, score, live, themes };
   }
   const bagKey = (c) => (c.flavour ? `${c.cue}:${c.flavour}` : c.cue);
 
@@ -604,6 +661,7 @@ export function createScore(api) {
     const names = Object.keys(cues).join(", ");
     if (!names) return "the music library has no score yet (dm-kit/foundry/music-library.json, score)";
     if (a.by === "hand") return helperHand(a, d);
+    if (a.untagged || a.kept || a.wrong || (a.tag !== undefined && a.tag !== null)) return upkeep(a, d);
     if (a.cue || a.foe || a.end) { S.dmAt = Date.now(); save(); }   // the DM's (or Dustin's) own word on the music
     if (a.fit) {
       // the table hand's "music fit" (the gatekeeper, 2026-11-21): the score back on, and the music for where the
@@ -682,6 +740,62 @@ export function createScore(api) {
     return `${statusNote() || "Score: nothing playing."}\nCues (the DM names a story one with {action: "score", cue}; fights, arrivals and Corruption need no call):\n${list}`;
   }
 
+  // Upkeep (Build 2, #38): {untagged: true} lists the live tracks with no tag line and the unconfirmed ones; {tag: <video
+  // id or link>, cues, voice?, weight?} tags one (kept in the DM Helper config, the config wins over the file); {wrong:
+  // true} takes the playing cue off the playing track for good and skips on; {kept: true} prints what play has kept, for
+  // a cloud thread to fold into music-library.json ("export" is a reserved word, and every args key is a parameter name).
+  async function upkeep(a, d) {
+    const cues = d.score.cues ?? {};
+    if (a.untagged) {
+      const fresh = await data({ wait: true });
+      const live = fresh.live;
+      const un = untaggedOf(fresh.score, live, fresh.themes), check = unconfirmedOf(fresh.score, live);
+      const who = (x) => { const t = live?.find?.((y) => y.id === x.id); return t?.author && t.author !== "YouTube" ? ` (${t.author})` : ""; };
+      const head = un.length ? `${un.length} track${un.length === 1 ? "" : "s"} in "${counts?.playlist ?? "the playlist"}" with no tags (they play only when asked):`
+        : `every track in "${counts?.playlist ?? "the playlist"}" has tags.`;
+      return [head, ...un.map((x) => `- ${x.id}: "${x.title}"${who(x)}`),
+        check.length ? `${check.length} tagged but not confirmed (they play only when asked until tagged again):` : "",
+        ...check.map((x) => `- ${x.id}: "${x.title}"${who(x)}`),
+        un.length || check.length ? `Tag one you know from its title and artist: {action: "score", tag: "<id>", cues: [...], voice: "none | choir | words | harsh", weight: "soft | mid | heavy"}. Leave the rest.` : ""]
+        .filter(Boolean).join("\n");
+    }
+    if (a.kept) {
+      const k = api.kept()?.tags ?? {};
+      const n = Object.keys(k).length;
+      if (!n) return "nothing tagged or corrected in play yet";
+      return `${n} tag line${n === 1 ? "" : "s"} kept in play (the DM Helper config "score"; fold them into music-library.json "score.tags", then they can go from the config):\n${JSON.stringify(k, null, 1)}`;
+    }
+    if (a.wrong) {
+      const c = S.cur;
+      if (!c || !onLayer()) return "no score music is playing: wrong takes the cue off the track the score is playing";
+      const app = api.tube(), st = app.tabsState[MUSIC], now = st.playlist[st.currentIndex];
+      if (!now?.id) return "no track is playing on layer 1";
+      const key = keyFor(d.score, now.id, d.live), old = d.score.tags?.[key] ?? { title: now.title };
+      // the cue the track came in by: the flavour's, the cue's, or the one a fight hands on to (then)
+      const has = (x) => (old.cues ?? []).map(lc).includes(x);
+      const then = cues[c.cue]?.then;
+      const cue = c.flavour && has(`${c.cue}:${c.flavour}`) ? `${c.cue}:${c.flavour}` : !has(c.cue) && then && has(then) ? then : c.cue;
+      await api.keepTag(key, wrongLine(old, cue));
+      S.dmAt = Date.now(); save();
+      note(`wrong: "${now.title}" off "${cue}"`);
+      let r;
+      if (st.currentIndex >= st.playlist.length - 1) r = await refill(c);
+      else { await app.playNext(MUSIC); r = `${c.label}: now "${st.playlist[st.currentIndex]?.title ?? "?"}"`; }
+      return `"${now.title}" is off the "${cue}" music for good (kept; {action: "score", tag: "${now.id}", cues: ["${cue}"]} puts it back); ${r}`;
+    }
+    const id = linkId(a.tag);
+    if (!id) return "tag needs a YouTube video id or link";
+    const key = keyFor(d.score, id, d.live), old = d.score.tags?.[key] ?? {};
+    const title = (Array.isArray(d.live) ? d.live.find((x) => x?.id === id)?.title : null) ?? a.title ?? null;
+    const r = tagLine(a, old, { title, cues: Object.keys(cues), by: lc(a.by) === "dustin" ? "dustin" : "dm", on: new Date().toISOString().slice(0, 10) });
+    if (r.error) return r.error;
+    await api.keepTag(key, r.line);
+    await data();
+    const l = r.line;
+    const plays = l.cues.length ? `plays by itself for ${l.cues.join(", ")}` : l.asked?.length ? `plays only when asked (${l.asked.join(", ")}): it has ${l.voice === "harsh" ? "harsh vocals" : "words"}` : "plays only when asked (no cues)";
+    return `tagged "${l.title ?? id}" (${l.voice}, ${l.weight}): it ${plays}. Kept in the DM Helper config; {action: "score", kept: true} prints what play has kept.`;
+  }
+
   // The session opening (opening.js): {opening: "<id>", start: true, tracks?} under the title card, {opening: "<id>",
   // end: true} when the bridge says it is over. At a story cue's level: music Dustin asked for, a character theme or
   // the score switched off and it doesn't start; a fight replaces it; an arrival never does. Empty tracks: silence.
@@ -757,7 +871,17 @@ export function createScore(api) {
     return `layer 1: "${a.want}" music, ${q.length} tracks shuffled; now "${now.title}". The score is held until it is stopped or {action: "score", hold: false}${ended ? `; theme "${ended}" ended` : ""}`;
   }
 
+  // the untagged and unconfirmed counts (#38): the status line names the untagged; Check Malus shows both, yellow
+  const tagCounts = () => counts;
+  function tagNote() {
+    const n = counts?.untagged ?? 0;
+    return n ? ` ${n} track${n === 1 ? "" : "s"} in "${counts.playlist ?? "the playlist"}" ha${n === 1 ? "s" : "ve"} no tags ({action: "score", untagged: true} lists them).` : "";
+  }
   function statusNote() {
+    const t = statusCore();
+    return t ? `${t}${tagNote()}` : tagNote().trim();
+  }
+  function statusCore() {
     const fail = S.failure && Date.now() - S.failure.t < 3 * 3600e3 ? ` Last score failure ${new Date(S.failure.t).toLocaleTimeString()}: ${S.failure.why}.` : "";
     if (S.hold === "dustin") return `Score: off (Dustin's word); {action: "score", hold: false} turns it back on.${fail}`;
     if (S.hold === "asked" || askedPlaying()) return `Score: held while music Dustin asked for plays; it starts again when that is stopped, or with {action: "score", hold: false}.${fail}`;
@@ -821,10 +945,12 @@ export function createScore(api) {
     quietTimer(setInterval(() => { if (api.tableGM()) api.serial(() => check().catch((e) => console.error("Malus score | check", e))); }, 2000));
     // the players' levels when this window comes back: full, and layer 2 at half if music still plays
     quietTimer(setTimeout(() => { if (api.tableGM()) levelsMsg({ fade: { to: 1, ms: 0 }, duck: playing() }); }, 5000));
+    // the counts once the live playlist has been read (it is read in the background after a reload)
+    quietTimer(setTimeout(() => { if (api.tableGM()) data({ wait: true }).catch(() => {}); }, 20000));
   }
 
   return {
-    S, init, hand, want, start, end, check, arrive, fightStarted, fightEnded, corrupted, statusNote, trail: () => [...trail],
+    S, init, hand, want, start, end, check, arrive, fightStarted, fightEnded, corrupted, statusNote, tagCounts, trail: () => [...trail],
     onUnlock, onStopped, onMusic, onTheme, get pending() { return pending; },
   };
 }

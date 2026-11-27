@@ -19,7 +19,7 @@
    "dress": {"ops": ["douse", "light"]}
   },
   "YouTube Music": {
-   "score": {"keys": ["cue", "foe", "end", "next", "flavour"], "one_of": ["cue", "foe", "end", "next"]},
+   "score": {"keys": ["cue", "foe", "end", "next", "flavour", "wrong"], "one_of": ["cue", "foe", "end", "next", "wrong"]},
    "theme": {}
   },
   "DM Tools": {

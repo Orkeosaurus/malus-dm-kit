@@ -278,6 +278,7 @@ function engine({ live = LIVE, locked = false, refuse = [], lib = LIB } = {}) {
   const combats = [];
   combats.get = (id) => combats.find((c) => c.id === id);
   const hooks = {}, emitted = [], log = [], queues = [];
+  const kept = { tags: {} };                                 // the DM Helper config's "score" (#38)
   const M = { theme: null, before: null, playing: null, ids: null, pending: null };
   let unlockAsked = 0;
   globalThis.game = { audio: { locked }, scenes: { active: null }, playlists, combats, actors: [] };
@@ -295,7 +296,8 @@ function engine({ live = LIVE, locked = false, refuse = [], lib = LIB } = {}) {
     tube: () => app, ready: async () => {}, layerNow, startQueue,
     clearLayer: async () => { L1.playlist = []; L1.currentIndex = -1; P1.state = -1; },
     started: async (a, ids) => { const now = layerNow(a, 0); return now?.playing && ids.has(now.id) ? now : null; },
-    library: async () => structuredClone(lib), live: async () => live,
+    library: async () => { const l = structuredClone(lib); l.score = sc.overlay(l.score ?? {}, kept); return l; }, live: async () => live,
+    keepTag: async (k, line) => { kept.tags[k] = structuredClone(line); }, kept: () => kept,
     snapshot(a) {                                            // as soundscape.js has it
       const st = a.tabsState[0];
       if (!st.playlist.length || st.currentIndex < 0) return null;
@@ -328,7 +330,7 @@ function engine({ live = LIVE, locked = false, refuse = [], lib = LIB } = {}) {
   const over = async (c) => { combats.splice(combats.indexOf(c), 1); await fire("deleteCombat", c); return log.at(-1); };
   const ids = () => L1.playlist.map((x) => x.id);
   return {
-    score, S: score.S, api, app, L1, P1, M, tension, hooks, emitted, log, queues, fire, scene, fight, over, ids,
+    score, S: score.S, api, app, L1, P1, M, tension, hooks, emitted, log, queues, fire, scene, fight, over, ids, kept,
     get unlockAsked() { return unlockAsked; },
     duck: () => emitted.filter((m) => m.score && "duck" in m.score).at(-1)?.score.duck ?? false,
     async themeOn(key) {                                     // what soundscape.js's theme() does on layer 1
@@ -914,4 +916,81 @@ test("night and weather: 23:00 in the forest, rain over night, indoors ignores w
   assert.deepEqual(ss.moodNow("tavern", { weather: "rain", outdoor: false }, MOODS), { mood: "tavern", why: null }, "indoors");
   assert.deepEqual(ss.moodNow("tavern", { night: true }, MOODS), { mood: "tavern", why: null }, "a mood with no night version");
   assert.deepEqual(ss.moodNow("road", { weather: "fog" }, MOODS), { mood: "road", why: null });
+});
+
+// ---------- Build 2 (upkeep, #38): new tracks, a wrong pick, tags kept in play ----------
+const NEW = { id: "zzNewTrack1", title: "Sabaton - Carolus Rex", author: "Sabaton" };
+const NEW2 = { id: "zzNewTrack2", title: "Arvo Part - Spiegel im Spiegel", author: "Arvo Part" };
+
+test("upkeep, pure: overlay, keyFor, untagged and unconfirmed", () => {
+  const over = sc.overlay(SC, { tags: { [NEW.id]: { title: NEW.title, cues: ["battle"] }, "f4-nJKC_x7U": { note: "changed" } } });
+  assert.deepEqual(over.tags[NEW.id].cues, ["battle"]);
+  assert.equal(over.tags["f4-nJKC_x7U"].note, "changed", "the config's fields win");
+  assert.equal(over.tags["f4-nJKC_x7U"].title, SC.tags["f4-nJKC_x7U"].title, "the file's other fields stay");
+  assert.equal(sc.overlay(SC, {}), SC);
+  assert.equal(sc.keyFor(SC, "f44xDz2tW_I", LIVE), "find:khazad-dum", "a find line is the key for its track");
+  assert.equal(sc.keyFor(SC, NEW.id, LIVE), NEW.id);
+  const themes = sc.themeIds(LIB.themes, LIVE);
+  const live = [...LIVE, NEW, NEW2];
+  const un = sc.untaggedOf(SC, live, themes).map((x) => x.id);
+  assert.ok(un.includes(NEW.id) && un.includes(NEW2.id));
+  assert.ok(!un.some((id) => themes.has(id)), "theme tracks are not counted");
+  assert.ok(!un.includes("f44xDz2tW_I"), "a track named by a find line has tags");
+  assert.ok(!sc.untaggedOf(over, live, themes).some((x) => x.id === NEW.id), "a track tagged in play has tags");
+  assert.equal(sc.unconfirmedOf(SC, LIVE).length, Object.values(SC.tags).filter((t) => t.check).length);
+});
+
+test("upkeep, pure: tagLine confirms, moves words and harsh to asked, puts a wrong cue right; wrongLine", () => {
+  const cues = Object.keys(SC.cues);
+  const a = sc.tagLine({ cues: ["battle", "triumph"], voice: "none", weight: "heavy" }, {}, { title: NEW.title, cues });
+  assert.deepEqual(a.line, { title: NEW.title, cues: ["battle", "triumph"], voice: "none", weight: "heavy", check: false, by: "dm" });
+  const w = sc.tagLine({ cues: ["battle"], voice: "harsh" }, {}, { title: NEW.title, cues }).line;
+  assert.deepEqual([w.cues, w.asked], [[], ["battle"]], "harsh vocals play only when asked");
+  assert.deepEqual(sc.tagLine({ cues: ["peace"], voice: "words" }, {}, { cues }).line.asked, ["peace"]);
+  assert.deepEqual(sc.tagLine({ cues: ["dwarf"], voice: "words" }, { picked: true }, { cues }).line.cues, ["dwarf"], "a picked track keeps its cues");
+  assert.equal(sc.tagLine({ cues: ["checked"] }, { check: true, title: "x" }, { cues }).error?.startsWith('no cue "checked"'), true);
+  assert.match(sc.tagLine({ cues: ["battle"], voice: "loud" }, {}, { cues }).error, /voice is one of/);
+  assert.equal(sc.tagLine({ cues: ["corruption:slaanesh"] }, {}, { cues }).line.cues[0], "corruption:slaanesh", "a flavour is a cue");
+  const c = sc.tagLine({ cues: ["dread"] }, { title: "Unsure", check: true, cues: [] }, { cues }).line;
+  assert.equal(c.check, false, "the DM's tag confirms it");
+  const wr = sc.wrongLine({ title: "T", cues: ["battle", "triumph"] }, "battle");
+  assert.deepEqual([wr.cues, wr.wrong], [["triumph"], ["battle"]]);
+  const back = sc.tagLine({ cues: ["battle"] }, wr, { cues }).line;
+  assert.deepEqual([back.cues, back.wrong], [["battle"], undefined], "tag puts it right again");
+});
+
+test("upkeep, the engine: untagged in the status line, tag makes the score pick it, wrong skips and is kept, kept prints", async () => {
+  const live = [...LIVE, NEW, NEW2];
+  const t = engine({ live });
+  // the count comes with the first look at the library
+  const listed = await t.score.hand({ untagged: true });
+  assert.match(listed, /^2 tracks in "foundry" with no tags/);
+  assert.match(listed, /zzNewTrack1: "Sabaton - Carolus Rex" \(Sabaton\)/);
+  assert.match(listed, /tagged but not confirmed/);
+  assert.deepEqual(t.score.tagCounts(), { untagged: 2, unconfirmed: Object.values(SC.tags).filter((x) => x.check).length, playlist: "foundry" });
+  assert.match(t.score.statusNote(), /2 tracks in "foundry" have no tags \(\{action: "score", untagged: true\} lists them\)/);
+  // tag: the new track joins the triumph cue and is the only one there once the others are marked wrong
+  assert.match(await t.score.hand({ tag: `https://youtu.be/${NEW.id}`, cues: ["triumph"], voice: "none", weight: "mid" }), /^tagged "Sabaton - Carolus Rex" \(none, mid\): it plays by itself for triumph/);
+  assert.equal(t.kept.tags[NEW.id].by, "dm");
+  assert.equal(t.score.tagCounts().untagged, 1);
+  assert.match(t.score.statusNote(), /1 track in "foundry" has no tags/);
+  const pool = sc.pool("triumph", {}, sc.overlay(SC, t.kept), new Set(), live).map((x) => x.id);
+  assert.ok(pool.includes(NEW.id), "the score picks it");
+  assert.match(await t.score.hand({ tag: NEW2.id, cues: ["peace"], voice: "words" }), /plays only when asked \(peace\): it has words/);
+  assert.equal(await t.score.hand({ tag: "nope" }), "tag needs a YouTube video id or link");
+  // wrong: nothing playing
+  assert.match(await t.score.hand({ wrong: true }), /^no score music is playing/);
+  // a story cue plays; wrong takes the cue off the playing track, skips on, and is kept
+  await t.score.hand({ cue: "dread" });
+  const first = t.L1.playlist[t.L1.currentIndex];
+  const r = await t.score.hand({ wrong: true });
+  assert.match(r, new RegExp(`^"${first.title.replace(/[()[\]?.*+]/g, "\\$&")}" is off the "dread" music for good`));
+  const key = sc.keyFor(SC, first.id, live);
+  assert.deepEqual(t.kept.tags[key].wrong, ["dread"]);
+  assert.notEqual(t.L1.playlist[t.L1.currentIndex].id, first.id, "it skipped to the next");
+  assert.ok(!sc.pool("dread", {}, sc.overlay(SC, t.kept), new Set(), live).some((x) => x.id === first.id), "and it never comes back for dread");
+  // kept prints what play changed, for a cloud thread to fold into music-library.json
+  const k = await t.score.hand({ kept: true });
+  assert.match(k, /^3 tag lines kept in play/);
+  assert.deepEqual(Object.keys(JSON.parse(k.slice(k.indexOf("{")))).sort(), [NEW.id, NEW2.id, key].sort());
 });

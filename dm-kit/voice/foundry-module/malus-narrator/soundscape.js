@@ -16,7 +16,7 @@
 // tables in soundscape-moods.json; a mood switched by hand (play) stays until resume or the next scene.
 // The player window (2026-11-20, tube-window.js keeps it as it was left across reloads): op tube reads or sets it.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { createScore, initLevels, onLevels, findIn, themeIds, openingTracks } from "./score.js";
+import { createScore, initLevels, onLevels, findIn, themeIds, openingTracks, overlay } from "./score.js";
 import { isPC } from "./party.js";
 const LAYER = 1;                 // Foundry Tube tab index 1 = layer 2
 const VOLUME = 30;
@@ -299,7 +299,7 @@ export function state() {
     stopped: S.stopped, layer2: now ? { title: now.title, url: `https://youtu.be/${now.id}`, playing: now.playing } : null,
     ambience: game.playlists.filter((p) => p.playing && kindOf(p) !== "tension").map((p) => p.name),
     tension: game.playlists.filter((p) => p.playing && kindOf(p) === "tension").map((p) => p.name),
-    failure: S.failure, tube: !!app,
+    failure: S.failure, tube: !!app, tags: SC?.tagCounts?.() ?? null,
   };
 }
 
@@ -337,9 +337,19 @@ function musicNote() {
 async function library() {
   try {
     const r = await fetch(`worlds/${game.world.id}/dm-helper/music-library.json?t=${Date.now()}`, { cache: "no-store" });
-    if (r.ok) { const j = await r.json(); return { music: j.music ?? {}, themes: j.themes ?? {}, score: j.score ?? {}, opening: j.opening ?? {} }; }
+    if (r.ok) { const j = await r.json(); return { music: j.music ?? {}, themes: j.themes ?? {}, score: overlay(j.score ?? {}, keptScore()), opening: j.opening ?? {} }; }
   } catch {}
-  return { music: {}, themes: {}, score: {}, opening: {} };
+  return { music: {}, themes: {}, score: overlay({}, keptScore()), opening: {} };
+}
+// Tags made in play (score.js upkeep, #38): the DM Helper config's "score" {tags}, laid over the file's line by line.
+function keptScore() { try { return helperJournal()?.getFlag("world", "dmHelperConfig")?.score ?? {}; } catch { return {}; } }
+async function keepTag(key, line) {
+  const j = helperJournal();
+  if (!j) throw new Error('the "DM Helper" journal is missing (run the DM Helper once)');
+  const cfg = foundry.utils.deepClone(j.getFlag("world", "dmHelperConfig") ?? {});
+  cfg.score = { ...(cfg.score ?? {}), tags: { ...(cfg.score?.tags ?? {}), [key]: line } };
+  await j.unsetFlag("world", "dmHelperConfig");
+  await j.setFlag("world", "dmHelperConfig", cfg);
 }
 
 // The live playlist as last read ({id, title}), for tracks named by title (find) until their id is pinned in
@@ -683,7 +693,7 @@ export async function handle(a = {}) {
       return [t ? `theme "${t}" ended` : "", r].filter(Boolean).join("; ") || "layer 1 stopped";
     }
     default:
-      return "soundscape ops: status | play {mood | url} | resume | stop | set {scene?, mood | url, title?, volume?} | keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}; layer 1: music {name} | theme {name | pc} | theme {end: true} | library | score {cue?, flavour?, foe?, end?, next?, keep?, hold?, want?}; the player: tube {show?, minimized?, top?, left?}";
+      return "soundscape ops: status | play {mood | url} | resume | stop | set {scene?, mood | url, title?, volume?} | keep {scene?} | clear {scene?} | moods | mood {name, url, title?, volume?}; layer 1: music {name} | theme {name | pc} | theme {end: true} | library | score {cue?, flavour?, foe?, end?, next?, keep?, hold?, want?, untagged?, tag?, wrong?, kept?}; the player: tube {show?, minimized?, top?, left?}";
   }
 }
 
@@ -692,7 +702,7 @@ let SC = null;
 function makeScore() {
   SC = createScore({
     tube, ready, layerNow, startQueue, clearLayer, started, library, snapshot, restore, item, M, MUSIC, serial, wait, tableGM, isPC,
-    live: () => liveList(), waitForUnlock,
+    live: (o) => liveList(o), waitForUnlock, keepTag, kept: keptScore,
     emit: (m) => game.socket.emit(CHANNEL, m),
     mood: (scene) => binding(scene)?.mood ?? null,
   });

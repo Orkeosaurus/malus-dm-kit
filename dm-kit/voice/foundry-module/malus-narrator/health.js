@@ -53,7 +53,7 @@ export async function healthBlock() {
     pcsNoPlayer: game.actors.filter((a) => a.type === "character" && !a.getFlag?.("world", "tutorialCopy") && !owners(a).length).map((a) => a.name),
     lastClip: globalThis.MalusNarrator?.lastPlayed ?? null,
     sounds: (() => { try { return globalThis.MalusVoice?.sounds?.() ?? null; } catch { return null; } })(),   // each login's sound (chat-story.js)
-    soundscape: ss ? { failure: ss.failure, playing: ss.layer2?.playing ? ss.layer2.title : null } : null,
+    soundscape: ss ? { failure: ss.failure, playing: ss.layer2?.playing ? ss.layer2.title : null, tags: ss.tags ?? null } : null,
     table: tableState(),
     space: (() => { try { return spaceHealth(); } catch { return null; } })(),   // the sandbox's date parking (space.js)
     clock: (() => { try { return clockReport(); } catch { return null; } })(),   // this window's clock in a covered window (#52)

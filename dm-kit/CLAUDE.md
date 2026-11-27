@@ -1855,7 +1855,11 @@ result.
 | A foe has come into the story (before any fight) | `{action: "score", foe: "goblins"}` |
 | The story's mood turns | `{action: "score", cue: "<a cue from the list>"}`; `flavour: "slaanesh"` for a flavoured track |
 | End the music you named, when the moment is over | `{action: "score", end: true}` |
-| Skip the score's track (Dustin says it's wrong) | `{action: "score", next: true}` |
+| Skip the score's track once (Dustin wants another) | `{action: "score", next: true}` |
+| The score's track is wrong for the moment (Dustin says so) | `{action: "score", wrong: true}`: off that cue for good, and it skips |
+| Tracks with no tags, and tags nobody confirmed | `{action: "score", untagged: true}` |
+| Tag a track you know | `{action: "score", tag: "<video id>", cues: ["peace"], voice: "none", weight: "mid"}` |
+| What play has tagged or corrected (for Claude to fold into the library) | `{action: "score", kept: true}` |
 | A cue for this scene's arrival, or none | `{action: "score", keep: "court"}`; `keep: false` for none |
 | A kind of music Dustin asks for | `{action: "score", want: "skaven"}` (holds the score until stopped) |
 | Dustin's switch for the score | `{action: "score", hold: true}`; `hold: false` turns it back on |
@@ -1880,11 +1884,20 @@ result.
   - End the music you named when the moment is over (`end: true`). Arrival and Corruption music
     end by themselves after a few minutes, fight music when the fight ends.
   Never announce music. Never start the whole "foundry" shuffle, a search or a preset unless
-  Dustin asks. When Dustin says a pick is wrong, `next` skips it; when he asks for a kind of music,
+  Dustin asks. When Dustin says a pick is wrong for the moment, `wrong` takes it off that cue for
+  good and skips on (a line: `> Do: YouTube Music score {"wrong": true}`); `next` only skips; when he asks for a kind of music,
   `want` plays it. What wins on layer 1: music Dustin asked for, then a character theme, then a
   fight, then a cue you named, then an arrival; a lower one waits or is dropped. The scene
   soundscapes and the built-in ambience stay the default sound of each scene. Other YouTube music
   you play when asked: around volume 30-40, so it sits under the narrator.
+- **Tracks with no tags (2026-11-27, #38).** Dustin adds tracks to his playlist; one with no tags
+  plays only when asked, and the soundscape line in `status` says how many there are. Between
+  scenes, never mid-scene, `untagged` lists them with title and artist. Tag only a piece you know
+  from its title and artist (what it is, whether it has words or harsh vocals); leave the rest
+  untagged. `cues` from the score's list, `voice` none | choir | words | harsh, `weight` soft | mid |
+  heavy (heavy plays by itself only in fights). Words and harsh vocals play only when asked: code
+  sees to that. The same `tag` call puts a track's tags right, a `wrong` one included. Tags made in
+  play are kept and win over the library's.
 - **The music library** (`library`) lists named music and character themes, each with when to
   play it. Named music is a whole YouTube playlist read fresh each time (so Dustin's later edits
   count), shuffled, at its own volume, leaving out every theme's tracks. "foundry" is Dustin's own

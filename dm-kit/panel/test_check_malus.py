@@ -378,3 +378,26 @@ class Rolls(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Music(unittest.TestCase):
+    """The score's tags (issue #38): a yellow line at most, never red."""
+    def test_nothing_until_the_playlist_is_read(self):
+        self.assertIsNone(cm.check_music(C, st_with(GOOD)))
+        self.assertIsNone(cm.check_music(C, {"health": None}))
+
+    def test_all_tagged(self):
+        h = dict(GOOD, soundscape={"tags": {"untagged": 0, "unconfirmed": 0, "playlist": "foundry"}})
+        self.assertEqual(cm.check_music(C, st_with(h))["state"], "ok")
+
+    def test_untagged_and_unconfirmed_are_yellow(self):
+        h = dict(GOOD, soundscape={"tags": {"untagged": 3, "unconfirmed": 25, "playlist": "foundry"}})
+        r = cm.check_music(C, st_with(h))
+        self.assertEqual(r["state"], "warn")
+        self.assertIn('3 tracks in "foundry" have no tags', r["detail"])
+        self.assertIn("25 tagged tracks are not confirmed", r["detail"])
+        h = dict(GOOD, soundscape={"tags": {"untagged": 1, "unconfirmed": 0, "playlist": "foundry"}})
+        self.assertIn('1 track in "foundry" has no tags', cm.check_music(C, st_with(h))["detail"])
+
+    def test_in_the_order(self):
+        self.assertIn("music", cm.ORDER)
