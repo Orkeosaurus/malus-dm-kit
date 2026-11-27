@@ -37,7 +37,7 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
 const PORTS = { [A]: 9345, [B]: 9346 };
 const HERE = path.resolve("dm-kit/build-test/handouts");
 const SAND = path.resolve("dm-kit/sandbox/handouts");
-const BUILD = 4;
+const BUILD = 5;
 const RUN = new Date().toISOString().slice(5, 16).replace(/[-T:]/g, "");
 const ID = (k) => `test-look-${RUN}-${k}`;
 const SID = (k) => "sandbox-" + ID(k);
@@ -162,6 +162,21 @@ const CLOSE = (id) => `(async () => { for (const a of [...(foundry.applications.
   if (a.document?.getFlag?.("world", "handout")?.id === ${JSON.stringify("sandbox-" + id)}) await a.close(); return true; })()`;
 const view = (page, uuid, show = false) => evaluate(page, `globalThis.MalusPapers.run("view", { uuid: ${JSON.stringify(uuid)}, show: ${show} })`, 20000)
   .catch((e) => ({ error: e.message }));
+// a real press in the page (CDP Input, which the browser trusts as a person's): a click from script does not
+// lift Foundry's sound lock (PC step run 2, 2026-11-27: "locked": true), a player's first real click does
+function cdp(page, method, params, ms = 15000) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(page.webSocketDebuggerUrl);
+    const t = setTimeout(() => { ws.close(); reject(new Error("CDP timeout")); }, ms);
+    ws.onopen = () => ws.send(JSON.stringify({ id: 1, method, params }));
+    ws.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id !== 1) return; clearTimeout(t); ws.close(); resolve(m.result); };
+    ws.onerror = () => { clearTimeout(t); reject(new Error("CDP connection failed")); };
+  });
+}
+async function realClick(page) {
+  for (const type of ["mousePressed", "mouseReleased"])
+    await cdp(page, "Input.dispatchMouseEvent", { type, x: 640, y: 300, button: "left", clickCount: 1 });
+}
 const run = (page, r, args, ms = 30000) => evaluate(page, `globalThis.MalusPapers.run(${JSON.stringify(r)}, ${JSON.stringify(args ?? {})})`, ms)
   .catch((e) => ({ error: e.message }));
 const messages = (page) => evaluate(page, "game.messages.size", 5000).catch(() => null);
@@ -274,6 +289,8 @@ try {
 
   // ---------- 20. Read it to me ----------
   const jl = await claude(JOURNAL(ID("letter")));
+  await realClick(a.page).catch((e) => info(`20. the real click on ${A}'s window failed: ${e.message}`));
+  await sleep(500);
   const h1 = await run(a.page, "hear", { uuid: jl?.uuid }, 170000);
   if (h1?.heard?.error && /voice is switched off|not set up/.test(h1.heard.error)) {
     info(`20. the voice is off on this PC: the button says "${h1.heard.error}" and nothing else happens`);
@@ -283,8 +300,13 @@ try {
     if (!h1?.heard?.src) throw new Error("no clip came back, so the rest of check 20 cannot run");
     const pb = await run(b.page, "playing"), pg = await claude(`globalThis.MalusPapers.ask("playing", {})`, 20000).catch((e) => ({ error: e.message }));
     check(!pb?.playing && !(pb?.sounds ?? []).length && !pg?.playing && !(pg?.sounds ?? []).length, "20. it plays on no other window", { pb, pg });
+    // the clip file's write time tells the presses apart ("made" is false whenever a poll finds the file there)
+    const clip = DATA ? path.join(DATA, h1.heard.src.split("?")[0]) : null;
+    const t1 = clip && fs.existsSync(clip) ? fs.statSync(clip).mtimeMs : null;
     const h2 = await run(a.page, "hear", { uuid: jl?.uuid, stop: true }, 170000);
-    check(h2?.heard?.src === h1.heard.src && h2.heard.made === false, "20. a second press makes no new clip", h2);
+    const t2 = clip && fs.existsSync(clip) ? fs.statSync(clip).mtimeMs : null;
+    check(h2?.heard?.src === h1.heard.src && h2.heard.made === false && (t1 === null || t1 === t2),
+      "20. a second press makes no new clip (same file, not written again)", { h2, written: [t1, t2] });
   }
   await run(a.page, "playing");
   await line(`> Handout for Miri: ${ID("foreign")}`);
