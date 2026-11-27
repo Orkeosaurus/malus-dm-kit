@@ -10,6 +10,7 @@ import "./welcome-quiet.js";    // modules' welcome windows (Isometric Perspecti
 import "./common-tongue.js";    // every PC speaks Reikspiel in Polyglot's chat languages (Core pp. 35, 124)
 import "./copy-owners.js";     // a sandbox copy follows its real PC's owners (#37)
 import "./template-auto.js";   // a hireling template applies in full, its choices picked by dice (#37)
+import "./disease-start.js";   // a disease with "Instant" incubation takes hold at once, no roll error (#49), every login
 import { registerFightSettings } from "./fight.js";   // fights by code: its on/off setting is made at init
 import { registerEffectSettings } from "./effects.js";   // fight effects on the map: its switches are made at init
 import { registerChatSettings } from "./chat-lines.js";   // "Play through": Foundry's chat or the old panel (#25 Build 2)

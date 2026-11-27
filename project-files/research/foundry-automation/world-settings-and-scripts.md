@@ -193,8 +193,13 @@ hand the round end to Dustin's window, and what the hidden login would lose by i
 | **Sea Sickness** | soc | **"Instant": not dice** | **empty** |
 
 These four never start through the system (#61 bug 9): the start rolls the text, fails, and every
-later click fails the same way. Blood Rot also comes by Lingering, so a Festering Wound or Minor
-Infection that lingers lands on the same failure. No world actor carries a disease today.
+later click fails the same way. No world actor carries a disease today.
+
+**Correction and fix (#49, 2026-11-27).** Lingering does not land on the failure: the system makes
+its Festering Wound or Blood Rot with incubation 0 and already active (`disease.js:285-291`), and
+the duration is rolled on the first click. Blood Rot from a Critical Wound (Up in Arms' Internal
+Bleeding) does fail. The narrator module's `disease-start.js` now starts an Instant disease at once,
+its duration rolled by the system (Sea Sickness: marked active, not rolled, a note to the GMs).
 
 ## 7. Scripted effects in the owned modules
 
