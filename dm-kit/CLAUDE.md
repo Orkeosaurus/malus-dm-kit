@@ -1087,6 +1087,12 @@ and never changes a stat block.
 - Underground places are dark at every hour. Before anyone walks in, ask each player what their
   character carries for light, then `light` it. Never pick a light for a PC. It burns down: see
   "Lights that burn down".
+- **Openings to the sky (#78, Dustin 2026-11-27).** Now and then a made underground room opens on the sky: a hole in a
+  cave's roof, a mine's air shaft, a street grate over a sewer, a broken roof in an abandoned dungeon or crypt, and a
+  natural cave's mouth. Most rooms have none. The answer's "Open to the sky" line names them and "Opening lights" gives
+  each light's id. Each is a pale light by day and under moon or stars; on a moonless night or once a grate is covered,
+  `> Do: light <id>, off` (and `on` at dawn). In that light Night Vision sees again (code gives the token its own
+  sight back while it stands there). `features: ["no openings"]` for none, `["opening"]` for at least one.
 - Rooms named in the answer work with `cast {at: "<room>"}`, `dress` and `where`.
 - A place made from a book's location keeps to what the book says. `make` draws the space; it
   never adds a book's people, treasure or traps.
@@ -1495,8 +1501,9 @@ When a player asks where a number comes from, say "a table rule" or "a reading" 
   tell that in words too, as the map cannot. The map shows every PC the place above ground by day and, dimmer, by night;
   only underground and other total darkness (a sealed cellar, a moonless overcast night you call so) is lit by carried
   and set lights alone. There Night Vision sees nothing either (it needs at least a faint light, p. 141): on such a map
-  code takes every token's own sight to 0, so all see only what the lights reach; Night Vision's 20 yards a level beyond
-  each light is yours to say.
+  code takes every token's own sight to 0, so all see only what the lights reach, except a token standing inside a
+  light's reach (an opening to the sky, a lamp, someone's torch), which keeps its own sight there; Night Vision's 20
+  yards a level beyond each light is yours to say.
 - **What you are shown:** the "In view" block ends with a `Lights:` line (the lit carried and
   set-down lights on that map and their time left: "Lights: <PC> lantern 3 h 10 min; <PC>
   candle 40 min, low"), and `status` and `light {op: "list"}` say the same. It is yours alone,

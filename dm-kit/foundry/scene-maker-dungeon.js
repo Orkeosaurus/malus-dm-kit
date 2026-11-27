@@ -1000,6 +1000,37 @@ function lightsOf(L, theme, req, r, spots) {
   return out;
 }
 
+// ---------- openings to the sky (#78; Dustin, 2026-11-27: "a cave might have a hole in the ceiling that gives
+// moonlight", "not every cave room would have moonlight", "most of them probably wouldnt") ----------
+// A few underground rooms, rarely, open on the sky: a hole in a cave's roof, a mine's air shaft, a street grate over a
+// sewer, a broken roof in an abandoned dungeon or crypt. Each is a pale light that is on by day and by moon or stars;
+// the DM puts it out (`> Do: light <id>, off`) on a moonless night or when a grate is covered. A natural cave's mouth
+// lets the sky in at the way in. Rolled from the place's seed, so the same name gives the same openings.
+// features: ["no openings"] for none, ["opening"] for at least one.
+const OPENING = { dim: 5, bright: 1, color: "#a9bedf", alpha: 0.3 };
+const OPENING_CHANCE = { cave: 0.12, mine: 0.07, sewer: 0.1, tunnel: 0.08, dungeon: 0.08, crypt: 0.08 };
+const OPENING_WORD = { cave: "a hole in the roof open to the sky", tunnel: "a crack in the roof open to the sky", mine: "an old air shaft up to the sky",
+  sewer: "a street grate overhead", dungeon: "a broken roof open to the sky", crypt: "a broken roof open to the sky" };
+const OPENING_MAX = 2;
+function openingsOf(L, theme, req, r) {
+  const want = [].concat(req.features ?? []).map(lc);
+  if (want.includes("no openings")) return [];
+  const kind = theme.kind, out = [], { ox, oy } = L.fd;
+  // a dungeon or crypt still in use keeps its roof; abandoned ones may have lost a piece of it
+  const p = (kind === "dungeon" || kind === "crypt") && theme.state !== "abandoned" ? 0 : (OPENING_CHANCE[kind] ?? 0);
+  const word = OPENING_WORD[kind] ?? "an opening to the sky";
+  const mouth = kind === "cave" && theme.by === "natural";
+  if (mouth) out.push({ x: Math.round(L.wayIn[0] * PX), y: Math.round((L.wayIn[1] - 1) * PX), room: L.plan.rooms[0]?.name ?? null, mouth: true,
+    what: "the cave mouth lets in the sky", config: { ...OPENING } });
+  const cands = L.plan.rooms.filter(o => o.type !== "pool" && !(mouth && o.i === 0));
+  const rolled = [];
+  for (const o of cands) if (rolled.length < OPENING_MAX && r.chance(p)) rolled.push(o);
+  if (!rolled.length && want.includes("opening") && cands.length) rolled.push(r.pick(cands));
+  for (const o of rolled) out.push({ x: Math.round((o.cx + ox + r.range(-0.15, 0.15) * o.w) * PX), y: Math.round((o.cy + oy + r.range(-0.15, 0.15) * o.h) * PX),
+    room: o.name, what: word, config: { ...OPENING } });
+  return out;
+}
+
 // ---------- dressing: small things baked into the picture, placed on the mask ----------
 function dressingOf(L, theme, r) {
   const { nx, ny } = L.fd, out = [];
@@ -1434,7 +1465,7 @@ function compass(dx, dy) {
 }
 function describe(made, theme, req) {
   if (made.outdoor) return describeOutdoor(made, theme, req);
-  const { plan, spots, way, walls, doors, lights, W, H, secs } = made;
+  const { plan, spots, way, walls, doors, lights, W, H, secs } = made, openings = made.openings ?? [];
   const cx = W / 2, cy = H / 2, SW = { e: "east", w: "west", n: "north", s: "south" };
   const room = s => {
     const o = plan.rooms.find(o => o.name === s.name);
@@ -1445,6 +1476,7 @@ function describe(made, theme, req) {
     if (o.pillars) bits.push("pillars");
     if (lights.some(l => l.room === o.name && !l.squat)) bits.push(theme.light?.word ?? "lit");
     else if (lights.some(l => l.room === o.name)) bits.push(theme.squat?.light?.word ?? "lit");
+    for (const op of openings.filter(op => op.room === o.name)) bits.push(op.what);
     if (o.secret) bits.push("secret door");
     else if (o.locked && doors.some(d => d.room === o.name)) bits.push("locked");
     if (o.things?.length) bits.push(o.things.join(", "));
@@ -1460,7 +1492,8 @@ function describe(made, theme, req) {
     ...(made.features?.collapse ? [`A fallen roof blocks ${made.features.collapse.what}.`] : []),
     `Looks: ${theme.looks ?? theme.kind}.`,
     ...(theme.squat ? [`Now: ${theme.squat.looks}. Nobody is placed: cast only those the story has put here.`] : []),
-    `${walls.length} walls${doors.length ? `, ${doors.length} doors (closed${doors.some(d => d.ds === 2) ? ", some locked" : ""}${doors.some(d => d.door === 2) ? ", some secret" : ""})` : ""}${lights.length ? `, ${lights.length} lights` : ", no lights"}. Dark: players see only their own light. Ask who carries a light, then \`light\`.`
+    `${walls.length} walls${doors.length ? `, ${doors.length} doors (closed${doors.some(d => d.ds === 2) ? ", some locked" : ""}${doors.some(d => d.door === 2) ? ", some secret" : ""})` : ""}${lights.length ? `, ${lights.length} lights` : ", no lights"}. Dark: players see only their own light${openings.length ? ` and the sky's${openings.length === 1 ? "" : ` at ${openings.length} openings`}` : ""}. Ask who carries a light, then \`light\`.`,
+    ...(openings.length ? [`Open to the sky: ${openings.map(op => `${op.room ?? "the way in"} (${op.what})`).join("; ")}. A pale light there by day and under moon or stars; on a moonless night or a covered grate put it out with \`> Do: light <id>, off\`.`] : [])
   ];
   if (theme.notes?.length) lines.push(`Notes: ${theme.notes.join("; ")}`);
   return lines.join("\n");
@@ -1481,6 +1514,7 @@ function make(themes, req) {
   walls.push(...F.walls);
   const spots = spotsOf(L, F.wet);
   const lights = lightsOf(L, theme, req, r, spots);
+  const openings = openingsOf(L, theme, req, rng(L.seed ^ 0x5c1e));
   const { things, tracks } = furnishOf(L, theme, req, rng(L.seed ^ 0x5eed), spots, F);
   // a room's light hangs over its fire when it has one; every other burning fire gets a small light
   // of its own, and in a place nobody lights the fires are drawn cold
@@ -1552,7 +1586,7 @@ function make(themes, req) {
   const P2 = p => [p[0] * PX, p[1] * PX];
   const runPx = u => ({ pts: u.pts.map(P2), ws: u.ws.map(w => w * PX), tag: u.tag });
   const features = { niches, channels: F.channels.map(runPx), sumps: (F.sumps ?? []).map(P2), bridges: F.bridges, rails: F.rails.map(runPx), props: F.props, collapse: F.collapse };
-  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, features, loops: loopsPx, walls, doors, spots, way, lights, dressing: dressing2, holes, rooms, stub, water,
+  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, features, loops: loopsPx, walls, doors, spots, way, lights, openings, dressing: dressing2, holes, rooms, stub, water,
     mask: { floor: L.floor, nx: L.fd.nx, ny: L.fd.ny, cell: PX / CELL } };
 }
 
@@ -2792,6 +2826,12 @@ function paint(made, tex) {
     gr.addColorStop(0, theme.glow.color); gr.addColorStop(1, "rgba(0,0,0,0)");
     g.globalCompositeOperation = "screen"; g.fillStyle = gr; g.fillRect(l.x - 400, l.y - 400, 800, 800); g.globalCompositeOperation = "source-over";
   }
+  for (const op of made.openings ?? []) {   // where the sky gets in: a pale patch on the floor
+    const rad = (op.config?.dim ?? 5) / 2 * 100 * 0.6;
+    const gr = g.createRadialGradient(op.x, op.y, 0, op.x, op.y, rad);
+    gr.addColorStop(0, "rgba(190,205,230,0.30)"); gr.addColorStop(1, "rgba(190,205,230,0)");
+    g.globalCompositeOperation = "screen"; g.fillStyle = gr; g.fillRect(op.x - rad, op.y - rad, rad * 2, rad * 2); g.globalCompositeOperation = "source-over";
+  }
   void rr;
   return c;
 }
@@ -2933,7 +2973,7 @@ function marksOf(made) {
   return { rooms, solid, areas: [], spots: [] };
 }
 
-const api = { marksOf, textureNames, artNames, PX, CELL, MAX_W, MAX_H, MAX_ROOMS, MAX_WALLS, SIZE, PIECES, hash, rng, noise2, themeOf, typeOf, planOf, layout, layoutWithRetry, make, describe, paint, codeTexture, textureSource, makeCanvas };
+const api = { OPENING, openingsOf, marksOf, textureNames, artNames, PX, CELL, MAX_W, MAX_H, MAX_ROOMS, MAX_WALLS, SIZE, PIECES, hash, rng, noise2, themeOf, typeOf, planOf, layout, layoutWithRetry, make, describe, paint, codeTexture, textureSource, makeCanvas };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.SceneMakerDungeon = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
