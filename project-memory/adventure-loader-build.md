@@ -1,6 +1,6 @@
 ---
 name: adventure-loader-build
-description: Adventure loader Build 1 (#55): tools pushed 11-23; stat block trial PASSED 11-24; Night of Blood load PASSED 11-24 (83e7079); table half queued
+description: Adventure loader Build 1 (#55): tools pushed 11-23; Night of Blood load PASSED 11-24 (83e7079); table half BUILT 11-27 on branch claude/project-thread-2yt5ar (63b23cd), not on main, PC step owed
 metadata:
   type: project
   modified: 2026-11-24T08:45:00.000Z
@@ -45,3 +45,14 @@ another is drawn on the same level. Scene notes tell the DM. Next: the table hal
 - prepare-maps.mjs refuses when the PC's book text has another hash than the pack's.
 - An unchanged sheet's check uses the book's printed numbers; with no block, only that it exists.
 - Not built: doors and lights "as the book has them" in prep (scene notes carry them in words).
+
+**Table half BUILT 2026-11-27 (thread "Build the adventure loader's DM half"), commit 63b23cd on branch
+claude/project-thread-2yt5ar, NOT on main (pushed to main only at its PC turn, end of the PC queue).** panel/adventures.py
+(scene notes handed once a conversation when the table is on a pack's place or a line names a STARTED adventure's place;
+first prompt lists started ones; campaign only), GET/POST /adventures (state copy in panel/state-adventures.json), DM
+Helper `adventure` list|start|part|scene|finish + status line (start adds pack clocks tagged `adventure`, hidden; finish
+stops them), `> Do: DM Helper adventure` scene op, guide section "Running a loaded adventure", PC check
+`node dm-kit/build-test/adventure-loader/table.mjs night-of-blood` (needs deploy + bridge restart first).
+Choices: unstarted pack's notes still handed on arrival on its map, with a "start it" line; one scene in full per prompt,
+others at that place as paths; inDays 0 clock steps are told as "due today" (the engine only moves on later days).
+PC queue (coordinator 11-27 03:57 UTC): after this PC step, message the Handouts Build 3 thread (cmsg_01KARzM13gEMfH6PzGapfBBV7V3MfxzrLNWyv4JQwtgudc), which goes next.

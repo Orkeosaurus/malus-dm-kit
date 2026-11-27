@@ -1,0 +1,21 @@
+---
+name: scribe-lock-fix
+description: Scribe notes pass held the feed lock during the local-model call (player lines waited); fix 0ca53a9 on branch, PC step owed after Handouts B3
+metadata:
+  type: project
+  modified: 2026-11-27T04:04:20.274Z
+---
+
+Thread "Stop player lines waiting on the note-taker" (Opus, 2026-11-27), bug found by the Haiku rolls B2
+thread on the PC 11-26 (a /say waited 10 s): `Scribe.note_pass` held `Scribe.lock` for the whole model call
+(180 s, tried twice) and `bridge.feed()` -> `Scribe.append` waits on that lock.
+
+Fix 0ca53a9 (branch claude/project-thread-4rhdtd, NOT yet on main as of 2026-11-27 04:10 UTC): chunk read
+under the lock, model asked unlocked, notes and pointer written under the lock again; `pass_lock` keeps one
+pass at a time; `forget` bumps `gen[mode]` so a pass that outlived a sandbox reset is dropped. Tests
+`test_scribe.Unlocked` (3). Cloud checks: 873 panel tests OK, 848 node tests OK.
+
+Queue: pushes to main and runs its PC step after Handouts Build 3's PC step (that thread was asked to
+message this one). PC check: sync, deploy -Check, panel unit tests on the PC, bridge restart.
+
+Related: [[local-model-design]], [[build-queue]], [[pc-step]]

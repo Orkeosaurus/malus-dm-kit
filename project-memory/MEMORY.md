@@ -69,7 +69,7 @@
 - EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 PASSED b04882e 11-23 (Sequencer effects need the tokens' mesh height); his look is #59; Build 2 not started. See effects-design.md
 - LIGHTS THAT BURN (don't re-ask): spec #51; PASSED and LIVE 11-23 (6dffe6b); torch 20 yd (Dwarf Bundle book number). See lights-burn-design.md, lights-burn-build.md
 - ADVENTURE LOADER (don't re-ask): spec #55; tools PUSHED 11-23; stat block trial PASSED 11-24; Night of Blood PASSED 11-24 (83e7079); DM-side half waits in the queue. See adventure-loader-design.md, adventure-loader-build.md
-- HAIKU ROLLS #54 (don't re-ask): B1 roll desk PASSED bdf7602 11-25; saves ~1.5%; Dustin 11-26 keep it, sandbox only; B2 later. See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md
+- HAIKU ROLLS #54 (don't re-ask): B1 roll desk PASSED bdf7602 11-25; saves ~1.5%; Dustin 11-26 keep it, sandbox only; B2 nudges + watches PASSED 3f6d0cb 11-26, sandbox only. See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md, roll-desk-build-2.md
 - PURE CODE SURVEY (don't re-ask): DO LINES #56 B1 PASSED 11-25 (4f8a4e1; searched-for door by tool is a known exception), B2 PASSED and LIVE 11-26 (409d1a7): do-lines-build-2.md. GATHER TABLE #57 LIVE 11-25 (c3f5aef): gather-table-build.md. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
 - FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: B1 LIVE (cd654c4); B2 round counter PASSED and LIVE d01da33 11-26 (round-counter-build.md); #69-#73 open. See foundry-automation-map.md
 - MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md
@@ -77,4 +77,4 @@
 - DM MAP PING (Dustin 11-26, four "recc"): `> Do: ping <thing>[, pull]`; built 88a8d8b on a branch, PC step owed. See dm-ping.md
 - PLAYER TASTES (don't re-ask): quiz in session zero + nightly Haiku read, one private note per player; ten answers "recc" 11-26; spec #77, brief READY, QUEUED at the end (his "yes" 11-26), not built; design thread resolved on his word. See player-tastes-design.md
 - FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37, #38 B2, #76 built in the cloud, one PC step after map ping; trappings is a probe. See small-roadmap-fixes.md
-- LAMBERT BLIND / NIGHT SIGHT (11-27): cause = no daylight on indoor ready maps, fixed in code; house ruling on night sight; #78 moonlit openings pushed 5f28a6f; PC step owed (after four small fixes, before the adventure loader DM half). See sandbox-design.md
+- SCRIBE LOCK FIX (11-27): notes pass no longer blocks player lines; 0ca53a9 on a branch, PC step after Handouts B3. See scribe-lock-fix.md
