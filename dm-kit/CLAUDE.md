@@ -610,14 +610,32 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
 - A Critical Wound's own test (an Endurance Test for a dislocated shoulder) that "waits for <player>"
   is that player's to roll, wherever it waits, the Gamemaster window too (2026-11-27, #53): tell the
   player it is theirs and wait; its Wounds and Conditions land once they roll it.
-- `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free]`, one per
+- `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free | group]`, one per
   attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`), then end your reply: code rolls
   it, a PC's player defends (Rule Zero), and the result comes back. That can take a minute or two:
   never send the same attack again before its result comes. `charge` +1 Advantage, `free` a
-  free attack (Core p. 165); other modifiers as for `> Test:`. A PC attacks with `> Test for <PC>:
-  Attack on <token>, Challenging[, defend: Dodge]` (`defend:` picks the NPC's defence).
+  free attack (Core p. 165), `group` a shot that does not care whom it hits (below); other
+  modifiers as for `> Test:`. A PC attacks with `> Test for <PC>: Attack on <token>,
+  Challenging[, defend: Dodge][, group]` (`defend:` picks the NPC's defence).
   NPCs come into a fight with their pistols and crossbows loaded; after a shot, an `> Attack:`
   with an empty one shoots nothing: its Action goes on reloading it (code rolls it and says how far).
+- **Deathblow is ON (Core p. 160; Dustin, 2026-11-27).** When a melee hit fells a foe who had all its
+  Wounds (to 0 Wounds or dead: Dustin, "if a character kills a creature in one hit it counts as a
+  deathblow"), or a Swarm or a larger creature strikes (pp. 341-342), the fight line says
+  "Deathblow (Core p. 160 ...)" and how many are left: the attacker may step into the fallen
+  one's place and attack another foe within reach, up to its Weapon Skill Bonus times this Turn,
+  never the same one twice. A PC's is the player's choice: say their PC may, and ask; their yes
+  is a `> Test for <PC>: Attack on <token>` line this Turn. An NPC's is yours, by what it is and
+  wants: take it with its next `> Attack:` this Turn (a `> Move: <NPC> to <fallen>, not engaged`
+  first to step in), or let it go. Send `> Combat: next` only once its Deathblows are done.
+- **Shooting into Melee is ON (Core p. 162; Dustin, 2026-11-27).** Code gives a shot at a target
+  Engaged with someone else -20 (Engaged as the fight records it: a melee attack between them this
+  Round or last, still in reach), so never add a -20 of your own for it. When the -20 alone made
+  the shot miss, code rolls which of those Engaged with the target it hits instead and rolls that
+  hit; the line says so. A shooter who does not care whom it hits shoots into the group
+  (Shooting into a Group, p. 162): `group` on the line, no -20, +20 for 3-6 targets, +40 for 7-12,
+  +60 for 13 or more, and code rolls first which of them the shot is at. For a PC that is the
+  player's word, never yours.
 - `> Damage: <token>, N[, location][, ignores armour | ignores Toughness | ignores both]` for harm
   that is not an attack (`> Damage: <PC>, 6, left leg, falling`): code applies it. It is the only
   way Wounds go down; if a line says code could not finish an attack, work it out by the book and
@@ -1254,8 +1272,9 @@ and never changes a stat block.
   roughnightsandharddays / oneshotsofthereikland / nightofblood (ready adventures).
 - **The GM screen (quick reference).** `books/wfrp_gmscreen_panels.txt` holds the panels of the
   official GM screen and of a fan-made "updated GM screen", checked against the books and set to
-  this table's optional rules (Up in Arms criticals, Bleeding and Shields; Winds of Magic casting;
-  no Group Advantage). Panels: difficulty, success levels, ranges, Advantage, Fate, Fortune,
+  this table's optional rules of 2026-11-15 (Up in Arms criticals, Bleeding and Shields; Winds of
+  Magic casting; no Group Advantage). Deathblow and Shooting into Melee (ON since 2026-11-27) are
+  not marked in it: `table-rules.md` says how they play. Panels: difficulty, success levels, ranges, Advantage, Fate, Fortune,
   Resilience, Resolve, hit locations, critical hits and death, healing, Corruption, psychology,
   every Condition, money, availability, XP, advancement costs, movement, travel, creature size,
   weapons, armour, casting, channelling and overcasting, the skill list, names, and the trait,
@@ -1281,7 +1300,8 @@ and never changes a stat block.
   `books/foundry_wfrp4e-*.txt`. **Optional rules ON (Dustin, 2026-11-15):** Winds of Magic
   Channelling, Overcasting and Malignant Influences (WoM casting rules replace Core; WoM miscast
   tables in use), and Up in Arms critical hits, Bleeding and Shields (UiA critical tables in use).
-  Group Advantage is OFF: Advantage stays per character. The rules are in the WoM and Up in Arms
+  **ON too (Dustin, 2026-11-27):** Deathblow (Core p. 160) and Shooting into Melee (Core p. 162),
+  as `table-rules.md` words them. Group Advantage is OFF: Advantage stays per character. The rules are in the WoM and Up in Arms
   digests; death comes from more Critical Wounds than TB while unconscious. `digests/wfrp4e-rules-digest.md` is a rules quick reference
   from the 4e Core with page numbers; `digests/wfrp4e-greenskins-lore-digest.md` is orc lore.
   The WFRP4e Core Rulebook module is enabled too (bestiary, items, tables, scenes in the

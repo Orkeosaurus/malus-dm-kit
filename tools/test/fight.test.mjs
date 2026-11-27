@@ -15,7 +15,7 @@ const F = await import(MOD("fight.js"));
 // ---------- the DM's lines ----------
 test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
   assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
-    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false });
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false });
   const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
   assert.equal(a.attacker, "Bandit Leader");
   assert.equal(a.target, "Miri");
@@ -606,4 +606,186 @@ test("putCrit: a test window the round end already took is not submitted again (
   assert.deepEqual(await F.putCrit(a, {}, { wait: 500 }), { landed: true, autoRolled: true });
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(submitted, 0, "fight.js leaves it to the one that took it");
+});
+
+// ---------- Deathblow (Core p. 160) and Shooting into Melee (Core p. 162): on at this table, Dustin 2026-11-27 ----------
+test("the group word: a shot that does not care whom it hits, on a > Attack: line or a > Test: line", () => {
+  const a = F.parseAttackLine("> Attack: Goblin Archer on Gundrik, Shortbow, group");
+  assert.equal(a.group, true);
+  assert.equal(a.weapon, "Shortbow");
+  assert.deepEqual(a.notes, []);
+  assert.equal(F.parseAttackLine("> Attack: Goblin Archer on Gundrik, Shortbow, into the melee group").group, true);
+  assert.equal(F.parseAttackLine("> Attack: Goblin Archer on Gundrik, shoots into the crowd").group, true);
+  assert.equal(F.parseAttackLine("> Attack: Goblin Archer on Gundrik, shoots into the crowd").weapon, null, "the group word is not a weapon");
+  assert.equal(F.parseAttackLine("> Attack: Goblin Archer on Gundrik, Shortbow").group, false);
+  assert.deepEqual(F.fightPart("group"), { group: true });
+  assert.deepEqual(F.fightPart("into the group"), { group: true });
+  assert.equal(F.fightPart("Group of bandits"), null, "only the word itself");
+});
+
+test("deathblowWhy: a melee hit that fells a foe from all its Wounds, a Swarm's strike, a larger creature's strike", () => {
+  const kill = { melee: true, hit: true, before: 12, max: 12, after: 0 };
+  assert.equal(F.deathblowWhy(kill), "kill", "Dustin: \"if a character kills a creature in one hit it counts as a deathblow\"");
+  assert.equal(F.deathblowWhy({ ...kill, after: 3, dead: true }), "kill", "dead by a Critical Wound from the same hit");
+  assert.equal(F.deathblowWhy({ ...kill, before: 5 }), null, "already wounded: not felled in a single blow");
+  assert.equal(F.deathblowWhy({ ...kill, after: 2 }), null, "still standing");
+  assert.equal(F.deathblowWhy({ ...kill, melee: false }), null, "a shot is no Deathblow");
+  assert.equal(F.deathblowWhy({ ...kill, hit: false }), null, "a miss");
+  assert.equal(F.deathblowWhy({ ...kill, max: 0 }), null, "no Wounds on the sheet: nothing to read");
+  assert.equal(F.deathblowWhy({ melee: true, hit: true, before: 5, max: 12, after: 3, swarm: true }), "swarm", "a Swarm's strike (p. 342)");
+  assert.equal(F.deathblowWhy({ melee: true, hit: true, before: 5, max: 12, after: 3, larger: true }), "size", "Size (p. 341)");
+  assert.equal(F.deathblowWhy({ melee: true, hit: false, swarm: true }), null, "a Swarm's miss");
+});
+
+test("deathblowStep: Weapon Skill Bonus follow-ups in a Turn, never the same foe twice, ended by one that does not kill", () => {
+  let s = F.deathblowStep(null, { wsb: 2, defender: "a", why: null });
+  assert.equal(s.chain, null, "a plain hit starts nothing");
+  assert.equal(s.offer, false);
+  s = F.deathblowStep(null, { wsb: 2, defender: "a", why: "kill" });
+  assert.deepEqual(s.chain, { left: 2, struck: ["a"] });
+  assert.equal(s.offer, true);
+  assert.equal(s.follow, false);
+  s = F.deathblowStep(s.chain, { wsb: 2, defender: "b", why: "kill" });
+  assert.equal(s.follow, true, "the attack the first Deathblow gave");
+  assert.equal(s.left, 1);
+  assert.equal(s.offer, true);
+  assert.deepEqual(s.chain.struck, ["a", "b"]);
+  const last = F.deathblowStep(s.chain, { wsb: 2, defender: "c", why: "kill" });
+  assert.equal(last.left, 0);
+  assert.equal(last.offer, false, "WSB 2: two Deathblow attacks, no third");
+  const twice = F.deathblowStep(s.chain, { wsb: 2, defender: "a", why: null });
+  assert.equal(twice.again, true, "a was struck this Turn already");
+  const miss = F.deathblowStep({ left: 2, struck: ["a"] }, { wsb: 2, defender: "b", why: null });
+  assert.equal(miss.follow, true);
+  assert.equal(miss.left, 0, "a Deathblow attack that did not kill ends the chain");
+  assert.equal(F.deathblowStep(miss.chain, { wsb: 2, defender: "c", why: "kill" }).offer, false, "and nothing restarts it this Turn");
+  assert.equal(F.deathblowStep(null, { wsb: 0, defender: "a", why: "kill" }).offer, false, "WSB 0: no Deathblow to take");
+  const chain = { left: 2, struck: ["a"] };
+  F.deathblowStep(chain, { wsb: 2, defender: "b", why: "kill" });
+  assert.deepEqual(chain, { left: 2, struck: ["a"] }, "the chain it was given is left as it was");
+});
+
+test("deathblowNote: a PC's is the player's choice; an NPC's is the DM's next > Attack:; and the ends of a chain", () => {
+  const first = F.deathblowStep(null, { wsb: 3, defender: "a", why: "kill" });
+  const pc = F.deathblowNote({ attacker: "Gundrik", defender: "Bandit 1", pc: true, wsb: 3, step: first });
+  assert.match(pc, /^Deathblow \(Core p\. 160, on at this table\): Bandit 1 fell to a single blow, so Gundrik may step into Bandit 1's place/);
+  assert.match(pc, /3 of 3 left this Turn; never the same one twice/);
+  assert.match(pc, /That is the player's choice/);
+  assert.match(pc, /"> Test for Gundrik: Attack on <token>"/);
+  const npc = F.deathblowNote({ attacker: "Orc 1", defender: "Lambert", pc: false, wsb: 3, step: first });
+  assert.match(npc, /its next "> Attack:" this Turn \(to step in first: "> Move: Orc 1 to Lambert, not engaged"\)/);
+  assert.doesNotMatch(npc, /player's choice/);
+  const swarm = F.deathblowNote({ attacker: "Rats", defender: "Miri", wsb: 1, step: F.deathblowStep(null, { wsb: 1, defender: "m", why: "swarm" }) });
+  assert.match(swarm, /a Swarm's strike \(p\. 342\), so Rats may attack another foe/);
+  assert.doesNotMatch(swarm, /step into/, "Miri still stands: no place to step into");
+  const none = F.deathblowNote({ attacker: "Orc 1", defender: "Bandit 3", wsb: 0, step: F.deathblowStep(null, { wsb: 0, defender: "x", why: "kill" }) });
+  assert.match(none, /but Orc 1 has no Deathblow left this Turn \(Weapon Skill Bonus 0\)/);
+  const ended = F.deathblowNote({ attacker: "Orc 1", defender: "Bandit 3", wsb: 3, step: F.deathblowStep({ left: 3, struck: ["a"] }, { wsb: 3, defender: "b", why: null }) });
+  assert.equal(ended, "That Deathblow attack did not kill: Orc 1's Deathblows end for this Turn.");
+  const again = F.deathblowNote({ attacker: "Orc 1", defender: "Bandit 1", wsb: 3, step: F.deathblowStep({ left: 3, struck: ["a"] }, { wsb: 3, defender: "a", why: null }) });
+  assert.match(again, /^Bandit 1 was already attacked by Orc 1 this Turn: a Deathblow never takes the same one twice/);
+  assert.equal(F.deathblowNote({ attacker: "Orc 1", defender: "x", wsb: 3, step: F.deathblowStep(null, { wsb: 3, defender: "x", why: null }) }), "", "a plain hit says nothing");
+  assert.equal(F.deathblowNote({}), "");
+});
+
+test("groupBonus: Shooting into a Group by its size (Core p. 162)", () => {
+  assert.deepEqual([1, 2, 3, 6, 7, 12, 13, 40].map(F.groupBonus), [0, 0, 20, 20, 40, 40, 60, 60]);
+  assert.equal(F.MELEE_SHOT, -20);
+});
+
+test("strayShot: a miss the -20 alone made; 96-00 always fails; a hit or no -20 is none", () => {
+  assert.equal(F.strayShot({ roll: 30, target: 25, engagedModifier: -20, outcome: "failure" }), true, "45 without the -20");
+  assert.equal(F.strayShot({ roll: 45, target: 25, engagedModifier: -20, outcome: "failure" }), true, "the edge");
+  assert.equal(F.strayShot({ roll: 46, target: 25, engagedModifier: -20, outcome: "failure" }), false, "a miss either way");
+  assert.equal(F.strayShot({ roll: 20, target: 25, engagedModifier: -20, outcome: "success" }), false, "a hit on the one aimed at");
+  assert.equal(F.strayShot({ roll: 30, target: 25, engagedModifier: 0, outcome: "failure" }), false, "not into a melee");
+  assert.equal(F.strayShot({ roll: 97, target: 90, engagedModifier: -20, outcome: "failure" }), false, "96-00 fails whatever the target");
+  assert.equal(F.strayShot({ roll: undefined, target: 25, engagedModifier: -20 }), false);
+});
+
+test("groupHit: a hit the group bonus alone made succeeds with +0 SL, so its damage loses the SL", () => {
+  assert.equal(F.groupHit({ bonus: 20, roll: 30, target: 55, sl: 2, damage: 7 }), null, "30 hits 35 without the bonus");
+  assert.deepEqual(F.groupHit({ bonus: 20, roll: 45, target: 55, sl: 1, damage: 7 }), { less: 1, damage: 6 });
+  assert.deepEqual(F.groupHit({ bonus: 40, roll: 50, target: 75, sl: 2, damage: 1 }), { less: 2, damage: 0 }, "never below 0");
+  assert.equal(F.groupHit({ bonus: 0, roll: 45, target: 35, sl: 1, damage: 7 }), null, "no bonus");
+});
+
+test("strayText and groupText: the numbers the DM is told", () => {
+  assert.equal(F.strayText({ at: "Gundrik", roll: 40, target: 30, unmod: 50, die: "1d2: 1" }),
+    "Shooting into Melee (Core p. 162, on at this table): the shot was at Gundrik, 40 against 30 with the -20 for a target in a melee, a miss; without it 40 against 50, so it hit one of those Engaged with Gundrik instead (picked at random, 1d2: 1).");
+  assert.match(F.strayText({ at: "Gundrik", roll: 40, target: 30, unmod: 50 }), /with Gundrik instead\.$/);
+  assert.equal(F.groupText({ bonus: 20, n: 3, of: "Gundrik, Orc 1, Orc 2", pick: "Orc 1", die: "1d3: 2" }),
+    "Shooting into a Group (Core p. 162): the shooter did not care whom it hit, so no -20; +20 for a group of 3, and the shot was at Orc 1 (picked at random from Gundrik, Orc 1, Orc 2, 1d3: 2).");
+  assert.match(F.groupText({ bonus: 0, n: 2, of: "Gundrik, Orc 1", pick: "Gundrik" }), /no bonus for a group of 2, and the shot was at Gundrik\.$/);
+});
+
+// a mock scene for the -20: tokens with Wounds, npc.js's Engaged record
+function meleeScene(engaged) {
+  foundry();
+  const tok = (id, w = 10) => ({ id, name: id, actor: { system: { status: { wounds: { value: w, max: 10 } } }, hasCondition: () => false } });
+  const tokens = new Map(["Gundrik", "Orc 1", "Orc 2", "Goblin Archer", "Bandit"].map((n) => [n, tok(n)]));
+  tokens.get("Orc 2").actor.system.status.wounds.value = 0;
+  const scene = { id: "s1", tokens };
+  for (const t of tokens.values()) t.parent = scene;
+  globalThis.game.scenes = { get: (id) => (id === "s1" ? scene : undefined) };
+  globalThis.game.combats = [];
+  globalThis.MalusNPC = { engagedWith: (td) => (engaged[td.id] ?? []).map((n) => tokens.get(n)) };
+  return tokens;
+}
+const shot = (target, { ranged = true, mod = 0, options = {} } = {}) => ({
+  item: { uuid: "Item.bow", system: { isRanged: ranged } },
+  preData: { testModifier: mod, options: { ...options } },
+  context: { targets: [{ scene: "s1", token: target }], speaker: { scene: "s1", token: "Goblin Archer" } },
+});
+
+test("meleeOthers: those Engaged with the target, standing, the shooter left out, by name", () => {
+  const tokens = meleeScene({ Gundrik: ["Orc 2", "Orc 1", "Goblin Archer", "Gundrik"] });
+  assert.deepEqual(F.meleeOthers(tokens.get("Gundrik"), "Goblin Archer").map((t) => t.name), ["Orc 1"], "Orc 2 is down at 0 Wounds");
+  assert.deepEqual(F.meleeOthers(tokens.get("Bandit"), "Goblin Archer"), [], "nobody near the bandit");
+  globalThis.MalusNPC = { engagedWith: () => { throw new Error("npc.js broke"); } };
+  assert.deepEqual(F.meleeOthers(tokens.get("Gundrik"), null), [], "a broken record means no melee, never a broken shot");
+  delete globalThis.MalusNPC;
+  assert.deepEqual(F.meleeOthers(tokens.get("Gundrik"), null), [], "npc.js not loaded");
+});
+
+test("afterSetup: -20 on a shot at a target in a melee, once; none for the group, a melee weapon, or with the engine off", () => {
+  meleeScene({ Gundrik: ["Orc 1"], Bandit: ["Goblin Archer"] });
+  let t = shot("Gundrik", { mod: 10 });
+  assert.deepEqual(F.afterSetup(t), { others: ["Orc 1"] });
+  assert.equal(t.preData.testModifier, -10, "the DM's +10 and the -20");
+  assert.equal(t.preData.options.engagedModifier, -20, "kept where the system's own result code reads it");
+  assert.equal(F.afterSetup(t), null, "a second call adds nothing");
+  assert.equal(t.preData.testModifier, -10);
+  t = shot("Gundrik", { options: { engagedModifier: -20 } });
+  assert.equal(F.afterSetup(t), null, "the system gave it already (its own Engaged status)");
+  assert.equal(t.preData.testModifier, 0);
+  t = shot("Bandit");
+  assert.equal(F.afterSetup(t), null, "the bandit is in a melee only with the shooter");
+  t = shot("Gundrik", { ranged: false });
+  assert.equal(F.afterSetup(t), null, "a melee attack");
+  const info = { bonus: 0, n: 2, of: "Gundrik, Orc 1", pick: "Gundrik", die: "1d2: 1" };
+  t = shot("Gundrik");
+  assert.deepEqual(F.afterSetup(t, { group: info }), { group: info });
+  assert.equal(t.preData.testModifier, 0, "Shooting into a Group: no -20");
+  assert.equal(t.preData.options.malusGroup, info, "settle reads it back for the line");
+  assert.equal(F.afterSetup(t), null, "and the wrapper's second look leaves it be");
+  foundry({ engine: false });
+  t = shot("Gundrik");
+  assert.equal(F.afterSetup(t), null, "engine off: as before");
+  assert.equal(F.afterSetup({}), null, "nothing set up");
+  delete globalThis.MalusNPC;
+});
+
+test("groupShot: the target and those Engaged with it are the group; which is shot at is rolled in the open", async () => {
+  const tokens = meleeScene({ Gundrik: ["Orc 1", "Bandit"] });
+  const said = [];
+  globalThis.Roll = class { constructor(f) { this.formula = f; } async evaluate() { this.total = 3; return this; } };
+  globalThis.ChatMessage = { create: async (d) => { said.push(d.content); } };
+  const g = await F.groupShot(tokens.get("Gundrik"), "Goblin Archer");
+  assert.equal(g.token.name, "Orc 1", "Gundrik, then the others by name: Bandit, Orc 1; the 1d3 says 3");
+  assert.deepEqual(g.info, { bonus: 20, n: 3, of: "Gundrik, Bandit, Orc 1", pick: "Orc 1", die: "1d3: 3" });
+  assert.match(said[0], /1d3 = 3, Orc 1/);
+  const alone = await F.groupShot(tokens.get("Orc 2"), "Goblin Archer");
+  assert.deepEqual(alone.info, { bonus: 0, n: 1, of: "Orc 2", pick: "Orc 2", die: null }, "a group of one: nothing to roll");
+  delete globalThis.Roll; delete globalThis.ChatMessage; delete globalThis.MalusNPC;
 });

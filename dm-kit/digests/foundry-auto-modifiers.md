@@ -22,7 +22,7 @@ Added only when the player has the enemy's token **targeted** (Foundry reads the
 - **Size:** melee against a larger target +10. Shooting at a Large target +20, Enormous +40, Small -10 (measured); Monstrous +60, Little -20, Tiny -30 (from the code).
 - **Range bands**, from the weapon: point blank +40, short +20, normal 0, long -10, extreme -30.
 - **Fear:** -1 SL on tests against the source of the Fear.
-- Shooting at a target that is Engaged: -20 (from the code).
+- Shooting at a target that is Engaged: -20 (from the code; nothing in Foundry sets that status, so in a fight code gives it: A2).
 
 After the roll, in Foundry's opposed result (an attack on a targeted token, and the defender rolls): a larger attacker's weapon gains Damaging (one size step), or Impact plus a damage multiplier (two steps or more). **Critical Deflection:** after a critical hit to an armoured location, the chat card shows a "Critical Deflection" link. The defender's owner clicks it and picks the armour piece, which loses 1 AP. Then don't apply the Critical Wound (p.299). Both read from the code, not rolled.
 
@@ -33,8 +33,9 @@ For an `> Attack:` line and a PC's `Attack on <token>` button (`malus-narrator/f
 - **Stunned target, melee:** +1 Advantage to the attacker before rolling (p. 169).
 - **`charge`:** +1 Advantage (p. 164). **`free`** (a free attack on a foe leaving melee): +1 Advantage, +20, no defence (p. 165).
 - The target itself: the button and the line target the named token, so everything above that needs a target applies.
+- **Shooting into Melee** (ON, Dustin 2026-11-27, p. 162): a shot at a target Engaged with someone else -20, once (a PC's sheet roll at a target too). A miss the -20 alone made hits one of the others: code rolls which, and that hit. **`group`** in its place (Shooting into a Group): no -20, +20 for 3-6, +40 for 7-12, +60 for 13 or more, and code rolls first which of them the shot is at.
 
-After the roll code applies the opposed result once and rolls what it calls for: a Critical Wound on a successful double (the attacker's, or a defender's with a weapon) and at 0 Wounds (with the system's modifier), Oops! on a fumble (rolled and told, not applied: a Wound it costs is a `> Damage:` line), Advantage (won or lost, wounding unopposed, all lost on lost Wounds, -1 at a round's end with none gained), Prone at 0 Wounds. **Critical Deflection** is the PC's own "Deflect it" button in the panel while the hit is held. A shot without a shield of 2 or more is not defended (Shield, p. 298).
+After the roll code applies the opposed result once and rolls what it calls for: a Critical Wound on a successful double (the attacker's, or a defender's with a weapon) and at 0 Wounds (with the system's modifier), Oops! on a fumble (rolled and told, not applied: a Wound it costs is a `> Damage:` line), Advantage (won or lost, wounding unopposed, all lost on lost Wounds, -1 at a round's end with none gained), Prone at 0 Wounds, and a **Deathblow** (ON, Dustin 2026-11-27, p. 160) said in the line with how many are left. **Critical Deflection** is the PC's own "Deflect it" button in the panel while the hit is held. A shot without a shield of 2 or more is not defended (Shield, p. 298).
 
 ## B. Only in the dialog, so the gold button misses it
 
@@ -53,7 +54,7 @@ The button runs the same calculation as the dialog. With `skipDialog`, warhammer
 - **Deafened** on a hearing test `-10 Deafened`; **Blinded** on a sight Perception test `-10 Blinded`.
 - **A talent that applies:** `+1 SL Night Vision` (it then also counts on a fail; close enough). Or ask the player to roll from the sheet and tick it.
 - **Fear** when the PC has nothing targeted: `-1 SL Fear (<source>)`.
-- **Terrain, cover, weather, crowds, aiming**, as p.161 lists them: mud, heavy rain or difficult terrain -10; soft cover -10, medium cover -20, hard cover -30; extreme weather -20; deep snow or water -30; a long weapon in an enclosed space -20; aiming +20; shooting into groups +20 to +60.
+- **Terrain, cover, weather, crowds, aiming**, as p.161 lists them: mud, heavy rain or difficult terrain -10; soft cover -10, medium cover -20, hard cover -30; extreme weather -20; deep snow or water -30; a long weapon in an enclosed space -20; aiming +20; shooting into groups +20 to +60 (in a fight: `group` on the line, A2).
 - **Range, size and target Conditions when the player has nothing targeted.** You can't see their targets. For attacks, ask the player to target the enemy's token and then leave these to Foundry; if they don't, put them in the line.
 - **Beyond extreme range** (over 3 times the weapon's range): Foundry lets the shot be rolled with no penalty. The shot isn't possible; don't call for it.
 - **Encumbrance for Gundrik, Miri and Lambert:** some trappings on their sheets have no weight, so Foundry can't count their load and adds no penalty at all. `sheet-check` names those items.

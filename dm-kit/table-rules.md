@@ -5,11 +5,25 @@ A table rule (marked "table rule") is Dustin's own ruling and overrides the book
 makes a new ruling at the table, the DM adds it here with the date. The rules clerk gets a copy
 automatically.
 
-## Optional rules (book rules this table switched on or off, Dustin, 2026-11-15)
+## Optional rules (book rules this table switched on or off, Dustin, 2026-11-15 and 2026-11-27)
 - ON: Winds of Magic Channelling, Overcasting and Malignant Influences (Winds of Magic casting
   rules replace the Core ones; the Winds of Magic miscast tables are used).
 - ON: Up in Arms critical hits, Bleeding and Shields (the Up in Arms critical tables are used).
 - OFF: Group Advantage. Advantage stays with each character (Core rules).
+- ON (Dustin, 2026-11-27): Deathblow (Core p. 160). A character who kills a melee opponent in a
+  single blow may move into the space it held and attack another opponent, if one is there; they
+  may keep doing this as many times as their Weapon Skill Bonus, and never attack the same
+  character twice in one Turn. "A single blow" (Dustin: "if a character kills a creature in one hit
+  it counts as a deathblow"): one hit takes a foe who had all its Wounds to 0 Wounds or dead. A
+  Swarm's successful strike (p. 342) and a strike by a creature larger than its target (Size,
+  p. 341) activate it without a kill. A player character takes the extra attack only if its
+  player says so.
+- ON (Dustin, 2026-11-27): Shooting into Melee (Core p. 162). A ranged attack at a target Engaged
+  in melee with someone else takes -20. If the -20 is what made it fail (it would have hit
+  without it), it hits one of the target's Engaged opponents instead, picked at random. A shooter
+  who does not care whom they hit may shoot into the group instead (Shooting into a Group, Core
+  p. 162): no -20, but +20 for 3-6 targets, +40 for 7-12, +60 for 13 or more, the one it hits
+  picked at random among them, and a hit only that bonus made succeeds with +0 SL.
 
 ## How we play
 - Open dice and full lethality (Dustin, 2026-11-12): real rules, real critical wounds, Fate as

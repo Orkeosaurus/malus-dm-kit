@@ -89,7 +89,7 @@ The Golden Rule (p149): if a rule hurts the fun, change or ignore it. But failur
 - **Two weapons:** off hand −20. The Dual Wielder talent lets you attack with both.
 - **Unarmed/Grapple:** declare it before rolling. A win gives the target Entangled. On later turns, use an Opposed S test to deal SB+SL damage ignoring AP, or to add or remove Entangled. Others attacking grapplers get +20 against the lower-Advantage grappler and +10 against the higher.
 - **Mounted:** use the mount's Move. +20 against targets smaller than the mount. −20 Dodge without Trick Riding. A mount without Skittish attacks with its own Action.
-- **Optional rules:** On the Defensive (spend your Action for +20 to one defensive skill), Deathblow (each kill lets you move and attack again, up to WSB times), Shooting into Melee (−20, and a miss caused by that penalty hits another combatant).
+- **Optional rules:** On the Defensive (spend your Action for +20 to one defensive skill), Deathblow (each kill lets you move and attack again, up to WSB times), Shooting into Melee (−20, and a miss caused by that penalty hits another combatant). Deathblow and Shooting into Melee are ON at this table (Dustin, 2026-11-27): `table-rules.md`.
 - **Pulling blows:** declare it before rolling to ignore crits.
 - **Sudden Death option for mooks:** they die or drop when Wounds run out.
 

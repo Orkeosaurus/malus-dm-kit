@@ -13,7 +13,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying } from "./fight.js";
 import { isRoundEndTest } from "./round-end.js";
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, waitingLine } from "./typing.js";
@@ -435,6 +435,7 @@ function presetLabel(t) {
   if (t.successBonus) s += `, ${t.successBonus > 0 ? "+" : ""}${t.successBonus} SL on a success`;
   if (t.free) s += ", a free attack (+20, +1 Advantage)";
   if (t.charge) s += ", charging (+1 Advantage)";
+  if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
   return s;
 }
 
@@ -477,6 +478,7 @@ function patchSetup() {
   const wrap = (fn, kind, nameOf) => {
     const orig = proto[fn];
     proto[fn] = function (what, context = {}, options) {
+      if (kind === "weapon" && isStraying(what)) return orig.call(this, what, context, options);   // the engine's stray shot
       let t = null;
       try {
         t = context?.malusPreset ?? matchPending(this, kind, nameOf(what));
@@ -489,14 +491,19 @@ function patchSetup() {
       } catch (e) { console.warn("Malus DM | preset failed", e); }
       // fights by code: an "Attack on <token>" offer gets its target and what the rules add (fight.js), and a
       // flag left by a finished attack is cleared first, or the system would take this roll as a defence
-      if (!(t?.on && kind === "weapon") && !this.flags?.oppose) return orig.call(this, what, context, options);
+      // every weapon roll at a target, from a sheet too: Shooting into Melee's -20 (fight.js afterSetup, Core p. 162)
+      const group = context?.malusGroup ?? null;
+      const shot = (test) => { if (test && kind === "weapon") afterSetup(test, { group }); return test; };
+      if (!(t?.on && kind === "weapon") && !this.flags?.oppose) {
+        return kind === "weapon" ? Promise.resolve(orig.call(this, what, context, options)).then(shot) : orig.call(this, what, context, options);
+      }
       return (async () => {
-        let ups = 0;
+        let ups = 0, prep = null;
         try {
           if (t?.on && kind === "weapon") {
             const button = !!context.malusButton;
             delete context.malusButton;
-            const prep = await preparePCAttack(this, what, t.on, { free: !!t.free, charge: !!t.charge, button });
+            prep = await preparePCAttack(this, what, t.on, { free: !!t.free, charge: !!t.charge, group: !!t.group, button });
             if (prep.why) { ui.notifications.warn(prep.why); if (button) return null; }
             ups = prep.ups ?? 0;
             if (prep.targets) context = { ...context, targets: prep.targets };
@@ -504,6 +511,7 @@ function patchSetup() {
           } else await clearStaleOppose(this);
         } catch (e) { console.warn("Malus DM | fight setup failed", e); }
         const test = await orig.call(this, what, context, options);
+        if (test && kind === "weapon") afterSetup(test, { group: prep?.group ?? group });
         // the roll's dialog was cancelled: the Advantage the attack gave goes back (it was never made)
         if (!test && ups) { try { await this.modifyAdvantage(-ups); } catch (e) { console.warn("Malus DM | Advantage back", e); } }
         return test;
