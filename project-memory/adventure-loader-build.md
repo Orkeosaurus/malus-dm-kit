@@ -1,6 +1,6 @@
 ---
 name: adventure-loader-build
-description: Adventure loader Build 1 (#55): tools pushed 11-23; Night of Blood load PASSED 11-24 (83e7079); table half BUILT 11-27 on branch claude/project-thread-2yt5ar (63b23cd), not on main, PC step owed
+description: Adventure loader Build 1 (#55): tools pushed 11-23; Night of Blood load PASSED 11-24 (83e7079); table half PASSED and LIVE 11-27 at 6258d46 (table.mjs 23/23)
 metadata:
   type: project
   modified: 2026-11-24T08:45:00.000Z
@@ -56,3 +56,5 @@ stops them), `> Do: DM Helper adventure` scene op, guide section "Running a load
 Choices: unstarted pack's notes still handed on arrival on its map, with a "start it" line; one scene in full per prompt,
 others at that place as paths; inDays 0 clock steps are told as "due today" (the engine only moves on later days).
 PC queue (coordinator 11-27 03:57 UTC): after this PC step, message the Handouts Build 3 thread (cmsg_01KARzM13gEMfH6PzGapfBBV7V3MfxzrLNWyv4JQwtgudc), which goes next.
+
+**Table half PASSED and LIVE 2026-11-27 at 6258d46** (pushed to main at its PC turn; PC step: sync green, deploy clean, bridge restarted, 36 unit tests, table.mjs night-of-blood 23 PASS 0 FAIL, journal put back). Night of Blood waits until the DM starts it at the first session.
