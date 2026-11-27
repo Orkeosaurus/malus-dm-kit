@@ -79,3 +79,4 @@
 - FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37 (owners, daylight, hireling trappings), #38 B2, #76 all PASSED and LIVE 11-27 (35f98f7); thread closed on his word 11-27. See small-roadmap-fixes.md
 - SCRIBE LOCK FIX (11-27): notes pass no longer blocks player lines; PASSED and LIVE dbf2974; test-log leak fix PASSED and LIVE 2274d57. See scribe-lock-fix.md
 - BLOOD ROT #49 (11-27): Instant incubation rolled as dice = the error; fix disease-start.js PASSED and LIVE 6ae1608, #49 closed, thread closed on his word. See blood-rot-instant-diseases.md
+- FUTURE FIGHT TEST #79 (Dustin 11-27 "file it as future test"): misfires, off-hand, scatter, Deathblow, shooting into melee; NOT queued. See future-fight-rules-test.md
