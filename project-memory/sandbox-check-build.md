@@ -1,13 +1,15 @@
 ---
 name: sandbox-check-build
-description: Test sandbox Build 2, the "Sandbox check" macro (#36): pushed to main 5264684 on 2026-11-27, PC step owed; what it is and how it is tested
+description: Test sandbox Build 2, the "Sandbox check" macro (#36): PASSED and LIVE 2026-11-27 at ce5278e; what it is and how it is tested
 metadata:
   type: project
   modified: 2026-11-27T08:38:46.198Z
 ---
 
-Thread "Build the sandbox check" (2026-11-27, from Dustin's "work on the open ones"). Pushed to main at 5264684.
-**PC step owed** (needs the coordinator's go, one build at a time). Handoff: project-files/briefs/handoff-sandbox-check.md.
+Thread "Build the sandbox check" (2026-11-27, from Dustin's "work on the open ones"). **PASSED and LIVE 2026-11-27**
+at ce5278e (holds 82481d3): 143 of 143 lines green in about 25 s; "YouTube Music" renamed went red on yt-status only;
+campaign the same before and after. First PC step (5264684) had one wrong expectation (finding #66, fixed 82481d3).
+Handoff: project-files/briefs/handoff-sandbox-check.md. Thread left open: Dustin resolves it.
 
 - GM macro "Sandbox check" (Macros > Sandbox, id jYXwF2hwGZ46Fvc3; code dm-kit/foundry/sandbox-check.js): with nobody
   playing it resets the sandbox, fires every tool once with space "sandbox" (data: dm-kit/sandbox/check.json, 115 lines
