@@ -76,3 +76,4 @@
 - OVERWRITE FORECASTS PROMPT (Dustin 11-26): Simple Weather asks on multi-day jumps; answered No on every GM window, PASSED and LIVE 11-27 (a43d607, test e965778). See overwrite-forecasts-prompt.md
 - DM MAP PING (Dustin 11-26, four "recc"): `> Do: ping <thing>[, pull]`; built 88a8d8b on a branch, PC step owed. See dm-ping.md
 - PLAYER TASTES (don't re-ask): quiz in session zero + nightly Haiku read, one private note per player; ten answers "recc" 11-26; spec #77, brief READY, QUEUED at the end (his "yes" 11-26), not built; design thread resolved on his word. See player-tastes-design.md
+- FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37, #38 B2, #76 built in the cloud, one PC step after map ping; trappings is a probe. See small-roadmap-fixes.md
