@@ -4,9 +4,11 @@
 // It is given:
 //   data  the world timeline (dm-kit/foundry/timeline.json): events, pillars, places, regions, far lands, reach
 //   state the world state of one game world (world.js keeps it in a flag): {seed, start, averted, gone, delayed,
-//         done, told, heard, warned, ended, v}
+//         done, told, heard, warned, ended, tests, v} (newWorld makes one; tests are the sandbox's made-up events)
 //   cal   a small calendar adapter: day(y, m, d) -> day number; monthDays(y, m); fest(y, name) -> day number;
-//         start(y) -> the first day of year y; ymd(n) -> {y, m?, d?, fest?}
+//         start(y) -> the first day of year y; ymd(n) -> {y, m?, d?, fest?}; monthName(m), festName(f) for words
+//         (plainCalendar, and anchoredCalendar for the game's own day numbers)
+// The DM Helper's `world` action is ask(); its status line is statusText() (engine half, tools/test/world-ask.test.mjs).
 // Nothing here asks a model for anything: the dates, the news and the cancelling are worked out from the one data
 // file, and the words in every line are the file's own. GENERIC: no setting, place or person name lives in this
 // file; they live in the data.
@@ -434,8 +436,9 @@ export function about(data, state, cal, id) {
   return { e, day: P.days[id] ?? null, happens: P.happens.has(id), why: P.why[id] ?? null };
 }
 
-// ---------- a calendar adapter from a plain description, for tests and for world.js's fallback ----------
-// spec: {months: [{name, days, fest?: true}], yearZero?: 0}: months in year order, festival days as 1-day months
+// ---------- a calendar adapter from a plain description, for tests and for world.js ----------
+// spec: {months: [{name, days, fest?: true}], yearZero?: 0}: months in year order, festival days as 1-day months.
+// m in day(y, m, d) counts the ordinary months only (1 to 12 on the Imperial calendar), as `when.m` does in the data.
 export function plainCalendar(spec) {
   const list = spec.months;
   const len = list.reduce((s, m) => s + m.days, 0);
@@ -456,5 +459,206 @@ export function plainCalendar(spec) {
       }
       return { y };
     },
+    monthName: (m) => normal[m - 1]?.name ?? null,
+    festName: (f) => list.find((x) => x.fest && fold(x.name) === fold(f))?.name ?? null,
   };
+}
+// The same calendar, its day numbers moved so that the first day of `year` is `firstDay`: world.js gives it the game's
+// own day number (the DM Helper's: whole days of world time) of the first day of the current year, read from Calendaria.
+export function anchoredCalendar(spec, year, firstDay) {
+  const c = plainCalendar(spec);
+  const off = Number(firstDay) - c.start(Number(year));
+  return { ...c, start: (y) => c.start(y) + off, day: (y, m, d) => c.day(y, m, d) + off,
+    fest: (y, name) => c.fest(y, name) + off, ymd: (n) => c.ymd(n - off) };
+}
+// a day number in words: "12 Brauzeit 2512", a festival day by its name ("Mitterfruhl 2512")
+export function dateName(cal, n) {
+  const d = cal.ymd(n);
+  if (!d) return `day ${n}`;
+  if (d.fest) return `${cal.festName?.(d.fest) ?? d.fest} ${d.y}`;
+  if (d.m) return `${d.d} ${cal.monthName?.(d.m) ?? `month ${d.m}`} ${d.y}`;
+  return `${d.y}`;
+}
+
+// ---------- the world state, and the DM Helper's `world` action (brief, Design section 4) ----------
+export function newWorld({ seed, start, version = 1 } = {}) {
+  return { v: version, seed: String(seed ?? "0"), start, averted: {}, gone: {}, delayed: {}, done: [], told: [], heard: [],
+    warned: [], ended: null, tests: [] };
+}
+// the timeline with the sandbox's made-up test events (world {op: "test"}) added; they live in the world state only
+export function withTests(data, state) {
+  const t = state?.tests ?? [];
+  return t.length ? { ...data, events: [...(data.events ?? []), ...t] } : data;
+}
+// The party's spot: the middle of the largest group of PCs (points on the world sheet), PCs within `gapMiles` of one
+// another being one group. A tie goes to the group of the first PC in the list.
+export function partySpot(points, mppValue = 0.1965, gapMiles = 5) {
+  const pts = (points ?? []).filter((p) => Array.isArray(p) && p.length >= 2);
+  if (!pts.length) return null;
+  const gap = gapMiles / Number(mppValue || 0.1965);
+  const group = pts.map((_, i) => i);
+  const root = (i) => (group[i] === i ? i : (group[i] = root(group[i])));
+  for (let i = 0; i < pts.length; i++) for (let k = i + 1; k < pts.length; k++) {
+    if (Math.hypot(pts[i][0] - pts[k][0], pts[i][1] - pts[k][1]) <= gap) group[root(k)] = root(i);
+  }
+  const sets = new Map();
+  pts.forEach((p, i) => { const r = root(i); if (!sets.has(r)) sets.set(r, []); sets.get(r).push(p); });
+  const best = [...sets.values()].sort((a, b) => b.length - a.length)[0];
+  return [best.reduce((s, p) => s + p[0], 0) / best.length, best.reduce((s, p) => s + p[1], 0) / best.length];
+}
+export const SIZE_NAMES = { 1: "local", 2: "province", 3: "the Empire", 4: "the Old World", 5: "everyone" };
+const s_ = (n) => (n === 1 ? "" : "s");
+const idList = (v) => (Array.isArray(v) ? v : String(v ?? "").split(/[\s,]+/)).map((x) => String(x).trim()).filter(Boolean);
+// a place the DM names: a place of the timeline (or one of its other names), a region, or a world point [x, y]
+function resolveAt(data, at) {
+  if (Array.isArray(at) && at.length >= 2) return { at: [Number(at[0]), Number(at[1])], name: `world point ${Math.round(at[0])}, ${Math.round(at[1])}` };
+  const p = placeIndex(data).get(fold(at));
+  if (p) return { at: p.at, name: p.name };
+  for (const [name, g] of Object.entries(data.regions ?? {})) {
+    if ([name, ...(g.aliases ?? [])].some((n) => fold(n) === fold(at))) return { at: g.at, name };
+  }
+  return null;
+}
+function whereWords(w) {
+  if (!w) return "nowhere given";
+  if (w.sky) return "in the sky";
+  if (w.far) return `far away, in ${w.far}${w.name && w.name !== w.far ? ` (${w.name})` : ""}`;
+  if (w.name && w.region) return `at ${w.name} (${w.region})`;
+  if (w.name) return `at ${w.name}`;
+  if (w.region) return `in ${w.region}`;
+  if (Array.isArray(w.at)) return `at world point ${Math.round(w.at[0])}, ${Math.round(w.at[1])}`;
+  return "nowhere given";
+}
+const OPS = 'world ops: news {at?} | heard {ids} | history {place?, year?, y2?, about?, max?} | about {id} | today | ' +
+  'test {what, in?, at?, size?, say?, signs?} or {clear: true} (sandbox only). The chain (gone, avert, delay, restore, who, ' +
+  'newparty, reset) comes with world timeline Build 2.';
+const CHAIN_OPS = ["gone", "avert", "delay", "restore", "who", "newparty", "reset"];
+
+// The `world` action: -> {text, state}. `party` is the party's spot ([x, y] on the world sheet) or null; ctx.sandbox is
+// true in the test sandbox. The state given is never changed: the answer carries a new one, which world.js saves.
+export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
+  const state = structuredClone(state0 ?? newWorld({ start: today }));
+  state.heard = state.heard ?? []; state.tests = state.tests ?? [];
+  const data = withTests(data0, state);
+  const op = lc(args?.op);
+  const say = (text) => ({ text, state });
+  if (CHAIN_OPS.includes(op)) return say(`world {op: "${op}"} comes with the chain (world timeline Build 2); nothing was changed.`);
+  if (op === "news") {
+    let spot = party, at = "here";
+    if (args.at !== undefined && args.at !== null && args.at !== "") {
+      const p = resolveAt(data, args.at);
+      if (!p) return say(`World news: no place called "${args.at}" in the timeline (its places, their other names and its regions), or give at: [x, y] on the world sheet.`);
+      spot = p.at; at = p.name;
+    }
+    if (!spot) return say('World news needs the party\'s place on the travel maps (Scene Maker journey {op: "set"}), or ask with at: a place.');
+    const all = newsAt(data, state, cal, today, spot, { max: 1e9 });
+    const where = at === "here" ? "here" : at;
+    if (!all.length) return say(`No world news has reached ${where} from the last ${NEWS_DAYS} days.`);
+    const max = Math.min(Number(args.max ?? 8) || 8, 20);
+    const not = all.filter((n) => !n.heard).length;
+    const out = [`World news known ${at === "here" ? "here" : `at ${at}`} from the last ${NEWS_DAYS} days: ${all.length} (${not} not yet heard).`,
+      ...all.slice(0, max).map((n) => n.line)];
+    if (all.length > max) out.push(`${all.length - max} more, smaller or older: ask with max (up to 20).`);
+    return say(out.join("\n"));
+  }
+  if (op === "heard") {
+    const ids = idList(args.ids ?? args.id);
+    const known = new Set((data.events ?? []).map((e) => e.id));
+    const yes = ids.filter((id) => known.has(id)), no = ids.filter((id) => !known.has(id));
+    state.heard = [...new Set([...state.heard, ...yes])];
+    const left = party ? ` News here not yet heard: ${unheard(data, state, cal, today, party)}.` : "";
+    return say(`Marked heard: ${yes.join(", ") || "none"}.${no.length ? ` Not in the timeline: ${no.join(", ")}.` : ""}${left}`);
+  }
+  if (op === "history") {
+    const q = { place: args.place, at: args.at, year: args.year, y2: args.y2, about: args.about, max: args.max };
+    if (!q.place && !q.at && q.year === undefined && q.y2 === undefined && !q.about) {
+      return say('History needs a place, a year or a word: world {op: "history", place: "<place>"} (or year, y2, about).');
+    }
+    const label = [q.place ? `at ${q.place}` : Array.isArray(q.at) ? `at world point ${q.at.map(Math.round).join(", ")}` : "",
+      q.year !== undefined && q.y2 !== undefined && Number(q.y2) !== Number(q.year) ? `from ${q.year} to ${q.y2}` : q.year !== undefined ? `in ${q.year}` : q.y2 !== undefined ? `in ${q.y2}` : "",
+      q.about ? `about "${q.about}"` : ""].filter(Boolean).join(" ");
+    const h = history(data, state, cal, today, q);
+    if (!h.lines.length) return say(`Nothing in the timeline ${label}${h.note}.`);
+    return say([`The past ${label} (${h.lines.length + h.more})${h.note}:`, ...h.lines,
+      ...(h.more ? [`${h.more} more: ask with year or about to narrow it.`] : [])].join("\n"));
+  }
+  if (op === "about") {
+    const id = String(args.id ?? "").trim();
+    const a = about(data, state, cal, id);
+    if (!a) return say(`No event ${id || "(none given)"} in the timeline. Ids are in the news and history lines.`);
+    const { e } = a, size = Number(e.size ?? 1);
+    const out = [`${e.id}: ${yearText(e.when)}, ${whereWords(e.where)}, size ${size} (${SIZE_NAMES[size] ?? "?"})${e.tags?.length ? `, tags ${e.tags.join(", ")}` : ""}.`,
+      `GM truth: ${e.what ?? ""}`];
+    if (e.say) out.push(`People say: "${e.say}"`);
+    if (e.signs) out.push(`Signs: ${e.signs}`);
+    if (e.needs?.length) out.push(`Needs: ${e.needs.join(", ")}.`);
+    if (e.any?.length) out.push(`Needs one of: ${e.any.join(", ")}.`);
+    if (e.ends?.length) out.push(`Ends: ${e.ends.join(", ")}.`);
+    if (e.state) out.push(`Leaves: ${e.state.tag} in ${e.state.region ?? "its region"} for ${e.state.days ?? "?"} days.`);
+    if (e.adventure) out.push(`Waits for the party: the plot of ${e.adventure}.`);
+    else if (a.day === null) out.push("Not in the plan (its date did not read).");
+    else if (a.happens && a.day <= today) {
+      const start = Number.isFinite(state.start) ? state.start : -Infinity;
+      out.push(a.day < start ? "Has happened (before this world began, by the book)." : `Has happened, on ${dateName(cal, a.day)}.`);
+    } else if (a.happens) out.push("Still to come: in the plan; its day stays hidden.");
+    else out.push(`${a.day <= today ? "Did not happen" : "Will not happen as things stand"}: ${a.why}.`);
+    if (e.also?.length) out.push(`Other dates: ${e.also.map((x) => `${yearText(x.when ?? {})} (${x.book} ${x.ref}, tier ${x.tier})`).join("; ")}.`);
+    out.push(`Sources: ${(e.src ?? []).map((x) => `${x.book} ${x.ref} (tier ${x.tier})`).join("; ") || "none"}.`);
+    return say(out.join("\n"));
+  }
+  if (op === "today") {
+    const n = (data0.events ?? []).length, t = state.tests.length;
+    return say(`World timeline: ${dateName(cal, today)} by its calendar; ${n} event${s_(n)}${t ? `, ${t} test event${s_(t)}` : ""}; ` +
+      `this world began on ${Number.isFinite(state.start) ? dateName(cal, state.start) : "(not set)"}.`);
+  }
+  if (op === "test") {
+    if (!ctx.sandbox) return say('Refused: test events go in the sandbox only (this call is in the campaign). Ask the sandbox\'s DM Helper (space: "sandbox").');
+    if (args.clear) {
+      const n = state.tests.length, gone = new Set(state.tests.map((e) => e.id));
+      state.tests = [];
+      for (const k of ["done", "told", "heard", "warned"]) state[k] = (state[k] ?? []).filter((id) => !gone.has(id));
+      return say(`Removed ${n} test event${s_(n)}.`);
+    }
+    const k = Number(args.in ?? 1);
+    if (!Number.isInteger(k) || k < 1) return say("world test needs in: 1 or more days ahead (the day it happens).");
+    const d = today + k, ymd = cal.ymd(d);
+    const when = ymd.fest ? { y: ymd.y, fest: ymd.fest } : { y: ymd.y, m: ymd.m, d: ymd.d };
+    let where, words;
+    const at = args.at;
+    if (at && typeof at === "object" && !Array.isArray(at) && at.sky) { where = { sky: true }; words = " in the sky"; }
+    else if (at && typeof at === "object" && !Array.isArray(at)) {
+      const dir = DIRS.indexOf(lc(at.dir ?? "north"));
+      if (!party) return say("world test with miles and dir needs the party's place on the travel maps.");
+      if (dir < 0) return say(`world test: dir is one of ${DIRS.join(", ")}.`);
+      const px = Number(at.miles ?? 0) / mpp(data), ang = (dir * Math.PI) / 4;
+      where = { at: [Math.round((party[0] + Math.cos(ang) * px) * 10) / 10, Math.round((party[1] - Math.sin(ang) * px) * 10) / 10] };
+      words = `, ${Number(at.miles ?? 0)} miles ${DIRS[dir]} of the party`;
+    } else if (at !== undefined && at !== null && at !== "") {
+      const p = resolveAt(data, at);
+      if (!p) return say(`world test: no place called "${at}" in the timeline; give a place, [x, y], {miles, dir} or {sky: true}.`);
+      where = Array.isArray(at) ? { at: p.at } : { name: p.name };
+      words = ` at ${p.name}`;
+    } else {
+      if (!party) return say("world test with no at needs the party's place on the travel maps.");
+      where = { at: [...party] }; words = " where the party is";
+    }
+    const n = Math.max(0, ...state.tests.map((e) => Number(String(e.id).replace(/^e-test-/, "")) || 0)) + 1;
+    const size = Math.max(1, Math.min(5, Number(args.size ?? 2) || 2));
+    const e = { id: `e-test-${n}`, when, order: 0, where, size, tags: ["test"],
+      what: String(args.what ?? "a made-up test event."), say: String(args.say ?? "word of a made-up test event."),
+      ...(args.signs ? { signs: String(args.signs) } : {}), src: [{ book: "Made-up test event", ref: "sandbox", tier: 1 }] };
+    state.tests.push(e);
+    return say(`Added test event ${e.id} on ${dateName(cal, d)}${words}, size ${size} (${SIZE_NAMES[size]}). It is the sandbox's alone; ` +
+      'world {op: "test", clear: true} removes every test event.');
+  }
+  return say(OPS);
+}
+
+// the one line `status` gains (decision 14)
+export function statusText(data0, state, cal, today, party) {
+  const data = withTests(data0, state);
+  if (Number.isFinite(state?.ended)) return `World: the world ended on ${dateName(cal, state.ended)} (the timeline's end record).`;
+  if (!party) return 'World: news reaches the party only once its place is set on the travel maps (Scene Maker journey {op: "set"}).';
+  const n = unheard(data, state, cal, today, party);
+  return n ? `World: ${n} news item${s_(n)} here not yet heard by the party (world {op: "news"}).` : "World: no news here the party has not heard.";
 }

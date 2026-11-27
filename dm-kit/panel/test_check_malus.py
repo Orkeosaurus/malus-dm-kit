@@ -88,6 +88,19 @@ class PlayersAndVersions(unittest.TestCase):
         self.assertIn("backup", r["fix"])
         self.assertIn("encounters", cm.ORDER)
 
+    def test_world_timeline_loaded_and_its_events_counted(self):
+        self.assertIsNone(cm.check_world(C, st_with(GOOD)), "an older module says nothing: no line")
+        r = cm.check_world(C, st_with(dict(GOOD, world={"build": "world 2026-11-27", "events": 643, "version": 1, "error": None})))
+        self.assertEqual((r["state"], r["detail"]), ("ok", "The world timeline is loaded: 643 events."))
+        r = cm.check_world(C, st_with(dict(GOOD, world=None)))
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("not loaded", r["detail"])
+        self.assertIn("F5", r["fix"])
+        r = cm.check_world(C, st_with(dict(GOOD, world={"events": None, "error": "the timeline file did not load (HTTP 404)"})))
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("HTTP 404", r["detail"])
+        self.assertIn("world", cm.ORDER)
+
     def test_versions_changed(self):
         st = st_with(GOOD)
         r = cm.check_versions(C, st, {"versions": {"Foundry": "14.360", "foundry-tube": "1.5.0"}})

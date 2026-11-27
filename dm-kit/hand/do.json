@@ -9,7 +9,7 @@
    "geo": {"ops": ["add"]},
    "wages": {"ops": ["employ", "paid", "late", "left", "raise"]},
    "offstage": {"ops": ["found", "advance", "setback", "pause", "resume"]},
-   "adventure": {"ops": ["scene"]}
+   "adventure": {"ops": ["scene"]}, "world": {"ops": ["heard"]}
   },
   "Scene Maker": {
    "meet": {},

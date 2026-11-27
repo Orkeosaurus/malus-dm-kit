@@ -670,6 +670,22 @@ def check_space(c, st):
     return result("space", "Campaign date", "ok", "The calendar shows the campaign's own date.")
 
 
+def check_world(c, st):
+    """The world timeline (world timeline Build 1, #30): loaded in the Gamemaster window, and how many events it holds.
+    None when the module is older than the line. Never red: play goes on without it, the news only waits."""
+    h = fresh_health(c, st)
+    if not h or "world" not in h:
+        return None
+    w = h.get("world")
+    if not isinstance(w, dict):
+        return result("world", "World timeline", "warn", "The world timeline is not loaded in the Gamemaster window: no world news comes.",
+                      "Reload the Gamemaster window (F5). If it stays, tell Claude.")
+    if w.get("error") or not w.get("events"):
+        return result("world", "World timeline", "warn", f"The world timeline is not running: {w.get('error') or 'it holds no events'}.",
+                      "Tell Claude.")
+    return result("world", "World timeline", "ok", f"The world timeline is loaded: {w['events']} events.")
+
+
 def check_encounters(c, st):
     """An encounter on no scene (issue #75): our code always makes one on a scene, so one with none came from somewhere
     else, and the system's round end reads whichever encounter the window views. Named, never deleted. None when there
@@ -739,7 +755,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "encounters", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "world", "encounters", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -749,7 +765,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
-        "marks": check_marks, "space": check_space, "encounters": check_encounters,
+        "marks": check_marks, "space": check_space, "world": check_world, "encounters": check_encounters,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}

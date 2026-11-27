@@ -38,6 +38,9 @@
 //   wages   {op: employ | list | request | paid | danger | late | raise | dismiss | left | clear, ...}
 //                                                         the hireling wage ledger (Core p.309, Up in Arms p.111)
 //   tick    {}                                            the day engine alone (upkeep.js calls it after a hand move)
+//   world   {op: news | heard | history | about | today | test, ...}
+//                                                         the world timeline (#30, Build 1): what has happened in the world, by the
+//                                                         one data file; malus-narrator's world.js answers it (MalusWorld.act)
 //   accounts {op: add | list | due | close | reopen | edit | give | remove | clear, ...}
 //                                                         open accounts: promises, debts, rewards, carried things, stashes,
 //                                                         banked results, held scenes, reminders (2026-11-18); feeds the
@@ -79,6 +82,8 @@ const otherClock = () => `Refused: the world clock is the ${SANDBOX ? "campaign"
 if (!globalThis.DMHelperUpkeep) { try { (await import("/modules/malus-narrator/upkeep.js")).initUpkeep(); } catch (e) { /* module not installed */ } }
 // carried lights that burn down (2026-11-23, brief briefs/lights-burn.md): malus-narrator's lights.js, the same way
 if (!globalThis.MalusLights) { try { (await import("/modules/malus-narrator/lights.js")).initLights(); } catch (e) { /* module not installed */ } }
+// the world timeline (world timeline Build 1, #30, brief briefs/world-timeline.md): malus-narrator's world.js, the same way
+if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 
 const rnd = n => Math.floor(Math.random() * n) + 1;          // 1..n
 const pick = list => {                                        // weighted [[item, weight], ...]
@@ -524,13 +529,20 @@ function findCharacter(name) {
   const cs = game.actors.filter(x => x.type === "character");
   return cs.find(x => lc(x.name) === n) ?? cs.find(x => lc(x.name).startsWith(n)) ?? cs.find(x => lc(x.name).split(/\s+/)[0] === n.split(/\s+/)[0]) ?? null;
 }
-// tagged: [{d, line}] (the day each line fell on), so pass can put the carried lights' lines among them in date order
-async function runDays(j, from, to, rolls, tagged = false) {
+// tagged: [{d, line}] (the day each line fell on), so pass can put the carried lights' lines among them in date order.
+// The world timeline's lines (MalusWorld.days, world.js) come last, on the stretch's last day: the engine keeps them in
+// the order the news reached the party. world: false leaves the world alone (tick's test run with forced dice).
+async function worldDays(from, to) {
+  try { return globalThis.MalusWorld?.days ? await globalThis.MalusWorld.days(SPACE, from, to) : []; }
+  catch (e) { return [`World timeline: not run for these days (${e.message}).`]; }
+}
+async function runDays(j, from, to, rolls, tagged = false, world = true) {
   const clocks = foundry.utils.deepClone(j.getFlag("world", "dmHelperClocks") ?? []);
   const ledger = foundry.utils.deepClone(j.getFlag("world", "dmHelperLedger") ?? []);
   const accounts = foundry.utils.deepClone(accOf(j));
   const dated = accounts.list.some(e => isOpen(e) && Number.isFinite(e.due));
-  if (!clocks.length && !ledger.length && !dated) return [];
+  const wl = world ? await worldDays(from, to) : [];
+  if (!clocks.length && !ledger.length && !dated) return tagged ? wl.map(line => ({ d: to, line })) : wl;
   const cfg = cfgOf(j);
   const forced = Array.isArray(rolls) ? rolls.map(Number) : null;
   const die = () => (forced?.length ? forced.shift() : rnd(10));    // the rolls are made here and shown nowhere
@@ -544,6 +556,7 @@ async function runDays(j, from, to, rolls, tagged = false) {
   }
   await j.update({ "flags.world.dmHelperClocks": clocks, "flags.world.dmHelperLedger": ledger });
   if (dated) await accSave(j, accounts);
+  for (const line of wl) { out.push(line); days.push(to); }
   return tagged ? out.map((line, i) => ({ d: days[i], line })) : out;
 }
 function dangerText(h) {
@@ -1319,6 +1332,10 @@ switch (act) {
     try { const line = globalThis.MalusPapers?.statusLine?.(SANDBOX); if (line) out.push(line); }
     catch (e) { /* handouts not loaded */ }
     if (hj) out.push(...adventureLines(hj));
+    // the world timeline: news here not yet heard (world timeline Build 1, #30; Malus Narrator world.js)
+    try { const line = await globalThis.MalusWorld?.statusLine?.(SPACE); if (line) out.push(line); }
+    catch (e) { out.push(`World timeline: no status line (${e.message}).`); }
+    if (hj) await ensureTime(hj);   // so a hand move of the calendar reaches the world's day engine (upkeep.js needs the marker)
     out.push(clocks.length ? `Offstage clocks: ${run.length} running${run.length ? ` (${run.slice(0, 6).map(c => `${c.id} "${c.name}" ${c.done ?? 0}/${clockTotal(c)}`).join(", ")}${run.length > 6 ? ", ..." : ""})` : ""}` +
       `${clocks.length > run.length ? `, ${clocks.length - run.length} paused or finished` : ""}; ${unfound} trace${unfound === 1 ? "" : "s"} not yet found.` : "Offstage clocks: none.");
     const hired = (hj?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed");
@@ -1490,7 +1507,7 @@ switch (act) {
     const j = await journal();
     if (a.test) {
       const from = a.from !== undefined && Number.isFinite(Number(a.from)) ? Number(a.from) : today();
-      const lines = await runDays(j, from, from + Math.max(0, Math.min(400, Number(a.days ?? 1))), a.rolls);
+      const lines = await runDays(j, from, from + Math.max(0, Math.min(400, Number(a.days ?? 1))), a.rolls, false, false);
       return lines.join("\n") || "(nothing)";
     }
     if (!clockIsMine()) return "";            // the world clock is the other space's: nothing of this space moved
@@ -1499,12 +1516,26 @@ switch (act) {
     if (now === t.lastDay) return "";
     if (now < t.lastDay) { await setTime(j, now); return `Time moved back to ${dateText(now)}: nothing offstage or in the wage ledger was undone.`; }
     if (now - t.lastDay > 400) {
+      // the world timeline still catches up, as one summary (brief, Design section 4)
+      const wl = await worldDays(t.lastDay, now);
       await setTime(j, now);
-      return `Time jumped ${now - t.lastDay} days to ${dateText(now)}. That is more than 400, so the offstage clocks and wages were not run for it (a typo guard); set them right with offstage advance and wages paid.`;
+      return [`Time jumped ${now - t.lastDay} days to ${dateText(now)}. That is more than 400, so the offstage clocks and wages were not run for it (a typo guard); set them right with offstage advance and wages paid.`, ...wl].join("\n");
     }
     const lines = await runDays(j, t.lastDay, now);
     await setTime(j, now);
     return lines.join("\n");
+  }
+
+  case "world": {
+    // The world timeline (world timeline Build 1, #30; brief briefs/world-timeline.md, Design section 4): what has happened
+    // in the world, worked out by code from the one data file. Malus Narrator's world.js keeps the world state on this
+    // space's journal and answers; the test sandbox has its own world.
+    const W = globalThis.MalusWorld;
+    if (!W?.act) return "World timeline: not loaded (the Malus Narrator module's world.js). Reload the window (F5) after a deploy.";
+    const j = await journal();
+    await ensureTime(j);
+    const { action, space, ...rest } = a;
+    return String(await W.act(SPACE, rest));
   }
 
   case "offstage": {

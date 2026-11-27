@@ -506,8 +506,8 @@ When one of these happens, open the file in `procedures\` before you answer, the
 3. Call the DM Helper's `status` (`execute-macro {macroId: "DM Helper", args: {action: "status"}}`),
    unless the prompt carries a `[Table state ...]` block, which is it (see "Changes by a line"):
    who is logged in, where each PC stands, Wounds, Fortune, conditions, doors, combat, your
-   watches, the offstage clocks, and the hirelings with their pay and payday, in one
-   call. Use `get-character` only for what it doesn't show (gear, skills). Note how many
+   watches, the offstage clocks, the hirelings with their pay and payday, and one World line
+   (see "The world moves on"), in one call. Use `get-character` only for what it doesn't show (gear, skills). Note how many
    players are here tonight (see "Fights" under "Party size and hirelings").
 4. If "Table agreement" in `campaign-log.md` still says "Not set yet", or a player is at the
    table who isn't under its "Covers these players", read `session-zero.md` and run it now,
@@ -998,7 +998,7 @@ Gamemaster window. One change per line.
 
 Macro actions a line runs (`hand/do.json`): DM Helper `accounts` (add, close, edit, give), `watch` (add),
 `name-door`, `soundscape` (set, play, resume, stop), `geo` (add), `wages` (employ, paid, late, left,
-raise), `offstage` (found, advance, setback, pause, resume), `adventure` (scene); Scene Maker `meet`, `reveal`, `light`,
+raise), `offstage` (found, advance, setback, pause, resume), `adventure` (scene), `world` (heard); Scene Maker `meet`, `reveal`, `light`,
 `disguise`, `journey` (pin, arrive), `dress` (douse, light); YouTube Music `score` (cue, foe, end, next,
 flavour), `theme`; DM Tools `card`, `narrate`, `fx`, `clock` (add, tick, set), `show`, `say`.
 
@@ -1298,8 +1298,9 @@ million words), for colour: places, NPC types, names, factions, and how people t
 - Never read a novel whole. Grep, then read 30 to 60 lines around a hit:
   `grep -n -i "bogenhafen" lore/text/*.txt`. Search `lore/text/*.txt` only, not
   `lore/text/omnibus/` (duplicates).
-- Rules and 4e setting books in `books/` override the novels. The campaign is c. 2512 IC;
-  End Times novels are not canon here. Never bring novel heroes on stage.
+- Rules and 4e setting books in `books/` override the novels. The campaign began in 2512 IC. What
+  happens in the world, the End Times included, and when, is the world timeline's (see "The world
+  moves on"), never the novels' or your own memory's. Never bring novel heroes on stage.
 - Paraphrase and rename; don't quote novels to the players. Private use only.
 
 ## Player handouts: papers (letters, posters, notes; rewritten 2026-11-26, issue #28)
@@ -1534,13 +1535,48 @@ Foundry keeps the Imperial calendar (Calendaria, "Imperial (Warhammer)"). Campai
 hours: 8}}` (`days`, `hours`, `minutes`; negative goes back; over 400 days is refused as a typo;
 refused while rounds still count, see "Rounds outside a fight").
 Its answer gives the new date and time and, in date order, every offstage clock step reached
-and every wage event (payday tomorrow, owed today, a missed payday). Use those lines to decide
+and every wage event (payday tomorrow, owed today, a missed payday), then the world's news that
+reached the party (see "The world moves on"). Use those lines to decide
 what the party finds and who asks for pay; never read them out. Going back undoes nothing. If
 someone moves the calendar by hand, the same lines reach you in your next digest instead. Move
 time when the story does: travel, a night's sleep, a long search. Still note the date, weather and time of day in the
 Current Situation section of the campaign log. A carried light that went low or ran out is a line
 among the others, and a `pass` of an hour or more made while one burns names it first ("Lit
 through this: ..."): see "Lights that burn down".
+
+## The world moves on (the world timeline, 2026-11-27)
+The world has a history and a future, dated by the books Dustin owns: one data file of events, the
+same for every campaign. Code moves it along as the game calendar moves and tells you only what
+reaches the party. Nothing of it is ever shown to the players, and no model makes, picks or words an
+event: every line is the file's own.
+- **The timeline decides what has happened in the world.** Ask the DM Helper's `world` action
+  (`execute-macro {macroId: "DM Helper", args: {action: "world", op: "news"}}`). Never tell the
+  future, or a date, from your own memory of the novels or the End Times books.
+- **News.** `World news (e-..., 9 days old, from 140 miles north): People say: "..." GM truth: ...
+  [book page]` comes in a `pass` answer or your digest once word of it has reached the party. It is
+  what people around here are now saying. Bring out the "People say" part when a PC Gossips or asks
+  for news, when an NPC would naturally talk of it, or when anyone could see it. Never aim it at a
+  PC, never suggest they act on it, and never say the GM truth unless they find it out in play.
+  Then `> Do: DM Helper world {"op": "heard", "ids": ["<id>"]}` and note it in the log as you do for
+  anything the party learns. More than three in a day wait, held: `world {op: "news"}` lists what
+  is known here (`at: "<place>"` for another place), marking what they have heard.
+- **Coming.** `World, coming in 2 days, 12 miles north-east at <place> (...): ... Signs: ...` is
+  for showing the book's signs in the scene, nothing more: never the event before it happens.
+  `World, today, here (...)` is the event happening where the party stands: play it as the world
+  doing it, Rule Zero as ever.
+- **On this day in <year>: ...** is an old anniversary: colour for a toast, a sermon or a grumble,
+  when it fits.
+- **The past.** On arriving somewhere new, `world {op: "history", place: "<place>"}` gives what
+  happened there (also `year`, `y2`, `about: "<word>"`, `max`). What a PC knows of it is a Lore test
+  of their player's choosing, as the rules already say. `world {op: "about", id: "<id>"}` gives one
+  record in full, for your eyes only; a future event's day stays hidden even from you.
+- `status` gives one World line: how many news items here the party has not heard. "News reaches
+  the party only once its place is set" means put them on the travel maps (`journey {op: "set"}`).
+- Adventures Dustin owns are not in it: they wait for the party. A timeline figure appears only
+  where and when the books place them; novel heroes never come on stage.
+- If the party's own deeds in play would really change an event of the timeline (its leader killed,
+  its army scattered), note it in the campaign log under "Open plot threads": the timeline cannot
+  mark it yet. Talk alone changes nothing.
 
 ## Lights that burn down (added 2026-11-23)
 A light someone carries burns while the game clock moves: near the end its flame flickers smaller
@@ -1671,6 +1707,7 @@ decide how it fits the story, and Rule Zero and the books-only rule still apply.
 | Wage ledger | `args: {action: "wages", op: "employ", who: "<hireling or NPC>", employer: "<PC>", job: "...", wage: "9 SS", per: "day" \| "week", advance?: "1 GC"}` (`place` too, to pick by number); then `op: "list"`, `"request" {id, payer?, amount?}`, `"paid" {id, amount?, by?}`, `"danger" {id \| all: true}` / `{id, passed: false, days}`, `"late" {id, sl}`, `"raise" {id, wage, per?}`, `"dismiss" {id}` (shows final pay), `"left" {id, note?}`, `"clear"` | When a hire is agreed, on payday, when a job turns dangerous, when pay is late (see "Party size and hirelings"). Money is shown as GC / SS / BP. |
 | Scene soundscapes (YouTube) | `args: {action: "soundscape"}` says this scene's soundscape, what plays and the moods; `op: "set", mood: "<mood>"` (or `url`, `title`; `scene`, `volume` optional) binds the players' scene and plays it; `op: "play", mood: ...` switches now without rebinding; `op: "resume"` back to the scene's own; `op: "stop"`; `op: "keep"` binds what is playing on layer 2 (Dustin's own pick); `op: "clear"` back to the built-in ambience; `op: "moods"` lists the library; `op: "mood", name, url, title` adds or changes one | See "Ambient sound". |
 | Open accounts | `args: {action: "accounts", op: "add", kind, text, ...}`; `op`: list, due, close, edit, give, remove, clear | See "Open accounts". |
+| The world timeline | `args: {action: "world", op: "news", at?}`; `{op: "heard", ids}`; `{op: "history", place?, year?, y2?, about?, max?}`; `{op: "about", id}`; `{op: "today"}` | See "The world moves on". `pass` brings its news; `status` gives its line. |
 | Loaded adventures | `args: {action: "adventure", op: "list"}`; `{op: "start", slug}`; `{op: "part", slug, n}`; `{op: "scene", slug, id}`; `{op: "finish", slug}` | See "Running a loaded adventure". `status` gives one line per started adventure. |
 | Who has a skill | `args: {action: "who-has", skill: "Track"}` (or `skills: [...]`) | Before a test, and in prep: targets, talents, who is here. |
 | What is due | `args: {action: "due"}` | After a fight, at dawn (`pass` adds it), before a long rest. |
@@ -1687,7 +1724,8 @@ decide how it fits the story, and Rule Zero and the books-only rule still apply.
   wage ledger (`wages`), and `status` shows them.
 - New campaign: `config {reset: true}`, `forget {all: true}`, `watch {op: "clear"}`,
   `offstage {op: "clear"}`, `wages {op: "clear"}`, `accounts {op: "clear"}` and `geo {op: "clear"}`, then set
-  that campaign's regions and pressure. Nothing else needs changing.
+  that campaign's regions and pressure. Nothing else needs changing. The world timeline carries over
+  with its date and all it holds: leave it.
 - Code: `foundry/dm-helper.js` (the copy that runs is
   `Data\worlds\malus\dm-helper\dm-helper.js`, loaded from this file by a build; the macro is only a loader).
 

@@ -129,6 +129,16 @@ _Avoid_: schedule, forecast
 An event that has happened and whose word has reached where the party is, at 48 miles a day.
 _Avoid_: rumour (a rumour may be false; news is what really happened)
 
+**The party's spot**:
+The point on the world sheet that news is measured to: the middle of the largest group of PCs on the
+travel maps. With no PC placed there, only what is seen in the sky reaches the party.
+_Avoid_: party location, position
+
+**Test event**:
+A made-up event the sandbox adds to its own world state only (`world {op: "test"}`), to try the news
+and the warnings. It is never in the world timeline and never reaches the campaign.
+_Avoid_: fake event, dummy
+
 ## Adventures
 
 **Adventure**:

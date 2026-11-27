@@ -8,7 +8,7 @@ Source (read-only): `G:\Warhammer Universe\Warhammer Fantasy`. Extracted 2026-11
 Start with [DIGEST.md](DIGEST.md) (places, factions, NPC types, voice), and [PLACES.md](PLACES.md) (which books mention which Empire town).
 `text/omnibus/` repeats books already in `text/`; leave it out of searches (use `text/*.txt`, not `-r`).
 
-**Canon note:** WFRP 4e is set c. 2512 IC under Karl Franz. Novels are inspiration, not rules: where they disagree with the 4e books, the 4e books win. End Times books describe the world's end and are not canon for this campaign.
+**Canon note:** WFRP 4e is set c. 2512 IC under Karl Franz. Novels are inspiration, not rules: where they disagree with the 4e books, the 4e books win. What happens in the world and when, the End Times included, is the world timeline's (the DM guide's "The world moves on"), not a novel's: a novel gives colour, names and how people talk.
 
 Relevance: ★★★ street-level Empire, steal freely · ★★ Empire/Old World but epic or far from the Reik · ★ other lands or ancient history.
 Key characters and regions are auto-detected from name frequency (good, not perfect).
@@ -668,7 +668,7 @@ Key characters and regions are auto-detected from name frequency (good, not perf
 | Zaragoz (Tale of Orfeo, Book 1) | Brian Craig | 79k | Estalia, Bretonnia, Araby | Orfeo, Zaragoz, Arcangelo, Semjaza, Sceberra, Cordova | `Brian_Craig_Zaragoz_Tale_of_Orfeo_Book_1.txt` |
 
 ## The End Times  ★
-*Era: 2522–2528 IC.* The world-ending event. **Not canon for a normal WFRP game** (4e is set c. 2512). Use for NPC names and lore only. The *Lore* PDFs are army-book background text.
+*Era: 2522–2528 IC.* The world-ending event. Here its dates come from the world timeline (the DM guide's "The world moves on"), not from the novels. Use the novels for NPC names and lore only. The *Lore* PDFs are army-book background text.
 
 | Title | Author | Words | Regions | Key characters | File |
 |---|---|---|---|---|---|

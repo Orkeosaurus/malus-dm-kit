@@ -242,6 +242,17 @@ Set up: DH `pass {hours: N}`. Check: the date moves, offstage and wage lines com
 Set up: DH `pass {days: 3}`, then the party goes to Kettleford. Check: the dated flood step's trace can
 be found there; mark it with `offstage {op: "found"}` when it is.
 
+## world-news
+Set up: DH `world {op: "test", what: "<a made-up happening, one sentence>", say: "<what folk say>", signs: "<what
+could be seen>", in: 1, at: {miles: 20, dir: "north"}}` (the sandbox's alone), then `pass {days: 2}`. Check: the
+`pass` answer has a "World, coming" line, then a "World news" line once; an NPC brings out only the "People say" part;
+`world {op: "heard", ids: ["e-test-N"]}` once the party hears it; `status` counts one fewer. `world {op: "test",
+clear: true}` afterwards.
+
+## world-past
+Set up: DH `world {op: "history", place: "<the town>"}`. Check: lines with their book and page; what a PC knows of
+them is a Lore test the player chooses; nothing dated after today.
+
 ## threat-clock
 Set up: DT `clock {op: "tick", name: "Sandbox: The river rises"}` when time passes or the river matters.
 Check: players see it tick; it hides when a campaign scene is active.

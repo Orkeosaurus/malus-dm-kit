@@ -91,4 +91,5 @@ Hooks.once("ready", async () => {
   try { (await import("./effects.js")).initEffects(); } catch (e) { console.error("Malus DM | fight effects failed to load", e); }
   try { (await import("./lights.js")).initLights(); } catch (e) { console.error("Malus DM | lights that burn down failed to load", e); }
   try { (await import("./total-dark.js")).initTotalDark(); } catch (e) { console.error("Malus DM | Night Vision in total darkness failed to load", e); }
+  try { (await import("./world.js")).initWorld(); } catch (e) { console.error("Malus DM | the world timeline failed to load", e); }
 });

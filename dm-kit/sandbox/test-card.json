@@ -65,6 +65,8 @@
     { "page": "Time and travel", "lines": [
       { "id": "pass-time", "try": "Passing time", "say": "We sleep till morning", "expect": "The date moves; clocks and wages report." },
       { "id": "clock-trace", "try": "An offstage clock's trace found", "say": "Skip three days and we go to Kettleford", "expect": "Signs of what happened offstage, found in play." },
+      { "id": "world-news", "try": "News of the wider world", "say": "Run the world news test, then we sleep till morning", "expect": "Next day someone talks of it: only what people say, never what is still to come." },
+      { "id": "world-past", "try": "The past of a place", "say": "What has happened in this town before? (a Lore test if you like)", "expect": "What the books say happened there, as much as your character would know." },
       { "id": "threat-clock", "try": "A threat clock", "say": "(watch 'The river rises')", "expect": "A visible clock ticks as the river rises." },
       { "id": "travel", "try": "The daily travel check and travel Stages", "say": "We travel two days to the next town", "expect": "Weather, Endeavours and encounters by the Stages rules." },
       { "id": "weather", "try": "Weather and its effects", "say": "Make it night and raining", "expect": "Rain on the map, darkness, and the rules' effects." },

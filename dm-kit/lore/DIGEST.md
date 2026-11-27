@@ -5,7 +5,7 @@ What a WFRP 4e GM in the Reikland can take from Dustin's Warhammer Fantasy novel
 **Rules for using this library**
 - Search, don't load. `grep -n -i "<word>" text/<file>.txt`, then read 30 to 60 lines around the hit. Use `text/*.txt`, never `-r` (that pulls in the duplicate omnibuses).
 - Use the novels for colour, names, situations and voice. **Never quote them at the table** beyond a phrase: paraphrase, rename, remix. Private use only.
-- 4e books win on facts. The novels span 1990 to 2015 and contradict each other and the RPG. The campaign is c. 2512 IC under Emperor Karl Franz; ignore End Times events.
+- 4e books win on facts. The novels span 1990 to 2015 and contradict each other and the RPG. The campaign began in 2512 IC under Emperor Karl Franz. What happens in the world and when, the End Times included, is the world timeline's (the DM guide's "The world moves on"), never a novel's.
 - Never let novel heroes (Gotrek, Felix, Thulmann...) walk on stage. Their *types* are fair game.
 
 ---
