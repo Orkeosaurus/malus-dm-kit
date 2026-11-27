@@ -12,7 +12,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { cli, fileHash, packDir, parseHead, readPack, sealList } from "./pack.mjs";
+import { cardShowsPlay, cli, fileHash, isMarkdown, packDir, parseHead, partOf, readPack, sceneParts, sealList } from "./pack.mjs";
 
 export const GAP_KINDS = {
   item: ["stat block item not in your modules", "stat block items not in your modules"],
@@ -62,7 +62,21 @@ export function countPack(p) {
     needsDustin: gaps.filter((g) => g.kind === "book" && !g.settled).length,
     quiz: p.quiz ? { right: marks.filter((m) => m.mark === "right").length, of: (p.quiz.questions ?? []).length,
       invented: marks.filter((m) => m.mark === "invented").length } : null,
+    // a long book (Build 3): what each loaded part holds, so a later part's reply says what it added
+    ...(parts.length > 1 ? { byPart: partCounts(p) } : {}),
   };
+}
+
+// Per loaded part: its scenes, its cast with a card or a sheet, and its clocks (a record's part, else the first part).
+function partCounts(p) {
+  const out = {};
+  const sp = sceneParts(p);
+  for (const x of (p.pack?.parts ?? []).filter((y) => y.loaded).sort((a, b) => a.n - b.n)) {
+    const mine = (p.cast ?? []).filter((r) => partOf(r, p.pack) === x.n);
+    out[x.n] = { scenes: [...sp.values()].filter((n) => n === x.n).length, cards: mine.filter((r) => r.card).length,
+      sheets: mine.filter((r) => r.actor).length, clocks: (Array.isArray(p.clocks) ? p.clocks : []).filter((c) => partOf(c, p.pack) === x.n).length };
+  }
+  return out;
 }
 
 const plural = (n, [one, many]) => `${n} ${n === 1 ? one : many}`;
@@ -73,9 +87,13 @@ export function replyText(counts, { numbers = "not run", titles = [] } = {}) {
   const m = c.maps;
   const mapBits = [m.ready && `${m.ready} ready`, m.made && `${m.made} made`, m.built && `${m.built} built`, m.book && `${m.book} the module's own`,
     m.words && `${m.words} played in words`].filter(Boolean).join(", ") || "none";
+  const last = c.byPart ? Math.max(...Object.keys(c.byPart).map(Number)) : null;
+  const added = last && last > 1 && c.byPart[last];
   const lines = [
-    `Loaded: ${c.title}, part ${c.parts.loaded} of ${c.parts.of}.`,
-    `Scenes ${c.scenes}. People with a card ${c.cards}. Stat blocks ${c.statBlocks}, on ${c.sheets} sheets for ${c.creatures} creatures. ` +
+    added ? `Loaded: ${c.title}, part ${last} of ${c.parts.of} (${c.parts.loaded} of ${c.parts.of} now loaded). ` +
+      `This part: scenes ${added.scenes}, people with a card ${added.cards}, sheets ${added.sheets}, clocks ${added.clocks}.`
+      : `Loaded: ${c.title}, part ${c.parts.loaded} of ${c.parts.of}.`,
+    `${added ? "In all: s" : "S"}cenes ${c.scenes}. People with a card ${c.cards}. Stat blocks ${c.statBlocks}, on ${c.sheets} sheets for ${c.creatures} creatures. ` +
       `Maps: ${mapBits}. Handouts ${c.handouts}. Clocks ${c.clocks}. Conclusions ${c.conclusions}, with ${c.routes} routes (${c.routesOurs} ours).`,
     `Checks: ${numbers === "matched" ? "every number on every sheet matches the book" : numbers === "mismatch" ? "some sheet numbers do not match the book yet" : "the sheets are not in Foundry yet"}. ` +
       (c.quiz ? `Quiz ${c.quiz.right} of ${c.quiz.of}, ${c.quiz.invented ? `${c.quiz.invented} invented` : "nothing invented"}.` : "Quiz not taken yet."),
@@ -86,11 +104,25 @@ export function replyText(counts, { numbers = "not run", titles = [] } = {}) {
   return lines.join("\n");
 }
 
+// Each file's hash as loaded. A file the DM has changed in play (pack.json "play", recorded by next-part.mjs --begin
+// before a later load edits anything, and any card that shows play) keeps the hash it was sealed with, so it stays
+// the DM's: the lint keeps only its shape rules and no load rewrites it.
 export function seal(p, { npcs } = {}) {
   const { own, cards } = sealList(p);
+  const old = p.pack?.files ?? {};
+  const play = new Set(p.pack?.play ?? []);
+  for (const rel of cards) if (rel in old && cardShowsPlay(p.cards[rel.slice(5, -3)])) play.add(rel);
   const files = {};
-  for (const rel of [...own, ...cards]) files[rel] = fileHash(p, rel, { npcs });
-  return files;
+  for (const rel of [...own, ...cards]) files[rel] = play.has(rel) && rel in old ? old[rel] : fileHash(p, rel, { npcs });
+  return { files, play: [...play].filter((rel) => rel in files).sort() };
+}
+
+// Sealed markdown whose hash moved and that "play" does not list: the seal takes it as this load's own edit. Said
+// aloud, because a DM's change taken that way would be read as the load's (next-part.mjs --begin or --play first).
+export function retaken(p, { npcs } = {}) {
+  const play = new Set(p.pack?.play ?? []);
+  return Object.entries(p.pack?.files ?? {}).filter(([rel, h]) => isMarkdown(rel) && !play.has(rel) && h !== fileHash(p, rel, { npcs }))
+    .map(([rel]) => rel).sort();
 }
 
 const NUMBERS = ["matched", "mismatch", "not run"];
@@ -104,17 +136,22 @@ export function writeReport(dir, { numbers, npcs } = {}) {
   const report = { counts: countPack(p), checks: { numbers }, gapTitles: gapTitles(p) };
   writeFileSync(path.join(dir, "report.json"), JSON.stringify(report, null, 1) + "\n");
   const fresh = readPack(dir, npcs ? { npcs } : {});
-  const pack = { ...fresh.pack, files: seal(fresh, { npcs }) };
+  const again = retaken(fresh, { npcs });
+  const { files, play } = seal(fresh, { npcs });
+  const { play: _old, ...rest } = fresh.pack;
+  const pack = { ...rest, ...(play.length ? { play } : {}), files };
   writeFileSync(path.join(dir, "pack.json"), JSON.stringify(pack, null, 1) + "\n");
-  return { report, pack };
+  return { report, pack, retaken: again };
 }
 
 async function main(argv) {
   const { pos, opt } = cli(argv.slice(2), ["numbers"]);
   const dir = packDir(pos[0]);
   if (opt.write) {
-    const { report, pack } = writeReport(dir, { numbers: opt.numbers });
-    console.log(`wrote report.json and sealed ${Object.keys(pack.files).length} files in pack.json`);
+    const { report, pack, retaken: again } = writeReport(dir, { numbers: opt.numbers });
+    console.log(`wrote report.json and sealed ${Object.keys(pack.files).length} files in pack.json` +
+      (pack.play?.length ? `; ${pack.play.length} changed in play kept as the DM's` : ""));
+    if (again.length) console.log(`sealed again as this load's own edits: ${again.join(", ")} (a file the DM changed in play belongs in pack.json "play": next-part.mjs --play records them before an edit)`);
     console.log(replyText(report.counts, { numbers: report.checks.numbers, titles: report.gapTitles }));
     return 0;
   }

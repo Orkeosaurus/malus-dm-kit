@@ -738,6 +738,52 @@ def check_marks(c, st, starts=None, catalogue=None):
                   "Nothing to do before play: ask Claude to mark them (token placement Build 2).")
 
 
+def check_adventures(c, st, folder=None, state_file=None):
+    """Long books loaded by part (adventure loader Build 3, issue #55; brief project-files/briefs/adventure-loader.md,
+    section 8): a yellow line when a started adventure's current part is the last one loaded and its outline has more,
+    so Dustin can say "load the next part" before the party gets there. Reads the packs' pack.json and the DM Helper's
+    copy of which adventures are started (state-adventures.json, which the bridge keeps). Only the adventure's title
+    and part numbers are said, never a part's title (it may give the story away). None when nothing is started."""
+    folder = folder or c.get("adventures_dir") or os.path.join(DM_DIR, "adventures")
+    state_file = state_file or os.path.join(HERE, "state-adventures.json")
+    try:
+        with open(state_file, encoding="utf-8-sig") as f:
+            state = (json.load(f) or {}).get("campaign") or {}
+    except (OSError, ValueError):
+        return None
+    started = {k: v for k, v in state.items() if isinstance(v, dict) and v.get("state") == "started"}
+    if not started:
+        return None
+    name = "Adventures"
+    behind, fine, missing = [], [], []
+    for slug, v in sorted(started.items()):
+        try:
+            with open(os.path.join(folder, slug, "pack.json"), encoding="utf-8-sig") as f:
+                pack = json.load(f)
+        except (OSError, ValueError):
+            missing.append(slug)
+            continue
+        parts = [x for x in pack.get("parts") or [] if isinstance(x, dict) and isinstance(x.get("n"), int)]
+        loaded = [x["n"] for x in parts if x.get("loaded")]
+        try:
+            n = int(v.get("part") or 1)
+        except (TypeError, ValueError):
+            n = 1
+        title = str(pack.get("title") or slug)
+        if loaded and n >= max(loaded) and any(x["n"] > max(loaded) and not x.get("loaded") for x in parts):
+            behind.append(f"The next part of {title} is not loaded (the party is in part {n} of {len(parts)}, the last one loaded)")
+        else:
+            fine.append(f"{title}, part {n} of {len(parts) or 1}")
+    if missing:
+        return result("adventures", name, "warn", f"Started but its pack is not in the DM kit: {', '.join(missing)}.",
+                      "Tell Claude. The game plays fine meanwhile, without that adventure's scene notes.")
+    if behind:
+        return result("adventures", name, "warn", "; ".join(behind) + ".",
+                      'Tell Claude "load the next part" of it in the project chat, between game nights. The game plays fine '
+                      "meanwhile: the DM says so if the party gets there first.")
+    return result("adventures", name, "ok", "Started: " + "; ".join(fine) + ".")
+
+
 def check_versions(c, st, last):
     h = fresh_health(c, st)
     if not h:
@@ -755,7 +801,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "world", "encounters", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "world", "encounters", "adventures", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -765,7 +811,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
-        "marks": check_marks, "space": check_space, "world": check_world, "encounters": check_encounters,
+        "marks": check_marks, "space": check_space, "world": check_world, "encounters": check_encounters, "adventures": check_adventures,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}

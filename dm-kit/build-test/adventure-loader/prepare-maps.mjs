@@ -3,6 +3,8 @@
 //
 //   node dm-kit/build-test/adventure-loader/prepare-maps.mjs <pack slug>           what it would do (changes nothing)
 //   node dm-kit/build-test/adventure-loader/prepare-maps.mjs <pack slug> --go      prepare them
+//   ... --part n     a long book's next part (adventure loader Build 3): only the maps of that part's scenes, so the
+//                    places already prepared (and perhaps played on) are left alone
 //
 // For each call in dm-kit/adventures/<slug>/prepare-maps.json (open, make or build, each with go: false) it runs the
 // Scene Maker on the hidden Claude login in the campaign space, then asks `where` for that place, and writes what came
@@ -29,15 +31,21 @@ const P = await imp("tools/adventure/pack.mjs");
 
 const slug = process.argv[2];
 const GO = process.argv.includes("--go");
+const PART = process.argv.includes("--part") ? Number(process.argv[process.argv.indexOf("--part") + 1]) : null;
 const say = (s) => console.log(s);
 const stop = (m) => { say(`STOPPED    ${m}`); process.exit(1); };
 if (!slug || slug.startsWith("--")) stop("name a pack: node dm-kit/build-test/adventure-loader/prepare-maps.mjs <pack slug> [--go]");
 
 const dir = path.join(ROOT, "dm-kit", "adventures", slug);
 const pack = P.tryJson(path.join(dir, "pack.json"));
-const prepare = P.tryJson(path.join(dir, "prepare-maps.json")) ?? [];
+let prepare = P.tryJson(path.join(dir, "prepare-maps.json")) ?? [];
 const maps = P.tryJson(path.join(dir, "maps.json")) ?? [];
 if (!pack) stop(`no pack at ${dir}`);
+if (PART !== null) {
+  if (!(pack.parts ?? []).some((x) => x.n === PART && x.loaded)) stop(`--part ${PART} is not a loaded part of ${pack.title}`);
+  const parts = P.sceneParts(P.readPack(dir, { npcs: path.join(ROOT, "dm-kit", "npcs") }));
+  prepare = prepare.filter((x) => parts.get(x.scene) === PART);
+} else if ((pack.parts ?? []).filter((x) => x.loaded).length > 1) stop(`${pack.title} has more than one part loaded: name the new one with --part n (its maps alone)`);
 // The scene notes cite the book by line: the DM's copy must be the text the load read (brief section 2, last lines).
 const book = path.join(ROOT, "dm-kit", "books", pack.source?.file ?? "");
 if (pack.kind === "book") {
@@ -59,7 +67,7 @@ const named = (text, need) => {
   return words.length > 0 && words.every((w) => fold(text).includes(w));
 };
 
-const OUT = path.join(pc.RUNS, "adventure-loader", slug);
+const OUT = path.join(pc.RUNS, "adventure-loader", slug, ...(PART === null ? [] : [`part-${String(PART).padStart(2, "0")}`]));
 const rows = [];
 say(`${GO ? "preparing" : "would prepare"} ${prepare.length} map(s) for ${pack.title}${GO ? "" : " (add --go to do it)"}`);
 for (const x of prepare) {
@@ -82,6 +90,7 @@ if (GO) {
   say(`wrote      ${f}`);
   say("next       a picture of each, then the map folder file:");
   for (const r of rows) say(`           node tools/world-change.mjs picture "${r.place}"`);
-  const mf = readdirSync(path.join(ROOT, "world-changes")).filter((n) => n.endsWith(`-load-${slug}-map-folder.json`)).sort().pop();
-  say(mf ? `           node tools/world-change.mjs run world-changes\\${mf}` : `           (no world-changes/<date>-load-${slug}-map-folder.json yet: build-change.mjs writes it)`);
+  const tag = PART === null ? "" : `-part-${String(PART).padStart(2, "0")}`;
+  const mf = readdirSync(path.join(ROOT, "world-changes")).filter((n) => n.endsWith(`-load-${slug}${tag}-map-folder.json`)).sort().pop();
+  say(mf ? `           node tools/world-change.mjs run world-changes\\${mf}` : `           (no world-changes/<date>-load-${slug}${tag}-map-folder.json yet: build-change.mjs writes it)`);
 }

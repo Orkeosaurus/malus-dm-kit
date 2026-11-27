@@ -52,7 +52,9 @@ Book text and `find.py` output are session scratch: keep them in the scratchpad,
    handout mention, other book's title and reward line, with line and page. It is the checklist:
    at the end each block, test and handout is in the pack or in `pack.json` `notUsed` with why.
 2. **Write** the pack: read the adventure whole (a long book: the outline pass reads it whole once,
-   then each part from its own pages), then `pack.json`, `outline.md`, the part, the scene notes,
+   writes the outline of every part and lists every part in `pack.json` with its own `lines` and
+   `pages`, loaded or not; then the first part, or two, from their own pages; decision 4), then
+   `pack.json`, `outline.md`, the part, the scene notes,
    `cast.json` (records with `block` lines and `actor.how`/`base` or `from`, no items yet), the
    cards, `clues.json`, `clocks.json`, `handouts.json`, `gaps.json`, `maps.json`.
 3. **Match.** `node tools/adventure/match.mjs <slug> --find <scratch>/find.json --write` fills each
@@ -210,8 +212,54 @@ from `trial.mjs index` (it reads the packs in the hidden login's page: World CLI
 buys a module (`tools/premium-module.mjs` says so in its report), run that step again and commit
 the new name index.
 
+## Loading the next part (a long book, Build 3)
+
+Dustin says "load the next part" (Check Malus shows a yellow line, "The next part of <title> is not
+loaded", once the party is in the last part loaded). A cloud thread, like any load; the same rules.
+
+1. `node tools/adventure/next-part.mjs <slug>` prints what this load reads and must keep: the part's
+   number, title, book lines and pages, the ids already used (the new ones are new; `ties.md`'s
+   too), the files the DM has changed in play, and what play has changed: this pack's cards that
+   are met or filled in, the campaign log's lines that name its people or places, and cards the DM
+   made in play for its people. That printout is the thread's alone: it holds story names. Say the
+   size of the part's text before spending it.
+2. `node tools/adventure/next-part.mjs <slug> --begin --thread "<this thread's title>"` before any
+   edit: it writes the files changed in play into `pack.json` `play` (the seal keeps them the DM's)
+   and marks the part loaded. From here the lint wants the part's file and its scenes.
+3. Read the cards and log lines it listed. **Write the part as a first load writes one**, from its
+   own pages only (`find.py --lines A-B`): the part file with `## What play has changed`, its scene
+   notes, and every record it adds with `"part": n` (cast, conclusions, clocks, handouts, gaps).
+   Mark each difference play made with a `Play:` line beside the book's words, which stay as the
+   book has them; the "Put them in" call leaves out whoever play has killed or taken away. A card
+   the DM already made for one of its people is linked (`"card": "<slug>", "cardInPlay": true`),
+   never written. Files in `play` are never edited. Earlier parts' files nobody has touched may be
+   mended (a "Ways on" that now has a scene to point at).
+4. **Match** with `--part n` (`match.mjs <slug> --find <scratch>/find-part-NN.json --part n --write`):
+   only the new records, since the finder read only the part's lines.
+5. **Maps** for the new scenes as step 4 above; a scene at a place an earlier part prepared uses
+   that place and needs no new call.
+6. **Change files** with `--part n`: `build-change.mjs <slug> --part n --thread "..."` writes
+   `world-changes/<date>-load-<slug>-part-NN-actors.json` (only the new part's sheets; none when it
+   adds no sheet) and `...-part-NN-map-folder.json` (only its new maps). The folders are found
+   again, not made twice.
+7. **Lint, recheck, quiz and report** as steps 6 to 9 above. The quiz covers every part loaded. The
+   reply (`report.mjs --write`) says what this part added and the pack's totals; a file the seal
+   took again as this load's own edit is listed, so a DM's change taken by mistake shows.
+8. Commit with counts only, push, and ask for the PC step: the load's PC step above with
+   `--part n` on `prepare-maps.mjs` (`prepare-maps.mjs <slug> --part n --go`: the places already
+   prepared, perhaps played on, are left alone) and the `part-NN` change files.
+
+At the table nothing more is needed: the DM Helper's `adventure part {slug, n}` starts that part's
+own clocks (their `inDays` count from the day the party reaches it), and the bridge hands its scene
+notes on arrival as for any part.
+
 ## Reloading
 
 A reload never overwrites play. `pack.json` `files` holds each file's hash as loaded: a file whose
 hash differs was changed by the DM in play, and the lint keeps only its shape rules. A reload
 rewrites only files whose hash still matches, adds the next part, and never touches `ties.md`.
+Any later edit to a loaded pack (a next part, or a mend) starts with `next-part.mjs <slug> --begin`
+or `--play`, which writes the files play has changed into `pack.json` `play`: the seal then keeps
+their old hashes, so a reseal never takes the DM's work as the load's. A card that shows play
+(met, or anything under "Players know", "Feels about each PC", "Promises" or "What happened") is
+kept so even without it.

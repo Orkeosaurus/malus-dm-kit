@@ -1620,12 +1620,42 @@ switch (act) {
     if (!packs.length) return SANDBOX ? "No adventure is loaded in the sandbox: packs are never loaded there."
       : "No adventure is loaded (adventures\\ in the DM kit is empty). A load is Dustin's word: \"load <adventure>\".";
     const loadedTo = p => Math.max(0, ...p.parts.filter(x => x.loaded).map(x => x.n));
+    // A long book (Build 3): each clock belongs to a part ("part" in clocks.json; none is the first part) and starts the
+    // day the party reaches that part, its inDays counted from then. The last part loaded, with more in the outline, is
+    // Dustin's word away ("load the next part"); Check Malus shows it yellow.
+    const firstN = p => Math.min(...p.parts.map(x => x.n));
+    const clockPart = (p, c) => (Number.isInteger(c?.part) ? c.part : firstN(p));
+    const lastLoadedNote = (p, n) => n === loadedTo(p) && p.parts.some(x => x.n > n && !x.loaded)
+      ? `\nPart ${n} is the last part loaded of ${p.parts.length}: when the party nears its end, say so to Dustin out of the game; the next part is his word ("load the next part"). Check Malus shows it yellow meanwhile.` : "";
+    const addClocks = async (p, n, day) => {
+      const clocks = foundry.utils.deepClone(j.getFlag("world", "dmHelperClocks") ?? []);
+      const made = [];
+      for (const spec of (p.clocks ?? []).filter(c => clockPart(p, c) === n)) {
+        const r = newClock(clocks, spec, day);
+        if (r.error) return { error: `its clock "${spec?.name ?? "?"}" is not right (${r.error})` };
+        Object.assign(r.clock, { adventure: p.slug, adventurePart: n });
+        clocks.push(r.clock);
+        made.push(r.clock);
+      }
+      return { clocks, made };
+    };
+    const madeText = (made, day) => {
+      const dueNow = made.flatMap(c => c.steps.filter(x => x.day === day).map(x => `${c.id}: ${x.text}`));
+      return (made.length ? `Offstage clocks added, hidden from every player: ${made.map(c => `${c.id} "${c.name}"`).join(", ")}.` : "") +
+        (dueNow.length ? `\nDue today, the day it starts (a clock moves only as days pass, so play these as the book has them and offstage advance each when it happens): ${dueNow.join("; ")}.` : "");
+    };
     const line = p => {
       const v = st[p.slug];
       const state = v?.state === "started" ? `STARTED ${v.startedOn ?? ""}, part ${v.part} of ${p.parts.length}` : v?.state === "finished" ? `finished ${v.finishedOn ?? ""}` : "waiting";
       return `- ${p.slug} "${p.title}": ${state}; ${p.parts.length} part(s), loaded to part ${loadedTo(p)}; ${p.scenes.length} scenes; ${(p.clocks ?? []).length} clock(s) in the pack.`;
     };
-    if (op === "list") return `Loaded adventures (${packs.length}):\n${packs.map(line).join("\n")}` + await tellBridge(st);
+    if (op === "list") {
+      // a part loaded since the start shows in status from now on
+      const fresh = packs.filter(p => st[p.slug]?.state === "started" && (st[p.slug].loaded !== loadedTo(p) || st[p.slug].parts !== p.parts.length));
+      for (const p of fresh) Object.assign(st[p.slug], { loaded: loadedTo(p), parts: p.parts.length, scenes: p.scenes.length });
+      if (fresh.length) await j.update(Object.fromEntries(fresh.map(p => [`flags.world.dmHelperAdventures.${p.slug}`, st[p.slug]])));
+      return `Loaded adventures (${packs.length}):\n${packs.map(line).join("\n")}` + await tellBridge(st);
+    }
     const want = lc(a.slug ?? a.title ?? a.name);
     const p = packs.find(x => lc(x.slug) === want) ?? packs.find(x => lc(x.title) === want);
     if (!p) return `no loaded adventure "${a.slug ?? a.title ?? ""}"; loaded: ${packs.map(x => `${x.slug} "${x.title}"`).join(", ")}`;
@@ -1634,27 +1664,21 @@ switch (act) {
     if (op === "start") {
       if (v?.state === "started") return `${p.title} is already started (${v.startedOn}), at part ${v.part}.`;
       if (v?.state === "finished") return `${p.title} was finished on ${v.finishedOn}. It does not start again by itself: ask Dustin.`;
-      const first = p.parts.find(x => x.loaded);
+      const first = [...p.parts].sort((a, b) => a.n - b.n).find(x => x.loaded);
       if (!first) return `${p.title} has no loaded part yet: Dustin says "load the next part".`;
       const start = today();
-      const clocks = foundry.utils.deepClone(j.getFlag("world", "dmHelperClocks") ?? []);
-      const made = [];
-      for (const spec of p.clocks ?? []) {
-        const r = newClock(clocks, spec, start);
-        if (r.error) return `${p.title} not started: its clock "${spec?.name ?? "?"}" is not right (${r.error}). Nothing changed; tell Dustin.`;
-        r.clock.adventure = p.slug;
-        clocks.push(r.clock);
-        made.push(r.clock);
-      }
+      const got = await addClocks(p, first.n, start);
+      if (got.error) return `${p.title} not started: ${got.error}. Nothing changed; tell Dustin.`;
+      const { clocks, made } = got;
       st[p.slug] = { state: "started", title: p.title, part: first.n, parts: p.parts.length, loaded: loadedTo(p), scenes: p.scenes.length,
-        startedDay: start, startedOn: dateText(start), visited: [], clocks: made.map(c => c.id) };
+        startedDay: start, startedOn: dateText(start), visited: [], clocks: made.map(c => c.id), clockParts: [first.n] };
       await ensureTime(j);
       if (made.length) await j.update({ "flags.world.dmHelperClocks": clocks });
       const told = await save();
-      const dueNow = made.flatMap(c => c.steps.filter(x => x.day === start).map(x => `${c.id}: ${x.text}`));
+      const later = (p.clocks ?? []).filter(c => clockPart(p, c) !== first.n).length;
       return `Started "${p.title}" on ${dateText(start)} (day 1), part ${first.n} of ${p.parts.length}. Read adventures\\${p.slug}\\outline.md and ${first.file.replace(/\//g, "\\")} now if you have not.\n` +
-        (made.length ? `Offstage clocks added, hidden from every player: ${made.map(c => `${c.id} "${c.name}"`).join(", ")}.` : "The pack gives no offstage clocks.") +
-        (dueNow.length ? `\nDue today, the day it starts (a clock moves only as days pass, so play these as the book has them and offstage advance each when it happens): ${dueNow.join("; ")}.` : "") + told;
+        (made.length ? madeText(made, start) : `The pack gives no offstage clocks${later ? " for this part" : ""}.`) +
+        (later ? `\n${later} more clock(s) belong to later parts: each starts when adventure part moves there.` : "") + lastLoadedNote(p, first.n) + told;
     }
     if (!v || v.state === "waiting") return `${p.title} is not started: adventure {op: "start", slug: "${p.slug}"} once the party takes its hook.`;
     if (op === "part") {
@@ -1662,9 +1686,22 @@ switch (act) {
       const n = Number(a.n), part = p.parts.find(x => x.n === n);
       if (!part) return `${p.title} has parts ${p.parts.map(x => x.n).join(", ")}; no part ${a.n ?? ""}.`;
       if (!part.loaded) return `Part ${n} of ${p.title} is not loaded yet: tell Dustin, who says "load the next part".`;
-      Object.assign(v, { part: n, parts: p.parts.length, loaded: loadedTo(p) });
+      // this part's own clocks, once: they start today, the day the party reaches it
+      const had = v.clockParts ?? [firstN(p)];
+      let made = [];
+      if (!had.includes(n)) {
+        const day = today();
+        const got = await addClocks(p, n, day);
+        if (got.error) return `${p.title} stays at part ${v.part}: ${got.error}. Nothing changed; tell Dustin.`;
+        made = got.made;
+        if (made.length) await j.update({ "flags.world.dmHelperClocks": got.clocks });
+        v.clocks = [...(v.clocks ?? []), ...made.map(c => c.id)];
+        v.clockParts = [...had, n];
+      }
+      Object.assign(v, { part: n, parts: p.parts.length, loaded: loadedTo(p), scenes: p.scenes.length });
       const told = await save();
-      return `${p.title} is at part ${n} of ${p.parts.length}: read ${part.file.replace(/\//g, "\\")} (adventures\\${p.slug}\\).` + told;
+      return `${p.title} is at part ${n} of ${p.parts.length}: read ${part.file.replace(/\//g, "\\")} (adventures\\${p.slug}\\).` +
+        (made.length ? `\n${madeText(made, today())}` : "") + lastLoadedNote(p, n) + told;
     }
     if (op === "scene") {
       const sc = p.scenes.find(x => lc(x.id) === lc(a.id));

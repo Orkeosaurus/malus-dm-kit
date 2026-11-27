@@ -39,12 +39,23 @@ and page count.
     { "version": 1, "slug": "<the folder's name>", "title": "<the book's title>",
       "edition": "4e", "kind": "book" | "module", "loader": "1",
       "source": { "file": "<book text file>", "sha256": "<its hash>", "lines": n, "pages": n },
-      "parts": [ { "n": 1, "title": "...", "file": "parts/01-<slug>.md", "loaded": true } ],
+      "parts": [ { "n": 1, "title": "...", "file": "parts/01-<slug>.md", "loaded": true,
+                   "lines": [a, b], "pages": [p, q], "loadedAt": "YYYY-MM-DD", "thread": "..." } ],
       "notUsed": [ { "kind": "block" | "test" | "handout" | "map", "line": n, "why": "..." } ],
       "thread": "<the load thread's title>", "loadedAt": "YYYY-MM-DD",
+      "play": [ "<sealed scene notes or card the DM has changed in play>" ],
       "files": { "<path>": "<hash as loaded>" } }
 
 - Only 4e books (decision 2). A loaded part's file is in `parts/`.
+- **A long book** (more than one part, decision 4) lists every part from the outline pass, loaded or
+  not, each with its own book `lines` and `pages` (in order, not overlapping), so a later load reads
+  only its part. The loaded parts are the first ones, in order: the next part loaded is the first
+  not loaded. A part not loaded has no file yet. A part loaded after the first carries the
+  `loadedAt` and `thread` of its own load.
+- `play` lists the files the DM has changed in play since a load sealed them (written by
+  `tools/adventure/next-part.mjs --begin` or `--play` before a later load edits anything). The seal
+  keeps their old hashes, so they stay the DM's: the check keeps only their shape rules and no load
+  rewrites them.
 - `notUsed` is where a stat block, a named test or a handout the finder found is set aside, with
   why. Everything else the finder found is in the pack (the checklist, with `--find`).
 - `files` is the seal: each file's hash as loaded. A file whose hash has changed was changed in
@@ -62,6 +73,14 @@ parts not loaded yet too, so the DM can foreshadow.
 NPC who matters wants and will do; the scenes in the book's order, one line each with the path of
 its notes (every scene of a loaded part is named in its part); the clocks by name; the conclusions
 the players must reach (ids from `clues.json`); the rewards; the gaps in one line each.
+
+**A part loaded after the first** also has a section `## What play has changed`: what the campaign
+log and the cards say play has changed that this part's book text does not know (who is dead, what
+burned, what the party already knows), each with where the record says so, or "None.". In its
+scene notes the same differences are `Play:` lines beside the book's own words, which stay as the
+book has them ("`made-up-steward`, 1, in the hall ... Play: dead, campaign log of 3 Nachexen"): the
+load changes nothing the book says, and the cast call leaves out whoever play has killed or taken
+away. A `Play:` line, like the rest of a pack, never names a player character ("the party knows").
 
 ## Scene notes
 
@@ -134,6 +153,12 @@ One record per person or creature the adventure names:
   A counted trait (the Core's "# Tentacles") has `count` and is named with it ("2 Tentacles").
   A Rating that already includes Strength Bonus (Weapon, Bite, Horns, Tail Attack, # Tentacles) is
   written as printed here; the change file puts it on the sheet less SB, as WFRP4e keeps it.
+- `part` (a long book): the part whose load added the record; a record with none belongs to the first
+  part. The same `part` goes on what a later part's load adds to `clues.json` (on the conclusion),
+  `clocks.json`, `handouts.json` and `gaps.json`; it is always a loaded part.
+- `cardInPlay: true`: the card is one the DM made in play before the load got to this person. The
+  load links it and never writes it: it carries no `adventure` line, the check leaves its contents
+  to the DM, and the seal never takes it.
 - `"from": null` on an item is a gap: `gaps.json` has one for it (kind `item`, `hand` or `book`),
   unless the item is made as a plain trapping (`make`) or skipped (`skip`, coin).
 - `extra` (`{ "lines": [a, b], "page": p, "lists": { "traits": [...] }, "numbers": { "m": 6 } }`): the
@@ -167,7 +192,9 @@ The DM Helper's own `offstage` shape, not started (the DM starts them with the a
         "steps": [ { "text": "what they do", "trace": "what the party could find", "inDays": 2 } ] } ]
 
 `inDays` counts from the day the adventure starts. A step has `inDays` or `on` (only where the
-book ties it to the calendar), never both.
+book ties it to the calendar), never both. A long book's clock carries the `part` it belongs to: it
+starts the day the party reaches that part (the DM Helper's `adventure part`), and its `inDays`
+count from then.
 
 ## maps.json and prepare-maps.json
 
@@ -243,4 +270,6 @@ speaking part or a stat block, and nobody else (decision 9). On top of the usual
 - **No player character's name** anywhere in a pack, as the load writes it.
 - **Size.** Outline 4 KB, a part 8 KB, a scene 4 KB.
 - **A reload never overwrites play.** It rewrites only files whose hash still matches the seal,
-  adds the next part, and never touches `ties.md`.
+  adds the next part, and never touches `ties.md`. It begins with `next-part.mjs --begin` (a next
+  part) or `--play` (any other mend), which records in `play` what the DM has changed before it
+  edits anything.

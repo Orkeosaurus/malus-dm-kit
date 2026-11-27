@@ -1,8 +1,10 @@
 // Match an adventure pack's cast against the owned compendia (adventure loader Build 1; brief
 // project-files/briefs/adventure-loader.md, section 2 "Making a pack", step 3).
 //
-//   node tools/adventure/match.mjs <pack folder or slug> --find <find.py output> [--index <file>] [--write]
+//   node tools/adventure/match.mjs <pack folder or slug> --find <find.py output> [--index <file>] [--part n] [--write]
 //
+// --part n (a long book's next part, Build 3): only the records of that part ("part": n, or none for the first part);
+// the others pass through untouched, since the find.py output read only that part's lines.
 // For each cast record with a stat block, it fills `actor` from the block find.py read: the base entry's pack, the
 // twelve numbers, and each printed trait, skill, talent, spell and trapping looked up by exact name in
 // tools/adventure/compendium-index.json (names, types and pack ids; a PC step writes it) with the bestiaries' own
@@ -15,7 +17,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, baseName, cli, finalName, fold, loadIndex, lookup, packDir, pick, readJson, tryJson } from "./pack.mjs";
+import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, baseName, cli, finalName, fold, loadIndex, lookup, packDir, partOf, pick, readJson, tryJson } from "./pack.mjs";
 
 const SKIP_TRAPPING = /^(?:\d+\s*)?(?:gold crowns?|silver shillings?|shillings?|brass pennies|pennies|gc|ss|bp)$/i;
 
@@ -131,12 +133,14 @@ export function mergeLists(block = {}, extra = {}) {
 
 const blockAt = (find, lines) => (find?.blocks ?? []).find((b) => lines && b.line >= lines[0] && b.line <= lines[1]) ?? null;
 
-// The whole cast: returns { cast, report } and never touches a record that has no block or a stand-in.
-export function matchCast(cast, find, index, { title, aliases = {}, prefer = [] } = {}) {
+// The whole cast: returns { cast, report } and never touches a record that has no block or a stand-in, or (with
+// only: { part, pack }) a record of another part.
+export function matchCast(cast, find, index, { title, aliases = {}, prefer = [], only = null } = {}) {
   const report = { matched: 0, unchanged: 0, toBook: 0, items: 0, found: 0, plain: 0, gaps: [], problems: [] };
   const out = cast.map((r0) => {
     const r = JSON.parse(JSON.stringify(r0));
     if (!r.block || !r.actor || r.actor.how === "stand-in") return r;
+    if (only && partOf(r, only.pack) !== only.part) return r;
     const blk = blockAt(find, r.block.lines);
     if (!blk) { report.problems.push(`${r.name}: no stat block found at lines ${r.block.lines.join("-")}`); return r; }
     if (!blk.numbers) { report.problems.push(`${r.name}: the block at line ${blk.line} has no row of twelve numbers`); return r; }
@@ -204,15 +208,18 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [] 
 }
 
 async function main(argv) {
-  const { pos, opt } = cli(argv.slice(2), ["find", "index", "details"]);
+  const { pos, opt } = cli(argv.slice(2), ["find", "index", "details", "part"]);
   const dir = packDir(pos[0]);
   const findFile = opt.find;
   if (!findFile) throw new Error("--find <find.py output> is needed");
   const index = loadIndex(opt.index ?? INDEX_FILE, { details: opt.details ?? DETAILS_FILE, needDetails: true });
   const pack = readJson(path.join(dir, "pack.json"));
   const castFile = path.join(dir, "cast.json");
+  const only = opt.part !== undefined ? { part: Number(opt.part), pack } : null;
+  if (only && !(pack.parts ?? []).some((x) => x.n === only.part && x.loaded)) throw new Error(`--part ${opt.part} is not a loaded part of ${pack.title} (next-part.mjs --begin marks it)`);
+  if (!only && (pack.parts ?? []).filter((x) => x.loaded).length > 1) throw new Error(`${pack.title} has more than one part loaded: name the one to match with --part n (its records alone)`);
   const { cast, report } = matchCast(readJson(castFile), readJson(findFile), index,
-    { title: pack.title, aliases: tryJson(ALIASES_FILE)?.items ?? {}, prefer: pack.module ? [pack.module] : [] });
+    { title: pack.title, aliases: tryJson(ALIASES_FILE)?.items ?? {}, prefer: pack.module ? [pack.module] : [], only });
   console.log(`matched ${report.matched} stat blocks (${report.unchanged} unchanged from a bestiary, ${report.toBook} differ from theirs); ` +
     `${report.items} items: ${report.found} found, ${report.plain} plain trappings, ${report.gaps.length} not in the owned compendia`);
   for (const g of report.gaps) console.log(`  gap: ${g.cast}: ${g.kind} "${g.item}"`);

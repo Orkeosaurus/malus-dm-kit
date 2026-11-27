@@ -176,9 +176,34 @@ class FirstPrompt(Base):
         self.assertNotIn("now at part", self.h.block(None, [], STARTED))
 
     def test_long_parts_say_how_far_they_are_loaded(self):
+        make_pack(self.root, "saga", "The Saga", [("a", "Hall")], parts=((1, True), (2, True), (3, False)))
+        st = {"saga": {"state": "started", "part": 1, "visited": []}}
+        self.assertIn("part 1 of 3, loaded to part 2", self.h.block(None, [], st, first=True))
+
+    def test_the_last_part_loaded_is_dustins_word_away(self):
+        """Build 3: in the last part loaded, with more in the outline, the DM is told the next part is Dustin's word."""
         make_pack(self.root, "saga", "The Saga", [("a", "Hall")], parts=((1, True), (2, False)))
         st = {"saga": {"state": "started", "part": 1, "visited": []}}
-        self.assertIn("part 1 of 2, loaded to part 1", self.h.block(None, [], st, first=True))
+        first = self.h.block(None, [], st, first=True)
+        self.assertIn("part 1 of 2, the last part loaded", first)
+        self.assertIn('"load the next part"', first)
+        self.assertNotIn("loaded to part", first)
+        # every part loaded: nothing to say
+        make_pack(self.root, "saga", "The Saga", [("a", "Hall")], parts=((1, True), (2, True)))
+        st2 = {"saga": {"state": "started", "part": 2, "visited": []}}
+        self.assertNotIn("last part loaded", A.Handover(self.root).block(None, [], st2, first=True))
+        # moved to the last loaded part mid-conversation
+        make_pack(self.root, "saga", "The Saga", [("a", "Hall")], parts=((1, True), (2, True), (3, False)))
+        h = A.Handover(self.root)
+        h.block(None, [], st, first=True)
+        moved = h.block(None, [], {"saga": {"state": "started", "part": 2, "visited": []}})
+        self.assertIn("now at part 2", moved)
+        self.assertIn("the last part loaded", moved)
+
+    def test_last_loaded(self):
+        pack = {"parts": [{"n": 1, "loaded": True}, {"n": 2, "loaded": True}, {"n": 3, "loaded": False}]}
+        self.assertEqual([A.last_loaded(pack, n) for n in (1, 2, 3)], [False, True, False])
+        self.assertFalse(A.last_loaded({"parts": [{"n": 1, "loaded": True}]}, 1))
 
 
 if __name__ == "__main__":

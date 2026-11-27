@@ -331,6 +331,67 @@ class Marks(unittest.TestCase):
         self.assertIn("marks", cm.ORDER)
 
 
+class Adventures(unittest.TestCase):
+    """Long books loaded by part (adventure loader Build 3, issue #55): yellow when a started adventure is in its last
+    part loaded and its outline has more; never a part's title."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = self.tmp.name
+        self.state = os.path.join(self.dir, "state-adventures.json")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def pack(self, slug, title, loaded):
+        os.makedirs(os.path.join(self.dir, slug), exist_ok=True)
+        with open(os.path.join(self.dir, slug, "pack.json"), "w", encoding="utf-8") as f:
+            json.dump({"slug": slug, "title": title, "parts": [{"n": i + 1, "title": f"Secret part {i + 1}", "loaded": ld}
+                                                              for i, ld in enumerate(loaded)]}, f)
+
+    def started(self, **parts):
+        with open(self.state, "w", encoding="utf-8") as f:
+            json.dump({"campaign": {k: {"state": "started", "part": n} for k, n in parts.items()},
+                       "tutorial": {"saga": {"state": "started", "part": 1}}}, f)
+
+    def check(self):
+        return cm.check_adventures(C, {}, folder=self.dir, state_file=self.state)
+
+    def test_nothing_started_says_nothing(self):
+        self.assertIsNone(self.check(), "no state file")
+        self.pack("saga", "The Made-up Saga", [True, False])
+        with open(self.state, "w", encoding="utf-8") as f:
+            json.dump({"campaign": {"saga": {"state": "waiting", "part": 1}}}, f)
+        self.assertIsNone(self.check())
+
+    def test_the_last_part_loaded_is_yellow(self):
+        self.pack("saga", "The Made-up Saga", [True, True, False])
+        self.started(saga=2)
+        r = self.check()
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("The next part of The Made-up Saga is not loaded", r["detail"])
+        self.assertIn("part 2 of 3", r["detail"])
+        self.assertIn('"load the next part"', r["fix"])
+        self.assertNotIn("Secret part", r["detail"] + r["fix"])
+
+    def test_a_part_ahead_or_every_part_loaded_is_fine(self):
+        self.pack("saga", "The Made-up Saga", [True, True, False])
+        self.pack("short", "The Made-up Night", [True])
+        self.started(saga=1, short=1)
+        r = self.check()
+        self.assertEqual(r["state"], "ok")
+        self.assertIn("The Made-up Saga, part 1 of 3", r["detail"])
+        self.assertIn("The Made-up Night, part 1 of 1", r["detail"])
+
+    def test_a_started_pack_gone_from_the_kit(self):
+        self.started(gone=1)
+        r = self.check()
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("gone", r["detail"])
+
+    def test_in_the_order_before_players(self):
+        self.assertLess(cm.ORDER.index("adventures"), cm.ORDER.index("players"))
+
+
 class Fight(unittest.TestCase):
     """The fight desk's line (2026-11-21, issue #33): its sections are all in the guide, and where fights go."""
     def test_the_real_files_and_a_missing_heading(self):

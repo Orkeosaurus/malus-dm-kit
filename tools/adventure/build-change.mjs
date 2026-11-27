@@ -1,8 +1,11 @@
 // Write the world change file that puts an adventure pack's people on sheets (adventure loader Build 1; brief
 // project-files/briefs/adventure-loader.md, section 2 step 5, and docs/agents/world-change.md).
 //
-//   node tools/adventure/build-change.mjs <pack folder or slug> [--date yyyy-mm-dd] [--thread "<thread title>"] [--out <file>]
+//   node tools/adventure/build-change.mjs <pack folder or slug> [--date yyyy-mm-dd] [--thread "<thread title>"] [--out <file>] [--part n]
 //
+// --part n (a long book's next part, Build 3): only that part's sheets ("part": n; none is the first part) and the maps
+// of its scenes, in <date>-load-<slug>-part-NN-actors.json and -part-NN-map-folder.json. The folders are found again,
+// not made twice (World CLI takes a folder of the same name and type that is already there).
 // From the pack's cast.json (after match.mjs): a folder "Adventures" with one for the adventure's title inside it,
 // then for each cast record with an actor one import from the compendium (the bestiary entry unchanged, or the base
 // entry with the book's numbers), its items the way tools/adventure/methods.json says, the base's own items the book
@@ -13,7 +16,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, baseName, cli, entryOf, finalName, loadIndex, packDir, readJson, sheetNameOf, slug, tryJson } from "./pack.mjs";
+import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, baseName, cli, entryOf, finalName, loadIndex, packDir, partOf, readJson, readPack, sceneParts, sheetNameOf, slug, tryJson } from "./pack.mjs";
 export { finalName };
 import { lint } from "../world-cli/runner.mjs";
 import { loadRegistry, makeRules, PINNED } from "../world-cli/rules.mjs";
@@ -122,7 +125,7 @@ function modsOf(items) {
 }
 
 // folders: the actor folder and the one inside it ("Adventures", then the title; the stat block trial names its own).
-export function buildChange({ pack, cast, index, methods, date, thread, trial = false, flags = {}, folders = ["Adventures", pack.title] }) {
+export function buildChange({ pack, cast, index, methods, date, thread, trial = false, flags = {}, folders = ["Adventures", pack.title], part = null }) {
   const problems = [], gaps = [], steps = [], check = [];
   if (!methods.trial && !trial) throw new Error("the stat block trial has not passed yet (tools/adventure/methods.json \"trial\" is null): run it first (docs/agents/load-adventure.md)");
   const title = pack.title;
@@ -133,6 +136,7 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
   const used = new Set();
   for (const r of cast) {
     if (!r.actor || !r.actor.how) continue;
+    if (part !== null && partOf(r, pack) !== part) continue;
     let aid = `a-${slug(r.name, 5)}`;
     for (let n = 2; used.has(aid); n++) aid = `a-${slug(r.name, 5)}-${n}`;
     used.add(aid);
@@ -249,7 +253,7 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
     worldCli: PINNED, pcs: [], steps, check,
     notes: `Written by tools/adventure/build-change.mjs from cast.json${gaps.length ? `; not made (gaps): ${gaps.map((g) => `${g.cast}: ${g.item}`).join("; ")}` : ""}.`,
   };
-  return { change, gaps, problems, file: `${date}-load-${pack.slug}-actors.json` };
+  return { change, gaps, problems, file: `${date}-load-${pack.slug}${partTag(part)}-actors.json` };
 }
 
 // The second load file: the pack's prepared maps into a folder of their own, "Places/<Title>" (brief section 3, Maps).
@@ -258,8 +262,11 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
 // A move finds its scene by exact name alone (not "in Places"), so a rerun after the move still finds it and skips.
 // Each check finds the one scene of that exact name in the title folder: a list's name filter matches part of a
 // name, so "The Old Mill" would also count "The Old Mill, cellar" (the first real load, 2026-11-24).
-export function mapFolderChange({ pack, prepare, date, thread }) {
-  const places = [...new Set((prepare ?? []).map((x) => x.call?.place ?? x.place).filter(Boolean))];
+export const partTag = (part) => (part === null || part === undefined ? "" : `-part-${String(part).padStart(2, "0")}`);
+// scenes: each scene id's part (sceneParts), for --part.
+export function mapFolderChange({ pack, prepare, date, thread, part = null, scenes = null }) {
+  const mine = (x) => part === null || (scenes?.get(x.scene) ?? null) === part;
+  const places = [...new Set((prepare ?? []).filter(mine).map((x) => x.call?.place ?? x.place).filter(Boolean))];
   if (!places.length) return null;
   const steps = [
     { id: "folder-places", command: "folder.create", params: { data: { name: "Places", type: "Scene" } } },
@@ -273,31 +280,38 @@ export function mapFolderChange({ pack, prepare, date, thread }) {
     change: { build: "adventure-loader", thread: thread ?? "Build the adventure loader",
       why: `Load ${pack.title}: its prepared maps into the scene folder Places/${pack.title} (adventure pack dm-kit/adventures/${pack.slug}/)`,
       worldCli: PINNED, pcs: [], steps, check, notes: "Run after prepare-maps.mjs has prepared the maps (docs/agents/load-adventure.md)." },
-    file: `${date}-load-${pack.slug}-map-folder.json`,
+    file: `${date}-load-${pack.slug}${partTag(part)}-map-folder.json`,
   };
 }
 
 async function main(argv) {
-  const { pos, opt } = cli(argv.slice(2), ["date", "thread", "out", "index", "details", "methods"]);
+  const { pos, opt } = cli(argv.slice(2), ["date", "thread", "out", "index", "details", "methods", "part"]);
   const dir = packDir(pos[0]);
   const pack = readJson(path.join(dir, "pack.json"));
+  const part = opt.part !== undefined ? Number(opt.part) : null;
+  if (part !== null && !(pack.parts ?? []).some((x) => x.n === part && x.loaded)) throw new Error(`--part ${opt.part} is not a loaded part of ${pack.title}`);
+  if (part === null && (pack.parts ?? []).filter((x) => x.loaded).length > 1) throw new Error(`${pack.title} has more than one part loaded: name the new one with --part n (its sheets and maps alone)`);
   const cast = readJson(path.join(dir, "cast.json"));
   const index = loadIndex(opt.index ?? INDEX_FILE, { details: opt.details ?? DETAILS_FILE, needDetails: true });
   const methods = readJson(opt.methods ?? METHODS_FILE);
   const date = opt.date ?? new Date().toISOString().slice(0, 10);
-  const { change, gaps, problems, file } = buildChange({ pack, cast, index, methods, date, thread: opt.thread });
+  const { change, gaps, problems, file } = buildChange({ pack, cast, index, methods, date, thread: opt.thread, part });
   for (const p of problems) console.log(`PROBLEM: ${p}`);
   if (problems.length) return 1;
   const registry = loadRegistry();
   const out = opt.out ?? path.join(ROOT, "world-changes", file);
-  const r = lint(change, { registry, rules: makeRules(registry), fileName: path.basename(out) });
-  for (const e of r.errors) console.log(`LINT: ${e}`);
-  if (r.errors.length) return 1;
-  writeFileSync(out, JSON.stringify(change, null, 1) + "\n");
-  const actors = change.check.length;
-  console.log(`wrote ${out}: ${actors} sheets, ${change.steps.length} steps, ${change.check.length} checks; ${gaps.length} items not made (gaps)`);
-  for (const g of gaps) console.log(`  gap: ${g.cast}: ${g.kind} "${g.item}" (${g.why})`);
-  const maps = mapFolderChange({ pack, prepare: tryJson(path.join(dir, "prepare-maps.json")), date, thread: opt.thread });
+  if (part !== null && !change.check.length) console.log(`part ${part} adds no sheets: no actors file written`);
+  else {
+    const r = lint(change, { registry, rules: makeRules(registry), fileName: path.basename(out) });
+    for (const e of r.errors) console.log(`LINT: ${e}`);
+    if (r.errors.length) return 1;
+    writeFileSync(out, JSON.stringify(change, null, 1) + "\n");
+    const actors = change.check.length;
+    console.log(`wrote ${out}: ${actors} sheets, ${change.steps.length} steps, ${change.check.length} checks; ${gaps.length} items not made (gaps)`);
+    for (const g of gaps) console.log(`  gap: ${g.cast}: ${g.kind} "${g.item}" (${g.why})`);
+  }
+  const maps = mapFolderChange({ pack, prepare: tryJson(path.join(dir, "prepare-maps.json")), date, thread: opt.thread, part,
+    scenes: part === null ? null : sceneParts(readPack(dir)) });
   if (maps) {
     const mout = path.join(path.dirname(out), maps.file);
     const ml = lint(maps.change, { registry, rules: makeRules(registry), fileName: maps.file });

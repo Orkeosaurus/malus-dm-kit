@@ -12,8 +12,12 @@
 //      world's counts and the two flags equal what they were before start;
 //   4. asks the bridge (GET /adventures?scene=) what the DM's next prompt would carry on each prepared map of the pack,
 //      using nothing up: that map's scene notes under the DM-only header; and that the sandbox has no packs.
+// Build 3 (long books by part) adds: adventure part on the started pack's first part (no clock twice), and Check
+// Malus's own adventures check, run with the PC's Python on the real files while the pack is started and again after
+// it is put back (a long book in its last part loaded is yellow; anything else is a plain line, or none).
 // It refuses when the pack is already started for real (a real start is the DM's, at the table). Changes nothing it
 // does not put back. GENERIC: it knows no adventure.
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -53,6 +57,15 @@ const snap = () => evaluate(page, `(() => { const j = game.journal.getName("DM H
     counts: { actors: game.actors.size, scenes: game.scenes.size, items: game.items.size, journals: game.journal.size,
       tokens: game.scenes.contents.reduce((s, x) => s + x.tokens.size, 0) } }); })()`, 30000).then(JSON.parse);
 
+// Check Malus's adventures line (dm-kit/panel/check_malus.py check_adventures), with the Python Start Malus uses.
+const PY = P.tryJson(path.join(ROOT, "dm-kit", "panel", "check-config.json"))?.python ?? "python";
+const malusLine = () => JSON.parse(execFileSync(existsSync(PY) ? PY : "python", ["-c",
+  "import json, sys; sys.path.insert(0, 'dm-kit/panel'); import check_malus as cm; print(json.dumps(cm.check_adventures(cm.load_config(), {})))"],
+  { cwd: ROOT, encoding: "utf8", timeout: 60000 }).trim() || "null");
+const loadedNos = (pack.parts ?? []).filter((x) => x.loaded).map((x) => x.n);
+const firstNo = Math.min(...loadedNos);
+const lastLoadedFirst = firstNo === Math.max(...loadedNos) && (pack.parts ?? []).some((x) => !x.loaded && x.n > firstNo);
+
 let fails = 0;
 const check = (ok, label, detail = "") => { say(`${ok ? "PASS" : "FAIL"}       ${label}${!ok && detail ? `\n           ${String(detail).split("\n").slice(0, 6).join("\n           ")}` : ""}`); if (!ok) fails++; };
 
@@ -70,6 +83,17 @@ try {
   const mid = await snap();
   const mine = (mid.clocks ?? []).filter((c) => c.adventure === slug);
   check(mine.length === clocks.length && mine.every((c) => !c.finished), `${mine.length} of ${clocks.length} clock(s) tagged ${slug} and running`);
+  const part = await helper({ action: "adventure", op: "part", slug, n: firstNo });
+  check(new RegExp(`is at part ${firstNo} of ${(pack.parts ?? []).length}`).test(part) && !/clocks added/.test(part), `adventure part ${firstNo} again adds no clock`, part);
+  check(lastLoadedFirst === /last part loaded/.test(part), lastLoadedFirst ? "  ... and says it is the last part loaded" : "  ... and says nothing of a next part", part);
+  const again = await snap();
+  check((again.clocks ?? []).filter((c) => c.adventure === slug).length === clocks.filter((c) => !Number.isInteger(c.part) || c.part === firstNo).length,
+    "only the first part's clocks are running");
+  let line = null;
+  try { line = malusLine(); } catch (e) { line = { state: "error", detail: e.message }; }
+  check(lastLoadedFirst ? line?.state === "warn" && line.detail.includes(`The next part of ${pack.title} is not loaded`)
+    : line?.state === "ok" && line.detail.includes(`${pack.title}, part ${firstNo} of ${(pack.parts ?? []).length || 1}`),
+  `Check Malus's adventures line while started: ${lastLoadedFirst ? "yellow, the next part not loaded" : "a plain line"}`, JSON.stringify(line));
   const sceneId = P.tryJson(path.join(dir, "maps.json"))?.[0]?.scene ?? null;
   const firstScene = (await bridge("/adventures?mode=campaign")).packs.find((p) => p.slug === slug)?.scenes?.[0]?.id;
   const sc = await helper({ action: "adventure", op: "scene", slug, id: sceneId ?? firstScene });
@@ -101,6 +125,9 @@ const end = await snap();
 check(restored && JSON.stringify(end.adv) === JSON.stringify(before.adv) && JSON.stringify(end.clocks) === JSON.stringify(before.clocks),
   "the DM Helper journal is as it was before start");
 check(JSON.stringify(end.counts) === JSON.stringify(before.counts), "the world's counts are as they were", `${JSON.stringify(before.counts)} -> ${JSON.stringify(end.counts)}`);
+let lineAfter = null;
+try { lineAfter = malusLine(); } catch (e) { lineAfter = { state: "error", detail: e.message }; }
+check(lineAfter?.state !== "error" && !(lineAfter?.detail ?? "").includes(pack.title), "Check Malus's adventures line no longer names it once put back", JSON.stringify(lineAfter));
 
 // the hand-over, as the DM's next prompt would get it on each prepared map (nothing used up)
 const packScenes = (await bridge("/adventures?mode=campaign")).packs.find((p) => p.slug === slug)?.scenes ?? [];

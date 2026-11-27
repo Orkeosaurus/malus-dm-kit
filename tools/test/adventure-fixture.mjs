@@ -1,7 +1,7 @@
 // Made-up data for the adventure loader's tests (tools/test/adventure-*.test.mjs): a compendium name index, find.py
 // output for three stat blocks, and a whole made-up pack written to a temporary folder. Every number is made up, and
 // so is every name but the few Core entries the code looks for by name (Human, Weapon, Very Strong and the like).
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -208,3 +208,32 @@ export const TRIAL_PROBE = {
   // as the real Core Human holds them: a leftover flag at null, and the yes/no WFRP4e 10 reads
   autoCalc: [{ path: "flags.autoCalcWounds", value: null }, { path: "system.settings.autoCalc.wounds", value: true }], woundsSwitch: "system.settings.autoCalc.wounds",
   made: "2026-11-23T10:00:00.000Z" };
+
+// A long made-up book loaded by part (adventure loader Build 3): the same pack cut into three parts, two loaded.
+// Part 1 holds the toll (lines 1-40), part 2 the ferry (41-100), part 3 the ford (101-120), not loaded yet.
+export const LONG_PARTS = [
+  { n: 1, title: TITLE, file: "parts/01-made-up-toll.md", loaded: true, lines: [1, 40], pages: [1, 2] },
+  { n: 2, title: "The Made-up Ferry", file: "parts/02-made-up-ferry.md", loaded: true, lines: [41, 100], pages: [2, 3], loadedAt: "2026-11-27" },
+  { n: 3, title: "The Made-up Ford", file: "parts/03-made-up-ford.md", loaded: false, lines: [101, 120], pages: [4, 4] },
+];
+export function writeLongPack(over = {}) {
+  const base = writePack(over);
+  const rd = (rel) => JSON.parse(readFileSync(path.join(base.dir, rel), "utf8"));
+  const wr = (rel, v) => writeFileSync(path.join(base.dir, rel), typeof v === "string" ? v : JSON.stringify(v, null, 1) + "\n");
+  const pack = rd("pack.json");
+  pack.parts = over.parts ?? LONG_PARTS;
+  wr("pack.json", pack);
+  wr("outline.md", `# ${TITLE} (outline, GM only)\n\nA made-up premise in our own words (p. 1).\n\n## Parts\n1. ${TITLE}: the toll.\n2. The Made-up Ferry: the crossing.\n3. The Made-up Ford: the flood (not loaded yet).\n`);
+  wr("parts/01-made-up-toll.md", `# Part 1: ${TITLE} (GM only)\n\n## Scenes\n1. The toll: scenes/01-the-toll.md\n\n## Clocks\n- The made-up flood\n\n## Conclusions\n- \`who-took-the-toll\`\n`);
+  wr("parts/02-made-up-ferry.md", `# Part 2: The Made-up Ferry (GM only)\n\n## What play has changed\n${over.playChanged ?? "None."}\n\n## Scenes\n1. The ferry: scenes/02-the-ferry.md\n\n## Clocks\n- The made-up ferryman\n`);
+  const s2 = readFileSync(path.join(base.dir, "scenes/02-the-ferry.md"), "utf8").replace("part: 1", "part: 2").replace("lines 41-119", "lines 41-100");
+  wr("scenes/02-the-ferry.md", s2);
+  const cast = rd("cast.json");
+  cast.find((r) => r.name === "Made-up Ferry Girl").part = 2;
+  wr("cast.json", cast);
+  const clocks = rd("clocks.json");
+  clocks.push({ name: "The made-up ferryman", goal: "the fare doubles", source: `${TITLE}, p. 3`, part: 2,
+    steps: [{ text: "raises the fare", trace: "a new price chalked up", inDays: 1 }] });
+  wr("clocks.json", clocks);
+  return base;
+}

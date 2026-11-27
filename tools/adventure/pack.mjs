@@ -147,16 +147,59 @@ export function readPack(dir, { npcs = NPCS } = {}) {
   };
 }
 
-// The files a pack's seal hashes (pack.json's "files"): its own files and its cards.
+// The files a pack's seal hashes (pack.json's "files"): its own files and the cards the load made. A card the DM made
+// in play and the load only links (cast "cardInPlay": true) is the DM's, never sealed.
 export function sealList(p) {
   const own = ["outline.md", ...p.parts.map((x) => x.path), ...p.scenes.map((x) => x.path),
     ...Object.values(PACK_JSON).filter((f) => existsSync(path.join(p.dir, f)))];
-  return { own, cards: Object.keys(p.cards).filter((s) => p.cards[s] !== null).map((s) => `npcs/${s}.md`) };
+  const dmOwn = new Set((p.cast ?? []).filter((r) => r?.card && r.cardInPlay).map((r) => r.card));
+  return { own, cards: Object.keys(p.cards).filter((s) => p.cards[s] !== null && !dmOwn.has(s)).map((s) => `npcs/${s}.md`) };
 }
 
 export function fileHash(p, rel, { npcs = NPCS } = {}) {
   const f = rel.startsWith("npcs/") ? path.join(npcs, rel.slice(5)) : path.join(p.dir, rel);
   return existsSync(f) ? sha256(readFileSync(f)) : null;
+}
+
+// ---------- parts (adventure loader Build 3: long books by part; brief section 8)
+//
+// pack.json "parts" lists every part from the outline pass, loaded or not; a long book's parts carry their own book
+// lines and pages, so the next part is read from its own pages. A record a later load adds carries "part": n; one
+// with none belongs to the pack's first part (all Build 1 wrote).
+
+const byN = (parts) => [...(parts ?? [])].filter((x) => Number.isInteger(x?.n)).sort((a, b) => a.n - b.n);
+export const firstPartNo = (pack) => byN(pack?.parts)[0]?.n ?? 1;
+export const partOf = (rec, pack) => (Number.isInteger(rec?.part) ? rec.part : firstPartNo(pack));
+export const loadedParts = (pack) => byN(pack?.parts).filter((x) => x.loaded).map((x) => x.n);
+export const nextPart = (pack) => byN(pack?.parts).find((x) => !x.loaded) ?? null;
+export const lastLoaded = (pack) => loadedParts(pack).at(-1) ?? 0;
+// Each scene's id and part from its notes' head.
+export const sceneParts = (p) => new Map(p.scenes.map((s) => { const h = parseHead(s.text).head ?? {}; return [h.scene, Number(h.part)]; }));
+
+// ---------- play: what the DM has changed since a load sealed the pack (brief section 4, "A reload never overwrites play")
+//
+// The DM writes in play only to cards and, perhaps, scene notes; the pack's machine files are a load's alone. So a
+// markdown file whose hash is no longer its seal was changed in play, and so is a card that holds what only play
+// writes (met, or anything under "Players know", "Feels about each PC", "Promises" or "What happened"). A later load
+// (next-part.mjs --begin) records them in pack.json "play" before it edits anything, and the seal keeps their old
+// hashes, so the lint goes on reading them as the DM's and no load ever rewrites them.
+
+export const PLAY_SECTIONS = ["players know", "feels about each pc", "promises, debts and grudges", "what happened"];
+export const isMarkdown = (rel) => rel === "outline.md" || /^(parts|scenes|npcs)\/.+\.md$/.test(rel);
+export function cardShowsPlay(text) {
+  if (text === null || text === undefined) return false;
+  const { head, sections: sec } = parseCard(text);
+  if (String(head.met ?? "false").toLowerCase() !== "false") return true;
+  return PLAY_SECTIONS.some((k) => (sec[k] ?? "").replace(/^[-\s]*<[^>]*>\s*$/gm, "").trim() !== "");
+}
+
+// Every file the DM has changed in play: those pack.json already lists, sealed markdown whose hash moved, cards that
+// show play. Sorted, so pack.json stays stable.
+export function playFiles(p, { npcs = NPCS } = {}) {
+  const out = new Set(p.pack?.play ?? []);
+  for (const [rel, h] of Object.entries(p.pack?.files ?? {})) if (isMarkdown(rel) && h !== fileHash(p, rel, { npcs })) out.add(rel);
+  for (const rel of sealList(p).cards) if (cardShowsPlay(p.cards[rel.slice(5, -3)])) out.add(rel);
+  return [...out].sort();
 }
 
 // ---------- a scene note's head and sections

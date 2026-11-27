@@ -34,6 +34,14 @@ LIST_HEADER = ("[Started adventures (adventures\\). Before play, read each one's
                "arriving somewhere, its scene notes come to you on the next prompt.]")
 WAITING = ("This adventure is loaded but not started: once the party takes its hook, call the DM Helper's "
            "adventure {{op: \"start\", slug: \"{slug}\"}}.")
+LAST_LOADED = ("the last part loaded: when the party nears its end, tell Dustin out of the game; the next part is "
+               "his word (\"load the next part\")")
+
+
+def last_loaded(pack, n):
+    """True when part n is the last part of the pack loaded and the outline has more (a long book, Build 3)."""
+    loaded = [x["n"] for x in pack["parts"] if x["loaded"]]
+    return bool(loaded) and n == max(loaded) and any(x["n"] > n and not x["loaded"] for x in pack["parts"])
 
 
 def fold(s):
@@ -180,7 +188,9 @@ def started_list(packs, state):
         loaded = [x["n"] for x in p["parts"] if x["loaded"]]
         files = [rel(slug, "outline.md")] + ([rel(slug, part["file"])] if part and part["file"] else [])
         bits = [f"part {n} of {len(p['parts']) or 1}"]
-        if loaded and max(loaded) != len(p["parts"]):
+        if last_loaded(p, n):
+            bits.append(LAST_LOADED)
+        elif loaded and max(loaded) != len(p["parts"]):
             bits.append(f"loaded to part {max(loaded)}")
         if s.get("startedOn"):
             bits.append(f"started {s['startedOn']}")
@@ -246,7 +256,7 @@ class Handover:
                 part = next((x for x in p["parts"] if x["n"] == s.get("part")), None)
                 out.append(f"[Adventure {p['title']} is now at part {s.get('part')}: read "
                            f"{rel(slug, 'outline.md')}{' and ' + rel(slug, part['file']) if part and part['file'] else ''} "
-                           f"before you narrate it.]")
+                           f"before you narrate it{'; it is ' + LAST_LOADED if last_loaded(p, s.get('part')) else ''}.]")
                 self.told[slug] = ("started", s.get("part"))
         live = set(started(state))
         wanted = []                               # (slug, place key) in the order they matter
