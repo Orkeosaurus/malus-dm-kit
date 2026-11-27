@@ -1,12 +1,12 @@
 ---
 name: player-tastes-design
-description: "What each player enjoys" (spec #77, brief player-tastes.md): session zero quiz plus a nightly Haiku read, one private note per player; round 1 seven "recc" 2026-11-26, round 2 asked; not built, not queued
+description: "What each player enjoys" (spec #77, brief player-tastes.md): session zero quiz plus a nightly Haiku read, one private note per player; all ten answers "recc" 2026-11-26; brief READY, not built, not queued
 metadata:
   type: project
 ---
 
 Thread "Design learning what each player enjoys" (Fable design, 2026-11-26 ET). Brief
-`project-files/briefs/player-tastes.md` (pushed f1d594a), spec issue #77 (label needs-info until round 2 is answered).
+`project-files/briefs/player-tastes.md` (pushed f1d594a), spec issue #77 (ready-for-agent).
 
 **Dustin's words (2026-11-26 ET):** does the DM get to know each player, "like what they enjoy"; "maybe haiku could
 help with that"; "session 0 could give each player a quiz on what they like and dont like".
@@ -26,10 +26,10 @@ exists, the DM never shows Dustin the others'; (6) the DM reads it at the start 
 scenes in turn, equal spotlight and every kind of scene, never chooses for a PC, never tells a player what they
 like; (7) on in sandbox and campaign from the start.
 
-**Round 2 ASKED 7:29 PM ET, not answered (brief written on the reccs):** (8) Haiku writes only kinds of play and what
+**Round 2 DECIDED: "recc" to all three, 7:31 PM ET. Don't re-ask:** (8) Haiku writes only kinds of play and what
 they rest on, never mood, personality, real life or skill; quiet player = "not enough to tell yet"; (9) a check of
-each note at the end of an adventure; (10) notes in `dm-kit/players/`, backed up to the private repo (other choice:
-PC only, then .gitignore).
+each note at the end of an adventure; (10) notes in `dm-kit/players/`, backed up to the private repo (PC only was
+the refused choice).
 
 **Readings I chose (tell Dustin if asked):** `> Table: quiz` starts it, "Not now" allowed; a player sees and corrects
 their note in their own "My tastes" window (`/tastes`), and the adventure-end check uses that window, not a DM
