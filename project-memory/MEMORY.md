@@ -74,7 +74,7 @@
 - FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: B1 LIVE (cd654c4); B2 round counter PASSED and LIVE d01da33 11-26 (round-counter-build.md); #69-#73 open. See foundry-automation-map.md
 - MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md
 - OVERWRITE FORECASTS PROMPT (Dustin 11-26): Simple Weather asks on multi-day jumps; answered No on every GM window, PASSED and LIVE 11-27 (a43d607, test e965778). See overwrite-forecasts-prompt.md
-- DM MAP PING (Dustin 11-26, four "recc"): `> Do: ping <thing>[, pull]`; built 88a8d8b on a branch, PC step owed. See dm-ping.md
+- DM MAP PING (Dustin 11-26, four "recc"): `> Do: ping <thing>[, pull]`; PASSED and LIVE 11-27 (3f072a7). See dm-ping.md
 - PLAYER TASTES (don't re-ask): quiz in session zero + nightly Haiku read, one private note per player; ten answers "recc" 11-26; spec #77, brief READY, QUEUED at the end (his "yes" 11-26), not built; design thread resolved on his word. See player-tastes-design.md
-- FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37, #38 B2, #76 built in the cloud, one PC step after map ping; trappings is a probe. See small-roadmap-fixes.md
+- FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37 owners, #38 B2, #76 PASSED and LIVE 11-27 (f3a40f8); trappings probe shows hirelings get no trappings, fix asked. See small-roadmap-fixes.md
 - SCRIBE LOCK FIX (11-27): notes pass no longer blocks player lines; 0ca53a9 on a branch, PC step after Handouts B3. See scribe-lock-fix.md
