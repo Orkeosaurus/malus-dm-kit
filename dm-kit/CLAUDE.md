@@ -947,6 +947,7 @@ Gamemaster window. One change per line.
 | `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption> <N>` | sets the value; `+N` or `-N` changes it |
 | `> Do: xp <actor>, +<N>, <reason>` | adds XP: the total and the log entry in one update |
 | `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (see "Rounds outside a fight") |
+| `> Do: ping <token, door label or light id>[, pull]` | Foundry's map ping on it, seen by everyone on that map; `pull` also slides their view there (see below) |
 | `> Do: <macro> <action> {<its args as JSON>}` | the same args you would give `execute-macro`, for the actions below |
 | `> Move: <who> to <place>[, ...]` | walks an NPC there (see "NPCs: state and turns") |
 | `> NPC: <who>, doing <words>[; next ...][; when ...]` | sets what an NPC is doing (same section) |
@@ -963,6 +964,10 @@ flavour), `theme`; DM Tools `card`, `narrate`, `fx`, `clock` (add, tick, set), `
   or making anything (`open`, `make`, `cast`, `journey show`), a move whose answer you need first, `pass`, every look-up (`status`,
   `where`, `due`, `list`), and anything that removes or clears. A look-up does not make the change
   that follows it a tool's: after `list-canvas-elements` finds the door, the door is still a line.
+- **Pointing at the map (Dustin, 2026-11-26).** `ping` draws the eye when your words bring in something new
+  on the map or say "there" or "that one" (the door that just slammed, the hooded man who stood up). At most one
+  a reply; `pull` only for a big moment (a reveal, an ambush). Only what the PCs can see: never a hidden token
+  (code refuses it) or one on the In view block's "Hidden from" line, and never instead of saying it in words.
 - A line that worked says nothing, unless it gives an id or a fact: that comes on your next prompt.
 - **A change that did not happen** comes back as `[DM Helper: a change you asked for did not happen.
   ...]`, each line with why: a turn of its own when you are idle (answer only `> (quiet)` unless your

@@ -15,6 +15,10 @@
 //   macro {macro, action, args}                  the same macro entry the DM's execute-macro uses, with space added
 //   npc | move {text}                            the DM's "> NPC:" and "> Move:" lines (issue #24): npc.js's runLine
 //                                                (MalusNPC) reads and does them; a move walks by the Scene Maker's move
+//   ping {target, pull}                          Foundry's own map ping (canvas.ping, as a long click) on a token, a
+//                                                door or a light of the players' map, seen by everyone on that map;
+//                                                pull also slides their view there. Never a hidden token or a closed
+//                                                secret door; one ping a chore (Dustin 2026-11-26, his four "recc")
 //   round {op: start | add | next | end, why?, token?, n?}   the round counter outside a fight (issue #75 Build 2):
 //                                                rounds.js (MalusRounds) runs it in the active GM's window
 // Refused here, where Foundry must be asked (the bridge refuses the rest before a line comes): a player's token (and
@@ -107,14 +111,49 @@ export function xpUpdate(experience, amount, reason) {
   return { "system.details.experience.total": total, "system.details.experience.log": log };
 }
 
+// Where a ping lands: the middle of a token, a door or a light, in the scene's pixels. things: {kind, id, name, hidden?,
+// point} for every token, door and light of the scene (pingTargets).
+export function pingTargets(scene, doorLabel) {
+  const g = Number(scene?.grid?.size ?? scene?.dimensions?.size ?? 100) || 100;
+  const out = [];
+  for (const t of scene?.tokens ?? []) {
+    const w = Number(t.width ?? 1) * g, h = Number(t.height ?? 1) * g;
+    out.push({ kind: "token", id: t.id, name: t.name, hidden: !!t.hidden, point: { x: Number(t.x ?? 0) + w / 2, y: Number(t.y ?? 0) + h / 2 } });
+  }
+  for (const wl of scene?.walls ?? []) {
+    if (!wl.door || !Array.isArray(wl.c)) continue;
+    const name = doorLabel?.(wl) ?? wl.getFlag?.("world", "dmHelperName") ?? wl.id;
+    // a secret door (door 2) that is not open is wall to the players: pinging it would give it away
+    out.push({ kind: "door", id: wl.id, name, hidden: Number(wl.door) === 2 && Number(wl.ds) !== 1,
+      point: { x: (wl.c[0] + wl.c[2]) / 2, y: (wl.c[1] + wl.c[3]) / 2 } });
+  }
+  for (const l of scene?.lights ?? []) out.push({ kind: "light", id: l.id, name: l.id, point: { x: Number(l.x ?? 0), y: Number(l.y ?? 0) } });
+  return out;
+}
+
+// The ping itself, on this window's canvas (env.ping in hand.js). Foundry shows a user's ping only to those viewing
+// the same scene and level as that user (UserCollection's activity handler), so this window must be on the players' map.
+export async function canvasPing(scene, point, { pull = false } = {}) {
+  const c = globalThis.canvas;
+  if (!c?.ready || typeof c.ping !== "function") return "failed: this Gamemaster window has no map drawn (press F5 there)";
+  if (c.scene?.id !== scene?.id) return `failed: the table's Gamemaster window is looking at "${c.scene?.name ?? "no map"}", not the players' "${scene?.name}": a ping shows only on the map that window is on`;
+  const types = globalThis.CONFIG?.Canvas?.pings?.types ?? {};
+  const ok = await c.ping(point, { pull: !!pull, style: pull ? (types.PULL ?? "chevron") : (types.PULSE ?? "pulse") });
+  return ok === false ? "failed: that spot is outside the map" : "ok";
+}
+
 // ---------- running the lines ----------
 // env: {scene: the players' scene, mode: "campaign" | "tutorial", macro(name) -> {execute}, isPlayerToken(token),
 //       actors: the world's actors, effects(): the system's Condition list, doorLabel?(wall), scenes?}
 export async function runLines(lines, env) {
   const out = [];
+  let pinged = false;
   for (const line of lines ?? []) {
     let r;
-    try { r = await runLine(line, env); } catch (e) { r = `failed: ${one(e?.message ?? e)}`; }
+    try {
+      if (line?.form === "ping" && pinged) r = "refused: one ping a reply, so it stays a pointer and not noise";
+      else { r = await runLine(line, env); if (line?.form === "ping" && /^ok/.test(String(r))) pinged = true; }
+    } catch (e) { r = `failed: ${one(e?.message ?? e)}`; }
     out.push(String(r));
   }
   return out;
@@ -128,7 +167,7 @@ export async function runLine(line, env) {
   if (scene && sceneSpace(scene) !== space) {
     return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
   }
-  if (["condition", "hide", "show", "door", "light", "npc", "move", "round"].includes(form) && !scene) return "failed: no map is up for the players";
+  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping"].includes(form) && !scene) return "failed: no map is up for the players";
   const where = scene ? ` on "${scene.name}"` : "";
   const tokens = () => [...(scene?.tokens ?? [])];
   const tokenNamed = (name, npcOnly) => {
@@ -240,6 +279,21 @@ export async function runLine(line, env) {
     const up = xpUpdate(x.system.details.experience, a.amount, a.reason);
     await x.update(up);
     return "ok";
+  }
+
+  if (form === "ping") {
+    const f = pick(pingTargets(scene, env.doorLabel), a.target, "token, door or light", where);
+    if (f.error) {
+      if (/^no token/.test(f.error)) {
+        const seen = tokens().filter((t) => !t.hidden).map((t) => t.name);
+        return `failed: ${f.error} (tokens: ${list(seen)}; or a door's label, or a light's id)`;
+      }
+      return `failed: ${f.error}`;
+    }
+    if (f.hit.hidden) return `refused: "${f.hit.name}" is hidden from the players: a ping would give it away`;
+    const ping = env.ping === undefined ? canvasPing : env.ping;
+    if (!ping) return "failed: no map ping in this window";
+    return String((await ping(scene, f.hit.point, { pull: !!a.pull })) ?? "ok");
   }
 
   if (form === "npc" || form === "move") {

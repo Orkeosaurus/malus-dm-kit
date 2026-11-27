@@ -121,6 +121,15 @@ class TestParseShort(unittest.TestCase):
         self.assertEqual(self.p("light Lx81, on")["args"]["on"], True)
         self.assertIn("error", self.p("hide"))
 
+    def test_ping(self):
+        self.assertEqual(self.p("ping Bandit 2"), {"form": "ping", "args": {"target": "Bandit 2", "pull": False}})
+        self.assertEqual(self.p("ping **the Hooded man**, pull"), {"form": "ping", "args": {"target": "Hooded man", "pull": True}})
+        self.assertEqual(self.p("ping cellar hatch, Pull")["args"]["pull"], True)
+        self.assertIn("error", self.p("ping"))
+        self.assertIn("error", self.p("ping Miri, Gundrik"), "one thing a line")
+        self.assertIn("coordinates", self.p("ping 300, 400")["error"])
+        self.assertIn("coordinates", self.p("ping [12, 30]")["error"])
+
     def test_sheet(self):
         self.assertEqual(self.p("sheet Miri, corruption +1")["args"], {"actor": "Miri", "field": "corruption", "by": 1})
         self.assertEqual(self.p("sheet Gundrik, fortune 3")["args"], {"actor": "Gundrik", "field": "fortune", "value": 3})

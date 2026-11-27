@@ -282,3 +282,54 @@ test("a do chore's seq is marked as run once its lines are done, so a later line
     assert.deepEqual(marked, [17], "no seq, nothing marked");
   } finally { delete globalThis.MalusNPC; }
 });
+
+test("ping: Foundry's map ping on a token, a door or a light; never a hidden token or a shut secret door; one a chore", async () => {
+  const w = world();
+  w.scene.grid = { size: 100 };
+  Object.assign(w.scene.tokens[1], { x: 200, y: 300, width: 1, height: 1 });           // Bandit 2
+  w.scene.tokens.push({ id: "t5", name: "Hooded man", hidden: true, x: 0, y: 0 });
+  Object.assign(w.scene.walls[0], { c: [100, 100, 300, 100] });                        // cellar hatch
+  w.scene.walls.push({ id: "w7", door: 2, ds: 0, c: [0, 0, 0, 200], getFlag: (s, k) => (k === "dmHelperName" ? "bookcase" : undefined) });
+  Object.assign(w.scene.lights[0], { x: 640, y: 480 });
+  const pings = [];
+  w.env.ping = async (scene, point, opts) => { pings.push({ scene: scene.id, point, pull: opts.pull }); return "ok"; };
+  assert.equal(await run(w, "ping", { target: "Bandit 2", pull: false }), "ok");
+  assert.deepEqual(pings.at(-1), { scene: "S1", point: { x: 250, y: 350 }, pull: false }, "the token's middle");
+  assert.equal(await run(w, "ping", { target: "cellar hatch", pull: true }), "ok");
+  assert.deepEqual(pings.at(-1), { scene: "S1", point: { x: 200, y: 100 }, pull: true }, "the door's middle, pulled");
+  assert.equal(await run(w, "ping", { target: "L1" }), "ok");
+  assert.deepEqual(pings.at(-1).point, { x: 640, y: 480 });
+  assert.equal(await run(w, "ping", { target: "Miri" }), "ok", "a PC's token may be pointed at");
+  assert.match(await run(w, "ping", { target: "Hooded man" }), /^refused: "Hooded man" is hidden/);
+  assert.match(await run(w, "ping", { target: "bookcase" }), /^refused: "bookcase" is hidden/, "a shut secret door");
+  w.scene.walls.at(-1).ds = 1;
+  assert.equal(await run(w, "ping", { target: "bookcase" }), "ok", "an open secret door is no secret");
+  const miss = await run(w, "ping", { target: "Bandti 2" });
+  assert.match(miss, /^failed: no token, door or light "Bandti 2"/);
+  assert.ok(!miss.includes("Hooded man"), "the list of tokens leaves out hidden ones");
+  const n = pings.length;
+  assert.deepEqual(await D.runLines([{ form: "ping", args: { target: "Bandit 2" } }, { form: "ping", args: { target: "Innkeeper" } }], w.env),
+    ["ok", "refused: one ping a reply, so it stays a pointer and not noise"]);
+  assert.equal(pings.length, n + 1);
+  const away = world(); away.env.scene = away.camp; away.env.ping = w.env.ping;
+  assert.match(await D.runLine({ form: "ping", args: { target: "x" } }, away.env), /^failed: the players are on/);
+});
+
+test("canvasPing: Foundry's own canvas.ping, only when this window is on the players' map", async () => {
+  const got = [];
+  const scene = { id: "S1", name: "Old Toll Inn" };
+  globalThis.CONFIG = { Canvas: { pings: { types: { PULSE: "pulse", PULL: "chevron" } } } };
+  globalThis.canvas = { ready: true, scene, ping: async (p, o) => { got.push({ p, o }); return true; } };
+  try {
+    assert.equal(await D.canvasPing(scene, { x: 1, y: 2 }, { pull: false }), "ok");
+    assert.deepEqual(got.at(-1), { p: { x: 1, y: 2 }, o: { pull: false, style: "pulse" } });
+    assert.equal(await D.canvasPing(scene, { x: 1, y: 2 }, { pull: true }), "ok");
+    assert.deepEqual(got.at(-1).o, { pull: true, style: "chevron" });
+    globalThis.canvas.ping = async () => false;
+    assert.match(await D.canvasPing(scene, { x: 1, y: 2 }), /outside the map/);
+    globalThis.canvas.scene = { id: "S9", name: "GM Screen" };
+    assert.match(await D.canvasPing(scene, { x: 1, y: 2 }), /^failed: the table's Gamemaster window is looking at "GM Screen"/);
+    globalThis.canvas.ready = false;
+    assert.match(await D.canvasPing(scene, { x: 1, y: 2 }), /no map drawn/);
+  } finally { delete globalThis.canvas; delete globalThis.CONFIG; }
+});

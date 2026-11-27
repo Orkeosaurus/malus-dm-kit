@@ -8,6 +8,9 @@ The story DM writes a small Foundry change as one line in its reply instead of c
 
     > Do: round next 3                            > Do: round start picking the lock
 
+"> Do: ping <token, door label or light id>[, pull]" is Foundry's map ping on it (Dustin 2026-11-26, four "recc"):
+everyone on that map sees it, pull also slides their view there; never a hidden token, one a reply (do.js).
+
 "> Do: round ..." is the round counter outside a fight (issue #75 Build 2, brief project-files/briefs/round-end.md):
 start <why>, add <token>, next [N], end; malus-narrator/rounds.js runs it.
 
@@ -209,7 +212,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -388,8 +391,31 @@ def _round(rest):
     return _err(ROUND_FORM)
 
 
+PING_PULL = ("pull", "pulled", "pull them", "pull view", "pull everyone")
+
+
+def _ping(rest):
+    """Foundry's map ping on a token, a door or a light of the players' map (Dustin 2026-11-26, his four "recc"):
+    "ping <token, door label or light id>[, pull]"; pull also slides everyone's view to it."""
+    target, sep, tail = rest.rpartition(",")
+    pull = False
+    if sep and clean_name(tail).lower() in PING_PULL:
+        pull = True
+    else:
+        target = rest
+    name = clean_name(target)
+    if not name:
+        return _err('write it as "ping <token, door label or light id>" (", pull" at the end also brings everyone\'s '
+                    'view there)')
+    if re.fullmatch(r"\[?\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*\]?", name):
+        return _err("a ping points at a token, a door or a light by its name, never at map coordinates")
+    if "," in name:
+        return _err("one thing per ping line (and at most one ping a reply)")
+    return {"form": "ping", "args": {"target": name, "pull": pull}}
+
+
 SHORT = {"condition": _condition, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round}
+         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping}
 
 
 # ---------- what came back ----------
