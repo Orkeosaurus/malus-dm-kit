@@ -1,6 +1,6 @@
 ---
 name: scribe-lock-fix
-description: Scribe notes pass held the feed lock during the local-model call (player lines waited); PASSED and LIVE 2026-11-27 at dbf2974
+description: Scribe notes pass held the feed lock during the local-model call (player lines waited); fix 0ca53a9 on branch, PC step owed after Handouts B3
 metadata:
   type: project
   modified: 2026-11-27T04:10:07.735Z
@@ -20,7 +20,3 @@ message this one). After this PC step, message the Haiku rolls B2 follow-up thre
 (cmsg_01KARzM13gEMfH6PzGapfBBV4vrvVK9UnSmih3PDUxitmT): it is next in the queue. PC check: sync, deploy -Check, panel unit tests on the PC, bridge restart.
 
 Related: [[local-model-design]], [[build-queue]], [[pc-step]]
-
-**PASSED on the PC 2026-11-27 05:33 UTC at dbf2974:** sync green, deploy clean, 938 unit tests OK (Unlocked 3/3), bridge restarted
-(restart-bridge.mjs), Check Malus unchanged, scribe ready. Side find, not fixed: the panel unit-test run writes test
-lines into the live dm-kit/panel/logs/bridge.log (some test does not swap the log path).

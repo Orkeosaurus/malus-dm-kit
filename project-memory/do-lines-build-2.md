@@ -1,6 +1,6 @@
 ---
 name: do-lines-build-2
-description: Do lines #56 Build 2 (notes for the records), thread "Build do-lines Build 2", 2026-11-26: PC step PASSED 2026-11-26 at 409d1a7, LIVE; thread resolved on Dustin's "ok" 11-27
+description: Do lines #56 Build 2 (notes for the records), thread "Build do-lines Build 2", 2026-11-26: PC step PASSED 2026-11-26 at 409d1a7, LIVE; waiting on Dustin to resolve
 metadata:
   type: project
   modified: 2026-11-26T22:03:47.624Z

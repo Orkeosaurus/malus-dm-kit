@@ -62,8 +62,8 @@
 - DM IN NORMAL CHAT (don't re-ask): spec #25; B3 live; B1 PASSED and LIVE 11-26 (0d75bd5, replies in Foundry chat, voice per login); B2 building. See dm-in-chat-design.md, dm-in-chat-build.md
 - SESSION OPENING (don't re-ask): #27 LIVE, PC step PASSED 904cf07 11-23; theme = Barry Lyndon Sarabande (Dustin 11-23 "pick one", Claude's pick), live, proven with sound 11-24; Dustin 11-24 "yes" to the piece and its level, thread closed on his word. See session-opening-design.md, session-opening-build.md
 - MINIMIZED GAMEMASTER WINDOW (#52) FIXED 11-24: the narrator module's timers run on a worker clock (clock.js; new files import timers from it); PASSED c60af6a; real-fight check owed. See hidden-window-clock.md
-- HANDOUTS (don't re-ask): spec #28; Build 1 PASSED and LIVE 11-26 (92000ba); B2 PASSED and LIVE 11-27 (c1ac18a); B3 PASSED and LIVE 11-27 (91e74d6; map piece X still to be looked at once). See handouts-design.md, handouts-build.md
-- WORLD TIMELINE (don't re-ask): spec #30; data pushed, engine half held; Dustin never reviews the data (spoilers). Branching #45: six answers "recc" 11-26, brief READY, not built (branching-timeline-design.md). See world-timeline-design.md
+- HANDOUTS (don't re-ask): spec #28; Build 1 PASSED and LIVE 11-26 (92000ba); B2 PASSED and LIVE 11-27 (c1ac18a); B3 BUILT 11-27, pushed to main for its PC step. See handouts-design.md, handouts-build.md
+- WORLD TIMELINE (don't re-ask): spec #30; data pushed; engine half PUSHED 11-27 (7452408), PC step owed (test-world.mjs); Dustin never reviews the data (spoilers). Branching #45: six answers "recc" 11-26, brief READY, not built (branching-timeline-design.md). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
 - EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 PASSED b04882e 11-23 (Sequencer effects need the tokens' mesh height); his look is #59; Build 2 not started. See effects-design.md
@@ -76,5 +76,5 @@
 - OVERWRITE FORECASTS PROMPT (Dustin 11-26): Simple Weather asks on multi-day jumps; answered No on every GM window, PASSED and LIVE 11-27 (a43d607, test e965778). See overwrite-forecasts-prompt.md
 - DM MAP PING (Dustin 11-26, four "recc"): `> Do: ping <thing>[, pull]`; PASSED and LIVE 11-27 (3f072a7). See dm-ping.md
 - PLAYER TASTES (don't re-ask): quiz in session zero + nightly Haiku read, one private note per player; ten answers "recc" 11-26; spec #77, brief READY, QUEUED at the end (his "yes" 11-26), not built; design thread resolved on his word. See player-tastes-design.md
-- FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37 (owners, daylight, hireling trappings), #38 B2, #76 all PASSED and LIVE 11-27 (35f98f7); thread closed on his word 11-27. See small-roadmap-fixes.md
-- SCRIBE LOCK FIX (11-27): notes pass no longer blocks player lines; PASSED and LIVE dbf2974. See scribe-lock-fix.md
+- FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37 owners, #38 B2, #76 PASSED and LIVE 11-27 (f3a40f8); trappings probe shows hirelings get no trappings, fix asked. See small-roadmap-fixes.md
+- SCRIBE LOCK FIX (11-27): notes pass no longer blocks player lines; 0ca53a9 on a branch, PC step after Handouts B3. See scribe-lock-fix.md

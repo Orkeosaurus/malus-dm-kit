@@ -1,6 +1,6 @@
 ---
 name: world-timeline-build
-description: World timeline (#30) Build 1 progress: data half pushed 2026-11-21 at 91fad7a, Lexicanum gaps at 3905734; engine half and PC step still to come; counts only, never event details.
+description: World timeline (#30) Build 1: data half pushed 91fad7a (Lexicanum gaps 3905734); engine half PUSHED 2026-11-27 at 7452408, untested on main, PC step waits its turn; counts only, never event details.
 metadata:
   type: project
   modified: 2026-11-21T04:10:16.190Z
@@ -35,7 +35,14 @@ written by hand in our own words; the copy check ran in the browser tab against 
 scratch records/cands for the wiki are session scratch; timeline.json is the product. Brief section 2 rules record it. The cloud cannot fetch the site (web-fetch
 refused at the site; curl not allowed): read it through his computer's browser. See [[world-timeline-design]].
 
-**Next (coordinator, 2026-11-21 04:11Z: HOLD until it says so; "Build the Haiku usage cuts" holds dm-kit/CLAUDE.md and the bridge files):** the engine half (world.js, dm-helper.js runDays/status/world, dm-kit/CLAUDE.md,
-lore INDEX/DIGEST, sandbox.js, Check Malus, narrator.js import, build-test), then the PC step in queue order.
+**Engine half: PUSHED to main 2026-11-27 at 7452408 (3911606 + review fixes), built on Opus after Dustin's "work on
+something" and his card tap; NOT yet proven in Foundry (main holds an untested build).** world.js (one world per space,
+flag dmHelperWorld on each helper journal; the calendar anchored to Calendaria's year), world-engine.js ask/statusText,
+DM Helper `world` action (news, heard, history, about, today, test: sandbox only) and runDays/tick/status, Check Malus
+"world" line, health.js, the guide's "The world moves on", lore notes, sandbox card lines, do.json `world` (heard).
+History and about hide what happened since the world began until its news reached the party (spec review, decision 12).
+Sizes are worded from the data's reach table. A sandbox reset needs no sandbox.js change: restoreHelper drops the flag.
+**PC STEP (next, in queue order):** deploy (dm-helper.js, timeline.json), F5, then
+`node dm-kit/build-test/world-timeline/test-world.mjs` (checks 1-7; `--no-dm` skips the one real DM turn). Then Build 2.
 
 **BRANCHING TIMELINE (#45):** designed 2026-11-26, brief ready, not built: see [[branching-timeline-design]].

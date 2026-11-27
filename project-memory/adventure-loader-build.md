@@ -58,4 +58,3 @@ others at that place as paths; inDays 0 clock steps are told as "due today" (the
 PC queue (coordinator 11-27 03:57 UTC): after this PC step, message the Handouts Build 3 thread (cmsg_01KARzM13gEMfH6PzGapfBBV7V3MfxzrLNWyv4JQwtgudc), which goes next.
 
 **Table half PASSED and LIVE 2026-11-27 at 6258d46** (pushed to main at its PC turn; PC step: sync green, deploy clean, bridge restarted, 36 unit tests, table.mjs night-of-blood 23 PASS 0 FAIL, journal put back). Night of Blood waits until the DM starts it at the first session.
-Dustin 2026-11-27 05:15 UTC "ok" to resolving the thread and to keeping notes handed on arrival before an adventure is started (with a "start it" line); thread resolved on his word.
