@@ -1,0 +1,12 @@
+{
+  "title": "Notice on the board (test 11270512)",
+  "style": "bill",
+  "headline": "Reward",
+  "signed": "By order of the Watch",
+  "text": "Ten silver shillings for word of the thieves who broke the toll-house strongbox.\n\nAsk at the gate.",
+  "pin": {
+    "scene": "The Old Toll Inn",
+    "at": "yard by the inn door",
+    "label": "Notice (test 11270512)"
+  }
+}

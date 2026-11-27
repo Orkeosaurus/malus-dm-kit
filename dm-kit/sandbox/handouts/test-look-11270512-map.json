@@ -1,0 +1,21 @@
+{
+  "title": "A map scratched on the back of a bill (test 11270512)",
+  "map": {
+    "of": "The Reikland",
+    "around": [
+      50,
+      50
+    ],
+    "miles": 30,
+    "marks": [
+      {
+        "at": [
+          50,
+          50
+        ],
+        "label": "X"
+      }
+    ],
+    "look": "sketch"
+  }
+}

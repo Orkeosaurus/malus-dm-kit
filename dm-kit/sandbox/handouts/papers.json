@@ -1,0 +1,175 @@
+{
+ "papers": {
+  "test-look-11270512-note": {
+   "holder": "Gundrik",
+   "held": true,
+   "gone": null,
+   "readers": {
+    "Gundrik": {
+     "n": 1,
+     "t": 1795756403.697,
+     "how": "handed by the DM",
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn"
+    }
+   },
+   "log": [
+    {
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn",
+     "what": "in Gundrik's hands; read by Gundrik"
+    }
+   ]
+  },
+  "test-look-11270512-ledger": {
+   "holder": "Gundrik",
+   "held": true,
+   "gone": null,
+   "readers": {
+    "Gundrik": {
+     "n": 1,
+     "t": 1795756403.697,
+     "how": "handed by the DM",
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn"
+    }
+   },
+   "log": [
+    {
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn",
+     "what": "in Gundrik's hands; read by Gundrik"
+    }
+   ]
+  },
+  "test-look-11270512-page": {
+   "holder": "Gundrik",
+   "held": true,
+   "gone": null,
+   "readers": {
+    "Gundrik": {
+     "n": 1,
+     "t": 1795756403.698,
+     "how": "handed by the DM",
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn"
+    }
+   },
+   "log": [
+    {
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn",
+     "what": "in Gundrik's hands; read by Gundrik"
+    }
+   ]
+  },
+  "test-look-11270512-letter": {
+   "holder": "Gundrik",
+   "held": true,
+   "gone": null,
+   "readers": {
+    "Gundrik": {
+     "n": 1,
+     "t": 1795756403.698,
+     "how": "handed by the DM",
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn"
+    }
+   },
+   "log": [
+    {
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn",
+     "what": "in Gundrik's hands; read by Gundrik"
+    }
+   ]
+  },
+  "test-look-11270512-map": {
+   "holder": "Gundrik",
+   "held": true,
+   "gone": null,
+   "readers": {
+    "Gundrik": {
+     "n": 1,
+     "t": 1795756415.981,
+     "how": "handed by the DM",
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn"
+    }
+   },
+   "log": [
+    {
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn",
+     "what": "in Gundrik's hands; read by Gundrik"
+    }
+   ]
+  },
+  "test-look-11270512-bill": {
+   "holder": "Gundrik",
+   "held": true,
+   "gone": null,
+   "readers": {
+    "Gundrik": {
+     "n": 2,
+     "t": 1795756443.846,
+     "how": "handed by the DM",
+     "self": true,
+     "at": "2026-11-27 00:14",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn"
+    }
+   },
+   "log": [
+    {
+     "at": "2026-11-27 00:13",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn",
+     "what": "read by Gundrik where it was pinned"
+    },
+    {
+     "at": "2026-11-27 00:14",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn",
+     "what": "in Gundrik's hands; read by Gundrik"
+    }
+   ]
+  },
+  "test-look-11270512-foreign": {
+   "holder": "Miri",
+   "held": true,
+   "gone": null,
+   "readers": {
+    "Miri": {
+     "n": 1,
+     "t": 1795756599.277,
+     "how": "handed by the DM",
+     "at": "2026-11-27 00:16",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn"
+    }
+   },
+   "log": [
+    {
+     "at": "2026-11-27 00:16",
+     "date": "1 Pflugzeit, 2512",
+     "scene": "The Old Toll Inn",
+     "what": "in Miri's hands; read by Miri"
+    }
+   ],
+   "cannotRead": [
+    "Miri"
+   ]
+  }
+ }
+}
