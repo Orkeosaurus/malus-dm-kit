@@ -9,7 +9,7 @@ metadata:
 Started 2026-11-26 on Dustin's "work on more" (coordinator picked it). Brief `project-files/briefs/do-lines.md`
 sections 9, 10 and "Readings the build chose (Build 2)"; Build 1: [[do-lines-build]].
 
-**PASSED 2026-11-26 ~23:40 UTC at 409d1a7** (3 PC runs: test fixes 4eb97bc; handover now names cards with notes to fold, notes.waiting). Stronger check 4 (Dustin 11-26 "stronger check") PASSED 11-27 (1dc550c): the herring promise was folded into the card's sections; runs alone (--only 4).
+**PASSED 2026-11-26 ~23:40 UTC at 409d1a7** (3 PC runs: test fixes 4eb97bc; handover now names cards with notes to fold, notes.waiting). Stronger check 4 (Dustin 11-26 "stronger check") BUILT 1dc550c: a herring promise must land in the card's sections; runs alone (--only 4); PC run owed, queued after Haiku rolls B2 (that thread messages back); after it, tell the orc camp thread ("Add an orc encampment test map") it is next.
 
 **Earlier state:** built and cloud-tested on branch `claude/project-thread-nmp51z` (f784e1a, f4c9877,
 8ed9f29, rebased on main f5134b6). PUSHED to main 2026-11-26 (06c23c3..0e9992b) after the round end rerun; PC step started then. Cloud: 790+ panel tests, 760 node tests pass.

@@ -14,7 +14,6 @@ Dustin 2026-11-26: "try an orc encampment" (a second test map so tests aren't al
 - Tribes & Tribulations ADDS to the Core greenskins, it does not replace them: basic Orc/Black Orc/Forest Goblin etc.
   plus templates (Soldier, Elite, Chief, Warlord, Shaman) to build bigger ones ("How to use Templates").
 - sandbox.js: a made map may carry `cast`; new action `add {key}` puts one fixed map into a built sandbox.
-- Pushed to main a46b747; PC step `node dm-kit/build-test/sandbox/test-camp.mjs` waits at the end of the PC queue
-  (after do-lines B2 recheck; when done, message the fight desk fix thread cmsg_01KARzM13gEMfH6PzGapfBBV2SFP8qh9UDifwkwcezBr7o, next in the queue). Handoff: project-files/briefs/handoff-orc-camp.md.
+- PASSED and LIVE 2026-11-27 04:13 UTC (PC at 2553fd0, contains a46b747): test-camp.mjs all checks pass; camp added to the built sandbox by `add`. Picture: /mnt/project-files/previews/orc-camp/the-tusk-camp.png. Handoff: project-files/briefs/handoff-orc-camp.md.
 
 Related: [[sandbox-design]], [[dungeon-maker-design]], [[token-placement-build]]
