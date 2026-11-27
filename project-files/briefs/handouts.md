@@ -2,7 +2,7 @@
 
 Design thread: "Give players handouts from the DM", 2026-11-20 (Fable, high effort).
 Build on Opus, in the repo (workflow rule 8), then the PC step.
-Status: **Build 1 PASSED and LIVE 2026-11-26 (92000ba); Build 2 PASSED and LIVE 2026-11-27 (c1ac18a); Build 3 not started.** Both rounds are answered by Dustin, 2026-11-20 ("recc" to all six at
+Status: **Build 1 PASSED and LIVE 2026-11-26 (92000ba); Build 2 PASSED and LIVE 2026-11-27 (c1ac18a); Build 3 BUILT 2026-11-27 on branch claude/project-thread-aolip7, PC step owed.** Both rounds are answered by Dustin, 2026-11-20 ("recc" to all six at
 10:33:00 UTC and to all seven at 10:33:36 UTC). Three builds, each with its own PC step, in this
 order: **Build 1** (book handouts, prepared papers, the hand-over line, holder and readers, the
 Gamemaster window cover), **Build 2** (reading by the book, private notes, Show and Give,
@@ -537,3 +537,35 @@ the button, and the DM carries on without being asked.
   (`MalusPapers.statusLine`).
 - `who-has {skill: "Read/Write"}` answers for a talent asked by name ("has Read/Write" or "no Read/Write").
 - PC test: `dm-kit/build-test/handouts/test-reading.mjs` (checks 10 to 16; needs both player logins).
+
+## Build 3: choices made in the build (Opus thread "Build handouts Build 3", 2026-11-27)
+
+- Fonts: Pinyon Script (neat) and Caveat Brush (rough), from Fontsource's npm packages (SIL OFL 1.1, latin subset with
+  the German letters, 39 KB and 67 KB), in `malus-narrator/fonts/` with their licences; families `MalusHandNeat` and
+  `MalusHandRough`, loaded on every window at start. Print is the system's `CaslonAntique` (`systems/wfrp4e/wfrp4e.css`);
+  the broadsheet moved to it too. A letter is now in the neat hand by default (an old letter's pages are rebuilt once,
+  shown to nobody again).
+- Seals: a CSS wax disc (red, black, green) with one of Foundry's own icons pressed into it (default
+  `icons/svg/castle.svg`; any `icons/svg/*.svg` v14 ships, e.g. skull, holy-shield, tower-flag, sun). `signed` works on
+  every look; a bill draws it on its signature line.
+- A file whose `style`, `hand`, `seal`, `rows`, `map` or `pin` is wrong is an error the module shows
+  (`handouts.file_problem`), never shared.
+- Map pieces: cut on the table's window from the travel scene's own picture (or the chain catalogue's art when that map
+  has no scene yet), 1024 px square, `around` default where the party is, `miles` default 30 (half-width, the world
+  sheet's scale at that point), saved by `FilePicker.upload` to `worlds/<world>/handouts/maps/<id>-<rev>.webp`; the
+  journal flag keeps it for that rev, so it is cut once.
+- Pins: a map note (`global: true`, Foundry's book icon) with flag `world.paperPin`. Foundry v14 hides the whole notes
+  layer behind each user's `notesDisplayToggle`; while that is off the module shows the layer on that window with only
+  the paper pins on it (others stay hidden), so nobody changes a setting. Players open it by a double-click on the token
+  layer. A taken-down pin is kept, its entry cleared and greyed, never deleted. A PC played from the Gamemaster window
+  reads a pin there (not while that player's own login is on). A pin gone before anyone read it, or taken out of its
+  file, comes down and its journal closes to non-readers. `at` by name is resolved from the Scene Maker's `where`
+  answer (its ways in and spots).
+- Read it to me: `POST /handout-voice {id}` answers `{ok, src}`, `{ok, pending}` or `{ok: false, why}`; the window asks
+  again every 2 s, up to about two minutes. It reads the headline, dateline, text, a ledger's rows and the signature,
+  never the title, `seen` or notes; `"voice"` wraps it in one `{Name} "..."` tag for voice.py. Clip
+  `Data\malus-narrator\paper-<served id>-<rev>.mp3`, one render per clip under a lock; it plays with
+  `AudioHelper.play(..., false)` in that window only; closing the paper stops it.
+- `BUILD` in handouts.js is 4 (Build 2's PC runs had used 3). PC test: `dm-kit/build-test/handouts/test-looks.mjs`
+  (checks 17 to 20; both player logins).
+- Not done (optional in the brief): the sandbox's notice board stays on its own `noticePin` code.
