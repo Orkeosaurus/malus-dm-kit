@@ -404,7 +404,8 @@ Cut from the reply first, like Do lines, and never shown, spoken or kept in the 
   lists each card with notes to fold, `notes.waiting`). Follow-up: check 4 passes on an emptied section; the DM
   dropped the test note ("PC step: ...") rather than folding it into another section. A truer check 4 uses a
   note that reads like play and looks for its gist elsewhere on the card: BUILT 2026-11-26 (Dustin "stronger
-  check"), check 4 files a herring promise and wants "herring" outside the notes section; PC run owed.
+  check"), check 4 files a herring promise and wants "herring" outside the notes section; PASSED 2026-11-27 on the
+  PC (the DM moved the promise under the card's debt bullet and emptied the notes).
 
 ## Meets other builds
 
