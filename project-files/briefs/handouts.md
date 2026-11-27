@@ -2,7 +2,7 @@
 
 Design thread: "Give players handouts from the DM", 2026-11-20 (Fable, high effort).
 Build on Opus, in the repo (workflow rule 8), then the PC step.
-Status: **Build 1 PASSED and LIVE 2026-11-26 (92000ba); Build 2 BUILT 2026-11-26, PC step owed; Build 3 not started.** Both rounds are answered by Dustin, 2026-11-20 ("recc" to all six at
+Status: **Build 1 PASSED and LIVE 2026-11-26 (92000ba); Build 2 PASSED and LIVE 2026-11-27 (c1ac18a); Build 3 not started.** Both rounds are answered by Dustin, 2026-11-20 ("recc" to all six at
 10:33:00 UTC and to all seven at 10:33:36 UTC). Three builds, each with its own PC step, in this
 order: **Build 1** (book handouts, prepared papers, the hand-over line, holder and readers, the
 Gamemaster window cover), **Build 2** (reading by the book, private notes, Show and Give,
