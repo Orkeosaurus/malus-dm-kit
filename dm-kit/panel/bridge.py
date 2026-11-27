@@ -17,6 +17,8 @@ The panel talks to http://127.0.0.1:30777:
   GET  /handouts     the DM's player handouts (handouts/*.json), images copied into the world
   POST /handout-line    {mode, text, whisper?} the PC test (issue #28): handout lines carried out as a DM reply's are
   POST /handout-move    {id, op: show|give, by, to, player, party} a player's Show to... / Give to... (issue #28 Build 2)
+  POST /handout-read    {id, pc, player} a player opened a paper pinned on a map (issue #28 Build 3)
+  POST /handout-voice   {id} "Read it to me": the paper's clip in Data\\malus-narrator, made once per rev (issue #28 Build 3)
   POST /handout-status  {"status": {id: "who it was shared with / shown to"}, "where": {mode: {date, scene}},
                          "unreadable": {id: {pcs, title, language}}} (readers who cannot read it: told to the DM once)
                      -> handouts/status.md (one line per paper, with its holder and readers: handouts.py, issue #28)
@@ -4368,6 +4370,9 @@ def _list_handouts(src_dir, world_dir, world_url):
             h = json.loads(raw)
             rev = hashlib.sha1(raw.encode("utf-8"))
             h["id"] = hid
+            bad = HO.file_problem(h)          # a look, map or pin the module cannot make (issue #28 Build 3)
+            if bad:
+                raise ValueError(bad)
             if h.get("book"):             # a book's own handout, used where it lies, unchanged (book-handouts.json)
                 b = book_handout(h["book"])
                 h["image"] = b["path"]
@@ -4449,6 +4454,101 @@ def handout_move(data):
     with d.lock:
         d.do_facts.extend(out)
     return 200, {"ok": True, "facts": out}
+
+
+def _paper_files(served_id):
+    """(mode, local id, folder, {local id: served file}) of a served paper id ("sandbox-..." is the sandbox's)."""
+    hid, mode = str(served_id or ""), "campaign"
+    if hid.startswith(SANDBOX_PREFIX):
+        mode, hid = "tutorial", hid[len(SANDBOX_PREFIX):]
+    folder = SANDBOX_HANDOUT_DIR if mode == "tutorial" else HANDOUT_DIR
+    return mode, hid, folder, {h["id"]: h for h in _papers(mode)}
+
+
+def handout_read(data):
+    """POST /handout-read {id, pc, player} (issue #28 Build 3, part M): a player opened a paper pinned on a map, so
+    their PC has read it. The DM hears it once on its next prompt. (status, body)"""
+    try:
+        mode, hid, folder, files = _paper_files(data.get("id"))
+    except Exception as e:
+        return 200, {"ok": False, "why": f"the papers could not be read ({e})"}
+    with HO.LOCK:
+        state = HO.load(folder)
+        facts = HO.read_pinned(state, hid, str(data.get("pc") or ""), files, player=str(data.get("player") or "") or None,
+                               where=PAPER_WHERE.get(mode))
+        if facts:
+            HO.save(folder, state)
+    if facts:
+        log(f"handouts ({mode}): {data.get('pc')} read pinned {hid}")
+        d = dm_for(mode)
+        with d.lock:
+            d.do_facts.extend(facts)
+    return 200, {"ok": True, "facts": facts}
+
+
+VOICE_RENDERS = {}   # clip name -> when its render started (POST /handout-voice)
+VOICE_WAIT = 120     # seconds a render may take before the button says it failed
+
+
+def paper_voice_text(h):
+    """What "Read it to me" says of a paper (issue #28 Build 3, part N): its writing only (the title, dateline,
+    headline and text; never its "seen" line or notes), in the writer's voice ("voice": a name in voice/cast.json) or
+    the narrator's. A voice name becomes one {Name} "..." tag for voice.py, so no quote in the text may end it."""
+    parts = [str(h.get(k) or "").strip() for k in ("headline", "dateline")]
+    text = str(h.get("text") or "").strip()
+    rows = h.get("rows") if isinstance(h.get("rows"), list) else []
+    lines = [x for x in parts if x] + ([text] if text else []) + [", ".join(str(c) for c in r) for r in rows if isinstance(r, list)]
+    if h.get("signed"):
+        lines.append(str(h["signed"]).strip())
+    words = re.sub(r"\*+", "", "\n\n".join(lines))
+    words = words.replace('"', "\u2019").replace("\u201c", "\u2018").replace("\u201d", "\u2019")
+    who = str(h.get("voice") or "").strip()
+    return f'{{{who}}} "{words}"' if who and words else words
+
+
+def handout_voice(data):
+    """POST /handout-voice {id} (issue #28 Build 3, part N): the table's GM window asks for a paper's clip for the
+    window whose player pressed "Read it to me". The clip is named by the paper's id and rev, so a second press or a
+    second listener costs nothing. Answers {ok, src} when it is there, {ok, pending} while it is made, or {ok: false,
+    why}. It is played only in the window that asked (the module), never sent to the table."""
+    try:
+        mode, hid, _folder, files = _paper_files(data.get("id"))
+    except Exception as e:
+        return 200, {"ok": False, "why": f"the papers could not be read ({e})"}
+    h = files.get(hid)
+    if not h or h.get("error"):
+        return 200, {"ok": False, "why": "that paper is not there any more"}
+    words = paper_voice_text(h)
+    if not h.get("text") or not words:
+        return 200, {"ok": False, "why": "this paper has no writing to read out"}
+    try:
+        vc = voice.config()
+    except Exception as e:
+        return 200, {"ok": False, "why": f"the voice is not set up ({e})"}
+    if not vc.get("enabled", True):
+        return 200, {"ok": False, "why": "the voice is switched off"}
+    clip = re.sub(r"[^\w-]", "-", f"paper-{data.get('id')}-{h.get('rev', '0')}")
+    path = os.path.join(voice.foundry_dir(vc), clip + ".mp3")
+    if os.path.exists(path):
+        VOICE_RENDERS.pop(clip, None)
+        return 200, {"ok": True, "src": f"malus-narrator/{clip}.mp3", "made": False}
+    started = VOICE_RENDERS.get(clip)
+    if started and time.time() - started < VOICE_WAIT:
+        return 200, {"ok": True, "pending": True}
+    if started:                                   # it never came: say so, and the next press tries again
+        VOICE_RENDERS.pop(clip, None)
+        return 200, {"ok": False, "why": "the voice could not read it (see the voice log)"}
+    try:
+        os.makedirs(voice.TMP, exist_ok=True)
+        job = os.path.join(voice.TMP, f"{clip}-beats.json")
+        with open(job, "w", encoding="utf-8") as f:
+            json.dump([{"clip": clip, "say": words}], f)
+        subprocess.Popen([sys.executable, voice.__file__, "--render-beats", job], creationflags=0x08000000, close_fds=True)
+    except Exception as e:
+        return 200, {"ok": False, "why": f"the voice could not start ({e!r})"}
+    VOICE_RENDERS[clip] = time.time()
+    log(f"handouts ({mode}): reading {hid} aloud for a player ({clip})")
+    return 200, {"ok": True, "pending": True, "made": True}
 
 
 def note_unreadable(unread):
@@ -5176,6 +5276,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*handout_line(data))
         if self.path == "/handout-move":
             return self._send(*handout_move(data))
+        if self.path == "/handout-read":
+            return self._send(*handout_read(data))
+        if self.path == "/handout-voice":
+            return self._send(*handout_voice(data))
         if self.path == "/hand-test":
             try:
                 hold = None if data.get("hold_local") is None else float(data["hold_local"])

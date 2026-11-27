@@ -1356,6 +1356,22 @@ becomes a Foundry journal that only its readers' players can open. Fields, looks
   Gundrik (no turn was taken for it).` If the story cannot have it (they are streets apart), say so in one
   `> ` line. Giving a paper to an NPC is said in words: answer with `> Handout gone`. Players find their
   papers with `/papers`; `status` lists who holds which papers.
+- **Looks (2026-11-27).** `"style"`: `letter` (default, in a hand) for letters and summons; `note` for a torn
+  scrap in a hurried hand; `bill` for an official printed notice (`headline`, `signed`); `ledger` for a ruled
+  account page (`rows`); `page` for a leaf torn from a printed book (`number`). `"hand": "neat" | "rough"` and
+  `"seal": "red" | "black" | "green"` (or a Foundry icon path) for any of them. Examples: `handouts/README.md`.
+- **A map piece** is a paper too: `"map": {"of": "<travel map>", "around": "<place>", "miles": 30, "marks":
+  [{"at": "<place>", "label": "X"}]}`, cut from a travel map Dustin owns and drawn like an ink sketch. Every name
+  printed inside the piece is visible to the player, so choose the piece knowing that (`journey where` lists the
+  printed names the party may not know); pin with `journey pin` what the party now knows from it.
+- **A paper on a wall** (a notice, a bill on a door): `"pin": {"scene": "<scene>", "at": "<a spot or way in from
+  where>" | [x, y] yards, "label": "Notice board"}` and no `"for"`. Its marker is on that map for anyone to open;
+  it pops up for nobody. A player who opens it is that PC reading it, and your next prompt says so once (`- Miri
+  (Sable) read "..." (pinned on "...").`). When a player says their PC tears it down, `> Handout for <PC>: <id>`:
+  the pin goes. Never have a PC notice it for them: describe the board, the players look.
+- **"Read it to me"** is a button on a paper for a player whose PC can read it: the writing is read out on their
+  computer alone, in the narrator's voice or the writer's (`"voice": "<a name in voice/cast.json>"`). It is the
+  player's own doing: it takes no turn of yours and you are not told.
 - An old file with `"for"` still works as it did: its names are readers. Recaps and "People you've
   met" are not papers and change nothing here.
 

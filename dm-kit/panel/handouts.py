@@ -146,8 +146,8 @@ def carry_out(state, line, files, pcs=None, present=None, where=None, allowed=No
                        + (f" (prepared: {', '.join(prepared)})." if prepared else " (no paper is prepared).")]
     if h.get("error"):
         return False, [f"- Handout line not carried out: the file \"{hid}\" has a problem: {h['error']}"]
-    if line["op"] != "gone" and not (h.get("text") or h.get("src") or h.get("image")):
-        return False, [f"- Handout line not carried out: \"{hid}\" has no \"text\" or picture yet."]
+    if line["op"] != "gone" and not (h.get("text") or h.get("src") or h.get("image") or h.get("map")):
+        return False, [f"- Handout line not carried out: \"{hid}\" has no \"text\", picture or \"map\" yet."]
 
     known = {first(p).lower(): first(p) for p in (pcs or []) if first(p)}
 
@@ -166,7 +166,7 @@ def carry_out(state, line, files, pcs=None, present=None, where=None, allowed=No
 
     if line["op"] == "gone":
         p = state["papers"].get(hid) or {}
-        if not p.get("readers") and not for_names(h) and not h.get("holder") and not is_all(h):
+        if not p.get("readers") and not for_names(h) and not h.get("holder") and not is_all(h) and not h.get("pinned"):
             return False, [f"- Handout line not carried out: nobody has \"{title}\" yet (it is still prepared)."]
         if allowed is not None:                      # a whisper takes a paper only from someone it is for
             ok = {first(a).lower() for a in allowed} | {a.lower() for a in allowed}
@@ -299,6 +299,77 @@ def note_unreadable(state, hid, pcs, title, language):
     return [f"- \"{title}\"{lang}: {' and '.join(new)} cannot read it."]
 
 
+# ---------- Build 3, part M: a pinned paper read by whoever opens it ----------
+def read_pinned(state, hid, pc, files, player=None, where=None, now=None):
+    """A player opened a paper pinned on a map: their PC is now a reader (it opened on their own screen, so nothing
+    pops up: t 0, "self"). The DM is told once, the first time that PC reads it. Changes state in place; returns
+    the facts. A paper that is no longer pinned (someone holds it, or it is gone) changes nothing."""
+    h = files.get(hid)
+    name = first(pc)
+    if not h or h.get("error") or not h.get("pinned") or not name:
+        return []
+    p = state["papers"].setdefault(hid, {"holder": None, "held": False, "gone": None, "readers": {}})
+    if any(first(k).lower() == name.lower() for k in p["readers"]):
+        return []
+    stamp = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now or time.time()))}
+    for k in ("date", "scene"):
+        if (where or {}).get(k):
+            stamp[k] = str(where[k])
+    scene = (h.get("pin") or {}).get("scene") or "a map"
+    p["readers"][name] = {"n": 1, "t": 0, "how": f"read it where it was pinned on \"{scene}\"", "self": True, **stamp}
+    p.setdefault("log", []).append({**stamp, "what": f"read by {name} where it was pinned"})
+    del p["log"][:-30]
+    who = f"{name} ({player})" if player else name
+    return [f"- {who} read \"{title_of(h, hid)}\" (pinned on \"{scene}\")."]
+
+
+# ---------- Build 3: what a file may say about its look, its map and its pin ----------
+STYLES = {"letter", "chronicle", "broadsheet", "note", "bill", "ledger", "page"}
+HANDS = {"neat", "rough"}
+SEALS = {"red", "black", "green"}
+LOOKS = {"sketch", "plain"}
+
+
+def _place(x):
+    return (isinstance(x, str) and x.strip()) or (isinstance(x, list) and len(x) == 2
+                                                  and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in x))
+
+
+def file_problem(h):
+    """What is wrong with a paper file's style, hand, seal, rows, map or pin, in a few words, or None."""
+    style = str(h.get("style") or "letter").strip().lower()
+    if style not in STYLES:
+        return f"\"style\" must be one of {', '.join(sorted(STYLES))}"
+    if h.get("hand") is not None and str(h["hand"]).strip().lower() not in HANDS:
+        return "\"hand\" must be \"neat\" or \"rough\""
+    seal = h.get("seal")
+    if seal is not None and not (str(seal).strip().lower() in SEALS or re.match(r"^(icons|systems|modules|worlds)/\S+\.(svg|webp|png)$", str(seal).strip())):
+        return "\"seal\" must be red, black, green or a Foundry icon path (icons/svg/skull.svg)"
+    rows = h.get("rows")
+    if rows is not None and not (isinstance(rows, list) and all(isinstance(r, list) and r for r in rows)):
+        return "\"rows\" must be a list of rows, each a list of cells: [[\"12 bolts of cloth\", \"4 GC\"]]"
+    m = h.get("map")
+    if m is not None:
+        if not isinstance(m, dict) or not str(m.get("of") or "").strip():
+            return "\"map\" needs \"of\": a travel map's name or id"
+        if m.get("around") is not None and not _place(m["around"]):
+            return "\"map.around\" must be a place name or [x, y] per cent"
+        if m.get("miles") is not None and not (isinstance(m["miles"], (int, float)) and 0 < m["miles"] <= 2000):
+            return "\"map.miles\" must be a number of miles above 0"
+        if m.get("look") is not None and str(m["look"]).strip().lower() not in LOOKS:
+            return "\"map.look\" must be \"sketch\" or \"plain\""
+        for k in m.get("marks") or []:
+            if not isinstance(k, dict) or not _place(k.get("at")):
+                return "each of \"map.marks\" needs \"at\": a place name or [x, y] per cent"
+    pin = h.get("pin")
+    if pin is not None:
+        if not isinstance(pin, dict) or not str(pin.get("scene") or "").strip():
+            return "\"pin\" needs \"scene\": the scene's name"
+        if not _place(pin.get("at")):
+            return "\"pin.at\" must be a spot or way in from the Scene Maker's where, or [x, y] yards"
+    return None
+
+
 # ---------- what the module is served ----------
 def serve(h, state):
     """One served file with its paper state: prepared, holder, held, gone, readers [{pc, n, t, how}]
@@ -307,8 +378,8 @@ def serve(h, state):
     if h.get("error"):
         return h
     p = (state.get("papers") or {}).get(h.get("id")) or {}
-    readers = [{"pc": k, "n": int(v.get("n") or 0), "t": v.get("t") or 0, "how": v.get("how", "")}
-               for k, v in (p.get("readers") or {}).items()]
+    readers = [{"pc": k, "n": int(v.get("n") or 0), "t": v.get("t") or 0, "how": v.get("how", ""),
+                **({"self": True} if v.get("self") else {})} for k, v in (p.get("readers") or {}).items()]
     have = {first(r["pc"]).lower() for r in readers}
     for n in for_names(h) + ([str(h["holder"])] if h.get("holder") and not p else []):
         if first(n).lower() not in have:
@@ -316,8 +387,10 @@ def serve(h, state):
             have.add(first(n).lower())
     out = dict(h)
     holder = p.get("holder") if p else (str(h["holder"]) if h.get("holder") else None)
-    out.update(readers=readers, holder=holder, held=bool(p.get("held") or holder), gone=p.get("gone"),
-               prepared=not readers and not is_all(h), cannotRead=list(p.get("cannotRead") or []))
+    held = bool(p.get("held") or holder)
+    pinned = isinstance(h.get("pin"), dict) and not held     # out in the world until someone holds it (Build 3, part M)
+    out.update(readers=readers, holder=holder, held=held, gone=p.get("gone"), pinned=pinned,
+               prepared=not readers and not is_all(h) and not pinned, cannotRead=list(p.get("cannotRead") or []))
     return out
 
 
@@ -338,6 +411,8 @@ def status_text(files, journal=None, updated=None):
         parts = []
         if is_all(h):
             parts.append("for everyone")
+        if h.get("pinned"):
+            parts.append(f"pinned on \"{(h.get('pin') or {}).get('scene', '?')}\" for anyone to find")
         if h.get("holder"):
             parts.append(f"in {h['holder']}'s hands")
         elif h.get("gone"):

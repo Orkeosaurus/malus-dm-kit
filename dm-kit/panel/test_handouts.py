@@ -407,3 +407,75 @@ class Unreadable(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------- Build 3 (parts L and M): map handouts and papers pinned on a map ----------
+PIN = {"scene": "Old Toll Inn", "at": "notice board", "label": "Notice board"}
+
+
+class Build3(unittest.TestCase):
+    def test_pinned_is_not_prepared_and_has_no_holder(self):
+        f = files(bill={"id": "bill", "title": "Notice on the inn board", "text": "Reward.", "pin": PIN})
+        self.assertFalse(f["bill"]["prepared"])
+        self.assertTrue(f["bill"]["pinned"])
+        self.assertIsNone(f["bill"]["holder"])
+        self.assertFalse(f["letter"]["pinned"])
+
+    def test_a_player_reading_a_pin_becomes_a_reader_once(self):
+        h = {"id": "bill", "title": "Notice on the inn board", "text": "Reward.", "pin": PIN}
+        st = {"papers": {}}
+        fs = {"bill": HO.serve(h, st)}
+        facts = HO.read_pinned(st, "bill", "Miri Starling", fs, player="Sable", now=100)
+        self.assertEqual(facts, ['- Miri (Sable) read "Notice on the inn board" (pinned on "Old Toll Inn").'])
+        self.assertEqual(HO.read_pinned(st, "bill", "Miri", {"bill": HO.serve(h, st)}, player="Sable"), [])
+        served = HO.serve(h, st)
+        self.assertTrue(served["pinned"])
+        r = [x for x in served["readers"] if x["pc"] == "Miri"][0]
+        self.assertTrue(r["self"])
+        self.assertEqual(r["t"], 0)                    # nothing pops up: they opened it themselves
+
+    def test_handing_it_over_takes_the_pin_away(self):
+        h = {"id": "bill", "title": "Notice", "text": "Reward.", "pin": PIN}
+        st = {"papers": {}}
+        _, lines = HO.take_lines("> Handout for Gundrik: bill")
+        ok, _ = HO.carry_out(st, lines[0], {"bill": HO.serve(h, st)}, pcs=PCS, now=5)
+        self.assertTrue(ok)
+        served = HO.serve(h, st)
+        self.assertFalse(served["pinned"])
+        self.assertEqual(served["holder"], "Gundrik")
+        self.assertEqual(HO.read_pinned(st, "bill", "Miri", {"bill": served}), [])   # no pin any more
+
+    def test_a_pinned_paper_can_be_gone(self):
+        h = {"id": "bill", "title": "Notice", "text": "Reward.", "pin": PIN}
+        st = {"papers": {}}
+        _, lines = HO.take_lines("> Handout gone: bill, torn down by the watch")
+        ok, facts = HO.carry_out(st, lines[0], {"bill": HO.serve(h, st)}, pcs=PCS)
+        self.assertTrue(ok, facts)
+        self.assertFalse(HO.serve(h, st)["pinned"])
+
+    def test_a_map_paper_can_be_handed_over(self):
+        h = {"id": "sketch", "title": "A map on the back of a bill", "map": {"of": "The Reikland", "around": "Weissbruck"}}
+        st = {"papers": {}}
+        _, lines = HO.take_lines("> Handout for Miri: sketch")
+        ok, facts = HO.carry_out(st, lines[0], {"sketch": HO.serve(h, st)}, pcs=PCS)
+        self.assertTrue(ok, facts)
+
+    def test_problems_of_map_and_pin(self):
+        self.assertIsNone(HO.file_problem({"map": {"of": "The Reikland", "around": [40, 50], "miles": 30,
+                                                   "marks": [{"at": "Weissbruck", "label": "X"}], "look": "plain"}}))
+        self.assertIn("of", HO.file_problem({"map": {"around": "Weissbruck"}}))
+        self.assertIn("look", HO.file_problem({"map": {"of": "x", "look": "watercolour"}}))
+        self.assertIn("miles", HO.file_problem({"map": {"of": "x", "miles": -3}}))
+        self.assertIn("scene", HO.file_problem({"pin": {"at": [3, 4]}}))
+        self.assertIn("at", HO.file_problem({"pin": {"scene": "Inn", "at": [3]}}))
+        self.assertIsNone(HO.file_problem({"pin": {"scene": "Inn", "at": [3, 4.5]}}))
+        self.assertIn("style", HO.file_problem({"style": "scroll"}))
+        self.assertIn("hand", HO.file_problem({"style": "note", "hand": "shaky"}))
+        self.assertIn("rows", HO.file_problem({"style": "ledger", "rows": "12 bolts"}))
+        self.assertIsNone(HO.file_problem({"style": "ledger", "rows": [["12 bolts of cloth", "4 GC"]], "seal": "black"}))
+        self.assertIsNone(HO.file_problem({"seal": "icons/svg/skull.svg"}))
+        self.assertIn("seal", HO.file_problem({"seal": "purple"}))
+
+    def test_status_says_pinned(self):
+        h = HO.serve({"id": "bill", "title": "Notice", "text": "x", "pin": PIN}, {"papers": {}})
+        self.assertIn('pinned on "Old Toll Inn"', HO.status_text([h]))

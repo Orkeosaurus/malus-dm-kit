@@ -19,13 +19,20 @@
 // hears once which readers cannot read it. "notes" {PC: text} become a page "What <PC> noticed" only that PC's player
 // sees. The holder's player has "Show to..." and "Give to..." on the open paper: the table's GM window carries it out
 // (POST /handout-move) and the DM is told in its next digest. /papers lists a player's papers on their screen only.
+// Build 3 (parts K to N): more looks ("note", "bill", "ledger", "page"; "hand", "seal", "signed", "rows", "number"), drawn
+// with CSS, the system's Caslon Antique for print and two free handwriting fonts in fonts/; a "map" paper cut from a
+// travel map Dustin owns, drawn here on the table's window and saved under worlds/<world>/handouts/maps/ (never the DM
+// kit); a "pin" puts the paper on a scene as a map note anyone may open (a player who opens it is that PC reading it, and
+// the DM hears it once); "Read it to me" plays the paper's writing in the narrator's or the writer's voice, in the window
+// that asked and nowhere else (the table's window asks the bridge, POST /handout-voice).
 const BRIDGE = "http://127.0.0.1:30777";
 const FOLDER = "Handouts";
 // who plays which PC comes from Foundry (party.js), never from names in the code
 import { resolve as resolveParty, pcOf, gmPC, isPC, isTutorialCopy } from "./party.js";
 import { modeOfSpace, sceneSpace } from "./space.js";
 import { toTell, whereLine, coverText, receiveText, first, languageKey, canRead, unreadText, writing, spanned, noteName,
-  noteFolded, canPass, passTargets, giveAsk, papersOf, statusLine } from "./papers-view.js";
+  noteFolded, canPass, passTargets, giveAsk, papersOf, statusLine, handOf, sealOf, mapBox, markAt, mapFile, spotsOf, pinPoint,
+  pinnedLine, canHear } from "./papers-view.js";
 import { commonTongue } from "./common-tongue.js";
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 const OWN = () => CONST.DOCUMENT_OWNERSHIP_LEVELS;
@@ -36,7 +43,7 @@ const hash = (s) => { let h = 5381; for (const c of String(s)) h = ((h * 33) ^ c
 // the language a paper is written in, from Polyglot's list ({key, label}), or null for no reading rule (Build 2, part G)
 const polyglotOn = () => !!game.modules.get("polyglot")?.active;
 function langOf(h) {
-  if (h.poster) return null;                       // a picture with a face on it: never a reading rule
+  if (h.poster || h.map) return null;              // a picture with a face on it, or a map: never a reading rule
   return languageKey(h.language, { languages: game.polyglot?.provider?.languages ?? {}, common: polyglotOn() ? commonTongue() : "",
     recap: /(^|\s)recaps?$/i.test(String(h.folder ?? "").trim()) });   // "Recaps", the sandbox's "Sandbox recaps"
 }
@@ -76,24 +83,48 @@ function styled(h, key = "") {
   const w = (t) => spanned(t, key);
   const date = h.dateline ? `<div class="mh-dateline">${w(h.dateline)}</div>` : "";
   const seen = h.seen ? `<div class="mh-seen">${esc(h.seen)}</div>` : "";
+  // Build 3, part K: the hand, the signature and the wax seal (one of Foundry's own icons pressed into it)
+  const hand = handOf(style, h.hand);
+  const hc = hand ? ` mh-hand-${hand}` : "";
+  const sl = sealOf(h.seal);
+  const seal = sl ? `<div class="mh-seal mh-seal-${sl.wax}"><img class="mh-seal-icon" src="${esc(sl.icon)}" alt=""></div>` : "";
+  const signed = h.signed ? `<div class="mh-signed">${w(String(h.signed))}</div>` : "";
+  const body = h.text ? writing(h.text, key) : "";
   if (style === "broadsheet") {
     return `<div class="malus-handout malus-broadsheet">${seen}${h.masthead ? `<div class="mh-masthead">${w(h.masthead)}</div>` : ""}` +
       `<div class="mh-rule"></div>${date}${h.headline ? `<div class="mh-headline">${w(h.headline)}</div>` : ""}` +
-      `<div class="mh-columns">${writing(h.text, key)}</div><div class="mh-rule"></div></div>`;
+      `<div class="mh-columns">${body}</div><div class="mh-rule"></div>${signed}${seal}</div>`;
   }
   if (style === "chronicle") {
     return `<div class="malus-handout malus-chronicle">${seen}<div class="mh-title">${w(h.title)}</div>${date}` +
-      `<div class="mh-body">${writing(h.text, key)}</div></div>`;
+      `<div class="mh-body">${body}</div>${signed}${seal}</div>`;
   }
-  return `<div class="malus-handout">${seen}${date}${writing(h.text, key)}</div>`;
+  if (style === "note") return `<div class="malus-handout malus-note${hc}">${seen}${date}${body}${signed}${seal}</div>`;
+  if (style === "bill") {
+    return `<div class="malus-handout malus-bill">${seen}${h.headline ? `<div class="mh-headline">${w(h.headline)}</div>` : ""}` +
+      `<div class="mh-rule"></div>${date}<div class="mh-body">${body}</div><div class="mh-signline">${h.signed ? w(String(h.signed)) : ""}</div>${seal}</div>`;
+  }
+  if (style === "ledger") {
+    const rows = (Array.isArray(h.rows) ? h.rows : []).filter((r) => Array.isArray(r) && r.length);
+    const table = rows.length ? `<table class="mh-ledger-rows"><tbody>${rows.map((r) => `<tr>${r.map((c, i) =>
+      `<td${i === r.length - 1 && r.length > 1 ? ' class="mh-sum"' : ""}>${w(String(c ?? ""))}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "";
+    return `<div class="malus-handout malus-ledger">${seen}${date}${body ? `<div class="mh-body">${body}</div>` : ""}${table}${signed}${seal}</div>`;
+  }
+  if (style === "page") {
+    return `<div class="malus-handout malus-page">${seen}<div class="mh-body">${body}</div>` +
+      `${h.number != null && h.number !== "" ? `<div class="mh-pageno">${esc(String(h.number))}</div>` : ""}</div>`;
+  }
+  return `<div class="malus-handout${hc}">${seen}${date}${body}${signed}${seal}</div>`;
 }
+// a paper with writing on it: its text, or a ledger's rows
+const hasWriting = (h) => !!h.text || (String(h.style ?? "").toLowerCase() === "ledger" && Array.isArray(h.rows) && h.rows.length > 0);
 
 // the paper's own pages (never its notes, which keep their place when the paper is rebuilt)
 function pagesFor(h, lang = null) {
   const pages = [];
   if (h.src) pages.push({ name: h.title, type: "image", src: h.src, image: { caption: h.caption ?? "" }, sort: 100 });
   const ownTitle = ["chronicle", "broadsheet"].includes(String(h.style ?? "").toLowerCase());   // they print their own title
-  if (h.text) pages.push({ name: h.src ? "Text" : h.title, type: "text", sort: 200, ...(ownTitle ? { title: { show: false, level: 1 } } : {}),
+  if (hasWriting(h)) pages.push({ name: h.src ? "Text" : h.title, type: "text", sort: 200, ...(ownTitle ? { title: { show: false, level: 1 } } : {}),
     text: { content: styled(h, lang?.key ?? ""), format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML } });
   else if (h.seen) pages.push({ name: "What you see", type: "text", sort: 150,
     text: { content: `<div class="malus-handout"><div class="mh-seen">${esc(h.seen)}</div></div>`, format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML } });
@@ -164,20 +195,33 @@ async function sync(handouts) {
     if (h.error) { status[h.id] = `NOT SHARED, the file has a problem: ${h.error}`; continue; }
     const forAll = isAll([].concat(h.for ?? []).map(String));
     if (h.prepared) { status[h.id] = "prepared: no journal until a line hands it over."; continue; }
+    // a map handout (Build 3, part L): its picture is cut once per rev on this window, the first time it is handed over
+    if (h.map && !h.src) {
+      const was = game.journal.find((j) => j.getFlag("world", "handout")?.id === h.id)?.getFlag("world", "handout");
+      if (was?.mapRev === h.rev && was.mapSrc) h.src = was.mapSrc;
+      else {
+        try { h.src = await mapPicture(h); }
+        catch (e) { status[h.id] = `NOT SHARED: the map piece could not be made: ${String(e?.message ?? e)}`; continue; }
+      }
+    }
     // readers: the bridge's (an old file's "for" names among them, t 0); an older bridge sends none: "for" as before
     const readers = Array.isArray(h.readers) ? h.readers : [].concat(h.for ?? []).filter((n) => !isAll([String(n)])).map((pc) => ({ pc: String(pc), t: 0 }));
     const names = readers.map((r) => String(r.pc));
-    if (!h.title || (!forAll && !names.length) || !(h.src || h.text)) {
-      status[h.id] = 'NOT SHARED: needs "title", "for" (or a line handing it over) and an "image" or "text".'; continue;
+    const pinned = !!h.pinned;                       // out on a map for anyone to find (Build 3, part M)
+    if (!h.title || (!forAll && !names.length && !pinned) || !(h.src || hasWriting(h))) {
+      status[h.id] = 'NOT SHARED: needs "title", "for" (or a line handing it over) and an "image", "map" or "text".'; continue;
     }
     const all = forAll;
     const who = all ? [] : names.map(resolve);
-    const ownership = { default: all ? OWN().OBSERVER : OWN().NONE };
+    const ownership = { default: all || pinned ? OWN().OBSERVER : OWN().NONE };
     for (const r of who) if (r.user) ownership[r.user.id] = OWN().OBSERVER;
     const lang = langOf(h);
     const written = !!lang && !!h.src && h.written === true;        // a picture that is nothing but writing
     const paper = { holder: h.holder ?? null, held: !!h.held, gone: h.gone ?? null, readers: [...new Set(names.map(first))], all,
-      lang: lang && (h.text || written) ? { key: lang.key, label: lang.label } : null, written, title: h.title };
+      lang: lang && (hasWriting(h) || written) ? { key: lang.key, label: lang.label } : null, written, title: h.title,
+      // Build 3: pinned on a map; writing to read out; a map piece's picture for this rev
+      pinned, pinScene: pinned ? String(h.pin?.scene ?? "") : null, hasText: hasWriting(h),
+      ...(h.map ? { mapSrc: h.src, mapRev: h.rev } : {}) };
     const pages = pagesFor(h, lang);
     const body = hash(JSON.stringify(pages));                      // what the paper's own pages hold
 
@@ -200,8 +244,9 @@ async function sync(handouts) {
       await entry.update({ ownership: withDrops(entry, ownership) });   // a reader's user appeared or changed character
     }
 
-    // the old way, for an old file's "for" names and a paper for everyone: open it once for those logged in
-    const old = all ? [] : who.filter((r, i) => !readers[i].t);
+    // the old way, for an old file's "for" names and a paper for everyone: open it once for those logged in. A pinned
+    // paper pops up for nobody, and a reader who opened it from its pin opened it themselves ("self").
+    const old = all ? [] : who.filter((r, i) => !readers[i].t && !readers[i].self && !pinned);
     const shownTo = new Set(entry.getFlag("world", "handout")?.shownTo ?? []);
     const wantShow = h.show !== false;
     const online = all ? game.users.filter((u) => u.active && !u.isGM) : old.filter((r) => r.user?.active).map((r) => r.user);
@@ -230,6 +275,8 @@ async function sync(handouts) {
       await tell(user, entry, h, r);
       told[r.pc] = r.t;
     }
+    // the paper's marker on its map (Build 3, part M): put there while it is pinned, taken away once someone holds it
+    const pinSaid = await syncPin(entry, h).catch((e) => `the pin could not be put up: ${String(e?.message ?? e)}`);
     // what each reader noticed (Build 2, part H)
     const notes = await syncNotes(entry, h, names);
     for (const n of notes.waiting) waiting.push(n);
@@ -245,7 +292,9 @@ async function sync(handouts) {
     // a line for handouts\status.md, so the DM knows where it got to (the bridge adds the holder and readers)
     const shownNames = [...shownTo].map((id) => id.startsWith("gm:") ? "the GM screen" : game.users.get(id)?.name).filter(Boolean);
     const parts = [`journal "${entry.name}"`];
+    if (pinSaid) parts.push(pinSaid);
     if (all) parts.push("shared with everyone");
+    else if (pinned) parts.push("any player may open it from its pin");
     else {
       const ok = who.filter((r) => r.user || r.viaGM).map((r) => r.user ? `${r.label} as user ${r.user.name}` : `${r.label} on the GM login`);
       const nouser = who.filter((r) => !r.user && !r.viaGM).map((r) => r.label);
@@ -273,11 +322,17 @@ function onRender(app, el) {
   el = el instanceof HTMLElement ? el : el?.[0];
   const box = el?.querySelector?.(".window-content") ?? el;
   if (!box) return;
-  box.querySelectorAll(":scope > .mdm-paper-where, :scope > .mdm-paper-cover").forEach((x) => x.remove());
+  box.querySelectorAll(":scope > .mdm-paper-where, :scope > .mdm-paper-cover, :scope > .mdm-paper-hear").forEach((x) => x.remove());
   box.classList.remove("mdm-paper-covered");
   const viewerPC = pcOf(game.user)?.name ?? null;
   const claude = game.user.name === "Claude";
-  const line = whereLine(f, viewerPC);
+  const line = whereLine(f, viewerPC) ?? pinnedLine(f);
+  // a player who opens a pinned paper is that PC reading it (Build 3, part M): the table's window tells the bridge
+  if (f.pinned && !game.user.isGM && viewerPC && !(f.readers ?? []).some((r) => first(r).toLowerCase() === first(viewerPC).toLowerCase())
+    && !reported.has(`${f.id}:${first(viewerPC)}`)) {
+    reported.add(`${f.id}:${first(viewerPC)}`);
+    askTable("read", { id: f.id }).catch(() => reported.delete(`${f.id}:${first(viewerPC)}`));
+  }
   const pass = canPass({ claude, viewerPC, holder: f.holder, gone: f.gone });
   if (line || pass) {
     const d = document.createElement("div");
@@ -313,14 +368,16 @@ function onRender(app, el) {
     box.prepend(d);
   }
   const cover = coverText({ gm: game.user.isGM, claude: game.user.name === "Claude", gmPC: gmPC()?.name ?? null,
-    readers: f.readers, party: party(), all: !!f.all });
-  if (!cover || uncovered.has(app)) return;
+    readers: f.readers, party: party(), all: !!f.all || !!f.pinned });
+  const readable = canRead({ gm: game.user.isGM, key: f.lang?.key, literate: game.polyglot?.literateLanguages });
+  const hearBar = () => { if (canHear({ claude, hasText: f.hasText, all: !!f.all, covered: false, readable })) hearButton(box, entry, f); };
+  if (!cover || uncovered.has(app)) { hearBar(); return; }
   box.classList.add("mdm-paper-covered");                // every part of the paper hidden, however far it scrolls
   const c = document.createElement("div");
   c.className = "mdm-paper-cover";
   c.innerHTML = `<p><i class="fas fa-eye-slash"></i> ${esc(cover)}</p><p class="mdm-paper-cover-why">Covered on this screen, ` +
     `so someone playing from it does not read another character's paper.</p><button type="button"><i class="fas fa-eye"></i> Show</button>`;
-  c.querySelector("button").onclick = (ev) => { ev.preventDefault(); uncovered.add(app); c.remove(); box.classList.remove("mdm-paper-covered"); };
+  c.querySelector("button").onclick = (ev) => { ev.preventDefault(); uncovered.add(app); c.remove(); box.classList.remove("mdm-paper-covered"); hearBar(); };
   box.prepend(c);
   box.scrollTop = 0;
 }
@@ -344,6 +401,223 @@ function onChat(msg, el) {
     c.innerHTML = original;
     c.querySelectorAll(".mdm-paper-open").forEach((b) => { b.onclick = async (e) => { e.preventDefault(); (await fromUuid(b.dataset.uuid))?.sheet?.render(true); }; });
   };
+}
+
+// ---------- Build 3, part N: Read it to me ----------
+let hearing = null;                         // {sound, id, src}: the paper playing in this window, and only here
+const stopHearing = () => { try { hearing?.sound?.stop?.(); } catch { /* gone */ } hearing = null; document.querySelectorAll(".mdm-paper-hear button").forEach(resetHear); };
+const resetHear = (b) => { b.disabled = false; b.dataset.state = ""; b.innerHTML = '<i class="fas fa-volume-high"></i> Read it to me'; };
+function hearButton(box, entry, f) {
+  const d = document.createElement("div");
+  d.className = "mdm-paper-hear";
+  d.innerHTML = '<button type="button"></button><span class="mdm-paper-hear-why"></span>';
+  const b = d.querySelector("button"), why = d.querySelector("span");
+  resetHear(b);
+  if (hearing?.id === f.id) { b.dataset.state = "playing"; b.innerHTML = '<i class="fas fa-stop"></i> Stop'; }
+  b.onclick = (ev) => { ev.preventDefault(); hear(b, why, f).catch((e) => { why.textContent = String(e?.message ?? e); resetHear(b); }); };
+  const where = box.querySelector(":scope > .mdm-paper-where");
+  where ? where.after(d) : box.prepend(d);
+}
+// Never by itself: only a press. The clip is asked of the table's window, made once per paper and rev, and played here.
+async function hear(b, why, f) {
+  if (b.dataset.state === "playing") { stopHearing(); return; }
+  stopHearing();
+  why.textContent = "";
+  b.disabled = true; b.dataset.state = "asking"; b.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Finding the voice...';
+  let r = null;
+  for (let i = 0; i < 70; i++) {                         // a render takes a few seconds; give it two minutes at most
+    r = await askTable("voice", { id: f.id });
+    if (!r?.ok || !r.pending) break;
+    await new Promise((res) => setTimeout(res, 2000));
+  }
+  if (!r?.ok || !r.src) { resetHear(b); why.textContent = `No voice: ${r?.why ?? r?.text ?? "it did not come in time"}.`; lastHeard = { id: f.id, error: why.textContent }; return; }
+  const Helper = foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
+  const sound = await Helper.play({ src: r.src, volume: 0.9, autoplay: true, loop: false }, false);   // this window only
+  hearing = { sound, id: f.id, src: r.src };
+  lastHeard = { id: f.id, src: r.src, made: !!r.made };
+  b.disabled = false; b.dataset.state = "playing"; b.innerHTML = '<i class="fas fa-stop"></i> Stop';
+  try { sound?.addEventListener?.("end", () => { if (hearing?.sound === sound) stopHearing(); }); } catch { /* an older Sound */ }
+}
+let lastHeard = null;
+
+// ---------- asking the table's window (Build 3): a pinned paper read, a paper's voice ----------
+const asking = new Map();
+const reported = new Set();
+async function askTable(kind, q) {
+  if (!active()) return { ok: false, text: "No Gamemaster window is open." };
+  const ask = { rid: Math.random().toString(36).slice(2), kind, from: game.user.id, ...q };
+  if (tableWindow()) return answerTable(ask);
+  return new Promise((resolve) => {
+    const t = setTimeout(() => { asking.delete(ask.rid); resolve({ ok: false, text: "The Gamemaster window didn't answer" }); }, 15000);
+    asking.set(ask.rid, (r) => { clearTimeout(t); asking.delete(ask.rid); resolve(r); });
+    game.socket.emit(CHANNEL, { papersAsk: ask });
+  });
+}
+async function answerTable(q) {
+  const user = game.users.get(q.from);
+  if (!user) return { ok: false, text: "no such user" };
+  const call = async (path, body) => {
+    try {
+      return await (await fetch(BRIDGE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+    } catch { return { ok: false, why: "the DM isn't running (the bridge did not answer)" }; }
+  };
+  if (q.kind === "read") {
+    const pc = pcOf(user)?.name ?? null;
+    if (!pc || user.isGM) return { ok: false, text: "that login plays no character" };
+    const r = await call("/handout-read", { id: q.id, pc: first(pc), player: user.name });
+    if (r?.facts?.length) { again = true; tick(); }
+    return r;
+  }
+  if (q.kind === "voice") return call("/handout-voice", { id: q.id });
+  return { ok: false, text: "unknown ask" };
+}
+
+// ---------- Build 3, part L: a map piece cut from a travel map Dustin owns ----------
+const MAP_OUT = 1024;                        // the piece's size in pixels
+const PARCHMENT = "#e4d3a8", INK = "#2a1a0e";
+const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(`the map's picture would not load (${src})`)); i.src = src; });
+async function mapPicture(h) {
+  const T = globalThis.MalusTravel, G = T?.geo;
+  if (!T || !G) throw new Error("the travel maps are not loaded in this window");
+  const m = h.map ?? {}, space = String(h.id).startsWith("sandbox-") ? "sandbox" : "campaign";
+  const ch = await T.loadChain();
+  const hit = G.findMap(ch.maps, m.of);
+  if (!hit.map) throw new Error(hit.error ?? `"${m.of}" could be: ${(hit.choices ?? []).join(", ")}`);
+  const map = hit.map;
+  if (!Array.isArray(map.m)) throw new Error(`"${map.title}" is a town map; a map handout is cut from a travel map`);
+  const scene = await T.sceneForMap(map.id, space);
+  const lv = (() => { try { return scene?.initialLevel ?? scene?.levels?.contents?.[0] ?? null; } catch { return null; } })();
+  const src = lv?.background?.src ?? scene?.background?.src ?? (ch.cat ?? []).find((x) => x.id === map.id)?.art ?? null;
+  if (!src) throw new Error(`no picture for "${map.title}" yet (show it once with journey show)`);
+  if (!ch.mpp) throw new Error("the travel maps have no scale");
+  const point = async (at) => {
+    const r = await T.resolvePoint(space, at ?? "party", { map: map.id });
+    if (r.error) throw new Error(r.error);
+    const u = G.toMap(map, r.w);
+    if (!u) throw new Error(`"${at}" is not on "${map.title}"`);
+    return u;
+  };
+  const centre = await point(m.around ?? "party");
+  const miles = Number(m.miles) > 0 ? Number(m.miles) : 30, dw = miles / ch.mpp;
+  const w0 = G.toWorld(map, centre), u1 = G.toMap(map, [w0[0] + dw, w0[1]]);
+  const img = await loadImage(src);
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const box = mapBox({ u: centre, hx: Math.abs((u1?.[0] ?? centre[0]) - centre[0]), imgW: iw, imgH: ih });
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = MAP_OUT;
+  const g = cv.getContext("2d");
+  const sketch = String(m.look ?? "sketch").toLowerCase() !== "plain";
+  if (sketch) {
+    // drained of colour and tinted like ink on parchment, with soft edges
+    g.fillStyle = PARCHMENT; g.fillRect(0, 0, MAP_OUT, MAP_OUT);
+    g.filter = "grayscale(1) sepia(0.8) contrast(1.25) brightness(1.08)";
+    g.globalAlpha = 0.9;
+  }
+  g.drawImage(img, box.sx, box.sy, box.side, box.side, 0, 0, MAP_OUT, MAP_OUT);
+  g.filter = "none"; g.globalAlpha = 1;
+  if (sketch) {
+    g.globalCompositeOperation = "multiply"; g.fillStyle = "#dcc79a"; g.fillRect(0, 0, MAP_OUT, MAP_OUT);
+    g.globalCompositeOperation = "source-over";
+    const c = MAP_OUT / 2, rg = g.createRadialGradient(c, c, MAP_OUT * 0.3, c, c, MAP_OUT * 0.72);
+    rg.addColorStop(0, "rgba(228,211,168,0)"); rg.addColorStop(1, "rgba(228,211,168,1)");
+    g.fillStyle = rg; g.fillRect(0, 0, MAP_OUT, MAP_OUT);
+  }
+  // the marks: ink crosses with their labels in the rough hand
+  try { await document.fonts.load('40px "MalusHandRough"'); } catch { /* the fallback face */ }
+  for (const k of m.marks ?? []) {
+    const at = markAt(await point(k.at), box, { imgW: iw, imgH: ih, out: MAP_OUT });
+    if (!at) continue;
+    const [x, y] = at, r = 16;
+    g.strokeStyle = INK; g.lineWidth = 6; g.lineCap = "round";
+    g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke();
+    if (k.label) {
+      g.font = '44px "MalusHandRough", "CaslonAntique", serif'; g.fillStyle = INK; g.textBaseline = "middle";
+      g.fillText(String(k.label), Math.min(x + r + 10, MAP_OUT - g.measureText(String(k.label)).width - 8), y);
+    }
+  }
+  const blob = await new Promise((res) => cv.toBlob(res, "image/webp", 0.88));
+  if (!blob) throw new Error("the piece could not be saved as a picture");
+  const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+  const base = `worlds/${game.world.id}/handouts`, dir = `${base}/maps`;
+  for (const d of [base, dir]) { try { await FP.createDirectory("data", d, {}); } catch { /* there already */ } }
+  const name = mapFile(h.id, h.rev);
+  const up = await FP.upload("data", dir, new File([blob], name, { type: "image/webp" }), {}, { notify: false });
+  if (up === false || up?.status === "error") throw new Error(`the upload was refused (${up?.message ?? "no answer"})`);
+  return `${dir}/${name}?v=${String(h.rev ?? "")}`;
+}
+
+// ---------- Build 3, part M: a paper pinned on a map ----------
+const PIN_FLAG = "paperPin";               // a pin note's flag: {id, key, gone?}
+const isPin = (n) => { const f = (n?.document ?? n)?.getFlag?.("world", PIN_FLAG); return !!f && !f.gone; };
+const levelOf = (s) => { try { return s.initialLevel?.id ?? s.levels?.contents?.[0]?.id ?? null; } catch { return null; } };
+async function pinXY(scene, at) {
+  const d = scene.dimensions ?? {};
+  const dims = { sceneX: d.sceneX ?? 0, sceneY: d.sceneY ?? 0, size: d.size ?? scene.grid?.size ?? 100, distance: scene.grid?.distance ?? 2 };
+  if (Array.isArray(at)) return pinPoint(at, dims);
+  const m = game.macros.getName("Scene Maker");
+  if (!m) return { error: "no Scene Maker macro to find the spot" };
+  const args = { action: "where", place: scene.name };
+  return pinPoint(at, dims, spotsOf(String((await m.execute({ args, ...args })) ?? "")));
+}
+async function syncPin(entry, h) {
+  const mine = game.scenes.contents.flatMap((s) => s.notes.filter((n) => n.getFlag("world", PIN_FLAG)?.id === h.id && isPin(n)));
+  const takeDown = async (n) => n.update({ entryId: null, text: `${n.text ?? ""} (taken)`, "texture.tint": "#777777",
+    [`flags.world.${PIN_FLAG}.gone`]: true });       // kept, never deleted: it opens nothing now
+  if (!h.pinned) {
+    for (const n of mine) await takeDown(n);
+    return mine.length ? "its pin was taken down (someone holds it now)" : null;
+  }
+  const want = h.pin ?? {};
+  const scene = game.scenes.find((s) => s.name === want.scene) ?? game.scenes.find((s) => s.name.toLowerCase() === String(want.scene).toLowerCase());
+  if (!scene) return `NOT PINNED: no scene called "${want.scene}"`;
+  for (const n of mine.filter((n) => n.parent !== scene)) await takeDown(n);
+  const key = JSON.stringify([want.at, want.label ?? null]);
+  const have = mine.find((n) => n.parent === scene);
+  if (have && have.getFlag("world", PIN_FLAG)?.key === key && have.entryId === entry.id) return `pinned on "${scene.name}"`;
+  const pt = await pinXY(scene, want.at);
+  if (pt.error) return `NOT PINNED: ${pt.error}`;
+  const label = String(want.label ?? h.title);
+  const data = { x: pt.x, y: pt.y, entryId: entry.id, text: label, fontSize: 24, iconSize: 40, textAnchor: 1, global: true,
+    texture: { src: "icons/svg/book.svg", tint: "#e8d9b0" }, flags: { world: { [PIN_FLAG]: { id: h.id, key } } } };
+  const lv = levelOf(scene);
+  if (have) await have.update(data);
+  else await scene.createEmbeddedDocuments("Note", [lv ? { ...data, level: lv } : data]);
+  return `pinned on "${scene.name}"`;
+}
+// Foundry hides every map note behind each user's own "display notes" switch. A pinned paper must be seen and clicked
+// without anyone changing a setting, so while that switch is off the notes layer is shown here with only the paper
+// pins on it (the other notes stay hidden, as the switch has them). Nothing is saved: it is this window's display only.
+function pinsShow() {
+  const layer = canvas?.notes;
+  if (!layer?.objects || !canvas.ready) return;
+  let toggled = false;
+  try { toggled = game.settings.get("core", "notesDisplayToggle"); } catch { /* none */ }
+  if (layer.active || toggled) return;
+  const pins = layer.placeables.filter(isPin);
+  if (!pins.length) return;
+  layer.objects.visible = true;
+  layer.interactiveChildren = true;
+  for (const n of layer.placeables) if (!isPin(n)) n.visible = false;
+}
+function pinsInit() {
+  Hooks.on("canvasReady", () => {
+    const L = canvas.notes;
+    if (L && !L._mdmPins) {
+      const off = L._deactivate.bind(L);
+      L._deactivate = (...a) => { const r = off(...a); pinsShow(); return r; };
+      L._mdmPins = true;
+    }
+    setTimeout(pinsShow, 300);
+  });
+  Hooks.on("refreshNote", (n) => {
+    if (!isPin(n) && canvas.notes?.objects?.visible && !canvas.notes.active) {
+      let toggled = false;
+      try { toggled = game.settings.get("core", "notesDisplayToggle"); } catch { /* none */ }
+      if (!toggled) n.visible = false;
+    }
+  });
+  for (const hk of ["createNote", "updateNote", "deleteNote"]) Hooks.on(hk, () => setTimeout(pinsShow, 200));
+  Hooks.on("clientSettingChanged", (k) => { if (String(k).endsWith("notesDisplayToggle")) setTimeout(pinsShow, 100); });
 }
 
 // ---------- Build 2, part I: the holder shows or gives the paper ----------
@@ -437,7 +711,7 @@ export const papersStatusLine = (sandbox = false) => statusLine(journalPapers(),
 
 // ---------- the PC step's test (dm-kit/build-test/handouts/test-handouts.mjs): what a window shows of a paper ----------
 const CHANNEL = "module.malus-narrator";
-export const BUILD = 3;                    // the test checks it runs this build
+export const BUILD = 4;                    // the test checks it runs this build (4: Build 3's looks, maps, pins, voice)
 const opened = new Set();                  // journal ids this window opened by itself (sync), for the test
 const tableWindow = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const RUNS = {
@@ -459,6 +733,12 @@ const RUNS = {
       unread: el?.querySelector(".mdm-paper-unread-why")?.textContent ?? null,
       pass: !!el?.querySelector(".mdm-paper-pass"),
       notes: entry.pages.filter((pg) => isNote(pg) && pg.testUserPermission(game.user, "OBSERVER")).map((pg) => pg.name),
+      // Build 3: the look and its parts, the map piece, the Read button
+      looks: [...(el?.querySelectorAll(".malus-handout") ?? [])].map((x) => x.className),
+      fonts: [...(el?.querySelectorAll(".malus-handout") ?? [])].map((x) => getComputedStyle(x).fontFamily),
+      seal: !!el?.querySelector(".mh-seal img"), rows: el?.querySelectorAll(".mh-ledger-rows tr").length ?? 0,
+      images: [...(el?.querySelectorAll("img") ?? [])].map((i) => i.getAttribute("src")).filter((s) => !/^icons\//.test(s ?? "")),
+      hear: !!el?.querySelector(".mdm-paper-hear button"),
       foldedNotes: el?.querySelector(".mdm-paper-notefold")?.textContent?.trim() ?? null });
     const before = read();
     let after = null;
@@ -492,6 +772,46 @@ const RUNS = {
       return { name: n, pc: r.pc ?? null, actor: a?.name ?? null, literate: lit, error: err };
     }) }),
   reads: () => ({ user: game.user.name, literate: [...(game.polyglot?.literateLanguages ?? [])], known: [...(game.polyglot?.knownLanguages ?? [])] }),
+  // Build 3: the handwriting fonts loaded in this window; the pins this window shows on its map and opening one by a
+  // double-click, as a person would; "Read it to me" pressed on an open paper; what this window is playing
+  fonts: async () => {
+    for (const f of ['24px "MalusHandNeat"', '24px "MalusHandRough"', '20px "CaslonAntique"']) { try { await document.fonts.load(f); } catch { /* none */ } }
+    return { user: game.user.name, neat: document.fonts.check('24px "MalusHandNeat"'), rough: document.fonts.check('24px "MalusHandRough"'),
+      caslon: document.fonts.check('20px "CaslonAntique"') };
+  },
+  pins: async ({ scene, open }) => {
+    const s = game.scenes.find((x) => x.name === scene);
+    if (s && canvas.scene?.id !== s.id) { await s.view(); await new Promise((r) => setTimeout(r, 3000)); }
+    pinsShow();
+    const L = canvas.notes, toggled = (() => { try { return game.settings.get("core", "notesDisplayToggle"); } catch { return null; } })();
+    const pins = (L?.placeables ?? []).filter(isPin).map((n) => ({ id: n.document.id, paper: n.document.getFlag("world", PIN_FLAG).id,
+      text: n.document.text, visible: !!n.visible, worldVisible: !!n.worldVisible, canView: !!n._canView?.(game.user) }));
+    const others = (L?.placeables ?? []).filter((n) => !isPin(n)).map((n) => ({ text: n.document.text, visible: !!n.visible }));
+    let opened = null;
+    if (open) {
+      const n = (L?.placeables ?? []).find((x) => isPin(x) && x.document.getFlag("world", PIN_FLAG).id === open);
+      if (n) { n._onClickLeft2(new PointerEvent("pointerdown")); await new Promise((r) => setTimeout(r, 1500)); }
+      opened = [...(foundry.applications.instances?.values?.() ?? [])].some((a) => a.document?.getFlag?.("world", "handout")?.id === open && a.rendered);
+    }
+    return { user: game.user.name, scene: canvas.scene?.name ?? null, toggled, layerShown: !!L?.objects?.visible, clickable: !!L?.interactiveChildren, pins, others, opened };
+  },
+  hear: async ({ uuid, stop }) => {
+    const entry = await fromUuid(uuid);
+    if (!entry) return { error: "no such journal" };
+    await entry.sheet.render(true);
+    await new Promise((r) => setTimeout(r, 800));
+    const el = entry.sheet.element instanceof HTMLElement ? entry.sheet.element : entry.sheet.element?.[0];
+    const b = el?.querySelector(".mdm-paper-hear button");
+    if (!b) return { user: game.user.name, button: false };
+    lastHeard = null;
+    b.click();
+    for (let i = 0; i < 70 && !lastHeard; i++) await new Promise((r) => setTimeout(r, 2000));
+    const out = { user: game.user.name, button: true, heard: lastHeard, playing: hearing?.src ?? null };
+    if (stop) stopHearing();
+    return out;
+  },
+  playing: () => ({ user: game.user.name, playing: hearing?.src ?? null,
+    sounds: [...(game.audio?.playing?.values?.() ?? [])].map((s) => String(s.src)).filter((s) => s.includes("/paper-")) }),
 };
 const asked = new Map();
 export async function ask(run, args, who = "table") {   // who: "table" (the table's GM window) or a user id
@@ -531,6 +851,7 @@ async function tick() {
   busy = false;
 }
 
+const font = (f) => { try { return foundry.utils.getRoute(`modules/malus-narrator/fonts/${f}`); } catch { return `modules/malus-narrator/fonts/${f}`; } };
 export function initHandouts() {
   const css = document.createElement("style");
   css.textContent = `.malus-handout{background:#ead7b0;color:#2a1f14;padding:18px 22px;border:1px solid #7a6440;
@@ -564,13 +885,46 @@ export function initHandouts() {
     .malus-handout.mh-note{background:#f1e6cc;font-size:15px}
     .mdm-paper-unreadable img{filter:blur(7px) sepia(.4);pointer-events:none}
     .mdm-paper-unread-why{font-style:italic;text-align:center;margin:6px 0}
-    .mdm-papers{list-style:none;padding:0;margin:0 0 8px}.mdm-papers li{margin:2px 0}.mdm-papers a{cursor:pointer}`;
+    .mdm-papers{list-style:none;padding:0;margin:0 0 8px}.mdm-papers li{margin:2px 0}.mdm-papers a{cursor:pointer}
+    @font-face{font-family:"MalusHandNeat";src:url("${font("pinyon-script.woff2")}") format("woff2");font-display:swap}
+    @font-face{font-family:"MalusHandRough";src:url("${font("caveat-brush.woff2")}") format("woff2");font-display:swap}
+    .malus-broadsheet,.malus-bill,.malus-page{font-family:"CaslonAntique",var(--font-serif,Georgia),serif}
+    .malus-handout.mh-hand-neat{font-family:"MalusHandNeat","CaslonAntique",serif;font-size:25px;line-height:1.3}
+    .malus-handout.mh-hand-rough{font-family:"MalusHandRough","CaslonAntique",serif;font-size:22px;line-height:1.3}
+    .malus-handout:is(.mh-hand-neat,.mh-hand-rough) :is(.mh-dateline,.mh-seen){font-family:"CaslonAntique",serif;font-size:14px}
+    .malus-note{background:#e9dcbc;max-width:540px;margin:12px auto;padding:28px 30px;transform:rotate(-1.3deg);
+      clip-path:polygon(0 3%,9% 0,24% 2%,40% 0,58% 3%,77% 0,93% 2%,100% 0,98% 34%,100% 66%,98% 100%,79% 97%,61% 100%,42% 97%,22% 100%,6% 97%,0 100%,2% 63%,0 31%)}
+    .malus-bill{background:#efe5cc;text-align:center;border:3px double #2a1f14;padding:22px 28px}
+    .malus-bill .mh-headline{font-size:46px;line-height:1;text-transform:uppercase;letter-spacing:2px;margin:0 0 6px}
+    .malus-bill .mh-rule{border-top:2px solid #2a1f14;margin:8px 18% 14px}
+    .malus-bill .mh-body{font-size:18px}
+    .malus-bill .mh-signline{border-top:1px solid #2a1f14;width:45%;min-height:1.5em;margin:26px 0 0 auto;padding-top:4px;font-style:italic;text-align:center}
+    .malus-ledger{background:#f1e8d2 repeating-linear-gradient(transparent 0 29px,#8fa6bf55 29px 30px);border-left:3px double #a33a2a}
+    .malus-ledger .mh-body{font-family:"MalusHandNeat","CaslonAntique",serif;font-size:22px;margin:0 0 6px}
+    .mh-ledger-rows{width:100%;border-collapse:collapse;border:none;background:none;font-family:"MalusHandNeat","CaslonAntique",serif;font-size:22px}
+    .mh-ledger-rows td{border:none;border-bottom:1px solid #8fa6bf88;padding:2px 6px;background:none}
+    .mh-ledger-rows td.mh-sum{text-align:right;white-space:nowrap;border-left:1px solid #a33a2a88;width:22%}
+    .malus-page{background:#f4ecd8;font-size:17px;padding:26px 34px;box-shadow:inset 0 0 50px #8a6a3a44}
+    .malus-page .mh-body>p:first-child::first-letter{float:left;font-size:3.6em;line-height:.8;padding:5px 7px 0 0;color:#6b1e10}
+    .malus-page .mh-pageno{text-align:center;font-size:14px;margin-top:12px;color:#5a4630}
+    .mh-signed{text-align:right;margin:10px 0 0;font-style:italic}
+    .mh-seal{width:66px;height:66px;border-radius:50%;margin:16px auto 0;display:flex;align-items:center;justify-content:center;
+      box-shadow:inset -4px -5px 8px #0007,inset 3px 3px 6px #fff4,1px 2px 4px #0006}
+    .mh-seal-red{background:radial-gradient(circle at 35% 35%,#c0392b,#7a1610)}
+    .mh-seal-black{background:radial-gradient(circle at 35% 35%,#4a4542,#111)}
+    .mh-seal-green{background:radial-gradient(circle at 35% 35%,#4f7a45,#1c3a1a)}
+    .malus-handout img.mh-seal-icon{width:40px;height:40px;border:none;margin:0;opacity:.5;filter:brightness(.2) drop-shadow(1px 1px 0 #fff6)}
+    .mdm-paper-hear{display:flex;align-items:center;gap:8px;margin:0 0 6px}.mdm-paper-hear button{width:auto;padding:0 12px;line-height:24px}
+    .mdm-paper-hear-why{font-style:italic;font-size:13px}`;
   document.head.appendChild(css);
   setInterval(tick, 4000);
   tick();
   for (const hook of ["userConnected", "createUser", "updateUser"]) Hooks.on(hook, () => setTimeout(tick, 500));
   Hooks.on("renderJournalEntrySheet", onRender);
-  Hooks.on("closeJournalEntrySheet", (app) => { uncovered.delete(app); unfolded.delete(app); });
+  Hooks.on("closeJournalEntrySheet", (app) => { uncovered.delete(app); unfolded.delete(app);
+    if (hearing && app?.document?.getFlag?.("world", "handout")?.id === hearing.id) stopHearing(); });   // closing it stops the voice
+  pinsInit();
+  for (const f of ['24px "MalusHandNeat"', '24px "MalusHandRough"']) document.fonts.load(f).catch(() => {});
   Hooks.on("renderChatMessageHTML", onChat);
   game.socket.on(CHANNEL, async (msg) => {
     if (msg?.papersMove && tableWindow()) {           // a player's Show or Give (Build 2, part I)
@@ -578,6 +932,11 @@ export function initHandouts() {
       game.socket.emit(CHANNEL, { papersMoved: { rid: msg.papersMove.rid, to: msg.papersMove.from, ...r } });
     }
     if (msg?.papersMoved?.to === game.user.id) moving.get(msg.papersMoved.rid)?.(msg.papersMoved);
+    if (msg?.papersAsk && tableWindow()) {            // a pinned paper read, a paper's voice (Build 3)
+      const r = await answerTable(msg.papersAsk).catch((e) => ({ ok: false, text: String(e?.message ?? e) }));
+      game.socket.emit(CHANNEL, { papersAnswer: { rid: msg.papersAsk.rid, to: msg.papersAsk.from, ...r } });
+    }
+    if (msg?.papersAnswer?.to === game.user.id) asking.get(msg.papersAnswer.rid)?.(msg.papersAnswer);
     if (msg?.papersTest) onAsk(msg.papersTest);
     if (msg?.papersTestReply?.to === game.user.id) asked.get(msg.papersTestReply.id)?.(msg.papersTestReply);
   });

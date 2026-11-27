@@ -115,3 +115,74 @@ export function statusLine(papers, sandbox = false) {
   return "Papers: " + [...by].map(([pc, ts]) => `${pc} holds ${ts.length}: ${ts.map((t) => `"${t}"`).join(", ")}`).join("; ") + ".";
 }
 
+
+// ---------- Build 3, part K: looks ----------
+export const PRINTED = new Set(["bill", "page", "broadsheet"]);
+// The hand a paper is written in: "neat" or "rough" for a letter or a note (a letter neat, a note rough by default);
+// none for print and the old looks (chronicle, broadsheet), which keep their own faces.
+export function handOf(style, hand) {
+  const s = String(style ?? "letter").trim().toLowerCase(), h = String(hand ?? "").trim().toLowerCase();
+  if (s !== "letter" && s !== "note") return null;
+  return h === "neat" || h === "rough" ? h : s === "note" ? "rough" : "neat";
+}
+// A wax seal: {wax: red | black | green, icon: a Foundry icon path} or null. A colour alone gets Foundry's castle.
+export const SEAL_ICON = "icons/svg/castle.svg";
+export function sealOf(seal) {
+  const s = String(seal ?? "").trim();
+  if (!s) return null;
+  if (/^(red|black|green)$/i.test(s)) return { wax: s.toLowerCase(), icon: SEAL_ICON };
+  if (/^(icons|systems|modules|worlds)\/\S+\.(svg|webp|png)$/i.test(s)) return { wax: "red", icon: s };
+  return null;
+}
+
+// ---------- Build 3, part L: a map handout cut from a travel map ----------
+// The square to cut from the map's picture (pixels): centred on u ([x, y] per cent), half as wide as hx per cent of the
+// picture's width (the paper's "miles"), kept inside the picture and no smaller than 64 pixels.
+export function mapBox({ u, hx, imgW, imgH }) {
+  const half = Math.max(32, Math.min(Math.abs(Number(hx) || 0) / 100 * imgW, imgW / 2, imgH / 2));
+  const side = Math.round(half * 2);
+  const cx = Number(u?.[0]) / 100 * imgW, cy = Number(u?.[1]) / 100 * imgH;
+  const sx = Math.round(Math.min(Math.max(cx - half, 0), imgW - side)), sy = Math.round(Math.min(Math.max(cy - half, 0), imgH - side));
+  return { sx, sy, side };
+}
+// Where a mark at u (per cent of the picture) falls on the cut piece drawn out pixels wide, or null when outside it.
+export function markAt(u, box, { imgW, imgH, out }) {
+  const x = (Number(u?.[0]) / 100 * imgW - box.sx) / box.side * out, y = (Number(u?.[1]) / 100 * imgH - box.sy) / box.side * out;
+  return x >= 0 && y >= 0 && x <= out && y <= out ? [Math.round(x), Math.round(y)] : null;
+}
+// The picture's file for a paper and its rev, under the world's own folder (never the DM kit's).
+export const mapFile = (id, rev) => `${String(id).replace(/[^\w-]/g, "-")}-${String(rev ?? "0").replace(/[^\w-]/g, "")}.webp`;
+
+// ---------- Build 3, part M: a paper pinned on a map ----------
+// The Scene Maker's where answer: its named ways in and spots with their yards, {name (lower case): [x, y]}.
+export function spotsOf(whereText) {
+  const out = {};
+  for (const line of String(whereText ?? "").split("\n")) {
+    const m = /^(Ways in|Spots):\s*(.*)$/.exec(line.trim());
+    if (!m) continue;
+    for (const hit of m[2].matchAll(/([^,;]+?)\s*\[(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)\]/g)) {
+      out[lc(hit[1])] = [Number(hit[2]), Number(hit[3])];
+    }
+  }
+  return out;
+}
+// The pin's point on the scene (canvas pixels): at is [x, y] yards from the map's top-left or a spot's name.
+// d: {sceneX, sceneY, size, distance} (grid size in pixels and yards per grid square).
+export function pinPoint(at, d, spots = {}) {
+  const per = (Number(d?.size) || 100) / (Number(d?.distance) || 2);       // pixels per yard
+  let yd = Array.isArray(at) ? at.map(Number) : null;
+  if (!yd) {
+    const k = lc(at), keys = Object.keys(spots);
+    const hit = keys.find((n) => n === k) ?? keys.find((n) => n.startsWith(k)) ?? keys.find((n) => n.includes(k));
+    if (!hit) return { error: `no spot or way in called "${at}" on that map (${keys.join(", ") || "it has none named"})` };
+    yd = spots[hit];
+  }
+  if (yd.length !== 2 || yd.some((v) => !Number.isFinite(v))) return { error: "the pin needs [x, y] yards" };
+  return { x: Math.round((Number(d?.sceneX) || 0) + yd[0] * per), y: Math.round((Number(d?.sceneY) || 0) + yd[1] * per) };
+}
+export const pinnedLine = (paper) => (paper?.pinned && !paper.holder ? `Pinned up on "${paper.pinScene ?? "the map"}" for anyone to see` : null);
+
+// ---------- Build 3, part N: Read it to me ----------
+// The button is drawn for a viewer who can read a text paper: never on a covered or scrambled paper, a picture or a
+// map, a recap or a paper for everyone, and never on the hidden Claude login.
+export const canHear = ({ claude, hasText, all, covered, readable }) => !claude && !!hasText && !all && !covered && !!readable;

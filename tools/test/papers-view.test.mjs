@@ -109,3 +109,58 @@ test("/papers and the status line", () => {
   assert.equal(statusLine(ps), 'Papers: Miri holds 2: "A", "E"; Gundrik holds 1: "B".');
   assert.equal(statusLine([{ title: "C", holder: null, readers: ["Miri"] }]), null);
 });
+
+// ---------- Build 3 ----------
+const B3 = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/papers-view.js")).href);
+
+test("the hand: a letter neat, a note rough, print none", () => {
+  assert.equal(B3.handOf("letter"), "neat");
+  assert.equal(B3.handOf(undefined), "neat");
+  assert.equal(B3.handOf("note"), "rough");
+  assert.equal(B3.handOf("letter", "rough"), "rough");
+  assert.equal(B3.handOf("note", "neat"), "neat");
+  assert.equal(B3.handOf("bill", "rough"), null);
+  assert.equal(B3.handOf("chronicle"), null);
+});
+
+test("a seal: a colour gets Foundry's castle, an icon path red wax", () => {
+  assert.deepEqual(B3.sealOf("black"), { wax: "black", icon: "icons/svg/castle.svg" });
+  assert.deepEqual(B3.sealOf("icons/svg/skull.svg"), { wax: "red", icon: "icons/svg/skull.svg" });
+  assert.equal(B3.sealOf("purple"), null);
+  assert.equal(B3.sealOf(""), null);
+});
+
+test("a map piece is a square cut inside the picture, marks fall on it", () => {
+  const box = B3.mapBox({ u: [50, 50], hx: 10, imgW: 4000, imgH: 3000 });
+  assert.deepEqual(box, { sx: 1600, sy: 1100, side: 800 });
+  const edge = B3.mapBox({ u: [1, 99], hx: 10, imgW: 4000, imgH: 3000 });
+  assert.deepEqual(edge, { sx: 0, sy: 2200, side: 800 }, "kept inside");
+  const huge = B3.mapBox({ u: [50, 50], hx: 90, imgW: 4000, imgH: 3000 });
+  assert.equal(huge.side, 3000, "no bigger than the picture");
+  assert.deepEqual(B3.markAt([50, 50], box, { imgW: 4000, imgH: 3000, out: 1000 }), [500, 500]);
+  assert.equal(B3.markAt([90, 50], box, { imgW: 4000, imgH: 3000, out: 1000 }), null, "outside the piece");
+  assert.equal(B3.mapFile("sandbox-sketch", "ab12"), "sandbox-sketch-ab12.webp");
+});
+
+test("a pin: yards or a named spot from the Scene Maker's where", () => {
+  const where = '"Old Toll Inn": 40 × 30 yards (x: y)\nWays in: front door [20, 29], yard gate [39, 15]\nRooms: taproom\nSpots: notice board [12, 3] (wall; 1 of 1 free), bar [8, 10]\nTokens (yards from top-left): none';
+  const spots = B3.spotsOf(where);
+  assert.deepEqual(spots, { "front door": [20, 29], "yard gate": [39, 15], "notice board": [12, 3], "bar": [8, 10] });
+  const d = { sceneX: 500, sceneY: 400, size: 100, distance: 2 };
+  assert.deepEqual(B3.pinPoint("Notice board", d, spots), { x: 1100, y: 550 });
+  assert.deepEqual(B3.pinPoint([2, 4], d, spots), { x: 600, y: 600 });
+  assert.deepEqual(B3.pinPoint("notice", d, spots), { x: 1100, y: 550 }, "a start of a name");
+  assert.match(B3.pinPoint("well", d, spots).error, /no spot or way in called "well"/);
+  assert.equal(B3.pinnedLine({ pinned: true, pinScene: "Old Toll Inn" }), 'Pinned up on "Old Toll Inn" for anyone to see');
+  assert.equal(B3.pinnedLine({ pinned: true, holder: "Miri" }), null);
+});
+
+test("Read it to me only for a reader of a text paper", () => {
+  const ok = { claude: false, hasText: true, all: false, covered: false, readable: true };
+  assert.equal(B3.canHear(ok), true);
+  assert.equal(B3.canHear({ ...ok, readable: false }), false, "scrambled");
+  assert.equal(B3.canHear({ ...ok, covered: true }), false, "covered");
+  assert.equal(B3.canHear({ ...ok, hasText: false }), false, "a picture");
+  assert.equal(B3.canHear({ ...ok, all: true }), false, "a recap");
+  assert.equal(B3.canHear({ ...ok, claude: true }), false);
+});
