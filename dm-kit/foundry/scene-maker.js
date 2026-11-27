@@ -101,9 +101,14 @@ const STOP = new Set(["a", "an", "the", "of", "in", "on", "at", "with", "and", "
 // as the centre, so their canopy, shadow and floor tiles would sit half their size up and left. A copy moves them back.
 const TOP_LEFT_TILE_PACKAGES = new Set(["racoozes-free-battlemaps"]);
 const MAKER_SIGN = /racooze-sign/i;          // the map maker's sign tile: hidden on a copy (the art itself is never changed)
-// outdoor copies get Foundry's global light while the scene's darkness is at most this: full daylight only.
-// Dawn, dusk and night (and a night-art map, darkness 0.3) stay dark beyond each token's vision and the lights.
-const DAYLIGHT_MAX = 0.25;
+// every place above ground gets Foundry's global light while the scene's darkness is at most this, so it reaches
+// night (0.85 outdoors, 0.6 indoors): by the book a PC without Night Vision still sees by moon, stars or light through
+// the shutters, only worse (Core p. 141 Night Vision needs "at least a faint source of light (such as starlight,
+// moonlight...)" and sees clearly 20 yards; darkness costs -20 in close combat, -30 shooting, p. 161: the DM's, in
+// words). The map shows it dimmer as the darkness rises. Only total darkness (1: underground, a lightless cellar) is
+// lit by carried and set lights alone. Dustin's house ruling 2026-11-27 ("even if its night a player should be able to
+// see somewhat", then yes to: without Night Vision you see as far as the land allows by moon or stars, but dimly).
+const DAYLIGHT_MAX = 0.9;
 
 // ---------- catalogue ----------
 async function catalogue() {
@@ -438,11 +443,11 @@ function sceneFor(name) {
 }
 const recOf = (cat, scene) => entryById(cat, scene?.getFlag("world", FLAG)?.map ?? "") ?? scene?.getFlag("world", FLAG)?.rec ?? null;
 
-// Daylight (Foundry's global light up to DAYLIGHT_MAX darkness) on every ready map but an underground one: a building
-// by day is lit by its windows, so a PC with no Night Vision sees the room, not only the circles of its lamps. At night
-// and at dusk the darkness passes DAYLIGHT_MAX and the map's own lights are all there is. Underground (crypt, sewers,
-// a made cave) stays dark at every hour. Lambert, a human, saw nothing in the sandbox inn twice (2026-11-20, 11-27)
-// while the dwarf and the elf saw by their Night Vision: indoor maps used to get no daylight at all.
+// Daylight and faint light (Foundry's global light up to DAYLIGHT_MAX darkness) on every ready map but an underground
+// one: by day a building is lit by its windows, by night moon, stars and cracks in the shutters still show the room,
+// dimly. Underground (crypt, sewers, a made cave) is darkness 1 at every hour: only carried and set lights. Lambert, a
+// human, saw nothing in the sandbox inn twice (2026-11-20, 11-27) while the dwarf and the elf saw by their Night
+// Vision: indoor maps used to get no global light at all, and outdoor ones lost it at dusk.
 function daylit(rec) { return !!rec && !rec.underground; }
 
 function darknessFor(rec, part, wantIndoor) {

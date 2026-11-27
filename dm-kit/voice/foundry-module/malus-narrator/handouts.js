@@ -45,6 +45,10 @@ function literateOf(actor) {
   try { return game.polyglot?.provider?.getUserLanguages?.(actor)?.[1] ?? null; } catch { return null; }
 }
 
+// a PC's actor from its name (resolveParty gives the name): the party's own, not a tutorial copy
+const actorOf = (pcName) => !pcName ? null : game.actors.find((a) => a.name === pcName && a.type === "character" && !isTutorialCopy(a))
+  ?? game.actors.getName(pcName) ?? null;
+
 const isAll = (names) => names.some((n) => /^(all|everyone|party)$/i.test(n));
 
 // who a recipient name (a PC's name or first name, or a player's login) means. The player login
@@ -234,7 +238,7 @@ async function sync(handouts) {
     for (const n of notes.waiting) waiting.push(n);
     // who cannot read it (Build 2, part G): told to the DM once per paper and PC, by the bridge
     if (paper.lang && !all) {
-      const cannot = names.filter((n) => { const a = resolve(n).pc; const lit = a ? literateOf(a) : null; return lit && !lit.has(paper.lang.key); });
+      const cannot = names.filter((n) => { const a = actorOf(resolve(n).pc); const lit = a ? literateOf(a) : null; return lit && !lit.has(paper.lang.key); });
       if (cannot.length) unreadable[h.id] = { pcs: cannot.map(first), title: h.title, language: paper.lang.label };
     }
     const before = entry.getFlag("world", "handout") ?? {};

@@ -42,3 +42,9 @@ automatically.
   write (if appropriate) all of the Languages you can speak."). Every character speaks the common
   tongue (Reikspiel) and their native tongue (Core p. 124). Someone who cannot read a paper may
   have it read to them by someone who can.
+- Seeing at night (Dustin's house ruling, 2026-11-27; the Core says nothing of sight without Night
+  Vision): under moon or stars, anyone without Night Vision, of any species, sees as far as the land
+  allows, but dimly, with the book's darkness costs (Perception and Stealth by how dark; close combat
+  in darkness -20, shooting -30, Core p. 161). Night Vision (Core p. 141) sees clearly out to 20
+  yards a level and stretches every light 20 yards a level further. Total darkness (underground, a
+  sealed room, no moon or stars) needs a light for everyone.
