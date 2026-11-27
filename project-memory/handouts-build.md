@@ -18,4 +18,8 @@ section "Build 1: choices made in the build" at its end).
 - Pieces: dm-kit/panel/handouts.py (lines, papers.json, status), bridge.py (_take_handouts in _take_whispers,
   POST /handout-line), malus-narrator/handouts.js + papers-view.js, tools/book-handouts.mjs, book-handouts.json
   (16 pictures: EiS 12, Middenheim 4).
-- Builds 2 and 3 not started.
+- Build 2 (thread "Build handouts Build 2", 2026-11-26): BUILT on branch claude/project-thread-2xc57x (5a49d68),
+  NOT on main yet; it waits for the PC queue (do-lines B2, NPC movement, DM in chat B2, then it), rebases after DM in
+  chat B2, pushes, then its PC step: `node dm-kit/build-test/handouts/test-reading.mjs` (checks 10-16, needs Sable's
+  login too). After it, tell the Haiku rolls B2 thread the PC is free. What it is: brief's "Build 2: choices made".
+- Build 3 not started.

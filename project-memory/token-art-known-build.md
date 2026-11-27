@@ -37,3 +37,5 @@ Build 2 PASSED 2026-11-26 at dac7aff (contains f5ceaba; 41/41, `--cleanup` done,
 **GitHub issue #42 (2026-11-21):** the uncarded-cast follow-up. Answered 2026-11-21, PASSED and live 2026-11-24 at 20e5767 (#42 closed): see [[no-question-marks]]. Build 2 stays on #22.
 
 PC-step note: `git ls-remote` lists only branch tips; check a commit with `git log` / `merge-base --is-ancestor`.
+
+Creature fix 2026-11-26 (65af36a, Dustin: "daemons were using a normal human token"): a creature never wears a person's picture (engine isCreature/kindPicture, token-pictures.json `kinds`). PC check owed; queue: after NPC movement and the weather fix (that thread messages us); afterwards tell DM-in-chat thread cmsg_01KARzM13gEMfH6PzGapfBBV9gfjGoaj24SM9DLJ3Easac the PC is free.
