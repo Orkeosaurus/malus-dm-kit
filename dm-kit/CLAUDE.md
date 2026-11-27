@@ -914,7 +914,9 @@ Code keeps what each NPC on the map is doing and walks them, so the story and th
   instead when there is a fitting one. When the party arrives, describe them in the scene like
   any other local and place their token, but never pitch them: the players decide whether to
   approach. Build the full actor (`hire`) only when the party is about to arrive or starts
-  talking to them. Unhired ones stay on as locals and may turn up again.
+  talking to them. Its template (Up in Arms) comes in full, skills, talents and trappings, and
+  where the template offers a choice (one skill of two, a spear or a halberd) dice pick it, a table rule:
+  the `hire` answer says what was picked (2026-11-27, #37). Unhired ones stay on as locals and may turn up again.
 - **Fights (Dustin, 2026-11-17).** Two kinds, and neither is ever tuned by changing a stat block.
   - **Book fights:** any fight where an owned book or module gives the foes and their number: a
     published encounter, tokens a module placed on its scene, a book table that gives a number

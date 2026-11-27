@@ -1160,7 +1160,11 @@ switch (act) {
     const tplItemId = TEMPLATE_ITEMS[h.templateId];
     if (tplItemId) {
       const item = await warhammer.utility.findItemId(tplItemId);
-      if (item) { await actor.createEmbeddedDocuments("Item", [item.toObject()]); tplNote = `, template "${item.name}" applied`; }
+      // #37 gap 3: the template's own choices (a skill group, its trappings' "or") open dialogs nobody on this login
+      // answers; the Malus Narrator's MalusTemplates answers them by dice and waits for the items it makes
+      const MT = globalThis.MalusTemplates;
+      if (item && MT?.applyTemplate) tplNote = MT.templateNote(await MT.applyTemplate(actor, item.toObject()));
+      else if (item) { await actor.createEmbeddedDocuments("Item", [item.toObject()]); tplNote = `, template "${item.name}" added (no Malus Narrator: its choices wait in a dialog)`; }
     }
     h.actorId = actor.id;
     await page.update({ "text.content": pageHtml(rec), "flags.world.dmHelper": rec });

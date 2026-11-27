@@ -196,25 +196,37 @@ if (PARTS.includes("trappings")) {
     const actor = await Actor.create(obj);
     const before = actor.items.map((i) => i.name);
     const tpl = tpls[0];
-    let added = "not tried";
-    if (tpl) {
-      added = await Promise.race([actor.createEmbeddedDocuments("Item", [tpl.toObject()]).then(() => "made"), sleep(10000).then(() => "no answer in 10 s")]);
-    }
-    await sleep(3000);
+    const MT = globalThis.MalusTemplates;
+    if (!MT?.applyTemplate) { await actor.delete(); return { error: "no MalusTemplates on this login (the narrator module on disk is older?)" }; }
+    const originalCreate = globalThis.ItemDialog?.create;
+    let res = null;
+    if (tpl) res = await MT.applyTemplate(actor, tpl.toObject());
+    await sleep(1500);
     Hooks.off("renderApplicationV2", seen); Hooks.off("renderDialog", seen);
-    const after = actor.items.map((i) => i.name);
-    // close what opened (unanswered), then the probe actor goes
-    for (const app of foundry.applications?.instances?.values?.() ?? []) if (app?.actor?.id === actor.id || /choice/i.test(String(app?.title ?? ""))) { try { await app.close(); } catch {} }
+    const after = actor.items.map((i) => ({ name: i.name, type: i.type, fromTemplate: i.getFlag("wfrp4e", "fromTemplate") ?? null }));
+    const restored = globalThis.ItemDialog?.create === originalCreate;
+    // a choice the code does not answer: what the system's trappings decision calls, for the cloud thread
+    let decision = null;
+    if (res?.waiting) { const t = actor.items.find((i) => i.type === "template"); decision = String(t?.system?.trappings?.promptDecision ?? "").slice(0, 1500); }
+    const openDialogs = [...(foundry.applications?.instances?.values?.() ?? [])].filter((a) => /dialog/i.test(a?.constructor?.name ?? "")).map((a) => a.constructor.name + ": " + (a.title ?? ""));
+    for (const app of foundry.applications?.instances?.values?.() ?? []) if (app?.actor?.id === actor.id || /choice|item ?dialog/i.test(String(app?.title ?? app?.constructor?.name ?? ""))) { try { await app.close(); } catch {} }
     const gone = actor.getFlag("world", "sandbox") && actor.name === "zz Trappings probe" ? (await actor.delete(), true) : false;
-    return { profile: prof.name, template: tpl ? describe(tpl) : null, templates: tpls.map((t) => t.name), added, dialogs, before, after,
-      newItems: after.filter((n) => !before.includes(n)), gone };
+    return { profile: prof.name, template: tpl ? describe(tpl) : null, templates: tpls.map((t) => t.name), res, note: MT.templateNote(res), dialogs, before, after,
+      newItems: after.filter((i) => !before.includes(i.name)), restored, decision, openDialogs, gone };
   })()`, 120000);
-  if (r?.error) check(false, "#37 trappings probe", r.error);
+  if (r?.error) check(false, "#37 trappings", r.error);
   else {
-    info("#37 trappings probe: the six template items", r.templates);
-    info(`#37 trappings probe: ${r.profile} + "${r.template?.name}" (${r.added}); dialogs that opened`, r.dialogs);
-    info("#37 trappings probe: items the template added", r.newItems);
-    info("#37 trappings probe: the template item, for the cloud thread", r.template);
+    info("#37 trappings: the six template items", r.templates);
+    info(`#37 trappings: ${r.profile} + "${r.template?.name}"; the hire line would say`, r.note);
+    info("#37 trappings: dialogs that rendered (the code answers ItemDialog before it shows; any here is one it did not)", r.dialogs);
+    info("#37 trappings: items that came", r.newItems);
+    const made = (r.newItems ?? []).filter((i) => i.fromTemplate);
+    const gear = made.filter((i) => !["skill", "talent", "trait", "template"].includes(i.type));
+    check(r.res && !r.res.waiting && made.length > 0, "#37 the template applies in full by code: its skills and talents come", r.res);
+    check(gear.length > 0, "#37 the template's trappings come with it", { gear, picks: r.res?.picks });
+    check(r.restored, "#37 ItemDialog is given back after the apply", r.restored);
+    check(!r.openDialogs.length, "#37 no dialog is left open on the login", r.openDialogs);
+    if (r.decision) info("#37 trappings: the system's promptDecision, for the cloud thread", r.decision);
     check(r.gone, "#37 the probe actor is deleted after", r.gone);
   }
 }
