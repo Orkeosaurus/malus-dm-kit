@@ -15,7 +15,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { cardShowsPlay, cli, fileHash, isMarkdown, packDir, parseHead, partOf, readPack, sceneParts, sealList } from "./pack.mjs";
+import { cardShowsPlay, cardSlug, cli, fileHash, isMarkdown, packDir, parseHead, partOf, readPack, sceneParts, sealList, writePack } from "./pack.mjs";
 
 export const GAP_KINDS = {
   item: ["stat block item not in your modules", "stat block items not in your modules"],
@@ -114,7 +114,7 @@ export function seal(p, { npcs } = {}) {
   const { own, cards } = sealList(p);
   const old = p.pack?.files ?? {};
   const play = new Set(p.pack?.play ?? []);
-  for (const rel of cards) if (rel in old && cardShowsPlay(p.cards[rel.slice(5, -3)])) play.add(rel);
+  for (const rel of cards) if (rel in old && cardShowsPlay(p.cards[cardSlug(rel)])) play.add(rel);
   const files = {};
   for (const rel of [...own, ...cards]) files[rel] = play.has(rel) && rel in old ? old[rel] : fileHash(p, rel, { npcs });
   return { files, play: [...play].filter((rel) => rel in files).sort() };
@@ -140,20 +140,28 @@ export function writeReport(dir, { numbers, npcs } = {}) {
   writeFileSync(path.join(dir, "report.json"), JSON.stringify(report, null, 1) + "\n");
   const fresh = readPack(dir, npcs ? { npcs } : {});
   const again = retaken(fresh, { npcs });
+  const edited = editedPlay(fresh, { npcs });
   const { files, play } = seal(fresh, { npcs });
-  const { play: _old, ...rest } = fresh.pack;
+  const { play: _old, playSeen: _seen, ...rest } = fresh.pack;
   const pack = { ...rest, ...(play.length ? { play } : {}), files };
-  writeFileSync(path.join(dir, "pack.json"), JSON.stringify(pack, null, 1) + "\n");
-  return { report, pack, retaken: again };
+  writePack(dir, pack);
+  return { report, pack, retaken: again, edited };
+}
+
+// Play files whose hash moved since next-part.mjs --begin or --play took it (pack.json "playSeen"): they are the DM's
+// and a load leaves them as they are, so one this load edited is said aloud (brief section 4).
+export function editedPlay(p, { npcs } = {}) {
+  return Object.entries(p.pack?.playSeen ?? {}).filter(([rel, h]) => fileHash(p, rel, { npcs }) !== h).map(([rel]) => rel).sort();
 }
 
 async function main(argv) {
   const { pos, opt } = cli(argv.slice(2), ["numbers"]);
   const dir = packDir(pos[0]);
   if (opt.write) {
-    const { report, pack, retaken: again } = writeReport(dir, { numbers: opt.numbers });
+    const { report, pack, retaken: again, edited } = writeReport(dir, { numbers: opt.numbers });
     console.log(`wrote report.json and sealed ${Object.keys(pack.files).length} files in pack.json` +
       (pack.play?.length ? `; ${pack.play.length} changed in play kept as the DM's` : ""));
+    if (edited.length) console.log(`changed since next-part.mjs took them, though a load leaves play files as they are: ${edited.join(", ")} (put each back from git, unless the DM wrote it meanwhile)`);
     if (again.length) console.log(`sealed again as this load's own edits: ${again.join(", ")} (a file the DM changed in play belongs in pack.json "play": next-part.mjs --play records them before an edit)`);
     console.log(replyText(report.counts, { numbers: report.checks.numbers, titles: report.gapTitles }));
     return 0;

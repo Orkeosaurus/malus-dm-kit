@@ -388,6 +388,17 @@ class Adventures(unittest.TestCase):
         self.assertEqual(r["state"], "warn")
         self.assertIn("gone", r["detail"])
 
+    def test_a_missing_pack_hides_no_other_line(self):
+        self.pack("saga", "The Made-up Saga", [True, False])
+        self.pack("short", "The Made-up Night", [True])
+        self.started(saga=1, gone=1, short=1)
+        r = self.check()
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("The next part of The Made-up Saga is not loaded", r["detail"])
+        self.assertIn("not in the DM kit: gone", r["detail"])
+        self.assertIn("The Made-up Night, part 1 of 1", r["detail"])
+        self.assertIn('"load the next part"', r["fix"])
+
     def test_in_the_order_before_players(self):
         self.assertLess(cm.ORDER.index("adventures"), cm.ORDER.index("players"))
 

@@ -202,7 +202,8 @@ class FirstPrompt(Base):
 
     def test_last_loaded(self):
         pack = {"parts": [{"n": 1, "loaded": True}, {"n": 2, "loaded": True}, {"n": 3, "loaded": False}]}
-        self.assertEqual([A.last_loaded(pack, n) for n in (1, 2, 3)], [False, True, False])
+        # part 3 is past the last loaded (the DM Helper never moves there): still a next part to load
+        self.assertEqual([A.last_loaded(pack, n) for n in (1, 2, 3)], [False, True, True])
         self.assertFalse(A.last_loaded({"parts": [{"n": 1, "loaded": True}]}, 1))
 
 

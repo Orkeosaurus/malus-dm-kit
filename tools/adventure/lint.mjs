@@ -18,7 +18,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ADVENTURES, KEYS, LIST_TYPES, NPCS, ROOT, SCENE_HEADINGS, SCENE_KEYS, cli, fileHash, firstPartNo, isMarkdown, packDir, parseBookRef, parseCard,
+import { ADVENTURES, KEYS, LIST_TYPES, NPCS, ROOT, SCENE_HEADINGS, SCENE_KEYS, cli, fileHash, firstPartNo, isMarkdown, PLAY_SECTIONS, packDir, parseBookRef, parseCard,
   parseHead, PACK_JSON, pcNames, readPack, sections, sheetNameOf, tryJson } from "./pack.mjs";
 import { GAP_KINDS as GAP_WORDS, countPack } from "./report.mjs";
 
@@ -111,7 +111,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     partNos.add(x?.n);
     if (!isStr(x?.title)) e(`parts[${i}]: no title`);
     if (typeof x?.loaded !== "boolean") e(`parts[${i}]: loaded is true or false`);
-    if (!isStr(x?.file) || !/^parts\/[^/]+\.md$/.test(x.file)) e(`parts[${i}]: file is where its plan goes, parts/NN-<slug>.md`);
+    if (!isStr(x?.file) || !/^parts\/\d{2}-[^/]+\.md$/.test(x.file)) e(`parts[${i}]: file is where its plan goes, parts/NN-<slug>.md`);
     if (x?.loaded && !p.parts.some((f) => f.path === x.file)) e(`parts[${i}]: its file ${x.file} is not in parts/`);
     if (x?.loaded === false && p.parts.some((f) => f.path === x.file)) e(`parts[${i}]: part ${x.n} is not loaded, but its file ${x.file} is there (next-part.mjs --begin marks it loaded)`);
     if (long) {
@@ -130,6 +130,9 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
   const partOk = (rec, c) => { if (rec?.part !== undefined && !loadedSet.has(rec.part)) c(`part ${rec.part} is not a loaded part`); };
   if (pk.play !== undefined && (!Array.isArray(pk.play) || pk.play.some((rel) => !isMarkdown(rel) || !(rel in (pk.files ?? {})))))
     e("play lists the sealed scene notes and cards the DM has changed in play (next-part.mjs --begin writes it)");
+  if (pk.playSeen !== undefined && (!pk.playSeen || typeof pk.playSeen !== "object" || Array.isArray(pk.playSeen)
+    || Object.keys(pk.playSeen).some((rel) => !(pk.play ?? []).includes(rel))))
+    e("playSeen is each play file's hash when next-part.mjs --begin or --play ran ({ path: hash }, play files only); the seal drops it");
   for (const [i, n] of (pk.notUsed ?? []).entries()) {
     if (!["block", "test", "handout", "map"].includes(n?.kind) || !isInt(n?.line, 1) || !isStr(n?.why)) e(`notUsed[${i}]: { kind: block|test|handout|map, line, why }`);
   }
@@ -138,7 +141,6 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
   const sealed = pk.files ?? null;
   const played = new Set(pk.play ?? []);
   const changed = (rel) => played.has(rel) || (!!sealed && rel in sealed && sealed[rel] !== fileHash(p, rel, { npcs }));
-  const inRange = inBook;
   const pageOk = (n) => isInt(n, 1) && n <= (src.pages ?? Infinity);
 
   // outline and parts
@@ -171,12 +173,12 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     if (r.card) { slugs.add(r.card); if (p.cards[r.card] === null) c(`its card npcs/${r.card}.md is not there`); }
     if (!r.card && !r.actor) c("has neither a card nor a sheet: every cast member has one or the other");
     if (r.block !== null && r.block !== undefined) {
-      if (!inRange(r.block.lines) || !pageOk(r.block.page)) c("block: { lines: [a, b], page } inside the book");
+      if (!inBook(r.block.lines) || !pageOk(r.block.page)) c("block: { lines: [a, b], page } inside the book");
     }
     if (r.extra !== undefined && r.extra !== null) {
       const x = r.extra;
       if (!r.block) c("extra is only for a record with a block: that creature's own items or numbers printed outside it");
-      if (!inRange(x.lines) || !pageOk(x.page)) c("extra: { lines: [a, b], page } inside the book, where its words are");
+      if (!inBook(x.lines) || !pageOk(x.page)) c("extra: { lines: [a, b], page } inside the book, where its words are");
       if (!x.lists && !x.numbers) c("extra holds lists, numbers or both");
       for (const [k, v] of Object.entries(x.numbers ?? {})) if (!KEYS.includes(k) || !isInt(v)) c(`extra.numbers.${k}: one of the twelve, a whole number`);
       for (const [k, v] of Object.entries(x.lists ?? {})) {
@@ -228,7 +230,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     if (String(head.met).toLowerCase() !== "false") c("a loaded card starts met: false (decision 9)");
     if (!isStr(head.seen_as)) c("no seen_as: how the party would describe them before they know them");
     if (/\?/.test(head.seen_token ?? "") || /\?/.test(head.seen_as ?? "")) c("seen_as and seen_token carry no question marks");
-    for (const k of ["players know", "feels about each pc", "promises, debts and grudges", "what happened"])
+    for (const k of PLAY_SECTIONS)
       if (sec[k] && sec[k].replace(/^[-\s]*<[^>]*>\s*$/gm, "").trim()) c(`"${k}" is filled in: a load writes nothing there (decision 9)`);
     const r = cast.find((x) => x.card === s);
     const want = r?.actor ? sheetNameOf(r, pk.title) : "";
@@ -253,7 +255,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
       if (!isStr(x?.id) || !ID.test(x.id) || clueIds.has(x.id) || conclusionIds.has(x.id)) cc("id is new, lower-case words with hyphens");
       clueIds.add(x?.id); clueConclusion.set(x?.id, k?.id);
       if (!isStr(x?.where) || !isStr(x?.shows)) cc("where and shows");
-      if (!pageOk(x?.page) || !inRange(x?.lines)) cc("a clue is the book's: its page and lines in the book (a load adds no new facts: decision 7)");
+      if (!pageOk(x?.page) || !inBook(x?.lines)) cc("a clue is the book's: its page and lines in the book (a load adds no new facts: decision 7)");
       for (const [j, rt] of (x?.routes ?? []).entries()) {
         routes++;
         if (!isStr(rt?.by)) cc(`route ${j + 1}: no by (a skill or an action)`);
@@ -306,7 +308,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     partOk(h, c);
     if (!isStr(h?.id) || !ID.test(h.id) || handoutIds.has(h.id)) c("id is new, lower-case words with hyphens");
     handoutIds.add(h?.id);
-    if (!inRange(h?.lines) || !pageOk(h?.page)) c("lines and page in the book");
+    if (!inBook(h?.lines) || !pageOk(h?.page)) c("lines and page in the book");
     if (!HANDOUT_HOW.includes(h?.how)) c(`how is one of ${HANDOUT_HOW.join(", ")}`);
     if (h?.how === "none" && !(p.gaps ?? []).some((g) => g.kind === "handout" && (g.where ?? []).includes(h.id))) c("not made: gaps.json needs a handout gap for it");
   }
@@ -336,7 +338,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     if (!ref) c('book is "<text file>, lines a-b, pages p-q"');
     else {
       if (ref.file !== src.file) c(`book file ${ref.file} is not the pack's source ${src.file}`);
-      if (!inRange(ref.lines)) c(`book lines ${ref.lines.join("-")} are not inside the book (1-${src.lines})`);
+      if (!inBook(ref.lines)) c(`book lines ${ref.lines.join("-")} are not inside the book (1-${src.lines})`);
       if (!pageOk(ref.pages[0]) || !pageOk(ref.pages[1]) || ref.pages[0] > ref.pages[1]) c(`book pages ${ref.pages.join("-")} are not inside the book (1-${src.pages})`);
       if (long && Array.isArray(pf?.lines) && (ref.lines[0] < pf.lines[0] || ref.lines[1] > pf.lines[1])) c(`book lines ${ref.lines.join("-")} are not inside part ${n}'s (${pf.lines.join("-")})`);
       sceneRanges.push(ref.lines);

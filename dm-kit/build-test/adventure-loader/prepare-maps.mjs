@@ -41,11 +41,11 @@ const pack = P.tryJson(path.join(dir, "pack.json"));
 let prepare = P.tryJson(path.join(dir, "prepare-maps.json")) ?? [];
 const maps = P.tryJson(path.join(dir, "maps.json")) ?? [];
 if (!pack) stop(`no pack at ${dir}`);
+try { P.chosenPart(pack, PART, "its maps"); } catch (e) { stop(e.message); }
 if (PART !== null) {
-  if (!(pack.parts ?? []).some((x) => x.n === PART && x.loaded)) stop(`--part ${PART} is not a loaded part of ${pack.title}`);
   const parts = P.sceneParts(P.readPack(dir, { npcs: path.join(ROOT, "dm-kit", "npcs") }));
   prepare = prepare.filter((x) => parts.get(x.scene) === PART);
-} else if ((pack.parts ?? []).filter((x) => x.loaded).length > 1) stop(`${pack.title} has more than one part loaded: name the new one with --part n (its maps alone)`);
+}
 // The scene notes cite the book by line: the DM's copy must be the text the load read (brief section 2, last lines).
 const book = path.join(ROOT, "dm-kit", "books", pack.source?.file ?? "");
 if (pack.kind === "book") {
@@ -67,7 +67,7 @@ const named = (text, need) => {
   return words.length > 0 && words.every((w) => fold(text).includes(w));
 };
 
-const OUT = path.join(pc.RUNS, "adventure-loader", slug, ...(PART === null ? [] : [`part-${String(PART).padStart(2, "0")}`]));
+const OUT = path.join(pc.RUNS, "adventure-loader", slug, ...(PART === null ? [] : [P.partTag(PART).slice(1)]));
 const rows = [];
 say(`${GO ? "preparing" : "would prepare"} ${prepare.length} map(s) for ${pack.title}${GO ? "" : " (add --go to do it)"}`);
 for (const x of prepare) {
@@ -90,7 +90,7 @@ if (GO) {
   say(`wrote      ${f}`);
   say("next       a picture of each, then the map folder file:");
   for (const r of rows) say(`           node tools/world-change.mjs picture "${r.place}"`);
-  const tag = PART === null ? "" : `-part-${String(PART).padStart(2, "0")}`;
+  const tag = P.partTag(PART);
   const mf = readdirSync(path.join(ROOT, "world-changes")).filter((n) => n.endsWith(`-load-${slug}${tag}-map-folder.json`)).sort().pop();
   say(mf ? `           node tools/world-change.mjs run world-changes\\${mf}` : `           (no world-changes/<date>-load-${slug}${tag}-map-folder.json yet: build-change.mjs writes it)`);
 }

@@ -55,7 +55,7 @@ function world({ packs = [PACK], mode } = {}) {
     args, {}, game, foundry, fetch, { create: async () => journal }, { notifications: { info() {}, warn() {} } }, {}, { on() {}, once() {} });
   globalThis.DMHelperUpkeep ??= {};    // the module's helpers are not loaded here
   globalThis.MalusLights ??= {};
-  return { run, flags, posts, time };
+  return { run, flags, posts, time, fetch };
 }
 
 test("list shows each loaded pack, waiting, and tells the bridge", async () => {
@@ -81,18 +81,22 @@ test("start adds the pack's clocks hidden, says what is due today, and tells the
   assert.match(await w.run({ action: "adventure", op: "start", slug: "mill" }), /already started/);
 });
 
+// status needs a scene, which the mock has none of: the lines status adds are read by themselves, with the world's
+// bridge (fetch) or none (the bridge down)
+const statusLines = (w, fetch = null) => new AsyncFunction("args", "scope", "game", "foundry", "fetch", "JournalEntry", "ui", "CONFIG", "Hooks",
+  CODE.replace(/switch \(act\) \{[\s\S]*$/, "return adventureLines(args.j);"))({ j: { getFlag: (s, k) => w.flags[k] } }, {}, { user: { isGM: true }, time: w.time,
+  scenes: { active: null }, journal: { getName: () => null } }, { utils: { deepClone: structuredClone } }, fetch, null, null, null, null);
+
 test("the status line counts the days and the scenes visited", async () => {
   const w = world();
   await w.run({ action: "adventure", op: "start", slug: "The Mill" });
   await w.run({ action: "adventure", op: "scene", slug: "mill", id: "gate" });
   w.time.worldTime += 2 * DAY;
-  const j = { getFlag: (s, k) => w.flags[k] };
-  // status needs a scene, which the mock has none of: the line status adds is read by itself
-  const lines = await new AsyncFunction("args", "scope", "game", "foundry", "fetch", "JournalEntry", "ui", "CONFIG", "Hooks",
-    CODE.replace(/switch \(act\) \{[\s\S]*$/, "return adventureLines(args.j);"))({ j }, {}, { user: { isGM: true }, time: w.time,
-    scenes: { active: null }, journal: { getName: () => null } }, { utils: { deepClone: structuredClone } }, null, null, null, null, null);
-  assert.deepEqual(lines, ['Adventure "The Mill" (mill): part 1 of 2, loaded to part 1, day 3 (started ' +
-    w.flags.dmHelperAdventures.mill.startedOn + "); 1 of 2 scenes visited."]);
+  const want = 'Adventure "The Mill" (mill): part 1 of 2, loaded to part 1 (the last part loaded), day 3 (started ' +
+    w.flags.dmHelperAdventures.mill.startedOn + "); 1 of 2 scenes visited.";
+  assert.deepEqual(await statusLines(w, w.fetch), [want]);
+  // the bridge down: the journal's copy, without the pack's word on what is loaded next
+  assert.deepEqual(await statusLines(w), [want.replace(" (the last part loaded)", "")]);
 });
 
 test("part refuses a part not loaded; scene refuses an unknown id", async () => {
@@ -189,8 +193,12 @@ test("a part loaded since the start shows in list and status", async () => {
   assert.match(start, /Part 1 is the last part loaded of 3/);
   assert.equal(w.flags.dmHelperAdventures.saga.loaded, 1);
   packs[0].parts[1].loaded = true;                  // "load the next part" came in between nights
+  const before = structuredClone(w.flags);
   const list = await w.run({ action: "adventure", op: "list" });
   assert.match(list, /saga "The Saga": STARTED .*part 1 of 3; 3 part\(s\), loaded to part 2/);
-  assert.equal(w.flags.dmHelperAdventures.saga.loaded, 2);
+  assert.deepEqual(w.flags, before, "list reads; it writes nothing to the journal");
   assert.equal(w.posts.at(-1).state.saga.state, "started");
+  const [status] = await statusLines(w, w.fetch);
+  assert.match(status, /part 1 of 3, loaded to part 2, day 1/);
+  assert.doesNotMatch(status, /last part loaded/);
 });

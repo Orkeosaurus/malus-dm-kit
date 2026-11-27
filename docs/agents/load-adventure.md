@@ -233,7 +233,9 @@ loaded", once the party is in the last part loaded). A cloud thread, like any lo
    book has them; the "Put them in" call leaves out whoever play has killed or taken away. A card
    the DM already made for one of its people is linked (`"card": "<slug>", "cardInPlay": true`),
    never written. Files in `play` are never edited. Earlier parts' files nobody has touched may be
-   mended (a "Ways on" that now has a scene to point at).
+   mended (a "Ways on" that now has a scene to point at). Once the part's people are in
+   `cast.json`, run `next-part.mjs <slug>` again: it now also lists the cards and log lines that
+   name them (someone the party met before the book got to them), to mark and link the same way.
 4. **Match** with `--part n` (`match.mjs <slug> --find <scratch>/find-part-NN.json --part n --write`):
    only the new records, since the finder read only the part's lines.
 5. **Maps** for the new scenes as step 4 above; a scene at a place an earlier part prepared uses
@@ -244,7 +246,8 @@ loaded", once the party is in the last part loaded). A cloud thread, like any lo
    again, not made twice.
 7. **Lint, recheck, quiz and report** as steps 6 to 9 above. The quiz covers every part loaded. The
    reply (`report.mjs --write`) says what this part added and the pack's totals; a file the seal
-   took again as this load's own edit is listed, so a DM's change taken by mistake shows.
+   took again as this load's own edit is listed, so a DM's change taken by mistake shows, and so is
+   a file in `play` this load edited anyway (put it back from git before the commit).
 8. Commit with counts only, push, and ask for the PC step: the load's PC step above with
    `--part n` on `prepare-maps.mjs` (`prepare-maps.mjs <slug> --part n --go`: the places already
    prepared, perhaps played on, are left alone) and the `part-NN` change files.

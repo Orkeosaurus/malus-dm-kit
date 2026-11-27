@@ -17,10 +17,10 @@
 // which the new part's notes mark with "Play:" lines (section 8: the load changes nothing the book says).
 // The printout is for the load thread alone: it may hold names from the story and the campaign log, so it is never
 // sent to Dustin, put in project memory or in a commit message. GENERIC: it knows no adventure.
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { NPCS, ROOT, cli, fold, loadedParts, nextPart, packDir, parseCard, parseHead, PLAY_SECTIONS, playFiles, readPack } from "./pack.mjs";
+import { NPCS, ROOT, cardPlay, cli, fileHash, fold, loadedParts, nextPart, packDir, parseCard, parseHead, partTag, playFiles, readPack, writePack } from "./pack.mjs";
 
 export const LOG_FILE = path.join(ROOT, "dm-kit", "campaign-log.md");
 const MAX_LOG_LINES = 80;
@@ -57,13 +57,6 @@ export function logMentions(logText, names) {
     if (hit) out.push({ line: i + 1, names: names.get(hit), text: line.trim().slice(0, 200) });
   });
   return out;
-}
-
-// What one of the pack's cards shows of play: met, its status, and which play sections hold something.
-function cardPlay(text) {
-  const { head, sections: sec } = parseCard(text);
-  const filled = [...PLAY_SECTIONS, "notes from play (to file)"].filter((k) => (sec[k] ?? "").replace(/^[-\s]*<[^>]*>\s*$/gm, "").trim() !== "");
-  return { met: String(head.met ?? "false").toLowerCase() !== "false", status: head.status ?? "", filled };
 }
 
 // Cards in npcs/ that are not this pack's but carry one of its cast members' names: the DM made them in play.
@@ -108,10 +101,9 @@ export function briefText(b) {
   const L = [];
   if (!b.next) L.push(`Every part of ${b.title} is loaded (${b.loaded.length} of ${b.parts}): there is no next part.`);
   else {
-    const nn = String(b.next.n).padStart(2, "0");
     L.push(`Next part of ${b.title}: part ${b.next.n} of ${b.parts}, "${b.next.title}" (loaded so far: ${b.loaded.join(", ") || "none"}).`);
     L.push(b.next.lines ? `Read: ${b.source}, lines ${b.next.lines.join("-")}${b.next.pages ? `, pages ${b.next.pages.join("-")}` : ""}; ` +
-      `python3 tools/adventure/find.py <book> --lines ${b.next.lines.join("-")} --out <scratch>/find-part-${nn}.json`
+      `python3 tools/adventure/find.py <book> --lines ${b.next.lines.join("-")} --out <scratch>/find${partTag(b.next.n)}.json`
       : "Read: pack.json gives this part no book lines: the outline pass sets each part's lines and pages first.");
     L.push(`Write: ${b.next.file} (with "## What play has changed"), its scenes in scenes/, and "part": ${b.next.n} on every record it adds ` +
       "(cast, conclusions, clocks, handouts, gaps).");
@@ -132,20 +124,22 @@ export function briefText(b) {
   return L.join("\n");
 }
 
-// --begin and --play: write the files play has changed into pack.json "play"; --begin also marks the next part loaded.
-export function begin(dir, { npcs = NPCS, date = new Date().toISOString().slice(0, 10), thread = null, part = true } = {}) {
+// --begin and --play: write the files play has changed into pack.json "play", with each one's hash as it is now
+// ("playSeen", so the seal can say if the load then edited one); --begin (markLoaded) also marks the next part loaded.
+export function begin(dir, { npcs = NPCS, date = new Date().toISOString().slice(0, 10), thread = null, markLoaded = true } = {}) {
   const p = readPack(dir, { npcs });
   const pk = { ...p.pack };
   const nx = nextPart(pk);
-  if (part && !nx) throw new Error(`every part of ${pk.title} is loaded: there is no next part to begin`);
-  if (part && !nx.lines && (pk.parts ?? []).length > 1) throw new Error(`part ${nx.n} has no book lines in pack.json: the outline pass gives every part its lines and pages first`);
+  if (markLoaded && !nx) throw new Error(`every part of ${pk.title} is loaded: there is no next part to begin`);
+  if (markLoaded && !nx.lines && (pk.parts ?? []).length > 1) throw new Error(`part ${nx.n} has no book lines in pack.json: the outline pass gives every part its lines and pages first`);
   const play = playFiles(p, { npcs });
-  if (play.length) pk.play = play;
-  if (part) pk.parts = pk.parts.map((x) => (x.n === nx.n ? { ...x, loaded: true, loadedAt: date, ...(thread ? { thread } : {}) } : x));
-  // "files" stays last, as report.mjs writes it
-  const { files, ...rest } = pk;
-  writeFileSync(path.join(dir, "pack.json"), JSON.stringify({ ...rest, ...(files ? { files } : {}) }, null, 1) + "\n");
-  return { part: part ? nx.n : null, play };
+  if (play.length) {
+    pk.play = play;
+    pk.playSeen = Object.fromEntries(play.map((rel) => [rel, fileHash(p, rel, { npcs })]));
+  }
+  if (markLoaded) pk.parts = pk.parts.map((x) => (x.n === nx.n ? { ...x, loaded: true, loadedAt: date, ...(thread ? { thread } : {}) } : x));
+  writePack(dir, pk);
+  return { part: markLoaded ? nx.n : null, play };
 }
 
 async function main(argv) {
@@ -153,7 +147,7 @@ async function main(argv) {
   const dir = packDir(pos[0]);
   const b = nextPartBrief(readPack(dir));
   if (opt.begin || opt.play) {
-    const r = begin(dir, { date: opt.date, thread: opt.thread, part: !!opt.begin });
+    const r = begin(dir, { date: opt.date, thread: opt.thread, markLoaded: !!opt.begin });
     if (opt.json) { console.log(JSON.stringify({ ...b, begun: r }, null, 1)); return 0; }
     console.log(briefText(b));
     console.log(r.part ? `\nBegun: part ${r.part} is marked loaded in pack.json` : "\nRecorded:", r.play.length ? `${r.play.length} file(s) changed in play are in pack.json "play".` : "nothing has changed in play.");

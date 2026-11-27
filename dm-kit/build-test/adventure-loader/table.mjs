@@ -62,8 +62,9 @@ const PY = P.tryJson(path.join(ROOT, "dm-kit", "panel", "check-config.json"))?.p
 const malusLine = () => JSON.parse(execFileSync(existsSync(PY) ? PY : "python", ["-c",
   "import json, sys; sys.path.insert(0, 'dm-kit/panel'); import check_malus as cm; print(json.dumps(cm.check_adventures(cm.load_config(), {})))"],
   { cwd: ROOT, encoding: "utf8", timeout: 60000 }).trim() || "null");
-const loadedNos = (pack.parts ?? []).filter((x) => x.loaded).map((x) => x.n);
-const firstNo = Math.min(...loadedNos);
+const loadedNos = P.loadedParts(pack);
+if (!loadedNos.length) stop(`${pack.title} has no part loaded: there is nothing to start`);
+const firstNo = loadedNos[0];
 const lastLoadedFirst = firstNo === Math.max(...loadedNos) && (pack.parts ?? []).some((x) => !x.loaded && x.n > firstNo);
 
 let fails = 0;
@@ -91,9 +92,11 @@ try {
     "only the first part's clocks are running");
   let line = null;
   try { line = malusLine(); } catch (e) { line = { state: "error", detail: e.message }; }
-  check(lastLoadedFirst ? line?.state === "warn" && line.detail.includes(`The next part of ${pack.title} is not loaded`)
-    : line?.state === "ok" && line.detail.includes(`${pack.title}, part ${firstNo} of ${(pack.parts ?? []).length || 1}`),
-  `Check Malus's adventures line while started: ${lastLoadedFirst ? "yellow, the next part not loaded" : "a plain line"}`, JSON.stringify(line));
+  // only this pack's own words are checked: another started adventure may turn the line yellow by itself
+  const said = String(line?.detail ?? "");
+  check(lastLoadedFirst ? line?.state === "warn" && said.includes(`The next part of ${pack.title} is not loaded`)
+    : !said.includes(`The next part of ${pack.title}`) && said.includes(`${pack.title}, part ${firstNo} of ${(pack.parts ?? []).length || 1}`),
+  `Check Malus's adventures line while started: ${lastLoadedFirst ? "yellow, the next part not loaded" : "names it, its part, and no next part"}`, JSON.stringify(line));
   const sceneId = P.tryJson(path.join(dir, "maps.json"))?.[0]?.scene ?? null;
   const firstScene = (await bridge("/adventures?mode=campaign")).packs.find((p) => p.slug === slug)?.scenes?.[0]?.id;
   const sc = await helper({ action: "adventure", op: "scene", slug, id: sceneId ?? firstScene });

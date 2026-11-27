@@ -39,9 +39,10 @@ LAST_LOADED = ("the last part loaded: when the party nears its end, tell Dustin 
 
 
 def last_loaded(pack, n):
-    """True when part n is the last part of the pack loaded and the outline has more (a long book, Build 3)."""
+    """True when part n is the last part of the pack loaded (or past it) and the outline has more (a long book,
+    Build 3). The DM's first-prompt list and Check Malus's yellow line both read it."""
     loaded = [x["n"] for x in pack["parts"] if x["loaded"]]
-    return bool(loaded) and n == max(loaded) and any(x["n"] > n and not x["loaded"] for x in pack["parts"])
+    return bool(loaded) and n >= max(loaded) and any(x["n"] > max(loaded) and not x["loaded"] for x in pack["parts"])
 
 
 def fold(s):

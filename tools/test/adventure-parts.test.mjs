@@ -11,7 +11,7 @@ import { countPack, replyText, writeReport } from "../adventure/report.mjs";
 import { begin, briefText, logMentions, nextPartBrief } from "../adventure/next-part.mjs";
 import { matchCast } from "../adventure/match.mjs";
 import { buildChange, mapFolderChange } from "../adventure/build-change.mjs";
-import { cardShowsPlay, nextPart, partOf, playFiles, readPack, sceneParts } from "../adventure/pack.mjs";
+import { cardShowsPlay, chosenPart, nextPart, partOf, partTag, playFiles, readPack, sceneParts } from "../adventure/pack.mjs";
 
 const fileOf = (w, rel) => (rel.startsWith("npcs/") ? path.join(w.npcs, rel.slice(5)) : path.join(w.dir, rel));
 const json = (w, rel, fn) => { const f = fileOf(w, rel); const j = JSON.parse(readFileSync(f, "utf8")); fn(j); writeFileSync(f, JSON.stringify(j, null, 1) + "\n"); };
@@ -34,6 +34,8 @@ const CASES = [
   ["a part loaded out of order", (w) => json(w, "pack.json", (j) => { j.parts[1].loaded = false; j.parts[2].loaded = true; writeFileSync(path.join(w.dir, "parts/03-made-up-ford.md"), "# 3\n\n## What play has changed\nNone.\n"); }), /the loaded parts are the first ones in order/],
   ["a part not loaded with its file there", (w) => writeFileSync(path.join(w.dir, "parts/03-made-up-ford.md"), "# 3\n"), /part 3 is not loaded, but its file parts\/03-made-up-ford\.md is there/],
   ["a part's file outside parts/", (w) => json(w, "pack.json", (j) => { j.parts[2].file = "ford.md"; }), /parts\[2\]: file is where its plan goes/],
+  ["a part's file with no number", (w) => json(w, "pack.json", (j) => { j.parts[2].file = "parts/ford.md"; }), /parts\[2\]: file is where its plan goes, parts\/NN-<slug>\.md/],
+  ["playSeen naming a file play does not list", (w) => { writeReport(w.dir, { npcs: w.npcs }); json(w, "pack.json", (j) => { j.playSeen = { [S2]: "x" }; }); }, /playSeen is each play file's hash/],
   ["a scene of a part not loaded", (w) => text(w, S2, (t) => t.replace("part: 2", "part: 3")), /part 3 is not loaded: a scene comes with its part's load/],
   ["a scene outside its part's lines", (w) => text(w, S2, (t) => t.replace("lines 41-100", "lines 41-110")), /book lines 41-110 are not inside part 2's \(41-100\)/],
   ["a cast record of a part not loaded", (w) => json(w, "cast.json", (j) => { j[2].part = 3; }), /"Made-up Ferry Girl": part 3 is not a loaded part/],
@@ -84,10 +86,13 @@ test("the seal keeps what play changed as the DM's, through any later reseal", (
   const pk = JSON.parse(readFileSync(path.join(w.dir, "pack.json"), "utf8"));
   assert.deepEqual(pk.parts[2], { ...pk.parts[2], loaded: true, loadedAt: "2026-11-28", thread: "made-up load thread" });
   assert.equal(Object.keys(pk).at(-1), "files", "files stays last");
+  assert.deepEqual(Object.keys(pk.playSeen).sort(), [BRUTE, S2].sort(), "each play file's hash as --begin found it");
   // the load writes part 3 and mends an untouched file of its own; then it seals again
   writeFileSync(path.join(w.dir, "parts/03-made-up-ford.md"), "# Part 3: The Made-up Ford (GM only)\n\n## What play has changed\n- Play: the toll keeper has met the party (npcs/made-up-brute.md).\n");
   text(w, "outline.md", (t) => t.replace("(not loaded yet)", "(loaded)"));
-  const { pack, retaken } = writeReport(w.dir, { npcs: w.npcs });
+  const { pack, retaken, edited } = writeReport(w.dir, { npcs: w.npcs });
+  assert.deepEqual(edited, [], "the load left the play files as they were");
+  assert.ok(!("playSeen" in pack), "the seal drops playSeen");
   assert.equal(pack.files[S2], sealed[S2], "the DM's scene notes keep their seal");
   assert.equal(pack.files[BRUTE], sealed[BRUTE], "the DM's card keeps its seal");
   assert.notEqual(pack.files["outline.md"], sealed["outline.md"], "the load's own edit is sealed");
@@ -97,6 +102,32 @@ test("the seal keeps what play changed as the DM's, through any later reseal", (
   // and again, after the PC step
   const again = writeReport(w.dir, { npcs: w.npcs, numbers: "matched" });
   assert.equal(again.pack.files[BRUTE], sealed[BRUTE]);
+});
+
+test("a load's edit to a play file is said aloud at the seal, which still keeps the DM's seal", () => {
+  const w = writeLongPack();
+  const sealed = writeReport(w.dir, { npcs: w.npcs }).pack.files;
+  text(w, S2, (t) => t + "\nThe DM's own note from play.\n");
+  begin(w.dir, { npcs: w.npcs, date: "2026-11-28" });
+  writeFileSync(path.join(w.dir, "parts/03-made-up-ford.md"), "# Part 3: The Made-up Ford (GM only)\n\n## What play has changed\nNone.\n");
+  text(w, S2, (t) => t.replace("The DM's own note from play.", "A load's rewrite of it."));
+  const { pack, edited } = writeReport(w.dir, { npcs: w.npcs });
+  assert.deepEqual(edited, [S2]);
+  assert.equal(pack.files[S2], sealed[S2]);
+});
+
+test("a card's notes from play, not yet filed, are play too", () => {
+  assert.ok(!cardShowsPlay(CARD("Made-up Someone", "")));
+  assert.ok(cardShowsPlay(CARD("Made-up Someone", "") + "\n## Notes from play (to file)\n- Owes the party a favour.\n"));
+});
+
+test("a tool's --part: the loaded part named, or the whole pack when one part is loaded", () => {
+  const long = JSON.parse(readFileSync(path.join(writeLongPack().dir, "pack.json"), "utf8"));
+  assert.throws(() => chosenPart(long, null, "its maps"), /more than one part loaded: name the new one with --part n \(its maps alone\)/);
+  assert.throws(() => chosenPart(long, "3", "its maps"), /--part 3 is not a loaded part/);
+  assert.equal(chosenPart(long, "2", "its maps"), 2);
+  assert.equal(chosenPart(JSON.parse(readFileSync(path.join(writePack().dir, "pack.json"), "utf8")), undefined, "its maps"), null);
+  assert.deepEqual([partTag(null), partTag(2), partTag(12)], ["", "-part-02", "-part-12"]);
 });
 
 test("a card that shows play keeps its seal even when nobody ran --begin", () => {
@@ -116,7 +147,7 @@ test("begin refuses when every part is loaded, and --play records play alone", (
   assert.throws(() => begin(w.dir, { npcs: w.npcs }), /every part of The Made-up Toll is loaded/);
   writeReport(w.dir, { npcs: w.npcs });
   text(w, "scenes/01-the-toll.md", (t) => t + "\nA DM's line.\n");
-  const r = begin(w.dir, { npcs: w.npcs, part: false });
+  const r = begin(w.dir, { npcs: w.npcs, markLoaded: false });
   assert.equal(r.part, null);
   assert.deepEqual(r.play, ["scenes/01-the-toll.md"]);
   assert.equal(JSON.parse(readFileSync(path.join(w.dir, "pack.json"), "utf8")).parts[0].loaded, true);

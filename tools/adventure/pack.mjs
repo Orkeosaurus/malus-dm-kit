@@ -2,7 +2,7 @@
 // reading a pack, the compendium name index, names and slugs. Used by match.mjs, build-change.mjs, lint.mjs and
 // report.mjs; tested by tools/test/adventure-*.test.mjs. Pure code, no Foundry. GENERIC: it knows no adventure.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -172,7 +172,22 @@ export const firstPartNo = (pack) => byN(pack?.parts)[0]?.n ?? 1;
 export const partOf = (rec, pack) => (Number.isInteger(rec?.part) ? rec.part : firstPartNo(pack));
 export const loadedParts = (pack) => byN(pack?.parts).filter((x) => x.loaded).map((x) => x.n);
 export const nextPart = (pack) => byN(pack?.parts).find((x) => !x.loaded) ?? null;
-export const lastLoaded = (pack) => loadedParts(pack).at(-1) ?? 0;
+// The tag a part's own change files carry ("-part-02"), none for a whole-pack run.
+export const partTag = (part) => (part === null || part === undefined ? "" : `-part-${String(part).padStart(2, "0")}`);
+// A tool's --part n (match, build-change, prepare-maps): the loaded part it works on alone, or null for the whole pack
+// when one part is loaded. More than one loaded and none named is refused: a whole-pack run would make the earlier
+// parts' sheets, items or maps again (World CLI finds a folder again, not an actor's items). `what` names what the
+// part alone gives.
+export function chosenPart(pack, part, what) {
+  const loaded = loadedParts(pack);
+  if (part === null || part === undefined) {
+    if (loaded.length > 1) throw new Error(`${pack.title} has more than one part loaded: name the new one with --part n (${what} alone)`);
+    return null;
+  }
+  const n = Number(part);
+  if (!loaded.includes(n)) throw new Error(`--part ${part} is not a loaded part of ${pack.title} (next-part.mjs --begin marks it)`);
+  return n;
+}
 // Each scene's id and part from its notes' head.
 export const sceneParts = (p) => new Map(p.scenes.map((s) => { const h = parseHead(s.text).head ?? {}; return [h.scene, Number(h.part)]; }));
 
@@ -180,17 +195,29 @@ export const sceneParts = (p) => new Map(p.scenes.map((s) => { const h = parseHe
 //
 // The DM writes in play only to cards and, perhaps, scene notes; the pack's machine files are a load's alone. So a
 // markdown file whose hash is no longer its seal was changed in play, and so is a card that holds what only play
-// writes (met, or anything under "Players know", "Feels about each PC", "Promises" or "What happened"). A later load
-// (next-part.mjs --begin) records them in pack.json "play" before it edits anything, and the seal keeps their old
-// hashes, so the lint goes on reading them as the DM's and no load ever rewrites them.
+// writes (met, or anything under "Players know", "Feels about each PC", "Promises", "What happened" or "Notes from
+// play"). A later load (next-part.mjs --begin) records them in pack.json "play" before it edits anything, and the seal
+// keeps their old hashes, so the lint goes on reading them as the DM's and no load ever rewrites them.
 
-export const PLAY_SECTIONS = ["players know", "feels about each pc", "promises, debts and grudges", "what happened"];
+export const PLAY_SECTIONS = ["players know", "feels about each pc", "promises, debts and grudges", "what happened", "notes from play (to file)"];
 export const isMarkdown = (rel) => rel === "outline.md" || /^(parts|scenes|npcs)\/.+\.md$/.test(rel);
+export const cardSlug = (rel) => rel.slice("npcs/".length, -".md".length);
+// What a card shows of play: met, its status, and which play sections hold more than the template's <placeholder>.
+export function cardPlay(text) {
+  const { head, sections: sec } = parseCard(text);
+  const filled = PLAY_SECTIONS.filter((k) => (sec[k] ?? "").replace(/^[-\s]*<[^>]*>\s*$/gm, "").trim() !== "");
+  return { met: String(head.met ?? "false").toLowerCase() !== "false", status: head.status ?? "", filled };
+}
 export function cardShowsPlay(text) {
   if (text === null || text === undefined) return false;
-  const { head, sections: sec } = parseCard(text);
-  if (String(head.met ?? "false").toLowerCase() !== "false") return true;
-  return PLAY_SECTIONS.some((k) => (sec[k] ?? "").replace(/^[-\s]*<[^>]*>\s*$/gm, "").trim() !== "");
+  const { met, filled } = cardPlay(text);
+  return met || filled.length > 0;
+}
+
+// pack.json as the loader writes it: one space of indent, "files" (the seal) last.
+export function writePack(dir, pack) {
+  const { files, ...rest } = pack;
+  writeFileSync(path.join(dir, "pack.json"), JSON.stringify({ ...rest, ...(files ? { files } : {}) }, null, 1) + "\n");
 }
 
 // Every file the DM has changed in play: those pack.json already lists, sealed markdown whose hash moved, cards that
@@ -198,7 +225,7 @@ export function cardShowsPlay(text) {
 export function playFiles(p, { npcs = NPCS } = {}) {
   const out = new Set(p.pack?.play ?? []);
   for (const [rel, h] of Object.entries(p.pack?.files ?? {})) if (isMarkdown(rel) && h !== fileHash(p, rel, { npcs })) out.add(rel);
-  for (const rel of sealList(p).cards) if (cardShowsPlay(p.cards[rel.slice(5, -3)])) out.add(rel);
+  for (const rel of sealList(p).cards) if (cardShowsPlay(p.cards[cardSlug(rel)])) out.add(rel);
   return [...out].sort();
 }
 

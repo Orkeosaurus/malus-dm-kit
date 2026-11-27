@@ -16,7 +16,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, baseName, cli, entryOf, finalName, loadIndex, packDir, partOf, readJson, readPack, sceneParts, sheetNameOf, slug, tryJson } from "./pack.mjs";
+import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, baseName, chosenPart, cli, entryOf, finalName, loadIndex, packDir, partOf, partTag, readJson, readPack, sceneParts, sheetNameOf, slug, tryJson } from "./pack.mjs";
 export { finalName };
 import { lint } from "../world-cli/runner.mjs";
 import { loadRegistry, makeRules, PINNED } from "../world-cli/rules.mjs";
@@ -262,7 +262,6 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
 // A move finds its scene by exact name alone (not "in Places"), so a rerun after the move still finds it and skips.
 // Each check finds the one scene of that exact name in the title folder: a list's name filter matches part of a
 // name, so "The Old Mill" would also count "The Old Mill, cellar" (the first real load, 2026-11-24).
-export const partTag = (part) => (part === null || part === undefined ? "" : `-part-${String(part).padStart(2, "0")}`);
 // scenes: each scene id's part (sceneParts), for --part.
 export function mapFolderChange({ pack, prepare, date, thread, part = null, scenes = null }) {
   const mine = (x) => part === null || (scenes?.get(x.scene) ?? null) === part;
@@ -288,9 +287,7 @@ async function main(argv) {
   const { pos, opt } = cli(argv.slice(2), ["date", "thread", "out", "index", "details", "methods", "part"]);
   const dir = packDir(pos[0]);
   const pack = readJson(path.join(dir, "pack.json"));
-  const part = opt.part !== undefined ? Number(opt.part) : null;
-  if (part !== null && !(pack.parts ?? []).some((x) => x.n === part && x.loaded)) throw new Error(`--part ${opt.part} is not a loaded part of ${pack.title}`);
-  if (part === null && (pack.parts ?? []).filter((x) => x.loaded).length > 1) throw new Error(`${pack.title} has more than one part loaded: name the new one with --part n (its sheets and maps alone)`);
+  const part = chosenPart(pack, opt.part, "its sheets and maps");
   const cast = readJson(path.join(dir, "cast.json"));
   const index = loadIndex(opt.index ?? INDEX_FILE, { details: opt.details ?? DETAILS_FILE, needDetails: true });
   const methods = readJson(opt.methods ?? METHODS_FILE);

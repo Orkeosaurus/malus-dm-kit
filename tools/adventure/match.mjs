@@ -17,7 +17,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, baseName, cli, finalName, fold, loadIndex, lookup, packDir, partOf, pick, readJson, tryJson } from "./pack.mjs";
+import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, baseName, chosenPart, cli, finalName, fold, loadIndex, lookup, packDir, partOf, pick, readJson, tryJson } from "./pack.mjs";
 
 const SKIP_TRAPPING = /^(?:\d+\s*)?(?:gold crowns?|silver shillings?|shillings?|brass pennies|pennies|gc|ss|bp)$/i;
 
@@ -215,9 +215,8 @@ async function main(argv) {
   const index = loadIndex(opt.index ?? INDEX_FILE, { details: opt.details ?? DETAILS_FILE, needDetails: true });
   const pack = readJson(path.join(dir, "pack.json"));
   const castFile = path.join(dir, "cast.json");
-  const only = opt.part !== undefined ? { part: Number(opt.part), pack } : null;
-  if (only && !(pack.parts ?? []).some((x) => x.n === only.part && x.loaded)) throw new Error(`--part ${opt.part} is not a loaded part of ${pack.title} (next-part.mjs --begin marks it)`);
-  if (!only && (pack.parts ?? []).filter((x) => x.loaded).length > 1) throw new Error(`${pack.title} has more than one part loaded: name the one to match with --part n (its records alone)`);
+  const part = chosenPart(pack, opt.part, "its records");
+  const only = part === null ? null : { part, pack };
   const { cast, report } = matchCast(readJson(castFile), readJson(findFile), index,
     { title: pack.title, aliases: tryJson(ALIASES_FILE)?.items ?? {}, prefer: pack.module ? [pack.module] : [], only });
   console.log(`matched ${report.matched} stat blocks (${report.unchanged} unchanged from a bestiary, ${report.toBook} differ from theirs); ` +

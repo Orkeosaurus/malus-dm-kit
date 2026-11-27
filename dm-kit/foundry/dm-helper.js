@@ -149,11 +149,22 @@ async function tellBridge(state) {
   const r = await bridgeJSON("/adventures", { mode: SANDBOX ? "tutorial" : "campaign", state: copy });
   return r?.ok ? "" : `\nThe bridge did not take the change (${r?.error ?? r?.why ?? "no answer"}), so scene notes may not reach you: call adventure {op: "list"} again once it is up.`;
 }
-function adventureLines(j) {
+const loadedTo = p => Math.max(0, ...p.parts.filter(x => x.loaded).map(x => x.n));
+// status: one line per started adventure. Its parts, how far they are loaded and its scenes are read from the pack
+// (a part loaded between game nights shows at once); the journal's copy when the bridge does not answer.
+async function adventureLines(j) {
   const now = today();
-  return Object.entries(advOf(j)).filter(([, v]) => v.state === "started").map(([slug, v]) =>
-    `Adventure "${v.title ?? slug}" (${slug}): part ${v.part} of ${v.parts ?? "?"}${v.loaded && v.parts && v.loaded < v.parts ? `, loaded to part ${v.loaded}` : ""}, ` +
-    `day ${Number.isFinite(v.startedDay) ? now - v.startedDay + 1 : "?"} (started ${v.startedOn ?? "?"}); ${(v.visited ?? []).length} of ${v.scenes ?? "?"} scenes visited.`);
+  const started = Object.entries(advOf(j)).filter(([, v]) => v.state === "started");
+  if (!started.length) return [];
+  const got = await bridgeJSON(`/adventures?mode=${SANDBOX ? "tutorial" : "campaign"}`);
+  const packs = Array.isArray(got?.packs) ? got.packs : [];
+  return started.map(([slug, v]) => {
+    const p = packs.find(x => x.slug === slug);
+    const parts = p ? p.parts.length : v.parts, loaded = p ? loadedTo(p) : v.loaded, scenes = p ? p.scenes.length : v.scenes;
+    const last = p && v.part >= loaded && p.parts.some(x => x.n > loaded && !x.loaded) ? " (the last part loaded)" : "";
+    return `Adventure "${v.title ?? slug}" (${slug}): part ${v.part} of ${parts ?? "?"}${loaded && parts && loaded < parts ? `, loaded to part ${loaded}${last}` : ""}, ` +
+      `day ${Number.isFinite(v.startedDay) ? now - v.startedDay + 1 : "?"} (started ${v.startedOn ?? "?"}); ${(v.visited ?? []).length} of ${scenes ?? "?"} scenes visited.`;
+  });
 }
 
 // ---------- Up in Arms hirelings ----------
@@ -1331,7 +1342,7 @@ switch (act) {
     // who holds which papers on this table (handouts, issue #28 Build 2; Malus Narrator handouts.js)
     try { const line = globalThis.MalusPapers?.statusLine?.(SANDBOX); if (line) out.push(line); }
     catch (e) { /* handouts not loaded */ }
-    if (hj) out.push(...adventureLines(hj));
+    if (hj) out.push(...await adventureLines(hj));
     // the world timeline: news here not yet heard (world timeline Build 1, #30; Malus Narrator world.js)
     try { const line = await globalThis.MalusWorld?.statusLine?.(SPACE); if (line) out.push(line); }
     catch (e) { out.push(`World timeline: no status line (${e.message}).`); }
@@ -1619,7 +1630,6 @@ switch (act) {
     const packs = got.packs ?? [];
     if (!packs.length) return SANDBOX ? "No adventure is loaded in the sandbox: packs are never loaded there."
       : "No adventure is loaded (adventures\\ in the DM kit is empty). A load is Dustin's word: \"load <adventure>\".";
-    const loadedTo = p => Math.max(0, ...p.parts.filter(x => x.loaded).map(x => x.n));
     // A long book (Build 3): each clock belongs to a part ("part" in clocks.json; none is the first part) and starts the
     // day the party reaches that part, its inDays counted from then. The last part loaded, with more in the outline, is
     // Dustin's word away ("load the next part"); Check Malus shows it yellow.
@@ -1627,7 +1637,7 @@ switch (act) {
     const clockPart = (p, c) => (Number.isInteger(c?.part) ? c.part : firstN(p));
     const lastLoadedNote = (p, n) => n === loadedTo(p) && p.parts.some(x => x.n > n && !x.loaded)
       ? `\nPart ${n} is the last part loaded of ${p.parts.length}: when the party nears its end, say so to Dustin out of the game; the next part is his word ("load the next part"). Check Malus shows it yellow meanwhile.` : "";
-    const addClocks = async (p, n, day) => {
+    const addClocks = (p, n, day) => {
       const clocks = foundry.utils.deepClone(j.getFlag("world", "dmHelperClocks") ?? []);
       const made = [];
       for (const spec of (p.clocks ?? []).filter(c => clockPart(p, c) === n)) {
@@ -1649,13 +1659,7 @@ switch (act) {
       const state = v?.state === "started" ? `STARTED ${v.startedOn ?? ""}, part ${v.part} of ${p.parts.length}` : v?.state === "finished" ? `finished ${v.finishedOn ?? ""}` : "waiting";
       return `- ${p.slug} "${p.title}": ${state}; ${p.parts.length} part(s), loaded to part ${loadedTo(p)}; ${p.scenes.length} scenes; ${(p.clocks ?? []).length} clock(s) in the pack.`;
     };
-    if (op === "list") {
-      // a part loaded since the start shows in status from now on
-      const fresh = packs.filter(p => st[p.slug]?.state === "started" && (st[p.slug].loaded !== loadedTo(p) || st[p.slug].parts !== p.parts.length));
-      for (const p of fresh) Object.assign(st[p.slug], { loaded: loadedTo(p), parts: p.parts.length, scenes: p.scenes.length });
-      if (fresh.length) await j.update(Object.fromEntries(fresh.map(p => [`flags.world.dmHelperAdventures.${p.slug}`, st[p.slug]])));
-      return `Loaded adventures (${packs.length}):\n${packs.map(line).join("\n")}` + await tellBridge(st);
-    }
+    if (op === "list") return `Loaded adventures (${packs.length}):\n${packs.map(line).join("\n")}` + await tellBridge(st);
     const want = lc(a.slug ?? a.title ?? a.name);
     const p = packs.find(x => lc(x.slug) === want) ?? packs.find(x => lc(x.title) === want);
     if (!p) return `no loaded adventure "${a.slug ?? a.title ?? ""}"; loaded: ${packs.map(x => `${x.slug} "${x.title}"`).join(", ")}`;
@@ -1667,7 +1671,7 @@ switch (act) {
       const first = [...p.parts].sort((a, b) => a.n - b.n).find(x => x.loaded);
       if (!first) return `${p.title} has no loaded part yet: Dustin says "load the next part".`;
       const start = today();
-      const got = await addClocks(p, first.n, start);
+      const got = addClocks(p, first.n, start);
       if (got.error) return `${p.title} not started: ${got.error}. Nothing changed; tell Dustin.`;
       const { clocks, made } = got;
       st[p.slug] = { state: "started", title: p.title, part: first.n, parts: p.parts.length, loaded: loadedTo(p), scenes: p.scenes.length,
@@ -1691,7 +1695,7 @@ switch (act) {
       let made = [];
       if (!had.includes(n)) {
         const day = today();
-        const got = await addClocks(p, n, day);
+        const got = addClocks(p, n, day);
         if (got.error) return `${p.title} stays at part ${v.part}: ${got.error}. Nothing changed; tell Dustin.`;
         made = got.made;
         if (made.length) await j.update({ "flags.world.dmHelperClocks": got.clocks });

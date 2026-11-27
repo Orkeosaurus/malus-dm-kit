@@ -44,6 +44,7 @@ and page count.
       "notUsed": [ { "kind": "block" | "test" | "handout" | "map", "line": n, "why": "..." } ],
       "thread": "<the load thread's title>", "loadedAt": "YYYY-MM-DD",
       "play": [ "<sealed scene notes or card the DM has changed in play>" ],
+      "playSeen": { "<a play file>": "<its hash when next-part.mjs ran>" },
       "files": { "<path>": "<hash as loaded>" } }
 
 - Only 4e books (decision 2). A loaded part's file is in `parts/`.
@@ -55,7 +56,8 @@ and page count.
 - `play` lists the files the DM has changed in play since a load sealed them (written by
   `tools/adventure/next-part.mjs --begin` or `--play` before a later load edits anything). The seal
   keeps their old hashes, so they stay the DM's: the check keeps only their shape rules and no load
-  rewrites them.
+  rewrites them. `playSeen` is each one's hash as `next-part.mjs` found it: the seal says aloud a
+  play file the load edited anyway, then drops `playSeen`.
 - `notUsed` is where a stat block, a named test or a handout the finder found is set aside, with
   why. Everything else the finder found is in the pack (the checklist, with `--find`).
 - `files` is the seal: each file's hash as loaded. A file whose hash has changed was changed in
@@ -157,8 +159,8 @@ One record per person or creature the adventure names:
   part. The same `part` goes on what a later part's load adds to `clues.json` (on the conclusion),
   `clocks.json`, `handouts.json` and `gaps.json`; it is always a loaded part.
 - `cardInPlay: true`: the card is one the DM made in play before the load got to this person. The
-  load links it and never writes it: it carries no `adventure` line, the check leaves its contents
-  to the DM, and the seal never takes it.
+  load links it and never writes it: it carries no `adventure` line (or this pack's own), the check
+  leaves its contents to the DM, and the seal never takes it.
 - `"from": null` on an item is a gap: `gaps.json` has one for it (kind `item`, `hand` or `book`),
   unless the item is made as a plain trapping (`make`) or skipped (`skip`, coin).
 - `extra` (`{ "lines": [a, b], "page": p, "lists": { "traits": [...] }, "numbers": { "m": 6 } }`): the

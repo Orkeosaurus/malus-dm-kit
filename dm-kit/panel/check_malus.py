@@ -742,8 +742,10 @@ def check_adventures(c, st, folder=None, state_file=None):
     """Long books loaded by part (adventure loader Build 3, issue #55; brief project-files/briefs/adventure-loader.md,
     section 8): a yellow line when a started adventure's current part is the last one loaded and its outline has more,
     so Dustin can say "load the next part" before the party gets there. Reads the packs' pack.json and the DM Helper's
-    copy of which adventures are started (state-adventures.json, which the bridge keeps). Only the adventure's title
-    and part numbers are said, never a part's title (it may give the story away). None when nothing is started."""
+    copy of which adventures are started (state-adventures.json, which the bridge keeps), with the table's own reading
+    (adventures.py), so the DM and this line agree. Only the adventure's title and part numbers are said, never a
+    part's title (it may give the story away). None when nothing is started."""
+    import adventures as AD
     folder = folder or c.get("adventures_dir") or os.path.join(DM_DIR, "adventures")
     state_file = state_file or os.path.join(HERE, "state-adventures.json")
     try:
@@ -755,33 +757,30 @@ def check_adventures(c, st, folder=None, state_file=None):
     if not started:
         return None
     name = "Adventures"
+    packs = AD.load(folder)
     behind, fine, missing = [], [], []
     for slug, v in sorted(started.items()):
-        try:
-            with open(os.path.join(folder, slug, "pack.json"), encoding="utf-8-sig") as f:
-                pack = json.load(f)
-        except (OSError, ValueError):
+        p = packs.get(slug)
+        if not p:
             missing.append(slug)
             continue
-        parts = [x for x in pack.get("parts") or [] if isinstance(x, dict) and isinstance(x.get("n"), int)]
-        loaded = [x["n"] for x in parts if x.get("loaded")]
         try:
             n = int(v.get("part") or 1)
         except (TypeError, ValueError):
             n = 1
-        title = str(pack.get("title") or slug)
-        if loaded and n >= max(loaded) and any(x["n"] > max(loaded) and not x.get("loaded") for x in parts):
-            behind.append(f"The next part of {title} is not loaded (the party is in part {n} of {len(parts)}, the last one loaded)")
+        of = len(p["parts"]) or 1
+        if AD.last_loaded(p, n):
+            behind.append(f"The next part of {p['title']} is not loaded (the party is in part {n} of {of}, the last one loaded)")
         else:
-            fine.append(f"{title}, part {n} of {len(parts) or 1}")
-    if missing:
-        return result("adventures", name, "warn", f"Started but its pack is not in the DM kit: {', '.join(missing)}.",
-                      "Tell Claude. The game plays fine meanwhile, without that adventure's scene notes.")
-    if behind:
-        return result("adventures", name, "warn", "; ".join(behind) + ".",
-                      'Tell Claude "load the next part" of it in the project chat, between game nights. The game plays fine '
-                      "meanwhile: the DM says so if the party gets there first.")
-    return result("adventures", name, "ok", "Started: " + "; ".join(fine) + ".")
+            fine.append(f"{p['title']}, part {n} of {of}")
+    detail = "; ".join(behind + ([f"Started but its pack is not in the DM kit: {', '.join(missing)}"] if missing else [])
+                       + (["Started: " + "; ".join(fine)] if fine else [])) + "."
+    if not (behind or missing):
+        return result("adventures", name, "ok", detail)
+    fix = (['Tell Claude "load the next part" of it in the project chat, between game nights.'] if behind else []) + \
+          (["Tell Claude about the missing pack."] if missing else [])
+    return result("adventures", name, "warn", detail, " ".join(fix) + " The game plays fine meanwhile: the DM says so if the "
+                  "party gets there first, and a missing pack only means no scene notes for it.")
 
 
 def check_versions(c, st, last):
