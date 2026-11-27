@@ -11,4 +11,4 @@ Cause: Simple Weather 2.3.0 (generateForecast in scripts/index.js) asks on EVERY
 forward more than one day while forecasts exist for the next 7 days; a one-day step never asks and keeps them.
 Fix a43d607 (malus-narrator/space.js holdWeatherDuringJumps): answer No on every GM window at any time
 (before: only the hidden Claude login and 30 s date jumps). No = keep forecast days, roll missing ones, so no weather lost.
-Status: pushed, PC step owed (reload GM, pass 3 days, no dialog left open, forecasts kept). See [[pc-step]].
+Status: PASSED and LIVE 2026-11-27 (PC step at e965778, test dm-kit/build-test/overwrite-forecasts/test-forecasts.mjs). See [[pc-step]].
