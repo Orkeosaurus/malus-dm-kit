@@ -1,7 +1,9 @@
 // The four small roadmap fixes (thread "Finish the four small roadmap fixes", 2026-11-27): one PC step for all of them.
 //   #53 a PC's Critical Wound test names who rolls it      (malus-narrator/fight.js)
 //   #37 sandbox copies follow their real PC's owners       (malus-narrator/copy-owners.js)
-//       the hub inn keeps its daylight                     (map-catalogue.json "daylight", scene-maker.js)
+//       the hub inn keeps its daylight                     (carried by the "Fix Lambert going blind again" thread's
+//                                                          daylit() in scene-maker.js, a88e69e: every map but an
+//                                                          underground one, darkness max 0.9; checked here again)
 //       a hireling's template trappings: a probe only      (dm-helper.js hire; the fix waits for what it shows)
 //   #38 music that fits Build 2: untagged, tag, wrong, kept, the Check Malus line (score.js, soundscape.js, health.js)
 //   #76 closed accounts listable for good, finished clocks out of the after-session list (dm-helper.js)
@@ -151,13 +153,13 @@ if (PARTS.includes("daylight")) {
     const said = String(await run("Scene Maker", { action: "open", place, go: false, space: "sandbox", time: "day" }));
     const now = { enabled: hub.environment.globalLight.enabled, max: hub.environment.globalLight.darkness.max };
     await hub.update({ "environment.darknessLevel": was.dark });
-    return { daylight: entry?.daylight, indoor: entry?.indoor, hub: hub.name, was, off, said: said.split("\\n")[0], now };
+    return { underground: !!entry?.underground, hub: hub.name, was, off, said: said.split("\\n")[0], now };
   })()`, 60000);
   if (r?.error) check(false, "#37 daylight", r);
   else {
-    check(r.daylight === true && r.indoor === true, "#37 the deployed catalogue marks seven-rays-inn indoor with daylight", r);
+    check(r.underground === false, "#37 the deployed catalogue does not mark seven-rays-inn underground (so it gets daylight)", r);
     info(`#37 ${r.hub} before the check`, r.was);
-    check(r.off === false && r.now.enabled === true && r.now.max === 0.25, "#37 reopening the hub gives it daylight again (limit 0.25)", r);
+    check(r.off === false && r.now.enabled === true && r.now.max === 0.9, "#37 reopening the hub gives it daylight again (darkness max 0.9, Dustin's night sight ruling)", r);
   }
 }
 
