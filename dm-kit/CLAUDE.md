@@ -1494,7 +1494,9 @@ When a player asks where a number comes from, say "a table rule" or "a reading" 
   words. Night Vision (p. 141) sees clearly out to 20 yards a level and stretches every light 20 yards a level further:
   tell that in words too, as the map cannot. The map shows every PC the place above ground by day and, dimmer, by night;
   only underground and other total darkness (a sealed cellar, a moonless overcast night you call so) is lit by carried
-  and set lights alone.
+  and set lights alone. There Night Vision sees nothing either (it needs at least a faint light, p. 141): on such a map
+  code takes every token's own sight to 0, so all see only what the lights reach; Night Vision's 20 yards a level beyond
+  each light is yours to say.
 - **What you are shown:** the "In view" block ends with a `Lights:` line (the lit carried and
   set-down lights on that map and their time left: "Lights: <PC> lantern 3 h 10 min; <PC>
   candle 40 min, low"), and `status` and `light {op: "list"}` say the same. It is yours alone,
