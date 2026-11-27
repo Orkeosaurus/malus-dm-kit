@@ -438,6 +438,13 @@ function sceneFor(name) {
 }
 const recOf = (cat, scene) => entryById(cat, scene?.getFlag("world", FLAG)?.map ?? "") ?? scene?.getFlag("world", FLAG)?.rec ?? null;
 
+// Daylight (Foundry's global light up to DAYLIGHT_MAX darkness) on every ready map but an underground one: a building
+// by day is lit by its windows, so a PC with no Night Vision sees the room, not only the circles of its lamps. At night
+// and at dusk the darkness passes DAYLIGHT_MAX and the map's own lights are all there is. Underground (crypt, sewers,
+// a made cave) stays dark at every hour. Lambert, a human, saw nothing in the sandbox inn twice (2026-11-20, 11-27)
+// while the dwarf and the elf saw by their Night Vision: indoor maps used to get no daylight at all.
+function daylit(rec) { return !!rec && !rec.underground; }
+
 function darknessFor(rec, part, wantIndoor) {
   if (rec?.underground) return 1;            // underground: dark at every hour; only carried and set lights
   const indoor = wantIndoor ?? rec?.indoor ?? false;
@@ -1525,7 +1532,7 @@ switch (act) {
         t.y = Math.round(Number(t.y) + Number(t.height ?? 0) / 2);
         if (MAKER_SIGN.test(t.texture?.src ?? "")) t.hidden = true;
       }
-      if (!rec.indoor) data.environment = foundry.utils.mergeObject(data.environment ?? {},
+      if (daylit(rec)) data.environment = foundry.utils.mergeObject(data.environment ?? {},
         { globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } }, { inplace: false });
       data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: {
         place: name, map: rec.id, floor: a.floor ?? null, source: doc.uuid, made: Date.now(), dateMade: now.month || null } } });
@@ -1537,7 +1544,7 @@ switch (act) {
     const upd = {};
     const dark = a.darkness != null ? Number(a.darkness) : (notes.includes("night art") ? 0.3 : darknessFor(rec, part, a.indoor ?? flag.indoor));
     if (a.darkness != null || flag.place) upd["environment.darknessLevel"] = Math.max(0, Math.min(1, dark));
-    if (flag.place && rec && !rec.indoor) {   // daylight on outdoor places (also those made before this rule)
+    if (flag.place && daylit(rec)) {   // daylight on every place above ground (also those made before this rule)
       upd["environment.globalLight.enabled"] = true;
       upd["environment.globalLight.darkness.max"] = DAYLIGHT_MAX;
     }

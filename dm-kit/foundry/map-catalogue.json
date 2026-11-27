@@ -94,6 +94,7 @@
    },
    "kind": "battle",
    "indoor": true,
+   "underground": true,
    "tags": [
     "crypt",
     "tomb",
@@ -1542,6 +1543,7 @@
    },
    "kind": "battle",
    "indoor": true,
+   "underground": true,
    "tags": [
     "sewer",
     "sewers",
@@ -1832,6 +1834,7 @@
    },
    "kind": "battle",
    "indoor": true,
+   "underground": true,
    "tags": [
     "temple",
     "shrine",

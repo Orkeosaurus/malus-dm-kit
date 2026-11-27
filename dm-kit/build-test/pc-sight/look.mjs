@@ -80,6 +80,6 @@ for (const a of out.actors) {
   for (const t of a.tokens) {
     console.log(`  token on "${t.scene}"${t.sceneActive ? " (ACTIVE)" : ""}${t.sandbox ? " sandbox" : ""}${t.travel ? " travel" : ""}: tokenVision ${t.tokenVision} darkness ${t.darkness} globalLight ${t.globalLight}; hidden ${t.hidden} linked ${t.linked}; sight ${JSON.stringify(t.sight)} detection ${t.detection} light ${JSON.stringify(t.light)}; changed ${t.modified} by ${t.lastBy}`);
     if (t.tokenVision && !t.sight?.enabled) console.log(`SUSPECT ${a.name}'s token on "${t.scene}" has vision OFF on a scene with token vision`);
-    if (t.tokenVision && t.sight?.enabled && !t.sight.range && t.darkness > 0.5 && !(t.light?.dim || t.light?.bright) && !t.globalLight) console.log(`SUSPECT ${a.name}'s token on "${t.scene}" sees 0 yards in a dark scene with no light`);
+    if (t.tokenVision && t.sight?.enabled && !t.sight.range && !(t.light?.dim || t.light?.bright) && !t.globalLight) console.log(`SUSPECT ${a.name}'s token on "${t.scene}" has no Night Vision and the scene no daylight: it sees only what the map's own lights reach`);
   }
 }
