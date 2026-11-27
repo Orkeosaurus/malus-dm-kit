@@ -13,11 +13,12 @@ automatically.
 - ON (Dustin, 2026-11-27): Deathblow (Core p. 160). A character who kills a melee opponent in a
   single blow may move into the space it held and attack another opponent, if one is there; they
   may keep doing this as many times as their Weapon Skill Bonus, and never attack the same
-  character twice in one Turn. "A single blow" (Dustin: "if a character kills a creature in one hit
-  it counts as a deathblow"): one hit takes a foe who had all its Wounds to 0 Wounds or dead. A
-  Swarm's successful strike (p. 342) and a strike by a creature larger than its target (Size,
-  p. 341) activate it without a kill. A player character takes the extra attack only if its
-  player says so.
+  character twice in one Turn; a Deathblow attack that does not kill ends them for that Turn.
+  "A single blow" (table rule, Dustin, 2026-11-27: "if a character kills a creature in one hit it
+  counts as a deathblow"): one hit takes a foe who had all its Wounds to 0 Wounds (fallen, out of
+  the fight) or dead. A Swarm's successful strike (p. 342) and a strike by a creature larger than
+  its target (Size, p. 341) activate it without a kill. A player character takes the extra attack
+  only if its player says so.
 - ON (Dustin, 2026-11-27): Shooting into Melee (Core p. 162). A ranged attack at a target Engaged
   in melee with someone else takes -20. If the -20 is what made it fail (it would have hit
   without it), it hits one of the target's Engaged opponents instead, picked at random. A shooter

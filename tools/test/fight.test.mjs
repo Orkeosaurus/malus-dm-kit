@@ -637,32 +637,43 @@ test("deathblowWhy: a melee hit that fells a foe from all its Wounds, a Swarm's 
   assert.equal(F.deathblowWhy({ melee: true, hit: false, swarm: true }), null, "a Swarm's miss");
 });
 
-test("deathblowStep: Weapon Skill Bonus follow-ups in a Turn, never the same foe twice, ended by one that does not kill", () => {
+test("deathblowStep: Weapon Skill Bonus Deathblow attacks in a Turn, never the same foe twice, ended by one that does not kill", () => {
+  const open = (left, struck) => ({ struck, started: true, left, ended: false });
   let s = F.deathblowStep(null, { wsb: 2, defender: "a", why: null });
-  assert.equal(s.chain, null, "a plain hit starts nothing");
+  assert.deepEqual(s.chain, { struck: ["a"], started: false, left: 0, ended: false }, "a plain hit starts nothing, but is remembered");
   assert.equal(s.offer, false);
   s = F.deathblowStep(null, { wsb: 2, defender: "a", why: "kill" });
-  assert.deepEqual(s.chain, { left: 2, struck: ["a"] });
+  assert.deepEqual(s.chain, open(2, ["a"]));
   assert.equal(s.offer, true);
-  assert.equal(s.follow, false);
+  assert.equal(s.deathblowAttack, false);
   s = F.deathblowStep(s.chain, { wsb: 2, defender: "b", why: "kill" });
-  assert.equal(s.follow, true, "the attack the first Deathblow gave");
+  assert.equal(s.deathblowAttack, true, "the attack the first Deathblow gave");
   assert.equal(s.left, 1);
   assert.equal(s.offer, true);
   assert.deepEqual(s.chain.struck, ["a", "b"]);
   const last = F.deathblowStep(s.chain, { wsb: 2, defender: "c", why: "kill" });
   assert.equal(last.left, 0);
   assert.equal(last.offer, false, "WSB 2: two Deathblow attacks, no third");
+  assert.equal(last.ended, false, "used up, not ended");
   const twice = F.deathblowStep(s.chain, { wsb: 2, defender: "a", why: null });
-  assert.equal(twice.again, true, "a was struck this Turn already");
-  const miss = F.deathblowStep({ left: 2, struck: ["a"] }, { wsb: 2, defender: "b", why: null });
-  assert.equal(miss.follow, true);
-  assert.equal(miss.left, 0, "a Deathblow attack that did not kill ends the chain");
-  assert.equal(F.deathblowStep(miss.chain, { wsb: 2, defender: "c", why: "kill" }).offer, false, "and nothing restarts it this Turn");
+  assert.equal(twice.sameFoe, true, "a was attacked this Turn already");
+  const miss = F.deathblowStep(open(2, ["a"]), { wsb: 2, defender: "b", why: null });
+  assert.equal(miss.deathblowAttack, true);
+  assert.equal(miss.left, 0, "a Deathblow attack that did not kill ends them");
+  assert.equal(miss.ended, true);
+  const after = F.deathblowStep(miss.chain, { wsb: 2, defender: "c", why: "kill" });
+  assert.equal(after.offer, false, "and nothing starts them again this Turn");
+  assert.equal(after.ended, true);
   assert.equal(F.deathblowStep(null, { wsb: 0, defender: "a", why: "kill" }).offer, false, "WSB 0: no Deathblow to take");
-  const chain = { left: 2, struck: ["a"] };
+  // a foe attacked before the Deathblows started is still attacked this Turn
+  s = F.deathblowStep(null, { wsb: 3, defender: "x", why: null });
+  s = F.deathblowStep(s.chain, { wsb: 3, defender: "y", why: "swarm" });
+  assert.equal(s.offer, true, "a later strike that activates it starts them");
+  assert.equal(F.deathblowStep(s.chain, { wsb: 3, defender: "x", why: null }).sameFoe, true, "x, attacked earlier this Turn");
+  assert.equal(F.deathblowStep(F.deathblowStep(null, { defender: "x" }).chain, { defender: "x" }).sameFoe, false, "no Deathblow open: nothing to say");
+  const chain = open(2, ["a"]);
   F.deathblowStep(chain, { wsb: 2, defender: "b", why: "kill" });
-  assert.deepEqual(chain, { left: 2, struck: ["a"] }, "the chain it was given is left as it was");
+  assert.deepEqual(chain, open(2, ["a"]), "the record it was given is left as it was");
 });
 
 test("deathblowNote: a PC's is the player's choice; an NPC's is the DM's next > Attack:; and the ends of a chain", () => {
@@ -680,9 +691,13 @@ test("deathblowNote: a PC's is the player's choice; an NPC's is the DM's next > 
   assert.doesNotMatch(swarm, /step into/, "Miri still stands: no place to step into");
   const none = F.deathblowNote({ attacker: "Orc 1", defender: "Bandit 3", wsb: 0, step: F.deathblowStep(null, { wsb: 0, defender: "x", why: "kill" }) });
   assert.match(none, /but Orc 1 has no Deathblow left this Turn \(Weapon Skill Bonus 0\)/);
-  const ended = F.deathblowNote({ attacker: "Orc 1", defender: "Bandit 3", wsb: 3, step: F.deathblowStep({ left: 3, struck: ["a"] }, { wsb: 3, defender: "b", why: null }) });
+  const open = { struck: ["a"], started: true, left: 3, ended: false };
+  const endStep = F.deathblowStep(open, { wsb: 3, defender: "b", why: null });
+  const ended = F.deathblowNote({ attacker: "Orc 1", defender: "Bandit 3", wsb: 3, step: endStep });
   assert.equal(ended, "That Deathblow attack did not kill: Orc 1's Deathblows end for this Turn.");
-  const again = F.deathblowNote({ attacker: "Orc 1", defender: "Bandit 1", wsb: 3, step: F.deathblowStep({ left: 3, struck: ["a"] }, { wsb: 3, defender: "a", why: null }) });
+  const later = F.deathblowNote({ attacker: "Orc 1", defender: "Bandit 4", wsb: 3, step: F.deathblowStep(endStep.chain, { wsb: 3, defender: "c", why: "kill" }) });
+  assert.match(later, /Bandit 4 fell to a single blow, but Orc 1's Deathblows ended this Turn with the one that did not kill\.$/, "not \"no Deathblow left\": they ended");
+  const again = F.deathblowNote({ attacker: "Orc 1", defender: "Bandit 1", wsb: 3, step: F.deathblowStep(open, { wsb: 3, defender: "a", why: null }) });
   assert.match(again, /^Bandit 1 was already attacked by Orc 1 this Turn: a Deathblow never takes the same one twice/);
   assert.equal(F.deathblowNote({ attacker: "Orc 1", defender: "x", wsb: 3, step: F.deathblowStep(null, { wsb: 3, defender: "x", why: null }) }), "", "a plain hit says nothing");
   assert.equal(F.deathblowNote({}), "");
@@ -701,6 +716,7 @@ test("strayShot: a miss the -20 alone made; 96-00 always fails; a hit or no -20 
   assert.equal(F.strayShot({ roll: 30, target: 25, engagedModifier: 0, outcome: "failure" }), false, "not into a melee");
   assert.equal(F.strayShot({ roll: 97, target: 90, engagedModifier: -20, outcome: "failure" }), false, "96-00 fails whatever the target");
   assert.equal(F.strayShot({ roll: undefined, target: 25, engagedModifier: -20 }), false);
+  assert.equal(F.strayShot({ roll: 92, target: 80, engagedModifier: -20, outcome: "failure", autoFail: 91 }), false, "the system's own automatic failure, moved by its setting");
 });
 
 test("groupHit: a hit the group bonus alone made succeeds with +0 SL, so its damage loses the SL", () => {
@@ -708,6 +724,7 @@ test("groupHit: a hit the group bonus alone made succeeds with +0 SL, so its dam
   assert.deepEqual(F.groupHit({ bonus: 20, roll: 45, target: 55, sl: 1, damage: 7 }), { less: 1, damage: 6 });
   assert.deepEqual(F.groupHit({ bonus: 40, roll: 50, target: 75, sl: 2, damage: 1 }), { less: 2, damage: 0 }, "never below 0");
   assert.equal(F.groupHit({ bonus: 0, roll: 45, target: 35, sl: 1, damage: 7 }), null, "no bonus");
+  assert.equal(F.groupHit({ bonus: 20, roll: 4, target: 21, sl: 1, damage: 7 }), null, "01-05 hits with or without the bonus");
 });
 
 test("strayText and groupText: the numbers the DM is told", () => {
@@ -769,6 +786,10 @@ test("afterSetup: -20 on a shot at a target in a melee, once; none for the group
   assert.equal(t.preData.testModifier, 0, "Shooting into a Group: no -20");
   assert.equal(t.preData.options.malusGroup, info, "settle reads it back for the line");
   assert.equal(F.afterSetup(t), null, "and the wrapper's second look leaves it be");
+  t = shot("Gundrik", { mod: -20, options: { engagedModifier: -20 } });
+  F.afterSetup(t, { group: info });
+  assert.equal(t.preData.testModifier, 0, "the group shot takes back the system's own -20 too");
+  assert.equal(t.preData.options.engagedModifier, 0);
   foundry({ engine: false });
   t = shot("Gundrik");
   assert.equal(F.afterSetup(t), null, "engine off: as before");

@@ -150,7 +150,8 @@ async function deathblows() {
   say("1d", r);
   v = await snap(VC.uuid);
   check(v.wounds === 0 || v.dead, `1d. ${VC.name} fell`, v);
-  check(r.line && !DB.test(r.line), "1d. after the chain ended, a kill offers no Deathblow this Turn", r.line);
+  check(r.line?.includes(`${VC.name} fell to a single blow, but ${B}'s Deathblows ended this Turn with the one that did not kill.`) && !/may step into/.test(r.line),
+    "1d. after the chain ended, a kill offers no Deathblow this Turn, and says why", r.line);
 
   // 1e. a wounded foe (2 of 3 Wounds) felled by the PC: not a single blow, no Deathblow
   await revive(VW.uuid, 2);
@@ -310,6 +311,7 @@ async function shooting() {
 
   // 2e. the group: no -20, +20 for three, whom it is at rolled first; a hit only the +20 made is at +0 SL
   const grpRoll = plain(tL + 10);
+  w0 = await wounds();
   s = await shoot(T.name, grpRoll, ", group");
   if (!s.c) { fail("2e. the group shot was rolled", s.at); return; }
   r = s.c.outcome === "success" ? await told(s.at.messageId, s.t0) : await told(null, s.t0);
@@ -319,6 +321,11 @@ async function shooting() {
   check(!!g && [T.name, R.name, R2.name].includes(g.pick) && s.c.at[0] === g.pick && /^1d3: [123]$/.test(String(g.die)), `2e. the shot is at the one the 1d3 picked (${g?.pick}, ${g?.die})`, s.c);
   check(r.line?.includes("Shooting into a Group (Core p. 162): the shooter did not care whom it hit, so no -20; +20 for a group of 3"), "2e. the line says so", r.line);
   if (s.c.outcome === "success" && s.c.sl > 0) check(r.line?.includes("Only the group bonus made it hit, so it is a hit at +0 SL"), `2e. ${grpRoll} hit only by the +20: +0 SL, ${s.c.sl} less damage`, r.line);
+  w1 = await wounds();
+  const hitIdx = [T.name, R.name, R2.name].indexOf(g?.pick);
+  check(s.c.outcome !== "success" || w1.every((x, i) => (i === hitIdx ? x <= w0[i] : x === w0[i])), `2e. only ${g?.pick} can lose Wounds`, { before: w0, after: w1 });
+  const lost = w0[hitIdx] - w1[hitIdx], m = /: (\d+) damage, (\d+) after armour and Toughness/.exec(r.line ?? "");
+  if (m && hitIdx >= 0) check(lost === Math.min(w0[hitIdx], Number(m[2])), `2e. ${g.pick} lost what the line says (${lost} Wounds)`, { line: r.line, lost });
 
   // 2f. a roll from the sheet (the panel's wrapper of setupWeapon, in this window): its -20 too
   await fresh();

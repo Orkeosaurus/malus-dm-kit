@@ -276,13 +276,13 @@ export function reloadLine(f) {
     ? "loaded: it can shoot on a later turn" : "not loaded yet (each Action it spends goes on with it)"}. ${roundText(f)}`;
 }
 
-// ---------------------------------------------------------------- Deathblow (Core p. 160; ON at this table, Dustin 2026-11-27)
+// ---------------------------------------------------------------- Deathblow (Core p. 160; ON at this table since 2026-11-27, table-rules.md)
 // "If you kill a melee opponent in a single blow, you may move into the space the character occupied and attack another
 // opponent if there is one available. You may keep doing this a number of times equal to your Weapon Skill Bonus, and may
-// not attack the same Character more than once on the same Turn." Read here as Dustin said it ("if a character kills a
-// creature in one hit it counts as a deathblow"): the foe had all its Wounds before this one hit, and the hit leaves it at
-// 0 Wounds (fallen, defeated on the tracker) or dead. A Swarm's successful strike (p. 342) and one by a creature larger
-// than its target (Size, p. 341) activate it even when the target lives.
+// not attack the same Character more than once on the same Turn." Read as the table's ruling has it ("kills a creature in
+// one hit"): the foe had all its Wounds before this one hit, and the hit leaves it at 0 Wounds (fallen, defeated on the
+// tracker) or dead. A Swarm's successful strike (p. 342) and one by a creature larger than its target (Size, p. 341)
+// activate it even when the target lives.
 export function deathblowWhy({ melee = false, hit = false, before = 0, max = 0, after = 0, dead = false, swarm = false, larger = false } = {}) {
   if (!melee || !hit) return null;
   if (swarm) return "swarm";
@@ -290,27 +290,32 @@ export function deathblowWhy({ melee = false, hit = false, before = 0, max = 0, 
   if ((Number(after) <= 0 || dead) && Number(max) > 0 && Number(before) >= Number(max)) return "kill";
   return null;
 }
-// One attacker's Deathblows in one Turn: chain {left, struck: [ids]} or null. Every melee attack it makes in that Turn is a
-// step: one made while a Deathblow is open is that Deathblow's attack (left goes down by one); one that does not activate
-// the rule again ends the chain. why: deathblowWhy of this attack. -> {chain, follow, again, why, offer, left}
+// One attacker's melee attacks in one Turn, as a record {struck: [ids], started, left, ended} (null before the first).
+// Every melee attack it makes in that Turn is a step. The first that activates the rule starts the Deathblows (left: its
+// Weapon Skill Bonus); one made while one is open is a Deathblow attack (left goes down by one); a Deathblow attack that
+// does not activate it again ends them for the Turn. why: deathblowWhy of this attack.
+// -> {chain, deathblowAttack (this was one), sameFoe (on one it already attacked this Turn), why, offer, left, ended}
 export function deathblowStep(chain, { wsb = 0, defender = null, why = null } = {}) {
-  let c = chain ? { left: Number(chain.left) || 0, struck: [...(chain.struck ?? [])] } : null;
-  const follow = !!c && c.left > 0;
-  const again = follow && defender != null && c.struck.includes(defender);
-  if (follow) c.left -= 1;
-  if (c && defender != null) c.struck.push(defender);
-  if (why && !c) c = { left: Math.max(0, Number(wsb) || 0), struck: defender != null ? [defender] : [] };
-  else if (follow && !why) c.left = 0;     // a Deathblow's attack that did not activate it again: the chain ends
-  return { chain: c, follow, again, why, offer: !!why && (c?.left ?? 0) > 0, left: c?.left ?? 0 };
+  const c = { struck: [...(chain?.struck ?? [])], started: !!chain?.started, left: Number(chain?.left) || 0, ended: !!chain?.ended };
+  const deathblowAttack = c.started && !c.ended && c.left > 0;
+  const sameFoe = deathblowAttack && defender != null && c.struck.includes(defender);
+  if (deathblowAttack) c.left -= 1;
+  if (defender != null) c.struck.push(defender);
+  if (why && !c.started) { c.started = true; c.left = Math.max(0, Number(wsb) || 0); }
+  else if (deathblowAttack && !why) { c.ended = true; c.left = 0; }
+  return { chain: c, deathblowAttack, sameFoe, why, offer: !!why && !c.ended && c.left > 0, left: c.left, ended: c.ended };
 }
+// What activated it (deathblowWhy's answer), in the line's words
+const DEATHBLOW_WHY = { kill: (d) => `${d} fell to a single blow`, swarm: () => "a Swarm's strike (p. 342)", size: () => "a strike on a smaller foe (Size, p. 341)" };
 // The line's words for a step. f: {attacker, defender, pc, wsb, step: deathblowStep's answer}
 export function deathblowNote({ attacker, defender, pc = false, wsb = 0, step } = {}) {
   if (!step) return "";
   const out = [];
-  if (step.again) out.push(`${defender} was already attacked by ${attacker} this Turn: a Deathblow never takes the same one twice (Core p. 160).`);
-  if (!step.why) return step.follow ? [...out, `That Deathblow attack did not kill: ${attacker}'s Deathblows end for this Turn.`].join(" ") : out.join(" ");
-  const what = { kill: `${defender} fell to a single blow`, swarm: "a Swarm's strike (p. 342)", size: "a strike on a smaller foe (Size, p. 341)" }[step.why];
-  const head = `Deathblow (Core p. 160, on at this table): ${what}`;
+  if (step.sameFoe) out.push(`${defender} was already attacked by ${attacker} this Turn: a Deathblow never takes the same one twice (Core p. 160).`);
+  if (!step.why) return step.deathblowAttack ? [...out, `That Deathblow attack did not kill: ${attacker}'s Deathblows end for this Turn.`].join(" ") : out.join(" ");
+  const what = DEATHBLOW_WHY[step.why];
+  const head = `Deathblow (Core p. 160, on at this table): ${what(defender)}`;
+  if (step.ended) return [...out, `${head}, but ${attacker}'s Deathblows ended this Turn with the one that did not kill.`].join(" ");
   if (!step.offer) return [...out, `${head}, but ${attacker} has no Deathblow left this Turn (Weapon Skill Bonus ${wsb}).`].join(" ");
   const into = step.why === "kill" ? ` may step into ${defender}'s place and` : " may";
   const n = `${step.left} of ${wsb} left this Turn; never the same one twice`;
@@ -320,7 +325,7 @@ export function deathblowNote({ attacker, defender, pc = false, wsb = 0, step } 
   return [...out, `${head}, so ${attacker}${into} attack another foe within reach (${n}). ${how}`].join(" ");
 }
 
-// ---------------------------------------------------------------- Shooting into Melee (Core p. 162; ON at this table, Dustin 2026-11-27)
+// ---------------------------------------------------------------- Shooting into Melee (Core p. 162; ON at this table since 2026-11-27, table-rules.md)
 // "Ballistic Skill Tests against Engaged opponents are resolved as normal, but suffer a penalty of -20 ... If this modifier
 // causes you to fail when the Test would otherwise have succeeded, you instead hit one of the target's Engaged opponents,
 // as determined randomly by the GM. If you do not care whom you hit, you may gain a bonus of +20 to +60 to hit, see
@@ -330,17 +335,19 @@ export function deathblowNote({ attacker, defender, pc = false, wsb = 0, step } 
 export const MELEE_SHOT = -20;
 // Shooting into a Group (Core p. 162): 3-6 targets Average (+20), 7-12 Easy (+40), 13 or more Very Easy (+60)
 export const groupBonus = (n) => { n = Number(n) || 0; return n >= 13 ? 60 : n >= 7 ? 40 : n >= 3 ? 20 : 0; };
-// A failed shot that would have succeeded without the -20 (as the system's own note reads it; 96-00 always fails)
-export function strayShot({ roll, target, engagedModifier, outcome } = {}) {
+// A failed shot that would have succeeded without the -20 (as the system's own note reads it). autoFail: the system's
+// automatic failure (its setting, 96 by the book): a roll there fails whatever the target.
+export function strayShot({ roll, target, engagedModifier, outcome, autoFail = 96 } = {}) {
   const m = Number(engagedModifier) || 0, r = Number(roll);
   if (!m || outcome === "success" || !Number.isFinite(r)) return false;
-  return r < 96 && r <= Number(target) - m;
+  return r < Number(autoFail) && r <= Number(target) - m;
 }
 // A hit that only the group bonus made: it succeeds with +0 SL (Core p. 162), so its damage loses the SL it had.
+// autoWin: the system's automatic success (01-05 by the book), a hit with or without the bonus.
 // -> null when the roll would have hit without the bonus, else {less, damage}
-export function groupHit({ bonus = 0, roll, target, sl = 0, damage = 0 } = {}) {
+export function groupHit({ bonus = 0, roll, target, sl = 0, damage = 0, autoWin = 5 } = {}) {
   const b = Number(bonus) || 0;
-  if (!b || Number(roll) <= Number(target) - b) return null;
+  if (!b || Number(roll) <= Number(target) - b || Number(roll) <= Number(autoWin)) return null;
   const less = Math.max(0, Number(sl) || 0);
   return { less, damage: Math.max(0, Number(damage) - less) };
 }
@@ -393,6 +400,9 @@ const modeOf = (scene) => modeOfSpace(sceneSpace(scene ?? G().scenes.active));
 const playersScene = () => G().scenes.active ?? globalThis.canvas?.scene ?? null;
 const targetFor = (td) => td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name };
 const config = () => G().wfrp4e?.config ?? {};
+// the system's automatic success and failure (01-05 and 96-00 by the book; its settings may move them)
+const autoRoll = () => { const g = (k, d) => { try { const v = Number(G().settings.get("wfrp4e", k)); return Number.isFinite(v) ? v : d; } catch { return d; } };
+  return { autoWin: g("automaticSuccess", 5), autoFail: g("automaticFailure", 96) }; };
 
 // the PC step's scripted fight sets the dice of the engine's next rolls (F.forced: [{roll, hitloc}]); empty in play
 const FORCED_MS = 2 * 60e3;
@@ -715,7 +725,7 @@ function unopposedWhy(actor, item, free, stray = false) {
 
 // -------- Deathblow: each melee attack in a fight is a step of its attacker's Turn (deathblowStep), kept here on the table
 // GM by the fight's Round and Turn. -> the line's words, or ""
-const chains = new Map();     // "<combat>|<round>|<turn>|<attacker token>" -> deathblowStep's chain
+const chains = new Map();     // "<combat>|<round>|<combatant whose Turn>|<attacker token>" -> deathblowStep's record
 const sizeNum = (a) => {
   const n = Number(a?.sizeNum);
   if (Number.isFinite(n)) return n;
@@ -726,8 +736,9 @@ const hasTrait = (a, re) => (a?.itemTypes?.trait ?? []).some((t) => !t.system?.d
 function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId, deadByCrit = false }) {
   const c = fightOn(scene);
   if (!c || !atk || !attackerTokenId) return "";
-  const key = `${c.id}|${c.round}|${c.turn}|${attackerTokenId}`;
-  for (const k of chains.keys()) if (!k.startsWith(`${c.id}|${c.round}|${c.turn}|`)) chains.delete(k);   // an earlier Turn's
+  const turn = `${c.id}|${c.round}|${c.combatant?.id ?? c.turn}|`;   // by combatant: an add or remove on the tracker shifts the index
+  const key = `${turn}${attackerTokenId}`;
+  for (const k of chains.keys()) if (!k.startsWith(turn)) chains.delete(k);   // an earlier Turn's
   const hit = f.winner === "attacker" && !!f.hit && !f.hit.unknown;
   const dead = !!def?.hasCondition?.("dead") || deadByCrit;
   const sa = sizeNum(atk), sd = sizeNum(def);
@@ -735,7 +746,7 @@ function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId, deadB
     swarm: hasTrait(atk, /^swarm\b/i), larger: Number.isFinite(sa) && Number.isFinite(sd) && sa > sd });
   const wsb = Number(atk.system?.characteristics?.ws?.bonus ?? 0);
   const step = deathblowStep(chains.get(key) ?? null, { wsb, defender: defenderTokenId ?? null, why });
-  if (step.chain) chains.set(key, step.chain); else chains.delete(key);
+  chains.set(key, step.chain);
   return deathblowNote({ attacker: f.attacker, defender: f.defender, pc: isPCActor(atk), wsb, step });
 }
 
@@ -774,7 +785,11 @@ export function afterSetup(test, { group = null } = {}) {
   try {
     const o = test?.preData?.options;
     if (!o || !engineRunning() || !isRanged(test.item) || straying.has(test.item?.uuid)) return null;
-    if (group) { o.malusGroup = group; return { group }; }
+    if (group) {   // Shooting into a Group: no -20, the system's own (its "engaged" status) taken back too
+      if (o.engagedModifier && !o.malusGroup) { test.preData.testModifier = (Number(test.preData.testModifier) || 0) - Number(o.engagedModifier); o.engagedModifier = 0; }
+      o.malusGroup = group;
+      return { group };
+    }
     if (o.engagedModifier || o.malusGroup) return null;
     const td = tokenDoc(test.context?.targets?.[0]);
     if (!td) return null;
@@ -812,15 +827,17 @@ async function strayHit(A, td, f) {
   const s = { at: td.name, roll: A.result?.roll, target: A.result?.target, unmod: Number(A.result?.target) - Number(o.engagedModifier || 0) };
   const others = meleeOthers(td, A.context?.speaker?.token ?? null);
   if (!others.length) { f.notes.push(`${strayText(s).replace(/, so it hit .*$/, "")}, and nobody else is Engaged with ${td.name} now: it flies wide.`); return false; }
-  const { pick, die } = await pickOne(others, `Shooting into Melee: which of those Engaged with ${td.name} the stray shot hits`);
-  s.die = die;
   const actor = A.actor, item = A.item;
   if (!actor || !item) return false;
-  const at = sceneOf(A.context?.speaker)?.tokens?.get(A.context?.speaker?.token);
-  want(at?.name ?? nameOf(actor), pick.name, { stray: s });
+  let pick = null, back = async () => {};
   straying.add(item.uuid);
-  const back = await borrowShot(item);
   try {
+    const p = await pickOne(others, `Shooting into Melee: which of those Engaged with ${td.name} the stray shot hits`);
+    pick = p.pick;
+    s.die = p.die;
+    const at = sceneOf(A.context?.speaker)?.tokens?.get(A.context?.speaker?.token);
+    want(at?.name ?? nameOf(actor), pick.name, { stray: s });
+    back = await borrowShot(item);
     const ctx = { skipDialog: true, targets: [targetFor(pick)], fields: { rollMode: "publicroll" } };
     const test = item.type === "trait" ? await actor.setupTrait(item, ctx) : await actor.setupWeapon(item, ctx);
     if (!test?.preData) throw new Error("the system did not set the shot up");
@@ -832,7 +849,7 @@ async function strayHit(A, td, f) {
     return true;
   } catch (e) {
     console.warn("Malus fight | stray shot", e);
-    f.notes.push(`${strayText(s)} It should hit ${pick.name}, but code could not roll that hit (${e?.message ?? e}): name its harm with a "> Damage:" line, by the book.`);
+    f.notes.push(`${strayText(s)} It should hit ${pick?.name ?? "one of them"}, but code could not roll that hit (${e?.message ?? e}): name its harm with a "> Damage:" line, by the book.`);
     return false;
   } finally { straying.delete(item.uuid); await back(); }
 }
@@ -945,6 +962,17 @@ async function settle(hid) {
     if (grp) f.notes.push(groupText(grp));
     // an unopposed attack hits only on a success (Core p. 159); the system lets a failed roll at 0 SL through
     if (!f.def && f.winner === "attacker" && A.result?.outcome !== "success" && !def?.hasCondition?.("unconscious")) f.winner = "defender";
+    // a hit only the group bonus made succeeds with +0 SL (Core p. 162): its damage without the SL, and against a
+    // defence (a shield) the opposed test is won again at +0 SL, or lost (higher SL wins; a tie, the higher target)
+    const gh = grp && f.winner === "attacker" && res.damage?.value != null
+      ? groupHit({ bonus: grp.bonus, roll: A.result?.roll, target: A.result?.target, sl: A.result?.SL, damage: res.damage.value, autoWin: autoRoll().autoWin }) : null;
+    if (gh && f.def) {
+      const dsl = Number(D.result?.SL ?? 0);
+      if (!(dsl < 0 || (dsl === 0 && Number(A.result?.target) > Number(D.result?.target)))) {
+        f.winner = "defender";
+        f.notes.push(`Only the group bonus made the shot hit, so it is a hit at +0 SL (Core p. 162), and at +0 SL ${f.defender}'s defence (${dsl >= 0 ? "+" : ""}${dsl} SL) wins.`);
+      }
+    }
     let woundedDef = false, woundedAtk = false;
     if (f.winner === "attacker") {
       const loc = res.hitloc?.value ?? "body";
@@ -952,8 +980,6 @@ async function settle(hid) {
         f.hit = { loc: locationName(loc), unknown: true };
       } else {
         const before = wounds(def);
-        // a hit only the group bonus made succeeds at +0 SL (Core p. 162): its damage without the SL
-        const gh = grp ? groupHit({ bonus: grp.bonus, roll: A.result?.roll, target: A.result?.target, sl: A.result?.SL, damage: res.damage.value }) : null;
         if (gh?.less) f.notes.push(`Only the group bonus made it hit, so it is a hit at +0 SL: ${gh.less} less damage than the card's (Core p. 162).`);
         const dmg = gh ? gh.damage : res.damage.value;
         applying.add(hid);
@@ -1005,11 +1031,13 @@ async function settle(hid) {
     f.advantage = { [f.attacker]: advOf(atk), [f.defender]: advOf(def) };
     Object.assign(f, roundAndNext(scene, A.context?.speaker?.token));
     if (!r.applied) await setFlag(G().messages.get(hid), { state: f.winner === "attacker" ? "applied" : "miss", at: Date.now() });
-    if (!isRanged(A.item)) meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, free: !!r.free, handlerId: hid, scene });
     if (!isRanged(A.item)) {
-      const dn = deathblow({ scene, atk, def, f, attackerTokenId: A.context?.speaker?.token, defenderTokenId: targetTokenId(hid) ?? D.context?.speaker?.token,
-        deadByCrit: f.crits.slice(0, nDef).some((c) => c.death) });
-      if (dn) f.notes.push(dn);
+      meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, free: !!r.free, handlerId: hid, scene });
+      try {   // a Deathblow that cannot be read costs its note only, never the line of a hit already applied
+        const dn = deathblow({ scene, atk, def, f, attackerTokenId: A.context?.speaker?.token, defenderTokenId: targetTokenId(hid) ?? D.context?.speaker?.token,
+          deadByCrit: f.crits.slice(0, nDef).some((c) => c.death) });
+        if (dn) f.notes.push(dn);
+      } catch (e) { console.warn("Malus fight | Deathblow", e); }
     }
     fightSettled(() => settledInfo({ handlerId: hid, sceneId: scene?.id ?? null, item: A.item, winner: f.winner,
       attacker: tokenFacts(scene, A.context?.speaker?.token), defender: tokenFacts(scene, targetTokenId(hid) ?? D.context?.speaker?.token),
@@ -1087,7 +1115,7 @@ async function onFailedShot(msg) {
     if (o.malusGroup) f.notes.push(groupText(o.malusGroup));
     // Shooting into Melee: a miss that only the -20 made is a hit on one of the target's Engaged opponents; that hit's own
     // line says it all (an Oops! cannot come with it: a roll that passes without the -20 is no Fumble)
-    if (strayShot({ roll: A.result?.roll, target: A.result?.target, engagedModifier: o.engagedModifier, outcome: A.result?.outcome })
+    if (strayShot({ roll: A.result?.roll, target: A.result?.target, engagedModifier: o.engagedModifier, outcome: A.result?.outcome, autoFail: autoRoll().autoFail })
       && await strayHit(A, td, f)) continue;
     if (A.result?.fumble) f.oops.push(await oops(A.actor));
     Object.assign(f, roundAndNext(td.parent, A.context?.speaker?.token));

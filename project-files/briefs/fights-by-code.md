@@ -262,7 +262,8 @@ under "What the probe found" below.
   - `probe.mjs` (read only);
   - `test-fight.mjs` (checks 2, 3, 4 and 6, quiet and with set dice);
   - `play-fight.mjs` (check 5, the DM in the loop, then 6).
-  All three are in `dm-kit/build-test/fight-engine/`.
+  All three are in `dm-kit/build-test/fight-engine/`. Deathblow and Shooting into Melee (ON 2026-11-27) add
+  `test-table-rules.mjs` beside them: brief `deathblow-shooting-into-melee.md`.
 
 ### What the probe found
 
