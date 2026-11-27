@@ -43,7 +43,8 @@ const out = await evaluate(page, `(${(() => {
   const vis = (s) => s ? { enabled: s.enabled, range: s.range, angle: s.angle, visionMode: s.visionMode, brightness: s.brightness,
     saturation: s.saturation, contrast: s.contrast, attenuation: s.attenuation } : null;
   const lit = (l) => l ? { dim: l.dim, bright: l.bright } : null;
-  const modes = (dm) => (dm ?? []).map((m) => `${m.id}:${m.enabled ? "on" : "off"}:${m.range}`).join(" ");
+  const modes = (dm) => (Array.isArray(dm) ? dm : Object.entries(dm ?? {}).map(([id, m]) => ({ id, ...(m ?? {}) })))
+    .map((m) => `${m.id}:${m.enabled ? "on" : "off"}:${m.range}`).join(" ");
   const users = game.users.map((u) => ({ name: u.name, gm: u.isGM, active: u.active, character: u.character?.name ?? null,
     viewing: u.viewedScene ? game.scenes.get(u.viewedScene)?.name ?? u.viewedScene : null }));
   const actors = pcs.map((a) => {
