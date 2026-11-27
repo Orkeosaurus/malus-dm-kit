@@ -13,6 +13,8 @@ Dustin 2026-11-26 7:13 PM ET: "recc" to all four. DECIDED, don't re-ask:
 
 Build: `> Do: ping` form in panel/do_lines.py and malus-narrator/do.js (canvas.ping on the table GM window). Related: [[reply-lines-design]], [[do-lines-build]]
 
-**PASSED and LIVE 2026-11-27 ~04:40 UTC at 3f072a7** (PC step, all checks of dm-kit/build-test/ping/test-ping.mjs on the
-first run). Foundry fact: a ping shows only to users viewing the same scene and level as the pinging window, so the table
-GM window must be on the players' map (do.js says so when it is not). Thread waits on Dustin to resolve ([[thread-resolve-rule]]).
+**State 2026-11-27 00:30 UTC:** built and cloud-tested (830 panel, 821 node tests pass) at 88a8d8b on branch
+claude/project-thread-4myu3b; NOT on main yet. Waiting for the PC queue (after the fight desk thread; the "Finish the
+four small roadmap fixes" thread goes after this one: message it when done). PC step: push to main, sync, deploy,
+bridge restart, reload-gm, then `node dm-kit/build-test/ping/test-ping.mjs`. Foundry fact: a ping shows only to users
+viewing the same scene and level as the pinging window, so the table GM window must be on the players' map.
