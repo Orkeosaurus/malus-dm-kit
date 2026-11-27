@@ -563,6 +563,9 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   and turn from it, and tell a miss as a miss (turned aside, wide), with nothing it did not give,
   except an Oops!, which you play: a Condition it gives as a `> Do: condition` line, Wounds it
   costs as a `> Damage:` line.
+- A Critical Wound's own test (an Endurance Test for a dislocated shoulder) that "waits for <player>"
+  is that player's to roll, wherever it waits, the Gamemaster window too (2026-11-27, #53): tell the
+  player it is theirs and wait; its Wounds and Conditions land once they roll it.
 - `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free]`, one per
   attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`), then end your reply: code rolls
   it, a PC's player defends (Rule Zero), and the result comes back. That can take a minute or two:

@@ -173,6 +173,12 @@ test("resultLine: the brief's shape, every number from the system", () => {
   const oops = F.resultLine({ ...hit, winner: "defender", hit: null, atk: { ...hit.atk, roll: 88, sl: -4, fumble: true }, oops: [{ who: "Bandit 2", roll: 34, text: "You lose your next Move." }] });
   assert.match(oops, /Bandit 2 fumbled\. Oops!, rolled 34: You lose your next Move\. \(not applied: play it; Wounds it costs are a "> Damage:" line\)\./);
   assert.match(F.resultLine({ ...hit, hit: { loc: "body", unknown: true } }), /no damage number, so nothing was applied/);
+  // #53: a PC's held test names who rolls it; the DM never reads it as "not the player's"
+  const held = F.resultLine({ ...hit, crits: [{ on: "Gundrik", loc: "right arm", roll: 70, modifier: 0, name: "Dislocated Shoulder", wounds: "2", text: "", waits: "the Gamemaster window", rolls: "Dustin (Player)" }] });
+  assert.match(held, /Its own test waits for Dustin \(Player\) in the Gamemaster window: theirs to roll, never yours\./);
+  assert.doesNotMatch(held, /not yours to roll/);
+  const npcHeld = F.resultLine({ ...hit, crits: [{ on: "Bandit 2", loc: "head", roll: 30, modifier: 0, name: "Broken Nose", wounds: "1", text: "", waits: "the Gamemaster window" }] });
+  assert.match(npcHeld, /Its own test waits in the Gamemaster window: .*the code could not roll it/);
 });
 
 test("attackBonus: what the rules add that the system does not, for either kind of attacker", () => {
@@ -289,13 +295,13 @@ test("putCrit: a PC's Critical Wound goes to the window of their player, who rol
   assert.equal(sent.at(-1).data.name, "Broken Nose");
   assert.equal(local, 0, "not put on here as well");
   t = crits({ players: [P1], emit: reply({ taken: true }) });
-  assert.deepEqual(await F.putCrit(pcA(here), {}, { wait: 100, take: 50 }), { landed: false, waits: "Sable's window" }, "its test is open on their screen");
+  assert.deepEqual(await F.putCrit(pcA(here), {}, { wait: 100, take: 50 }), { landed: false, waits: "Sable's window", rolls: "Sable" }, "its test is open on their screen");
   assert.equal(local, 0);
   t = crits({ players: [P1], emit: reply() });
   assert.deepEqual(await F.putCrit(pcA(here), {}, { wait: 300, take: 50 }), { landed: true }, "a player window without the engine: put on here");
   assert.equal(local, 1);
   t = crits({ players: [{ ...P1, active: false }] });
-  assert.deepEqual(await F.putCrit(pcA(hang), {}, { wait: 50 }), { landed: false, waits: "the Gamemaster window" }, "no player in: the GM window plays them");
+  assert.deepEqual(await F.putCrit(pcA(hang), {}, { wait: 50 }), { landed: false, waits: "the Gamemaster window", rolls: "Sable" }, "no player in: the GM window plays them, and its test is still its player's (#53)");
   assert.ok(!t.hooks.has("renderApplicationV2"), "and a PC's test is never rolled by code");
 });
 
@@ -316,8 +322,8 @@ test("critAsk: the player's window puts its own PC's Critical Wound on, and says
 
 test("a Critical Wound's own test in the line: waiting on a screen, or rolled by code", () => {
   const c = { on: "Gundrik", loc: "head", roll: 22, modifier: 0, name: "Broken Nose", wounds: "2", text: "Make a Challenging (+0) Endurance Test." };
-  const l = F.resultLine({ ...hit, crits: [{ ...c, waits: "Sable's window" }] });
-  assert.match(l, /Broken Nose \(2 Wounds\)\. Make a Challenging \(\+0\) Endurance Test\. Its own test waits in Sable's window: its Wounds and Conditions land once it is rolled \(not yours to roll\)\./);
+  const l = F.resultLine({ ...hit, crits: [{ ...c, waits: "Sable's window", rolls: "Sable" }] });
+  assert.match(l, /Broken Nose \(2 Wounds\)\. Make a Challenging \(\+0\) Endurance Test\. Its own test waits for Sable in Sable's window: theirs to roll, never yours\. Its Wounds and Conditions land once it is rolled\./);
   assert.match(F.resultLine({ ...hit, crits: [{ ...c, on: "Bandit 2", autoRolled: true }] }), /Endurance Test\. Its own test was rolled by code in the open, and what it gives is applied\./);
 });
 

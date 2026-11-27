@@ -32,7 +32,7 @@ import { isFight } from "./rounds-engine.js";                 // the round count
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-26, effects hook, away PCs, reloads, Advantage on Conditions";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-11-27, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -210,7 +210,9 @@ function critText(c) {
   if (c.error) return `A Critical Wound to ${c.on}'s ${c.loc} is due, but ${c.error}: roll it from the card.`;
   const mod = c.modifier ? ` ${signed(c.modifier)}` : "";
   const w = c.wounds && !/^0$/.test(String(c.wounds)) ? ` (${c.wounds} Wounds)` : "";
-  const own = c.waits ? ` Its own test waits in ${c.waits}: its Wounds and Conditions land once it is rolled (not yours to roll).`
+  // #53 (2026-11-23): "not yours to roll" alone read to the DM as "not the player's"; a PC's test names its roller
+  const own = c.waits && c.rolls ? ` Its own test waits for ${c.rolls} in ${c.waits}: theirs to roll, never yours. Its Wounds and Conditions land once it is rolled.`
+    : c.waits ? ` Its own test waits in ${c.waits}: its Wounds and Conditions land once it is rolled there (the code could not roll it).`
     : c.autoRolled ? " Its own test was rolled by code in the open, and what it gives is applied." : "";
   return `Critical Wound to ${c.on}'s ${c.loc}, rolled ${c.roll}${mod}: ${c.name}${w}.${c.text ? ` ${c.text}` : ""}${own}`;
 }
@@ -487,6 +489,12 @@ export async function critAsk(q) {   // a player's window: put on its own PC's C
   try { await a.createEmbeddedDocuments("Item", [q.data]); } catch (e) { console.warn("Malus fight | crit item", e); }
   say({ done: true });
 }
+// who rolls a PC's own test held in the Gamemaster window: their player (a PC played from there is still its player's)
+function rollerOf(actor) {
+  const base = actor?.getFlag?.("world", "tutorialOf") ? G()?.actors?.get?.(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
+  const u = [...playersOf(actor), ...playersOf(base)][0];
+  return u?.name ?? `${nameOf(actor)}'s player`;
+}
 export async function putCrit(actor, data, { wait = CRIT_WAIT_MS, take = CRIT_TAKE_MS } = {}) {
   const g = G();
   const pc = isPCActor(actor);
@@ -502,7 +510,7 @@ export async function putCrit(actor, data, { wait = CRIT_WAIT_MS, take = CRIT_TA
       try { g.socket.emit(CHANNEL, { fightCrit: { id, to: player.id, from: g.user.id, actorUuid: actor.uuid, data } }); } catch { end("none"); }
     });
     if (got === "landed") return { landed: true };
-    if (got === "waiting") return { landed: false, waits: `${player.name}'s window` };
+    if (got === "waiting") return { landed: false, waits: `${player.name}'s window`, rolls: player.name };
     // "none": their window has no engine of this build (not reloaded since the push): put it on here
   }
   let autoRolled = false, off = null;
@@ -519,7 +527,7 @@ export async function putCrit(actor, data, { wait = CRIT_WAIT_MS, take = CRIT_TA
   const made = Promise.resolve().then(() => actor.createEmbeddedDocuments("Item", [data])).then(() => true, (e) => { console.warn("Malus fight | crit item", e); return true; });
   if (off) { made.finally(() => off?.()); setTimeout(() => off?.(), 60000)?.unref?.(); }   // (unref: Node's tests only)
   const landed = await Promise.race([made, sleep(wait).then(() => false)]);
-  if (!landed) return { landed: false, waits: "the Gamemaster window" };
+  if (!landed) return pc ? { landed: false, waits: "the Gamemaster window", rolls: rollerOf(actor) } : { landed: false, waits: "the Gamemaster window" };
   return autoRolled ? { landed: true, autoRolled: true } : { landed: true };
 }
 
@@ -541,6 +549,7 @@ async function critical(actor, loc, modifier = 0) {
     try { await new globalThis.Item.implementation(data).postItem?.(undefined, {}); } catch (e) { console.warn("Malus fight | crit card", e); }
     const put = await putCrit(actor, data);
     if (put.waits) out.waits = put.waits;
+    if (put.rolls) out.rolls = put.rolls;
     if (put.autoRolled) out.autoRolled = true;
     out.name = data.name;
     out.text = strip(data.system?.description?.value).slice(0, 600);
