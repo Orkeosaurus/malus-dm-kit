@@ -18,8 +18,9 @@ section "Build 1: choices made in the build" at its end).
 - Pieces: dm-kit/panel/handouts.py (lines, papers.json, status), bridge.py (_take_handouts in _take_whispers,
   POST /handout-line), malus-narrator/handouts.js + papers-view.js, tools/book-handouts.mjs, book-handouts.json
   (16 pictures: EiS 12, Middenheim 4).
-- Build 2 (thread "Build handouts Build 2", 2026-11-26): BUILT on branch claude/project-thread-2xc57x (5a49d68),
-  NOT on main yet; it waits for the PC queue (do-lines B2, NPC movement, DM in chat B2, then it), rebases after DM in
-  chat B2, pushes, then its PC step: `node dm-kit/build-test/handouts/test-reading.mjs` (checks 10-16, needs Sable's
-  login too). After it, tell the Haiku rolls B2 thread the PC is free. What it is: brief's "Build 2: choices made".
+- Build 2 (thread "Build handouts Build 2"): PASSED and LIVE 2026-11-27 at c1ac18a (test-reading.mjs, every check;
+  four PC runs). Fixes found by the PC step: resolve() in handouts.js gives a first name, so a PC's actor comes from
+  its `actor` (party.js resolve's pc); the test re-reads MalusPapers after reloading the hidden login and takes its
+  test-read-* entries out of the sandbox papers.json. Known: the sync job can commit the sandbox papers.json mid-test
+  (it holds test entries until the next sync commits the deletion); harmless. What it is: brief's "Build 2: choices made".
 - Build 3 not started.

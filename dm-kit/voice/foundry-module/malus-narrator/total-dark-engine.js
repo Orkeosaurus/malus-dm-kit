@@ -19,3 +19,13 @@ export function darkChange(sight, kept, dark) {
   if (kept != null) return { range: Number(kept), keep: null };
   return null;
 }
+
+// #78 (Dustin, 2026-11-27: "a cave might have a hole in the ceiling that gives moonlight"): a faint light in total
+// darkness is enough for Night Vision. A token stands in faint light when its centre is inside the dim reach of any
+// lit light on the map: a light the map sets (an opening to the sky, a lamp, a fire) or one a token carries. Walls are
+// not counted: a light's reach through a wall is rare on these maps, and the DM says the rest in words.
+// at {x, y} in px; lights [{x, y, dim}] with dim in scene units (yards); pxPerUnit = grid size / grid distance
+export function inFaintLight(at, lights, pxPerUnit) {
+  if (!at || !(pxPerUnit > 0)) return false;
+  return (lights ?? []).some((l) => Number(l?.dim) > 0 && Math.hypot(l.x - at.x, l.y - at.y) <= Number(l.dim) * pxPerUnit);
+}

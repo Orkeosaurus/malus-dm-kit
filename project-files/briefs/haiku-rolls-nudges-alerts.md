@@ -6,7 +6,9 @@ fixes touch only tellings and their refusals). Live in the sandbox; the campaign
 until Dustin plays it (decision 7). The count (below, "What the count found") puts the desk's
 saving at about 1.2 to 1.7% of the DM's usage, not the 8 to 10% estimated. Asked whether to keep
 it, Dustin chose "Finish it, sandbox only" (2026-11-26): it stays on in the sandbox, and the
-campaign stays with the DM until he plays it there and says yes. Build 2 not started. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
+campaign stays with the DM until he plays it there and says yes. Build 2 (quiet nudges and tripped
+watches) BUILT in the cloud 2026-11-26 (Opus build thread "Build Haiku rolls Build 2", branch
+`claude/project-thread-8pw9fk`), waiting for its PC turn: `node dm-kit/build-test/roll-desk/test-nudges.mjs`. Dustin answered "recc" to all eight questions on 2026-11-23, 4:12 AM ET, so
 every recommended answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #54 (opened 2026-11-23).
 Thread: "Design moving rolls, nudges and alerts to Haiku" (design, Fable, 2026-11-23).
@@ -365,6 +367,27 @@ or which push was used.
   and one for several rollers must name each of them, or code refuses it and the DM answers. The
   prompt and the desk's head say so, and that a failure is only what that PC misses, never a fact
   that contradicts another's pass.
+
+### Readings Build 2 chose (2026-11-26, not Dustin's decisions; tell him if asked)
+
+- **One warm process for all three jobs.** The desk's instructions are `HEAD.md`, then `nudge.md` and `watch.md`, then
+  the cut (with "- **Quiet scenes get a push.**" and "**Alerts.**"); each prompt says which job it is.
+- **The on-line names the jobs that are on** (`[Roll desk: on for rolls, quiet nudges and watches. ...]`), and is said
+  again in a conversation when the jobs that are on change. Rolls alone keep Build 1's line.
+- **An ASK must name its PC** and end with a question mark, 30 words or fewer; a PUSH at most 100 words, ending on a
+  question that names a PC at the table. Code refuses either with a machine line, a brief block, a whisper, a PC's voice
+  tag or label, or words about the desk or the DM, and the lull goes today's way.
+- **Who is at the table** is the PCs of the logins the table window last named (hand.js); the count is of the last 12
+  player lines and rolls. With nobody known and no push left, the DM gets the nudge with no desk call.
+- **A push is used once** when it was told; its number stays the DM's. The list is dropped by a new map
+  (`mark_scene`) or a reply with `> Combat: start`.
+- **A watch the desk may tell:** every alert in the bundle a watch, none `mine`, no PC at 0 Wounds, and every note at
+  least four words. Code also refuses a telling with "tripped", "trigger", "alert", "tripwire" or "DM Helper" in it.
+  `> (quiet)` tells nothing, and the Told block says so. The tripping PC is read from the event (a PC's token or sheet).
+- **A failed watch telling is today's alert turn at once**, its lines back on the pending list, with "[The roll desk
+  told nothing of the alert(s) below ...]" on top.
+- **POST /rolldesk `{mode, set: "sonnet"}` holds every job of the mode** with the DM; `{mode, nudge: true}` fires the
+  quiet timer now (the PC test).
 
 ## Meets other builds
 

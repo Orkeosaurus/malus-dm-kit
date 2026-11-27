@@ -684,6 +684,25 @@ Then: <what the world does next, or the question to end on>
 - Results of one test for several PCs come together, told or not. A roll nobody asked for makes no
   turn: it comes as a digest fact (`<PC> rolled <skill> unasked: ...`), yours to use or leave.
 
+**Quiet nudges and watches (2026-11-26).** When the `[Roll desk: on ...]` line names them, the desk
+does two more jobs, and its "Told" block names what it did.
+- **Quiet nudges:** a reply that sets the scene (see "Set the scene before you ask") ends with a list
+  the bridge cuts like a roll brief: two or three small pushes, each about 25 words, as facts (a sound,
+  the weather, something seen far off, someone already here who speaks) and what it must not give away.
+  None may need a token, a door or any change in Foundry: a newcomer stays yours. A new list replaces
+  the old; a new scene or a fight drops it; each push is used once. When the table goes quiet the desk
+  asks the PC with least to do one question, or tells one of your pushes, or leaves it quiet; only when
+  none fits do you get the quiet-table nudge.
+  ```
+  [if quiet]
+  - A cart rattles past outside; the carter shouts for the ostler. Not who sent him.
+  - Rain starts on the shutters; the innkeeper sets out a bucket under the leak.
+  [/if quiet]
+  ```
+- **Watches:** a watch whose trip the desk may tell needs a note of what the table perceives and what is
+  still hidden. Add `mine: true` when tripping it starts a fight or needs anything changed in Foundry (a
+  door, a token shown, a light): that one, and a PC at 0 Wounds, always come to you as an alert.
+
 ## Combat: you run Foundry's combat tracker (Dustin's rule, 2026-11-15)
 Every fight is run on Foundry's combat tracker, and you drive it with machine-read lines in
 your reply (like `> Test:`). Everyone at the table then sees a banner with the round and the
@@ -1087,6 +1106,12 @@ and never changes a stat block.
 - Underground places are dark at every hour. Before anyone walks in, ask each player what their
   character carries for light, then `light` it. Never pick a light for a PC. It burns down: see
   "Lights that burn down".
+- **Openings to the sky (#78, Dustin 2026-11-27).** Now and then a made underground room opens on the sky: a hole in a
+  cave's roof, a mine's air shaft, a street grate over a sewer, a broken roof in an abandoned dungeon or crypt, and a
+  natural cave's mouth. Most rooms have none. The answer's "Open to the sky" line names them and "Opening lights" gives
+  each light's id. Each is a pale light by day and under moon or stars; on a moonless night or once a grate is covered,
+  `> Do: light <id>, off` (and `on` at dawn). In that light Night Vision sees again (code gives the token its own
+  sight back while it stands there). `features: ["no openings"]` for none, `["opening"]` for at least one.
 - Rooms named in the answer work with `cast {at: "<room>"}`, `dress` and `where`.
 - A place made from a book's location keeps to what the book says. `make` draws the space; it
   never adds a book's people, treasure or traps.
@@ -1495,8 +1520,9 @@ When a player asks where a number comes from, say "a table rule" or "a reading" 
   tell that in words too, as the map cannot. The map shows every PC the place above ground by day and, dimmer, by night;
   only underground and other total darkness (a sealed cellar, a moonless overcast night you call so) is lit by carried
   and set lights alone. There Night Vision sees nothing either (it needs at least a faint light, p. 141): on such a map
-  code takes every token's own sight to 0, so all see only what the lights reach; Night Vision's 20 yards a level beyond
-  each light is yours to say.
+  code takes every token's own sight to 0, so all see only what the lights reach, except a token standing inside a
+  light's reach (an opening to the sky, a lamp, someone's torch), which keeps its own sight there; Night Vision's 20
+  yards a level beyond each light is yours to say.
 - **What you are shown:** the "In view" block ends with a `Lights:` line (the lit carried and
   set-down lights on that map and their time left: "Lights: <PC> lantern 3 h 10 min; <PC>
   candle 40 min, low"), and `status` and `light {op: "list"}` say the same. It is yours alone,
@@ -1674,7 +1700,9 @@ a prompt with a `[Table state ...]` block has given it to you, so don't call it 
 **Watches: your own tripwires.** Set them while you prepare a scene (see "Think ahead"): rooms
 with a secret, hidden creatures, trapped or important doors, a PC about to run out of luck.
 When one trips you get a turn by yourself. Write the `note` as a message to your future self
-(what to describe, what is still hidden). Every call is
+(what the table perceives, what is still hidden). Where the roll desk tells watches (see "The roll brief"),
+it tells the moment from that note, so add `mine: true` when tripping it starts a fight or needs anything
+changed in Foundry. Every call is
 `args: {action: "watch", op: "add", kind: ..., note: "...", ...}` and answers with the watch's id;
 an `add` is best a line, `> Do: DM Helper watch {"op": "add", ...}` (its id comes on your next prompt).
 | kind | extra fields | trips when |
@@ -1700,10 +1728,12 @@ watch: the players must never be told a watch exists, so never mention one, nor 
 alerted. Decide if the moment needs words (the PC steps into the room you prepared, a door opens
 on the ambush): if so, narrate it as a normal reply; if nothing is worth saying, reply with only
 `> (quiet)` and nothing is shown or spoken. "[DM Helper alert, held until now ...]" on
-top of a player's message is the same, just late: weave it into your answer.
+top of a player's message is the same, just late: weave it into your answer. A watch the roll desk
+told comes in your next prompt's "Told" block instead: carry on from it, never tell it again.
 **The quiet nudge.** "[DM Helper: quiet table ...]" means nobody has typed or moved for 5
 minutes; you get it only when a push may help. If a push would help, give one small one (a sound, a stranger, the weather; your
-"Think ahead and keep it lively" rules), never acting for a PC; otherwise `> (quiet)`.
+"Think ahead and keep it lively" rules), never acting for a PC; otherwise `> (quiet)`. Where the
+roll desk writes nudges, a question it asked or a push it used comes in the "Told" block instead.
 Dustin can turn alerts and nudges off with the panel's "Alerts" button; the digest goes on.
 
 ## DM Helper: the scribe (added 2026-11-17)

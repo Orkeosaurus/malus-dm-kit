@@ -30,7 +30,9 @@ over, and the requests per player turn, so a night before and a night after read
 The roll desk (2026-11-25, brief project-files/briefs/haiku-rolls-nudges-alerts.md, issue #54): one line per telling,
 kind "roll:tell" (told to the table) or "roll:back" (handed back or refused: the DM answered it, and that turn is a
 "roll" turn as before). They give the tellings, the hand-backs with why, the seconds from roll to telling, the
-tokens and the dollars; none of it counts as a DM turn.
+tokens and the dollars; none of it counts as a DM turn. Build 2 (2026-11-26): "roll:nudge" (a quiet table's nudge,
+"did" quiet, ask/push told as "tell", dm, bad, woke) and "roll:watch" (a tripped watch, "did" tell, quiet, back, bad):
+one line each with what was done and the dollars.
 """
 import datetime as dt
 import json
@@ -244,7 +246,20 @@ def _fight(s, rec, kind):
 
 
 def _roll(s, rec, how):
-    """One roll desk telling into its mode's summary: told ("tell") or the DM's after all ("back")."""
+    """One roll desk telling into its mode's summary: told ("tell") or the DM's after all ("back"); Build 2's nudges and
+    watches ("nudge", "watch") by what was done."""
+    if how in ("nudge", "watch"):
+        j = s.setdefault("desk_jobs", {}).setdefault(how, {"did": {}, "dollars": 0.0, "unpriced": 0, "whys": []})
+        did = str(rec.get("did") or "?")
+        j["did"][did] = j["did"].get(did, 0) + 1
+        if rec.get("failed"):
+            j["whys"].append(f"{_hm(rec['t'])} {rec['failed']}")
+        total, _ = cost(rec)
+        if total is None:
+            j["unpriced"] += 1
+        else:
+            j["dollars"] += total
+        return
     r = s.setdefault("rolls", {"tell": 0, "back": 0, "rolls": 0, "since": [], "whys": [], "dollars": 0.0, "unpriced": 0,
                                "tokens": {"input": 0, "cache_read": 0, "cache_write": 0, "output": 0}, "peak": 0})
     r[how] = r.get(how, 0) + 1
@@ -392,6 +407,14 @@ def render(summary, title, do=None):
             for why in r["whys"][:10]:
                 lines.append(f"    back: {why}")
             grand += r["dollars"]
+        for job, j in sorted((s.get("desk_jobs") or {}).items()):
+            name = {"nudge": "quiet nudges", "watch": "tripped watches"}.get(job, job)
+            did = ", ".join(f"{n} {k}" for k, n in sorted(j["did"].items()))
+            lines.append(f"  roll desk {name}: {did}; API-equivalent ${j['dollars']:.2f}"
+                         + (f" ({j['unpriced']} unpriced)" if j["unpriced"] else ""))
+            for why in j["whys"][:10]:
+                lines.append(f"    not told: {why}")
+            grand += j["dollars"]
     lines.append("")
     lines.append(f"Night total, API-equivalent: ${grand:.2f}")
     return "\n".join(lines)

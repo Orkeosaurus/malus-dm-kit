@@ -528,8 +528,12 @@ def check_rolls(c, st, guide=None, config=None, head=None, get=get_json):
             return result("rolls", name, "warn", f"The bridge could not cut the roll desk's instructions ({err}), so every "
                           "roll goes to the DM tonight.", off)
     where = {m: "the roll desk" if RD.switch(rc, m) == "haiku" else "the DM" for m in ("tutorial", "campaign")}
+    jobs = {"nudges": "quiet nudges", "watches": "tripped watches"}          # Build 2 (2026-11-26)
+    more = "; ".join(f"{label}: " + ", ".join(f"{'sandbox' if m == 'tutorial' else m} to "
+                                              f"{'the roll desk' if RD.switch(rc, m, j) == 'haiku' else 'the DM'}"
+                                              for m in ("tutorial", "campaign")) for j, label in jobs.items())
     return result("rolls", name, "ok", f"Ready: sandbox rolls go to {where['tutorial']}, campaign rolls to "
-                  f"{where['campaign']} (a test with no roll brief always goes to the DM).")
+                  f"{where['campaign']} (a test with no roll brief always goes to the DM); {more}.")
 
 
 def check_gather(c, st, config=None, logfile=None):

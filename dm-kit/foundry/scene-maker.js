@@ -1238,8 +1238,13 @@ async function makePlace(a) {
   }
   if (lights.length) await scene.createEmbeddedDocuments("AmbientLight", lights);
   if (tiles.length) await scene.createEmbeddedDocuments("Tile", tiles);
+  // openings to the sky (#78): a pale light each, flagged so the DM's `light` lines and a rebuild know them
+  const sky = (made.openings ?? []).map(op => { const [x, y] = off(op.x, op.y);
+    return L(scene, { x: Math.round(x), y: Math.round(y), walls: true, config: { ...op.config }, flags: { world: { [FLAG]: { made: true, opening: op.room ?? "way in" } } } }); });
+  const skyDocs = sky.length ? await scene.createEmbeddedDocuments("AmbientLight", sky) : [];
   made.secs = (performance.now() - t0) / 1000;
-  const text = D.describe(made, made.theme, req) + `\nPicture ${pic.kb} KB${art.length ? ` (${art.length} pre-made art files)` : " (textures made by code)"}.`;
+  const skyIds = skyDocs.length ? `\nOpening lights: ${skyDocs.map((d, i) => `${made.openings[i].room ?? "way in"} ${d.id}`).join("; ")}.` : "";
+  const text = D.describe(made, made.theme, req) + skyIds + `\nPicture ${pic.kb} KB${art.length ? ` (${art.length} pre-made art files)` : " (textures made by code)"}.`;
   return { scene, text };
 }
 // a carried light, after the player has said what their character carries and lights (lights that burn down,
