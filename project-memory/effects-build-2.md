@@ -1,32 +1,33 @@
 ---
 name: effects-build-2
-description: Effects Build 2 (#50: spells, prayers, miscasts, Ablaze flames, DM's named effects) pushed to main 2026-11-27 at b305267; PC step (test-magic.mjs) owed, main holds it untested
+description: Effects Build 2 (#50: spells, prayers, miscasts, Ablaze, named effects); first PC run at b305267 mostly passed, fixes pushed 812e90f 2026-11-27 (each screen plays its own copy); second PC run owed, main untested
 metadata:
   type: project
-  modified: 2026-11-27T08:46:18.989Z
+  modified: 2026-11-27T09:32:31.924Z
 ---
 
-**Effects Build 2: BUILT and PUSHED to main 2026-11-27 at b305267** (thread "Build effects Build 2", after
-Dustin's "work on the open ones", his "you might want to consult the winds of magic book" and "go"). **Not yet
-proven in Foundry: main holds an untested build until its PC step passes.** Brief
-`project-files/briefs/effects-you-can-see.md` (status line and "### Build 2" choices).
+**Effects Build 2: pushed to main at b305267, then fixed at 812e90f (2026-11-27)**, thread "Build effects Build 2"
+(Dustin: "work on the open ones", "you might want to consult the winds of magic book", "go"). **Not yet passed:
+main holds 812e90f untested until its second PC run passes.** Brief `project-files/briefs/effects-you-can-see.md`
+("### Build 2" and "### Build 2, after the first PC run").
 
-- Colours from Core pp. 230-232 and Winds of Magic: **Ulgu is GREY, not the brief's dark purple**; Hysh white.
-  The free pack has no white or grey circle, so both use Sequencer's ColorMatrix filter on a coloured one.
-- Arcane spells take the Wind of the caster's "Arcane Magic" talent; petty and hedgecraft show a plain cast;
-  witchcraft, daemonology, necromancy and the Chaos lores show Dhar's dark green.
-- Blind or whispered cards show only to those who may read them. Effects wait for Dice So Nice.
-- A card changed in place plays then (Fortune +1 SL).
-- Ablaze is a locked, idempotent sync. It never awaits a kept effect's play(). It counts flames Sequencer keeps
-  in token flags, so a reload can't light a second one. A player's own switch restarts the flames.
-- The setting key `fightEffects` is now named "Effects on the map" and covers every effect.
-- DM Tools `effect` is also a `> Do:` line (`dm-kit/hand/do.json`).
+- Colours from Core pp. 230-232 and Winds of Magic: **Ulgu is GREY**, Hysh white (ColorMatrix filter on a coloured
+  circle). First PC run: both read right on screen.
+- **First PC run (b305267): 380 of test-magic's checks passed; six failed, four causes**, all fixed at 812e90f:
+  1. **Every piece after the first came late on every screen.** Sequencer times a sequence in the window that plays
+     it and pushes each piece as it starts; the engine's Gamemaster window is covered at the table and its chained
+     timers run about once a minute ([[hidden-window-clock]]). **Fix: the engine sends what plays, where and for
+     whom over the module socket; EACH SCREEN PLAYS ITS OWN COPY** (forUsers = that user alone), a window not seen
+     plays nothing, a user Sequencer won't let play one gets it the old way. Sequencer's own `play({remote:true})`
+     is broken in 4.3.0 (fixed in 4.3.1, not installed). Ablaze flames stay the engine's.
+  2. **WFRP4e talents have no specification field**: "Arcane Magic (Fire)" carries it in the name.
+  3. **Sequencer shows a GM a faded copy of effects played for others**: hidden when that GM's own switch is off.
+  4. **Sequencer keeps kept effects in a journal entry "sequencerDatabase"**, not on the token.
+- Ablaze is a locked, idempotent sync; a player's own switch restarts the flames. Setting `fightEffects` is named
+  "Effects on the map". DM Tools `effect` is also a `> Do:` line.
 
-**PC STEP (next, after the coordinator says the PC is free):**
-1. deploy (loads the DM Tools macro), then reload-gm.mjs.
-2. `node dm-kit/build-test/effects/probe.mjs`.
-3. `node dm-kit/build-test/effects/test-magic.mjs`, checks 8a to 8k. It reloads the engine's window itself for
-   8j. Read the light and shadow circle screenshots and say whether they look white and grey.
-4. test-effects.mjs again: Build 1's labels were renamed and its console watch moved to fx-lib.mjs.
+**SECOND PC STEP (next):** sync, deploy, `reload-gm.mjs --if-stale`; `node dm-kit/build-test/effects/probe.mjs`
+(reloads the hidden login itself; checks permissions-effect-create); `test-magic.mjs` (8a-8k, reloads the engine's
+window for 8j); `test-effects.mjs` (check 7's pixel counts were the Build 1 failures). Read the circle screenshots.
 
-Related: [[effects-design]], [[build-queue]], [[pc-step]]
+Related: [[effects-design]], [[build-queue]], [[pc-step]], [[hidden-window-clock]]
