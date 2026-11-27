@@ -38,4 +38,4 @@ Build 2 PASSED 2026-11-26 at dac7aff (contains f5ceaba; 41/41, `--cleanup` done,
 
 PC-step note: `git ls-remote` lists only branch tips; check a commit with `git log` / `merge-base --is-ancestor`.
 
-Creature fix 2026-11-26 (65af36a, Dustin: "daemons were using a normal human token"): a creature never wears a person's picture (engine isCreature/kindPicture, token-pictures.json `kinds`). PC check owed; queue: after NPC movement and the weather fix (that thread messages us); afterwards tell DM-in-chat thread cmsg_01KARzM13gEMfH6PzGapfBBV9gfjGoaj24SM9DLJ3Easac the PC is free.
+Creature fix 2026-11-26 (65af36a, Dustin: "daemons were using a normal human token"): a creature never wears a person's picture (engine isCreature/kindPicture, token-pictures.json `kinds`). PC step PASSED at e197d0d 2026-11-27 (test-looks all pass, looks.test 60/60 on the PC, sweep dry 0). The daemon he saw: the NPC movement test's Core Human labelled "zz Daemon", dressed as a person by the old sync; now guardian-daemon.webp. WoM has `lord-of-change.webp` if a second daemon picture is wanted. On the PC, run sync-to-repo.ps1 from PowerShell, not Git Bash.

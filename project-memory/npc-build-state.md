@@ -12,7 +12,7 @@ Runs 1-3 fixed: walks polled until finished, leftover zz tokens cleared on setup
 (`world.dmHelperWatchTest`) for the Claude login's plant, a flee cut at its Run passes.
 
 **Left:** the test scene "zz Movement test" is kept; `node dm-kit/build-test/npc-movement/test-movement.mjs --cleanup`
-bins it, only on Dustin's OK. Open note (not blocking): the bridge's Move line on the Gamemaster window answered
+bins it. Dustin said "ok" 2026-11-26 7:12 PM ET to binning it and closing the thread; it waits for the PC (weather thread has it, asked to hand back). Open note (not blocking): the bridge's Move line on the Gamemaster window answered
 "moved 60.3 yards" (move() stopped, finished by a plain move, long way round by the yard door): look in Build 2.
 Not in Build 1: a flyer's/Ethereal route (fly sets only the pace). Build 2 not started.
 

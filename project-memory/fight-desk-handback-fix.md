@@ -15,6 +15,6 @@ early beat went out. Tests: 4 new in test_fight_desk.py (red without the fix); p
 
 **PC step (owed):** after the orc camp thread's PC step (it was asked to message this thread): pull --rebase, push to
 main, deploy, bridge restart, `node dm-kit/build-test/fight-desk/test-desk.mjs --only 3` (the parley hand-back). The
-no-"> " case itself is proven by the unit tests (Haiku can't be made to drop it). Then close #74.
+no-"> " case itself is proven by the unit tests (Haiku can't be made to drop it). Then close #74 and message the DM map ping thread (cmsg_01KARzM13gEMfH6PzGapfBBV5RyPExKa6DxZBiixJwCKxm), next in the PC queue.
 
 Related: [[fight-desk-build]], [[roll-desk-build]], [[build-queue]]

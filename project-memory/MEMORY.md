@@ -29,7 +29,7 @@
 - System: WFRP4e 10.1.2 (stay on 4e), wfrp4e-core 8.0.1, world "Malus"; Group Advantage OFF: foundry-setup.md
 - PREMIUM: Sea of Claws and Imperial Zoo bought 2026-11-19; later modules go through tools/premium-module.mjs. See foundry-setup.md
 - Don't ask for screen control on the PC again (he declined once); a PC step's F5 is reload-gm.mjs (PASSED ee3fefa 2026-11-23, reload-gm-window.md). PowerShell deletes were once blocked by permissions. "Start the adventure" means build maps/setup, not narrate.
-- Books: 19 PDFs + all 8 premium module texts indexed (DM: Malus DM\books; cloud copy /mnt/project-files/wfrp-library/ synced 11-27); EW vols 2-4 missing; PDFs sorted by Foundry availability 11-24 (undo log in the folder). See wfrp-book-library.md, greenskins-lore-digest.md
+- Books: 19 indexed at /mnt/project-files/wfrp-library/; EW vols 2-4 missing; PDFs sorted by Foundry availability 11-24 (undo log in the folder). See wfrp-book-library.md, greenskins-lore-digest.md
 - Night of Blood: old build DELETED 11-19 on Dustin's word; LOADED again 11-24 by the adventure loader (Places/Night of Blood). See night-of-blood.md
 - DM voice: edge-tts, ElevenLabs waiting on his key (Brian Blessed clone declined, don't revisit). See dm-voice.md
 - DM controls doors, lights, hidden tokens through Ninjo's Foundry MCP (2026-11-16). See dm-doors-lights-tokens.md
@@ -74,3 +74,4 @@
 - FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: B1 LIVE (cd654c4); B2 round counter PASSED and LIVE d01da33 11-26 (round-counter-build.md); #69-#73 open. See foundry-automation-map.md
 - MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md
 - OVERWRITE FORECASTS PROMPT (Dustin 11-26): Simple Weather asks on multi-day jumps; answered No on every GM window, PASSED and LIVE 11-27 (a43d607, test e965778). See overwrite-forecasts-prompt.md
+- DM MAP PING (Dustin 11-26, four "recc"): `> Do: ping <thing>[, pull]`; built 88a8d8b on a branch, PC step owed. See dm-ping.md
