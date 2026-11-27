@@ -264,7 +264,13 @@ const m3 = await run(pg1, mine, { since: t });
 const st3 = await bridge(`/state?since=${before3}&mode=tutorial`);
 check(m3.length === 2 && m3.every((m) => m.style === STYLE.OOC && !m.line), "3. a line in brackets and an /ooc line are posted out of character", m3);
 check(!(await run(pg1, sent)).some((x) => /brb/.test(x.line)), "3. it never goes to the DM as the character");
-check(!st3.busy && !st3.history.some((x) => x.role === "dm"), "3. the table talk cost no DM turn", st3.history.map((x) => [x.role, String(x.text ?? "").slice(0, 60)]));
+// whether table talk costs a turn is the gatekeeper's call (gate.py), not this build's: it holds chatter, but sends the
+// first line of a player the DM's last reply asked by name. What this build owes: it goes as table talk, never as the PC.
+const talk3 = st3.history.filter((x) => x.role === "player" && /Chat test/.test(x.text ?? ""));
+check(talk3.every((x) => /^\[OOC chat\]/.test(x.text ?? "")), "3. what of it reached the DM came as table talk ([OOC chat]), never as the character",
+  st3.history.map((x) => [x.role, String(x.text ?? "").slice(0, 60)]));
+info(st3.history.some((x) => x.role === "dm") ? `3. the gatekeeper sent ${talk3.length} of the two lines to the DM (it answered on a > (OOC) line)`
+  : "3. the gatekeeper held both lines: no DM turn");
 await run(pg1, dry, { on: false });
 
 // 4. the Roll button is on the DM's newest chat message, for the player it names
