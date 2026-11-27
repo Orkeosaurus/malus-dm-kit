@@ -310,6 +310,47 @@ test("beasts, monsters, PCs and anyone already wearing a real picture are left a
   assert.ok(E.plainLook(sil({ img: "icons/svg/mystery-man.svg" }), L), "Foundry's mystery man is a silhouette too");
 });
 
+// ---------- creatures never wear a person's picture (Dustin, 2026-11-26: "daemons were using a normal human token") ----------
+const daemon = (o = {}) => ({ id: o.id ?? "d1", name: "Pink Horror", img: "m/eis/pink-horror.webp", displayName: 0, isPC: false, actorId: "aHorror",
+  actorName: "Horror (Night of Blood)", actorLink: false, actorType: "creature", protoImg: "m/eis/pink-horror.webp", species: "Daemon", sex: null, flag: null, ...o });
+
+test("a daemon tied as a stranger keeps its own picture: no plain one, no masked one", () => {
+  for (const flag of [{ as: "Daemons" }, { as: "Shape in the smoke", face: "hidden" }, { card: "horror" }]) {
+    const l = E.tokenLook(daemon({ flag }), flag.card ? card("horror", { name: "The Horror" }) : null, L);
+    assert.equal(l.state, "stranger");
+    assert.equal(l.img, "m/eis/pink-horror.webp", JSON.stringify(flag));
+  }
+  // its silhouette actor (a Zoo creature wearing unknown.png) never gets a person either
+  const s = E.tokenLook(daemon({ img: SIL, protoImg: SIL, species: "???", flag: { as: "Thing in the dark" } }), null, L);
+  assert.ok(!L.byPath.has(s.img), s.img);
+});
+
+test("a known daemon with a card and no token: its own picture, never a picked person", () => {
+  const l = E.tokenLook(daemon({ flag: { card: "horror", known: true } }), card("horror", { name: "The Horror", met: true }), L);
+  assert.equal(l.state, "known");
+  assert.equal(l.img, "m/eis/pink-horror.webp");
+  assert.equal(l.how, "own");
+  const plan = E.planScene([daemon({ flag: { card: "horror" } })], new Map([["horror", card("horror", { met: true })]]), L);
+  assert.ok(plan.rows.every((r) => !r.change?.img || !L.byPath.has(r.change.img)));
+});
+
+test("a Core Human cast as a creature (\"Orc\", \"Daemon\") gets its kind's picture or nothing; a cultist or mutant is still a person", () => {
+  assert.equal(E.isCreature(sil({ name: "Orc 2" })), true);
+  assert.equal(E.plainLook(sil({ name: "Orc 2" }), L).img, "t/orc.webp");
+  assert.equal(E.plainLook(sil({ name: "Daemon 1" }), L), null);
+  assert.equal(E.plainLook(E.index({ ...LIST, kinds: { daemon: "t/daemon.webp" } }) && sil({ name: "Daemon 1" }), E.index({ ...LIST, kinds: { daemon: "t/daemon.webp" } })).img, "t/daemon.webp");
+  for (const name of ["Chaos cultist 2", "Mutant 1", "Torch bearer", "Bandit 3", "Gorse cutter"]) {
+    assert.equal(E.isCreature(sil({ name })), false, name);
+    assert.ok(L.byPath.has(E.plainLook(sil({ name }), L).img), name);
+  }
+  // one this sync dressed in a person's picture before the fix gets its kind's picture on the next pass
+  const old = E.planScene([sil({ id: "o1", name: "Orc 1", img: "t/villager.webp", plain: true, plainWas: { img: SIL } })], new Map(), L).rows;
+  assert.equal(old.length, 1);
+  assert.deepEqual(old[0].change, { img: "t/orc.webp" });
+  assert.equal(E.isCreature(daemon()), true);
+  assert.equal(E.isCreature(human()), false);
+});
+
 test("no cards (bridge down): only the silhouettes are dressed, tied tokens are left as they are", () => {
   const tied = sil({ id: "k", name: "Hooded man", flag: { card: "rolf", as: "Hooded man" } });
   const rows = E.planScene([tied, sil({ id: "c", name: "Crowd" })], null, L).rows;

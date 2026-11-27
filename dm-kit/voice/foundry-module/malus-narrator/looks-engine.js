@@ -87,7 +87,12 @@ export function index(list) {
     if (!named.has(k)) named.set(k, []);
     named.get(k).push({ ...e, re });
   }
-  const L = { pictures, byKey, byPath, generic, blank, named, unknown: lc(list.unknown ?? "unknown"), raw: list };
+  // a picture of each kind of creature (the named list's like pictures: "orc", "skaven"), for a creature that must not
+  // wear a person's picture and has none of its own
+  const kinds = new Map();
+  for (const e of list.named ?? []) if (e?.like && e.seen_as && !kinds.has(fold(e.seen_as))) kinds.set(fold(e.seen_as), String(e.like));
+  for (const [k, v] of Object.entries(list.kinds ?? {})) kinds.set(fold(k), String(v));
+  const L = { pictures, byKey, byPath, generic, blank, named, kinds, unknown: lc(list.unknown ?? "unknown"), raw: list };
   compiled.set(list, L);
   return L;
 }
@@ -223,6 +228,29 @@ export function personSpecies(tok) {
   const n = normSpecies(s);
   return PEOPLE.has(n) ? n : null;
 }
+// words in a label or actor name that say it is no person (a cultist or a mutant is still a person)
+const CREATURE_WORDS = /\b(daemon|demon|daemonette|bloodletter|plaguebearer|nurgling|horror|fury|furies|skaven|clanrat|stormvermin|rat ogre|orc|goblin|hobgoblin|snotling|gnoblar|ogre|troll|giant|undead|vampire|zombie|skeleton|ghoul|ghost|wight|wraith|banshee|beastm[ae]n|gor|ungor|bestigor|minotaur|fimir|dragon|wyvern|griffon|manticore|chimera|wolf|wolves|bear|boar|spider|giant rat|bat|snake|serpent)s?\b/;
+// not a person (a beast, a daemon, a monster): its species says so, or its label or actor name names such a kind (a Core
+// Human cast as "Daemon"). Never given a person's picture from the list (Dustin, 2026-11-26: daemons wore human tokens).
+export function isCreature(tok) {
+  if (!tok || tok.isPC) return false;
+  if (!personSpecies(tok)) return true;
+  const words = fold([String(tok.name ?? "").replace(/\s*\d+$/, ""), tok.flag?.as, tok.actorName].filter(Boolean).join(" "));
+  return CREATURE_WORDS.test(words);
+}
+// a picture of the creature's kind from its words (label, actor name, species), or null
+export function kindPicture(L, tok) {
+  if (!L?.kinds?.size) return null;
+  const words = fold([tok?.flag?.as, String(tok?.name ?? "").replace(/\s*\d+$/, ""), tok?.actorName, tok?.species].filter(Boolean).join(" "));
+  let best = null;
+  for (const [k, img] of L.kinds) if (new RegExp(`(^|[^a-z])${reEsc(k)}s?($|[^a-z])`).test(words) && (!best || k.length > best[0].length)) best = [k, img];
+  return best ? best[1] : null;
+}
+// what a creature wears when the look engine changes it: its own picture (never a silhouette), else one of its kind
+function creatureImg(L, tok, ...also) {
+  for (const x of [tok.protoImg, ...also, tok.img]) if (x && !isBlank(L, x) && !L.byPath.has(String(x))) return x;
+  return kindPicture(L, tok) ?? tok.img ?? tok.protoImg ?? null;
+}
 // A person who wears a silhouette and is tied to no card: a plain token picture for the label ("Bandit 2": the outlaw;
 // "Market crowd 3": a plain one), species and sex. The name is left as it is. Someone with their own actor (a hireling)
 // is seeded by the actor, so they look the same on every map; others by the token, kept off pictures already on the map
@@ -231,6 +259,11 @@ export function plainLook(tok, L, { worn = null, shun = null } = {}) {
   if (!tok || tok.isPC || !isBlank(L, tok.img)) return null;
   const sp = personSpecies(tok);
   if (!sp) return null;
+  // a person's actor cast as a creature ("Daemon" on a Core Human): a picture of that kind when the list has one
+  if (isCreature(tok)) {
+    const k = kindPicture(L, tok);
+    return k ? { state: "plain", name: tok.name, img: k, key: L.byPath.get(k)?.key ?? null, linked: !!tok.actorLink && !!tok.actorId } : null;
+  }
   const label = String(tok.name ?? "").replace(/\s*\d+$/, "").trim();
   const text = [label, tok.actorName && lc(tok.actorName) !== lc(label) ? tok.actorName : ""].filter(Boolean).join(" ");
   const linked = !!tok.actorLink && !!tok.actorId;
@@ -295,6 +328,8 @@ export function strangerLook(tok, card, L, seed = "", ctxShun = null) {
   let r = null;
   const bad = [];
   if (v && lc(v) !== L.unknown && lc(v) !== "unknown") { r = resolve(L, v); if (!r) bad.push(String(v)); }
+  // a creature keeps its own picture (or one of its kind): never a person's, masked or plain
+  if (!r && isCreature(tok)) { const img = creatureImg(L, tok); r = img ? { key: L.byPath.get(img)?.key ?? null, token: img } : null; }
   if (!r && (face === "hidden" || lc(v) === "unknown" || lc(v) === L.unknown)) {
     // a hidden face: a masked picture, never a question mark (Dustin, 2026-11-21)
     const e = maskedPick(L, { species: tok.species, sex: normSex(tok.sex) ?? sexOfWords(name), seed: seed || tok.id, shun: ctxShun });
@@ -334,6 +369,7 @@ export function tokenLook(tok, card, L, ctx = {}) {
     if (r) { how = "given"; break; }
     bad.push(String(v));
   }
+  if (!r && isCreature(tok)) { const img = creatureImg(L, tok, f.was?.img); if (img) { r = { key: L.byPath.get(img)?.key ?? null, token: img }; how = "own"; } }
   if (!r) {
     const own = [tok.protoImg, f.was?.img].find((x) => x && !isGeneric(L, x));
     if (own) { r = { key: null, token: own }; how = "own"; }
@@ -449,6 +485,12 @@ export function planScene(tokens, cards, L, { auto = false, aliases = false, shu
       if (look.img && look.img !== t.img) change.img = look.img;
       if (Number(t.displayName) !== HOVER) change.displayName = HOVER;
       out.push({ id: t.id, slug: null, how: "named", look, actorId: t.actorId ?? null, change });
+      continue;
+    }
+    // a creature this sync once gave a person's plain picture (before 2026-11-26): its kind's picture now, when the list has one
+    if (t.plain && !t.plainNamed && L.byPath.has(String(t.img ?? "")) && isCreature(t)) {
+      const k = kindPicture(L, t);
+      if (k && k !== t.img) out.push({ id: t.id, slug: null, how: "plain", look: { state: "plain", name: t.name, img: k, key: L.byPath.get(k)?.key ?? null }, actorId: t.actorId ?? null, change: { img: k } });
       continue;
     }
     const look = plainLook(t, L, { worn: onMap, shun });
