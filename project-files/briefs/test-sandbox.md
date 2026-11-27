@@ -4,7 +4,7 @@ Design thread: "Build a test sandbox for the game", 2026-11-19 (Fable). Build on
 Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-19. Build only when no
 player is in the game (he and Sable were playing the tutorial while this was written).
 Issues (opened 2026-11-21): build 2, the run-through, is #36; three gaps found after build 1 are #37.
-Build 2 (#36): built in the cloud 2026-11-27 (thread "Build the sandbox check"); its PC step is owed. What was made and how to test it: `handoff-sandbox-check.md`.
+Build 2 (#36): PASSED on the PC 2026-11-27 at ce5278e (thread "Build the sandbox check"). What was made and how to test it: `handoff-sandbox-check.md`.
 
 ## Goal
 

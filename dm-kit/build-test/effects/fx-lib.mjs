@@ -3,6 +3,8 @@
 //   installMeasure              for inPage(): window.__fxm, which counts the pixels each Sequencer effect puts on this
 //                               screen's map, so a test can say "the swing was drawn" without a person looking
 //   SHOT_CSS, screenFor(on)     for inPage(): nothing over the map for a screenshot, and back after
+//   watchConsole(page), OURS    the hidden login's console errors and warnings while a test runs; OURS picks the
+//                               effects' own
 // How the count works (PC step 3, 2026-11-23: Sequencer said a swing was shown and playing, and the pictures had none):
 // the map is drawn twice in the same instant, once as it is and once with that one effect hidden, and the pixels that
 // differ are what the effect put on the screen. Whatever is drawn over it (a token, the dark of what cannot be seen)
@@ -19,6 +21,25 @@ export function cdp(page, method, params = {}, timeoutMs = 30000) {
     ws.onerror = () => { clearTimeout(t); reject(new Error("CDP connection failed")); };
   });
 }
+
+// The hidden login's console while a test runs (it draws every effect too, as another screen): its errors, warnings and
+// uncaught exceptions; stop() answers them. The engine's own window keeps its errors on each play (p.error).
+export function watchConsole(page) {
+  const errors = [];
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  let id = 0;
+  const send = (method) => ws.send(JSON.stringify({ id: ++id, method }));
+  ws.onopen = () => { send("Runtime.enable"); send("Log.enable"); };
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.method === "Runtime.exceptionThrown") errors.push(String(m.params?.exceptionDetails?.exception?.description ?? m.params?.exceptionDetails?.text ?? "exception").split("\n")[0]);
+    if (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params?.type)) errors.push(`${m.params.type}: ${(m.params.args ?? []).map((a) => a.value ?? a.description ?? "").join(" ").split("\n")[0]}`);
+    if (m.method === "Log.entryAdded" && m.params?.entry?.level === "error") errors.push(String(m.params.entry.text ?? "").split("\n")[0]);
+  };
+  ws.onerror = () => errors.push("(the console watch lost its connection)");
+  return { stop: () => { try { ws.close(); } catch {} return errors; } };
+}
+export const OURS = /sequencer|jb2a|malus effects|effects\.js|autoanimations/i;
 
 // ---------- in the page: pass to inPage(installMeasure) once, then use window.__fxm ----------
 export function installMeasure() {

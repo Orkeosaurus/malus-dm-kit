@@ -34,7 +34,7 @@ character creation, Endeavours. Tickets carry a `Type:` line (no wayfinder:<type
 - Unpressed cards do nothing; a macro can press Apply only while the encounter is the viewed one. Stunned dialogs
   pile up each round and block that window's round end; nothing closes them. Bugs 1, 7, 8, 10 real. Round and
   second durations DO expire outside a fight (#61 read the opposite). A real /fear gets no Fear reminder.
-- 4 diseases never start: Blood Rot, Pneumonia, Scurvy, Sea Sickness. Modules: 1,867 scripts on 1,316 of 2,903
+- 4 diseases never started: Blood Rot, Pneumonia, Scurvy, Sea Sickness (FIXED by #49, PASSED 6ae1608 11-27, [[blood-rot-instant-diseases]]). Modules: 1,867 scripts on 1,316 of 2,903
   items; few on the round (endRound 15, startTurn 13, createToken 6); Prejudice and casting in armour unscripted.
 - Count compendium scripts from built documents (getDocuments), never the raw index (it holds no scripts).
 

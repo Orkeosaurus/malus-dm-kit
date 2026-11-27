@@ -1,6 +1,8 @@
 # Brief: effects you can see (hits, misses, blood, spells)
 
-Status: READY TO BUILD. Dustin answered "okay reccomended to all" to the six questions of round 1
+Status: Build 1 PASSED and LIVE (b04882e, 2026-11-23). Build 2 BUILT in the cloud 2026-11-27 (thread
+"Build effects Build 2", Dustin's "work on the open ones" and "go"); its PC step (check 8 below,
+`test-magic.mjs`) is owed. Dustin answered "okay reccomended to all" to the six questions of round 1
 on 2026-11-23, 12:58 AM ET, so every recommended answer under "Decisions" is his decision: do not
 re-ask. Spec issue: #50.
 Thread: "Design effects you can see" (design, Fable, 2026-11-23).
@@ -308,6 +310,7 @@ Build 2:
 - `foundry-macros/dm-tools.js` and `foundry-macros/macros.json` (the `effect` action; loaded with
   `tools\deploy.ps1`)
 - `dm-kit/CLAUDE.md` (one row in "Foundry tools")
+- `dm-kit/hand/do.json` (the `effect` action as a `> Do:` line; added in the build, see its choices)
 
 ## How to check it worked
 
@@ -325,6 +328,15 @@ In the cloud, before the push:
     hidden defender: nothing
   - `build` against a mock Sequence: one sequence per plan; never `xray`, `screenSpace` or
     `aboveLighting`; the shake section is limited to the users who allow it
+- Build 2, in the same file: `magicFacts` reads a cast, a channelling and a prayer card (the
+  set-aside targets, a sheet roll with no token, an ingredient that took the miscast); every lore
+  the system has gets one of the table's looks, plural and case aside; the colours are the books';
+  `planMagic`: a cast's circle or plain cast and a mark per target, the filters on Hysh and Ulgu,
+  a minor miscast's crackle, a major's crackle and blast, a channelling's miscast, a prayer's
+  light and the Wrath's lightning, a hidden caster nothing, a hidden target no mark; `viewers` for
+  a public, whispered and blind card; `ablazeChanges`; the ten names, a spot in yards, a line and
+  the refusals; `build` with a circle, a kept flame and a spot; the glue with a fake Foundry
+  (`playMagic`, `namedHere`, `syncAblaze`) and the DM Tools macro's `effect` action.
 - `node --test tools/test/fight.test.mjs` still passes; `node --check` on each changed script.
 
 On the PC (the PC step, Foundry open, no player in the game, in the sandbox):
@@ -348,6 +360,11 @@ On the PC (the PC step, Foundry open, no player in the game, in the sandbox):
 8. Build 2: a successful cast per lore shows its circle; a miscast the crackle; a prayer the
    light; `effect` plays each of the ten names, refuses a hidden token and an unknown name; an
    Ablaze token burns and stops when the Condition goes, and none is left after a reload.
+   After deploy.ps1 (it loads the DM Tools macro) and reload-gm.mjs: `probe.mjs` first (its
+   Build 2 lines), then `node dm-kit/build-test/effects/test-magic.mjs` (checks 8a to 8k, written
+   in its header; `--no-shots` skips the pixel counts, `--no-reload` asks for the load's clean-up
+   in place of reloading the engine's window, `--keep` skips the sandbox reset). It reloads the
+   engine's window once itself, through reload-lib.mjs, for 8j.
 
 Last, and only real play can prove it: Dustin and one player look at a fight at the next sandbox
 night (do the effects fit, are they too much, does a player behind a wall see nothing). That goes
@@ -456,3 +473,69 @@ Later PC steps, 2026-11-23 (steps 2 to 4, up to cd3b037):
   (0.85 x); the Ogre's slash 19,099 px, its impact 5,880 px, the Critical's splash 22,551 px (1.35
   x). Each piece played 1 to 42 ms after the engine's hook; a hit took 355 ms with the effects on
   and 351 ms off. The engine's window was Dustin's Gamemaster window, reopened after the push.
+
+### Build 2 (2026-11-27, thread "Build effects Build 2")
+
+- **The colours are the books'** (Core pp. 230 to 232, then Winds of Magic, on Dustin's word "you
+  might want to consult the winds of magic book"): Aqshy red, Azyr blue, Chamon gold, Ghur amber,
+  Ghyran green, Hysh white, Shyish purple, Ulgu grey. **Ulgu is grey, not the dark purple the
+  brief had.** The free pack has no white or grey circle, so Hysh is the blue circle and Ulgu the
+  dark purple one with Sequencer's ColorMatrix filter taking the colour out (`FILTERS` in
+  `effects-data.js`: white brightened, grey kept dark). Each Wind's own mark at a target is in the
+  table too; each entry names its Wind (`wind`), for the reader.
+- **Lores with no Wind of their own.** Petty magic and hedgecraft show the small plain cast. An
+  Arcane spell (no lore on the spell) takes the Wind of the caster's "Arcane Magic" talent (its
+  specification, or the words in brackets in its name); with none it is the plain cast.
+  Witchcraft, daemonology, necromancy, the Chaos lores and any lore a later book adds are Dhar's
+  dark green.
+- **Miscasts on a channelling too**, not only on a cast. A catastrophic one shows as a major one
+  (the crackle and the blast). One an ingredient took (the system's `nullminormis` and the rest)
+  shows nothing.
+- **Nothing for nothing.** A failed cast with no miscast and an unheard prayer with no Wrath play
+  nothing and leave no record. A fumbled prayer shows the Wrath's lightning alone; a prayer heard
+  by a sinner shows the light and the lightning.
+- **Who sees it is who may read the card.** A public card: everyone with effects on. A whispered
+  one (a private or self roll): those it is whispered to and the GMs. A blind one: the GMs only.
+- **The dice first.** With Dice So Nice on and real dice on the card, the effect waits for that
+  card's `diceSoNiceRollComplete` (4 seconds at most), so the circle never tells the result
+  before the dice do.
+- **Where the caster is.** The card's token; for a roll from the sheet of a linked actor (no token
+  on the card) the actor's token on the map, a seen one first. Targets are read from the card's
+  set-aside targets: a cast or prayer clears its targets so that no opposed test starts.
+- **One switch for every effect.** The world setting keeps its key (`fightEffects`) and is now
+  named "Effects on the map": spells, prayers, Ablaze and the named effects go with it, and each
+  player's two switches cover them too.
+- **Ablaze is a sync, not a toggle.** On any change that can matter (an Ablaze effect made,
+  changed or taken off; a token hidden, shown, made, deleted or given another actor; a fight
+  ended; the scene drawn; Sequencer's kept effects back after a load; the setting; the load
+  itself) the table GM's window, 150 ms later, makes the flames on its scene what the tokens say:
+  one Sequencer effect named `malus-ablaze-<token id>` on each seen token that is Ablaze, none on
+  any other. Other Sequencer effects are left alone. Running it twice changes nothing, so no
+  flame is ever doubled, and a flame a crash left behind goes at the next load. A sandbox reset
+  needs nothing more: a deleted token's flame goes with it.
+- **A flame is started, never waited on.** Sequencer's play() of a kept effect may settle only when the effect
+  ends, so the sync never awaits it: it waits until Sequencer shows the flame (4 seconds at most) and looks again 3
+  seconds later when it has not (five times at most). A flame Sequencer keeps in a token's flags but has not put back
+  on the canvas yet (just after a load) counts as burning, so a load never lights a second one.
+- **A player's own switch reaches a burning flame.** A flame is drawn for the users who showed effects when it
+  started; when one of them changes their "Show effects on my screen", every flame starts again for those who show
+  effects now.
+- **A card changed in place plays then.** A Fortune point's +1 SL turns a failed cast into a success on the same
+  card, so a card that changes and only then shows something plays once, with no dice to wait for. A reroll is a
+  new card. A card with no spell data on it reads the caster's own spell for the lore.
+- **The flames are those of the scene the table GM's window shows.** A token Ablaze on another
+  scene gets its flame when that scene is drawn there.
+- **Named effects play from the table GM's window**, which shows the players' scene; another GM
+  login's call goes there over the socket, as the PC test's channel does. When that window shows
+  another scene than the players' it refuses ("this window shows X, the players are on Y").
+- **A spot is yards from the map's top-left**, as the DM Helper's cast takes it, and an effect
+  there is sized on the grid square (at a token, on the token).
+- **With `to`, lightning is a bolt** from `at` to `to`; any other effect is turned towards `to`.
+  A hidden `to` is refused as a hidden `at` is.
+- **Answers** start with "Refused", "no ..." or "FAILED" whenever nothing played, so a `> Do:`
+  line reads them as failures. Two tokens of the one name are refused as no single token.
+- **`effect` is a `> Do:` line too** (`dm-kit/hand/do.json`: name, at, to), as `card`, `fx` and `say` are:
+  a picture changes nothing in the world, and a line costs the DM no tool call. The brief named only the
+  guide's row; the code review found the line missing, and the guide's two lists of line actions name it.
+- **The ten names** come from `MalusEffects.effects()`; `names()` stays Build 1's list of every database
+  name the effects use, which the probe checks.

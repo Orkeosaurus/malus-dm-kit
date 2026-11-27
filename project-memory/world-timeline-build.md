@@ -1,6 +1,6 @@
 ---
 name: world-timeline-build
-description: World timeline (#30) Build 1: data half pushed 91fad7a (Lexicanum gaps 3905734); engine half PUSHED 2026-11-27 at 7452408, untested on main, PC step waits its turn; counts only, never event details.
+description: World timeline (#30) Build 1: data half pushed 91fad7a (Lexicanum gaps 3905734); engine half PASSED and LIVE 2026-11-27 at 901b69d (Build 1 done); Build 2 next; counts only, never event details.
 metadata:
   type: project
   modified: 2026-11-21T04:10:16.190Z
@@ -42,7 +42,10 @@ DM Helper `world` action (news, heard, history, about, today, test: sandbox only
 "world" line, health.js, the guide's "The world moves on", lore notes, sandbox card lines, do.json `world` (heard).
 History and about hide what happened since the world began until its news reached the party (spec review, decision 12).
 Sizes are worded from the data's reach table. A sandbox reset needs no sandbox.js change: restoreHelper drops the flag.
-**PC STEP (next, in queue order):** deploy (dm-helper.js, timeline.json), F5, then
-`node dm-kit/build-test/world-timeline/test-world.mjs` (checks 1-7; `--no-dm` skips the one real DM turn). Then Build 2.
+**PC STEP PASSED 2026-11-27 at 901b69d** (four passes): every check of test-world.mjs; check 6 (a real sandbox DM turn)
+passed in pass 1. Fixes it found: a cut line kept its source whole (f3c79fa); the test reloads the hidden login every run
+(a module the DM Helper imported stays old until the page reloads) and stamps its test events per run. world.js BUILD
+string moves on with the engine ("world 2026-11-27b"). The sandbox's date moved on ~65 days over the runs (reset puts it back).
+**Next:** Build 2 (the chain), then #45.
 
 **BRANCHING TIMELINE (#45):** designed 2026-11-26, brief ready, not built: see [[branching-timeline-design]].

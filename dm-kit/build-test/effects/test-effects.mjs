@@ -14,10 +14,10 @@
 //      error playing it, and no console error from the effects on the hidden login, which draws them as another screen
 //   4. the Bandit hidden: its blow on the copy shows no swing (the impact on the copy stays); the copy's blow on it
 //      shows nothing at all
-//   5. the time from the opposed result to the engine's line, five hits with Wounds with Fight effects on and five off:
+//   5. the time from the opposed result to the engine's line, five hits with Wounds with Effects on the map on and five off:
 //      no more than 100 ms longer on average with them on (fight-engine/play-fight.mjs, run on its own in the same PC
 //      step, checks the DM's requests per fight turn against its last pass)
-//   6. Fight effects off: nothing plays; the fight engine off: nothing plays
+//   6. Effects on the map off: nothing plays; the fight engine off: nothing plays
 //   7. on the hidden login's map, for a human-sized pair and for a Core "Ogre" cast as "Test Ogre" against the copy:
 //      every piece the engine planned (swing, impact, blood or the Critical's splash) puts pixels on the map (fx-lib.mjs
 //      counts each effect's own pixels), the swing reaches the one attacked and stays near the pair, a splash sits on
@@ -30,7 +30,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { F, FOE, sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, reloadClaude, install } from "../fight-engine/fight-lib.mjs";
-import { cdp, installMeasure, SHOT_CSS, SHOT_CSS_LIST, screenFor } from "./fx-lib.mjs";
+import { cdp, installMeasure, SHOT_CSS, SHOT_CSS_LIST, screenFor, watchConsole, OURS } from "./fx-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const E = await import(pathToFileURL(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "effects.js")).href);
@@ -53,7 +53,7 @@ const fx = (run, args) => ev(`MalusEffects.ask(${JSON.stringify(run)}${args !== 
   try { st = await fx("state"); } catch (e) { st = { error: e.message }; }
   if (st?.build !== E.BUILD) { fail(`0. the engine's window runs effects ${E.BUILD} (F5 the Gamemaster window after the push)`, st); finish(); }
   pass(`0. the engine's window (${st.user}) runs effects ${E.BUILD}, Sequencer ${st.sequencer ? "there" : "MISSING"}, Automated Animations ${st.automatedAnimations ? "ON" : "off"}`);
-  check(st.on === true, "0. Fight effects is on", st.on);
+  check(st.on === true, "0. Effects on the map is on", st.on);
   check(!st.automatedAnimations, "0. Automated Animations is off (switch-off-aa.mjs), so nothing plays twice", st.automatedAnimations);
 }
 const setup = await setupFight();
@@ -221,24 +221,6 @@ info(`the Bandit's shots: ${JSON.stringify(armed)}`);
 
 const melee = (T) => (T.foeMelee ? `, ${T.foeMelee}` : "");   // the Bandit's blow, never its bow or pistol by default
 const unhide = () => inPage(async (foe) => { const t = window.__ft.hub()?.tokens.get(foe.token); if (t?.hidden) await t.update({ hidden: false }); return true; }, setup.foe);
-// the hidden login's console while the fight runs (it draws every effect too, as another screen): its errors and
-// uncaught exceptions; the engine's own window keeps its errors on each play (p.error, checked above)
-function watchConsole(page) {
-  const errors = [];
-  const ws = new WebSocket(page.webSocketDebuggerUrl);
-  let id = 0;
-  const send = (method) => ws.send(JSON.stringify({ id: ++id, method }));
-  ws.onopen = () => { send("Runtime.enable"); send("Log.enable"); };
-  ws.onmessage = (ev) => {
-    const m = JSON.parse(ev.data);
-    if (m.method === "Runtime.exceptionThrown") errors.push(String(m.params?.exceptionDetails?.exception?.description ?? m.params?.exceptionDetails?.text ?? "exception").split("\n")[0]);
-    if (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params?.type)) errors.push(`${m.params.type}: ${(m.params.args ?? []).map((a) => a.value ?? a.description ?? "").join(" ").split("\n")[0]}`);
-    if (m.method === "Log.entryAdded" && m.params?.entry?.level === "error") errors.push(String(m.params.entry.text ?? "").split("\n")[0]);
-  };
-  ws.onerror = () => errors.push("(the console watch lost its connection)");
-  return { stop: () => { try { ws.close(); } catch {} return errors; } };
-}
-const OURS = /sequencer|jb2a|malus effects|effects\.js|autoanimations/i;
 
 // one case of the test: a throw ends that case alone (the first PC step lost checks 3e to 7 to one pistol shot)
 async function step(label, fn) {
@@ -355,7 +337,7 @@ async function fight() {
     const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
     info(`5. from the opposed result to the engine's line, five hits each, ms: with effects ${JSON.stringify(times.on)}, without ${JSON.stringify(times.off)}`);
     check(times.on.length >= 4 && times.off.length >= 4 && mean(times.on) - mean(times.off) <= 100,
-      `5. Fight effects add no wait to a fight (${Math.round(mean(times.on))} ms on, ${Math.round(mean(times.off))} ms off)`, times);
+      `5. Effects on the map add no wait to a fight (${Math.round(mean(times.on))} ms on, ${Math.round(mean(times.off))} ms off)`, times);
   });
   // ---------- 6. switched off ----------
   await step("6a", async () => {
@@ -363,8 +345,8 @@ async function fight() {
     let off;
     try { T = await targets(); off = await pcAttack(hitRoll(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" }); }
     finally { await ev(`game.settings.set("malus-narrator", "fightEffects", true)`, 15000); }
-    if (off.error) return fail("6a. the blow with Fight effects off was rolled", off);
-    expectPlay("6a. Fight effects off", await playsFor(keyOf(off)), { skipped: "off" });
+    if (off.error) return fail("6a. the blow with Effects on the map off was rolled", off);
+    expectPlay("6a. Effects on the map off", await playsFor(keyOf(off)), { skipped: "off" });
   });
   await step("6b", async () => {
     const n0 = (await fx("state")).plays.length;
@@ -505,7 +487,7 @@ finally {
   await ev(`MalusFight.ask("quiet", false).then(() => MalusFight.ask("force", [])).then(() => MalusFight.forceHere([]))`, 15000)
     .catch(() => info("WARNING: the engine may still be quiet or hold set dice: reload its window (F5)"));
   await ev(`Promise.all([game.settings.set("malus-narrator", "fightEffects", true), game.settings.set("malus-narrator", "fightEngine", true)])`, 15000)
-    .catch(() => info("WARNING: set Fight effects and the fight engine back on by hand (Malus Narrator settings)"));
+    .catch(() => info("WARNING: set Effects on the map and the fight engine back on by hand (Malus Narrator settings)"));
   await unhide().catch(() => {});
 }
 await backToStart(prevScene, { keep: KEEP });

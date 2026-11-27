@@ -5,6 +5,10 @@
 // anything ever set up for it, which weapons of the sandbox copies and a Core "Human" it would match), Sequencer's own
 // per-client effects switch, and the effects build loaded here and in the engine's window. It changes nothing, plays
 // nothing and posts nothing (a Sequence is made to read its calls, never played).
+// Build 2 (2026-11-27) adds: the calls a spell's circle, a flame and a named effect make (belowTokens, duration,
+// fadeOut, filter, attachTo, persist, name) and Sequencer's EffectManager; the system's magic lores against the table
+// (which ones fall to Dhar's dark green); the four test classes the effects read (CastTest, WomCastTest, ChannelTest,
+// PrayerTest); Dice So Nice; and the facts of the newest cast, channelling and prayer cards in the chat, if any.
 //   node dm-kit/build-test/effects/probe.mjs            (from the clone's top folder)
 // Prints PASS / FAIL / INFO lines, then the facts as JSON for the brief's "What the probe found"; exits 1 on a FAIL.
 import path from "node:path";
@@ -40,10 +44,20 @@ const PROBE = (names) => `(async () => {
     const seq = new Sequence({ moduleName: "malus-narrator", softFail: true });
     const e = seq.effect(), c = seq.canvasPan();
     out.effectCalls = Object.fromEntries(["file", "atLocation", "stretchTo", "missed", "scaleToObject", "size", "rotateTowards", "randomRotation",
-      "waitUntilFinished", "forUsers"].map((k) => [k, typeof e[k] === "function"]));
+      "waitUntilFinished", "forUsers", "elevation", "belowTokens", "duration", "fadeOut", "filter", "attachTo", "persist", "name"].map((k) => [k, typeof e[k] === "function"]));
     out.panCalls = Object.fromEntries(["shake", "forUsers"].map((k) => [k, typeof c[k] === "function"]));
   } catch (err) { out.sequenceError = String(err?.message ?? err); }
   out.preloader = typeof Sequencer?.Preloader?.preloadForClients === "function";
+  out.effectManager = Object.fromEntries(["getEffects", "endEffects"].map((k) => [k, typeof Sequencer?.EffectManager?.[k] === "function"]));
+  // Build 2: the lores, the test classes, Dice So Nice, and the newest magic cards as the effects read them
+  out.magicLores = Object.keys(game.wfrp4e?.config?.magicLores ?? {});
+  out.rollClasses = ["CastTest", "WomCastTest", "ChannelTest", "PrayerTest"].filter((k) => typeof game.wfrp4e?.rolls?.[k] === "function");
+  out.diceSoNice = mod("dice-so-nice");
+  const ME0 = globalThis.MalusEffects;
+  out.cards = ME0?.facts ? ["CastTest", "WomCastTest", "ChannelTest", "PrayerTest"].map((cls) => {
+    const m = game.messages.contents.findLast((x) => x.type === "test" && x.system?.testData?.preData?.rollClass === cls);
+    return m ? { cls, id: m.id, facts: ME0.facts(m), result: Object.fromEntries(Object.entries(m.system.testData.result ?? {}).filter(([k]) => /castOutcome|outcome|mis$|wrath|^SL$/.test(k))) } : { cls, none: true };
+  }) : null;
   // Sequencer's own per-client switch (the brief: use it if it already does the first of the two switches)
   out.sequencerSettings = [...game.settings.settings.values()].filter((s) => s.namespace === "sequencer")
     .map((s) => ({ key: s.key, scope: s.scope, name: game.i18n.localize(s.name ?? ""), value: (() => { try { return game.settings.get("sequencer", s.key); } catch { return null; } })() }))
@@ -97,6 +111,12 @@ check(!p.missing.length, `Sequencer's database has every one of the ${D.database
 const noCall = [...Object.entries(p.effectCalls ?? {}), ...Object.entries(p.panCalls ?? {}).map(([k, v]) => [`canvasPan.${k}`, v])].filter(([, v]) => !v).map(([k]) => k);
 check(!p.sequenceError && !noCall.length, "every Sequencer call the effects make is there", p.sequenceError ?? noCall);
 check(p.preloader, "Sequencer's preloader (preloadForClients) is there", p.preloader);
+check(p.effectManager?.getEffects && p.effectManager?.endEffects, "Sequencer's EffectManager (getEffects, endEffects) is there, for the Ablaze flames", p.effectManager);
+check(p.rollClasses.length === 4, "WFRP4e has the four test classes the magic effects read (CastTest, WomCastTest, ChannelTest, PrayerTest)", p.rollClasses);
+const lores = p.magicLores.map((k) => `${k} -> ${E.loreKey(k)}`);
+check(p.magicLores.filter((k) => E.loreKey(k) === k).length >= 10, `the system's lores have their own look in the table: ${lores.join(", ")}`, lores);
+info(`Dice So Nice: ${JSON.stringify(p.diceSoNice)} (a spell's effect waits for its dice, at most 4 s)`);
+info(`the newest magic cards in the chat, as the effects read them: ${JSON.stringify(p.cards)}`);
 const groups = Object.keys(D.GROUPS).sort(), live = [...p.weaponGroups].sort();
 check(JSON.stringify(groups) === JSON.stringify(live), "WFRP4e's weapon groups are the table's", { table: groups, system: live });
 check(!!p.here && p.here.build === E.BUILD, `this login runs effects ${E.BUILD} (reload it after the push)`, p.here);
