@@ -8,6 +8,7 @@ import { gmPCPlayerOnline, registerPartySettings } from "./party.js";
 import "./worldcli-quiet.js";   // World CLI connects only from the hidden Claude login
 import "./welcome-quiet.js";    // modules' welcome windows (Isometric Perspective) stay shut on load
 import "./common-tongue.js";    // every PC speaks Reikspiel in Polyglot's chat languages (Core pp. 35, 124)
+import "./copy-owners.js";     // a sandbox copy follows its real PC's owners (#37)
 import { registerFightSettings } from "./fight.js";   // fights by code: its on/off setting is made at init
 import { registerEffectSettings } from "./effects.js";   // fight effects on the map: its switches are made at init
 import { registerChatSettings } from "./chat-lines.js";   // "Play through": Foundry's chat or the old panel (#25 Build 2)
