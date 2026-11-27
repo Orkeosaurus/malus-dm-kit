@@ -776,7 +776,8 @@ def nudge_prompt(minutes, exchanges="", held=(), counts=(), asked=None, pushes=(
     else:
         parts.append("The DM left no push ready: do not PUSH.")
     parts.append("The menu (one line, nothing else):\n"
-                 "QUIET   (a push would not help now: the players are talking it over, or the scene is waiting on them)\n"
+                 "QUIET   (only when the table chat shows them talking it over: a question left hanging for minutes is a "
+                 "reason to ASK someone else, not to stay quiet)\n"
                  f"ASK <PC>: <one question to that PC, with their name in it, {NUDGE_WORDS} words or fewer, ending with ?; "
                  "pointing only at what the exchanges already name, adding nothing (no new thing, look or fact), never saying "
                  "where any PC is or what any PC is doing, not even what a player already said>\n"

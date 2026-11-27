@@ -163,6 +163,9 @@ if (pushed.length) {
 // every other question the desk asked is judged too
 for (const x of runs.slice(1)) if (x.rec?.did === "tell" && /^ASK/i.test(String(x.rec.answer ?? "").trim()) && x.told[0]?.text)
   told.push({ check: 2, before: exch(x.rec), note: "a question to a PC, inventing nothing", text: x.told[0].text });
+// the point of the run: the desk's own nudge reached the table at least once (PC step 2026-11-26: four QUIETs proved nothing)
+check(runs.some((x) => x.rec?.did === "tell"), `2. the desk told a nudge in ${runs.length} quiet spells`,
+  runs.map((x) => `${x.rec?.did ?? "none"}: ${String(x.rec?.answer ?? "").slice(0, 120)}`));
 const quiet = runs.filter((x) => x.rec?.did === "quiet");
 if (quiet.length) check(quiet.every((x) => !x.told.length && !x.dm && !x.entries.some((e) => e.role === "dm")), "3. QUIET made no turn and no history entry", quiet.map((x) => x.entries.length));
 else info("3. the desk never answered QUIET");
