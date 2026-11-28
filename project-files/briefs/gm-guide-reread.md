@@ -1,10 +1,10 @@
 # Brief: the GM guide reread, and every roll table within the DM's reach
 
 Status: READY TO BUILD. Dustin answered "recc" to all fourteen questions (2026-11-28, 5:25 AM ET),
-so answers 1 to 14 under "Decisions" are his decisions: do not re-ask. Three more questions came out
-of the expansion tables review he asked for at 5:27 AM ET ("review the expansion modules tables as
-well"): 15 to 17 are asked and NOT yet answered; see "Decisions" for what the build does if they
-still are. Queued next after the square grid build, #83 (decision 14). Spec issue: #87.
+then asked for the expansion modules' tables as well ("review the expansion modules tables as
+well", 5:27 AM ET), and answered the three questions that came out of them: "recc. except 16 write
+them." (5:49 AM ET). So every answer under "Decisions" is his decision: do not re-ask. Queued next
+after the square grid build, #83 (decision 14). Spec issue: #87.
 Thread: "Review the core GM guide and tables" (design, Fable, 2026-11-28).
 Asked by Dustin 2026-11-28: "is the DM using the provided tables to generate content", "review the
 gm guide in the core rulebook", then "the big thing is for the DM to reread the gm guide" and "the
@@ -147,19 +147,15 @@ below, so they sit in one place.
 13. **Transitional Status: OFF.**
 14. **Queue:** next after the square grid build (#83).
 
-15 to 17 were asked 2026-11-28 with these recommended answers and are NOT answered. If Dustin has
-answered by the time this build starts, his answer is in `project-memory/gm-guide-reread.md` and
-wins. If he has not, the build writes none of the three (no setting change, no new procedure, no
-spoilage rule) and says so in its report.
+15 to 17 are Dustin's too ("recc. except 16 write them.", 2026-11-28).
 
-15. **Mutation tables for PCs.** Recommended: the system's table setting stays on the Core tables,
-    and the DM draws the Enemy in Shadows expanded tables, by Power, only for a mutant NPC it makes.
-16. **Full sea voyage and delve procedures now?** Recommended: no. The index carries each one's
-    steps in a few lines and points at the book; a procedure file is written when a campaign goes
-    to sea or underground.
-17. **Potion spoilage (Winds of Magic).** Recommended: only for a potion brewed in play by the Winds
-    of Magic brewing rules, where the brewer's SL and the season are known. A potion bought or found
-    works as written.
+15. **Mutation tables for PCs:** the system's table setting stays on the Core tables. The DM draws
+    the Enemy in Shadows expanded tables, by Power, only for a mutant NPC it makes.
+16. **A sea voyage procedure and a delve procedure are written now** (he chose this over the
+    recommended "index lines only"): two files in `dm-kit/procedures/`, by the books as written.
+17. **Potion spoilage (Winds of Magic):** only for a potion brewed in play by the Winds of Magic
+    brewing rules, where the brewer's SL and the season are known. A potion bought or found works
+    as written.
 
 ## How it works
 
@@ -249,8 +245,8 @@ calls for one. A sick NPC or PC with the Delirium symptom: "Delirium". A hit on 
 creature: "Hit Location - Quadruped". Only inside the Enemy in Shadows adventure: "Optional
 Encounters (Schaffenfest)", "(Minor Sewer)", "(Major Sewer)".
 
-**Dwarf book:** "Karak Events", "Reckoning Table" (above). An underground journey (a delve, by
-Stages like the road rules): at each Stage's start 1d10 on "Underground Tunnel Conditions
+**Dwarf book:** "Karak Events", "Reckoning Table" (above). An underground journey (a delve;
+`procedures/delve.md` has the steps): at each Stage's start 1d10 on "Underground Tunnel Conditions
 (Ungdrin Ankor)", "(Dwarfen Frontier)" or "(Dread Warrens)" by where the party is; each Stage 1d10
 and on 8 or more "Delving Encounters Table". A fight or a blast underground: the "Instability
 Risk: ..." table for the act, +10 in a Weathered tunnel, +20 in a Flimsy one. A Dwarf NPC needs a
@@ -272,11 +268,12 @@ by the Augury table's count. A Trade (Alchemy) fumble: "Brewing Disasters", 1d10
 of failure (+3 for High Alchemy). A Storm of Magic: "Magical Flux" each Round. A region is
 corrupted: "Chaotic Corruption Effects" or "Necromantic Corruption Effects", twice. Colour for a
 wizard: "Arcane Marks of <Wind>", "Familiar Personality - <Wind>". Potion spoilage: "Potion
-Spoilage Effects - <Volatility>" (only under decision 17). Tied to one spell, item or creature:
+Spoilage Effects - <Volatility>" (a potion brewed in play only, decision 17). Tied to one spell,
+item or creature:
 "Vortex Movement Table - Map Based" or "- Abstract", "Bewilder Actions", "Beast Unbroken Actions",
 "Crystal Maze", "Sensory Loss", "Cursed Knuckleduster Diseases", "Random Caster", "Spell Syphon".
 
-**Sea of Claws:** a voyage, in a few lines (journal "Extended Voyages"): keep a running Manann's
+**Sea of Claws:** a voyage (`procedures/sea-voyage.md` has the steps; journal "Extended Voyages"): keep a running Manann's
 Mood for the ship; each day the four "Sea of Claws Weather - ..." tables and "Wind Direction";
 every 1d10 days at sea "Shipboard Events", the Mood added to the roll; within 2d10 hours of docking
 "Port Stay Events" (2d10, 1 up or down by the Mood); a failed day's Navigation may call for "Course
@@ -350,7 +347,9 @@ rolls and the GM's secrets are the helper's.
 Gains, each with its page and date: Heroic Death ON; Ruinous Motivations ON (the DM offers it in a
 whisper when a PC's act fits, the player says yes or no, then 1 Resolve and 1 Corruption by the
 usual lines); Transitional Status OFF; cost of living by hand, weekly; players may add small
-scenery. Under decision 17 only: potion spoilage for potions brewed in play.
+scenery; potion spoilage for potions brewed in play only (the DM notes the brewer, the brewing SL
+and the season in the potion's description when it is made, and rolls in secret when it is drunk);
+mutations: Core tables for PCs, the expanded tables for the DM's mutant NPCs.
 
 ### 7. Small repairs found on the way
 
@@ -358,14 +357,79 @@ scenery. Under decision 17 only: potion spoilage for potions brewed in play.
   the helper's `table` by name.
 - `dm-kit/digests/library-index.md` gains one line for the tables index.
 
+### 8. Two new procedures (decision 16)
+
+Each is a file like `procedures/travel.md`: the book's own steps in order, in the DM's words, the
+tests named, each table drawn with the helper's `table`, 4 KB at most. Each gets a row in the
+table under "Procedures: read the file first" in `dm-kit/CLAUDE.md`, and `procedures/travel.md`
+gains one line sending underground Stages to the delve file and sea legs to the voyage file. Both
+are generic: no route, ship or port is written in; the books' own route and distance tables are
+pointed at, not copied.
+
+**`procedures/delve.md`** (Dwarf book, journal "Adventuring Underground"; `books/foundry_wfrp4e-dwarfs.txt`).
+1. **Stages.** One a day's travel (8 hours on the move, about 13 miles); the book lists Stages for
+   known routes. One Challenging Navigation Test at the start, +2 SL with a decent map, cuts one
+   Stage (never below 1). A journey partly above ground runs those Stages by `travel.md`.
+2. **Each Stage, in this order:**
+   - **Tunnel Conditions.** By where the party is, 1d10 on "Underground Tunnel Conditions (Ungdrin
+     Ankor)", "(Dwarfen Frontier)" or "(Dread Warrens)". The file gives each result's rule in a
+     line: Patrolled (+10 to Make Camp, Recuperate allowed, two Encounters drawn and the players
+     pick), Maintained (Recuperate allowed), Deserted (+1 SL to hearing, -1 SL to Cool), Crumbling
+     (each PC a Challenging Athletics Test; on a fail the player picks Fatigued or +2 Instability,
+     and each rise is an Instability roll), Occupied (each an Average Stealth (Underground) Test;
+     any fail starts a pursuit at Distance 2, +1 for each PC who passed: `procedures/pursuit.md`).
+     Each also names the Visibility and Integrity a fight there starts with.
+   - **One Delving Endeavour each:** Find Water, Keep Watch, Make Camp, Map the Route, Recuperate,
+     with the book's test for each. A failed test gives Fatigued, which stays until the delve ends
+     or a Make Camp succeeds. Ask each player by name (Rule Zero), as on the road.
+   - **Encounter.** 1d10; on 8 or more, 2d20 on "Delving Encounters Table". These seldom force a
+     fight; a fight still needs a reason in the story.
+   - **Narrate, then `pass` the day.** Lights burn down as they do now ("Lights that burn down").
+3. **A fight underground.** Space (Rathole, Underpass, Grand Cavern: who must crawl, no Dodge
+   without Enclosed Fighter, -20 with long weapons); Visibility (Pitch Black, Distant Light,
+   Illuminated; the lone torchbearer's -10 and the +20 to shoot them); Integrity (Rock Solid,
+   Weathered, Flimsy). An act that risks a collapse draws the "Instability Risk: ..." table for that
+   act, +10 Weathered, +20 Flimsy; the file gives the three results (Decrease Integrity, Minor
+   Collapse, Cave-In) and the two ways a Fate point gets a PC out of a cave-in.
+4. **Arrival,** as `travel.md` step 3.
+
+**`procedures/sea-voyage.md`** (Sea of Claws, journals "Seafaring", "Sailing Larger Vessels" and
+"Extended Voyages"; `books/foundry_wfrp4e-soc.txt`; the digest names the rest). Two ways, as on
+the road.
+- **A voyage nobody wants to play out** (the book's "Very Quick Long Voyages"): the distance and the
+  ship's speed give its length (18 miles a day for each point of the ship's Move, half that if she
+  cannot sail through the night); work out Manann's Mood; one Hard Going Crew Test; then "Quick
+  Voyage" with `mod:` the Mood's tens digit plus the Test's SL, less 1 for each week at sea. Say
+  what it cost in crew, cargo and damage, then `pass` the days.
+- **A voyage that matters:**
+  1. **Before sailing.** Distance (the book's table of voyage distances), the ship's Move, crew,
+     provisions. Manann's Mood starts from the book's list (a sacrifice, a priest aboard, the day
+     of sailing, bananas in the cargo); each item counts once. A large hired crew has Morale,
+     starting at 75 and reckoned again each week; a ship crewed mostly by the PCs does not.
+  2. **Each day at sea.** Weather: the four "Sea of Claws Weather - ..." tables and "Wind
+     Direction" (`table` with `all: true`), told with their rules. One Navigation Test, read on
+     the book's Bearings table; "Course Change" when it says so. Progress: a Boat Handling Test,
+     or a Crew Test on a large ship, each SL a tenth more or less distance. Then anything the crew
+     did today that moves Manann's Mood.
+  3. **Every 1d10 days at sea** (the count is the DM's secret and carries over a stay in port):
+     "Shipboard Events" with `mod:` Manann's Mood.
+  4. **Every 8 days at sea:** one Endeavour each from the book's list (Opportune Trade, Mapmaking,
+     Train Crew, Ship Maintenance and the Core ones the book allows).
+  5. **Docking.** Within 2d10 hours, "Port Stay Events" (2d10, 1 up if the Mood is above 0, 1 down
+     if below).
+  6. Damage, fire and a failing engine: the tables index's lines.
+- **Where the numbers live:** one line in the campaign log's "Current Situation" (the ship,
+  Manann's Mood, Morale, days to the next event, miles left), rewritten each day at sea, so a
+  fresh conversation picks the voyage up. No code keeps them.
+
 ## Out of scope
 
 - Advantage tokens on the map (its own thread, "Add Advantage tokens on the map").
 - Any code for cost of living, Status, Ambitions or Doomings; they are run by hand.
 - Any change to how fights are rolled or to `fight.js`, `combat.js` or the fight desk's prompt
   beyond the four copied bullets.
-- Procedure files for a sea voyage or a delve (decision 16), a trading game, Middenball beyond its
-  index line.
+- Any code for a voyage or a delve (the helper keeps no Mood, Morale or Stage count), a maritime
+  trade procedure, a boat-fight procedure, Middenball beyond its index line.
 - The gatekeeper's and the rules clerk's prompts.
 - Importing or typing book tables into Foundry (the Status table, the gazetteers). They stay text
   in the books folder, which is not in this repo.
@@ -375,7 +439,8 @@ scenery. Under decision 17 only: potion spoilage for potions brewed in play.
 
 Shared files, so one build at a time: `dm-kit/CLAUDE.md`, `dm-kit/foundry/dm-helper.js`.
 Also: `dm-kit/session-zero.md`, `dm-kit/table-rules.md`, `dm-kit/procedures/between-adventures.md`,
-`travel.md`, `whos-at-the-table.md`, `pub-games.md`; new `dm-kit/digests/tables-index.md`;
+`travel.md`, `whos-at-the-table.md`, `pub-games.md`; new `dm-kit/procedures/delve.md` and
+`sea-voyage.md`; new `dm-kit/digests/tables-index.md`;
 `dm-kit/digests/wfrp4e-sea-of-claws-digest.md`, `library-index.md`; `dm-kit/panel/roll_desk.py`,
 `fight_desk.py` and their tests; new `tools/test/dm-helper-table.test.mjs`; new
 `dm-kit/build-test/gm-guide-reread/`. `dm-kit/hand/do.json` is not touched. No world change file:
@@ -392,7 +457,8 @@ the build changes nothing in the world.
   written (no `update`, `create` or chat call on the mock).
 - `python3 -m unittest discover -s dm-kit/panel -p "test_*.py"`: every `SECTIONS` entry of both
   desks is found in `dm-kit/CLAUDE.md`, and each desk's copied text grew by no more than 1 KB.
-- A size check in the build's notes: `dm-kit/CLAUDE.md` grew by no more than 4 KB.
+- A size check in the build's notes: `dm-kit/CLAUDE.md` grew by no more than 4 KB, and each new
+  procedure file is 4 KB or less.
 - `node --check dm-kit/foundry/dm-helper.js`; the full `node --test tools/test/*.test.mjs`.
 - Every table name in `tables-index.md` is in the 2026-11-28 list of world tables.
 
@@ -412,6 +478,11 @@ the build changes nothing in the world.
   table; a session's end prompts the Ambition question; a week in town prompts the cost of living
   line and the DM does not touch a sheet; a PC is offered a Ruinous Motivation in a whisper and
   nothing is changed without the player's yes.
+- Two more real DM turns, read-only: told the party starts a three-Stage delve on the Dwarfen
+  Frontier, it opens `procedures/delve.md`, draws Tunnel Conditions for that region, asks each
+  player for an Endeavour and rolls the Encounter check; told the party's ship has been two days
+  at sea, it opens `procedures/sea-voyage.md`, draws the day's weather and wind, calls for the
+  Navigation Test and keeps the count to the next event to itself.
 - The roll desk and fight desk prompts built on the PC hold the new bullets.
 
 ## Readings told to Dustin, not asked
