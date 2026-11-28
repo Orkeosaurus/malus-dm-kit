@@ -3,6 +3,8 @@
 //
 //   node dm-kit/build-test/npc-movement/test-movement.mjs    first: Build 1's test (it makes the test scene)
 //   node dm-kit/build-test/npc-movement/test-routines.mjs    then this one, on the same scene
+//   node dm-kit/build-test/npc-movement/test-routines.mjs --back="<scene>"   the same, and puts <scene> back as the
+//                                                                      players' scene when the test scene is already up
 //   node dm-kit/build-test/npc-movement/test-routines.mjs --cleanup   bins its test actor (test-movement.mjs --cleanup
 //                                                                      bins the scene, after Dustin's OK)
 //
@@ -345,7 +347,12 @@ check("deployed: npc.js Build 2, routines.js, the Scene Maker's last known and w
 if (!env.deployed.routines) process.exit(1);
 info("the routines walk on", `${env.table}'s window (the table GM)`);
 
-const was = env.active && env.active.name !== T ? env.active.id : null;
+// the players' scene to put back at the end: the one active now, or --back=<scene name> when the test scene is already
+// up (a run that stopped before its tidy left it so)
+const backArg = (process.argv.find((x) => x.startsWith("--back=")) ?? "").slice(7).replace(/^"|"$/g, "");
+const backId = backArg ? await inPage((n) => game.scenes.find((x) => x.name === n)?.id ?? null, backArg) : null;
+if (backArg && !backId) info("--back", `no scene "${backArg}": the test scene stays the players' scene`);
+const was = env.active && env.active.name !== T ? env.active.id : backId;
 let hiredId = null;
 // from here a failure or a hang still runs tidy (the players' scene and the pause put back)
 try {
