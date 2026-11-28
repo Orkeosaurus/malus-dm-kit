@@ -39,6 +39,12 @@ export function newestChange(dir) {
   return Math.round(newest);
 }
 
+// The module's own file names (scripts, styles, module.json): the window fetches each again past its browser's cache
+// before it reloads (reload.js), as a reload alone can keep an old copy.
+export function moduleFiles(dir) {
+  try { return fs.readdirSync(dir).filter((n) => /^[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:m?js|json|css)$/.test(n)).sort(); } catch { return []; }
+}
+
 // ---------- in the hidden Claude login's page ----------
 // Sent there as source text over the debug port, so it uses nothing from this file: plain browser JavaScript.
 export async function inPage(what, arg) {
@@ -61,10 +67,11 @@ export async function inPage(what, arg) {
         windows: windows(), own: globalThis.MalusReload ? { page: globalThis.MalusReload.page, loadedAt: globalThis.MalusReload.loadedAt } : null };
     case "mark":
       return globalThis.__malusReloadN ?? 0;
-    case "ask": {                                     // arg: { op, to: [user ids], why?, delay?, waitMs }
+    case "ask": {                                     // arg: { op, to: [user ids], why?, delay?, refresh?, waitMs }
       const id = `rl${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
       const to = arg?.to ?? [];
-      for (const t of to) G.socket.emit(CH, { malusReload: { op: arg.op, id: `${id}.${t}`, to: t, from: G.user.id, why: arg.why, delay: arg.delay } });
+      for (const t of to) G.socket.emit(CH, { malusReload: { op: arg.op, id: `${id}.${t}`, to: t, from: G.user.id, why: arg.why, delay: arg.delay,
+        ...(Array.isArray(arg.refresh) ? { refresh: arg.refresh } : {}) } });
       const end = Date.now() + (arg?.waitMs ?? 3000);
       while (Date.now() < end) {
         await sleep(50);
@@ -87,7 +94,8 @@ export async function inPage(what, arg) {
 }
 
 // ---------- the run ----------
-// io: { print(line), page(what, arg) -> inPage's answer, sleep(ms), now(), newest() -> ms, timing? }. Answers the exit code.
+// io: { print(line), page(what, arg) -> inPage's answer, sleep(ms), now(), newest() -> ms, files?() -> the module's file
+// names, timing? }. Answers the exit code.
 export async function run(opts, io) {
   const { print, page, sleep, now, newest } = io;
   const T = { askMs: 4000, pollMs: 2000, backMs: 120000, settleMs: 15000, ...(io.timing ?? {}) };
@@ -124,7 +132,7 @@ export async function run(opts, io) {
   const t0 = now();
   let askId = null;
   if (ids.every(answered)) {
-    const r = await page("ask", { op: "reload", to: ids, why: opts.why, waitMs: T.askMs });
+    const r = await page("ask", { op: "reload", to: ids, why: opts.why, waitMs: T.askMs, refresh: io.files?.() ?? [] });
     askId = r.id;
     const refused = r.replies.filter((x) => x.state === "refused");
     if (refused.length) { for (const x of refused) print(`FAIL ${name(x.from)}'s window refused the reload: ${x.why}`); return 1; }
@@ -207,7 +215,7 @@ export async function main(argv) {
   if (!found.page) { console.log(`FAIL ${found.why}`); return 1; }
   const page = (what, arg) => evaluate(found.page, `(${inPage.toString()})(${JSON.stringify(what)}, ${JSON.stringify(arg ?? null)})`);
   return run(options(argv), {
-    print: (line) => console.log(line), page, now: () => Date.now(), newest: () => newestChange(MODULE_DIR),
+    print: (line) => console.log(line), page, now: () => Date.now(), newest: () => newestChange(MODULE_DIR), files: () => moduleFiles(MODULE_DIR),
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   });
 }

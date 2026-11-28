@@ -37,18 +37,18 @@ function windowOf(userId, { list, page = { id: "p1", loadedAt: 1000 } } = {}) {
     { id: "uSable", name: "Sable", isGM: false, active: false },
   ]);
   const sent = [], notices = [], timers = [];
-  let reloads = 0;
+  let reloads = 0, refreshed;
   const g = { user: us.get(userId), users: us, ready: true };
   const r = R.createReload({
     g, page,
     emit: (m) => sent.push(m),
-    reload: () => { reloads++; },
+    reload: (names) => { reloads++; refreshed = names; },
     notice: (text, onNotNow) => { const n = { text, onNotNow, closed: false, close() { n.closed = true; } }; notices.push(n); return n; },
     later: (fn, ms) => { const t = { fn, ms, cancelled: false }; timers.push(t); return t; },
     cancel: (t) => { if (t) t.cancelled = true; },
   });
   const fire = () => { for (const t of timers.splice(0)) if (!t.cancelled) t.fn(); };
-  return { g, us, r, sent, notices, timers, fire, reloads: () => reloads, replies: () => sent.map((m) => m.malusReloadReply).filter(Boolean) };
+  return { g, us, r, sent, notices, timers, fire, reloads: () => reloads, refreshed: () => refreshed, replies: () => sent.map((m) => m.malusReloadReply).filter(Boolean) };
 }
 const ask = (op, extra = {}) => ({ malusReload: { op, id: "q1", to: "uGM", from: "uClaude", ...extra } });
 
@@ -131,6 +131,33 @@ test("a reload: 'soon' at once, a notice with Not now, then one reload after the
   w.fire();
   assert.equal(w.reloads(), 1);
   assert.equal(w.notices[0].closed, true);
+});
+
+test("the reload is handed the file names the asker sent, to fetch again first", () => {
+  const w = windowOf("uGM");
+  w.r.handle(ask("reload", { refresh: ["npc.js", "routines.js"] }), "uClaude");
+  w.fire();
+  assert.equal(w.reloads(), 1);
+  assert.deepEqual(w.refreshed(), ["npc.js", "routines.js"]);
+});
+
+test("refreshList: plain file names of this module only, and the module files the page loaded, once each", () => {
+  const got = R.refreshList(["npc.js", "../x.js", "a/b.js", ".hidden.js", "module.json", "style.css", "notes.txt", 7, "npc.js"],
+    ["http://localhost:30000/modules/malus-narrator/routines.js", "http://localhost:30000/modules/malus-narrator/health.js?v=2",
+      "http://localhost:30000/modules/other-module/x.js", "http://localhost:30000/modules/malus-narrator/fonts/a.woff2",
+      "http://localhost:30000/modules/malus-narrator/npc.js"]);
+  assert.deepEqual(got, ["npc.js", "module.json", "style.css", "routines.js", "health.js"].map((n) => R.MODULE_PATH + n));
+  assert.deepEqual(R.refreshList(undefined, undefined), []);
+});
+
+test("refreshFiles: each past the browser's cache; a fetch that fails does not count; one that hangs never holds the reload up", async () => {
+  const asked = [];
+  const n = await R.refreshFiles(["a.js", "b.js", "c.js"], (u, o) => { asked.push([u, o.cache]); return u === "b.js" ? Promise.reject(new Error("404")) : Promise.resolve({ ok: true }); });
+  assert.equal(n, 2);
+  assert.deepEqual(asked, [["a.js", "reload"], ["b.js", "reload"], ["c.js", "reload"]]);
+  assert.equal(await R.refreshFiles(["a.js"], () => new Promise(() => {}), 30), -1);
+  assert.equal(await R.refreshFiles([], () => { throw new Error("not called"); }), 0);
+  assert.equal(await R.refreshFiles(["a.js"], () => { throw new Error("no fetch"); }), 0, "a fetch that throws at once still settles");
 });
 
 test("Not now stops it: 'stopped' goes back to the asker and the window stays", () => {
@@ -221,7 +248,7 @@ function fakeFoundry({ gmCode = "new", players = [], laterMs = 30, gmWindows = 1
   const windows = new Map();
   let clock = 50_000, pages = 0;
   const reloadsOf = new Map();
-  const world = { us, windows, reloadsOf, stuck: new Set(), now: () => clock, advance: (ms) => { clock += ms; } };
+  const world = { us, windows, reloadsOf, refreshed: new Map(), stuck: new Set(), now: () => clock, advance: (ms) => { clock += ms; } };
   const deliver = (fromKey, ch, msg) => {
     const from = windows.get(fromKey)?.userId;
     for (const [k, w] of windows) if (k !== fromKey) for (const fn of w.handlers.get(ch) ?? []) setTimeout(() => fn(msg, from), 0);
@@ -238,7 +265,7 @@ function fakeFoundry({ gmCode = "new", players = [], laterMs = 30, gmWindows = 1
       const r = R.createReload({
         g, page: { id: `page${++pages}`, loadedAt: clock },
         emit: (m) => deliver(key, R.CHANNEL, m),
-        reload: () => reloadWindow(key),
+        reload: (names) => { world.refreshed.set(key, names); reloadWindow(key); },
         notice: (text, onNotNow) => { w.notice = { text, onNotNow }; return { close() { w.notice = null; } }; },
         later: (fn, ms) => setTimeout(fn, Math.min(ms, laterMs)),
         cancel: (t) => clearTimeout(t),
@@ -300,6 +327,16 @@ test("the Gamemaster window on older files: it reloads by the module's own messa
   assert.equal(world.reloadsOf.get("claude") ?? 0, 0, "the hidden login is not reloaded by it");
   assert.match(text(x), /^PASS .*Gamemaster.*reloaded/m);
   assert.match(text(x), /click/i, "says the sound waits for a click");
+});
+
+test("the reload asks the window to fetch the module's files again first, by the names on disk", async () => {
+  const world = fakeFoundry();
+  const x = { ...io(world, world.now() + 1), files: () => ["npc.js", "routines.js"] };
+  assert.equal(await C.run({ ifStale: true }, x), 0, text(x));
+  assert.deepEqual(world.refreshed.get("gm"), ["npc.js", "routines.js"]);
+  const names = C.moduleFiles(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator"));
+  assert.ok(names.includes("routines.js") && names.includes("module.json") && names.includes("reload.js"), names.join(" "));
+  assert.ok(names.every((n) => /\.(m?js|json|css)$/.test(n)), "scripts, styles and module.json only");
 });
 
 test("already on the files on disk: --if-stale reloads nothing", async () => {

@@ -3,10 +3,11 @@
 // from outside Foundry. Versions, active modules, macros, whether the DM Helper's script loads,
 // pause and sound lock, who is logged in, the last narrator clip played here, the last scene
 // music failure, how this window's clock keeps time while it is covered (clock.js, #52), the world timeline (#30)
-// and its last NPC walks (#24).
+// its last NPC walks (#24) and which module files it runs (code).
 // Posted to the bridge (POST /health-report); the check reads it at GET /health.
 // It reads only; it never changes anything in the world.
 const BRIDGE = "http://127.0.0.1:30777";
+export const HEALTH_BUILD = "health 2026-11-28";
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 import { setTimeout, setInterval, clockReport } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { spaceHealth } from "./space.js";
@@ -65,6 +66,10 @@ export async function healthBlock() {
     npcWalks: (() => { try { return globalThis.MalusNPC?.walks?.() ?? null; } catch { return null; } })(),
     // the routines' last walks and the Scene Maker's answer to each (routines.js): a follow that never walked again
     routineWalks: (() => { try { return globalThis.MalusRoutines?.walks?.() ?? null; } catch { return null; } })(),
+    routineBusy: (() => { try { return globalThis.MalusRoutines?.busyNow?.() ?? null; } catch { return null; } })(),   // walks under way now
+    // which files this window runs (a PC test compares them with the files on disk: a browser can keep old ones)
+    code: { health: HEALTH_BUILD, npc: globalThis.MalusNPC?.BUILD ?? null, routines: globalThis.MalusRoutines?.BUILD ?? null,
+      page: globalThis.MalusReload?.page ?? null, loadedAt: globalThis.MalusReload?.loadedAt ?? null },
     reportedBy: game.user.name,
   };
 }

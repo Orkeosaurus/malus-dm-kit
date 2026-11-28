@@ -2,12 +2,15 @@
 // 2026-11-23: "can claude press f5 itself", then "yes"). Thread "Let tests reload the Gamemaster window",
 // brief project-files/briefs/reload-gm-window.md.
 // The PC step's command (dm-kit/build-test/reload-gm/reload-gm.mjs) puts a message on this module's socket from the
-// hidden Claude login: { malusReload: { op, id, to, from, why?, delay? } }. Only the window of user `to` answers,
+// hidden Claude login: { malusReload: { op, id, to, from, why?, delay?, refresh? } }. Only the window of user `to` answers,
 // with { malusReloadReply: { id, to, from, state, page, loadedAt, user, sender, why?, inMs? } }:
 //   op "ping"    state "here": which page this is and when it loaded, so the command can tell a reloaded window
 //                from the old one, and whether it runs files older than the ones on disk
 //   op "reload"  state "soon": a notice with a "Not now" button, then location.reload() after `delay` (5 s);
-//                or state "refused"; or, after "soon", state "stopped" (Not now pressed, or a player logged in)
+//                or state "refused"; or, after "soon", state "stopped" (Not now pressed, or a player logged in).
+//                Just before the reload the module's files are fetched again past the browser's cache (`refresh`: the
+//                file names on disk, and those this page loaded), so the page that comes back runs the files on disk:
+//                a reload alone can keep an old copy (the PC step of 2026-11-28, NPC state and movement Build 2).
 // The guards are all here, in the window that reloads: the asker must be a GM user of this world (the sender id
 // Foundry's socket gives, else `from`); only a GM window reloads; never while a player login is connected (checked
 // when asked and again just before the reload). It saves nothing and changes nothing in the world.
@@ -32,6 +35,31 @@ const plainWhy = (s) => {
   return t || WHY;
 };
 export const players = (g) => g.users.filter((u) => u.active && !u.isGM).map((u) => u.name);
+
+// The module's own files to fetch again before a reload: the names the asker sent (plain file names only, so nothing
+// outside this module's folder) and the module files this page loaded (its resource entries' URLs).
+export const MODULE_PATH = "modules/malus-narrator/";
+const FILE = /^[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:m?js|json|css)$/;
+export function refreshList(names, loaded = []) {
+  const out = new Set();
+  for (const n of (Array.isArray(names) ? names : []).slice(0, 300)) if (typeof n === "string" && FILE.test(n)) out.add(MODULE_PATH + n);
+  for (const u of Array.isArray(loaded) ? loaded : []) {
+    const m = String(u).match(/\/modules\/malus-narrator\/([^/?#]+)(?:[?#]|$)/);
+    if (m && FILE.test(m[1])) out.add(MODULE_PATH + m[1]);
+  }
+  return [...out];
+}
+// Each fetched with cache "reload": past the browser's cache, which then keeps the fresh copy. ms at most: a fetch that
+// hangs never holds the reload up. -> how many came back, or -1 when the time ran out
+export async function refreshFiles(urls, fetchFn = globalThis.fetch, ms = 8000) {
+  if (!urls?.length || typeof fetchFn !== "function") return 0;
+  let timer = null;
+  const all = Promise.allSettled(urls.map((u) => Promise.resolve().then(() => fetchFn(u, { cache: "reload" }))))
+    .then((r) => r.filter((x) => x.status === "fulfilled").length);
+  const n = await Promise.race([all, new Promise((r) => { timer = setTimeout(() => r(-1), ms); })]);
+  clearTimeout(timer);
+  return n;
+}
 
 // The decisions, with Foundry and the page handed in (tested on mocks).
 export function createReload({ g, emit, reload, notice, later, cancel, page = PAGE }) {
@@ -70,9 +98,10 @@ export function createReload({ g, emit, reload, notice, later, cancel, page = PA
       const now = players(g);
       if (now.length) return stop(`a player logged in (${now.join(", ")})`);
       try { wait.shown?.close(); } catch {}
+      const refresh = wait.q.refresh;
       wait = null;
       console.log(`Malus Narrator | reloading this window, as ${asker.name} asked (a PC test)`);
-      reload();
+      reload(refresh);
     }, ms);
     return reply(q, askerId, "soon", { sender, inMs: ms });
   }
@@ -105,7 +134,15 @@ export function initReload(g = globalThis.game) {
   const r = createReload({
     g,
     emit: (m) => g.socket.emit(CHANNEL, m),
-    reload: () => globalThis.location?.reload(),
+    // the module's files fetched again first (refreshList, refreshFiles), then the reload, whatever came back
+    reload: (names) => {
+      let loaded = [];
+      try { loaded = globalThis.performance?.getEntriesByType?.("resource")?.map((e) => e.name) ?? []; } catch {}
+      refreshFiles(refreshList(names, loaded)).catch(() => 0).then((n) => {
+        if (n < 0) console.warn("Malus Narrator | the module's files took too long to fetch again: reloading all the same");
+        globalThis.location?.reload();
+      });
+    },
     notice: showNotice,
     later: (fn, ms) => setTimeout(fn, ms),           // one timer, no chain: a window in the background still fires it
     cancel: (t) => clearTimeout(t),

@@ -38,9 +38,18 @@ const bridge = async (p, body = null) => {
   } catch (e) { return { error: e.message }; }
 };
 
+// the narrator module's own files, as the pages ask for them (a browser may keep an old copy of each: a reload alone
+// does not always fetch them again, the PC step of 2026-11-28 saw a window run older files after its reload)
+const MODULE_DIR = path.resolve("dm-kit/voice/foundry-module/malus-narrator");
+const moduleFiles = () => { try { return fs.readdirSync(MODULE_DIR).filter((n) => /\.(m?js|json|css)$/.test(n)); } catch { return []; } };
+const diskStamp = (file, re) => { try { return fs.readFileSync(path.join(MODULE_DIR, file), "utf8").match(re)?.[1] ?? null; } catch { return null; } };
+
 async function reloadClaude() {
   let was = null;
   try { was = await evaluate(page, "performance.timeOrigin", 5000); } catch { /* a new page is waited for below */ }
+  // fetched again into the browser's cache first, so the reload runs the files on disk
+  const urls = moduleFiles().map((n) => `modules/malus-narrator/${n}`);
+  try { await evaluate(page, `Promise.allSettled(${JSON.stringify(urls)}.map((u) => fetch(u, { cache: "reload" }))).then((r) => r.length)`, 30000); } catch { /* the reload still goes */ }
   try { await evaluate(page, "setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch { /* the page goes away */ }
   const until = Date.now() + 90000;
   while (Date.now() < until) {
@@ -163,8 +172,18 @@ async function follow(a) {
     const at3 = { x: sh().x, y: sh().y }, g3 = P.gap(sh(), pc());
     const r3 = await P.until(() => P.gap(sh(), pc()) <= 2.5, 25000);
     out.third = { from: g3, gap: P.gap(sh(), pc()), moved: sh().x !== at3.x || sh().y !== at3.y, ...r3 };
-    // not back beside it: what the Scene Maker answers for the same walk, in words (a routine's own answer is quiet)
     if (!r3.ok) {
+      // the table window's walks now (its health report): the last answers and any walk still under way
+      try {
+        const h = await (await fetch(`http://127.0.0.1:30777/health?t=${Date.now()}`, { cache: "no-store" })).json();
+        out.third.table = { seconds: h.health_seconds, code: h.health?.code ?? null, walks: h.health?.routineWalks ?? null, busy: h.health?.routineBusy ?? null };
+      } catch (e) { out.third.table = { error: e.message }; }
+      // and whether it comes at all, later (a walk that never answers frees its token after WALK_MS, 60 s)
+      const late = await P.until(() => P.gap(sh(), pc()) <= 2.5, 50000);
+      out.third.late = { ok: late.ok, s: late.ok ? Math.round((25000 + late.ms) / 1000) : null };
+    }
+    // not back beside it: what the Scene Maker answers for the same walk, in words (a routine's own answer is quiet)
+    if (!r3.ok && !out.third.late.ok) {
       out.third.where = (await P.SM({ action: "where", place: a.T })).split("\n").find((l) => /^Tokens/.test(l)) ?? "";
       out.third.probe = await P.SM({ action: "move", place: s.id, who: [sh().id], to: { near: pc().id }, open: true, line: true, by: "routine" });
       out.third.afterProbe = P.gap(sh(), pc());
@@ -347,6 +366,37 @@ check("deployed: npc.js Build 2, routines.js, the Scene Maker's last known and w
 if (!env.deployed.routines) process.exit(1);
 info("the routines walk on", `${env.table}'s window (the table GM)`);
 
+// which routines.js each window runs, against the file on disk (a browser can keep an old copy through a reload)
+const STAMP = diskStamp("routines.js", /export const BUILD = "([^"]+)"/);
+const served = await inPage(async () => {
+  try {
+    const r = await fetch(`modules/malus-narrator/routines.js?t=${Date.now()}`, { cache: "no-store" });
+    const h = (k) => r.headers.get(k);
+    return { status: r.status, cacheControl: h("cache-control"), lastModified: h("last-modified"), etag: h("etag"), expires: h("expires"),
+      stamp: (await r.text()).match(/export const BUILD = "([^"]+)"/)?.[1] ?? null, own: globalThis.MalusRoutines?.BUILD ?? null };
+  } catch (e) { return { error: e.message }; }
+});
+info("how Foundry serves the module's files (routines.js)", JSON.stringify(served));
+check("the hidden login runs the routines.js on disk", !!STAMP && served.own === STAMP, `disk ${STAMP}; this page ${served.own}`);
+if (env.table && env.table !== "Claude") {
+  let h = null;
+  for (let i = 0; i < 30; i++) {
+    h = await bridge("/health");
+    if (h?.error || (h?.health?.reportedBy === env.table && h?.health_seconds != null && h.health_seconds < 25 && h.health.code)) break;
+    await sleep(1000);
+  }
+  const code = h?.health?.code ?? null;
+  const fresh = !!code && code.routines === STAMP;
+  check(`${env.table}'s window runs the routines.js on disk`, fresh,
+    h?.error ? `the bridge was not reached (${h.error})`
+      : code ? `disk ${STAMP}; that window ${code.routines} (page loaded ${code.loadedAt ? new Date(code.loadedAt).toTimeString().slice(0, 8) : "?"})`
+        : `its health report names no files: it runs a health.js older than the one on disk (report from ${h?.health?.reportedBy}, ${h?.health_seconds} s old)`);
+  if (!fresh) {
+    console.log(`INFO  that window runs older module files than the ones on disk, so its routines are not this build's. Run node dm-kit/build-test/reload-gm/reload-gm.mjs (without --if-stale), then this test again. If it still runs old files, its browser keeps them (the Cache-Control above): close that window and open the game again, then this test.`);
+    process.exit(1);
+  }
+}
+
 // the players' scene to put back at the end: the one active now, or --back=<scene name> when the test scene is already
 // up (a run that stopped before its tidy left it so)
 const backArg = (process.argv.find((x) => x.startsWith("--back=")) ?? "").slice(7).replace(/^"|"$/g, "");
@@ -361,17 +411,19 @@ try {
   info("the test's people", S.cast);
   const base = { T, copy: S.copy, first: S.first, where: S.where };
   // 1. follow
-  const F = await inPage(follow, base, 120000);
+  const F = await inPage(follow, base, 200000);
   check(`> NPC: zz Shadow, follows ${S.first} names the PC copy's token`, F.line === "ok" && F.routine?.kind === "follow" && F.routine?.who === S.copy.id, `${F.line}; ${JSON.stringify(F.routine)}`);
   check("the follower walks to within two yards of a token that stands still", F.first.ok, JSON.stringify(F.first));
   if (F.yardFound) {
     check("the PC copy goes out to the yard: the follower walks after it once it stops", F.second.ok, JSON.stringify(F.second));
-    check("and back in", F.third.ok, JSON.stringify(F.third));
-    if (F.third.probe) info("the walk back, asked of the Scene Maker in words", `${F.third.probe} (then ${F.third.afterProbe} yd)`);
-    if (!F.third.ok) {
-      const h = await bridge("/health");
-      info("the routines' last walks on the table window (what the Scene Maker answered each)", (h?.health?.routineWalks ?? []).map((w) => JSON.stringify(w)).join("\n") || "(none reported)");
+    const { table: T3, ...third } = F.third;
+    check("and back in", F.third.ok, JSON.stringify(third));
+    if (T3) {
+      info("the table window while it stood (its health report)", `${T3.seconds} s old; files ${JSON.stringify(T3.code)}; walks under way ${JSON.stringify(T3.busy)}`);
+      info("the routines' last walks on the table window (what the Scene Maker answered each)", (T3.walks ?? []).map((w) => JSON.stringify(w)).join("\n") || `(none: ${JSON.stringify(T3.walks)})`);
     }
+    if (F.third.late) info("later", F.third.late.ok ? `it walked back beside it ${F.third.late.s} s after the PC copy went back` : "it had not walked back in 75 s");
+    if (F.third.probe) info("the walk back, asked of the Scene Maker in words", `${F.third.probe} (then ${F.third.afterProbe} yd)`);
   } else info("the yard", "where lists no 'yard by the inn door': the second follow was not tried");
   check("stop takes the routine off", F.stop === "ok" && !F.after, `${F.stop}; ${JSON.stringify(F.after)}`);
 

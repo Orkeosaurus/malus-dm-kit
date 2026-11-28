@@ -32,7 +32,8 @@ is outside it and puts an approval prompt in front of Dustin.
    hidden Claude login up), then the check again.
    Then `node dm-kit/build-test/reload-gm/reload-gm.mjs --if-stale`: it reloads Dustin's Gamemaster
    window when that window runs narrator module files older than the ones on disk, and waits until it
-   is back (brief `project-files/briefs/reload-gm-window.md`). Done when it exits 0 with a `PASS` line
+   is back (brief `project-files/briefs/reload-gm-window.md`); the window fetches the module's files again past its
+   browser's cache before it reloads (2026-11-28). Done when it exits 0 with a `PASS` line
    (or `INFO no Gamemaster window is open`). It refuses while a player is logged in; on `FAIL ... Not now`, Dustin
    stopped it at the PC: ask him when to go on.
 

@@ -698,6 +698,14 @@ until Dustin says to bin it (`--cleanup`). World backups: `Backups\malus-world-c
   target goes back to, and the follower then never walked again: run 2 and 3's "and back in"); a walk of ours that
   has not answered in 60 s frees its token. The table window's health report carries the routines' last eight walks
   with the Scene Maker's answer to each (`routineWalks`, GET /health).
+- **Run 4 (2026-11-28, at b5d8302):** the Gamemaster window reported `npcWalks` but not `routineWalks`, which the same
+  push added: after its reload it most likely ran older module files, kept by its browser. So: `routines.js` and the
+  health report carry a stamp (`BUILD`, `code` with the page), and the PC test stops before it changes anything when a
+  window runs older files than the ones on disk, printing how Foundry serves them (Cache-Control). A reload by
+  reload-gm.mjs (reload.js) and the test's own reload of the hidden login first fetch the module's files again past
+  the browser's cache (`cache: "reload"`). A follow walk that failed waits out its 15 s only while its target still
+  stands where the walk was going; once the target stands still somewhere new it walks at once. The health report
+  also lists the routine walks under way and for how long (`routineBusy`).
 - **A new routine keeps nothing of the old one's** (review fix): Foundry merges a flag update, so `writeState`
   removes the old routine's extra keys with `-=` keys. A hireling told to follow its employer drops any routine of
   its own; a `> Move:` to its employer leaves it following. `follows The Ferryman` finds "The Ferryman". A timed

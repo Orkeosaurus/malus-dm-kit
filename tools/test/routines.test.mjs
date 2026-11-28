@@ -325,7 +325,7 @@ test("a follower whose target moves back while its walk is still under way follo
   assert.equal(sh.x, 100);
 });
 
-test("a follow walk that failed keeps no old 'walked to here': the target going back there is followed after the retry", async () => {
+test("a follow walk that failed keeps no old 'walked to here': the target going back there is followed at once (a new place)", async () => {
   RT.reset();
   const { sc } = world();
   await routine(T(sc, "tw"), { kind: "follow", who: "tp" });
@@ -341,9 +341,53 @@ test("a follow walk that failed keeps no old 'walked to here': the target going 
   answer = null;
   Object.assign(pc, { x: 0, y: 0 });                                    // back where it first stood
   await settle(await RT.tick(t0 + 3000));
-  await settle(await RT.tick(t0 + 2700 + RT.RETRY_MS + 100));
-  assert.equal(calls.length, 2, "it follows it back once the retry is due");
+  await settle(await RT.tick(t0 + 4100));
+  assert.equal(calls.length, 2, "it follows it back once the target has stood still a second, with no retry wait");
   assert.equal(sh.x, 100);
   assert.match(RT.walks().at(-1).said, /^ok/);
   assert.equal(RT.walks()[0].kind, "follow");
+});
+
+test("a follow retry waits only while the target stands where the failed walk was going", async () => {
+  RT.reset();
+  const { sc } = world();
+  await routine(T(sc, "tw"), { kind: "follow", who: "tp" });
+  const pc = T(sc, "tp"), t0 = 1e6;
+  RT.followJobs(sc, t0);
+  answer = () => "Watchman stays where it is: the cellar door is locked.";
+  await settle(await RT.tick(t0 + 1100));
+  assert.equal(calls.length, 1);
+  answer = null;
+  await settle(await RT.tick(t0 + 2500));
+  assert.equal(calls.length, 1, "the same place: it waits out the retry");
+  Object.assign(pc, { x: 2000, y: 2000 });                              // the target goes somewhere new
+  await settle(await RT.tick(t0 + 3000));
+  await settle(await RT.tick(t0 + 4200));
+  assert.equal(calls.length, 2, "a new place: it walks there once the target has stood still a second");
+  assert.equal(T(sc, "tw").x, 2100);
+});
+
+test("the walks under way are listed for the health report, with how long each has run, and the file's stamp is on MalusRoutines", async () => {
+  RT.reset();
+  const { sc } = world();
+  await routine(T(sc, "tw"), { kind: "follow", who: "tp" });
+  const t0 = Date.now();
+  RT.followJobs(sc, t0 - 2000);
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  answer = () => gate.then(() => "ok");
+  const walks = await RT.tick(t0);
+  assert.equal(calls.length, 1);
+  const now = RT.busyNow(t0 + 5000);
+  assert.deepEqual(now.map((b) => b.who), ["Watchman"]);
+  assert.ok(now[0].ms >= 4000 && now[0].ms <= 6000, `about 5 s: ${now[0].ms}`);
+  release();
+  await settle(walks);
+  answer = null;
+  assert.deepEqual(RT.busyNow(), [], "none once it answered");
+  assert.match(RT.BUILD, /^routines \d{4}-\d{2}-\d{2} /);
+  game.user.isGM = false;                                              // only the globals: no timers in a test
+  RT.initRoutines();
+  assert.equal(globalThis.MalusRoutines.BUILD, RT.BUILD);
+  assert.equal(typeof globalThis.MalusRoutines.busyNow, "function");
 });
