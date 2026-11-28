@@ -3,7 +3,7 @@ name: engaged-status-design
 description: Design thread "Automate the Engaged status in melee" (2026-11-27): what already exists, what WFRP4e 10.1.2 does with its Engaged status, round 1 questions asked, no brief yet
 metadata:
   type: project
-  modified: 2026-11-27T13:13:10.441Z
+  modified: 2026-11-27T13:15:28.019Z
 ---
 
 Thread "Automate the Engaged status in melee" (Dustin 2026-11-27: "can melee combat engaged automation work", "yes").
@@ -35,6 +35,11 @@ Melee (optional, ON since 2026-11-27) 162; Outnumbering 162; outnumbered lose 1 
 Disengage, Flee 165; Broken cannot rally while Engaged 168; Grappling 163; Relentless 142; Step Aside 145; Size 341.
 
 The "Turn on the Deathblow rule" thread builds Shooting into Melee; it was told these facts 2026-11-27 so the -20 is
-not counted twice (key on MalusNPC.engagedWith, skip when the target has the status).
+not counted twice. **Its seam (its answer 2026-11-27, for the brief):** fight.js `intoMelee(test, targetToken)` runs on
+every ranged weapon test after setup, before the roll. If `test.preData.options.engagedModifier` is already set (the
+system's status did it) it does nothing; else, when MalusNPC.engagedWith(target) minus the shooter and the defeated is
+not empty, it takes 20 off and sets that field itself. The stray hit is read from that same field on the table GM
+(random pick among those Engaged with the target, a second unopposed card). The word `group` on a line skips the -20.
+Nothing of theirs sets or clears the status, so once the status is on tokens their -20 switches itself off.
 
 Related: [[fight-desk-build]], [[future-fight-rules-test]], [[foundry-automation-map]], [[round-end-design]]
