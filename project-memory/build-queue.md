@@ -17,7 +17,7 @@ build he did not place goes at the END.
 **Still to build or owing a PC step, in order (compiled 2026-11-28 from the index; check the issue before acting):**
 1. NPC state and movement #24 Build 2: built, on its branch, waits for the PC slot ([[npc-build-2-state]]).
 2. DM in normal chat #25 Build 2: building ([[dm-in-chat-build]]).
-3. Effects #50 Build 2: fixes pushed 812e90f, second PC run owed ([[effects-build-2]]).
+3. Effects #50 Build 2: PASSED and LIVE 812e90f 11-28, thread closed ([[effects-build-2]]); #59 (his look) remains.
 4. Adventure loader #55 Build 3 (long books): pushed 574dd8c, PC step owed; Build 2 (modules) after it
    ([[adventure-loader-build]], [[long-books-by-part-build]]).
 5. Square grids back on the maps #83 (Dustin, 2026-11-28 2:13 AM ET, "recc" to "next in line, ahead of the world

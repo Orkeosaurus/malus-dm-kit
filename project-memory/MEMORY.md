@@ -59,7 +59,7 @@
 - WORLD TIMELINE (don't re-ask): spec #30; Build 1 LIVE 11-27 (901b69d), Build 2 next; Dustin never reviews the data (spoilers). Branching #45: brief READY, not built (branching-timeline-design.md). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
-- EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Builds 1, 2 LIVE 11-28 (812e90f); his look is #59. See effects-design.md, effects-build-2.md
+- EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Builds 1, 2 LIVE 11-28 (812e90f), thread closed on his word; his look is #59. See effects-design.md, effects-build-2.md
 - LIGHTS THAT BURN (don't re-ask): spec #51; LIVE 11-23; torch 20 yd. See lights-burn-design.md, lights-burn-build.md
 - ADVENTURE LOADER (don't re-ask): spec #55; DM-side half LIVE 11-27; Build 3 long books PUSHED 11-27 (574dd8c), untested; Build 2 (modules) after handouts. See adventure-loader-design.md, adventure-loader-build.md, long-books-by-part-build.md
 - HAIKU ROLLS #54 (don't re-ask): B1 roll desk and B2 nudges + watches PASSED (4d78f5b 11-27); saves ~1.5%; Dustin 11-26 keep it, sandbox only. See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md, roll-desk-build-2.md
