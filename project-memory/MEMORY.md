@@ -2,9 +2,9 @@
 - LATER IDEA (Dustin, 2026-11-20, filed): play as a player without two Foundry instances.
 - SHORTHAND (Dustin, 2026-11-20): "recc" means "recommended".
 - INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line.
-- WORKFLOW RULE (Dustin, 2026-11-17): design with Fable, build with Opus; his 13 rules are IN the project instructions (rule 8: the GitHub repo); tickets are GitHub issues, briefs stay files; Pocock skills already on the PC. See workflow-rules-and-skills.md
+- WORKFLOW RULE (Dustin, 2026-11-17): design with Fable, build with Opus; his rules are IN the project instructions; tickets are GitHub issues, briefs stay files. See workflow-rules-and-skills.md
 - STANDING RULE (Dustin, 2026-11-17): never resolve a thread yourself; ask him first. See thread-resolve-rule.md
-- REPO (Dustin, 2026-11-18/19, don't re-ask): github.com/Orkeosaurus/malus-dm-kit is the source of truth; all work is written and pushed from cloud threads; the PC only pulls, deploys, tests (the "PC step"); after changing memory run tools/mirror-memory.sh. Read the repo CLAUDE.md first. See github-repo.md, pc-step.md
+- REPO (Dustin, don't re-ask): github.com/Orkeosaurus/malus-dm-kit is the source of truth; cloud threads write and push, the PC only pulls, deploys, tests (the "PC step"); after changing memory run tools/mirror-memory.sh. Read the repo CLAUDE.md first. See github-repo.md, pc-step.md
 - DESIGN RULE (Dustin, 2026-11-17): DM tools are GENERIC, never tied to the tutorial or one campaign (he will probably run a different campaign).
 - STANDING RULE (Dustin, 2026-11-17): the DM uses only books/modules he owns (PBtT Companion yes, PBtT no) and says so when it lacks one. Todbringer has no actor (Middenheim journal > City Rulers).
 - STANDING RULE (Dustin, 2026-11-18): "dont draw for maps if theres a better pre-made option": ready maps, then FA art, code drawing last. See dungeon-maker-design.md
@@ -13,15 +13,14 @@
 - STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; PC-vs-PC by the normal rules, no permission asked. See pc-vs-pc.md
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm". See map-maker-design.md
-- REGION TRAVEL (Dustin, 2026-11-20): Builds 1, 2 LIVE (PASSED e56a443, 2e27370); spec #20. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
-- TOKEN ART (Dustin, 2026-11-20): an NPC's token changes "the second they are not strangers anymore"; Build 1 PASSED at c518a1f, Build 2 PASSED and LIVE 11-26 at dac7aff (named book people with no card show as strangers; spec #22). NO QUESTION MARKS (#42, Dustin 11-21): PASSED and LIVE 20e5767 (11-24), #42 closed. See token-art-known-design.md, token-art-known-build.md, no-question-marks.md
+- REGION TRAVEL: spec #20; Builds 1, 2 LIVE. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
+- TOKEN ART: a token changes "the second they are not strangers anymore"; spec #22 LIVE; no question marks (#42) LIVE. See token-art-known-design.md, token-art-known-build.md, no-question-marks.md
 - Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
 - SQUARE GRID (Dustin 11-28: "turn the map back into squares", "grid"): design thread open, round 1 of seven questions asked, no brief yet; the gridless line above stands until he answers. See square-grid-design.md
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
-- 2026-11-17: hirelings allowed per Up in Arms; DM has "Think ahead and keep it lively" (incidental improv OK, book rule wins). See dm-helper-clocks-and-wages.md
-- TABLE ACCESS: premium content player-viewable (don't re-ask); Dustin (Player) login; Sable joins from her own PC; DM voice only on Dustin's GM login. See table-access.md
-- PLAYERS (Dustin, 2026-11-13): Sable = Miri, Dustin = Gundrik, Riki = Lambert, own accounts (don't create users); campaign "The Runner's Warrant". See players-and-campaign-hook.md
-- Player characters: Gundrik Gimlisnev (Dwarf Fence), Miri Starling (Wood Elf Runner), Lambert Georgroch (human Student). See party-characters-and-art.md, player-character-gundrik.md
+- 2026-11-17: hirelings allowed per Up in Arms; the DM may improvise incidentals (book rule wins). See dm-helper-clocks-and-wages.md
+- TABLE ACCESS: premium content player-viewable (don't re-ask); Sable joins from her own PC; DM voice only on Dustin's GM login. See table-access.md
+- PLAYERS (don't create users): Sable = Miri Starling (Wood Elf Runner), Dustin = Gundrik Gimlisnev (Dwarf Fence), Riki = Lambert Georgroch (human Student); campaign "The Runner's Warrant". See players-and-campaign-hook.md, party-characters-and-art.md, player-character-gundrik.md
 - Goal (Dustin, 2026-11-10): Claude is the DM for his WFRP4e game, built on the books he owns.
 - Play style: three players, real rules, open dice, full lethality with fair warning; after Night of Blood is TABLED (don't re-ask). See dm-play-setup.md
 - DM MODEL (Dustin, 2026-11-18): campaign and sandbox DM on Sonnet 5.5, rules clerk on Haiku 5.5, for his usage limit.
@@ -29,60 +28,54 @@
 - PC: Foundry v14.370 on DESKTOP-OSK6B1M, data C:\Users\daldr\AppData\Local\FoundryVTT, Remote Control env env_01Nm7os6PWDnwa69S1u8dVUq.
 - System: WFRP4e 10.1.2 (stay on 4e), wfrp4e-core 8.0.1, world "Malus"; Group Advantage OFF: foundry-setup.md
 - PREMIUM: Sea of Claws and Imperial Zoo bought 2026-11-19; later modules go through tools/premium-module.mjs. See foundry-setup.md
-- Don't ask for screen control on the PC again (he declined once); a PC step's F5 is reload-gm.mjs (PASSED ee3fefa 2026-11-23, reload-gm-window.md). PowerShell deletes were once blocked by permissions. "Start the adventure" means build maps/setup, not narrate.
-- Books: 19 PDFs + all 8 premium module texts indexed (DM: Malus DM\books; cloud copy /mnt/project-files/wfrp-library/ synced 11-27); EW vols 2-4 missing; PDFs sorted by Foundry availability 11-24 (undo log in the folder). See wfrp-book-library.md, greenskins-lore-digest.md
+- Don't ask for screen control on the PC again (he declined once); a PC step's F5 is reload-gm.mjs (reload-gm-window.md). "Start the adventure" means build maps/setup, not narrate.
+- Books: 19 PDFs + all 8 premium module texts indexed (cloud copy /mnt/project-files/wfrp-library/, synced 11-27); EW vols 2-4 missing. See wfrp-book-library.md, greenskins-lore-digest.md
 - Night of Blood: old build DELETED 11-19 on Dustin's word; LOADED again 11-24 by the adventure loader (Places/Night of Blood). See night-of-blood.md
 - DM voice: edge-tts, ElevenLabs waiting on his key (Brian Blessed clone declined, don't revisit). See dm-voice.md
-- DM controls doors, lights, hidden tokens through Ninjo's Foundry MCP (2026-11-16). See dm-doors-lights-tokens.md
-- Action log by log.js to Data\malus-log\ (2026-11-16). See malus-action-log.md
+- DM controls doors, lights, hidden tokens (dm-doors-lights-tokens.md); action log to Data\malus-log\ (malus-action-log.md).
 - Module verdicts, never vet twice: module-vetting.md, module-search-v14.md, module-review-links-2026-11-19.md, webgen-wfrp4ed.md (skip).
 - YouTube music: Foundry Tube + macro "YouTube Music" (PASSED 5dbadfd). See youtube-music.md, tube-window.md
-- DM Helper awareness: brief briefs/dm-helper-awareness.md. See dm-alerts-design.md
-- Good-DM research: /mnt/project-files/research/how-to-be-a-good-dm.md. See gm-craft-research.md
-- GM craft BUILT 2026-11-17. See dm-gm-craft-design.md
-- LOCAL MODEL: Gemma 4 E4B on KoboldCpp; GRAPHICS CARD ONLY (Dustin: "no dont put it on the cpu"), only when 3.85 GB free (PASSED 8a93334). See local-model-design.md, local-model-vram.md
-- Offstage clocks + hireling wages BUILT 2026-11-17. See dm-helper-clocks-and-wages.md
+- GM craft BUILT 11-17 (dm-gm-craft-design.md); good-DM research (gm-craft-research.md); DM Helper awareness (dm-alerts-design.md).
+- LOCAL MODEL: Gemma 4 E4B on KoboldCpp; GRAPHICS CARD ONLY (Dustin: "no dont put it on the cpu"), only when 3.85 GB free. See local-model-design.md, local-model-vram.md
+- BUILT and live: offstage clocks + hireling wages (dm-helper-clocks-and-wages.md), table extras (table-extras-design.md), video findings (video-findings-design.md).
 - FIGHT SIZE (Dustin, 2026-11-17): book fights never changed; made-up fights by feel; no formula or tool. See fight-sizing-design.md
-- Table extras BUILT 2026-11-18. See table-extras-design.md
-- Video findings: three builds LIVE. See video-findings-design.md
-- Scene Maker LIVE (61 ready maps), Builds 2-5.2 LIVE up to db6f7f9. See map-maker-design.md, dungeon-maker-design.md, terrain-maker-design.md
+- Scene Maker LIVE (61 ready maps). See map-maker-design.md, dungeon-maker-design.md, terrain-maker-design.md
 - MAP REBUILD LIVE 2026-11-19; DM MAY add tokens while roleplaying. See map-rebuild-design.md
 - DM turns on the PC load no extra plugins or connectors (bridge.py DM_ENV). See dm-folder-plugins.md
-- TEST SANDBOX: Build 1 PASSED abe0604; builds delete ONLY sandbox-flagged docs; Build 2 #36 (Sandbox check macro) PASSED and LIVE 11-27 (ce5278e), thread closed on his word: sandbox-check-build.md; gaps #37. ORC CAMP 7th map (Tribes stat blocks) PASSED and LIVE 11-27 (a46b747): sandbox-orc-camp.md. See sandbox-design.md
+- TEST SANDBOX: Build 1 LIVE; builds delete ONLY sandbox-flagged docs; Build 2 #36 (Sandbox check macro) LIVE 11-27 (ce5278e): sandbox-check-build.md; ORC CAMP 7th map LIVE 11-27: sandbox-orc-camp.md. See sandbox-design.md
 - ROADMAP: page artifact "Malus Roadmap" (11-26; update it, never a second); roadmap.md is out of date. See roadmap-answers.md
 - MUSIC THAT FITS: Build 1 PASSED e213756; #38, #43 not queued. See music-fit-design.md
-- TOKEN PLACEMENT (#2): B1 PASSED, LIVE 11-26 (b3bee11); NPCs move by Scene Maker move. B2 (all ready maps marked, painted walls `wall: true`) PASSED and LIVE 11-28 (cc667d2); zz Marks cleanup waits for his OK. See token-placement-build.md, token-placement-build-2.md
-- NPC STATE AND MOVEMENT: spec #24; B1 PASSED and LIVE 11-27 (d7d5cf2); B2 (routines, hirelings follow, people who left) PASSED and LIVE 11-28 (8d05179); he OKed binning its test scene and closing the thread 11-28 (cleanup waits for a PC turn). See npc-state-movement-design.md, npc-build-state.md, npc-build-2-state.md
-- BUILD QUEUE: #31 (PASSED) -> #25 B3 -> #27 -> #2 B1 -> #32 -> #24 B1 -> #33 -> #25 B1, B2 -> #34 -> #35 -> #28 -> #30 -> #51. Dustin 11-23 "do it": after the PC waitlist, #52 hidden-window fix (PASSED 11-24), #57 gather table (PASSED 11-25), then #56 do-lines, then #54 Haiku rolls, one at a time (shared files); #57 takes the "busy lines go together" piece from #25 B1. 11-26: #75 round end B1 and B2 PASSED, then #54 B2, #56 B2. Not queued: #36-#38, #40-#43. See build-queue.md
-- PC STEP WAITLIST (Dustin 2026-11-23 "work on the f5 fix first"): #50 effects PASSED 11-23; GM self-reload PASSED 11-23 (ee3fefa); #27 session opening PASSED 11-23 (904cf07); #51 lights PASSED 11-23 (6dffe6b); loader trial and Night of Blood load PASSED 11-24; next the reload "Not now" check. Token art PR 46 also waits.
+- TOKEN PLACEMENT (#2): B1 LIVE 11-26; B2 (all ready maps marked, painted walls) LIVE 11-28 (cc667d2); zz Marks cleanup waits for his OK. See token-placement-build.md, token-placement-build-2.md
+- NPC STATE AND MOVEMENT: spec #24; B1 LIVE 11-27 (d7d5cf2); B2 (routines, hirelings follow, people who left) LIVE 11-28 (8d05179); test scene cleanup waits for a PC turn. See npc-state-movement-design.md, npc-build-state.md, npc-build-2-state.md
+- BUILD QUEUE: one build at a time (shared files); the order, what PASSED and what is not queued (#36-#38, #40-#43) are in build-queue.md
+- PC STEP WAITLIST (Dustin 2026-11-23): all PASSED up to the Night of Blood load 11-24; next the reload "Not now" check; token art PR 46 also waits. See pc-step.md
 - CAMPAIGN MEMORY: GitHub map #3; #8 CLOSED; frontier #9, #10, #12. See campaign-memory-design.md
 - WORLD CLI: LIVE; builds never delete, they bin; NPCs only from a stat block. See world-cli-design.md
-- GM SCREEN (don't re-ask): PASSED eb879fd, #41 PASSED 3049375. See gm-screen.md
-- PRIVATE WHISPERS: fix c282e08 PASSED. See private-whispers.md
-- DM USAGE: dm-usage.md. #31, #32, #34, #35 PASSED and live; gatekeeper ON IN THE CAMPAIGN 11-23 (1991b8a); fight desk #33 PASSED (014f45c), sandbox only until Dustin plays one fight. Fight fixes from #50's PC step PASSED to 6b4b220 (away PCs stay off the tracker, empty pistols reload; NPCs start fights loaded, Dustin 11-23): fights-by-code-build.md. See fight-desk-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
-- DM IN NORMAL CHAT (don't re-ask): spec #25; B3 live; B1 PASSED and LIVE 11-26 (0d75bd5, replies in Foundry chat, voice per login); B2 building. See dm-in-chat-design.md, dm-in-chat-build.md
-- SESSION OPENING (don't re-ask): #27 LIVE, PC step PASSED 904cf07 11-23; theme = Barry Lyndon Sarabande (Dustin 11-23 "pick one", Claude's pick), live, proven with sound 11-24; Dustin 11-24 "yes" to the piece and its level, thread closed on his word. See session-opening-design.md, session-opening-build.md
-- MINIMIZED GAMEMASTER WINDOW (#52) FIXED 11-24: the narrator module's timers run on a worker clock (clock.js; new files import timers from it); PASSED c60af6a; real-fight check owed. See hidden-window-clock.md
-- HANDOUTS (don't re-ask): spec #28; Build 1 PASSED and LIVE 11-26 (92000ba); B2 PASSED and LIVE 11-27 (c1ac18a); B3 PASSED and LIVE 11-27 (91e74d6; map piece X still to be looked at once). See handouts-design.md, handouts-build.md
-- WORLD TIMELINE (don't re-ask): spec #30; Build 1 (data + engine) PASSED and LIVE 11-27 (901b69d), Build 2 next; Dustin never reviews the data (spoilers). Branching #45: six answers "recc" 11-26, brief READY, not built (branching-timeline-design.md). See world-timeline-design.md
+- GM SCREEN (don't re-ask) LIVE: gm-screen.md. PRIVATE WHISPERS fix LIVE: private-whispers.md
+- DM USAGE: #31, #32, #34, #35 live; gatekeeper ON IN THE CAMPAIGN 11-23; fight desk #33 sandbox only until Dustin plays one fight; NPCs start fights loaded. See dm-usage.md, fight-desk-build.md, fights-by-code-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
+- DM IN NORMAL CHAT (don't re-ask): spec #25; B3, B1 LIVE (0d75bd5); B2 building. See dm-in-chat-design.md, dm-in-chat-build.md
+- SESSION OPENING (don't re-ask): #27 LIVE (904cf07); theme = Barry Lyndon Sarabande, his "yes" 11-24. See session-opening-design.md, session-opening-build.md
+- MINIMIZED GAMEMASTER WINDOW (#52) FIXED 11-24: narrator module timers run on a worker clock (clock.js; new files import timers from it); real-fight check owed. See hidden-window-clock.md
+- HANDOUTS (don't re-ask): spec #28; Builds 1-3 LIVE 11-27 (91e74d6; map piece X still to be looked at once). See handouts-design.md, handouts-build.md
+- WORLD TIMELINE (don't re-ask): spec #30; Build 1 LIVE 11-27 (901b69d), Build 2 next; Dustin never reviews the data (spoilers). Branching #45: brief READY, not built (branching-timeline-design.md). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
-- EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Build 1 PASSED b04882e 11-23; Build 2 (magic, named effects, Ablaze) PASSED and LIVE 812e90f 11-28, each screen plays its own copy; his look is #59. See effects-design.md, effects-build-2.md
-- LIGHTS THAT BURN (don't re-ask): spec #51; PASSED and LIVE 11-23 (6dffe6b); torch 20 yd (Dwarf Bundle book number). See lights-burn-design.md, lights-burn-build.md
-- ADVENTURE LOADER (don't re-ask): spec #55; tools PUSHED 11-23; Night of Blood PASSED 11-24 (83e7079); DM-side half PASSED and LIVE 11-27 (6258d46); Build 3 long books PUSHED 11-27 (574dd8c), untested, PC step after #49; Build 2 (modules) after handouts. See adventure-loader-design.md, adventure-loader-build.md, long-books-by-part-build.md
-- HAIKU ROLLS #54 (don't re-ask): B1 roll desk PASSED bdf7602 11-25; saves ~1.5%; Dustin 11-26 keep it, sandbox only; B2 nudges + watches PASSED 3f6d0cb 11-26, follow-up PASSED 4d78f5b 11-27, sandbox only. See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md, roll-desk-build-2.md
-- PURE CODE SURVEY (don't re-ask): DO LINES #56 B1 PASSED 11-25 (4f8a4e1; searched-for door by tool is a known exception), B2 PASSED and LIVE 11-26 (409d1a7): do-lines-build-2.md. GATHER TABLE #57 LIVE 11-25 (c3f5aef): gather-table-build.md. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
-- FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75: B1 LIVE (cd654c4); B2 round counter PASSED and LIVE d01da33 11-26 (round-counter-build.md); #69-#73 open. See foundry-automation-map.md
-- MODULE SHOPPING (2026-11-24, nothing bought yet): recc Deft Steps Light Fingers $24.99, then Starter Set or Altdorf; what is unowned, prices, where to read them. See premium-module-shopping.md
-- OVERWRITE FORECASTS PROMPT (Dustin 11-26): Simple Weather asks on multi-day jumps; answered No on every GM window, PASSED and LIVE 11-27 (a43d607, test e965778). See overwrite-forecasts-prompt.md
-- DM MAP PING (Dustin 11-26, four "recc"): `> Do: ping <thing>[, pull]`; PASSED and LIVE 11-27 (3f072a7). See dm-ping.md
-- PLAYER TASTES (don't re-ask): quiz in session zero + nightly Haiku read, one private note per player; ten answers "recc" 11-26; spec #77, brief READY, QUEUED at the end (his "yes" 11-26), not built; design thread resolved on his word. See player-tastes-design.md
-- FOUR SMALL FIXES (Dustin 11-27 "yes"): #53, #37 (owners, daylight, hireling trappings), #38 B2, #76 all PASSED and LIVE 11-27 (35f98f7); thread closed on his word 11-27. See small-roadmap-fixes.md
-- SCRIBE LOCK FIX (11-27): notes pass no longer blocks player lines; PASSED and LIVE dbf2974; test-log leak fix PASSED and LIVE 2274d57. See scribe-lock-fix.md
-- BLOOD ROT #49 (11-27): Instant incubation rolled as dice = the error; fix disease-start.js PASSED and LIVE 6ae1608, #49 closed, thread closed on his word. See blood-rot-instant-diseases.md
-- FUTURE FIGHT TEST #79 (Dustin 11-27 "file it as future test"): misfires, off-hand, scatter, Surprise, Deathblow, shooting into melee; NOT queued. See future-fight-rules-test.md
-- DEATHBLOW + SHOOTING INTO MELEE ON (Dustin 11-27 "yes", don't re-ask): PASSED and LIVE 11-28 (7fc7557); real fights owed in #79; "0 Wounds counts as a kill" settled yes (his "ok" 11-28). See deathblow-shooting-into-melee.md
-- WEAPON RANGES ON THE MAP (don't re-ask): spec #81, brief READY (briefs/weapon-ranges.md), nine answers "recc" 11-28, QUEUED last after #80, not built; Range Finder 1.0.3 + our WFRP4e piece; band-gap bug on gridless maps; Long range is -10. See weapon-ranges-design.md, weapon-ranges-modules.md
+- EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50; Builds 1, 2 LIVE 11-28 (812e90f); his look is #59. See effects-design.md, effects-build-2.md
+- LIGHTS THAT BURN (don't re-ask): spec #51; LIVE 11-23; torch 20 yd. See lights-burn-design.md, lights-burn-build.md
+- ADVENTURE LOADER (don't re-ask): spec #55; DM-side half LIVE 11-27; Build 3 long books PUSHED 11-27 (574dd8c), untested; Build 2 (modules) after handouts. See adventure-loader-design.md, adventure-loader-build.md, long-books-by-part-build.md
+- HAIKU ROLLS #54 (don't re-ask): B1 roll desk and B2 nudges + watches PASSED (4d78f5b 11-27); saves ~1.5%; Dustin 11-26 keep it, sandbox only. See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md, roll-desk-build-2.md
+- PURE CODE SURVEY (don't re-ask): DO LINES #56 B1, B2 LIVE 11-26 (409d1a7): do-lines-build-2.md. GATHER TABLE #57 LIVE 11-25: gather-table-build.md. See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
+- FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75 B1, B2 LIVE 11-26 (round-counter-build.md); #69-#73 open. See foundry-automation-map.md
+- MODULE SHOPPING (11-24, nothing bought yet): recc Deft Steps Light Fingers, then Starter Set or Altdorf. See premium-module-shopping.md
+- OVERWRITE FORECASTS PROMPT (Dustin 11-26): Simple Weather's prompt answered No on every GM window; LIVE 11-27. See overwrite-forecasts-prompt.md
+- DM MAP PING: `> Do: ping <thing>[, pull]`; LIVE 11-27. See dm-ping.md
+- PLAYER TASTES (don't re-ask): session zero quiz + nightly Haiku read, one private note per player; spec #77, brief READY, QUEUED at the end, not built. See player-tastes-design.md
+- FOUR SMALL FIXES: #53, #37, #38 B2, #76 all LIVE 11-27 (35f98f7). See small-roadmap-fixes.md
+- SCRIBE LOCK FIX: LIVE 11-27 (dbf2974, 2274d57). See scribe-lock-fix.md
+- BLOOD ROT #49: Instant incubation rolled as dice was the error; fix LIVE 11-27 (6ae1608), closed. See blood-rot-instant-diseases.md
+- FUTURE FIGHT TEST #79 (Dustin 11-27): misfires, off-hand, scatter, Surprise, Deathblow, shooting into melee; NOT queued. See future-fight-rules-test.md
+- DEATHBLOW + SHOOTING INTO MELEE ON (don't re-ask): LIVE 11-28 (7fc7557); real fights owed in #79; "0 Wounds counts as a kill" yes. See deathblow-shooting-into-melee.md
+- WEAPON RANGES ON THE MAP (don't re-ask): spec #81, brief READY (briefs/weapon-ranges.md), nine answers "recc" 11-28, QUEUED last after #80, not built. See weapon-ranges-design.md, weapon-ranges-modules.md
 - ENGAGED STATUS (Dustin 11-27 "yes" to design): the Engaged record is already live (#24 B1); design adds the visible status, ranged rules, outnumbering; round 1 asked, no brief yet. See engaged-status-design.md
-- FOOD AND WATER (don't re-ask): Dustin 11-27 "test thirst and starvation... maybe add a tracker"; thirteen answers "recc" 11-27 (HALF a gallon of water a day, he rejected a gallon); brief READY (food-and-water.md), spec #80, QUEUED at the end after #77 (his "q it" 11-28), not built; design thread resolved on his word 11-28. See food-water-design.md
-- FALLEN TO CHAOS (Dustin 11-27, don't re-ask): a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183); fifteen answers "recc" 11-28; spec #82, brief READY (briefs/fallen-to-chaos.md), two builds, NOT queued. See fallen-pc-design.md, fallen-pc-facts.md
+- FOOD AND WATER (don't re-ask): thirteen answers "recc" 11-27 (HALF a gallon of water a day); spec #80, brief READY (food-and-water.md), QUEUED after #77, not built. See food-water-design.md
+- FALLEN TO CHAOS (don't re-ask): a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183); fifteen answers "recc" 11-28; spec #82, brief READY (briefs/fallen-to-chaos.md), NOT queued. See fallen-pc-design.md, fallen-pc-facts.md
