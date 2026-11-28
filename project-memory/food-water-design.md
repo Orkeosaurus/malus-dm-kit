@@ -1,46 +1,44 @@
 ---
 name: food-water-design
-description: Design of food and water tracking (thirst and starvation, Core p. 181), started 2026-11-27 - book facts, what the WFRP4e system ships, module verdicts, questions asked; NOT built
+description: Design of food and water tracking (thirst and starvation, Core p. 181), DONE 2026-11-27 - Dustin's thirteen answers, the brief and spec issue #80, book facts, system effects, module verdicts; NOT built, not queued
 metadata:
   type: project
   modified: 2026-11-27T13:16:01.874Z
 ---
 
 Design thread "Track food and water for players" (2026-11-27, Fable). Dustin: "test thirst and starvation. maybe
-add a tracker to help players know when they need to eat and drink." Design only; ends in
-`project-files/briefs/food-and-water.md` with a sandbox test. **State: round 2 asked 2026-11-27, waiting.** This ask reverses the video-findings brief's "no ration counter" (2026-11-18).
+add a tracker to help players know when they need to eat and drink." Brief READY TO BUILD:
+`project-files/briefs/food-and-water.md`; spec issue **#80** (ready-for-agent). NOT built; NOT queued (asked him
+where it goes). It reverses the video-findings brief's "no ration counter" for food and water only. The brief
+holds the book table, the design and eighteen PC checks: read it, not the books.
 
-**Dustin's round 1 answers ("recc" to all seven, 2026-11-27 11:09 PM ET; don't re-ask):** 1 build our own in the
-DM Helper day engine with the system's four effects, no module. 2 counts only away from a place that sells food
-(road, wilds, underground, sea, siege); in a town or inn assumed fed, nothing counted. 3 food is what the sheet
-holds; one day's food comes off each sheet per game day by itself with a chat line; a player may skip or share.
-4 water is free unless the DM marks it scarce; then it comes from waterskins on the sheet. HE REJECTED A GALLON A DAY (11:09 PM: "a gallon sounds insane. most people dont drink a gallon"): Claude proposed half a gallon on land as a table rule (a full waterskin = 2 days), asked in round 2. 5 code calls the
-Endurance test (Roll button to the player), applies the effect and damage, tells the DM. 6 players get a small
-strip ("Food 3 days · Water fine", amber at one day, red when going without) plus a private dawn chat line.
-7 hirelings eat from their employer's food and are counted; mounts counted, grazing covers them where there is grass.
-Round 2 (readings, recovery, foraging, spoilage, warning) asked 2026-11-27.
+**Dustin's answers (2026-11-27, "recc" to round 1 at 11:09 PM ET and round 2 at 11:14 PM ET; don't re-ask):**
+1. Our own build in the DM Helper day engine with the system's four effects; no module.
+2. Counts only away from a place that sells food (road, wilds, underground, sea, siege); the DM switches it.
+3. Food is what the sheet holds; one day's food comes off each sheet per game day by itself; a player may skip or share.
+4. Water is free unless the DM marks it scarce; then from waterskins on the sheet.
+5. Code calls the Endurance test for the player, applies effect and damage, tells the DM.
+6. Players get a strip ("Food 3 days · Water fine", amber at one day, red when without), a private dawn line.
+7. Hirelings eat from their employer's food; mounts counted, grazing covers them where there is grass.
+8. HALF a gallon of water a day, a table rule (he rejected a gallon: "a gallon sounds insane. most people dont
+   drink a gallon"); a waterskin = 2 days; double in heat; a ship's crew keeps the book's gallon.
+9. First test Challenging (+0), then -10 each test, capped at Very Hard (-30).
+10. Penalties by the Foundry system's reading: 1st fail the small penalty; from the 2nd -10 to everything (does
+    not deepen) and 1d10 minus TB damage on each later fail.
+11. Ends (table rule): tests stop when they eat and drink; penalties lift after one full fed day.
+12. Foraging by Core p. 127 feeds people for the day; Fisherman and Hunter's Eye when the DM says there is water
+    or game; Stone Soup by code.
+13. `travel` warns the DM who is short; spoiled food is the DM's call.
+Told, not asked (no objection): an away player's PC is never counted; a long `pass` stops at the first dawn a
+PC's test is due; a day is dawn to dawn; thirst and hunger keep separate -10 counts.
 
-**Book facts (all owned texts searched 2026-11-27):** Core p. 181: Endurance, cumulative -10 a test, no base
-Difficulty; water daily, food every 2 days; 1st fail -10 Int/WP/Fel (water) or S/T (food); later fails all -10
-and 1d10 ignoring armour; no natural healing or Fatigue recovery; nothing on how penalties end. Stone Soup p. 145
-(half food, test every 3 days). Foraging p. 127 (forage 1 + SL fed, hunt or fish 2 + 2 per SL); Fisherman p. 138,
-Hunter's Eye pp. 138-139 feed self + level. Rations 2/-, groceries 10d Enc 1, inn meal 1/- (p. 302); waterskin
-1 gallon (p. 301). Enemy in Shadows: PCs and mounts eat 1 Enc a day, food may spoil. Sea of Claws: a gallon of
-water a day, two in heat. Dwarf Bundle: Find Water Endeavour. The brief will hold the full table.
+**The WFRP4e system** (src/system/config-wfrp4e.js) ships `thirst1`, `thirst2`, `starvation1`, `starvation2` in
+`systemEffects`; the "2" ones are -10 to every characteristic plus a manual 1d10 minus TB script. Nothing counts
+days or calls the test. Never tried in Malus: PC check 1.
 
-**The WFRP4e system (10.x, src/system/config-wfrp4e.js, read from GitHub):** ships four system effects, keys
-`thirst1`, `thirst2` ("Thirst 2+"), `starvation1`, `starvation2`. 1 = the first-fail penalties; 2 = -10 on EVERY
-characteristic (so it stands in place of 1, like cold2) with a manual script that rolls 1d10 minus TB (min 1)
-Wounds. Nothing counts days, eats rations or calls the test. Not yet tried in Malus.
+**Module verdicts (never vet twice):** Mortal Needs 3.0.3: v14, GM-dragged meters, untested WFRP4e adapter: SKIP.
+Survival 1.0.1 (LoboWerewolf): needs its own calendar, not Calendaria: SKIP. Simple Nutrition 5e, FIT, Food and
+Water Tracker, Burger Time: dnd5e only. Ration Expiration Date, Cooking Pot, Expedition Tracker, Sundry: no
+food tracking. foundryvtt.com is blocked from the container; the web-fetch agent reads it.
 
-**Module verdicts (never vet twice):** Mortal Needs 3.0.3 (wand-and-widgets): v14 verified, GM-dragged meters, a
-WFRP4e adapter its author never tested, reads no items, not the book's rule: SKIP. Survival 1.0.1 (LoboWerewolf):
-v14, needs its own Hub and Calendar modules (we use Calendaria): SKIP. Simple Nutrition 5e, FIT, Food and Water
-Tracker, Burger Time: dnd5e only (the last three not v14). Ration Expiration Date: only dates rations. Cooking
-Pot, Expedition Tracker, Sundry: no food tracking. foundryvtt.com is blocked from the container but the web-fetch
-agent reads it.
-
-**Where it will live:** the DM Helper's day engine (`runDays`, `pass`, `tick`, dawn `due` lines, `travel`), a pure
-engine file in the narrator module like lights-engine.js, the sandbox for the test.
-
-Related: [[dm-helper-clocks-and-wages]], [[lights-burn-design]], [[module-vetting]], [[module-search-v14]]
+Related: [[dm-helper-clocks-and-wages]], [[lights-burn-design]], [[module-vetting]], [[build-queue]]
