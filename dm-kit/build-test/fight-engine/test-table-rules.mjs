@@ -15,6 +15,8 @@
 //      a lone target (no -20), a target Engaged with two others (-20, read where the system reads it), a miss the -20
 //      alone made (it hits one of the two, picked at random, unopposed, no second arrow), a plain miss (no stray), a
 //      "group" shot (no -20, +20 for 3, whom it is at rolled first), and a roll from the sheet (panel.js) with its -20.
+// Each shot of part 2 prints first what the engine's window sees (MalusFight.ask("look"): its view of the archer, and who
+// it counts as Engaged with the target, and why each token near is in or out), then the card's range band and modifiers.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import { F, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart } from "./fight-lib.mjs";
 
@@ -236,19 +238,37 @@ async function shooting() {
   check(rec.t.join() === [R.name, R2.name].sort().join() && !rec.l.length && !rec.a.length, `2. set-up: ${T.name} is Engaged with ${R.name} and ${R2.name}, the loner and the archer with nobody`, rec);
   if (rec.t.length !== 2) return;
 
-  const fresh = () => inPage(async (uuids) => { for (const u of uuids) await fromUuidSync(u)?.setAdvantage?.(0); await window.__ft.sleep(300); return true; }, [A.uuid]);
+  // the archer's Advantage back to 0 before a shot (+10 a point would move its target), and time for the engine's window
+  // to have it: 2b and 2c at cc086ee came 300 ms after such a reset and missed the system's +20 for short range
+  const fresh = () => inPage(async (u) => {
+    const a = fromUuidSync(u), was = Number(a?.system?.status?.advantage?.value ?? 0);
+    if (was) { await a.setAdvantage(0); await window.__ft.sleep(2500); }
+    return was;
+  }, A.uuid);
   const card = (aid) => inPage((aid) => {
     const t = game.messages.get(aid)?.system?.test;
     if (!t) return null;
     return { roll: t.result?.roll, target: Number(t.result?.target), outcome: t.result?.outcome, sl: Number(t.result?.SL ?? 0),
       engaged: t.preData?.options?.engagedModifier ?? null, group: t.preData?.options?.malusGroup ?? null,
+      band: t.preData?.options?.rangeBand ?? null, mod: Number(t.preData?.testModifier ?? 0),
+      mods: String(t.result?.breakdown?.modifiersBreakdown ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300),
       at: (t.context?.targets ?? []).map((sp) => game.scenes.get(sp.scene)?.tokens?.get(sp.token)?.name ?? null) };
   }, aid);
   const wounds = () => inPage((us) => us.map((u) => window.__ft.W(fromUuidSync(u))), [T.uuid, R.uuid, R2.uuid, L.uuid]);
-  const shoot = async (on, roll, extra = "") => {
-    await fresh();
+  // what the engine's window sees for a shot (fight.js TEST_RUNS.look): its view of the archer and of who is Engaged
+  const look = (on) => ev(`MalusFight.ask("look", ${JSON.stringify({ shooter: A.name, target: on })})`, 15000).catch((e) => ({ error: e.message }));
+  const lookLine = (l) => l?.error ? `no look (${l.error})` : `the engine's window: ${l.shooter?.name} ${l.shooter?.active} token(s) on its canvas`
+    + `${l.shooter?.attacked ? ", defending an attack" : ""}${l.shooter?.statuses?.length ? ` [${l.shooter.statuses.join(", ")}]` : ""}, ${l.shooter?.yards ?? "?"} yd away;`
+    + ` Engaged ${(l.engaged ?? []).join(", ") || "nobody"}; in the melee ${(l.others ?? []).join(", ") || "nobody"}; near: `
+    + (l.near ?? []).map((o) => `${o.name} gap ${o.gap}${o.reach ? "" : " OUT OF REACH"}${o.gone ? " GONE" : ""}${o.down ? " DOWN" : ""} ${o.wounds} W at ${o.x},${o.y}`).join("; ")
+    + `; Round ${l.round}, record ${JSON.stringify(l.record)}`;
+  const shoot = async (on, roll, extra = "", label = "") => {
+    const was = await fresh();
+    if (label) info(`${label}. before the shot${was ? ` (${A.name}'s ${was} Advantage taken back first)` : ""}: ${lookLine(await look(on))}`);
     const { at, t0 } = await npcLine(`> Attack: ${A.name} on ${on}, ${bow.weapon}${extra}`, [{ roll, hitloc: 50 }]);
-    return { at, t0, c: at?.messageId ? await card(at.messageId) : null };
+    const c = at?.messageId ? await card(at.messageId) : null;
+    if (label && c) info(`${label}. the card: target ${c.target}, range band ${c.band ?? "none"}, modifier ${c.mod}, engaged ${c.engaged ?? "none"}; ${c.mods || "(no modifier list)"}`);
+    return { at, t0, c };
   };
   // a roll with no double (no Critical or Fumble) and no units 0 (an arrow's Impale makes a hit on one a Critical)
   const plain = (n) => { n = Math.max(6, Math.min(95, Math.round(n))); while (n % 11 === 0 || n % 10 === 0) n += n < 95 ? 1 : -1; return n; };
@@ -257,11 +277,16 @@ async function shooting() {
     const hub = window.__ft.hub(), c = game.combats.find((x) => x.getFlag("world", "fightTest"));
     const one = (x) => { const td = hub.tokens.get(x.id), a = td?.actor, cb = c?.combatants.find((k) => k.tokenId === x.id);
       return `${x.name} ${window.__ft.W(a)} Wounds${a?.statuses?.size ? ` [${[...a.statuses].join(", ")}]` : ""}${cb?.isDefeated ? ", defeated" : ""}${MalusNPC.stateOf(td)?.gone ? ", gone" : ""}`; };
-    return { with: MalusNPC.engagedWith(hub.tokens.get(T.id)).map((o) => o.name).sort(), round: c?.round, record: c?.getFlag("world", "malusEngaged") ?? {}, who: [T, R, R2].map(one) };
+    const mid = (x) => { const td = hub.tokens.get(x.id), s = hub.grid?.size ?? 100; return [td.x + (td.width * s) / 2, td.y + (td.height * s) / 2]; };
+    const cross = ([ax, ay], [bx, by], [cx, cy, dx, dy]) => { const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!d) return false;
+      const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d; return t >= 0 && t <= 1 && u >= 0 && u <= 1; };
+    const walls = [R, R2].map((x) => { const ws = hub.walls.filter((w) => w.move && cross(mid(T), mid(x), w.c));
+      return `${x.name}: ${ws.length ? ws.map((w) => `${w.id}${w.door ? ` door ${["closed", "open", "locked"][w.ds] ?? w.ds}` : ""}`).join(", ") : "none"}`; }).join("; ");
+    return { with: MalusNPC.engagedWith(hub.tokens.get(T.id)).map((o) => o.name).sort(), round: c?.round, record: c?.getFlag("world", "malusEngaged") ?? {}, who: [T, R, R2].map(one), walls };
   }, { T, R, R2 });
 
   // 2a. the loner: no -20
-  let s = await shoot(L.name, 7);
+  let s = await shoot(L.name, 7, "", "2a");
   if (!s.c) { fail("2a. the shot at the loner was rolled", s.at); return; }
   let r = await told(s.at.messageId, s.t0);
   say("2a", r);
@@ -270,12 +295,13 @@ async function shooting() {
 
   // 2b. the target in a melee: -20, kept where the system reads it
   let w0 = await wounds();
-  s = await shoot(T.name, 7);
+  s = await shoot(T.name, 7, "", "2b");
   if (!s.c) { fail("2b. the shot into the melee was rolled", s.at); return; }
   r = await told(s.at.messageId, s.t0);
   say("2b", r);
-  const t20 = s.c.target;
-  check(s.c.engaged === -20 && t20 === tL - 20, `2b. a shot at ${T.name}, Engaged with two others: -20 (${t20} against the loner's ${tL})`, s.c);
+  // the rolls below are chosen from what the shot should have (the loner's target less 20), not from what 2b had
+  const t20 = tL - 20;
+  check(s.c.engaged === -20 && s.c.target === t20, `2b. a shot at ${T.name}, Engaged with two others: -20 (${s.c.target} against the loner's ${tL})`, s.c);
   let w1 = await wounds();
   check(w1[1] === w0[1] && w1[2] === w0[2], "2b. a hit on the one aimed at touches nobody else", { before: w0, after: w1 });
 
@@ -285,7 +311,7 @@ async function shooting() {
   else {
     const n0 = await arrows();
     w0 = await wounds();
-    s = await shoot(T.name, stray);
+    s = await shoot(T.name, stray, "", "2c");
     r = await told(null, s.t0, { want: /Shooting into Melee \(Core p\. 162/ });
     say("2c", r);
     check(s.c?.outcome === "failure", `2c. ${stray} against ${t20} missed ${T.name}`, s.c);
@@ -297,7 +323,8 @@ async function shooting() {
     check(w1[0] === w0[0], `2c. ${T.name} is untouched`, { before: w0, after: w1 });
     info(`2c. Wounds of ${R.name}, ${R2.name}: ${w0[1]}, ${w0[2]} -> ${w1[1]}, ${w1[2]}`);
     const m1 = await melee();
-    info(`2c. after the stray hit: ${m1.who.join("; ")}; ${T.name} is Engaged with ${m1.with.join(", ") || "nobody"}`);
+    info(`2c. after the stray hit: ${m1.who.join("; ")}; ${T.name} is Engaged with ${m1.with.join(", ") || "nobody"}; walls across: ${m1.walls}`);
+    info(`2c. after the stray hit, ${lookLine(await look(T.name))}`);
     const n1 = await arrows();
     check(n0 - n1 === 1, "2c. one arrow spent for the shot and its stray hit together", { before: n0, after: n1 });
     const adv = await inPage((u) => Number(fromUuidSync(u).system.status.advantage.value ?? 0), A.uuid);
@@ -309,7 +336,7 @@ async function shooting() {
   if (wide <= t20 + 20) info(`2d. no roll misses the unpenalised ${t20 + 20} under 96: left out`);
   else {
     w0 = await wounds();
-    s = await shoot(T.name, wide);
+    s = await shoot(T.name, wide, "", "2d");
     r = await told(null, s.t0);
     say("2d", r);
     await sleep(4000);
@@ -330,11 +357,11 @@ async function shooting() {
     return true;
   }, { T, R, R2 });
   const m2 = await melee();
-  info(`2e. before the group shot: ${m2.who.join("; ")}; ${T.name} is Engaged with ${m2.with.join(", ") || "nobody"} (Round ${m2.round})`);
+  info(`2e. before the group shot: ${m2.who.join("; ")}; ${T.name} is Engaged with ${m2.with.join(", ") || "nobody"} (Round ${m2.round}); walls across: ${m2.walls}`);
   if (m2.with.length !== 2) { fail(`2e. set-up: ${T.name} is Engaged with ${R.name} and ${R2.name} again`, m2); return; }
   const grpRoll = plain(tL + 10);
   w0 = await wounds();
-  s = await shoot(T.name, grpRoll, ", group");
+  s = await shoot(T.name, grpRoll, ", group", "2e");
   if (!s.c) { fail("2e. the group shot was rolled", s.at); return; }
   r = s.c.outcome === "success" ? await told(s.at.messageId, s.t0) : await told(null, s.t0);
   say("2e", r);

@@ -32,7 +32,7 @@ import { isFight } from "./rounds-engine.js";                 // the round count
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-27b, Deathblow and Shooting into Melee on, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-11-28, Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -1408,6 +1408,29 @@ const TEST_RUNS = {
   attack: async ({ line, mode }) => { const t = await npcAttack(parseAttackLine(line), mode); return { ok: !!t?.result, messageId: t?.context?.messageId ?? t?.message?.id ?? null, reload: t?.reload ?? null }; },
   damage: async ({ line, mode }) => { await namedDamage(parseDamageLine(line), mode); return true; },
   note: ({ line }) => noteTestLine(line),
+  // what this window sees for a shot, read only (test-table-rules.mjs, 2026-11-28): the shooter as the system's weapon
+  // dialog finds it (its token on the canvas, an attack it is defending against), and whom the engine counts as Engaged
+  // with the target, with each token near it and why it is in or out
+  look: ({ shooter, target }) => {
+    const scene = playersScene(), toks = scene ? (scene.tokens.contents ?? [...scene.tokens]) : [], N = globalThis.MalusNPC;
+    const sh = shooter ? tokenNamed(toks, shooter) : null, tt = target ? tokenNamed(toks, target) : null;
+    const out = { scene: scene?.name ?? null, canvas: G().canvas?.scene?.id === scene?.id };
+    if (sh?.actor) {
+      const a = sh.actor, act = a.getActiveTokens?.() ?? [];
+      out.shooter = { name: sh.name, active: act.length, oppose: a.flags?.oppose ?? null, attacked: !!a.attacker, statuses: [...(a.statuses ?? [])], adv: advOf(a) };
+      try { if (act[0] && tt?.object) out.shooter.yards = G().canvas.grid.measurePath([act[0].center, tt.object.center]).distance; } catch {}
+    }
+    if (tt && N) {
+      const c = N.fightOn?.(scene);
+      out.round = c?.round ?? null;
+      out.record = c?.getFlag?.("world", "malusEngaged") ?? null;
+      out.engaged = N.engagedWith(tt).map((o) => o.name);
+      out.others = meleeOthers(tt, sh?.id ?? null).map((o) => o.name);
+      out.near = toks.filter((o) => o.id !== tt.id && N.gap(tt, o) <= 4).map((o) => ({ name: o.name, gap: Math.round(N.gap(tt, o) * 100) / 100,
+        reach: N.inReach(tt, o), gone: N.isGone(o), down: isDown(o), wounds: wounds(o.actor), x: o.x, y: o.y }));
+    }
+    return out;
+  },
   // a Critical Wound put on as the engine puts one on (its own test routed or rolled), and the test dialogs it left
   crit: async ({ actorUuid, itemUuid }) => {
     const a = globalThis.fromUuidSync?.(actorUuid), item = await globalThis.fromUuid(itemUuid);
