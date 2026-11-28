@@ -1,9 +1,8 @@
 # Brief: Advantage tokens on the map
 
 Status: READY TO BUILD. Dustin answered "recc" to all five round 1 questions (2026-11-28, 5:25 AM
-ET), so every answer under "Decisions" is his decision: do not re-ask. Its place in the build queue
-was asked with a card after that; until he places it, it goes at the END, after #85 (the queue's own
-rule). Spec issue: #86.
+ET), so every answer under "Decisions" is his decision: do not re-ask. Queued at the END of the build queue,
+after #85 (his choice on a card, 2026-11-28, 5:27 AM ET). Spec issue: #86.
 Thread: "Add Advantage tokens on the map" (design, Fable, 2026-11-28).
 Asked by Dustin 2026-11-28: "what is advantage exactly but also i want advantage tokens".
 Build: an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9). One build.
