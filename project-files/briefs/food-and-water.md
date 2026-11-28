@@ -1,8 +1,9 @@
 # Brief: food and water (thirst and starvation)
 
-Status: DRAFT. Round 1 is decided (Dustin, 2026-11-27, 11:09 PM ET: "recc" to all seven, then "a gallon
-sounds insane. most people dont drink a gallon"). Round 2 (decisions 8 to 13) is asked and waits for his
-answers: until he answers they are proposals, not decisions. Not built.
+Status: READY TO BUILD. Not built. Dustin answered "recc" to all seven round 1 questions (2026-11-27,
+11:09 PM ET), turned down a gallon of water a day in the same minute ("a gallon sounds insane. most
+people dont drink a gallon"), and answered "recc" to all six round 2 questions (11:14 PM ET), so every
+answer under "Decisions" is his decision: do not re-ask. Spec issue: #80.
 Thread: "Track food and water for players" (design, Fable, 2026-11-27).
 Asked by Dustin 2026-11-27: "test thirst and starvation. maybe add a tracker to help players know when
 they need to eat and drink."
@@ -102,7 +103,7 @@ Round 1. Dustin, 2026-11-27, 11:09 PM ET: "recc" to all seven.
 7. **Hirelings eat from their employer's food and are counted. Mounts are counted too** (Enemy in
    Shadows), but grazing covers them wherever there is grass.
 
-Round 2. PROPOSED 2026-11-27, waiting for Dustin.
+Round 2. Dustin, 2026-11-27, 11:14 PM ET: "recc" to all six.
 
 8. **Half a gallon of water a day when water is scarce, a labelled table rule.** A full waterskin
    (1 gallon, Core p. 301) is two days. Double in Hot or Sweltering weather (Sea of Claws doubles its
@@ -135,7 +136,7 @@ Settled earlier, not asked:
 
 ## How it works
 
-Names below are a proposal; the build may rename, the behaviour is the brief.
+The names below are a proposal: the build may rename them. The behaviour is the brief.
 
 ### State
 
@@ -332,6 +333,8 @@ days without food or water"), so he and the players can play thirst and starvati
 
 ## Readings told to Dustin, not asked
 
+- An away player's character is never counted, and a long `pass` stops at the first dawn a PC's test is
+  due (both told with round 2, 2026-11-27; he did not object).
 - A day runs dawn to dawn, and the first dawn after switching on is due only after 12 hours of counting.
 - Thirst and hunger each keep their own -10 count.
 - Both at once stack as the system has them: Thirst 2+ and Starvation 2 together are -20.
