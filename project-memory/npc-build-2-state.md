@@ -26,6 +26,6 @@ kept old copy is unlikely). WFRP4e's "Add Basic Skills?" dialog hangs the hidden
 no items: make test actors from a Core stat block. reload.js now also fetches the module's files with
 cache "reload" before reloading (8d05179; its own reload proved by a follow-up reload-gm run, see brief).
 
-**Left in the world:** test scene "zz Movement test" and actor zz Hand, until Dustin OKs
-`test-movement.mjs --cleanup` and `test-routines.mjs --cleanup`. Thread stays open until he says (never resolve
-it yourself, [[thread-resolve-rule]]).
+**Dustin 2026-11-28 02:06 his time: "yes"** to binning the test scene "zz Movement test" and actor zz Hand
+(`test-routines.mjs --cleanup`, then `test-movement.mjs --cleanup`) and to closing the thread. The cleanup waits
+for a PC turn from the coordinator; close the thread once it has run.
