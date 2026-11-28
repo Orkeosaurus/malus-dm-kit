@@ -2,8 +2,11 @@
 
 Design thread: "Improve token placement on maps", 2026-11-19 (Fable, high effort). Build on Opus,
 in the repo (workflow rule 8), then the PC step.
-Status: **READY TO BUILD.** Both rounds are answered by Dustin, 2026-11-19. Build 1's PC step
-needs Foundry open and no player in the game. Spec issue: #2 on the repo.
+Status: Build 1 **PASSED and LIVE** 2026-11-26 (b3bee11). Build 2 pushed 2026-11-28 (ee20102); its first
+PC step passed everything but the keep: the keep's pack scene has no walls, so its two horses stood across the
+stone walls painted on the art. Fixed in the cloud the same day (painted walls marked as solids with `wall: true`
+on the keep and the barge's deckhouse; a token bigger than a square keeps its body inside its area); the second
+PC step runs `test-build2.mjs` again. Spec issue: #2 on the repo.
 
 **Changed 2026-11-20** (Dustin, design thread "Give NPCs a state and real movement", brief
 `npc-state-movement.md`, which is built on top of this one):
@@ -164,6 +167,10 @@ Kept in image pixels of the map picture, like `ways_in` and `spots` today.
 
 - Ready maps: `marks` on the map's entry in `dm-kit/foundry/map-catalogue.json`. The old
   `spots` keep working (a spot with no `kind` is just a named point).
+- A wall painted on a map whose scene has no wall there (the keep, the barge's deckhouse) is a solid
+  with `"wall": true` (added 2026-11-28, Build 2's PC step): kept clear as a wall is, a seat or a bed
+  beside it too, and `check` calls a token on it "on a wall". It makes no room: rooms still come
+  from the scene's walls, and a way through the painted wall is a gap left in the solids.
 - Made maps (`make`) and built maps (`build`): the Scene Maker writes `marks` itself into the
   scene's own record (`flags.world.<FLAG>.rec`): every furniture piece as a solid, every room
   named, and stand spots by a small table from piece kind to spot kind (bar or counter gives

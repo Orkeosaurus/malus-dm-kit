@@ -62,9 +62,20 @@ function inPoly(p, poly) {
 // 0 inside the polygon, else the distance to its edge
 function polyDist(p, poly) {
   if (inPoly(p, poly)) return 0;
+  return edgeDist(p, poly);
+}
+// distance from p to the nearest edge of poly, inside or out
+function edgeDist(p, poly) {
   let d = Infinity;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) d = Math.min(d, segDist(p, [poly[j].x, poly[j].y, poly[i].x, poly[i].y]));
   return d;
+}
+// does a token of radius r centred on p stand in an area? One square or less: its centre in it. A bigger one (a horse
+// two squares across): its body too, all but a rim of 0.4 r (the keep's pen, one square wide, took a horse that stood
+// mostly on the wall beside it: token placement Build 2's PC step, 2026-11-28)
+function standsIn(p, poly, r, S) {
+  if (!inPoly(p, poly)) return false;
+  return r <= S / 2 + 1e-9 || edgeDist(p, poly) >= r * 0.6;
 }
 // a rectangle w x h centred on (x, y), turned by rot degrees, as four corners
 function boxPoly(x, y, w, h, rot = 0) {
@@ -101,7 +112,8 @@ function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch
 //   bounds: {x, y, w, h}            the scene's picture in scene pixels (sceneX, sceneY, sceneWidth, sceneHeight)
 //   size: 100, yards: 2             pixels and yards a square
 //   walls:  [{id, c: [x1, y1, x2, y2], move, sight, door, ds, name?, group?}]   move/sight: true when they block
-//   solids: [{poly: [{x, y}], name?}]   furniture nobody stands on (marks, a made map's things, prop tiles)
+//   solids: [{poly: [{x, y}], name?, wall?}]   furniture nobody stands on (marks, a made map's things, prop tiles);
+//                                        wall: a wall painted on a map whose scene has no wall there, kept clear as a wall
 //   props:  [{id, kind, poly, walk?, mount?, group?, name?}]   prop tiles, for findings (and solids unless walk)
 //   tokens: [{id, name, x, y, w, h, pc?, mine?, hidden?}]       x, y the centre; w, h in pixels
 //   rooms:  [{name, at: {x, y}}]    one point inside each enclosed room worth naming
@@ -121,7 +133,7 @@ function prepare(map) {
     door: Number(w.door) || 0, ds: Number(w.ds) || 0, name: w.name ?? null, group: w.group ?? null }));
   const feet = w => w.move && !(w.door && w.ds === OPEN);
   const props = (map.props ?? []).map(p => ({ ...p, poly: p.poly.map(q => ({ x: q.x, y: q.y })) }));
-  const solids = [...(map.solids ?? []).filter(s => !s.walk).map(s => ({ name: s.name ?? null, poly: s.poly })), ...props.filter(p => !p.walk).map(p => ({ name: p.name ?? p.kind, poly: p.poly, prop: p.id }))];
+  const solids = [...(map.solids ?? []).filter(s => !s.walk).map(s => ({ name: s.name ?? null, poly: s.poly, ...(s.wall ? { wall: true } : {}) })), ...props.filter(p => !p.walk).map(p => ({ name: p.name ?? p.kind, poly: p.poly, prop: p.id }))];
   solids.forEach(s => { s.box = s.poly.reduce((b, q) => ({ x0: Math.min(b.x0, q.x), y0: Math.min(b.y0, q.y), x1: Math.max(b.x1, q.x), y1: Math.max(b.y1, q.y) }), { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }); });
   let tokens = (map.tokens ?? []).map(t => ({ ...t, r: Math.max(Number(t.w) || S, Number(t.h) || S) / 2 }));
   const rooms = map.rooms ?? [], areas = map.areas ?? [], ways = map.ways ?? [];
@@ -323,9 +335,12 @@ function prepare(map) {
     if (p.x - r * 0.9 < B.x || p.y - r * 0.9 < B.y || p.x + r * 0.9 > B.x + B.w || p.y + r * 0.9 > B.y + B.h) why.push("off the map");
     // clear of walls by nearly the token's half width (a big horse's square overhung the pen fence at 0.8, PC step 2026-11-26)
     for (const w of walls) if (feet(w) && segDist(p, w.c) < Math.max(r * 0.8, r - S * 0.05)) { why.push(w.door ? `in the ${w.ds === LOCKED ? "locked " : ""}doorway${w.name ? ` (${w.name})` : ""}` : "on a wall"); break; }
-    if (!o.onFurniture) for (const s of solids) {
+    // a painted wall marked solid (a scene with no walls: the keep, Build 2's PC step 2026-11-28) is kept clear as a
+    // wall is, a seat or a bed beside it too; furniture by 0.7 of the half width (a chair sits at its table)
+    for (const s of solids) {
+      if (o.onFurniture && !s.wall) continue;
       if (p.x < s.box.x0 - r || p.x > s.box.x1 + r || p.y < s.box.y0 - r || p.y > s.box.y1 + r) continue;
-      if (polyDist(p, s.poly) < r * 0.7) { why.push(`on furniture${s.name ? ` (${s.name})` : ""}`); break; }
+      if (polyDist(p, s.poly) < (s.wall ? Math.max(r * 0.8, r - S * 0.05) : r * 0.7)) { why.push(s.wall ? "on a wall" : `on furniture${s.name ? ` (${s.name})` : ""}`); break; }
     }
     for (const t of tokens) {
       if (o.ignore?.has?.(t.id)) continue;
@@ -376,13 +391,14 @@ function prepare(map) {
     const { D, order } = reach(k0, Math.round((o.maxSq ?? 24) * 4));
     let cand = [];
     const lat = 2;                                       // candidates on a half-square lattice
-    if (!o.spread && !free(anchor, size, o).length && (o.region == null || regionAt(anchor) === o.region) && (!o.poly || inPoly(anchor, o.poly))) cand.push({ x: anchor.x, y: anchor.y, k: k0 });
+    const rr = size * S / 2;
+    if (!o.spread && !free(anchor, size, o).length && (o.region == null || regionAt(anchor) === o.region) && (!o.poly || standsIn(anchor, o.poly, rr, S))) cand.push({ x: anchor.x, y: anchor.y, k: k0 });
     for (const k of order) {
       const i = k % nx, j = (k / nx) | 0;
       if (i % lat || j % lat) continue;
       const c = centre(k);
       if (o.region != null && region[k] !== o.region && regionAt(c) !== o.region) continue;
-      if (o.poly && !inPoly(c, o.poly)) continue;
+      if (o.poly && !standsIn(c, o.poly, rr, S)) continue;
       cand.push({ x: c.x, y: c.y, k });
     }
     if (o.spread) cand = shuffled(cand, o.seed ?? hash(`${anchor.x},${anchor.y},${n}`));
@@ -649,9 +665,10 @@ function prepare(map) {
       else if (t.x - r * 0.5 < B.x || t.y - r * 0.5 < B.y || t.x + r * 0.5 > B.x + B.w || t.y + r * 0.5 > B.y + B.h) why.push("half off the map");
       const wl = walls.find(w => feet(w) && segDist(t, w.c) < r * 0.6);
       if (wl) why.push(wl.door ? `in a closed doorway${wl.name ? ` (${wl.name})` : ""}` : "on a wall");
+      else if (solids.some(s => s.wall && polyDist(t, s.poly) < r * 0.6)) why.push("on a wall");
       const sp = spotAt(t, S * 0.5);
       const onSpot = sp && ["seat", "bed", "stall"].includes(sp.kind);
-      const so = onSpot ? null : solids.find(s => polyDist(t, s.poly) < r * 0.45);
+      const so = onSpot ? null : solids.find(s => !s.wall && polyDist(t, s.poly) < r * 0.45);
       if (so) why.push(`on furniture${so.name ? ` (${so.name})` : ""}`);
       const other = tokens.find(x => x !== t && dist(x, t) < (r + x.r) * 0.6);
       if (other) why.push(`on ${other.name ?? "another token"}`);
@@ -975,14 +992,14 @@ function prepare(map) {
 }
 
 // ---------- marks: map-image pixels to scene pixels ----------
-// marks = {rooms: [{name, at: [x, y]}], solid: [[x, y, w, h] | {poly: [[x, y], ...], name?}], areas: [{name, poly}],
+// marks = {rooms: [{name, at: [x, y]}], solid: [[x, y, w, h] | {poly: [[x, y], ...], name?, wall?}], areas: [{name, poly}],
 // spots: [{name, at, kind?, cap?, size?, seats?}]}: in the picture's pixels, like a catalogue entry's ways_in and spots.
 function fromMarks(marks, off = { x: 0, y: 0 }, k = 1) {
   const P2 = ([x, y]) => ({ x: off.x + Number(x) * k, y: off.y + Number(y) * k });
   const solid = (marks?.solid ?? []).map(s => Array.isArray(s)
     ? { poly: [P2([s[0], s[1]]), P2([s[0] + s[2], s[1]]), P2([s[0] + s[2], s[1] + s[3]]), P2([s[0], s[1] + s[3]])] }
     : { poly: s.box ? (c => boxPoly(c.x, c.y, s.box[2] * k, s.box[3] * k, s.box[4] ?? 0))(P2([s.box[0], s.box[1]])) : s.poly.map(P2),
-      name: s.name ?? null, ...(s.spot ? { spot: s.spot } : {}), ...(s.walk ? { walk: true } : {}) });
+      name: s.name ?? null, ...(s.spot ? { spot: s.spot } : {}), ...(s.walk ? { walk: true } : {}), ...(s.wall ? { wall: true } : {}) });
   return {
     rooms: (marks?.rooms ?? []).map(r => ({ name: r.name, at: P2(r.at) })),
     areas: (marks?.areas ?? []).map(a => ({ name: a.name, poly: a.poly.map(P2) })),

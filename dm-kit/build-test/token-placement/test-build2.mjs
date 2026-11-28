@@ -15,6 +15,10 @@
 // 3. It runs check {all: true} over the sandbox and over the campaign. Nothing is moved. The campaign's answer is
 //    printed as counts only, with no token's name (the report for Dustin: book scenes, no spoilers).
 // It never changes a campaign scene or a real PC. Prints PASS / FAIL / INFO; exits 1 on a FAIL.
+// Second run (2026-11-28): the first PC step found the keep's two horses across its painted walls (the pack scene has no
+// walls). The keep and the barge's deckhouse now have their painted walls marked (solids with wall: true), and a token
+// bigger than a square stands with its body in its area. Run it all again: step 1's sandbox build deletes the old
+// sandbox scenes, the zz Marks ones too (they are sandbox scenes), and step 2 makes them again.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -101,9 +105,10 @@ async function setup() {
   let maps = [];
   try { maps = JSON.parse(cat).maps.filter((m) => m.kind === "battle"); } catch (e) {}
   return { ready: game.ready, gm: game.user.isGM, user: game.user.name, players: game.users.filter((u) => u.active && !u.isGM).map((u) => u.name),
-    deployed: { sceneMaker: sm.includes("function floorView"), placement: pl.includes("shortWords"), sandbox: sb.includes("token placement (2026-11-26"),
-      start: st.includes("the old 64, 4 px shift was taken out"),
-      catalogue: maps.length > 0 && maps.every((m) => m.marks) },
+    deployed: { sceneMaker: sm.includes("function floorView"), placement: pl.includes("shortWords") && pl.includes("function standsIn"),
+      sandbox: sb.includes("token placement (2026-11-26"), start: st.includes("the old 64, 4 px shift was taken out"),
+      catalogue: maps.length > 0 && maps.every((m) => m.marks),
+      paintedWalls: ["keep", "river-barge"].every((id) => maps.find((m) => m.id === id)?.marks?.solid?.some((s) => s.wall)) },
     marked: `${maps.filter((m) => m.marks).length} of ${maps.length} ready battle maps marked` };
 }
 

@@ -748,7 +748,14 @@
         {"poly": [[3107, 857], [3482, 857], [3482, 1214], [3107, 1214]], "name": "a cargo net"},
         [4053, 893, 161, 143],
         [4625, 875, 125, 107],
-        [4571, 1625, 179, 161]
+        [4571, 1625, 179, 161],
+        {"name": "the deckhouse wall", "wall": true, "poly": [[2010, 785], [3840, 785], [3840, 835], [2010, 835]]},
+        {"name": "the deckhouse wall", "wall": true, "poly": [[2010, 1825], [3840, 1825], [3840, 1885], [2010, 1885]]},
+        {"name": "the deckhouse wall", "wall": true, "poly": [[2010, 835], [2075, 835], [2075, 1825], [2010, 1825]]},
+        {"name": "the deckhouse wall", "wall": true, "poly": [[3790, 835], [3840, 835], [3840, 1825], [3790, 1825]]},
+        {"name": "a deckhouse partition", "wall": true, "poly": [[2530, 835], [2590, 835], [2590, 1310], [2530, 1310]]},
+        {"name": "a deckhouse partition", "wall": true, "poly": [[2590, 1245], [3045, 1245], [3045, 1310], [2590, 1310]]},
+        {"name": "a deckhouse partition", "wall": true, "poly": [[3045, 835], [3100, 835], [3100, 1825], [3045, 1825]]}
        ],
        "spots": [
         {"name": "the tiller", "at": [4680, 1280], "kind": "tiller", "cap": 1},
@@ -921,8 +928,8 @@
     {
      "name": "cabin",
      "at": [
-      2650,
-      1300
+      2265,
+      1315
      ]
     }
    ],
@@ -969,7 +976,14 @@
      {"box": [4339, 2554, 110, 110, 0], "name": "a mooring post"},
      {"box": [4339, 3321, 110, 110, 0], "name": "a mooring post"},
      {"box": [4857, 2554, 110, 110, 0], "name": "a mooring post"},
-     {"box": [4857, 3321, 110, 110, 0], "name": "a mooring post"}
+     {"box": [4857, 3321, 110, 110, 0], "name": "a mooring post"},
+     {"name": "the deckhouse wall", "wall": true, "poly": [[2010, 785], [3840, 785], [3840, 835], [2010, 835]]},
+     {"name": "the deckhouse wall", "wall": true, "poly": [[2010, 1825], [3840, 1825], [3840, 1885], [2010, 1885]]},
+     {"name": "the deckhouse wall", "wall": true, "poly": [[2010, 835], [2075, 835], [2075, 1825], [2010, 1825]]},
+     {"name": "the deckhouse wall", "wall": true, "poly": [[3790, 835], [3840, 835], [3840, 1825], [3790, 1825]]},
+     {"name": "a deckhouse partition", "wall": true, "poly": [[2530, 835], [2590, 835], [2590, 1310], [2530, 1310]]},
+     {"name": "a deckhouse partition", "wall": true, "poly": [[2590, 1245], [3045, 1245], [3045, 1310], [2590, 1310]]},
+     {"name": "a deckhouse partition", "wall": true, "poly": [[3045, 835], [3100, 835], [3100, 1825], [3045, 1825]]}
     ],
     "spots": [
      {"name": "the tiller", "at": [4680, 1280], "kind": "tiller", "cap": 1},
@@ -1128,7 +1142,37 @@
      [933, 1347, 283, 28],
      [933, 1567, 283, 30],
      [825, 1325, 50, 67],
-     [1267, 1317, 33, 75]
+     [1267, 1317, 33, 75],
+     {"poly": [[340, 280], [1755, 280], [1755, 296], [340, 296]], "name": "the north wall", "wall": true},
+     {"poly": [[338, 280], [354, 280], [354, 1608], [338, 1608]], "name": "the west wall", "wall": true},
+     {"poly": [[1738, 280], [1754, 280], [1754, 1608], [1738, 1608]], "name": "the east wall", "wall": true},
+     {"poly": [[338, 1590], [918, 1590], [918, 1606], [338, 1606]], "name": "the south wall", "wall": true},
+     {"poly": [[1192, 1590], [1756, 1590], [1756, 1606], [1192, 1606]], "name": "the south wall", "wall": true},
+     {"poly": [[340, 566], [452, 566], [452, 582], [340, 582]], "name": "the hall's south wall", "wall": true},
+     {"poly": [[515, 566], [720, 566], [720, 582], [515, 582]], "name": "the hall's south wall", "wall": true},
+     {"poly": [[780, 566], [1325, 566], [1325, 582], [780, 582]], "name": "the hall's south wall", "wall": true},
+     {"poly": [[1380, 566], [1432, 566], [1432, 582], [1380, 582]], "name": "the hall's south wall", "wall": true},
+     {"poly": [[650, 290], [664, 290], [664, 455], [650, 455]], "name": "the storeroom wall", "wall": true},
+     {"poly": [[650, 495], [664, 495], [664, 568], [650, 568]], "name": "the storeroom wall", "wall": true},
+     {"poly": [[648, 580], [664, 580], [664, 750], [648, 750]], "name": "the well yard wall", "wall": true},
+     {"poly": [[648, 795], [664, 795], [664, 967], [648, 967]], "name": "the well yard wall", "wall": true},
+     {"poly": [[340, 955], [662, 955], [662, 969], [340, 969]], "name": "the well yard wall", "wall": true},
+     {"poly": [[1418, 290], [1434, 290], [1434, 745], [1418, 745]], "name": "the stable wall", "wall": true},
+     {"poly": [[1418, 795], [1434, 795], [1434, 985], [1418, 985]], "name": "the stable wall", "wall": true},
+     {"poly": [[1410, 973], [1750, 973], [1750, 989], [1410, 989]], "name": "the stable wall", "wall": true},
+     {"poly": [[1605, 402], [1740, 402], [1740, 412], [1605, 412]], "name": "a stall wall", "wall": true},
+     {"poly": [[1605, 514], [1740, 514], [1740, 524], [1605, 524]], "name": "a stall wall", "wall": true},
+     {"poly": [[1605, 632], [1740, 632], [1740, 642], [1605, 642]], "name": "a stall wall", "wall": true},
+     {"poly": [[1605, 752], [1740, 752], [1740, 762], [1605, 762]], "name": "a stall wall", "wall": true},
+     {"poly": [[1605, 852], [1740, 852], [1740, 862], [1605, 862]], "name": "a stall wall", "wall": true},
+     {"poly": [[588, 1172], [925, 1172], [925, 1192], [588, 1192]], "name": "the gatehouse wall", "wall": true},
+     {"poly": [[598, 1172], [618, 1172], [618, 1592], [598, 1592]], "name": "the gatehouse wall", "wall": true},
+     {"poly": [[868, 1275], [926, 1275], [926, 1447], [868, 1447]], "name": "the gate tower", "wall": true},
+     {"poly": [[868, 1465], [928, 1465], [928, 1590], [868, 1590]], "name": "the gate tower", "wall": true},
+     {"poly": [[1210, 1172], [1482, 1172], [1482, 1192], [1210, 1192]], "name": "the gatehouse wall", "wall": true},
+     {"poly": [[1468, 1172], [1488, 1172], [1488, 1592], [1468, 1592]], "name": "the gatehouse wall", "wall": true},
+     {"poly": [[1210, 1275], [1268, 1275], [1268, 1447], [1210, 1447]], "name": "the gate tower", "wall": true},
+     {"poly": [[1208, 1465], [1268, 1465], [1268, 1590], [1208, 1590]], "name": "the gate tower", "wall": true}
     ],
     "spots": [
      {"name": "by the hall fire", "at": [1040, 420], "kind": "hearth", "cap": 3},
@@ -1140,12 +1184,12 @@
      {"name": "west stall 3", "at": [425, 1278], "kind": "stall"},
      {"name": "west stall 4", "at": [425, 1370], "kind": "stall"},
      {"name": "west stall 5", "at": [425, 1462], "kind": "stall"},
-     {"name": "west stall 6", "at": [425, 1550], "kind": "stall"},
-     {"name": "east stall 1", "at": [1658, 450], "kind": "stall"},
-     {"name": "east stall 2", "at": [1658, 570], "kind": "stall"},
-     {"name": "east stall 3", "at": [1658, 692], "kind": "stall"},
-     {"name": "east stall 4", "at": [1658, 808], "kind": "stall"},
-     {"name": "east stall 5", "at": [1658, 913], "kind": "stall"}
+     {"name": "west stall 6", "at": [425, 1544], "kind": "stall"},
+     {"name": "east stall 1", "at": [1658, 463], "kind": "stall"},
+     {"name": "east stall 2", "at": [1658, 578], "kind": "stall"},
+     {"name": "east stall 3", "at": [1658, 697], "kind": "stall"},
+     {"name": "east stall 4", "at": [1658, 807], "kind": "stall"},
+     {"name": "east stall 5", "at": [1658, 917], "kind": "stall"}
     ]
    },
    "ways_in": [

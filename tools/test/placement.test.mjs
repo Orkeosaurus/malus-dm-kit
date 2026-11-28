@@ -466,3 +466,41 @@ test("a lookout with no high ground stands at a marked window (Build 2: windows 
   assert.equal(r.points.length, 1, r.note);
   assert.ok(Math.hypot(r.points[0].x - (O + 1350), r.points[0].y - (O + 650)) < S * 1.5, `${JSON.stringify(r.points[0])} is not at the window`);
 });
+
+test("a horse two squares across stands with its body in an area, not across the edge of a narrow one (PC step 2026-11-28)", () => {
+  // the keep: no Foundry walls, a pen one square wide beside the stables, a yard below
+  const map = { bounds: { x: O, y: O, w: 2400, h: 1600 }, size: S, yards: 2, walls: [], tokens: [], marked: true,
+    areas: [{ name: "pen", poly: rect(1200, 100, 100, 500) }, { name: "yard", poly: rect(200, 800, 1400, 600) }] };
+  const eng = E.prepare(map);
+  const big = eng.place({ role: "horse", n: 2, size: 2, side: "neutral", seed: 7 }, ROLES);
+  assert.equal(big.points.length, 2, big.note);
+  for (const p of big.points) {
+    assert.ok(!inside(p, map.areas[0].poly), `${p.x},${p.y}: a big horse in the one-square pen`);
+    assert.ok(inside(p, map.areas[1].poly) && polyDist(p, rect(260, 860, 1280, 480)) === 0, `${p.x},${p.y}: body (all but a rim of 0.4 of its half width) not inside the yard`);
+  }
+  const small = eng.place({ role: "horse", n: 1, size: 1, side: "neutral", seed: 7 }, ROLES);
+  assert.ok(inside(small.points[0], map.areas[0].poly), "a one-square pony still fits the pen");
+});
+
+test("a wall painted on a scene with no walls, marked solid with wall: kept clear as a wall, a bed on it too, found as on a wall (Build 2)", () => {
+  // the keep: stone walls drawn on the art, none in the scene; a bed drawn against the painted wall
+  const paint = { name: "the hall wall", wall: true, poly: rect(1000, 0, 20, 1600) };
+  const map = { bounds: { x: O, y: O, w: 2400, h: 1600 }, size: S, yards: 2, walls: [], marked: true,
+    tokens: [{ id: "x", name: "Leaning in", x: O + 1010, y: O + 300, w: 100, h: 100, mine: true },
+      { id: "y", name: "By the table", x: O + 400, y: O + 300, w: 100, h: 100, mine: true }],
+    solids: [paint, { name: "table", poly: rect(300, 340, 200, 80) }],
+    spots: [{ name: "the bed by the wall", at: P(1010, 800), kind: "bed" }, { name: "the far bed", at: P(1600, 800), kind: "bed" }] };
+  const eng = E.prepare(map);
+  const f = eng.findings(), by = id => f.find(z => z.id === id)?.why ?? [];
+  assert.ok(by("x").includes("on a wall"), JSON.stringify(f));
+  assert.ok(!by("x").some(w => /furniture/.test(w)), "a painted wall is not furniture");
+  assert.deepEqual(by("y"), [], "a chair's distance from a table is fine");
+  const bed = eng.place({ role: "sleeper", n: 1, side: "neutral", seed: 7 }, ROLES);
+  assert.equal(bed.points.length, 1, bed.note);
+  assert.ok(Math.abs(bed.points[0].x - (O + 1010)) >= 50, `${JSON.stringify(bed.points[0])} is on the painted wall`);
+  const many = eng.place({ role: "patron", n: 8, side: "neutral", seed: 7 }, ROLES);
+  for (const p of many.points) assert.ok(polyDist(p, paint.poly) >= 45, `${p.x},${p.y} stands on the painted wall`);
+  // in the catalogue's picture pixels the flag rides through fromMarks
+  const fm = E.fromMarks({ solid: [{ poly: [[0, 0], [20, 0], [20, 100], [0, 100]], name: "w", wall: true }] });
+  assert.equal(fm.solids[0].wall, true);
+});
