@@ -73,22 +73,24 @@ The Golden Rule (p149): if a rule hurts the fun, change or ignore it. But failur
 - 81–90: Torn Muscle (Minor), which counts as a Crit.
 - 91–00: hit a random ally (units die = SL), or gain Stunned.
 
-**Combat modifiers (p161):**
-- +60: shooting a Monstrous target.
-- +40: Point Blank range, 13+ group, Enormous target, outnumbering 3:1.
-- +20: group of 7–12 or 3–6 (book lists both at +20; Shooting into a Group text says 3–6 +20, 7–12 +40, 13+ +60), Large target, Short range, aimed last turn, flank or rear of an Engaged foe, outnumbering 2:1, target Prone.
-- −10: you are Prone or below, mud/rain/difficult terrain, Long range, moved and shot, Small target.
-- −20: soft cover, called shot, long weapon in a tight space, fog, extreme weather, dodging while Prone or mounted, melee in darkness, Little target, off hand.
-- −30: medium cover, deep snow or water, Tiny target, Extreme range, shooting in darkness, hard cover.
+**Combat modifiers (Combat Difficulty, p161; checked against the book 2026-11-28):**
+- +60 Very Easy: shooting a Monstrous target, shooting into a crowd of 13 or more.
+- +40 Easy: Point Blank range, an Enormous target, outnumbering 3:1, shooting into a group of 7–12.
+- +20 Average: a Large target, Short range, aimed last turn, a group of 3–6, flank or rear of an Engaged foe, outnumbering 2:1, target Prone.
+- +0 Challenging: a standard attack; shooting an Average target. Every combat test is Challenging unless the rules say otherwise (p158).
+- −10 Difficult: you are Prone or beneath your target, mud/heavy rain/difficult terrain, Long range, shot after using your Move, a Small target, target in soft cover (a hedge).
+- −20 Hard: called shot, a weapon longer than Average in an enclosed space, shooting into fog, mist or shadow, extreme weather, dodging while Prone or mounted, close combat in darkness, a Little target, off hand, target in medium cover (a wooden fence).
+- −30 Very Hard: attacking or dodging in deep snow, water or other arduous terrain, a Tiny target, Extreme range, shooting in darkness, target in hard cover (a stone wall).
+- Combining (p162): penalties add to at most −30 and bonuses to at most +60; a bonus and a penalty net out (deep snow −30 and a Prone target +20 make −10).
 
-**Size to-hit modifiers:** Tiny −30, Little −20, Small −10, Average 0, Large +20, Enormous +40, Monstrous +60.
+**Size to-hit modifiers, shooting (p162):** Tiny −30, Little −20, Small −10, Average 0, Large +20, Enormous +40, Monstrous +60. A hit only this modifier made (the test would otherwise have failed) succeeds with +0 SL (errata); the same for the Shooting into a Group bonus. In melee a smaller attacker gets +10 to hit a larger one (p341).
 
 **Other combat rules:**
 - **Helpless** targets are hit automatically in melee.
 - **Outnumbering:** +20 at 2:1, +40 at 3:1. Outnumbered combatants lose 1 Advantage each round.
 - **Two weapons:** off hand −20. The Dual Wielder talent lets you attack with both.
 - **Unarmed/Grapple:** declare it before rolling. A win gives the target Entangled. On later turns, use an Opposed S test to deal SB+SL damage ignoring AP, or to add or remove Entangled. Others attacking grapplers get +20 against the lower-Advantage grappler and +10 against the higher.
-- **Mounted:** use the mount's Move. +20 against targets smaller than the mount. −20 Dodge without Trick Riding. A mount without Skittish attacks with its own Action.
+- **Mounted (p163):** use the mount's Move. A rider's melee attack on a target smaller than the mount +20; in close combat, attacking a rider whose mount is larger than you −10. −20 Dodge without Trick Riding. A mount without Skittish attacks with its own Action.
 - **Optional rules:** On the Defensive (spend your Action for +20 to one defensive skill), Deathblow (each kill lets you move and attack again, up to WSB times), Shooting into Melee (−20, and a miss caused by that penalty hits another combatant). Deathblow and Shooting into Melee are ON at this table (Dustin, 2026-11-27): `table-rules.md`.
 - **Pulling blows:** declare it before rolling to ignore crits.
 - **Sudden Death option for mooks:** they die or drop when Wounds run out.
@@ -390,6 +392,10 @@ Named NPCs p313: Black Bella (brigand) and Pol Dankels (witch).
   - Its damage is multiplied by the step difference, and every hit triggers Deathblow.
   - It ignores Disengage and can Stomp (SB, 1 Advantage).
   - Defenders using Melee against it take −2 SL per step.
+  - A smaller creature gets +10 to hit a larger one.
+  - Opposed Strength (and similar): 2+ steps larger wins automatically; 1 step larger wins unless the smaller rolls a Critical, then SL compare as normal.
+  - Shooting at it uses the size to-hit table (p162, above).
+  - A Swarm ignores all the Size rules (errata, p342).
   - Size Wounds: Little = TB, Small = 2TB+WPB, Average = SB+2TB+WPB, Large ×2, Enormous ×4, Monstrous ×8.
   - **To resize a creature:** ±10 S/T and ∓5 Ag per step.
 - **Simple templates:** Big (+10 S/T, −5 Ag), Brute, Clever, Cunning, Elite (+20 WS/BS/WP), Fast, Hardy, Leader, Tough.

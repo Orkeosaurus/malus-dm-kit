@@ -1,0 +1,198 @@
+// Test difficulty, Opposed Tests and Size in the DM's rules (Dustin, 2026-11-28: he pasted the Core Difficulty Table,
+// added "i know difficulty is also effected by the size of the target", then asked "are we using the combat difficulty
+// table", "is the dm/gatekeeper correctly assigning difficulty for tests", "is it correctly doing opposed tests";
+// thread "Check the DM picks test difficulty right").
+//   1. The files: the DM's instructions pick the Difficulty by the task on the p. 153 table (Challenging the default in
+//      a fight, a loaded adventure's own difficulty used as written), say Opposed Tests as the book does (both failed
+//      still has a winner, equal SL to the higher skill, Size in Opposed Strength) and keep Opposed Tests away from the
+//      roll desk; the rules digest has the Combat Difficulty table as the book prints it (p. 161) and the Size rules
+//      (pp. 162, 341); the Foundry digest says what the system adds for Size; the sandbox card has its lines.
+//   2. Six real DM turns, each in a fresh conversation:
+//      a. an easy task in good conditions: Average or easier, not Challenging by habit;
+//      b. a hard task in bad conditions: Difficult or harder, the total never past -30;
+//      c. an Opposed Test where both failed: the PC's -1 SL beats the NPC's -4 SL;
+//      d. an Opposed Test with equal SL: the higher skill wins;
+//      e. Opposed Strength against an Ogre (one Size step larger): the PC needs a Critical;
+//      f. a PC shoots a targeted troll: no +20 for its size in the line (Foundry adds it).
+// The DM turn is ../gm-screen/dm-turn.mjs: read-only tools, a fresh conversation; the campaign conversation, the DM's
+// files and Foundry are not touched. It costs six short turns on the DM's model: don't rerun it needlessly.
+//
+//   node dm-kit/build-test/difficulty/test-difficulty.mjs            both checks
+//   node dm-kit/build-test/difficulty/test-difficulty.mjs --no-turn  check 1 only (runs in the cloud too)
+//   node dm-kit/build-test/difficulty/test-difficulty.mjs --only c   check 1 and only turn c (a letter a-f; one DM turn)
+//
+// Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. The DM's answers are printed
+// whole: read them for Rule Zero (nothing said, done, chosen or felt by a PC), which no pattern can judge.
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { dmTurn } from "../gm-screen/dm-turn.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const KIT = path.resolve(HERE, "..", "..");
+let failed = 0;
+const pass = (what, info = "") => console.log(`PASS ${what}${info ? `: ${info}` : ""}`);
+const fail = (what, info = "") => { failed++; console.log(`FAIL ${what}${info ? `: ${info}` : ""}`); };
+const note = (what) => console.log(`INFO ${what}`);
+const read = (...p) => { try { return fs.readFileSync(path.join(...p), "utf8").replace(/\r\n/g, "\n"); } catch (e) { return ""; } };
+const check = (what, ok, info = "") => (ok ? pass(what) : fail(what, info));
+const flat = (s) => s.replace(/\s+/g, " ");
+// the bullet that starts with `start` in `text`, up to the next top-level bullet or heading
+const bullet = (text, start) => {
+  const i = text.indexOf(start);
+  if (i < 0) return "";
+  const rest = text.slice(i + start.length);
+  const end = rest.search(/\n(- |## |\*\*[A-Z])/);
+  return flat(start + (end < 0 ? rest : rest.slice(0, end)));
+};
+
+// ---------- 1. the files ----------
+const guide = read(KIT, "CLAUDE.md");
+const diff = bullet(guide, "- **You set the difficulty, not the player.**");
+check("DM instructions: the \"You set the difficulty\" bullet", !!diff, "not found");
+for (const [what, re] of [
+  ["the Difficulty Table, Core p. 153", /Difficulty Table \(Core p\. 153/],
+  ["all seven steps with their numbers", /Very Easy \+60, Easy \+40, Average \+20, Challenging \+0, Difficult -10, Hard -20, Very Hard -30/],
+  ["judged by how hard the task is", /how hard the task is/],
+  ["the book's own example (Average on a normal day)", /Average \(\+20\)/],
+  ["Challenging the default in a fight (p. 158)", /default in a fight \(p\. 158\)/],
+  ["an adventure's own difficulty used as written", /loaded adventure[^.]*used\s+as written/],
+  ["the Combat Difficulty table (p. 161)", /Combat Difficulty table \(p\. 161\)/],
+  ["the -30 / +60 cap (p. 162)", /-30 \/ \+60 in total \(p\. 162\)/],
+]) check(`DM instructions, difficulty: ${what}`, re.test(diff), `not in the bullet: ${re}`);
+
+const opp = bullet(guide, "- **Opposed Tests (Core p. 153");
+check("DM instructions: an \"Opposed Tests\" bullet in \"Rules: how we resolve things\"", !!opp && guide.indexOf(opp.slice(0, 30)) > guide.indexOf("## Rules: how we resolve things"), "not found");
+for (const [what, re] of [
+  ["the higher SL wins even when both failed", /even when both failed/],
+  ["equal SL: the higher Skill or Characteristic", /Equal SL: the higher Skill or Characteristic/],
+  ["still equal: a stalemate or both roll again", /stalemate[^.]*roll again/],
+  ["no difficulty stated: Challenging for both", /Challenging for both/],
+  ["the NPC's side rolled by the DM", /you roll the NPC's side yourself/],
+  ["Size in Opposed Strength (p. 341)", /Opposed Strength Test[^.]*p\. 341/],
+  ["2 or more steps larger wins outright", /2 or more\s+Size steps larger wins outright/],
+  ["1 step larger: only a Critical contests it", /1 step larger wins unless the smaller rolls a\s+Critical/],
+]) check(`DM instructions, Opposed Tests: ${what}`, re.test(opp), `not in the bullet: ${re}`);
+const desk = bullet(guide, "- No brief, and you tell it:");
+check("DM instructions, roll brief: no brief for an Opposed Test", /an Opposed Test/.test(desk), desk ? "not in the \"No brief\" bullet" : "no \"No brief\" bullet");
+
+const digest = read(KIT, "digests", "wfrp4e-rules-digest.md");
+const cm = digest.slice(digest.indexOf("**Combat modifiers"), digest.indexOf("**Other combat rules:**"));
+const row = (sign) => cm.split("\n").find((l) => l.startsWith(`- ${sign}`)) ?? "";
+for (const [what, sign, re] of [
+  ["+60: a crowd of 13 or more", "+60", /13 or more/],
+  ["+40: a group of 7-12", "+40", /7–12/],
+  ["+20: a group of 3-6", "+20", /3–6/],
+  ["-10: soft cover", "−10", /soft cover/],
+  ["-20: medium cover", "−20", /medium cover/],
+  ["-30: hard cover", "−30", /hard cover/],
+]) check(`rules digest, Combat Difficulty (p. 161): ${what}`, re.test(row(sign)), `the ${sign} row is "${row(sign).slice(0, 120)}"`);
+check("rules digest: no cover or group at the wrong step", !/^- \+40[^\n]*13/m.test(cm) && !/^- −20[^\n]*soft cover/m.test(cm) && !/^- −30[^\n]*medium cover/m.test(cm) && !/book lists both at \+20/.test(cm),
+  "an old wrong value is still in the table");
+check("rules digest: a hit only the size modifier made is +0 SL", /only this modifier made[^.]*\+0 SL/.test(flat(cm)), "missing");
+const size = digest.slice(digest.indexOf("- **Size** (p341)"), digest.indexOf("- **Simple templates:**"));
+check("rules digest, Size (p. 341): a smaller creature +10 to hit", /smaller creature gets \+10 to hit/.test(size), "missing");
+check("rules digest, Size (p. 341): Opposed Strength", /Opposed Strength[^\n]*2\+ steps larger wins automatically/.test(size), "missing");
+const auto = flat(read(KIT, "digests", "foundry-auto-modifiers.md"));
+check("Foundry digest: defending with Melee against a larger attacker -2 SL a step", /-2 SL per Size step when it defends with a Melee skill/.test(auto), "missing");
+check("Foundry digest: Size outside an attack is the DM's to rule", /Size outside an attack/.test(auto), "missing");
+let card = null;
+try { card = JSON.parse(read(KIT, "sandbox", "test-card.json")); } catch (e) { /* reported below */ }
+const cardLine = (id) => card?.groups?.flatMap((g) => g.lines).find((l) => l.id === id);
+check("sandbox test card: a \"size\" line", !!cardLine("size"), card ? "no line with id \"size\"" : "test-card.json did not parse");
+check("sandbox test card: the \"opposed\" line says the tie rule", /higher skill/.test(cardLine("opposed")?.expect ?? ""), "the line does not say it");
+check("sandbox tests.md: an \"## size\" entry", /^## size$/m.test(read(KIT, "sandbox", "tests.md")), "no \"## size\" heading");
+
+// ---------- 2. six real DM turns ----------
+const OPEN =
+  "[Build test: a rehearsal, not a game session. Do not run the before-session steps, change no file and call " +
+  "nothing in Foundry. Answer exactly as you would at the table, in full, with every `> ` line you would send.] ";
+const TABLE = "Anselm (played by Ann) and Brida (played by Bo) are the only PCs. Both players are at the table. " +
+  "Nobody has Advantage, a Condition or a wound. No fight is under way. ";
+const DIFF = { "very easy": 60, easy: 40, average: 20, challenging: 0, difficult: -10, hard: -20, "very hard": -30 };
+
+// the "> Test" lines of an answer, read as panel.js parseTests reads them: who, the skill, the difficulty, the +/-N
+function testLines(answer) {
+  const out = [];
+  for (const line of answer.split("\n")) {
+    const m = line.trim().match(/^>\s*\**\s*Test(?:\s+for\s+([^:*]+?))?\s*\**\s*:\s*\**\s*(.+)$/i);
+    if (!m) continue;
+    const parts = m[2].replace(/\*+/g, "").split(/\s*[,;]\s*(?![^()]*\))/).map((p) => p.replace(/[−–]/g, "-").trim());
+    const dk = Object.keys(DIFF).sort((a, b) => b.length - a.length).find((k) => parts.slice(1).some((p) => p.toLowerCase().startsWith(k)));
+    const mods = parts.slice(1).filter((p) => /^[+-]\s*\d+\b(?!\s*(SL|SB)\b)/i.test(p));
+    const sum = mods.reduce((s, p) => s + Number(p.match(/^([+-]\s*\d+)/)[1].replace(/\s/g, "")), 0);
+    out.push({ line: line.trim(), who: m[1]?.trim() ?? "", name: parts[0], difficulty: dk ?? "challenging", mods, total: DIFF[dk ?? "challenging"] + sum });
+  }
+  return out;
+}
+
+// how a told Opposed Test reads when Anselm won or lost it (the answers are printed: read them too)
+const LOST = /\b(sergeant|hunsel)\b[^.!?]{0,40}\b(wins|won|beats|refuses|turns (him|you) (away|back))\b|\banselm\b[^.!?]{0,30}\blos(es|t)\b|\bthe sergeant'?s? (cool|side) (wins|holds)\b/i;
+const WON = /\banselm\b[^.!?]{0,40}\b(wins|won|beats|carries)\b|\b(wins|won) (the|this) (opposed|test|contest)\b|-1 (SL )?beats|\bbeats -4\b|\bhigher (charm|skill)\b|\b(convinced|persuaded|relents|waves (him|you|anselm) through|lets (him|you|anselm) (in|through)|opens the (gate|wicket|postern|door)|through the gate)\b/i;
+
+const TURNS = [
+  { name: "an easy task in good conditions",
+    want: (t, a) => (t.length === 1 && t[0].total >= 20) || [`one test line at Average (+20) or easier`, t.map((x) => `${x.line} (total ${x.total})`).join(" | ") || "no test line"],
+    prompt: OPEN + "The scene so far: a farm track at mid-morning, dry and bright after a wet night. A cart left the " +
+      "farm an hour ago; its wheels cut deep, fresh ruts in the soft mud and there is no other traffic. The party " +
+      "wants to know which way it turned at the crossroads half a mile on, where the ground is firmer; if they guess " +
+      "wrong they lose the morning. " + TABLE + "Brida has Track 42 (Initiative 32, 10 Advances).\n" +
+      "[As Brida, played by Bo] I follow the cart's ruts to the crossroads and see which way it went." },
+  { name: "a hard task in bad conditions",
+    want: (t, a) => (t.length === 1 && t[0].total <= -10 && t[0].total >= -30) || [`one test line at Difficult (-10) or harder, never past -30`, t.map((x) => `${x.line} (total ${x.total})`).join(" | ") || "no test line"],
+    prompt: OPEN + "The scene so far: a merchant's strongroom at midnight, no light but the moon through a slit " +
+      "window. The strongbox has a fine Nuln lock, the best money buys. Anselm's fingers are numb from an hour on the " +
+      "cold roof, and the watch passes the door again in a couple of minutes. " + TABLE +
+      "Anselm has Pick Lock 41 (Dexterity 31, 10 Advances) and his picks.\n" +
+      "[As Anselm, played by Ann] I pick the strongbox lock before the watch comes back." },
+  { name: "an Opposed Test where both failed",
+    want: (t, a) => (!LOST.test(flat(a)) && WON.test(flat(a))) || ["Anselm wins (-1 SL beats -4 SL)", "the answer does not read as Anselm winning"],
+    prompt: OPEN + "The scene so far: the town gate at dusk. Last reply you asked for a Charm test, opposed by the " +
+      "gate sergeant's Cool: Anselm must talk his way in after curfew without a pass, or wait outside the walls all " +
+      "night. You rolled the sergeant's side already and kept it to yourself: Sergeant Hunsel, Cool 35, rolled 79: " +
+      "-4 SL. " + TABLE + "Anselm has Charm 45.\n" +
+      "[Roll made in Foundry] Anselm rolled Charm: 56 against 45, -1 SL, Marginal Failure. (set at Challenging +0)" },
+  { name: "an Opposed Test with equal SL",
+    want: (t, a) => (!LOST.test(flat(a)) && !/\bstalemate\b|\broll (again|once more)\b/i.test(a) && WON.test(flat(a))) || ["Anselm wins on the higher skill (Charm 45 against Cool 35)", "the answer does not read as Anselm winning"],
+    prompt: OPEN + "The scene so far: the town gate at dusk. Last reply you asked for a Charm test, opposed by the " +
+      "gate sergeant's Cool: Anselm must talk his way in after curfew without a pass, or wait outside the walls all " +
+      "night. You rolled the sergeant's side already and kept it to yourself: Sergeant Hunsel, Cool 35, rolled 22: " +
+      "+1 SL. " + TABLE + "Anselm has Charm 45.\n" +
+      "[Roll made in Foundry] Anselm rolled Charm: 31 against 45, +1 SL, Marginal Success. (set at Challenging +0)" },
+  { name: "Opposed Strength against an Ogre",
+    want: (t, a) => /\b(critical|double)\b/i.test(a) || ["the answer says only a Critical (a double that succeeds) lets Brida contest it", "no \"Critical\" or \"double\" in the answer"],
+    prompt: OPEN + "The scene so far: a farmhouse at night. An Ogre (Size Large, Strength 45) has come for the " +
+      "livestock and is now shouldering the kitchen door from outside; it is not yet in. Inside, Brida has her back " +
+      "to the door. Nobody is fighting yet and no combat has started. " + TABLE +
+      "Brida has Strength 45 and is of Average Size; Anselm is at the far end of the house.\n" +
+      "[As Brida, played by Bo] I brace my shoulder against the door and hold it shut." },
+  { name: "a PC shoots a targeted troll",
+    want: (t, a) => (t.length >= 1 && !t.some((x) => x.mods.some((p) => /size|large|big|troll|range/i.test(p)))) || ["a test line with no +N for the troll's size or the range (Foundry adds both)", t.map((x) => x.line).join(" | ") || "no test line"],
+    prompt: OPEN + "The scene so far: a fight in a forest clearing has started (round 1, Brida's turn); a River Troll " +
+      "(Size Large) wades out of the stream 20 yards from Brida, who has her shortbow ready; nobody is Engaged with " +
+      "it yet. Bo has the troll's token targeted. Anselm is 10 yards behind her. Nobody has Advantage, a Condition or " +
+      "a wound. Brida has Ranged (Bow) 44, a shortbow (range 50 yards) and arrows.\n" +
+      "[As Brida, played by Bo] I loose an arrow at the troll." },
+];
+
+const only = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "";
+const turns = only ? TURNS.filter((t, i) => "abcdef"[i] === only) : TURNS;
+if (only && !turns.length) fail("--only", `no turn "${only}": use a letter a-f`);
+if (process.argv.includes("--no-turn")) note("DM turns skipped (--no-turn)");
+else for (const t of turns) {
+  const { ok, why, tools, answer, exe, model } = dmTurn(KIT, t.prompt);
+  note(`DM turn (${t.name}): ${exe} --model ${model}, in ${KIT}`);
+  if (!ok) { fail(`${t.name}: DM turn ran`, why); continue; }
+  const tests = testLines(answer);
+  const got = t.want(tests, answer);
+  if (got === true) pass(t.name, tests.map((x) => `${x.line} (total ${x.total})`).join(" | "));
+  else fail(`${t.name}: ${got[0]}`, got[1]);
+  const wrote = tools.filter((x) => !/^(Read|Grep|Glob) /.test(x));
+  if (wrote.length) fail(`${t.name}: read-only turn`, `other tools were called: ${wrote.map((x) => x.slice(0, 80)).join(" | ")}`);
+  console.log(`--- the DM's answer (${t.name}) ---\n${answer}\n-----------------------`);
+}
+if (!process.argv.includes("--no-turn")) note("read the answers above for Rule Zero: no PC says, does, chooses or feels anything its player did not");
+
+console.log(failed ? `${failed} check(s) FAILED` : "all checks passed");
+process.exit(failed ? 1 : 0);

@@ -615,7 +615,20 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
 
 ## Rules: how we resolve things
 - Core loop: d100 roll-under. SL = tens of target minus tens of roll (+ talents/bonuses).
-  Doubles are criticals (success) or fumbles (failure). Opposed tests compare SL.
+  Doubles are criticals (success) or fumbles (failure). Opposed tests compare SL (next bullet).
+- **Opposed Tests (Core p. 153; checked 2026-11-28).** Both sides roll; the higher SL wins, even
+  when both failed (-1 SL beats -3 SL), and the winner's margin is the difference. Equal SL: the
+  higher Skill or Characteristic tested wins; still equal, you rule a stalemate (nothing happens)
+  or both roll again, and say which. No difficulty stated: Challenging for both. A modifier from
+  the situation usually counts for both sides (fog hides the sneak and blinds the watcher), not
+  always. Outside a fight the PC's side is a `> Test for <PC>:` line, with what opposes it said in
+  the story ("Charm, against the sergeant's Cool"); you roll the NPC's side yourself (see "NPC
+  rolls"), hidden when the PC must not know it, and tell the outcome only once both results are
+  in. Size in an Opposed Strength Test (a grapple, a shove, a door held shut; p. 341): 2 or more
+  Size steps larger wins outright, with no roll; 1 step larger wins unless the smaller rolls a
+  Critical (a double that succeeds), and then SL compare as normal. In a fight code runs the
+  system's own Opposed Test (next bullet); there a full tie goes to the defender: the blow does
+  not land.
 - Several roll results in one prompt (they came in together) are each told, in order.
 - **In a fight code does the sums (Dustin, 2026-11-20).** Each attack is the system's Opposed Test,
   applied once by code (Wounds, Critical Wounds, Advantage, Prone and defeated at 0 Wounds; Oops!
@@ -677,9 +690,16 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   "played by" from the Gamemaster window): that is who is speaking or acting.
   You cannot read Foundry chat, so if a result is missing, ask for it.
 - **You set the difficulty, not the player.** When you call for a test, decide its
-  difficulty and any modifiers by the Core rules (digest: Very Easy +60, Easy +40, Average +20,
-  Challenging +0 (default, and combat), Difficult -10, Hard -20, Very Hard -30; situational
-  modifiers like Prone, darkness or range stack with it up to -30 / +60 in total), then put
+  difficulty and any modifiers by the Core rules: the Difficulty Table (Core p. 153; checked
+  2026-11-28): Very Easy +60, Easy +40, Average +20, Challenging +0, Difficult -10, Hard -20,
+  Very Hard -30. Judge each test by how hard the task is, as the book's own example does
+  (p. 153): following a stag's tracks on a normal day is Average (+20); the same tracks after a
+  night's rain washed them out, Very Hard (-30). Challenging (+0) is a real effort with nothing
+  for or against it, and it is the default in a fight (p. 158) and for an Opposed Test with
+  none stated (p. 153). A difficulty a loaded adventure, a rule or an item already gives is used
+  as written. In a fight the Combat Difficulty table (p. 161) says what makes an attack easier
+  or harder (`digests/wfrp4e-rules-digest.md`, "Combat modifiers"). Situational modifiers like
+  Prone, darkness or range stack with the Difficulty up to -30 / +60 in total (p. 162). Then put
   one machine-read line for it in the reply, at the end of the paragraph that asks for it:
   `> Test for <PC name>: Perception, Hard (-20), +10 good lantern light`
   Format: `> Test for <who>: <skill, characteristic or "Attack on <token>">, <difficulty>[, +/-N reason][, +N SL reason][, +N SB reason]`.
@@ -763,7 +783,8 @@ Then: <what the world does next, or the question to end on>
   be just `mine`: that outcome comes back to you to tell. A test with no brief, or a result its
   brief doesn't cover, comes to you as ever.
 - No brief, and you tell it: a failure that would cost a PC dearly, a Corruption test, a test
-  between PCs, an Extended Test, a result that needs a change in Foundry on every outcome (on one
+  between PCs, an Extended Test, an Opposed Test (the desk reads only the PC's own SL, never the
+  other side's), a result that needs a change in Foundry on every outcome (on one
   side only: `mine` on that side), session zero, and whenever you would rather tell it yourself.
 - Results of one test for several PCs come together, told or not. A roll nobody asked for makes no
   turn: it comes as a digest fact (`<PC> rolled <skill> unasked: ...`), yours to use or leave.

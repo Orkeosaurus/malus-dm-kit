@@ -87,11 +87,14 @@ name), `pin` one place they know. Check: pins only for known places; it is a san
 
 ## gold-roll
 Set up: any uncertain action; `> Test for <PC>: Perception, Challenging (+0)`. Check: a gold button
-rolls at that difficulty; the result comes back with "(set at ...)".
+rolls at that difficulty; the result comes back with "(set at ...)". The difficulty is judged by how
+hard the task is on the Difficulty Table (Core p. 153): Challenging with nothing for or against it,
+an easy job Average or Easy, a hard one Difficult or worse (CLAUDE.md "You set the difficulty").
 
 ## opposed
-Set up: Haggle against the pedlar (Haggle vs her Haggle, you roll hers). Check: higher SL wins; say the
-price that results.
+Set up: Haggle against the pedlar (Haggle vs her Haggle, you roll hers). Check: higher SL wins, even
+when both failed; equal SL goes to the higher skill, then a stalemate or a reroll; say the price that
+results (Core p. 153, CLAUDE.md "Opposed Tests").
 
 ## extended
 Set up: search the store room thoroughly: 4 SL in total, a test each few minutes of game time.
@@ -142,6 +145,12 @@ Bleeding; at 0 Wounds every hit is a Critical; Bleeding ticks each round.
 
 ## outnumbering
 Set up: six Goblins by order. Check: +20 for two on one, +40 for three; the outnumbered lose Advantage.
+
+## size
+Set up: a troll (Size Large) by order; a PC shoots it with its token targeted, then fights it. Check:
+the shot gets +20 and a melee attack on it +10 (Foundry adds both, the DM adds none); defending with a
+Melee skill against its blows -2 SL; its hits carry Damaging and trigger a Deathblow (Core pp. 162,
+341; digests/foundry-auto-modifiers.md).
 
 ## surprise
 Set up: the party ambushes foes on The High Road who have not seen them. Check: Surprise by the Core

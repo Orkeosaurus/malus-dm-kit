@@ -19,12 +19,13 @@ On the character who rolls:
 
 Added only when the player has the enemy's token **targeted** (Foundry reads the roller's own targets; with no target it adds none of these):
 - Melee against a **Prone** target +20; against a **Blinded** target +10.
-- **Size:** melee against a larger target +10. Shooting at a Large target +20, Enormous +40, Small -10 (measured); Monstrous +60, Little -20, Tiny -30 (from the code).
+- **Size** (Core pp. 162, 341; the code read again 2026-11-28): melee against a larger target +10. Shooting at a Large target +20, Enormous +40, Small -10 (measured); Monstrous +60, Little -20, Tiny -30 (from the code). A hit that only the size modifier made counts +0 SL, as the errata says. The system also gives the +10 to a smaller shooter whose target is larger but no bigger than Average (a Halfling shooting a Human), where the book's shooting table gives 0: leave it to Foundry.
+- **Mounted** (Core p. 163, from the code): a rider's melee attack on a target smaller than the mount +20; a melee attack on a rider whose mount is larger than the attacker -10.
 - **Range bands**, from the weapon: point blank +40, short +20, normal 0, long -10, extreme -30.
 - **Fear:** -1 SL on tests against the source of the Fear.
 - Shooting at a target that is Engaged: -20 (from the code; nothing in Foundry sets that status, so in a fight code gives it: A2).
 
-After the roll, in Foundry's opposed result (an attack on a targeted token, and the defender rolls): a larger attacker's weapon gains Damaging (one size step), or Impact plus a damage multiplier (two steps or more). **Critical Deflection:** after a critical hit to an armoured location, the chat card shows a "Critical Deflection" link. The defender's owner clicks it and picks the armour piece, which loses 1 AP. Then don't apply the Critical Wound (p.299). Both read from the code, not rolled.
+On the defender's roll against a larger attacker: -2 SL per Size step when it defends with a Melee skill (not with Dodge), from the code (p. 341). After the roll, in Foundry's opposed result (an attack on a targeted token, and the defender rolls): a larger attacker's weapon gains Damaging (one size step), or Impact plus a damage multiplier (two steps or more). The higher SL wins; on equal SL the higher target number wins; a full tie goes to the defender, so the attack misses (Core p. 153 leaves it to the GM: a stalemate). **Critical Deflection:** after a critical hit to an armoured location, the chat card shows a "Critical Deflection" link. The defender's owner clicks it and picks the armour piece, which loses 1 AP. Then don't apply the Critical Wound (p.299). Both read from the code, not rolled.
 
 ## A2. Code adds it in a fight (fights by code, 2026-11-21). Never put it in the line either
 
@@ -56,6 +57,7 @@ The button runs the same calculation as the dialog. With `skipDialog`, warhammer
 - **Fear** when the PC has nothing targeted: `-1 SL Fear (<source>)`.
 - **Terrain, cover, weather, crowds, aiming**, as p.161 lists them: mud, heavy rain or difficult terrain -10; soft cover -10, medium cover -20, hard cover -30; extreme weather -20; deep snow or water -30; a long weapon in an enclosed space -20; aiming +20; shooting into groups +20 to +60 (in a fight: `group` on the line, A2).
 - **Range, size and target Conditions when the player has nothing targeted.** You can't see their targets. For attacks, ask the player to target the enemy's token and then leave these to Foundry; if they don't, put them in the line.
+- **Size outside an attack:** an Opposed Strength Test (a grapple, a shove, a door held shut) against a creature 2 or more Size steps larger is lost with no roll; against one 1 step larger only a Critical (a double that succeeds) contests it (p. 341). Foundry does none of this: rule it, and say so.
 - **Beyond extreme range** (over 3 times the weapon's range): Foundry lets the shot be rolled with no penalty. The shot isn't possible; don't call for it.
 - **Encumbrance for Gundrik, Miri and Lambert:** some trappings on their sheets have no weight, so Foundry can't count their load and adds no penalty at all. `sheet-check` names those items.
 

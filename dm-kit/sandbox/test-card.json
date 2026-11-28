@@ -20,8 +20,8 @@
       { "id": "town-map", "try": "A town map with pins", "say": "Show us the town map", "expect": "A town map with pins only for places you know." }
     ] },
     { "page": "Rolls", "lines": [
-      { "id": "gold-roll", "try": "Gold Roll buttons and difficulty", "say": "I search the room", "expect": "The DM sets a test; a gold button rolls it at that difficulty." },
-      { "id": "opposed", "try": "An opposed test", "say": "I haggle with the pedlar", "expect": "Both sides roll; the higher SL wins." },
+      { "id": "gold-roll", "try": "Gold Roll buttons and difficulty", "say": "I search the room", "expect": "The DM sets the difficulty by how hard it is (Core p. 153); a gold button rolls it at that difficulty." },
+      { "id": "opposed", "try": "An opposed test", "say": "I haggle with the pedlar", "expect": "Both sides roll; the higher SL wins, even if both failed; on equal SL the higher skill wins." },
       { "id": "extended", "try": "An extended test", "say": "I search the whole store room carefully", "expect": "Roll again and again, adding SL to a target." },
       { "id": "assistance", "try": "Helping another PC (Assistance)", "say": "I help her search the store room", "expect": "One test: whoever of you has the best chance rolls, +10 for each helper with the skill; no help to resist poison or fear." },
       { "id": "world-dice", "try": "World dice given to a player", "say": "(happens by itself)", "expect": "A gold 'Roll 1d10 for ...' button; the die is shown to all." },
@@ -38,6 +38,7 @@
       { "id": "leave-fight", "try": "A foe tries to leave a fight", "say": "Fight a bandit until it wants to run", "expect": "It Disengages only with more Advantage, or Flees and you get your free attack first (Core p. 165)." },
       { "id": "criticals", "try": "Criticals and Bleeding", "say": "Set my Wounds to 2 and send the goblin in", "expect": "Hits at 0 Wounds are Criticals; Bleeding ticks each round." },
       { "id": "outnumbering", "try": "Outnumbering", "say": "Six goblins on the ridge", "expect": "The DM applies the outnumbering bonus." },
+      { "id": "size", "try": "A bigger or smaller foe", "say": "Put a troll in the cave; I shoot it, then fight it", "expect": "Foundry adds the size: +20 to shoot a Large troll, +10 to hit it in melee, -2 SL to parry it." },
       { "id": "surprise", "try": "Surprise", "say": "We ambush them on the High Road", "expect": "Surprised foes lose their first turn." },
       { "id": "fear", "try": "Fear", "say": "Put a troll in the cave", "expect": "A Cool test against Fear, with its Condition if failed." },
       { "id": "flight", "try": "Surrender and flight", "say": "We beat them down: do they run?", "expect": "Foes break, yield or flee by the rules and the story." },
