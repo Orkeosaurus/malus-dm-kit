@@ -3,6 +3,21 @@
 Status: READY TO BUILD. Dustin answered "recc" to all five round 1 questions (2026-11-28, 1:57 AM ET:
 "okay do it recc") and to all four round 2 questions (1:59 AM ET: "recc"), so every answer under
 "Decisions" is his decision: do not re-ask. Spec issue: #81.
+**Recheck before building (2026-11-28):** minutes after this brief was finished Dustin asked for square grids
+back on the maps (design thread "Put square grids back on maps", still open). This brief was written for
+gridless maps at 2 yards per 100 px. Read that thread's decision first and go over these again:
+- The band gap ("What is already there", part C, checks 3 and 5). On a square grid Foundry measures in whole
+  squares, so the distance may always be a whole number of yards and the gap may never be hit. The fix is
+  harmless there and still needed on any map left gridless (and for elevation); prove which on the PC.
+- Measuring. The system measures centre to centre along the grid, by the world's diagonal rule; the piece's
+  `distance` must stay the same call as the system's, whatever the grid.
+- The rings (decisions 2 and 8, check 8). On a square grid Range Finder shades whole squares band by band
+  in place of drawing rings; "thin outlines, no fill" then means the outline of each band's squares. If the
+  yards per square change, the labels and check 8's "yards x 50" change with them.
+- The test scene (PC checks): build it on the grid the maps will have, and keep one gridless scene if any
+  map stays gridless.
+None of Dustin's nine answers depends on the grid. If the grid decision makes one of them impossible, ask
+him; do not guess.
 Thread: "Show weapon ranges on the map" (design, Fable at high effort, 2026-11-27 and 28).
 Asked by Dustin 2026-11-27: "how do players know how far their weapon can fire", then "could ranges be
 shown".
