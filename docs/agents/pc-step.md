@@ -43,6 +43,11 @@ is outside it and puts an approval prompt in front of Dustin.
    - Foundry test scripts come with the push, under `dm-kit/build-test/<build>/`, written by the
      cloud build to drive the hidden Claude login (`tools/claude-login.mjs`). The PC step runs
      them: `node dm-kit/build-test/<build>/<script>`.
+   - A test that puts its own scenes, actors or journals in the sandbox flags each with a world flag
+     `<name>Test` (`movementTest`, `placementTest`) and bins them with its own `--cleanup`. While
+     one is there, "Sandbox setup" `build` refuses, naming them (2026-11-28: a build used to delete
+     another build's test pieces). The build bins, it never deletes. A test script that runs the
+     build passes that refusal on as a FAIL; the fix is the other build's clean-up, never `force`.
    - A narrator module edit shows after a reload (F5) in Foundry. A test script reloads the hidden
      Claude login's own page; the Gamemaster window is reloaded by
      `node dm-kit/build-test/reload-gm/reload-gm.mjs` (step 3), never by asking Dustin for F5. When a

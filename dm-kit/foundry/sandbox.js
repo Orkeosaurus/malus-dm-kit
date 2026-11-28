@@ -14,13 +14,13 @@
 // (the repo's dm-kit/foundry/sandbox.js), then run tools\deploy.ps1. Never edit the copy.
 //
 // actions
-//   build  {also?: ["<PC>"], force?, dry?}   rebuild: delete everything flagged as the sandbox's and make it fresh: the
+//   build  {also?: ["<PC>"], force?, dry?}   rebuild: bin everything flagged as the sandbox's (Build bin) and make it fresh: the
 //                                      copies, the fixed maps, the hub's people, the stocked start, the test card.
 //   add    {key}                       makes one fixed map from start.json that this sandbox lacks (a map added after it
 //                                      was built, e.g. "camp"), with its people, its reset start and its rebuild start;
 //                                      touches nothing else. Refused while a player is logged in, like build.
 //                                      For a build or the main Claude, never in play (refused while a player is on).
-//                                      With dry, nothing changes: it lists what a build would delete.
+//                                      With dry, nothing changes: it lists what a build would bin. Another build's test pieces in the sandbox (a world flag "...Test": movementTest, placementTest) stop it, named.
 //   reset  {only?: "<PC>"}             back to the stocked start (any player may order it; the DM runs it). With only,
 //                                      just that copy matches its real sheet again ("Restore <PC>").
 //   mark   {test, as: "tried" | "bug" | "clear", note?}   a mark on the test card (the DM, after a named test)
@@ -109,20 +109,60 @@ const SB_JOURNAL_NAMES = [HELPER, "Party ledger (Sandbox)", "Places you know (Sa
 const SB_FOLDERS = ["Sandbox", "Sandbox cast", "Sandbox handouts", "Sandbox recaps", "Tutorial"];
 const playedBy = x => game.users.some(u => u.character?.id === x.id);
 const ownedByPlayer = x => game.users.some(u => !u.isGM && !!x.testUserPermission?.(u, "OWNER"));
+// What is in the Build bin already (flag buildBin) is never taken again.
+// Another build's test pieces: a world flag "<something>Test" that is set (movementTest, placementTest, lightsTest ...),
+// put on by a build's PC test (dm-kit/build-test). On 2026-11-28 token placement Build 2's test ran a build that
+// deleted NPC movement Build 2's test scene and actor. So a build that finds one stops before any change and names
+// them: that build's own clean-up bins them (its --cleanup), then the sandbox build can run.
+const TEST_FLAG = /^[a-z][A-Za-z0-9]*Test$/;
+const binned = d => !!d?.getFlag?.("world", "buildBin");
+const testFlags = d => Object.keys(d?.flags?.world ?? {}).filter(k => TEST_FLAG.test(k) && !!d.flags.world[k]);
 function sandboxLeftovers(alsoIds = []) {
   const flagged = d => SB_ACTOR_FLAGS.some(k => !!d.getFlag?.("world", k));
   const party = new Set([...realPCs(alsoIds).map(x => x.id), ...alsoIds]);
-  const actors = game.actors.filter(flagged);
+  const actors = game.actors.filter(x => flagged(x) && !binned(x));
   const blocked = actors.filter(x => party.has(x.id) || playedBy(x) || (!isCopy(x) && ownedByPlayer(x)));
   const lessons = game.journal.getName(LESSONS);
-  const journals = game.journal.filter(j => j !== lessons && (SB_JOURNAL_FLAGS.some(k => !!j.getFlag?.("world", k))
+  const journals = game.journal.filter(j => j !== lessons && !binned(j) && (SB_JOURNAL_FLAGS.some(k => !!j.getFlag?.("world", k))
     || String(j.getFlag?.("world", "handout")?.id ?? "").startsWith("sandbox-") || SB_JOURNAL_NAMES.includes(j.name)));
   // what sits in a sandbox folder without a flag is left, and named, so nothing goes unseen
   const inFolder = d => !!d.folder && SB_FOLDERS.includes(d.folder.name);
-  const unflagged = [...game.actors.filter(x => inFolder(x) && !actors.includes(x)), ...game.journal.filter(j => inFolder(j) && j !== lessons && !journals.includes(j))];
-  return { scenes: game.scenes.filter(isSandboxScene), actors, journals, blocked, unflagged };
+  const unflagged = [...game.actors.filter(x => inFolder(x) && !binned(x) && !actors.includes(x)), ...game.journal.filter(j => inFolder(j) && !binned(j) && j !== lessons && !journals.includes(j))];
+  const scenes = game.scenes.filter(s => isSandboxScene(s) && !binned(s));
+  const others = [...scenes.map(d => ["scene", d]), ...actors.map(d => ["actor", d]), ...journals.map(d => ["journal", d])]
+    .map(([kind, d]) => ({ kind, doc: d, flags: testFlags(d) })).filter(o => o.flags.length);
+  return { scenes, actors, journals, blocked, unflagged, others };
+}
+const othersText = others => others.map(o => `${o.kind} "${o.doc.name}" (${o.doc.id}; ${o.flags.join(", ")})`).join(", ");
+// a document to the Build bin, as World CLI bins (tools/world-cli/runner.mjs): renamed "(bin) <name>", in the
+// "Build bin" folder, flag buildBin {name, folder, by, at} (+ navigation for a scene), so World CLI's unbin puts its
+// name and folder back. Its world flags go into buildBin.world and come off it, so that nothing reads a binned
+// scene, copy or journal as the sandbox's any more (the next build, reset, the space switch, the panel).
+function binPatch(d, { by, at, folder }) {
+  const world = { ...(d.flags?.world ?? {}) };
+  delete world.buildBin;
+  const flag = { name: d.name, folder: d.folder?.id ?? null, by, at };
+  if ("navigation" in d) flag.navigation = !!d.navigation;
+  flag.world = world;
+  const p = { name: `(bin) ${d.name}`, folder, "flags.world.buildBin": flag };
+  if ("navigation" in d) p.navigation = false;
+  for (const k of Object.keys(world)) p[`flags.world.-=${k}`] = null;
+  return p;
 }
 // ---------- end of what a build may delete ----------
+
+// the "Build bin" folder of a type (World CLI's own, flag buildBin, else one of that name), made when missing
+async function binFolder(type) {
+  const all = game.folders.filter(f => f.type === type && f.name === "Build bin");
+  return (all.find(f => f.getFlag?.("world", "buildBin")) ?? all[0]
+    ?? await Folder.create({ name: "Build bin", type, color: "#5a3a1a", flags: { world: { buildBin: true } } })).id;
+}
+async function binDocs(cls, docs, by) {
+  if (!docs.length) return;
+  const folder = await binFolder(cls.documentName);
+  const at = new Date().toISOString().slice(0, 10);
+  await cls.updateDocuments(docs.map(d => ({ _id: d.id, ...binPatch(d, { by, at, folder }) })));
+}
 
 // a copy is the real sheet as it stands, with its owners; the same id again when it is remade (tokens stay linked)
 async function makeCopy(real, keepId = null) {
@@ -563,44 +603,53 @@ case "build": {
     ...[].concat(a.also ?? []).map(n => findActorNamed(n)?.id).filter(Boolean)])];
   for (const n of [].concat(a.also ?? [])) if (!findActorNamed(n)) say(`WARNING: no character "${n}" for also`);
 
-  // 1. delete everything flagged as the sandbox's, never anything else (sandboxLeftovers above)
-  const { scenes: sbScenes, actors, journals, blocked, unflagged } = sandboxLeftovers(alsoIds);
+  // 1. bin everything flagged as the sandbox's, never anything else (sandboxLeftovers above); a build never deletes
+  const { scenes: sbScenes, actors, journals, blocked, unflagged, others } = sandboxLeftovers(alsoIds);
   if (blocked.length) return `STOPPED before any change: ${blocked.map(x => `"${x.name}" (${x.id})`).join(", ")} ` +
     `carr${blocked.length > 1 ? "y" : "ies"} a sandbox flag but ${blocked.length > 1 ? "are" : "is"} a player's or the party's; ` +
-    `a build never deletes those. Look at its world flags (sandbox, tutorialCopy, tutorialNPC) first.`;
-  if (a.dry) return [`Dry run, nothing changed. A build would delete: ${sbScenes.length} scene(s) (${sbScenes.map(s => s.name).join(", ") || "none"}); ` +
+    `a build never bins those. Look at its world flags (sandbox, tutorialCopy, tutorialNPC) first.`;
+  if (others.length) return `STOPPED before any change: another build's test pieces are in the sandbox: ${othersText(others)}. ` +
+    `A rebuild would bin them out from under that build's test. Let that build's test finish and run its clean-up ` +
+    `(it bins them), or bin them on Dustin's word; then build again.`;
+  if (a.dry) return [`Dry run, nothing changed. A build would bin: ${sbScenes.length} scene(s) (${sbScenes.map(s => s.name).join(", ") || "none"}); ` +
     `${actors.length} actor(s) (${actors.map(x => x.name).join(", ") || "none"}); ${journals.length} journal(s) (${journals.map(j => j.name).join(", ") || "none"}).`,
     unflagged.length ? `It would leave, with no sandbox flag: ${unflagged.map(d => d.name).join(", ")}.` : "",
     `ids: ${JSON.stringify({ scenes: sbScenes.map(x => x.id), actors: actors.map(x => x.id), journals: journals.map(x => x.id) })}`].filter(Boolean).join("\n");
-  // a window looking at a scene while it is deleted goes black until reloaded (PC step 2026-11-19, the table GM's
-  // window): first every logged-in user looking at a sandbox scene is moved to a campaign scene (only viewed, the
-  // active scene and the date are not changed); the new hub's activation brings them to it after
+  // a window looking at a scene while it is deleted went black until reloaded (PC step 2026-11-19, the table GM's
+  // window); a binned one is no sandbox scene any more either: first every logged-in user looking at a sandbox scene
+  // is moved to a campaign scene (only viewed); the new hub's activation brings them to it after
   const away = wasActive ?? game.scenes.find(x => !isSandboxScene(x) && x.navigation) ?? game.scenes.find(x => !isSandboxScene(x));
   const lookers = game.users.filter(u => u.active && sbScenes.some(x => x.id === (u.isSelf ? canvas?.scene?.id : u.viewedScene)));
   if (away && lookers.length) {
     for (const u of lookers) { if (u.isSelf) await away.view(); else game.socket.emit("pullToScene", away.id, u.id); }
     await sleep(1500);
-    say(`Moved ${lookers.map(u => u.name).join(", ")} to view "${away.name}" while the old sandbox scenes are deleted.`);
+    say(`Moved ${lookers.map(u => u.name).join(", ")} to view "${away.name}" while the old sandbox scenes are binned.`);
   }
+  // an active sandbox scene: a campaign scene is made active first, so the campaign gets its date back (space.js, on
+  // the table GM's window) before the old scene stops being the sandbox's; deleting it used to do that
+  const activeSb = sbScenes.find(x => x.active);
+  if (activeSb && away) { await away.activate(); await sleep(600); say(`"${away.name}" made the active scene while the old sandbox is binned.`); }
+  // a fight on an old sandbox map is ended (a combat is the tracker's state, not a document of the world's)
   for (const c of game.combats.filter(c => sbScenes.some(s => s.id === c.scene?.id))) await c.delete();
   const lessons = game.journal.getName(LESSONS);
-  if (sbScenes.length) await Scene.deleteDocuments(sbScenes.map(s => s.id));
-  if (actors.length) await Actor.deleteDocuments(actors.map(x => x.id));
-  if (journals.length) await JournalEntry.deleteDocuments(journals.map(j => j.id));
-  say(`Deleted the old sandbox and tutorial: ${sbScenes.length} scene(s) (${sbScenes.map(s => s.name).join(", ") || "none"}), ${actors.length} actor(s) (${actors.map(x => x.name).join(", ") || "none"}), ${journals.length} journal(s).`);
-  if (unflagged.length) say(`Left in the sandbox folders, with no sandbox flag (a build deletes only flagged ones): ${unflagged.map(d => d.name).join(", ")}.`);
+  const by = "Sandbox setup build";
+  await binDocs(Scene, sbScenes, by);
+  await binDocs(Actor, actors, by);
+  await binDocs(JournalEntry, journals, by);
+  say(`Binned the old sandbox and tutorial (Build bin folders, names "(bin) ...", their flags kept in the bin flag): ${sbScenes.length} scene(s) (${sbScenes.map(s => s.name).join(", ") || "none"}), ${actors.length} actor(s) (${actors.map(x => x.name).join(", ") || "none"}), ${journals.length} journal(s).`);
+  if (unflagged.length) say(`Left in the sandbox folders, with no sandbox flag (a build bins only flagged ones): ${unflagged.map(d => d.name).join(", ")}.`);
   for (const f of game.folders.filter(f => f.name === "Tutorial" && ["Actor", "Scene"].includes(f.type))) {
     if (!f.contents?.length) await f.delete();
   }
   if (lessons) { await lessons.update({ folder: (await folder("JournalEntry")).id }); say(`Kept the lesson journal "${LESSONS}" as a rules cheat sheet (Journal > Sandbox).`); }
   const tf = game.folders.find(f => f.type === "JournalEntry" && f.name === "Tutorial");
   if (tf && !tf.contents?.length) await tf.delete();
-  // deleting an active sandbox scene gives the campaign its date back (space.js, maybe in another GM window);
+  // the campaign scene made active above gives the campaign its date back (space.js, maybe in another GM window);
   // let that finish, so it cannot write the old sandbox date onto the new helper journal
   for (let i = 0; i < 40 && game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked") && !isSandboxScene(game.scenes.active); i++) await sleep(250);
   await sleep(800);
   const strays = game.journal.filter(j => j.name === HELPER);
-  if (strays.length) await JournalEntry.deleteDocuments(strays.map(j => j.id));
+  if (strays.length) await binDocs(JournalEntry, strays, by);   // the space switch makes a fresh one by name
 
   // 2. the sandbox helper journal (GM only), holding the start date before any sandbox scene is active
   if (!game.journal.getName(CAMP_HELPER)) await JournalEntry.create({ name: CAMP_HELPER, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {} } } });

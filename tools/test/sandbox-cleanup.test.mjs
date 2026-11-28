@@ -63,7 +63,7 @@ function world({ party = null } = {}) {
   const scenes = Coll.from([doc("s1", "Hub", { flags: { tutorial: true } }), doc("s2", "Campaign road")]);
   const game = { users, actors, journal, scenes };
   const lc = (s) => String(s ?? "").trim().toLowerCase();
-  const f = new Function("game", "PARTY", "lc", "HELPER", "LESSONS", `${SRC.slice(start, end)}\nreturn { sandboxLeftovers, isCopy, realPCs };`);
+  const f = new Function("game", "PARTY", "lc", "HELPER", "LESSONS", `${SRC.slice(start, end)}\nreturn { sandboxLeftovers, isCopy, realPCs, binPatch, othersText };`);
   return { game, ...f(game, party, lc, HELPER, LESSONS) };
 }
 const ids = (list) => [...list].map((d) => d.id).sort();
@@ -101,14 +101,62 @@ test("the party from party.js counts as well as the owned sheets", () => {
   assert.deepEqual(ids(W.sandboxLeftovers([]).blocked), ["pc3"], "a PC played from the GM login, not in also, is still protected");
 });
 
-test("the build deletes actors only through sandboxLeftovers, and stops on a blocked one before any change", () => {
+test("another build's test pieces in the sandbox are named, and stop the build before any change", () => {
+  // 2026-11-28: token placement Build 2's test ran a build, which deleted NPC movement Build 2's "zz Movement test"
+  // scene (tutorial + movementTest) and its actor "zz Hand" (sandbox + movementTest)
+  const W = world();
+  W.game.scenes.push(doc("s3", "zz Movement test", { flags: { tutorial: true, movementTest: true } }));
+  W.game.actors.push(doc("hand", "zz Hand", { flags: { sandbox: true, movementTest: { by: "routines" } } }));
+  W.game.journal.push(doc("j10", "Lights test notes", { flags: { sandbox: true, lightsTest: true } }));
+  W.game.actors.push(doc("off", "A test actor outside the sandbox", { flags: { placementTest: true } }));
+  const L = W.sandboxLeftovers([]);
+  assert.deepEqual(L.others.map((o) => o.doc.id).sort(), ["hand", "j10", "s3"]);
+  assert.deepEqual(L.others.find((o) => o.doc.id === "hand").flags, ["movementTest"]);
+  assert.match(W.othersText(L.others), /zz Movement test.*movementTest/);
+  assert.match(W.othersText(L.others), /actor "zz Hand"/);
+  assert.equal(W.othersText([]), "");
+  const flagOff = W.sandboxLeftovers([]);
+  W.game.scenes.get("s3").flags.world.movementTest = false;               // a flag set false marks nothing
+  assert.ok(!W.sandboxLeftovers([]).others.some((o) => o.doc.id === "s3"));
+  assert.ok(flagOff.others.length === 3);
+});
+
+test("what is in the Build bin already is no leftover and no other build's piece", () => {
+  const W = world();
+  W.game.scenes.push(doc("s4", "(bin) zz Movement test", { flags: { tutorial: true, movementTest: true, buildBin: { name: "zz Movement test" } } }));
+  W.game.actors.get("sbh").flags.world.buildBin = { name: "Sandbox hireling" };
+  const L = W.sandboxLeftovers([]);
+  assert.ok(!ids(L.scenes).includes("s4") && !ids(L.actors).includes("sbh"));
+  assert.deepEqual(L.others, []);
+});
+
+test("a bin patch renames, files and strips the sandbox flags, and keeps them all in the bin flag", () => {
+  const W = world();
+  const s = W.game.scenes.get("s1");
+  s.navigation = true;
+  const p = W.binPatch(s, { by: "Sandbox setup build", at: "2026-11-28", folder: "binS" });
+  assert.equal(p.name, "(bin) Hub");
+  assert.equal(p.folder, "binS");
+  assert.equal(p.navigation, false);
+  assert.equal(p["flags.world.-=tutorial"], null, "a binned scene is no sandbox scene any more");
+  assert.deepEqual(p["flags.world.buildBin"], { name: "Hub", folder: null, by: "Sandbox setup build", at: "2026-11-28", navigation: true, world: { tutorial: true } });
+  const c = W.binPatch(W.game.actors.get("c1"), { by: "x", at: "d", folder: "binA" });
+  for (const k of ["tutorialCopy", "tutorialOf", "sandbox"]) assert.equal(c[`flags.world.-=${k}`], null);
+  assert.equal(c.navigation, undefined, "only a scene has navigation");
+  assert.equal(W.isCopy({ ...W.game.actors.get("c1"), flags: { world: {} }, getFlag() { return undefined; } }), false);
+});
+
+test("the build bins, never deletes: it goes through sandboxLeftovers and binDocs, and stops first on a blocked actor or another build's pieces", () => {
   const build = SRC.slice(SRC.indexOf('case "build": {'), SRC.indexOf("// 2. the sandbox helper journal"));
-  assert.match(build, /const \{ scenes: sbScenes, actors, journals, blocked, unflagged \} = sandboxLeftovers\(alsoIds\);/);
+  assert.match(build, /const \{ scenes: sbScenes, actors, journals, blocked, unflagged, others \} = sandboxLeftovers\(alsoIds\);/);
   const stop = build.indexOf("if (blocked.length) return `STOPPED before any change");
-  assert.ok(stop > 0, "a blocked actor stops the build");
-  for (const change of ["c.delete()", "Scene.deleteDocuments", "Actor.deleteDocuments", "JournalEntry.deleteDocuments"])
-    assert.ok(build.indexOf(change) > stop, `${change} comes after the stop`);
-  const all = [...SRC.matchAll(/Actor\.deleteDocuments\(([^)]*\))/g)].map((m) => m[1]);
-  assert.deepEqual(all, ["actors.map(x => x.id)"], "the one actor delete in sandbox.js is the build's flagged list");
+  const stop2 = build.indexOf("if (others.length) return `STOPPED before any change");
+  assert.ok(stop > 0 && stop2 > 0, "a blocked actor and another build's pieces stop the build");
+  const first = build.indexOf("binDocs(");
+  assert.ok(first > stop && first > stop2, "binning comes after both stops");
+  for (const del of ["Scene.deleteDocuments", "Actor.deleteDocuments", "JournalEntry.deleteDocuments"])
+    assert.ok(!build.includes(del), `the build has no ${del}`);
+  assert.doesNotMatch(SRC, /Actor\.deleteDocuments/, "sandbox.js deletes no actor anywhere");
+  assert.doesNotMatch(SRC, /Scene\.deleteDocuments/, "sandbox.js deletes no scene anywhere");
   assert.doesNotMatch(SRC, /folder\?\.id === \w+\?\.id/, "no folder match that undefined === undefined can pass");
 });

@@ -155,7 +155,10 @@ async function madeTest(a) {
 
 async function hubTest() {
   const P = window.__pt, out = {};
-  out.build = (await P.SS({ action: "build" })).split("\n").filter((l) => /Placed|Notice board|WARNING|STOPPED|Hub people/.test(l)).join("\n");
+  const raw = String(await P.SS({ action: "build" }) ?? "");
+  // a refusal (another build's test pieces in the sandbox, a player on) changes nothing: passed on as it came
+  if (/^(STOPPED|Refused)/.test(raw)) return { build: raw, error: "the sandbox build refused, nothing changed" };
+  out.build = raw.split("\n").filter((l) => /Placed|Notice board|WARNING|STOPPED|Hub people/.test(l)).join("\n");
   const hub = game.scenes.find((s) => s.getFlag("world", "tutorial") && s.getFlag("world", "sandboxFixed") === "hub") ?? game.scenes.find((s) => s.getFlag("world", "tutorial") && s.name === "The Old Toll Inn");
   if (!hub) return { ...out, error: "no hub after the build" };
   out.hub = hub.name;
