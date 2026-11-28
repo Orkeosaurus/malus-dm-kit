@@ -126,17 +126,33 @@ export function leftOf(offer, actorName) {
 
 const num = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 
+// A double on a test that is not an attack: Core p. 152, the optional rule "Criticals & Fumbles" on every Test, ON at
+// this table (Dustin, 2026-11-28; world setting wfrp4e.criticalsFumblesOnAllTests). The system marks such a double only
+// in its description (Astounding Success / Astounding Failure), never as result.critical or result.fumble, so it is read
+// from the dice the way the system's isCriticalFumble reads them. An attack (a result with a hit location) keeps the
+// system's own flags. Returns "critical", "fumble" or "".
+export function doubleOf(result) {
+  const r = result ?? {};
+  if (r.hitloc) return "";
+  const n = Number(r.roll), t = Number(r.target);
+  if (!Number.isFinite(n) || !Number.isFinite(t) || (r.roll ?? "") === "" || (r.target ?? "") === "") return "";
+  if ((n > t && n % 11 === 0) || n === 100 || n === 99) return "fumble";
+  if (n <= t && n % 11 === 0) return "critical";
+  return "";
+}
+
 // The fields of one rolled test: {src: "test", actor, skill, sl, success, critical, fumble, reroll, roll, target,
 // offer: {asked, line?, names?, everyone?, left?}}. result is the system's test.result; skill the skill or characteristic
-// rolled.
-export function rollFields({ actor, skill, result, reroll, offer }) {
+// rolled; allTests: the world counts doubles on every test (doubleOf).
+export function rollFields({ actor, skill, result, reroll, offer, allTests = false }) {
   const r = result ?? {};
   const outcome = String(r.outcome ?? "").toLowerCase();
+  const d = allTests ? doubleOf(r) : "";
   return {
     src: "test", actor: String(actor ?? ""), skill: String(skill ?? ""),
     sl: num(String(r.SL ?? "").replace(/^\+/, "")),
     success: outcome === "success" ? true : outcome === "failure" ? false : null,
-    critical: !!r.critical, fumble: !!r.fumble, reroll: !!reroll, roll: num(r.roll), target: num(r.target),
+    critical: !!r.critical || d === "critical", fumble: !!r.fumble || d === "fumble", reroll: !!reroll, roll: num(r.roll), target: num(r.target),
     offer: offer ? { asked: true, line: String(offer.line ?? ""), names: [...(offer.names ?? [])], everyone: !!offer.everyone,
       left: leftOf(offer, actor) } : { asked: false },
   };

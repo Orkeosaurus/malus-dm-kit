@@ -5,11 +5,17 @@ A table rule (marked "table rule") is Dustin's own ruling and overrides the book
 makes a new ruling at the table, the DM adds it here with the date. The rules clerk gets a copy
 automatically.
 
-## Optional rules (book rules this table switched on or off, Dustin, 2026-11-15 and 2026-11-27)
+## Optional rules (book rules this table switched on or off, Dustin, 2026-11-15, 2026-11-27 and 2026-11-28)
 - ON: Winds of Magic Channelling, Overcasting and Malignant Influences (Winds of Magic casting
   rules replace the Core ones; the Winds of Magic miscast tables are used).
 - ON: Up in Arms critical hits, Bleeding and Shields (the Up in Arms critical tables are used).
 - OFF: Group Advantage. Advantage stays with each character (Core rules).
+- ON (Dustin, 2026-11-28): Criticals and Fumbles on every Test (Core p. 152, "Options: Criticals &
+  Fumbles"). Outside an attack too, a test that succeeds on a double (11, 22, 33 ... 88) is a
+  Critical, an Astounding Success whatever its SL, and a test that fails on a double
+  (or a 99 or 100) is a Fumble, an Astounding Failure whatever its SL. Foundry's roll card says so.
+  In a fight an attack's double still works as Core pp. 159-160 say (a Critical Wound or the Oops!
+  table). The SL still decides an Opposed Test and counts toward an Extended Test.
 - ON (Dustin, 2026-11-27): Deathblow (Core p. 160). A character who kills a melee opponent in a
   single blow may move into the space it held and attack another opponent, if one is there; they
   may keep doing this as many times as their Weapon Skill Bonus, and never attack the same

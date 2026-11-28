@@ -141,6 +141,27 @@ test("a roll's fields: what the dice gave and the offer it answers (issue #54)",
   assert.deepEqual(fail.offer, { asked: false });
 });
 
+test("a double outside an attack counts when the world has Core p. 152's optional rule on (Dustin, 2026-11-28)", () => {
+  assert.equal(O.doubleOf({ roll: 33, target: 45 }), "critical");
+  assert.equal(O.doubleOf({ roll: 55, target: 45 }), "fumble");
+  assert.equal(O.doubleOf({ roll: 99, target: 120 }), "fumble");        // 99 and 100 always fumble, as the system has it
+  assert.equal(O.doubleOf({ roll: 100, target: 120 }), "fumble");
+  assert.equal(O.doubleOf({ roll: 34, target: 45 }), "");
+  assert.equal(O.doubleOf({ roll: 33, target: 45, hitloc: { description: "Body" } }), "");   // an attack: the system's flags
+  assert.equal(O.doubleOf({}), "");
+  const on = O.rollFields({ actor: MIRI, skill: "Perception", result: { roll: 33, target: 45, SL: "+1", outcome: "success",
+    description: "Astounding Success" }, offer: null, allTests: true });
+  assert.equal(on.critical, true);
+  assert.equal(on.fumble, false);
+  const off = O.rollFields({ actor: MIRI, skill: "Perception", result: { roll: 33, target: 45, SL: "+1", outcome: "success" }, offer: null });
+  assert.equal(off.critical, false);
+  const fum = O.rollFields({ actor: MIRI, skill: "Perception", result: { roll: 77, target: 45, SL: "-3", outcome: "failure" }, offer: null, allTests: true });
+  assert.equal(fum.fumble, true);
+  const atk = O.rollFields({ actor: MIRI, skill: "Melee (Basic)", result: { roll: 44, target: 45, SL: "+0", outcome: "success",
+    critical: "Critical", hitloc: { description: "Head" } }, offer: null, allTests: true });
+  assert.equal(atk.critical, true);
+});
+
 test("no offer for a roll the PC was not asked for, has already made, or of an attack", () => {
   const t = offers("> Test for Lambert: Perception\n> Test for Miri: Attack on Bandit 2");
   t[1].on = "Bandit 2";

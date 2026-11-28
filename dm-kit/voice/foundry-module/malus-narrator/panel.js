@@ -6,7 +6,7 @@ import { pcOf, pcNameOf, tutorialCopyOf, isPC } from "./party.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
-import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields } from "./offers.js";
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
 // What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
@@ -330,6 +330,9 @@ function skillOf(test) {
   return String(test.context?.title ?? test.item?.name ?? "").replace(/\s+-\s+.*$/, "").replace(/\s+test$/i, "").trim();
 }
 
+// Core p. 152's optional rule (doubles on every test) as the world has it (ON, Dustin 2026-11-28)
+const critsAll = () => { try { return !!game.settings.get("wfrp4e", "criticalsFumblesOnAllTests"); } catch (e) { return false; } };
+
 function describe(test) {
   const r = test.result ?? {};
   const name = test.actor?.name?.split(" ")[0] ?? "Someone";
@@ -340,8 +343,9 @@ function describe(test) {
   const pd = test.preData ?? test.data?.preData;
   const dk = Object.entries(game.wfrp4e?.config?.difficultyModifiers ?? {}).find(([, v]) => v === pd?.testDifficulty)?.[0];
   if (pd && (dk || pd.testModifier)) s += ` (set at ${DIFF_LABEL[dk] ?? "Challenging +0"}${pd.testModifier ? `, ${pd.testModifier > 0 ? "+" : ""}${pd.testModifier}` : ""})`;
-  if (r.critical) s += " Critical!";
-  if (r.fumble) s += " Fumble!";
+  const d = critsAll() ? doubleOf(r) : "";   // a double outside an attack: the system says so only in its description
+  if (r.critical || d === "critical") s += " Critical!";
+  if (r.fumble || d === "fumble") s += " Fumble!";
   if (r.damage !== undefined && r.outcome === "success") s += ` Damage ${r.damage}.`;
   if (r.hitloc?.description) s += ` Hit location: ${r.hitloc.description}.`;
   return s;
@@ -996,7 +1000,7 @@ export function initPanel() {
       const text = describe(test);
       let fields = {};
       try {   // what the dice gave, for the roll desk (roll_desk.py); without them the roll goes to the DM as before
-        fields = rollFields({ actor: test.actor.name, skill: skillOf(test), result: test.result, offer: offerOf(pending, text),
+        fields = rollFields({ actor: test.actor.name, skill: skillOf(test), result: test.result, offer: offerOf(pending, text), allTests: critsAll(),
           reroll: !!(test.context?.fortuneUsedReroll || test.context?.fortuneUsedAddSL || test.context?.reroll) });
       } catch (e) { console.warn("Malus DM | roll fields", e); }
       send(text, "roll", fields);
@@ -1006,7 +1010,8 @@ export function initPanel() {
   globalThis.MalusOffers = {
     build: "roll-offers 2026-11-20",
     rollDesk: "roll-desk 2026-11-25",   // the roll desk's fields (issue #54): what a roll of this text would send
-    fields: (actor, skill, result, text) => rollFields({ actor, skill, result, offer: offerOf(pending, text) }),
+    fields: (actor, skill, result, text) => rollFields({ actor, skill, result, offer: offerOf(pending, text), allTests: critsAll() }),
+    describe: (test) => describe(test),   // the line the DM gets for a roll (dm-kit/build-test/difficulty: a double outside a fight)
     pc: () => pc()?.name ?? null,
     feed: (e) => { trackPending(e); return globalThis.MalusOffers.buttons(); },
     buttons: () => [...(el?.querySelectorAll(".mdm-preset button") ?? [])].map((b) => b.textContent.trim()),

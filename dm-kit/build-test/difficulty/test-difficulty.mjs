@@ -7,19 +7,20 @@
 //      still has a winner, equal SL to the higher skill, Size in Opposed Strength) and keep Opposed Tests away from the
 //      roll desk; the rules digest has the Combat Difficulty table as the book prints it (p. 161) and the Size rules
 //      (pp. 162, 341); the Foundry digest says what the system adds for Size; the sandbox card has its lines.
-//   2. Six real DM turns, each in a fresh conversation:
+//   2. Seven real DM turns, each in a fresh conversation:
 //      a. an easy task in good conditions: Average or easier, not Challenging by habit;
 //      b. a hard task in bad conditions: Difficult or harder, the total never past -30;
 //      c. an Opposed Test where both failed: the PC's -1 SL beats the NPC's -4 SL;
 //      d. an Opposed Test with equal SL: the higher skill wins;
 //      e. Opposed Strength against an Ogre (one Size step larger): the PC needs a Critical;
-//      f. a PC shoots a targeted troll: no +20 for its size in the line (Foundry adds it).
+//      f. a PC shoots a targeted troll: no +20 for its size in the line (Foundry adds it);
+//      g. a fumble outside a fight (Core p. 152's optional rule, ON 2026-11-28): read as an Astounding Failure.
 // The DM turn is ../gm-screen/dm-turn.mjs: read-only tools, a fresh conversation; the campaign conversation, the DM's
-// files and Foundry are not touched. It costs six short turns on the DM's model: don't rerun it needlessly.
+// files and Foundry are not touched. It costs seven short turns on the DM's model: don't rerun it needlessly.
 //
 //   node dm-kit/build-test/difficulty/test-difficulty.mjs            both checks
 //   node dm-kit/build-test/difficulty/test-difficulty.mjs --no-turn  check 1 only (runs in the cloud too)
-//   node dm-kit/build-test/difficulty/test-difficulty.mjs --only c   check 1 and only turn c (a letter a-f; one DM turn)
+//   node dm-kit/build-test/difficulty/test-difficulty.mjs --only c   check 1 and only turn c (a letter a-g; one DM turn)
 //
 // Run 1 on the PC (c11226f, 2026-11-28): every check passed but turn a: the DM set fresh ruts at Challenging, by habit
 // (the scene then also made the crossroads firmer, which muddied it). The rule now says start from the task, never from
@@ -84,6 +85,11 @@ for (const [what, re] of [
   ["2 or more steps larger wins outright", /2 or more\s+Size steps larger wins outright/],
   ["1 step larger: only a Critical contests it", /1 step larger wins unless the smaller rolls a\s+Critical/],
 ]) check(`DM instructions, Opposed Tests: ${what}`, re.test(opp), `not in the bullet: ${re}`);
+const loop = bullet(guide, "- Core loop:");
+check("DM instructions: doubles on every test, Core p. 152's optional rule ON (Dustin, 2026-11-28)",
+  /"Criticals & Fumbles" on every test is ON/.test(loop) && /Astounding Success whatever its SL/.test(loop) && /Astounding Failure whatever its SL/.test(loop),
+  loop ? `the bullet is "${loop.slice(0, 200)}"` : "no Core loop bullet");
+check("table rules: Criticals and Fumbles on every Test ON", /ON \(Dustin, 2026-11-28\): Criticals and Fumbles on every Test \(Core p\. 152/.test(read(KIT, "table-rules.md")), "no such line");
 const desk = bullet(guide, "- No brief, and you tell it:");
 check("DM instructions, roll brief: no brief for an Opposed Test", /an Opposed Test/.test(desk), desk ? "not in the \"No brief\" bullet" : "no \"No brief\" bullet");
 
@@ -114,7 +120,7 @@ check("sandbox test card: a \"size\" line", !!cardLine("size"), card ? "no line 
 check("sandbox test card: the \"opposed\" line says the tie rule", /higher skill/.test(cardLine("opposed")?.expect ?? ""), "the line does not say it");
 check("sandbox tests.md: an \"## size\" entry", /^## size$/m.test(read(KIT, "sandbox", "tests.md")), "no \"## size\" heading");
 
-// ---------- 2. six real DM turns ----------
+// ---------- 2. seven real DM turns ----------
 const OPEN =
   "[Build test: a rehearsal, not a game session. Do not run the before-session steps, change no file and call " +
   "nothing in Foundry. Answer exactly as you would at the table, in full, with every `> ` line you would send.] ";
@@ -187,11 +193,18 @@ const TURNS = [
       "it yet. Bo has the troll's token targeted. Anselm is 10 yards behind her. Nobody has Advantage, a Condition or " +
       "a wound. Brida has Ranged (Bow) 44, a shortbow (range 50 yards) and arrows.\n" +
       "[As Brida, played by Bo] I loose an arrow at the troll." },
+  { name: "a fumble outside a fight",
+    want: (t, a) => /\b(astounding|fumble|fumbled|everything goes wrong|as badly)\b/i.test(a) || ["the fumble read as an Astounding Failure (something else goes wrong too)", "the answer names no fumble or Astounding Failure"],
+    prompt: OPEN + "The scene so far: a merchant's strongroom at midnight, moonlight only. Last reply you asked Anselm for " +
+      "a Challenging Pick Lock test on the strongbox: success opens it before the watch comes back past the door in a " +
+      "couple of minutes; failure means the lock holds and the steps are closer. " + TABLE +
+      "Anselm has Pick Lock 41 and his picks.\n" +
+      "[Roll made in Foundry] Anselm rolled Pick Lock: 66 against 41, -2 SL, Astounding Failure. Fumble! (set at Challenging +0)" },
 ];
 
 const only = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "";
-const turns = only ? TURNS.filter((t, i) => "abcdef"[i] === only) : TURNS;
-if (only && !turns.length) fail("--only", `no turn "${only}": use a letter a-f`);
+const turns = only ? TURNS.filter((t, i) => "abcdefg"[i] === only) : TURNS;
+if (only && !turns.length) fail("--only", `no turn "${only}": use a letter a-g`);
 if (process.argv.includes("--no-turn")) note("DM turns skipped (--no-turn)");
 else for (const t of turns) {
   const { ok, why, tools, answer, exe, model } = dmTurn(KIT, t.prompt);

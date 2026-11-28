@@ -17,7 +17,7 @@ The Golden Rule (p149): if a rule hurts the fun, change or ignore it. But failur
 - **Extended:** add up SL over several rolls until you hit a target. If the running total drops below 0, start over.
 - **Assistance (p. 155):** with the GM's leave; the one with the best chance rolls, +10 per helper. A helper needs at least 1 Advance in the skill and is normally adjacent. You can have at most (relevant characteristic Bonus) helpers. No help on resisting disease, poison, fear or hazards, or anything else the GM deems inappropriate.
 - **Doubles:** reroll = roll once more only; reverse = swap the digits (used for hit location).
-- **Optional:** tests above 100% get +1 SL per full 10 over. Doubles count as crit/fumble on every test.
+- **Optional:** tests above 100% get +1 SL per full 10 over (OFF). Doubles count as crit/fumble on every test (p152: a passed double is an Astounding Success, a failed one an Astounding Failure; ON at this table, Dustin 2026-11-28).
 
 ## 2. Character creation essentials (p24–44)
 

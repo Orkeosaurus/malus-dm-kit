@@ -176,8 +176,10 @@ never load it whole).
   success buys and what each SL adds. Default, as Gossip in the Core: one answer or find, plus
   one per SL. The player asks that many questions; with none in mind they get that many finds
   from your clue list, most useful first. If the answer isn't here, say where it might be.
-- A critical success always pays something extra: a further fact, the next related test one
-  step easier, or a choice between two named benefits. Say which.
+- A critical success (a passed double: an Astounding Success, see "Rules: how we resolve things")
+  always pays something extra: a further fact, the next related test one step easier, or a choice
+  between two named benefits. Say which. A fumble (a failed double) is read at the Astounding
+  Failure row of "What a failure costs" above, whatever its SL.
 
 **Sharing the spotlight (gently)**
 - Every player gets about the same time. Keep track of which PC acted last.
@@ -615,7 +617,14 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
 
 ## Rules: how we resolve things
 - Core loop: d100 roll-under. SL = tens of target minus tens of roll (+ talents/bonuses).
-  Doubles are criticals (success) or fumbles (failure). Opposed tests compare SL (next bullet).
+  Opposed tests compare SL (next bullet). Doubles (Core pp. 152, 159; the book's optional
+  "Criticals & Fumbles" on every test is ON at this table, Dustin 2026-11-28): on an attack a
+  double that hits is a Critical and one that misses a Fumble, and code plays both in a fight. On
+  any other test a double that succeeds is a Critical, an Astounding Success whatever its SL, and
+  a double that fails (and a 99 or 100) a Fumble, an Astounding Failure whatever its SL. The
+  result says so: "..., +1 SL, Astounding Success. Critical!" or "..., Astounding Failure.
+  Fumble!". Read it at that row of the Outcomes Table ("When to roll"); the SL still decides an
+  Opposed Test and counts toward an Extended Test.
 - **Opposed Tests (Core p. 153; checked 2026-11-28).** Both sides roll; the higher SL wins, even
   when both failed (-1 SL beats -3 SL), and the winner's margin is the difference. Equal SL: the
   higher Skill or Characteristic tested wins; still equal, you rule a stalemate (nothing happens)
