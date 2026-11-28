@@ -9,7 +9,7 @@ metadata:
 **Effects Build 2: PASSED and LIVE at 812e90f (2026-11-28)**, thread "Build effects Build 2" (Dustin: "work on
 the open ones", "you might want to consult the winds of magic book", "go"). Brief
 `project-files/briefs/effects-you-can-see.md` ("### Build 2" and "### Build 2, after the first PC run").
-Thread not closed: ask Dustin first ([[thread-resolve-rule]]).
+Thread closed on his word ("yes", 2026-11-28).
 
 - Colours from Core pp. 230-232 and Winds of Magic: **Ulgu is GREY**, Hysh white (ColorMatrix filter on a coloured
   circle). Both read right on screen in both PC runs.
