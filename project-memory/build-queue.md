@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in, what is still to build or still owes a PC step, and what is designed but not queued (compacted 2026-11-28; every step has a GitHub issue)
 metadata:
   type: project
-  modified: 2026-11-28T05:52:47.392Z
+  modified: 2026-11-28T07:10:21.497Z
 ---
 
 **Rule:** one build at a time on the shared files (bridge.py, panel.js, combat.js, scene-maker.js, dm-helper.js,
@@ -29,6 +29,9 @@ build he did not place goes at the END.
 8. Weapon ranges on the map #81 (Dustin, 2026-11-28 1:59 AM ET, "recc" to "at the end, after food and water"):
    one build; brief briefs/weapon-ranges.md; installs Range Finder 1.0.3; new narrator module files only, none of
    the shared files ([[weapon-ranges-design]]).
+9. Fallen to Chaos #82 (Dustin, 2026-11-28 2:10 AM ET: "q it"): queued at the END, after #81 (he named no
+   place); two builds (1 the fall, 2 the hook); brief briefs/fallen-to-chaos.md; shares do.js, dm-helper.js,
+   party.js, fight.js, dm-kit/CLAUDE.md; its PC step runs on sandbox copies only ([[fallen-pc-design]]).
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night
 (ready-for-human); #43 his look at the 25 "not sure" music tracks; #45 branching timeline (brief ready);

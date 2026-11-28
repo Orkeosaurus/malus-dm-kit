@@ -78,4 +78,4 @@
 - WEAPON RANGES ON THE MAP (don't re-ask): spec #81, brief READY (briefs/weapon-ranges.md), nine answers "recc" 11-28, QUEUED last after #80, not built. See weapon-ranges-design.md, weapon-ranges-modules.md
 - ENGAGED STATUS (Dustin 11-27 "yes" to design): the Engaged record is already live (#24 B1); design adds the visible status, ranged rules, outnumbering; round 1 asked, no brief yet. See engaged-status-design.md
 - FOOD AND WATER (don't re-ask): thirteen answers "recc" 11-27 (HALF a gallon of water a day); spec #80, brief READY (food-and-water.md), QUEUED after #77, not built. See food-water-design.md
-- FALLEN TO CHAOS (don't re-ask): a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183); fifteen answers "recc" 11-28; spec #82, brief READY (briefs/fallen-to-chaos.md), NOT queued. See fallen-pc-design.md, fallen-pc-facts.md
+- FALLEN TO CHAOS (don't re-ask): a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183); fifteen answers "recc" 11-28; spec #82, brief READY (briefs/fallen-to-chaos.md), QUEUED last after #81 (his "q it" 11-28), not built. See fallen-pc-design.md, fallen-pc-facts.md
