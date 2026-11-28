@@ -4,7 +4,7 @@
 // digest. Now code rolls a fall from its yards ("> Damage: <token>, fall of N yards[, landed +S SL]", fight.js).
 //   1. The files: the DM's guide ("Leaping and falling" in "Rules: how we resolve things", and "When to roll" sends a
 //      fall there), the rules digest, the sandbox test card and tests.md, and fight.js reading the line.
-//   2. Foundry, in the sandbox only (fight-engine's set-up: the hub, a sandbox copy and a Core "Human" cast as "Test
+//   2. Foundry, after a world backup (tools/world-cli/pc.mjs), in the sandbox only (fight-engine's set-up: the hub, a sandbox copy and a Core "Human" cast as "Test
 //      Bandit"; the engine quiet, so no DM turn): Strong Legs and Catfall as the system has them (does a roll with no
 //      dialog leave them out?), then falls on the Bandit with a Core Leather Jack on: a fixed 8 with and without
 //      "falling" (armour counts only without), a fall of 1 yard and of 2 yards landed +0 SL (1d10 + 3 rolled in the open,
@@ -90,6 +90,13 @@ async function foundry() {
   const L = await import(pathToFileURL(path.join(KIT, "build-test", "fight-engine", "fight-lib.mjs")).href);
   const { sleep, ev, inPage, ready, campaign, setupFight, backToStart } = L;
   const { prevScene } = await ready();
+  // the world backed up before anything in it changes (as npc-movement/test-movement.mjs does)
+  try {
+    const pcm = path.join(process.cwd(), "tools", "world-cli", "pc.mjs");
+    if (!fs.existsSync(pcm)) throw new Error("run this from the clone's top folder (tools/world-cli/pc.mjs not found)");
+    const bk = (await import(pathToFileURL(pcm).href)).backupWorld();
+    check(!!bk?.path, `2. world backed up before the test changes anything: ${bk?.path} (${bk?.files} files)`, bk);
+  } catch (e) { fail("2. world backup", e.message); return; }
   const before = await campaign();
 
   // Strong Legs and Catfall as the system has them: their effects' scripts, and whether one runs by itself on a roll
