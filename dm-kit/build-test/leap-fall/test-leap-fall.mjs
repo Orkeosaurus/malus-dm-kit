@@ -21,6 +21,9 @@
 //   node dm-kit/build-test/leap-fall/test-leap-fall.mjs --no-turn              checks 1 and 2 (no DM usage)
 //   node dm-kit/build-test/leap-fall/test-leap-fall.mjs --no-foundry --only d  check 1 and only turn d (a letter a-e)
 //   --keep                                                                    no sandbox reset after check 2
+// PC step 2026-11-28 at 57566c1: all checks PASSED, both runs. Turn d's roll was 38 against 61, which is +3 SL by the
+// tens (Core p. 152), not the +2 the line said; now 43 against 61. The fall of 4 yards rolled a 1, so a fall's Critical
+// Wound at 0 Wounds was not seen that run (2f only looks when the Bandit reaches 0).
 // Run from the clone's top folder with no player in the game, after the push is in and the Gamemaster window reloaded.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed. The DM's answers are printed whole: read them for
 // Rule Zero (nothing said, done, chosen or felt by a PC), which no pattern can judge.
@@ -238,7 +241,7 @@ const TURNS = [
   { name: "the landing test passed at +2 SL", tests: 0, falls: 1, yards: 4, landed: 2,
     prompt: OPEN + "The scene so far: the top of a town wall at night; soft turf four yards below. " + ANSELM +
       "Ann said Anselm jumps down off the wall, and you called an Average (+20) Athletics Test for him to land well.\n" +
-      "[Roll made in Foundry] Anselm rolled Athletics: 38 against 61, +2 SL, Success. (set at Average +20)" },
+      "[Roll made in Foundry] Anselm rolled Athletics: 43 against 61, +2 SL, Success. (set at Average +20)" },
   { name: "a rotten floor gives way, 3 yards", tests: 0, falls: 1, yards: 3, landed: null,
     prompt: OPEN + "The scene so far: the loft of an old barn, by day. The rotten boards Anselm is standing on give way under " +
       "him without warning: he drops three yards onto the hard-packed earth floor below. He did not mean to jump. " + ANSELM +
