@@ -1,17 +1,17 @@
 # Brief: square grids back on the maps
 
-Status: **DRAFT, NOT READY TO BUILD.** Round 1 (seven questions, each with a recommended answer) was put to
-Dustin 2026-11-28, about 2:15 AM ET. He has not answered. Everything under "Decisions" is the recommended
-answer, written down so the brief is ready when he says "recc"; an answer of his that differs replaces it.
-Do not build from this file while this line says DRAFT.
+Status: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions (2026-11-28, 2:13 AM ET), so
+every answer under "Decisions" is his decision: do not re-ask. Spec issue: #83.
 Thread: "Put square grids back on maps" (design, Fable at high effort, 2026-11-28).
 Asked by Dustin 2026-11-28, 1:59 AM ET: "turn the map back into squares". Asked whether he meant every map
 or one, he answered "grid".
 Build: an Opus cloud thread at medium effort, then the PC step (workflow rules 1, 5, 8 and 9: the build
 follows the mattpocock-skills "implement" skill's steps).
-It changes a standing rule: "Maps are gridless, at 2 yards per 100 px" (Dustin, 2026-11-12) becomes
-"Maps have a square grid, 2 yards a square". The project instructions and project memory change only when
-he has answered.
+It changes a standing rule: "Maps are gridless, at 2 yards per 100 px" (Dustin, 2026-11-12) is replaced by
+"Maps have a square grid, 2 yards a square; journey maps, town maps and the GM screen have none" (Dustin,
+2026-11-28). Project memory holds the new rule; the coordinator changes the project instructions.
+Queue: next in line after the builds already in flight, ahead of world timeline Build 2 (decision 7). It
+changes `scene-maker.js`, `dm-helper.js` and `dm-kit/CLAUDE.md`, which only one build at a time may hold.
 
 ## Goal
 
@@ -59,7 +59,7 @@ stay as they are.
 - **Engaged** (`npc-rules.js`, reach 2 yards between token edges): a foe in a neighbouring square, a
   diagonal one too, has no gap, so it is in reach exactly as now.
 
-## Decisions (recommended answers, waiting for Dustin)
+## Decisions (Dustin, 2026-11-28, "recc" to all seven)
 
 1. **Which maps.** Every map tokens stand and fight on: ready battle maps, rooms and yards the DM builds,
    dungeons, caves, villages and other made places, the sandbox's maps, adventure maps (Night of Blood).
@@ -76,7 +76,8 @@ stay as they are.
 6. **The DM's own moves.** People the DM places, NPCs that walk and hirelings that follow all end on a
    square; Walk and Run are counted in squares. Furniture and props stay where they fit.
 7. **Queue.** Next in line, ahead of world timeline Build 2, player tastes (#77), food and water (#80)
-   and weapon ranges (#81).
+   and weapon ranges (#81). (Fallen to Chaos, #82, was queued at the end three minutes earlier, so it is
+   behind this build too.)
 
 ## How it works
 
@@ -195,4 +196,4 @@ The reply to Dustin says what was checked and shows two of the screenshots, so h
 
 - Weapon ranges keeps his nine answers; its brief is gone over for squares before it is built.
 - Engaged works the same.
-- The DM still speaks in yards (not yet told: say it when the answers are confirmed).
+- The DM still speaks in yards.
