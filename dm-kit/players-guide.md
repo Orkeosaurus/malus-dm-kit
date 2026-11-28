@@ -5,7 +5,8 @@ for, the table's own rules, and the Warhammer Fantasy Roleplay rules worth knowi
 fight. No story in here: nothing about the campaign, its people or its secrets.
 
 Page numbers are the WFRP 4th edition Core Rulebook unless a line says otherwise. Written
-2026-11-28 from what is live at the table that day.
+2026-11-28 from what is live at the table that day. In Foundry it is the "Players' guide" journal
+(Journal tab, folder "Handouts"), one page a part.
 
 ## The short version
 
@@ -189,6 +190,7 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   - A paper pinned on a map (a notice board, a bill on a door) is a marker anyone can open. Opening it
     is your character reading it.
 - **The Journal tab** holds:
+  - "Players' guide": this guide, one page a part.
   - "Handouts": your papers.
   - "Recaps": the story so far, one page a session.
   - "People you've met": everyone the party knows, with what the party has learned about them.
@@ -332,8 +334,9 @@ What goes wrong on a failure comes from what you tried and the scene (time lost,
 up), never a Condition the rules don't give.
 
 ### Opposed Tests (Core p. 153)
-- Both sides roll; the higher SL wins. On a tie the higher skill wins; if still tied, nothing happens
-  or both roll again.
+- Both sides roll; the higher SL wins, even when both failed (-1 SL beats -3 SL). On a tie the
+  higher skill wins; if still tied, nothing happens or both roll again (the DM says which). In a
+  fight a full tie goes to the defender: the blow does not land.
 - The winner's margin is the difference in SL.
 - With no Difficulty named, an Opposed Test is Challenging (+0).
 - Every melee attack is an Opposed Test: your Melee against their defence.
@@ -357,8 +360,10 @@ running total ever drops below 0, you start again from nothing.
   when you are the one defending: the other side takes a Critical Wound. A *failed* combat roll on a
   double is a Fumble: roll on the Oops! table. Blackpowder weapons that fumble on an even double
   misfire and blow up in your hand.
-- **Outside a fight** this table counts doubles too: a successful double always pays something extra,
-  a failed one goes wrong in some way.
+- **Outside a fight too** (an optional rule this table plays, Core p. 152): a test that succeeds on a
+  double (11, 22 ... 88) is an Astounding Success whatever its SL, and one that fails on a double, or
+  on a 99 or 100, is an Astounding Failure. Foundry's roll card says so. The SL still decides an
+  Opposed Test and counts toward an Extended Test.
 
 ### Fortune, Fate, Resolve and Resilience (Core pp. 170-172)
 - **Fortune** (your pool equals your Fate; back every session). Spend a point to:

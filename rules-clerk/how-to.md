@@ -56,6 +56,8 @@ Source line for an answer from here: `Source: table how-to`.
 ## Handouts and journals
 - A handout opens on your screen by itself. Find it again in the Journal tab of the right sidebar, folder
   "Handouts". Session recaps are in "Recaps".
+- "Players' guide" (Journal tab, folder "Handouts") is the whole guide to playing at this table: talking to
+  the DM, the commands, rolling, fights, the table's rules and the rules worth knowing, one page a part.
 - "People you've met" (Journal tab) lists the people your party knows, with what you know of them.
 - "Party ledger" (Journal tab) lists what the party has promised, owes, is owed and keeps somewhere, as the party
   knows it. The DM keeps it up to date; ask the DM to add or settle something.

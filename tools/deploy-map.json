@@ -8,6 +8,12 @@
       "why": "The DM Helper and Scene Maker world macros load these from the world folder. No link: Start Malus copies the world folder for its backups and prunes old ones with a recursive delete. sandbox.js is the Sandbox setup macro's code. sandbox-check.js is the Sandbox check macro's (test sandbox Build 2, #36). world-sheets.json is read by the Malus Narrator module's travel.js (region travel); token-pictures.json by its looks.js (token art for known characters); timeline.json by its world.js (the world timeline: GM material, never shown to players). placement.js and placement-roles.json are the Scene Maker's placement engine and its roles (token placement, 2026-11-26)."
     },
     {
+      "from": "dm-kit",
+      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\dm-helper",
+      "files": ["players-guide.md"],
+      "why": "The players' guide (2026-11-28). The Malus Narrator module's guide.js reads it on the table GM's window and keeps the 'Players' guide' journal (Handouts folder, every player can read it) in step with it, one page per part. Edit the repo file, never the journal: a hand edit seen by an open GM window is put back from the file."
+    },
+    {
       "from": "dm-kit/sandbox/start",
       "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\dm-helper\\sandbox",
       "make": true,

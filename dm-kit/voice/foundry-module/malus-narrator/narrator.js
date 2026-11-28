@@ -77,6 +77,8 @@ Hooks.once("ready", async () => {
   try { (await import("./opening.js")).initOpening(); } catch (e) { console.error("Malus DM | session opening failed to load", e); }
   try { (await import("./looks.js")).initLooks(); } catch (e) { console.error("Malus DM | token looks failed to load", e); }
   try { (await import("./people.js")).initPeople(); } catch (e) { console.error("Malus DM | people failed to load", e); }
+  // the players' guide as a journal every player can read, kept in step with dm-kit/players-guide.md (2026-11-28)
+  try { (await import("./guide.js")).initGuide(); } catch (e) { console.error("Malus DM | players' guide failed to load", e); }
   try { (await import("./rules.js")).initRules(); } catch (e) { console.error("Malus DM | rules clerk failed to load", e); }
   try { (await import("./bug.js")).initBug(); } catch (e) { console.error("Malus DM | bug command failed to load", e); }
   try { (await import("./health.js")).initHealth(); } catch (e) { console.error("Malus DM | health failed to load", e); }

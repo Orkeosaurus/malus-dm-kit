@@ -3,7 +3,7 @@ name: world-roll-tables
 description: The 226 roll tables in the Malus world (read 2026-11-28), which the DM's tools roll, which nobody rolls, and how to read the list again
 metadata:
   type: project
-  modified: 2026-11-28T10:11:13.460Z
+  modified: 2026-11-28T10:39:54.373Z
 ---
 
 Read from the PC on 2026-11-28 (game off): `node tools/world-change.mjs read table.list limit=1000` and
@@ -25,6 +25,10 @@ Animosity and Nemesis Traits; Reckoning Table (rolled between adventures, Dwarf 
 Encounters, Underground Tunnel Conditions, Instability Risk, Dwarf name tables; WoM Random Grimoire, Scroll,
 Potion Spoilage, Brewing Disasters, Arcane Marks, Familiar Personality; Stinking Drunk; the Sea of Claws voyage
 tables (Quick Voyage, Shipboard Events, Port Stay Events, weather, Available Cargo); Middenball.
+
+**The 170 expansion tables, read against their books 11-28:** 14 the DM's tools roll, 7 Foundry rolls, 26 are
+for making characters, 102 a rule in play calls for and nothing can roll (the DM has no chat box, so `/table`
+is out; brief #87 adds a `table` action and an index), 21 belong to one spell, item, creature or adventure.
 
 **Book tables not in Foundry:** Gazetteer of Reikland (Death on the Reik Companion p. 75), the Status table "We
 don't serve your kind" (GM Screen booklet p. 15), Trade Rumours and Exposure (DotR Companion).
