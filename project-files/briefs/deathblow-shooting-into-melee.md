@@ -44,3 +44,10 @@ No player in the game, sandbox only, after the push is in and the GM windows rel
 
 The real-fight checks of both rules, with the DM and the fight desk in the loop, are groups in the future fight test,
 issue #79.
+
+## Result (2026-11-28)
+
+PASSED and LIVE. `test-fight.mjs` 58 of 58 at d723487 (fight.js has not changed since), `test-table-rules.mjs` 37 of 37
+at 7fc7557. On the way: the Scene Maker walks a token cast in sight in from a way in, and that walk went on playing in
+the Gamemaster's window after the test had moved the token, so the engine saw the shooting range elsewhere. The test
+now casts hidden, puts each token down with no animation and checks the engine's own view (`MalusFight.ask("look")`).
