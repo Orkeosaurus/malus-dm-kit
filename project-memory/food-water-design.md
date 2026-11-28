@@ -1,16 +1,16 @@
 ---
 name: food-water-design
-description: Design of food and water tracking (thirst and starvation, Core p. 181), DONE 2026-11-27 - Dustin's thirteen answers, the brief and spec issue #80, book facts, system effects, module verdicts; NOT built, not queued
+description: Design of food and water tracking (thirst and starvation, Core p. 181), DONE 2026-11-27 - Dustin's thirteen answers, the brief and spec issue #80, system effects, module verdicts; NOT built, not queued
 metadata:
   type: project
-  modified: 2026-11-27T13:16:01.874Z
+  modified: 2026-11-28T04:15:47.569Z
 ---
 
 Design thread "Track food and water for players" (2026-11-27, Fable). Dustin: "test thirst and starvation. maybe
 add a tracker to help players know when they need to eat and drink." Brief READY TO BUILD:
-`project-files/briefs/food-and-water.md`; spec issue **#80** (ready-for-agent). NOT built; NOT queued (asked him
-where it goes). It reverses the video-findings brief's "no ration counter" for food and water only. The brief
-holds the book table, the design and eighteen PC checks: read it, not the books.
+`project-files/briefs/food-and-water.md` (main, 23a65c5); spec issue **#80** (ready-for-agent). NOT built; NOT
+queued (asked him where it goes). It reverses the video-findings brief's "no ration counter" for food and water
+only. The brief holds the book table, the design and eighteen PC checks: read it, not the books.
 
 **Dustin's answers (2026-11-27, "recc" to round 1 at 11:09 PM ET and round 2 at 11:14 PM ET; don't re-ask):**
 1. Our own build in the DM Helper day engine with the system's four effects; no module.
@@ -40,5 +40,7 @@ days or calls the test. Never tried in Malus: PC check 1.
 Survival 1.0.1 (LoboWerewolf): needs its own calendar, not Calendaria: SKIP. Simple Nutrition 5e, FIT, Food and
 Water Tracker, Burger Time: dnd5e only. Ration Expiration Date, Cooking Pot, Expedition Tracker, Sundry: no
 food tracking. foundryvtt.com is blocked from the container; the web-fetch agent reads it.
+
+**Memory tip:** a memory file changed with a shell command is not saved to shared memory; use Write or Edit.
 
 Related: [[dm-helper-clocks-and-wages]], [[lights-burn-design]], [[module-vetting]], [[build-queue]]
