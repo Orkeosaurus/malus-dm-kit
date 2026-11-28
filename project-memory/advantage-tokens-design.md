@@ -1,6 +1,6 @@
 ---
 name: advantage-tokens-design
-description: Advantage tokens on the map (design 2026-11-28): Dustin's five answers ("recc"), brief READY briefs/advantage-tokens.md, spec #86, at the end of the queue after #85 unless he places it, not built
+description: Advantage tokens on the map (design 2026-11-28): Dustin's five answers ("recc"), brief READY briefs/advantage-tokens.md, spec #86, QUEUED at the end after #85 (his choice), not built
 metadata:
   type: project
   modified: 2026-11-28T10:26:44.488Z
@@ -21,8 +21,8 @@ today, the code seams and the PC step.
 4. The cap stays the system's 10.
 5. Each fighter's count also on the turn-order banner (combat.js drawBanner).
 
-**Queue:** asked by a card 2026-11-28 (recommended: at the end, after #85); until he answers it is at the end by
-the queue's own rule ([[build-queue]]).
+**Queue (Dustin, card, 2026-11-28 5:27 AM ET): "At the end, after Engaged #85".** Don't re-ask ([[build-queue]]).
+He was asked whether to resolve the design thread; no answer yet.
 
 **Told, not asked:** what Advantage is by the book; Group Advantage stays OFF (his choice 2026-11-15).
 
