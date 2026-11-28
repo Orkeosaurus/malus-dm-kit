@@ -24,6 +24,9 @@ The coordinator was told 2026-11-28 to change the project instructions' "Maps ar
 Told, not asked: weapon ranges #81 keeps his nine answers and its brief is gone over for squares after this build;
 Engaged works the same; the DM still speaks in yards.
 
+**Reach on squares (brief part G, added 11-28 on a note from the Engaged design thread):** on a square scene in
+reach = a neighbouring square, corners included; gridless keeps 2 yd. This build does it, so the Engaged build skips it.
+
 **Key facts (detail in the brief):** WFRP4e 10.1.2 system.json default grid is square, 2 yd, diagonals 4
 (ALTERNATING_1). Foundry 14.370 pads gridless and square scenes the same way, so switching `grid.type` moves nothing.
 Ready maps kept their pack's pixel square size (50 to 256 px) and line look; only the type was changed.
