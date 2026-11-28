@@ -56,8 +56,14 @@ stay as they are.
   catalogue has 61 battle, 12 region and 4 town maps.
 - **Weapon ranges (#81, queued, not built)** was written for gridless maps. Its brief already carries a
   "Recheck before building" note that points here. None of Dustin's nine answers there depends on the grid.
-- **Engaged** (`npc-rules.js`, reach 2 yards between token edges): a foe in a neighbouring square, a
-  diagonal one too, has no gap, so it is in reach exactly as now.
+- **Reach and Engaged** (`npc-rules.js`, `inReach`: the gap between token edges is at most `REACH_YARDS`
+  (2) + 0.05). A foe in a neighbouring square, a diagonal one too, has no gap, so it is in reach as now.
+  But with 2-yard squares a foe with ONE EMPTY SQUARE between has a gap of exactly 2 yards and counts as
+  in reach too: on a grid that makes reach two squares, which nobody meant (the code's own comment says
+  "one square"). Found by the "Automate the Engaged status in melee" design thread, 2026-11-28. Everything
+  that asks `inReach` or `MalusNPC.engagedWith` leans on it: who is still Engaged after one step back,
+  when a Disengage or Flee is demanded, the "left a foe's reach" fact, the turn sheet's reach words,
+  Deathblow's "another foe in reach", Shooting into Melee's list. Part G fixes it in this build.
 
 ## Decisions (Dustin, 2026-11-28, "recc" to all seven)
 
@@ -119,7 +125,7 @@ A Scene Maker action (the build names it; `squares` here) with `{dry: true}` and
 - NPC movement counts yards moved from the straight pixel distance (`npc.js`, about lines 216 and 662). On
   a square map it takes Foundry's own measure of the move (the `moveToken` hook's movement, or
   `measureMovementPath`), so the DM's "moved 8 yd of Walk 8" is the number the player's ruler shows.
-  Reach and Engaged stay edge to edge, as now.
+  Reach is part G.
 
 ### D. The diagonal rule
 
@@ -138,11 +144,22 @@ in place of their constants; `npc-rules.js` keeps its default for tests.
 copy of the project instructions in `project-files/workflow-rules/project-instructions.md` changes when
 the coordinator has changed the real ones. Old briefs are history and stay as written.
 
+### G. Reach on squares
+
+On a square scene, in reach means a neighbouring square, corners included: the gap between the two
+tokens' edges is under half a square. That holds for a token of any size. On a gridless scene reach stays
+2 yards between edges, as now. `inReach` takes the scene's grid (type and square size) from its callers
+in `npc.js`, which already hand it the scene's scale; `REACH_YARDS` stays for gridless. Nothing else in
+the Engaged record changes. The Engaged status design (`briefs/engaged-status.md`, part 1) asks for the
+same rule and skips it when it finds it done; Dustin was told this reading in that thread and in this one
+("a foe in a neighbouring square is in reach").
+
 ## Out of scope
 
 - Journey maps, town maps, the GM screen. Hex grids. Rescaling any map or changing its art.
 - Weapon ranges (#81): its own brief and build, after this one.
-- The Engaged status design, fights, lights, vision and fog: none of them change.
+- The Engaged status itself (its own design and build); only reach on squares (part G) is here.
+- Fights, lights, vision and fog: none of them change.
 - Snapping furniture, props, tiles, lights or walls.
 - Stopping a player from holding Shift to drop a token off the squares: Foundry allows it, and so do we.
 
@@ -150,7 +167,7 @@ the coordinator has changed the real ones. Old briefs are history and stay as wr
 
 - `dm-kit/foundry/scene-maker.js` (shared: one build at a time), `dm-kit/foundry/placement.js`,
   `dm-kit/foundry/sandbox.js` (snapshot only), `dm-kit/foundry/dm-helper.js` (shared).
-- `dm-kit/voice/foundry-module/malus-narrator/npc.js`, `watch.js`, `log.js`.
+- `dm-kit/voice/foundry-module/malus-narrator/npc.js`, `npc-rules.js` (reach), `watch.js`, `log.js`.
 - `dm-kit/CLAUDE.md` (shared), `dm-kit/foundry/MAP-CONVENTIONS.md`.
 - Tests: `tools/test/placement.test.mjs`, `tools/test/scene-maker-place.test.mjs`, a new
   `dm-kit/build-test/square-grid/` for the PC step.
@@ -172,6 +189,10 @@ script):
 3. The pass, on mock scenes: `dry` changes nothing; a run moves each token to a free square and records
    the old state; `undo` puts grid and tokens back exactly.
 
+3a. Reach (`npc-rules.js` tests): on a square scene a foe in a neighbouring square and in a corner square
+   is in reach, a foe with one empty square between is not, for one-square and two-square tokens; on a
+   gridless scene 2 yards between edges is in reach and 2.2 is not, as today.
+
 **On the PC, no player in the game, after a world backup:**
 
 4. First, three things read from Foundry before anything is changed: `core.gridDiagonals`; what
@@ -186,6 +207,9 @@ script):
    wall or on each other.
 8. An NPC walks a route: it ends on a square, and the yards it reports match Foundry's ruler for the same
    path. Two straight squares and two diagonal ones measure 10 yards (2 + 2 + 2 + 4).
+8a. In a sandbox fight an NPC that has attacked a PC is Engaged with it; the PC steps back one square
+   (one empty square between them) and `MalusNPC.engagedWith` no longer lists it, and the DM gets the
+   "left a foe's reach" fact.
 9. A journey map and the GM screen are still gridless.
 10. `squares {undo: true}` on one test scene puts its grid and tokens back; run the pass on it again.
 11. The sandbox: `reset`, then every sandbox token is still on a square.
@@ -195,5 +219,6 @@ The reply to Dustin says what was checked and shows two of the screenshots, so h
 ## Readings told to Dustin, not asked
 
 - Weapon ranges keeps his nine answers; its brief is gone over for squares before it is built.
-- Engaged works the same.
+- Engaged works the same: a foe in a neighbouring square is in reach (so reach on squares is one square,
+  part G).
 - The DM still speaks in yards.
