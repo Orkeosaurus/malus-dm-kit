@@ -77,3 +77,4 @@
 - ENGAGED STATUS #85: icon by code, no bow shots while Engaged, outnumbering by code. See engaged-status-design.md
 - ADVANTAGE TOKENS ON THE MAP #86: chips over each fighter, a `> Do: advantage` line, no typing it in. See advantage-tokens-design.md
 - GM GUIDE REREAD #87 (next after #83): 14 answers "recc" 11-28; questions 15-17 asked, NOT answered. See gm-guide-reread.md, world-roll-tables.md
+- PLAYERS' GUIDE (11-28): dm-kit/players-guide.md + "Players' guide" journal kept from it by code (edit the file, never the journal); PC step running. See players-guide.md
