@@ -4,7 +4,7 @@ Status: READY TO BUILD. Dustin answered "recc" to all fourteen questions (2026-1
 so answers 1 to 14 under "Decisions" are his decisions: do not re-ask. Three more questions came out
 of the expansion tables review he asked for at 5:27 AM ET ("review the expansion modules tables as
 well"): 15 to 17 are asked and NOT yet answered; see "Decisions" for what the build does if they
-still are. Queued next after the square grid build, #83 (decision 14). Spec issue: to be filed.
+still are. Queued next after the square grid build, #83 (decision 14). Spec issue: #87.
 Thread: "Review the core GM guide and tables" (design, Fable, 2026-11-28).
 Asked by Dustin 2026-11-28: "is the DM using the provided tables to generate content", "review the
 gm guide in the core rulebook", then "the big thing is for the DM to reread the gm guide" and "the
