@@ -1,6 +1,6 @@
 ---
 name: npc-state-movement-design
-description: NPC state and real movement (#24): Dustin's words, all sixteen answers "recc"; Build 1 PASSED and LIVE at d7d5cf2 (2026-11-27); Build 2 not started
+description: NPC state and real movement (#24): Dustin's words, all sixteen answers "recc"; Build 1 PASSED and LIVE at d7d5cf2 (2026-11-27); Build 2 PASSED and LIVE at 8d05179 (2026-11-28)
 metadata:
   type: project
   modified: 2026-11-20T10:16:14.974Z
@@ -13,7 +13,7 @@ resolved 2026-11-20 on Dustin's "ok"; spec issue #24; the coordinator was asked 
 to track what they're currently doing and their next logical actions within the rules of the game. They need to
 be actually moved in game, not just teleported."
 
-**Build 1 PASSED its PC step and is LIVE (main d7d5cf2, run 4, 2026-11-27).** Brief `project-files/briefs/npc-state-movement.md` (its "Choices made in the build" and "The PC step" sections). Open note: the bridge's Move line on the Gamemaster window walked the long way and was finished by a plain move ("moved"), look in Build 2. Build 2 not started.
+**Build 1 PASSED its PC step and is LIVE (main d7d5cf2, run 4, 2026-11-27).** Brief `project-files/briefs/npc-state-movement.md` (its "Choices made in the build" and "The PC step" sections). Open note: the bridge's Move line on the Gamemaster window walked the long way and was finished by a plain move ("moved"), looked at in Build 2 (run 5 showed every walk "there" with no plain move). Build 2 PASSED and LIVE at 8d05179 (2026-11-28): [[npc-build-2-state]].
 Build order (his Q9): token placement Build 1, then fights by code, then this.
 
 **Round 1, "recc" to all nine (4:42 AM ET). Don't re-ask:**

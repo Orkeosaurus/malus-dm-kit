@@ -1,27 +1,31 @@
 ---
 name: npc-build-2-state
-description: Build state of #24 NPC state and movement Build 2 (routines, hirelings who follow, people who left) - built and reviewed 2026-11-27, on branch claude/project-thread-586kqj, waiting for the PC slot
+description: NPC state and movement Build 2 (issue 24) (routines, hirelings who follow, people who left) PASSED on the PC 2026-11-28 at 8d05179 and is LIVE on main; test scene and zz Hand await Dustin's OK for --cleanup
 metadata:
   type: project
-  modified: 2026-11-27T08:53:42.949Z
+  modified: 2026-11-28T05:19:54.289Z
 ---
 
 Thread "NPC state and movement Build 2" (coordinator started it 2026-11-27 on Dustin's "work on the open ones").
-Brief: project-files/briefs/npc-state-movement.md "Build 2", with a "Choices made in the build (Build 2)" section.
-Design: [[npc-state-movement-design]]; Build 1: [[npc-build-state]].
+Brief: project-files/briefs/npc-state-movement.md "Build 2" (its "Choices made in the build (Build 2)" section has
+the PC runs). Design: [[npc-state-movement-design]]; Build 1: [[npc-build-state]].
 
-**State 2026-11-27 ~09:00 UTC:** three commits on branch `claude/project-thread-586kqj` (rebased on main d30aac4),
-NOT on main yet: the coordinator holds the PC one build at a time (Effects Build 2 first, then this one) and said
-"keep your work on the branch until I say go". On go: `git pull --rebase origin main`, rerun the cloud checks,
-`git push origin HEAD:main`, then the PC step at once: deploy, reload-gm.mjs, `test-movement.mjs` then
-`dm-kit/build-test/npc-movement/test-routines.mjs` (needs the "zz Movement test" scene that test-movement opens).
+**Status 2026-11-28 ~05:20 UTC:** PASSED and LIVE. Run 5 at 8d05179: `test-routines.mjs` passed every check (follow,
+yard and back in 10.9 s, beat ~24 s apart, pause hold, hireling follows / waits / resumes, fight stops routines,
+timed step 2.1 yd with its digest line, Away list and Last known, bridge Move, roster at the bridge);
+`test-movement.mjs` full pass at 5ba3452 the same night. Runs 1-4 failed on test measurement and the follow back in.
 
 **What it adds:** routines.js (follow, beat, timed step "at 23:00 to <place>[, then <doing>]", stop; a fight stops
-them; failed walks retried 15 s later, beat/timed given up after 3), hireling follows its employer (computed,
-`stay` flag), people who left (`dmHelperPeople`, status "Away", cast "Last known:", `people {op: list|forget|clear}`),
-roster age "Set 2 days ago.", quiet `> Move:` answers, walk notes in /health `npcWalks` for Build 1's
-"moved 60.3 yards" note (likely the hub's 64 px wall shift, which token placement Build 2 fixes).
+them; failed walks retried 15 s later, or at once for a follow whose target moved on; beat/timed given up after 3),
+hireling follows its employer, people who left (`dmHelperPeople`, status "Away", cast "Last known:", `people
+{op: list|forget|clear}`), roster age, quiet `> Move:` answers, /health `npcWalks`, `routineWalks`, `routineBusy`,
+`code` (stamps: routines.js `BUILD`, health, npc, page). Found and fixed Build 1's roster never reaching the bridge.
 
-**Found and fixed:** Build 1's roster post never reached the bridge (playersScene called with no args);
-`playersSceneNow()` fixes it; bridge GET /roster peeks at it.
-Code review (9 findings) all fixed, incl. Foundry's nested flag merge (writeState sends "-=" keys).
+**Learned on the PC:** Foundry serves module files with `Cache-Control: no-cache` + ETag (so a reload re-asks; a
+kept old copy is unlikely). WFRP4e's "Add Basic Skills?" dialog hangs the hidden login when an npc is created with
+no items: make test actors from a Core stat block. reload.js now also fetches the module's files with
+cache "reload" before reloading (8d05179; its own reload proved by a follow-up reload-gm run, see brief).
+
+**Left in the world:** test scene "zz Movement test" and actor zz Hand, until Dustin OKs
+`test-movement.mjs --cleanup` and `test-routines.mjs --cleanup`. Thread stays open until he says (never resolve
+it yourself, [[thread-resolve-rule]]).
