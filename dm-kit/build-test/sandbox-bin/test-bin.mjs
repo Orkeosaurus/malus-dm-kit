@@ -155,6 +155,20 @@ const s1 = await inPage(snap);
 const same = (a, b) => ["scenes", "actors", "journals"].every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
 check("nothing changed by the refusal (every scene, actor and journal, by id and name)", same(s0, s1));
 
+// the pieces the build binned before the ownership fix (PC step 2, 2026-11-28) are still their players': made GM only,
+// the old owners kept in the bin flag, as a build now bins
+const tidy = await inPage(async () => {
+  const out = [];
+  for (const k of ["actors", "journal", "scenes"]) for (const d of game[k].filter((x) => x.getFlag("world", "buildBin")?.by === "Sandbox setup build" && !x.getFlag("world", "buildBin").ownership)) {
+    const own = { ...(d.ownership ?? {}) };
+    const p = { "ownership.default": 0, "flags.world.buildBin.ownership": own };
+    for (const u of Object.keys(own)) if (u !== "default") p[`ownership.-=${u}`] = null;
+    await d.update(p); out.push(d.name);
+  }
+  return out;
+});
+info("earlier binned pieces made GM only", tidy.join(", ") || "none");
+
 // 2. the piece binned (its build's clean-up): the build goes ahead, binning the old sandbox
 info("the piece's clean-up", await inPage(binPiece, { id: pieceId, by: "sandbox bin test" }));
 const dry = await inPage(() => window.__sbb.SB({ action: "build", dry: true }));
