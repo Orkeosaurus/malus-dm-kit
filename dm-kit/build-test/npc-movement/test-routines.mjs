@@ -107,14 +107,33 @@ async function prepare(a) {
   // a rerun starts clean: this test's own people are taken off the test scene
   const old = s.tokens.filter((t) => /^zz (Walker|Shadow|Hand)$/.test(t.name)).map((t) => t.id);
   if (old.length) await s.deleteEmbeddedDocuments("Token", old);
-  // the hireling's own actor: linked, as the DM Helper's hire makes them
+  // the hireling's own actor: linked, as the DM Helper's hire makes them. Made from the Core "Human" stat block, never
+  // from nothing: WFRP4e asks "Add Basic Skills?" for an NPC made with no items, and nobody answers on the hidden login
+  // (the first PC step hung on it, 2026-11-28). A guard answers that dialog "No" should it come up all the same.
   let hand = game.actors.find((x) => x.name === "zz Hand" && x.getFlag("world", "movementTest"));
   if (!hand) {
-    const folder = game.folders.find((f) => f.type === "Actor" && f.name === "Sandbox cast") ?? null;
-    hand = await Actor.create({ name: "zz Hand", type: "npc", folder: folder?.id ?? null, prototypeToken: { actorLink: true, name: "zz Hand" },
-      flags: { world: { movementTest: true, sandbox: true } } });
+    const guard = setInterval(() => {
+      for (const el of document.querySelectorAll(".application.dialog, .dialog, dialog")) {
+        if (/basic skills/i.test(el.textContent ?? "")) el.querySelector('button[data-action="no"], button[data-button="no"]')?.click();
+      }
+    }, 250);
+    try {
+      const folder = game.folders.find((f) => f.type === "Actor" && f.name === "Sandbox cast") ?? null;
+      let doc = null;
+      for (const pack of game.packs.filter((p) => p.documentName === "Actor" && /^wfrp4e-core\./.test(p.collection))) {
+        const e = (await pack.getIndex()).find((x) => x.name === "Human");
+        if (e) { doc = await pack.getDocument(e._id); break; }
+      }
+      if (!doc) return { error: "no Core \"Human\" stat block in the wfrp4e-core packs, for zz Hand" };
+      const data = game.actors.fromCompendium(doc);
+      Object.assign(data, { name: "zz Hand", folder: folder?.id ?? null });
+      data.prototypeToken = { ...(data.prototypeToken ?? {}), actorLink: true, name: "zz Hand" };
+      data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { movementTest: true, sandbox: true } });
+      hand = await Actor.create(data, { skipSpecialisationChoice: true });
+    } finally { clearInterval(guard); }
   }
   out.hand = hand?.id ?? null;
+  if (!hand) return { error: "zz Hand was not made", ...out };
   out.cast = await P.SM({ action: "cast", place: a.T, who: [
     { name: "Human", label: "zz Walker", at: "behind the bar", hidden: false, side: "neutral", appears: true },
     { name: "Human", label: "zz Shadow", at: "the table by the hearth", hidden: false, side: "neutral", appears: true },
@@ -314,12 +333,13 @@ if (!env.deployed.routines) process.exit(1);
 info("the routines walk on", `${env.table}'s window (the table GM)`);
 
 const was = env.active && env.active.name !== T ? env.active.id : null;
-const S = await inPage(prepare, { T });
-if (S.error) { console.log(`FAIL  ${S.error}`); process.exit(1); }
-info("the test's people", S.cast);
-const base = { T, copy: S.copy, first: S.first, where: S.where };
 let hiredId = null;
+// from here a failure or a hang still runs tidy (the players' scene and the pause put back)
 try {
+  const S = await inPage(prepare, { T });
+  if (S.error) throw new Error(S.error);
+  info("the test's people", S.cast);
+  const base = { T, copy: S.copy, first: S.first, where: S.where };
   // 1. follow
   const F = await inPage(follow, base, 120000);
   check(`> NPC: zz Shadow, follows ${S.first} names the PC copy's token`, F.line === "ok" && F.routine?.kind === "follow" && F.routine?.who === S.copy.id, `${F.line}; ${JSON.stringify(F.routine)}`);
@@ -397,8 +417,11 @@ try {
     check("\"Who is here\" reaches the bridge for the test scene (Build 1 never posted it)", ro.sceneName === T && (ro.lines?.length ?? 0) > 0, `${ro.sceneName}: ${(ro.lines ?? []).slice(0, 3).join(" | ")}`);
     await bridge("/digest", { mode: "tutorial", clear: true });
   }
+} catch (e) {
+  check("the test ran to its end", false, e.message);
 } finally {
-  info("tidy", (await inPage(tidy, { T, id: hiredId, paused: env.paused, was })).join("\n"));
+  try { info("tidy", (await inPage(tidy, { T, id: hiredId, paused: env.paused, was })).join("\n")); }
+  catch (e) { check("tidy (the players' scene and the pause put back)", false, `${e.message}: put "${env.active?.name}" back by hand`); }
 }
 
 console.log(`INFO  the test actor zz Hand stays for a look; after Dustin's OK: node dm-kit/build-test/npc-movement/test-routines.mjs --cleanup`);
