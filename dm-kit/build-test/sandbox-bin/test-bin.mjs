@@ -69,7 +69,7 @@ function snap() {
   const rows = (coll) => coll.map((d) => [d.id, d.name]);
   return { scenes: rows(game.scenes), actors: rows(game.actors), journals: rows(game.journal),
     campaignActors: game.actors.filter((a) => !sb(a)).map((a) => a.id).sort(),
-    pcs: game.actors.filter((a) => a.type === "character" && !a.getFlag("world", "tutorialCopy")).map((a) => [a.id, h(JSON.stringify(a.toObject().system))]),
+    pcs: game.actors.filter((a) => a.type === "character" && !a.getFlag("world", "tutorialCopy") && !a.getFlag("world", "buildBin")).map((a) => [a.id, h(JSON.stringify(a.toObject().system))]),
     campaignTime: camp ? Number(camp.t) : game.time.worldTime, active: game.scenes.active?.name ?? null };
 }
 // Made from the Core "Human" stat block, never from nothing: WFRP4e asks "Add Basic Skills?" for an NPC made with no
@@ -180,6 +180,9 @@ const bad = await inPage(binnedState, would);
 check(`every old sandbox piece binned as World CLI bins (${would.scenes.length} scenes, ${would.actors.length} actors, ${would.journals.length} journals)`, !bad.length, bad.slice(0, 8).join(" | "));
 const fresh = await inPage(newSandbox);
 check("a fresh sandbox made: hub, copies, helper journal", !!fresh.hub && fresh.copies.length > 0 && fresh.helper, JSON.stringify(fresh));
+check("the new copies are the real PCs' alone (no copy of a binned copy)", fresh.copies.every((n) => !/^\(bin\)/.test(n)), fresh.copies.join(", "));
+const seen = await inPage((ids) => ids.map((id) => game.actors.get(id)).filter((a) => a && game.users.some((u) => !u.isGM && a.testUserPermission(u, "LIMITED"))).map((a) => a.name), would.actors);
+check("no player can see an actor this build binned", !seen.length, seen.join(", "));
 const lostCamp = before.campaignActors.filter((id) => !after.campaignActors.includes(id));
 check("the campaign's actors all still there, not in the bin", !lostCamp.length, lostCamp.join(", "));
 check("the real PCs' sheets unchanged", JSON.stringify(before.pcs) === JSON.stringify(after.pcs));

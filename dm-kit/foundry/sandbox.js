@@ -84,14 +84,16 @@ const firstWord = s => String(s ?? "").trim().split(/\s+/)[0];
 // the real PCs: the party as Foundry knows it (party.js), plus the ones remembered from also
 function realPCs(alsoIds = []) {
   const isPC = PARTY?.isPC ?? (x => x.type === "character" && game.users.some(u => !u.isGM && x.testUserPermission(u, "OWNER")));
-  const list = game.actors.filter(x => x.type === "character" && !isCopy(x) && isPC(x));
-  for (const id of alsoIds) { const x = game.actors.get(id); if (x && !isCopy(x) && !list.includes(x)) list.push(x); }
+  // a binned actor (an old copy in the Build bin, flag buildBin) is never a PC: the second PC step of the bin fix
+  // (2026-11-28) copied the three binned copies, still their players', as "(bin) (Tutorial)"
+  const list = game.actors.filter(x => x.type === "character" && !isCopy(x) && !x.getFlag?.("world", "buildBin") && isPC(x));
+  for (const id of alsoIds) { const x = game.actors.get(id); if (x && !isCopy(x) && !x.getFlag?.("world", "buildBin") && !list.includes(x)) list.push(x); }
   // players' own PCs first, in user order: "the first PC" is the first player's
   const order = x => { const i = game.users.contents.findIndex(u => !u.isGM && u.character?.id === x.id); return i < 0 ? 999 : i; };
   return list.sort((p, q) => order(p) - order(q) || p.name.localeCompare(q.name));
 }
 function findActorNamed(n) {
-  const all = game.actors.filter(x => x.type === "character" && !isCopy(x));
+  const all = game.actors.filter(x => x.type === "character" && !isCopy(x) && !x.getFlag?.("world", "buildBin"));
   return all.find(x => lc(x.name) === lc(n)) ?? all.find(x => firstWord(x.name).toLowerCase() === firstWord(n).toLowerCase()) ?? null;
 }
 
@@ -115,7 +117,9 @@ const ownedByPlayer = x => game.users.some(u => !u.isGM && !!x.testUserPermissio
 // deleted NPC movement Build 2's test scene and actor. So a build that finds one stops before any change and names
 // them: that build's own clean-up bins them (its --cleanup), then the sandbox build can run.
 const TEST_FLAG = /^[a-z][A-Za-z0-9]*Test$/;
-const binned = d => !!d?.getFlag?.("world", "buildBin");
+// (a bin flag outside the Build bin folder is no bin: on 2026-11-28 three copies of binned copies were made in the
+// Sandbox folder with the flag copied over; the next build bins them like any other leftover)
+const binned = d => !!d?.getFlag?.("world", "buildBin") && d?.folder?.name === "Build bin";
 const testFlags = d => Object.keys(d?.flags?.world ?? {}).filter(k => TEST_FLAG.test(k) && !!d.flags.world[k]);
 function sandboxLeftovers(alsoIds = []) {
   const flagged = d => SB_ACTOR_FLAGS.some(k => !!d.getFlag?.("world", k));
@@ -137,7 +141,8 @@ const othersText = others => others.map(o => `${o.kind} "${o.doc.name}" (${o.doc
 // a document to the Build bin, as World CLI bins (tools/world-cli/runner.mjs): renamed "(bin) <name>", in the
 // "Build bin" folder, flag buildBin {name, folder, by, at} (+ navigation for a scene), so World CLI's unbin puts its
 // name and folder back. Its world flags go into buildBin.world and come off it, so that nothing reads a binned
-// scene, copy or journal as the sandbox's any more (the next build, reset, the space switch, the panel).
+// scene, copy or journal as the sandbox's any more (the next build, reset, the space switch, the panel); its owners go
+// into buildBin.ownership and it is the GM's alone while binned.
 function binPatch(d, { by, at, folder }) {
   const world = { ...(d.flags?.world ?? {}) };
   delete world.buildBin;
@@ -147,6 +152,11 @@ function binPatch(d, { by, at, folder }) {
   const p = { name: `(bin) ${d.name}`, folder, "flags.world.buildBin": flag };
   if ("navigation" in d) p.navigation = false;
   for (const k of Object.keys(world)) p[`flags.world.-=${k}`] = null;
+  // GM only while in the bin, so no player sees "(bin) ..." in their lists; the old owners are kept in the flag
+  const own = { ...(d.ownership ?? {}) };
+  flag.ownership = own;
+  p["ownership.default"] = 0;
+  for (const k of Object.keys(own)) if (k !== "default") p[`ownership.-=${k}`] = null;
   return p;
 }
 // ---------- end of what a build may delete ----------
@@ -173,6 +183,7 @@ async function makeCopy(real, keepId = null) {
   d.prototypeToken = { ...(d.prototypeToken ?? {}), name: d.name, actorLink: true };
   d.flags = { ...(d.flags ?? {}), world: { ...(d.flags?.world ?? {}), tutorialCopy: true, tutorialOf: real.id, sandbox: true } };
   delete d.flags.world.malusLight;          // the real PC's carried light burns on the campaign's clock: a copy starts with none
+  delete d.flags.world.buildBin;            // a copy is never in the bin
   return Actor.create(d, { keepId: true });
 }
 async function matchReal(copy) {

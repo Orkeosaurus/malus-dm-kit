@@ -121,11 +121,30 @@ test("another build's test pieces in the sandbox are named, and stop the build b
   assert.ok(flagOff.others.length === 3);
 });
 
+test("a binned copy, still owned by its player, is no real PC and no name for also (PC step 2, 2026-11-28)", () => {
+  const W = world();
+  const c = W.game.actors.get("c1");
+  c.flags.world = { buildBin: { name: "First (Tutorial)", world: { tutorialCopy: true, tutorialOf: "pc1", sandbox: true } } };
+  c.name = "(bin) First (Tutorial)";
+  assert.ok(!W.realPCs([]).includes(c), "a binned copy is not copied again");
+  assert.ok(!W.realPCs(["c1"]).includes(c), "not even when remembered from also");
+  assert.ok(W.realPCs([]).some((x) => x.id === "pc1"), "the real PC still is");
+});
+
+test("a copy never carries a bin flag", () => {
+  assert.match(SRC.slice(SRC.indexOf("async function makeCopy"), SRC.indexOf("async function matchReal")), /delete d\.flags\.world\.buildBin;/);
+});
+
 test("what is in the Build bin already is no leftover and no other build's piece", () => {
   const W = world();
-  W.game.scenes.push(doc("s4", "(bin) zz Movement test", { flags: { tutorial: true, movementTest: true, buildBin: { name: "zz Movement test" } } }));
+  W.game.scenes.push(doc("s4", "(bin) zz Movement test", { folder: "Build bin", flags: { tutorial: true, movementTest: true, buildBin: { name: "zz Movement test" } } }));
   W.game.actors.get("sbh").flags.world.buildBin = { name: "Sandbox hireling" };
+  W.game.actors.get("sbh").folder = { name: "Build bin" };
+  // a copy of a binned copy, made by the first fixed build: the bin flag came along, but it sits in the Sandbox folder
+  W.game.actors.push(doc("bogus", "(bin) (Tutorial)", { type: "character", folder: "Sandbox", owners: ["u1"],
+    flags: { tutorialCopy: true, tutorialOf: "c1", sandbox: true, buildBin: { name: "First (Tutorial)" } } }));
   const L = W.sandboxLeftovers([]);
+  assert.ok(ids(L.actors).includes("bogus"), "a bin flag outside the Build bin folder is binned with the rest");
   assert.ok(!ids(L.scenes).includes("s4") && !ids(L.actors).includes("sbh"));
   assert.deepEqual(L.others, []);
 });
@@ -139,10 +158,15 @@ test("a bin patch renames, files and strips the sandbox flags, and keeps them al
   assert.equal(p.folder, "binS");
   assert.equal(p.navigation, false);
   assert.equal(p["flags.world.-=tutorial"], null, "a binned scene is no sandbox scene any more");
-  assert.deepEqual(p["flags.world.buildBin"], { name: "Hub", folder: null, by: "Sandbox setup build", at: "2026-11-28", navigation: true, world: { tutorial: true } });
+  assert.deepEqual(p["flags.world.buildBin"], { name: "Hub", folder: null, by: "Sandbox setup build", at: "2026-11-28", navigation: true, world: { tutorial: true }, ownership: {} });
   const c = W.binPatch(W.game.actors.get("c1"), { by: "x", at: "d", folder: "binA" });
   for (const k of ["tutorialCopy", "tutorialOf", "sandbox"]) assert.equal(c[`flags.world.-=${k}`], null);
   assert.equal(c.navigation, undefined, "only a scene has navigation");
+  W.game.actors.get("c1").ownership = { default: 0, u1: 3, gm: 3 };
+  const o = W.binPatch(W.game.actors.get("c1"), { by: "x", at: "d", folder: "binA" });
+  assert.equal(o["ownership.default"], 0);
+  assert.equal(o["ownership.-=u1"], null, "the player loses sight of a binned copy");
+  assert.deepEqual(o["flags.world.buildBin"].ownership, { default: 0, u1: 3, gm: 3 }, "the old owners are kept");
   assert.equal(W.isCopy({ ...W.game.actors.get("c1"), flags: { world: {} }, getFlag() { return undefined; } }), false);
 });
 
