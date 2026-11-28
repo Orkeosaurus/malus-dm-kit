@@ -2,7 +2,7 @@
 
 Status: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions (2026-11-27, 11:08 PM
 ET) and to all eight round 2 questions (2026-11-28, 2:06 AM ET), so every answer under "Decisions" is
-his decision: do not re-ask. Not queued: Dustin says when it is built. Spec issue: #82.
+his decision: do not re-ask. Queued at the end of the build queue, after #81 (Dustin, 2026-11-28, 2:10 AM ET: "q it"). Spec issue: #82.
 Thread: "Turn fully corrupted PCs into NPCs" (design, Fable, 2026-11-27).
 Asked by Dustin 2026-11-27: "test corrupted players becoming a corrupted npc. could be a plot hook.
 Rules say a fully corrupted player then makes a new player character."
