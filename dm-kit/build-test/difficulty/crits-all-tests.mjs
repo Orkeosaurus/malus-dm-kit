@@ -14,6 +14,8 @@
 // own row; the panel's reading of those results (offers.js doubleOf) agrees, and where this window already runs the new
 // module files the line the DM gets (panel.js describe, through MalusOffers.describe) adds "Critical!" / "Fumble!".
 // A world setting reaches every open window at once: no reload is needed.
+// Run 1 on the PC (154631c, 2026-11-28): all checks passed and the setting is ON; the live line was not checked (the hidden
+// login ran older module files). After its next reload, --check covers it and changes nothing.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
 import path from "node:path";
@@ -61,7 +63,9 @@ if (!ONLY_CHECK && s.value !== want) {
 
 // three set dice on one PC's Intelligence test: a passed double, a failed double, a passed roll that is no double
 const PROBE = `(async () => {
-  const a = game.actors.find((x) => x.type === "character" && x.hasPlayerOwner) ?? game.actors.find((x) => x.type === "character");
+  // a PC that is not in the bin (run 1 took "(bin) Gundrik (Tutorial)": harmless, set dice and no card, but not meant)
+  const pcs = game.actors.filter((x) => x.type === "character" && !/^\(bin\)/i.test(x.name));
+  const a = pcs.find((x) => x.hasPlayerOwner) ?? pcs[0];
   if (!a) return { error: "no character actor" };
   const run = async (roll) => {
     const t = await a.setupCharacteristic("int", { skipDialog: true, fields: { difficulty: "challenging", modifier: 0 } });
