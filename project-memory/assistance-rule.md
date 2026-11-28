@@ -27,6 +27,6 @@ the DM's next mark or reset).
 four DM turns (helper joins -> best chance rolls +10; helper with no Advance; silent PC never counted; help to resist
 poison refused). Costs four DM turns: don't rerun needlessly.
 
-**Status: PASSED and LIVE 2026-11-28** (PC steps at e0a2fda: all four turns; at a8121a8: `--only c` with the new "who acts stays" check). Seen in turn a (not this rule's): the DM gave a PC a small thought ("Anselm knows where he means to start"), a Rule Zero slip under the existing rule. Thread left open for Dustin's word on resolving.
+**Status: PASSED and LIVE 2026-11-28** (PC steps at e0a2fda: all four turns; at a8121a8: `--only c` with the new "who acts stays" check). Seen in turn a (not this rule's): the DM gave a PC a small thought ("Anselm knows where he means to start"), a Rule Zero slip under the existing rule. Thread resolved on his "yes" 2026-11-28.
 
 Related: [[dm-helper-clocks-and-wages]], [[failed-tests-no-prone]], [[pc-step]], [[sandbox-design]]
