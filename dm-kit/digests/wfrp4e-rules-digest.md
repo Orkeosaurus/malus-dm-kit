@@ -109,8 +109,8 @@ The Golden Rule (p149): if a rule hurts the fun, change or ignore it. But failur
 - **Flee:** the foe gets +1 Advantage and a free unopposed +20 attack. If you're hit, make a Cool test or gain Broken (+1 per −SL).
 - **Sprint:** Action, Average Athletics, Run + SL extra yards.
 - **Climb:** half rate on easy surfaces, or Average Climb for M+SL extra yards.
-- **Leap:** M feet free. Average Athletics with a run-up (Challenging without) adds +1 foot per SL.
-- **Falling:** 1d10 + 3 per yard, minus TB (not AP). If Wounds lost exceed TB, you're Prone. A deliberate jump allows Average Athletics: −1 yard, −1 more per SL.
+- **Leap:** M feet with no test. Farther: Average Athletics with a run-up of at least M yards (Challenging without); a pass adds +1 foot per SL, 6 inches at +0 SL. Strong Legs (p. 146) adds its level to the SL.
+- **Falling:** 1d10 + 3 per yard, minus TB (not AP). If Wounds lost exceed TB, you're Prone. A deliberate jump allows Average Athletics: −1 yard, −1 more per SL; at 0 yards or less, no Damage. Catfall (p. 134) gives the same test on any fall. In play: `> Damage: <token>, fall of N yards[, landed +S SL]` (code rolls it).
 - **Pursuit:** the GM sets a Distance of 1–8. Each round both sides test (Athletics/Ride/Drive). Compare the lowest pursued SL with the highest pursuer SL and adjust Distance by the difference. At 0 they're caught (the pursued may sacrifice their slowest). At 10+ they escape. A higher Move gives +1 SL per point of difference.
 
 ## 4. Conditions (p167–169)

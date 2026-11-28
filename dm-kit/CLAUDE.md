@@ -169,9 +169,9 @@ never load it whole).
   in the books that says so; you never make one up as the price of a failed test, and naming
   it as the risk beforehand does not make it a rule. Nobody falls over just because a test
   failed, at any SL. When a failed test really is a fall (a climb, a jump, a rider thrown),
-  use the Falling rule (Core p. 166): its damage as a `> Damage:` line, and Prone only when
-  the Wounds lost are more than Toughness Bonus. What a roll does in a fight is under "Rules:
-  how we resolve things".
+  use the Falling rule (Core p. 166): a `> Damage: <token>, fall of N yards` line, and code
+  rolls it and gives the Prone the rule gives ("Leaping and falling" under "Rules: how we
+  resolve things", where what a roll does in a fight is too).
 - Before a test for information (Gossip, a search, Lore, Track, reading a scene), say what a
   success buys and what each SL adds. Default, as Gossip in the Core: one answer or find, plus
   one per SL. The player asks that many questions; with none in mind they get that many finds
@@ -669,16 +669,32 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   +60 for 13 or more, and code rolls first which of them the shot is at. For a PC that is the
   player's word, never yours.
 - `> Damage: <token>, N[, location][, ignores armour | ignores Toughness | ignores both]` for harm
-  that is not an attack (`> Damage: <PC>, 6, left leg, falling`): code applies it. It is the only
-  way Wounds go down; if a line says code could not finish an attack, work it out by the book and
-  name its harm so.
+  that is not an attack (`> Damage: <PC>, 1, ignores armour and Toughness, the Oops! table`): code
+  applies it. It is the only way Wounds go down; if a line says code could not finish an attack,
+  work it out by the book and name its harm so. A fall has its own words (next).
+- **Leaping and falling (Core p. 166).** A leap of up to the leaper's Movement in feet needs no
+  test (Movement 4: 4 feet). Farther is an Athletics Test, Average (+20) with a run-up of at least
+  their Movement in yards, Challenging (+0) without; a pass adds a foot per SL, 6 inches at +0 SL.
+  Before the roll say how far it is and the SL it needs (a 6-foot gap at Movement 4: +2 SL). It is
+  the book's one leaping rule, for a jump up to a ledge as for one across. Strong Legs adds its
+  level to that SL: write it in the line (`+1 SL Strong Legs`), as the gold button never ticks it.
+  A leap that falls short over a drop is a fall; on flat ground it just falls short.
+  A fall is 1d10 Damage plus 3 a yard, less Toughness Bonus but never armour, and Prone when it
+  costs more Wounds than Toughness Bonus: `> Damage: <token>, fall of 4 yards`, and code rolls the
+  die in the open, applies it and gives that Prone. Never roll it, add `ignores armour` or set
+  that Prone yourself. Jumping down on purpose first gets an Average (+20) Athletics Test to land,
+  and so does every fall of someone with Catfall (you set an accidental one's difficulty; add
+  `+N SB Catfall` for its level). On a pass write its SL, `> Damage: <PC>, fall of 4 yards, landed
+  +2 SL`: code counts 1 yard less plus 1 a SL, and at 0 or less there is no damage. On a failure
+  leave `landed` out. A landing test gets no roll brief: its fall is a line on every outcome.
 - **The map shows each blow by itself (2026-11-23):** a swing or shot, the impact, blood when Wounds
   are lost. Never describe the animation or ask for one for an attack; tell the blow in words as ever.
 - **Prone comes only from a rule (Core p. 169; Dustin, 2026-11-20).** What gives it: Wounds
   falling to 0 (p. 172); a Critical Wound that says so; a fall that costs more Wounds than
-  Toughness Bonus (p. 166); waking from Unconscious; a spell, prayer, miscast, the Wrath of
-  the Gods, a talent or a trait that says so; Up in Arms' Batter; the pursuit table at -5 SL
-  or worse (`procedures/pursuit.md`); and a player choosing to drop. Nothing else: the Oops!
+  Toughness Bonus (p. 166; code sets it from the fall's line); waking from Unconscious; a
+  spell, prayer, miscast, the Wrath of the Gods, a talent or a trait that says so; Up in Arms'
+  Batter; the pursuit table at -5 SL or worse (`procedures/pursuit.md`); and a player choosing
+  to drop. Nothing else: the Oops!
   table has no Prone result, and a risk you named before a roll is not a rule. Never Prone
   because a test failed, and never to match an earlier ruling: when a
   Condition went on without a rule, say so in one `> ` line and take it off, whoever asks

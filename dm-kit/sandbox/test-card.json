@@ -24,6 +24,7 @@
       { "id": "opposed", "try": "An opposed test", "say": "I haggle with the pedlar", "expect": "Both sides roll; the higher SL wins, even if both failed; on equal SL the higher skill wins." },
       { "id": "extended", "try": "An extended test", "say": "I search the whole store room carefully", "expect": "Roll again and again, adding SL to a target." },
       { "id": "assistance", "try": "Helping another PC (Assistance)", "say": "I help her search the store room", "expect": "One test: whoever of you has the best chance rolls, +10 for each helper with the skill; no help to resist poison or fear." },
+      { "id": "leap-fall", "try": "Leaping and falling", "say": "I jump the gap to the next roof", "expect": "Your Movement in feet needs no roll; farther is an Athletics test, a foot per SL. A fall: 1d10 + 3 a yard, rolled in the open, armour no help, Prone when it costs more Wounds than Toughness Bonus." },
       { "id": "world-dice", "try": "World dice given to a player", "say": "(happens by itself)", "expect": "A gold 'Roll 1d10 for ...' button; the die is shown to all." },
       { "id": "fortune", "try": "Fortune and Resolve", "say": "I spend Fortune to reroll", "expect": "Right-click the roll card; the DM honours it." },
       { "id": "dark-deal", "try": "A Dark Deal", "say": "I take a Dark Deal on that roll", "expect": "A reroll for 1 Corruption." },

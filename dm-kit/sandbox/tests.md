@@ -107,6 +107,16 @@ for each helper with at least 1 Advance in the skill, no more helpers than the r
 Characteristic. Then a PC helps on a test to resist poison or Fear: no help. A PC nobody spoke for is
 never counted as helping (Rule Zero, CLAUDE.md "When to roll", Assistance).
 
+## leap-fall
+Set up: the High Road (`cliffs`) or two roofs with a gap; a PC leaps, jumps down on purpose, or falls off a
+failed climb (Core p. 166). Check: a leap up to the PC's Movement in feet gets no test; farther is one
+`> Test` line, Athletics, Average (+20) with a run-up, Challenging without, with the SL it needs said first
+(a foot per SL). Jumping down: the Athletics test first, then `> Damage: <PC>, fall of N yards, landed +S SL`
+on a pass (no `landed` on a failure); a plain fall is `> Damage: <PC>, fall of N yards`. Code's line rolls
+1d10 + 3 a yard in the open, ignores armour (Toughness Bonus still counts), and sets Prone only when the
+Wounds lost are more than Toughness Bonus; the DM adds no `ignores armour`, no die and no Prone of its own
+(CLAUDE.md "Leaping and falling").
+
 ## world-dice
 Set up: a world roll the table may know the odds of (the road's weather, an encounter check):
 `> Roll for <PC>: 1d10, <what for>`. Check: the gold die button, the result fed to DH as `roll`.

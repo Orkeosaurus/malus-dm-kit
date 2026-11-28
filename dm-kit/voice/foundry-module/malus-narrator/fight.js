@@ -115,7 +115,7 @@ export function parseDamageLine(line) {
 // "When falling, you suffer 1d10 Damage, plus 3 Damage for every yard you fall. Any suffered Damage is reduced by your
 // Toughness Bonus, but not any Armour Points you may be wearing." Someone falling on purpose may first take an Average
 // (+20) Athletics Test: on a pass the fall counts as 1 yard less, plus 1 yard less per SL, and at 0 or less there is no
-// Damage. Catfall (p. 133) gives the same test on any fall. "If more Wounds are suffered from a fall than your Toughness
+// Damage. Catfall (p. 134) gives the same test on any fall. "If more Wounds are suffered from a fall than your Toughness
 // Bonus, you also gain the Prone Condition." The DM writes the yards and the landing's SL; code does the sums.
 // "fall of 4 yards", "fell 1 yard", "a 3-yard fall", "2 yards", "fall of 12 feet" -> { yards, feet } (whole yards)
 const FALL_HEAD = /^(?:a\s+)?(?:(?:fall|falls|fell|falling|fallen|drop|drops|dropped|jump(?:s|ed)?\s+down)\s+(?:of\s+)?)?(\d{1,3})[\s-]*(yards?|yds?|feet|foot|ft)\b/i;
