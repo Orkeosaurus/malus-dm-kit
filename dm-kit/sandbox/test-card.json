@@ -23,6 +23,7 @@
       { "id": "gold-roll", "try": "Gold Roll buttons and difficulty", "say": "I search the room", "expect": "The DM sets a test; a gold button rolls it at that difficulty." },
       { "id": "opposed", "try": "An opposed test", "say": "I haggle with the pedlar", "expect": "Both sides roll; the higher SL wins." },
       { "id": "extended", "try": "An extended test", "say": "I search the whole store room carefully", "expect": "Roll again and again, adding SL to a target." },
+      { "id": "assistance", "try": "Helping another PC (Assistance)", "say": "I help her search the store room", "expect": "One test: whoever of you has the best chance rolls, +10 for each helper with the skill; no help to resist poison or fear." },
       { "id": "world-dice", "try": "World dice given to a player", "say": "(happens by itself)", "expect": "A gold 'Roll 1d10 for ...' button; the die is shown to all." },
       { "id": "fortune", "try": "Fortune and Resolve", "say": "I spend Fortune to reroll", "expect": "Right-click the roll card; the DM honours it." },
       { "id": "dark-deal", "try": "A Dark Deal", "say": "I take a Dark Deal on that roll", "expect": "A reroll for 1 Corruption." },

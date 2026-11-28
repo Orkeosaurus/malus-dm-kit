@@ -97,6 +97,13 @@ price that results.
 Set up: search the store room thoroughly: 4 SL in total, a test each few minutes of game time.
 Check: SL add up across rolls; each failure costs time or noise.
 
+## assistance
+Set up: two PCs side by side at one task (searching the store room, forcing a stuck lock); one player
+says their PC helps. Check: one `> Test` line, for whoever has the best chance, `+10 Assistance (<helper>)`
+for each helper with at least 1 Advance in the skill, no more helpers than the roller's Bonus in that
+Characteristic. Then a PC helps on a test to resist poison or Fear: no help. A PC nobody spoke for is
+never counted as helping (Rule Zero, CLAUDE.md "When to roll", Assistance).
+
 ## world-dice
 Set up: a world roll the table may know the odds of (the road's weather, an encounter check):
 `> Roll for <PC>: 1d10, <what for>`. Check: the gold die button, the result fed to DH as `roll`.

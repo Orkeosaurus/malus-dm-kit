@@ -15,7 +15,7 @@ The Golden Rule (p149): if a rule hurts the fun, change or ignore it. But failur
 - **Difficulty:** Very Easy +60, Easy +40, Average +20, Challenging +0 (default in combat), Difficult −10, Hard −20, Very Hard −30. Stack penalties to max −30 and bonuses to max +60, and net bonus against penalty.
 - **Opposed:** higher SL wins. On a tie the higher skill wins, then stalemate or reroll. Margin = SL difference. With no difficulty stated it's Challenging.
 - **Extended:** add up SL over several rolls until you hit a target. If the running total drops below 0, start over.
-- **Assistance:** +10 per helper. A helper needs at least 1 Advance in the skill and must be adjacent. You can have at most (relevant characteristic Bonus) helpers. No help on resisting disease, poison, fear or hazards.
+- **Assistance (p. 155):** with the GM's leave; the one with the best chance rolls, +10 per helper. A helper needs at least 1 Advance in the skill and is normally adjacent. You can have at most (relevant characteristic Bonus) helpers. No help on resisting disease, poison, fear or hazards, or anything else the GM deems inappropriate.
 - **Doubles:** reroll = roll once more only; reverse = swap the digits (used for hit location).
 - **Optional:** tests above 100% get +1 SL per full 10 over. Doubles count as crit/fumble on every test.
 
