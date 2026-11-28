@@ -1,9 +1,9 @@
 # Brief: the Engaged status, by code
 
-Status: DRAFT. Dustin answered "recc" to all five round 1 questions (2026-11-28, 2:10 AM ET), so
-decisions 1 to 5 are his: do not re-ask. Round 2 (decisions 6 to 8) was asked 2026-11-28, 2:20 AM ET
-and is not answered yet: until it is, those three are the recommended answers, not his words.
-Not queued. No spec issue yet.
+Status: READY TO BUILD. Dustin answered "recc" to all five round 1 questions (2026-11-28, 2:10 AM
+ET) and "ok" to the three round 2 questions and the two readings put to him (2026-11-28, 4:29 AM
+ET), so every answer under "Decisions" is his decision: do not re-ask. Queued at the end of the
+build queue, after #82 (decision 8). Spec issue: #85.
 Thread: "Automate the Engaged status in melee" (design, Fable, 2026-11-27).
 Asked by Dustin 2026-11-27: "can melee combat engaged automation work".
 Build: an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9). Two builds, below.
@@ -98,7 +98,7 @@ Dustin's, 2026-11-28 ("recc" to all five):
    second build after the status.
 5. **Broken:** code stops offering the rally test to someone who is Engaged.
 
-Asked in round 2, not answered yet (the recommended answers):
+Dustin's, 2026-11-28 4:29 AM ET ("ok" to the three as recommended):
 
 6. **How outnumbering is counted.** For the fighter being attacked, count the foes Engaged with it
    against itself plus its friends who are fighting any of those same foes. Twice as many is +20,
@@ -362,7 +362,8 @@ an "Engaged" group there.
 - By the book, standing next to a foe is not Engaged. The coordinator's first summary ("when they
   are in melee reach") was corrected in the thread; reach only ends it.
 - On a square grid, in reach is a neighbouring square, corners included.
-- Chosen in the design, not told: a fighter who is down is Engaged with nobody; a Pistol shot at the
-  shooter's own lone opponent carries no -20 and can be opposed with a Melee skill; an Engaged
-  shooter's Pistol keeps the system's "no range bonus"; a ruling to make two fighters Engaged is
-  refused when they are not in reach.
+- Told with the draft, and covered by his "ok": a fighter who is down is Engaged with nobody; a
+  Pistol shot at the shooter's own lone opponent carries no -20 and can be opposed with a Melee
+  skill (p. 161).
+- Chosen in the design, not told: an Engaged shooter's Pistol keeps the system's "no range bonus";
+  a ruling to make two fighters Engaged is refused when they are not in reach.
