@@ -8,7 +8,9 @@ metadata:
 
 Thread "Show weapon ranges on the map" (design, Fable high; Dustin 2026-11-27: "could ranges be shown"). Design only.
 **Brief READY TO BUILD, NOT built: `project-files/briefs/weapon-ranges.md`, spec issue #81 (ready-for-agent), QUEUED
-last, after #80.** Design thread closed on his word 11-28 ("ok"). Build = Opus cloud thread + PC step. Module verdicts: [[weapon-ranges-modules]].
+last, after #80.** Design thread closed on his word 11-28 ("ok"). Build = Opus cloud thread + PC step. **RECHECK FIRST:** Dustin
+asked for square grids back on the maps 11-28 (thread "Put square grids back on maps"); the brief was written for
+gridless maps and its top note lists what to go over (band gap, measuring, rings as squares, test scene). Module verdicts: [[weapon-ranges-modules]].
 
 **The rule (Core p. 297, table p. 161; the system's code agrees):** a weapon's Range is its normal range in yards.
 Point Blank = Range/10 (+40), Short = Range/2 (+20), normal = Range (0), Long = Range x2 (-10), Extreme = Range x3
