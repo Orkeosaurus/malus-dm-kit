@@ -158,8 +158,15 @@ async function follow(a) {
     const r2 = await P.until(() => P.gap(sh(), pc()) <= 2.5, 25000);
     out.second = { gap: P.gap(sh(), pc()), ...r2 };
     await P.plant(pc(), a.copy.x, a.copy.y);
+    const at3 = { x: sh().x, y: sh().y }, g3 = P.gap(sh(), pc());
     const r3 = await P.until(() => P.gap(sh(), pc()) <= 2.5, 25000);
-    out.third = { gap: P.gap(sh(), pc()), ...r3 };
+    out.third = { from: g3, gap: P.gap(sh(), pc()), moved: sh().x !== at3.x || sh().y !== at3.y, ...r3 };
+    // not back beside it: what the Scene Maker answers for the same walk, in words (a routine's own answer is quiet)
+    if (!r3.ok) {
+      out.third.where = (await P.SM({ action: "where", place: a.T })).split("\n").find((l) => /^Tokens/.test(l)) ?? "";
+      out.third.probe = await P.SM({ action: "move", place: s.id, who: [sh().id], to: { near: pc().id }, open: true, line: true, by: "routine" });
+      out.third.afterProbe = P.gap(sh(), pc());
+    }
   }
   out.stop = await P.line(a.T, "> NPC: zz Shadow, stop");
   out.after = N.stateOf(sh())?.routine ?? null;
@@ -172,16 +179,21 @@ async function beat(a) {
   if (!A || !B) return { error: "where lists no 'the table by the hearth' or 'the table by the bar'" };
   const near = (p) => { const t = wk(); return Math.hypot(t.x - p.x, t.y - p.y) <= 220; };   // a seat at that table
   out.line = await P.line(a.T, "> NPC: zz Walker, beat the table by the hearth, the table by the bar");
+  // an arrival: at a spot and still for a second (a walk that only passes a table is not one); the beat starts at A,
+  // so anything before the first A (it stood by the bar when cast) is left out
   const t0 = Date.now(), seen = [];
-  let last = null;
-  while (Date.now() - t0 < 60000) {
-    const at = near(A) ? "A" : near(B) ? "B" : null;
-    if (at && at !== last) { seen.push({ at, s: Math.round((Date.now() - t0) / 100) / 10 }); last = at; }
+  let last = null, pos = null, still = 0;
+  while (Date.now() - t0 < 75000) {
+    const t = wk(), here = `${t.x},${t.y}`;
+    if (here !== pos) { pos = here; still = Date.now(); }
+    const at = Date.now() - still >= 1000 ? (near(A) ? "A" : near(B) ? "B" : null) : null;
+    if (at && at !== last && (seen.length || at === "A")) { seen.push({ at, s: Math.round((still - t0) / 100) / 10 }); last = at; }
     if (seen.filter((x) => x.at === "A").length >= 2) break;
     await P.sleep(250);
   }
   out.seen = seen;
-  // paused: the beat holds
+  // paused: the beat holds (from a standstill, so a walk still finishing is not counted as a step)
+  await P.until(async () => { const a0 = `${wk().x},${wk().y}`; await P.sleep(1500); return `${wk().x},${wk().y}` === a0; }, 15000);
   const p0 = { x: wk().x, y: wk().y };
   await game.togglePause(true, { broadcast: true });
   await P.sleep(25000);
@@ -254,13 +266,14 @@ async function timed(a) {
   out.hh = hh;
   // a step set over another keeps nothing of the first (Foundry merges a flag update; npc.js writes "-=" keys)
   out.first = await P.line(a.T, `> NPC: zz Walker, at ${hh} out by the inn door`);
-  out.line = await P.line(a.T, `> NPC: zz Walker, at ${hh} to yard by the inn door, then sweeping the step`);
+  out.line = await P.line(a.T, `> NPC: zz Walker, at ${hh} to the west table, then sweeping the step`);
   out.routine = N.stateOf(wk())?.routine ?? null;
   out.pass = await P.DH({ action: "pass", minutes: 5 });
-  const s = P.byName(a.T), yard = P.spotPx(s, a.where, "yard by the inn door");
+  // a seat at the west table (the beat's own check: within 220 px of the table's spot, 4.4 yards)
+  const s = P.byName(a.T), there = P.spotPx(s, a.where, "the west table");
   const r = await P.until(() => !N.stateOf(wk())?.routine && N.stateOf(wk())?.doing === "sweeping the step", 30000);
   out.done = { ...r, doing: N.stateOf(wk())?.doing ?? null, routine: N.stateOf(wk())?.routine ?? null,
-    yards: yard ? Math.round(Math.hypot(wk().x - yard.x, wk().y - yard.y) * (s.grid.distance || 2) / s.dimensions.size * 10) / 10 : null };
+    yards: there ? Math.round(Math.hypot(wk().x - there.x, wk().y - there.y) * (s.grid.distance || 2) / s.dimensions.size * 10) / 10 : null };
   return out;
 }
 
@@ -347,6 +360,7 @@ try {
   if (F.yardFound) {
     check("the PC copy goes out to the yard: the follower walks after it once it stops", F.second.ok, JSON.stringify(F.second));
     check("and back in", F.third.ok, JSON.stringify(F.third));
+    if (F.third.probe) info("the walk back, asked of the Scene Maker in words", `${F.third.probe} (then ${F.third.afterProbe} yd)`);
   } else info("the yard", "where lists no 'yard by the inn door': the second follow was not tried");
   check("stop takes the routine off", F.stop === "ok" && !F.after, `${F.stop}; ${JSON.stringify(F.after)}`);
 
@@ -356,8 +370,9 @@ try {
   else {
     const seq = B.seen.map((x) => x.at).join(" ");
     check("a beat walks spot to spot and round again", /A B A/.test(seq), JSON.stringify(B.seen));
-    const a1 = B.seen.find((x) => x.at === "A"), b1 = B.seen.find((x) => x.at === "B");
-    check("with a pause at each spot (about 20 s)", a1 && b1 && b1.s - a1.s >= 18, `${a1?.s} s at the first spot, ${b1?.s} s at the second`);
+    // from one arrival to the next: the pause (20 s) and the walk
+    const gaps = B.seen.slice(1).map((x, i) => Math.round((x.s - B.seen[i].s) * 10) / 10);
+    check("with a pause at each spot (about 20 s)", gaps.length >= 2 && gaps.every((g) => g >= 18), `arrival to arrival: ${gaps.join(" s, ")} s`);
     check("paused, the beat holds", B.pausedStill);
   }
 
@@ -387,11 +402,18 @@ try {
     check(`> NPC: zz Walker, at ${M.hh} to the yard sets a timed step`, M.line === "ok" && M.routine?.kind === "at" && Number.isFinite(M.routine?.due), `${M.line}; ${JSON.stringify(M.routine)}`);
     check("a step set over another keeps nothing of the first (no \"by\" left)", M.first === "ok" && M.routine?.to !== "out" && !("by" in (M.routine ?? {})),
       `${M.first}; ${JSON.stringify(M.routine)}`);
-    check("the clock passing the hour walks it there, sets its doing and spends the step", M.done.ok && M.done.yards != null && M.done.yards <= 4,
+    check("the clock passing the hour walks it there, sets its doing and spends the step", M.done.ok && M.done.yards != null && M.done.yards <= 4.5,
       `${JSON.stringify(M.done)}; pass: ${String(M.pass).split("\n")[0]}`);
-    const dg = await bridge("/digest", { mode: "tutorial", clear: true });
+    // the line is said once the step is spent, and the table window posts it to the bridge within a few seconds
+    let dg = null;
+    for (let i = 0; i < 30; i++) {
+      dg = await bridge("/digest", { mode: "tutorial" });
+      if (dg.error || /Timed step \(/.test(String(dg.digest))) break;
+      await sleep(1000);
+    }
+    await bridge("/digest", { mode: "tutorial", clear: true });
     if (dg.error) info("the digest", `the bridge was not reached (${dg.error})`);
-    else check("the DM's digest gets one line for it", (String(dg.digest).match(/Timed step \(/g) ?? []).length === 1, dg.digest);
+    else check("the DM's digest gets one line for it", (String(dg.digest).match(/Timed step \(/g) ?? []).length === 1, dg.digest || "(empty)");
   }
 
   // 6. away, and back
