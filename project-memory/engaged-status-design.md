@@ -1,45 +1,37 @@
 ---
 name: engaged-status-design
-description: Design thread "Automate the Engaged status in melee" (2026-11-27): what already exists, what WFRP4e 10.1.2 does with its Engaged status, round 1 questions asked, no brief yet
+description: Design "Automate the Engaged status in melee" (2026-11-27/28): Dustin's five "recc" answers, round 2 asked, draft brief briefs/engaged-status.md, not queued, no spec issue yet
 metadata:
   type: project
-  modified: 2026-11-27T13:15:28.019Z
+  modified: 2026-11-28T07:14:58.675Z
 ---
 
-Thread "Automate the Engaged status in melee" (Dustin 2026-11-27: "can melee combat engaged automation work", "yes").
-Design on Fable; nothing built. **State: round 1 of five questions asked 2026-11-27 ~13:15 UTC, waiting for Dustin.**
-Brief will be `project-files/briefs/engaged-status.md` (not written yet).
+Thread "Automate the Engaged status in melee" (design, Fable; nothing built). Dustin 2026-11-27: "can melee combat
+engaged automation work". Brief `project-files/briefs/engaged-status.md` (DRAFT until round 2 is answered): it holds
+the book pages, what WFRP4e 10.1.2 does with its `engaged` status, the code seams and the PC step. Two builds:
+1 the status, 2 outnumbering plus Swarm/Unstable.
 
-**Already live (don't redesign):** NPC movement Build 1 ([[npc-state-movement-design]], d7d5cf2) keeps the book's
-Engaged record on the Combat (flag `world.malusEngaged`, `MalusNPC.engagedWith(token)`): a melee attack this Round or
-last and still in reach (2 yd between token edges, `npc-rules.js` REACH_YARDS). It holds NPC moves to Disengage/Flee and
-tells the DM when a PC leaves a foe's reach. Standing beside a foe is NOT Engaged (Core p. 159); the coordinator's first
-summary to Dustin ("in melee reach") was wrong and was corrected in the thread.
+**Already live, not redesigned:** the Engaged record of NPC movement Build 1 ([[npc-state-movement-design]]):
+`MalusNPC.engagedWith`, a melee attack this Round or last and still in reach (Core p. 159). Standing beside a foe is
+NOT Engaged; the coordinator's first summary ("in melee reach") was corrected in the thread.
 
-**WFRP4e 10.1.2, read from wfrp4e.js (not yet run on the PC):**
-- Status `engaged` exists (icon icons/conditions/engaged.png); nothing in the system ever sets it.
-- Target has it: a ranged attack gets -20 ("Target engaged in melee"), `context.engagedModifier = -20`; a roll that
-  failed only because of it adds ROLL.HitAnotherEngagedTarget to the card. It picks nobody, applies nothing.
-- Shooter has it: a non-Pistol ranged weapon's dialog aborts with EFFECT.ShooterEngagedError (Core p. 161); range
-  bonuses are dropped (only range penalties count). The abort is the path that threw "reading 'corruption'" in
-  fight.js for unloaded weapons ([[fights-by-code-build]]): the build must check before it rolls.
-- Dragging a token with it: the ruler shows a "Restricted" warning. GM Toolkit does not clear Advantage for Engaged.
-- No module does Engaged for WFRP4e on v14 (two web searches 2026-11-27 plus [[module-search-v14]]).
+**Round 1, "recc" to all five (2026-11-28 2:10 AM ET). Don't re-ask:**
+1. The system's Engaged icon shows on tokens for everyone; code puts it on and off from the record.
+2. The system refuses an Engaged character's bow or crossbow shot (Pistols fire), Core p. 161.
+3. Code owns the icon; the DM changes it only by a ruling in words; a hand's click is put back.
+4. Outnumbering (+20, +40, Round-end Advantage loss; pp. 162, 164) is worked out by code, as Build 2.
+5. Broken (p. 168): no rally test offered to someone Engaged.
 
-**Our code that would mistake the status for a Condition (the build must exempt `engaged`):** fight.js
-`advantageLoss` (a gained Condition zeroes Advantage), watch.js `onEffect` (every PC condition change goes to the DM's
-digest), rounds.js `ticksOf` (keeps the round counter open), npc-rules.js CONDITIONS already lists it.
+**Round 2, asked 2026-11-28 2:20 AM ET, NOT answered yet (my reccs):** 6 the count: foes Engaged with the target
+against the target plus its friends fighting any of those same foes (2x = +20, 3x = +40; a joining attacker counts
+itself; the down do not count; the DM's word wins). 7 Swarm (p. 342) and Unstable (p. 343) at Round end by code in
+Build 2 unless the system's trait already does it. 8 queue both builds at the end, after #82.
 
-**Book pages (Core):** Engaged 159; no ranged while Engaged unless Pistol 161; flank/rear +20 161; Shooting into
-Melee (optional, ON since 2026-11-27) 162; Outnumbering 162; outnumbered lose 1 Advantage at Round end 164; Charge,
-Disengage, Flee 165; Broken cannot rally while Engaged 168; Grappling 163; Relentless 142; Step Aside 145; Size 341.
+**Told, not asked:** the +20 for sides or rear (p. 161) stays the DM's (no facing); on a square grid "in reach" is a
+neighbouring square, corners included ([[square-grid-design]]: the 2 yd edge rule alone would reach across one empty
+square).
 
-The "Turn on the Deathblow rule" thread builds Shooting into Melee; it was told these facts 2026-11-27 so the -20 is
-not counted twice. **Its seam (its answer 2026-11-27, for the brief):** fight.js `intoMelee(test, targetToken)` runs on
-every ranged weapon test after setup, before the roll. If `test.preData.options.engagedModifier` is already set (the
-system's status did it) it does nothing; else, when MalusNPC.engagedWith(target) minus the shooter and the defeated is
-not empty, it takes 20 off and sets that field itself. The stray hit is read from that same field on the table GM
-(random pick among those Engaged with the target, a second unopposed card). The word `group` on a line skips the -20.
-Nothing of theirs sets or clears the status, so once the status is on tokens their -20 switches itself off.
+**When he answers:** put the answers in the brief, drop DRAFT, file the spec issue, add to [[build-queue]], add an
+"Engaged" group to #79 ([[future-fight-rules-test]]), then ask him whether to resolve the thread.
 
-Related: [[fight-desk-build]], [[future-fight-rules-test]], [[foundry-automation-map]], [[round-end-design]]
+Related: [[fight-desk-build]], [[fights-by-code-build]], [[round-end-design]], [[foundry-automation-map]]

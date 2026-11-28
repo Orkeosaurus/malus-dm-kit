@@ -9,7 +9,7 @@ Thread "Put square grids back on maps" (design, Fable high). Dustin 2026-11-28 1
 squares"; asked "every map or one?", he answered "grid". **Brief READY TO BUILD, NOT built:
 `project-files/briefs/square-grid.md`, spec issue #83 (ready-for-agent), queued next after the builds in flight
 ([[build-queue]]).** Build = Opus cloud thread + PC step. Until it is built the maps in the world are still gridless.
-The coordinator was told 2026-11-28 to change the project instructions' "Maps are gridless" rule.
+Project instructions changed by the coordinator 11-28 (repo copy a25f7a6). Design thread resolved on his "ok" 11-28.
 
 **Dustin's seven answers (2026-11-28, 2:13 AM ET, "recc" to all; do not re-ask):**
 1. Squares on every map tokens stand and fight on (ready battle maps, built rooms and yards, dungeons and other
