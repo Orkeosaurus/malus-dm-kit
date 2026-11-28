@@ -63,6 +63,8 @@ export async function healthBlock() {
     encounters: (() => { try { return { sceneless: game.combats.filter((c) => !c.scene).map((c) => ({ id: c.id, combatants: c.combatants.size, started: !!c.started })) }; } catch { return null; } })(),
     // the last NPC walks on this window (#24 Build 2): whether Foundry's move() walked each one, and why not (npc.js)
     npcWalks: (() => { try { return globalThis.MalusNPC?.walks?.() ?? null; } catch { return null; } })(),
+    // the routines' last walks and the Scene Maker's answer to each (routines.js): a follow that never walked again
+    routineWalks: (() => { try { return globalThis.MalusRoutines?.walks?.() ?? null; } catch { return null; } })(),
     reportedBy: game.user.name,
   };
 }

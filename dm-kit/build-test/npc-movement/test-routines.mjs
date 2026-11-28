@@ -368,6 +368,10 @@ try {
     check("the PC copy goes out to the yard: the follower walks after it once it stops", F.second.ok, JSON.stringify(F.second));
     check("and back in", F.third.ok, JSON.stringify(F.third));
     if (F.third.probe) info("the walk back, asked of the Scene Maker in words", `${F.third.probe} (then ${F.third.afterProbe} yd)`);
+    if (!F.third.ok) {
+      const h = await bridge("/health");
+      info("the routines' last walks on the table window (what the Scene Maker answered each)", (h?.health?.routineWalks ?? []).map((w) => JSON.stringify(w)).join("\n") || "(none reported)");
+    }
   } else info("the yard", "where lists no 'yard by the inn door': the second follow was not tried");
   check("stop takes the routine off", F.stop === "ok" && !F.after, `${F.stop}; ${JSON.stringify(F.after)}`);
 

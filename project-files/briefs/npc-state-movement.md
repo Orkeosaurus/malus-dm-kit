@@ -694,6 +694,10 @@ until Dustin says to bin it (`--cleanup`). World backups: `Backups\malus-world-c
 - **A failed routine walk is tried again** (review fix): a follow, a beat's spot or a timed step that the Scene
   Maker refuses (a door shut for a moment, no Scene Maker macro yet after F5) goes again 15 s later. A beat's spot
   or a timed step that fails three times running is given up, and the DM's digest says so once.
+- **PC step fixes (2026-11-28):** a follow walk that failed keeps no old "walked to here" (it could be where the
+  target goes back to, and the follower then never walked again: run 2 and 3's "and back in"); a walk of ours that
+  has not answered in 60 s frees its token. The table window's health report carries the routines' last eight walks
+  with the Scene Maker's answer to each (`routineWalks`, GET /health).
 - **A new routine keeps nothing of the old one's** (review fix): Foundry merges a flag update, so `writeState`
   removes the old routine's extra keys with `-=` keys. A hireling told to follow its employer drops any routine of
   its own; a `> Move:` to its employer leaves it following. `follows The Ferryman` finds "The Ferryman". A timed

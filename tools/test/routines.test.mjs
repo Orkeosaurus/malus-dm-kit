@@ -296,3 +296,54 @@ test("a follow walk that failed is tried again RETRY_MS later while the followed
   await settle(await RT.tick(t0 + 2 * RT.RETRY_MS + 3000));
   assert.equal(calls.length, 2, "beside it now: no more walks");
 });
+
+test("a follower whose target moves back while its walk is still under way follows it back (the PC step's yard and back)", async () => {
+  RT.reset();
+  const { sc } = world();
+  await routine(T(sc, "tw"), { kind: "follow", who: "tp" });
+  const pc = T(sc, "tp"), sh = T(sc, "tw");
+  Object.assign(sh, { x: 100, y: 0 });                                  // beside the PC already
+  const t0 = 1e6;
+  await settle(await RT.tick(t0));
+  await settle(await RT.tick(t0 + 1100));
+  assert.equal(calls.length, 0, "beside it: no walk");
+  Object.assign(pc, { x: 3000, y: 2000 });                              // the PC copy goes out to the yard
+  await settle(await RT.tick(t0 + 1500));
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  answer = (args) => (async () => { Object.assign(sh, { x: pc.x + 100, y: pc.y }); await gate; return "ok"; })();
+  const walks = await RT.tick(t0 + 2700);
+  assert.equal(calls.length, 1, "it walks after it");
+  Object.assign(pc, { x: 0, y: 0 });                                    // and back in, before that walk has answered
+  await settle(await RT.tick(t0 + 3000));
+  release();
+  await settle(walks);
+  answer = null;
+  await settle(await RT.tick(t0 + 3500));
+  await settle(await RT.tick(t0 + 4700));
+  assert.equal(calls.length, 2, "it follows it back in");
+  assert.equal(sh.x, 100);
+});
+
+test("a follow walk that failed keeps no old 'walked to here': the target going back there is followed after the retry", async () => {
+  RT.reset();
+  const { sc } = world();
+  await routine(T(sc, "tw"), { kind: "follow", who: "tp" });
+  const pc = T(sc, "tp"), sh = T(sc, "tw");
+  Object.assign(sh, { x: 100, y: 0 });                                  // beside the PC: "walked to here" is noted
+  const t0 = 1e6;
+  await settle(await RT.tick(t0));
+  await settle(await RT.tick(t0 + 1100));
+  Object.assign(pc, { x: 3000, y: 2000 });
+  await settle(await RT.tick(t0 + 1500));
+  answer = (args) => { Object.assign(sh, { x: pc.x + 100, y: pc.y }); return "Watchman: something odd. Not moved."; };   // it got there, but the answer is not "ok"
+  await settle(await RT.tick(t0 + 2700));
+  answer = null;
+  Object.assign(pc, { x: 0, y: 0 });                                    // back where it first stood
+  await settle(await RT.tick(t0 + 3000));
+  await settle(await RT.tick(t0 + 2700 + RT.RETRY_MS + 100));
+  assert.equal(calls.length, 2, "it follows it back once the retry is due");
+  assert.equal(sh.x, 100);
+  assert.match(RT.walks().at(-1).said, /^ok/);
+  assert.equal(RT.walks()[0].kind, "follow");
+});
