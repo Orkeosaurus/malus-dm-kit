@@ -1,15 +1,14 @@
 ---
 name: fallen-pc-design
-description: Design (2026-11-27) for a fully corrupted PC becoming a DM-run NPC and a plot hook; Dustin's answers by round; brief not written yet
+description: Design (2026-11-27) for a fully corrupted PC becoming a DM-run NPC and a plot hook; Dustin's fifteen answers (all "recc"); brief READY, spec #82, not queued
 metadata:
   type: project
 ---
 
 Thread "Turn fully corrupted PCs into NPCs" (design on Fable; no build in this thread). Dustin 2026-11-27:
 "test corrupted players becoming a corrupted npc. could be a plot hook. Rules say a fully corrupted player then
-makes a new player character." Brief `project-files/briefs/fallen-to-chaos.md`: a DRAFT on branch `claude/project-thread-52048u` (0da5036), NOT on
-main, written with round 2 as recommendations. On his answers: fix decisions 8-15, drop DRAFT, push to main, file
-the spec issue, mirror memory, ask him whether to resolve. Facts: [[fallen-pc-facts]].
+makes a new player character." Brief `project-files/briefs/fallen-to-chaos.md`, READY TO BUILD, on main; spec issue #82; two builds (1 the fall,
+2 the hook); NOT queued (Dustin says when). Facts: [[fallen-pc-facts]].
 
 **Settled from standing rules, not asked:** fair warning (the DM whispers after each mutation how close the fall
 is), dice stand, the new character comes in the way the player chooses, clocks and cards are hidden from every
@@ -27,9 +26,18 @@ player, the fallen leaves by NPC movement's walk-out and is remembered, builds b
 6. New character: a normal one with nothing carried over, or the player takes over a hireling (Core p. 309).
 7. No way back: never cured, never returned to its player.
 
-**Round 2 asked 2026-11-27 ~11:30 PM ET (waiting):** the old sheet kept and a new NPC sheet made from it; it keeps
-what it carried; the DM may use what the character knew; one hidden clock per fallen from its own story; worse
-offstage only by a clock step; this build puts mutations on the sheet with Take it / I Deny You! buttons; the new
-character by Foundry's Character Creation on the player's login; sandbox test both automatic and played.
+**Round 2, "recc" to all eight (2026-11-28 2:06 AM ET). Don't re-ask:**
+8. The player's sheet is kept as it was in a "Fallen" folder, access off; the DM plays a new NPC sheet made from it.
+9. It keeps everything on its sheet, party goods included.
+10. The DM may use everything the character learned in play (not what a player only said out of character).
+11. Every fallen who gets away gets one hidden clock, 3-5 steps with traces, from its own story and owned books
+    (an exception to "steps only from a book or his plan"); no meeting until the player's new character is in play.
+12. Worse offstage only by a clock step, by the book's mutation tables.
+13. The build puts mutations on the sheet (one piece of #70): the player rolls, then "I Deny You!" or "Take it";
+    code refuses a handover unless the limit is truly broken.
+14. The player makes the new character with Foundry's Character Creation button on their own login.
+15. Sandbox test both ways: Sandbox check lines and a played test card line ("Corrupt me until I fall").
+
+Told, not asked (in the brief): the limit is checked when a mutation is taken; the fallen keeps its name.
 
 Related: [[npc-state-movement-design]], [[dm-helper-clocks-and-wages]], [[sandbox-design]], [[foundry-automation-map]]
