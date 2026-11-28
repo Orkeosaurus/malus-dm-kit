@@ -1,6 +1,6 @@
 ---
 name: players-guide
-description: Players' guide to the DM (2026-11-28) - dm-kit/players-guide.md, and the "Players' guide" Foundry journal kept from it by code (pushed 1830bf9, PC step running)
+description: Players' guide to the DM (2026-11-28) - dm-kit/players-guide.md, and the "Players' guide" Foundry journal kept from it by code (LIVE: PC step PASSED 11-28 at a9e9ea9)
 metadata:
   type: project
 ---
@@ -19,7 +19,7 @@ only changed pages written; hand edit put back; empty file never empties it). de
 file. Edit the REPO FILE, never the journal. The engine knows only ###, paragraphs, "- " lists, tables,
 bold, italic, code: no links, numbered lists or quotes (the cloud test refuses them). Page keys leave
 out the part number, so renumbering keeps pages. Tests: tools/test/guide.test.mjs; PC test
-`node dm-kit/build-test/players-guide/test-guide.mjs`. Pushed 8b2fba6, 1830bf9; PC step started 11-28.
+`node dm-kit/build-test/players-guide/test-guide.mjs`. Pushed 8b2fba6, 1830bf9; PC step PASSED 11-28 at a9e9ea9 (all checks, first run; 12 pages, players Dustin (Player), Riki, Sable can open it).
 
 Gap found while writing: Core p. 160 lets a defender oppose a shot at point blank range; fight.js
 offers Defend buttons against a shot only with a shield. Told Dustin; not filed.
