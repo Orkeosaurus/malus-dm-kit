@@ -45,7 +45,7 @@
 - TEST SANDBOX: Build 1 LIVE; builds delete ONLY sandbox-flagged docs; Build 2 #36 (Sandbox check macro) LIVE 11-27 (ce5278e): sandbox-check-build.md; ORC CAMP 7th map LIVE 11-27: sandbox-orc-camp.md. See sandbox-design.md
 - ROADMAP: page artifact "Malus Roadmap" (11-26; update it, never a second); roadmap.md is out of date. See roadmap-answers.md
 - MUSIC THAT FITS: Build 1 PASSED e213756; #38, #43 not queued. See music-fit-design.md
-- TOKEN PLACEMENT (#2): B1 LIVE 11-26; B2 (all ready maps marked, painted walls) LIVE 11-28 (cc667d2); zz Marks cleanup waits for his OK. See token-placement-build.md, token-placement-build-2.md
+- TOKEN PLACEMENT (#2): B1 LIVE 11-26; B2 (all ready maps marked, painted walls) LIVE 11-28 (cc667d2); test scenes binned 11-28, thread closed on his word. See token-placement-build.md, token-placement-build-2.md
 - NPC STATE AND MOVEMENT: spec #24; B1 LIVE 11-27 (d7d5cf2); B2 (routines, hirelings follow, people who left) LIVE 11-28 (8d05179); test scene cleanup waits for a PC turn. See npc-state-movement-design.md, npc-build-state.md, npc-build-2-state.md
 - BUILD QUEUE: one build at a time (shared files); the order, what PASSED and what is not queued (#36-#38, #40-#43) are in build-queue.md
 - PC STEP WAITLIST (Dustin 2026-11-23): all PASSED up to the Night of Blood load 11-24; next the reload "Not now" check; token art PR 46 also waits. See pc-step.md
