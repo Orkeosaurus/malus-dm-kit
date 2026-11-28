@@ -27,5 +27,7 @@ no items: make test actors from a Core stat block. reload.js now also fetches th
 cache "reload" before reloading (8d05179; its own reload proved by a follow-up reload-gm run, see brief).
 
 **Dustin 2026-11-28 02:06 his time: "yes"** to binning the test scene "zz Movement test" and actor zz Hand
-(`test-routines.mjs --cleanup`, then `test-movement.mjs --cleanup`) and to closing the thread. The cleanup waits
-for a PC turn from the coordinator; close the thread once it has run.
+(`test-routines.mjs --cleanup`, then `test-movement.mjs --cleanup`) and to closing the thread. Cleanup ran 07:06Z: nothing to bin, the scene and zz Hand were
+already gone (the sandbox's Old Toll Inn had a new id, vTGb1HtKcXmwzYrU, so another build's sandbox reset between
+05:20Z and 07:06Z most likely took them; copies in backup malus-20261128-051510). Thread closed on his word.
+A rerun of the PC tests starts with `test-movement.mjs` (it makes the test scene again).
