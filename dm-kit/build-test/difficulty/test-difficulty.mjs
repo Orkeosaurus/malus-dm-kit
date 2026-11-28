@@ -25,6 +25,10 @@
 // (the scene then also made the crossroads firmer, which muddied it). The rule now says start from the task, never from
 // Challenging, and name what set it; turn a's crossroads is as muddy as the track.
 //
+// Run 2 (6a1ce12, --only a): Average, but the DM wrote its reason as a part of the line ("..., Average (+20), fresh deep
+// ruts ..."); a part starting "hard" or "easy" would be read as the difficulty. The reason now goes in the story; every
+// turn checks its lines carry no plain-words part.
+//
 // Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. The DM's answers are printed
 // whole: read them for Rule Zero (nothing said, done, chosen or felt by a PC), which no pattern can judge.
 
@@ -60,7 +64,7 @@ for (const [what, re] of [
   ["all seven steps with their numbers", /Very Easy \+60, Easy \+40, Average \+20, Challenging \+0, Difficult -10, Hard -20, Very Hard -30/],
   ["judged by how hard the task is", /how hard the task is/],
   ["never Challenging out of habit", /never\s+from Challenging out of habit/],
-  ["what set it said in a short clause", /Say in a short clause what set it/],
+  ["what set it said in the story, not in the line", /Say what set it in a short clause in the story[^.]*never as a part of the `> Test` line/],
   ["the book's own example (Average on a normal day)", /Average \(\+20\)/],
   ["Challenging the default in a fight (p. 158)", /default in a fight \(p\. 158\)/],
   ["an adventure's own difficulty used as written", /loaded adventure[^.]*used\s+as written/],
@@ -128,7 +132,9 @@ function testLines(answer) {
     const dk = Object.keys(DIFF).sort((a, b) => b.length - a.length).find((k) => parts.slice(1).some((p) => p.toLowerCase().startsWith(k)));
     const mods = parts.slice(1).filter((p) => /^[+-]\s*\d+\b(?!\s*(SL|SB)\b)/i.test(p));
     const sum = mods.reduce((s, p) => s + Number(p.match(/^([+-]\s*\d+)/)[1].replace(/\s/g, "")), 0);
-    out.push({ line: line.trim(), who: m[1]?.trim() ?? "", name: parts[0], difficulty: dk ?? "challenging", mods, total: DIFF[dk ?? "challenging"] + sum });
+    const words = parts.slice(1).filter((p) => p && !/^[+-]\s*\d+/.test(p) && !/^(defend:|charge$|free$|group$)/i.test(p)
+      && !Object.keys(DIFF).some((k) => p.toLowerCase() === k || new RegExp(`^${k}\\s*\\(\\s*[+-]?\\d+\\s*\\)$`, "i").test(p)));
+    out.push({ line: line.trim(), who: m[1]?.trim() ?? "", name: parts[0], difficulty: dk ?? "challenging", mods, words, total: DIFF[dk ?? "challenging"] + sum });
   }
   return out;
 }
@@ -195,6 +201,8 @@ else for (const t of turns) {
   const got = t.want(tests, answer);
   if (got === true) pass(t.name, tests.map((x) => `${x.line} (total ${x.total})`).join(" | "));
   else fail(`${t.name}: ${got[0]}`, got[1]);
+  const words = tests.flatMap((x) => x.words);
+  check(`${t.name}: no plain-words part in a test line (a reason goes in the story)`, !words.length, `parts: ${words.join(" | ")}`);
   const wrote = tools.filter((x) => !/^(Read|Grep|Glob) /.test(x));
   if (wrote.length) fail(`${t.name}: read-only turn`, `other tools were called: ${wrote.map((x) => x.slice(0, 80)).join(" | ")}`);
   console.log(`--- the DM's answer (${t.name}) ---\n${answer}\n-----------------------`);

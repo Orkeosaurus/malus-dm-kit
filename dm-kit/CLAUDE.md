@@ -715,8 +715,10 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   spare, the right tools) moves it up to Average or Easy, what works against it (darkness, haste,
   cold hands, a fine lock, signs washed out) moves it down. Challenging (+0) is a real effort with
   nothing for or against it, and it is the default in a fight (p. 158) and for an Opposed Test
-  with none stated (p. 153). Say in a short clause what set it ("fresh ruts in soft mud make this
-  Average"); with nothing either way it is Challenging and needs no reason. A difficulty a
+  with none stated (p. 153). Say what set it in a short clause in the story ("fresh ruts in soft
+  mud make this Average"), never as a part of the `> Test` line: code reads a part that starts
+  with a difficulty word ("hard frost") as the difficulty. With nothing either way it is
+  Challenging and needs no reason. A difficulty a
   loaded adventure, a rule or an item already gives is used as written. In a fight the Combat Difficulty table (p. 161) says what makes an attack easier
   or harder (`digests/wfrp4e-rules-digest.md`, "Combat modifiers"). Situational modifiers like
   Prone, darkness or range stack with the Difficulty up to -30 / +60 in total (p. 162). Then put
