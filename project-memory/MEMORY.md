@@ -73,7 +73,7 @@
 - SCRIBE LOCK FIX: LIVE 11-27 (dbf2974, 2274d57). See scribe-lock-fix.md
 - BLOOD ROT #49: Instant incubation rolled as dice was the error; fix LIVE 11-27 (6ae1608), closed. See blood-rot-instant-diseases.md
 - FUTURE FIGHT TEST #79 (Dustin 11-27): misfires, off-hand, scatter, Surprise, Deathblow, shooting into melee; NOT queued. See future-fight-rules-test.md
-- DEATHBLOW + SHOOTING INTO MELEE ON (don't re-ask): LIVE 11-28 (7fc7557); real fights owed in #79; "0 Wounds counts as a kill" yes. See deathblow-shooting-into-melee.md
+- DEATHBLOW + SHOOTING INTO MELEE ON (don't re-ask): LIVE 11-28 (7fc7557); real fights owed in #79; "0 Wounds counts as a kill" yes; walk-in lag filed #84, not queued. See deathblow-shooting-into-melee.md
 - WEAPON RANGES ON THE MAP (don't re-ask): spec #81, brief READY (briefs/weapon-ranges.md), nine answers "recc" 11-28, QUEUED last after #80, not built. See weapon-ranges-design.md, weapon-ranges-modules.md
 - ENGAGED STATUS (don't re-ask): five "recc" 11-28 (icon by code, no bow shots while Engaged, outnumbering by code); round 2 asked; draft brief briefs/engaged-status.md; not queued. See engaged-status-design.md
 - FOOD AND WATER (don't re-ask): thirteen answers "recc" 11-27 (HALF a gallon of water a day); spec #80, brief READY (food-and-water.md), QUEUED after #77, not built. See food-water-design.md
