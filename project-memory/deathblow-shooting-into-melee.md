@@ -12,7 +12,8 @@ table. His reading of Deathblow: "if a character kills a creature in one hit it 
 **How they are read (written in dm-kit/table-rules.md and dm-kit/CLAUDE.md, "Rules: how we resolve things"):**
 - Deathblow: one melee hit takes a foe who had ALL its Wounds to 0 Wounds or dead (a finishing blow on a wounded foe
   does not count; a one-line change in fight.js deathblowWhy if Dustin says otherwise). Asked on a decision card
-  2026-11-27 ("0 Wounds counts" recommended, "only a foe that dies", "any killing hit"); built on the recommended. The attacker may step into the
+  2026-11-27 ("0 Wounds counts" recommended, "only a foe that dies", "any killing hit"); built on the recommended. SETTLED 2026-11-28:
+  Dustin "ok" to "built on yes, answer only if you want it the other way" (don't re-ask). The attacker may step into the
   fallen one's place and attack another foe in reach, up to Weapon Skill Bonus times in one Turn, never the same
   character twice; a Deathblow attack that does not kill ends it. Swarm (p. 342) and a larger creature (Size, p. 341)
   activate it without a kill. A PC's Deathblow is the player's choice (Rule Zero); an NPC's is the DM's.
