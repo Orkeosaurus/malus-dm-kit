@@ -22,7 +22,7 @@ Workflow rules (Dustin, 2026-11-17):
 Foundry build rules:
 - Put macros into Foundry and run them yourself. Dustin is never handed code to paste.
 - Build DM tools and systems generic, so they work for any campaign or adventure.
-- Maps are gridless, at 2 yards per 100 px.
+- Battle maps (anything tokens stand and fight on) have a square grid, 2 yards a square; travel maps, town maps and the GM screen stay gridless. (Dustin, 2026-11-28, replaces the 11-12 gridless rule; brief briefs/square-grid.md, spec #83.)
 - Don't draw maps, buildings or props in code when a better pre-made option exists (installed map art, tiles, module assets). Drawing is the fallback. (Dustin, 2026-11-18)
 - Maps never get NPCs unless the DM has established them in the story. (Dustin, 2026-11-18)
 - Read a character's Foundry sheet before writing an art prompt for them.
