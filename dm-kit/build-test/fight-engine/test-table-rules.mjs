@@ -100,7 +100,7 @@ const DB = /Deathblow \(Core p\. 160/;
 
 // ---------- 1. Deathblow (Core p. 160) ----------
 async function deathblows() {
-  const b = await inPage(({ foe }) => {
+  const b = await inPage((foe) => {
     const t = window.__ft.hub().tokens.get(foe.token), s = window.__ft.hub().grid?.size ?? 100;
     return { cx: t.x + (t.width * s) / 2, cy: t.y + (t.height * s) / 2, wsb: Number(t.actor.system.characteristics.ws.bonus ?? 0) };
   }, setup.foe);
@@ -250,7 +250,15 @@ async function shooting() {
     const { at, t0 } = await npcLine(`> Attack: ${A.name} on ${on}, ${bow.weapon}${extra}`, [{ roll, hitloc: 50 }]);
     return { at, t0, c: at?.messageId ? await card(at.messageId) : null };
   };
-  const plain = (n) => { n = Math.max(6, Math.min(95, Math.round(n))); return n % 11 === 0 ? (n < 95 ? n + 1 : n - 1) : n; };
+  // a roll with no double (no Critical or Fumble) and no units 0 (an arrow's Impale makes a hit on one a Critical)
+  const plain = (n) => { n = Math.max(6, Math.min(95, Math.round(n))); while (n % 11 === 0 || n % 10 === 0) n += n < 95 ? 1 : -1; return n; };
+  // who is in the melee round the target, and why one might not be (for the INFO lines)
+  const melee = () => inPage(({ T, R, R2 }) => {
+    const hub = window.__ft.hub(), c = game.combats.find((x) => x.getFlag("world", "fightTest"));
+    const one = (x) => { const td = hub.tokens.get(x.id), a = td?.actor, cb = c?.combatants.find((k) => k.tokenId === x.id);
+      return `${x.name} ${window.__ft.W(a)} Wounds${a?.statuses?.size ? ` [${[...a.statuses].join(", ")}]` : ""}${cb?.isDefeated ? ", defeated" : ""}${MalusNPC.stateOf(td)?.gone ? ", gone" : ""}`; };
+    return { with: MalusNPC.engagedWith(hub.tokens.get(T.id)).map((o) => o.name).sort(), round: c?.round, record: c?.getFlag("world", "malusEngaged") ?? {}, who: [T, R, R2].map(one) };
+  }, { T, R, R2 });
 
   // 2a. the loner: no -20
   let s = await shoot(L.name, 7);
@@ -288,6 +296,8 @@ async function shooting() {
     w1 = await wounds();
     check(w1[0] === w0[0], `2c. ${T.name} is untouched`, { before: w0, after: w1 });
     info(`2c. Wounds of ${R.name}, ${R2.name}: ${w0[1]}, ${w0[2]} -> ${w1[1]}, ${w1[2]}`);
+    const m1 = await melee();
+    info(`2c. after the stray hit: ${m1.who.join("; ")}; ${T.name} is Engaged with ${m1.with.join(", ") || "nobody"}`);
     const n1 = await arrows();
     check(n0 - n1 === 1, "2c. one arrow spent for the shot and its stray hit together", { before: n0, after: n1 });
     const adv = await inPage((u) => Number(fromUuidSync(u).system.status.advantage.value ?? 0), A.uuid);
@@ -309,7 +319,19 @@ async function shooting() {
     check(JSON.stringify(w1) === JSON.stringify(w0), "2d. and nobody's Wounds changed", { before: w0, after: w1 });
   }
 
-  // 2e. the group: no -20, +20 for three, whom it is at rolled first; a hit only the +20 made is at +0 SL
+  // 2e. the group: no -20, +20 for three, whom it is at rolled first; a hit only the +20 made is at +0 SL.
+  // The three on their feet again first, and their melee noted again (a stray hit in 2c may have felled one).
+  for (const x of [T, R, R2]) await revive(x.uuid);
+  await inPage(async ({ T, R, R2 }) => {
+    const hub = window.__ft.hub(), tk = (x) => hub.tokens.get(x.id), c = game.combats.find((x) => x.getFlag("world", "fightTest"));
+    await MalusNPC.noteMelee(tk(T), tk(R), null, c);
+    await MalusNPC.noteMelee(tk(T), tk(R2), null, c);
+    await window.__ft.sleep(400);
+    return true;
+  }, { T, R, R2 });
+  const m2 = await melee();
+  info(`2e. before the group shot: ${m2.who.join("; ")}; ${T.name} is Engaged with ${m2.with.join(", ") || "nobody"} (Round ${m2.round})`);
+  if (m2.with.length !== 2) { fail(`2e. set-up: ${T.name} is Engaged with ${R.name} and ${R2.name} again`, m2); return; }
   const grpRoll = plain(tL + 10);
   w0 = await wounds();
   s = await shoot(T.name, grpRoll, ", group");
