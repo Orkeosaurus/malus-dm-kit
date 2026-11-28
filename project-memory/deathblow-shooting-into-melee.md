@@ -3,7 +3,7 @@ name: deathblow-shooting-into-melee
 description: Dustin turned ON the optional rules Deathblow (Core p. 160) and Shooting into Melee (Core p. 162) on 2026-11-27; how they are read and built
 metadata:
   type: project
-  modified: 2026-11-27T13:38:50.173Z
+  modified: 2026-11-28T06:30:00.000Z
 ---
 
 **Decision (Dustin, 2026-11-27, don't re-ask):** "yes." to Deathblow ON and "yes" to Shooting into Melee ON at his
@@ -23,8 +23,14 @@ table. His reading of Deathblow: "if a character kills a creature in one hit it 
   Shooting into a Group: no -20, +20/+40/+60 for 3-6/7-12/13+, whom it is at rolled first, a hit only the bonus
   made at +0 SL. A PC's "group" only on the player's word.
 
-**Build (2026-11-27):** fight.js (deathblowWhy/Step/Note, afterSetup, strayHit, groupShot), panel.js (the -20 on a
-PC's sheet or button roll), unit tests in tools/test/fight.test.mjs, PC step
-`node dm-kit/build-test/fight-engine/test-table-rules.mjs`. Committed on the thread's branch, NOT on main; waits for
-the PC slot (after Effects Build 2 and NPC movement Build 2). Brief project-files/briefs/deathblow-shooting-into-melee.md. Real-fight checks of both rules are groups in the future
-fight test #79 ([[future-fight-rules-test]]). Related: [[fights-by-code-build]], [[fight-desk-build]].
+**Build (2026-11-27/28): PASSED and LIVE 2026-11-28 at 7fc7557** (fight.js last changed d723487, where
+test-fight.mjs passed 58/58; test-table-rules.mjs 37/37 at 7fc7557). fight.js (deathblowWhy/Step/Note, afterSetup,
+strayHit, groupShot, TEST_RUNS.look = the engine window's read-only view of a shot), panel.js (the -20 on a PC's sheet
+or button roll), unit tests tools/test/fight.test.mjs. Brief project-files/briefs/deathblow-shooting-into-melee.md.
+Real-fight checks of both rules are groups in the future fight test #79 ([[future-fight-rules-test]]).
+
+**Learned in its PC step (for any test that places tokens):** a Scene Maker `cast` with hidden:false walks the token in
+from a way in, and that walk can go on playing in the Gamemaster's window after a test has moved the token, so the
+engine (which runs there) sees it elsewhere for minutes. Cast test tokens hidden, put them down with no animation
+(putToken's move), then show them, and check the engine's own view (`MalusFight.ask("look")`). Not filed as an issue.
+Related: [[fights-by-code-build]], [[fight-desk-build]].
