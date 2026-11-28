@@ -89,6 +89,18 @@ export function mdToHtml(md) {
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
+// A part's key, the page's lasting name: its heading without the part number ("1. How it works" -> "how-it-works"), so
+// renumbering or moving a part keeps its page. A key used already, or none at all, gets the part's place after it.
+function keys(names) {
+  const seen = new Set();
+  return names.map((name, i) => {
+    let k = slug(name.replace(/^\d+[.)]?\s+/, "")) || "part";
+    if (seen.has(k)) k = `${k}-${i + 1}`;
+    seen.add(k);
+    return k;
+  });
+}
+
 // The journal's pages, in order: [{key, name, html}].
 export function guidePages(md) {
   const lines = String(md ?? "").replace(/\r\n?/g, "\n").split("\n").filter((l) => !/^#\s/.test(l));
@@ -99,8 +111,9 @@ export function guidePages(md) {
     if (h) { cur = { name: h[1].trim(), body: [] }; parts.push(cur); continue; }
     (cur ? cur.body : intro).push(line);
   }
+  const k = keys(parts.map((p) => p.name));
   return parts.map((p, i) => ({
-    key: slug(p.name), name: p.name,
+    key: k[i], name: p.name,
     html: `<div class="malus-guide">${mdToHtml((i === 0 ? [...intro, "", ...p.body] : p.body).join("\n"))}</div>`,
   }));
 }

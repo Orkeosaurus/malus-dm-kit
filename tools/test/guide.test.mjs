@@ -1,6 +1,6 @@
 // Tests for the players' guide journal (malus-narrator/guide-engine.js, 2026-11-28, thread "Write a players' guide to
 // the DM"): dm-kit/players-guide.md becomes one Foundry journal, "Players' guide", one page per "## " part, kept in step
-// with the file. Run anywhere with Node 18+:  node --test tools/test/
+// with the file. Run anywhere with Node 18+:  node --test tools/test/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -40,10 +40,16 @@ test("tables: header, separator, body, inline formatting, a pipe inside code sta
 test("pages: one per ## part, the title dropped, the text before the first part on the first page", () => {
   const md = "# A guide\n\nIntro line.\n\n## The short version\n\n- x\n\n## 1. How it works\n\nText.\n";
   const pages = G.guidePages(md);
-  assert.deepEqual(pages.map((p) => [p.key, p.name]), [["the-short-version", "The short version"], ["1-how-it-works", "1. How it works"]]);
+  assert.deepEqual(pages.map((p) => [p.key, p.name]), [["the-short-version", "The short version"], ["how-it-works", "1. How it works"]]);
   assert.equal(pages[0].html, '<div class="malus-guide"><p>Intro line.</p><ul><li>x</li></ul></div>');
   assert.equal(pages[1].html, '<div class="malus-guide"><p>Text.</p></div>');
   assert.equal(G.guidePages("").length, 0);
+});
+
+test("page keys: the part number is not part of the key, and a key is never empty or used twice", () => {
+  const k = (md) => G.guidePages(md).map((p) => p.key);
+  assert.deepEqual(k("## 1. Fights\n\nx\n"), k("## 7. Fights\n\nx\n"), "renumbering a part keeps its page");
+  assert.deepEqual(k("## Notes\n\nx\n## Notes\n\ny\n## ***\n\nz\n"), ["notes", "notes-2", "part"]);
 });
 
 test("plan: only what changed is written", () => {
@@ -81,6 +87,8 @@ test("the real guide: every part is a page, and nothing of the markdown is left 
     const text = p.html.replace(/<code>.*?<\/code>/g, "");
     assert.doesNotMatch(text, /\*\*|^#|\n#|\| *---|<script/i, p.name);
     assert.doesNotMatch(text, /<p>- |<li>- /, `${p.name}: a list item left as text`);
+    // markdown guide-engine.js does not turn into HTML: a link, a numbered list, a quote. Write the guide without them.
+    assert.doesNotMatch(text, /\]\(|<p>\d+\. |<li>\d+\. |<p>&gt; /, `${p.name}: a link, numbered list or quote`);
   }
 });
 

@@ -11,7 +11,7 @@
       "from": "dm-kit",
       "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\dm-helper",
       "files": ["players-guide.md"],
-      "why": "The players' guide (2026-11-28). The Malus Narrator module's guide.js reads it on the table GM's window and keeps the 'Players' guide' journal (Handouts folder, every player can read it) in step with it, one page per part. Edit the repo file, never the journal: a hand edit is put back from the file."
+      "why": "The players' guide (2026-11-28). The Malus Narrator module's guide.js reads it on the table GM's window and keeps the 'Players' guide' journal (Handouts folder, every player can read it) in step with it, one page per part. Edit the repo file, never the journal: a hand edit seen by an open GM window is put back from the file."
     },
     {
       "from": "dm-kit/sandbox/start",
