@@ -20,16 +20,19 @@ build he did not place goes at the END.
 3. Effects #50 Build 2: fixes pushed 812e90f, second PC run owed ([[effects-build-2]]).
 4. Adventure loader #55 Build 3 (long books): pushed 574dd8c, PC step owed; Build 2 (modules) after it
    ([[adventure-loader-build]], [[long-books-by-part-build]]).
-5. World timeline #30 Build 2, then Build 3 ([[world-timeline-design]]).
-6. Player tastes #77 (Dustin, 2026-11-26 7:32 PM ET, "yes"): queued at the end; brief briefs/player-tastes.md;
+5. Square grids back on the maps #83 (Dustin, 2026-11-28 2:13 AM ET, "recc" to "next in line, ahead of the world
+   timeline, player tastes, food and water, and weapon ranges"): one build; brief briefs/square-grid.md; shares
+   scene-maker.js, dm-helper.js, dm-kit/CLAUDE.md; weapon ranges #81 is gone over after it ([[square-grid-design]]).
+6. World timeline #30 Build 2, then Build 3 ([[world-timeline-design]]).
+7. Player tastes #77 (Dustin, 2026-11-26 7:32 PM ET, "yes"): queued at the end; brief briefs/player-tastes.md;
    shares bridge.py, panel.js, table_hand.py, dm-kit/CLAUDE.md ([[player-tastes-design]]).
-7. Food and water #80 (Dustin, 2026-11-28 12:52 AM ET: "q it"): queued at the END, after #77 (he named no
+8. Food and water #80 (Dustin, 2026-11-28 12:52 AM ET: "q it"): queued at the END, after #77 (he named no
    place); one build; brief briefs/food-and-water.md; shares dm-helper.js, do.json, dm-kit/CLAUDE.md
    ([[food-water-design]]).
-8. Weapon ranges on the map #81 (Dustin, 2026-11-28 1:59 AM ET, "recc" to "at the end, after food and water"):
+9. Weapon ranges on the map #81 (Dustin, 2026-11-28 1:59 AM ET, "recc" to "at the end, after food and water"):
    one build; brief briefs/weapon-ranges.md; installs Range Finder 1.0.3; new narrator module files only, none of
    the shared files ([[weapon-ranges-design]]).
-9. Fallen to Chaos #82 (Dustin, 2026-11-28 2:10 AM ET: "q it"): queued at the END, after #81 (he named no
+10. Fallen to Chaos #82 (Dustin, 2026-11-28 2:10 AM ET: "q it"): queued at the END, after #81 (he named no
    place); two builds (1 the fall, 2 the hook); brief briefs/fallen-to-chaos.md; shares do.js, dm-helper.js,
    party.js, fight.js, dm-kit/CLAUDE.md; its PC step runs on sandbox copies only ([[fallen-pc-design]]).
 

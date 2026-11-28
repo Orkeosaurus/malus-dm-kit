@@ -1,27 +1,31 @@
 ---
 name: square-grid-design
-description: Design thread "Put square grids back on maps" (2026-11-28, Fable): what Dustin asked, round 1 asked and not yet answered, draft brief, key facts; the gridless rule is NOT changed until he answers
+description: Maps go back to a square grid, 2 yards a square (Dustin 2026-11-28, seven answers "recc"); brief READY, spec #83, queued next, not built; what stays gridless; key facts
 metadata:
   type: project
 ---
 
-Thread "Put square grids back on maps" (design, Fable high). Dustin 2026-11-28 ~2:00 AM ET: "turn the map back into
-squares"; asked "every map or one?", he answered "grid". Read as: square grids on the maps, replacing the 11-12
-gridless rule. **State: round 1 (seven questions, each with a recc) asked 2026-11-28 ~2:15 AM ET, waiting for
-Dustin. Nothing built. The MEMORY.md line "Maps are GRIDLESS" and the project instructions stay as they are until
-he answers; then change memory and tell the coordinator so the project instructions change too.**
-**Draft brief: `project-files/briefs/square-grid.md` (marked DRAFT; its Decisions are my reccs, not his words yet).**
-When he answers: put his answers in, drop DRAFT, file the spec issue, add it to [[build-queue]].
+Thread "Put square grids back on maps" (design, Fable high). Dustin 2026-11-28 1:59 AM ET: "turn the map back into
+squares"; asked "every map or one?", he answered "grid". **Brief READY TO BUILD, NOT built:
+`project-files/briefs/square-grid.md`, spec issue #83 (ready-for-agent), queued next after the builds in flight
+([[build-queue]]).** Build = Opus cloud thread + PC step. Until it is built the maps in the world are still gridless.
+The coordinator was told 2026-11-28 to change the project instructions' "Maps are gridless" rule.
 
-**Round 1 (my recc in brackets):** 1 which maps (every map tokens stand and fight on; journey maps in miles, the 4
-town maps and the GM screen stay gridless); 2 square size (2 yd, scale unchanged); 3 diagonals (system default,
-every second diagonal costs two); 4 lines (ready maps take back their maker's own grid look, built maps thin faint
-lines); 5 maps already in the world (all in one pass after a backup, tokens to the nearest free square); 6 DM-moved
-tokens snap, props stay free; 7 queue (next, ahead of timeline B2, #77, #80, #81).
+**Dustin's seven answers (2026-11-28, 2:13 AM ET, "recc" to all; do not re-ask):**
+1. Squares on every map tokens stand and fight on (ready battle maps, built rooms and yards, dungeons and other
+   made places, the sandbox, adventure maps). Journey maps in miles, the 4 town maps and the GM screen stay gridless.
+2. One square = 2 yards, the scale the maps already have; nothing rescaled; Move 4 walks 4 squares, runs 8.
+3. Diagonals: the WFRP4e system's default, every second diagonal step costs two squares (`core.gridDiagonals` 4).
+4. Ready maps take back their maker's own squares; maps the DM builds get thin, faint dark lines.
+5. Maps already in the world: all in one pass after a backup, tokens to the nearest free square (dry run, undo).
+6. People the DM places, NPCs walking, hirelings following end on squares; Walk and Run counted in squares; props
+   stay where they fit.
+7. Next in line, ahead of timeline B2, #77, #80, #81 (and #82).
+Told, not asked: weapon ranges #81 keeps his nine answers and its brief is gone over for squares after this build;
+Engaged works the same; the DM still speaks in yards.
 
 **Key facts (detail in the brief):** WFRP4e 10.1.2 system.json default grid is square, 2 yd, diagonals 4
-(ALTERNATING_1); the world setting is `core.gridDiagonals`. Foundry 14.370 pads gridless and square scenes the same
-way, so switching `grid.type` moves nothing. Ready maps kept their pack's pixel square size and line look; only the
-type was changed. Weapon ranges #81's brief already carries a recheck note for squares. Engaged reach is unchanged.
+(ALTERNATING_1). Foundry 14.370 pads gridless and square scenes the same way, so switching `grid.type` moves nothing.
+Ready maps kept their pack's pixel square size (50 to 256 px) and line look; only the type was changed.
 
 Related: [[weapon-ranges-design]], [[token-placement-build-2]], [[npc-build-2-state]], [[map-maker-design]]
