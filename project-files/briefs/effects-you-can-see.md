@@ -1,10 +1,10 @@
 # Brief: effects you can see (hits, misses, blood, spells)
 
-Status: Build 1 PASSED and LIVE (b04882e, 2026-11-23). Build 2 BUILT in the cloud 2026-11-27 (thread
-"Build effects Build 2", Dustin's "work on the open ones" and "go"), pushed at b305267. Its first PC
-run (2026-11-27) passed most of check 8 and found four things, fixed in the second push (see "Build 2,
-after the first PC run" below); its PC step (check 8 below, `test-magic.mjs`, and `test-effects.mjs`
-again) is owed. Dustin answered "okay reccomended to all" to the six questions of round 1
+Status: Build 1 PASSED and LIVE (b04882e, 2026-11-23). **Build 2 PASSED and LIVE at 812e90f
+(2026-11-28)** (thread "Build effects Build 2", Dustin's "work on the open ones" and "go"; first push
+b305267, whose PC run found four things, fixed at 812e90f: see "Build 2, after the first PC run"
+below). Second PC run, with the Gamemaster window covered the whole time: probe 13 PASS, test-magic
+424 PASS, test-effects 124 PASS, no FAIL; Hysh reads white and Ulgu grey on screen. Dustin answered "okay reccomended to all" to the six questions of round 1
 on 2026-11-23, 12:58 AM ET, so every recommended answer under "Decisions" is his decision: do not
 re-ask. Spec issue: #50.
 Thread: "Design effects you can see" (design, Fable, 2026-11-23).
@@ -583,6 +583,14 @@ The first PC run at b305267 passed 380 of test-magic's checks and found six fail
   Lore") is no lore. Known limit: the module's socket goes to every window, so the plan of a
   whispered or blind card reaches every player's window too (only those it is for play it);
   nothing on the screen or in the chat shows it.
+- **The second PC run (2026-11-28, 812e90f) passed every check** with the engine's window covered
+  (`visibility: hidden`). Every play's own copy came from the hidden login's own window: a spell's
+  mark about 830 ms after its circle, a blow's impact and blood about 940 ms after the swing, a
+  large creature's about 250 ms (last run: not within 2.6 s). The circles counted 2 to 3 times last
+  run's pixels. 8g showed the hidden GM copy of the flame as `visible: false`. The probe found
+  `permissions-effect-create` 0 and Sequencer's database journal in the world (no kept flame then).
+  The fire mark peaks near 1 s, so the screenshot near the circle's peak (2.6 s) does not show it;
+  its pixel count does (6595 px on the copy).
 - **The tests**: 8b names the talent "Arcane Magic (Fire)"; 8g judges what this screen shows; 8j
   expects the Bandit's flame once on the hidden login's map, not none; every play also checks that
   the hidden login played its own copy, once; check 7 and 8i print when each piece was made there
