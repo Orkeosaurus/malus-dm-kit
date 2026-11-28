@@ -5,8 +5,10 @@ in the repo (workflow rule 8), then the PC step.
 Status: Build 1 **PASSED and LIVE** 2026-11-26 (b3bee11). Build 2 pushed 2026-11-28 (ee20102); its first
 PC step passed everything but the keep: the keep's pack scene has no walls, so its two horses stood across the
 stone walls painted on the art. Fixed in the cloud the same day (painted walls marked as solids with `wall: true`
-on the keep and the barge's deckhouse; a token bigger than a square keeps its body inside its area); the second
-PC step runs `test-build2.mjs` again. Spec issue: #2 on the repo.
+on the keep and the barge's deckhouse; a token bigger than a square keeps its body inside its area). Build 2
+**PASSED and LIVE** at cc667d2 (second PC step, 2026-11-28: every check, the keep, the barge and the hub looked at).
+Small things seen there, not faults: a 2-square horse in the keep lies across two one-square stalls and its cast
+note says both "in west stall 2" and "none big enough"; the sandbox build's lines say "put at at". Spec issue: #2.
 
 **Changed 2026-11-20** (Dustin, design thread "Give NPCs a state and real movement", brief
 `npc-state-movement.md`, which is built on top of this one):
