@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in, what is still to build or still owes a PC step, and what is designed but not queued (compacted 2026-11-28; every step has a GitHub issue)
 metadata:
   type: project
-  modified: 2026-11-28T07:10:21.497Z
+  modified: 2026-11-28T09:30:45.766Z
 ---
 
 **Rule:** one build at a time on the shared files (bridge.py, panel.js, combat.js, scene-maker.js, dm-helper.js,
@@ -35,6 +35,10 @@ build he did not place goes at the END.
 10. Fallen to Chaos #82 (Dustin, 2026-11-28 2:10 AM ET: "q it"): queued at the END, after #81 (he named no
    place); two builds (1 the fall, 2 the hook); brief briefs/fallen-to-chaos.md; shares do.js, dm-helper.js,
    party.js, fight.js, dm-kit/CLAUDE.md; its PC step runs on sandbox copies only ([[fallen-pc-design]]).
+11. Engaged status #85 (Dustin, 2026-11-28 4:29 AM ET, "ok" to "both builds at the end, after Fallen to Chaos"):
+   two builds (1 the status on tokens, the ranged rules, Broken; 2 outnumbering, Swarm, Unstable); brief
+   briefs/engaged-status.md; shares fight.js, npc.js, npc-rules.js, watch.js, the Round-end engine, do.js, do.json,
+   dm-kit/CLAUDE.md; reach on squares is #83's ([[engaged-status-design]]).
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night
 (ready-for-human); #43 his look at the 25 "not sure" music tracks; #45 branching timeline (brief ready);
