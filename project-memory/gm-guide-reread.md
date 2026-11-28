@@ -1,37 +1,40 @@
 ---
 name: gm-guide-reread
-description: Review of the Core GM chapter and the GM Screen booklet against the DM kit (2026-11-28): what is missing and the 14 questions put to Dustin, not answered yet
+description: GM guide reread (Core ch. 9 + GM Screen booklet) and the tables index - Dustin's fourteen answers "recc" 2026-11-28, spec #87, brief READY, queued after #83; questions 15-17 not answered yet
 metadata:
   type: project
-  modified: 2026-11-28T10:11:05.510Z
+  modified: 2026-11-28T10:37:58.385Z
 ---
 
-Thread "Review the core GM guide and tables" (2026-11-28, Fable). Dustin: "the big thing is for the DM to
-reread the gm guide", "the gatekeeper should also". Report (Claude Doc), nothing changed by it:
-https://claude.ai/artifact/FXpBdBzZywkR9zQiuzoByz
+Thread "Review the core GM guide and tables" (design, Fable, 2026-11-28). Dustin: "the big thing is for the DM
+to reread the gm guide", "the gatekeeper should also", "review the expansion modules tables as well".
+Report (Claude Doc): https://claude.ai/artifact/FXpBdBzZywkR9zQiuzoByz
+Brief READY: `project-files/briefs/gm-guide-reread.md`. Spec #87. NOT built.
 
-**"The GM guide" is two texts:** Core chapter 9 (pp. 258-264) and the 32-page "Gamemaster's Guide" booklet of
-the GM Screen (`books/wfrp_gmscreen.txt`), the bigger one.
+**"The GM guide" is two texts:** Core chapter 9 (pp. 258-264) and the 32-page booklet of the GM Screen
+(`books/wfrp_gmscreen.txt`). 18 pieces missing from the DM, 7 in part.
 
-**Missing from dm-kit/CLAUDE.md (main, 11-28):** party Ambitions and Ambition XP (Core p. 41, never checked
-after a session); awarding Fate/Resilience (p. 264); the five themes (booklet pp. 4-6); "the easy way is
-unclean"; NPC tactics against Advantage and Swarms for a rabble (pp. 7-8); creatures with no Weapon trait;
-Doomings at 0 Fate (p. 10); Status in play (cost of living Core pp. 51/289, a contact per Status tier, the "We
-don't serve your kind" table p. 15); options Heroic Death, Ruinous Motivations, Transitional Status. Partly:
-close a flat scene, light after heavy, set pieces in prep, Helpless (p. 162). Tables: [[world-roll-tables]].
+**Dustin's answers, "recc" to all fourteen (2026-11-28 5:25 AM ET; don't re-ask):**
+1 a short "GM guide in brief" section in dm-kit/CLAUDE.md plus single lines where the DM acts; 2 a tables index
+and one DM Helper action (`table`) drawing any table by name; 3 gatekeeper unchanged, roll desk, nudge and fight
+desk copy the new lines; 4 party Ambition in session zero, Ambition XP each session (50/500, Core p. 41), a
+Dwarf's Grudges by the Dwarf book (25, Blood Grudge 50); 5 Fate/Resilience where a published adventure lists
+one, else the DM proposes at an adventure's end and Dustin decides; 6 Doomings show in the world, plainly at 0
+Fate; 7 Status in play (a place's Status, a contact per tier, NPCs react to a change); 8 cost of living by hand
+weekly, unpaid = -1 Standing, no code; 9 players may add small scenery, never what a book fixes; 10 NPCs strip
+Advantage the booklet's ways, a made-up rabble of ten or more may be Swarms, book fights as written; 11 Heroic
+Death ON; 12 Ruinous Motivations ON (player's choice, a whisper); 13 Transitional Status OFF; 14 queued next
+after the square grid build #83.
 
-**Helpers:** the gatekeeper (hand/gate.md) only sorts lines, so the guide gives it nothing; the roll desk, nudge
-and fight desk copy sections of CLAUDE.md by heading (SECTIONS in roll_desk.py, fight_desk.py).
+**Asked 2026-11-28 5:50 AM ET, NOT answered (recommended):** 15 PCs keep the Core mutation tables, the Enemy in
+Shadows expanded ones only for mutant NPCs; 16 no full sea voyage or delve procedure now, index lines only; 17
+potion spoilage only for potions brewed in play. Unanswered when the build starts: none of the three is written.
+When he answers: record it here and in the brief's "Decisions".
 
-**Kept as Dustin ruled (not gaps):** change a rule, change the plot, "truthfully believe", a cultist in the
-family, push Fortune, Group Advantage, pull no punches.
+**Kept as he ruled (not gaps):** change a rule, change the plot, "truthfully believe", a cultist in the family,
+push Fortune, Group Advantage, pull no punches.
 
-**Asked 11-28, NOT answered (14 questions with recommended answers, the doc's last section):** build a short
-"GM guide in brief" section plus lines where the DM acts; a tables index and one DM Helper action drawing any
-world table by name; helpers copy the section; Ambition XP and party Ambition (Gundrik's Grudges by the Dwarf
-book); Fate/Resilience awards; Doomings; Status in play; cost of living by hand weekly; players add small
-scenery; Advantage tactics and Swarms; Heroic Death on; Ruinous Motivations on; Transitional Status off; queue
-place (recommended next after #83). No brief until he answers: then record the answers here and write
-project-files/briefs/gm-guide-reread.md.
+**Finding:** the DM has `execute-macro`, not the chat box, so the Sea of Claws digest's `/table <key>` advice
+cannot be followed; the build replaces it.
 
-Related: [[dm-gm-craft-design]], [[gm-craft-research]], [[gm-screen]], [[build-queue]]
+Related: [[world-roll-tables]], [[build-queue]], [[dm-gm-craft-design]], [[gm-craft-research]], [[gm-screen]]
