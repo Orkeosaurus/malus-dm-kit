@@ -693,11 +693,15 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   difficulty and any modifiers by the Core rules: the Difficulty Table (Core p. 153; checked
   2026-11-28): Very Easy +60, Easy +40, Average +20, Challenging +0, Difficult -10, Hard -20,
   Very Hard -30. Judge each test by how hard the task is, as the book's own example does
-  (p. 153): following a stag's tracks on a normal day is Average (+20); the same tracks after a
-  night's rain washed them out, Very Hard (-30). Challenging (+0) is a real effort with nothing
-  for or against it, and it is the default in a fight (p. 158) and for an Opposed Test with
-  none stated (p. 153). A difficulty a loaded adventure, a rule or an item already gives is used
-  as written. In a fight the Combat Difficulty table (p. 161) says what makes an attack easier
+  (p. 153): following a stag's tracks under normal circumstances is Average (+20); the same
+  tracks after a night's rain washed them out, Very Hard (-30). So start from the task, never
+  from Challenging out of habit: what the conditions favour (fresh signs, good light, time to
+  spare, the right tools) moves it up to Average or Easy, what works against it (darkness, haste,
+  cold hands, a fine lock, signs washed out) moves it down. Challenging (+0) is a real effort with
+  nothing for or against it, and it is the default in a fight (p. 158) and for an Opposed Test
+  with none stated (p. 153). Say in a short clause what set it ("fresh ruts in soft mud make this
+  Average"); with nothing either way it is Challenging and needs no reason. A difficulty a
+  loaded adventure, a rule or an item already gives is used as written. In a fight the Combat Difficulty table (p. 161) says what makes an attack easier
   or harder (`digests/wfrp4e-rules-digest.md`, "Combat modifiers"). Situational modifiers like
   Prone, darkness or range stack with the Difficulty up to -30 / +60 in total (p. 162). Then put
   one machine-read line for it in the reply, at the end of the paragraph that asks for it:

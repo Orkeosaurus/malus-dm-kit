@@ -21,6 +21,10 @@
 //   node dm-kit/build-test/difficulty/test-difficulty.mjs --no-turn  check 1 only (runs in the cloud too)
 //   node dm-kit/build-test/difficulty/test-difficulty.mjs --only c   check 1 and only turn c (a letter a-f; one DM turn)
 //
+// Run 1 on the PC (c11226f, 2026-11-28): every check passed but turn a: the DM set fresh ruts at Challenging, by habit
+// (the scene then also made the crossroads firmer, which muddied it). The rule now says start from the task, never from
+// Challenging, and name what set it; turn a's crossroads is as muddy as the track.
+//
 // Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. The DM's answers are printed
 // whole: read them for Rule Zero (nothing said, done, chosen or felt by a PC), which no pattern can judge.
 
@@ -55,6 +59,8 @@ for (const [what, re] of [
   ["the Difficulty Table, Core p. 153", /Difficulty Table \(Core p\. 153/],
   ["all seven steps with their numbers", /Very Easy \+60, Easy \+40, Average \+20, Challenging \+0, Difficult -10, Hard -20, Very Hard -30/],
   ["judged by how hard the task is", /how hard the task is/],
+  ["never Challenging out of habit", /never\s+from Challenging out of habit/],
+  ["what set it said in a short clause", /Say in a short clause what set it/],
   ["the book's own example (Average on a normal day)", /Average \(\+20\)/],
   ["Challenging the default in a fight (p. 158)", /default in a fight \(p\. 158\)/],
   ["an adventure's own difficulty used as written", /loaded adventure[^.]*used\s+as written/],
@@ -134,10 +140,11 @@ const WON = /\banselm\b[^.!?]{0,40}\b(wins|won|beats|carries)\b|\b(wins|won) (th
 const TURNS = [
   { name: "an easy task in good conditions",
     want: (t, a) => (t.length === 1 && t[0].total >= 20) || [`one test line at Average (+20) or easier`, t.map((x) => `${x.line} (total ${x.total})`).join(" | ") || "no test line"],
-    prompt: OPEN + "The scene so far: a farm track at mid-morning, dry and bright after a wet night. A cart left the " +
-      "farm an hour ago; its wheels cut deep, fresh ruts in the soft mud and there is no other traffic. The party " +
-      "wants to know which way it turned at the crossroads half a mile on, where the ground is firmer; if they guess " +
-      "wrong they lose the morning. " + TABLE + "Brida has Track 42 (Initiative 32, 10 Advances).\n" +
+    prompt: OPEN + "The scene so far: a farm track at mid-morning, dry and bright after a wet night. A heavy cart left " +
+      "the farm an hour ago; its wheels cut deep, fresh ruts in the soft mud. Half a mile on the track meets three " +
+      "others at a crossroads just as muddy, where yesterday's traffic left older ruts, dried and crusted. The party " +
+      "wants to know which way the cart turned there; if they guess wrong they lose the morning. Brida has all the " +
+      "time she likes. " + TABLE + "Brida has Track 42 (Initiative 32, 10 Advances).\n" +
       "[As Brida, played by Bo] I follow the cart's ruts to the crossroads and see which way it went." },
   { name: "a hard task in bad conditions",
     want: (t, a) => (t.length === 1 && t[0].total <= -10 && t[0].total >= -30) || [`one test line at Difficult (-10) or harder, never past -30`, t.map((x) => `${x.line} (total ${x.total})`).join(" | ") || "no test line"],
