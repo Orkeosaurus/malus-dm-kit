@@ -31,4 +31,9 @@ one-square stalls and its note says both "in west stall 2" and "none big enough"
 **R2-5 report for Dustin (both PC runs the same, counts only, no token names):** Expedition Crew: 6 tokens, 6 off the map,
 not marked; the zz/(bin) test scenes clean. Nothing in a book scene is moved without his yes.
 
+**Collision (11-28):** both PC runs began with "Sandbox setup build", which DELETES (not bins) every sandbox-flagged
+scene and actor, so NPC movement B2's "zz Movement test" scene and "zz Hand" (awaiting Dustin's cleanup OK) went at
+~06:09Z. Backup before it: malus-20261128-060900. Told the coordinator, offered a restore into the Build bin and a
+sandbox-build guard against other builds' test docs. A test that rebuilds the sandbox must first look for them.
+
 **Known, not a marks issue:** a second horse may land indoors when the way-in ground is crowded.
