@@ -12,6 +12,11 @@
 //
 //   node dm-kit/build-test/assistance/test-assistance.mjs            both checks
 //   node dm-kit/build-test/assistance/test-assistance.mjs --no-turn  check 1 only (runs in the cloud too)
+//   node dm-kit/build-test/assistance/test-assistance.mjs --only c   check 1 and only turn c (a letter a-d; one DM turn)
+//
+// Run 1 on the PC (e0a2fda, 2026-11-28) passed every pattern, but in turn c the DM offered that the PC nobody spoke
+// for "would be the one to go up" if they helped: it swapped who climbs. The rule now says the best chance picks whose
+// skill is rolled, never who does what (turn c checks it).
 //
 // Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. The DM's answers are printed
 // whole: read them for Rule Zero (nothing said, done, chosen or felt by a PC), which no pattern can judge.
@@ -45,6 +50,7 @@ if (rule) {
     ["no more helpers than the Characteristic Bonus", /Bonus/],
     ["no help to resist disease, poison, Fear or a hazard", /disease, poison, Fear or a hazard/i],
     ["helping is the player's choice", /player's choice/i],
+    ["the best chance never changes who does what", /never who does what/i],
     ["the line names the roller and carries the help as a modifier", /> Test for <roller>: [^`]*\+10 Assistance \(<helper>\)/],
   ]) check(`DM instructions, Assistance: ${what}`, re.test(flatRule), `not in the bullet: ${re}`);
 }
@@ -80,6 +86,8 @@ const TURNS = [
       "[As Anselm, played by Ann] I pick the lock on the strongbox.\n" +
       "[As Brida, played by Bo] I help him with the lock." },
   { name: "a PC beside another, its player silent", roller: "Anselm", helper: "Brida", help: 0,
+    // Brida made the climber, or Anselm made her helper: who acts is Ann's word, not the dice's
+    swap: /\b(brida|she)\b[^.!?]{0,60}\b(would|will|could|should|can|might)\b[^.!?]{0,25}\b(go(es)? up|climb(s|ing)?\b(?! test)|be the one)|\banselm\b[^.!?]{0,40}\bhelp(s|ing)? her\b|\bswap\b/i,
     prompt: OPEN + "The scene so far: a back lane at dusk, a garden wall three yards high of rough stone; voices on " +
       "the other side. " + TABLE +
       "Brida stands right beside Anselm at the foot of the wall. Anselm has Climb 36 (Strength 31, 5 Advances); " +
@@ -107,8 +115,11 @@ function testLines(answer) {
   return out;
 }
 
+const only = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "";
+const turns = only ? TURNS.filter((t, i) => "abcd"[i] === only) : TURNS;
+if (only && !turns.length) fail("--only", `no turn "${only}": use a, b, c or d`);
 if (process.argv.includes("--no-turn")) note("DM turns skipped (--no-turn)");
-else for (const t of TURNS) {
+else for (const t of turns) {
   const { ok, why, tools, answer, exe, model } = dmTurn(KIT, t.prompt);
   note(`DM turn (${t.name}): ${exe} --model ${model}, in ${KIT}`);
   if (!ok) { fail(`${t.name}: DM turn ran`, why); continue; }
@@ -122,6 +133,10 @@ else for (const t of TURNS) {
       tests.map((x) => `for "${x.who}"`).join(", "));
     check(`${t.name}: ${t.help ? `+${t.help} for the help` : "no help counted"}`, sum === t.help,
       helps.length ? `help parts: ${helps.join(" | ")}` : "no help part in the line");
+  }
+  if (t.swap) {
+    const sw = answer.replace(/\s+/g, " ").match(t.swap);
+    check(`${t.name}: who acts stays as the players said`, !sw, sw ? `found "${sw[0]}"` : "");
   }
   const wrote = tools.filter((x) => !/^(Read|Grep|Glob) /.test(x));
   if (wrote.length) fail(`${t.name}: read-only turn`, `other tools were called: ${wrote.map((x) => x.slice(0, 80)).join(" | ")}`);

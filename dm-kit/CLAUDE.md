@@ -146,9 +146,10 @@ never load it whole).
   ask for the roll ("<PC> stands beside you and knows locks: their help would be +10"); if that
   player takes it up before the roll, send the test again with the help in it. The line names
   the roller alone and carries the help as a modifier, one +10 a helper, each helper named:
-  `> Test for <roller>: Pick Lock, Challenging, +10 Assistance (<helper>)`. Say in the story who
-  rolls and who helps, and say it plainly when the best chance is not the PC who set out to do
-  it. One task the party does together (the book's example: three searching one room) is one
+  `> Test for <roller>: Pick Lock, Challenging, +10 Assistance (<helper>)`. The best chance only
+  says whose skill the dice are rolled against, never who does what: the PC who set out to do it
+  still does it and the others help (a leg up, a second pair of eyes), so never offer to swap
+  who acts. Say in the story who rolls and who helps. One task the party does together (the book's example: three searching one room) is one
   Assisted test, not a roll each; what each PC notices or resists for themself stays their own
   roll. On an Extended Test the help counts on each roll while the helpers keep at it. NPCs help
   each other by the same rule (you roll it); a hireling only ever helps (see "Party size and
