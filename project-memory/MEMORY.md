@@ -79,3 +79,4 @@
 - ENGAGED STATUS (don't re-ask): eight answers 11-28 (icon by code, no bow shots while Engaged, outnumbering by code); brief READY briefs/engaged-status.md, spec #85, queued at the end after #82, not built. See engaged-status-design.md
 - FOOD AND WATER (don't re-ask): thirteen answers "recc" 11-27 (HALF a gallon of water a day); spec #80, brief READY (food-and-water.md), QUEUED after #77, not built. See food-water-design.md
 - FALLEN TO CHAOS (don't re-ask): a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183); fifteen answers "recc" 11-28; spec #82, brief READY (briefs/fallen-to-chaos.md), QUEUED last after #81 (his "q it" 11-28), not built. See fallen-pc-design.md, fallen-pc-facts.md
+- ADVANTAGE TOKENS ON THE MAP: design started 11-28 (Dustin: "i want advantage tokens"); round 1 asked, no answers, no brief yet. See advantage-tokens-design.md
