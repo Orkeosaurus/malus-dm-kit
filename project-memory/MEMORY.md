@@ -41,6 +41,7 @@
 - Scene Maker LIVE (61 ready maps). See map-maker-design.md, dungeon-maker-design.md, terrain-maker-design.md
 - MAP REBUILD LIVE 2026-11-19; DM MAY add tokens while roleplaying. See map-rebuild-design.md
 - DM turns on the PC load no extra plugins or connectors (bridge.py DM_ENV). See dm-folder-plugins.md
+- SANDBOX BUILD BINS, NEVER DELETES (2026-11-28, LIVE de25637): refuses while another build's "<name>Test"-flagged pieces are in the sandbox; a test's sandbox pieces carry that flag. See sandbox-bin-fix.md
 - TEST SANDBOX: Build 1 LIVE; builds delete ONLY sandbox-flagged docs; Build 2 #36 (Sandbox check macro) LIVE 11-27 (ce5278e): sandbox-check-build.md; ORC CAMP 7th map LIVE 11-27: sandbox-orc-camp.md. See sandbox-design.md
 - ROADMAP: page artifact "Malus Roadmap" (11-26; update it, never a second); roadmap.md is out of date. See roadmap-answers.md
 - MUSIC THAT FITS: Build 1 PASSED e213756; #38, #43 not queued. See music-fit-design.md
