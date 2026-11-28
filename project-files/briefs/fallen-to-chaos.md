@@ -1,9 +1,8 @@
 # Brief: a PC who falls to Chaos becomes the DM's NPC
 
-Status: DRAFT. Dustin answered "recc" to all seven round 1 questions (2026-11-27, 11:08 PM ET), so
-decisions 1 to 7 are his: do not re-ask. Round 2 (decisions 8 to 15) was asked the same night and is
-NOT answered yet: those eight are Claude's recommendations until he answers. Do not build from this
-brief while it says DRAFT.
+Status: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions (2026-11-27, 11:08 PM
+ET) and to all eight round 2 questions (2026-11-28, 2:06 AM ET), so every answer under "Decisions" is
+his decision: do not re-ask. Not queued: Dustin says when it is built. Spec issue: #82.
 Thread: "Turn fully corrupted PCs into NPCs" (design, Fable, 2026-11-27).
 Asked by Dustin 2026-11-27: "test corrupted players becoming a corrupted npc. could be a plot hook.
 Rules say a fully corrupted player then makes a new player character."
@@ -93,7 +92,9 @@ Read from the WFRP4e 10.1.2 public source and this repo on 2026-11-27. Nothing w
 
 ## Decisions
 
-Dustin's answers, 2026-11-27. 1 to 7 are answered ("recc"). 8 to 15 are asked and waiting.
+Dustin's answers. Each line is the recommendation he said "recc" to.
+
+Round 1 (2026-11-27):
 
 1. **Two separate counts.** Body mutations against Toughness Bonus, mind ones against Willpower Bonus.
    A character falls when either count is MORE than its Bonus.
@@ -113,7 +114,7 @@ Dustin's answers, 2026-11-27. 1 to 7 are answered ("recc"). 8 to 15 are asked an
 7. **No way back.** The fallen is never cured and never returns to its player. It can be met,
    bargained with, fought or killed.
 
-Round 2, asked, not yet answered (each line is the recommendation):
+Round 2 (2026-11-28):
 
 8. **The sheet.** The player's sheet is kept exactly as it was, moved to a "Fallen" folder with the
    player's access taken off. The NPC the DM plays is a new NPC sheet made from it. Nothing is
