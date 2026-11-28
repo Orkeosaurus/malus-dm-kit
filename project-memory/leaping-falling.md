@@ -34,6 +34,6 @@ malus-20261128-102520; `--no-turn` all passed, five DM turns all passed). Read o
 dialog `slBonus++` ("Athletics Tests involving Leaping"), Catfall's a dialog `successBonus++` plus a rollTest note;
 neither ticks itself, so the line must carry them. Not seen: a fall's Critical Wound at 0 Wounds (rolled a 1); that and
 a fall/leap in a real fight are in #79 (comment 2026-11-28). Test fix 4e54b1b (turn d's roll matched to +2 SL). No PC has
-Catfall or Strong Legs. Thread left open: ask Dustin before resolving (rule 7).
+Catfall or Strong Legs. Thread closed on his word ("yes", 2026-11-28 10:29 UTC).
 
 Related: [[failed-tests-no-prone]], [[fights-by-code-build]], [[future-fight-rules-test]], [[sandbox-design]]
