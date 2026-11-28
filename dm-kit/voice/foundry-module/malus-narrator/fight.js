@@ -32,7 +32,7 @@ import { isFight } from "./rounds-engine.js";                 // the round count
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-28, Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-11-28, falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -84,14 +84,17 @@ export function parseAttackLine(line) {
 }
 
 // "> Damage: <token>, N[, location][, ignores armour | ignores toughness | ignores armour and toughness]"
+// "> Damage: <token>, fall of N yards[, landed +S SL][, location]": a fall, which code rolls (fallCount below)
 export function parseDamageLine(line) {
   const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Damage\s*:\s*(.+)$/i);
   if (!m) return null;
   const parts = m[1].split(/\s*[,;]\s*/).map((s) => s.trim()).filter(Boolean);
   const who = parts.shift();
-  const n = String(parts.shift() ?? "").match(/^(\d{1,3})\b/);
-  if (!who || !n) return null;
-  const d = { who, amount: Number(n[1]), loc: null, ignore: null, notes: [] };
+  const head = String(parts.shift() ?? "");
+  const fell = fallAmount(head), n = fell ? null : head.match(/^(\d{1,3})\b/);
+  if (!who || (!n && !fell)) return null;
+  const d = { who, amount: n ? Number(n[1]) : 0, loc: null, ignore: null, notes: [] };
+  if (fell) d.fall = { ...fell, landed: null };
   for (const p of parts) {
     const k = locationKey(p);
     if (k) { d.loc = k; continue; }
@@ -100,9 +103,57 @@ export function parseDamageLine(line) {
       d.ignore = all || (ap && tb) ? "all" : tb ? "toughness" : "armour";
       continue;
     }
+    if (FALL_WORD.test(p)) { d.fall ??= { yards: null, feet: null, landed: null }; continue; }
+    const l = d.fall?.yards != null ? landedPart(p) : null;
+    if (l) { d.fall.landed = l; continue; }
     d.notes.push(p);
   }
   return d;
+}
+
+// ---------------------------------------------------------------- Leaping, and Falling (Core p. 166)
+// "When falling, you suffer 1d10 Damage, plus 3 Damage for every yard you fall. Any suffered Damage is reduced by your
+// Toughness Bonus, but not any Armour Points you may be wearing." Someone falling on purpose may first take an Average
+// (+20) Athletics Test: on a pass the fall counts as 1 yard less, plus 1 yard less per SL, and at 0 or less there is no
+// Damage. Catfall (p. 133) gives the same test on any fall. "If more Wounds are suffered from a fall than your Toughness
+// Bonus, you also gain the Prone Condition." The DM writes the yards and the landing's SL; code does the sums.
+// "fall of 4 yards", "fell 1 yard", "a 3-yard fall", "2 yards", "fall of 12 feet" -> { yards, feet } (whole yards)
+const FALL_HEAD = /^(?:a\s+)?(?:(?:fall|falls|fell|falling|fallen|drop|drops|dropped|jump(?:s|ed)?\s+down)\s+(?:of\s+)?)?(\d{1,3})[\s-]*(yards?|yds?|feet|foot|ft)\b/i;
+// the words that make a line with a number a fall (never "falling rocks": harm that falls on you is no fall)
+const FALL_WORD = /^(?:(?:from\s+)?(?:a|the)\s+)?(?:fall|falling|fell|fall\s+damage|falling\s+damage)$/i;
+export function fallAmount(p) {
+  const m = String(p ?? "").trim().match(FALL_HEAD);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return /^f/i.test(m[2]) ? { yards: Math.floor(n / 3), feet: n } : { yards: n, feet: null };
+}
+// "landed +2 SL", "Athletics -1 SL", "Catfall passed", "landed badly" -> { pass, sl }; null for anything else
+export function landedPart(p) {
+  const s = String(p ?? "").replace(/[−–]/g, "-").trim();
+  if (!/^(?:landed|landing|lands|athletics|catfall)\b/i.test(s)) return null;
+  const sl = s.match(/([+-])?\s*(\d+)\s*SL\b/i);
+  if (/\bfail|\bbad(?:ly)?\b/i.test(s)) return { pass: false, sl: sl ? -Number(sl[2]) : 0 };
+  if (sl) return sl[1] === "-" ? { pass: false, sl: -Number(sl[2]) } : { pass: true, sl: Number(sl[2]) };
+  return /\b(?:pass(?:ed|es)?|success(?:ful)?|succeed(?:ed|s)?)\b/i.test(s) ? { pass: true, sl: 0 } : null;
+}
+// -> { yards, less, counted, formula }: formula null when it counts as 0 yards (no Damage)
+export function fallCount({ yards, landed } = {}) {
+  const y = Math.max(0, Number(yards) || 0);
+  const less = landed?.pass ? 1 + Math.max(0, Number(landed.sl) || 0) : 0;
+  const counted = Math.max(0, y - less);
+  return { yards: y, less, counted, formula: counted > 0 ? `1d10 + ${3 * counted}` : null };
+}
+export const fallProne = ({ lost, tb, ward = false } = {}) => !ward && Number(lost) > (Number(tb) || 0);
+// "Lambert fell 4 yards (Core p. 166), landed +1 SL: counted as 2 yards. Rolled 1d10 + 6: 7 + 6 = 13."
+function fallText(fall) {
+  const how = fall.feet != null ? `${fall.feet} feet (${fall.yards} yards)` : `${fall.yards} yard${fall.yards === 1 ? "" : "s"}`;
+  const l = fall.landed;
+  const land = !l ? "" : l.pass ? `, landed ${signed(l.sl)} SL: counted as ${fall.counted} yard${fall.counted === 1 ? "" : "s"}`
+    : `, landed ${l.sl < 0 ? l.sl : "-0"} SL: a failed landing takes nothing off`;
+  const head = `fell ${how} (Core p. 166)${land}`;
+  if (!fall.counted) return `${head}${l?.pass ? ", so no damage." : ": less than a yard, so no damage."}`;
+  const r = fall.roll;
+  return `${head}.${r ? ` Rolled ${r.formula}: ${r.die} + ${r.add} = ${r.total}.` : ""}`;
 }
 
 // The fight words a "> Test for <PC>: Attack on <token>, ..." line may carry, one part at a time.
@@ -253,7 +304,11 @@ export function resultLine(f) {
 // The line for a "> Damage:" line. f: {who, amount, loc, ignore, lost, before, after, ward, crits, notes, round, next}
 export function damageLine(f) {
   const ign = { armour: ", ignoring armour", toughness: ", ignoring Toughness", all: ", ignoring armour and Toughness" }[f.ignore] ?? "";
-  const out = [TAG, `${f.who} took ${f.amount} damage${f.loc ? ` to the ${f.loc}` : ""}${ign}:`];
+  const byYards = f.fall?.yards != null;
+  if (byYards && !f.fall.counted) return [TAG, `${f.who} ${fallText(f.fall)}`, ...(f.notes ?? []), f.round ? roundText(f) : ""].filter(Boolean).join(" ");
+  const out = [TAG];
+  if (byYards) out.push(`${f.who} ${fallText(f.fall)}`);
+  out.push(`${f.who} took ${f.amount} damage${f.loc ? ` to the ${f.loc}` : ""}${f.fall && !byYards ? ` from a fall${ign} (Core p. 166)` : ign}:`);
   out.push(f.ward ? "a Ward saved it." : `${f.lost} Wounds lost.`);
   for (const c of f.crits ?? []) out.push(critText(c));
   if (!f.ward) out.push(`${f.who} Wounds ${f.before} -> ${f.after}.`);   // after the Critical Wounds' own
@@ -1170,21 +1225,38 @@ export async function namedDamage(d, mode) {
   if (!scene) return tellDM(mode, refusedLine(what, "there is no active scene."));
   const tok = tokenNamed(scene.tokens.contents ?? [...scene.tokens], d.who);
   if (!tok?.actor) return tellDM(mode, refusedLine(what, `no single token "${d.who}" on ${scene.name}.`));
-  if (!d.amount) return;
   const actor = tok.actor;
+  // a fall (Core p. 166): Toughness Bonus counts, armour never; by its yards code rolls the 1d10 in the open, and a fall
+  // names no hit location, so the system rolls one (only a Critical Wound uses it)
+  const fall = d.fall ? { ...d.fall } : null;
+  if (fall) d.ignore = d.ignore === "toughness" || d.ignore === "all" ? "all" : "armour";
+  if (fall?.yards != null) {
+    Object.assign(fall, fallCount(fall));
+    if (!fall.formula) return tellDM(mode, damageLine({ who: tok.name, fall, notes: d.notes.map((n) => `(${n})`), ...roundAndNext(scene, null) }));
+    const roll = await new globalThis.Roll(fall.formula).roll({ allowInteractive: false });
+    try { await roll.toMessage({ speaker: { alias: tok.name }, flavor: `Falling ${fall.counted} yard${fall.counted === 1 ? "" : "s"} (Core p. 166)` }, { rollMode: "publicroll" }); }
+    catch (e) { console.warn("Malus fight | fall roll card", e); }
+    fall.roll = { formula: fall.formula, die: roll.dice?.[0]?.total ?? roll.total - 3 * fall.counted, add: 3 * fall.counted, total: roll.total };
+    d.amount = roll.total;
+  }
+  if (!d.amount) return;
   const T = config().DAMAGE_TYPE ?? {};
   const type = { armour: T.IGNORE_AP, toughness: T.IGNORE_TB, all: T.IGNORE_ALL }[d.ignore] ?? T.NORMAL;
   const before = wounds(actor);
-  const html = await actor.applyDamage(d.amount, { damageType: type, loc: d.loc ?? "body" });
+  const html = await actor.applyDamage(d.amount, { damageType: type, loc: d.loc ?? (fall ? "roll" : "body") });
   if (html) await globalThis.ChatMessage.create({ content: html, speaker: { alias: tok.name }, flags: MACHINE });
   await until(() => wounds(actor) !== before, 2000);
   const ap = parseApplied(html);
   const f = { who: tok.name, amount: d.amount, loc: d.loc && d.loc !== "roll" ? locationName(d.loc) : "", ignore: d.ignore,
-    lost: ap.lost ?? Math.max(0, before - wounds(actor)), before, after: wounds(actor), ward: ap.ward, crits: [], notes: [...d.notes.map((n) => `(${n})`)] };
+    lost: ap.lost ?? Math.max(0, before - wounds(actor)), before, after: wounds(actor), ward: ap.ward, crits: [], notes: [...d.notes.map((n) => `(${n})`)], fall };
   if (ap.crit) f.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? d.loc ?? "body", ap.crit.modifier));
   f.after = await afterCrits(actor, f.crits, f.after);
   if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(0);   // losing Wounds loses all Advantage (Core p. 164)
   await atZero(actor, before, f.notes, scene);
+  if (fall && fallProne({ lost: f.lost, tb: tbOf(actor), ward: f.ward }) && !actor.hasCondition?.("prone")) {
+    try { await actor.addCondition("prone"); } catch {}
+    f.notes.push(`More Wounds lost than ${tok.name}'s Toughness Bonus (${tbOf(actor)}): Prone (Core p. 166).`);
+  }
   Object.assign(f, roundAndNext(scene, null));
   fightSettled(() => settledInfo({ sceneId: scene.id, defender: tokenFacts(scene, tok.id), item: null, winner: "attacker",
     wounds: before - wounds(actor), crits: f.crits.map((c) => ({ ...c, side: "defender" })), down: wounds(actor) <= 0 }));

@@ -46,6 +46,70 @@ test("parseDamageLine: who, how much, where, and what it ignores", () => {
   assert.equal(F.parseDamageLine("Damage: Lambert, 2"), null, "not a machine line");
 });
 
+// Leaping and falling (Core p. 166; thread "Test leaping and falling", 2026-11-28)
+test("parseDamageLine: a fall by its yards, its landing test, and a fixed number that is a fall", () => {
+  assert.deepEqual(F.parseDamageLine("> Damage: Lambert, fall of 4 yards"),
+    { who: "Lambert", amount: 0, loc: null, ignore: null, notes: [], fall: { yards: 4, feet: null, landed: null } });
+  assert.deepEqual(F.parseDamageLine("> Damage: Lambert, fall of 4 yards, landed +2 SL").fall.landed, { pass: true, sl: 2 });
+  assert.equal(F.parseDamageLine("> Damage: Miri, a 3-yard fall").fall.yards, 3);
+  assert.equal(F.parseDamageLine("> Damage: Miri, fell 1 yard").fall.yards, 1);
+  assert.equal(F.parseDamageLine("> Damage: Miri, 2 yards").fall.yards, 2, "yards can only be a fall, never 2 damage");
+  assert.equal(F.parseDamageLine("> Damage: Miri, 2 yards").amount, 0);
+  assert.deepEqual(F.parseDamageLine("> Damage: Miri, fall of 12 feet").fall, { yards: 4, feet: 12, landed: null });
+  assert.equal(F.parseDamageLine("> Damage: Miri, fall of 10 feet").fall.yards, 3, "whole yards");
+  assert.deepEqual(F.parseDamageLine("> Damage: Miri, fall of 4 yards, Athletics −1 SL").fall.landed, { pass: false, sl: -1 }, "a failed landing");
+  assert.equal(F.parseDamageLine("> Damage: Miri, fall of 4 yards, landed -0 SL").fall.landed.pass, false, "-0 SL is a failure");
+  assert.deepEqual(F.parseDamageLine("> Damage: Miri, fall of 4 yards, landed badly").fall.landed, { pass: false, sl: 0 });
+  assert.deepEqual(F.parseDamageLine("> Damage: Miri, fall of 4 yards, Catfall passed").fall.landed, { pass: true, sl: 0 });
+  const head = F.parseDamageLine("> Damage: Miri, fall of 4 yards, head, landed on the cobbles");
+  assert.equal(head.loc, "head");
+  assert.equal(head.fall.landed, null, "\"landed\" with no SL and no pass or fail is a note");
+  assert.deepEqual(head.notes, ["landed on the cobbles"]);
+  // a fixed number with the word: still a fall (armour never counts), the word itself no note
+  const fixed = F.parseDamageLine("> Damage: Lambert, 6, left leg, falling");
+  assert.deepEqual([fixed.amount, fixed.loc, fixed.fall, fixed.notes], [6, "lLeg", { yards: null, feet: null, landed: null }, []]);
+  assert.ok(F.parseDamageLine("> Damage: Lambert, 6, from the fall").fall);
+  // harm from something that falls on you is no fall: armour counts
+  const rocks = F.parseDamageLine("> Damage: Lambert, 6, falling rocks");
+  assert.equal(rocks.fall, undefined);
+  assert.deepEqual(rocks.notes, ["falling rocks"]);
+  assert.equal(F.parseDamageLine("> Damage: Lambert, 3").fall, undefined, "an ordinary line has no fall");
+  assert.equal(F.parseDamageLine("> Damage: Lambert, fall"), null, "a fall with no yards and no number");
+});
+
+test("fallCount: 3 Damage a yard on 1d10, a passed landing 1 yard less plus 1 per SL, nothing at 0 or less", () => {
+  assert.deepEqual(F.fallCount({ yards: 4, landed: null }), { yards: 4, less: 0, counted: 4, formula: "1d10 + 12" });
+  assert.deepEqual(F.fallCount({ yards: 4, landed: { pass: true, sl: 2 } }), { yards: 4, less: 3, counted: 1, formula: "1d10 + 3" });
+  assert.deepEqual(F.fallCount({ yards: 4, landed: { pass: true, sl: 0 } }), { yards: 4, less: 1, counted: 3, formula: "1d10 + 9" });
+  assert.deepEqual(F.fallCount({ yards: 3, landed: { pass: true, sl: 2 } }), { yards: 3, less: 3, counted: 0, formula: null });
+  assert.deepEqual(F.fallCount({ yards: 2, landed: { pass: true, sl: 5 } }), { yards: 2, less: 6, counted: 0, formula: null }, "never below 0");
+  assert.deepEqual(F.fallCount({ yards: 4, landed: { pass: false, sl: -2 } }), { yards: 4, less: 0, counted: 4, formula: "1d10 + 12" }, "a failed landing takes nothing off");
+  assert.deepEqual(F.fallCount({ yards: 0, landed: null }), { yards: 0, less: 0, counted: 0, formula: null }, "under a yard is no fall");
+});
+
+test("damageLine for a fall: the yards, the landing, the dice, armour left out, and the Prone the rule gives", () => {
+  const f = { who: "Lambert", amount: 13, loc: "", ignore: "armour", lost: 10, before: 14, after: 4, crits: [],
+    notes: ["More Wounds lost than Lambert's Toughness Bonus (3): Prone (Core p. 166)."],
+    fall: { yards: 4, feet: null, landed: { pass: true, sl: 1 }, less: 2, counted: 2, roll: { formula: "1d10 + 6", die: 7, add: 6, total: 13 } } };
+  assert.equal(F.damageLine(f), `${F.TAG} Lambert fell 4 yards (Core p. 166), landed +1 SL: counted as 2 yards. Rolled 1d10 + 6: 7 + 6 = 13. ` +
+    "Lambert took 13 damage, ignoring armour: 10 Wounds lost. Lambert Wounds 14 -> 4. More Wounds lost than Lambert's Toughness Bonus (3): Prone (Core p. 166).");
+  assert.equal(F.damageLine({ who: "Miri", fall: { yards: 3, feet: null, landed: { pass: true, sl: 2 }, less: 3, counted: 0 }, notes: [] }),
+    `${F.TAG} Miri fell 3 yards (Core p. 166), landed +2 SL: counted as 0 yards, so no damage.`);
+  assert.match(F.damageLine({ who: "Miri", amount: 9, ignore: "armour", lost: 6, before: 12, after: 6, crits: [], notes: [],
+    fall: { yards: 4, feet: 12, landed: { pass: false, sl: -1 }, less: 0, counted: 4, roll: { formula: "1d10 + 12", die: 1, add: 12, total: 13 } } }),
+  /^\S.*\] Miri fell 12 feet \(4 yards\) \(Core p\. 166\), landed -1 SL: a failed landing takes nothing off\. Rolled 1d10 \+ 12: 1 \+ 12 = 13\. /);
+  assert.equal(F.damageLine({ who: "Lambert", amount: 6, loc: "left leg", ignore: "armour", lost: 3, before: 14, after: 11, crits: [], notes: [],
+    fall: { yards: null, feet: null, landed: null } }),
+  `${F.TAG} Lambert took 6 damage to the left leg from a fall, ignoring armour (Core p. 166): 3 Wounds lost. Lambert Wounds 14 -> 11.`);
+});
+
+test("fallProne: more Wounds lost from a fall than Toughness Bonus (Core p. 166)", () => {
+  assert.equal(F.fallProne({ lost: 4, tb: 3 }), true);
+  assert.equal(F.fallProne({ lost: 3, tb: 3 }), false, "equal is not more");
+  assert.equal(F.fallProne({ lost: 9, tb: 3, ward: true }), false, "a Ward saved it");
+  assert.equal(F.fallProne({ lost: null, tb: 3 }), false);
+});
+
 test("the fight words on a > Test: line, and the target of an attack", () => {
   assert.deepEqual(F.fightPart('defend: "Melee (Basic)"'), { defend: "Melee (Basic)" });
   assert.deepEqual(F.fightPart("defend with Dodge"), { defend: "Dodge" });
