@@ -80,3 +80,4 @@
 - FOOD AND WATER (don't re-ask): thirteen answers "recc" 11-27 (HALF a gallon of water a day); spec #80, brief READY (food-and-water.md), QUEUED after #77, not built. See food-water-design.md
 - FALLEN TO CHAOS (don't re-ask): a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183); fifteen answers "recc" 11-28; spec #82, brief READY (briefs/fallen-to-chaos.md), QUEUED last after #81 (his "q it" 11-28), not built. See fallen-pc-design.md, fallen-pc-facts.md
 - ADVANTAGE TOKENS ON THE MAP: design started 11-28 (Dustin: "i want advantage tokens"); round 1 asked, no answers, no brief yet. See advantage-tokens-design.md
+- GM GUIDE REREAD (11-28): 18 pieces of the Core GM chapter and GM Screen booklet missing from the DM; 14 questions asked, NOT answered, no brief yet. See gm-guide-reread.md; the 226 world roll tables: world-roll-tables.md
