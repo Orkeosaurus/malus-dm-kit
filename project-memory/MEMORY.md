@@ -70,7 +70,7 @@
 - DM MAP PING: `> Do: ping <thing>[, pull]`; LIVE 11-27. See dm-ping.md
 - PLAYER TASTES (don't re-ask): session zero quiz + nightly Haiku read, one private note per player; spec #77, brief READY, QUEUED at the end, not built. See player-tastes-design.md
 - ASSISTANCE (Core p. 155) in the DM's rules: LIVE 11-28 (e0a2fda, a8121a8; Extended Tests were already in). See assistance-rule.md
-- DIFFICULTY, OPPOSED TESTS, SIZE checked 11-28: DM rules + digest fixed (c11226f), PC step owed; doubles outside fights: card to Dustin. See difficulty-opposed-size.md
+- DIFFICULTY, OPPOSED TESTS, SIZE (Core pp. 152-162, 341) PASSED 11-28; doubles on every test ON (his card pick; setting on; live line check owed). See difficulty-opposed-size.md
 - FOUR SMALL FIXES: #53, #37, #38 B2, #76 all LIVE 11-27 (35f98f7). See small-roadmap-fixes.md
 - SCRIBE LOCK FIX: LIVE 11-27 (dbf2974, 2274d57). See scribe-lock-fix.md
 - BLOOD ROT #49: Instant incubation rolled as dice was the error; fix LIVE 11-27 (6ae1608), closed. See blood-rot-instant-diseases.md
