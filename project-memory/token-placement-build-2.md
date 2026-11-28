@@ -1,36 +1,34 @@
 ---
 name: token-placement-build-2
-description: Token placement Build 2 (#2), 2026-11-27: every ready map marked, the shift taken out, floors/night pictures with own marks; PC step queued
+description: Token placement Build 2 (#2), map marks on every ready map and the painted-wall flag: PASSED and LIVE 2026-11-28 at cc667d2
 metadata:
   type: project
-  modified: 2026-11-27T13:15:01.436Z
+  modified: 2026-11-28T06:35:39.152Z
 ---
 
 Thread "Build token placement Build 2" (Opus, 2026-11-27, Dustin "work on the open ones"). Brief
 project-files/briefs/token-placement.md ("Build 2"). Build 1: [[token-placement-build]].
 
-**State 2026-11-27 13:15 UTC: committed f4e72f8 on branch claude/project-thread-fy6gt4, NOT on main.** The
-coordinator holds the PC (effects Build 2 and NPC movement Build 2 go first); push to main only on the
-coordinator's go, then the PC step at once: `node dm-kit/build-test/token-placement/test-build2.mjs`
-(players out; it backs the world up; `--cleanup` bins the "zz Marks ..." scenes after Dustin's OK).
-Rebase first: NPC movement B2 may touch scene-maker.js / placement.js.
+**PASSED and LIVE 2026-11-28 at cc667d2** (ee20102 + the keep fix). First PC step failed only the keep (2x2 horses
+across stone walls painted on the art; the pack scene has 0 walls); the second passed every check and the keep, barge
+and hub pictures by eye. `--cleanup` of the 8 "zz Marks ..." sandbox scenes waits for Dustin's OK (asked 11-28; any
+sandbox rebuild deletes them anyway). Small things seen, not faults: a 2-square horse in the keep lies across two
+one-square stalls and its note says both "in west stall 2" and "none big enough"; sandbox build lines say "put at at".
 
 **Built:**
 - All 61 ready battle maps and their 10 other-picture floors / night pictures marked in map-catalogue.json
   (rooms, areas, solids, spots with kinds and seats, ways in), each proof sheet looked at.
-- Plans drawn beside a ground floor (upper floors, cellars on one picture): a slit polygon solid "beside the
-  ..." plus an area "upstairs" / "down in the cellar".
-- The seven-rays-inn shift [64, 4] was WRONG and is gone: v14 draws the picture at the scene rect of the
-  scene's own grid, so pack walls already sit on the art. Hub walls on the PC are still +64,+4 until the
-  sandbox is rebuilt (the PC test does it); start.json door marks moved back to the pack's.
-- placement.js: shut regions (no door, no edge) get nobody unless named; bigOrder/middleOf for "biggest";
-  "none big enough" note for a 2-square horse and 1-square stalls (the keep).
-- scene-maker.js floorView/pictureView: a floor or night picture with its own marks is read by them (scene
-  flag floor + source); check_malus is_marked per floor.
-- tools/marks/ (foundry_pack.py, sheet.py, try-marks.mjs, catalogue.py) and tools/test/map-marks.test.mjs.
-  Pictures, sheets, pack scene data stay out of the repo (map art).
+- Painted walls on a scene with no Foundry walls: a solid with `"wall": true` (kept clear like a wall, even for
+  seats/beds; check says "on a wall"; makes no room, leave gaps for doorways). Done on the keep and the
+  river-barge deckhouse (day + night). Other wall-less maps (great-taproom, tourney, quay, roads...) need none.
+- A token bigger than a square stands in an area with its body inside it (placement.js standsIn, rim 0.4 r).
+- Plans drawn beside a ground floor: a slit polygon solid "beside the ..." plus an area "upstairs".
+- The seven-rays-inn shift [64, 4] was WRONG and is gone (v14 draws the picture at the scene rect).
+- placement.js: shut regions get nobody unless named; "none big enough" note; scene-maker.js floorView/pictureView.
+- tools/marks/ (foundry_pack.py, sheet.py, try-marks.mjs, catalogue.py; map spots outside marks are edited by
+  hand) and tools/test/map-marks.test.mjs. Pictures, sheets, pack scene data stay out of the repo (map art).
 
-**R2-5 report for Dustin:** the PC test prints check {all: true} for the campaign as counts per scene only
-(no token names: book scenes, spoilers). Nothing in a book scene is moved without his yes.
+**R2-5 report for Dustin (both PC runs the same, counts only, no token names):** Expedition Crew: 6 tokens, 6 off the map,
+not marked; the zz/(bin) test scenes clean. Nothing in a book scene is moved without his yes.
 
 **Known, not a marks issue:** a second horse may land indoors when the way-in ground is crowded.
