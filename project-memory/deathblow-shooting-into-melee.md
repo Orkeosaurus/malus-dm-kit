@@ -33,5 +33,5 @@ Real-fight checks of both rules are groups in the future fight test #79 ([[futur
 **Learned in its PC step (for any test that places tokens):** a Scene Maker `cast` with hidden:false walks the token in
 from a way in, and that walk can go on playing in the Gamemaster's window after a test has moved the token, so the
 engine (which runs there) sees it elsewhere for minutes. Cast test tokens hidden, put them down with no animation
-(putToken's move), then show them, and check the engine's own view (`MalusFight.ask("look")`). Not filed as an issue.
+(putToken's move), then show them, and check the engine's own view (`MalusFight.ask("look")`). Filed 11-28 as #84 on his card answer, not queued; thread closed on his word 11-28.
 Related: [[fights-by-code-build]], [[fight-desk-build]].

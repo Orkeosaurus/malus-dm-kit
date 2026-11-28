@@ -38,6 +38,6 @@ build he did not place goes at the END.
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night
 (ready-for-human); #43 his look at the 25 "not sure" music tracks; #45 branching timeline (brief ready);
-#79 future fight test; a real fight still owed for the fight desk (#33) and the hidden-window fix (#52).
+#79 future fight test; #84 walk-in still playing in the Gamemaster window (filed 11-28, needs-triage); a real fight still owed for the fight desk (#33) and the hidden-window fix (#52).
 
 Related: [[sandbox-design]], [[music-fit-build]], [[pc-step]]
