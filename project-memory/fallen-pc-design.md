@@ -3,13 +3,13 @@ name: fallen-pc-design
 description: Design (2026-11-27) for a fully corrupted PC becoming a DM-run NPC and a plot hook; Dustin's fifteen answers (all "recc"); brief READY, spec #82, not queued
 metadata:
   type: project
-  modified: 2026-11-28T07:10:22.917Z
+  modified: 2026-11-28T07:13:45.755Z
 ---
 
 Thread "Turn fully corrupted PCs into NPCs" (design on Fable; no build in this thread). Dustin 2026-11-27:
 "test corrupted players becoming a corrupted npc. could be a plot hook. Rules say a fully corrupted player then
 makes a new player character." Brief `project-files/briefs/fallen-to-chaos.md`, READY TO BUILD, on main; spec issue #82; two builds (1 the fall,
-2 the hook); QUEUED at the end after #81 (his "q it", 2026-11-28 2:10 AM ET), not built. Facts: [[fallen-pc-facts]].
+2 the hook); QUEUED at the end after #81 (his "q it", 2026-11-28 2:10 AM ET), not built. Design thread resolved on his "ok" 11-28. Facts: [[fallen-pc-facts]].
 
 **Settled from standing rules, not asked:** fair warning (the DM whispers after each mutation how close the fall
 is), dice stand, the new character comes in the way the player chooses, clocks and cards are hidden from every

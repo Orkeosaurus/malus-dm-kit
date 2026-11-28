@@ -12,7 +12,7 @@ project-files/briefs/token-placement.md ("Build 2"). Build 1: [[token-placement-
 **PASSED and LIVE 2026-11-28 at cc667d2** (ee20102 + the keep fix). First PC step failed only the keep (2x2 horses
 across stone walls painted on the art; the pack scene has 0 walls); the second passed every check and the keep, barge
 and hub pictures by eye. The 8 "zz Marks ..." test scenes were binned 11-28 on Dustin's "Bin them now" (backup
-malus-20261128-065633). Small things seen, not faults: a 2-square horse in the keep lies across two
+malus-20261128-065633). Thread closed on his word ("ok", 2026-11-28). Small things seen, not faults: a 2-square horse in the keep lies across two
 one-square stalls and its note says both "in west stall 2" and "none big enough"; sandbox build lines say "put at at".
 
 **Built:**
