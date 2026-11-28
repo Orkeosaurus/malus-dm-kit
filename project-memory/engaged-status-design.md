@@ -3,7 +3,7 @@ name: engaged-status-design
 description: Engaged status by code (design 2026-11-27/28): Dustin's eight answers, brief READY briefs/engaged-status.md, spec #85, queued at the end after #82, not built
 metadata:
   type: project
-  modified: 2026-11-28T09:30:26.181Z
+  modified: 2026-11-28T09:56:18.820Z
 ---
 
 Thread "Automate the Engaged status in melee" (design, Fable; no build in this thread). Dustin 2026-11-27: "can melee
@@ -34,6 +34,6 @@ facing). Reach on square maps is the square grid build's (#83 part G: a neighbou
 [[square-grid-design]]).
 
 **Left for the build:** add an "Engaged" group to the future fight test #79 ([[future-fight-rules-test]]).
-The thread asked Dustin whether to resolve it (2026-11-28); do not resolve without his word.
+Design thread resolved on his "yes" (2026-11-28 4:56 AM ET).
 
 Related: [[fight-desk-build]], [[fights-by-code-build]], [[round-end-design]], [[foundry-automation-map]]
