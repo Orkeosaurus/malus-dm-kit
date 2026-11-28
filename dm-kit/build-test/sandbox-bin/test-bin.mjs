@@ -72,10 +72,32 @@ function snap() {
     pcs: game.actors.filter((a) => a.type === "character" && !a.getFlag("world", "tutorialCopy")).map((a) => [a.id, h(JSON.stringify(a.toObject().system))]),
     campaignTime: camp ? Number(camp.t) : game.time.worldTime, active: game.scenes.active?.name ?? null };
 }
+// Made from the Core "Human" stat block, never from nothing: WFRP4e asks "Add Basic Skills?" for an NPC made with no
+// items and nobody answers on the hidden login (the first PC step of this test hung on it, 2026-11-28, as
+// test-routines.mjs did that morning). A guard answers that dialog "No" should it come up all the same.
 async function plant(name) {
-  const f = game.folders.find((x) => x.type === "Actor" && x.name === "Sandbox");
-  const x = await Actor.create({ name, type: "npc", folder: f?.id ?? null, flags: { world: { sandbox: true, binFixTest: true } } });
-  return x.id;
+  const old = game.actors.find((x) => x.name === name && x.getFlag("world", "binFixTest") && !x.getFlag("world", "buildBin"));
+  if (old) return old.id;
+  const guard = setInterval(() => {
+    for (const el of document.querySelectorAll(".application.dialog, .dialog, dialog")) {
+      if (/basic skills/i.test(el.textContent ?? "")) el.querySelector('button[data-action="no"], button[data-button="no"]')?.click();
+    }
+  }, 250);
+  try {
+    let doc = null;
+    for (const pack of game.packs.filter((p) => p.documentName === "Actor" && /^wfrp4e-core\./.test(p.collection))) {
+      const e = (await pack.getIndex()).find((x) => x.name === "Human");
+      if (e) { doc = await pack.getDocument(e._id); break; }
+    }
+    if (!doc) return null;
+    const f = game.folders.find((x) => x.type === "Actor" && x.name === "Sandbox");
+    const data = game.actors.fromCompendium(doc);
+    Object.assign(data, { name, folder: f?.id ?? null });
+    data.prototypeToken = { ...(data.prototypeToken ?? {}), name };
+    data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { sandbox: true, binFixTest: true } });
+    const x = await Actor.create(data, { skipSpecialisationChoice: true });
+    return x?.id ?? null;
+  } finally { clearInterval(guard); }
 }
 async function binPiece({ id, by }) {
   const x = game.actors.get(id);
@@ -121,6 +143,7 @@ if (failed) process.exit(1);
 
 // 1. another build's piece in the sandbox: the build refuses and changes nothing
 const pieceId = await inPage(plant, PIECE);
+if (!pieceId) { console.log("FAIL  the test piece was not made (no Core \"Human\" stat block in the wfrp4e-core packs)"); process.exit(1); }
 info("planted", `${PIECE} (${pieceId}), flags sandbox + binFixTest`);
 const s0 = await inPage(snap);
 const refused = await inPage(() => window.__sbb.SB({ action: "build" }));
