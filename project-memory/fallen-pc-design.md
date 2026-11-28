@@ -7,7 +7,9 @@ metadata:
 
 Thread "Turn fully corrupted PCs into NPCs" (design on Fable; no build in this thread). Dustin 2026-11-27:
 "test corrupted players becoming a corrupted npc. could be a plot hook. Rules say a fully corrupted player then
-makes a new player character." Brief to come: `project-files/briefs/fallen-to-chaos.md`. Facts: [[fallen-pc-facts]].
+makes a new player character." Brief `project-files/briefs/fallen-to-chaos.md`: a DRAFT on branch `claude/project-thread-52048u` (0da5036), NOT on
+main, written with round 2 as recommendations. On his answers: fix decisions 8-15, drop DRAFT, push to main, file
+the spec issue, mirror memory, ask him whether to resolve. Facts: [[fallen-pc-facts]].
 
 **Settled from standing rules, not asked:** fair warning (the DM whispers after each mutation how close the fall
 is), dice stand, the new character comes in the way the player chooses, clocks and cards are hidden from every
