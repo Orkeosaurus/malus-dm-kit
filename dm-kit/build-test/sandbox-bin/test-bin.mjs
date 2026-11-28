@@ -161,13 +161,16 @@ const tidy = await inPage(async () => {
   const out = [];
   for (const k of ["actors", "journal", "scenes"]) for (const d of game[k].filter((x) => x.getFlag("world", "buildBin")?.by === "Sandbox setup build" && !x.getFlag("world", "buildBin").ownership)) {
     const own = { ...(d.ownership ?? {}) };
-    const p = { "ownership.default": 0, "flags.world.buildBin.ownership": own };
-    for (const u of Object.keys(own)) if (u !== "default") p[`ownership.-=${u}`] = null;
-    await d.update(p); out.push(d.name);
+    // one plain mapping, every user set to 0 (v14 refuses "ownership.-=<user>" and drops the update, run 3)
+    const p = { ownership: Object.fromEntries(Object.keys({ default: 0, ...own }).map((u) => [u, 0])), "flags.world.buildBin.ownership": own };
+    await d.update(p);
+    const x = game[k].get(d.id);
+    out.push(`${d.name}${x?.getFlag("world", "buildBin")?.ownership && !game.users.some((u) => !u.isGM && x.testUserPermission(u, "LIMITED")) ? "" : " (NOT CHANGED)"}`);
   }
   return out;
 });
 info("earlier binned pieces made GM only", tidy.join(", ") || "none");
+check("the earlier binned pieces are GM only now", !tidy.some((n) => n.endsWith("(NOT CHANGED)")), tidy.filter((n) => n.endsWith("(NOT CHANGED)")).join(", "));
 
 // 2. the piece binned (its build's clean-up): the build goes ahead, binning the old sandbox
 info("the piece's clean-up", await inPage(binPiece, { id: pieceId, by: "sandbox bin test" }));

@@ -164,8 +164,8 @@ test("a bin patch renames, files and strips the sandbox flags, and keeps them al
   assert.equal(c.navigation, undefined, "only a scene has navigation");
   W.game.actors.get("c1").ownership = { default: 0, u1: 3, gm: 3 };
   const o = W.binPatch(W.game.actors.get("c1"), { by: "x", at: "d", folder: "binA" });
-  assert.equal(o["ownership.default"], 0);
-  assert.equal(o["ownership.-=u1"], null, "the player loses sight of a binned copy");
+  assert.deepEqual(o.ownership, { default: 0, u1: 0, gm: 0 }, "the player loses sight of a binned copy");
+  assert.ok(!Object.keys(o).some((k) => k.startsWith("ownership.")), "no ownership.-= keys: v14 refuses them and drops the whole update");
   assert.deepEqual(o["flags.world.buildBin"].ownership, { default: 0, u1: 3, gm: 3 }, "the old owners are kept");
   assert.equal(W.isCopy({ ...W.game.actors.get("c1"), flags: { world: {} }, getFlag() { return undefined; } }), false);
 });
@@ -177,6 +177,7 @@ test("the build bins, never deletes: it goes through sandboxLeftovers and binDoc
   const stop2 = build.indexOf("if (others.length) return `STOPPED before any change");
   assert.ok(stop > 0 && stop2 > 0, "a blocked actor and another build's pieces stop the build");
   const first = build.indexOf("binDocs(");
+  assert.match(build, /if \(notBinned\.length\) return/, "a piece that could not be binned stops the build before anything new is made");
   assert.ok(first > stop && first > stop2, "binning comes after both stops");
   for (const del of ["Scene.deleteDocuments", "Actor.deleteDocuments", "JournalEntry.deleteDocuments"])
     assert.ok(!build.includes(del), `the build has no ${del}`);

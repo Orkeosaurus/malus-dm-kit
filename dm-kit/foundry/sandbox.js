@@ -153,10 +153,11 @@ function binPatch(d, { by, at, folder }) {
   if ("navigation" in d) p.navigation = false;
   for (const k of Object.keys(world)) p[`flags.world.-=${k}`] = null;
   // GM only while in the bin, so no player sees "(bin) ..." in their lists; the old owners are kept in the flag
+  // (one plain mapping, every user named set to 0: v14 refuses "ownership.-=<user>" and then drops the whole update
+  // without throwing, PC step 3, 2026-11-28)
   const own = { ...(d.ownership ?? {}) };
   flag.ownership = own;
-  p["ownership.default"] = 0;
-  for (const k of Object.keys(own)) if (k !== "default") p[`ownership.-=${k}`] = null;
+  p.ownership = Object.fromEntries([["default", 0], ...Object.keys(own).filter(k => k !== "default").map(k => [k, 0])]);
   return p;
 }
 // ---------- end of what a build may delete ----------
@@ -167,11 +168,16 @@ async function binFolder(type) {
   return (all.find(f => f.getFlag?.("world", "buildBin")) ?? all[0]
     ?? await Folder.create({ name: "Build bin", type, color: "#5a3a1a", flags: { world: { buildBin: true } } })).id;
 }
+// Returns the names of those it could not bin: Foundry can drop an update it refuses with no error thrown, so each one
+// is read back (its bin flag on, in the Build bin folder).
 async function binDocs(cls, docs, by) {
-  if (!docs.length) return;
+  if (!docs.length) return [];
   const folder = await binFolder(cls.documentName);
   const at = new Date().toISOString().slice(0, 10);
-  await cls.updateDocuments(docs.map(d => ({ _id: d.id, ...binPatch(d, { by, at, folder }) })));
+  try { await cls.updateDocuments(docs.map(d => ({ _id: d.id, ...binPatch(d, { by, at, folder }) }))); }
+  catch (e) { console.error("[Sandbox] binning failed", e); }
+  const coll = cls.documentName === "Scene" ? game.scenes : cls.documentName === "Actor" ? game.actors : game.journal;
+  return docs.filter(d => { const x = coll.get(d.id); return !x || !x.getFlag("world", "buildBin") || x.folder?.id !== folder; }).map(d => d.name);
 }
 
 // a copy is the real sheet as it stands, with its owners; the same id again when it is remade (tokens stay linked)
@@ -644,9 +650,9 @@ case "build": {
   for (const c of game.combats.filter(c => sbScenes.some(s => s.id === c.scene?.id))) await c.delete();
   const lessons = game.journal.getName(LESSONS);
   const by = "Sandbox setup build";
-  await binDocs(Scene, sbScenes, by);
-  await binDocs(Actor, actors, by);
-  await binDocs(JournalEntry, journals, by);
+  const notBinned = [...await binDocs(Scene, sbScenes, by), ...await binDocs(Actor, actors, by), ...await binDocs(JournalEntry, journals, by)];
+  if (notBinned.length) return out.concat(`STOPPED: ${notBinned.length} of the old sandbox's pieces could not be binned (${notBinned.slice(0, 12).join(", ")}${notBinned.length > 12 ? ", ..." : ""}); ` +
+    `nothing new was made. The console of this window says why. Nothing was deleted.`).join("\n");
   say(`Binned the old sandbox and tutorial (Build bin folders, names "(bin) ...", their flags kept in the bin flag): ${sbScenes.length} scene(s) (${sbScenes.map(s => s.name).join(", ") || "none"}), ${actors.length} actor(s) (${actors.map(x => x.name).join(", ") || "none"}), ${journals.length} journal(s).`);
   if (unflagged.length) say(`Left in the sandbox folders, with no sandbox flag (a build bins only flagged ones): ${unflagged.map(d => d.name).join(", ")}.`);
   for (const f of game.folders.filter(f => f.name === "Tutorial" && ["Actor", "Scene"].includes(f.type))) {
@@ -660,7 +666,7 @@ case "build": {
   for (let i = 0; i < 40 && game.journal.getName(CAMP_HELPER)?.getFlag("world", "dmHelperParked") && !isSandboxScene(game.scenes.active); i++) await sleep(250);
   await sleep(800);
   const strays = game.journal.filter(j => j.name === HELPER);
-  if (strays.length) await binDocs(JournalEntry, strays, by);   // the space switch makes a fresh one by name
+  if (strays.length) { const left = await binDocs(JournalEntry, strays, by); if (left.length) say(`WARNING: a stray "${HELPER}" journal could not be binned.`); }   // the space switch makes a fresh one by name
 
   // 2. the sandbox helper journal (GM only), holding the start date before any sandbox scene is active
   if (!game.journal.getName(CAMP_HELPER)) await JournalEntry.create({ name: CAMP_HELPER, ownership: { default: 0 }, flags: { world: { dmHelperConfig: {} } } });
