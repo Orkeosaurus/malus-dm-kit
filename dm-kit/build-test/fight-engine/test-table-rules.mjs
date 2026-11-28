@@ -11,7 +11,7 @@
 //      Wounds: the Bandit's kill offers a Deathblow with its Weapon Skill Bonus; a second kill counts one down; the same
 //      victim again is said, and a miss ends the chain; a kill after that offers nothing; a kill of a wounded foe offers
 //      nothing; a PC's kill is the player's choice.
-//   2. Shooting into Melee. A Core Bow and arrows for "Test Archer", who shoots at targets 8 yards off (one range band):
+//   2. Shooting into Melee. A Core Bow and arrows for "Test Archer", who shoots at targets 10 yards off (Short Range):
 //      a lone target (no -20), a target Engaged with two others (-20, read where the system reads it), a miss the -20
 //      alone made (it hits one of the two, picked at random, unopposed, no second arrow), a plain miss (no stray), a
 //      "group" shot (no -20, +20 for 3, whom it is at rolled first), and a roll from the sheet (panel.js) with its -20.
@@ -28,17 +28,26 @@ if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { k
 info(`the fight: ${setup.pc.token} (${setup.pc.weaponName}) against ${setup.foe.name}, on ${setup.hub}`);
 
 // ---------- page helpers ----------
-// one Core "Human" on the hub as `as`, its centre at cx, cy; maxW: its Wounds (the sheet's auto-calculation off)
+// one Core "Human" on the hub as `as`, its centre at cx, cy; maxW: its Wounds (the sheet's auto-calculation off).
+// Cast hidden, so the Scene Maker puts it straight down: one cast seen by a PC walks in from a way in (NPC movement,
+// #24), and that walk went on playing in the Gamemaster's window after this test had put the token on its spot (the PC
+// step at d723487: the engine saw the shooting range's tokens elsewhere, so its ranges and its melee were not the
+// test's). Then put on its spot with no animation, as the Scene Maker's putToken does, and shown.
 const cast = (as, cx, cy, maxW = null) => inPage(async ({ as, cx, cy, maxW }) => {
   const ft = window.__ft, hub = ft.hub();
   let t = hub.tokens.find((x) => x.name === as);
   if (!t) {
-    const said = String(await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: [{ name: "Human", as, at: "centre", hidden: false, side: "hostile" }] } }));
+    const said = String(await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: [{ name: "Human", as, at: "centre", hidden: true, side: "hostile" }] } }));
     for (let i = 0; i < 20 && !(t = hub.tokens.find((x) => x.name === as)); i++) await ft.sleep(250);
     if (!t) return { error: `the Scene Maker put no "${as}" on ${hub.name}: ${said}` };
   }
-  const s = hub.grid?.size ?? 100;
-  await t.update({ x: Math.round(cx - (t.width * s) / 2), y: Math.round(cy - (t.height * s) / 2), hidden: false });
+  const s = hub.grid?.size ?? 100, x = Math.round(cx - (t.width * s) / 2), y = Math.round(cy - (t.height * s) / 2);
+  const there = () => { const n = hub.tokens.get(t.id); return n && Math.hypot(n.x - x, n.y - y) <= 2; };
+  if (typeof t.move === "function") {
+    try { await t.move([{ x, y }], { method: "api", autoRotate: false, showRuler: false, constrainOptions: { ignoreWalls: true, ignoreCost: true }, animate: false }); } catch {}
+  }
+  if (!there()) await (hub.tokens.get(t.id) ?? t).update({ x, y }, { animate: false });
+  await (hub.tokens.get(t.id) ?? t).update({ hidden: false });
   const a = t.actor;
   if (maxW) await a.update({ "system.settings.autoCalc.wounds": false, "system.status.wounds.max": maxW, "system.status.wounds.value": maxW });
   return { id: t.id, uuid: a.uuid, name: t.name, wsb: Number(a.system?.characteristics?.ws?.bonus ?? 0), wounds: ft.W(a), max: Number(a.system?.status?.wounds?.max ?? 0) };
@@ -182,20 +191,20 @@ async function deathblows() {
 
 // ---------- 2. Shooting into Melee and into a Group (Core p. 162) ----------
 async function shooting() {
-  // the archer 8 yards (400 px) from each target: one range band for all of them, so their targets compare
+  // the archer 10 yards from the target and from the loner, in the middle of a Bow's Short Range (6 to 25 yards): one
+  // range band for both, so their targets compare. The brawlers stand either side of the target, one square off.
   const geo = await inPage(() => {
-    const hub = window.__ft.hub(), W = hub.width, H = hub.height;
-    const ax = Math.min(W - 250, Math.round(W / 2) + 700), ay = Math.min(H - 150, Math.round(H / 2) + 450);
-    return { ax, ay, ok: ax - 450 >= 0 && ay - 450 >= 0, W, H };
+    const hub = window.__ft.hub(), W = hub.width, H = hub.height, gs = hub.grid?.size ?? 100, py = gs / (hub.grid?.distance || 2);
+    const D = Math.round(10 * py), ax = Math.min(W - 2 * gs, Math.round(W / 2) + 700), ay = Math.min(H - 2 * gs, Math.round(H / 2) + 450);
+    return { ax, ay, D, gs, ok: ax - D - gs >= 0 && ay - D - gs >= 0, W, H };
   });
   if (!geo.ok) { fail("2. set-up: the hub has room for the shooting range", geo); return; }
-  const { ax, ay } = geo;
-  const arc = (deg) => [Math.round(ax + 400 * Math.sin((deg * Math.PI) / 180)), Math.round(ay - 400 * Math.cos((deg * Math.PI) / 180))];
+  const { ax, ay, D, gs } = geo;
   const A = await cast("Test Archer", ax, ay);
-  const T = await cast("Test Target", ...arc(0), 20);
-  const R = await cast("Test Brawler", ...arc(14.4), 20);
-  const R2 = await cast("Test Brawler 2", ...arc(-14.4), 20);
-  const L = await cast("Test Loner", ...arc(-90), 20);
+  const T = await cast("Test Target", ax, ay - D, 20);
+  const R = await cast("Test Brawler", ax + gs, ay - D, 20);
+  const R2 = await cast("Test Brawler 2", ax - gs, ay - D, 20);
+  const L = await cast("Test Loner", ax - D, ay, 20);
   for (const x of [A, T, R, R2, L]) if (x.error) { fail("2. set-up: the shooting range is cast", x.error); return; }
 
   // a Core Bow and arrows in the archer's hands (its token's own items, as test-effects.mjs does)
@@ -225,6 +234,31 @@ async function shooting() {
   info(`2. ${A.name} shoots a ${bow.weapon}${bow.ammoName ? ` with ${bow.ammoName}` : ""}`);
   const arrows = () => inPage(({ A, bow }) => Number(fromUuidSync(A.uuid).items.get(bow.ammo)?.system?.quantity?.value ?? NaN), { A, bow });
 
+  // what the engine's window sees for a shot (fight.js TEST_RUNS.look): its view of the archer and of who is Engaged
+  const look = (on) => ev(`MalusFight.ask("look", ${JSON.stringify({ shooter: A.name, target: on })})`, 15000).catch((e) => ({ error: e.message }));
+  const lookLine = (l) => l?.error ? `no look (${l.error})` : `the engine's window: ${l.shooter?.name} ${l.shooter?.active} token(s) on its canvas`
+    + `${l.shooter?.attacked ? ", defending an attack" : ""}${l.shooter?.statuses?.length ? ` [${l.shooter.statuses.join(", ")}]` : ""}, ${l.shooter?.yards ?? "?"} yd away;`
+    + ` Engaged ${(l.engaged ?? []).join(", ") || "nobody"}; in the melee ${(l.others ?? []).join(", ") || "nobody"}; near: `
+    + (l.near ?? []).map((o) => `${o.name} gap ${o.gap}${o.reach ? "" : " OUT OF REACH"}${o.gone ? " GONE" : ""}${o.down ? " DOWN" : ""} ${o.wounds} W at ${o.x},${o.y}`).join("; ")
+    + `; Round ${l.round}, record ${JSON.stringify(l.record)}`;
+  // the engine's window sees the range as it was put: the loner and the target 10 yards off (Short Range), the brawlers
+  // beside the target (30 s at most)
+  const short = (y) => Number.isFinite(y) && y >= 9 && y <= 11;
+  let seenL = null, seenT = null;
+  for (let i = 0; i < 30; i++) {
+    seenL = await look(L.name);
+    seenT = await look(T.name);
+    const near = (n) => (seenT.near ?? []).some((o) => o.name === n && o.gap === 0 && o.reach);
+    if (short(seenL.shooter?.yards) && short(seenT.shooter?.yards) && near(R.name) && near(R2.name)) break;
+    await sleep(1000);
+  }
+  info(`2. set-up, the loner: ${lookLine(seenL)}`);
+  info(`2. set-up, the target: ${lookLine(seenT)}`);
+  const ok = short(seenL.shooter?.yards) && short(seenT.shooter?.yards) && [R.name, R2.name].every((n) => (seenT.near ?? []).some((o) => o.name === n && o.gap === 0 && o.reach));
+  check(ok, `2. set-up: the engine's window sees ${L.name} and ${T.name} 10 yards from ${A.name}, and ${R.name} and ${R2.name} beside ${T.name}`,
+    { loner: seenL.shooter?.yards, target: seenT.shooter?.yards, near: (seenT.near ?? []).filter((o) => /^Test /.test(o.name)) });
+  if (!ok) return;
+
   // the Engaged record of this fight: only the target and the two brawlers (a melee attack between them this Round)
   const rec = await inPage(async ({ T, R, R2, L, A }) => {
     const hub = window.__ft.hub(), tk = (x) => hub.tokens.get(x.id);
@@ -238,11 +272,11 @@ async function shooting() {
   check(rec.t.join() === [R.name, R2.name].sort().join() && !rec.l.length && !rec.a.length, `2. set-up: ${T.name} is Engaged with ${R.name} and ${R2.name}, the loner and the archer with nobody`, rec);
   if (rec.t.length !== 2) return;
 
-  // the archer's Advantage back to 0 before a shot (+10 a point would move its target), and time for the engine's window
-  // to have it: 2b and 2c at cc086ee came 300 ms after such a reset and missed the system's +20 for short range
+  // the archer's Advantage back to 0 before a shot (+10 a point would move its target), and a moment for the engine's
+  // window to have it
   const fresh = () => inPage(async (u) => {
     const a = fromUuidSync(u), was = Number(a?.system?.status?.advantage?.value ?? 0);
-    if (was) { await a.setAdvantage(0); await window.__ft.sleep(2500); }
+    if (was) { await a.setAdvantage(0); await window.__ft.sleep(1000); }
     return was;
   }, A.uuid);
   const card = (aid) => inPage((aid) => {
@@ -255,13 +289,6 @@ async function shooting() {
       at: (t.context?.targets ?? []).map((sp) => game.scenes.get(sp.scene)?.tokens?.get(sp.token)?.name ?? null) };
   }, aid);
   const wounds = () => inPage((us) => us.map((u) => window.__ft.W(fromUuidSync(u))), [T.uuid, R.uuid, R2.uuid, L.uuid]);
-  // what the engine's window sees for a shot (fight.js TEST_RUNS.look): its view of the archer and of who is Engaged
-  const look = (on) => ev(`MalusFight.ask("look", ${JSON.stringify({ shooter: A.name, target: on })})`, 15000).catch((e) => ({ error: e.message }));
-  const lookLine = (l) => l?.error ? `no look (${l.error})` : `the engine's window: ${l.shooter?.name} ${l.shooter?.active} token(s) on its canvas`
-    + `${l.shooter?.attacked ? ", defending an attack" : ""}${l.shooter?.statuses?.length ? ` [${l.shooter.statuses.join(", ")}]` : ""}, ${l.shooter?.yards ?? "?"} yd away;`
-    + ` Engaged ${(l.engaged ?? []).join(", ") || "nobody"}; in the melee ${(l.others ?? []).join(", ") || "nobody"}; near: `
-    + (l.near ?? []).map((o) => `${o.name} gap ${o.gap}${o.reach ? "" : " OUT OF REACH"}${o.gone ? " GONE" : ""}${o.down ? " DOWN" : ""} ${o.wounds} W at ${o.x},${o.y}`).join("; ")
-    + `; Round ${l.round}, record ${JSON.stringify(l.record)}`;
   const shoot = async (on, roll, extra = "", label = "") => {
     const was = await fresh();
     if (label) info(`${label}. before the shot${was ? ` (${A.name}'s ${was} Advantage taken back first)` : ""}: ${lookLine(await look(on))}`);
