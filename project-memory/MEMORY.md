@@ -70,6 +70,7 @@
 - DM MAP PING: `> Do: ping <thing>[, pull]`; LIVE 11-27. See dm-ping.md
 - PLAYER TASTES (don't re-ask): session zero quiz + nightly Haiku read, one private note per player; spec #77, brief READY, QUEUED at the end, not built. See player-tastes-design.md
 - ASSISTANCE (Core p. 155) in the DM's rules: LIVE 11-28 (e0a2fda, a8121a8; Extended Tests were already in). See assistance-rule.md
+- DIFFICULTY, OPPOSED TESTS, SIZE checked 11-28: DM rules + digest fixed (c11226f), PC step owed; doubles outside fights: card to Dustin. See difficulty-opposed-size.md
 - FOUR SMALL FIXES: #53, #37, #38 B2, #76 all LIVE 11-27 (35f98f7). See small-roadmap-fixes.md
 - SCRIBE LOCK FIX: LIVE 11-27 (dbf2974, 2274d57). See scribe-lock-fix.md
 - BLOOD ROT #49: Instant incubation rolled as dice was the error; fix LIVE 11-27 (6ae1608), closed. See blood-rot-instant-diseases.md
@@ -79,5 +80,5 @@
 - ENGAGED STATUS (don't re-ask): eight answers 11-28 (icon by code, no bow shots while Engaged, outnumbering by code); brief READY briefs/engaged-status.md, spec #85, queued at the end after #82, not built. See engaged-status-design.md
 - FOOD AND WATER (don't re-ask): thirteen answers "recc" 11-27 (HALF a gallon of water a day); spec #80, brief READY (food-and-water.md), QUEUED after #77, not built. See food-water-design.md
 - FALLEN TO CHAOS (don't re-ask): a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183); fifteen answers "recc" 11-28; spec #82, brief READY (briefs/fallen-to-chaos.md), QUEUED last after #81 (his "q it" 11-28), not built. See fallen-pc-design.md, fallen-pc-facts.md
-- ADVANTAGE TOKENS ON THE MAP: design started 11-28 (Dustin: "i want advantage tokens"); round 1 asked, no answers, no brief yet. See advantage-tokens-design.md
+- ADVANTAGE TOKENS ON THE MAP (don't re-ask): chips over each fighter for everyone, a `> Do: advantage` line, no typing it in; five answers "recc" 11-28; spec #86, brief READY (briefs/advantage-tokens.md), at the end after #85 unless he places it, not built. See advantage-tokens-design.md
 - GM GUIDE REREAD (11-28): 18 pieces of the Core GM chapter and GM Screen booklet missing from the DM; 14 questions asked, NOT answered, no brief yet. See gm-guide-reread.md; the 226 world roll tables: world-roll-tables.md

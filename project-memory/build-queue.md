@@ -39,6 +39,9 @@ build he did not place goes at the END.
    two builds (1 the status on tokens, the ranged rules, Broken; 2 outnumbering, Swarm, Unstable); brief
    briefs/engaged-status.md; shares fight.js, npc.js, npc-rules.js, watch.js, the Round-end engine, do.js, do.json,
    dm-kit/CLAUDE.md; reach on squares is #83's ([[engaged-status-design]]).
+12. Advantage tokens on the map #86 (brief ready 2026-11-28, 5:25 AM ET; Dustin has NOT placed it yet, a card asks:
+   so at the END by the rule above): one build; brief briefs/advantage-tokens.md; new narrator module files plus
+   combat.js, do.js, do_lines.py, dm-kit/CLAUDE.md ([[advantage-tokens-design]]).
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night
 (ready-for-human); #43 his look at the 25 "not sure" music tracks; #45 branching timeline (brief ready);
