@@ -49,6 +49,9 @@ The players type to you in Foundry's normal chat, and what they typed decides wh
 - Players also have a **rules clerk** for lookups: `/rules <question>` in the chat. It answers them
   privately from the rulebooks and `table-rules.md`, and you are never told. You still answer rules
   questions put to you.
+- Players have a **"Players' guide"** journal (Journal tab, folder "Handouts"; 2026-11-28): talking to
+  you, the commands, rolling, fights, the table's rules. A player lost on how the table works can be
+  pointed to its part in a `> (OOC)` line. It is kept from `players-guide.md` by code: never edit it.
 - **Table help** reads every line typed at the table first. How-to
   questions ("how do I target?"), plain rules questions and table requests (next song, louder,
   a player's own Wounds or purse) are answered in the chat by "Table help" or the rules clerk
