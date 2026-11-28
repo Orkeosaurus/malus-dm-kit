@@ -4,6 +4,8 @@ Status: READY TO BUILD. Not built. Dustin answered "recc" to all seven round 1 q
 11:09 PM ET), turned down a gallon of water a day in the same minute ("a gallon sounds insane. most
 people dont drink a gallon"), and answered "recc" to all six round 2 questions (11:14 PM ET), so every
 answer under "Decisions" is his decision: do not re-ask. Spec issue: #80.
+QUEUED (Dustin, 2026-11-28, 12:52 AM ET: "q it"): he named no place, so it is last in the build queue,
+after player tastes (#77).
 Thread: "Track food and water for players" (design, Fable, 2026-11-27).
 Asked by Dustin 2026-11-27: "test thirst and starvation. maybe add a tracker to help players know when
 they need to eat and drink."
