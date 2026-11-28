@@ -26,6 +26,9 @@ build he did not place goes at the END.
 7. Food and water #80 (Dustin, 2026-11-28 12:52 AM ET: "q it"): queued at the END, after #77 (he named no
    place); one build; brief briefs/food-and-water.md; shares dm-helper.js, do.json, dm-kit/CLAUDE.md
    ([[food-water-design]]).
+8. Weapon ranges on the map #81 (Dustin, 2026-11-28 1:59 AM ET, "recc" to "at the end, after food and water"):
+   one build; brief briefs/weapon-ranges.md; installs Range Finder 1.0.3; new narrator module files only, none of
+   the shared files ([[weapon-ranges-design]]).
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night
 (ready-for-human); #43 his look at the 25 "not sure" music tracks; #45 branching timeline (brief ready);
