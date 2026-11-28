@@ -15,8 +15,7 @@
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm". See map-maker-design.md
 - REGION TRAVEL: spec #20; Builds 1, 2 LIVE. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
 - TOKEN ART: a token changes "the second they are not strangers anymore"; spec #22 LIVE; no question marks (#42) LIVE. See token-art-known-design.md, token-art-known-build.md, no-question-marks.md
-- Maps are GRIDLESS, 2 yards per 100 px (2026-11-12).
-- SQUARE GRID (Dustin 11-28: "turn the map back into squares", "grid"): design thread open, round 1 of seven questions asked, no brief yet; the gridless line above stands until he answers. See square-grid-design.md
+- MAPS HAVE A SQUARE GRID, 2 yards a square (Dustin 11-28: "turn the map back into squares", seven answers "recc"; replaces the gridless rule of 11-12); journey maps in miles, town maps and the GM screen stay gridless. NOT BUILT YET: maps in the world are still gridless until spec #83 is built (brief READY, briefs/square-grid.md, queued next after the builds in flight). See square-grid-design.md
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
 - 2026-11-17: hirelings allowed per Up in Arms; the DM may improvise incidentals (book rule wins). See dm-helper-clocks-and-wages.md
 - TABLE ACCESS: premium content player-viewable (don't re-ask); Sable joins from her own PC; DM voice only on Dustin's GM login. See table-access.md
