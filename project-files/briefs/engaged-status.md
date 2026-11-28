@@ -121,14 +121,12 @@ it stays the DM's call.
   tracker, Dead, or Unconscious. (Today only a token that was put away is skipped.) This also means
   an NPC needs no Disengage to walk away from a fallen foe. It matches Shooting into Melee, which
   already leaves the fallen out.
-- **Reach on a square grid.** Dustin has put square grids back on the maps tokens fight on (brief
-  `square-grid.md`, spec #83, 2 yards a square, queued ahead of this). **Read that brief and what its
-  build did to `inReach` before building:** it was told of this point on 2026-11-28 and may already
-  have made the change. On a gridless scene (journey maps, town maps) reach
-  stays 2 yards between token edges. On a square-grid scene reach is a neighbouring square, corners
-  included: the gap between the two tokens' edges is under half a square. The edge rule alone would
-  be wrong there, since with 2 yard squares a token with one empty square between is exactly 2 yards
-  away. `inReach` takes the scene's grid type; `REACH_YARDS` stays for gridless.
+- **Reach on a square grid: done by the square grid build (#83), check it is there.** Brief
+  `square-grid.md` part G, "Reach on squares" (taken in on 2026-11-28 after this thread told it): on
+  a square scene in reach means a neighbouring square, corners included (the gap between token edges
+  is under half a square, any token size); a gridless scene keeps 2 yards between edges. `inReach`
+  takes the scene's grid type and square size. #83 is queued ahead of this build. If this build
+  somehow runs first, it makes that change itself, exactly as part G has it.
 
 ### 2. The status follows the record
 
