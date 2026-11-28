@@ -706,6 +706,12 @@ until Dustin says to bin it (`--cleanup`). World backups: `Backups\malus-world-c
   the browser's cache (`cache: "reload"`). A follow walk that failed waits out its 15 s only while its target still
   stands where the walk was going; once the target stands still somewhere new it walks at once. The health report
   also lists the routine walks under way and for how long (`routineBusy`).
+- **Run 5 (2026-11-28, at 8d05179): PASSED**, every check of `test-routines.mjs` (the follower back in from 18 yd to
+  2 yd in 10.9 s; the beat's arrivals 24.6 s and 23.9 s apart; the timed step 2.1 yd from its spot), with
+  `test-movement.mjs`'s full pass at 5ba3452 the same night. Both windows ran the files on disk (the stamps matched).
+  Foundry serves the module's files with `Cache-Control: no-cache` and an ETag, so a browser asks again on every
+  load: a kept old copy is unlikely to have been run 4's cause after all, and what changed the follow back in was
+  most likely the retry that no longer waits once its target has moved on. The stamps check stays in the test.
 - **A new routine keeps nothing of the old one's** (review fix): Foundry merges a flag update, so `writeState`
   removes the old routine's extra keys with `-=` keys. A hireling told to follow its employer drops any routine of
   its own; a `> Move:` to its employer leaves it following. `follows The Ferryman` finds "The Ferryman". A timed
