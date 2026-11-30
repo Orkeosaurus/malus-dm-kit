@@ -1169,7 +1169,7 @@ Promised the party beds for two nights. Why: Miri paid in advance.
 
 ## Using Foundry
 - **Building or changing a map:** follow `foundry/MAP-CONVENTIONS.md` (real art as tiles,
-  gridless, furnished interiors, and labels/pins placed from building footprints with
+  a square grid of 2 yards a square on battle maps, furnished interiors, and labels/pins placed from building footprints with
   `foundry/map-kit.js`, never at loose coordinates). For a place with no scene yet, see Places on the fly.
 - Scenes: `list-scenes`, `switch-scene`. Put tokens on the map with `manage-actors` (place)
   or `create-actor-from-compendium` (for bestiary creatures). Move an NPC with the Scene Maker's `move` (below).
@@ -1230,6 +1230,10 @@ Always pass `sceneIdentifier` for the scene the players are on (scene ids are in
   (place) / `create-actor-from-compendium`, as before.
 
 ## Places on the fly (Scene Maker)
+**Squares (Dustin, 2026-11-28).** Every map tokens stand and fight on has a square grid, 2 yards a square; journey
+maps, town maps and the GM screen have none. A token fills a square; Walk and Run count in squares (Move 4: Walk 4
+squares, 8 yards; diagonals as Foundry counts them, every second one two squares). What you place or move lands on a
+square, and reach is a neighbouring square, corners included. You still speak in yards.
 
 Puts a place on the table in seconds: `execute-macro {macroId: "Scene Maker", args: {action, ...}}`.
 Every answer is a few plain lines. It never deletes anything except what `rebuild` replaces (kept for `undo`),
@@ -1382,7 +1386,7 @@ and never changes a stat block.
   `wfrp4e-core.*` compendia). **Enemy in Shadows** (`wfrp4e-eis`, Enemy Within Vol 1 with its
   Companion material) was added 2026-11-17: digest `digests/wfrp4e-enemy-in-shadows-digest.md`,
   text `books/foundry_wfrp4e-eis.txt`. Its 71 fan-made battle maps (`wfrp4e-eis-maps`) are in the
-  scene folder "Enemy in Shadows - Fan Maps", gridless at 2 yards per 100 px. It links to
+  scene folder "Enemy in Shadows - Fan Maps", on their own squares, 2 yards a square. It links to
   Altdorf: City of Sigmar and Death on the Reik, which are NOT installed; don't invent them.
   **Sea of Claws** (`wfrp4e-soc`, added 2026-11-19) holds the rules for boats, the sea, ship crews,
   long voyages and sea trade (`/trade` now has maritime trade), the coasts and the Norse, Seafarer

@@ -599,14 +599,16 @@ async function rollHireling(kind) {
   return h;
 }
 // ---------- eyes on the table: places, doors, the players' scene (shared with watch.js when it's loaded) ----------
-const YD = 2 / 100;                                           // gridless maps, 2 yards per 100 px
+// yards a pixel by the scene's own scale on a map in yards (square grid build 2026-11-30: ready maps run 50 to 256 px a
+// square); 2 yd per 100 px otherwise, as before (a travel map's scale is in miles)
+const YD = scene => { const d = Number(scene?.grid?.distance), z = Number(scene?.grid?.size); return d > 0 && z > 0 && /^(yd|yds|yard|yards)$/i.test(String(scene?.grid?.units ?? "").trim()) ? d / z : 2 / 100; };
 const lc = s => String(s ?? "").trim().toLowerCase();
-const yds = px => Math.round(px * YD * 10) / 10;
+const yds = (px, scene) => Math.round(px * YD(scene) * 10) / 10;
 const EYES = globalThis.DMHelperWatch;
 const centreOf = td => { const g = td.parent?.grid?.size ?? 100, s = td._source ?? td; return { x: s.x + (td.width ?? 1) * g / 2, y: s.y + (td.height ?? 1) * g / 2 }; };
-const whereIs = td => EYES?.where ? EYES.where(td) : `at (${yds(centreOf(td).x)}, ${yds(centreOf(td).y)}) yd`;
+const whereIs = td => EYES?.where ? EYES.where(td) : `at (${yds(centreOf(td).x, td.parent)}, ${yds(centreOf(td).y, td.parent)}) yd`;
 const doorName = w => EYES?.doorLabel ? EYES.doorLabel(w)
-  : (w.getFlag("world", "dmHelperName") || `door at (${yds((w.c[0] + w.c[2]) / 2)}, ${yds((w.c[1] + w.c[3]) / 2)})`);
+  : (w.getFlag("world", "dmHelperName") || `door at (${yds((w.c[0] + w.c[2]) / 2, w.parent)}, ${yds((w.c[1] + w.c[3]) / 2, w.parent)})`);
 const isPC = actor => actor?.type === "character" && game.users.some(u => !u.isGM && actor.testUserPermission(u, "OWNER"));
 function playersScene() {
   const n = {};
@@ -1319,7 +1321,7 @@ switch (act) {
     const npcState = t => t.getFlag?.("world", "malusState") ?? t.flags?.world?.malusState ?? null;
     const others = scene.tokens.filter(t => !isPC(t.actor) && !npcState(t)?.gone).map(t => {
       const p = centreOf(t);
-      const near = pcPts.map(x => ({ n: x.t.name, d: Math.hypot(x.p.x - p.x, x.p.y - p.y) * YD })).sort((x, y) => x.d - y.d)[0];
+      const near = pcPts.map(x => ({ n: x.t.name, d: Math.hypot(x.p.x - p.x, x.p.y - p.y) * YD(scene) })).sort((x, y) => x.d - y.d)[0];
       return { t, near };
     }).sort((x, y) => (x.near?.d ?? 1e9) - (y.near?.d ?? 1e9));
     // nobody a PC could see is told as seen: walls only, as the In view block's (issue #25, the fourth PC step)
@@ -1430,7 +1432,7 @@ switch (act) {
         r = scene.regions.find(x => lc(x.name) === lc(a.region)) ?? scene.regions.find(x => lc(x.name).includes(lc(a.region)));
         if (!r) return `no region "${a.region}" on "${scene.name}"; regions: ${scene.regions.map(x => `"${x.name}"`).join(", ") || "none"}. Or give rect {x, y, w, h} in yards and a name.`;
       } else if (a.rect) {
-        const px = v => Number(v) / YD;
+        const px = v => Number(v) / YD(scene);
         const R = a.rect;
         if (![R.x, R.y, R.w, R.h].every(v => Number.isFinite(Number(v))) || !(R.w > 0 && R.h > 0)) return "rect needs x, y, w, h in yards (w and h above 0)";
         [r] = await scene.createEmbeddedDocuments("Region", [{

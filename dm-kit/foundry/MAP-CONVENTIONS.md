@@ -6,8 +6,12 @@ Dustin's rules, 2026-11-15/16. Follow these for any new scene, not just the tuto
 - Build maps inside Foundry from real assets placed as Tiles: Forgotten Adventures free assets
   (FA Nexus; local copies in `Data/assets/fa-free`), or art from the installed WFRP modules.
   Never code-draw a map image, and plain shapes/core icons are not enough.
-- Gridless scenes, 100 px = 2 yards (one FA grid square). Walls, doors and windows as real
-  Foundry walls; token vision on.
+- Battle maps (anything tokens stand and fight on) have a square grid, 2 yards a square (Dustin,
+  2026-11-28, spec #83; replaces the 11-12 gridless rule). A map built here: 100 px a square (one FA
+  grid square), thin faint dark lines (black, alpha 0.2, thickness 1). A ready map keeps its maker's
+  own square size and lines. Journey maps (miles), town maps and the GM screen stay gridless. Tokens
+  stand on squares (the Scene Maker snaps them); props and furniture do not. Walls, doors and
+  windows as real Foundry walls; token vision on.
 - Buildings the players can enter get a furnished interior under a roof that fades when a token
   is inside (roof tiles at elevation 10, occlusion FADE).
 - Foundry v14: a Tile's x/y is its centre. Background drawings go at elevation -1.

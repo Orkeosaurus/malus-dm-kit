@@ -20,6 +20,12 @@
 //   P.wallSnap(p, w, depth)    -> { x, y, rot, wall } flat against the nearest wall | { error }
 //   P.findings()               -> every token (and prop) in a wrong place, with why
 //   P.place(req, roles)        -> the points for a cast or a move: { points: [{x, y, words}], note, error }
+//   P.snap(p, size)            -> where a token of that size centred near p sits on the squares (p itself on a gridless map)
+//
+// Square maps (square grid build, 2026-11-30; brief project-files/briefs/square-grid.md, spec #83): with map.grid
+// {square: true, x, y} every point place, nearestFree and unseen return is where Foundry snaps a token of that size (a
+// square's centre; a two-square token's corner on a crossing) and passes free. Props are never snapped. A gridless map
+// is placed exactly as before.
 
 (function (root) {
 "use strict";
@@ -121,6 +127,8 @@ function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch
 //   spots:  [{name, at, kind?, cap?, size?, seats?: [{x, y}]}]
 //   ways:   [{name, at}]            ways in
 //   marked: true when the map's furniture is known
+//   grid:   {square: true, x?, y?}  a square grid of `size` px whose lines cross at x, y (default the picture's corner;
+//                                   Foundry's own: the canvas corner, 0, 0)
 // }
 function prepare(map) {
   const B = map.bounds, S = Number(map.size) || 100, YD = Number(map.yards) || 2;
@@ -128,6 +136,14 @@ function prepare(map) {
   const cell = (x, y) => { const i = Math.floor((x - B.x) / cs), j = Math.floor((y - B.y) / cs); return (i < 0 || j < 0 || i >= nx || j >= ny) ? -1 : j * nx + i; };
   const centre = k => ({ x: B.x + ((k % nx) + 0.5) * cs, y: B.y + (Math.floor(k / nx) + 0.5) * cs });
   const P = { bounds: B, size: S, yards: YD, marked: !!map.marked };
+  // ---- the squares (square grid build): a token's corner on a crossing, the way Foundry snaps it ----
+  const SQ = !!map.grid?.square, GX = Number(map.grid?.x ?? B.x), GY = Number(map.grid?.y ?? B.y);
+  const snap = (p, size = 1, tall = size) => {          // tall: a token's height in squares, when not its width
+    if (!SQ) return { x: p.x, y: p.y };
+    const hw = Math.max(1, Math.round(Number(size) || 1)) * S / 2, hh = Math.max(1, Math.round(Number(tall) || 1)) * S / 2;
+    return { x: GX + Math.round((p.x - hw - GX) / S) * S + hw, y: GY + Math.round((p.y - hh - GY) / S) * S + hh };
+  };
+  P.square = SQ;
 
   const walls = (map.walls ?? []).map((w, idx) => ({ idx, id: w.id ?? `w${idx}`, c: w.c.map(Number), move: w.move !== false, sight: w.sight !== false,
     door: Number(w.door) || 0, ds: Number(w.ds) || 0, name: w.name ?? null, group: w.group ?? null }));
@@ -334,7 +350,9 @@ function prepare(map) {
     const r = size * S / 2, why = [];
     if (p.x - r * 0.9 < B.x || p.y - r * 0.9 < B.y || p.x + r * 0.9 > B.x + B.w || p.y + r * 0.9 > B.y + B.h) why.push("off the map");
     // clear of walls by nearly the token's half width (a big horse's square overhung the pen fence at 0.8, PC step 2026-11-26)
-    for (const w of walls) if (feet(w) && segDist(p, w.c) < Math.max(r * 0.8, r - S * 0.05)) { why.push(w.door ? `in the ${w.ds === LOCKED ? "locked " : ""}doorway${w.name ? ` (${w.name})` : ""}` : "on a wall"); break; }
+    // on squares 0.7: a ready map's walls are drawn by hand near the lines, and a square's centre is all a token may take
+    const wallGap = SQ ? r * 0.7 : Math.max(r * 0.8, r - S * 0.05);
+    for (const w of walls) if (feet(w) && segDist(p, w.c) < wallGap) { why.push(w.door ? `in the ${w.ds === LOCKED ? "locked " : ""}doorway${w.name ? ` (${w.name})` : ""}` : "on a wall"); break; }
     // a painted wall marked solid (a scene with no walls: the keep, Build 2's PC step 2026-11-28) is kept clear as a
     // wall is, a seat or a bed beside it too; furniture by 0.7 of the half width (a chair sits at its table)
     for (const s of solids) {
@@ -392,11 +410,21 @@ function prepare(map) {
     let cand = [];
     const lat = 2;                                       // candidates on a half-square lattice
     const rr = size * S / 2;
-    if (!o.spread && !free(anchor, size, o).length && (o.region == null || regionAt(anchor) === o.region) && (!o.poly || standsIn(anchor, o.poly, rr, S))) cand.push({ x: anchor.x, y: anchor.y, k: k0 });
+    const a0 = snap(anchor, size), seen = new Set();
+    if (!o.spread && !free(a0, size, o).length && (o.region == null || regionAt(a0) === o.region) && (!o.poly || standsIn(a0, o.poly, rr, S))
+      && !(SQ && crossesFeet(anchor, a0))) { cand.push({ x: a0.x, y: a0.y, k: k0 }); seen.add(`${a0.x},${a0.y}`); }
     for (const k of order) {
       const i = k % nx, j = (k / nx) | 0;
-      if (i % lat || j % lat) continue;
-      const c = centre(k);
+      let c;
+      if (SQ) {                                          // on squares: each square reached once, by its first cell
+        c = snap(centre(k), size);
+        const key = `${c.x},${c.y}`;
+        if (seen.has(key) || crossesFeet(centre(k), c)) continue;
+        seen.add(key);
+      } else {
+        if (i % lat || j % lat) continue;
+        c = centre(k);
+      }
       if (o.region != null && region[k] !== o.region && regionAt(c) !== o.region) continue;
       if (o.poly && !standsIn(c, o.poly, rr, S)) continue;
       cand.push({ x: c.x, y: c.y, k });
@@ -415,7 +443,7 @@ function prepare(map) {
       for (let ring = 1; ring <= 12 && picks.length < n; ring++) {
         const k = Math.max(8, Math.round(2 * Math.PI * ring));
         for (let s = 0; s < k && picks.length < n; s++) {
-          const a = s / k * 2 * Math.PI, c = { x: anchor.x + Math.cos(a) * ring * S * 0.75, y: anchor.y + Math.sin(a) * ring * S * 0.75 };
+          const a = s / k * 2 * Math.PI, c = snap({ x: anchor.x + Math.cos(a) * ring * S * 0.75, y: anchor.y + Math.sin(a) * ring * S * 0.75 }, size);
           if (!free(c, size, { ...o, taken }).length) { const pt = { ...c, r: size * S / 2 }; picks.push(pt); taken.push(pt); }
         }
       }
@@ -438,8 +466,11 @@ function prepare(map) {
     const hidden = c => from.every(f => [c, { x: c.x - r, y: c.y - r }, { x: c.x + r, y: c.y - r }, { x: c.x + r, y: c.y + r }, { x: c.x - r, y: c.y + r }].every(q => !clearSight(f, q)));
     const k0 = startCell(anchor), { D, order } = reach(k0, 400);
     const picks = [], taken = [...(o.taken ?? [])];
-    let pool = order.filter(k => (k % nx) % 2 === 0 && ((k / nx) | 0) % 2 === 0).map(k => ({ ...centre(k), k }));
-    if (o.region != null) pool = pool.filter(c => region[c.k] === o.region);
+    const seenSq = new Set();
+    let pool = SQ
+      ? order.map(k => ({ ...snap(centre(k), size), k, from: centre(k) })).filter(c => { const key = `${c.x},${c.y}`; if (seenSq.has(key) || crossesFeet(c.from, c)) return false; seenSq.add(key); return true; })
+      : order.filter(k => (k % nx) % 2 === 0 && ((k / nx) | 0) % 2 === 0).map(k => ({ ...centre(k), k }));
+    if (o.region != null) pool = pool.filter(c => (SQ ? regionAt(c) : region[c.k]) === o.region);
     pool = pool.filter(c => from.every(f => dist(f, c) > S * 2));
     pool.sort((a, b) => dist(a, anchor) - dist(b, anchor));
     for (const c of pool) {
@@ -969,6 +1000,19 @@ function prepare(map) {
       if (!target?.p) for (const id of bigOrder()) { if (pts.length >= n) break; pts.push(...more(middleOf(id), false)); }
       if (pts.length < n) { const id = biggest(); pts.push(...more(target?.p ?? (id >= 0 ? middleOf(id) : { x: B.x + B.w / 2, y: B.y + B.h / 2 }), true)); }
     }
+    if (SQ) {
+      // on squares every point ends where Foundry snaps the token, on a free square (a seat, a door's side or a spot's
+      // point is drawn off the squares): its own square when that is free, else the nearest free one
+      const onSq = [];
+      for (const p of pts.slice(0, n)) {
+        const q = snap(p, size), taken = [...base.taken, ...onSq];
+        if (!free(q, size, { ...base, taken }).length && !crossesFeet(p, q)) { onSq.push({ ...q, r: size * S / 2, how: p.how }); continue; }
+        const near = nearestFree(q, 1, size, { ...base, taken, region: regionAt(p) >= 0 ? regionAt(p) : undefined, maxSq: 10 })[0]
+          ?? nearestFree(q, 1, size, { ...base, taken, maxSq: 40, loose: true })[0];
+        if (near) onSq.push({ ...near, how: p.how });
+      }
+      pts = onSq;
+    }
     const points = pts.slice(0, n).map(p => ({ x: Math.round(p.x), y: Math.round(p.y), words: describe(p) }));
     if (points.length < n) notes.push(`room for only ${points.length} of ${n}`);
     if (!P.marked) notes.push("this map is not marked: furniture is not known");
@@ -976,7 +1020,7 @@ function prepare(map) {
   }
 
   Object.assign(P, {
-    free, nearestFree, unseen, route, wallSnap, findings, fix, describe, place, resolve, clearSight,
+    free, nearestFree, unseen, route, wallSnap, findings, fix, describe, place, resolve, clearSight, snap,
     room: p => roomName(regionAt(p)), regionAt, roomName, areaAt, spotAt, outside, biggest,
     rooms: () => regions.map(r => ({ id: r.id, name: roomName(r.id), named: !!r.name, edge: r.edge, area: r.area, centre: { x: r.cx, y: r.cy } })),
     spots: allSpots, occupants, capacity: capOf,

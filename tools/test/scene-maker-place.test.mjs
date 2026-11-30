@@ -425,3 +425,92 @@ test("a night or winter picture that is another picture is placed by its own mar
     assert.match(await SM({ action: "where", place: "The Bell" }), /Rooms: .*taproom/);
   } finally { for (const k of Object.keys(entry)) delete entry[k]; Object.assign(entry, keep); }
 });
+
+// ---------- square grid build (2026-11-30, spec #83, brief project-files/briefs/square-grid.md parts A to C) ----------
+function squareWorld() {
+  const scene = makeScene(); world(scene);
+  scene.grid.type = 0;
+  flagsOn(scene);
+  globalThis.foundry.utils.deepClone = o => structuredClone(o);
+  return scene;
+}
+function flagsOn(d) {
+  d.setFlag = async (s, k, v) => { setPath(d.flags, `${s}.${k}`, v); return d; };
+  d.unsetFlag = async (s, k) => { const ks = `${s}.${k}`.split("."); let c = d.flags; for (const x of ks.slice(0, -1)) c = c?.[x]; if (c) delete c[ks.at(-1)]; return d; };
+}
+const onSq = t => ((t.x % 100) + 100) % 100 === 0 && ((t.y % 100) + 100) % 100 === 0;   // a one-square token's corner on a crossing (canvas corner 0, 0)
+
+test("squares: a dry run lists the map and how far each token would go, and changes nothing", async () => {
+  const scene = squareWorld();
+  await tok(scene, "Bandit", 433, 617); await tok(scene, "Pedlar", 480, 655);
+  const before = scene.tokens.map(t => [t.x, t.y]);
+  const r = await SM({ action: "squares", dry: true });
+  assert.match(r, /dry run, nothing changed/);
+  assert.match(r, /The Bell: square, 100 px a square; 2 tokens moved: .*Bandit [\d.]+ yd/, r);
+  assert.equal(scene.grid.type, 0);
+  assert.deepEqual(scene.tokens.map(t => [t.x, t.y]), before);
+  assert.equal(scene.flags.world.squaresBefore, undefined);
+});
+
+test("squares: the run puts the map on squares (size kept) and each token on its own free square; undo puts it all back", async () => {
+  const scene = squareWorld();
+  scene.flags.world.sandboxStart = { tokens: [{ _id: "ghost", x: 333, y: 444, width: 1, height: 1 }] };
+  await tok(scene, "Bandit", 433, 617); await tok(scene, "Pedlar", 480, 655); await tok(scene, "Guard", 905, 505);
+  const before = scene.tokens.map(t => ({ id: t.id, x: t.x, y: t.y }));
+  const r = await SM({ action: "squares" });
+  assert.match(r, /^Squares: 1 map changed/, r);
+  assert.equal(scene.grid.type, 1); assert.equal(scene.grid.size, 100); assert.equal(scene.grid.units, "yd"); assert.equal(scene.grid.distance, 2);
+  for (const t of scene.tokens) assert.ok(onSq(t), `${t.name} at ${t.x},${t.y}`);
+  const keys = new Set(scene.tokens.map(t => `${t.x},${t.y}`));
+  assert.equal(keys.size, scene.tokens.length, "no two on one square");
+  assert.deepEqual(scene.flags.world.squaresBefore.tokens, before);
+  assert.equal(scene.flags.world.squaresBefore.grid.type, 0);
+  assert.deepEqual([scene.flags.world.sandboxStart.tokens[0].x, scene.flags.world.sandboxStart.tokens[0].y], [300, 400], "the sandbox's kept start is on squares too");
+  const again = await SM({ action: "squares" });
+  assert.match(again, /already on squares: 1/, "a second run changes nothing");
+  const u = await SM({ action: "squares", undo: true, scene: "The Bell" });
+  assert.match(u, /The Bell: grid and 3 tokens put back/, u);
+  assert.equal(scene.grid.type, 0);
+  assert.deepEqual(scene.tokens.map(t => ({ id: t.id, x: t.x, y: t.y })), before);
+  assert.deepEqual([scene.flags.world.sandboxStart.tokens[0].x, scene.flags.world.sandboxStart.tokens[0].y], [333, 444]);
+  assert.equal(scene.flags.world.squaresBefore, undefined);
+});
+
+test("squares: a cart two squares wide and one deep is snapped by its own width and height; one token never pushes another off its square", async () => {
+  const scene = squareWorld();
+  const [cart] = await scene.createEmbeddedDocuments("Token", [{ name: "Cart", x: O + 433 - 100, y: O + 617 - 50, width: 2, height: 1, actorId: "npcA", flags: {} }]);
+  // a horse two squares across whose own squares the villager's old box overlaps; the villager's own square does not
+  const [horse] = await scene.createEmbeddedDocuments("Token", [{ name: "Horse", x: 658, y: 658, width: 2, height: 2, actorId: "npcA", flags: {} }]);
+  const villager = await tok(scene, "Villager", 680, 540);
+  await SM({ action: "squares" });
+  assert.equal(cart.x % 100, 0); assert.equal(cart.y % 100, 0, `the cart's top at ${cart.y}`);
+  assert.deepEqual([horse.x, horse.y], [700, 700], "the horse on its own squares, not pushed by where the villager stood");
+  assert.deepEqual([villager.x, villager.y], [900, 700], "the villager on the square it stood mostly in");
+});
+
+test("squares: journey maps, town maps, maps in miles and the GM screen are left alone; a scene in feet is listed, not changed", async () => {
+  const scene = squareWorld();
+  const mk = (id, name, grid, flags = {}) => { const s = doc({ id, name, grid: { size: 100, type: 0, ...grid }, flags, dimensions: { size: 100, sceneX: 0, sceneY: 0, sceneWidth: 1000, sceneHeight: 1000 } });
+    s.tokens = coll([]); s.walls = coll([]); s.tiles = coll([]); s.lights = coll([]); flagsOn(s); game.scenes.push(s); return s; };
+  const j = mk("j", "Journey", { units: "mi", distance: 10 }, { world: { sceneMaker: { journey: true } } });
+  const tw = mk("t", "Town", { units: "yd", distance: 2 }, { world: { sceneMaker: { town: true } } });
+  const g = mk("g", "GM Screen (player side)", { units: "yd", distance: 2 }, { world: { gmScreen: true } });
+  const f = mk("f", "Odd scene", { units: "ft", distance: 5 });
+  const r = await SM({ action: "squares", dry: true });
+  assert.match(r, /a journey map: 1 \(Journey\)/); assert.match(r, /a town map: 1 \(Town\)/); assert.match(r, /the GM screen: 1/);
+  assert.match(r, /Not sure, left alone .*Odd scene \(its units are "ft"\)/, r);
+  await SM({ action: "squares" });
+  for (const s of [j, tw, g, f]) assert.equal(s.grid.type, 0, s.name);
+  assert.equal(scene.grid.type, 1);
+  await SM({ action: "squares", also: ["Odd scene"] });
+  assert.equal(f.grid.type, 1); assert.equal(f.grid.units, "yd"); assert.equal(f.grid.distance, 2);
+});
+
+test("on a square map a cast lands on square centres, none on a wall or each other", async () => {
+  const scene = squareWorld(); scene.grid.type = 1;
+  const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", count: 5, at: "taproom", hidden: false }] });
+  const placed = scene.tokens.filter(t => t.name.startsWith("Innkeeper"));
+  assert.equal(placed.length, 5, r);
+  for (const t of placed) assert.ok(onSq(t), `${t.name} at ${t.x},${t.y}`);
+  assert.equal(new Set(placed.map(t => `${t.x},${t.y}`)).size, 5);
+});

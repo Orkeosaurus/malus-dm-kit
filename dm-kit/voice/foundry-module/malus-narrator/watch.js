@@ -25,7 +25,9 @@ import { setTimeout, setInterval } from "./clock.js";   // timers that keep time
 import { playsNameOf } from "./party.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 const BRIDGE = "http://127.0.0.1:30777";
-const YARDS_PER_PX = 2 / 100;            // Malus maps: gridless, 2 yards per 100 px
+// yards a pixel by the scene's own scale on a map in yards (square grid build 2026-11-30: ready maps run 50 to 256 px a
+// square); 2 yd per 100 px otherwise, as before (a travel map's scale is in miles)
+const ypp = (scene) => { const d = Number(scene?.grid?.distance), z = Number(scene?.grid?.size); return d > 0 && z > 0 && /^(yd|yds|yard|yards)$/i.test(String(scene?.grid?.units ?? "").trim()) ? d / z : 2 / 100; };
 const NOTE_RANGE_YD = 10;
 const JOURNALS = ["DM Helper", "DM Helper (Sandbox)"];   // the campaign's and the sandbox's (space.js)
 const FLUSH_MS = 1000, HEARTBEAT_MS = 15000, PENDING_MS = 60000;
@@ -45,7 +47,7 @@ const pending = new Map();            // watch id -> when it was tagged (until t
 
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const isTest = () => localTest || testUntil > Date.now();
-const yd = (px) => Math.round(px * YARDS_PER_PX * 10) / 10;
+const yd = (px, scene) => Math.round(px * ypp(scene) * 10) / 10;
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const named = (have, want) => { const h = lc(have), w = lc(want); return !!w && (h === w || h.startsWith(w)); };
 
@@ -107,18 +109,18 @@ function placeOf(scene, pt, elevation = 0) {
   for (const n of scene?.notes ?? []) {
     const label = noteLabel(n);
     if (!label) continue;
-    const d = Math.hypot(n.x - pt.x, n.y - pt.y) * YARDS_PER_PX;
+    const d = Math.hypot(n.x - pt.x, n.y - pt.y) * ypp(scene);
     if (d <= NOTE_RANGE_YD && (!best || d < best.d)) best = { d, label };
   }
   if (best) return `near "${best.label}"`;
-  return `at (${yd(pt.x)}, ${yd(pt.y)}) yd`;
+  return `at (${yd(pt.x, scene)}, ${yd(pt.y, scene)}) yd`;
 }
 const where = (td, pos) => placeOf(td.parent, centre(td, pos ?? td._source ?? td), td.elevation ?? 0);
 function doorLabel(wall) {
   const n = wall?.getFlag?.("world", "dmHelperName");
   if (n) return n;
   const c = wall?.c ?? [0, 0, 0, 0];
-  return `door at (${yd((c[0] + c[2]) / 2)}, ${yd((c[1] + c[3]) / 2)})`;
+  return `door at (${yd((c[0] + c[2]) / 2, wall?.parent)}, ${yd((c[1] + c[3]) / 2, wall?.parent)})`;
 }
 // True if nothing that blocks sight stands between a and b (open doors don't block).
 function clearSight(scene, a, b) {
@@ -132,7 +134,7 @@ function clearSight(scene, a, b) {
   }
   return true;
 }
-const distYd = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * YARDS_PER_PX;
+const distYd = (a, b, scene) => Math.hypot(a.x - b.x, a.y - b.y) * ypp(scene);
 
 // ---------- watches ----------
 function readWatches() {
@@ -173,7 +175,7 @@ const targetsOf = (w, scene) => scene?.tokens?.filter((t) => named(t.name, w.tok
 const whoTokens = (w, scene) => scene?.tokens?.filter((t) => whoMatches(w, t, t.actor) && !named(t.name, w.token)) ?? [];
 function within(w, scene, a, b, posA, posB) {
   const pa = centre(a, posA ?? a._source), pb = centre(b, posB ?? b._source);
-  return distYd(pa, pb) <= Number(w.within ?? 5) && (!w.los || clearSight(scene, pa, pb));
+  return distYd(pa, pb, scene) <= Number(w.within ?? 5) && (!w.los || clearSight(scene, pa, pb));
 }
 function nearNow(w) {
   const scene = game.scenes.get(w.scene);
@@ -205,7 +207,7 @@ function checkMove(ev, td, actor, from, to) {
       for (const [o, t, po, pt] of pairs) {
         const now = within(w, scene, o, t, po, pt);
         if (now && !set.has(o.id) && armed(w)) {
-          const d = Math.round(distYd(centre(o, po ?? o._source), centre(t, pt ?? t._source)));
+          const d = Math.round(distYd(centre(o, po ?? o._source), centre(t, pt ?? t._source), scene));
           trip(ev, w, `${o.name} came within ${d} yd of ${t.name}${t.hidden ? " (hidden)" : ""}` + (w.los ? " with a clear line of sight" : ""));
         }
         if (now) set.add(o.id); else set.delete(o.id);
@@ -329,8 +331,8 @@ function onToken(td, changes, opts, userId) {
   const a = centre(td, from), b = centre(td, to);
   const ev = stamp("move", userId, {
     mode: sceneMode(scene), scene: scene?.name, token: td.name, tokenId: td.id, actor: actor?.name,
-    actorId: actor?.id, pc: isPC(actor), hidden: !!td.hidden, from: [yd(a.x), yd(a.y)], to: [yd(b.x), yd(b.y)],
-    dist: Math.round(distYd(a, b) * 10) / 10, fromLabel: placeOf(scene, a, td.elevation ?? 0), toLabel: placeOf(scene, b, td.elevation ?? 0),
+    actorId: actor?.id, pc: isPC(actor), hidden: !!td.hidden, from: [yd(a.x, scene), yd(a.y, scene)], to: [yd(b.x, scene), yd(b.y, scene)],
+    dist: Math.round(distYd(a, b, scene) * 10) / 10, fromLabel: placeOf(scene, a, td.elevation ?? 0), toLabel: placeOf(scene, b, td.elevation ?? 0),
   }, opts);
   checkMove(ev, td, actor, from, to);
   if (ev.routine && !ev.alerts?.length) return;   // a routine's walk is not news (Build 2)
