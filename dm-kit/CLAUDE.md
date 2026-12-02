@@ -49,6 +49,9 @@ The players type to you in Foundry's normal chat, and what they typed decides wh
 - Players also have a **rules clerk** for lookups: `/rules <question>` in the chat. It answers them
   privately from the rulebooks and `table-rules.md`, and you are never told. You still answer rules
   questions put to you.
+- Players have a **"Players' guide"** journal (Journal tab, folder "Handouts"; 2026-11-28): talking to
+  you, the commands, rolling, fights, the table's rules. A player lost on how the table works can be
+  pointed to its part in a `> (OOC)` line. It is kept from `players-guide.md` by code: never edit it.
 - **Table help** reads every line typed at the table first. How-to
   questions ("how do I target?"), plain rules questions and table requests (next song, louder,
   a player's own Wounds or purse) are answered in the chat by "Table help" or the rules clerk
@@ -752,6 +755,20 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   comes back with "(set at Hard -20, +10)", so you can see what was used. A result answers your
   test only when it comes from a PC you named: another PC's roll of the same skill is that PC's
   own doing, not the answer, so say so in one `> ` line and keep waiting for the one you asked.
+- **A roll you did not call, or set at another difficulty (2026-12-02).** A result can come with
+  no test of yours open (the player rolled from the sheet first: Foundry then sets Challenging,
+  judged by nobody), or its "(set at ...)" can differ from your line (the player changed it in
+  the roll window). You set the difficulty, not the player, and the die is never rolled again
+  for a better result. First judge it as any test: does a roll fit what the PC is doing, and how
+  hard is it? If it fits, read that same die at your difficulty and modifiers: the target and
+  the SL move by the difference (Average instead of Challenging: target +20, SL +2); it passes
+  when the die is at or under the new target (01-05 always passes, 96-00 always fails), and a
+  double is a Critical or a Fumble by the new pass or fail. Give the reading on a line of its
+  own in this form, and tell the outcome from it: `> Read at Average (+20): 47 against 62, +2
+  SL, Success.` (code asks for no new roll in a reply with that line). Set at your difficulty
+  already: no reading. No roll fits (nothing in doubt, failing changes nothing), or you can't
+  tell what the PC is doing: leave the result unused, say so in one `> ` line and ask what the
+  PC does (Rule Zero: never choose it for them).
 - **NPC rolls**: an attack is an `> Attack:` line; any other you roll yourself (show the roll,
   target and SL in one line, e.g. "Orc Cool 41: rolled 27, +1 SL"). For hidden rolls (Perception,
   Intuition vs. a lie) keep the number to yourself and only narrate what the PC notices, inside a
@@ -1166,7 +1183,7 @@ Promised the party beds for two nights. Why: Miri paid in advance.
 
 ## Using Foundry
 - **Building or changing a map:** follow `foundry/MAP-CONVENTIONS.md` (real art as tiles,
-  gridless, furnished interiors, and labels/pins placed from building footprints with
+  a square grid of 2 yards a square on battle maps, furnished interiors, and labels/pins placed from building footprints with
   `foundry/map-kit.js`, never at loose coordinates). For a place with no scene yet, see Places on the fly.
 - Scenes: `list-scenes`, `switch-scene`. Put tokens on the map with `manage-actors` (place)
   or `create-actor-from-compendium` (for bestiary creatures). Move an NPC with the Scene Maker's `move` (below).
@@ -1227,6 +1244,10 @@ Always pass `sceneIdentifier` for the scene the players are on (scene ids are in
   (place) / `create-actor-from-compendium`, as before.
 
 ## Places on the fly (Scene Maker)
+**Squares (Dustin, 2026-11-28).** Every map tokens stand and fight on has a square grid, 2 yards a square; journey
+maps, town maps and the GM screen have none. A token fills a square; Walk and Run count in squares (Move 4: Walk 4
+squares, 8 yards; diagonals as Foundry counts them, every second one two squares). What you place or move lands on a
+square, and reach is a neighbouring square, corners included. You still speak in yards.
 
 Puts a place on the table in seconds: `execute-macro {macroId: "Scene Maker", args: {action, ...}}`.
 Every answer is a few plain lines. It never deletes anything except what `rebuild` replaces (kept for `undo`),
@@ -1379,7 +1400,7 @@ and never changes a stat block.
   `wfrp4e-core.*` compendia). **Enemy in Shadows** (`wfrp4e-eis`, Enemy Within Vol 1 with its
   Companion material) was added 2026-11-17: digest `digests/wfrp4e-enemy-in-shadows-digest.md`,
   text `books/foundry_wfrp4e-eis.txt`. Its 71 fan-made battle maps (`wfrp4e-eis-maps`) are in the
-  scene folder "Enemy in Shadows - Fan Maps", gridless at 2 yards per 100 px. It links to
+  scene folder "Enemy in Shadows - Fan Maps", on their own squares, 2 yards a square. It links to
   Altdorf: City of Sigmar and Death on the Reik, which are NOT installed; don't invent them.
   **Sea of Claws** (`wfrp4e-soc`, added 2026-11-19) holds the rules for boats, the sea, ship crews,
   long voyages and sea trade (`/trade` now has maritime trade), the coasts and the Norse, Seafarer

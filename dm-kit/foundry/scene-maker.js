@@ -64,6 +64,8 @@
 //             undo: true swaps back to the map as it was before the last rebuild; op: "list" says how each scene
 //             of the space would be rebuilt. open, make, build, journey and town keep a new map's start by
 //             themselves. See "rebuild" below.
+//   squares   {dry?, undo?, scene?, also?}                 every place map in the world onto squares in one pass, after a
+//             world backup (square grid build, 2026-11-30, spec #83): dry lists, undo puts the old grid and token places back
 //
 // It has NO delete action, on purpose: nothing is deleted without Dustin's OK (the bridge can ask). The one
 // exception is rebuild, which Dustin asked for: it remakes a map under the same id and first saves the map as
@@ -305,6 +307,27 @@ async function placementRoles() {
   if (!r.ok) throw new Error(`placement-roles.json not found in ${BASE}`);
   return await r.json();
 }
+// ---------- squares (square grid build, 2026-11-30; brief project-files/briefs/square-grid.md, spec #83) ----------
+// A map tokens stand and fight on has a square grid, 2 yards a square; journey and town maps (isMapScene) and the GM
+// screen have none. Every place-map path asks squareGrid for its grid, so the rule lives here once.
+const SQUARE = CONST.GRID_TYPES?.SQUARE ?? 1;
+const isSquare = scene => Number(scene?.grid?.type) === SQUARE;
+// a place map's grid: square, 2 yards, in yards, keeping its pixel size (and a ready map its maker's line look);
+// built: true gives a map the DM builds thin, faint dark lines (Dustin's answer 4)
+function squareGrid(grid = {}, { built = false } = {}) {
+  const units = lc(grid.units);
+  const out = { ...grid, type: SQUARE, units: "yd", distance: units === "yd" || units === "yds" || units === "yards" ? (Number(grid.distance) || 2) : 2 };
+  if (built) Object.assign(out, { color: "#000000", alpha: 0.2, thickness: 1, style: "solidLines" });
+  return out;
+}
+// the yards of a walked path as Foundry's ruler counts them on squares (diagonals by core.gridDiagonals); a gridless
+// map keeps the straight measure it was given
+function pathYards(scene, path, fallback) {
+  if (isSquare(scene) && typeof scene.grid?.measurePath === "function" && path?.length > 1) {
+    try { const d = Number(scene.grid.measurePath(path.map(p => ({ x: p.x, y: p.y }))).distance); if (Number.isFinite(d)) return Math.round(d * 10) / 10; } catch (e) {}
+  }
+  return fallback;
+}
 const tokenMid = (scene, t) => { const gs = dims(scene).size; return { x: t.x + t.width * gs / 2, y: t.y + t.height * gs / 2 }; };
 // the marks of a place: a ready map's in the catalogue, a made place's in its record, a built place's in its flag
 const marksOf = (scene, rec) => rec?.marks ?? scene.getFlag("world", FLAG)?.marks ?? null;
@@ -331,13 +354,17 @@ function placementMap(scene, rec, lib, P) {
   const spots = [...mk.spots, ...(rec?.spots ?? []).filter(x => !named.has(lc(x.name))).map(x => ({ name: x.name, at: fromImage(scene, x.at), kind: x.kind ?? null }))];
   return { bounds: { x: d.sceneX, y: d.sceneY, w: d.sceneWidth, h: d.sceneHeight }, size: gs, yards: scene.grid.distance || 2,
     walls, props, tokens, rooms: mk.rooms, areas: mk.areas, solids: mk.solids, spots,
-    ways: (rec?.ways_in ?? []).map(w => ({ name: w.name, at: fromImage(scene, w.at) })), marked: !!marks && marks.furniture !== false };
+    ways: (rec?.ways_in ?? []).map(w => ({ name: w.name, at: fromImage(scene, w.at) })), marked: !!marks && marks.furniture !== false,
+    // on squares every token lands where Foundry snaps it; Foundry's lines cross at the canvas corner
+    grid: isSquare(scene) ? { square: true, x: 0, y: 0 } : null };
 }
 // spots named in play (spot {name, at}): kept on the scene in yards from the map's top-left
 const playedSpots = scene => scene.getFlag("world", FLAG)?.named ?? [];
-async function placer(scene, rec) {
+async function placer(scene, rec, o = {}) {
   const P = await placementEngine(), lib = await propLibrary().catch(() => null);
-  const eng = P.prepare(placementMap(scene, rec, lib, P));
+  const map = placementMap(scene, rec, lib, P);
+  if (o.square) map.grid = { square: true, x: 0, y: 0 };      // the squares pass, before the scene itself is square
+  const eng = P.prepare(map);
   eng.setPlayed(playedSpots(scene).map(x => ({ ...x, at: fromYards(scene, x.at) })));
   return eng;
 }
@@ -346,7 +373,7 @@ async function placer(scene, rec) {
 // ignored, and by a plain update only where move() is missing or did not get there.
 async function putToken(scene, t, x, y, opt = {}) {
   if (typeof t.move === "function") {
-    try { await t.move([{ x, y }], { method: "api", autoRotate: false, showRuler: false, constrainOptions: { ignoreWalls: true, ignoreCost: true }, animate: false, ...opt }); } catch (e) {}
+    try { await t.move([{ x, y, ...(isSquare(scene) ? { snapped: true } : {}) }], { method: "api", autoRotate: false, showRuler: false, constrainOptions: { ignoreWalls: true, ignoreCost: true }, animate: false, ...opt }); } catch (e) {}
     const now = scene.tokens.get(t.id);
     if (now && Math.hypot(now.x - x, now.y - y) <= 2) return;
   }
@@ -361,6 +388,8 @@ async function walkToken(scene, t, path, opt = {}) {
   const gs = dims(scene).size, w = t.width * gs, h = t.height * gs;
   const wps = path.slice(1).map(p => ({ x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2) }));
   const end = wps[wps.length - 1];
+  // a walk that ends on a square says so, and Foundry measures it in squares (one cut short in a crowd may not)
+  if (isSquare(scene) && end && Math.abs(end.x / gs - Math.round(end.x / gs)) < 0.01 && Math.abs(end.y / gs - Math.round(end.y / gs)) < 0.01) end.snapped = true;
   let walked = false, said = null, err = null, waited = 0;
   try {
     const prev = t.object?.movementAnimationPromise;
@@ -387,7 +416,7 @@ async function walkToken(scene, t, path, opt = {}) {
   const now = scene.tokens.get(t.id), there = at();
   const pxLen = path.reduce((n, p, i) => i ? n + Math.hypot(p.x - path[i - 1].x, p.y - path[i - 1].y) : 0, 0);
   try {
-    globalThis.MalusNPC?.noteWalk?.({ token: t.name, scene: scene.name, by: opt.malusNpc ?? null, yards: Math.round(pxLen / gs * (scene.grid?.distance || 2) * 10) / 10,
+    globalThis.MalusNPC?.noteWalk?.({ token: t.name, scene: scene.name, by: opt.malusNpc ?? null, yards: pathYards(scene, path, Math.round(pxLen / gs * (scene.grid?.distance || 2) * 10) / 10),
       moveSaid: said === false ? false : said === true ? true : said == null ? null : typeof said, error: err, movement: mv, waited,
       drawn: !!t.object, there, finished: now && !there ? "plain move" : null });
   } catch (e) {}
@@ -413,7 +442,8 @@ function wayFor(eng, rec, from, size, { way = null, ignore, pcs, opt = {} } = {}
 // A token at `from` (a way in) walks to `spot` at a walk, opening the unlocked doors on its way. -> null, or why it
 // was put on its spot instead
 async function walkInto(scene, eng, t, spot, opt = {}) {
-  const gs = dims(scene).size, rt = eng.route(tokenMid(scene, t), spot, t.width, { throughClosed: true });
+  const gs = dims(scene).size, rt0 = eng.route(tokenMid(scene, t), spot, t.width, { throughClosed: true });
+  const rt = rt0.ok ? { ...rt0, yards: pathYards(scene, rt0.path, rt0.yards) } : rt0;
   if (!rt.ok) {
     await putToken(scene, t, Math.round(spot.x - t.width * gs / 2), Math.round(spot.y - t.height * gs / 2), opt);
     eng.moveToken(t.id, spot);
@@ -516,6 +546,8 @@ const fold = s => lc(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’`]
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const mflag = scene => scene?.getFlag("world", FLAG) ?? {};
 const isMapScene = scene => { const f = mflag(scene); return !!(f.journey || f.town); };
+// the GM screen's two pictures (gm-screen.js flags the players' side): never squared
+const isGmScreen = scene => { try { return !!scene?.getFlag?.("world", "gmScreen") || /^GM Screen\b/i.test(String(scene?.name ?? "")); } catch (e) { return false; } };
 
 async function markerIcon() {
   for (const src of MARKER_ICONS) {
@@ -1085,7 +1117,7 @@ async function buildPlace(a) {
 
   const scene = await Scene.create(marked({ name, folder: (await folder(PLACES, "Scene")).id, width: W * gs, height: H * gs, padding: 0.1,
     backgroundColor: "#2a2118", navigation: true, active: false, tokenVision: true, fog: { exploration: true },
-    grid: { type: CONST.GRID_TYPES.GRIDLESS, size: gs, distance: 2, units: "yd" }, environment: { darknessLevel: 0 },
+    grid: squareGrid({ size: gs, distance: 2, units: "yd" }, { built: true }), environment: { darknessLevel: 0 },
     flags: { world: { [FLAG]: { place: name, map: `built:${kind}`, built, indoor, made: Date.now() } } } }));
   if (!scene) return "build: the scene could not be made";
   layoutFn();
@@ -1244,7 +1276,7 @@ async function makePlace(a) {
   const scene = await Scene.create(marked({
     name, folder: (await placesFolder()).id, width: Math.round(made.W * k), height: Math.round(made.H * k), padding: 0, backgroundColor: "#000000",
     background: { src: pic.path }, navigation: true, active: false, tokenVision: true, fog: { exploration: true },
-    grid: { type: CONST.GRID_TYPES.GRIDLESS, size: made.pps ?? D.PX, distance: 2, units: "yd" },
+    grid: squareGrid({ size: made.pps ?? D.PX, distance: 2, units: "yd" }, { built: true }),
     environment: out ? { darknessLevel: 0, globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } } : { darknessLevel: 1, globalLight: { enabled: false } },
     flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: !out, underground: !out, rec,
       make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, picture: pic.path,
@@ -1345,7 +1377,9 @@ async function compendiumStart(scene) {
     const doc = await fromUuid(src);
     if (!doc) return null;
     const data = doc.toObject();
-    data.grid = foundry.utils.deepClone(scene.toObject().grid);   // Malus maps: gridless, 2 yards per 100 px
+    // the scene's own grid, as it stands: square once the squares pass has put it on squares (square grid build; the pass
+    // moves its tokens and keeps the undo, a rebuild would not), a journey, town or GM screen picture's none
+    data.grid = foundry.utils.deepClone(scene.toObject().grid);
     return { data, from: `the compendium it came from (${src})` };
   } catch (e) { return null; }
 }
@@ -1496,6 +1530,102 @@ async function rebuildMap(a) {
     `undo: true puts it all back as it was a moment ago.`].filter(Boolean).join("\n");
 }
 
+// ---------- squares: maps already in the world onto squares (square grid build, 2026-11-30, brief part B) ----------
+// {dry: true} lists what would change and changes nothing; the run sets every place map square (2 yards, its pixel
+// size and line look kept) and puts each token on its square, or the nearest free one (by putToken: walls do not stop
+// it). Before it changes a scene it keeps the old grid and every token's old place in flags.world.squaresBefore;
+// {undo: true} puts them back. {scene} limits it to one scene. A scene the rule is unsure of (units neither yards nor
+// miles, no Scene Maker flag, not in a battle map folder) is listed and left alone; {also: [names]} takes it in.
+// It works on both spaces at once (Dustin's answer 5: all maps in one pass), the sandbox's too, and refreshes the
+// sandbox's kept start (flags.world.sandboxStart) so a reset puts its tokens back on squares.
+// Code, not a world change file: it needs the placement engine (CLAUDE.md, "Changing the world").
+const BEFORE = "squaresBefore";
+const folderNames = scene => { const out = []; let f = scene.folder; for (let i = 0; f && i < 6; i++) { out.push(String(f.name ?? "")); f = f.folder; } return out; };
+function squareKind(scene, also = []) {
+  const f = mflag(scene), units = lc(scene.grid?.units);
+  if (isGmScreen(scene)) return { kind: "skip", why: "the GM screen" };
+  if (f.journey || f.town || scene.getFlag?.("world", "travel")) return { kind: "skip", why: f.town ? "a town map" : "a journey map" };
+  if (/^(mi|mile|miles)$/.test(units)) return { kind: "skip", why: "a map in miles" };
+  if (/^(yd|yds|yard|yards)$/.test(units)) return { kind: "place" };
+  if (f.place || scene.getFlag?.("world", "tutorial") || folderNames(scene).some(n => /fan maps|battle ?maps|places/i.test(n))
+    || also.some(n => lc(n) === lc(scene.name) || n === scene.id)) return { kind: "place" };
+  return { kind: "unsure", why: `its units are "${scene.grid?.units ?? ""}"` };
+}
+async function squaresPass(a) {
+  const dry = a.dry === true, undo = a.undo === true, also = [].concat(a.also ?? []).map(String);
+  const only = a.scene ? game.scenes.filter(s => s.id === a.scene || lc(s.name) === lc(a.scene)) : [...game.scenes];
+  if (a.scene && !only.length) return `squares: no scene called "${a.scene}"`;
+  const lines = [], skipped = {}, unsure = [];
+  if (undo) {
+    for (const scene of only) {
+      const b = scene.getFlag("world", BEFORE); if (!b) continue;
+      if (dry) { lines.push(`${scene.name}: would go back to grid type ${b.grid.type}, ${b.tokens.length} token${b.tokens.length === 1 ? "" : "s"} to their old places`); continue; }
+      await scene.update({ "grid.type": b.grid.type, "grid.units": b.grid.units, "grid.distance": b.grid.distance });
+      for (const o of b.tokens) { const t = scene.tokens.get(o.id); if (t && (t.x !== o.x || t.y !== o.y)) await putToken(scene, t, o.x, o.y); }
+      if (b.sandboxStart && scene.getFlag("world", "sandboxStart")) await scene.setFlag("world", "sandboxStart", b.sandboxStart);
+      await scene.unsetFlag("world", BEFORE);
+      lines.push(`${scene.name}: grid and ${b.tokens.length} token${b.tokens.length === 1 ? "" : "s"} put back`);
+    }
+    return lines.length ? `${dry ? "Undo would change" : "Undone"}:\n${lines.join("\n")}` : "squares undo: no scene has a squares pass to take back";
+  }
+  const cat = await catalogue().catch(() => []);
+  for (const scene of only) {
+    const k = squareKind(scene, also);
+    if (k.kind === "skip") { (skipped[k.why] ??= []).push(scene.name); continue; }
+    if (k.kind === "unsure") { unsure.push(`${scene.name} (${k.why})`); continue; }
+    const gs = dims(scene).size, ypp = 2 / gs, grid = scene.grid;
+    const wasSquare = isSquare(scene), unitsOk = /^(yd|yds|yard|yards)$/.test(lc(grid.units));
+    const eng = await placer(scene, recOf(cat, scene), { square: true });
+    // each token to its own square, or the nearest free one; one at a time, so two never share a square
+    // the engine starts with no tokens: each is judged against those already on their squares, never against where a
+    // token still to be moved stood before
+    const moves = [], placed = new Map(eng.tokens().map(x => [x.id, x]));
+    for (const id of placed.keys()) eng.removeToken(id);
+    const toks = [...scene.tokens].sort((p, q) => (q.width ?? 1) * (q.height ?? 1) - (p.width ?? 1) * (p.height ?? 1));
+    for (const t of toks) {
+      const c = tokenMid(scene, t), size = t.width ?? 1, tall = t.height ?? size, ignore = new Set([t.id]);
+      let to = eng.snap(c, size, tall), note = "";
+      // free is judged for square tokens; a cart of 2 by 1 is put on its own squares as Foundry snaps it
+      const gone = !!t.flags?.world?.malusState?.gone;
+      if (!gone && size === tall && eng.free(to, size, { ignore }).length) {
+        const near = eng.nearestFree(to, 1, size, { ignore, maxSq: 4 })[0];
+        if (near) to = near; else note = " (no free square near: on its own square)";
+      }
+      if (placed.has(t.id)) eng.addToken({ ...placed.get(t.id), x: to.x, y: to.y });
+      const x = Math.round(to.x - size * gs / 2), y = Math.round(to.y - tall * gs / 2);
+      if (Math.abs(x - t.x) > 0.5 || Math.abs(y - t.y) > 0.5) moves.push({ t, x, y, yd: Math.round(Math.hypot(to.x - c.x, to.y - c.y) * ypp * 10) / 10, note });
+    }
+    const what = [wasSquare ? null : `square, ${gs} px a square`, unitsOk && Number(grid.distance) === 2 ? null : "2 yards a square"].filter(Boolean);
+    if (!what.length && !moves.length) { (skipped["already on squares"] ??= []).push(scene.name); continue; }
+    const tl = moves.length ? `; ${moves.length} token${moves.length === 1 ? "" : "s"} moved: ${moves.map(m => `${m.t.name} ${m.yd} yd${m.note}`).join(", ")}` : "";
+    lines.push(`${scene.name}: ${what.length ? what.join(", ") : "grid kept"}${tl}`);
+    if (dry) continue;
+    if (!scene.getFlag("world", BEFORE)) {
+      const ss = scene.getFlag("world", "sandboxStart");
+      await scene.setFlag("world", BEFORE, { at: Date.now(), grid: { type: grid.type, units: grid.units, distance: grid.distance },
+        tokens: scene.tokens.map(t => ({ id: t.id, x: t.x, y: t.y })), ...(ss ? { sandboxStart: foundry.utils.deepClone(ss) } : {}) });
+    }
+    if (what.length) { const g = squareGrid({ type: grid.type, units: grid.units, distance: grid.distance }); await scene.update({ "grid.type": g.type, "grid.units": g.units, "grid.distance": g.distance }); }
+    for (const m of moves) await putToken(scene, m.t, m.x, m.y);
+    // the sandbox's kept start: its tokens on their squares too, so a reset does not put them back off them
+    const ss = scene.getFlag("world", "sandboxStart");
+    if (ss?.tokens?.length) {
+      const moved = new Map(moves.map(m => [m.t.id, m]));
+      const toks2 = ss.tokens.map(o => {
+        const m = moved.get(o._id); if (m) return { ...o, x: m.x, y: m.y };
+        const w = o.width ?? 1, h = o.height ?? 1, p = eng.snap({ x: o.x + w * gs / 2, y: o.y + h * gs / 2 }, w, h);
+        return { ...o, x: Math.round(p.x - w * gs / 2), y: Math.round(p.y - h * gs / 2) };
+      });
+      await scene.setFlag("world", "sandboxStart", { ...ss, tokens: toks2 });
+    }
+  }
+  const out = [`${dry ? "Squares (dry run, nothing changed)" : "Squares"}: ${lines.length} map${lines.length === 1 ? "" : "s"}${dry ? " would change" : " changed"}`];
+  out.push(...lines.map(l => `- ${l}`));
+  for (const [why, names] of Object.entries(skipped)) out.push(`Left as they are, ${why}: ${names.length} (${names.slice(0, 12).join(", ")}${names.length > 12 ? ", ..." : ""})`);
+  if (unsure.length) out.push(`Not sure, left alone (also: [names] takes one in): ${unsure.join("; ")}`);
+  return out.join("\n");
+}
+
 switch (act) {
   case "find": {
     const cat = await catalogue();
@@ -1556,13 +1686,11 @@ switch (act) {
       if (!doc) return `The map ${rec.id} could not be loaded (pack ${src.pack} missing?).`;
       const data = doc.toObject();
       delete data._id;
-      const units = lc(data.grid?.units);
       data.name = name;
       data.folder = (await folder(PLACES, "Scene")).id;
       data.active = false;
       data.navigation = true;
-      data.grid = { ...(data.grid ?? {}), type: CONST.GRID_TYPES.GRIDLESS, units: "yd",
-        distance: units === "yd" || units === "yds" || units === "yards" ? (data.grid?.distance || 2) : 2 };
+      data.grid = squareGrid(data.grid ?? {});     // the maker's own squares back: its pixel size and line look kept
       data.tokenVision = true;
       if (data.fog) data.fog.exploration = true;
       data.notes = [];            // no pins carried over from a published map (no spoilers)
@@ -1894,6 +2022,8 @@ switch (act) {
         rt = r1.ok && r2.ok ? { ok: true, path: [...r1.path, ...r2.path.slice(1)], yards: Math.round((r1.yards + r2.yards) * 10) / 10,
           doors: [...r1.doors, ...r2.doors.filter(d => !r1.doors.some(x => x.id === d.id))] } : (r1.ok ? r2 : r1);
       } else rt = eng.route(from, to, t.width, ropt);
+      // on squares the yards are the ruler's (a diagonal step every second time costs two squares)
+      if (rt.ok) rt = { ...rt, yards: pathYards(scene, rt.path, rt.yards) };
       if (!rt.ok) {
         lines.push(`${t.name} stays where it is: ${rt.why}.` + (a.line ? "" : rt.door ? ` Open it first (dm-helper door), or move with force: true.` : ` force: true puts it there anyway.`));
         continue;
@@ -1904,7 +2034,18 @@ switch (act) {
         try { plan = NPC.planMove(t, rt, a); } catch (e) { plan = null; console.warn("Malus Scene Maker | planMove", e); }
         if (plan && !plan.ok) { lines.push(`${t.name} stays where it is: ${plan.why}.`); continue; }
       }
-      const path = plan?.path ?? rt.path, doors = plan?.doors ?? rt.doors, yards = plan?.yards ?? rt.yards, short = Number(plan?.short) || 0;
+      let path = plan?.path ?? rt.path, doors = plan?.doors ?? rt.doors, yards = plan?.yards ?? rt.yards, short = Number(plan?.short) || 0;
+      // a walk cut short on squares stops on a free square within its allowance, by the ruler's count, nearest the goal
+      if (short > 0 && isSquare(scene)) {
+        let best = null;
+        for (const c of eng.nearestFree(path[path.length - 1], 24, t.width, { ignore, maxSq: 6 })) {
+          const r2 = eng.route(from, c, t.width, ropt); if (!r2.ok) continue;
+          const y2 = pathYards(scene, r2.path, r2.yards); if (y2 > yards + 0.05) continue;
+          const d2 = Math.hypot(c.x - to.x, c.y - to.y);
+          if (!best || d2 < best.d2) best = { r2, y2, d2 };
+        }
+        if (best) { short = Math.round((short + yards - best.y2) * 10) / 10; path = best.r2.path; doors = best.r2.doors; yards = best.y2; }
+      }
       const end = path[path.length - 1];
       // with open or key, the closed doors on the way are opened first (a locked one only with key), in path order;
       // shut: true closes them again behind the walker
@@ -2233,6 +2374,8 @@ switch (act) {
 
   case "build": return await buildPlace(a);
 
+  case "squares": return await squaresPass(a);
+
   case "rebuild": {
     const out = await rebuildMap(a);
     // a travel map rebuilt keeps its PCs' tokens, pins and legs: they live in the travel state (region travel, 2026-11-20)
@@ -2253,5 +2396,5 @@ switch (act) {
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
       "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin|plains|hills|pass|mountainside|wastes, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
       "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|spell|none, low?, aimed?, shut?, minutes?, as?} | light {who, refill: true, from?} | light {who, down: true} | light {who, pick: true} | light {op: list} | theme {land?} | " +
-      "rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list}";
+      "rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list} | squares {dry?, undo?, scene?, also?} (the PC step's, once, after a world backup: not for play)";
 }

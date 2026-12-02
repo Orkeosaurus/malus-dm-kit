@@ -504,3 +504,87 @@ test("a wall painted on a scene with no walls, marked solid with wall: kept clea
   const fm = E.fromMarks({ solid: [{ poly: [[0, 0], [20, 0], [20, 100], [0, 100]], name: "w", wall: true }] });
   assert.equal(fm.solids[0].wall, true);
 });
+
+// ---------- square grid build (2026-11-30, spec #83, brief project-files/briefs/square-grid.md part C) ----------
+const sqInn = more => ({ ...inn(more), grid: { square: true } });
+const onSquare = (p, size, ox = O, oy = O) => {
+  const h = Math.max(1, Math.round(size)) * S / 2;
+  return Math.abs(((p.x - h - ox) % S + S) % S) < 1e-6 && Math.abs(((p.y - h - oy) % S + S) % S) < 1e-6;
+};
+
+test("square map: 600 random casts land each token where Foundry snaps it, on a free square", () => {
+  const roles = ["barkeep", "patron", "guard", "horse", "smith", "sleeper", "lookout", null];
+  const ats = [null, "taproom", "yard", "pen", "behind the bar", "west table", { door: "the front door" }, "out of sight", [10, 12], [3, 3], "centre", { near: "Miri" }, "store room"];
+  let rnd = 777;
+  const r = () => { rnd = (rnd * 1103515245 + 12345) & 0x7fffffff; return rnd / 0x7fffffff; };
+  let placed = 0, map, eng, others;
+  const fresh = () => { map = sqInn({ storeDs: r() < 0.5 ? 2 : 1 }); eng = E.prepare(map); others = PCS.map(t => ({ ...t, r: 50 })); };
+  fresh();
+  for (let i = 0; i < 600; i++) {
+    if (i % 15 === 0) fresh();
+    const size = [1, 1, 1, 2, 3][Math.floor(r() * 5)], n = 1 + Math.floor(r() * 3);
+    const req = { role: roles[Math.floor(r() * roles.length)], at: ats[Math.floor(r() * ats.length)], n, size, side: r() < 0.5 ? "neutral" : "hostile", pcs: PCS };
+    if (!req.role) delete req.role;
+    if (req.at == null) delete req.at;
+    const res = eng.place(req, ROLES);
+    if (res.error) continue;
+    for (const p of res.points) {
+      assert.ok(onSquare(p, size), `cast ${i} ${JSON.stringify(req)}: ${p.x},${p.y} is not on the squares for size ${size}`);
+      assert.deepEqual(eng.free(p, size), [], `cast ${i}: ${p.x},${p.y} not free`);
+      const bad = wrongs(map, p, size, others);
+      assert.deepEqual(bad, [], `cast ${i} ${JSON.stringify(req)} put one at ${p.x},${p.y}: ${bad.join(", ")}`);
+      const t = { id: `t${i}-${placed++}`, name: `T${i}`, x: p.x, y: p.y, w: size * S, h: size * S, mine: true };
+      eng.addToken(t); others.push({ ...t, r: size * S / 2 });
+    }
+  }
+  assert.ok(placed > 300, `placed ${placed}`);
+});
+
+test("square map: nearestFree and unseen give square centres; a two-square token's centre is on a crossing", () => {
+  const eng = E.prepare(sqInn());
+  for (const p of eng.nearestFree(P(433, 617), 8, 1, {})) { assert.ok(onSquare(p, 1), `${p.x},${p.y}`); assert.deepEqual(eng.free(p, 1), []); }
+  for (const p of eng.nearestFree(P(1840, 1200), 4, 2, {})) {
+    assert.ok(onSquare(p, 2), `${p.x},${p.y}`);
+    assert.equal((p.x - O) % S, 0, "a two-square token's centre is on a line"); assert.equal((p.y - O) % S, 0);
+  }
+  for (const p of eng.unseen(PCS, { n: 3 })) assert.ok(onSquare(p, 1), `${p.x},${p.y}`);
+  assert.deepEqual(eng.snap(P(433, 617), 1), P(450, 650));
+  assert.deepEqual(eng.snap(P(433, 617), 2), P(400, 600));
+  assert.equal(eng.square, true);
+});
+
+test("square map: a seat or a spot off the squares ends on the nearest free square; a route ends where it was sent", () => {
+  const eng = E.prepare(sqInn());
+  const res = eng.place({ at: "west table", n: 4 }, ROLES);
+  assert.equal(res.points.length, 4);
+  const keys = new Set(res.points.map(p => `${p.x},${p.y}`));
+  assert.equal(keys.size, 4, "four different squares");
+  for (const p of res.points) assert.ok(onSquare(p, 1));
+  const to = eng.place({ role: "barkeep" }, ROLES).points[0];
+  const r = eng.route(P(650, 1150), to, 1);
+  assert.equal(r.ok, true, r.why);
+  assert.deepEqual(r.path.at(-1), { x: to.x, y: to.y });
+});
+
+test("square map whose lines start at the canvas corner, not the picture's: snapping follows the grid's own origin", () => {
+  const map = { ...inn(), grid: { square: true, x: 0, y: 0 } };   // picture corner 250: the squares are 50 px off it
+  const eng = E.prepare(map);
+  const pts = eng.place({ at: "taproom", n: 5 }, ROLES).points;
+  for (const p of pts) assert.ok(onSquare(p, 1, 0, 0), `${p.x},${p.y}`);
+});
+
+test("square map with walls drawn a little off the lines (a ready map): a one-square corridor still takes a token", () => {
+  // corridor between y 312 and 412 in the picture: the walls sit 12 px off the squares' lines
+  const walls = [W(0, 312, 1000, 312), W(0, 412, 1000, 412)];
+  const eng = E.prepare({ bounds: { x: O, y: O, w: 1000, h: 800 }, size: S, yards: 2, walls, tokens: [], grid: { square: true } });
+  const p = eng.place({ at: [10, 7.25] }, ROLES).points[0];
+  assert.ok(p, "placed");
+  assert.equal(p.y, O + 350, `in the corridor's squares row: ${p.y}`);
+});
+
+test("gridless map: the same calls give exactly what they gave before (snap is the point itself)", () => {
+  const a = E.prepare(inn()), b = E.prepare({ ...inn(), grid: { square: false } });
+  assert.deepEqual(a.place({ at: "taproom", n: 4 }, ROLES), b.place({ at: "taproom", n: 4 }, ROLES));
+  assert.deepEqual(a.snap(P(433, 617), 1), P(433, 617));
+  assert.equal(a.square, false);
+});

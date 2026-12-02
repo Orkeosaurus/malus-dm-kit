@@ -79,7 +79,9 @@ function wallBetween(a, b) {
     return !!backend.testCollision(centre(a), centre(b), { type: "move", mode: "any" });
   } catch { return false; }
 }
-export const inReach = (a, b) => R.inReach(box(a), box(b), { wallBetween: wallBetween(a, b), pxPerYard: 1 / yardsPerPx(a.parent) });
+// the scene's squares, for reach (square grid build, 2026-11-30): {square, size} | null on a gridless scene
+export const gridOf = (scene) => (num(scene?.grid?.type, 0) === 1 ? { square: true, size: num(scene?.grid?.size, 100) } : null);
+export const inReach = (a, b) => R.inReach(box(a), box(b), { wallBetween: wallBetween(a, b), pxPerYard: 1 / yardsPerPx(a.parent), grid: gridOf(a.parent) });
 // Foes by disposition: hostile against friendly and PCs. Neutral tokens are nobody's foe (section 5).
 const HOSTILE = -1, FRIENDLY = 1;
 const side = (td) => (isPCToken(td) ? FRIENDLY : num(td.disposition, 0));
@@ -237,7 +239,7 @@ export function planMove(td, rt, a = {}) {
   // leaving the reach of the foes it is Engaged with (Core p. 165): the end of the walk, against each of them
   const b = box(td), end = path[path.length - 1], endBox = { ...b, x: end.x - b.w / 2, y: end.y - b.h / 2 };
   const ppy = 1 / per, engaged = a.engaged === false ? [] : engagedWith(td).filter((o) => foes(td, o));
-  const left = engaged.filter((o) => !R.inReach(endBox, box(o), { pxPerYard: ppy }));
+  const left = engaged.filter((o) => !R.inReach(endBox, box(o), { pxPerYard: ppy, grid: gridOf(scene) }));
   const leave = R.leaveCheck({
     mover: { name: td.name, advantage: f.advantage, relentless: f.relentless, size: f.size, swarm: f.swarm },
     foes: left.map((o) => ({ id: o.id, name: o.name, advantage: num(o.actor?.system?.status?.advantage?.value), size: actorFacts(o.actor).size,
@@ -633,7 +635,7 @@ export function pcMoved(td, yards, fromBox, { now, combat } = {}) {
     const rec = engagedRecord(combat);
     for (const o of [...(td.parent?.tokens ?? [])]) {
       if (o.id === td.id || isGone(o) || !foes(td, o) || t.told.has(`left:${o.id}`)) continue;
-      const wasNear = R.inReach(fromBox, box(o), { pxPerYard: 1 / yardsPerPx(td.parent) });
+      const wasNear = R.inReach(fromBox, box(o), { pxPerYard: 1 / yardsPerPx(td.parent), grid: gridOf(td.parent) });
       if (!wasNear || inReach(td, o)) continue;
       if (!R.engagedWith(rec, td.id, num(combat.round), [o.id]).length) continue;
       t.told.add(`left:${o.id}`);
@@ -694,6 +696,8 @@ export function initNPC() {
     // Build 2: routines, hirelings, people who left, the walks' notes
     writeState, clockNow, helperJournal, hirelingOf, employerToken, routineOf, rememberLeaving, cameBack, personLine, personKey,
     noteWalk, walks, pcTokens, distYards, playersSceneNow,
+    // the square grid build (2026-11-30): a scene's squares for reach, and a PC's move read as the hook reads it (tests)
+    gridOf, pcMoved,
   };
   const H = globalThis.Hooks;
   if (!H || !G()?.user?.isGM) return;

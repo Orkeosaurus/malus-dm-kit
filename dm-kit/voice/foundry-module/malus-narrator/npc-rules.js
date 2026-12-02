@@ -132,7 +132,7 @@ export function paceSpeed(as, yards, yardsPerSquare = 2) {
 }
 
 // ---------------------------------------------------------------- in reach, Engaged (Core p. 159)
-export const PX_PER_YARD = 50;                 // the table's maps: 2 yards per 100 px, gridless
+export const PX_PER_YARD = 50;                 // a default for tests: 2 yards per 100 px (callers pass the scene's own)
 export const REACH_YARDS = 2;                  // one square
 // a, b: {x, y, w, h} in px (top-left, size). The gap between their edges in yards.
 export function gapYards(a, b, pxPerYard = PX_PER_YARD) {
@@ -140,8 +140,18 @@ export function gapYards(a, b, pxPerYard = PX_PER_YARD) {
   const dy = Math.max(0, Math.abs((a.y + a.h / 2) - (b.y + b.h / 2)) - (a.h + b.h) / 2);
   return Math.hypot(dx, dy) / pxPerYard;
 }
-export const inReach = (a, b, { wallBetween = false, pxPerYard = PX_PER_YARD } = {}) =>
-  !wallBetween && gapYards(a, b, pxPerYard) <= REACH_YARDS + 0.05;
+// On a square scene (grid: {square: true, size: px a square}; square grid build 2026-11-30, brief briefs/square-grid.md
+// part G) reach is a neighbouring square, corners included: the gap between the edges is under half a square, for a
+// token of any size. A foe with one empty square between is not in reach. Gridless: 2 yards between edges, as before.
+export const inReach = (a, b, { wallBetween = false, pxPerYard = PX_PER_YARD, grid = null } = {}) => {
+  if (wallBetween) return false;
+  if (grid?.square && num(grid.size) > 0) {
+    // judged on the squares they stand on (a token not yet snapped: a Shift-drag, a map before the squares pass)
+    const S = num(grid.size), sq = (t) => ({ ...t, x: Math.round(num(t.x) / S) * S, y: Math.round(num(t.y) / S) * S });
+    return gapYards(sq(a), sq(b), 1) < S / 2;
+  }
+  return gapYards(a, b, pxPerYard) <= REACH_YARDS + 0.05;
+};
 
 // The Combat's record (flag world.malusEngaged): { "<id>|<id>": the Round of the last melee attack between them }.
 export const pairKey = (a, b) => [String(a), String(b)].sort().join("|");

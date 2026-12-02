@@ -86,6 +86,29 @@ test("inReach: edges one square (2 yd) apart or less, and no wall between", () =
   assert.equal(R.inReach(tok("a", 0, 0), tok("b", 100, 0), { wallBetween: true }), false);
 });
 
+test("inReach on a square scene (square grid build, part G): a neighbouring square, corners too; one empty square between is not", () => {
+  const g = { grid: { square: true, size: 100 }, pxPerYard: 50 };
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 100, 0), g), true, "side by side");
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 100, 100), g), true, "corner square");
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 200, 0), g), false, "one empty square between");
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 200, 200), g), false, "one empty square between, on the diagonal");
+  const big = tok("h", 100, 0, { w: 200, h: 200 });                  // a two-square token
+  assert.equal(R.inReach(tok("a", 0, 0), big, g), true, "beside a two-square token");
+  assert.equal(R.inReach(tok("a", 0, 200), big, g), true, "at its corner");
+  assert.equal(R.inReach(tok("a", 0, 300), big, g), false, "a square below its corner");
+  assert.equal(R.inReach(tok("a", 0, 0), tok("h2", 200, 0, { w: 200, h: 200 }), g), false, "a two-square token one square off");
+  const g256 = { grid: { square: true, size: 256 } };                  // a ready map's own square size
+  assert.equal(R.inReach(tok("a", 0, 0, { w: 256, h: 256 }), tok("b", 256, 256, { w: 256, h: 256 }), g256), true);
+  assert.equal(R.inReach(tok("a", 0, 0, { w: 256, h: 256 }), tok("b", 512, 0, { w: 256, h: 256 }), g256), false);
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 100, 0), { ...g, wallBetween: true }), false);
+  // judged on the squares the tokens stand on: a token a little off its square (a Shift-drag) still counts as its square
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 140, 30), g), true, "a foe pushed 40 px off the square beside");
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 240, 0), g), false, "a foe on the square past the empty one");
+  // gridless stays as it was: 2 yards between edges in reach, 2.2 not
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 200, 0), { pxPerYard: 50 }), true);
+  assert.equal(R.inReach(tok("a", 0, 0), tok("b", 210, 0), { pxPerYard: 50 }), false);
+});
+
 test("engagedWith: a melee attack this Round or last, still in reach; standing beside a foe is not Engaged", () => {
   let rec = {};
   rec = R.noteMelee(rec, "bandit", "pc1", 2);

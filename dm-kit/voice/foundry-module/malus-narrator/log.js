@@ -9,7 +9,8 @@ import { setTimeout } from "./clock.js";   // timers that keep time in a covered
 const DIR = "malus-log";
 const MAX_LINES = 2000;
 const FLUSH_MS = 4000;
-const YARDS_PER_PX = 2 / 100;              // Malus maps: 2 yards per 100 px
+// yards a pixel by the scene's own scale on a map in yards (square grid build 2026-11-30); 2 yd per 100 px otherwise
+const ypp = (scene) => { const d = Number(scene?.grid?.distance), z = Number(scene?.grid?.size); return d > 0 && z > 0 && /^(yd|yds|yard|yards)$/i.test(String(scene?.grid?.units ?? "").trim()) ? d / z : 2 / 100; };
 const SKIP = /^(_stats|_id|sort|flags|_movementHistory|movementAction|ownership\.)/;
 
 let lines = [], file = null, part = 1, dirty = false, timer = null;
@@ -86,7 +87,7 @@ function diff(doc, changes) {
   return out;
 }
 
-const yd = (px) => Math.round(px * YARDS_PER_PX * 10) / 10;
+const yd = (px, scene) => Math.round(px * ypp(scene) * 10) / 10;
 
 function tokenUpdate(token, changes, opts, userId) {
   const old = shadow.get(token.uuid);
@@ -96,8 +97,9 @@ function tokenUpdate(token, changes, opts, userId) {
     const nx = token._source?.x ?? token.x, ny = token._source?.y ?? token.y;
     const origin = opts?.movement?.[token.id]?.origin;     // v13+: where this move began
     const ox = origin?.x ?? old?.x ?? nx, oy = origin?.y ?? old?.y ?? ny;
-    const dist = Math.round(Math.hypot(nx - ox, ny - oy) * YARDS_PER_PX * 10) / 10;
-    bits.push(`moved ${dist} yd, (${yd(ox)},${yd(oy)}) -> (${yd(nx)},${yd(ny)})`);
+    const sc = token.parent;
+    const dist = Math.round(Math.hypot(nx - ox, ny - oy) * ypp(sc) * 10) / 10;
+    bits.push(`moved ${dist} yd, (${yd(ox, sc)},${yd(oy, sc)}) -> (${yd(nx, sc)},${yd(ny, sc)})`);
   }
   if ("hidden" in changes) bits.push(changes.hidden ? "hidden" : "revealed");
   const rest = diff(token, Object.fromEntries(Object.entries(changes).filter(([k]) => !["x", "y", "hidden"].includes(k))));
@@ -108,7 +110,7 @@ function tokenUpdate(token, changes, opts, userId) {
 function wallUpdate(wall, changes, opts, userId) {
   if ("ds" in changes) {
     const st = ["closed", "open", "locked"][changes.ds] ?? changes.ds;
-    write(`[${who(userId)}] door ${wall.id} on ${sceneOf(wall)} (at ${yd(wall.c[0])},${yd(wall.c[1])}) now ${st}`);
+    write(`[${who(userId)}] door ${wall.id} on ${sceneOf(wall)} (at ${yd(wall.c[0], wall.parent)},${yd(wall.c[1], wall.parent)}) now ${st}`);
     remember(wall);
   } else {
     const d = diff(wall, changes);
@@ -160,7 +162,7 @@ function generic(type) {
   Hooks.on(`create${type}`, (doc, opts, userId) => {
     remember(doc);
     let extra = "";
-    if (doc.x !== undefined && doc.y !== undefined && doc.parent?.documentName === "Scene") extra = ` at (${yd(doc._source?.x ?? doc.x)},${yd(doc._source?.y ?? doc.y)})`;
+    if (doc.x !== undefined && doc.y !== undefined && doc.parent?.documentName === "Scene") extra = ` at (${yd(doc._source?.x ?? doc.x, doc.parent)},${yd(doc._source?.y ?? doc.y, doc.parent)})`;
     write(`[${who(userId)}] created ${t} ${label(doc)}${where(doc)}${extra}`);
   });
   Hooks.on(`update${type}`, (doc, changes, opts, userId) => {
@@ -194,7 +196,7 @@ export async function initLog() {
   Hooks.on("createChatMessage", (m) => chat(m));
   Hooks.on("updateChatMessage", (m, ch, o, userId) => { if ("content" in ch) write(`[${who(userId)}] chat message edited: ${strip(m.content, 200)}`); });
   Hooks.on("deleteChatMessage", (m, o, userId) => write(`[${who(userId)}] chat message deleted: ${strip(m.content, 120)}`));
-  Hooks.on("createToken", (t, o, userId) => { remember(t); write(`[${who(userId)}] placed token ${label(t)} on ${sceneOf(t)} at (${yd(t._source?.x ?? t.x)},${yd(t._source?.y ?? t.y)})${t.hidden ? " hidden" : ""}`); });
+  Hooks.on("createToken", (t, o, userId) => { remember(t); write(`[${who(userId)}] placed token ${label(t)} on ${sceneOf(t)} at (${yd(t._source?.x ?? t.x, t.parent)},${yd(t._source?.y ?? t.y, t.parent)})${t.hidden ? " hidden" : ""}`); });
   Hooks.on("updateToken", tokenUpdate);
   Hooks.on("deleteToken", (t, o, userId) => { shadow.delete(t.uuid); write(`[${who(userId)}] removed token ${label(t)} from ${sceneOf(t)}`); });
   Hooks.on("createWall", (w, o, userId) => { remember(w); write(`[${who(userId)}] created ${w.door ? "door" : "wall"} ${w.id} on ${sceneOf(w)}`); });

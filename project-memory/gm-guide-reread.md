@@ -1,9 +1,9 @@
 ---
 name: gm-guide-reread
-description: GM guide reread (Core ch. 9 + GM Screen booklet) and the tables index - Dustin's fourteen answers "recc" 2026-11-28, spec #87, brief READY, queued after #83; questions 15-17 not answered yet
+description: GM guide reread (Core ch. 9 + GM Screen booklet), the tables index, sea voyage and delve procedures - all seventeen answers given 2026-11-28, spec #87, brief READY, queued after #83, not built
 metadata:
   type: project
-  modified: 2026-11-28T10:37:58.385Z
+  modified: 2026-11-28T10:52:01.193Z
 ---
 
 Thread "Review the core GM guide and tables" (design, Fable, 2026-11-28). Dustin: "the big thing is for the DM
@@ -26,10 +26,10 @@ Advantage the booklet's ways, a made-up rabble of ten or more may be Swarms, boo
 Death ON; 12 Ruinous Motivations ON (player's choice, a whisper); 13 Transitional Status OFF; 14 queued next
 after the square grid build #83.
 
-**Asked 2026-11-28 5:50 AM ET, NOT answered (recommended):** 15 PCs keep the Core mutation tables, the Enemy in
-Shadows expanded ones only for mutant NPCs; 16 no full sea voyage or delve procedure now, index lines only; 17
-potion spoilage only for potions brewed in play. Unanswered when the build starts: none of the three is written.
-When he answers: record it here and in the brief's "Decisions".
+**15 to 17, "recc. except 16 write them." (2026-11-28 5:49 AM ET; don't re-ask):** 15 PCs keep the Core
+mutation tables, the Enemy in Shadows expanded ones only for mutant NPCs; 16 the build WRITES a sea voyage
+procedure (Sea of Claws) and a delve procedure (Dwarf book), text only, `procedures/sea-voyage.md` and
+`delve.md` (he chose this over "index lines only"); 17 potion spoilage only for potions brewed in play.
 
 **Kept as he ruled (not gaps):** change a rule, change the plot, "truthfully believe", a cultist in the family,
 push Fortune, Group Advantage, pull no punches.

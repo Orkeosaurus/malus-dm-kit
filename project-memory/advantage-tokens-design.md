@@ -22,7 +22,7 @@ today, the code seams and the PC step.
 5. Each fighter's count also on the turn-order banner (combat.js drawBanner).
 
 **Queue (Dustin, card, 2026-11-28 5:27 AM ET): "At the end, after Engaged #85".** Don't re-ask ([[build-queue]]).
-He was asked whether to resolve the design thread; no answer yet.
+Design thread resolved on his "ok" (2026-11-28 5:47 AM ET).
 
 **Told, not asked:** what Advantage is by the book; Group Advantage stays OFF (his choice 2026-11-15).
 

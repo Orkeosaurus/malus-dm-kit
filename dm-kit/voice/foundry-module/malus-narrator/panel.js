@@ -6,7 +6,7 @@ import { pcOf, pcNameOf, tutorialCopyOf, isPC } from "./party.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
-import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf } from "./offers.js";
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
 // What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
@@ -409,6 +409,9 @@ function guessTests(text) {
   if (!a) return [];
   const plain = String(text ?? "").replace(/[*_]/g, "").replace(/[\u2212\u2013]/g, "-");
   if (!/\b(test|roll|click)/i.test(plain)) return [];
+  // "> Read at Average (+20): ...": the DM reads a roll it got at its own difficulty and asks for no new one (the
+  // skill and difficulty it names nearby are that reading's, never a new test: dm-kit/CLAUDE.md, 2026-12-02)
+  if (READ_AT.test(plain)) return [];
   const names = [...new Set([...a.items.filter((i) => i.type === "skill").map((i) => i.name),
     ...Object.keys(CHARS).filter((k) => k.length > 2).map((k) => k[0].toUpperCase() + k.slice(1))])]
     .sort((x, y) => y.length - x.length);

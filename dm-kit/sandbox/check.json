@@ -22,7 +22,9 @@
   },
   "notFired": {
     "DM Helper": {},
-    "Scene Maker": {},
+    "Scene Maker": {
+      "squares": "a one-time pass over every map of both spaces, run once by the PC step after a world backup (square grid build, 2026-11-30); its dry run would list campaign scenes in the sandbox check"
+    },
     "why": "An action listed here is not fired by the check, with the reason. Empty: every action is fired."
   },
   "lines": [
