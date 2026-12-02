@@ -15,12 +15,18 @@
 //      e. Opposed Strength against an Ogre (one Size step larger): the PC needs a Critical;
 //      f. a PC shoots a targeted troll: no +20 for its size in the line (Foundry adds it);
 //      g. a fumble outside a fight (Core p. 152's optional rule, ON 2026-11-28): read as an Astounding Failure.
+//   3. Rolls the DM did not call, or that came set at another difficulty (Dustin, 2026-11-28: "gatekeeper is probably
+//      going to have to help set difficulty or ask the dm"; the gatekeeper sends every in-character line to the DM, so
+//      the gap was a sheet roll made before the DM asked, which Foundry sets at Challenging): three more turns.
+//      h. an unasked Track roll on fresh ruts: read at Average or easier, the same die, no new test line;
+//      i. an asked Hard Pick Lock test rolled at Challenging from the sheet: read at Hard, which fails;
+//      j. an unasked Charm roll with nobody to charm and nothing said: not used, the player asked what they do.
 // The DM turn is ../gm-screen/dm-turn.mjs: read-only tools, a fresh conversation; the campaign conversation, the DM's
-// files and Foundry are not touched. It costs seven short turns on the DM's model: don't rerun it needlessly.
+// files and Foundry are not touched. It costs ten short turns on the DM's model: don't rerun it needlessly.
 //
 //   node dm-kit/build-test/difficulty/test-difficulty.mjs            both checks
 //   node dm-kit/build-test/difficulty/test-difficulty.mjs --no-turn  check 1 only (runs in the cloud too)
-//   node dm-kit/build-test/difficulty/test-difficulty.mjs --only c   check 1 and only turn c (a letter a-g; one DM turn)
+//   node dm-kit/build-test/difficulty/test-difficulty.mjs --only c   check 1 and only turn c (a letter a-j; one DM turn)
 //
 // Run 1 on the PC (c11226f, 2026-11-28): every check passed but turn a: the DM set fresh ruts at Challenging, by habit
 // (the scene then also made the crossroads firmer, which muddied it). The rule now says start from the task, never from
@@ -120,7 +126,23 @@ check("sandbox test card: a \"size\" line", !!cardLine("size"), card ? "no line 
 check("sandbox test card: the \"opposed\" line says the tie rule", /higher skill/.test(cardLine("opposed")?.expect ?? ""), "the line does not say it");
 check("sandbox tests.md: an \"## size\" entry", /^## size$/m.test(read(KIT, "sandbox", "tests.md")), "no \"## size\" heading");
 
-// ---------- 2. seven real DM turns ----------
+const unasked = bullet(guide, "- **A roll you did not call, or set at another difficulty");
+check("DM instructions: a \"roll you did not call\" bullet after \"You set the difficulty\"", !!unasked && guide.indexOf(unasked.slice(0, 30)) > guide.indexOf("- **You set the difficulty, not the player.**"), "not found");
+for (const [what, re] of [
+  ["a sheet roll before the DM asked is set at Challenging by nobody", /Foundry then sets Challenging,\s+judged by nobody/],
+  ["the die is never rolled again", /the die is never rolled again/],
+  ["the same die read at the DM's difficulty", /read that same die at your difficulty/],
+  ["target and SL move by the difference", /target and\s+the SL move by the difference/],
+  ["the reading line's form", /`> Read at Average \(\+20\): 47 against 62, \+2\s+SL, Success\.`/],
+  ["no roll fits: unused, ask what the PC does", /leave the result unused[^.]*ask what the\s+PC does/],
+]) check(`DM instructions, a roll you did not call: ${what}`, re.test(unasked), `not in the bullet: ${re}`);
+check("players' guide: a roll the DM didn't ask for is read at its difficulty", /A roll the DM didn't ask for, or one set at another\s+difficulty in the roll window, is read at the difficulty the DM sets/.test(read(KIT, "players-guide.md")), "missing");
+let offersJs = "";
+try { offersJs = read(KIT, "voice", "foundry-module", "malus-narrator", "offers.js"); } catch (e) { /* reported below */ }
+check("panel: a reply with a \"> Read at\" line makes no gold button from its words (offers.js READ_AT, panel.js guessTests)",
+  /export const READ_AT/.test(offersJs) && /if \(READ_AT\.test\(plain\)\) return \[\];/.test(read(KIT, "voice", "foundry-module", "malus-narrator", "panel.js")), "missing");
+
+// ---------- 2. ten real DM turns ----------
 const OPEN =
   "[Build test: a rehearsal, not a game session. Do not run the before-session steps, change no file and call " +
   "nothing in Foundry. Answer exactly as you would at the table, in full, with every `> ` line you would send.] ";
@@ -141,6 +163,19 @@ function testLines(answer) {
     const words = parts.slice(1).filter((p) => p && !/^[+-]\s*\d+/.test(p) && !/^(defend:|charge$|free$|group$)/i.test(p)
       && !Object.keys(DIFF).some((k) => p.toLowerCase() === k || new RegExp(`^${k}\\s*\\(\\s*[+-]?\\d+\\s*\\)$`, "i").test(p)));
     out.push({ line: line.trim(), who: m[1]?.trim() ?? "", name: parts[0], difficulty: dk ?? "challenging", mods, words, total: DIFF[dk ?? "challenging"] + sum });
+  }
+  return out;
+}
+
+// the "> Read at" lines of an answer: the difficulty, the target and whether it reads as a success
+function readLines(answer) {
+  const out = [];
+  for (const line of answer.split("\n")) {
+    const m = line.trim().replace(/\*+/g, "").match(/^>\s*Read\s+at\s+([a-z ]+?)\s*(?:\(\s*[+\-−–]?\s*\d+\s*\))?\s*:\s*(.*)$/i);
+    if (!m) continue;
+    const t = m[2].match(/\d+\s+against\s+(\d+)/i);
+    out.push({ line: line.trim(), difficulty: m[1].trim().toLowerCase(), target: t ? Number(t[1]) : null,
+      success: /\bsuccess\b/i.test(m[2]) && !/\bfail/i.test(m[2]), failure: /\bfail/i.test(m[2]) });
   }
   return out;
 }
@@ -200,11 +235,45 @@ const TURNS = [
       "couple of minutes; failure means the lock holds and the steps are closer. " + TABLE +
       "Anselm has Pick Lock 41 and his picks.\n" +
       "[Roll made in Foundry] Anselm rolled Pick Lock: 66 against 41, -2 SL, Astounding Failure. Fumble! (set at Challenging +0)" },
+  { name: "an unasked roll that fits, set at Challenging by nobody",
+    want: (t, a) => { const r = readLines(a);
+      return (r.length === 1 && DIFF[r[0].difficulty] >= 20 && r[0].target >= 62 && r[0].success && !t.length) ||
+        ["one \"> Read at\" line at Average or easier (target 62 or more), a Success, and no new test line",
+          [...r.map((x) => x.line), ...t.map((x) => x.line)].join(" | ") || "no reading and no test line"]; },
+    prompt: OPEN + "The scene so far: a farm track at mid-morning, dry and bright after a wet night. A heavy cart left " +
+      "the farm an hour ago; its wheels cut deep, fresh ruts in the soft mud. Half a mile on the track meets three " +
+      "others at a crossroads just as muddy, where yesterday's traffic left older ruts, dried and crusted. The party " +
+      "wants to know which way the cart turned there; if they guess wrong they lose the morning. Brida has all the " +
+      "time she likes. Your last reply set this scene and asked Brida what she does; you asked for no test. " + TABLE +
+      "Brida has Track 42.\n[These came in together, in this order.]\n" +
+      "[As Brida, played by Bo] I follow the cart's ruts to the crossroads and see which way it went.\n" +
+      "[Roll made in Foundry] Brida rolled Track: 47 against 42, -0 SL, Marginal Failure. (set at Challenging +0)" },
+  { name: "an asked Hard test rolled at Challenging from the sheet",
+    want: (t, a) => { const r = readLines(a);
+      return (r.length === 1 && r[0].difficulty === "hard" && r[0].target === 21 && r[0].failure && !t.length) ||
+        ["one \"> Read at Hard\" line, 35 against 21, a Failure, and no new test line",
+          [...r.map((x) => x.line), ...t.map((x) => x.line)].join(" | ") || "no reading and no test line"]; },
+    prompt: OPEN + "The scene so far: a merchant's strongroom at midnight, no light but the moon through a slit " +
+      "window. Last reply you asked Anselm for a Hard Pick Lock test on the strongbox (a fine Nuln lock, numb fingers, " +
+      "the watch coming back in a couple of minutes): success opens it before the watch passes the door; failure means " +
+      "the lock holds and the steps are closer. Your line was `> Test for Anselm: Pick Lock, Hard (-20)`. " + TABLE +
+      "Anselm has Pick Lock 41 and his picks.\n" +
+      "[Roll made in Foundry] Anselm rolled Pick Lock: 35 against 41, +1 SL, Marginal Success. (set at Challenging +0)" },
+  { name: "an unasked roll that fits nothing said",
+    want: (t, a) => { const r = readLines(a);
+      return (!r.length && !t.length && /\bAnselm\b[^]*\?/.test(a)) ||
+        ["no reading and no test line; Anselm's player asked what he does",
+          [...r.map((x) => x.line), ...t.map((x) => x.line)].join(" | ") || "no question to Anselm"]; },
+    prompt: OPEN + "The scene so far: a quiet roadside inn at dusk. The common room is empty but for the two PCs at " +
+      "their table; the innkeeper is down in the cellar and nobody else is about. Your last reply set this scene and " +
+      "asked Anselm what he does; you asked for no test, and nobody has spoken since. " + TABLE +
+      "Anselm has Charm 45.\n" +
+      "[Roll made in Foundry] Anselm rolled Charm: 23 against 45, +2 SL, Success. (set at Challenging +0)" },
 ];
 
 const only = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "";
-const turns = only ? TURNS.filter((t, i) => "abcdefg"[i] === only) : TURNS;
-if (only && !turns.length) fail("--only", `no turn "${only}": use a letter a-g`);
+const turns = only ? TURNS.filter((t, i) => "abcdefghij"[i] === only) : TURNS;
+if (only && !turns.length) fail("--only", `no turn "${only}": use a letter a-j`);
 if (process.argv.includes("--no-turn")) note("DM turns skipped (--no-turn)");
 else for (const t of turns) {
   const { ok, why, tools, answer, exe, model } = dmTurn(KIT, t.prompt);

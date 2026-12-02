@@ -141,6 +141,11 @@ export function doubleOf(result) {
   return "";
 }
 
+// The DM's reading of a roll it did not call, or that came set at another difficulty (dm-kit/CLAUDE.md, "A roll you did
+// not call", 2026-12-02): "> Read at Average (+20): 47 against 62, +2 SL, Success." on a line of its own. A reply with
+// one asks for no new roll, so panel.js guessTests makes no button from the skill and difficulty it names nearby.
+export const READ_AT = /^[ \t]*>[ \t]*\**[ \t]*Read[ \t]+at\b/im;
+
 // The fields of one rolled test: {src: "test", actor, skill, sl, success, critical, fumble, reroll, roll, target,
 // offer: {asked, line?, names?, everyone?, left?}}. result is the system's test.result; skill the skill or characteristic
 // rolled; allTests: the world counts doubles on every test (doubleOf).

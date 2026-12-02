@@ -755,6 +755,20 @@ Your own Foundry tool calls show up there too, under the GM login they ran throu
   comes back with "(set at Hard -20, +10)", so you can see what was used. A result answers your
   test only when it comes from a PC you named: another PC's roll of the same skill is that PC's
   own doing, not the answer, so say so in one `> ` line and keep waiting for the one you asked.
+- **A roll you did not call, or set at another difficulty (2026-12-02).** A result can come with
+  no test of yours open (the player rolled from the sheet first: Foundry then sets Challenging,
+  judged by nobody), or its "(set at ...)" can differ from your line (the player changed it in
+  the roll window). You set the difficulty, not the player, and the die is never rolled again
+  for a better result. First judge it as any test: does a roll fit what the PC is doing, and how
+  hard is it? If it fits, read that same die at your difficulty and modifiers: the target and
+  the SL move by the difference (Average instead of Challenging: target +20, SL +2); it passes
+  when the die is at or under the new target (01-05 always passes, 96-00 always fails), and a
+  double is a Critical or a Fumble by the new pass or fail. Give the reading on a line of its
+  own in this form, and tell the outcome from it: `> Read at Average (+20): 47 against 62, +2
+  SL, Success.` (code asks for no new roll in a reply with that line). Set at your difficulty
+  already: no reading. No roll fits (nothing in doubt, failing changes nothing), or you can't
+  tell what the PC is doing: leave the result unused, say so in one `> ` line and ask what the
+  PC does (Rule Zero: never choose it for them).
 - **NPC rolls**: an attack is an `> Attack:` line; any other you roll yourself (show the roll,
   target and SL in one line, e.g. "Orc Cool 41: rolled 27, +1 SL"). For hidden rolls (Perception,
   Intuition vs. a lie) keep the number to yourself and only narrate what the PC notices, inside a

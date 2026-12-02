@@ -111,6 +111,9 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   wouldn't matter. When it asks for one, it says what success gets you and what failure risks.
 - **The DM sets the difficulty, not you.** It picks the Difficulty and any modifiers by the book (see
   "Difficulty" in part 9) and says it in the story ("make a Hard Perception test").
+- **Say what you do, then roll when asked.** A roll the DM didn't ask for, or one set at another
+  difficulty in the roll window, is read at the difficulty the DM sets: the same die, never a new
+  roll. If it fits nothing your character is doing, the DM sets it aside and asks what you do.
 - **The gold "Roll ..." button** on the DM's message rolls exactly that test. Only your own buttons
   show. Rolling the same skill from your sheet works too, and opens with the DM's settings filled in.
 - **Your roll goes to the DM by itself.** No need to type the result. If another character rolls the

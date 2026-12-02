@@ -172,3 +172,13 @@ test("no offer for a roll the PC was not asked for, has already made, or of an a
   const all = offers("Everyone listens.\n> Test for everyone: Perception");
   assert.deepEqual(O.leftOf(all[0], MIRI), []);                                                     // the bridge knows who is here
 });
+
+test("a reply that reads a roll at the DM's difficulty asks for no new one (dm-kit/CLAUDE.md, 2026-12-02)", () => {
+  const reading = "Fresh ruts in soft mud make tracking this Average, so Brida's Track roll counts at that.\n\n" +
+    "> Read at Average (+20): 47 against 62, +2 SL, Success.\n\nThe ruts swing east.";
+  assert.equal(O.READ_AT.test(reading), true);
+  assert.equal(O.READ_AT.test("> **Read at Hard (-20):** 35 against 21, -1 SL, Failure."), true);
+  assert.equal(O.READ_AT.test("  >Read at Challenging: 23 against 45, +2 SL, Success."), true);
+  assert.equal(O.READ_AT.test("Make an Average Track test.\n> Test for Brida: Track, Average (+20)"), false);
+  assert.equal(O.READ_AT.test("She read at the window: an Average Perception test."), false);   // not a line of its own
+});
