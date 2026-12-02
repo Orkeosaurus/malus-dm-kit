@@ -20,7 +20,7 @@ word, dated ET:**
 2. DM in normal chat #25 Build 2: building ([[dm-in-chat-build]]).
 3. Adventure loader #55 Build 3 (long books): pushed 574dd8c, PC step owed; Build 2 (modules) after it
    ([[adventure-loader-build]], [[long-books-by-part-build]]).
-4. Square grids #83 (11-28 2:13 AM, "recc": next in line): briefs/square-grid.md; weapon ranges #81 is gone
+4. Square grids #83: BUILT 11-30, pushed 879cbe9, PC step running (11-28 2:13 AM, "recc": next in line): briefs/square-grid.md; weapon ranges #81 is gone
    over after it ([[square-grid-design]]).
 5. GM guide reread #87 (11-28 5:25 AM, "recc": next after the square grid build): briefs/gm-guide-reread.md
    ([[gm-guide-reread]]).

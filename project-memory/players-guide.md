@@ -19,7 +19,7 @@ only changed pages written; hand edit put back; empty file never empties it). de
 file. Edit the REPO FILE, never the journal. The engine knows only ###, paragraphs, "- " lists, tables,
 bold, italic, code: no links, numbered lists or quotes (the cloud test refuses them). Page keys leave
 out the part number, so renumbering keeps pages. Tests: tools/test/guide.test.mjs; PC test
-`node dm-kit/build-test/players-guide/test-guide.mjs`. Pushed 8b2fba6, 1830bf9; PC step PASSED 11-28 at a9e9ea9 (all checks, first run; 12 pages, players Dustin (Player), Riki, Sable can open it).
+`node dm-kit/build-test/players-guide/test-guide.mjs`. Pushed 8b2fba6, 1830bf9; PC step PASSED 11-28 at a9e9ea9 (all checks, first run; 12 pages, players Dustin (Player), Riki, Sable can open it). Thread closed on his "ok" 11-28.
 
 Gap found while writing: Core p. 160 lets a defender oppose a shot at point blank range; fight.js
 offers Defend buttons against a shot only with a shield. Told Dustin; not filed.

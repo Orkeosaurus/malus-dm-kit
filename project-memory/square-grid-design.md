@@ -1,12 +1,12 @@
 ---
 name: square-grid-design
-description: Maps go back to a square grid, 2 yards a square (Dustin 2026-11-28, seven answers "recc"); brief READY, spec #83, queued next, not built; what stays gridless; key facts
+description: Maps go back to a square grid, 2 yards a square (Dustin 2026-11-28, seven answers "recc"); spec #83 BUILT and pushed 879cbe9 (2026-11-30), PC step running; what stays gridless; key facts
 metadata:
   type: project
 ---
 
 Thread "Put square grids back on maps" (design, Fable high). Dustin 2026-11-28 1:59 AM ET: "turn the map back into
-squares"; asked "every map or one?", he answered "grid". **Brief READY TO BUILD, NOT built:
+squares"; asked "every map or one?", he answered "grid". **BUILT 2026-11-30 (thread "Build square grids on battle maps"), pushed 879cbe9; PC step (test-square-grid.mjs --probe, --dry, --run, checks) started 11-30. Brief:
 `project-files/briefs/square-grid.md`, spec issue #83 (ready-for-agent), queued next after the builds in flight
 ([[build-queue]]).** Build = Opus cloud thread + PC step. Until it is built the maps in the world are still gridless.
 Project instructions changed by the coordinator 11-28 (repo copy a25f7a6). Design thread resolved on his "ok" 11-28.
@@ -32,3 +32,8 @@ reach = a neighbouring square, corners included; gridless keeps 2 yd. This build
 Ready maps kept their pack's pixel square size (50 to 256 px) and line look; only the type was changed.
 
 Related: [[weapon-ranges-design]], [[token-placement-build-2]], [[npc-build-2-state]], [[map-maker-design]]
+
+**The build (2026-11-30):** Scene Maker action `squares {dry, undo, scene, also}` is the one-time pass (PC step only,
+not for play); undo record in each scene's flag `world.squaresBefore`. Placement engine snaps when the map has
+`grid: {square: true}` (lines cross at the canvas corner); on squares a token keeps 0.7 of its half width off walls
+(hand-drawn walls sit near the lines). Reach on squares is judged on the squares the tokens stand on.

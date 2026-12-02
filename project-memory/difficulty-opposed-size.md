@@ -3,7 +3,7 @@ name: difficulty-opposed-size
 description: Test difficulty (Core p. 153), Combat Difficulty (p. 161), Opposed Tests, Size (pp. 162, 341) and doubles on every test (p. 152, ON 11-28) in the DM's rules; found, changed, tested
 metadata:
   type: project
-  modified: 2026-11-28T10:32:51.848Z
+  modified: 2026-12-02T00:05:05.956Z
 ---
 
 Dustin 2026-11-28 pasted the Difficulty Table, then asked about size, the combat table, the gatekeeper's
@@ -29,6 +29,14 @@ ON by `dm-kit/build-test/difficulty/crits-all-tests.mjs` (backup malus-20261128-
 offers.js doubleOf + panel.js describe add "Critical!"/"Fumble!" (154631c). PASSED except the live
 describe line on the hidden login (ran old module files): owed, `crits-all-tests.mjs --check` after its
 next reload.
+
+**Rolls the DM did not call (Dustin 11-28: "gatekeeper is probably going to have to help set difficulty or ask
+the dm"; answered: the gatekeeper already sends every in-character line to the DM, Haiku never sees the scene).**
+Gap: a sheet roll before the DM asks (Foundry sets Challenging) or a difficulty changed in the roll window. Pushed
+9961693 (12-02): DM rule "A roll you did not call" (judge it; same die read at the DM's difficulty on a `> Read at
+<difficulty>: ...` line, target and SL move by the difference; never a reroll; nothing fits: unused, ask what the PC
+does); offers.js READ_AT + panel.js guessTests make no button from such a reply; players' guide line. Sandbox
+roll desk already answers unasked rolls with Table help. PC step (turns h, i, j) started 12-02.
 
 **Build test:** `node dm-kit/build-test/difficulty/test-difficulty.mjs` (`--no-turn` cloud; DM turns a-g,
 `--only <letter>`); all seven passed. Don't rerun needlessly.
