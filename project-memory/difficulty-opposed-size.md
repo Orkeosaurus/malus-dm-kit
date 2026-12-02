@@ -36,9 +36,11 @@ Gap: a sheet roll before the DM asks (Foundry sets Challenging) or a difficulty 
 9961693 (12-02): DM rule "A roll you did not call" (judge it; same die read at the DM's difficulty on a `> Read at
 <difficulty>: ...` line, target and SL move by the difference; never a reroll; nothing fits: unused, ask what the PC
 does); offers.js READ_AT + panel.js guessTests make no button from such a reply; players' guide line. Sandbox
-roll desk already answers unasked rolls with Table help. PC step (turns h, i, j) started 12-02.
+roll desk already answers unasked rolls with Table help. PC step 12-02: file checks and DM turns h, i, j PASSED
+(Foundry was shut). OWED at the next Start Malus (no player in): sync's macro deploy was "Deploy owed", then
+`reload-gm.mjs --if-stale`, `crits-all-tests.mjs --check`, `players-guide/test-guide.mjs`.
 
-**Build test:** `node dm-kit/build-test/difficulty/test-difficulty.mjs` (`--no-turn` cloud; DM turns a-g,
-`--only <letter>`); all seven passed. Don't rerun needlessly.
+**Build test:** `node dm-kit/build-test/difficulty/test-difficulty.mjs` (`--no-turn` cloud; DM turns a-j,
+`--only <letter>`); all ten passed. Don't rerun needlessly.
 
 Related: [[assistance-rule]], [[failed-tests-no-prone]], [[deathblow-shooting-into-melee]], [[pc-step]]

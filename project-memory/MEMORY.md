@@ -65,7 +65,7 @@
 - FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75 LIVE (round-counter-build.md); #69-#73 open. See foundry-automation-map.md
 - MODULE SHOPPING (11-24, nothing bought yet): recc Deft Steps Light Fingers, then Starter Set or Altdorf. See premium-module-shopping.md
 - LIVE, small: Simple Weather's OVERWRITE FORECASTS prompt answered No by code (overwrite-forecasts-prompt.md); DM MAP PING `> Do: ping <thing>[, pull]` (dm-ping.md); ASSISTANCE, Core p. 155 (assistance-rule.md); FOUR SMALL FIXES #53, #37, #38 B2, #76 (small-roadmap-fixes.md); SCRIBE LOCK (scribe-lock-fix.md); BLOOD ROT #49 (blood-rot-instant-diseases.md).
-- DIFFICULTY, OPPOSED TESTS, SIZE PASSED 11-28; doubles on every test ON (his card pick; live line check owed); rolls the DM did not call read at its difficulty, pushed 9961693, PC step running 12-02. See difficulty-opposed-size.md
+- DIFFICULTY, OPPOSED TESTS, SIZE PASSED 11-28; doubles on every test ON (his card pick; live line check owed); rolls the DM did not call read at its difficulty, 9961693 DM turns PASSED 12-02, Foundry checks owed at next Start Malus. See difficulty-opposed-size.md
 - FUTURE FIGHT TEST #79 (Dustin 11-27), NOT queued. See future-fight-rules-test.md
 - DEATHBLOW + SHOOTING INTO MELEE ON (don't re-ask): LIVE 11-28; real fights owed in #79; walk-in lag filed #84. See deathblow-shooting-into-melee.md
 - LEAPING AND FALLING (Core p. 166): falls rolled by code, `> Damage: <token>, fall of N yards[, landed +S SL]`; LIVE 11-28; a fall in a real fight owed in #79. See leaping-falling.md
@@ -76,5 +76,5 @@
 - FALLEN TO CHAOS #82: a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183). See fallen-pc-design.md, fallen-pc-facts.md
 - ENGAGED STATUS #85: icon by code, no bow shots while Engaged, outnumbering by code. See engaged-status-design.md
 - ADVANTAGE TOKENS ON THE MAP #86: chips over each fighter, a `> Do: advantage` line, no typing it in. See advantage-tokens-design.md
-- GM GUIDE REREAD #87 (next after #83): all 17 answers given 11-28; also writes sea voyage and delve procedures (his "16 write them"). See gm-guide-reread.md, world-roll-tables.md
+- GM GUIDE REREAD #87 (next after #83): 14 answers "recc" 11-28; questions 15-17 asked, NOT answered. See gm-guide-reread.md, world-roll-tables.md
 - PLAYERS' GUIDE (11-28): dm-kit/players-guide.md + "Players' guide" journal kept from it by code (edit the file, never the journal); LIVE, PASSED 11-28. See players-guide.md
