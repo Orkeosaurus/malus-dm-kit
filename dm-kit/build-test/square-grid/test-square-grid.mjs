@@ -125,7 +125,9 @@ async function pass(a) {
   out.look = { "Enemy in Shadows fan map": pick(/eis-maps|Fan Maps/i), "Racooze map": pick(/racooze/i), "Core scene": pick(/wfrp4e-core/i), "Imperial Zoo scene": pick(/wfrp4e-zoo/i),
     "Night of Blood's inn": place.find((s) => /night of blood/i.test(s.folder?.name ?? "") && /inn/i.test(s.name))?.name ?? pick(/night ?of ?blood|wfrp4e-nob/i) };
   out.journey = game.scenes.filter((s) => s.getFlag("world", "sceneMaker")?.journey || s.getFlag("world", "travel")).map((s) => `${s.name}: type ${s.grid.type}`);
-  out.screen = game.scenes.filter((s) => /^GM Screen/i.test(s.name)).map((s) => `${s.name}: type ${s.grid.type}`);
+  // the players' GM screen (the gmScreen flag) is gridless; the GM's rules side "GM Screen" was square before the pass,
+  // so every GM screen is checked only for being left as it was (no squaresBefore flag)
+  out.screen = game.scenes.filter((s) => /^GM Screen/i.test(s.name) || s.getFlag("world", "gmScreen")).map((s) => `${s.name}: type ${s.grid.type}${s.getFlag("world", "gmScreen") ? " (players' side)" : ""}${s.getFlag("world", "squaresBefore") ? " CHANGED by the pass" : ""}`);
   return out;
 }
 
@@ -182,7 +184,7 @@ async function checks() {
   } else out.engagedError = `no ${copy ? "foe" : "sandbox PC copy"}`;
   // 9. a journey map and the GM screen are still gridless
   out.journey = game.scenes.filter((x) => x.getFlag("world", "sceneMaker")?.journey || x.getFlag("world", "travel")).map((x) => x.grid.type);
-  out.screen = game.scenes.filter((x) => /^GM Screen/i.test(x.name)).map((x) => x.grid.type);
+  out.screen = game.scenes.filter((x) => /^GM Screen/i.test(x.name) || x.getFlag("world", "gmScreen")).map((x) => ({ name: x.name, type: x.grid.type, players: !!x.getFlag("world", "gmScreen"), changed: !!x.getFlag("world", "squaresBefore") }));
   // 10. undo on one test scene: the dungeon made gridless with a token off its square, the pass, undo, the pass again
   const d = P.byName(T.dun);
   if (d) {
@@ -272,7 +274,7 @@ if (MODE === "run") {
   check("the pass changed place maps and set each square", r.changed > 0 && !r.notSquare.length, `${r.changed} changed; not square: ${r.notSquare.join(", ")}`);
   check("every token on a changed map is on its square", !r.offSquare.length, r.offSquare.slice(0, 20).join("; "));
   check("journey maps still gridless", r.journey.every((x) => /type 0$/.test(x)), r.journey.join(", "));
-  check("the GM screen still gridless", r.screen.every((x) => /type 0$/.test(x)), r.screen.join(", "));
+  check("the GM screen left as it was: the players' side gridless, neither touched by the pass", r.screen.length > 0 && r.screen.every((x) => !/CHANGED/.test(x) && (!/players' side/.test(x) || /type 0 /.test(x))), r.screen.join(", "));
   for (const [k, n] of Object.entries(r.look)) info(`picture to look at (${k})`, n ? `node tools/world-change.mjs picture "${n}"` : "none found");
   console.log("INFO  look at each picture: the squares on the art, lined up with its painted squares where it has them, every token inside one square. Report book scenes in words only.");
 }
@@ -298,7 +300,7 @@ if (MODE === "checks") {
     check("8a. the \"left a foe's reach\" fact comes", r.leftFact.some((l) => /moved out of zz Foe's reach while Engaged/.test(l)), JSON.stringify(r.leftFact));
   }
   check("9. journey maps gridless", r.journey.every((x) => x === 0), JSON.stringify(r.journey));
-  check("9. the GM screen gridless", r.screen.every((x) => x === 0), JSON.stringify(r.screen));
+  check("9. the GM screen left as it was: the players' side gridless, neither touched by the pass", r.screen.length > 0 && r.screen.every((x) => !x.changed && (!x.players || x.type === 0)), JSON.stringify(r.screen));
   const u = r.undoTrip;
   check("10. the pass put the test scene on squares and its token on a square", u && u.mid.type === 1 && u.mid.onSq, JSON.stringify(u?.mid));
   check("10. undo put the grid and the token back exactly", u && u.back.type === 0 && u.back.x === u.before.x && u.back.y === u.before.y, JSON.stringify({ before: u?.before, back: u?.back }));
