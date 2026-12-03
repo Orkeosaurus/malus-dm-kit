@@ -251,7 +251,7 @@ again anything of the module's. Everything else is as above.
 
 The PC step, in this order around the load's own steps:
 
-1. `node dm-kit/build-test/adventure-loader/untouched.mjs <slug> snap` before anything runs: every
+1. `node dm-kit/build-test/adventure-loader/untouched.mjs <slug> snap` once the hidden login is up and before the load's steps (a module that rewrites a document when that page loads would show): every
    actor, scene, journal, item, table and playlist with its last change time.
 2. `node tools/world-change.mjs run world-changes\<date>-load-<slug>-module-check.json`; report each
    failed check.
@@ -259,8 +259,9 @@ The PC step, in this order around the load's own steps:
    module already placed (report counts and names in the thread only).
 4. The actors file and the prepared maps, if any, as above.
 5. `node dm-kit/build-test/adventure-loader/untouched.mjs <slug> compare`: every module document the
-   pack uses is there unchanged, and nothing that was there before has changed or gone.
-6. `table.mjs <slug>`: the scene notes are handed on the module's own scenes too.
+   pack uses is there unchanged, and no document from the module (its compendium source) has changed
+   or gone; other changes are notes. Run it before `table.mjs`, which writes the DM Helper journal.
+6. Then `table.mjs <slug>`: the scene notes are handed on the module's own scenes too.
 
 Back in the cloud, mend "Put them in" from the token read, then `report.mjs --write --numbers
 matched` when the read-back and the compare passed.

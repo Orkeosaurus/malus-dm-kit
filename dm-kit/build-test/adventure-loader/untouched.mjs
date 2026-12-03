@@ -12,7 +12,10 @@
 // again: every document the pack uses as it is (cast.json "actor.world", maps.json "book scene") must be there,
 // unchanged; any other document that was there before and has changed is listed as a FAIL with its kind and id (the
 // load's own steps make new documents, which are counted, and move the maps it made into Places/<Title>, which were
-// new). Reads only. GENERIC: it knows no adventure.
+// new). Only a document from the pack's module (its _stats.compendiumSource in that module) fails when it changed; any
+// other change (the DM Helper journal, a weather module's playlist rewritten when a page loads) is a NOTE. Take the snap
+// after the hidden login is up and run compare before table.mjs, which writes the DM Helper journal. Reads only.
+// GENERIC: it knows no adventure.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -43,7 +46,7 @@ if (!page) stop(`the hidden Claude login is not up (${why})`);
 
 const KINDS = { actors: "Actor", scenes: "Scene", journal: "JournalEntry", items: "Item", tables: "RollTable", playlists: "Playlist" };
 const now = await evaluate(page, `(() => { const out = {};
-  for (const k of ${JSON.stringify(Object.keys(KINDS))}) { out[k] = {}; for (const d of game[k]) out[k][d.id] = d._stats?.modifiedTime ?? null; }
+  for (const k of ${JSON.stringify(Object.keys(KINDS))}) { out[k] = {}; for (const d of game[k]) out[k][d.id] = [d._stats?.modifiedTime ?? null, d._stats?.compendiumSource ?? null]; }
   return JSON.stringify(out); })()`, 60000).then(JSON.parse);
 
 if (mode === "snap") {
@@ -57,19 +60,28 @@ const before = P.tryJson(FILE)?.docs;
 if (!before) stop(`no snap at ${FILE}: run "snap" before the load's PC steps`);
 let fails = 0;
 const check = (ok, label) => { say(`${ok ? "PASS" : "FAIL"}       ${label}`); if (!ok) fails++; };
+const pk = P.tryJson(path.join(dir, "pack.json"));
+const mine = (src) => !!pk?.module && String(src ?? "").startsWith(`Compendium.${pk.module}.`);
+const t = (v) => (Array.isArray(v) ? v[0] : v);
+if (Object.values(before).some((m) => Object.values(m).some((v) => !Array.isArray(v)))) stop(`the snap at ${FILE} is from an older untouched.mjs: run "snap" again`);
 const used = [
   ...(P.tryJson(path.join(dir, "cast.json")) ?? []).filter((r) => r.actor?.how === "module").map((r) => ["actors", r.actor.world.id, r.name]),
   ...(P.tryJson(path.join(dir, "maps.json")) ?? []).filter((m) => m.choice === "book scene").map((m) => ["scenes", m.book.id, m.place]),
 ];
 for (const [k, id, label] of used) {
   // a document with no last change time could change unseen: it fails rather than passing on null === null
-  check(id in (before[k] ?? {}) && id in now[k] && before[k][id] !== null && before[k][id] === now[k][id], `the module's own ${KINDS[k]} for ${label} is there, unchanged${now[k]?.[id] === null ? " (it has no last change time to compare)" : ""}`);
+  check(id in (before[k] ?? {}) && id in now[k] && t(before[k][id]) !== null && t(before[k][id]) === t(now[k][id]), `the module's own ${KINDS[k]} for ${label} is there, unchanged${t(now[k]?.[id]) === null ? " (it has no last change time to compare)" : ""}`);
 }
 for (const k of Object.keys(KINDS)) {
-  const changed = Object.keys(before[k] ?? {}).filter((id) => id in now[k] && now[k][id] !== before[k][id]);
-  const gone = Object.keys(before[k] ?? {}).filter((id) => !(id in now[k]));
-  const made = Object.keys(now[k]).filter((id) => !(id in (before[k] ?? {})));
-  check(!changed.length && !gone.length, `${k}: none that was there before changed or gone${changed.length || gone.length ? ` (changed: ${changed.join(", ") || "-"}; gone: ${gone.join(", ") || "-"})` : ""}; ${made.length} made`);
+  const was = before[k] ?? {};
+  const changed = Object.keys(was).filter((id) => id in now[k] && t(now[k][id]) !== t(was[id]));
+  const gone = Object.keys(was).filter((id) => !(id in now[k]));
+  const made = Object.keys(now[k]).filter((id) => !(id in was));
+  const modChanged = changed.filter((id) => mine(was[id][1])), modGone = gone.filter((id) => mine(was[id][1]));
+  const ofModule = Object.values(was).filter((v) => mine(v[1])).length;
+  check(!modChanged.length && !modGone.length, `${k}: none of the module's ${ofModule} changed or gone${modChanged.length || modGone.length ? ` (changed: ${modChanged.join(", ") || "-"}; gone: ${modGone.join(", ") || "-"})` : ""}; ${made.length} made`);
+  const other = [...changed, ...gone].filter((id) => !mine(was[id][1]));
+  if (other.length) say(`NOTE       ${k}: not the module's, changed or gone since the snap: ${other.join(", ")}`);
 }
 say(fails ? `${fails} FAIL` : "all PASS");
 process.exit(fails ? 1 : 0);
