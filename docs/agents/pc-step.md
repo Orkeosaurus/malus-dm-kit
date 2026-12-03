@@ -14,7 +14,17 @@ is outside it and puts an approval prompt in front of Dustin.
 1. **Is a game on?** `node tools/game-on.mjs` prints `on`, `off` or `unknown`.
    Done when it prints `off`. On `on`, stop and report: the push waits until the players leave
    (workflow rule 4), and the sync job brings it in then. On `unknown`, Foundry is up but the
-   hidden Claude login cannot answer: report that and stop.
+   hidden Claude login cannot answer: run `node tools/start-foundry.mjs` (below), then ask again.
+   When the test needs Foundry and it is closed (`off` with nothing on port 30000), run it too.
+
+   **Foundry closed, or the hidden login out?** `node tools/start-foundry.mjs` (from the clone's top folder).
+   With Foundry closed it runs Start Malus without its check page (sync, dated world backup, DM bridge,
+   Foundry on Malus), waits up to 5 minutes for the world (G: is a USB disk that can take a minute to wake),
+   then logs the passwordless "Claude" Gamemaster user in. With Foundry running it only brings the Claude
+   login back, and refuses when more than one user is connected. It never opens Setup, never logs in as
+   Dustin's own Gamemaster user and never uses a password. Done when it prints `PASS`; on `FAIL`, report its line.
+   Dustin's own Foundry window opens on his desktop at the join page;
+   a check that needs *his* Gamemaster window (sound, the DM's voice) still waits for him to log in there.
 
 2. **Take the push in.**
    `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`
@@ -90,6 +100,8 @@ it there.
   Dustin's word 2026-11-26 (thread "Build NPC state and movement", "Allow that command for good"):
   it brings the hidden Claude login back when `game-on.mjs` prints `unknown` because the login is
   on /join or Foundry's "Critical Failure!" page. Run it only when no player is in the game.
+- `node tools/start-foundry.mjs` (2026-12-03, thread "Launch Foundry and log in as GM") is NOT on the
+  list yet: it starts Foundry and the hidden login, so it waits for Dustin's word. Until then it asks once.
 - A thread cannot write Claude settings on the PC directly: the device tools refuse
   ("Writing to .claude is not permitted via remote tools", tried 2026-11-19). The repo file is
   the way in. Keep these rules out of the user-level `C:\Users\daldr\.claude\settings.json`:
