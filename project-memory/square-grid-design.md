@@ -37,3 +37,12 @@ Related: [[weapon-ranges-design]], [[token-placement-build-2]], [[npc-build-2-st
 not for play); undo record in each scene's flag `world.squaresBefore`. Placement engine snaps when the map has
 `grid: {square: true}` (lines cross at the canvas corner); on squares a token keeps 0.7 of its half width off walls
 (hand-drawn walls sit near the lines). Reach on squares is judged on the squares the tokens stand on.
+
+**PASSED, LIVE 2026-12-03** (879cbe9, d03e05c, test fixes to 165dc52). The pass ran once: 79 maps squared, 23 tokens
+nudged under 3 yd onto squares; each scene's `world.squaresBefore` flag lets `squares {undo: true, scene}` take one back.
+Never run it again. Skipped by name: Bogenhafen - Carte / Map, Weissbruck - Map, Expedition Crew, Empire, First/Second
+Expedition (Imperial Zoo maps the catalogue lacks), Bogenhafen - Schaffenfest (Large), Schaffenfest. Left alone: binned,
+miles, town/journey maps, GM screens ("GM Screen" rules side was already square, alpha 0; players' side gridless).
+Not sure, left alone (Dustin may look): Middenheim (25 yd a square), The Golden Trout (1 yd a square), "Foundry Virtual
+Tabletop" (no units). Backups malus-world-change\malus-20261203-041924 (before the pass). Test scenes binned.
+Open small point: check 8's Foundry measure of an NPC walk read null (the ruler itself passed in the probe).
