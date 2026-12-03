@@ -37,20 +37,30 @@ recall too; the sandbox holds nothing back; token looks and "People you've met" 
 and npcs/README.md say so. PC live check: `node dm-kit/build-test/npc-cards/in-play.mjs` (reads only, prints
 counts, never a name). With no state copy at all every pack counts as waiting, as for the scene notes.
 
-**GUIDE LOOK-UPS, DECIDED (Dustin, 2026-12-03 10:02 UTC, card): "Move rare sections to look-ups".** This
-replaces his 2026-11-19 "no" to slimming the guide ([[roadmap-answers]]), which he gave when it was 102 KB. The
-rarely needed sections of dm-kit/CLAUDE.md become files the DM opens when they come up (the pattern of
-"Procedures: read the file first"); every rule that matters on every turn stays in the guide. I told him about
-a fifth less to re-read each turn, an ESTIMATE. Next: a grill round on which sections move, a brief in
-project-files/briefs/, a spec issue, then the build in the queue (the guide is a shared file). Don't re-ask
-whether to do it.
+**GUIDE LOOK-UPS, DECIDED, brief READY (spec #89, `project-files/briefs/guide-lookups.md`, c896aa7). Don't
+re-ask any of it.** Dustin 2026-12-03 (ET): 5:02 AM card "Move rare sections to look-ups" (replaces his
+2026-11-19 "no" to slimming the guide, [[roadmap-answers]]); 5:11 AM "recc" to all six questions; 5:11 AM "what
+about more targetted lookups".
+1. Moves: how-to needed less than once in most hours of play (session start and end, recaps, hirelings and
+   wages, making papers, lights, music, travel-map handling, map maker extras, rare helper actions, premium
+   modules list), about 57 KB of 204 KB.
+2. Never moves: Rule Zero, how the DM talks, every rule of the game, rolls, fights, NPCs, whispers, the
+   campaign's section.
+3. Code brings a look-up at the moment wherever it can tell; the DM opens the rest from a list in the guide.
+4. Proof: about twelve sandbox situations, run once on the new guide.
+5. A cloud test fails when the guide passes 150 KB.
+6. Queue: NEXT after adventure loader Build 2.
+7. Targeted (MY READING of his words, told to him, not confirmed): short parts (a file of 3 KB at most per
+   moment, `dm-kit/guide/<subject>/`, `parts.json`), three kinds: tied to an event (rides on the event's line),
+   tied to a tool (the helper's answer carries it), opened by the DM from the list.
+Two builds (my choice, told to him): Build 1 parts + list + events (guide, bridge); Build 2 helper answers
+(dm-helper.js, scene-maker.js), a guessed 15 to 20 KB more. The fight and roll desks' cut lines do not move.
+Cost rule behind it: text the DM opens itself costs an extra request and then stays in the conversation, so
+only what most conversations never need moves, as short as the moment allows, brought by code where it can.
 
-Related: [[dm-usage]], [[dm-usage-next-cuts]], [[adventure-loader-build]]
+Related: [[dm-usage]], [[dm-usage-next-cuts]], [[adventure-loader-build]], [[build-queue]]
 
 **Status: the card fix is LIVE, PC step PASSED 2026-12-03 (tested at 11992ba, holding 832c06a):** game off, sync
 green, deploy clean, bridge restarted (new pid answers, both conversations answer), 993 panel tests OK on the
 PC, in-play.mjs all checks passed (5 of 6 cards out of play: Night of Blood waits), test-cards.mjs 10 PASS.
-Made in this Fable thread as a quick fix (rule 1: quick fixes stay where they land). Loader Build 2's thread
-was told (its PC slot is free). Grill round 1 on the look-ups (six questions: what moves, what never moves,
-code-handed pages plus a "when, open" list, a twelve-situation sandbox proof, a 150 KB cap test, queue place)
-posted 10:12 UTC; his answers and the brief follow here.
+Made in this Fable thread as a quick fix. Loader Build 2's thread was told.

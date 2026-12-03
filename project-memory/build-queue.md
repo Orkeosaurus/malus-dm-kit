@@ -20,6 +20,9 @@ word, dated ET:**
 2. DM in normal chat #25 Build 2: building ([[dm-in-chat-build]]).
 3. Adventure loader #55 Build 3 (long books): pushed 574dd8c, PC step owed; Build 2 (modules) after it
    ([[adventure-loader-build]], [[long-books-by-part-build]]).
+3a. GUIDE LOOK-UPS #89 (12-03 5:11 AM, "recc": next after adventure loader Build 2): two builds, Build 2 right
+   after Build 1; Build 1 rewrites dm-kit/CLAUDE.md, so it runs alone; briefs/guide-lookups.md
+   ([[dm-start-reading]]).
 4. Square grids #83: DONE, PASSED 12-03 (879cbe9..165dc52) (11-28 2:13 AM, "recc": next in line): briefs/square-grid.md; weapon ranges #81 is gone
    over after it ([[square-grid-design]]).
 5. GM guide reread #87: LIVE 12-03, PC step PASSED (5c22048..0ccc848) (11-28 5:25 AM, "recc": next after the square grid build): briefs/gm-guide-reread.md
