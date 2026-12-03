@@ -21,5 +21,9 @@ sentence added to bridge.py SANDBOX_PROMPT, CAMPAIGN_PROMPT and fight_desk.py RU
 **Test:** dm-kit/build-test/one-player-one-pc/test-one-player-one-pc.mjs (`--no-turn` in cloud;
 four DM turns a-d on the PC). The bridge prompts reach a running DM only after a bridge restart.
 
-**Status:** pushed 2026-12-03; PC step started (Remote Control) the same day. Update this line
-with its result.
+**Ruinous Motivation offer** (87196d6): a plain rules line, never a feeling put in the PC (the DM had
+whispered "the cold in your chest wants this").
+
+**Status: PASSED on the PC 2026-12-03** (b573a9b all four turns a-d, then 87196d6 turn d; 993 unit
+tests, deploy check clean). Still owed: a running DM bridge keeps the old short prompts until Start
+Malus restarts it. Nit seen: the DM's warning line called it "a killing blow" before the roll.

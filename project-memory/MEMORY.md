@@ -81,6 +81,5 @@
 - ADVANTAGE TOKENS ON THE MAP #86: chips over each fighter, a `> Do: advantage` line, no typing it in. See advantage-tokens-design.md
 - ROUTINE BLOWS BY CODE #88 (Dustin 12-03, all 5 recc): queued LAST, after #86; brief in briefs/.
 - GM GUIDE REREAD #87: LIVE 12-03, PC step PASSED (5c22048..0ccc848); DM Helper `table` action, tables index, delve and sea voyage procedures. See gm-guide-reread.md, world-roll-tables.md
-- RULE ZERO TIGHTENED (12-03, b573a9b): one player's "we" moves only their own PC; no outcome before its roll; Helpless blows still rolled. See one-player-one-pc.md
+- RULE ZERO TIGHTENED (12-03, b573a9b): one player's "we" moves only their own PC; no outcome before its roll; Helpless blows still rolled; PASSED 12-03 (87196d6). See one-player-one-pc.md
 - PLAYERS' GUIDE (11-28): dm-kit/players-guide.md + "Players' guide" journal kept from it by code (edit the file, never the journal); LIVE, PASSED 11-28. See players-guide.md
-- OWED FIGHT (12-03): sandbox test card line "Run the owed fight" covers every "real fight owed" check; READY (b9aad38 PASSED), not played yet. See owed-fight.md

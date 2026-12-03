@@ -29,5 +29,3 @@ Cost rule behind it: text the DM opens itself costs an extra request and then st
 only what most conversations never need moves, as short as the moment allows, brought by code where it can.
 
 Measurements and the thread's first half: [[dm-start-reading]]. Related: [[dm-usage]], [[build-queue]]
-
-Thread closed on Dustin's "ok" 2026-12-03 5:19 AM ET, after he was told all six answers stand with the targeted design. The build is the coordinator's to start after loader Build 2 and after the thread tightening the never-act-for-a-PC rules has left the guide.
