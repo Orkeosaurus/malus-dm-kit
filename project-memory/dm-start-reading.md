@@ -47,4 +47,10 @@ whether to do it.
 
 Related: [[dm-usage]], [[dm-usage-next-cuts]], [[adventure-loader-build]]
 
-**Status:** on main at 832c06a and 11992ba (993 panel tests, 1,114 node tests, two-axis code review). PC step started 2026-12-03 about 10:10 UTC; result to be written here. Grill round 1 on the look-ups (six questions) posted 10:12 UTC.
+**Status: the card fix is LIVE, PC step PASSED 2026-12-03 (tested at 11992ba, holding 832c06a):** game off, sync
+green, deploy clean, bridge restarted (new pid answers, both conversations answer), 993 panel tests OK on the
+PC, in-play.mjs all checks passed (5 of 6 cards out of play: Night of Blood waits), test-cards.mjs 10 PASS.
+Made in this Fable thread as a quick fix (rule 1: quick fixes stay where they land). Loader Build 2's thread
+was told (its PC slot is free). Grill round 1 on the look-ups (six questions: what moves, what never moves,
+code-handed pages plus a "when, open" list, a twelve-situation sandbox proof, a 150 KB cap test, queue place)
+posted 10:12 UTC; his answers and the brief follow here.
