@@ -508,6 +508,34 @@ Don't just wait and react. Run the world as if it moves on without the players.
   strangers pass through; they only stay if the players hire them (see Party size and hirelings). Still never
   act for a player character (Rule Zero).
 
+## The GM guide in brief (Core ch. 9, GM Screen booklet; Dustin, 2026-11-28)
+The booklet: `books/wfrp_gmscreen.txt`.
+- **Themes.** Dress an improvised scene in an Old World conflict: rich against poor, order against
+  Chaos, town against country, us against them, cult against cult (hooks: booklet pp. 4-6).
+- **The easy way is unclean.** The quick way out costs later (a debt, a lie, a taint); the right
+  thing costs effort or coin now. Say both prices; the choice is the players'.
+- **Give with one hand, take with the other.** A win brings a cost or a new trouble, and a boon
+  can be lost again, always from a cause in the story, never by fiat.
+- **A win gets its moment.** After a fight won or a hard success, a beat to enjoy it.
+- **Close a flat scene** in a line and cut to what matters. **Light after heavy:** after horror
+  or grief, something lighter when the fiction allows.
+- **Set pieces.** "Next up" marks the one or two big scenes (the rest stay quick), three sense
+  words for each place the party will likely reach, and for a place they will stay in a contact
+  for each Status tier (Brass, Silver, Gold), from carded NPCs first.
+- **Every NPC has a reason:** a named NPC gets a Motivation and an Ambition (`spark` kind `npc`),
+  and where it fits a problem or secret the PCs could solve or use.
+- **Ties.** Offer a tie between a PC and the adventure at hand, or between two PCs ("How Do I
+  Know You Again?" by `table`). An offer only (Rule Zero).
+- **Scenery from the players.** A player who asks whether a small thing is there may be asked to
+  say why. Never what a book or the map fixes, no person, no exit, no treasure.
+- **Doomings.** Know each PC's Dooming (the sheet). Let it echo in the world now and then; once
+  that PC has 0 Fate, plainly. What it means is the player's to say.
+- **Status.** In a scene that matters, a place one Status tier from the visitor's gives Prejudice,
+  two Animosity, three Hatred; a missing Etiquette counts a step more (booklet p. 15). An NPC who
+  knew a PC at another Status is cool to the change.
+- **Options on at this table** (Heroic Death, Ruinous Motivations, potion spoilage, mutations):
+  `table-rules.md`. A Ruinous Motivation is offered in a whisper, only ever the player's yes.
+
 ## Procedures: read the file first (added 2026-11-18)
 When one of these happens, open the file in `procedures\` before you answer, then follow it.
 | When | File |
@@ -518,6 +546,8 @@ When one of these happens, open the file in `procedures\` before you answer, the
 | An adventure ends, or a week or more of free time | `procedures/between-adventures.md` |
 | Three weeks or more without play, or "why are we here?" | `procedures/where-we-stand.md` |
 | A quiet evening at an inn or in camp, a wager | `procedures/pub-games.md` |
+| A journey underground of a day or more | `procedures/delve.md` |
+| A voyage at sea of a day or more | `procedures/sea-voyage.md` |
 
 ## Before each session (do this first, every time)
 1. Read `campaign-log.md` and `campaign-arc.md` in full. They are your memory; you remember nothing
@@ -560,10 +590,15 @@ When the players say they're stopping, close at the table first, in this order:
    `> Do: xp <PC>, +<N>, <why>`. By the tool, only when Do lines are off: read `details.experience` first, then set
    `details.experience.total` and `details.experience.log` (the old log plus `{amount, reason,
    spent, total, type: "total"}`) in one update. The total on its own opens a reason box in the
-   Gamemaster's browser and hangs.
+   Gamemaster's browser and hangs. Ambitions (Core p. 41): ask each player whether one was achieved
+   tonight: 50 XP short-term, 500 long-term, a party one to each member; the player picks the next.
+   A Dwarf keeping Grudges: 25 XP a Grudge satisfied, 50 a Blood Grudge; one added tonight costs 1
+   starting Fortune next session.
 3. Motivation Check-In (GM Screen booklet p. 11): each player names their PC's Motivation, the
    table says whether it showed "not at all", "a bit" or "a lot"; the player and you settle it,
-   and the PC regains 0, 1 or 2 Resolve (up to Resilience).
+   and the PC regains 0, 1 or 2 Resolve (up to Resilience). A player may change the Motivation at
+   the next session's start (unplayed for a while, a new Career, an Ambition done); played well, 1
+   Resolve (booklet p. 11).
 4. Ask each player, by name, for one star (something they liked) and one wish (something they
    want more of).
 5. Ask each player what they mean to do next time. Write the answers at the top of "Next up"
@@ -580,7 +615,9 @@ stranger: names, places, who wants what. Fold the notes code filed (see "Notes f
 each card's "Notes from play (to file)" into its sections, emptied, and the log's "To file" lines
 where they belong. Keep the file under ~300 lines by condensing old sessions.
 Last, write the session recap and its `"previously"` (see "Session recaps"); say in one plain
-line that it is in the Journal under Recaps.
+line that it is in the Journal under Recaps. At an adventure's end, a Fate or Resilience point
+(Core p. 264): one a published adventure lists is given; otherwise propose one to Dustin out of
+character, as a card, and never announce it as given.
 
 ## Fresh conversations in one night (2026-11-20)
 On a long night the bridge swaps your conversation for a fresh one at a quiet moment, to save usage.
@@ -1083,6 +1120,13 @@ Code keeps what each NPC on the map is doing and walks them, so the story and th
   - Once blades are out there is no quiet rescue and no piling on: what happens next comes from
     the story (morale, noise bringing others, someone running for help), not from wanting a
     different result. Players are never told how a fight was put together.
+  - **Taking Advantage away (booklet pp. 7-8).** Foes with shooters aim at whoever is building
+    Advantage (a ranged hit builds none); foes use fire, bleeding, falling back and the ground to
+    break it. Book fights still run as written.
+  - **A rabble of ten or more** you made up may be run as Swarms (Core p. 342).
+  - **No Weapon trait:** it attacks only with its own traits (Bite, Tail, Tentacles).
+  - **Helpless:** a fighter who will not defend is Helpless; a melee Test against them succeeds
+    (Core p. 162).
   - **The fight brief (2026-11-21).** The reply with `> Combat: start` also carries a fight brief,
     every time; the bridge cuts it out before anyone sees or hears it, like a whisper block. Where
     the mode's switch says so (`panel\fight-config.json`, the sandbox first), the fight desk then
@@ -1675,7 +1719,9 @@ reached the party (see "The world moves on"). Use those lines to decide
 what the party finds and who asks for pay; never read them out. Going back undoes nothing. If
 someone moves the calendar by hand, the same lines reach you in your next digest instead. Move
 time when the story does: travel, a night's sleep, a long search. Still note the date, weather and time of day in the
-Current Situation section of the campaign log. A carried light that went low or ran out is a line
+Current Situation section of the campaign log. **Cost of living:** after each week of game time in
+a settlement, say what keeping up appearances cost each PC (half their Status a day, Core p. 289).
+The player pays from the sheet; unpaid, their Standing falls by 1 (`table-rules.md`). A carried light that went low or ran out is a line
 among the others, and a `pass` of an hour or more made while one burns names it first ("Lit
 through this: ..."): see "Lights that burn down".
 
@@ -1854,6 +1900,7 @@ decide how it fits the story, and Rule Zero and the books-only rule still apply.
 | Player pages | `args: {action: "pages", op: "setup"}` ("Party notes" plus private notes per PC); `{op: "write", page, text}` (a page players can read); `args: {action: "geo", op: "add", place, note?, links: [{to, days, by?}]}` ("Places you know") | Setup: session zero and when a player joins. |
 | Travel Stages | `args: {action: "travel", stages: 2, days: 5}` (plan); `{stage: 1, of: 2, roll?}` (Weather and targets); `{stage: 1, encounter: "harmful"}` | A journey that matters (`procedures/travel.md`). `mounted: true` halves; `shift: 20` for the north. |
 | Between adventures | `args: {action: "downtime", op: "event", roll?}`; `{op: "income", pc}` | `procedures/between-adventures.md`. Read Core p. 198 before Income. |
+| Any roll table | `args: {action: "table", name: "<exact name>", roll?, mod?, from?, all?}`; `{find: "<words>"}` lists | When a rule calls for a table no action above rolls: `digests/tables-index.md` says which, when and whose die. Changes nothing: tell the result, or keep it secret. |
 | Campaign settings | `args: {action: "config"}` to read; `{action: "config", set: {...}}` to change; `{action: "config", reset: true}` to clear | The only campaign-specific part, and it lives in Foundry, not in the code. `pressure: N` makes travel events likelier everywhere (the party is hunted, the land is at war): raise it as the campaign's danger rises. `regions: {"<name>": {eventOn: [8, 9], table: "<world roll table>"}}` gives a region its own odds and, if you made one with `create-roll-table`, its own event table instead of the Core one. `hirelingWeights: {town: [["Seasoned Mercenary", 6], ["Porter", 2]]}` changes who turns up. |
 
 - The helper keeps its memory in a GM-only journal called "DM Helper" (one page per place).

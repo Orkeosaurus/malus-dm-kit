@@ -915,5 +915,26 @@ class Bridge(unittest.TestCase):
         self.assertEqual((v["on"], v["tests"][0]["skill"], v["tests"][0]["brief"]), (True, "Pick Lock", True))
 
 
+# ---------- the GM guide reread (#87, 2026-12-03) ----------
+class TestGMGuideLines(unittest.TestCase):
+    NEW = ["- **The easy way is unclean.**", "- **Give with one hand", "- **A win gets its moment.**", "- **Doomings.**"]
+
+    def test_the_desk_and_the_nudge_copy_the_four_lines_and_the_shipped_list_matches(self):
+        self.assertEqual(RD.load_config(RD.CONFIG)["sections"], RD.SECTIONS)
+        for entry in self.NEW:
+            self.assertIn(entry, RD.SECTIONS)
+        text, missing = RD.system_text(sections=RD.SECTIONS)
+        self.assertEqual(missing, [])
+        for want in ("The easy way is unclean.", "Give with one hand", "A win gets its moment.", "Doomings."):
+            self.assertIn(want, text)
+
+    def test_the_copied_text_grew_by_at_most_1_kb(self):
+        with open(RD.GUIDE, encoding="utf-8") as f:
+            guide = f.read()
+        old = [s for s in RD.SECTIONS if s not in self.NEW]
+        grew = len(RD.FD.cut(guide, RD.SECTIONS)[0].encode()) - len(RD.FD.cut(guide, old)[0].encode())
+        self.assertLessEqual(grew, 1024, grew)
+
+
 if __name__ == "__main__":
     unittest.main()

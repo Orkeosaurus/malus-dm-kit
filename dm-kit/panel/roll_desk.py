@@ -49,7 +49,9 @@ SWITCHES = ("rolls", "nudges", "watches")   # one switch per job and mode (decis
 # The first list (brief section 4), by the start of a line in dm-kit\CLAUDE.md
 SECTIONS = ["## RULE ZERO", "## Your voice", "- **Strangers by what the eye can tell", "- Be truthful with the players",
             "**When to roll", "**Fortune, Resolve and Resilience", "## Private whispers", "## Narrator voice",
-            "- **Quiet scenes get a push.**", "**Alerts.**"]
+            "- **Quiet scenes get a push.**", "**Alerts.**",
+            # the GM guide reread (#87, 2026-12-03): the lines of "The GM guide in brief" a telling can use
+            "- **The easy way is unclean.**", "- **Give with one hand", "- **A win gets its moment.**", "- **Doomings.**"]
 DEFAULTS = {"wait_seconds": 90, "tell_timeout_seconds": 12, "per_hour": 120}
 LIMITS = {"wait_seconds": (0, 600), "tell_timeout_seconds": (1, 60), "per_hour": (0, 1000)}
 SWAP_TELLINGS = 12          # a fresh process takes over after this many tellings ...

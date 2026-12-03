@@ -32,6 +32,20 @@ automatically.
   p. 162): no -20, but +20 for 3-6 targets, +40 for 7-12, +60 for 13 or more, the one it hits
   picked at random among them, and a hit only that bonus made succeeds with +0 SL.
 
+- ON (Dustin, 2026-11-28): Heroic Death (GM Screen booklet p. 9). Those who saw a character die
+  well gain +20 to Psychology Tests in a like situation.
+- ON (Dustin, 2026-11-28): Ruinous Motivations (GM Screen booklet p. 14). When a character follows
+  their Motivation in a way that seems to serve the Ruinous Powers, the DM may offer, in a whisper,
+  an extra Resolve point for a Corruption point. Always the player's choice; nothing changes without
+  their yes.
+- OFF (Dustin, 2026-11-28): Transitional Status (GM Screen booklet p. 15).
+- Potion spoilage (Winds of Magic; Dustin, 2026-11-28): only for a potion brewed in play by the
+  Winds of Magic brewing rules. The brewer, the brewing SL and the season are noted on the potion
+  when it is made; the DM rolls for spoilage in secret when it is drunk. A potion bought or found
+  works as written.
+- Mutations (Dustin, 2026-11-28): a player character mutates on the Core tables. The Enemy in
+  Shadows expanded tables are only for mutant NPCs the DM makes.
+
 ## How we play
 - Open dice and full lethality (Dustin, 2026-11-12): real rules, real critical wounds, Fate as
   written. Deaths stand.
@@ -47,6 +61,17 @@ automatically.
   says so (0 Wounds, a Critical Wound, a fall's damage, a spell, talent or trait), never from
   the DM's own ruling: the rulebook's rules are used as written.
 - Fortune points return to equal Fate at the start of each session (Core rule).
+- Ambitions (Core p. 41; Dustin, 2026-11-28): asked after each session. A short-term Ambition
+  achieved is 50 XP, a long-term one 500 XP; a party Ambition gives that to each member. A Dwarf
+  who keeps Grudges instead (Dwarf book): 25 XP a Grudge satisfied, 50 a Blood Grudge; a Grudge
+  added later costs 1 starting Fortune at the next session.
+- Cost of living (Core pp. 51, 289; Dustin, 2026-11-28, by hand): each week of game time spent in a
+  settlement, keeping up appearances costs about half your Status in coin a day; the player pays
+  from the sheet. Not paying loses 1 Standing a week (down to Brass 0), gained back at 1 a week once
+  paying. Not while travelling or in the wild.
+- Small scenery (Dustin, 2026-11-28): a player may ask whether a small thing is there and be asked
+  to say why it is (GM Screen booklet p. 3). Never anything a book or the map fixes, no person, no
+  way out, no treasure.
 - Fewer rolls (Dustin, 2026-11-17): a test is rolled only when failing would matter and the
   outcome is in doubt; the stakes are said before the roll, and a failed test is not simply
   retried. This does NOT limit Fortune: spending a Fortune point to reroll (Core p. 171) works

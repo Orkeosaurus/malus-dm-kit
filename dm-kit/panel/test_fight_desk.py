@@ -1037,5 +1037,27 @@ class Review(DeskCase):
         self.assert_failed_back("it gave no answer", "I stab him.")
 
 
+# ---------- the GM guide reread (#87, 2026-12-03) ----------
+class TestGMGuideFightLines(unittest.TestCase):
+    NEW = ["- **Taking Advantage away", "- **A rabble of ten or more", "- **No Weapon trait:**", "- **Helpless:**"]
+
+    def test_the_four_fight_lines_are_copied_and_the_shipped_list_matches(self):
+        self.assertEqual(FD.load_config(CONFIG)["sections"][-4:], self.NEW)
+        self.assertEqual(FD.SECTIONS[-4:], self.NEW)
+        with open(GUIDE, encoding="utf-8") as f:
+            text, missing = FD.cut(f.read(), FD.load_config(CONFIG)["sections"])
+        self.assertEqual(missing, [])
+        for want in ("Taking Advantage away", "Swarms (Core p. 342)", "No Weapon trait:", "Helpless:"):
+            self.assertIn(want, text)
+
+    def test_the_copied_text_grew_by_at_most_1_kb(self):
+        with open(GUIDE, encoding="utf-8") as f:
+            guide = f.read()
+        now = FD.load_config(CONFIG)["sections"]
+        old = [s for s in now if s not in self.NEW]
+        grew = len(FD.cut(guide, now)[0].encode()) - len(FD.cut(guide, old)[0].encode())
+        self.assertLessEqual(grew, 1024, grew)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -43,6 +43,8 @@ SECTIONS = [
     "- **No debuffs.**", "- Open a fight by saying", "- Once blades are out",
     "- **An NPC that moves walks there**", "- **Dead NPCs", "**Status.**", "| `where", "| `cast",
     "| `reveal", "## NPCs: state and turns", "| `> Move:", "| `> NPC:",
+    # the GM guide reread (#87, 2026-12-03): the booklet's ways to take Advantage away, Swarms, no Weapon trait, Helpless
+    "- **Taking Advantage away", "- **A rabble of ten or more", "- **No Weapon trait:**", "- **Helpless:**",
 ]
 
 

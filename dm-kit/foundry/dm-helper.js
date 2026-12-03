@@ -52,6 +52,8 @@
 //   sheet-check {tutorial?, actors?}                      Wounds/size/Move/encumbrance/XP/Fortune sanity check, reports only
 //   pages   {op: setup | write, ...}                      player notes journals and pages the DM writes for players
 //   geo     {op: add | list | remove | clear, ...}        the player-visible "Places you know" page
+//   table   {name, roll?, mod?, from?, all?} | {find}     draws any roll table by name and changes nothing (GM guide reread,
+//                                                         #87): dm-kit/digests/tables-index.md says when to roll which
 //   soundscape {op?: status | play | resume | stop | set | keep | clear | moods | mood, ...}
 //                                                         scene ambience from YouTube on Foundry Tube layer 2 (2026-11-18):
 //                                                         run by soundscape.js on the table GM's client, see below
@@ -1016,6 +1018,138 @@ async function rollOn(t, forced) {
   }
   const d = await t.roll();
   return { total: d.roll?.total, text: d.results.map(r => strip(r.description || r.text || r.name)).join("; ") };
+}
+// ---------- any roll table by name (GM guide reread, issue #87; brief briefs/gm-guide-reread.md, section 4) ----------
+// table {name, roll?, mod?, from?, all?} | {find}. Looks up world tables by name (case, dashes and apostrophes ignored),
+// then by wfrp4e key, then the RollTable compendium packs, so a module bought later needs no new code. It reads the
+// result off the table and changes nothing: no chat card, no result marked drawn, no document made. The DM tells it.
+const tnorm = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[‐-―−]/g, "-")
+  .replace(/[‘’ʼ`]/g, "'").replace(/[“”]/g, '"').replace(/\s*-\s*/g, " - ").replace(/\s+/g, " ").trim();
+function folderPath(t) {
+  const out = [];
+  for (let f = t.folder, i = 0; f && i < 8; f = f.folder, i++) out.unshift(f.name);
+  return out;
+}
+function worldEntry(t) {
+  const fp = folderPath(t), scopes = Object.keys(t.flags ?? {}).filter(s => s !== "core" && s !== "wfrp4e");
+  const st = t._stats ?? {};
+  return { name: t.name, key: t.flags?.wfrp4e?.key ?? null, where: "world", src: fp[0] ?? scopes[0] ?? "world",
+    hay: tnorm([...fp, ...scopes, st.compendiumSource ?? "", st.exportSource?.worldId ?? ""].join(" ")), formula: t.formula, get: async () => t };
+}
+async function tableCatalog() {
+  const world = (game.tables?.contents ?? []).map(worldEntry), packs = [];
+  for (const pack of game.packs?.filter?.(p => p.documentName === "RollTable") ?? []) {
+    let idx = [];
+    try { idx = await pack.getIndex({ fields: ["flags.wfrp4e.key", "formula"] }); } catch (e) { continue; }
+    const label = pack.metadata?.label ?? pack.collection;
+    for (const e of idx) packs.push({ name: e.name, key: e.flags?.wfrp4e?.key ?? null, where: "pack", src: `${label} (pack ${pack.collection})`,
+      hay: tnorm(`${pack.collection} ${label}`), formula: e.formula, get: () => pack.getDocument(e._id) });
+  }
+  return { world, packs };
+}
+// world by name, world by key, packs by name, packs by key: the first tier that has any answers
+function tableTiers(cat, name, from) {
+  const n = tnorm(name), f = from ? tnorm(from) : null;
+  const keep = list => (f ? list.filter(e => e.hay.includes(f) || tnorm(e.src).includes(f)) : list);
+  for (const [list, by] of [[cat.world, "name"], [cat.world, "key"], [cat.packs, "name"], [cat.packs, "key"]]) {
+    const hit = keep(list.filter(e => (by === "name" ? tnorm(e.name) === n : e.key && tnorm(e.key) === n)));
+    if (hit.length) return hit;
+  }
+  return [];
+}
+const dieOf = e => e.formula || "?";
+const tableLine = e => `"${e.name}" (${dieOf(e)}; ${e.src})`;
+function resultText(r) {
+  const name = String(r.name ?? "").trim(), desc = strip(r.description || r.text || "");
+  let s = !desc ? name : !name || tnorm(desc).startsWith(tnorm(name)) ? desc : `${name}: ${desc}`;
+  const u = String(r.documentUuid ?? "");
+  if (u && !/RollTable/.test(u)) {
+    const parts = u.split("."), kind = parts.at(-2) ?? "document";
+    const where = parts[0] === "Compendium" ? `pack ${parts[1]}.${parts[2]}` : "the world";
+    s += ` [${/^[aeiou]/i.test(kind) ? "an" : "a"} ${kind} in ${where}]`;
+  }
+  return s || "(the result has no text)";
+}
+// a result that is another table: a document result pointing at a RollTable, or a result whose whole text is one table link
+async function linkedTable(r, cat) {
+  const u = String(r.documentUuid ?? "");
+  if (/RollTable/.test(u)) { try { return await fromUuid(u); } catch (e) { return null; } }
+  const m = /^\s*(?:<p>)?\s*@(?:Table\[([^\]]+)\]|UUID\[([^\]]*RollTable[^\]]*)\])(?:\{[^}]*\})?\s*(?:<\/p>)?\s*$/.exec(String(r.description ?? ""));
+  if (!m) return null;
+  if (m[2]) { try { return await fromUuid(m[2]); } catch (e) { return null; } }
+  try { const t = await game.wfrp4e?.tables?.findTable?.(m[1]); if (t) return t; } catch (e) { /* fall through */ }
+  const hit = tableTiers(cat, m[1]);
+  return hit.length ? await hit[0].get() : null;
+}
+async function drawTableLines(t, a, cat, depth = 0) {
+  const results = t?.results?.contents ?? t?.results ?? [];
+  if (!results.length) return [`"${t?.name}": the table has no results.`];
+  const lo = Math.min(...results.map(r => r.range[0])), hi = Math.max(...results.map(r => r.range[1]));
+  const formula = String(t.formula || `1d${hi}`);
+  const fed = depth === 0 && a.roll !== undefined && a.roll !== null && a.roll !== "";
+  if (fed && !Number.isFinite(Number(a.roll))) return [`roll: must be a number (got "${a.roll}").`];
+  if (!fed && /@/.test(formula)) return [`"${t.name}" rolls ${formula}, which needs a number from a sheet: roll it by the book and give roll: N.`];
+  const die = fed ? Number(a.roll) : (await new Roll(formula).evaluate()).total;
+  const mod = depth === 0 ? Number(a.mod ?? 0) || 0 : 0;
+  const total = die + mod, at = Math.min(hi, Math.max(lo, total));
+  const res = results.filter(r => at >= r.range[0] && at <= r.range[1]);
+  const how = `${fed ? "the player's roll" : "rolled"} ${die}${mod ? ` ${mod > 0 ? "+" : "-"} ${Math.abs(mod)} = ${total}` : ""}` +
+    (at !== total ? `, past the ${total > hi ? "top" : "bottom"}: read at ${at}` : "");
+  const lines = [`${"  ".repeat(depth)}${t.name} (${formula}, ${how}): ${res.map(resultText).join("; ") || "(no result at that number)"}`];
+  for (const r of res) {
+    const next = await linkedTable(r, cat);
+    if (!next) continue;
+    if (depth >= 2) { lines.push(`${"  ".repeat(depth + 1)}It points at "${next.name}": three deep already, draw it with its own call if needed.`); continue; }
+    lines.push(...await drawTableLines(next, a, cat, depth + 1));
+  }
+  return lines;
+}
+async function tableAction(a) {
+  const cat = await tableCatalog();
+  const all = [...cat.world, ...cat.packs];
+  if (a.find !== undefined && a.name === undefined) {
+    const words = tnorm(a.find).split(" ").filter(w => w && w !== "-");
+    if (!words.length) return "table {find: \"<words>\"}: give some words of the name";
+    const seen = new Set(), hits = [];
+    for (const e of all) {
+      if (!words.every(w => tnorm(e.name).includes(w) || (e.key && tnorm(e.key).includes(w)))) continue;
+      const k = `${tnorm(e.name)}|${e.where}|${e.src}`;
+      if (!seen.has(k)) { seen.add(k); hits.push(e); }
+    }
+    if (!hits.length) return `No roll table has "${a.find}" in its name (${cat.world.length} in the world, ${cat.packs.length} in packs). Try fewer words.`;
+    const shown = hits.slice(0, 40);
+    return `Tables with "${a.find}" (${hits.length}; nothing drawn):\n` + shown.map(e => `- ${tableLine(e)}${e.where === "pack" ? " [pack only]" : ""}`).join("\n") +
+      (hits.length > shown.length ? `\n... and ${hits.length - shown.length} more: add words.` : "");
+  }
+  if (!a.name) return 'table {name: "<table name>", roll?, mod?, from?, all?} draws one result and changes nothing; {find: "<words>"} lists tables.';
+  const hits = tableTiers(cat, a.name, a.from);
+  if (hits.length > 1) {
+    return `"${a.name}" is ${hits.length} tables; nothing drawn. Pick one with from: "<a word of its source>":\n` +
+      hits.map(e => `- ${tableLine(e)}`).join("\n");
+  }
+  if (hits.length === 1) {
+    const t = await hits[0].get();
+    if (!t) return `"${a.name}" is listed in ${hits[0].src} but could not be read.`;
+    return (await drawTableLines(t, a, cat)).join("\n") + `\nSource: ${hits[0].src}. Nothing was changed: tell it in your own words, or keep it if it is the GM's secret.`;
+  }
+  // a set: tables whose names start with it
+  const n = tnorm(a.name), f = a.from ? tnorm(a.from) : null;
+  const starts = list => list.filter(e => tnorm(e.name).startsWith(n) && (!f || e.hay.includes(f) || tnorm(e.src).includes(f)));
+  const set = starts(cat.world).length ? starts(cat.world) : starts(cat.packs);
+  if (!set.length) {
+    const words = n.split(" ").filter(w => w.length > 2 && w !== "table");
+    const near = all.filter(e => words.some(w => tnorm(e.name).includes(w))).slice(0, 8);
+    return `No roll table named "${a.name}"${a.from ? ` from "${a.from}"` : ""}.` + (near.length ? ` Near it: ${near.map(tableLine).join("; ")}.` : "") +
+      " table {find: \"<words>\"} lists by words.";
+  }
+  if (!a.all) return `"${a.name}" is the start of ${set.length} tables; nothing drawn. Name one, or all: true draws one from each:\n` + set.map(e => `- ${tableLine(e)}`).join("\n");
+  const out = [];
+  for (const e of set) {
+    const t = await e.get();
+    out.push(...(t ? await drawTableLines(t, { ...a, roll: undefined }, cat) : [`"${e.name}" could not be read.`]));
+  }
+  return out.join("\n") + (a.roll !== undefined ? "\n(roll: is for one table; each of these was rolled.)" : "") +
+    "\nNothing was changed: tell it in your own words, or keep it if it is the GM's secret.";
 }
 const moveOf = x => Number(x.system?.details?.move?.value ?? 4);
 const ENDEAVOUR_SKILLS = ["Outdoor Survival", "Perception", "Gossip", "Heal", "Navigation"];
@@ -2173,6 +2307,8 @@ switch (act) {
       : "no places yet (geo {op: \"add\", place, note?, links: [{to, days, by?}]})";
   }
 
+  case "table": return await tableAction(a);
+
   case "downtime": {
     // Core chapter 6 helpers: the Events table (pp. 192-194) and the Income Endeavour (p. 198).
     const op = lc(a.op ?? "event");
@@ -2207,5 +2343,5 @@ switch (act) {
       "status {scene?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
       "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
-      "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...}";
+      "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find}";
 }

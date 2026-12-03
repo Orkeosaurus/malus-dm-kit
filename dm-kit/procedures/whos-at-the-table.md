@@ -38,8 +38,9 @@ rest of CLAUDE.md still apply. These rules are Dustin's (2026-11-18), except whe
    friend brought forward, caught up in the same trouble, sent by a patron, or wait for the next
    adventure; a Henchman can step up, Core p. 309). Bring them in at the next sensible moment,
    where the party already is.
-3. Offer both players a tie between the new PC and one existing PC. They agree it, change it or
-   decline it; never write it for them.
+3. Offer both players a tie between the new PC and one existing PC (`table {name: "How Do I Know
+   You Again?"}` gives one to offer). They agree it, change it or decline it; never write it for
+   them. A PC with the Doomed talent has a Dooming on the sheet: read it.
 4. Ask the new player for a first short-term Ambition that fits how they came in.
 5. Starting XP is by the book: a fresh character. Only the Doomed talent pays (half the dead
    PC's total XP when the death matched the Dooming, Core p. 136).

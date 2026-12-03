@@ -24,7 +24,8 @@ Marienburg: Sold Down the River, or Lustria, so say plainly when the text points
   The Seafarer Class; The Cult of Manann; The Cult of Stromfels; Boats and Boatbuilding; Seafaring;
   Sailing Larger Vessels; Extended Voyages; Bestiary.
 - **World scenes** (2): "Sea of Claws" and "The Southern Coast". These are region maps, not battle maps.
-- **World tables** (30). Roll any of them with `/table <key>`: `sea-of-claws-weather` (columns
+- **World tables** (30). Draw any of them by name with the DM Helper's `table` (you have no chat
+  box for `/table`); when to roll which: `tables-index.md` and `procedures/sea-voyage.md`. Their keys: `sea-of-claws-weather` (columns
   precipitation, winds, visibility, temperature), `wind-direction`, `course-change`,
   `shipboard-events`, `port-stay-events`, `quick-voyage`, `cargo` (spring, summer, autumn,
   winter), `fire-intensity`, `steam-malfunction`, `manann-mood-made-meaningless`, the boat hit

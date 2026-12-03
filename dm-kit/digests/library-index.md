@@ -99,6 +99,7 @@ for grepping. Digest per book:
 | The Imperial Zoo (`wfrp4e-zoo`, 2026-11-19) | `foundry_wfrp4e-zoo.txt` | `wfrp4e-imperial-zoo-digest.md` | Bestiary of 71 creatures (Grim trait), three expeditions with scenario seeds (Clan Moulder, a beast cult around Wheburg, Clan Skryre), monster-part prices, potions and trophy weapons. |
 
 Compendium name lists (careers, spells, actors, tables per module): `books/foundry_premium-modules-items.json`.
+Roll tables, by when a rule calls for each, drawn with the DM Helper's `table`: `tables-index.md` (2026-12-03).
 Optional rules ON (2026-11-15): Up in Arms crits/bleeding/shields and WoM Overcast/Channelling/Influences.
 Group Advantage OFF.
 

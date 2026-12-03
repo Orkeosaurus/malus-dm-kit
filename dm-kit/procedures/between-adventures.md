@@ -12,7 +12,10 @@ included (2026-11-18). Use only Endeavours from books he owns.
    end of it all coin still held is gone (Money to Burn, p. 195) unless banked or stashed with the
    Banking Endeavour (p. 196; a bank needs Silver or Gold Status, otherwise a hiding place).
 3. **Events.** Each player rolls on the Events table (pp. 192-194): `> Roll for <PC>: 1d100,
-   events`, then `downtime {op: "event", roll: <result>}` reads the result. An event that needs
+   events`, then `downtime {op: "event", roll: <result>}` reads the result. In a Dwarf karak or
+   major Dwarf outpost draw `table {name: "Karak Events", roll}` instead (Dwarf book). With a
+   Dwarf in the party, then the GM's `table {name: "Reckoning Table"}` (up to 2 either way if the
+   last adventure turned on grudges); it holds to the end of the next adventure. An event that needs
    a friend, rival or ally uses an NPC who already has a card before a new one is made. Play
    each event that matters as a short scene with a choice in it.
 4. **Spend money** by the normal rules (shopping, lodging, debts in `accounts`).
@@ -23,5 +26,6 @@ included (2026-11-18). Use only Endeavours from books he owns.
    good story about the PC, p. 195). Banked or stashed coin goes in `accounts` as a `stash`. The
    players change their own sheets; never take coin off a sheet yourself.
 7. **Time passes.** `pass` the days: clocks and wages move with it. Ask each player whether
-   their PC's Ambitions still stand, and log anything new under "Open plot threads".
+   their PC's Ambitions still stand, and whether the Career still fits what the PC does (GM Screen
+   booklet pp. 10-11); log anything new under "Open plot threads".
 8. A player who was away gets their Event and Endeavours when they are back.

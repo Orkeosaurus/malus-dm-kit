@@ -1,5 +1,6 @@
 # Travel: journeys
 Read this for any journey of more than a few hours. Two ways; pick by what the journey is.
+Underground Stages go by `delve.md`, days at sea by `sea-voyage.md` (2026-12-03).
 
 ## A short or safe trip
 Within a day, a patrolled road, nothing at stake: as before. The DM Helper's `travel {days}`
@@ -37,6 +38,8 @@ Travel rules, as written (journal "Travel" in the Enemy in Shadows module; text 
    Challenging Gossip test the local news. Mark the place visited on the travel maps: Scene Maker
    `journey {op: "arrive", place: "<name>"}` (`open` and `town` do it by themselves). When the
    road went by named towns, `journey {op: "route", via: ["<town>", ...]}` so the trail follows it.
+- Mishaps (Enemy in Shadows): a mount pushed past its day that fails its Endurance Test draws
+  `table {name: "Riding Mishaps"}`; a driver's Drive Test at -6 SL or worse draws "Vehicle Mishaps".
 - Food: 1 Encumbrance a day each, 2/- (Enemy in Shadows); forage to save it. The helper keeps no
   ration count; it lives on the sheets.
 - Exposure (Catching a Cold option): at the end of each Stage in rain or snow without a good coat

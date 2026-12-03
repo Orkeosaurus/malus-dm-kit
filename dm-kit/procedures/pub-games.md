@@ -13,3 +13,4 @@ Pub Quizzes, Stones and Scarlet Empress (p. 94). Grep `books/` for the game's na
 - Stakes are ordinary coin. The players pay and collect on their own sheets; a debt that isn't
   paid on the spot goes in `accounts`.
 - A local who plays well, cheats or loses badly is a good NPC to keep: give them a card.
+- Middenball played out: its tables, by `digests/tables-index.md` (Middenheim).

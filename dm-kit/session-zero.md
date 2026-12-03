@@ -56,11 +56,14 @@ openly at the table is recorded the same way, with no name.
 One at a time, by name:
 - "What do you enjoy most in a game like this?"
 - "Why does your PC stay with the others?" (Core p. 260). The answer is theirs; never suggest one.
+Then the table together: a party Ambition, one short-term and one long-term (Core pp. 41, 260;
+a party of mostly Dwarfs may keep Party Grudges instead, Dwarf book). Ties: offer a tie between two
+PCs (`table {name: "How Do I Know You Again?"}`); an offer only.
 
 ## 6. Write it down and confirm
 - Fill in "Table agreement" in `campaign-log.md`: tone, the mix, lines, veils (no names, ever),
   "PC against PC: allowed, by the normal rules (Dustin's decision, 2026-11-20)",
-  what each player enjoys (player: answer), why the PCs stay together, and under "Covers these
+  what each player enjoys (player: answer), why the PCs stay together, the party Ambitions, and under "Covers these
   players" every player who took part. Delete the "Not set yet" line.
 - Confirm it back to the table in three lines: the tone and mix; that the limits are noted and
   the pause rule stands (never what the limits are or whose they are); what each player said

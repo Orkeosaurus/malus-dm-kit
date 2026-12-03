@@ -1,0 +1,2404 @@
+[
+{
+"name": "Arcane Marks of Aqshy",
+"formula": "1d10",
+"key": "aqshy-marks",
+"column": "",
+"folder": "Winds of Magic / Marks",
+"flags": [
+"wfrp4e-wom"
+],
+"source": "RollTable.9KMUyiuRi0yBbGbY"
+},
+{
+"name": "Arcane Marks of Azyr",
+"formula": "1d10",
+"key": "azyr-marks",
+"column": "",
+"folder": "Winds of Magic / Marks",
+"flags": [
+"wfrp4e-wom"
+],
+"source": "RollTable.RcRMtjc6O0KZP09A"
+},
+{
+"name": "Arcane Marks of Chamon",
+"formula": "1d10",
+"key": "chamon-marks",
+"column": "",
+"folder": "Winds of Magic / Marks",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Arcane Marks of Ghur",
+"formula": "1d10",
+"key": "ghur-marks",
+"column": "",
+"folder": "Winds of Magic / Marks",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Arcane Marks of Ghyran",
+"formula": "1d10",
+"key": "ghyran-marks",
+"column": "",
+"folder": "Winds of Magic / Marks",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Arcane Marks of Hysh",
+"formula": "1d10",
+"key": "hysh-marks",
+"column": "",
+"folder": "Winds of Magic / Marks",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Arcane Marks of Shyish",
+"formula": "1d10",
+"key": "shyish-marks",
+"column": "",
+"folder": "Winds of Magic / Marks",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Arcane Marks of Ulgu",
+"formula": "1d10",
+"key": "ulgu-marks",
+"column": "",
+"folder": "Winds of Magic / Marks",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Arm Critical Wounds (Up In Arms)",
+"formula": "1d100",
+"key": "critarm",
+"column": "",
+"folder": "Up In Arms / Criticals",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": "RollTable.8c2yHMHzGNE7ly8Q"
+},
+{
+"name": "Artillery Misfires",
+"formula": "1d100",
+"key": "artillery-misfires",
+"column": "",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Steel and Fire",
+"flags": [],
+"source": ""
+},
+{
+"name": "Athletics - Middenball",
+"formula": "1d100",
+"key": "athletics",
+"column": null,
+"folder": "Middenheim: City of the White Wolf",
+"flags": [
+"undefined",
+"wfrp4e-middenheim"
+],
+"source": "RollTable.1bVb3PUP2OPwEkCo"
+},
+{
+"name": "Available Cargo – Autumn",
+"formula": "1d100",
+"key": "cargo",
+"column": "autumn",
+"folder": "Sea of Claws / Cargo",
+"flags": [],
+"source": ""
+},
+{
+"name": "Available Cargo – Spring",
+"formula": "1d100",
+"key": "cargo",
+"column": "spring",
+"folder": "Sea of Claws / Cargo",
+"flags": [],
+"source": ""
+},
+{
+"name": "Available Cargo – Summer",
+"formula": "1d100",
+"key": "cargo",
+"column": "summer",
+"folder": "Sea of Claws / Cargo",
+"flags": [],
+"source": ""
+},
+{
+"name": "Available Cargo – Winter",
+"formula": "1d100",
+"key": "cargo",
+"column": "winter",
+"folder": "Sea of Claws / Cargo",
+"flags": [],
+"source": ""
+},
+{
+"name": "Beast Head - Khorne",
+"formula": "1d100",
+"key": "beasthead",
+"column": "Khorne",
+"folder": "Enemy in Shadows / Beast Head",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.5iBRldFY9PmS1f7G"
+},
+{
+"name": "Beast Head - Nurgle",
+"formula": "1d100",
+"key": "beasthead",
+"column": "Nurgle",
+"folder": "Enemy in Shadows / Beast Head",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.vA6ewTlQs7JcDelv"
+},
+{
+"name": "Beast Head - Slaanesh",
+"formula": "1d100",
+"key": "beasthead",
+"column": "Slaanesh",
+"folder": "Enemy in Shadows / Beast Head",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.S8xb5vxQ6bpKeqif"
+},
+{
+"name": "Beast Head - Tzeentch",
+"formula": "1d100",
+"key": "beasthead",
+"column": "Tzeentch",
+"folder": "Enemy in Shadows / Beast Head",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.801P0Pcpu3zWIhQ0"
+},
+{
+"name": "Beast Head - Undivided",
+"formula": "1d100",
+"key": "beasthead",
+"column": "Undivided",
+"folder": "Enemy in Shadows / Beast Head",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.ViruKIslPphOEEqC"
+},
+{
+"name": "Beast Unbroken Actions",
+"formula": "1d10",
+"key": "beast-unbroken",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Bewilder Actions",
+"formula": "1d10",
+"key": "bewilder",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Beyond the Social Norm",
+"formula": "1d10",
+"key": "social-norm",
+"column": "",
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Body Critical Wounds (Up In Arms)",
+"formula": "1d100",
+"key": "critbody",
+"column": "",
+"folder": "Up In Arms / Criticals",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": "RollTable.JPS2HmX63aYQQyBB"
+},
+{
+"name": "Brewing Disasters",
+"formula": "1d10",
+"key": "brewing-disasters",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Brutality - Middenball",
+"formula": "1d100",
+"key": "brutality",
+"column": null,
+"folder": "Middenheim: City of the White Wolf",
+"flags": [
+"undefined",
+"wfrp4e-middenheim"
+],
+"source": "RollTable.51F0jVLjLfj7Q0O1"
+},
+{
+"name": "Career - Dwarf",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf",
+"folder": "Core Rulebook / Career Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.OT9tBLUxvNWc62i1"
+},
+{
+"name": "Career - Dwarf (Barak Varr)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-barakvarr",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Dwarf (Imperial)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-imperial",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Dwarf (Karak Azul)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-karakazul",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Dwarf (Karak Eight Peaks)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-karakeightpeaks",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Dwarf (Karak Hirn)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-karakhirn",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Dwarf (Karak Izor)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-karakizor",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Dwarf (Karak Kadrin)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-karakkadrin",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Dwarf (Karak Norn)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-karaknorn",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Dwarf (Karaz-a-Karak)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-karazakarak",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Dwarf (Norse)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-norse",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Dwarf (Zhufbar)",
+"formula": "1d100",
+"key": "career",
+"column": "dwarf-zhufbar",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Careers",
+"flags": [],
+"source": ""
+},
+{
+"name": "Career - Halfling",
+"formula": "1d100",
+"key": "career",
+"column": "halfling",
+"folder": "Core Rulebook / Career Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.RQ0G7UVPeXR3jp2J"
+},
+{
+"name": "Career - High Elf",
+"formula": "1d100",
+"key": "career",
+"column": "helf",
+"folder": "Core Rulebook / Career Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "RollTable.wDt3rHbbBVUfX6nw"
+},
+{
+"name": "Career - Human",
+"formula": "1d100",
+"key": "career",
+"column": "human",
+"folder": "Core Rulebook / Career Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "RollTable.0vV4bJ7fhZzuPkVh"
+},
+{
+"name": "Career - Human (Middenheimer)",
+"formula": "1d100",
+"key": "career",
+"column": "human-middenheimer",
+"folder": "Middenheim: City of the White Wolf",
+"flags": [
+"wfrp4e-middenheim"
+],
+"source": ""
+},
+{
+"name": "Career - Human (Middenlander)",
+"formula": "1d100",
+"key": "career",
+"column": "human-middenlander",
+"folder": "Middenheim: City of the White Wolf",
+"flags": [
+"wfrp4e-middenheim"
+],
+"source": ""
+},
+{
+"name": "Career - Human (Nordlander)",
+"formula": "1d100",
+"key": "career",
+"column": "human-nordlander",
+"folder": "Middenheim: City of the White Wolf",
+"flags": [
+"wfrp4e-middenheim"
+],
+"source": ""
+},
+{
+"name": "Career - Wood Elf",
+"formula": "1d100",
+"key": "career",
+"column": "welf",
+"folder": "Core Rulebook / Career Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.sHYQ3gGxjpOJNxId"
+},
+{
+"name": "Catastrophic Miscast Table (Moo)",
+"formula": "1d100",
+"key": "catastrophicmis",
+"column": null,
+"folder": "Core Rulebook / Moo's Homebrew",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "RollTable.SdruU0zkacpwCMJn"
+},
+{
+"name": "Chaotic Corruption Effects",
+"formula": "1d100",
+"key": "chaotic-corruption",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Character Ambition",
+"formula": "d100",
+"key": "ambition",
+"column": "",
+"folder": "Core Rulebook / GM Booklet",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Character Motivation",
+"formula": "d100",
+"key": "motivation",
+"column": "",
+"folder": "Core Rulebook / GM Booklet",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Character Quirk",
+"formula": "d100",
+"key": "quirk",
+"column": "",
+"folder": "Core Rulebook / GM Booklet",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Character Trait",
+"formula": "d100",
+"key": "trait",
+"column": "",
+"folder": "Core Rulebook / GM Booklet",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Coincidental Encounters",
+"formula": "1d100",
+"key": "coincidentalenc",
+"column": "",
+"folder": "Enemy in Shadows / Encounters",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Course Change",
+"formula": "1d10",
+"key": "course-change",
+"column": "",
+"folder": "Sea of Claws",
+"flags": [],
+"source": ""
+},
+{
+"name": "Critical Hits - Arm",
+"formula": "1d100",
+"key": "critarm",
+"column": null,
+"folder": "Core Rulebook / Critical Hit Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.JYX8E8WgNb2em8g3"
+},
+{
+"name": "Critical Hits - Body",
+"formula": "1d100",
+"key": "critbody",
+"column": null,
+"folder": "Core Rulebook / Critical Hit Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.CUIX4e2hiHdSoJ64"
+},
+{
+"name": "Critical Hits - Cargo",
+"formula": "1d10",
+"key": "critcargo",
+"column": "",
+"folder": "Sea of Claws / Boat Critical Hits",
+"flags": [],
+"source": ""
+},
+{
+"name": "Critical Hits - Fixtures",
+"formula": "1d10",
+"key": "critoars",
+"column": "",
+"folder": "Sea of Claws / Boat Critical Hits",
+"flags": [],
+"source": ""
+},
+{
+"name": "Critical Hits - Head",
+"formula": "1d100",
+"key": "crithead",
+"column": null,
+"folder": "Core Rulebook / Critical Hit Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.7KReueNRjaI6dVLk"
+},
+{
+"name": "Critical Hits - Hull",
+"formula": "1d10",
+"key": "crithull",
+"column": "",
+"folder": "Sea of Claws / Boat Critical Hits",
+"flags": [],
+"source": ""
+},
+{
+"name": "Critical Hits - Leg",
+"formula": "1d100",
+"key": "critleg",
+"column": null,
+"folder": "Core Rulebook / Critical Hit Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.j2joGAVBNJgS1G1g"
+},
+{
+"name": "Critical Hits - Oars",
+"formula": "1d10",
+"key": "critoars",
+"column": "",
+"folder": "Sea of Claws / Boat Critical Hits",
+"flags": [],
+"source": ""
+},
+{
+"name": "Critical Hits - Rigging",
+"formula": "1d10",
+"key": "critrigging",
+"column": "",
+"folder": "Sea of Claws / Boat Critical Hits",
+"flags": [],
+"source": ""
+},
+{
+"name": "Crystal Maze",
+"formula": "1d10",
+"key": "crystal-maze",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": "RollTable.jGLOkU1TDfCPuA4d"
+},
+{
+"name": "Cursed Knuckleduster Diseases",
+"formula": "1d10",
+"key": "knuckleduster-diseases",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": "RollTable.L02vxFtPJXr87rha"
+},
+{
+"name": "Delirium",
+"formula": "1d10",
+"key": "delirium",
+"column": "",
+"folder": "Enemy in Shadows / Enemy In Shadows",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Delving Encounters Table",
+"formula": "2d20",
+"key": "delving-encounters",
+"column": "undefined",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground",
+"flags": [],
+"source": ""
+},
+{
+"name": "Demonic Mien - Nurgle",
+"formula": "1d10",
+"key": "demonic-mien",
+"column": "Nurgle",
+"folder": "Enemy in Shadows / Daemonic Mien",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.eldNRTpeuchWMmlB"
+},
+{
+"name": "Demonic Mien - Slaanesh",
+"formula": "1d10",
+"key": "demonic-mien",
+"column": "Slaanesh",
+"folder": "Enemy in Shadows / Daemonic Mien",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.ugVsHoQGJaDePJ11"
+},
+{
+"name": "Demonic Mien - Tzeentch",
+"formula": "1d10",
+"key": "demonic-mien",
+"column": "Tzeentch",
+"folder": "Enemy in Shadows / Daemonic Mien",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.Aibs1l42u1DGzRNE"
+},
+{
+"name": "Demonic Mien - Undivided",
+"formula": "1d10",
+"key": "demonic-mien",
+"column": "Undivided",
+"folder": "Enemy in Shadows / Daemonic Mien",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.xw4BXgjJnF1oU839"
+},
+{
+"name": "Dissolution of Body and Mind - Dwarf",
+"formula": "1d100",
+"key": "corruption",
+"column": "dwarf",
+"folder": "Core Rulebook / Corruption & Mutation Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.Dr2lB55Ju6KYw4Oc"
+},
+{
+"name": "Dissolution of Body and Mind - Halfling",
+"formula": "1d100",
+"key": "corruption",
+"column": "halfling",
+"folder": "Core Rulebook / Corruption & Mutation Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.JyxIbzfh2pn7DLhh"
+},
+{
+"name": "Dissolution of Body and Mind - High Elf",
+"formula": "1d100",
+"key": "corruption",
+"column": "helf",
+"folder": "Core Rulebook / Corruption & Mutation Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.RzL4vZhqGBT8vzvM"
+},
+{
+"name": "Dissolution of Body and Mind - Human",
+"formula": "1d100",
+"key": "corruption",
+"column": "human",
+"folder": "Core Rulebook / Corruption & Mutation Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.tv5GR764IfuVfGtE"
+},
+{
+"name": "Dissolution of Body and Mind - Wood Elf",
+"formula": "1d100",
+"key": "corruption",
+"column": "welf",
+"folder": "Core Rulebook / Corruption & Mutation Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.jfs4FXVTtWSjA6Or"
+},
+{
+"name": "Distinguishing Features - Dwarf",
+"formula": "1d100",
+"key": "features",
+"column": "dwarf",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Children of Grungni",
+"flags": [],
+"source": ""
+},
+{
+"name": "Dooming",
+"formula": "1d100",
+"key": "doom",
+"column": null,
+"folder": "Core Rulebook / GM Booklet",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.led1vSPKcqMpS6jp"
+},
+{
+"name": "Dooming (Alternate)",
+"formula": "1d100",
+"key": "doom",
+"column": "",
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Drive Failure",
+"formula": "1d10",
+"key": "drive-failure",
+"column": "",
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Dwarf Forenames (Female)",
+"formula": "1d1000",
+"key": "name",
+"column": "dwarf-female",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Children of Grungni",
+"flags": [],
+"source": ""
+},
+{
+"name": "Dwarf Forenames (Male)",
+"formula": "1d1000",
+"key": "name",
+"column": "dwarf-male",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Children of Grungni",
+"flags": [],
+"source": ""
+},
+{
+"name": "Events Table",
+"formula": "1d100",
+"key": "event",
+"column": "",
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Expanded Mental Mutations - Khorne",
+"formula": "1d100",
+"key": "mutatemental",
+"column": "Khorne",
+"folder": "Enemy in Shadows / Mental",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Expanded Mental Mutations - Nurgle",
+"formula": "1d100",
+"key": "mutatemental",
+"column": "Nurgle",
+"folder": "Enemy in Shadows / Mental",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Expanded Mental Mutations - Slaanesh",
+"formula": "1d100",
+"key": "mutatemental",
+"column": "Slaanesh",
+"folder": "Enemy in Shadows / Mental",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Expanded Mental Mutations - Tzeentch",
+"formula": "1d100",
+"key": "mutatemental",
+"column": "Tzeentch",
+"folder": "Enemy in Shadows / Mental",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Expanded Mental Mutations - Undivided",
+"formula": "1d100",
+"key": "mutatemental",
+"column": "Undivided",
+"folder": "Enemy in Shadows / Mental",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Expanded Physical Mutations - Khorne",
+"formula": "1d100",
+"key": "mutatephys",
+"column": "Khorne",
+"folder": "Enemy in Shadows / Physical",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Expanded Physical Mutations - Nurgle",
+"formula": "1d100",
+"key": "mutatephys",
+"column": "Nurgle",
+"folder": "Enemy in Shadows / Physical",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Expanded Physical Mutations - Slaanesh",
+"formula": "1d100",
+"key": "mutatephys",
+"column": "Slaanesh",
+"folder": "Enemy in Shadows / Physical",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Expanded Physical Mutations - Tzeentch",
+"formula": "1d100",
+"key": "mutatephys",
+"column": "Tzeentch",
+"folder": "Enemy in Shadows / Physical",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Expanded Physical Mutations - Undivided",
+"formula": "1d100",
+"key": "mutatephys",
+"column": "Undivided",
+"folder": "Enemy in Shadows / Physical",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Eye Colour - Dwarf",
+"formula": "1d100",
+"key": "eyes",
+"column": "dwarf",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Children of Grungni",
+"flags": [],
+"source": ""
+},
+{
+"name": "Eye Colour - Dwarf",
+"formula": "2d10",
+"key": "eyes",
+"column": "dwarf",
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.usXLpt05tZg7PhVL"
+},
+{
+"name": "Eye Colour - Halfling",
+"formula": "2d10",
+"key": "eyes",
+"column": "halfling",
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.W7CkVHr34dSi7QeH"
+},
+{
+"name": "Eye Colour - High Elf",
+"formula": "2d10",
+"key": "eyes",
+"column": "helf",
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.kCQgOdJM75fWwLm3"
+},
+{
+"name": "Eye Colour - Human",
+"formula": "2d10",
+"key": "eyes",
+"column": "human",
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "RollTable.blUUlcr8Jp4mvZAz"
+},
+{
+"name": "Eye Colour - Wood Elf",
+"formula": "2d10",
+"key": "eyes",
+"column": "welf",
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.ovsFYzUj4bUbVlLJ"
+},
+{
+"name": "Familiar Personality - Aqshy",
+"formula": "1d10",
+"key": "familiar-personality",
+"column": "aqshy",
+"folder": "Winds of Magic / Familiar Personality",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Familiar Personality - Azyr",
+"formula": "1d10",
+"key": "familiar-personality",
+"column": "azyr",
+"folder": "Winds of Magic / Familiar Personality",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Familiar Personality - Chamon",
+"formula": "1d10",
+"key": "familiar-personality",
+"column": "chamon",
+"folder": "Winds of Magic / Familiar Personality",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Familiar Personality - Ghur",
+"formula": "1d10",
+"key": "familiar-personality",
+"column": "ghur",
+"folder": "Winds of Magic / Familiar Personality",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Familiar Personality - Ghyran",
+"formula": "1d10",
+"key": "familiar-personality",
+"column": "ghyran",
+"folder": "Winds of Magic / Familiar Personality",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Familiar Personality - Hysh",
+"formula": "1d10",
+"key": "familiar-personality",
+"column": "hysh",
+"folder": "Winds of Magic / Familiar Personality",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Familiar Personality - Shyish",
+"formula": "1d10",
+"key": "familiar-personality",
+"column": "shyish",
+"folder": "Winds of Magic / Familiar Personality",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Familiar Personality - Ulgu",
+"formula": "1d10",
+"key": "familiar-personality",
+"column": "ulgu",
+"folder": "Winds of Magic / Familiar Personality",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Fire Intensity",
+"formula": "1d10",
+"key": "fire-intensity",
+"column": "",
+"folder": "Sea of Claws",
+"flags": [],
+"source": ""
+},
+{
+"name": "Fixations",
+"formula": "2d10",
+"key": "fixations",
+"column": null,
+"folder": "Enemy in Shadows / Enemy In Shadows",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.2FMjitsYqRS8rtxK"
+},
+{
+"name": "Grimoire Miscast Table",
+"formula": "1d100",
+"key": "grimoire-miscast",
+"column": "",
+"folder": "Winds of Magic / Miscast",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Gunpowder Fumble Table (Moo)",
+"formula": "1d100",
+"key": "gunfumble",
+"column": "",
+"folder": "Core Rulebook / Moo's Homebrew",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Gut Magic Miscast Table",
+"formula": "1d100",
+"key": "gutmiscast",
+"column": "",
+"folder": "Tribes & Tribulations",
+"flags": [],
+"source": ""
+},
+{
+"name": "Hair Colour - Dwarf",
+"formula": "2d10",
+"key": "hair",
+"column": "dwarf",
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.i4MGrapdsl4adppz"
+},
+{
+"name": "Hair Colour - Dwarf",
+"formula": "1d100",
+"key": "hair",
+"column": "dwarf",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Children of Grungni",
+"flags": [],
+"source": ""
+},
+{
+"name": "Hair Colour - Halfling",
+"formula": "2d10",
+"key": "hair",
+"column": "halfling",
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.926ggfaoK3lFcsHe"
+},
+{
+"name": "Hair Colour - High Elf",
+"formula": "2d10",
+"key": "hair",
+"column": "helf",
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.rLqbkZtr3az6EFiz"
+},
+{
+"name": "Hair Colour - Human",
+"formula": "2d10",
+"key": "hair",
+"column": "human",
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.5DrR1sTIBLa3vUBX"
+},
+{
+"name": "Hair Colour - Wood Elf",
+"formula": "2d10",
+"key": "hair",
+"column": "welf",
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.boJ7tb1ePWEbrr1C"
+},
+{
+"name": "Harmful Encounters",
+"formula": "1d100",
+"key": "harmfulenc",
+"column": "",
+"folder": "Enemy in Shadows / Encounters",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Head Critical Wounds (Up In Arms)",
+"formula": "1d100",
+"key": "crithead",
+"column": "",
+"folder": "Up In Arms / Criticals",
+"flags": [],
+"source": "RollTable.qNLaEddW9poR1fMy"
+},
+{
+"name": "Hireling Templates",
+"formula": "1d100",
+"key": "hireling-templates",
+"column": "",
+"folder": "Up In Arms / Hireling",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": "RollTable.v0OxdvLz4iAzwlDR"
+},
+{
+"name": "Hit Location",
+"formula": "1d100",
+"key": "hitloc",
+"column": null,
+"folder": "Core Rulebook / Hit Location",
+"flags": [
+"undefined",
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "RollTable.zRpXGjimt56taWH8"
+},
+{
+"name": "Hit Location - Boat with Oars and Sails",
+"formula": "1d100",
+"key": "boat-with-oars-and-sails",
+"column": "",
+"folder": "Sea of Claws / Hit Location",
+"flags": [],
+"source": ""
+},
+{
+"name": "Hit Location - Quadruped",
+"formula": "1d100",
+"key": "quadruped",
+"column": null,
+"folder": "Enemy in Shadows / Enemy In Shadows",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "RollTable.CDKkq67DcUSY399E"
+},
+{
+"name": "Hit Location - Quadruped",
+"formula": "1d100",
+"key": "quadruped",
+"column": "",
+"folder": "Up In Arms",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": ""
+},
+{
+"name": "Hit Location - Rowing Boat",
+"formula": "1d100",
+"key": "rowingboat",
+"column": "",
+"folder": "Sea of Claws / Hit Location",
+"flags": [],
+"source": ""
+},
+{
+"name": "Hit Location - Sailing Boat",
+"formula": "1d100",
+"key": "sailingboat",
+"column": "",
+"folder": "Sea of Claws / Hit Location",
+"flags": [],
+"source": ""
+},
+{
+"name": "Hit Location - Snake",
+"formula": "1d100",
+"key": "snake",
+"column": null,
+"folder": "Core Rulebook / Hit Location",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "RollTable.YWzuhQN0d9orIm2h"
+},
+{
+"name": "Hit Location - Spider",
+"formula": "1d100",
+"key": "spider",
+"column": null,
+"folder": "Core Rulebook / Hit Location",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "RollTable.bF4KEpOxadDG0wS7"
+},
+{
+"name": "How Do I Know You Again?",
+"formula": "1d100",
+"key": "howdoiknowyou",
+"column": "",
+"folder": "Core Rulebook / GM Booklet",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "I Need A Job! - What",
+"formula": "1d100",
+"key": "job",
+"column": "What",
+"folder": "Core Rulebook / GM Booklet",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.InqkdaiCQ98h7Ddl"
+},
+{
+"name": "I Need A Job! - Who",
+"formula": "1d100",
+"key": "job",
+"column": "Who",
+"folder": "Core Rulebook / GM Booklet",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.amwtR5qoZjUHKpg2"
+},
+{
+"name": "I Need A Job! - Why",
+"formula": "1d100",
+"key": "job",
+"column": "Why",
+"folder": "Core Rulebook / GM Booklet",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.GuA31ySX6a0rOVt2"
+},
+{
+"name": "Instability Risk: Average and Large Creatures",
+"formula": "1d100",
+"key": "instability",
+"column": "average-large",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground / Risk of Instability",
+"flags": [],
+"source": ""
+},
+{
+"name": "Instability Risk: Blackpowder Weapons",
+"formula": "1d100",
+"key": "instability",
+"column": "blackpowder",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground / Risk of Instability",
+"flags": [],
+"source": ""
+},
+{
+"name": "Instability Risk: Blast Attacks",
+"formula": "1d100",
+"key": "instability",
+"column": "blast",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground / Risk of Instability",
+"flags": [],
+"source": ""
+},
+{
+"name": "Instability Risk: Crewed Weapons",
+"formula": "1d100",
+"key": "instability",
+"column": "crewed",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground / Risk of Instability",
+"flags": [],
+"source": ""
+},
+{
+"name": "Instability Risk: Earthquake",
+"formula": "1d100",
+"key": "instability",
+"column": "earthquake",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground / Risk of Instability",
+"flags": [],
+"source": ""
+},
+{
+"name": "Instability Risk: Enormous and Monstrous Creatures",
+"formula": "1d100",
+"key": "instability",
+"column": "enormous-monstrous",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground / Risk of Instability",
+"flags": [],
+"source": ""
+},
+{
+"name": "Instability Risk: Minor Tremor",
+"formula": "1d100",
+"key": "instability",
+"column": "tremor",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground / Risk of Instability",
+"flags": [],
+"source": ""
+},
+{
+"name": "Job Generator - Location",
+"formula": "1d100",
+"key": "job-uia",
+"column": "location",
+"folder": "Up In Arms / Job",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": "RollTable.jUFAj5Ce88f7IGey"
+},
+{
+"name": "Job Generator - Objective",
+"formula": "1d100",
+"key": "job-uia",
+"column": "objective",
+"folder": "Up In Arms / Job",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": "RollTable.SSfxDDBlUvBjmmvB"
+},
+{
+"name": "Job Generator - Personality",
+"formula": "1d100",
+"key": "job-uia",
+"column": "personality",
+"folder": "Up In Arms / Job",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": "RollTable.SURXldLLnQ8Fg9Ko"
+},
+{
+"name": "Karak Events",
+"formula": "1d100",
+"key": "karak-events",
+"column": "undefined",
+"folder": "Dwarf Bundle / Lords of Stone and Steel",
+"flags": [],
+"source": ""
+},
+{
+"name": "Leg Critical Wounds (Up In Arms)",
+"formula": "1d100",
+"key": "critleg",
+"column": "",
+"folder": "Up In Arms / Criticals",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": "RollTable.U5d5cHQ5gCRHkJXL"
+},
+{
+"name": "Magical Flux",
+"formula": "1d10",
+"key": "magical-flux",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Major Miscast Table",
+"formula": "1d100",
+"key": "majormis",
+"column": "",
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Major Miscast Table (Moo)",
+"formula": "1d100",
+"key": "majormis",
+"column": "",
+"folder": "Core Rulebook / Moo's Homebrew",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Major Miscast Table (Winds of Magic)",
+"formula": "1d100",
+"key": "majormis",
+"column": "",
+"folder": "Winds of Magic / Miscast",
+"flags": [
+"wfrp4e-wom"
+],
+"source": "RollTable.GLUmYTuEmgdvDXJQ"
+},
+{
+"name": "Manann’s Mood Made Meaningless?",
+"formula": "1d10",
+"key": "manann-mood-made-meaningless",
+"column": "",
+"folder": "Sea of Claws",
+"flags": [],
+"source": ""
+},
+{
+"name": "Mental Corruption",
+"formula": "1d100",
+"key": "mutatemental",
+"column": null,
+"folder": "Core Rulebook / Corruption & Mutation Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.5HKnpyOk4XDPdZ7V"
+},
+{
+"name": "Middenball Random Events",
+"formula": "1d100",
+"key": "middenballevents",
+"column": null,
+"folder": "Middenheim: City of the White Wolf",
+"flags": [
+"undefined",
+"wfrp4e-middenheim"
+],
+"source": "RollTable.nr5aQIrRC2t814l6"
+},
+{
+"name": "Minor Miscast Table",
+"formula": "1d100",
+"key": "minormis",
+"column": null,
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.iPVwX0ul6lHVbKSX"
+},
+{
+"name": "Minor Miscast Table (Moo)",
+"formula": "1d100",
+"key": "minormis",
+"column": null,
+"folder": "Core Rulebook / Moo's Homebrew",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "RollTable.xPenaTMFvD4BVEeK"
+},
+{
+"name": "Minor Miscast Table (Winds of Magic)",
+"formula": "1d100",
+"key": "minormis",
+"column": "",
+"folder": "Winds of Magic / Miscast",
+"flags": [],
+"source": ""
+},
+{
+"name": "Necromantic Corruption Effects",
+"formula": "1d100",
+"key": "necromantic-corruption",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Norse Class and Career Table",
+"formula": "1d100",
+"key": "career",
+"column": "human-norse",
+"folder": "Sea of Claws",
+"flags": [],
+"source": ""
+},
+{
+"name": "Oops! Table",
+"formula": "1d100",
+"key": "oops",
+"column": null,
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.MWkeER1iuwAJASNo"
+},
+{
+"name": "Optional Encounters (Major Sewer)",
+"formula": "1d100",
+"key": "optional-encounters-major-sewer",
+"column": "",
+"folder": "Enemy in Shadows / Adventure",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Optional Encounters (Minor Sewer)",
+"formula": "1d100",
+"key": "optional-encounters-minor-sewer",
+"column": "",
+"folder": "Enemy in Shadows / Adventure",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Optional Encounters (Schaffenfest)",
+"formula": "1d100",
+"key": "optional-encounters-schaffenfest",
+"column": "",
+"folder": "Enemy in Shadows / Adventure",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Orc and Goblin Animosity",
+"formula": "1d10",
+"key": "orc-goblin-animosity",
+"column": "",
+"folder": "Tribes & Tribulations",
+"flags": [],
+"source": ""
+},
+{
+"name": "Orc and Goblin Nemesis Traits — Ambition",
+"formula": "1d10",
+"key": "orc-goblin-nemesis-traits",
+"column": "ambition",
+"folder": "Tribes & Tribulations",
+"flags": [],
+"source": ""
+},
+{
+"name": "Orc and Goblin Nemesis Traits — Brutality",
+"formula": "1d10",
+"key": "orc-goblin-nemesis-traits",
+"column": "brutality",
+"folder": "Tribes & Tribulations",
+"flags": [],
+"source": ""
+},
+{
+"name": "Orc and Goblin Nemesis Traits — Cunning",
+"formula": "1d10",
+"key": "orc-goblin-nemesis-traits",
+"column": "cunning",
+"folder": "Tribes & Tribulations",
+"flags": [],
+"source": ""
+},
+{
+"name": "Personality Quirks",
+"formula": "1d100",
+"key": "personality-quirks",
+"column": "",
+"folder": "Up In Arms / Hireling",
+"flags": [],
+"source": ""
+},
+{
+"name": "Physical Mutation",
+"formula": "1d100",
+"key": "mutatephys",
+"column": null,
+"folder": "Core Rulebook / Corruption & Mutation Tables",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.YQ5XdjikeSiwo8fn"
+},
+{
+"name": "Physical Quirks",
+"formula": "1d100",
+"key": "physical-quirks",
+"column": "",
+"folder": "Up In Arms / Hireling",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": "RollTable.Wa9WKuv28FlrQmcw"
+},
+{
+"name": "Place of Origin",
+"formula": "1d100",
+"key": "origin",
+"column": "dwarf",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Children of Grungni",
+"flags": [],
+"source": ""
+},
+{
+"name": "Port Stay Events",
+"formula": "2d10",
+"key": "port-stay-events",
+"column": "",
+"folder": "Sea of Claws / Events at Sea",
+"flags": [],
+"source": ""
+},
+{
+"name": "Positive Encounters",
+"formula": "1d100",
+"key": "positiveenc",
+"column": null,
+"folder": "Enemy in Shadows / Encounters",
+"flags": [
+"wfrp4e-eis"
+],
+"source": "Compendium.wfrp4e-eis.tables.mt2SIbr47G5S7YlZ"
+},
+{
+"name": "Potion Spoilage Effects - Extreme",
+"formula": "1d100",
+"key": "potion-spoilage",
+"column": "extreme",
+"folder": "Winds of Magic / Potion Spoilage",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Potion Spoilage Effects - Major",
+"formula": "1d100",
+"key": "potion-spoilage",
+"column": "major",
+"folder": "Winds of Magic / Potion Spoilage",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Potion Spoilage Effects - Minor",
+"formula": "1d100",
+"key": "potion-spoilage",
+"column": "minor",
+"folder": "Winds of Magic / Potion Spoilage",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Potion Spoilage Effects - Moderate",
+"formula": "1d100",
+"key": "potion-spoilage",
+"column": "moderate",
+"folder": "Winds of Magic / Potion Spoilage",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Quick Voyage",
+"formula": "d10",
+"key": "quick-voyage",
+"column": "",
+"folder": "Sea of Claws",
+"flags": [],
+"source": ""
+},
+{
+"name": "Random Caster",
+"formula": "1d100",
+"key": "random-caster",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": "RollTable.uBhwHjKEbLJJzf9J"
+},
+{
+"name": "Random Grimoire - Characteristic 1",
+"formula": "1d100",
+"key": "random-grimoire",
+"column": "characteristic1",
+"folder": "Winds of Magic / Grimoire",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Random Grimoire - Characteristic 2",
+"formula": "1d100",
+"key": "random-grimoire",
+"column": "characteristic2",
+"folder": "Winds of Magic / Grimoire",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Random Grimoire - Lore",
+"formula": "1d100",
+"key": "random-grimoire",
+"column": "lore",
+"folder": "Winds of Magic / Grimoire",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Random Grimoire - Max CN",
+"formula": "1d100",
+"key": "random-grimoire",
+"column": "cn",
+"folder": "Winds of Magic / Grimoire",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Random Grimoire - Spells",
+"formula": "1d100",
+"key": "random-grimoire",
+"column": "spells",
+"folder": "Winds of Magic / Grimoire",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Random Grimoire - Type",
+"formula": "1d100",
+"key": "random-grimoire",
+"column": "type",
+"folder": "Winds of Magic / Grimoire",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Reckoning Table",
+"formula": "1d10",
+"key": "reckoning",
+"column": "undefined",
+"folder": "Dwarf Bundle / Lords of Stone and Steel",
+"flags": [],
+"source": ""
+},
+{
+"name": "Riding Mishaps",
+"formula": "1d100",
+"key": "ridingmishap",
+"column": "",
+"folder": "Enemy in Shadows / Mishaps",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Rogue Idol Reaction Table",
+"formula": "1d10",
+"key": "rogue-idol",
+"column": "undefined",
+"folder": "Dwarf Bundle / Lords of Stone and Steel",
+"flags": [],
+"source": ""
+},
+{
+"name": "Runic Flaws Table",
+"formula": "1d10",
+"key": "runic-flaws",
+"column": "undefined",
+"folder": "Dwarf Bundle / Dwarf Players Guide",
+"flags": [],
+"source": "RollTable.EPOJhJPs1Cm6wcac"
+},
+{
+"name": "Salvo Misfire",
+"formula": "d10",
+"key": "salvo-misfire",
+"column": "",
+"folder": "Up In Arms",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": ""
+},
+{
+"name": "Scroll - Lore",
+"formula": "1d100",
+"key": "scroll",
+"column": "lore",
+"folder": "Winds of Magic / Scroll",
+"flags": [
+"wfrp4e-archives2",
+"wfrp4e-wom"
+],
+"source": "Compendium.wfrp4e-archives2.tables.VpkMQq6lIszPYAYf"
+},
+{
+"name": "Scroll - Max CN",
+"formula": "1d100",
+"key": "scroll",
+"column": "cn",
+"folder": "Winds of Magic / Scroll",
+"flags": [
+"wfrp4e-archives2",
+"wfrp4e-wom"
+],
+"source": "Compendium.wfrp4e-archives2.tables.UbzjTjV7WnuVz0Pf"
+},
+{
+"name": "Sea of Claws Weather - Precipitation",
+"formula": "1d10",
+"key": "sea-of-claws-weather",
+"column": "precipitation",
+"folder": "Sea of Claws / Sea of Claws Weather",
+"flags": [],
+"source": ""
+},
+{
+"name": "Sea of Claws Weather - Temperature",
+"formula": "1d10",
+"key": "sea-of-claws-weather",
+"column": "temperature",
+"folder": "Sea of Claws / Sea of Claws Weather",
+"flags": [],
+"source": ""
+},
+{
+"name": "Sea of Claws Weather - Visibility",
+"formula": "1d10",
+"key": "sea-of-claws-weather",
+"column": "visibility",
+"folder": "Sea of Claws / Sea of Claws Weather",
+"flags": [],
+"source": ""
+},
+{
+"name": "Sea of Claws Weather - Winds",
+"formula": "1d10",
+"key": "sea-of-claws-weather",
+"column": "winds",
+"folder": "Sea of Claws / Sea of Claws Weather",
+"flags": [],
+"source": ""
+},
+{
+"name": "Seafarer Career - Dwarf",
+"formula": "1d100",
+"key": "seafarer",
+"column": "dwarf",
+"folder": "Sea of Claws / Seafarers Class",
+"flags": [],
+"source": ""
+},
+{
+"name": "Seafarer Career - Halfling",
+"formula": "1d100",
+"key": "seafarer",
+"column": "halfling",
+"folder": "Sea of Claws / Seafarers Class",
+"flags": [],
+"source": ""
+},
+{
+"name": "Seafarer Career - High Elf",
+"formula": "1d100",
+"key": "seafarer",
+"column": "helf",
+"folder": "Sea of Claws / Seafarers Class",
+"flags": [],
+"source": ""
+},
+{
+"name": "Seafarer Career - Human",
+"formula": "1d100",
+"key": "seafarer",
+"column": "human",
+"folder": "Sea of Claws / Seafarers Class",
+"flags": [],
+"source": ""
+},
+{
+"name": "Seafarer Career - Wood Elf",
+"formula": "1d100",
+"key": "seafarer",
+"column": "welf",
+"folder": "Sea of Claws / Seafarers Class",
+"flags": [],
+"source": ""
+},
+{
+"name": "Sensory Loss",
+"formula": "1d10",
+"key": "sensory-loss",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Shipboard Events",
+"formula": "d100",
+"key": "shipboard-events",
+"column": "",
+"folder": "Sea of Claws / Events at Sea",
+"flags": [],
+"source": ""
+},
+{
+"name": "Species",
+"formula": "1d100",
+"key": "species",
+"column": null,
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.FM6ASUoNX21MHuWa"
+},
+{
+"name": "Spell Syphon",
+"formula": "1d10",
+"key": "spell-syphon",
+"column": "",
+"folder": "Winds of Magic / Other",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Steam Malfunction",
+"formula": "1d100",
+"key": "steam-malfunction",
+"column": "",
+"folder": "Sea of Claws",
+"flags": [],
+"source": ""
+},
+{
+"name": "Stinking Drunk",
+"formula": "1d10",
+"key": "stinking-drunk",
+"column": "",
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "Structure Critical Damage",
+"formula": "1d100",
+"key": "critical-structure",
+"column": "",
+"folder": "Up In Arms / Criticals",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": "RollTable.QKgYkElhihBHTTfh"
+},
+{
+"name": "Symbols",
+"formula": "1d10",
+"key": "symbol",
+"column": "",
+"folder": "Winds of Magic / Symbol",
+"flags": [
+"wfrp4e-wom"
+],
+"source": "RollTable.41A2V7UZBRL1iXEo"
+},
+{
+"name": "Symbols (Reversed)",
+"formula": "1d10",
+"key": "symbol-reversed",
+"column": "",
+"folder": "Winds of Magic / Symbol",
+"flags": [
+"wfrp4e-wom"
+],
+"source": "RollTable.NyD5FOkL6ysD1485"
+},
+{
+"name": "Talents - Character Creation",
+"formula": "1d32",
+"key": "talents",
+"column": null,
+"folder": "Core Rulebook / Character Creation",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.FRkn5r1xM27CblfH"
+},
+{
+"name": "The Swirling Winds",
+"formula": "1d10",
+"key": "winds",
+"column": null,
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.cd4HUD1gqyDDRDDO"
+},
+{
+"name": "Torpedo Misfires",
+"formula": "1d100",
+"key": "torpedo",
+"column": "",
+"folder": "Dwarf Bundle / Dwarf Players Guide / Steel and Fire",
+"flags": [],
+"source": ""
+},
+{
+"name": "Travel Table",
+"formula": "1d10",
+"key": "travel",
+"column": null,
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": "Compendium.wfrp4e-core.tables.VWxRayAV77touQMT"
+},
+{
+"name": "Underground Tunnel Conditions (Dread Warrens)",
+"formula": "1d10",
+"key": "rogue-idol",
+"column": "undefined",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground / Underground Tunnel Conditions",
+"flags": [],
+"source": "RollTable.CmBHgw9gyS8fMOBU"
+},
+{
+"name": "Underground Tunnel Conditions (Dwarfen Frontier)",
+"formula": "1d10",
+"key": "rogue-idol",
+"column": "undefined",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground / Underground Tunnel Conditions",
+"flags": [],
+"source": "RollTable.CmBHgw9gyS8fMOBU"
+},
+{
+"name": "Underground Tunnel Conditions (Ungdrin Ankor)",
+"formula": "1d10",
+"key": "rogue-idol",
+"column": "undefined",
+"folder": "Dwarf Bundle / Lords of Stone and Steel / Adventuring Underground / Underground Tunnel Conditions",
+"flags": [],
+"source": ""
+},
+{
+"name": "Vehicle Mishaps",
+"formula": "1d100",
+"key": "vehiclemishap",
+"column": "",
+"folder": "Enemy in Shadows / Mishaps",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Vortex Movement Table - Abstract",
+"formula": "1d10",
+"key": "vortex",
+"column": "abstract",
+"folder": "Winds of Magic / Vortex",
+"flags": [
+"wfrp4e-wom"
+],
+"source": ""
+},
+{
+"name": "Vortex Movement Table - Map Based",
+"formula": "1d10",
+"key": "vortex",
+"column": "map",
+"folder": "Winds of Magic / Vortex",
+"flags": [
+"wfrp4e-wom"
+],
+"source": "RollTable.ZVwNSlXmg9KllolZ"
+},
+{
+"name": "Waaagh! Miscast Table",
+"formula": "1d100",
+"key": "waaagh-miscast",
+"column": "",
+"folder": "Tribes & Tribulations",
+"flags": [],
+"source": ""
+},
+{
+"name": "Weather Table - Autumn",
+"formula": "1d100",
+"key": "weather",
+"column": "Autumn",
+"folder": "Enemy in Shadows / Weather",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Weather Table - Spring",
+"formula": "1d100",
+"key": "weather",
+"column": "Spring",
+"folder": "Enemy in Shadows / Weather",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Weather Table - Summer",
+"formula": "1d100",
+"key": "weather",
+"column": "Summer",
+"folder": "Enemy in Shadows / Weather",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Weather Table - Winter",
+"formula": "1d100",
+"key": "weather",
+"column": "Winter",
+"folder": "Enemy in Shadows / Weather",
+"flags": [
+"wfrp4e-eis"
+],
+"source": ""
+},
+{
+"name": "Wind Direction",
+"formula": "1d10",
+"key": "wind-direction",
+"column": "",
+"folder": "Sea of Claws / Sea of Claws Weather",
+"flags": [],
+"source": ""
+},
+{
+"name": "Work Ethic",
+"formula": "1d100",
+"key": "work-ethic",
+"column": "",
+"folder": "Up In Arms / Hireling",
+"flags": [
+"wfrp4e-up-in-arms"
+],
+"source": "RollTable.yxphiHiwYkLfYpWG"
+},
+{
+"name": "Wrath of the Gods Table",
+"formula": "1d100 + (@Sin * 10)",
+"key": "wrath",
+"column": "",
+"folder": "Core Rulebook / Core Rulebook",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+},
+{
+"name": "You Find Yourself In A Tavern - What Happens Next?",
+"formula": "1d100",
+"key": "whathappensnext",
+"column": "",
+"folder": "Core Rulebook / GM Booklet",
+"flags": [
+"wfrp4e-core",
+"warhammer-lib"
+],
+"source": ""
+}
+]

@@ -12,6 +12,8 @@ gatekeeper should also".
 The review itself (every piece of both texts, covered or missing, and every table):
 https://claude.ai/artifact/FXpBdBzZywkR9zQiuzoByz
 Build: an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9). One build.
+Built 2026-12-03 (thread "Build the GM guide reread"): the world's 226 table names, read from its files that day, are
+`dm-kit/build-test/gm-guide-reread/world-tables.json`; the PC step is `test-gm-guide-reread.mjs` beside it.
 
 ## Goal
 
