@@ -24,6 +24,7 @@
 - Play style: three players, real rules, open dice, full lethality with fair warning; after Night of Blood is TABLED (don't re-ask). See dm-play-setup.md
 - DM MODEL (Dustin, 2026-11-18): campaign and sandbox DM on Sonnet 5.5, rules clerk on Haiku 5.5, for his usage limit.
 - Foundry "Claude" user (GM, blank password by his choice, don't re-ask) is how Claude works in Malus; NEVER use, store or raise Dustin's own GM password. See foundry-claude-gm-login.md
+- START FOUNDRY (Dustin 12-03): `node tools/start-foundry.mjs` launches Foundry and logs the Claude GM in; allow-listed; relogin PASSED, launch-from-closed owed. See start-foundry.md
 - PC: Foundry v14.370 on DESKTOP-OSK6B1M, data C:\Users\daldr\AppData\Local\FoundryVTT, Remote Control env env_01Nm7os6PWDnwa69S1u8dVUq.
 - System: WFRP4e 10.1.2 (stay on 4e), wfrp4e-core 8.0.1, world "Malus"; Group Advantage OFF; Sea of Claws and Imperial Zoo bought 11-19, later modules through tools/premium-module.mjs. See foundry-setup.md
 - Don't ask for screen control on the PC again (he declined once); a PC step's F5 is reload-gm.mjs (reload-gm-window.md). "Start the adventure" means build maps/setup, not narrate.
