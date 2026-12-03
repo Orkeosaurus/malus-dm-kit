@@ -1,6 +1,6 @@
 ---
 name: dm-start-reading
-description: What the DM reads when a conversation starts (measured 2026-12-03), the fix that keeps unstarted adventures' NPC cards out of its prompts, and the guide look-up question put to Dustin
+description: What the DM reads when a conversation starts (measured 2026-12-03) and the fix that keeps a waiting adventure's NPC cards out of its prompts (LIVE, PASSED 12-03)
 metadata:
   type: project
   modified: 2026-12-03T10:00:44.394Z
@@ -37,28 +37,9 @@ recall too; the sandbox holds nothing back; token looks and "People you've met" 
 and npcs/README.md say so. PC live check: `node dm-kit/build-test/npc-cards/in-play.mjs` (reads only, prints
 counts, never a name). With no state copy at all every pack counts as waiting, as for the scene notes.
 
-**GUIDE LOOK-UPS, DECIDED, brief READY (spec #89, `project-files/briefs/guide-lookups.md`, c896aa7). Don't
-re-ask any of it.** Dustin 2026-12-03 (ET): 5:02 AM card "Move rare sections to look-ups" (replaces his
-2026-11-19 "no" to slimming the guide, [[roadmap-answers]]); 5:11 AM "recc" to all six questions; 5:11 AM "what
-about more targetted lookups".
-1. Moves: how-to needed less than once in most hours of play (session start and end, recaps, hirelings and
-   wages, making papers, lights, music, travel-map handling, map maker extras, rare helper actions, premium
-   modules list), about 57 KB of 204 KB.
-2. Never moves: Rule Zero, how the DM talks, every rule of the game, rolls, fights, NPCs, whispers, the
-   campaign's section.
-3. Code brings a look-up at the moment wherever it can tell; the DM opens the rest from a list in the guide.
-4. Proof: about twelve sandbox situations, run once on the new guide.
-5. A cloud test fails when the guide passes 150 KB.
-6. Queue: NEXT after adventure loader Build 2.
-7. Targeted (MY READING of his words, told to him, not confirmed): short parts (a file of 3 KB at most per
-   moment, `dm-kit/guide/<subject>/`, `parts.json`), three kinds: tied to an event (rides on the event's line),
-   tied to a tool (the helper's answer carries it), opened by the DM from the list.
-Two builds (my choice, told to him): Build 1 parts + list + events (guide, bridge); Build 2 helper answers
-(dm-helper.js, scene-maker.js), a guessed 15 to 20 KB more. The fight and roll desks' cut lines do not move.
-Cost rule behind it: text the DM opens itself costs an extra request and then stays in the conversation, so
-only what most conversations never need moves, as short as the moment allows, brought by code where it can.
+Its sequel, the guide look-ups design (spec #89): [[guide-lookups-design]].
 
-Related: [[dm-usage]], [[dm-usage-next-cuts]], [[adventure-loader-build]], [[build-queue]]
+Related: [[dm-usage]], [[dm-usage-next-cuts]], [[adventure-loader-build]]
 
 **Status: the card fix is LIVE, PC step PASSED 2026-12-03 (tested at 11992ba, holding 832c06a):** game off, sync
 green, deploy clean, bridge restarted (new pid answers, both conversations answer), 993 panel tests OK on the
