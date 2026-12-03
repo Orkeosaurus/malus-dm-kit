@@ -10,3 +10,4 @@
 - [Video-drop install](video-drop-install.md) — video-findings builds, fixes 1-3, rehearsals r3/r4, repo 24e9fb9; open condition-toggle bug
 - [Dungeon maker install](dungeon-maker-install.md) — make/light/theme built + tested 18 Nov (27f0257); oddities; CLAUDE.md text not applied (refused)
 - [Dungeon art survey](dungeon-survey.md) — 18 Nov cave/dungeon art survey + probes; FA free fetch (5,248 files, 376 MB, fa-fetch-dungeon.py); no free snow
+- [Square grid #83 PC step](square-grid-pc-step.md) — passed 2026-12-03Z: 79 battle maps squared (undo flag), 23 tokens moved; checks 7-11 passed at 165dc52; test scenes binned
