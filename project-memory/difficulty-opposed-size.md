@@ -3,7 +3,7 @@ name: difficulty-opposed-size
 description: Test difficulty (Core p. 153), Combat Difficulty (p. 161), Opposed Tests, Size (pp. 162, 341) and doubles on every test (p. 152, ON 11-28) in the DM's rules; found, changed, tested
 metadata:
   type: project
-  modified: 2026-12-02T00:05:05.956Z
+  modified: 2026-12-03T09:45:00.000Z
 ---
 
 Dustin 2026-11-28 pasted the Difficulty Table, then asked about size, the combat table, the gatekeeper's
@@ -26,9 +26,8 @@ Foundry digest fixed; sandbox card "size" line.
 **Doubles on every test ON** (Dustin's card pick, 2026-11-28, "Yes, the book's optional rule"; don't
 re-ask): table-rules.md, CLAUDE.md Core loop; world setting `wfrp4e.criticalsFumblesOnAllTests` switched
 ON by `dm-kit/build-test/difficulty/crits-all-tests.mjs` (backup malus-20261128-103100; `--undo` off);
-offers.js doubleOf + panel.js describe add "Critical!"/"Fumble!" (154631c). PASSED except the live
-describe line on the hidden login (ran old module files): owed, `crits-all-tests.mjs --check` after its
-next reload.
+offers.js doubleOf + panel.js describe add "Critical!"/"Fumble!" (154631c). All PASSED; the live line
+too on 12-03 (`crits-all-tests.mjs --check`, 7 PASS).
 
 **Rolls the DM did not call (Dustin 11-28: "gatekeeper is probably going to have to help set difficulty or ask
 the dm"; answered: the gatekeeper already sends every in-character line to the DM, Haiku never sees the scene).**
@@ -37,8 +36,8 @@ Gap: a sheet roll before the DM asks (Foundry sets Challenging) or a difficulty 
 <difficulty>: ...` line, target and SL move by the difference; never a reroll; nothing fits: unused, ask what the PC
 does); offers.js READ_AT + panel.js guessTests make no button from such a reply; players' guide line. Sandbox
 roll desk already answers unasked rolls with Table help. PC step 12-02: file checks and DM turns h, i, j PASSED
-(Foundry was shut). OWED at the next Start Malus (no player in): sync's macro deploy was "Deploy owed", then
-`reload-gm.mjs --if-stale`, `crits-all-tests.mjs --check`, `players-guide/test-guide.mjs`.
+(Foundry was shut); the Foundry checks PASSED 12-03 at a54f3a0 (deploy clean, Gamemaster window current,
+guide journal carries the new roll paragraph, 16 PASS). Nothing owed. Dustin "ok" 12-03.
 
 **Build test:** `node dm-kit/build-test/difficulty/test-difficulty.mjs` (`--no-turn` cloud; DM turns a-j,
 `--only <letter>`); all ten passed. Don't rerun needlessly.
