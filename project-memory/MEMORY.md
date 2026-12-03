@@ -13,6 +13,7 @@
 - STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; PC-vs-PC by the normal rules, no permission asked. See pc-vs-pc.md
 - STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
 - STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm". See map-maker-design.md
+- DM READS ONLY WHAT'S RELEVANT (Dustin 12-03): "it shouldnt be reading stuff thats irrelevant"; no loading every adventure at start.
 - REGION TRAVEL: spec #20; Builds 1, 2 LIVE. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
 - TOKEN ART: a token changes "the second they are not strangers anymore"; spec #22 LIVE; no question marks (#42) LIVE. See token-art-known-design.md, token-art-known-build.md, no-question-marks.md
 - MAPS HAVE A SQUARE GRID, 2 yards a square (Dustin 11-28, replaces the gridless rule of 11-12); journey maps, town maps and the GM screen stay gridless. LIVE 12-03, PASSED (879cbe9..165dc52): 79 maps squared, undo per scene; spec #83. See square-grid-design.md
@@ -50,6 +51,7 @@
 - CAMPAIGN MEMORY: GitHub map #3; #8 CLOSED; frontier #9, #10, #12. See campaign-memory-design.md
 - WORLD CLI: LIVE; builds never delete, they bin; NPCs only from a stat block. See world-cli-design.md
 - GM SCREEN (don't re-ask) LIVE: gm-screen.md. PRIVATE WHISPERS fix LIVE: private-whispers.md
+- DM START READING + GUIDE LOOK-UPS (Dustin 12-03, card: "Move rare sections to look-ups", replaces his 11-19 no to slimming; don't re-ask): the DM reads no adventure at start; a waiting adventure's NPC cards stay out of its prompts (832c06a); guide look-ups being designed. See dm-start-reading.md
 - DM USAGE: #31, #32, #34, #35 live; gatekeeper ON IN THE CAMPAIGN 11-23; fight desk #33 sandbox only until Dustin plays one fight. See dm-usage.md, fight-desk-build.md, fights-by-code-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
 - DM IN NORMAL CHAT (don't re-ask): spec #25; B3, B1 LIVE; B2 building. See dm-in-chat-design.md, dm-in-chat-build.md
 - SESSION OPENING (don't re-ask): #27 LIVE; theme = Barry Lyndon Sarabande, his "yes" 11-24. See session-opening-design.md, session-opening-build.md
@@ -77,5 +79,6 @@
 - FALLEN TO CHAOS #82: a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183). See fallen-pc-design.md, fallen-pc-facts.md
 - ENGAGED STATUS #85: icon by code, no bow shots while Engaged, outnumbering by code. See engaged-status-design.md
 - ADVANTAGE TOKENS ON THE MAP #86: chips over each fighter, a `> Do: advantage` line, no typing it in. See advantage-tokens-design.md
+- ROUTINE BLOWS BY CODE #88 (Dustin 12-03, all 5 recc): queued LAST, after #86; brief in briefs/.
 - GM GUIDE REREAD #87: LIVE 12-03, PC step PASSED (5c22048..0ccc848); DM Helper `table` action, tables index, delve and sea voyage procedures. See gm-guide-reread.md, world-roll-tables.md
 - PLAYERS' GUIDE (11-28): dm-kit/players-guide.md + "Players' guide" journal kept from it by code (edit the file, never the journal); LIVE, PASSED 11-28. See players-guide.md

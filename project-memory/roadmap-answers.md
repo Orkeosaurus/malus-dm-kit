@@ -10,7 +10,7 @@ ROADMAP (2026-11-19, thread "Make a full project roadmap"): project-files/roadma
 DUSTIN'S ANSWERS 2026-11-19 ("1. No. 3. No 2. Yes. 4. Yes"; don't re-ask):
 1. NO feature freeze before the first real session; new features go ahead when he asks.
 2. YES do the two small video-findings fixes (--disallowedTools Bash in bridge.py; guide note on the Condition bug) in the first fix thread that touches those files.
-3. NO to slimming the DM guide (102 KB); do not propose it again unless he asks.
+3. NO to slimming the DM guide (102 KB). CHANGED by him 2026-12-03 (guide 204 KB): rarely needed sections move to look-up files, see [[dm-start-reading]].
 4. YES Miri's bow is settled in session zero with Sable.
 
 ROADMAP PAGE (2026-11-26, thread "Build a roadmap page", Dustin: "build a roadmap artifact"): a private, read-only

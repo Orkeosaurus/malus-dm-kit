@@ -30,7 +30,7 @@ turns, ~50 Haiku desk turns, two Sonnet judge calls).
 its guide uses, as for the desk (estimate: about half of every DM turn; measure first with two short
 Sonnet calls, as desk-start.mjs did); (2) status straight into the DM's prompt; (3) roll results,
 quiet nudges, alerts on Haiku. Also: campaign gate on and campaign fight desk are his switches.
-Guide slimming stays off the table ([[roadmap-answers]]). Design work: a Fable design thread.
+Guide slimming was off the table then; Dustin changed that 2026-12-03 ([[dm-start-reading]]). Design work: a Fable design thread.
 **Dustin, 2026-11-23 09:02 UTC: "roll results quiet nud[g]es and alerts on haiku sound good"** (a yes to
 designing (3); asked the coordinator for a design thread). (1) and (2) not answered yet.
 
