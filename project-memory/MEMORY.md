@@ -77,5 +77,5 @@
 - FALLEN TO CHAOS #82: a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183). See fallen-pc-design.md, fallen-pc-facts.md
 - ENGAGED STATUS #85: icon by code, no bow shots while Engaged, outnumbering by code. See engaged-status-design.md
 - ADVANTAGE TOKENS ON THE MAP #86: chips over each fighter, a `> Do: advantage` line, no typing it in. See advantage-tokens-design.md
-- GM GUIDE REREAD #87 (next after #83): all 17 answers given 11-28; also writes sea voyage and delve procedures (his "16 write them"). See gm-guide-reread.md, world-roll-tables.md
+- GM GUIDE REREAD #87: LIVE 12-03, PC step PASSED (5c22048..0ccc848); DM Helper `table` action, tables index, delve and sea voyage procedures. See gm-guide-reread.md, world-roll-tables.md
 - PLAYERS' GUIDE (11-28): dm-kit/players-guide.md + "Players' guide" journal kept from it by code (edit the file, never the journal); LIVE, PASSED 11-28. See players-guide.md

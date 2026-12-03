@@ -22,7 +22,7 @@ word, dated ET:**
    ([[adventure-loader-build]], [[long-books-by-part-build]]).
 4. Square grids #83: DONE, PASSED 12-03 (879cbe9..165dc52) (11-28 2:13 AM, "recc": next in line): briefs/square-grid.md; weapon ranges #81 is gone
    over after it ([[square-grid-design]]).
-5. GM guide reread #87 (11-28 5:25 AM, "recc": next after the square grid build): briefs/gm-guide-reread.md
+5. GM guide reread #87: LIVE 12-03, PC step PASSED (5c22048..0ccc848) (11-28 5:25 AM, "recc": next after the square grid build): briefs/gm-guide-reread.md
    ([[gm-guide-reread]]).
 6. World timeline #30 Build 2, then Build 3 ([[world-timeline-design]]).
 7. Player tastes #77 (11-26 7:32 PM, "yes": at the end): briefs/player-tastes.md ([[player-tastes-design]]).

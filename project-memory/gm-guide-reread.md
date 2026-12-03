@@ -1,6 +1,6 @@
 ---
 name: gm-guide-reread
-description: GM guide reread (Core ch. 9 + GM Screen booklet), the tables index, sea voyage and delve procedures - all seventeen answers given 2026-11-28, spec #87, brief READY, queued after #83, not built
+description: GM guide reread (Core ch. 9 + GM Screen booklet), the tables index, sea voyage and delve procedures - all seventeen answers given 2026-11-28, spec #87, LIVE 2026-12-03, PC step PASSED (5c22048..0ccc848)
 metadata:
   type: project
   modified: 2026-11-28T10:52:01.193Z
@@ -9,7 +9,9 @@ metadata:
 Thread "Review the core GM guide and tables" (design, Fable, 2026-11-28). Dustin: "the big thing is for the DM
 to reread the gm guide", "the gatekeeper should also", "review the expansion modules tables as well".
 Report (Claude Doc): https://claude.ai/artifact/FXpBdBzZywkR9zQiuzoByz
-Brief READY: `project-files/briefs/gm-guide-reread.md`. Spec #87. NOT built.
+Brief: `project-files/briefs/gm-guide-reread.md`. Spec #87. BUILT 2026-12-03 (thread "Build the GM guide reread"), pushed 5c22048, fixes 0b5344c, 8b6472f, 0ccc848. PC step PASSED 2026-12-03: 979 unit tests, `dm-kit/build-test/gm-guide-reread/test-gm-guide-reread.mjs` world all PASS, DM turns a-h pass (turn g last run: its first turn rightly stops on light and the Navigation Test before Stage 1, so the test no longer asks for the encounter roll). Waaagh! and Gut Magic miscast tables are rolled by the system itself (system config keys waaagh-miscast, gutmiscast): the index lists them under "never draw". Two DM habits seen in rehearsal, left to Dustin: once narrating a cut tendon before the damage roll; once moving both PCs into a tunnel when only one player spoke.
+
+**What was built:** DM Helper `table {name, roll?, mod?, from?, all?} | {find}` (reads any world or pack table, changes nothing); `dm-kit/digests/tables-index.md` (159 names, every one checked against the world's 226 read from its files 2026-12-03: `dm-kit/build-test/gm-guide-reread/world-tables.json`); "The GM guide in brief" in dm-kit/CLAUDE.md (+4,093 bytes); `procedures/delve.md` (exactly 4 KB) and `sea-voyage.md`; roll desk + fight desk copy 4 bullets each (SECTIONS and their config JSONs). World quirk: the three Underground Tunnel Conditions tables share wfrp4e key `rogue-idol` with the Rogue Idol table, so names beat keys.
 
 **"The GM guide" is two texts:** Core chapter 9 (pp. 258-264) and the 32-page booklet of the GM Screen
 (`books/wfrp_gmscreen.txt`). 18 pieces missing from the DM, 7 in part.
