@@ -2,7 +2,7 @@
 
 Status: DESIGNED 2026-12-03, not built. Dustin answered "recc" to all five questions on 2026-12-03,
 4:34 AM ET, so every answer under "Decisions" is his decision: do not re-ask.
-Spec issue: #88 (opened 2026-12-03). Not placed in the build queue yet: Dustin places it.
+Spec issue: #88 (opened 2026-12-03). Queue: at the END (Dustin, 2026-12-03, 4:46 AM ET, "ok" to that pick), after Advantage tokens #86.
 Thread: "Find where the test fight's cost went" (research and design, Fable, 2026-11-30 to 12-03).
 Asked by Dustin: after the 2026-11-30 sandbox test fight he picked cut 4 of the four offered
 ("4", "number 4 i mean", 2026-12-03): tell routine hits and misses without waking Sonnet, and catch
