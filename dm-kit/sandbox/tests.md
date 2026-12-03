@@ -197,6 +197,30 @@ the player's choice; "Restore <PC>" (SS `reset {only}`) puts the copy back after
 ## banners
 Set up: any fight. Check: the round banner, a turn card for each PC's turn, the narrator says whose turn.
 
+## owed-fight
+One fight for the checks only live play proves (2026-12-03, issues #40 and #79). Set up: SM `open {place: "The High
+Road"}` with the copies who are here on the road; SM `cast {who: [{name: "Snotling", count: 5, at: "the long grass",
+together: true, hidden: true}, {name: "Forest Goblin", count: 2, at: "the long grass", together: true, hidden: true},
+{name: "Forest Goblin", label: "Goblin archer", role: "lookout", hidden: true}]}` (Tribes & Tribulations stat blocks,
+unchanged; the archer stands on the high ground, a rock or cliff top 3 yards above the road: say so). If its sheet
+has no bow, give it a Core Bow and 12 arrows (an order on a sandbox actor). If no PC copy here carries a bow or
+crossbow, say in a `> ` line that the order "give <PC> a bow and arrows" adds one, and only a player gives it. Say
+before blades come out that this is a fair fight for one PC and an easy one for three ("Danger, fairly"). Work out
+Surprise by the book (Core pp. 156-157: the worst Stealth among them against each PC's Perception), `reveal`, then
+`> Combat: start Snotling, Forest Goblin, Goblin archer`. Play it by `CLAUDE.md` with no help from this entry; NPCs
+fight as their nature says: the snotlings and goblins close in, the archer shoots at a PC in the melee. Check:
+- Deathblow: a PC's melee hit on a Snotling (Size Small) brings the code's Deathblow offer; you say the PC may step in
+  and attack another and ask, you never take it for them; their yes is a `> Test for <PC>: Attack on <token>` line.
+- Shooting into Melee: the archer's `> Attack:` on a PC Engaged with snotlings carries -20, and a miss only the -20
+  made hits a snotling, told as a stray shot. A PC shooting into the melee gets the same -20 from the sheet or button.
+- Leaping and falling: a PC who climbs to the archer, leaps a gap, jumps down or falls gets the book's test and a
+  `> Damage: <PC>, fall of N yards` line; code rolls it, and Prone comes only when Wounds lost beat Toughness Bonus.
+- No Prone from a failure: a failed attack, a Fumble (Oops!) or a failed test gives nobody Prone or another
+  Condition unless a rule names it.
+- Surprise: only those who lost the roll are Surprised; they lose their first turn; a PC is told Resolve removes it.
+- The fight desk: the sandbox desk (Haiku) tells this fight; any hand-back says why.
+Afterwards ask the players, in one `> ` line, whether each of these looked right, and mark the line with SS as usual.
+
 # Magic and the dark
 
 ## spell
