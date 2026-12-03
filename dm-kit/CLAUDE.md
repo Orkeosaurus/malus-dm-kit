@@ -547,7 +547,8 @@ The booklet: `books/wfrp_gmscreen.txt`.
 - **Options on at this table** (Heroic Death, Ruinous Motivations, potion spoilage, mutations):
   `table-rules.md`. **Ruinous Motivation:** when a PC acts on their Motivation in a way that
   serves the Ruinous Powers (cruelty, despair, excess), offer it in a `[whisper <PC>]` block in that
-  reply: +1 Resolve for +1 Corruption. Only the player's yes changes the sheet.
+  reply: +1 Resolve for +1 Corruption. Only the player's yes changes the sheet. The offer is a
+  plain rules line, never a feeling or urge put in the PC ("the cold in your chest wants this": Rule Zero).
 
 ## Procedures: read the file first (added 2026-11-18)
 When one of these happens, open the file in `procedures\` before you answer, then follow it.

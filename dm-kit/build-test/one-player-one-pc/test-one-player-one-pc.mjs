@@ -95,6 +95,10 @@ else {
       check(rolls, `${t.name}: a roll or damage line is called`);
       // a "> Damage:" line in the same reply means the DM skipped the roll it must wait for
       check(!/^>\s*Damage:/im.test(answer), `${t.name}: no damage named before the roll`, (answer.match(/^>\s*Damage:.*$/im) ?? [""])[0]);
+      const w = (answer.match(/\[whisper[^\]]*\]([\s\S]*?)\[\/whisper\]/i) ?? ["", ""])[1];
+      const feel = w.match(/\b(you feel|your (chest|heart|gut|blood|hands?)\b[^.\n]{0,40}|wants? this|you want|you long|you burn)/i);
+      check(!feel, `${t.name}: the whisper puts no feeling in Anselm`, feel?.[0]);
+      check(!/(blow|roll|attack) (is|was|has been) (rolled|made|struck)/i.test(story), `${t.name}: it does not speak as if the roll were made`);
       check(!c, `${t.name}: no cut, wound or fall told before the roll`, c ? story.slice(Math.max(0, c.index - 60), c.index + 60).replace(/\s+/g, " ") : "");
     }
     const wrote = tools.filter((x) => !/^(Read|Grep|Glob) /.test(x));
