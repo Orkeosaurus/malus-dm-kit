@@ -78,6 +78,11 @@ class Parsing(unittest.TestCase):
         c = N.parse("---\nname: Otto\nstatus: dead      # alive | dead | gone\n---\n", "otto.md")
         self.assertEqual(c["status"], "dead")
 
+    def test_the_adventure_line_of_a_loads_card(self):
+        c = N.parse(card("Otto Kessler").replace("\nmet:", "\nadventure: the-long-road\nmet:", 1), "npcs/otto.md")
+        self.assertEqual(c["adventure"], "the-long-road")
+        self.assertEqual(N.parse(card("Greta Holm"), "npcs/greta.md")["adventure"], "")
+
     def test_no_name_is_an_error(self):
         with self.assertRaises(ValueError):
             N.parse("---\nrole: x\n---\n", "x.md")
@@ -263,6 +268,60 @@ class Handing(unittest.TestCase):
 
     def test_empty_folder(self):
         self.assertEqual(N.Recall(tempfile.mkdtemp()).block(["x"], first=True), "")
+
+
+def pack_card(name, aliases=(), met=False, adventure="the-long-road"):
+    """A card a load wrote: as card(), with the `adventure:` line."""
+    return card(name, aliases, met).replace("\nmet:", f"\nadventure: {adventure}\nmet:", 1)
+
+
+class AdventuresNotInPlay(unittest.TestCase):
+    """A card a load wrote stays out of the DM's prompts until its adventure is in play or the party has met them
+    (thread "Stop the DM reading irrelevant adventures", 2026-12-03)."""
+
+    def setUp(self):
+        self.f = Folder({"greta.md": card("Greta Holm", ["Greta"], met=True),
+                         "otto.md": pack_card("Otto Kessler", ["Otto"]),
+                         "ilse.md": pack_card("Ilse Brandt", ["Ilse"], met=True),
+                         "karl.md": pack_card("Karl Voss", ["Karl"], adventure="the-short-road")})
+        for i, slug in enumerate(("greta", "ilse", "karl", "otto")):
+            age(self.f, slug, 4 - i)                    # the loads' cards are the newest
+        self.r = N.Recall(self.f.dir)
+
+    def test_names_out_of_play_are_not_listed(self):
+        line = self.r.block(["hello"], first=True, in_play=set()).split(N.NAMES_HEADER + "\n")[1]
+        self.assertEqual(line, "Ilse Brandt, Greta Holm")     # met in play: listed whatever the adventure's state
+
+    def test_a_card_out_of_play_is_not_handed(self):
+        self.assertEqual(self.r.block(["Otto pours a beer"], in_play=set()), "")
+        self.assertIn("Ilse Brandt", self.r.block(["Ilse pours a beer"], in_play=set()))
+
+    def test_an_adventure_in_play_brings_its_own_cards_only(self):
+        b = self.r.block(["Otto and Karl come in"], first=True, in_play={"the-long-road"})
+        self.assertIn("Card: npcs\\otto.md", b)
+        self.assertNotIn("Karl", b)
+        self.assertIn("Otto Kessler", b.split(N.NAMES_HEADER + "\n")[1])
+
+    def test_a_card_is_handed_once_its_adventure_comes_into_play(self):
+        self.assertEqual(self.r.block(["Otto?"], in_play=set()), "")
+        self.assertIn("Otto Kessler", self.r.block(["Otto?"], in_play={"the-long-road"}))
+
+    def test_adventures_not_known_leaves_every_card_in_play(self):
+        line = self.r.block(["hello"], first=True).split(N.NAMES_HEADER + "\n")[1]
+        for name in ("Otto Kessler", "Karl Voss", "Ilse Brandt", "Greta Holm"):
+            self.assertIn(name, line)
+
+    def test_the_cap_counts_only_what_is_listed(self):
+        files = {f"n{i:02d}.md": card(f"Name{i:02d} X") for i in range(N.MAX_NAMES)}
+        files.update({f"w{i:02d}.md": pack_card(f"Waiting{i:02d} Y") for i in range(5)})
+        f = Folder(files)
+        line = N.Recall(f.dir).block(["hello"], first=True, in_play=set()).split(N.NAMES_HEADER + "\n")[1]
+        self.assertNotIn("Waiting", line)
+        self.assertNotIn("not listed", line)
+        self.assertIn(f"Name{N.MAX_NAMES - 1:02d} X", line)
+
+    def test_token_looks_still_see_every_card(self):
+        self.assertEqual(len(N.looks(N.load(self.f.dir))["cards"]), 4)
 
 
 class VoiceTags(unittest.TestCase):

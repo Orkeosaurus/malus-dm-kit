@@ -158,6 +158,18 @@ def started(state):
     return [slug for slug, s in (state or {}).items() if s.get("state") == "started"]
 
 
+def in_play(packs, state, scene=None):
+    """The slugs of the adventures whose people may come to the DM (npc_cards.out_of_play): every adventure but
+    one still waiting to be started. A waiting pack counts while the table is on a map it prepared (scene: the
+    table's map now): its scene notes are handed there too, with the line that says to start it. A finished
+    adventure stays in play: its people are part of the campaign's past (decision 13)."""
+    out = {slug for slug, s in (state or {}).items() if s.get("state") in ("started", "finished")}
+    here = fold(scene) if scene else None
+    if here:
+        out |= {p["slug"] for p in packs.values() if any(fold(x["place"]) == here for x in p["scenes"])}
+    return out
+
+
 def _place_hits(text, places):
     """The places named in text, longest names first, a longer name's words not counted again for a shorter
     one ("The Hooded Man, cellar" is not also "The Hooded Man"). places: [(folded name, key)]. Returns keys

@@ -88,6 +88,8 @@ Table extras (2026-11-18):
   card's NPC (in the player's text, the digest or an alert) carries that card's short summary
   after the digest, at most 3, each again only when the card changed or 20 turns passed; a new
   conversation's first prompt also lists every card name. Prompt only, never the panel or chat.
+  A card a load wrote for an adventure stays out of both while that adventure waits to be started
+  and the party has not met them (npc_cards.out_of_play, adventures_in_play; 2026-12-03).
   Switch: "npc_cards" in watch-config.json.
   GET  /people          {rev, people: [{name, text, actor, group}]}: the player-safe part of the
                         cards the party has met, for the "People you've met" journal (people.js)
@@ -2104,7 +2106,7 @@ class DM:
             return ""
         try:
             first = not desk and not self.state.get("session_id")
-            block = rec.block([t for t in texts if t], first=first)
+            block = rec.block([t for t in texts if t], first=first, in_play=adventures_in_play(self.mode))
         except Exception as e:
             log(f"NPC card block error: {e!r}")
             return ""
@@ -4943,6 +4945,19 @@ def adventures_load_state():
         ADVENTURE_STATE.clear()
         for m in ("campaign", "tutorial"):
             ADVENTURE_STATE[m] = AD.clean_state((raw or {}).get(m) if isinstance(raw, dict) else None)
+
+
+def adventures_in_play(mode):
+    """The adventures whose cards the DM of this mode is handed (adventures.in_play): all but those still waiting
+    to be started, and a waiting one too while the table is on a map it prepared. None in the sandbox, which has
+    no packs: every sandbox card is in play. The state is the DM Helper's copy, as for the scene notes: with no
+    copy at all every pack is waiting, until `adventure {op: "list"}` tells the bridge again."""
+    if mode != "campaign":
+        return None
+    with ADVENTURE_LOCK:
+        state = dict(ADVENTURE_STATE.get(mode) or {})
+    scene = TABLE.get("scene") if TABLE.get("mode") in (None, mode) else None
+    return AD.in_play(AD.load(ADVENTURE_DIR, log) if scene else {}, state, scene)
 
 
 def adventures_get(mode, scene=None):

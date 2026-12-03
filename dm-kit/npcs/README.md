@@ -16,7 +16,11 @@ What reads them:
   each again only when the file has changed or 20 turns have passed. Any more cards named in the
   same prompt come as one line of names with their card paths. A new conversation's first prompt
   lists the card names, most recently changed first, up to 40; past that it says how many older
-  cards there are and to Grep `npcs\` by name or place.
+  cards there are and to Grep `npcs\` by name or place. A card a load wrote for an adventure (its
+  `adventure: <slug>` line) is left out of the summaries and of the list while that adventure
+  waits to be started, unless the card says `met: true` or the table is on a map that adventure
+  prepared: any number of adventures can sit loaded, and only the people of the ones in play
+  come to the DM. A started or finished adventure's cards come as any other card does.
   The block is the DM's alone: never shown, never read out.
 - The players' journal "People you've met" (Journal > Handouts): ONLY the `## Players know`
   text of cards with `met: true`, under the `name`, with the person's known picture (the one their

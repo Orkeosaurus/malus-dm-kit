@@ -6,6 +6,9 @@ Pure functions, no Foundry or Claude dependency, so they can be unit-tested anyw
 - Recall ("name notes"): when a name or alias on a card shows up in a player's message, the table
   digest or an alert, a short summary of that card is put at the top of the DM's next prompt.
   It is for the DM alone: it never enters the panel history, the chat or the story box.
+  A card a load wrote for an adventure (its `adventure: <slug>` line) is not handed over, and is not
+  in the first prompt's list of names, while that adventure waits to be started and the party has
+  not met them (out_of_play()).
 - "People you've met": public() gives the only part of a card players may see (its name and its
   "Players know" section, and only once the party has met them). GET /people serves those.
 - Token looks (2026-11-20, brief token-art-known.md): looks() gives every card's name, aliases, met,
@@ -87,6 +90,7 @@ def parse(text, path="card.md"):
         "status": str(meta.get("status") or "alive"), "met": meta.get("met") is True,
         "source": str(meta.get("source") or ""), "voice": str(meta.get("voice") or ""),
         "actor": str(meta.get("actor") or ""),
+        "adventure": _plain(meta.get("adventure")),   # the pack a load wrote this card for ("" for the DM's own)
         "group": str(meta.get("group") or ""),     # the family or faction as the party knows it (public)
         # token looks (2026-11-20): how the party would describe them before they know them, a plain
         # picture for that stranger look ("watchman", "unknown"), and the known picture (a key from
@@ -306,6 +310,15 @@ def load_cached(folder, log=None):
     return cards
 
 
+def out_of_play(card, in_play):
+    """True for a card that stays out of the DM's prompts: a load wrote it for an adventure that is not in
+    play, and the party has not met them. in_play: the slugs of the adventures in play (the bridge's
+    adventures.in_play: every one but those still waiting to be started); None when the caller does not know
+    (the sandbox, which has no packs), and then every card is in play."""
+    return (in_play is not None and bool(card.get("adventure")) and not card.get("met")
+            and card["adventure"] not in in_play)
+
+
 def names_line(cards, limit=MAX_NAMES):
     """The card names for a conversation's first prompt: the most recently changed card first, at
     most `limit`, then a pointer to the rest."""
@@ -330,13 +343,16 @@ class Recall:
         self.turn = 0
         self.handed = {}        # slug -> (rev, turn)
 
-    def block(self, texts, first=False):
+    def block(self, texts, first=False, in_play=None):
         """The block for the next prompt (may be ""). texts: what this prompt carries (the player's
-        message, digest and alert lines). first: the first prompt of a new conversation."""
+        message, digest and alert lines). first: the first prompt of a new conversation. in_play: the
+        slugs of the adventures in play (out_of_play(): a waiting adventure's unmet cards are left out).
+        The list of names is the first prompt's only: an adventure started later in the conversation
+        brings its cards by name from then on, and its names with the next conversation."""
         if first:
             self.reset()
         self.turn += 1
-        cards = load(self.folder, self.log)
+        cards = {k: c for k, c in load(self.folder, self.log).items() if not out_of_play(c, in_play)}
         if not cards:
             return ""
         out = []

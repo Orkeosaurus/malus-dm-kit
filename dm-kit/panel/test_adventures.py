@@ -76,6 +76,18 @@ class Load(Base):
         self.assertEqual(A.load(os.path.join(self.root, "nope")), {})
 
 
+class InPlay(Base):
+    def test_in_play_is_every_adventure_but_a_waiting_one(self):
+        make_pack(self.root, "mill", "The Mill", [("yard", "The Mill, yard")])
+        make_pack(self.root, "road", "The Road", [("ford", "The Ford")])
+        packs = A.load(self.root)
+        state = {"mill": {"state": "waiting"}, "road": {"state": "finished"}, "gone": {"state": "started"}}
+        self.assertEqual(A.in_play(packs, state), {"road", "gone"})
+        self.assertEqual(A.in_play(packs, {}), set())                        # no state: every pack waits
+        self.assertEqual(A.in_play(packs, state, "the mill - YARD"), {"road", "gone", "mill"})   # on its own map
+        self.assertEqual(A.in_play(packs, state, "Somewhere Else"), {"road", "gone"})
+
+
 class State(unittest.TestCase):
     def test_clean_state_keeps_the_shape(self):
         st = A.clean_state({"mill": {"state": "started", "part": "2", "visited": ["gate", {"x": 1}]},

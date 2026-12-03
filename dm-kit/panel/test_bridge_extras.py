@@ -95,6 +95,77 @@ class CardBlock(unittest.TestCase):
         self.assertEqual(fake_dm()._npc_block(["Greta"], {"npc_cards": False}), "")
 
 
+class CardsOfWaitingAdventures(unittest.TestCase):
+    """The campaign DM is not handed, or told the name of, a load's card while its adventure waits to be started
+    (the DM Helper's copy of the state, as for the scene notes), unless the table is on a map that pack prepared.
+    The sandbox has no packs: every card is in play there."""
+    WAITING = UNMET.replace("met: false", "aliases: [Otto]\nadventure: the-mill\nmet: false")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.npcs = os.path.join(self.tmp.name, "npcs")
+        scenes = os.path.join(self.tmp.name, "adventures", "the-mill", "scenes")
+        os.makedirs(self.npcs)
+        os.makedirs(scenes)
+        for name, text in (("greta.md", MET), ("otto.md", self.WAITING)):
+            with open(os.path.join(self.npcs, name), "w", encoding="utf-8") as f:
+                f.write(text)
+        with open(os.path.join(self.tmp.name, "adventures", "the-mill", "pack.json"), "w", encoding="utf-8") as f:
+            f.write('{"slug": "the-mill", "title": "The Mill", "parts": [{"n": 1, "file": "parts/01.md", "loaded": true}]}')
+        with open(os.path.join(scenes, "01-yard.md"), "w", encoding="utf-8") as f:
+            f.write("---\nscene: yard\npart: 1\nplace: The Mill, yard\n---\n## What is here\nA made-up yard.\n")
+        self.old = (B.NPCS, B.NPCS_SANDBOX, dict(B.ADVENTURE_STATE), B.ADVENTURE_DIR, dict(B.TABLE))
+        B.NPCS, B.NPCS_SANDBOX = N.Recall(self.npcs), N.Recall(self.npcs)
+        B.ADVENTURE_DIR = os.path.join(self.tmp.name, "adventures")
+        B.ADVENTURE_STATE.clear()
+        B.TABLE.update(scene=None, mode=None)
+
+    def tearDown(self):
+        B.NPCS, B.NPCS_SANDBOX, B.ADVENTURE_DIR = self.old[0], self.old[1], self.old[3]
+        B.ADVENTURE_STATE.clear()
+        B.ADVENTURE_STATE.update(self.old[2])
+        B.TABLE.clear()
+        B.TABLE.update(self.old[4])
+        self.tmp.cleanup()
+
+    def ask(self, text="Otto?", mode="campaign", session="s1", rec=None):
+        return fake_dm(mode, session=session)._npc_block([text], {"npc_cards": True}, rec)
+
+    def test_waiting_started_finished(self):
+        B.ADVENTURE_STATE["campaign"] = {"the-mill": {"state": "waiting", "part": 1}}
+        block = self.ask("Otto and Greta wave us over", session=None)
+        self.assertIn("Greta Holm", block)
+        self.assertNotIn("Otto", block)                      # neither his card nor his name in the list
+        B.ADVENTURE_STATE["campaign"] = {"the-mill": {"state": "started", "part": 1}}
+        self.assertIn("Otto Kessler", self.ask())
+        B.NPCS.reset()
+        B.ADVENTURE_STATE["campaign"] = {"the-mill": {"state": "finished", "part": 1}}
+        self.assertIn("Otto Kessler", self.ask())            # a finished adventure's people stay (decision 13)
+
+    def test_no_state_at_all_is_waiting(self):
+        self.assertEqual(self.ask(), "")
+
+    def test_on_a_map_the_waiting_pack_prepared_its_cards_come(self):
+        B.ADVENTURE_STATE["campaign"] = {"the-mill": {"state": "waiting", "part": 1}}
+        B.TABLE.update(scene="Some Other Inn", mode="campaign")
+        self.assertEqual(self.ask(), "")
+        B.TABLE.update(scene="The Mill, Yard", mode="campaign")
+        self.assertIn("Otto Kessler", self.ask())
+        B.NPCS.reset()
+        B.TABLE.update(scene="The Mill, Yard", mode="tutorial")   # the sandbox's map is not the campaign table's
+        self.assertEqual(self.ask(), "")
+
+    def test_the_fight_desks_own_recall_follows_the_rule(self):
+        desk = N.Recall(self.npcs)
+        self.assertEqual(self.ask(rec=desk), "")
+        B.ADVENTURE_STATE["campaign"] = {"the-mill": {"state": "started", "part": 1}}
+        self.assertIn("Otto Kessler", self.ask(rec=desk))
+
+    def test_every_sandbox_card_is_in_play(self):
+        self.assertIn("Otto Kessler", self.ask(mode="tutorial"))
+        self.assertIsNone(B.adventures_in_play("tutorial"))
+
+
 class Endpoints(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
