@@ -41,13 +41,17 @@ and page count.
       "source": { "file": "<book text file>", "sha256": "<its hash>", "lines": n, "pages": n },
       "parts": [ { "n": 1, "title": "...", "file": "parts/01-<slug>.md", "loaded": true,
                    "lines": [a, b], "pages": [p, q], "loadedAt": "YYYY-MM-DD", "thread": "..." } ],
-      "notUsed": [ { "kind": "block" | "test" | "handout" | "map", "line": n, "why": "..." } ],
+      "notUsed": [ { "kind": "block" | "test" | "handout" | "map" | "actor" | "link", "line": n, "why": "..." } ],
       "thread": "<the load thread's title>", "loadedAt": "YYYY-MM-DD",
       "play": [ "<sealed scene notes or card the DM has changed in play>" ],
       "playSeen": { "<a play file>": "<its hash when next-part.mjs ran>" },
       "files": { "<path>": "<hash as loaded>" } }
 
 - Only 4e books (decision 2). A loaded part's file is in `parts/`.
+- **A module adventure** (`kind: "module"`, Build 2) also names `module` (its Foundry id, one Dustin
+  owns); its `source.file` is `foundry_<module>.txt`, the module's journal text, and its "pages" are
+  journal pages. Its parts are its chapters; their lines must not overlap but need not run in order.
+  `notUsed` kinds `actor` and `link` set aside a module actor or a link to an unowned module.
 - **A long book** (more than one part, decision 4) lists every part from the outline pass, loaded or
   not, each with its own book `lines` and `pages` (in order, not overlapping), so a later load reads
   only its part. The loaded parts are the first ones, in order: the next part loaded is the first
@@ -93,6 +97,7 @@ away. A `Play:` line, like the rest of a pack, never names a player character ("
     book: <text file>, lines <a>-<b>, pages <p>-<q>
     map: ready <catalogue id> | made | built | book scene "<name>" | words only
     mood: <a mood from foundry/soundscape-moods.json>
+    journal: <Journal> > <Page>          (a module pack only: where the module's own words are)
     ---
     ## What is here
     ## Who is here at the start
@@ -142,7 +147,9 @@ One record per person or creature the adventure names:
                               "printed": "<as the book prints it>", "name": "...",
                               "from": { "pack": "...", "name": "..." } | null, ... } ] }
              | { "how": "stand-in", "from": {...}, "for": "<the one scene>",
-                 "word": { "words": "<Dustin's words>", "date": "YYYY-MM-DD" } },
+                 "word": { "words": "<Dustin's words>", "date": "YYYY-MM-DD" } }
+             | { "how": "module", "from": { "pack": "<module>.actors", "name": "..." },
+                 "world": { "id": "<the sheet's id in the world>", "name": "<its own name>" } },
       "folder": "Adventures/<Title>", "actorName": "<optional; else '<name> (<Title>)'>" }
 
 - Everyone has a card, a sheet, or both. A sheet comes only from a stat block, with the book's
@@ -170,6 +177,9 @@ One record per person or creature the adventure names:
   sheet still holds only what the book prints for it.
 - A `stand-in` is decision 11's answer: the nearest owned creature for one scene only, with
   Dustin's words and their date, never reused for another.
+- A `module` sheet (a module pack only) is the module's own, already in the world: used as it is,
+  never changed or made again. `actorName` is its own name, and it has no `folder`, `numbers` or
+  `items`. Every actor the module's text links is in a record's `world.id` or in `notUsed`.
 - Names and numbers are data, not book text.
 
 ## clues.json
@@ -202,7 +212,8 @@ count from then.
 
     maps.json:          [ { "scene": "<id>", "needs": ["<feature the events use>"],
                             "choice": "ready" | "make" | "build" | "book scene" | "words",
-                            "catalogue": "<id, for ready>", "place": "<name>", "why": "..." } ]
+                            "catalogue": "<id, for ready>", "place": "<name>", "why": "...",
+                            "book": { "id": "<scene id>", "name": "<its name>" } (book scene) } ]
     prepare-maps.json:  [ { "scene": "<id>", "place": "<name>",
                             "call": { "action": "open" | "make" | "build", "place": "<name>", ..., "go": false } } ]
 
@@ -211,6 +222,9 @@ count from then.
   positions never matter.
 - Every prepared map has its call, under the same place name, with `go: false` (prepared
   quietly). A ready map is opened from its catalogue id; a `make` or `build` is that call.
+- A `book scene` (a module pack only) is the module's own scene, used as it is: `place` is its own
+  name, the scene note's map line is `book scene "<name>"`, and no call prepares it. Every scene the
+  module's text links is a `book scene` or in `notUsed` (kind `map`).
 - Maps stay empty (decision 6): the calls place nobody. The DM's "Put them in" call does that in
   play.
 
@@ -220,7 +234,9 @@ count from then.
         "how": "text" | "image" | "poster" | "module" | "none", "for": "<who gets it in the book>" } ]
 
 `how` is how the handout is made when the DM gives it (`handouts/README.md`); `none` is a handout
-that cannot be made, with a `handout` gap.
+that cannot be made, with a `handout` gap. `module` is the module's own picture: `book` is its id in
+`handouts/book-handouts.json` (the pack's own module) and `paper` the prepared paper
+`handouts/<paper>.json` (`{ "title", "book" }`, no `for` or `holder`) the DM hands over.
 
 ## gaps.json
 
@@ -228,7 +244,8 @@ that cannot be made, with a `handout` gap.
         "where": ["<scene ids, cast names, handout ids>"], "item": "<as printed, for an item>",
         "fills": "<the title that would fill it>" | null, "page": p,
         "instead": "<what the DM does instead>",
-        "status": "can't be run as written", "settled": { "words": "...", "date": "YYYY-MM-DD" } } ]
+        "status": "can't be run as written", "settled": { "words": "...", "date": "YYYY-MM-DD" },
+        "links": [<module text lines>] } ]
 
 - `item`: a stat block item not in the owned compendia (the DM applies its rule from the page).
   `hand`: an item that opens a question when made, so it needs a hand on the sheet. `book`: a
@@ -238,6 +255,8 @@ that cannot be made, with a `handout` gap.
 - Every gap says what the DM does instead, and where it bites. A missing book or adventure is
   named by its title. A `book` gap stays "can't be run as written" until Dustin settles it
   (decision 11), and `settled` carries his words and their date.
+- `links` (a module pack): the lines of the module's text whose links to a module Dustin does not own
+  this `book` or `adventure` gap answers.
 - A gap is said plainly at the table and never filled by invention.
 
 ## quiz.json and report.json

@@ -189,5 +189,73 @@ class FindAdventure(unittest.TestCase):
         self.assertNotIn("Wolfmen", out.stdout, "counts only: no book text")
 
 
+MODULE = "\n".join([
+    "",
+    "######## JOURNAL: Made-up Journal",
+    "",
+    "==== PAGE: The Made-up Mill",
+    "The miller @UUID[Actor.AAAAAAAAAAAAAAA1]{Made-up Miller} waits at @UUID[Scene.SSSSSSSSSSSSSSS1]{The Made-up Mill}.",
+    "A Challenging (+0) Perception Test finds the made-up sack. See @UUID[.PPPPPPPPPPPPPPP1]{the yard}.",
+    "",
+    "==== PAGE: The Made-up Yard",
+    "Give the Characters @UUID[JournalEntry.JJJJJJJJJJJJJJJ1]{Handout 1}. @Exp[10,Found the sack]{10 points}.",
+    "######## JOURNAL: Another Made-up Journal",
+    "==== PAGE: The Made-up Road",
+    "A rumour of @UUID[Compendium.wfrp4e-made-up-other.actors.CCCCCCCCCCCCCCC1]{Made-up Captain} and @UUID[Compendium.wfrp4e-core.journals.KKKKKKKKKKKKKKK1#falls]{falling}.",
+    "The @UUID[Compendium.wfrp4e-made-up.items.IIIIIIIIIIIIIII1]{made-up charm} is the module's own.",
+    "",
+])
+
+
+class ModuleText(unittest.TestCase):
+    """A Foundry module's journal text (adventure loader Build 2): pages are journal pages, links are listed."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory()
+        cls.path = os.path.join(cls.dir.name, "foundry_wfrp4e-made-up.txt")
+        with open(cls.path, "w", encoding="utf-8") as f:
+            f.write(MODULE)
+        cls.res = fa.find(cls.path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def test_pages_are_journal_pages(self):
+        r = self.res
+        self.assertEqual((r["kind"], r["module"], r["pages"]), ("module", "wfrp4e-made-up", 3))
+        self.assertEqual([(x["page"], x["journal"], x["name"]) for x in r["pageNames"]],
+                         [(1, "Made-up Journal", "The Made-up Mill"), (2, "Made-up Journal", "The Made-up Yard"), (3, "Another Made-up Journal", "The Made-up Road")])
+        self.assertEqual([h["text"] for h in r["headings"]][0], "Made-up Journal > The Made-up Mill")
+        self.assertEqual([j["name"] for j in r["journals"]], ["Made-up Journal", "Another Made-up Journal"])
+        self.assertEqual(r["tests"][0]["page"], 1)
+        self.assertEqual(r["tests"][0]["line"], 6)
+
+    def test_links(self):
+        by = {}
+        for x in self.res["links"]:
+            by.setdefault(x["kind"], []).append(x)
+        self.assertEqual([(x["id"], x["label"], x["line"], x["page"]) for x in by["actor"]], [("AAAAAAAAAAAAAAA1", "Made-up Miller", 5, 1)])
+        self.assertEqual(by["scene"][0]["id"], "SSSSSSSSSSSSSSS1")
+        self.assertEqual(by["journal"][0]["label"], "Handout 1")
+        self.assertEqual(by["page"][0]["id"], "PPPPPPPPPPPPPPP1")
+        comp = {x["module"]: x for x in by["compendium"]}
+        self.assertFalse(comp["wfrp4e-made-up-other"]["own"])
+        self.assertTrue(comp["wfrp4e-made-up"]["own"])
+        self.assertEqual(comp["wfrp4e-made-up-other"]["pack"], "wfrp4e-made-up-other.actors")
+        self.assertEqual(self.res["counts"]["otherModules"], {"wfrp4e-made-up-other": 1, "wfrp4e-core": 1})
+
+    def test_rewards_and_handouts_without_link_markup(self):
+        self.assertTrue(any(r["line"] == 9 for r in self.res["rewards"]))
+        self.assertTrue(any(m["kind"] == "handout" and m["line"] == 9 for m in self.res["mentions"]))
+        self.assertFalse(any("@UUID" in m["text"] for m in self.res["mentions"]), "the link markup is not book text to quote")
+
+    def test_lines_range(self):
+        part = fa.find(self.path, (10, 14))
+        self.assertEqual([x["kind"] for x in part["links"]], ["compendium", "compendium", "compendium"])
+        self.assertEqual([j["name"] for j in part["journals"]], ["Another Made-up Journal"])
+
+
 if __name__ == "__main__":
     unittest.main()

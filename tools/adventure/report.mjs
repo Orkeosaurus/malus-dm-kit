@@ -67,6 +67,8 @@ export function countPack(p) {
       invented: marks.filter((m) => m.mark === "invented").length } : null,
     // a long book (Build 3): what each loaded part holds, so a later part's reply says what it added
     ...(parts.length > 1 ? { byPart: partCounts(p) } : {}),
+    // a module adventure (Build 2): its sheets are the module's own, in the world already, used as they are
+    ...(p.pack?.kind === "module" ? { module: true, moduleSheets: cast.filter((r) => r.actor?.how === "module").length } : {}),
   };
 }
 
@@ -96,9 +98,13 @@ export function replyText(counts, { numbers = "not run", titles = [] } = {}) {
     added ? `Loaded: ${c.title}, part ${last} of ${c.parts.of} (${c.parts.loaded} of ${c.parts.of} now loaded). ` +
       `This part: scenes ${added.scenes}, people with a card ${added.cards}, sheets ${added.sheets}, clocks ${added.clocks}.`
       : `Loaded: ${c.title}, part ${c.parts.loaded} of ${c.parts.of}.`,
-    `${added ? "In all: s" : "S"}cenes ${c.scenes}. People with a card ${c.cards}. Stat blocks ${c.statBlocks}, on ${c.sheets} sheets for ${c.creatures} creatures. ` +
+    `${added ? "In all: s" : "S"}cenes ${c.scenes}. People with a card ${c.cards}. ` +
+      (c.module ? `Sheets ${c.sheets} for ${c.creatures} creatures, ${c.moduleSheets} of them the module's own, used as they are${c.sheets > c.moduleSheets ? ` and ${c.sheets - c.moduleSheets} made from stat blocks` : ""}. `
+        : `Stat blocks ${c.statBlocks}, on ${c.sheets} sheets for ${c.creatures} creatures. `) +
       `Maps: ${mapBits}. Handouts ${c.handouts}. Clocks ${c.clocks}. Conclusions ${c.conclusions}, with ${c.routes} routes (${c.routesOurs} ours).`,
-    `Checks: ${numbers === "matched" ? "every number on every sheet matches the book" : numbers === "mismatch" ? "some sheet numbers do not match the book yet" : "the sheets are not in Foundry yet"}. ` +
+    `Checks: ${c.module
+      ? (numbers === "matched" ? "every module sheet and scene the pack uses is in the world under its own name, and nothing of the module was changed" : numbers === "mismatch" ? "some module sheets or scenes are not in the world as the pack names them yet" : "the module's sheets and scenes are not checked in Foundry yet")
+      : (numbers === "matched" ? "every number on every sheet matches the book" : numbers === "mismatch" ? "some sheet numbers do not match the book yet" : "the sheets are not in Foundry yet")}. ` +
       (c.quiz ? `Quiz ${c.quiz.right} of ${c.quiz.of}, ${c.quiz.invented ? `${c.quiz.invented} invented` : "nothing invented"}.` : "Quiz not taken yet."),
   ];
   const kinds = Object.entries(c.gaps);

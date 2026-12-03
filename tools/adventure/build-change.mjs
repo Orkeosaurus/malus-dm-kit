@@ -13,6 +13,8 @@
 // actor back and compares each of the twelve numbers with the book's (decision 8). An item whose way is "hand" is not
 // made: it is listed as a gap "needs a hand on the sheet". The file is linted as every change file is.
 // It refuses until the stat block trial has passed (methods.json "trial"). GENERIC: it knows no adventure.
+// A module adventure (Build 2): its own sheets ("how": "module") and scenes ("book scene") are already in the world and
+// are never written; <date>-load-<slug>-module-check.json reads each back by id and by name instead (moduleCheck).
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -135,7 +137,7 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
   steps.push({ id: "folder-title", command: "folder.create", params: { data: { name: sub, type: "Actor", folder: { $from: "folder-adventures.folder.id" } } } });
   const used = new Set();
   for (const r of cast) {
-    if (!r.actor || !r.actor.how) continue;
+    if (!r.actor || !r.actor.how || r.actor.how === "module") continue;     // a module's own sheet is never made again
     if (part !== null && partOf(r, pack) !== part) continue;
     let aid = `a-${slug(r.name, 5)}`;
     for (let n = 2; used.has(aid); n++) aid = `a-${slug(r.name, 5)}-${n}`;
@@ -283,20 +285,67 @@ export function mapFolderChange({ pack, prepare, date, thread, part = null, scen
   };
 }
 
+// A module adventure's check (Build 2): reads only (World CLI wants a step: each document is read once as one). The module's own sheets and scenes the pack uses are in
+// the world already and are used as they are, so nothing of them is written: each is read back by the id the
+// module's own link gives (it is the module's document under the name the pack uses), then found by that name alone
+// (the one document of that exact name, so the DM's cast call and open find it and no other). Null when the pack
+// uses none. A file of reads only takes no world backup.
+export function moduleCheck({ pack, cast, maps, date, thread, part = null, scenes = null }) {
+  const check = [], steps = [];
+  const sheets = (cast ?? []).filter((r) => r.actor?.how === "module" && (part === null || partOf(r, pack) === part));
+  for (const r of sheets) {
+    const { id, name } = r.actor.world;
+    steps.push({ id: `read-${steps.length + 1}`, read: "actor.get", params: { actorId: id }, note: r.name });
+    check.push({ read: "actor.get", params: { actorId: id }, expect: { equals: { "actor.name": name } }, note: `${r.name}: the module's sheet, by its link's id` });
+    check.push({ read: "actor.get", params: { actorId: { $id: { actor: name } } }, expect: { equals: { "actor.id": id } }, note: `${r.name}: the one actor named "${name}"` });
+  }
+  const mine = (m) => part === null || (scenes?.get(m.scene) ?? null) === part;
+  const seen = new Set();
+  for (const m of (maps ?? []).filter((x) => x.choice === "book scene" && mine(x))) {
+    if (seen.has(m.book.id)) continue;
+    seen.add(m.book.id);
+    steps.push({ id: `read-${steps.length + 1}`, read: "scene.get", params: { sceneId: m.book.id }, note: m.place });
+    check.push({ read: "scene.get", params: { sceneId: m.book.id }, expect: { equals: { "scene.name": m.book.name } }, note: `${m.place}: the module's own scene, by its link's id` });
+    check.push({ read: "scene.get", params: { sceneId: { $id: { scene: m.book.name } } }, expect: { equals: { "scene.id": m.book.id } }, note: `${m.place}: the one scene of that exact name` });
+  }
+  if (!check.length) return null;
+  return {
+    change: { build: "adventure-loader", thread: thread ?? "Build the adventure loader",
+      why: `Load ${pack.title}: read back the module's own sheets and scenes the pack uses, by id and by name; nothing is changed (adventure pack dm-kit/adventures/${pack.slug}/)`,
+      worldCli: PINNED, pcs: [], steps, check,
+      notes: `Written by tools/adventure/build-change.mjs: ${sheets.length} module sheets, ${seen.size} module scenes. Reads only.` },
+    file: `${date}-load-${pack.slug}${partTag(part)}-module-check.json`,
+  };
+}
+
 async function main(argv) {
   const { pos, opt } = cli(argv.slice(2), ["date", "thread", "out", "index", "details", "methods", "part"]);
   const dir = packDir(pos[0]);
   const pack = readJson(path.join(dir, "pack.json"));
   const part = chosenPart(pack, opt.part, "its sheets and maps");
   const cast = readJson(path.join(dir, "cast.json"));
+  const date = opt.date ?? new Date().toISOString().slice(0, 10);
+  const registry = loadRegistry();
+  const scenes = part === null ? null : sceneParts(readPack(dir));
+  const outDir = opt.out ? path.dirname(opt.out) : path.join(ROOT, "world-changes");
+  // a module adventure (Build 2): the module's own sheets and scenes are read back, never written
+  const mc = pack.kind === "module" ? moduleCheck({ pack, cast, maps: tryJson(path.join(dir, "maps.json")), date, thread: opt.thread, part, scenes }) : null;
+  if (mc) {
+    const r = lint(mc.change, { registry, rules: makeRules(registry), fileName: mc.file });
+    for (const e of r.errors) console.log(`LINT: ${e}`);
+    if (r.errors.length) return 1;
+    writeFileSync(path.join(outDir, mc.file), JSON.stringify(mc.change, null, 1) + "\n");
+    console.log(`wrote ${path.join(outDir, mc.file)}: ${mc.change.check.length} reads of the module's own sheets and scenes, nothing written`);
+  }
+  const made = cast.filter((r) => r.actor?.how && r.actor.how !== "module" && (part === null || partOf(r, pack) === part));
+  if (pack.kind === "module" && !made.length) console.log("no sheet to make from a stat block: no actors file written");
+  else {
   const index = loadIndex(opt.index ?? INDEX_FILE, { details: opt.details ?? DETAILS_FILE, needDetails: true });
   const methods = readJson(opt.methods ?? METHODS_FILE);
-  const date = opt.date ?? new Date().toISOString().slice(0, 10);
   const { change, gaps, problems, file } = buildChange({ pack, cast, index, methods, date, thread: opt.thread, part });
   for (const p of problems) console.log(`PROBLEM: ${p}`);
   if (problems.length) return 1;
-  const registry = loadRegistry();
-  const out = opt.out ?? path.join(ROOT, "world-changes", file);
+  const out = opt.out ?? path.join(outDir, file);
   if (part !== null && !change.check.length) console.log(`part ${part} adds no sheets: no actors file written`);
   else {
     const r = lint(change, { registry, rules: makeRules(registry), fileName: path.basename(out) });
@@ -307,10 +356,10 @@ async function main(argv) {
     console.log(`wrote ${out}: ${actors} sheets, ${change.steps.length} steps, ${change.check.length} checks; ${gaps.length} items not made (gaps)`);
     for (const g of gaps) console.log(`  gap: ${g.cast}: ${g.kind} "${g.item}" (${g.why})`);
   }
-  const maps = mapFolderChange({ pack, prepare: tryJson(path.join(dir, "prepare-maps.json")), date, thread: opt.thread, part,
-    scenes: part === null ? null : sceneParts(readPack(dir)) });
+  }
+  const maps = mapFolderChange({ pack, prepare: tryJson(path.join(dir, "prepare-maps.json")), date, thread: opt.thread, part, scenes });
   if (maps) {
-    const mout = path.join(path.dirname(out), maps.file);
+    const mout = path.join(outDir, maps.file);
     const ml = lint(maps.change, { registry, rules: makeRules(registry), fileName: maps.file });
     for (const e of ml.errors) console.log(`LINT: ${e}`);
     if (ml.errors.length) return 1;

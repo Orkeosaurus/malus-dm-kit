@@ -26,7 +26,8 @@ export const LIMITS = { outline: 4096, part: 8192, scene: 4096 };
 const GAP_KINDS = Object.keys(GAP_WORDS);                 // the kinds Dustin is told of, one list
 const MAP_CHOICES = ["ready", "make", "build", "book scene", "words"];
 const HANDOUT_HOW = ["text", "image", "poster", "module", "none"];
-const ACTOR_HOWS = ["unchanged", "book block", "stand-in"];
+const ACTOR_HOWS = ["unchanged", "book block", "stand-in", "module"];
+const WORLD_ID = /^[A-Za-z0-9]{16}$/;                    // a Foundry document id, as a module's own links give it
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 const isStr = (s) => typeof s === "string" && s.trim() !== "";
 const isInt = (n, lo = 0) => Number.isInteger(n) && n >= lo;
@@ -36,6 +37,13 @@ const bytes = (s) => Buffer.byteLength(String(s ?? ""), "utf8");
 function moodsKnown() {
   const m = tryJson(path.join(ROOT, "dm-kit", "foundry", "soundscape-moods.json"));
   return new Set(Object.keys(m?.moods ?? {}));
+}
+// The modules Dustin owns, from the compendium name index (each pack's module), and the books' own handout pictures.
+export function ownedModules(file = path.join(ROOT, "tools", "adventure", "compendium-index.json")) {
+  return new Set(Object.values(tryJson(file)?.packs ?? {}).map((p) => p.module).filter(Boolean));
+}
+export function bookHandouts(file = path.join(ROOT, "dm-kit", "handouts", "book-handouts.json")) {
+  return new Map((tryJson(file)?.handouts ?? []).map((h) => [h.id, h]));
 }
 function catalogueIds() {
   const c = tryJson(path.join(ROOT, "dm-kit", "foundry", "map-catalogue.json"));
@@ -85,7 +93,8 @@ function strings(v, at, out = []) {
 
 // ---------- the lint
 
-export function lintPack(p, { pcs = [], book = null, find = null, catalogue = catalogueIds(), moods = moodsKnown(), npcs = NPCS } = {}) {
+export function lintPack(p, { pcs = [], book = null, find = null, catalogue = catalogueIds(), moods = moodsKnown(), npcs = NPCS,
+  owned = ownedModules(), handoutsBook = bookHandouts(), papers = path.join(ROOT, "dm-kit", "handouts") } = {}) {
   const errors = [], warnings = [];
   const err = (where) => (m) => errors.push(`${where}: ${m}`);
   const pk = p.pack;
@@ -98,6 +107,12 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
   if (pk.edition !== "4e") e('edition is not "4e" (the 2e books wait: decision 2)');
   if (!["book", "module"].includes(pk.kind)) e('kind is "book" or "module"');
   if (!isStr(pk.loader)) e("no loader version");
+  const isModule = pk.kind === "module";                     // a Foundry module adventure (Build 2)
+  if (isModule) {
+    if (!isStr(pk.module)) e("a module pack names its module's id (module)");
+    else if (pk.source?.file !== `foundry_${pk.module}.txt`) e(`a module pack reads its module's journal text, foundry_${pk.module}.txt`);
+    else if (!owned.has(pk.module)) e(`module ${pk.module} is not one Dustin owns (it is in no pack of the compendium index)`);
+  }
   const src = pk.source ?? {};
   if (!isStr(src.file)) e("source.file is missing");
   if (!/^[0-9a-f]{64}$/.test(src.sha256 ?? "")) e("source.sha256 is not a SHA-256");
@@ -122,9 +137,11 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
   const ordered = [...parts].filter((x) => isInt(x?.n, 1)).sort((a, b) => a.n - b.n);
   const loadedNos = ordered.filter((x) => x.loaded).map((x) => x.n);
   if (loadedNos.some((n, i) => n !== ordered[i]?.n)) e(`the loaded parts are the first ones in order (${loadedNos.join(", ")} of ${ordered.map((x) => x.n).join(", ")}): the next part loaded is the first not loaded`);
-  if (long) for (let i = 1; i < ordered.length; i++) {
-    const a = ordered[i - 1].lines, b = ordered[i].lines;
-    if (Array.isArray(a) && Array.isArray(b) && b[0] <= a[1]) e(`parts ${ordered[i - 1].n} and ${ordered[i].n}: their book lines overlap or run out of order`);
+  // a book's parts run in its own order; a module's journals sit in the text in any order, so only no overlap
+  const inLineOrder = isModule ? [...ordered].filter((x) => Array.isArray(x.lines)).sort((a, b) => a.lines[0] - b.lines[0]) : ordered;
+  if (long) for (let i = 1; i < inLineOrder.length; i++) {
+    const a = inLineOrder[i - 1].lines, b = inLineOrder[i].lines;
+    if (Array.isArray(a) && Array.isArray(b) && b[0] <= a[1]) e(`parts ${inLineOrder[i - 1].n} and ${inLineOrder[i].n}: their book lines overlap${isModule ? "" : " or run out of order"}`);
   }
   const loadedSet = new Set(loadedNos);
   const partOk = (rec, c) => { if (rec?.part !== undefined && !loadedSet.has(rec.part)) c(`part ${rec.part} is not a loaded part`); };
@@ -134,7 +151,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     || Object.keys(pk.playSeen).some((rel) => !(pk.play ?? []).includes(rel))))
     e("playSeen is each play file's hash when next-part.mjs --begin or --play ran ({ path: hash }, play files only); the seal drops it");
   for (const [i, n] of (pk.notUsed ?? []).entries()) {
-    if (!["block", "test", "handout", "map"].includes(n?.kind) || !isInt(n?.line, 1) || !isStr(n?.why)) e(`notUsed[${i}]: { kind: block|test|handout|map, line, why }`);
+    if (!["block", "test", "handout", "map", "actor", "link"].includes(n?.kind) || !isInt(n?.line, 1) || !isStr(n?.why)) e(`notUsed[${i}]: { kind: block|test|handout|map|actor|link, line, why }`);
   }
 
   // changed in play since the seal: shape rules only
@@ -190,9 +207,16 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     if (a) {
       actorNames.add(sheetNameOf(r, pk.title));
       if (!ACTOR_HOWS.includes(a.how)) c(`actor.how is one of ${ACTOR_HOWS.join(", ")}`);
-      const ref = a.how === "unchanged" || a.how === "stand-in" ? a.from : a.base;
+      const ref = a.how === "unchanged" || a.how === "stand-in" || a.how === "module" ? a.from : a.base;
       if (!isStr(ref?.pack) || !isStr(ref?.name)) c(`actor.${a.how === "book block" ? "base" : "from"} names a compendium pack and entry (run match.mjs)`);
-      if (r.folder !== `Adventures/${pk.title}`) c(`folder is "Adventures/${pk.title}"`);
+      if (a.how === "module") {
+        // the module's own sheet, already in the world: used as it is, never changed or made again (Build 2)
+        if (!isModule) c('actor.how "module" is for a module pack: a book\'s sheets are made from a stat block');
+        if (!WORLD_ID.test(a.world?.id ?? "") || !isStr(a.world?.name)) c("actor.world is the module's own sheet in the world: { id (from the module's link), name }");
+        if (r.actorName !== a.world?.name) c(`actorName is the module sheet's own name "${a.world?.name}" (the cast call finds it by that name)`);
+        if (r.folder !== undefined && r.folder !== null) c("a module sheet stays in the module's own folder: no folder");
+        if (a.numbers || a.items) c("a module sheet carries the module's numbers and items: no numbers or items here");
+      } else if (r.folder !== `Adventures/${pk.title}`) c(`folder is "Adventures/${pk.title}"`);
       if (a.how === "book block") {
         if (!r.block) c("a book block needs the block's lines");
         if (!a.numbers || KEYS.some((k) => !(k in a.numbers)) || Object.values(a.numbers).some((v) => v !== null && !isInt(v))) c("actor.numbers holds the twelve numbers");
@@ -299,6 +323,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     if (!Array.isArray(g?.where) || !g.where.length) c("where: the scenes and cast it bites on");
     if ((g?.kind === "book" || g?.kind === "adventure") && !isStr(g?.fills)) c("a missing book or adventure is named by its title (fills)");
     if (g?.kind === "book" && !g.settled && g.status !== "can't be run as written") c('until Dustin answers, the scene is "can\'t be run as written" (status; decision 11)');
+    if (g?.links !== undefined && (!Array.isArray(g.links) || g.links.some((n) => !isInt(n, 1)))) c("links: the lines of the module text whose links this gap answers");
     if (g?.settled && (!isStr(g.settled.words) || !/^\d{4}-\d{2}-\d{2}$/.test(g.settled.date ?? ""))) c("settled carries Dustin's words and their date");
   }
   const handoutIds = new Set();
@@ -311,6 +336,21 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     if (!inBook(h?.lines) || !pageOk(h?.page)) c("lines and page in the book");
     if (!HANDOUT_HOW.includes(h?.how)) c(`how is one of ${HANDOUT_HOW.join(", ")}`);
     if (h?.how === "none" && !(p.gaps ?? []).some((g) => g.kind === "handout" && (g.where ?? []).includes(h.id))) c("not made: gaps.json needs a handout gap for it");
+    if (h?.how === "module") {
+      // the module's own picture, as a prepared paper the DM hands over (handouts README, "The books' own handouts")
+      const b = handoutsBook.get(h.book);
+      if (!b) c(`book: "${h.book}" is no handout in handouts/book-handouts.json`);
+      else if (isModule && b.module !== pk.module) c(`book: "${h.book}" is another module's handout (${b.module})`);
+      if (!isStr(h.paper) || !ID.test(h.paper)) c("paper: the prepared paper's id, handouts/<paper>.json");
+      else {
+        const pf = tryJson(path.join(papers, `${h.paper}.json`));
+        if (!pf) c(`paper handouts/${h.paper}.json is not there`);
+        else {
+          if (pf.book !== h.book) c(`paper handouts/${h.paper}.json does not give "${h.book}" ("book")`);
+          if (pf.for !== undefined || pf.holder !== undefined) c(`paper handouts/${h.paper}.json is prepared: no "for" or "holder" (the DM hands it over in play)`);
+        }
+      }
+    }
   }
 
   // scenes
@@ -321,6 +361,11 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     const { head, body } = parseHead(s.text);
     if (!head) { c("no head (--- scene, part, place, book, map, mood ---)"); continue; }
     for (const k of SCENE_KEYS) if (!isStr(head[k])) c(`head has no ${k}`);
+    if (isModule && !/^.+ > .+$/.test(head.journal ?? "")) c('a module\'s scene notes name its journal and page: journal: <Journal> > <Page>');
+    if (isModule && /^.+ > .+$/.test(head.journal ?? "") && find?.pageNames) {
+      const [jn, pn] = head.journal.split(" > ");
+      if (!find.pageNames.some((x) => x.journal === jn.trim() && x.name === pn.trim())) c(`journal "${head.journal}" is no journal page of the text find.py read`);
+    }
     if (head.scene) {
       if (!ID.test(head.scene)) c("scene id is lower-case words with hyphens");
       if (sceneIds.has(head.scene)) c(`scene id "${head.scene}" is also ${sceneIds.get(head.scene)}`);
@@ -394,6 +439,16 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     if (!Array.isArray(m?.needs)) c("needs: the features the scene's events use");
     if (!isStr(m?.why)) c("why: the reason for the choice");
     if (m?.choice === "ready" && !catalogue.has(m.catalogue)) c(`catalogue ${m.catalogue} is not in map-catalogue.json`);
+    if (m?.choice === "book scene") {
+      // the module's own scene, used as it is, where it is: no call prepares it and no change file moves it (Build 2)
+      if (!isModule) c('"book scene" is a module\'s own scene: a module pack only');
+      if (!WORLD_ID.test(m.book?.id ?? "") || !isStr(m.book?.name)) c("book: the module's scene in the world, { id (from the module's link), name }");
+      if (m.place !== m.book?.name) c(`place is the module scene's own name "${m.book?.name}"`);
+      if ((p.prepare ?? []).some((x) => x.place === m.place || x.call?.place === m.place)) c(`prepare-maps.json has a call for "${m.place}": a module's own scene is never prepared, moved or changed`);
+      const sc = p.scenes.find((s) => parseHead(s.text).head?.scene === m.scene);
+      const hm = /^book scene "(.+)"$/.exec(parseHead(sc?.text).head?.map ?? "")?.[1];
+      if (sc && hm !== m.book?.name) c(`its scene's map line is book scene "${m.book?.name}"`);
+    }
     if (["ready", "make", "build"].includes(m?.choice)) {
       if (!isStr(m.place)) c("a prepared map has a place name");
       const call = (p.prepare ?? []).find((x) => x.place === m.place)?.call;
@@ -442,7 +497,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     for (const [where, t] of texts) for (const run of sharedRuns(t, grams)) err(where)(`shares a run of words with the book: "${run.slice(0, 70)}"`);
     for (const k of ["cast", "clues", "clocks", "maps", "handouts", "gaps", "quiz"]) {
       for (const [at, s] of strings(p[k], k)) {
-        if (/\.(printed|name|n)$/.test(at) || /\.from\./.test(at)) continue;      // names of game items and people are data
+        if (/\.(printed|name|n|id)$/.test(at) || /\.(from|world|book)\./.test(at)) continue;      // names of game items and people are data
         for (const run of sharedRuns(s, grams)) err(`${k}.json`)(`${at} shares a run of words with the book: "${run.slice(0, 70)}"`);
       }
     }
@@ -458,6 +513,19 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
         err("checklist")(`the stat block at line ${b.line} is in no cast record and not in notUsed`);
     }
     for (const t of find.tests ?? []) if (!inScenes(t.line) && !notUsed("test", t.line)) err("checklist")(`the test at line ${t.line} is in no scene's book lines and not in notUsed`);
+    // a module's text (Build 2): every actor it links is in the cast or set aside, every scene it links is a map
+    // choice or set aside, and every link to a module Dustin does not own is a gap or set aside
+    const castIds = new Set(cast.map((r) => r.actor?.world?.id).filter(Boolean));
+    const sceneIdsUsed = new Set((p.maps ?? []).map((m) => m.book?.id).filter(Boolean));
+    for (const l of find.links ?? []) {
+      if (l.kind === "actor" && !castIds.has(l.id) && !notUsed("actor", l.line))
+        err("checklist")(`the module actor linked at line ${l.line} (${l.id}) is in no cast record (actor.world.id) and not in notUsed`);
+      if (l.kind === "scene" && !sceneIdsUsed.has(l.id) && !notUsed("map", l.line))
+        err("checklist")(`the module scene linked at line ${l.line} (${l.id}) is no map choice (maps.json book.id) and not in notUsed`);
+      if (l.kind === "compendium" && !l.own && !owned.has(l.module) && !notUsed("link", l.line)
+        && !(p.gaps ?? []).some((g) => (g.kind === "book" || g.kind === "adventure") && (g.links ?? []).includes(l.line)))
+        err("checklist")(`the link at line ${l.line} to ${l.module}, a module Dustin does not own, is in no book or adventure gap ("links") and not in notUsed`);
+    }
     for (const m of (find.mentions ?? []).filter((x) => x.kind === "handout")) {
       const inH = (p.handouts ?? []).some((h) => Array.isArray(h.lines) && h.lines[0] - 3 <= m.line && m.line <= h.lines[1] + 3);
       if (!inH && !notUsed("handout", m.line)) err("checklist")(`the handout at line ${m.line} is in no handouts.json entry and not in notUsed`);

@@ -41,7 +41,9 @@ const stop = (m) => { say(`STOPPED    ${m}`); process.exit(1); };
 if (!slug || slug.startsWith("--")) stop("name a pack: node dm-kit/build-test/adventure-loader/table.mjs <pack slug>");
 const dir = path.join(ROOT, "dm-kit", "adventures", slug);
 const pack = P.tryJson(path.join(dir, "pack.json"));
-const prepare = P.tryJson(path.join(dir, "prepare-maps.json")) ?? [];
+// the pack's maps: those a load prepared, and a module's own scenes used as they are (adventure loader Build 2)
+const prepare = [...(P.tryJson(path.join(dir, "prepare-maps.json")) ?? []),
+  ...(P.tryJson(path.join(dir, "maps.json")) ?? []).filter((m) => m.choice === "book scene").map((m) => ({ scene: m.scene, place: m.place }))];
 const clocks = P.tryJson(path.join(dir, "clocks.json")) ?? [];
 if (!pack) stop(`no pack at ${dir}`);
 

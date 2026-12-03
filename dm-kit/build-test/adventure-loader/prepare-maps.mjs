@@ -48,7 +48,7 @@ if (PART !== null) {
 }
 // The scene notes cite the book by line: the DM's copy must be the text the load read (brief section 2, last lines).
 const book = path.join(ROOT, "dm-kit", "books", pack.source?.file ?? "");
-if (pack.kind === "book") {
+if (pack.kind === "book" || pack.kind === "module") {      // a module's journal text too (Build 2): tools/premium-module.mjs --text
   if (!existsSync(book)) say(`NOTE       dm-kit\\books\\${pack.source?.file} is not on this PC: the DM cannot open the book at the notes' lines`);
   else if (P.sha256(readFileSync(book)) !== pack.source?.sha256) stop(`dm-kit\\books\\${pack.source.file} is not the text this pack was loaded from (its hash differs): the notes' line numbers would be off`);
 }

@@ -5,7 +5,10 @@ project-files/briefs/adventure-loader.md, section 2 "Making a pack", step 1).
     python3 tools/adventure/find.py <book text> [--out <file>] [--lines A-B]
     python3 tools/adventure/find.py <book text> --counts
 
-It reads a PDF book's layout text (pages split by form feeds, two columns side by side on one line)
+It reads a PDF book's layout text (pages split by form feeds, two columns side by side on one line),
+or a Foundry module's journal text (Build 2: "######## JOURNAL:" and "==== PAGE:" lines, a page being a
+journal page counted from 1; it then also lists the journals, the pages' names and every @UUID link:
+the module's actors and scenes in the world, and compendium entries of this and other modules)
 and gives, as JSON: the pages, headings, every stat block (its name line, the twelve numbers, the
 Skills/Traits/Talents/Trappings lines below it, cut into items), every test the text names with its
 difficulty, every mention of a handout, a map, a page or another book's title, and every reward line.
@@ -51,7 +54,7 @@ MENTIONS = {
     "map": re.compile(r"\b(?:maps?|floor ?plans?|plan of)\b", re.I),
     "page": re.compile(r"\b(?:page|pp?\.)\s*\d+(?:\s*[-–]\s*\d+)?", re.I),
 }
-REWARD = re.compile(r"\b\d+\s*(?:XP|experience points?)\b|\b(?:experience|reward)\b|"
+REWARD = re.compile(r"@Exp\[\d+|\b\d+\s*(?:XP|experience points?)\b|\b(?:experience|reward)\b|"
                     r"\b\d+\s*(?:gold crowns?|GC|silver shillings?|shillings?|SS|brass pennies|pennies|BP)\b", re.I)
 TITLES_FILE = os.path.join(HERE, "book-titles.json")
 
@@ -301,6 +304,50 @@ def running_heads(pages_pieces):
     return {k for k, ps in seen.items() if len(ps) >= 3}
 
 
+# ---------- a Foundry module's journal text (adventure loader Build 2: module adventures)
+#
+# tools/premium-module.mjs --text writes a module's journals as "######## JOURNAL: <name>" and "==== PAGE: <name>" lines,
+# one paragraph a line, with Foundry's own links left in (@UUID[Actor.<id>]{label}). There a "page" is a journal page,
+# numbered in the file's order from 1; a journal's own line belongs to its first page.
+JOURNAL = re.compile(r"^######## JOURNAL: (.*?)\s*$")
+JPAGE = re.compile(r"^==== PAGE: (.*?)\s*$")
+LINK = re.compile(r"@UUID\[([^\]]+)\](?:\{([^}]*)\})?")
+MODULE_FILE = re.compile(r"^foundry_(.+)\.txt$")
+
+
+def is_module_text(lines):
+    return any(JOURNAL.match(t) for t in lines[:200]) or sum(1 for t in lines if JOURNAL.match(t)) > 0
+
+
+def module_pages(lines):
+    """-> (page per line, 1-based with index 0 unused; the journals; the pages with their names; the page count)."""
+    pages, journals, names, n, cur = [0], [], [], 0, None
+    for i, t in enumerate(lines, start=1):
+        j, pg = JOURNAL.match(t), JPAGE.match(t)
+        if j:
+            cur = j.group(1)
+            journals.append({"line": i, "name": cur})
+        if pg:
+            n += 1
+            names.append({"page": n, "line": i, "journal": cur, "name": pg.group(1)})
+        pages.append(n + 1 if j else max(n, 1))
+    return pages, journals, names, max(n, 1)
+
+
+def link_of(target, label, line, page, own):
+    """One @UUID link: an Actor, Scene, JournalEntry, RollTable of the world (the module's own, imported), a page of
+    the same journal (".<id>"), or a compendium entry of a module (Compendium.<module>.<pack>.<id>)."""
+    out = {"line": line, "page": page, "label": label}
+    parts = target.split(".")
+    if target.startswith("."):
+        return {**out, "kind": "page", "id": parts[-1]}
+    if parts[0] == "Compendium" and len(parts) >= 4:
+        mod = parts[1]
+        return {**out, "kind": "compendium", "module": mod, "pack": f"{parts[1]}.{parts[2]}", "id": parts[-1], "own": mod == own}
+    kinds = {"Actor": "actor", "Scene": "scene", "JournalEntry": "journal", "RollTable": "table", "Item": "item"}
+    return {**out, "kind": kinds.get(parts[0], parts[0].lower()), "id": parts[1] if len(parts) > 1 else None}
+
+
 def find(path, line_range=None):
     # the hash is of the file's own bytes, as the PC step hashes dm-kit/books/<file>; lines are counted as grep -n does
     with open(path, "rb") as f:
@@ -308,14 +355,27 @@ def find(path, line_range=None):
     sha = hashlib.sha256(data).hexdigest()
     raw = data.decode("utf-8", errors="replace").replace("\r\n", "\n")
     lines = raw.split("\n")
-    pages, total_pages = page_of_lines(raw)
+    module = is_module_text(lines)
+    own = (MODULE_FILE.match(os.path.basename(path)) or [None, None])[1] if module else None
+    if module:
+        pages, journals, page_names, total_pages = module_pages(lines)
+    else:
+        pages, total_pages = page_of_lines(raw)
     lo, hi = line_range or (1, len(lines))
     keep = lambda ln: lo <= ln <= hi
     blocks = [b for b in stat_blocks(lines, pages) if keep(b["line"])]
     squash = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())
     titles = [t for t in load_titles() if squash(t) not in squash(os.path.basename(path))]   # not the book's own title
-    pp = streams(raw)
-    heads = running_heads(pp)
+    if module:
+        # each journal page's lines as one stream (no columns, no running heads); links come out of the text first
+        byp = {}
+        for i, t in enumerate(lines, start=1):
+            byp.setdefault(pages[i], []).append((i, LINK.sub(lambda m: m.group(2) or "", t)))
+        pp = sorted(byp.items())
+        heads = set()
+    else:
+        pp = streams(raw)
+        heads = running_heads(pp)
     tests, mentions, rewards, headings, seen_tests = [], [], [], [], set()
     for p, pieces in pp:
         pieces = [(ln, t) for ln, t in pieces if keep(ln)]
@@ -351,6 +411,8 @@ def find(path, line_range=None):
                 start = at + len(k)
         for m in REWARD.finditer(s):
             rewards.append({"line": line_at(marks, m.start()), "page": p, "text": snippet(s, m.start(), m.end())})
+        if module:
+            continue                    # a module's headings are its journals' pages (below)
         for k, (ln, t) in enumerate(pieces):
             if re.sub(r"\s+", "", t.lower()) in heads or SPACED.search(t) or HEADER.search(t):
                 continue
@@ -358,6 +420,15 @@ def find(path, line_range=None):
                 nxt = pieces[k + 1][1] if k + 1 < len(pieces) else ""
                 if nxt and not titlelike(nxt) or k + 1 == len(pieces):
                     headings.append({"line": ln, "page": p, "text": t})
+    extra = {}
+    if module:
+        headings = [{"line": x["line"], "page": x["page"], "text": f'{x["journal"]} > {x["name"]}'} for x in page_names if keep(x["line"])]
+        links = []
+        for i, t in enumerate(lines, start=1):
+            if keep(i):
+                links += [link_of(m.group(1), m.group(2), i, pages[i], own) for m in LINK.finditer(t)]
+        extra = {"kind": "module", "module": own, "journals": [j for j in journals if keep(j["line"])],
+                 "pageNames": [x for x in page_names if keep(x["line"])], "links": links}
     names = {b["line"] for b in blocks}
     headings = [h for h in headings if not any(b["name_lines"] and b["name_lines"][0] <= h["line"] <= b["name_lines"][1] for b in blocks)]
     tests.sort(key=lambda x: x["line"])
@@ -367,8 +438,19 @@ def find(path, line_range=None):
         "version": VERSION, "file": os.path.basename(path), "sha256": sha, "lines": len(lines) - (1 if raw.endswith("\n") else 0),
         "pages": total_pages, "range": [lo, hi] if line_range else None,
         "headings": headings, "blocks": blocks, "tests": tests, "mentions": mentions, "rewards": rewards,
-        "counts": counts_of(blocks, tests, mentions, rewards, headings),
+        "counts": {**counts_of(blocks, tests, mentions, rewards, headings), **(link_counts(extra["links"]) if module else {})},
+        **extra,
     }
+
+
+def link_counts(links):
+    """How many links of each kind, and each other module's compendium links by module id (names of modules only)."""
+    by, mods = {}, {}
+    for x in links:
+        by[x["kind"]] = by.get(x["kind"], 0) + 1
+        if x["kind"] == "compendium" and not x["own"]:
+            mods[x["module"]] = mods.get(x["module"], 0) + 1
+    return {"links": by, "otherModules": mods}
 
 
 def counts_of(blocks, tests, mentions, rewards, headings):

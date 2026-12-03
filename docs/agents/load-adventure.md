@@ -34,8 +34,8 @@ re-ask them). The pack's format and every rule its lint checks: `dm-kit/adventur
 
 1. Say the size before spending it: the book's text in KB and how many reads (about three of the
    book and two of the pack). A long book loads a part at a time (decision 4).
-2. The book's text: `/mnt/project-files/wfrp-library/text/<file>.txt` (the PDF books). A module's
-   journal text is on the PC only (`dm-kit/books/foundry_<module>.txt`); that is Build 2.
+2. The book's text: `/mnt/project-files/wfrp-library/text/<file>.txt` (the PDF books). A Foundry
+   module's journal text is `foundry_<module>.txt` beside them: a module load is below.
 3. The compendium details: stage `C:\Users\daldr\FoundryMCP\adventure-loader\compendium-details.json`
    through folder access and copy it to `tools/adventure/compendium-details.json` (git ignores it,
    and the commit check refuses it: it holds the bestiaries' own numbers). It must be from the same
@@ -211,6 +211,59 @@ from `trial.mjs index` (it reads the packs in the hidden login's page: World CLI
 `compendium.index` gives names and ids only, and `compendium.get` one entry a call). After Dustin
 buys a module (`tools/premium-module.mjs` says so in its report), run that step again and commit
 the new name index.
+
+## Loading a module adventure (Build 2)
+
+A premium module Dustin bought (Enemy in Shadows and the like) is in the world already: its own
+sheets, scenes and journals, made by the publisher. A module load writes the same pack, from the
+module's journal text, and uses those documents **as they are**: it never changes, moves or makes
+again anything of the module's. Everything else is as above.
+
+- **Find.** `find.py foundry_<module>.txt --lines A-B` reads the journal text: its "page" is a
+  journal page (`pageNames` gives each page's journal and name), and it lists every link the text
+  makes (`links`: the module's actors and scenes by world id, other journal pages, compendium
+  entries by module, with `otherModules` counts).
+- **pack.json** `kind: "module"`, `module: <module id>`, `source.file: foundry_<module>.txt`. The
+  module must be one Dustin owns (a pack in `tools/adventure/compendium-index.json`). Its parts
+  are its chapters, each with the lines of its own journals (journals sit in the text in any order,
+  so only overlap is checked).
+- **Scene notes** add `journal: <Journal> > <Page>` to the head: where the DM reads the module's
+  own words in Foundry. Notes cite page names, never book pages.
+- **cast.json.** A creature the module has a sheet for (its text links `@UUID[Actor.<id>]`) is
+  `actor: { how: "module", from: { pack: "<module>.actors", name }, world: { id, name } }` with
+  `actorName` the sheet's own name and no folder, numbers or items. The cast call finds it by that
+  name, so the name must be one actor's alone (the read-back file checks). A creature with only a
+  printed block is made as for a book, in `Adventures/<Title>`.
+- **Maps.** A scene the module made for a place (its text links `@UUID[Scene.<id>]`) is chosen
+  first: `maps.json` `choice: "book scene"`, `book: { id, name }`, `place` the scene's own name, and
+  the scene note's head `map: book scene "<name>"`. It gets no prepare call: the bridge hands the
+  notes when the table is on a scene of that name. Its publisher tokens stay; the PC step reads them
+  (`read scene.token.list sceneId=<id>`) so "Put them in" adds only who the module did not place.
+- **Handouts.** A picture the module gives is `how: "module"`, `book: <id in
+  dm-kit/handouts/book-handouts.json>`, `paper: <id>`: the prepared paper
+  `dm-kit/handouts/<paper>.json` (`{ "title", "book" }`, no `for` or `holder`) the DM hands over.
+- **The checklist** wants every actor and scene link in the cast, the maps or `notUsed` (kinds
+  `actor`, `map`), and every link to a module Dustin does not own in a `book` or `adventure` gap's
+  `links` (its line numbers) or `notUsed` (kind `link`).
+- **Change files.** `build-change.mjs` writes `<date>-load-<slug>-module-check.json`, reads only:
+  each module sheet and scene by its id (its name must match) and by its name (the id must
+  match). An actors file only when some creature is made from a block.
+
+The PC step, in this order around the load's own steps:
+
+1. `node dm-kit/build-test/adventure-loader/untouched.mjs <slug> snap` before anything runs: every
+   actor, scene, journal, item, table and playlist with its last change time.
+2. `node tools/world-change.mjs run world-changes\<date>-load-<slug>-module-check.json`; report each
+   failed check.
+3. For each book scene, `node tools/world-change.mjs read scene.token.list sceneId=<id>`: who the
+   module already placed (report counts and names in the thread only).
+4. The actors file and the prepared maps, if any, as above.
+5. `node dm-kit/build-test/adventure-loader/untouched.mjs <slug> compare`: every module document the
+   pack uses is there unchanged, and nothing that was there before has changed or gone.
+6. `table.mjs <slug>`: the scene notes are handed on the module's own scenes too.
+
+Back in the cloud, mend "Put them in" from the token read, then `report.mjs --write --numbers
+matched` when the read-back and the compare passed.
 
 ## Loading the next part (a long book, Build 3)
 
