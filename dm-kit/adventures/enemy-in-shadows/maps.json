@@ -1,0 +1,60 @@
+[
+ {
+  "scene": "the-inn-yard",
+  "needs": [
+   "the inn's yard, barroom, stairs and bedrooms"
+  ],
+  "choice": "book scene",
+  "place": "The Coach and Horses",
+  "book": {
+   "id": "bhj3sBk67Z3wD2eY",
+   "name": "The Coach and Horses"
+  },
+  "why": "the module's own scene of this inn, which its text links"
+ },
+ {
+  "scene": "the-barroom",
+  "needs": [
+   "the inn's yard, barroom, stairs and bedrooms"
+  ],
+  "choice": "book scene",
+  "place": "The Coach and Horses",
+  "book": {
+   "id": "bhj3sBk67Z3wD2eY",
+   "name": "The Coach and Horses"
+  },
+  "why": "the module's own scene of this inn, which its text links"
+ },
+ {
+  "scene": "the-card-game",
+  "needs": [
+   "the inn's yard, barroom, stairs and bedrooms"
+  ],
+  "choice": "book scene",
+  "place": "The Coach and Horses",
+  "book": {
+   "id": "bhj3sBk67Z3wD2eY",
+   "name": "The Coach and Horses"
+  },
+  "why": "the module's own scene of this inn, which its text links"
+ },
+ {
+  "scene": "the-morning",
+  "needs": [
+   "the barroom, the yard and the coach"
+  ],
+  "choice": "book scene",
+  "place": "The Coach and Horses",
+  "book": {
+   "id": "bhj3sBk67Z3wD2eY",
+   "name": "The Coach and Horses"
+  },
+  "why": "the module's own scene of this inn, which its text links"
+ },
+ {
+  "scene": "the-road",
+  "needs": [],
+  "choice": "words",
+  "why": "a coach journey: positions on a map never matter; any scuffle is on or in the coach"
+ }
+]

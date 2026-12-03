@@ -62,7 +62,8 @@ const used = [
   ...(P.tryJson(path.join(dir, "maps.json")) ?? []).filter((m) => m.choice === "book scene").map((m) => ["scenes", m.book.id, m.place]),
 ];
 for (const [k, id, label] of used) {
-  check(id in (before[k] ?? {}) && id in now[k] && before[k][id] === now[k][id], `the module's own ${KINDS[k]} for ${label} is there, unchanged`);
+  // a document with no last change time could change unseen: it fails rather than passing on null === null
+  check(id in (before[k] ?? {}) && id in now[k] && before[k][id] !== null && before[k][id] === now[k][id], `the module's own ${KINDS[k]} for ${label} is there, unchanged${now[k]?.[id] === null ? " (it has no last change time to compare)" : ""}`);
 }
 for (const k of Object.keys(KINDS)) {
   const changed = Object.keys(before[k] ?? {}).filter((id) => id in now[k] && now[k][id] !== before[k][id]);

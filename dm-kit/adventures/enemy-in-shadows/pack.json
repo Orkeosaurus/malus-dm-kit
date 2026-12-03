@@ -1,0 +1,179 @@
+{
+ "version": 1,
+ "slug": "enemy-in-shadows",
+ "title": "Enemy in Shadows",
+ "edition": "4e",
+ "kind": "module",
+ "module": "wfrp4e-eis",
+ "loader": "1",
+ "source": {
+  "file": "foundry_wfrp4e-eis.txt",
+  "sha256": "e96327cc42f305e5af1d9e4962e611192b48476ac9d42d0614911e5401767923",
+  "lines": 4850,
+  "pages": 232
+ },
+ "parts": [
+  {
+   "n": 1,
+   "title": "Wanted: Bold Adventurers",
+   "file": "parts/01-wanted-bold-adventurers.md",
+   "loaded": true,
+   "lines": [
+    3396,
+    3682
+   ],
+   "pages": [
+    132,
+    149
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Mistaken Identity",
+   "file": "parts/02-mistaken-identity.md",
+   "loaded": false,
+   "lines": [
+    142,
+    344
+   ],
+   "pages": [
+    16,
+    20
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Heart of the Empire",
+   "file": "parts/03-heart-of-the-empire.md",
+   "loaded": false,
+   "lines": [
+    775,
+    954
+   ],
+   "pages": [
+    33,
+    40
+   ]
+  },
+  {
+   "n": 4,
+   "title": "On To Bögenhafen",
+   "file": "parts/04-on-to-bogenhafen.md",
+   "loaded": false,
+   "lines": [
+    4694,
+    4850
+   ],
+   "pages": [
+    227,
+    232
+   ]
+  },
+  {
+   "n": 5,
+   "title": "The False Inheritance",
+   "file": "parts/05-the-false-inheritance.md",
+   "loaded": false,
+   "lines": [
+    3201,
+    3267
+   ],
+   "pages": [
+    123,
+    126
+   ]
+  },
+  {
+   "n": 6,
+   "title": "The Schaffenfest",
+   "file": "parts/06-the-schaffenfest.md",
+   "loaded": false,
+   "lines": [
+    955,
+    1277
+   ],
+   "pages": [
+    41,
+    45
+   ]
+  },
+  {
+   "n": 7,
+   "title": "Into the Darkness",
+   "file": "parts/07-into-the-darkness.md",
+   "loaded": false,
+   "lines": [
+    3747,
+    3995
+   ],
+   "pages": [
+    153,
+    158
+   ]
+  },
+  {
+   "n": 8,
+   "title": "Chasing Shadows",
+   "file": "parts/08-chasing-shadows.md",
+   "loaded": false,
+   "lines": [
+    2107,
+    2612
+   ],
+   "pages": [
+    68,
+    87
+   ]
+  },
+  {
+   "n": 9,
+   "title": "The Darkest Hour",
+   "file": "parts/09-the-darkest-hour.md",
+   "loaded": false,
+   "lines": [
+    1740,
+    2106
+   ],
+   "pages": [
+    61,
+    67
+   ]
+  }
+ ],
+ "notUsed": [
+  {
+   "kind": "link",
+   "line": 3605,
+   "why": "a rumour's pointer to a sheet in a later book of the campaign, which Dustin does not own; the rumour itself is in the part file and needs nothing more"
+  }
+ ],
+ "thread": "Adventure loader Build 2 (module adventures)",
+ "loadedAt": "2026-12-03",
+ "files": {
+  "outline.md": "72ffdc408d74af271855420f92f7f7f56ed7f503e76c7d466def179bed4e736e",
+  "parts/01-wanted-bold-adventurers.md": "c550a15efb22508061110baeb5acbc6e061b1e26856397f109ef576be552c62b",
+  "scenes/01-the-inn-yard.md": "e7f3fda3fb506ec11b7df9f7623d349383633efe886b816f0ae7f59387ef990c",
+  "scenes/02-the-barroom.md": "de4f267576b868d2c701f79b14f3121e6412691fac867e036545f4205e75a7ef",
+  "scenes/03-the-card-game.md": "f3eaf32058a50605b69ee1c57fbed93c44dc88e7e5ba848868e0f21c78a1fccd",
+  "scenes/04-the-morning.md": "3dba5cb8ff1c9a7b5fa96abb907bf589b1e420c9820668216cf2c86d2d839a89",
+  "scenes/05-the-road.md": "c0d9e2df2e2c96daa8c856f8d774c409cdcbe2181ad68815d310ee4b29239af8",
+  "cast.json": "701de284f3a9e17a89b64fabd42c0b2d1754d10e460cc414f1dcbc15d9c76112",
+  "clues.json": "8334b3db3a5026f33d939801b8f1183293c1d0d18eba4cc2f81533967e1ded08",
+  "clocks.json": "8b5ff39d0d64a85d51f48ec6d50acadb0a77759f30873b6abaf560d0195b12e8",
+  "maps.json": "46553da1bb8f894390d75ec4bd917c068089a7d177f75e70fe55b1eec2e5eea1",
+  "prepare-maps.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "handouts.json": "b006bab52dd0f5d2fca22b2dfc610764aafca9b297b72998fbdd308fb0b7c88f",
+  "gaps.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "quiz.json": "4c087439ff86b467469ae9b5afd9977538b64c0050710783156b9d8fe55a627b",
+  "report.json": "d372cb0e10ff2ff81014b29543f221c6e49722a55050ffbe4de140c16440ca5d",
+  "npcs/gustav-fondleburger.md": "090dce5b053380af9eaeb5642d7fa199c80830761284f9a9fe25bda024c826c5",
+  "npcs/herpin-stiggerwurt.md": "9d5a37e349e9b66fb580710fd7459fde90b17e54a35b6f5292fbcdc5808f296a",
+  "npcs/isolde-von-strudeldorf.md": "e1220ff9b3d436c7b5763edac683c1a3c914fbacf90409d0e84f63a6c88c2178",
+  "npcs/marie-schutz.md": "f2075d3aec9c2756230e3882aec869bf676c442f857858e507370d2fdd7b2fc4",
+  "npcs/janna-elleiner.md": "62ff1de28c5e683683bceedc8723d70e8f67b9fe02f03ab4634cc04455222f04",
+  "npcs/ernst-heidlemann.md": "9583889dc38c568450f8831ded562a8fc7cab45d5bab9579dafc70a55518e103",
+  "npcs/phillipe-descartes.md": "c62d7d4b2a8b868a5614927b4a9af36b6965b16221054d8abff914db3a187bd3",
+  "npcs/gunnar.md": "e4fc03a83b176f93392bde9b411f6d97e26d1787d3b0be0afea7f5e121936cf5",
+  "npcs/hultz.md": "67a445daccb4a8632750128555e3b22f07d8445a8d5be8a36bf4b3ecfb1fe42e"
+ }
+}

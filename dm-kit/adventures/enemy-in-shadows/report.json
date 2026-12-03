@@ -1,0 +1,47 @@
+{
+ "counts": {
+  "title": "Enemy in Shadows",
+  "parts": {
+   "loaded": 1,
+   "of": 9
+  },
+  "scenes": 5,
+  "cards": 9,
+  "statBlocks": 0,
+  "sheets": 11,
+  "creatures": 11,
+  "maps": {
+   "ready": 0,
+   "made": 0,
+   "built": 0,
+   "book": 4,
+   "words": 1
+  },
+  "handouts": 1,
+  "clocks": 1,
+  "conclusions": 2,
+  "routes": 3,
+  "routesOurs": 0,
+  "gaps": {},
+  "needsDustin": 0,
+  "quiz": {
+   "right": 20,
+   "of": 20,
+   "invented": 0
+  },
+  "byPart": {
+   "1": {
+    "scenes": 5,
+    "cards": 9,
+    "sheets": 11,
+    "clocks": 1
+   }
+  },
+  "module": true,
+  "moduleSheets": 11
+ },
+ "checks": {
+  "numbers": "not run"
+ },
+ "gapTitles": []
+}

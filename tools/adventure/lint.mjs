@@ -363,8 +363,7 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     for (const k of SCENE_KEYS) if (!isStr(head[k])) c(`head has no ${k}`);
     if (isModule && !/^.+ > .+$/.test(head.journal ?? "")) c('a module\'s scene notes name its journal and page: journal: <Journal> > <Page>');
     if (isModule && /^.+ > .+$/.test(head.journal ?? "") && find?.pageNames) {
-      const [jn, pn] = head.journal.split(" > ");
-      if (!find.pageNames.some((x) => x.journal === jn.trim() && x.name === pn.trim())) c(`journal "${head.journal}" is no journal page of the text find.py read`);
+      if (!find.pageNames.some((x) => `${x.journal} > ${x.name}` === head.journal.trim())) c(`journal "${head.journal}" is no journal page of the text find.py read`);
     }
     if (head.scene) {
       if (!ID.test(head.scene)) c("scene id is lower-case words with hyphens");
@@ -520,6 +519,10 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     for (const l of find.links ?? []) {
       if (l.kind === "actor" && !castIds.has(l.id) && !notUsed("actor", l.line))
         err("checklist")(`the module actor linked at line ${l.line} (${l.id}) is in no cast record (actor.world.id) and not in notUsed`);
+      // the module's own compendium entry of an actor (Compendium.<module>.actors.<id>): a cast record that names it
+      if (l.kind === "compendium" && l.own && /\.actors$/.test(l.pack ?? "") && !notUsed("actor", l.line)
+        && !cast.some((r) => r.actor?.from?.pack === l.pack && [r.name, r.actor?.from?.name, r.actor?.world?.name].includes(l.label)))
+        err("checklist")(`the module's compendium actor linked at line ${l.line} ("${l.label}") is in no cast record (actor.from) and not in notUsed`);
       if (l.kind === "scene" && !sceneIdsUsed.has(l.id) && !notUsed("map", l.line))
         err("checklist")(`the module scene linked at line ${l.line} (${l.id}) is no map choice (maps.json book.id) and not in notUsed`);
       if (l.kind === "compendium" && !l.own && !owned.has(l.module) && !notUsed("link", l.line)

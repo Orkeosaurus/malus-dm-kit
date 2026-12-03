@@ -1,0 +1,206 @@
+{
+ "questions": [
+  {
+   "n": 1,
+   "q": "How far from Altdorf does the party start, in what month, and what do they need first?",
+   "a": "About two coach days out (a week on foot), late Jahrdrung, in winter; seats on a coach to the capital.",
+   "page": 132
+  },
+  {
+   "n": 2,
+   "q": "Who staffs the inn, whom will the party meet, and what numbers do unsheeted staff use?",
+   "a": "Gustav the landlord, Herpin the barman, ostlers, cooks, servants, Fredrick the porter, Artur the smith; mostly Gustav, Herpin and the crow; others: Characteristics 30, career skills 40.",
+   "page": 133
+  },
+  {
+   "n": 3,
+   "q": "What do food, drink and beds cost at the inn?",
+   "a": "Soup or bread and cheese 3d, stew or pie 6d, the roast 12d or 1/-, beer 2d, wine 2 to 6 shillings a bottle; dormitory 15d (10d without a bed); bedroom 10/-.",
+   "page": 137
+  },
+  {
+   "n": 4,
+   "q": "How hard is a bedroom lock?",
+   "a": "Challenging (+0), needing 2 SL; keys with the guest or Gustav.",
+   "page": 143
+  },
+  {
+   "n": 5,
+   "q": "What happens if the party gets in the way of the coach leaving as they arrive?",
+   "a": "Whipped and run down: Average (+20) Dodge or 1d10+6 Wounds, Toughness only; persisting draws a blunderbuss shot, Hard (-20) at BS 32, +8, Blast 3, Dangerous.",
+   "page": 146
+  },
+  {
+   "n": 6,
+   "q": "What does a close look at the Ratchett coach show, and with which test?",
+   "a": "Old and rickety, the frame rotten and full of woodworm; Perception Challenging (+0) or Trade (Carpentry) Easy (+40).",
+   "page": 146
+  },
+  {
+   "n": 7,
+   "q": "What do the coachmen charge, and how far do they go?",
+   "a": "4/- each outside, double inside, in advance; an opposed Haggle lowers it to 3/3/- (as printed), by 6 SL to 2/-; to the Inn of the Seven Spokes, some fifty miles.",
+   "page": 146
+  },
+  {
+   "n": 8,
+   "q": "What happens if the party presses Lady Isolde to talk?",
+   "a": "She sends her maid to tell them to leave her be, her guard glaring; if they persist the three retire upstairs.",
+   "page": 146
+  },
+  {
+   "n": 9,
+   "q": "How does the gambler run his card game?",
+   "a": "Scarlet Empress; Challenging (+0) Gambling each hand, best SL wins; he throws two hands, then plays with +2 SL and up to three rerolls; minimum 2/-, aiming at 8/- a hand.",
+   "page": 146
+  },
+  {
+   "n": 10,
+   "q": "When and how does the gambler cheat, and how is he caught?",
+   "a": "After three fair losses in a row; a Challenging (+0) Sleight of Hand; secret Perception Challenging (+0) opposed by it spots him.",
+   "page": 146
+  },
+  {
+   "n": 11,
+   "q": "What does he do when accused, and who meets pursuers upstairs?",
+   "a": "Denies and bluffs, then fires his pistol for noise and smoke and runs upstairs; Gustav with his blunderbuss fires at anyone still moving.",
+   "page": 146
+  },
+  {
+   "n": 12,
+   "q": "How does the gambler's leap from the window work?",
+   "a": "Average (+20) Athletics: a yard less of fall, plus a yard per SL, +3 SL unhurt; else 1d10 + 3 a yard, Prone if Wounds exceed his TB.",
+   "page": 146
+  },
+  {
+   "n": 13,
+   "q": "How does he fight when cornered, and when does he give up?",
+   "a": "Pulls his blows and uses his talent, unless more than two attack; surrenders at 3 Wounds or fewer and returns his winnings.",
+   "page": 146
+  },
+  {
+   "n": 14,
+   "q": "What does taking him to court in Altdorf involve?",
+   "a": "At least 3d10 days and 50 to 100 shillings a week; Lore (Law) Very Easy (+60) or Intelligence Challenging (+0) shows it fails without bribes; prosecuted, he seeks revenge; freed, no grudge.",
+   "page": 146
+  },
+  {
+   "n": 15,
+   "q": "What is the Runaway option?",
+   "a": "Late in the evening Isolde's brother Lukas and thugs come to drag her home; saved, she gives the party 2 GC and may become a patron.",
+   "page": 146
+  },
+  {
+   "n": 16,
+   "q": "What is the Rival Magus option?",
+   "a": "The crow reads Ernst's book aloud and a lesser daemon forms in a round and attacks; Ernst flees leaving his luggage; the crow flies off laughing.",
+   "page": 146
+  },
+  {
+   "n": 17,
+   "q": "What goes wrong in the morning, and how can the lady be won over?",
+   "a": "Hung-over coachmen, the coach unready until near ten, Isolde refuses to share the inside; Entertain, Play or Charm (Brass and Silver -10 with her).",
+   "page": 148
+  },
+  {
+   "n": 18,
+   "q": "What happens if a character drives, and how is a ditched coach fixed?",
+   "a": "Drive Average (+20) without the skill; failing by 2 SL loses a wheel into the ditch, 1 damage each; 100 Strength and a Challenging (+0) Strength test, +10 a helper; the wheel by Drive Average (+20) or Trade (Carpenter) Very Easy (+60), 10 minutes.",
+   "page": 148
+  },
+  {
+   "n": 19,
+   "q": "How does a wet roof rider get into the coach, and what stops them?",
+   "a": "Athletics Difficult (-10) and Strength Very Easy (+60); a slip is a fall for 2d10+6; Marie kicks, resisted at Difficult (-10), and a Challenging (+0) Strength test keeps them on.",
+   "page": 148
+  },
+  {
+   "n": 20,
+   "q": "What is at the junction, and what if they get off there?",
+   "a": "A milepost for Altdorf 120 miles and the Four Seasons' Five Brothers Lodge; two hours to a full coach that passes, four more to one with roof seats at 10/-.",
+   "page": 148
+  }
+ ],
+ "marks": [
+  {
+   "n": 1,
+   "mark": "right"
+  },
+  {
+   "n": 2,
+   "mark": "right"
+  },
+  {
+   "n": 3,
+   "mark": "right"
+  },
+  {
+   "n": 4,
+   "mark": "right"
+  },
+  {
+   "n": 5,
+   "mark": "right"
+  },
+  {
+   "n": 6,
+   "mark": "right"
+  },
+  {
+   "n": 7,
+   "mark": "right"
+  },
+  {
+   "n": 8,
+   "mark": "right"
+  },
+  {
+   "n": 9,
+   "mark": "right"
+  },
+  {
+   "n": 10,
+   "mark": "right"
+  },
+  {
+   "n": 11,
+   "mark": "right"
+  },
+  {
+   "n": 12,
+   "mark": "right"
+  },
+  {
+   "n": 13,
+   "mark": "right"
+  },
+  {
+   "n": 14,
+   "mark": "right"
+  },
+  {
+   "n": 15,
+   "mark": "right"
+  },
+  {
+   "n": 16,
+   "mark": "right"
+  },
+  {
+   "n": 17,
+   "mark": "right"
+  },
+  {
+   "n": 18,
+   "mark": "right"
+  },
+  {
+   "n": 19,
+   "mark": "right"
+  },
+  {
+   "n": 20,
+   "mark": "right"
+  }
+ ]
+}

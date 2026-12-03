@@ -199,7 +199,8 @@ MODULE = "\n".join([
     "",
     "==== PAGE: The Made-up Yard",
     "Give the Characters @UUID[JournalEntry.JJJJJJJJJJJJJJJ1]{Handout 1}. @Exp[10,Found the sack]{10 points}.",
-    "######## JOURNAL: Another Made-up Journal",
+    "######## JOURNAL: Another Made-up Journal  [folder: Made-up Folder]",
+    "",
     "==== PAGE: The Made-up Road",
     "A rumour of @UUID[Compendium.wfrp4e-made-up-other.actors.CCCCCCCCCCCCCCC1]{Made-up Captain} and @UUID[Compendium.wfrp4e-core.journals.KKKKKKKKKKKKKKK1#falls]{falling}.",
     "The @UUID[Compendium.wfrp4e-made-up.items.IIIIIIIIIIIIIII1]{made-up charm} is the module's own.",
@@ -232,6 +233,14 @@ class ModuleText(unittest.TestCase):
         self.assertEqual(r["tests"][0]["page"], 1)
         self.assertEqual(r["tests"][0]["line"], 6)
 
+    def test_folder_note_and_the_journal_lines_before_its_first_page(self):
+        self.assertEqual(self.res["journals"][1]["name"], "Another Made-up Journal")
+        with open(self.path, encoding="utf-8") as fh:
+            n = fh.read().split("\n").index("######## JOURNAL: Another Made-up Journal  [folder: Made-up Folder]") + 1
+        self.assertEqual([x["page"] for x in fa.find(self.path, (n, n + 1))["headings"]], [])
+        pages, *_ = fa.module_pages(MODULE.split("\n"))
+        self.assertEqual((pages[n], pages[n + 1]), (3, 3), "a journal's lines before its first page are on that page")
+
     def test_links(self):
         by = {}
         for x in self.res["links"]:
@@ -252,7 +261,7 @@ class ModuleText(unittest.TestCase):
         self.assertFalse(any("@UUID" in m["text"] for m in self.res["mentions"]), "the link markup is not book text to quote")
 
     def test_lines_range(self):
-        part = fa.find(self.path, (10, 14))
+        part = fa.find(self.path, (10, 15))
         self.assertEqual([x["kind"] for x in part["links"]], ["compendium", "compendium", "compendium"])
         self.assertEqual([j["name"] for j in part["journals"]], ["Another Made-up Journal"])
 

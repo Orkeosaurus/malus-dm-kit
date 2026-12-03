@@ -110,13 +110,15 @@ test("the checklist: every module actor, scene and unowned link is in the pack o
     { kind: "actor", id: "OtHeRActor000001", label: "x", line: 90, page: 3 },
     { kind: "scene", id: "OtHeRScene000001", label: "x", line: 91, page: 3 },
     { kind: "compendium", module: "wfrp4e-not-owned", pack: "actors", id: "NoTOwned00000002", own: false, line: 92, page: 3 },
-    { kind: "compendium", module: MOD, pack: "actors", id: "OwNLink000000001", own: true, line: 93, page: 3 }] };
+    { kind: "compendium", module: MOD, pack: `${MOD}.actors`, id: "OwNLink000000001", label: "Made-up Wolf", own: true, line: 93, page: 3 },
+    { kind: "compendium", module: MOD, pack: `${MOD}.actors`, id: "OwNLink000000002", label: "Made-up Bear", own: true, line: 94, page: 3 }] };
   assert.deepEqual(lint(w, { find: more }).errors, [
     "checklist: the module actor linked at line 90 (OtHeRActor000001) is in no cast record (actor.world.id) and not in notUsed",
     "checklist: the module scene linked at line 91 (OtHeRScene000001) is no map choice (maps.json book.id) and not in notUsed",
     "checklist: the link at line 92 to wfrp4e-not-owned, a module Dustin does not own, is in no book or adventure gap (\"links\") and not in notUsed",
+    "checklist: the module's compendium actor linked at line 94 (\"Made-up Bear\") is in no cast record (actor.from) and not in notUsed",
   ]);
-  json(w, "pack.json", (j) => { j.notUsed.push({ kind: "actor", line: 90, why: "made up" }, { kind: "map", line: 91, why: "made up" }); });
+  json(w, "pack.json", (j) => { j.notUsed.push({ kind: "actor", line: 90, why: "made up" }, { kind: "map", line: 91, why: "made up" }, { kind: "actor", line: 94, why: "made up" }); });
   json(w, "gaps.json", (j) => { j.push({ id: "g-other", kind: "adventure", where: ["s02-the-ferry"], fills: "Made-up Other Module", links: [92], status: "can't be run as written", instead: "ask Dustin" }); });
   assert.deepEqual(lint(w, { find: more }).errors, []);
   assert.ok(lint(w, { find: { ...MFIND, pageNames: MFIND.pageNames.slice(0, 1) } }).errors.some((x) => /journal "Made-up Journal > The Ferry" is no journal page/.test(x)));

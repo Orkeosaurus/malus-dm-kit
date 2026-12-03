@@ -1,0 +1,444 @@
+{
+ "build": "adventure-loader",
+ "thread": "Adventure loader Build 2 (module adventures)",
+ "why": "Load Enemy in Shadows: read back the module's own sheets and scenes the pack uses, by id and by name; nothing is changed (adventure pack dm-kit/adventures/enemy-in-shadows/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "read-1",
+   "read": "actor.get",
+   "params": {
+    "actorId": "ND2uvL1HRLr0ggfw"
+   },
+   "note": "Gustav Fondleburger"
+  },
+  {
+   "id": "read-2",
+   "read": "actor.get",
+   "params": {
+    "actorId": "EFX8iIi0LTkzcASP"
+   },
+   "note": "Herpin Stiggerwurt"
+  },
+  {
+   "id": "read-3",
+   "read": "actor.get",
+   "params": {
+    "actorId": "fuSC9ZpTC5GfxZJT"
+   },
+   "note": "Blackie"
+  },
+  {
+   "id": "read-4",
+   "read": "actor.get",
+   "params": {
+    "actorId": "goVesadmHWsl5E98"
+   },
+   "note": "Isolde von Strudeldorf"
+  },
+  {
+   "id": "read-5",
+   "read": "actor.get",
+   "params": {
+    "actorId": "LBc3rDFHm6j2rI6C"
+   },
+   "note": "Marie Schutz"
+  },
+  {
+   "id": "read-6",
+   "read": "actor.get",
+   "params": {
+    "actorId": "s3C4siPuECgh14Vl"
+   },
+   "note": "Janna Elleiner"
+  },
+  {
+   "id": "read-7",
+   "read": "actor.get",
+   "params": {
+    "actorId": "NTvkBP3VP4dtBqM0"
+   },
+   "note": "Ernst Heidlemann"
+  },
+  {
+   "id": "read-8",
+   "read": "actor.get",
+   "params": {
+    "actorId": "RXY98JwsYTfmOfGa"
+   },
+   "note": "Phillipe Descartes"
+  },
+  {
+   "id": "read-9",
+   "read": "actor.get",
+   "params": {
+    "actorId": "ND9BHKtUxtQqty7w"
+   },
+   "note": "Gunnar"
+  },
+  {
+   "id": "read-10",
+   "read": "actor.get",
+   "params": {
+    "actorId": "uzWAvJDoBl0osDnW"
+   },
+   "note": "Hultz"
+  },
+  {
+   "id": "read-11",
+   "read": "actor.get",
+   "params": {
+    "actorId": "utm6xYRTBpHI8Zzr"
+   },
+   "note": "Fhluger'dagh"
+  },
+  {
+   "id": "read-12",
+   "read": "scene.get",
+   "params": {
+    "sceneId": "bhj3sBk67Z3wD2eY"
+   },
+   "note": "The Coach and Horses"
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "ND2uvL1HRLr0ggfw"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Gustav Fondleburger"
+    }
+   },
+   "note": "Gustav Fondleburger: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gustav Fondleburger"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "ND2uvL1HRLr0ggfw"
+    }
+   },
+   "note": "Gustav Fondleburger: the one actor named \"Gustav Fondleburger\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "EFX8iIi0LTkzcASP"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Herpin Stiggerwurt"
+    }
+   },
+   "note": "Herpin Stiggerwurt: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Herpin Stiggerwurt"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "EFX8iIi0LTkzcASP"
+    }
+   },
+   "note": "Herpin Stiggerwurt: the one actor named \"Herpin Stiggerwurt\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "fuSC9ZpTC5GfxZJT"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Blackie"
+    }
+   },
+   "note": "Blackie: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Blackie"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "fuSC9ZpTC5GfxZJT"
+    }
+   },
+   "note": "Blackie: the one actor named \"Blackie\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "goVesadmHWsl5E98"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Isolde von Strudeldorf"
+    }
+   },
+   "note": "Isolde von Strudeldorf: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Isolde von Strudeldorf"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "goVesadmHWsl5E98"
+    }
+   },
+   "note": "Isolde von Strudeldorf: the one actor named \"Isolde von Strudeldorf\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "LBc3rDFHm6j2rI6C"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Marie Schutz"
+    }
+   },
+   "note": "Marie Schutz: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Marie Schutz"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "LBc3rDFHm6j2rI6C"
+    }
+   },
+   "note": "Marie Schutz: the one actor named \"Marie Schutz\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "s3C4siPuECgh14Vl"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Janna Elleiner"
+    }
+   },
+   "note": "Janna Elleiner: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Janna Elleiner"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "s3C4siPuECgh14Vl"
+    }
+   },
+   "note": "Janna Elleiner: the one actor named \"Janna Elleiner\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "NTvkBP3VP4dtBqM0"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Ernst Heidlemann"
+    }
+   },
+   "note": "Ernst Heidlemann: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Ernst Heidlemann"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "NTvkBP3VP4dtBqM0"
+    }
+   },
+   "note": "Ernst Heidlemann: the one actor named \"Ernst Heidlemann\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "RXY98JwsYTfmOfGa"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Phillipe Descartes"
+    }
+   },
+   "note": "Phillipe Descartes: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Phillipe Descartes"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "RXY98JwsYTfmOfGa"
+    }
+   },
+   "note": "Phillipe Descartes: the one actor named \"Phillipe Descartes\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "ND9BHKtUxtQqty7w"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Gunnar"
+    }
+   },
+   "note": "Gunnar: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gunnar"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "ND9BHKtUxtQqty7w"
+    }
+   },
+   "note": "Gunnar: the one actor named \"Gunnar\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "uzWAvJDoBl0osDnW"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Hultz"
+    }
+   },
+   "note": "Hultz: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Hultz"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "uzWAvJDoBl0osDnW"
+    }
+   },
+   "note": "Hultz: the one actor named \"Hultz\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "utm6xYRTBpHI8Zzr"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Fhluger'dagh"
+    }
+   },
+   "note": "Fhluger'dagh: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Fhluger'dagh"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "utm6xYRTBpHI8Zzr"
+    }
+   },
+   "note": "Fhluger'dagh: the one actor named \"Fhluger'dagh\""
+  },
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": "bhj3sBk67Z3wD2eY"
+   },
+   "expect": {
+    "equals": {
+     "scene.name": "The Coach and Horses"
+    }
+   },
+   "note": "The Coach and Horses: the module's own scene, by its link's id"
+  },
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "The Coach and Horses"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "scene.id": "bhj3sBk67Z3wD2eY"
+    }
+   },
+   "note": "The Coach and Horses: the one scene of that exact name"
+  }
+ ],
+ "notes": "Written by tools/adventure/build-change.mjs: 11 module sheets, 1 module scenes. Reads only."
+}

@@ -309,7 +309,7 @@ def running_heads(pages_pieces):
 # tools/premium-module.mjs --text writes a module's journals as "######## JOURNAL: <name>" and "==== PAGE: <name>" lines,
 # one paragraph a line, with Foundry's own links left in (@UUID[Actor.<id>]{label}). There a "page" is a journal page,
 # numbered in the file's order from 1; a journal's own line belongs to its first page.
-JOURNAL = re.compile(r"^######## JOURNAL: (.*?)\s*$")
+JOURNAL = re.compile(r"^######## JOURNAL: (.*?)(?:\s+\[folder: [^\]]*\])?\s*$")   # premium-module.mjs adds "  [folder: X]"
 JPAGE = re.compile(r"^==== PAGE: (.*?)\s*$")
 LINK = re.compile(r"@UUID\[([^\]]+)\](?:\{([^}]*)\})?")
 MODULE_FILE = re.compile(r"^foundry_(.+)\.txt$")
@@ -321,17 +321,21 @@ def is_module_text(lines):
 
 def module_pages(lines):
     """-> (page per line, 1-based with index 0 unused; the journals; the pages with their names; the page count)."""
-    pages, journals, names, n, cur = [0], [], [], 0, None
+    pages, journals, names, n, cur, ahead = [0], [], [], 0, None, False
     for i, t in enumerate(lines, start=1):
         j, pg = JOURNAL.match(t), JPAGE.match(t)
         if j:
             cur = j.group(1)
             journals.append({"line": i, "name": cur})
+            ahead = True                # its lines before its first page belong to that page
         if pg:
             n += 1
+            ahead = False
             names.append({"page": n, "line": i, "journal": cur, "name": pg.group(1)})
-        pages.append(n + 1 if j else max(n, 1))
-    return pages, journals, names, max(n, 1)
+        pages.append(n + 1 if ahead else max(n, 1))
+    total = max(n, 1)
+    pages = [min(p, total) for p in pages]          # a journal with no pages at the end stays on the last page
+    return pages, journals, names, total
 
 
 def link_of(target, label, line, page, own):

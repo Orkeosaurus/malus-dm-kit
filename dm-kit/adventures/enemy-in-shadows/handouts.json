@@ -1,0 +1,15 @@
+[
+ {
+  "id": "wanted-poster",
+  "lines": [
+   3519,
+   3529
+  ],
+  "page": 146,
+  "scene": "the-barroom",
+  "how": "module",
+  "book": "eis-handout-1",
+  "paper": "eis-wanted-poster",
+  "for": "the party, at this inn or another on the way"
+ }
+]

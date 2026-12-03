@@ -1,0 +1,54 @@
+{
+ "conclusions": [
+  {
+   "id": "phillipe-cheats",
+   "what": "The gambler cheats once he starts losing",
+   "must": false,
+   "clues": [
+    {
+     "id": "card-sleight",
+     "where": "the card table in the barroom",
+     "shows": "after three fair losses in a row he palms cards and slips aces up his sleeve",
+     "page": 146,
+     "lines": [
+      3532,
+      3533
+     ],
+     "routes": [
+      {
+       "by": "Perception, Challenging (+0), rolled in secret, opposed by his Sleight of Hand",
+       "gives": "a higher SL sees him cheat"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "coach-is-rotten",
+   "what": "The Ratchett coach is old and rotten under its fresh paint",
+   "must": false,
+   "clues": [
+    {
+     "id": "rotten-frame",
+     "where": "the Ratchett coach in the yard",
+     "shows": "a frame gone soft with rot and woodworm beneath the paint and polish",
+     "page": 146,
+     "lines": [
+      3470,
+      3471
+     ],
+     "routes": [
+      {
+       "by": "Perception, Challenging (+0), looking closely",
+       "gives": "old and rickety"
+      },
+      {
+       "by": "Trade (Carpentry), Easy (+40), or similar",
+       "gives": "rot and woodworm in the frame"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

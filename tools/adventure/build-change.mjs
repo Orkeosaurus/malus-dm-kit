@@ -293,6 +293,8 @@ export function mapFolderChange({ pack, prepare, date, thread, part = null, scen
 export function moduleCheck({ pack, cast, maps, date, thread, part = null, scenes = null }) {
   const check = [], steps = [];
   const sheets = (cast ?? []).filter((r) => r.actor?.how === "module" && (part === null || partOf(r, pack) === part));
+  const bad = sheets.filter((r) => !r.actor.world?.id || !r.actor.world?.name);
+  if (bad.length) throw new Error(`module sheets with no actor.world { id, name }: ${bad.map((r) => r.name).join(", ")} (lint the pack first)`);
   for (const r of sheets) {
     const { id, name } = r.actor.world;
     steps.push({ id: `read-${steps.length + 1}`, read: "actor.get", params: { actorId: id }, note: r.name });

@@ -1,0 +1,200 @@
+[
+ {
+  "name": "Gustav Fondleburger",
+  "card": "gustav-fondleburger",
+  "count": 1,
+  "block": null,
+  "actorName": "Gustav Fondleburger",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Gustav Fondleburger"
+   },
+   "world": {
+    "id": "ND2uvL1HRLr0ggfw",
+    "name": "Gustav Fondleburger"
+   }
+  }
+ },
+ {
+  "name": "Herpin Stiggerwurt",
+  "card": "herpin-stiggerwurt",
+  "count": 1,
+  "block": null,
+  "actorName": "Herpin Stiggerwurt",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Herpin Stiggerwurt"
+   },
+   "world": {
+    "id": "EFX8iIi0LTkzcASP",
+    "name": "Herpin Stiggerwurt"
+   }
+  }
+ },
+ {
+  "name": "Blackie",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Blackie",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Blackie"
+   },
+   "world": {
+    "id": "fuSC9ZpTC5GfxZJT",
+    "name": "Blackie"
+   }
+  }
+ },
+ {
+  "name": "Isolde von Strudeldorf",
+  "card": "isolde-von-strudeldorf",
+  "count": 1,
+  "block": null,
+  "actorName": "Isolde von Strudeldorf",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Isolde von Strudeldorf"
+   },
+   "world": {
+    "id": "goVesadmHWsl5E98",
+    "name": "Isolde von Strudeldorf"
+   }
+  }
+ },
+ {
+  "name": "Marie Schutz",
+  "card": "marie-schutz",
+  "count": 1,
+  "block": null,
+  "actorName": "Marie Schutz",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Marie Schutz"
+   },
+   "world": {
+    "id": "LBc3rDFHm6j2rI6C",
+    "name": "Marie Schutz"
+   }
+  }
+ },
+ {
+  "name": "Janna Elleiner",
+  "card": "janna-elleiner",
+  "count": 1,
+  "block": null,
+  "actorName": "Janna Elleiner",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Janna Elleiner"
+   },
+   "world": {
+    "id": "s3C4siPuECgh14Vl",
+    "name": "Janna Elleiner"
+   }
+  }
+ },
+ {
+  "name": "Ernst Heidlemann",
+  "card": "ernst-heidlemann",
+  "count": 1,
+  "block": null,
+  "actorName": "Ernst Heidlemann",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Ernst Heidlemann"
+   },
+   "world": {
+    "id": "NTvkBP3VP4dtBqM0",
+    "name": "Ernst Heidlemann"
+   }
+  }
+ },
+ {
+  "name": "Phillipe Descartes",
+  "card": "phillipe-descartes",
+  "count": 1,
+  "block": null,
+  "actorName": "Phillipe Descartes",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Phillipe Descartes"
+   },
+   "world": {
+    "id": "RXY98JwsYTfmOfGa",
+    "name": "Phillipe Descartes"
+   }
+  }
+ },
+ {
+  "name": "Gunnar",
+  "card": "gunnar",
+  "count": 1,
+  "block": null,
+  "actorName": "Gunnar",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Gunnar"
+   },
+   "world": {
+    "id": "ND9BHKtUxtQqty7w",
+    "name": "Gunnar"
+   }
+  }
+ },
+ {
+  "name": "Hultz",
+  "card": "hultz",
+  "count": 1,
+  "block": null,
+  "actorName": "Hultz",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Hultz"
+   },
+   "world": {
+    "id": "uzWAvJDoBl0osDnW",
+    "name": "Hultz"
+   }
+  }
+ },
+ {
+  "name": "Fhluger'dagh",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Fhluger'dagh",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-eis.actors",
+    "name": "Fhluger'dagh"
+   },
+   "world": {
+    "id": "utm6xYRTBpHI8Zzr",
+    "name": "Fhluger'dagh"
+   }
+  }
+ }
+]
