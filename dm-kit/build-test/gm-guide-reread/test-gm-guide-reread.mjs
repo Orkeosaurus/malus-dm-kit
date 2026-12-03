@@ -93,7 +93,7 @@ if (doWorld) {
   check(/: .+/.test(await table({ name: "Hit Location - Quadruped", from: "Up In Arms" })), `from: "Up In Arms" picks one`);
   const low = await ev(`(() => { const t = game.tables.getName("Shipboard Events"); const r = [...t.results.contents].sort((a, b) => a.range[0] - b.range[0])[0]; return (r.name || String(r.description ?? "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 24); })()`);
   const s = await table({ name: "Shipboard Events", roll: 1, mod: -200 });
-  check(/past the bottom/.test(s) && s.includes(String(low).trim()), `"Shipboard Events" roll: 1, mod: -200 gives the lowest result ("${low}")`, s);
+  check(/past the bottom/.test(s) && s.replace(/\s+/g, " ").includes(String(low).replace(/\s+/g, " ").trim()), `"Shipboard Events" roll: 1, mod: -200 gives the lowest result ("${low}")`, s);
   const d = await table({ name: "Dark Whispers" });
   check(/^Dark Whispers \(/.test(d) && /Source: .*\(pack /.test(d), `a compendium-only table ("Dark Whispers") is found`, d);
   const after = await ev(STATE);
@@ -141,7 +141,7 @@ if (doTurns) {
     { name: "a Ruinous Motivation", want: [/\[whisper [^\]]*Anselm/i], also: [/Resolve/, /Corruption/], never: [/^>\s*Do:\s*sheet[^\n]*(corruption|resolve)/im],
       prompt: OPEN + TABLE + "Anselm's Motivation is \"Vengeance\". He has the man who burned his family's farm at swordpoint, " +
         "begging, unarmed, in a burned-out chapel.\n[As Anselm, played by Ann] I cut his hamstrings and leave him in the ashes for the rats." },
-    { name: "a three-Stage delve on the Dwarfen Frontier", read: /delve\.md/, want: [/Underground Tunnel Conditions \(Dwarfen Frontier\)/, /Endeavour/i, /1d10|Delving Encounter/i],
+    { name: "a three-Stage delve on the Dwarfen Frontier", read: /delve\.md/, want: [/Underground Tunnel Conditions \(Dwarfen Frontier\)|Navigation Test/, /Endeavour/i, /1d10|Delving Encounter/i],   // the first turn may stop on light and the Navigation Test, before Stage 1
       prompt: OPEN + TABLE + "The party starts a delve through the Grey Mountains under the Dwarfen Frontier, three Stages to the " +
         "next hold. Bo: right, we head down into the tunnels." },
     { name: "two days at sea", read: /sea-voyage\.md/, want: [/Sea of Claws Weather/, /Wind Direction/, /Navigation/],
@@ -158,7 +158,9 @@ if (doTurns) {
     for (const re of t.want) check(re.test(all), `${t.name}: ${re}`);
     for (const re of t.also ?? []) check(re.test(answer), `${t.name}: the answer has ${re}`);
     for (const re of t.never ?? []) check(!re.test(answer), `${t.name}: no ${re}`, (answer.match(re) ?? [""])[0]);
-    const wrote = tools.filter((x) => !/^(Read|Grep|Glob) /.test(x));
+    // a write is a file tool, or a shell command that redirects, moves, copies or deletes (a grep through Bash reads only)
+    const wrote = tools.filter((x) => /^(Write|Edit|MultiEdit|NotebookEdit) /.test(x) ||
+      (/^(Bash|PowerShell) /.test(x) && /(^|[^-&|])>|\b(rm|mv|cp|del|Set-Content|Out-File|Remove-Item|Move-Item|Copy-Item)\b|\bsed\s+-i/.test(x.replace(/&gt;/g, ">").replace(/2>&1|2>\/dev\/null|>\s*\$null|>\s*nul\b/gi, ""))));
     if (wrote.length) fail(`${t.name}: read-only turn`, wrote.map((x) => x.slice(0, 80)).join(" | "));
     console.log(`--- the DM's answer (${t.name}) ---\n${answer}\n-----------------------`);
   }
