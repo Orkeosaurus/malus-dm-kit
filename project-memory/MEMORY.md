@@ -66,7 +66,7 @@
 - FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75 LIVE (round-counter-build.md); #69-#73 open. See foundry-automation-map.md
 - MODULE SHOPPING (11-24, nothing bought yet): recc Deft Steps Light Fingers, then Starter Set or Altdorf. See premium-module-shopping.md
 - LIVE, small: Simple Weather's OVERWRITE FORECASTS prompt answered No by code (overwrite-forecasts-prompt.md); DM MAP PING `> Do: ping <thing>[, pull]` (dm-ping.md); ASSISTANCE, Core p. 155 (assistance-rule.md); FOUR SMALL FIXES #53, #37, #38 B2, #76 (small-roadmap-fixes.md); SCRIBE LOCK (scribe-lock-fix.md); BLOOD ROT #49 (blood-rot-instant-diseases.md).
-- DIFFICULTY, OPPOSED TESTS, SIZE PASSED 11-28; doubles on every test ON (his card pick; live line check owed); rolls the DM did not call read at its difficulty, pushed 9961693, PC step running 12-02. See difficulty-opposed-size.md
+- DIFFICULTY, OPPOSED TESTS, SIZE PASSED 11-28; doubles on every test ON (his card pick); rolls the DM did not call are read at its difficulty, same die (9961693, all PASSED 12-03). See difficulty-opposed-size.md
 - FUTURE FIGHT TEST #79 (Dustin 11-27), NOT queued. See future-fight-rules-test.md
 - DEATHBLOW + SHOOTING INTO MELEE ON (don't re-ask): LIVE 11-28; real fights owed in #79; walk-in lag filed #84. See deathblow-shooting-into-melee.md
 - LEAPING AND FALLING (Core p. 166): falls rolled by code, `> Damage: <token>, fall of N yards[, landed +S SL]`; LIVE 11-28; a fall in a real fight owed in #79. See leaping-falling.md
