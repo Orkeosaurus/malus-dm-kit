@@ -506,6 +506,30 @@ test("squares: journey maps, town maps, maps in miles and the GM screen are left
   assert.equal(f.grid.type, 1); assert.equal(f.grid.units, "yd"); assert.equal(f.grid.distance, 2);
 });
 
+test("squares: binned scenes, the catalogue's region maps, a scene at another scale and a skipped name are left alone (PC step 2026-12-03)", async () => {
+  const scene = squareWorld();
+  const mk = (id, name, grid, flags = {}, more = {}) => { const s = doc({ id, name, grid: { size: 100, type: 0, ...grid }, flags, dimensions: { size: 100, sceneX: 0, sceneY: 0, sceneWidth: 1000, sceneHeight: 1000 }, ...more });
+    s.tokens = coll([]); s.walls = coll([]); s.tiles = coll([]); s.lights = coll([]); flagsOn(s); game.scenes.push(s); return s; };
+  const bin = mk("b", "(bin) Old test", { units: "yd", distance: 2 }, { world: { buildBin: { name: "Old test" } } });
+  const zoo = mk("z", "First Expedition", { units: "yd", distance: 2 }, {}, { _stats: { compendiumSource: "Compendium.wfrp4e-zoo.scenes.Scene.qnl00XTHhxHMHDZS" } });
+  const pic = mk("p", "Third Expdition", { units: "yd", distance: 2 }, {}, { background: { src: "modules/wfrp4e-zoo/assets/maps/expedition-3.webp" } });
+  const city = mk("c", "Middenheim", { units: "yd", distance: 25, type: 1 });
+  const crew = mk("w", "Expedition Crew", { units: "yd", distance: 2 });
+  CATALOGUE.maps.push({ id: "zoo-1", kind: "region", source: { pack: "wfrp4e-zoo.scenes", id: "qnl00XTHhxHMHDZS" } },
+    { id: "zoo-3", kind: "region", source: { img: "modules/wfrp4e-zoo/assets/maps/expedition-3.webp" } });
+  try {
+    const r = await SM({ action: "squares", dry: true, skip: ["Expedition Crew"] });
+    assert.match(r, /binned: 1 \(\(bin\) Old test\)/, r);
+    assert.match(r, /a region or town map of the catalogue: 2 \(First Expedition, Third Expdition\)/, r);
+    assert.match(r, /named in skip: 1 \(Expedition Crew\)/, r);
+    assert.match(r, /Not sure, left alone .*Middenheim \(25 yards a square: not rescaled\)/, r);
+    await SM({ action: "squares", skip: ["Expedition Crew"] });
+    for (const x of [bin, zoo, pic, crew]) assert.equal(x.grid.type, 0, x.name);
+    assert.equal(city.grid.distance, 25, "nothing rescaled");
+    assert.equal(scene.grid.type, 1);
+  } finally { CATALOGUE.maps.splice(-2, 2); }
+});
+
 test("on a square map a cast lands on square centres, none on a wall or each other", async () => {
   const scene = squareWorld(); scene.grid.type = 1;
   const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", count: 5, at: "taproom", hidden: false }] });

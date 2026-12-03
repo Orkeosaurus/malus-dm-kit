@@ -6,6 +6,8 @@
 //                                                                        does with a snapped waypoint, getSnappedPosition for
 //                                                                        a one- and a two-square token, the ruler's 10 yards
 //   node dm-kit/build-test/square-grid/test-square-grid.mjs --dry       check 5: Scene Maker squares {dry: true}
+//   --skip "<name>;<name>"   with --dry and --run: scenes that are no battle map though the rule takes them (a book's
+//                            town map, a picture of a crew), left alone; the PC step names them from the dry list
 //   node dm-kit/build-test/square-grid/test-square-grid.mjs --run       check 6: a world backup, then the real pass over
 //                                                                        every place map; every token on them on a square
 //   node dm-kit/build-test/square-grid/test-square-grid.mjs             checks 7 to 11 on sandbox test scenes
@@ -27,6 +29,7 @@ const { findGamePage, evaluate } = await import(pathToFileURL(path.resolve("tool
   .catch(() => { console.log("FAIL run this from the clone's top folder (tools/claude-login.mjs not found)"); process.exit(1); });
 
 const ARGS = process.argv.slice(2), MODE = ARGS.find((x) => /^--(probe|dry|run|cleanup)$/.test(x))?.slice(2) ?? "checks";
+const SKIP = ARGS.includes("--skip") ? String(ARGS[ARGS.indexOf("--skip") + 1] ?? "").split(";").map((x) => x.trim()).filter(Boolean) : [];
 let page;
 const inPage = (fn, arg = null, ms = 600000) => evaluate(page, `(${fn.toString()})(${JSON.stringify(arg)})`, ms);
 let failed = 0;
@@ -99,9 +102,15 @@ async function probe() {
 // check 5 and 6: the pass, dry and real; afterwards every token on a place map on its square
 async function pass(a) {
   const P = window.__sq, out = {};
-  out.answer = await P.SMall({ action: "squares", dry: !!a.dry });
+  out.answer = await P.SMall({ action: "squares", dry: !!a.dry, skip: a.skip });
   if (a.dry) {
-    out.names = out.answer.split("\n").filter((l) => /^- /.test(l)).map((l) => l.slice(2).split(":")[0]);
+    const rows = out.answer.split("\n").filter((l) => /^- /.test(l));
+    out.names = rows.map((l) => l.slice(2).replace(/: (square, |2 yards|grid kept).*$/, ""));
+    // nothing rescaled: a scene already at another scale must not be in the list; nor a binned one
+    out.rescaled = out.names.filter((n) => { const x = game.scenes.find((y) => y.name === n); return x && Number(x.grid.distance) > 0 && Number(x.grid.distance) !== 2 && /^(yd|yds|yards?)$/i.test(x.grid.units ?? ""); });
+    out.binned = out.names.filter((n) => /^\(bin\) /.test(n));
+    // for the PC step's own look: every listed scene with no walls (a town map, a region map, a picture is never walled)
+    out.noWalls = out.names.filter((n) => { const x = game.scenes.find((y) => y.name === n); return x && !x.walls.size; });
     out.wrongIn = out.names.filter((n) => { const s = game.scenes.find((x) => x.name === n); const f = s?.getFlag("world", "sceneMaker") ?? {};
       return !!(f.journey || f.town || s?.getFlag("world", "travel") || s?.getFlag("world", "gmScreen") || /^GM Screen/i.test(n) || /^(mi|miles?)$/i.test(s?.grid?.units ?? "")); });
     return out;
@@ -248,13 +257,17 @@ if (MODE === "probe") {
 }
 
 if (MODE === "dry") {
-  const r = await inPage(pass, { dry: true });
+  const r = await inPage(pass, { dry: true, skip: SKIP });
   info("squares {dry: true}", r.answer);
   check("the dry run lists place maps only: no journey map, town map or GM screen", r.names.length > 0 && !r.wrongIn.length, r.wrongIn.join(", ") || `${r.names.length} maps`);
+  check("the dry run rescales nothing (no scene set at another scale than 2 yards in the list)", !r.rescaled.length, r.rescaled.join(", "));
+  check("the dry run leaves binned scenes alone", !r.binned.length, r.binned.join(", "));
+  info("listed scenes with no walls: look at each; one that is no battle map goes in --skip", r.noWalls.join("; ") || "none");
+  if (SKIP.length) info("skipped by name", SKIP.join("; "));
 }
 
 if (MODE === "run") {
-  const r = await inPage(pass, { dry: false });
+  const r = await inPage(pass, { dry: false, skip: SKIP });
   info("squares", r.answer);
   check("the pass changed place maps and set each square", r.changed > 0 && !r.notSquare.length, `${r.changed} changed; not square: ${r.notSquare.join(", ")}`);
   check("every token on a changed map is on its square", !r.offSquare.length, r.offSquare.slice(0, 20).join("; "));

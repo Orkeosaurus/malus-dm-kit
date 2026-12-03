@@ -64,7 +64,7 @@
 //             undo: true swaps back to the map as it was before the last rebuild; op: "list" says how each scene
 //             of the space would be rebuilt. open, make, build, journey and town keep a new map's start by
 //             themselves. See "rebuild" below.
-//   squares   {dry?, undo?, scene?, also?}                 every place map in the world onto squares in one pass, after a
+//   squares   {dry?, undo?, scene?, also?, skip?}          every place map in the world onto squares in one pass, after a
 //             world backup (square grid build, 2026-11-30, spec #83): dry lists, undo puts the old grid and token places back
 //
 // It has NO delete action, on purpose: nothing is deleted without Dustin's OK (the bridge can ask). The one
@@ -1535,24 +1535,45 @@ async function rebuildMap(a) {
 // size and line look kept) and puts each token on its square, or the nearest free one (by putToken: walls do not stop
 // it). Before it changes a scene it keeps the old grid and every token's old place in flags.world.squaresBefore;
 // {undo: true} puts them back. {scene} limits it to one scene. A scene the rule is unsure of (units neither yards nor
-// miles, no Scene Maker flag, not in a battle map folder) is listed and left alone; {also: [names]} takes it in.
+// miles, no Scene Maker flag, not in a battle map folder) is listed and left alone; {also: [names]} takes it in. Left
+// alone too: binned scenes, the catalogue's region and town maps (by their pack scene or picture), a scene set at
+// another scale than 2 yards (nothing is rescaled; listed as unsure), and any {skip: [names]} (a book's town map or a
+// picture that is no map, PC step 2026-12-03).
 // It works on both spaces at once (Dustin's answer 5: all maps in one pass), the sandbox's too, and refreshes the
 // sandbox's kept start (flags.world.sandboxStart) so a reset puts its tokens back on squares.
 // Code, not a world change file: it needs the placement engine (CLAUDE.md, "Changing the world").
 const BEFORE = "squaresBefore";
 const folderNames = scene => { const out = []; let f = scene.folder; for (let i = 0; f && i < 6; i++) { out.push(String(f.name ?? "")); f = f.folder; } return out; };
-function squareKind(scene, also = []) {
-  const f = mflag(scene), units = lc(scene.grid?.units);
+// The catalogue's region and town maps, by the pack scene or the picture they come from: a book's own copy of one
+// (the Imperial Zoo's expedition maps, a city map) is no battle map, whatever its grid says (PC step 2026-12-03)
+function placeMapSources(cat) {
+  const ids = new Set(), imgs = new Set();
+  for (const e of cat ?? []) {
+    if (e.kind === "battle") continue;
+    if (e.source?.pack && e.source?.id) ids.add(`Compendium.${e.source.pack}.Scene.${e.source.id}`);
+    if (e.source?.img) imgs.add(String(e.source.img).replace(/^\/+/, ""));
+  }
+  return { ids, imgs };
+}
+const sceneSource = scene => String(scene._stats?.compendiumSource ?? scene.getFlag?.("core", "sourceId") ?? "");
+const scenePicture = scene => { try { const lv = scene.levels; const src = lv ? (lv.contents ?? [...lv])[0]?.background?.src : scene.background?.src; return String(src ?? scene.background?.src ?? "").replace(/^\/+/, ""); } catch (e) { return String(scene.background?.src ?? "").replace(/^\/+/, ""); } };
+const namedIn = (list, scene) => list.some(n => lc(n) === lc(scene.name) || n === scene.id);
+function squareKind(scene, { also = [], skip = [], maps = { ids: new Set(), imgs: new Set() } } = {}) {
+  const f = mflag(scene), units = lc(scene.grid?.units), dist = Number(scene.grid?.distance);
+  if (namedIn(skip, scene)) return { kind: "skip", why: "named in skip" };
+  if (scene.getFlag?.("world", "buildBin") || /^\(bin\) /.test(scene.name)) return { kind: "skip", why: "binned" };
   if (isGmScreen(scene)) return { kind: "skip", why: "the GM screen" };
   if (f.journey || f.town || scene.getFlag?.("world", "travel")) return { kind: "skip", why: f.town ? "a town map" : "a journey map" };
   if (/^(mi|mile|miles)$/.test(units)) return { kind: "skip", why: "a map in miles" };
-  if (/^(yd|yds|yard|yards)$/.test(units)) return { kind: "place" };
-  if (f.place || scene.getFlag?.("world", "tutorial") || folderNames(scene).some(n => /fan maps|battle ?maps|places/i.test(n))
-    || also.some(n => lc(n) === lc(scene.name) || n === scene.id)) return { kind: "place" };
+  if (maps.ids.has(sceneSource(scene)) || maps.imgs.has(scenePicture(scene))) return { kind: "skip", why: "a region or town map of the catalogue" };
+  if (namedIn(also, scene)) return { kind: "place" };
+  // nothing is rescaled (brief, out of scope): a scene set at another scale is the PC step's to look at
+  if (/^(yd|yds|yard|yards)$/.test(units)) return dist > 0 && dist !== 2 ? { kind: "unsure", why: `${dist} yards a square: not rescaled` } : { kind: "place" };
+  if (f.place || scene.getFlag?.("world", "tutorial") || folderNames(scene).some(n => /fan maps|battle ?maps|places/i.test(n))) return { kind: "place" };
   return { kind: "unsure", why: `its units are "${scene.grid?.units ?? ""}"` };
 }
 async function squaresPass(a) {
-  const dry = a.dry === true, undo = a.undo === true, also = [].concat(a.also ?? []).map(String);
+  const dry = a.dry === true, undo = a.undo === true, also = [].concat(a.also ?? []).map(String), skip = [].concat(a.skip ?? []).map(String);
   const only = a.scene ? game.scenes.filter(s => s.id === a.scene || lc(s.name) === lc(a.scene)) : [...game.scenes];
   if (a.scene && !only.length) return `squares: no scene called "${a.scene}"`;
   const lines = [], skipped = {}, unsure = [];
@@ -1568,9 +1589,9 @@ async function squaresPass(a) {
     }
     return lines.length ? `${dry ? "Undo would change" : "Undone"}:\n${lines.join("\n")}` : "squares undo: no scene has a squares pass to take back";
   }
-  const cat = await catalogue().catch(() => []);
+  const cat = await catalogue().catch(() => []), maps = placeMapSources(cat);
   for (const scene of only) {
-    const k = squareKind(scene, also);
+    const k = squareKind(scene, { also, skip, maps });
     if (k.kind === "skip") { (skipped[k.why] ??= []).push(scene.name); continue; }
     if (k.kind === "unsure") { unsure.push(`${scene.name} (${k.why})`); continue; }
     const gs = dims(scene).size, ypp = 2 / gs, grid = scene.grid;
@@ -2396,5 +2417,5 @@ switch (act) {
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
       "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin|plains|hills|pass|mountainside|wastes, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
       "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|spell|none, low?, aimed?, shut?, minutes?, as?} | light {who, refill: true, from?} | light {who, down: true} | light {who, pick: true} | light {op: list} | theme {land?} | " +
-      "rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list} | squares {dry?, undo?, scene?, also?} (the PC step's, once, after a world backup: not for play)";
+      "rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list} | squares {dry?, undo?, scene?, also?, skip?} (the PC step's, once, after a world backup: not for play)";
 }
