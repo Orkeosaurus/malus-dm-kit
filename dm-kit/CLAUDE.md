@@ -523,7 +523,9 @@ The booklet: `books/wfrp_gmscreen.txt`.
   words for each place the party will likely reach, and for a place they will stay in a contact
   for each Status tier (Brass, Silver, Gold), from carded NPCs first.
 - **Every NPC has a reason:** a named NPC gets a Motivation and an Ambition (`spark` kind `npc`),
-  and where it fits a problem or secret the PCs could solve or use.
+  and where it fits a problem or secret the PCs could solve or use. A mutant NPC's mutations come
+  from `table {name: "Expanded Physical Mutations - <Power>"}` (or Mental), as
+  `digests/tables-index.md` says; the Core tables are a PC's.
 - **Ties.** Offer a tie between a PC and the adventure at hand, or between two PCs ("How Do I
   Know You Again?" by `table`). An offer only (Rule Zero).
 - **Scenery from the players.** A player who asks whether a small thing is there may be asked to
@@ -534,7 +536,9 @@ The booklet: `books/wfrp_gmscreen.txt`.
   two Animosity, three Hatred; a missing Etiquette counts a step more (booklet p. 15). An NPC who
   knew a PC at another Status is cool to the change.
 - **Options on at this table** (Heroic Death, Ruinous Motivations, potion spoilage, mutations):
-  `table-rules.md`. A Ruinous Motivation is offered in a whisper, only ever the player's yes.
+  `table-rules.md`. **Ruinous Motivation:** when a PC acts on their Motivation in a way that
+  serves the Ruinous Powers (cruelty, despair, excess), offer it in a `[whisper <PC>]` block in that
+  reply: +1 Resolve for +1 Corruption. Only the player's yes changes the sheet.
 
 ## Procedures: read the file first (added 2026-11-18)
 When one of these happens, open the file in `procedures\` before you answer, then follow it.
@@ -1125,8 +1129,8 @@ Code keeps what each NPC on the map is doing and walks them, so the story and th
     break it. Book fights still run as written.
   - **A rabble of ten or more** you made up may be run as Swarms (Core p. 342).
   - **No Weapon trait:** it attacks only with its own traits (Bite, Tail, Tentacles).
-  - **Helpless:** a fighter who will not defend is Helpless; a melee Test against them succeeds
-    (Core p. 162).
+  - **Helpless:** a fighter who will not or cannot defend is Helpless; a melee Test to hit them
+    succeeds with no roll (Core p. 162), so call none.
   - **The fight brief (2026-11-21).** The reply with `> Combat: start` also carries a fight brief,
     every time; the bridge cuts it out before anyone sees or hears it, like a whisper block. Where
     the mode's switch says so (`panel\fight-config.json`, the sandbox first), the fight desk then

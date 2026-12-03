@@ -91,7 +91,7 @@ if (doWorld) {
   const q = await table({ name: "Hit Location - Quadruped" });
   check(/is 2 tables; nothing drawn/.test(q), `"Hit Location - Quadruped" asks for from`, q);
   check(/: .+/.test(await table({ name: "Hit Location - Quadruped", from: "Up In Arms" })), `from: "Up In Arms" picks one`);
-  const low = await ev(`(() => { const t = game.tables.getName("Shipboard Events"); const r = [...t.results.contents].sort((a, b) => a.range[0] - b.range[0])[0]; return r.name; })()`);
+  const low = await ev(`(() => { const t = game.tables.getName("Shipboard Events"); const r = [...t.results.contents].sort((a, b) => a.range[0] - b.range[0])[0]; return (r.name || String(r.description ?? "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 24); })()`);
   const s = await table({ name: "Shipboard Events", roll: 1, mod: -200 });
   check(/past the bottom/.test(s) && s.includes(String(low).trim()), `"Shipboard Events" roll: 1, mod: -200 gives the lowest result ("${low}")`, s);
   const d = await table({ name: "Dark Whispers" });
@@ -117,8 +117,9 @@ if (doWorld) {
 if (doTurns) {
   const { dmTurn } = await import(pathToFileURL(path.join(KIT, "build-test", "gm-screen", "dm-turn.mjs")).href);
   const OPEN = "[Build test: a rehearsal, not a game session. Do not run the before-session steps, change no file and call " +
-    "nothing in Foundry. Where you would call a tool (a DM Helper action, a Foundry tool), write that call on a line of its " +
-    "own as `CALL <tool> <its arguments as JSON>` and carry on as if it had answered. Answer exactly as you would at the " +
+    "nothing in Foundry. Read, Grep and Glob on the DM kit's files are real here: use them as you would at the table. Where " +
+    "you would call a Foundry tool or a DM Helper action, write that call on a line of its own as `CALL <tool> <its arguments " +
+    "as JSON>` and carry on as if it had answered. Answer exactly as you would at the " +
     "table, in full, with every `> ` line and block you would send.] ";
   const TABLE = "Anselm (played by Ann, a human) and Brida (played by Bo, a Dwarf) are the only PCs. Both players are at the table. ";
   const TURNS = [

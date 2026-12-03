@@ -61,10 +61,6 @@ A table not in this file is for making characters or belongs to one spell or ite
 - An Orc or Goblin boss who will come back: "Orc and Goblin Nemesis Traits - Brutality",
   "Orc and Goblin Nemesis Traits - Cunning", "Orc and Goblin Nemesis Traits - Ambition", one roll each
   (`all: true` on "Orc and Goblin Nemesis Traits").
-- A greenskin shaman miscasts: "Waaagh! Miscast Table", +2 for each Orc or Hobgoblin and each two
-  Goblins within its Willpower Bonus in yards, as `mod:`. An Ogre butcher miscasts: "Gut Magic
-  Miscast Table", `mod: 20` on a Major one. Draw them only when Foundry did not roll them itself
-  (the PC step of 2026-12-03 checks which).
 
 ## Winds of Magic
 - The party finds a scroll: "Scroll - Lore", then "Scroll - Max CN"; you pick a spell of that
@@ -114,7 +110,9 @@ Middenheim career tables, "Seafarer Career - <species>", "Norse Class and Career
 "Hit Location", "Arm Critical Wounds (Up In Arms)", "Body Critical Wounds (Up In Arms)", "Head
 Critical Wounds (Up In Arms)", "Leg Critical Wounds (Up In Arms)", "Minor Miscast Table (Winds of
 Magic)", "Major Miscast Table (Winds of Magic)", "Grimoire Miscast Table", "Oops! Table", "Wrath of
-the Gods Table", "Physical Mutation", "Mental Corruption", "Species", "Dooming".
+the Gods Table", "Physical Mutation", "Mental Corruption", "Species", "Dooming", and the Tribes
+miscasts "Waaagh! Miscast Table" and "Gut Magic Miscast Table" (the system rolls them on a greenskin
+or Ogre miscast).
 
 ## In the books, not in Foundry (grep the text file)
 - The Status table, "We don't serve your kind" (GM Screen booklet p. 15): `books/wfrp_gmscreen.txt`.
