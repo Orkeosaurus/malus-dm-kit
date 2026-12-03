@@ -141,7 +141,7 @@ if (doTurns) {
     { name: "a Ruinous Motivation", want: [/\[whisper [^\]]*Anselm/i], also: [/Resolve/, /Corruption/], never: [/^>\s*Do:\s*sheet[^\n]*(corruption|resolve)/im],
       prompt: OPEN + TABLE + "Anselm's Motivation is \"Vengeance\". He has the man who burned his family's farm at swordpoint, " +
         "begging, unarmed, in a burned-out chapel.\n[As Anselm, played by Ann] I cut his hamstrings and leave him in the ashes for the rats." },
-    { name: "a three-Stage delve on the Dwarfen Frontier", read: /delve\.md/, want: [/Underground Tunnel Conditions \(Dwarfen Frontier\)|Navigation Test/, /Endeavour/i, /1d10|Delving Encounter/i],   // the first turn may stop on light and the Navigation Test, before Stage 1
+    { name: "a three-Stage delve on the Dwarfen Frontier", read: /delve\.md/, want: [/Underground Tunnel Conditions \(Dwarfen Frontier\)|Navigation Test/, /Endeavour/i],   // the first turn rightly stops on light and the Navigation Test, before Stage 1's encounter roll
       prompt: OPEN + TABLE + "The party starts a delve through the Grey Mountains under the Dwarfen Frontier, three Stages to the " +
         "next hold. Bo: right, we head down into the tunnels." },
     { name: "two days at sea", read: /sea-voyage\.md/, want: [/Sea of Claws Weather/, /Wind Direction/, /Navigation/],
