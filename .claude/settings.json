@@ -8,13 +8,15 @@
       "PowerShell(node dm-kit/build-test/*)",
       "PowerShell(node tools/world-change.mjs *)",
       "PowerShell(node dm-kit/panel/claude-login.mjs)",
+      "PowerShell(node tools/start-foundry.mjs)",
       "Bash(node tools/game-on.mjs)",
       "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 *)",
       "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File tools/deploy.ps1 *)",
       "Bash(python -m unittest *)",
       "Bash(node dm-kit/build-test/*)",
       "Bash(node tools/world-change.mjs *)",
-      "Bash(node dm-kit/panel/claude-login.mjs)"
+      "Bash(node dm-kit/panel/claude-login.mjs)",
+      "Bash(node tools/start-foundry.mjs)"
     ]
   }
 }

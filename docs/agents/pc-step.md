@@ -100,8 +100,9 @@ it there.
   Dustin's word 2026-11-26 (thread "Build NPC state and movement", "Allow that command for good"):
   it brings the hidden Claude login back when `game-on.mjs` prints `unknown` because the login is
   on /join or Foundry's "Critical Failure!" page. Run it only when no player is in the game.
-- `node tools/start-foundry.mjs` (2026-12-03, thread "Launch Foundry and log in as GM") is NOT on the
-  list yet: it starts Foundry and the hidden login, so it waits for Dustin's word. Until then it asks once.
+- The eighth, `node tools/start-foundry.mjs` (both shells, exactly that), on Dustin's word 2026-12-03 (thread
+  "Launch Foundry and log in as GM", card "Yes, allow it for good"): starts Foundry and the hidden Claude login
+  when they are down, so a PC step no longer waits for him to press Start Malus.
 - A thread cannot write Claude settings on the PC directly: the device tools refuse
   ("Writing to .claude is not permitted via remote tools", tried 2026-11-19). The repo file is
   the way in. Keep these rules out of the user-level `C:\Users\daldr\.claude\settings.json`:
