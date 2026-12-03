@@ -135,7 +135,9 @@ async function pass(a) {
 async function checks() {
   const P = window.__sq, N = globalThis.MalusNPC, out = {};
   const T = { ready: "zz Squares ready", room: "zz Squares room", dun: "zz Squares dungeon" };
-  for (const n of Object.values(T)) { const s = P.byName(n); if (s) { const own = s.tokens.filter((t) => /^zz /.test(t.name)).map((t) => t.id); if (own.length) await s.deleteEmbeddedDocuments("Token", own); } }
+  // the test's own tokens on its own scenes: the "zz" ones and the sandbox PC copy 8a puts there (a token, never an actor)
+  const ownTok = (t) => /^zz /.test(t.name) || !!t.actor?.getFlag("world", "tutorialCopy");
+  for (const n of Object.values(T)) { const s = P.byName(n); if (s?.getFlag("world", "squaresTest")) { const own = s.tokens.filter(ownTok).map((t) => t.id); if (own.length) await s.deleteEmbeddedDocuments("Token", own); } }
   // 7. open, build, make: each square, 2 yd; a cast of five behind the bar on square centres, none on a wall or each other
   if (!P.byName(T.ready)) out.open = await P.SM({ action: "open", place: T.ready, map: "timber-inn", time: "day", go: false, card: false, mood: null });
   if (!P.byName(T.room)) out.build = await P.SM({ action: "build", place: T.room, kind: "room", rooms: ["taproom", "cellar"] });
@@ -219,7 +221,7 @@ async function cleanup({ by }) {
   const folder = async (type) => game.folders.find((f) => f.type === type && f.name === BIN) ?? await Folder.create({ name: BIN, type });
   for (const s of game.scenes.filter((x) => x.getFlag("world", "squaresTest") && !x.getFlag("world", "buildBin"))) {
     if (s.active) { out.push(`"${s.name}" is the active scene: activate another and run --cleanup again`); continue; }
-    const own = s.tokens.filter((t) => /^zz /.test(t.name)).map((t) => t.id);
+    const own = s.tokens.filter((t) => /^zz /.test(t.name) || !!t.actor?.getFlag("world", "tutorialCopy")).map((t) => t.id);
     if (own.length) await s.deleteEmbeddedDocuments("Token", own);
     await s.update({ name: `(bin) ${s.name}`, folder: (await folder("Scene")).id, navigation: false, "flags.world.buildBin": { name: s.name, folder: s.folder?.id ?? null, by, at } });
     out.push(`binned scene "${s.name}"${own.length ? ` (its ${own.length} test token(s) taken off first)` : ""}`);
