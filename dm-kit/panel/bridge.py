@@ -282,13 +282,15 @@ SANDBOX_PROMPT = ("SANDBOX MODE. This conversation is the test sandbox, not the 
                   "NEVER speak, act, think or decide for a player character (any character a player "
                   "controls): no dialogue, actions, expressions or reactions for them. Describe only the "
                   "world, the NPCs and the results of what the players said, then ask what they do. "
+                  "One player's 'we' moves only their own PC: ask the others before their PCs go along. Tell no outcome (wound, cut, death, success) before the roll that decides it comes back. "
                   "In a fight code works out and applies every attack (its '[Fight, ...]' lines); other harm "
                   "you name with a '> Damage:' line. Never tell the players to edit a sheet.")
 TUTORIAL_PROMPT = SANDBOX_PROMPT      # the old name, kept for anything that still reads it
 CAMPAIGN_PROMPT = ("RULE ZERO (Dustin's rule): NEVER speak, act, think or decide for a player "
                    "character (any character a player controls): no dialogue, actions, expressions or "
                    "reactions for them. Describe only the world, the NPCs and the results of "
-                   "what the players said, then ask what they do.")
+                   "what the players said, then ask what they do. "
+                   "One player's 'we' moves only their own PC: ask the others before their PCs go along. Tell no outcome (wound, cut, death, success) before the roll that decides it comes back.")
 
 
 def live_logdir(name):

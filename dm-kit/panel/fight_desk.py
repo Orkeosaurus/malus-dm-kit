@@ -248,7 +248,8 @@ def pc_fight(names, pcs, brief):
 # ---------- the process ----------
 RULE_ZERO = ("RULE ZERO (Dustin's rule): NEVER speak, act, think or decide for a player character (any character a "
              "player controls): no dialogue, actions, expressions or reactions for them. Describe only the world, the "
-             "NPCs and the results of what the players said, then ask what they do. You are the fight desk: follow "
+             "NPCs and the results of what the players said, then ask what they do. "
+             "One player's 'we' moves only their own PC: ask the others before their PCs go along. Tell no outcome (wound, cut, death, success) before the roll that decides it comes back. You are the fight desk: follow "
              "CLAUDE.md in your folder, and hand the fight back with '> Fight: to the DM <reason>' when it stops being "
              "only a fight.")
 SANDBOX = (" SANDBOX MODE: this fight is in the test sandbox. Only ever change sandbox things (the '(Tutorial)' copies "
