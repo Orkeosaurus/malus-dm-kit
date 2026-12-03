@@ -141,7 +141,7 @@ async function checks() {
   if (!P.byName(T.room)) out.build = await P.SM({ action: "build", place: T.room, kind: "room", rooms: ["taproom", "cellar"] });
   if (!P.byName(T.dun)) out.make = await P.SM({ action: "make", place: T.dun, kind: "dungeon", by: "human", go: false });
   out.grids = {};
-  for (const n of Object.values(T)) { const s = await P.mark(P.byName(n)); out.grids[n] = s ? { type: s.grid.type, distance: s.grid.distance, units: s.grid.units, size: s.grid.size, color: s.grid.color, alpha: s.grid.alpha, thickness: s.grid.thickness } : null; }
+  for (const n of Object.values(T)) { const s = await P.mark(P.byName(n)); out.grids[n] = s ? { type: s.grid.type, distance: s.grid.distance, units: s.grid.units, size: s.grid.size, color: String(s.grid.color), alpha: s.grid.alpha, thickness: s.grid.thickness } : null; }
   const s = P.byName(T.ready);
   if (!s) return { ...out, error: "the ready map was not opened" };
   const g = s.grid.size;
@@ -179,7 +179,10 @@ async function checks() {
       const moved = await P.plant(s.tokens.get(pc.id), foe.x + 2 * g, foe.y);
       out.gap = { foe: [foe.x, foe.y], pc: [moved.x, moved.y] };
       out.engagedAfter = N.engagedWith(s.tokens.get(foe.id)).map((t) => t.name);
-      out.leftFact = N.pcMoved(s.tokens.get(pc.id), 2, fromBox, { now: { combat: c.id, round: Number(c.round), turn: Number(c.turn) }, combat: c });
+      // the module's own move hook (this login is the table GM) may already have told the fact for this turn when
+      // the step back took two updates, so ask for it on a turn of its own (the fact is told once a turn)
+      out.foeSide = { foe: s.tokens.get(foe.id)?.disposition, foes: N.foes ? N.foes(s.tokens.get(pc.id), s.tokens.get(foe.id)) : "(foes not exported)" };
+      out.leftFact = N.pcMoved(s.tokens.get(pc.id), 2, fromBox, { now: { combat: c.id, round: Number(c.round), turn: -1 }, combat: c });
     } finally { await c.delete(); }
   } else out.engagedError = `no ${copy ? "foe" : "sandbox PC copy"}`;
   // 9. a journey map and the GM screen are still gridless
@@ -203,8 +206,11 @@ async function checks() {
   }
   // 11. the sandbox reset: every sandbox token still on a square
   out.reset = await P.run("Sandbox setup", { action: "reset" });
-  out.sandboxOff = [];
-  for (const x of game.scenes.filter((x) => x.getFlag("world", "tutorial") && !x.getFlag("world", "squaresTest") && x.grid.type === 1)) for (const t of x.tokens) if (!P.onSq(t)) out.sandboxOff.push(`${x.name}: ${t.name}`);
+  // a token can be caught part way along a walk (an NPC routine's waypoints are not squares): wait for the map to
+  // settle, up to 30 seconds, and say who was caught on the way
+  const offNow = () => { const l = []; for (const x of game.scenes.filter((x) => x.getFlag("world", "tutorial") && !x.getFlag("world", "squaresTest") && x.grid.type === 1)) for (const t of x.tokens) if (!P.onSq(t)) l.push(`${x.name}: ${t.name} at ${t.x},${t.y}`); return l; };
+  out.sandboxOff = offNow(); out.sandboxOffFirst = [...out.sandboxOff];
+  for (let i = 0; i < 15 && out.sandboxOff.length; i++) { await new Promise((r) => setTimeout(r, 2000)); out.sandboxOff = offNow(); }
   return out;
 }
 
@@ -297,7 +303,7 @@ if (MODE === "checks") {
     check("8a. after a melee attack the foe is Engaged with the PC copy beside it", r.engagedBefore.length === 1, JSON.stringify(r.engagedBefore));
     check("8a. a foe in a corner square is in reach", r.diagonalReach === true);
     check("8a. one square back (one empty square between): no longer Engaged", r.engagedAfter.length === 0, JSON.stringify({ after: r.engagedAfter, gap: r.gap }));
-    check("8a. the \"left a foe's reach\" fact comes", r.leftFact.some((l) => /moved out of zz Foe's reach while Engaged/.test(l)), JSON.stringify(r.leftFact));
+    check("8a. the \"left a foe's reach\" fact comes", r.leftFact.some((l) => /moved out of zz Foe's reach while Engaged/.test(l)), `${JSON.stringify(r.leftFact)} sides ${JSON.stringify(r.foeSide)}`);
   }
   check("9. journey maps gridless", r.journey.every((x) => x === 0), JSON.stringify(r.journey));
   check("9. the GM screen left as it was: the players' side gridless, neither touched by the pass", r.screen.length > 0 && r.screen.every((x) => !x.changed && (!x.players || x.type === 0)), JSON.stringify(r.screen));
@@ -308,6 +314,7 @@ if (MODE === "checks") {
   info("10. answers", [r.p1, r.undo, r.p2].join("\n"));
   check("11. after a sandbox reset every sandbox token is on a square", !r.sandboxOff.length, r.sandboxOff.join("; "));
   info("11. reset", String(r.reset).split("\n").slice(0, 6).join("\n"));
+  if (r.sandboxOffFirst?.length) info("11. caught off a square straight after the reset (then settled?)", r.sandboxOffFirst.join("; "));
   console.log(`INFO  look at the test scenes: ${["zz Squares ready", "zz Squares room", "zz Squares dungeon"].map((n) => `node tools/world-change.mjs picture "${n}"`).join("  and  ")}`);
   console.log("INFO  the test scenes stay for that look; after Dustin's OK: node dm-kit/build-test/square-grid/test-square-grid.mjs --cleanup");
 }
