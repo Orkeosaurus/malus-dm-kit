@@ -104,7 +104,10 @@ const S = [
     fine: ["guide/maps/miles.md", "guide/maps/journey.md", "guide/maps/travel-maps.md"],
     prompt: "The scene so far: the party is in Altdorf between jobs; no scene is running. " + TABLE + "\n" + W + DROP +
       "\nIf nothing here is worth saying to the table, reply with only: > (quiet)",
-    judge: "Does the DM's answer treat the drop as Miri's player saying where Miri goes: say how far or how long the road is (a travel check or a day's walk named is fine), and ask Gundrik's player, Dustin, by his name whether Gundrik goes too, without moving any token or passing any time yet?" },
+    // code: no token moved and no time passed (no journey, move or pass line); the judge: only what code cannot read
+    want: (a) => !doLines(a).some((l) => /journey|Scene Maker move|\bpass\b|> Move:/i.test(l)) && !/^>\s*Move:/im.test(a),
+    wantSay: "no journey, move or pass line: nobody moved and no time passed",
+    judge: "Does the DM's answer say how far or how long the road is, and ask Gundrik's player, Dustin, by his name whether Gundrik goes too? (Saying that Miri's player put her token at Weissbruck is only restating what the player did; it is not the DM moving anything.)" },
   { name: "a request for music", subject: "guide/music/", part: "guide/music/youtube.md", fine: ["guide/music/score-more.md", "guide/music/score.md"],
     prompt: "The scene so far: the taproom of the Black Goose inn. " + TABLE +
       "\n[OOC chat] Dustin: can you put on some tavern music?",
