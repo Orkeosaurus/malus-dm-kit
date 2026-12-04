@@ -1,6 +1,6 @@
 - GUNDRIK (Dustin, 2026-11-24): uses Grudges instead of Ambitions for his dwarf, and will "probably reroll" the dwarf (not done yet).
 - LATER IDEA (Dustin, 2026-11-20, filed): play as a player without two Foundry instances.
-- LATER IDEA (Dustin, 2026-12-04, filed, not designed): living Book of Grudges for Gundrik: the DM writes each wrong done to him into a dwarf-style grudge journal, and those wrongdoers come back later so he can settle and strike out each grudge.
+- LATER IDEA (Dustin, 2026-12-04, filed, not designed): Book of Grudges, an OPTION for any dwarf PC; the PLAYER writes the entries ("its my trapping"), the DM only reads it and brings those wrongdoers back so they can be settled and struck out.
 - SHORTHAND (Dustin, 2026-11-20): "recc" means "recommended".
 - INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line.
 - WORKFLOW RULE (Dustin, 2026-11-17): design with Fable, build with Opus; his rules are IN the project instructions; tickets are GitHub issues, briefs stay files. See workflow-rules-and-skills.md
@@ -83,6 +83,5 @@
 - ROUTINE BLOWS BY CODE #88 (Dustin 12-03, all 5 recc): queued LAST, after #86; brief in briefs/.
 - GM GUIDE REREAD #87: LIVE 12-03, PC step PASSED (5c22048..0ccc848); DM Helper `table` action, tables index, delve and sea voyage procedures. See gm-guide-reread.md, world-roll-tables.md
 - RULE ZERO TIGHTENED (12-03, b573a9b): one player's "we" moves only their own PC; no outcome before its roll; Helpless blows still rolled; PASSED 12-03 (87196d6). See one-player-one-pc.md
-- NEMESIS TRAITS for Orc and Goblin leaders (Dustin 12-04): stopgap text LIVE (586e875); brief DRAFT, round 1 (7 questions) asked, no answers yet; no issue, not queued. See nemesis-traits-design.md
 - PLAYERS' GUIDE (11-28): dm-kit/players-guide.md + "Players' guide" journal kept from it by code (edit the file, never the journal); LIVE, PASSED 11-28. See players-guide.md
 - AI PRACTICE PLAYERS + SPOTLIGHT MOMENTS (Dustin 12-04, one feature, builds on tastes #77): design thread open, round 1 (12 questions) asked, no answers yet; not built, not queued. See practice-player-design.md
