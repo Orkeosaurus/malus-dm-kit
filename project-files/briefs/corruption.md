@@ -1,10 +1,12 @@
 # Brief: Corruption (exposure tests, the limit, the fight's end)
 
-Status: DRAFT, written on the recommended answers. Round 1 was asked 2026-12-03, 11:27 PM ET
-(question 3 is this brief's, question 2 is shared with `tests-by-code.md`); Dustin has not answered
-yet. Nothing under "Decisions" is his decision until he has. Not built. Decides ticket #70 (the
-automation map #60: ranks 5, 10 and 13 in `research/foundry-automation/takeover-list.md`), less
-the mutation card, which Fallen to Chaos (#82, `fallen-to-chaos.md`, decision 13) already took.
+Status: READY TO BUILD. Not built. Dustin answered "recc" to all eight round 1 questions
+(2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
+under "Decisions" is his decision: do not re-ask. Spec issue: #92. Decides ticket #70 (the automation map
+#60: ranks 5, 10 and 13 in `research/foundry-automation/takeover-list.md`), less the mutation card, which
+Fallen to Chaos (#82, `fallen-to-chaos.md`, decision 13) already took.
+QUEUED (his round 2 answer 3): at the end of the build queue, after routine blows (#88): the fourth of the
+eight automation builds, after magic and prayers Build 1.
 Thread: "Design the open Foundry automation items" (design, Fable, 2026-12-03).
 Build: one build, an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9).
 **Needs `tests-by-code.md` Build 1** (owed tests) **and Fallen to Chaos Build 1** (the mutation
@@ -58,11 +60,17 @@ Core Rulebook unless said. Own words; the page is the source.
 
 ## Decisions
 
-### Round 1 (asked 2026-12-03; written on the recommended answers, waiting for Dustin)
+### Dustin's answers, round 1 (asked 2026-12-03 11:27 PM ET; "recc" to all eight, 11:57 PM ET; numbered as asked)
 
 3. **Corruption from fighting tainted creatures: code names who traded melee blows with them or was
    wounded by them; the DM starts the test, and only for real contact.** No test by itself.
 2. **A Corruption test left unrolled stays owed** (see `tests-by-code.md`).
+
+### Dustin's answers, round 2 (2026-12-03, "recc" to all three, 11:58 PM ET)
+
+3. **The queue.** The eight automation builds go at the end of the build queue, after routine blows (#88), in
+   this order: tests by code Build 1, Psychology, magic and prayers Build 1, Corruption, disease and healing
+   Build 1, disease and healing Build 2, tests by code Build 2, shopping. This brief is fourth.
 
 ### Settled by earlier answers (told, not asked)
 
@@ -123,10 +131,15 @@ body after, is.
   enough. The DM may set a `watch` or an offstage clock for it; no new counter.
 - Points lost by absolution or another story cause: `> Do: sheet`.
 
-**The guide.** In "Corruption": "Set the new total on the sheet" becomes the line above; the
-whisper of how many more is done by code; the limit's test opens by itself; the fight-end part and
-what "real contact" means. The lists of causes stay where they are (rules of the game stay in the
-guide, #89).
+**The guide.** In "Corruption": "Set the new total on the sheet" becomes the line above; the whisper of how
+many more is done by code; the limit's test opens by itself. The lists of causes stay where they are (a rule
+of the game never moves out of the guide, #89). The fight-end part and what "real contact" means are a part
+(`guide/rules/tainted-fight.md`), carried by the fight's closing facts when a tainted creature fought.
+The guide (`dm-kit/CLAUDE.md`) is at its 150 KB cap (`test_pages.py`; guide look-ups #89). This build adds
+no net bytes to it: the by-hand steps it takes out pay for the few rule lines it adds, and the how-to goes in
+a part, `dm-kit/guide/<subject>/<part>.md` (3 KB at most, first line `When: ...`), listed in
+`dm-kit/guide/parts.json`. Where code raises the moment the part rides on that prompt (an `event`); where a
+helper's answer starts it, on the answer (`tool`, #89 Build 2).
 
 ## Out of scope (do not build)
 
@@ -144,7 +157,8 @@ guide, #89).
   `do.js` (`corruption`; the `sheet` form's over-the-limit branch); `combat.js` and `fight.js` (the
   fight-end part, the dropped whisper); `tests.js` (called).
 - `dm-kit/panel/do_lines.py`, `do-config.json`, their tests.
-- `dm-kit/CLAUDE.md` ("Corruption"), `dm-kit/table-rules.md` (real contact only).
+- `dm-kit/CLAUDE.md` ("Corruption"; no net bytes), a new guide part and `dm-kit/guide/parts.json`,
+  `dm-kit/panel/pages.py` (its event), `dm-kit/table-rules.md` (real contact only).
 - `dm-kit/sandbox/check.json`, `tests.md`; `tools/test/` (new `corruption.test.mjs`);
   `dm-kit/build-test/corruption/`.
 - It shares `do.js`, `fight.js` and the guide with other builds: one at a time.

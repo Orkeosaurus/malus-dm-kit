@@ -1,8 +1,10 @@
 # Brief: tests by code (owed tests, NPC dice, Opposed and Extended Tests, Fortune at session start)
 
-Status: DRAFT, written on the recommended answers. Round 1 was asked 2026-12-03, 11:27 PM ET
-(questions 2, 6 and 7 are this brief's); Dustin has not answered yet. Nothing under "Decisions" is
-his decision until he has. Not built. Spec issue: to be made when he has answered.
+Status: READY TO BUILD. Not built. Dustin answered "recc" to all eight round 1 questions
+(2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
+under "Decisions" is his decision: do not re-ask. Spec issue: #90.
+QUEUED (his round 2 answer 3): at the end of the build queue, after routine blows (#88). Build 1 is the
+first of the eight automation builds; Build 2 is the seventh, after disease and healing Build 2.
 Thread: "Design the open Foundry automation items" (design, Fable, 2026-12-03).
 Asked by Dustin 2026-12-03 ("build something", then "ok" to a design of the automation map's open
 items). This brief decides the test rows of ticket #73 (the automation map #60: ranks 11, 17, 18
@@ -76,7 +78,7 @@ All Core Rulebook unless said. Own words; the page is the source.
 
 ## Decisions
 
-### Round 1 (asked 2026-12-03; written on the recommended answers, waiting for Dustin)
+### Dustin's answers, round 1 (asked 2026-12-03 11:27 PM ET; "recc" to all eight, 11:57 PM ET; numbered as asked)
 
 2. **A forced test left unrolled stays owed.** It reopens when asked, shows as a gold button, and the
    DM is told who owes it. Code never rolls it for the player and never fails it for them.
@@ -85,6 +87,12 @@ All Core Rulebook unless said. Own words; the page is the source.
    result to the DM alone, and never for a test where failing costs the character anything.
 7. **Real dice in Foundry for an NPC's roll that is not an attack**, shown in the open, at a little
    more usage than a number the DM makes up.
+
+### Dustin's answers, round 2 (2026-12-03, "recc" to all three, 11:58 PM ET)
+
+3. **The queue.** The eight automation builds go at the end of the build queue, after routine blows (#88), in
+   this order: tests by code Build 1, Psychology, magic and prayers Build 1, Corruption, disease and healing
+   Build 1, disease and healing Build 2, tests by code Build 2, shopping. This brief's Build 1 is first and its Build 2 seventh.
 
 ### Settled by earlier answers (told, not asked)
 
@@ -211,6 +219,14 @@ Condition), code submits it in the open, as the round-end pass does for its own.
 "code presses NPC cards" for tests that scripts open at odd moments. A window opened by Dustin's
 own click on an NPC's sheet is left alone (it has no effect in its title).
 
+### The guide's cap (both builds)
+
+The guide (`dm-kit/CLAUDE.md`) is at its 150 KB cap (`test_pages.py`; guide look-ups #89). This build adds
+no net bytes to it: the by-hand steps it takes out pay for the few rule lines it adds, and the how-to goes in
+a part, `dm-kit/guide/<subject>/<part>.md` (3 KB at most, first line `When: ...`), listed in
+`dm-kit/guide/parts.json`. Where code raises the moment the part rides on that prompt (an `event`); where a
+helper's answer starts it, on the answer (`tool`, #89 Build 2).
+
 ## Out of scope (do not build)
 
 - Any change to how attacks are rolled (fight engine, #88 routine blows).
@@ -233,9 +249,10 @@ own click on an NPC's sheet is left alone (it has no effect in its title).
 - `dm-kit/panel/`: `do_lines.py` and `do-config.json` (the new forms), `roll_desk.py` and `gate.py`
   (they read test lines: the new endings must parse), `opening.py` or `ready.py` (the Fortune line
   in the closing prompt), their tests.
-- `dm-kit/CLAUDE.md`: "NPC rolls", "Opposed Tests", a short "Extended Tests" bullet, "Before each
-  session" step 5, the Owed line. If guide look-ups (#89) has shipped, rules of the game stay in
-  the guide and only how-to detail goes to a look-up part.
+- `dm-kit/CLAUDE.md`: "NPC rolls", "Opposed Tests" (shorter: code compares), a one-line "Extended
+  Tests" bullet, "Before each session" step 5 (and `guide/session/start.md`), the Owed line.
+  `dm-kit/guide/` and `parts.json`: a part for the unseen roll, carried by the `notice` answer.
+  See "The guide's cap" below.
 - `dm-kit/table-rules.md` (owed tests, unseen rolls), `dm-kit/players-guide.md`, `CONTEXT.md`
   (new terms: **Owed test**, **Unseen roll**, **Test engine**).
 - `dm-kit/sandbox/check.json`, `tests.md`; `tools/test/` (new `tests-engine.test.mjs`, more in

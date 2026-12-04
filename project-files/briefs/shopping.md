@@ -1,10 +1,12 @@
 # Brief: shopping and coin (availability, the item's card, Pay, coin by a line)
 
-Status: DRAFT, written on the recommended answers. Round 1 was asked 2026-12-03, 11:27 PM ET
-(question 8 is this brief's); Dustin has not answered yet. Nothing under "Decisions" is his
-decision until he has. Not built. Decides the money rows of ticket #73 (the automation map #60:
-rank 21 in `research/foundry-automation/takeover-list.md`). The test rows of #73 are
-`tests-by-code.md`.
+Status: READY TO BUILD. Not built. Dustin answered "recc" to all eight round 1 questions
+(2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
+under "Decisions" is his decision: do not re-ask. Spec issue: #95. Decides the money rows of ticket #73 (the
+automation map #60: rank 21 in `research/foundry-automation/takeover-list.md`). The test rows of #73 are
+`tests-by-code.md` (#90).
+QUEUED (his round 2 answer 3): at the end of the build queue, after routine blows (#88): the last of the
+eight automation builds, after tests by code Build 2.
 Thread: "Design the open Foundry automation items" (design, Fable, 2026-12-03).
 Build: one build, an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9).
 **Needs `tests-by-code.md` Build 2** for haggling as an Opposed Test; the rest stands alone.
@@ -51,10 +53,16 @@ Core Rulebook. Own words; the page is the source.
 
 ## Decisions
 
-### Round 1 (asked 2026-12-03; written on the recommended answers, waiting for Dustin)
+### Dustin's answers, round 1 (asked 2026-12-03 11:27 PM ET; "recc" to all eight, 11:57 PM ET; numbered as asked)
 
 8. **Shopping is the item's own card and its Pay button.** Availability is rolled by the system in
    the open. Haggling is an Opposed Haggle Test, and the DM sets the card's price from it.
+
+### Dustin's answers, round 2 (2026-12-03, "recc" to all three, 11:58 PM ET)
+
+3. **The queue.** The eight automation builds go at the end of the build queue, after routine blows (#88), in
+   this order: tests by code Build 1, Psychology, magic and prayers Build 1, Corruption, disease and healing
+   Build 1, disease and healing Build 2, tests by code Build 2, shopping. This brief is last.
 
 ### Settled by earlier answers (told, not asked)
 
@@ -120,10 +128,14 @@ price, and the trader is wary". The DM puts `off` in the offer. Evaluate is an o
 **Routine shopping.** A trip for ordinary things is one `offer` with several items and no
 haggling; the cards are the shopping list, and each player pays for their own.
 
-**The guide.** A short "Buying and selling" part: find, then stock, then haggle if the players
-want to, then offer; `bill`; selling; `> Do: coin`; the Rule Zero line (never pay for a PC, never
-buy for a PC, a player's Pay is their yes). The table-rules file says the trader's prices are the
-book's.
+**The guide.** Two lines of rule stay in the guide: never pay for a PC and never buy for a PC (a player's
+Pay is their yes), and `> Do: coin` for coin earned. The how-to (find, then stock, then haggle if the players
+want to, then offer; `bill`; selling) is a part (`guide/helper/shop.md`), carried by the `shop` action's
+first answer of a conversation. The table-rules file says the trader's prices are the book's. The guide (`dm-kit/CLAUDE.md`) is at its 150 KB cap (`test_pages.py`; guide look-ups #89). This build adds
+no net bytes to it: the by-hand steps it takes out pay for the few rule lines it adds, and the how-to goes in
+a part, `dm-kit/guide/<subject>/<part>.md` (3 KB at most, first line `When: ...`), listed in
+`dm-kit/guide/parts.json`. Where code raises the moment the part rides on that prompt (an `event`); where a
+helper's answer starts it, on the answer (`tool`, #89 Build 2).
 
 ## Out of scope (do not build)
 
@@ -145,7 +157,8 @@ book's.
   notice it already has for wages, made general); `panel.js` (the haggle outcome's extra words).
 - `dm-kit/hand/do.json` (the `shop` ops a line may run, if any), `dm-kit/panel/do_lines.py`,
   `do-config.json`, their tests.
-- `dm-kit/CLAUDE.md`, `dm-kit/table-rules.md`, `dm-kit/procedures/between-adventures.md`,
+- `dm-kit/CLAUDE.md` (no net bytes), a new guide part and `dm-kit/guide/parts.json`, `dm-kit/table-rules.md`,
+  `dm-kit/procedures/between-adventures.md`,
   `dm-kit/players-guide.md` (Pay and Sell are yours to press).
 - `dm-kit/sandbox/check.json`, `tests.md`; `tools/test/` (new `shop-engine.test.mjs`);
   `dm-kit/build-test/shopping/`.

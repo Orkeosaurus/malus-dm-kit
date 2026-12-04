@@ -237,3 +237,22 @@ the hidden Claude login: our code's table work runs there. The active GM is the 
 picks (`game.users.activeGM`), and the system posts its round-end cards there: the hidden Claude
 login whenever Malus runs.
 _Avoid_: the GM (on its own), the GM window
+
+**Test engine**:
+The one place in our code that gives a test to a character because a rule demands it. An NPC's is
+rolled at once in the open; a player character's opens in the window that plays them; a character
+whose player is away is not rolled (Dustin, 2026-12-03; brief `tests-by-code.md`).
+_Avoid_: auto-roll, test automation
+
+**Owed test**:
+A test a rule forces on a player character that the player has not rolled yet. It shows as a gold
+button, the DM is told who owes it, and it never times out: code never rolls it and never fails it
+(Dustin, 2026-12-03).
+_Avoid_: pending test (that is a test the DM's reply asked for), forced roll, owed fight (a
+sandbox test card line)
+
+**Unseen roll**:
+A roll made for a player character without the player knowing, with the character's real numbers,
+its result to the DM alone. Only for noticing something hidden, and never where failing costs the
+character (Dustin, 2026-12-03).
+_Avoid_: secret roll, hidden roll (that is an NPC's roll kept from the table), blind roll

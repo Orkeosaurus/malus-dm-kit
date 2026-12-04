@@ -1,9 +1,11 @@
 # Brief: disease, poison, injuries and healing
 
-Status: DRAFT, written on the recommended answers. Round 1 was asked 2026-12-03, 11:27 PM ET
-(question 5 is this brief's, question 2 is shared with `tests-by-code.md`); Dustin has not answered
-yet. Nothing under "Decisions" is his decision until he has. Not built. Decides ticket #72 (the
-automation map #60: ranks 14, 15 and 16 in `research/foundry-automation/takeover-list.md`).
+Status: READY TO BUILD. Not built. Dustin answered "recc" to all eight round 1 questions
+(2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
+under "Decisions" is his decision: do not re-ask. Spec issue: #94. Decides ticket #72 (the automation map
+#60: ranks 14, 15 and 16 in `research/foundry-automation/takeover-list.md`).
+QUEUED (his round 2 answer 3): at the end of the build queue, after routine blows (#88): Build 1 is the
+fifth and Build 2 the sixth of the eight automation builds, after Corruption.
 Thread: "Design the open Foundry automation items" (design, Fable, 2026-12-03).
 Build: two builds, each an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9).
 Build 1 is the days and the healing. Build 2 is infection, poison and catching a disease.
@@ -60,12 +62,18 @@ Core Rulebook. Own words; the page is the source.
 
 ## Decisions
 
-### Round 1 (asked 2026-12-03; written on the recommended answers, waiting for Dustin)
+### Dustin's answers, round 1 (asked 2026-12-03 11:27 PM ET; "recc" to all eight, 11:57 PM ET; numbered as asked)
 
 5. **Natural healing: one night is the player's own roll; several days passed at once are rolled
    by code**, in the open, with the total told.
 2. **A forced test left unrolled stays owed** (see `tests-by-code.md`). The rest roll is not forced:
    it is an offer.
+
+### Dustin's answers, round 2 (2026-12-03, "recc" to all three, 11:58 PM ET)
+
+3. **The queue.** The eight automation builds go at the end of the build queue, after routine blows (#88), in
+   this order: tests by code Build 1, Psychology, magic and prayers Build 1, Corruption, disease and healing
+   Build 1, disease and healing Build 2, tests by code Build 2, shopping. This brief's builds are fifth and sixth.
 
 ### Settled by earlier answers (told, not asked)
 
@@ -166,12 +174,19 @@ made, and the fight's closing facts gain a part:
 - `days +N` or `-N` changes what is left (a healer's treatment, Core p. 188). `cured` ends it.
 
 **Poison.** A poison's resist test on an NPC is answered by code in the open (the NPC rule
-windows of `tests-by-code.md` Build 2; if that is not built yet, a watcher for poison alone). A
+windows of `tests-by-code.md` Build 2; that build is queued after this one, so this build brings a
+watcher for poison alone, which Build 2 of tests by code then takes over). A
 PC's opens in the player's window as the system has it, and is an owed test.
 
-**The guide.** A short "Sickness and healing" part: the rest word on `pass`; the Heal line's
-endings; `> Heal:`; the fight-end part; the disease line; what code applies and the DM never
-applies again; what stays a ruling (diagnosis, surgery, a symptom's consequence).
+**The guide.** A few lines of rule stay in the guide: the rest word on `pass`, the Heal line's endings,
+`> Heal:`, and that code applies what it applies and the DM never applies it again. The how-to is two parts:
+`guide/rules/sickness.md` (the disease line, a symptom's daily step, what stays a ruling: diagnosis, surgery,
+a consequence), carried by the dawn lines when someone is ill, and `guide/rules/after-a-fight.md` (the
+infection part), carried by the fight's closing facts when someone owes an infection test. The guide (`dm-kit/CLAUDE.md`) is at its 150 KB cap (`test_pages.py`; guide look-ups #89). This build adds
+no net bytes to it: the by-hand steps it takes out pay for the few rule lines it adds, and the how-to goes in
+a part, `dm-kit/guide/<subject>/<part>.md` (3 KB at most, first line `When: ...`), listed in
+`dm-kit/guide/parts.json`. Where code raises the moment the part rides on that prompt (an `event`); where a
+helper's answer starts it, on the answer (`tool`, #89 Build 2).
 
 ## Out of scope (do not build)
 
@@ -193,7 +208,8 @@ applies again; what stays a ruling (diagnosis, surgery, a symptom's consequence)
   Heal endings, the rest offer); `fight.js`, `combat.js`, `taken.js` (the fight-end part, `> Heal:`);
   `do.js` (`disease`); `upkeep.js`; `tests.js` (called).
 - `dm-kit/panel/`: `do_lines.py`, `do-config.json`, the readers of rules lines (`> Heal:`), tests.
-- `dm-kit/CLAUDE.md`, `dm-kit/table-rules.md`, `dm-kit/players-guide.md` (the rest button).
+- `dm-kit/CLAUDE.md` (no net bytes), new guide parts and `dm-kit/guide/parts.json`, `dm-kit/panel/pages.py`
+  (their events), `dm-kit/table-rules.md`, `dm-kit/players-guide.md` (the rest button).
 - `dm-kit/sandbox/check.json`, `tests.md`; `tools/test/` (new `sick-engine.test.mjs`, more in
   `offers.test.mjs`); `dm-kit/build-test/disease-and-healing/`.
 - It shares `dm-helper.js`, `fight.js`, `panel.js` and the guide with other builds, and `runDays`

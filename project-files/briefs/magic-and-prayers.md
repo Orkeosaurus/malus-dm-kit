@@ -1,14 +1,15 @@
 # Brief: magic and prayers (casting by a line, miscasts, damage and effects applied)
 
-Status: DRAFT, written on the recommended answers. Round 1 was asked 2026-12-03, 11:27 PM ET
-(question 4 is this brief's, question 2 is shared with `tests-by-code.md`); Dustin has not answered
-yet. Nothing under "Decisions" is his decision until he has. Not built. Decides ticket #71 (the
-automation map #60: ranks 8, 9 and 12 in `research/foundry-automation/takeover-list.md`, and
-#64's armour penalty).
+Status: READY TO BUILD. Not built. Dustin answered "recc" to all eight round 1 questions
+(2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
+under "Decisions" is his decision: do not re-ask. Spec issue: #93. Decides ticket #71 (the automation map
+#60: ranks 8, 9 and 12 in `research/foundry-automation/takeover-list.md`, and #64's armour penalty).
+QUEUED, Build 1 only (his round 2 answer 3): at the end of the build queue, after routine blows (#88): the
+third of the eight automation builds, after Psychology. **Build 2 is NOT queued** (his round 2 answer 2).
 Thread: "Design the open Foundry automation items" (design, Fable, 2026-12-03).
 Build: two builds, each an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9).
 Build 1 is an NPC who casts or prays. Build 2 is a player's caster: no player character casts or
-prays today, so Build 2 helps nobody until one does (round 2 asks Dustin whether to queue it now).
+prays today, so Build 2 stays written and out of the queue until one does (his round 2 answer 2).
 **Both need `tests-by-code.md` Build 1.** What a spell looks like on the map is Effects you can see (#50,
 Build 2, live), not this.
 
@@ -62,11 +63,19 @@ Magic miscast tables (`dm-kit/digests/wfrp4e-winds-of-magic-digest.md`).
 
 ## Decisions
 
-### Round 1 (asked 2026-12-03; written on the recommended answers, waiting for Dustin)
+### Dustin's answers, round 1 (asked 2026-12-03 11:27 PM ET; "recc" to all eight, 11:57 PM ET; numbered as asked)
 
 4. **A miscast or a Wrath of the Gods roll is made by code at once, in the open**, for an NPC and
    for a PC. The DM applies what the table says with its own lines.
 2. **A test a spell forces on a PC stays owed until rolled** (see `tests-by-code.md`).
+
+### Dustin's answers, round 2 (2026-12-03, "recc" to all three, 11:58 PM ET)
+
+2. **Build 2 (a player's caster) is written but stays out of the queue** until someone plays a character
+   who can cast or pray. Nobody in the party can today. When one can, tell Dustin it is ready to place.
+3. **The queue.** The eight automation builds go at the end of the build queue, after routine blows (#88), in
+   this order: tests by code Build 1, Psychology, magic and prayers Build 1, Corruption, disease and healing
+   Build 1, disease and healing Build 2, tests by code Build 2, shopping. This brief's Build 1 is third.
 
 ### Settled by earlier answers (told, not asked)
 
@@ -124,7 +133,18 @@ Magic miscast tables (`dm-kit/digests/wfrp4e-winds-of-magic-digest.md`).
 unscripted spell's effect, with the lines it has: `> Damage:`, `> Do: condition`, `> Do: sheet`.
 The answer names the line where one fits.
 
-### Build 2: a player's caster
+**The guide (Build 1).** The guide has no section for magic today and gains only a pointer: three
+lines naming `> Cast:`, `> Channel:` and `> Pray:`, that code rolls and applies and the DM must not
+do it again, and the look-up. The how-to (the lines' words, overcast and boon, what the DM applies
+from a miscast or Wrath result, Malignant Influence) is a part (`guide/magic/npc-casting.md`),
+carried by the first cast answer of a conversation. The rules of the game stay in the digests.
+The guide (`dm-kit/CLAUDE.md`) is at its 150 KB cap (`test_pages.py`; guide look-ups #89). This build adds
+no net bytes to it: the by-hand steps it takes out pay for the few rule lines it adds, and the how-to goes in
+a part, `dm-kit/guide/<subject>/<part>.md` (3 KB at most, first line `When: ...`), listed in
+`dm-kit/guide/parts.json`. Where code raises the moment the part rides on that prompt (an `event`); where a
+helper's answer starts it, on the answer (`tool`, #89 Build 2).
+
+### Build 2: a player's caster (NOT queued: his round 2 answer 2)
 
 A player casts, channels and prays from their own sheet, as the system has it, with their own
 dialog and their own choices. Code does the rest.
@@ -152,10 +172,8 @@ dialog and their own choices. Code does the rest.
 - **Sin.** `sin` joins the fields of `> Do: sheet <PC>, sin +1`: the DM gives Sin when a stricture
   is broken and says why. The system counts it into the Wrath check and takes one off after. When
   a reroll makes it fall twice (bug 12), code puts one back and says so.
-- **The guide** gains a short "Magic and prayers" part: the three NPC lines; what code does and
-  the DM must not do again; what the DM applies; when to give Sin; Malignant Influence; the Rule
-  Zero line (never choose a PC's overcast or target). The how-to detail is a guide look-up part
-  (#89) if that has shipped; the rules of the game stay in the digests.
+- **The guide** (Build 2's share): when to give Sin and the Rule Zero line (never choose a PC's
+  overcast or target) join Build 1's part.
 
 ## Out of scope (do not build)
 
@@ -176,7 +194,9 @@ dialog and their own choices. Code does the rest.
   PC's cast as one turn); `tests.js` (called); `effects.js` (read only: it keeps working).
 - `dm-kit/panel/`: wherever `> Attack:` lines are read and counted (`fight_desk.py`, `gate.py`,
   `roll_desk.py`), `do_lines.py`, `do-config.json`, their tests.
-- `dm-kit/CLAUDE.md`, `dm-kit/table-rules.md`, `dm-kit/players-guide.md` (two lines for a caster).
+- `dm-kit/CLAUDE.md` (three lines; no net bytes), a new guide part and `dm-kit/guide/parts.json`,
+  `dm-kit/panel/pages.py` (its event), `dm-kit/table-rules.md`, `dm-kit/players-guide.md` (two lines for a
+  caster, Build 2).
 - `dm-kit/sandbox/check.json`, `tests.md`; `tools/test/` (new `magic-engine.test.mjs`);
   `dm-kit/build-test/magic/`.
 - It shares `fight.js`, `do.js`, `panel.js` and the guide with other builds: one at a time.

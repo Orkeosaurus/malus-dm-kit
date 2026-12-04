@@ -1,9 +1,11 @@
 # Brief: Psychology (Fear and Terror started by code)
 
-Status: DRAFT, written on the recommended answers. Round 1 was asked 2026-12-03, 11:27 PM ET
-(question 1 is this brief's, question 2 is shared with `tests-by-code.md`); Dustin has not answered
-yet. Nothing under "Decisions" is his decision until he has. Not built. Decides ticket #69 (the
-automation map #60: ranks 6, 7, 13 and 19 in `research/foundry-automation/takeover-list.md`).
+Status: READY TO BUILD. Not built. Dustin answered "recc" to all eight round 1 questions
+(2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
+under "Decisions" is his decision: do not re-ask. Spec issue: #91. Decides ticket #69 (the automation map
+#60: ranks 6, 7, 13 and 19 in `research/foundry-automation/takeover-list.md`).
+QUEUED (his round 2 answer 3): at the end of the build queue, after routine blows (#88): the second of the
+eight automation builds, after tests by code Build 1.
 Thread: "Design the open Foundry automation items" (design, Fable, 2026-12-03).
 Build: one build, an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9).
 **Needs `tests-by-code.md` Build 1** (the test engine and owed tests). The round-end pass (#75,
@@ -55,12 +57,21 @@ Core Rulebook. Own words; the page is the source.
 
 ## Decisions
 
-### Round 1 (asked 2026-12-03; written on the recommended answers, waiting for Dustin)
+### Dustin's answers, round 1 (asked 2026-12-03 11:27 PM ET; "recc" to all eight, 11:57 PM ET; numbered as asked)
 
 1. **At a fight's start code starts Fear and Terror by itself**, from the creatures' own traits and
    from Size. Outside a fight the DM starts one with a line.
 2. **A Fear or Terror test left unrolled stays owed** (see `tests-by-code.md`). Code never rolls or
    fails a player's.
+
+### Dustin's answers, round 2 (2026-12-03, "recc" to all three, 11:58 PM ET)
+
+1. **A frightened character's token moves closer to what it fears:** code opens the Cool Test for the
+   player at once and tells the DM the result. Code never blocks the token or puts it back. On a fail the DM
+   says the character cannot close this turn and the player picks another move.
+3. **The queue.** The eight automation builds go at the end of the build queue, after routine blows (#88), in
+   this order: tests by code Build 1, Psychology, magic and prayers Build 1, Corruption, disease and healing
+   Build 1, disease and healing Build 2, tests by code Build 2, shopping. This brief is second.
 
 ### Settled by earlier answers (told, not asked)
 
@@ -139,7 +150,7 @@ target's kind and say so in the line. Never twice.
 - *The afraid character goes closer.* When an afraid PC's token ends a move nearer to the source,
   the engine gives the Challenging (+0) Cool Test at once and tells the DM the result. Code does
   not block the token or put it back: on a fail the DM says the character cannot close this turn
-  and the player chooses again. (Round 2 asks Dustin this.) An afraid NPC moved closer by the DM's
+  and the player chooses again (his round 2 answer 1). An afraid NPC moved closer by the DM's
   own `> Move:` is tested by code first, and the move is refused on a fail.
 
 **Psychology the DM still calls.** Animosity, Hatred and Prejudice compel a character, and Frenzy
@@ -149,10 +160,15 @@ one line, and an NPC's own Psychology Test (an orc with Animosity meeting the el
 action. The probe reads what the system's scripts on those traits add to a roll, so the guide can
 say what is already counted.
 
-**The guide.** "Psychology" grows from two lines to a short section: Fear and Terror start by
-themselves in a fight; the two lines outside one; what code applies (never apply it again); what
-stays the DM's (stating the limit, Broken's shake-off, the other four); the Rule Zero question
-after a failed test.
+**The guide.** "Psychology" stays a few lines of rule in the guide: Fear and Terror start by themselves in
+a fight; the two lines outside one; what code applies is never applied again; what stays the DM's (stating
+the limit, Broken's shake-off, the other four); the Rule Zero question after a failed test. The how-to is a
+part (`guide/rules/fear.md`), carried once a conversation by the prompt that tells the DM a Fear or Terror
+has started. The guide (`dm-kit/CLAUDE.md`) is at its 150 KB cap (`test_pages.py`; guide look-ups #89). This build adds
+no net bytes to it: the by-hand steps it takes out pay for the few rule lines it adds, and the how-to goes in
+a part, `dm-kit/guide/<subject>/<part>.md` (3 KB at most, first line `When: ...`), listed in
+`dm-kit/guide/parts.json`. Where code raises the moment the part rides on that prompt (an `event`); where a
+helper's answer starts it, on the answer (`tool`, #89 Build 2).
 
 ## Out of scope (do not build)
 
@@ -171,7 +187,8 @@ after a failed test.
   does not); `npc.js` (a source's or an afraid NPC's `> Move:`); `tests.js` (called).
 - `dm-kit/foundry/dm-helper.js`: `status` (the Psychology traits line).
 - `dm-kit/panel/do_lines.py`, `do-config.json` and their tests (the new forms).
-- `dm-kit/CLAUDE.md` (the Psychology section; the Combat section's start), `dm-kit/table-rules.md`.
+- `dm-kit/CLAUDE.md` (the Psychology lines; the Combat section's start; no net bytes), a new guide part and
+  `dm-kit/guide/parts.json`, `dm-kit/panel/pages.py` (its event), `dm-kit/table-rules.md`.
 - `dm-kit/sandbox/check.json`, `tests.md`; `tools/test/` (new `psych-engine.test.mjs`);
   `dm-kit/build-test/psychology/`.
 - It shares `combat.js`, `fight.js`, `do.js` and the guide with other builds: one at a time.
