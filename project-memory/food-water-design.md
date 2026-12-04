@@ -1,6 +1,6 @@
 ---
 name: food-water-design
-description: Design of food and water tracking (thirst and starvation, Core p. 181), DONE 2026-11-27 - Dustin's thirteen answers, the brief and spec issue #80, system effects, module verdicts; NOT built, not queued
+description: Design of food and water tracking (thirst and starvation, Core p. 181), DONE 2026-11-27; BUILT and LIVE 2026-12-04, PC step PASSED (7580e95, fixes 66da179)
 metadata:
   type: project
   modified: 2026-11-28T05:52:49.403Z
@@ -44,3 +44,10 @@ food tracking. foundryvtt.com is blocked from the container; the web-fetch agent
 **Memory tip:** a memory file changed with a shell command is not saved to shared memory; use Write or Edit.
 
 Related: [[dm-helper-clocks-and-wages]], [[lights-burn-design]], [[module-vetting]], [[build-queue]]
+
+**BUILT 2026-12-04 (thread "build something", Opus), PC step PASSED (7580e95 + 66da179):** Malus Narrator
+food-engine.js and food.js, DM Helper `food` action (guide part `guide/helper/food.md`), pass stops at a due test,
+tick folds a jump's tests, travel names who is short. Real item names (probe): Core "Rations, 1 day", Sea of
+Claws "Day’s Ration of ..." (curly apostrophe), in `dm-kit/foundry/food-items.json`. PC test:
+`dm-kit/build-test/food/test-food.mjs`. Still owed: the strip and /food on a player's own login, at the table
+(Sandbox test card line "Go hungry"). A sandbox test that renames a managed macro can race the 15-minute sync deploy.
