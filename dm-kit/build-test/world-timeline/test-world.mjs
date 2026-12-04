@@ -136,7 +136,8 @@ try {
   let paper = null; try { paper = JSON.parse(shl.slice(open9 + 1, close9).join("\n")); } catch { /* checked below */ }
   check(open9 > 0 && !!paper && paper.style === "broadsheet" && paper.masthead === "The Test Crier" && paper.text === "A barn burned at the crossroads.",
     "9a. sheet gives a ready broadsheet paper of the test news", sh);
-  check(!sh.includes(RUN) && !/GM truth/.test(sh), "9b. the sheet holds what people say only, never the GM truth", sh);
+  const paperText = shl.slice(open9 + 1, close9).join("\n");   // the paper itself, not the op's own instruction line
+  check(!sh.includes(RUN) && !/GM truth|Made-up test/.test(paperText), "9b. the sheet holds what people say only, never the GM truth", paperText);
   check(/^Then: > Do: DM Helper world \{"op": "heard", "ids": \["e-test-1"\]\}$/.test(shl.at(-1) ?? ""), "9c. it ends with the heard line to send once handed out", shl.at(-1));
   const t3 = await ev(`(async () => { const r = await fetch("worlds/" + game.world.id + "/dm-helper/timeline.json?t=" + Date.now(), { cache: "no-store" });
     const d = await r.json(); return d.events.filter((e) => (e.src ?? []).some((s) => s.tier === 3)).length; })()`);
@@ -168,6 +169,10 @@ try {
   check(new RegExp(`^Gone from .*\\(${pid}\\)`).test(g) && new RegExp(`No longer happens \\(1\\): ${id4}\\b`).test(g), "8c. gone: its event leaves the plan, for GM eyes", g);
   const rs = await call({ action: "world", op: "restore", what: pid });
   check(new RegExp(`Happens again \\(1\\): ${id4}\\b`).test(rs), "8d. restore: it comes back", rs);
+  // the saved state, not only the reply: gone again works only if restore really left the stored flag (PC step 2026-12-04)
+  const g2 = await call({ action: "world", op: "gone", what: pid, why: `check 8d2 (${RUN})` });
+  check(new RegExp(`^Gone from .*\\(${pid}\\)`).test(g2), "8d2. restore is saved: the pillar can go again", g2);
+  await call({ action: "world", op: "restore", what: pid });
   const a5 = await call({ action: "world", op: "test", what: `Made-up test (${RUN}): the made-up end.`, say: "Nobody is left to say.", in: 1, at: { sky: true }, end: true });
   const id5 = a5.match(/^Added test event (e-test-\d+)/)?.[1];
   check(!!id5, "8e. a test end record, a day ahead", a5);

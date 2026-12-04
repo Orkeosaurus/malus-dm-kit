@@ -849,7 +849,8 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
       state.testPillars = [];
       for (const k of ["done", "told", "heard", "warned", "here"]) state[k] = (state[k] ?? []).filter((id) => !gone.has(id));
       for (const k of ["gone", "averted", "delayed"])
-        for (const id of Object.keys(state[k] ?? {})) if (gone.has(id) || tp.some((p) => p.id === id)) delete state[k][id];
+        for (const id of Object.keys(state[k] ?? {}))   // and any test id an earlier run left behind
+          if (gone.has(id) || tp.some((p) => p.id === id) || /^[ep]-test-\d+$/.test(id)) delete state[k][id];
       return say(`Removed ${n} test event${s_(n)}${np ? ` and ${np} test pillar${s_(np)}` : ""}.`);
     }
     if (args.pillar !== undefined) {           // a made-up pillar for check 8: test events can need or end it

@@ -22,7 +22,7 @@ import * as E from "./world-engine.js";
 import { activeSpace, helperJournalName } from "./space.js";
 
 const FLAG = "dmHelperWorld";
-const BUILD = "world 2026-12-04 sheet";   // change it when world.js or world-engine.js changes
+const BUILD = "world 2026-12-04 sheet b";   // change it when world.js or world-engine.js changes
 const file = () => `worlds/${game.world.id}/dm-helper/timeline.json`;
 const CAL = () => globalThis.CALENDARIA?.api ?? null;
 let data = null, dataError = null, calCache = null, calError = null;
@@ -100,7 +100,11 @@ const journalOf = (space) => game.journal.getName(helperJournalName(space));
 const readWorld = (space) => journalOf(space)?.getFlag("world", FLAG) ?? null;
 async function save(space, st) {
   const j = journalOf(space);
-  if (j) await j.update({ [`flags.world.${FLAG}`]: st });
+  if (!j) return;
+  // replace the whole flag: an update merges nested objects, so a key deleted from gone, averted or delayed (restore,
+  // test clear) would otherwise stay in the stored state (PC step 2026-12-04, check 8c)
+  await j.unsetFlag("world", FLAG);
+  await j.setFlag("world", FLAG, st);
 }
 // a world starts the first time it is asked or moved: a random seed of its own, and the day before its first new day
 async function stateOf(space, start) {

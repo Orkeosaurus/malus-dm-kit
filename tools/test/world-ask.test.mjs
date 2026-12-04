@@ -204,6 +204,12 @@ test("ask test (check 8): a test pillar, test events that need it or end the wor
   assert.equal(c.state.ended, null);
   assert.deepEqual(c.state.gone, {});
   assert.deepEqual(c.state.testPillars, []);
+  // a test id an earlier run left in gone, averted or delayed goes too; the timeline's own entries stay
+  const left = { ...c.state, gone: { "p-test-7": D0, "p-real": D0 }, averted: { "e-test-3": { day: D0 } }, delayed: { "e-test-4": { days: 2 } } };
+  const c2 = W.ask(data, left, cal, D0 + 5, ALT, { op: "test", clear: true }, sb);
+  assert.deepEqual(Object.keys(c2.state.gone), ["p-real"]);
+  assert.deepEqual(c2.state.averted, {});
+  assert.deepEqual(c2.state.delayed, {});
 });
 
 test("ask: an unknown op lists the ops, the chain's among them", () => {
