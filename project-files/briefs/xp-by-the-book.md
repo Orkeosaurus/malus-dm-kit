@@ -1,7 +1,7 @@
 # Build brief: XP by the book, with Dustin's OK
 
 Design thread "Award XP by the book each session" (Fable, 2026-12-04). One build, on Opus in the cloud, then the PC
-step. Spec issue: to be filed once Dustin has answered round 1. Generic for any campaign.
+step. Spec issue: #97. Generic for any campaign.
 
 ## Where it came from
 
