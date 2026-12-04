@@ -11,10 +11,9 @@ do.json, dm-kit/CLAUDE.md). PC steps need Foundry open and no player in the game
 build he did not place goes at the END. Each brief (`project-files/briefs/`) says what its build shares.
 
 **Done and live (old places 1 to 7 included):** #2, #24 B1-B2, #25 B1-B3, #27, #28, #30 B1-B3, #31-#38, #41, #42,
-#49-#57 (#54 sandbox only), #75, #76, #77, #83, #87, #89.
+#49-#57 (#54 sandbox only), #75, #76, #77, #80 (food and water, PASSED 12-04), #83, #87, #89. Next up: weapon ranges #81.
 
 **Still to build, in order (check the issue first). Each place is Dustin's word, dated ET:**
-8. Food and water #80 (11-28 "q it"): BUILDING 12-04 ([[food-water-design]]).
 9. Weapon ranges #81 (11-28 "recc"): installs Range Finder 1.0.3 ([[weapon-ranges-design]]).
 10. Fallen to Chaos #82 (11-28 "q it"): two builds; PC step on sandbox copies only ([[fallen-pc-design]]).
 11. Engaged status #85 (11-28 "ok"): two builds ([[engaged-status-design]]).
