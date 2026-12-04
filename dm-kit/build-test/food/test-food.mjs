@@ -112,7 +112,7 @@ async function deployed() {
 function snapCampaign() {
   const h = (s) => { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return x; };
   const sb = (x) => ["sandbox", "tutorialNPC", "tutorialCopy"].some((k) => x.getFlag?.("world", k));
-  const pcs = game.actors.filter((x) => x.type === "character" && !sb(x)).map((x) => ({
+  const pcs = game.actors.filter((x) => x.type === "character" && !sb(x) && !x.getFlag("world", "buildBin") && !/^\(bin\)/.test(x.name)).map((x) => ({
     name: x.name, items: h(JSON.stringify(x.items.map((i) => [i.name, i.system?.quantity?.value ?? null]))),
     food: JSON.stringify(x.getFlag("world", "malusFood") ?? null), rolled: JSON.stringify(x.getFlag("world", "malusFoodRolled") ?? null),
     effects: x.effects.filter((e) => ["starvation1", "starvation2", "thirst1", "thirst2"].some((k) => e.statuses?.has?.(k))).length,
@@ -133,13 +133,13 @@ async function probe() {
   }
   const sb = (x) => ["sandbox", "tutorialNPC", "tutorialCopy"].some((k) => x.getFlag?.("world", k));
   const sheets = {};
-  for (const x of game.actors.filter((x) => x.type === "character" && !sb(x))) sheets[x.name] = x.items.filter((i) => want.test(i.name)).map((i) => `${i.name} x${i.system?.quantity?.value ?? 1}`);
+  for (const x of game.actors.filter((x) => x.type === "character" && !sb(x) && !/^\(bin\)/.test(x.name))) sheets[x.name] = x.items.filter((i) => want.test(i.name)).map((i) => `${i.name} x${i.system?.quantity?.value ?? 1}`);
   const E = globalThis.MalusFood.engine;
   const items = await (async () => { try { return (await (await fetch(`worlds/${game.world.id}/dm-helper/food-items.json?t=${Date.now()}`)).json()).items; } catch { return []; } })();
   const all = Object.values(packs).flat();
   const named = items.map((it) => ({ name: it.name, inPack: all.some((n) => n.toLowerCase() === it.name.toLowerCase()) }));
   const unmatched = [...new Set([...all, ...Object.values(sheets).flat().map((s) => s.replace(/ x\d+$/, ""))])]
-    .filter((n) => /ration|grocer|hard ?tack|preserve|waterskin/i.test(n) && !E.itemKind(n, items));
+    .filter((n) => /\brations?\b|grocer|hard ?tack|waterskin/i.test(n) && !E.itemKind(n, items));
   const sys = game.wfrp4e?.config?.systemEffects ?? {};
   const keys = Object.fromEntries(window.__ft.KEYS.map((k) => [k, !!sys[k]]));
   // on and off by code, on the first copy
@@ -183,7 +183,7 @@ async function prepare(a) {
     notes.push(`${name}: no pack item, a made ${type ?? "trapping"}`);
     return { name, type: type ?? "trapping", system: { quantity: { value: 1 } } };
   };
-  const ration = await find("Rations", "trapping"), skin = await find("Waterskin"), soup = await find("Stone Soup", "talent");
+  const ration = await find("Rations, 1 day", "trapping"), skin = await find("Waterskin"), soup = await find("Stone Soup", "talent");
   // the horse (check 12)
   let horse = game.actors.find((x) => x.getFlag("world", "foodTest") && !x.getFlag("world", "buildBin"));
   if (!horse) {
@@ -336,7 +336,7 @@ info("start", `active scene "${env0.active?.name}" (${env0.active?.space}); camp
 const pr = await inPage(probe);
 info("1. food and water items in the compendia", Object.entries(pr.packs).map(([k, v]) => `${k}: ${v.join(", ")}`).join("\n") || "none");
 info("1. on the PCs' sheets", Object.entries(pr.sheets).map(([k, v]) => `${k}: ${v.join(", ") || "none"}`).join("\n") || "no PCs");
-check("1. food-items.json: Rations and Waterskin are real compendium names", ["Rations", "Waterskin"].every((n) => pr.named.find((x) => x.name === n)?.inPack),
+check("1. food-items.json: the Core ration and Waterskin are real compendium names", ["Rations, 1 day", "Waterskin"].every((n) => pr.named.find((x) => x.name === n)?.inPack),
   pr.named.map((x) => `${x.name}${x.inPack ? "" : " (not in a pack)"}`).join(", "));
 check("1. no ration or waterskin in the packs or on the sheets that the list misses", !pr.unmatched.length, pr.unmatched.join(", "));
 check("1. the system has the four effects", Object.values(pr.keys).every(Boolean), JSON.stringify(pr.keys));

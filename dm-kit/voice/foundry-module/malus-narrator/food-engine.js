@@ -52,10 +52,12 @@ const RULE = {
 // What counts as food and water: dm-kit/foundry/food-items.json, read by food.js. The engine keeps the same list as a
 // fallback, so a missing file never stops the count. food: days of food in one; water: gallons one holds.
 export const DEFAULT_ITEMS = [
+  { name: "Rations, 1 day", food: 1 },
   { name: "Rations", food: 1 },
   { name: "Food, groceries/day", food: 1 },
-  { name: "Day's Rations of Hard Tack", food: 1 },
-  { name: "Day's Rations of Preserves", food: 1 },
+  { name: "Day’s Ration of Hard Tack", food: 1 },
+  { name: "Day’s Ration of Preserves", food: 1 },
+  { name: "Day’s Ration of Fermented Cabbage Broth", food: 1 },
   { name: "Waterskin", water: 1 },
   { name: "Barrel of Fresh Water", water: 32 },
   { name: "Barrel of Small Beer", water: 32 },

@@ -36,6 +36,9 @@ test("food-items.json parses, and every entry is food (days) or water (gallons)"
 });
 test("item names: rations, groceries, waterskins, barrels; anything else is not food", () => {
   assert.deepEqual(E.itemKind("Rations"), { food: 1 });
+  // the real names (the PC step's probe, 2026-12-04): Core, a PC's sheet, Sea of Claws with its curly apostrophe
+  for (const n of ["Rations, 1 day", "Rations (1 day)", "Day’s Ration of Hard Tack", "Day's Ration of Preserves", "Day’s Ration of Fermented Cabbage Broth"]) assert.deepEqual(E.itemKind(n), { food: 1 }, n);
+  assert.equal(E.itemKind("Blessing of Recuperation"), null);
   assert.deepEqual(E.itemKind("rations"), { food: 1 });
   assert.deepEqual(E.itemKind("Ration"), { food: 1 });
   assert.deepEqual(E.itemKind("Food, groceries/day"), { food: 1 });

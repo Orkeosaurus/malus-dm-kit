@@ -69,7 +69,7 @@ async function save(a, st) { await a.setFlag("world", E.FLAG, clone(st)); }
 export function people(space, ctx, sp = spaceState(space)) {
   const out = [], seen = new Set();
   const test = new Set(space === "sandbox" ? sp.testHere : []);   // the PC step's copies, at the table with nobody playing
-  const here = (a) => test.has(a.id) || !!ctx.here?.(a);
+  const here = (a) => (test.size ? test.has(a.id) : !!ctx.here?.(a));   // in the PC step only its own copies are at the table
   const add = (p) => { if (p.actor && !seen.has(p.actor.id)) { seen.add(p.actor.id); out.push(p); } };
   for (const a of ctx.pcs ?? []) add({ actor: a, kind: "pc", feeder: a, here: here(a) });
   for (const h of ctx.hirelings ?? []) add({ actor: h.actor, kind: "hireling", feeder: h.employer ?? h.actor, here: true });
