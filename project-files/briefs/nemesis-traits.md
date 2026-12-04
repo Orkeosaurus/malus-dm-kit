@@ -1,15 +1,16 @@
 # Brief: nemesis traits for Orc and Goblin leaders
 
-Status: DRAFT. Round 1 (seven questions, each with a recommended answer) was put to Dustin on
-2026-12-04, 4:35 AM ET; no answer yet. Everything under "Decisions" marked (proposed) is the
-recommended answer, NOT his decision: do not build from this file until the status line says READY.
+Status: READY TO BUILD. Not built. Dustin answered "recc" to all seven round 1 questions
+(2026-12-04, 4:49 AM ET), so every answer under "Decisions" is his decision: do not re-ask.
+Spec issue: #98. Queued at the end of the build queue (decision 7), after the rolled character
+for recurring NPCs (#96).
 Thread: "Give greenskin leaders nemesis traits" (design, Fable, 2026-12-04).
 Asked by Dustin 2026-12-04: "theres a nemesis system in tribes and tribulations", then "make sure
 the dm uses that for important greenskin leaders".
 Build: an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9). Two builds, below.
 A stopgap is live since 586e875 (2026-12-04): `dm-kit/digests/tables-index.md` and
 `dm-kit/digests/wfrp4e-tribes-digest.md` tell the DM to roll the traits by hand and keep the three
-effects on the NPC card. Build 1 replaces that text.
+effects on the NPC card; it took his answers 1 to 3 in on the same day. Build 1 replaces that text.
 
 ## Goal
 
@@ -94,29 +95,29 @@ Three world roll tables, folder "Tribes & Tribulations", each 1d10, wfrp4e key
 
 ## Decisions
 
-### Round 1 (asked 2026-12-04 4:35 AM ET; all (proposed) until Dustin answers)
+### Dustin's answers, round 1 (asked 2026-12-04 4:35 AM ET; "recc" to all seven, 4:49 AM ET)
 
-1. (proposed) **Who gets traits:** every Orc, Goblin or Hobgoblin leader, of any kind, that the DM
+1. **Who gets traits:** every Orc, Goblin or Hobgoblin leader, of any kind, that the DM
    names and means to keep as a foe: a tribe's chief, warlord or head shaman. A nameless boss met in
    one fight gets none. Ogres and Trolls get none.
-2. (proposed) **How many:** one roll on each of the three columns. A Warlord gets a second roll on
+2. **How many:** one roll on each of the three columns. A Warlord gets a second roll on
    each. More than that only where a book lists them.
-3. (proposed) **Book leaders:** Skarsnik and Gorfang keep the book's lists. Any other leader a book
+3. **Book leaders:** Skarsnik and Gorfang keep the book's lists. Any other leader a book
    names gets the traits the book's own text supports, picked by the DM, and a roll on each column
    the book is silent on.
-4. (proposed) **Who sees them:** rolled by code when the leader is made, hidden from every player,
+4. **Who sees them:** rolled by code when the leader is made, hidden from every player,
    Dustin included. The party learns them in play.
-5. (proposed) **Ambition and Luck:** the Ambition runs as a hidden offstage clock of 3 or 4 steps,
+5. **Ambition and Luck:** the Ambition runs as a hidden offstage clock of 3 or 4 steps,
    each with a trace the party can find and stop. Each step that completes gives +1 Luck, up to the
    talent's own maximum (Fellowship Bonus). Each Luck is one Fortune point a session, spent in the
    open.
-6. (proposed) **No Fate points** for a greenskin nemesis. A leader killed stays dead; the tribe's
+6. **No Fate points** for a greenskin nemesis. A leader killed stays dead; the tribe's
    next boss rolls fresh traits.
-7. (proposed) **Two builds, both at the end of the queue.** Build 1: traits, the record, the asset,
+7. **Two builds, both at the end of the queue.** Build 1: traits, the record, the asset,
    the Ambition clock, the Luck count, the Animosity-free week, the guide. Build 2: the leader's
-   Fortune spent by code in fights and tests; it needs tests by code #90 Build 1 first. (Told to
-   Dustin as "#90 and Psychology #91"; #91 leaves Animosity to the DM, so only #90 Build 1 is
-   needed. Corrected when the answers come.)
+   Fortune spent by code in fights and tests; it needs tests by code #90 Build 1 first. (The
+   question said "#90 and Psychology #91"; #91 leaves Animosity to the DM, so only #90 Build 1 is
+   needed. He was told so before he answered.) The stopgap text stays until Build 1.
 
 ### Settled by earlier answers (told, not asked)
 
