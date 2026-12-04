@@ -103,6 +103,30 @@ Roll tables, by when a rule calls for each, drawn with the DM Helper's `table`: 
 Optional rules ON (2026-11-15): Up in Arms crits/bleeding/shields and WoM Overcast/Channelling/Influences.
 Group Advantage OFF.
 
+## From the DM's guide (moved here 2026-12-04, guide look-ups #89)
+
+What the guide said of the premium modules; the guide keeps which optional rules are ON and the not-owned warnings.
+- **Premium Foundry modules (enabled 2026-11-15):** Winds of Magic, Up in Arms, Dwarf Bundle,
+  Tribes & Tribulations, Middenheim. Digests:
+  `digests/wfrp4e-winds-of-magic-digest.md` (casting, magic law, Magisters Vigilant),
+  `wfrp4e-dwarfs-digest.md` (Dwarfs: grudges, oaths, runes), `wfrp4e-up-in-arms-digest.md`,
+  `wfrp4e-tribes-digest.md`, `wfrp4e-middenheim-module-digest.md`; full text in
+  `books/foundry_wfrp4e-*.txt`. `digests/wfrp4e-rules-digest.md` is a rules quick reference
+  from the 4e Core with page numbers; `digests/wfrp4e-greenskins-lore-digest.md` is orc lore.
+  The WFRP4e Core Rulebook module is enabled too (bestiary, items, tables, scenes in the
+  `wfrp4e-core.*` compendia). **Enemy in Shadows** (`wfrp4e-eis`, Enemy Within Vol 1 with its
+  Companion material) was added 2026-11-17: digest `digests/wfrp4e-enemy-in-shadows-digest.md`,
+  text `books/foundry_wfrp4e-eis.txt`. Its 71 fan-made battle maps (`wfrp4e-eis-maps`) are in the
+  scene folder "Enemy in Shadows - Fan Maps", on their own squares, 2 yards a square.
+  **Sea of Claws** (`wfrp4e-soc`, added 2026-11-19) holds the rules for boats, the sea, ship crews,
+  long voyages and sea trade (`/trade` now has maritime trade), the coasts and the Norse, Seafarer
+  careers, Manann and Stromfels, and sea monsters: digest
+  `digests/wfrp4e-sea-of-claws-digest.md`, text `books/foundry_wfrp4e-soc.txt`.
+  **The Imperial Zoo** (`wfrp4e-zoo`, added 2026-11-19) is a bestiary of 71 creatures with
+  the Grim trait, three expedition write-ups, and rules for selling monster parts (Gory Riches):
+  digest `digests/wfrp4e-imperial-zoo-digest.md`, text `books/foundry_wfrp4e-zoo.txt`.
+  Generators, GM Toolkit, Night Vision and Pursuits are free community add-ons.
+
 ## Gaps worth knowing
 
 - Not owned: Archives of the Empire, Altdorf: Crown of the Empire as a module (the PDF is owned, not yet text), Salzenmund, Lustria, Death on the Reik module, etc.

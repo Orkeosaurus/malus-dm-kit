@@ -430,7 +430,7 @@ def startup_prompt(mode, note, groups, whispers, why="refresh", clock="", extras
     body = [clock, head,
             "The night is carrying on: this is NOT a new session. Before the next message, "
             f"{reading.get(mode, reading['campaign'])}.",
-            "Do NOT give a recap, reset Fortune, run session zero, open the recap handout, describe the scene again "
+            "Do NOT give a recap, reset Fortune, run session zero, open the session or the recap handout, describe the scene again "
             "or mention any of this to the table. Your next reply carries on from the last exchange below as if "
             "nothing had happened.",
             "Trust the note and the records over a guess. If something the players ask about is in neither, say "

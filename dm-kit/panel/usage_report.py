@@ -161,6 +161,7 @@ def summarize(lines):
             s["tools"][name] = s["tools"].get(name, 0) + c
         for name, c in (rec.get("macros") or {}).items():
             s["macros"][name] = s["macros"].get(name, 0) + c
+        _lookups(s, rec)
         if isinstance(rec.get("lines"), int):           # gather the table (gather.py, #57): bridges from 2026-11-25
             g = s.setdefault("gather", {"lines": 0, "turns": 0, "together": 0, "waits": []})
             if rec["lines"] > 0:
@@ -169,6 +170,39 @@ def summarize(lines):
                 g["together"] += rec["lines"] > 1
             if isinstance(rec.get("held_ms"), (int, float)) and rec["held_ms"] > 0:
                 g["waits"].append(rec["held_ms"] / 1000)
+    return out
+
+
+def _lookups(s, rec):
+    """The guide's look-ups (pages.py, #89): each part's count brought by code and read by the DM, which
+    conversations had it, and each conversation's start size (its first turn's context)."""
+    conv = rec.get("session") or "?"
+    convs = s.setdefault("convs", {})
+    if conv not in convs and isinstance(rec.get("ctx"), (int, float)):
+        convs[conv] = (rec["t"], rec["ctx"])
+    lk = s.setdefault("lookups", {})
+    for how in ("parts_brought", "parts_read"):
+        for f in rec.get(how) or []:
+            e = lk.setdefault(f, {"parts_brought": 0, "parts_read": 0, "convs": set()})
+            e[how] += 1
+            e["convs"].add(conv)
+
+
+def lookup_lines(s):
+    """The report's look-up lines. A part had in more than half of the conversations (four or more) is named as one
+    that costs more out of the guide than in it (the brief's move-back rule: two weeks of real play, Dustin's word)."""
+    out = []
+    convs = s.get("convs") or {}
+    if convs:
+        starts = sorted(convs.values())
+        out.append(f"  conversation starts: {len(starts)}: " + ", ".join(f"{_hm(t)} {_k(c)}" for t, c in starts))
+    lk = s.get("lookups") or {}
+    if lk:
+        n = max(len(convs), 1)
+        out.append("  look-ups (brought / read / conversations):")
+        for f, e in sorted(lk.items(), key=lambda x: (-len(x[1]["convs"]), x[0])):
+            back = " MORE THAN HALF: a candidate to move back" if len(convs) >= 4 and len(e["convs"]) * 2 > n else ""
+            out.append(f"    {f}: {e['parts_brought']} / {e['parts_read']} / {len(e['convs'])} of {len(convs)}{back}")
     return out
 
 
@@ -335,6 +369,7 @@ def render(summary, title, do=None):
         if s["macros"]:
             top = sorted(s["macros"].items(), key=lambda x: -x[1])
             lines.append("  macros: " + ", ".join(f"{n} {c}" for n, c in top))
+        lines += lookup_lines(s)
         pt = [v for k, v in s["kinds"].items() if k in PLAYER_KINDS]
         if pt:
             n_t, n_r = sum(v[0] for v in pt), sum(v[1] for v in pt)

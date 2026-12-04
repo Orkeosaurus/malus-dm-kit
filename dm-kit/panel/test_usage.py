@@ -140,6 +140,35 @@ class Report(unittest.TestCase):
             self.assertIn(want, out)
         self.assertNotIn("lines per DM turn", out)              # lines from before gather.py say nothing
 
+    def test_look_ups(self):
+        """The guide's look-ups (#89): each part's counts and conversations, the start of each conversation, and the
+        move-back rule's mark on a part had in more than half of four or more conversations."""
+        t0 = time.mktime((2026, 12, 4, 20, 0, 0, 0, 0, -1))
+        mk = lambda dt, sess, ctx, **kw: {"t": t0 + dt, "mode": "tutorial", "kind": "player", "requests": 1,
+                                          "session": sess, "ctx": ctx, **kw}
+        recs = [mk(0, "a", 90_000, parts_brought=["guide/session/start.md"], parts_read=[]),
+                mk(60, "a", 95_000, parts_brought=["guide/lights/low.md"], parts_read=["guide/hirelings/hiring.md"]),
+                mk(120, "b", 88_000, parts_brought=["guide/session/start.md"]),
+                mk(180, "c", 87_000, parts_brought=["guide/session/start.md"]),
+                mk(240, "d", 86_000, parts_read=["guide/hirelings/hiring.md"])]
+        s = UR.summarize(recs)["tutorial"]
+        self.assertEqual(s["convs"]["a"], (t0, 90_000))
+        self.assertEqual(s["lookups"]["guide/session/start.md"]["parts_brought"], 3)
+        self.assertEqual(s["lookups"]["guide/hirelings/hiring.md"]["parts_read"], 2)
+        out = UR.render(UR.summarize(recs), "Night")
+        self.assertIn("conversation starts: 4: 20:00 90K", out)
+        self.assertIn("guide/session/start.md: 3 / 0 / 3 of 4 MORE THAN HALF", out)
+        self.assertIn("guide/hirelings/hiring.md: 0 / 2 / 2 of 4\n", out + "\n")
+        self.assertIn("guide/lights/low.md: 1 / 0 / 1 of 4", out)
+
+    def test_read_paths_stay_on_the_meter(self):
+        m = U.TurnMeter()
+        m.feed(assistant("msg_1", [READ("t1"), {"type": "tool_use", "id": "t2", "name": "Read",
+                                                 "input": {"file_path": "guide/lights/low.md"}}]))
+        rec = m.finish()
+        self.assertEqual(m.reads, ["campaign-log.md", "guide/lights/low.md"])
+        self.assertNotIn("reads", rec)
+
     def test_lines_per_dm_turn(self):
         t0 = time.mktime((2026, 11, 25, 20, 0, 0, 0, 0, -1))
         mk = lambda dt, **kw: {"t": t0 + dt, "mode": "tutorial", "kind": "player", "requests": 1, **kw}

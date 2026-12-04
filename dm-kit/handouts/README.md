@@ -193,7 +193,7 @@ A file whose `style`, `hand`, `seal`, `rows`, `map` or `pin` is wrong is not sha
 
 After each session the DM writes `handouts/recap-<YYYY-MM-DD>.json` for everyone, in the
 "Recaps" folder, with `"show": false`, which stays false: the page waits in the Journal and nothing
-pops it open (CLAUDE.md, "Session recaps", has the rules). The same file carries `"previously"`,
+pops it open (`guide/session/recap.md` has the rules). The same file carries `"previously"`,
 60 to 90 words that the narrator reads at the next session's start, after a title card, when its
 session-start ready check closes (`panel/opening.py`; issue #27). Foundry never reads that field.
 Two looks:

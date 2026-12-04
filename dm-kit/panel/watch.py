@@ -48,6 +48,7 @@ DEFAULTS = {
     "debug_log_prompts": False,  # write each composed prompt with a DM Helper block to logs/prompts.log
     "npc_cards": True,          # hand the DM the NPC cards (npcs\*.md) of NPCs a prompt names (npc_cards.py)
     "early_beat": True,         # a reply that goes on to use tools shows its story beat first (bridge.py _reader)
+    "guide_parts": True,        # bring the guide's look-ups on the prompt at their moment (pages.py, #89); the list still works
 }
 
 HEADER = "[Table since your last reply, from the DM Helper. Facts, not typed by anyone.]"

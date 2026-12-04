@@ -12,7 +12,8 @@ the DM shows up as one or more "assistant" events with the same message id and t
 The context size after the turn (what the next request will re-read) is the newest request's
 input + cache read + cache written + its output. The line also counts the DM's tool calls by name
 ("tools": {"Read": 1, ...}) and, for execute-macro, the macro and its args.action ("macros":
-{"DM Helper/status": 1}). Other kinds of line (a later build's "hand:quiet", "gate") share the format:
+{"DM Helper/status": 1}). The paths its Read calls opened stay on the meter (reads), not the line: the bridge
+writes the guide's parts among them as "parts_read", and the parts it brought as "parts_brought" (pages.py). Other kinds of line (a later build's "hand:quiet", "gate") share the format:
 `kind`, `mode`, `model` and the same token fields. Pure: no Claude, no files except log_line().
 Test: python -m unittest test_usage -v   (in the panel folder)
 """
@@ -51,6 +52,7 @@ class TurnMeter:
         self.tools = {}         # tool name -> calls this turn
         self.macros = {}        # "<macro>/<action>" -> calls (execute-macro only)
         self.seen_tools = set() # tool_use ids already counted (a block can come twice)
+        self.reads = []         # the file_path of each Read call (the bridge names the guide's parts among them)
 
     def _count_tools(self, msg):
         for c in msg.get("content") or []:
@@ -64,6 +66,8 @@ class TurnMeter:
             name = str(c.get("name") or "?")
             self.tools[name] = self.tools.get(name, 0) + 1
             inp = c.get("input") if isinstance(c.get("input"), dict) else {}
+            if name == "Read" and inp.get("file_path"):
+                self.reads.append(str(inp["file_path"]))
             if name.endswith("execute-macro") and inp.get("macroId"):
                 args = inp.get("args") if isinstance(inp.get("args"), dict) else {}
                 key = str(inp["macroId"]) + (f"/{args['action']}" if args.get("action") else "")

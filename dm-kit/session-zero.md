@@ -1,4 +1,4 @@
-# Session zero (read this only when "Before each session" in CLAUDE.md sends you here)
+# Session zero (read this only when "Before each session" (`guide/session/start.md`) sends you here)
 
 A session zero is the table agreeing what game it is playing, before the first scene (Core
 pp. 151 and 259-260). Run all of it when a campaign starts. When a new player joins, run parts
@@ -70,5 +70,5 @@ PCs (`table {name: "How Do I Know You Again?"}`); an offer only.
   they enjoy. Ask if anything should change, and wait.
 - Run the DM Helper's `sheet-check` and `pages {op: "setup"}`. Raise anything odd on a sheet with
   that player out of character; never change a PC's sheet without them.
-- Then carry on with "Before each session" in CLAUDE.md (Fortune, prep, recap) and open the
+- Then carry on with "Before each session" (`guide/session/start.md`: Fortune, prep, recap) and open the
   first scene.

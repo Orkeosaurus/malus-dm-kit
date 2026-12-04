@@ -370,8 +370,8 @@ Set up: DH `geo {op: "add", place: "Kettleford", links: [{to: "<hub's name>", da
 "Places you know (Sandbox)" page lists it.
 
 ## xp
-Set up: order XP; read `details.experience`, set the total and the log in one update (as in `CLAUDE.md`,
-"After each session"). The player spends it on the sheet. Check: no reason box hangs; the advance shows.
+Set up: order XP; read `details.experience`, set the total and the log in one update (as in
+`guide/session/closing.md`). The player spends it on the sheet. Check: no reason box hangs; the advance shows.
 
 ## scribe
 Set up: play a while. Check (the GM, on the PC): `panel\scribe\notes\<date>.md` has sandbox notes.

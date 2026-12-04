@@ -90,7 +90,7 @@ def paper(hub, at):
 
 
 def recap():
-    """A recap as the DM writes one after a session (dm-kit CLAUDE.md, "Session recaps"), in the sandbox's folder."""
+    """A recap as the DM writes one after a session (dm-kit guide/session/recap.md), in the sandbox's folder."""
     return {"title": "Session 0: the Sandbox check", "for": ["all"], "folder": "Recaps", "show": False,
             "style": "chronicle", "dateline": "The sandbox, a test",
             "text": "A test of recaps, made by the Sandbox check. Nothing happened: the check only proves that a recap "

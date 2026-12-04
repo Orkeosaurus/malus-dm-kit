@@ -816,6 +816,26 @@ def check_adventures(c, st, folder=None, state_file=None):
                   "party gets there first, and a missing pack only means no scene notes for it.")
 
 
+def check_lookups(c, st, kit=None):
+    """The guide's look-ups (#89, brief project-files/briefs/guide-lookups.md): every part guide/parts.json lists is
+    there. A missing one means the DM is sent to a file that is not there (red); a missing parts.json means code brings
+    no look-ups, while the guide's own table still names them (yellow)."""
+    import pages as PG
+    kit = kit or DM_DIR
+    name = "Guide look-ups"
+    if not os.path.isfile(os.path.join(kit, "guide", "parts.json")):
+        return result("lookups", name, "warn", "guide\\parts.json is missing: code brings no look-ups on the DM's prompt.",
+                      "Tell Claude: the guide's look-ups list is missing from the DM kit.")
+    parts = PG.load(kit)
+    missing = [p["file"] for p in parts if not os.path.isfile(os.path.join(kit, *p["file"].split("/")))]
+    if not parts or missing:
+        what = ", ".join(missing[:6]) + (f" and {len(missing) - 6} more" if len(missing) > 6 else "") if missing else "none listed"
+        return result("lookups", name, "fail", f"Look-ups the DM is sent to are not there: {what}.",
+                      "Tell Claude which files are missing; the DM still plays, but it cannot read those steps.")
+    brought = sum(1 for p in parts if p.get("event"))
+    return result("lookups", name, "ok", f"{len(parts)} look-ups there, {brought} brought by code at their moment.")
+
+
 def check_versions(c, st, last):
     h = fresh_health(c, st)
     if not h:
@@ -833,7 +853,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "sandbox", "world", "encounters", "adventures", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "sandbox", "world", "encounters", "adventures", "lookups", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -844,7 +864,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "encounters": check_encounters,
-        "adventures": check_adventures,
+        "adventures": check_adventures, "lookups": check_lookups,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}

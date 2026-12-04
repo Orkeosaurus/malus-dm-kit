@@ -509,3 +509,24 @@ class Music(unittest.TestCase):
 
     def test_in_the_order(self):
         self.assertIn("music", cm.ORDER)
+
+
+class Lookups(unittest.TestCase):
+    """The guide's look-ups (#89): every part guide/parts.json lists is there."""
+
+    def test_the_kit_as_it_is(self):
+        r = cm.check_lookups({}, {})
+        self.assertEqual(r["state"], "ok", r)
+        self.assertIn("look-ups there", r["detail"])
+        self.assertIn("lookups", cm.ORDER)
+
+    def test_a_missing_part_is_red_and_no_list_is_yellow(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as kit:
+            self.assertEqual(cm.check_lookups({}, {}, kit=kit)["state"], "warn")
+            os.makedirs(os.path.join(kit, "guide"))
+            with open(os.path.join(kit, "guide", "parts.json"), "w", encoding="utf-8") as f:
+                json.dump({"parts": [{"file": "guide/lights/low.md", "when": "x", "event": []}]}, f)
+            r = cm.check_lookups({}, {}, kit=kit)
+            self.assertEqual(r["state"], "fail")
+            self.assertIn("guide/lights/low.md", r["detail"])

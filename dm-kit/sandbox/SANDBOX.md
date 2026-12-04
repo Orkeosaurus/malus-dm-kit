@@ -22,7 +22,7 @@ without change.
 - **Your record:** `sandbox/sandbox-log.md` ("Now", "Tests tried", "Notes"). NPC cards in `sandbox/npcs/`,
   handouts and recaps in `sandbox/handouts/` (format: `handouts/README.md`; the folders become "Sandbox
   handouts" and "Sandbox recaps" by themselves). The players' journals are the "(Sandbox)" ones. The handover
-  note (`CLAUDE.md`, "Fresh conversations") is `sandbox\handover.md`.
+  note (the handover prompt names it) is `sandbox\handover.md`.
 - **The test card:** journal "Sandbox test card" (Journal > Sandbox), every player can open it. Each line
   has an id; `sandbox/tests.md` has one entry per id.
 - If `execute-macro {macroId: "Sandbox setup", args: {action: "status"}}` says there is no sandbox yet,

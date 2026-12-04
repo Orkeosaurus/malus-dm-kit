@@ -266,6 +266,7 @@ import roll_desk as RD  # noqa: E402
 import handouts as HO  # noqa: E402
 import events as EV  # noqa: E402
 import adventures as AD  # noqa: E402
+import pages as PG  # noqa: E402
 import sandbox_check as SCK  # noqa: E402
 
 PORT = 30777
@@ -605,6 +606,9 @@ class DM:
         "roster": RO.Roster,
         # loaded adventures (adventures.py, issue #55): the scene notes this conversation has been handed
         "adventures": lambda: AD.Handover(ADVENTURE_DIR, log=log),
+        # the guide's look-ups (pages.py, #89): the parts this conversation has been brought, and this turn's
+        "pages": lambda: PG.Bringer(DM_DIR, log=log),
+        "turn_parts": list,
         "turn_do_seq": lambda: None,
         # the roll desk (roll_desk.py): the open tests of the DM's last reply that asked for any, the ones it closed (a
         # late roll of one goes to the DM, never "unasked"), that reply's raw text (the unasked roll's guard), rolls that
@@ -1273,6 +1277,7 @@ class DM:
         is "fight:<kind>" ("fight:report" for its report) and changes only the desk's own size."""
         try:
             rec = self.meter.finish(ev)
+            reads = list(getattr(self.meter, "reads", None) or [])
             self.meter = U.TurnMeter()
             if desk is not None:
                 kind = "fight:report" if self.turn_kind == "handover" else f"fight:{self.turn_kind or '?'}"
@@ -1287,6 +1292,9 @@ class DM:
             with self.lock:
                 rec = {"mode": self.mode, "kind": kind, "session": self.state.get("session_id"), **rec,
                        "lines": self.turn_lines}             # gather.py: typed lines and rolls this turn answered
+                # the guide's look-ups (pages.py, #89): parts code put on this turn's prompt, parts the DM opened itself
+                rec["parts_brought"], self.turn_parts = list(self.turn_parts), []
+                rec["parts_read"] = PG.parts_read(reads, PG.load(DM_DIR))
                 if self.turn_held_ms is not None:
                     rec["held_ms"] = self.turn_held_ms        # how long the first of them waited in the hold
                 ctx = rec.get("ctx")
@@ -1315,6 +1323,7 @@ class DM:
         if rec is not None:
             rec.reset()
         self.adventures.reset()                    # the scene notes go again too
+        self.pages.reset()                         # and the look-ups
         self.squeezed = True
         self.rebase = True
 
@@ -1612,20 +1621,40 @@ class DM:
         log(f"fix turn ({self.mode}): {len(fails)} failed line(s)")     # (the blocks waiting in prefix wait for a
         return time.strftime(CLOCK_LINE) + "\n" + "\n\n".join(parts)   # prompt with a message to answer)
 
+    def _session_first(self, now=None):
+        """A session's first prompt: a new conversation, or no turn for session_gap_hours (do-config.json)."""
+        now = time.time() if now is None else now
+        with self.lock:
+            if not self.state.get("session_id"):
+                return True
+            last = self.state.get("last_turn_end")
+        return bool(last and now - float(last) > float(do_cfg(self.mode)["session_gap_hours"]) * 3600)
+
     def _state_due(self, now=None):
         """Why this prompt gets the table's state (decision 5): a session's first prompt (a new conversation, or no turn
         for session_gap_hours), or the first after the players' map changed. None otherwise, or with state off."""
-        now = time.time() if now is None else now
-        dc = do_cfg(self.mode)
-        if dc["state"] == "off":
+        if do_cfg(self.mode)["state"] == "off":
             return None
-        with self.lock:
-            if not self.state.get("session_id"):
-                return "a session's first prompt"
-            last = self.state.get("last_turn_end")
-        if last and now - float(last) > float(dc["session_gap_hours"]) * 3600:
+        if self._session_first(now):
             return "a session's first prompt"
         return self.do_state_due
+
+    def _pages_block(self, texts, c):
+        """The guide's look-ups this prompt brings (pages.py, #89): a session's first prompt brings the session-start
+        part, and a code-made line in the digest or the alerts its own part, once a conversation. texts: code-made
+        only (the digest, the alerts), never a player's line. "guide_parts" in watch-config.json switches it off."""
+        if not c.get("guide_parts", True):
+            return ""
+        try:
+            block, files = self.pages.block([t for t in texts if t], first=not self.state.get("session_id"),
+                                            session_start=self._session_first())
+        except Exception as e:
+            log(f"look-up block error: {e!r}")
+            return ""
+        if files:
+            self.turn_parts = self.turn_parts + files
+            log(f"look-ups ({self.mode}): brought {', '.join(files)} ({len(block)} chars)")
+        return block
 
     def _state_block(self, kind):
         """The table's state block for this DM prompt, or "" (not one of the three moments, or no answer in time)."""
@@ -1965,6 +1994,7 @@ class DM:
             body = "\n".join(facts)
             digest = f"{digest}\n{body}" if digest else f"{W.HEADER}\n{body}"
         state = self._state_block(kind) if desk is None else ""
+        looks_up = self._pages_block([digest] + list(alerts), c) if desk is None else ""
         self.turn_alerts = alerts
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL
@@ -1984,7 +2014,7 @@ class DM:
             if views:
                 log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
             who = self._roster_block() if desk is None else ""
-            prompt = "\n\n".join(x for x in (block, state, who, npc, views, self._table_lines(), base) if x)
+            prompt = "\n\n".join(x for x in (block, looks_up, state, who, npc, views, self._table_lines(), base) if x)
         if kind in ("alert", "quiet"):
             who = self._roster_block()
             if who:
@@ -1998,6 +2028,8 @@ class DM:
                 prompt = lines + "\n\n" + prompt
             if state:
                 prompt = state + "\n\n" + prompt
+            if looks_up:
+                prompt = looks_up + "\n\n" + prompt
         if desk is None and not self.state.get("session_id") and self.scribed():
             # a new conversation: the scribe's story-so-far goes first (prompt only, not the panel history)
             try:
@@ -2433,6 +2465,7 @@ class DM:
             whispers = list(st.get("whispers") or [])
         texts = [note_text or ""] + [str(e.get("text") or "") for g in groups for e in g]
         npc = self._npc_block(texts, cfg())       # a first prompt: the card memory starts over, the names are listed
+        self.pages.reset()                         # the look-ups too: a fresh conversation has been brought none
         adv = self._adventure_block(texts, cfg())  # and the started adventures, with the notes of the map it is on
         npc = "\n\n".join(x for x in (npc, adv) if x)
         off = DL.OFF_LINE if do_cfg(self.mode)["lines"] == "off" else ""
