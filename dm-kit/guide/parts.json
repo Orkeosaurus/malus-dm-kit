@@ -297,6 +297,14 @@
    ]
   },
   {
+   "file": "guide/helper/food.md",
+   "when": "the party leaves or reaches somewhere food is sold, water runs short, a `Food and water` line comes, or a player skips, shares or forages.",
+   "event": [],
+   "tool": [
+    "DM Helper/food"
+   ]
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],

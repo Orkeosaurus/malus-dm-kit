@@ -75,6 +75,7 @@
       { "id": "world-past", "try": "The past of a place", "say": "What has happened in this town before? (a Lore test if you like)", "expect": "What the books say happened there, as much as your character would know." },
       { "id": "threat-clock", "try": "A threat clock", "say": "(watch 'The river rises')", "expect": "A visible clock ticks as the river rises." },
       { "id": "travel", "try": "The daily travel check and travel Stages", "say": "We travel two days to the next town", "expect": "Weather, Endeavours and encounters by the Stages rules." },
+      { "id": "go-hungry", "try": "Go hungry", "say": "We go three days without food or water", "expect": "Each dawn your food comes off your sheet, or you go without; on the days the book says, an Endurance test opens on your screen; a fail puts Thirst or Starvation on you and, later, costs Wounds. The strip at the top shows what you carry." },
       { "id": "weather", "try": "Weather and its effects", "say": "Make it night and raining", "expect": "Rain on the map, darkness, and the rules' effects." },
       { "id": "chase", "try": "A chase", "say": "Run the chase test", "expect": "A pursuit by the book: distance, obstacles, rolls each round." },
       { "id": "downtime", "try": "Downtime and income", "say": "We take a week off to earn money", "expect": "Between Adventures events and Income Endeavours." },

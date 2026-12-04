@@ -86,6 +86,8 @@ const otherClock = () => `Refused: the world clock is the ${SANDBOX ? "campaign"
 if (!globalThis.DMHelperUpkeep) { try { (await import("/modules/malus-narrator/upkeep.js")).initUpkeep(); } catch (e) { /* module not installed */ } }
 // carried lights that burn down (2026-11-23, brief briefs/lights-burn.md): malus-narrator's lights.js, the same way
 if (!globalThis.MalusLights) { try { (await import("/modules/malus-narrator/lights.js")).initLights(); } catch (e) { /* module not installed */ } }
+// food and water (issue #80, brief briefs/food-and-water.md): malus-narrator's food.js, the same way
+if (!globalThis.MalusFood) { try { (await import("/modules/malus-narrator/food.js")).initFood(); } catch (e) { /* module not installed */ } }
 // the world timeline (world timeline Build 1, #30, brief briefs/world-timeline.md): malus-narrator's world.js, the same way
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 
@@ -876,6 +878,7 @@ function dueParts(actor, j, { basic = true } = {}) {
     const th = Number(ch.wp?.bonus ?? 0) + Number(ch.t?.bonus ?? 0);
     out.push(`Corruption ${cor} of ${th}${cor > th ? " (OVER: Challenging Endurance test or mutate, Core p. 183)" : ""}`);
   }
+  try { const fd = globalThis.MalusFood?.dueText?.(actor); if (fd) out.push(fd); } catch (e) { /* food and water not loaded */ }
   const now = today();
   for (const e of accOf(j).list.filter(x => isOpen(x) && x.pc && findActor(x.pc)?.id === actor.id)) {
     if (e.kind === "reminder") out.push(`Reminder: ${e.text}${Number.isFinite(e.due) ? `, ${dueWord(e.due, now)}` : ""} [${e.id}]`);
@@ -886,6 +889,13 @@ function dueParts(actor, j, { basic = true } = {}) {
 function hirelingActors(j) {
   return (j?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed")
     .map(h => (h.actorId && game.actors.get(h.actorId)) || findActor(h.name)).filter(Boolean);
+}
+// food and water (issue #80): who food.js counts in this space, and the calendar's day
+function foodCtx(j) {
+  const ledger = (j?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed");
+  const hirelings = ledger.map(h => ({ actor: (h.actorId && game.actors.get(h.actorId)) || findActor(h.name), employer: h.employer ? findCharacter(h.employer) : null }))
+    .filter(x => x.actor).map(x => ({ actor: x.actor, employer: x.employer ?? x.actor }));
+  return { pcs: partyActors({}), here: isHere, hirelings, S: DAYS.S, off: DAYS.off, sph: DAYS.sph, now: game.time.worldTime, dateOf: t => dateText(dayOf(t)) };
 }
 function dueLines(j, opts = {}) {
   const out = [];
@@ -1222,7 +1232,8 @@ async function travelStages(a) {
       const due = [...(j ? accountsDueWithin(j, today(), today() + days) : []), ...(j ? paydaysWithin(j, today(), today() + days) : [])];
       out.push(due.length ? `Falls due during the trip: ${due.join("; ")}. Let the world remind them before they set out.` : "Nothing in the open accounts or the wage ledger falls due on the way.");
     } else out.push("Give days: D to see what falls due on the way.");
-    out.push("Food: 1 Encumbrance a day for each traveller and mount (2/- a day). Next: travel {stage: 1, of: " + n + "}.");
+    out.push("Food: 1 Encumbrance a day for each traveller and mount (2/- a day, Enemy in Shadows). Next: travel {stage: 1, of: " + n + "}.");
+    try { if (globalThis.MalusFood && j) out.push(...globalThis.MalusFood.travelLines(SPACE, foodCtx(j), days ?? 0)); } catch (e) { /* food and water not loaded */ }
     return out.join("\n");
   }
   const k = Number(a.stage), N = Number(a.of ?? a.stages ?? 0);
@@ -1268,6 +1279,7 @@ async function travelStages(a) {
   if (N && k >= N) out.push("This is the last Stage: then the Arrival phase. Describe what they see as they arrive and how the locals are; " +
     "did word of their deeds on the road travel ahead; diseases caught on the road (an incubation period) break out now; rumours about them start.");
   else out.push(`When the Stage ends, \`pass\` its days, then travel {stage: ${k + 1}${N ? `, of: ${N}` : ""}}.`);
+  try { if (globalThis.MalusFood && j) out.push(globalThis.MalusFood.travelLines(SPACE, foodCtx(j), 0, { arrival: !!(N && k >= N) }).at(-1)); } catch (e) { /* food and water not loaded */ }
   return out.join("\n");
 }
 
@@ -1388,6 +1400,7 @@ switch (act) {
     const tj = game.journal.getName(JOURNAL);
     const inTrip = tj ? accountsDueWithin(tj, today(), today() + days) : [];
     if (inTrip.length) out.push(`Falls due during the trip (open accounts): ${inTrip.join("; ")}.`);
+    try { if (globalThis.MalusFood && tj) out.push(...globalThis.MalusFood.travelLines(SPACE, foodCtx(tj), days)); } catch (e) { /* food and water not loaded */ }
     const hrs = Number(a.hours ?? 6);
     const tired = hrs > 6 ? `\nOver 6 hours' travel a day: each traveller takes an Endurance Test each day or gains a Fatigued Condition (Core).` : "";
     return `${a.region ?? "Travel"}, ${days} day(s), event on a roll of ${[...faces].sort((x, y) => x - y).join(" or ")}:\n${out.join("\n")}${tired}` +
@@ -1493,6 +1506,9 @@ switch (act) {
     // the carried lights burning on this map and their time left (lights that burn down, 2026-11-23; Malus Narrator lights.js)
     try { const line = globalThis.MalusLights?.statusLine?.(scene); if (line) out.push(line); }
     catch (e) { /* lights not loaded */ }
+    // food and water, while counted (issue #80; Malus Narrator food.js)
+    try { const line = hj && globalThis.MalusFood?.statusLine?.(SPACE, foodCtx(hj)); if (line) out.push(line); }
+    catch (e) { /* food and water not loaded */ }
     // who holds which papers on this table (handouts, issue #28 Build 2; Malus Narrator handouts.js)
     try { const line = globalThis.MalusPapers?.statusLine?.(SANDBOX); if (line) out.push(line); }
     catch (e) { /* handouts not loaded */ }
@@ -1620,7 +1636,7 @@ switch (act) {
 
   case "pass": {
     // Move game time and hear, in the same answer, what the offstage clocks and the wage ledger did.
-    const secs = Number(a.days ?? 0) * DAYS.S + Number(a.hours ?? 0) * DAYS.sph + Number(a.minutes ?? 0) * DAYS.spm;
+    let secs = Number(a.days ?? 0) * DAYS.S + Number(a.hours ?? 0) * DAYS.sph + Number(a.minutes ?? 0) * DAYS.spm;
     if (!Number.isFinite(secs) || secs === 0) return "pass needs days, hours or minutes (negative numbers go back)";
     if (Math.abs(secs) > 400 * DAYS.S) return `Refused: that is more than 400 days (${Math.round(secs / DAYS.S)}). Check the number; a real jump that long goes in parts.`;
     if (!clockIsMine()) return otherClock();
@@ -1632,10 +1648,26 @@ switch (act) {
     try { if (secs > 0 && RD?.ticking) ticks = RD.ticking(SPACE); } catch (e) { /* the round counter not loaded */ }
     if (ticks) return `Refused: rounds still count on the players' map: ${ticks}. Outside a fight, move them with "> Do: round next" ` +
       `(or "next 3"); in a fight, with its "> Combat:" lines; or take a Condition off when a rule ends it. Then pass.`;
+    const j = await journal();
+    const from = game.time.worldTime;
+    // food and water (issue #80): refused across a dawn while a PC's Endurance test waits for its player; a long pass
+    // stops at the first dawn a PC's test falls due, and says how much is left to pass
+    const FD = globalThis.MalusFood;
+    let foodStop = "";
+    if (FD && secs > 0) {
+      let pl = { stop: null };
+      try { pl = await FD.plan(SPACE, from, from + secs, foodCtx(j)); } catch (e) { pl = { stop: null }; }
+      if (pl.refuse) return pl.refuse;
+      if (pl.stop && pl.stop < from + secs) {
+        const rest = from + secs - pl.stop;
+        secs = pl.stop - from;
+        foodStop = `Stopped at dawn: an Endurance test against hunger or thirst fell due for a player (above), and time waits until it is rolled. ` +
+          `Still to pass: ${span(rest).replace(/^on /, "")} (pass {days, hours, minutes} again once it is rolled).`;
+      }
+    }
     let closed = null;
     try { if (secs > 0 && RD?.closeIdle) closed = await RD.closeIdle(SPACE); } catch (e) { /* nothing to close */ }
-    const j = await journal();
-    const from = game.time.worldTime, toDay = dayOf(from + secs);
+    const toDay = dayOf(from + secs);
     const t = timeOf(j);
     const last = Number.isFinite(t?.lastDay) ? t.lastDay : dayOf(from);
     const dayLines = toDay > last ? await runDays(j, last, toDay, null, true) : [];
@@ -1649,7 +1681,10 @@ switch (act) {
     try { if (secs >= DAYS.sph && LT?.litThrough) through = LT.litThrough(SPACE); } catch (e) { /* lights not loaded */ }
     try { if (LT?.settle) lit = (await LT.settle(SPACE, from + secs)).map(x => ({ d: dayOf(x.at), t: x.at, line: x.line, light: true })); }
     catch (e) { lit = [{ d: toDay, t: from + secs, line: `Carried lights: not settled (${e.message}); light {op: "list"} shows them.`, light: true }]; }
-    const lines = [...dayLines, ...lit].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
+    let food = [];
+    try { if (FD?.days && secs > 0) food = (await FD.days(SPACE, from, from + secs, foodCtx(j))).map(x => ({ d: dayOf(x.t), t: x.t, line: x.line, light: true })); }
+    catch (e) { food = [{ d: toDay, t: from + secs, line: `Food and water: not counted for this stretch (${e.message}); food {op: "status"} shows them.`, light: true }]; }
+    const lines = [...dayLines, ...lit, ...food].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
     await setTime(j, toDay);              // before the clock moves, so upkeep.js finds nothing left to report
     await game.time.advance(secs);
     const dawn = (() => {                       // did the move cross 06:00 (or start the day exactly at it)?
@@ -1662,7 +1697,8 @@ switch (act) {
     if (due.length) lines.push("At dawn, due (apply what the rules say):", ...due);
     const busy = (j.getFlag("world", "dmHelperClocks") ?? []).length || (j.getFlag("world", "dmHelperLedger") ?? []).length;
     return [`Now ${nowText()} (moved ${span(secs)}).${through ? ` Lit through this: ${through}.` : ""}`, ...note, ...lines,
-      ...(!dayLines.length && !due.length && !note.length && busy && toDay > last ? ["Offstage clocks and wages: nothing new."] : [])].join("\n");
+      ...(!dayLines.length && !due.length && !note.length && busy && toDay > last ? ["Offstage clocks and wages: nothing new."] : []),
+      ...(foodStop ? [foodStop] : [])].join("\n");
   }
 
   case "tick": {
@@ -1676,19 +1712,36 @@ switch (act) {
       return lines.join("\n") || "(nothing)";
     }
     if (!clockIsMine()) return "";            // the world clock is the other space's: nothing of this space moved
+    // food and water (issue #80): the dawns a hand on the calendar crossed, a need's tests folded into one
+    let food = [];
+    try { if (globalThis.MalusFood?.days) food = (await globalThis.MalusFood.days(SPACE, null, game.time.worldTime, foodCtx(j))).map(x => x.line); }
+    catch (e) { food = [`Food and water: not counted for the time that passed (${e.message}).`]; }
     const t = timeOf(j), now = today();
-    if (!Number.isFinite(t?.lastDay)) { await setTime(j, now); return ""; }
-    if (now === t.lastDay) return "";
+    if (!Number.isFinite(t?.lastDay)) { await setTime(j, now); return food.join("\n"); }
+    if (now === t.lastDay) return food.join("\n");
     if (now < t.lastDay) { await setTime(j, now); return `Time moved back to ${dateText(now)}: nothing offstage or in the wage ledger was undone.`; }
     if (now - t.lastDay > 400) {
       // the world timeline still catches up, as one summary (brief, Design section 4)
       const wl = await worldDays(t.lastDay, now);
       await setTime(j, now);
-      return [`Time jumped ${now - t.lastDay} days to ${dateText(now)}. That is more than 400, so the offstage clocks and wages were not run for it (a typo guard); set them right with offstage advance and wages paid.`, ...wl].join("\n");
+      return [`Time jumped ${now - t.lastDay} days to ${dateText(now)}. That is more than 400, so the offstage clocks and wages were not run for it (a typo guard); set them right with offstage advance and wages paid.`, ...wl, ...food].join("\n");
     }
     const lines = await runDays(j, t.lastDay, now);
     await setTime(j, now);
-    return lines.join("\n");
+    return [...lines, ...food].join("\n");
+  }
+
+  case "food": {
+    // Food and water (issue #80, brief briefs/food-and-water.md): the DM switches the count on away from anywhere that
+    // sells food; at each dawn code takes a day's food off each sheet, counts the days without, calls the book's
+    // Endurance tests and applies what they give (Malus Narrator food.js and food-engine.js).
+    const F = globalThis.MalusFood;
+    if (!F?.act) return "Food and water: not loaded (the Malus Narrator module's food.js). Reload the window (F5) after a deploy.";
+    const op = lc(a.op ?? "status");
+    if (!["status", "forage"].includes(op) && !clockIsMine()) return otherClock();
+    const j = await journal();
+    const { action, space, ...rest } = a;
+    return String(await F.act(SPACE, rest, foodCtx(j)));
   }
 
   case "world": {

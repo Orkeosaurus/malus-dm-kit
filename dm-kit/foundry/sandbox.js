@@ -189,6 +189,8 @@ async function makeCopy(real, keepId = null) {
   d.prototypeToken = { ...(d.prototypeToken ?? {}), name: d.name, actorLink: true };
   d.flags = { ...(d.flags ?? {}), world: { ...(d.flags?.world ?? {}), tutorialCopy: true, tutorialOf: real.id, sandbox: true } };
   delete d.flags.world.malusLight;          // the real PC's carried light burns on the campaign's clock: a copy starts with none
+  delete d.flags.world.malusFood;           // food and water (#80): a copy starts fed, its days counted in the sandbox only
+  delete d.flags.world.malusFoodRolled;
   delete d.flags.world.buildBin;            // a copy is never in the bin
   return Actor.create(d, { keepId: true });
 }
@@ -519,6 +521,8 @@ async function restoreActor(x) {
     if (!foundry.utils.isEmpty(ch)) await withTimeout(x.update({ system: ch }), `updating ${x.name}'s sheet`);
     await restoreEmbedded(x, "Item", st.items);
     await restoreEmbedded(x, "ActiveEffect", st.effects);
+    const fw = x.flags?.world ?? {};
+    if (fw.malusFood !== undefined || fw.malusFoodRolled !== undefined) await x.update({ "flags.world.-=malusFood": null, "flags.world.-=malusFoodRolled": null });   // food and water (#80)
     return true;
   } catch (e) { say(`WARNING: ${x.name}'s sheet not fully back: ${e.message}`); return false; }
 }

@@ -94,3 +94,14 @@ automatically.
   in darkness -20, shooting -30, Core p. 161). Night Vision (Core p. 141) sees clearly out to 20
   yards a level and stretches every light 20 yards a level further. Total darkness (underground, a
   sealed room, no moon or stars) needs a light for everyone.
+- Food and water (Dustin's answers of 2026-11-27, built 2026-12-04; Core p. 181 for the tests and
+  their penalties): away from anywhere that sells food, a day runs dawn to dawn and one day's food
+  comes off each sheet. Water is free from streams and wells unless the DM says it is scarce; then
+  each drinks half a gallon a day (a table rule: the book's gallon is a ship's crew's, kept for a
+  crew), so a full waterskin (1 gallon, Core p. 301) lasts two days, double in Hot or Sweltering
+  weather. The first test against thirst or hunger is Challenging (+0), then 10 harder each test,
+  never past Very Hard (-30) (a reading: the book says only "cumulative -10"); thirst and hunger
+  keep separate counts. A first failed test gives the small penalty, every later one -10 to every
+  characteristic (it does not deepen) and 1d10 Wounds less Toughness Bonus, armour ignored, at least
+  1. The tests stop when they eat and drink again; the penalties lift after one full day of food and
+  water (a table rule).

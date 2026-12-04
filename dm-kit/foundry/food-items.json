@@ -1,0 +1,40 @@
+{
+ "note": "What counts as food and water for food and water tracking (issue #80, brief project-files/briefs/food-and-water.md). food: days of food in one of the item; water: gallons one holds (a container, filled where there is water). Matched by the item's name on the sheet (exact, then a name that starts with it). Deployed to the world's dm-helper folder (tools/deploy-map.json), where the Malus Narrator module's food.js reads it; the same list is built into food-engine.js as a fallback. The PC step's probe reads the real names off the compendia and the PCs' sheets: a name that differs is fixed here, in the repo.",
+ "items": [
+  {
+   "name": "Rations",
+   "food": 1,
+   "from": "Core p. 302: Rations, 1 day, 2/-"
+  },
+  {
+   "name": "Food, groceries/day",
+   "food": 1,
+   "from": "Core p. 302: Food, groceries/day, 10d"
+  },
+  {
+   "name": "Day's Rations of Hard Tack",
+   "food": 1,
+   "from": "Sea of Claws, Provisions"
+  },
+  {
+   "name": "Day's Rations of Preserves",
+   "food": 1,
+   "from": "Sea of Claws, Provisions"
+  },
+  {
+   "name": "Waterskin",
+   "water": 1,
+   "from": "Core p. 301: capacity 1 gallon"
+  },
+  {
+   "name": "Barrel of Fresh Water",
+   "water": 32,
+   "from": "Sea of Claws: 32 gallons"
+  },
+  {
+   "name": "Barrel of Small Beer",
+   "water": 32,
+   "from": "Sea of Claws: 32 gallons"
+  }
+ ]
+}

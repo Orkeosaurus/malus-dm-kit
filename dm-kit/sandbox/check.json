@@ -21,7 +21,10 @@
     "seconds": "how long the call may take (default 60)"
   },
   "notFired": {
-    "DM Helper": {},
+    "DM Helper": {
+      "food share": "moves food between two PCs' sheets: the food PC step does it on the copies (dm-kit/build-test/food), not the check",
+      "food animal": "needs an animal's own sheet: the food PC step adds one (dm-kit/build-test/food)"
+    },
     "Scene Maker": {
       "squares": "a one-time pass over every map of both spaces, run once by the PC step after a world backup (square grid build, 2026-11-30); its dry run would list campaign scenes in the sandbox check"
     },
@@ -64,6 +67,18 @@
     { "id": "dh-world-about", "group": "DM Helper", "name": "world about the test event", "macro": "DM Helper", "args": { "action": "world", "op": "about", "id": "{worldTest}" }, "expect": "^{worldTest}: .+\\nGM truth: {tag}: a made-up test event" },
     { "id": "dh-world-heard", "group": "DM Helper", "name": "world heard", "macro": "DM Helper", "args": { "action": "world", "op": "heard", "ids": ["{worldTest}"] }, "expect": "^Marked heard: {worldTest}\\." },
     { "id": "dh-world-clear", "group": "DM Helper", "name": "world test clear", "macro": "DM Helper", "args": { "action": "world", "op": "test", "clear": true }, "expect": "^Removed [1-9]\\d* test event" },
+    {"id": "dh-food-status", "group": "DM Helper", "name": "food status (off)", "macro": "DM Helper", "args": {"action": "food", "op": "status"}, "expect": "^Food and water: "},
+    {"id": "dh-food-on", "group": "DM Helper", "name": "food on", "macro": "DM Helper", "args": {"action": "food", "op": "on", "why": "{tag}: the Sandbox check"}, "expect": "^(Food and water are counted from now|Already counted)"},
+    {"id": "dh-food-water", "group": "DM Helper", "name": "food water scarce", "macro": "DM Helper", "args": {"action": "food", "op": "water", "scarce": true, "why": "{tag}"}, "expect": "water scarce"},
+    {"id": "dh-food-stock", "group": "DM Helper", "name": "food stock (the party's water)", "macro": "DM Helper", "args": {"action": "food", "op": "stock", "water": 32}, "expect": "^The party's water: "},
+    {"id": "dh-food-fill", "group": "DM Helper", "name": "food fill", "macro": "DM Helper", "args": {"action": "food", "op": "fill"}, "expect": "^Every skin filled"},
+    {"id": "dh-food-fed", "group": "DM Helper", "name": "food fed", "macro": "DM Helper", "args": {"action": "food", "op": "fed", "who": "all", "why": "{tag}"}, "expect": "^(Fed today|fed: nobody)"},
+    {"id": "dh-food-skip", "group": "DM Helper", "name": "food skip", "macro": "DM Helper", "args": {"action": "food", "op": "skip", "who": "{copyFirst}"}, "expect": "goes without food today|is never counted|nobody counted"},
+    {"id": "dh-food-forage", "group": "DM Helper", "name": "food forage (answer only)", "macro": "DM Helper", "args": {"action": "food", "op": "forage", "kind": "forage", "sl": 1}, "expect": "^That feeds 2 people"},
+    {"id": "dh-food-grazing", "group": "DM Helper", "name": "food grazing", "macro": "DM Helper", "args": {"action": "food", "op": "grazing", "on": true}, "expect": "^Grazing on"},
+    {"id": "dh-food-status-on", "group": "DM Helper", "name": "food status (counted)", "macro": "DM Helper", "args": {"action": "food", "op": "status"}, "expect": "^Food and water: counted"},
+    {"id": "dh-food-water-free", "group": "DM Helper", "name": "food water free", "macro": "DM Helper", "args": {"action": "food", "op": "water", "scarce": false}, "expect": "water free"},
+    {"id": "dh-food-off", "group": "DM Helper", "name": "food off", "macro": "DM Helper", "args": {"action": "food", "op": "off", "why": "{tag}: done"}, "expect": "^Food and water are no longer counted"},
     { "id": "dh-offstage-add", "group": "DM Helper", "name": "offstage add", "macro": "DM Helper", "args": { "action": "offstage", "op": "add", "name": "{tag} clock", "goal": "nothing: a test", "source": "the Sandbox check", "pace": "dice", "steps": [{ "text": "a first step", "trace": "a test trace" }, { "text": "a second step", "trace": "" }] }, "expect": "^added c\\d+ \"{tag} clock\"", "save": { "clock": "^added (c\\d+)" } },
     { "id": "dh-offstage-list", "group": "DM Helper", "name": "offstage list", "macro": "DM Helper", "args": { "action": "offstage", "op": "list" }, "expect": "{clock} \"{tag} clock\"" },
     { "id": "dh-offstage-advance", "group": "DM Helper", "name": "offstage advance", "macro": "DM Helper", "args": { "action": "offstage", "op": "advance", "id": "{clock}" }, "expect": "{tag} clock|a first step" },

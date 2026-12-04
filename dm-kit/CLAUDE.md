@@ -551,7 +551,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Lights, `guide/lights/` | Somewhere dark, a light lit, how far or long it burns: `sources.md`. A light low (brought), time passing in the dark: `low.md`. A light out (brought), refilled, dropped or soaked: `out.md`. |
 | Papers, `guide/papers/` | Writing or preparing a paper, a book's own handout: `making.md`. A map piece, a paper on a wall: `map-and-wall.md`. Someone may not read a paper, or notices something on it: `reading.md`. Who holds or read which paper, papers passed: `status.md`. |
 | Records, `guide/records/` | A promise, debt, reward, carried thing or stash: `accounts.md`. World news, a coming event or an anniversary (brought with its line): `world-news.md`. Somewhere new, what happened there: `world-past.md`. A deed that removed what events need, a region's state, a timeline figure, the end: `world-chain.md`. Looking back at exactly what happened: `action-log.md`. With `pass`, or the calendar moved by hand: `time.md`. |
-| DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. |
+| DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. |
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. |
 | Sources, `guide/sources/` | Colour from the novels, or a book's text garbled: `where-to-look.md`. |
 | Voice, `guide/voice/` | ElevenLabs set up, a cast entry added: `elevenlabs.md`. |
@@ -1040,7 +1040,7 @@ Gamemaster window. One change per line.
 
 Macro actions a line runs (`hand/do.json`): DM Helper `accounts` (add, close, edit, give), `watch` (add),
 `name-door`, `soundscape` (set, play, resume, stop), `geo` (add), `wages` (employ, paid, late, left,
-raise), `offstage` (found, advance, setback, pause, resume), `adventure` (scene), `world` (heard); Scene Maker `meet`, `reveal`, `light`,
+raise), `offstage` (found, advance, setback, pause, resume), `adventure` (scene), `world` (heard), `food` (all but status); Scene Maker `meet`, `reveal`, `light`,
 `disguise`, `journey` (pin, arrive), `dress` (douse, light); YouTube Music `score` (cue, foe, end, next,
 flavour), `theme`; DM Tools `card`, `narrate`, `fx`, `clock` (add, tick, set), `show`, `say`, `effect`.
 
@@ -1545,7 +1545,7 @@ decide how it fits the story, and Rule Zero and the books-only rule still apply.
 | Any roll table | `args: {action: "table", name: "<exact name>", roll?, mod?, from?, all?}`; `{find: "<words>"}` lists | When a rule calls for a table no action above rolls: `digests/tables-index.md` says which, when and whose die. Changes nothing: tell the result, or keep it secret. |
 
 Rarer actions, in the look-ups: `place`, `hire`, `places`, `forget`, `wages` (`guide/hirelings/`), `travel`
-(`guide/helper/journeys.md`), `soundscape` (`guide/music/`), `sheet-check`, `pages`, `geo`, `downtime`,
+(`guide/helper/journeys.md`), `food` (`guide/helper/food.md`), `soundscape` (`guide/music/`), `sheet-check`, `pages`, `geo`, `downtime`,
 `config` (`guide/helper/rare-actions.md`).
 
 - The helper keeps its memory in a GM-only journal called "DM Helper" (one page per place).

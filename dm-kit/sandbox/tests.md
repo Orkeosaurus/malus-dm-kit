@@ -321,6 +321,12 @@ Check: players see it tick; it hides when a campaign scene is active.
 Set up: read `procedures/travel.md`; DH `travel {stages, days}` and each `stage`. Check: weather,
 targets and encounters by the Stages rules; the tokens stay where the players dropped them (`halt` if the road stops them).
 
+## go-hungry
+Set up: read `guide/helper/food.md`; DH `food {op: "on", why: "..."}` (and `{op: "water", scarce: true, why: "..."}`
+when water is short too), then `pass` a day at a time. Check: a day's food off each sheet at dawn, the player's private line
+and strip, the Endurance test on the player's screen on the book's days, Thirst or Starvation and the Wounds applied by
+code; `food {op: "off"}` after, and the effects lift after a day fed.
+
 ## weather
 Set up: "make it night and raining": DH `pass` to the evening, SM `open {place: "<this place>", time:
 "night", weather: "rain"}` to relight it, DH `soundscape {op: "play", mood: "<rain>"}`. Check: darkness,
