@@ -39,6 +39,9 @@ word, dated ET:**
 14. AUTOMATION ITEMS (12-03 11:58 PM, "recc": at the END after #88, in this order; [[automation-items-design]]):
     tests by code #90 B1 (foundation), Psychology #91, magic #93 B1, Corruption #92 (needs #82 B1), disease and
     healing #94 B1 then B2, tests by code #90 B2, shopping #95.
+15. Rolled character for recurring NPCs #96 (12-04, NOT placed by Dustin, so at the END): one build;
+    briefs/npc-quirks.md; waits for his answers to two questions ([[npc-quirks-design]]). Shares the card
+    marker `rolled:` with the greenskin nemesis design; whichever builds first makes the route to the card.
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
 his look at the 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects;
