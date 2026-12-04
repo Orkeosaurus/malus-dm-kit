@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-Build 1 of [[guide-lookups-design]], thread "build something" (Opus build), 2026-12-04. Commits 20d1f7f, 04b9037 on main.
+Build 1 of [[guide-lookups-design]], thread "build something" (Opus build), 2026-12-04. Commits 20d1f7f..72c646d on main.
 
 - Guide `dm-kit/CLAUDE.md` 205,945 -> 149,861 bytes (cap 150,000 in test_pages.py; only ~140 bytes headroom:
   Build 2 should take more out). 43 parts in `dm-kit/guide/<subject>/`, each <= 3 KB, first line "When: ...",
@@ -21,4 +21,7 @@ Build 1 of [[guide-lookups-design]], thread "build something" (Opus build), 2026
 - Kept in the guide on purpose: hireling in-play lines, "Ask before a long stretch", darkness and night sight,
   "Reading follows the book", world "never aim it at a PC". Moved beyond the brief to reach the cap: journey/town/
   make/light/rebuild row text, more-actions, prep, Polyglot/FX/clocks, not-for-you, lore start/PDFs, ElevenLabs.
-- PC step started 2026-12-04; result: see the thread (update this line).
+- PC step PASSED 2026-12-04 (20d1f7f..72c646d): deploy clean, 1030 panel tests, Check Malus "51 look-ups there, 6 brought",
+  13/13 sandbox situations (after fixes: travel-drop part now asks each player by their own name; week off opens
+  procedures/between-adventures.md), no Rule Zero breach. Conversation start 109,342 -> 88,185 tokens (21,157 fewer).
+  No real-table start on the new guide yet: usage_report shows it after the next session.

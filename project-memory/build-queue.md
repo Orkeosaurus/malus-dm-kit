@@ -22,7 +22,7 @@ word, dated ET:**
    ([[adventure-loader-modules-build]]).
 3a. GUIDE LOOK-UPS #89 (12-03 5:11 AM, "recc": next after adventure loader Build 2): two builds, Build 2 right
    after Build 1; Build 1 rewrites dm-kit/CLAUDE.md, so it runs alone; briefs/guide-lookups.md
-   ([[guide-lookups-design]]). Build 1 BUILT 12-04 (20d1f7f, 04b9037), PC step running ([[guide-lookups-build]]).
+   ([[guide-lookups-design]]). Build 1 PASSED 12-04 (20d1f7f..72c646d); Build 2 next ([[guide-lookups-build]]).
 4. Square grids #83: DONE, PASSED 12-03 (879cbe9..165dc52) (11-28 2:13 AM, "recc": next in line): briefs/square-grid.md; weapon ranges #81 is gone
    over after it ([[square-grid-design]]).
 5. GM guide reread #87: LIVE 12-03, PC step PASSED (5c22048..0ccc848) (11-28 5:25 AM, "recc": next after the square grid build): briefs/gm-guide-reread.md
