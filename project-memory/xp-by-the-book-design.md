@@ -9,7 +9,7 @@ metadata:
 Thread "Award XP by the book each session" (design, Fable, 2026-12-04). Dustin sent the idea on from another chat
 ("Send that one"): at each session's end the DM looks back over the night, proposes each player's XP by the Core
 rules with a one-line reason, and he approves before it goes on the sheets.
-Brief: `project-files/briefs/xp-by-the-book.md` (written on the recommended answers). Spec issue: not filed yet.
+Brief: `project-files/briefs/xp-by-the-book.md` (written on the recommended answers). Spec issue: #97 (needs-info until he answers).
 
 **Found (don't redo):** the DM already awards XP at closing by Core p. 264 with reasons, by `> Do: xp`, and knows
 Ambitions 50/500, Grudges 25/50 and the half/quarter absent rule. New in this design: the look back over the scribe
