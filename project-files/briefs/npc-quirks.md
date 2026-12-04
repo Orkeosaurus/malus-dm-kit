@@ -115,7 +115,7 @@ nothing. The action draws each table with the helper's own silent `draw` (no cha
 Its answer is a line the bridge files, in the form `meet` already uses ("Card npcs\<slug>.md rolled: ..."), so the
 card is written by the bridge alone. That route (a helper answer that makes the bridge set one frontmatter line and
 write lines under `## Rolled`) is built once, in `panel/notes.py` or beside it, for both this build and the nemesis
-build: whichever runs first makes it, the other reuses it.
+build (spec #98, queued right after this one): this build runs first and makes it, #98 reuses it.
 
 **How the DM gets it.** The prompt after a roll carries one line in the DM Helper's block: who was rolled, the five
 lines, and "what the table has already seen of them stands". From then on the card's summary carries a short
