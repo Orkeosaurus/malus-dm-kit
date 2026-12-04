@@ -1,5 +1,5 @@
 - [Malus campaign setup](malus-campaign-setup.md) — Foundry access, solo party, Night of Blood solo tuning, Dustin's rules
-- [Gundrik, Miri and Lambert hook](gundrik-miri-hook.md) — Miri framed on a wanted poster, Runner's Warrant arc; Gundrik's secret is Dustin's
+- [Gundrik, Miri and Lambert hook](gundrik-miri-hook.md) — Miri framed on a wanted poster; Gundrik's secret is Dustin's
 - [Foundry bridge quirks](foundry-bridge-quirks.md) — bridge times out on skill advances; use Claude login + skipExperienceChecks
 - [Suno music](suno-music.md) — official Suno MCP only; mood library, build-suno.js, waiting on Dustin to connect
 - [DM Helper eyes and alerts](dm-alerts-design.md) — digest, status, watches, alert turns built 2026-11-17; settings, logs, v14/Ninjo surprises

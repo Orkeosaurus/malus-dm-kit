@@ -33,7 +33,7 @@ project, or parked on purpose.
 | Books | All 19 books turned into searchable text on the PC, a rules digest, a digest per premium module, a greenskin lore digest and a novel lore index | 9 to 17 Nov |
 | Bridge | Ninjo's Foundry MCP lets the DM read and change the world and run any macro | 15 to 16 Nov |
 | Characters | Gundrik, Miri and Lambert have finished sheets, woodcut portraits and tokens | 10 to 13 Nov |
-| Campaign setup | "The Runner's Warrant" hook (Dustin's words), Night of Blood with 14 actor sheets and four scenes with line of sight, restored to the book on 17 Nov | 10 to 17 Nov |
+| Campaign setup | The party's hook (Dustin's words), Night of Blood with 14 actor sheets and four scenes with line of sight, restored to the book on 17 Nov | 10 to 17 Nov |
 | Playing at the table | "Talk to the DM" panel, "Start Malus" (backs up the world, keeps 10), the player login and "Play Malus (Player)" shortcut, gold Roll buttons with the DM's difficulty, combat banner and turn card, private whispers, handouts | 12 to 17 Nov |
 | Voice and sound | Narrator voice (free edge-tts, per-character voices), built-in ambience, YouTube music, a YouTube soundscape per scene | 11 to 18 Nov |
 | DM's hands | Doors, lights, hidden tokens, weather, clocks, title cards, calendar and time (DM Tools macro) | 16 Nov |

@@ -1,7 +1,7 @@
 # Malus campaign log
 
 The GM's memory between sessions. Read in full before play; update after play.
-GM-only campaign plan: `campaign-arc.md` ("The Runner's Warrant"). Read it too.
+GM-only campaign plan: `campaign-arc.md`. Read it too.
 
 ## Current situation
 - Date: Marktag 12th Brauzeit 2512 IC (session 1 began)

@@ -1,4 +1,4 @@
-# The Runner's Warrant (GM ONLY)
+# Campaign arc (GM ONLY)
 
 The campaign spine, built from the hook Dustin wrote for his group (rewritten 2026-11-13;
 this replaces the earlier "Frohnbach Stone" gem plot entirely: there is no gem, no governor's

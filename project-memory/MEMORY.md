@@ -21,7 +21,7 @@
 - Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
 - 2026-11-17: hirelings allowed per Up in Arms; the DM may improvise incidentals (book rule wins). See dm-helper-clocks-and-wages.md
 - TABLE ACCESS: premium content player-viewable (don't re-ask); Sable joins from her own PC; DM voice only on Dustin's GM login. See table-access.md
-- PLAYERS (don't create users): Sable = Miri Starling (Wood Elf Runner), Dustin = Gundrik Gimlisnev (Dwarf Fence), Riki = Lambert Georgroch (human Student); campaign "The Runner's Warrant". See players-and-campaign-hook.md, party-characters-and-art.md, player-character-gundrik.md
+- PLAYERS (don't create users): Sable = Miri Starling (Wood Elf Runner), Dustin = Gundrik Gimlisnev (Dwarf Fence), Riki = Lambert Georgroch (human Student); no campaign yet. See players-and-campaign-hook.md, party-characters-and-art.md, player-character-gundrik.md
 - Goal (Dustin, 2026-11-10): Claude is the DM for his WFRP4e game, built on the books he owns.
 - Play style: three players, real rules, open dice, full lethality with fair warning; after Night of Blood is TABLED (don't re-ask). See dm-play-setup.md
 - DM MODEL (Dustin, 2026-11-18): campaign and sandbox DM on Sonnet 5.5, rules clerk on Haiku 5.5, for his usage limit.

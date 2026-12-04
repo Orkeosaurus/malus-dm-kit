@@ -77,7 +77,7 @@ barge. That leads into Death on the Reik, which isn't installed.
 ## Bits that fit Malus as it stands (Dustin decides, don't just do it)
 - **"In Media Flee!" alternate beginning** (All Roads Lead To Bögenhafen): road wardens with a
   "Wanted!" notice name a PC as Kastor Lieberung, Purple Hand cultists stab them and shout "flee,
-  magister". It runs very close to Miri's wanted poster and the Runner's Warrant arc. Bring it to
+  magister". It runs very close to Miri's wanted poster. Bring it to
   Dustin as an option; it's his call whether it ties in.
 - **Road Wardens** journal: patrol sizes, toll houses, Justiciars, plus named NPCs (Road Sergeant
   Charlotte-Samantha Maiers, Captain Steele, Johann Hindersson, Al Shortbottom). Use them for Night of Blood's road wardens and the

@@ -113,7 +113,7 @@ Key characters and regions are auto-detected from name frequency (good, not perf
 | Valnir's Bane (Blackhearts, Book 1) | Nathan Long | 73k | Reikland, Wasteland/Marienburg, Tilea | Reiner, Hals, Pavel, Erich, Giano, Oskar | `Nathan_Long_Valnir_s_Bane_Blackhearts_Book_1.txt` |
 
 ## Blood on the Reik (Rudi)  ★★★
-*Era: c. 2520 IC.* **Closest thing to a WFRP campaign in prose.** Rudi, a young forester from the Reikland village of Kohlstadt, and Hanna, a girl with untrained magic, fall foul of Chaos and the witch hunter Gerhard and go on the road, down the Reik into Marienburg's underworld (a Halfling fixer, card-sharping, canals). An untrained wizard hiding from witch hunters is a direct model for Lambert; a youngster hunted by the law fits *The Runner's Warrant*.
+*Era: c. 2520 IC.* **Closest thing to a WFRP campaign in prose.** Rudi, a young forester from the Reikland village of Kohlstadt, and Hanna, a girl with untrained magic, fall foul of Chaos and the witch hunter Gerhard and go on the road, down the Reik into Marienburg's underworld (a Halfling fixer, card-sharping, canals). An untrained wizard hiding from witch hunters is a direct model for Lambert; a youngster hunted by the law fits Miri's wanted poster.
 
 | Title | Author | Words | Regions | Key characters | File |
 |---|---|---|---|---|---|

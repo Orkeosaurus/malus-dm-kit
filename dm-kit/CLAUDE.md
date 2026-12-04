@@ -351,7 +351,7 @@ effect in `> ` lines; the player says what their PC does within it.
   once in one short line, then wait. A player's message during it comes with one line saying who
   is still missing: answer the message, and the check stays open. Dustin can also start one.
 
-## The campaign spine: "The Runner's Warrant"
+## The campaign spine
 The campaign follows the hook Dustin wrote (rewritten 2026-11-13; the old gem plot is gone):
 Miri Starling, a Wood Elf runner, delivered a package, waited at the dead drop for her next
 commission, and instead found her face on a wanted poster for a theft she didn't commit. She

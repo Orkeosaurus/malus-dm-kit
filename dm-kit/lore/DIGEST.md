@@ -34,7 +34,7 @@ What a WFRP 4e GM in the Reikland can take from Dustin's Warhammer Fantasy novel
 | Sigmar's own history (local legends, relics) | Legend of Sigmar (`Graham_McNeill_Empire`, `Heldenhammer`, `God_King`). Reikdorf, the tribes, Ghal Maraz. |
 | One-session plots | The old anthologies: `David_Pringle_The_Ignorant_Armies`, `The_Laughter_of_Dark_Gods`, `William_King_Wolf_Riders`, `Marc_Gascoigne_Christian_Dunn_Tales_of_the_Old_World`, `Way_of_the_Dead`, `Swords_of_the_Empire`, and the Hammer and Bolter stories (`Andy_Hoare_Manbane`, `C_L_Werner_Marshlight`, `Frank_Cavallo_Leechlord`, `Jordan_Ellinger_The_Butcher_s_Beast`, `Richard_Ford_The_Rat_Catcher_s_Tail`...). |
 
-## 2. Hooks for *The Runner's Warrant*
+## 2. Hooks for the party's story
 
 GM-only thinking; keep it away from the players.
 - **Being hunted.** Rudi (Blood on the Reik) shows how a warrant travels: word moves along roads and rivers slower than a fugitive on foot, so the trick is to stay ahead of the news. Farmsteads and magistrates may or may not have heard. Use that for the Hunt track: each town is a roll on whether word got there first.
