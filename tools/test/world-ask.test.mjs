@@ -177,13 +177,97 @@ test("ask test: a made-up event in the sandbox only, a day ahead and some miles 
   assert.match(W.ask(data, st, cal, D0, ALT, { op: "test", what: "x", in: 0 }, { sandbox: true }).text, /in: 1 to 400 days/);
 });
 
-test("ask: the chain's ops come with Build 2, and an unknown op lists the ops", () => {
+test("ask: an unknown op lists the ops, the chain's among them", () => {
   const st = W.newWorld({ seed: "x", start: D0 });
-  for (const op of ["gone", "avert", "delay", "restore", "who", "newparty", "reset"]) {
-    assert.match(W.ask(base([]), st, cal, D0, ALT, { op }).text, /comes with the chain \(world timeline Build 2\)/, op);
-  }
   assert.match(W.ask(base([]), st, cal, D0, ALT, { op: "zz" }).text, /^world ops: news \{at\?\} \| heard \{ids\} \| history/);
-  assert.match(W.ask(base([]), st, cal, D0, ALT, {}).text, /^world ops:/);
+  assert.match(W.ask(base([]), st, cal, D0, ALT, {}).text, /gone \{what, why\} \| avert \{id, why\} \| delay \{id, days, why\} \| restore \{what\} \| who \{name\}/);
+});
+
+// Build 2: the chain. A made-up warlord, his rising, his war, and the end that needs the war.
+const chain = () => base([
+  ev("e-2513-rise", { y: 2513 }, { name: "Mittelberg" }, { needs: ["p-lord"], names: ["Grimbold"] }),
+  ev("e-2514-war", { y: 2514 }, { name: "Aldorf" }, { needs: ["e-2513-rise", "p-lord"], state: { tag: "war", region: "The March", days: 120 } }),
+  ev("e-2515-end", { y: 2515, season: "autumn" }, { sky: true }, { needs: ["e-2514-war"], end: true, size: 5 }),
+], { pillars: [{ id: "p-lord", name: "Grimbold the made-up", aliases: ["Grimbold"], kind: "person", stat: null }] });
+
+test("ask gone: a pillar the party removed cancels what needs it, for GM eyes, with its why; restore brings it back", () => {
+  const data = chain(), st = W.newWorld({ seed: "x", start: D0 });
+  assert.match(W.ask(data, st, cal, D0, ALT, { op: "gone", what: "Grimbold" }).text, /needs why/);
+  assert.match(W.ask(data, st, cal, D0, ALT, { op: "gone", what: "nobody", why: "x" }).text, /no pillar "nobody"/);
+  const r = W.ask(data, st, cal, D0, ALT, { op: "gone", what: "grimbold", why: "the party hanged him at Aldorf" });
+  assert.match(r.text, /^Gone from 12 Brauzeit 2512: Grimbold the made-up \(p-lord\)\. Why: the party hanged him at Aldorf\./);
+  assert.match(r.text, /No longer happens \(3\): e-2513-rise .*e-2514-war .*e-2515-end/);
+  assert.deepEqual(r.state.gone["p-lord"], { day: D0, why: "the party hanged him at Aldorf" });
+  assert.ok(!W.plan(data, r.state, cal).happens.has("e-2515-end"));
+  assert.match(W.ask(data, r.state, cal, D0, ALT, { op: "gone", what: "p-lord", why: "again" }).text, /already gone/);
+  const back = W.ask(data, r.state, cal, D0 + 1, ALT, { op: "restore", what: "Grimbold" });
+  assert.match(back.text, /^Restored: Grimbold the made-up \(p-lord\) \(it was gone\)\./);
+  assert.match(back.text, /Happens again \(3\)/);
+  assert.ok(W.plan(data, back.state, cal).happens.has("e-2515-end"));
+  assert.match(W.ask(data, back.state, cal, D0, ALT, { op: "restore", what: "p-lord" }).text, /is not gone, averted or delayed/);
+});
+
+test("ask avert and delay: an event and what needs it; never what already happened; restore undoes either", () => {
+  const data = chain(), st = W.newWorld({ seed: "x", start: D0 });
+  const a = W.ask(data, st, cal, D0, ALT, { op: "avert", id: "e-2514-war", why: "the party burned the war chest" });
+  assert.match(a.text, /^Averted on 12 Brauzeit 2512: e-2514-war\. Why: the party burned the war chest\./);
+  assert.match(a.text, /No longer happens \(2\): e-2514-war .*e-2515-end/);
+  assert.ok(W.plan(data, a.state, cal).happens.has("e-2513-rise"));
+  assert.match(W.ask(data, st, cal, D0, ALT, { op: "avert", id: "e-zz", why: "x" }).text, /no event e-zz/);
+  const before = W.plan(data, st, cal);
+  const d = W.ask(data, st, cal, D0, ALT, { op: "delay", id: "e-2513-rise", days: 100, why: "the party stole his banner" });
+  assert.match(d.text, /Delayed on 12 Brauzeit 2512: e-2513-rise by 100 days \(100 in all\), and everything that needs it/);
+  assert.match(d.text, /Moved \(\d\): e-2513-rise \+100 days/);
+  const after = W.plan(data, d.state, cal);
+  assert.equal(after.days["e-2513-rise"], before.days["e-2513-rise"] + 100);
+  assert.ok(after.days["e-2515-end"] >= before.days["e-2515-end"] + 100);
+  assert.equal(d.state.delayed["e-2513-rise"].days, 100);
+  const d2 = W.ask(data, d.state, cal, D0, ALT, { op: "delay", id: "e-2513-rise", days: 20, why: "more" });
+  assert.equal(d2.state.delayed["e-2513-rise"].days, 120);
+  assert.match(W.ask(data, st, cal, D0, ALT, { op: "delay", id: "e-2513-rise", days: 0, why: "x" }).text, /needs days/);
+  // what already happened in this world is never undone
+  const later = before.days["e-2513-rise"] + 1;
+  const ran = W.days(data, st, cal, D0, later, ALT).state;
+  assert.match(W.ask(data, ran, cal, later, ALT, { op: "avert", id: "e-2513-rise", why: "x" }).text, /has already happened in this world/);
+  const r = W.ask(data, a.state, cal, D0, ALT, { op: "restore", what: "e-2514-war" });
+  assert.match(r.text, /\(it was averted\)/);
+});
+
+test("ask who: where the books place a figure, gone or not, and where their numbers come from", () => {
+  const data = chain(), st = W.newWorld({ seed: "x", start: D0 });
+  const t = W.ask(data, st, cal, D0, ALT, { op: "who", name: "Grimbold" }).text;
+  assert.match(t, /^Grimbold the made-up \(p-lord, a person\): alive and at large/);
+  assert.match(t, /Next placed by the books: 2513, at Mittelberg \(e-2513-rise\); its day stays hidden\./);
+  assert.match(t, /No owned 4e stat block: use the nearest owned 4e profile/);
+  const g = W.ask(data, st, cal, D0, ALT, { op: "gone", what: "p-lord", why: "slain" }).state;
+  assert.match(W.ask(data, g, cal, D0, ALT, { op: "who", name: "p-lord" }).text, /gone in this world, marked by the DM on 12 Brauzeit 2512 \(slain\)/);
+  assert.match(W.ask(data, st, cal, D0, ALT, { op: "who", name: "Nobody" }).text, /No figure called "Nobody"/);
+});
+
+test("ask newparty clears what the party heard; reset needs Dustin's words and puts the world back to the books", () => {
+  const data = chain();
+  const st = { ...W.newWorld({ seed: "x", start: D0 }), heard: ["e-2513-rise"], told: ["e-2513-rise"], gone: { "p-lord": { day: D0, why: "x" } } };
+  const n = W.ask(data, st, cal, D0, ALT, { op: "newparty" });
+  assert.deepEqual([n.state.heard, n.state.told, n.state.warned], [[], [], []]);
+  assert.ok("p-lord" in n.state.gone, "the world itself carries on");
+  assert.match(W.ask(data, st, cal, D0, ALT, { op: "reset" }).text, /Only on Dustin's word/);
+  const r = W.ask(data, st, cal, D0 + 5, ALT, { op: "reset", confirm: "Back to the books" }, { seed: "new" });
+  assert.equal(r.state.seed, "new");
+  assert.equal(r.state.start, D0 + 5);
+  assert.deepEqual([r.state.gone, r.state.heard], [{}, []]);
+});
+
+test("region states: named once when they begin where the party is, and in the status line while they last", () => {
+  const data = chain(), st = W.newWorld({ seed: "x", start: D0 });
+  const P = W.plan(data, st, cal), d = P.days["e-2514-war"];
+  const r = W.days(data, st, cal, d - 1, d + 2, MID);
+  const lines = r.lines.filter((l) => l.startsWith("World, here: The March is under war"));
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /\(e-2514-war\), since .*about 120 days more by the book/);
+  assert.equal(W.days(data, r.state, cal, d + 2, d + 4, MID).lines.filter((l) => l.startsWith("World, here")).length, 0);
+  assert.match(W.statusText(data, r.state, cal, d + 3, MID), /The March: war \(e-2514-war\)/);
+  assert.equal(W.statesAt(data, st, cal, d + 3, ALT).length, 0, "Aldorf is outside the March");
+  assert.equal(W.statesAt(data, st, cal, d + 200, MID).length, 0, "it ends after its days");
 });
 
 test("ask today: the date by the timeline's calendar, the events and the day the world began", () => {

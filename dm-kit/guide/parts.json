@@ -241,6 +241,20 @@
    ]
   },
   {
+   "file": "guide/records/world-chain.md",
+   "when": "the party's deeds in play really removed someone or something the world's events need; a `World, here` line names a region's state; a timeline figure might come on stage; the world ends; a new campaign.",
+   "event": [],
+   "tool": [
+    "DM Helper/world/gone",
+    "DM Helper/world/avert",
+    "DM Helper/world/delay",
+    "DM Helper/world/restore",
+    "DM Helper/world/who",
+    "DM Helper/world/newparty",
+    "DM Helper/world/reset"
+   ]
+  },
+  {
    "file": "guide/records/time.md",
    "when": "after a `pass` call (code brings this with its answer), or the calendar was moved by hand.",
    "event": [],

@@ -9,6 +9,5 @@ When: arriving somewhere new, or a question about what happened there; the World
   the party only once its place is set" means put them on the travel maps (`journey {op: "set"}`).
 - Adventures Dustin owns are not in it: they wait for the party. A timeline figure appears only
   where and when the books place them; novel heroes never come on stage.
-- If the party's own deeds in play would really change an event of the timeline (its leader killed,
-  its army scattered), note it in the campaign log under "Open plot threads": the timeline cannot
-  mark it yet. Talk alone changes nothing.
+- If the party's own deeds in play really change an event of the timeline (its leader killed, its army
+  scattered), mark it: `guide/records/world-chain.md`. Talk alone changes nothing.

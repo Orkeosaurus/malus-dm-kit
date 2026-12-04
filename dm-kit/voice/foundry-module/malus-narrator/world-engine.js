@@ -110,8 +110,9 @@ export function plan(data, state, cal) {
   const st = state ?? {};
   const start = Number.isFinite(st.start) ? st.start : -Infinity;
   const averted = new Set(Object.keys(st.averted ?? {}));
-  const gone = st.gone ?? {};                     // {pillarId: day it went}
-  const delayed = st.delayed ?? {};               // {eventId: days}
+  // gone: {pillarId: day it went, or {day, why}}; delayed: {eventId: days, or {days, day, why}} (Build 2 keeps the why)
+  const gone = Object.fromEntries(Object.entries(st.gone ?? {}).map(([k, v]) => [k, v && typeof v === "object" ? v.day : v]));
+  const delayed = Object.fromEntries(Object.entries(st.delayed ?? {}).map(([k, v]) => [k, v && typeof v === "object" ? v.days : v]));
   const done = new Set(st.done ?? []);            // happened in this running world: never undone
   const pillars = new Set((data.pillars ?? []).map((p) => p.id));
   // a delay moves an event and everything that needs it, directly or through others
@@ -282,6 +283,33 @@ export function comingLine(e, d, today, data, party) {
 export const hereLine = (e, data) => fit(`World, today, here (${e.id}): `, [[`${e.what ?? ""} `, 60], [src(e), WHOLE]]);
 export const anniversaryLine = (e) => fit(`On this day in ${e.when.y}: `, [[`${e.what ?? ""} `, 60], [src(e), WHOLE]]);
 
+// ---------- region states (decision 13, Build 2): a fact on a region for a time, named when the party is there ----------
+// an event's state covers its region (a region of the data, else the event's own place) from its day for `days` days
+function stateSpot(e, data) {
+  const st = e.state;
+  if (st?.region && data.regions?.[st.region]) return { at: data.regions[st.region].at, r: Number(data.regions[st.region].miles ?? 0), name: st.region };
+  const sp = spotOf(e.where, data);
+  return sp.at && !sp.far && !sp.sky ? { ...sp, r: Math.max(sp.r || 0, 12), name: st?.region ?? sp.name } : null;
+}
+// the states running on `today` at `spot` (a world point), or everywhere when spot is null: [{id, tag, region, from, to}]
+export function statesAt(data, state, cal, today, spot, P = plan(data, state, cal)) {
+  const ev = byId(data), out = [];
+  for (const id of P.order) {
+    const e = ev.get(id), d = P.days[id];
+    if (!e?.state || !P.happens.has(id) || d > today) continue;
+    const to = d + Math.max(1, Number(e.state.days ?? 1)) - 1;
+    if (to < today) continue;
+    const sp = stateSpot(e, data);
+    if (!sp) continue;
+    if (spot && miles(data, spot, sp.at) > (sp.r || 0)) continue;
+    out.push({ id, tag: String(e.state.tag), region: sp.name ?? "its region", from: d, to });
+  }
+  return out;
+}
+export const stateLine = (s, cal, today) => fit(`World, here: ${s.region} is under ${s.tag} (${s.id}), `,
+  [[`since ${dateName(cal, s.from)}, about ${s.to - today + 1} day${s.to - today === 0 ? "" : "s"} more by the book. `, 0],
+    ["A fact to rule from with the books you use.", 0]]);
+
 // ---------- one stretch of days: what reaches the party (decisions 4, 5, 12, 14) ----------
 // -> {lines: [string], state: the new state (a copy), held: n}
 // party: [x, y] world point of the party's spot, or null (then only sky events are heard)
@@ -295,6 +323,7 @@ export function days(data, state0, cal, from, to, party) {
   const out = [];
   const long = to - from > SUMMARY_AFTER;
   const queue = [];                     // news not yet told, carried from day to day
+  let here = new Set(state.here ?? []);  // the region states the party was last found inside
   const pending = new Set();
   // news of events that happened since the world started
   const candidates = P.order.filter((id) => P.happens.has(id) && P.days[id] >= start && P.days[id] <= to && !told.has(id));
@@ -346,6 +375,12 @@ export function days(data, state0, cal, from, to, party) {
       room -= 1;
     }
     if (anni) lines.push({ s: anniversaryLine(anni), big: 0 });
+    // a region's state, once when it begins where the party is or the party is first found inside it
+    if (party) {
+      const now = statesAt(data, state, cal, t, party, P);
+      for (const s of now) if (!here.has(s.id)) out.push({ t, s: stateLine(s, cal, t), big: 97 });
+      here = new Set(now.map((s) => s.id));
+    }
     for (const l of lines) out.push({ t, s: l.s, big: l.big });
   }
   // the end (Build 2): the one record that ends the world
@@ -371,6 +406,7 @@ export function days(data, state0, cal, from, to, party) {
   }
   if (held && !(long && out.length > SUMMARY_LINES)) lines.push(`World: ${held} more news item${held === 1 ? "" : "s"} held (world {op: "news"}).`);
   state.done = [...done]; state.told = [...told]; state.warned = [...warned];
+  if (party) state.here = [...here];
   return { lines, state, held };
 }
 
@@ -542,9 +578,71 @@ function whereWords(w) {
   return "nowhere given";
 }
 const OPS = 'world ops: news {at?} | heard {ids} | history {place?, year?, y2?, about?, max?} | about {id} | today | ' +
-  'test {what, in?, at?, size?, say?, signs?} or {clear: true} (sandbox only). The chain (gone, avert, delay, restore, who, ' +
-  'newparty, reset) comes with world timeline Build 2.';
-const CHAIN_OPS = ["gone", "avert", "delay", "restore", "who", "newparty", "reset"];
+  'gone {what, why} | avert {id, why} | delay {id, days, why} | restore {what} | who {name} | newparty | ' +
+  'reset {confirm: "back to the books"} | test {what, in?, at?, size?, say?, signs?} or {clear: true} (sandbox only).';
+
+// ---------- the chain (Build 2): pillars and events the party changed in play ----------
+// a pillar by its id, its name or one of its other names
+export function findPillar(data, what) {
+  const w = fold(what);
+  if (!w) return null;
+  return (data.pillars ?? []).find((p) => p.id === String(what).trim() || [p.name, ...(p.aliases ?? [])].some((n) => fold(n) === w)) ?? null;
+}
+// what changed in the plan from `a` to `b`, for events still to come after `today`: {stops, starts, moves}
+function planDiff(a, b, today) {
+  const stops = [], starts = [], moves = [];
+  for (const id of new Set([...a.order, ...b.order])) {
+    const was = a.happens.has(id) && a.days[id] > today, now = b.happens.has(id) && b.days[id] > today;
+    if (was && !(b.happens.has(id))) stops.push(id);
+    else if (!a.happens.has(id) && now) starts.push(id);
+    else if (was && now && a.days[id] !== b.days[id]) moves.push([id, b.days[id] - a.days[id]]);
+  }
+  return { stops, starts, moves };
+}
+function diffText(data, d, max = 8) {
+  const ev = byId(data);
+  const name = (id) => { const e = ev.get(id); return e ? `${id} (${yearText(e.when)}${e.where?.name ? `, ${e.where.name}` : e.where?.region ? `, ${e.where.region}` : ""})` : id; };
+  const list = (ids) => `${ids.slice(0, max).map(name).join("; ")}${ids.length > max ? `; and ${ids.length - max} more` : ""}`;
+  const out = [];
+  if (d.stops.length) out.push(`No longer happens (${d.stops.length}): ${list(d.stops)}.`);
+  if (d.starts.length) out.push(`Happens again (${d.starts.length}): ${list(d.starts)}.`);
+  if (d.moves.length) out.push(`Moved (${d.moves.length}): ${d.moves.slice(0, max).map(([id, k]) => `${id} ${k > 0 ? "+" : ""}${k} days`).join("; ")}${d.moves.length > max ? `; and ${d.moves.length - max} more` : ""}.`);
+  if (!out.length) out.push("Nothing still to come changes.");
+  return out.join("\n");
+}
+// has this event already happened in this running world (or before it began, by the book)?
+function alreadyHappened(data, state, cal, today, id) {
+  if ((state.done ?? []).includes(id)) return true;
+  const P = plan(data, state, cal);
+  return P.happens.has(id) && Number.isFinite(P.days[id]) && P.days[id] <= today;
+}
+// who: where the books place a figure around today, at the book's precision (decision 15)
+export function who(data, state, cal, today, name) {
+  const w = fold(name);
+  const p = findPillar(data, name);
+  const P = plan(data, state, cal);
+  const ev = byId(data);
+  const tied = (e) => (p && [...(e.needs ?? []), ...(e.any ?? []), ...(e.ends ?? [])].includes(p.id))
+    || (e.names ?? []).some((n) => fold(n) === w || (p && fold(n) === fold(p.name)));
+  const list = P.order.filter((id) => P.happens.has(id) && tied(ev.get(id)));
+  const out = [];
+  if (!p && !list.length) return `No figure called "${name}" in the timeline (its pillars and the names on its events). Nothing places them: they are not on stage by the timeline.`;
+  const head = p ? `${p.name} (${p.id}, a ${p.kind})` : `"${name}"`;
+  const goneDay = p ? (state.gone?.[p.id] && typeof state.gone[p.id] === "object" ? state.gone[p.id].day : state.gone?.[p.id]) : undefined;
+  const endBy = p ? P.order.find((id) => P.happens.has(id) && (ev.get(id).ends ?? []).includes(p.id) && P.days[id] <= today) : null;
+  if (p && p.id in (state.gone ?? {})) out.push(`${head}: gone in this world, marked by the DM${Number.isFinite(goneDay) ? ` on ${dateName(cal, goneDay)}` : ""}${state.gone[p.id]?.why ? ` (${state.gone[p.id].why})` : ""}.`);
+  else if (endBy) out.push(`${head}: gone by the book (${endBy}, ${yearText(ev.get(endBy).when)}).`);
+  else out.push(`${head}: ${p?.kind === "person" || !p ? "alive and at large as far as the timeline knows." : "still stands as far as the timeline knows."}`);
+  const past = list.filter((id) => P.days[id] <= today).slice(-1)[0];
+  const next = list.find((id) => P.days[id] > today);
+  if (past) out.push(`Last placed: ${yearText(ev.get(past).when)}, ${whereWords(ev.get(past).where)} (${past}).`);
+  if (next) out.push(`Next placed by the books: ${yearText(ev.get(next).when)}, ${whereWords(ev.get(next).where)} (${next}); its day stays hidden.`);
+  if (!past && !next) out.push("No event places them on a date.");
+  if (p?.stat) out.push(`Stats: ${p.stat.book} ${p.stat.ref}.`);
+  else if (p?.kind === "person") out.push("No owned 4e stat block: use the nearest owned 4e profile with the gear the books describe, and tell the table it is a stand-in.");
+  out.push("Only where and when this places them; never a novel hero.");
+  return out.join("\n");
+}
 
 // The `world` action: -> {text, state}. `party` is the party's spot ([x, y] on the world sheet) or null; ctx.sandbox is
 // true in the test sandbox. The state given is never changed: the answer carries a new one, which world.js saves.
@@ -554,7 +652,61 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
   const data = withTests(data0, state);
   const op = lc(args?.op);
   const say = (text) => ({ text, state });
-  if (CHAIN_OPS.includes(op)) return say(`world {op: "${op}"} comes with the chain (world timeline Build 2); nothing was changed.`);
+  const why = String(args.why ?? "").trim();
+  if (op === "gone") {
+    const p = findPillar(data, args.what ?? args.id);
+    if (!p) return say(`world gone: no pillar "${args.what ?? args.id ?? ""}" in the timeline (a person, thing or force events depend on). Nothing was changed; world {op: "who", name} finds one.`);
+    if (!why) return say("world gone needs why: what the party did in play that removed it. Nothing was changed.");
+    if (p.id in (state.gone ?? {})) return say(`${p.name} (${p.id}) is already gone in this world. Nothing was changed.`);
+    const before = plan(data, state, cal);
+    state.gone = { ...(state.gone ?? {}), [p.id]: { day: today, why } };
+    return say(`Gone from ${dateName(cal, today)}: ${p.name} (${p.id}). Why: ${why}. For GM eyes:\n${diffText(data, planDiff(before, plan(data, state, cal), today))}\nNothing replaces what no longer happens: play what follows as ordinary story.`);
+  }
+  if (op === "avert" || op === "delay") {
+    const id = String(args.id ?? "").trim(), e = byId(data).get(id);
+    if (!e) return say(`world ${op}: no event ${id || "(none given)"} in the timeline. Nothing was changed.`);
+    if (e.adventure) return say(`world ${op}: ${id} is the plot of ${e.adventure}, which waits for the party; it is not in the plan. Nothing was changed.`);
+    if (!why) return say(`world ${op} needs why: what the party did in play. Nothing was changed.`);
+    if (alreadyHappened(data, state, cal, today, id)) return say(`world ${op}: ${id} has already happened in this world, and what happened is never undone. Nothing was changed.`);
+    const before = plan(data, state, cal);
+    if (op === "avert") {
+      state.averted = { ...(state.averted ?? {}), [id]: { day: today, why } };
+      return say(`Averted on ${dateName(cal, today)}: ${id}. Why: ${why}. For GM eyes:\n${diffText(data, planDiff(before, plan(data, state, cal), today))}`);
+    }
+    const k = Math.round(Number(args.days));
+    if (!Number.isFinite(k) || k === 0 || Math.abs(k) > 4000) return say("world delay needs days: a whole number of days, not 0 (negative brings it sooner). Nothing was changed.");
+    const old = state.delayed?.[id], had = old && typeof old === "object" ? Number(old.days) : Number(old ?? 0);
+    state.delayed = { ...(state.delayed ?? {}), [id]: { days: had + k, day: today, why } };
+    const after = plan(data, state, cal);
+    if (after.days[id] <= today) { return { text: `world delay: that would put ${id} on or before today. Nothing was changed.`, state: structuredClone(state0) }; }
+    return say(`Delayed on ${dateName(cal, today)}: ${id} by ${k} days (${had + k} in all), and everything that needs it. Why: ${why}. For GM eyes:\n${diffText(data, planDiff(before, after, today))}`);
+  }
+  if (op === "restore") {
+    const what = String(args.what ?? args.id ?? "").trim();
+    const p = findPillar(data, what), key = p ? p.id : what;
+    const where = ["gone", "averted", "delayed"].filter((k) => state[k] && key in state[k]);
+    if (!where.length) return say(`world restore: ${what || "(nothing given)"} is not gone, averted or delayed in this world. Nothing was changed.`);
+    const before = plan(data, state, cal);
+    for (const k of where) { const c = { ...state[k] }; delete c[key]; state[k] = c; }
+    return say(`Restored: ${p ? `${p.name} (${p.id})` : key} (it was ${where.join(", ")}). For GM eyes:\n${diffText(data, planDiff(before, plan(data, state, cal), today))}`);
+  }
+  if (op === "who") {
+    if (!String(args.name ?? "").trim()) return say('world who needs name: a figure of the timeline.');
+    return say(who(data, state, cal, today, args.name));
+  }
+  if (op === "newparty") {
+    const n = (state.heard ?? []).length;
+    state.heard = []; state.told = []; state.warned = []; state.here = [];
+    return say(`New party: what the party had heard (${n}), was told and was warned of is cleared. The world itself carries on: its date, and what was gone, averted or delayed, stay.`);
+  }
+  if (op === "reset") {
+    if (String(args.confirm ?? "").trim().toLowerCase() !== "back to the books") {
+      return say('world reset puts this world back to the books: a new hidden roll for every vague date, nothing gone, averted or delayed, nothing heard. Only on Dustin\'s word: world {op: "reset", confirm: "back to the books"}. Nothing was changed.');
+    }
+    const fresh = newWorld({ seed: String(ctx.seed ?? hash(`${state.seed}|${today}|reset`)), start: today, version: state.v ?? 1 });
+    if (ctx.sandbox) fresh.tests = [];
+    return { text: `The world is back to the books from ${dateName(cal, today)}: a new hidden roll for every vague date; nothing gone, averted or delayed; nothing heard.`, state: fresh };
+  }
   if (op === "news") {
     let spot = party, at = "here";
     if (args.at !== undefined && args.at !== null && args.at !== "") {
@@ -675,5 +827,7 @@ export function statusText(data0, state, cal, today, party) {
   if (Number.isFinite(state?.ended)) return `World: the world ended on ${dateName(cal, state.ended)} (the timeline's end record).`;
   if (!party) return 'World: news reaches the party only once its place is set on the travel maps (Scene Maker journey {op: "set"}).';
   const n = unheard(data, state, cal, today, party);
-  return n ? `World: ${n} news item${s_(n)} here not yet heard by the party (world {op: "news"}).` : "World: no news here the party has not heard.";
+  const head = n ? `World: ${n} news item${s_(n)} here not yet heard by the party (world {op: "news"}).` : "World: no news here the party has not heard.";
+  const st = statesAt(data, state, cal, today, party);
+  return st.length ? `${head} Here now: ${st.map((x) => `${x.region}: ${x.tag} (${x.id})`).join("; ")}.` : head;
 }

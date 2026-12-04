@@ -6,11 +6,13 @@
 // globalThis.MalusWorld for the DM Helper macro:
 //   days(space, from, to)   the world's lines for game days from+1 .. to (the helper's runDays: pass, tick, a hand move)
 //   statusLine(space)       the one line status gains
-//   act(space, args)        the helper's `world` action: news, heard, history, about, today, test
+//   act(space, args)        the helper's `world` action: news, heard, history, about, today, test; from Build 2 (the
+//                           chain) gone, avert, delay, restore, who, newparty, reset
 //   health()                for Check Malus: how many events loaded, or why not
 // Day numbers are the DM Helper's own: whole days of world time, counted from midnight by the active calendar.
 // The world state is flag world.dmHelperWorld on that space's helper journal ("DM Helper" or "DM Helper (Sandbox)"):
-// seed, start, averted, gone, delayed, done, told, heard, warned, ended, tests, v, and noSpotSaid (the no-place line
+// seed, start, averted, gone, delayed (each with its day and why), done, told, heard, warned, here (region states the
+// party was last found in), ended, tests, v, and noSpotSaid (the no-place line
 // was said once). The sandbox has its own. A sandbox reset puts back the helper's start (sandbox.js restoreHelper),
 // so the sandbox's world goes back to what it was when the sandbox was built, or to none.
 // Nothing here asks a model for anything: the engine (world-engine.js) works every line out of the one data file, so
@@ -20,7 +22,7 @@ import * as E from "./world-engine.js";
 import { activeSpace, helperJournalName } from "./space.js";
 
 const FLAG = "dmHelperWorld";
-const BUILD = "world 2026-11-27b";   // change it when world.js or world-engine.js changes
+const BUILD = "world 2026-12-04 chain";   // change it when world.js or world-engine.js changes
 const file = () => `worlds/${game.world.id}/dm-helper/timeline.json`;
 const CAL = () => globalThis.CALENDARIA?.api ?? null;
 let data = null, dataError = null, calCache = null, calError = null;
@@ -155,7 +157,7 @@ async function act(space, args = {}) {
   return serial(async () => {
     const today = todayOf(space);
     const st = await stateOf(space, today);
-    const r = E.ask(d, st, c.cal, today, spotOf(space, d), args, { sandbox: space === "sandbox" });
+    const r = E.ask(d, st, c.cal, today, spotOf(space, d), args, { sandbox: space === "sandbox", seed: foundry.utils.randomID(16) });
     if (JSON.stringify(r.state) !== JSON.stringify(st)) await save(space, r.state);
     if (String(args.op ?? "").trim().toLowerCase() === "today") return `${r.text} Calendaria says ${calendariaDate(space) ?? "(no date)"}.`;
     return r.text;
