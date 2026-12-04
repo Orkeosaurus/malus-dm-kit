@@ -1,5 +1,5 @@
 // The world timeline, Build 1's engine half (#30): the real test in Foundry, for the PC step.
-// Brief: project-files/briefs/world-timeline.md, "How to check it worked", "In the PC step", checks 1 to 7.
+// Brief: project-files/briefs/world-timeline.md, "How to check it worked", "In the PC step", checks 1 to 8 (8: Build 2).
 //
 //   node dm-kit/build-test/world-timeline/test-world.mjs           every check (check 6 plays one real sandbox DM turn)
 //   node dm-kit/build-test/world-timeline/test-world.mjs --no-dm   the same without check 6
@@ -143,6 +143,32 @@ try {
     const later = [...t.matchAll(/\b(2[5-9]\d\d)\b/g)].map((x) => Number(x[1])).filter((y) => y > yearNow);
     check(!later.length, "6c. it tells nothing dated in the future", later);
   }
+
+  // ---------- check 8 (Build 2): a test pillar gone and restored; a test end record, said once ----------
+  // made-up pieces only, so the answers can be printed: the timeline's own pillars and events are never named here
+  const tp = await call({ action: "world", op: "test", pillar: `Testo the made-up (${RUN})` });
+  const pid = tp.match(/^Added test pillar (p-test-\d+)/)?.[1];
+  check(!!pid, "8a. a test pillar", tp);
+  const a4 = await call({ action: "world", op: "test", what: `Made-up test (${RUN}): Testo's raid.`, say: "They say Testo raided.", in: 3, needs: [pid] });
+  const id4 = a4.match(/^Added test event (e-test-\d+)/)?.[1];
+  check(!!id4, "8b. a test event that needs it", a4);
+  const g = await call({ action: "world", op: "gone", what: pid, why: `check 8 (${RUN})` });
+  check(new RegExp(`^Gone from .*\\(${pid}\\)`).test(g) && new RegExp(`No longer happens \\(1\\): ${id4}\\b`).test(g), "8c. gone: its event leaves the plan, for GM eyes", g);
+  const rs = await call({ action: "world", op: "restore", what: pid });
+  check(new RegExp(`Happens again \\(1\\): ${id4}\\b`).test(rs), "8d. restore: it comes back", rs);
+  const a5 = await call({ action: "world", op: "test", what: `Made-up test (${RUN}): the made-up end.`, say: "Nobody is left to say.", in: 1, at: { sky: true }, end: true });
+  const id5 = a5.match(/^Added test event (e-test-\d+)/)?.[1];
+  check(!!id5, "8e. a test end record, a day ahead", a5);
+  const e1 = await call({ action: "pass", days: 1 });
+  const ends1 = e1.split("\n").filter((l) => l.startsWith(`World: the world has ended (${id5})`));
+  check(ends1.length === 1 && ends1[0].includes(RUN), "8f. the day passes and the end line comes once", e1);
+  const e2 = await call({ action: "pass", days: 1 });
+  check(!e2.includes("has ended"), "8g. not again", e2);
+  const se = (await call({ action: "status" })).split("\n").find((l) => l.startsWith("World:")) ?? "";
+  check(/^World: the world ended on /.test(se), "8h. status says the world ended", se);
+  info(await call({ action: "world", op: "test", clear: true }));
+  const sc = (await call({ action: "status" })).split("\n").find((l) => l.startsWith("World:")) ?? "";
+  check(!!sc && !/world ended/.test(sc), "8i. clearing the test events takes the test end away again", sc);
 } catch (e) { failedEarly = true; fail("the run stopped part-way", e.message); }
 finally {
   // ---------- put things back ----------

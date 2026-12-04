@@ -1,5 +1,5 @@
 {
- "about": "The world timeline (brief project-files/briefs/world-timeline.md): dated events from the books Dustin owns (src tier 1 4e books and modules, 2 End Times, 3 novels) and, where they are silent, from the Lexicanum fan wiki's timeline (tier 4, ranked below every book; Dustin's choice 2026-11-21), written in our own words; no record quotes a source. what is the GM truth, say what common folk say when the news comes, signs what could be seen beforehand where the book gives it. src names the book and page; also holds another source's different date. size, reach, far, regions, places and say are ours, never the books'. An event with adventure waits for the party. Made by tools/timeline/build-timeline.py; checked by tools/timeline/lint.mjs. GM material: never shown to players as it stands.",
+ "about": "The world timeline (brief project-files/briefs/world-timeline.md): dated events from the books Dustin owns (src tier 1 4e books and modules, 2 End Times, 3 novels) and, where they are silent, from the Lexicanum fan wiki's timeline (tier 4, ranked below every book; Dustin's choice 2026-11-21), written in our own words; no record quotes a source. what is the GM truth, say what common folk say when the news comes, signs what could be seen beforehand where the book gives it. src names the book and page; also holds another source's different date. size, reach, far, regions, places and say are ours, never the books'. An event with adventure waits for the party. Made by tools/timeline/build-timeline.py; checked by tools/timeline/lint.mjs. GM material: never shown to players as it stands. Build 2 (the chain): pillars are the people, things and forces the books say events depend on; needs, any and ends are links the books make plain, each checked against its source; state durations and the one end record's place in the chain are ours.",
  "version": 1,
  "calendar": {
   "seasons": {
@@ -973,7 +973,237 @@
    ]
   }
  },
- "pillars": [],
+ "pillars": [
+  {
+   "id": "p-archaon",
+   "name": "Archaon Everchosen",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Archaon",
+    "the Everchosen",
+    "the Three-Eyed King"
+   ]
+  },
+  {
+   "id": "p-rift-artefact",
+   "name": "the warp-artefact beneath Middenheim",
+   "kind": "thing",
+   "stat": null,
+   "aliases": [
+    "warp-artefact",
+    "the rift artefact"
+   ]
+  },
+  {
+   "id": "p-nagash",
+   "name": "Nagash",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "the Great Necromancer"
+   ]
+  },
+  {
+   "id": "p-mannfred",
+   "name": "Mannfred von Carstein",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Mannfred"
+   ]
+  },
+  {
+   "id": "p-arkhan",
+   "name": "Arkhan the Black",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Arkhan"
+   ]
+  },
+  {
+   "id": "p-aliathra",
+   "name": "Aliathra, the Everchild",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Aliathra",
+    "the Everchild"
+   ]
+  },
+  {
+   "id": "p-volkmar",
+   "name": "Volkmar the Grim",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Volkmar",
+    "the Grand Theogonist"
+   ]
+  },
+  {
+   "id": "p-karl-franz",
+   "name": "Emperor Karl Franz",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Karl Franz",
+    "the Emperor"
+   ]
+  },
+  {
+   "id": "p-gelt",
+   "name": "Balthasar Gelt",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Gelt",
+    "the Supreme Patriarch"
+   ]
+  },
+  {
+   "id": "p-valten",
+   "name": "Valten",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Herald of Sigmar"
+   ]
+  },
+  {
+   "id": "p-gregor-martak",
+   "name": "Gregor Martak",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Martak"
+   ]
+  },
+  {
+   "id": "p-glottkin",
+   "name": "the Glottkin",
+   "kind": "force",
+   "stat": null,
+   "aliases": [
+    "Otto Glott",
+    "Ethrac Glott",
+    "Ghurk Glott",
+    "the Glottkin brothers"
+   ]
+  },
+  {
+   "id": "p-louen",
+   "name": "Louen Leoncoeur",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "King Louen",
+    "the King of Bretonnia"
+   ]
+  },
+  {
+   "id": "p-vlad",
+   "name": "Vlad von Carstein",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Vlad"
+   ]
+  },
+  {
+   "id": "p-council-of-thirteen",
+   "name": "the Council of Thirteen",
+   "kind": "force",
+   "stat": null,
+   "aliases": [
+    "the Council",
+    "the Lords of Decay"
+   ]
+  },
+  {
+   "id": "p-thanquol",
+   "name": "Grey Seer Thanquol",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Thanquol"
+   ]
+  },
+  {
+   "id": "p-queek",
+   "name": "Queek Headtaker",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Queek"
+   ]
+  },
+  {
+   "id": "p-thorgrim",
+   "name": "Thorgrim Grudgebearer",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Thorgrim",
+    "the High King"
+   ]
+  },
+  {
+   "id": "p-malekith",
+   "name": "Malekith",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "the Witch King",
+    "the Eternity King"
+   ]
+  },
+  {
+   "id": "p-great-vortex",
+   "name": "the Great Vortex",
+   "kind": "thing",
+   "stat": null,
+   "aliases": [
+    "the vortex"
+   ]
+  },
+  {
+   "id": "p-teclis",
+   "name": "Teclis",
+   "kind": "person",
+   "stat": null
+  },
+  {
+   "id": "p-boris-todbringer",
+   "name": "Graf Boris Todbringer",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Boris Todbringer",
+    "Todbringer"
+   ]
+  },
+  {
+   "id": "p-khazrak",
+   "name": "Khazrak One-Eye",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Khazrak",
+    "the One-Eye"
+   ]
+  },
+  {
+   "id": "p-vorgaz",
+   "name": "Vorgaz Ironjaw",
+   "kind": "person",
+   "stat": null,
+   "aliases": [
+    "Vorgaz"
+   ]
+  }
+ ],
  "events": [
   {
    "id": "e-m15000-old-ones",
@@ -19774,6 +20004,9 @@
      "ref": "p. 157",
      "tier": 1
     }
+   ],
+   "needs": [
+    "p-khazrak"
    ]
   },
   {
@@ -19867,6 +20100,10 @@
      "ref": "p. 157",
      "tier": 1
     }
+   ],
+   "needs": [
+    "p-khazrak",
+    "p-boris-todbringer"
    ]
   },
   {
@@ -19927,6 +20164,10 @@
      "ref": "p. 157",
      "tier": 1
     }
+   ],
+   "needs": [
+    "p-khazrak",
+    "p-boris-todbringer"
    ]
   },
   {
@@ -20049,6 +20290,13 @@
      "ref": "p. 43",
      "tier": 1
     }
+   ],
+   "needs": [
+    "p-vorgaz",
+    "p-karl-franz"
+   ],
+   "ends": [
+    "p-vorgaz"
    ]
   },
   {
@@ -20230,6 +20478,9 @@
      "ref": "line 29",
      "tier": 2
     }
+   ],
+   "needs": [
+    "p-mannfred"
    ]
   },
   {
@@ -20291,6 +20542,9 @@
      "ref": "p. 7, line 64",
      "tier": 2
     }
+   ],
+   "needs": [
+    "p-council-of-thirteen"
    ]
   },
   {
@@ -20461,6 +20715,9 @@
      "ref": "p. 127, line 12037",
      "tier": 2
     }
+   ],
+   "needs": [
+    "p-council-of-thirteen"
    ]
   },
   {
@@ -20532,7 +20789,15 @@
      "ref": "p. 167, line 13507",
      "tier": 2
     }
-   ]
+   ],
+   "needs": [
+    "e-2523-archaon-crowned"
+   ],
+   "state": {
+    "tag": "war",
+    "region": "Kislev",
+    "days": 365
+   }
   },
   {
    "id": "e-2525-altdorf",
@@ -20564,6 +20829,9 @@
      "ref": "line 10512",
      "tier": 2
     }
+   ],
+   "needs": [
+    "e-2525-altdorf-siege"
    ]
   },
   {
@@ -20663,6 +20931,9 @@
      "ref": "p. 16, line 997",
      "tier": 2
     }
+   ],
+   "needs": [
+    "e-2525-glottkin-chosen"
    ]
   },
   {
@@ -20697,7 +20968,15 @@
      "ref": "p. 39, line 2680",
      "tier": 2
     }
-   ]
+   ],
+   "needs": [
+    "e-2525-glottkin-chosen"
+   ],
+   "state": {
+    "tag": "war",
+    "region": "Nordland",
+    "days": 120
+   }
   },
   {
    "id": "e-2525-gulf-kislev",
@@ -20762,6 +21041,9 @@
      "ref": "p. 66, line 5003",
      "tier": 2
     }
+   ],
+   "needs": [
+    "e-2525-glottkin-chosen"
    ]
   },
   {
@@ -20791,6 +21073,9 @@
      "ref": "p. 83, line 6328",
      "tier": 2
     }
+   ],
+   "needs": [
+    "e-2525-grave-moss"
    ]
   },
   {
@@ -20894,6 +21179,10 @@
      "ref": "p. 99, line 9513",
      "tier": 2
     }
+   ],
+   "needs": [
+    "e-2525-ulthuan-sinks",
+    "p-malekith"
    ]
   },
   {
@@ -20924,6 +21213,9 @@
      "ref": "line 89",
      "tier": 2
     }
+   ],
+   "needs": [
+    "p-boris-todbringer"
    ]
   },
   {
@@ -20957,6 +21249,10 @@
      "ref": "p. 179, line 17267",
      "tier": 2
     }
+   ],
+   "needs": [
+    "p-archaon",
+    "e-2525-armada"
    ]
   },
   {
@@ -20987,6 +21283,9 @@
      "ref": "line 9250",
      "tier": 2
     }
+   ],
+   "needs": [
+    "e-2528-black-pyramid"
    ]
   },
   {
@@ -21019,6 +21318,10 @@
      "ref": "p. 9, line 329",
      "tier": 2
     }
+   ],
+   "needs": [
+    "e-2527-altdorf-falls",
+    "p-karl-franz"
    ]
   },
   {
@@ -21053,6 +21356,10 @@
      "ref": "p. 51, line 4658",
      "tier": 2
     }
+   ],
+   "needs": [
+    "p-nagash",
+    "e-2525-dead-march-north"
    ]
   },
   {
@@ -21087,6 +21394,9 @@
      "ref": "p. 143, line 13563",
      "tier": 2
     }
+   ],
+   "needs": [
+    "e-2528-nagash-athel-loren"
    ]
   },
   {
@@ -21117,6 +21427,2034 @@
     {
      "book": "Warhammer The End Times Volume V Archaon The Lore",
      "ref": "p. 234, line 22078",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2528-to-middenheim",
+    "p-archaon"
+   ]
+  },
+  {
+   "id": "e-2522-sylvania-secedes",
+   "when": {
+    "y": 2522,
+    "part": "late"
+   },
+   "order": 655,
+   "where": {
+    "region": "Sylvania"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "unrest"
+   ],
+   "what": "Mannfred von Carstein works a rite from one of the Books of Nagash that leaves Sylvania without daylight, then sends word to Altdorf that the province has left the Empire and that the Imperial throne is by right his.",
+   "say": "They say the sun no longer rises over Sylvania, and its vampire lord has declared himself free of the Emperor.",
+   "names": [
+    "Mannfred von Carstein",
+    "Sylvania",
+    "Books of Nagash"
+   ],
+   "needs": [
+    "p-mannfred"
+   ],
+   "state": {
+    "tag": "occupied",
+    "region": "Sylvania",
+    "days": 640
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Sigmar's Blood The Lore",
+     "ref": "line 163, 201",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2522-crown-of-sorcery",
+   "when": {
+    "y": 2522,
+    "part": "late"
+   },
+   "order": 656,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 2,
+   "tags": [
+    "theft",
+    "undead"
+   ],
+   "what": "Servants of Mannfred force their way into the guarded vaults beneath Altdorf's great temple, slaughter the old soldiers on watch and carry away the Crown of Sorcery, a cursed relic.",
+   "say": "They say thieves got into the temple vaults in Altdorf and killed the guards. Something old was taken, but the priests won't say what.",
+   "names": [
+    "Crown of Sorcery",
+    "Mannfred von Carstein"
+   ],
+   "needs": [
+    "p-mannfred",
+    "e-2522-sylvania-secedes"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Sigmar's Blood The Lore",
+     "ref": "line 229",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2522-volkmar-crusade",
+   "when": {
+    "y": 2522,
+    "part": "late"
+   },
+   "order": 657,
+   "where": {
+    "region": "Sylvania"
+   },
+   "size": 3,
+   "tags": [
+    "crusade",
+    "battle",
+    "undead"
+   ],
+   "what": "Grand Theogonist Volkmar takes a crusade of Sigmar's faithful into Sylvania. It meets Mannfred and his dead in open battle near Swartzhafen and storms Fort Oberstyre, lifting the curse on that fortress.",
+   "say": "They say the Grand Theogonist himself has marched into Sylvania with an army of the faithful to burn out the vampires.",
+   "names": [
+    "Volkmar",
+    "Swartzhafen",
+    "Fort Oberstyre",
+    "Mannfred von Carstein"
+   ],
+   "needs": [
+    "p-volkmar",
+    "e-2522-sylvania-secedes"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Sigmar's Blood The Lore",
+     "ref": "line 870, 1099",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2522-volkmar-taken",
+   "when": {
+    "y": 2522,
+    "part": "late"
+   },
+   "order": 658,
+   "where": {
+    "region": "Sylvania"
+   },
+   "size": 3,
+   "tags": [
+    "battle",
+    "undead"
+   ],
+   "what": "At Castle Sternieste the barrow dead turn the crusade back and Mannfred makes Volkmar his prisoner, keeping him alive because the Grand Theogonist's blood is the last thing his great working lacks.",
+   "say": "They say the crusade in Sylvania came to grief and the Grand Theogonist is lost, dead or worse.",
+   "names": [
+    "Volkmar",
+    "Castle Sternieste",
+    "Mannfred von Carstein"
+   ],
+   "needs": [
+    "p-volkmar",
+    "p-mannfred",
+    "e-2522-volkmar-crusade"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Sigmar's Blood The Lore",
+     "ref": "line 2073, 2233",
+     "tier": 2
+    },
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 3128",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2523-archaon-crowned",
+   "when": {
+    "y": 2523,
+    "part": "early"
+   },
+   "order": 659,
+   "where": {
+    "far": "Northern Wastes"
+   },
+   "size": 4,
+   "tags": [
+    "chaos",
+    "omen"
+   ],
+   "what": "At the top of the world four daemon hosts gather and their masters kneel to Archaon, a mortal the Dark Gods have chosen. Be'lakor sets the Crown of Domination on his head and he is hailed as lord of the End Times.",
+   "say": "Northmen who come south speak of a king of the wastes that even daemons kneel to.",
+   "names": [
+    "Archaon",
+    "Be'lakor",
+    "Crown of Domination"
+   ],
+   "needs": [
+    "p-archaon"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 462, 555",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2523-mannfred-arkhan",
+   "when": {
+    "y": 2523,
+    "season": "autumn"
+   },
+   "order": 660,
+   "where": {
+    "region": "Sylvania"
+   },
+   "size": 2,
+   "tags": [
+    "undead"
+   ],
+   "what": "Mannfred and Arkhan the Black meet alone on the bridge at Valsborg. Their duel of sorcery ends not in a death but in a truce, and the two set to work toward the same end.",
+   "say": "They say two great powers of the dead met on a bridge in Sylvania and did not destroy each other.",
+   "names": [
+    "Mannfred von Carstein",
+    "Arkhan the Black",
+    "Valsborg"
+   ],
+   "needs": [
+    "p-mannfred",
+    "p-arkhan",
+    "e-2522-sylvania-secedes"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 3321",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2523-arkhan-bretonnia",
+   "when": {
+    "y": 2523,
+    "season": "autumn"
+   },
+   "order": 661,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "war"
+   ],
+   "what": "Arkhan's host crosses Bretonnia's plague-struck southern counties, breaks the walls of La Maisontaal Abbey and takes what lies in its vault, then slips away into the mountains when the Wild Hunt of Athel Loren falls on it near Parravon.",
+   "say": "They say a host of the dead crossed the south of Bretonnia and robbed the holy abbey at La Maisontaal.",
+   "names": [
+    "Arkhan the Black",
+    "La Maisontaal",
+    "Parravon"
+   ],
+   "needs": [
+    "p-arkhan"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 4131, 4141, 4150",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2523-lustria-meteors",
+   "when": {
+    "y": 2523,
+    "season": "autumn",
+    "part": "early"
+   },
+   "order": 662,
+   "where": {
+    "far": "Lustria"
+   },
+   "size": 4,
+   "tags": [
+    "skaven",
+    "omen",
+    "war"
+   ],
+   "what": "The skaven Council's grey seers drag Morrslieb toward the world while the slann strain against it. Warpstone falls burn miles of jungle and skaven armies rise from below to attack the lizardmen cities.",
+   "say": "Sailors say fire fell from the green moon onto the far jungles across the ocean.",
+   "names": [
+    "Morrslieb",
+    "Council of Thirteen",
+    "slann"
+   ],
+   "needs": [
+    "p-council-of-thirteen"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 1470, 1530, 1543",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2523-morrslieb-near",
+   "when": {
+    "y": 2523,
+    "season": "autumn"
+   },
+   "order": 663,
+   "where": {
+    "sky": true
+   },
+   "size": 5,
+   "tags": [
+    "omen",
+    "skaven"
+   ],
+   "what": "Morrslieb is hauled nearer the world than ever before. Its pull stirs tides, earth and every foul thing; the volcano Karag Dron erupts and the Worlds Edge Mountains shake.",
+   "say": "The green moon hangs bigger than anyone has ever seen it. The old folk say nothing good comes of that.",
+   "names": [
+    "Morrslieb",
+    "Karag Dron"
+   ],
+   "needs": [
+    "p-council-of-thirteen",
+    "e-2523-lustria-meteors"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 6373, 6379",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-heldenhame",
+   "when": {
+    "y": 2524,
+    "season": "spring"
+   },
+   "order": 664,
+   "where": {
+    "region": "Talabecland"
+   },
+   "size": 3,
+   "tags": [
+    "siege",
+    "undead"
+   ],
+   "what": "Arkhan's engines and climbing skeletons break the western wall of Heldenhame Keep, home of the Knights of Sigmar's Blood, who ride out against the dead.",
+   "say": "They say the dead have stormed the walls of Heldenhame Keep in Talabecland.",
+   "names": [
+    "Arkhan the Black",
+    "Heldenhame",
+    "Knights of Sigmar's Blood"
+   ],
+   "needs": [
+    "p-arkhan"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 6845",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-auric-bastion",
+   "when": {
+    "y": 2524,
+    "season": "summer"
+   },
+   "order": 665,
+   "where": {
+    "region": "Hochland"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "magic"
+   ],
+   "what": "With Kislev overrun, Balthasar Gelt, the colleges of magic and the priests of Sigmar raise the Auric Bastion, a vast wall of stone and faith along the Empire's northern border that needs no garrison to hold it.",
+   "say": "They say the wizards have raised a wall across the whole north to keep the northmen out.",
+   "names": [
+    "Auric Bastion",
+    "Balthasar Gelt"
+   ],
+   "needs": [
+    "p-gelt",
+    "e-2524-erengrad"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 13582",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-nagash-returns",
+   "when": {
+    "y": 2524,
+    "season": "autumn",
+    "part": "late"
+   },
+   "order": 666,
+   "where": {
+    "region": "Sylvania"
+   },
+   "size": 5,
+   "tags": [
+    "undead",
+    "omen",
+    "magic"
+   ],
+   "what": "At the Nine Daemons on Geheimnisnacht, Arkhan bleeds the Everchild Aliathra into a cauldron and Volkmar is consumed in the working. Nagash rises from it, reborn, though far short of his old might.",
+   "say": "They say something terrible woke in Sylvania on the night of mysteries. Graves stirred as far as anyone can ride.",
+   "signs": "Sylvania lies under unnatural dark, and for one autumn night the world falls strangely still.",
+   "names": [
+    "Nagash",
+    "Arkhan the Black",
+    "Aliathra",
+    "Volkmar",
+    "Nine Daemons"
+   ],
+   "needs": [
+    "p-arkhan",
+    "p-aliathra",
+    "e-2522-volkmar-taken"
+   ],
+   "ends": [
+    "p-aliathra",
+    "p-volkmar"
+   ],
+   "state": {
+    "tag": "occupied",
+    "region": "Sylvania",
+    "days": 1500
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 9759, 9904, 11987",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-shyish-torn",
+   "when": {
+    "y": 2524,
+    "season": "autumn",
+    "part": "late"
+   },
+   "order": 667,
+   "where": {
+    "sky": true
+   },
+   "size": 5,
+   "tags": [
+    "undead",
+    "magic"
+   ],
+   "what": "Nagash rips the Wind of Death out of the Great Vortex. The pulse runs through every land; the dead rise far and wide, even along the Auric Bastion.",
+   "say": "Every graveyard in the land stirred at once, they say. Priests of Morr are run off their feet.",
+   "names": [
+    "Nagash",
+    "Shyish",
+    "Great Vortex"
+   ],
+   "needs": [
+    "p-nagash",
+    "e-2524-nagash-returns"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 10003, 13863",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-mortarchs",
+   "when": {
+    "y": 2524,
+    "season": "autumn",
+    "part": "late"
+   },
+   "order": 668,
+   "where": {
+    "region": "Sylvania"
+   },
+   "size": 4,
+   "tags": [
+    "undead"
+   ],
+   "what": "Nagash calls his old servants to him. Arkhan, Neferata and Krell come as Mortarchs, and he brings Vlad von Carstein back into being, promising him his lost bride as the price of service.",
+   "say": "They say the old vampire counts walk again, Vlad among them.",
+   "names": [
+    "Nagash",
+    "Neferata",
+    "Krell",
+    "Vlad von Carstein",
+    "Mortarchs"
+   ],
+   "needs": [
+    "p-nagash",
+    "e-2524-nagash-returns"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 10276, 10335",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-alderfen",
+   "when": {
+    "y": 2524,
+    "season": "autumn",
+    "part": "late"
+   },
+   "order": 669,
+   "where": {
+    "region": "Ostermark"
+   },
+   "size": 3,
+   "tags": [
+    "battle",
+    "chaos"
+   ],
+   "what": "The ritual circle at Alderfen is silenced and its stretch of the Auric Bastion falls. Count Wolfram Hertwig of Ostermark dies in the breach; a Reikland smith named Valten rallies the line until Gelt rebuilds the wall.",
+   "say": "They say the great wall broke at Alderfen and Ostermark's Count is dead, but a blacksmith with a hammer held the gap.",
+   "names": [
+    "Alderfen",
+    "Wolfram Hertwig",
+    "Valten",
+    "Balthasar Gelt"
+   ],
+   "needs": [
+    "e-2524-auric-bastion"
+   ],
+   "state": {
+    "tag": "war",
+    "region": "Ostermark",
+    "days": 90
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 13938, 14402, 14504, 14976",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-bastion-fails",
+   "when": {
+    "y": 2524,
+    "season": "winter"
+   },
+   "order": 670,
+   "where": {
+    "region": "Ostermark"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "chaos",
+    "unrest"
+   ],
+   "what": "Gelt falls from favour; Gregor Martak takes his place and the Church of Sigmar stops paying for the wall. Without the priests' faith the Bastion no longer bars daemons, and a league of it falls at Alderfen.",
+   "say": "They say the wizard of the wall has been disgraced and the wall is failing. The northmen are coming through.",
+   "names": [
+    "Balthasar Gelt",
+    "Gregor Martak",
+    "Auric Bastion",
+    "Alderfen"
+   ],
+   "needs": [
+    "e-2524-auric-bastion",
+    "e-2524-alderfen"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 16893, 16937, 16965, 16978",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-heffengen",
+   "when": {
+    "y": 2524,
+    "season": "winter"
+   },
+   "order": 671,
+   "where": {
+    "region": "Ostermark"
+   },
+   "size": 4,
+   "tags": [
+    "battle",
+    "chaos"
+   ],
+   "what": "Outside Heffengen the Emperor's army meets the horde. Vlad's dead join the fight, but Walach Harkon, now sworn to Chaos, strikes Karl Franz from his griffon and the army breaks. The Emperor escapes, wounded and hidden.",
+   "say": "They say the Emperor fell at Heffengen and his army ran. Some swear he is dead.",
+   "names": [
+    "Heffengen",
+    "Karl Franz",
+    "Walach Harkon",
+    "Vlad von Carstein"
+   ],
+   "needs": [
+    "p-karl-franz",
+    "e-2524-bastion-fails"
+   ],
+   "state": {
+    "tag": "war",
+    "region": "Ostermark",
+    "days": 120
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 17224, 17841, 18347, 18479, 18569",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-belegar-falls",
+   "when": {
+    "y": 2524,
+    "season": "autumn"
+   },
+   "order": 672,
+   "where": {
+    "name": "Karak Eight Peaks"
+   },
+   "size": 3,
+   "tags": [
+    "skaven",
+    "dwarfs",
+    "siege"
+   ],
+   "what": "Queek Headtaker kills King Belegar in single combat after the last defenders of the Hall of Pillared Iron fall, and the dwarfs' hold in Karak Eight Peaks is lost.",
+   "say": "Dwarfs on the roads say the king of the Eight Peaks is dead and his halls belong to the rats.",
+   "names": [
+    "Queek Headtaker",
+    "Belegar",
+    "Karak Eight Peaks"
+   ],
+   "needs": [
+    "p-queek",
+    "e-2523-karak-eight-peaks"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 11829",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-karak-azul",
+   "when": {
+    "y": 2524,
+    "season": "autumn"
+   },
+   "order": 673,
+   "where": {
+    "name": "Karak Azul"
+   },
+   "size": 3,
+   "tags": [
+    "skaven",
+    "dwarfs",
+    "undead"
+   ],
+   "what": "King Kazador of Karak Azul and his runesmith Thorek Ironbrow are slain (the books differ on where and by whose hand), and without them the skaven overrun Karak Azul and sack its great ironworks.",
+   "say": "They say Karak Azul has fallen and its king is dead.",
+   "names": [
+    "Kazador",
+    "Thorek Ironbrow",
+    "Karak Azul"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 9356, 9416",
+     "tier": 2
+    },
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 13368",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-barak-varr",
+   "when": {
+    "y": 2524,
+    "season": "winter"
+   },
+   "order": 674,
+   "where": {
+    "name": "Barak Varr"
+   },
+   "size": 3,
+   "tags": [
+    "skaven",
+    "dwarfs"
+   ],
+   "what": "The dwarf fleet is badly beaten defending Barak Varr, and the great sea-hold is left burning.",
+   "say": "They say the dwarfs' sea fortress at Barak Varr is burning.",
+   "names": [
+    "Barak Varr"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 11889",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-khemri-falls",
+   "when": {
+    "y": 2525,
+    "season": "summer"
+   },
+   "order": 675,
+   "where": {
+    "far": "Nehekhara",
+    "name": "Khemri"
+   },
+   "size": 4,
+   "tags": [
+    "undead",
+    "war"
+   ],
+   "what": "Nagash comes back to the Land of the Dead, tears Settra apart before Khemri and brings the city down alone. The other great cities of Nehekhara kneel to him or are crushed.",
+   "say": "Merchants from the south say the dead kings of the desert have a new master.",
+   "names": [
+    "Nagash",
+    "Settra",
+    "Khemri"
+   ],
+   "needs": [
+    "p-nagash",
+    "e-2524-nagash-returns"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 26113, 26155, 26220",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-dead-march-north",
+   "when": {
+    "y": 2525,
+    "season": "autumn"
+   },
+   "order": 676,
+   "where": {
+    "far": "Nehekhara"
+   },
+   "size": 4,
+   "tags": [
+    "undead",
+    "war"
+   ],
+   "what": "A host of the dead larger than any before it leaves Nehekhara and marches north toward Sylvania.",
+   "say": "They say an army of the dead without end is coming up out of the south.",
+   "names": [
+    "Nagash"
+   ],
+   "needs": [
+    "p-nagash",
+    "e-2525-khemri-falls"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "line 26249",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-glottkin-chosen",
+   "when": {
+    "y": 2525,
+    "season": "spring"
+   },
+   "order": 677,
+   "where": {
+    "far": "Northern Wastes"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "plague"
+   ],
+   "what": "Ku'gath brings Archaon three plague jars from Nurgle. At Dead Man's Shrine the tribes stop fighting at his word, and the Glottkin brothers are given command of a three-pronged attack on the Empire.",
+   "say": "Norscan prisoners boast of three brothers blessed by the plague god, coming south.",
+   "names": [
+    "Archaon",
+    "Glottkin",
+    "Ku'gath Plaguefather",
+    "Dead Man's Shrine"
+   ],
+   "needs": [
+    "p-archaon",
+    "p-glottkin",
+    "e-2523-archaon-crowned"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 513, 682",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-marienburg-falls",
+   "when": {
+    "y": 2525,
+    "season": "spring"
+   },
+   "order": 678,
+   "where": {
+    "name": "Marienburg"
+   },
+   "size": 4,
+   "tags": [
+    "chaos",
+    "plague",
+    "siege"
+   ],
+   "what": "The Glottkin's plague fleet cracks Marienburg's sea wall with grave-moss, the hired companies flee the sickness, and the city falls in one day. The Glottkin hold the port; a Reikland relief force arrives too late.",
+   "say": "They say Marienburg fell in a single day to a fleet of plague ships from the north.",
+   "names": [
+    "Glottkin",
+    "Marienburg"
+   ],
+   "needs": [
+    "p-glottkin",
+    "e-2525-glottkin-chosen"
+   ],
+   "state": {
+    "tag": "occupied",
+    "region": "Wasteland",
+    "days": 700
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 1142, 1404, 2309, 2483",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-grave-moss",
+   "when": {
+    "y": 2525,
+    "season": "summer"
+   },
+   "order": 679,
+   "where": {
+    "region": "Reikland"
+   },
+   "size": 3,
+   "tags": [
+    "plague"
+   ],
+   "what": "Grave-moss chokes the Reik and the Talabec. Blood-cough and lungblight spread in Altdorf; districts are shut, riots are put down by the Reiksmarshal, and those who drink river water rot within days.",
+   "say": "Don't drink from the river, they say. There's a green moss on it and folk in Altdorf are coughing blood.",
+   "names": [
+    "grave-moss",
+    "Altdorf",
+    "Kurt Helborg"
+   ],
+   "needs": [
+    "e-2525-marienburg-falls"
+   ],
+   "state": {
+    "tag": "plague",
+    "region": "Reikland",
+    "days": 150
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 2938, 2952, 4776",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-louen-marches",
+   "when": {
+    "y": 2525,
+    "season": "summer"
+   },
+   "order": 680,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 4,
+   "tags": [
+    "war"
+   ],
+   "what": "King Louen Leoncoeur answers the Reiksmarshal's plea and leads Bretonnia's knights out to relieve Altdorf.",
+   "say": "They say the Bretonnian king rides to help the Empire with all his knights.",
+   "names": [
+    "Louen Leoncoeur",
+    "Kurt Helborg"
+   ],
+   "needs": [
+    "p-louen"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 4905",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-herdstones",
+   "when": {
+    "y": 2525,
+    "season": "summer",
+    "part": "mid"
+   },
+   "order": 681,
+   "where": {
+    "region": "Drakwald"
+   },
+   "size": 3,
+   "tags": [
+    "beastmen",
+    "chaos"
+   ],
+   "what": "At midsummer the beast-shaman called the Harbinger works a rite in a Drakwald clearing. Its herdstone bursts, and more than a hundred herdstones rise across the forests.",
+   "say": "Woodsmen say new standing stones have sprung up all over the forest overnight.",
+   "names": [
+    "the Harbinger",
+    "Drakwald"
+   ],
+   "state": {
+    "tag": "war",
+    "region": "Drakwald",
+    "days": 120
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 4924",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-talabheim-plague",
+   "when": {
+    "y": 2525,
+    "season": "autumn",
+    "part": "early"
+   },
+   "order": 682,
+   "where": {
+    "name": "Talabheim"
+   },
+   "size": 3,
+   "tags": [
+    "plague",
+    "daemons",
+    "battle"
+   ],
+   "what": "Orghotts pours a plague jar onto a pyre outside Talabheim and it rains pus and tainted blood on the city. Its army marches out to meet a daemon host and is routed; survivors and refugees flee down the Talabec toward Altdorf.",
+   "say": "They say a sickness fell on Talabheim like rain, and its army broke. The roads west are full of refugees.",
+   "names": [
+    "Orghotts Daemonspew",
+    "Epidemius",
+    "Talabheim"
+   ],
+   "needs": [
+    "e-2525-orghotts-daemonspew"
+   ],
+   "state": {
+    "tag": "plague",
+    "region": "Talabecland",
+    "days": 90
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 5224, 5583, 5918",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-carroburg-burns",
+   "when": {
+    "y": 2525,
+    "season": "autumn"
+   },
+   "order": 683,
+   "where": {
+    "name": "Carroburg"
+   },
+   "size": 3,
+   "tags": [
+    "siege",
+    "chaos"
+   ],
+   "what": "Carroburg, which held out for months, is overrun and burned. Norscan tribes march on up the Reik toward Altdorf over the grave-moss.",
+   "say": "They say Carroburg has fallen and burned. The northmen are walking on the river toward Altdorf.",
+   "names": [
+    "Carroburg"
+   ],
+   "needs": [
+    "e-2525-marienburg-falls"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 5949",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-altdorf-siege",
+   "when": {
+    "y": 2525,
+    "season": "autumn",
+    "part": "late"
+   },
+   "order": 684,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 4,
+   "tags": [
+    "siege",
+    "chaos",
+    "daemons"
+   ],
+   "what": "On Geheimnisnacht the hosts of the Glottkin, Gutrot Spume, Orghotts and Epidemius, with the Drakwald beastmen, assault Altdorf while a great summoning rips the sky open. The Reiksmarshal names Vlad von Carstein an Elector Count to save the city.",
+   "say": "They say Altdorf is besieged by three armies and the sky above it has torn open.",
+   "signs": "A green fog lies on Altdorf each night, and the twin-tailed comet burns over the city.",
+   "names": [
+    "Altdorf",
+    "Glottkin",
+    "Gutrot Spume",
+    "Vlad von Carstein",
+    "Kurt Helborg"
+   ],
+   "needs": [
+    "p-glottkin",
+    "e-2525-marienburg-falls"
+   ],
+   "state": {
+    "tag": "war",
+    "region": "Reikland",
+    "days": 60
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 6411, 6828, 7044, 7726",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-louen-slain",
+   "when": {
+    "y": 2525,
+    "season": "autumn",
+    "part": "late"
+   },
+   "order": 685,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 4,
+   "tags": [
+    "battle",
+    "daemons"
+   ],
+   "what": "In the Temple of Shallya Louen Leoncoeur wounds the greater daemon Ku'gath but is blinded by Festus the Leechlord, who cuts his throat. Vlad then destroys Festus.",
+   "say": "They say the King of Bretonnia died fighting in Altdorf.",
+   "names": [
+    "Louen Leoncoeur",
+    "Festus",
+    "Ku'gath Plaguefather",
+    "Vlad von Carstein"
+   ],
+   "needs": [
+    "p-louen",
+    "e-2525-louen-marches",
+    "e-2525-altdorf-siege"
+   ],
+   "ends": [
+    "p-louen"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 8738, 8782, 8871",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-emperor-returns",
+   "when": {
+    "y": 2525,
+    "season": "autumn",
+    "part": "late"
+   },
+   "order": 686,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 4,
+   "tags": [
+    "battle",
+    "omen"
+   ],
+   "what": "Karl Franz, found by Gregor Martak, flies back to Altdorf at the last. Otto Glott kills him with a stolen runefang, then a twin-tailed force from the sky fills his body; he rises in golden light and the Glottkin are hurled back.",
+   "say": "They say the Emperor came back to Altdorf, died, and rose again shining like the god himself.",
+   "names": [
+    "Karl Franz",
+    "Gregor Martak",
+    "Otto Glott",
+    "Kurt Helborg"
+   ],
+   "needs": [
+    "p-karl-franz",
+    "e-2524-heffengen",
+    "e-2525-altdorf-siege"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 9164, 10091, 10101",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-taint-cleansed",
+   "when": {
+    "y": 2525,
+    "season": "winter"
+   },
+   "order": 687,
+   "where": {
+    "region": "the Empire"
+   },
+   "size": 3,
+   "tags": [
+    "omen"
+   ],
+   "what": "Nurgle's hosts pull back into the forests, and white fire runs along every river and stream in the Empire, burning out the taint. The fevers vanish farm by farm and the rivers run clear.",
+   "say": "They say the rivers burned white one morning and the sickness has gone. A miracle of Sigmar, the priests say.",
+   "names": [
+    "Gutrot Spume",
+    "Orghotts Daemonspew"
+   ],
+   "needs": [
+    "e-2525-emperor-returns"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 10185, 10203",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-armada",
+   "when": {
+    "y": 2525,
+    "season": "winter"
+   },
+   "order": 688,
+   "where": {
+    "region": "Sea of Claws"
+   },
+   "size": 3,
+   "tags": [
+    "chaos",
+    "war"
+   ],
+   "what": "A huge fleet of wolf ships bearing the Three-Eyed King's sign is sighted in the Sea of Claws: Archaon's own legions are moving.",
+   "say": "Fishermen say the Sea of Claws is black with northern ships.",
+   "names": [
+    "Archaon"
+   ],
+   "needs": [
+    "p-archaon",
+    "e-2523-archaon-crowned"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "line 10272",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-nuln-falls",
+   "when": {
+    "y": 2525,
+    "season": "spring"
+   },
+   "order": 689,
+   "where": {
+    "name": "Nuln"
+   },
+   "size": 4,
+   "tags": [
+    "skaven",
+    "siege"
+   ],
+   "what": "Skaven boil up across Nuln at dusk; drill-bombs sink the southside foundries and a Verminlord's plague storm breaks the last line. By dawn the ratmen hold the city and Countess Emmanuelle leads the survivors east.",
+   "say": "They say Nuln fell in a single night to rat-men from under the streets. The Countess fled with what folk she could save.",
+   "names": [
+    "Thanquol",
+    "Skreech Verminking",
+    "Emmanuelle von Liebwitz",
+    "Nuln"
+   ],
+   "needs": [
+    "p-thanquol",
+    "p-council-of-thirteen"
+   ],
+   "state": {
+    "tag": "occupied",
+    "region": "Wissenland",
+    "days": 900
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 13145, 13394, 14601, 14642, 14669",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-malekith-phoenix-king",
+   "when": {
+    "y": 2525,
+    "season": "spring"
+   },
+   "order": 690,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Lothern"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "war"
+   ],
+   "what": "Malekith walks through the sacred flame of Asuryan and lives. Backed by Imrik and Teclis, he takes the throne at Lothern as Phoenix King, while Tyrion, now bearing the Widowmaker, makes war on him.",
+   "say": "Elf sailors are tight-lipped, but it seems their island is at war with itself.",
+   "names": [
+    "Malekith",
+    "Teclis",
+    "Imrik",
+    "Tyrion"
+   ],
+   "needs": [
+    "p-malekith"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume III Khaine The Lore",
+     "ref": "line 7990, 8418",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-vortex-unbound",
+   "when": {
+    "y": 2525,
+    "season": "winter"
+   },
+   "order": 691,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 5,
+   "tags": [
+    "magic",
+    "elves",
+    "omen"
+   ],
+   "what": "On the Isle of the Dead Malekith and Teclis unbind the Great Vortex. Tyrion dies in the fighting there, and the winds of magic tear free; Azyr comes to ground somewhere in the Empire.",
+   "say": "Wizards are frightened: they say the winds of magic have gone wild.",
+   "names": [
+    "Great Vortex",
+    "Malekith",
+    "Teclis",
+    "Tyrion"
+   ],
+   "needs": [
+    "p-malekith",
+    "p-great-vortex"
+   ],
+   "ends": [
+    "p-great-vortex"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume III Khaine The Lore",
+     "ref": "line 11708, 13481, 13549",
+     "tier": 2
+    },
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 14863",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-ulthuan-sinks",
+   "when": {
+    "y": 2525,
+    "season": "winter"
+   },
+   "order": 692,
+   "where": {
+    "far": "Ulthuan"
+   },
+   "size": 5,
+   "tags": [
+    "elves",
+    "omen"
+   ],
+   "what": "With the vortex gone, Ulthuan slides beneath the sea. Alarielle's spellweavers open the worldroots and thousands of elves flee to Athel Loren; many more are lost.",
+   "say": "They say the elves' island has sunk into the sea. Nobody believes it.",
+   "names": [
+    "Ulthuan",
+    "Alarielle",
+    "Athel Loren"
+   ],
+   "needs": [
+    "e-2525-vortex-unbound"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume III Khaine The Lore",
+     "ref": "line 13955",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2526-moon-shattered",
+   "when": {
+    "y": 2526,
+    "season": "summer"
+   },
+   "order": 693,
+   "where": {
+    "sky": true
+   },
+   "size": 5,
+   "tags": [
+    "skaven",
+    "omen"
+   ],
+   "what": "In Skavenblight Clan Skryre fires the Morskittar Engine. Its beam breaks Morrslieb apart, and burning pieces of the moon rain on Lustria and the seas around it.",
+   "say": "Everyone saw it: the green moon broke in the sky and fire fell far to the west.",
+   "names": [
+    "Morrslieb",
+    "Morskittar Engine",
+    "Clan Skryre"
+   ],
+   "needs": [
+    "p-council-of-thirteen",
+    "e-2523-morrslieb-near"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 16494, 16702, 17199",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2526-slann-exodus",
+   "when": {
+    "y": 2526,
+    "season": "summer"
+   },
+   "order": 694,
+   "where": {
+    "far": "Lustria"
+   },
+   "size": 4,
+   "tags": [
+    "lizardmen",
+    "omen"
+   ],
+   "what": "The surviving slann begin their Exodus; temple-pyramids lift into the clouds. Mazdamundi dies on the stairs of Itza after holding back the falling moon, and Kroak shields the land from the worst.",
+   "say": "Sailors swear they saw stone temples flying over the western sea.",
+   "names": [
+    "Mazdamundi",
+    "Kroak",
+    "Itza"
+   ],
+   "needs": [
+    "e-2526-moon-shattered"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 17070, 17190, 17217",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2526-karaz-a-karak",
+   "when": {
+    "y": 2526,
+    "season": "summer"
+   },
+   "order": 695,
+   "where": {
+    "name": "Karaz-a-Karak"
+   },
+   "size": 3,
+   "tags": [
+    "skaven",
+    "dwarfs",
+    "battle"
+   ],
+   "what": "The greatest skaven assault yet comes through the Silver Road Pass. Thorgrim Grudgebearer marches out, crushes Queek Headtaker's throat in single combat, and the ratmen break and flee.",
+   "say": "Dwarfs say the High King beat the rats at his own gates and killed their champion with his bare hands.",
+   "names": [
+    "Thorgrim Grudgebearer",
+    "Queek Headtaker",
+    "Silver Road Pass"
+   ],
+   "needs": [
+    "p-thorgrim",
+    "p-queek"
+   ],
+   "ends": [
+    "p-queek"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 21618, 21851, 22627, 22661",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2526-thorgrim-slain",
+   "when": {
+    "y": 2526,
+    "season": "summer"
+   },
+   "order": 696,
+   "where": {
+    "name": "Karaz-a-Karak"
+   },
+   "size": 4,
+   "tags": [
+    "skaven",
+    "dwarfs"
+   ],
+   "what": "On the peak of Karaz-a-Karak the assassin Snikch drives three warpforged blades into Thorgrim's back. The High King dies, and the Wind of Metal, Chamon, is left without a master.",
+   "say": "They say the High King of the dwarfs is dead, stabbed in the back.",
+   "names": [
+    "Thorgrim Grudgebearer",
+    "Deathmaster Snikch"
+   ],
+   "needs": [
+    "p-thorgrim",
+    "e-2526-karaz-a-karak"
+   ],
+   "ends": [
+    "p-thorgrim"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 22822",
+     "tier": 2
+    },
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "line 175",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2527-altdorf-falls",
+   "when": {
+    "y": 2527,
+    "season": "summer"
+   },
+   "order": 697,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 4,
+   "tags": [
+    "skaven",
+    "siege"
+   ],
+   "what": "After a long siege Altdorf falls to the skaven and is left a burned shell. Valten and Gregor Martak draw the ratmen off north while Karl Franz breaks out with his cavalry for Averheim.",
+   "say": "They say Altdorf has fallen to the rats and the Emperor has fled south.",
+   "names": [
+    "Altdorf",
+    "Valten",
+    "Gregor Martak",
+    "Karl Franz"
+   ],
+   "needs": [
+    "e-2525-emperor-returns",
+    "p-council-of-thirteen"
+   ],
+   "state": {
+    "tag": "occupied",
+    "region": "Reikland",
+    "days": 600
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 17608, 17729",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2527-skaven-pledge",
+   "when": {
+    "y": 2527,
+    "season": "summer"
+   },
+   "order": 698,
+   "where": {
+    "region": "Kislev"
+   },
+   "size": 3,
+   "tags": [
+    "skaven",
+    "chaos"
+   ],
+   "what": "Grey Seer Thanquol and the Verminlord Verminking pledge the skaven to Archaon on the road to Middenheim, and he accepts.",
+   "say": "Nobody outside the camps hears of this.",
+   "names": [
+    "Thanquol",
+    "Archaon"
+   ],
+   "needs": [
+    "p-thanquol",
+    "p-archaon",
+    "e-2527-straits-kislev"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 17553",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2527-todbringer-khazrak",
+   "when": {
+    "y": 2527,
+    "season": "autumn"
+   },
+   "order": 622,
+   "where": {
+    "region": "Drakwald"
+   },
+   "size": 3,
+   "tags": [
+    "beastmen",
+    "battle"
+   ],
+   "what": "Boris Todbringer hunts Khazrak One-Eye into the Drakwald and is trapped on a narrow track by a horde of beastmen. Both die: the Graf is torn apart, but his old foe lies dead behind him.",
+   "say": "They say the Graf of Middenheim is dead in the forest, and the one-eyed beast-lord with him.",
+   "names": [
+    "Boris Todbringer",
+    "Khazrak One-Eye",
+    "Drakwald"
+   ],
+   "needs": [
+    "p-boris-todbringer",
+    "p-khazrak"
+   ],
+   "ends": [
+    "p-boris-todbringer",
+    "p-khazrak"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 18339",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2527-middenheim-falls",
+   "when": {
+    "y": 2527,
+    "season": "autumn"
+   },
+   "order": 700,
+   "where": {
+    "name": "Middenheim"
+   },
+   "size": 4,
+   "tags": [
+    "chaos",
+    "siege",
+    "skaven"
+   ],
+   "what": "Archaon's horde rings Middenheim. Martak calls Ulric's last power down in a blizzard, but a Verminlord beheads Valten and Archaon kills Martak on the temple steps, and the City of the White Wolf falls.",
+   "say": "They say Middenheim has fallen to the northmen. The Herald of Sigmar is dead.",
+   "names": [
+    "Archaon",
+    "Valten",
+    "Gregor Martak",
+    "Middenheim"
+   ],
+   "needs": [
+    "p-archaon",
+    "e-2527-straits-kislev"
+   ],
+   "ends": [
+    "p-valten",
+    "p-gregor-martak"
+   ],
+   "state": {
+    "tag": "occupied",
+    "region": "Middenland",
+    "days": 500
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 18373, 19072, 20528, 20575, 20590",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2528-averheim-falls",
+   "when": {
+    "y": 2528,
+    "season": "spring",
+    "part": "late"
+   },
+   "order": 701,
+   "where": {
+    "name": "Averheim"
+   },
+   "size": 4,
+   "tags": [
+    "chaos",
+    "siege",
+    "daemons"
+   ],
+   "what": "Archaon comes to Averheim with the Bloodthirster Ka'Bandha. The walls and the Averburg fall; Archaon breaks the Emperor's power in the streets, and only Gelt's wall of molten metal lets Karl Franz and the survivors escape as the city burns.",
+   "say": "They say Averheim burned and the Emperor barely got out alive. There is no great city left.",
+   "names": [
+    "Archaon",
+    "Ka'Bandha",
+    "Karl Franz",
+    "Balthasar Gelt",
+    "Averheim"
+   ],
+   "needs": [
+    "p-archaon",
+    "e-2528-averheim",
+    "e-2527-middenheim-falls"
+   ],
+   "state": {
+    "tag": "ruined",
+    "region": "Averland",
+    "days": 300
+   },
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "line 2415, 2835, 4353, 4497, 4624",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2528-black-pyramid",
+   "when": {
+    "y": 2528,
+    "season": "summer"
+   },
+   "order": 702,
+   "where": {
+    "region": "Sylvania"
+   },
+   "size": 4,
+   "tags": [
+    "undead",
+    "skaven",
+    "daemons"
+   ],
+   "what": "Nurgle's host lays siege to Nagash's Black Pyramid. Ikit Claw's warpbombs wreck the pyramid and cut Nagash off from his store of power; he leaves Neferata ruling Sylvania and marches his dead west toward Athel Loren.",
+   "say": "They say the dead's great black tomb in Sylvania blew apart, and the dead are on the march westward.",
+   "names": [
+    "Nagash",
+    "Ikit Claw",
+    "Neferata",
+    "Black Pyramid"
+   ],
+   "needs": [
+    "p-nagash",
+    "e-2528-nagash"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "line 7626, 9222, 9339, 9470",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2528-incarnates",
+   "when": {
+    "y": 2528,
+    "season": "summer"
+   },
+   "order": 703,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 4,
+   "tags": [
+    "elves",
+    "magic"
+   ],
+   "what": "In Athel Loren a blazing light from the Oak of Ages drives Be'lakor off, and Tyrion returns, reborn as an Incarnate. Survivors of Averheim are taken in as allies.",
+   "say": "Strange word from the forest of the elves: a shining warrior walks there.",
+   "names": [
+    "Tyrion",
+    "Be'lakor",
+    "Oak of Ages",
+    "Incarnates"
+   ],
+   "needs": [
+    "e-2525-ulthuan-sinks",
+    "e-2528-averheim-falls"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "line 12940, 13403",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2528-warp-artefact",
+   "when": {
+    "y": 2528,
+    "season": "summer"
+   },
+   "order": 704,
+   "where": {
+    "name": "Middenheim"
+   },
+   "size": 5,
+   "tags": [
+    "chaos",
+    "magic"
+   ],
+   "what": "Archaon orders a cult sorcerer to wake the warp-artefact found in a great dig beneath Middenheim. It is the heart of his plan: a rift to swallow the world.",
+   "say": "Nobody who has seen the dig under Middenheim has come back to tell of it.",
+   "names": [
+    "Archaon",
+    "Middenheim",
+    "Be'lakor"
+   ],
+   "needs": [
+    "p-archaon",
+    "p-rift-artefact",
+    "e-2527-middenheim-falls"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "line 13169, 14524",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2528-nagash-athel-loren",
+   "when": {
+    "y": 2528,
+    "season": "autumn",
+    "part": "early"
+   },
+   "order": 652,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "elves"
+   ],
+   "what": "A silent army of the dead comes down the mountains into Athel Loren: Nagash has come. He hands the captured Mannfred to the Incarnates as a gift, and they agree to fight beside him.",
+   "say": "They say the dead march with the elves now. The world has gone mad.",
+   "names": [
+    "Nagash",
+    "Mannfred von Carstein",
+    "Incarnates"
+   ],
+   "needs": [
+    "p-nagash",
+    "e-2528-black-pyramid",
+    "e-2528-incarnates"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "line 13529, 13747",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2528-to-middenheim",
+   "when": {
+    "y": 2528,
+    "season": "autumn"
+   },
+   "order": 706,
+   "where": {
+    "name": "Middenheim"
+   },
+   "size": 4,
+   "tags": [
+    "magic",
+    "war"
+   ],
+   "what": "Lileath gives her last spark to Teclis, who flings the Incarnates and their armies to Middenheim in one great spell. It breaks apart mid-cast and scatters them through the ruined city, where they fight their way toward the dig.",
+   "say": "None left in Middenland to carry the news.",
+   "names": [
+    "Teclis",
+    "Lileath",
+    "Incarnates",
+    "Middenheim"
+   ],
+   "needs": [
+    "p-teclis",
+    "e-2528-king-s-glade",
+    "e-2528-warp-artefact"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "line 16531, 16616",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2528-last-duel",
+   "when": {
+    "y": 2528,
+    "season": "autumn"
+   },
+   "order": 707,
+   "where": {
+    "name": "Middenheim"
+   },
+   "size": 5,
+   "tags": [
+    "battle",
+    "chaos"
+   ],
+   "what": "At the chasm's edge Sigmar shatters Archaon's daemon-sword; Archaon falls but climbs back. Mannfred slays Gelt, Teclis burns to ash, Tyrion kills Mannfred, and the rift drains the Incarnates of their power.",
+   "say": "Nobody is left to say it.",
+   "names": [
+    "Archaon",
+    "Sigmar",
+    "Mannfred von Carstein",
+    "Balthasar Gelt",
+    "Teclis",
+    "Tyrion"
+   ],
+   "needs": [
+    "e-2528-middenheim-2",
+    "e-2525-emperor-returns"
+   ],
+   "ends": [
+    "p-mannfred",
+    "p-gelt",
+    "p-teclis"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "line 22906, 23068, 23088, 23297, 23324, 23408, 23466",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2528-end",
+   "when": {
+    "y": 2528,
+    "season": "autumn",
+    "part": "late"
+   },
+   "order": 708,
+   "where": {
+    "sky": true
+   },
+   "size": 5,
+   "tags": [
+    "omen",
+    "end"
+   ],
+   "what": "The rift beneath Middenheim tears loose and devours the mortal world from its heart outward; the polar rifts join it, and Athel Loren is the last thing to go. The world ends.",
+   "say": "Nobody is left to say anything.",
+   "signs": "Livid skies over the whole world, the dead walking, and a black rift widening in the dig beneath Middenheim.",
+   "names": [
+    "Archaon"
+   ],
+   "needs": [
+    "e-2528-warp-artefact",
+    "p-rift-artefact"
+   ],
+   "end": true,
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "line 23329, 23672, 23689",
      "tier": 2
     }
    ]

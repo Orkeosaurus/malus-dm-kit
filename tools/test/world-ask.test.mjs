@@ -177,6 +177,35 @@ test("ask test: a made-up event in the sandbox only, a day ahead and some miles 
   assert.match(W.ask(data, st, cal, D0, ALT, { op: "test", what: "x", in: 0 }, { sandbox: true }).text, /in: 1 to 400 days/);
 });
 
+test("ask test (check 8): a test pillar, test events that need it or end the world; gone, restore, the end once, clear", () => {
+  const data = base([]);
+  const sb = { sandbox: true };
+  let st = W.newWorld({ seed: "x", start: D0 });
+  let r = W.ask(data, st, cal, D0, ALT, { op: "test", pillar: "Testo the made-up" }, sb);
+  assert.match(r.text, /^Added test pillar p-test-1 \(Testo the made-up\)/);
+  r = W.ask(data, r.state, cal, D0, ALT, { op: "test", what: "Testo's raid.", in: 3, needs: ["p-test-1"] }, sb);
+  assert.match(r.text, /^Added test event e-test-1/);
+  assert.match(W.ask(data, r.state, cal, D0, ALT, { op: "test", what: "x", needs: ["p-nobody"] }, sb).text, /needs names p-nobody, not a pillar or test event here\. Nothing was added\./);
+  const g = W.ask(data, r.state, cal, D0, ALT, { op: "gone", what: "Testo the made-up", why: "a test" }, sb);
+  assert.match(g.text, /No longer happens \(1\): e-test-1/);
+  assert.ok(!W.plan(W.withTests(data, g.state), g.state, cal).happens.has("e-test-1"));
+  const back = W.ask(data, g.state, cal, D0, ALT, { op: "restore", what: "p-test-1" }, sb);
+  assert.match(back.text, /Happens again \(1\): e-test-1/);
+  r = W.ask(data, back.state, cal, D0, ALT, { op: "test", what: "the made-up end.", in: 1, at: { sky: true }, end: true }, sb);
+  assert.equal(r.state.tests.at(-1).end, true);
+  const T = W.withTests(data, r.state);
+  const d1 = W.days(T, r.state, cal, D0, D0 + 1, ALT);
+  assert.equal(d1.lines.filter((l) => l.startsWith("World: the world has ended (e-test-2)")).length, 1, d1.lines.join(" | "));
+  const d2 = W.days(T, d1.state, cal, D0 + 1, D0 + 5, ALT);
+  assert.equal(d2.lines.filter((l) => l.includes("has ended")).length, 0, "the end line comes once");
+  assert.match(W.statusText(data, d2.state, cal, D0 + 5, ALT), /^World: the world ended on/);
+  const c = W.ask(data, { ...d2.state, gone: { "p-test-1": D0 } }, cal, D0 + 5, ALT, { op: "test", clear: true }, sb);
+  assert.match(c.text, /^Removed 2 test events and 1 test pillar\.$/);
+  assert.equal(c.state.ended, null);
+  assert.deepEqual(c.state.gone, {});
+  assert.deepEqual(c.state.testPillars, []);
+});
+
 test("ask: an unknown op lists the ops, the chain's among them", () => {
   const st = W.newWorld({ seed: "x", start: D0 });
   assert.match(W.ask(base([]), st, cal, D0, ALT, { op: "zz" }).text, /^world ops: news \{at\?\} \| heard \{ids\} \| history/);

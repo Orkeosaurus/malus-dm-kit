@@ -531,8 +531,9 @@ export function newWorld({ seed, start, version = 1 } = {}) {
 }
 // the timeline with the sandbox's made-up test events (world {op: "test"}) added; they live in the world state only
 export function withTests(data, state) {
-  const t = state?.tests ?? [];
-  return t.length ? { ...data, events: [...(data.events ?? []), ...t] } : data;
+  const t = state?.tests ?? [], tp = state?.testPillars ?? [];
+  if (!t.length && !tp.length) return data;
+  return { ...data, events: [...(data.events ?? []), ...t], pillars: [...(data.pillars ?? []), ...tp] };
 }
 // The party's spot: the middle of the largest group of PCs (points on the world sheet), PCs within `gapMiles` of one
 // another being one group. A tie goes to the group of the first PC in the list.
@@ -781,9 +782,22 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
     if (!ctx.sandbox) return say('Refused: test events go in the sandbox only (this call is in the campaign). Ask the sandbox\'s DM Helper (space: "sandbox").');
     if (args.clear) {
       const n = state.tests.length, gone = new Set(state.tests.map((e) => e.id));
+      const tp = state.testPillars ?? [], np = tp.length;
+      if (Number.isFinite(state.ended) && state.tests.some((e) => e.end)) state.ended = null;   // a test end never stays
       state.tests = [];
-      for (const k of ["done", "told", "heard", "warned"]) state[k] = (state[k] ?? []).filter((id) => !gone.has(id));
-      return say(`Removed ${n} test event${s_(n)}.`);
+      state.testPillars = [];
+      for (const k of ["done", "told", "heard", "warned", "here"]) state[k] = (state[k] ?? []).filter((id) => !gone.has(id));
+      for (const k of ["gone", "averted", "delayed"])
+        for (const id of Object.keys(state[k] ?? {})) if (gone.has(id) || tp.some((p) => p.id === id)) delete state[k][id];
+      return say(`Removed ${n} test event${s_(n)}${np ? ` and ${np} test pillar${s_(np)}` : ""}.`);
+    }
+    if (args.pillar !== undefined) {           // a made-up pillar for check 8: test events can need or end it
+      const name = String(args.pillar ?? "").trim();
+      if (!name) return say("world test pillar needs a name.");
+      state.testPillars = state.testPillars ?? [];
+      const id = `p-test-${state.testPillars.length + 1}`;
+      state.testPillars.push({ id, name, kind: "person", stat: null });
+      return say(`Added test pillar ${id} (${name}). It is the sandbox's alone; world {op: "test", clear: true} removes it.`);
     }
     const k = Number(args.in ?? 1);
     if (!Number.isInteger(k) || k < 1 || k > 400) return say("world test needs in: 1 to 400 days ahead (the day it happens).");
@@ -814,6 +828,15 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
     const e = { id: `e-test-${n}`, when, order: 0, where, size, tags: ["test"],
       what: String(args.what ?? "a made-up test event."), say: String(args.say ?? "word of a made-up test event."),
       ...(args.signs ? { signs: String(args.signs) } : {}), src: [{ book: "Made-up test event", ref: "sandbox", tier: 1 }] };
+    const known = new Set([...(data.pillars ?? []), ...(state.testPillars ?? [])].map((p) => p.id).concat(state.tests.map((t) => t.id)));
+    for (const k of ["needs", "ends"]) {
+      if (args[k] === undefined) continue;
+      const list = (Array.isArray(args[k]) ? args[k] : [args[k]]).map(String);
+      const bad = list.filter((x) => !known.has(x) || (k === "ends" && !/^p-/.test(x)));
+      if (bad.length) return say(`world test: ${k} names ${bad.join(", ")}, not a pillar${k === "needs" ? " or test event" : ""} here. Nothing was added.`);
+      e[k] = list;
+    }
+    if (args.end === true) e.end = true;
     state.tests.push(e);
     return say(`Added test event ${e.id} on ${dateName(cal, d)}${words}, size ${size} (${sizeWords(data, size)}). It is the sandbox's alone; ` +
       'world {op: "test", clear: true} removes every test event.');
