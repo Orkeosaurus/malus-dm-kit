@@ -30,8 +30,11 @@ Orc and Goblin Animosity table (squabbling mid-fight); culture and belief (Gork 
 greenskins and Chaos, name tables, mounts (wolves, boars, spiders, squigs, Mournfang).
 
 ## 4. Nemeses
-Nemesis trait tables (Brutality, Cunning, Ambition) to build a recurring warboss. Famous:
-Skarsnik, Gorfang Rotgut, Sog'Kog (statted; keep big names offstage or distant).
+Every Orc or Goblin leader you name and mean to keep as a foe gets Nemesis Traits when you make
+them: one roll on each of Cunning, Brutality and Ambition, kept secret on their NPC card
+(`digests/tables-index.md`, "Tribes and Tribulations": how to roll, and the three effects: an
+asset, Luck, a week free of Animosity). Famous: Skarsnik and Gorfang Rotgut (the book lists their
+traits), Sog'Kog (statted; keep big names offstage or distant).
 
 ## 5. The tribes (each with disposition, uniform, encounters, NPCs, "Olde Weirde's Incunabulum")
 - **The Cluster-Eye (Forest Goblins, the Drakwald)** - closest to the Reikland. Range from

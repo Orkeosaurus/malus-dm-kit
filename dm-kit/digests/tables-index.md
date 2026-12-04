@@ -58,9 +58,18 @@ A table not in this file is for making characters or belongs to one spell or ite
 - The players set Orcs or Goblins squabbling and the leader fails a Challenging Leadership Test:
   "Orc and Goblin Animosity" (not with clear danger at hand, a Hated or feared character near, or
   a Black Orc leading).
-- An Orc or Goblin boss who will come back: "Orc and Goblin Nemesis Traits - Brutality",
-  "Orc and Goblin Nemesis Traits - Cunning", "Orc and Goblin Nemesis Traits - Ambition", one roll each
-  (`all: true` on "Orc and Goblin Nemesis Traits").
+- Every Orc or Goblin leader you name and mean to keep as a foe (a tribe's chief, warlord or head
+  shaman; not the nameless boss of one fight), when you make them and before the party meets them:
+  "Orc and Goblin Nemesis Traits - Cunning", "Orc and Goblin Nemesis Traits - Brutality",
+  "Orc and Goblin Nemesis Traits - Ambition", one roll each (`all: true` on "Orc and Goblin Nemesis
+  Traits"). Always, not only when you think of it (Dustin, 2026-12-04). The GM's secret: write the
+  three on the leader's NPC card under Secrets and play the tribe by them; the party learns them in
+  play. A leader whose traits the book lists (journal `Orc and Goblin Nemeses`) keeps the book's.
+- The book's three effects of those traits are yours to keep on the card until code keeps them: a
+  Cunning trait gives the leader one asset to use (from the books Dustin owns; a book fight is never
+  changed); an important step towards the Ambition gives one level of Luck (Core p. 140: one Fortune
+  point a session); a satisfying use of the Brutality trait frees his forces from Animosity for a
+  week, so the Animosity table above is not rolled for them until the date you noted.
 
 ## Winds of Magic
 - The party finds a scroll: "Scroll - Lore", then "Scroll - Max CN"; you pick a spell of that
