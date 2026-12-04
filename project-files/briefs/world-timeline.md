@@ -11,7 +11,10 @@ Check Malus line, the sandbox lines); its PC step PASSED 2026-11-27 at 901b69d
 (`node dm-kit/build-test/world-timeline/test-world.mjs`). Build 1 is done. Build 2 (the chain) was built 2026-12-04 in the cloud: the ops gone, avert, delay, restore, who,
 newparty and reset, region states, the end line, the guide part `guide/records/world-chain.md`, and the data's spine
 (24 pillars, 54 new End Times records, links on 21 records already there; check 8 added to the PC test). Its PC step
-PASSED 2026-12-04 at cff41f1 (all checks 1 to 8). Build 2 is done; Build 3 (the novels) is next.
+PASSED 2026-12-04 at cff41f1 (all checks 1 to 8). Build 2 is done. Build 3 (the novels) was built 2026-12-04 in the
+cloud: 298 dated passages found in the novels, 24 kept as tier-3 events after the recheck (most were scenes of a
+novel's plot, not news), one linked into the chain; the `sheet` op (a newssheet handout from the news known at a
+spot, printing only `say`), its bullet in `guide/records/world-news.md`, and check 9 in the PC test.
 
 ## Goal
 
@@ -405,7 +408,8 @@ only model work is making the data, once per build, and its size is reported bef
 - **Fights** follow the standing fight rule; decision 15 only says where a figure's numbers come
   from.
 - **Fresh conversations**: the handover needs nothing new; `status` carries the world line.
-- **Handouts**: newssheets wait for Build 3.
+- **Handouts**: newssheets come from `world {op: "sheet"}` (Build 3): a broadsheet handout printing only what
+  people say, handed over by the DM as any other paper.
 
 ## Out of scope
 

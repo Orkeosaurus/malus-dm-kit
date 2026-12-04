@@ -208,7 +208,7 @@ test("ask test (check 8): a test pillar, test events that need it or end the wor
 
 test("ask: an unknown op lists the ops, the chain's among them", () => {
   const st = W.newWorld({ seed: "x", start: D0 });
-  assert.match(W.ask(base([]), st, cal, D0, ALT, { op: "zz" }).text, /^world ops: news \{at\?\} \| heard \{ids\} \| history/);
+  assert.match(W.ask(base([]), st, cal, D0, ALT, { op: "zz" }).text, /^world ops: news \{at\?\} \| sheet \{at\?, ids\?, max\?, min\?, masthead\?\} \| heard \{ids\} \| history/);
   assert.match(W.ask(base([]), st, cal, D0, ALT, {}).text, /gone \{what, why\} \| avert \{id, why\} \| delay \{id, days, why\} \| restore \{what\} \| who \{name\}/);
 });
 
@@ -321,4 +321,46 @@ test("the party's spot: the middle of the largest group of PCs on the world shee
   assert.equal(W.partySpot([], 0.1965), null);
   // two alone: the first PC's spot (the order the travel state gives)
   assert.deepEqual(W.partySpot([a, c], 0.1965), a);
+});
+
+// ---------- newssheets (world timeline Build 3) ----------
+test("ask sheet: a broadsheet of the news known here, in what people say only, biggest first, size 2 and up", () => {
+  const data = base([
+    ev("e-small", { y: 2512, m: 9, d: 13 }, { name: "Aldorf" }, { size: 1, say: "They say the miller's dog went missing." }),
+    ev("e-war", { y: 2512, m: 9, d: 13 }, { name: "Aldorf" }, { size: 3, say: "They say the count marches north, and the roads are full of soldiers.", what: "SECRET GM TRUTH." }),
+    ev("e-fair", { y: 2512, m: 9, d: 14 }, { name: "Aldorf" }, { size: 2, say: "People say that the autumn fair is cancelled" }),
+  ]);
+  const st = W.newWorld({ seed: "x", start: D0 });
+  const r = W.ask(data, st, cal, D0 + 5, ALT, { op: "sheet", masthead: "The Aldorf Crier" });
+  const lines = r.text.split("\n");
+  assert.match(lines[0], /^A newssheet from the news known here \(2 items: e-war, e-fair\)/);
+  assert.equal(lines[1], "[handout news-2512-9-17]");
+  const end = lines.indexOf("[/handout]");
+  const paper = JSON.parse(lines.slice(2, end).join("\n"));
+  assert.deepEqual(paper, { title: "The Aldorf Crier, 17 Brauzeit 2512", style: "broadsheet", masthead: "The Aldorf Crier",
+    dateline: "17 Brauzeit 2512", headline: "THE COUNT MARCHES NORTH",
+    text: "The count marches north, and the roads are full of soldiers.\n\nThe autumn fair is cancelled." });
+  assert.ok(!r.text.includes("SECRET"), "never the GM truth");
+  assert.equal(lines[end + 1], "> Handout shown to <who>: news-2512-9-17");
+  assert.equal(lines[end + 2], 'Then: > Do: DM Helper world {"op": "heard", "ids": ["e-war","e-fair"]}');
+  assert.deepEqual(r.state, st, "making a sheet changes nothing: heard is the DM's line once it is handed out");
+  // min 1 takes the local news; max cuts; ids picks
+  assert.match(W.ask(data, st, cal, D0 + 5, ALT, { op: "sheet", min: 1 }).text, /\(3 items: e-war, e-fair, e-small\)/);
+  assert.match(W.ask(data, st, cal, D0 + 5, ALT, { op: "sheet", max: 1 }).text, /\(1 item: e-war\)/);
+  assert.match(W.ask(data, st, cal, D0 + 5, ALT, { op: "sheet", ids: ["e-small"] }).text, /\(1 item: e-small\)[\s\S]*"masthead": "The News-Sheet"/);
+});
+
+test("ask sheet: nothing to print, an id not known here, no place", () => {
+  const data = base([ev("e-small", { y: 2512, m: 9, d: 13 }, { name: "Aldorf" }, { size: 1 })]);
+  const st = W.newWorld({ seed: "x", start: D0 });
+  assert.match(W.ask(data, st, cal, D0 + 5, ALT, { op: "sheet" }).text, /^World sheet: no news of size 2 or more has reached here/);
+  assert.match(W.ask(data, st, cal, D0 + 5, ALT, { op: "sheet", ids: "e-nope" }).text, /^World sheet: e-nope is not news known here now/);
+  assert.match(W.ask(data, st, cal, D0 + 5, null, { op: "sheet" }).text, /^World sheet needs the party's place/);
+  assert.match(W.ask(data, st, cal, D0 + 5, null, { op: "sheet", at: "Aldorf", min: 1 }).text, /^A newssheet from the news known at Aldorf \(1 item/);
+});
+
+test("printed says: the 'They say' is dropped and the sentence closed", () => {
+  assert.equal(W.printedSay("They say the bridge fell"), "The bridge fell.");
+  assert.equal(W.printedSay("people say that grain is dear!"), "Grain is dear!");
+  assert.equal(W.printedSay("A comet was seen."), "A comet was seen.");
 });

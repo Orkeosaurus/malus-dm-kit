@@ -12,10 +12,10 @@ Build 1; brief project-files/briefs/world-timeline.md, section 2 "Making the dat
              size, tags, what, say, signs, names, adventure, storm, fated}, and an optional where (a spot
              given outright, as for the Lexicanum gap records: tier 4, no book text, order 10000+)
   --fixes    the recheck's changes: a .json {id: {...}} or a .py that fills a dict F. A change is any
-             record field to replace, plus "where" (the spot, overriding the gazetteer), "drop" (a
+             record field to replace (needs too: a link into the chain), plus "where" (the spot, overriding the gazetteer), "drop" (a
              reason) and "merge" (the id of the record this one joins as another source)
   --places   the gazetteer: places, regions, far lands (ours, rough; copied into the output)
-  --add      keep the events already in --out and add the new ones (Builds 2 and 3)
+  --add      keep the events and pillars already in --out and add the new ones (Builds 2 and 3)
   --check    write nothing: report what would stop the build, and the counts
 
 The build stops (exit 1) on a record whose spot it cannot place, on a field over its length, and on
@@ -254,10 +254,11 @@ def main(argv=None):
         joined[t].append(r)
         del by[i]
 
-    events, seen_ids = [], set()
+    events, seen_ids, pillars = [], set(), []
     if a.add and os.path.exists(a.out):
         old = read_json(a.out)
         events = old.get("events", [])
+        pillars = old.get("pillars", [])               # Build 2's chain: kept as it is
         seen_ids = {e["id"] for e in events}
     have_src = {(s["book"], s["ref"], json.dumps(e["when"], sort_keys=True)) for e in events for s in e.get("src", [])}
 
@@ -302,6 +303,8 @@ def main(argv=None):
             e["names"] = list(r["names"])
         if r.get("fated"):
             e["fated"] = True
+        if r.get("needs"):                             # a link into the chain, given by the recheck (Build 3)
+            e["needs"] = list(r["needs"])
         e["adventure"] = r.get("adventure") or None
         e["src"] = src
         if also:
@@ -377,7 +380,9 @@ def main(argv=None):
                   "news comes, signs what could be seen beforehand where the book gives it. src names the book and page; also "
                   "holds another source's different date. size, reach, far, regions, places and say are ours, never the books'. "
                   "An event with adventure waits for the party. Made by tools/timeline/build-timeline.py; checked by "
-                  "tools/timeline/lint.mjs. GM material: never shown to players as it stands."),
+                  "tools/timeline/lint.mjs. GM material: never shown to players as it stands. Build 2 (the chain): pillars are the "
+                  "people, things and forces the books say events depend on; needs, any and ends are links the books make plain, "
+                  "each checked against its source; state durations and the one end record's place in the chain are ours."),
         "version": 1,
         "calendar": {"seasons": {"spring": "Mitterfruhl", "summer": "Sonnstill", "autumn": "Mittherbst", "winter": "Mondstille"},
                      "months": CALENDAR},
@@ -387,7 +392,7 @@ def main(argv=None):
                 for k, v in g["far"].items()},
         "regions": g["regions"],
         "places": g["places"],
-        "pillars": [],
+        "pillars": pillars,
         "events": sorted(events + new, key=lambda e: (e["when"]["y"], e["order"])),
     }
     with open(a.out, "w", encoding="utf-8", newline="\n") as fh:

@@ -8345,6 +8345,156 @@
    ]
   },
   {
+   "id": "e-1111-altdorf",
+   "when": {
+    "y": 1111,
+    "m": 10
+   },
+   "order": 63,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 2,
+   "tags": [
+    "famine",
+    "politics"
+   ],
+   "what": "Little grain came down the Reik from the east; lords of the river towns complained to the Emperor, and talk grew of failed harvests in Stirland and Sylvania.",
+   "say": "Bread is dear because the eastern harvests failed, or because the eastern lords are hoarding; take your pick.",
+   "names": [
+    "Altdorf",
+    "Pfeildorf",
+    "Wissenburg",
+    "Stirland",
+    "Sylvania"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "C L Werner Dead Winter The Black Plague Book 1",
+     "ref": "line 1284",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1111-altdorf-2",
+   "when": {
+    "y": 1111,
+    "m": 12
+   },
+   "order": 80,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 2,
+   "tags": [
+    "law",
+    "death"
+   ],
+   "what": "Altdorf put to death the Grand Master of the Reiksknecht in public, before a great crowd in the Widows' Plaza.",
+   "say": "The Emperor's own knight-master went to the block in the Widows' Plaza, and half the city came to see it.",
+   "names": [
+    "Reiksknecht"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "C L Werner Dead Winter The Black Plague Book 1",
+     "ref": "line 3851",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1111-nuln",
+   "when": {
+    "y": 1111,
+    "m": 11
+   },
+   "order": 84,
+   "where": {
+    "name": "Nuln"
+   },
+   "size": 2,
+   "tags": [
+    "plague",
+    "unrest"
+   ],
+   "what": "The plague reached Nuln and could no longer be hidden; fear ran through the city's streets and taverns.",
+   "say": "Nuln has the plague for certain now, whatever the council says.",
+   "names": [
+    "Nuln",
+    "Black Rose"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "C L Werner Dead Winter The Black Plague Book 1",
+     "ref": "line 4605",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1111-altdorf-3",
+   "when": {
+    "y": 1111,
+    "m": 12
+   },
+   "order": 101,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 3,
+   "tags": [
+    "rebellion",
+    "unrest"
+   ],
+   "what": "Veterans and angry townsfolk took up arms in Altdorf against Emperor Boris and fought the Palace Guard in the palace itself; the rising was put down, but the Emperor's hold on the city was badly shaken.",
+   "say": "There was fighting in the Emperor's palace, they say: old soldiers and townsmen with swords against the Guard.",
+   "names": [
+    "Boris Goldgather"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "C L Werner Dead Winter The Black Plague Book 1",
+     "ref": "line 6900",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1111-middenheim-2",
+   "when": {
+    "y": 1111,
+    "m": 12
+   },
+   "order": 105,
+   "where": {
+    "name": "Middenheim"
+   },
+   "size": 2,
+   "tags": [
+    "war",
+    "siege"
+   ],
+   "what": "Beastmen poured out of the forest by night and fell on Middenheim; the defenders answered from the walls with burning arrows into the trees.",
+   "say": "The forest itself rose against Middenheim one night, and the walls burned the treeline to hold it off.",
+   "names": [
+    "Middenheim"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "C L Werner Dead Winter The Black Plague Book 1",
+     "ref": "line 7350",
+     "tier": 3
+    }
+   ]
+  },
+  {
    "id": "e-1111-myrmidia",
    "when": {
     "y": 1111
@@ -8498,6 +8648,66 @@
    ]
   },
   {
+   "id": "e-1112-altdorf",
+   "when": {
+    "y": 1112,
+    "season": "spring"
+   },
+   "order": 40,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 2,
+   "tags": [
+    "plague",
+    "politics"
+   ],
+   "what": "Altdorf's tax gatherers were men already carrying the Black Plague; going door to door for the Emperor's coin, they carried the sickness through all of Altdorf.",
+   "say": "The plague walks Altdorf in the tax gatherer's coat, they say: every door he knocks on, the sickness follows.",
+   "names": [
+    "Altdorf",
+    "Ministry of Finance",
+    "Emperor Boris"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "C L Werner Blighted Empire The Black Plague Book 2",
+     "ref": "line 6063",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1114-altdorf",
+   "when": {
+    "y": 1114,
+    "m": 10
+   },
+   "order": 50,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 3,
+   "tags": [
+    "battle",
+    "skaven"
+   ],
+   "what": "A skaven host attacked Altdorf. Peasant levies in the battle line bore the brunt and died in numbers before templars and soldiers held the ratmen back.",
+   "say": "Ratmen, real ones, came at Altdorf in their thousands; the levies broke and only the knights held.",
+   "names": [
+    "Altdorf"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "C L Werner Blighted Empire The Black Plague Book 2",
+     "ref": "line 7829",
+     "tier": 3
+    }
+   ]
+  },
+  {
    "id": "e-1115-emperor-boris-i",
    "when": {
     "y": 1115
@@ -8557,6 +8767,37 @@
      "book": "WFRP 4e Core Rulebook",
      "ref": "p. 273",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1115-carroburg",
+   "when": {
+    "y": 1115,
+    "fest": "Mitterfruhl"
+   },
+   "order": 43,
+   "where": {
+    "name": "Carroburg"
+   },
+   "size": 2,
+   "tags": [
+    "plague",
+    "famine"
+   ],
+   "what": "Plague gripped Carroburg. Carts gathered the dead each morning and the river boats stopped calling, so the city's poor went hungry as well as sick.",
+   "say": "Carroburg is a plague town now: the boats will not put in there and the dead-carts go round every dawn.",
+   "names": [
+    "Carroburg",
+    "Schloss Hohenbach",
+    "Otwinsstein"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "C L Werner Blighted Empire The Black Plague Book 2",
+     "ref": "line 6659",
+     "tier": 3
     }
    ]
   },
@@ -8623,6 +8864,69 @@
      "book": "Lexicanum: Timeline (fan wiki)",
      "ref": "whfb.lexicanum.com/wiki/Timeline, 1116 (citing Warhammer Armies: Wood Elves (8th Edition) p.20)",
      "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-1118-middenheim",
+   "when": {
+    "y": 1118,
+    "m": 11
+   },
+   "order": 48,
+   "where": {
+    "name": "Middenheim"
+   },
+   "size": 3,
+   "tags": [
+    "battle",
+    "skaven"
+   ],
+   "what": "Skaven broke into Middenheim and fought the Graf's soldiers in the city's squares with warpstone guns and blades; nobles and troops alike were slain before the rats were driven out.",
+   "say": "Rat-things came up inside Middenheim itself and slew soldiers and lords in the open squares.",
+   "names": [
+    "Graf Gunthar",
+    "Middenheim",
+    "Verminguard"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "C L Werner Blighted Empire The Black Plague Book 2",
+     "ref": "line 7395",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1118-skavenblight",
+   "when": {
+    "y": 1118,
+    "m": 12
+   },
+   "order": 53,
+   "where": {
+    "name": "Skavenblight"
+   },
+   "size": 1,
+   "tags": [
+    "skaven",
+    "politics"
+   ],
+   "what": "In Skavenblight a new master of Clan Mors seized the seat on the ratmen's ruling council that Clan Rictus had held.",
+   "say": "Nobody above ground hears this. A sewer-jack swears the rats under the marsh have a new chief.",
+   "names": [
+    "Vrrmik",
+    "Clan Mors",
+    "Clan Rictus",
+    "Skavenblight"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "C L Werner Blighted Empire The Black Plague Book 2",
+     "ref": "line 8369",
+     "tier": 3
     }
    ]
   },
@@ -10424,6 +10728,36 @@
    ]
   },
   {
+   "id": "e-1470-middenheim",
+   "when": {
+    "y": 1470
+   },
+   "order": 204,
+   "where": {
+    "name": "Middenheim"
+   },
+   "size": 2,
+   "tags": [
+    "war",
+    "religion"
+   ],
+   "what": "Knights of the Blazing Sun and the Church of Ulric fought one another in Middenheim's streets until pressure from above forced an end to the feud.",
+   "say": "Sun-knights and Ulric's men have been brawling with steel in Middenheim's streets.",
+   "names": [
+    "Middenheim",
+    "Church of Ulric",
+    "Order of the Blazing Sun"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Josh Reynolds Knight of the Blazing Sun Knight of the Blazing Sun",
+     "ref": "line 837",
+     "tier": 3
+    }
+   ]
+  },
+  {
    "id": "e-1483-sapona-family",
    "when": {
     "y": 1483
@@ -11792,6 +12126,68 @@
    ]
   },
   {
+   "id": "e-1708-kislev",
+   "when": {
+    "y": 1708,
+    "season": "winter",
+    "part": "late"
+   },
+   "order": 159,
+   "where": {
+    "name": "Kislev"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "disaster",
+    "unrest"
+   ],
+   "what": "Norse raiders took three towns in the north of Kislev, and thousands of their people fled south in a long column.",
+   "say": "Three Kislev towns have fallen to the Norse; the roads south are full of their people.",
+   "names": [
+    "Kislev",
+    "Norsemen"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Gav Thorpe The Claws of Chaos Slaves to Darkness Book 1",
+     "ref": "line 1435",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1709-tungask",
+   "when": {
+    "y": 1709,
+    "season": "winter"
+   },
+   "order": 174,
+   "where": {
+    "region": "Kislev",
+    "name": "Tungask"
+   },
+   "size": 1,
+   "tags": [
+    "war",
+    "fire"
+   ],
+   "what": "Raiders burned the Kislevite town of Tungask and drove the few folk who had stayed off to the north.",
+   "say": "Tungask in Kislev is ash; its people are gone north as captives or fled.",
+   "names": [
+    "Tungask"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Gav Thorpe The Claws of Chaos Slaves to Darkness Book 1",
+     "ref": "line 6929",
+     "tier": 3
+    }
+   ]
+  },
+  {
    "id": "e-1709-black-fire-pass",
    "when": {
     "y": 1709
@@ -11853,6 +12249,191 @@
      "book": "Up in Arms (Foundry module)",
      "ref": "journal \"Dogs of War\", page \"Pikeman\"",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-1711-karak-norn",
+   "when": {
+    "y": 1711,
+    "season": "summer",
+    "part": "late"
+   },
+   "order": 146,
+   "where": {
+    "name": "Karak Norn"
+   },
+   "size": 2,
+   "tags": [
+    "crime",
+    "dwarfs"
+   ],
+   "what": "Norse raiders plundered the dwarf hold of Karak Norn and carried its treasure away to their ships.",
+   "say": "The Norse have robbed a dwarf hold in the Grey Mountains, of all things, and got away to sea with it.",
+   "names": [
+    "Karak Norn"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Gav Thorpe The Blades of Chaos Slaves to Darkness Book 2",
+     "ref": "line 5317",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1711-faeringhold",
+   "when": {
+    "y": 1711,
+    "season": "winter",
+    "part": "early"
+   },
+   "order": 175,
+   "where": {
+    "region": "Norsca",
+    "name": "Faeringhold"
+   },
+   "size": 2,
+   "tags": [
+    "war",
+    "fire"
+   ],
+   "what": "An Imperial army raided the Norscan coast, burning village after village; some eighteen settlements were put to the torch in a few weeks.",
+   "say": "The Empire is paying the Norse back in fire: village after village on their coast burned.",
+   "names": [
+    "Faeringhold",
+    "Norsca"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Gav Thorpe The Heart of Chaos Slaves to Darkness Book 3",
+     "ref": "line 37",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1712-wolfenburg",
+   "when": {
+    "y": 1712,
+    "season": "summer",
+    "part": "late"
+   },
+   "order": 185,
+   "where": {
+    "name": "Wolfenburg"
+   },
+   "size": 3,
+   "tags": [
+    "omen"
+   ],
+   "what": "Day turned to night over Wolfenburg when the sun was blotted out; the garrison rushed to the walls in fear.",
+   "say": "The sun went out over Wolfenburg in the middle of the day; the priests call it a warning.",
+   "signs": "The sun grew dim and a shadow crossed the sky before the darkness.",
+   "names": [
+    "Wolfenburg"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Gav Thorpe The Heart of Chaos Slaves to Darkness Book 3",
+     "ref": "line 6143",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1712-troll-country",
+   "when": {
+    "y": 1712,
+    "season": "autumn",
+    "part": "early"
+   },
+   "order": 186,
+   "where": {
+    "region": "Troll Country"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "chaos"
+   ],
+   "what": "A great horde of northern tribes under a daemon prince spread across Troll Country, its riders plundering villages north of the Lynsk.",
+   "say": "A northern horde is loose in Troll Country, burning every village above the Lynsk.",
+   "names": [
+    "Troll Country",
+    "Lynsk"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Gav Thorpe The Heart of Chaos Slaves to Darkness Book 3",
+     "ref": "line 6433",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1712-mursk",
+   "when": {
+    "y": 1712,
+    "season": "autumn",
+    "part": "early"
+   },
+   "order": 189,
+   "where": {
+    "region": "Kislev",
+    "name": "Mursk"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "fire"
+   ],
+   "what": "Kurgan horsemen fell on Mursk and set it burning while an Imperial army fought them nearby.",
+   "say": "Mursk in Kislev is burning; the Kurgan came back at it before the Empire's army could stop them.",
+   "names": [
+    "Mursk"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Gav Thorpe The Heart of Chaos Slaves to Darkness Book 3",
+     "ref": "line 7813",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-1713-osterreim",
+   "when": {
+    "y": 1713,
+    "season": "spring"
+   },
+   "order": 190,
+   "where": {
+    "region": "Ostland"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "famine"
+   ],
+   "what": "Ostland's army returned from its war in Kislev broken: barely a third of those who marched came home, and hunger and sickness had taken many.",
+   "say": "Ostland's army came home from Kislev a third of what went out, starved and sick.",
+   "names": [
+    "Osterreim",
+    "Vapold",
+    "Ostland"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Gav Thorpe The Heart of Chaos Slaves to Darkness Book 3",
+     "ref": "line 8465",
+     "tier": 3
     }
    ]
   },
@@ -13444,6 +14025,36 @@
      "book": "Middenheim: City of the White Wolf",
      "ref": "p. 14",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2049-schwarthafen",
+   "when": {
+    "y": 2049,
+    "season": "winter"
+   },
+   "order": 256,
+   "where": {
+    "name": "Schwarthafen"
+   },
+   "size": 2,
+   "tags": [
+    "battle",
+    "undead"
+   ],
+   "what": "The Knights of the White Wolf charged the vampire count's host at Schwarthafen in Sylvania at sundown.",
+   "say": "The White Wolves rode at the dead at Schwarthafen, they say, at sunset.",
+   "names": [
+    "Schwarthafen",
+    "Knights of the White Wolf"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Steven Savile Inheritance Von Carstein Book 1",
+     "ref": "line 6217",
+     "tier": 3
     }
    ]
   },
@@ -17944,6 +18555,64 @@
    ]
   },
   {
+   "id": "e-2478-svunum",
+   "when": {
+    "y": 2478
+   },
+   "order": 205,
+   "where": {
+    "region": "Sea of Claws",
+    "name": "Svunum"
+   },
+   "size": 1,
+   "tags": [
+    "politics",
+    "founding"
+   ],
+   "what": "Marienburg's merchant lords gave the isle of Svunum in the Sea of Claws to the Knights of the Blazing Sun, who later built a house of the order there.",
+   "say": "Marienburg has gifted a rock in the Sea of Claws to the Blazing Sun knights.",
+   "names": [
+    "Svunum",
+    "Marienburg"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Josh Reynolds Knight of the Blazing Sun Knight of the Blazing Sun",
+     "ref": "line 1331",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-2478-westerland",
+   "when": {
+    "y": 2478
+   },
+   "order": 206,
+   "where": {
+    "region": "Wasteland"
+   },
+   "size": 2,
+   "tags": [
+    "war",
+    "sea"
+   ],
+   "what": "In the Pirate Wars the last Westerland holdouts were burned out.",
+   "say": "The last Westerland holdouts are burned out, they say, and the pirate war goes on.",
+   "names": [
+    "Westerland"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Josh Reynolds Knight of the Blazing Sun Knight of the Blazing Sun",
+     "ref": "line 1339",
+     "tier": 3
+    }
+   ]
+  },
+  {
    "id": "e-2478-torpid-sea",
    "when": {
     "y": 2478
@@ -18652,6 +19321,36 @@
      "book": "WFRP 4e Core Rulebook",
      "ref": "p. 275",
      "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "e-2502-hargendorf",
+   "when": {
+    "y": 2502
+   },
+   "order": 220,
+   "where": {
+    "region": "Nordland",
+    "name": "Hargendorf"
+   },
+   "size": 2,
+   "tags": [
+    "battle",
+    "war"
+   ],
+   "what": "An Imperial force fought a Norscan war-tribe that had camped on the Nordland coast near Hargendorf.",
+   "say": "Norse raiders camped on the Nordland coast; the army went out to meet them near Hargendorf.",
+   "names": [
+    "Hargendorf",
+    "Nordland"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Richard Williams Reiksguard Empire Army Book 1",
+     "ref": "line 45",
+     "tier": 3
     }
    ]
   },
@@ -20548,894 +21247,6 @@
    ]
   },
   {
-   "id": "e-2522-nagashizzar",
-   "when": {
-    "y": 2522
-   },
-   "order": 10173,
-   "where": {
-    "far": "Dark Lands",
-    "name": "Nagashizzar"
-   },
-   "size": 3,
-   "tags": [
-    "undead",
-    "elves",
-    "dwarfs",
-    "war"
-   ],
-   "what": "Mannfred von Carstein kidnaps the Everchild Aliathra. Tyrion and Teclis lead an expedition that frees her at Nagashizzar, but Mannfred's undead fall on them; a dwarf throng under Thorgrim Grudgebearer saves the elves, yet Mannfred escapes and takes Aliathra with him again.",
-   "say": "Dwarfs say the High King went into the Dark Lands to save some elves. Dwarfs are not happy about it.",
-   "names": [
-    "Mannfred von Carstein",
-    "Aliathra",
-    "Tyrion",
-    "Teclis",
-    "Thorgrim Grudgebearer"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Lexicanum: Timeline (fan wiki)",
-     "ref": "whfb.lexicanum.com/wiki/Timeline, 2522 (citing Warhammer Armies: High Elves (8th Edition) p.33)",
-     "tier": 4
-    }
-   ]
-  },
-  {
-   "id": "e-2523-karak-eight-peaks",
-   "when": {
-    "y": 2523,
-    "season": "autumn",
-    "y2": 2523,
-    "season2": "winter"
-   },
-   "order": 638,
-   "where": {
-    "name": "Karak Eight Peaks"
-   },
-   "size": 2,
-   "tags": [
-    "war",
-    "dwarfs",
-    "skaven"
-   ],
-   "what": "At Karak Eight Peaks skaven, goblins and dwarfs fight on inside the Hall of Skalfdon until it collapses on all three.",
-   "say": "They say a great hall of Karak Eight Peaks fell in on the dwarfs and their foes alike.",
-   "names": [
-    "Hall of Skalfdon",
-    "Karak Eight Peaks"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
-     "ref": "p. 91, line 8932",
-     "tier": 2
-    }
-   ]
-  },
-  {
-   "id": "e-2523-mallobaude",
-   "when": {
-    "y": 2523,
-    "season": "autumn",
-    "y2": 2524,
-    "season2": "summer"
-   },
-   "order": 643,
-   "where": {
-    "region": "Bretonnia"
-   },
-   "size": 3,
-   "tags": [
-    "battle",
-    "undead",
-    "war"
-   ],
-   "what": "In the weeks before winter 2523, an undead army led by Mallobaude, a bastard son of Louen Leoncoeur, fought at the edge of Bretonnia and bloodied both his father's armies and those of Athel Loren. Mallobaude was defeated and many necromancers fled across the peaks.",
-   "say": "They say Mallobaude's undead were beaten at the edge of Bretonnia and their necromancers scattered.",
-   "names": [
-    "Mallobaude",
-    "Louen Leoncoeur",
-    "Athel Loren"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume I Nagash The Lore",
-     "ref": "p. 47, line 3277",
-     "tier": 2
-    }
-   ]
-  },
-  {
-   "id": "e-2524-annulii-mountains",
-   "when": {
-    "y": 2524,
-    "season": "winter",
-    "y2": 2525,
-    "season2": "winter"
-   },
-   "order": 626,
-   "where": {
-    "far": "Ulthuan",
-    "name": "Annulii Mountains"
-   },
-   "size": 4,
-   "tags": [
-    "war",
-    "chaos",
-    "elves"
-   ],
-   "what": "After months of war, the high elves have almost beaten the daemons that poured out of the Annulii Mountains, but at a terrible cost: the princes raised their armies, yet the daemons were too many.",
-   "say": "They say the high elves are nearly through with the daemons, though the price has been terrible.",
-   "names": [
-    "Annulii Mountains",
-    "Ten Kingdoms"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume III Khaine The Lore",
-     "ref": "p. 11, line 610",
-     "tier": 2
-    }
-   ]
-  },
-  {
-   "id": "e-2524-clan-pestilens",
-   "when": {
-    "y": 2524,
-    "season": "winter",
-    "y2": 2525,
-    "season2": "spring"
-   },
-   "order": 639,
-   "where": {
-    "region": "the Empire"
-   },
-   "size": 3,
-   "tags": [
-    "war",
-    "skaven",
-    "plague"
-   ],
-   "what": "Skaven assaults on the Empire begin as Clan Pestilens strikes at Lustria. The Empire is already torn by war and plague, but the ratmen's offensive is split into dozens of separate efforts under lesser warlord clans.",
-   "say": "They say the ratmen have struck all over the Empire, and plague is already upon us.",
-   "names": [
-    "Clan Pestilens",
-    "Lustria",
-    "Warlord Clans"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
-     "ref": "p. 127, line 12037",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "p-council-of-thirteen"
-   ]
-  },
-  {
-   "id": "e-2524-sky",
-   "when": {
-    "y": 2524,
-    "season": "autumn"
-   },
-   "order": 645,
-   "where": {
-    "sky": true
-   },
-   "size": 4,
-   "tags": [
-    "omen",
-    "chaos"
-   ],
-   "what": "For one night in autumn 2524 the terrors besetting the world fall still, and to those who can read omens the calm speaks of a new power coming that is neither god nor mortal.",
-   "say": "Folk speak of one quiet night, the first in months, and of seers muttering about portents.",
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume I Nagash The Lore",
-     "ref": "p. 99, line 7698",
-     "tier": 2
-    }
-   ],
-   "also": [
-    {
-     "when": {
-      "y": 2524
-     },
-     "book": "Warhammer The End Times Volume I Nagash The Lore",
-     "ref": "p. 100, line 7704",
-     "tier": 2
-    }
-   ]
-  },
-  {
-   "id": "e-2524-erengrad",
-   "when": {
-    "y": 2524,
-    "season": "summer",
-    "y2": 2525,
-    "season2": "summer"
-   },
-   "order": 648,
-   "where": {
-    "name": "Erengrad"
-   },
-   "size": 4,
-   "tags": [
-    "war",
-    "chaos",
-    "siege"
-   ],
-   "what": "Between summer 2524 and summer 2525 Kislev is overrun, its lancers and peasant levies swept away, until only Erengrad stands, held largely by Valmir von Raukov, Ostland's Elector Count, who marched his army north.",
-   "say": "They say only Erengrad is left standing in Kislev, held by Ostland's Elector Count Valmir von Raukov.",
-   "names": [
-    "Kislev",
-    "Erengrad",
-    "Valmir von Raukov",
-    "Ostland"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume I Nagash The Lore",
-     "ref": "p. 167, line 13507",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2523-archaon-crowned"
-   ],
-   "state": {
-    "tag": "war",
-    "region": "Kislev",
-    "days": 365
-   }
-  },
-  {
-   "id": "e-2525-altdorf",
-   "when": {
-    "y": 2525,
-    "season": "winter",
-    "part": "early"
-   },
-   "order": 617,
-   "where": {
-    "name": "Altdorf"
-   },
-   "size": 4,
-   "tags": [
-    "war",
-    "chaos",
-    "fire"
-   ],
-   "what": "Early in the winter of 2525, once the storm clouds have moved north, Altdorf is a ruin: walls, temples and homes reduced to rubble and ash, a handful of survivors among them, and what is left of Helborg's command scattered.",
-   "say": "They say Altdorf has fallen and burned, and nothing is left standing.",
-   "names": [
-    "Altdorf",
-    "Helborg"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Chris Wraight The Fall of Altdorf The End Times Book 2",
-     "ref": "line 10512",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2525-altdorf-siege"
-   ]
-  },
-  {
-   "id": "e-2525-shrine-asuryan",
-   "when": {
-    "y": 2525,
-    "season": "winter",
-    "y2": 2526,
-    "season2": "winter"
-   },
-   "order": 627,
-   "where": {
-    "far": "Ulthuan",
-    "name": "Shrine of Asuryan"
-   },
-   "size": 4,
-   "tags": [
-    "magic",
-    "elves",
-    "war"
-   ],
-   "what": "Months into the war for Ulthuan, the Shrine of Asuryan and the island around it split apart and slid into the Sea of Dreams. Few knew what had happened. The dragons of Caledor broke off their attack in a thick mist.",
-   "say": "They say the Shrine of Asuryan has sunk into the Sea of Dreams, and nobody rightly knows how.",
-   "names": [
-    "Shrine of Asuryan",
-    "Ulthuan",
-    "Sea of Dreams",
-    "Caledor",
-    "Sea Lord Aislinn"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume III Khaine The Lore",
-     "ref": "p. 81, line 8002",
-     "tier": 2
-    }
-   ]
-  },
-  {
-   "id": "e-2525-morrslieb",
-   "when": {
-    "y": 2525,
-    "season": "spring"
-   },
-   "order": 628,
-   "where": {
-    "sky": true
-   },
-   "size": 4,
-   "tags": [
-    "omen",
-    "chaos"
-   ],
-   "what": "Morrslieb swells full over the northern wastes, where a thousand shamans and a vast choir of daemons chant to the Dark Gods; the din rides unseen winds south and sows madness in sleeping minds.",
-   "say": "They say the Chaos moon hangs fat and full, and folk wake screaming from mad dreams.",
-   "names": [
-    "Morrslieb",
-    "Dark Gods"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume II Glottkin The Lore",
-     "ref": "p. 9, line 347",
-     "tier": 2
-    }
-   ]
-  },
-  {
-   "id": "e-2525-norscan-coast",
-   "when": {
-    "y": 2525,
-    "season": "spring"
-   },
-   "order": 629,
-   "where": {
-    "region": "Sea of Claws",
-    "name": "Norscan coast"
-   },
-   "size": 3,
-   "tags": [
-    "war",
-    "sea",
-    "chaos"
-   ],
-   "what": "In the spring of 2525 the Glottkin's fleet sailed round the Norscan coast looking for land, and its lookouts spotted Marienburg's merchant ships on the trade routes. The raiders planned to sack the ships and trace their route inland.",
-   "say": "They say the Glottkin's fleet is off the Norscan coast, hunting Marienburg's merchantmen.",
-   "names": [
-    "Glottkin",
-    "Marienburg"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume II Glottkin The Lore",
-     "ref": "p. 16, line 997",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2525-glottkin-chosen"
-   ]
-  },
-  {
-   "id": "e-2525-gutrot-spume",
-   "when": {
-    "y": 2525,
-    "season": "summer"
-   },
-   "order": 630,
-   "where": {
-    "region": "Nordland"
-   },
-   "size": 3,
-   "tags": [
-    "war",
-    "sea",
-    "chaos"
-   ],
-   "what": "In summer 2525, while the Glottkin sacked Marienburg, Gutrot Spume's fleet landed on the shores of Nordland. No elven ships came to harass them and no Imperial army waited on the beach, while warning beacons burned on the cliffs unheeded.",
-   "say": "They say Spume's warriors have come ashore in Nordland, and no army stood to meet them.",
-   "names": [
-    "Gutrot Spume",
-    "Blade Brethren",
-    "Nordland",
-    "Marienburg",
-    "Glottkin"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume II Glottkin The Lore",
-     "ref": "p. 39, line 2680",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2525-glottkin-chosen"
-   ],
-   "state": {
-    "tag": "war",
-    "region": "Nordland",
-    "days": 120
-   }
-  },
-  {
-   "id": "e-2525-gulf-kislev",
-   "when": {
-    "y": 2525,
-    "season": "summer"
-   },
-   "order": 631,
-   "where": {
-    "name": "Gulf of Kislev"
-   },
-   "size": 1,
-   "tags": [
-    "chaos",
-    "sea",
-    "monster"
-   ],
-   "what": "In summer 2525 a kraken serving the Lord of Tentacles hauled the wreck of the Vulfbite from the sea bed and left it on a beach. It was there for the Icehorn champions to press into service for the Glottkin's allies.",
-   "say": "They say a kraken raised the sunken Vulfbite and left it on a beach for northern raiders to use.",
-   "names": [
-    "Vulfbite",
-    "Icehorn Peak",
-    "Gulf of Kislev"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume II Glottkin The Lore",
-     "ref": "p. 59, line 4289",
-     "tier": 2
-    }
-   ]
-  },
-  {
-   "id": "e-2525-orghotts-daemonspew",
-   "when": {
-    "y": 2525,
-    "season": "autumn"
-   },
-   "order": 633,
-   "where": {
-    "region": "Middle Mountains"
-   },
-   "size": 3,
-   "tags": [
-    "war",
-    "chaos"
-   ],
-   "what": "Early in autumn 2525 Orghotts Daemonspew and his champions ride pox maggoths down through the Middle Mountains toward the forests of Ostland, crossing the crags with ease.",
-   "say": "They say Orghotts Daemonspew and his champions are riding down through the Middle Mountains on pox maggoths.",
-   "names": [
-    "Orghotts Daemonspew",
-    "Icehorn",
-    "Repugnauts",
-    "Brass Keep",
-    "Middle Mountains"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume II Glottkin The Lore",
-     "ref": "p. 66, line 5003",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2525-glottkin-chosen"
-   ]
-  },
-  {
-   "id": "e-2525-altdorf-2",
-   "when": {
-    "y": 2525,
-    "season": "autumn"
-   },
-   "order": 634,
-   "where": {
-    "name": "Altdorf"
-   },
-   "size": 3,
-   "tags": [
-    "war",
-    "chaos"
-   ],
-   "what": "In autumn 2525 a greenish-yellow fog thickened over Altdorf each night. Families and soldiers tied themselves together with rope to avoid getting lost, and strange shapes haunted the alleys, fading whenever a guard tried to catch them.",
-   "say": "They say a greenish fog has settled over Altdorf and strange shapes slip through the alleys.",
-   "names": [
-    "Altdorf"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume II Glottkin The Lore",
-     "ref": "p. 83, line 6328",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2525-grave-moss"
-   ]
-  },
-  {
-   "id": "e-2525-lord-skrolk",
-   "when": {
-    "y": 2525,
-    "season": "spring",
-    "y2": 2526,
-    "season2": "autumn"
-   },
-   "order": 640,
-   "where": {
-    "far": "Lustria"
-   },
-   "size": 4,
-   "tags": [
-    "war",
-    "skaven",
-    "plague"
-   ],
-   "what": "From spring 2525 into autumn 2526 the Great Lustrian War raged. Lord Skrolk's skaven rose from their tunnels, sent clawpacks in waves against the lizardmen cities, wrecked ancient monuments, fouled spawning pools and hunted slann mage-priests with weaponised diseases.",
-   "say": "They say the ratmen have come up out of the ground in Lustria and are poisoning the lizardmen's pools.",
-   "names": [
-    "Lord Skrolk",
-    "Lustria"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
-     "ref": "p. 153, line 14737",
-     "tier": 2
-    }
-   ]
-  },
-  {
-   "id": "e-2525-karak-kadrin",
-   "when": {
-    "y": 2525,
-    "season": "winter",
-    "y2": 2527,
-    "season2": "autumn"
-   },
-   "order": 642,
-   "where": {
-    "name": "Karak Kadrin"
-   },
-   "size": 3,
-   "tags": [
-    "war",
-    "dwarfs",
-    "skaven"
-   ],
-   "what": "Between winter 2525 and autumn 2527 the dwarf hold of Karak Kadrin fell to the skaven. Ungrim Ironfist led a sortie out onto Peak Pass that day and wrecked the ratmen's construction site.",
-   "say": "They say Karak Kadrin has fallen to the ratmen, though Ungrim Ironfist struck their works first.",
-   "names": [
-    "Karak Kadrin",
-    "Ungrim Ironfist",
-    "Peak Pass"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
-     "ref": "p. 217, line 21142",
-     "tier": 2
-    }
-   ]
-  },
-  {
-   "id": "e-2526-malekith",
-   "when": {
-    "y": 2526,
-    "season": "spring",
-    "y2": 2528,
-    "season2": "autumn"
-   },
-   "order": 652,
-   "where": {
-    "region": "Athel Loren"
-   },
-   "size": 3,
-   "tags": [
-    "elves",
-    "beastmen",
-    "war"
-   ],
-   "what": "After Malekith is crowned Eternity King, Athel Loren knows a brief calm: with exiles from Ulthuan and Naggaroth beside the wood elves, its beastmen are slaughtered or driven from most of its twelve realms and its borders made safe.",
-   "say": "They say the elves have driven the beastmen out of most of Athel Loren, at a cost of thousands.",
-   "names": [
-    "Malekith",
-    "Athel Loren",
-    "Ulthuan",
-    "Naggaroth",
-    "Bretonnia"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume V Archaon The Lore",
-     "ref": "p. 99, line 9513",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2525-ulthuan-sinks",
-    "p-malekith"
-   ]
-  },
-  {
-   "id": "e-2527-boris-todbringer",
-   "when": {
-    "y": 2527,
-    "season": "autumn"
-   },
-   "order": 621,
-   "where": {
-    "region": "Drakwald"
-   },
-   "size": 2,
-   "tags": [
-    "battle",
-    "beastmen"
-   ],
-   "what": "In autumn 2527 Graf Boris Todbringer rides through the Drakwald with a runefang, cutting down beastmen.",
-   "say": "They say the Graf himself is out in the Drakwald, hunting beastmen.",
-   "names": [
-    "Boris Todbringer",
-    "Drakwald"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Josh Reynolds The Lord of the End Times The End Times Book 5",
-     "ref": "line 89",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "p-boris-todbringer"
-   ]
-  },
-  {
-   "id": "e-2527-straits-kislev",
-   "when": {
-    "y": 2527,
-    "season": "summer",
-    "y2": 2527,
-    "season2": "autumn"
-   },
-   "order": 641,
-   "where": {
-    "region": "Kislev",
-    "name": "straits of Kislev"
-   },
-   "size": 4,
-   "tags": [
-    "war",
-    "chaos"
-   ],
-   "what": "In summer 2527 Archaon Everchosen's longships land unopposed on the straits of Kislev, secretly watched as tribe after northern tribe comes ashore and crowds the old coast road of Nordland for miles.",
-   "say": "They say Archaon's northmen have landed in Kislev and the Nordland road is thick with warriors for miles.",
-   "names": [
-    "Archaon Everchosen",
-    "Nordland"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
-     "ref": "p. 179, line 17267",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "p-archaon",
-    "e-2525-armada"
-   ]
-  },
-  {
-   "id": "e-2528-middenheim",
-   "when": {
-    "y": 2528,
-    "season": "autumn"
-   },
-   "order": 622,
-   "where": {
-    "name": "Middenheim"
-   },
-   "size": 4,
-   "tags": [
-    "death",
-    "undead"
-   ],
-   "what": "In autumn 2528, as the world dies, Neferata leaves Sylvania in Khalida's hands and flies to the ruins of Middenheim, not knowing why she came.",
-   "say": "They say Middenheim is a ruin, and that the whole world is dying.",
-   "names": [
-    "Neferata",
-    "Middenheim"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Josh Reynolds The Lord of the End Times The End Times Book 5",
-     "ref": "line 9250",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2528-black-pyramid"
-   ]
-  },
-  {
-   "id": "e-2528-averheim",
-   "when": {
-    "y": 2528,
-    "season": "spring"
-   },
-   "order": 650,
-   "where": {
-    "name": "Averheim"
-   },
-   "size": 4,
-   "tags": [
-    "war",
-    "chaos",
-    "skaven"
-   ],
-   "what": "Averheim is now the only city of the Empire still standing, while Chaos and skaven ravage the land around it. Only scattered villages remain unharmed, and their people are barely able to hold out.",
-   "say": "They say Averheim is the last city of the Empire still standing.",
-   "names": [
-    "Averheim",
-    "Chaos",
-    "skaven"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume V Archaon The Lore",
-     "ref": "p. 9, line 329",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2527-altdorf-falls",
-    "p-karl-franz"
-   ]
-  },
-  {
-   "id": "e-2528-nagash",
-   "when": {
-    "y": 2528,
-    "season": "spring",
-    "y2": 2528,
-    "season2": "summer"
-   },
-   "order": 651,
-   "where": {
-    "region": "Sylvania"
-   },
-   "size": 3,
-   "tags": [
-    "undead",
-    "death",
-    "magic"
-   ],
-   "what": "Nagash has taken Sylvania as his new base and remade the dark enchantments Mannfred von Carstein once cast there, now far stronger, so that darkness smothers the land.",
-   "say": "They say Nagash rules from Sylvania now, and a great darkness lies over the land.",
-   "names": [
-    "Nagash",
-    "Mannfred von Carstein",
-    "Sylvania"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume V Archaon The Lore",
-     "ref": "p. 51, line 4658",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "p-nagash",
-    "e-2525-dead-march-north"
-   ]
-  },
-  {
-   "id": "e-2528-king-s-glade",
-   "when": {
-    "y": 2528,
-    "season": "autumn"
-   },
-   "order": 653,
-   "where": {
-    "region": "Athel Loren",
-    "name": "King's Glade"
-   },
-   "size": 3,
-   "tags": [
-    "politics",
-    "elves",
-    "undead"
-   ],
-   "what": "A week after Nagash came, the Incarnates held a council in King's Glade. The elves distrusted Gelt, the Emperor and Nagash alike, so the meeting was uneasy. In the first clash on the mountainside seven days before, the Incarnates' side had clearly come out ahead of Nagash's vast army.",
-   "say": "They say the elves held a tense council in King's Glade, and not one of them trusts Nagash.",
-   "names": [
-    "Nagash",
-    "Gelt",
-    "King's Glade",
-    "Incarnates"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume V Archaon The Lore",
-     "ref": "p. 143, line 13563",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2528-nagash-athel-loren"
-   ]
-  },
-  {
-   "id": "e-2528-middenheim-2",
-   "when": {
-    "y": 2528,
-    "season": "autumn"
-   },
-   "order": 654,
-   "where": {
-    "name": "Middenheim"
-   },
-   "size": 5,
-   "tags": [
-    "war",
-    "chaos"
-   ],
-   "what": "Beneath the Fauschlag the battle for the world's fate begins: the Incarnates, spent and bloodied, their followers nearly all slain, face Archaon's rested host of the Swords of Chaos with daemons of all four gods on its flanks.",
-   "say": "Nobody is left to say it, but the last battle is being fought under Middenheim.",
-   "names": [
-    "Archaon",
-    "Incarnates",
-    "Swords of Chaos",
-    "Emperor"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume V Archaon The Lore",
-     "ref": "p. 234, line 22078",
-     "tier": 2
-    }
-   ],
-   "needs": [
-    "e-2528-to-middenheim",
-    "p-archaon"
-   ]
-  },
-  {
    "id": "e-2522-sylvania-secedes",
    "when": {
     "y": 2522,
@@ -21582,6 +21393,140 @@
     {
      "book": "Warhammer The End Times Volume I Nagash The Lore",
      "ref": "line 3128",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2522-nagashizzar",
+   "when": {
+    "y": 2522
+   },
+   "order": 10173,
+   "where": {
+    "far": "Dark Lands",
+    "name": "Nagashizzar"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "elves",
+    "dwarfs",
+    "war"
+   ],
+   "what": "Mannfred von Carstein kidnaps the Everchild Aliathra. Tyrion and Teclis lead an expedition that frees her at Nagashizzar, but Mannfred's undead fall on them; a dwarf throng under Thorgrim Grudgebearer saves the elves, yet Mannfred escapes and takes Aliathra with him again.",
+   "say": "Dwarfs say the High King went into the Dark Lands to save some elves. Dwarfs are not happy about it.",
+   "names": [
+    "Mannfred von Carstein",
+    "Aliathra",
+    "Tyrion",
+    "Teclis",
+    "Thorgrim Grudgebearer"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Lexicanum: Timeline (fan wiki)",
+     "ref": "whfb.lexicanum.com/wiki/Timeline, 2522 (citing Warhammer Armies: High Elves (8th Edition) p.33)",
+     "tier": 4
+    }
+   ]
+  },
+  {
+   "id": "e-2523-averheim",
+   "when": {
+    "y": 2523,
+    "season": "summer"
+   },
+   "order": 126,
+   "where": {
+    "name": "Averheim"
+   },
+   "size": 3,
+   "tags": [
+    "politics",
+    "noble"
+   ],
+   "what": "Averland had gone without an elector since Count Leitdorf fell; the Emperor sent his Champion to Averheim to settle the quarrel between the two claimants.",
+   "say": "The Emperor's Champion rides to Averheim to settle who will be Count, they say, and woe to the loser.",
+   "names": [
+    "Ludwig Schwarzhelm"
+   ],
+   "needs": [
+    "e-2520-black-fire-pass"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Chris Wraight Sword of Vengeance Heroes Book 3",
+     "ref": "line 29",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "e-2523-karak-eight-peaks",
+   "when": {
+    "y": 2523,
+    "season": "autumn",
+    "y2": 2523,
+    "season2": "winter"
+   },
+   "order": 638,
+   "where": {
+    "name": "Karak Eight Peaks"
+   },
+   "size": 2,
+   "tags": [
+    "war",
+    "dwarfs",
+    "skaven"
+   ],
+   "what": "At Karak Eight Peaks skaven, goblins and dwarfs fight on inside the Hall of Skalfdon until it collapses on all three.",
+   "say": "They say a great hall of Karak Eight Peaks fell in on the dwarfs and their foes alike.",
+   "names": [
+    "Hall of Skalfdon",
+    "Karak Eight Peaks"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "p. 91, line 8932",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2523-mallobaude",
+   "when": {
+    "y": 2523,
+    "season": "autumn",
+    "y2": 2524,
+    "season2": "summer"
+   },
+   "order": 643,
+   "where": {
+    "region": "Bretonnia"
+   },
+   "size": 3,
+   "tags": [
+    "battle",
+    "undead",
+    "war"
+   ],
+   "what": "In the weeks before winter 2523, an undead army led by Mallobaude, a bastard son of Louen Leoncoeur, fought at the edge of Bretonnia and bloodied both his father's armies and those of Athel Loren. Mallobaude was defeated and many necromancers fled across the peaks.",
+   "say": "They say Mallobaude's undead were beaten at the edge of Bretonnia and their necromancers scattered.",
+   "names": [
+    "Mallobaude",
+    "Louen Leoncoeur",
+    "Athel Loren"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "p. 47, line 3277",
      "tier": 2
     }
    ]
@@ -21758,6 +21703,156 @@
      "tier": 2
     }
    ]
+  },
+  {
+   "id": "e-2524-annulii-mountains",
+   "when": {
+    "y": 2524,
+    "season": "winter",
+    "y2": 2525,
+    "season2": "winter"
+   },
+   "order": 626,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Annulii Mountains"
+   },
+   "size": 4,
+   "tags": [
+    "war",
+    "chaos",
+    "elves"
+   ],
+   "what": "After months of war, the high elves have almost beaten the daemons that poured out of the Annulii Mountains, but at a terrible cost: the princes raised their armies, yet the daemons were too many.",
+   "say": "They say the high elves are nearly through with the daemons, though the price has been terrible.",
+   "names": [
+    "Annulii Mountains",
+    "Ten Kingdoms"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume III Khaine The Lore",
+     "ref": "p. 11, line 610",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-clan-pestilens",
+   "when": {
+    "y": 2524,
+    "season": "winter",
+    "y2": 2525,
+    "season2": "spring"
+   },
+   "order": 639,
+   "where": {
+    "region": "the Empire"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "skaven",
+    "plague"
+   ],
+   "what": "Skaven assaults on the Empire begin as Clan Pestilens strikes at Lustria. The Empire is already torn by war and plague, but the ratmen's offensive is split into dozens of separate efforts under lesser warlord clans.",
+   "say": "They say the ratmen have struck all over the Empire, and plague is already upon us.",
+   "names": [
+    "Clan Pestilens",
+    "Lustria",
+    "Warlord Clans"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "p. 127, line 12037",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "p-council-of-thirteen"
+   ]
+  },
+  {
+   "id": "e-2524-sky",
+   "when": {
+    "y": 2524,
+    "season": "autumn"
+   },
+   "order": 645,
+   "where": {
+    "sky": true
+   },
+   "size": 4,
+   "tags": [
+    "omen",
+    "chaos"
+   ],
+   "what": "For one night in autumn 2524 the terrors besetting the world fall still, and to those who can read omens the calm speaks of a new power coming that is neither god nor mortal.",
+   "say": "Folk speak of one quiet night, the first in months, and of seers muttering about portents.",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "p. 99, line 7698",
+     "tier": 2
+    }
+   ],
+   "also": [
+    {
+     "when": {
+      "y": 2524
+     },
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "p. 100, line 7704",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2524-erengrad",
+   "when": {
+    "y": 2524,
+    "season": "summer",
+    "y2": 2525,
+    "season2": "summer"
+   },
+   "order": 648,
+   "where": {
+    "name": "Erengrad"
+   },
+   "size": 4,
+   "tags": [
+    "war",
+    "chaos",
+    "siege"
+   ],
+   "what": "Between summer 2524 and summer 2525 Kislev is overrun, its lancers and peasant levies swept away, until only Erengrad stands, held largely by Valmir von Raukov, Ostland's Elector Count, who marched his army north.",
+   "say": "They say only Erengrad is left standing in Kislev, held by Ostland's Elector Count Valmir von Raukov.",
+   "names": [
+    "Kislev",
+    "Erengrad",
+    "Valmir von Raukov",
+    "Ostland"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume I Nagash The Lore",
+     "ref": "p. 167, line 13507",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2523-archaon-crowned"
+   ],
+   "state": {
+    "tag": "war",
+    "region": "Kislev",
+    "days": 365
+   }
   },
   {
    "id": "e-2524-heldenhame",
@@ -22167,6 +22262,352 @@
     {
      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
      "ref": "line 11889",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-altdorf",
+   "when": {
+    "y": 2525,
+    "season": "winter",
+    "part": "early"
+   },
+   "order": 617,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 4,
+   "tags": [
+    "war",
+    "chaos",
+    "fire"
+   ],
+   "what": "Early in the winter of 2525, once the storm clouds have moved north, Altdorf is a ruin: walls, temples and homes reduced to rubble and ash, a handful of survivors among them, and what is left of Helborg's command scattered.",
+   "say": "They say Altdorf has fallen and burned, and nothing is left standing.",
+   "names": [
+    "Altdorf",
+    "Helborg"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Chris Wraight The Fall of Altdorf The End Times Book 2",
+     "ref": "line 10512",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2525-altdorf-siege"
+   ]
+  },
+  {
+   "id": "e-2525-shrine-asuryan",
+   "when": {
+    "y": 2525,
+    "season": "winter",
+    "y2": 2526,
+    "season2": "winter"
+   },
+   "order": 627,
+   "where": {
+    "far": "Ulthuan",
+    "name": "Shrine of Asuryan"
+   },
+   "size": 4,
+   "tags": [
+    "magic",
+    "elves",
+    "war"
+   ],
+   "what": "Months into the war for Ulthuan, the Shrine of Asuryan and the island around it split apart and slid into the Sea of Dreams. Few knew what had happened. The dragons of Caledor broke off their attack in a thick mist.",
+   "say": "They say the Shrine of Asuryan has sunk into the Sea of Dreams, and nobody rightly knows how.",
+   "names": [
+    "Shrine of Asuryan",
+    "Ulthuan",
+    "Sea of Dreams",
+    "Caledor",
+    "Sea Lord Aislinn"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume III Khaine The Lore",
+     "ref": "p. 81, line 8002",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-morrslieb",
+   "when": {
+    "y": 2525,
+    "season": "spring"
+   },
+   "order": 628,
+   "where": {
+    "sky": true
+   },
+   "size": 4,
+   "tags": [
+    "omen",
+    "chaos"
+   ],
+   "what": "Morrslieb swells full over the northern wastes, where a thousand shamans and a vast choir of daemons chant to the Dark Gods; the din rides unseen winds south and sows madness in sleeping minds.",
+   "say": "They say the Chaos moon hangs fat and full, and folk wake screaming from mad dreams.",
+   "names": [
+    "Morrslieb",
+    "Dark Gods"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "p. 9, line 347",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-norscan-coast",
+   "when": {
+    "y": 2525,
+    "season": "spring"
+   },
+   "order": 629,
+   "where": {
+    "region": "Sea of Claws",
+    "name": "Norscan coast"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "sea",
+    "chaos"
+   ],
+   "what": "In the spring of 2525 the Glottkin's fleet sailed round the Norscan coast looking for land, and its lookouts spotted Marienburg's merchant ships on the trade routes. The raiders planned to sack the ships and trace their route inland.",
+   "say": "They say the Glottkin's fleet is off the Norscan coast, hunting Marienburg's merchantmen.",
+   "names": [
+    "Glottkin",
+    "Marienburg"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "p. 16, line 997",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2525-glottkin-chosen"
+   ]
+  },
+  {
+   "id": "e-2525-gutrot-spume",
+   "when": {
+    "y": 2525,
+    "season": "summer"
+   },
+   "order": 630,
+   "where": {
+    "region": "Nordland"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "sea",
+    "chaos"
+   ],
+   "what": "In summer 2525, while the Glottkin sacked Marienburg, Gutrot Spume's fleet landed on the shores of Nordland. No elven ships came to harass them and no Imperial army waited on the beach, while warning beacons burned on the cliffs unheeded.",
+   "say": "They say Spume's warriors have come ashore in Nordland, and no army stood to meet them.",
+   "names": [
+    "Gutrot Spume",
+    "Blade Brethren",
+    "Nordland",
+    "Marienburg",
+    "Glottkin"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "p. 39, line 2680",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2525-glottkin-chosen"
+   ],
+   "state": {
+    "tag": "war",
+    "region": "Nordland",
+    "days": 120
+   }
+  },
+  {
+   "id": "e-2525-gulf-kislev",
+   "when": {
+    "y": 2525,
+    "season": "summer"
+   },
+   "order": 631,
+   "where": {
+    "name": "Gulf of Kislev"
+   },
+   "size": 1,
+   "tags": [
+    "chaos",
+    "sea",
+    "monster"
+   ],
+   "what": "In summer 2525 a kraken serving the Lord of Tentacles hauled the wreck of the Vulfbite from the sea bed and left it on a beach. It was there for the Icehorn champions to press into service for the Glottkin's allies.",
+   "say": "They say a kraken raised the sunken Vulfbite and left it on a beach for northern raiders to use.",
+   "names": [
+    "Vulfbite",
+    "Icehorn Peak",
+    "Gulf of Kislev"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "p. 59, line 4289",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-orghotts-daemonspew",
+   "when": {
+    "y": 2525,
+    "season": "autumn"
+   },
+   "order": 633,
+   "where": {
+    "region": "Middle Mountains"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "chaos"
+   ],
+   "what": "Early in autumn 2525 Orghotts Daemonspew and his champions ride pox maggoths down through the Middle Mountains toward the forests of Ostland, crossing the crags with ease.",
+   "say": "They say Orghotts Daemonspew and his champions are riding down through the Middle Mountains on pox maggoths.",
+   "names": [
+    "Orghotts Daemonspew",
+    "Icehorn",
+    "Repugnauts",
+    "Brass Keep",
+    "Middle Mountains"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "p. 66, line 5003",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2525-glottkin-chosen"
+   ]
+  },
+  {
+   "id": "e-2525-altdorf-2",
+   "when": {
+    "y": 2525,
+    "season": "autumn"
+   },
+   "order": 634,
+   "where": {
+    "name": "Altdorf"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "chaos"
+   ],
+   "what": "In autumn 2525 a greenish-yellow fog thickened over Altdorf each night. Families and soldiers tied themselves together with rope to avoid getting lost, and strange shapes haunted the alleys, fading whenever a guard tried to catch them.",
+   "say": "They say a greenish fog has settled over Altdorf and strange shapes slip through the alleys.",
+   "names": [
+    "Altdorf"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume II Glottkin The Lore",
+     "ref": "p. 83, line 6328",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2525-grave-moss"
+   ]
+  },
+  {
+   "id": "e-2525-lord-skrolk",
+   "when": {
+    "y": 2525,
+    "season": "spring",
+    "y2": 2526,
+    "season2": "autumn"
+   },
+   "order": 640,
+   "where": {
+    "far": "Lustria"
+   },
+   "size": 4,
+   "tags": [
+    "war",
+    "skaven",
+    "plague"
+   ],
+   "what": "From spring 2525 into autumn 2526 the Great Lustrian War raged. Lord Skrolk's skaven rose from their tunnels, sent clawpacks in waves against the lizardmen cities, wrecked ancient monuments, fouled spawning pools and hunted slann mage-priests with weaponised diseases.",
+   "say": "They say the ratmen have come up out of the ground in Lustria and are poisoning the lizardmen's pools.",
+   "names": [
+    "Lord Skrolk",
+    "Lustria"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "p. 153, line 14737",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2525-karak-kadrin",
+   "when": {
+    "y": 2525,
+    "season": "winter",
+    "y2": 2527,
+    "season2": "autumn"
+   },
+   "order": 642,
+   "where": {
+    "name": "Karak Kadrin"
+   },
+   "size": 3,
+   "tags": [
+    "war",
+    "dwarfs",
+    "skaven"
+   ],
+   "what": "Between winter 2525 and autumn 2527 the dwarf hold of Karak Kadrin fell to the skaven. Ungrim Ironfist led a sortie out onto Peak Pass that day and wrecked the ratmen's construction site.",
+   "say": "They say Karak Kadrin has fallen to the ratmen, though Ungrim Ironfist struck their works first.",
+   "names": [
+    "Karak Kadrin",
+    "Ungrim Ironfist",
+    "Peak Pass"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "p. 217, line 21142",
      "tier": 2
     }
    ]
@@ -22842,6 +23283,46 @@
    ]
   },
   {
+   "id": "e-2526-malekith",
+   "when": {
+    "y": 2526,
+    "season": "spring",
+    "y2": 2528,
+    "season2": "autumn"
+   },
+   "order": 652,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 3,
+   "tags": [
+    "elves",
+    "beastmen",
+    "war"
+   ],
+   "what": "After Malekith is crowned Eternity King, Athel Loren knows a brief calm: with exiles from Ulthuan and Naggaroth beside the wood elves, its beastmen are slaughtered or driven from most of its twelve realms and its borders made safe.",
+   "say": "They say the elves have driven the beastmen out of most of Athel Loren, at a cost of thousands.",
+   "names": [
+    "Malekith",
+    "Athel Loren",
+    "Ulthuan",
+    "Naggaroth",
+    "Bretonnia"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "p. 99, line 9513",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2525-ulthuan-sinks",
+    "p-malekith"
+   ]
+  },
+  {
    "id": "e-2526-moon-shattered",
    "when": {
     "y": 2526,
@@ -22992,6 +23473,115 @@
    ]
   },
   {
+   "id": "e-2527-boris-todbringer",
+   "when": {
+    "y": 2527,
+    "season": "autumn"
+   },
+   "order": 621,
+   "where": {
+    "region": "Drakwald"
+   },
+   "size": 2,
+   "tags": [
+    "battle",
+    "beastmen"
+   ],
+   "what": "In autumn 2527 Graf Boris Todbringer rides through the Drakwald with a runefang, cutting down beastmen.",
+   "say": "They say the Graf himself is out in the Drakwald, hunting beastmen.",
+   "names": [
+    "Boris Todbringer",
+    "Drakwald"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Josh Reynolds The Lord of the End Times The End Times Book 5",
+     "ref": "line 89",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "p-boris-todbringer"
+   ]
+  },
+  {
+   "id": "e-2527-todbringer-khazrak",
+   "when": {
+    "y": 2527,
+    "season": "autumn"
+   },
+   "order": 622,
+   "where": {
+    "region": "Drakwald"
+   },
+   "size": 3,
+   "tags": [
+    "beastmen",
+    "battle"
+   ],
+   "what": "Boris Todbringer hunts Khazrak One-Eye into the Drakwald and is trapped on a narrow track by a horde of beastmen. Both die: the Graf is torn apart, but his old foe lies dead behind him.",
+   "say": "They say the Graf of Middenheim is dead in the forest, and the one-eyed beast-lord with him.",
+   "names": [
+    "Boris Todbringer",
+    "Khazrak One-Eye",
+    "Drakwald"
+   ],
+   "needs": [
+    "p-boris-todbringer",
+    "p-khazrak"
+   ],
+   "ends": [
+    "p-boris-todbringer",
+    "p-khazrak"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "line 18339",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2527-straits-kislev",
+   "when": {
+    "y": 2527,
+    "season": "summer",
+    "y2": 2527,
+    "season2": "autumn"
+   },
+   "order": 641,
+   "where": {
+    "region": "Kislev",
+    "name": "straits of Kislev"
+   },
+   "size": 4,
+   "tags": [
+    "war",
+    "chaos"
+   ],
+   "what": "In summer 2527 Archaon Everchosen's longships land unopposed on the straits of Kislev, secretly watched as tribe after northern tribe comes ashore and crowds the old coast road of Nordland for miles.",
+   "say": "They say Archaon's northmen have landed in Kislev and the Nordland road is thick with warriors for miles.",
+   "names": [
+    "Archaon Everchosen",
+    "Nordland"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+     "ref": "p. 179, line 17267",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "p-archaon",
+    "e-2525-armada"
+   ]
+  },
+  {
    "id": "e-2527-altdorf-falls",
    "when": {
     "y": 2527,
@@ -23068,45 +23658,6 @@
    ]
   },
   {
-   "id": "e-2527-todbringer-khazrak",
-   "when": {
-    "y": 2527,
-    "season": "autumn"
-   },
-   "order": 622,
-   "where": {
-    "region": "Drakwald"
-   },
-   "size": 3,
-   "tags": [
-    "beastmen",
-    "battle"
-   ],
-   "what": "Boris Todbringer hunts Khazrak One-Eye into the Drakwald and is trapped on a narrow track by a horde of beastmen. Both die: the Graf is torn apart, but his old foe lies dead behind him.",
-   "say": "They say the Graf of Middenheim is dead in the forest, and the one-eyed beast-lord with him.",
-   "names": [
-    "Boris Todbringer",
-    "Khazrak One-Eye",
-    "Drakwald"
-   ],
-   "needs": [
-    "p-boris-todbringer",
-    "p-khazrak"
-   ],
-   "ends": [
-    "p-boris-todbringer",
-    "p-khazrak"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume IV Thanquol The Lore",
-     "ref": "line 18339",
-     "tier": 2
-    }
-   ]
-  },
-  {
    "id": "e-2527-middenheim-falls",
    "when": {
     "y": 2527,
@@ -23150,6 +23701,223 @@
      "ref": "line 18373, 19072, 20528, 20575, 20590",
      "tier": 2
     }
+   ]
+  },
+  {
+   "id": "e-2528-middenheim",
+   "when": {
+    "y": 2528,
+    "season": "autumn"
+   },
+   "order": 622,
+   "where": {
+    "name": "Middenheim"
+   },
+   "size": 4,
+   "tags": [
+    "death",
+    "undead"
+   ],
+   "what": "In autumn 2528, as the world dies, Neferata leaves Sylvania in Khalida's hands and flies to the ruins of Middenheim, not knowing why she came.",
+   "say": "They say Middenheim is a ruin, and that the whole world is dying.",
+   "names": [
+    "Neferata",
+    "Middenheim"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Josh Reynolds The Lord of the End Times The End Times Book 5",
+     "ref": "line 9250",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2528-black-pyramid"
+   ]
+  },
+  {
+   "id": "e-2528-averheim",
+   "when": {
+    "y": 2528,
+    "season": "spring"
+   },
+   "order": 650,
+   "where": {
+    "name": "Averheim"
+   },
+   "size": 4,
+   "tags": [
+    "war",
+    "chaos",
+    "skaven"
+   ],
+   "what": "Averheim is now the only city of the Empire still standing, while Chaos and skaven ravage the land around it. Only scattered villages remain unharmed, and their people are barely able to hold out.",
+   "say": "They say Averheim is the last city of the Empire still standing.",
+   "names": [
+    "Averheim",
+    "Chaos",
+    "skaven"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "p. 9, line 329",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2527-altdorf-falls",
+    "p-karl-franz"
+   ]
+  },
+  {
+   "id": "e-2528-nagash",
+   "when": {
+    "y": 2528,
+    "season": "spring",
+    "y2": 2528,
+    "season2": "summer"
+   },
+   "order": 651,
+   "where": {
+    "region": "Sylvania"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "death",
+    "magic"
+   ],
+   "what": "Nagash has taken Sylvania as his new base and remade the dark enchantments Mannfred von Carstein once cast there, now far stronger, so that darkness smothers the land.",
+   "say": "They say Nagash rules from Sylvania now, and a great darkness lies over the land.",
+   "names": [
+    "Nagash",
+    "Mannfred von Carstein",
+    "Sylvania"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "p. 51, line 4658",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "p-nagash",
+    "e-2525-dead-march-north"
+   ]
+  },
+  {
+   "id": "e-2528-nagash-athel-loren",
+   "when": {
+    "y": 2528,
+    "season": "autumn",
+    "part": "early"
+   },
+   "order": 652,
+   "where": {
+    "region": "Athel Loren"
+   },
+   "size": 3,
+   "tags": [
+    "undead",
+    "elves"
+   ],
+   "what": "A silent army of the dead comes down the mountains into Athel Loren: Nagash has come. He hands the captured Mannfred to the Incarnates as a gift, and they agree to fight beside him.",
+   "say": "They say the dead march with the elves now. The world has gone mad.",
+   "names": [
+    "Nagash",
+    "Mannfred von Carstein",
+    "Incarnates"
+   ],
+   "needs": [
+    "p-nagash",
+    "e-2528-black-pyramid",
+    "e-2528-incarnates"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "line 13529, 13747",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "e-2528-king-s-glade",
+   "when": {
+    "y": 2528,
+    "season": "autumn"
+   },
+   "order": 653,
+   "where": {
+    "region": "Athel Loren",
+    "name": "King's Glade"
+   },
+   "size": 3,
+   "tags": [
+    "politics",
+    "elves",
+    "undead"
+   ],
+   "what": "A week after Nagash came, the Incarnates held a council in King's Glade. The elves distrusted Gelt, the Emperor and Nagash alike, so the meeting was uneasy. In the first clash on the mountainside seven days before, the Incarnates' side had clearly come out ahead of Nagash's vast army.",
+   "say": "They say the elves held a tense council in King's Glade, and not one of them trusts Nagash.",
+   "names": [
+    "Nagash",
+    "Gelt",
+    "King's Glade",
+    "Incarnates"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "p. 143, line 13563",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2528-nagash-athel-loren"
+   ]
+  },
+  {
+   "id": "e-2528-middenheim-2",
+   "when": {
+    "y": 2528,
+    "season": "autumn"
+   },
+   "order": 654,
+   "where": {
+    "name": "Middenheim"
+   },
+   "size": 5,
+   "tags": [
+    "war",
+    "chaos"
+   ],
+   "what": "Beneath the Fauschlag the battle for the world's fate begins: the Incarnates, spent and bloodied, their followers nearly all slain, face Archaon's rested host of the Swords of Chaos with daemons of all four gods on its flanks.",
+   "say": "Nobody is left to say it, but the last battle is being fought under Middenheim.",
+   "names": [
+    "Archaon",
+    "Incarnates",
+    "Swords of Chaos",
+    "Emperor"
+   ],
+   "adventure": null,
+   "src": [
+    {
+     "book": "Warhammer The End Times Volume V Archaon The Lore",
+     "ref": "p. 234, line 22078",
+     "tier": 2
+    }
+   ],
+   "needs": [
+    "e-2528-to-middenheim",
+    "p-archaon"
    ]
   },
   {
@@ -23302,43 +24070,6 @@
     {
      "book": "Warhammer The End Times Volume V Archaon The Lore",
      "ref": "line 13169, 14524",
-     "tier": 2
-    }
-   ]
-  },
-  {
-   "id": "e-2528-nagash-athel-loren",
-   "when": {
-    "y": 2528,
-    "season": "autumn",
-    "part": "early"
-   },
-   "order": 652,
-   "where": {
-    "region": "Athel Loren"
-   },
-   "size": 3,
-   "tags": [
-    "undead",
-    "elves"
-   ],
-   "what": "A silent army of the dead comes down the mountains into Athel Loren: Nagash has come. He hands the captured Mannfred to the Incarnates as a gift, and they agree to fight beside him.",
-   "say": "They say the dead march with the elves now. The world has gone mad.",
-   "names": [
-    "Nagash",
-    "Mannfred von Carstein",
-    "Incarnates"
-   ],
-   "needs": [
-    "p-nagash",
-    "e-2528-black-pyramid",
-    "e-2528-incarnates"
-   ],
-   "adventure": null,
-   "src": [
-    {
-     "book": "Warhammer The End Times Volume V Archaon The Lore",
-     "ref": "line 13529, 13747",
      "tier": 2
     }
    ]

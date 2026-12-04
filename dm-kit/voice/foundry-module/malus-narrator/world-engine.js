@@ -578,9 +578,53 @@ function whereWords(w) {
   if (Array.isArray(w.at)) return `at world point ${Math.round(w.at[0])}, ${Math.round(w.at[1])}`;
   return "nowhere given";
 }
-const OPS = 'world ops: news {at?} | heard {ids} | history {place?, year?, y2?, about?, max?} | about {id} | today | ' +
+const OPS = 'world ops: news {at?} | sheet {at?, ids?, max?, min?, masthead?} | heard {ids} | history {place?, year?, y2?, about?, max?} | about {id} | today | ' +
   'gone {what, why} | avert {id, why} | delay {id, days, why} | restore {what} | who {name} | newparty | ' +
   'reset {confirm: "back to the books"} | test {what, in?, at?, size?, say?, signs?} or {clear: true} (sandbox only).';
+
+// ---------- newssheets (Build 3): a printed sheet of the news known at a spot, in the data's own "say" words ----------
+// A sheet prints only what people say (never the GM truth): the biggest news first, by default only news that travels
+// beyond its own district (size 2 and up). -> {id, paper, ids} or {error}. The paper is a handout of style "broadsheet"
+// (dm-kit/handouts/README.md); its id is news-<y>-<m>-<d> of the day (festival days by name).
+export const SHEET_MAX = 6;
+export function printedSay(s) {
+  let t = String(s ?? "").trim().replace(/^(?:they|people|folk|folks|some)\s+(?:say|says|said|whisper|claim)s?(?:\s+that)?[,:]?\s+/i, "");
+  if (!t) return "";
+  t = t[0].toUpperCase() + t.slice(1);
+  return /[.!?…]$/.test(t) ? t : `${t}.`;
+}
+function headlineOf(s) {
+  const t = printedSay(s).replace(/[.!?…]+$/, "");
+  const first = t.split(/[,;:]| - | — /)[0].trim() || t;
+  const words = first.split(/\s+/);
+  return (words.length > 9 ? words.slice(0, 9).join(" ") : first).toUpperCase();
+}
+export function newssheet(data, state, cal, today, spot, args = {}) {
+  const all = newsAt(data, state, cal, today, spot, { max: 1e9 });
+  const ev = byId(data);
+  const want = idList(args.ids ?? args.id);
+  let got;
+  if (want.length) {
+    const here = new Map(all.map((n) => [n.id, n]));
+    const no = want.filter((id) => !here.has(id));
+    if (no.length) return { error: `World sheet: ${no.join(", ")} ${no.length === 1 ? "is" : "are"} not news known here now (world {op: "news"} lists it). No sheet was made.` };
+    got = want.map((id) => here.get(id));
+  } else {
+    const min = Math.max(1, Math.min(5, Math.floor(Number(args.min ?? 2)) || 2));
+    got = all.filter((n) => n.size >= min);
+    if (!got.length) return { error: `World sheet: no news of size ${min} or more has reached here in the last ${NEWS_DAYS} days, so there is nothing to print (min: 1 takes local news too).` };
+  }
+  const max = Math.min(Math.max(1, Math.floor(Number(args.max ?? 4)) || 4), SHEET_MAX);
+  got = got.filter((n) => String(ev.get(n.id)?.say ?? "").trim()).slice(0, max);
+  if (!got.length) return { error: "World sheet: the news here has no words of what people say, so there is nothing to print." };
+  const d = cal.ymd(today) ?? {};
+  const pid = `news-${d.y ?? "x"}-${d.fest ? fold(d.fest).replace(/[^a-z0-9]+/g, "-") : `${d.m ?? 0}-${d.d ?? 0}`}`;
+  const masthead = String(args.masthead ?? "").trim() || "The News-Sheet";
+  const says = got.map((n) => printedSay(ev.get(n.id).say));
+  const paper = { title: `${masthead}, ${dateName(cal, today)}`, style: "broadsheet", masthead,
+    dateline: dateName(cal, today), headline: headlineOf(ev.get(got[0].id).say), text: says.join("\n\n") };
+  return { id: pid, paper, ids: got.map((n) => n.id) };
+}
 
 // ---------- the chain (Build 2): pillars and events the party changed in play ----------
 // a pillar by its id, its name or one of its other names
@@ -725,6 +769,23 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
       ...all.slice(0, max).map((n) => n.line)];
     if (all.length > max) out.push(`${all.length - max} more, smaller or older: ask with max (up to 20).`);
     return say(out.join("\n"));
+  }
+  if (op === "sheet") {
+    let spot = party, at = "here";
+    if (args.at !== undefined && args.at !== null && args.at !== "") {
+      const p = resolveAt(data, args.at);
+      if (!p) return say(`World sheet: no place called "${args.at}" in the timeline (its places, their other names and its regions).`);
+      spot = p.at; at = p.name;
+    }
+    if (!spot) return say('World sheet needs the party\'s place on the travel maps (Scene Maker journey {op: "set"}), or ask with at: a place.');
+    const r = newssheet(data, state, cal, today, spot, args);
+    if (r.error) return say(r.error);
+    const json = JSON.stringify(r.paper, null, 1);
+    return say([`A newssheet from the news known ${at === "here" ? "here" : `at ${at}`} (${r.ids.length} item${s_(r.ids.length)}: ${r.ids.join(", ")}). ` +
+      "Its words are only what people say, never the GM truth. Only when a PC buys, finds or is shown such a sheet, put this in " +
+      "your reply, then the handout line:", `[handout ${r.id}]`, json, "[/handout]",
+      `> Handout shown to <who>: ${r.id}`,
+      `Then: > Do: DM Helper world {"op": "heard", "ids": ${JSON.stringify(r.ids)}}`].join("\n"));
   }
   if (op === "heard") {
     const ids = idList(args.ids ?? args.id);

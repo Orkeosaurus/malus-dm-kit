@@ -14,3 +14,9 @@ When: a `World news`, `World, coming` or `World, today` line, or an anniversary,
   doing it, Rule Zero as ever.
 - **On this day in <year>: ...** is an old anniversary: colour for a toast, a sermon or a grumble,
   when it fits.
+- **A newssheet.** Where news is printed (a city, a big town, a coaching inn with a sheet nailed up),
+  and only when a PC buys, finds or is shown one, `world {op: "sheet", masthead: "<a name that fits the
+  town>"}` gives a ready broadsheet paper of the news known here, biggest first (size 2 and up; `min: 1`
+  adds local news, `ids` picks, `max` up to 6). Its words are only what people say, never the GM truth.
+  Put its `[handout ...]` block in your reply with the handout line, then mark its ids heard. A sheet can
+  be wrong or slanted only through what people say; never add to it.

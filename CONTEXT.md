@@ -140,6 +140,11 @@ _Avoid_: schedule, forecast
 An event that has happened and whose word has reached where the party is, at 48 miles a day.
 _Avoid_: rumour (a rumour may be false; news is what really happened)
 
+**Newssheet**:
+A broadsheet paper code makes from the news known at a spot (`world {op: "sheet"}`), printing only
+what people say, never the GM truth. The DM hands it over as any other paper.
+_Avoid_: newspaper, gazette (as a word for the feature)
+
 **The party's spot**:
 The point on the world sheet that news is measured to: the middle of the largest group of PCs on the
 travel maps. With no PC placed there, only what is seen in the sky reaches the party.

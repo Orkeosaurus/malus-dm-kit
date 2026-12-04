@@ -1,5 +1,5 @@
 // The world timeline, Build 1's engine half (#30): the real test in Foundry, for the PC step.
-// Brief: project-files/briefs/world-timeline.md, "How to check it worked", "In the PC step", checks 1 to 8 (8: Build 2).
+// Brief: project-files/briefs/world-timeline.md, "How to check it worked", "In the PC step", checks 1 to 9 (8: Build 2, 9: Build 3).
 //
 //   node dm-kit/build-test/world-timeline/test-world.mjs           every check (check 6 plays one real sandbox DM turn)
 //   node dm-kit/build-test/world-timeline/test-world.mjs --no-dm   the same without check 6
@@ -129,6 +129,18 @@ try {
   check(/^Marked heard: e-test-1\./.test(hd) && n2 === n1 - 1, `5b. heard takes it off the unheard count (${n1} to ${n2})`, `${hd} | ${w2}`);
   const nw = await call({ action: "world", op: "news" });
   check(nw.split("\n").some((l) => l.startsWith("(heard) World news (e-test-1")), "5c. news marks it heard", nw.split("\n")[0]);
+
+  // ---------- check 9 (Build 3): a newssheet from the news known here, in what people say only ----------
+  const sh = await call({ action: "world", op: "sheet", ids: ["e-test-1"], masthead: "The Test Crier" });
+  const shl = sh.split("\n"), open9 = shl.findIndex((l) => /^\[handout news-[\w-]+\]$/.test(l)), close9 = shl.indexOf("[/handout]");
+  let paper = null; try { paper = JSON.parse(shl.slice(open9 + 1, close9).join("\n")); } catch { /* checked below */ }
+  check(open9 > 0 && !!paper && paper.style === "broadsheet" && paper.masthead === "The Test Crier" && paper.text === "A barn burned at the crossroads.",
+    "9a. sheet gives a ready broadsheet paper of the test news", sh);
+  check(!sh.includes(RUN) && !/GM truth/.test(sh), "9b. the sheet holds what people say only, never the GM truth", sh);
+  check(/^Then: > Do: DM Helper world \{"op": "heard", "ids": \["e-test-1"\]\}$/.test(shl.at(-1) ?? ""), "9c. it ends with the heard line to send once handed out", shl.at(-1));
+  const t3 = await ev(`(async () => { const r = await fetch("worlds/" + game.world.id + "/dm-helper/timeline.json?t=" + Date.now(), { cache: "no-store" });
+    const d = await r.json(); return d.events.filter((e) => (e.src ?? []).some((s) => s.tier === 3)).length; })()`);
+  check(t3 > 0, `9d. the deployed timeline holds the novels' records (${t3} with a novel as a source)`);
 
   // ---------- check 6: one real question to the sandbox DM ----------
   if (NO_DM) info("6. skipped (--no-dm)");

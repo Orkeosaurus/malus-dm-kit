@@ -6,7 +6,7 @@
 // globalThis.MalusWorld for the DM Helper macro:
 //   days(space, from, to)   the world's lines for game days from+1 .. to (the helper's runDays: pass, tick, a hand move)
 //   statusLine(space)       the one line status gains
-//   act(space, args)        the helper's `world` action: news, heard, history, about, today, test; from Build 2 (the
+//   act(space, args)        the helper's `world` action: news, sheet (Build 3), heard, history, about, today, test; from Build 2 (the
 //                           chain) gone, avert, delay, restore, who, newparty, reset
 //   health()                for Check Malus: how many events loaded, or why not
 // Day numbers are the DM Helper's own: whole days of world time, counted from midnight by the active calendar.
@@ -22,7 +22,7 @@ import * as E from "./world-engine.js";
 import { activeSpace, helperJournalName } from "./space.js";
 
 const FLAG = "dmHelperWorld";
-const BUILD = "world 2026-12-04 chain";   // change it when world.js or world-engine.js changes
+const BUILD = "world 2026-12-04 sheet";   // change it when world.js or world-engine.js changes
 const file = () => `worlds/${game.world.id}/dm-helper/timeline.json`;
 const CAL = () => globalThis.CALENDARIA?.api ?? null;
 let data = null, dataError = null, calCache = null, calError = null;

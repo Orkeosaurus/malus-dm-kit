@@ -89,6 +89,48 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIsNone(out)
 
+    def test_add_keeps_the_old_events_and_pillars(self):
+        # Build 3 adds the novels with --add on top of Build 2's chain: its pillars and links must stay
+        d = tempfile.mkdtemp()
+        out = os.path.join(d, "timeline.json")
+        old_ev = {"id": "e-2520-aldorf", "when": {"y": 2520}, "order": 1, "where": {"name": "Aldorf"}, "size": 3, "tags": [],
+                  "what": "An old one.", "say": "They say old.", "needs": ["p-king"], "adventure": None,
+                  "src": [{"book": "Book 1", "ref": "p. 9", "tier": 1}]}
+        with open(out, "w") as f:
+            json.dump({"version": 1, "pillars": [{"id": "p-king", "name": "The King", "kind": "person", "stat": None}],
+                       "events": [old_ev]}, f)
+        cpath, rpath, ppath = (os.path.join(d, n) for n in ("c.jsonl", "r.json", "places.json"))
+        with open(cpath, "w") as f:
+            f.write(json.dumps(cand("c1", 1, tier=3)) + "\n")
+        for path, obj in ((rpath, [rec("c1", place="Port")]), (ppath, PLACES)):
+            with open(path, "w") as f:
+                json.dump(obj, f)
+        self.assertEqual(bt.main(["--cands", cpath, "--records", rpath, "--places", ppath, "--out", out, "--add"]), 0)
+        with open(out) as f:
+            got = json.load(f)
+        self.assertEqual(got["pillars"], [{"id": "p-king", "name": "The King", "kind": "person", "stat": None}])
+        self.assertEqual([e["id"] for e in got["events"]], ["e-2513-port", "e-2520-aldorf"])
+        self.assertEqual(got["events"][1], old_ev)
+        self.assertEqual(got["events"][0]["src"], [{"book": "Book 3", "ref": "p. 1", "tier": 3}])
+        self.assertNotIn("needs", got["events"][0])
+
+    def test_a_fix_can_link_a_new_event_to_the_chain(self):
+        # Build 3: a novel event that needs a chain event already in the file says so through the recheck's fixes
+        d = tempfile.mkdtemp()
+        out = os.path.join(d, "timeline.json")
+        with open(out, "w") as f:
+            json.dump({"version": 1, "pillars": [], "events": []}, f)
+        cpath, rpath, ppath, fpath = (os.path.join(d, n) for n in ("c.jsonl", "r.json", "places.json", "f.json"))
+        with open(cpath, "w") as f:
+            f.write(json.dumps(cand("c1", 1, tier=3)) + "\n")
+        for path, obj in ((rpath, [rec("c1", place="Port")]), (ppath, PLACES), (fpath, {"c1": {"needs": ["e-2512-x"]}})):
+            with open(path, "w") as f:
+                json.dump(obj, f)
+        self.assertEqual(bt.main(["--cands", cpath, "--records", rpath, "--places", ppath, "--out", out, "--add",
+                                  "--fixes", fpath]), 0)
+        with open(out) as f:
+            self.assertEqual(json.load(f)["events"][0]["needs"], ["e-2512-x"])
+
     def test_shared_runs(self):
         self.assertEqual(bt.shared_runs("he was crowned king of all the turnips today", SOURCE), ["was crowned king of all the turnips"])
         self.assertEqual(bt.shared_runs("In 2513 the miller of Little Mill", SOURCE), [])   # names and small words only
