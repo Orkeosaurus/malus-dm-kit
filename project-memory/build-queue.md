@@ -18,8 +18,8 @@ build he did not place goes at the END. Each brief (`project-files/briefs/`) say
 word, dated ET:**
 1. NPC state and movement #24 Build 2: built, waits for the PC slot ([[npc-build-2-state]]).
 2. DM in normal chat #25 Build 2: building ([[dm-in-chat-build]]).
-3. Adventure loader #55 Build 3 (long books): pushed 574dd8c, PC step owed; Build 2 (modules) after it
-   ([[adventure-loader-build]], [[long-books-by-part-build]]).
+3. Adventure loader #55: Build 3 PASSED 11-27; Build 2 (modules) DONE, PASSED 12-04 (6ad8e0b)
+   ([[adventure-loader-modules-build]]).
 3a. GUIDE LOOK-UPS #89 (12-03 5:11 AM, "recc": next after adventure loader Build 2): two builds, Build 2 right
    after Build 1; Build 1 rewrites dm-kit/CLAUDE.md, so it runs alone; briefs/guide-lookups.md
    ([[guide-lookups-design]]).

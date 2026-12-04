@@ -62,7 +62,7 @@
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
 - EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50 LIVE 11-28; his look is #59. See effects-design.md, effects-build-2.md
 - LIGHTS THAT BURN (don't re-ask): spec #51; LIVE 11-23; torch 20 yd. See lights-burn-design.md, lights-burn-build.md
-- ADVENTURE LOADER (don't re-ask): spec #55; DM-side half LIVE; Build 3 long books PUSHED (574dd8c), untested; Build 2 (modules) after. See adventure-loader-design.md, adventure-loader-build.md, long-books-by-part-build.md
+- ADVENTURE LOADER (don't re-ask): spec #55; DM-side half, Build 3 long books, Build 2 modules ALL LIVE (B2 PASSED 12-04, part 1 of 9 of the bought module adventure loaded). See adventure-loader-design.md, adventure-loader-build.md, long-books-by-part-build.md, adventure-loader-modules-build.md
 - HAIKU ROLLS #54 (don't re-ask): roll desk, nudges and watches PASSED; sandbox only (Dustin 11-26). See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md, roll-desk-build-2.md
 - PURE CODE SURVEY (don't re-ask): DO LINES #56 LIVE (do-lines-build-2.md); GATHER TABLE #57 LIVE (gather-table-build.md). See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
 - FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75 LIVE (round-counter-build.md); #69-#73 open. See foundry-automation-map.md
