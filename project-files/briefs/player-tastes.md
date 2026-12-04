@@ -385,3 +385,9 @@ What was built, where it differs from the text above, and why. None of it change
 - **Test notes** use made-up logins ("Tastes Test A", "B", "Other"); the PC test moves them, and any note Dustin
   (Player) already had, aside to the temp folder and puts his back, never deleting.
 - Point 5 of the PC check (one DM turn) runs only with `--dm`, in the sandbox conversation.
+- **First PC step (665c538): two FAILs in check 2, fixed in the cloud.** The headless player window runs on the PC, so
+  `api()` reached the bridge directly and skipped the relay: its get carried no user, and its `all` got the block. Now a
+  non-GM login's `/tastes` always goes through the GM window, wherever it runs (`panel.js` `api()`). The test's moves
+  also crashed across drives (`dm-kit/players` is on J:, the temp folder on C:): a move falls back to copy and unlink.
+- **Measured:** the prepared-night read cost about 2,200 input tokens (cache write), 105 output, $0.0007, 3 s.
+  Old feed nights from before this build have no `who`, so the loop marks them read with 0 players; nothing is written.

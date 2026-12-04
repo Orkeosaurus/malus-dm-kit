@@ -92,3 +92,23 @@ test("relay: other paths still answer as before, to every window", async () => {
   const r = sent.find((m) => m.msg.malusApiReply);
   assert.equal(r.opts, undefined);
 });
+
+test("a player login that could reach the bridge itself still sends its tastes through the GM window", async () => {
+  const { api } = await import(pathToFileURL(path.join(ROOT, M, "panel.js")).href);
+  globalThis.foundry = { utils: { randomID: () => "r" + Math.random().toString(36).slice(2) } };
+  globalThis.canvas ??= { scene: null };
+  const was = game.user;
+  game.user = USERS.get("uSable");
+  USERS.get("uGM").active = true;
+  sent.length = 0; calls.length = 0;
+  try {
+    const p = api("/tastes", { op: "all" }).catch(() => null);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(calls.length, 0, "no direct call to the bridge");
+    const out = sent.find((m) => m.msg.malusApi);
+    assert.equal(out?.msg.malusApi.path, "/tastes");
+    assert.equal(out.msg.malusApi.from, "uSable");
+    handler({ malusApiReply: { id: out.msg.malusApi.id, to: "uSable", result: { ok: false } } });
+    await p;
+  } finally { game.user = was; }
+});

@@ -108,6 +108,9 @@ function relayed(path, body) {
 
 export async function api(path, body) {
   if (body !== undefined) body = { ...body, mode: mode() };
+  // a player's tastes always go through the GM window, which stamps who asked from the socket's sender: a player
+  // login running on the PC itself (it can reach the bridge) must not get another's note or the DM's block (#77)
+  if (/^\/tastes(?![\w-])/.test(path) && !game.user.isGM) return relayed(path, body);
   if (!relayOnly) {
     try { return await direct(path, body); }
     catch (e) { if (game.user.isGM) throw e; relayOnly = true; }   // a player's own PC has no bridge

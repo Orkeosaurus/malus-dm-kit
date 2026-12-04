@@ -30,6 +30,11 @@ const USAGE = path.resolve("dm-kit/panel/logs/usage.jsonl");
 const MARK = "QUOKKAMARKER";              // in the other player's free line: must never reach Dustin's window
 const WHISPER_MARK = "PANGOLINMARKER";     // in a whisper of the prepared night: must never reach the read
 const ASIDE = fs.mkdtempSync(path.join(os.tmpdir(), "malus-tastes-test-"));
+// dm-kit/players is a link to another drive, so a rename across to the temp folder fails (EXDEV): copy, then unlink
+const move = (from, to) => {
+  try { fs.renameSync(from, to); }
+  catch (e) { if (e.code !== "EXDEV") throw e; fs.copyFileSync(from, to); fs.unlinkSync(from); }
+};
 const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const TEST_NOTES = ["Tastes Test A", "Tastes Test B", "Tastes Test Other", PLAYER].map((n) => `${slug(n)}.md`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -57,7 +62,7 @@ async function waitFor(fn, ms = 15000, step = 500) {
 const before = [];
 for (const f of TEST_NOTES) {
   const p = path.join(PLAYERS, f);
-  if (fs.existsSync(p)) { fs.renameSync(p, path.join(ASIDE, "before-" + f)); before.push(f); }
+  if (fs.existsSync(p)) { move(p, path.join(ASIDE, "before-" + f)); before.push(f); }
 }
 if (before.length) info(`moved aside before the test: ${list(before)} (to ${ASIDE})`);
 
@@ -108,9 +113,9 @@ function finish() {
   const moved = [];
   for (const f of TEST_NOTES) {
     const p = path.join(PLAYERS, f);
-    if (fs.existsSync(p)) { fs.renameSync(p, path.join(ASIDE, "test-" + f)); moved.push(f); }
+    if (fs.existsSync(p)) { move(p, path.join(ASIDE, "test-" + f)); moved.push(f); }
   }
-  for (const f of before) if (f === `${slug(PLAYER)}.md`) fs.renameSync(path.join(ASIDE, "before-" + f), path.join(PLAYERS, f));
+  for (const f of before) if (f === `${slug(PLAYER)}.md`) move(path.join(ASIDE, "before-" + f), path.join(PLAYERS, f));
   info(`7. the test's notes are moved aside, not deleted: ${list(moved)} -> ${ASIDE}`);
   console.log(fails ? `${fails} check${fails === 1 ? "" : "s"} FAILED` : "All checks passed.");
   process.exit(fails ? 1 : 0);
