@@ -1,6 +1,6 @@
 # Brief: food and water (thirst and starvation)
 
-Status: READY TO BUILD. Not built. Dustin answered "recc" to all seven round 1 questions (2026-11-27,
+Status: BUILT and LIVE 2026-12-04, PC step PASSED (7580e95, fixes 66da179); the strip and /food from a player login are tried at the table ("Go hungry"). Was: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions (2026-11-27,
 11:09 PM ET), turned down a gallon of water a day in the same minute ("a gallon sounds insane. most
 people dont drink a gallon"), and answered "recc" to all six round 2 questions (11:14 PM ET), so every
 answer under "Decisions" is his decision: do not re-ask. Spec issue: #80.
