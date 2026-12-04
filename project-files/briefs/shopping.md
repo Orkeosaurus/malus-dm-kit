@@ -131,11 +131,11 @@ haggling; the cards are the shopping list, and each player pays for their own.
 **The guide.** Two lines of rule stay in the guide: never pay for a PC and never buy for a PC (a player's
 Pay is their yes), and `> Do: coin` for coin earned. The how-to (find, then stock, then haggle if the players
 want to, then offer; `bill`; selling) is a part (`guide/helper/shop.md`), carried by the `shop` action's
-first answer of a conversation. The table-rules file says the trader's prices are the book's. The guide (`dm-kit/CLAUDE.md`) is at its 150 KB cap (`test_pages.py`; guide look-ups #89). This build adds
+first answer of a conversation. The table-rules file says the trader's prices are the book's. The guide (`dm-kit/CLAUDE.md`) is at its cap (`test_pages.py`: 149,000 bytes since guide look-ups #89 Build 2). This build adds
 no net bytes to it: the by-hand steps it takes out pay for the few rule lines it adds, and the how-to goes in
 a part, `dm-kit/guide/<subject>/<part>.md` (3 KB at most, first line `When: ...`), listed in
 `dm-kit/guide/parts.json`. Where code raises the moment the part rides on that prompt (an `event`); where a
-helper's answer starts it, on the answer (`tool`, #89 Build 2).
+helper's answer starts it, on the answer (`tool`, live since #89 Build 2).
 
 ## Out of scope (do not build)
 

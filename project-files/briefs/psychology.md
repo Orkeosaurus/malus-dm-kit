@@ -164,11 +164,11 @@ say what is already counted.
 a fight; the two lines outside one; what code applies is never applied again; what stays the DM's (stating
 the limit, Broken's shake-off, the other four); the Rule Zero question after a failed test. The how-to is a
 part (`guide/rules/fear.md`), carried once a conversation by the prompt that tells the DM a Fear or Terror
-has started. The guide (`dm-kit/CLAUDE.md`) is at its 150 KB cap (`test_pages.py`; guide look-ups #89). This build adds
+has started. The guide (`dm-kit/CLAUDE.md`) is at its cap (`test_pages.py`: 149,000 bytes since guide look-ups #89 Build 2). This build adds
 no net bytes to it: the by-hand steps it takes out pay for the few rule lines it adds, and the how-to goes in
 a part, `dm-kit/guide/<subject>/<part>.md` (3 KB at most, first line `When: ...`), listed in
 `dm-kit/guide/parts.json`. Where code raises the moment the part rides on that prompt (an `event`); where a
-helper's answer starts it, on the answer (`tool`, #89 Build 2).
+helper's answer starts it, on the answer (`tool`, live since #89 Build 2).
 
 ## Out of scope (do not build)
 

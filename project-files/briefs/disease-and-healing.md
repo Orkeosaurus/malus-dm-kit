@@ -182,11 +182,11 @@ PC's opens in the player's window as the system has it, and is an owed test.
 `> Heal:`, and that code applies what it applies and the DM never applies it again. The how-to is two parts:
 `guide/rules/sickness.md` (the disease line, a symptom's daily step, what stays a ruling: diagnosis, surgery,
 a consequence), carried by the dawn lines when someone is ill, and `guide/rules/after-a-fight.md` (the
-infection part), carried by the fight's closing facts when someone owes an infection test. The guide (`dm-kit/CLAUDE.md`) is at its 150 KB cap (`test_pages.py`; guide look-ups #89). This build adds
+infection part), carried by the fight's closing facts when someone owes an infection test. The guide (`dm-kit/CLAUDE.md`) is at its cap (`test_pages.py`: 149,000 bytes since guide look-ups #89 Build 2). This build adds
 no net bytes to it: the by-hand steps it takes out pay for the few rule lines it adds, and the how-to goes in
 a part, `dm-kit/guide/<subject>/<part>.md` (3 KB at most, first line `When: ...`), listed in
 `dm-kit/guide/parts.json`. Where code raises the moment the part rides on that prompt (an `event`); where a
-helper's answer starts it, on the answer (`tool`, #89 Build 2).
+helper's answer starts it, on the answer (`tool`, live since #89 Build 2).
 
 ## Out of scope (do not build)
 
