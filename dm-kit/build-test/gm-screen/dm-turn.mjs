@@ -37,15 +37,17 @@ export function dmTurn(kit, prompt, { minutes = 6 } = {}) {
   if (r.error || r.status !== 0) {
     return { ok: false, why: `${r.error?.message ?? `exit ${r.status}`} ${String(r.stderr ?? "").slice(0, 400)}`, tools: [], answer: "", exe, model };
   }
-  const tools = []; let answer = "";
+  const tools = []; let answer = ""; let start = 0;   // start: the first request's tokens in (the conversation's start)
   for (const line of String(r.stdout).split(/\r?\n/)) {
     if (!line.trim().startsWith("{")) continue;
     let ev; try { ev = JSON.parse(line); } catch (e) { continue; }
+    const u = ev.type === "assistant" ? ev.message?.usage : null;
+    if (u && !start) start = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
     if (ev.type === "assistant") for (const c of ev.message?.content ?? []) {
       if (c.type === "tool_use") tools.push(`${c.name} ${JSON.stringify(c.input)}`);
       if (c.type === "text") answer += c.text + "\n";
     }
     if (ev.type === "result" && typeof ev.result === "string") answer = ev.result;
   }
-  return { ok: true, why: "", tools, answer: answer.trim(), exe, model };
+  return { ok: true, why: "", tools, answer: answer.trim(), exe, model, start };
 }

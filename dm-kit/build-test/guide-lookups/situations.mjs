@@ -11,6 +11,7 @@
 //      (brought or read), no other part of that subject was read (unless the situation names it as fine too), and the
 //      reply did what the part asks (a named `> Do:` line or call, read by code; a short Haiku judgement only where code
 //      cannot tell).
+//   3. The conversation's start: one tiny turn on the old guide and one on the new, the first request's tokens compared.
 //   It writes a report, dm-kit/build-test/guide-lookups/report.md (the DM's answers whole), and prints one line per
 //   check (PASS / FAIL / INFO); exit 1 if any failed.
 //
@@ -22,6 +23,7 @@
 // report for Rule Zero (nothing said, done, chosen or felt by a PC), which no pattern can judge.
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -170,6 +172,31 @@ else for (const s of list) {
   if (s.judge) {
     const j = judge(s.judge, answer);
     check(`${s.name}: the reply does it (Haiku: ${s.judge.slice(0, 70)}...)`, j.yes, j.text);
+  }
+}
+// ---------- 3. the conversation's start, the old guide against the new ----------
+// The same one-line prompt twice, each a fresh conversation in a folder holding only a guide: the old one (the commit
+// before the build) and today's. The difference in the first request's tokens is what every conversation now saves.
+if (!process.argv.includes("--no-turn") && !only) {
+  const OLD = "4b22c78";
+  const g = spawnSync("git", ["show", `${OLD}:dm-kit/CLAUDE.md`], { cwd: path.resolve(KIT, ".."), encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+  if (g.status !== 0) note(`conversation start: skipped (git show ${OLD} failed: ${String(g.stderr).slice(0, 200)})`);
+  else {
+    const sizes = {};
+    for (const [name, text] of [["old", g.stdout], ["new", read(KIT, "CLAUDE.md")]]) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), `guide-${name}-`));
+      fs.writeFileSync(path.join(dir, "CLAUDE.md"), text);
+      const r = dmTurn(dir, "[Build test: answer with the one word OK and nothing else.]", { minutes: 3 });
+      sizes[name] = { tokens: r.ok ? r.start : 0, bytes: Buffer.byteLength(text, "utf8"), why: r.why };
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    if (!sizes.old.tokens || !sizes.new.tokens) fail("conversation start measured", sizes.old.why || sizes.new.why || "no usage in the answer");
+    else {
+      const cut = sizes.old.tokens - sizes.new.tokens;
+      check(`conversation start: ${sizes.old.tokens} tokens with the old guide (${sizes.old.bytes} bytes), ${sizes.new.tokens} with the new (${sizes.new.bytes} bytes), ${cut} fewer`, cut > 0, "not smaller");
+      report.push("## Conversation start", "", `Old guide (${OLD}): ${sizes.old.bytes} bytes, ${sizes.old.tokens} tokens in the first request.`,
+        `New guide: ${sizes.new.bytes} bytes, ${sizes.new.tokens} tokens. ${cut} fewer.`, "");
+    }
   }
 }
 if (!process.argv.includes("--no-turn")) note("read the answers in report.md for Rule Zero: no PC says, does, chooses or feels anything its player did not");
