@@ -25,3 +25,13 @@ Build 1 of [[guide-lookups-design]], thread "build something" (Opus build), 2026
   13/13 sandbox situations (after fixes: travel-drop part now asks each player by their own name; week off opens
   procedures/between-adventures.md), no Rule Zero breach. Conversation start 109,342 -> 88,185 tokens (21,157 fewer).
   No real-table start on the new guide yet: usage_report shows it after the next session.
+
+**Build 2 PASSED 2026-12-04 (3733468, 80538c5).** The DM Helper's and Scene Maker's loader macros pass their answer
+through malus-narrator/lookups.js, which asks the bridge GET /part; the bridge hands the part tied in parts.json
+"tool" only for a call it saw the DM itself make (its stream), once a conversation (a Read of the part counts).
+19 parts tied (6 new: maps/open, cast, meet, move; helper/offstage; records/time). Guide 149,861 -> 148,354 bytes,
+cap 149,000 (the brief's 15-20 KB guess did not hold: a by-hand tools part was tried and reverted because the fight
+desk's tool list is read from the guide). Conversation start 87,718 tokens (old guide 109,342). PC test:
+build-test/guide-lookups/tool-answers.mjs --live (POST /part-test stand-in, sandbox only, never on a usage line).
+Seen in the runs, not fixed (not this build's): the DM still asks a PC by character name now and then; says a day's
+walk is "under 6 hours" (Core p. 262 slip); one sandbox `place` Do line had no "space".

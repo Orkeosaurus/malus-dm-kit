@@ -51,7 +51,7 @@
 - CAMPAIGN MEMORY: GitHub map #3; #8 CLOSED; frontier #9, #10, #12. See campaign-memory-design.md
 - WORLD CLI: LIVE; builds never delete, they bin; NPCs only from a stat block. See world-cli-design.md
 - GM SCREEN (don't re-ask) LIVE: gm-screen.md. PRIVATE WHISPERS fix LIVE: private-whispers.md
-- GUIDE LOOK-UPS #89 (don't re-ask): Build 1 LIVE, PASSED 12-04 (20d1f7f..72c646d), guide 206 KB -> 149.9 KB, start 109K -> 88K tokens; Build 2 (helper answers) next. The DM reads no adventure at start (832c06a). See guide-lookups-design.md, guide-lookups-build.md, dm-start-reading.md
+- GUIDE LOOK-UPS #89 (don't re-ask): Builds 1 and 2 LIVE, PASSED 12-04 (..80538c5): guide 206 KB -> 148.4 KB (cap 149,000), start 109K -> 88K tokens, helper answers carry their part. The DM reads no adventure at start (832c06a). See guide-lookups-design.md, guide-lookups-build.md, dm-start-reading.md
 - DM USAGE: #31, #32, #34, #35 live; gatekeeper ON IN THE CAMPAIGN 11-23; fight desk #33 sandbox only until Dustin plays one fight. See dm-usage.md, fight-desk-build.md, fights-by-code-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
 - DM IN NORMAL CHAT (don't re-ask): spec #25; B3, B1 LIVE; B2 building. See dm-in-chat-design.md, dm-in-chat-build.md
 - SESSION OPENING (don't re-ask): #27 LIVE; theme = Barry Lyndon Sarabande, his "yes" 11-24. See session-opening-design.md, session-opening-build.md

@@ -22,7 +22,7 @@ word, dated ET:**
    ([[adventure-loader-modules-build]]).
 3a. GUIDE LOOK-UPS #89 (12-03 5:11 AM, "recc": next after adventure loader Build 2): two builds, Build 2 right
    after Build 1; Build 1 rewrites dm-kit/CLAUDE.md, so it runs alone; briefs/guide-lookups.md
-   ([[guide-lookups-design]]). Build 1 PASSED 12-04 (20d1f7f..72c646d); Build 2 next ([[guide-lookups-build]]).
+   ([[guide-lookups-design]]). Builds 1 and 2 PASSED 12-04 (..80538c5): DONE ([[guide-lookups-build]]).
 4, 5. Square grids #83 and GM guide reread #87: DONE, PASSED 12-03 ([[square-grid-design]], [[gm-guide-reread]]).
 6. World timeline #30 Build 2, then Build 3 ([[world-timeline-design]]).
 7. Player tastes #77 (11-26 7:32 PM, "yes": at the end): briefs/player-tastes.md ([[player-tastes-design]]).
