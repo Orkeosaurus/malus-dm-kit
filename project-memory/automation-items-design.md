@@ -22,7 +22,7 @@ unseen: only noticing something hidden, real numbers, to the DM alone, never whe
 dice in Foundry for an NPC's roll that is not an attack. 8. Shopping by the item's card and its Pay button,
 availability rolled by the system, haggling as an Opposed Test.
 
-**Six draft briefs** (branch `claude/project-thread-lntldx`, commit c174c8f, NOT on main until he answers), in
+**Six draft briefs** (branch `claude/project-thread-lntldx`, head 87486e2, NOT on main until he answers), in
 `project-files/briefs/`: `tests-by-code.md` (#73's test rows and Fortune at session start; two builds; Build 1 is
 the foundation of the rest: a test engine, owed tests, the DM Helper `roll` action, Fortune reset at the ready
 check's close; Build 2: `against` and `extended N` on test lines, the `notice` unseen roll), `psychology.md` (#69),
@@ -31,10 +31,12 @@ check's close; Build 2: `against` and `extended N` on test lines, the `notice` u
 `disease-and-healing.md` (#72; Build 1 days and healing with a rest word on `pass`, Build 2 infection, poison,
 `> Do: disease`), `shopping.md` (#73's money rows; DM Helper `shop`, `> Do: coin`).
 
-**Still to do:** round 2 (how the builds are cut, nine builds; their place in the queue, recommended at the END
-after #88 in the order tests by code B1, B2, Psychology, magic B1, B2, Corruption, disease B1, B2, shopping; and
-whether code opens the Cool Test when a frightened PC's token moves closer to what it fears, without blocking the
-token); then final briefs on main, a spec issue per brief, close #69 to #73, [[build-queue]], CONTEXT.md terms
+**Still to do:** when he has answered round 1, ask a short round 2: (a) when a frightened PC's token moves closer
+to what it fears, code opens the Cool Test and tells the DM, and never blocks or moves the token (recc); (b) magic
+Build 2 (a player's caster) stays written but NOT queued until a PC can cast or pray, since none does today (recc);
+(c) the other eight builds go at the END of the queue after #88, in the order tests by code B1, Psychology, magic
+B1, Corruption, disease B1, disease B2, tests by code B2, shopping (his #60 answer 5: magic and Psychology first,
+money last). Then final briefs on main, a spec issue per brief, close #69 to #73, [[build-queue]], CONTEXT.md terms
 (Owed test, Unseen roll, Test engine). Never resolve the thread without asking him.
 
 Related: [[round-end-design]], [[food-water-design]], [[rolls-nudges-alerts-haiku-design]], [[guide-lookups-design]]
