@@ -83,5 +83,6 @@
 - ROUTINE BLOWS BY CODE #88 (Dustin 12-03, all 5 recc): queued LAST, after #86; brief in briefs/.
 - GM GUIDE REREAD #87: LIVE 12-03, PC step PASSED (5c22048..0ccc848); DM Helper `table` action, tables index, delve and sea voyage procedures. See gm-guide-reread.md, world-roll-tables.md
 - RULE ZERO TIGHTENED (12-03, b573a9b): one player's "we" moves only their own PC; no outcome before its roll; Helpless blows still rolled; PASSED 12-03 (87196d6). See one-player-one-pc.md
+- NEMESIS TRAITS, Orc and Goblin leaders (Dustin 12-04): stopgap text LIVE; brief DRAFT, round 1 asked, unanswered; not queued. See nemesis-traits-design.md
 - PLAYERS' GUIDE (11-28): dm-kit/players-guide.md + "Players' guide" journal kept from it by code (edit the file, never the journal); LIVE, PASSED 11-28. See players-guide.md
 - AI PRACTICE PLAYERS + SPOTLIGHT MOMENTS (Dustin 12-04, one feature, builds on tastes #77): design thread open, round 1 (12 questions) asked, no answers yet; not built, not queued. See practice-player-design.md
