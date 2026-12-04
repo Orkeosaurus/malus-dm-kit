@@ -61,6 +61,8 @@ Source line for an answer from here: `Source: table how-to`.
 - "People you've met" (Journal tab) lists the people your party knows, with what you know of them.
 - "Party ledger" (Journal tab) lists what the party has promised, owes, is owed and keeps somewhere, as the party
   knows it. The DM keeps it up to date; ask the DM to add or settle something.
+- To see or change what the DM knows you enjoy: `/tastes` in the chat (or "My tastes" in the panel). Only you and
+  the DM see it; mark each kind of play and save.
 
 ## Asking about rules
 - `/rules <question>` in the chat asks the rules clerk; only you see the answer,

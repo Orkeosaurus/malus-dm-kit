@@ -20,7 +20,8 @@ When: a session starts: code brings this on a session's first prompt.
    players are here tonight (see "Fights" under "Party size and hirelings").
 4. If "Table agreement" in `campaign-log.md` still says "Not set yet", or a player is at the
    table who isn't under its "Covers these players", read `session-zero.md` and run it now,
-   before anything else is played.
+   before anything else is played. Then, if the `[What each player enjoys ...]` block says "no quiz yet"
+   for a player at the table, send `> Table: quiz` once before play opens (`guide/session/tastes.md`).
 5. Set each PC's Fortune to their Fate if it isn't already (see "Rules: how we resolve
    things") and say so in one `> ` line.
 6. Read your "Next up" prep at the end of `campaign-log.md` and refresh it if it's stale.

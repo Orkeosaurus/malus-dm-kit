@@ -126,11 +126,19 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
     }
     if (q && q.to === game.user.id) {
       // only the bridge's own calls, only from a logged-in user of this world
-      if (!/^\/(state|say|new|stop-voice|rules|bug|ready|typing)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
+      if (!/^\/(state|say|new|stop-voice|rules|bug|ready|typing|tastes)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
       // a rules question, a bug report or a ready check answer: the sender is whoever sent it over the socket, never what the body says
       if (/^\/(rules|bug|ready)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
       // from a player's computer a ready check can only be answered (ready.js); the GM windows start and close it
       if (/^\/ready(?![\w-])/.test(q.path) && q.body.op !== "answer" && !game.users.get(q.from).isGM) return;
+      // what each player enjoys (tastes.js, #77): the sender is the socket's, and the bridge knows it came over the
+      // relay, so a player's window can only read and save its own note, never the DM's block or another's
+      const tastes = /^\/tastes(?![\w-])/.test(q.path);
+      if (tastes) {
+        const op = q.body?.op;
+        if (!["get", "save", "answer"].includes(op) && !game.users.get(q.from).isGM) return;
+        q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name, via: "relay" };
+      }
       // a private message to the DM is kept for its sender alone: the bridge records who sent it. The "In view"
       // block is made here from the sender's sight (direct), never taken ready-made from another window.
       if (/^\/say(?![\w-])/.test(q.path)) { const { view, ...body } = q.body ?? {}; q.body = { ...body, user_id: q.from }; }
@@ -144,7 +152,9 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
       // the conversation as the asking player may see it: never another player's private message to the DM
       // (this answer goes out over the socket to every window, so it is filtered here, before it leaves)
       if (reply.result && /^\/state(?![\w-])/.test(q.path)) reply.result = stateForViewer(reply.result, game.users.get(q.from));
-      game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } });
+      // a player's own note goes to that user's sockets alone (Foundry's socket recipients), never past the others
+      if (tastes) game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } }, { recipients: [q.from] });
+      else game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } });
     }
   });
 }
@@ -755,6 +765,7 @@ function build() {
         <button class="mdm-private" title="Whisper this to the DM only: the other players won't see or hear it, and the DM answers you privately">Private</button>
         <button class="mdm-rulesbtn" title="Ask the rules clerk: only you see the answer, and it doesn't interrupt the game">Rules</button>
         <button class="mdm-bugbtn" title="Report something that went wrong">Bug</button>
+        <button class="mdm-tastesbtn" title="What the DM knows you enjoy: only you and the DM see it, and you can change it (/tastes)">My tastes</button>
         <button class="mdm-begin" hidden>Begin</button>
       </div>
     </div>`;
@@ -853,6 +864,8 @@ function build() {
   priv.onclick = () => { if (rulesOn) setRules(false); if (bugOn) setBug(false); setPrivate(!privateOn); ta.focus(); };
   rulesBtn.onclick = () => { if (privateOn) setPrivate(false); if (bugOn) setBug(false); setRules(!rulesOn); ta.focus(); };
   bugBtn.onclick = () => { if (privateOn) setPrivate(false); if (rulesOn) setRules(false); setBug(!bugOn); ta.focus(); };
+  const tastesBtn = el.querySelector(".mdm-tastesbtn");   // what each player enjoys (tastes.js, #77)
+  if (tastesBtn) tastesBtn.onclick = () => globalThis.MalusTastes?.open();
   // Map (2026-11-20, region travel): /map on this screen only; a second press is /map back (map-command.js)
   el.querySelector(".mdm-mapbtn").onclick = () => { globalThis.MalusMap?.toggle?.()?.catch?.(() => {}); };
   // who is typing (typing.js, #57): this login's PC, never what it types; the Claude login and a login with no PC in

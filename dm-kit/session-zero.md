@@ -53,8 +53,12 @@ never record who sent it, and never mention a limit to the table as someone's. A
 openly at the table is recorded the same way, with no name.
 
 ## 5. Each player
-One at a time, by name:
-- "What do you enjoy most in a game like this?"
+First what each player enjoys, privately (issue #77): say in two short `> ` lines that you keep a short private note
+of what each player enjoys, built from a form and from play; that each player can open their own at any time with
+/tastes and change it; that nobody else at the table is shown it; and that it is kept on the host's PC with the
+game's other files. Then send `> Table: quiz` on its own line and end the reply there: each player gets the form on
+their own screen ("Not now" is fine). `[Quiz: ...]` comes back with their notes (`guide/session/tastes.md`).
+Then one at a time, by name:
 - "Why does your PC stay with the others?" (Core p. 260). The answer is theirs; never suggest one.
 Then the table together: a party Ambition, one short-term and one long-term (Core pp. 41, 260;
 a party of mostly Dwarfs may keep Party Grudges instead, Dwarf book). Ties: offer a tie between two
@@ -63,11 +67,11 @@ PCs (`table {name: "How Do I Know You Again?"}`); an offer only.
 ## 6. Write it down and confirm
 - Fill in "Table agreement" in `campaign-log.md`: tone, the mix, lines, veils (no names, ever),
   "PC against PC: allowed, by the normal rules (Dustin's decision, 2026-11-20)",
-  what each player enjoys (player: answer), why the PCs stay together, the party Ambitions, and under "Covers these
+  why the PCs stay together, the party Ambitions, and under "Covers these
   players" every player who took part. Delete the "Not set yet" line.
 - Confirm it back to the table in three lines: the tone and mix; that the limits are noted and
-  the pause rule stands (never what the limits are or whose they are); what each player said
-  they enjoy. Ask if anything should change, and wait.
+  the pause rule stands (never what the limits are or whose they are); why the PCs stay together.
+  Never what a player's note says. Ask if anything should change, and wait.
 - Run the DM Helper's `sheet-check` and `pages {op: "setup"}`. Raise anything odd on a sheet with
   that player out of character; never change a PC's sheet without them.
 - Then carry on with "Before each session" (`guide/session/start.md`: Fortune, prep, recap) and open the

@@ -14,6 +14,11 @@ The panel talks to http://127.0.0.1:30777:
   POST /stop-voice   stop what the narrator plays through latest.json (the opening, the pre-session test line)
   POST /ready        {"op": "start"|"answer"|"expect"|"anyway"|"cancel", ...} the ready check (ready.py);
                      "> Table: ready check[: why]" in a DM reply starts one too
+  POST /tastes       {op, mode, user_id, ...} what each player enjoys (tastes.py, issue #77): "get" (the asker's own
+                     note, by the user_id the relay set), "save" (the form), "answer" (a quiz or check answered without
+                     saving), "start" | "expect" | "cancel" (the GM windows); "all" (the DM's block) and "read" (a
+                     night's read forced, {date}) on the PC itself only, never over the relay (via: "relay").
+                     "> Table: quiz" and "> Table: tastes check" in a DM reply start one too. Logs: logs\\tastes.log
   GET  /handouts     the DM's player handouts (handouts/*.json), images copied into the world
   POST /handout-line    {mode, text, whisper?} the PC test (issue #28): handout lines carried out as a DM reply's are
   POST /handout-move    {id, op: show|give, by, to, player, party} a player's Show to... / Give to... (issue #28 Build 2)
@@ -273,6 +278,7 @@ import events as EV  # noqa: E402
 import adventures as AD  # noqa: E402
 import pages as PG  # noqa: E402
 import sandbox_check as SCK  # noqa: E402
+import tastes as TS  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -378,6 +384,15 @@ STANDIN = {"down_since": None, "on": False, "mode": "campaign", "final_done": se
 # The gatekeeper (gate.py): the warm Haiku that sorts typed lines, its log, when hand.js was last heard from
 GATE = None      # G.Gate, made in main()
 GATE_LOG = os.path.join(LOGDIR, "gate.log")
+# What each player enjoys (tastes.py, issue #77): one note per player in dm-kit/players/, shared by both modes
+PLAYERS_DIR = os.path.join(DM_DIR, "players")
+TASTES = TS.Notes(PLAYERS_DIR)
+TASTES_STATE = os.path.join(HERE, "state-tastes.json")     # which session dates have been read, and the tries
+TASTES_LOG = os.path.join(LOGDIR, "tastes.log")             # never a note's text, never an answer's words
+TASTES_TRIED = set()            # (mode, date) tried this bridge run: one try a run, three in all
+TASTES_TRIES = 3
+TASTES_READ_SECONDS = 120       # as the scribe stand-in's
+TASTES_LOCK = threading.Lock()  # one read at a time; the note files
 HAND_SEEN = {"t": 0.0}          # the last POST /hand-state from any mode: someone is there to post "Table help"
 GATE_TAKE_SECONDS = 10          # a Table help chore hand.js hasn't taken in this long: taken back, the line to the DM
 GATE_DONE_SECONDS = 45          # one taken and not done in this long (a request waits up to 10 s for music): the DM
@@ -630,6 +645,7 @@ class DM:
         "roll_counts": dict,
         # Build 2: the DM's [if quiet] list for this mode ({pushes, used, t}; dropped on a new scene or a fight)
         "quiet_list": lambda: None,
+        "tastes_q": lambda: TS.Quiz(),      # the quiz and the tastes check (tastes.py, issue #77)
     }
 
     def __getattr__(self, name):
@@ -753,6 +769,7 @@ class DM:
                     "table": {"seen_ago": round(time.time() - TABLE["seen"], 1), "paused": TABLE["paused"],
                               "state": self.state.get("table_state", "play")},
                     "ready": self.ready.view(time.time()),
+                    "tastes": self.tastes_q.view(),      # who is asked and who answered: never a note's text
                     "mode": self.mode, "opening": self.opening.view() if self.opening is not None else None}
 
     # ---------- DM Helper eyes ----------
@@ -796,6 +813,7 @@ class DM:
         self._gather_check(now)
         self._roll_tick(now)
         self._ready_events(self.ready.tick(now))
+        self._tastes_events(self.tastes_q.tick(now, TASTES.cfg()["quiz_wait_seconds"]) if self.tastes_q.is_open() else [])
         self._opening_tick(now)
         self._gate_overdue(now)
         if self._held():
@@ -1410,6 +1428,15 @@ class DM:
                 log(f"ready check ({self.mode}) started by the DM: {why or '(no reason)'}")
             else:
                 log(f"ready check ({self.mode}) from the DM ignored: {no}")
+        text, tq = TS.take_quiz_lines(text)
+        if tq:
+            if not TASTES.cfg()["on"]:
+                tastes_log(f"{self.mode}: a {tq} line from the DM ignored (tastes are switched off)")
+            else:
+                ok, no = self.tastes_q.start(tq, "the DM", time.time())
+                if ok:
+                    self.set_table("ready", "the DM")   # while it is open: no quiet nudge, as a ready check
+                tastes_log(f"{self.mode}: {tq} {'opened by the DM' if ok else 'from the DM ignored: ' + no}")
         return text
 
     # ---------- "Who is here" (roster.py, issue #24) ----------
@@ -1754,6 +1781,83 @@ class DM:
                     log(f"opening ({self.mode}) {run.id}: the DM's prompt carries {OP.dm_block(run.text)}")
             self.gather.then(("raw", prompt), "a ready check's word", time.time())   # the held lines go first
 
+    # ---------- what each player enjoys (tastes.py, issue #77) ----------
+    def tastes_op(self, data):
+        """POST /tastes. A player's own note only ever goes back to that player (user_id, set by the relay from the
+        socket's sender); the DM's block and a forced read only on the PC itself."""
+        op, now = str(data.get("op") or ""), time.time()
+        c = TASTES.cfg()
+        relayed = data.get("via") == "relay"
+        uid = str(data.get("user_id") or "")
+        u = hand_user(uid) if uid else {}
+        name = str(data.get("user") or u.get("name") or "").strip()
+        if op in ("all", "read") and relayed:
+            return {"ok": False, "error": "only on the PC itself"}
+        if op == "all":
+            return {"ok": True, "block": tastes_block(self.mode)}
+        if op == "read":                 # the PC test: a date of the live feed, or a prepared night's items
+            items = data.get("items") if isinstance(data.get("items"), list) else None
+            return tastes_read(self.mode, str(data.get("date") or ""), force=True, items=items)
+        if not c["on"]:
+            return {"ok": False, "off": True, "error": "tastes are switched off (tastes-config.json)"}
+        if op == "start":
+            kind = "check" if data.get("kind") == "check" else "quiz"
+            ok, no = self.tastes_q.start(kind, data.get("by") or "the GM", now, test=bool(data.get("test")))
+            if ok:
+                self.set_table("ready", data.get("by") or "the GM")
+            tastes_log(f"{self.mode}: {kind} {'opened by ' + str(data.get('by') or 'the GM') if ok else 'refused: ' + no}"
+                       f"{' (a test: the DM is not told)' if data.get('test') else ''}")
+            return {"ok": ok, "error": no, "tastes": self.tastes_q.view()}
+        if op == "expect":
+            self._tastes_events(self.tastes_q.expect(data.get("id"), data.get("people"),
+                                                     lambda n: bool(TASTES.load(n).get("quiz")), now))
+            return {"ok": True, "tastes": self.tastes_q.view()}
+        if op == "cancel":
+            self.tastes_q.cancel()
+            if self.state.get("table_state") == "ready" and not self.ready.is_open():
+                self.set_table("play", "the GM")
+            return {"ok": True}
+        if not uid or not name or name == TS.CLAUDE:
+            return {"ok": False, "error": "no player login"}
+        if op == "get":
+            note = TASTES.load(name)
+            return {"ok": True, "kinds": c["kinds"], "note": TS.note_for_player(note, c["kinds"]),
+                    "open": self.tastes_q.view()}
+        if op in ("save", "answer"):
+            how = str(data.get("how") or ("saved" if op == "save" else "notnow"))
+            if op == "save":
+                with TASTES_LOCK:
+                    note = TASTES.save_quiz(name, data.get("marks") if isinstance(data.get("marks"), dict) else {},
+                                            data.get("words"), now, pc=u.get("pc") or data.get("pc") or "", uid=uid,
+                                            correction=data.get("correction"))
+                    if how in ("still", "changed"):
+                        TASTES.checked(name, "still right" if how == "still" else "changed", now)
+                tastes_log(f"{self.mode}: {name} saved their tastes ({how})")
+            elif how == "still":
+                with TASTES_LOCK:
+                    TASTES.checked(name, "still right", now)
+                tastes_log(f"{self.mode}: {name}: still right")
+            else:
+                tastes_log(f"{self.mode}: {name}: not now")
+            events, filed = self.tastes_q.answer(data.get("id"), uid, name, how, now)
+            self._tastes_events(events)
+            note = TASTES.load(name)
+            return {"ok": True, "note": TS.note_for_player(note, c["kinds"]), "kinds": c["kinds"]}
+        return {"ok": False, "error": f"no such tastes op: {op!r}"}
+
+    def _tastes_events(self, events):
+        """The quiz or check closed (everyone answered, or the wait ran out): the DM hears one line and the notes."""
+        test = bool((self.tastes_q.cur or {}).get("test"))
+        for kind, line in events or []:
+            if self.state.get("table_state") == "ready" and not self.ready.is_open():
+                self.set_table("play", "the quiz")
+            tastes_log(f"{self.mode}: {(self.tastes_q.cur or {}).get('kind')} closed ({kind})"
+                       f"{' (a test: the DM is not told)' if test else ''}")
+            if test:
+                continue
+            block = tastes_block(self.mode)
+            self.gather.then(("raw", line + ("\n" + block if block else "")), "the quiz's word", time.time())
+
     # ---------- the session opening (opening.py, issue #27) ----------
     def _opening_dir(self):
         return SANDBOX_HANDOUT_DIR if self.mode == "tutorial" else HANDOUT_DIR
@@ -2064,6 +2168,10 @@ class DM:
                     notes = notes.replace("campaign-log.md", "sandbox/sandbox-log.md")
                 prompt = notes + "\n\n" + prompt
                 log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
+        if desk is None and not self.state.get("session_id"):
+            tb = tastes_block(self.mode)              # what each player enjoys (tastes.py): a night's first prompt
+            if tb:
+                prompt = tb + "\n\n" + prompt
         if fails:                                    # a change the DM (or the desk) asked for did not happen
             prompt = DL.fail_block([DL.fail_line(i) for i in fails]) + "\n\n" + prompt
         if desk is None:
@@ -2497,7 +2605,8 @@ class DM:
         self.roll_said_pending = list(jobs) if rolls else False   # (recorded for the new conversation at the turn's end)
         state = self._fetch_state("a fresh conversation")   # the table's state, so the DM need not call status
         prompt = RF.startup_prompt(self.mode, note_text, groups, whispers, why, time.strftime(CLOCK_LINE),
-                                   extras=(npc, self._scribe_block(), off, rolls), state=state)
+                                   extras=(npc, self._scribe_block(), tastes_block(self.mode), off, rolls),
+                                   state=state)
         t0 = time.time()
         res = self._quiet_turn("startup", prompt, float(rc["handover_timeout_seconds"]))
         if res == "timeout":
@@ -2916,7 +3025,10 @@ class DM:
         if gid:
             self._gate_watching(gid)
         self.add("player" if kind == "player" else "roll", text)
-        self.feed("player" if kind == "player" else "roll", text=text)
+        if kind == "player":       # the login that typed it: the night's read of what each player enjoys (tastes.py)
+            self.feed("player", text=text, who=hand_user(user_id).get("name") or author or who or "")
+        else:
+            self.feed("roll", text=text)
         if kind == "player":
             self._to_dm(self._item(kind, self.back_to_play(text), None, extra), user_id=user_id, text=text)
         elif kind == "roll":
@@ -3070,11 +3182,11 @@ class DM:
         a = it["asker"]
         who = {"t": it["t"], "user_id": a["id"], "name": a["name"], "pc": a["pc"]}   # its own clock and sender
         if it["kind"] == "player" and it["door"] == "ooc":
-            self.feed("player", text=it["text"])
+            self.feed("player", text=it["text"], who=a["name"])
             self._to_dm(self._item("player", self.back_to_play(f"[OOC chat] {a['name']}{(' as ' + a['pc']) if a['pc'] else ''}: "
                                                                f"{it['line']}"), None, it["extra"]), **who)
         elif it["kind"] == "player":
-            self.feed("player", text=it["text"])
+            self.feed("player", text=it["text"], who=a["name"])
             self._to_dm(self._item("player", self.back_to_play(it["text"]), None, it["extra"]), **who)
         else:
             self._chat_to_dm(it["text"], it["line"], it["author"], **who)
@@ -3082,7 +3194,7 @@ class DM:
 
     def _chat_to_dm(self, text, line, author, t=None, user_id=None, name=None, pc=None):
         """A table-chat line ([OOC chat] ...) goes to the DM: at once, or held with the others' (gather.py)."""
-        self.feed("ooc", who=author or "someone", text=line)
+        self.feed("ooc", who=name or re.sub(r" as .+$", "", str(author or "")).strip() or "someone", text=line)
         self.add("player", text)
         if name is None and pc is None:
             m = re.match(r"^(.*?) as (.+)$", str(author or ""))
@@ -3097,6 +3209,8 @@ class DM:
             ev["screened"] = True            # the plain rule would have sent it: the DM's safety net
         with self.ev_lock:
             self.events.append(ev)
+        # held chatter ("lol", "that was great") is read once the night is over (tastes.py); never by the DM
+        self.feed("talk", who=re.sub(r" as .+$", "", str(author or "")).strip() or "someone", text=line)
 
     def _gate_pass(self, it, why):
         """A helper couldn't answer after all (the clerk's FOR THE DM, a failure, a request that failed): to the DM."""
@@ -4952,6 +5066,154 @@ def sandbox_check_op(data):
 DMS = {}
 
 
+# ---------- what each player enjoys (tastes.py, issue #77) ----------
+def tastes_log(msg):
+    _append(TASTES_LOG, msg)
+
+
+def tastes_players(mode):
+    """The logins at the table that play a PC (hand.js), as {name: PC}; never the hidden Claude login."""
+    st = HAND_STATE.get(mode) or {}
+    return {u["name"]: u["pc"] for u in st.get("users") or []
+            if isinstance(u, dict) and u.get("pc") and u.get("name") and u["name"] != TS.CLAUDE
+            and u.get("active", True)}
+
+
+def tastes_block(mode):
+    """The DM's block: every player with a note, and each player at the table with none ("" when off or nobody)."""
+    try:
+        if not TASTES.cfg()["on"]:
+            return ""
+        at = tastes_players(mode)
+        return TASTES.block(players=list(at), pcs=at)
+    except Exception as e:
+        log(f"tastes block error: {e!r}")
+        return ""
+
+
+def _tastes_state():
+    try:
+        with open(TASTES_STATE, encoding="utf-8") as f:
+            st = json.load(f)
+        return st if isinstance(st, dict) else {}
+    except Exception:
+        return {}
+
+
+def _tastes_save_state(st):
+    with open(TASTES_STATE + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(st, f, indent=1)
+    os.replace(TASTES_STATE + ".tmp", TASTES_STATE)
+
+
+def tastes_due(mode, now=None):
+    """Session dates of this mode's feed that have ended and are not read yet (three tries, one a bridge run)."""
+    if SCRIBE is None:
+        return []
+    now = time.time() if now is None else now
+    items = SCRIBE.read_feed(mode)
+    dates = S.session_dates(items)
+    st = _tastes_state()
+    out = []
+    for d in TS.closed_dates(dates, items, now, S.GAP_HOURS):
+        rec = st.get(f"{mode}:{d}") or {}
+        if rec.get("done") or int(rec.get("tries", 0)) >= TASTES_TRIES or (mode, d) in TASTES_TRIED:
+            continue
+        out.append(d)
+    return out
+
+
+def tastes_read(mode, date, force=False, ask=None, items=None):
+    """One night's read: one Haiku call (the table hand's job "tastes"), its answer checked line by line, then merged
+    into each player's note. A failed, slow, capped or switched-off read changes no note. Returns what it did (no note
+    text). force: the PC test's POST /tastes {op: "read"}, any date, done or not. ask: the call (tests). items: a
+    prepared night (the PC test), read as that date; the read's state is not recorded for it."""
+    c = TASTES.cfg()
+    key = f"{mode}:{date}"
+    if not c["on"]:
+        return {"ok": False, "error": "tastes are switched off"}
+    if SCRIBE is None and items is None:
+        return {"ok": False, "error": "no scribe feed"}
+    prepared = items is not None
+    if prepared:
+        key = f"test:{date}"
+    with TASTES_LOCK:
+        TASTES_TRIED.add((mode, date))
+        if prepared:
+            items = [it for it in items if isinstance(it, dict)]
+            dates = [date] * len(items)
+        else:
+            items = SCRIBE.read_feed(mode)
+            dates = S.session_dates(items)
+        night = TS.night_items(items, dates, date)
+        players = TS.readable(night, int(c["min_lines"]))
+        st = _tastes_state()
+        rec = st.get(key) or {}
+        if not players:
+            st[key] = {"done": True, "tries": int(rec.get("tries", 0)), "players": 0, "t": round(time.time())}
+            prepared or _tastes_save_state(st)
+            tastes_log(f"{mode} {date}: nobody had {c['min_lines']} lines: nothing read")
+            return {"ok": True, "date": date, "players": [], "kept": 0, "dropped": 0}
+        notes = {p: TASTES.load(p) for p in players}
+        prompt = TS.read_prompt(night, notes, c["kinds"], players, date)
+    if ask is None:
+        if HAND is None:
+            return {"ok": False, "error": "the table hand is not running"}
+        ans, secs = HAND.ask("tastes", prompt, mode=mode, timeout=TASTES_READ_SECONDS)
+    else:
+        ans, secs = ask(prompt)
+    with TASTES_LOCK:
+        st = _tastes_state()
+        rec = st.get(key) or {}
+        if ans is None:
+            st[key] = {"done": False, "tries": int(rec.get("tries", 0)) + 1, "t": round(time.time())}
+            prepared or _tastes_save_state(st)
+            tastes_log(f"{mode} {date}: the read failed or was off (try {st[key]['tries']} of {TASTES_TRIES}); no note changed")
+            if HAND is not None:
+                HAND.write_log(mode, "tastes", None, "no note changed", secs)
+            return {"ok": False, "date": date, "error": "no answer"}
+        got, dropped = TS.parse_read(ans, players, c["kinds"], TS.lines_by_player(night))
+        if HAND is not None:
+            HAND.off_menu += dropped
+        kept = 0
+        for p in players:
+            note = TASTES.load(p)
+            ks, kq = TS.merge(note, got.get(p) or {}, date, int(c["fade_nights"]))
+            kept += ks + kq
+            TASTES.save(note)
+        st[key] = {"done": True, "tries": int(rec.get("tries", 0)) + 1, "players": len(players), "kept": kept,
+                   "dropped": dropped, "t": round(time.time())}
+        prepared or _tastes_save_state(st)
+    tastes_log(f"{mode} {date}: read {len(players)} player(s): kept {kept} line(s), dropped {dropped}"
+               f"{' (forced)' if force else ''}" + (f" ({secs:.1f} s)" if secs is not None else ""))
+    if HAND is not None:
+        HAND.write_log(mode, "tastes", f"{len(str(ans))} chars", f"kept {kept}, dropped {dropped}", secs)
+    return {"ok": True, "date": date, "players": players, "kept": kept, "dropped": dropped, "chars": len(prompt)}
+
+
+def tastes_loop():
+    """Once a minute: read each ended session date not read yet, one at a time (both modes, the scribe's feed)."""
+    while True:
+        time.sleep(60)
+        try:
+            if not TASTES.cfg()["on"] or HAND is None or not HAND.wants("tastes"):
+                continue
+            for m in lcfg()["scribe_modes"]:
+                for d in tastes_due(m):
+                    tastes_read(m, d)
+        except Exception as e:
+            log(f"tastes loop error: {e!r}")
+            time.sleep(60)
+
+
+def tastes_status():
+    """Check Malus: how many players have a quiz, and the last read's date and result."""
+    st = _tastes_state()
+    last = max(((k, v) for k, v in st.items() if isinstance(v, dict)), key=lambda kv: kv[1].get("t", 0), default=None)
+    return {"on": TASTES.cfg()["on"], **TASTES.summary(),
+            "last_read": ({"date": last[0], **last[1]} if last else None)}
+
+
 def dm_for(mode):
     return DMS.get(mode) or DMS["campaign"]
 
@@ -5330,6 +5592,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).gather_status())
         if self.path.startswith("/hand"):
             return self._send(200, hand_status())
+        if self.path.startswith("/tastes"):         # Check Malus: counts and the last read, never a note's text
+            return self._send(200, tastes_status())
         if self.path.startswith("/do"):
             return self._send(200, do_status())
         self._send(404)
@@ -5478,6 +5742,8 @@ class Handler(BaseHTTPRequestHandler):
         dmi = dm_for(data.get("mode", "campaign"))
         if self.path == "/ready":
             return self._send(200, dmi.ready_op(data))
+        if self.path == "/tastes":
+            return self._send(200, dmi.tastes_op(data))
         if self.path == "/opening":
             return self._send(200, dmi.opening_op(data))
         if self.path == "/refresh":
@@ -5550,6 +5816,7 @@ def main():
     fight_build()                                 # the fight desk's guide, cut from the DM's (its start-up check)
     threading.Thread(target=alert_loop, daemon=True).start()
     threading.Thread(target=scribe_loop, daemon=True).start()
+    threading.Thread(target=tastes_loop, daemon=True).start()   # the night's read of what each player enjoys (#77)
     log(f"bridge listening on {PORT}, claude = {claude_exe()}")
     srv.serve_forever()
 

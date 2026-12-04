@@ -5,6 +5,7 @@ Haiku (MODEL below) does them from a few hundred words of public table text:
   quiet    the quiet timer fired: does a push help (NUDGE, the DM gets today's nudge) or not (QUIET, no turn)?
   reply    after each DM reply: the music's mood (the score) and people the party now knows by name (meet)
   scribe   the scribe's notes when the DM Helper's local model is off (the scribe's own text, unchanged)
+  tastes   once a night has ended: what each player seemed to enjoy (tastes.py, issue #77; bridge.tastes_read)
 
 Every call is a fresh one-shot Claude Code with no tools, no MCP servers, no settings, no slash commands and
 no session kept, in an empty folder beside the DM kit (FOLDER: never inside it, so the DM's guide never loads).
@@ -14,7 +15,7 @@ private panel line, no hidden token, no NPC card, no DM record. Off, slow, an er
 falls back to what happens without it. Calls never run on the DM's worker thread.
 
 Settings: panel\\hand-config.json, read on each use (Dustin's word only; no panel button).
-Logs: one line per call in panel\\logs\\usage.jsonl (kinds hand:quiet, hand:reply, hand:scribe, hand:test) and
+Logs: one line per call in panel\\logs\\usage.jsonl (kinds hand:quiet, hand:reply, hand:scribe, hand:tastes, hand:test) and
 one in panel\\logs\\hand.log (job, what it answered, what code did, seconds).
 
 Pure logic (prompts, reading answers, skip rules, the chore queue) takes its inputs as parameters, so
@@ -44,6 +45,7 @@ DEFAULTS = {
     "music": True,                 # job: after each reply, the music half
     "names": True,                 # job: after each reply, the names half
     "scribe_standin": True,        # job: the scribe's stand-in when the local model is off
+    "tastes": True,                # job: the night's read of what each player enjoys (issue #77)
     "standin_after_seconds": 180,  # the local model not ready this long: the stand-in takes the notes
     "timeout_seconds": 20,         # a job's answer later than this is no answer
     "max_calls_per_hour": 150,     # the runaway guard: past it every job falls back until the hour turns
@@ -51,7 +53,7 @@ DEFAULTS = {
     # the table's own logins besides the GM logins and the players of the PC played from the GM window (hand.js)
     "gate": {"tutorial": "on", "campaign": "watch", "owners": []},
 }
-SWITCH = {"quiet": "quiet_check", "scribe": "scribe_standin"}   # "reply" needs music or names on
+SWITCH = {"quiet": "quiet_check", "scribe": "scribe_standin", "tastes": "tastes"}   # "reply" needs music or names on
 SCRIBE_TIMEOUT = 120               # a notes pass writes a few hundred words
 
 

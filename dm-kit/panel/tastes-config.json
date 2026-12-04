@@ -1,0 +1,16 @@
+{
+ "on": true,
+ "quiz_wait_seconds": 180,
+ "min_lines": 5,
+ "fade_nights": 6,
+ "kinds": [
+  {"id": "fights", "name": "Fights", "means": "Battles and blows: steel out, dice rolling, someone falls."},
+  {"id": "mystery", "name": "Mystery and clues", "means": "Working out what really happened from what you find."},
+  {"id": "talking", "name": "Talking to people", "means": "Conversations with the people of the world: bargains, lies, friendships."},
+  {"id": "schemes", "name": "Plots and schemes", "means": "Plans, politics, factions and who is using whom."},
+  {"id": "exploring", "name": "Exploring and travel", "means": "The road, the wild, ruins and new places."},
+  {"id": "trade", "name": "Money and trade", "means": "Coin, deals, buying and selling, getting by."},
+  {"id": "horror", "name": "Horror and dread", "means": "Fear, the uncanny and things that should not be."},
+  {"id": "story", "name": "Your own character's story", "means": "Your PC's past, ambitions and what they become."}
+ ]
+}

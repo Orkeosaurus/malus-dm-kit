@@ -66,6 +66,7 @@ Hooks.once("ready", async () => {
   try { (await import("./chat-story.js")).initChatStory(); } catch (e) { console.error("Malus DM | the DM in chat failed to load", e); }
   try { (await import("./panel.js")).initPanel(); } catch (e) { console.error("Malus DM | panel failed to load", e); }
   try { (await import("./ready.js")).initReady(); } catch (e) { console.error("Malus DM | ready check failed to load", e); }
+  try { (await import("./tastes.js")).initTastes(); } catch (e) { console.error("Malus DM | player tastes failed to load", e); }
   try { (await import("./bubbles.js")).initBubbles(); } catch (e) { console.error("Malus DM | bubbles failed to load", e); }
   try { (await import("./handouts.js")).initHandouts(); } catch (e) { console.error("Malus DM | handouts failed to load", e); }
   try { (await import("./log.js")).initLog(); } catch (e) { console.error("Malus Log | failed to load", e); }

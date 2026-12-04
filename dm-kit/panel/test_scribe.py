@@ -175,9 +175,14 @@ class Feed(BridgeCase):
         self.assertEqual(len(bridge.SCRIBE.read_feed("tutorial")), 1)    # a mode not in scribe_modes gets nothing
 
     def test_held_chat_is_not_fed(self):
+        # held chatter is fed only as "talk", for the night's read of what each player enjoys (tastes.py, #77);
+        # the scribe never writes it into its notes
         dm = FakeDM()
         self.chat(dm, "haha")
-        self.assertEqual(bridge.SCRIBE.read_feed("campaign"), [])
+        items = bridge.SCRIBE.read_feed("campaign")
+        self.assertEqual([i["kind"] for i in items], ["talk"])
+        self.assertEqual(S.render(items[0]), "")
+        self.assertNotIn("talk", S.TRANSCRIPT_KINDS)
 
     def test_scribe_off_feeds_nothing(self):
         self.lset(scribe=False)

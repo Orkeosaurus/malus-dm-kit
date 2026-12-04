@@ -635,6 +635,35 @@ def check_do(c, st, config=None, logfile=None):
     return result("do", name, "ok" if g["lines"] == "on" else "info", text)
 
 
+def check_tastes(c, st, folder=None, state_file=None):
+    """What each player enjoys (issue #77, brief player-tastes.md): how many players have a quiz, and the last night's
+    read, from the files (dm-kit\\players, panel\\state-tastes.json), so it shows with the bridge down too. Never red:
+    the game runs the same without a note. Never a note's text."""
+    import tastes as TS
+    name = "Player notes (what each player enjoys)"
+    t = TS.load_config()
+    if not t["on"]:
+        return result("tastes", name, "info", "Switched off in panel\\tastes-config.json: no quiz, no read, no notes for the DM.")
+    s = TS.Notes(folder or os.path.join(os.path.dirname(HERE), "players")).summary()
+    text = f"{s['quiz']} player(s) have taken the quiz" + (f", {s['notes']} note(s) in all." if s["notes"] != s["quiz"] else ".")
+    try:
+        with open(state_file or os.path.join(HERE, "state-tastes.json"), encoding="utf-8") as f:
+            reads = json.load(f)
+    except (OSError, ValueError):
+        reads = {}
+    reads = {k: v for k, v in reads.items() if isinstance(v, dict)} if isinstance(reads, dict) else {}
+    if reads:
+        key, r = max(reads.items(), key=lambda kv: kv[1].get("t", 0))
+        mode, _, date = key.partition(":")
+        mode = {"tutorial": "sandbox"}.get(mode, mode)
+        how = (f"read, {r.get('players', 0)} player(s), kept {r.get('kept', 0)}, dropped {r.get('dropped', 0)}"
+               if r.get("done") else f"not read yet, {r.get('tries', 0)} failed tr{'y' if r.get('tries') == 1 else 'ies'}")
+        text += f" Last night's read: {date} ({mode}): {how}."
+    else:
+        text += " No night read yet."
+    return result("tastes", name, "ok" if s["quiz"] else "info", text)
+
+
 def check_players(c, st):
     h = fresh_health(c, st)
     if not h:
@@ -855,7 +884,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "sandbox", "world", "encounters", "adventures", "lookups", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "sandbox", "world", "encounters", "adventures", "lookups", "tastes", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -866,7 +895,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "encounters": check_encounters,
-        "adventures": check_adventures, "lookups": check_lookups,
+        "adventures": check_adventures, "lookups": check_lookups, "tastes": check_tastes,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}

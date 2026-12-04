@@ -34,6 +34,12 @@
    "tool": []
   },
   {
+   "file": "guide/session/tastes.md",
+   "when": "a prompt carries the `[What each player enjoys ...]` block (read it once a conversation), or a player at the table has \"no quiz yet\".",
+   "event": [],
+   "tool": []
+  },
+  {
    "file": "guide/hirelings/finding.md",
    "when": "the party heads for or reaches a settlement, inn or camp where someone could be hired.",
    "event": [],

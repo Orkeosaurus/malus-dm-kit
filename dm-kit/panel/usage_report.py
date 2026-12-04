@@ -13,7 +13,7 @@ plan, so the dollars are a yardstick only. A model with no row in PRICES is coun
 the dollars.
 
 The table hand's calls (2026-11-21, brief project-files/briefs/haiku-small-jobs.md: kinds hand:quiet, hand:reply,
-hand:scribe, hand:test, one fresh Haiku call each) get their own lines under each conversation: calls by kind,
+hand:scribe, hand:tastes (issue #77, one a night), hand:test, one fresh Haiku call each) get their own lines under each conversation: calls by kind,
 tokens, failures, the dollars, and how many quiet-table nudges a QUIET answer saved the DM. The gatekeeper's
 verdicts (kind "gate", gate.py, issue #35) count with them as the job "gate"; gate_report.py says what they did.
 

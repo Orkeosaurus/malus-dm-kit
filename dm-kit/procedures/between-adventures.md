@@ -29,3 +29,6 @@ included (2026-11-18). Use only Endeavours from books he owns.
    their PC's Ambitions still stand, and whether the Career still fits what the PC does (GM Screen
    booklet pp. 10-11); log anything new under "Open plot threads".
 8. A player who was away gets their Event and Endeavours when they are back.
+9. **What each player enjoys.** Once, when an adventure ends (not for a week of free time inside one), send
+   `> Table: tastes check` on its own line: each player sees their own note on their screen and says whether it is
+   still right (`guide/session/tastes.md`). Never during a scene.

@@ -6,7 +6,8 @@ When: writing or refreshing "Next up" (after a session, or when it is stale).
   and what the main NPCs and factions of whatever campaign is running (in the current one: the cult, the
   witch hunter, Marthe) are doing
   offstage right now. Update it in the after-session update, whenever the party heads somewhere
-  new, and whenever a complication gets used.
+  new, and whenever a complication gets used. Aim it at what each player enjoys too: the `[What each player
+  enjoys ...]` block with the stars and wishes (`guide/session/tastes.md`).
 - **Papers ready** (in "Next up" too): each paper a likely scene may hand over is written in prep with
   no `"for"` and marked `paper ready: <id>` against its scene (see "Player handouts"); the book's own
   handout first.
