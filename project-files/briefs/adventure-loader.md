@@ -436,7 +436,11 @@ adventure's current part is the last one loaded and the outline has more.
   notes, `adventure`, the guide section. Until it is
   in, the campaign plan carries a three-line pointer to the pack so the DM can read it by hand.
 - **Build 2: module adventures**, after handouts Build 1 (#28). Proof: the first part of Enemy in
-  Shadows loads with no change to the module's own documents.
+  Shadows loads with no change to the module's own documents. PASSED and LIVE 2026-12-04 at 6ad8e0b (thread
+  "Adventure loader Build 2"; PC step: module check 24/24, untouched compare all PASS, table.mjs 20/20). Choices made
+  in the build (not Dustin's): a module sheet is `actor.how "module"` with its world id and name, never made or
+  moved; the module's own scene is `choice "book scene"`, never prepared; a scene head names `journal: <J> > <Page>`;
+  the reads-only `<date>-load-<slug>-module-check.json`; `untouched.mjs` snap/compare around the PC step.
 - **Build 3: long books by part**, with the Check Malus line. PASSED and LIVE 2026-11-27 at 574dd8c (thread "Build
   adventure loader Build 3"; PC step: table.mjs 28/28). Choices made in the build (not Dustin's): each part in
   `pack.json` carries its own book lines and pages; a record a later part adds carries `"part": n`;
