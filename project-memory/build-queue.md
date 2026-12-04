@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in, what is still to build, and what is designed but not queued (compacted 2026-12-04; every step has a GitHub issue and a brief that lists its shared files)
 metadata:
   type: project
-  modified: 2026-12-04T11:16:44.276Z
+  modified: 2026-12-04T11:21:17.805Z
 ---
 
 **Rule:** one build at a time on the shared files (bridge.py, panel.js, combat.js, scene-maker.js, dm-helper.js,
@@ -20,8 +20,9 @@ build he did not place goes at the END. Each brief (`project-files/briefs/`) say
 12. Advantage tokens #86 (11-28, card) ([[advantage-tokens-design]]).
 13. Routine blows #88 (12-03 "recc"): two builds; briefs/blows-by-code.md.
 14. Automation items (12-03 "recc", in this order; [[automation-items-design]]): tests by code #90 B1, Psychology
-    #91, magic #93 B1, Corruption #92 (needs #82 B1), disease and healing #94 B1 then B2, tests by code #90 B2,
-    shopping #95.
+    #91, magic #93 B1, magic #93 B2 (a player's caster: 2a spells, 2b prayers/Sin/dispels; placed 12-04 4:48 AM,
+    "player spellcasting needs to be added 100% as well as npc spells": right after B1), Corruption #92 (needs
+    #82 B1), disease and healing #94 B1 then B2, tests by code #90 B2, shopping #95.
 15. Rolled character for recurring NPCs #96 (12-04, not placed by him, so at the END): one build; waits for two
     answers ([[npc-quirks-design]]). Shares the card marker `rolled:` with #98; the first to build makes the
     route to the card.
@@ -30,7 +31,7 @@ build he did not place goes at the END. Each brief (`project-files/briefs/`) say
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
 his look at the 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects;
-#79 future fight test; spend reminders #99 (Fortune and Resolve nudges, 12-04: briefs/spend-reminders.md, two builds, waits for his four answers; he was asked to place Build 1 after #80, Build 2 needs #91; [[spend-reminders-design]]); magic #93 Build 2 (not until a PC can cast or pray); #84 walk-in still playing in the
+#79 future fight test; spend reminders #99 (Fortune and Resolve nudges, 12-04: briefs/spend-reminders.md, two builds, waits for his four answers; he was asked to place Build 1 after #80, Build 2 needs #91; [[spend-reminders-design]]); #84 walk-in still playing in the
 Gamemaster window (needs-triage); a real fight still owed for the fight desk (#33) and the hidden-window fix (#52).
 
 Related: [[sandbox-design]], [[pc-step]]
