@@ -1,0 +1,187 @@
+# Build brief: a rolled character for recurring NPCs
+
+Design thread "Roll quirks for recurring NPCs" (Fable, 2026-12-04). One build, on Opus in the cloud, then the PC
+step. Spec issue: #96. Generic for any campaign.
+
+## Where it came from
+
+Dustin, 2026-12-04: "are you using the character tables for npcs". Today only hirelings are rolled (`hire` and
+`place`: Up in Arms template, Physical Quirk, Work Ethic, Personality Quirk); for anyone else the DM may call
+`spark {kind: "npc"}` and mostly does not. Asked whether every NPC should be rolled, he said "would a dm do that".
+The answer he agreed to ("hmm sure"): no, a good DM gives a quirk or two to the people who matter and leaves
+passers-by a name and a voice. So the roll happens **only when an NPC becomes recurring**, the same moment their
+token stops being a stranger (#22), and code does it, so the DM never has to remember.
+
+## Goal
+
+Every improvised NPC who gets an NPC card has a small character rolled once from the books' own tables, kept on the
+card, handed to the DM with the card, and hidden from every player. No model turn, nothing in chat, no stat
+changed.
+
+## Decisions
+
+**Asked 2026-12-04, his answer still to come (the brief is written on the recommended answers; the build waits for
+them):**
+
+1. **Which tables.** Recommended: the GM Screen booklet's character table, one roll in each column ("Character
+   Trait", "Character Motivation", "Character Ambition", "Character Quirk", the Core module's tables that `spark`
+   already draws), plus one look from Up in Arms "Physical Quirks" (p. 116). Five short lines. Up in Arms
+   "Personality Quirks" and "Work Ethic" stay a hireling's only: they are written about employees.
+2. **The dark results stay in.** "Hides a minor mutation", "Speaks prayers to Darker powers", "Erring on the side of
+   heresy" (Quirk column) and "slowly developing a mutation" (Physical Quirks 13): about one recurring NPC in twelve.
+   Recommended: yes, the book's own odds, true facts, hidden from every player, Dustin included.
+
+**Settled from his standing rules and told to him (no objection asked for twice):**
+
+3. **When.** Once, when an improvised NPC gets their card: a `[card <slug>]` block filed in play, a `meet` that turns
+   a card `met: true`, or a card the DM writes in prep for someone it knows will matter. The guide's card rule is the
+   test of "recurring": a name and real dealings, or sure to come back. No card, no roll: passers-by, crowds and
+   nameless foes get nothing.
+4. **Book NPCs are never rolled by code.** A card whose `source:` is a book keeps the book's character. The DM may
+   ask for a roll for one the book only names (a name and a stat block, no character at all).
+5. **People already in play are left alone.** No pass over existing cards: what the table has seen of them is their
+   character.
+6. **What was said or shown stands.** A roll made after the party has seen someone is what shows on knowing them
+   better ("you notice now..."). One line that flatly contradicts what was said or shown is rolled again on the DM's
+   word.
+7. **A roll never touches a stat block**, an item or a number, and never changes a book fight. A missing hand or eye
+   is looks; if that person ever tests, the DM sets the difficulty with Core p. 180 in mind.
+8. **Hidden from every player.** The rolled lines are the DM's alone, like NPC state (#24). A look reaches "Players
+   know" only in the DM's own words once the party has seen it.
+9. **One roll set per NPC, never two.** A hireling keeps the lines `hire` rolled. An Orc or Goblin boss who will come
+   back gets the Tribes and Tribulations nemesis traits (sibling design "Give greenskin leaders nemesis traits"), and
+   nothing from this build. Greenskins, beasts, monsters, daemons and the undead are never rolled here.
+10. **Queue.** Not placed by Dustin, so at the END of the build queue.
+
+## How it works
+
+**The marker.** A card frontmatter line says what was rolled, and both this build and the nemesis build read it:
+
+    rolled:            # blank: nothing asked (book NPCs, and every card made before this build)
+    rolled: owed       # code will roll at the next prompt
+    rolled: character  # this build's five lines
+    rolled: hireling   # the lines hire rolled, copied
+    rolled: nemesis    # the greenskin build's
+    rolled: none       # the DM's word: no roll for this one
+
+A card with any value but `owed` is never rolled by code. Whoever writes first wins.
+
+**The results** sit in a card section, `## Rolled`, that only code writes and no player ever sees
+(`npc_cards.public` passes only "Players know", unchanged). The section is shared with the nemesis build: each build
+writes its own lines there and leaves the other's alone.
+
+    ## Rolled
+    - Trait: Gloomy
+    - Motivation: Revenge
+    - Ambition: To restore the family name
+    - Quirk: Deeply in debt to the wrong people
+    - Looks: Missing more than half of their teeth (Up in Arms p. 116, roll 68)
+
+The four character lines are the table's own entry (one to seven words). The Looks line is the entry's first
+sentence with its roll, so the rest is one `table {name: "Physical Quirks", roll: N}` away and no card carries a
+paragraph of book text. Code never changes another section of a card.
+
+**Who is owed a roll** (one pure function, tested in the cloud): `source:` starts with "improvised", `status: alive`,
+no `rolled:` value, and the person is one of the Empire's peoples (species from the tied token's actor or the card's
+`actor:`; with neither, no greenskin or creature word in `role` or `seen_as`).
+
+- The bridge sets `rolled: owed` when it files a `[card]` block for such a person, and when a `meet` answer names
+  `met` as "not yet" on such a card (a `meet` on someone already met never rolls: decision 5).
+- For a prep card written with the Write tool, the DM writes `rolled: owed` itself (the template says so), or calls
+  the helper (below).
+- A hireling's card (the name is in the DM Helper's hire record): code writes `rolled: hireling` and copies the
+  Template, Looks, Work ethic and Manner the hire rolled. No new dice.
+
+**The roll.** Before each DM prompt the bridge looks for `owed` cards in that conversation's own card folder (the
+campaign's or the sandbox's, never mixed) and runs the DM Helper's new action in the table GM's window, the way it
+runs a Do line. No GM window: the card stays `owed` and is tried again at the next prompt, so a bridge restart loses
+nothing. The action draws each table with the helper's own silent `draw` (no chat card, no popup, no sound).
+
+- No doubles while another fits: a result already on another living card of the same space is drawn again, up to
+  three times a line (the bridge passes what is taken). "Looks unremarkable" may repeat.
+- A look that cannot fit is drawn again: "mistaken for a Dwarf" on a Dwarf, "mistaken for an Elf" on an Elf.
+- A die inside a result is rolled and written ("in 1d10 months": "in 4 months, from <game date>").
+- When the person has an actor of their own (the card's `actor:`, named as the card), the lines also go in its GM
+  notes, as `hire` does. A shared stat-block actor is never written.
+
+**The DM Helper action** `quirks`:
+
+| Call | Does |
+| --- | --- |
+| `{card: "<slug>"}` | Rolls now for a card with no roll (a prep card, a book NPC the book only names). Refuses a card that has one, a hireling, a greenskin or a creature, and says why. |
+| `{card, again: "trait" \| "motivation" \| "ambition" \| "quirk" \| "looks"}` | Draws that one line again (decision 6). The old result is kept in the answer, not on the card. |
+| `{card, none: true}` | Writes `rolled: none`. |
+
+Its answer is a line the bridge files, in the form `meet` already uses ("Card npcs\<slug>.md rolled: ..."), so the
+card is written by the bridge alone. That route (a helper answer that makes the bridge set one frontmatter line and
+write lines under `## Rolled`) is built once, in `panel/notes.py` or beside it, for both this build and the nemesis
+build: whichever runs first makes it, the other reuses it.
+
+**How the DM gets it.** The prompt after a roll carries one line in the DM Helper's block: who was rolled, the five
+lines, and "what the table has already seen of them stands". From then on the card's summary carries a short
+"Rolled:" piece (the summary may grow from 600 to 750 characters). No extra turn is spent.
+
+**What the DM is told** (a new part `guide/people/rolled.md`, 3 KB at most, listed in `parts.json`, brought with the
+`quirks` answer and with the roll's line; the guide itself is 476 bytes under its cap, so its "Every NPC has a
+reason" point is reworded at the same length to point here):
+
+- The lines are true and yours alone. Trait is the manner they show. Motivation and Ambition are why they act (GM
+  Screen booklet p. 3). The Quirk is a hook or a secret that comes out when the story gives a reason, never forced.
+  The look is said the next time the party looks at them, then written into "Players know".
+- What was said or shown stands; `again` for one line that cannot be squared with it.
+- Whatever a line leaves open is yours to decide, and goes on the card the moment you do: the rest of "To make enough
+  money for...", who they resemble, who they really are ("Not who they say they are", under Secrets), which mutation
+  (as `digests/tables-index.md` says for a mutant NPC).
+- A dark secret is not a plot to run. It is there to be found, with fair warning, when a PC looks closely.
+- `spark {kind: "npc"}` stays for ideas about someone who has no card.
+
+## Out of scope
+
+Rolling book NPCs by code; passers-by, crowds, nameless foes; a pass over the people already met; random careers,
+stats or trappings (stats come from a book stat block only); names; the nemesis traits themselves (the sibling
+build); the hire roll; changing a token picture to match a look; showing any rolled line to players; a line on the
+"Who is here" roster or the turn sheet; turning the slow mutation into an offstage clock by code (the DM may).
+
+## What it touches
+
+- `dm-kit/foundry/dm-helper.js` (the `quirks` action; **shared**).
+- `dm-kit/panel/notes.py` (`owed` on a filed card and on a first meet; writing the marker and the section),
+  `dm-kit/panel/npc_cards.py` (reads `rolled`, the summary piece), `dm-kit/panel/bridge.py` (the owed pass before a
+  prompt, the one line for the DM; **shared**).
+- `dm-kit/npcs/README.md`, `dm-kit/npcs/_template.md`, and the sandbox's copies of both.
+- `dm-kit/CLAUDE.md` (**shared**, runs alone on it; same length), new `dm-kit/guide/people/rolled.md`,
+  `dm-kit/guide/parts.json`, `dm-kit/guide/hirelings/hiring.md` (one line: a hireling's card gets its lines by code),
+  `dm-kit/digests/tables-index.md` ("Already rolled by a helper action").
+- Tests: `dm-kit/panel/test_notes.py`, `test_npc_cards.py`, `test_pages.py`; a new `tools/test/dm-helper-quirks.test.mjs`;
+  a PC test under `dm-kit/build-test/npc-quirks/`.
+- Nothing in the world's data except an own actor's GM notes; no module, no macro besides the DM Helper.
+
+Meets: token art (#22: `meet` is one of the three moments, its answer is not changed), NPC state (#24: state stays
+where, doing and next; the character lives on the card, the one record that follows a person across maps), the
+nemesis build (`project-files/briefs/nemesis-traits.md`: the `rolled:` marker, the shared `## Rolled` section and the
+one route to the card, agreed between the two threads 2026-12-04; its changing numbers live in the DM Helper journal,
+not on the card), Do lines (#56: the card block and the
+bridge's way into the GM window).
+
+## How to check it worked
+
+In the cloud, before the push: the panel and node suites as `CLAUDE.md` lists them. New tests cover who is owed (an
+improvised card yes; a book source, a met card met again, a card with any `rolled:` value, a greenskin, a hireling
+no), the marker and its own lines written with every other line of the card byte for byte the same, `public()` never passing
+a rolled line, the summary piece, no doubles, the Dwarf and Elf redraw, `again` changing one line only, and the guide
+still under its cap with the new part listed.
+
+The PC step, on the sandbox only, nobody in the game (`docs/agents/pc-step.md`):
+
+1. A test turn files `[card zz-quirk-one]` (improvised): the card says `rolled: owed`, and after the next prompt
+   `rolled: character` with five lines, each one a real entry of its table (checked against the world's tables with
+   `world-change.mjs read table.get`). Nothing appeared in chat. "People you've met (Sandbox)" shows none of it.
+2. A stranger is cast with a second improvised card and met: the same, by the `meet` route.
+3. A card with a book source, a card for an Orc, and a card already `met: true` that is met again: none is rolled.
+4. A hired hireling's card: `rolled: hireling` with the hire's own lines, no new dice.
+5. `quirks {card, again: "looks"}` changes that line only; `{card, none: true}` on a third card stops the roll.
+6. One real sandbox turn with the DM in which it invents a named person the party deals with: the line reaches the
+   DM and its next reply plays them by it without reading any of it out.
+7. Cleanup moves the test cards out (cards are files: moved aside, not deleted) and bins the test actors.
+
+A pass is recorded here, in the issue and in project memory.
