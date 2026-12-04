@@ -3,7 +3,7 @@ name: automation-items-design
 description: Design of the automation map's items #69 to #73 (2026-12-03): Dustin's "recc" to 8 + 3 questions, six READY briefs (specs #90 to #95), eight builds queued at the END after #88, magic Build 2 not queued
 metadata:
   type: project
-  modified: 2026-12-04T05:02:31.383Z
+  modified: 2026-12-04T11:18:12.338Z
 ---
 
 Thread "Design the open Foundry automation items" (design, Fable). Dustin 2026-12-03: "build something", then
@@ -37,5 +37,7 @@ NPCs, armour penalty, `> Do: influence`), `disease-and-healing.md` #94 (rest wor
 dm-kit/CLAUDE.md and puts how-to in a guide part. Each PC step starts with a probe: the system calls were read
 from the 10.1.2 source, not run. GM Toolkit's Reset Fortune and silent group test are NOT used (its party misses
 the GM-login PC; its blind roll shows in every GM window).
+
+**#94 changed 2026-12-04** by Dustin's seven healing answers: [[disease-healing-design]].
 
 Related: [[round-end-design]], [[food-water-design]], [[rolls-nudges-alerts-haiku-design]]
