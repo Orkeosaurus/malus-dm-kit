@@ -1,272 +1,408 @@
 {
- "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news), once a conversation. Build 2 adds tool: the helper actions whose answer carries it. test_pages.py keeps this file, the files and the guide's table in step.",
+ "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step.",
  "parts": [
   {
    "file": "guide/session/closing.md",
    "when": "the players say they are stopping for the night. After it: `guide/session/records.md`, then `guide/session/recap.md`.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/session/prep.md",
    "when": "writing or refreshing \"Next up\" (after a session, or when it is stale).",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/session/recap.md",
    "when": "after a session's records: writing its recap and \"previously\".",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/session/records.md",
    "when": "the table is closed for the night (after closing.md), and while refreshing \"Next up\".",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/session/start.md",
    "when": "a session starts: code brings this on a session's first prompt.",
    "event": [
     "session_start"
-   ]
+   ],
+   "tool": []
   },
   {
    "file": "guide/hirelings/finding.md",
    "when": "the party heads for or reaches a settlement, inn or camp where someone could be hired.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/hirelings/hiring.md",
    "when": "a player wants to hire someone, or a hire is agreed.",
-   "event": []
+   "event": [],
+   "tool": [
+    "DM Helper/hire",
+    "DM Helper/place"
+   ]
   },
   {
    "file": "guide/hirelings/payday.md",
    "when": "a `Wages:` line says payday is tomorrow or today, or that a hireling was not paid (code brings this).",
    "event": [
     "payday"
-   ]
+   ],
+   "tool": []
   },
   {
    "file": "guide/hirelings/wages.md",
    "when": "a wage is agreed, or a job turns unexpectedly dangerous.",
-   "event": []
+   "event": [],
+   "tool": [
+    "DM Helper/wages"
+   ]
   },
   {
    "file": "guide/maps/journey.md",
    "when": "calling `journey` (the travel maps), or a drop on a travel map needs your hand (`set`, `halt`, `bring`, `route`).",
-   "event": []
+   "event": [],
+   "tool": [
+    "Scene Maker/journey"
+   ]
   },
   {
    "file": "guide/maps/make.md",
    "when": "a place no book scene and no ready map fits: before calling `make`.",
-   "event": []
+   "event": [],
+   "tool": [
+    "Scene Maker/make"
+   ]
   },
   {
    "file": "guide/maps/miles.md",
    "when": "how far it is between two towns, when the owned books give no distance or days.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/maps/more-actions.md",
    "when": "building or changing a map in prep, a token in a wrong place, the land new places are made in, the places made so far.",
-   "event": []
+   "event": [],
+   "tool": [
+    "Scene Maker/theme",
+    "Scene Maker/build",
+    "Scene Maker/places",
+    "Scene Maker/check"
+   ]
   },
   {
    "file": "guide/maps/openings.md",
    "when": "a made place's answer has an \"Open to the sky\" line.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/maps/rebuild.md",
    "when": "a player or Dustin asks to rebuild, reset or fix a map.",
-   "event": []
+   "event": [],
+   "tool": [
+    "Scene Maker/rebuild"
+   ]
   },
   {
    "file": "guide/maps/travel-drop.md",
    "when": "the digest says a PC's token was dropped or dragged on a travel map (code brings this).",
    "event": [
     "travel_drop"
-   ]
+   ],
+   "tool": []
   },
   {
    "file": "guide/maps/travel-maps.md",
    "when": "a journey starts or goes on over the travel maps, or the party is in a book town (`town`).",
-   "event": []
+   "event": [],
+   "tool": [
+    "Scene Maker/town"
+   ]
+  },
+  {
+   "file": "guide/maps/open.md",
+   "when": "after an `open` call (code brings this with its answer), or preparing a place in advance.",
+   "event": [],
+   "tool": [
+    "Scene Maker/open"
+   ]
+  },
+  {
+   "file": "guide/maps/cast.md",
+   "when": "after a `cast` call (code brings this with its answer), or casting someone with a card, a picture or a hidden face.",
+   "event": [],
+   "tool": [
+    "Scene Maker/cast"
+   ]
+  },
+  {
+   "file": "guide/maps/move.md",
+   "when": "after a `move` call (code brings this with its answer), or someone must go by a door, shut it behind them, or be put somewhere without walking.",
+   "event": [],
+   "tool": [
+    "Scene Maker/move"
+   ]
+  },
+  {
+   "file": "guide/maps/meet.md",
+   "when": "after a `meet`, `disguise` or `faces` call (code brings this with its answer), or tokens and cards disagree across maps.",
+   "event": [],
+   "tool": [
+    "Scene Maker/meet",
+    "Scene Maker/disguise",
+    "Scene Maker/faces"
+   ]
   },
   {
    "file": "guide/lights/low.md",
    "when": "a light begins to gutter (code brings this), or time is about to pass in the dark.",
    "event": [
     "light_low"
-   ]
+   ],
+   "tool": []
   },
   {
    "file": "guide/lights/out.md",
    "when": "a light burnt out or ran dry (code brings this), or a light is refilled, dropped or soaked.",
    "event": [
     "light_out"
-   ]
+   ],
+   "tool": []
   },
   {
    "file": "guide/lights/sources.md",
    "when": "somewhere dark: a light is lit, or a player asks how long or how far one burns.",
-   "event": []
+   "event": [],
+   "tool": [
+    "Scene Maker/light"
+   ]
   },
   {
    "file": "guide/papers/making.md",
    "when": "writing a paper (a letter, poster, note, ledger, a book's own handout), in prep or in play.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/papers/map-and-wall.md",
    "when": "a paper is a piece of a travel map, or is pinned on a wall or door.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/papers/reading.md",
    "when": "a paper is handed over or shown and someone may not read its language, or a PC notices something about it.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/papers/status.md",
    "when": "who holds or has read which paper, a player passed one, or an old paper file.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/records/accounts.md",
    "when": "a promise, debt, reward, carried thing, stash or dated note comes up; or before a rest or journey.",
-   "event": []
+   "event": [],
+   "tool": [
+    "DM Helper/accounts"
+   ]
   },
   {
    "file": "guide/records/action-log.md",
    "when": "looking back at exactly what happened (who rolled what, the order of events).",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/records/world-news.md",
    "when": "a `World news`, `World, coming` or `World, today` line, or an anniversary, comes in (code brings this).",
    "event": [
     "world_news"
-   ]
+   ],
+   "tool": []
   },
   {
    "file": "guide/records/world-past.md",
    "when": "arriving somewhere new, or a question about what happened there; the World line in status.",
-   "event": []
+   "event": [],
+   "tool": [
+    "DM Helper/world/history",
+    "DM Helper/world/about"
+   ]
+  },
+  {
+   "file": "guide/records/time.md",
+   "when": "after a `pass` call (code brings this with its answer), or the calendar was moved by hand.",
+   "event": [],
+   "tool": [
+    "DM Helper/pass"
+   ]
   },
   {
    "file": "guide/helper/journeys.md",
    "when": "a journey of a day or more (the travel check, or Stages).",
-   "event": []
+   "event": [],
+   "tool": [
+    "DM Helper/travel"
+   ]
   },
   {
    "file": "guide/helper/rare-actions.md",
    "when": "session zero, a player joins, a number looks wrong, between adventures, campaign settings, a new campaign.",
-   "event": []
+   "event": [],
+   "tool": [
+    "DM Helper/sheet-check",
+    "DM Helper/pages",
+    "DM Helper/geo",
+    "DM Helper/downtime",
+    "DM Helper/config"
+   ]
+  },
+  {
+   "file": "guide/helper/offstage.md",
+   "when": "after an `offstage` call (code brings this with its answer), or choosing a clock's pace, or moving, delaying or editing one.",
+   "event": [],
+   "tool": [
+    "DM Helper/offstage"
+   ]
   },
   {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/tools/languages.md",
    "when": "an NPC says something some PCs shouldn't understand.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/tools/not-for-you.md",
    "when": "before using any Foundry module these instructions do not name.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/tools/weather-fx.md",
    "when": "the weather on an outdoor scene changes.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/sources/where-to-look.md",
    "when": "looking for colour in the novels (names, places, how people talk), or a book's text is garbled.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/voice/elevenlabs.md",
    "when": "voice\\elevenlabs.json exists (ElevenLabs is set up) and a cast entry is added or changed.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/music/ambience.md",
    "when": "the ambience or tension playlists need switching by hand, or Dustin asks about levels.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/music/score-more.md",
    "when": "between scenes, tagging Dustin's new tracks; Dustin asks for a kind of music or switches the score; a scene's arrival cue.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/music/score.md",
    "when": "the music is plainly wrong for the moment, Dustin asks about it, or a foe or a mood needs naming.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/music/soundscapes.md",
    "when": "the party arrives at a scene with no soundscape, or the place changes inside one map.",
-   "event": []
+   "event": [],
+   "tool": [
+    "DM Helper/soundscape"
+   ]
   },
   {
    "file": "guide/music/suno.md",
    "when": "Dustin asks for Suno tracks, or a Suno playlist is to be played.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/music/tube-window.md",
    "when": "a music answer starts \"waiting: sound is locked\", or Dustin asks to open or put away the Foundry Tube window.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "guide/music/youtube.md",
    "when": "Dustin asks for music, a search, a preset or a volume change.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "procedures/whos-at-the-table.md",
    "when": "A player is away, comes back, or is new; a PC has died.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "procedures/pursuit.md",
    "when": "The party runs, or gives chase.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "procedures/travel.md",
    "when": "A journey of more than a few hours.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "procedures/between-adventures.md",
    "when": "An adventure ends, or a week or more of free time.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "procedures/where-we-stand.md",
    "when": "Three weeks or more without play, or \"why are we here?\".",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "procedures/pub-games.md",
    "when": "A quiet evening at an inn or in camp, a wager.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "procedures/delve.md",
    "when": "A journey underground of a day or more.",
-   "event": []
+   "event": [],
+   "tool": []
   },
   {
    "file": "procedures/sea-voyage.md",
    "when": "A voyage at sea of a day or more.",
-   "event": []
+   "event": [],
+   "tool": []
   }
  ]
 }

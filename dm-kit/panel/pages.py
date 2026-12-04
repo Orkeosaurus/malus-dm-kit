@@ -13,7 +13,11 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
    - payday: the DM Helper's `Wages:` lines (payday tomorrow, owed today, not paid);
    - world_news: the world timeline's news, coming, today and anniversary lines (world-engine.js).
    Only code-made text is read (the digest and the alerts), never a player's line: no matching on words.
-2. Tied to a tool (Build 2): the helper's answer carries it.
+2. Tied to a tool (Build 2). Where the DM calls the DM Helper or the Scene Maker anyway, the answer carries the
+   part for that action (parts.json "tool": "DM Helper/hire", "Scene Maker/cast", "DM Helper/world/history" for
+   one op only). The macro's loader asks the bridge (GET /part, lookups.js in malus-narrator); the bridge answers
+   only for a call it saw the DM make this turn (its own execute-macro, read from the stream), so a Do line, a
+   helper or a test that runs the same action is brought nothing and uses nothing up.
 3. Opened by the DM from the guide's "Look-ups" table: counted from its Read calls (parts_read).
 
 Bringer: one per DM conversation's memory (one per mode in the bridge). A part is brought once a conversation, and
@@ -24,11 +28,14 @@ import hashlib
 import json
 import os
 import re
+import threading
 
 MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger part; this is only the safety cut
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news")
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
+TOOL_HEADER = ("[Look-up, brought by code with this answer to your {key} call: {file}. Once a conversation; the "
+               "players never see it. It is the guide's own text: follow it for what comes next.]")
 
 # code-made lines that raise a moment (each tested in test_pages.py against the code that writes it)
 TRIGGERS = {
@@ -56,6 +63,30 @@ def events_in(texts):
     return [e for e in EVENTS if e in TRIGGERS and TRIGGERS[e].search(joined)]
 
 
+def tool_key(macro, action, op=""):
+    """"<macro>/<action>[/<op>]", the form parts.json's "tool" uses; "" with no action."""
+    action = str(action or "").strip().lower()
+    if not action:
+        return ""
+    op = str(op or "").strip().lower()
+    return f"{str(macro or '').strip()}/{action}" + (f"/{op}" if op else "")
+
+
+def tool_matches(entry, key):
+    """A part's tool entry against a call's key: "DM Helper/world" takes every op, "DM Helper/world/history" only
+    that one. Macro names compare without case."""
+    e, k = str(entry or "").lower(), str(key or "").lower()
+    return bool(e) and (k == e or k.startswith(e + "/"))
+
+
+def macro_call(name, inp):
+    """The tool key of one of the DM's tool calls when it is an execute-macro, else ""."""
+    if not str(name or "").endswith("execute-macro") or not isinstance(inp, dict):
+        return ""
+    args = inp.get("args") if isinstance(inp.get("args"), dict) else {}
+    return tool_key(inp.get("macroId"), args.get("action"), args.get("op"))
+
+
 def _norm(path):
     return str(path or "").replace("\\", "/")
 
@@ -77,10 +108,55 @@ class Bringer:
 
     def __init__(self, kit_dir, log=None):
         self.kit_dir, self.log = kit_dir, log
+        self.lock = threading.Lock()     # the stream's reader and the bridge's /part answer both use it
         self.reset()
 
     def reset(self):
-        self.brought = {}       # file -> sha of the text brought in this conversation
+        with self.lock:
+            self.brought = {}   # file -> sha of the text brought (or read by the DM) in this conversation
+            self.calls = []     # the DM's macro calls this turn not yet answered: tool keys (macro_call)
+
+    def saw(self, name, inp):
+        """One of the DM's tool calls, from its stream (before the tool runs). An execute-macro is remembered for
+        its answer's look-up; a Read of a part counts as brought, so its answer does not bring it again."""
+        key = macro_call(name, inp)
+        with self.lock:
+            if key:
+                self.calls.append(key)
+            elif name == "Read" and isinstance(inp, dict):
+                for f in parts_read([inp.get("file_path")], load(self.kit_dir)):
+                    text = self._read(f)
+                    if text is not None:
+                        self.brought[f] = hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+    def end_turn(self):
+        """A turn ended: a call it made that never asked for its look-up is forgotten."""
+        with self.lock:
+            self.calls = []
+
+    def for_tool(self, macro, action, op=""):
+        """(the block for this macro call's answer, the files) when the DM made this call this turn, else ("", []).
+        The call is used up either way; a part already brought or read this conversation is not brought again."""
+        key = tool_key(macro, action, op)
+        with self.lock:
+            hit = next((c for c in self.calls if c.lower() == key.lower()), None) if key else None
+            if hit is None:
+                return "", []
+            self.calls.remove(hit)
+            out, files = [], []
+            for p in load(self.kit_dir):
+                if not any(tool_matches(t, key) for t in (p.get("tool") or [])) or p["file"] in files:
+                    continue
+                text = self._read(p["file"])
+                if text is None:
+                    continue
+                sha = hashlib.sha1(text.encode("utf-8")).hexdigest()
+                if self.brought.get(p["file"]) == sha:
+                    continue
+                self.brought[p["file"]] = sha
+                files.append(p["file"])
+                out.append(TOOL_HEADER.format(file=p["file"], key=hit) + "\n" + text.strip())
+            return "\n\n".join(out), files
 
     def block(self, texts, first=False, session_start=False):
         """(the block for this prompt, the files brought). texts: the code-made texts this prompt carries (the
@@ -88,6 +164,10 @@ class Bringer:
         session's first prompt."""
         if first:
             self.reset()
+        with self.lock:
+            return self._block(texts, session_start)
+
+    def _block(self, texts, session_start):
         events = (["session_start"] if session_start else []) + [e for e in events_in(texts) if e != "session_start"]
         if not events:
             return "", []

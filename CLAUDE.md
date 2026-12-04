@@ -45,7 +45,7 @@ Check in the cloud before the push, so the PC step is one pass:
 `node --test tools/test/*.test.mjs` (Foundry mocks, e.g. the narrator module's soundscape.js),
 `node --check <file>` on each changed script, and a parse of each changed JSON file (the node tests
 also lint every file in `world-changes/`).
-The DM's guide (`dm-kit/CLAUDE.md`) has a cap of 150 KB (`test_pages.py`): how-to needed only now
+The DM's guide (`dm-kit/CLAUDE.md`) has a cap of 149,000 bytes (`test_pages.py`): how-to needed only now
 and then goes in a part under `dm-kit/guide/`, listed in `dm-kit/guide/parts.json`, not in the guide.
 PowerShell scripts and anything that touches Foundry are proved only in the PC step.
 

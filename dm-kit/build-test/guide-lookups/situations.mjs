@@ -2,7 +2,7 @@
 // check it worked" 8; Dustin 2026-12-03, decision 4: "about twelve sandbox situations that each need a moved part, run
 // once on the new guide, checking the part reached the DM and the DM did the right thing").
 //
-//   1. The files (runs in the cloud too): the guide at or under 150 KB, parts.json and its files, the bridge brings each
+//   1. The files (runs in the cloud too): the guide at or under its cap (149,000 bytes), parts.json and its files, the bridge brings each
 //      event's part (bring.py runs pages.py on this DM kit).
 //   2. Thirteen real DM turns, each a fresh conversation on the DM's model with read-only tools (../gm-screen/dm-turn.mjs:
 //      the campaign conversation, the DM's files and Foundry are not touched, so nothing needs putting back). Six moments
@@ -43,7 +43,7 @@ const read = (...p) => fs.readFileSync(path.join(...p), "utf8").replace(/\r\n/g,
 
 // ---------- 1. the files ----------
 const guideBytes = fs.statSync(path.join(KIT, "CLAUDE.md")).size;
-check(`the guide at or under 150 KB (${guideBytes} bytes)`, guideBytes <= 150000, "over the cap");
+check(`the guide at or under 149,000 bytes (${guideBytes} bytes)`, guideBytes <= 149000, "over the cap");
 const parts = JSON.parse(read(KIT, "guide", "parts.json")).parts;
 const missing = parts.filter((p) => !fs.existsSync(path.join(KIT, ...p.file.split("/"))));
 check(`parts.json: ${parts.length} look-ups, every file there`, !missing.length, missing.map((p) => p.file).join(", "));

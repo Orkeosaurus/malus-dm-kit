@@ -96,6 +96,58 @@ class Prompt(Base):
         self.assertFalse(any("Look-up, brought" in str(e.get("text")) for e in self.dm.state["history"]))
 
 
+class ToolAnswers(Base):
+    """Build 2: GET /part hands the part for the DM's own macro call, seen in its stream."""
+    def stream(self, *blocks):
+        evs = [{"type": "assistant", "message": {"id": "m1", "content": list(blocks)}}]
+        proc = type("P", (), {"stdout": [json.dumps(e) + "\n" for e in evs], "wait": lambda self: 0})()
+        self.dm.proc = proc
+        self.dm.turn_proc = proc
+        self.dm._reader(proc)
+
+    def call(self, macro, action, i="t1"):
+        return {"type": "tool_use", "id": i, "name": "mcp__foundry-mcp__execute-macro",
+                "input": {"macroId": macro, "args": {"action": action}}}
+
+    def test_the_dms_hire_call_gets_the_hiring_part(self):
+        self.stream(self.call("DM Helper", "hire"))
+        got = bridge.part_get({"mode": ["tutorial"], "macro": ["DM Helper"], "action": ["hire"]})
+        self.assertEqual(got["files"], ["guide/hirelings/hiring.md"])
+        self.assertIn("with this answer to your DM Helper/hire call", got["text"])
+        self.assertEqual(self.dm.turn_parts, ["guide/hirelings/hiring.md"])
+        self.assertEqual(bridge.part_get({"mode": ["tutorial"], "macro": ["DM Helper"], "action": ["hire"]})["files"], [])
+
+    def test_a_call_not_in_the_stream_gets_nothing(self):
+        self.assertEqual(bridge.part_get({"mode": ["tutorial"], "macro": ["DM Helper"], "action": ["hire"]}),
+                         {"text": "", "files": []})
+
+    def test_the_other_mode_gets_nothing(self):
+        self.stream(self.call("DM Helper", "hire"))
+        bridge.DMS["campaign"] = bridge.DM("campaign")
+        self.assertEqual(bridge.part_get({"mode": ["campaign"], "macro": ["DM Helper"], "action": ["hire"]})["files"], [])
+
+    def test_the_switch_turns_it_off(self):
+        self.cfg["guide_parts"] = False
+        self.stream(self.call("DM Helper", "hire"))
+        self.assertEqual(bridge.part_get({"mode": ["tutorial"], "macro": ["DM Helper"], "action": ["hire"]})["files"], [])
+
+    def test_a_read_of_the_part_counts(self):
+        self.stream({"type": "tool_use", "id": "r1", "name": "Read",
+                     "input": {"file_path": "J:\\Malus DM\\guide\\hirelings\\hiring.md"}}, self.call("DM Helper", "hire", "t2"))
+        self.assertEqual(bridge.part_get({"mode": ["tutorial"], "macro": ["DM Helper"], "action": ["hire"]})["files"], [])
+
+
+class PartTest(Base):
+    def test_a_stand_in_call_then_forget(self):
+        self.assertFalse(bridge.part_test({"mode": "campaign", "macro": "DM Helper", "action": "hire"})["ok"])
+        self.assertEqual(bridge.part_test({"mode": "tutorial", "macro": "DM Helper", "action": "hire"})["key"], "DM Helper/hire")
+        got = bridge.part_get({"mode": ["tutorial"], "macro": ["DM Helper"], "action": ["hire"]})
+        self.assertEqual(got["files"], ["guide/hirelings/hiring.md"])
+        bridge.part_test({"mode": "tutorial", "forget": got["files"]})
+        bridge.part_test({"mode": "tutorial", "macro": "DM Helper", "action": "hire"})
+        self.assertEqual(bridge.part_get({"mode": ["tutorial"], "macro": ["DM Helper"], "action": ["hire"]})["files"], got["files"])
+
+
 class UsageLine(Base):
     def test_parts_brought_and_read_on_the_dms_usage_line(self):
         self.prompt(digest=LOW)

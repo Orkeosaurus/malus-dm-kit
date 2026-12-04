@@ -2,7 +2,7 @@
 project-files/briefs/guide-lookups.md, checks 2, 3 and 5). Run in the panel folder:
 python -m unittest test_pages -v
 
-- the cap: the guide (dm-kit/CLAUDE.md) at or under 150 KB, every part at or under 3 KB;
+- the cap: the guide (dm-kit/CLAUDE.md) at or under 149,000 bytes (150 KB in Build 1), every part at or under 3 KB;
 - the list: parts.json, the part files and the guide's "Look-ups" table in step;
 - the triggers: each event's line as the code that writes it writes it, and nothing else;
 - the bringer: once a conversation, again on a changed file, each event its own part and no other.
@@ -18,7 +18,7 @@ import watch as W
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
-GUIDE_CAP = 150_000          # Dustin, 2026-12-03 (decision 5): "a cloud test fails when the guide passes 150 KB"
+GUIDE_CAP = 149_000          # Dustin 2026-12-03 (decision 5) set 150 KB; Build 2 lowered it to what it reached, a little room
 PART_CAP = 3_000             # the brief: a part is 3 KB at most
 HOW = ("How-to the DM needs only now and then goes in a part, dm-kit/guide/<subject>/<part>.md (3 KB at most, first "
        "line 'When: ...'), listed in dm-kit/guide/parts.json and the guide's \"Look-ups\" table, with one line in the "
@@ -226,6 +226,105 @@ class TheBringer(unittest.TestCase):
     def test_no_parts_json_brings_nothing(self):
         os.remove(os.path.join(self.kit, "guide", "parts.json"))
         self.assertEqual(self.b.block([self.low], session_start=True), ("", []))
+
+
+class TheToolAnswers(unittest.TestCase):
+    """Build 2: a part rides on the answer of the DM's own macro call, once a conversation."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.kit = self.tmp.name
+        os.makedirs(os.path.join(self.kit, "guide", "hirelings"))
+        os.makedirs(os.path.join(self.kit, "guide", "records"))
+        self.write("guide/hirelings/hiring.md", "When: a hire.\n# Hiring\n- Record them in the log.\n")
+        self.write("guide/records/world-past.md", "When: somewhere new.\n# The past\n- Say what is known.\n")
+        parts = [{"file": "guide/hirelings/hiring.md", "when": "a hire.", "event": [], "tool": ["DM Helper/hire", "DM Helper/place"]},
+                 {"file": "guide/records/world-past.md", "when": "new.", "event": [], "tool": ["DM Helper/world/history"]}]
+        self.write("guide/parts.json", json.dumps({"parts": parts}))
+        self.b = P.Bringer(self.kit)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, rel, text):
+        with open(os.path.join(self.kit, *rel.split("/")), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def call(self, macro, action, op=None):
+        args = {"action": action, **({"op": op} if op else {})}
+        self.b.saw("mcp__foundry-mcp__execute-macro", {"macroId": macro, "args": args})
+
+    def test_the_dms_call_brings_its_part(self):
+        self.call("DM Helper", "hire")
+        text, files = self.b.for_tool("DM Helper", "hire")
+        self.assertEqual(files, ["guide/hirelings/hiring.md"])
+        self.assertIn("with this answer to your DM Helper/hire call: guide/hirelings/hiring.md", text)
+        self.assertIn("Record them in the log", text)
+
+    def test_once_a_conversation_whichever_action_brought_it(self):
+        self.call("DM Helper", "place")
+        self.assertEqual(self.b.for_tool("DM Helper", "place")[1], ["guide/hirelings/hiring.md"])
+        self.call("DM Helper", "hire")
+        self.assertEqual(self.b.for_tool("DM Helper", "hire"), ("", []))
+
+    def test_a_call_the_dm_did_not_make_brings_nothing(self):
+        self.assertEqual(self.b.for_tool("DM Helper", "hire"), ("", []), "a Do line or a test: nothing, nothing used up")
+        self.call("DM Helper", "hire")
+        self.assertEqual(self.b.for_tool("DM Helper", "hire")[1], ["guide/hirelings/hiring.md"])
+
+    def test_a_call_is_used_once(self):
+        self.call("DM Helper", "status")
+        self.b.for_tool("DM Helper", "status")
+        self.assertEqual(self.b.calls, [])
+
+    def test_a_turns_end_forgets_its_calls(self):
+        self.call("DM Helper", "hire")
+        self.b.end_turn()
+        self.assertEqual(self.b.for_tool("DM Helper", "hire"), ("", []))
+
+    def test_an_op_tie_takes_only_that_op(self):
+        self.call("DM Helper", "world", "news")
+        self.assertEqual(self.b.for_tool("DM Helper", "world", "news"), ("", []))
+        self.call("DM Helper", "world", "history")
+        self.assertEqual(self.b.for_tool("DM Helper", "world", "history")[1], ["guide/records/world-past.md"])
+
+    def test_a_part_the_dm_read_is_not_brought_again(self):
+        self.b.saw("Read", {"file_path": "J:\\Malus DM\\guide\\hirelings\\hiring.md"})
+        self.call("DM Helper", "hire")
+        self.assertEqual(self.b.for_tool("DM Helper", "hire"), ("", []))
+
+    def test_an_event_part_brought_is_not_brought_again_by_a_tool(self):
+        self.write("guide/parts.json", json.dumps({"parts": [{"file": "guide/hirelings/hiring.md", "when": "x",
+                                                              "event": ["payday"], "tool": ["DM Helper/wages"]}]}))
+        self.b.block(["- Wages: payday tomorrow. Hans (h1) will be owed 1 GC."])
+        self.call("DM Helper", "wages", "paid")
+        self.assertEqual(self.b.for_tool("DM Helper", "wages", "paid"), ("", []))
+
+    def test_reset_forgets_both(self):
+        self.call("DM Helper", "hire")
+        self.b.reset()
+        self.assertEqual(self.b.for_tool("DM Helper", "hire"), ("", []))
+
+    def test_macro_call_reads_execute_macro_only(self):
+        self.assertEqual(P.macro_call("mcp__foundry-mcp__execute-macro", {"macroId": "Scene Maker", "args": {"action": "Cast"}}),
+                         "Scene Maker/cast")
+        self.assertEqual(P.macro_call("Read", {"file_path": "x"}), "")
+        self.assertEqual(P.macro_call("mcp__foundry-mcp__execute-macro", {"macroId": "DM Helper", "args": {}}), "")
+
+
+class TheToolList(unittest.TestCase):
+    """The real parts.json's tool ties name actions the macros have."""
+    def test_every_tie_names_a_real_action(self):
+        helper = source("foundry", "dm-helper.js")
+        maker = source("foundry", "scene-maker.js")
+        for p in P.load(KIT):
+            for t in p.get("tool") or []:
+                macro, action = t.split("/")[:2]
+                text = {"DM Helper": helper, "Scene Maker": maker}.get(macro)
+                self.assertIsNotNone(text, f"{p['file']}: {t}: only the DM Helper and the Scene Maker answer with a part")
+                self.assertRegex(text, r"""(case|===|\bact\b.*)\s*["']""" + re.escape(action) + r"""["']""", f"{p['file']}: {t}")
+
+    def test_some_parts_are_tied(self):
+        self.assertGreaterEqual(sum(1 for p in P.load(KIT) if p.get("tool")), 15)
 
 
 class PartsRead(unittest.TestCase):

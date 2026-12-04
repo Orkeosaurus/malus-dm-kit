@@ -833,7 +833,9 @@ def check_lookups(c, st, kit=None):
         return result("lookups", name, "fail", f"Look-ups the DM is sent to are not there: {what}.",
                       "Tell Claude which files are missing; the DM still plays, but it cannot read those steps.")
     brought = sum(1 for p in parts if p.get("event"))
-    return result("lookups", name, "ok", f"{len(parts)} look-ups there, {brought} brought by code at their moment.")
+    tied = sum(1 for p in parts if p.get("tool"))
+    return result("lookups", name, "ok", f"{len(parts)} look-ups there, {brought} brought by code at their moment, "
+                                         f"{tied} with a helper's answer.")
 
 
 def check_versions(c, st, last):

@@ -22,6 +22,11 @@ The panel talks to http://127.0.0.1:30777:
   POST /handout-status  {"status": {id: "who it was shared with / shown to"}, "where": {mode: {date, scene}},
                          "unreadable": {id: {pcs, title, language}}} (readers who cannot read it: told to the DM once)
                      -> handouts/status.md (one line per paper, with its holder and readers: handouts.py, issue #28)
+  GET  /part         ?mode=&macro=&action=&op=  the guide's look-up for the answer of a DM Helper or Scene Maker call
+                     (pages.py, #89 Build 2): {"text", "files"}, empty unless the DM made that very call this turn
+                     (seen in its stream), and once a conversation; "guide_parts" in watch-config.json turns it off
+  POST /part-test    {mode, macro, action, op} counts as that DM making the call (the PC step's test,
+                     build-test/guide-lookups/tool-answers.mjs); {mode, forget: [files]} drops parts from its memory
   GET  /adventures   ?mode=&scene=  the loaded adventure packs' machine data (adventures\\<slug>\\, never the notes'
                      text) and the started state, for the DM Helper's `adventure` action (issue #55; none in the sandbox);
                      scene: also the scene notes the DM's next prompt would get on that map (a PC test, nothing used up)
@@ -1062,6 +1067,8 @@ class DM:
                         self.turn_text.append(c["text"])
                     elif c.get("type") == "tool_use":
                         n = c.get("name", "")
+                        if desk is None and c.get("id") not in self.tools:
+                            self.pages.saw(n, c.get("input"))   # its answer's look-up (pages.py, #89 Build 2)
                         self.tools[c.get("id")] = (n, c.get("input"))
                         if desk is not None:            # (by id: a block can come twice)
                             desk.calls[c.get("id")] = (n, c.get("input"))
@@ -1294,6 +1301,7 @@ class DM:
                        "lines": self.turn_lines}             # gather.py: typed lines and rolls this turn answered
                 # the guide's look-ups (pages.py, #89): parts code put on this turn's prompt, parts the DM opened itself
                 rec["parts_brought"], self.turn_parts = list(self.turn_parts), []
+                self.pages.end_turn()
                 rec["parts_read"] = PG.parts_read(reads, PG.load(DM_DIR))
                 if self.turn_held_ms is not None:
                     rec["held_ms"] = self.turn_held_ms        # how long the first of them waited in the hold
@@ -1655,6 +1663,19 @@ class DM:
             self.turn_parts = self.turn_parts + files
             log(f"look-ups ({self.mode}): brought {', '.join(files)} ({len(block)} chars)")
         return block
+
+    def tool_part(self, macro, action, op=""):
+        """The look-up for the answer of a macro call this DM made this turn (GET /part): {"text", "files"}."""
+        try:
+            text, files = self.pages.for_tool(macro, action, op)
+        except Exception as e:
+            log(f"look-up for {macro}/{action} error: {e!r}")
+            return {"text": "", "files": []}
+        if files:
+            with self.lock:
+                self.turn_parts = self.turn_parts + files
+            log(f"look-ups ({self.mode}): {macro}/{action} answer brought {', '.join(files)} ({len(text)} chars)")
+        return {"text": text, "files": files}
 
     def _state_block(self, kind):
         """The table's state block for this DM prompt, or "" (not one of the three moments, or no answer in time)."""
@@ -4934,6 +4955,36 @@ def dm_for(mode):
     return DMS.get(mode) or DMS["campaign"]
 
 
+def part_test(data):
+    """POST /part-test: the PC step's stand-in for the DM's own call (its look-up then comes with that macro's next
+    answer), or {forget: [files]}: those parts out of that conversation's memory again (the test puts back what it
+    used up). Sandbox only, so the campaign conversation is never touched."""
+    if str(data.get("mode") or "") != "tutorial" or "tutorial" not in DMS:
+        return {"ok": False, "why": "the sandbox only (mode tutorial)"}
+    b = DMS["tutorial"].pages
+    if data.get("forget") is not None:
+        with b.lock:
+            for f in data.get("forget") or []:
+                b.brought.pop(str(f), None)
+        return {"ok": True}
+    key = PG.tool_key(data.get("macro"), data.get("action"), data.get("op"))
+    if not key:
+        return {"ok": False, "why": "no action"}
+    with b.lock:
+        b.calls.append(key)
+    return {"ok": True, "key": key}
+
+
+def part_get(q):
+    """GET /part (lookups.js in malus-narrator, the DM Helper's and the Scene Maker's loaders): the look-up for this
+    call's answer (pages.py, #89 Build 2). Only a call that DM saw itself make this turn gets one, once a conversation."""
+    one = lambda k: str((q.get(k) or [""])[0] or "")
+    mode = one("mode") if one("mode") in DMS else "campaign"
+    if not cfg().get("guide_parts", True) or mode not in DMS:
+        return {"text": "", "files": []}
+    return DMS[mode].tool_part(one("macro")[:60], one("action")[:40], one("op")[:40])
+
+
 def round_end_line(data):
     """POST /round-end (round-end.js, issue #75): one round's end as code did it. It rides on the next prompt in the
     digest block, as a Do line's fact does, so it costs no turn; with now (someone fell) it is a turn at once, as a
@@ -5234,6 +5285,8 @@ class Handler(BaseHTTPRequestHandler):
             with dm_for("campaign").lock:
                 history = list(dm_for("campaign").state["history"][-200:])
             return self._send(200, SCK.status(history, LOGDIR))
+        if self.path.startswith("/part"):
+            return self._send(200, part_get(q))
         if self.path.startswith("/adventures"):
             return self._send(200, adventures_get(q.get("mode", ["campaign"])[0], q.get("scene", [None])[0]))
         if self.path.startswith("/handouts"):
@@ -5360,6 +5413,8 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("set") is not None:
                 return self._send(200, gate_hold(data.get("mode"), str(data.get("set")), data.get("seconds", 300)))
             return self._send(200, gate_kill() if data.get("kill") else gate_status())
+        if self.path == "/part-test":              # the PC step's test of the helpers' look-ups (#89 Build 2)
+            return self._send(200, part_test(data))
         if self.path == "/adventures":             # the DM Helper's adventure action (adventures.py, issue #55)
             code, body = adventures_post(data)
             return self._send(code, body)
