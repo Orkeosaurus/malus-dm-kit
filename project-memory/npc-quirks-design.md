@@ -35,7 +35,8 @@ new guide part (`guide/people/rolled.md`): the guide was 476 bytes under its 149
 This build never rolls a greenskin, beast, monster, daemon or undead. The nemesis build writes `rolled: nemesis` and
 its own line under the shared `## Rolled`; its changing numbers live in the DM Helper journal flag
 `world.dmHelperNemeses`. The route by which a helper answer makes the bridge write the marker and the section is built
-once, by whichever build runs first. Its brief: `project-files/briefs/nemesis-traits.md`.
+once, by #96, which builds first; the nemesis build is spec #98 (READY 12-04, queued right after #96), brief
+`project-files/briefs/nemesis-traits.md`.
 
 **Book facts (so nobody re-reads):** the character table is in `wfrp_gmscreen_panels.txt` ("Character Trait,
 Motivation & Quirk Table", 25 entries a column, d100 in fours). Up in Arms p. 116: Physical Quirks (01-06
