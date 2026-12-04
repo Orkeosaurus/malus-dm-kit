@@ -11,7 +11,7 @@ Check Malus line, the sandbox lines); its PC step PASSED 2026-11-27 at 901b69d
 (`node dm-kit/build-test/world-timeline/test-world.mjs`). Build 1 is done. Build 2 (the chain) was built 2026-12-04 in the cloud: the ops gone, avert, delay, restore, who,
 newparty and reset, region states, the end line, the guide part `guide/records/world-chain.md`, and the data's spine
 (24 pillars, 54 new End Times records, links on 21 records already there; check 8 added to the PC test). Its PC step
-is owed.
+PASSED 2026-12-04 at cff41f1 (all checks 1 to 8). Build 2 is done; Build 3 (the novels) is next.
 
 ## Goal
 
