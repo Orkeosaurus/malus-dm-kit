@@ -71,7 +71,7 @@ _Not set yet: run session zero before the next session._
 - Lines (never in the game):
 - Veils (happen off-screen):
 - Pause rule: anyone can say "pause" or whisper the DM to stop a scene, no reason needed.
-- What each player enjoys most:
+- What each player enjoys: kept in `players/`, never here.
 - Why the PCs stay together:
 - Covers these players:
 
