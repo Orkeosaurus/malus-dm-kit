@@ -7,8 +7,9 @@ automation map #60: ranks 8, 9 and 12 in `research/foundry-automation/takeover-l
 #64's armour penalty).
 Thread: "Design the open Foundry automation items" (design, Fable, 2026-12-03).
 Build: two builds, each an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9).
-Build 1 is an NPC who casts or prays. Build 2 is a player's caster. **Both need
-`tests-by-code.md` Build 1.** What a spell looks like on the map is Effects you can see (#50,
+Build 1 is an NPC who casts or prays. Build 2 is a player's caster: no player character casts or
+prays today, so Build 2 helps nobody until one does (round 2 asks Dustin whether to queue it now).
+**Both need `tests-by-code.md` Build 1.** What a spell looks like on the map is Effects you can see (#50,
 Build 2, live), not this.
 
 ## Goal
@@ -90,7 +91,12 @@ Magic miscast tables (`dm-kit/digests/wfrp4e-winds-of-magic-digest.md`).
 - The caster is a token on the scene. The spell or prayer must be on its sheet: if not, the line is
   refused and the answer lists what the sheet has.
 - Code runs the system's own test from the table GM's window, no dialog, in the open, with the
-  line's modifier and the armour penalty (Build 2's rule, built here for NPCs).
+  line's modifier and the armour penalty: -1 SL for each Armour Point on the caster's most armoured
+  location, less metal for a caster with Arcane Magic (Metal) and leather for (Beasts). Nothing
+  scripts that rule, so code adds it and names it in the answer.
+- **Malignant Influence.** `> Do: influence on, the warpstone seam` sets a flag on the scene, and
+  `> Do: influence off` clears it. While it is set, code ticks the system's own box on every cast
+  and channel there, and the table state names it. A Dark Lore caster's own casting is skipped.
 - `overcast <words>`: spare SL is spent on the named columns in the order written, as far as it
   goes, by the Winds of Magic table. Without the word nothing is spent, and the answer says how
   much SL was spare. Channelled power never overcasts.
@@ -123,13 +129,10 @@ The answer names the line where one fits.
 A player casts, channels and prays from their own sheet, as the system has it, with their own
 dialog and their own choices. Code does the rest.
 
-- **The armour penalty.** When a casting or channelling test opens (a PC's or an NPC's), code reads
-  the most armoured location, takes off metal for a caster with Arcane Magic (Metal) and leather
-  for (Beasts), and fills the dialog's SL modifier with it and a note ("-2 SL, armour"). Nothing
-  when it is 0.
-- **Malignant Influence.** `> Do: influence on, the warpstone seam` sets a flag on the scene, and
-  `> Do: influence off` clears it. While it is set, code ticks the system's own box on every cast
-  and channel there, and the table state names it. A Dark Lore caster's own casting is skipped.
+- **The armour penalty and Malignant Influence** (Build 1's rules) reach the player's own dialog:
+  when a PC's casting or channelling test opens, code fills the SL modifier with the armour
+  penalty and a note ("-2 SL, armour"; nothing when it is 0), and ticks the influence box where
+  the scene's flag is set. The player sees both before they roll.
 - **The miscast or Wrath roll** is made by code at once in the open, as in Build 1, and told to the
   DM with the roll turn.
 - **Choices stay the player's.** Overcasts, a Critical Casting's boon, ingredients and targets are
@@ -206,8 +209,11 @@ blessing for the test (sandbox copies only; a sandbox reset removes them).
    NPC's is rolled.
 7. A touch spell in a fight: the Opposed Test first; on a loss nothing lands.
 8. `> Pray:` with forced dice for the Wrath: the Wrath table rolled in the open with +10 a Sin.
-9. Effects you can see still shows its circle and crackle (its own check passes).
-10. The "Sandbox check" macro is green. Nothing reached the campaign.
+9. A sandbox caster in mail: -1 SL for each Armour Point, named in the answer; with Arcane Magic
+   (Metal) it is not. `> Do: influence on`: the box is ticked on the next cast there and a forced
+   plain fail is a Minor Miscast; `off` clears it.
+10. Effects you can see still shows its circle and crackle (its own check passes).
+11. The "Sandbox check" macro is green. Nothing reached the campaign.
 
 ### Build 2, PC step
 
@@ -215,7 +221,7 @@ blessing for the test (sandbox copies only; a sandbox reset removes them).
    player's Apply Damage click is refused and can be carried.
 2. A copy in mail casts: the dialog opens with the armour penalty filled and noted; with Arcane
    Magic (Metal) it is not.
-3. `> Do: influence on`: the box is ticked on the next cast there; `off` clears it.
+3. With `> Do: influence on` set, the copy's dialog opens with the box ticked.
 4. The copy's forced miscast: rolled by code at once, in the roll turn.
 5. The copy's damaging spell at a sandbox NPC, from a player login where there is one (else "try
    at the table"): Apply Damage pressed by the player lands, with the player's own overcasts; the
