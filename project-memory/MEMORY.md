@@ -29,5 +29,5 @@
 - DM USAGE: gatekeeper on in campaign; fight desk #33 sandbox only until he plays a fight (dm-usage.md).
 - OWED real-fight checks: #40, #52, #79 (not queued), #33.
 - QUEUED (briefs READY, answers given): food and water #80 (building), weapon ranges #81, fallen to Chaos #82, engaged #85, advantage tokens #86, routine blows #88, automation #90-#95 (eight builds), NPC quirks #96.
-- DESIGNING 12-04: guided tutorial adventure, round 1 asked (tutorial-adventure-design.md); AI practice players + spotlight moments (practice-player-design.md); greenskin nemesis traits (Tribes); NPC quirks for recurring NPCs only (#96).
+- DESIGNING 12-04: XP by the book with his OK on a card, round 1 asked (xp-by-the-book-design.md); guided tutorial adventure, round 1 asked (tutorial-adventure-design.md); AI practice players + spotlight moments (practice-player-design.md); greenskin nemesis traits (Tribes); NPC quirks for recurring NPCs only (#96).
 - TRAILER dropped, don't re-propose. Branching timeline #45 brief ready, not queued.
