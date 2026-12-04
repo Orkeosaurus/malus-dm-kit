@@ -51,7 +51,7 @@
 - CAMPAIGN MEMORY: GitHub map #3; #8 CLOSED; frontier #9, #10, #12. See campaign-memory-design.md
 - WORLD CLI: LIVE; builds never delete, they bin; NPCs only from a stat block. See world-cli-design.md
 - GM SCREEN (don't re-ask) LIVE: gm-screen.md. PRIVATE WHISPERS fix LIVE: private-whispers.md
-- GUIDE LOOK-UPS #89 (Dustin 12-03, don't re-ask): rarely needed guide sections become targeted look-ups, brief READY, two builds, NEXT after loader Build 2; replaces his 11-19 no to slimming. The DM reads no adventure at start; a waiting adventure's NPC cards stay out of its prompts (LIVE 12-03, 832c06a). See guide-lookups-design.md, dm-start-reading.md
+- GUIDE LOOK-UPS #89 (don't re-ask): Build 1 BUILT 12-04 (20d1f7f), guide 206 KB -> 149.9 KB, 43 parts brought or looked up; PC step running; Build 2 (helper answers) next. The DM reads no adventure at start (832c06a). See guide-lookups-design.md, guide-lookups-build.md, dm-start-reading.md
 - DM USAGE: #31, #32, #34, #35 live; gatekeeper ON IN THE CAMPAIGN 11-23; fight desk #33 sandbox only until Dustin plays one fight. See dm-usage.md, fight-desk-build.md, fights-by-code-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
 - DM IN NORMAL CHAT (don't re-ask): spec #25; B3, B1 LIVE; B2 building. See dm-in-chat-design.md, dm-in-chat-build.md
 - SESSION OPENING (don't re-ask): #27 LIVE; theme = Barry Lyndon Sarabande, his "yes" 11-24. See session-opening-design.md, session-opening-build.md
@@ -65,7 +65,7 @@
 - ADVENTURE LOADER (don't re-ask): spec #55; DM-side half, Build 3 long books, Build 2 modules ALL LIVE (B2 PASSED 12-04, part 1 of 9 of the bought module adventure loaded). See adventure-loader-design.md, adventure-loader-build.md, long-books-by-part-build.md, adventure-loader-modules-build.md
 - HAIKU ROLLS #54 (don't re-ask): roll desk, nudges and watches PASSED; sandbox only (Dustin 11-26). See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md, roll-desk-build-2.md
 - PURE CODE SURVEY (don't re-ask): DO LINES #56 LIVE (do-lines-build-2.md); GATHER TABLE #57 LIVE (gather-table-build.md). See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
-- FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75 LIVE (round-counter-build.md); #69-#73 open. See foundry-automation-map.md
+- FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75 LIVE (round-counter-build.md); #69-#73 open, their design in DRAFT 12-04 (round 1 asked, not answered; six draft briefs on branch claude/project-thread-lntldx, automation-items-design.md). See foundry-automation-map.md
 - MODULE SHOPPING (11-24, nothing bought yet): recc Deft Steps Light Fingers, then Starter Set or Altdorf. See premium-module-shopping.md
 - LIVE, small: Simple Weather's OVERWRITE FORECASTS prompt answered No by code (overwrite-forecasts-prompt.md); DM MAP PING `> Do: ping <thing>[, pull]` (dm-ping.md); ASSISTANCE, Core p. 155 (assistance-rule.md); FOUR SMALL FIXES #53, #37, #38 B2, #76 (small-roadmap-fixes.md); SCRIBE LOCK (scribe-lock-fix.md); BLOOD ROT #49 (blood-rot-instant-diseases.md).
 - DIFFICULTY, OPPOSED TESTS, SIZE PASSED 11-28; doubles on every test ON (his card pick); rolls the DM did not call are read at its difficulty, same die (9961693, all PASSED 12-03). See difficulty-opposed-size.md
