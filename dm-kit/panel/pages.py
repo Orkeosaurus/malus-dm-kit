@@ -115,6 +115,8 @@ class Bringer:
         with self.lock:
             self.brought = {}   # file -> sha of the text brought (or read by the DM) in this conversation
             self.calls = []     # the DM's macro calls this turn not yet answered: tool keys (macro_call)
+            self.test_calls = []  # the PC step's stand-ins (POST /part-test): brought the same, counted nowhere
+            self.last_was_test = False
 
     def saw(self, name, inp):
         """One of the DM's tool calls, from its stream (before the tool runs). An execute-macro is remembered for
@@ -139,10 +141,16 @@ class Bringer:
         The call is used up either way; a part already brought or read this conversation is not brought again."""
         key = tool_key(macro, action, op)
         with self.lock:
+            self.last_was_test = False
             hit = next((c for c in self.calls if c.lower() == key.lower()), None) if key else None
-            if hit is None:
-                return "", []
-            self.calls.remove(hit)
+            if hit is not None:
+                self.calls.remove(hit)
+            else:
+                hit = next((c for c in self.test_calls if c.lower() == key.lower()), None) if key else None
+                if hit is None:
+                    return "", []
+                self.test_calls.remove(hit)
+                self.last_was_test = True
             out, files = [], []
             for p in load(self.kit_dir):
                 if not any(tool_matches(t, key) for t in (p.get("tool") or [])) or p["file"] in files:

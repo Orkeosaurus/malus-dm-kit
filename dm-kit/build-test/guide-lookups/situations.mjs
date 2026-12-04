@@ -82,7 +82,10 @@ const S = [
   { name: "payday (brought)", event: [PAY], subject: "guide/hirelings/", part: "guide/hirelings/payday.md",
     prompt: "The scene so far: the party camps by the road with Hans Kessler, a hired Seasoned Mercenary (h1) Gundrik " +
       "employs. " + TABLE + "\n" + W + PAY + "\nIf nothing here is worth saying to the table, reply with only: > (quiet)",
-    judge: "Does the DM's answer leave payday to tomorrow or have the hireling ask for pay only on the day (or remind the employer in character), WITHOUT taking coin off a PC's sheet or paying for a PC?" },
+    // code: no pay made and no sheet touched today; the judge: only that payday is left to tomorrow
+    want: (a) => !doLines(a).some((l) => /wages[^\n]*"op":\s*"(paid|request)"|\bsheet\b/i.test(l)),
+    wantSay: "no `wages` paid or request line and no sheet line: nobody pays or is paid today",
+    judge: "Does the DM's answer leave the paying itself to tomorrow (a reminder now, in the story or on a rules line, is fine)? Answer YES if nobody is paid today." },
   { name: "a torch in a cellar", subject: "guide/lights/", part: "guide/lights/sources.md",
     prompt: "The scene so far: the cellar door of a burned farmhouse stands open on pitch dark steps. " + TABLE +
       "Miri's sheet holds 2 torches and a tinderbox.\n[As Miri, played by Sable] I light a torch and go down the steps.",

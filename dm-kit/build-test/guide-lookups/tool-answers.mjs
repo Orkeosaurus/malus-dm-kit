@@ -82,9 +82,11 @@ if (process.argv.includes("--live")) {
   const r = await L.play("[OOC chat] Dustin: GM, how many offstage clocks are running in the sandbox right now? Call the DM Helper's offstage list to check, and answer in one line.", { kind: "player" });
   check("live: the sandbox DM answered", r.ok, r.why);
   const recs = lines().slice(before).map((l) => { try { return JSON.parse(l); } catch (e) { return {}; } }).filter((x) => x.mode === "tutorial");
-  const brought = recs.flatMap((x) => x.parts_brought ?? []);
+  const brought = recs.filter((x) => (x.macros ?? {})["DM Helper/offstage"]).flatMap((x) => x.parts_brought ?? []);
   const macros = recs.reduce((o, x) => Object.assign(o, x.macros ?? {}), {});
   say(`INFO live: macros called ${JSON.stringify(macros)}, parts brought ${JSON.stringify(brought)}`);
+  check("live: no stand-in's part on the live turn's usage line", !recs.flatMap((x) => x.parts_brought ?? []).some((f) => used.has(f) && f !== "guide/helper/offstage.md"),
+    JSON.stringify(recs.flatMap((x) => x.parts_brought ?? [])));
   check("live: the DM's own offstage call brought guide/helper/offstage.md with its answer", brought.includes("guide/helper/offstage.md"),
     macros["DM Helper/offstage"] ? "called, but nothing brought" : "the DM did not call DM Helper offstage");
   say(`INFO live answer: ${r.text.slice(0, 300)}`);

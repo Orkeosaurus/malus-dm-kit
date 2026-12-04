@@ -1671,9 +1671,10 @@ class DM:
         except Exception as e:
             log(f"look-up for {macro}/{action} error: {e!r}")
             return {"text": "", "files": []}
-        if files:
+        if files and not self.pages.last_was_test:
             with self.lock:
                 self.turn_parts = self.turn_parts + files
+        if files:
             log(f"look-ups ({self.mode}): {macro}/{action} answer brought {', '.join(files)} ({len(text)} chars)")
         return {"text": text, "files": files}
 
@@ -4971,7 +4972,7 @@ def part_test(data):
     if not key:
         return {"ok": False, "why": "no action"}
     with b.lock:
-        b.calls.append(key)
+        b.test_calls.append(key)           # brought as the DM's own would be, but never on a turn's usage line
     return {"ok": True, "key": key}
 
 

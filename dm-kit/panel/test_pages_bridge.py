@@ -143,6 +143,7 @@ class PartTest(Base):
         self.assertEqual(bridge.part_test({"mode": "tutorial", "macro": "DM Helper", "action": "hire"})["key"], "DM Helper/hire")
         got = bridge.part_get({"mode": ["tutorial"], "macro": ["DM Helper"], "action": ["hire"]})
         self.assertEqual(got["files"], ["guide/hirelings/hiring.md"])
+        self.assertEqual(self.dm.turn_parts, [], "a stand-in's part is on no turn's usage line")
         bridge.part_test({"mode": "tutorial", "forget": got["files"]})
         bridge.part_test({"mode": "tutorial", "macro": "DM Helper", "action": "hire"})
         self.assertEqual(bridge.part_get({"mode": ["tutorial"], "macro": ["DM Helper"], "action": ["hire"]})["files"], got["files"])
