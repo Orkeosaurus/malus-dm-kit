@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in, what is still to build or still owes a PC step, and what is designed but not queued (compacted 2026-11-28; every step has a GitHub issue and a brief that lists its shared files)
 metadata:
   type: project
-  modified: 2026-12-04T10:00:00.000Z
+  modified: 2026-12-04T12:30:00.000Z
 ---
 
 **Rule:** one build at a time on the shared files (bridge.py, panel.js, combat.js, scene-maker.js, dm-helper.js,
@@ -16,17 +16,16 @@ build he did not place goes at the END. Each brief (`project-files/briefs/`) say
 
 **Still to build or owing a PC step, in order (2026-11-28; check the issue before acting). Each place is Dustin's
 word, dated ET:**
-1. NPC state and movement #24 Build 2: built, waits for the PC slot ([[npc-build-2-state]]).
-2. DM in normal chat #25 Build 2: building ([[dm-in-chat-build]]).
+1. NPC state and movement #24 Build 2: DONE, PASSED 11-28 ([[npc-build-2-state]]).
+2. DM in normal chat #25 Build 2: DONE, PASSED 11-27 ([[dm-in-chat-build]]).
 3. Adventure loader #55: Build 3 PASSED 11-27; Build 2 (modules) DONE, PASSED 12-04 (6ad8e0b)
    ([[adventure-loader-modules-build]]).
 3a. GUIDE LOOK-UPS #89 (12-03 5:11 AM, "recc": next after adventure loader Build 2): two builds, Build 2 right
    after Build 1; Build 1 rewrites dm-kit/CLAUDE.md, so it runs alone; briefs/guide-lookups.md
    ([[guide-lookups-design]]). Builds 1 and 2 PASSED 12-04 (..80538c5): DONE ([[guide-lookups-build]]).
 4, 5. Square grids #83 and GM guide reread #87: DONE, PASSED 12-03 ([[square-grid-design]], [[gm-guide-reread]]).
-6. World timeline #30: Builds 2 and 3 DONE; B3 (novels + newssheets) PASSED 12-04 at f2a27a7 ([[world-timeline-build-3]]). Next in the
-   queue: 7, Player tastes #77. Branching #45 is designed, not queued.
-7. Player tastes #77 (11-26 7:32 PM, "yes": at the end): briefs/player-tastes.md ([[player-tastes-design]]).
+6. World timeline #30: Builds 2 and 3 DONE; B3 (novels + newssheets) PASSED 12-04 at f2a27a7 ([[world-timeline-build-3]]). Branching #45 is designed, not queued.
+7. Player tastes #77: DONE, PASSED 12-04 at 7b2e07d ([[player-tastes-build]]). NEXT IN THE QUEUE: 8, Food and water #80.
 8. Food and water #80 (11-28 12:52 AM, "q it": at the END): briefs/food-and-water.md ([[food-water-design]]).
 9. Weapon ranges #81 (11-28 1:59 AM, "recc": after food and water): briefs/weapon-ranges.md; installs Range
    Finder 1.0.3 ([[weapon-ranges-design]]).

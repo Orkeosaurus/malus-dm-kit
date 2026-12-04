@@ -72,8 +72,8 @@
 - FUTURE FIGHT TEST #79 (Dustin 11-27), NOT queued. See future-fight-rules-test.md
 - DEATHBLOW + SHOOTING INTO MELEE ON (don't re-ask): LIVE 11-28; real fights owed in #79; walk-in lag filed #84. See deathblow-shooting-into-melee.md
 - LEAPING AND FALLING (Core p. 166): falls rolled by code, `> Damage: <token>, fall of N yards[, landed +S SL]`; LIVE 11-28; a fall in a real fight owed in #79. See leaping-falling.md
+- PLAYER TASTES #77 LIVE, PASSED 12-04 (7b2e07d): quiz, /tastes, private notes in dm-kit/players/, nightly Haiku read. See player-tastes-build.md, player-tastes-design.md
 - QUEUED, brief READY, NOT BUILT, his answers given (don't re-ask); the order is in build-queue.md:
-- PLAYER TASTES #77: session zero quiz + nightly Haiku read. See player-tastes-design.md
 - FOOD AND WATER #80: HALF a gallon of water a day. See food-water-design.md
 - WEAPON RANGES ON THE MAP #81. See weapon-ranges-design.md, weapon-ranges-modules.md
 - FALLEN TO CHAOS #82: a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183). See fallen-pc-design.md, fallen-pc-facts.md

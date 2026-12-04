@@ -1,6 +1,6 @@
 ---
 name: player-tastes-design
-description: "What each player enjoys" (spec #77, brief player-tastes.md): session zero quiz plus a nightly Haiku read, one private note per player; all ten answers "recc" 2026-11-26; brief READY, queued at the end 11-26, not built
+description: "What each player enjoys" (spec #77, brief player-tastes.md): session zero quiz plus a nightly Haiku read, one private note per player; all ten answers "recc" 2026-11-26; BUILT and PASSED 12-04, see player-tastes-build
 metadata:
   type: project
 ---
