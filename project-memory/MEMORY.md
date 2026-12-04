@@ -1,88 +1,33 @@
-- GUNDRIK (Dustin, 2026-11-24): uses Grudges instead of Ambitions for his dwarf, and will "probably reroll" the dwarf (not done yet).
-- LATER IDEA (Dustin, 2026-11-20, filed): play as a player without two Foundry instances.
-- LATER IDEA (Dustin, 2026-12-04, filed, not designed): Book of Grudges, an OPTION for any dwarf PC; the PLAYER writes the entries ("its my trapping"), the DM only reads it and brings those wrongdoers back so they can be settled and struck out.
-- SHORTHAND (Dustin, 2026-11-20): "recc" means "recommended".
 - INDEX RULE: one short line per entry, under 11 KB total; detail lives in the topic file named at the end of each line.
-- WORKFLOW RULE (Dustin, 2026-11-17): design with Fable, build with Opus; his rules are IN the project instructions; tickets are GitHub issues, briefs stay files. See workflow-rules-and-skills.md
-- STANDING RULE (Dustin, 2026-11-17): never resolve a thread yourself; ask him first. See thread-resolve-rule.md
-- REPO (Dustin, don't re-ask): github.com/Orkeosaurus/malus-dm-kit is the source of truth; cloud threads write and push, the PC only pulls, deploys, tests (the "PC step"); after changing memory run tools/mirror-memory.sh. Read the repo CLAUDE.md first. See github-repo.md, pc-step.md
-- DESIGN RULE (Dustin, 2026-11-17): DM tools are GENERIC, never tied to the tutorial or one campaign (he will probably run a different campaign).
-- STANDING RULE (Dustin, 2026-11-17): the DM uses only books/modules he owns (PBtT Companion yes, PBtT no) and says so when it lacks one. Todbringer has no actor (Middenheim journal > City Rulers).
-- STANDING RULE (Dustin, 2026-11-18): "dont draw for maps if theres a better pre-made option": ready maps, then FA art, code drawing last. See dungeon-maker-design.md
-- STANDING RULE (Dustin, 2026-11-14): the DM NEVER speaks, acts, thinks or chooses for a player character.
-- NO PRONE ON A FAIL, rulebook only (2026-11-20, PASSED; a real fight still owed, #40): failed-tests-no-prone.md
-- STANDING RULE (Dustin, 2026-11-20): "allow player on player violence by default"; PC-vs-PC by the normal rules, no permission asked. See pc-vs-pc.md
-- STANDING RULE (Dustin, 2026-11-12): "always put the macro in yourself"; never hand him code to paste; if no route works, say what blocks it.
-- STANDING RULE (Dustin, 2026-11-18): "dont put npcs in maps unless its established by the dm". See map-maker-design.md
-- DM READS ONLY WHAT'S RELEVANT (Dustin 12-03): "it shouldnt be reading stuff thats irrelevant"; no loading every adventure at start.
-- REGION TRAVEL: spec #20; Builds 1, 2 LIVE. See region-travel-design.md, region-travel-build.md, owned-travel-maps.md
-- TOKEN ART: a token changes "the second they are not strangers anymore"; spec #22 LIVE; no question marks (#42) LIVE. See token-art-known-design.md, token-art-known-build.md, no-question-marks.md
-- MAPS HAVE A SQUARE GRID, 2 yards a square (Dustin 11-28, replaces the gridless rule of 11-12); journey maps, town maps and the GM screen stay gridless. LIVE 12-03, PASSED (879cbe9..165dc52): 79 maps squared, undo per scene; spec #83. See square-grid-design.md
-- Character art: woodcut style; read the Foundry sheet BEFORE an art prompt. See party-characters-and-art.md
-- 2026-11-17: hirelings allowed per Up in Arms; the DM may improvise incidentals (book rule wins). See dm-helper-clocks-and-wages.md
-- TABLE ACCESS: premium content player-viewable (don't re-ask); Sable joins from her own PC; DM voice only on Dustin's GM login. See table-access.md
-- PLAYERS (don't create users): Sable = Miri Starling (Wood Elf Runner), Dustin = Gundrik Gimlisnev (Dwarf Fence), Riki = Lambert Georgroch (human Student); no campaign yet. See players-and-campaign-hook.md, party-characters-and-art.md, player-character-gundrik.md
-- Goal (Dustin, 2026-11-10): Claude is the DM for his WFRP4e game, built on the books he owns.
-- Play style: three players, real rules, open dice, full lethality with fair warning; after Night of Blood is TABLED (don't re-ask). See dm-play-setup.md
-- DM MODEL (Dustin, 2026-11-18): campaign and sandbox DM on Sonnet 5.5, rules clerk on Haiku 5.5, for his usage limit.
-- Foundry "Claude" user (GM, blank password by his choice, don't re-ask) is how Claude works in Malus; NEVER use, store or raise Dustin's own GM password. See foundry-claude-gm-login.md
-- START FOUNDRY (Dustin 12-03): `node tools/start-foundry.mjs` launches Foundry and logs the Claude GM in; allow-listed; relogin PASSED, launch-from-closed owed. See start-foundry.md
-- PC: Foundry v14.370 on DESKTOP-OSK6B1M, data C:\Users\daldr\AppData\Local\FoundryVTT, Remote Control env env_01Nm7os6PWDnwa69S1u8dVUq.
-- System: WFRP4e 10.1.2 (stay on 4e), wfrp4e-core 8.0.1, world "Malus"; Group Advantage OFF; Sea of Claws and Imperial Zoo bought 11-19, later modules through tools/premium-module.mjs. See foundry-setup.md
-- Don't ask for screen control on the PC again (he declined once); a PC step's F5 is reload-gm.mjs (reload-gm-window.md). "Start the adventure" means build maps/setup, not narrate.
-- Books: 19 PDFs + all 8 premium module texts indexed (cloud copy /mnt/project-files/wfrp-library/, synced 11-27); EW vols 2-4 missing. See wfrp-book-library.md, greenskins-lore-digest.md
-- Night of Blood: old build DELETED 11-19 on Dustin's word; LOADED again 11-24 by the adventure loader (Places/Night of Blood). See night-of-blood.md
-- DM voice: edge-tts, ElevenLabs waiting on his key (Brian Blessed clone declined, don't revisit). See dm-voice.md
-- DM controls doors, lights, hidden tokens (dm-doors-lights-tokens.md); action log to Data\malus-log\ (malus-action-log.md).
-- Module verdicts, never vet twice: module-vetting.md, module-search-v14.md, module-review-links-2026-11-19.md, webgen-wfrp4ed.md (skip).
-- YouTube music: Foundry Tube + macro "YouTube Music" (PASSED). See youtube-music.md, tube-window.md
-- GM craft BUILT 11-17 (dm-gm-craft-design.md); good-DM research (gm-craft-research.md); DM Helper awareness (dm-alerts-design.md).
-- LOCAL MODEL: Gemma 4 E4B on KoboldCpp; GRAPHICS CARD ONLY (Dustin: "no dont put it on the cpu"), only when 3.85 GB free. See local-model-design.md, local-model-vram.md
-- BUILT and live: offstage clocks + hireling wages (dm-helper-clocks-and-wages.md), table extras (table-extras-design.md), video findings (video-findings-design.md).
-- FIGHT SIZE (Dustin, 2026-11-17): book fights never changed; made-up fights by feel; no formula or tool. See fight-sizing-design.md
-- Scene Maker LIVE (61 ready maps): map-maker-design.md, dungeon-maker-design.md, terrain-maker-design.md. MAP REBUILD LIVE 11-19; the DM MAY add tokens while roleplaying: map-rebuild-design.md
-- DM turns on the PC load no extra plugins or connectors (bridge.py DM_ENV). See dm-folder-plugins.md
-- TEST SANDBOX: LIVE; a build BINS, NEVER DELETES, only sandbox-flagged docs, and refuses while another build's test-flagged pieces are there (sandbox-bin-fix.md); Sandbox check macro #36 (sandbox-check-build.md); orc camp map (sandbox-orc-camp.md). See sandbox-design.md
-- ROADMAP: page artifact "Malus Roadmap" (11-26; update it, never a second); roadmap.md is out of date. See roadmap-answers.md
-- MUSIC THAT FITS: Build 1 PASSED e213756; #38, #43 not queued. See music-fit-design.md
-- TOKEN PLACEMENT (#2): B1, B2 LIVE 11-28; thread closed on his word. See token-placement-build.md, token-placement-build-2.md
-- NPC STATE AND MOVEMENT: spec #24; B1, B2 LIVE 11-28; test scene cleanup waits for a PC turn. See npc-state-movement-design.md, npc-build-state.md, npc-build-2-state.md
-- BUILD QUEUE: one build at a time (shared files); the order and what is not queued are in build-queue.md
-- PC STEP WAITLIST (Dustin 2026-11-23): all PASSED up to the Night of Blood load 11-24; next the reload "Not now" check; token art PR 46 also waits. See pc-step.md
-- CAMPAIGN MEMORY: GitHub map #3; #8 CLOSED; frontier #9, #10, #12. See campaign-memory-design.md
-- WORLD CLI: LIVE; builds never delete, they bin; NPCs only from a stat block. See world-cli-design.md
-- GM SCREEN (don't re-ask) LIVE: gm-screen.md. PRIVATE WHISPERS fix LIVE: private-whispers.md
-- GUIDE LOOK-UPS #89 (don't re-ask): Builds 1 and 2 LIVE, PASSED 12-04 (..80538c5): guide 206 KB -> 148.4 KB (cap 149,000), start 109K -> 88K tokens, helper answers carry their part. The DM reads no adventure at start (832c06a). See guide-lookups-design.md, guide-lookups-build.md, dm-start-reading.md
-- DM USAGE: #31, #32, #34, #35 live; gatekeeper ON IN THE CAMPAIGN 11-23; fight desk #33 sandbox only until Dustin plays one fight. See dm-usage.md, fight-desk-build.md, fights-by-code-build.md, gatekeeper-build.md, dm-usage-next-cuts.md
-- DM IN NORMAL CHAT (don't re-ask): spec #25; B3, B1 LIVE; B2 building. See dm-in-chat-design.md, dm-in-chat-build.md
-- SESSION OPENING (don't re-ask): #27 LIVE; theme = Barry Lyndon Sarabande, his "yes" 11-24. See session-opening-design.md, session-opening-build.md
-- MINIMIZED GAMEMASTER WINDOW (#52) FIXED 11-24: narrator module timers import from clock.js; real-fight check owed. See hidden-window-clock.md
-- HANDOUTS (don't re-ask): spec #28 LIVE 11-27; map piece X still to be looked at once. See handouts-design.md, handouts-build.md
-- WORLD TIMELINE (don't re-ask): spec #30; Builds 1, 2, 3 LIVE; B3 (novels, newssheets) PASSED 12-04 f2a27a7 (world-timeline-build-3.md); Dustin never reviews the data (spoilers). Branching #45: brief READY, not queued (branching-timeline-design.md). See world-timeline-design.md
-- REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
-- TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
-- EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50 LIVE 11-28; his look is #59. See effects-design.md, effects-build-2.md
-- LIGHTS THAT BURN (don't re-ask): spec #51; LIVE 11-23; torch 20 yd. See lights-burn-design.md, lights-burn-build.md
-- ADVENTURE LOADER (don't re-ask): spec #55; DM-side half, Build 3 long books, Build 2 modules ALL LIVE (B2 PASSED 12-04, part 1 of 9 of the bought module adventure loaded). See adventure-loader-design.md, adventure-loader-build.md, long-books-by-part-build.md, adventure-loader-modules-build.md
-- HAIKU ROLLS #54 (don't re-ask): roll desk, nudges and watches PASSED; sandbox only (Dustin 11-26). See rolls-nudges-alerts-haiku-design.md, roll-desk-build.md, roll-desk-build-2.md
-- PURE CODE SURVEY (don't re-ask): DO LINES #56 LIVE (do-lines-build-2.md); GATHER TABLE #57 LIVE (gather-table-build.md). See pure-code-survey.md, reply-lines-design.md, gather-table-design.md
-- FOUNDRY AUTOMATION MAP (don't re-ask): map #60; #61-#68 CLOSED; ROUND END #75 LIVE (round-counter-build.md); #69-#73 CLOSED 12-03 (his recc to 8 + 3 questions): six briefs READY, specs #90-#95, eight builds queued at the END after #88, magic's player-caster build not queued. See foundry-automation-map.md, automation-items-design.md
-- MODULE SHOPPING (11-24, nothing bought yet): recc Deft Steps Light Fingers, then Starter Set or Altdorf. See premium-module-shopping.md
-- LIVE, small: Simple Weather's OVERWRITE FORECASTS prompt answered No by code (overwrite-forecasts-prompt.md); DM MAP PING `> Do: ping <thing>[, pull]` (dm-ping.md); ASSISTANCE, Core p. 155 (assistance-rule.md); FOUR SMALL FIXES #53, #37, #38 B2, #76 (small-roadmap-fixes.md); SCRIBE LOCK (scribe-lock-fix.md); BLOOD ROT #49 (blood-rot-instant-diseases.md).
-- DIFFICULTY, OPPOSED TESTS, SIZE PASSED 11-28; doubles on every test ON (his card pick); rolls the DM did not call are read at its difficulty, same die (9961693, all PASSED 12-03). See difficulty-opposed-size.md
-- FUTURE FIGHT TEST #79 (Dustin 11-27), NOT queued. See future-fight-rules-test.md
-- DEATHBLOW + SHOOTING INTO MELEE ON (don't re-ask): LIVE 11-28; real fights owed in #79; walk-in lag filed #84. See deathblow-shooting-into-melee.md
-- LEAPING AND FALLING (Core p. 166): falls rolled by code, `> Damage: <token>, fall of N yards[, landed +S SL]`; LIVE 11-28; a fall in a real fight owed in #79. See leaping-falling.md
-- PLAYER TASTES #77 LIVE, PASSED 12-04 (7b2e07d): quiz, /tastes, private notes in dm-kit/players/, nightly Haiku read. See player-tastes-build.md, player-tastes-design.md
-- QUEUED, brief READY, NOT BUILT, his answers given (don't re-ask); the order is in build-queue.md:
-- FOOD AND WATER #80: HALF a gallon of water a day. See food-water-design.md
-- WEAPON RANGES ON THE MAP #81. See weapon-ranges-design.md, weapon-ranges-modules.md
-- FALLEN TO CHAOS #82: a fully corrupted PC becomes a DM-run NPC and a hook (Core p. 183). See fallen-pc-design.md, fallen-pc-facts.md
-- ENGAGED STATUS #85: icon by code, no bow shots while Engaged, outnumbering by code. See engaged-status-design.md
-- ADVANTAGE TOKENS ON THE MAP #86: chips over each fighter, a `> Do: advantage` line, no typing it in. See advantage-tokens-design.md
-- ROUTINE BLOWS BY CODE #88 (Dustin 12-03, all 5 recc): queued LAST, after #86; brief in briefs/.
-- GM GUIDE REREAD #87: LIVE 12-03, PC step PASSED (5c22048..0ccc848); DM Helper `table` action, tables index, delve and sea voyage procedures. See gm-guide-reread.md, world-roll-tables.md
-- RULE ZERO TIGHTENED (12-03, b573a9b): one player's "we" moves only their own PC; no outcome before its roll; Helpless blows still rolled; PASSED 12-03 (87196d6). See one-player-one-pc.md
-- NEMESIS TRAITS, Orc and Goblin leaders (Dustin 12-04): stopgap text LIVE; brief DRAFT, round 1 asked, unanswered; not queued. See nemesis-traits-design.md
-- PLAYERS' GUIDE (11-28): dm-kit/players-guide.md + "Players' guide" journal kept from it by code (edit the file, never the journal); LIVE, PASSED 11-28. See players-guide.md
-- AI PRACTICE PLAYERS + SPOTLIGHT MOMENTS (Dustin 12-04, one feature, builds on tastes #77): design thread open, round 1 (12 questions) asked, no answers yet; not built, not queued. See practice-player-design.md
+- SHORTHAND (Dustin 11-20): "recc" = recommended.
+- NO CAMPAIGN YET (Dustin 12-04): no campaign has started and there is NO campaign name; "The Runner's Warrant" was wrong, never use it.
+- GUNDRIK (Dustin 11-24): uses Grudges instead of Ambitions; will "probably reroll" the dwarf.
+- LATER IDEAS, filed: play as a player without two Foundry instances (11-20); Book of Grudges (12-04): option for any dwarf PC per Dwarfs: Forged in Legend's Grudges rules, the PLAYER writes entries ("its my trapping"), the DM only reads it and brings culprits back.
+- WORKFLOW (Dustin 11-17): design Fable, build Opus; his rules are in the project instructions; tickets = GitHub issues, briefs = files. See workflow-rules-and-skills.md
+- NEVER resolve a thread yourself; ask him (thread-resolve-rule.md).
+- REPO (don't re-ask): github.com/Orkeosaurus/malus-dm-kit is the source of truth; cloud threads push, the PC only pulls/deploys/tests; after changing memory run tools/mirror-memory.sh; read repo CLAUDE.md first. See github-repo.md, pc-step.md
+- DM tools are GENERIC, never tied to one campaign (11-17).
+- DM uses only books/modules he owns (PBtT Companion yes, PBtT no), says so when it lacks one.
+- RULE ZERO (11-14): the DM NEVER speaks, acts, thinks or chooses for a PC; tightened 12-03 (one-player-one-pc.md).
+- PC-vs-PC allowed by normal rules (pc-vs-pc.md). Macros: always put them in yourself, never hand him code.
+- MAPS: pre-made before drawing (dungeon-maker-design.md); no NPCs on maps unless the DM established them; battle maps square grid 2 yd, travel/town maps and GM screen gridless (square-grid-design.md).
+- DM READS ONLY WHAT'S RELEVANT (12-03); no adventure loaded at start.
+- TOKEN ART changes "the second they are not strangers anymore" (#22 LIVE). Character art woodcut; read the sheet before an art prompt.
+- PLAYERS (don't create users): Sable = Miri Starling (Wood Elf Runner), Dustin = Gundrik Gimlisnev (Dwarf Fence), Riki = Lambert Georgroch (human Student). See party-characters-and-art.md
+- Goal: Claude is DM for his WFRP4e game on his own books. Three players, real rules, open dice, full lethality with warning (dm-play-setup.md).
+- DM MODEL (11-18): DM Sonnet 5.5, rules clerk Haiku 5.5.
+- Foundry "Claude" GM user, blank password (don't re-ask); NEVER use or raise Dustin's own GM password. Start Foundry: `node tools/start-foundry.mjs` (start-foundry.md).
+- PC: Foundry v14.370, DESKTOP-OSK6B1M, data C:\Users\daldr\AppData\Local\FoundryVTT, RC env env_01Nm7os6PWDnwa69S1u8dVUq. WFRP4e 10.1.2, core 8.0.1, world "Malus"; Group Advantage OFF (foundry-setup.md).
+- Don't ask for screen control again. "Start the adventure" = build maps/setup, not narrate.
+- Books: 19 PDFs + 8 premium module texts in /mnt/project-files/wfrp-library/; EW vols 2-4 missing (wfrp-book-library.md).
+- Hirelings per Up in Arms (dm-helper-clocks-and-wages.md). Fight size: book fights unchanged, made-up by feel.
+- Table access, voice, music, effects, lights, doors, action log, local model (GPU only): see table-access.md, dm-voice.md, youtube-music.md, effects-design.md, lights-burn-design.md, local-model-design.md.
+- Module verdicts, never vet twice: module-vetting.md. Module shopping (nothing bought): premium-module-shopping.md
+- TEST SANDBOX: builds BIN, never delete (sandbox-design.md). ROADMAP: artifact "Malus Roadmap", update, never a second.
+- BUILD QUEUE: one build at a time; order and unqueued items in build-queue.md.
+- LIVE (don't re-ask): region travel #20, NPC state #24, DM in chat #25 (B2 building), session opening #27, handouts #28, world timeline #30 (B1-3), effects #50, lights #51, adventure loader #55 (all builds), Haiku rolls #54 (sandbox), do lines #56, gather table #57, round end #75, player tastes #77, GM guide reread #87, guide look-ups #89, square grids #83, deathblow/shooting into melee, falling, difficulty/opposed/size. Details in their design/build files.
+- DM USAGE: gatekeeper on in campaign; fight desk #33 sandbox only until he plays a fight (dm-usage.md).
+- OWED real-fight checks: #40, #52, #79 (not queued), #33.
+- QUEUED (briefs READY, answers given): food and water #80 (building), weapon ranges #81, fallen to Chaos #82, engaged #85, advantage tokens #86, routine blows #88, automation #90-#95 (eight builds), NPC quirks #96.
+- DESIGNING 12-04: guided tutorial adventure, round 1 asked (tutorial-adventure-design.md); AI practice players + spotlight moments (practice-player-design.md); greenskin nemesis traits (Tribes); NPC quirks for recurring NPCs only (#96).
+- TRAILER dropped, don't re-propose. Branching timeline #45 brief ready, not queued.
