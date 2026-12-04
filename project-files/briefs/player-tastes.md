@@ -1,6 +1,6 @@
 # Brief: the DM learns what each player enjoys
 
-Status: BUILT 2026-12-04 (thread "Build player tastes"), PC step owed; see "Build notes" at the end. Queued 11-26 7:32 PM
+Status: BUILT 2026-12-04 (thread "Build player tastes"), PC step PASSED 2026-12-04 at 7b2e07d; see "Build notes" at the end. Queued 11-26 7:32 PM
 ET; next in the queue 12-04. Dustin answered "recc" to
 all seven questions of round 1 on 2026-11-26, 7:27 PM ET, so every recommended answer under
 "Decisions" 1 to 7 is his decision: do not re-ask. He answered "recc" to the three of round 2
@@ -389,5 +389,5 @@ What was built, where it differs from the text above, and why. None of it change
   `api()` reached the bridge directly and skipped the relay: its get carried no user, and its `all` got the block. Now a
   non-GM login's `/tastes` always goes through the GM window, wherever it runs (`panel.js` `api()`). The test's moves
   also crashed across drives (`dm-kit/players` is on J:, the temp folder on C:): a move falls back to copy and unlink.
-- **Measured:** the prepared-night read cost about 2,200 input tokens (cache write), 105 output, $0.0007, 3 s.
+- **Measured:** the prepared-night read: about 2,200 input tokens (cache write on run 1, cache read on run 2), 105-414 output, $0.0006-0.0007, 3-4 s. **PC step run 2 at 7b2e07d: ALL PASSED** (2026-12-04).
   Old feed nights from before this build have no `who`, so the loop marks them read with 0 players; nothing is written.
