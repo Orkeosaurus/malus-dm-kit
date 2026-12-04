@@ -1,6 +1,6 @@
 ---
 name: tutorial-adventure-design
-description: Guided tutorial adventure (design opened 2026-12-04): Dustin's settled answers, how it meets the sandbox, round 1 (11 questions) asked, no answers yet, no brief, not queued
+description: Guided tutorial adventure (design opened 2026-12-04): Dustin's settled answers, how it meets the sandbox, round 1 (11 questions) asked, no answers yet, DRAFT brief on main, no issue, not queued
 metadata:
   type: project
   modified: 2026-12-04T09:40:28.044Z
@@ -27,6 +27,8 @@ Starter Set (a PDF zip, no module, no text) counts as NOT owned here.
 **My direction (mine until he answers):** runs on the sandbox side with its own maps and a clean start set;
 starting it resets the sandbox. Our own story, DM-only, kept from Dustin (he plays): brief and issue carry lesson
 beats, never plot. Tips are fixed repo text shown by code. No session zero, only the deal and the pause rule.
+
+**Draft brief on main (133f309): `project-files/briefs/tutorial-adventure.md`, written on the recommended answers; two builds (playable tutorial, then the tips box); folder `dm-kit/sandbox/tutorial/` with `tutorial.json` (steps and signals), Sandbox setup `tutorial` ops (start, reset, end, claim, release, lesson). No issue yet. The practice thread was told the path.**
 
 **Round 1 posted 2026-12-04, NO ANSWERS YET (recommendations mine):** 1 six new ready-made characters by the
 Core rules, no caster (or the "(Tutorial)" copies); 2 Dustin plays too, host tips only he sees; 3 host lesson
