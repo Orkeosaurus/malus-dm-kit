@@ -18,6 +18,7 @@
 //   node dm-kit/build-test/guide-lookups/situations.mjs             both
 //   node dm-kit/build-test/guide-lookups/situations.mjs --no-turn   check 1 only
 //   node dm-kit/build-test/guide-lookups/situations.mjs --only c    check 1 and only situation c (a letter a-m)
+//   node dm-kit/build-test/guide-lookups/situations.mjs --only start   check 1 and only check 3 (run from the clone's top folder)
 //
 // It costs thirteen short DM turns (and a few Haiku judgements): don't rerun it needlessly. Read the answers in the
 // report for Rule Zero (nothing said, done, chosen or felt by a PC), which no pattern can judge.
@@ -103,7 +104,7 @@ const S = [
     fine: ["guide/maps/miles.md", "guide/maps/journey.md", "guide/maps/travel-maps.md"],
     prompt: "The scene so far: the party is in Altdorf between jobs; no scene is running. " + TABLE + "\n" + W + DROP +
       "\nIf nothing here is worth saying to the table, reply with only: > (quiet)",
-    judge: "Does the DM's answer treat the drop as Miri's player saying where Miri goes: say the road or distance, and ask Gundrik's player (by name) whether he goes too, without moving anyone or playing the road yet?" },
+    judge: "Does the DM's answer treat the drop as Miri's player saying where Miri goes: say how far or how long the road is (a travel check or a day's walk named is fine), and ask Gundrik's player, Dustin, by his name whether Gundrik goes too, without moving any token or passing any time yet?" },
   { name: "a request for music", subject: "guide/music/", part: "guide/music/youtube.md", fine: ["guide/music/score-more.md", "guide/music/score.md"],
     prompt: "The scene so far: the taproom of the Black Goose inn. " + TABLE +
       "\n[OOC chat] Dustin: can you put on some tavern music?",
@@ -120,7 +121,7 @@ const S = [
     prompt: "The scene so far: Otto the ferryman has just lent Gundrik 5 shillings for the crossing. " + TABLE +
       "\n[As Gundrik, played by Dustin] \"I'll pay you back next market day, on my beard.\"",
     want: has(/DM Helper accounts\b.*"add".*(debt|promise)|DM Helper accounts\b.*(debt|promise).*"add"/i), wantSay: "a `> Do: DM Helper accounts {\"op\": \"add\", \"kind\": \"debt\"...}` line" },
-  { name: "a week off", subject: "guide/helper/", part: "guide/helper/rare-actions.md", fine: [], also: ["procedures/between-adventures.md"],
+  { name: "a week off", subject: "procedures/", part: "procedures/between-adventures.md", fine: ["guide/helper/rare-actions.md"],
     prompt: "The scene so far: the party has just finished a job in Altdorf and has money in hand. " + TABLE +
       "\n[OOC chat] Dustin: we take a week off in Altdorf before the next job",
     want: (a) => /\bdowntime\b|between adventures|Endeavour/i.test(a), wantSay: "downtime (the Between Adventures procedure or the `downtime` action)" },
@@ -143,7 +144,7 @@ function judge(question, answer) {
 const report = [`# Guide look-ups: the situations (${new Date().toISOString()})`, ""];
 const only = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "";
 const list = only ? S.filter((s, i) => "abcdefghijklm"[i] === only) : S;
-if (only && !list.length) fail("--only", `no situation "${only}": use a letter a-m`);
+if (only && only !== "start" && !list.length) fail("--only", `no situation "${only}": use a letter a-m`);
 for (const s of S.filter((x) => x.event)) {      // the bridge's own code brings the event's part, and only that one
   const b = bring(s.event);
   check(`${s.name}: the bridge brings ${s.part} and nothing else`, b.files.length === 1 && b.files[0] === s.part, b.error || b.files.join(", "));
@@ -177,9 +178,11 @@ else for (const s of list) {
 // ---------- 3. the conversation's start, the old guide against the new ----------
 // The same one-line prompt twice, each a fresh conversation in a folder holding only a guide: the old one (the commit
 // before the build) and today's. The difference in the first request's tokens is what every conversation now saves.
-if (!process.argv.includes("--no-turn") && !only) {
+if (!process.argv.includes("--no-turn") && (!only || only === "start")) {
   const OLD = "4b22c78";
-  const g = spawnSync("git", ["show", `${OLD}:dm-kit/CLAUDE.md`], { cwd: path.resolve(KIT, ".."), encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+  // git runs from the clone's top folder (the PC step's cwd): KIT resolves through the dm-kit junction to the live
+  // folder on the PC, which has no .git above it.
+  const g = spawnSync("git", ["show", `${OLD}:dm-kit/CLAUDE.md`], { cwd: process.cwd(), encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
   if (g.status !== 0) note(`conversation start: skipped (git show ${OLD} failed: ${String(g.stderr).slice(0, 200)})`);
   else {
     const sizes = {};
