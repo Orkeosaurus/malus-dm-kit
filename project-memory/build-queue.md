@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in, what is still to build or still owes a PC step, and what is designed but not queued (compacted 2026-11-28; every step has a GitHub issue and a brief that lists its shared files)
 metadata:
   type: project
-  modified: 2026-11-28T10:38:19.310Z
+  modified: 2026-12-04T05:02:41.675Z
 ---
 
 **Rule:** one build at a time on the shared files (bridge.py, panel.js, combat.js, scene-maker.js, dm-helper.js,
@@ -23,10 +23,7 @@ word, dated ET:**
 3a. GUIDE LOOK-UPS #89 (12-03 5:11 AM, "recc": next after adventure loader Build 2): two builds, Build 2 right
    after Build 1; Build 1 rewrites dm-kit/CLAUDE.md, so it runs alone; briefs/guide-lookups.md
    ([[guide-lookups-design]]). Build 1 PASSED 12-04 (20d1f7f..72c646d); Build 2 next ([[guide-lookups-build]]).
-4. Square grids #83: DONE, PASSED 12-03 (879cbe9..165dc52) (11-28 2:13 AM, "recc": next in line): briefs/square-grid.md; weapon ranges #81 is gone
-   over after it ([[square-grid-design]]).
-5. GM guide reread #87: LIVE 12-03, PC step PASSED (5c22048..0ccc848) (11-28 5:25 AM, "recc": next after the square grid build): briefs/gm-guide-reread.md
-   ([[gm-guide-reread]]).
+4, 5. Square grids #83 and GM guide reread #87: DONE, PASSED 12-03 ([[square-grid-design]], [[gm-guide-reread]]).
 6. World timeline #30 Build 2, then Build 3 ([[world-timeline-design]]).
 7. Player tastes #77 (11-26 7:32 PM, "yes": at the end): briefs/player-tastes.md ([[player-tastes-design]]).
 8. Food and water #80 (11-28 12:52 AM, "q it": at the END): briefs/food-and-water.md ([[food-water-design]]).
@@ -38,10 +35,14 @@ word, dated ET:**
     ([[engaged-status-design]]).
 12. Advantage tokens #86 (11-28 5:27 AM, card: after Engaged #85): briefs/advantage-tokens.md
     ([[advantage-tokens-design]]).
+13. Routine blows #88 (12-03, "recc": last, after #86): two builds; briefs/blows-by-code.md.
+14. AUTOMATION ITEMS (12-03 11:58 PM, "recc": at the END after #88, in this order; [[automation-items-design]]):
+    tests by code #90 B1 (foundation), Psychology #91, magic #93 B1, Corruption #92 (needs #82 B1), disease and
+    healing #94 B1 then B2, tests by code #90 B2, shopping #95.
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
 his look at the 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects;
-#79 future fight test; #84 walk-in still playing in the Gamemaster window (needs-triage); a real fight still
+#79 future fight test; magic #93 Build 2 (a player's caster: his word 12-03, not until a PC can cast or pray); #84 walk-in still playing in the Gamemaster window (needs-triage); a real fight still
 owed for the fight desk (#33) and the hidden-window fix (#52).
 
 Related: [[sandbox-design]], [[music-fit-build]], [[pc-step]]
