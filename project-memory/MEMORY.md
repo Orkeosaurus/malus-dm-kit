@@ -57,7 +57,7 @@
 - SESSION OPENING (don't re-ask): #27 LIVE; theme = Barry Lyndon Sarabande, his "yes" 11-24. See session-opening-design.md, session-opening-build.md
 - MINIMIZED GAMEMASTER WINDOW (#52) FIXED 11-24: narrator module timers import from clock.js; real-fight check owed. See hidden-window-clock.md
 - HANDOUTS (don't re-ask): spec #28 LIVE 11-27; map piece X still to be looked at once. See handouts-design.md, handouts-build.md
-- WORLD TIMELINE (don't re-ask): spec #30; Builds 1, 2 (the chain) LIVE, B2 PASSED 12-04 cff41f1 (world-timeline-build-2.md); Build 3 next; Dustin never reviews the data (spoilers). Branching #45: brief READY (branching-timeline-design.md). See world-timeline-design.md
+- WORLD TIMELINE (don't re-ask): spec #30; Builds 1, 2, 3 LIVE; B3 (novels, newssheets) PASSED 12-04 f2a27a7 (world-timeline-build-3.md); Dustin never reviews the data (spoilers). Branching #45: brief READY, not queued (branching-timeline-design.md). See world-timeline-design.md
 - REPO SYNC STUCK CHECKS fixed bff21ab. C: DRIVE 16 GB free (11-21).
 - TRAILER: DROPPED and deleted 2026-11-23; don't re-propose. See trailer.md
 - EFFECTS YOU CAN SEE (don't re-ask): JB2A by our own code, Automated Animations off; spec #50 LIVE 11-28; his look is #59. See effects-design.md, effects-build-2.md

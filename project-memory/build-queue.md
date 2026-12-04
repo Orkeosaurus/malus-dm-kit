@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in, what is still to build or still owes a PC step, and what is designed but not queued (compacted 2026-11-28; every step has a GitHub issue and a brief that lists its shared files)
 metadata:
   type: project
-  modified: 2026-12-04T05:02:41.675Z
+  modified: 2026-12-04T10:00:00.000Z
 ---
 
 **Rule:** one build at a time on the shared files (bridge.py, panel.js, combat.js, scene-maker.js, dm-helper.js,
@@ -24,7 +24,8 @@ word, dated ET:**
    after Build 1; Build 1 rewrites dm-kit/CLAUDE.md, so it runs alone; briefs/guide-lookups.md
    ([[guide-lookups-design]]). Builds 1 and 2 PASSED 12-04 (..80538c5): DONE ([[guide-lookups-build]]).
 4, 5. Square grids #83 and GM guide reread #87: DONE, PASSED 12-03 ([[square-grid-design]], [[gm-guide-reread]]).
-6. World timeline #30: Build 2 DONE, PASSED 12-04 (cff41f1) ([[world-timeline-build-2]]); Build 3 (novels) next ([[world-timeline-design]]).
+6. World timeline #30: Builds 2 and 3 DONE; B3 (novels + newssheets) PASSED 12-04 at f2a27a7 ([[world-timeline-build-3]]). Next in the
+   queue: 7, Player tastes #77. Branching #45 is designed, not queued.
 7. Player tastes #77 (11-26 7:32 PM, "yes": at the end): briefs/player-tastes.md ([[player-tastes-design]]).
 8. Food and water #80 (11-28 12:52 AM, "q it": at the END): briefs/food-and-water.md ([[food-water-design]]).
 9. Weapon ranges #81 (11-28 1:59 AM, "recc": after food and water): briefs/weapon-ranges.md; installs Range
