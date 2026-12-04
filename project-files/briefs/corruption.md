@@ -6,7 +6,8 @@ under "Decisions" is his decision: do not re-ask. Spec issue: #92. Decides ticke
 #60: ranks 5, 10 and 13 in `research/foundry-automation/takeover-list.md`), less the mutation card, which
 Fallen to Chaos (#82, `fallen-to-chaos.md`, decision 13) already took.
 QUEUED (his round 2 answer 3): at the end of the build queue, after routine blows (#88): the fourth of the
-eight automation builds, after magic and prayers Build 1.
+eight automation builds, after magic and prayers Build 1. (Since 2026-12-04 magic and prayers Build 2 is
+queued between them on Dustin's word, so this build follows that one: `magic-and-prayers.md`.)
 Thread: "Design the open Foundry automation items" (design, Fable, 2026-12-03).
 Build: one build, an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9).
 **Needs `tests-by-code.md` Build 1** (owed tests) **and Fallen to Chaos Build 1** (the mutation
