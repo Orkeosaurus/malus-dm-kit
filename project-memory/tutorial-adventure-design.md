@@ -42,6 +42,14 @@ page, then bin the old journal. The DM's guide is not touched (at its cap).
 `node dm-kit/build-test/tutorial/test-tutorial.mjs check [--remake-maps]`). Masters made by sandbox.js (`tutorial
 op:masters`), not a world change file. Extra op `remake-maps` bins the three prepared maps so start remakes them.
 Bridge keeps the run in `dm-kit/panel/tutorial-run.json`; ended reports in panel logs. Masters keep the creating GM
-as owner (harmless). Build 2 (tips box, host tips, report page, bin old journal) next, its own thread.
+as owner (harmless).
+
+**BUILD 2 BUILT and PASSED 2026-12-05** (thread "build something"; 98fd762, 58beb85; PC test all PASS at d429c53;
+`node dm-kit/build-test/tutorial/test-tips.mjs check`). Tips box `tips.js` + pure `tips-engine.js` in malus-narrator,
+text in `sandbox/tutorial/tips.json`, world setting `malus-narrator.tutorialTips` written by the hub (table GM window,
+else hidden login); host tips only in the GM window; report journal "Tutorial reports" in Journal > Sandbox ("Running
+now" / "Ended" pages); "Start/End tutorial" panel button (GM window, sandbox scene) NOT yet seen in his window.
+Old lesson journal: code retired; binning it waits on World CLI being re-paired, then run
+`world-changes/2026-12-05-tutorial-b2-bin-old-lesson-journal.json`.
 
 Related: [[build-queue]], [[practice-player-design]], [[sandbox-design]], [[players-guide]]
