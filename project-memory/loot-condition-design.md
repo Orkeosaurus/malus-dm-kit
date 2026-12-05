@@ -25,22 +25,23 @@ Chrome was connected. Asked him to paste the text.
 4. Rolled by code when the body is searched; the DM is told and describes it; the Flaw goes on the item so the
    system applies it and shopping #95 prices it.
 
-**Dustin 2026-12-04, 9:18 PM ET:** asked how the code would decide an enemy's trappings' quality (walk-through
-given: one `loot` call when a body is searched, reads the foe's sheet, fight damage kept, one d100 a piece by
-owner band, a second roll for which book Flaw, written onto the item, Item Piles pile; odds 90/10, 70/25/5,
-40/40/20 were EXAMPLES). HIS INPUTS: "i'd also say nurgle stuff is more likely to be rusted" and "well it would
-probably be cursed if its good". Told him: Nurgle is its own worst band, a Flaw on metal is worded as rust; a
-Nurgle piece that rolls sound is marked Chaos-tainted (hidden), and the book rule does the cursing: contact is a
-Minor Corruption exposure, long carrying another (Core p. 182; already in Corruption #92), no made-up curse
-effects. Code knows Nurgle from the sheet or the DM says so on the call. Nurgle-to-rust is his house rule.
-9:20 PM: "khornate stuff is probably rusty too considering the blood". Told him: owner tags live in a small data
-file (band + the DM's wording + tainted or not), so Khorne is one more row; my recc, his call: Khorne one band
-better than Nurgle (blood-crusted, notched, rust in the wording) since its followers live by their blades; the
-tainted rule covers every Chaos god's sound gear.
-9:20 PM: "skaven stuff is often rusty as well". Told him: a Skaven row in the scavenger band, rust wording, not
-tainted unless the thing holds warpstone; no owned book states it (grep), so a house row. The brief lists every
-starter row for his OK. 9:20 PM: "and orcs and goblins dont keep their gear well either" (his word for the
-greenskin scavenger row; Tribes backs it).
+**Walk-through told to him 12-04 9:18 PM ET** (he asked how code would decide an enemy's trappings' quality): one
+`loot` call when a body is searched; reads the foe's sheet; fight damage kept; one d100 a piece by the owner's
+row; a second roll for which book Flaw; written onto the item; Item Piles pile. Odds 90/10, 70/25/5, 40/40/20
+were EXAMPLES. Owner rows live in a small data file (band, the DM's wording, tainted or not); the brief lists
+every starter row with odds for his OK.
+
+**HIS INPUTS on rows, 12-04 9:18 to 9:21 PM ET (his words; house rules unless a book is named):**
+- "nurgle stuff is more likely to be rusted": Nurgle is the worst band, rust and rot wording.
+- "it would probably be cursed if its good": a Chaos piece that rolls sound is marked Chaos-tainted (hidden); the
+  book does the cursing (Core p. 182: contact is a Minor Corruption exposure, long carrying another; Corruption
+  #92 starts them). No made-up curse effects.
+- "khornate stuff is probably rusty too considering the blood": a Khorne row; my recc (not answered) one band
+  better than Nurgle, blood-crusted and notched.
+- "skaven stuff is often rusty as well": scavenger band; tainted only if it holds warpstone.
+- "orcs and goblins dont keep their gear well either": scavenger band (Tribes backs it).
+- "what about tomb kings": no owned book has Tomb Kings stats or gear (Nehekhara is passing lore). Told him: an
+  "ancient dead" row for Core's undead, brittle and green with age, no code-made tomb curse (no owned rule).
 
 **Not yet asked (waits on the Reddit thread):** coin on foes with no purse listed, and reward sizes over a long
 campaign.
