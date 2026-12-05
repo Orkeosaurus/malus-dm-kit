@@ -27,4 +27,10 @@ dead, vampires. Book facts: [[loot-book-facts]].
   gear well maintained": UNDEAD is its own category, two rows: the mindless dead (skeletons, zombies: old,
   brittle, poor band) and vampires (well-kept band).
 
+**Draft tables SHOWN to him 12-04 9:25 PM ET ("show me the tables you have so far"); my numbers, not yet OK'd.**
+Sound / one Flaw / two Flaws on d100: well kept 90/10/0; vampires 90/10/0; ordinary 70/25/5; Chaos followers
+45/40/15; greenskins, Skaven, beastmen and mutants 40/40/20; mindless dead 30/45/25. Which Flaw: Unreliable 01-40,
+Shoddy 41-70, Ugly 71-90, Bulky 91-00; rusty rows (Chaos, Skaven, mindless dead): Unreliable 01-50, Shoddy 51-90,
+Ugly 91-00. Two Flaws: roll twice, reroll a repeat.
+
 Related: [[automation-items-design]]
