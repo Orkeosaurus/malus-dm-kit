@@ -16,8 +16,9 @@ dead, vampires. Book facts: [[loot-book-facts]].
 - CURSED GEAR IS OUT (9:25 PM: "dont do house steps", after I said marking a sound Chaos weapon as tainted
   would be our house step; earlier he had said "it would probably be cursed if its good" and asked "khorne
   cursed weapons, thats in the rules?"). No god-specific cursed-weapon rule is in the owned books. Code marks
-  NOTHING as tainted; a thing is tainted only where a book or adventure says so, and the DM applies Core p. 182
-  (Corruption #92). My reading, told to him: this is about the tainted step; the condition odds are also house
+  NOTHING as tainted by itself; a thing is tainted where a book or adventure says so, OR where the DM says it
+  is (9:26 PM: "well also if the dm says it is."), so the `loot` call lets the DM name a tainted piece; Core
+  p. 182 then applies (Corruption #92). My reading, told to him: this is about the tainted step; the condition odds are also house
   numbers but were his own idea, so they stay unless he says otherwise (asked once).
 - "what does rusty do stat wise": told him it is the DM's word for a book Flaw: light rust Unreliable, bad rust
   Shoddy, rusted through also a damage point (my recc, not answered).
