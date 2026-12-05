@@ -1,6 +1,6 @@
 ---
 name: psychology-design
-description: Psychology brief #91, round 3 (2026-12-04): Dustin's five Fear and Terror answers ("Send it"), what they changed in the brief, and three questions asked that same morning and still open
+description: Psychology brief #91, round 3 (2026-12-04): Dustin's five Fear and Terror answers ("Send it") and his "recc" to three follow-up questions; what they changed in the brief; nothing open
 metadata:
   type: project
   modified: 2026-12-04T11:15:30.287Z
@@ -25,17 +25,17 @@ sting on top of the music, once. The book was read again: the Psychology Test is
 Round" (p. 190), Broken's full wording and rally rules (p. 168), Fleeing (p. 165), Resolve's immunity (p. 171),
 Up in Arms' mount rule.
 
-**Asked 2026-12-04, NOT answered yet (brief written on the recommended answers; the builder checks first):**
-1. At a fight's start, code still starts Fear and Terror (round 1 answer 1), or the DM calls each one?
-   Recc: code still starts them.
-2. A hidden, ambushing or disguised creature: recc no warning and no test until it shows itself, the warning
-   first; the DM holds a disguised one with `> Do: fear hold, <token>`.
-3. Foes still test when the party's side causes Fear or Terror? Recc: yes (by the book, #68).
+**Follow-up, Dustin "recc" to all three (2026-12-04 9:12 PM ET; don't re-ask):**
+1. At a fight's start code still starts Fear and Terror by itself (round 1 answer 1 stands); the DM calls them
+   outside a fight.
+2. A hidden, ambushing or disguised creature: no warning and no test until it shows itself, the warning first;
+   the DM holds a disguised one with `> Do: fear hold, <token>`.
+3. Foes still test when the party's side causes Fear or Terror (by the book, #68).
 
 **My readings (told to him, in the brief):** the effect and the sting are a Terror's only, not a Fear's; the
 sting plays once when the Terror starts; "cower" is not a book word, read as hiding or having nowhere to run;
 effects answer 6 ("no sounds") still stands for blows and spells ([[effects-design]]); the sting's file is one
 already on the PC, Suno only if nothing fits.
 
-**Keep consistent with** the Fortune and Resolve reminders design (thread "Remind players to spend Fortune and
-Resolve", 12-04): Resolve's Psychology immunity makes a character skipped; the mark for it is that build's.
+**Keep consistent with** [[spend-reminders-design]] (#99): Resolve's Psychology immunity makes a character
+skipped; the mark for it is made by spend reminders Build 2, which builds after Psychology.
