@@ -165,12 +165,13 @@ check("marks: the report shows the lesson told to that player", talk?.taught?.so
 info("status", await inPage(() => window.__tu.SB({ action: "tutorial", op: "status" })));
 
 // ---- 4. an off-plan place, then reset ----
-const mk = await inPage((n) => window.__tu.SM({ action: "make", place: n, kind: "ford", go: false, party: false }), OFFPLAN);
+const mk = await inPage((n) => window.__tu.SM({ action: "make", place: n, kind: "riverbank", go: false, party: false }), OFFPLAN);
 info("off-plan make", mk.split("\n")[0]);
+check("off-plan: the DM's place made on the fly is a sandbox scene", (await inPage(look)).offplan, mk.split("\n")[0].slice(0, 160));
 const r4 = await inPage(() => window.__tu.SB({ action: "tutorial", op: "reset" }));
 info("reset", r4);
 const a4 = await inPage(look);
-check("reset: the place made in play is binned", !a4.offplan);
+check("reset: the place made in play is binned", !a4.offplan && /places made in play binned: [1-9]/.test(r4), (r4.split("\n").find((l) => /made in play/.test(l)) ?? "").slice(0, 160));
 check("reset: fresh play copies, each login keeping its character", a4.plays.length === 6 && a4.plays.filter((p) => p.claim).length === 2
   && a4.plays.find((p) => p.claim === A.id)?.of === p1.of && !a4.plays.some((p) => p.id === p1.id), JSON.stringify(a4.plays.map((p) => [p.name, p.claim])));
 const rep4 = await bridgeGet("/tutorial");
@@ -186,6 +187,11 @@ check("end: the report came first", /^Tutorial report/.test(r5));
 check("end: no play copy left (binned), the masters kept", a5.plays.length === 0 && a5.masters.length === 6);
 check("end: the sandbox is back at its stocked start (helper records back, no run)", !a5.run && a5.helperRecords > before.helperRecords - 2 && a5.fixed.length === before.fixed.length, `records ${a5.helperRecords} (before ${before.helperRecords})`);
 check("end: the bridge's run is over", (await bridgeGet("/tutorial")).running === false);
-await inPage(async (id) => { const sc = game.scenes.get(id); if (sc && !sc.active) await sc.activate(); }, s.active);
+// the active scene back as it was, unless that scene went to the bin (a tutorial map remade): then the sandbox's hub
+await inPage(async (id) => {
+  let sc = game.scenes.get(id);
+  if (!sc || sc.getFlag("world", "buildBin")) sc = game.scenes.find((x) => x.getFlag("world", "sandboxFixed") === "hub");
+  if (sc && !sc.active) await sc.activate();
+}, s.active);
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

@@ -753,7 +753,7 @@ async function binPlays(by) {
 // the places made on the fly since the tutorial started (none of the fixed maps, none there before), to the bin
 async function binPlacesSince(run, by) {
   const before = new Set(run?.placesBefore ?? []);
-  const made = game.scenes.filter(sc => isSandboxScene(sc) && !sc.getFlag("world", FIXED) && !before.has(sc.id));
+  const made = game.scenes.filter(sc => isSandboxScene(sc) && !sc.getFlag("world", FIXED) && !before.has(sc.id) && !binned(sc));
   if (!made.length) return "no places made in play";
   if (made.some(sc => sc.active)) { const t = game.scenes.find(sc => sc.getFlag("world", FIXED) === tKey("town")); if (t) await t.activate(); }
   const left = await binDocs(Scene, made, by);
@@ -868,7 +868,7 @@ async function stockedReset() {
   for (const c of game.actors.filter(isCopy)) say(await matchReal(c));
   for (const c of game.combats.filter(c => isSandboxScene(c.scene))) await c.delete();
   for (const s of game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED))) say(await restoreScene(s));
-  const places = game.scenes.filter(s => isSandboxScene(s) && !s.getFlag("world", FIXED));
+  const places = game.scenes.filter(s => isSandboxScene(s) && !s.getFlag("world", FIXED) && !binned(s));   // a scene another build's test binned is not a place
   for (const s of places) {
     const gone = s.tokens.filter(t => !isCopy(t.actor)).map(t => t.id);
     if (gone.length) await s.deleteEmbeddedDocuments("Token", gone);
@@ -1144,7 +1144,7 @@ case "tutorial": {
   if (op === "remake-maps") {
     if (running()) return "Refused: a tutorial is running. tutorial end first.";
     const maps = game.scenes.filter(sc => isSandboxScene(sc) && String(sc.getFlag("world", FIXED) ?? "").startsWith("tutorial-"));
-    if (maps.some(sc => sc.active)) { const hub = game.scenes.find(sc => isSandboxScene(sc) && sc.getFlag("world", FIXED) && !String(sc.getFlag("world", FIXED)).startsWith("tutorial-")); if (hub) await hub.activate(); }
+    if (maps.some(sc => sc.active)) { const hub = game.scenes.find(sc => sc.getFlag("world", FIXED) === "hub"); if (hub) await hub.activate(); }
     const left = await binDocs(Scene, maps, "Sandbox setup tutorial remake-maps");
     return left.length ? `WARNING: not binned: ${left.join(", ")}` : `${maps.length} tutorial map(s) binned; tutorial start makes them again.`;
   }
@@ -1242,7 +1242,7 @@ case "status": {
   const j = helper();
   if (!j) return "There is no sandbox yet: run build.";
   const fixed = game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED));
-  const places = game.scenes.filter(s => isSandboxScene(s) && !s.getFlag("world", FIXED));
+  const places = game.scenes.filter(s => isSandboxScene(s) && !s.getFlag("world", FIXED) && !binned(s));   // a scene another build's test binned is not a place
   const card = game.journal.find(x => x.getFlag("world", "sandboxCard"));
   const marks = card?.getFlag("world", "sandboxMarks") ?? {};
   const st = j.getFlag("world", "sandboxTime");
