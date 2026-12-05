@@ -21,7 +21,7 @@ dead, vampires. Book facts: [[loot-book-facts]].
   p. 182 then applies (Corruption #92). My reading, told to him: this is about the tainted step; the condition odds are also house
   numbers but were his own idea, so they stay unless he says otherwise (asked once).
 - "what does rusty do stat wise": told him it is the DM's word for a book Flaw: light rust Unreliable, bad rust
-  Shoddy, rusted through also a damage point (my recc, not answered).
+  Shoddy (his "recc" 11:07 PM). The starting damage point for rust I floated is NOT in the brief.
 - "skaven stuff is often rusty as well": scavenger band; tainted only if it holds warpstone.
 - "orcs and goblins dont keep their gear well either": scavenger band (Tribes backs it).
 - "what about tomb kings": no owned book has Tomb Kings stats or gear (passing lore only); no code-made tomb
@@ -29,7 +29,8 @@ dead, vampires. Book facts: [[loot-book-facts]].
   gear well maintained": UNDEAD is its own category, two rows: the mindless dead (skeletons, zombies: old,
   brittle, poor band) and vampires (well-kept band).
 
-**Draft tables SHOWN to him 12-04 9:25 PM ET ("show me the tables you have so far"); my numbers, not yet OK'd.**
+**The tables, shown 12-04 9:25 PM ET and OK'D by his "recc" at 11:07 PM ET (light rust Unreliable, bad rust Shoddy
+too; no starting damage point for rust).**
 Sound / one Flaw / two Flaws on d100: well kept 90/10/0; vampires 90/10/0; ordinary 70/25/5; Chaos followers
 45/40/15; greenskins, Skaven, beastmen and mutants 40/40/20; mindless dead 30/45/25. Which Flaw: Unreliable 01-40,
 Shoddy 41-70, Ugly 71-90, Bulky 91-00; rusty rows (Chaos, Skaven, mindless dead): Unreliable 01-50, Shoddy 51-90,

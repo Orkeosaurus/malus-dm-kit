@@ -32,6 +32,8 @@ him):
 15. Rolled character for recurring NPCs #96 (at the END; [[npc-quirks-design]]); it builds before #98 and makes
     the route to the card marker `rolled:` that #98 reuses.
 16. Nemesis traits #98: Build 1, then Build 2 (needs #90 B1) ([[nemesis-traits-design]]).
+17. Looted gear condition #102 (12-04 11:07 PM, "recc": at the end): one build; briefs/loot-condition.md; shares
+    dm-helper.js and the guide ([[loot-condition-design]]).
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
 his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects; #79
