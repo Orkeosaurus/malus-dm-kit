@@ -1,0 +1,21 @@
+{
+  "build": "tutorial-adventure-b2",
+  "thread": "Build the tutorial's tips box",
+  "why": "Dustin's answer 10 (2026-12-04, brief tutorial-adventure.md): the old lesson journal goes to the bin once the new tutorial is live; the Players' guide journal is the cheat sheet",
+  "worldCli": "1.4.0",
+  "pcs": [],
+  "steps": [
+    {
+      "id": "old-lessons",
+      "bin": { "journal": "Tutorial: A Bad Day in Brennerhof", "in": "Sandbox" }
+    }
+  ],
+  "check": [
+    {
+      "read": "journal.list",
+      "params": { "name": "(bin) Tutorial: A Bad Day in Brennerhof" },
+      "expect": { "count": 1 }
+    }
+  ],
+  "notes": "Run only after Build 2's PC step passed (test-tips.mjs). Nothing deleted; Dustin empties the Build bin himself."
+}

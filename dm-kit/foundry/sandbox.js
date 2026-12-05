@@ -40,7 +40,7 @@ if (!game.user.isGM) return "GM only";
 const lc = s => String(s ?? "").trim().toLowerCase();
 const DATA = `worlds/${game.world.id}/dm-helper/sandbox`;
 const HELPER = "DM Helper (Sandbox)", CAMP_HELPER = "DM Helper";
-const CARD = "Sandbox test card", LESSONS = "Tutorial: A Bad Day in Brennerhof";
+const CARD = "Sandbox test card";
 const FOLDER = "Sandbox";
 const BRIDGE = "http://127.0.0.1:30777";
 const OBS = CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;
@@ -133,12 +133,11 @@ function sandboxLeftovers(alsoIds = []) {
   const party = new Set([...realPCs(alsoIds).map(x => x.id), ...alsoIds]);
   const actors = game.actors.filter(x => flagged(x) && !binned(x));
   const blocked = actors.filter(x => party.has(x.id) || playedBy(x) || (!isCopy(x) && ownedByPlayer(x)));
-  const lessons = game.journal.getName(LESSONS);
-  const journals = game.journal.filter(j => j !== lessons && !binned(j) && (SB_JOURNAL_FLAGS.some(k => !!j.getFlag?.("world", k))
+  const journals = game.journal.filter(j => !binned(j) && (SB_JOURNAL_FLAGS.some(k => !!j.getFlag?.("world", k))
     || String(j.getFlag?.("world", "handout")?.id ?? "").startsWith("sandbox-") || SB_JOURNAL_NAMES.includes(j.name)));
   // what sits in a sandbox folder without a flag is left, and named, so nothing goes unseen
   const inFolder = d => !!d.folder && SB_FOLDERS.includes(d.folder.name);
-  const unflagged = [...game.actors.filter(x => inFolder(x) && !binned(x) && !actors.includes(x)), ...game.journal.filter(j => inFolder(j) && !binned(j) && j !== lessons && !journals.includes(j))];
+  const unflagged = [...game.actors.filter(x => inFolder(x) && !binned(x) && !actors.includes(x)), ...game.journal.filter(j => inFolder(j) && !binned(j) && !j.getFlag?.("world", "tutorialReport") && !journals.includes(j))];
   const scenes = game.scenes.filter(s => isSandboxScene(s) && !binned(s));
   const others = [...scenes.map(d => ["scene", d]), ...actors.map(d => ["actor", d]), ...journals.map(d => ["journal", d])]
     .map(([kind, d]) => ({ kind, doc: d, flags: testFlags(d) })).filter(o => o.flags.length);
@@ -960,7 +959,6 @@ case "build": {
   if (activeSb && away) { await away.activate(); await sleep(600); say(`"${away.name}" made the active scene while the old sandbox is binned.`); }
   // a fight on an old sandbox map is ended (a combat is the tracker's state, not a document of the world's)
   for (const c of game.combats.filter(c => sbScenes.some(s => s.id === c.scene?.id))) await c.delete();
-  const lessons = game.journal.getName(LESSONS);
   const by = "Sandbox setup build";
   const notBinned = [...await binDocs(Scene, sbScenes, by), ...await binDocs(Actor, actors, by), ...await binDocs(JournalEntry, journals, by)];
   if (notBinned.length) return out.concat(`STOPPED: ${notBinned.length} of the old sandbox's pieces could not be binned (${notBinned.slice(0, 12).join(", ")}${notBinned.length > 12 ? ", ..." : ""}); ` +
@@ -970,7 +968,6 @@ case "build": {
   for (const f of game.folders.filter(f => f.name === "Tutorial" && ["Actor", "Scene"].includes(f.type))) {
     if (!f.contents?.length) await f.delete();
   }
-  if (lessons) { await lessons.update({ folder: (await folder("JournalEntry")).id }); say(`Kept the lesson journal "${LESSONS}" as a rules cheat sheet (Journal > Sandbox).`); }
   const tf = game.folders.find(f => f.type === "JournalEntry" && f.name === "Tutorial");
   if (tf && !tf.contents?.length) await tf.delete();
   // the campaign scene made active above gives the campaign its date back (space.js, maybe in another GM window);

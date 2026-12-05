@@ -76,7 +76,7 @@ test("a build with no Tutorial folder deletes only the sandbox's own: the real P
   assert.deepEqual(ids(L.blocked), [], "the copies are their players' by design and do not stop the build");
   assert.deepEqual(ids(L.journals), ["j3", "j4", "j5", "j7"], "campaign journals, the lessons and a campaign handout stay");
   assert.deepEqual(ids(L.scenes), ["s1"]);
-  assert.deepEqual(ids(L.unflagged), ["j9", "loose"], "what sits in a sandbox folder without a flag is left and named");
+  assert.deepEqual(ids(L.unflagged), ["j6", "j9", "loose"], "what sits in a sandbox folder without a flag is left and named (the old lesson journal too, since #101 Build 2 binned it)");
 });
 
 test("a flagged actor that a player owns or plays, or that is a party PC, stops the build", () => {

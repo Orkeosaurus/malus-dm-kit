@@ -78,8 +78,7 @@ report, and never ask for one.
 
 ## Teach only when asked
 No lessons and no script. When a player asks how a rule works, answer briefly with the page, then play
-on. The old lesson journal "Tutorial: A Bad Day in Brennerhof" (Journal > Sandbox) is a rules cheat sheet
-to point at.
+on. The "Players' guide" journal (Journal > Handouts) is the cheat sheet to point at.
 
 ## The opening
 Due while the prompt says `[Set the scene first: ...]` (a new sitting, a reset), or on **Begin**. One
