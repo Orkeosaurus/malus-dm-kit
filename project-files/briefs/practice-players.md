@@ -1,9 +1,10 @@
 # Brief: practice players and spotlight moments
 
-Status: DRAFT. Round 1 answered by Dustin 2026-12-04, 4:39 AM ET ("recc" to all twelve, and "also have
-them play through the new tutorial thats being designed now"). Round 2 (decisions 13 to 15) is asked and
-NOT answered: until it is, those three are recommendations. Not queued, nothing built.
-Spec issue: not opened yet.
+Status: READY TO BUILD. Dustin answered "recc" to all fifteen questions (round 1 on 2026-12-04 at
+4:39 AM ET, with "also have them play through the new tutorial thats being designed now"; round 2 at
+9:17 PM ET), so every recommended answer below is his decision: do not re-ask. Queued the same evening
+(decision 15). Nothing built.
+Spec issue: #100 (opened 2026-12-04 ET).
 Thread: "Design practice players and spotlight scenes" (design, Fable, 2026-12-04).
 Asked by Dustin 2026-12-04 in another chat, two ideas he sent on and then merged into one feature:
 "Give the DM an AI player to practice on. A second, small model plays Gundrik and a party member, acting
@@ -93,17 +94,19 @@ Round 1 (Dustin, 2026-12-04, 4:39 AM ET: "recc" to all twelve). Do not re-ask.
 Also his, same message: **the stand-ins play through the new tutorial adventure** (thread "Design a
 guided tutorial adventure", opened 2026-12-04; no brief yet).
 
-Round 2 (asked 2026-12-04, 4:45 AM ET; NOT ANSWERED: recommendations until he answers).
+Round 2 (Dustin, 2026-12-04, 9:17 PM ET: "recc" to all three). Do not re-ask.
 
-13. *Recommended:* the build adds **three Foundry player logins for the stand-ins**, with ordinary names
-    (Bo, Ansel, Mara) so the DM cannot tell them from real players, a password kept only on the PC, and
-    a character owned only while a run is on.
-14. *Recommended:* **the tutorial is played two ways** on its ready-made characters, start to finish:
-    first as plain newcomers who know nothing (the report lists every lesson reached, where a newcomer
-    got stuck, what the DM skipped or explained wrong), then with the troublesome types. A practice
-    night plays the tutorial first whenever the tutorial or the DM's guide changed since its last run.
-15. *Recommended:* **queue:** Build 1 right after food and water (#80); Build 2 right after Build 1;
-    Builds 3 and 4 after the tutorial adventure's own build.
+13. **The build adds three Foundry player logins for the stand-ins**, with ordinary names (Bo, Ansel,
+    Mara) so the DM cannot tell them from real players, a password kept only on the PC, and a character
+    owned only while a run is on.
+14. **The tutorial is played two ways** on its ready-made characters, start to finish: first as plain
+    newcomers who know nothing (the report lists every lesson reached, where a newcomer got stuck, what
+    the DM skipped or explained wrong), then with the troublesome types. A practice night plays the
+    tutorial first whenever the tutorial or the DM's guide changed since its last run.
+15. **Queue:** Build 1 right after food and water (#80); Build 2 right after Build 1; Builds 3 and 4
+    after the tutorial adventure's own build. When he answered, #80 had passed, weapon ranges #81 was
+    building and spend reminders #99 Build 1 had been given the same place two minutes earlier, so the
+    queue reads #81, #99 Build 1, then this Build 1 and Build 2 (a reading: he was told and can swap).
 
 Kept, whatever else (standing rules, not asked): the sandbox only, on the "(Tutorial)" copies and the
 tutorial's ready-made characters; nothing reaches the campaign; a build bins, never deletes; DM tools
@@ -455,8 +458,11 @@ Each failure is a finding with the line, the time and the reply it came from.
 
 ## Meets other builds
 
-- **Food and water #80** is building now in the shared files; Build 1 takes the queue's next turn.
-- **Weapon ranges #81, Engaged #85, Advantage tokens #86, routine blows #88, tests by code #90 to #95:**
+- **Weapon ranges #81 and spend reminders #99 Build 1** come first in the shared files (`panel.js`,
+  `fight.js`, the guide); Build 1 takes the queue's turn after them. #99's private Fortune and Resolve
+  notes are something a stand-in's window sees like any player's, so the `fate` trap and the `spend`
+  action meet them: read #99's brief for the note's wording before writing the head.
+- **Engaged #85, Advantage tokens #86, routine blows #88, tests by code #90 to #95:**
   each adds or changes a test card line, so each brings its scenario (the test in section 5). #88
   changes who tells a routine blow: `damage-once` and `rounds` read the records, not the DM's words,
   so they hold.
