@@ -7,7 +7,7 @@
 - NEVER resolve a thread yourself; ask him (thread-resolve-rule.md).
 - REPO (don't re-ask): github.com/Orkeosaurus/malus-dm-kit is the source of truth; cloud threads push, the PC only pulls/deploys/tests; after changing memory run tools/mirror-memory.sh; read repo CLAUDE.md first. See github-repo.md, pc-step.md
 - DM tools are GENERIC, never tied to one campaign (11-17).
-- DM uses only books/modules he owns (PBtT Companion yes, PBtT no), says so when it lacks one.
+- RULES by his owned books only (PBtT Companion yes, PBtT no), code never invents; the DM MAY MAKE UP STORY when it fits, logs it, never contradicts or fakes a book (12-04, dm-making-it-up.md).
 - RULE ZERO (11-14): the DM NEVER speaks, acts, thinks or chooses for a PC; tightened 12-03 (one-player-one-pc.md).
 - PC-vs-PC allowed by normal rules (pc-vs-pc.md). Macros: always put them in yourself, never hand him code.
 - MAPS: pre-made before drawing (dungeon-maker-design.md); no NPCs on maps unless the DM established them; battle maps square grid 2 yd, travel/town maps and GM screen gridless (square-grid-design.md).

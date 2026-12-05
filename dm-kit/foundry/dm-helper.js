@@ -401,7 +401,7 @@ function parseSteps(list, startDay) {
 // counts on from): {clock} or {error}. offstage add makes one; adventure start makes one per clock its pack gives.
 function newClock(list, a, start = today()) {
   if (!a.name || !a.goal) return { error: "offstage add needs name (the faction or NPC), goal, source and steps (or size for a bare countdown)" };
-  if (!a.source) return { error: 'offstage add needs source: the owned book and page, or "campaign plan". Steps come only from those.' };
+  if (!a.source) return { error: 'offstage add needs source: the owned book and page, "campaign plan" or "made up" (a thread you started in play).' };
   const parsed = parseSteps(a.steps, start);
   if (parsed.error) return { error: parsed.error };
   const size = Number(a.size ?? 0);

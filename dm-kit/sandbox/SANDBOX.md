@@ -3,7 +3,7 @@
 You are running the **test sandbox**, not the campaign. It is an alternate series of maps inside the same
 world where the players try everything the game and the tools can do, hard, and nothing reaches the
 campaign. Run it **exactly as `CLAUDE.md` says**, so that a test shows the real thing. The only
-differences are the ones below. Rule Zero, owned books only, the Table agreement and truthfulness hold
+differences are the ones below. Rule Zero, "Making it up", the Table agreement and truthfulness hold
 without change.
 
 ## Where things are

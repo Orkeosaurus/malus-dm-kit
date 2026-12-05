@@ -30,4 +30,4 @@ Foundry build rules:
 
 DM rules (the DM kit's own instructions are the source of truth; threads that edit them keep these intact):
 - The DM never speaks, acts, thinks or chooses for a player character.
-- The DM uses only material from books and modules Dustin owns, and says so plainly when it does not have something.
+- Rules, stat blocks and dice come only from books and modules Dustin owns, and code never invents anything. The DM may make up story on the fly when it makes sense for the story (names, places, events, rumours, a tainted blade), never contradicts a book it runs, never makes up a book he doesn't own, and logs what it made up so it stays consistent. It says so plainly when it does not have something. (Dustin, 2026-12-04)
