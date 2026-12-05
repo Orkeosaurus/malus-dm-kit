@@ -189,10 +189,11 @@ async function build({ player }) {
     await sq.createEmbeddedDocuments("Wall", [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]].map((c) => ({ c })));
   }
   // gridless: half a yard past each of the bow's edges (in the system's one-yard gap), on rows of their own; 50 px a
-  // yard. want = the next band's modifier once the gap is closed; gap = the shot at Range + 0.5 yd
+  // yard, fanned 0.03 rad apart so every one stays inside the scene (run 3 put one below the edge, and the canvas
+  // moved it in). want = the next band's modifier once the gap is closed; gap = the shot at Range + 0.5 yd
   const glT = [["pb", "short"], ["short", "normal"], ["normal", "long"], ["long", "extreme"]].map(([a, b], k) => {
     const yd = BB[a].range[1] + 0.5;
-    return { name: `zz Target ${yd} yd`, x: SX + Math.round(yd * 50 * Math.cos(k * 0.1)), y: SY + Math.round(yd * 50 * Math.sin(k * 0.1)), yards: yd,
+    return { name: `zz Target ${yd} yd`, x: SX + Math.round(yd * 50 * Math.cos(k * 0.03)), y: SY + Math.round(yd * 50 * Math.sin(k * 0.03)), yards: yd,
       want: BB[b].modifier, gap: a === "normal" };
   });
   out.gridless = { id: gl.id, ...(await lay(gl, glT)), targets: glT };
