@@ -10,11 +10,10 @@ Book facts already read: [[loot-book-facts]]. Module verdict (skip wfrp4e-lootin
 
 **Dustin's words (2026-12-04, about 4:56 AM ET):** "as far as loot goes i imagine code could handle percentage
 chances. like maybe a weapon is useless because it broke in the fight or its rusty. etc. i dont know if the book
-handles that already." He also asked "how does loot work", whether the wfrp4e-looting module is useful, and to
-read a Reddit thread on monetary rewards for a long 4e campaign (r/warhammerfantasyrpg, comments/gkhoqk).
+handles that already." He also asked to read a Reddit thread on money rewards for a long 4e campaign
+(r/warhammerfantasyrpg, comments/gkhoqk).
 
-**Reddit thread NOT read:** reddit.com is blocked from the cloud container (don't go round it by mirrors). No
-Chrome was connected. Asked him to paste the text.
+**Reddit thread NOT read:** reddit.com is blocked from the cloud (don't go round it). Asked him to paste it.
 
 **Round 1 asked 12-04, NO ANSWER YET (the recommendations are mine until he answers):**
 1. Two sources of condition: damage done in the fight carries onto the loot by the book with no roll; then one
@@ -32,12 +31,16 @@ were EXAMPLES. Owner rows live in a small data file (band, the DM's wording, tai
 every starter row with odds for his OK.
 
 **HIS INPUTS on rows, 12-04 9:18 to 9:21 PM ET (his words; house rules unless a book is named):**
-- "nurgle stuff is more likely to be rusted": Nurgle is the worst band, rust and rot wording.
-- "it would probably be cursed if its good": a Chaos piece that rolls sound is marked Chaos-tainted (hidden); the
-  book does the cursing (Core p. 182: contact is a Minor Corruption exposure, long carrying another; Corruption
-  #92 starts them). No made-up curse effects.
-- "khornate stuff is probably rusty too considering the blood": a Khorne row; my recc (not answered) one band
-  better than Nurgle, blood-crusted and notched.
+- CHAOS, one row (9:23 PM: "nurgle doesnt need to be its own row", after "nurgle stuff is more likely to be
+  rusted" and "khornate stuff is probably rusty too considering the blood"): my reading, told to him: Nurgle and
+  Khorne fold into one Chaos-followers row, poor band, rust wording; which god only colours the DM's words.
+- "it would probably be cursed if its good", then 9:23 PM "as far as khorne cursed weapons, thats in the rules?":
+  told him NO god-specific cursed-weapon rule is in the owned books. Book: contact with a "Chaos-tainted artefact"
+  is a Minor Corruption exposure, a "profane artefact" Moderate (Core p. 182-183; #92 starts them). Deciding that
+  a sound Chaos weapon IS tainted is the house step. My recc (not answered): only gear of champions, the marked
+  and daemons, or what an adventure calls tainted; EiS says be sparing with Corruption tests.
+- "what does rusty do stat wise": told him it is the DM's word for a book Flaw: light rust Unreliable, bad rust
+  Shoddy, rusted through also a damage point (my recc, not answered).
 - "skaven stuff is often rusty as well": scavenger band; tainted only if it holds warpstone.
 - "orcs and goblins dont keep their gear well either": scavenger band (Tribes backs it).
 - "what about tomb kings": no owned book has Tomb Kings stats or gear (passing lore only); no code-made tomb
