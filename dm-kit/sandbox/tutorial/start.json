@@ -4,7 +4,7 @@
   "first": "town",
   "maps": [
     { "key": "town", "name": "Hasselbach", "how": "make", "kind": "village", "land": "reikland", "season": "spring", "size": "medium",
-      "dress": [{ "kind": "stall", "at": "the village square", "count": 3 }, { "kind": "barrels", "at": "the village square", "count": 2 }],
+      "dress": [{ "kind": "stall", "at": "square", "count": 3 }, { "kind": "barrels", "at": "square", "count": 2 }],
       "says": "A Reikland village on a market morning: the square with its well and a few stalls, lanes to the houses, the road north out of it." },
     { "key": "house", "name": "The Ferry House", "how": "open", "map": "canal-tavern", "floor": "ground", "time": "day", "season": "spring", "mood": "tavern",
       "says": "A waterside tavern: the taproom with its long table and bar, the kitchen, small bedrooms, the yard; the way down to the cellar." },

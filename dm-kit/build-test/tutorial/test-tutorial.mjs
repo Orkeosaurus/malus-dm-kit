@@ -10,7 +10,7 @@
 // Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. Self-contained.
 
 const CDP_PORT = 9333, FOUNDRY = "http://localhost:30000", BRIDGE = "http://127.0.0.1:30777";
-const OFFPLAN = "zz Tutorial test place";
+const OFFPLAN = "zz Tutorial test place", RELOAD_WAIT_S = 120;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function findGamePage() {
@@ -61,7 +61,7 @@ function look() {
   const helper = game.journal.getName("DM Helper (Sandbox)");
   return {
     plays: plays.map((x) => ({ id: x.id, name: x.name, claim: w(x, "tutorialClaim") ?? null, of: w(x, "tutorialOf") })),
-    masters: masters.map((x) => ({ id: x.id, name: x.name, owners: Object.entries(x.ownership ?? {}).filter(([k, v]) => k !== "default" && v >= 3).length })),
+    masters: masters.map((x) => ({ id: x.id, name: x.name, owners: Object.entries(x.ownership ?? {}).filter(([k, v]) => k !== "default" && v >= 3 && !game.users.get(k)?.isGM).length })),
     master: m ? { skills: m.items.filter((i) => i.type === "skill").length, talents: m.items.filter((i) => i.type === "talent").length,
       career: m.items.find((i) => i.type === "career" && i.system?.current?.value)?.name ?? null, ws: m.system?.characteristics?.ws?.value ?? null,
       fate: m.system?.status?.fate?.value ?? null, img: m.img } : null,
@@ -73,15 +73,46 @@ function look() {
   };
 }
 
+// reload the hidden login first, so it runs the module files the deploy just brought (the first PC step, 2026-12-05,
+// ran a page loaded before the deploy: party.js without sandboxPCOf); same wait as the sandbox's test-sandbox.mjs
+async function reloadClaude() {
+  let was = null;
+  try { was = await evaluate(page, "performance.timeOrigin", 5000); } catch (e) { /* the wait below still needs a new page */ }
+  try { await evaluate(page, "setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch (e) { /* the page goes away */ }
+  let last = null, spaceSeen = null;
+  const until = Date.now() + RELOAD_WAIT_S * 1000;
+  while (Date.now() < until) {
+    await sleep(1500);
+    const p = await findGamePage();
+    if (!p) continue;
+    page = p;
+    try {
+      const r = await evaluate(page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready, space: !!globalThis.MalusSpace }))()", 5000);
+      if (!r || r.origin === was || !r.ready) continue;
+      last = r;
+      if (r.space) { spaceSeen ??= Date.now(); if (Date.now() - spaceSeen >= 6000) return r; }
+    } catch (e) { /* still loading */ }
+  }
+  return last;
+}
+
 page = await findGamePage();
 if (!page) { console.log("FAIL  the hidden Claude login is not in the world (Start Malus, or node tools/claude-login.mjs)"); process.exit(1); }
+const up = await reloadClaude();
+check("the Claude login reloaded with the narrator module's space rule", !!up?.space, up ? "" : `the page did not come back in ${RELOAD_WAIT_S} s`);
+if (!up?.space) process.exit(1);
 const s = await inPage(setup);
 if (!s?.ready || !s.gm) { console.log(`FAIL  the Claude login is not a ready GM (${JSON.stringify(s)})`); process.exit(1); }
 if (s.players.length) { console.log(`FAIL  players are logged in (${s.players.join(", ")}): test only with nobody playing`); process.exit(1); }
 if (!s.sandbox) { console.log("FAIL  there is no sandbox (Sandbox setup build)"); process.exit(1); }
 const A = s.logins[0], B = s.logins[1] ?? null;
 if (!A) { console.log("FAIL  no player login to claim with"); process.exit(1); }
-const before = await inPage(look);
+let before = await inPage(look);
+if (before.run) {   // a run left by an earlier test that stopped part-way: end it first (start refuses while one runs)
+  info("a tutorial was still running; ended it first", await inPage(() => window.__tu.SB({ action: "tutorial", op: "end" })));
+  before = await inPage(look);
+  check("the leftover run ended", !before.run && before.plays.length === 0, JSON.stringify({ run: before.run, plays: before.plays.length }));
+}
 info("before", `masters ${before.masters.length}, play copies ${before.plays.length}, fixed sandbox maps ${before.fixed.length}, copies ${before.copies.join(", ")}`);
 
 // ---- 1. start ----
