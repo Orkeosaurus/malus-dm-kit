@@ -32,12 +32,14 @@ were EXAMPLES. Owner rows live in a small data file (band, the DM's wording, tai
 every starter row with odds for his OK.
 
 **HIS INPUTS on rows, 12-04 9:18 to 9:21 PM ET (his words; house rules unless a book is named):**
-- "nurgle stuff is more likely to be rusted": Nurgle is the worst band, rust and rot wording.
+- CHAOS, one row (9:23 PM: "nurgle doesnt need to be its own row", after "nurgle stuff is more likely to be
+  rusted" and "khornate stuff is probably rusty too considering the blood"): my reading, told to him: Nurgle and
+  Khorne fold into one Chaos-followers row, poor band, rust wording; which god only colours the DM's words.
 - "it would probably be cursed if its good": a Chaos piece that rolls sound is marked Chaos-tainted (hidden); the
   book does the cursing (Core p. 182: contact is a Minor Corruption exposure, long carrying another; Corruption
   #92 starts them). No made-up curse effects.
-- "khornate stuff is probably rusty too considering the blood": a Khorne row; my recc (not answered) one band
-  better than Nurgle, blood-crusted and notched.
+- "what does rusty do stat wise": told him it is the DM's word for a book Flaw: light rust Unreliable, bad rust
+  Shoddy, rusted through also a damage point (my recc, not answered).
 - "skaven stuff is often rusty as well": scavenger band; tainted only if it holds warpstone.
 - "orcs and goblins dont keep their gear well either": scavenger band (Tribes backs it).
 - "what about tomb kings": no owned book has Tomb Kings stats or gear (passing lore only); no code-made tomb
