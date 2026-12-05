@@ -25,6 +25,14 @@ round the block by mirrors or archives is refused too). No Chrome was connected.
 4. Rolled by code when the body is searched; the DM is told and describes it; the Flaw goes on the item so the
    system applies it and shopping #95 prices it.
 
+**Dustin 2026-12-04, 9:18 PM ET:** asked "so how would the code work to determine quality of an enemy's
+trappings" (walk-through given: one `loot` call when a body is searched, reads the foe's sheet, fight damage kept,
+one d100 a piece by owner band, a second roll for which book Flaw, written onto the item, Item Piles pile; example
+odds 90/10, 70/25/5, 40/40/20 were examples only). Then HIS INPUT: "i'd also say nurgle stuff is more likely to be
+rusted". Told him: a Nurgle tag makes its own worst band and the DM words a Flaw on metal as rust; code knows
+Nurgle from the sheet (named Nurgle creatures, a mark on the sheet) or the DM says so on the call. The owned books
+have no rule tying Nurgle to rust (grep 12-04), so it is his house rule.
+
 **Not yet asked (waits on the Reddit thread):** coin on foes with no purse listed, and reward sizes over a long
 campaign.
 
