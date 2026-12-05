@@ -16,8 +16,8 @@ PC-tested before the next: **2a, a player's spells**; **2b, a player's prayers, 
 player character casts or prays today, so Build 2 is proved on sandbox copies.
 **Both need `tests-by-code.md` Build 1.** What a spell looks like on the map is Effects you can see (#50,
 Build 2, live), not this.
-**Three questions are open** (asked 2026-12-04, see "Open questions"): none changes code, two decide lines
-of a guide part.
+**Nothing is open.** The three questions of 2026-12-04 were answered "recc" the same day (9:12 PM ET): see
+"Dustin's answers, 2026-12-04".
 
 ## Goal
 
@@ -344,8 +344,8 @@ kept.
 **The guide and the players' guide (2b).** A new part, `guide/magic/sin.md` ("When: a PC prays, or
 one of the Blessed breaks a stricture"): where a god's Strictures are (the god's page in Core
 chapter 7, by the guide's look-up, once for a Blessed PC and then kept in the campaign's notes),
-the 1 to 3 scale with the book's Myrmidia example in our own words, the answers to open questions
-1 and 2, how Sin comes off, how a Wrath result is applied and what a Penance is. `pc-casting.md`
+the 1 to 3 scale with the book's Myrmidia example in our own words, his answers 1 and 2 of
+2026-12-04 (one warning before Sin; Petty Concerns), how Sin comes off, how a Wrath result is applied and what a Penance is. `pc-casting.md`
 gains the dispel offer and `> Do: dispel`. `players-guide.md`: about six lines on praying, Sin on
 the sheet, and the two dispel buttons.
 
@@ -358,7 +358,8 @@ the sheet, and the two dispel buttons.
 - Rituals, familiars, potions, warpstone, power stones, enchanted staffs and waystones beyond what
   their own scripts and a standing modifier do. A random vortex's path is the DM's, by the Winds of
   Magic tables.
-- Writing effects for the unscripted third of the spells and prayers (open question 3).
+- Writing effects for the unscripted third of the spells and prayers (his answer 3 of 2026-12-04: left to the DM's hand, and a
+  spell or prayer a PC learns that has no script gets a small build of its own then).
 - "Bonuses from spells do not add up" worked out by code: it is told in the guide part, and the DM
   takes off the lesser effect.
 - Perceiving the Winds (Second Sight, Magical Sense): a test line, or the unseen `notice` roll of
@@ -508,21 +509,17 @@ Added 2026-12-04, with Build 2's fill-in (each follows the book or an earlier de
 - Unvented power, a spell already in effect, a grimoire's doubled number and the Advantage for the
   same Lore are kept by code, by the Winds of Magic text.
 
-## Open questions (asked 2026-12-04 in thread "Queue player spellcasting build")
+## Dustin's answers, 2026-12-04 ("recc" to all three, 9:12 PM ET, thread "Queue player spellcasting build")
 
-None changes code. Questions 1 and 2 decide lines of `guide/magic/sin.md`: the builder of step 2b
-reads the answers here, and asks Dustin if they are still missing then.
+His decisions: do not re-ask. None changes code. 1 and 2 are lines of `guide/magic/sin.md` (step 2b).
 
-1. **A warning before Sin.** Core p. 217 says a kind GM may warn a player before their character
-   breaks a stricture. Recommended: the DM warns once, plainly, the first time each stricture is
-   about to be broken; after that Sin lands without a warning. (It is this table's "fair warning,
-   once" rule.) Answer: not yet.
-2. **Core's option "Petty Concerns"** (p. 220): leaning on the same Blessing again and again in one
-   scene, or on one target or one injury, can bring 1 to 3 Sin. Recommended: ON, 1 Sin, after one
-   warning. Without it Blessing of Healing is a free Wound every Round for as long as the party
-   stands still. Answer: not yet.
-3. **"100%" and the spells with no script.** About a third of the spells and prayers in the owned
-   modules have no scripted effect. Both builds apply those by hand: the answer says so and the DM
-   uses its lines by the spell's text. Recommended: leave them, and when a PC learns a spell or a
-   prayer that has no script, a small build scripts that one. Scripting all 300 now is a large
-   build for spells nobody may ever cast. Answer: not yet.
+1. **A warning before Sin.** The DM warns once, plainly, the first time each stricture is about to
+   be broken; after that Sin lands without a warning. (Core p. 217, a kind GM's warning; it is this
+   table's "fair warning, once" rule.)
+2. **Core's option "Petty Concerns" (p. 220) is ON.** Leaning on the same Blessing again and again
+   in one scene, or on one target or one injury, brings 1 Sin, after one warning. It joins the
+   optional rules in `dm-kit/table-rules.md` and the players' guide when step 2b is built.
+3. **The spells and prayers with no script stay by hand.** About a third of those in the owned
+   modules have no scripted effect: the answer says so and the DM applies the spell's text with its
+   lines. When a PC learns a spell or a prayer that has no script, a small build scripts that one:
+   tell Dustin then. Nobody scripts all 300 now.
