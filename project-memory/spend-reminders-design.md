@@ -23,10 +23,8 @@ of 2026-11-18, [[video-findings-design]]); the 15 s / 30 s hold before a hit lan
    All reminders / Only when it matters / Off.
 2. Buttons: "Spend 1 Resolve: drop one <Condition>" by the player's own click, no DM turn; never for Fate or
    Resilience.
-3. Queue: Build 1 right after food and water (#80). Four designs got that same answer on 12-04, so they run in
-   the order his answers came: the running weapon ranges #81, tutorial #101 B1-B2 (9:13 PM), then this Build 1
-   (9:15 PM), then XP #97, practice players #100, all ahead of #82 (told to him). Build 2 after Psychology (#91).
-   The order lives in [[build-queue]]; don't reorder it from here.
+3. Queue: Build 1 right after food and water (#80). Weapon ranges #81 had started building three minutes before
+   his answer, so Build 1 is next after #81, ahead of #82 (told to him). Build 2 after Psychology (#91).
 4. "Give me a moment" on a held hit: stretches that hit's wait to 2 minutes, once; else 15 s / 30 s as before.
 
 **Told, not asked (his standing rules; no objection with his "recc"):** code writes every reminder as a private

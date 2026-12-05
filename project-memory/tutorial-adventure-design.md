@@ -36,7 +36,6 @@ Sandbox setup `tutorial {op: start | reset | end | status | claim | release | le
 change file, a play copy per run. Build 1 = playable tutorial; Build 2 = tips box (`tips.js`), host tips, report
 page, then bin the old journal. The DM's guide is not touched (at its cap).
 
-**Design thread RESOLVED 2026-12-04, 9:27 PM ET on his "ok"** (to the queue place and to resolving). The build
-starts in its own thread when #81 is done.
+**Next:** he was asked whether to resolve the design thread.
 
 Related: [[build-queue]], [[practice-player-design]], [[sandbox-design]], [[players-guide]]
