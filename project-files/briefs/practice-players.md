@@ -241,15 +241,18 @@ summary it wrote itself.
   `hidden`, `language`) and `session`: a free sandbox session of 60 DM turns from the stocked start
   with three stand-ins and no script, which is what the spotlight is graded on (section 10).
 - **Build 4:** `tutorial-newcomers` and `tutorial-trouble` (decision 14), on the tutorial adventure's
-  own parts (`project-files/briefs/tutorial-adventure.md`, a draft at 133f309 on 2026-12-04 with eleven
-  questions open to Dustin; read its final form before building):
+  own parts (`project-files/briefs/tutorial-adventure.md`, READY, spec issue #101; Dustin's eleven
+  answers are in it, new ready-made characters among them: read it before building):
   - its lessons are `dm-kit/sandbox/tutorial/tutorial.json`, one record each with an `id` and a
     `signal` code already sees; its own report (`tutorial status` / `end`) gives per lesson who saw
     the signal, whether the DM explained it and how many turns later. Practice reads that, and adds
     where a newcomer got stuck (the same how-to asked twice, or ten DM turns with no new lesson);
   - a run claims a play copy of a ready-made character for each stand-in with the Sandbox setup macro's
     `tutorial {op: "claim", user, character}`, gives it back with `release`, and `reset` puts the
-    tutorial back at its start;
+    tutorial back at its start (its ops: start, reset, end, status, claim, release, lesson);
+  - the tutorial's story files, `dm-kit/sandbox/tutorial/story/`, are the DM's alone: no stand-in's
+    head, no judge's prompt and no report is ever handed them. The judge of a tutorial run gets
+    `tutorial.json`'s lessons and the transcript, nothing else of the tutorial;
   - it runs in the sandbox's space. Starting it resets the sandbox to the tutorial's start set and
     ending it returns the stocked start, so the runner always ends a tutorial run before a test card run;
   - **the tutorial's story is kept from Dustin, who will play it.** A tutorial run's part of the report
@@ -455,7 +458,7 @@ Each failure is a finding with the line, the time and the reply it came from.
 2. **Spotlight at the real table.** Section 10's first half. No practice code needed; small.
 3. **Practice scenes with taste cards.** Section 5's scene list and `session`, section 10's second
    half, the tick box in My tastes.
-4. **The tutorial playthrough.** After the tutorial adventure is built and its PC step has passed.
+4. **The tutorial playthrough.** `Blocked by: #101 Build 1` (the playable tutorial, its PC step passed).
 
 ## Meets other builds
 
@@ -468,7 +471,7 @@ Each failure is a finding with the line, the time and the reply it came from.
   changes who tells a routine blow: `damage-once` and `rounds` read the records, not the DM's words,
   so they hold.
 - **The fight desk and roll desk** are under test as they stand; practice changes neither.
-- **The tutorial adventure** (`tutorial-adventure.md`): Build 4 waits for its Build 1 (the playable
+- **The tutorial adventure** (`tutorial-adventure.md`, #101): Build 4 waits for its Build 1 (the playable
   tutorial) and its PC step. It runs in the sandbox's space (`world.tutorial`), which is what section 9
   keys on.
 - **Tastes #77:** `tastes.py`, `tastes.js` and `guide/session/tastes.md` are extended, not replaced.
