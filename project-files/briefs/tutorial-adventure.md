@@ -1,7 +1,7 @@
 # Build brief: the guided tutorial adventure
 
 Design thread "Design a guided tutorial adventure" (2026-12-04). Two builds in the cloud, each with its PC step
-(workflow rule 1 says who designs and who builds). Spec issue: #ISSUE. Generic: no player, PC or campaign name in
+(workflow rule 1 says who designs and who builds). Spec issue: #101. Generic: no player, PC or campaign name in
 code or data.
 
 **Status: READY TO BUILD. Dustin answered "recc" to all eleven questions on 2026-12-04, 9:13 PM ET. Queue place
