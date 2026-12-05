@@ -1,8 +1,9 @@
 # Build brief: the condition of looted gear
 
-Status: **DRAFT, NOT READY TO BUILD.** The shape is Dustin's; the numbers and four points under "Open" are
-recommendations he has not answered. Do not build until this line says READY. Not queued (he places every build).
-Spec issue: #102 (label `needs-info` until he answers; then `ready-for-agent`).
+Status: READY TO BUILD. Not built. Dustin answered "recc" (2026-12-04, 11:07 PM ET) to the five points put to
+him, so every answer under "Decisions" is his decision: do not re-ask.
+QUEUED (his answer 5): at the END of the build queue, after nemesis traits (#98).
+Spec issue: #102.
 Design thread "Design loot and monetary rewards" (Fable, 2026-12-04). One build, on Opus in the cloud, then the PC
 step (workflow rules 1, 5, 8 and 9). Generic for any campaign.
 The money half of that thread (coin on a foe, the size of rewards over a long campaign) is NOT in this brief: it
@@ -65,17 +66,21 @@ odds for looted gear.
 7. **The DM may say a thing is tainted.** "well also if the dm says it is." (9:26 PM). Tainted is what a book or
    adventure says is tainted, or what the DM names. Then Core p. 182 applies.
 
-### Open: asked 2026-12-04, not answered. The recommendation stands in until he answers
+### Dustin's answers to the open points (asked 9:30 PM ET; "recc" to all five, 11:07 PM ET; numbered as asked)
 
-A. **Two sources of condition.** Damage done in the fight stays on the piece, no roll. Then one percentage roll a
-   piece for how it was kept, handing out only the book's Flaws.
-B. **The odds and the rows** under "The tables" (shown to him 9:25 PM; no word on the numbers yet).
-C. **Never rolled:** anything a book adventure places or describes, and a named book NPC's gear.
-D. **When:** by code when the body is searched; the DM is told and describes it; the Flaw goes on the item.
-E. **The roll stays although it is a table rule.** He was told plainly (9:26 PM) that the condition roll itself is
-   not in his books, asked whether "no house steps" removes it too, and answered about tainted gear. It stays
-   because it was his idea; if he says otherwise this brief is dropped.
-F. **Rust in numbers:** light rust is Unreliable, bad rust is Shoddy (the rusty rows' Flaw table below).
+1. **The odds and the rows stay as drafted** under "The tables" (shown to him 9:25 PM).
+2. **Never rolled:** anything a book adventure places or describes, and a named book NPC's gear.
+3. **It rolls once, when the body is searched**, by code; the DM is told and describes it; the Flaw goes on the
+   item.
+4. **Rust in numbers:** light rust is Unreliable, bad rust is Shoddy (the rusty rows' Flaw table below).
+5. **The queue:** at the end.
+
+### Readings told to Dustin, not asked again
+
+- **Two sources of condition.** Damage done in the fight stays on the piece, no roll: that is the book, not a
+  choice. The percentage roll is the second source (asked in round 1, 12-04 morning; his five answers rest on it).
+- **The roll stays although it is a table rule.** He was told plainly (9:26 PM) that the condition roll itself is
+  not in his books, and went on to approve its odds. It was his idea.
 
 ### Settled from his standing rules (told, not asked)
 
@@ -85,7 +90,7 @@ F. **Rust in numbers:** light rust is Unreliable, bad rust is Shoddy (the rusty 
 - A build never deletes from the world. Generic: the rows are data, not code.
 - Tomb Kings get no row: no owned book has them. A later book fills one in.
 
-## The tables (draft numbers, his to change)
+## The tables (his answer 1)
 
 **1. How well it was kept.** One d100 for each weapon and each armour piece.
 
