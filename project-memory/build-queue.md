@@ -3,7 +3,7 @@ name: build-queue
 description: The order queued builds run in, what is still to build, and what is designed but not queued (compacted 2026-12-04; every step has a GitHub issue and a brief that lists its shared files)
 metadata:
   type: project
-  modified: 2026-12-05T02:16:17.460Z
+  modified: 2026-12-05T02:18:03.920Z
 ---
 
 **Rule:** one build at a time on the shared files (bridge.py, panel.js, combat.js, scene-maker.js, dm-helper.js,
@@ -19,6 +19,9 @@ build he did not place goes at the END. Each brief (`project-files/briefs/`) say
 9a. Spend reminders #99 Build 1 (Fortune and Resolve nudges; 12-04 9:15 PM "recc": right after food and water
    #80, so next after the running #81): briefs/spend-reminders.md; shares fight.js, panel.js, the DM guide
    ([[spend-reminders-design]]). Build 2 (the two timed Resolve uses) goes right after Psychology #91 in place 14.
+9b. XP by the book #97 (the DM proposes, Dustin approves on a card; 12-04 9:17 PM "recc": right after food and
+   water #80, placed two minutes after #99 B1, so next after it): one build; briefs/xp-by-the-book.md; shares
+   bridge.py, panel.js, dm-helper.js, the DM guide ([[xp-by-the-book-design]]).
 10. Fallen to Chaos #82 (11-28 "q it"): two builds; PC step on sandbox copies only ([[fallen-pc-design]]).
 11. Engaged status #85 (11-28 "ok"): two builds ([[engaged-status-design]]).
 12. Advantage tokens #86 (11-28, card) ([[advantage-tokens-design]]).
