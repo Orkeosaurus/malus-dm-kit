@@ -28,8 +28,9 @@ the PC only); 14 "also have them play through the new tutorial": as plain newcom
 (below). Sandbox only; the DM is not told its players are stand-ins.
 
 **Four builds:** 1 practice fights; 2 spotlight at the real table (no model call); 3 practice scenes with taste cards;
-4 tutorial playthrough (waits for [[tutorial-adventure-design]] Build 1; its report names lessons by id only, because
-the tutorial's story is kept from Dustin).
+4 tutorial playthrough (Blocked by: #101 Build 1, [[tutorial-adventure-design]]; its report names lessons by id only
+and no stand-in or judge is handed dm-kit/sandbox/tutorial/story/, because the tutorial's story is kept from Dustin).
+The tutorial was placed ahead (9t), so Builds 1 to 4 can run one after another.
 
 **My readings (in the brief, tell him if asked):** stand-ins act through their own headless player windows and the
 real chat; a judge finding needs a word-for-word quote; three nights seen right = a tick; the PC is muted during a
