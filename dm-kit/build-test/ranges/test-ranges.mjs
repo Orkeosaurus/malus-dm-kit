@@ -18,6 +18,7 @@
 //   "zz Ranges Far Arrow" whose range is +24) and "zz Ranges Target" (a bare NPC) with tokens round it.
 // The clean-up puts the scene that was active back. Pictures of the pinned bow (check 16) go to the temp folder
 // malus-ranges-test; they show a test scene only, so they may go to Dustin.
+// The targets sit in the bow's own bands, read from the system (run 2 assumed a 24 yd bow; the Core Bow is Range 50).
 // Prints PASS / FAIL / INFO and exits 1 on a FAIL.
 import fs from "node:fs";
 import os from "node:os";
@@ -139,11 +140,17 @@ async function build({ player }) {
     ranged: !!i.system?.isRanged, equipped: !!i.system?.isEquipped, bands: i.system?.range?.bands ?? null }));
   const bow = weapons.find((w) => w.group === "bow"), thrown = weapons.find((w) => w.group === "throwing");
 
+  // the targets are placed from the bow's own bands (the Core Bow is Range 50: Extreme ends at 150 yd), so the
+  // scenes are made wide enough for a target past Extreme: 100 px a square on the square scene, 50 px a yard gridless
+  if (!bow?.bands?.extreme) return { error: "the shooter has no bow with range bands", ...out };
+  const BB = bow.bands, even = (y) => Math.max(2, 2 * Math.round(y / 2));
+  const pastYd = even(BB.extreme.range[1] + 10);
+  const width = Math.max(6000, 550 + (pastYd / 2) * 100 + 500);
   // scenes: square at 2 yd, gridless at 2 yd per 100 px, miles
   const scene = async (name, grid, extra = {}) => {
     let s = byName(game.scenes, name);
     if (!s) {
-      s = await Scene.create({ name, width: 6000, height: 2400, padding: 0, navigation: false, tokenVision: true,
+      s = await Scene.create({ name, width, height: 2400, padding: 0, navigation: false, tokenVision: true,
         grid: { size: 100, ...grid }, environment: { globalLight: { enabled: true } }, flags: { world: F }, ...extra });
       out.made.push(`scene ${name}`);
     }
@@ -169,17 +176,25 @@ async function build({ player }) {
     return { shooter: shooterTok.id, tok };
   };
   // square: whole squares, 2 yd each, straight along the row (no diagonals)
-  const sqT = [["Point Blank", 1], ["Short", 5], ["Normal", 10], ["Long", 20], ["Extreme", 35], ["Past", 40]]
-    .map(([n, sqs]) => ({ name: `zz Target ${n}`, x: SX + sqs * 100, y: SY, yards: sqs * 2 }));
+  // each target at the middle of its band, on a whole square; "Past" 10 yd beyond Extreme
+  const mid = (b) => even((b.range[0] + b.range[1]) / 2);
+  const sqT = [["Point Blank", Math.min(2, BB.pb.range[1])], ["Short", mid(BB.short)], ["Normal", mid(BB.normal)], ["Long", mid(BB.long)],
+    ["Extreme", mid(BB.extreme)], ["Past", pastYd]]
+    .map(([n, yd]) => ({ name: `zz Target ${n}`, x: SX + (yd / 2) * 100, y: SY, yards: yd }));
   sqT.push({ name: "zz Target Hidden", x: SX + 800, y: SY + 400, more: { hidden: true } });
   sqT.push({ name: "zz Target Walled", x: SX + 800, y: SY - 600 });
-  out.square = { id: sq.id, ...(await lay(sq, sqT)), targets: sqT };
+  out.square = { id: sq.id, ...(await lay(sq, sqT)), targets: sqT, span: width };
   if (!sq.walls.size) {   // a closed box of sight-blocking walls round the walled target's square
     const x0 = SX + 800 - 100, y0 = SY - 600 - 100, x1 = x0 + 200, y1 = y0 + 200;
     await sq.createEmbeddedDocuments("Wall", [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]].map((c) => ({ c })));
   }
-  // gridless: a fraction past each of the bow's edges (3.5, 12.4, 24.5, 48.5 yd), on rows of their own; 50 px a yard
-  const glT = [3.5, 12.4, 24.5, 48.5].map((yd, k) => ({ name: `zz Target ${yd} yd`, x: SX + Math.round(yd * 50 * Math.cos(k * 0.1)), y: SY + Math.round(yd * 50 * Math.sin(k * 0.1)), yards: yd }));
+  // gridless: half a yard past each of the bow's edges (in the system's one-yard gap), on rows of their own; 50 px a
+  // yard. want = the next band's modifier once the gap is closed; gap = the shot at Range + 0.5 yd
+  const glT = [["pb", "short"], ["short", "normal"], ["normal", "long"], ["long", "extreme"]].map(([a, b], k) => {
+    const yd = BB[a].range[1] + 0.5;
+    return { name: `zz Target ${yd} yd`, x: SX + Math.round(yd * 50 * Math.cos(k * 0.1)), y: SY + Math.round(yd * 50 * Math.sin(k * 0.1)), yards: yd,
+      want: BB[b].modifier, gap: a === "normal" };
+  });
   out.gridless = { id: gl.id, ...(await lay(gl, glT)), targets: glT };
   out.miles = { id: mi.id, ...(await lay(mi, [])) };
   out.actor = { shooter: shooter.id, uuid: shooter.uuid, target: target.id };
@@ -379,7 +394,8 @@ try {
   await pl.eval(`(async () => { for (let i = 0; i < 40 && canvas.scene?.id !== ${JSON.stringify(B.square.id)}; i++) await new Promise((r) => setTimeout(r, 500)); return canvas.scene?.id; })()`);
   const onScene = await pl.eval("canvas.ready && canvas.scene?.name");
   check(onScene === "zz Ranges test", "the player's window shows the square test scene", onScene);
-  await pl.eval(`canvas.animatePan({ x: 2300, y: 1050, scale: 0.28, duration: 0 })`);
+  // the whole row of targets in view (the scene's width follows the bow's reach)
+  await pl.eval(`canvas.animatePan({ x: ${Math.round(B.square.span / 2)}, y: 1050, scale: Math.min(0.28, window.innerWidth / (${B.square.span} + 300)), duration: 0 })`);
 
   // ---------- 7. the sheet's ruler buttons and the token's list ----------
   const sheet = await pl.run(async ({ uuid }) => {
@@ -454,7 +470,10 @@ try {
     "9. an Engaged shooter's tags show no bonus (Point Blank and Short ✓), the penalties stay", etags);
   const edl = await pl.run(dialogFor, { uuid: B.actor.uuid, itemId: B.bow.id, targetName: "zz Target Point Blank" });
   check(edl.modifier === 0, "9. and the dialog adds nothing for the Engaged shooter at Point Blank", edl);
-  await gm.run(async ({ uuid }) => { const a = fromUuidSync(uuid); try { await a.toggleStatusEffect("engaged", { active: false }); } catch {} for (const e of a.effects.filter((x) => x.statuses?.has?.("engaged"))) await e.delete(); return a.statuses.has("engaged"); }, { uuid: B.actor.uuid });
+  await gm.run(async ({ uuid }) => { const a = fromUuidSync(uuid); try { await a.toggleStatusEffect("engaged", { active: false }); } catch {}
+    // read afresh: the toggle may already have deleted it; a second delete of the same effect throws
+    for (const e of a.effects.filter((x) => x.statuses?.has?.("engaged")).map((x) => x.id)) { try { await a.effects.get(e)?.delete(); } catch {} }
+    return a.statuses.has("engaged"); }, { uuid: B.actor.uuid });
   await sleep(1000);
 
   // ---------- 16. a picture of the square test scene with the bow pinned ----------
@@ -498,13 +517,12 @@ try {
   for (const t of B.gridless.targets) {
     const dl = await pl.run(dialogFor, { uuid: B.actor.uuid, itemId: B.bow.id, targetName: t.name });
     info(`5. without the fix, ${t.name}: the dialog adds ${dl.modifier} (band ${dl.band})`);
-    if (t.yards === 24.5) check(dl.modifier === 0 && !dl.band, "5. without the fix a shot at Range + 0.5 yd (24.5) gets no range modifier: the gap is real", dl);
+    if (t.gap) check(dl.modifier === 0 && !dl.band, `5. without the fix a shot at Range + 0.5 yd (${t.yards}) gets no range modifier: the gap is real`, dl);
   }
   await pl.eval(`(MalusRanges.test.gapFix(true), fromUuidSync(${JSON.stringify(B.actor.uuid)}).reset(), true)`);
-  const wantFix = { 3.5: 20, 12.4: 0, 24.5: -10, 48.5: -30 };
   for (const t of B.gridless.targets) {
     const dl = await pl.run(dialogFor, { uuid: B.actor.uuid, itemId: B.bow.id, targetName: t.name });
-    check(dl.modifier === wantFix[t.yards], `5. with the fix a shot at ${t.yards} yd gets ${wantFix[t.yards]}`, dl);
+    check(dl.modifier === t.want, `5. with the fix a shot at ${t.yards} yd gets ${t.want}`, dl);
   }
   const gpin = await pl.run(pinFromSheet, { uuid: B.actor.uuid, itemUuid: B.bow.uuid });
   await sleep(1200);
@@ -513,7 +531,7 @@ try {
   info(`8. gridless: circles ${d.circles.join(", ")} px; tags ${JSON.stringify(gtags)}`);
   const radii = [B.bow.bands.pb, B.bow.bands.short, B.bow.bands.normal, B.bow.bands.long, B.bow.bands.extreme].map((x) => 50 + x.range[1] * 50);
   check(gpin.active && radii.every((r) => d.circles.includes(r)), `8. on a gridless map five rings at the token's edge plus yards x 50 px (${radii.join(", ")})`, d.circles);
-  check(gapNames.every((n) => { const t = B.gridless.targets.find((x) => x.name === n); const m = /· (✓|[+–]\d+)/.exec(gtags[n] ?? "")?.[1]; return (m === "✓" ? 0 : Number(String(m).replace("–", "-"))) === wantFix[t.yards]; }),
+  check(gapNames.every((n) => { const t = B.gridless.targets.find((x) => x.name === n); const m = /· (✓|[+–]\d+)/.exec(gtags[n] ?? "")?.[1]; return (m === "✓" ? 0 : Number(String(m).replace("–", "-"))) === t.want; }),
     "9. the gridless tags give the fixed modifiers too", gtags);
   info(`16. picture (gridless, bow pinned): ${await shot(path.join(TMP, "ranges-gridless.png"))}`);
   for (const type of ["keyDown", "keyUp"]) await pl.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
