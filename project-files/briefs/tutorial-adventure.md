@@ -1,11 +1,15 @@
 # Build brief: the guided tutorial adventure
 
 Design thread "Design a guided tutorial adventure" (2026-12-04). Two builds in the cloud, each with its PC step
-(workflow rule 1 says who designs and who builds). Spec issue: to be opened when Dustin has answered round 1.
-Generic: no player, PC or campaign name in code or data.
+(workflow rule 1 says who designs and who builds). Spec issue: #ISSUE. Generic: no player, PC or campaign name in
+code or data.
 
-**Status: DRAFT, written on the recommended answers. Round 1 (eleven questions) was asked 2026-12-04 and is not
-answered yet. Nothing here is built until he answers and places it in the queue.**
+**Status: READY TO BUILD. Dustin answered "recc" to all eleven questions on 2026-12-04, 9:13 PM ET. Queue place
+(his word): next after food and water #80, Build 2 right after Build 1.**
+
+**The story is kept from Dustin, because he plays it.** This brief, the issue, project memory, commit messages
+and every reply name lessons and beats by kind, never the plot, a place or a person of the story. The story is
+in `dm-kit/sandbox/tutorial/story/` and a builder reads it there. A PC step's report gives counts and lesson ids.
 
 ## Where it came from
 
@@ -57,26 +61,27 @@ rehearsed before real people sit down.
   map the story has not put there.
 - The story is ours, so it uses up no adventure he owns. It is never told to him (he plays): see "The story".
 
-**Asked 2026-12-04, his answers still to come. The brief is written on the recommended answer to each:**
+**Round 1, Dustin "recc" to all eleven (2026-12-04, 9:13 PM ET; do not re-ask):**
 
-1. **The ready-made characters.** Recommended: six new characters made for the tutorial by the Core rules, no
-   spellcaster, each player picks one. Other choice: the "(Tutorial)" copies of the real PCs.
-2. **Dustin plays too.** Recommended: yes, one of the six from the Gamemaster window, with host tips only he sees.
-3. **The host lessons.** Recommended: the list under "The host's lessons".
-4. **Whose story, and does he see it.** Recommended: our own, kept from him; the brief and issue list lesson beats
-   and never the plot.
-5. **Length.** Recommended: about three hours; every beat has a short form the DM uses when the night runs long.
-6. **A character's death.** Recommended: it stands, Fate as written; the player picks another of the six, who
-   joins at the next natural moment.
-7. **Making the "new place on the fly" moment certain.** Recommended: the DM says yes to any off-plan trip, and
-   the story has one open choice where every lead goes somewhere with no prepared map.
-8. **The tips.** Recommended: a small Tips box beside the chat on each player's own screen; written ahead; each
-   shows the first time its thing happens for that player; a list to read them again; tutorial only.
-9. **Who tells the fight.** Recommended: the sandbox's own setting (the Haiku fight desk and roll desk), after the
-   practice players have rehearsed it; the night then counts as the real fight owed to #33. Other choice: the DM
-   itself tells everything in the tutorial.
-10. **The old lesson journal.** Recommended: binned once the new tutorial is live.
-11. **Queue place.** Recommended: next after food and water #80.
+1. **The ready-made characters:** six new characters made for the tutorial by the Core rules, no spellcaster;
+   each player picks one. Not the "(Tutorial)" copies of the real PCs.
+2. **Dustin plays too:** one of the six, from the Gamemaster window, with host tips only he sees.
+3. **The host lessons:** the list under "The host's lessons".
+4. **The story:** our own, written for the lessons, foes from the owned bestiaries, kept from him.
+5. **Length:** about three hours. (He was asked with "two beats the DM drops"; every beat he picked stays, so
+   each beat has a short form instead and the DM plays short forms when the night runs long. He was told.)
+6. **A character's death:** it stands, Fate as written; the player picks another of the six, who joins at the
+   next natural moment.
+7. **The "new place on the fly" moment is made certain:** the DM says yes to any off-plan trip, and the story
+   has one open choice where every lead goes somewhere with no prepared map.
+8. **The tips:** a small Tips box beside the chat on each player's own screen; written ahead; each shows the
+   first time its thing happens for that player; a list to read them again; tutorial only for now.
+9. **Who tells the fight:** the sandbox's own setting (the Haiku fight desk and roll desk), after the practice
+   players have rehearsed it. The real evening then counts as a real fight played on the desk (#33); the
+   campaign's switch is still his own yes.
+10. **The old lesson journal** "Tutorial: A Bad Day in Brennerhof": binned once the new tutorial is live. The
+    Players' guide journal is the cheat sheet.
+11. **Queue place:** next after food and water #80.
 
 ## How it fits what exists
 
@@ -104,8 +109,10 @@ rehearsed before real people sit down.
       tips.json          the tips, fixed text
       characters.json    the ready-made characters, as data
       start.json         the tutorial's start set: its maps, its date, where the party begins
-      story/outline.md   the whole story on one page, DM only (4 KB at most)
-      story/NN-<id>.md   one file of notes per beat, the pack's ten headings, DM only (4 KB at most each)
+      story/outline.md   the whole story on one page, DM only (4 KB at most): the design thread's
+      story/beats.md     each beat as designed (who, what happens, tests, clues, its short form): the design thread's
+      story/NN-<id>.md   one file of notes per beat, the pack's ten headings, DM only (4 KB at most each): Build 1's,
+                         made from beats.md once the maps exist and their spots have names
       npcs/, handouts/   the story's cards and papers, copied into sandbox/npcs and sandbox/handouts at a start
 
 Everything in it is generic and invented: no player, PC or campaign name, nothing from a book adventure. Stat
@@ -139,12 +146,25 @@ one runs.
 
 ### 3. The ready-made characters
 
-- Six, each built by the Core Rulebook's own character creation steps (species, class and career, attributes,
-  skills and talents, trappings, Fate and Resilience, Motivation), with every bonus XP the book gives for random
-  rolls spent on career skills. A cloud check adds each sheet up against the book (characteristics inside the
-  species' range, 40 career advances, the career's trappings).
-- No talent that gives spells or prayers. Between them: at least three with no Night Vision, at least one with
-  Haggle, at least one with a ranged weapon and ammunition, a melee weapon each, and none useless in a fight.
+- The six (species and careers as the Core allows them, pp. 30-31; the names are ours and may change if one
+  clashes with a book):
+
+  | Name | Species and career | Good at |
+  |---|---|---|
+  | Ilse Hartmann | Human Soldier (Recruit) | standing in a fight |
+  | Otto Lindner | Human Pedlar (Vagabond) | talking, bargaining, getting by on the road |
+  | Lena Brauer | Human Physician (Physician's Apprentice) | mending wounds, keeping a cool head |
+  | Tilly Underhay | Halfling Thief (Prowler) | sneaking, climbing, doors that should stay shut |
+  | Dorri Skaldisson | Dwarf Miner (Prospector) | the dark, hard ground, a two-handed blow |
+  | Faelan | Wood Elf Hunter (Trapper) | sharp eyes, the wilds, a sling |
+
+- Each is built by the Core Rulebook's own character creation steps (attributes, skills and talents, trappings,
+  Fate and Resilience, Motivation), with any bonus XP the book gives spent on career skills. A cloud check adds
+  each sheet up against the book (characteristics inside the species' range, 40 career advances, the class's and
+  the career's trappings). `characters.json` is Build 1's, made from these six.
+- No talent that gives spells or prayers. Between them: three with no Night Vision, one with Haggle, one with a
+  ranged weapon and its ammunition, a melee weapon each (the class's dagger at least), none useless in a fight.
+  Nobody starts with a lantern: the story sees to light.
 - Portraits and tokens from `wfrp4e-core`'s career art (the art rule: Foundry's own assets first).
 - The six are kept as masters nobody plays (actor folder "Sandbox/Tutorial characters", flagged the sandbox's),
   made once by a world change file. A start makes a play copy of each, the way the sandbox copies a real PC, so
@@ -237,7 +257,7 @@ again once the tutorial has ended.
   beats in their short form (each beat's notes give one). Never cut the fight, the cellar or the open choice.
 - **Deaths stand.** Signal deadly danger first. A dead character's player is told at once, out of character,
   how to pick another.
-- **The fight desk and roll desk** (if answer 9 stands) get the same one-line list of untaught lessons on their
+- **The fight desk and roll desk** (answer 9) get the same one-line list of untaught lessons on their
   own prompts, and say one out-of-character sentence for a first; the tips carry the rest. No other change to them.
 - The opening: the welcome and the deal, the pick, then the first scene.
 - The end: three lines on what the table learned, the Players' guide, then `tutorial end` on the host's word.
@@ -272,9 +292,11 @@ as a journal page in Journal > Sandbox. The practice run reads the same data as 
   something waiting; a fight; the end.
 - The foes come from the owned bestiaries, unchanged. The notes give who and how many for one, two, three and
   four players, a fair fight by the guide's rule of thumb, with what signals the danger and the ways out.
-- The design thread writes `story/outline.md` and the beat notes after round 1 is answered, and nothing of the
-  plot goes in a reply, an issue, project memory or a commit message. Build 1 turns the notes into prepared maps,
-  cards and papers.
+- The design thread wrote `story/outline.md` and `story/beats.md` (on main with this brief). Build 1 turns them
+  into the per-beat notes, prepared maps, cards and papers, and changes no fact of the story. A question the two
+  files do not answer goes back to the design thread, never to Dustin.
+- A reader of the story never repeats it where Dustin reads: not in a reply, a checklist, an issue, project
+  memory or a commit message.
 
 ## The builds
 
@@ -284,7 +306,9 @@ the prompt line, `tutorial.json` with every signal named, the DM's `lesson` mark
 the tutorial can be played and rehearsed with the DM explaining and no tips box.
 
 **Build 2, the tips.** `tips.js`, `tips-engine.js`, `tips.json`, the signals wired to it, the host's tips, the
-report page, the "Start tutorial" entry, the desks' lesson line, the sandbox test card line "tutorial".
+report page, the "Start tutorial" entry, the desks' lesson line, the sandbox test card line "tutorial". When its
+PC step has passed, the old lesson journal goes to the bin by a world change file (answer 10), and `sandbox.js`
+(`LESSONS`) and SANDBOX.md stop naming it: the Players' guide journal is the cheat sheet.
 
 The practice players' run-through is the practice thread's build; it waits for Build 1.
 
@@ -332,4 +356,5 @@ In the PC step (Foundry open, no player in the game, world backed up):
 4. `tutorial reset`, then the same first beat again: nothing is left over from the first pass.
 5. `tutorial end`: the sandbox is at its stocked start, and the sandbox check (#36) is as green as before.
 6. A real evening with Dustin, Sable and Riki is the last proof, after the practice players have played it
-   through at least once without a broken step.
+   through at least once without a broken step (the practice thread's tutorial build). That evening's fight is
+   a real fight played on the fight desk: note it on #33.
