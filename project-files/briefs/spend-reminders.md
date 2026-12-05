@@ -5,9 +5,10 @@ cloud, then the PC step. Spec issue: #99. Generic for any campaign.
 
 **Status: READY TO BUILD. Not built.** Dustin answered "recc" to all four questions (2026-12-04, 9:15 PM ET), so
 every answer under "Decisions" is his decision: do not re-ask.
-**QUEUED (his answer 3):** Build 1 right after food and water (#80). Weapon ranges (#81) had started building a few
-minutes before his answer, so Build 1 is next after it, ahead of Fallen to Chaos (#82). Build 2 after Psychology
-(#91), which it needs.
+**QUEUED (his answer 3):** Build 1 right after food and water (#80). Four designs got that same answer on
+2026-12-04, so they run in the order his answers came: weapon ranges (#81, already building), the tutorial
+adventure (#101) Builds 1 and 2, then this Build 1, then XP by the book (#97), all ahead of Fallen to Chaos (#82).
+Build 2 after Psychology (#91), which it needs. The queue's own file (`project-memory/build-queue.md`) is the order.
 
 ## Where it came from
 
