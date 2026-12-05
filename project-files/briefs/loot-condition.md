@@ -2,7 +2,7 @@
 
 Status: **DRAFT, NOT READY TO BUILD.** The shape is Dustin's; the numbers and four points under "Open" are
 recommendations he has not answered. Do not build until this line says READY. Not queued (he places every build).
-Spec issue: (number added when the issue is opened).
+Spec issue: #102 (label `needs-info` until he answers; then `ready-for-agent`).
 Design thread "Design loot and monetary rewards" (Fable, 2026-12-04). One build, on Opus in the cloud, then the PC
 step (workflow rules 1, 5, 8 and 9). Generic for any campaign.
 The money half of that thread (coin on a foe, the size of rewards over a long campaign) is NOT in this brief: it
