@@ -9,9 +9,8 @@ eight automation builds, after tests by code Build 1.
 Thread: "Design the open Foundry automation items" (design, Fable, 2026-12-03).
 ROUND 3 (2026-12-04, 4:47 AM ET): Dustin sent five answers on Fear and Terror by the book ("Send it", from
 another chat; thread "Add Fear and Terror answers to Psychology plan"). They are folded in below and are his
-decisions. Three questions on where they differ from round 1 were asked the same morning and are NOT answered
-yet: the brief is written on their recommended answers, each marked "(asked)". The builder checks the "Asked,
-not answered" part first; a question still open then goes back to Dustin (workflow rule 2). Queue place unchanged.
+decisions. Three questions on where they differ from round 1 were asked the same morning; he answered "recc" to
+all three (2026-12-04, 9:12 PM ET), so those are his decisions too: do not re-ask. Queue place unchanged.
 Build: one build, an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9).
 **Needs `tests-by-code.md` Build 1** (the test engine and owed tests). The round-end pass (#75,
 live) already carries a Fear on from round to round; this brief is how a Fear or Terror *starts*.
@@ -87,11 +86,11 @@ answer 1: the book's wording, not memory); the rows marked * were corrected or a
 
 1. **Rules: Fear and Terror tests are called by the book, from the rulebook's wording.** The book was read
    again for this (the table above). It MATCHES the flows below, and it corrected three rows. Who starts a test at a
-   fight's start, code or the DM, is question 1 below.
+   fight's start, code or the DM, is the follow-up's answer 1 below.
 2. **Who tests: the party, plus hirelings and friendly NPCs.** MATCHES the party's part of the line (PCs and the
-   hirelings with them) and ADDS friendly NPCs to it. Whether foes still test is question 3 below.
+   hirelings with them) and ADDS friendly NPCs to it. Foes still test: the follow-up's answer 3 below.
 3. **Warning: players are told a creature causes Fear or Terror before they meet it.** NEW. See "The warning".
-   A creature the party cannot see yet is question 2 below.
+   A creature the party cannot see yet: the follow-up's answer 2 below.
 4. **Broken: the DM says what Broken stops them doing, and the player chooses how they flee or cower.** MATCHES
    the guide and Rule Zero as they stand; ADDS the limit told the same way every time, from the book's Broken (p. 168).
    See "What Broken stops".
@@ -99,20 +98,15 @@ answer 1: the book's wording, not memory); the rows marked * were corrected or a
    effect is a ready-made JB2A animation played by our own code (effects, #50). The sting is the one sound tied to
    an effect: his effects answer 6 ("no sounds", 2026-11-23) still stands for blows, spells and prayers.
 
-### Asked 2026-12-04, not answered yet (the brief is written on the recommended answers)
+### Dustin's answers, round 3 follow-up (asked the morning of 2026-12-04; "recc" to all three, 9:12 PM ET; numbered as asked)
 
-1. **At a fight's start, does code still start Fear and Terror by itself (round 1 answer 1), or does the DM call
-   each one?** Recommended: code still starts them, by the book's rules, and the DM is told; the DM calls them
-   outside a fight. Why: nothing is forgotten, and it costs no DM turn. If he says the DM calls them: the fight-start
-   list becomes a prompt to the DM ("Troll: Fear 2 on Miri, Gundrik, Lambert. Start it with `> Do: fear 2, Troll`"),
-   and everything after the line is unchanged.
-2. **A creature the party cannot see yet (hidden, in ambush, or in disguise): when is the warning?** Recommended:
-   no warning and no test while it is hidden; both come the moment it shows itself, the warning first. A creature
-   whose nature is hidden behind a disguise is held back by the DM (`hold`, below). Why: a warning would give the
-   ambush away, and by the book the test is on meeting it.
-3. **Do foes still test when something on the party's side causes Fear or Terror (a Large hireling, a spell)?**
-   Recommended: yes, by the book and as settled in #68; his answer 2 is read as naming who tests on the party's
-   side. If he says no: only the party's side is ever tested, and the Size list keeps hostile sources only.
+1. **At a fight's start code still starts Fear and Terror by itself** (round 1 answer 1 stands), by the book's
+   rules, and the DM is told. The DM calls them outside a fight.
+2. **A creature the party cannot see yet (hidden, in ambush, or in disguise): no warning and no test until it
+   shows itself; then the warning comes first.** A creature whose nature is hidden behind a disguise is held back
+   by the DM (`hold`, below).
+3. **Foes still test when something on the party's side causes Fear or Terror** (a Large hireling, a spell), by
+   the book and as settled in #68. His round 3 answer 2 names who tests on the party's side.
 
 ### Settled by earlier answers (told, not asked)
 
@@ -138,7 +132,7 @@ answer 1: the book's wording, not memory); the rows marked * were corrected or a
   friendly (`npc.js` already reads sides this way). `on <names>` is exactly those tokens, NPCs allowed.
 - `> Do: fear hold, <token>` holds a creature back: code starts nothing from it, at a fight's start or after,
   until the DM starts it by a line (which lifts the hold) or `> Do: fear free, <token>`. For a creature in
-  disguise (asked, question 2).
+  disguise (his follow-up answer 2).
 - A difficulty word or `+/-N reason` sets the Cool Test (default Challenging).
 
 **At a fight's start, and when a creature joins one.** Code makes the system's own list (the Fear
@@ -148,11 +142,11 @@ starts each one. The "Combat started" message gains a part: "Fear 2, Troll: Miri
 test Cool. Terror 2, Giant (Size): Goblin 1 broke (Broken 3), Goblin 2 held."
 
 - The ones tested by a hostile source are the whole of the party's side on the scene, in the tracker or not.
-  A source on the party's side is tested by the hostile tokens in the tracker (asked, question 3).
+  A source on the party's side is tested by the hostile tokens in the tracker (his follow-up answer 3).
 - A neutral token's Size starts nothing (the book says aggressive). The DM starts it by a line if
   it turns on someone.
 - A hidden token starts nothing and is named in nothing the players see. Its Fear or Terror starts when it
-  is shown (its token unhidden), in a fight or under the round counter, the warning first (asked, question 2).
+  is shown (its token unhidden), in a fight or under the round counter, the warning first (his follow-up answer 2).
   A held token starts nothing.
 - A trait wins over Size where both apply and the trait's rating is not lower; else the higher
   rating wins. Terror wins over Fear from the same creature.
@@ -232,10 +226,11 @@ warning line and before the test windows open:
 - A character who spent Resolve to be immune to Psychology (Core p. 171: until the end of the next round):
   skipped for a start, for the side rules and for the -1 SL while it lasts, and named to the DM ("Gundrik is
   immune until the end of round 3 (Resolve)"). When it ends, a creature still facing them is the DM's to
-  start by a line. The mark that says "immune by Resolve" is the Fortune and Resolve reminders build's (its
-  thread: "Remind players to spend Fortune and Resolve"; no brief on main at this writing). Whichever builds
-  second reads the other's; if this one is first, the DM drops the owed test with `> Do: owed drop` after a
-  Resolve spend. That build's notes on a failed Fear or Terror test and on Broken ride on this build's result line.
+  start by a line. The mark that says "immune by Resolve" is made by spend reminders (#99, `spend-reminders.md`)
+  Build 2, which needs this build and comes after it: this build leaves one place where "is this character
+  immune now" is asked, so that build adds its mark there. Until then the DM drops the owed test with
+  `> Do: owed drop` after a Resolve spend. That brief's notes on a failed Fear or Terror test and on Broken ride
+  on this build's result line.
 - A victim who already overcame this kind of creature in this encounter, or is afraid of it now.
   "Kind" is the source's actor, so six goblins of one actor are one Fear at the highest rating, not
   six. An encounter is the fight, or outside one the round counter's run or the scene.
@@ -351,7 +346,7 @@ forced dice:
 20. The sting: heard once in the Gamemaster window at a Terror's start (checked the way the music builds check
     sound: the Claude login's own sound is locked); the music under it is the same track before and after; a
     Fear's start is silent.
-21. A sandbox foe facing a Large friendly token is tested (question 3 as recommended).
+21. A sandbox foe facing a Large friendly token is tested (his follow-up answer 3).
 22. The "Sandbox check" macro is green. Nothing reached the campaign.
 
 Watch list (a real table): a player on their own PC gets the Fear window and the button; the
@@ -367,7 +362,7 @@ sound (Dustin's ear).
 - Size causes Fear only from a hostile token.
 - Fearless is named to the DM, not applied by code.
 
-Round 3 (2026-12-04), told with the three questions:
+Round 3 (2026-12-04), told with the three follow-up questions (no objection):
 
 - The book puts a Psychology Test "at the beginning of the Round" (p. 190). A fight's start is that moment. For
   a creature that joins or is shown mid-round, and outside a fight, the first test is given at once, as the
