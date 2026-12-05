@@ -1,13 +1,13 @@
 # Sandbox log
 
 The test sandbox DM's own record (sandbox/SANDBOX.md). Never canon; the campaign never reads it.
-A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "Tests tried".
+A guided tutorial is running: sandbox/tutorial/TUTORIAL.md says how to run it. Its end puts this file
+back to the sandbox's stocked start, keeping "Tests tried".
 
 ## Now
-- Where: the party's copies are at the Old Toll Inn, a walled roadside inn on a spring morning.
+- A guided tutorial: the players pick their characters, then the story's first map.
 - Date: the sandbox's own (the calendar shows it while a sandbox scene is active).
-- Ticking: a hireling on wages (payday in two days), a debt to Marta Holz, a promise to Udo Brenner,
-  two offstage clocks, the visible threat clock "Sandbox: The river rises".
+- Ticking: nothing but the story's own day (no hireling, no clocks, no accounts).
 
 ## Tests tried
 (none yet on the card)
