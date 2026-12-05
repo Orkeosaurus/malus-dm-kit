@@ -1,0 +1,22 @@
+{
+  "about": "The guided tutorial's start set (brief project-files/briefs/tutorial-adventure.md, sections 1 and 2; spec #101). DM only: it names the story's places. Read by the 'Sandbox setup' macro's tutorial op start and reset (dm-kit/foundry/sandbox.js), deployed beside it to Data/worlds/<world>/dm-helper/sandbox/tutorial/start.json by tools/deploy.ps1. 'maps' are the tutorial's prepared maps, made once in the sandbox (scene flag world.tutorial, world.sandboxFixed 'tutorial-<key>'), quietly and with nobody on them; a reset puts each back as it started. 'first' is the map the party starts on (they arrive at its way in when the DM opens it after the pick). 'journey' is the party's place on the sandbox's travel map at the start, and the pins the party knows then; 'later' are pins the story adds by a Do line. 'date' is the sandbox's date at a start (start.json's form). 'npcCards' and 'handouts' are copied into sandbox/npcs and sandbox/handouts at a start, replacing the stocked start's (sandbox-log.md here replaces the sandbox's, its 'Tests tried' kept). Nothing here is from a book: invented for the tutorial.",
+  "date": { "year": 2512, "month": "Sigmarzeit", "hour": 10, "weekday": "Marktag", "why": "Late spring, mid-morning, on a market day (outline: daylight from mid-morning to dusk, late spring)." },
+  "first": "town",
+  "maps": [
+    { "key": "town", "name": "Hasselbach", "how": "make", "kind": "village", "land": "reikland", "season": "spring", "size": "medium",
+      "dress": [{ "kind": "stall", "at": "the village square", "count": 3 }, { "kind": "barrels", "at": "the village square", "count": 2 }],
+      "says": "A Reikland village on a market morning: the square with its well and a few stalls, lanes to the houses, the road north out of it." },
+    { "key": "house", "name": "The Ferry House", "how": "open", "map": "canal-tavern", "floor": "ground", "time": "day", "season": "spring", "mood": "tavern",
+      "says": "A waterside tavern: the taproom with its long table and bar, the kitchen, small bedrooms, the yard; the way down to the cellar." },
+    { "key": "cellar", "name": "The Ferry House, cellar", "how": "open", "map": "canal-tavern", "floor": "cellar", "darkness": 1, "mood": "cellar or dungeon",
+      "says": "The tavern's cellar under the ground floor: rock walls, barrel racks, crates, the stair up and the door to the water. Total dark: only carried and set lights show it." }
+  ],
+  "journey": {
+    "map": "reikland",
+    "at": [68.0, 44.0],
+    "pins": [{ "name": "Hasselbach", "at": [68.0, 44.0], "visited": true }],
+    "later": [{ "name": "The Ferry House", "at": [70.4, 45.2], "why": "pinned when the party learns where it is (the delivery letter): half a day up the river road from Hasselbach, about 11 miles on the Reikland map's scale" }]
+  },
+  "npcCards": ["greta-maurer", "ruprecht-stamm", "ilse-ackermann", "jochen-pfeil", "dirk"],
+  "handouts": ["delivery-letter"]
+}

@@ -1,0 +1,1500 @@
+{
+ "about": "The guided tutorial's six ready-made characters (brief project-files/briefs/tutorial-adventure.md, section 3; spec #101), each built by the Core Rulebook's own steps (pp. 24-44): characteristics 2d10 + the species' base (rolled here, then rearranged among the ten for +25 XP, p. 33 step 2), 5 Advances among the career level's three Characteristics (p. 35), species skills (3 at +5, 3 at +3) and talents with random ones rolled on the Random Talent table (p. 36), 40 Advances among the career's eight skills, none over 10, and one career talent (p. 36), Fate and Resilience from the species' base and Extra Points (p. 34), class and career trappings and starting money by Status (p. 37). The +25 XP is spent on career skills (p. 48). Every die is recorded. The 'Sandbox setup' macro's tutorial op 'masters' makes the six master sheets from this file (items by exact name from wfrp4e-core.items: 'from'; 'name' when it is renamed; null 'from' is a plain trapping); tools/test/tutorial.test.mjs adds each one up against the book. Generic: no player, PC or campaign name; the names are ours.",
+ "set": "No talent that gives spells or prayers; three of the six without Night Vision; one with Haggle; one with a ranged weapon and its ammunition; a melee weapon each; nobody with a lantern (brief, section 3).",
+ "characters": [
+  {
+   "key": "soldier",
+   "name": "Anke Hartmann",
+   "species": "Human",
+   "subspecies": "reiklander",
+   "gender": "female",
+   "age": 22,
+   "class": "Warriors",
+   "career": "Soldier",
+   "level": "Recruit",
+   "status": "Silver 1",
+   "good": "standing in a fight",
+   "token": "modules/wfrp4e-core/tokens/soldier.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/soldier.webp",
+   "rolls": {
+    "dice": [
+     [
+      1,
+      7
+     ],
+     [
+      10,
+      1
+     ],
+     [
+      1,
+      7
+     ],
+     [
+      8,
+      10
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      9,
+      9
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      9
+     ],
+     [
+      1,
+      7
+     ],
+     [
+      7,
+      7
+     ]
+    ],
+    "how": "Core p. 33, step 2: the ten 2d10 results rearranged among the Characteristics (+25 XP)",
+    "assigned": {
+     "ws": 18,
+     "bs": 8,
+     "s": 14,
+     "t": 18,
+     "i": 8,
+     "ag": 12,
+     "dex": 5,
+     "int": 7,
+     "wp": 11,
+     "fel": 8
+    }
+   },
+   "characteristics": {
+    "ws": 38,
+    "bs": 28,
+    "s": 34,
+    "t": 38,
+    "i": 28,
+    "ag": 32,
+    "dex": 25,
+    "int": 27,
+    "wp": 31,
+    "fel": 28
+   },
+   "advances": {
+    "ws": 2,
+    "t": 2,
+    "wp": 1
+   },
+   "speciesSkills": {
+    "plus5": [
+     "Melee (Basic)",
+     "Cool",
+     "Lore (Reikland)"
+    ],
+    "plus3": [
+     "Gossip",
+     "Animal Care",
+     "Ranged (Bow)"
+    ]
+   },
+   "careerSkills": {
+    "Athletics": 5,
+    "Climb": 3,
+    "Cool": 7,
+    "Dodge": 8,
+    "Endurance": 7,
+    "Language (Battle Tongue)": 0,
+    "Melee (Basic)": 10,
+    "Play (Drum)": 0
+   },
+   "xp": {
+    "total": 25,
+    "spent": 25,
+    "why": "+25 XP for rearranging the rolls (Core p. 33), spent on career skills (costs Core p. 48)",
+    "on": [
+     {
+      "skill": "Dodge",
+      "from": 8,
+      "to": 9,
+      "xp": 15
+     },
+     {
+      "skill": "Athletics",
+      "from": 5,
+      "to": 6,
+      "xp": 10
+     }
+    ]
+   },
+   "skills": {
+    "Animal Care": 3,
+    "Athletics": 6,
+    "Climb": 3,
+    "Cool": 12,
+    "Dodge": 9,
+    "Endurance": 7,
+    "Gossip": 3,
+    "Language (Battle Tongue)": 0,
+    "Lore (Reikland)": 5,
+    "Melee (Basic)": 15,
+    "Play (Drum)": 0,
+    "Ranged (Bow)": 3
+   },
+   "speciesTalents": [
+    "Doomed",
+    "Savvy"
+   ],
+   "randomTalents": [
+    {
+     "roll": 54,
+     "talent": "Orientation"
+    },
+    {
+     "roll": 43,
+     "talent": "Mimic"
+    },
+    {
+     "roll": 30,
+     "talent": "Lightning Reflexes"
+    }
+   ],
+   "careerTalent": "Warrior Born",
+   "talents": [
+    "Doomed",
+    "Savvy",
+    "Orientation",
+    "Mimic",
+    "Lightning Reflexes",
+    "Warrior Born"
+   ],
+   "fate": 3,
+   "resilience": 3,
+   "motivation": "Stand by your mates",
+   "classTrappings": [
+    "Clothing",
+    "Hand Weapon",
+    "Dagger",
+    "Pouch"
+   ],
+   "careerTrappings": [
+    "Dagger",
+    "Leather Breastplate",
+    "Uniform"
+   ],
+   "money": {
+    "silver": 6,
+    "rolls": [
+     6
+    ],
+    "why": "1d10 silver shillings per Standing (Silver 1), Core p. 37"
+   },
+   "items": [
+    {
+     "name": "Clothing",
+     "from": "Clothing",
+     "qty": 1
+    },
+    {
+     "name": "Hand Weapon",
+     "from": "Hand Weapon",
+     "qty": 1
+    },
+    {
+     "name": "Dagger",
+     "from": "Dagger",
+     "qty": 2
+    },
+    {
+     "name": "Pouch",
+     "from": "Pouch",
+     "qty": 1
+    },
+    {
+     "name": "Boiled Leather Breastplate",
+     "from": "Boiled Leather Breastplate",
+     "qty": 1,
+     "why": "the book's 'Leather Breastplate': the Core armour list's Boiled Leather Breastplate"
+    },
+    {
+     "name": "Uniform",
+     "from": "Uniform",
+     "qty": 1
+    },
+    {
+     "name": "Silver Shilling",
+     "from": "Silver Shilling",
+     "qty": 6
+    }
+   ]
+  },
+  {
+   "key": "pedlar",
+   "name": "Otto Lindner",
+   "species": "Human",
+   "subspecies": "reiklander",
+   "gender": "male",
+   "age": 34,
+   "class": "Rangers",
+   "career": "Pedlar",
+   "level": "Vagabond",
+   "status": "Brass 1",
+   "good": "talking, bargaining, getting by on the road",
+   "token": "modules/wfrp4e-core/tokens/pedlar.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/pedlar.webp",
+   "rolls": {
+    "dice": [
+     [
+      2,
+      1
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      6,
+      9
+     ],
+     [
+      10,
+      4
+     ],
+     [
+      9,
+      7
+     ],
+     [
+      2,
+      8
+     ],
+     [
+      7,
+      2
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      1,
+      9
+     ],
+     [
+      6,
+      10
+     ]
+    ],
+    "how": "Core p. 33, step 2: the ten 2d10 results rearranged among the Characteristics (+25 XP)",
+    "assigned": {
+     "ws": 16,
+     "bs": 3,
+     "s": 9,
+     "t": 15,
+     "i": 14,
+     "ag": 10,
+     "dex": 9,
+     "int": 16,
+     "wp": 10,
+     "fel": 20
+    }
+   },
+   "characteristics": {
+    "ws": 36,
+    "bs": 23,
+    "s": 29,
+    "t": 35,
+    "i": 34,
+    "ag": 30,
+    "dex": 29,
+    "int": 36,
+    "wp": 30,
+    "fel": 40
+   },
+   "advances": {
+    "t": 1,
+    "dex": 1,
+    "wp": 3
+   },
+   "speciesSkills": {
+    "plus5": [
+     "Haggle",
+     "Charm",
+     "Gossip"
+    ],
+    "plus3": [
+     "Evaluate",
+     "Animal Care",
+     "Lore (Reikland)"
+    ]
+   },
+   "careerSkills": {
+    "Charm": 5,
+    "Endurance": 5,
+    "Entertain (Storytelling)": 4,
+    "Gossip": 5,
+    "Haggle": 10,
+    "Intuition": 6,
+    "Outdoor Survival": 3,
+    "Stealth (Rural)": 2
+   },
+   "xp": {
+    "total": 25,
+    "spent": 25,
+    "why": "+25 XP for rearranging the rolls (Core p. 33), spent on career skills (costs Core p. 48)",
+    "on": [
+     {
+      "skill": "Intuition",
+      "from": 6,
+      "to": 7,
+      "xp": 15
+     },
+     {
+      "skill": "Stealth (Rural)",
+      "from": 2,
+      "to": 3,
+      "xp": 10
+     }
+    ]
+   },
+   "skills": {
+    "Animal Care": 3,
+    "Charm": 10,
+    "Endurance": 5,
+    "Entertain (Storytelling)": 4,
+    "Evaluate": 3,
+    "Gossip": 10,
+    "Haggle": 15,
+    "Intuition": 7,
+    "Lore (Reikland)": 3,
+    "Outdoor Survival": 3,
+    "Stealth (Rural)": 3
+   },
+   "speciesTalents": [
+    "Doomed",
+    "Suave"
+   ],
+   "randomTalents": [
+    {
+     "roll": 68,
+     "talent": "Resistance (any one)"
+    },
+    {
+     "roll": 79,
+     "talent": "Strong Legs"
+    },
+    {
+     "roll": 86,
+     "talent": "Suave",
+     "rerolled": "already had it (Core p. 36: you may reroll)"
+    },
+    {
+     "roll": 98,
+     "talent": "Warrior Born"
+    }
+   ],
+   "careerTalent": "Rover",
+   "talents": [
+    "Doomed",
+    "Suave",
+    "Resistance (Disease)",
+    "Strong Legs",
+    "Warrior Born",
+    "Rover"
+   ],
+   "fate": 4,
+   "resilience": 2,
+   "motivation": "One more good deal",
+   "classTrappings": [
+    "Cloak",
+    "Clothing",
+    "Dagger",
+    "Pouch",
+    "Backpack",
+    "Tinderbox",
+    "Blanket",
+    "Rations (1 day)"
+   ],
+   "careerTrappings": [
+    "Backpack",
+    "Bedroll",
+    "Goods worth 2d10 Brass",
+    "Tent"
+   ],
+   "money": {
+    "brass": 17,
+    "rolls": [
+     9,
+     8
+    ],
+    "why": "2d10 brass pennies per Standing (Brass 1), Core p. 37"
+   },
+   "items": [
+    {
+     "name": "Cloak",
+     "from": "Cloak",
+     "qty": 1
+    },
+    {
+     "name": "Clothing",
+     "from": "Clothing",
+     "qty": 1
+    },
+    {
+     "name": "Dagger",
+     "from": "Dagger",
+     "qty": 1
+    },
+    {
+     "name": "Pouch",
+     "from": "Pouch",
+     "qty": 1
+    },
+    {
+     "name": "Backpack",
+     "from": "Backpack",
+     "qty": 2
+    },
+    {
+     "name": "Tinderbox",
+     "from": "Tinderbox",
+     "qty": 1
+    },
+    {
+     "name": "Blanket",
+     "from": "Blanket",
+     "qty": 1
+    },
+    {
+     "name": "Rations, 1 day",
+     "from": "Rations, 1 day",
+     "qty": 1
+    },
+    {
+     "name": "Bedroll",
+     "from": "Bedroll",
+     "qty": 1
+    },
+    {
+     "name": "Pedlar's goods",
+     "from": null,
+     "qty": 1,
+     "worth": "6 brass pennies",
+     "rolls": [
+      4,
+      2
+     ],
+     "why": "Goods worth 2d10 Brass (Core, Vagabond): a pack of pins, ribbons, needles and tin trinkets; no compendium entry, made as a plain trapping"
+    },
+    {
+     "name": "Tent",
+     "from": "Tent",
+     "qty": 1
+    },
+    {
+     "name": "Brass Penny",
+     "from": "Brass Penny",
+     "qty": 17
+    }
+   ]
+  },
+  {
+   "key": "physician",
+   "name": "Lena Brauer",
+   "species": "Human",
+   "subspecies": "reiklander",
+   "gender": "female",
+   "age": 24,
+   "class": "Academics",
+   "career": "Physician",
+   "level": "Physician's Apprentice",
+   "status": "Brass 4",
+   "good": "mending wounds, keeping a cool head",
+   "token": "modules/wfrp4e-core/tokens/physician.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/physician.webp",
+   "rolls": {
+    "dice": [
+     [
+      1,
+      6
+     ],
+     [
+      8,
+      7
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      9,
+      2
+     ],
+     [
+      10,
+      6
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      7,
+      10
+     ],
+     [
+      10,
+      5
+     ],
+     [
+      8,
+      4
+     ]
+    ],
+    "how": "Core p. 33, step 2: the ten 2d10 results rearranged among the Characteristics (+25 XP)",
+    "assigned": {
+     "ws": 7,
+     "bs": 5,
+     "s": 5,
+     "t": 8,
+     "i": 15,
+     "ag": 12,
+     "dex": 16,
+     "int": 17,
+     "wp": 15,
+     "fel": 11
+    }
+   },
+   "characteristics": {
+    "ws": 27,
+    "bs": 25,
+    "s": 25,
+    "t": 28,
+    "i": 35,
+    "ag": 32,
+    "dex": 36,
+    "int": 37,
+    "wp": 35,
+    "fel": 31
+   },
+   "advances": {
+    "dex": 2,
+    "int": 2,
+    "wp": 1
+   },
+   "speciesSkills": {
+    "plus5": [
+     "Cool",
+     "Evaluate",
+     "Gossip"
+    ],
+    "plus3": [
+     "Charm",
+     "Haggle",
+     "Leadership"
+    ]
+   },
+   "careerSkills": {
+    "Bribery": 0,
+    "Cool": 6,
+    "Drive": 2,
+    "Endurance": 5,
+    "Gossip": 2,
+    "Heal": 10,
+    "Perception": 10,
+    "Sleight of Hand": 5
+   },
+   "xp": {
+    "total": 25,
+    "spent": 20,
+    "why": "+25 XP for rearranging the rolls (Core p. 33), spent on career skills (costs Core p. 48)",
+    "on": [
+     {
+      "skill": "Sleight of Hand",
+      "from": 5,
+      "to": 6,
+      "xp": 10
+     },
+     {
+      "skill": "Endurance",
+      "from": 5,
+      "to": 6,
+      "xp": 10
+     }
+    ]
+   },
+   "skills": {
+    "Bribery": 0,
+    "Charm": 3,
+    "Cool": 11,
+    "Drive": 2,
+    "Endurance": 6,
+    "Evaluate": 5,
+    "Gossip": 7,
+    "Haggle": 3,
+    "Heal": 10,
+    "Leadership": 3,
+    "Perception": 10,
+    "Sleight of Hand": 6
+   },
+   "speciesTalents": [
+    "Doomed",
+    "Savvy"
+   ],
+   "randomTalents": [
+    {
+     "roll": 31,
+     "talent": "Lightning Reflexes"
+    },
+    {
+     "roll": 89,
+     "talent": "Super Numerate"
+    },
+    {
+     "roll": 60,
+     "talent": "Pure Soul"
+    }
+   ],
+   "careerTalent": "Read/Write",
+   "talents": [
+    "Doomed",
+    "Savvy",
+    "Lightning Reflexes",
+    "Super Numerate",
+    "Pure Soul",
+    "Read/Write"
+   ],
+   "fate": 3,
+   "resilience": 3,
+   "motivation": "Nobody dies on my watch",
+   "classTrappings": [
+    "Clothing",
+    "Dagger",
+    "Pouch",
+    "Sling Bag",
+    "Writing Kit",
+    "Parchment (1d10 sheets)"
+   ],
+   "careerTrappings": [
+    "Bandages",
+    "Healing Draught"
+   ],
+   "money": {
+    "brass": 43,
+    "rolls": [
+     3,
+     9,
+     8,
+     4,
+     2,
+     10,
+     3,
+     4
+    ],
+    "why": "2d10 brass pennies per Standing (Brass 4), Core p. 37"
+   },
+   "items": [
+    {
+     "name": "Clothing",
+     "from": "Clothing",
+     "qty": 1
+    },
+    {
+     "name": "Dagger",
+     "from": "Dagger",
+     "qty": 1
+    },
+    {
+     "name": "Pouch",
+     "from": "Pouch",
+     "qty": 1
+    },
+    {
+     "name": "Sling Bag",
+     "from": "Sling Bag",
+     "qty": 1
+    },
+    {
+     "name": "Writing Kit",
+     "from": "Writing Kit",
+     "qty": 1
+    },
+    {
+     "name": "Parchment/sheet",
+     "from": "Parchment/sheet",
+     "qty": 6
+    },
+    {
+     "name": "Bandage",
+     "from": "Bandage",
+     "qty": 2
+    },
+    {
+     "name": "Healing Draught",
+     "from": "Healing Draught",
+     "qty": 1
+    },
+    {
+     "name": "Brass Penny",
+     "from": "Brass Penny",
+     "qty": 43
+    }
+   ]
+  },
+  {
+   "key": "thief",
+   "name": "Tilly Underhay",
+   "species": "Halfling",
+   "subspecies": null,
+   "gender": "female",
+   "age": 31,
+   "class": "Rogues",
+   "career": "Thief",
+   "level": "Prowler",
+   "status": "Brass 1",
+   "good": "sneaking, climbing, doors that should stay shut",
+   "token": "modules/wfrp4e-core/tokens/thief.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/thief.webp",
+   "rolls": {
+    "dice": [
+     [
+      7,
+      4
+     ],
+     [
+      10,
+      1
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      5,
+      2
+     ],
+     [
+      1,
+      9
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      10,
+      9
+     ],
+     [
+      9,
+      3
+     ],
+     [
+      3,
+      7
+     ]
+    ],
+    "how": "Core p. 33, step 2: the ten 2d10 results rearranged among the Characteristics (+25 XP)",
+    "assigned": {
+     "ws": 11,
+     "bs": 10,
+     "s": 6,
+     "t": 7,
+     "i": 12,
+     "ag": 19,
+     "dex": 12,
+     "int": 6,
+     "wp": 11,
+     "fel": 10
+    }
+   },
+   "characteristics": {
+    "ws": 21,
+    "bs": 40,
+    "s": 16,
+    "t": 27,
+    "i": 32,
+    "ag": 39,
+    "dex": 42,
+    "int": 26,
+    "wp": 41,
+    "fel": 40
+   },
+   "advances": {
+    "i": 1,
+    "ag": 3,
+    "wp": 1
+   },
+   "speciesSkills": {
+    "plus5": [
+     "Perception",
+     "Sleight of Hand",
+     "Charm"
+    ],
+    "plus3": [
+     "Haggle",
+     "Intuition",
+     "Gamble"
+    ]
+   },
+   "careerSkills": {
+    "Athletics": 5,
+    "Climb": 8,
+    "Cool": 3,
+    "Dodge": 6,
+    "Endurance": 2,
+    "Intuition": 3,
+    "Perception": 5,
+    "Stealth (Urban)": 8
+   },
+   "xp": {
+    "total": 25,
+    "spent": 20,
+    "why": "+25 XP for rearranging the rolls (Core p. 33), spent on career skills (costs Core p. 48)",
+    "on": [
+     {
+      "skill": "Endurance",
+      "from": 2,
+      "to": 3,
+      "xp": 10
+     },
+     {
+      "skill": "Cool",
+      "from": 3,
+      "to": 4,
+      "xp": 10
+     }
+    ]
+   },
+   "skills": {
+    "Athletics": 5,
+    "Charm": 5,
+    "Climb": 8,
+    "Cool": 4,
+    "Dodge": 6,
+    "Endurance": 3,
+    "Gamble": 3,
+    "Haggle": 3,
+    "Intuition": 6,
+    "Perception": 10,
+    "Sleight of Hand": 5,
+    "Stealth (Urban)": 8
+   },
+   "speciesTalents": [
+    "Acute Sense (Taste)",
+    "Night Vision",
+    "Resistance (Chaos)",
+    "Small"
+   ],
+   "randomTalents": [
+    {
+     "roll": 52,
+     "talent": "Noble Blood"
+    },
+    {
+     "roll": 40,
+     "talent": "Marksman"
+    }
+   ],
+   "careerTalent": "Alley Cat",
+   "talents": [
+    "Acute Sense (Taste)",
+    "Night Vision",
+    "Resistance (Chaos)",
+    "Small",
+    "Noble Blood",
+    "Marksman",
+    "Alley Cat"
+   ],
+   "fate": 2,
+   "resilience": 3,
+   "motivation": "Never go hungry again",
+   "classTrappings": [
+    "Clothing",
+    "Dagger",
+    "Pouch",
+    "Sling Bag",
+    "Candle",
+    "Candle",
+    "Matches (1d10)",
+    "Hood"
+   ],
+   "careerTrappings": [
+    "Crowbar",
+    "Leather Jerkin",
+    "Sack"
+   ],
+   "money": {
+    "brass": 8,
+    "rolls": [
+     4,
+     4
+    ],
+    "why": "2d10 brass pennies per Standing (Brass 1), Core p. 37"
+   },
+   "items": [
+    {
+     "name": "Clothing",
+     "from": "Clothing",
+     "qty": 1
+    },
+    {
+     "name": "Dagger",
+     "from": "Dagger",
+     "qty": 1
+    },
+    {
+     "name": "Pouch",
+     "from": "Pouch",
+     "qty": 1
+    },
+    {
+     "name": "Sling Bag",
+     "from": "Sling Bag",
+     "qty": 1
+    },
+    {
+     "name": "Candle",
+     "from": "Candle",
+     "qty": 2
+    },
+    {
+     "name": "Match",
+     "from": "Match",
+     "qty": 7
+    },
+    {
+     "name": "Hood",
+     "from": "Hood",
+     "qty": 1
+    },
+    {
+     "name": "Crowbar",
+     "from": "Crowbar",
+     "qty": 1
+    },
+    {
+     "name": "Leather Jerkin",
+     "from": "Leather Jerkin",
+     "qty": 1
+    },
+    {
+     "name": "Sack",
+     "from": "Sack",
+     "qty": 1
+    },
+    {
+     "name": "Brass Penny",
+     "from": "Brass Penny",
+     "qty": 8
+    }
+   ]
+  },
+  {
+   "key": "miner",
+   "name": "Dorri Skaldisson",
+   "species": "Dwarf",
+   "subspecies": null,
+   "gender": "male",
+   "age": 58,
+   "class": "Peasants",
+   "career": "Miner",
+   "level": "Prospector",
+   "status": "Brass 2",
+   "good": "the dark, hard ground, not giving up",
+   "token": "modules/wfrp4e-core/tokens/miner.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/miner.webp",
+   "rolls": {
+    "dice": [
+     [
+      9,
+      8
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      10,
+      2
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      8,
+      5
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      4,
+      7
+     ],
+     [
+      7,
+      5
+     ],
+     [
+      6,
+      2
+     ],
+     [
+      5,
+      4
+     ]
+    ],
+    "how": "Core p. 33, step 2: the ten 2d10 results rearranged among the Characteristics (+25 XP)",
+    "assigned": {
+     "ws": 17,
+     "bs": 8,
+     "s": 12,
+     "t": 13,
+     "i": 11,
+     "ag": 8,
+     "dex": 9,
+     "int": 7,
+     "wp": 12,
+     "fel": 2
+    }
+   },
+   "characteristics": {
+    "ws": 47,
+    "bs": 28,
+    "s": 32,
+    "t": 43,
+    "i": 31,
+    "ag": 18,
+    "dex": 39,
+    "int": 27,
+    "wp": 52,
+    "fel": 12
+   },
+   "advances": {
+    "s": 2,
+    "t": 2,
+    "wp": 1
+   },
+   "speciesSkills": {
+    "plus5": [
+     "Endurance",
+     "Cool",
+     "Melee (Basic)"
+    ],
+    "plus3": [
+     "Lore (Geology)",
+     "Consume Alcohol",
+     "Evaluate"
+    ]
+   },
+   "careerSkills": {
+    "Cool": 4,
+    "Endurance": 6,
+    "Intuition": 4,
+    "Lore (Local)": 0,
+    "Melee (Two-Handed)": 8,
+    "Outdoor Survival": 5,
+    "Perception": 8,
+    "Swim": 5
+   },
+   "xp": {
+    "total": 25,
+    "spent": 25,
+    "why": "+25 XP for rearranging the rolls (Core p. 33), spent on career skills (costs Core p. 48)",
+    "on": [
+     {
+      "skill": "Melee (Two-Handed)",
+      "from": 8,
+      "to": 9,
+      "xp": 15
+     },
+     {
+      "skill": "Intuition",
+      "from": 4,
+      "to": 5,
+      "xp": 10
+     }
+    ]
+   },
+   "skills": {
+    "Consume Alcohol": 3,
+    "Cool": 9,
+    "Endurance": 11,
+    "Evaluate": 3,
+    "Intuition": 5,
+    "Lore (Geology)": 3,
+    "Lore (Local)": 0,
+    "Melee (Basic)": 5,
+    "Melee (Two-Handed)": 9,
+    "Outdoor Survival": 5,
+    "Perception": 8,
+    "Swim": 5
+   },
+   "speciesTalents": [
+    "Magic Resistance",
+    "Night Vision",
+    "Relentless",
+    "Resolute",
+    "Sturdy"
+   ],
+   "randomTalents": [],
+   "careerTalent": "Tenacious",
+   "talents": [
+    "Magic Resistance",
+    "Night Vision",
+    "Relentless",
+    "Resolute",
+    "Sturdy",
+    "Tenacious"
+   ],
+   "fate": 1,
+   "resilience": 3,
+   "motivation": "Finish what I start",
+   "classTrappings": [
+    "Cloak",
+    "Clothing",
+    "Dagger",
+    "Pouch",
+    "Sling Bag",
+    "Rations (1 day)"
+   ],
+   "careerTrappings": [
+    "Charcoal Stick",
+    "Crude Map",
+    "Pan",
+    "Spade"
+   ],
+   "money": {
+    "brass": 18,
+    "rolls": [
+     7,
+     7,
+     3,
+     1
+    ],
+    "why": "2d10 brass pennies per Standing (Brass 2), Core p. 37"
+   },
+   "items": [
+    {
+     "name": "Cloak",
+     "from": "Cloak",
+     "qty": 1
+    },
+    {
+     "name": "Clothing",
+     "from": "Clothing",
+     "qty": 1
+    },
+    {
+     "name": "Dagger",
+     "from": "Dagger",
+     "qty": 1
+    },
+    {
+     "name": "Pouch",
+     "from": "Pouch",
+     "qty": 1
+    },
+    {
+     "name": "Sling Bag",
+     "from": "Sling Bag",
+     "qty": 1
+    },
+    {
+     "name": "Rations, 1 day",
+     "from": "Rations, 1 day",
+     "qty": 1
+    },
+    {
+     "name": "Charcoal stick",
+     "from": "Charcoal stick",
+     "qty": 1
+    },
+    {
+     "name": "Crude map",
+     "from": "Map",
+     "qty": 1
+    },
+    {
+     "name": "Pan",
+     "from": "Pan",
+     "qty": 1
+    },
+    {
+     "name": "Spade",
+     "from": "Spade",
+     "qty": 1
+    },
+    {
+     "name": "Brass Penny",
+     "from": "Brass Penny",
+     "qty": 18
+    }
+   ]
+  },
+  {
+   "key": "hunter",
+   "name": "Faelan",
+   "species": "Wood Elf",
+   "subspecies": null,
+   "gender": "male",
+   "age": 96,
+   "class": "Peasants",
+   "career": "Hunter",
+   "level": "Trapper",
+   "status": "Brass 2",
+   "good": "sharp eyes, the wilds, a sling",
+   "token": "modules/wfrp4e-core/tokens/hunter.webp",
+   "portrait": "modules/wfrp4e-core/tokens/popout/hunter.webp",
+   "rolls": {
+    "dice": [
+     [
+      1,
+      4
+     ],
+     [
+      2,
+      9
+     ],
+     [
+      10,
+      2
+     ],
+     [
+      8,
+      2
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      6,
+      2
+     ],
+     [
+      10,
+      4
+     ],
+     [
+      8,
+      1
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      8,
+      2
+     ]
+    ],
+    "how": "Core p. 33, step 2: the ten 2d10 results rearranged among the Characteristics (+25 XP)",
+    "assigned": {
+     "ws": 11,
+     "bs": 16,
+     "s": 10,
+     "t": 10,
+     "i": 12,
+     "ag": 14,
+     "dex": 12,
+     "int": 8,
+     "wp": 9,
+     "fel": 5
+    }
+   },
+   "characteristics": {
+    "ws": 41,
+    "bs": 46,
+    "s": 30,
+    "t": 30,
+    "i": 52,
+    "ag": 44,
+    "dex": 42,
+    "int": 38,
+    "wp": 39,
+    "fel": 25
+   },
+   "advances": {
+    "s": 1,
+    "t": 1,
+    "dex": 3
+   },
+   "speciesSkills": {
+    "plus5": [
+     "Perception",
+     "Outdoor Survival",
+     "Stealth (Rural)"
+    ],
+    "plus3": [
+     "Athletics",
+     "Climb",
+     "Track"
+    ]
+   },
+   "careerSkills": {
+    "Charm Animal": 3,
+    "Climb": 4,
+    "Endurance": 4,
+    "Lore (Beasts)": 3,
+    "Outdoor Survival": 5,
+    "Perception": 8,
+    "Ranged (Sling)": 10,
+    "Set Trap": 3
+   },
+   "xp": {
+    "total": 25,
+    "spent": 25,
+    "why": "+25 XP for rearranging the rolls (Core p. 33), spent on career skills (costs Core p. 48)",
+    "on": [
+     {
+      "skill": "Climb",
+      "from": 7,
+      "to": 8,
+      "xp": 15
+     },
+     {
+      "skill": "Endurance",
+      "from": 4,
+      "to": 5,
+      "xp": 10
+     }
+    ]
+   },
+   "skills": {
+    "Athletics": 3,
+    "Charm Animal": 3,
+    "Climb": 8,
+    "Endurance": 5,
+    "Lore (Beasts)": 3,
+    "Outdoor Survival": 10,
+    "Perception": 13,
+    "Ranged (Sling)": 10,
+    "Set Trap": 3,
+    "Stealth (Rural)": 5,
+    "Track": 3
+   },
+   "speciesTalents": [
+    "Acute Sense (Sight)",
+    "Hardy",
+    "Night Vision",
+    "Read/Write",
+    "Rover"
+   ],
+   "randomTalents": [],
+   "careerTalent": "Strider (Woodlands)",
+   "talents": [
+    "Acute Sense (Sight)",
+    "Hardy",
+    "Night Vision",
+    "Read/Write",
+    "Rover",
+    "Strider (Woodlands)"
+   ],
+   "fate": 1,
+   "resilience": 1,
+   "motivation": "Keep the old ways",
+   "classTrappings": [
+    "Cloak",
+    "Clothing",
+    "Dagger",
+    "Pouch",
+    "Sling Bag",
+    "Rations (1 day)"
+   ],
+   "careerTrappings": [
+    "Selection of Animal Traps",
+    "Hand Weapon",
+    "Sling with 10 Stone Bullets",
+    "Sturdy Boots and Cloak"
+   ],
+   "money": {
+    "brass": 18,
+    "rolls": [
+     5,
+     1,
+     6,
+     6
+    ],
+    "why": "2d10 brass pennies per Standing (Brass 2), Core p. 37"
+   },
+   "items": [
+    {
+     "name": "Cloak",
+     "from": "Cloak",
+     "qty": 2
+    },
+    {
+     "name": "Clothing",
+     "from": "Clothing",
+     "qty": 1
+    },
+    {
+     "name": "Dagger",
+     "from": "Dagger",
+     "qty": 1
+    },
+    {
+     "name": "Pouch",
+     "from": "Pouch",
+     "qty": 1
+    },
+    {
+     "name": "Sling Bag",
+     "from": "Sling Bag",
+     "qty": 1
+    },
+    {
+     "name": "Rations, 1 day",
+     "from": "Rations, 1 day",
+     "qty": 1
+    },
+    {
+     "name": "Animal Trap",
+     "from": "Animal Trap",
+     "qty": 3
+    },
+    {
+     "name": "Hand Weapon",
+     "from": "Hand Weapon",
+     "qty": 1
+    },
+    {
+     "name": "Sling",
+     "from": "Sling",
+     "qty": 1
+    },
+    {
+     "name": "Stone Bullet",
+     "from": "Stone Bullet",
+     "qty": 10
+    },
+    {
+     "name": "Boots",
+     "from": "Boots",
+     "qty": 1
+    },
+    {
+     "name": "Brass Penny",
+     "from": "Brass Penny",
+     "qty": 18
+    }
+   ]
+  }
+ ]
+}
