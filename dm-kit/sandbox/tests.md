@@ -388,6 +388,12 @@ Never mention the scribe to players.
 ## rules-clerk
 Set up: the player uses the Rules button or `/rules <question>`. Check: a private answer; you are not told.
 
+## tutorial
+Set up: none by you. The host starts it with "Start tutorial" on the DM's strip (or `SS {action: "tutorial", op:
+"start"}` on the host's word); then `sandbox/tutorial/TUTORIAL.md` runs the table, and test orders wait until it ends.
+Check: the Tips box beside each player's chat shows a tip the first time its thing happens for them (host tips only in
+the Gamemaster window); "End tutorial" (or `op: "end"`) puts the report in Journal > Sandbox > "Tutorial reports".
+
 ## ooc
 Set up: a player asks the DM something in Foundry's chat. Check: your `> (OOC)` answer appears in chat
 as "The DM (Sandbox)".

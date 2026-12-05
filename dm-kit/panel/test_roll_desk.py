@@ -267,6 +267,14 @@ class TestTelling(unittest.TestCase):
         self.assertIn("each complete as given", p)
         self.assertIn("how things look to them", p)
 
+    def test_a_tutorial_telling_carries_the_lesson_line(self):   # issue #101 Build 2
+        one = [{"name": "Miri", "text": "Miri rolled Perception: 20 against 45, +2 SL, Success.", "lines": [("Pass", "boots")]}]
+        line = RD.TUTORIAL_LINE.format(lessons="test: A test (Miri)")
+        p = RD.tell_prompt("> Test for Miri: Perception", one, tutorial=line)
+        self.assertIn("Lessons not yet explained: test: A test (Miri)", p)
+        self.assertNotIn("Tutorial running", RD.tell_prompt("> Test for Miri: Perception", one))
+        self.assertEqual(RD.read_answer("Boots on the stair. What now, Miri?\n\n> A test: roll under your number.", ["Miri"])[0], "tell")
+
     def test_the_prompt_says_open_or_private_and_several(self):
         one = [{"name": "Miri", "text": "Miri rolled Perception: 20 against 45, +2 SL, Success.", "lines": [("Pass", "boots")]}]
         two = one + [{"name": "Lambert", "text": "Lambert rolled Perception: 80 against 35, -4 SL, Failure.",

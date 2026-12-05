@@ -15,6 +15,7 @@ import "./disease-start.js";   // a disease with "Instant" incubation takes hold
 import { registerFightSettings } from "./fight.js";   // fights by code: its on/off setting is made at init
 import { registerEffectSettings } from "./effects.js";   // fight effects on the map: its switches are made at init
 import { registerChatSettings } from "./chat-lines.js";   // "Play through": Foundry's chat or the old panel (#25 Build 2)
+import { registerTipsSettings } from "./tips.js";   // the tutorial's Tips box (#101 Build 2): its setting, and its chat hook first
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
 let lastId = null;
@@ -24,7 +25,7 @@ globalThis.MalusNarrator = { lastPlayed: null };
 // while the GM login stays open: the GM window keeps running the table but stays quiet, so the
 // voice is heard once. Who that is comes from Foundry (party.js), not from a name in the code.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
-Hooks.once("init", () => { registerPartySettings(); registerFightSettings(); registerEffectSettings(); registerChatSettings(); });
+Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerFightSettings(); registerEffectSettings(); registerChatSettings(); });
 
 async function readFeed() {
   try {
@@ -92,6 +93,8 @@ Hooks.once("ready", async () => {
   try { (await import("./view.js")).initView(); } catch (e) { console.error("Malus DM | in view failed to load", e); }
   try { (await import("./look.js")).initLook(); } catch (e) { console.error("Malus DM | /look failed to load", e); }
   try { (await import("./gm-screen.js")).initGmScreen(); } catch (e) { console.error("Malus DM | GM screen beside the map failed to load", e); }
+  // the guided tutorial's Tips box, under the GM screen (issue #101 Build 2)
+  try { (await import("./tips.js")).initTips(); } catch (e) { console.error("Malus DM | the tutorial's tips failed to load", e); }
   try { (await import("./npc.js")).initNPC(); } catch (e) { console.error("Malus DM | NPC state and movement failed to load", e); }
   // NPC routines (#24 Build 2): follow, a beat, a timed step, walked on the table GM's window
   try { (await import("./routines.js")).initRoutines(); } catch (e) { console.error("Malus DM | NPC routines failed to load", e); }

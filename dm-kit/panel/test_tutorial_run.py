@@ -160,5 +160,38 @@ class Report(unittest.TestCase):
         self.assertEqual(R.reset(r, T, 100.0, claims=False)["claims"], {})
 
 
+
+class Build2(unittest.TestCase):
+    """The desks' lesson line and the report's journal page (issue #101 Build 2)."""
+    def test_the_desk_line_lists_the_player_lessons_due_and_owed(self):
+        r = run()
+        R.mark_beat(r, T, "town", 0)
+        R.mark_lesson(r, T, "talk", "Sable", 1)
+        line = R.desk_line(r, T, "[lessons: {lessons}]")
+        self.assertIn("talk", line)
+        self.assertIn("Dustin, Riki", line)
+        self.assertNotIn("Sable", line)
+        self.assertIn("opposed", line)
+        self.assertNotIn("host-steer", line)                    # a desk never teaches the host
+        self.assertNotIn("dark", line)                          # not due before the cellar
+        for lid in ("welcome", "opposed"):
+            R.mark_lesson(r, T, lid, None, 2)
+        for who in ("Dustin", "Riki"):
+            R.mark_lesson(r, T, "talk", who, 3)
+        self.assertEqual(R.desk_line(r, T, "[lessons: {lessons}]"), "")
+
+    def test_the_report_page_carries_the_report_with_no_markup_from_names(self):
+        r = run()
+        R.claim(r, "<b>x</b>", "Lena Brauer")
+        R.mark_seen(r, T, "talk", "Sable", 9 * M)
+        R.mark_lesson(r, T, "talk", "Sable", 10 * M)
+        page = R.report_html(R.report(r, T, 20 * M))
+        self.assertIn("<h2>Tutorial report</h2>", page)
+        self.assertIn("talk", page)
+        self.assertIn("never came up", page)
+        self.assertIn("&lt;b&gt;x&lt;/b&gt;", page)
+        self.assertNotIn("<b>x</b>", page)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -227,3 +227,47 @@ def report_text(rep):
     if rep["must_untaught"]:
         out.append("Must lessons not fully taught: " + ", ".join(rep["must_untaught"]))
     return "\n".join(out)
+
+
+def desk_line(run, T, template):
+    """The fight desk's or the roll desk's one line while a tutorial runs (Build 2): the player lessons due and not yet
+    explained, in the desk's own template ({lessons}); "" when none is owed."""
+    told = []
+    for lid, owed in untaught(run, T):
+        les = _lesson(T, lid)
+        told.append(f"{lid}: {les.get('teaches', lid)} (" + ("the table" if les.get("per") != "player" else ", ".join(owed)) + ")")
+    return template.format(lessons="; ".join(told)) if told else ""
+
+
+def _h(s):
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def report_html(rep, title="Tutorial report"):
+    """The report as a journal page for the host (Journal > Sandbox): the same facts as report_text, no story names."""
+    out = [f"<h2>{_h(title)}</h2>",
+           f"<p>{rep['minutes']} real minutes of {rep['plan']} planned; {rep['turns']} DM turns.</p>"]
+    if rep.get("claims"):
+        out.append("<p>Who played whom: " + _h(", ".join(f"{u}: {a}" for u, a in sorted(rep["claims"].items()))) + "</p>")
+    out.append("<h3>Beats</h3><table><tr><th>Beat</th><th>Minutes</th><th>Planned</th></tr>"
+               + "".join(f"<tr><td>{_h(b['id'])}</td><td>{'-' if b['minutes'] is None else b['minutes']}</td>"
+                         f"<td>{b['planned']}</td></tr>" for b in rep["beats"]) + "</table>")
+    rows = []
+    for l in rep["lessons"]:
+        if l["never_came_up"]:
+            told, state = "", "never came up"
+        else:
+            told = ", ".join(t["who"] + ("" if t["turns_later"] is None else f" ({t['turns_later']} turns after)")
+                             for t in l["taught"]) or "nobody"
+            state = ("not told to " + ", ".join(l["not_taught"])) if l["not_taught"] else "done"
+        rows.append(f"<tr><td>{_h(l['id'])}{' (host)' if l['track'] == 'host' else ''}{' *' if l['must'] else ''}</td>"
+                    f"<td>{_h(', '.join(l['seen']) or '-')}</td><td>{_h(told or '-')}</td><td>{_h(state)}</td></tr>")
+    out.append("<h3>Lessons</h3><p>* a lesson the tutorial must teach. Seen: the tip showed (code saw its moment). "
+               "Told: the DM explained it.</p><table><tr><th>Lesson</th><th>Seen by</th><th>Told to</th><th>State</th></tr>"
+               + "".join(rows) + "</table>")
+    if rep["deaths"]:
+        out.append("<h3>Deaths</h3><p>" + _h("; ".join(f"{d['actor']} ({d['user']}) at minute {d['minute']}"
+                                                         for d in rep["deaths"])) + "</p>")
+    if rep["must_untaught"]:
+        out.append("<p><b>Must lessons not fully taught:</b> " + _h(", ".join(rep["must_untaught"])) + "</p>")
+    return "\n".join(out)

@@ -42,6 +42,10 @@ GUIDE = os.path.join(DM_DIR, "CLAUDE.md")
 LOG = os.path.join(HERE, "logs", "roll-desk.log")
 MODEL = TH.MODEL
 MODES = ("tutorial", "campaign")
+# the guided tutorial (issue #101 Build 2): the one line a telling carries while a tutorial runs (tutorial_run.desk_line)
+TUTORIAL_LINE = ("[Tutorial running. Lessons not yet explained: {lessons}. If this result is the first time one of them comes up "
+                 "(a first test, a failed roll and Fortune, an opposed test), add one plain out-of-character sentence on a `> ` line "
+                 "naming the rule; the tips box on each screen says the rest. One at most, never one not listed.]")
 # what the panel sends with a roll besides its text (malus-narrator/offers.js rollFields; brief section 2)
 FIELDS = ("src", "actor", "skill", "sl", "success", "critical", "fumble", "reroll", "roll", "target", "offer")
 SWITCHES = ("rolls", "nudges", "watches")   # one switch per job and mode (decision 7); Build 2 adds the last two
@@ -502,7 +506,7 @@ def and_list(xs):
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1] if xs else ""
 
 
-def tell_prompt(test_line, rolls, exchanges="", digest="", views=(), reroll=False, silent=(), before=()):
+def tell_prompt(test_line, rolls, exchanges="", digest="", views=(), reroll=False, silent=(), before=(), tutorial=""):
     """One telling's prompt. rolls: [{"name": the roller as the line says, "text": the result line, "lines": [(label,
     text)] code picked}]; silent: the PCs the test named who did not roll; before: those whose result was told before
     (a reroll, a late roller). Nothing else of the brief, the DM's records or cards goes in."""
@@ -510,6 +514,8 @@ def tell_prompt(test_line, rolls, exchanges="", digest="", views=(), reroll=Fals
     names = [r["name"] for r in rolls]
     parts = ["[Roll desk. Nobody typed this. Tell the table these results now, in the DM's voice, from the DM's own "
              "lines below and nothing else.]"]
+    if tutorial:                                # the guided tutorial's line (issue #101 Build 2), from the bridge
+        parts.append(tutorial)
     if test_line:
         parts.append(f"The test the DM called: {test_line}")
     for r in rolls:

@@ -31,8 +31,8 @@
       "from": "dm-kit/sandbox/tutorial",
       "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\dm-helper\\sandbox\\tutorial",
       "make": true,
-      "files": ["tutorial.json", "characters.json", "start.json"],
-      "why": "The guided tutorial (issue #101): its lessons, its six ready-made characters and its start set, read by the Sandbox setup macro's tutorial action (dm-helper/sandbox.js). The story notes, cards and papers stay in the DM kit (the bridge copies the cards and papers into the sandbox at a start)."
+      "files": ["tutorial.json", "characters.json", "start.json", "tips.json"],
+      "why": "The guided tutorial (issue #101): its lessons, its six ready-made characters and its start set, read by the Sandbox setup macro's tutorial action (dm-helper/sandbox.js); its tips (Build 2), read by the Tips box (malus-narrator/tips.js) in every window. The story notes, cards and papers stay in the DM kit (the bridge copies the cards and papers into the sandbox at a start)."
     },
     {
       "from": "foundry-assets/malus-suno",

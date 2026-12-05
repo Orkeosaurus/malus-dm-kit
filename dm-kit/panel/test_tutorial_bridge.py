@@ -54,12 +54,16 @@ class Run(Tutorial):
         st = B.tutorial_op({"op": "status"}, now=240)
         self.assertTrue(st["running"])
         self.assertEqual(st["report"]["turns"], 1)
+        self.assertIn("<h2>Tutorial report (running)</h2>", st["html"])     # Build 2: the journal page
+        self.assertIn("talk", B.tutorial_desk_line("[{lessons}]"))            # Build 2: the desks' line
         end = B.tutorial_op({"op": "end"}, now=300)
+        self.assertIn("<h2>Tutorial report</h2>", end["html"])
         self.assertIn("never came up", end["text"])
         self.assertFalse(os.path.exists(B.TUTORIAL_RUN_FILE))
         kept = [f for f in os.listdir(B.LOGDIR) if f.startswith("tutorial-run-")]
         self.assertEqual(len(kept), 1)
         self.assertEqual(B.tutorial_prompt_line(), "")
+        self.assertEqual(B.tutorial_desk_line("[{lessons}]"), "")
         st = B.tutorial_op({"op": "status"})
         self.assertFalse(st["running"])
         self.assertIn("lessons", st["last"])                          # the last report stays readable as JSON

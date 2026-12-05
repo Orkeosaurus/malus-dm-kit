@@ -34,6 +34,10 @@ KEEP_EXCHANGES = 6                    # word for word, both ways
 START_TOKENS = 30_000                 # the target size of the desk's first turn (the PC test checks it)
 FAILED_MAX_CHARS = 60_000             # the fight so far, given to the DM when the desk failed
 KINDS = ("player", "raw", "roll")     # what the desk takes during its fight (a typed line, a whisper, a roll)
+# the guided tutorial (issue #101 Build 2): the one line a desk turn carries while a tutorial runs (tutorial_run.desk_line)
+TUTORIAL_LINE = ("[Tutorial running. Lessons not yet explained: {lessons}. The first time one of these comes up in what you tell, "
+                 "add one plain out-of-character sentence on a `> ` line naming the rule; the tips box on each screen says the rest. "
+                 "One at most a reply, never one not listed, and never a reason to make a PC do anything.]")
 
 # The first list (the brief, "Its own process and its own rules"), by the start of a line in dm-kit\CLAUDE.md
 SECTIONS = [

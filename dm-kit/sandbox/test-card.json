@@ -91,6 +91,7 @@
     ] },
     { "page": "Table", "lines": [
       { "id": "rules-clerk", "try": "The rules clerk", "say": "Rules button or /rules how does Fear work?", "expect": "A private answer from the rulebooks; the DM is not interrupted." },
+      { "id": "tutorial", "try": "The guided tutorial and its Tips box", "say": "(the host) Start tutorial on the DM's strip", "expect": "Each player picks a character; a tip shows beside the chat the first time each thing happens; End tutorial puts the report in Journal > Sandbox." },
       { "id": "ooc", "try": "OOC chat", "say": "Ask a rules question in Foundry's chat", "expect": "The DM answers there as 'The DM (Sandbox)'." },
       { "id": "huddle", "try": "A huddle and a break", "say": "Give us a minute to plan / let's take a break", "expect": "The DM waits; the panel says Huddle or Break." },
       { "id": "alert", "try": "An alert from a watch", "say": "Open the store room door", "expect": "The DM speaks up by itself when its watch trips." },

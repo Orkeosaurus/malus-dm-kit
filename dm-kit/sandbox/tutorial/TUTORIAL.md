@@ -21,6 +21,9 @@ any PC. Never pick, move, light, arm or speak for one to make a lesson happen.
 - A lesson whose moment never comes stays untaught: the report says so. Never force its moment.
 - Host lessons (`track: "host"`) go to the host alone, in one short private line, out of character.
 - A rules question: answer briefly with the page; point at `/rules` and the Players' guide journal.
+- **The Tips box** beside each player's chat shows a short written tip by itself the first time its thing
+  happens for that player (host tips only in the Gamemaster window). It costs you nothing and does not mark
+  a lesson taught: you still say your out-of-character sentence and mark it. Never repeat a tip word for word.
 
 ## Beats and time
 - The three prepared maps were made at the start: put one up with `open {place: "<the notes' place>"}`, never

@@ -682,7 +682,36 @@ function drawSound() {
 
 function begin() {
   if (game.paused && game.user.isGM) game.togglePause(false, { broadcast: true });   // Begin unpauses the table
+  try { Hooks.callAll("malusBegin"); } catch {}   // the tutorial's tips (tips.js): the welcome
   return send(tutorial() ? "Let's begin the sandbox." : "Let's begin the session.");
+}
+
+// "Start tutorial" / "End tutorial" (issue #101 Build 2): the Gamemaster window only, on a sandbox scene; asks once, then
+// runs the "Sandbox setup" macro's tutorial start or end (the end's report goes to Journal > Sandbox)
+function drawTutorialButton() {
+  const b = el?.querySelector(".mdm-tutbtn");
+  if (!b) return;
+  b.hidden = !tutorial();
+  b.textContent = tutorialRunning() ? "End tutorial" : "Start tutorial";
+}
+async function tutorialButton() {
+  const on = tutorialRunning();
+  const ok = await foundry.applications.api.DialogV2.confirm({
+    window: { title: on ? "End tutorial" : "Start tutorial" },
+    content: on
+      ? "<p>End the tutorial? Its report goes to Journal &gt; Sandbox, the characters are put away and the sandbox goes back to its start.</p>"
+      : "<p>Start the guided tutorial? The sandbox is reset to the tutorial's start (its own maps and characters); each player then picks a character.</p>",
+  });
+  if (!ok) return;
+  const m = game.macros.getName("Sandbox setup");
+  if (!m) return ui.notifications.warn("The Sandbox setup macro is missing.");
+  ui.notifications.info(on ? "Ending the tutorial..." : "Starting the tutorial: this takes a minute...");
+  try {
+    const r = String(await m.execute({ args: { action: "tutorial", op: on ? "end" : "start" } }) ?? "");
+    const bad = r.split("\n").find((l) => /^(Refused|STOPPED|WARNING|FAILED)/.test(l));
+    (bad ? ui.notifications.warn : ui.notifications.info).call(ui.notifications, bad ?? (on ? "The tutorial has ended; its report is in Journal > Sandbox." : "The tutorial has started."));
+  } catch (e) { ui.notifications.error(`The tutorial ${on ? "end" : "start"} failed: ${e.message}`); }
+  drawTutorialButton();
 }
 
 async function newSession() {
@@ -764,6 +793,7 @@ function build() {
       <button class="mdm-replaylast" title="Hear the DM's last reply again (only you)">Replay</button>
       <button class="mdm-stopvoice" title="Stop the DM's voice on this computer">Hush</button>
       <button class="mdm-new" title="End this session and start a fresh one">New session</button>
+      ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-tutbtn" hidden title="The guided tutorial (sandbox only): start it, or end it with its report">Start tutorial</button>` : ""}
       <button class="mdm-close" title="Hide (click Talk to the DM to bring it back)">–</button></header>
     <div class="mdm-log"></div>
     <div class="mdm-status">Connecting…</div>
@@ -926,6 +956,8 @@ function build() {
   // whole table, so it stops for everyone, as it always has)
   el.querySelector(".mdm-stopvoice").onclick = () => { globalThis.MalusVoice?.hush?.(); api("/stop-voice", {}).catch(() => {}); };
   el.querySelector(".mdm-new").onclick = () => newSession();
+  const tut = el.querySelector(".mdm-tutbtn");
+  if (tut) tut.onclick = () => tutorialButton();
 
   // drag by the header
   const head = el.querySelector("header");
@@ -1015,12 +1047,15 @@ export function initPanel() {
   poll();
   setInterval(poll, 1500);
   Hooks.on("canvasReady", () => poll());
-  for (const h of ["createActor", "deleteActor", "updateActor"]) Hooks.on(h, () => drawPicker());
+  for (const h of ["createActor", "deleteActor", "updateActor"]) Hooks.on(h, () => { drawPicker(); drawTutorialButton(); });
+  Hooks.on("canvasReady", () => drawTutorialButton());
+  drawTutorialButton();
   Hooks.on("malusFightOffers", () => drawPending());   // a Defend or Hit choice came or went (fight.js)
   // Any test a character rolls on this client (panel button or character sheet) goes to the DM.
   Hooks.on("wfrp4e:rollTest", (test) => {
     try {
       if (test.actor?.type !== "character" || game.user.name === "Claude") return;   // only the player's own rolls
+      try { Hooks.callAll("malusRoll", { test, line: offerOf(pending, describe(test))?.line ?? "" }); } catch {}   // the tutorial's tips (tips.js)
       if (isTutorialCopy(test.actor) !== tutorial()) return;   // sandbox copies' rolls go to the sandbox DM, real ones to the campaign
       if (isRoundEndTest(test)) return;   // a round end's own test (#75): the round's line tells the DM, no roll turn
       if (engineTakes(test)) {   // fights by code: the engine sends the whole result, so the roll alone doesn't go

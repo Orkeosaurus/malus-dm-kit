@@ -816,6 +816,23 @@ async function letGo(u, x) {
   await bridge("/tutorial", { op: dead ? "death" : "release", user: u.name });
   return dead ? `${x.name} is dead: ${u.name} picks another.` : `${u.name} let ${x.name} go.`;
 }
+// the report as a journal page for the host (Build 2): "Tutorial reports" in Journal > Sandbox, GM only, one page an ended
+// run (newest first) and a "Running now" page that status rewrites and the end takes away. Flagged tutorialReport, not
+// sandbox, so no reset or build bins it.
+const REPORTS = "Tutorial reports";
+async function reportPage(html, now) {
+  try {
+    let j = game.journal.find(x => x.getFlag("world", "tutorialReport"));
+    if (!j) j = await JournalEntry.create({ name: REPORTS, folder: (await folder("JournalEntry")).id, flags: { world: { tutorialReport: true } } });
+    const cur = j.pages.find(p => p.getFlag("world", "tutorialReportNow"));
+    if (cur) await cur.delete();
+    const when = new Date().toLocaleString();
+    await j.createEmbeddedDocuments("JournalEntryPage", [{ name: now ? "Running now" : `Ended ${when}`, type: "text", sort: now ? -2e9 : -Math.floor(Date.now() / 1000),
+      text: { content: html, format: 1 }, flags: { world: now ? { tutorialReportNow: true } : {} } }]);
+    return `Report page: Journal > ${FOLDER} > ${REPORTS} (${now ? "Running now" : `Ended ${when}`}).`;
+  } catch (e) { return `WARNING: the report page could not be written (${e.message}).`; }
+}
+
 // start and reset: the sandbox at the tutorial's start set
 async function tutorialStart(op) {
   const TS = await json(`${TDATA}/start.json`), C = await json(`${TDATA}/characters.json`);
@@ -1180,9 +1197,10 @@ case "tutorial": {
   if (op === "status" || op === "end") {
     const b = await bridge("/tutorial", { op });
     const claims = plays().map(y => `${y.name}: ${game.users.get(y.getFlag("world", "tutorialClaim"))?.name ?? "nobody"}`).join("; ");
-    if (op === "status") return [`Tutorial running. Characters: ${claims}.`, b.ok === false ? `WARNING the bridge: ${b.text ?? b.error}` : b.text].join("\n");
+    const page = b.html ? await reportPage(b.html, op === "status") : "";
+    if (op === "status") return [`Tutorial running. Characters: ${claims}.`, b.ok === false ? `WARNING the bridge: ${b.text ?? b.error}` : b.text, page].filter(Boolean).join("\n");
     // the end: the report, then the sandbox back at its stocked start
-    const report = b.ok === false ? `WARNING the bridge gave no report: ${b.text ?? b.error}` : b.text;
+    const report = b.ok === false ? `WARNING the bridge gave no report: ${b.text ?? b.error}` : [b.text, page].filter(Boolean).join("\n");
     const run = helper().getFlag("world", TRUN);
     say(await binPlays("Sandbox setup tutorial end"));
     say(await binPlacesSince(run, "Sandbox setup tutorial end"));

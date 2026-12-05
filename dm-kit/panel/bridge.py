@@ -73,6 +73,9 @@ clock line, scribe notes, whispers.
                      macro: start {host, claims}, reset {claims}, end, status, claim {user, actor}, release {user},
                      death {user}, lesson {id, who?}, beat {id}, seen {id, who?}. While a run is on, the sandbox
                      DM's prompt carries one line from it. GET /tutorial: the run and its report as JSON.
+                     Build 2: end and status add "html" (the report's journal page); seen {id, who} comes from the
+                     Tips box (malus-narrator/tips.js, by the table's window); the fight desk's turns and the roll
+                     desk's tellings carry one lesson line (tutorial_run.desk_line).
 
 DM Helper eyes (2026-11-17, see watch.py):
   POST /observe      {"events": [...], "state": {"paused": bool}}  from watch.js on the table GM's
@@ -2204,6 +2207,10 @@ class DM:
             tl = tutorial_prompt_line(count_turn=True)   # the guided tutorial's line (issue #101), one DM turn counted
             if tl:
                 prompt = tl + "\n\n" + prompt
+        elif desk is not None and self.mode == "tutorial":
+            tl = tutorial_desk_line(FD.TUTORIAL_LINE)   # the fight desk's lesson line (issue #101 Build 2), no turn counted
+            if tl:
+                prompt = tl + "\n\n" + prompt
         # the DM has no wall clock: it needs one for break reminders (both modes: a test shows the real thing)
         prompt = time.strftime(CLOCK_LINE) + "\n" + prompt
         if alerts or digest or kind == "quiet":
@@ -3789,7 +3796,8 @@ class DM:
         views = SC.table_views(TABLE.get("views"), self.mode, TABLE.get("mode"), names)
         prompt = RD.tell_prompt(p["line"], [{"name": r["name"], "text": str(r["item"][1]), "lines": r["lines"]}
                                             for r in rolls], RD.exchanges_text(hist), digest, views, reroll=p.get("reroll"),
-                                silent=p.get("silent") or (), before=p.get("before") or ())
+                                silent=p.get("silent") or (), before=p.get("before") or (),
+                                tutorial=tutorial_desk_line(RD.TUTORIAL_LINE) if self.mode == "tutorial" else "")
         self._begin_turn("rolldesk", None)
         how, out, ms, rec, ans = "bad", "no answer", 0, {}, None
         try:
@@ -5103,7 +5111,8 @@ def tutorial_op(data, now=None):
                     json.dump({"run": run, "report": rep}, f, indent=1)
                 os.remove(TUTORIAL_RUN_FILE)
                 log(f"tutorial: ended, report kept in {os.path.basename(kept)}")
-            return {"ok": True, "running": op == "status", "report": rep, "text": TU.report_text(rep), "run": run}
+            return {"ok": True, "running": op == "status", "report": rep, "text": TU.report_text(rep), "run": run,
+                    "html": TU.report_html(rep, "Tutorial report" + (" (running)" if op == "status" else ""))}
         if op == "claim":
             ok, text = TU.claim(run, str(data.get("user") or ""), str(data.get("actor") or ""))
         elif op == "release":
@@ -5149,6 +5158,17 @@ def tutorial_prompt_line(count_turn=False, now=None):
             TU.turn(run)
             _tutorial_save(run)
         return TU.prompt_line(run, T, time.time() if now is None else now)
+
+
+def tutorial_desk_line(template, now=None):
+    """A desk's lesson line while a tutorial runs ("" otherwise): the fight desk's turns, the roll desk's tellings."""
+    try:
+        T = tutorial_lessons()
+    except (OSError, ValueError):
+        return ""
+    with TUTORIAL_LOCK:
+        run = tutorial_load()
+    return TU.desk_line(run, T, template) if run else ""
 
 
 def sandbox_check_op(data):
