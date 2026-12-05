@@ -37,6 +37,9 @@ effects. Code knows Nurgle from the sheet or the DM says so on the call. Nurgle-
 file (band + the DM's wording + tainted or not), so Khorne is one more row; my recc, his call: Khorne one band
 better than Nurgle (blood-crusted, notched, rust in the wording) since its followers live by their blades; the
 tainted rule covers every Chaos god's sound gear.
+9:20 PM: "skaven stuff is often rusty as well". Told him: a Skaven row in the scavenger band, rust wording, not
+tainted unless the thing holds warpstone; no owned book states it (grep), so a house row. The brief lists every
+starter row for his OK.
 
 **Not yet asked (waits on the Reddit thread):** coin on foes with no purse listed, and reward sizes over a long
 campaign.
