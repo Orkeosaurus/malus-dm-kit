@@ -3,8 +3,11 @@
 Design thread "Remind players to spend Fortune and Resolve" (Fable, 2026-12-04). Two builds, each on Opus in the
 cloud, then the PC step. Spec issue: #99. Generic for any campaign.
 
-**Status: WAITING FOR DUSTIN'S ANSWERS.** Four questions asked 2026-12-04 (three at 4:45 AM ET, the fourth with this
-brief). The brief is written on the recommended answers; the build waits for his.
+**Status: READY TO BUILD. Not built.** Dustin answered "recc" to all four questions (2026-12-04, 9:15 PM ET), so
+every answer under "Decisions" is his decision: do not re-ask.
+**QUEUED (his answer 3):** Build 1 right after food and water (#80). Weapon ranges (#81) had started building a few
+minutes before his answer, so Build 1 is next after it, ahead of Fallen to Chaos (#82). Build 2 after Psychology
+(#91), which it needs.
 
 ## Where it came from
 
@@ -69,22 +72,22 @@ never advises, never spends, and never runs out into a spend: the choice is the 
 
 ## Decisions
 
-**Asked 2026-12-04, his answers still to come (written here on the recommended answers):**
+**Dustin's answers (asked 2026-12-04, 4:45 AM and 6:17 AM ET; "recc" to all four, 9:15 PM ET):**
 
-1. **How often.** Recommended: an ordinary failed roll gets one short line; the full note comes only at the moments
+1. **How often.** An ordinary failed roll gets one short line; the full note comes only at the moments
    that matter (the table under "How it works"). Each player sets their own level: "All reminders" (default), "Only
    when it matters", "Off".
-2. **Buttons.** Recommended: the Resolve reminder carries a button ("Spend 1 Resolve: drop one Stunned"). The
+2. **Buttons.** The Resolve reminder carries a button ("Spend 1 Resolve: drop one Stunned"). The
    player's own click takes the point and removes the Condition; the table sees one line; the DM is told as a fact
    with no turn. Fate and Resilience never get a button.
-3. **The queue.** Recommended: Build 1 right after food and water (#80). Build 2 after Psychology (#91), which it
-   needs.
-4. **A longer wait on a held hit, on the player's word.** Recommended: the held hit's buttons gain "Give me a
+3. **The queue.** Build 1 right after food and water (#80): see "QUEUED" above. Build 2 after Psychology (#91),
+   which it needs.
+4. **A longer wait on a held hit, on the player's word.** The held hit's buttons gain "Give me a
    moment", which stretches that one hit's wait to 2 minutes from the click, once. Thirty seconds is short for a new
    player to read four options, and a Resilience spend has to reach the DM before the hit lands. Without the click
    the waits stay 15 and 30 seconds.
 
-**Settled from his standing rules and told to him:**
+**Settled from his standing rules and told to him (no objection with his "recc"):**
 
 5. **Code writes every reminder**, in the player's own window, as a whisper to that player alone. No DM turn, no
    Haiku call. This keeps the 11-18 decision (an options note from Foundry) and the idea's "quietly".
@@ -97,7 +100,7 @@ never advises, never spends, and never runs out into a spend: the choice is the 
    only for that player (checked again at the click). A PC whose player is not in the game gets no note and nothing
    is ever spent for it. The PC played from the GM login is its player's in that window (`party.js`).
 10. **Fortune's two buttons call the system's own right-click actions** ("Reroll", "+1 SL"). Told to him as an
-    addition to answer 2; if he says no, the note keeps the words "right-click the roll".
+    addition to answer 2, with the DM's `> Do: options` line; he let both stand.
 11. **Live in the campaign and the sandbox at once**, once the PC step has passed, as the options note is today. It
     replaces no DM narration, so nothing needs a played trial first. Two world switches: the note, and its buttons.
 
