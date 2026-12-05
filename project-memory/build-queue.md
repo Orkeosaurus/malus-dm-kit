@@ -22,6 +22,11 @@ build he did not place goes at the END. Each brief (`project-files/briefs/`) say
 9b. XP by the book #97 (the DM proposes, Dustin approves on a card; 12-04 9:17 PM "recc": right after food and
    water #80, placed two minutes after #99 B1, so next after it): one build; briefs/xp-by-the-book.md; shares
    bridge.py, panel.js, dm-helper.js, the DM guide ([[xp-by-the-book-design]]).
+9c. Practice players #100 Build 1 (practice fights) then Build 2 (spotlight moments at the real table) (12-04
+   9:17 PM "recc": Build 1 right after food and water #80, Build 2 right after it; #99 B1 and XP #97 were given that
+   place first, so these follow #97: my reading, told to him): briefs/practice-players.md; shares bridge.py,
+   panel.js, table_hand.py, tastes.py ([[practice-player-design]]). Builds 3 (practice scenes with taste cards) and
+   4 (tutorial playthrough) go right after the tutorial adventure's own Build 1, wherever he places that.
 10. Fallen to Chaos #82 (11-28 "q it"): two builds; PC step on sandbox copies only ([[fallen-pc-design]]).
 11. Engaged status #85 (11-28 "ok"): two builds ([[engaged-status-design]]).
 12. Advantage tokens #86 (11-28, card) ([[advantage-tokens-design]]).
