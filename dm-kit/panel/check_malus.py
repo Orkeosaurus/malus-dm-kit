@@ -740,6 +740,32 @@ def check_world(c, st):
     return result("world", "World timeline", "ok", f"The world timeline is loaded: {w['events']} events.")
 
 
+def check_ranges(c, st):
+    """Weapon ranges on the map (#81): Range Finder on at the pinned version and the band gap fix in place, in the
+    Gamemaster window. None when the module is older than the line. Never red: play goes on without the rings."""
+    h = fresh_health(c, st)
+    if not h or "ranges" not in h:
+        return None
+    r = h.get("ranges")
+    if not isinstance(r, dict):
+        return result("ranges", "Weapon ranges", "warn", "The weapon ranges did not load in the Gamemaster window.",
+                      "Reload the Gamemaster window (F5). If it stays, tell Claude.")
+    pin = c.get("range_finder") or r.get("pinned")
+    rf = r.get("rangeFinder") or {}
+    problems = []
+    if not rf.get("active"):
+        problems.append("Range Finder is off, so no range rings show")
+    elif pin and rf.get("version") != pin:
+        problems.append(f"Range Finder is {rf.get('version')}, not the pinned {pin}")
+    elif not r.get("adapter"):
+        problems.append("Range Finder is on but does not use the WFRP4e piece")
+    if not r.get("gapFix"):
+        problems.append("the range band fix is not in place" + (f" ({r['gapFixWhy']})" if r.get("gapFixWhy") else ""))
+    if problems:
+        return result("ranges", "Weapon ranges", "warn", cap("; ".join(problems)) + ".", "Tell Claude.")
+    return result("ranges", "Weapon ranges", "ok", f"Range Finder {rf.get('version')} shows weapon ranges; the band fix is in place.")
+
+
 def check_encounters(c, st):
     """An encounter on no scene (issue #75): our code always makes one on a scene, so one with none came from somewhere
     else, and the system's round end reads whichever encounter the window views. Named, never deleted. None when there
@@ -884,7 +910,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "sandbox", "world", "encounters", "adventures", "lookups", "tastes", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "tastes", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -894,7 +920,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
-        "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "encounters": check_encounters,
+        "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "ranges": check_ranges, "encounters": check_encounters,
         "adventures": check_adventures, "lookups": check_lookups, "tastes": check_tastes,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }

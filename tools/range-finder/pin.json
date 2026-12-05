@@ -1,0 +1,12 @@
+{
+  "about": "The one Range Finder release Malus uses (weapon ranges #81, brief project-files/briefs/weapon-ranges.md, part A): pinned, never updated by itself. A newer version goes in only through a new pin, after the same read of all its code.",
+  "id": "range-finder",
+  "version": "1.0.3",
+  "zip": "https://github.com/roi007leaf/range-finder/releases/download/1.0.3/module.zip",
+  "zipSha256": "591656eb23238f0bfab0fcff9ff58e9f050fc9f62fcf6b7ad4d6a4a9882af8ae",
+  "moduleJsonSha256": "fc4bc4289c33c92e5d48ddbd139ae401145ecc800a99c9fd1ae2179fa9295d99",
+  "compatibility": { "minimum": "14", "verified": "14" },
+  "foundry": "14.370",
+  "license": "GPL-3.0",
+  "readFrom": "all of the 1.0.3 zip read in a cloud thread 2026-12-05 (thread: Build weapon ranges): no network call, no eval or code built from text; one socket (module.range-finder) only to share a pin, which receivers check against the sender's role; client settings only, plus three world settings (allowSharing, shareRole, badgesCombatOnly) left at their defaults."
+}

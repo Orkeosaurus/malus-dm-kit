@@ -10,6 +10,7 @@
  "python": "C:\\Users\\daldr\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
  "required_modules": ["malus-narrator", "foundry-tube"],
  "mcp_module_pattern": "mcp",
+ "range_finder": "1.0.3",
  "required_macros": ["DM Helper", "YouTube Music", "Soundscape"],
  "table_alive_seconds": 150,
  "action_log_minutes": 5,

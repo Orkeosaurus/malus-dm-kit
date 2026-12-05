@@ -21,7 +21,7 @@ Added only when the player has the enemy's token **targeted** (Foundry reads the
 - Melee against a **Prone** target +20; against a **Blinded** target +10.
 - **Size** (Core pp. 162, 341; the code read again 2026-11-28): melee against a larger target +10. Shooting at a Large target +20, Enormous +40, Small -10 (measured); Monstrous +60, Little -20, Tiny -30 (from the code). A hit that only the size modifier made counts +0 SL, as the errata says. The system also gives the +10 to a smaller shooter whose target is larger but no bigger than Average (a Halfling shooting a Human), where the book's shooting table gives 0: leave it to Foundry.
 - **Mounted** (Core p. 163, from the code): a rider's melee attack on a target smaller than the mount +20; a melee attack on a rider whose mount is larger than the attacker -10.
-- **Range bands**, from the weapon: point blank +40, short +20, normal 0, long -10, extreme -30.
+- **Range bands**, from the weapon: point blank +40, short +20, normal 0, long -10, extreme -30, measured token centre to centre. The bands meet with no gap (since 2026-12-05, #81: a shot at 24.5 yards with a Range 24 bow is Long, -10; it used to get nothing). An Engaged shooter gets only the penalties, never a bonus. Players can see the bands and each target's modifier on the map (the ruler button beside a ranged weapon).
 - **Fear:** -1 SL on tests against the source of the Fear.
 - Shooting at a target that is Engaged: -20 (from the code; nothing in Foundry sets that status, so in a fight code gives it: A2).
 
@@ -58,7 +58,7 @@ The button runs the same calculation as the dialog. With `skipDialog`, warhammer
 - **Terrain, cover, weather, crowds, aiming**, as p.161 lists them: mud, heavy rain or difficult terrain -10; soft cover -10, medium cover -20, hard cover -30; extreme weather -20; deep snow or water -30; a long weapon in an enclosed space -20; aiming +20; shooting into groups +20 to +60 (in a fight: `group` on the line, A2).
 - **Range, size and target Conditions when the player has nothing targeted.** You can't see their targets. For attacks, ask the player to target the enemy's token and then leave these to Foundry; if they don't, put them in the line.
 - **Size outside an attack:** an Opposed Strength Test (a grapple, a shove, a door held shut) against a creature 2 or more Size steps larger is lost with no roll; against one 1 step larger only a Critical (a double that succeeds) contests it (p. 341). Foundry does none of this: rule it, and say so.
-- **Beyond extreme range** (over 3 times the weapon's range): Foundry lets the shot be rolled with no penalty. The shot isn't possible; don't call for it.
+- **Beyond extreme range** (over 3 times the weapon's range): Foundry lets the shot be rolled with no penalty, and the shooter's own screen gets a plain warning that it cannot reach (nothing is blocked). The shot isn't possible; don't call for it.
 - **Encumbrance for Gundrik, Miri and Lambert:** some trappings on their sheets have no weight, so Foundry can't count their load and adds no penalty at all. `sheet-check` names those items.
 
 ## Foundry adds too much (both ways): put the difference back

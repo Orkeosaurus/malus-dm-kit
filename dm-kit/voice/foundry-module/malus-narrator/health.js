@@ -7,7 +7,7 @@
 // Posted to the bridge (POST /health-report); the check reads it at GET /health.
 // It reads only; it never changes anything in the world.
 const BRIDGE = "http://127.0.0.1:30777";
-export const HEALTH_BUILD = "health 2026-11-28";
+export const HEALTH_BUILD = "health 2026-12-05";
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 import { setTimeout, setInterval, clockReport } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { spaceHealth } from "./space.js";
@@ -59,6 +59,7 @@ export async function healthBlock() {
     table: tableState(),
     space: (() => { try { return spaceHealth(); } catch { return null; } })(),   // the sandbox's date parking (space.js)
     world: await (async () => { try { return (await globalThis.MalusWorld?.health?.()) ?? null; } catch { return null; } })(),   // the world timeline (world.js, #30)
+    ranges: (() => { try { return globalThis.MalusRanges?.health?.() ?? null; } catch { return null; } })(),   // weapon ranges (ranges.js, #81)
     clock: (() => { try { return clockReport(); } catch { return null; } })(),   // this window's clock in a covered window (#52)
     // encounters on no scene (#75): Check Malus names them; our own code always makes one on a scene
     encounters: (() => { try { return { sceneless: game.combats.filter((c) => !c.scene).map((c) => ({ id: c.id, combatants: c.combatants.size, started: !!c.started })) }; } catch { return null; } })(),

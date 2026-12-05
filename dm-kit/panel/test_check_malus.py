@@ -484,6 +484,33 @@ class Rolls(unittest.TestCase):
         self.assertEqual(cm.check_rolls(c, st, get=lambda url: {"check": {"missing": [], "error": None}})["state"], "ok")
         self.assertEqual(cm.check_rolls(c, st, get=lambda url: 1 / 0)["state"], "ok")
 
+class Ranges(unittest.TestCase):
+    # weapon ranges #81: Range Finder at the pin and the band fix, from the Gamemaster window's health report
+    OK = {"version": 1, "gapFix": True, "gapFixWhy": None, "adapter": True, "pinned": "1.0.3",
+          "rangeFinder": {"version": "1.0.3", "active": True}}
+
+    def test_older_module_says_nothing(self):
+        self.assertIsNone(cm.check_ranges(C, st_with(GOOD)))
+
+    def test_all_in_place(self):
+        r = cm.check_ranges(C, st_with(dict(GOOD, ranges=self.OK)))
+        self.assertEqual(r["state"], "ok")
+        self.assertIn("1.0.3", r["detail"])
+
+    def test_off_or_wrong_version_or_no_fix_warns(self):
+        r = cm.check_ranges(C, st_with(dict(GOOD, ranges=dict(self.OK, rangeFinder={"version": "1.0.3", "active": False}))))
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("Range Finder is off", r["detail"])
+        r = cm.check_ranges(dict(C, range_finder="1.0.3"), st_with(dict(GOOD, ranges=dict(self.OK, rangeFinder={"version": "1.1.0", "active": True}))))
+        self.assertIn("not the pinned 1.0.3", r["detail"])
+        r = cm.check_ranges(C, st_with(dict(GOOD, ranges=dict(self.OK, adapter=False))))
+        self.assertIn("WFRP4e piece", r["detail"])
+        r = cm.check_ranges(C, st_with(dict(GOOD, ranges=dict(self.OK, gapFix=False, gapFixWhy="the system changed"))))
+        self.assertIn("band fix is not in place (the system changed)", r["detail"])
+        r = cm.check_ranges(C, st_with(dict(GOOD, ranges=None)))
+        self.assertEqual(r["state"], "warn")
+
+
 if __name__ == "__main__":
     unittest.main()
 

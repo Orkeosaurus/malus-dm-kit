@@ -34,6 +34,11 @@ Source line for an answer from here: `Source: table how-to`.
 - To attack, use the gold "Attack on ..." button when the DM offers one: it picks the target for you.
 - Otherwise target the enemy first: hover the mouse over its token and press T (press T again to clear it).
   Then click the weapon on your sheet's Combat tab.
+- How far can I shoot? Click the ruler beside a bow, gun or thrown weapon on your sheet's Combat tab (or right-click your
+  token and use the ruler there, which lists every weapon you carry). Rings round your token show the five range bands with
+  their yards and modifier (Point Blank +40, Short +20, normal, Long -10, Extreme -30), and every token you can see gets a tag
+  with its distance and the modifier a shot at it gets; a cross means it is out of reach. Only you see them; Shift+click shows
+  the whole table. Click the ruler again or press Esc to clear them. Rings show only on maps measured in yards.
 - When someone attacks you, "Defend with ..." buttons appear on the DM's newest message in the chat: pick one, or roll your defence from
   your sheet. "Don't defend" takes the hit without a roll.
 - When a hit lands you get "Hit, <place>: take it now" (it lands by itself after a few seconds), and sometimes
