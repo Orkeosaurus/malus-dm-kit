@@ -105,8 +105,9 @@ Round 2 (Dustin, 2026-12-04, 9:17 PM ET: "recc" to all three). Do not re-ask.
     tutorial first whenever the tutorial or the DM's guide changed since its last run.
 15. **Queue:** Build 1 right after food and water (#80); Build 2 right after Build 1; Builds 3 and 4
     after the tutorial adventure's own build. When he answered, #80 had passed, weapon ranges #81 was
-    building and spend reminders #99 Build 1 had been given the same place two minutes earlier, so the
-    queue reads #81, #99 Build 1, then this Build 1 and Build 2 (a reading: he was told and can swap).
+    building, and spend reminders #99 Build 1 and XP by the book #97 had each been given the same place
+    minutes earlier, so the queue reads #81, #99 Build 1, #97, then this Build 1 and Build 2 (a
+    reading: he was told and can swap).
 
 Kept, whatever else (standing rules, not asked): the sandbox only, on the "(Tutorial)" copies and the
 tutorial's ready-made characters; nothing reaches the campaign; a build bins, never deletes; DM tools
@@ -458,7 +459,7 @@ Each failure is a finding with the line, the time and the reply it came from.
 
 ## Meets other builds
 
-- **Weapon ranges #81 and spend reminders #99 Build 1** come first in the shared files (`panel.js`,
+- **Weapon ranges #81, spend reminders #99 Build 1 and XP by the book #97** come first in the shared files (`panel.js`,
   `fight.js`, the guide); Build 1 takes the queue's turn after them. #99's private Fortune and Resolve
   notes are something a stand-in's window sees like any player's, so the `fate` trap and the `spend`
   action meet them: read #99's brief for the note's wording before writing the head.
