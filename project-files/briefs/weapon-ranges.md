@@ -1,6 +1,6 @@
 # Brief: weapon ranges on the map
 
-Status: READY TO BUILD. Dustin answered "recc" to all five round 1 questions (2026-11-28, 1:57 AM ET:
+Status: BUILT and LIVE, PASSED on the PC 2026-12-05 (8d30e4d; tests 566c0d7; Range Finder 1.0.3 on). Earlier: READY TO BUILD. Dustin answered "recc" to all five round 1 questions (2026-11-28, 1:57 AM ET:
 "okay do it recc") and to all four round 2 questions (1:59 AM ET: "recc"), so every answer under
 "Decisions" is his decision: do not re-ask. Spec issue: #81.
 **Recheck before building (2026-11-28):** minutes after this brief was finished Dustin asked for square grids

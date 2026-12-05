@@ -11,11 +11,10 @@ do.json, dm-kit/CLAUDE.md). PC steps need Foundry open and no player in the game
 he did not place goes at the END. Each brief (`project-files/briefs/`) says what its build shares.
 
 **Done and live:** #2, #24, #25, #27, #28, #30, #31-#38, #41, #42, #49-#57 (#54 sandbox only), #75, #76, #77,
-#80 (PASSED 12-04), #83, #87, #89.
+#80 (PASSED 12-04), #81 (PASSED 12-05, [[weapon-ranges-build]]), #83, #87, #89.
 
 **Still to build, in order (check the issue first; places are Dustin's word, ET):**
-9. Weapon ranges #81: BUILDING since 12-04 9:12 PM (thread "Build weapon ranges"; [[weapon-ranges-design]]).
-Then four things he placed "right after #80" on 12-04, in the order his words came (the threads' reading, told to
+9. (done: weapon ranges #81.) NEXT is 9t. Four things he placed "right after #80" on 12-04, in the order his words came (the threads' reading, told to
 him):
 - 9t. Tutorial adventure #101 Build 1 then Build 2 (9:13 PM; [[tutorial-adventure-design]]).
 - 9a. Spend reminders #99 Build 1 (9:15 PM; [[spend-reminders-design]]); its Build 2 goes after Psychology #91.
