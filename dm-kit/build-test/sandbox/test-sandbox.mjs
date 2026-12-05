@@ -260,7 +260,7 @@ async function stepCheck() {
   check("the test card: 10 pages, every player can open it", st.card?.pages === 10 && st.card?.all >= 2, JSON.stringify(st.card));
   check("the sandbox helper journal is GM only and has its start", st.helper?.start && st.helper?.owners === 0 && Number.isFinite(st.helper?.time), JSON.stringify(st.helper));
   check("the old tutorial is gone (scenes and actors)", !st.oldScenes.length && !st.oldActors.length, [...st.oldScenes, ...st.oldActors].join(", "));
-  check("the lesson journal is kept, in Journal > Sandbox", st.lessons === "Sandbox", String(st.lessons));
+  check("the old lesson journal is not in the sandbox (binned by the tutorial's Build 2, #101)", st.lessons === null, String(st.lessons));
   check("the old \"Tutorial setup\" macro is deleted", !st.oldMacro);
   check("the threat clock exists", (st.threat ?? []).length >= 1, JSON.stringify(st.threat));
 

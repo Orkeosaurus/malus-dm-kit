@@ -160,8 +160,9 @@ check("the hidden login shows no box once the test switch is off", off.v.shown =
 
 // ---- the report page ----
 const stat = await inPage(() => window.__tu.SB({ action: "tutorial", op: "status" }));
-const pg1 = await inPage(() => { const j = game.journal.find((x) => x.getFlag("world", "tutorialReport")); return j ? { name: j.name, folder: j.folder?.name, pages: j.pages.map((p) => p.name), now: j.pages.find((p) => p.getFlag("world", "tutorialReportNow"))?.text?.content?.slice(0, 400) ?? "" } : null; });
-check("status writes the report page \"Running now\" in Journal > Sandbox", pg1?.folder === "Sandbox" && /test/.test(pg1.now) && /Report page/.test(stat), JSON.stringify(pg1)?.slice(0, 300));
+const pg1 = await inPage(() => { const j = game.journal.find((x) => x.getFlag("world", "tutorialReport")); return j ? { name: j.name, folder: j.folder?.name, pages: j.pages.map((p) => p.name), now: j.pages.find((p) => p.getFlag("world", "tutorialReportNow"))?.text?.content ?? "" } : null; });
+check("status writes the report page \"Running now\" in Journal > Sandbox, with the tip seen", pg1?.folder === "Sandbox" && /<td>test \*<\/td><td>[^<]*\S[^<]*<\/td>/.test(pg1.now) && !/<td>test \*<\/td><td>-<\/td>/.test(pg1.now) && /Report page/.test(stat),
+  JSON.stringify({ folder: pg1?.folder, pages: pg1?.pages, testRow: /<tr><td>test \*.*?<\/tr>/.exec(pg1?.now ?? "")?.[0] ?? null, status: /Report page.*/.exec(stat)?.[0] ?? null }));
 const end = await inPage(() => window.__tu.SB({ action: "tutorial", op: "end" }));
 info("end", end.split("\n").slice(0, 3).join(" | "));
 const pg2 = await inPage(() => { const j = game.journal.find((x) => x.getFlag("world", "tutorialReport")); return j ? { pages: j.pages.map((p) => p.name), now: !!j.pages.find((p) => p.getFlag("world", "tutorialReportNow")) } : null; });
