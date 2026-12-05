@@ -60,7 +60,9 @@ class Run(Tutorial):
         kept = [f for f in os.listdir(B.LOGDIR) if f.startswith("tutorial-run-")]
         self.assertEqual(len(kept), 1)
         self.assertEqual(B.tutorial_prompt_line(), "")
-        self.assertFalse(B.tutorial_op({"op": "status"})["running"])
+        st = B.tutorial_op({"op": "status"})
+        self.assertFalse(st["running"])
+        self.assertIn("lessons", st["last"])                          # the last report stays readable as JSON
 
     def test_reset_keeps_claims_unless_asked(self):
         B.tutorial_op({"op": "start", "host": "Dustin", "claims": {"Sable": "Faelan"}}, now=0)

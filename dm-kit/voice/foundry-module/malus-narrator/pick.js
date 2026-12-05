@@ -18,8 +18,9 @@ export function choices(copies, userId, users = new Map()) {
   return copies.map((a) => {
     const about = a.getFlag?.("world", "tutorialAbout") ?? {};
     const by = a.getFlag?.("world", "tutorialClaim") ?? null;
-    return { id: a.id, name: a.name, about: [about.species, about.career && `${about.career}${about.level ? ` (${about.level})` : ""}`].filter(Boolean).join(" "),
-      good: about.good ?? "", mine: by === userId, taken: !!by && by !== userId, by: by ? users.get(by)?.name ?? "someone" : null };
+    const dead = !!(a.statuses?.has?.("dead"));
+    return { id: a.id, name: a.name, dead, about: [about.species, about.career && `${about.career}${about.level ? ` (${about.level})` : ""}`].filter(Boolean).join(" "),
+      good: about.good ?? "", mine: by === userId, taken: (!!by && by !== userId) || dead, by: by ? users.get(by)?.name ?? "someone" : null };
   }).sort((p, q) => p.name.localeCompare(q.name));
 }
 
@@ -45,10 +46,12 @@ export function pickFor(actorId) {
 }
 
 let box = null;
+let queue = Promise.resolve();
 function close() { box?.remove(); box = null; }
 function draw() {
   if (game.user.isGM || game.user.name === "Claude") return close();
-  if (!tutorialRunning() || playCopyOf(game.user)) return close();
+  const held = playCopyOf(game.user);
+  if (!tutorialRunning() || (held && !held.statuses?.has?.("dead"))) return close();   // a fallen character: pick again
   const list = choices(playCopies(), game.user.id, game.users);
   if (!list.length) return close();
   if (!box) {
@@ -59,17 +62,17 @@ function draw() {
     document.body.appendChild(box);
   }
   box.innerHTML = `<h2 style="margin:0 0 4px;border:0;color:#f0d9a0">Pick your character</h2>
-    <p style="margin:0 0 10px">Take one of these. Each player plays a different one; open your sheet once you have it.</p>
+    <p style="margin:0 0 10px">${held ? "Your character has fallen. " : ""}Take one of these. Each player plays a different one; open your sheet once you have it.</p>
     <div class="mp-list" style="display:flex;flex-direction:column;gap:6px">${list.map((c) => `
       <button data-id="${esc(c.id)}" ${c.taken ? "disabled" : ""} style="text-align:left;padding:6px 10px;line-height:1.3;${c.taken ? "opacity:.45" : ""}">
         <b>${esc(c.name)}</b>, ${esc(c.about)}${c.good ? `<br><span style="font-size:.9em">Good at: ${esc(c.good)}</span>` : ""}
-        ${c.taken ? `<br><span style="font-size:.85em">taken by ${esc(c.by)}</span>` : ""}</button>`).join("")}</div>
+        ${c.dead ? `<br><span style="font-size:.85em">fallen</span>` : c.taken ? `<br><span style="font-size:.85em">taken by ${esc(c.by)}</span>` : ""}</button>`).join("")}</div>
     <p class="mp-say" style="margin:8px 0 0;min-height:1em"></p>`;
   for (const b of box.querySelectorAll("button[data-id]")) b.onclick = async () => {
     for (const x of box.querySelectorAll("button")) x.disabled = true;
     box.querySelector(".mp-say").textContent = "Asking...";
     const r = await pickFor(b.dataset.id);
-    if (!playCopyOf(game.user)) { draw(); if (box) box.querySelector(".mp-say").textContent = r; }
+    if (playCopyOf(game.user)?.id !== b.dataset.id) { draw(); if (box) box.querySelector(".mp-say").textContent = r; }
   };
 }
 let soon = null;
@@ -85,11 +88,12 @@ export function initPick() {
       return;
     }
     if (t.claim && game.user.isGM && tableGM()) {
-      const answer = await runClaim(t.user, t.claim);
+      const answer = await (queue = queue.then(() => runClaim(t.user, t.claim)));   // one claim at a time: no two for one character
       game.socket.emit(CH, { malusTutorial: { answer, id: t.id, to: t.user } });
     }
   });
   for (const h of ["createActor", "deleteActor"]) Hooks.on(h, drawSoon);
   Hooks.on("updateActor", (a, ch) => { if (ch?.flags?.world || ch?.ownership) drawSoon(); });
+  for (const h of ["createActiveEffect", "deleteActiveEffect"]) Hooks.on(h, drawSoon);   // dead comes and goes as an effect
   drawSoon();
 }

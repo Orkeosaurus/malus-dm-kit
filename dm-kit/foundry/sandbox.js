@@ -690,8 +690,9 @@ async function makeMaster(c, get, folderId) {
     o.name = x.name;
     add(o, { "system.quantity.value": Number(x.qty ?? 1) });
   }
-  const ch = Object.fromEntries(Object.entries(c.characteristics ?? {}).map(([k, v]) => [k, { initial: Number(v) - 0, advances: Number(c.advances?.[k] ?? 0) }]));
-  const quiet = items.map(o => { (o.effects ?? []).forEach(quietEffect); return o; });
+  const ch = Object.fromEntries(Object.entries(c.characteristics ?? {}).map(([k, v]) => [k, { initial: Number(v), advances: Number(c.advances?.[k] ?? 0) }]));
+  // the creation scripts held back while it is made (a deep copy: the originals put them back after)
+  const quiet = items.map(o => { const q = foundry.utils.deepClone(o); (q.effects ?? []).forEach(quietEffect); return q; });
   const d = {
     name: c.name, type: "character", folder: folderId, img: c.portrait, ownership: { default: 0 },
     prototypeToken: { name: c.name, actorLink: true, disposition: 1, texture: { src: c.token } },
@@ -707,7 +708,7 @@ async function makeMaster(c, get, folderId) {
   const x = await withTimeout(Actor.create({ ...d, items: quiet }, { skipSpecialisationChoice: true }), `making ${c.name}`);
   // the creation scripts held back above go back on (an update runs none of them)
   for (const o of items) {
-    const it = x.items.find(i => i.name === o.name && i.type === o.type);
+    const it = x.items.get(o._id) ?? x.items.find(i => i.name === o.name && i.type === o.type);
     const ups = (o.effects ?? []).filter(e => hasCreateScripts(e) && it?.effects.get(e._id)).map(e => ({ _id: e._id, "system.scriptData": e.system.scriptData }));
     if (ups.length) await it.updateEmbeddedDocuments("ActiveEffect", ups);
   }
@@ -1141,6 +1142,7 @@ case "tutorial": {
   if (op === "masters") return ensureMasters(await json(`${TDATA}/characters.json`)).then(r => [r, ...out].join("\n"));
   if (op === "start" || op === "reset") {
     if (op === "reset" && !running()) return "No tutorial is running: tutorial start begins one.";
+    if (op === "start" && running()) return "Refused: a tutorial is already running. tutorial reset puts it back at its start; tutorial end ends it.";
     if (game.combats.some(c => c.started && isSandboxScene(c.scene))) return `Refused: a fight is on in the sandbox. End it first, then tutorial ${op}.`;
     return tutorialStart(op);
   }
@@ -1178,7 +1180,7 @@ case "tutorial": {
     say(await binPlacesSince(run, "Sandbox setup tutorial end"));
     await helper().unsetFlag("world", TRUN);
     const r = await stockedReset();
-    return [report, "", "Tutorial ended; the sandbox is back at its stocked start:", ...out, r].join("\n");
+    return [report, "", "Tutorial ended; the sandbox is back at its stocked start.", r].join("\n");
   }
   return "Sandbox setup tutorial ops: start | reset {claims?} | end | status | claim {user, actor} | release {user} | lesson {id, who?} | beat {id} | masters";
 }

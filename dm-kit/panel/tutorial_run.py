@@ -215,8 +215,9 @@ def report_text(rep):
         if l["never_came_up"]:
             state = "never came up"
         else:
-            told = ", ".join(t["who"] + (f" ({t['turns_later']} turns after the signal)" if t["turns_later"] is not None
-                                         else "") for t in l["taught"]) or "nobody"
+            def when(n):
+                return "" if n is None else " (before the signal)" if n < 0 else f" ({n} turns after the signal)"
+            told = ", ".join(t["who"] + when(t["turns_later"]) for t in l["taught"]) or "nobody"
             state = f"told to {told}" + (f"; not to {', '.join(l['not_taught'])}" if l["not_taught"] else "")
             if l["seen"]:
                 state += f"; signal seen by {', '.join(l['seen'])}"

@@ -5088,7 +5088,8 @@ def tutorial_op(data, now=None):
             log("tutorial: started")
             return {"ok": True, "text": "tutorial run started"}
         if run is None:
-            return {"ok": op == "status", "running": False, "text": "no tutorial is running"}
+            last = _tutorial_last() if op == "status" else None   # the practice run reads the last report as JSON
+            return {"ok": op == "status", "running": False, "text": "no tutorial is running", **({"last": last} if last else {})}
         if op == "reset":
             run = TU.reset(run, T, now, claims=data.get("claims", True) is not False)
             _tutorial_save(run)
@@ -5122,6 +5123,16 @@ def tutorial_op(data, now=None):
         if ok:
             _tutorial_save(run)
         return {"ok": ok, "text": text}
+
+
+def _tutorial_last():
+    """The newest ended run's report kept in panel\\logs (None when there is none)."""
+    kept = sorted(glob.glob(os.path.join(LOGDIR, "tutorial-run-*.json")))
+    try:
+        with open(kept[-1], encoding="utf-8") as f:
+            return json.load(f).get("report")
+    except (IndexError, OSError, ValueError):
+        return None
 
 
 def tutorial_prompt_line(count_turn=False, now=None):
