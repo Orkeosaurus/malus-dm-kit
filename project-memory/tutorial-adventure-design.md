@@ -38,4 +38,10 @@ page, then bin the old journal. The DM's guide is not touched (at its cap).
 
 **Next:** he was asked whether to resolve the design thread.
 
+**BUILD 1 BUILT and PASSED 2026-12-05** (thread "Build the tutorial adventure", PC test at 7317558, all checks;
+`node dm-kit/build-test/tutorial/test-tutorial.mjs check [--remake-maps]`). Masters made by sandbox.js (`tutorial
+op:masters`), not a world change file. Extra op `remake-maps` bins the three prepared maps so start remakes them.
+Bridge keeps the run in `dm-kit/panel/tutorial-run.json`; ended reports in panel logs. Masters keep the creating GM
+as owner (harmless). Build 2 (tips box, host tips, report page, bin old journal) next, its own thread.
+
 Related: [[build-queue]], [[practice-player-design]], [[sandbox-design]], [[players-guide]]
