@@ -13,8 +13,8 @@ chances. like maybe a weapon is useless because it broke in the fight or its rus
 handles that already." He also asked "how does loot work", whether the wfrp4e-looting module is useful, and to
 read a Reddit thread on monetary rewards for a long 4e campaign (r/warhammerfantasyrpg, comments/gkhoqk).
 
-**Reddit thread NOT read:** reddit.com is blocked from the cloud container (the fetch tool refuses it, and going
-round the block by mirrors or archives is refused too). No Chrome was connected. Asked him to paste the text.
+**Reddit thread NOT read:** reddit.com is blocked from the cloud container (don't go round it by mirrors). No
+Chrome was connected. Asked him to paste the text.
 
 **Round 1 asked 12-04, NO ANSWER YET (the recommendations are mine until he answers):**
 1. Two sources of condition: damage done in the fight carries onto the loot by the book with no roll; then one
@@ -33,6 +33,10 @@ probably be cursed if its good". Told him: Nurgle is its own worst band, a Flaw 
 Nurgle piece that rolls sound is marked Chaos-tainted (hidden), and the book rule does the cursing: contact is a
 Minor Corruption exposure, long carrying another (Core p. 182; already in Corruption #92), no made-up curse
 effects. Code knows Nurgle from the sheet or the DM says so on the call. Nurgle-to-rust is his house rule.
+9:20 PM: "khornate stuff is probably rusty too considering the blood". Told him: owner tags live in a small data
+file (band + the DM's wording + tainted or not), so Khorne is one more row; my recc, his call: Khorne one band
+better than Nurgle (blood-crusted, notched, rust in the wording) since its followers live by their blades; the
+tainted rule covers every Chaos god's sound gear.
 
 **Not yet asked (waits on the Reddit thread):** coin on foes with no purse listed, and reward sizes over a long
 campaign.
