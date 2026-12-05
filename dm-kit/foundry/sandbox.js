@@ -30,7 +30,7 @@
 //                                      of each ready-made character, nobody's yet) | reset {claims?: false} (back at its
 //                                      start, each login keeping its character unless claims: false) | end (the report,
 //                                      then the stocked start) | status | claim {user, actor} | release {user} |
-//                                      lesson {id, who?} | beat {id} (the DM's marks) | masters (makes missing masters).
+//                                      lesson {id, who?} | beat {id} (the DM's marks) | masters (makes missing masters) | remake-maps (bins the three maps; the next start makes them again).
 //                                      Reset and build are refused while a tutorial runs.
 // Reset and build never touch a real PC, a campaign scene, or anything not flagged as the sandbox's.
 const a = (typeof args === "object" && args) ? args : (scope ?? {});
@@ -1140,6 +1140,14 @@ case "tutorial": {
   const op = lc(a.op ?? "status");
   if (!helper()) return "There is no sandbox yet: a build (the Sandbox setup macro, build) makes it.";
   if (op === "masters") return ensureMasters(await json(`${TDATA}/characters.json`)).then(r => [r, ...out].join("\n"));
+  // the three prepared maps to the bin, so the next start makes them again from start.json (a map made wrong once)
+  if (op === "remake-maps") {
+    if (running()) return "Refused: a tutorial is running. tutorial end first.";
+    const maps = game.scenes.filter(sc => isSandboxScene(sc) && String(sc.getFlag("world", FIXED) ?? "").startsWith("tutorial-"));
+    if (maps.some(sc => sc.active)) { const hub = game.scenes.find(sc => isSandboxScene(sc) && sc.getFlag("world", FIXED) && !String(sc.getFlag("world", FIXED)).startsWith("tutorial-")); if (hub) await hub.activate(); }
+    const left = await binDocs(Scene, maps, "Sandbox setup tutorial remake-maps");
+    return left.length ? `WARNING: not binned: ${left.join(", ")}` : `${maps.length} tutorial map(s) binned; tutorial start makes them again.`;
+  }
   if (op === "start" || op === "reset") {
     if (op === "reset" && !running()) return "No tutorial is running: tutorial start begins one.";
     if (op === "start" && running()) return "Refused: a tutorial is already running. tutorial reset puts it back at its start; tutorial end ends it.";
@@ -1249,5 +1257,5 @@ case "status": {
 }
 
 default:
-  return "Sandbox setup actions: build {also?} | add {key} | reset {only?} | mark {test, as: tried|bug|clear, note?} | status | tutorial {op: start|reset|end|status|claim|release|lesson|beat|masters}";
+  return "Sandbox setup actions: build {also?} | add {key} | reset {only?} | mark {test, as: tried|bug|clear, note?} | status | tutorial {op: start|reset|end|status|claim|release|lesson|beat|masters|remake-maps}";
 }

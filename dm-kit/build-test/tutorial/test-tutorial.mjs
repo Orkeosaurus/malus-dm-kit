@@ -2,6 +2,7 @@
 // the real test in Foundry, for the PC step. Nothing here names the tutorial's story: lessons and beats by id.
 //
 //   node dm-kit/build-test/tutorial/test-tutorial.mjs check      start, claims, marks, an off-plan place, reset, end
+//   ... check --remake-maps      bins the three prepared maps first, so start makes them again
 //
 // Needs: Foundry up with the Malus world, the hidden "Claude" login (Edge, debug port 9333), no player logged in, the
 // deploy done (tools/deploy.ps1: sandbox.js, the tutorial's json files, the module files), the DM bridge running (Start
@@ -115,9 +116,14 @@ if (before.run) {   // a run left by an earlier test that stopped part-way: end 
 }
 info("before", `masters ${before.masters.length}, play copies ${before.plays.length}, fixed sandbox maps ${before.fixed.length}, copies ${before.copies.join(", ")}`);
 
+if (process.argv.includes("--remake-maps")) {   // the maps made by an earlier run that went wrong: bin them, start makes them again
+  info("remake-maps", await inPage(() => window.__tu.SB({ action: "tutorial", op: "remake-maps" })));
+}
+
 // ---- 1. start ----
 const r1 = await inPage(() => window.__tu.SB({ action: "tutorial", op: "start" }));
 info("start", r1);
+if (/props:/.test(r1)) check("start: the first map's props found their spot", !/no spot called|0 pieces/.test(r1), (r1.split("\n").find((l) => /props:/.test(l)) ?? "").slice(0, 200));
 const a1 = await inPage(look);
 check("start: six masters, nobody's", a1.masters.length === 6 && a1.masters.every((m) => m.owners === 0), JSON.stringify(a1.masters.map((m) => m.name)));
 check("start: a master adds up (skills, talents, its career, its Fate, career art)", a1.master && a1.master.skills >= 20 && a1.master.talents >= 4 && !!a1.master.career && a1.master.fate >= 0 && /wfrp4e-core/.test(a1.master.img ?? ""), JSON.stringify(a1.master));
