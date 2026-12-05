@@ -60,21 +60,22 @@ additional ones than the PC has Fortune.
 
 ## Decisions
 
-**Asked 2026-12-04 (round 1), his answers still to come. The brief is written on the recommended answers; the build
-waits for them:**
+**Dustin's answers, "recc" to all five (2026-12-04 9:17 PM ET; don't re-ask):**
 
-1. **Who sees the proposal first.** Recommended: Dustin alone, in the Gamemaster window. The table hears each award
-   and its reason from the DM once he has approved.
-2. **How he approves.** Recommended: a card, one row per award, where he can change an amount or strike a row, with
-   Approve. Code holds every XP award in the campaign until he presses it.
-3. **The night ends before he answers.** Recommended: nothing goes on the sheets, the card waits and comes back when
-   he next opens the game, and the players hear the awards at the next session's start.
-4. **Ambitions and Grudges.** Recommended: the DM reads each PC's Ambitions, or a Dwarf's Grudges, off the sheet,
-   checks them against the night and proposes any that look settled; it asks the players once whether it missed
-   one; Dustin's OK settles it.
-5. **Queue.** Recommended: next after food and water #80. Otherwise at the end, after #96.
+1. **Who sees the proposal first.** Dustin alone, in the Gamemaster window. The table hears each award and its
+   reason from the DM once he has approved.
+2. **How he approves.** A card, one row per award, where he can change an amount or strike a row, with Approve.
+   Code holds every XP award in the campaign until he presses it.
+3. **The night ends before he answers.** Nothing goes on the sheets, the card waits and comes back when he next
+   opens the game, and the players hear the awards at the next session's start.
+4. **Ambitions and Grudges.** The DM reads each PC's Ambitions, or a Dwarf's Grudges, off the sheet, checks them
+   against the night and proposes any that look settled; it asks the players once whether it missed one; Dustin's
+   OK settles it.
+5. **Queue.** Right after food and water #80. By the time he answered, #80 had passed, weapon ranges #81 was
+   building and spend reminders #99 Build 1 had been placed "right after food and water" two minutes earlier, so
+   this build is place 9b: after #99 Build 1 (they share `panel.js` and the DM's guide, one at a time).
 
-**Told to him with round 1 (stands unless he says no):**
+**Told to him with round 1; he raised no objection in his answer, so they stand:**
 
 6. The same card carries the Fate or Resilience proposal at an adventure's end, which he already decides (GM guide
    reread, decision 5: "the DM proposes at an adventure's end and Dustin decides"). Today that proposal has no route.
@@ -227,7 +228,9 @@ Meets: Do lines (#56: the gate sits where a parsed line would be sent; the `xp` 
 reread (#87: Ambition XP and the Fate or Resilience proposal get their route), guide look-ups (#89: the new part and
 the cap), player tastes (#77: the "only on the PC itself" rule for a private read), session opening (#27: awards told
 before the scene opens must not break the spoken opening; they come after it), the Haiku desks (a desk never writes
-an XP line; if one does it is held like any other).
+an XP line; if one does it is held like any other), spend reminders (#99 Build 1, the build before this one: it
+changes `panel.js` and the DM's guide too, so this build starts from what it pushed and measures the guide's spare
+bytes again).
 
 ## How to check it worked
 
