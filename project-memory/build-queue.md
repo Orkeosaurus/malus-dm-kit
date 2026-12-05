@@ -23,9 +23,9 @@ build he did not place goes at the END. Each brief (`project-files/briefs/`) say
     #91, magic #93 B1, magic #93 B2 (a player's caster: 2a spells, 2b prayers/Sin/dispels; placed 12-04 4:48 AM,
     "player spellcasting needs to be added 100% as well as npc spells": right after B1), Corruption #92 (needs
     #82 B1), disease and healing #94 B1 then B2, tests by code #90 B2, shopping #95.
-15. Rolled character for recurring NPCs #96 (12-04, not placed by him, so at the END): one build; waits for two
-    answers ([[npc-quirks-design]]). Shares the card marker `rolled:` with #98; the first to build makes the
-    route to the card.
+15. Rolled character for recurring NPCs #96 (12-04, not placed by him, so at the END): one build; READY, his
+    answers given 12-04 9:13 PM ("recc. use every table that fits"); briefs/npc-quirks.md
+    ([[npc-quirks-design]]). Shares the card marker `rolled:` with #98 and makes the route to the card.
 16. Nemesis traits for Orc and Goblin leaders #98 (12-04 4:49 AM "recc": both builds at the END): Build 1, then
     Build 2 (needs #90 B1); briefs/nemesis-traits.md ([[nemesis-traits-design]]).
 
