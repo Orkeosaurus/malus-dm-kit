@@ -101,10 +101,20 @@ async function build({ player }) {
   const idx = await pack.getIndex({ fields: ["type", "system.weaponGroup.value", "system.ammunitionType.value"] });
   const core = async (pred) => { const e = idx.find(pred); if (!e) return null; const o = (await pack.getDocument(e._id)).toObject(); delete o._id; return o; };
 
+  // WFRP4e asks "Add Basic Skills?" for an NPC made with no items, and nobody answers on the hidden login (run 1 of
+  // this test hung on it, 2026-12-05). A guard answers it "No" while each actor is made, as test-routines.mjs does.
+  const noSkills = async (make) => {
+    const guard = setInterval(() => {
+      for (const el of document.querySelectorAll(".application.dialog, .dialog, dialog")) {
+        if (/basic skills/i.test(el.textContent ?? "")) el.querySelector('button[data-action="no"], button[data-button="no"]')?.click();
+      }
+    }, 250);
+    try { return await make(); } finally { clearInterval(guard); }
+  };
   let shooter = byName(game.actors, "zz Ranges Shooter");
   if (!shooter) {
-    shooter = await Actor.create({ name: "zz Ranges Shooter", type: "npc", ownership: { default: 0, [P.id]: 3 }, flags: { world: F },
-      prototypeToken: { actorLink: true, sight: { enabled: true }, displayName: 30 } });
+    shooter = await noSkills(() => Actor.create({ name: "zz Ranges Shooter", type: "npc", ownership: { default: 0, [P.id]: 3 }, flags: { world: F },
+      prototypeToken: { actorLink: true, sight: { enabled: true }, displayName: 30 } }, { skipSpecialisationChoice: true }));
     const bow = await core((i) => i.type === "weapon" && i.name === "Bow") ?? await core((i) => i.type === "weapon" && i.system?.weaponGroup?.value === "bow");
     const thrown = await core((i) => i.type === "weapon" && ["Javelin", "Throwing Axe", "Throwing Knife"].includes(i.name)) ?? await core((i) => i.type === "weapon" && i.system?.weaponGroup?.value === "throwing");
     const pistol = await core((i) => i.type === "weapon" && i.name === "Pistol") ?? await core((i) => i.type === "weapon" && i.system?.weaponGroup?.value === "blackpowder");
@@ -121,7 +131,8 @@ async function build({ player }) {
   }
   let target = byName(game.actors, "zz Ranges Target");
   if (!target) {
-    target = await Actor.create({ name: "zz Ranges Target", type: "npc", flags: { world: F }, prototypeToken: { actorLink: false, displayName: 30 } });
+    target = await noSkills(() => Actor.create({ name: "zz Ranges Target", type: "npc", flags: { world: F }, prototypeToken: { actorLink: false, displayName: 30 } },
+      { skipSpecialisationChoice: true }));
     out.made.push("actor zz Ranges Target");
   }
   const weapons = shooter.items.filter((i) => i.type === "weapon").map((i) => ({ id: i.id, uuid: i.uuid, name: i.name, group: i.system?.weaponGroup?.value,
