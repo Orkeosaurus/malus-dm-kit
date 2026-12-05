@@ -24,6 +24,9 @@
    "score": {"keys": ["cue", "foe", "end", "next", "flavour", "wrong"], "one_of": ["cue", "foe", "end", "next", "wrong"]},
    "theme": {}
   },
+  "Sandbox setup": {
+   "tutorial": {"ops": ["lesson", "beat"], "keys": ["op", "id", "who"]}
+  },
   "DM Tools": {
    "card": {},
    "narrate": {},

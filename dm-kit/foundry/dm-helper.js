@@ -711,6 +711,7 @@ function partyActors(opts = {}) {
   const names = [].concat(opts.actors ?? opts.actor ?? []).filter(Boolean);
   if (names.length) return names.map(n => findActor(n)).filter(Boolean);
   const tut = opts.tutorial === undefined || opts.tutorial === null ? SANDBOX : !!opts.tutorial;
+  if (tut && PARTY?.tutorialRunning?.()) return PARTY.claimedCopies();   // the guided tutorial: the characters claimed (#101)
   return game.actors.filter(x => x.type === "character" && pcTest(x) && isTut(x) === tut);
 }
 function findActor(name) {
@@ -722,6 +723,8 @@ function findActor(name) {
 }
 const firstName = s => String(s ?? "").split(/\s+/)[0];
 function isHere(actor) {
+  const claim = PARTY?.claimUserOf?.(actor);              // the guided tutorial (#101): who claimed it, the GM window too
+  if (claim) return !!claim.active;
   const ps = game.users.filter(u => !u.isGM && actor.testUserPermission(u, "OWNER"));
   if (ps.some(u => u.active)) return true;
   const gmp = PARTY?.gmPC?.();

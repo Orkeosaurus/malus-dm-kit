@@ -2077,6 +2077,7 @@
     },
     {
      "name": "cellar",
+     "underground": true,
      "source": {
       "pack": "wfrp4e-eis-maps.ennemy-in-shadows-maps",
       "id": "KP8LuOGYAnGwwNN7"

@@ -17,7 +17,7 @@
 const BRIDGE = "http://127.0.0.1:30777";
 const VOICE = "malus-combat/";
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame } from "./party.js";
+import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
 import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
 // Turn clips: turn-<first name>.mp3 for each PC (foundry\build-combat-voice.py <first names> makes them);
 // a PC without one gets the card only. Who is a PC comes from Foundry (party.js).
@@ -42,6 +42,7 @@ const imgOf = (cb) => (shown(cb) ? (cb.token?.texture?.src || cb.img || cb.actor
 
 function isMine(cb) {
   if (!cb?.actor) return false;
+  if (isPlayCopy(cb.actor)) return claimUserOf(cb.actor)?.id === game.user.id;   // the tutorial: the claim says whose (#101)
   if (!game.user.isGM) return cb.actor.isOwner;
   // a PC played from the GM window (party.js), or the GM's assigned character, and its tutorial copy
   const mine = pcOf(game.user);

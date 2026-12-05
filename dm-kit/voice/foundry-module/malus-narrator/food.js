@@ -19,7 +19,7 @@
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as E from "./food-engine.js";
 import { activeSpace, modeOfSpace, helperJournalName, isSandboxActor } from "./space.js";
-import { playersOf, gmPC, gmUser, gmPCPlayerOnline, isTutorialCopy } from "./party.js";
+import { playersOf, gmPC, gmUser, gmPCPlayerOnline, isTutorialCopy, claimUserOf } from "./party.js";
 
 export const BUILD = "food 2026-12-04";
 const ROLLED = "malusFoodRolled";
@@ -110,6 +110,8 @@ function whoList(list, who) {
 function readersOf(a) {
   const base = isTutorialCopy(a) ? game.actors.get(a.getFlag("world", "tutorialOf")) ?? a : a;
   const ids = new Set([...playersOf(a), ...playersOf(base)].map((u) => u.id));
+  const claim = claimUserOf(a);                 // the tutorial (#101): the login that claimed it, the GM window too
+  if (claim) ids.add(claim.id);
   if (base.id === gmPC()?.id) { const g = gmUser(); if (g) ids.add(g.id); }
   return [...ids];
 }

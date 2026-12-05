@@ -36,7 +36,7 @@
 // Pure parts: round-end-engine.js (tools/test/round-end.test.mjs). PC step: dm-kit/build-test/round-end/.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { take } from "./taken.js";
-import { inGame, playersOf, gmPC, isTutorialCopy } from "./party.js";
+import { inGame, playersOf, gmPC, isTutorialCopy, claimUserOf, isPlayCopy } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import * as E from "./round-end-engine.js";
 import { isCounter } from "./rounds-engine.js";
@@ -75,6 +75,7 @@ function emit(m) { try { G().socket.emit(CHANNEL, { roundEnd: m }); } catch (e) 
 export function windowOf(actor) {
   const g = G();
   if (!isPCActor(actor)) return null;
+  if (isPlayCopy(actor)) { const u = claimUserOf(actor); return u?.active ? u : null; }   // the tutorial: who claimed it (#101)
   const base = isTutorialCopy(actor) ? g.actors.get(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
   const ps = [...new Set([...playersOf(actor), ...playersOf(base)])].filter((u) => u.active);
   const p = ps.find((u) => u.character?.id === actor.id || u.character?.id === base.id) ?? ps[0];

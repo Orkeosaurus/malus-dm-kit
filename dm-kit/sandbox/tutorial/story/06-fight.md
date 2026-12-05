@@ -1,6 +1,6 @@
 ---
 beat: fight
-place: the Ferry House cellar
+place: The Ferry House, cellar
 map: tutorial map "cellar"
 mood: dusk outside, the cellar dark
 ---

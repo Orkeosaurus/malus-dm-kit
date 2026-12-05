@@ -1,0 +1,138 @@
+"""Bridge tests for the guided tutorial's run (issue #101 Build 1): POST/GET /tutorial, the tutorial's start set in
+/sandbox-reset, and the line on the sandbox DM's prompt. Run in the panel folder:
+python -m unittest test_tutorial_bridge -v   (no DM, no Claude, no model: temp folders and a test server)."""
+import json
+import os
+import threading
+import unittest
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+import bridge as B
+import test_sandbox as TSB
+
+CARD = TSB.CARD
+
+LESSONS = {
+    "plan": 30,
+    "beats": [{"id": "before", "minutes": 10, "cut": False}, {"id": "town", "minutes": 20}],
+    "lessons": [{"id": "welcome", "track": "player", "per": "table", "beat": "before", "must": True},
+                {"id": "talk", "track": "player", "per": "player", "beat": "town", "must": True},
+                {"id": "host-begin", "track": "host", "per": "table", "beat": "before", "must": True}],
+}
+
+
+class Tutorial(TSB.Folders):
+    def setUp(self):
+        super().setUp()
+        self.saved_tu = B.TUTORIAL_DIR, B.TUTORIAL_RUN_FILE, B.LOGDIR
+        B.TUTORIAL_DIR = os.path.join(B.SANDBOX_DIR, "tutorial")
+        B.TUTORIAL_RUN_FILE = os.path.join(self.tmp.name, "tutorial-run.json")
+        B.LOGDIR = os.path.join(self.tmp.name, "logs")
+        self.write(os.path.join(B.TUTORIAL_DIR, "tutorial.json"), json.dumps(LESSONS))
+
+    def tearDown(self):
+        B.TUTORIAL_DIR, B.TUTORIAL_RUN_FILE, B.LOGDIR = self.saved_tu
+        super().tearDown()
+
+
+class Run(Tutorial):
+    def test_start_claim_lesson_status_end(self):
+        self.assertEqual(B.tutorial_prompt_line(), "")                 # nothing runs: no line
+        self.assertTrue(B.tutorial_op({"op": "start", "host": "Dustin"}, now=0)["ok"])
+        self.assertTrue(B.tutorial_op({"op": "claim", "user": "Sable", "actor": "Faelan"}, now=1)["ok"])
+        r = B.tutorial_op({"op": "claim", "user": "Riki", "actor": "Faelan"}, now=2)
+        self.assertFalse(r["ok"])
+        self.assertIn("Sable", r["text"])
+        self.assertTrue(B.tutorial_op({"op": "lesson", "id": "welcome"}, now=60)["ok"])
+        self.assertFalse(B.tutorial_op({"op": "lesson", "id": "juggling"}, now=60)["ok"])
+        self.assertTrue(B.tutorial_op({"op": "beat", "id": "town"}, now=120)["ok"])
+        line = B.tutorial_prompt_line(count_turn=True, now=180)
+        self.assertIn("beat town (2 of 2)", line)
+        self.assertIn("talk (Sable)", line)
+        self.assertIn("Host only (Dustin): host-begin", line)
+        st = B.tutorial_op({"op": "status"}, now=240)
+        self.assertTrue(st["running"])
+        self.assertEqual(st["report"]["turns"], 1)
+        end = B.tutorial_op({"op": "end"}, now=300)
+        self.assertIn("never came up", end["text"])
+        self.assertFalse(os.path.exists(B.TUTORIAL_RUN_FILE))
+        kept = [f for f in os.listdir(B.LOGDIR) if f.startswith("tutorial-run-")]
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(B.tutorial_prompt_line(), "")
+        self.assertFalse(B.tutorial_op({"op": "status"})["running"])
+
+    def test_reset_keeps_claims_unless_asked(self):
+        B.tutorial_op({"op": "start", "host": "Dustin", "claims": {"Sable": "Faelan"}}, now=0)
+        B.tutorial_op({"op": "lesson", "id": "welcome"}, now=5)
+        B.tutorial_op({"op": "reset"}, now=10)
+        st = B.tutorial_op({"op": "status"}, now=10)
+        self.assertEqual(st["run"]["claims"], {"Sable": "Faelan"})
+        self.assertEqual(st["run"]["taught"], {})
+        B.tutorial_op({"op": "reset", "claims": False}, now=10)
+        self.assertEqual(B.tutorial_op({"op": "status"}, now=10)["run"]["claims"], {})
+
+    def test_a_death_frees_the_login(self):
+        B.tutorial_op({"op": "start", "claims": {"Sable": "Faelan"}}, now=0)
+        r = B.tutorial_op({"op": "death", "user": "Sable"}, now=50)
+        self.assertIn("Faelan died", r["text"])
+        self.assertTrue(B.tutorial_op({"op": "claim", "user": "Sable", "actor": "Otto Lindner"}, now=51)["ok"])
+
+    def test_ops_with_no_run_are_refused(self):
+        self.assertFalse(B.tutorial_op({"op": "lesson", "id": "welcome"})["ok"])
+
+
+class StartSet(Tutorial):
+    def test_the_tutorials_files_replace_the_sandboxs(self):
+        self.write(os.path.join(B.SANDBOX_START, "npcs", "wilma.md"), CARD)
+        self.write(os.path.join(B.SANDBOX_START, "sandbox-log.md"), "# Sandbox log\n\n## Now\nStocked.\n")
+        self.write(os.path.join(B.TUTORIAL_DIR, "npcs", "brewer.md"), CARD)
+        self.write(os.path.join(B.TUTORIAL_DIR, "handouts", "letter.json"), "{}")
+        self.write(os.path.join(B.TUTORIAL_DIR, "sandbox-log.md"), "# Sandbox log\n\n## Now\nThe tutorial.\n")
+        self.write(os.path.join(B.SANDBOX_NPC_DIR, "wilma.md"), CARD)
+        r = B.sandbox_reset("tutorial")
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(os.listdir(B.SANDBOX_NPC_DIR), ["brewer.md"])
+        self.assertEqual(os.listdir(B.SANDBOX_HANDOUT_DIR), ["letter.json"])
+        with open(B.SANDBOX_LOG, encoding="utf-8") as f:
+            self.assertIn("The tutorial.", f.read())
+        B.sandbox_reset()                                          # the end: back to the stocked start
+        self.assertEqual(os.listdir(B.SANDBOX_NPC_DIR), ["wilma.md"])
+
+
+class Http(Tutorial):
+    def setUp(self):
+        super().setUp()
+        self.write(os.path.join(B.TUTORIAL_DIR, "sandbox-log.md"), "# Sandbox log\n")
+        self.saved_dms = dict(B.DMS)
+        B.DMS.clear()
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), B.Handler)
+        self.url = f"http://127.0.0.1:{self.srv.server_address[1]}"
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        B.DMS.clear(); B.DMS.update(self.saved_dms)
+        super().tearDown()
+
+    def call(self, path, body=None):
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(self.url + path, data=data, method="GET" if body is None else "POST",
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status, json.loads(r.read())
+
+    def test_post_and_get(self):
+        code, r = self.call("/tutorial", {"op": "start", "host": "Dustin"})
+        self.assertEqual((code, r["ok"]), (200, True))
+        code, r = self.call("/tutorial")
+        self.assertTrue(r["running"])
+        self.assertIn("lessons", r["report"])
+        code, r = self.call("/sandbox-reset", {"set": "tutorial"})
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(B.DMS, {})          # no DM was asked anything
+
+
+if __name__ == "__main__":
+    unittest.main()

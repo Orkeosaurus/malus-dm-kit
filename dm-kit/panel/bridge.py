@@ -67,7 +67,12 @@ clock line, scribe notes, whispers.
                      In sandbox mode a DM tool call that comes back as an error is saved there too.
   POST /sandbox-reset  {}  the sandbox's files back to the stocked start (sandbox\\start): NPC cards,
                      handouts, sandbox-log.md (its "Tests tried" section is kept). Run by the
-                     "Sandbox setup" macro's reset; never touches a campaign file.
+                     "Sandbox setup" macro's reset; never touches a campaign file. {"set": "tutorial"}: the
+                     guided tutorial's start set (sandbox\\tutorial) instead of the stocked start.
+  POST /tutorial     {op, ...}  the guided tutorial's run (issue #101, tutorial_run.py), from the "Sandbox setup"
+                     macro: start {host, claims}, reset {claims}, end, status, claim {user, actor}, release {user},
+                     death {user}, lesson {id, who?}, beat {id}, seen {id, who?}. While a run is on, the sandbox
+                     DM's prompt carries one line from it. GET /tutorial: the run and its report as JSON.
 
 DM Helper eyes (2026-11-17, see watch.py):
   POST /observe      {"events": [...], "state": {"paused": bool}}  from watch.js on the table GM's
@@ -279,6 +284,7 @@ import adventures as AD  # noqa: E402
 import pages as PG  # noqa: E402
 import sandbox_check as SCK  # noqa: E402
 import tastes as TS  # noqa: E402
+import tutorial_run as TU  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -351,6 +357,10 @@ SANDBOX_NPC_DIR = os.path.join(SANDBOX_DIR, "npcs")
 SANDBOX_HANDOUT_DIR = os.path.join(SANDBOX_DIR, "handouts")
 SANDBOX_START = os.path.join(SANDBOX_DIR, "start")
 SANDBOX_LOG = os.path.join(SANDBOX_DIR, "sandbox-log.md")
+# The guided tutorial (issue #101): its start set and lessons, and the run's record while one runs (tutorial_run.py)
+TUTORIAL_DIR = os.path.join(SANDBOX_DIR, "tutorial")
+TUTORIAL_RUN_FILE = os.path.join(HERE, "tutorial-run.json")
+TUTORIAL_LOCK = threading.Lock()
 CAMPAIGN_LOG = os.path.join(DM_DIR, "campaign-log.md")
 FINDINGS_DIR = os.path.join(SANDBOX_DIR, "findings")
 NPCS_SANDBOX = None    # the sandbox conversation's card recall, made in main()
@@ -2190,6 +2200,10 @@ class DM:
         pre = "" if desk else self._take_prefix()   # after a squeeze or a refresh that did not happen (refresh.py)
         if pre:
             prompt = pre + "\n\n" + prompt
+        if desk is None and self.mode == "tutorial" and kind != "fix":
+            tl = tutorial_prompt_line(count_turn=True)   # the guided tutorial's line (issue #101), one DM turn counted
+            if tl:
+                prompt = tl + "\n\n" + prompt
         # the DM has no wall clock: it needs one for break reminders (both modes: a test shows the real thing)
         prompt = time.strftime(CLOCK_LINE) + "\n" + prompt
         if alerts or digest or kind == "quiet":
@@ -4976,11 +4990,13 @@ def _copy_tree_files(src, dst, pattern):
     return k
 
 
-def sandbox_reset():
-    """The sandbox's files back to the stocked start (sandbox\\start). Touches only sandbox\\."""
+def sandbox_reset(which=None):
+    """The sandbox's files back to the stocked start (sandbox\\start), or to the guided tutorial's start set
+    (which="tutorial": sandbox\\tutorial, issue #101). Touches only sandbox\\."""
     out = []
-    if not os.path.isdir(SANDBOX_START):
-        return {"ok": False, "error": "sandbox\\start is missing"}
+    start_dir = TUTORIAL_DIR if which == "tutorial" else SANDBOX_START
+    if not os.path.isdir(start_dir):
+        return {"ok": False, "error": f"{start_dir} is missing"}
     # NPC cards: exactly the start's cards
     os.makedirs(SANDBOX_NPC_DIR, exist_ok=True)
     gone = 0
@@ -4988,7 +5004,7 @@ def sandbox_reset():
         if not os.path.basename(p).startswith("_"):
             os.remove(p)
             gone += 1
-    k = _copy_tree_files(os.path.join(SANDBOX_START, "npcs"), SANDBOX_NPC_DIR, "*.md")
+    k = _copy_tree_files(os.path.join(start_dir, "npcs"), SANDBOX_NPC_DIR, "*.md")
     out.append(f"NPC cards: {gone} removed, {k} from the start")
     # handouts: exactly the start's handouts (status.md and templates stay)
     os.makedirs(SANDBOX_HANDOUT_DIR, exist_ok=True)
@@ -4997,7 +5013,7 @@ def sandbox_reset():
         if not os.path.basename(p).startswith("_"):
             os.remove(p)
             gone += 1
-    k = _copy_tree_files(os.path.join(SANDBOX_START, "handouts"), SANDBOX_HANDOUT_DIR, "*.json")
+    k = _copy_tree_files(os.path.join(start_dir, "handouts"), SANDBOX_HANDOUT_DIR, "*.json")
     out.append(f"handouts: {gone} removed, {k} from the start")
     # sandbox-log.md: the start's, with this file's "Tests tried" section kept (testing is not game state)
     tried = ""
@@ -5007,7 +5023,7 @@ def sandbox_reset():
             tried = m.group(0).rstrip() + "\n" if m else ""
     except OSError:
         pass
-    with open(os.path.join(SANDBOX_START, "sandbox-log.md"), encoding="utf-8") as f:
+    with open(os.path.join(start_dir, "sandbox-log.md"), encoding="utf-8") as f:
         start = f.read()
     if tried:
         start = re.sub(r"^## Tests tried\b.*?(?=^## |\Z)", lambda _m: tried + "\n", start, flags=re.S | re.M)
@@ -5029,8 +5045,99 @@ def sandbox_reset():
         if DMS["tutorial"].forget_opening():      # its recaps are the start's again: none has played (issue #27)
             out.append("the opening: no recap has played")
         DMS["tutorial"].mark_scene(SC.RESET)      # the sandbox starts over: tell the table where they are again
+    if which == "tutorial":
+        out.append("the tutorial's start set")
     log("sandbox reset: " + "; ".join(out))
     return {"ok": True, "done": out}
+
+
+def tutorial_load():
+    """The running tutorial's record, or None when none runs."""
+    try:
+        with open(TUTORIAL_RUN_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def tutorial_lessons():
+    with open(os.path.join(TUTORIAL_DIR, "tutorial.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _tutorial_save(run):
+    tmp = TUTORIAL_RUN_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(run, f, indent=1)
+    os.replace(tmp, TUTORIAL_RUN_FILE)
+
+
+def tutorial_op(data, now=None):
+    """POST /tutorial: the run's record (tutorial_run.py). Every op answers {ok, text}; end and status add the report."""
+    now = time.time() if now is None else now
+    op = data.get("op")
+    try:
+        T = tutorial_lessons()
+    except (OSError, ValueError) as e:
+        return {"ok": False, "text": f"sandbox\\tutorial\\tutorial.json could not be read: {e}"}
+    with TUTORIAL_LOCK:
+        run = tutorial_load()
+        if op == "start":
+            run = TU.new_run(T, now, host=data.get("host"), claims=data.get("claims"))
+            _tutorial_save(run)
+            log("tutorial: started")
+            return {"ok": True, "text": "tutorial run started"}
+        if run is None:
+            return {"ok": op == "status", "running": False, "text": "no tutorial is running"}
+        if op == "reset":
+            run = TU.reset(run, T, now, claims=data.get("claims", True) is not False)
+            _tutorial_save(run)
+            return {"ok": True, "text": "tutorial run back at its start" + ("" if run["claims"] else ", claims cleared")}
+        if op in ("end", "status"):
+            rep = TU.report(run, T, now)
+            if op == "end":
+                os.makedirs(LOGDIR, exist_ok=True)
+                kept = os.path.join(LOGDIR, time.strftime("tutorial-run-%Y-%m-%d_%H%M%S.json"))
+                with open(kept, "w", encoding="utf-8") as f:
+                    json.dump({"run": run, "report": rep}, f, indent=1)
+                os.remove(TUTORIAL_RUN_FILE)
+                log(f"tutorial: ended, report kept in {os.path.basename(kept)}")
+            return {"ok": True, "running": op == "status", "report": rep, "text": TU.report_text(rep), "run": run}
+        if op == "claim":
+            ok, text = TU.claim(run, str(data.get("user") or ""), str(data.get("actor") or ""))
+        elif op == "release":
+            got = TU.release(run, str(data.get("user") or ""))
+            ok, text = True, (f"{data.get('user')} let {got} go" if got else f"{data.get('user')} held nobody")
+        elif op == "death":
+            got = TU.death(run, str(data.get("user") or ""), now)
+            ok, text = True, f"{got or 'nobody'} died; {data.get('user')} picks again"
+        elif op == "lesson":
+            ok, text = TU.mark_lesson(run, T, data.get("id"), data.get("who"), now)
+        elif op == "seen":
+            ok, text = TU.mark_seen(run, T, data.get("id"), data.get("who"), now)
+        elif op == "beat":
+            ok, text = TU.mark_beat(run, T, data.get("id"), now)
+        else:
+            return {"ok": False, "text": f"no tutorial op {op!r}"}
+        if ok:
+            _tutorial_save(run)
+        return {"ok": ok, "text": text}
+
+
+def tutorial_prompt_line(count_turn=False, now=None):
+    """The sandbox DM's tutorial line while a run is on ("" otherwise); count_turn adds one DM turn to the record."""
+    try:
+        T = tutorial_lessons()
+    except (OSError, ValueError):
+        return ""
+    with TUTORIAL_LOCK:
+        run = tutorial_load()
+        if run is None:
+            return ""
+        if count_turn:
+            TU.turn(run)
+            _tutorial_save(run)
+        return TU.prompt_line(run, T, time.time() if now is None else now)
 
 
 def sandbox_check_op(data):
@@ -5542,6 +5649,8 @@ class Handler(BaseHTTPRequestHandler):
                 since = 0
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).snapshot(since))
         q = parse_qs(urlparse(self.path).query)
+        if self.path.startswith("/tutorial"):
+            return self._send(200, tutorial_op({"op": "status"}))
         if self.path.startswith("/sandbox-check-page"):
             return self._send_html(SCK.page(LOGDIR))
         if self.path.startswith("/sandbox-check"):
@@ -5641,7 +5750,9 @@ class Handler(BaseHTTPRequestHandler):
                             mode=data.get("mode", "campaign"), scene=data.get("scene"))
             return self._send(200, {"ok": True, "n": n})
         if self.path == "/sandbox-reset":
-            return self._send(200, sandbox_reset())
+            return self._send(200, sandbox_reset(data.get("set")))
+        if self.path == "/tutorial":               # the guided tutorial's run (issue #101, tutorial_run.py)
+            return self._send(200, tutorial_op(data))
         if self.path == "/sandbox-check":
             return self._send(200, sandbox_check_op(data))
         if self.path == "/chores-done":

@@ -28,6 +28,13 @@
       "why": "The lines of the 'Sandbox test card' journal, read by the Sandbox setup macro; check.json is what the Sandbox check macro fires (dm-helper/sandbox-check.js)."
     },
     {
+      "from": "dm-kit/sandbox/tutorial",
+      "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\worlds\\malus\\dm-helper\\sandbox\\tutorial",
+      "make": true,
+      "files": ["tutorial.json", "characters.json", "start.json"],
+      "why": "The guided tutorial (issue #101): its lessons, its six ready-made characters and its start set, read by the Sandbox setup macro's tutorial action (dm-helper/sandbox.js). The story notes, cards and papers stay in the DM kit (the bridge copies the cards and papers into the sandbox at a start)."
+    },
+    {
       "from": "foundry-assets/malus-suno",
       "to": "%LOCALAPPDATA%\\FoundryVTT\\Data\\assets\\malus-suno",
       "files": ["moods.json", "README.txt"],

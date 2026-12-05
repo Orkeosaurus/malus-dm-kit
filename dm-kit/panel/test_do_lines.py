@@ -203,7 +203,8 @@ class TestParseMacro(unittest.TestCase):
                 args = {"op": entry["ops"][0]} if entry.get("ops") else {}
                 if entry.get("one_of"):
                     args[entry["one_of"][0]] = True
-                r = self.p(f"{macro} {action} {json.dumps(args)}")
+                mode = "tutorial" if macro == "Sandbox setup" else "campaign"   # the tutorial's marks: sandbox lines only
+                r = self.p(f"{macro} {action} {json.dumps(args)}", mode)
                 self.assertEqual(r.get("form"), "macro", (macro, action, r))
 
     def test_unknown_pairs_and_forbidden_ops_are_refused(self):
@@ -747,6 +748,18 @@ class Waits(unittest.TestCase):
         self.assertEqual(DL.job_wait(20, [mv, {"line": {"form": "npc"}}, mv]), 40)
         self.assertEqual(DL.job_wait(20, [mv] * 9), 60)                 # 40 s more at most
         self.assertEqual(DL.job_wait(20, [{"text": "x", "result": "failed: off"}]), 20)
+
+
+class TutorialMarks(unittest.TestCase):
+    """The guided tutorial's lesson and beat marks are lines (issue #101); its other ops and the campaign are not."""
+    def test_lesson_and_beat_in_the_sandbox_only(self):
+        ok = DL.parse('> Do: Sandbox setup tutorial {"op": "lesson", "id": "talk", "who": "Anke"}', mode="tutorial")
+        self.assertEqual((ok.get("macro"), ok.get("action"), ok["args"]["op"]), ("Sandbox setup", "tutorial", "lesson"))
+        self.assertEqual(DL.parse('> Do: Sandbox setup tutorial {"op": "beat", "id": "town"}', mode="tutorial")["form"], "macro")
+        self.assertTrue(DL.parse('> Do: Sandbox setup tutorial {"op": "lesson", "id": "talk"}', mode="campaign")["refused"])
+        self.assertTrue(DL.parse('> Do: Sandbox setup tutorial {"op": "end"}', mode="tutorial")["refused"])
+        self.assertTrue(DL.parse('> Do: Sandbox setup tutorial {"op": "reset"}', mode="tutorial")["refused"])
+        self.assertTrue(DL.parse('> Do: Sandbox setup build {}', mode="tutorial")["refused"])
 
 
 if __name__ == "__main__":

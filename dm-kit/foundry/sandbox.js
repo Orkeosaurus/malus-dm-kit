@@ -25,6 +25,13 @@
 //                                      just that copy matches its real sheet again ("Restore <PC>").
 //   mark   {test, as: "tried" | "bug" | "clear", note?}   a mark on the test card (the DM, after a named test)
 //   status {}                          what the sandbox holds now
+//   tutorial {op, ...}                 the guided tutorial (issue #101; data dm-kit/sandbox/tutorial/, beside this file):
+//                                      start (the sandbox at the tutorial's start set: its maps, files, date, a play copy
+//                                      of each ready-made character, nobody's yet) | reset {claims?: false} (back at its
+//                                      start, each login keeping its character unless claims: false) | end (the report,
+//                                      then the stocked start) | status | claim {user, actor} | release {user} |
+//                                      lesson {id, who?} | beat {id} (the DM's marks) | masters (makes missing masters).
+//                                      Reset and build are refused while a tutorial runs.
 // Reset and build never touch a real PC, a campaign scene, or anything not flagged as the sandbox's.
 const a = (typeof args === "object" && args) ? args : (scope ?? {});
 const act = String(a.action ?? "status").trim().toLowerCase();
@@ -610,10 +617,293 @@ async function testCard(fresh) {
   return { j, T };
 }
 
+
+// ---------- the guided tutorial (issue #101 Build 1, brief project-files/briefs/tutorial-adventure.md) ----------
+// The tutorial is played in the sandbox with ready-made characters. Their masters (flag tutorialMaster, actor folder
+// "Sandbox/Tutorial characters", nobody's) are made here once from tutorial/characters.json: in code, not a World CLI
+// change file, because WFRP4e talents with creation scripts hang a World CLI import (docs/agents/world-change.md,
+// "Items that may ask") and this file already makes sheets with those scripts held back (createQuiet). A master is
+// never flagged as the sandbox's, so no build or reset bins it. A start or a reset bins the play copies and makes one
+// from each master (flags sandbox, tutorialCopy, tutorialOf = the master, tutorialPlay, tutorialAbout); a login's
+// claim gives it Owner on one copy (flag tutorialClaim = its user id; party.js reads that). The run's record (claims,
+// lessons, beats, the report) is the bridge's (POST /tutorial, panel/tutorial_run.py); this file keeps on "DM Helper
+// (Sandbox)" only what the world needs: flag tutorialRun {started, placesBefore, claims: {userId: masterId}}.
+const TDATA = "tutorial";
+const TMASTER_FOLDER = "Tutorial characters";
+const TRUN = "tutorialRun";
+const isPlay = x => !!x?.getFlag?.("world", "tutorialPlay");
+const isMaster = x => !!x?.getFlag?.("world", "tutorialMaster");
+const plays = () => game.actors.filter(isPlay);
+const masters = () => game.actors.filter(isMaster);
+const running = () => plays().length > 0;
+const OWN = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
+const MOVE = { human: 4, halfling: 3, dwarf: 3, "wood elf": 5, "high elf": 5, elf: 5 };
+const tKey = k => `tutorial-${k}`;
+const userOf = v => game.users.get(v) ?? game.users.find(u => lc(u.name) === lc(v)) ?? null;
+const playNamed = v => plays().find(x => x.id === v) ?? plays().find(x => lc(x.name) === lc(v)) ?? plays().find(x => firstWord(x.name).toLowerCase() === lc(firstWord(v))) ?? null;
+const isDead = x => !!(x?.statuses?.has?.("dead") || x?.hasCondition?.("dead"));
+
+async function coreIndex() {
+  const pack = game.packs.get("wfrp4e-core.items");
+  if (!pack) throw new Error("the wfrp4e-core items compendium is missing");
+  const idx = await pack.getIndex({ fields: ["type"] });
+  const cache = new Map();
+  return async (name, type) => {
+    const e = idx.find(x => x.name === name && (!type || x.type === type));
+    if (!e) return null;
+    if (!cache.has(e._id)) cache.set(e._id, (await pack.getDocument(e._id)).toObject());
+    const o = foundry.utils.deepClone(cache.get(e._id));
+    delete o._id;
+    return o;
+  };
+}
+// one master from characters.json, by the Core's numbers as the file has them (the cloud check adds them up)
+async function makeMaster(c, get, folderId) {
+  const items = [], miss = [];
+  const add = (o, patch) => { o._id = foundry.utils.randomID(); for (const [k, v] of Object.entries(patch ?? {})) foundry.utils.setProperty(o, k, v); items.push(o); };
+  // the basic skills every sheet carries (WFRP4e asks to add them to an actor made with none), then the trained ones
+  let basics = [];
+  try { basics = (await game.wfrp4e.utility.allBasicSkills()).map(i => (i.toObject ? i.toObject() : foundry.utils.deepClone(i))); } catch (e) { basics = []; }
+  const skills = { ...(c.skills ?? {}) };
+  for (const b of basics) { delete b._id; add(b, { "system.advances.value": Number(skills[b.name] ?? 0) }); delete skills[b.name]; }
+  for (const [n, adv] of Object.entries(skills)) {
+    let o = await get(n, "skill");
+    if (!o) { o = await get(`${n.replace(/\s*\(.*\)$/, "")} ()`, "skill"); if (o) o.name = n; }
+    if (!o) { miss.push(`skill ${n}`); continue; }
+    add(o, { "system.advances.value": Number(adv) });
+  }
+  const taken = {};
+  for (const t of c.talents ?? []) taken[t] = (taken[t] ?? 0) + 1;
+  for (const [t, n] of Object.entries(taken)) {
+    const o = await get(t, "talent") ?? await get(t.replace(/\s*\(.*\)\s*$/, ""), "talent");
+    if (!o) { miss.push(`talent ${t}`); continue; }
+    o.name = t;
+    const spec = /\(([^)]*)\)\s*$/.exec(t)?.[1];
+    add(o, { "system.advances.value": n, ...(spec ? { "system.specification.value": spec } : {}) });
+  }
+  const career = await get(c.level, "career");
+  if (career) add(career, { "system.current.value": true });
+  else miss.push(`career ${c.level}`);
+  for (const x of c.items ?? []) {
+    const o = x.from ? await get(x.from) : { name: x.name, type: "trapping", system: { trappingType: { value: "misc" } } };
+    if (!o) { miss.push(`item ${x.from}`); continue; }
+    o.name = x.name;
+    add(o, { "system.quantity.value": Number(x.qty ?? 1) });
+  }
+  const ch = Object.fromEntries(Object.entries(c.characteristics ?? {}).map(([k, v]) => [k, { initial: Number(v) - 0, advances: Number(c.advances?.[k] ?? 0) }]));
+  const quiet = items.map(o => { (o.effects ?? []).forEach(quietEffect); return o; });
+  const d = {
+    name: c.name, type: "character", folder: folderId, img: c.portrait, ownership: { default: 0 },
+    prototypeToken: { name: c.name, actorLink: true, disposition: 1, texture: { src: c.token } },
+    system: {
+      characteristics: ch,
+      details: { species: { value: c.species, subspecies: c.subspecies ?? "" }, gender: { value: c.gender ?? "" }, age: { value: String(c.age ?? "") },
+        motivation: { value: c.motivation ?? "" }, move: { value: MOVE[lc(c.species)] ?? 4 },
+        experience: { total: Number(c.xp?.total ?? 0), spent: Number(c.xp?.spent ?? 0) } },
+      status: { fate: { value: c.fate }, fortune: { value: c.fate }, resilience: { value: c.resilience }, resolve: { value: c.resilience } },
+    },
+    flags: { world: { tutorialMaster: true, tutorialKey: c.key, tutorialAbout: { species: c.species, career: c.career, level: c.level, good: c.good } } },
+  };
+  const x = await withTimeout(Actor.create({ ...d, items: quiet }, { skipSpecialisationChoice: true }), `making ${c.name}`);
+  // the creation scripts held back above go back on (an update runs none of them)
+  for (const o of items) {
+    const it = x.items.find(i => i.name === o.name && i.type === o.type);
+    const ups = (o.effects ?? []).filter(e => hasCreateScripts(e) && it?.effects.get(e._id)).map(e => ({ _id: e._id, "system.scriptData": e.system.scriptData }));
+    if (ups.length) await it.updateEmbeddedDocuments("ActiveEffect", ups);
+  }
+  return { x, miss };
+}
+async function ensureMasters(C) {
+  const have = masters();
+  const want = C.characters.filter(c => !have.some(x => x.getFlag("world", "tutorialKey") === c.key));
+  if (!want.length) return `Tutorial characters: all ${C.characters.length} masters are there.`;
+  const parent = await folder("Actor");
+  const f = game.folders.find(x => x.type === "Actor" && x.name === TMASTER_FOLDER) ?? await Folder.create({ name: TMASTER_FOLDER, type: "Actor", folder: parent.id, color: "#3d5a2f" });
+  const get = await coreIndex();
+  const made = [];
+  for (const c of want) {
+    try { const { x, miss } = await makeMaster(c, get, f.id); made.push(x.name); if (miss.length) say(`WARNING: ${c.name} lacks ${miss.join(", ")} (not in wfrp4e-core.items)`); }
+    catch (e) { say(`WARNING: ${c.name} was not made: ${e.message}`); }
+  }
+  return `Tutorial characters: made ${made.length} master(s) (${made.join(", ") || "none"}) in Actors > ${FOLDER} > ${TMASTER_FOLDER}.`;
+}
+// a play copy of a master: its sheet as it stands, nobody's until claimed
+async function makePlay(m) {
+  const d = m.toObject();
+  d._id = foundry.utils.randomID();
+  d.folder = (await folder("Actor")).id;
+  d.ownership = { default: 0 };
+  d.prototypeToken = { ...(d.prototypeToken ?? {}), name: m.name, actorLink: true };
+  const w = { ...(d.flags?.world ?? {}) };
+  delete w.tutorialMaster; delete w.buildBin;
+  d.flags = { ...(d.flags ?? {}), world: { ...w, sandbox: true, tutorialCopy: true, tutorialOf: m.id, tutorialPlay: true, tutorialClaim: null } };
+  return withTimeout(Actor.create(d, { keepId: true }), `copying ${m.name}`);
+}
+// every play copy off every map, then to the Build bin (bin, never delete)
+async function binPlays(by) {
+  const ids = new Set(plays().map(x => x.id));
+  for (const sc of game.scenes.filter(isSandboxScene)) {
+    const t = sc.tokens.filter(t => ids.has(t.actorId)).map(t => t.id);
+    if (t.length) await sc.deleteEmbeddedDocuments("Token", t);
+  }
+  const left = await binDocs(Actor, plays(), by);
+  return left.length ? `WARNING: ${left.length} play cop(ies) not binned: ${left.join(", ")}` : `${ids.size} play cop(ies) binned`;
+}
+// the places made on the fly since the tutorial started (none of the fixed maps, none there before), to the bin
+async function binPlacesSince(run, by) {
+  const before = new Set(run?.placesBefore ?? []);
+  const made = game.scenes.filter(sc => isSandboxScene(sc) && !sc.getFlag("world", FIXED) && !before.has(sc.id));
+  if (!made.length) return "no places made in play";
+  if (made.some(sc => sc.active)) { const t = game.scenes.find(sc => sc.getFlag("world", FIXED) === tKey("town")); if (t) await t.activate(); }
+  const left = await binDocs(Scene, made, by);
+  return `places made in play binned: ${made.length - left.length}${left.length ? ` (WARNING: not binned: ${left.join(", ")})` : ""}`;
+}
+// the tutorial's maps: made once (quietly, nobody on them, hidden from the scene list), else put back as they started
+async function tutorialMaps(TS) {
+  const out2 = [];
+  const sceneFolder = await folder("Scene");
+  for (const m of TS.maps ?? []) {
+    let sc = game.scenes.find(x => isSandboxScene(x) && x.getFlag("world", FIXED) === tKey(m.key));
+    if (sc) { out2.push(await restoreScene(sc)); continue; }
+    let r;
+    if (m.how === "make") r = await SM({ action: "make", place: m.name, kind: m.kind, land: m.land, season: m.season, size: m.size, go: false, party: false });
+    else r = await SM({ action: "open", place: m.name, map: m.map, floor: m.floor, time: m.time, season: m.season, mood: m.mood ?? null, darkness: m.darkness, go: false, card: false });
+    sc = game.scenes.find(x => isSandboxScene(x) && x.name === m.name);
+    if (!sc) { out2.push(`WARNING: ${m.name} NOT MADE: ${String(r).slice(0, 200)}`); continue; }
+    if (m.dress?.length) out2.push(`${m.name} props: ${String(await SM({ action: "dress", place: m.name, props: m.dress })).split("\n")[0]}`);
+    await sc.update({ folder: sceneFolder.id, [`flags.world.${FIXED}`]: tKey(m.key), navigation: false, ...(m.mood ? { "flags.world.sceneMaker.mood": m.mood } : {}) });
+    await snapScene(sc);
+    const k = await SM({ action: "rebuild", keep: true, scene: sc.name, why: "Sandbox setup tutorial" });
+    out2.push(`${m.name}: made (${String(r).split("\n")[0].slice(0, 120)})${/^Start kept/.test(k) ? "" : `; WARNING rebuild start not kept: ${k.split("\n")[0]}`}`);
+  }
+  return out2;
+}
+// the helper's memory empty for the tutorial (no hireling, clocks, accounts or watches); its start is kept for the end
+async function blankHelper() {
+  const j = helper();
+  const drop = Object.fromEntries(Object.keys(j.flags.world ?? {}).filter(k => !HELPER_KEEP.includes(k) && ![TRUN, "dmHelperConfig", "malusLooksLive"].includes(k)).map(k => [`flags.world.-=${k}`, null]));
+  if (Object.keys(drop).length) await j.update(drop);
+  if (j.pages.size) await j.deleteEmbeddedDocuments("JournalEntryPage", j.pages.map(p => p.id));
+  const db = globalThis.clockDatabase;
+  let n = 0;
+  if (db) for (const c of [...db.values()]) if (/^sandbox:/i.test(c.name)) { db.delete(c.id); n++; }
+  return `the helper's memory is empty for the tutorial (no hireling, offstage clocks, accounts or watches)${n ? `; ${n} threat clock(s) off` : ""}`;
+}
+// a login takes a play copy: Owner on it, the claim flag, the bridge's record, its place on the travel map
+async function claimFor(u, x, TS) {
+  const old = plays().find(y => y.getFlag("world", "tutorialClaim") === u.id && y.id !== x.id);
+  if (old) say(await letGo(u, old));
+  const upd = { "flags.world.tutorialClaim": u.id };
+  if (!u.isGM) upd[`ownership.${u.id}`] = OWN;
+  await x.update(upd);
+  const j = helper(), run = foundry.utils.deepClone(j.getFlag("world", TRUN) ?? {});
+  run.claims = { ...(run.claims ?? {}), [u.id]: x.getFlag("world", "tutorialOf") };
+  await j.setFlag("world", TRUN, run);
+  const b = await bridge("/tutorial", { op: "claim", user: u.name, actor: x.name });
+  if (b.ok === false) say(`WARNING: the bridge's record: ${b.text ?? b.error}`);
+  if (TS?.journey && globalThis.MalusTravel) say(String(await SM({ action: "journey", op: "set", who: x.name, at: TS.journey.at, map: TS.journey.map, why: "the tutorial's start" })).split("\n")[0]);
+  return `${u.name} plays ${x.name}.`;
+}
+async function letGo(u, x) {
+  const dead = isDead(x);
+  const upd = { "flags.world.tutorialClaim": null };
+  if (!u.isGM) upd[`ownership.${u.id}`] = 0;
+  await x.update(upd);
+  const j = helper(), run = foundry.utils.deepClone(j.getFlag("world", TRUN) ?? {});
+  if (run.claims) delete run.claims[u.id];
+  await j.setFlag("world", TRUN, run);
+  await bridge("/tutorial", { op: dead ? "death" : "release", user: u.name });
+  return dead ? `${x.name} is dead: ${u.name} picks another.` : `${u.name} let ${x.name} go.`;
+}
+// start and reset: the sandbox at the tutorial's start set
+async function tutorialStart(op) {
+  const TS = await json(`${TDATA}/start.json`), C = await json(`${TDATA}/characters.json`);
+  const j = helper();
+  const prev = j.getFlag("world", TRUN) ?? null;
+  const keepClaims = op === "reset" && a.claims !== false ? (prev?.claims ?? {}) : {};
+  const by = `Sandbox setup tutorial ${op}`;
+  for (const c of game.combats.filter(c => isSandboxScene(c.scene))) await c.delete();
+  say(await ensureMasters(C));
+  if (!masters().length) return out.concat("STOPPED: no tutorial character could be made.").join("\n");
+  say(await binPlays(by));
+  if (op === "reset") say(await binPlacesSince(prev, by));
+  const placesBefore = op === "reset" ? (prev?.placesBefore ?? []) : game.scenes.filter(sc => isSandboxScene(sc) && !sc.getFlag("world", FIXED)).map(sc => sc.id);
+  // the sandbox's own fixed maps as they started (nobody on them but the start's people), the tutorial's made or put back
+  for (const sc of game.scenes.filter(x => isSandboxScene(x) && x.getFlag("world", FIXED) && !String(x.getFlag("world", FIXED)).startsWith("tutorial-"))) say(await restoreScene(sc));
+  for (const l of await tutorialMaps(TS)) say(l);
+  say(await blankHelper());
+  const files = await bridge("/sandbox-reset", { set: "tutorial" });
+  say("Files: " + (files.ok ? files.done.join("; ") : files.error));
+  const dropped = game.journal.filter(x => { const id = x.getFlag("world", "handout")?.id; return id && String(id).startsWith("sandbox-") && !(TS.handouts ?? []).includes(String(id).slice(8)); });
+  if (dropped.length) await JournalEntry.deleteDocuments(dropped.map(x => x.id));
+  // the copies, nobody's yet (a reset gives each login back the character it had)
+  const made = [];
+  for (const m of masters().sort((p, q) => p.name.localeCompare(q.name))) made.push(await makePlay(m));
+  say(`Play copies: ${made.map(x => x.name).join(", ")}.`);
+  const run = { started: Date.now(), placesBefore, claims: {} };
+  await j.setFlag("world", TRUN, run);
+  const host = game.users.find(u => u.isGM && u.name !== "Claude");
+  const b = await bridge("/tutorial", op === "reset" ? { op: "reset", claims: a.claims !== false } : { op: "start", host: host?.name ?? null });
+  say(`The run's record: ${b.ok === false ? `WARNING ${b.text ?? b.error}` : b.text}`);
+  // the travel map: the tutorial's pins (each claimed character is put there when claimed)
+  if (TS.journey && globalThis.MalusTravel) for (const p of TS.journey.pins ?? []) say(String(await SM({ action: "journey", op: "pin", name: p.name, at: p.at, map: TS.journey.map, visited: !!p.visited })).split("\n")[0]);
+  // the first map, with nobody on it yet, as the active scene; the tutorial's date
+  const first = game.scenes.find(x => x.getFlag("world", FIXED) === tKey(TS.first));
+  if (first) { await first.activate(); await sleep(600); say(`Active scene: ${first.name} (nobody on it until the DM brings the party in).`); }
+  const t0 = startTime(TS);
+  if (Number.isFinite(t0)) say("Date: " + await sandboxClock(t0));
+  else say("WARNING: the tutorial's date could not be set (Calendaria)");
+  for (const [uid, mid] of Object.entries(keepClaims)) {
+    const u = game.users.get(uid), x = made.find(y => y.getFlag("world", "tutorialOf") === mid);
+    if (u && x) say(await claimFor(u, x, TS));
+  }
+  return [`Tutorial ${op === "reset" ? "reset" : "started"}:`, ...out].join("\n");
+}
+
+// the sandbox back at its stocked start (the reset action, and the end of a tutorial)
+async function stockedReset() {
+  const S = await json("start.json");
+  const j = helper();
+  for (const c of game.actors.filter(isCopy)) say(await matchReal(c));
+  for (const c of game.combats.filter(c => isSandboxScene(c.scene))) await c.delete();
+  for (const s of game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED))) say(await restoreScene(s));
+  const places = game.scenes.filter(s => isSandboxScene(s) && !s.getFlag("world", FIXED));
+  for (const s of places) {
+    const gone = s.tokens.filter(t => !isCopy(t.actor)).map(t => t.id);
+    if (gone.length) await s.deleteEmbeddedDocuments("Token", gone);
+  }
+  if (places.length) say(`Places made on request kept (the same name opens the same map), their other tokens removed: ${places.map(s => s.name).join(", ")}.`);
+  let people = 0;
+  // only the sandbox's own people: a real sheet is never put back to a snapshot, whatever flag it carries
+  const own = sandboxLeftovers(j.getFlag("world", "sandboxAlso") ?? []);
+  for (const x of own.actors.filter(x => !own.blocked.includes(x) && x.getFlag("world", "sandboxStartSheet"))) if (await restoreActor(x)) people++;
+  say(`${people} start people's sheets as they started.`);
+  say(await restoreHelper());
+  const files = await bridge("/sandbox-reset", {});
+  say("Files: " + (files.ok ? files.done.join("; ") : files.error));
+  say(await dressLooks(game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED))));
+  const keep = new Set((S.handouts ?? []).map(h => `sandbox-${h}`));
+  const drop = game.journal.filter(x => { const id = x.getFlag("world", "handout")?.id; return id && String(id).startsWith("sandbox-") && !keep.has(id); });
+  const drop2 = game.journal.filter(x => [ "Party ledger (Sandbox)", "Places you know (Sandbox)", "Places you've been (Sandbox)" ].includes(x.name) && !drop.includes(x));
+  if (drop.length + drop2.length) await JournalEntry.deleteDocuments([...drop, ...drop2].map(x => x.id));
+  say(`Handouts and recaps made in play removed (${drop.length}); the player ledger and place pages start again (${drop2.length}).`);
+  say(await travelStart(S));
+  const acc = j.getFlag("world", "dmHelperAccounts")?.list?.[0];
+  if (acc) await DH({ action: "accounts", op: "edit", id: acc.id, note: acc.note ?? "" });   // redraws "Party ledger (Sandbox)"
+  say(await threatClock(S, false));
+  const t0 = j.getFlag("world", "sandboxStartTime") ?? startTime(S);
+  say("Date: " + await sandboxClock(t0));
+  const hub = game.scenes.find(s => s.getFlag("world", FIXED) === "hub");
+  const pinned = await noticePin(S, hub);
+  if (pinned) say(pinned);
+  return ["Sandbox reset to the stocked start:", ...out].join("\n");
+}
+
 // ============================================================================================================
 switch (act) {
 
 case "build": {
+  if (running()) return "Refused: a tutorial is running. End it first (Sandbox setup tutorial end).";
   if (game.users.some(u => u.active && !u.isGM) && !a.force) return "Refused: a player is logged in. The sandbox is rebuilt only with nobody playing (reset is the in-play way back).";
   const S = await json("start.json");
   const wasActive = game.scenes.active && !isSandboxScene(game.scenes.active) ? game.scenes.active : null;
@@ -833,47 +1123,64 @@ case "build": {
 }
 
 case "reset": {
-  const S = await json("start.json");
-  const j = helper();
-  if (!j) return "There is no sandbox yet: a build (the Sandbox setup macro, build) makes it.";
+  if (!helper()) return "There is no sandbox yet: a build (the Sandbox setup macro, build) makes it.";
+  if (running()) return "Refused: a tutorial is running. Sandbox setup tutorial reset puts it back at its start; tutorial end ends it and resets the sandbox.";
   const only = a.only ? String(a.only) : null;
-  const copies = game.actors.filter(isCopy).filter(c => !only || lc(c.name).startsWith(lc(firstWord(only))) || lc(realOf(c)?.name ?? "").startsWith(lc(only)));
-  if (only && !copies.length) return `No sandbox copy for "${only}". Copies: ${game.actors.filter(isCopy).map(c => c.name).join(", ")}.`;
-  for (const c of copies) say(await matchReal(c));
-  if (only) return out.join("\n");
-
-  for (const c of game.combats.filter(c => isSandboxScene(c.scene))) await c.delete();
-  for (const s of game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED))) say(await restoreScene(s));
-  const places = game.scenes.filter(s => isSandboxScene(s) && !s.getFlag("world", FIXED));
-  for (const s of places) {
-    const gone = s.tokens.filter(t => !isCopy(t.actor)).map(t => t.id);
-    if (gone.length) await s.deleteEmbeddedDocuments("Token", gone);
+  if (only) {
+    const copies = game.actors.filter(isCopy).filter(c => lc(c.name).startsWith(lc(firstWord(only))) || lc(realOf(c)?.name ?? "").startsWith(lc(only)));
+    if (!copies.length) return `No sandbox copy for "${only}". Copies: ${game.actors.filter(isCopy).map(c => c.name).join(", ")}.`;
+    for (const c of copies) say(await matchReal(c));
+    return out.join("\n");
   }
-  if (places.length) say(`Places made on request kept (the same name opens the same map), their other tokens removed: ${places.map(s => s.name).join(", ")}.`);
-  let people = 0;
-  // only the sandbox's own people: a real sheet is never put back to a snapshot, whatever flag it carries
-  const own = sandboxLeftovers(j.getFlag("world", "sandboxAlso") ?? []);
-  for (const x of own.actors.filter(x => !own.blocked.includes(x) && x.getFlag("world", "sandboxStartSheet"))) if (await restoreActor(x)) people++;
-  say(`${people} start people's sheets as they started.`);
-  say(await restoreHelper());
-  const files = await bridge("/sandbox-reset", {});
-  say("Files: " + (files.ok ? files.done.join("; ") : files.error));
-  say(await dressLooks(game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED))));
-  const keep = new Set((S.handouts ?? []).map(h => `sandbox-${h}`));
-  const drop = game.journal.filter(x => { const id = x.getFlag("world", "handout")?.id; return id && String(id).startsWith("sandbox-") && !keep.has(id); });
-  const drop2 = game.journal.filter(x => [ "Party ledger (Sandbox)", "Places you know (Sandbox)", "Places you've been (Sandbox)" ].includes(x.name) && !drop.includes(x));
-  if (drop.length + drop2.length) await JournalEntry.deleteDocuments([...drop, ...drop2].map(x => x.id));
-  say(`Handouts and recaps made in play removed (${drop.length}); the player ledger and place pages start again (${drop2.length}).`);
-  say(await travelStart(S));
-  const acc = j.getFlag("world", "dmHelperAccounts")?.list?.[0];
-  if (acc) await DH({ action: "accounts", op: "edit", id: acc.id, note: acc.note ?? "" });   // redraws "Party ledger (Sandbox)"
-  say(await threatClock(S, false));
-  const t0 = j.getFlag("world", "sandboxStartTime") ?? startTime(S);
-  say("Date: " + await sandboxClock(t0));
-  const hub = game.scenes.find(s => s.getFlag("world", FIXED) === "hub");
-  const pinned = await noticePin(S, hub);
-  if (pinned) say(pinned);
-  return ["Sandbox reset to the stocked start:", ...out].join("\n");
+  return stockedReset();
+}
+
+case "tutorial": {
+  const op = lc(a.op ?? "status");
+  if (!helper()) return "There is no sandbox yet: a build (the Sandbox setup macro, build) makes it.";
+  if (op === "masters") return ensureMasters(await json(`${TDATA}/characters.json`)).then(r => [r, ...out].join("\n"));
+  if (op === "start" || op === "reset") {
+    if (op === "reset" && !running()) return "No tutorial is running: tutorial start begins one.";
+    if (game.combats.some(c => c.started && isSandboxScene(c.scene))) return `Refused: a fight is on in the sandbox. End it first, then tutorial ${op}.`;
+    return tutorialStart(op);
+  }
+  if (!running()) return op === "status" ? "No tutorial is running." : "No tutorial is running: tutorial start begins one.";
+  const TS = await json(`${TDATA}/start.json`);
+  if (op === "claim") {
+    const u = userOf(a.user), x = playNamed(a.actor ?? a.character);
+    if (!u || u.name === "Claude") return `claim: no login "${a.user ?? ""}".`;
+    if (!x) return `claim: no tutorial character "${a.actor ?? ""}". Characters: ${plays().map(y => y.name).join(", ")}.`;
+    const by = game.users.get(x.getFlag("world", "tutorialClaim"));
+    if (by && by.id !== u.id) return `Refused: ${x.name} is ${by.name}'s.`;
+    if (by?.id === u.id) return `${u.name} already plays ${x.name}.`;
+    return [await claimFor(u, x, TS), ...out].join("\n");
+  }
+  if (op === "release") {
+    const u = userOf(a.user), x = u ? plays().find(y => y.getFlag("world", "tutorialClaim") === u.id) : null;
+    if (!x) return `release: ${a.user ?? "that login"} holds no character.`;
+    return letGo(u, x);
+  }
+  if (op === "lesson" || op === "beat" || op === "seen") {
+    let who = a.who ? String(a.who) : null;
+    const x = who ? playNamed(who) : null;                   // a character's name means the login that plays it
+    if (x) who = game.users.get(x.getFlag("world", "tutorialClaim"))?.name ?? who;
+    const b = await bridge("/tutorial", { op, id: a.id, who });
+    return b.ok === false ? `FAILED: tutorial ${op}: ${b.text ?? b.error}` : `tutorial ${op}: ${b.text}`;
+  }
+  if (op === "status" || op === "end") {
+    const b = await bridge("/tutorial", { op });
+    const claims = plays().map(y => `${y.name}: ${game.users.get(y.getFlag("world", "tutorialClaim"))?.name ?? "nobody"}`).join("; ");
+    if (op === "status") return [`Tutorial running. Characters: ${claims}.`, b.ok === false ? `WARNING the bridge: ${b.text ?? b.error}` : b.text].join("\n");
+    // the end: the report, then the sandbox back at its stocked start
+    const report = b.ok === false ? `WARNING the bridge gave no report: ${b.text ?? b.error}` : b.text;
+    const run = helper().getFlag("world", TRUN);
+    say(await binPlays("Sandbox setup tutorial end"));
+    say(await binPlacesSince(run, "Sandbox setup tutorial end"));
+    await helper().unsetFlag("world", TRUN);
+    const r = await stockedReset();
+    return [report, "", "Tutorial ended; the sandbox is back at its stocked start:", ...out, r].join("\n");
+  }
+  return "Sandbox setup tutorial ops: start | reset {claims?} | end | status | claim {user, actor} | release {user} | lesson {id, who?} | beat {id} | masters";
 }
 
 case "add": {
@@ -940,5 +1247,5 @@ case "status": {
 }
 
 default:
-  return "Sandbox setup actions: build {also?} | add {key} | reset {only?} | mark {test, as: tried|bug|clear, note?} | status";
+  return "Sandbox setup actions: build {also?} | add {key} | reset {only?} | mark {test, as: tried|bug|clear, note?} | status | tutorial {op: start|reset|end|status|claim|release|lesson|beat|masters}";
 }

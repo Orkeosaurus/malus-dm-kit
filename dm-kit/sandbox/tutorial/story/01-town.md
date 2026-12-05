@@ -1,6 +1,6 @@
 ---
 beat: town
-place: Hasselbach, the market
+place: Hasselbach
 map: tutorial map "town" (a made village)
 mood: mid-morning, late spring, dry
 ---

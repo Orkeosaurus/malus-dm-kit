@@ -23,7 +23,7 @@
 // Drags are handled in the one table GM window, like watch.js. globalThis.MalusTravel is for the Scene Maker,
 // the DM Helper, map-command.js and the build test. GENERIC: no campaign, place or PC name lives here.
 import * as G from "./travel-geo.js";
-import { gmPC } from "./party.js";
+import { gmPC, tutorialRunning, claimedCopies, claimUserOf } from "./party.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 
 const CH = "module.malus-narrator";
@@ -59,6 +59,7 @@ export function party(space = "campaign") {
     .filter((x) => !x.getFlag?.("world", "tutorialCopy") && !/\(tutorial\)/i.test(x.name));
   const uniq = [...new Map(real.map((a) => [a.id, a])).values()];
   if (space !== "sandbox") return uniq;
+  if (tutorialRunning()) return claimedCopies();     // the guided tutorial: the characters claimed (issue #101)
   return uniq.map((pc) => game.actors.find((x) => x.getFlag?.("world", "tutorialCopy") && x.getFlag("world", "tutorialOf") === pc.id)).filter(Boolean);
 }
 const pcNamed = (space, n) => {
@@ -66,6 +67,8 @@ const pcNamed = (space, n) => {
   return list.find((a) => G.fold(a.name) === f) ?? list.find((a) => G.fold(first(a.name)) === G.fold(first(n))) ?? null;
 };
 function playerOf(actor) {
+  const claim = claimUserOf(actor);                  // the tutorial (#101): who claimed it
+  if (claim) return claim;
   const base = actor?.getFlag?.("world", "tutorialCopy") ? game.actors.get(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
   return game.users.find((u) => !u.isGM && u.character?.id === base?.id) ?? null;
 }

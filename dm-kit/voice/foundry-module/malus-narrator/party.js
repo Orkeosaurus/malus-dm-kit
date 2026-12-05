@@ -7,6 +7,10 @@
 //     "PC played from the GM login" (a character's name), else the GM user's assigned character.
 //   - Sandbox copies ("<PC> (Tutorial)"; the test sandbox took over the tutorial, 2026-11-19) are
 //     flagged world.tutorialCopy and point at their PC with world.tutorialOf.
+//   - The guided tutorial (issue #101): while it runs, each login plays the ready-made character it
+//     claimed: a play copy (world.tutorialPlay, world.tutorialClaim = that login's user id; its
+//     master, world.tutorialMaster, is nobody's). The claim, not the sheet's owners, says whose it is,
+//     so the Gamemaster window plays one the same way. A tutorial runs while any play copy exists.
 // To change the party: give each player login its character (ownership + assigned character)
 // and, if someone plays from the GM window, set that one setting. Nothing else.
 const MOD = "malus-narrator";
@@ -14,7 +18,24 @@ const lc = (s) => String(s ?? "").trim().toLowerCase();
 const firstWord = (s) => lc(s).split(/\s+/)[0];
 
 export const isTutorialCopy = (a) => !!a?.getFlag?.("world", "tutorialCopy");
-const chars = (tutorial = false) => game.actors.filter((a) => a.type === "character" && isTutorialCopy(a) === tutorial);
+// a tutorial master is nobody's character (issue #101): never a PC, never resolved by name
+const chars = (tutorial = false) => game.actors.filter((a) => a.type === "character" && isTutorialCopy(a) === tutorial && !a.getFlag?.("world", "tutorialMaster"));
+
+// ---------- the guided tutorial's claims (issue #101) ----------
+export const isPlayCopy = (a) => !!a?.getFlag?.("world", "tutorialPlay");
+export const playCopies = () => game.actors.filter(isPlayCopy);
+export const tutorialRunning = () => game.actors.some(isPlayCopy);
+// the login that claimed this play copy (null for an unclaimed one or any other actor)
+export const claimUserOf = (a) => (isPlayCopy(a) ? game.users.get(a.getFlag("world", "tutorialClaim")) ?? null : null);
+// the play copy a login claimed (null when none)
+export const playCopyOf = (user) => (user ? playCopies().find((a) => a.getFlag("world", "tutorialClaim") === user.id) ?? null : null);
+// the claimed play copies: the tutorial's party
+export const claimedCopies = () => playCopies().filter((a) => !!claimUserOf(a));
+// the character a login plays in the sandbox: its claim while a tutorial runs, else its PC's "(Tutorial)" copy
+export function sandboxPCOf(user) {
+  if (tutorialRunning()) return playCopyOf(user);
+  return tutorialCopyOf(pcOf(user));
+}
 // the GM login people play from (never the hidden "Claude" login)
 export const gmUser = () => game.users.find((u) => u.isGM && u.name !== "Claude" && u.active)
   ?? game.users.find((u) => u.isGM && u.name !== "Claude") ?? null;
@@ -46,6 +67,7 @@ export function gmPC() {
 
 export function isPC(actor) {
   if (actor?.type !== "character") return false;
+  if (isPlayCopy(actor)) return !!claimUserOf(actor);           // the tutorial: claimed is played, by whoever claimed it
   const base = isTutorialCopy(actor) ? game.actors.get(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
   return playersOf(actor).length > 0 || base.id === gmPC()?.id;
 }
@@ -54,6 +76,7 @@ export function isPC(actor) {
 // window is in. An away player's PC takes no part (procedures/whos-at-the-table.md): it joins no fight by itself.
 export function inGame(actor) {
   if (actor?.type !== "character") return false;
+  if (isPlayCopy(actor)) return !!claimUserOf(actor)?.active;
   const base = isTutorialCopy(actor) ? game.actors.get(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
   if ([...playersOf(actor), ...playersOf(base)].some((u) => u.active)) return true;
   return base.id === gmPC()?.id && game.users.some((u) => u.isGM && u.name !== "Claude" && u.active);
@@ -86,6 +109,13 @@ export function gmPCPlayerOnline() {
 // GM login (viaGM).
 export function resolve(name) {
   const n = String(name ?? "").trim();
+  // the tutorial: a claimed character's name reaches the login that claimed it (the Gamemaster window too)
+  const plays = claimedCopies();
+  const play = plays.find((a) => lc(a.name) === lc(n)) ?? plays.find((a) => firstWord(a.name) === firstWord(n)) ?? null;
+  if (play) {
+    const u = claimUserOf(play), pcName = play.name.split(/\s+/)[0];
+    return { name: n, pc: play, pcName, player: u.isGM ? null : u, user: u, viaGM: u.isGM, label: u.isGM ? `${pcName} (on the GM login)` : `${u.name} (${pcName})` };
+  }
   const list = chars();
   let pc = list.find((a) => lc(a.name) === lc(n)) ?? list.find((a) => firstWord(a.name) === firstWord(n) && isPC(a))
     ?? list.find((a) => firstWord(a.name) === firstWord(n));
@@ -107,5 +137,5 @@ export function resolve(name) {
 // first name of the PC a user plays, for labels like "<player> (<PC>)"
 export const pcNameOf = (user) => pcOf(user)?.name?.split(/\s+/)[0] ?? user?.name ?? "someone";
 // the same, for a login that owns only a sandbox copy too (a player's arrival, issue #25 Build 3)
-export const playsNameOf = (user) => (pcOf(user) ?? (user && !user.isGM
+export const playsNameOf = (user) => ((tutorialRunning() ? playCopyOf(user) : null) ?? pcOf(user) ?? (user && !user.isGM
   ? chars(true).find((a) => a.testUserPermission(user, "OWNER")) : null))?.name?.split(/\s+/)[0] ?? user?.name ?? "someone";

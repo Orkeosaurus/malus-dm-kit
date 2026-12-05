@@ -23,7 +23,7 @@
 // Pure parts are exported and tested in tools/test/fight.test.mjs. Campaign-neutral: no campaign, PC or
 // player name in this file.
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { pcOf, playersOf } from "./party.js";
+import { pcOf, playersOf, claimUserOf, isPlayCopy } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { take as takeWindow } from "./taken.js";            // one mark per test window, shared with round-end.js (#75)
 import { condsOf, raised, loseAllAdvantage } from "./round-end-engine.js";
@@ -643,7 +643,7 @@ export async function critAsk(q) {   // a player's window: put on its own PC's C
 // who rolls a PC's own test held in the Gamemaster window: their player (a PC played from there is still its player's)
 function rollerOf(actor) {
   const base = actor?.getFlag?.("world", "tutorialOf") ? G()?.actors?.get?.(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
-  const u = [...playersOf(actor), ...playersOf(base)][0];
+  const u = claimUserOf(actor) ?? [...playersOf(actor), ...playersOf(base)][0];
   return u?.name ?? `${nameOf(actor)}'s player`;
 }
 export async function putCrit(actor, data, { wait = CRIT_WAIT_MS, take = CRIT_TAKE_MS } = {}) {
@@ -1398,6 +1398,7 @@ const CHANNEL = "module.malus-narrator";
 function mine(actor) {
   const g = G();
   if (!actor || g.user.name === "Claude" || !isPCActor(actor)) return false;
+  if (isPlayCopy(actor)) return claimUserOf(actor)?.id === g.user.id;   // the tutorial: the claim says whose (#101)
   if (!g.user.isGM) return actor.isOwner;
   const base = actor.getFlag?.("world", "tutorialCopy") ? g.actors.get(actor.getFlag("world", "tutorialOf")) : actor;
   if (pcOf(g.user) && base?.id === pcOf(g.user).id) return true;

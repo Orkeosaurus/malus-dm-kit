@@ -2,7 +2,8 @@
 // Talks to the Malus DM bridge (panel\bridge.py) on this PC, which runs Claude Code as the GM.
 const BRIDGE = "http://127.0.0.1:30777";
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { pcOf, pcNameOf, tutorialCopyOf, isPC } from "./party.js";
+import { pcOf, pcNameOf, tutorialCopyOf, isPC, tutorialRunning, playCopies, playCopyOf, claimedCopies } from "./party.js";
+import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
@@ -54,10 +55,15 @@ const mode = () => (tutorial() ? "tutorial" : "campaign");
 // The sandbox has a copy of each PC ("<PC> (Tutorial)", flag world.tutorialOf = the PC).
 // A player with an assigned character plays that one's copy; the GM picks in "Playing as".
 // a player only sees the sandbox characters they own (the GM sees them all)
-const tutorialPCs = () => game.actors.filter((a) => isTutorialCopy(a) && (game.user.isGM || a.isOwner))
+// While the guided tutorial runs (issue #101) the characters are its play copies: a login plays the one it claimed (the
+// pick, pick.js); the Gamemaster window's "Playing as" lists its own and the ones nobody holds, and choosing one claims it.
+const tutorialPCs = () => (tutorialRunning()
+  ? playCopies().filter((a) => game.user.isGM ? [game.user.id, undefined, null].includes(a.getFlag("world", "tutorialClaim")) : playCopyOf(game.user)?.id === a.id)
+  : game.actors.filter((a) => isTutorialCopy(a) && (game.user.isGM || a.isOwner)))
   .sort((a, b) => a.name.localeCompare(b.name));
 const PICK_KEY = "malus-dm-tutorial-pc";
 function tutorialPC() {
+  if (tutorialRunning()) return playCopyOf(game.user);
   const list = tutorialPCs();
   const own = pcOf(game.user);
   const mine = own ? (list.find((a) => a.id === tutorialCopyOf(own)?.id) ?? null) : null;
@@ -71,9 +77,10 @@ function drawPicker() {
   if (!sel) return;
   const list = tutorialPCs();
   const own = game.user.character && !isTutorialCopy(game.user.character);
-  sel.hidden = !tutorial() || list.length < 2 || own;
+  const run = tutorialRunning();
+  sel.hidden = !tutorial() || (run ? !game.user.isGM || !list.length : list.length < 2 || own);
   const cur = tutorialPC()?.id;
-  sel.innerHTML = list.map((a) => `<option value="${a.id}"${a.id === cur ? " selected" : ""}>Playing as ${esc(a.name.replace(/\s*\(Tutorial\)$/, ""))}</option>`).join("");
+  sel.innerHTML = (run && !cur ? `<option value="" selected>Playing as: pick a character</option>` : "") + list.map((a) => `<option value="${a.id}"${a.id === cur ? " selected" : ""}>Playing as ${esc(a.name.replace(/\s*\(Tutorial\)$/, ""))}</option>`).join("");
 }
 
 const pc = () => (tutorial() ? tutorialPC() : pcOf(game.user));
@@ -381,7 +388,8 @@ const ATTACK = ["attack", "melee attack", "ranged attack"];
 let pending = [];   // tests the DM's latest reply asked for
 
 // the first names of the PCs in play (sandbox copies on a sandbox scene), for reading who an unnamed test is for
-const pcNames = () => game.actors.filter((a) => a.type === "character" && isPC(a) && isTutorialCopy(a) === tutorial())
+const pcNames = () => (tutorial() && tutorialRunning() ? claimedCopies()
+  : game.actors.filter((a) => a.type === "character" && isPC(a) && isTutorialCopy(a) === tutorial()))
   .map((a) => a.name.replace(/\s*\(Tutorial\)$/, ""));
 
 function parseTests(text) {
@@ -806,7 +814,13 @@ function build() {
   as.className = "mdm-as";
   as.title = "Which sandbox character the roll buttons and your messages are for";
   as.hidden = true;
-  as.onchange = () => {
+  as.onchange = async () => {
+    if (tutorialRunning()) {        // the tutorial: choosing claims it for this window (issue #101)
+      if (as.value) ui.notifications.info(String(await pickFor(as.value)).split("\n")[0]);
+      drawPicker();
+      drawPending();
+      return;
+    }
     try { localStorage.setItem(PICK_KEY, as.value); } catch {}
     while (other.options.length > 1) other.remove(1);
     drawPending();

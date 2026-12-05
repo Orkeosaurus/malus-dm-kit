@@ -28,7 +28,7 @@
 // Players see only the "Table help" lines. Campaign-neutral: no scene, actor or plot name in this file.
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { sceneSpace, modeOfSpace } from "./space.js";
-import { pcOf, gmPC, playersOf, tutorialCopyOf } from "./party.js";
+import { pcOf, gmPC, playersOf, sandboxPCOf } from "./party.js";
 import { runLines } from "./do.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 const BRIDGE = "http://127.0.0.1:30777";
@@ -259,7 +259,7 @@ async function chores(wait) {
         soundscape: globalThis.MalusSoundscape, post: (m) => ChatMessage.create(m), user: (id) => game.users.get(id),
         owner: (u) => u.isGM || playersOf(gmPC()).some((p) => p.id === u.id),
         volume: () => globalThis.tubeApp?.tabVolumes?.[0] ?? 30,
-        actorFor: (id, mode) => { const p = pcOf(game.users.get(id)); return mode === "tutorial" ? tutorialCopyOf(p) : p; },
+        actorFor: (id, mode) => { const u = game.users.get(id); return mode === "tutorial" ? sandboxPCOf(u) : pcOf(u); },
         // do lines (do.js)
         actors: game.actors, scenes: game.scenes, effects: () => game.wfrp4e?.config?.statusEffects ?? [],
         doorLabel: globalThis.DMHelperWatch?.doorLabel };

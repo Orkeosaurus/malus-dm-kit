@@ -1,6 +1,6 @@
 ---
 beat: house
-place: the Ferry House
+place: The Ferry House
 map: tutorial map "house" (canal-tavern, ground floor)
 mood: afternoon, shutters closed
 ---

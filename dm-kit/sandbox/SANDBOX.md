@@ -6,6 +6,10 @@ campaign. Run it **exactly as `CLAUDE.md` says**, so that a test shows the real 
 differences are the ones below. Rule Zero, "Making it up", the Table agreement and truthfulness hold
 without change.
 
+## A tutorial running
+With a `[Tutorial running ...]` line on the prompt, read `sandbox/tutorial/TUTORIAL.md` first: it replaces
+"Test orders", "Teach only when asked" and "The opening", and the PCs are the characters the players claimed.
+
 ## Where things are
 - **Characters:** the "<PC> (Tutorial)" copies, one per PC (`status` shows who plays which). A copy is the
   real sheet as it stood at the last reset. Never touch a real PC. A copy whose player isn't here waits,
@@ -51,10 +55,8 @@ carry on.
 - An order is not a PC's action: a player ordering "give me a shield" changes the sheet; what the PC
   then does is still theirs to say (Rule Zero).
 - Without an order, people and creatures still come in as the story brings them, as in the campaign.
-  **Words and map agree:** when your words put people where the players could point at them (a crowd
-  round the well, a guard at the gate), `cast` them in the same reply, visible, with a `label` and a
-  `role` or `at`. Say where they are as the `cast`, `move` or `where` answer says; `move` only NPCs.
-  Never say people are "only in the description": add the tokens or change the words.
+  **Words and map agree** as `CLAUDE.md` says ("Places on the fly"): people your words put where the players
+  could point at them get a `cast` token in the same reply; never "only in the description".
 - **Strangers and known people** work as in the campaign (CLAUDE.md, "NPC cards"): a token shows what
   the party believes, and the moment someone stops being a stranger you call `meet` and update their card
   in `sandbox/npcs/` in the same reply. The hub's people (Marta, Udo, Wilma) are tied to their cards and
@@ -103,6 +105,6 @@ Deaths, wounds, XP and gear are real here until a reset. You do all of these you
   line what it changed, then give the opening again.
 - **Rebuild a map** (put one map back as it started, nothing else): the Scene Maker's `rebuild` with
   `space: "sandbox"`, as in `CLAUDE.md`. It never touches a sheet; do "reset" too if they want that.
-- **Start the whole sandbox over** (new copies, new maps): Sandbox setup `build` refuses while a player is
-  logged in. Tell them it is done between sessions.
+- **Start the whole sandbox over** (new copies, new maps): `build`, only between sessions (it refuses while a
+  player is logged in).
 - No recap, card, clock or note from the sandbox is canon. Never mention the campaign's plot here.

@@ -74,6 +74,8 @@ Hooks.once("ready", async () => {
   try { (await import("./watch.js")).initWatch(); } catch (e) { console.error("Malus DM | watch failed to load", e); }
   try { (await import("./travel.js")).initTravel(); } catch (e) { console.error("Malus DM | travel maps failed to load", e); }
   try { (await import("./map-command.js")).initMapCommand(); } catch (e) { console.error("Malus DM | /map failed to load", e); }
+  // the guided tutorial's pick of a ready-made character (issue #101)
+  try { (await import("./pick.js")).initPick(); } catch (e) { console.error("Malus DM | the tutorial's pick failed to load", e); }
   try { (await import("./upkeep.js")).initUpkeep(); } catch (e) { console.error("Malus DM | upkeep failed to load", e); }
   try { (await import("./soundscape.js")).initSoundscape(); } catch (e) { console.error("Malus DM | soundscape failed to load", e); }
   try { (await import("./opening.js")).initOpening(); } catch (e) { console.error("Malus DM | session opening failed to load", e); }

@@ -56,8 +56,9 @@ LINE = re.compile(r"^[ \t]*[*_`]*[ \t]*>[ \t]*[*_`]*[ \t]*Do[ \t]*[*_`]*[ \t]*:[
 STATE_LINE = re.compile(r"^[ \t]*[*_`]*[ \t]*>[ \t]*[*_`]*[ \t]*(NPC|Move)[ \t]*[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*(.*?)[ \t]*[*_`]*[ \t]*$",
                         re.I | re.M)
 STATE_KINDS = {"npc": "NPC", "move": "Move"}
-MACROS = {"dm helper": "DM Helper", "scene maker": "Scene Maker", "youtube music": "YouTube Music", "dm tools": "DM Tools"}
-MACRO_LINE = re.compile(r"^(DM\s+Helper|Scene\s+Maker|YouTube\s+Music|DM\s+Tools)\s+([A-Za-z][\w-]*)\s*(.*)$", re.I | re.S)
+MACROS = {"dm helper": "DM Helper", "scene maker": "Scene Maker", "youtube music": "YouTube Music", "dm tools": "DM Tools",
+          "sandbox setup": "Sandbox setup"}   # Sandbox setup: the guided tutorial's lesson and beat marks (issue #101)
+MACRO_LINE = re.compile(r"^(DM\s+Helper|Scene\s+Maker|YouTube\s+Music|DM\s+Tools|Sandbox\s+setup)\s+([A-Za-z][\w-]*)\s*(.*)$", re.I | re.S)
 SHEET_FIELDS = ("fortune", "fate", "resolve", "resilience", "corruption")
 
 # what no line ever does, whatever do.json says (the brief's section 1, "Never a line")
@@ -245,6 +246,8 @@ def _macro(macro, action, rest, registry, mode):
     space = str(args.get("space") or "").lower()
     if space and mode and space != ("sandbox" if mode == "tutorial" else "campaign"):
         return _err(f'a {"sandbox" if mode == "tutorial" else "campaign"} line never touches the {space}\'s things', True)
+    if macro == "Sandbox setup" and mode == "campaign":
+        return _err('"Sandbox setup" lines are the sandbox\'s only (the guided tutorial\'s marks)', True)
     entry = ((registry or {}).get("macros") or {}).get(macro, {}).get(action)
     if not isinstance(entry, dict):
         return _err(f'"{name}" is not on the list of changes a line can make: use the tool', True)

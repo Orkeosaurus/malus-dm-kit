@@ -1,6 +1,6 @@
 ---
 beat: cellar
-place: the Ferry House cellar
+place: The Ferry House, cellar
 map: tutorial map "cellar" (canal-tavern, cellar floor)
 mood: total dark
 ---

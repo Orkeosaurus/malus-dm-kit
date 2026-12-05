@@ -265,6 +265,10 @@ function party() {
   const real = game.users.filter(u => !u.isGM && u.character).map(u => u.character)
     .filter(x => !x.getFlag?.("world", "tutorialCopy") && !/\(tutorial\)/i.test(x.name));
   if (!SANDBOX) return real;
+  // the guided tutorial (issue #101): while a play copy exists, the party is the characters claimed (the Gamemaster
+  // window's too); party.js reads the same flags
+  const plays = game.actors.filter(x => x.getFlag?.("world", "tutorialPlay"));
+  if (plays.length) return plays.filter(x => !!game.users.get(x.getFlag("world", "tutorialClaim")));
   // in the sandbox, each player's PC is its "(Tutorial)" copy
   return real.map(pc => game.actors.find(x => x.getFlag?.("world", "tutorialCopy") && x.getFlag("world", "tutorialOf") === pc.id)).filter(Boolean);
 }
@@ -494,7 +498,9 @@ function sceneFor(name) {
 function floorView(rec, floor) {
   const f = floor && Array.isArray(rec?.floors) ? rec.floors.find(x => lc(x.name) === lc(floor)) : null;
   if (!f || (f.source && rec.source && f.source.pack === rec.source.pack && f.source.id === rec.source.id)) return rec;
-  return { ...rec, floor: f.name, marks: f.marks ?? null, shift: f.shift ?? null, ways_in: f.ways_in ?? [], spots: f.spots ?? [] };
+  // a floor below ground (a cellar) is dark at every hour like an underground map (tutorial #101, 2026-12-05)
+  return { ...rec, floor: f.name, marks: f.marks ?? null, shift: f.shift ?? null, ways_in: f.ways_in ?? [], spots: f.spots ?? [],
+    underground: f.underground ?? rec.underground };
 }
 // A night, winter or other picture (variants) that is not the map's own picture carries its own marks and ways in, the
 // same way; one with no marks is the same picture in other light and is placed by the map's.
