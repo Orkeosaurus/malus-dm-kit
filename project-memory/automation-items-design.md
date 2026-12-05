@@ -3,7 +3,7 @@ name: automation-items-design
 description: Design of the automation map's items #69 to #73 (2026-12-03): Dustin's "recc" to 8 + 3 questions, six READY briefs (specs #90 to #95), nine builds queued at the END after #88 (magic Build 2, a player's caster, queued 12-04)
 metadata:
   type: project
-  modified: 2026-12-04T11:21:29.383Z
+  modified: 2026-12-05T02:13:15.803Z
 ---
 
 Thread "Design the open Foundry automation items" (design, Fable). Dustin 2026-12-03: "build something", then
@@ -23,9 +23,8 @@ Opposed Test; coin leaves a sheet only by its player's click.
 **Round 2, "recc" to all three (11:58 PM ET):** 1. A frightened PC's token moving closer to what it fears: code
 opens the Cool Test and tells the DM; it never blocks or moves the token. 2. Magic Build 2 (a player's caster) was
 held until a PC could cast or pray: REPLACED 12-04 4:48 AM ET ("player spellcasting needs to be added 100% as well
-as npc spells"): QUEUED right after magic B1, proved on sandbox copies. Its brief was filled in by the books that
-day (2a spells, 2b prayers/Sin/dispelling) and asks him 3 small questions (Sin warning, Petty Concerns,
-unscripted spells; none changes code). 3. The builds go at the END after #88, in this order: tests by code B1,
+as npc spells"): QUEUED right after magic B1; its fill-in and his three answers are in
+[[magic-player-casting-design]]. 3. The builds go at the END after #88, in this order: tests by code B1,
 Psychology, magic B1, magic B2, Corruption, disease B1, disease B2, tests by code B2, shopping ([[build-queue]]).
 
 **Briefs (`project-files/briefs/`) and specs:** `tests-by-code.md` #90 (B1 is the foundation of the other five: the
