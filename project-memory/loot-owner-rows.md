@@ -13,11 +13,12 @@ dead, vampires. Book facts: [[loot-book-facts]].
 - CHAOS, one row (9:23 PM: "nurgle doesnt need to be its own row", after "nurgle stuff is more likely to be
   rusted" and "khornate stuff is probably rusty too considering the blood"): my reading, told to him: Nurgle and
   Khorne fold into one Chaos-followers row, poor band, rust wording; which god only colours the DM's words.
-- "it would probably be cursed if its good", then 9:23 PM "as far as khorne cursed weapons, thats in the rules?":
-  told him NO god-specific cursed-weapon rule is in the owned books. Book: contact with a "Chaos-tainted artefact"
-  is a Minor Corruption exposure, a "profane artefact" Moderate (Core p. 182-183; #92 starts them). Deciding that
-  a sound Chaos weapon IS tainted is the house step. My recc (not answered): only gear of champions, the marked
-  and daemons, or what an adventure calls tainted; EiS says be sparing with Corruption tests.
+- CURSED GEAR IS OUT (9:25 PM: "dont do house steps", after I said marking a sound Chaos weapon as tainted
+  would be our house step; earlier he had said "it would probably be cursed if its good" and asked "khorne
+  cursed weapons, thats in the rules?"). No god-specific cursed-weapon rule is in the owned books. Code marks
+  NOTHING as tainted; a thing is tainted only where a book or adventure says so, and the DM applies Core p. 182
+  (Corruption #92). My reading, told to him: this is about the tainted step; the condition odds are also house
+  numbers but were his own idea, so they stay unless he says otherwise (asked once).
 - "what does rusty do stat wise": told him it is the DM's word for a book Flaw: light rust Unreliable, bad rust
   Shoddy, rusted through also a damage point (my recc, not answered).
 - "skaven stuff is often rusty as well": scavenger band; tainted only if it holds warpstone.
