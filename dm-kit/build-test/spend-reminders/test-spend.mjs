@@ -138,7 +138,7 @@ try {
     await sleep(4000);
     const after = await pools();
     check(after.fortune === before - 1, `9. Fortune one lower by the button (${before} -> ${after.fortune})`, after);
-    const reroll = await inPage(({ id, t1 }) => game.messages.filter((m) => m.system?.test?.actor?.id === id && Number(m.timestamp) >= t1).length, { id: C.id, t1 });
+    const reroll = await inPage(({ id, t1 }) => game.messages.filter((m) => { if (Number(m.timestamp) < t1) return false; try { return m.system?.test?.actor?.id === id; } catch { return false; } }).length, { id: C.id, t1 });
     check(reroll >= 1, "9. the new result is on a card", reroll);
     check(!(await inPlayer(({ id }) => MalusOptions.possible(id, 0), { id: short.id })), "9. the spent button is no longer available");
   }
@@ -249,6 +249,17 @@ try {
     const rec = (st.recs ?? []).find((x) => x.hitOffer?.handlerId === hid || x.result) ?? null;
     const left = rec?.until ? Math.round((rec.until - Date.now()) / 1000) : null;
     check(rec?.extended && left > 100, `10. the wait is now about 2 minutes (${left} s left)`, rec);
+    // +1 SL inside the hold (an open question of the build): does the engine read the new defence when the hit lands?
+    const sli = held?.buttons?.findIndex((b) => /\+1 SL/.test(b)) ?? -1;
+    if (sli >= 0) {
+      info(`10. +1 SL during the hold: ${await press(held.id, sli)}`);
+      await sleep(4000);
+      const after = await inPage((hid) => { const h = game.messages.get(hid); const r = h?.system?.opposedHandler?.resultMessage?.system ?? null;
+        let dsl = null; try { dsl = game.messages.get(h?.system?.opposedData?.defenderMessageId)?.system?.test?.result?.SL ?? null; } catch {}
+        return { defenceSL: dsl, fight: h?.getFlag("malus-narrator", "fight") ?? null, result: r ? JSON.stringify(r).slice(0, 300) : null }; }, hid);
+      info(`10. after +1 SL: ${JSON.stringify(after)}`);
+      check(after.defenceSL !== null && Number(after.defenceSL) === Number(d.sl) + 1, `10. +1 SL raised the defence's SL (${d.sl} -> ${after.defenceSL})`, after);
+    } else info("10. no +1 SL button on the held note (none possible)");
     const offers2 = await inPlayer(() => MalusFight.fightOffers().map((o) => o.label));
     check(!offers2.includes("Give me a moment") && offers2.some((l) => /take it now/.test(l)), "10. once only; take it now is still there", offers2);
     await inPlayer(() => { MalusFight.fightOffers().find((o) => /take it now/.test(o.label))?.run(); return true; });

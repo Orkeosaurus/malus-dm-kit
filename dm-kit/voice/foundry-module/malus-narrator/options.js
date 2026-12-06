@@ -58,7 +58,9 @@ function sheetOf(a) {
 }
 
 // ---------------------------------------------------------------- a failed test, as the note needs it
-const testOf = (id) => game.messages.get(id)?.system?.test ?? null;
+// a test card whose actor is gone throws inside the system's getter (PC step 12-06: 910 such cards in the world)
+function testIn(m) { try { return m?.system?.test ?? null; } catch { return null; } }
+const testOf = (id) => testIn(game.messages.get(id));
 function testFacts(test, messageId) {
   const r = test?.result ?? {};
   const used = test?.fortuneUsed ?? {};
@@ -70,8 +72,11 @@ function failedOf(test) { const r = test?.result ?? {}; return !!test?.failed ||
 function lastFailed(actor) {
   const ms = [...game.messages].slice(-200).reverse();
   for (const m of ms) {
-    const t = m.system?.test;
-    if (t?.actor?.uuid === actor.uuid && failedOf(t)) return testFacts(t, m.id);
+    if (m.speaker?.actor && m.speaker.actor !== actor.id) continue;   // another speaker's card: not read at all
+    try {
+      const t = testIn(m);
+      if (t?.actor?.uuid === actor.uuid && failedOf(t)) return testFacts(t, m.id);
+    } catch {}   // a card the system can no longer rebuild
   }
   return null;
 }
