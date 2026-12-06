@@ -33,7 +33,7 @@ import { tellPlayer } from "./options.js";                    // the spend remin
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-28, falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-11-28, falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment)";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -1614,6 +1614,7 @@ export function initFight() {
     running: engineRunning, tableGM: isTableGM,
     recs: () => [...recs.values()].map(({ timer, ...x }) => x),
     offers: () => fightOffers().map((o) => o.label),
+    fightOffers,                                     // the offers with their run(), for the spend test (#99)
     attack: (line, mode = "tutorial") => ask("attack", { line, mode }),   // through the engine, wherever it runs
     damage: (line, mode = "tutorial") => ask("damage", { line, mode }),
     note: noteTestLine, choose, defenceOptions, clearStaleOppose, ask, prepare: preparePCAttack,
