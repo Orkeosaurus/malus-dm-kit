@@ -36,6 +36,11 @@ right-click actions; a DM line `> Do: options <PC>` (`, deadly` adds Fate) to ma
 **Readings that are mine:** Fortune's third use (act when you choose) said once a session at the first fight;
 Resilience named only where the cost is real; no short note when the PC holds no Fortune.
 
+**BUILD 1 LIVE, PASSED 2026-12-06** (8baaf36; fixes d4767e5, 23cae12; test dm-kit/build-test/spend-reminders/test-spend.mjs).
+System facts found: Fortune buttons call `message.system.test.useFortune("reroll"|"addSL")`; +1 SL inside a held hit IS
+re-read by the engine (PC step: won by 8 -> 7 SL, 14 damage applied once). Reading `m.system.test` throws on a card
+whose actor is gone (910 such cards in the world): always guard it. Found, not fixed (issue #103, not queued): the DM
+may apply a held hit itself from the system card in its digest; the system's Fortune card reaches the DM as a whisper.
 Two builds: B1 notes, levels, Fortune buttons, Resolve button for Conditions, the Do line, the longer wait (touches
 shared `fight.js`, `panel.js`, the DM guide, which was 385 bytes under its cap on 12-04); B2 the two timed Resolve
 uses by a button, blocked by Psychology #91.
