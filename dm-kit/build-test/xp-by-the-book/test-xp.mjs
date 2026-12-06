@@ -96,6 +96,14 @@ let v2 = null;
 for (let i = 0; i < 30 && !v2; i++) { await sleep(2000); try { v2 = await get(`/awards?mode=${MODE}`); } catch {} }
 check(v2?.rows?.length === 4 && v2.id === v1.id, "2. after the bridge restart the proposal is still there", v2);
 await gate("ask");                                     // the test's switch lives in memory: set it again
+// a restarted bridge has not heard from the table window yet (hand.js reports its map every few seconds): until it
+// has, every Do line is "unreachable". Wait for this space's report before the approval runs them.
+let heard = null;
+for (let i = 0; i < 45; i++) {
+  try { const h = await get("/hand"); heard = h?.table?.[MODE]?.seen_ago; if (h?.running === false || (heard != null && heard < 30)) break; } catch {}
+  heard = null; await sleep(2000);
+}
+info(heard != null ? `2. the table window reported the sandbox's map to the new bridge ${heard} s ago` : "2. the table window has not reported to the new bridge in 90 s");
 
 // ---------- 3. approve: Claude and the relay refused, then the human GM ----------
 const rows = [{ id: v2.rows[1].id, amount: 35 }, { id: v2.rows[2].id, struck: true }];
