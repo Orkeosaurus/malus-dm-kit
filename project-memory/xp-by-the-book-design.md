@@ -9,7 +9,7 @@ metadata:
 Thread "Award XP by the book each session" (design, Fable, 2026-12-04). Dustin sent the idea on from another chat
 ("Send that one"): at each session's end the DM looks back over the night, proposes each player's XP by the Core
 rules with a one-line reason, and he approves before it goes on the sheets.
-Brief (READY): `project-files/briefs/xp-by-the-book.md`. Spec #97 (ready-for-agent). NOT built. One build.
+Brief (READY): `project-files/briefs/xp-by-the-book.md`. Spec #97. BUILT and PASSED 2026-12-06: see [[xp-by-the-book-build]].
 
 **Dustin's answers, "recc" to all five (2026-12-04 9:17 PM ET; don't re-ask):**
 1. The proposal goes to him alone, in the Gamemaster window; the DM tells the table after his OK.
