@@ -156,10 +156,10 @@ console.log(amb.split("\n").map((l) => `     ${l}`).join("\n"));
 // ---------- 7. real DM turns (--dm) ----------
 if (DM) {
   const before7 = await sheet();
-  const t1 = await play(`[As ${first}] We stop here for the night. [Build test: the session closes now.]`);
+  const t1 = await play(`[As ${first}] We stop here for the night. [Build test: the session closes now, in full as at a campaign night: the closing questions, then the XP proposal (guide/session/xp.md). SANDBOX.md holds that routine until asked: this asks for it.]`);
   const held1 = (await get(`/awards?mode=${MODE}`)).rows?.length ?? 0;
   check(t1.ok && held1 === 0, "7. \"we stop here for the night\" brings the closing questions and no XP line", { text: t1.text, held1 });
-  const t2 = await play(`[As ${first}] It showed a bit. My Ambition is not done yet. Star: the cellar fight. Wish: more talk. Next time we go to the docks.`);
+  const t2 = await play(`[As ${first}] It showed a bit. My Ambition is not done yet. Star: the cellar fight. Wish: more talk. Next time we go to the docks. [Build test: the other two players left before answering; propose the XP now from what you have.]`);
   const v7 = await get(`/awards?mode=${MODE}`);
   const by = /^(the session|an adventure's end|a campaign's end|roleplaying|teamwork|short-term Ambition|long-term Ambition|party Ambition|a Grudge|a Blood Grudge|a Party Grudge|away)/i;
   check(t2.ok && v7.rows?.length > 0 && v7.rows.every((r) => r.kind !== "xp" || by.test(r.reason) || /adventure/i.test(r.reason)),
