@@ -18,7 +18,7 @@ he did not place goes at the END. Each brief (`project-files/briefs/`) says what
 him):
 - 9t. DONE: Tutorial adventure #101, B1 (7317558) and B2 (58beb85) PASSED 12-05; old journal bin waits on World CLI ([[tutorial-adventure-design]]).
 - 9a. DONE: Spend reminders #99 Build 1 PASSED 12-06 (8baaf36, 23cae12; [[spend-reminders-design]]); #103 found in its PC step, not queued; its Build 2 goes after Psychology #91.
-- 9b. XP by the book #97, one build (9:17 PM; [[xp-by-the-book-design]]).
+- 9b. DONE: XP by the book #97 PASSED 12-06 (60cd7b2 to a9ecfe3; [[xp-by-the-book-build]]). NEXT is 9c.
 - 9c. Practice players #100 Build 1, Build 2 (9:17 PM), then Builds 3 and 4; Build 4 (tutorial playthrough)
   needs the tutorial's Build 1 ([[practice-player-design]]).
 10. Fallen to Chaos #82 (two builds; [[fallen-pc-design]]).
@@ -33,6 +33,8 @@ him):
 16. Nemesis traits #98: Build 1, then Build 2 (needs #90 B1) ([[nemesis-traits-design]]).
 17. Looted gear condition #102 (12-04 11:07 PM, "recc": at the end): one build; briefs/loot-condition.md; shares
     dm-helper.js and the guide ([[loot-condition-design]]).
+18. #103 (the DM may apply a held hit twice; a system Fortune card reaching the DM as a player whisper): NOT placed
+    by Dustin, so at the END (12-06); no brief yet ([[spend-reminders-design]]).
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
 his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects; #79
