@@ -270,6 +270,11 @@ class TestBridgeGate(BridgeBase):
         prompt = self.dm._compose("player", "hello", self.cfg)
         self.assertNotIn("[XP waiting", prompt)
         self.assertNotIn("[No XP was proposed for the session", prompt)
+        self.assertNotIn("XP in the sandbox is held", prompt)
+
+    def test_the_sandbox_dm_hears_its_xp_is_held_when_the_gate_asks(self):
+        bridge.do_hold("tutorial", {"sandbox_awards": "ask"}, 60)
+        self.assertIn("XP in the sandbox is held for Dustin's card now", self.dm._compose("player", "hello", self.cfg))
 
 
 if __name__ == "__main__":
