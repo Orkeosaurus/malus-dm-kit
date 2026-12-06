@@ -13,3 +13,4 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 (none yet on the card)
 
 ## Notes
+- 2026-12-06 07:31, 1 Pflugzeit, 2512 IC: Closing: Sable (Miri): Motivation showed a bit (+1 Resolve). Ambition not yet settled. Star: the cellar fight. Wish: more talk. Next time: the docks.
