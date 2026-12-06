@@ -27,8 +27,8 @@ fallen token; rolls weapons and armour only; a sheet with only a Weapon trait ro
 what it carried; result flagged on the item (once only); one hidden line to the DM; the body becomes an Item
 Piles pile. Shopping #95 prices the Flaws.
 
-**MONEY REWARDS: NOT DESIGNED.** He asked to read a Reddit thread on money rewards for a long 4e campaign
-(r/warhammerfantasyrpg, comments/gkhoqk). reddit.com is blocked from the cloud (don't go round it); asked him
-twice to paste it. Not yet asked: coin on foes with no purse listed, and reward sizes over a long campaign.
+**MONEY (12-06): folded into this brief** by his "recc" to four points: the `loot` call also settles a foe's purse
+(`coin?` on the call), and a guide part `guide/records/pay.md` lists what his adventures pay. Details and one
+unanswered correction: [[money-rewards-design]].
 
 Related: [[automation-items-design]], [[world-roll-tables]]

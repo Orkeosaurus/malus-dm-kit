@@ -34,7 +34,7 @@
 - PRACTICE PLAYERS + SPOTLIGHT MOMENTS #100 (Dustin 12-04, "recc" x15, don't re-ask): brief READY, four builds; B1 and B2 queued after XP #97, B3 and B4 after the tutorial's build. See practice-player-design.md
 - TUTORIAL ADVENTURE #101 (Dustin 12-04, "recc" x11, don't re-ask): both builds LIVE, PASSED 12-05 (7317558; 58beb85, Tips box); old journal bin waits on World CLI; its STORY IS KEPT FROM DUSTIN (he plays it): never name its plot, places or people where he reads. See tutorial-adventure-design.md
 - LOOTED GEAR CONDITION #102 (Dustin 12-04, "recc" x5, don't re-ask): brief READY, one build queued at the END after #98; code rolls book Flaws by the owner's row, never marks gear cursed. See loot-condition-design.md, loot-owner-rows.md
-- MONEY REWARDS (coin on foes, job pay): designing 12-06, round 1 asked, not answered; book facts read; Reddit is blocked from the cloud, he showed one comment (money-rewards-design.md).
+- MONEY REWARDS (Dustin 12-06, "recc" x4, don't re-ask): a foe's purse by Status and a pay table from his adventures, folded into #102; one correction on the books' top amounts sent, unanswered (money-rewards-design.md).
 - HEALING (Dustin 12-04, seven answers, don't re-ask): folded into #94's brief; recurring NPCs heal too, Critical Wound penalties kept, healers at book prices (disease-healing-design.md).
 - TRAILER dropped, don't re-propose. Branching timeline #45 brief ready, not queued.
 - PSYCHOLOGY #91 round 3 (12-04): his five Fear and Terror answers are in the brief (warned before meeting, friendly NPCs test, Broken limit told, Terror effect + sting); three questions asked, open (psychology-design.md).
