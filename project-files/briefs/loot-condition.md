@@ -100,7 +100,7 @@ odds for looted gear.
 3. **How generous: stay in the books' range.** CORRECTED to him the same night: he was first told 100 gold is
    twice the largest reward in his books, which was wrong. The range is the table under "What jobs pay": paid
    work tops out at 20 GC each, a reward at 60 GC split, and the one great haul is 200 GC in a rich villain's safe
-   at the end of Enemy in Shadows. If he answers the correction differently, this line changes.
+   at the end of Enemy in Shadows. He answered the correction "ok" (12-06, 5:38 AM ET): the corrected range stands.
 4. **Where it is built:** folded into this build.
 
 ### Readings told to Dustin, not asked again

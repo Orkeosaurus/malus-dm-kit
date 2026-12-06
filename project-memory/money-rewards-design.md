@@ -17,8 +17,8 @@ Second half of the thread "Design loot and monetary rewards" (Fable design). Fol
 3. How generous: stay in the books' range.
 4. Built inside #102.
 
-**CORRECTION sent to him 12-06 about 2:10 AM ET, NOT yet answered:** I had told him "100 gold is twice the largest
-reward in your books". Wrong. If he answers that he wants more or less generosity, change answer 3 in the brief.
+**Correction sent to him 12-06 about 2:10 AM ET, answered "ok" at 5:38 AM ET:** I had told him "100 gold is twice
+the largest reward in your books". Wrong; the range below is the one he accepted. Thread resolved on that "ok".
 
 **What his owned adventures pay (checked 12-06):** Enemy in Shadows: 1 shilling (catching a thief); 2, 3 and 5 GC
 split (small jobs); 15 GC split (a risky job); 15 GC each, 20 with haggling (a killing); 25 GC split; rubies worth
