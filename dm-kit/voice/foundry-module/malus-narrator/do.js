@@ -21,6 +21,9 @@
 //                                                secret door; one ping a chore (Dustin 2026-11-26, his four "recc")
 //   round {op: start | add | next | end, why?, token?, n?}   the round counter outside a fight (issue #75 Build 2):
 //                                                rounds.js (MalusRounds) runs it in the active GM's window
+//   options {actor, deadly}                      the spend reminders (issue #99): that PC's player is shown the full
+//                                                options note for the PC's last failed test (options.js MalusOptions.mark;
+//                                                deadly adds Fate); the answer says what was shown, or nothing is held
 // Refused here, where Foundry must be asked (the bridge refuses the rest before a line comes): a player's token (and
 // its sandbox copy) is never hidden or shown by a line (a Condition a rule gives a PC is fine); a line touches only its own space (a
 // sandbox line the sandbox's scenes and copies, a campaign line never them); nothing while the players' map is in the
@@ -312,6 +315,15 @@ export async function runLine(line, env) {
     const rounds = env.rounds === undefined ? globalThis.MalusRounds : env.rounds;
     if (!rounds?.line) return "failed: the round counter is not loaded in the table's window (press F5 there)";
     return String((await rounds.line({ op: a.op, why: a.why ?? null, n: a.n ?? null, tokenId, sceneId: scene.id })) ?? "failed: no answer");
+  }
+
+  if (form === "options") {
+    const f = actorIn(a.actor);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    const o = env.options === undefined ? globalThis.MalusOptions : env.options;
+    if (!o?.mark) return "failed: the options note is not loaded in the table's window (press F5 there)";
+    return String((await o.mark(f.hit, { deadly: !!a.deadly })) ?? "failed: no answer");
   }
 
   if (form === "macro") {

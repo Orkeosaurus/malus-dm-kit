@@ -215,7 +215,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -419,8 +419,23 @@ def _ping(rest):
     return {"form": "ping", "args": {"target": name, "pull": pull}}
 
 
+def _options(rest):
+    """The spend reminders (issue #99): "options <PC>[, deadly]" shows that PC's player the full options note for the
+    PC's last failed test; deadly adds Fate (Core p. 170)."""
+    who, sep, tail = rest.rpartition(",")
+    deadly = False
+    if sep and clean_name(tail).lower() in ("deadly", "death", "could die"):
+        deadly = True
+    else:
+        who = rest
+    name = clean_name(who)
+    if not name or "," in name:
+        return _err('write it as "options <PC>" (", deadly" at the end when the failure could kill: it adds Fate)')
+    return {"form": "options", "args": {"actor": name, "deadly": deadly}}
+
+
 SHORT = {"condition": _condition, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping}
+         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options}
 
 
 # ---------- what came back ----------

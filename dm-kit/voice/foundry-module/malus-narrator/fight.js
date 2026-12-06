@@ -28,6 +28,7 @@ import { sceneSpace, modeOfSpace } from "./space.js";
 import { take as takeWindow } from "./taken.js";            // one mark per test window, shared with round-end.js (#75)
 import { condsOf, raised, loseAllAdvantage } from "./round-end-engine.js";
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
+import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
@@ -36,6 +37,7 @@ export const BUILD = "fights-by-code 2026-11-28, falls by code (Core p. 166), De
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
+export const MOMENT_MS = 120000;   // "Give me a moment" on a held hit: 2 minutes from the click, once (#99, Dustin's answer 4)
 const WANT_MS = 10 * 60 * 1000;    // a "defend:" or "free" word in the DM's line holds this long
 const YOUNG_MS = 60000;            // the guard holds a fresh result this long while the engine works on it
 const CRIT_WAIT_MS = 4000;         // a Critical Wound's item is waited for this long (its own test may be open)
@@ -250,6 +252,15 @@ export function nextIndex(turns, current, attackerTokenId) {
 export function attackBonus({ charge = false, free = false, ranged = false, surprised = false, stunned = false } = {}) {
   return { ups: (charge ? 1 : 0) + (free ? 1 : 0) + (surprised ? 1 : 0) + (!ranged && stunned ? 1 : 0),
     modifier: (free ? 20 : 0) + (surprised ? 20 : 0) };
+}
+
+// "Give me a moment" (#99 Build 1): the held hit's record r waits 2 minutes from the click, once; null when it was
+// stretched already or has landed
+export function longerWait(r, now = Date.now()) {
+  if (!r || r.applied || r.extended) return null;
+  r.extended = true;
+  r.until = now + MOMENT_MS;
+  return r.until;
 }
 
 export function holdFor({ pcDefender, fortune, crit, damage, tb, wounds }) {
@@ -707,6 +718,7 @@ async function critical(actor, loc, modifier = 0) {
     out.wounds = data.system?.wounds?.value ?? "";
     out.death = lc(out.wounds) === "death";
     out.pc = isPCActor(actor);
+    out.uuid = actor.uuid;
     if (out.death && !out.pc) { try { await actor.addCondition("dead"); } catch {} }   // the bloodsplat (CLAUDE.md "Dead NPCs")
     return out;
   } catch (e) {
@@ -977,11 +989,20 @@ async function onResult(msg) {
     const ms = holdFor({ pcDefender: isPCActor(def), fortune: fortuneOf(def), crit: !!ot.attackerTest?.result?.critical,
       damage: res.damage.value, tb: tbOf(def), wounds: wounds(def) });
     if (ms && !r.take) {
-      r.until = Date.now() + ms;
+      // a reroll inside "Give me a moment" keeps the longer wait
+      r.until = r.extended && r.until > Date.now() + ms ? r.until : Date.now() + ms;
       const loc = res.hitloc?.value;
-      const canDeflect = !!ot.attackerTest?.result?.critical && (def.physicalNonDamagedArmourAtLocation?.(loc)?.length ?? 0) > 0;
-      offer({ hit: { handlerId: hid, actorUuid: def.uuid, until: r.until, loc: locationName(loc), damage: res.damage.value, crit: !!ot.attackerTest?.result?.critical, canDeflect } });
-      r.timer = setTimeout(() => settle(hid).catch((e) => console.error("Malus fight | settle", e)), ms);
+      const crit = !!ot.attackerTest?.result?.critical;
+      const canDeflect = crit && (def.physicalNonDamagedArmourAtLocation?.(loc)?.length ?? 0) > 0;
+      // the facts the player's options note needs (options.js): the defence roll and the attack's SL and target
+      const A = ot.attackerTest, dMsg = D && !D.context?.unopposed ? (D.message?.id ?? D.context?.messageId ?? null) : null;
+      const used = D?.fortuneUsed ?? {};
+      r.hitOffer = { handlerId: hid, actorUuid: def.uuid, loc: locationName(loc), damage: res.damage.value, crit, canDeflect,
+        dear: ms === DEAR_MS, atkSL: Number(A?.result?.SL ?? 0), atkTarget: Number(A?.result?.target ?? 0),
+        def: dMsg ? { messageId: dMsg, failed: !!D.failed, sl: Number(D.result?.SL ?? 0), target: Number(D.result?.target ?? 0),
+          canReroll: !!D.failed && !used.reroll, canAddSL: !used.SL } : null };
+      offer({ hit: { ...r.hitOffer, until: r.until, extended: !!r.extended } });
+      r.timer = setTimeout(() => settle(hid).catch((e) => console.error("Malus fight | settle", e)), r.until - Date.now());
       return;
     }
   }
@@ -1075,6 +1096,7 @@ async function settle(hid) {
     if (A.result?.fumble) f.oops.push(await oops(atk));
     if (f.def && D.result?.fumble) f.oops.push(await oops(def));
     for (const c of f.crits) if (c.death) f.notes.push(c.pc ? `${c.on}'s Critical Wound is Death: Fate can save them (the player's choice).` : `${c.on}'s Critical Wound is Death: marked dead.`);
+    for (const c of f.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
     if (f.unopposed === "Surprised" && def?.hasCondition?.("surprised")) {   // Surprise ends after the first attack (Core p. 157)
       try { await def.removeCondition("surprised"); f.notes.push(`${f.defender} is no longer Surprised.`); } catch {}
     }
@@ -1417,10 +1439,12 @@ function onOffer(o) {
   if (!mine(a)) return;
   offers.set(o.hit.handlerId, { kind: "hit", ...o.hit, actor: a });
   changed();
-  setTimeout(() => { if (offers.get(o.hit.handlerId)?.kind === "hit") { offers.delete(o.hit.handlerId); changed(); } }, Math.max(0, o.hit.until - Date.now()) + 500);
+  try { globalThis.Hooks.callAll("malusHitHeld", { ...o.hit, actor: a }); } catch {}   // the options note (options.js, #99)
+  // a later offer of the same hit (a reroll, "Give me a moment") brings its own deadline: only this one's is cleared here
+  setTimeout(() => { const x = offers.get(o.hit.handlerId); if (x?.kind === "hit" && x.until === o.hit.until) { offers.delete(o.hit.handlerId); changed(); } }, Math.max(0, o.hit.until - Date.now()) + 500);
 }
 function choose(handlerId, choice) {
-  offers.delete(handlerId); changed();
+  if (choice !== "moment") { offers.delete(handlerId); changed(); }
   if (isTableGM()) onChoice({ handlerId, choice });
   else G().socket.emit(CHANNEL, { fightChoice: { handlerId, choice } });
 }
@@ -1428,6 +1452,13 @@ function onChoice({ handlerId, choice }) {
   if (!isTableGM()) return;
   const r = recs.get(handlerId);
   if (!r || r.applied) return;
+  if (choice === "moment") {                 // "Give me a moment": 2 minutes from the click, once; the hit still lands by itself
+    if (!r.hitOffer || r.settling || longerWait(r) === null) return;
+    clearTimeout(r.timer);
+    r.timer = setTimeout(() => settle(handlerId).catch((e) => console.error("Malus fight | settle", e)), r.until - Date.now());
+    offer({ hit: { ...r.hitOffer, until: r.until, extended: true } });
+    return;
+  }
   if (choice === "deflect") r.deflect = true;
   r.take = true;
   settle(handlerId).catch((e) => console.error("Malus fight | settle", e));
@@ -1462,8 +1493,10 @@ export function fightOffers() {
         run: async () => { offers.delete(o.handlerId); changed(); await ensureOppose(o.actor, o.handlerId); return G().messages.get(o.handlerId)?.system?.opposedHandler?.resolveUnopposed(); } });
     } else if (o.kind === "hit") {
       const s = Math.max(0, Math.round((o.until - Date.now()) / 1000));
-      out.push({ label: `Hit${o.crit ? " (a Critical)" : ""}, ${o.loc}: take it now`, title: `${o.damage} damage before armour and Toughness. It lands by itself in ${s} s. To reroll your defence first, right-click your roll in chat (Fortune or a Dark Deal).`,
+      out.push({ label: `Hit${o.crit ? " (a Critical)" : ""}, ${o.loc}: take it now`, title: `${o.damage} damage before armour and Toughness. It lands by itself in ${s} s. What you could spend first is in your private note in chat.`,
         run: () => choose(o.handlerId, "take") });
+      if (!o.extended) out.push({ label: "Give me a moment", title: `The hit waits 2 minutes from now instead of ${s} s, once. It still lands by itself.`,
+        run: () => choose(o.handlerId, "moment") });
       if (o.canDeflect) out.push({ label: "Deflect it: your armour there loses 1 AP", title: "Critical Deflection (Core p. 299): the armour on that location takes 1 damage and you take no Critical Wound from this hit.",
         run: () => choose(o.handlerId, "deflect") });
     }

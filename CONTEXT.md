@@ -261,3 +261,21 @@ A roll made for a player character without the player knowing, with the characte
 its result to the DM alone. Only for noticing something hidden, and never where failing costs the
 character (Dustin, 2026-12-03).
 _Avoid_: secret roll, hidden roll (that is an NPC's roll kept from the table), blind roll
+
+## Spend reminders
+
+**Options note**:
+A private note made by code in one player's own chat at a moment a point could change what is happening to their
+character: what the character holds (Fortune, Resolve, Resilience, Fate) and what each spend would do right there, in
+the book's words. Facts, never advice; never a Dark Deal. It may carry spend buttons for Fortune and for Resolve on a
+Condition; Fate and Resilience are told, "Tell the DM".
+_Avoid_: nudge (that is the quiet-table push), reminder (on its own)
+
+**Short note**:
+The one-line options note under an ordinary failed test: the roll, and Fortune's Reroll and +1 SL. Sent only at the
+level "All reminders", and only when the character holds Fortune.
+
+**Full note**:
+The options note at a moment that matters: a held hit, a Condition or Critical Wound landing, a failed Psychology
+test, a death, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
+"Your choice. None of it is needed."

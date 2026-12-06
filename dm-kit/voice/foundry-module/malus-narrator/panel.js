@@ -984,7 +984,7 @@ function initChatBridge() {
     try {
       if (!tableGM()) return;
       const f = msg.flags?.world ?? {};
-      if (f.malusDM || f.malusWhisper || f.malusLine) return;      // the DM's own posts, private notes, a character's line (chat-lines.js)
+      if (f.malusDM || f.malusWhisper || f.malusLine || f.malusSpend) return;   // the DM's own posts, private notes, a character's line (chat-lines.js), a spend's table line (options.js: its fact reaches the DM by itself)
       if (msg.whisper?.length || msg.blind) return;                 // whispers go through whispers.js
       if (msg.isRoll || msg.rolls?.length || msg.flags?.testData || msg.system?.testData) return;  // roll cards
       const author = msg.author ?? game.users.get(msg.user);

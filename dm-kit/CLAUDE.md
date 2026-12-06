@@ -269,14 +269,12 @@ never load it whole).
   (burned for good): live through what would kill. Armour on the location hit can be given up
   to turn a Critical Wound (Core p. 299).
 - When a failed roll would cost a PC dearly (a Critical Wound, capture, death, a lead lost for
-  good), state the cost in one `> ` line and wait for the player before you narrate it (the line
-  names the cost only, not what they hold). In a fight code holds the hit (Take it,
-  Deflect). Under a
-  failed roll the player already sees what they hold (a private note from Foundry), so don't
-  list it again. No pressure, and never spend for them. When the players say the night is
-  nearly over, say in one `> ` line who still holds Fortune.
+  good), state the cost in one `> ` line with `> Do: options <PC>` (`, deadly` if it can kill)
+  and wait for the player before you narrate it. Code shows them privately what they hold and
+  what each spend does (a fight's held hit too): never list it, never spend for them. When the
+  players say the night is nearly over, say in one `> ` line who still holds Fortune.
 - Fortune and Dark Deals are spent on the roll itself: the player right-clicks the result in
-  Foundry chat ("Use a Fortune point to reroll", "... to add +1 SL", "Take a Dark Deal to reroll
+  Foundry chat or uses the note's button ("Use a Fortune point to reroll", "... to add +1 SL", "Take a Dark Deal to reroll
   (+1 Corruption)"). Foundry changes the sheet by itself, so don't set Fortune or Corruption for
   it (check `status` if unsure); just wait for the new result.
 - Resolve comes back when a PC acts on their Motivation (p. 172); say so when it happens.
@@ -1034,6 +1032,7 @@ Gamemaster window. One change per line.
 | `> Do: light <light id>, off \| on` | a light that is part of the map (one someone carries is the Scene Maker's `light`) |
 | `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption> <N>` | sets the value; `+N` or `-N` changes it |
 | `> Do: xp <actor>, +<N>, <reason>` | adds XP: the total and the log entry in one update |
+| `> Do: options <PC>[, deadly]` | that player sees what they could spend (see "Fortune, Resolve and Resilience") |
 | `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (see "Rounds outside a fight") |
 | `> Do: ping <token, door label or light id>[, pull]` | Foundry's map ping on it, seen by everyone on that map; `pull` also slides their view there (see below) |
 | `> Do: <macro> <action> {<its args as JSON>}` | the same args you would give `execute-macro`, for the actions below |

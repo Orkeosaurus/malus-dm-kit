@@ -134,7 +134,10 @@ Set up: a player clicks Private and writes; answer inside `[whisper <PC>]`. Also
 to one PC. Check: only that player sees and hears it.
 
 ## options-note
-Set up: any failed test by a copy. Check: that player gets a private note of what they could still spend.
+Set up: any failed test by a copy (the short note), a hit held on it, a Condition (`> Do: condition <copy>, Stunned`),
+and `> Do: options <copy>` after a failed test (the full note). Check: only that player sees each note; its buttons
+spend Fortune (Reroll, +1 SL) or 1 Resolve for one Condition, and a spent or stale button greys out. "My reminders"
+at Only when it matters drops the short note; Off drops them all.
 
 # Fights
 

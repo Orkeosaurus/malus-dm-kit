@@ -29,7 +29,7 @@
       { "id": "fortune", "try": "Fortune and Resolve", "say": "I spend Fortune to reroll", "expect": "Right-click the roll card; the DM honours it." },
       { "id": "dark-deal", "try": "A Dark Deal", "say": "I take a Dark Deal on that roll", "expect": "A reroll for 1 Corruption." },
       { "id": "whisper", "try": "Whispers and hidden rolls", "say": "Click Private and whisper the DM", "expect": "Only you see the answer; the others hear nothing." },
-      { "id": "options-note", "try": "The options note under a failed roll", "say": "(fail any test)", "expect": "A private note lists what you could still spend." }
+      { "id": "options-note", "try": "Spend reminders", "say": "(fail a test; get Stunned)", "expect": "A private note: what you hold, what each spend does, buttons for Fortune and for Resolve on a Condition." }
     ] },
     { "page": "Fights", "lines": [
       { "id": "melee", "try": "Melee", "say": "Put two goblins in the yard and we fight", "expect": "Combat tracker, turn banners, opposed melee, damage applied by the DM." },

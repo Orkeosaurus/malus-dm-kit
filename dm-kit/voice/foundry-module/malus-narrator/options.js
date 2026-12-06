@@ -1,58 +1,306 @@
-// Malus Narrator: the options note under a failed roll (2026-11-18, Dustin's Q9).
-// When a player's own PC fails a WFRP4e test, that player gets a private note in Foundry chat with
-// only what the PC still holds, in the same price words the DM uses (CLAUDE.md "Fortune, Resolve and
-// Resilience"). It never offers a Dark Deal. Works in the test sandbox too (2026-11-19): a sandbox copy
-// is its player's PC there (party.js isPC).
-// World setting: "Options note under failed rolls". Each player can mute it for themselves.
-import { isPC } from "./party.js";
+// Malus Narrator: the options note, the spend reminders (2026-11-18, Dustin's Q9; rewritten for issue #99 Build 1,
+// brief project-files/briefs/spend-reminders.md, his four "recc" of 2026-12-04).
+// At each moment a point could change what is happening to a player's character, that player alone sees a short
+// private note made by code: what the character holds and what each spend would do here, in the book's words
+// (options-engine.js words it). It costs no DM turn and no model call, never advises, never spends by itself and
+// never offers a Dark Deal. Fate and Resilience are told, never a button: "Tell the DM".
+// The moments, each in the window of the PC's own player (myPC below; a PC whose player is away gets nothing):
+//   1 an ordinary failed test (wfrp4e:rollTest, a short note; none for a defence the fight engine holds: moment 2)
+//   2 a hit held on the PC (fight.js's hit offer, the "malusHitHeld" hook; the note follows a reroll)
+//   3 a Condition lands or grows (the effect's create or update), 4 a Critical Wound item lands
+//   5 a failed Fear, Terror or other Psychology test (read from the test), 6 the PC would die (fight.js's Death result,
+//     the dead status), 7 the DM's "> Do: options <PC>[, deadly]" (do.js -> MalusOptions.mark), 8 the session's first
+//     fight (one line: Fortune's third use)
+// Moments for one PC inside 2 seconds make one note; a Condition that grows while its note is fresh changes that note.
+// The buttons (world switch "Spend buttons on the options note"): Fortune's Reroll and +1 SL call the system's own
+// right-click actions (test.useFortune); "Spend 1 Resolve: drop one <Condition>" takes the point and one level by the
+// system's own call, Prone gives 1 Wound back, the table sees one line (flag world.malusSpend: the chat forward skips
+// it) and the DM's next prompt carries the fact (DMHelperWatch.say on the table GM's window). A button reads the sheet
+// when drawn and again when pressed, and works only for the note's own login.
+// Each login picks "My reminders": All reminders, Only when it matters, Off. Test: tools/test/options.test.mjs.
+import { isPC, isPlayCopy, isTutorialCopy, claimUserOf, gmPC, playersOf, inGame } from "./party.js";
+import { isSandboxActor } from "./space.js";
+import { compose, levelOf, buttonsOf, stillPossible, resolveSpent, markedAnswer, MERGE_MS, LEVELS } from "./options-engine.js";
+import { BOOK_CONDITIONS } from "./round-end-engine.js";
+import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+
 const MOD = "malus-narrator";
+const CHANNEL = "module.malus-narrator";
+const GROW_MS = 90000;              // a Condition note this fresh is changed, not sent again
+const FIGHT_KEY = "malus-options-first-fight";
+const SESSION_MS = 8 * 3600 * 1000; // "once a session": once in 8 hours on this login
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const setting = (k, d) => { try { return game.settings.get(MOD, k); } catch { return d; } };
+const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
+const first = (a) => String(a?.name ?? "").split(/\s+/)[0] || a?.name || "?";
+let fightMod = null;                // fight.js, loaded late (it imports this file)
 
-const PRICES = [
-  ["fortune", "Fortune", "reroll, or +1 SL; back every session"],
-  ["resolve", "Resolve", "ignore Psychology or a Critical Wound's penalties for a round, or drop a Condition; back through your Motivation"],
-  ["resilience", "Resilience", "choose the die's result; burned for good"],
-  ["fate", "Fate", "live through what would kill; burned for good"],
-];
-
-// The note's lines for an actor: only what it holds above zero.
-export function optionLines(actor) {
-  const st = actor?.system?.status ?? {};
-  return PRICES.map(([k, name, what]) => [name, Number(st[k]?.value ?? 0), what])
-    .filter(([, n]) => n > 0).map(([name, n, what]) => `${name} ${n}: ${what}`);
+// Is this actor the PC played on this login? Never the Claude login; the Gamemaster window only for the PC played from
+// it, and only while that PC's player is not on their own login.
+export function myPC(actor) {
+  const u = game.user;
+  if (!actor || u.name === "Claude" || actor.type !== "character" || !isPC(actor)) return false;
+  if (isPlayCopy(actor)) return claimUserOf(actor)?.id === u.id;
+  if (!u.isGM) return actor.testUserPermission(u, "OWNER");
+  const base = isTutorialCopy(actor) ? game.actors.get(actor.getFlag("world", "tutorialOf")) : actor;
+  return !!base && base.id === gmPC()?.id && !playersOf(base).some((p) => p.active);
+}
+const level = () => levelOf({ level: setting("optionsLevel", ""), oldMute: setting("optionsNoteMute", false) });
+const on = () => !!setting("optionsNote", true) && level() !== "off";
+const poolsOf = (a) => { const s = a?.system?.status ?? {}; return { fortune: +(s.fortune?.value ?? 0), resolve: +(s.resolve?.value ?? 0), resilience: +(s.resilience?.value ?? 0), fate: +(s.fate?.value ?? 0) }; };
+const condKey = (e) => [...(e?.statuses ?? [])].find((s) => BOOK_CONDITIONS.includes(s)) ?? null;
+const condLevel = (e) => Math.max(1, Number(e?.conditionValue ?? e?.flags?.wfrp4e?.value ?? 1) || 1);
+const condName = (key) => { try { return game.i18n.localize(game.wfrp4e.config.conditions[key]); } catch { return key[0].toUpperCase() + key.slice(1); } };
+function sheetOf(a) {
+  const conditions = {};
+  for (const e of a?.effects ?? []) { const k = condKey(e); if (k) conditions[k] = (conditions[k] ?? 0) + condLevel(e); }
+  return { ...poolsOf(a), conditions };
 }
 
-function failed(test) {
+// ---------------------------------------------------------------- a failed test, as the note needs it
+const testOf = (id) => game.messages.get(id)?.system?.test ?? null;
+function testFacts(test, messageId) {
   const r = test?.result ?? {};
-  return r.outcome === "failure" || (r.outcome === undefined && Number(r.SL) < 0);
+  const used = test?.fortuneUsed ?? {};
+  return { messageId, roll: Number(r.roll), target: Number(r.target), sl: Number(r.SL), what: test?.item?.name ?? test?.skill?.name ?? test?.characteristicKey ?? "",
+    canReroll: !test?.e5 && !!test?.failed && !used.reroll, canAddSL: !test?.e5 && !used.SL };
+}
+function failedOf(test) { const r = test?.result ?? {}; return !!test?.failed || r.outcome === "failure"; }
+// the PC's newest failed test still in the chat (the DM's > Do: options), or null
+function lastFailed(actor) {
+  const ms = [...game.messages].slice(-200).reverse();
+  for (const m of ms) {
+    const t = m.system?.test;
+    if (t?.actor?.uuid === actor.uuid && failedOf(t)) return testFacts(t, m.id);
+  }
+  return null;
+}
+const PSYCH = /\b(fear|terror|animosity|hatred|frenzy|prejudice)\b/i;
+function psychOf(test) {
+  if (test?.context?.terror) return "Terror";
+  const title = String(test?.context?.title ?? test?.data?.title ?? test?.preData?.title ?? "");
+  const m = PSYCH.exec(title);
+  return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null;
+}
+
+// ---------------------------------------------------------------- the note
+const pending = new Map();          // actor uuid -> {moments, timer}
+const keyed = new Map();
+const quietUntil = new Map();       // actor uuid -> until when a Condition it gains is the system's answer to a spend            // "hit:<handler>" | "cond:<actor>" -> {id, at, moments}
+function moment(actor, m) {
+  if (!on() || !myPC(actor)) return;
+  if (m.kind === "condition" && Date.now() < (quietUntil.get(actor.uuid) ?? 0)) return;   // what the system adds after a spend
+  if (m.kind === "hit") return writeKeyed(actor, `hit:${m.handlerId}`, [m], { until: m.until });
+  const p = pending.get(actor.uuid) ?? { moments: [] };
+  p.moments.push(m);
+  clearTimeout(p.timer);
+  p.timer = setTimeout(() => { pending.delete(actor.uuid); flush(actor, p.moments).catch((e) => console.warn("Malus DM | options note", e)); }, MERGE_MS);
+  pending.set(actor.uuid, p);
+}
+async function flush(actor, moments) {
+  const conds = moments.every((m) => m.kind === "condition");
+  const k = keyed.get(`cond:${actor.uuid}`);
+  if (conds && k && Date.now() - k.at < GROW_MS && game.messages.get(k.id)) {
+    // a Condition that grows while its note is fresh: that note's words change, no second note
+    const merged = [...k.moments.filter((x) => x.kind === "condition"), ...moments];
+    const byKey = new Map();
+    for (const m of merged) for (const c of m.conditions) byKey.set(c.key, c);
+    return writeKeyed(actor, `cond:${actor.uuid}`, [{ kind: "condition", pc: first(actor), conditions: [...byKey.values()] }, ...k.moments.filter((x) => x.kind !== "condition")]);
+  }
+  const id = await write(actor, moments);
+  if (id && moments.some((m) => m.kind === "condition")) keyed.set(`cond:${actor.uuid}`, { id, at: Date.now(), moments });
+}
+// a note that may be changed later: a held hit's (by its handler, as it is offered again) or a fresh Condition note's
+async function writeKeyed(actor, key, moments, extra = {}) {
+  const k = keyed.get(key);
+  const fresh = k && (key.startsWith("hit:") || Date.now() - k.at < GROW_MS);
+  const msg = fresh ? game.messages.get(k.id) ?? null : null;
+  const id = await write(actor, moments, extra, msg);
+  if (id) keyed.set(key, { id, at: msg ? k.at : Date.now(), moments });
+}
+
+function html(note, buttonsOn) {
+  let n = 0;
+  const btn = (b) => `<button type="button" class="malus-spend" data-malus-spend="${n++}">${esc(b.label)}</button>`;
+  const lineHtml = (l) => {
+    if (!buttonsOn || !l.buttons?.length) return esc(l.text.replace(/\[(Reroll|\+1 SL)\]/g, "$1"));
+    if (!note.full) {   // the short note: the buttons stand where its words name them
+      const bs = [...l.buttons];
+      return esc(l.text).replace(/\[(Reroll|\+1 SL)\]/g, (_, w) => { const b = bs.find((x) => (w === "Reroll") === (x.action === "reroll")); if (!b) return esc(w); bs.splice(bs.indexOf(b), 1); return btn(b); });
+    }
+    return `${esc(l.text)}<br>${l.buttons.map(btn).join(" ")}`;
+  };
+  const tail = buttonsOn ? "" : `<p style="opacity:.7">Fortune is spent by right-clicking the roll in chat. Tell the DM for the others.</p>`;
+  if (!note.full) return `<div class="malus-options"><p>${lineHtml(note.lines[0])}</p>${tail}</div>`;
+  return `<div class="malus-options"><p><b>${esc(note.head)}</b></p><ul>${note.lines.map((l) => `<li>${lineHtml(l)}</li>`).join("")}</ul>` +
+    `<p><i>${esc(note.end)}</i></p>${tail}</div>`;
+}
+
+// write (or change) one note; -> its message id, or null when there is nothing to say
+async function write(actor, moments, extra = {}, msg = null) {
+  const note = compose(moments.map((m) => ({ pc: first(actor), ...m })), poolsOf(actor), level());
+  if (!note) return null;
+  const buttonsOn = !!setting("optionsButtons", true);
+  const flag = { optionsNote: { actorUuid: actor.uuid, userId: game.user.id, buttons: buttonsOn ? buttonsOf(note) : [], spent: [], until: extra.until ?? null } };
+  const content = html(note, buttonsOn);
+  if (msg) { await msg.update({ content, [`flags.${MOD}`]: flag }); return msg.id; }
+  const m = await ChatMessage.create({ whisper: [game.user.id], speaker: { alias: "Your options" }, content, flags: { [MOD]: flag } });
+  if (flag.optionsNote.until) setTimeout(() => { try { ui.chat?.updateMessage?.(m); } catch {} }, Math.max(0, flag.optionsNote.until - Date.now()) + 600);
+  return m?.id ?? null;
+}
+
+// ---------------------------------------------------------------- the buttons
+function possible(f, i, b) {
+  if (!f || f.userId !== game.user.id || (f.spent ?? []).includes(i)) return false;
+  if (f.until && Date.now() > f.until) return false;     // a held hit has landed: a reroll now changes nothing
+  const a = fromUuidSync(f.actorUuid);
+  if (!a || !myPC(a)) return false;
+  return stillPossible(b, sheetOf(a), b.messageId ? testOf(b.messageId) : null);
+}
+function onRender(msg, el) {
+  const f = msg?.flags?.[MOD]?.optionsNote;
+  if (!f?.buttons?.length || !el?.querySelectorAll) return;
+  for (const node of el.querySelectorAll("button[data-malus-spend]")) {
+    const i = Number(node.dataset.malusSpend), b = f.buttons[i];
+    if (!possible(f, i, b)) { node.disabled = true; node.title = "No longer available"; node.style.opacity = ".5"; continue; }
+    node.addEventListener("click", (ev) => { ev.preventDefault(); node.disabled = true; spend(msg, i).catch((e) => console.warn("Malus DM | spend", e)); });
+  }
+}
+async function spend(msg, i) {
+  const f = msg.flags?.[MOD]?.optionsNote, b = f?.buttons?.[i];
+  if (!possible(f, i, b)) { ui.notifications?.info("That is no longer available."); try { ui.chat?.updateMessage?.(msg); } catch {} return; }
+  await msg.setFlag(MOD, "optionsNote", { ...f, spent: [...(f.spent ?? []), i] });   // a second click does nothing
+  const actor = fromUuidSync(f.actorUuid);
+  if (b.action === "reroll" || b.action === "addsl") return testOf(b.messageId)?.useFortune(b.action === "reroll" ? "reroll" : "addSL");
+  if (b.action !== "resolve") return;
+  quietUntil.set(actor.uuid, Date.now() + 3000);   // Fatigued after the last Stunned, say: the system's, no new note
+  const eff = actor.hasCondition?.(b.condition);
+  if (!eff) return;
+  const resolveLeft = Number(actor.system.status.resolve.value) - 1;
+  await actor.update({ "system.status.resolve.value": resolveLeft });
+  await actor.removeCondition(b.condition, 1);       // the system's own call: what it adds when the last one goes stays
+  if (b.condition === "prone") {
+    const w = actor.system.status.wounds;
+    if (Number(w.value) < Number(w.max)) await actor.update({ "system.status.wounds.value": Math.min(Number(w.max), Number(w.value) + 1) });
+  }
+  const left = sheetOf(actor).conditions[b.condition] ?? 0;
+  const words = resolveSpent({ pc: first(actor), condition: { key: b.condition, name: b.name }, left, resolveLeft });
+  await ChatMessage.create({ speaker: { alias: actor.name }, content: `<p><i>${esc(words.table)}</i></p>`,
+    style: CONST.CHAT_MESSAGE_STYLES?.OOC ?? 1, flags: { world: { malusSpend: true } } });
+  const fact = { line: words.dm, mode: isSandboxActor(actor) ? "tutorial" : "campaign" };
+  if (tableGM()) sayToDM(fact); else game.socket.emit(CHANNEL, { optionsFact: fact });
+}
+function sayToDM({ line, mode }) { try { globalThis.DMHelperWatch?.say?.(line, mode); } catch (e) { console.warn("Malus DM | spend fact", e); } }
+
+// ---------------------------------------------------------------- moments from other windows
+// a moment for a PC's player (fight.js's Death result, the DM's > Do: options): every window hears it, the PC's own
+// player's window writes the note
+export function tellPlayer(m) {
+  try { game.socket.emit(CHANNEL, { optionsMoment: m }); } catch {}
+  onMoment(m);
+}
+async function onMoment(m) {
+  const a = m?.actorUuid ? fromUuidSync(m.actorUuid) : null;
+  if (!a || !myPC(a)) return;
+  if (m.kind === "marked") return moment(a, { kind: "marked", deadly: !!m.deadly, test: lastFailed(a) });
+  moment(a, m);
+}
+// the DM's > Do: options <PC>[, deadly] (do.js, on the table GM's window): -> the line's answer
+function mark(actor, { deadly = false } = {}) {
+  if (!actor || actor.type !== "character" || !isPC(actor)) return `failed: ${actor?.name ?? "that"} is no player's character`;
+  if (!inGame(actor)) return `failed: ${actor.name}'s player is not in the game: nothing was shown, and nothing is spent for them`;
+  if (!setting("optionsNote", true)) return "failed: the options note is switched off in this world (Malus Narrator settings)";
+  const t = lastFailed(actor);
+  tellPlayer({ actorUuid: actor.uuid, kind: "marked", deadly });
+  return markedAnswer({ pc: first(actor), pools: poolsOf(actor), deadly, hasTest: !!t && (t.canReroll || t.canAddSL) });
+}
+
+// ---------------------------------------------------------------- hooks
+const lastLevel = new Map();        // effect uuid -> its level, to tell a Condition that grows
+function onEffect(e, grew) {
+  const a = e?.parent;
+  if (a?.documentName !== "Actor") return;
+  if ([...(e.statuses ?? [])].includes("dead")) return moment(a, { kind: "death", why: "marked dead" });
+  const k = condKey(e);
+  if (!k) return;
+  const lv = condLevel(e), before = lastLevel.get(e.uuid) ?? (grew ? lv - 1 : 0);
+  lastLevel.set(e.uuid, lv);
+  if (lv <= before) return;
+  moment(a, { kind: "condition", conditions: [{ key: k, name: condName(k), level: sheetOf(a).conditions[k] ?? lv }] });
 }
 
 export function initOptions() {
   game.settings.register(MOD, "optionsNote", {
     name: "Options note under failed rolls",
-    hint: "When a player's own character fails a test, whisper that player what they could still spend (Fortune, Resolve, Resilience, Fate). Never a Dark Deal.",
+    hint: "Spend reminders: at a failed roll, a held hit, a Condition, a Critical Wound, a failed Fear and a death, whisper that PC's player what they could spend and what it would do (Fortune, Resolve, Resilience, Fate). Never a Dark Deal.",
     scope: "world", config: true, type: Boolean, default: true,
   });
-  game.settings.register(MOD, "optionsNoteMute", {
-    name: "Mute my options note",
-    hint: "Stop the private note under your failed rolls on this login.",
-    scope: "client", config: true, type: Boolean, default: false,
+  game.settings.register(MOD, "optionsButtons", {
+    name: "Spend buttons on the options note",
+    hint: "Fortune's Reroll and +1 SL, and Spend 1 Resolve to drop a Condition, as buttons on the note (the player's own click). Off leaves the words.",
+    scope: "world", config: true, type: Boolean, default: true,
   });
-  Hooks.on("wfrp4e:rollTest", async (test) => {
+  game.settings.register(MOD, "optionsNoteMute", { name: "Mute my options note", scope: "client", config: false, type: Boolean, default: false });
+  game.settings.register(MOD, "optionsLevel", {
+    name: "My reminders",
+    hint: "The private note on what your character could spend: under every failed roll and at the moments that matter, only at the moments that matter (a held hit, a Condition, a Critical Wound, a failed Fear, a death, a failure the DM marks), or off.",
+    scope: "client", config: true, type: String, choices: LEVELS, default: "",
+  });
+  import("./fight.js").then((m) => { fightMod = m; }).catch(() => {});
+  // the PC step's test (dm-kit/build-test/spend-reminders/): may this login press a note's button, and press it
+  const note = (id) => game.messages.get(id);
+  globalThis.MalusOptions = { mark, tellPlayer, myPC, level,
+    possible: (id, i) => { const f = note(id)?.flags?.[MOD]?.optionsNote; return possible(f, i, f?.buttons?.[i]); },
+    press: (id, i) => (note(id) ? spend(note(id), i) : null) };
+
+  Hooks.on("wfrp4e:rollTest", (test) => {
     try {
       const actor = test?.actor;
-      if (!actor || actor.type !== "character" || game.user.name === "Claude") return;
-      if (!game.settings.get(MOD, "optionsNote") || game.settings.get(MOD, "optionsNoteMute")) return;
-      if (!(isPC?.(actor) ?? actor.hasPlayerOwner) || !actor.isOwner) return;   // only a PC, on its own player's roll
-      if (!failed(test)) return;
-      const lines = optionLines(actor);
-      if (!lines.length) return;
-      await ChatMessage.create({
-        whisper: [game.user.id],
-        speaker: { alias: "Your options" },
-        content: `<p><b>${actor.name} could spend</b> (your choice, never needed):</p><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` +
-          `<p style="opacity:.7">Fortune is spent by right-clicking the roll in chat. Tell the DM for the others.</p>`,
-        flags: { [MOD]: { optionsNote: true } },
-      });
-    } catch (e) { console.warn("Malus DM | options note failed", e); }
+      if (!actor || !myPC(actor) || !failedOf(test)) return;
+      const id = test.context?.messageId ?? test.message?.id;
+      const psych = psychOf(test);
+      if (psych) return moment(actor, { kind: "psych", what: psych });
+      if (fightMod?.engineTakes?.(test)) return;           // a defence the engine holds: moment 2 says it
+      if (!id) return setTimeout(() => { const i2 = test.context?.messageId; if (i2) moment(actor, { kind: "fail", test: testFacts(test, i2) }); }, 500);
+      moment(actor, { kind: "fail", test: testFacts(test, id) });
+    } catch (e) { console.warn("Malus DM | options note", e); }
+  });
+  Hooks.on("malusHitHeld", (h) => {
+    try {
+      const a = h?.actor;
+      if (!a) return;
+      const def = h.def ? { ...h.def } : null;
+      if (def) {           // read the defence again here: this window's copy of the roll is the one a button spends
+        const t = testOf(def.messageId);
+        if (t) Object.assign(def, { failed: !!t.failed, canReroll: !!t.failed && !t.fortuneUsed?.reroll, canAddSL: !t.fortuneUsed?.SL });
+      }
+      moment(a, { kind: "hit", handlerId: h.handlerId, until: h.until,
+        hit: { damage: h.damage, loc: h.loc, crit: !!h.crit, dear: !!h.dear, seconds: Math.max(0, Math.round((h.until - Date.now()) / 1000)), atkSL: h.atkSL, atkTarget: h.atkTarget, def } });
+    } catch (e) { console.warn("Malus DM | options note (hit)", e); }
+  });
+  Hooks.on("createActiveEffect", (e) => { try { onEffect(e, false); } catch (x) { console.warn("Malus DM | options note (condition)", x); } });
+  Hooks.on("updateActiveEffect", (e, ch) => { try { if (foundry.utils.getProperty(ch ?? {}, "system.condition.value") !== undefined || ch?.flags?.wfrp4e?.value !== undefined) onEffect(e, true); } catch (x) { console.warn("Malus DM | options note (condition)", x); } });
+  Hooks.on("deleteActiveEffect", (e) => lastLevel.delete(e?.uuid));
+  Hooks.on("createItem", (item) => {
+    try {
+      if (item?.type !== "critical" || item.parent?.documentName !== "Actor") return;
+      moment(item.parent, { kind: "crit", crit: { name: item.name, loc: item.system?.location?.value ?? "", penalty: (item.effects?.size ?? 0) > 0 } });
+    } catch (e) { console.warn("Malus DM | options note (crit)", e); }
+  });
+  Hooks.on("updateCombat", (c, ch) => {
+    try {
+      if (!c?.started || !("round" in (ch ?? {})) || Number(ch.round) !== 1) return;
+      const mine = (c.combatants ?? []).map((x) => x.actor).find((a) => a && myPC(a));
+      if (!mine || level() !== "all") return;
+      const last = Number(localStorage.getItem(FIGHT_KEY) ?? 0);
+      if (Date.now() - last < SESSION_MS) return;
+      localStorage.setItem(FIGHT_KEY, String(Date.now()));
+      moment(mine, { kind: "fight" });
+    } catch (e) { console.warn("Malus DM | options note (fight)", e); }
+  });
+  Hooks.on("renderChatMessageHTML", (msg, el) => { try { onRender(msg, el); } catch (e) { console.warn("Malus DM | options buttons", e); } });
+  game.socket.on(CHANNEL, (msg) => {
+    if (msg?.optionsMoment) onMoment(msg.optionsMoment).catch?.(() => {});
+    if (msg?.optionsFact && tableGM()) sayToDM(msg.optionsFact);
   });
 }

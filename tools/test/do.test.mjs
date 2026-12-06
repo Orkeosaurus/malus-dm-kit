@@ -186,6 +186,18 @@ test("sheet: a value, a change, Corruption without the system's roll and with th
   assert.match(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "wounds", value: 1 }), /^refused: /);
 });
 
+test("options (#99): the PC's player is shown the full note by options.js; deadly passes on; a bad name fails", async () => {
+  const w = world();
+  const asked = [];
+  w.env.options = { mark: (actor, o) => { asked.push([actor.name, o.deadly]); return "ok: Miri's player is shown the full note (Fortune 2)"; } };
+  assert.equal(await run(w, "options", { actor: "Miri Starling (Tutorial)", deadly: false }), "ok: Miri's player is shown the full note (Fortune 2)");
+  assert.equal(await run(w, "options", { actor: "Miri Starling (Tutorial)", deadly: true }), "ok: Miri's player is shown the full note (Fortune 2)");
+  assert.deepEqual(asked, [["Miri Starling (Tutorial)", false], ["Miri Starling (Tutorial)", true]]);
+  assert.match(await run(w, "options", { actor: "Nobody" }), /^failed: no actor/);
+  w.env.options = null;
+  assert.match(await run(w, "options", { actor: "Miri Starling (Tutorial)" }), /^failed: the options note is not loaded/);
+});
+
 test("xp: one update with the total and the log entry", async () => {
   const w = world();
   assert.equal(await run(w, "xp", { actor: "Miri Starling (Tutorial)", amount: 50, reason: "the session" }), "ok");

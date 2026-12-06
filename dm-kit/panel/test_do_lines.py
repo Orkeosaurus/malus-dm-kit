@@ -155,6 +155,12 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("characteristic", r["error"])
         self.assertIn("error", self.p("sheet Gundrik, fortune"))
 
+    def test_options(self):
+        self.assertEqual(self.p("options Miri"), {"form": "options", "args": {"actor": "Miri", "deadly": False}})
+        self.assertEqual(self.p("options **Miri**, deadly"), {"form": "options", "args": {"actor": "Miri", "deadly": True}})
+        self.assertIn("error", self.p("options"))
+        self.assertIn("deadly", self.p("options Miri, Gundrik")["error"], "one PC a line")
+
     def test_xp(self):
         self.assertEqual(self.p("xp Gundrik, +100, the session, a good one")["args"],
                          {"actor": "Gundrik", "amount": 100, "reason": "the session, a good one"})

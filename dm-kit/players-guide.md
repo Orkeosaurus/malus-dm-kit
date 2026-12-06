@@ -122,16 +122,22 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   encounter): a gold "Roll" button for a 1d10 or similar. Just click it.
 - **Hidden rolls.** Some tests the DM rolls out of sight (spotting a lie, noticing something). You
   hear only what your character notices, sometimes in a whisper.
-- **After a failed roll** you get a private note listing what you could still spend (Fortune,
-  Resolve, Resilience, Fate). You can turn it off: Configure Settings > Malus Narrator > "Mute my
-  options note".
-- **Spending Fortune:** right-click your roll's card in the chat: "Use a Fortune point to reroll" or
-  "... to add +1 SL". A Dark Deal is in the same menu (reroll for 1 Corruption point). Your sheet
-  changes by itself.
-- **Spending Resolve, Resilience or Fate:** tell the DM. It updates your sheet.
+- **Spend reminders.** At the moments a point could help, you get a private note in the chat (only you
+  see it): what your character holds and what each spend would do right there. After an ordinary
+  failed roll it is one short line ("Failed, 62 against 43. Fortune 2: Reroll (you pass on 43 or
+  less), +1 SL"). The full note comes when it matters: a hit about to land on you, a Condition or a
+  Critical Wound landing, a failed Fear, a death, or a failure the DM marks as costly. It never tells
+  you what to do and never spends anything: your choice, always. Pick how often in Configure Settings
+  > Malus Narrator > "My reminders": All reminders, Only when it matters, or Off.
+- **Spending Fortune:** the note's "Reroll" and "+1 SL" buttons, or right-click your roll's card in the
+  chat: "Use a Fortune point to reroll" or "... to add +1 SL". A Dark Deal is in the same menu (reroll
+  for 1 Corruption point). Your sheet changes by itself.
+- **Spending Resolve to drop a Condition:** the note's "Spend 1 Resolve: drop one Stunned" button.
+  The point and one level come off, the table sees one line, and the DM is told.
+- **Spending Resolve for anything else, Resilience or Fate:** tell the DM. It updates your sheet.
 - **When a failure would cost you dearly** (a Critical Wound, capture, death, a lead lost for good),
-  the DM says the cost in one line and waits for you before it tells what happens. That is your moment
-  to spend something, or not.
+  the DM says the cost in one line and waits for you before it tells what happens, and your note
+  shows what you could spend. That is your moment to spend something, or not.
 - **A failed test is not simply rolled again.** Something has to change first: a new approach, more
   time, help, a better tool. Fortune rerolls are always allowed.
 - **Information tests** (Gossip, searching, Lore, reading a scene): one answer or find on a success,
@@ -155,7 +161,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   at point blank range (Core p. 160); today the table offers Defend buttons against a shot only when
   you carry a shield.
 - **When a hit lands** you get "Hit, <place>: take it now", which lands by itself after a few seconds.
-  To reroll your defence with Fortune first, right-click your defence roll before it lands. On a
+  Your note says what you could spend first (reroll your defence, +1 SL on it, and what that would
+  do). "Give me a moment" makes that hit wait 2 minutes instead, once. On a
   Critical Wound to a place your armour covers you may also get "Deflect it": the armour there loses
   1 Armour Point and you take no Critical Wound from that hit, though you still lose the Wounds
   (Critical Deflection, Core p. 299).
@@ -372,7 +379,8 @@ running total ever drops below 0, you start again from nothing.
 - **Fortune** (your pool equals your Fate; back every session). Spend a point to:
   - reroll a failed test,
   - add +1 SL to a test after it is rolled, or
-  - at the start of a round, choose when you act that round, ignoring Initiative (ask the DM).
+  - at the start of a round, choose when you act that round, ignoring Initiative (tell the DM; your note
+    reminds you once a session, at the first fight).
 - **Fate** (burned for good) saves your life. Pick one:
   - *Die Another Day*: instead of dying you are knocked out, left for dead or swept away, and take no
     more part in that encounter;

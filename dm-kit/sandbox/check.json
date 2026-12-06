@@ -163,6 +163,7 @@
     { "id": "do-door-locked", "group": "Doors, lights, tokens", "name": "a Do line locks it again", "do": ["> Do: door {door}, locked"], "state": { "door": ["{door}", "locked"] } },
     { "id": "do-light-off", "group": "Doors, lights, tokens", "name": "a Do line puts a hub light out", "do": ["> Do: light {light}, off"], "state": { "light": ["{light}", true] } },
     { "id": "do-light-on", "group": "Doors, lights, tokens", "name": "a Do line lights it again", "do": ["> Do: light {light}, on"], "state": { "light": ["{light}", false] } },
+    { "id": "do-options", "group": "Doors, lights, tokens", "name": "a Do line asks for a copy's spend note (#99); nobody plays it during the check", "do": ["> Do: options {copy}"], "expect": "not in the game: nothing was shown|shown the full note|holds nothing to spend" },
     { "id": "do-show", "group": "Doors, lights, tokens", "name": "a Do line shows the hidden creature", "do": ["> Do: show {hidden}"], "state": { "token": ["{hidden}", false] } },
     { "id": "do-hide", "group": "Doors, lights, tokens", "name": "a Do line hides it again", "do": ["> Do: hide {hidden}"], "state": { "token": ["{hidden}", true] } }
   ],
