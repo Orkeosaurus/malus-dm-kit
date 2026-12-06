@@ -63,8 +63,12 @@ automatically.
 - Fortune points return to equal Fate at the start of each session (Core rule).
 - Ambitions (Core p. 41; Dustin, 2026-11-28): asked after each session. A short-term Ambition
   achieved is 50 XP, a long-term one 500 XP; a party Ambition gives that to each member. A Dwarf
-  who keeps Grudges instead (Dwarf book): 25 XP a Grudge satisfied, 50 a Blood Grudge; a Grudge
-  added later costs 1 starting Fortune at the next session.
+  who keeps Grudges instead (Dwarf book): 25 XP a Grudge satisfied, 50 a Blood Grudge; one new Grudge
+  may be added at the end of each session for free, and each more that session costs 1 Fortune at the
+  next session's start (never more than the character has Fortune).
+- XP (Core p. 264; Dustin, 2026-12-04): the DM proposes each night's XP, with a reason for each award,
+  and Dustin approves it before it goes on the sheet; then the DM tells the table. The Dwarf sheet's
+  own "Restitution" button adds XP by itself: let the DM propose a settled Grudge instead.
 - Cost of living (Core pp. 51, 289; Dustin, 2026-11-28, by hand): each week of game time spent in a
   settlement, keeping up appearances costs about half your Status in coin a day; the player pays
   from the sheet. Not paying loses 1 Standing a week (down to Brass 0), gained back at 1 a week once

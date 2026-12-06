@@ -16,7 +16,7 @@ When: a session starts: code brings this on a session's first prompt.
    unless the prompt carries a `[Table state ...]` block, which is it (see "Changes by a line"):
    who is logged in, where each PC stands, Wounds, Fortune, conditions, doors, combat, your
    watches, the offstage clocks, the hirelings with their pay and payday, and one World line
-   (see "The world moves on"), in one call. Use `get-character` only for what it doesn't show (gear, skills). Note how many
+   (see "The world moves on"), in one call. Use `get-character` only for gear and skills. Note how many
    players are here tonight (see "Fights" under "Party size and hirelings").
 4. If "Table agreement" in `campaign-log.md` still says "Not set yet", or a player is at the
    table who isn't under its "Covers these players", read `session-zero.md` and run it now,
@@ -28,6 +28,7 @@ When: a session starts: code brings this on a session's first prompt.
 7. When you are ready to open, send `> Table: ready check: the session starts` and wait for
    everyone (see "Table care"). Then note the clock time as the session's start (for breaks).
    The prompt that closes it says whether the spoken opening played (see "Session recaps"): if
-   it did, don't recap; if not, give three lines of where things stand. Then ask one named
-   player one question about tonight's main thread, and open the scene: the place, the hour,
+   it did, don't recap; if not, give three lines of where things stand. `[XP: Dustin approved ...]`:
+   tell each award and why now; `[No XP was proposed ...]`: propose it first (`guide/session/xp.md`).
+   Then ask one named player one question about tonight's main thread, and open the scene: the place, the hour,
    what is ticking for each PC (wounds, Conditions, anything due).

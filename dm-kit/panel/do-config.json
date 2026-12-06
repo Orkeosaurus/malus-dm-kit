@@ -1,8 +1,10 @@
 {
- "note": "Do lines (brief project-files/briefs/do-lines.md, issue #56; panel\\do_lines.py). lines: on | off (off: a > Do: line is still cut from what the table sees, runs nothing, and the DM is told to use the tool). state: on | off (the DM Helper status handed to the DM at a session start, a fresh conversation and a new map). wait_seconds: how long the bridge waits for the Gamemaster window to answer a line once it has taken it. state_wait_seconds: how long a prompt waits for the status. session_gap_hours: no turn for this long and the next prompt is a session start. Changed on Dustin's word only; no panel button.",
+ "note": "Do lines (brief project-files/briefs/do-lines.md, issue #56; panel\\do_lines.py). lines: on | off (off: a > Do: line is still cut from what the table sees, runs nothing, and the DM is told to use the tool). state: on | off (the DM Helper status handed to the DM at a session start, a fresh conversation and a new map). wait_seconds: how long the bridge waits for the Gamemaster window to answer a line once it has taken it. state_wait_seconds: how long a prompt waits for the status. session_gap_hours: no turn for this long and the next prompt is a session start. Changed on Dustin's word only; no panel button. awards (issue #97, awards.py): ask | now for the campaign, sandbox_awards for the sandbox; ask holds every > Do: xp line and a Fate or Resilience rise for Dustin's card in his Gamemaster window, now runs it at once.",
  "lines": "on",
  "state": "on",
  "wait_seconds": 20,
  "state_wait_seconds": 4,
- "session_gap_hours": 4
+ "session_gap_hours": 4,
+ "awards": "ask",
+ "sandbox_awards": "now"
 }

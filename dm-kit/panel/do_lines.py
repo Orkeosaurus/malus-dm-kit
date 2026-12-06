@@ -44,8 +44,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DM_DIR = os.path.dirname(HERE)
 REGISTRY_PATH = os.path.join(DM_DIR, "hand", "do.json")
 CONFIG_PATH = os.path.join(HERE, "do-config.json")
-DEFAULTS = {"lines": "on", "state": "on", "wait_seconds": 20, "state_wait_seconds": 4, "session_gap_hours": 4}
+DEFAULTS = {"lines": "on", "state": "on", "wait_seconds": 20, "state_wait_seconds": 4, "session_gap_hours": 4,
+            "awards": "ask", "sandbox_awards": "now"}
 SWITCHES = ("lines", "state")
+# XP by the book (issue #97, awards.py): "ask" holds every xp line (and a Fate or Resilience rise) for Dustin's card;
+# "now" runs it at once. "awards" is the campaign's, "sandbox_awards" the sandbox's.
+GATES = ("awards", "sandbox_awards")
 
 # "> Do: ..." on a line of its own; bold, italics and backticks around it or its word are tolerated
 LINE = re.compile(r"^[ \t]*[*_`]*[ \t]*>[ \t]*[*_`]*[ \t]*Do[ \t]*[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*(.*?)[ \t]*[*_`]*[ \t]*$",
@@ -66,7 +70,7 @@ NEVER_OPS = ("remove", "clear", "forget", "reset", "delete", "rebuild")
 PLACING = ("open", "make", "cast", "build", "town", "place", "hire", "bring", "move")
 PLACING_OPS = ("show", "set", "halt", "bring", "route", "place", "move")
 LOOKUPS = ("status", "where", "find", "faces", "who-has", "due", "travel", "spark", "sheet-check", "places", "library",
-           "date", "weather", "config", "list", "downtime", "pages")
+           "date", "weather", "config", "list", "downtime", "pages", "ambitions")
 LOOKUP_OPS = ("list", "due", "where", "maps", "trail", "moods")
 OFF = "Do lines are switched off: use the tool"
 OFF_LINE = ("[Do lines are switched off tonight (panel\\do-config.json): make every change with its tool. Nobody typed "
@@ -99,6 +103,9 @@ def load_config(path=CONFIG_PATH):
                     c[k] = str(v).lower()
                 elif isinstance(v, bool):
                     c[k] = "on" if v else "off"
+            elif k in GATES:
+                if str(v).lower() in ("ask", "now"):
+                    c[k] = str(v).lower()
             elif k in DEFAULTS and isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0:
                 c[k] = v
     except FileNotFoundError:
@@ -327,9 +334,17 @@ def _light(rest):
     return {"form": "light", "args": {"light": clean_name(light), "on": st == "on"}}
 
 
+SHEET_VALUE = re.compile(r"^([A-Za-z][A-Za-z ]*?)\s*(?:to\s+|=\s*|:\s*)?([+-]?\s*\d+)$", re.I)
+
+
 def _sheet(rest):
     actor, _, what = rest.rpartition(",")
-    m = re.match(r"^([A-Za-z][A-Za-z ]*?)\s*(?:to\s+|=\s*|:\s*)?([+-]?\s*\d+)$", what.strip(), re.I)
+    m = SHEET_VALUE.match(what.strip())
+    reason = ""
+    if not m:              # "sheet <actor>, fate +1, <reason>" (issue #97: a reason for Dustin's card)
+        parts = rest.split(",", 2)
+        if len(parts) == 3 and SHEET_VALUE.match(parts[1].strip()):
+            actor, m, reason = parts[0], SHEET_VALUE.match(parts[1].strip()), re.sub(r"\s+", " ", parts[2]).strip()
     if not actor.strip() or not m:
         return _err('write it as "sheet <actor>, <fortune | fate | resolve | resilience | corruption> <N>" (+N or -N '
                     'for a change)')
@@ -340,6 +355,8 @@ def _sheet(rest):
         return _err(f'"{field}": a line never changes a characteristic, skill, talent, item or stat block (only '
                     f'{", ".join(SHEET_FIELDS)})', True)
     args = {"actor": clean_name(actor), "field": field}
+    if reason:
+        args["reason"] = reason
     if num[0] in "+-":
         args["by"] = int(num)
         if not args["by"] or abs(args["by"]) > 20:
@@ -440,9 +457,11 @@ SHORT = {"condition": _condition, "hide": _token("hide"), "show": _token("show")
 
 # ---------- what came back ----------
 def outcome(result):
-    """"ok", "fact" (ok with something the DM needs), "failed" or "refused". Anything that is not a known answer
-    counts as failed."""
+    """"ok", "fact" (ok with something the DM needs), "held" (on Dustin's card, issue #97: not a failure), "failed" or
+    "refused". Anything that is not a known answer counts as failed."""
     r = str(result or "").strip().lower()
+    if r.startswith("held"):
+        return "held"
     if r.startswith("refused"):
         return "refused"
     if r.startswith("ok:"):

@@ -96,7 +96,8 @@ reply in this order, then stop:
    it), and ask what they do.
 
 ## Deaths, XP and reset
-Deaths, wounds, XP and gear are real here until a reset. You do all of these yourself:
+Deaths, wounds, XP and gear are real here until a reset. XP lines go on at once (no card).
+You do all of these yourself:
 - **"Restore <PC>"** (one copy matches its real sheet again): Sandbox setup `{action: "reset", only: "<PC>"}`.
 - **"Reset"** (copies match the real sheets, the fixed maps and their people as they started,
   the helper's memory, cards, handouts and `sandbox-log.md` back to the stocked start, the date back to

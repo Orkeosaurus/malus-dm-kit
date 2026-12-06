@@ -285,7 +285,9 @@ These are Dustin's decisions for this table. Where they differ from the book, th
 
 **Experience, absence and death**
 - **XP at the end of each session**: 75, 100 or 125 for a poor, good or exceptional session, more at
-  the end of an adventure, plus 25 to 50 for fine roleplaying or teamwork. The DM says why.
+  the end of an adventure, plus 25 to 50 for fine roleplaying or teamwork, and Ambitions or Grudges
+  settled. The DM proposes it with a reason for each award, Dustin approves it, then it is on your sheet
+  and the DM tells you why. If the night ends first, you hear it at the next session's start.
 - **Missed a night?** Your character gets half that night's XP if the story keeps them with the party,
   a quarter if they are elsewhere.
 - **If your character would die** and you have Fate, spending it is your choice. **If your character

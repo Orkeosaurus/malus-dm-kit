@@ -102,6 +102,7 @@
     { "id": "dh-who-has", "group": "DM Helper", "name": "who-has Perception (the copies)", "macro": "DM Helper", "args": { "action": "who-has", "skill": "Perception" }, "expect": "{copyFirst}", "bad": "no PCs found|no tutorial copies|error" },
     { "id": "dh-due", "group": "DM Helper", "name": "due", "macro": "DM Helper", "args": { "action": "due" }, "expect": "^Due \\(|^Nothing pending" },
     { "id": "dh-sheet-check", "group": "DM Helper", "name": "sheet-check", "macro": "DM Helper", "args": { "action": "sheet-check" }, "expect": "^Sheet check \\(reports only" },
+    { "id": "dh-ambitions", "group": "DM Helper", "name": "ambitions", "macro": "DM Helper", "args": { "action": "ambitions" }, "expect": "^Ambitions and Grudges \\(read off the sheets" },
     { "id": "dh-pages-setup", "group": "DM Helper", "name": "pages setup (the players' notes)", "macro": "DM Helper", "args": { "action": "pages", "op": "setup" }, "expect": "^Player notes ready" },
     { "id": "dh-geo-add", "group": "DM Helper", "name": "geo add (Places you know)", "macro": "DM Helper", "args": { "action": "geo", "op": "add", "place": "{tag} place", "note": "a test" }, "expect": "\"{tag} place\" is on the players' " },
     { "id": "dh-geo-list", "group": "DM Helper", "name": "geo list", "macro": "DM Helper", "args": { "action": "geo", "op": "list" }, "expect": "{tag} place" },

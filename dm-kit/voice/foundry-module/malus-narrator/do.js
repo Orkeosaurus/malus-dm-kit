@@ -10,8 +10,9 @@
 //   door {door, state}                           the wall's door state, by the DM Helper's door label or the wall id
 //   light {light, on}                            a map light's hidden (a light someone carries is the Scene Maker's)
 //   sheet {actor, field, value | by}             one update of system.status.<field>.value
-//   xp {actor, amount, reason}                   the total and the log entry in one update (never the total alone: a
-//                                                reason box would open in the Gamemaster's window and hang)
+//   xp {actor, amount, reason, award?}           the total and the log entry in one update (never the total alone: a
+//                                                reason box would open in the Gamemaster's window and hang); award:
+//                                                a row Dustin approved on the XP card (#97), marked for awards.js
 //   macro {macro, action, args}                  the same macro entry the DM's execute-macro uses, with space added
 //   npc | move {text}                            the DM's "> NPC:" and "> Move:" lines (issue #24): npc.js's runLine
 //                                                (MalusNPC) reads and does them; a move walks by the Scene Maker's move
@@ -280,7 +281,7 @@ export async function runLine(line, env) {
     const x = f.hit;
     if (x.type !== "character" || !x.system?.details?.experience) return `failed: ${x.name} has no experience on the sheet (only a character earns XP)`;
     const up = xpUpdate(x.system.details.experience, a.amount, a.reason);
-    await x.update(up);
+    await x.update(up, a.award ? { malusAward: true } : {});   // an award Dustin approved (#97): not the tripwire's
     return "ok";
   }
 

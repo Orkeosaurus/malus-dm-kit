@@ -50,6 +50,8 @@
 //   who-has {skill | skills, tutorial?, actors?}          which PCs can roll it, at what, and who is here
 //   due     {tutorial?, actors?}                          what is pending on each PC and hireling
 //   sheet-check {tutorial?, actors?}                      Wounds/size/Move/encumbrance/XP/Fortune sanity check, reports only
+//   ambitions {tutorial?, actors?}                        each PC's Ambitions, a Dwarf's open Grudges, XP total/spent, who
+//                                                         is here: read-only, for the night's XP proposal (issue #97)
 //   pages   {op: setup | write, ...}                      player notes journals and pages the DM writes for players
 //   geo     {op: add | list | remove | clear, ...}        the player-visible "Places you know" page
 //   table   {name, roll?, mod?, from?, all?} | {find}     draws any roll table by name and changes nothing (GM guide reread,
@@ -2290,6 +2292,40 @@ switch (act) {
     return lines.length ? `Due (${nowText()}). Apply what the rules say; this only lists:\n${lines.join("\n")}` : "Nothing pending on any PC or hireling.";
   }
 
+  case "ambitions": {
+    // XP by the book (issue #97): what each PC is working toward, read off the sheet, for the night's XP proposal.
+    // Read-only: changes nothing and writes nowhere. The sandbox answers for its copies.
+    const pcs = partyActors(a);
+    if (!pcs.length) return a.tutorial ? "no tutorial copies of PCs found" : "no PCs found (a PC is a character owned by a player login)";
+    const txt = v => String(v ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    const amb = (o, k) => txt(o?.[k]) || "none set";
+    const out = ["Ambitions and Grudges (read off the sheets, changes nothing). Settled ones are yours to propose at the night's end " +
+      "(guide/session/xp.md); never write or pick one for a player."];
+    let party = null;
+    for (const x of pcs) {
+      const d = x.system?.details ?? {}, e = d.experience ?? {};
+      const total = Number(e.total ?? 0), spent = Number(e.spent ?? 0);
+      const pa = d["personal-ambitions"] ?? {};
+      out.push(`- ${x.name} (${isHere(x) ? "player here" : "player away"}): XP ${total} total, ${spent} spent, ${total - spent} unspent. ` +
+        `Short-term Ambition: ${amb(pa, "short-term")}. Long-term: ${amb(pa, "long-term")}.`);
+      const pty = d["party-ambitions"] ?? {};
+      if (!party && (txt(pty["short-term"]) || txt(pty["long-term"]))) party = { from: x.name, ...pty };
+      const dwarf = /dwarf/i.test(String(d.species?.value ?? "")) || /Dwarf/.test(String(x.getFlag?.("core", "sheetClass") ?? ""));
+      const raw = x.getFlag?.("wfrp4e-dwarfs", "grudges");
+      if (Array.isArray(raw)) {
+        const open = raw.filter(g => g && !g.resolved);
+        out.push(open.length ? `  Grudges open: ${open.map(g => `"${txt(g.offence) || "(no offence written)"}"${txt(g.perpetrator) ? ` against ${txt(g.perpetrator)}` : ""}${g.blood ? " (Blood Grudge)" : ""}`).join("; ")}.`
+          : "  Grudges open: none written.");
+      } else if (dwarf) {
+        out.push(game.modules?.get?.("wfrp4e-dwarfs")?.active ? "  Grudges open: none written."
+          : "  Grudges: kept on the Dwarf sheet, not readable here; ask the player.");
+      }
+    }
+    if (party) out.push(`- The party's Ambitions${txt(party.name) ? ` ("${txt(party.name)}")` : ""}, from ${party.from}'s sheet: short-term ${amb(party, "short-term")}; long-term ${amb(party, "long-term")}.`);
+    else out.push("- The party's Ambitions: none set.");
+    return out.join("\n");
+  }
+
   case "sheet-check": {
     // Reports only: Wounds against the Core formula, size, Move, encumbrance, XP, Fortune/Fate, Resolve/Resilience.
     const pcs = partyActors(a);
@@ -2398,6 +2434,6 @@ switch (act) {
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
-      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
+      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find}";
 }

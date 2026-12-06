@@ -545,7 +545,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Subject | When: file |
 |---|---|
 | Procedures | A player away, back or new; a PC dead: `procedures/whos-at-the-table.md`. The party runs or gives chase: `procedures/pursuit.md`. A journey of more than a few hours: `procedures/travel.md`. An adventure ends, or a week or more free: `procedures/between-adventures.md`. Three weeks or more without play, or "why are we here?": `procedures/where-we-stand.md`. A quiet evening, a wager: `procedures/pub-games.md`. Underground a day or more: `procedures/delve.md`. At sea a day or more: `procedures/sea-voyage.md`. |
-| Sessions, `guide/session/` | A session starts (brought): `start.md`. The players say they are stopping: `closing.md` at the table first, then `records.md` (the records), then `recap.md`. Writing or refreshing "Next up": `prep.md`. What each player enjoys, the quiz: `tastes.md`. |
+| Sessions, `guide/session/` | A session starts (brought): `start.md`. The players say they are stopping: `closing.md` at the table first (its XP: `xp.md`), then `records.md`, then `recap.md`. Writing or refreshing "Next up": `prep.md`. What each player enjoys, the quiz: `tastes.md`. |
 | Hirelings, `guide/hirelings/` | A player wants to hire someone: `hiring.md`. Reaching a place where someone could be hired: `finding.md`. A wage agreed, a job turned dangerous: `wages.md`. Payday or late pay (brought with the `Wages:` line): `payday.md`. With `hire`, `place`: `hiring.md`; with `wages`: `wages.md`. |
 | Maps, `guide/maps/` | A drop on a travel map (brought with its line): `travel-drop.md`. Calling `journey`: `journey.md`. A journey on the travel maps, a book town: `travel-maps.md`. Miles between towns: `miles.md`. Before `make`: `make.md`. Rebuild, reset or fix a map: `rebuild.md` (with `rebuild`). "Open to the sky": `openings.md`. Prep and repair (`theme`, `build`, `places`, `check`): `more-actions.md`. With `open`: `open.md`; `cast`: `cast.md`; `move`: `move.md`; `meet`, `disguise`, `faces`: `meet.md`. |
 | Lights, `guide/lights/` | Somewhere dark, a light lit, how far or long it burns: `sources.md`. A light low (brought), time passing in the dark: `low.md`. A light out (brought), refilled, dropped or soaked: `out.md`. |
@@ -853,8 +853,8 @@ you hear it at once.
   themselves: don't call them. The player rolls it or closes it, which is their "no" (Rule Zero). A
   roll made after the line went comes as `[Round end, from the DM Helper, after round N: ...]`.
   "Not rolled: ..." names a test nobody could roll, and why.
-- XP only by `> Do: xp` (by the tool only when Do lines are off). Never post the system's XP card
-  or its link: it can be taken twice.
+- XP only by `> Do: xp`, held for Dustin's OK (`guide/session/xp.md`; the tool only when Do lines
+  are off). Never post the system's XP card or its link: it can be taken twice.
 - Never set a bare "fear" status: a real Fear (the Extended Test the system's Fear gives) opens its
   own test each round; a bare status does nothing.
 
@@ -1031,7 +1031,7 @@ Gamemaster window. One change per line.
 | `> Do: door <label or wall id>, open \| closed \| locked` | sets the door |
 | `> Do: light <light id>, off \| on` | a light that is part of the map (one someone carries is the Scene Maker's `light`) |
 | `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption> <N>` | sets the value; `+N` or `-N` changes it |
-| `> Do: xp <actor>, +<N>, <reason>` | adds XP: the total and the log entry in one update |
+| `> Do: xp <actor>, +<N>, <reason>` | adds XP (total and log entry); in the campaign only once Dustin approves it on his card |
 | `> Do: options <PC>[, deadly]` | that player sees what they could spend (see "Fortune, Resolve and Resilience") |
 | `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (see "Rounds outside a fight") |
 | `> Do: ping <token, door label or light id>[, pull]` | Foundry's map ping on it, seen by everyone on that map; `pull` also slides their view there (see below) |

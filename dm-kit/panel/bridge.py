@@ -19,6 +19,11 @@ The panel talks to http://127.0.0.1:30777:
                      saving), "start" | "expect" | "cancel" (the GM windows); "all" (the DM's block) and "read" (a
                      night's read forced, {date}) on the PC itself only, never over the relay (via: "relay").
                      "> Table: quiz" and "> Table: tastes check" in a DM reply start one too. Logs: logs\\tastes.log
+  GET  /awards       ?mode=  XP by the book (awards.py, issue #97): the proposal waiting on Dustin's card, and the gate
+  POST /awards       {mode, op: "approve", rev, rows: [{id, amount?, struck?}], user, gm, test?} from a human GM login
+                     on the PC itself (never over the players' relay, never the Claude login): the kept rows run as Do
+                     lines and the DM hears what was given, changed and struck (test: not told); "later" logs; "aside"
+                     (sandbox only) moves the proposal file aside. Log: logs\\awards.log
   GET  /handouts     the DM's player handouts (handouts/*.json), images copied into the world
   POST /handout-line    {mode, text, whisper?} the PC test (issue #28): handout lines carried out as a DM reply's are
   POST /handout-move    {id, op: show|give, by, to, player, party} a player's Show to... / Give to... (issue #28 Build 2)
@@ -288,6 +293,7 @@ import pages as PG  # noqa: E402
 import sandbox_check as SCK  # noqa: E402
 import tastes as TS  # noqa: E402
 import tutorial_run as TU  # noqa: E402
+import awards as AW  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -434,6 +440,22 @@ DO_LOG = os.path.join(LOGDIR, "do.log")
 DO_HOLD = {}                    # mode -> ({lines?, state?}, until): the PC test's own switch (POST /do {mode, set,
                                 # seconds}), never written to do-config.json, gone at a restart
 DO_STATS = {}                   # mode -> {counts..., "last": [recent results], "last_failure": {...}}
+# XP by the book (awards.py, issue #97): one open proposal per mode, on disk beside the other runtime state (out of the
+# repo: state-*.json), and the log of every approval
+AWARDS = {}                     # mode -> AW.Book
+AWARDS_LOCK = threading.Lock()  # one approval at a time
+AWARDS_LOG = os.path.join(LOGDIR, "awards.log")
+
+
+def awards_path(mode):
+    return os.path.join(HERE, f"state-awards-{'tutorial' if mode == 'tutorial' else 'campaign'}.json")
+
+
+def awards_book(mode):
+    m = "tutorial" if mode == "tutorial" else "campaign"
+    if m not in AWARDS:
+        AWARDS[m] = AW.Book(awards_path(m))
+    return AWARDS[m]
 # why every line of a chore failed (do_lines.UNFIXABLE: no fix turn for the first two)
 DO_WHY = {"elsewhere": "the players are on the other space's scene now: nothing was changed",
           "unreachable": "no Gamemaster window is taking changes now (the table's window is closed, or not on this "
@@ -1499,6 +1521,8 @@ class DM:
                 p = DL.parse(line, reg, mode=self.mode)
                 if "error" in p:
                     it["result"] = ("refused: " if p.get("refused") else "failed: ") + p["error"]
+                elif AW.hold_kind(p) and AW.gate(dc, self.mode) == "ask":
+                    it["result"] = self._hold_award(p, by)        # XP by the book (#97): on Dustin's card, not run
                 else:
                     it["line"] = p
             items.append(it)
@@ -1509,6 +1533,118 @@ class DM:
             return self._do_job(job)
         threading.Thread(target=self._do_job, args=(job,), daemon=True).start()
         return None
+
+    # ---------- XP by the book (awards.py, issue #97) ----------
+    def _hold_award(self, p, by):
+        """A held xp line (or Fate or Resilience rise) joins the open proposal on Dustin's card: its result."""
+        pc, kind, amount, reason = AW.row_of(p)
+        how, row = awards_book(self.mode).add(pc, kind, amount, reason, by=by)
+        _append(AWARDS_LOG, f"{self.mode}: {how} {AW.show(row)} by {by}")
+        log(f"awards ({self.mode}): {how} {AW.show(row)} (held for Dustin's card)")
+        return AW.HELD
+
+    def _awards_block(self, now=None):
+        """What this prompt carries about XP (an "ask" mode only): what Dustin approved while no session was live,
+        and at a session's start or a new conversation's, the proposal still waiting or a session with none."""
+        if AW.gate(do_cfg(self.mode), self.mode) != "ask":
+            return ""
+        now = time.time() if now is None else now
+        book = awards_book(self.mode)
+        parts = []
+        told = book.take_told()
+        if told:
+            parts.append(told)
+        with self.lock:
+            last = self.state.get("last_turn_end")
+            new_conv = not self.state.get("session_id")
+        gap = bool(last and now - float(last) > float(do_cfg(self.mode)["session_gap_hours"]) * 3600)
+        if gap or new_conv:
+            if gap:
+                book.mark_session(time.strftime("%Y-%m-%d %H:%M", time.localtime(now)))
+            if book.is_open():
+                parts.append(AW.waiting_line(book.view()))
+            elif gap:
+                miss = book.missing_for(last)
+                if miss:
+                    parts.append(AW.missing_line(miss))
+        if parts:
+            log(f"awards ({self.mode}): the prompt carries " + " | ".join(x[:80] for x in parts))
+        return "\n".join(parts)
+
+    def awards_op(self, data):
+        """POST /awards: {op: "view"} the card's rows; {op: "approve", rev, rows: [{id, amount?, struck?}], user, gm}
+        from a human GM login on the PC itself; {op: "later"} only logs. The kept rows run as Do lines, one chore."""
+        op = str(data.get("op") or "view")
+        book = awards_book(self.mode)
+        if op == "view":
+            return {"ok": True, "gate": AW.gate(do_cfg(self.mode), self.mode), **book.view()}
+        if op == "later":
+            _append(AWARDS_LOG, f"{self.mode}: Later, by {data.get('user')}")
+            return {"ok": True}
+        if op == "aside":                           # the PC test's clean-up: the sandbox's proposal moved aside, kept
+            if self.mode != "tutorial":
+                return {"ok": False, "error": "only the sandbox's proposal is moved aside"}
+            with AWARDS_LOCK:
+                src = awards_path(self.mode)
+                dst = src.replace(".json", time.strftime(".aside-%Y%m%d-%H%M%S.json"))
+                try:
+                    os.replace(src, dst)
+                except OSError:
+                    dst = None
+                AWARDS.pop("tutorial", None)
+            return {"ok": True, "moved_to": dst}
+        if op != "approve":
+            return {"ok": False, "error": f"no such awards op: {op!r}"}
+        no = AW.approver_refused(data)
+        if no:
+            _append(AWARDS_LOG, f"{self.mode}: approval refused ({no})")
+            return {"ok": False, "error": no}
+        try:
+            rev = int(data.get("rev"))
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "rev is the card's revision"}
+        with AWARDS_LOCK:
+            plan = book.plan(rev, data.get("rows") if isinstance(data.get("rows"), list) else [])
+            if "error" in plan:
+                return {"ok": False, **plan, **book.view()}
+            results = []
+            if plan["run"]:
+                lines = [AW.line_for(r, n) for r, n in plan["run"]]
+                items = []
+                reg = DL.load_registry()
+                for i, ln in enumerate(lines, 1):
+                    p = DL.parse(ln, reg, mode=self.mode)
+                    it = {"n": i, "text": DL.line_text(ln), "why": None}
+                    if "error" in p:
+                        it["result"] = "failed: " + p["error"]
+                    else:
+                        p["args"]["award"] = True          # do.js: an approved award, not the tripwire's business
+                        it["line"] = p
+                    items.append(it)
+                with self.lock:
+                    seq = self.turn_seq
+                job = {"items": items, "by": "awards", "kind": "test", "seq": seq,
+                       "wait": DL.job_wait(do_cfg(self.mode)["wait_seconds"], items)}
+                results = [r["result"] for r in self._do_job(job)]
+            line, failed = book.settle(plan, results, who=str(data.get("user") or "Dustin"))
+        _append(AWARDS_LOG, f"{self.mode}: approved by {data.get('user')}: "
+                            f"{json.dumps(book.d['history'][-1])}")
+        if line and not data.get("test"):          # the PC test reads the line from the answer: no DM turn
+            self._award_told(line)
+        return {"ok": True, "failed": [{"id": r["id"], "why": w} for r, w in failed], "line": line, **book.view()}
+
+    def _award_told(self, line):
+        """The DM hears what Dustin approved: a turn of its own with a session live, else on its next prompt."""
+        with self.lock:
+            last = self.state.get("last_turn_end")
+            live = bool(self.state.get("session_id") and last
+                        and time.time() - float(last) < float(do_cfg(self.mode)["session_gap_hours"]) * 3600)
+        if live:
+            self.gather.then(("raw", line), "XP approved", time.time())
+            log(f"awards ({self.mode}): the DM hears the approval now")
+        else:
+            awards_book(self.mode).keep_told(line)
+            log(f"awards ({self.mode}): the approval waits for the DM's next prompt")
 
     def _do_blocked(self):
         """Why no change can reach the table for this mode now ("elsewhere", "unreachable"), or None."""
@@ -2133,6 +2269,10 @@ class DM:
             body = "\n".join(facts)
             digest = f"{digest}\n{body}" if digest else f"{W.HEADER}\n{body}"
         state = self._state_block(kind) if desk is None else ""
+        if desk is None:
+            aw = self._awards_block()                  # XP by the book (#97): approved, waiting or missing
+            if aw:
+                state = f"{state}\n\n{aw}" if state else aw
         looks_up = self._pages_block([digest] + list(alerts), c) if desk is None else ""
         self.turn_alerts = alerts
         if kind == "alert":
@@ -4260,9 +4400,13 @@ def do_hold(mode, setting, seconds):
     """POST /do {mode, set: {lines?, state?: on | off}, seconds} (the PC test): those switches for that long, whatever
     do-config.json says; seconds 0 lets go. Never written to a file."""
     m = "tutorial" if mode == "tutorial" else "campaign"
-    if not isinstance(setting, dict) or not setting or any(k not in DL.SWITCHES or str(v).lower() not in ("on", "off")
-                                                            for k, v in setting.items()):
-        return {"ok": False, "why": 'set is {"lines": "on" | "off", "state": "on" | "off"}'}
+    def bad(k, v):
+        if k in DL.GATES:
+            return str(v).lower() not in ("ask", "now")
+        return k not in DL.SWITCHES or str(v).lower() not in ("on", "off")
+    if not isinstance(setting, dict) or not setting or any(bad(k, v) for k, v in setting.items()):
+        return {"ok": False, "why": 'set is {"lines": "on" | "off", "state": "on" | "off", "awards" | "sandbox_awards": '
+                                   '"ask" | "now"}'}
     try:
         n = max(0.0, min(3600.0, float(seconds)))
     except (TypeError, ValueError):
@@ -5736,6 +5880,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, tastes_status())
         if self.path.startswith("/do"):
             return self._send(200, do_status())
+        if self.path.startswith("/awards"):          # the card's rows (awards.py, #97): only on the PC itself
+            return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).awards_op({"op": "view"}))
         self._send(404)
 
     def do_POST(self):
@@ -5886,6 +6032,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, dmi.ready_op(data))
         if self.path == "/tastes":
             return self._send(200, dmi.tastes_op(data))
+        if self.path == "/awards":                  # XP by the book (awards.py, #97): never over the players' relay
+            return self._send(200, dmi.awards_op(data))
         if self.path == "/opening":
             return self._send(200, dmi.opening_op(data))
         if self.path == "/refresh":
