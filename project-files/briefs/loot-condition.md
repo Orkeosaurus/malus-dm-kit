@@ -1,13 +1,14 @@
-# Build brief: the condition of looted gear
+# Build brief: the condition of looted gear, a foe's purse and what jobs pay
 
-Status: READY TO BUILD. Not built. Dustin answered "recc" (2026-12-04, 11:07 PM ET) to the five points put to
-him, so every answer under "Decisions" is his decision: do not re-ask.
+Status: READY TO BUILD. Not built. Dustin answered "recc" (2026-12-04, 11:07 PM ET) to the five points on gear
+and "recc" (2026-12-06, 1:58 AM ET) to the four on money, so every answer under "Decisions" is his decision: do
+not re-ask.
 QUEUED (his answer 5): at the END of the build queue, after nemesis traits (#98).
 Spec issue: #102.
 Design thread "Design loot and monetary rewards" (Fable, 2026-12-04). One build, on Opus in the cloud, then the PC
 step (workflow rules 1, 5, 8 and 9). Generic for any campaign.
-The money half of that thread (coin on a foe, the size of rewards over a long campaign) is NOT in this brief: it
-waits for a Reddit thread he asked to have read, which could not be opened from the cloud.
+The money half of that thread (coin on a searched foe, what jobs pay) was folded in on 2026-12-06 by his answer:
+it is the same search.
 
 ## Where it came from
 
@@ -18,6 +19,11 @@ The books handle half of it. They give the states a thing can be in and what cau
 roll for the state of a dead foe's gear and no random treasure tables. So the percentage roll is a table rule of
 his own, and everything it hands out is the book's.
 
+Money: he asked for a Reddit thread on money rewards in a long 4e campaign to be read. Reddit is blocked from the
+cloud (tried 12-04 and 12-06), so only the one comment he showed as a picture was read: be generous or the party
+stays too weak and the game stalls; that GM gave 100 gold after one adventure. Set against his books, he chose the
+books' range.
+
 ## Goal
 
 When the party searches a fallen foe, each weapon and armour piece it carried has a condition, decided once by
@@ -25,6 +31,10 @@ code: the damage the fight did to it stays on it, and one percentage roll says h
 kept piece gets one or two of the book's own Item Flaws, written onto the item, so the system applies them in play
 and they halve its price. The DM is told in one hidden line and describes it. No model turn decides anything; no
 stat block is changed; nothing is invented.
+
+The same search finds the coin a person carried, where the sheet lists none, by the book's own coin for their
+Status. And when the DM has to name a payment or a reward that no adventure gives, it has the amounts his owned
+adventures pay in front of it, and stays inside them.
 
 ## What the books say
 
@@ -44,8 +54,12 @@ Own words; the page is the source. Read 2026-12-04 from the library text.
 | Goblin armour is scavenged scraps and their weapons crude; Orcs cobble mail together and fight with crude "choppas" | Tribes |
 | Contact with a "Chaos-tainted artefact" is a Minor Corruption exposure, a "profane artefact" a Moderate one. The book does not say which objects count | Core p. 182-183 |
 | The Core bestiary gives a creature a Weapon trait, not a named weapon or a purse | Core ch. 12 |
+| Starting Wealth and a week's Earning are one table: Brass 2d10 brass pennies, Silver 1d10 silver shillings, Gold 1 gold crown, each per Status level | Core, character creation; "Earning Money with Status", p. 51-52 |
+| Money to Burn: between adventures all coin not banked or stashed is spent | Core p. 195-196 (played already: `dm-kit/procedures/between-adventures.md`) |
+| The cost of living: about half your Status a day, or Standing falls | Core p. 289 (in the DM's guide already) |
+| What the owned adventures pay and place | "What jobs pay" below |
 
-Not in any owned book: a rule for rust; a rule for cursed weapons of any god; Tomb Kings (stat blocks or gear);
+Not in any owned book: what coin an NPC or a foe carries when its entry lists none; a rule for rust; a rule for cursed weapons of any god; Tomb Kings (stat blocks or gear);
 odds for looted gear.
 
 ## Decisions
@@ -74,6 +88,20 @@ odds for looted gear.
    item.
 4. **Rust in numbers:** light rust is Unreliable, bad rust is Shoddy (the rusty rows' Flaw table below).
 5. **The queue:** at the end.
+
+### Dustin's answers on money (asked 2026-12-06 12:58 AM ET; "recc" to all four, 1:58 AM ET; numbered as asked)
+
+1. **Coin on a searched foe whose sheet lists none.** A person with a Status carries that Status's book roll
+   (2d10 pennies, 1d10 shillings or 1 crown, per Status level), rolled by code in the same search. Goblins, beasts
+   and undead carry none unless a book or the DM says so. He was told plainly that Core uses that table for
+   starting wealth and a week's earnings and never calls it an NPC's purse: the nearest book number, not a book
+   rule.
+2. **Job pay: no dice.** The DM sets it from a reference table of what his owned adventures pay.
+3. **How generous: stay in the books' range.** CORRECTED to him the same night: he was first told 100 gold is
+   twice the largest reward in his books, which was wrong. The range is the table under "What jobs pay": paid
+   work tops out at 20 GC each, a reward at 60 GC split, and the one great haul is 200 GC in a rich villain's safe
+   at the end of Enemy in Shadows. If he answers the correction differently, this line changes.
+4. **Where it is built:** folded into this build.
 
 ### Readings told to Dustin, not asked again
 
@@ -138,7 +166,7 @@ A Flaw the piece already has, or one the book says it cannot take (Bulky on a sm
 
 - **`from`** is a token on the viewed scene that is down (0 Wounds or marked dead). A living one is refused. A
   PC or a hireling is refused: their gear is what their sheet says.
-- **What is rolled:** the weapons and armour (shields too) on that actor as items. Not ammunition, not other
+- **What is rolled for condition:** the weapons and armour (shields too) on that actor as items. Not ammunition, not other
   trappings, not coin, not a trait or a natural weapon.
 - **A sheet with a Weapon trait and no weapon item** (most bestiary creatures): the answer says so and rolls
   nothing for it. The DM names what it carried with `carried:`; each name is looked up in the owned item
@@ -168,6 +196,18 @@ A Flaw the piece already has, or one the book says it cannot take (Bulky on a sm
 - **The answer** is one hidden line a body, in the DM's digest:
   "Goblin 2 (greenskins): Spear, Shoddy (crude, chipped). Shield, sound. Leather Jerkin, 1 AP lost at the body in
   the fight. Not rolled: Weapon trait, name what it carried with carried:."
+- **The purse** (money answer 1). After the gear, the same call settles the coin:
+  - Money already on the sheet stays as written and nothing is rolled. That covers every purse a book gives.
+  - An actor from a book adventure or a book NPC with no money on the sheet has none: the book is the answer.
+  - Otherwise, an actor with a Status on its sheet gets one roll by tier, times its Status level: Brass 2d10
+    brass pennies, Silver 1d10 silver shillings, Gold 1 gold crown. Rolled by code, unseen, real dice, and put on
+    the body as the world's own money items so the pile counts it.
+  - An actor with no Status (a goblin, a beast, the dead; whatever the probe finds a bestiary creature's sheet
+    holds) has no coin.
+  - `coin: "8ss 4bp"` is the DM's word for a purse (a book's amount, or its own story): it is put on the body and
+    no dice are rolled. `coin: false` rolls none.
+  - Once only, flagged with the gear. The answer line ends with it: "Purse: 14 brass pennies (Brass 2)." or
+    "No purse: no Status on the sheet."
 - **Taking it.** The body's token becomes an Item Piles pile (`turnTokensIntoItemPiles`, already used for the
   sandbox's merchant), so each player opens it and takes what their PC takes. `pile: false` leaves the token
   alone. If Item Piles refuses, the answer says so and `give` is the way, as today.
@@ -176,7 +216,33 @@ A Flaw the piece already has, or one the book says it cannot take (Bulky on a sm
 works that out with `flaws: N`; when both builds are live, `shop buyer` and `shop sale` read the Flaws off the
 item. Whichever of the two builds second adds that line.
 
-**The guide.** `dm-kit/CLAUDE.md` is at its cap (148,615 of 149,000 bytes on 12-04): this build adds no net bytes
+**What jobs pay** (money answers 2 and 3). No code and no dice: a new guide part, `dm-kit/guide/records/pay.md`
+(first line `When: you name a payment, a fee, a bounty or a reward that no book gives`), listed in `parts.json`
+and named in the guide's Records row beside `accounts.md`. It holds this table and three rules.
+
+| Kind of work | What the owned books pay | Source |
+| --- | --- | --- |
+| An errand, a moment's help | 1 shilling | Enemy in Shadows (catching a thief at the fair) |
+| A small job, a day or so | 2 to 5 GC split among the party; or 10 shillings each, up to 1 GC each with haggling | Enemy in Shadows; If Looks Could Kill |
+| A risky job with a deadline | 15 GC split | Enemy in Shadows |
+| A big, dangerous or dirty job | 15 GC each, 20 GC each with haggling | Enemy in Shadows |
+| A grateful person's gift, a guild's reward, a standing bounty | 20 to 60 GC split | Middenheim: City of the White Wolf (20, 50); Enemy in Shadows (25; rubies worth 60) |
+| A purse found on the way | 12 shillings; about 10 GC | Night of Blood |
+| A hoard at an adventure's end | goods worth 5d10 GC; at the very top, 200 GC in a rich villain's locked safe | One-Shots of the Reikland; Enemy in Shadows |
+| A week's honest work | the Earning table by Status | Core p. 51-52 |
+
+  1. A book adventure's own pay and treasure are used as written, never changed to fit this table.
+  2. A payment the DM makes up stays inside the table: the kind of work picks the line. Made-up pay for a job does
+     not go above 20 GC each, a made-up reward above 60 GC split, and a hoard near the top line belongs only where
+     the story has a rich owner and a whole adventure behind it. An employer pays what their own Status could
+     plausibly pay.
+  3. Promised pay goes in `accounts` when promised, and reaches the sheet when paid (by `> Do: coin` once shopping
+     #95 is live, by hand until then). The DM never rolls for a reward.
+
+The builder checks each amount against the book text before writing the part (the library's text files; the
+Foundry modules' journals for Enemy in Shadows and Middenheim) and gives the page or journal name.
+
+**The guide.** `dm-kit/CLAUDE.md` is at its cap (148,833 of 149,000 bytes on 12-06; it was 148,615 on 12-04): this build adds no net bytes
 to it. One line of rule ("search a fallen foe with `loot`; never describe gear as flawed or sound before it") takes
 the place of by-hand words it removes. The how-to is a part, `dm-kit/guide/helper/loot.md` (3 KB at most, first
 line `When: ...`), listed in `dm-kit/guide/parts.json`, carried by the `loot` action's first answer of a
@@ -184,7 +250,8 @@ conversation (`tool`).
 
 ## Out of scope (do not build)
 
-- Random treasure, loot tables, coin on a foe that lists none (the money design, not yet made).
+- Random treasure and loot tables. Coin for a creature with no Status. A roll for what a job pays.
+- Changing what a book adventure pays or places. The cost of living and Money to Burn (played already).
 - Curses and their effects; marking anything tainted without the DM's word.
 - Repairs, their cost and removing a Flaw: the DM's ruling with the book's Trade tests.
 - The condition of goods in a shop, of things found in rooms and containers, of a PC's or hireling's gear.
@@ -195,10 +262,12 @@ conversation (`tool`).
 ## What it touches
 
 - `dm-kit/foundry/dm-helper.js`: the `loot` action.
-- A new rows file beside the helper's other data (the three tables above as data: rows, matches, odds, words).
+- A new rows file beside the helper's other data (the three tables above as data: rows, matches, odds, words; the
+  purse by tier).
 - `dm-kit/voice/foundry-module/malus-narrator/`: a small pure `loot-engine.js` (row pick, the two rolls, the skip
   rules, the answer line), and the unseen-roll seam it shares with `quirks`.
-- `dm-kit/CLAUDE.md` (no net bytes), `dm-kit/guide/helper/loot.md`, `dm-kit/guide/parts.json`,
+- `dm-kit/CLAUDE.md` (no net bytes), `dm-kit/guide/helper/loot.md`, `dm-kit/guide/records/pay.md`,
+  `dm-kit/guide/parts.json`,
   `dm-kit/players-guide.md` (a body's pile is yours to open).
 - `dm-kit/sandbox/check.json`, `tests.md`; `tools/test/loot-engine.test.mjs`; `dm-kit/build-test/loot/`.
 - It shares `dm-helper.js` and the guide with other builds: one at a time.
@@ -208,7 +277,8 @@ conversation (`tool`).
 In the cloud, before the push: `node --test tools/test/*.test.mjs` with tests for each row's bands at their edges
 (90, 91, 00), the Flaw tables, two Flaws never the same, Bulky never on a rusty row, the row picked from a sheet
 and from `owner:`, the skips (a piece with a Quality, a book actor, `asis`), once only, the refusals (living, PC,
-hireling, unknown `carried`), the answer line's words; the panel unit tests; `node --check`; JSON parses.
+hireling, unknown `carried`), the answer line's words; the purse (each tier times the level, money on the sheet
+kept, no Status none, a book actor none, `coin:` given and `coin: false`); the panel unit tests; `node --check`; JSON parses.
 
 The PC step, in the sandbox on copies, after a world backup, with forced dice:
 
@@ -226,6 +296,12 @@ The PC step, in the sandbox on copies, after a world backup, with forced dice:
 8. `tainted:`: the flag, the reminder, nothing a player can see.
 9. The pile opens from a player login where there is one (else "try at the table"); taking a Shoddy spear puts a
    Shoddy spear on the copy's sheet.
-10. A living token, a PC and a hireling are refused. The "Sandbox check" macro is green. No campaign actor changed.
+10. The purse. Probe first: where 10.1.2 keeps Status on an actor, what a Core bestiary creature and a Core
+    career NPC hold there, the world's money items. Then: a Brass 2 copy with no money and forced dice gets 2 x
+    2d10 pennies as money items; a Silver 3 copy gets 3 x 1d10 shillings; a copy with money on the sheet keeps
+    it, no dice; a goblin copy gets none; a book adventure actor's copy gets none; `coin: "8ss 4bp"` puts exactly
+    that; `coin: false` none; a second call rolls nothing; the pile shows the coin and a player can take it.
+11. `guide/records/pay.md` is in `parts.json`, under 3 KB, its amounts match the books; `test_pages.py` passes.
+12. A living token, a PC and a hireling are refused. The "Sandbox check" macro is green. No campaign actor changed.
 
 Watch list (a real table): three players at one pile; a Shoddy weapon breaking on a failed double in a fight.
