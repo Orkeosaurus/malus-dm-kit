@@ -26,6 +26,8 @@ import time
 KINDS = ("xp", "fate", "resilience")
 GATES = ("ask", "now")
 HELD = "held: on Dustin's card (nothing is on the sheet until he approves)"
+SANDBOX_ASK = ("[XP in the sandbox is held for Dustin's card now, as in the campaign: nothing goes on a sheet until he "
+               "approves. Do not say it is on the sheets; propose by guide/session/xp.md.]")
 XP_MAX = 1000
 STAT_MAX = 5                          # a Fate or Resilience rise on the card: 0 (struck) to 5
 NEVER = ("claude",)                    # the hidden login never approves (Dustin's own GM login does)

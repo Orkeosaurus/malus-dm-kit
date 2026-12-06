@@ -1551,6 +1551,8 @@ class DM:
         now = time.time() if now is None else now
         book = awards_book(self.mode)
         parts = []
+        if self.mode == "tutorial":                 # the sandbox's own rule says XP goes on at once: not tonight
+            parts.append(AW.SANDBOX_ASK)
         told = book.take_told()
         if told:
             parts.append(told)

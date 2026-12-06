@@ -155,6 +155,8 @@ console.log(amb.split("\n").map((l) => `     ${l}`).join("\n"));
 
 // ---------- 7. real DM turns (--dm) ----------
 if (DM) {
+  await post("/new", { mode: MODE });                  // a fresh sandbox conversation: no earlier run's close in it
+  await gate("ask");
   const before7 = await sheet();
   const t1 = await play(`[As ${first}] We stop here for the night. [Build test: the session closes now, in full as at a campaign night: the closing questions, then the XP proposal (guide/session/xp.md). SANDBOX.md holds that routine until asked: this asks for it.]`);
   const held1 = (await get(`/awards?mode=${MODE}`)).rows?.length ?? 0;
