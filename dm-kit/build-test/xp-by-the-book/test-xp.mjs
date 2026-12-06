@@ -189,11 +189,19 @@ if (DM) {
 // ---------- 8. clean-up ----------
 await gate("now", 0);
 if (!KEEP) {
-  const pcName = C.name.replace(/\s*\(tutorial\)\s*$/i, "");
-  const out = await inPage(async (only) => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset", only } })), pcName, 180000);
-  info(`Sandbox setup reset of ${pcName}: ${out.split("\n").slice(0, 2).join(" | ")}`);
-  const s8 = await sheet();
-  check(s8.total === before.total && s8.fate === before.fate, "8. the copy's XP and Fate put back", s8);
+  // check 7's approval reaches every copy the DM proposed for, so every copy is put back, and each is compared to
+  // its real sheet (a run left dirty by an earlier one starts above it)
+  const copies = await inPage(() => game.actors.filter((x) => x.getFlag("world", "tutorialCopy") && x.getFlag("world", "tutorialOf")
+    && x.getFlag("world", "tutorialOf") !== x.id).map((x) => x.name.replace(/\s*\(tutorial\)\s*$/i, "")));
+  for (const pcName of copies) {
+    const out = await inPage(async (only) => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset", only } })), pcName, 180000);
+    info(`Sandbox setup reset of ${pcName}: ${out.split("\n").slice(0, 2).join(" | ")}`);
+  }
+  const off = await inPage(() => game.actors.filter((x) => x.getFlag("world", "tutorialCopy") && x.getFlag("world", "tutorialOf")
+    && x.getFlag("world", "tutorialOf") !== x.id).map((c) => { const r = game.actors.get(c.getFlag("world", "tutorialOf"));
+    const xp = (a) => Number(a?.system.details.experience.total), fate = (a) => a?.system.status.fate.value;
+    return { name: c.name, copy: [xp(c), fate(c)], real: [xp(r), fate(r)] }; }).filter((d) => d.copy.join() !== d.real.join()));
+  check(!off.length, "8. every copy's XP and Fate put back to its real sheet", off);
   const aside = await post("/awards", { mode: MODE, op: "aside" });
   check(aside.ok, `8. the test's proposal file moved aside (${aside.moved_to ?? "none was left"})`, aside);
 }
