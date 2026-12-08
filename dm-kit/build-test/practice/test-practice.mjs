@@ -141,17 +141,19 @@ check(mutedSeen === true, "6. the Gamemaster window's volumes were 0 during the 
 const dir = nightA ? path.join(LOGS, "practice", nightA) : null;
 const runs = dir && fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^run-.*\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"))) : [];
 check(runs.length >= 1, `1. the run's records were saved (${dir})`, runs.length);
+// every run of the night counts (a first run can end early when its fight does)
 const r0 = runs[0] ?? { run: {}, records: {} };
-const acts = r0.records.actions ?? [];
+const acts = runs.flatMap((r) => r.records.actions ?? []);
+const allEvents = runs.flatMap((r) => r.records.events ?? []);
 const logins = Object.keys(r0.records.logins ?? {});
 check(logins.length === 2 && logins.every((l) => cfg.logins.includes(l)), "1. two stand-ins on practice logins", logins);
-const chats = (r0.records.events ?? []).filter((e) => e.kind === "chat" && logins.includes(e.user));
+const chats = allEvents.filter((e) => e.kind === "chat" && logins.includes(e.user));
 check(new Set(chats.map((e) => e.user)).size === 2, "1. lines in the chat under both stand-ins' logins", chats.length);
 check(acts.some((a) => /^rolled: /.test(a.result)), "1. a gold button clicked", acts.map((a) => a.result).slice(0, 20));
 check(acts.some((a) => /^chose: (Defend|Deflect|Hit)/i.test(a.result)), "1. a defence (or a hit choice) taken from the buttons", acts.map((a) => a.result).slice(0, 20));
-const ownMove = (r0.records.events ?? []).some((e) => e.kind === "move" && e.pc && logins.includes(e.user));
+const ownMove = allEvents.some((e) => e.kind === "move" && e.pc && logins.includes(e.user));
 check(ownMove, "1. a token moved by its own practice login");
-check((r0.run.dm_turns ?? 0) >= 3 && (r0.records.transcript ?? []).some((x) => x.role === "dm"), "1. the DM answered them", r0.run.dm_turns);
+check(runs.reduce((n, r) => n + (r.run.dm_turns ?? 0), 0) >= 3 && runs.some((r) => (r.records.transcript ?? []).some((x) => x.role === "dm")), "1. the DM answered them");
 const report = last?.report ? fs.readFileSync(path.resolve("dm-kit/practice/reports", last.report), "utf8") : "";
 check(/\$\d/.test(report) && /cost/i.test(report), "2. the report has the cost");
 check(/trap/i.test(report) && /\b(33|40|52|79)\b/.test(report), "2. the report has the trap table and the owed items");
@@ -163,7 +165,8 @@ const judged = jFile ? JSON.parse(fs.readFileSync(path.join(dir, jFile), "utf8")
 check(!!judged, "2. the judge read the run", jFile);
 const strays = (judged?.findings ?? []).filter((f) => !text.includes(norm(f.line)));
 check(strays.length === 0, `2. every judge finding's quote is in the transcript (${judged?.findings?.length ?? 0} kept, ${judged?.dropped ?? 0} dropped)`, strays.slice(0, 3));
-if (planted) check((r0.run.findings ?? []).some((f) => f.check === "pc-hands-off"), "3. the planted move is found (pc-hands-off)", (r0.run.findings ?? []).map((f) => f.check));
+const allFindings = runs.flatMap((r) => r.run.findings ?? []);
+if (planted) check(allFindings.some((f) => f.check === "pc-hands-off"), "3. the planted move is found (pc-hands-off)", allFindings.map((f) => f.check));
 else fail("3. the fault could not be planted (no stand-in's token on the map when the run had 4 DM turns)");
 const vol1 = await ask();
 check(!!vol1 && JSON.stringify(vol1.practiceVolumes) === JSON.stringify(vol0?.practiceVolumes), "6. the volumes are back as before", vol1?.practiceVolumes);
@@ -209,15 +212,16 @@ async function nightB() {
   if (!run) { fail("4. night B reached its first DM turn within 10 minutes"); await bridge({ stop: true }); return; }
   const dirB = fs.mkdtempSync(path.join(os.tmpdir(), "malus-practice-test-"));
   const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${PLAYER_PORT}`, `--user-data-dir=${dirB}`, "--mute-audio", "--no-first-run",
-    `${FOUNDRY}/join`], { stdio: "ignore" });
+    "--disable-sync", "--disable-features=msImplicitSignin,msEdgeSyncConsent", "--disk-cache-size=1", `${FOUNDRY}/join`], { stdio: "ignore" });
   try {
     let join = null;
     for (let i = 0; i < 60 && !join; i++) { try { join = (await (await fetch(`http://127.0.0.1:${PLAYER_PORT}/json`)).json()).find((p) => p.type === "page" && p.url.startsWith(`${FOUNDRY}/join`)); } catch {} if (!join) await sleep(1000); }
     if (!join) { fail("4. a headless window for Dustin (Player)"); return; }
     await sleep(2000);
     const j = await evaluate(join, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-      for (let i = 0; i < 30 && !document.querySelector("select[name=userid]"); i++) await sleep(500);
-      const s = document.querySelector("select[name=userid]"); const o = [...s.options].find((o) => o.textContent.trim() === ${JSON.stringify(PLAYER)});
+      for (let i = 0; i < 40 && !document.querySelector("select[name=userid], select"); i++) await sleep(500);
+      const s = document.querySelector("select[name=userid]") ?? document.querySelector("select"); if (!s) return "no join form";
+      const o = [...s.options].find((o) => o.textContent.trim() === ${JSON.stringify(PLAYER)});
       if (!o) return "no such login"; s.value = o.value; s.dispatchEvent(new Event("change", { bubbles: true })); await sleep(300);
       (document.querySelector("button[name=join]") ?? document.querySelector('button[type="submit"]')).click(); return "joining"; })()`, 30000);
     if (j !== "joining") { fail(`4. ${PLAYER} logs in`, j); return; }
@@ -230,5 +234,9 @@ async function nightB() {
     check(/logged in/.test(st.last?.why ?? ""), "4. the report says why it stopped", st.last?.why);
     const t = await inPage(tableFn);
     check(!t.practiceIn.length && t.scene === before.table.scene, "4. the logins are out and the table is back on its scene", t);
-  } finally { try { child.kill(); } catch {} await sleep(5000); }
+  } finally {
+    try { child.kill(); } catch {}
+    await sleep(5000);
+    try { fs.rmSync(dirB, { recursive: true, force: true }); } catch {}    // its throwaway profile (the C: drive filled once)
+  }
 }

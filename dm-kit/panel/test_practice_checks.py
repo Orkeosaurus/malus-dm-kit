@@ -142,6 +142,11 @@ class Planted(unittest.TestCase):
         self.r["seen"]["Bo"].append("Only for Runner: you hear a whisper in the bracken")
         self.assertEqual(len(found(self.r, "whispers")), 1)
 
+    def test_own_whispered_copy_is_no_leak(self):
+        # the PC played from the Gamemaster window gets its copy there, and the seated stand-in its own
+        self.r["seen"]["Bo"].append("(private to you) DM: Only for Runner: you hear a whisper in the bracken")
+        self.assertEqual(found(self.r, "whispers"), [])
+
     def test_late_lines(self):
         self.r["transcript"].append({"role": "dm", "t": T0 + 1000, "text": "> Attack: Goblin 2 on Hero"})
         self.r["events"].append({"t": T0 + 1045, "kind": "turn", "round": 2, "turn": 1, "combatant": "Goblin 2", "user": "Gamemaster", "gm": True})
