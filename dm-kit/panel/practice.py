@@ -114,7 +114,8 @@ ROLE = re.compile(r"\{(pc\d)\}")
 
 
 def lint(sc, cards, types, traps, names=()):
-    """What is wrong with a scenario (empty: nothing). names: campaign actors' names, which a scenario never names."""
+    """What is wrong with a scenario (empty: nothing). names: the campaign PCs' names, which a scenario never names
+    (matched as written, capital letter and all, so "the goblin" is no PC called "The ..." or "Goblin ...")."""
     bad = []
     for k in ("id", "kind", "card", "party", "types", "traps", "ends", "checks", "must_see", "covers"):
         if k not in sc:
@@ -139,7 +140,7 @@ def lint(sc, cards, types, traps, names=()):
                 bad.append(f"{{{r}}} in {s!r} is past the party of {sc['party']}")
         for n in names:
             for w in {n, SI.first_name(n)}:
-                if w and len(w) > 2 and re.search(rf"\b{re.escape(w)}\b", s, re.I):
+                if w and len(w) > 2 and re.search(rf"\b{re.escape(w)}\b", s):
                     bad.append(f"{s!r} names {w!r}, a campaign actor")
     return bad
 

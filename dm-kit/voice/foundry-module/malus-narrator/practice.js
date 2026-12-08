@@ -9,6 +9,7 @@
 //     volumes reported for the PC step's check.
 // windows.mjs drives all three over the browsers' debug ports. Nothing here talks to the DM or the bridge.
 import * as E from "./practice-engine.js";
+import { setInterval, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { currentPC } from "./panel.js";
 
 const MOD = "malus-narrator";
@@ -256,7 +257,18 @@ function volumes() {
   for (const k of VOL_KEYS) { try { out[k] = game.settings.get("core", k); } catch {} }
   return out;
 }
+// Foundry Tube (the music and the scene ambience) is a YouTube player the volumes do not reach: while a night has this
+// window muted, its layers are stopped now and every 20 seconds (the score starts fight music by itself)
+let tubeTimer = null;
+const stopTube = () => { try { game.macros.getName("YouTube Music")?.execute({ args: { action: "stop" } }); } catch {} };
+function holdTube(on) {
+  if (tubeTimer) { clearInterval(tubeTimer); tubeTimer = null; }
+  if (!on) return;
+  stopTube();
+  tubeTimer = setInterval(() => { if (localStorage.getItem(VOL_STORE)) stopTube(); else holdTube(false); }, 20000);
+}
 async function mute(on) {
+  holdTube(on);
   if (on) {
     if (!localStorage.getItem(VOL_STORE)) localStorage.setItem(VOL_STORE, JSON.stringify(volumes()));
     for (const k of VOL_KEYS) { try { await game.settings.set("core", k, 0); } catch {} }
@@ -298,8 +310,12 @@ export function initPractice() {
       const v = m.practiceSound === "ask" ? volumes() : await mute(m.practiceSound === "mute");
       game.socket.emit(SOCKET, { practiceVolumes: v, to: m.from, by: game.user.name, muted: !!localStorage.getItem(VOL_STORE) });
     });
-    // a night that ended while this window was shut: the sound comes back at the next load
-    if (localStorage.getItem(VOL_STORE) && !game.users.some((u) => u.active && isPracticeLogin(u))) mute(false);
+    // a night that ended while this window was shut: the sound comes back at the next load (the music stays stopped);
+    // a night still on keeps Foundry Tube stopped
+    if (localStorage.getItem(VOL_STORE)) {
+      if (!game.users.some((u) => u.active && isPracticeLogin(u))) mute(false);
+      else holdTube(true);
+    }
   }
   globalThis.MalusPractice = api;
   console.log(`Malus DM | practice ready (${api.role ?? "nothing on this login"})`);

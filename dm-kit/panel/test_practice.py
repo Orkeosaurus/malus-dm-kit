@@ -73,6 +73,11 @@ class Files(unittest.TestCase):
         self.assertTrue(any("pc3" in b for b in bad))
         self.assertTrue(any("card" in b for b in P.lint(dict(sc, card="nope"), CARDS, TYPES, TRAPS)))
 
+    def test_every_scenario_lints_with_names_that_are_also_words(self):
+        # the PC step's world: names whose first word is an everyday word ("The ...", "Goblin ...") refuse nothing
+        for sid, sc in SCEN.items():
+            self.assertEqual(P.lint(sc, CARDS, TYPES, TRAPS, names=["The Toll Keeper", "Goblin Archer", "Miri Starling"]), [], sid)
+
 
 class StandIn(unittest.TestCase):
     def test_parse(self):

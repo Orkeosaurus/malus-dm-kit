@@ -63,8 +63,9 @@ function realFiles() {
 }
 function campaignFn() {
   const flag = (d, k) => d?.getFlag?.("world", k);
-  return game.actors.filter((a) => a.type === "character" && !flag(a, "tutorialCopy") && !flag(a, "tutorialMaster") && !flag(a, "sandbox"))
-    .map((a) => { const o = a.toObject(); delete o._stats; return { name: a.name, sum: JSON.stringify(o) }; });
+  return game.actors.filter((a) => a.type === "character" && !flag(a, "tutorialCopy") && !flag(a, "tutorialMaster") && !flag(a, "sandbox")
+    && !/^\(bin\)/.test(a.name))
+    .map((a) => { const o = a.toObject(); delete o._stats; return { id: a.id, name: a.name, sum: JSON.stringify(o) }; });
 }
 function tableFn() {
   return { scene: game.scenes.active?.id ?? null, sceneName: game.scenes.active?.name ?? null,
@@ -82,6 +83,16 @@ async function ask() {
 const allZero = (v) => !!v && Object.values(v).every((x) => Number(x) === 0);
 
 // ---------- 0 ----------
+// the hidden login must run the pushed practice.js before anything asks it (windows.mjs would reload it, but check 0
+// asks first): reload it, and log it in again with start-foundry.mjs if the reload left it on the join page
+const hasHands = async () => { page = (await findGamePage()).page; return !!page && !!(await evaluate(page, "!!globalThis.MalusPractice", 5000).catch(() => false)); };
+if (!(await hasHands())) {
+  info("0. the hidden Claude login has no practice.js yet: reloading it");
+  try { await evaluate(page, "setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
+  await sleep(20000);
+  if (!(await hasHands())) { try { execFileSync("node", ["tools/start-foundry.mjs"], { encoding: "utf8", timeout: 300000 }); } catch {} await sleep(10000); }
+  if (!(await hasHands())) { console.log("FAIL the hidden Claude login does not run practice.js after a reload and start-foundry.mjs"); process.exit(1); }
+}
 const before = { files: realFiles(), campaign: await inPage(campaignFn), table: await inPage(tableFn), t: Date.now() / 1000 };
 console.log(`table on "${before.table.sceneName}", players in: ${before.table.players.join(", ") || "none"}, Gamemaster window: ${before.table.gm.join(", ") || "none"}`);
 if (before.table.players.length) { console.log("FAIL run this with nobody in the game"); process.exit(1); }
@@ -164,7 +175,7 @@ else await nightB();
 const after = { files: realFiles(), campaign: await inPage(campaignFn), table: await inPage(tableFn) };
 const changed = Object.keys({ ...before.files, ...after.files }).filter((k) => before.files[k] !== after.files[k]);
 check(changed.length === 0, "5. the campaign log and every real note are byte for byte as before", changed);
-const pcs = before.campaign.filter((a) => after.campaign.find((b) => b.name === a.name)?.sum !== a.sum).map((a) => a.name);
+const pcs = before.campaign.filter((a) => after.campaign.find((b) => b.id === a.id)?.sum !== a.sum).map((a) => a.name);
 check(pcs.length === 0, "5. the campaign PCs are as before", pcs);
 check(!fs.readdirSync(path.resolve("dm-kit/players")).some((f) => cfg.logins.some((n) => f.toLowerCase().startsWith(n.toLowerCase()))), "5. no practice login has a note in dm-kit/players");
 try {

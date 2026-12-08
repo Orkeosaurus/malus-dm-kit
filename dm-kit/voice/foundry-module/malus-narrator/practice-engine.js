@@ -2,7 +2,7 @@
 // project-files/briefs/practice-players.md, section 3). No Foundry: practice.js passes everything in.
 // Test: tools/test/practice.test.mjs.
 
-export const BUILD = "practice 2026-12-08";
+export const BUILD = "practice 2026-12-08b";
 
 // html -> one line of plain text
 export function plain(html, n = 500) {
