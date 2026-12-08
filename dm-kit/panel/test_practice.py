@@ -243,6 +243,14 @@ class Night(NightBase):
             self.night.run_end({}, failed="the sandbox reset failed")
         self.assertIn("3 failed runs", self.night.tick()["stop"])
 
+    def test_failed_runs_stop_the_next_run_start(self):
+        # windows.mjs never ticks between failed runs (a window that cannot log in): run-start itself stops the night
+        self.night.begin(pcs=PCS, only=["melee"])
+        for _ in range(3):
+            self.assertTrue(self.night.run_start(seed=1).get("run"))
+            self.night.run_end({}, failed="Bo: no join form")
+        self.assertIn("3 failed runs", self.night.run_start(seed=1)["done"])
+
     def test_run_ends_on_its_turns(self):
         self.night.begin(pcs=PCS, only=["melee"])
         self.night.run_start(seed=1)
