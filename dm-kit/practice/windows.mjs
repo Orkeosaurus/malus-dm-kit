@@ -38,6 +38,7 @@ const argv = process.argv.slice(2);
 const arg = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 const ONLY = (arg("--only") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const CAP = Number(arg("--cap")) || null;
+const SEED = arg("--seed") != null ? Number(arg("--seed")) : null;     // the first run's cast (the PC step's way)
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().slice(11, 19);
@@ -240,9 +241,10 @@ async function main() {
   await claude("MalusPractice.record.start()");
 
   const byName = new Map(s.logins.map((l) => [l.name, l]));
-  let seed = null;
+  let seed = SEED;
   for (;;) {
     const rs = await bridge({ op: "run-start", seed });
+    seed = null;
     if (!rs?.ok) { night.why = rs?.why ?? "run-start refused"; break; }
     if (rs.done) { night.why = rs.done; break; }
     log(`run ${rs.run}: seed ${rs.seed}, ${rs.cast.map((c) => `${c.login}=${c.pc} (${c.type}; ${c.traps.join(", ") || "no traps"})`).join("; ")}`);

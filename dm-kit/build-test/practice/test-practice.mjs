@@ -3,7 +3,7 @@
 // runs the pushed bridge.py (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and the practice logins exist
 // (node tools/practice-logins.mjs):
 //
-//   node dm-kit/build-test/practice/test-practice.mjs              checks 0-8: night A (owed-fight, cap 30) to its
+//   node dm-kit/build-test/practice/test-practice.mjs              checks 0-8: night A (owed-fight, cap 60) to its
 //                                                                  report, then night B stopped by a real login
 //   node dm-kit/build-test/practice/test-practice.mjs --no-stop    night A only (checks 4 skipped)
 //
@@ -107,8 +107,9 @@ const st0 = await bridge({ op: "status" });
 check(st0?.ok && st0.state === "idle", "0. the bridge answers /practice and no night is on", st0);
 
 // ---------- night A ----------
-const startA = await bridge({ start: true, only: ["owed-fight"], cap: 30 });
-check(startA?.ok, "1. POST /practice {start, only: owed-fight, cap: 30} starts windows.mjs", startA);
+// seed 15 casts a stubborn and a plain player (no silent or passive one): the fight gets far enough in 60 DM turns
+const startA = await bridge({ start: true, only: ["owed-fight"], cap: 60, seed: 15 });
+check(startA?.ok, "1. POST /practice {start, only: owed-fight, cap: 60, seed: 15} starts windows.mjs", startA);
 let on = false, sawOn = false, mutedSeen = null, planted = null, nightA = null, last = null;
 const tA = Date.now();
 for (let i = 0; i < 60 * 90 && startA?.ok; i++) {
@@ -201,7 +202,7 @@ process.exit(fails ? 1 : 0);
 
 async function nightB() {
   const s = await bridge({ start: true, only: ["melee"], cap: 30 });
-  check(s?.ok, "4. night B starts", s);
+  check(s?.ok, "4. night B starts (the night before left no fight desk running)", s);
   if (!s?.ok) return;
   let run = false;
   for (let i = 0; i < 120 && !run; i++) { await sleep(5000); const st = await bridge({ op: "status" }); if (st.refused?.why) { fail("4. night B began", st.refused.why); return; } run = st.state === "on" && !!st.run && st.dm_turns >= 1; }
