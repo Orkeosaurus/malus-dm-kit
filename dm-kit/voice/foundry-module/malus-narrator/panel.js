@@ -693,6 +693,30 @@ function drawTutorialButton() {
   if (!b) return;
   b.hidden = !tutorial();
   b.textContent = tutorialRunning() ? "End tutorial" : "Start tutorial";
+  const p = el?.querySelector(".mdm-practicebtn");
+  if (p) p.hidden = !tutorial();
+}
+
+// "Practice night" (practice players, issue #100 Build 1): the Gamemaster window only, on a sandbox scene. Asks once,
+// then POST /practice {start} (the bridge starts windows.mjs) or {stop}; a refusal comes back on a notice.
+async function practiceButton() {
+  const st = await api("/practice", { op: "status" }).catch((e) => ({ ok: false, why: String(e?.message ?? e) }));
+  if (!st?.ok) return ui.notifications.error(`Practice night: the DM bridge does not answer (${st?.why ?? "no answer"})`);
+  const on = st.state === "on" || st.windows;
+  const ok = await foundry.applications.api.DialogV2.confirm({
+    window: { title: on ? "Stop the practice night" : "Practice night" },
+    content: on ? `<p>A practice night is on (${st.dm_turns ?? 0} DM turns${st.run ? `, run ${st.run}` : ""}). Stop it? The sandbox is reset and the table comes back within a minute.</p>`
+      : `<p>Stand-ins on the practice logins play the sandbox DM until the cap of DM turns, 07:00 or a player logging in. The sound here is turned off and back on at the end. Start?</p>`,
+  }).catch(() => false);
+  if (!ok) return;
+  const r = await api("/practice", on ? { stop: true, why: "stopped by the Practice night button" } : { start: true });
+  if (!r?.ok) return ui.notifications.warn(`Practice night: ${r?.why}`);
+  ui.notifications.info(on ? "Practice night: stopping." : "Practice night: starting.");
+  if (on) return;
+  setTimeout(async () => {
+    const s = await api("/practice", { op: "status" }).catch(() => null);
+    if (s?.refused?.why) ui.notifications.warn(`Practice night will not start: ${s.refused.why}`);
+  }, 45000);
 }
 async function tutorialButton() {
   const on = tutorialRunning();
@@ -793,6 +817,7 @@ function build() {
       <button class="mdm-replaylast" title="Hear the DM's last reply again (only you)">Replay</button>
       <button class="mdm-stopvoice" title="Stop the DM's voice on this computer">Hush</button>
       <button class="mdm-new" title="End this session and start a fresh one">New session</button>
+      ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-practicebtn" hidden title="A practice night (sandbox only): stand-ins on the practice logins play the sandbox DM until 150 DM turns, 07:00 or a player logging in, and a report waits in the morning. Press again to stop it.">Practice night</button>` : ""}
       ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-tutbtn" hidden title="The guided tutorial (sandbox only): start it, or end it with its report">Start tutorial</button>` : ""}
       <button class="mdm-close" title="Hide (click Talk to the DM to bring it back)">–</button></header>
     <div class="mdm-log"></div>
@@ -958,6 +983,8 @@ function build() {
   el.querySelector(".mdm-new").onclick = () => newSession();
   const tut = el.querySelector(".mdm-tutbtn");
   if (tut) tut.onclick = () => tutorialButton();
+  const prac = el.querySelector(".mdm-practicebtn");
+  if (prac) prac.onclick = () => practiceButton();
 
   // drag by the header
   const head = el.querySelector("header");

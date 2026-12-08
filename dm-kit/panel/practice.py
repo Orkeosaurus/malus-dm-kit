@@ -810,6 +810,9 @@ class Night:
             name = re.sub(r"[^a-z0-9-]+", "-", run["label"].lower()).strip("-")
             with open(os.path.join(p, f"judge-{name}.txt"), "w", encoding="utf-8") as f:
                 f.write("\n\n----\n\n".join(str(x) for x in raw))
+            with open(os.path.join(p, f"judge-{name}.json"), "w", encoding="utf-8") as f:
+                json.dump({"findings": [x for x in run["findings"] if x.get("check") == "judge"], "dropped": run.get("dropped", 0),
+                           "traps": run.get("judge_traps") or {}}, f, indent=1)
         except Exception:
             pass
 

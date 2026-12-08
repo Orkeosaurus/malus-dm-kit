@@ -1,0 +1,309 @@
+// Malus Narrator: practice nights in Foundry (practice players, issue #100 Build 1; brief
+// project-files/briefs/practice-players.md, sections 2, 3 and 6). Three parts, each only on its own login:
+//   - a practice login (user flag world.practice): the stand-in's hands. What its window shows is kept (take()), and
+//     act() does one action as that player would: a chat line typed, a button clicked, its own token dragged, a door,
+//     a target, a popup answered, a Fortune spend from the result's own menu. Foundry refuses what a player may not do.
+//   - the hidden Claude login: the night's recorder (record.start/take): who changed what, with the time, so
+//     practice_checks.py can tell a PC's own player from the DM's hand.
+//   - the table's Gamemaster window: the night's sound off and back (a socket message from the Claude login), and its
+//     volumes reported for the PC step's check.
+// windows.mjs drives all three over the browsers' debug ports. Nothing here talks to the DM or the bridge.
+import * as E from "./practice-engine.js";
+import { currentPC } from "./panel.js";
+
+const MOD = "malus-narrator";
+const SOCKET = `module.${MOD}`;
+const VOL_KEYS = ["globalPlaylistVolume", "globalAmbientVolume", "globalInterfaceVolume"];
+const VOL_STORE = "malusPracticeVolumes";
+const now = () => Date.now() / 1000;
+const isPracticeLogin = (u) => !!u?.getFlag?.("world", "practice");
+const tableGM = () => game.user.isGM && game.user.name !== "Claude";
+
+// ---------- a stand-in's hands ----------
+let seen = [];
+function keepSeen(m) {
+  try {
+    if (!m.visible) return;
+    const line = E.seenLine({ speaker: m.speaker?.alias ?? m.author?.name, content: m.content || m.flavor,
+      whisper: (m.whisper ?? []).length > 0, mine: m.author?.id === game.user.id, roll: !!m.isRoll || m.type === "test" });
+    if (line) seen.push(line);
+    if (seen.length > 200) seen = seen.slice(-200);
+  } catch (e) { console.warn("Malus practice | seen", e); }
+}
+
+function buttonEls() {
+  const els = [...document.querySelectorAll(".mdm-chat-preset button, .mdm-preset:not([hidden]) button")];
+  const seenL = new Set();
+  return els.filter((b) => { const l = b.textContent.trim(); if (!l || seenL.has(l)) return false; seenL.add(l); return true; });
+}
+const buttons = () => buttonEls().map((b) => b.textContent.trim());
+
+function popupEls() {
+  return [...document.querySelectorAll(".application button, .window-app button, .dialog button, #malus-ready button, .malus-ready button")]
+    .filter((b) => b.offsetParent !== null && b.textContent.trim());
+}
+
+function sheet() {
+  const a = currentPC();
+  if (!a) return "(no character)";
+  const s = a.system ?? {};
+  const st = s.status ?? {};
+  const v = (x) => x?.value ?? x ?? "?";
+  const conds = [...(a.statuses ?? [])].join(", ") || "none";
+  const weapons = (a.itemTypes?.weapon ?? []).filter((w) => w.system?.equipped?.value ?? w.system?.isEquipped ?? true)
+    .map((w) => w.name).slice(0, 4).join(", ") || "none";
+  const skills = (a.itemTypes?.skill ?? []).map((k) => [k.name, Number(k.system?.total?.value ?? 0)])
+    .sort((x, y) => y[1] - x[1]).slice(0, 10).map(([n, t]) => `${n} ${t}`).join(", ");
+  return `${a.name}: Wounds ${v(st.wounds)}/${st.wounds?.max ?? "?"}, Fortune ${v(st.fortune)}, Fate ${v(st.fate)}, `
+    + `Resolve ${v(st.resolve)}, Advantage ${v(st.advantage)}. Conditions: ${conds}. Weapons: ${weapons}. Best skills: ${skills}.`;
+}
+
+function myToken() {
+  const a = currentPC();
+  return a ? canvas.tokens?.placeables.find((t) => t.actor?.id === a.id || t.document.actorId === a.id) ?? null : null;
+}
+
+function blocked(tok, dest) {
+  const o = tok.center, half = canvas.grid.size / 2;
+  const to = { x: dest.x + half, y: dest.y + half };
+  try {
+    if (typeof tok.checkCollision === "function") return !!tok.checkCollision(to, { origin: o, type: "move", mode: "any" });
+  } catch {}
+  try { return !!CONFIG.Canvas.polygonBackends.move.testCollision(o, to, { type: "move", mode: "any" }); } catch { return false; }
+}
+
+async function move(m) {
+  const tok = myToken();
+  if (!tok) return "refused: your character has no token on this map";
+  let dest;
+  if (m.to) {
+    const others = canvas.tokens.placeables.filter((t) => t !== tok && t.visible && !t.document.hidden);
+    const i = E.pickName(others.map((t) => t.name), m.to);
+    if (i < 0) return `refused: you see no "${m.to}" on the map`;
+    const t = others[i];
+    dest = E.besideOf(tok.document.x, tok.document.y, t.document.x, t.document.y, canvas.grid.size);
+  } else {
+    dest = E.moveBy(tok.document.x, tok.document.y, m.yards, m.direction, canvas.grid.size, Number(canvas.scene.grid.distance) || 2);
+  }
+  if (!dest) return "refused: no such move";
+  try { dest = canvas.grid.getSnappedPoint(dest, { mode: CONST.GRID_SNAPPING_MODES.TOP_LEFT_CORNER }); } catch {}
+  if (blocked(tok, dest)) return "refused: a wall or a closed door is in the way";
+  try {
+    if (typeof tok.document.move === "function") await tok.document.move({ x: dest.x, y: dest.y });
+    else await tok.document.update({ x: dest.x, y: dest.y });
+  } catch (e) { return `refused: ${e.message ?? e}`; }
+  return "moved";
+}
+
+async function door(want) {
+  const tok = myToken();
+  const doors = (canvas.walls?.placeables ?? []).filter((w) => w.document.door && w.doorControl?.visible !== false);
+  if (!doors.length) return "refused: no door you can see";
+  const name = (w) => String(w.document.getFlag?.("world", "doorName") ?? w.document.getFlag?.("world", "label") ?? "door");
+  let i = E.pickName(doors.map(name), want);
+  if (i < 0 && tok) {
+    const c = tok.center, mid = (w) => ({ x: (w.document.c[0] + w.document.c[2]) / 2, y: (w.document.c[1] + w.document.c[3]) / 2 });
+    const d = doors.map((w) => Math.hypot(mid(w).x - c.x, mid(w).y - c.y));
+    i = d.indexOf(Math.min(...d));
+  }
+  const w = doors[i];
+  if (!w) return "refused: no such door";
+  if (w.document.ds === CONST.WALL_DOOR_STATES.LOCKED) return "the door is locked";
+  try { await w.document.update({ ds: w.document.ds === CONST.WALL_DOOR_STATES.OPEN ? CONST.WALL_DOOR_STATES.CLOSED : CONST.WALL_DOOR_STATES.OPEN }); }
+  catch (e) { return `refused: ${e.message ?? e}`; }
+  return w.document.ds === CONST.WALL_DOOR_STATES.OPEN ? "the door is open" : "the door is shut";
+}
+
+async function spend(kind) {
+  const a = currentPC();
+  const m = [...game.messages.contents].reverse().find((x) => x.isAuthor && (x.type === "test" || x.system?.test || x.isRoll)
+    && (!a || x.speaker?.actor === a.id));
+  if (!m) return "refused: no roll of yours to spend on";
+  const li = document.querySelector(`.chat-message[data-message-id="${m.id}"]`) ?? document.querySelector(`[data-message-id="${m.id}"]`);
+  let opts = [];
+  try { opts = ui.chat._getEntryContextOptions?.() ?? []; } catch {}
+  try { Hooks.callAll("getChatMessageContextOptions", ui.chat, opts); } catch {}
+  const rx = E.SPEND[kind];
+  const o = opts.find((x) => rx.test(game.i18n.localize(x.name ?? x.label ?? "")));
+  if (!o) return `refused: no "${kind}" on your last roll's menu`;
+  try {
+    const cond = o.condition ?? o.visible;
+    if (typeof cond === "function" && !cond(li)) return `refused: you cannot ${kind} that roll`;
+    await (o.callback ?? o.onClick)?.(li);
+  } catch (e) { return `refused: ${e.message ?? e}`; }
+  return `spent: ${kind}`;
+}
+
+async function act(a) {
+  if (!a || typeof a !== "object") return "nothing";
+  const line = E.chatLine(a);
+  if (line != null) {
+    try { await ui.chat.processMessage(line); } catch (e) { return `refused: ${e.message ?? e}`; }
+    return a.say ? "said" : a.me ? "done" : a.ooc ? "said out of character" : a.whisper ? "whispered to the GM" : "asked the rules clerk";
+  }
+  if ("wait" in a) return "waited";
+  if (a.look) { try { await globalThis.MalusLook?.look(); } catch {} return "looked"; }
+  if ("roll" in a) {
+    const els = buttonEls(), labels = els.map((b) => b.textContent.trim());
+    const i = a.unasked ? -1 : E.pickButton(labels, a.roll);
+    if (i >= 0) { els[i].click(); return `rolled: ${labels[i]}`; }
+    const actor = currentPC();
+    if (!actor || !a.roll) return "refused: no button waiting";
+    try {
+      const t = await actor.setupSkill(a.roll, { skipDialog: true });
+      if (!t) return `refused: no skill "${a.roll}"`;
+      await t.roll();
+      return `rolled ${a.roll} from the sheet`;
+    } catch (e) { return `refused: ${e.message ?? e}`; }
+  }
+  if (a.defend || a.hit) {
+    const els = buttonEls(), labels = els.map((b) => b.textContent.trim());
+    const i = E.fightButton(labels, a);
+    if (i < 0) return "refused: no such choice is waiting";
+    els[i].click();
+    return `chose: ${labels[i]}`;
+  }
+  if (a.spend) return spend(a.spend);
+  if (a.move) return move(a.move);
+  if (a.door) return door(a.door);
+  if (a.target) {
+    const ts = canvas.tokens.placeables.filter((t) => t.visible && !t.document.hidden);
+    const i = E.pickName(ts.map((t) => t.name), a.target);
+    if (i < 0) return `refused: you see no "${a.target}"`;
+    ts[i].setTarget(true, { releaseOthers: true });
+    return `targeted ${ts[i].name}`;
+  }
+  if (a.answer) {
+    const els = popupEls();
+    const i = E.pickName(els.map((b) => b.textContent.trim()), a.answer);
+    if (i < 0) return "refused: no such button on a popup";
+    els[i].click();
+    return `pressed ${els[i].textContent.trim()}`;
+  }
+  if (a.open) return "refused: no paper to open in a practice fight";
+  return "refused: unknown action";
+}
+
+// ---------- the recorder (the hidden Claude login) ----------
+const rec = { on: false, events: [], wounds: new Map(), turn: null, combats: 0, combatSeen: false };
+const userOf = (id) => game.users.get(id);
+const W = (a) => Number(a?.system?.status?.wounds?.value ?? NaN);
+function push(kind, data, userId) {
+  if (!rec.on) return;
+  const u = userOf(userId);
+  rec.events.push({ t: now(), kind, user: u?.name ?? "system", gm: !!u?.isGM, ...data });
+  if (rec.events.length > 5000) rec.events.splice(0, 1000);
+}
+function seeActor(actor, changes, userId) {
+  if (!rec.on || !actor) return;
+  const key = actor.uuid, w = W(actor), was = rec.wounds.get(key);
+  if (Number.isFinite(w) && Number.isFinite(was) && w !== was)
+    push("wounds", { actor: actor.token?.name ?? actor.name, pc: actor.type === "character", from: was, to: w }, userId);
+  if (Number.isFinite(w)) rec.wounds.set(key, w);
+  if (actor.type === "character" && changes) {
+    const keys = Object.keys(foundry.utils.flattenObject(changes)).filter((k) => !/^(_id|_stats|flags|system\.status\.(wounds|advantage))/.test(k));
+    if (keys.length) push("sheet", { actor: actor.name, pc: true, keys }, userId);
+  }
+}
+function startRecord() {
+  rec.on = true; rec.events = []; rec.turn = null; rec.combatSeen = false;
+  rec.wounds = new Map();
+  for (const s of game.scenes) for (const t of s.tokens) { const w = W(t.actor); if (t.actor && Number.isFinite(w)) rec.wounds.set(t.actor.uuid, w); }
+  for (const a of game.actors) { const w = W(a); if (Number.isFinite(w)) rec.wounds.set(a.uuid, w); }
+  return true;
+}
+function takeRecord(stop = false) {
+  const out = rec.events.splice(0);
+  const fight = game.combats.some((c) => c.started || c.round > 0);
+  if (stop) rec.on = false;
+  return { events: out, fight, fightSeen: rec.combatSeen, fightOver: rec.combatSeen && !fight };
+}
+function initRecorder() {
+  Hooks.on("updateActor", (a, ch, o, uid) => seeActor(a, ch, uid));
+  Hooks.on("updateActorDelta", (d, ch, o, uid) => seeActor(d.parent?.actor, null, uid));
+  Hooks.on("updateToken", (t, ch, o, uid) => {
+    if ("delta" in ch || "actorData" in ch) seeActor(t.actor, null, uid);
+    if ("x" in ch || "y" in ch) push("move", { token: t.name, pc: t.actor?.type === "character" }, uid);
+  });
+  const cond = (on) => (e, o, uid) => {
+    const a = e.parent;
+    if (!(a instanceof Actor)) return;
+    for (const s of e.statuses ?? []) push("condition", { actor: a.token?.name ?? a.name, pc: a.type === "character", cond: s, on }, uid);
+  };
+  Hooks.on("createActiveEffect", cond(true));
+  Hooks.on("deleteActiveEffect", cond(false));
+  const items = (e, o, uid) => { const a = e.parent; if (a?.type === "character") push("sheet", { actor: a.name, pc: true, keys: [`items.${e.name}`] }, uid); };
+  Hooks.on("createItem", items); Hooks.on("deleteItem", items);
+  Hooks.on("createCombat", (c, o, uid) => { rec.combatSeen = true; push("combat", { on: true }, uid); });
+  Hooks.on("deleteCombat", (c, o, uid) => push("combat", { on: false }, uid));
+  Hooks.on("updateCombat", (c, ch, o, uid) => {
+    if (!("turn" in ch) && !("round" in ch)) return;
+    rec.combatSeen = true;
+    const cur = c.combatant, prev = rec.turn;
+    push("turn", { round: c.round, turn: c.turn, combatant: cur?.name ?? "?", pc: cur?.actor?.type === "character",
+      passed_from_pc: !!prev?.pc, passed: prev?.name ?? null, turn_started: prev?.t ?? null }, uid);
+    rec.turn = { name: cur?.name, pc: cur?.actor?.type === "character", t: now() };
+  });
+  Hooks.on("createChatMessage", (m, o, uid) => {
+    push("chat", { speaker: m.speaker?.alias ?? m.author?.name ?? "", text: E.plain(m.content || m.flavor, 400), mtype: m.type,
+      whisper: (m.whisper ?? []).map((id) => userOf(id)?.name).filter(Boolean) }, uid ?? m.author?.id);
+  });
+}
+
+// ---------- the table's Gamemaster window: the night's sound ----------
+function volumes() {
+  const out = {};
+  for (const k of VOL_KEYS) { try { out[k] = game.settings.get("core", k); } catch {} }
+  return out;
+}
+async function mute(on) {
+  if (on) {
+    if (!localStorage.getItem(VOL_STORE)) localStorage.setItem(VOL_STORE, JSON.stringify(volumes()));
+    for (const k of VOL_KEYS) { try { await game.settings.set("core", k, 0); } catch {} }
+  } else {
+    let was = null;
+    try { was = JSON.parse(localStorage.getItem(VOL_STORE) ?? "null"); } catch {}
+    if (was) for (const [k, v] of Object.entries(was)) { try { await game.settings.set("core", k, v); } catch {} }
+    localStorage.removeItem(VOL_STORE);
+  }
+  return volumes();
+}
+
+let heard = [];
+export function initPractice() {
+  const api = { build: E.BUILD };
+  if (isPracticeLogin(game.user)) {
+    Hooks.on("createChatMessage", keepSeen);
+    Object.assign(api, {
+      role: "stand-in",
+      take: () => { const s = seen; seen = []; return s; },
+      sheet, buttons, pc: () => currentPC()?.name ?? null, act,
+      scene: () => canvas.scene?.name ?? null,
+    });
+  }
+  if (game.user.isGM && game.user.name === "Claude") {
+    initRecorder();
+    game.socket.on(SOCKET, (m) => { if (m?.practiceVolumes && m.to === game.user.id) heard.push(m); });
+    Object.assign(api, {
+      role: "recorder",
+      record: { start: startRecord, take: takeRecord },
+      // the Gamemaster window's sound: "mute" | "unmute" | "ask"; its answers come back to this login
+      sound: (what) => { heard = []; game.socket.emit(SOCKET, { practiceSound: what, from: game.user.id }); return true; },
+      heard: () => heard.slice(),
+    });
+  }
+  if (tableGM()) {
+    game.socket.on(SOCKET, async (m) => {
+      if (!m?.practiceSound || game.users.get(m.from)?.name !== "Claude") return;
+      const v = m.practiceSound === "ask" ? volumes() : await mute(m.practiceSound === "mute");
+      game.socket.emit(SOCKET, { practiceVolumes: v, to: m.from, by: game.user.name, muted: !!localStorage.getItem(VOL_STORE) });
+    });
+    // a night that ended while this window was shut: the sound comes back at the next load
+    if (localStorage.getItem(VOL_STORE) && !game.users.some((u) => u.active && isPracticeLogin(u))) mute(false);
+  }
+  globalThis.MalusPractice = api;
+  console.log(`Malus DM | practice ready (${api.role ?? "nothing on this login"})`);
+}
+
+// for tools/test/practice-act.test.mjs (Foundry mocks): the hands and what a window keeps
+export const _test = { act, keepSeen, take: () => { const s = seen; seen = []; return s; } };

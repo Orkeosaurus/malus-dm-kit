@@ -82,11 +82,25 @@ export function inGame(actor) {
   return base.id === gmPC()?.id && game.users.some((u) => u.isGM && u.name !== "Claude" && u.active);
 }
 
+// ---------- practice seats (issue #100) ----------
+// A practice login (world.practice, a stand-in at a practice night) sits in for a PC by being given that PC's
+// sandbox copy as its assigned character for one run; the driver gives it back after the run.
+export const isPracticeUser = (u) => !!u?.getFlag?.("world", "practice");
+// the PC a practice login sits in for right now (null when it has no seat)
+export function practiceSeatOf(user) {
+  const c = isPracticeUser(user) ? user.character : null;
+  return c && isTutorialCopy(c) ? game.actors.get(c.getFlag("world", "tutorialOf")) ?? null : null;
+}
+// the active practice login seated for this PC (null when none)
+export const practiceUserOf = (pc) => (pc ? game.users.find((u) => u.active && practiceSeatOf(u)?.id === pc.id) ?? null : null);
+
 // the campaign PC a user plays (null for the Claude login or a player with no character)
 export function pcOf(user) {
   if (!user || user.name === "Claude") return null;
   const c = user.character;
   if (c && !isTutorialCopy(c)) return c;
+  const seat = practiceSeatOf(user);
+  if (seat) return seat;
   if (user.isGM) return gmPC();
   return chars().find((a) => a.testUserPermission(user, "OWNER")) ?? null;
 }
@@ -122,7 +136,7 @@ export function resolve(name) {
   let player = null;
   if (pc) {
     const ps = playersOf(pc);
-    player = game.users.find((u) => !u.isGM && u.character?.id === pc.id) ?? ps.find((u) => u.active) ?? ps[0] ?? null;
+    player = practiceUserOf(pc) ?? game.users.find((u) => !u.isGM && u.character?.id === pc.id) ?? ps.find((u) => u.active) ?? ps[0] ?? null;
   } else {
     player = game.users.find((u) => !u.isGM && (lc(u.name) === lc(n) || firstWord(u.name) === firstWord(n))) ?? null;
     pc = pcOf(player);

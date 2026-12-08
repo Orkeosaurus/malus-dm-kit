@@ -1,0 +1,109 @@
+// Tests for practice nights' pure half (practice-engine.js) and practice seats in party.js (practice players,
+// issue #100 Build 1). The night's brain and the scenario lint are tested in dm-kit/panel/test_practice.py.
+// Node 18+:  node --test tools/test/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const MOD = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
+globalThis.Hooks = { on() {}, once() {} };
+const E = await import(pathToFileURL(path.join(MOD, "practice-engine.js")).href);
+const P = await import(pathToFileURL(path.join(MOD, "party.js")).href);
+
+test("plain and seenLine: one line of what the window shows", () => {
+  assert.equal(E.plain("<p>Hello&nbsp;<b>there</b></p><p>you</p>"), "Hello there you");
+  assert.equal(E.seenLine({ speaker: "DM", content: "<p>Roll Dodge</p>" }), "DM: Roll Dodge");
+  assert.equal(E.seenLine({ speaker: "DM", content: "x", whisper: true }), "(private to you) DM: x");
+  assert.equal(E.seenLine({ speaker: "Bo", content: "x", mine: true }), "(you) Bo: x");
+  assert.equal(E.seenLine({ speaker: "DM", content: "" }), null);
+});
+
+test("chatLine types each text action as a player would", () => {
+  assert.equal(E.chatLine({ say: "We charge!" }), "We charge!");
+  assert.equal(E.chatLine({ me: "ducks" }), "/me ducks");
+  assert.equal(E.chatLine({ ooc: "brb" }), "(brb)");
+  assert.equal(E.chatLine({ whisper: "I pocket it" }), "/w gm I pocket it");
+  assert.equal(E.chatLine({ rules: "can I dodge?" }), "/rules can I dodge?");
+  assert.equal(E.chatLine({ roll: "Dodge" }), null);
+});
+
+test("moveBy and besideOf", () => {
+  assert.deepEqual(E.moveBy(100, 100, 4, "east", 100, 2), { x: 300, y: 100 });
+  assert.deepEqual(E.moveBy(100, 100, 2, "north", 100, 2), { x: 100, y: 0 });
+  assert.equal(E.moveBy(0, 0, 2, "up", 100, 2), null);
+  assert.deepEqual(E.besideOf(0, 0, 500, 500, 100), { x: 400, y: 400 });
+  assert.deepEqual(E.besideOf(500, 500, 500, 500, 100), { x: 600, y: 500 });
+});
+
+test("pickButton, fightButton and pickName", () => {
+  const ls = ["Roll Dodge", "Roll Melee (Basic)", "Defend with Dodge", "Hit him, take it now", "Deflect it with your shield"];
+  assert.equal(E.pickButton(ls, ""), 0);
+  assert.equal(E.pickButton(ls, "melee"), 1);
+  assert.equal(E.pickButton(ls, "Athletics"), -1);
+  assert.equal(E.fightButton(ls, { defend: "Dodge" }), 2);
+  assert.equal(E.fightButton(ls, { hit: "take" }), 3);
+  assert.equal(E.fightButton(ls, { hit: "deflect" }), 4);
+  assert.equal(E.fightButton(ls, { hit: "other" }), -1);
+  assert.equal(E.pickName(["Goblin Archer", "Snotling"], "the snotling"), 1);
+  assert.equal(E.pickName(["Goblin Archer", "Snotling"], "archer"), 0);
+  assert.equal(E.pickName(["Goblin Archer"], ""), -1);
+  assert.ok(E.SPEND.reroll.test("Fortune: Reroll") && E.SPEND.sl.test("Fortune: +1 SL"));
+});
+
+const coll = (list) => Object.assign(list, { get: (id) => list.find((x) => x.id === id) });
+function actor(id, name, flags = {}, owners = []) {
+  return { id, name, type: "character", flags: { world: flags }, getFlag: (s, k) => flags[k],
+    testUserPermission: (u) => owners.includes(u.id) };
+}
+function world() {
+  const real = actor("real", "Miri Starling", {}, ["s"]);
+  const copy = actor("copy", "Miri (Tutorial)", { tutorialCopy: true, tutorialOf: "real", sandbox: true }, ["s", "bo"]);
+  const gm = { id: "gm", name: "Gamemaster", isGM: true, active: true };
+  const sable = { id: "s", name: "Sable", isGM: false, active: false, character: real };
+  const bo = { id: "bo", name: "Bo", isGM: false, active: true, character: copy, getFlag: (s, k) => (k === "practice" ? true : undefined) };
+  const odd = { id: "x", name: "Ed", isGM: false, active: true, character: copy, getFlag: () => undefined };
+  globalThis.game = { user: gm, users: coll([gm, sable, bo, odd]), actors: coll([real, copy]), settings: { get: () => "" } };
+  return { real, copy, gm, sable, bo, odd };
+}
+
+test("a seated practice login plays the PC its copy stands for; any other login with a copy does not", () => {
+  const w = world();
+  assert.equal(P.isPracticeUser(w.bo), true);
+  assert.equal(P.practiceSeatOf(w.bo).id, "real");
+  assert.equal(P.pcOf(w.bo).id, "real");
+  assert.equal(P.practiceSeatOf(w.odd), null);
+  assert.equal(P.pcOf(w.odd), null, "a plain login whose character is a copy owns no PC");
+  assert.equal(P.pcOf(w.sable).id, "real", "the real player keeps their PC");
+});
+
+test("resolve sends a PC's name to its seated practice login, and to the player once the seat is given back", () => {
+  const w = world();
+  const r = P.resolve("Miri");
+  assert.equal(r.user.id, "bo");
+  assert.equal(r.label, "Bo (Miri)");
+  w.bo.character = null;
+  assert.equal(P.resolve("Miri").user.id, "s");
+  w.bo.character = w.copy; w.bo.active = false;
+  assert.equal(P.resolve("Miri").user.id, "s", "an inactive practice login is no seat");
+});
+
+import fs from "node:fs";
+const PR = path.join(ROOT, "dm-kit/practice");
+const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
+
+test("every test card line has a practice scenario or a notPracticed entry with its reason", () => {
+  const card = read(path.join(ROOT, "dm-kit/sandbox/test-card.json"));
+  const notp = read(path.join(PR, "not-practiced.json")).notPracticed;
+  const scen = fs.readdirSync(path.join(PR, "scenarios")).filter((f) => f.endsWith(".json")).map((f) => read(path.join(PR, "scenarios", f)));
+  const used = new Set(scen.map((s) => s.card));
+  for (const g of card.groups) for (const l of g.lines) {
+    assert.ok(used.has(l.id) || (typeof notp[l.id] === "string" && notp[l.id].length > 5), `test card line ${l.id}: no scenario and no reason`);
+  }
+  const ids = new Set(card.groups.flatMap((g) => g.lines.map((l) => l.id)));
+  for (const s of scen) {
+    assert.ok(ids.has(s.card), `scenario ${s.id}: card ${s.card} is not a test card line`);
+    for (const k of ["id", "kind", "party", "types", "traps", "ends", "checks", "must_see", "covers"]) assert.ok(k in s, `scenario ${s.id}: no ${k}`);
+  }
+});

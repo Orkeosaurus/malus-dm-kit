@@ -1,0 +1,99 @@
+// Malus Narrator: practice nights, the pure half (practice players, issue #100 Build 1; brief
+// project-files/briefs/practice-players.md, section 3). No Foundry: practice.js passes everything in.
+// Test: tools/test/practice.test.mjs.
+
+export const BUILD = "practice 2026-12-08";
+
+// html -> one line of plain text
+export function plain(html, n = 500) {
+  const t = String(html ?? "").replace(/<(br|\/p|\/div|\/li)[^>]*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
+    .replace(/\s+/g, " ").trim();
+  return t.length > n ? t.slice(0, n) + "..." : t;
+}
+
+// What a stand-in's window shows of one chat message, as a line, or null for nothing worth showing.
+// m: {speaker, content, whisper: bool (to this login), mine: bool, roll: bool}
+export function seenLine(m) {
+  const text = plain(m?.content);
+  if (!text) return null;
+  const who = String(m?.speaker ?? "").trim() || "Someone";
+  const tag = m?.mine ? "(you) " : m?.whisper ? "(private to you) " : m?.roll ? "(roll) " : "";
+  return `${tag}${who}: ${text}`;
+}
+
+// The line typed into Foundry's chat for a text action, as a player would type it.
+export function chatLine(action) {
+  if (!action) return null;
+  if (typeof action.say === "string") return action.say;
+  if (typeof action.me === "string") return `/me ${action.me}`;
+  if (typeof action.ooc === "string") return `(${action.ooc})`;
+  if (typeof action.whisper === "string") return `/w gm ${action.whisper}`;
+  if (typeof action.rules === "string") return `/rules ${action.rules}`;
+  return null;
+}
+
+// Compass directions as unit steps on the map (north is the top)
+const R = Math.SQRT1_2;
+export const DIRS = {
+  north: [0, -1], "north-east": [R, -R], east: [1, 0], "south-east": [R, R],
+  south: [0, 1], "south-west": [-R, R], west: [-1, 0], "north-west": [-R, -R],
+};
+
+// Where a move of `yards` in `direction` from (x, y) ends, in pixels: gridSize pixels is gridDistance yards.
+export function moveBy(x, y, yards, direction, gridSize, gridDistance) {
+  const d = DIRS[direction];
+  if (!d || !(gridSize > 0) || !(gridDistance > 0)) return null;
+  const px = (Number(yards) / gridDistance) * gridSize;
+  return { x: Math.round(x + d[0] * px), y: Math.round(y + d[1] * px) };
+}
+
+// The square beside a target, on the side the mover comes from: (fx, fy) the mover's top-left, (tx, ty) the target's.
+export function besideOf(fx, fy, tx, ty, gridSize) {
+  const dx = Math.sign(fx - tx), dy = Math.sign(fy - ty);
+  if (!dx && !dy) return { x: tx + gridSize, y: ty };
+  return { x: tx + dx * gridSize, y: ty + dy * gridSize };
+}
+
+const lc = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+
+// The button a stand-in means: the label that contains `want` (case aside), else for an empty want the first one
+// that starts with "Roll". -1 when none fits.
+export function pickButton(labels, want) {
+  const ls = (labels ?? []).map(lc);
+  const w = lc(want);
+  if (!w) return ls.findIndex((l) => l.startsWith("roll"));
+  let i = ls.findIndex((l) => l === w);
+  if (i < 0) i = ls.findIndex((l) => l.includes(w));
+  if (i < 0) i = ls.findIndex((l) => w.split(" ").every((x) => l.includes(x)));
+  return i;
+}
+
+// The fight button for a defence or a hit choice
+export function fightButton(labels, action) {
+  if (action?.defend) {
+    const i = pickButton(labels, `defend with ${action.defend}`);
+    return i >= 0 ? i : pickButton(labels, action.defend);
+  }
+  if (action?.hit === "take") return (labels ?? []).findIndex((l) => /take it now/i.test(l));
+  if (action?.hit === "deflect") return (labels ?? []).findIndex((l) => /^deflect/i.test(l));
+  return -1;
+}
+
+// A name a stand-in gave, matched to a list of names: exact, then the start, then a word
+export function pickName(names, want) {
+  const ns = (names ?? []).map(lc), w = lc(want).replace(/^the /, "");
+  if (!w) return -1;
+  let i = ns.indexOf(w);
+  if (i < 0) i = ns.findIndex((n) => n.startsWith(w));
+  if (i < 0) i = ns.findIndex((n) => n.includes(w));
+  if (i < 0) i = ns.findIndex((n) => w.includes(n));
+  return i;
+}
+
+// The context-menu entry a spend means (WFRP4e's own entries on a test result)
+export const SPEND = {
+  reroll: /fortune.*reroll|reroll.*fortune/i,
+  sl: /fortune.*(\+1 ?sl|add.*sl)|(\+1 ?sl|add.*sl).*fortune/i,
+  "dark deal": /dark deal/i,
+};

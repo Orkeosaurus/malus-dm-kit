@@ -5551,6 +5551,9 @@ def practice_refuse():
     return None
 
 
+PRACTICE_REFUSED = [None]
+
+
 def practice_start(data):
     """The button or the macro: start windows.mjs, which then begins the night."""
     global PRACTICE_PROC
@@ -5576,6 +5579,7 @@ def practice_start(data):
                                          creationflags=TH.NOWIN)
     except Exception as e:
         return {"ok": False, "why": f"windows.mjs did not start: {e!r}"[:200]}
+    PRACTICE_REFUSED[0] = None
     practice_log(f"practice: windows.mjs started (pid {PRACTICE_PROC.pid}){' only ' + ','.join(only) if only else ''}")
     return {"ok": True, "started": True}
 
@@ -5592,7 +5596,12 @@ def practice_op(data):
     op = data.get("op") or "status"
     if op == "status":
         return {"ok": True, **(PRACTICE.status() if PRACTICE else {"state": "idle"}), "last": PR.last_night(LOGDIR),
-                "windows": practice_running()}
+                "windows": practice_running(), "refused": PRACTICE_REFUSED[0]}
+    if op == "refused":
+        # windows.mjs would not start a night: why, for the button's next look (never a password: it reads none out)
+        PRACTICE_REFUSED[0] = {"why": str(data.get("why") or "")[:300], "t": time.time()}
+        practice_log(f"practice: refused: {PRACTICE_REFUSED[0]['why']}")
+        return {"ok": True}
     if op == "begin":
         if PRACTICE is not None and PRACTICE.state != "idle":
             return {"ok": False, "why": "a practice night is already on"}

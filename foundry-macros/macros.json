@@ -9,6 +9,7 @@
     { "id": "cZWSeqkc0kAuYSmZ", "name": "Ambience", "folder": "", "img": "icons/svg/sound.svg", "file": "foundry-macros/ambience.js" },
     { "id": "9C6S9bYC6WBuAxS0", "name": "Sandbox setup", "folder": "Sandbox", "img": "icons/svg/book.svg", "file": "foundry-macros/sandbox-setup.js", "note": "Builds, resets and marks the test sandbox (loads dm-helper/sandbox.js). Replaced \"Tutorial setup\" (rRNP3wD8JEiPzuGq) 2026-11-19: delete that one in Foundry after the deploy." },
     { "id": "jYXwF2hwGZ46Fvc3", "name": "Sandbox check", "folder": "Sandbox", "img": "icons/svg/aura.svg", "file": "foundry-macros/sandbox-check.js", "note": "The test sandbox's run-through (Build 2, #36): fires every tool once on the sandbox with nobody playing, resets it, proves the campaign untouched, and leaves a green and red page (loads dm-helper/sandbox-check.js)." },
+    { "id": "SgfvesilK2Ez7g4Q", "name": "Practice night", "folder": "Sandbox", "img": "icons/svg/clockwork.svg", "file": "foundry-macros/practice-night.js", "note": "Practice players (#100 Build 1): starts a practice night in the sandbox, or stops the one that is on (POST /practice)." },
     { "id": "xRv4qeicXmwQUYvg", "name": "Macro", "folder": "", "img": "icons/svg/dice-target.svg", "file": "foundry-macros/macro-set-gundrik-art.js", "note": "Sets Gundrik's portrait and token art." }
   ],
   "unmanaged": [
