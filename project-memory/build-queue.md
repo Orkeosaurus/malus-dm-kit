@@ -34,7 +34,8 @@ him):
 17. Looted gear condition #102 (12-04 11:07 PM, "recc": at the end): one build; briefs/loot-condition.md; shares
     dm-helper.js and the guide ([[loot-condition-design]]).
 18. #103 (the DM may apply a held hit twice; a system Fortune card reaching the DM as a player whisper): NOT placed
-    by Dustin, so at the END (12-06); no brief yet ([[spend-reminders-design]]).
+    by Dustin, so at the END (12-06); brief READY 12-08, one build, briefs/held-hit-and-fortune-card.md; he was
+    asked 12-08 whether it goes sooner (decision card, recommended next): put his answer here ([[held-hit-fix-design]]).
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
 his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects; #79
